@@ -2827,4 +2827,58 @@ mod tests {
         // a single normal glyph (allow ample slack for AA/hinting).
         assert!(span > 24, "drop cap is enlarged (left-strip span={span})");
     }
+
+    // --- E74-M1: stroke-dasharray pixels ---
+
+    /// Is the pixel at (x, y) dark (stroke) rather than the white canvas?
+    fn dark(pm: &Pixmap, x: u32, y: u32) -> bool {
+        let p = pm.pixel(x, y).unwrap();
+        p.red() < 64 && p.green() < 64 && p.blue() < 64
+    }
+
+    fn dashed_line(extra: &str) -> Pixmap {
+        let html = format!(
+            "<html><head><style>body{{margin:0}}</style></head><body>\
+             <svg width='100' height='20'><line x1='0' y1='10' x2='100' y2='10' \
+             stroke='black' stroke-width='4' {extra}/></svg></body></html>"
+        );
+        render_html_cwd(&html, 200.0)
+    }
+
+    #[test]
+    fn svg_dasharray_paints_dashes_and_gaps() {
+        let pm = dashed_line("stroke-dasharray='10 10'");
+        // Dashes on [0,10), [20,30), …; gaps on [10,20), [30,40), …
+        for x in [2, 5, 8, 22, 25, 45, 85] {
+            assert!(dark(&pm, x, 10), "x={x} should be in a dash");
+        }
+        for x in [12, 15, 18, 35, 55, 95] {
+            assert!(!dark(&pm, x, 10), "x={x} should be in a gap");
+        }
+    }
+
+    #[test]
+    fn svg_dashoffset_shifts_pattern() {
+        // Offset 10 starts the pattern inside its gap → gap first, then dash.
+        let pm = dashed_line("stroke-dasharray='10 10' stroke-dashoffset='10'");
+        assert!(!dark(&pm, 5, 10), "x=5 is now a gap");
+        assert!(dark(&pm, 15, 10), "x=15 is now a dash");
+    }
+
+    #[test]
+    fn svg_invalid_dasharray_renders_solid() {
+        let solid = dashed_line("");
+        for extra in [
+            "stroke-dasharray='none'",
+            "stroke-dasharray='0 0'",
+            "stroke-dasharray='4 -1'",
+        ] {
+            let pm = dashed_line(extra);
+            assert_eq!(
+                pm.data(),
+                solid.data(),
+                "{extra} must render like a solid stroke"
+            );
+        }
+    }
 }

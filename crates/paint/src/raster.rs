@@ -17,7 +17,7 @@ use starfish_style::{
 use crate::display::{
     align, bg_tile_size, tile_starts, GradKind, GradUnits, MaskBox, MaskGeometryBox, MaskImage,
     MaskMode, MaskSpec, PaintCmd,
-    SvgFillRule, SvgGeom, SvgGradient, SvgLineCap, SvgLineJoin, SvgPaint, TextClipGlyph,
+    SvgFillRule, SvgGeom, SvgGradient, SvgLineCap, SvgLineJoin, SvgPaint, SvgStrokeStyle, TextClipGlyph,
 };
 use crate::font::{FontDb, GlyphBitmap};
 use crate::image_store::ImageStore;
@@ -277,6 +277,7 @@ fn draw_into(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb, images: &Image
             stroke_width,
             stroke_cap,
             stroke_join,
+            stroke_style,
             bbox,
         } => draw_svg_shape(
             pixmap,
@@ -288,6 +289,7 @@ fn draw_into(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb, images: &Image
             *stroke_width,
             *stroke_cap,
             *stroke_join,
+            stroke_style,
             bbox,
         ),
         PaintCmd::Canvas { rect, backing, ops } => {
@@ -1014,6 +1016,7 @@ fn draw_svg_shape(
     stroke_width: f32,
     cap: SvgLineCap,
     join: SvgLineJoin,
+    style: &SvgStrokeStyle,
     bbox: &Rect,
 ) {
     let Some(path) = svg_path(geom) else { return };
@@ -1041,6 +1044,11 @@ fn draw_svg_shape(
                     SvgLineJoin::Round => LineJoin::Round,
                     SvgLineJoin::Bevel => LineJoin::Bevel,
                 },
+                // E74-M1: dash pattern in user units (scaled by `t` with the path).
+                dash: style
+                    .dash
+                    .as_ref()
+                    .and_then(|d| StrokeDash::new(d.clone(), style.dash_offset)),
                 ..Default::default()
             };
             pixmap.stroke_path(&path, &paint, &sk, t, None);
@@ -4748,6 +4756,7 @@ mod tests {
                 stroke_width: 0.0,
                 stroke_cap: SvgLineCap::Butt,
                 stroke_join: SvgLineJoin::Miter,
+                stroke_style: SvgStrokeStyle::default(),
                 bbox: rect,
             },
             PaintCmd::PopClip,
@@ -4797,6 +4806,7 @@ mod tests {
             stroke_width: 0.0,
             stroke_cap: SvgLineCap::Butt,
             stroke_join: SvgLineJoin::Miter,
+            stroke_style: SvgStrokeStyle::default(),
             bbox: full,
         };
         let white = Rgba {
