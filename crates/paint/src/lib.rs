@@ -2916,4 +2916,80 @@ mod tests {
         assert!(dark(&pm, 5, 10) && !dark(&pm, 15, 10) && dark(&pm, 25, 10));
     }
 
+
+    // --- E74-M3: paint-order + non-scaling-stroke pixels ---
+
+    fn rgb(pm: &Pixmap, x: u32, y: u32) -> (u8, u8, u8) {
+        let p = pm.pixel(x, y).unwrap();
+        (p.red(), p.green(), p.blue())
+    }
+
+    fn stroked_rect(extra: &str) -> Pixmap {
+        // A red rect with a 10-wide blue stroke centred on its edge x=20
+        // (the stroke spans x∈[15,25]; the fill starts at x=20).
+        let html = format!(
+            "<html><head><style>body{{margin:0}}</style></head><body>\
+             <svg width='100' height='100'><rect x='20' y='20' width='60' height='60' \
+             fill='#ff0000' stroke='#0000ff' stroke-width='10' {extra}/></svg></body></html>"
+        );
+        render_html_cwd(&html, 200.0)
+    }
+
+    #[test]
+    fn svg_paint_order_stroke_paints_under_fill() {
+        let normal = stroked_rect("");
+        assert_eq!(rgb(&normal, 22, 50), (0, 0, 255), "inner half is stroke by default");
+        assert_eq!(rgb(&normal, 17, 50), (0, 0, 255));
+        let under = stroked_rect("paint-order='stroke'");
+        assert_eq!(rgb(&under, 22, 50), (255, 0, 0), "fill covers the inner half");
+        assert_eq!(rgb(&under, 17, 50), (0, 0, 255), "outer half still stroke");
+        assert_eq!(stroked_rect("paint-order='normal'").data(), normal.data());
+    }
+
+    fn scaled_line(extra: &str) -> Pixmap {
+        // viewBox scales user units ×10: a width-2 stroke is 20px unless
+        // non-scaling. The line runs along device y=50.
+        let html = format!(
+            "<html><head><style>body{{margin:0}}</style></head><body>\
+             <svg width='200' height='100' viewBox='0 0 20 10'>\
+             <line x1='0' y1='5' x2='20' y2='5' stroke='black' stroke-width='2' {extra}/>\
+             </svg></body></html>"
+        );
+        render_html_cwd(&html, 400.0)
+    }
+
+    #[test]
+    fn svg_non_scaling_stroke_keeps_px_width() {
+        let scaled = scaled_line("");
+        assert!(dark(&scaled, 100, 42) && dark(&scaled, 100, 58), "20px wide");
+        let fixed = scaled_line("vector-effect='non-scaling-stroke'");
+        assert!(dark(&fixed, 100, 49) && dark(&fixed, 100, 50), "core still painted");
+        assert!(!dark(&fixed, 100, 46) && !dark(&fixed, 100, 54), "only ~2px wide");
+    }
+
+    #[test]
+    fn svg_non_scaling_stroke_dashes_in_px() {
+        // Dash lengths are px too: 10px dashes, not 100px.
+        let pm = scaled_line("vector-effect='non-scaling-stroke' stroke-dasharray='10 10'");
+        assert!(dark(&pm, 5, 50) && !dark(&pm, 15, 50) && dark(&pm, 25, 50));
+    }
+
+    #[test]
+    fn svg_non_scaling_stroke_gradient_follows_shape() {
+        // A user-space gradient on a non-scaling stroke must still span the
+        // shape (red at the left end, blue at the right), not device px 0..20.
+        let html = "<html><head><style>body{margin:0}</style></head><body>\
+             <svg width='200' height='100' viewBox='0 0 20 10'><defs>\
+             <linearGradient id='g' gradientUnits='userSpaceOnUse' x1='0' y1='0' x2='20' y2='0'>\
+             <stop offset='0' stop-color='#ff0000'/><stop offset='1' stop-color='#0000ff'/>\
+             </linearGradient></defs>\
+             <line x1='0' y1='5' x2='20' y2='5' stroke='url(#g)' stroke-width='4' \
+             vector-effect='non-scaling-stroke'/></svg></body></html>";
+        let pm = render_html_cwd(html, 400.0);
+        let (lr, _, lb) = rgb(&pm, 10, 50);
+        let (rr, _, rb) = rgb(&pm, 190, 50);
+        assert!(lr > 200 && lb < 60, "left is red: {:?}", rgb(&pm, 10, 50));
+        assert!(rb > 200 && rr < 60, "right is blue: {:?}", rgb(&pm, 190, 50));
+    }
+
 }
