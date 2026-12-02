@@ -2881,4 +2881,39 @@ mod tests {
             );
         }
     }
+
+    // --- E74-M2: stroke-miterlimit pixels ---
+
+    fn sharp_join(extra: &str) -> Pixmap {
+        // A 64° apex at (50,20): the miter ratio is 1/sin(32°) ≈ 1.89, so the
+        // miter tip of a 10-wide stroke reaches y ≈ 20 − 9.4 ≈ 10.6.
+        let html = format!(
+            "<html><head><style>body{{margin:0}}</style></head><body>\
+             <svg width='100' height='100'><polyline points='0,100 50,20 100,100' \
+             fill='none' stroke='black' stroke-width='10' {extra}/></svg></body></html>"
+        );
+        render_html_cwd(&html, 200.0)
+    }
+
+    #[test]
+    fn svg_miterlimit_bevels_sharp_join() {
+        let miter = sharp_join("");
+        assert!(dark(&miter, 50, 13), "default limit 4 keeps the miter spike");
+        let bevel = sharp_join("stroke-miterlimit='1'");
+        assert!(!dark(&bevel, 50, 13), "limit 1 < 1.89 bevels the join");
+        assert!(dark(&bevel, 50, 22), "the join itself still paints");
+        let roomy = sharp_join("stroke-miterlimit='2'");
+        assert_eq!(roomy.data(), miter.data(), "limit 2 > 1.89 keeps the miter");
+    }
+
+    #[test]
+    fn svg_group_dasharray_dashes_children() {
+        let html = "<html><head><style>body{margin:0}</style></head><body>\
+             <svg width='100' height='20'><g stroke-dasharray='10 10'>\
+             <line x1='0' y1='10' x2='100' y2='10' stroke='black' stroke-width='4'/>\
+             </g></svg></body></html>";
+        let pm = render_html_cwd(html, 200.0);
+        assert!(dark(&pm, 5, 10) && !dark(&pm, 15, 10) && dark(&pm, 25, 10));
+    }
+
 }

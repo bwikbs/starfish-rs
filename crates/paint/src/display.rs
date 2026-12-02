@@ -379,10 +379,13 @@ pub enum SvgLineJoin {
     Bevel,
 }
 
+/// SVG initial `stroke-miterlimit` (also tiny-skia's default).
+const SVG_DEFAULT_MITER_LIMIT: f32 = 4.0;
+
 /// SVG stroke parameters beyond width/cap/join (E74). `Default` is the SVG
-/// initial state (a solid stroke), so shapes without these properties paint
-/// exactly as before.
-#[derive(Debug, Clone, PartialEq, Default)]
+/// initial state (a solid stroke, miter limit 4), so shapes without these
+/// properties paint exactly as before.
+#[derive(Debug, Clone, PartialEq)]
 pub struct SvgStrokeStyle {
     /// `stroke-dasharray` in user units, already normalized (E74-M1): an even
     /// number (≥ 2) of non-negative finite lengths with a positive sum.
@@ -390,6 +393,18 @@ pub struct SvgStrokeStyle {
     pub dash: Option<Vec<f32>>,
     /// `stroke-dashoffset` in user units (only meaningful with `dash`).
     pub dash_offset: f32,
+    /// `stroke-miterlimit` (E74-M2): ≥ 1, initial 4.
+    pub miter_limit: f32,
+}
+
+impl Default for SvgStrokeStyle {
+    fn default() -> Self {
+        SvgStrokeStyle {
+            dash: None,
+            dash_offset: 0.0,
+            miter_limit: SVG_DEFAULT_MITER_LIMIT,
+        }
+    }
 }
 
 /// Parse a `stroke-dasharray` value (E74-M1). Lengths are comma and/or
@@ -4182,7 +4197,21 @@ struct SvgCtx {
     fill: Option<String>,
     stroke: Option<String>,
     stroke_width: Option<String>,
+    /// The other inherited stroke properties (E74-M2), indexed like
+    /// `SVG_INHERITED_STROKE`.
+    stroke_extra: [Option<String>; SVG_INHERITED_STROKE.len()],
 }
+
+/// Stroke properties that cascade from an ancestor `<g>`/`<svg>` beyond
+/// `stroke`/`stroke-width` (E74-M2; all are `inherited: yes` in SVG).
+const SVG_INHERITED_STROKE: [&str; 6] = [
+    "stroke-linecap",
+    "stroke-linejoin",
+    "stroke-miterlimit",
+    "stroke-dasharray",
+    "stroke-dashoffset",
+    "stroke-opacity",
+];
 
 impl SvgCtx {
     fn root() -> Self {
@@ -4190,7 +4219,14 @@ impl SvgCtx {
             fill: None,
             stroke: None,
             stroke_width: None,
+            stroke_extra: Default::default(),
         }
+    }
+
+    /// The inherited value of one of `SVG_INHERITED_STROKE` (E74-M2).
+    fn inherited_stroke(&self, name: &str) -> Option<String> {
+        let i = SVG_INHERITED_STROKE.iter().position(|n| *n == name)?;
+        self.stroke_extra[i].clone()
     }
 
     /// A child context where each paint is this element's own attr/inline-style
@@ -4204,6 +4240,9 @@ impl SvgCtx {
             fill: own("fill").or_else(|| self.fill.clone()),
             stroke: own("stroke").or_else(|| self.stroke.clone()),
             stroke_width: own("stroke-width").or_else(|| self.stroke_width.clone()),
+            stroke_extra: std::array::from_fn(|i| {
+                own(SVG_INHERITED_STROKE[i]).or_else(|| self.stroke_extra[i].clone())
+            }),
         }
     }
 }
@@ -5219,32 +5258,43 @@ fn resolve_paints(
 
     let op = own("opacity").and_then(parse_opacity).unwrap_or(1.0);
     let fo = own("fill-opacity").and_then(parse_opacity).unwrap_or(1.0);
-    let so = own("stroke-opacity").and_then(parse_opacity).unwrap_or(1.0);
+    // E74-M2: the remaining stroke properties also cascade from an ancestor.
+    let inh = |name: &str| own(name).or_else(|| ctx.inherited_stroke(name));
+    let so = inh("stroke-opacity").and_then(parse_opacity).unwrap_or(1.0);
 
     let fill_rule = match own("fill-rule").as_deref().map(str::trim) {
         Some("evenodd") => SvgFillRule::EvenOdd,
         _ => SvgFillRule::NonZero,
     };
-    let cap = match own("stroke-linecap").as_deref().map(str::trim) {
+    let cap = match inh("stroke-linecap").as_deref().map(str::trim) {
         Some("round") => SvgLineCap::Round,
         Some("square") => SvgLineCap::Square,
         _ => SvgLineCap::Butt,
     };
-    let join = match own("stroke-linejoin").as_deref().map(str::trim) {
+    let join = match inh("stroke-linejoin").as_deref().map(str::trim) {
         Some("round") => SvgLineJoin::Round,
         Some("bevel") => SvgLineJoin::Bevel,
         _ => SvgLineJoin::Miter,
     };
     // E74-M1: dash pattern + offset (user units, scaled by the transform).
-    let dash = own("stroke-dasharray").and_then(|s| parse_dasharray(&s));
+    let dash = inh("stroke-dasharray").and_then(|s| parse_dasharray(&s));
     let dash_offset = if dash.is_some() {
-        own("stroke-dashoffset")
+        inh("stroke-dashoffset")
             .and_then(|s| parse_len(&s))
             .unwrap_or(0.0)
     } else {
         0.0
     };
-    let stroke_style = SvgStrokeStyle { dash, dash_offset };
+    // E74-M2: stroke-miterlimit must be ≥ 1; anything else is invalid → initial 4.
+    let miter_limit = inh("stroke-miterlimit")
+        .and_then(|s| s.trim().parse::<f32>().ok())
+        .filter(|m| m.is_finite() && *m >= 1.0)
+        .unwrap_or(SVG_DEFAULT_MITER_LIMIT);
+    let stroke_style = SvgStrokeStyle {
+        dash,
+        dash_offset,
+        miter_limit,
+    };
 
     Paints {
         fill: fill.map(|p| paint_with_alpha(p, op * fo)),
@@ -9313,6 +9363,91 @@ mod tests {
              stroke-dasharray='4 -2'/></svg></body></html>",
         );
         assert_eq!(st, SvgStrokeStyle::default(), "negative → solid");
+    }
+
+    // --- E74-M2: stroke-miterlimit + inherited stroke properties ---
+
+    #[test]
+    fn svg_miterlimit_parsed_and_validated() {
+        let line = |attr: &str| {
+            first_stroke_style(&format!(
+                "<html><body><svg width='100' height='20'>\
+                 <polyline points='0,0 50,10 100,0' fill='none' stroke='black' {attr}/>\
+                 </svg></body></html>"
+            ))
+            .miter_limit
+        };
+        assert_eq!(line(""), 4.0, "initial");
+        assert_eq!(line("stroke-miterlimit='1'"), 1.0);
+        assert_eq!(line("stroke-miterlimit='10.5'"), 10.5);
+        assert_eq!(line("style='stroke-miterlimit: 2'"), 2.0);
+        // < 1 or junk is invalid → initial.
+        assert_eq!(line("stroke-miterlimit='0.5'"), 4.0);
+        assert_eq!(line("stroke-miterlimit='abc'"), 4.0);
+    }
+
+    #[test]
+    fn svg_stroke_props_inherit_from_g() {
+        let cmds = list(
+            "<html><body><svg width='100' height='40'>\
+             <g stroke='black' stroke-dasharray='4' stroke-dashoffset='1' \
+                stroke-linecap='round' stroke-linejoin='bevel' stroke-miterlimit='2' \
+                stroke-opacity='0.5'>\
+               <line x1='0' y1='10' x2='100' y2='10'/>\
+               <g><line x1='0' y1='20' x2='100' y2='20' stroke-dasharray='none' \
+                   stroke-linecap='square'/></g>\
+             </g></svg></body></html>",
+            "body{margin:0}",
+        );
+        let shapes = svg_shapes(&cmds);
+        assert_eq!(shapes.len(), 2, "{cmds:?}");
+        match shapes[0] {
+            PaintCmd::SvgShape {
+                stroke: Some(SvgPaint::Color(c)),
+                stroke_cap,
+                stroke_join,
+                stroke_style,
+                ..
+            } => {
+                assert_eq!(*stroke_cap, SvgLineCap::Round);
+                assert_eq!(*stroke_join, SvgLineJoin::Bevel);
+                assert_eq!(stroke_style.dash, Some(vec![4.0, 4.0]));
+                assert_eq!(stroke_style.dash_offset, 1.0);
+                assert_eq!(stroke_style.miter_limit, 2.0);
+                assert!((c.a as i32 - 128).abs() <= 1, "stroke-opacity inherited: {c:?}");
+            }
+            other => panic!("unexpected {other:?}"),
+        }
+        // A nested element's own value overrides the inherited one; `none`
+        // turns the inherited dash pattern off.
+        match shapes[1] {
+            PaintCmd::SvgShape {
+                stroke_cap,
+                stroke_join,
+                stroke_style,
+                ..
+            } => {
+                assert_eq!(*stroke_cap, SvgLineCap::Square);
+                assert_eq!(*stroke_join, SvgLineJoin::Bevel, "still inherited");
+                assert_eq!(stroke_style.dash, None);
+            }
+            other => panic!("unexpected {other:?}"),
+        }
+    }
+
+    #[test]
+    fn svg_group_opacity_is_not_inherited_as_stroke_opacity() {
+        // `opacity` is not an inherited property; only stroke-opacity cascades.
+        let cmds = list(
+            "<html><body><svg width='100' height='20'>\
+             <g stroke-opacity='1'><line x1='0' y1='10' x2='100' y2='10' stroke='black'/></g>\
+             </svg></body></html>",
+            "body{margin:0}",
+        );
+        assert!(matches!(
+            svg_shapes(&cmds)[0],
+            PaintCmd::SvgShape { stroke: Some(SvgPaint::Color(c)), .. } if c.a == 255
+        ));
     }
 
     // --- E9-M3: transform attribute / <g> / gradients / <text> ---
