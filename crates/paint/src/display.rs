@@ -395,6 +395,12 @@ pub struct SvgStrokeStyle {
     pub dash_offset: f32,
     /// `stroke-miterlimit` (E74-M2): ≥ 1, initial 4.
     pub miter_limit: f32,
+    /// `paint-order` puts `stroke` before `fill` (E74-M3): stroke first, so the
+    /// fill covers the stroke's inner half.
+    pub stroke_first: bool,
+    /// `vector-effect: non-scaling-stroke` (E74-M3): width and dashes are in
+    /// canvas px, unaffected by the shape's transform.
+    pub non_scaling: bool,
 }
 
 impl Default for SvgStrokeStyle {
@@ -403,7 +409,32 @@ impl Default for SvgStrokeStyle {
             dash: None,
             dash_offset: 0.0,
             miter_limit: SVG_DEFAULT_MITER_LIMIT,
+            stroke_first: false,
+            non_scaling: false,
         }
+    }
+}
+
+/// Does a `paint-order` value paint the stroke before the fill (E74-M3)?
+/// The value is `normal` or a list of `fill`/`stroke`/`markers`; omitted
+/// keywords follow in the default order (fill, stroke, markers), so the stroke
+/// precedes the fill exactly when `stroke` is listed and `fill` is either
+/// listed after it or omitted. Invalid values (unknown or repeated keywords)
+/// ⇒ `normal`.
+fn paint_order_stroke_first(v: &str) -> bool {
+    let words: Vec<&str> = v.split_whitespace().collect();
+    if words.is_empty()
+        || words.len() > 3
+        || words.iter().any(|w| !matches!(*w, "fill" | "stroke" | "markers"))
+        || (1..words.len()).any(|i| words[..i].contains(&words[i]))
+    {
+        return false;
+    }
+    let pos = |k: &str| words.iter().position(|w| *w == k);
+    match (pos("stroke"), pos("fill")) {
+        (Some(s), Some(f)) => s < f,
+        (Some(_), None) => true,
+        _ => false,
     }
 }
 
@@ -4203,14 +4234,16 @@ struct SvgCtx {
 }
 
 /// Stroke properties that cascade from an ancestor `<g>`/`<svg>` beyond
-/// `stroke`/`stroke-width` (E74-M2; all are `inherited: yes` in SVG).
-const SVG_INHERITED_STROKE: [&str; 6] = [
+/// `stroke`/`stroke-width` (E74-M2; all are `inherited: yes` in SVG), plus
+/// `paint-order` (E74-M3, also inherited).
+const SVG_INHERITED_STROKE: [&str; 7] = [
     "stroke-linecap",
     "stroke-linejoin",
     "stroke-miterlimit",
     "stroke-dasharray",
     "stroke-dashoffset",
     "stroke-opacity",
+    "paint-order",
 ];
 
 impl SvgCtx {
@@ -5290,10 +5323,17 @@ fn resolve_paints(
         .and_then(|s| s.trim().parse::<f32>().ok())
         .filter(|m| m.is_finite() && *m >= 1.0)
         .unwrap_or(SVG_DEFAULT_MITER_LIMIT);
+    // E74-M3: paint-order is inherited; vector-effect is not.
+    let stroke_first =
+        inh("paint-order").is_some_and(|v| paint_order_stroke_first(&v.to_ascii_lowercase()));
+    let non_scaling = own("vector-effect")
+        .is_some_and(|v| v.trim().eq_ignore_ascii_case("non-scaling-stroke"));
     let stroke_style = SvgStrokeStyle {
         dash,
         dash_offset,
         miter_limit,
+        stroke_first,
+        non_scaling,
     };
 
     Paints {
@@ -9448,6 +9488,55 @@ mod tests {
             svg_shapes(&cmds)[0],
             PaintCmd::SvgShape { stroke: Some(SvgPaint::Color(c)), .. } if c.a == 255
         ));
+    }
+
+    // --- E74-M3: paint-order + vector-effect ---
+
+    #[test]
+    fn paint_order_keyword_lists() {
+        for (v, want) in [
+            ("normal", false),
+            ("fill", false),
+            ("fill stroke", false),
+            ("fill markers", false), // stroke omitted → after fill
+            ("markers", false),      // → markers fill stroke
+            ("stroke", true),        // → stroke fill markers
+            ("stroke fill", true),
+            ("markers stroke", true),
+            ("stroke markers fill", true),
+            ("markers fill stroke", false),
+            ("stroke stroke", false), // repeated → invalid → normal
+            ("stroke bogus", false),
+            ("", false),
+        ] {
+            assert_eq!(paint_order_stroke_first(v), want, "{v:?}");
+        }
+    }
+
+    #[test]
+    fn svg_paint_order_and_vector_effect_carried() {
+        let cmds = list(
+            "<html><body><svg width='100' height='40'>\
+             <g paint-order='stroke' vector-effect='non-scaling-stroke'>\
+               <rect width='10' height='10' stroke='black'/>\
+               <rect width='10' height='10' stroke='black' style='paint-order: FILL'\
+                     vector-effect='non-scaling-stroke'/>\
+             </g></svg></body></html>",
+            "body{margin:0}",
+        );
+        let styles: Vec<SvgStrokeStyle> = svg_shapes(&cmds)
+            .into_iter()
+            .map(|c| match c {
+                PaintCmd::SvgShape { stroke_style, .. } => stroke_style.clone(),
+                _ => unreachable!(),
+            })
+            .collect();
+        // paint-order inherits from the <g>; vector-effect does not.
+        assert!(styles[0].stroke_first);
+        assert!(!styles[0].non_scaling, "vector-effect is not inherited");
+        // Own (case-insensitive) value overrides; own vector-effect applies.
+        assert!(!styles[1].stroke_first);
+        assert!(styles[1].non_scaling);
     }
 
     // --- E9-M3: transform attribute / <g> / gradients / <text> ---

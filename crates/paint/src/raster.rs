@@ -1023,37 +1023,58 @@ fn draw_svg_shape(
     let m = transform;
     let t = Transform::from_row(m[0], m[1], m[2], m[3], m[4], m[5]);
 
-    if let Some(paint) = svg_fill_paint(fill, bbox) {
-        let fr = match fill_rule {
-            SvgFillRule::NonZero => FillRule::Winding,
-            SvgFillRule::EvenOdd => FillRule::EvenOdd,
-        };
-        pixmap.fill_path(&path, &paint, fr, t, None);
-    }
-    if let Some(paint) = svg_fill_paint(stroke, bbox) {
-        if stroke_width > 0.0 {
-            let sk = tiny_skia::Stroke {
-                width: stroke_width,
-                line_cap: match cap {
-                    SvgLineCap::Butt => LineCap::Butt,
-                    SvgLineCap::Round => LineCap::Round,
-                    SvgLineCap::Square => LineCap::Square,
-                },
-                line_join: match join {
-                    SvgLineJoin::Miter => LineJoin::Miter,
-                    SvgLineJoin::Round => LineJoin::Round,
-                    SvgLineJoin::Bevel => LineJoin::Bevel,
-                },
-                miter_limit: style.miter_limit, // E74-M2
-                // E74-M1: dash pattern in user units (scaled by `t` with the path).
-                dash: style
-                    .dash
-                    .as_ref()
-                    .and_then(|d| StrokeDash::new(d.clone(), style.dash_offset)),
-                ..Default::default()
+    let draw_fill = |pixmap: &mut Pixmap| {
+        if let Some(paint) = svg_fill_paint(fill, bbox) {
+            let fr = match fill_rule {
+                SvgFillRule::NonZero => FillRule::Winding,
+                SvgFillRule::EvenOdd => FillRule::EvenOdd,
             };
+            pixmap.fill_path(&path, &paint, fr, t, None);
+        }
+    };
+    let draw_stroke = |pixmap: &mut Pixmap| {
+        let Some(mut paint) = svg_fill_paint(stroke, bbox) else { return };
+        if stroke_width <= 0.0 {
+            return;
+        }
+        let sk = tiny_skia::Stroke {
+            width: stroke_width,
+            line_cap: match cap {
+                SvgLineCap::Butt => LineCap::Butt,
+                SvgLineCap::Round => LineCap::Round,
+                SvgLineCap::Square => LineCap::Square,
+            },
+            line_join: match join {
+                SvgLineJoin::Miter => LineJoin::Miter,
+                SvgLineJoin::Round => LineJoin::Round,
+                SvgLineJoin::Bevel => LineJoin::Bevel,
+            },
+            miter_limit: style.miter_limit, // E74-M2
+            // E74-M1: dash pattern in user units (scaled by `t` with the path).
+            dash: style
+                .dash
+                .as_ref()
+                .and_then(|d| StrokeDash::new(d.clone(), style.dash_offset)),
+        };
+        if style.non_scaling {
+            // E74-M3: `vector-effect: non-scaling-stroke` — map the path to
+            // canvas space first and stroke it there untransformed, so the
+            // width and dash lengths stay in px whatever the viewBox scale. A
+            // gradient shader (user/bbox space) is mapped by `t` explicitly.
+            let Some(dev) = path.clone().transform(t) else { return };
+            paint.shader.transform(t);
+            pixmap.stroke_path(&dev, &paint, &sk, Transform::identity(), None);
+        } else {
             pixmap.stroke_path(&path, &paint, &sk, t, None);
         }
+    };
+    // E74-M3: `paint-order: stroke` paints the stroke under the fill.
+    if style.stroke_first {
+        draw_stroke(pixmap);
+        draw_fill(pixmap);
+    } else {
+        draw_fill(pixmap);
+        draw_stroke(pixmap);
     }
 }
 
