@@ -447,11 +447,19 @@ fn parse_dasharray(s: &str) -> Option<Vec<f32>> {
     if s.eq_ignore_ascii_case("none") {
         return None;
     }
-    let mut v = s
-        .split(|c: char| c == ',' || c.is_whitespace())
-        .filter(|t| !t.is_empty())
-        .map(|t| parse_len(t).filter(|x| *x >= 0.0))
-        .collect::<Option<Vec<f32>>>()?;
+    // Commas and/or whitespace separate values; an empty slot between commas
+    // (`5,,3`, a leading/trailing comma) makes the whole list invalid.
+    let mut v = Vec::new();
+    for part in s.split(',') {
+        let mut any = false;
+        for t in part.split_whitespace() {
+            v.push(parse_len(t).filter(|x| *x >= 0.0)?);
+            any = true;
+        }
+        if !any {
+            return None;
+        }
+    }
     if v.is_empty() || v.iter().sum::<f32>() <= 0.0 {
         return None;
     }
@@ -4268,6 +4276,8 @@ impl SvgCtx {
         let style = doc.get_attribute(id, "style");
         let own = |name: &str| -> Option<String> {
             svg_style_prop(style, name).or_else(|| doc.get_attribute(id, name).map(str::to_string))
+                // `inherit` defers to the inherited context (E74 review).
+                .filter(|v| !v.trim().eq_ignore_ascii_case("inherit"))
         };
         SvgCtx {
             fill: own("fill").or_else(|| self.fill.clone()),
@@ -5276,6 +5286,8 @@ fn resolve_paints(
     let style = doc.get_attribute(id, "style");
     let own = |name: &str| -> Option<String> {
         svg_style_prop(style, name).or_else(|| doc.get_attribute(id, name).map(str::to_string))
+            // `inherit` defers to the inherited context (E74 review).
+            .filter(|v| !v.trim().eq_ignore_ascii_case("inherit"))
     };
     let current = styled.get(id).map(|s| s.color).unwrap_or(BLACK);
 
@@ -9349,14 +9361,13 @@ mod tests {
         assert_eq!(parse_dasharray("4"), Some(vec![4.0, 4.0]));
         // Zero dashes are fine as long as the sum is positive.
         assert_eq!(parse_dasharray("0 4"), Some(vec![0.0, 4.0]));
-        // Empty tokens between separators are skipped.
-        assert_eq!(parse_dasharray("5,,"), Some(vec![5.0, 5.0]));
     }
 
     #[test]
     fn parse_dasharray_invalid_is_solid() {
         for bad in [
-            "none", "NONE", "", "  ", "0", "0 0", "5 -1", "5 abc", "inf 2",
+            "none", "NONE", "", "  ", "0", "0 0", "5 -1", "5 abc", "inf 2", "5,,", ",5",
+            "5,,3", "5 3,",
         ] {
             assert_eq!(parse_dasharray(bad), None, "{bad:?} must be solid");
         }
@@ -9488,6 +9499,17 @@ mod tests {
             svg_shapes(&cmds)[0],
             PaintCmd::SvgShape { stroke: Some(SvgPaint::Color(c)), .. } if c.a == 255
         ));
+    }
+
+    #[test]
+    fn svg_inherit_keyword_takes_parent_value() {
+        let st = first_stroke_style(
+            "<html><body><svg width='100' height='20'><g stroke-dasharray='4' stroke-miterlimit='2'>\
+             <line x1='0' y1='10' x2='100' y2='10' stroke='black' \
+             stroke-dasharray='inherit' style='stroke-miterlimit: INHERIT'/></g></svg></body></html>",
+        );
+        assert_eq!(st.dash, Some(vec![4.0, 4.0]));
+        assert_eq!(st.miter_limit, 2.0);
     }
 
     // --- E74-M3: paint-order + vector-effect ---
