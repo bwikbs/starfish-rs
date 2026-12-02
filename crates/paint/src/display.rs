@@ -285,6 +285,8 @@ pub enum PaintCmd {
         stroke_cap: SvgLineCap,
         /// Stroke line join (E9-M2 §5).
         stroke_join: SvgLineJoin,
+        /// Dash pattern etc. beyond width/cap/join (E74). Default ⇒ solid.
+        stroke_style: SvgStrokeStyle,
         /// The shape's user-space bounding box (objectBoundingBox mapping, §4.4).
         bbox: Rect,
     },
@@ -375,6 +377,42 @@ pub enum SvgLineJoin {
     Miter,
     Round,
     Bevel,
+}
+
+/// SVG stroke parameters beyond width/cap/join (E74). `Default` is the SVG
+/// initial state (a solid stroke), so shapes without these properties paint
+/// exactly as before.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct SvgStrokeStyle {
+    /// `stroke-dasharray` in user units, already normalized (E74-M1): an even
+    /// number (≥ 2) of non-negative finite lengths with a positive sum.
+    /// `None` ⇒ solid.
+    pub dash: Option<Vec<f32>>,
+    /// `stroke-dashoffset` in user units (only meaningful with `dash`).
+    pub dash_offset: f32,
+}
+
+/// Parse a `stroke-dasharray` value (E74-M1). Lengths are comma and/or
+/// whitespace separated unitless/px user lengths. Per SVG, an odd-length list
+/// is repeated to make it even; `none`, an empty or unparseable list, any
+/// negative value, or an all-zero sum ⇒ `None` (render solid).
+fn parse_dasharray(s: &str) -> Option<Vec<f32>> {
+    let s = s.trim();
+    if s.eq_ignore_ascii_case("none") {
+        return None;
+    }
+    let mut v = s
+        .split(|c: char| c == ',' || c.is_whitespace())
+        .filter(|t| !t.is_empty())
+        .map(|t| parse_len(t).filter(|x| *x >= 0.0))
+        .collect::<Option<Vec<f32>>>()?;
+    if v.is_empty() || v.iter().sum::<f32>() <= 0.0 {
+        return None;
+    }
+    if v.len() % 2 == 1 {
+        v.extend_from_within(..);
+    }
+    Some(v)
 }
 
 /// Construct a sharp-cornered fill rect (the common case; radius `[0;4]`).
@@ -1810,6 +1848,7 @@ fn emit_shape(
         stroke_width,
         stroke_cap: SvgLineCap::Round,
         stroke_join: SvgLineJoin::Round,
+        stroke_style: SvgStrokeStyle::default(),
         bbox,
     });
 }
@@ -4718,6 +4757,7 @@ struct Paints {
     fill_rule: SvgFillRule,
     cap: SvgLineCap,
     join: SvgLineJoin,
+    stroke_style: SvgStrokeStyle,
 }
 
 /// Build the user-space `SvgGeom` for a basic-shape element, or `None` for an
@@ -4925,6 +4965,7 @@ fn build_shape(
         stroke_width: p.stroke_width,
         stroke_cap: p.cap,
         stroke_join: p.join,
+        stroke_style: p.stroke_style,
         bbox,
     })
 }
@@ -5194,6 +5235,16 @@ fn resolve_paints(
         Some("bevel") => SvgLineJoin::Bevel,
         _ => SvgLineJoin::Miter,
     };
+    // E74-M1: dash pattern + offset (user units, scaled by the transform).
+    let dash = own("stroke-dasharray").and_then(|s| parse_dasharray(&s));
+    let dash_offset = if dash.is_some() {
+        own("stroke-dashoffset")
+            .and_then(|s| parse_len(&s))
+            .unwrap_or(0.0)
+    } else {
+        0.0
+    };
+    let stroke_style = SvgStrokeStyle { dash, dash_offset };
 
     Paints {
         fill: fill.map(|p| paint_with_alpha(p, op * fo)),
@@ -5202,6 +5253,7 @@ fn resolve_paints(
         fill_rule,
         cap,
         join,
+        stroke_style,
     }
 }
 
@@ -9187,6 +9239,80 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    // --- E74-M1: stroke-dasharray / stroke-dashoffset ---
+
+    #[test]
+    fn parse_dasharray_forms() {
+        assert_eq!(parse_dasharray("10 5"), Some(vec![10.0, 5.0]));
+        assert_eq!(parse_dasharray("10,5"), Some(vec![10.0, 5.0]));
+        assert_eq!(
+            parse_dasharray(" 4px , 2 3 1 "),
+            Some(vec![4.0, 2.0, 3.0, 1.0])
+        );
+        // Odd count → repeated to even (SVG 1.1 §11.4).
+        assert_eq!(
+            parse_dasharray("5 3 2"),
+            Some(vec![5.0, 3.0, 2.0, 5.0, 3.0, 2.0])
+        );
+        assert_eq!(parse_dasharray("4"), Some(vec![4.0, 4.0]));
+        // Zero dashes are fine as long as the sum is positive.
+        assert_eq!(parse_dasharray("0 4"), Some(vec![0.0, 4.0]));
+        // Empty tokens between separators are skipped.
+        assert_eq!(parse_dasharray("5,,"), Some(vec![5.0, 5.0]));
+    }
+
+    #[test]
+    fn parse_dasharray_invalid_is_solid() {
+        for bad in [
+            "none", "NONE", "", "  ", "0", "0 0", "5 -1", "5 abc", "inf 2",
+        ] {
+            assert_eq!(parse_dasharray(bad), None, "{bad:?} must be solid");
+        }
+    }
+
+    fn first_stroke_style(html: &str) -> SvgStrokeStyle {
+        let cmds = list(html, "body{margin:0}");
+        match svg_shapes(&cmds).first() {
+            Some(PaintCmd::SvgShape { stroke_style, .. }) => stroke_style.clone(),
+            _ => panic!("no SvgShape: {cmds:?}"),
+        }
+    }
+
+    #[test]
+    fn svg_dasharray_and_offset_carried_on_shape() {
+        let st = first_stroke_style(
+            "<html><body><svg width='100' height='20'>\
+             <line x1='0' y1='10' x2='100' y2='10' stroke='black' \
+             stroke-dasharray='10 5' stroke-dashoffset='3'/></svg></body></html>",
+        );
+        assert_eq!(st.dash, Some(vec![10.0, 5.0]));
+        assert_eq!(st.dash_offset, 3.0);
+        // Inline style wins over the presentation attribute.
+        let st = first_stroke_style(
+            "<html><body><svg width='100' height='20'>\
+             <line x1='0' y1='10' x2='100' y2='10' stroke='black' \
+             stroke-dasharray='10 5' style='stroke-dasharray: 2 2'/></svg></body></html>",
+        );
+        assert_eq!(st.dash, Some(vec![2.0, 2.0]));
+    }
+
+    #[test]
+    fn svg_no_dasharray_is_default_style() {
+        let st = first_stroke_style(
+            "<html><body><svg width='100' height='20'>\
+             <line x1='0' y1='10' x2='100' y2='10' stroke='black' \
+             stroke-dashoffset='7'/></svg></body></html>",
+        );
+        // An offset alone (no pattern) is meaningless → exactly the default.
+        assert_eq!(st, SvgStrokeStyle::default());
+        let st = first_stroke_style(
+            "<html><body><svg width='100' height='20'>\
+             <line x1='0' y1='10' x2='100' y2='10' stroke='black' \
+             stroke-dasharray='4 -2'/></svg></body></html>",
+        );
+        assert_eq!(st, SvgStrokeStyle::default(), "negative → solid");
     }
 
     // --- E9-M3: transform attribute / <g> / gradients / <text> ---
