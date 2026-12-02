@@ -1044,6 +1044,7 @@ fn draw_svg_shape(
                     SvgLineJoin::Round => LineJoin::Round,
                     SvgLineJoin::Bevel => LineJoin::Bevel,
                 },
+                miter_limit: style.miter_limit, // E74-M2
                 // E74-M1: dash pattern in user units (scaled by `t` with the path).
                 dash: style
                     .dash
