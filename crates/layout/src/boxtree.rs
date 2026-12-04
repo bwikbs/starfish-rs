@@ -377,9 +377,9 @@ fn build_node(
                 b.text = doc.get_attribute(id, attr).map(str::to_string);
                 return Some(b);
             }
-            // Native text form control (`<input>` text-like / `<textarea>` /
-            // `<button>`): a leaf atomic replaced-style box, no children built
-            // (E14-M1). select/checkbox/radio/hidden return None from
+            // Native form control (`<input>` / `<textarea>` / `<button>` /
+            // `<select>` / …): a leaf atomic replaced-style box, no children
+            // built (E14-M1). hidden/image inputs return None from
             // form_control_kind, so they keep their default inline-block path.
             if crate::form::form_control_kind(doc, id).is_some() {
                 let display = styled.get(id).map(|s| s.display).unwrap_or(Display::Inline);
@@ -473,18 +473,19 @@ fn build_node(
 }
 
 /// E88-M5: a leaf replaced box for element `id`, block-level when its
-/// `display` is (abs/fixed and children of an inline box stay inline-level).
+/// `display` is, or when it floats or is abs/fixed (E90-M4: blockified and
+/// taken out of flow like any box). Children of an inline box stay inline-level.
 // shortcut: block-in-inline is not modelled (the inline pass drops the
-// anonymous block of the inline siblings) and abs/fixed replaced boxes are only
-// positioned on a line; upgrade when inline layout splits around block children
-// and layout_absolutes sizes replaced boxes.
+// anonymous block of the inline siblings), so a replaced child of an inline box
+// stays on the line even when out of flow; upgrade when inline layout splits
+// around block children and keeps out-of-flow children (E90-M3).
 fn replaced_box(kind: BoxKind, id: NodeId, parent: NodeId, styled: &StyledTree) -> LayoutBox {
     let mut b = LayoutBox::new(kind, BoxStyleRef::Node(id));
     b.replaced_block = styled.get(id).is_some_and(|s| {
         matches!(
             s.display,
             Display::Block | Display::Flex | Display::Grid | Display::Table | Display::FlowRoot
-        ) && !matches!(s.position, Position::Absolute | Position::Fixed)
+        ) || is_out_of_flow(s)
     }) && styled.get(parent).map(|s| s.display) != Some(Display::Inline);
     b
 }

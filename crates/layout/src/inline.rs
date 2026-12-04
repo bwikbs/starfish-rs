@@ -228,7 +228,7 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 let attr_w = resolve(&style.width, cbw)
                     .map(|w| content_from_specified(w, style.box_sizing, pb_h))
                     .or_else(|| attr_px(c.doc, id, "width"));
-                let attr_h = match style.height {
+                let attr_h = match drop_percent(&style.height) {
                     Length::Auto => attr_px(c.doc, id, "height"),
                     h => {
                         resolve(&h, cbw).map(|v| content_from_specified(v, style.box_sizing, pb_v))
@@ -288,7 +288,7 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 let w = resolve(&style.width, cbw)
                     .map(|v| content_from_specified(v, style.box_sizing, pb_h))
                     .unwrap_or(iw);
-                let h = match style.height {
+                let h = match drop_percent(&style.height) {
                     Length::Auto => ih,
                     hh => resolve(&hh, cbw)
                         .map(|v| content_from_specified(v, style.box_sizing, pb_v))
@@ -371,10 +371,10 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 let derive = ratio_dims.is_some();
                 let attr_w = match resolve(&style.width, cbw) {
                     Some(w) => Some(content_from_specified(w, style.box_sizing, pb_h)),
-                    None if derive && !matches!(style.height, Length::Auto) => None,
+                    None if derive && !matches!(drop_percent(&style.height), Length::Auto) => None,
                     None => attr_px(c.doc, id, "width"),
                 };
-                let attr_h = match style.height {
+                let attr_h = match drop_percent(&style.height) {
                     Length::Auto if derive && attr_w.is_some() && resolve(&style.width, cbw).is_some() => {
                         None
                     }
@@ -440,7 +440,7 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 let attr_w = resolve(&style.width, cbw)
                     .map(|w| content_from_specified(w, style.box_sizing, pb_h))
                     .or_else(|| attr_px(c.doc, id, "width"));
-                let attr_h = match style.height {
+                let attr_h = match drop_percent(&style.height) {
                     Length::Auto => attr_px(c.doc, id, "height"),
                     h => {
                         resolve(&h, cbw).map(|v| content_from_specified(v, style.box_sizing, pb_v))
@@ -575,7 +575,7 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 let w = resolve(&style.width, cbw)
                     .map(|v| content_from_specified(v, style.box_sizing, pb_h))
                     .unwrap_or(content_w);
-                let h = match style.height {
+                let h = match drop_percent(&style.height) {
                     Length::Auto => content_h,
                     hh => resolve(&hh, cbw)
                         .map(|v| content_from_specified(v, style.box_sizing, pb_v))
@@ -1137,10 +1137,13 @@ fn clamp_replaced(
     clamp_size(v, min, max, cbw, bs, pb)
 }
 
-/// A percentage `min/max-height` resolves against the containing block's HEIGHT,
-/// which is indefinite for a replaced box here — so (matching the block path's
-/// percent-height handling) treat it as `Auto` (ignored). Percent `min/max-width`
-/// keeps resolving against `cbw`, so this is only applied on the height axis.
+/// A percentage `min/max-height` (E90-M4: and `height`) resolves against the
+/// containing block's HEIGHT, which is indefinite for a replaced box here — so
+/// (matching the block path's percent-height handling) treat it as `Auto`
+/// (ignored). Percent `min/max-width` keeps resolving against `cbw`, so this is
+/// only applied on the height axis.
+// shortcut: a definite-height containing block also takes it as auto (as the
+// block path does); upgrade when layout tracks definite containing-block heights.
 fn drop_percent(l: &Length) -> Length {
     if matches!(l, Length::Percent(_)) {
         Length::Auto

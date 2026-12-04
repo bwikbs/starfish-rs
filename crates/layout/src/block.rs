@@ -780,12 +780,14 @@ fn calculate_block_height(b: &mut LayoutBox, style: &ComputedStyle, cb_width: f3
 
 /// A box is positionable iff it is a genuine element-generated box (line,
 /// anonymous, text and marker boxes borrow the container's style ref and never
-/// carry their own positioning).
+/// carry their own positioning). E90-M4: so is a block-level replaced box (an
+/// inline-level one is placed by its line).
 pub(crate) fn is_positionable_kind(b: &LayoutBox) -> bool {
-    matches!(
-        b.kind,
-        BoxKind::BlockContainer | BoxKind::InlineBlock | BoxKind::InlineBox
-    )
+    b.replaced_block
+        || matches!(
+            b.kind,
+            BoxKind::BlockContainer | BoxKind::InlineBlock | BoxKind::InlineBox
+        )
 }
 
 /// Phase 2 (§4.2): re-walk the tree positioning abs/fixed boxes against the
@@ -923,6 +925,23 @@ fn layout_abs_box(
     // The block rules give the underflow to a margin; insets place this box.
     b.dimensions.margin.left = resolve_or_zero(&s.margin_left, cbw);
     b.dimensions.margin.right = resolve_or_zero(&s.margin_right, cbw);
+    // E90-M4: a replaced box was sized by its line rules (an auto width / height
+    // is the intrinsic size, §10.3.8, §10.6.5), where a percentage height acts
+    // as auto; here it resolves against the padding-box height (§10.5), and an
+    // auto width follows the intrinsic ratio (form controls and iframes have none).
+    if b.replaced_block && matches!(s.height, Length::Percent(_)) {
+        let d = &mut b.dimensions;
+        let pb_v = d.padding.top + d.padding.bottom + d.border.top + d.border.bottom;
+        let pb_h = d.padding.left + d.padding.right + d.border.left + d.border.right;
+        let h = content_from_specified(resolve_or_zero(&s.height, cbh), s.box_sizing, pb_v);
+        let h = clamp_size(h, &s.min_height, &s.max_height, cbh, s.box_sizing, pb_v);
+        let ratio = !matches!(b.kind, BoxKind::FormControl | BoxKind::Embed);
+        if ratio && matches!(s.width, Length::Auto) && d.content.height > 0.0 {
+            let w = d.content.width * h / d.content.height;
+            d.content.width = clamp_size(w, &s.min_width, &s.max_width, cbw, s.box_sizing, pb_h);
+        }
+        d.content.height = h;
+    }
     // E71-M3: `height: anchor-size(...)` forces the content height.
     if let Some(h) = anchor_size_h {
         b.dimensions.content.height = h;
@@ -1247,5 +1266,119 @@ mod e89_tests {
         // Both left and right set on abs-pos stretches between insets.
         let both = dims(&doc, &root, "both");
         assert_eq!(both.content.width, 350.0);
+    }
+}
+
+#[cfg(test)]
+mod e90_tests {
+    use crate::boxtree::{BoxKind, BoxStyleRef, LayoutBox};
+    use crate::dimensions::Dimensions;
+    use crate::measure::{ImageSource, TextMeasurer};
+    use starfish_css::parse_stylesheet;
+    use starfish_dom::{Document, NodeId};
+    use starfish_html::parse;
+    use starfish_style::style_tree;
+
+    struct Fixed;
+    impl TextMeasurer for Fixed {
+        fn measure(&self, text: &str, _font: &crate::FontQuery) -> f32 {
+            text.chars().count() as f32 * 10.0
+        }
+    }
+
+    /// Every image decodes at 40×20.
+    struct Img;
+    impl ImageSource for Img {
+        fn intrinsic_size(&self, _src: &str) -> Option<(f32, f32)> {
+            Some((40.0, 20.0))
+        }
+    }
+
+    fn run(html: &str, css: &str) -> (Document, LayoutBox) {
+        let doc = parse(html);
+        let styled = style_tree(&doc, &[parse_stylesheet(css)]);
+        let root = crate::layout(&doc, &styled, 500.0, &Fixed, &Img);
+        (doc, root)
+    }
+
+    fn dims(doc: &Document, root: &LayoutBox, id: &str) -> Dimensions {
+        let mut stack = vec![doc.root()];
+        let target: NodeId = std::iter::from_fn(|| {
+            let n = stack.pop()?;
+            stack.extend(doc.children(n));
+            Some(n)
+        })
+        .find(|&n| doc.get_attribute(n, "id") == Some(id))
+        .unwrap_or_else(|| panic!("no element with id={id}"));
+        fn walk(b: &LayoutBox, target: NodeId) -> Option<&LayoutBox> {
+            if b.style == BoxStyleRef::Node(target) && b.kind != BoxKind::LineBox {
+                return Some(b);
+            }
+            b.children.iter().find_map(|c| walk(c, target))
+        }
+        walk(root, target)
+            .unwrap_or_else(|| panic!("no layout box for id={id}"))
+            .dimensions
+    }
+
+    #[test]
+    fn abs_checkbox_covers_relative_parent_without_flow_space() {
+        let (doc, root) = run(
+            "<div id=p><input id=c type=checkbox><label>menu</label></div><p id=n>next</p>",
+            "body,p{margin:0} #p{position:relative;width:200px}\
+             #c{position:absolute;top:0;left:0;width:100%;height:100%;margin:0}",
+        );
+        let p = dims(&doc, &root, "p");
+        let c = dims(&doc, &root, "c").border_box();
+        assert!(p.content.height > 0.0 && p.content.height < 30.0, "{p:?}");
+        assert_eq!(c, p.padding_box());
+        assert_eq!(dims(&doc, &root, "n").margin_box().y, p.margin_box().height);
+    }
+
+    #[test]
+    fn abs_img_fills_containing_block_and_auto_size_is_intrinsic() {
+        let (doc, root) = run(
+            "<div id=q><img id=i src=a><img id=j src=b><img id=v src=c></div><p id=n>next</p>",
+            "body,p{margin:0} #q{position:relative;width:200px;height:100px;padding:5px}\
+             #i{position:absolute;top:0;left:0;width:100%;height:100%}\
+             #j{position:absolute;top:10px;right:10px}\
+             #v{position:absolute;top:0;left:0;height:50%}",
+        );
+        let q = dims(&doc, &root, "q").padding_box();
+        assert_eq!(dims(&doc, &root, "i").border_box(), q);
+        let j = dims(&doc, &root, "j").content;
+        assert_eq!((j.width, j.height), (40.0, 20.0));
+        assert_eq!((j.x, j.y), (q.x + q.width - 10.0 - 40.0, 10.0));
+        // A percentage height against the padding box; the auto width keeps the ratio.
+        let v = dims(&doc, &root, "v").content;
+        assert_eq!((v.width, v.height), (110.0, 55.0));
+        assert_eq!(dims(&doc, &root, "n").margin_box().y, 110.0);
+    }
+
+    #[test]
+    fn in_flow_percent_height_in_auto_height_parent_is_auto() {
+        let (doc, root) = run(
+            "<div id=r><input id=f type=checkbox><input id=t><input id=t0></div>",
+            "body{margin:0} #r{width:200px} input{margin:0}\
+             #f{width:100%;height:100%} #t{height:100%}",
+        );
+        let f = dims(&doc, &root, "f").content;
+        assert_eq!((f.width, f.height), (200.0, 13.0));
+        assert_eq!(
+            dims(&doc, &root, "t").content.height,
+            dims(&doc, &root, "t0").content.height
+        );
+    }
+
+    #[test]
+    fn floated_replaced_elements_leave_the_line() {
+        let (doc, root) = run(
+            "<div><img id=k src=a><input id=t type=checkbox>text</div>",
+            "body{margin:0} div{width:300px} #k{float:right} #t{float:left;margin:0}",
+        );
+        let k = dims(&doc, &root, "k").margin_box();
+        assert_eq!((k.x, k.y, k.width), (260.0, 0.0, 40.0));
+        let t = dims(&doc, &root, "t").margin_box();
+        assert_eq!((t.x, t.y), (0.0, 0.0));
     }
 }
