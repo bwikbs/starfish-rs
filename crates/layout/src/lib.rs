@@ -651,6 +651,106 @@ mod tests {
         assert_eq!(lines[0].children.len(), 7, "all 7 words on one line");
     }
 
+    // --- E88-M3: inline box decorations ---
+
+    /// The x of the first `TextRun` fragment with text `t` (at any depth).
+    fn run_x(b: &LayoutBox, t: &str) -> f32 {
+        let mut x = None;
+        b.walk(&mut |k| {
+            if x.is_none() && k.kind == BoxKind::TextRun && k.text.as_deref() == Some(t) {
+                x = Some(k.dimensions.content.x);
+            }
+        });
+        x.unwrap_or_else(|| panic!("no run {t:?}"))
+    }
+
+    #[test]
+    fn inline_box_fragment_per_line_and_padding_takes_space() {
+        // per-char 10px, space 10, font 10px (content area 8+2 = 10, line 12).
+        // Line 1: aa 0..20, start edge 20..25 (4px padding + 1px border), bb at
+        // 35, cc at 65..85; dd overflows 100 → line 2: dd 0..20, end edge
+        // 20..25, ee at 35 (30 without the span's right padding + border).
+        let (doc, t) = build(
+            "<html><body><p id='p'>aa <span id='s'>bb cc dd</span> ee</p></body></html>",
+            "body{margin:0} p{margin:0;font-size:10px} \
+             #s{padding:0 4px;border:1px solid red;background:#ff0}",
+        );
+        let root = layout(&doc, &t, 100.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+        let p = box_for(&root, find_id(&doc, "p")).unwrap();
+        assert_eq!(p.children.len(), 2);
+        let s = find_id(&doc, "s");
+        let frag = |line: &LayoutBox| -> LayoutBox {
+            let f = line.children.iter().find(|c| c.kind == BoxKind::InlineBox);
+            let f = f.expect("inline box fragment").clone();
+            assert_eq!(f.style.node(), s);
+            f
+        };
+        let words = |f: &LayoutBox| -> Vec<String> {
+            f.children.iter().filter_map(|c| c.text.clone()).collect()
+        };
+        let rect = |x: f32, y: f32, width: f32, height: f32| Rect {
+            x,
+            y,
+            width,
+            height,
+        };
+        // First fragment: left padding + border only (slice), around bb cc.
+        let f1 = frag(&p.children[0]);
+        assert_eq!(words(&f1), ["bb", "cc"]);
+        assert_eq!(f1.dimensions.border_box(), rect(30.0, -1.0, 55.0, 12.0));
+        // Last fragment: right padding + border only, around dd.
+        let f2 = frag(&p.children[1]);
+        assert_eq!(words(&f2), ["dd"]);
+        assert_eq!(f2.dimensions.border_box(), rect(0.0, 11.0, 25.0, 12.0));
+        // The right padding + border shift the next word; line height unchanged.
+        assert_eq!(run_x(p, "ee"), 35.0);
+        assert_eq!(p.children[1].dimensions.content.y, 12.0);
+    }
+
+    #[test]
+    fn inline_box_edges_survive_relayout_in_table_cell() {
+        // A table cell is laid out twice (measure, then final): the second pass
+        // re-collects the first pass's lines. Edges keep their 4px, a missing
+        // space stays missing, and the end edge counts in the cell's width (no
+        // wrap of `#t`'s end edge onto a second line).
+        let (doc, t) = build(
+            "<html><body><table><tr><td id='c'>(<span id='s'>bb</span>) cc \
+             <span id='t'>dd</span></td></tr></table></body></html>",
+            "body{margin:0} table{border-spacing:0} td{padding:0;font-size:10px} \
+             span{padding:0 4px;background:#ff0}",
+        );
+        let root = layout(&doc, &t, 400.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+        let c = box_for(&root, find_id(&doc, "c")).unwrap();
+        assert_eq!(c.children.len(), 1, "one line");
+        let x0 = run_x(c, "(");
+        assert_eq!(run_x(c, "bb") - x0, 14.0);
+        assert_eq!(run_x(c, ")") - x0, 38.0);
+        assert_eq!(run_x(c, "cc") - x0, 58.0);
+        assert_eq!(run_x(c, "dd") - x0, 92.0);
+        let last = c.children[0].children.last().unwrap();
+        assert_eq!(last.kind, BoxKind::InlineBox);
+        let bb = last.dimensions.border_box();
+        assert_eq!(bb.x + bb.width - x0, 116.0);
+    }
+
+    #[test]
+    fn inline_box_fragment_keeps_text_overflow_ellipsis() {
+        // The ellipsis cuts the flat line first; the <mark> fragment then wraps
+        // the cut run "bb…" (limit 60 - 10 for "…", the run starts at 30).
+        let (doc, t) = build(
+            "<html><body><p id='p'>aa <mark>bbbbbbbbbb</mark></p></body></html>",
+            "body{margin:0} p{margin:0;width:60px;white-space:nowrap;overflow:hidden;\
+             text-overflow:ellipsis}",
+        );
+        let root = layout(&doc, &t, 400.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+        let p = box_for(&root, find_id(&doc, "p")).unwrap();
+        let mark = p.children[0].children.last().unwrap();
+        assert_eq!(mark.kind, BoxKind::InlineBox);
+        assert_eq!(mark.children[0].text.as_deref(), Some("bb\u{2026}"));
+        assert_eq!(mark.dimensions.content.x, 30.0);
+        assert_eq!(mark.dimensions.content.width, 30.0);
+    }
+
     // --- E67-M1: text-wrap: balance ---
 
     /// Count the LineBox children directly under `p`, and the number of fragment

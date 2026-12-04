@@ -927,8 +927,13 @@ fn collect_inflow<'a>(
                     matrix: [1.0, 0.0, 0.0, 1.0, -sx, -sy],
                 });
             }
-            for child in b.children() {
-                collect_inflow(child, styled, fonts, images, doc, out, floats, positioned);
+            // E88-M3: an inline box fragment holds its line content, which
+            // applies the element's effects itself — paint it after the brackets.
+            let inline_frag = b.kind() == BoxKind::InlineBox;
+            if !inline_frag {
+                for child in b.children() {
+                    collect_inflow(child, styled, fonts, images, doc, out, floats, positioned);
+                }
             }
             if scroll.is_some() {
                 out.push(PaintCmd::PopTransform);
@@ -950,6 +955,11 @@ fn collect_inflow<'a>(
             }
             if xform.is_some() {
                 out.push(PaintCmd::PopTransform);
+            }
+            if inline_frag {
+                for child in b.children() {
+                    collect_inflow(child, styled, fonts, images, doc, out, floats, positioned);
+                }
             }
         }
     }
@@ -8932,9 +8942,6 @@ mod tests {
     fn attr_chip_carries_pseudo_font_weight() {
         // `[data-tag]::before { content: attr(data-tag); font-weight: bold }`
         // — the generated glyph carries the resolved attr text + bold weight.
-        // (Inline-box background painting is out of scope: this engine flattens
-        // InlineBox into line fragments, so no inline-box bg FillRect is emitted
-        // for any inline element — a pre-existing limitation, see §6.)
         let cmds = list(
             "<html><body><span data-tag='NEW'>item</span></body></html>",
             "body{margin:0} [data-tag]::before { content: attr(data-tag); font-weight: bold }",
@@ -8944,6 +8951,95 @@ mod tests {
             _ => None,
         });
         assert_eq!(chip, Some(FontWeight(700)));
+    }
+
+    // --- E88-M3: inline box decorations ---
+
+    /// Index + rect of every solid `FillRect` in `color`.
+    fn fills_of(cmds: &[PaintCmd], color: Rgba) -> Vec<(usize, Rect)> {
+        cmds.iter()
+            .enumerate()
+            .filter_map(|(i, c)| match c {
+                PaintCmd::FillRect { rect, color: k, .. } if *k == color => Some((i, *rect)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Index + origin of the `GlyphRun` with text `t`.
+    fn glyph_of(cmds: &[PaintCmd], t: &str) -> (usize, (f32, f32)) {
+        cmds.iter()
+            .enumerate()
+            .find_map(|(i, c)| match c {
+                PaintCmd::GlyphRun { text, origin, .. } if text == t => Some((i, *origin)),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("no glyph run {t:?}"))
+    }
+
+    #[test]
+    fn mark_background_paints_per_line_behind_its_text() {
+        // UA `mark { background: yellow }` across line breaks: one yellow fill
+        // per line, each before (behind) that line's marked words.
+        let cmds = list(
+            "<html><body><p>text <mark>marked words that wrap onto the next line</mark></p></body></html>",
+            "body{margin:0} p{margin:0;width:150px}",
+        );
+        let yellow = fills_of(
+            &cmds,
+            Rgba {
+                r: 255,
+                g: 255,
+                b: 0,
+                a: 255,
+            },
+        );
+        assert!(yellow.len() >= 2, "{yellow:?}");
+        let (i_marked, o_marked) = glyph_of(&cmds, "marked");
+        let (i_line, o_line) = glyph_of(&cmds, "line");
+        let (i_text, _) = glyph_of(&cmds, "text");
+        let (first, last) = (yellow[0], yellow[yellow.len() - 1]);
+        assert!(i_text < first.0 && first.0 < i_marked && last.0 < i_line);
+        // Each fill starts at its line's first marked word and spans its glyphs.
+        assert_eq!(first.1.x, o_marked.0);
+        assert_eq!(first.1.y, o_marked.1);
+        assert!(last.1.y > first.1.y && last.1.x <= o_line.0);
+    }
+
+    #[test]
+    fn inline_badge_paints_background_then_border_then_text() {
+        // padding 0 6px + 1px border: the bg spans the padding box, the left
+        // border sits 6 + 1 px left of the text.
+        let bg = Rgba {
+            r: 0xcc,
+            g: 0xee,
+            b: 0xff,
+            a: 255,
+        };
+        let edge = Rgba {
+            r: 0x33,
+            g: 0x66,
+            b: 0x99,
+            a: 255,
+        };
+        let cmds = list(
+            "<html><body><p>and <span>a badge</span> after</p></body></html>",
+            "body{margin:0} p{margin:0} span{background:#cef;padding:0 6px;border:1px solid #369}",
+        );
+        let fill = fills_of(&cmds, bg);
+        let border = fills_of(&cmds, edge);
+        assert_eq!(fill.len(), 1);
+        assert_eq!(border.len(), 4, "four sides on a one-line fragment");
+        let (i_a, o_a) = glyph_of(&cmds, "a");
+        let (i_after, o_after) = glyph_of(&cmds, "after");
+        assert!(fill[0].0 < border[0].0 && border[3].0 < i_a);
+        let left = border.iter().map(|b| b.1.x).fold(f32::MAX, f32::min);
+        assert_eq!(left, o_a.0 - 7.0);
+        assert_eq!(fill[0].1.x, o_a.0 - 7.0, "bg covers the border box");
+        // The right padding + border take space before the next word.
+        let right = fill[0].1.x + fill[0].1.width;
+        assert!(o_after.0 > right, "{} > {right}", o_after.0);
+        assert!(i_after > i_a);
     }
 
     // --- E7-M3: table paint (no paint-code change — cells/rows are normal boxes) ---

@@ -101,7 +101,7 @@ pub fn parse_view_box(s: Option<&str>) -> Option<ViewBox> {
 
 /// Back-reference to style. Elements point at their styled `NodeId`; anonymous
 /// and line boxes inherit the containing block's style for font/color defaults.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum BoxStyleRef {
     /// A styled element: look up `styled.computed(node)`.
     Node(NodeId),

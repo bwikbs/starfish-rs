@@ -953,6 +953,7 @@ fn max_content_right(b: &LayoutBox) -> Option<f32> {
             | BoxKind::Media
             | BoxKind::Canvas
             | BoxKind::Embed // E61-M2
+            | BoxKind::InlineBox // E88-M3: a fragment's end edge
     ) {
         let r = b.dimensions.margin_box().x + b.dimensions.margin_box().width;
         right = Some(r);

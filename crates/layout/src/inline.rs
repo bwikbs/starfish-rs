@@ -140,12 +140,14 @@ struct Collector<'a> {
     pending_space: bool,
     /// A leading `Marker` child, pulled out of the flow.
     marker: Option<PulledMarker>,
+    /// E88-M3: the decorated inline boxes met (see `collect_inline_box`).
+    decos: Vec<BoxStyleRef>,
 }
 
 /// Flatten the inline subtree into a flat list of items in document order,
 /// carrying a per-item `space_before` flag. Plain inline boxes are flattened
-/// into the flow (their box-model is ignored, §4.2/§7); inline-blocks are laid
-/// out as atoms; a leading marker is pulled aside.
+/// into the flow (decorated ones add edge items, `collect_inline_box`);
+/// inline-blocks are laid out as atoms; a leading marker is pulled aside.
 fn collect_items(c: &mut Collector, b: &LayoutBox) {
     for child in &b.children {
         match child.kind {
@@ -625,10 +627,195 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 });
                 c.pending_space = false;
             }
-            BoxKind::InlineBox => collect_items(c, child),
+            BoxKind::InlineBox => collect_inline_box(c, child),
             _ => {}
         }
     }
+}
+
+/// E88-M3: an inline box (§4.2). A plain one is flattened into the flow. One
+/// with a background, border or horizontal padding / margin is recorded in
+/// `c.decos` (`nest_inline_decos` builds its fragment on each line), and its
+/// start / end edge (margin + border + padding) becomes a zero-height `Atomic`
+/// so it takes space on the line (`box-decoration-break: slice`).
+// shortcut: as between any two items, a line may break between an edge and its
+// word, and a line holding an edge is not bidi-reordered or justified; glue
+// edges to their words once the breaker has no-break items.
+fn collect_inline_box(c: &mut Collector, ib: &LayoutBox) {
+    let style = style_of(c.styled, ib);
+    let cbw = c.cb.content.width;
+    let px = |l: &Length| resolve_or_zero(l, cbw);
+    let mut left = px(&style.margin_left) + style.border_left_width + px(&style.padding_left);
+    let mut right = px(&style.margin_right) + style.border_right_width + px(&style.padding_right);
+    let visible = style.background_color.a != 0
+        || !style.background_layers.is_empty()
+        || style.border_top_width > 0.0
+        || style.border_bottom_width > 0.0;
+    // shortcut: horizontal writing modes only; add vertical when a page needs it.
+    if style.writing_mode.is_vertical() || !(visible || left != 0.0 || right != 0.0) {
+        collect_items(c, ib);
+        return;
+    }
+    // A fragment from a prior pass over this box (`collect_stale_line`) has
+    // geometry and only its own line's edges; a fresh inline box has none.
+    let stale = ib.dimensions != Dimensions::default();
+    if stale {
+        let d = ib.dimensions;
+        left = d.margin.left + d.border.left + d.padding.left;
+        right = d.margin.right + d.border.right + d.padding.right;
+    }
+    if !c.decos.contains(&ib.style) {
+        c.decos.push(ib.style.clone());
+    }
+    // The edge placeholder is an `InlineBox` leaf; margin.left marks a start.
+    let edge = |c: &mut Collector, w: f32, start: bool| {
+        if w == 0.0 {
+            return;
+        }
+        let mut e = LayoutBox::new(BoxKind::InlineBox, ib.style.clone());
+        if start {
+            e.dimensions.margin.left = w;
+        } else {
+            e.dimensions.margin.right = w;
+        }
+        c.atomics.push(e);
+        c.out.push(CollectedItem::Atomic {
+            atom: c.atomics.len() - 1,
+            width: w,
+            height: 0.0,
+            space_before: false,
+        });
+    };
+    let at = c.out.len();
+    let line_start = matches!(c.out.last(), None | Some(CollectedItem::ForcedBreak));
+    edge(c, left, true);
+    if stale {
+        collect_stale_line(c, ib);
+    } else {
+        collect_items(c, ib);
+    }
+    // A collapsible space after a start edge at a line start is removed too.
+    if line_start && left != 0.0 && style.white_space.collapses() {
+        if let Some(CollectedItem::Word { spaces_before, .. }) = c.out.get_mut(at + 1) {
+            *spaces_before = 0;
+        }
+    }
+    edge(c, right, false);
+}
+
+/// E88-M3: the decorated inline boxes (indices into `decos`, outermost first)
+/// holding a line fragment styled by `r`: its own box, then its ancestors'.
+// shortcut: found through DOM ancestors, so slotted content is outside its
+// shadow-tree inline boxes; walk the flat tree when a page needs it.
+fn deco_chain(r: &BoxStyleRef, decos: &[BoxStyleRef], doc: &Document) -> Vec<usize> {
+    let mut chain: Vec<usize> = match r {
+        BoxStyleRef::Generated { .. } => decos.iter().position(|d| d == r).into_iter().collect(),
+        _ => Vec::new(),
+    };
+    let mut node = Some(r.node());
+    while let Some(id) = node {
+        chain.extend(decos.iter().position(|d| *d == BoxStyleRef::Node(id)));
+        node = doc.parent(id);
+    }
+    chain.reverse();
+    chain
+}
+
+/// E88-M3: wrap each run of a line's fragments inside decorated inline box
+/// `chain[depth]` in an `InlineBox` fragment of that box (nested boxes nest):
+/// its content area is the run's extent × the font's ascent + descent at the
+/// line top (where glyphs are drawn), with vertical padding and border outside
+/// it. The box's own edge placeholders (`collect_inline_box`) are dropped; a
+/// start / end one gives this fragment its left / right padding, border and
+/// margin (`box-decoration-break: slice`).
+// shortcut: each fragment is painted as its own box, so background images and
+// border-radius restart per line instead of slicing one unbroken box; size
+// them over the whole box when a page needs it.
+fn nest_inline_decos(
+    kids: Vec<(LayoutBox, Vec<usize>)>,
+    depth: usize,
+    decos: &[BoxStyleRef],
+    line_y: f32,
+    styled: &StyledTree,
+    m: &dyn TextMeasurer,
+    cbw: f32,
+) -> Vec<LayoutBox> {
+    let mut out = Vec::new();
+    let mut kids = kids.into_iter().peekable();
+    while let Some((kid, chain)) = kids.next() {
+        let Some(&s) = chain.get(depth) else {
+            out.push(kid);
+            continue;
+        };
+        let mut run = vec![(kid, chain)];
+        while let Some(k) = kids.next_if(|(_, ch)| ch.get(depth) == Some(&s)) {
+            run.push(k);
+        }
+        let (mut start, mut end) = (None, None);
+        run.retain(|(k, ch)| {
+            let own_edge = ch.len() == depth + 1 && k.kind == BoxKind::InlineBox;
+            if own_edge {
+                let mb = k.dimensions.margin_box();
+                if k.dimensions.margin.left != 0.0 {
+                    start = Some(mb.x + mb.width);
+                } else {
+                    end = Some(mb.x);
+                }
+            }
+            !own_edge
+        });
+        let inner = nest_inline_decos(run, depth + 1, decos, line_y, styled, m, cbw);
+        let extent = inner
+            .iter()
+            .map(|k| k.dimensions.margin_box())
+            .fold(None, |acc, r| {
+                let (lo, hi) = acc.unwrap_or((r.x, r.x + r.width));
+                Some((lo.min(r.x), hi.max(r.x + r.width)))
+            });
+        // An empty box still paints between its two edges.
+        let Some((lo, hi)) = extent.or(start.zip(end)) else {
+            continue;
+        };
+        let mut f = LayoutBox::new(BoxKind::InlineBox, decos[s].clone());
+        let st = style_of(styled, &f);
+        let px = |l: &Length| resolve_or_zero(l, cbw);
+        let feats = st.effective_font_features();
+        let lm = m.line_metrics(&FontQuery {
+            family: &st.font_family,
+            style: st.font_style,
+            weight: st.font_weight,
+            size: st.font_size,
+            letter_spacing: st.letter_spacing,
+            word_spacing: st.word_spacing,
+            features: &feats,
+            kerning: st.font_kerning,
+            variations: st.font_variations(),
+        });
+        let d = &mut f.dimensions;
+        d.content = Rect {
+            x: lo,
+            y: line_y,
+            width: hi - lo,
+            height: lm.ascent + lm.descent,
+        };
+        d.padding.top = px(&st.padding_top);
+        d.padding.bottom = px(&st.padding_bottom);
+        d.border.top = st.border_top_width;
+        d.border.bottom = st.border_bottom_width;
+        if start.is_some() {
+            d.padding.left = px(&st.padding_left);
+            d.border.left = st.border_left_width;
+            d.margin.left = px(&st.margin_left);
+        }
+        if end.is_some() {
+            d.padding.right = px(&st.padding_right);
+            d.border.right = st.border_right_width;
+            d.margin.right = px(&st.margin_right);
+        }
+        f.children = inner;
+        out.push(f);
+    }
+    out
 }
 
 /// Re-flatten a stale `LineBox` (produced by a previous inline pass over this
@@ -648,6 +835,8 @@ fn collect_stale_line(c: &mut Collector, line: &LayoutBox) {
         // fragment, else from the positional gap to the previous fragment.
         let has_gap = match prev_right {
             None => c.pending_space,
+            // E88-M3: an inline box fragment's own edges are not a gap.
+            Some(r) if frag.kind == BoxKind::InlineBox => frag.dimensions.margin_box().x - r > 0.01,
             Some(r) => frag.dimensions.content.x - r > 0.01,
         };
         c.pending_space = has_gap;
@@ -1529,11 +1718,13 @@ pub(crate) fn layout_inline(
         atomics: Vec::new(),
         pending_space: false,
         marker: None,
+        decos: Vec::new(),
     };
     collect_items(&mut collector, b);
     let items = std::mem::take(&mut collector.out);
     let mut atomics = std::mem::take(&mut collector.atomics);
     let marker = collector.marker.take();
+    let decos = std::mem::take(&mut collector.decos);
 
     // Provisional band height for float queries (§3.4): the container's used
     // line-height. Lines below a float return to full width.
@@ -2494,6 +2685,22 @@ pub(crate) fn layout_inline(
             let ell_w = m.measure("\u{2026}", &q);
             let limit_x = origin.x + avail - ell_w;
             clamp_ellipsize(&mut lb.children, limit_x, &q, m);
+        }
+    }
+
+    // E88-M3: wrap the fragments of decorated inline boxes — after the passes
+    // above, which work on a line's flat fragments.
+    if !decos.is_empty() {
+        for lb in &mut line_boxes {
+            let kids = std::mem::take(&mut lb.children)
+                .into_iter()
+                .map(|k| {
+                    let chain = deco_chain(&k.style, &decos, doc);
+                    (k, chain)
+                })
+                .collect();
+            let y = lb.dimensions.content.y;
+            lb.children = nest_inline_decos(kids, 0, &decos, y, styled, m, origin.width);
         }
     }
 
