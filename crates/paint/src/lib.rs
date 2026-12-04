@@ -357,6 +357,10 @@ pub struct PageInfo {
     /// Scroll containers (`overflow: auto|scroll` boxes whose content
     /// overflows): page-space padding box + element, innermost last (E82).
     pub scrollers: Vec<(Rect, NodeId)>,
+    /// Where the text caret of the focused editable text control goes: a thin
+    /// page-space rect at the end of its value (E83). `None` when the focused
+    /// element is not a text control (or is not rendered).
+    pub caret: Option<Rect>,
 }
 
 /// Where a box's layout coordinates land on the page: the accumulated
@@ -1268,6 +1272,7 @@ impl<'a> Page<'a> {
             anchors: Vec::new(),
             hit: Vec::new(),
             scrollers: Vec::new(),
+            caret: None, // E83-M2
         };
         let (hit, scrollers, max) = (Vec::new(), Vec::new(), HashMap::new());
         let mut walk = HitWalk { styled: &styled, doc, hit, scrollers, max };
