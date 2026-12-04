@@ -91,6 +91,17 @@ pub trait ResourceLoader {
     fn post(&self, url: &Url, _content_type: &str, _body: &[u8]) -> Result<Resource, LoadError> {
         Err(LoadError::UnsupportedScheme(url.scheme().to_string()))
     }
+
+    /// What `document.cookie` reads on a page at `url` (`a=1; b=2`): the
+    /// cookies a request to `url` would carry, without the HttpOnly ones. The
+    /// default keeps no cookies.
+    fn cookies(&self, _url: &Url) -> String {
+        String::new()
+    }
+
+    /// `document.cookie = cookie` on a page at `url` (one `Set-Cookie` value;
+    /// it cannot set HttpOnly). The default drops it.
+    fn set_cookie(&self, _url: &Url, _cookie: &str) {}
 }
 
 /// A shared loader is a loader (a live `Page` shares it with its scripts).
@@ -100,6 +111,12 @@ impl<T: ResourceLoader + ?Sized> ResourceLoader for std::rc::Rc<T> {
     }
     fn post(&self, url: &Url, content_type: &str, body: &[u8]) -> Result<Resource, LoadError> {
         (**self).post(url, content_type, body)
+    }
+    fn cookies(&self, url: &Url) -> String {
+        (**self).cookies(url)
+    }
+    fn set_cookie(&self, url: &Url, cookie: &str) {
+        (**self).set_cookie(url, cookie)
     }
 }
 
@@ -111,9 +128,16 @@ impl<T: ResourceLoader + ?Sized> ResourceLoader for &T {
     fn post(&self, url: &Url, content_type: &str, body: &[u8]) -> Result<Resource, LoadError> {
         (**self).post(url, content_type, body)
     }
+    fn cookies(&self, url: &Url) -> String {
+        (**self).cookies(url)
+    }
+    fn set_cookie(&self, url: &Url, cookie: &str) {
+        (**self).set_cookie(url, cookie)
+    }
 }
 
 /// Reads `file://` URLs from the local filesystem. The only loader in M1.
+#[derive(Clone)]
 pub struct LocalLoader;
 
 impl ResourceLoader for LocalLoader {

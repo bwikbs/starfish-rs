@@ -13,7 +13,9 @@ use crate::data::DataLoader;
 use crate::http::HttpLoader;
 use crate::loader::{LoadError, LocalLoader, Resource, ResourceLoader};
 
-/// Scheme-dispatching composite loader.
+/// Scheme-dispatching composite loader. A clone shares the HTTP agent (and
+/// so its cookies) with the original.
+#[derive(Clone)]
 pub struct RouterLoader {
     local: LocalLoader,
     http: HttpLoader,
@@ -60,6 +62,20 @@ impl ResourceLoader for RouterLoader {
         match url.scheme() {
             "http" | "https" => self.http.post(url, content_type, body),
             other => Err(LoadError::UnsupportedScheme(other.to_string())),
+        }
+    }
+
+    /// Only http(s) pages have cookies.
+    fn cookies(&self, url: &Url) -> String {
+        match url.scheme() {
+            "http" | "https" => self.http.cookies(url),
+            _ => String::new(),
+        }
+    }
+
+    fn set_cookie(&self, url: &Url, cookie: &str) {
+        if matches!(url.scheme(), "http" | "https") {
+            self.http.set_cookie(url, cookie)
         }
     }
 }

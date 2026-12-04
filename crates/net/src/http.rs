@@ -23,7 +23,8 @@ const MAX_BODY_BYTES: usize = 10 * 1024 * 1024; // 10 MiB
 /// Default overall connect/read timeout.
 const DEFAULT_TIMEOUT: Duration = Duration::from_secs(30);
 
-/// Blocking HTTP(S) loader.
+/// Blocking HTTP(S) loader. A clone shares the agent.
+#[derive(Clone)]
 pub struct HttpLoader {
     agent: ureq::Agent,
     /// Hard cap on response body bytes read into memory.

@@ -19,6 +19,7 @@ use crate::loader::{LoadError, Resource, ResourceLoader};
 const MAX_DATA_BYTES: usize = 10 * 1024 * 1024; // 10 MiB
 
 /// Decodes `data:` URLs (RFC 2397) into in-memory bytes.
+#[derive(Clone)]
 pub struct DataLoader;
 
 impl ResourceLoader for DataLoader {

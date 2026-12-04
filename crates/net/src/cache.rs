@@ -57,6 +57,14 @@ impl<L: ResourceLoader> ResourceLoader for CachingLoader<L> {
     fn post(&self, url: &Url, content_type: &str, body: &[u8]) -> Result<Resource, LoadError> {
         self.inner.post(url, content_type, body)
     }
+
+    fn cookies(&self, url: &Url) -> String {
+        self.inner.cookies(url)
+    }
+
+    fn set_cookie(&self, url: &Url, cookie: &str) {
+        self.inner.set_cookie(url, cookie)
+    }
 }
 
 /// Produce an owned `Result` from a cached slot. `Ok` clones the `Resource`.
