@@ -6,7 +6,7 @@ use starfish_dom::{CanvasImageSrc, CanvasOp, Document, NodeId};
 use starfish_layout::{
     control_label, file_input_label, form_control_kind, input_display,
     parse_view_box, range_fraction, range_values, select_listbox_rows, select_listbox_rows_list,
-    select_option_label, selected_option_text, textarea_value, BoxKind, BoxStyleRef, FontQuery,
+    select_option_label, selected_option_text, textarea_lines, textarea_value, BoxKind, BoxStyleRef, FontQuery,
     FormControl, LayoutBox, Rect, SelectRow, TextFlavor, ViewBox, FILE_BUTTON_LABEL,
     FILE_BUTTON_PAD_H,
 };
@@ -2399,30 +2399,37 @@ fn emit_text_control(
     // text; otherwise we keep the control's own style + the hard-coded grey, leaving
     // the no-rule path byte-identical.
     let mut text_style = style;
-    let (text, color) = match kind {
-        FormControl::TextInput { password, .. } => {
-            let (t, is_placeholder) = input_display(doc, id, password);
-            let color = if is_placeholder {
-                match styled.pseudo_style(id, PseudoElement::Placeholder) {
-                    Some(ps) => {
-                        text_style = ps;
-                        ps.color
-                    }
-                    None => grey,
-                }
-            } else {
-                style.color
-            };
-            (t, color)
-        }
-        FormControl::TextArea => (textarea_value(doc, id), style.color),
-        FormControl::Button => (control_label(doc, id), style.color),
+    let (text, is_placeholder) = match kind {
+        FormControl::TextInput { password, .. } => input_display(doc, id, password),
+        // E84-M4: an empty textarea shows its `placeholder`, like an input.
+        FormControl::TextArea => match textarea_value(doc, id) {
+            v if v.is_empty() => {
+                let p = doc.get_attribute(id, "placeholder").unwrap_or("");
+                (p.to_string(), true)
+            }
+            v => (v, false),
+        },
+        FormControl::Button => (control_label(doc, id), false),
         // Choice controls are dispatched to their own emitters upstream.
         _ => unreachable!("non-text control in emit_text_control"),
     };
     if text.is_empty() {
         return;
     }
+    let color = if is_placeholder {
+        match styled.pseudo_style(id, PseudoElement::Placeholder) {
+            Some(ps) => {
+                text_style = ps;
+                ps.color
+            }
+            None => grey,
+        }
+    } else {
+        style.color
+    };
+    // E84-M4: a textarea row is as tall as layout sizes `rows` with — the
+    // control's own (not the placeholder pseudo's) `font_size * 1.2`.
+    let line_h = style.font_size * 1.2;
     let style = text_style;
 
     let q = FontQuery {
@@ -2451,26 +2458,45 @@ fn emit_text_control(
         FormControl::TextArea => (cb.x, cb.y),
         _ => unreachable!("non-text control in emit_text_control"),
     };
+    // E84-M4: a textarea paints one run per wrapped line, top-left.
+    // shortcut: always `pre-wrap` (`wrap="off"` / `white-space: pre` not
+    // honoured) and no scrolling — lines past the box are clipped; upgrade when
+    // textareas scroll.
+    let runs: Vec<(f32, String)> = if kind == FormControl::TextArea {
+        textarea_lines(&text, cb.width, &|s| fonts.advance_width(s, &q))
+            .into_iter()
+            .enumerate()
+            .filter(|(_, r)| !r.is_empty())
+            .map(|(i, r)| {
+                let line = text.chars().skip(r.start).take(r.len()).collect();
+                (ty + i as f32 * line_h, line)
+            })
+            .collect()
+    } else {
+        vec![(ty, text)]
+    };
 
     out.push(PaintCmd::PushClip {
         rect: cb,
         radius: [0.0; 4],
     });
-    out.push(PaintCmd::GlyphRun {
-        origin: (tx, ty),
-        text,
-        font_size: style.font_size,
-        weight: style.font_weight,
-        style: style.font_style,
-        family: style.font_family.clone(),
-        color,
-        ascent: lm.ascent,
-        letter_spacing: style.letter_spacing,
-        word_spacing: style.word_spacing,
-        features: style.effective_font_features(), // E46-M2
-        kerning: style.font_kerning,
-        variations: style.font_variations().to_vec(), // E46-M3
-    });
+    for (ty, text) in runs {
+        out.push(PaintCmd::GlyphRun {
+            origin: (tx, ty),
+            text,
+            font_size: style.font_size,
+            weight: style.font_weight,
+            style: style.font_style,
+            family: style.font_family.clone(),
+            color,
+            ascent: lm.ascent,
+            letter_spacing: style.letter_spacing,
+            word_spacing: style.word_spacing,
+            features: style.effective_font_features(), // E46-M2
+            kerning: style.font_kerning,
+            variations: style.font_variations().to_vec(), // E46-M3
+        });
+    }
     out.push(PaintCmd::PopClip);
 }
 
@@ -11010,6 +11036,142 @@ mod tests {
             glyph_color(&cmds, "hello").is_some(),
             "expected 'hello' glyph: {cmds:?}"
         );
+    }
+
+    // --- E84-M4: multi-line textarea ---
+
+    /// A glyph run's `(origin, text, font_size)`.
+    type Run = ((f32, f32), String, f32);
+
+    /// The control's clip rect and every glyph run painted inside that clip.
+    fn clipped_runs(cmds: &[PaintCmd]) -> (Rect, Vec<Run>) {
+        let at = cmds
+            .iter()
+            .position(|c| matches!(c, PaintCmd::PushClip { .. }))
+            .expect("a clip");
+        let PaintCmd::PushClip { rect, .. } = &cmds[at] else {
+            unreachable!()
+        };
+        let runs = cmds[at + 1..]
+            .iter()
+            .take_while(|c| !matches!(c, PaintCmd::PopClip))
+            .filter_map(|c| match c {
+                PaintCmd::GlyphRun {
+                    origin,
+                    text,
+                    font_size,
+                    ..
+                } => Some((*origin, text.clone(), *font_size)),
+                _ => None,
+            })
+            .collect();
+        (*rect, runs)
+    }
+
+    fn glyph_run_count(cmds: &[PaintCmd]) -> usize {
+        cmds.iter()
+            .filter(|c| matches!(c, PaintCmd::GlyphRun { .. }))
+            .count()
+    }
+
+    #[test]
+    fn textarea_newline_paints_two_lines() {
+        let cmds = list(
+            "<html><body><textarea>a\nb</textarea></body></html>",
+            "body{margin:0}",
+        );
+        let (clip, runs) = clipped_runs(&cmds);
+        assert_eq!(runs.len(), 2, "{cmds:?}");
+        assert_eq!(glyph_run_count(&cmds), 2, "all runs are clipped: {cmds:?}");
+        let ((x0, y0), ref t0, size) = runs[0];
+        let ((x1, y1), ref t1, _) = runs[1];
+        assert_eq!((t0.as_str(), t1.as_str()), ("a", "b"));
+        // Top-left of the content box, one row (`font_size * 1.2`) apart.
+        assert_eq!((x0, y0), (clip.x, clip.y));
+        assert_eq!((x1, y1), (clip.x, clip.y + size * 1.2));
+    }
+
+    #[test]
+    fn textarea_long_value_wraps_within_content_box() {
+        let value = "aaa bbb ccc ddd eee fff ggg hhh";
+        let cmds = list(
+            &format!("<html><body><textarea cols='10'>{value}</textarea></body></html>"),
+            "body{margin:0}",
+        );
+        let (clip, runs) = clipped_runs(&cmds);
+        assert!(runs.len() > 1, "expected a wrap: {cmds:?}");
+        let joined: String = runs.iter().map(|r| r.1.as_str()).collect();
+        assert_eq!(joined, value);
+        let fonts = FontDb::load().unwrap();
+        for c in &cmds {
+            let PaintCmd::GlyphRun {
+                text,
+                font_size,
+                weight,
+                style,
+                family,
+                letter_spacing,
+                word_spacing,
+                kerning,
+                ..
+            } = c
+            else {
+                continue;
+            };
+            let q = FontQuery {
+                family,
+                style: *style,
+                weight: *weight,
+                size: *font_size,
+                letter_spacing: *letter_spacing,
+                word_spacing: *word_spacing,
+                features: &[],
+                kerning: *kerning,
+                variations: &[],
+            };
+            let w = fonts.advance_width(text, &q);
+            assert!(w <= clip.width, "{text:?} is {w} wide > {}", clip.width);
+        }
+    }
+
+    #[test]
+    fn textarea_lines_past_the_rows_stay_inside_the_clip() {
+        // No scrolling: the overflowing lines are emitted, but only inside the
+        // content-box clip (so they do not paint outside the control).
+        let cmds = list(
+            "<html><body><textarea rows='2'>a\nb\nc\nd</textarea></body></html>",
+            "body{margin:0}",
+        );
+        let (clip, runs) = clipped_runs(&cmds);
+        assert_eq!(runs.len(), 4, "{cmds:?}");
+        assert_eq!(glyph_run_count(&cmds), 4, "no run outside the clip: {cmds:?}");
+        assert!(runs[2].0 .1 >= clip.y + clip.height, "3rd line is clipped out");
+    }
+
+    #[test]
+    fn input_long_value_stays_one_centered_run() {
+        // Single-line inputs are untouched: one run, never wrapped.
+        let value = "a b c d e f g h i j k l m n o p q r s t u v w x y z a b c d e f";
+        let cmds = list(
+            &format!("<html><body><input value='{value}'></body></html>"),
+            "body{margin:0}",
+        );
+        let (clip, runs) = clipped_runs(&cmds);
+        assert_eq!(runs.len(), 1, "{cmds:?}");
+        assert_eq!(glyph_run_count(&cmds), 1);
+        assert_eq!(runs[0].1, value);
+        assert_eq!(runs[0].0 .0, clip.x);
+        assert!(runs[0].0 .1 > clip.y, "vertically centred, not top-aligned");
+    }
+
+    #[test]
+    fn empty_textarea_shows_grey_placeholder() {
+        let cmds = list(
+            "<html><body><textarea placeholder='note'></textarea></body></html>",
+            "body{margin:0}",
+        );
+        let c = glyph_color(&cmds, "note").expect("placeholder glyph");
+        assert_eq!((c.r, c.g, c.b), (0x75, 0x75, 0x75));
     }
 
     #[test]

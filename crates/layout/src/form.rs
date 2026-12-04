@@ -188,6 +188,46 @@ pub fn textarea_value(doc: &Document, id: NodeId) -> String {
     s
 }
 
+/// Break a textarea value into painted lines: explicit `\n` (also `\r\n`) always
+/// breaks; a line wider than `width` soft-wraps at the last space that fits
+/// (the space stays at the end of the upper line), or mid-word when a single
+/// word is wider than `width`. Returns the char-offset range of each line
+/// within `value` (newline characters belong to no line). An empty value is
+/// one empty line; a trailing newline adds a final empty line.
+pub fn textarea_lines(
+    value: &str,
+    width: f32,
+    measure: &dyn Fn(&str) -> f32,
+) -> Vec<std::ops::Range<usize>> {
+    let idx: Vec<(usize, char)> = value.char_indices().collect();
+    let byte = |k: usize| idx.get(k).map_or(value.len(), |&(b, _)| b);
+    let mut lines = Vec::new();
+    let (mut start, mut i) = (0, 0);
+    loop {
+        match idx.get(i).map(|&(_, c)| c) {
+            None => {
+                lines.push(start..i);
+                return lines;
+            }
+            Some('\n') => {
+                let cr = i > start && idx[i - 1].1 == '\r';
+                lines.push(start..i - cr as usize);
+                i += 1;
+                start = i;
+            }
+            // `i > start`: every line takes at least one char, so this terminates.
+            Some(_) if i > start && measure(&value[byte(start)..byte(i + 1)]) > width => {
+                let brk = (start..i).rev().find(|&k| idx[k].1 == ' ');
+                let end = brk.map_or(i, |k| k + 1);
+                lines.push(start..end);
+                start = end;
+                i = end;
+            }
+            Some(_) => i += 1,
+        }
+    }
+}
+
 /// The label shown on a button. `<button>` → its text content; `<input>` → its
 /// `value` if non-empty, else the default `"Submit"`/`"Reset"` for those types,
 /// else empty.
@@ -783,6 +823,27 @@ mod tests {
             input_display(&doc, id, true),
             ("\u{2022}\u{2022}\u{2022}".to_string(), false)
         );
+    }
+
+    #[test]
+    fn textarea_lines_breaks_and_wraps() {
+        // Fake measure: every char is 10 wide.
+        let m = |s: &str| s.chars().count() as f32 * 10.0;
+        let l = |v: &str, w: f32| textarea_lines(v, w, &m);
+        assert_eq!(l("", 100.0), vec![0..0]);
+        assert_eq!(l("a\nb", 100.0), vec![0..1, 2..3]);
+        assert_eq!(l("a\n", 100.0), vec![0..1, 2..2]);
+        assert_eq!(l("a\r\nb", 100.0), vec![0..1, 3..4]);
+        // Soft wrap at the last space that fits; the space stays on the upper line.
+        assert_eq!(l("ab cd ef", 60.0), vec![0..6, 6..8]);
+        assert_eq!(l("ab cd", 40.0), vec![0..3, 3..5]);
+        // A too-long word breaks mid-word.
+        assert_eq!(l("abcdefg", 30.0), vec![0..3, 3..6, 6..7]);
+        // Char (not byte) offsets for multi-byte text.
+        assert_eq!(l("가나\n다라마", 20.0), vec![0..2, 3..5, 5..6]);
+        // Width narrower than one glyph: one char per line, terminates.
+        assert_eq!(l("abc", 5.0), vec![0..1, 1..2, 2..3]);
+        assert_eq!(l("abc", 0.0), vec![0..1, 1..2, 2..3]);
     }
 
     #[test]
