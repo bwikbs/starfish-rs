@@ -137,6 +137,27 @@ pub fn draw_ring(buf: &mut [u32], w: usize, h: usize, r: Rect) {
     }
 }
 
+/// Whether the caret shows `t` seconds into its blink: 0.5s on, 0.5s off.
+pub fn caret_on(t: f32) -> bool {
+    t % 1.0 < 0.5
+}
+
+/// Draw the text caret: invert the pixels of the window-space rect (which may
+/// be partly off-screen), at least 1px wide.
+// shortcut: inverted, so it shows on light and dark pages but hardly on
+// mid-grey; use the control's `caret-color` / text colour once `PageInfo`
+// carries it.
+pub fn draw_caret(buf: &mut [u32], w: usize, h: usize, r: Rect) {
+    let x0 = r.x.floor() as i64;
+    let x1 = ((r.x + r.width).ceil() as i64).max(x0 + 1);
+    let (y0, y1) = (r.y.floor() as i64, (r.y + r.height).ceil() as i64);
+    for y in y0.max(0)..y1.min(h as i64) {
+        for x in x0.max(0)..x1.min(w as i64) {
+            buf[y as usize * w + x as usize] ^= 0x00FF_FFFF;
+        }
+    }
+}
+
 fn box_of(hit: &[(Rect, NodeId)], node: NodeId) -> Option<Rect> {
     hit.iter().find(|(_, n)| *n == node).map(|&(r, _)| r)
 }
@@ -323,6 +344,10 @@ pub struct Shell<D, L> {
     last_click: Option<(NodeId, f32)>,
     /// Documents loaded by scripts since the last user input.
     redirects: u32,
+    /// The caret rect last seen, and the seconds since it changed: its blink
+    /// clock.
+    caret: Option<Rect>,
+    caret_time: f32,
     buf: Vec<u32>,
 }
 
@@ -354,6 +379,8 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
             press: None,
             last_click: None,
             redirects: 0,
+            caret: None,
+            caret_time: 0.0,
             buf: Vec::new(),
         })
     }
@@ -734,7 +761,7 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
 
         self.scroll += wheel;
         // Navigation keys belong to a focused text control, not the page.
-        // shortcut: there is no caret, so there they do nothing.
+        // shortcut: the caret cannot be moved, so there they do nothing.
         let in_text = self.state.focus.and_then(|f| self.doc.text_control(f));
         let pressed = |k| in_text.is_none() && pressed(k);
         if pressed(Key::Down) {
@@ -770,6 +797,21 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
         {
             r.y -= self.scroll.floor();
             draw_ring(&mut self.buf, w, h, r);
+        }
+        // The caret blinks on the frame clock and is solid right after it
+        // moved (typing, deletion, focus entering a text control).
+        // note: the blink relies on every frame being presented; if the
+        // platform adapter ever skips identical frames, this overlay must
+        // count as a change.
+        if self.info.caret != self.caret {
+            self.caret = self.info.caret;
+            self.caret_time = 0.0;
+        } else if self.caret.is_some() {
+            self.caret_time = (self.caret_time + input.dt) % 1.0;
+        }
+        if let Some(mut r) = self.caret.filter(|_| caret_on(self.caret_time)) {
+            r.y -= self.scroll.floor();
+            draw_caret(&mut self.buf, w, h, r);
         }
         if let Some((tx, ty, tw, th)) = thumb_rect(self.scroll, self.page.height(), w, h) {
             for row in ty..ty + th {
@@ -885,6 +927,49 @@ mod tests {
         };
         draw_ring(&mut buf, w, h, off(-3.0, 8.0));
         draw_ring(&mut buf, w, h, off(50.0, -50.0));
+    }
+
+    #[test]
+    fn caret_phase() {
+        for (t, on) in [
+            (0.0, true),
+            (0.49, true),
+            (0.5, false),
+            (0.99, false),
+            (1.0, true),
+            (1.49, true),
+            (1.5, false),
+        ] {
+            assert_eq!(caret_on(t), on, "{t}");
+        }
+    }
+
+    #[test]
+    fn caret_is_at_least_1px_and_clipped() {
+        let (w, h) = (10, 10);
+        let rect = |x, y, width, height| Rect {
+            x,
+            y,
+            width,
+            height,
+        };
+        let (white, black) = (0x00FF_FFFF, 0);
+        let draw = |r| {
+            let mut buf = vec![white; w * h];
+            draw_caret(&mut buf, w, h, r);
+            (0..w * h).filter(|&i| buf[i] == black).collect::<Vec<_>>()
+        };
+        // Sub-pixel width → one column, rows 2..5.
+        assert_eq!(draw(rect(3.2, 2.0, 0.1, 3.0)), [23, 33, 43]);
+        assert_eq!(draw(rect(3.0, 2.0, 0.0, 1.0)), [23]);
+        // Negative coordinates and the window edges clip.
+        assert_eq!(draw(rect(-1.0, -2.0, 2.0, 3.0)), [0]);
+        assert_eq!(draw(rect(9.0, 8.0, 5.0, 5.0)), [89, 99]);
+        // Fully off-screen: nothing, no panic.
+        assert!(draw(rect(-5.0, 2.0, 1.0, 3.0)).is_empty());
+        assert!(draw(rect(10.0, 2.0, 1.0, 3.0)).is_empty());
+        assert!(draw(rect(3.0, 50.0, 1.0, 3.0)).is_empty());
+        assert!(draw(rect(3.0, -50.0, 1.0, 3.0)).is_empty());
     }
 
     #[test]

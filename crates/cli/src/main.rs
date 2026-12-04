@@ -1,6 +1,8 @@
 //! starfish CLI — `starfish render <input.html> -o <out.png> [--width N]`,
-//! or `starfish open <input.html>` to show the page in a window.
+//! `starfish open <input.html>` to show the page in a window, or
+//! `starfish bench <input.html>` to time its load and renders.
 
+mod bench;
 mod shell;
 mod window;
 
@@ -23,14 +25,16 @@ fn main() -> ExitCode {
 const USAGE: &str =
     "usage: starfish render <url|path> -o <out.png> [--width N] [--timeout S] [--at SECONDS] \
      [--color-scheme light|dark] [--reduced-motion] [--pointer fine|coarse|none]\n\
-     \x20      starfish open <url|path> [--width N] [--height N] [same flags as render]";
+     \x20      starfish open <url|path> [--width N] [--height N] [same flags as render]\n\
+     \x20      starfish bench <url|path> [--frames N] [--width N] [same flags as render]";
 
 fn run(args: Vec<String>) -> Result<(), String> {
     let mut iter = args.into_iter();
 
-    let open = match iter.next().as_deref() {
-        Some("render") => false,
-        Some("open") => true,
+    let (open, bench) = match iter.next().as_deref() {
+        Some("render") => (false, false),
+        Some("open") => (true, false),
+        Some("bench") => (false, true),
         Some(other) => return Err(format!("unknown command '{other}'\n{USAGE}")),
         None => return Err(format!("missing command\n{USAGE}")),
     };
@@ -39,13 +43,14 @@ fn run(args: Vec<String>) -> Result<(), String> {
     let mut output: Option<String> = None;
     let mut width: u32 = 800;
     let mut height: usize = 600;
+    let mut frames: usize = 20;
     let mut timeout: Option<Duration> = None;
     let mut at_seconds: f32 = 0.0;
     let mut prefs = starfish_paint::MediaPrefs::default();
 
     while let Some(arg) = iter.next() {
         match arg.as_str() {
-            "-o" | "--output" => {
+            "-o" | "--output" if !bench => {
                 output = Some(
                     iter.next()
                         .ok_or_else(|| format!("{arg} needs a value\n{USAGE}"))?,
@@ -62,6 +67,17 @@ fn run(args: Vec<String>) -> Result<(), String> {
                     .next()
                     .ok_or_else(|| format!("--height needs a value\n{USAGE}"))?;
                 height = v.parse().map_err(|_| format!("invalid --height '{v}'"))?;
+            }
+            "--frames" if bench => {
+                let v = iter
+                    .next()
+                    .ok_or_else(|| format!("--frames needs a value\n{USAGE}"))?;
+                // The first render is reported apart, so 2 leaves one sample.
+                frames = v
+                    .parse()
+                    .ok()
+                    .filter(|&n| n >= 2)
+                    .ok_or_else(|| format!("invalid --frames '{v}' (at least 2)"))?;
             }
             "--timeout" => {
                 let v = iter
@@ -120,7 +136,7 @@ fn run(args: Vec<String>) -> Result<(), String> {
     }
 
     let input = input.ok_or_else(|| format!("missing <input.html>\n{USAGE}"))?;
-    if !open && output.is_none() {
+    if !open && !bench && output.is_none() {
         return Err(format!("missing -o <out.png>\n{USAGE}"));
     }
 
@@ -149,6 +165,8 @@ fn run(args: Vec<String>) -> Result<(), String> {
     // re-run/notify them when `resize` events exist.
     // `live` keeps the script context for the window's DOM events; the PNG
     // path stays on the one-shot (byte-identical) script run.
+    // How long the last `Page::load*` took, without the document fetch.
+    let load_time = std::cell::Cell::new(Duration::ZERO);
     let load = |url: &Url, live: bool| -> Result<Page<'static>, String> {
         let loader = CachingLoader::new(match timeout {
             Some(t) => RouterLoader::with_timeout(t),
@@ -168,12 +186,20 @@ fn run(args: Vec<String>) -> Result<(), String> {
         let base = res.final_url.as_ref().unwrap_or(url);
         let html = String::from_utf8_lossy(&res.bytes);
         let w = width as f32;
-        Ok(if live {
+        let start = std::time::Instant::now();
+        let page = if live {
             Page::load_live(&html, base, w, std::rc::Rc::new(loader), prefs)
         } else {
             Page::load(&html, base, w, loader, prefs)
-        })
+        };
+        load_time.set(start.elapsed());
+        Ok(page)
     };
+    if bench {
+        let page = load(&base, true)?;
+        bench::run(page, load_time.get(), width as f32, at_seconds, frames);
+        return Ok(());
+    }
     let Some(output) = output else {
         return window::run(base, width as usize, height, |url| {
             load(url, true).map(|page| WindowDoc { page, at_seconds })

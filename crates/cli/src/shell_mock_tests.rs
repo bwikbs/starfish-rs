@@ -26,6 +26,10 @@ struct World {
     scrollers: Vec<(Rect, NodeId)>,
     /// How far each scroller can still scroll.
     budget: HashMap<NodeId, f32>,
+    /// `PageInfo::caret` of the next render.
+    caret: Option<Rect>,
+    /// The document changed: the next `advance` says so, once.
+    dirty: bool,
 }
 
 struct Mock(Rc<RefCell<World>>);
@@ -43,6 +47,7 @@ impl Doc for Mock {
         let info = PageInfo {
             hit,
             scrollers: world.scrollers.clone(),
+            caret: world.caret,
             ..PageInfo::default()
         };
         (Pixmap::new(100, 100 + world.extra).unwrap(), info)
@@ -80,7 +85,7 @@ impl Doc for Mock {
         false
     }
     fn advance(&mut self, _: f32) -> bool {
-        false
+        std::mem::take(&mut self.0.borrow_mut().dirty)
     }
     fn take_requests(&mut self) -> Vec<HostRequest> {
         std::mem::take(&mut self.0.borrow_mut().requests)
@@ -565,4 +570,102 @@ fn wheel_scrolls_the_innermost_scroller() {
     assert_eq!(wheel(over(3)), (vec![], 80.0));
     // Outside the window too.
     assert_eq!(wheel(None), (vec![], 100.0));
+}
+
+/// A 1×10 caret at page-space (`x`, `y`).
+fn caret(x: f32, y: f32) -> Option<Rect> {
+    Some(Rect {
+        x,
+        y,
+        width: 1.0,
+        height: 10.0,
+    })
+}
+
+/// A frame `dt` seconds later; returns the indices of the pixels that differ
+/// from the blank (white) page, i.e. the caret's.
+fn tick(shell: &mut MockShell, dt: f32) -> Vec<usize> {
+    let size = (100, 100);
+    let out = shell.frame(&Input {
+        size,
+        dt,
+        ..Input::default()
+    });
+    let dark = |i: &usize| out.frame[*i] != 0x00FF_FFFF;
+    (0..out.frame.len()).filter(dark).collect()
+}
+
+/// The pixels of a 1×10 caret at window-space (`x`, `y`).
+fn column(x: usize, y: usize) -> Vec<usize> {
+    (y..y + 10).map(|row| row * 100 + x).collect()
+}
+
+#[test]
+fn caret_blinks() {
+    let (mut shell, world) = open(World {
+        caret: caret(30.0, 40.0),
+        ..World::default()
+    });
+    // Solid on the first frame, off after 0.5s, back after 1s.
+    assert_eq!(tick(&mut shell, 0.0), column(30, 40));
+    assert_eq!(tick(&mut shell, 0.25), column(30, 40));
+    assert!(tick(&mut shell, 0.25).is_empty());
+    assert!(tick(&mut shell, 0.25).is_empty());
+    assert_eq!(tick(&mut shell, 0.25), column(30, 40));
+
+    // An edit in the "off" phase shows it at once at the new place, and
+    // restarts the blink.
+    assert!(tick(&mut shell, 0.5).is_empty());
+    world.borrow_mut().caret = caret(38.0, 40.0);
+    world.borrow_mut().dirty = true;
+    assert_eq!(tick(&mut shell, 0.25), column(38, 40));
+    assert_eq!(tick(&mut shell, 0.25), column(38, 40));
+    assert!(tick(&mut shell, 0.25).is_empty());
+
+    // Focus leaves the control: no caret, in either phase.
+    world.borrow_mut().caret = None;
+    world.borrow_mut().dirty = true;
+    for _ in 0..4 {
+        assert!(tick(&mut shell, 0.25).is_empty());
+    }
+    // And back: solid again.
+    world.borrow_mut().caret = caret(30.0, 40.0);
+    world.borrow_mut().dirty = true;
+    assert_eq!(tick(&mut shell, 0.25), column(30, 40));
+}
+
+#[test]
+fn caret_follows_the_scroll() {
+    let (mut shell, _world) = open(World {
+        extra: 100,
+        caret: caret(30.0, 150.0),
+        ..World::default()
+    });
+    // The thumb (8px at the right edge) is not white either.
+    let caret_px = |shell: &mut MockShell| {
+        let mut px = tick(shell, 0.0);
+        px.retain(|i| i % 100 < 92);
+        px
+    };
+    // Below the window.
+    assert!(caret_px(&mut shell).is_empty());
+    shell.scroll = 100.0;
+    assert_eq!(caret_px(&mut shell), column(30, 50));
+    // Half scrolled out at the bottom: clipped.
+    shell.scroll = 55.0;
+    assert_eq!(caret_px(&mut shell), column(30, 95)[..5]);
+}
+
+#[test]
+fn no_caret_no_overlay() {
+    let (mut with, _w) = open(World {
+        caret: caret(30.0, 40.0),
+        ..World::default()
+    });
+    let (mut without, _w) = open(World::default());
+    assert!(tick(&mut without, 0.0).is_empty());
+    assert_ne!(tick(&mut with, 0.0), tick(&mut without, 0.0));
+    // The "off" half is the page as it is without a caret.
+    assert_eq!(tick(&mut with, 0.5), tick(&mut without, 0.5));
+    assert_eq!(without.caret_time, 0.0);
 }
