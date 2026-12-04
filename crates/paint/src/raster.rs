@@ -1897,18 +1897,31 @@ fn composite_clip_layer(
         }
     };
     let paint = PixmapPaint::default();
+    // Only the clip's pixel bounds can change `dst`: composite that sub-rect,
+    // not the whole page (a page of `overflow: hidden` boxes was quadratic).
+    let b = path.bounds();
+    let (x0, y0) = (
+        b.left().floor().max(0.0) as i32,
+        b.top().floor().max(0.0) as i32,
+    );
+    let x1 = (b.right().ceil() as i32).min(w as i32);
+    let y1 = (b.bottom().ceil() as i32).min(h as i32);
+    let Some(sub) = tiny_skia::IntRect::from_ltrb(x0, y0, x1, y1).and_then(|r| layer.clone_rect(r))
+    else {
+        return;
+    };
     if let Some(mut mask) = Mask::new(w, h) {
         mask.fill_path(&path, FillRule::Winding, true, Transform::identity());
         dst.draw_pixmap(
-            0,
-            0,
-            layer.as_ref(),
+            x0,
+            y0,
+            sub.as_ref(),
             &paint,
             Transform::identity(),
             Some(&mask),
         );
     } else {
-        dst.draw_pixmap(0, 0, layer.as_ref(), &paint, Transform::identity(), None);
+        dst.draw_pixmap(x0, y0, sub.as_ref(), &paint, Transform::identity(), None);
     }
 }
 
