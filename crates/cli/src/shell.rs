@@ -4,10 +4,16 @@
 //! The page is rendered once per window width into a full-height `Pixmap`; the
 //! window shows the slice at the current scroll offset.
 
-use starfish_paint::{Interaction, NodeId, PageInfo, Pixmap, Rect, Url};
+use starfish_paint::{HostRequest, Interaction, NodeId, PageInfo, Pixmap, Rect, Url};
 
 /// Pixels scrolled per arrow-key press / wheel notch.
 const LINE: f32 = 40.0;
+
+/// Documents scripts may load in a row without any user input in between.
+// shortcut: a fixed budget, so a redirect loop stops but so does a page that
+// legitimately chains more script navigations than this unattended; rate-limit
+// by time instead when that matters.
+const REDIRECTS: u32 = 20;
 
 /// Clamp a scroll offset to `[0, page_h - win_h]`.
 pub fn clamp_scroll(y: f32, page_h: u32, win_h: usize) -> f32 {
@@ -165,6 +171,17 @@ fn activate<D: Doc>(doc: &mut D, node: NodeId) -> bool {
     changed
 }
 
+/// The URL to load when `node` submits its form: fires a cancelable `submit`
+/// first. `None` when nothing is submitted or the event was cancelled.
+// shortcut: `submit` is fired at the submitting control (it bubbles to the
+// form); fire it at the form once `Doc` exposes the form element.
+fn submit<D: Doc>(doc: &mut D, node: NodeId, mutated: &mut bool) -> Option<Url> {
+    let url = doc.form_submission(node)?;
+    let (prevented, changed) = doc.event(node, "submit");
+    *mutated |= changed;
+    (!prevented).then_some(url)
+}
+
 /// What the shell needs from a loaded document.
 pub trait Doc {
     /// Paint for a viewport width at a number of seconds since the load.
@@ -197,6 +214,11 @@ pub trait Doc {
     /// Let `seconds` of real time pass for the page's scripts. Returns
     /// whether the document changed.
     fn advance(&mut self, seconds: f32) -> bool;
+    /// What scripts asked the shell to do since the last call.
+    fn take_requests(&mut self) -> Vec<HostRequest>;
+    /// The URL to load when `node` (a clicked submit button, or a text input
+    /// in which Enter was pressed) submits its form.
+    fn form_submission(&self, node: NodeId) -> Option<Url>;
 }
 
 /// A key the shell reacts to. `Enter` is also the numpad Enter.
@@ -259,6 +281,8 @@ pub struct Output<'a> {
 /// Tab / Shift+Tab move the focus and Enter follows a focused link (E78-M2).
 /// A click runs the element's default action, typed text and Backspace edit
 /// the focused text control, and scripts get real time (E79-M4).
+/// Scripts can navigate and move the focus, focus changes fire `blur` /
+/// `focus`, and submit buttons / Enter in a text input submit forms (E81-M4).
 pub struct Shell<D, L> {
     load: L,
     doc: D,
@@ -282,6 +306,8 @@ pub struct Shell<D, L> {
     was_down: bool,
     /// Offset of the grab point below the thumb's top while it is dragged.
     drag: Option<f32>,
+    /// Documents loaded by scripts since the last user input.
+    redirects: u32,
     buf: Vec<u32>,
 }
 
@@ -308,8 +334,51 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
             scroll: 0.0,
             was_down: false,
             drag: None,
+            redirects: 0,
             buf: Vec::new(),
         })
+    }
+
+    /// Go to `url`, which lives at history index `idx` (`None` = a new
+    /// entry). Returns whether a document was loaded.
+    fn navigate(&mut self, url: Url, idx: Option<usize>, reload: bool) -> bool {
+        // Same document: scroll only. A clicked link needs a fragment for
+        // that; without one it reloads, as in browsers.
+        let same = !reload
+            && same_document(&url, &self.history[self.cur])
+            && (idx.is_some() || url.fragment().is_some());
+        let loaded = if same {
+            false
+        } else {
+            match (self.load)(&url) {
+                Ok(d) => self.doc = d,
+                // A broken link keeps the current page.
+                Err(e) => {
+                    eprintln!("starfish: {e}");
+                    return false;
+                }
+            }
+            self.elapsed = 0.0;
+            self.scroll = 0.0;
+            self.rendered_w = 0;
+            // The old document's nodes mean nothing in the new one.
+            self.info.hit.clear();
+            self.state = Interaction::default();
+            self.applied = self.state;
+            self.ring = None;
+            true
+        };
+        self.jump = Some(url.fragment().unwrap_or("").to_string());
+        if let Some(i) = idx {
+            self.cur = i;
+        } else if self.history[self.cur] != url {
+            self.history.truncate(self.cur + 1);
+            self.history.push(url);
+            self.cur += 1;
+        }
+        let fragment = self.history[self.cur].fragment().unwrap_or("");
+        self.state.target = self.doc.fragment_target(fragment);
+        loaded
     }
 
     /// Apply one frame of input and paint the window.
@@ -328,6 +397,9 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
         let down = input.left_down;
         let clicked = down && !self.was_down;
         self.was_down = down;
+        if clicked || !input.keys.is_empty() || !input.text.is_empty() {
+            self.redirects = 0;
+        }
         if !down {
             self.drag = None;
         } else if clicked {
@@ -378,9 +450,10 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
             }
         }
         let text_kind = self.state.focus.and_then(|f| self.doc.text_control(f));
-        // Enter in a `<textarea>` is a newline, not a click.
+        // Enter in a `<textarea>` is a newline and in a text input submits
+        // the form, not a click.
         let newline = pressed(Key::Enter) && text_kind == Some(true);
-        let enter = pressed(Key::Enter) && !newline;
+        let enter = pressed(Key::Enter) && text_kind.is_none();
         let back = alt && pressed(Key::Left) && self.cur > 0;
         let forward = alt && pressed(Key::Right) && self.cur + 1 < self.history.len();
         // A click (or Enter on the focused element) goes to the page's script
@@ -408,61 +481,32 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
             Some((self.history[self.cur].clone(), Some(self.cur)))
         } else if prevented {
             None
-        } else if clicked && self.drag.is_none() {
-            hover.map(|u| (u.clone(), None))
-        } else if enter {
-            // Enter on a focused link is a click on it.
-            let link = self.state.focus.and_then(|n| link_of(&self.info, n));
-            link.map(|u| (u.clone(), None))
         } else {
-            None
-        };
-        if let Some((url, idx)) = target {
-            // Same document: scroll only. A clicked link needs a fragment for
-            // that; without one it reloads, as in browsers.
-            let same = !reload
-                && same_document(&url, &self.history[self.cur])
-                && (idx.is_some() || url.fragment().is_some());
-            match if same {
-                Ok(None)
+            let link = if clicked && self.drag.is_none() {
+                hover
+            } else if enter {
+                // Enter on a focused link is a click on it.
+                self.state.focus.and_then(|n| link_of(&self.info, n))
             } else {
-                (self.load)(&url).map(Some)
-            } {
-                Ok(d) => {
-                    if let Some(d) = d {
-                        self.doc = d;
-                        self.elapsed = 0.0;
-                        // Load time is not script time.
-                        tick = 0.0;
-                        self.scroll = 0.0;
-                        self.rendered_w = 0;
-                        // The old document's nodes mean nothing in the new one.
-                        self.info.hit.clear();
-                        self.state = Interaction::default();
-                        self.applied = self.state;
-                        self.ring = None;
-                    }
-                    self.jump = Some(url.fragment().unwrap_or("").to_string());
-                    if let Some(i) = idx {
-                        self.cur = i;
-                    } else if self.history[self.cur] != url {
-                        self.history.truncate(self.cur + 1);
-                        self.history.push(url);
-                        self.cur += 1;
-                    }
-                    let fragment = self.history[self.cur].fragment().unwrap_or("");
-                    self.state.target = self.doc.fragment_target(fragment);
-                }
-                // A broken link keeps the current page.
-                Err(e) => eprintln!("starfish: {e}"),
+                None
+            };
+            // A link wins over a form submission from the same element.
+            match link {
+                Some(u) => Some(u.clone()),
+                None => clicked_node.and_then(|n| submit(&mut self.doc, n, &mut mutated)),
             }
+            .map(|u| (u, None))
+        };
+        // Load time is not script time.
+        if target.is_some_and(|(url, idx)| self.navigate(url, idx, reload)) {
+            tick = 0.0;
         }
 
         // Typed text goes to the focused element; Alt+key is a shortcut, not
         // text.
         // Each key gets `keydown` (cancelable) → edit + `input` → `keyup`,
         // with `event.key` set (E80-M4).
-        // shortcut: only text keys, Backspace and a textarea's Enter are
+        // shortcut: only text keys, Backspace and a text control's Enter are
         // reported to scripts, and only at a focused element; send the other
         // keys (and to the document when nothing is focused) when a page
         // needs keyboard shortcuts.
@@ -473,9 +517,11 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
                 keys.push("Backspace".into());
             }
         }
-        if newline {
+        if pressed(Key::Enter) && text_kind.is_some() {
             keys.push("Enter".into());
         }
+        // The text input in which an uncancelled Enter was pressed.
+        let mut entered = None;
         // The focused element took the Space key, so it must not scroll.
         let mut space_used = false;
         if let Some(f) = self.state.focus {
@@ -486,7 +532,11 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
                 if !prevented {
                     let edited = match key.as_str() {
                         "Backspace" => self.doc.delete_backward(f),
-                        "Enter" => self.doc.insert_text(f, "\n"),
+                        "Enter" if newline => self.doc.insert_text(f, "\n"),
+                        "Enter" => {
+                            entered = Some(f);
+                            false
+                        }
                         text => self.doc.insert_text(f, text),
                     };
                     if edited {
@@ -502,7 +552,44 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
                 mutated |= self.doc.event_with(f, "keyup", &init).1;
             }
         }
+        let url = entered.and_then(|f| submit(&mut self.doc, f, &mut mutated));
+        if url.is_some_and(|u| self.navigate(u, None, false)) {
+            tick = 0.0;
+        }
         mutated |= self.doc.advance(tick);
+
+        // What the scripts asked for, in order (E81-M4). The first navigation
+        // wins; the others of this frame are dropped.
+        let mut navigated = false;
+        for request in self.doc.take_requests() {
+            let (url, idx, reload) = match request {
+                HostRequest::Focus(f) => {
+                    // No ring: it is not keyboard focus.
+                    self.state.focus = f;
+                    if let Some(r) = f.and_then(|n| box_of(&self.info.hit, n)) {
+                        self.scroll = scroll_into_view(self.scroll, r.y, r.height, h);
+                    }
+                    continue;
+                }
+                _ if navigated || self.redirects >= REDIRECTS => continue,
+                HostRequest::Navigate(url) => (url, None, false),
+                HostRequest::Reload => (self.history[self.cur].clone(), Some(self.cur), true),
+                HostRequest::HistoryGo(n) => {
+                    let i = self.cur.checked_add_signed(n as isize);
+                    let Some(i) = i.filter(|&i| i < self.history.len()) else {
+                        continue;
+                    };
+                    // `history.go(0)` reloads.
+                    (self.history[i].clone(), Some(i), n == 0)
+                }
+            };
+            navigated = true;
+            if self.navigate(url, idx, reload) {
+                self.redirects += 1;
+                // The remaining requests are about the old document.
+                break;
+            }
+        }
 
         // shortcut: a width change or animation frame redoes style → layout →
         // paint for the whole page synchronously; upgrade to incremental
@@ -512,8 +599,22 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
         // incremental restyle when pointer movement lags.
         let mut restyle = mutated;
         if self.state != self.applied {
+            // A load resets both, so it fires no focus events.
+            let (old, new) = (self.applied.focus, self.state.focus);
             restyle |= self.doc.set_interaction(self.state);
             self.applied = self.state;
+            // The net focus change of the frame, after the document knows it.
+            // shortcut: fired at the end of the frame, so after the `click` /
+            // key events that moved the focus, and what the handlers request
+            // is acted on a frame later; fire it where the focus moves when
+            // the order matters to a page.
+            if old != new {
+                for (node, types) in [(old, ["blur", "focusout"]), (new, ["focus", "focusin"])] {
+                    for ty in types {
+                        restyle |= node.is_some_and(|n| self.doc.event(n, ty).1);
+                    }
+                }
+            }
         }
         let mut title = None;
         if w != self.rendered_w || self.info.animated || restyle {
@@ -594,6 +695,10 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
 #[cfg(test)]
 #[path = "shell_tests.rs"]
 mod e2e;
+
+#[cfg(test)]
+#[path = "shell_mock_tests.rs"]
+mod mock;
 
 #[cfg(test)]
 mod tests {

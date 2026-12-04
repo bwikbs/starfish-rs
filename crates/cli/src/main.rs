@@ -8,7 +8,7 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use starfish_net::{base_url_from_input, CachingLoader, LoadError, ResourceLoader, RouterLoader};
-use starfish_paint::{Interaction, NodeId, Page, PageInfo, Pixmap, Url};
+use starfish_paint::{HostRequest, Interaction, NodeId, Page, PageInfo, Pixmap, Url};
 
 fn main() -> ExitCode {
     match run(std::env::args().skip(1).collect()) {
@@ -231,5 +231,11 @@ impl shell::Doc for WindowDoc {
     }
     fn advance(&mut self, seconds: f32) -> bool {
         self.page.advance(seconds)
+    }
+    fn take_requests(&mut self) -> Vec<HostRequest> {
+        self.page.take_requests()
+    }
+    fn form_submission(&self, node: NodeId) -> Option<Url> {
+        self.page.form_submission(node)
     }
 }
