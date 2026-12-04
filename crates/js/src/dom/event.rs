@@ -253,8 +253,41 @@ pub(crate) fn fire_for_index(
     };
     let _ = event.set(js_string!("currentTarget"), current.clone(), false, ctx);
     for cb in listeners {
-        let _ = cb.call(current, &[event.clone().into()], ctx);
+        if let Err(e) = cb.call(current, &[event.clone().into()], ctx) {
+            record_throw(&e, ctx);
+        }
     }
+}
+
+/// Remember a caught listener / inline-handler throw for the host dispatch.
+fn record_throw(e: &boa_engine::JsError, ctx: &mut Context) {
+    if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
+        state.event_errors.borrow_mut().push(format!("{e}"));
+    }
+}
+
+/// E78-M1: fire a bubbling event of type `ty` at node `target` from the host,
+/// through the very path `el.dispatchEvent(new Event(ty))` takes. Returns
+/// `(defaultPrevented, messages of the throws it caught)`.
+pub(crate) fn dispatch_from_host(
+    target: starfish_dom::NodeId,
+    ty: &str,
+    ctx: &mut Context,
+) -> (bool, Vec<String>) {
+    let take = |ctx: &mut Context| match ctx.realm().host_defined().get::<DomState>() {
+        Some(state) => state.event_errors.take(),
+        None => Vec::new(),
+    };
+    take(ctx); // drop throws left over from load / an earlier dispatch
+    let prevented = match wrap_node(target, ctx) {
+        Ok(node) => {
+            let ev = build_event(ty, true, ctx);
+            let kept = dispatch_event(&node.into(), &[ev.into()], ctx);
+            matches!(kept, Ok(v) if !v.to_boolean())
+        }
+        Err(_) => false,
+    };
+    (prevented, take(ctx))
 }
 
 /// Compile + run an element's `on<type>` attribute as `function(event){ … }`.
@@ -276,10 +309,20 @@ pub(crate) fn run_inline_handler(
         return;
     };
     let src = format!("(function(event){{ {body}\n}})");
-    if let Ok(f) = ctx.eval(Source::from_bytes(src.as_bytes())) {
-        if let Some(f) = f.as_object().filter(boa_engine::JsObject::is_callable) {
-            let _ = event.set(js_string!("currentTarget"), current.clone(), false, ctx);
-            let _ = f.call(current, &[event.clone().into()], ctx);
+    match ctx.eval(Source::from_bytes(src.as_bytes())) {
+        Ok(f) => {
+            if let Some(f) = f.as_object().filter(boa_engine::JsObject::is_callable) {
+                let _ = event.set(js_string!("currentTarget"), current.clone(), false, ctx);
+                match f.call(current, &[event.clone().into()], ctx) {
+                    // E78-M1: `return false` from an inline handler cancels.
+                    Ok(v) if v.as_boolean() == Some(false) => {
+                        let _ = event.set(js_string!(PREVENTED_KEY), true, false, ctx);
+                    }
+                    Ok(_) => {}
+                    Err(e) => record_throw(&e, ctx),
+                }
+            }
         }
+        Err(e) => record_throw(&e, ctx),
     }
 }

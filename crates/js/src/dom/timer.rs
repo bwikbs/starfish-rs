@@ -44,6 +44,10 @@ pub(crate) struct TimerQueue {
     /// Bound counter (§3.4).
     #[unsafe_ignore_trace]
     pub callbacks_run: u32,
+    /// E78-M1: virtual time the current drain started at; the `MAX_VIRTUAL_MS`
+    /// ceiling is relative to it (0 for the load-time drain).
+    #[unsafe_ignore_trace]
+    pub budget_base_ms: u64,
 }
 
 /// A drained timer step: the callback to invoke (the queue borrow is already
@@ -147,6 +151,17 @@ pub(crate) fn clear_timer(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> 
     Ok(JsValue::undefined())
 }
 
+/// E78-M1: give the next drain (one host event) a fresh callback-count and
+/// virtual-time budget, so timers set by a handler run even after the load-time
+/// drain used its budget up. The virtual clock itself stays monotonic.
+pub(crate) fn reset_budget(ctx: &mut Context) {
+    if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
+        let mut q = state.timers.borrow_mut();
+        q.callbacks_run = 0;
+        q.budget_base_ms = q.now_ms;
+    }
+}
+
 /// Pick the next due timer in virtual-time order (ties: lowest id), advance the
 /// virtual clock to it, consume (one-shot) or re-enqueue (interval), and hand
 /// back its callback. Returns `None` when the queue is empty or a bound is hit
@@ -165,7 +180,7 @@ pub(crate) fn next_due_timer(ctx: &mut Context) -> Option<TimerStep> {
         .enumerate()
         .min_by_key(|(_, t)| (t.due_ms, t.id))?
         .0;
-    if q.timers[idx].due_ms > MAX_VIRTUAL_MS {
+    if q.timers[idx].due_ms > q.budget_base_ms.saturating_add(MAX_VIRTUAL_MS) {
         return None;
     }
     let cb = q.timers[idx].callback.clone();

@@ -87,84 +87,229 @@ pub fn run_scripts(
     // 1. Collect script sources up front (immutable walk), so document order is
     //    fixed before any script could mutate the tree (M2).
     let (scripts, load_errors) = collect::collect_scripts(doc, base, loader);
-    if scripts.is_empty() && load_errors.is_empty() && !has_inline_handler(doc) {
+    if scripts.is_empty() && load_errors.is_empty() && !has_inline_handler(doc, false) {
         // Zero overhead for the common script-free, handler-free page: no Context
         // built. A page with only an inline `on*` handler (e.g. `<body onload>`)
         // still needs the load sequence, so it falls through.
         return ScriptOutcome::default();
     }
 
-    // 2. Move the Document into a shared cell for the duration of scripting.
-    //    `mem::take` leaves `*doc` a valid empty Document while JS runs.
-    let shared: Rc<RefCell<Document>> = Rc::new(RefCell::new(std::mem::take(doc)));
+    // The session borrows `loader` through a raw pointer; it is finished (pointer
+    // nulled, context dropped) right here, inside the borrow. `mem::take` leaves
+    // `*doc` a valid empty Document while JS runs.
+    let (session, outcome) = ScriptSession::begin(
+        std::mem::take(doc),
+        scripts,
+        load_errors,
+        base,
+        loader,
+        sheets,
+        viewport_width,
+    );
+    *doc = session.finish();
+    outcome
+}
 
-    // 3. Build the Boa context, register the capturing console + globals
-    //    (globals reads `shared` for the document.title probe; M2 stores a clone).
-    let mut ctx = Context::default();
-    let console_sink = console::install(&mut ctx);
-    globals::install(&mut ctx, &shared, base, loader, sheets, viewport_width);
+/// Result of dispatching one host event.
+#[derive(Debug, Default)]
+pub struct EventOutcome {
+    /// A listener called `preventDefault()` on the (cancelable) event.
+    pub default_prevented: bool,
+    /// Console calls made during this dispatch only.
+    pub console: Vec<ConsoleMessage>,
+    /// Errors thrown during this dispatch only.
+    pub errors: Vec<ScriptError>,
+}
 
-    // 4. Execute each script in order in the SHARED context. A throw is captured,
-    //    not propagated; the next script still runs.
-    let mut errors: Vec<ScriptError> = load_errors
-        .into_iter()
-        .map(|m| ScriptError {
-            message: m,
-            src: None,
-        })
-        .collect();
-    let mut executed = 0;
-    for src in scripts {
-        match ctx.eval(Source::from_bytes(src.code.as_bytes())) {
-            Ok(_) => executed += 1,
-            Err(e) => errors.push(ScriptError {
-                message: format!("{e}"),
+/// A script context that outlives loading: page listeners stay registered, so
+/// the host can fire events at the document later ([`Self::dispatch_event`]).
+pub struct ScriptSession {
+    // Field order is load-bearing: `ctx` (whose `DomState` holds a raw pointer
+    // to the loader) drops before `_loader`.
+    /// `None` for a script-free, handler-free page (no context is ever built).
+    ctx: Option<Context>,
+    shared: Rc<RefCell<Document>>,
+    console: Rc<RefCell<Vec<ConsoleMessage>>>,
+    /// Keeps the loader `DomState` points at alive (`None`: no context, or the
+    /// borrowed-loader session `run_scripts` finishes before returning).
+    _loader: Option<Rc<dyn ResourceLoader>>,
+}
+
+impl ScriptSession {
+    /// Exactly what [`run_scripts`] does up to and including run-to-quiescence,
+    /// but the context is kept. A page with no script and no inline `on*`
+    /// handler builds no context at all.
+    ///
+    /// The loader is an `Rc` because `DomState` keeps a raw pointer to it for
+    /// `fetch`/XHR: the session holds this `Rc` for as long as its context
+    /// lives, and the pointee of an `Rc` never moves, so the pointer is valid
+    /// whenever JS can run (only inside `start` / `dispatch_event`).
+    pub fn start(
+        doc: Document,
+        base: &Url,
+        loader: Rc<dyn ResourceLoader>,
+        sheets: Rc<Vec<starfish_css::Stylesheet>>,
+        viewport_width: f32,
+    ) -> (ScriptSession, ScriptOutcome) {
+        let (scripts, load_errors) = collect::collect_scripts(&doc, base, &*loader);
+        if scripts.is_empty() && load_errors.is_empty() && !has_inline_handler(&doc, true) {
+            let session = ScriptSession {
+                ctx: None,
+                shared: Rc::new(RefCell::new(doc)),
+                console: Rc::default(),
+                _loader: None,
+            };
+            return (session, ScriptOutcome::default());
+        }
+        let (mut session, outcome) = Self::begin(
+            doc,
+            scripts,
+            load_errors,
+            base,
+            &*loader,
+            sheets,
+            viewport_width,
+        );
+        session._loader = Some(loader);
+        (session, outcome)
+    }
+
+    /// Build the context and run the load sequence. The returned session's
+    /// `DomState` points at `loader` WITHOUT keeping it alive: the caller must
+    /// either store an owner of it in `_loader` or `finish` the session before
+    /// the borrow ends.
+    fn begin(
+        doc: Document,
+        scripts: Vec<collect::ScriptSource>,
+        load_errors: Vec<String>,
+        base: &Url,
+        loader: &dyn ResourceLoader,
+        sheets: Rc<Vec<starfish_css::Stylesheet>>,
+        viewport_width: f32,
+    ) -> (ScriptSession, ScriptOutcome) {
+        // 2. Move the Document into a shared cell for the duration of scripting.
+        let shared: Rc<RefCell<Document>> = Rc::new(RefCell::new(doc));
+
+        // 3. Build the Boa context, register the capturing console + globals
+        //    (globals reads `shared` for the document.title probe; M2 stores a clone).
+        let mut ctx = Context::default();
+        let console_sink = console::install(&mut ctx);
+        globals::install(&mut ctx, &shared, base, loader, sheets, viewport_width);
+
+        // 4. Execute each script in order in the SHARED context. A throw is captured,
+        //    not propagated; the next script still runs.
+        let mut errors: Vec<ScriptError> = load_errors
+            .into_iter()
+            .map(|m| ScriptError {
+                message: m,
                 src: None,
-            }),
+            })
+            .collect();
+        let mut executed = 0;
+        for src in scripts {
+            match ctx.eval(Source::from_bytes(src.code.as_bytes())) {
+                Ok(_) => executed += 1,
+                Err(e) => errors.push(ScriptError {
+                    message: format!("{e}"),
+                    src: None,
+                }),
+            }
+        }
+
+        // 4b. Run to quiescence (E4-M3): drain microtasks, fire DOMContentLoaded +
+        //     load, then drain the bounded timer queue (microtasks after each step).
+        //     Every callback mutates the same `shared` arena; all throws are caught.
+        run_to_quiescence(&mut ctx, &shared, &mut errors);
+
+        let outcome = ScriptOutcome {
+            console: console_sink.take(),
+            errors,
+            executed,
+        };
+        let session = ScriptSession {
+            ctx: Some(ctx),
+            shared,
+            console: console_sink,
+            _loader: None,
+        };
+        (session, outcome)
+    }
+
+    /// Shared view of the live document (post-script DOM, further mutated by
+    /// later events).
+    pub fn document(&self) -> std::cell::Ref<'_, Document> {
+        self.shared.borrow()
+    }
+
+    pub fn document_mut(&self) -> std::cell::RefMut<'_, Document> {
+        self.shared.borrow_mut()
+    }
+
+    /// Fire a bubbling, cancelable event of `event_type` (e.g. "click") at
+    /// element `target`, as if the user did it: `addEventListener` listeners and
+    /// inline `on<type>` attribute handlers run along the bubble path, then
+    /// microtasks and the bounded timer queue drain like at load. Never panics;
+    /// listener / handler throws are captured into `errors`.
+    pub fn dispatch_event(&mut self, target: NodeId, event_type: &str) -> EventOutcome {
+        let Some(ctx) = self.ctx.as_mut() else {
+            return EventOutcome::default();
+        };
+        if target.index() >= self.shared.borrow().node_count() {
+            return EventOutcome::default();
+        }
+        let (default_prevented, thrown) = dom::event::dispatch_from_host(target, event_type, ctx);
+        let mut errors: Vec<ScriptError> = thrown
+            .into_iter()
+            .map(|message| ScriptError { message, src: None })
+            .collect();
+        run_microtasks(ctx, &mut errors);
+        dom::timer::reset_budget(ctx);
+        drain_timers(ctx, &mut errors);
+        EventOutcome {
+            default_prevented,
+            console: self.console.take(),
+            errors,
         }
     }
 
-    // 4b. Run to quiescence (E4-M3): drain microtasks, fire DOMContentLoaded +
-    //     load, then drain the bounded timer queue (microtasks after each step).
-    //     Every callback mutates the same `shared` arena; all throws are caught.
-    run_to_quiescence(&mut ctx, &shared, &mut errors);
-
-    // 5. Reclaim the Document. Drop the context first so most/all GC objects
-    //    holding a clone of `shared` (the DOM host objects + wrapper cache) are
-    //    released. The fast path (sole owner) moves the arena out; if Boa's GC
-    //    left a live clone (deferred sweep / cycle), the robust path deep-copies
-    //    the post-script arena out. Either way `*doc` ends with every mutation,
-    //    and we NEVER panic.
-    // E8-M2: null the raw `&dyn ResourceLoader` pointer in `DomState` BEFORE
-    // dropping the context, so no later code (and no later `run_scripts` call)
-    // can ever observe a stale pointer. The `loader` borrow is still alive here;
-    // after this line it is unreachable from any host state. (drop(ctx) then
-    // tears down the realm + DomState entirely, making this doubly safe.)
-    dom::clear_loader(&mut ctx);
-
-    drop(ctx);
-    let recovered: Document = match Rc::try_unwrap(shared) {
-        Ok(cell) => cell.into_inner(),
-        Err(rc) => rc.borrow().clone(),
-    };
-    *doc = recovered;
-
-    ScriptOutcome {
-        console: console_sink.take(),
-        errors,
-        executed,
+    /// Tear down: clear the loader pointer, drop the context, return the final
+    /// Document.
+    pub fn finish(self) -> Document {
+        let ScriptSession { ctx, shared, .. } = self;
+        // 5. Reclaim the Document. Drop the context first so most/all GC objects
+        //    holding a clone of `shared` (the DOM host objects + wrapper cache) are
+        //    released. The fast path (sole owner) moves the arena out; if Boa's GC
+        //    left a live clone (deferred sweep / cycle), the robust path deep-copies
+        //    the post-script arena out. Either way `*doc` ends with every mutation,
+        //    and we NEVER panic.
+        // E8-M2: null the raw `&dyn ResourceLoader` pointer in `DomState` BEFORE
+        // dropping the context, so no later code (and no later `run_scripts` call)
+        // can ever observe a stale pointer. The `loader` borrow is still alive here;
+        // after this line it is unreachable from any host state. (drop(ctx) then
+        // tears down the realm + DomState entirely, making this doubly safe.)
+        if let Some(mut ctx) = ctx {
+            dom::clear_loader(&mut ctx);
+        }
+        match Rc::try_unwrap(shared) {
+            Ok(cell) => cell.into_inner(),
+            Err(rc) => rc.borrow().clone(),
+        }
     }
 }
 
 /// Does the doc have any element bearing an `on*` attribute the load sequence
 /// fires (currently only `onload`)? Cheap DFS — keeps the script-free,
-/// handler-free page at zero overhead while honoring `<body onload>`.
-fn has_inline_handler(doc: &Document) -> bool {
+/// handler-free page at zero overhead while honoring `<body onload>`. With
+/// `any`, every `on*` attribute counts (a session may fire any event later).
+fn has_inline_handler(doc: &Document, any: bool) -> bool {
     use starfish_dom::{Element, NodeKind};
     let mut stack = vec![doc.root()];
     while let Some(id) = stack.pop() {
         if let NodeKind::Element(Element { attrs, .. }) = doc.kind(id) {
-            if attrs.iter().any(|a| a.name == "onload") {
+            if attrs
+                .iter()
+                .any(|a| a.name == "onload" || (any && a.name.starts_with("on")))
+            {
                 return true;
             }
         }
@@ -251,14 +396,7 @@ fn run_to_quiescence(
     run_microtasks(ctx, errors);
 
     // (d) bounded timer drain in virtual-time order; microtasks after each.
-    while let Some(step) = dom::timer::next_due_timer(ctx) {
-        let args = step
-            .timestamp
-            .map(|ts| vec![JsValue::from(ts)])
-            .unwrap_or_default();
-        let _ = step.callback.call(&JsValue::undefined(), &args, ctx);
-        run_microtasks(ctx, errors);
-    }
+    drain_timers(ctx, errors);
 
     // (e) E43-M1: one-shot ResizeObserver delivery, after layout has settled.
     dom::observer::deliver_resize(ctx);
@@ -267,6 +405,18 @@ fn run_to_quiescence(
     // (f) E43-M2: one-shot IntersectionObserver delivery (vs viewport root).
     dom::observer::deliver_intersection(ctx);
     run_microtasks(ctx, errors);
+}
+
+/// Bounded timer drain in virtual-time order; microtasks after each callback.
+fn drain_timers(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
+    while let Some(step) = dom::timer::next_due_timer(ctx) {
+        let args = step
+            .timestamp
+            .map(|ts| vec![JsValue::from(ts)])
+            .unwrap_or_default();
+        let _ = step.callback.call(&JsValue::undefined(), &args, ctx);
+        run_microtasks(ctx, errors);
+    }
 }
 
 #[cfg(test)]
@@ -3821,5 +3971,155 @@ el.remove();\
             ),
             "false"
         );
+    }
+
+    // --- E78-M1: ScriptSession ---
+
+    fn session(html: &str) -> (ScriptSession, ScriptOutcome) {
+        let base = Url::parse("file:///x/index.html").unwrap();
+        let doc = starfish_html::parse(html);
+        ScriptSession::start(doc, &base, Rc::new(LocalLoader), Rc::new(Vec::new()), 800.0)
+    }
+
+    fn by_id(doc: &Document, id: &str) -> NodeId {
+        (0..doc.node_count())
+            .map(NodeId::from_index)
+            .find(|&n| {
+                matches!(doc.kind(n), starfish_dom::NodeKind::Element(_))
+                    && doc.get_attribute(n, "id") == Some(id)
+            })
+            .unwrap()
+    }
+
+    fn texts(console: &[ConsoleMessage]) -> Vec<&str> {
+        console.iter().map(|m| m.text.as_str()).collect()
+    }
+
+    #[test]
+    fn session_click_listener_runs_on_dispatch_not_at_load() {
+        let (mut s, load) = session(
+            "<button id=b>x</button><script>var b=document.getElementById('b');\
+             b.addEventListener('click', function(){ b.setAttribute('data-n', 'hit'); \
+             console.log('clicked'); });</script>",
+        );
+        assert!(load.console.is_empty() && load.errors.is_empty());
+        let b = by_id(&s.document(), "b");
+        assert_eq!(s.document().get_attribute(b, "data-n"), None);
+        let out = s.dispatch_event(b, "click");
+        assert_eq!(texts(&out.console), ["clicked"]);
+        assert!(out.errors.is_empty() && !out.default_prevented);
+        assert_eq!(s.document().get_attribute(b, "data-n"), Some("hit"));
+        let doc = s.finish();
+        assert_eq!(doc.get_attribute(b, "data-n"), Some("hit"));
+    }
+
+    #[test]
+    fn session_click_bubbles_to_ancestor() {
+        let (mut s, _) = session(
+            "<div id=p><span id=c>x</span></div><script>\
+             document.getElementById('p').addEventListener('click', function(ev){ \
+             console.log(ev.target.id, ev.currentTarget.id); });</script>",
+        );
+        let c = by_id(&s.document(), "c");
+        assert_eq!(texts(&s.dispatch_event(c, "click").console), ["c p"]);
+    }
+
+    #[test]
+    fn session_prevent_default_is_reported() {
+        let (mut s, _) = session(
+            "<a id=a>x</a><a id=b>y</a><a id=c onclick='return false'>z</a><script>\
+             document.getElementById('a').addEventListener('click', function(ev){ \
+             ev.preventDefault(); });</script>",
+        );
+        let (a, b, c) = {
+            let d = s.document();
+            (by_id(&d, "a"), by_id(&d, "b"), by_id(&d, "c"))
+        };
+        assert!(s.dispatch_event(a, "click").default_prevented);
+        assert!(!s.dispatch_event(b, "click").default_prevented);
+        assert!(s.dispatch_event(c, "click").default_prevented);
+    }
+
+    #[test]
+    fn session_inline_onclick_runs_without_any_script() {
+        let (mut s, load) = session(
+            "<div onclick=\"console.log('div', event.target.id)\">\
+             <button id=b onclick=\"this.setAttribute('data-n', event.type)\">x</button></div>",
+        );
+        assert_eq!(load.executed, 0);
+        let b = by_id(&s.document(), "b");
+        let out = s.dispatch_event(b, "click");
+        assert_eq!(texts(&out.console), ["div b"]);
+        assert_eq!(s.document().get_attribute(b, "data-n"), Some("click"));
+    }
+
+    #[test]
+    fn session_handler_throw_is_captured_and_session_survives() {
+        let (mut s, _) = session(
+            "<button id=b onclick=\"console.log('inline')\">x</button><script>\
+             document.getElementById('b').addEventListener('click', function(){ \
+             throw new Error('boom'); });</script>",
+        );
+        let b = by_id(&s.document(), "b");
+        for _ in 0..2 {
+            let out = s.dispatch_event(b, "click");
+            assert_eq!(out.errors.len(), 1, "{:?}", out.errors);
+            assert!(out.errors[0].message.contains("boom"));
+            assert_eq!(texts(&out.console), ["inline"]);
+        }
+        // A stale / out-of-range target is a no-op, not a panic.
+        let bogus = NodeId::from_index(s.document().node_count());
+        assert!(s.dispatch_event(bogus, "click").console.is_empty());
+    }
+
+    #[test]
+    fn session_dispatch_drains_timers_and_microtasks() {
+        // The interval exhausts the load-time timer budget; the handler's own
+        // timers must still run.
+        let (mut s, _) = session(
+            "<button id=b>x</button><script>setInterval(function(){}, 1);\
+             document.getElementById('b').addEventListener('click', function(){ \
+             setTimeout(function(){ console.log('timer'); }, 0);\
+             Promise.resolve().then(function(){ console.log('micro'); });\
+             console.log('sync'); });</script>",
+        );
+        let b = by_id(&s.document(), "b");
+        let out = s.dispatch_event(b, "click");
+        assert_eq!(texts(&out.console), ["sync", "micro", "timer"]);
+    }
+
+    #[test]
+    fn session_script_free_page_is_a_noop() {
+        let html = "<p id=p>hi</p>";
+        let before = starfish_html::parse(html);
+        let (mut s, load) = session(html);
+        assert!(s.ctx.is_none());
+        assert_eq!(load.executed, 0);
+        let p = by_id(&s.document(), "p");
+        let out = s.dispatch_event(p, "click");
+        assert!(!out.default_prevented && out.console.is_empty() && out.errors.is_empty());
+        let after = s.finish();
+        assert_eq!(
+            after.serialize(after.root()),
+            before.serialize(before.root())
+        );
+    }
+
+    #[test]
+    fn session_start_finish_matches_run_scripts() {
+        let html = "<body onload=\"console.log('load')\"><p id=p>a</p><script>\
+             document.getElementById('p').textContent='b'; console.log('s');\
+             setTimeout(function(){ document.body.setAttribute('data-t', '1'); }, 5);\
+             undefinedFn();</script>";
+        let (doc, a) = run(html);
+        let (s, b) = session(html);
+        let doc2 = s.finish();
+        assert_eq!(doc.serialize(doc.root()), doc2.serialize(doc2.root()));
+        assert_eq!(a.console, b.console);
+        assert_eq!(a.executed, b.executed);
+        assert_eq!(a.errors.len(), b.errors.len());
+        // An `onclick`-only page keeps `run_scripts`' context-free fast path.
+        let (_d, out) = run("<button onclick=\"console.log(1)\">x</button>");
+        assert!(out.console.is_empty() && out.executed == 0);
     }
 }
