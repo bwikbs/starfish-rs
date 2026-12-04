@@ -2,7 +2,8 @@
 //! does the CSS font matching (family-list walk, generic mapping, weight/style
 //! ladder); parsed `fontdue` faces are cached by the resolved `fontdb::ID` and
 //! back both layout's `TextMeasurer` (so measuring matches painting) and the
-//! glyph blitting in `raster.rs`.
+//! glyph blitting in `raster.rs`. Large faces and synthetic oblique are
+//! rasterised per glyph from ttf-parser outlines with tiny-skia (E88-M4).
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -88,6 +89,16 @@ thread_local! {
 /// this to bound rasterization cost; far above any plausible real glyph size.
 const MAX_FONT_PX: f32 = 4096.0;
 
+/// E88-M4: faces larger than this (installed CJK fallback, big web fonts) are
+/// never fontdue-parsed — fontdue parses every glyph up front (~0.5 s and
+/// ~340 MB for a Noto CJK face); their glyphs are read from ttf-parser
+/// outlines on demand. Every vendored face is well below it.
+const LAZY_FACE_BYTES: usize = 4 << 20;
+
+/// E88-M4: synthetic-oblique shear, tan(14°) ≈ 0.25, as browsers slant an
+/// upright face for `font-style: italic | oblique`.
+const OBLIQUE_SKEW: f32 = 0.25;
+
 /// Sanitize a font size before passing it to fontdue. Non-finite (inf/NaN) or
 /// non-positive sizes would make fontdue panic, so they collapse to 0 (which
 /// fontdue handles gracefully, yielding empty metrics/raster). Finite sizes are
@@ -129,6 +140,7 @@ fn is_generic(name: &str) -> bool {
 
 /// One rasterized glyph: an 8-bit coverage mask + its placement relative to the
 /// pen origin (baseline), in device pixels.
+#[derive(Clone)]
 pub struct GlyphBitmap {
     pub width: usize,
     pub height: usize,
@@ -168,6 +180,9 @@ pub struct FontDb {
     /// E87-M3: per (char, weight, style), the installed face that covers it
     /// (or `None`), so a page full of CJK scans the system faces once per char.
     system_fallback_cache: RefCell<HashMap<(char, u16, FontStyle), Option<ID>>>,
+    /// E88-M4: glyphs rasterised from outlines (large faces, synthetic
+    /// oblique), per (face, glyph, size bits, oblique).
+    outline_glyphs: RefCell<HashMap<(ID, u16, u32, bool), GlyphBitmap>>,
 }
 
 impl FontDb {
@@ -263,6 +278,7 @@ impl FontDb {
             shape_cache: RefCell::new(HashMap::new()),
             system_faces,
             system_fallback_cache: RefCell::new(HashMap::new()),
+            outline_glyphs: RefCell::new(HashMap::new()),
         }
     }
 
@@ -291,16 +307,21 @@ impl FontDb {
         style: Option<FontFaceStyle>,
         bytes: Vec<u8>,
     ) -> bool {
-        // Validate up front so a bad face never shadows a good fallback.
-        if FontdueFont::from_bytes(
-            bytes.as_slice(),
-            FontSettings {
-                collection_index: 0,
-                ..Default::default()
-            },
-        )
-        .is_err()
-        {
+        // Validate up front so a bad face never shadows a good fallback. A
+        // large face is only ever read through ttf-parser (E88-M4).
+        let valid = if bytes.len() > LAZY_FACE_BYTES {
+            rustybuzz::ttf_parser::Face::parse(&bytes, 0).is_ok()
+        } else {
+            FontdueFont::from_bytes(
+                bytes.as_slice(),
+                FontSettings {
+                    collection_index: 0,
+                    ..Default::default()
+                },
+            )
+            .is_ok()
+        };
+        if !valid {
             return false;
         }
         let fdb_style = match style {
@@ -419,6 +440,26 @@ impl FontDb {
         };
         self.faces.borrow_mut().insert(id, face.clone());
         face
+    }
+
+    /// E88-M4: whether face `id` is too large to fontdue-parse (its glyphs
+    /// are then read on demand through ttf-parser).
+    fn is_lazy(&self, id: ID) -> bool {
+        self.db
+            .with_face_data(id, |bytes, _| bytes.len() > LAZY_FACE_BYTES)
+            == Some(true)
+    }
+
+    /// Whether face `id` maps `c` to a glyph: the cmap for a large face,
+    /// else the parsed fontdue face.
+    fn has_glyph(&self, id: ID, c: char) -> bool {
+        if !self.is_lazy(id) {
+            return self.face_by_id(id).has_glyph(c);
+        }
+        self.db.with_face_data(id, |bytes, index| {
+            rustybuzz::ttf_parser::Face::parse(bytes, index)
+                .is_ok_and(|f| f.glyph_index(c).is_some())
+        }) == Some(true)
     }
 
     /// Shape `text` with the resolved face via rustybuzz (E10-M1): runs the
@@ -540,7 +581,7 @@ impl FontDb {
             if already_tried.contains(&id) {
                 continue;
             }
-            if self.face_by_id(id).has_glyph(first) {
+            if self.has_glyph(id, first) {
                 return Some(id);
             }
         }
@@ -555,9 +596,6 @@ impl FontDb {
     /// per (char, weight, style), misses included.
     /// shortcut: the any-face tail ignores weight/style (regular faces sort
     /// first); upgrade if real pages need bold/italic from non-preferred faces.
-    /// shortcut: fontdue parses every glyph of a face up front (~0.5 s and
-    /// ~340 MB per Noto CJK face, release); upgrade to lazy per-glyph
-    /// rasterization if CJK pages are too slow or memory-bound.
     fn system_fallback(&self, c: char, q: &FontQuery) -> Option<ID> {
         if self.system_faces.is_empty() {
             return None; // vendored_only(): unchanged
@@ -589,8 +627,8 @@ impl FontDb {
     /// E87-M3: whether installed face `id` can draw `c`. A cheap ttf-parser
     /// cmap check first so scanning every installed face never fontdue-parses
     /// them all; faces without glyf/CFF outlines (colour-bitmap emoji) can't be
-    /// rasterized, so they don't count. The fontdue check confirms the face
-    /// parses for painting (a failed parse yields the default face, which
+    /// rasterized, so they don't count. `has_glyph` confirms the face parses
+    /// for painting (a failed fontdue parse yields the default face, which
     /// lacks `c`), keeping measure == paint.
     /// shortcut: CFF2-only (variable CFF) faces are skipped; upgrade if one is
     /// the only face covering a script.
@@ -601,7 +639,7 @@ impl FontDb {
                     && f.glyph_index(c).is_some()
             })
         });
-        cmap_hit == Some(true) && self.face_by_id(id).has_glyph(c)
+        cmap_hit == Some(true) && self.has_glyph(id, c)
     }
 
     /// E10-M3: reshape `text[start..end]` with face `id`, rebasing each glyph's
@@ -869,13 +907,28 @@ impl FontDb {
     }
 
     /// Ascent/descent (both positive, pointing away from the baseline) for one
-    /// line of the resolved face, from fontdue's horizontal line metrics.
+    /// line of the resolved face, from fontdue's horizontal line metrics (for
+    /// a large face, the same ascender / descender read by ttf-parser).
     pub fn line_metrics(&self, q: &FontQuery) -> LineMetrics {
         let size = sane_size(q.size);
-        match self.resolve(q).horizontal_line_metrics(size) {
-            Some(lm) => LineMetrics {
-                ascent: lm.ascent,
-                descent: -lm.descent, // fontdue descent is negative
+        let id = self.resolve_id(q);
+        let lm = if self.is_lazy(id) {
+            self.db
+                .with_face_data(id, |bytes, index| {
+                    let f = rustybuzz::ttf_parser::Face::parse(bytes, index).ok()?;
+                    let scale = size / f.units_per_em() as f32;
+                    Some((f.ascender() as f32 * scale, f.descender() as f32 * scale))
+                })
+                .flatten()
+        } else {
+            self.face_by_id(id)
+                .horizontal_line_metrics(size)
+                .map(|lm| (lm.ascent, lm.descent))
+        };
+        match lm {
+            Some((ascent, descent)) => LineMetrics {
+                ascent,
+                descent: -descent, // font descent is negative
             },
             None => LineMetrics {
                 ascent: size * 0.8,
@@ -906,7 +959,25 @@ impl FontDb {
     /// index is resolved against `face` (the `ShapedGlyph.face` it was shaped
     /// with) — NOT re-resolved from `q` — so font-fallback glyphs (E10-M3) read
     /// the correct face rather than indexing the primary face out of bounds.
+    ///
+    /// E88-M4: an italic / oblique request on an upright face is sheared
+    /// (synthetic oblique), and a large face is read per glyph; both go
+    /// through `outline_bitmap` and are cached. Advances are untouched.
     pub fn rasterize_indexed_glyph(&self, face: ID, glyph_id: u16, q: &FontQuery) -> GlyphBitmap {
+        let oblique = q.style != FontStyle::Normal
+            && self
+                .db
+                .face(face)
+                .is_some_and(|f| f.style == FdbStyle::Normal);
+        let key = (face, glyph_id, sane_size(q.size).to_bits(), oblique);
+        if let Some(hit) = self.outline_glyphs.borrow().get(&key) {
+            return hit.clone();
+        }
+        if oblique || self.is_lazy(face) {
+            let bm = self.outline_bitmap(face, glyph_id, q, oblique);
+            self.outline_glyphs.borrow_mut().insert(key, bm.clone());
+            return bm;
+        }
         let (m, coverage) = self
             .face_by_id(face)
             .rasterize_indexed(glyph_id, sane_size(q.size));
@@ -917,6 +988,61 @@ impl FontDb {
             top: m.ymin + m.height as i32,
             advance: m.advance_width,
             coverage,
+        }
+    }
+
+    /// E88-M4: fill glyph `glyph_id`'s ttf-parser outline with tiny-skia into
+    /// the same mask layout fontdue produces, sheared right by `OBLIQUE_SKEW`
+    /// per px above the baseline when `oblique`. A glyph without an outline
+    /// (space) yields an empty mask with its advance.
+    fn outline_bitmap(&self, face: ID, glyph_id: u16, q: &FontQuery, oblique: bool) -> GlyphBitmap {
+        let size = sane_size(q.size);
+        let advance = self
+            .db
+            .with_face_data(face, |bytes, index| {
+                let f = rustybuzz::ttf_parser::Face::parse(bytes, index).ok()?;
+                let adv = f.glyph_hor_advance(rustybuzz::ttf_parser::GlyphId(glyph_id))?;
+                Some(adv as f32 * size / f.units_per_em() as f32)
+            })
+            .flatten()
+            .unwrap_or(0.0);
+        let skew = if oblique { OBLIQUE_SKEW } else { 0.0 };
+        // Screen y is down, so x' = x - skew * y leans the top to the right.
+        let shear = tiny_skia::Transform::from_row(1.0, 0.0, -skew, 1.0, 0.0, 0.0);
+        let mask = self
+            .glyph_outline(face, glyph_id, q)
+            .and_then(|p| p.transform(shear))
+            .and_then(|path| {
+                let b = path.bounds();
+                let (left, top) = (b.left().floor(), b.top().floor());
+                let w = (b.right().ceil() - left) as u32;
+                let h = (b.bottom().ceil() - top) as u32;
+                let mut mask = tiny_skia::Mask::new(w, h)?;
+                mask.fill_path(
+                    &path,
+                    tiny_skia::FillRule::Winding,
+                    true,
+                    tiny_skia::Transform::from_translate(-left, -top),
+                );
+                Some((left as i32, -top as i32, mask))
+            });
+        match mask {
+            Some((left, top, mask)) => GlyphBitmap {
+                width: mask.width() as usize,
+                height: mask.height() as usize,
+                left,
+                top,
+                advance,
+                coverage: mask.data().to_vec(),
+            },
+            None => GlyphBitmap {
+                width: 0,
+                height: 0,
+                left: 0,
+                top: 0,
+                advance,
+                coverage: Vec::new(),
+            },
         }
     }
 
@@ -2091,5 +2217,115 @@ mod tests {
         assert_eq!(shaped.iter().filter(|g| g.glyph_id == 0).count(), 8);
         assert!(shaped.iter().all(|g| g.face == f.default_id));
         assert!(f.system_fallback_cache.borrow().is_empty());
+    }
+
+    // --- E88-M4: synthetic oblique, large faces rasterised on demand ---
+
+    /// Coverage-weighted mean x (bitmap-relative) of rows `rows`.
+    fn ink_centre(bm: &GlyphBitmap, rows: std::ops::Range<usize>) -> f32 {
+        let (mut sum, mut weight) = (0.0, 0.0);
+        for row in rows {
+            for col in 0..bm.width {
+                let c = bm.coverage[row * bm.width + col] as f32;
+                sum += c * col as f32;
+                weight += c;
+            }
+        }
+        sum / weight
+    }
+
+    #[test]
+    fn synthetic_oblique_shears_upright_face() {
+        let f = db();
+        let sans = fam(&["DejaVu Sans"]);
+        let upright = q(&sans, FontStyle::Normal, 400, 48.0);
+        let italic = q(&sans, FontStyle::Italic, 400, 48.0);
+        let g = f.shape("l", &upright)[0];
+        assert_eq!(f.shape("l", &italic)[0], g, "measurement unchanged");
+        // An upright request is fontdue's bitmap, untouched.
+        let up = f.rasterize_indexed_glyph(g.face, g.glyph_id, &upright);
+        let (m, coverage) = f.face_by_id(g.face).rasterize_indexed(g.glyph_id, 48.0);
+        assert_eq!(
+            (up.width, up.height, up.coverage),
+            (m.width, m.height, coverage)
+        );
+        // Italic on the upright DejaVu Sans: the vertical stem of `l` leans
+        // right — top rows' ink centre right of the bottom rows' by ≈ 0.25 per
+        // row (tan 14°).
+        let it = f.rasterize_indexed_glyph(g.face, g.glyph_id, &italic);
+        let h = it.height;
+        let lean = ink_centre(&it, 0..h / 4) - ink_centre(&it, h - h / 4..h);
+        let rise = (h - h / 4) as f32;
+        assert!(
+            lean > 0.2 * rise && lean < 0.3 * rise,
+            "lean {lean} over {rise} rows"
+        );
+        assert!(it.width > up.width);
+        assert!((it.advance - up.advance).abs() < 1e-3, "advance kept");
+        // A real italic face (Liberation Serif Italic) is not sheared again.
+        let lib = fam(&["Liberation Serif"]);
+        let lib_it = q(&lib, FontStyle::Italic, 400, 48.0);
+        let g = f.shape("l", &lib_it)[0];
+        let bm = f.rasterize_indexed_glyph(g.face, g.glyph_id, &lib_it);
+        let (_, coverage) = f.face_by_id(g.face).rasterize_indexed(g.glyph_id, 48.0);
+        assert_eq!(bm.coverage, coverage);
+    }
+
+    #[test]
+    fn outline_bitmap_matches_fontdue_placement() {
+        // The on-demand rasteriser lays its mask out like fontdue's (same
+        // box within a pixel, same advance), checked on a vendored glyph.
+        let f = db();
+        let sans = fam(&["DejaVu Sans"]);
+        let query = q(&sans, FontStyle::Normal, 400, 24.0);
+        for c in ['g', 'W', '1'] {
+            let gid = f.face_by_id(f.default_id).lookup_glyph_index(c);
+            let a = f.outline_bitmap(f.default_id, gid, &query, false);
+            let (m, _) = f.face_by_id(f.default_id).rasterize_indexed(gid, 24.0);
+            let b = (
+                m.width as i32,
+                m.height as i32,
+                m.xmin,
+                m.ymin + m.height as i32,
+            );
+            assert!(a.coverage.iter().any(|&c| c > 0), "{c} has ink");
+            assert!((a.width as i32 - b.0).abs() <= 1, "{c} width");
+            assert!((a.height as i32 - b.1).abs() <= 1, "{c} height");
+            assert!((a.left - b.2).abs() <= 1, "{c} left");
+            assert!((a.top - b.3).abs() <= 1, "{c} top");
+            assert!((a.advance - m.advance_width).abs() < 1e-3, "{c} advance");
+        }
+    }
+
+    #[test]
+    fn large_face_rasterises_on_demand() {
+        let f = FontDb::new();
+        let sans = fam(&["sans-serif"]);
+        let query = q(&sans, FontStyle::Normal, 400, 16.0);
+        let shaped = f.shape("中文한국", &query);
+        if shaped.iter().any(|g| g.glyph_id == 0) || !f.is_lazy(shaped[0].face) {
+            eprintln!(
+                "note: no large installed CJK face; skipping large_face_rasterises_on_demand"
+            );
+            return;
+        }
+        for g in shaped.iter() {
+            let bm = f.rasterize_indexed_glyph(g.face, g.glyph_id, &query);
+            assert!(bm.width > 0 && bm.coverage.iter().any(|&c| c > 0));
+            // The glyph's own advance agrees with the shaped (measured) one.
+            assert!((bm.advance - g.x_advance).abs() < 1e-3);
+            assert!(f.outline_glyphs.borrow().contains_key(&(
+                g.face,
+                g.glyph_id,
+                16f32.to_bits(),
+                false
+            )));
+        }
+        // As the primary family too, its line metrics come without a parse.
+        let family = vec![f.db.face(shaped[0].face).unwrap().families[0].0.clone()];
+        let lm = f.line_metrics(&q(&family, FontStyle::Normal, 400, 16.0));
+        assert!(lm.ascent > 0.0 && lm.descent > 0.0);
+        // Covered, shaped, measured and painted: no large face fontdue-parsed.
+        assert!(f.faces.borrow().keys().all(|&id| !f.is_lazy(id)));
     }
 }
