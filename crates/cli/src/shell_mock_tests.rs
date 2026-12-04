@@ -10,13 +10,16 @@ use std::rc::Rc;
 /// node `i` is the 100×20 box at y = 20·i, and is focusable.
 #[derive(Default)]
 struct World {
-    /// `load URL` and `TYPE NODE` (an event), in order.
+    /// `load URL` / `post URL CONTENT-TYPE BODY`, `traverse URL ID` and
+    /// `TYPE NODE` (an event), in order.
     log: Vec<String>,
     /// Requests every load of a URL queues.
     on_load: HashMap<String, Vec<HostRequest>>,
     /// What the current document's scripts asked for.
     requests: Vec<HostRequest>,
     submissions: HashMap<NodeId, Url>,
+    /// The bodies of the `submissions` that POST.
+    posts: HashMap<NodeId, Post>,
     /// Single-line text controls.
     text: HashSet<NodeId>,
     /// Event types whose default is prevented.
@@ -125,8 +128,18 @@ impl Doc for Mock {
     fn take_requests(&mut self) -> Vec<HostRequest> {
         std::mem::take(&mut self.0.borrow_mut().requests)
     }
-    fn form_submission(&self, node: NodeId) -> Option<Url> {
-        self.0.borrow().submissions.get(&node).cloned()
+    fn form_request(&self, node: NodeId) -> Option<Submission> {
+        let world = self.0.borrow();
+        let url = world.submissions.get(&node)?.clone();
+        let post = world.posts.get(&node).cloned();
+        Some(Submission { url, post })
+    }
+    fn traverse(&mut self, url: &Url, id: Option<u32>) -> (bool, bool) {
+        self.0
+            .borrow_mut()
+            .log
+            .push(format!("traverse {url} {id:?}"));
+        (false, false)
     }
     fn mouse(&mut self, node: NodeId, ty: &str, _: (f32, f32), _: f32) -> (bool, bool) {
         let mut world = self.0.borrow_mut();
@@ -147,7 +160,7 @@ impl Doc for Mock {
     }
 }
 
-type MockShell = Shell<Mock, Box<dyn FnMut(&Url) -> Result<Mock, String>>>;
+type MockShell = Shell<Mock, Box<dyn FnMut(&Url, Option<&Post>) -> Result<Mock, String>>>;
 
 fn n(i: u32) -> NodeId {
     NodeId::from_index(i)
@@ -163,9 +176,12 @@ fn open(world: World) -> (MockShell, Rc<RefCell<World>>) {
     let w = world.clone();
     let shell = Shell::new(
         url("a"),
-        Box::new(move |u: &Url| {
+        Box::new(move |u: &Url, post: Option<&Post>| {
             let mut world = w.borrow_mut();
-            world.log.push(format!("load {u}"));
+            world.log.push(match post {
+                Some((ty, body)) => format!("post {u} {ty} {}", String::from_utf8_lossy(body)),
+                None => format!("load {u}"),
+            });
             world.requests = world.on_load.get(u.as_str()).cloned().unwrap_or_default();
             Ok(Mock(w.clone()))
         }) as _,
@@ -962,4 +978,217 @@ fn caret_move_restarts_the_blink() {
         ..Input::default()
     };
     assert_eq!(shot(&mut shell, at), column(30, 40));
+}
+
+fn push(name: &str, id: u32) -> HostRequest {
+    HostRequest::PushState {
+        url: url(name),
+        replace: false,
+        id,
+    }
+}
+
+/// (the history's URLs as file names, `cur`).
+fn entries(shell: &MockShell) -> (Vec<&str>, usize) {
+    let names = shell.history.iter().map(|e| &e.url.as_str()[17..]);
+    (names.collect(), shell.cur)
+}
+
+/// A shell on `a` that pushed `a1` (state 1) and `a2` (state 2).
+fn pushed() -> (MockShell, Rc<RefCell<World>>) {
+    let (mut shell, world) = open(World::default());
+    idle(&mut shell);
+    let both = vec![push("a1", 1), push("a2", 2)];
+    assert!(request(&mut shell, &world, both).is_empty());
+    assert_eq!(entries(&shell), (vec!["a", "a1", "a2"], 2));
+    (shell, world)
+}
+
+#[test]
+fn push_state_adds_entries_without_loading() {
+    let (mut shell, world) = pushed();
+    // Back and forward inside the document: told, not loaded.
+    assert_eq!(
+        press(&mut shell, &world, Key::Left, true),
+        ["traverse http://site.test/a1 Some(1)"]
+    );
+    assert_eq!(
+        press(&mut shell, &world, Key::Left, true),
+        ["traverse http://site.test/a None"]
+    );
+    assert_eq!(entries(&shell), (vec!["a", "a1", "a2"], 0));
+    assert_eq!(
+        press(&mut shell, &world, Key::Right, true),
+        ["traverse http://site.test/a1 Some(1)"]
+    );
+    assert_eq!(shell.cur, 1);
+    // A push after going back drops the forward entries.
+    assert!(request(&mut shell, &world, vec![push("a3", 3)]).is_empty());
+    assert_eq!(entries(&shell), (vec!["a", "a1", "a3"], 2));
+    assert!(press(&mut shell, &world, Key::Right, true).is_empty());
+}
+
+#[test]
+fn replace_state_rewrites_the_current_entry() {
+    let (mut shell, world) = pushed();
+    let replace = HostRequest::PushState {
+        url: url("a9"),
+        replace: true,
+        id: 9,
+    };
+    assert!(request(&mut shell, &world, vec![replace]).is_empty());
+    assert_eq!(entries(&shell), (vec!["a", "a1", "a9"], 2));
+    assert_eq!(
+        press(&mut shell, &world, Key::Left, true),
+        ["traverse http://site.test/a1 Some(1)"]
+    );
+    assert_eq!(
+        press(&mut shell, &world, Key::Right, true),
+        ["traverse http://site.test/a9 Some(9)"]
+    );
+}
+
+#[test]
+fn script_history_go_within_and_across_documents() {
+    let (mut shell, world) = pushed();
+    let go = |shell: &mut MockShell, n| request(shell, &world, vec![HostRequest::HistoryGo(n)]);
+    assert_eq!(go(&mut shell, -1), ["traverse http://site.test/a1 Some(1)"]);
+    assert_eq!(go(&mut shell, 1), ["traverse http://site.test/a2 Some(2)"]);
+
+    // Another document, and back into the entries of the first: that
+    // document is gone, so each of them loads once, without its state.
+    let to_b = vec![HostRequest::Navigate(url("b"))];
+    assert_eq!(
+        request(&mut shell, &world, to_b),
+        ["load http://site.test/b"]
+    );
+    assert_eq!(go(&mut shell, -1), ["load http://site.test/a2"]);
+    assert_eq!(go(&mut shell, -1), ["load http://site.test/a1"]);
+    assert_eq!(go(&mut shell, 1), ["load http://site.test/a2"]);
+    assert_eq!(entries(&shell), (vec!["a", "a1", "a2", "b"], 2));
+    assert_eq!(shell.history[2].state, None);
+    // What the reloaded document pushes is its own again.
+    assert!(request(&mut shell, &world, vec![push("a4", 4)]).is_empty());
+    assert_eq!(go(&mut shell, -1), ["traverse http://site.test/a2 None"]);
+}
+
+#[test]
+fn push_state_is_no_navigation() {
+    let on_load = HashMap::from([(url("a").into(), vec![push("a1", 1)])]);
+    let (mut shell, world) = open(World {
+        on_load,
+        ..World::default()
+    });
+    // Not counted against the redirect budget.
+    for _ in 0..2 * REDIRECTS {
+        world.borrow_mut().requests = vec![push("a1", 1)];
+        idle(&mut shell);
+    }
+    assert_eq!(shell.redirects, 0);
+    // Does not block a navigation queued in the same frame.
+    let both = vec![push("a2", 2), HostRequest::Navigate(url("b"))];
+    assert_eq!(
+        request(&mut shell, &world, both),
+        ["load http://site.test/b"]
+    );
+    assert_eq!(shell.history.last().unwrap(), &url("b"));
+    assert_eq!(shell.history[shell.cur - 1], url("a2"));
+}
+
+#[test]
+fn fragment_entries_are_traversed() {
+    let (mut shell, world) = open(World::default());
+    idle(&mut shell);
+    let to_x = vec![HostRequest::Navigate(url("a#x"))];
+    assert!(request(&mut shell, &world, to_x).is_empty());
+    assert_eq!(entries(&shell), (vec!["a", "a#x"], 1));
+    assert_eq!(
+        press(&mut shell, &world, Key::Left, true),
+        ["traverse http://site.test/a None"]
+    );
+    assert_eq!(
+        press(&mut shell, &world, Key::Right, true),
+        ["traverse http://site.test/a#x None"]
+    );
+}
+
+#[test]
+fn f5_reloads_a_pushed_entry() {
+    let (mut shell, world) = pushed();
+    assert_eq!(
+        press(&mut shell, &world, Key::F5, false),
+        ["load http://site.test/a2"]
+    );
+    assert_eq!(entries(&shell), (vec!["a", "a1", "a2"], 2));
+    // Its neighbours belong to the discarded document.
+    assert_eq!(
+        press(&mut shell, &world, Key::Left, true),
+        ["load http://site.test/a1"]
+    );
+}
+
+#[test]
+fn untitled_page_title_follows_the_url() {
+    let (mut shell, world) = open(World::default());
+    let mut title = |requests| {
+        world.borrow_mut().requests = requests;
+        let size = (100, 100);
+        shell
+            .frame(&Input {
+                size,
+                ..Input::default()
+            })
+            .title
+    };
+    assert_eq!(title(vec![]).unwrap(), "http://site.test/a — starfish");
+    assert_eq!(title(vec![]), None);
+    let pushed = title(vec![push("a1", 1)]);
+    assert_eq!(pushed.unwrap(), "http://site.test/a1 — starfish");
+    assert_eq!(title(vec![]), None);
+}
+
+#[test]
+fn post_submission() {
+    let body = (
+        "application/x-www-form-urlencoded".to_string(),
+        b"q=1".to_vec(),
+    );
+    let (mut shell, world) = open(World {
+        submissions: HashMap::from([(n(1), url("b")), (n(2), url("b#x"))]),
+        posts: HashMap::from([(n(1), body.clone()), (n(2), body)]),
+        ..World::default()
+    });
+    idle(&mut shell);
+    world.borrow_mut().prevent.insert("submit");
+    click(&mut shell, 1);
+    assert_eq!(events(&world)[3..], ["click 1", "submit 1"]);
+    world.borrow_mut().prevent.clear();
+
+    let post = "post http://site.test/b application/x-www-form-urlencoded q=1";
+    click(&mut shell, 1);
+    assert_eq!(events(&world), ["click 1", "submit 1", post]);
+    assert_eq!(entries(&shell), (vec!["a", "b"], 1));
+    // Back and forward: the result is fetched again with GET.
+    assert_eq!(
+        press(&mut shell, &world, Key::Left, true),
+        ["load http://site.test/a"]
+    );
+    assert_eq!(
+        press(&mut shell, &world, Key::Right, true),
+        ["load http://site.test/b"]
+    );
+
+    // A POST to the current URL loads, as does one to a fragment of it.
+    click(&mut shell, 1);
+    assert_eq!(events(&world)[2..], ["click 1", "submit 1", post]);
+    assert_eq!(entries(&shell), (vec!["a", "b"], 1));
+    click(&mut shell, 2);
+    let post = post.replace("/b ", "/b#x ");
+    assert_eq!(events(&world)[2..], ["click 2", "submit 2", &post]);
+    assert_eq!(entries(&shell), (vec!["a", "b", "b#x"], 2));
+    // The entries are different documents.
+    assert_eq!(
+        press(&mut shell, &world, Key::Left, true),
+        ["load http://site.test/b"]
+    );
 }

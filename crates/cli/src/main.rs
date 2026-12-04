@@ -10,7 +10,9 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use starfish_net::{base_url_from_input, CachingLoader, LoadError, ResourceLoader, RouterLoader};
-use starfish_paint::{CaretMove, HostRequest, Interaction, NodeId, Page, PageInfo, Pixmap, Url};
+use starfish_paint::{
+    CaretMove, HostRequest, Interaction, NodeId, Page, PageInfo, Pixmap, Submission, Url,
+};
 
 fn main() -> ExitCode {
     match run(std::env::args().skip(1).collect()) {
@@ -167,45 +169,50 @@ fn run(args: Vec<String>) -> Result<(), String> {
     // path stays on the one-shot (byte-identical) script run.
     // How long the last `Page::load*` took, without the document fetch.
     let load_time = std::cell::Cell::new(Duration::ZERO);
-    let load = |url: &Url, live: bool| -> Result<Page<'static>, String> {
-        let loader = CachingLoader::new(match timeout {
-            Some(t) => RouterLoader::with_timeout(t),
-            None => RouterLoader::new(),
-        });
-        let res = match loader.fetch(url) {
-            Ok(res) => res,
-            Err(LoadError::UnsupportedScheme(s)) => {
-                return Err(format!(
-                    "{s}:// URLs are not supported (use file/http/https)"
-                ));
+    let load =
+        |url: &Url, post: Option<&shell::Post>, live: bool| -> Result<Page<'static>, String> {
+            // E85-M6: send the body through the loader.
+            if post.is_some() {
+                return Err("POST is not supported yet".into());
             }
-            Err(e) => return Err(format!("fetching {url}: {e}")),
+            let loader = CachingLoader::new(match timeout {
+                Some(t) => RouterLoader::with_timeout(t),
+                None => RouterLoader::new(),
+            });
+            let res = match loader.fetch(url) {
+                Ok(res) => res,
+                Err(LoadError::UnsupportedScheme(s)) => {
+                    return Err(format!(
+                        "{s}:// URLs are not supported (use file/http/https)"
+                    ));
+                }
+                Err(e) => return Err(format!("fetching {url}: {e}")),
+            };
+            // Resolve relative sub-resources against the final (post-redirect)
+            // URL so a 302 doesn't drop the page's relative CSS/images.
+            let base = res.final_url.as_ref().unwrap_or(url);
+            let html = String::from_utf8_lossy(&res.bytes);
+            let w = width as f32;
+            let start = std::time::Instant::now();
+            let page = if live {
+                Page::load_live(&html, base, w, std::rc::Rc::new(loader), prefs)
+            } else {
+                Page::load(&html, base, w, loader, prefs)
+            };
+            load_time.set(start.elapsed());
+            Ok(page)
         };
-        // Resolve relative sub-resources against the final (post-redirect)
-        // URL so a 302 doesn't drop the page's relative CSS/images.
-        let base = res.final_url.as_ref().unwrap_or(url);
-        let html = String::from_utf8_lossy(&res.bytes);
-        let w = width as f32;
-        let start = std::time::Instant::now();
-        let page = if live {
-            Page::load_live(&html, base, w, std::rc::Rc::new(loader), prefs)
-        } else {
-            Page::load(&html, base, w, loader, prefs)
-        };
-        load_time.set(start.elapsed());
-        Ok(page)
-    };
     if bench {
-        let page = load(&base, true)?;
+        let page = load(&base, None, true)?;
         bench::run(page, load_time.get(), width as f32, at_seconds, frames);
         return Ok(());
     }
     let Some(output) = output else {
-        return window::run(base, width as usize, height, |url| {
-            load(url, true).map(|page| WindowDoc { page, at_seconds })
+        return window::run(base, width as usize, height, |url, post| {
+            load(url, post, true).map(|page| WindowDoc { page, at_seconds })
         });
     };
-    let pixmap = load(&base, false)?.render(width as f32, at_seconds).0;
+    let pixmap = load(&base, None, false)?.render(width as f32, at_seconds).0;
     pixmap
         .save_png(&output)
         .map_err(|e| format!("writing {output}: {e}"))?;
@@ -270,8 +277,11 @@ impl shell::Doc for WindowDoc {
     fn take_requests(&mut self) -> Vec<HostRequest> {
         self.page.take_requests()
     }
-    fn form_submission(&self, node: NodeId) -> Option<Url> {
-        self.page.form_submission(node)
+    fn form_request(&self, node: NodeId) -> Option<Submission> {
+        self.page.form_request(node)
+    }
+    fn traverse(&mut self, url: &Url, id: Option<u32>) -> (bool, bool) {
+        self.page.traverse(url, id)
     }
     fn mouse(&mut self, node: NodeId, ty: &str, client: (f32, f32), scroll_y: f32) -> (bool, bool) {
         self.page.dispatch_mouse(node, ty, client, scroll_y)

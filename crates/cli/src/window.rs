@@ -56,7 +56,7 @@ pub fn run<D: Doc>(
     start: Url,
     width: usize,
     height: usize,
-    load: impl FnMut(&Url) -> Result<D, String>,
+    load: impl FnMut(&Url, Option<&shell::Post>) -> Result<D, String>,
 ) -> Result<(), String> {
     let mut shell = Shell::new(start, load)?;
     let opts = WindowOptions {

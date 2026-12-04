@@ -4,7 +4,9 @@
 //! The page is rendered once per window width into a full-height `Pixmap`; the
 //! window shows the slice at the current scroll offset.
 
-use starfish_paint::{CaretMove, HostRequest, Interaction, NodeId, PageInfo, Pixmap, Rect, Url};
+use starfish_paint::{
+    CaretMove, HostRequest, Interaction, NodeId, PageInfo, Pixmap, Rect, Submission, Url,
+};
 
 /// Pixels scrolled per arrow-key press / wheel notch.
 const LINE: f32 = 40.0;
@@ -192,12 +194,12 @@ fn activate<D: Doc>(doc: &mut D, node: NodeId) -> bool {
     changed
 }
 
-/// The URL to load when `node` submits its form: fires a cancelable `submit`
-/// first. `None` when nothing is submitted or the event was cancelled.
+/// The request to make when `node` submits its form: fires a cancelable
+/// `submit` first. `None` when nothing is submitted or the event was cancelled.
 // shortcut: `submit` is fired at the submitting control (it bubbles to the
 // form); fire it at the form once `Doc` exposes the form element.
-fn submit<D: Doc>(doc: &mut D, node: NodeId, mutated: &mut bool) -> Option<Url> {
-    let url = doc.form_submission(node)?;
+fn submit<D: Doc>(doc: &mut D, node: NodeId, mutated: &mut bool) -> Option<Submission> {
+    let url = doc.form_request(node)?;
     let (prevented, changed) = doc.event(node, "submit");
     *mutated |= changed;
     (!prevented).then_some(url)
@@ -245,9 +247,13 @@ pub trait Doc {
     fn advance(&mut self, seconds: f32) -> bool;
     /// What scripts asked the shell to do since the last call.
     fn take_requests(&mut self) -> Vec<HostRequest>;
-    /// The URL to load when `node` (a clicked submit button, or a text input
-    /// in which Enter was pressed) submits its form.
-    fn form_submission(&self, node: NodeId) -> Option<Url>;
+    /// The request to make when `node` (a clicked submit button, or a text
+    /// input in which Enter was pressed) submits its form.
+    fn form_request(&self, node: NodeId) -> Option<Submission>;
+    /// The user went back / forward to the same-document history entry `url`
+    /// whose state object is `id`: fires `popstate` (and `hashchange`).
+    /// Returns (unused, the document changed).
+    fn traverse(&mut self, url: &Url, id: Option<u32>) -> (bool, bool);
     /// Fire a mouse event `ty` at `node` with the pointer's window position
     /// and the page scroll offset. Returns like `event`.
     fn mouse(&mut self, node: NodeId, ty: &str, client: (f32, f32), scroll_y: f32) -> (bool, bool);
@@ -309,6 +315,27 @@ pub struct Output<'a> {
     pub hand_cursor: bool,
 }
 
+/// A request body: (content type, bytes). Loading with one is a POST.
+pub type Post = (String, Vec<u8>);
+
+/// A session-history entry.
+#[derive(Debug)]
+struct Entry {
+    url: Url,
+    /// The loaded document it belongs to: entries with the same one are
+    /// travelled between without loading.
+    doc: u32,
+    /// The state object `history.pushState` gave it.
+    state: Option<u32>,
+}
+
+#[cfg(test)]
+impl PartialEq<Url> for Entry {
+    fn eq(&self, url: &Url) -> bool {
+        self.url == *url
+    }
+}
+
 /// The browsing state behind a window: the document, history, scroll, focus…
 /// `load` fetches a document. Clicking a link navigates (a fragment of the
 /// current document just scrolls), F5 reloads, Alt+Left / Alt+Right go back /
@@ -323,6 +350,8 @@ pub struct Output<'a> {
 /// the wheel scrolls the innermost scroller under the pointer (E82-M4).
 /// Left / Right / Home / End move the caret of the focused text control,
 /// Delete deletes after it and a click in the control places it (E84-M5).
+/// `history.pushState` adds entries without loading, going back / forward
+/// inside a document tells it instead of loading, and forms can POST (E85-M5).
 pub struct Shell<D, L> {
     load: L,
     doc: D,
@@ -334,8 +363,12 @@ pub struct Shell<D, L> {
     ring: Option<NodeId>,
     /// Fragment to scroll to once the page is rendered.
     jump: Option<String>,
-    history: Vec<Url>,
+    history: Vec<Entry>,
     cur: usize,
+    /// The number of documents loaded after the first: the current one's id.
+    docs: u32,
+    /// The URL changed without a load: an untitled page's title shows it.
+    retitle: bool,
     /// 0 forces the next frame to render (and set the title).
     rendered_w: usize,
     /// Seconds since the document was loaded: its animation clock.
@@ -362,9 +395,9 @@ pub struct Shell<D, L> {
     buf: Vec<u32>,
 }
 
-impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
+impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
     pub fn new(start: Url, mut load: L) -> Result<Self, String> {
-        let doc = load(&start)?;
+        let doc = load(&start, None)?;
         let state = Interaction {
             target: doc.fragment_target(start.fragment().unwrap_or("")),
             ..Interaction::default()
@@ -376,8 +409,14 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
             applied: Interaction::default(),
             ring: None,
             jump: Some(start.fragment().unwrap_or("").to_string()),
-            history: vec![start],
+            history: vec![Entry {
+                url: start,
+                doc: 0,
+                state: None,
+            }],
             cur: 0,
+            docs: 0,
+            retitle: false,
             rendered_w: 0,
             elapsed: 0.0,
             page: Pixmap::new(1, 1).unwrap(),
@@ -397,17 +436,27 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
     }
 
     /// Go to `url`, which lives at history index `idx` (`None` = a new
-    /// entry). Returns whether a document was loaded.
-    fn navigate(&mut self, url: Url, idx: Option<usize>, reload: bool) -> bool {
+    /// entry), sending `post` if any. Returns whether a document was loaded;
+    /// `mutated` is set when the current one changed instead.
+    fn navigate(
+        &mut self,
+        url: Url,
+        idx: Option<usize>,
+        reload: bool,
+        post: Option<&Post>,
+        mutated: &mut bool,
+    ) -> bool {
+        let cur = &self.history[self.cur];
         // Same document: scroll only. A clicked link needs a fragment for
         // that; without one it reloads, as in browsers.
         let same = !reload
-            && same_document(&url, &self.history[self.cur])
-            && (idx.is_some() || url.fragment().is_some());
-        let loaded = if same {
-            false
-        } else {
-            match (self.load)(&url) {
+            && match idx {
+                Some(i) => self.history[i].doc == cur.doc,
+                None => post.is_none() && url.fragment().is_some() && same_document(&url, &cur.url),
+            };
+        let doc = cur.doc;
+        if !same {
+            match (self.load)(&url, post) {
                 Ok(d) => self.doc = d,
                 // A broken link keeps the current page.
                 Err(e) => {
@@ -415,6 +464,7 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
                     return false;
                 }
             }
+            self.docs += 1;
             self.elapsed = 0.0;
             self.scroll = 0.0;
             self.rendered_w = 0;
@@ -427,19 +477,40 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
             self.state = Interaction::default();
             self.applied = self.state;
             self.ring = None;
-            true
-        };
+        }
+        // shortcut: going back / forward inside a document scrolls to the
+        // entry's fragment (the top without one), not to where the entry was
+        // left; keep a scroll offset per entry when pushState pages need it.
         self.jump = Some(url.fragment().unwrap_or("").to_string());
         if let Some(i) = idx {
             self.cur = i;
-        } else if self.history[self.cur] != url {
+        } else if self.history[self.cur].url != url {
             self.history.truncate(self.cur + 1);
-            self.history.push(url);
+            // shortcut: only the URL is kept, so going back / forward to or
+            // reloading the result of a POST fetches it with GET; keep the
+            // body (and ask before resubmitting) when that matters.
+            let state = None;
+            self.history.push(Entry { url, doc, state });
             self.cur += 1;
         }
-        let fragment = self.history[self.cur].fragment().unwrap_or("");
+        let entry = &mut self.history[self.cur];
+        if !same {
+            // shortcut: only this entry belongs to the new document, so its
+            // neighbours from the discarded one load when visited, and the
+            // state objects of that document are lost; restore them (and
+            // re-adopt the neighbours) when pushState pages must survive a
+            // reload.
+            entry.doc = self.docs;
+            entry.state = None;
+        } else {
+            self.retitle = true;
+            if idx.is_some() {
+                *mutated |= self.doc.traverse(&entry.url, entry.state).1;
+            }
+        }
+        let fragment = self.history[self.cur].url.fragment().unwrap_or("");
         self.state.target = self.doc.fragment_target(fragment);
-        loaded
+        !same
     }
 
     /// Apply one frame of input and paint the window.
@@ -594,14 +665,16 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
             }
         }
         let mut reload = false;
+        // The body of a form submitted with POST.
+        let mut post = None;
         // (URL, the history index it lives at; `None` = a new entry).
         let target = if back {
-            Some((self.history[self.cur - 1].clone(), Some(self.cur - 1)))
+            Some((self.history[self.cur - 1].url.clone(), Some(self.cur - 1)))
         } else if forward {
-            Some((self.history[self.cur + 1].clone(), Some(self.cur + 1)))
+            Some((self.history[self.cur + 1].url.clone(), Some(self.cur + 1)))
         } else if pressed(Key::F5) {
             reload = true;
-            Some((self.history[self.cur].clone(), Some(self.cur)))
+            Some((self.history[self.cur].url.clone(), Some(self.cur)))
         } else if prevented {
             None
         } else {
@@ -616,12 +689,19 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
             // A link wins over a form submission from the same element.
             match link {
                 Some(u) => Some(u.clone()),
-                None => clicked_node.and_then(|n| submit(&mut self.doc, n, &mut mutated)),
+                None => clicked_node
+                    .and_then(|n| submit(&mut self.doc, n, &mut mutated))
+                    .map(|s| {
+                        post = s.post;
+                        s.url
+                    }),
             }
             .map(|u| (u, None))
         };
         // Load time is not script time.
-        if target.is_some_and(|(url, idx)| self.navigate(url, idx, reload)) {
+        if target
+            .is_some_and(|(url, idx)| self.navigate(url, idx, reload, post.as_ref(), &mut mutated))
+        {
             tick = 0.0;
         }
 
@@ -695,8 +775,8 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
                 mutated |= self.doc.event_with(f, "keyup", &init).1;
             }
         }
-        let url = entered.and_then(|f| submit(&mut self.doc, f, &mut mutated));
-        if url.is_some_and(|u| self.navigate(u, None, false)) {
+        let sub = entered.and_then(|f| submit(&mut self.doc, f, &mut mutated));
+        if sub.is_some_and(|s| self.navigate(s.url, None, false, s.post.as_ref(), &mut mutated)) {
             tick = 0.0;
         }
         mutated |= self.doc.advance(tick);
@@ -714,21 +794,35 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
                     }
                     continue;
                 }
-                HostRequest::PushState { .. } => continue, // E85-M5
+                // The script changed its own URL: an entry, but no load, no
+                // scroll and no navigation (E85-M5).
+                HostRequest::PushState { url, replace, id } => {
+                    let doc = self.history[self.cur].doc;
+                    let state = Some(id);
+                    if replace {
+                        self.history[self.cur] = Entry { url, doc, state };
+                    } else {
+                        self.history.truncate(self.cur + 1);
+                        self.history.push(Entry { url, doc, state });
+                        self.cur += 1;
+                    }
+                    self.retitle = true;
+                    continue;
+                }
                 _ if navigated || self.redirects >= REDIRECTS => continue,
                 HostRequest::Navigate(url) => (url, None, false),
-                HostRequest::Reload => (self.history[self.cur].clone(), Some(self.cur), true),
+                HostRequest::Reload => (self.history[self.cur].url.clone(), Some(self.cur), true),
                 HostRequest::HistoryGo(n) => {
                     let i = self.cur.checked_add_signed(n as isize);
                     let Some(i) = i.filter(|&i| i < self.history.len()) else {
                         continue;
                     };
                     // `history.go(0)` reloads.
-                    (self.history[i].clone(), Some(i), n == 0)
+                    (self.history[i].url.clone(), Some(i), n == 0)
                 }
             };
             navigated = true;
-            if self.navigate(url, idx, reload) {
+            if self.navigate(url, idx, reload, None, &mut mutated) {
                 self.redirects += 1;
                 // The remaining requests are about the old document.
                 break;
@@ -780,16 +874,18 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
             }
         }
         let mut title = None;
+        let loaded = self.rendered_w == 0;
         if w != self.rendered_w || self.info.animated || restyle {
             (self.page, self.info) = self.doc.render(w as f32, self.elapsed);
-            if self.rendered_w == 0 {
-                let url = self.history[self.cur].as_str();
-                title = Some(format!(
-                    "{} — starfish",
-                    self.info.title.as_deref().unwrap_or(url)
-                ));
-            }
             self.rendered_w = w;
+        }
+        let retitle = std::mem::take(&mut self.retitle) && self.info.title.is_none();
+        if loaded || retitle {
+            let url = self.history[self.cur].url.as_str();
+            title = Some(format!(
+                "{} — starfish",
+                self.info.title.as_deref().unwrap_or(url)
+            ));
         }
         // In the same frame, so the caret never shows at the end of a control
         // the click just focused.

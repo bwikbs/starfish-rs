@@ -34,7 +34,7 @@ impl ResourceLoader for Site {
     }
 }
 
-type Load = Box<dyn FnMut(&Url) -> Result<WindowDoc, String>>;
+type Load = Box<dyn FnMut(&Url, Option<&Post>) -> Result<WindowDoc, String>>;
 type TestShell = Shell<WindowDoc, Load>;
 
 fn url(name: &str) -> Url {
@@ -52,7 +52,7 @@ fn open(pages: &[(&str, &str)], start: &str) -> (TestShell, Rc<Site>) {
         fetched: RefCell::default(),
     });
     let loader = site.clone();
-    let load: Load = Box::new(move |u: &Url| {
+    let load: Load = Box::new(move |u: &Url, _: Option<&Post>| {
         let mut doc_url = u.clone();
         doc_url.set_fragment(None);
         let res = loader.fetch(&doc_url).map_err(|e| e.to_string())?;
@@ -165,7 +165,7 @@ fn center(shell: &TestShell, id: &str) -> (f32, f32) {
 }
 
 fn current(shell: &TestShell) -> &str {
-    shell.history[shell.cur].as_str()
+    shell.history[shell.cur].url.as_str()
 }
 
 fn max_scroll(shell: &TestShell) -> f32 {
