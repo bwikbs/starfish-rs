@@ -632,23 +632,41 @@ fn text_value(doc: &Document, n: NodeId) -> Option<String> {
     }
 }
 
-/// [`PageInfo::caret`] for the editable text control `n`, whose content box
-/// `cb` is painted in `sp`: a 1px rect after the value's last glyph, measured
-/// and placed like `display::emit_text_control` paints the value.
-// shortcut: the caret stays inside the content box (the value is not scrolled
-// to it) and `direction: rtl` is laid out as LTR; revisit with value scrolling
-// / bidi controls.
-fn caret_rect(
-    doc: &Document,
-    styled: &StyledTree,
-    fonts: &FontDb,
-    n: NodeId,
-    cb: Rect,
-    sp: Space,
-) -> Option<Rect> {
-    let value = text_value(doc, n)?;
-    let style = styled.get(n)?;
-    let q = FontQuery {
+/// The caret offset of text control `n` (value `value`), in chars: the stored
+/// one when it is `n`'s and still inside the value, else the end (E84-M2).
+fn caret_at(caret: Option<(NodeId, usize)>, n: NodeId, value: &str) -> usize {
+    let len = value.chars().count();
+    match caret {
+        Some((c, at)) if c == n && at <= len => at,
+        _ => len,
+    }
+}
+
+/// The byte index of char offset `at` in `s`.
+fn byte_at(s: &str, at: usize) -> usize {
+    s.char_indices().nth(at).map_or(s.len(), |(i, _)| i)
+}
+
+/// The value of text control `n` as painted, per caret line: an input's
+/// (password-masked) value is one line, a textarea's breaks at its newlines.
+// shortcut: lines break at explicit newlines only (no soft wraps), one layout
+// row (1.2em) apart — the painter itself still draws a textarea's value as a
+// single run; share its line breaking once it has one.
+fn caret_lines(doc: &Document, n: NodeId, value: &str) -> Vec<String> {
+    if doc.tag_name(n) == Some("textarea") {
+        return value.split('\n').map(String::from).collect();
+    }
+    if value.is_empty() {
+        return vec![String::new()]; // not the placeholder `input_display` would return
+    }
+    let kind = form_control_kind(doc, n);
+    let password = matches!(kind, Some(FormControl::TextInput { password: true, .. }));
+    vec![input_display(doc, n, password).0]
+}
+
+/// The font a text control's value is measured (and painted) with.
+fn caret_font(style: &ComputedStyle) -> FontQuery<'_> {
+    FontQuery {
         family: &style.font_family,
         style: style.font_style,
         weight: style.font_weight,
@@ -658,28 +676,44 @@ fn caret_rect(
         features: style.font_features(),
         kerning: style.font_kerning,
         variations: style.font_variations(),
-    };
+    }
+}
+
+/// [`PageInfo::caret`] for the editable text control `n`, whose content box
+/// `cb` is painted in `sp`: a 1px rect at the caret offset (`caret_at`),
+/// measured and placed like `display::emit_text_control` paints the value.
+// shortcut: the caret stays inside the content box (the value is not scrolled
+// to it) and `direction: rtl` is laid out as LTR; revisit with value scrolling
+// / bidi controls.
+fn caret_rect(
+    doc: &Document,
+    style: &ComputedStyle,
+    fonts: &FontDb,
+    n: NodeId,
+    cb: Rect,
+    sp: Space,
+    caret: Option<(NodeId, usize)>,
+) -> Option<Rect> {
+    let value = text_value(doc, n)?;
+    let q = caret_font(style);
     let lm = fonts.line_metrics(&q);
     let height = lm.ascent + lm.descent;
-    let (text, y) = if doc.tag_name(n) == Some("textarea") {
-        // shortcut: lines break at explicit newlines only (no soft wraps), one
-        // layout row (1.2em) apart — the painter itself still draws a textarea's
-        // value as a single run; share its line breaking once it has one.
-        let line = value.rsplit('\n').next().unwrap_or("").to_string();
-        let rows = value.matches('\n').count() as f32;
-        (line, cb.y + rows * style.font_size * 1.2)
-    } else if value.is_empty() {
-        // Not the placeholder `input_display` would return.
-        (value, cb.y + (cb.height - height) / 2.0)
+    let lines = caret_lines(doc, n, &value);
+    let (mut row, mut col) = (0, caret_at(caret, n, &value));
+    while row + 1 < lines.len() && col > lines[row].chars().count() {
+        col -= lines[row].chars().count() + 1;
+        row += 1;
+    }
+    let y = if doc.tag_name(n) == Some("textarea") {
+        cb.y + row as f32 * style.font_size * 1.2
     } else {
-        let kind = form_control_kind(doc, n);
-        let password = matches!(kind, Some(FormControl::TextInput { password: true, .. }));
-        (input_display(doc, n, password).0, cb.y + (cb.height - height) / 2.0)
+        cb.y + (cb.height - height) / 2.0
     };
     if y >= cb.y + cb.height {
         return None; // below the control's own content clip
     }
-    let x = (cb.x + fonts.advance_width(&text, &q)).min(cb.x + cb.width);
+    let before: String = lines[row].chars().take(col).collect();
+    let x = (cb.x + fonts.advance_width(&before, &q)).min(cb.x + cb.width);
     sp.rect(Rect { x, y, width: 1.0, height })
 }
 
@@ -902,6 +936,12 @@ pub struct Page<'a> {
     session: Option<starfish_js::ScriptSession>,
     /// Scrollable range per scroll container, from the last `render` (E82-M3).
     scroll_max: std::cell::RefCell<HashMap<NodeId, (f32, f32)>>,
+    /// The caret: a char offset into that text control's value; any other
+    /// control's caret is at the end of its value — see `caret_at` (E84-M2).
+    caret: Option<(NodeId, usize)>,
+    /// The focused form control in the last `render`: its content box, the
+    /// space it is painted in and its style — for `place_caret` (E84-M2).
+    caret_box: std::cell::RefCell<Option<(NodeId, Rect, Space, ComputedStyle)>>,
 }
 
 impl<'a> Page<'a> {
@@ -993,6 +1033,8 @@ impl<'a> Page<'a> {
             dynamic,
             session,
             scroll_max: Default::default(),
+            caret: None,
+            caret_box: Default::default(),
         }
     }
 
@@ -1100,10 +1142,11 @@ impl<'a> Page<'a> {
     }
 
     /// Type `text` into the text control `node` (an `<input>` of a text-like
-    /// type or a `<textarea>`), appending to its value. Returns whether the
-    /// document changed (E79).
+    /// type or a `<textarea>`), at its caret. Returns whether the document
+    /// changed (E79).
     pub fn insert_text(&mut self, node: NodeId, text: &str) -> bool {
-        self.mutate(|doc| {
+        let (caret, mut moved) = (self.caret, None);
+        let changed = self.mutate(|doc| {
             let Some(mut value) = text_value(doc, node) else {
                 return;
             };
@@ -1112,25 +1155,53 @@ impl<'a> Page<'a> {
                 .get_attribute(node, "maxlength")
                 .and_then(|m| m.trim().parse::<usize>().ok())
                 .map_or(usize::MAX, |m| m.saturating_sub(value.chars().count()));
-            let before = value.len();
             let typed = text.chars().filter(|&c| c != '\r' && !(input && c == '\n'));
-            value.extend(typed.take(room));
-            if value.len() != before {
+            let typed: String = typed.take(room).collect();
+            if !typed.is_empty() {
+                let at = caret_at(caret, node, &value);
+                value.insert_str(byte_at(&value, at), &typed);
                 set_text_value(doc, node, &value);
+                moved = Some(at + typed.chars().count());
             }
-        })
+        });
+        self.caret_moved(node, moved);
+        changed
     }
 
-    /// Delete the last character of the text control `node`'s value
+    /// Delete the character before the caret of the text control `node`
     /// (Backspace). Returns whether the document changed (E79).
     pub fn delete_backward(&mut self, node: NodeId) -> bool {
-        self.mutate(|doc| {
-            if let Some(mut value) = text_value(doc, node) {
-                if value.pop().is_some() {
-                    set_text_value(doc, node, &value);
-                }
+        self.delete_char(node, 1)
+    }
+
+    /// Delete the char `back` (0 or 1) chars before the caret of `node`,
+    /// leaving the caret where that char was.
+    fn delete_char(&mut self, node: NodeId, back: usize) -> bool {
+        let (caret, mut moved) = (self.caret, None);
+        let changed = self.mutate(|doc| {
+            let Some(mut value) = text_value(doc, node) else {
+                return;
+            };
+            let Some(at) = caret_at(caret, node, &value).checked_sub(back) else {
+                return;
+            };
+            if at < value.chars().count() {
+                value.remove(byte_at(&value, at));
+                set_text_value(doc, node, &value);
+                moved = Some(at);
             }
-        })
+        });
+        self.caret_moved(node, moved);
+        changed
+    }
+
+    /// Remember that the caret of `node` is now at `at` (`None`: it did not
+    /// move). The end of the value is the stateless default, so a caret left
+    /// there stays at the end when a script appends to the value.
+    fn caret_moved(&mut self, node: NodeId, at: Option<usize>) {
+        let Some(at) = at else { return };
+        let len = text_value(&self.doc, node).map_or(0, |v| v.chars().count());
+        self.caret = (at < len).then_some((node, at));
     }
 
     /// Let `seconds` of real time pass for the page's scripts: run the timers
@@ -1171,20 +1242,58 @@ impl<'a> Page<'a> {
     /// a character offset into its value; it starts at the end, follows
     /// `insert_text` / `delete_backward`, and returns to the end when the
     /// value is changed by anything else. Returns whether it moved.
-    pub fn move_caret(&mut self, _node: NodeId, _to: CaretMove) -> bool {
-        false // E84-M2
+    pub fn move_caret(&mut self, node: NodeId, to: CaretMove) -> bool {
+        let Some(value) = text_value(&self.doc, node) else {
+            return false;
+        };
+        let chars: Vec<char> = value.chars().collect();
+        let old = caret_at(self.caret, node, &value);
+        // Home / End stay on a textarea's current (explicit-newline) line.
+        let nl = |c: &char| *c == '\n' && self.doc.tag_name(node) == Some("textarea");
+        let new = match to {
+            CaretMove::Left => old.saturating_sub(1),
+            CaretMove::Right => (old + 1).min(chars.len()),
+            CaretMove::Home => chars[..old].iter().rposition(nl).map_or(0, |i| i + 1),
+            CaretMove::End => chars[old..].iter().position(nl).map_or(chars.len(), |i| old + i),
+        };
+        self.caret_moved(node, Some(new));
+        new != old
     }
 
     /// Put the caret of the text control `node` at the character boundary
     /// nearest the page-space point (a click). Returns whether it moved.
-    pub fn place_caret(&mut self, _node: NodeId, _page: (f32, f32)) -> bool {
-        false // E84-M2
+    /// Always false unless `node` was the focused control in the last
+    /// `render`, whose geometry this uses.
+    pub fn place_caret(&mut self, node: NodeId, page: (f32, f32)) -> bool {
+        let boxed = self.caret_box.borrow().clone().filter(|c| c.0 == node);
+        let (Some((_, cb, sp, style)), Some(value)) = (boxed, text_value(&self.doc, node)) else {
+            return false;
+        };
+        // Page space → the control's layout space.
+        let (mut x, mut y) = page;
+        if let Some(t) = sp.m.and_then(|m| display::to_transform(m).invert()) {
+            (x, y) = (t.sx * x + t.kx * y + t.tx, t.ky * x + t.sy * y + t.ty);
+        }
+        let lines = caret_lines(&self.doc, node, &value);
+        let row = (((y - cb.y) / (style.font_size * 1.2)) as usize).min(lines.len() - 1);
+        let (line, q) = (lines[row].chars().collect::<Vec<_>>(), caret_font(&style));
+        // shortcut: O(n²) — every prefix is measured from scratch; measure
+        // incrementally when clicks in long values lag.
+        let dist = |col: usize| {
+            let before: String = line[..col].iter().collect();
+            (cb.x + self.fonts.advance_width(&before, &q) - x).abs()
+        };
+        let col = (0..=line.len()).map(|c| (dist(c), c)).min_by(|a, b| a.0.total_cmp(&b.0));
+        let start: usize = lines[..row].iter().map(|l| l.chars().count() + 1).sum();
+        let (old, new) = (caret_at(self.caret, node, &value), start + col.map_or(0, |c| c.1));
+        self.caret_moved(node, Some(new));
+        new != old
     }
 
     /// Delete the character after the caret (the Delete key). Returns whether
     /// the value changed.
-    pub fn delete_forward(&mut self, _node: NodeId) -> bool {
-        false // E84-M2
+    pub fn delete_forward(&mut self, node: NodeId) -> bool {
+        self.delete_char(node, 0)
     }
 
     /// Fire a mouse event (`mousedown`, `mousemove`, `mouseover`…) at `node`
@@ -1374,9 +1483,13 @@ impl<'a> Page<'a> {
         let focus = doc.interaction().focus;
         let mut walk = HitWalk { styled: &styled, doc, hit, scrollers, max, focus, control: None };
         walk.subtree(&root, Space::default(), true);
-        if let (Some(n), Some((cb, sp))) = (focus, walk.control) {
-            info.caret = caret_rect(doc, &styled, fonts, n, cb, sp);
+        let control = focus.zip(walk.control).and_then(|(n, (cb, sp))| {
+            Some((n, cb, sp, styled.get(n)?.clone()))
+        });
+        if let Some((n, cb, sp, style)) = &control {
+            info.caret = caret_rect(doc, style, fonts, *n, *cb, *sp, self.caret);
         }
+        self.caret_box.replace(control);
         // The shell scrolls the page itself: the root is not a scroller.
         walk.scrollers.retain(|s| s.1 != root.style.node());
         walk.max.remove(&root.style.node());
@@ -4943,6 +5056,172 @@ mod tests {
         let mut page = load_e82("<input id='i' value='abc'>");
         let (idle, _) = page.render(200.0, 0.0);
         assert!(caret_of(&mut page, "i").0.is_some());
+        assert_eq!(idle.data(), page.render(200.0, 0.0).0.data());
+    }
+
+    // --- E84-M2: caret offset ---
+
+    /// The caret x of `id`, rendered focused.
+    fn cx(page: &mut Page, id: &str) -> f32 {
+        caret_of(page, id).0.unwrap().x
+    }
+
+    #[test]
+    fn caret_offset_edits_in_the_middle() {
+        let mut page = load_e82("<input id='i'><p id='p'>p</p><input id='ro' readonly>");
+        let i = page.fragment_target("i").unwrap();
+        let empty = cx(&mut page, "i");
+        page.insert_text(i, "ab");
+        let ab = cx(&mut page, "i");
+        page.insert_text(i, "c");
+        let abc = cx(&mut page, "i");
+        assert!(page.move_caret(i, CaretMove::Left));
+        assert_eq!(cx(&mut page, "i"), ab);
+        assert!(page.insert_text(i, "X"));
+        assert_eq!(attr(&page, "i", "value"), Some("abXc"));
+        let after_x = cx(&mut page, "i");
+        assert!(after_x > ab && after_x < caret_x_after("<input id='i'>", "abXc"));
+        // Backspace removes the X before the caret, Delete the c after it.
+        assert!(page.delete_backward(i));
+        assert_eq!(attr(&page, "i", "value"), Some("abc"));
+        assert_eq!(cx(&mut page, "i"), ab);
+        assert!(page.delete_forward(i));
+        assert_eq!(attr(&page, "i", "value"), Some("ab"));
+        assert!(!page.delete_forward(i), "at the end");
+
+        page.insert_text(i, "c");
+        assert!(page.move_caret(i, CaretMove::Home));
+        assert_eq!(cx(&mut page, "i"), empty);
+        assert!(!page.move_caret(i, CaretMove::Left) && !page.move_caret(i, CaretMove::Home));
+        assert!(!page.delete_backward(i), "at the start");
+        assert_eq!(attr(&page, "i", "value"), Some("abc"));
+        assert!(page.move_caret(i, CaretMove::Right));
+        assert!(page.move_caret(i, CaretMove::End));
+        assert_eq!(cx(&mut page, "i"), abc);
+        assert!(!page.move_caret(i, CaretMove::Right) && !page.move_caret(i, CaretMove::End));
+
+        for id in ["p", "ro"] {
+            let n = page.fragment_target(id).unwrap();
+            assert!(!page.move_caret(n, CaretMove::Left), "{id}");
+            assert!(!page.delete_forward(n) && !page.place_caret(n, (0.0, 0.0)), "{id}");
+        }
+    }
+
+    #[test]
+    fn caret_offset_counts_chars_and_mask_glyphs() {
+        let mut page = load_e82("<input id='i' value='한글a'><input id='p' type='password'>");
+        let (i, p) = (page.fragment_target("i").unwrap(), page.fragment_target("p").unwrap());
+        assert!(page.move_caret(i, CaretMove::Left) && page.move_caret(i, CaretMove::Left));
+        assert!(page.insert_text(i, "b"));
+        assert_eq!(attr(&page, "i", "value"), Some("한b글a"));
+        assert!(page.delete_forward(i) && page.delete_backward(i) && page.delete_backward(i));
+        assert_eq!(attr(&page, "i", "value"), Some("a"));
+
+        // A password caret steps over one bullet per character.
+        page.insert_text(p, "Wi");
+        let two = cx(&mut page, "p");
+        assert!(page.move_caret(p, CaretMove::Left));
+        let one = cx(&mut page, "p");
+        assert!(page.move_caret(p, CaretMove::Left));
+        let none = cx(&mut page, "p");
+        assert!(one > none && (two - one - (one - none)).abs() < 0.01, "{none} {one} {two}");
+    }
+
+    #[test]
+    fn caret_offset_past_a_shortened_value_is_the_end() {
+        let mut page = load_e82("<input id='i' value='abcdefg'>");
+        let i = page.fragment_target("i").unwrap();
+        assert!(page.move_caret(i, CaretMove::Left) && page.move_caret(i, CaretMove::Left));
+        assert_eq!(page.caret, Some((i, 5)));
+        assert!(page.mutate(|doc| doc.set_attribute(i, "value", "ab")));
+        assert_eq!(cx(&mut page, "i"), caret_x_after("<input id='i'>", "ab"));
+        assert!(!page.delete_forward(i) && !page.move_caret(i, CaretMove::Right));
+        assert!(page.insert_text(i, "c"));
+        assert_eq!(attr(&page, "i", "value"), Some("abc"));
+    }
+
+    #[test]
+    fn place_caret_picks_the_nearest_boundary() {
+        let mut page = load_e82("<input id='i'><input id='o' value='xyz'>");
+        let (i, o) = (page.fragment_target("i").unwrap(), page.fragment_target("o").unwrap());
+        page.insert_text(i, "abc");
+        assert!(!page.place_caret(i, (0.0, 0.0)), "nothing rendered yet");
+        page.delete_backward(i);
+        let (ab, hit) = caret_of(&mut page, "i");
+        let (ab, y) = (ab.unwrap(), hit.y + hit.height / 2.0);
+        page.insert_text(i, "c");
+        let abc = cx(&mut page, "i");
+        assert!(!page.place_caret(o, (0.0, y)), "not the focused control");
+
+        assert!(page.place_caret(i, (hit.x, y)));
+        assert_eq!(page.caret, Some((i, 0)));
+        assert!(!page.place_caret(i, (hit.x, y)), "already there");
+        assert!(page.place_caret(i, (ab.x, y)));
+        assert_eq!(page.caret, Some((i, 2)));
+        assert_eq!(cx(&mut page, "i"), ab.x);
+        assert!(page.place_caret(i, (ab.x + (abc - ab.x) * 0.9, y)), "nearer the end");
+        assert!(page.place_caret(i, (ab.x, y)));
+        assert!(page.place_caret(i, (1000.0, y)));
+        assert_eq!(cx(&mut page, "i"), abc);
+        page.insert_text(i, "d");
+        assert_eq!(attr(&page, "i", "value"), Some("abcd"));
+    }
+
+    #[test]
+    fn caret_offset_follows_textarea_lines() {
+        let mut page = load_e82("<textarea id='t' rows='4'></textarea>");
+        let t = page.fragment_target("t").unwrap();
+        let start = caret_of(&mut page, "t").0.unwrap();
+        page.insert_text(t, "ab");
+        let ab = caret_of(&mut page, "t").0.unwrap();
+        page.insert_text(t, "\ncd");
+        let cd = caret_of(&mut page, "t").0.unwrap();
+        assert!(cd.y > ab.y);
+
+        // Home / End stay on the caret's line.
+        assert!(page.move_caret(t, CaretMove::Home));
+        assert_eq!(caret_of(&mut page, "t").0.unwrap(), Rect { x: start.x, ..cd });
+        assert!(page.move_caret(t, CaretMove::Left), "onto the first line");
+        assert_eq!(caret_of(&mut page, "t").0.unwrap(), ab);
+        assert!(!page.move_caret(t, CaretMove::End), "already at the end of line 1");
+        assert!(page.move_caret(t, CaretMove::Home));
+        assert_eq!(caret_of(&mut page, "t").0.unwrap(), start);
+        assert!(page.move_caret(t, CaretMove::End));
+        assert_eq!(caret_of(&mut page, "t").0.unwrap(), ab);
+
+        // A click picks the line by y, clamped to the first / last one.
+        assert!(page.place_caret(t, (1000.0, cd.y + 1.0)));
+        assert_eq!(caret_of(&mut page, "t").0.unwrap(), cd);
+        assert!(page.place_caret(t, (start.x, ab.y - 500.0)));
+        assert_eq!(caret_of(&mut page, "t").0.unwrap(), start);
+        assert!(page.place_caret(t, (start.x, cd.y + 1.0)));
+        assert!(page.insert_text(t, "X"));
+        assert_eq!(starfish_layout::textarea_value(&page.doc, t), "ab\nXcd");
+        assert!(page.place_caret(t, (1000.0, cd.y + 500.0)));
+        assert_eq!(caret_of(&mut page, "t").0.unwrap().y, cd.y);
+    }
+
+    #[test]
+    fn caret_offset_belongs_to_one_control() {
+        let mut page = load_e82("<input id='a' value='abc'><input id='b' value='xyz'>");
+        let (a, b) = (page.fragment_target("a").unwrap(), page.fragment_target("b").unwrap());
+        assert!(page.move_caret(a, CaretMove::Home));
+        let end = caret_x_after("<input id='a' value='abc'><input id='i' value='xyz'>", "");
+        assert_eq!(cx(&mut page, "b"), end);
+        assert!(page.insert_text(b, "!"));
+        assert_eq!(attr(&page, "b", "value"), Some("xyz!"));
+        // The first control's caret is forgotten: back at its end.
+        assert!(page.insert_text(a, "d"));
+        assert_eq!(attr(&page, "a", "value"), Some("abcd"));
+    }
+
+    #[test]
+    fn caret_offset_does_not_change_the_pixels() {
+        let mut page = load_e82("<input id='i' value='abc'>");
+        let i = page.fragment_target("i").unwrap();
+        let (idle, _) = page.render(200.0, 0.0);
+        caret_of(&mut page, "i");
+        assert!(page.move_caret(i, CaretMove::Left) && page.place_caret(i, (0.0, 0.0)));
         assert_eq!(idle.data(), page.render(200.0, 0.0).0.data());
     }
 }
