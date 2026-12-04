@@ -886,3 +886,47 @@ fn a_post_form_sends_its_fields_in_the_body() {
         site.fetched.borrow()
     );
 }
+
+#[test]
+fn a_failed_load_shows_an_error_page_entry() {
+    let a = "<title>A</title><a id=m href=missing.html>x</a>";
+    let site = Rc::new(Site {
+        pages: HashMap::from([(url("a.html").into(), a.as_bytes().to_vec())]),
+        fetched: RefCell::default(),
+    });
+    let loader = site.clone();
+    // As the window loads (main.rs): a failed load is the error page.
+    let load: Load = Box::new(move |u: &Url, _: Option<&Post>| {
+        let html = match loader.fetch(u) {
+            Ok(res) => String::from_utf8_lossy(&res.bytes).into_owned(),
+            Err(e) => crate::error_page(u, &e.to_string()),
+        };
+        let shared: Rc<dyn ResourceLoader> = loader.clone();
+        let page = Page::load_live(&html, u, W as f32, shared, MediaPrefs::default());
+        Ok(WindowDoc {
+            page,
+            at_seconds: 0.0,
+        })
+    });
+    let mut shell = Shell::new(url("a.html"), load).unwrap();
+    idle(&mut shell);
+
+    // The broken link is an entry showing why.
+    let at = center(&shell, "m");
+    click(&mut shell, at);
+    assert_eq!(current(&shell), url("missing.html").as_str());
+    assert_eq!(shell.history, [url("a.html"), url("missing.html")]);
+    assert_eq!(shell.info.title.as_deref(), Some("Can't open site.test"));
+
+    // F5 tries again; Back returns.
+    let fetches = site.fetched.borrow().len();
+    key(&mut shell, Key::F5);
+    assert_eq!(site.fetched.borrow().len(), fetches + 1);
+    assert_eq!(
+        site.fetched.borrow().last(),
+        Some(&url("missing.html").into())
+    );
+    alt_key(&mut shell, Key::Left);
+    assert_eq!(current(&shell), url("a.html").as_str());
+    assert_eq!(shell.info.title.as_deref(), Some("A"));
+}

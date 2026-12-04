@@ -9,7 +9,9 @@ mod window;
 use std::process::ExitCode;
 use std::time::Duration;
 
-use starfish_net::{base_url_from_input, CachingLoader, LoadError, ResourceLoader, RouterLoader};
+use starfish_net::{
+    base_url_from_input, CachingLoader, DataLoader, LoadError, ResourceLoader, RouterLoader,
+};
 use starfish_paint::{
     CaretMove, HostRequest, Interaction, NodeId, Page, PageInfo, Pixmap, Submission, Url,
 };
@@ -157,37 +159,30 @@ fn run(args: Vec<String>) -> Result<(), String> {
 
     // Fetch + load one document (parse, scripts, sheets, fonts — once; the shell
     // then re-renders the `Page` per resize/animation frame without redoing
-    // them). Each document gets its own router + cache: the router
-    // handles file:// and http(s):// for the document AND its resources, the
-    // cache dedupes fetches by URL across re-renders, and a reload (a fresh
-    // `load`) really re-fetches. The document fetch is a cache miss, so its
-    // original error variant (e.g. UnsupportedScheme) is preserved for the
-    // friendly-message mapping.
+    // them). One router serves the whole session, so its HTTP agent (and the
+    // cookies it keeps) survives navigation; each document gets its own
+    // cache: the router handles file:// and http(s):// for the document AND
+    // its resources, the cache dedupes fetches by URL across re-renders, and a
+    // reload (a fresh `load`) really re-fetches. The document fetch is a cache
+    // miss, so its original error variant (e.g. UnsupportedScheme) is
+    // preserved for the friendly-message mapping.
     // shortcut: scripts see the initial `--width`, not later window sizes;
     // re-run/notify them when `resize` events exist.
     // `live` keeps the script context for the window's DOM events; the PNG
     // path stays on the one-shot (byte-identical) script run.
     // How long the last `Page::load*` took, without the document fetch.
     let load_time = std::cell::Cell::new(Duration::ZERO);
+    let router = match timeout {
+        Some(t) => RouterLoader::with_timeout(t),
+        None => RouterLoader::new(),
+    };
     let load =
-        |url: &Url, post: Option<&shell::Post>, live: bool| -> Result<Page<'static>, String> {
-            let loader = CachingLoader::new(match timeout {
-                Some(t) => RouterLoader::with_timeout(t),
-                None => RouterLoader::new(),
-            });
-            let fetched = match post {
+        |url: &Url, post: Option<&shell::Post>, live: bool| -> Result<Page<'static>, LoadError> {
+            let loader = CachingLoader::new(router.clone());
+            let res = match post {
                 Some((content_type, body)) => loader.post(url, content_type, body),
                 None => loader.fetch(url),
-            };
-            let res = match fetched {
-                Ok(res) => res,
-                Err(LoadError::UnsupportedScheme(s)) => {
-                    return Err(format!(
-                        "{s}:// URLs are not supported (use file/http/https)"
-                    ));
-                }
-                Err(e) => return Err(format!("fetching {url}: {e}")),
-            };
+            }?;
             // Resolve relative sub-resources against the final (post-redirect)
             // URL so a 302 doesn't drop the page's relative CSS/images.
             let base = res.final_url.as_ref().unwrap_or(url);
@@ -203,22 +198,64 @@ fn run(args: Vec<String>) -> Result<(), String> {
             Ok(page)
         };
     if bench {
-        let page = load(&base, None, true)?;
+        let page = load(&base, None, true).map_err(|e| load_error(&base, e))?;
         bench::run(page, load_time.get(), width as f32, at_seconds, frames);
         return Ok(());
     }
     let Some(output) = output else {
         return window::run(base, width as usize, height, |url, post| {
-            load(url, post, true).map(|page| WindowDoc { page, at_seconds })
+            // A failed load is a page too: F5 retries it, Back leaves it.
+            let page = load(url, post, true).unwrap_or_else(|e| {
+                let html = error_page(url, &e.to_string());
+                let nothing = std::rc::Rc::new(DataLoader);
+                Page::load_live(&html, url, width as f32, nothing, prefs)
+            });
+            Ok(WindowDoc { page, at_seconds })
         });
     };
-    let pixmap = load(&base, None, false)?.render(width as f32, at_seconds).0;
+    let pixmap = load(&base, None, false)
+        .map_err(|e| load_error(&base, e))?
+        .render(width as f32, at_seconds)
+        .0;
     pixmap
         .save_png(&output)
         .map_err(|e| format!("writing {output}: {e}"))?;
 
     println!("wrote {output} ({}x{})", pixmap.width(), pixmap.height());
     Ok(())
+}
+
+/// Why `url` failed to load, for `render` / `bench` to exit with.
+fn load_error(url: &Url, e: LoadError) -> String {
+    match e {
+        LoadError::UnsupportedScheme(s) => {
+            format!("{s}:// URLs are not supported (use file/http/https)")
+        }
+        e => format!("fetching {url}: {e}"),
+    }
+}
+
+/// The page the window shows for `url` when it failed to load: the URL and
+/// the `reason`, an untrusted certificate called out as such.
+fn error_page(url: &Url, reason: &str) -> String {
+    let esc = |s: &str| {
+        s.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+    };
+    let host = esc(url.host_str().unwrap_or(url.as_str()));
+    // rustls words every certificate it refuses this way.
+    let cert = if reason.contains("invalid peer certificate") {
+        "<p><b>The site's certificate is not trusted.</b>"
+    } else {
+        ""
+    };
+    format!(
+        "<!DOCTYPE html><title>Can't open {host}</title><h1>Can't open {host}</h1>{cert}\
+         <p>{}<p>{}",
+        esc(url.as_str()),
+        esc(reason)
+    )
 }
 
 /// A loaded page as the window shell sees it; `at_seconds` (`--at`) offsets
@@ -288,5 +325,29 @@ impl shell::Doc for WindowDoc {
     }
     fn scroll_by(&mut self, node: NodeId, dx: f32, dy: f32) -> bool {
         self.page.scroll_by(node, dx, dy)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn error_page_names_the_url_and_reason_escaped() {
+        let url = Url::parse("https://a.test/x?q=1&r=<b>").unwrap();
+        let html = error_page(&url, "HTTP 404 for <x> & y");
+        assert!(html.contains("<title>Can't open a.test</title>"));
+        assert!(html.contains("<p>https://a.test/x?q=1&amp;r=%3Cb%3E<p>"));
+        assert!(html.contains("HTTP 404 for &lt;x&gt; &amp; y"));
+        assert!(!html.contains("certificate"));
+        // A file has no host: its URL is the title.
+        let file = Url::parse("file:///tmp/a&b.html").unwrap();
+        assert!(
+            error_page(&file, "x").contains("<title>Can't open file:///tmp/a&amp;b.html</title>")
+        );
+        let reason = "network error: io: invalid peer certificate: certificate expired";
+        let html = error_page(&url, reason);
+        assert!(html.contains("certificate is not trusted"));
+        assert!(html.contains(reason));
     }
 }
