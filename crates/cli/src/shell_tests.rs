@@ -1,0 +1,528 @@
+//! End-to-end tests of `Shell` (E80-M3): real `Page`s from an in-memory site,
+//! driven by synthetic `Input` frames. No window is opened.
+
+use super::*;
+use crate::WindowDoc;
+use starfish_net::{LoadError, Resource, ResourceLoader};
+use starfish_paint::{MediaPrefs, Page};
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::Rc;
+
+const W: usize = 400;
+const H: usize = 300;
+/// The colour of the keyboard focus ring.
+const RING: u32 = 0x0000_66CC;
+const RED: u32 = 0x00FF_0000;
+
+/// Pages by URL, recording every fetch.
+struct Site {
+    pages: HashMap<String, Vec<u8>>,
+    fetched: RefCell<Vec<String>>,
+}
+
+impl ResourceLoader for Site {
+    fn fetch(&self, url: &Url) -> Result<Resource, LoadError> {
+        self.fetched.borrow_mut().push(url.to_string());
+        let bytes = self.pages.get(url.as_str());
+        let bytes = bytes.ok_or_else(|| LoadError::NotFound(url.clone()))?;
+        Ok(Resource {
+            bytes: bytes.clone(),
+            content_type: None,
+            final_url: Some(url.clone()),
+        })
+    }
+}
+
+type Load = Box<dyn FnMut(&Url) -> Result<WindowDoc, String>>;
+type TestShell = Shell<WindowDoc, Load>;
+
+fn url(name: &str) -> Url {
+    Url::parse(&format!("http://site.test/{name}")).unwrap()
+}
+
+/// A shell on `start` of a site made of (file name, HTML) pages, after its
+/// first frame.
+fn open(pages: &[(&str, &str)], start: &str) -> (TestShell, Rc<Site>) {
+    let pages = pages
+        .iter()
+        .map(|(n, html)| (url(n).into(), html.as_bytes().to_vec()));
+    let site = Rc::new(Site {
+        pages: pages.collect(),
+        fetched: RefCell::default(),
+    });
+    let loader = site.clone();
+    let load: Load = Box::new(move |u: &Url| {
+        let mut doc_url = u.clone();
+        doc_url.set_fragment(None);
+        let res = loader.fetch(&doc_url).map_err(|e| e.to_string())?;
+        let html = String::from_utf8_lossy(&res.bytes);
+        let shared: Rc<dyn ResourceLoader> = loader.clone();
+        let page = Page::load_live(&html, u, W as f32, shared, MediaPrefs::default());
+        Ok(WindowDoc {
+            page,
+            at_seconds: 0.0,
+        })
+    });
+    let mut shell = Shell::new(url(start), load).unwrap();
+    idle(&mut shell);
+    (shell, site)
+}
+
+/// An input frame in which nothing happens.
+fn input() -> Input {
+    Input {
+        size: (W, H),
+        ..Input::default()
+    }
+}
+
+/// Run one frame and return its pixels.
+fn step(shell: &mut TestShell, input: Input) -> Vec<u32> {
+    shell.frame(&input).frame.to_vec()
+}
+
+fn idle(shell: &mut TestShell) -> Vec<u32> {
+    step(shell, input())
+}
+
+/// A frame with the pointer at (`x`, `y`), the button `down` or not.
+fn mouse(shell: &mut TestShell, x: f32, y: f32, down: bool) -> Vec<u32> {
+    let at = Some((x, y));
+    step(
+        shell,
+        Input {
+            mouse: at,
+            mouse_clamped: at,
+            left_down: down,
+            ..input()
+        },
+    )
+}
+
+/// Press and release at (`x`, `y`); the pointer stays there.
+fn click(shell: &mut TestShell, (x, y): (f32, f32)) -> Vec<u32> {
+    mouse(shell, x, y, true);
+    mouse(shell, x, y, false)
+}
+
+fn key(shell: &mut TestShell, key: Key) -> Vec<u32> {
+    step(
+        shell,
+        Input {
+            keys: vec![key],
+            ..input()
+        },
+    )
+}
+
+fn alt_key(shell: &mut TestShell, key: Key) -> Vec<u32> {
+    step(
+        shell,
+        Input {
+            keys: vec![key],
+            alt: true,
+            ..input()
+        },
+    )
+}
+
+/// Type `text`; a space is also the Space key, as on a real keyboard.
+fn type_text(shell: &mut TestShell, text: &str) -> Vec<u32> {
+    let keys = if text.contains(' ') {
+        vec![Key::Space]
+    } else {
+        vec![]
+    };
+    step(
+        shell,
+        Input {
+            keys,
+            text: text.into(),
+            ..input()
+        },
+    )
+}
+
+/// A frame `dt` seconds after the previous one.
+fn wait(shell: &mut TestShell, dt: f32) -> Vec<u32> {
+    step(shell, Input { dt, ..input() })
+}
+
+fn node(shell: &TestShell, id: &str) -> NodeId {
+    shell.doc.page.fragment_target(id).expect("no such id")
+}
+
+/// The page-space box of the element with this `id`.
+fn rect(shell: &TestShell, id: &str) -> Rect {
+    box_of(&shell.info.hit, node(shell, id)).expect("not rendered")
+}
+
+/// The window-space centre of the element with this `id`.
+fn center(shell: &TestShell, id: &str) -> (f32, f32) {
+    let r = rect(shell, id);
+    (r.x + r.width / 2.0, r.y + r.height / 2.0 - shell.scroll)
+}
+
+fn current(shell: &TestShell) -> &str {
+    shell.history[shell.cur].as_str()
+}
+
+fn max_scroll(shell: &TestShell) -> f32 {
+    shell.page.height() as f32 - H as f32
+}
+
+const TALL: &str = "<div style='height:1000px'></div>";
+
+#[test]
+fn link_click_back_forward_reload_and_broken_link() {
+    let a = "<title>A</title><a id=l href=b.html>to b</a><p><a id=m href=missing.html>x</a>";
+    let (mut shell, site) = open(&[("a.html", a), ("b.html", "<title>B</title>b")], "a.html");
+    assert_eq!(shell.info.title.as_deref(), Some("A"));
+
+    // The title is reported by the first frame after a load only.
+    let at = center(&shell, "l");
+    assert_eq!(shell.frame(&input()).title, None);
+    let over = Input {
+        mouse: Some(at),
+        ..input()
+    };
+    assert!(shell.frame(&over).hand_cursor);
+    assert!(!shell.frame(&input()).hand_cursor);
+    let press = Input {
+        left_down: true,
+        ..over
+    };
+    let title = shell.frame(&press).title;
+    assert_eq!(title.as_deref(), Some("B — starfish"));
+    assert_eq!(current(&shell), url("b.html").as_str());
+    idle(&mut shell);
+
+    // Alt+Right at the end of the history, and a plain Left, do nothing.
+    alt_key(&mut shell, Key::Right);
+    key(&mut shell, Key::Left);
+    assert_eq!(current(&shell), url("b.html").as_str());
+    alt_key(&mut shell, Key::Left);
+    assert_eq!(current(&shell), url("a.html").as_str());
+    assert_eq!(shell.info.title.as_deref(), Some("A"));
+    alt_key(&mut shell, Key::Right);
+    assert_eq!(current(&shell), url("b.html").as_str());
+    assert_eq!(shell.info.title.as_deref(), Some("B"));
+    alt_key(&mut shell, Key::Left);
+
+    // A broken link keeps the page and the history (with its forward entry).
+    let before = idle(&mut shell);
+    let at = center(&shell, "m");
+    click(&mut shell, at);
+    assert_eq!(
+        site.fetched.borrow().last(),
+        Some(&url("missing.html").into())
+    );
+    assert_eq!(current(&shell), url("a.html").as_str());
+    assert_eq!(shell.history, [url("a.html"), url("b.html")]);
+    assert_eq!(idle(&mut shell), before);
+
+    // F5 fetches the page again.
+    let fetches = site.fetched.borrow().len();
+    assert_eq!(key(&mut shell, Key::F5), before);
+    assert_eq!(site.fetched.borrow().len(), fetches + 1);
+    assert_eq!(shell.history, [url("a.html"), url("b.html")]);
+}
+
+#[test]
+fn fragment_link_scrolls_without_loading() {
+    let html = format!("<a id=l href='#sec'>jump</a>{TALL}<h2 id=sec>Section</h2>{TALL}");
+    let (mut shell, site) = open(&[("a.html", &html)], "a.html");
+    assert_eq!(shell.scroll, 0.0);
+    let sec = rect(&shell, "sec").y;
+    assert!(sec > 900.0);
+
+    let at = center(&shell, "l");
+    click(&mut shell, at);
+    assert_eq!(shell.scroll, sec);
+    assert_eq!(current(&shell), url("a.html#sec").as_str());
+    assert_eq!(shell.state.target, Some(node(&shell, "sec")));
+    // Back to the fragment-less entry: the top of the same document.
+    alt_key(&mut shell, Key::Left);
+    assert_eq!(shell.scroll, 0.0);
+    assert_eq!(current(&shell), url("a.html").as_str());
+    assert_eq!(shell.state.target, None);
+    assert_eq!(site.fetched.borrow().len(), 1);
+
+    // Starting on a fragment starts scrolled to it.
+    let (shell, _) = open(&[("a.html", &html)], "a.html#sec");
+    assert_eq!(shell.scroll, sec);
+    assert_eq!(shell.state.target, Some(node(&shell, "sec")));
+}
+
+#[test]
+fn wheel_and_keys_scroll_within_the_page() {
+    let (mut shell, _) = open(&[("a.html", TALL)], "a.html");
+    let max = max_scroll(&shell);
+    assert!(max > 600.0);
+    let wheel = |shell: &mut TestShell, wheel_y| {
+        step(shell, Input { wheel_y, ..input() });
+        shell.scroll
+    };
+    // One notch down, one up, and one more up against the top.
+    assert_eq!(wheel(&mut shell, -10.0), LINE);
+    assert_eq!(wheel(&mut shell, 10.0), 0.0);
+    assert_eq!(wheel(&mut shell, 10.0), 0.0);
+
+    let mut press = |k| {
+        key(&mut shell, k);
+        shell.scroll
+    };
+    assert_eq!(press(Key::Up), 0.0);
+    assert_eq!(press(Key::Down), LINE);
+    assert_eq!(press(Key::Up), 0.0);
+    assert_eq!(press(Key::PageDown), H as f32 * 0.9);
+    assert_eq!(press(Key::PageUp), 0.0);
+    assert_eq!(press(Key::End), max);
+    assert_eq!(press(Key::Down), max);
+    assert_eq!(press(Key::PageDown), max);
+    assert_eq!(press(Key::Home), 0.0);
+}
+
+#[test]
+fn thumb_drag_scrolls_and_does_not_click() {
+    let a = format!(
+        "<body style='margin:0'><a id=l href=b.html style='display:block;height:200px'>b</a>{TALL}"
+    );
+    let (mut shell, site) = open(&[("a.html", &a), ("b.html", "b")], "a.html");
+    let max = max_scroll(&shell);
+    // The link lies under the thumb's grab point.
+    let x = W as f32 - 4.0;
+    assert!(link_at(&shell.info.links, x, 5.0).is_some());
+
+    mouse(&mut shell, x, 5.0, true);
+    assert_eq!(shell.scroll, 0.0);
+    mouse(&mut shell, x, 55.0, true);
+    let dragged = shell.scroll;
+    assert!(dragged > 0.0 && dragged < max);
+    // The drag goes on while the pointer is outside the window.
+    let outside = Input {
+        mouse_clamped: Some((W as f32 - 1.0, H as f32 - 1.0)),
+        left_down: true,
+        ..input()
+    };
+    step(&mut shell, outside);
+    assert_eq!(shell.scroll, max);
+    mouse(&mut shell, x, 55.0, true);
+    assert_eq!(shell.scroll, dragged);
+    mouse(&mut shell, x, 55.0, false);
+    assert_eq!(shell.scroll, dragged);
+
+    assert_eq!(current(&shell), url("a.html").as_str());
+    assert_eq!(site.fetched.borrow().len(), 1);
+    assert_eq!(shell.state.focus, None);
+}
+
+#[test]
+fn tab_moves_focus_in_document_order_and_enter_follows_a_link() {
+    let a = format!(
+        "<a id=first href=b.html>b</a>{TALL}<input id=mid>{TALL}<a id=last href=c.html>c</a>"
+    );
+    let (mut shell, _) = open(&[("a.html", &a), ("c.html", "<title>C</title>c")], "a.html");
+    let visible = |shell: &TestShell, id| {
+        let r = rect(shell, id);
+        r.y >= shell.scroll && r.y + r.height <= shell.scroll + H as f32
+    };
+    assert!(!idle(&mut shell).contains(&RING));
+
+    let frame = key(&mut shell, Key::Tab);
+    assert_eq!(shell.state.focus, Some(node(&shell, "first")));
+    assert_eq!(shell.scroll, 0.0);
+    assert!(frame.contains(&RING));
+
+    assert!(!visible(&shell, "mid"));
+    let frame = key(&mut shell, Key::Tab);
+    assert_eq!(shell.state.focus, Some(node(&shell, "mid")));
+    assert!(visible(&shell, "mid"));
+    assert!(frame.contains(&RING));
+
+    key(&mut shell, Key::Tab);
+    assert_eq!(shell.state.focus, Some(node(&shell, "last")));
+    assert!(visible(&shell, "last"));
+    // Wraps around, and Shift+Tab goes backwards.
+    key(&mut shell, Key::Tab);
+    assert_eq!(shell.state.focus, Some(node(&shell, "first")));
+    assert!(visible(&shell, "first"));
+    let shift_tab = Input {
+        keys: vec![Key::Tab],
+        shift: true,
+        ..input()
+    };
+    step(&mut shell, shift_tab);
+    assert_eq!(shell.state.focus, Some(node(&shell, "last")));
+    // Alt+Tab belongs to the window manager.
+    alt_key(&mut shell, Key::Tab);
+    assert_eq!(shell.state.focus, Some(node(&shell, "last")));
+
+    key(&mut shell, Key::Enter);
+    assert_eq!(current(&shell), url("c.html").as_str());
+    assert_eq!(shell.info.title.as_deref(), Some("C"));
+    assert_eq!(shell.state.focus, None);
+}
+
+/// A checkbox whose `change` listener paints `#out` red while it is checked.
+const CHECKBOX: &str = "<style>#out { height: 20px } .on { background: #f00 }</style>
+    <input type=checkbox id=c><div id=out></div>
+    <script>
+    var c = document.getElementById('c');
+    c.addEventListener('change', function () {
+        var on = c.hasAttribute('checked');
+        document.getElementById('out').setAttribute('class', on ? 'on' : '');
+    });
+    </script>";
+
+/// The pixels of `frame` inside the window-space rect `r`.
+fn crop(frame: &[u32], r: Rect) -> Vec<u32> {
+    let rows = r.y as usize..(r.y + r.height) as usize;
+    rows.flat_map(|y| &frame[y * W + r.x as usize..][..r.width as usize])
+        .copied()
+        .collect()
+}
+
+#[test]
+fn clicking_a_checkbox_toggles_it_and_fires_change() {
+    let (mut shell, _) = open(&[("a.html", CHECKBOX)], "a.html");
+    let before = idle(&mut shell);
+    assert!(!before.contains(&RED));
+    let (at, r) = (center(&shell, "c"), rect(&shell, "c"));
+
+    let checked = click(&mut shell, at);
+    assert_ne!(crop(&checked, r), crop(&before, r));
+    assert!(checked.contains(&RED));
+    assert_eq!(shell.state.focus, Some(node(&shell, "c")));
+
+    assert_eq!(click(&mut shell, at), before);
+}
+
+#[test]
+fn space_toggles_a_focused_checkbox_instead_of_scrolling() {
+    let html = format!("{CHECKBOX}{TALL}");
+    let (mut shell, _) = open(&[("a.html", &html)], "a.html");
+    key(&mut shell, Key::Tab);
+    assert_eq!(shell.state.focus, Some(node(&shell, "c")));
+    assert!(type_text(&mut shell, " ").contains(&RED));
+    assert_eq!(shell.scroll, 0.0);
+}
+
+#[test]
+fn typing_edits_the_focused_text_input() {
+    let html = format!(
+        "<input id=i><p id=p>text</p><input id=locked>{TALL}
+        <script>
+        document.getElementById('locked').addEventListener('keydown', function (e) {{
+            e.preventDefault();
+        }});
+        </script>"
+    );
+    let (mut shell, _) = open(&[("a.html", &html)], "a.html");
+    // Nothing is focused: typed text goes nowhere.
+    let empty = idle(&mut shell);
+    assert_eq!(type_text(&mut shell, "abc"), empty);
+
+    let at = center(&shell, "i");
+    assert_eq!(click(&mut shell, at), empty);
+    assert_eq!(shell.state.focus, Some(node(&shell, "i")));
+    let abc = type_text(&mut shell, "abc");
+    assert_ne!(abc, empty);
+    let ab = key(&mut shell, Key::Backspace);
+    assert_ne!(ab, abc);
+    assert_ne!(ab, empty);
+    // Alt+key is a shortcut, not text.
+    let alt_c = Input {
+        text: "c".into(),
+        alt: true,
+        ..input()
+    };
+    assert_eq!(step(&mut shell, alt_c), ab);
+    key(&mut shell, Key::Backspace);
+    assert_eq!(key(&mut shell, Key::Backspace), empty);
+    // Nothing left to delete.
+    assert_eq!(key(&mut shell, Key::Backspace), empty);
+
+    // A space is text in the input (invisible on its own), not a page scroll.
+    type_text(&mut shell, " ");
+    assert_eq!(shell.scroll, 0.0);
+    assert_ne!(type_text(&mut shell, "a"), abc);
+    key(&mut shell, Key::Backspace);
+    assert_eq!(key(&mut shell, Key::Backspace), empty);
+
+    // A cancelled `keydown` cancels the edit.
+    let at = center(&shell, "locked");
+    click(&mut shell, at);
+    assert_eq!(shell.state.focus, Some(node(&shell, "locked")));
+    assert_eq!(type_text(&mut shell, "abc"), empty);
+
+    // A click on plain text clears the focus; Space then scrolls.
+    let at = center(&shell, "p");
+    click(&mut shell, at);
+    assert_eq!(shell.state.focus, None);
+    type_text(&mut shell, " ");
+    assert_eq!(shell.scroll, H as f32 * 0.9);
+}
+
+#[test]
+fn prevented_click_does_not_follow_the_link() {
+    let a = "<a id=l href=b.html>b</a>
+        <script>
+        document.getElementById('l').addEventListener('click', function (e) {
+            e.preventDefault();
+        });
+        </script>";
+    let (mut shell, site) = open(&[("a.html", a), ("b.html", "b")], "a.html");
+    let at = center(&shell, "l");
+    click(&mut shell, at);
+    assert_eq!(current(&shell), url("a.html").as_str());
+    // Enter on the (now focused) link is a click too.
+    assert_eq!(shell.state.focus, Some(node(&shell, "l")));
+    key(&mut shell, Key::Enter);
+    assert_eq!(current(&shell), url("a.html").as_str());
+    assert_eq!(shell.history.len(), 1);
+    assert_eq!(site.fetched.borrow().len(), 1);
+}
+
+#[test]
+fn hover_rule_follows_the_pointer() {
+    let html = "<style>#h { width: 100px; height: 50px; background: #00f }
+        #h:hover { background: #f00 }</style><div id=h></div>";
+    let (mut shell, _) = open(&[("a.html", html)], "a.html");
+    let away = idle(&mut shell);
+    assert!(!away.contains(&RED));
+    let (x, y) = center(&shell, "h");
+    assert!(mouse(&mut shell, x, y, false).contains(&RED));
+    assert_eq!(shell.state.hover, Some(node(&shell, "h")));
+    // Beside the box, then out of the window.
+    assert_eq!(mouse(&mut shell, x + 200.0, y, false), away);
+    assert!(mouse(&mut shell, x, y, false).contains(&RED));
+    assert_eq!(idle(&mut shell), away);
+}
+
+#[test]
+fn timers_run_on_the_frame_clock() {
+    let html = |ms| {
+        format!(
+            "<style>.on {{ background: #f00 }}</style><div id=d style='height:20px'></div>
+            <script>
+            setInterval(function () {{
+                var d = document.getElementById('d');
+                d.setAttribute('class', d.hasAttribute('class') ? '' : 'on');
+            }}, {ms});
+            </script>"
+        )
+    };
+    let (mut shell, _) = open(&[("a.html", &html(500))], "a.html");
+    assert!(!wait(&mut shell, 0.2).contains(&RED));
+    assert!(!wait(&mut shell, 0.2).contains(&RED));
+    assert!(wait(&mut shell, 0.2).contains(&RED));
+    assert!(wait(&mut shell, 0.2).contains(&RED));
+
+    // A stalled frame counts as one second of script time at most.
+    let (mut shell, _) = open(&[("a.html", &html(2500))], "a.html");
+    assert!(!wait(&mut shell, 60.0).contains(&RED));
+    assert!(!wait(&mut shell, 1.0).contains(&RED));
+    assert!(wait(&mut shell, 1.0).contains(&RED));
+}

@@ -1,0 +1,775 @@
+//! The window shell without the window (E80-M3): a state machine fed one
+//! `Input` per frame, which returns the pixels to show.
+//!
+//! The page is rendered once per window width into a full-height `Pixmap`; the
+//! window shows the slice at the current scroll offset.
+
+use starfish_paint::{Interaction, NodeId, PageInfo, Pixmap, Rect, Url};
+
+/// Pixels scrolled per arrow-key press / wheel notch.
+const LINE: f32 = 40.0;
+
+/// Clamp a scroll offset to `[0, page_h - win_h]`.
+pub fn clamp_scroll(y: f32, page_h: u32, win_h: usize) -> f32 {
+    y.clamp(0.0, (page_h as f32 - win_h as f32).max(0.0))
+}
+
+/// Fill `buf` (0RGB, `w`×`h`) with the slice of `page` starting at row
+/// `scroll_y`, composited over white. Area outside the page stays white.
+pub fn blit(page: &Pixmap, scroll_y: usize, w: usize, h: usize, buf: &mut Vec<u32>) {
+    buf.clear();
+    buf.resize(w * h, 0x00FF_FFFF);
+    let pw = page.width() as usize;
+    let rows = h.min((page.height() as usize).saturating_sub(scroll_y));
+    for row in 0..rows {
+        let src = &page.pixels()[(scroll_y + row) * pw..][..pw];
+        for (d, s) in buf[row * w..][..w.min(pw)].iter_mut().zip(src) {
+            // Premultiplied source over white: c + (255 - a).
+            let inv = 255 - s.alpha() as u32;
+            *d = (s.red() as u32 + inv) << 16
+                | (s.green() as u32 + inv) << 8
+                | (s.blue() as u32 + inv);
+        }
+    }
+}
+
+/// Overlay scrollbar thumb `(x, y, w, h)` in window pixels; `None` when the
+/// page fits the window.
+pub fn thumb_rect(
+    scroll: f32,
+    page_h: u32,
+    win_w: usize,
+    win_h: usize,
+) -> Option<(usize, usize, usize, usize)> {
+    let page_h = page_h as usize;
+    if page_h <= win_h {
+        return None;
+    }
+    let w = win_w.min(8);
+    let h = (win_h * win_h / page_h).max(24).min(win_h);
+    let t = (scroll / (page_h - win_h) as f32).clamp(0.0, 1.0);
+    let y = (t * (win_h - h) as f32).round() as usize;
+    Some((win_w - w, y, w, h))
+}
+
+/// The link under page-space point (`x`, `y`), if any.
+pub fn link_at(links: &[(Rect, Url)], x: f32, y: f32) -> Option<&Url> {
+    links
+        .iter()
+        .find(|(r, _)| x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height)
+        .map(|(_, u)| u)
+}
+
+/// The innermost element under page-space point (`x`, `y`), if any: `hit` is
+/// in tree order, so the last containing box wins.
+pub fn node_at(hit: &[(Rect, NodeId)], x: f32, y: f32) -> Option<NodeId> {
+    hit.iter()
+        .rfind(|(r, _)| x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height)
+        .map(|&(_, n)| n)
+}
+
+/// Page-space y of the fragment target: the first anchor named `fragment`,
+/// else the top of the page for an empty fragment or `top`; `None` if unknown.
+// shortcut: the fragment is matched as written (no percent-decoding); decode
+// it when non-ASCII anchor links matter.
+pub fn anchor_y(anchors: &[(String, f32)], fragment: &str) -> Option<f32> {
+    anchors
+        .iter()
+        .find(|(name, _)| name == fragment)
+        .map(|&(_, y)| y)
+        .or((fragment.is_empty() || fragment == "top").then_some(0.0))
+}
+
+/// True when `a` and `b` differ at most by fragment.
+pub fn same_document(a: &Url, b: &Url) -> bool {
+    let (mut a, mut b) = (a.clone(), b.clone());
+    a.set_fragment(None);
+    b.set_fragment(None);
+    a == b
+}
+
+/// Scroll offset that puts the thumb's top at `mouse_y - grab_offset` (the
+/// inverse of `thumb_rect`'s mapping), clamped to the scroll range.
+pub fn drag_scroll(mouse_y: f32, grab_offset: f32, page_h: u32, win_h: usize) -> f32 {
+    let Some((_, _, _, th)) = thumb_rect(0.0, page_h, 0, win_h) else {
+        return 0.0;
+    };
+    // max(1): a thumb filling the window has no track to divide by.
+    let track = (win_h - th).max(1) as f32;
+    (mouse_y - grab_offset).clamp(0.0, track) * (page_h as usize - win_h) as f32 / track
+}
+
+/// Scroll offset that brings a box at page-space `rect_y`, `rect_h` tall, into
+/// the window: unchanged when it is fully visible, top-aligned when it starts
+/// above (or is taller than the window), bottom-aligned when it ends below.
+pub fn scroll_into_view(scroll: f32, rect_y: f32, rect_h: f32, win_h: usize) -> f32 {
+    let bottom = rect_y + rect_h - win_h as f32;
+    if rect_y < scroll {
+        rect_y
+    } else if bottom > scroll {
+        bottom.min(rect_y)
+    } else {
+        scroll
+    }
+}
+
+/// The first box of `node` in `hit`, if it was rendered.
+/// Outline the window-space rect (which may be partly off-screen) with a 2px
+/// ring just outside it.
+pub fn draw_ring(buf: &mut [u32], w: usize, h: usize, r: Rect) {
+    let (x0, y0) = (r.x.floor() as i64 - 2, r.y.floor() as i64 - 2);
+    let (x1, y1) = (
+        (r.x + r.width).ceil() as i64 + 2,
+        (r.y + r.height).ceil() as i64 + 2,
+    );
+    for y in y0.max(0)..y1.min(h as i64) {
+        for x in x0.max(0)..x1.min(w as i64) {
+            if x < x0 + 2 || x >= x1 - 2 || y < y0 + 2 || y >= y1 - 2 {
+                buf[y as usize * w + x as usize] = 0x0000_66CC;
+            }
+        }
+    }
+}
+
+fn box_of(hit: &[(Rect, NodeId)], node: NodeId) -> Option<Rect> {
+    hit.iter().find(|(_, n)| *n == node).map(|&(r, _)| r)
+}
+
+/// The URL of the link element `node`, if it is one.
+// shortcut: matched by geometry (the first link rect overlapping the node's
+// first box), so a focusable non-link wrapping a link counts as that link;
+// have `PageInfo::links` carry the element when that matters.
+pub fn link_of(info: &PageInfo, node: NodeId) -> Option<&Url> {
+    let b = box_of(&info.hit, node)?;
+    info.links
+        .iter()
+        .find(|(r, _)| {
+            r.x < b.x + b.width
+                && b.x < r.x + r.width
+                && r.y < b.y + b.height
+                && b.y < r.y + r.height
+        })
+        .map(|(_, u)| u)
+}
+
+/// Run the default action of an uncancelled click on `node`; a change fires
+/// `input` then `change`. Returns whether the document changed.
+// shortcut: the events fire at `node` even when the action changed another
+// element (a `<label>`'s control); have `Doc::activate` return the changed
+// element when a page listens on the control.
+fn activate<D: Doc>(doc: &mut D, node: NodeId) -> bool {
+    let changed = doc.activate(node);
+    if changed {
+        doc.event(node, "input");
+        doc.event(node, "change");
+    }
+    changed
+}
+
+/// What the shell needs from a loaded document.
+pub trait Doc {
+    /// Paint for a viewport width at a number of seconds since the load.
+    fn render(&self, width: f32, seconds: f32) -> (Pixmap, PageInfo);
+    /// Returns whether a re-render can look different.
+    fn set_interaction(&mut self, i: Interaction) -> bool;
+    fn focusable_ancestor(&self, node: NodeId) -> Option<NodeId>;
+    fn fragment_target(&self, fragment: &str) -> Option<NodeId>;
+    /// The element Tab (Shift+Tab when `reverse`) moves focus to from `current`.
+    fn next_focusable(&self, current: Option<NodeId>, reverse: bool) -> Option<NodeId>;
+    /// Fire a `ty` event (e.g. `click`) at `node`'s script handlers. Returns
+    /// (default prevented, the document changed).
+    fn event(&mut self, node: NodeId, ty: &str) -> (bool, bool);
+    /// The default action of an uncancelled click on `node` (toggle a
+    /// checkbox…). Returns whether the document changed.
+    fn activate(&mut self, node: NodeId) -> bool;
+    /// Type `text` into `node`. False when it is not an editable text control.
+    fn insert_text(&mut self, node: NodeId, text: &str) -> bool;
+    /// Backspace in `node`. False when it is not an editable text control or
+    /// has nothing to delete.
+    fn delete_backward(&mut self, node: NodeId) -> bool;
+    /// Let `seconds` of real time pass for the page's scripts. Returns
+    /// whether the document changed.
+    fn advance(&mut self, seconds: f32) -> bool;
+}
+
+/// A key the shell reacts to. `Enter` is also the numpad Enter.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Key {
+    Tab,
+    Enter,
+    Backspace,
+    Space,
+    Left,
+    Right,
+    Up,
+    Down,
+    PageUp,
+    PageDown,
+    Home,
+    End,
+    F5,
+}
+
+/// One frame of user input, as the platform reports it.
+#[derive(Clone, Debug, Default)]
+pub struct Input {
+    /// Window size in pixels; both non-zero.
+    pub size: (usize, usize),
+    /// Pointer position inside the window; `None` when it is outside.
+    pub mouse: Option<(f32, f32)>,
+    /// Pointer position clamped to the window: a thumb drag continues while
+    /// the pointer is outside.
+    pub mouse_clamped: Option<(f32, f32)>,
+    pub left_down: bool,
+    /// Wheel movement in platform units (X11: ±10 per notch, positive = up).
+    pub wheel_y: f32,
+    /// Keys that went down this frame. The platform decides which of them
+    /// auto-repeat (Enter, Left, Right and F5 do not).
+    pub keys: Vec<Key>,
+    pub alt: bool,
+    pub shift: bool,
+    /// Characters typed this frame, without control characters.
+    pub text: String,
+    /// Seconds since the previous frame.
+    pub dt: f32,
+}
+
+/// What the platform should show.
+pub struct Output<'a> {
+    /// 0RGB pixels, `Input::size` large.
+    pub frame: &'a [u32],
+    /// The window title, when it changed (the first render after a load).
+    pub title: Option<String>,
+    /// The pointer is over a link.
+    pub hand_cursor: bool,
+}
+
+/// The browsing state behind a window: the document, history, scroll, focus…
+/// `load` fetches a document. Clicking a link navigates (a fragment of the
+/// current document just scrolls), F5 reloads, Alt+Left / Alt+Right go back /
+/// forward, and the scrollbar thumb can be dragged. The document is told which
+/// elements are hovered / pressed / focused / the fragment target (E77-M3).
+/// Tab / Shift+Tab move the focus and Enter follows a focused link (E78-M2).
+/// A click runs the element's default action, typed text and Backspace edit
+/// the focused text control, and scripts get real time (E79-M4).
+pub struct Shell<D, L> {
+    load: L,
+    doc: D,
+    /// What the input says.
+    state: Interaction,
+    /// What the document was told.
+    applied: Interaction,
+    /// The element focused by keyboard, which shows a focus ring.
+    // FIXME: never cleared, so after a click elsewhere a mouse click on the
+    // element Tab focused last shows the ring again (as does a click on an
+    // element with the same `NodeId` after a navigation).
+    ring: Option<NodeId>,
+    /// Fragment to scroll to once the page is rendered.
+    jump: Option<String>,
+    history: Vec<Url>,
+    cur: usize,
+    /// 0 forces the next frame to render (and set the title).
+    rendered_w: usize,
+    /// Seconds since the document was loaded: its animation clock.
+    elapsed: f32,
+    page: Pixmap,
+    info: PageInfo,
+    scroll: f32,
+    was_down: bool,
+    /// Offset of the grab point below the thumb's top while it is dragged.
+    drag: Option<f32>,
+    buf: Vec<u32>,
+}
+
+impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
+    pub fn new(start: Url, mut load: L) -> Result<Self, String> {
+        let doc = load(&start)?;
+        let state = Interaction {
+            target: doc.fragment_target(start.fragment().unwrap_or("")),
+            ..Interaction::default()
+        };
+        Ok(Shell {
+            load,
+            doc,
+            state,
+            applied: Interaction::default(),
+            ring: None,
+            jump: Some(start.fragment().unwrap_or("").to_string()),
+            history: vec![start],
+            cur: 0,
+            rendered_w: 0,
+            elapsed: 0.0,
+            page: Pixmap::new(1, 1).unwrap(),
+            info: PageInfo::default(),
+            scroll: 0.0,
+            was_down: false,
+            drag: None,
+            buf: Vec::new(),
+        })
+    }
+
+    /// Apply one frame of input and paint the window.
+    pub fn frame(&mut self, input: &Input) -> Output<'_> {
+        let (w, h) = input.size;
+        let pressed = |k| input.keys.contains(&k);
+        self.elapsed += input.dt;
+        // shortcut: at most 1s of script time per frame, so a stalled or
+        // suspended window does not replay minutes of timers at once; drop
+        // the clamp if scripts need wall-clock accuracy across stalls.
+        let mut tick = input.dt.min(1.0);
+
+        let mouse = input.mouse;
+        let hover = mouse.and_then(|(x, y)| link_at(&self.info.links, x, y + self.scroll));
+        let hand_cursor = hover.is_some();
+        let down = input.left_down;
+        let clicked = down && !self.was_down;
+        self.was_down = down;
+        if !down {
+            self.drag = None;
+        } else if clicked {
+            if let (Some((mx, my)), Some((tx, ty, _, th))) =
+                (mouse, thumb_rect(self.scroll, self.page.height(), w, h))
+            {
+                if mx >= tx as f32 && my >= ty as f32 && my < (ty + th) as f32 {
+                    self.drag = Some(my - ty as f32);
+                }
+            }
+        }
+        // The hit boxes come from the previous render, so hover lags a frame.
+        self.state.hover = match (self.drag, mouse) {
+            (None, Some((x, y))) => node_at(&self.info.hit, x, y + self.scroll),
+            _ => None,
+        };
+        if !down {
+            self.state.active = None;
+        } else if clicked && self.drag.is_none() {
+            self.state.active = self.state.hover;
+            // A click on nothing focusable clears the focus.
+            self.state.focus = self
+                .state
+                .hover
+                .and_then(|n| self.doc.focusable_ancestor(n));
+        }
+        let alt = input.alt;
+        // Not with Alt: Alt+Tab belongs to the window manager.
+        if !alt && pressed(Key::Tab) {
+            let reverse = input.shift;
+            // Candidates without a box in the last render are not rendered:
+            // skip them, giving up once the order comes back around.
+            let first = self.doc.next_focusable(self.state.focus, reverse);
+            let mut next = first;
+            while let Some(n) = next {
+                if let Some(r) = box_of(&self.info.hit, n) {
+                    self.state.focus = next;
+                    self.ring = next;
+                    self.scroll = scroll_into_view(self.scroll, r.y, r.height, h);
+                    break;
+                }
+                next = self
+                    .doc
+                    .next_focusable(next, reverse)
+                    .filter(|&n| Some(n) != first);
+            }
+        }
+        let enter = pressed(Key::Enter);
+        let back = alt && pressed(Key::Left) && self.cur > 0;
+        let forward = alt && pressed(Key::Right) && self.cur + 1 < self.history.len();
+        // A click (or Enter on the focused element) goes to the page's script
+        // handlers first; `preventDefault()` cancels following the link.
+        let clicked_node = if clicked && self.drag.is_none() {
+            self.state.hover
+        } else if enter {
+            self.state.focus
+        } else {
+            None
+        };
+        let (prevented, mut mutated) =
+            clicked_node.map_or((false, false), |n| self.doc.event(n, "click"));
+        if let Some(n) = clicked_node.filter(|_| !prevented) {
+            mutated |= activate(&mut self.doc, n);
+        }
+        let mut reload = false;
+        // (URL, the history index it lives at; `None` = a new entry).
+        let target = if back {
+            Some((self.history[self.cur - 1].clone(), Some(self.cur - 1)))
+        } else if forward {
+            Some((self.history[self.cur + 1].clone(), Some(self.cur + 1)))
+        } else if pressed(Key::F5) {
+            reload = true;
+            Some((self.history[self.cur].clone(), Some(self.cur)))
+        } else if prevented {
+            None
+        } else if clicked && self.drag.is_none() {
+            hover.map(|u| (u.clone(), None))
+        } else if enter {
+            // Enter on a focused link is a click on it.
+            let link = self.state.focus.and_then(|n| link_of(&self.info, n));
+            link.map(|u| (u.clone(), None))
+        } else {
+            None
+        };
+        if let Some((url, idx)) = target {
+            // Same document: scroll only. A clicked link needs a fragment for
+            // that; without one it reloads, as in browsers.
+            let same = !reload
+                && same_document(&url, &self.history[self.cur])
+                && (idx.is_some() || url.fragment().is_some());
+            match if same {
+                Ok(None)
+            } else {
+                (self.load)(&url).map(Some)
+            } {
+                Ok(d) => {
+                    if let Some(d) = d {
+                        self.doc = d;
+                        self.elapsed = 0.0;
+                        // Load time is not script time.
+                        tick = 0.0;
+                        self.scroll = 0.0;
+                        self.rendered_w = 0;
+                        // The old document's nodes mean nothing in the new one.
+                        self.info.hit.clear();
+                        self.state = Interaction::default();
+                        self.applied = self.state;
+                    }
+                    self.jump = Some(url.fragment().unwrap_or("").to_string());
+                    if let Some(i) = idx {
+                        self.cur = i;
+                    } else if self.history[self.cur] != url {
+                        self.history.truncate(self.cur + 1);
+                        self.history.push(url);
+                        self.cur += 1;
+                    }
+                    let fragment = self.history[self.cur].fragment().unwrap_or("");
+                    self.state.target = self.doc.fragment_target(fragment);
+                }
+                // A broken link keeps the current page.
+                Err(e) => eprintln!("starfish: {e}"),
+            }
+        }
+
+        // Typed text goes to the focused element; Alt+key is a shortcut, not
+        // text.
+        let typed = &input.text;
+        let backspace = pressed(Key::Backspace);
+        // The focused element took the Space key, so it must not scroll.
+        let mut space_used = false;
+        // shortcut: the shell cannot tell a text control from other focused
+        // elements, so every focused element is offered the text and only
+        // Space is kept from scrolling (arrows / Home / End still scroll, and
+        // Enter in a `<textarea>` clicks instead of inserting a newline); add
+        // an "is text control" query to `Doc` when that matters.
+        // shortcut: one `keydown` per frame of typing, without the key; fire
+        // it per key (plus `keyup`) when `KeyboardEvent` carries one.
+        let editing = !alt && (backspace || !typed.is_empty());
+        if let Some(f) = self.state.focus.filter(|_| editing) {
+            let (prevented, changed) = self.doc.event(f, "keydown");
+            mutated |= changed;
+            if !prevented {
+                let mut edited = !typed.is_empty() && self.doc.insert_text(f, typed);
+                edited |= backspace && self.doc.delete_backward(f);
+                if edited {
+                    self.doc.event(f, "input");
+                    space_used = typed.contains(' ');
+                } else if typed == " " {
+                    // Space activates a focused checkbox / radio.
+                    // shortcut: no `click` event is fired for it (a focused
+                    // link would get one too); fire it once the shell knows
+                    // the element is a button-like control.
+                    space_used = activate(&mut self.doc, f);
+                }
+                mutated |= edited || space_used;
+            }
+        }
+        mutated |= self.doc.advance(tick);
+
+        // shortcut: a width change or animation frame redoes style → layout →
+        // paint for the whole page synchronously; upgrade to incremental
+        // relayout/repaint (+ resize debounce) when it lags.
+        // shortcut: on a page with state-dependent rules every hover/active/
+        // focus/target change re-renders the whole page; upgrade to
+        // incremental restyle when pointer movement lags.
+        let mut restyle = mutated;
+        if self.state != self.applied {
+            restyle |= self.doc.set_interaction(self.state);
+            self.applied = self.state;
+        }
+        let mut title = None;
+        if w != self.rendered_w || self.info.animated || restyle {
+            (self.page, self.info) = self.doc.render(w as f32, self.elapsed);
+            if self.rendered_w == 0 {
+                let url = self.history[self.cur].as_str();
+                title = Some(format!(
+                    "{} — starfish",
+                    self.info.title.as_deref().unwrap_or(url)
+                ));
+            }
+            self.rendered_w = w;
+        }
+        // After the render: the anchors come from the page just rendered.
+        if let Some(y) = self
+            .jump
+            .take()
+            .and_then(|f| anchor_y(&self.info.anchors, &f))
+        {
+            self.scroll = y;
+        }
+
+        self.scroll -= input.wheel_y / 10.0 * LINE;
+        if pressed(Key::Down) {
+            self.scroll += LINE;
+        }
+        if pressed(Key::Up) {
+            self.scroll -= LINE;
+        }
+        if pressed(Key::PageDown) || (!space_used && pressed(Key::Space)) {
+            self.scroll += h as f32 * 0.9;
+        }
+        if pressed(Key::PageUp) {
+            self.scroll -= h as f32 * 0.9;
+        }
+        if pressed(Key::Home) {
+            self.scroll = 0.0;
+        }
+        if pressed(Key::End) {
+            self.scroll = f32::MAX;
+        }
+        if let (Some(grab), Some((_, my))) = (self.drag, input.mouse_clamped) {
+            self.scroll = drag_scroll(my, grab, self.page.height(), h);
+        }
+        self.scroll = clamp_scroll(self.scroll, self.page.height(), h);
+
+        blit(&self.page, self.scroll as usize, w, h, &mut self.buf);
+        // Keyboard focus gets a ring from the shell (there is no UA focus
+        // style); a click moves `state.focus` away from `ring` and hides it.
+        if let Some(mut r) = self
+            .ring
+            .filter(|_| self.ring == self.state.focus)
+            .and_then(|n| box_of(&self.info.hit, n))
+        {
+            r.y -= self.scroll.floor();
+            draw_ring(&mut self.buf, w, h, r);
+        }
+        if let Some((tx, ty, tw, th)) = thumb_rect(self.scroll, self.page.height(), w, h) {
+            for row in ty..ty + th {
+                for p in &mut self.buf[row * w + tx..][..tw] {
+                    // 50% of 0x404040 over the pixel.
+                    *p = ((*p >> 1) & 0x007F_7F7F) + 0x0020_2020;
+                }
+            }
+        }
+        Output {
+            frame: &self.buf,
+            title,
+            hand_cursor,
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "shell_tests.rs"]
+mod e2e;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn scroll_clamps_to_page() {
+        assert_eq!(clamp_scroll(-5.0, 1000, 600), 0.0);
+        assert_eq!(clamp_scroll(250.0, 1000, 600), 250.0);
+        assert_eq!(clamp_scroll(f32::MAX, 1000, 600), 400.0);
+        // Page shorter than the window: nothing to scroll.
+        assert_eq!(clamp_scroll(50.0, 300, 600), 0.0);
+    }
+
+    #[test]
+    fn link_hit_test() {
+        let url = |s| Url::parse(s).unwrap();
+        let rect = |x, y| Rect {
+            x,
+            y,
+            width: 50.0,
+            height: 20.0,
+        };
+        let links = [
+            (rect(10.0, 10.0), url("http://a.test/")),
+            (rect(10.0, 900.0), url("http://b.test/")),
+        ];
+        assert_eq!(link_at(&links, 10.0, 10.0), Some(&links[0].1));
+        // Right/bottom edges are exclusive.
+        assert_eq!(link_at(&links, 60.0, 10.0), None);
+        assert_eq!(link_at(&links, 5.0, 15.0), None);
+        // Page-space y: a click at window y=5 scrolled by 900 hits the 2nd link.
+        assert_eq!(link_at(&links, 20.0, 5.0 + 900.0), Some(&links[1].1));
+    }
+
+    #[test]
+    fn node_hit_test() {
+        let rect = |x, y, width, height| Rect {
+            x,
+            y,
+            width,
+            height,
+        };
+        let n = NodeId::from_index;
+        // body ⊃ div ⊃ span, then a sibling box below.
+        let hit = [
+            (rect(0.0, 0.0, 100.0, 100.0), n(1)),
+            (rect(10.0, 10.0, 50.0, 50.0), n(2)),
+            (rect(20.0, 20.0, 10.0, 10.0), n(3)),
+            (rect(0.0, 200.0, 100.0, 20.0), n(4)),
+        ];
+        // Innermost containing box wins.
+        assert_eq!(node_at(&hit, 25.0, 25.0), Some(n(3)));
+        assert_eq!(node_at(&hit, 15.0, 15.0), Some(n(2)));
+        assert_eq!(node_at(&hit, 5.0, 5.0), Some(n(1)));
+        assert_eq!(node_at(&hit, 50.0, 210.0), Some(n(4)));
+        // Left/top edges are inclusive, right/bottom exclusive.
+        assert_eq!(node_at(&hit, 20.0, 20.0), Some(n(3)));
+        assert_eq!(node_at(&hit, 30.0, 25.0), Some(n(2)));
+        assert_eq!(node_at(&hit, 25.0, 30.0), Some(n(2)));
+        assert_eq!(node_at(&hit, 100.0, 50.0), None);
+        // Outside every box.
+        assert_eq!(node_at(&hit, 50.0, 150.0), None);
+        assert_eq!(node_at(&[], 0.0, 0.0), None);
+    }
+
+    #[test]
+    fn ring_is_outside_the_rect_and_clipped() {
+        let (w, h) = (10, 10);
+        let mut buf = vec![0u32; w * h];
+        let r = Rect {
+            x: 4.0,
+            y: 4.0,
+            width: 2.0,
+            height: 2.0,
+        };
+        draw_ring(&mut buf, w, h, r);
+        let ring = 0x0000_66CC;
+        assert_eq!(buf[2 * w + 2], ring); // outer corner
+        assert_eq!(buf[3 * w + 5], ring); // inner ring row
+        assert_eq!(buf[4 * w + 4], 0); // the rect itself is untouched
+        assert_eq!(buf[w + 1], 0); // outside the ring
+                                   // Partly / fully off-screen rects must not panic.
+        let off = |x, y| Rect {
+            x,
+            y,
+            width: 5.0,
+            height: 5.0,
+        };
+        draw_ring(&mut buf, w, h, off(-3.0, 8.0));
+        draw_ring(&mut buf, w, h, off(50.0, -50.0));
+    }
+
+    #[test]
+    fn thumb_geometry() {
+        // Page fits → no thumb.
+        assert_eq!(thumb_rect(0.0, 600, 800, 600), None);
+        // 8px wide at the right edge, proportional height, top at scroll 0.
+        assert_eq!(thumb_rect(0.0, 1200, 800, 600), Some((792, 0, 8, 300)));
+        // Max scroll → flush with the bottom.
+        let (_, y, _, h) = thumb_rect(600.0, 1200, 800, 600).unwrap();
+        assert_eq!(y + h, 600);
+        // Huge page → minimum height.
+        assert_eq!(thumb_rect(0.0, 1_000_000, 800, 600).unwrap().3, 24);
+        // Tiny windows don't overflow.
+        assert_eq!(thumb_rect(50.0, 100, 3, 10), Some((0, 0, 3, 10)));
+        assert_eq!(thumb_rect(0.0, 100, 0, 0), Some((0, 0, 0, 0)));
+    }
+
+    #[test]
+    fn anchor_lookup() {
+        let anchors = [
+            ("sec".to_string(), 300.0),
+            ("sec".to_string(), 900.0),
+            ("top".to_string(), 50.0),
+        ];
+        // First match wins.
+        assert_eq!(anchor_y(&anchors, "sec"), Some(300.0));
+        // A real `top` anchor beats the fallback.
+        assert_eq!(anchor_y(&anchors, "top"), Some(50.0));
+        assert_eq!(anchor_y(&anchors, ""), Some(0.0));
+        assert_eq!(anchor_y(&anchors[..2], "top"), Some(0.0));
+        assert_eq!(anchor_y(&anchors, "nope"), None);
+    }
+
+    #[test]
+    fn scroll_into_view_cases() {
+        // Fully visible (edges included) → unchanged.
+        assert_eq!(scroll_into_view(100.0, 100.0, 20.0, 600), 100.0);
+        assert_eq!(scroll_into_view(100.0, 680.0, 20.0, 600), 100.0);
+        // Starts above → top-aligned.
+        assert_eq!(scroll_into_view(100.0, 90.0, 20.0, 600), 90.0);
+        // Ends below → bottom-aligned.
+        assert_eq!(scroll_into_view(100.0, 690.0, 20.0, 600), 110.0);
+        // Taller than the window → top-aligned, from either side.
+        assert_eq!(scroll_into_view(0.0, 300.0, 900.0, 600), 300.0);
+        assert_eq!(scroll_into_view(500.0, 300.0, 900.0, 600), 300.0);
+    }
+
+    #[test]
+    fn focused_link_lookup() {
+        let rect = |y| Rect {
+            x: 10.0,
+            y,
+            width: 50.0,
+            height: 20.0,
+        };
+        let n = NodeId::from_index;
+        let info = PageInfo {
+            links: vec![(rect(100.0), Url::parse("http://b.test/").unwrap())],
+            hit: vec![(rect(10.0), n(1)), (rect(100.0), n(2))],
+            ..PageInfo::default()
+        };
+        assert_eq!(link_of(&info, n(2)), Some(&info.links[0].1));
+        // A focused non-link, and a node without a box.
+        assert_eq!(link_of(&info, n(1)), None);
+        assert_eq!(link_of(&info, n(3)), None);
+    }
+
+    #[test]
+    fn same_document_ignores_fragment() {
+        let same = |a, b| same_document(&Url::parse(a).unwrap(), &Url::parse(b).unwrap());
+        assert!(same("http://a.test/p?q=1#x", "http://a.test/p?q=1"));
+        assert!(same("http://a.test/p#x", "http://a.test/p#y"));
+        assert!(!same("http://a.test/p#x", "http://a.test/q#x"));
+        assert!(!same("http://a.test/p?q=1", "http://a.test/p?q=2"));
+    }
+
+    #[test]
+    fn thumb_drag() {
+        // 1200px page in a 600px window: 300px thumb, 300px track, max scroll 600.
+        assert_eq!(drag_scroll(0.0, 0.0, 1200, 600), 0.0);
+        assert_eq!(drag_scroll(300.0, 0.0, 1200, 600), 600.0);
+        // The grab offset is subtracted; positions off the track clamp.
+        assert_eq!(drag_scroll(170.0, 20.0, 1200, 600), 300.0);
+        assert_eq!(drag_scroll(-50.0, 20.0, 1200, 600), 0.0);
+        assert_eq!(drag_scroll(9999.0, 20.0, 1200, 600), 600.0);
+        // Round trip with `thumb_rect`: holding the thumb still keeps the scroll.
+        for scroll in [0.0, 100.0, 250.0, 600.0] {
+            let (_, y, _, _) = thumb_rect(scroll, 1200, 800, 600).unwrap();
+            assert_eq!(drag_scroll(y as f32 + 7.0, 7.0, 1200, 600), scroll);
+        }
+        // Page fits → nothing to scroll; a thumb filling the window doesn't
+        // divide by zero.
+        assert_eq!(drag_scroll(10.0, 0.0, 300, 600), 0.0);
+        assert_eq!(drag_scroll(0.0, 0.0, 100, 10), 0.0);
+    }
+
+    #[test]
+    fn blit_slices_composites_and_pads() {
+        // 2×3 page: row 0 opaque red, row 1 opaque blue, row 2 transparent.
+        let mut page = Pixmap::new(2, 3).unwrap();
+        page.data_mut()[..16].copy_from_slice(&[
+            255, 0, 0, 255, 255, 0, 0, 255, // red
+            0, 0, 255, 255, 0, 0, 255, 255, // blue
+        ]);
+        let mut buf = Vec::new();
+        // 3×3 window scrolled by one row: blue, transparent→white, past-end→white;
+        // the third column is beyond the page → white.
+        blit(&page, 1, 3, 3, &mut buf);
+        let (b, w) = (0x0000_00FF, 0x00FF_FFFF);
+        assert_eq!(buf, [b, b, w, w, w, w, w, w, w]);
+    }
+}

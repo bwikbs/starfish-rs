@@ -1,6 +1,7 @@
 //! starfish CLI — `starfish render <input.html> -o <out.png> [--width N]`,
 //! or `starfish open <input.html>` to show the page in a window.
 
+mod shell;
 mod window;
 
 use std::process::ExitCode;
@@ -194,7 +195,7 @@ struct WindowDoc {
     at_seconds: f32,
 }
 
-impl window::Doc for WindowDoc {
+impl shell::Doc for WindowDoc {
     fn render(&self, width: f32, seconds: f32) -> (Pixmap, PageInfo) {
         self.page.render(width, self.at_seconds + seconds)
     }
