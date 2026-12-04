@@ -14,6 +14,7 @@ use crate::cache::LayoutCache;
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::{ClearSides, FloatContext, FloatSide};
 use crate::inline::{layout_inline, translate_box};
+use crate::intrinsic::content_widths;
 use crate::measure::{ImageSource, TextMeasurer};
 use starfish_style::{Float, StyledTree};
 
@@ -83,6 +84,24 @@ pub(crate) fn layout_block(
     floats: &mut FloatContext,
     cache: &LayoutCache,
 ) {
+    layout_block_at_width(b, containing, None, styled, doc, m, images, floats, cache);
+}
+
+/// `layout_block` with `fit` (a shrink-to-fit width, E89-M2) in place of the
+/// fill width an auto `width` would take; `min-width` / `max-width` still clamp
+/// it, and margins and padding still resolve against `containing`.
+#[allow(clippy::too_many_arguments)]
+fn layout_block_at_width(
+    b: &mut LayoutBox,
+    containing: Dimensions,
+    fit: Option<f32>,
+    styled: &StyledTree,
+    doc: &Document,
+    m: &dyn TextMeasurer,
+    images: &dyn ImageSource,
+    floats: &mut FloatContext,
+    cache: &LayoutCache,
+) {
     let mut style = style_of(styled, b);
     // E88-M5: a block-level replaced box keeps its replaced used size as a fixed
     // content width / height; the block rules then place it (auto margins
@@ -98,7 +117,7 @@ pub(crate) fn layout_block(
         style.min_height = Length::Auto;
         style.max_height = Length::Auto;
     }
-    calculate_block_width(b, &style, containing);
+    calculate_block_width(b, &style, containing, fit);
     if b.replaced_block {
         // The right margin does not absorb the underflow, so this leaf's margin
         // box stays tight for intrinsic measures (`max_content_right`).
@@ -242,13 +261,14 @@ fn rel_offset(start: &Length, end: &Length, basis: f32) -> f32 {
 }
 
 /// Run block layout on an inline-block sub-box to get its used size (§3.1 Step
-/// A). Its content origin is fixed up later when it's committed to a line.
+/// A). Its content origin is fixed up later when it's committed to a line. An
+/// auto width shrinks to fit (E89-M2; this also wraps a `<ruby>` around its
+/// widest row, E56-M1).
 ///
-/// `layout_block`'s width algorithm absorbs the containing block's underflow
-/// into the right (or auto) margins to fill the line — correct for a block, but
-/// for an *atomic inline* we want a tight margin-box. So we re-resolve the
-/// element's specified horizontal margins (auto → 0) and overwrite the computed
-/// ones, collapsing the spurious fill.
+/// The width algorithm absorbs the containing block's underflow into the right
+/// (or auto) margins — correct for a block, but for an *atomic inline* we want a
+/// tight margin-box. So we re-resolve the element's specified horizontal margins
+/// (auto → 0) and overwrite the computed ones, collapsing the spurious fill.
 pub(crate) fn layout_inline_block(
     b: &mut LayoutBox,
     cb: Dimensions,
@@ -258,80 +278,60 @@ pub(crate) fn layout_inline_block(
     images: &dyn ImageSource,
     cache: &LayoutCache,
 ) {
-    // An inline-block establishes its own BFC: fresh float context (§3.2).
-    let mut local_floats = FloatContext::default();
-    layout_block(b, cb, styled, doc, m, images, &mut local_floats, cache);
     let style = style_of(styled, b);
     let cbw = cb.content.width;
+    let fit = shrink_to_fit(b, &style, cbw, 0.0, styled, doc, m, images, cache);
+    // An inline-block establishes its own BFC: fresh float context (§3.2).
+    let mut local_floats = FloatContext::default();
+    layout_block_at_width(b, cb, fit, styled, doc, m, images, &mut local_floats, cache);
     b.dimensions.margin.left = resolve_or_zero(&style.margin_left, cbw);
     b.dimensions.margin.right = resolve_or_zero(&style.margin_right, cbw);
-    // E56-M1: a `<ruby>` inline-block must SHRINK-TO-FIT around its widest row
-    // (the base content row or the smaller `<rt>` annotation row). The auto-width
-    // inline-block above fills the line, so its two block rows are full-width and
-    // their `text-align:center` floats the annotation to the line's middle. Re-pin
-    // the box width to the measured max-content span of its rows, then re-lay it
-    // out at that tight width so each row re-centers over the column.
-    if doc.tag_name(b.style.node()) == Some("ruby") && matches!(style.width, Length::Auto) {
-        if let Some(span) = ruby_shrink_width(b) {
-            if span > 0.0 && span < b.dimensions.content.width {
-                let tight = Dimensions {
-                    content: Rect {
-                        width: span,
-                        ..cb.content
-                    },
-                    ..cb
-                };
-                let mut tight_floats = FloatContext::default();
-                layout_block(b, tight, styled, doc, m, images, &mut tight_floats, cache);
-                b.dimensions.margin.left = resolve_or_zero(&style.margin_left, cbw);
-                b.dimensions.margin.right = resolve_or_zero(&style.margin_right, cbw);
-            }
-        }
-    }
 }
 
-/// E56-M1: the shrink-to-fit width of the ruby inline-block — the widest of its
-/// rows' intrinsic content widths. Each row's intrinsic width is the span
-/// (rightmost − leftmost leaf-fragment edge) WITHIN that row: because each row's
-/// `text-align` offsets all its fragments by the same amount, `right − left` is
-/// alignment-invariant and equals the row's actual content width. Taking the max
-/// across rows (rather than one global span) avoids one centered row's offset
-/// inflating the measure. `None` if no row has leaf content.
-fn ruby_shrink_width(b: &LayoutBox) -> Option<f32> {
-    fn row_span(b: &LayoutBox, lo: &mut Option<f32>, hi: &mut Option<f32>) {
-        if matches!(
-            b.kind,
-            BoxKind::TextRun
-                | BoxKind::Image
-                | BoxKind::Svg
-                | BoxKind::InlineBlock
-                | BoxKind::FormControl
-                | BoxKind::Media
-                | BoxKind::Canvas
-                | BoxKind::Embed // E61-M2
-        ) {
-            let mb = b.dimensions.margin_box();
-            *lo = Some(lo.map_or(mb.x, |v: f32| v.min(mb.x)));
-            *hi = Some(hi.map_or(mb.x + mb.width, |v: f32| v.max(mb.x + mb.width)));
-        }
-        for c in &b.children {
-            row_span(c, lo, hi);
-        }
+/// E89-M2: the shrink-to-fit content width (CSS 2.1 §10.3.5, §10.3.7, §10.3.9)
+/// of a float, inline-block or abs-pos box `b` with `width: auto`: its content's
+/// `fit(available)`, available = `cbw` − `insets` − its own margins, border and
+/// padding. `None` when the box sizes itself (a definite width, a replaced box,
+/// a table). Leaves `b` laid out at a probe width: lay it out again.
+#[allow(clippy::too_many_arguments)]
+fn shrink_to_fit(
+    b: &mut LayoutBox,
+    s: &ComputedStyle,
+    cbw: f32,
+    insets: f32,
+    styled: &StyledTree,
+    doc: &Document,
+    m: &dyn TextMeasurer,
+    images: &dyn ImageSource,
+    cache: &LayoutCache,
+) -> Option<f32> {
+    // shortcut: a vertical writing mode keeps the fill width; upgrade when
+    // shrink-to-fit is measured along the vertical inline axis.
+    if !matches!(s.width, Length::Auto)
+        || b.replaced_block
+        || matches!(s.display, Display::Table | Display::InlineTable)
+        || s.writing_mode.is_vertical()
+        || (s.aspect_ratio.is_some_and(|r| r > 0.0) && matches!(s.height, Length::Px(_)))
+    {
+        return None;
     }
-    let mut max: Option<f32> = None;
-    for row in &b.children {
-        let (mut lo, mut hi) = (None, None);
-        row_span(row, &mut lo, &mut hi);
-        if let (Some(lo), Some(hi)) = (lo, hi) {
-            let w = hi - lo;
-            max = Some(max.map_or(w, |m: f32| m.max(w)));
-        }
-    }
-    max
+    let edges = s.border_left_width
+        + s.border_right_width
+        + resolve_or_zero(&s.padding_left, cbw)
+        + resolve_or_zero(&s.padding_right, cbw)
+        + resolve_or_zero(&s.margin_left, cbw)
+        + resolve_or_zero(&s.margin_right, cbw);
+    Some(content_widths(b, styled, doc, m, images, cache).fit(cbw - insets - edges))
 }
 
-/// §3.2 width resolution (content-box, no box-sizing).
-fn calculate_block_width(b: &mut LayoutBox, style: &ComputedStyle, containing: Dimensions) {
+/// §3.2 width resolution (content-box, no box-sizing). `fit` replaces the fill
+/// width of an auto `width` (E89-M2 shrink-to-fit).
+fn calculate_block_width(
+    b: &mut LayoutBox,
+    style: &ComputedStyle,
+    containing: Dimensions,
+    fit: Option<f32>,
+) {
     let cb = containing.content.width;
 
     let width = &style.width;
@@ -381,6 +381,7 @@ fn calculate_block_width(b: &mut LayoutBox, style: &ComputedStyle, containing: D
     };
 
     let underflow = cb - total;
+    let fill = fit.unwrap_or(underflow.max(0.0));
 
     let (used_width, used_ml, used_mr) = if width_is_auto {
         // Auto width fills available space; auto margins → 0. Exception
@@ -399,9 +400,9 @@ fn calculate_block_width(b: &mut LayoutBox, style: &ComputedStyle, containing: D
                         + style.border_bottom_width;
                     (content_from_specified(h, style.box_sizing, pb_v) * ratio).max(0.0)
                 }
-                _ => underflow.max(0.0),
+                _ => fill,
             },
-            _ => underflow.max(0.0),
+            _ => fill,
         };
         (w, margin_l.unwrap_or(0.0), margin_r.unwrap_or(0.0))
     } else {
@@ -667,14 +668,15 @@ fn place_float(
     let cb_left = containing.content.x;
     let cb_right = cb_left + containing.content.width;
 
-    // Lay out the float subtree at a provisional origin to fill its dimensions
-    // (width per the normal algorithm; shrink-to-fit ≈ fill available for M2).
+    // Lay out the float subtree at a provisional origin to fill its dimensions;
+    // an auto width shrinks to fit (E89-M2).
+    let cbw = containing.content.width;
+    let fit = shrink_to_fit(child, cstyle, cbw, 0.0, styled, doc, m, images, cache);
     let mut prov = containing;
     prov.content.height = cur_rel_y;
-    layout_block(child, prov, styled, doc, m, images, floats, cache);
+    layout_block_at_width(child, prov, fit, styled, doc, m, images, floats, cache);
     // A block absorbs CB underflow into its right margin to fill the line; a
     // float wants a tight margin-box, so re-pin the specified margins (auto→0).
-    let cbw = containing.content.width;
     child.dimensions.margin.left = resolve_or_zero(&cstyle.margin_left, cbw);
     child.dimensions.margin.right = resolve_or_zero(&cstyle.margin_right, cbw);
 
@@ -857,57 +859,59 @@ fn layout_abs_box(
     let anchor_size_h = anchor_size(s, anchors, true);
 
     // --- width ---
-    // box-sizing + min/max for the abs box's own width (E13-M1). Horizontal
-    // padding+border of the abs box itself.
-    let abs_pb_h = s.border_left_width
-        + s.border_right_width
-        + resolve_or_zero(&s.padding_left, cbw)
-        + resolve_or_zero(&s.padding_right, cbw);
-    let used_w = if let Some(w) = anchor_size_w {
-        w
+    // The content width an auto `width` takes (a definite `width` goes through
+    // the block width rules, box-sizing and min/max included, E13-M1).
+    let auto_w = if anchor_size_w.is_some() {
+        anchor_size_w
+    } else if resolve(&s.width, cbw).is_some() {
+        None
     } else {
-        match resolve(&s.width, cbw) {
-            Some(w) => {
-                let content = content_from_specified(w, s.box_sizing, abs_pb_h);
-                clamp_size(
-                    content,
-                    &s.min_width,
-                    &s.max_width,
-                    cbw,
-                    s.box_sizing,
-                    abs_pb_h,
-                )
+        match (
+            a_left.or(resolve(&s.left, cbw)),
+            a_right.or(resolve(&s.right, cbw)),
+        ) {
+            (Some(l), Some(r)) => {
+                let bpm = s.border_left_width
+                    + s.border_right_width
+                    + resolve_or_zero(&s.padding_left, cbw)
+                    + resolve_or_zero(&s.padding_right, cbw)
+                    + resolve_or_zero(&s.margin_left, cbw)
+                    + resolve_or_zero(&s.margin_right, cbw);
+                Some((cbw - l - r - bpm).max(0.0))
             }
-            None => match (a_left.or(resolve(&s.left, cbw)), a_right.or(resolve(&s.right, cbw))) {
-                (Some(l), Some(r)) => {
-                    let bpm = s.border_left_width
-                        + s.border_right_width
-                        + resolve_or_zero(&s.padding_left, cbw)
-                        + resolve_or_zero(&s.padding_right, cbw)
-                        + resolve_or_zero(&s.margin_left, cbw)
-                        + resolve_or_zero(&s.margin_right, cbw);
-                    (cbw - l - r - bpm).max(0.0)
-                }
-                // shrink-to-fit (M2 approximation: lay out at cbw, take used width).
-                _ => cbw,
-            },
+            // E89-M2: shrink-to-fit (§10.3.7), less the inset that is set.
+            // shortcut: with neither inset set the static position is taken as
+            // the containing block's left edge; upgrade with real static positions.
+            (l, r) => shrink_to_fit(
+                b,
+                s,
+                cbw,
+                l.or(r).unwrap_or(0.0),
+                styled,
+                doc,
+                m,
+                images,
+                cache,
+            ),
         }
     };
 
-    // Lay the box's own block out at the resolved width to fill children/height.
+    // Lay the box's own block out at that width against the real containing
+    // block (percentage margins / padding resolve against it).
     let containing = Dimensions {
         content: Rect {
             x: cb.x,
             y: cb.y,
-            width: used_w,
+            width: cbw,
             height: 0.0,
         },
         ..Dimensions::default()
     };
     let mut local_floats = FloatContext::default(); // abs box is its own BFC
-    layout_block(
+    layout_block_at_width(
         b,
         containing,
+        auto_w,
         styled,
         doc,
         m,
@@ -915,7 +919,9 @@ fn layout_abs_box(
         &mut local_floats,
         cache,
     );
-    b.dimensions.content.width = used_w;
+    // The block rules give the underflow to a margin; insets place this box.
+    b.dimensions.margin.left = resolve_or_zero(&s.margin_left, cbw);
+    b.dimensions.margin.right = resolve_or_zero(&s.margin_right, cbw);
     // E71-M3: `height: anchor-size(...)` forces the content height.
     if let Some(h) = anchor_size_h {
         b.dimensions.content.height = h;
@@ -1098,4 +1104,147 @@ fn position_area_insets(
         AreaBand::Center => left = Some(r.x - cb.x),
     }
     (top, right, bottom, left)
+}
+
+#[cfg(test)]
+mod e89_tests {
+    use crate::boxtree::{BoxKind, BoxStyleRef, LayoutBox};
+    use crate::dimensions::Dimensions;
+    use crate::measure::{NoImages, TextMeasurer};
+    use starfish_css::parse_stylesheet;
+    use starfish_dom::{Document, NodeId};
+    use starfish_html::parse;
+    use starfish_style::style_tree;
+
+    /// 10 px per character for deterministic geometry assertions.
+    struct Fixed;
+    impl TextMeasurer for Fixed {
+        fn measure(&self, text: &str, _font: &crate::FontQuery) -> f32 {
+            text.chars().count() as f32 * 10.0
+        }
+    }
+
+    fn run(html: &str, css: &str, vw: f32) -> (Document, LayoutBox) {
+        let doc = parse(html);
+        let styled = style_tree(&doc, &[parse_stylesheet(css)]);
+        let root = crate::layout(&doc, &styled, vw, &Fixed, &NoImages);
+        (doc, root)
+    }
+
+    fn find_by_id<'a>(doc: &Document, root: &'a LayoutBox, id: &str) -> &'a LayoutBox {
+        let mut stack = vec![doc.root()];
+        let target: NodeId = std::iter::from_fn(|| {
+            let n = stack.pop()?;
+            stack.extend(doc.children(n));
+            Some(n)
+        })
+        .find(|&n| doc.get_attribute(n, "id") == Some(id))
+        .unwrap_or_else(|| panic!("no element with id={id}"));
+
+        fn walk<'a>(b: &'a LayoutBox, target: NodeId) -> Option<&'a LayoutBox> {
+            if b.style == BoxStyleRef::Node(target) && b.kind != BoxKind::LineBox {
+                return Some(b);
+            }
+            b.children.iter().find_map(|c| walk(c, target))
+        }
+        walk(root, target).unwrap_or_else(|| panic!("no layout box for id={id}"))
+    }
+
+    fn dims(doc: &Document, root: &LayoutBox, id: &str) -> Dimensions {
+        find_by_id(doc, root, id).dimensions
+    }
+
+    #[test]
+    fn two_left_floats_sit_side_by_side_at_text_width() {
+        let (doc, root) = run(
+            "<div><div id=a>float A</div><div id=b>float B</div></div>",
+            "body{margin:0} #a,#b{float:left}",
+            500.0,
+        );
+        let a = dims(&doc, &root, "a").margin_box();
+        let b = dims(&doc, &root, "b").margin_box();
+        assert_eq!(a.width, 70.0);
+        assert_eq!(b.width, 70.0);
+        assert_eq!(a.y, b.y, "floats should sit on the same row");
+        assert_eq!(a.x, 0.0);
+        assert_eq!(b.x, 70.0);
+    }
+
+    #[test]
+    fn inline_block_hugs_block_child() {
+        let (doc, root) = run(
+            "<div><span id=ib><div>ib block</div></span> after</div>",
+            "body{margin:0} #ib{display:inline-block}",
+            500.0,
+        );
+        let ib = dims(&doc, &root, "ib");
+        assert_eq!(ib.content.width, 80.0);
+        assert_eq!(ib.margin_box().width, 80.0);
+    }
+
+    #[test]
+    fn abs_pos_right_zero_hugs_text_at_right_edge() {
+        let (doc, root) = run(
+            "<div id=cb><div id=r>abs right</div><div id=f>fixed</div></div>",
+            "body{margin:0} #cb{position:relative;width:400px;height:40px} #r{position:absolute;right:0;top:0} #f{position:fixed;right:10px;top:0}",
+            500.0,
+        );
+        let r = dims(&doc, &root, "r").margin_box();
+        assert_eq!(r.width, 90.0);
+        assert_eq!(r.x, 310.0);
+        assert_eq!(r.x + r.width, 400.0);
+
+        // Fixed positioned box shrinks to fit against viewport width (500px).
+        let f = dims(&doc, &root, "f").margin_box();
+        assert_eq!(f.width, 50.0);
+        assert_eq!(f.x, 440.0);
+    }
+
+    #[test]
+    fn float_with_long_paragraph_fills_line() {
+        let (doc, root) = run(
+            "<div><div id=f>one two three four five six seven eight nine ten</div></div>",
+            "body{margin:0} #f{float:left;padding:0 10px}",
+            200.0,
+        );
+        let f = dims(&doc, &root, "f");
+        // 48 chars = 480px > available (200 - 20 = 180px), so it wraps and fills 180px content.
+        assert_eq!(f.content.width, 180.0);
+        assert_eq!(f.margin_box().width, 200.0);
+    }
+
+    #[test]
+    fn shrink_to_fit_clamps_min_max_and_resolves_percent_edges() {
+        let (doc, root) = run(
+            "<div id=cb>\
+                <div id=minf>hi</div>\
+                <div id=maxf>abcdefghij</div>\
+                <div id=pctf>hi</div>\
+                <div id=deff>hi</div>\
+                <div id=both>hi</div>\
+             </div>",
+            "body{margin:0} #cb{position:relative;width:400px}\
+             #minf{float:left;min-width:100px}\
+             #maxf{float:left;max-width:60px}\
+             #pctf{float:left;padding-left:10%;margin-left:5%}\
+             #deff{float:left;width:50%}\
+             #both{position:absolute;left:20px;right:30px}",
+            400.0,
+        );
+        assert_eq!(dims(&doc, &root, "minf").content.width, 100.0);
+        assert_eq!(dims(&doc, &root, "maxf").content.width, 60.0);
+
+        // Percent padding/margin resolve against real CB width (400px), not probe width.
+        let pctf = dims(&doc, &root, "pctf");
+        assert_eq!(pctf.content.width, 20.0);
+        assert_eq!(pctf.padding.left, 40.0);
+        assert_eq!(pctf.margin.left, 20.0);
+
+        // Definite percentage width stays 50% of 400px.
+        assert_eq!(dims(&doc, &root, "deff").content.width, 200.0);
+
+        // Both left and right set on abs-pos stretches between insets.
+        let both = dims(&doc, &root, "both");
+        assert_eq!(both.content.width, 350.0);
+    }
 }
