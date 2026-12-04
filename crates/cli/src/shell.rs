@@ -714,6 +714,7 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
                     }
                     continue;
                 }
+                HostRequest::PushState { .. } => continue, // E85-M5
                 _ if navigated || self.redirects >= REDIRECTS => continue,
                 HostRequest::Navigate(url) => (url, None, false),
                 HostRequest::Reload => (self.history[self.cur].clone(), Some(self.cur), true),

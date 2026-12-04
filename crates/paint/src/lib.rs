@@ -333,6 +333,14 @@ pub fn render_document_at_prefs(
     render_page_at_prefs(html, base, viewport_width, loader, at_seconds, prefs).0
 }
 
+/// A form submission: the URL to load and, for `method=post`, the request
+/// body as (content type, bytes) (E85).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Submission {
+    pub url: Url,
+    pub post: Option<(String, Vec<u8>)>,
+}
+
 /// Where [`Page::move_caret`] takes the caret (E84).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CaretMove {
@@ -1350,6 +1358,22 @@ impl<'a> Page<'a> {
     /// go through history, move focus) since the last call (E81-M1).
     pub fn take_requests(&mut self) -> Vec<HostRequest> {
         self.session.as_mut().map(|s| s.take_requests()).unwrap_or_default()
+    }
+
+    /// The request a form submission triggered at `node` makes: like
+    /// [`Page::form_submission`] but also for `method=post` forms (E85).
+    pub fn form_request(&self, node: NodeId) -> Option<Submission> {
+        // E85-M4: POST forms.
+        self.form_submission(node).map(|url| Submission { url, post: None })
+    }
+
+    /// The user went back / forward to a same-document history entry (one
+    /// made by `HostRequest::PushState`, or a fragment navigation): update
+    /// `location` and `history.state` (`id` = the entry's state, `None` for
+    /// an entry without one) and fire `popstate` (and `hashchange` when the
+    /// fragment changed). Returns (unused, document changed) (E85).
+    pub fn traverse(&mut self, _url: &Url, _id: Option<u32>) -> (bool, bool) {
+        (false, false) // E85-M6
     }
 
     /// The URL a form submission triggered at `node` loads: `node` is a submit

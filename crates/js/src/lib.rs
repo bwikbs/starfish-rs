@@ -62,6 +62,12 @@ pub enum HostRequest {
     /// `element.focus()` (`Some`) / `element.blur()` on the focused element
     /// (`None`).
     Focus(Option<NodeId>),
+    /// `history.pushState()` / `replaceState()` (and a `location.hash`
+    /// assignment): add (or replace) a session-history entry for `url`
+    /// WITHOUT loading it. `id` names the entry's state object, kept by the
+    /// session; the shell hands it back through `ScriptSession::traverse`
+    /// when the user returns to the entry (E85).
+    PushState { url: Url, replace: bool, id: u32 },
 }
 
 /// What [`run_scripts`] produces. Purely observational in M1.
