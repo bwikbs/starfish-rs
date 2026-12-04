@@ -9,6 +9,7 @@ mod cascade;
 mod computed;
 mod container;
 mod counters;
+mod hints;
 mod interpolate;
 mod matching;
 mod media;
@@ -8701,5 +8702,201 @@ mod tests {
             ComputedStyle::initial().color,
             "non-slotted shadow span not colored by ::slotted"
         );
+    }
+}
+
+#[cfg(test)]
+mod e89_tests {
+    use super::*;
+    use starfish_css::parse_stylesheet;
+    use starfish_html::parse;
+
+    fn style(html: &str, css: &str) -> (Document, StyledTree) {
+        let doc = parse(html);
+        let tree = style_tree(&doc, &[parse_stylesheet(css)]);
+        (doc, tree)
+    }
+
+    /// Every element matching `pick`, in document order.
+    fn all(doc: &Document, pick: impl Fn(NodeId) -> bool) -> Vec<NodeId> {
+        let mut out = Vec::new();
+        let mut stack = vec![doc.root()];
+        while let Some(n) = stack.pop() {
+            if pick(n) {
+                out.push(n);
+            }
+            stack.extend(doc.children(n).into_iter().rev());
+        }
+        out
+    }
+
+    fn id(doc: &Document, id: &str) -> NodeId {
+        all(doc, |n| doc.get_attribute(n, "id") == Some(id))[0]
+    }
+
+    fn rgb(r: u8, g: u8, b: u8) -> Rgba {
+        Rgba { r, g, b, a: 255 }
+    }
+
+    /// E89-M5: Hacker-News-like markup gets its presentational hints.
+    #[test]
+    fn hn_presentational_hints() {
+        let html = "<body text=#333333><table id=main bgcolor=#f6f6ef width=85% border=0 \
+                    cellpadding=4 cellspacing=0 align=center>\
+                    <tr><td id=bar bgcolor=ff6600 height=10>x</td></tr>\
+                    <tr valign=bottom><td id=rank align=right valign=top nowrap width=200>1.</td>\
+                    <td id=row>y</td></tr></table>\
+                    <font id=f color=#828282 face='Verdana, Geneva' size=+1>z</font>\
+                    <table id=b border cellspacing=3 align=right><tr><th id=c align=middle>w</th></tr></table>";
+        let (doc, t) = style(html, "");
+        let s = |i| t.computed(id(&doc, i));
+        assert_eq!(s("main").background_color, rgb(0xf6, 0xf6, 0xef));
+        assert_eq!(s("main").width, Length::Percent(85.0));
+        assert_eq!(s("main").margin_left, Length::Auto);
+        assert_eq!(s("main").margin_right, Length::Auto);
+        assert_eq!(s("main").border_spacing, (0.0, 0.0));
+        assert_eq!(s("main").border_top_width, 0.0, "border=0 draws none");
+        assert_eq!(s("bar").background_color, rgb(0xff, 0x66, 0x00));
+        assert_eq!(s("bar").height, Length::Px(10.0));
+        assert_eq!(s("bar").padding_left, Length::Px(4.0), "table cellpadding");
+        assert_eq!(s("rank").text_align, TextAlign::Right);
+        assert_eq!(s("rank").vertical_align, VerticalAlign::Top);
+        assert_eq!(s("rank").white_space, WhiteSpace::Nowrap);
+        assert_eq!(s("rank").width, Length::Px(200.0));
+        // A row's valign reaches its cells (`td { vertical-align: inherit }`).
+        assert_eq!(s("row").vertical_align, VerticalAlign::Bottom);
+        assert_eq!(s("row").padding_top, Length::Px(4.0));
+        let body = all(&doc, |n| doc.tag_name(n) == Some("body"))[0];
+        assert_eq!(t.computed(body).color, rgb(0x33, 0x33, 0x33));
+        assert_eq!(s("f").color, rgb(0x82, 0x82, 0x82));
+        assert_eq!(s("f").font_family, ["Verdana", "Geneva"]);
+        assert_eq!(s("f").font_size, 18.0, "size=+1 → large");
+        // `<table border>`: the table 1px outset, its cells 1px inset.
+        assert_eq!(s("b").border_top_width, 1.0);
+        assert_eq!(s("b").border_spacing, (3.0, 3.0));
+        assert_eq!(s("b").float, Float::Right);
+        assert_eq!(s("c").border_left_width, 1.0);
+        assert_eq!(s("c").padding_left, Length::Px(0.0));
+        assert_eq!(s("c").text_align, TextAlign::Center);
+    }
+
+    /// Any author rule — even `*`, or one in a layer — and inline style beat a
+    /// hint.
+    #[test]
+    fn author_rule_overrides_hint() {
+        let html = "<table cellpadding=4><tr>\
+                    <td id=a bgcolor=red align=right>x</td>\
+                    <td id=b style='text-align:center' align=right>y</td></tr></table>";
+        let (doc, t) = style(html, "* { background-color: #0000ff } td { padding: 1px }");
+        let a = t.computed(id(&doc, "a"));
+        assert_eq!(a.background_color, rgb(0, 0, 0xff));
+        assert_eq!(a.padding_left, Length::Px(1.0));
+        assert_eq!(
+            a.text_align,
+            TextAlign::Right,
+            "no rule sets it: the hint stays"
+        );
+        assert_eq!(t.computed(id(&doc, "b")).text_align, TextAlign::Center);
+        let (doc, t) = style(html, "@layer x { td { text-align: left } }");
+        assert_eq!(t.computed(id(&doc, "a")).text_align, TextAlign::Left);
+    }
+
+    /// Hints are built per element, outside the match cache: cells differing
+    /// only in `bgcolor` (or in their table's `cellpadding`) keep their own
+    /// values while the cache stays on.
+    #[test]
+    fn hints_do_not_alias_in_the_cascade_cache() {
+        let mut html = String::new();
+        for i in 0..50 {
+            let p = i % 2 * 5;
+            html.push_str(&format!(
+                "<table cellpadding={p}><tr><td class=x bgcolor=#{i:02x}0000>x</td></tr></table>"
+            ));
+        }
+        cascade::CASCADE_MATCH_CALLS.with(|c| c.set(0));
+        let (doc, t) = style(&html, "td.x { color: red }");
+        let calls = cascade::CASCADE_MATCH_CALLS.with(|c| c.get());
+        assert!(calls < 20, "expected cache on (<20 calls), got {calls}");
+        let tds = all(&doc, |n| doc.tag_name(n) == Some("td"));
+        assert_eq!(tds.len(), 50);
+        for (i, td) in tds.into_iter().enumerate() {
+            let s = t.computed(td);
+            assert_eq!(s.background_color, rgb(i as u8, 0, 0));
+            assert_eq!(s.padding_left, Length::Px((i % 2 * 5) as f32));
+        }
+    }
+
+    /// E89-M5: Sibling elements with different presentational attributes and
+    /// cells inside tables with different `border`/`cellpadding` (including
+    /// nested tables) do not alias in the cascade cache while the cache stays on.
+    #[test]
+    fn sibling_hints_and_table_border_do_not_alias_in_cache() {
+        let html = "<div class=box align=left>a</div>\
+                    <div class=box align=right>b</div>\
+                    <div class=box align=center>c</div>\
+                    <font class=fn size=1 color=#ff0000>1</font>\
+                    <font class=fn size=7 color=#00ff00>7</font>\
+                    <table border=2 cellpadding=6><tr>\
+                      <td id=outer class=c>o</td>\
+                      <td><table border=0 cellpadding=1><tr>\
+                        <td id=inner class=c>i</td>\
+                      </tr></table></td>\
+                    </tr></table>\
+                    <table border=0><tr><td id=plain class=c>p</td></tr></table>";
+        cascade::CASCADE_MATCH_CALLS.with(|c| c.set(0));
+        let (doc, t) = style(html, ".box { color: black } .c { color: navy }");
+        let calls = cascade::CASCADE_MATCH_CALLS.with(|c| c.get());
+        // Cache stays ON: repeated tags/classes share selector match results.
+        assert!(calls < 15, "expected cache on (<15 calls), got {calls}");
+
+        let divs = all(&doc, |n| doc.tag_name(n) == Some("div"));
+        assert_eq!(t.computed(divs[0]).text_align, TextAlign::Left);
+        assert_eq!(t.computed(divs[1]).text_align, TextAlign::Right);
+        assert_eq!(t.computed(divs[2]).text_align, TextAlign::Center);
+
+        let fonts = all(&doc, |n| doc.tag_name(n) == Some("font"));
+        assert_eq!(t.computed(fonts[0]).font_size, 10.0);
+        assert_eq!(t.computed(fonts[0]).color, rgb(0xff, 0, 0));
+        assert_eq!(t.computed(fonts[1]).font_size, 48.0);
+        assert_eq!(t.computed(fonts[1]).color, rgb(0, 0xff, 0));
+
+        // Outer cell inherits outer table's border=2 (→ 1px) and cellpadding=6.
+        let outer = t.computed(id(&doc, "outer"));
+        assert_eq!(outer.border_top_width, 1.0);
+        assert_eq!(outer.padding_left, Length::Px(6.0));
+        // Inner cell uses its nearest table (border=0, cellpadding=1), not outer.
+        let inner = t.computed(id(&doc, "inner"));
+        assert_eq!(inner.border_top_width, 0.0);
+        assert_eq!(inner.padding_left, Length::Px(1.0));
+        // Plain table (border=0, no cellpadding) gets neither.
+        let plain = t.computed(id(&doc, "plain"));
+        assert_eq!(plain.border_top_width, 0.0);
+        assert_eq!(plain.padding_left, Length::Px(0.0));
+    }
+
+    /// E89-M5: Additional element-specific hints (`hr`/`col` width,
+    /// `p`/`h1`/`caption` align, `table align=left`, `@layer *` override).
+    #[test]
+    fn extra_element_hints_and_layer_star_override() {
+        let html = "<hr id=hr width=50%>\
+                    <table id=t align=left><colgroup><col id=col width=120></colgroup>\
+                    <caption id=cap align=right>c</caption></table>\
+                    <p id=p align=justify>p</p>\
+                    <h1 id=h align=center>h</h1>";
+        let (doc, t) = style(html, "");
+        let s = |i| t.computed(id(&doc, i));
+        assert_eq!(s("hr").width, Length::Percent(50.0));
+        assert_eq!(s("t").float, Float::Left);
+        assert_eq!(s("col").width, Length::Px(120.0));
+        assert_eq!(s("cap").text_align, TextAlign::Right);
+        assert_eq!(s("p").text_align, TextAlign::Justify);
+        assert_eq!(s("h").text_align, TextAlign::Center);
+
+        // Even a zero-specificity `*` rule in the first `@layer` beats a hint.
+        let (doc, t) = style(
+            "<p id=p align=right>x</p>",
+            "@layer base { * { text-align: left } }",
+        );
+        assert_eq!(t.computed(id(&doc, "p")).text_align, TextAlign::Left);
     }
 }

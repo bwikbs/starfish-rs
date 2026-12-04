@@ -542,6 +542,26 @@ pub(crate) fn cascade(
     let mut matched: Vec<MatchedDecl> = Vec::new();
     let mut source_order = 0usize;
 
+    // E89-M5: HTML presentational hints — author declarations with zero
+    // specificity, in the lowest layer and first in source order, so every
+    // author rule (layered or not) and the inline style beat them. Built per
+    // element outside the match cache, so attributes never alias in it.
+    let hint_sheet = crate::hints::hint_css(doc, element)
+        .map(|css| starfish_css::parse_stylesheet(&format!("*{{{css}}}")));
+    if let Some(rule) = hint_sheet.as_ref().and_then(|s| s.rules.first()) {
+        for decl in &rule.declarations {
+            matched.push(MatchedDecl {
+                origin: Origin::Author,
+                inline: false,
+                layer: 0,
+                specificity: Specificity { a: 0, b: 0, c: 0 },
+                source_order,
+                declaration: decl,
+            });
+            source_order += 1;
+        }
+    }
+
     // Rebuild the `MatchedDecl` list from `per_rule` zipped with the rules in
     // the SAME order `compute_matches` used, preserving the per-rule
     // source_order increments so the downstream sort tiebreak is identical.
