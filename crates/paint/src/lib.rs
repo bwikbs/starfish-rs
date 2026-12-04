@@ -511,11 +511,12 @@ struct HitWalk<'a> {
 
 impl HitWalk<'_> {
     /// Record `b`; returns the space of its content, `None` when not painted.
-    fn enter(&mut self, b: &LayoutBox, sp: Space) -> Option<Space> {
-        if display::backface_culled(b, self.styled) {
+    /// `own`: `b` applies its element's effects (`display::owns_effects`).
+    fn enter(&mut self, b: &LayoutBox, sp: Space, own: bool) -> Option<Space> {
+        if own && display::backface_culled(b, self.styled) {
             return None;
         }
-        let sp = sp.of(b, self.styled);
+        let sp = if own { sp.of(b, self.styled) } else { sp };
         let node = b.style.node();
         let hidden = display::hidden(b, self.styled); // E83-M3
         if Some(node) == self.focus && matches!(b.kind(), BoxKind::FormControl) && !hidden {
@@ -536,19 +537,23 @@ impl HitWalk<'_> {
                 }
             }
         }
-        Some(sp.inside(b, self.styled, self.doc))
+        Some(if own {
+            sp.inside(b, self.styled, self.doc)
+        } else {
+            sp
+        })
     }
 
     /// `display::paint_subtree` (`confined`) / `paint_positioned_noncontext`
     /// (not: its positioned descendants are entries of the enclosing context).
     fn subtree(&mut self, b: &LayoutBox, sp: Space, confined: bool) {
-        let Some(inner) = self.enter(b, sp) else {
+        let Some(inner) = self.enter(b, sp, true) else {
             return;
         };
         let start = self.hit.len();
         let (mut floats, mut positioned) = (Vec::new(), Vec::new());
         for c in &b.children {
-            self.inflow(c, inner, &mut floats, &mut positioned);
+            self.inflow(c, b, inner, &mut floats, &mut positioned);
         }
         for f in floats {
             self.subtree(f, inner, true);
@@ -577,6 +582,7 @@ impl HitWalk<'_> {
     fn inflow<'b>(
         &mut self,
         b: &'b LayoutBox,
+        parent: &LayoutBox,
         sp: Space,
         floats: &mut Vec<&'b LayoutBox>,
         positioned: &mut Vec<&'b LayoutBox>,
@@ -585,11 +591,11 @@ impl HitWalk<'_> {
             display::Role::Float => floats.push(b),
             display::Role::Positioned => positioned.push(b),
             display::Role::InFlow => {
-                let Some(inner) = self.enter(b, sp) else {
+                let Some(inner) = self.enter(b, sp, display::owns_effects(b, parent)) else {
                     return;
                 };
                 for c in &b.children {
-                    self.inflow(c, inner, floats, positioned);
+                    self.inflow(c, b, inner, floats, positioned);
                 }
             }
         }
@@ -5523,6 +5529,62 @@ mod e90_tests {
         assert_eq!(
             page.render(200.0, 0.0).1.links[0].1.as_str(),
             "http://site.test/dir/next.html"
+        );
+    }
+
+    #[test]
+    fn svg_background_image_paints() {
+        // E90-M8: `background-image: url(x.svg)` paints the SVG (HN's vote arrows).
+        let dir = std::env::temp_dir().join(format!("e90-svg-bg-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("t.svg"),
+            r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"><rect width="4" height="4" fill="red"/></svg>"#,
+        )
+        .unwrap();
+        let html = "<body style=margin:0><div style='width:20px;height:20px;\
+            background-image:url(t.svg);background-repeat:no-repeat;background-size:10px'></div>";
+        let base = starfish_net::file_url_from_path(&dir.join("p.html")).unwrap();
+        let pm = render_document(html, &base, 50.0, &starfish_net::RouterLoader::new());
+        let _ = std::fs::remove_dir_all(&dir);
+        let at = |x, y| {
+            let c = pm.pixel(x, y).unwrap();
+            (c.red(), c.green(), c.blue())
+        };
+        assert_eq!(at(5, 5), (255, 0, 0), "tile scaled to 10px");
+        assert_eq!(at(15, 15), (255, 255, 255), "no-repeat");
+    }
+
+    #[test]
+    fn block_effects_apply_once_to_its_text() {
+        // E90-M8: line / text boxes borrow their block's style ref; the block's
+        // transform and opacity were applied again per box (text moved 3×, faded
+        // to 1/8).
+        let html = "<body style='margin:0;font-size:40px'>\
+            <div style='transform:translateX(100px)'>I</div><div style='opacity:0.5'>W</div>";
+        let pm = render_document(html, &doc_url(), 300.0, &starfish_net::RouterLoader::new());
+        let band = |y0: u32, y1: u32| {
+            let mut ink = Vec::new();
+            for y in y0..y1 {
+                for x in 0..300 {
+                    let r = pm.pixel(x, y).unwrap().red();
+                    if r < 250 {
+                        ink.push((r, x));
+                    }
+                }
+            }
+            ink
+        };
+        let moved = band(0, 40);
+        let left = moved.iter().map(|&(_, x)| x).min().unwrap();
+        assert!(
+            (100..120).contains(&left),
+            "translated once: ink starts at {left}"
+        );
+        let darkest = band(48, 90).iter().map(|&(r, _)| r).min().unwrap();
+        assert!(
+            (110..150).contains(&darkest),
+            "opacity once: darkest {darkest}"
         );
     }
 }

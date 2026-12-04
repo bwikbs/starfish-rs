@@ -2,23 +2,22 @@
 
 이 문서는 이 저장소 작업을 이어받는 에이전트를 위한 것입니다. 맨 위부터 읽으면
 "지금 어디까지 했고, 다음에 무엇을 어떻게 하며, 무엇을 지켜야 하는지"를 알 수
-있게 정리했습니다. 최근 완료된 에픽의 계획과 통합 기록은 `docs/ROADMAP-epic89.md`에
+있게 정리했습니다. 최근 완료된 에픽의 계획과 통합 기록은 `docs/ROADMAP-epic90.md`에
 있습니다.
 
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 커밋: `0ca8de3 E89-M7: integration — lazy-clone intrinsic probe, float CB fix, bench, roadmap`.
-- **Epic 1–89 완료.** 최근 작업:
-  - Epic 86: HTTPS·쿠키·리다이렉트
+- 마지막 기능 커밋: 이 문서를 갱신한 `E90-M8: integration — …` 커밋.
+- **Epic 1–90 완료.** 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
-- 현재 진행 중인 에픽은 없으며, 이전 미완성 worktree와 WIP 패치도 모두 정리되었습니다.
-  다음 작업은 사용자 지시에 따라 **Epic 90**을 계획하거나 §5 백로그에서 선정합니다.
-- Epic 89 직전에 별도 커밋으로 고친 것:
-  - `260e54d`: `@media (min-width: 30em)`의 em/rem 단위.
-  - `f92b4aa`: `overflow` 클립 합성을 클립 영역으로 한정.
+  - Epic 90: 세로 flex의 불확정 크기(sticky footer), 블록-인-인라인 분할, 흐름 밖·퍼센트 크기 대체 요소/폼 컨트롤,
+    quirks 모드, 페인트 레이어 영역 한정, 하위 리소스 병렬 prefetch·`<base href>`, `font-size` 키워드,
+    SVG 배경 이미지, 요소 효과(transform/opacity/clip)를 줄·텍스트 상자에 중복 적용하던 버그
+- 현재 진행 중인 에픽은 없으며, worktree와 WIP 패치도 모두 정리되었습니다.
+  다음 작업은 사용자 지시에 따라 **Epic 91**을 계획하거나 §5 백로그에서 선정합니다.
 
 ## 1. 프로젝트와 빌드
 
@@ -130,33 +129,34 @@ cargo build --release
   # 프레임당 ms = (c - a) / 300 * 1000
   ```
 
-## 4. Epic 89 완료 요약
+## 4. Epic 90 완료 요약
 
-상세 내용은 `docs/ROADMAP-epic89.md`에 있습니다.
+상세 내용은 `docs/ROADMAP-epic90.md`에 있습니다. (Epic 89는 `docs/ROADMAP-epic89.md`.)
 
-### 4.1 커밋 내역 (`11c2099` → `0ca8de3`)
+### 4.1 커밋 내역 (`9adcdb7` → M8)
 
 | 커밋 | 마일스톤 | 요약 |
 |------|---------|------|
-| `11c2099` | E89-M1 | 계획 + `layout/src/intrinsic.rs`(`content_widths`), `style::VerticalAlign` |
-| `62586ed` | E89-M2 | float, inline-block, 절대/고정 위치 상자 shrink-to-fit, ruby 특수 처리 제거 (`block.rs`) |
-| `2d593aa` | E89-M3 | flex/grid 인라인 자식 블록화, `flex-basis: auto` max-content, 자동 최소 크기 (`boxtree.rs`, `flex.rs`) |
-| `1e8aac9` | E89-M4 | 표 셀 고유 폭(`content_widths`), 열별 min/max 자동 표 레이아웃, 셀 `vertical-align` (`table.rs`) |
-| `85a376c` | E89-M5 | HTML 표현 속성 힌트 (`hints.rs`, `cascade.rs`, 캐시 정합성 테스트) |
-| `8f72d43` | E89-M6 | 인라인 줄 레이아웃 CSS 2.1 `vertical-align` 및 인라인 장식 연동 (`inline.rs`) |
-| `0ca8de3` | E89-M7 | 통합: 지연 클론 프로브, `replaced_block` 고유 폭, float 컨테이닝 블록 버그 수정, `BENCH.md` 갱신 |
+| `9adcdb7` | E90-M1 | 계획 + `font-size` longhand 키워드 (`style/properties.rs` `font_size_of`) |
+| `41938e0` | E90-M2 | 높이 auto 세로 flex: 퍼센트 basis → content, 항목 자동 최소 높이, `min/max-height`로 제한한 주축 크기 (`flex.rs`) |
+| `d735188` | E90-M3 | 블록-인-인라인 분할 `push_split`, 분할 조각의 장식 가장자리 `split_edges` (`boxtree.rs`, `inline.rs`) |
+| `176c7b8` | E90-M4 | 흐름 밖 대체 요소/폼 컨트롤, abs-pos 퍼센트 크기, 흐름 안 퍼센트 높이 → auto (`boxtree.rs`, `block.rs`, `inline.rs`) |
+| `1263c36` | E90-M5 | doctype → 문서 모드, quirks `<p><table>`, quirks UA 표 규칙 (`html`, `dom`, `style`) |
+| `a9e1ed9` | E90-M6 | 레이어 픽스맵 풀 재사용 + 그린 영역만 합성·지우기 (`raster.rs`) |
+| `fc4334f` | E90-M7 | `ResourceLoader::prefetch`/`fetch_many`, 스레드 6개 병렬 fetch, `<base href>` (`net`, `paint/lib.rs`) |
+| M8 | E90-M8 | 통합: 아래 §4.2, `docs/examples/e90.html`, `BENCH.md` |
 
-### 4.2 통합(M7)에서 발견해 수정한 것
+### 4.2 통합(M8)에서 발견해 수정한 것
 
-- `intrinsic::content_widths`: 라이브 `LayoutBox`를 제자리에서 폭 0으로 탐침하면
-  `inline::collect_stale_line`이 줄 경계 공백과 `InlineBox` 가장자리를 잃어버리는 문제가 있어,
-  캐시 미스 시 지연 클론을 탐침하도록 수정했습니다. 또한 `replaced_block`에 대해
-  `b.dimensions.content.width`를 반환하도록 보완했습니다.
-- `block::layout_block_children`: `place_float`, `clear`, `flow-root` 플로트 포함 계산이
-  자신의 콘텐츠 영역(`d`) 대신 부모의 컨테이닝 블록(`containing`)을 넘기던 기존 버그를 수정했습니다.
-- `docs/examples/e89.html`: `<p>` 안의 `<div>`로 인해 HTML5 파서가 `<p>`를 조기 닫던 마크업을 `<div>`로 수정했습니다.
-- `#[allow(dead_code)]` 및 미사용 `MeasureKind::TableCellWidth`를 제거하고,
-  `measure_cache_dedupes_multipass` 기대값을 18 → 27 (셀당 `MaxContent` + `MinContent` + `TableCellHeight`)로 갱신했습니다.
+- **요소 효과 중복 적용** (`display.rs` `collect_inflow` / `owns_effects`, `lib.rs` `HitWalk`): 줄·익명·텍스트 상자는
+  블록의 스타일 참조를 빌리므로 블록의 `transform`·opacity/filter 레이어·`clip-path`·overflow 클립·스크롤 오프셋이
+  상자마다 다시 적용됐습니다(`translateX(100px)` 블록의 글자가 300 px 이동, `opacity:.5` 글자가 1/8로 흐려짐).
+  부모와 같은 스타일 참조를 빌린 상자는 효과를 건너뜁니다(인라인 상자 조각 아래는 E88-M3대로 내용이 적용).
+- **SVG 배경 이미지** (`display.rs` `emit_bg_image`): `url(x.svg)` 배경이 그려지지 않던 것을 인라인 SVG 페인터로
+  타일마다 그리도록 했습니다(HN 투표 화살표). 이를 위해 배경 경로에 `styled`/`fonts`를 넘깁니다.
+- **인라인 부모 안의 블록 대체 요소** (`boxtree.rs` `replaced_box`): `<a><img style=display:block>`가 분할되어
+  별도 줄에 놓입니다. 절대 위치/float인 경우는 여전히 줄 안에 남습니다(§5).
+- `layout/src/lib.rs` `inline_img_stays_on_a_line`: 블록-인-인라인 미구현을 전제로 한 기대값을 갱신했습니다.
 
 ### 4.3 재현 자료 및 참고 수치
 
@@ -166,6 +166,7 @@ cargo build --release
 mkdir -p hn && cd hn
 curl -s https://news.ycombinator.com -o hn.html
 curl -s https://news.ycombinator.com/news.css -o news.css
+curl -s https://news.ycombinator.com/triangle.svg -o triangle.svg
 python3 -c "import re;s=open('hn.html').read();open('local.html','w').write(re.sub(r'href=\"news.css[^\"]*\"','href=\"news.css\"',s))"
 cd .. && mkdir -p rl && cd rl
 curl -sL https://www.rust-lang.org -o index.html
@@ -173,46 +174,52 @@ for f in $(grep -o '/static/styles/[^"]*\.css' index.html); do curl -sL "https:/
 python3 -c "import re;s=open('index.html').read();s=re.sub(r'href=\"/static/styles/([^\"]+)\"',r'href=\"\1\"',s);s=s.replace('src=\"/static/images/','src=\"https://www.rust-lang.org/static/images/');open('local.html','w').write(s)"
 ```
 
-**참고 수치** (Epic 89 이후 릴리스, `--frames 20`, width 800):
+Wikipedia 사본은 `docs/ROADMAP-epic90.md` "Test pages"에 있습니다. 요소 위치는
+`<script>console.log(el.getBoundingClientRect().top)</script>`를 붙여 `render`의 `[console]` 출력으로 읽습니다.
+
+**참고 수치** (Epic 90 이후 릴리스, width 800, 전체 표는 `docs/BENCH.md`):
 
 | 페이지 | 프레임당 렌더 (median) |
 |--------|------------------------|
 | `docs/examples/demo.html` | 0.4 ms |
-| `docs/examples/e79.html` | 0.7 ms |
-| `docs/examples/e81.html` | 0.8 ms |
-| `docs/examples/e82.html` | 3.2 ms |
-| `docs/examples/e88.html` | 1.0 ms (첫 렌더 86.1 ms) |
-| `docs/examples/e89.html` | 1.3 ms (첫 렌더 40.4 ms) |
-| HN 로컬 사본 (800×1451) | 49.3 ms (1–30번 기사 제목·힌트·배경 전부 렌더) |
+| `docs/examples/e82.html` | 3.2–3.6 ms (부하에 따라) |
+| `docs/examples/e90.html` | 1.6 ms (첫 렌더 43 ms) |
+| HN 로컬 사본 (800×1469) | 30 ms (이전 53 ms) |
+| `overflow:hidden` div 60개 | 3.8 ms (이전 100 ms) |
+| HN 원격 `render` 벽시계 | 1.45 s (이전 1.62 s, 문서 자체가 약 0.7 s) |
 
-## 5. Epic 90+ 백로그 (조사된 것)
+## 5. Epic 91+ 백로그 (조사된 것)
 
-- **페인트:** 클립·opacity·transform·clip-path 레이어가 여전히 **페이지 전체 크기
-  픽스맵**을 할당합니다. 합성은 `f92b4aa`에서 클립 영역으로 줄였지만 할당 비용이 남아,
-  `overflow:hidden` div 60개가 프레임당 약 100 ms입니다. 레이어를 경계 크기로 할당하거나,
-  내용이 넘치지 않는 클립을 생략하는 방안이 있습니다.
-- **네트워크:** 하위 리소스(이미지·CSS·JS)를 순차로 받습니다. HN 원격 렌더 2.1 s vs 로컬 0.7 s.
-- **스타일 / 힌트:**
-  - `font-size` longhand 키워드(`x-small`…`xxx-large`)가 지원되지 않습니다(현재 `hints.rs`는 px 값으로 우회).
-  - `hints.rs`가 힌트 있는 요소마다 작은 스타일시트(`*{...}`)를 파싱합니다. 직접 선언을 생성하면 HN 등 힌트가 많은 페이지의 프레임 비용을 줄일 수 있습니다.
 - **레이아웃:**
-  - `flex.rs` / `table.rs`에 M3/M4 단계에서 넣어 둔 로컬 `clone()` 우회는 M7에서 `intrinsic::content_widths`가 지연 클론을 하도록 바뀐 뒤 중복이므로 정리할 수 있습니다.
-  - 인라인 요소 안의 블록(`<a><div style="width:10px">`) 분할이 없어 HN 투표 화살표 폭이 0 px로 측정됩니다.
-  - Wikipedia 레이아웃 겹침 및 rust-lang.org 히어로/푸터 겹침(abs/grid/flex 상호작용)을 Epic 89 이후 상태에서 다시 진단해야 합니다.
-- **글꼴:** 페이지마다 `FontDb`를 새로 만듭니다(시스템 글꼴 스캔이 반복됨).
-- **인라인 장식의 한계:**
-  - 가장자리가 별도 줄 항목이어서, 그 앞 공백에서 줄이 끊길 수 있습니다.
-  - 가장자리가 있는 줄에는 bidi/justify가 적용되지 않습니다.
-- **그 밖의 렌더링 결함:**
-  - 한중일 문자만 있는 양쪽 정렬 줄이 한 글자 정도 모자랍니다.
-  - canvas 기울임체에 shear가 적용되지 않습니다.
-  - `pre-line`이 인라인 요소를 가로질러 공백을 잘라냅니다.
-- **기능 후보:** 텍스트 선택/클립보드, `<select>` 드롭다운 UI, 기록 항목별 스크롤 복원,
-  증분 레이아웃.
+  - 인라인 요소 안의 흐름 밖 자식(절대 위치·float)을 인라인 패스가 버립니다: `<span><div style=position:absolute>`가
+    사라지고, `<a>` 안 abs/float 대체 요소는 줄 안에 남습니다(`boxtree.rs` `replaced_box` shortcut).
+  - 블록-인-인라인: 빈 조각을 버려 블록만 감싼 장식 인라인은 가장자리가 없고, `<a><div>` 안 텍스트에 밑줄이 전파되지 않으며,
+    `<li><a><div>`는 마커가 사라집니다(M3 보고).
+  - flex: `flex` shorthand의 생략된 basis가 `0px`(브라우저는 `0%`, `style/properties.rs`); `height:100%` flex 컨테이너가
+    부모의 y 커서 기준으로 풀림(`layout_flex` `explicit_h`); flex로 늘어난 항목의 자식이 확정 높이를 못 봄; 높이가 정해진
+    세로 컨테이너엔 자동 최소 높이 없음; 세로 `flex-wrap` + `max-height` 줄바꿈 없음.
+  - 대체 요소: 높이가 정해진 부모 안의 퍼센트 `height`도 auto로 취급(`inline.rs` shortcut); `calc()` 퍼센트 높이는
+    여전히 폭 기준; abs-pos 대체 요소가 `display.rs` `role()`에서 in-flow로 분류되어 `z-index`·그리기 순서를 무시합니다.
+  - rust-lang.org 상단 내비게이션이 로고와 겹칩니다(미진단).
+  - `flex.rs` / `table.rs`의 로컬 `clone()` 우회(E89-M3/M4)는 지연 클론 프로브 이후 중복이므로 정리할 수 있습니다.
+- **HTML / DOM:** `innerHTML`이 문맥 문서 모드 없이 파싱되어 항상 quirks(`js/src/dom/node.rs`); `document.compatMode`,
+  doctype `publicId` 미노출; `p_in_scope`가 button scope의 표 경계만 봄.
+- **네트워크:** `<script src>`는 `<base>` 대신 문서 URL로 해석(js 크레이트가 URL 하나를 `location`과 공유);
+  prefetch 뒤 하위 리소스 오류가 `LoadError::Network`로 납작해짐; 스크립트가 나중에 넣은 `<base>` 무시.
+- **페인트:** `mix-blend-mode`·`mask-image` 레이어는 여전히 전체 페이지를 필터·합성; SVG mask 내용은 전체 크기 스크래치에
+  그림; SVG 배경 타일은 `background-blend-mode`를 무시하고 타일마다 다시 생성; `viewBox` 없는 SVG 이미지는 크기 조절 안 됨.
+- **스타일 / 힌트:** `hints.rs`가 힌트 있는 요소마다 작은 스타일시트를 파싱합니다(HN 프레임 비용).
+- **글꼴:** 페이지마다 `FontDb`를 새로 만듭니다(시스템 글꼴 스캔 반복).
+- **인라인 장식의 한계:** 가장자리가 별도 줄 항목이라 그 앞 공백에서 줄이 끊길 수 있고, 가장자리가 있는 줄에는
+  bidi/justify가 적용되지 않습니다.
+- **그 밖의 렌더링 결함:** 한중일 문자만 있는 양쪽 정렬 줄이 한 글자 정도 모자람; canvas 기울임체에 shear 없음;
+  `pre-line`이 인라인 요소를 가로질러 공백을 잘라냄.
+- **기능 후보:** 텍스트 선택/클립보드, `<select>` 드롭다운 UI, 기록 항목별 스크롤 복원, 증분 레이아웃.
 
 ## 6. 이 PC에만 있는 것
 
 - 작업 메모리: `~/.claude/projects/-home-bwikbs-workspace-work-lwe-work2-starfish-rs/memory/`.
-- 임시 작업 폴더(`/tmp/claude-1000/...`)에 있는 것들은 재부팅하면 사라질 수 있습니다.
-  - HN·rust-lang 사본, 축소 재현 파일, 이전 비교용 렌더(`before-hn.png`, `before-rl.png`, `before-stf.png`)
-  - `/tmp/after-hn.png`, `/tmp/after-rl.png`, `/tmp/e89-m7-fixed.png`, `/tmp/demo-base.png`
+- 임시 작업 폴더(`/tmp/claude-1000/s/516009643522/scratchpad/`)는 재부팅하면 사라질 수 있습니다.
+  - `hn/`, `rl/`, `wk/`: 실사이트 로컬 사본(HN에는 `triangle.svg` 포함)
+  - `e90before/`: Epic 90 이전 릴리스 바이너리(`starfish`)와 렌더, `e90after/`: 이후 렌더
+  - `demo.png`: `demo.html` 골든 PNG, `ovf2.html`: clip 60개 성능 페이지, `pick.sh`: 체리픽 스크립트

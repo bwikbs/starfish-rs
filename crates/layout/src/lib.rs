@@ -6921,20 +6921,20 @@ mod tests {
 
     #[test]
     fn inline_img_stays_on_a_line() {
-        // Default `display: inline` (auto margins → 0), and a block img inside an
-        // inline `<a>` (block-in-inline not modelled), both stay line content.
+        // Default `display: inline` (auto margins → 0) stays line content; a
+        // block img inside an inline `<a>` is split out of it (E90-M3/M8).
         let (doc, t) = build(
             "<html><body><div id='c'><img src='img' style='margin:auto'></div>\
              <div id='d'><a><img src='img' style='display:block'></a></div></body></html>",
             "body{margin:0} #c,#d{width:600px}",
         );
         let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &StubImages);
-        for id in ["c", "d"] {
+        for (id, inline) in [("c", true), ("d", false)] {
             let div = box_for(&root, find_id(&doc, id)).unwrap();
-            assert_eq!(div.children[0].kind, BoxKind::LineBox);
+            assert_eq!(div.children[0].kind == BoxKind::LineBox, inline);
             let mut imgs = Vec::new();
             collect_kind(div, BoxKind::Image, &mut imgs);
-            assert!(imgs[0].is_inline_level());
+            assert_eq!(imgs[0].is_inline_level(), inline);
             assert_eq!(imgs[0].dimensions.content.x, 0.0);
             assert_eq!(imgs[0].dimensions.content.width, 40.0);
         }

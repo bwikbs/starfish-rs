@@ -48,7 +48,38 @@ at the end of a file you own (not `layout/src/lib.rs`).
 | **E90-M5** | **Quirks mode** (HTML §13.2.6.4.1, §15.3): the tokenizer keeps a doctype's public / system identifiers and force-quirks flag; the tree builder sets the document mode (no doctype, or a legacy public id → quirks; HTML 4.01 Frameset / Transitional with a system id → limited quirks; `<!DOCTYPE html>` → no-quirks) on the `Document`; in quirks mode a `<table>` start tag does not close an open `<p>`, and the style system adds the quirks UA rules: `table { font-weight: initial; font-style: initial; font-variant: initial; font-size: initial; line-height: initial; white-space: initial; text-align: initial }` (no pseudo-classes in the UA sheet — they turn the cascade cache off). | `html` (tokenizer, tree_builder), `dom` (document mode), `style` (ua.rs, lib.rs) | no doctype: `<center><table><tr><td>t` → the cell's `text-align` is `start`; with `<!DOCTYPE html>` it is `center` (tested); `<p><table>` keeps the table inside the `p` in quirks mode only (tested); the cascade-cache tests pass; the Hacker News local copy shows left-aligned titles; `demo.html` PNG byte-identical | ✅ |
 | **E90-M6** | **Bounded paint layers**: clip, clip-path, opacity / filter / blend / mask, transform, background-clip:text and SVG clip / mask layers allocate a pixmap covering only the area they can affect (their bounds ∩ the canvas, transformed for transform layers), not the whole page, and composite only that area. | `paint` (raster.rs, display.rs if a command needs its bounds) | a page of 60 `overflow:hidden` boxes renders ≤ 10 ms per frame in release (≈100 ms on main); every paint test and golden byte-identical; `docs/examples/*.html` renders unchanged (compare e8x / e89 PNGs before / after); Hacker News and `e82.html` not slower | ✅ |
 | **E90-M7** | **Concurrent subresource loading + `<base href>`**: `ResourceLoader::prefetch(&self, urls: &[Url])` (default no-op; forwarded by the `Rc` / `&` impls and `CachingLoader`, which stores the results); `RouterLoader` fetches http(s) URLs concurrently (a few threads, `std::thread::scope`); page load prefetches every `<link rel=stylesheet>`, `<script src>` and `<img src>` before the existing sequential pass, then the stylesheets' `@font-face` / background-image URLs once parsed. `<base href>` (first one, resolved against the document URL) becomes the base for resources, links and forms; `location` stays the document URL. | `net` (loader.rs, router.rs, http.rs, cache.rs), `paint` (lib.rs page load) | a test loader shows the prefetched URLs fetched concurrently and each fetched once (tested); `<base href>` changes where a relative stylesheet / image / link resolves (tested); release `render https://news.ycombinator.com` wall time before / after in the commit message; `demo.html` PNG byte-identical | ✅ |
-| **E90-M8** | **Integration**: Hacker News, rust-lang.org and Wikipedia (local copies) before / after; example page `docs/examples/e90.html`; `docs/BENCH.md` re-measured; `docs/HANDOFF.md` updated. | `cli`, docs | covered by the milestone tests; `render` PNG byte-identical | ⬜ |
+| **E90-M8** | **Integration**: Hacker News, rust-lang.org and Wikipedia (local copies) before / after; example page `docs/examples/e90.html`; `docs/BENCH.md` re-measured; `docs/HANDOFF.md` updated. | `cli`, docs | covered by the milestone tests; `render` PNG byte-identical || ✅ |
+
+## Found and fixed during M8
+
+- **Element effects applied once per box, not per line / text box**
+  (`paint/src/display.rs` `collect_inflow`, `paint/src/lib.rs` `HitWalk`):
+  line, anonymous and text boxes borrow their block's style ref, so a block's
+  `transform`, `opacity` / `filter` layer, `clip-path`, overflow clip and scroll
+  offset were applied again by each of them — text in a
+  `transform: translateX(100px)` block moved 300 px, text in an
+  `opacity: 0.5` block faded to 1/8 (`docs/examples/e5m3.html` drew its labels
+  and background fragments off the boxes). `owns_effects` keeps them on the
+  element's own box; under an inline box fragment the content still applies
+  them (E88-M3).
+- **SVG background images** (`display.rs` `emit_bg_image`):
+  `background-image: url(x.svg)` painted nothing (only `<img src=x.svg>` used
+  the parsed SVG); tiles now go through the inline-SVG painter — Hacker News'
+  vote arrows (M3's done-when needed it).
+- **A block-level replaced child of an inline element** (`<a><img
+  style="display:block">`, logo / card links) is split out of the line like
+  other blocks (`boxtree.rs` `replaced_box`); an abs-pos / floated one still
+  stays on the line (shortcut: the inline pass drops out-of-flow children of
+  inline boxes — also true for non-replaced ones, pre-existing).
+
+## Results
+
+| Page (local copy) | Before Epic 90 | After |
+|-------------------|----------------|-------|
+| Hacker News | titles centred, no vote arrows, 53 ms / frame | titles left, arrows, 30 ms / frame |
+| rust-lang.org | sections drawn over the footer (page 1367 px) | sections stacked above the footer (7117 px) |
+| Wikipedia "Web browser" | ≈700 px blank band, heading at y≈845 | heading at y≈130 |
+| 60 `overflow: hidden` boxes | 100 ms / frame | 3.8 ms / frame |
 
 ## Test pages (not committed — external content)
 

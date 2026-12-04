@@ -611,6 +611,7 @@ fn paint_subtree(
     for child in b.children() {
         collect_inflow(
             child,
+            b,
             styled,
             fonts,
             images,
@@ -823,6 +824,7 @@ fn paint_positioned_noncontext(
     for child in b.children() {
         collect_inflow(
             child,
+            b,
             styled,
             fonts,
             images,
@@ -860,6 +862,7 @@ fn paint_positioned_noncontext(
 #[allow(clippy::too_many_arguments)]
 fn collect_inflow<'a>(
     b: &'a LayoutBox,
+    parent: &LayoutBox,
     styled: &StyledTree,
     fonts: &FontDb,
     images: &ImageStore,
@@ -872,20 +875,25 @@ fn collect_inflow<'a>(
         Role::Float => floats.push(b),
         Role::Positioned => positioned.push(b),
         Role::InFlow => {
+            // E90-M8: a line / anonymous / text box borrowing its container's
+            // style ref is inside the container's effects already — applying
+            // them again tripled a block's transform / opacity. Under an inline
+            // box fragment the content applies them itself (E88-M3).
+            let own = owns_effects(b, parent);
             // E45-M3: skip a backface-visibility:hidden box flipped away from the
             // viewer (det < 0) — the box + its in-flow descendants paint nothing.
-            if backface_culled(b, styled) {
+            if own && backface_culled(b, styled) {
                 return;
             }
             // transform wraps this in-flow box + its in-flow descendants
             // (E5-M3 §3.2), outside any opacity layer. Empty → no bracket.
-            let xform = layer_transform(b, styled);
+            let xform = layer_transform(b, styled).filter(|_| own);
             if let Some(m) = xform {
                 out.push(PaintCmd::PushTransform { matrix: m });
             }
             // backdrop-filter (E21-M3): filter the parent backdrop UNDER this box,
             // so it must be emitted BEFORE the box's own PushLayer. Empty → no cmd.
-            if let Some((rect, filter)) = backdrop_of(b, styled) {
+            if let Some((rect, filter)) = backdrop_of(b, styled).filter(|_| own) {
                 out.push(PaintCmd::ApplyBackdropFilter { rect, filter });
             }
             // opacity < 1 wraps this in-flow box + its in-flow descendants in an
@@ -893,7 +901,7 @@ fn collect_inflow<'a>(
             // into the float/positioned buckets paint outside the bracket — an
             // accepted M5 edge (they are rare under opacity boxes). A `mask`
             // (E21-M3) likewise forces a layer.
-            let layer = layer_effect(b, styled);
+            let layer = layer_effect(b, styled).filter(|_| own);
             if let Some((o, ref filter, blend, ref mask)) = layer {
                 out.push(PaintCmd::PushLayer {
                     opacity: o,
@@ -903,7 +911,7 @@ fn collect_inflow<'a>(
                 });
             }
             // clip-path (E32-M1) clips the whole box (bg/border + content).
-            let cpath = clip_path_of(b, styled);
+            let cpath = clip_path_of(b, styled).filter(|_| own);
             if let Some((shape, bbox)) = &cpath {
                 out.push(PaintCmd::PushClipPath {
                     shape: shape.clone(),
@@ -915,13 +923,13 @@ fn collect_inflow<'a>(
             // box's own bg/border (emit_self) stay unclipped. Out-of-flow
             // descendants re-ordered into the buckets paint outside this clip —
             // the same accepted edge as the opacity bracket above.
-            let clip = clip_of(b, styled);
+            let clip = clip_of(b, styled).filter(|_| own);
             if let Some((rect, radius)) = clip {
                 out.push(PaintCmd::PushClip { rect, radius });
             }
             // E37-M2: translate the clipped content by (-scrollLeft, -scrollTop)
             // inside the content clip. Zero offset → no transform (M1-identical).
-            let scroll = scroll_offset_of(b, styled, doc);
+            let scroll = scroll_offset_of(b, styled, doc).filter(|_| own);
             if let Some((sx, sy)) = scroll {
                 out.push(PaintCmd::PushTransform {
                     matrix: [1.0, 0.0, 0.0, 1.0, -sx, -sy],
@@ -932,7 +940,9 @@ fn collect_inflow<'a>(
             let inline_frag = b.kind() == BoxKind::InlineBox;
             if !inline_frag {
                 for child in b.children() {
-                    collect_inflow(child, styled, fonts, images, doc, out, floats, positioned);
+                    collect_inflow(
+                        child, b, styled, fonts, images, doc, out, floats, positioned,
+                    );
                 }
             }
             if scroll.is_some() {
@@ -944,7 +954,7 @@ fn collect_inflow<'a>(
             // E37-M1: overlay scrollbar painted on top of (and outside) the
             // content clip + M2 content transform, but inside any
             // clip-path/layer/transform bracket.
-            if let Some(cmds) = scrollbar_of(b, styled, doc) {
+            if let Some(cmds) = scrollbar_of(b, styled, doc).filter(|_| own) {
                 out.extend(cmds);
             }
             if cpath.is_some() {
@@ -958,11 +968,20 @@ fn collect_inflow<'a>(
             }
             if inline_frag {
                 for child in b.children() {
-                    collect_inflow(child, styled, fonts, images, doc, out, floats, positioned);
+                    collect_inflow(
+                        child, b, styled, fonts, images, doc, out, floats, positioned,
+                    );
                 }
             }
         }
     }
+}
+
+/// E90-M8: whether in-flow `b` applies its element's effects (transform, layer,
+/// clips, scroll): not when it borrows `parent`'s style ref (line / anonymous /
+/// text boxes of a block), except under an inline box fragment (E88-M3).
+pub(crate) fn owns_effects(b: &LayoutBox, parent: &LayoutBox) -> bool {
+    parent.kind() == BoxKind::InlineBox || b.style != parent.style
 }
 
 /// The (opacity, filter, blend, mask) for a box that needs an offscreen layer —
@@ -1715,10 +1734,10 @@ fn emit_self(
         _ if bg_clip_is_text(b.style(styled).unwrap_or(&ComputedStyle::initial())) => {
             let glyphs = collect_text_clip_glyphs(b, styled, fonts);
             out.push(PaintCmd::PushTextClip { glyphs });
-            emit_box(b, styled, images, out);
+            emit_box(b, styled, fonts, images, out);
             out.push(PaintCmd::PopTextClip);
         }
-        _ => emit_box(b, styled, images, out),
+        _ => emit_box(b, styled, fonts, images, out),
     }
 }
 
@@ -1864,7 +1883,7 @@ fn emit_form_control(
 ) {
     let id = b.style.node();
     let Some(kind) = form_control_kind(doc, id) else {
-        emit_box(b, styled, images, out);
+        emit_box(b, styled, fonts, images, out);
         return;
     };
     // E51-M2: `appearance: none` strips the UA control chrome (tick/dot/dropdown
@@ -1888,7 +1907,7 @@ fn emit_form_control(
                 | FormControl::File
         )
     {
-        emit_box(b, styled, images, out);
+        emit_box(b, styled, fonts, images, out);
         return;
     }
     // E51-M1: `accent-color` (inherited). `None` = `auto` → keep the UA colors.
@@ -2155,7 +2174,7 @@ fn emit_select(
     doc: &Document,
     out: &mut Vec<PaintCmd>,
 ) {
-    emit_box(b, styled, images, out);
+    emit_box(b, styled, fonts, images, out);
 
     let initial = ComputedStyle::initial();
     let style = b.style(styled).unwrap_or(&initial);
@@ -2382,7 +2401,7 @@ fn emit_text_control(
     out: &mut Vec<PaintCmd>,
 ) {
     // Background + border come for free from the box's ComputedStyle.
-    emit_box(b, styled, images, out);
+    emit_box(b, styled, fonts, images, out);
 
     let initial = ComputedStyle::initial();
     let style = b.style(styled).unwrap_or(&initial);
@@ -2699,7 +2718,13 @@ fn emit_input_chrome(b: &LayoutBox, font_size: f32, flavor: TextFlavor, out: &mu
 /// Emit shadow + background + border for an element box. Routes between the
 /// sharp fast path (no rounding → existing 4-edge borders) and the rounded
 /// uniform-border approximation (E2-M5 §5.2).
-fn emit_box(b: &LayoutBox, styled: &StyledTree, images: &ImageStore, out: &mut Vec<PaintCmd>) {
+fn emit_box(
+    b: &LayoutBox,
+    styled: &StyledTree,
+    fonts: &FontDb,
+    images: &ImageStore,
+    out: &mut Vec<PaintCmd>,
+) {
     let Some(style) = b.style(styled) else { return };
     let radius = style.border_radius;
     let bb = b.dimensions().border_box();
@@ -2745,12 +2770,18 @@ fn emit_box(b: &LayoutBox, styled: &StyledTree, images: &ImageStore, out: &mut V
                 inner_radius: irad,
                 color: ring_color,
             });
-            emit_background_at(pb, irad, pad_box, cont_box, style, images, out);
+            emit_background_at(
+                pb, irad, pad_box, cont_box, style, styled, fonts, images, out,
+            );
         } else {
-            emit_background_at(bb, radius, pad_box, cont_box, style, images, out);
+            emit_background_at(
+                bb, radius, pad_box, cont_box, style, styled, fonts, images, out,
+            );
         }
     } else {
-        emit_background_at(bb, radius, pad_box, cont_box, style, images, out);
+        emit_background_at(
+            bb, radius, pad_box, cont_box, style, styled, fonts, images, out,
+        );
         emit_borders(b, styled, out);
     }
 
@@ -3310,6 +3341,8 @@ fn emit_background_at(
     pad_box: Rect,
     cont_box: Rect,
     style: &ComputedStyle,
+    styled: &StyledTree,
+    fonts: &FontDb,
     images: &ImageStore,
     out: &mut Vec<PaintCmd>,
 ) {
@@ -3374,7 +3407,18 @@ fn emit_background_at(
             lrect.y = 0.0;
         }
         emit_one_bg_image(
-            &layer.image, lrect, lrad, rect, pad_box, cont_box, layer, blend, images, out,
+            &layer.image,
+            lrect,
+            lrad,
+            rect,
+            pad_box,
+            cont_box,
+            layer,
+            blend,
+            styled,
+            fonts,
+            images,
+            out,
         );
     }
 
@@ -3407,6 +3451,8 @@ fn emit_one_bg_image(
     cont_box: Rect,
     layer: &BackgroundLayer,
     blend: BlendMode,
+    styled: &StyledTree,
+    fonts: &FontDb,
     images: &ImageStore,
     out: &mut Vec<PaintCmd>,
 ) {
@@ -3443,7 +3489,9 @@ fn emit_one_bg_image(
                 origin_box.x = 0.0;
                 origin_box.y = 0.0;
             }
-            emit_bg_image(lrect, lrad, origin_box, src, layer, blend, images, out)
+            emit_bg_image(
+                lrect, lrad, origin_box, src, layer, blend, styled, fonts, images, out,
+            )
         }
         // E48-M3: `cross-fade(a p, b)` = visually `a*p + b*(1-p)`. MVP "a over b
         // at alpha p": emit `b` at full opacity, then emit `a` wrapped in a
@@ -3451,7 +3499,9 @@ fn emit_one_bg_image(
         // two opaque gradients) `a` source-over `b` at alpha `p` equals
         // `a*p + b*(1-p)` exactly. Both operands recurse through this same emit.
         BgImage::CrossFade { a, b, p } => {
-            emit_one_bg_image(b, lrect, lrad, rect, pad_box, cont_box, layer, blend, images, out);
+            emit_one_bg_image(
+                b, lrect, lrad, rect, pad_box, cont_box, layer, blend, styled, fonts, images, out,
+            );
             out.push(PaintCmd::PushLayer {
                 opacity: p.clamp(0.0, 1.0),
                 filter: Vec::new(),
@@ -3467,6 +3517,8 @@ fn emit_one_bg_image(
                 cont_box,
                 layer,
                 BlendMode::Normal,
+                styled,
+                fonts,
                 images,
                 out,
             );
@@ -3494,11 +3546,18 @@ fn emit_bg_image(
     src: &str,
     layer: &BackgroundLayer,
     blend: BlendMode,
+    styled: &StyledTree,
+    fonts: &FontDb,
     images: &ImageStore,
     out: &mut Vec<PaintCmd>,
 ) {
-    let Some(img) = images.peek(src) else { return };
-    let (iw, ih) = (img.width as f32, img.height as f32);
+    // E90-M8: an SVG image (`url(x.svg)`) tiles through the inline-SVG painter.
+    let svg = images.peek_svg(src);
+    let (iw, ih) = match (images.peek(src), svg) {
+        (Some(img), _) => (img.width as f32, img.height as f32),
+        (None, Some(p)) => p.intrinsic,
+        (None, None) => return,
+    };
     if iw <= 0.0 || ih <= 0.0 {
         return;
     }
@@ -3525,13 +3584,20 @@ fn emit_bg_image(
     let xs = tile_starts(ox, tw, rect.x, rect.width, rep_x);
     for ty in ys {
         for &tx in &xs {
+            let dest = Rect {
+                x: tx,
+                y: ty,
+                width: tw,
+                height: th,
+            };
+            // shortcut: an SVG tile ignores `background-blend-mode` and is
+            // re-emitted per tile; cache a raster tile if a page repeats many.
+            if let Some(p) = svg {
+                emit_svg_into(&p.doc, styled, fonts, images, p.svg_id, dest, out);
+                continue;
+            }
             out.push(PaintCmd::ImageBlit {
-                dest: Rect {
-                    x: tx,
-                    y: ty,
-                    width: tw,
-                    height: th,
-                },
+                dest,
                 src: src.to_string(),
                 src_crop,
                 smooth: false,

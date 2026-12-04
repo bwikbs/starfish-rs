@@ -479,19 +479,23 @@ fn build_node(
 
 /// E88-M5: a leaf replaced box for element `id`, block-level when its
 /// `display` is, or when it floats or is abs/fixed (E90-M4: blockified and
-/// taken out of flow like any box). Children of an inline box stay inline-level.
-// shortcut: block-in-inline is not modelled (the inline pass drops the
-// anonymous block of the inline siblings), so a replaced child of an inline box
-// stays on the line even when out of flow; upgrade when inline layout splits
-// around block children and keeps out-of-flow children (E90-M3).
+/// taken out of flow like any box). An in-flow block-level one inside an inline
+/// box is split out of it (E90-M3 `push_split`).
+// shortcut: the inline pass drops out-of-flow children of an inline box, so a
+// floated / abs-pos replaced child of an inline box stays on the line; upgrade
+// when inline layout keeps out-of-flow children.
 fn replaced_box(kind: BoxKind, id: NodeId, parent: NodeId, styled: &StyledTree) -> LayoutBox {
     let mut b = LayoutBox::new(kind, BoxStyleRef::Node(id));
     b.replaced_block = styled.get(id).is_some_and(|s| {
-        matches!(
-            s.display,
-            Display::Block | Display::Flex | Display::Grid | Display::Table | Display::FlowRoot
-        ) || is_out_of_flow(s)
-    }) && styled.get(parent).map(|s| s.display) != Some(Display::Inline);
+        if is_out_of_flow(s) {
+            styled.get(parent).map(|p| p.display) != Some(Display::Inline)
+        } else {
+            matches!(
+                s.display,
+                Display::Block | Display::Flex | Display::Grid | Display::Table | Display::FlowRoot
+            )
+        }
+    });
     b
 }
 
@@ -1191,6 +1195,17 @@ mod e90_tests {
             let c = style_of(&styled, r).color;
             assert_eq!((c.r, c.g, c.b, c.a), (255, 0, 0, 255));
         }
+    }
+
+    #[test]
+    fn block_replaced_child_of_a_link_is_split_out() {
+        // E90-M8: `<a><img style=display:block>` (logo / card links) leaves the line.
+        let (doc, _, root) = run(
+            "x<a href=#><canvas id=c style='display:block;width:40px;height:40px'></canvas></a>",
+        );
+        let c = boxes(&root, id(&doc, "c"))[0].dimensions.border_box();
+        assert_eq!((c.x, c.width, c.height), (0.0, 40.0, 40.0));
+        assert!(c.y >= word(&root, "x").dimensions.content.height);
     }
 
     #[test]
