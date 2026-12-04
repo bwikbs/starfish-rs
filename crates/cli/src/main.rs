@@ -7,6 +7,14 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use starfish_net::{base_url_from_input, CachingLoader, LoadError, ResourceLoader, RouterLoader};
+use starfish_paint::Url;
+
+/// A fetched document plus the loader (and cache) its resources go through.
+struct Doc {
+    html: String,
+    base: Url,
+    loader: CachingLoader<RouterLoader>,
+}
 
 fn main() -> ExitCode {
     match run(std::env::args().skip(1).collect()) {
@@ -126,53 +134,48 @@ fn run(args: Vec<String>) -> Result<(), String> {
     // `<link href>`/`<img src>` later resolve against this.
     let base = base_url_from_input(&input).map_err(|e| format!("bad input '{input}': {e}"))?;
 
-    // One router handles file:// and http(s):// — for the document AND its
-    // resources (linked CSS/images resolve back through the same loader).
-    let router = match timeout {
-        Some(t) => RouterLoader::with_timeout(t),
-        None => RouterLoader::new(),
+    // Fetch one document. Each document gets its own router + cache: the router
+    // handles file:// and http(s):// for the document AND its resources, the
+    // cache dedupes fetches by URL across re-renders, and a reload (a fresh
+    // `load`) really re-fetches. The document fetch is a cache miss, so its
+    // original error variant (e.g. UnsupportedScheme) is preserved for the
+    // friendly-message mapping.
+    let load = |url: &Url| -> Result<Doc, String> {
+        let loader = CachingLoader::new(match timeout {
+            Some(t) => RouterLoader::with_timeout(t),
+            None => RouterLoader::new(),
+        });
+        let res = match loader.fetch(url) {
+            Ok(res) => res,
+            Err(LoadError::UnsupportedScheme(s)) => {
+                return Err(format!(
+                    "{s}:// URLs are not supported (use file/http/https)"
+                ));
+            }
+            Err(e) => return Err(format!("fetching {url}: {e}")),
+        };
+        Ok(Doc {
+            html: String::from_utf8_lossy(&res.bytes).into_owned(),
+            // Resolve relative sub-resources against the final (post-redirect)
+            // URL so a 302 doesn't drop the page's relative CSS/images.
+            base: res.final_url.unwrap_or_else(|| url.clone()),
+            loader,
+        })
     };
-    // Dedupe document/CSS/image fetches by URL within this render. The document
-    // fetch below is a cache miss, so its original error variant (e.g.
-    // UnsupportedScheme) is preserved for the friendly-message mapping.
-    let loader = CachingLoader::new(router);
-    let (bytes, final_url) = match loader.fetch(&base) {
-        Ok(res) => (res.bytes, res.final_url),
-        Err(LoadError::UnsupportedScheme(s)) => {
-            return Err(format!(
-                "{s}:// URLs are not supported (use file/http/https)"
-            ));
-        }
-        Err(e) => return Err(format!("fetching {input}: {e}")),
-    };
-    let html = String::from_utf8_lossy(&bytes);
-
-    // Resolve relative sub-resources against the final (post-redirect) URL so a
-    // 302 doesn't drop the page's relative CSS/images.
-    let render_base = final_url.as_ref().unwrap_or(&base);
-    let render = |w: f32, seconds: f32| {
-        starfish_paint::render_document_at_prefs(
-            &html,
-            render_base,
+    let render = |d: &Doc, w: f32, seconds: f32| {
+        starfish_paint::render_page_at_prefs(
+            &d.html,
+            &d.base,
             w,
-            &loader,
+            &d.loader,
             at_seconds + seconds,
             prefs,
         )
     };
     let Some(output) = output else {
-        return window::run(
-            &format!("starfish — {input}"),
-            width as usize,
-            height,
-            |w, seconds| window::Frame {
-                pixmap: render(w, seconds),
-                // wired to PageInfo::animated when E75-M2 lands
-                animated: false,
-            },
-        );
+        return window::run(base, width as usize, height, load, render);
     };
-    let pixmap = render(width as f32, 0.0);
+    let pixmap = render(&load(&base)?, width as f32, 0.0).0;
     pixmap
         .save_png(&output)
         .map_err(|e| format!("writing {output}: {e}"))?;

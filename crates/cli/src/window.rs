@@ -3,8 +3,8 @@
 //! The page is rendered once per window width into a full-height `Pixmap`; the
 //! window shows the slice at the current scroll offset.
 
-use minifb::{Key, KeyRepeat, Window, WindowOptions};
-use starfish_paint::Pixmap;
+use minifb::{CursorStyle, Key, KeyRepeat, MouseButton, MouseMode, Window, WindowOptions};
+use starfish_paint::{PageInfo, Pixmap, Rect, Url};
 use std::time::Instant;
 
 /// Pixels scrolled per arrow-key press / wheel notch.
@@ -53,34 +53,41 @@ pub fn thumb_rect(
     Some((win_w - w, y, w, h))
 }
 
-/// One rendered page.
-pub struct Frame {
-    pub pixmap: Pixmap,
-    /// page has CSS animations/transitions → re-render as time advances
-    pub animated: bool,
+/// The link under page-space point (`x`, `y`), if any.
+pub fn link_at(links: &[(Rect, Url)], x: f32, y: f32) -> Option<&Url> {
+    links
+        .iter()
+        .find(|(r, _)| x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height)
+        .map(|(_, u)| u)
 }
 
-/// Open a window and show the page until it is closed (or Esc is pressed).
-/// `render` produces the full page for a given viewport width at a given
-/// number of seconds since the window opened.
-pub fn run(
-    title: &str,
+/// Open a window on `start` and browse until it is closed (or Esc is pressed).
+/// `load` fetches a document; `render` paints it for a viewport width at a
+/// number of seconds since it was loaded. Clicking a link navigates, F5
+/// reloads, Alt+Left goes back.
+pub fn run<D>(
+    start: Url,
     width: usize,
     height: usize,
-    mut render: impl FnMut(f32, f32) -> Frame,
+    mut load: impl FnMut(&Url) -> Result<D, String>,
+    mut render: impl FnMut(&D, f32, f32) -> (Pixmap, PageInfo),
 ) -> Result<(), String> {
+    let mut doc = load(&start)?;
     let opts = WindowOptions {
         resize: true,
         ..WindowOptions::default()
     };
     let mut window =
-        Window::new(title, width, height, opts).map_err(|e| format!("opening window: {e}"))?;
+        Window::new("starfish", width, height, opts).map_err(|e| format!("opening window: {e}"))?;
     window.set_target_fps(60);
 
-    let mut rendered_w = width;
-    let start = Instant::now();
-    let mut frame = render(width as f32, 0.0);
+    let mut history = vec![start];
+    // 0 forces the first loop iteration to render (and set the title).
+    let mut rendered_w = 0;
+    let mut loaded = Instant::now();
+    let (mut page, mut info) = (Pixmap::new(1, 1).unwrap(), PageInfo::default());
     let mut scroll = 0.0f32;
+    let mut was_down = false;
     let mut buf = Vec::new();
 
     while window.is_open() && !window.is_key_down(Key::Escape) {
@@ -89,12 +96,63 @@ pub fn run(
             window.update();
             continue;
         }
+
+        let hover = window
+            .get_mouse_pos(MouseMode::Discard)
+            .and_then(|(x, y)| link_at(&info.links, x, y + scroll));
+        window.set_cursor_style(if hover.is_some() {
+            CursorStyle::ClosedHand
+        } else {
+            CursorStyle::Arrow
+        });
+        let down = window.get_mouse_down(MouseButton::Left);
+        let clicked = down && !was_down;
+        was_down = down;
+        let alt = window.is_key_down(Key::LeftAlt) || window.is_key_down(Key::RightAlt);
+        let back = alt && window.is_key_pressed(Key::Left, KeyRepeat::No) && history.len() > 1;
+        let target = if back {
+            Some(history[history.len() - 2].clone())
+        } else if window.is_key_pressed(Key::F5, KeyRepeat::No) {
+            history.last().cloned()
+        } else if clicked {
+            hover.cloned()
+        } else {
+            None
+        };
+        if let Some(url) = target {
+            // shortcut: a `#fragment` link reloads the page at the top instead
+            // of scrolling to the target; handle same-document navigation when
+            // anchor links matter.
+            match load(&url) {
+                Ok(d) => {
+                    if back {
+                        history.pop();
+                    } else if history.last() != Some(&url) {
+                        history.push(url);
+                    }
+                    doc = d;
+                    loaded = Instant::now();
+                    scroll = 0.0;
+                    rendered_w = 0;
+                }
+                // A broken link keeps the current page.
+                Err(e) => eprintln!("starfish: {e}"),
+            }
+        }
+
         // shortcut: a width change re-runs the whole pipeline (scripts included)
         // synchronously; upgrade to relayout-only + debounce when resize lags.
         // shortcut: an animated page re-runs the full pipeline every frame;
         // upgrade to re-sampling styles only when animations stutter.
-        if w != rendered_w || frame.animated {
-            frame = render(w as f32, start.elapsed().as_secs_f32());
+        if w != rendered_w || info.animated {
+            (page, info) = render(&doc, w as f32, loaded.elapsed().as_secs_f32());
+            if rendered_w == 0 {
+                let url = history.last().unwrap().as_str();
+                window.set_title(&format!(
+                    "{} — starfish",
+                    info.title.as_deref().unwrap_or(url)
+                ));
+            }
             rendered_w = w;
         }
 
@@ -121,10 +179,10 @@ pub fn run(
         if pressed(Key::End) {
             scroll = f32::MAX;
         }
-        scroll = clamp_scroll(scroll, frame.pixmap.height(), h);
+        scroll = clamp_scroll(scroll, page.height(), h);
 
-        blit(&frame.pixmap, scroll as usize, w, h, &mut buf);
-        if let Some((tx, ty, tw, th)) = thumb_rect(scroll, frame.pixmap.height(), w, h) {
+        blit(&page, scroll as usize, w, h, &mut buf);
+        if let Some((tx, ty, tw, th)) = thumb_rect(scroll, page.height(), w, h) {
             for row in ty..ty + th {
                 for p in &mut buf[row * w + tx..][..tw] {
                     // 50% of 0x404040 over the pixel.
@@ -150,6 +208,27 @@ mod tests {
         assert_eq!(clamp_scroll(f32::MAX, 1000, 600), 400.0);
         // Page shorter than the window: nothing to scroll.
         assert_eq!(clamp_scroll(50.0, 300, 600), 0.0);
+    }
+
+    #[test]
+    fn link_hit_test() {
+        let url = |s| Url::parse(s).unwrap();
+        let rect = |x, y| Rect {
+            x,
+            y,
+            width: 50.0,
+            height: 20.0,
+        };
+        let links = [
+            (rect(10.0, 10.0), url("http://a.test/")),
+            (rect(10.0, 900.0), url("http://b.test/")),
+        ];
+        assert_eq!(link_at(&links, 10.0, 10.0), Some(&links[0].1));
+        // Right/bottom edges are exclusive.
+        assert_eq!(link_at(&links, 60.0, 10.0), None);
+        assert_eq!(link_at(&links, 5.0, 15.0), None);
+        // Page-space y: a click at window y=5 scrolled by 900 hits the 2nd link.
+        assert_eq!(link_at(&links, 20.0, 5.0 + 900.0), Some(&links[1].1));
     }
 
     #[test]
