@@ -457,7 +457,9 @@ pub struct Page<'a> {
     author: Vec<Stylesheet>,
     fonts: FontDb,
     base: Url,
-    loader: &'a dyn ResourceLoader,
+    /// Owned or borrowed (`&L` is a loader too): an owning page is `'static`,
+    /// so a window shell can keep it without a self-referential struct (E76-M4).
+    loader: Box<dyn ResourceLoader + 'a>,
     prefs: MediaPrefs,
 }
 
@@ -468,9 +470,11 @@ impl<'a> Page<'a> {
         html: &str,
         base: &Url,
         viewport_width: f32,
-        loader: &'a dyn ResourceLoader,
+        loader: impl ResourceLoader + 'a,
         prefs: MediaPrefs,
     ) -> Page<'a> {
+        let boxed: Box<dyn ResourceLoader + 'a> = Box::new(loader);
+        let loader: &dyn ResourceLoader = &*boxed;
         let mut doc = starfish_html::parse(html);
 
         // E17-M3: snapshot the pre-script DOM so CSS transitions have a `from` style
@@ -502,7 +506,7 @@ impl<'a> Page<'a> {
             author,
             fonts,
             base: base.clone(),
-            loader,
+            loader: boxed,
             prefs,
         }
     }
@@ -515,7 +519,7 @@ impl<'a> Page<'a> {
     // per-frame decoding shows up in profiles.
     pub fn render(&self, viewport_width: f32, at_seconds: f32) -> (Pixmap, PageInfo) {
         let (doc, pre_doc, author, fonts) = (&self.doc, &self.pre_doc, &self.author, &self.fonts);
-        let (base, loader) = (&self.base, self.loader);
+        let (base, loader) = (&self.base, &*self.loader);
         // E13-M3: thread the real render viewport so @media + vw/vh resolve against
         // it (width = viewport_width, height via the deterministic 4:3 ratio).
         // E15-M2: build the render viewport ONCE and share it with decode_images +

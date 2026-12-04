@@ -200,10 +200,9 @@ pub fn run<D>(
             }
         }
 
-        // shortcut: a width change re-runs the whole pipeline (scripts included)
-        // synchronously; upgrade to relayout-only + debounce when resize lags.
-        // shortcut: an animated page re-runs the full pipeline every frame;
-        // upgrade to re-sampling styles only when animations stutter.
+        // shortcut: a width change or animation frame redoes style → layout →
+        // paint for the whole page synchronously; upgrade to incremental
+        // relayout/repaint (+ resize debounce) when it lags.
         if w != rendered_w || info.animated {
             (page, info) = render(&doc, w as f32, loaded.elapsed().as_secs_f32());
             if rendered_w == 0 {

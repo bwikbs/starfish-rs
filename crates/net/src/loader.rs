@@ -87,6 +87,13 @@ pub trait ResourceLoader {
     fn fetch(&self, url: &Url) -> Result<Resource, LoadError>;
 }
 
+/// A borrowed loader is a loader, so owners (`Page`) can take either.
+impl<T: ResourceLoader + ?Sized> ResourceLoader for &T {
+    fn fetch(&self, url: &Url) -> Result<Resource, LoadError> {
+        (**self).fetch(url)
+    }
+}
+
 /// Reads `file://` URLs from the local filesystem. The only loader in M1.
 pub struct LocalLoader;
 

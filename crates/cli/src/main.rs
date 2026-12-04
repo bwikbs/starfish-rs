@@ -7,14 +7,7 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use starfish_net::{base_url_from_input, CachingLoader, LoadError, ResourceLoader, RouterLoader};
-use starfish_paint::Url;
-
-/// A fetched document plus the loader (and cache) its resources go through.
-struct Doc {
-    html: String,
-    base: Url,
-    loader: CachingLoader<RouterLoader>,
-}
+use starfish_paint::{Page, Url};
 
 fn main() -> ExitCode {
     match run(std::env::args().skip(1).collect()) {
@@ -132,15 +125,28 @@ fn run(args: Vec<String>) -> Result<(), String> {
 
     // A path or a `file://`/`http(s)://` URL → the document's base URL. Relative
     // `<link href>`/`<img src>` later resolve against this.
-    let base = base_url_from_input(&input).map_err(|e| format!("bad input '{input}': {e}"))?;
+    // `page.html#sec`: the fragment is not part of the path (unless a file
+    // really is named that).
+    let (path, fragment) = match input.split_once('#') {
+        Some((p, f)) if !std::path::Path::new(&input).exists() => (p, Some(f)),
+        _ => (input.as_str(), None),
+    };
+    let mut base = base_url_from_input(path).map_err(|e| format!("bad input '{input}': {e}"))?;
+    if fragment.is_some() {
+        base.set_fragment(fragment);
+    }
 
-    // Fetch one document. Each document gets its own router + cache: the router
+    // Fetch + load one document (parse, scripts, sheets, fonts — once; the shell
+    // then re-renders the `Page` per resize/animation frame without redoing
+    // them). Each document gets its own router + cache: the router
     // handles file:// and http(s):// for the document AND its resources, the
     // cache dedupes fetches by URL across re-renders, and a reload (a fresh
     // `load`) really re-fetches. The document fetch is a cache miss, so its
     // original error variant (e.g. UnsupportedScheme) is preserved for the
     // friendly-message mapping.
-    let load = |url: &Url| -> Result<Doc, String> {
+    // shortcut: scripts see the initial `--width`, not later window sizes;
+    // re-run/notify them when `resize` events exist.
+    let load = |url: &Url| -> Result<Page<'static>, String> {
         let loader = CachingLoader::new(match timeout {
             Some(t) => RouterLoader::with_timeout(t),
             None => RouterLoader::new(),
@@ -154,24 +160,13 @@ fn run(args: Vec<String>) -> Result<(), String> {
             }
             Err(e) => return Err(format!("fetching {url}: {e}")),
         };
-        Ok(Doc {
-            html: String::from_utf8_lossy(&res.bytes).into_owned(),
-            // Resolve relative sub-resources against the final (post-redirect)
-            // URL so a 302 doesn't drop the page's relative CSS/images.
-            base: res.final_url.unwrap_or_else(|| url.clone()),
-            loader,
-        })
+        // Resolve relative sub-resources against the final (post-redirect)
+        // URL so a 302 doesn't drop the page's relative CSS/images.
+        let base = res.final_url.as_ref().unwrap_or(url);
+        let html = String::from_utf8_lossy(&res.bytes);
+        Ok(Page::load(&html, base, width as f32, loader, prefs))
     };
-    let render = |d: &Doc, w: f32, seconds: f32| {
-        starfish_paint::render_page_at_prefs(
-            &d.html,
-            &d.base,
-            w,
-            &d.loader,
-            at_seconds + seconds,
-            prefs,
-        )
-    };
+    let render = |p: &Page, w: f32, seconds: f32| p.render(w, at_seconds + seconds);
     let Some(output) = output else {
         return window::run(base, width as usize, height, load, render);
     };
