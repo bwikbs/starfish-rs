@@ -1,0 +1,20 @@
+<!doctype html>
+<title>E88 — CJK line breaking, inline backgrounds, fonts</title>
+<style>
+  body { font: 16px/1.6 sans-serif; max-width: 30em; margin: 24px auto; }
+  h2 { font-size: 18px; border-bottom: 1px solid #99c; }
+  .box { width: 14em; border: 1px dashed #999; padding: 4px; }
+  .badge { background: #cef; padding: 0 6px; border: 1px solid #369; border-radius: 0; }
+  svg { display: block; margin: 8px auto; }
+</style>
+<h2>CJK line breaking</h2>
+<p class="box">该域名仅用于文档示例，无需获得许可。这并非一项服务，请勿将其用于测试和监控目的。</p>
+<p class="box">「日本語」の文は、句読点で始まらないように折り返します。</p>
+<p class="box" style="word-break: keep-all">한국어 문장은 keep-all 이면 띄어쓰기에서만 줄을 바꿉니다.</p>
+<h2>Inline backgrounds and borders</h2>
+<p class="box">Some <mark>marked words that wrap onto the next line</mark> and <span class="badge">a badge</span>.</p>
+<h2>Synthetic oblique</h2>
+<p><i>DejaVu Sans has no italic face</i>, <em>한국어 기울임</em></p>
+<h2>Block-level replaced elements</h2>
+<svg width="44" height="44" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="#69c"/></svg>
+<p style="text-align:center">the circle above is <code>display: block; margin: auto</code></p>

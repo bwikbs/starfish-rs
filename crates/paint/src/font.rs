@@ -183,6 +183,9 @@ pub struct FontDb {
     /// E88-M4: glyphs rasterised from outlines (large faces, synthetic
     /// oblique), per (face, glyph, size bits, oblique).
     outline_glyphs: RefCell<HashMap<(ID, u16, u32, bool), GlyphBitmap>>,
+    /// `is_lazy` per face: asking fontdb for a file-backed face's bytes
+    /// reads the file, and the answer is needed per glyph and text run.
+    lazy: RefCell<HashMap<ID, bool>>,
 }
 
 impl FontDb {
@@ -279,6 +282,7 @@ impl FontDb {
             system_faces,
             system_fallback_cache: RefCell::new(HashMap::new()),
             outline_glyphs: RefCell::new(HashMap::new()),
+            lazy: RefCell::new(HashMap::new()),
         }
     }
 
@@ -445,9 +449,15 @@ impl FontDb {
     /// E88-M4: whether face `id` is too large to fontdue-parse (its glyphs
     /// are then read on demand through ttf-parser).
     fn is_lazy(&self, id: ID) -> bool {
-        self.db
+        if let Some(&lazy) = self.lazy.borrow().get(&id) {
+            return lazy;
+        }
+        let lazy = self
+            .db
             .with_face_data(id, |bytes, _| bytes.len() > LAZY_FACE_BYTES)
-            == Some(true)
+            == Some(true);
+        self.lazy.borrow_mut().insert(id, lazy);
+        lazy
     }
 
     /// Whether face `id` maps `c` to a glyph: the cmap for a large face,
@@ -969,11 +979,11 @@ impl FontDb {
                 .db
                 .face(face)
                 .is_some_and(|f| f.style == FdbStyle::Normal);
-        let key = (face, glyph_id, sane_size(q.size).to_bits(), oblique);
-        if let Some(hit) = self.outline_glyphs.borrow().get(&key) {
-            return hit.clone();
-        }
         if oblique || self.is_lazy(face) {
+            let key = (face, glyph_id, sane_size(q.size).to_bits(), oblique);
+            if let Some(hit) = self.outline_glyphs.borrow().get(&key) {
+                return hit.clone();
+            }
             let bm = self.outline_bitmap(face, glyph_id, q, oblique);
             self.outline_glyphs.borrow_mut().insert(key, bm.clone());
             return bm;
