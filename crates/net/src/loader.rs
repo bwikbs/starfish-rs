@@ -85,6 +85,12 @@ pub struct Resource {
 /// `HttpLoader` (M2) and a scheme-routing composite are drop-in additions.
 pub trait ResourceLoader {
     fn fetch(&self, url: &Url) -> Result<Resource, LoadError>;
+
+    /// Send `body` with a POST request. The default refuses: only loaders
+    /// that talk to a server can post.
+    fn post(&self, url: &Url, _content_type: &str, _body: &[u8]) -> Result<Resource, LoadError> {
+        Err(LoadError::UnsupportedScheme(url.scheme().to_string()))
+    }
 }
 
 /// A shared loader is a loader (a live `Page` shares it with its scripts).
@@ -92,12 +98,18 @@ impl<T: ResourceLoader + ?Sized> ResourceLoader for std::rc::Rc<T> {
     fn fetch(&self, url: &Url) -> Result<Resource, LoadError> {
         (**self).fetch(url)
     }
+    fn post(&self, url: &Url, content_type: &str, body: &[u8]) -> Result<Resource, LoadError> {
+        (**self).post(url, content_type, body)
+    }
 }
 
 /// A borrowed loader is a loader, so owners (`Page`) can take either.
 impl<T: ResourceLoader + ?Sized> ResourceLoader for &T {
     fn fetch(&self, url: &Url) -> Result<Resource, LoadError> {
         (**self).fetch(url)
+    }
+    fn post(&self, url: &Url, content_type: &str, body: &[u8]) -> Result<Resource, LoadError> {
+        (**self).post(url, content_type, body)
     }
 }
 

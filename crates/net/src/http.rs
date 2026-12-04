@@ -76,9 +76,47 @@ fn build_agent(timeout: Duration) -> ureq::Agent {
 
 impl ResourceLoader for HttpLoader {
     fn fetch(&self, url: &Url) -> Result<Resource, LoadError> {
-        // GET. ureq follows redirects internally and returns the final response;
+        self.resource(self.agent.get(url.as_str()).call(), url)
+    }
+
+    fn post(&self, url: &Url, content_type: &str, body: &[u8]) -> Result<Resource, LoadError> {
+        // ureq refuses a 307/308 for a request with a body, so a POST's
+        // redirects are followed here: 307/308 repeat the POST at the new
+        // location, 301/302/303 fetch it with GET.
+        let mut target = url.clone();
+        for _ in 0..=MAX_REDIRECTS {
+            let request = self
+                .agent
+                .post(target.as_str())
+                .config()
+                .max_redirects(0)
+                .build();
+            let resp = request.header("Content-Type", content_type).send(body);
+            let status = resp.as_ref().map_or(0, |r| r.status().as_u16());
+            let location = resp.as_ref().ok().and_then(|r| {
+                let to = r.headers().get("location")?.to_str().ok()?;
+                target.join(to).ok()
+            });
+            match (status, location) {
+                (307 | 308, Some(to)) => target = to,
+                (301..=303, Some(to)) => return self.fetch(&to),
+                _ => return self.resource(resp, &target),
+            }
+        }
+        Err(LoadError::Network(format!("too many redirects: {url}")))
+    }
+}
+
+impl HttpLoader {
+    /// Turn the agent's answer to a request for `url` into a `Resource`.
+    fn resource(
+        &self,
+        resp: Result<ureq::http::Response<ureq::Body>, ureq::Error>,
+        url: &Url,
+    ) -> Result<Resource, LoadError> {
+        // ureq follows redirects internally and returns the final response;
         // 4xx/5xx are Ok(resp) (mapped below). Transport failures are Err.
-        let mut resp = match self.agent.get(url.as_str()).call() {
+        let mut resp = match resp {
             Ok(resp) => resp,
             Err(e) => return Err(map_transport_error(e, url)),
         };
@@ -145,6 +183,12 @@ fn map_body_error(e: ureq::Error, url: &Url) -> LoadError {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::cache::CachingLoader;
+    use crate::data::DataLoader;
+    use crate::loader::LocalLoader;
+    use crate::router::RouterLoader;
+    use std::rc::Rc;
+    use std::sync::atomic::{AtomicU32, Ordering};
     use std::sync::Arc;
     use std::thread;
 
@@ -318,6 +362,121 @@ mod tests {
             Err(LoadError::Timeout(_)) => {}
             other => panic!("expected Timeout, got {other:?}"),
         }
+    }
+
+    // --- E85-M4: POST ---
+
+    /// A server that answers `METHOD|content-type|body`; `/r<code>` redirects
+    /// to `/landed` with that status. Also returns its request count.
+    fn serve_echo() -> (String, ServerGuard, Arc<AtomicU32>) {
+        let server = Arc::new(tiny_http::Server::http("127.0.0.1:0").unwrap());
+        let port = server.server_addr().to_ip().unwrap().port();
+        let hits = Arc::new(AtomicU32::new(0));
+        let (srv, count) = (server.clone(), hits.clone());
+        let handle = thread::spawn(move || {
+            while let Ok(mut request) = srv.recv() {
+                count.fetch_add(1, Ordering::Relaxed);
+                let path = request.url().to_string();
+                if let Some(code) = path.strip_prefix("/r") {
+                    let resp = tiny_http::Response::empty(code.parse::<u16>().unwrap())
+                        .with_header(
+                            tiny_http::Header::from_bytes(&b"Location"[..], &b"/landed"[..])
+                                .unwrap(),
+                        );
+                    let _ = request.respond(resp);
+                    continue;
+                }
+                let ct = request
+                    .headers()
+                    .iter()
+                    .find(|h| h.field.equiv("Content-Type"))
+                    .map(|h| h.value.to_string())
+                    .unwrap_or_default();
+                let mut body = format!("{}|{ct}|", request.method()).into_bytes();
+                let _ = request.as_reader().read_to_end(&mut body);
+                let _ = request.respond(tiny_http::Response::from_data(body));
+            }
+        });
+        let guard = ServerGuard {
+            server,
+            handle: Some(handle),
+        };
+        (format!("http://127.0.0.1:{port}"), guard, hits)
+    }
+
+    const FORM: &str = "application/x-www-form-urlencoded";
+
+    #[test]
+    fn post_sends_method_content_type_and_body() {
+        let (base, _g, _) = serve_echo();
+        let target = url(&base, "/submit?keep=1");
+        let res = HttpLoader::new().post(&target, FORM, b"a=1&b=x+y").unwrap();
+        assert_eq!(res.bytes, format!("POST|{FORM}|a=1&b=x+y").into_bytes());
+        assert_eq!(res.final_url, Some(target.clone()));
+        // An empty body, and a shared loader, post too.
+        let res = Rc::new(HttpLoader::new()).post(&target, FORM, b"").unwrap();
+        assert_eq!(res.bytes, format!("POST|{FORM}|").into_bytes());
+    }
+
+    #[test]
+    fn post_redirects_are_followed() {
+        let (base, _g, _) = serve_echo();
+        // 301 / 302 / 303: the redirected page is fetched with GET, no body.
+        for code in ["/r301", "/r302", "/r303"] {
+            let res = HttpLoader::new()
+                .post(&url(&base, code), FORM, b"a=1")
+                .unwrap();
+            assert_eq!(res.bytes, b"GET||", "{code}");
+            assert_eq!(res.final_url, Some(url(&base, "/landed")), "{code}");
+        }
+        // 307 / 308: the POST is repeated at the new location.
+        for code in ["/r307", "/r308"] {
+            let res = HttpLoader::new()
+                .post(&url(&base, code), FORM, b"a=1")
+                .unwrap();
+            assert_eq!(res.bytes, format!("POST|{FORM}|a=1").into_bytes(), "{code}");
+            assert_eq!(res.final_url, Some(url(&base, "/landed")), "{code}");
+        }
+    }
+
+    #[test]
+    fn caching_loader_never_caches_posts() {
+        let (base, _g, hits) = serve_echo();
+        let cache = CachingLoader::new(HttpLoader::new());
+        let target = url(&base, "/submit");
+        let posted = format!("POST|{FORM}|a=1").into_bytes();
+        assert_eq!(cache.post(&target, FORM, b"a=1").unwrap().bytes, posted);
+        assert_eq!(cache.post(&target, FORM, b"a=1").unwrap().bytes, posted);
+        assert_eq!(
+            hits.load(Ordering::Relaxed),
+            2,
+            "every post reaches the server"
+        );
+        // A GET of the same URL is not answered from a post response…
+        assert_eq!(cache.fetch(&target).unwrap().bytes, b"GET||");
+        // …and is itself cached as before.
+        cache.fetch(&target).unwrap();
+        assert_eq!(hits.load(Ordering::Relaxed), 3);
+    }
+
+    #[test]
+    fn post_is_refused_by_loaders_without_a_server() {
+        let unsupported = |r: Result<Resource, LoadError>, scheme: &str| match r {
+            Err(LoadError::UnsupportedScheme(s)) => assert_eq!(s, scheme),
+            other => panic!("expected UnsupportedScheme, got {other:?}"),
+        };
+        let file = Url::parse("file:///tmp/x").unwrap();
+        let data = Url::parse("data:,hi").unwrap();
+        unsupported(LocalLoader.post(&file, FORM, b"a=1"), "file");
+        unsupported(DataLoader.post(&data, FORM, b"a=1"), "data");
+        unsupported(RouterLoader::new().post(&file, FORM, b"a=1"), "file");
+        unsupported(Rc::new(LocalLoader).post(&file, FORM, b"a=1"), "file");
+        // The router sends http posts to its HTTP loader.
+        let (base, _g, _) = serve_echo();
+        let res = RouterLoader::new()
+            .post(&url(&base, "/s"), FORM, b"a=1")
+            .unwrap();
+        assert_eq!(res.bytes, format!("POST|{FORM}|a=1").into_bytes());
     }
 
     #[test]

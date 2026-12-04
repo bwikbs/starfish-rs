@@ -55,6 +55,13 @@ impl ResourceLoader for RouterLoader {
             other => Err(LoadError::UnsupportedScheme(other.to_string())),
         }
     }
+
+    fn post(&self, url: &Url, content_type: &str, body: &[u8]) -> Result<Resource, LoadError> {
+        match url.scheme() {
+            "http" | "https" => self.http.post(url, content_type, body),
+            other => Err(LoadError::UnsupportedScheme(other.to_string())),
+        }
+    }
 }
 
 #[cfg(test)]

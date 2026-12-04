@@ -748,10 +748,11 @@ fn set_text_value(doc: &mut Document, n: NodeId, value: &str) {
     }
 }
 
-/// [`Page::form_submission`] on the document.
-// shortcut: the `form=` attribute, `formaction` / `formmethod`, POST and
-// `<fieldset disabled>` are not supported; add them when a page relies on one.
-fn form_submission(doc: &Document, base: &Url, node: NodeId) -> Option<Url> {
+/// [`Page::form_request`] on the document.
+// shortcut: the `form=` attribute and `<fieldset disabled>` are not supported,
+// and `enctype` / `formenctype` are ignored (`multipart/form-data` and
+// `text/plain` are sent urlencoded); add them when a page relies on one.
+fn form_submission(doc: &Document, base: &Url, node: NodeId) -> Option<Submission> {
     let attr = |n, a| doc.get_attribute(n, a);
     let ty = |n| attr(n, "type").unwrap_or("").trim().to_ascii_lowercase();
     let up = |n| std::iter::successors(Some(n), |&n| doc.parent(n));
@@ -767,11 +768,13 @@ fn form_submission(doc: &Document, base: &Url, node: NodeId) -> Option<Url> {
         return None;
     }
     let form = up(submitter).find(|&n| doc.tag_name(n) == Some("form"))?;
-    let method = attr(form, "method").unwrap_or("").trim().to_ascii_lowercase();
-    if matches!(method.as_str(), "post" | "dialog") {
+    // A submit button's `formmethod` / `formaction` win over the form's.
+    let over = |a, b| attr(submitter, a).filter(|_| submit).or(attr(form, b)).unwrap_or("");
+    let method = over("formmethod", "method").trim().to_ascii_lowercase();
+    if method == "dialog" {
         return None;
     }
-    let mut url = base.join(attr(form, "action").unwrap_or("")).ok()?;
+    let url = base.join(over("formaction", "action")).ok()?;
 
     let mut data: Vec<(&str, String)> = Vec::new();
     for n in subtree(doc, form) {
@@ -817,11 +820,18 @@ fn form_submission(doc: &Document, base: &Url, node: NodeId) -> Option<Url> {
         }
     }
     // GET replaces the action's query with the form data set.
-    url.set_query(None);
+    let mut get = url.clone();
+    get.set_query(None);
     if !data.is_empty() {
-        url.query_pairs_mut().extend_pairs(&data);
+        get.query_pairs_mut().extend_pairs(&data);
     }
-    Some(url)
+    // POST keeps the action URL and sends that same encoding as the body.
+    if method == "post" {
+        let body = get.query().unwrap_or("").as_bytes().to_vec();
+        let post = Some(("application/x-www-form-urlencoded".to_string(), body));
+        return Some(Submission { url, post });
+    }
+    Some(Submission { url: get, post: None })
 }
 
 /// Collect fragment targets: the top of the first box of every element with an
@@ -1363,8 +1373,7 @@ impl<'a> Page<'a> {
     /// The request a form submission triggered at `node` makes: like
     /// [`Page::form_submission`] but also for `method=post` forms (E85).
     pub fn form_request(&self, node: NodeId) -> Option<Submission> {
-        // E85-M4: POST forms.
-        self.form_submission(node).map(|url| Submission { url, post: None })
+        form_submission(&self.doc, &self.base, node)
     }
 
     /// The user went back / forward to a same-document history entry (one
@@ -1380,7 +1389,7 @@ impl<'a> Page<'a> {
     /// button (click) or a single-line text control (Enter) inside a `<form>`
     /// with `method=get`. `None` when nothing would be submitted (E81).
     pub fn form_submission(&self, node: NodeId) -> Option<Url> {
-        form_submission(&self.doc, &self.base, node)
+        self.form_request(node).filter(|s| s.post.is_none()).map(|s| s.url)
     }
 
     /// The element a click on `node` focuses: the nearest self-or-ancestor
@@ -4966,6 +4975,79 @@ mod tests {
         assert!(page.activate(id(&page, "c")));
         assert!(page.activate(id(&page, "r2")));
         assert_eq!(url(&page), "http://example.com/find?q=a+b&c=on&r=2&t=x%0D%0Ay");
+    }
+
+    // --- E85-M4: POST form submission ---
+
+    /// `form_request` at `#id` of `html` loaded at `/dir/page.html?old=1`:
+    /// (URL, POST body).
+    fn request(html: &str, id: &str) -> Option<(String, Option<String>)> {
+        let base = Url::parse("http://example.com/dir/page.html?old=1").unwrap();
+        let page = Page::load(html, &base, 200.0, &LocalLoader, MediaPrefs::default());
+        let s = page.form_request(page.fragment_target(id).unwrap())?;
+        let body = s.post.map(|(content_type, body)| {
+            assert_eq!(content_type, "application/x-www-form-urlencoded");
+            String::from_utf8(body).unwrap()
+        });
+        Some((s.url.into(), body))
+    }
+
+    #[test]
+    fn form_request_posts_the_data_set_as_the_body() {
+        let html = "<html><body><form method=post action='/submit?keep=1#f'>\
+            <input id='q' name='q' value='hi there'><input type='checkbox' name='c' checked>\
+            <textarea name='t'>l1\nl2</textarea><button id='b' name='via' value='btn'>b</button>\
+            <button id='g' formmethod='GET' name='via' value='get'>g</button>\
+            <button id='a' formaction='other?x=1' formmethod='bogus'>a</button>\
+            </form></body></html>";
+        let data = "q=hi+there&c=on&t=l1%0D%0Al2";
+        // The action's query and fragment are kept; the data set is the body.
+        let url = "http://example.com/submit?keep=1#f".to_string();
+        assert_eq!(request(html, "b"), Some((url.clone(), Some(format!("{data}&via=btn")))));
+        // Enter in the text input: no submitter pair.
+        assert_eq!(request(html, "q"), Some((url, Some(data.to_string()))));
+        // `formmethod=get` (or an invalid one) on the button: a GET URL.
+        let get = format!("http://example.com/submit?{data}&via=get#f");
+        assert_eq!(request(html, "g"), Some((get, None)));
+        assert_eq!(request(html, "a"), Some((format!("http://example.com/dir/other?{data}"), None)));
+        // `form_submission` still only answers for GET.
+        assert_eq!(submission(html, "b"), None);
+        assert_eq!(submission(html, "g"), request(html, "g").map(|r| r.0));
+    }
+
+    #[test]
+    fn form_request_method_and_action_overrides() {
+        let html = "<html><body><form action='/s?drop=1'><input id='i' name='a' value='한 b' \
+            formmethod='post'><button id='p' formmethod=' Post ' formaction='/p?keep=1'>p</button>\
+            <button id='d' formmethod='dialog'>d</button><button id='g'>g</button></form>\
+            <form method='POST'><button id='up'>u</button></form>\
+            <form method='dialog'><button id='dl'>d</button></form></body></html>";
+        let body = Some("a=%ED%95%9C+b".to_string());
+        // `formmethod=post` on the button of a GET form, with its `formaction`.
+        assert_eq!(request(html, "p"), Some(("http://example.com/p?keep=1".to_string(), body)));
+        // Not a submit button: its `formmethod` is ignored.
+        let get = "http://example.com/s?a=%ED%95%9C+b".to_string();
+        assert_eq!(request(html, "i"), Some((get.clone(), None)));
+        assert_eq!(request(html, "g"), Some((get, None)));
+        // Uppercase `method`, no action, empty data set: the base URL, empty body.
+        let base = "http://example.com/dir/page.html?old=1".to_string();
+        assert_eq!(request(html, "up"), Some((base, Some(String::new()))));
+        assert_eq!(request(html, "d"), None);
+        assert_eq!(request(html, "dl"), None);
+    }
+
+    #[test]
+    fn form_request_of_get_forms_matches_form_submission() {
+        let html = "<html><body><form action='sub/r.html?drop=1#frag'>\
+            <input id='q' name='q' value='a b&amp;c=한'><input type='radio' name='r' value='1' \
+            checked><select name='s'><option>one</option></select>\
+            <button id='b' name='go' value='1'>b</button></form>\
+            <form><input value='nameless'><button id='e'>e</button></form></body></html>";
+        for id in ["q", "b", "e"] {
+            let url = submission(html, id);
+            assert!(url.is_some(), "{id}");
+            assert_eq!(request(html, id), url.map(|u| (u, None)), "{id}");
+        }
     }
 
     // --- E83-M2: caret geometry ---

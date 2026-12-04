@@ -52,6 +52,11 @@ impl<L: ResourceLoader> ResourceLoader for CachingLoader<L> {
         self.cache.borrow_mut().insert(url.clone(), slot);
         result
     }
+
+    /// A POST is never cached: it goes straight to the inner loader.
+    fn post(&self, url: &Url, content_type: &str, body: &[u8]) -> Result<Resource, LoadError> {
+        self.inner.post(url, content_type, body)
+    }
 }
 
 /// Produce an owned `Result` from a cached slot. `Ok` clones the `Resource`.
