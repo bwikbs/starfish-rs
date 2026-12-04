@@ -24,6 +24,24 @@ pub enum Length {
     Math(std::rc::Rc<crate::calc::MathExpr>),
 }
 
+/// `vertical-align` (E89-M1). Initial `Baseline`; NOT inherited. Applies to
+/// inline-level boxes (line layout) and table cells (cell content alignment;
+/// `Sub` / `Super` / `TextTop` / `TextBottom` / lengths act as `Baseline` there).
+#[derive(Debug, Clone, PartialEq)]
+pub enum VerticalAlign {
+    Baseline,
+    Sub,
+    Super,
+    TextTop,
+    TextBottom,
+    Middle,
+    Top,
+    Bottom,
+    /// `<length>` / `<percentage>` (of the box's own `line-height`): raise the
+    /// baseline by this much (negative lowers).
+    Length(Length),
+}
+
 /// `box-sizing`. Initial ContentBox; NOT inherited (E13-M1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BoxSizing {
@@ -1660,6 +1678,8 @@ pub struct ComputedStyle {
     // box-sizing + min/max constraints (E13-M1). NOT inherited. `min_*` Auto ⇒ 0
     // (no lower bound); `max_*` Auto ⇒ no upper bound (+∞).
     pub box_sizing: BoxSizing,
+    /// E89-M1. NOT inherited.
+    pub vertical_align: VerticalAlign,
     pub min_width: Length,
     pub min_height: Length,
     pub max_width: Length,
@@ -2200,6 +2220,7 @@ impl ComputedStyle {
             height: Length::Auto,
             aspect_ratio: None,
             box_sizing: BoxSizing::ContentBox,
+            vertical_align: VerticalAlign::Baseline,
             min_width: Length::Auto,
             min_height: Length::Auto,
             max_width: Length::Auto,

@@ -1,0 +1,277 @@
+//! Intrinsic widths (E89-M1, CSS Sizing 3 §5.1): the min-content and
+//! max-content width of a box's content, for shrink-to-fit sizing (CSS 2.1
+//! §10.3.5 / §10.3.7: floats, inline-blocks, absolutely positioned boxes) and
+//! for flex base sizes and table columns.
+//!
+//! The box is laid out twice on a fresh containing block — once very wide
+//! (no soft wrap: max-content) and once at width 0 (every break taken:
+//! min-content) — and its laid-out content is then read back in a way that
+//! does not depend on the probe width: a line counts the span of its
+//! fragments (so `text-align` offsets cancel), a block child counts its own
+//! content recursively plus its padding, border and non-auto margins, and a
+//! box with a fixed width counts that width.
+
+use starfish_dom::Document;
+use starfish_style::{Display, FlexDirection, FlexWrap, Length, Position, StyledTree};
+
+use crate::block::{layout_block, resolve_or_zero};
+use crate::boxtree::{style_of, BoxKind, BoxStyleRef, LayoutBox};
+use crate::cache::{LayoutCache, MeasureKind};
+use crate::dimensions::{Dimensions, Rect};
+use crate::float::FloatContext;
+use crate::measure::{ImageSource, TextMeasurer};
+
+/// The probe width for max-content.
+// shortcut: a line wider than this is measured as this wide; harmless while
+// shrink-to-fit takes min(max-content, available).
+const MAX_PROBE: f32 = 100_000.0;
+
+/// Content-box widths of a box (padding, border and margins excluded).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct ContentWidths {
+    pub min: f32,
+    pub max: f32,
+}
+
+impl ContentWidths {
+    /// Shrink-to-fit (CSS 2.1 §10.3.5): `min(max(min-content, avail), max-content)`.
+    pub(crate) fn fit(self, avail: f32) -> f32 {
+        avail.max(self.min).min(self.max)
+    }
+}
+
+/// Min- and max-content widths of `b`'s content box. Leaves `b` laid out at a
+/// probe width: the caller lays it out again at its used width. Memoized per
+/// element for the current layout pass.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn content_widths(
+    b: &mut LayoutBox,
+    styled: &StyledTree,
+    doc: &Document,
+    m: &dyn TextMeasurer,
+    images: &dyn ImageSource,
+    cache: &LayoutCache,
+) -> ContentWidths {
+    let node = match b.style {
+        BoxStyleRef::Node(id) => Some(id),
+        _ => None,
+    };
+    let mut probe = |width: f32, kind: MeasureKind, at_min: bool| {
+        let mut compute = || {
+            let cb = Dimensions {
+                content: Rect {
+                    x: 0.0,
+                    y: 0.0,
+                    width,
+                    height: 0.0,
+                },
+                ..Dimensions::default()
+            };
+            let mut floats = FloatContext::default();
+            layout_block(b, cb, styled, doc, m, images, &mut floats, cache);
+            content_extent(b, styled, at_min)
+        };
+        match node {
+            Some(node) => cache.measure(node, kind, 0.0, compute),
+            None => compute(),
+        }
+    };
+    let max = probe(MAX_PROBE, MeasureKind::MaxContent, false);
+    let min = probe(0.0, MeasureKind::MinContent, true);
+    ContentWidths {
+        min: min.min(max),
+        max,
+    }
+}
+
+/// The width `b`'s laid-out children need: the widest child, or for a row
+/// flex container the sum of its items and gaps (single-line at min-content
+/// only when it does not wrap).
+fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
+    let s = style_of(styled, b);
+    let row_flex = matches!(s.display, Display::Flex | Display::InlineFlex)
+        && matches!(s.flex_direction, FlexDirection::Row | FlexDirection::RowReverse);
+    // At min-content a wrapping row flex container has one item per line.
+    let sum_items = row_flex && (s.flex_wrap == FlexWrap::Nowrap || !at_min);
+    let (mut sum, mut max, mut n) = (0.0_f32, 0.0_f32, 0);
+    for c in &b.children {
+        if let Some(w) = contribution(c, styled, at_min) {
+            sum += w;
+            max = max.max(w);
+            n += 1;
+        }
+    }
+    if sum_items && n > 0 {
+        sum + resolve_or_zero(&s.column_gap, 0.0) * (n - 1) as f32
+    } else {
+        max
+    }
+}
+
+/// The outer width one child adds, or `None` if it takes no part.
+// shortcut: a grid container counts its widest item, not the sum of a row's
+// tracks; upgrade when grids inside shrink-to-fit boxes show up too narrow.
+fn contribution(c: &LayoutBox, styled: &StyledTree, at_min: bool) -> Option<f32> {
+    match c.kind {
+        BoxKind::LineBox => return line_span(c),
+        // An outside marker hangs in the margin.
+        BoxKind::Marker => return None,
+        _ => {}
+    }
+    let s = style_of(styled, c);
+    if matches!(s.position, Position::Absolute | Position::Fixed) {
+        return None;
+    }
+    let d = &c.dimensions;
+    // Auto and percentage margins count as 0 (they depend on the width being found).
+    let px = |l: &Length| match l {
+        Length::Px(v) => *v,
+        _ => 0.0,
+    };
+    let edges = d.padding.left
+        + d.padding.right
+        + d.border.left
+        + d.border.right
+        + px(&s.margin_left)
+        + px(&s.margin_right);
+    let fixed = matches!(s.width, Length::Px(_))
+        || matches!(s.display, Display::Table | Display::InlineTable)
+        || c.replaced_block
+        || !matches!(c.kind, BoxKind::BlockContainer | BoxKind::AnonymousBlock);
+    let inner = if fixed {
+        d.content.width
+    } else {
+        content_extent(c, styled, at_min)
+    };
+    Some(inner + edges)
+}
+
+/// Span of a line's fragments: rightmost margin edge − leftmost, so the
+/// line's alignment offset cancels.
+fn line_span(line: &LayoutBox) -> Option<f32> {
+    fn walk(b: &LayoutBox, lo: &mut f32, hi: &mut f32) {
+        if matches!(
+            b.kind,
+            BoxKind::TextRun
+                | BoxKind::Image
+                | BoxKind::Svg
+                | BoxKind::InlineBlock
+                | BoxKind::FormControl
+                | BoxKind::Media
+                | BoxKind::Canvas
+                | BoxKind::Embed
+                | BoxKind::InlineBox
+        ) {
+            let mb = b.dimensions.margin_box();
+            *lo = lo.min(mb.x);
+            *hi = hi.max(mb.x + mb.width);
+            return;
+        }
+        for c in &b.children {
+            walk(c, lo, hi);
+        }
+    }
+    let (mut lo, mut hi) = (f32::INFINITY, f32::NEG_INFINITY);
+    for c in &line.children {
+        walk(c, &mut lo, &mut hi);
+    }
+    (hi >= lo).then_some(hi - lo)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::boxtree::build_box_tree;
+    use crate::measure::NoImages;
+    use starfish_css::parse_stylesheet;
+    use starfish_dom::NodeId;
+    use starfish_html::parse;
+    use starfish_style::{style_tree, Viewport};
+
+    /// 10 px per character.
+    struct Fixed;
+    impl TextMeasurer for Fixed {
+        fn measure(&self, text: &str, _font: &crate::FontQuery) -> f32 {
+            text.chars().count() as f32 * 10.0
+        }
+    }
+
+    fn find_mut(b: &mut LayoutBox, id: NodeId) -> Option<&mut LayoutBox> {
+        if b.style == BoxStyleRef::Node(id) && b.kind != BoxKind::LineBox {
+            return Some(b);
+        }
+        b.children.iter_mut().find_map(|c| find_mut(c, id))
+    }
+
+    /// Content widths of the element with id `t`.
+    fn widths(html: &str, css: &str) -> ContentWidths {
+        let doc = parse(html);
+        let styled = style_tree(&doc, &[parse_stylesheet(css)]);
+        let root_el = doc
+            .children(doc.root())
+            .into_iter()
+            .find(|&n| doc.tag_name(n).is_some())
+            .unwrap();
+        let mut root = build_box_tree(&doc, &styled, root_el, Viewport::from_width(800.0), &NoImages);
+        let mut stack = vec![doc.root()];
+        let t = std::iter::from_fn(|| {
+            let n = stack.pop()?;
+            stack.extend(doc.children(n));
+            Some(n)
+        })
+        .find(|&n| doc.get_attribute(n, "id") == Some("t"))
+        .unwrap();
+        let b = find_mut(&mut root, t).unwrap();
+        content_widths(b, &styled, &doc, &Fixed, &NoImages, &LayoutCache::default())
+    }
+
+    #[test]
+    fn text_max_is_one_line_min_is_longest_word() {
+        let w = widths("<div id=t>ab cdef g</div>", "");
+        assert_eq!(w.max, 90.0);
+        assert_eq!(w.min, 40.0);
+    }
+
+    #[test]
+    fn alignment_and_nesting_add_only_edges() {
+        let w = widths(
+            "<div id=t><p>abc</p><div class=b>abcde</div></div>",
+            "p{margin:0;text-align:center} .b{padding:0 5px;border:2px solid;margin:0 auto 0 3px}",
+        );
+        // widest child: 50 + 2×5 padding + 2×2 border + 3 margin (auto → 0)
+        assert_eq!(w.max, 67.0);
+        assert_eq!(w.min, 67.0);
+    }
+
+    #[test]
+    fn fixed_width_child_and_out_of_flow() {
+        let w = widths(
+            "<div id=t><div class=f></div><div class=a>abcdefghijklmnop</div></div>",
+            ".f{width:120px;height:1px} .a{position:absolute}",
+        );
+        assert_eq!(w, ContentWidths { min: 120.0, max: 120.0 });
+    }
+
+    #[test]
+    fn row_flex_sums_items() {
+        let w = widths(
+            "<div id=t><div>abc</div><div>de</div></div>",
+            "#t{display:flex;column-gap:4px}",
+        );
+        assert_eq!(w.max, 54.0);
+        assert_eq!(w.min, 54.0);
+        let w = widths(
+            "<div id=t><div>abc</div><div>de</div></div>",
+            "#t{display:flex;flex-wrap:wrap}",
+        );
+        assert_eq!(w, ContentWidths { min: 30.0, max: 50.0 });
+    }
+
+    #[test]
+    fn fit_clamps_between_min_and_max() {
+        let w = ContentWidths { min: 40.0, max: 90.0 };
+        assert_eq!(w.fit(200.0), 90.0);
+        assert_eq!(w.fit(60.0), 60.0);
+        assert_eq!(w.fit(10.0), 40.0);
+    }
+}

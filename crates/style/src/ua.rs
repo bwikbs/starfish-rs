@@ -85,9 +85,12 @@ s, strike, del { text-decoration: line-through }
    cache off for every page. */
 a[href] { color: #0000ee; text-decoration: underline }
 mark { background: yellow; color: black }
-/* shortcut: no `vertical-align`, so <sub>/<sup> only shrink; raise / lower
-   them once vertical-align exists. */
 small, sub, sup { font-size: 83.33% }
+/* E89-M1: vertical alignment (HTML §15.3.3, §15.3.8). */
+sub { vertical-align: sub }
+sup { vertical-align: super }
+thead, tbody, tfoot, tr { vertical-align: middle }
+td, th { vertical-align: inherit }
 code, kbd, samp, tt, pre, listing, xmp, plaintext { font-family: monospace }
 pre, listing, xmp, plaintext { white-space: pre; margin: 16px 0 }
 blockquote, figure { margin: 16px 40px }

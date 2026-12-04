@@ -14,6 +14,8 @@ mod float;
 mod form;
 mod grid;
 mod inline;
+#[allow(dead_code)] // E89-M1: wired in by M2–M4; the attribute goes at integration.
+mod intrinsic;
 mod measure;
 mod multicol;
 mod responsive;

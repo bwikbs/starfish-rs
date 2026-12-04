@@ -15,6 +15,7 @@ use std::collections::HashMap;
 use starfish_dom::NodeId;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[allow(dead_code)] // E89-M1: MaxContent / MinContent used once M2–M4 land.
 pub(crate) enum MeasureKind {
     FlexBaseMain,
     GridWidth,
@@ -22,6 +23,8 @@ pub(crate) enum MeasureKind {
     GridHeight,
     TableCellWidth,
     TableCellHeight,
+    MaxContent, // E89-M1
+    MinContent, // E89-M1
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]

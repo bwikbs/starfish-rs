@@ -12,7 +12,7 @@ use crate::computed::{
     BgImage,
     BgRepeat, BgSize, BgSizeAxis, BlendMode, BorderCollapse, BorderImage, BorderImageRepeat,
     BorderImageSlice, BorderImageSource, BorderImageWidth,
-    BorderStyle, BoxShadow, BoxSizing,
+    BorderStyle, BoxShadow, BoxSizing, VerticalAlign,
     CaptionSide,
     Clear, ClipGeometryBox, ClipRadius, ClipShape, ComputedStyle, ConicGradient, ContainerType, Content,
     RectClip,
@@ -314,6 +314,11 @@ pub(crate) fn apply_declaration(
             }
         }
         "aspect-ratio" => set_aspect_ratio(comps, &mut style.aspect_ratio),
+        "vertical-align" => {
+            if let Some(v) = vertical_align_of(comps, em_basis, rem, vp) {
+                style.vertical_align = v;
+            }
+        }
         "min-width" => set_len(comps, em_basis, rem, vp, &mut style.min_width),
         "min-height" => set_len(comps, em_basis, rem, vp, &mut style.min_height),
         "max-width" => set_max_len(comps, em_basis, rem, vp, &mut style.max_width),
@@ -1638,6 +1643,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
             b!(anchor: size_h);
         }
         "box-sizing" => c!(box_sizing),
+        "vertical-align" => c!(vertical_align),
         "aspect-ratio" => c!(aspect_ratio),
         "min-width" => c!(min_width),
         "min-height" => c!(min_height),
@@ -2830,6 +2836,31 @@ fn image_rendering_of(comps: &[Component]) -> Option<ImageRendering> {
 }
 
 /// `box-sizing` keyword (E13-M1). Unknown keywords are ignored (`None`).
+/// `vertical-align` (E89-M1): a keyword, or a length / percentage.
+fn vertical_align_of(
+    comps: &[Component],
+    em_basis: f32,
+    rem: f32,
+    vp: Viewport,
+) -> Option<VerticalAlign> {
+    if let [Component::Keyword(k)] = comps {
+        return match k.to_ascii_lowercase().as_str() {
+            "baseline" => Some(VerticalAlign::Baseline),
+            "sub" => Some(VerticalAlign::Sub),
+            "super" => Some(VerticalAlign::Super),
+            "text-top" => Some(VerticalAlign::TextTop),
+            "text-bottom" => Some(VerticalAlign::TextBottom),
+            "middle" => Some(VerticalAlign::Middle),
+            "top" => Some(VerticalAlign::Top),
+            "bottom" => Some(VerticalAlign::Bottom),
+            _ => None,
+        };
+    }
+    as_length(comps, em_basis, rem, vp)
+        .filter(|l| *l != Length::Auto)
+        .map(VerticalAlign::Length)
+}
+
 fn box_sizing_of(comps: &[Component]) -> Option<BoxSizing> {
     match comps {
         [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {

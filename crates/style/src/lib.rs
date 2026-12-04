@@ -30,7 +30,7 @@ pub use computed::{
     BgImage,
     BgRepeat, BgSize, BgSizeAxis, BlendMode, BorderCollapse, BorderImage, BorderImageRepeat,
     BorderImageSlice, BorderImageSource, BorderImageWidth,
-    BorderStyle, BoxShadow, BoxSizing,
+    BorderStyle, BoxShadow, BoxSizing, VerticalAlign,
     CaptionSide, Clear, ClipGeometryBox, ClipRadius, ClipShape, ColumnFill, ColumnSpan, ComputedStyle, ConicGradient, ContainerType, Content,
     ContentVisibility, Direction, Display, Easing, EmphasisMark, EmphasisShape,
     FilterFn, FlexDirection, FlexWrap, Float, FontKerning, FontStyle, FontVariantCaps,
@@ -7091,6 +7091,23 @@ mod tests {
         assert_eq!(s("a").text_decoration_line, TextDecorationLine::UNDERLINE);
         assert_eq!(s("n").text_decoration_line, TextDecorationLine::NONE);
         assert_eq!(s("del").text_decoration_line, TextDecorationLine::LINE_THROUGH);
+    }
+
+    #[test]
+    fn vertical_align_values_and_ua_defaults() {
+        use crate::computed::VerticalAlign;
+        let html = "<table><tr><td id=td>x</td></tr></table><sub id=sub>x</sub>\
+                    <span id=len>x</span><span id=pct>x</span><img id=mid>";
+        let css = "#len{vertical-align:-2px} #pct{vertical-align:50%} \
+                   #mid{vertical-align:middle}";
+        let (doc, t) = style(html, css);
+        let s = |id| t.computed(find_id(&doc, id)).vertical_align.clone();
+        // td inherits `middle` from its row (UA).
+        assert_eq!(s("td"), VerticalAlign::Middle);
+        assert_eq!(s("sub"), VerticalAlign::Sub);
+        assert_eq!(s("len"), VerticalAlign::Length(Length::Px(-2.0)));
+        assert_eq!(s("pct"), VerticalAlign::Length(Length::Percent(50.0)));
+        assert_eq!(s("mid"), VerticalAlign::Middle);
     }
 
     /// `:is(.a, .b)` with only plain compounds keeps the cache ON (low calls).
