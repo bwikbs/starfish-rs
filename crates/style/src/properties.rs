@@ -5021,6 +5021,22 @@ fn font_style_of(comps: &[Component]) -> Option<FontStyle> {
 /// holds a Calc/Math).
 fn font_size_of(comps: &[Component], ctx: EmContext<'_>) -> Option<f32> {
     let (parent, rem, vp) = (ctx.parent_font_size, ctx.root_font_size, ctx.viewport);
+    // Absolute / relative size keywords (CSS Fonts 4 §2.5).
+    if let [Component::Keyword(k)] = comps {
+        return match k.to_ascii_lowercase().as_str() {
+            "xx-small" => Some(9.0),
+            "x-small" => Some(10.0),
+            "small" => Some(13.0),
+            "medium" => Some(16.0),
+            "large" => Some(18.0),
+            "x-large" => Some(24.0),
+            "xx-large" => Some(32.0),
+            "xxx-large" => Some(48.0),
+            "larger" => Some(parent * 1.2),
+            "smaller" => Some(parent / 1.2),
+            _ => None,
+        };
+    }
     if let [Component::Function { name, raw_args }] = comps {
         if crate::calc::is_math_fn(name) {
             return match crate::calc::eval_math_fn(name, raw_args, parent, rem, vp)? {
@@ -5039,9 +5055,6 @@ fn font_size_of(comps: &[Component], ctx: EmContext<'_>) -> Option<f32> {
 /// [/ <line-height>]? <family>#`, or one system font keyword. A valid value
 /// resets every font longhand it does not mention; an invalid one (no size, no
 /// family, junk) is ignored whole.
-// shortcut: the size keywords (`large`, `smaller` …) work here only — the
-// `font-size` longhand still ignores them; move the table into `font_size_of`
-// when it learns them.
 // shortcut: an `em` line-height resolves against the shorthand's own size even
 // when another `font-size` declaration wins the cascade.
 // shortcut: a repeated prefix part (`bold bold`) is not rejected.
@@ -5091,19 +5104,6 @@ fn apply_font_shorthand(style: &mut ComputedStyle, comps: &[Component], ctx: EmC
     let size = match comps.get(i) {
         // A bare number is a weight, never a size, in the shorthand.
         None | Some(Component::Number(_)) => return,
-        Some(Component::Keyword(k)) => match k.to_ascii_lowercase().as_str() {
-            "xx-small" => 9.0,
-            "x-small" => 10.0,
-            "small" => 13.0,
-            "medium" => 16.0,
-            "large" => 18.0,
-            "x-large" => 24.0,
-            "xx-large" => 32.0,
-            "xxx-large" => 48.0,
-            "larger" => ctx.parent_font_size * 1.2,
-            "smaller" => ctx.parent_font_size / 1.2,
-            _ => return,
-        },
         Some(c) => match font_size_of(std::slice::from_ref(c), ctx) {
             Some(px) => px,
             None => return,

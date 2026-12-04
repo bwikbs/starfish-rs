@@ -7095,6 +7095,14 @@ mod tests {
     }
 
     #[test]
+    fn font_size_keywords_in_the_longhand() {
+        let html = "<p id=a>x</p><div style='font-size:20px'><span id=b>x</span></div>";
+        let (doc, t) = style(html, "#a{font-size:large} #b{font-size:smaller}");
+        assert_eq!(t.computed(find_id(&doc, "a")).font_size, 18.0);
+        assert!((t.computed(find_id(&doc, "b")).font_size - 20.0 / 1.2).abs() < 1e-4);
+    }
+
+    #[test]
     fn vertical_align_values_and_ua_defaults() {
         use crate::computed::VerticalAlign;
         let html = "<table><tr><td id=td>x</td></tr></table><sub id=sub>x</sub>\
