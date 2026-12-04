@@ -1,0 +1,31 @@
+<!doctype html>
+<title>E85 — font shorthand, History API, location.hash</title>
+<style>
+  body { font: 16px/1.5 sans-serif; margin: 24px; }
+  h1 { font: italic bold 24px serif; }
+  button, input { font: inherit; padding: 4px 8px; }
+  #log { margin: 12px 0; padding: 8px; background: #eef; font: 14px monospace; }
+  section { height: 500px; border-top: 2px solid #99c; padding-top: 8px; }
+</style>
+<h1>History without loading</h1>
+<p>
+  <button onclick="n++; history.pushState({n: n}, '', '?step=' + n)">pushState</button>
+  <button onclick="history.back()">history.back()</button>
+  <button onclick="location.hash = 'two'">location.hash = 'two'</button>
+</p>
+<div id="log">state: null</div>
+<form method="post" action="e85.html">
+  <input name="q" placeholder="POST needs an http(s) page">
+  <button>POST</button>
+</form>
+<section id="one">one</section>
+<section id="two">two</section>
+<script>
+  var n = 0, log = document.getElementById('log');
+  function show(what) {
+    log.textContent = what + ' — ' + location.search + location.hash +
+      ' state: ' + JSON.stringify(history.state);
+  }
+  window.addEventListener('popstate', function () { show('popstate'); });
+  window.addEventListener('hashchange', function () { show('hashchange'); });
+</script>

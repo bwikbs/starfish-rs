@@ -799,6 +799,14 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 HostRequest::PushState { url, replace, id } => {
                     let doc = self.history[self.cur].doc;
                     let state = Some(id);
+                    // shortcut: a URL that only changes the fragment is taken
+                    // for `location.hash = …` and scrolls to it, although
+                    // `pushState('#x')` should not; tell them apart in
+                    // `HostRequest` when a page depends on it.
+                    let old = &self.history[self.cur].url;
+                    if url.fragment() != old.fragment() && same_document(&url, old) {
+                        self.jump = Some(url.fragment().unwrap_or("").to_string());
+                    }
                     if replace {
                         self.history[self.cur] = Entry { url, doc, state };
                     } else {

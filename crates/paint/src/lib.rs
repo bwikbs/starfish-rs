@@ -1381,8 +1381,8 @@ impl<'a> Page<'a> {
     /// `location` and `history.state` (`id` = the entry's state, `None` for
     /// an entry without one) and fire `popstate` (and `hashchange` when the
     /// fragment changed). Returns (unused, document changed) (E85).
-    pub fn traverse(&mut self, _url: &Url, _id: Option<u32>) -> (bool, bool) {
-        (false, false) // E85-M6
+    pub fn traverse(&mut self, url: &Url, id: Option<u32>) -> (bool, bool) {
+        self.dispatch(|s| s.traverse(url, id))
     }
 
     /// The URL a form submission triggered at `node` loads: `node` is a submit

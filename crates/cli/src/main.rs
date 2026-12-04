@@ -171,15 +171,15 @@ fn run(args: Vec<String>) -> Result<(), String> {
     let load_time = std::cell::Cell::new(Duration::ZERO);
     let load =
         |url: &Url, post: Option<&shell::Post>, live: bool| -> Result<Page<'static>, String> {
-            // E85-M6: send the body through the loader.
-            if post.is_some() {
-                return Err("POST is not supported yet".into());
-            }
             let loader = CachingLoader::new(match timeout {
                 Some(t) => RouterLoader::with_timeout(t),
                 None => RouterLoader::new(),
             });
-            let res = match loader.fetch(url) {
+            let fetched = match post {
+                Some((content_type, body)) => loader.post(url, content_type, body),
+                None => loader.fetch(url),
+            };
+            let res = match fetched {
                 Ok(res) => res,
                 Err(LoadError::UnsupportedScheme(s)) => {
                     return Err(format!(

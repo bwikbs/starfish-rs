@@ -32,6 +32,13 @@ impl ResourceLoader for Site {
             final_url: Some(url.clone()),
         })
     }
+
+    /// A POST is logged with its body and answered like a GET.
+    fn post(&self, url: &Url, _: &str, body: &[u8]) -> Result<Resource, LoadError> {
+        let log = format!("POST {url} {}", String::from_utf8_lossy(body));
+        self.fetched.borrow_mut().push(log);
+        self.fetch(url)
+    }
 }
 
 type Load = Box<dyn FnMut(&Url, Option<&Post>) -> Result<WindowDoc, String>>;
@@ -52,10 +59,14 @@ fn open(pages: &[(&str, &str)], start: &str) -> (TestShell, Rc<Site>) {
         fetched: RefCell::default(),
     });
     let loader = site.clone();
-    let load: Load = Box::new(move |u: &Url, _: Option<&Post>| {
+    let load: Load = Box::new(move |u: &Url, post: Option<&Post>| {
         let mut doc_url = u.clone();
         doc_url.set_fragment(None);
-        let res = loader.fetch(&doc_url).map_err(|e| e.to_string())?;
+        let res = match post {
+            Some((content_type, body)) => loader.post(&doc_url, content_type, body),
+            None => loader.fetch(&doc_url),
+        }
+        .map_err(|e| e.to_string())?;
         let html = String::from_utf8_lossy(&res.bytes);
         let shared: Rc<dyn ResourceLoader> = loader.clone();
         let page = Page::load_live(&html, u, W as f32, shared, MediaPrefs::default());
@@ -833,4 +844,45 @@ fn tab_skips_invisible_elements() {
     // The hidden link is not a stop: Tab wraps back to the input.
     key(&mut shell, Key::Tab);
     assert_eq!(shell.state.focus, Some(node(&shell, "i")));
+}
+
+// --- E85-M6: History API and POST with a real Page ---
+
+#[test]
+fn push_state_and_back_fire_popstate_without_loading() {
+    let html = format!(
+        "{MARK}<button id='b' onclick=\"history.pushState({{n: 1}}, '', 'b.html')\">push</button>\
+         <script>window.addEventListener('popstate', function(e){{\
+           if (e.state === null && location.pathname === '/a.html') hit(); }});</script>"
+    );
+    let (mut shell, site) = open(&[("a.html", &html)], "a.html");
+    let at = center(&shell, "b");
+    click(&mut shell, at);
+    idle(&mut shell);
+    // The URL changed, but nothing was fetched (b.html does not even exist).
+    assert_eq!(current(&shell), url("b.html").as_str());
+    assert_eq!(shell.history.len(), 2);
+    assert_eq!(site.fetched.borrow().len(), 1);
+    // Back: `popstate` with the first entry's (null) state, still no load.
+    alt_key(&mut shell, Key::Left);
+    assert!(idle(&mut shell).contains(&RED));
+    assert_eq!(current(&shell), url("a.html").as_str());
+    assert_eq!(site.fetched.borrow().len(), 1);
+}
+
+#[test]
+fn a_post_form_sends_its_fields_in_the_body() {
+    let a = "<form method='post' action='b.html'><input name='q' value='hi there'>\
+             <button id='s' name='via' value='btn'>send</button></form>";
+    let (mut shell, site) = open(&[("a.html", a), ("b.html", B)], "a.html");
+    let at = center(&shell, "s");
+    click(&mut shell, at);
+    idle(&mut shell);
+    assert_eq!(current(&shell), url("b.html").as_str());
+    let post = format!("POST {} q=hi+there&via=btn", url("b.html"));
+    assert!(
+        site.fetched.borrow().contains(&post),
+        "{:?}",
+        site.fetched.borrow()
+    );
 }
