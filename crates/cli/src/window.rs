@@ -115,6 +115,23 @@ pub fn scroll_into_view(scroll: f32, rect_y: f32, rect_h: f32, win_h: usize) -> 
 }
 
 /// The first box of `node` in `hit`, if it was rendered.
+/// Outline the window-space rect (which may be partly off-screen) with a 2px
+/// ring just outside it.
+pub fn draw_ring(buf: &mut [u32], w: usize, h: usize, r: Rect) {
+    let (x0, y0) = (r.x.floor() as i64 - 2, r.y.floor() as i64 - 2);
+    let (x1, y1) = (
+        (r.x + r.width).ceil() as i64 + 2,
+        (r.y + r.height).ceil() as i64 + 2,
+    );
+    for y in y0.max(0)..y1.min(h as i64) {
+        for x in x0.max(0)..x1.min(w as i64) {
+            if x < x0 + 2 || x >= x1 - 2 || y < y0 + 2 || y >= y1 - 2 {
+                buf[y as usize * w + x as usize] = 0x0000_66CC;
+            }
+        }
+    }
+}
+
 fn box_of(hit: &[(Rect, NodeId)], node: NodeId) -> Option<Rect> {
     hit.iter().find(|(_, n)| *n == node).map(|&(r, _)| r)
 }
@@ -167,6 +184,8 @@ pub fn run<D: Doc>(
         ..Interaction::default()
     };
     let mut applied = Interaction::default();
+    // The element focused by keyboard, which shows a focus ring.
+    let mut ring: Option<NodeId> = None;
     let opts = WindowOptions {
         resize: true,
         ..WindowOptions::default()
@@ -239,6 +258,7 @@ pub fn run<D: Doc>(
             while let Some(n) = next {
                 if let Some(r) = box_of(&info.hit, n) {
                     state.focus = next;
+                    ring = next;
                     scroll = scroll_into_view(scroll, r.y, r.height, h);
                     break;
                 }
@@ -362,6 +382,15 @@ pub fn run<D: Doc>(
         scroll = clamp_scroll(scroll, page.height(), h);
 
         blit(&page, scroll as usize, w, h, &mut buf);
+        // Keyboard focus gets a ring from the shell (there is no UA focus
+        // style); a click moves `state.focus` away from `ring` and hides it.
+        if let Some(mut r) = ring
+            .filter(|_| ring == state.focus)
+            .and_then(|n| box_of(&info.hit, n))
+        {
+            r.y -= scroll.floor();
+            draw_ring(&mut buf, w, h, r);
+        }
         if let Some((tx, ty, tw, th)) = thumb_rect(scroll, page.height(), w, h) {
             for row in ty..ty + th {
                 for p in &mut buf[row * w + tx..][..tw] {
@@ -440,6 +469,33 @@ mod tests {
         // Outside every box.
         assert_eq!(node_at(&hit, 50.0, 150.0), None);
         assert_eq!(node_at(&[], 0.0, 0.0), None);
+    }
+
+    #[test]
+    fn ring_is_outside_the_rect_and_clipped() {
+        let (w, h) = (10, 10);
+        let mut buf = vec![0u32; w * h];
+        let r = Rect {
+            x: 4.0,
+            y: 4.0,
+            width: 2.0,
+            height: 2.0,
+        };
+        draw_ring(&mut buf, w, h, r);
+        let ring = 0x0000_66CC;
+        assert_eq!(buf[2 * w + 2], ring); // outer corner
+        assert_eq!(buf[3 * w + 5], ring); // inner ring row
+        assert_eq!(buf[4 * w + 4], 0); // the rect itself is untouched
+        assert_eq!(buf[w + 1], 0); // outside the ring
+                                   // Partly / fully off-screen rects must not panic.
+        let off = |x, y| Rect {
+            x,
+            y,
+            width: 5.0,
+            height: 5.0,
+        };
+        draw_ring(&mut buf, w, h, off(-3.0, 8.0));
+        draw_ring(&mut buf, w, h, off(50.0, -50.0));
     }
 
     #[test]
