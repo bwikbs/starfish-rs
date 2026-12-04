@@ -11,14 +11,15 @@ mod raster;
 mod shape;
 mod svg_path;
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use starfish_css::{FontSrc, Stylesheet};
 use starfish_dom::{Document, NodeKind};
-use starfish_layout::layout;
+use starfish_layout::{layout, BoxKind};
 use starfish_style::{
     style_tree_containers, style_tree_vp, BgImage, ComputedStyle, ContainerType, Content,
-    PseudoElement, Viewport,
+    PointerEvents, PseudoElement, Viewport,
 };
 
 pub use display::PaintCmd;
@@ -348,21 +349,157 @@ pub struct PageInfo {
     /// Fragment targets: (`id` — or `<a name>` — value, page-space top y), in
     /// layout order (E76-M1).
     pub anchors: Vec<(String, f32)>,
-    /// Hit-test list: the page-space border box of every laid-out box with its
-    /// element, in tree order — the LAST entry containing a point is the
-    /// innermost box under it (E77-M1).
-    // shortcut: tree order, not paint order — z-index/positioned overlap and
-    // transforms are ignored; walk the display list when overlays matter.
+    /// Hit-test list: where every laid-out box is painted (its border box
+    /// through ancestor transforms and scroll offsets, clipped by `overflow`
+    /// ancestors) with its element, in paint order — the LAST entry
+    /// containing a point is the topmost box under it (E77-M1, E82-M3).
     pub hit: Vec<(Rect, NodeId)>,
     /// Scroll containers (`overflow: auto|scroll` boxes whose content
     /// overflows): page-space padding box + element, innermost last (E82).
     pub scrollers: Vec<(Rect, NodeId)>,
 }
 
-fn collect_hit(b: &LayoutBox, out: &mut Vec<(Rect, NodeId)>) {
-    out.push((b.dimensions.border_box(), b.style.node()));
-    for c in &b.children {
-        collect_hit(c, out);
+/// Where a box's layout coordinates land on the page: the accumulated
+/// ancestor transform / scroll matrix (`None` = identity, which keeps rects
+/// exact) and the page-space `overflow` clip (E82-M3).
+#[derive(Clone, Copy, Default)]
+struct Space {
+    m: Option<[f32; 6]>,
+    clip: Option<Rect>,
+}
+
+impl Space {
+    fn then(self, m: [f32; 6]) -> Space {
+        let m = self.m.map_or(m, |p| {
+            let t = display::to_transform(p).pre_concat(display::to_transform(m));
+            [t.sx, t.ky, t.kx, t.sy, t.tx, t.ty]
+        });
+        Space { m: Some(m), ..self }
+    }
+
+    /// `r` as painted; `None` when it is clipped away.
+    // shortcut: rotated/skewed boxes map to their bounding box, and rounded
+    // overflow clips / `clip-path` are ignored; hit-test the shapes if needed.
+    fn rect(self, r: Rect) -> Option<Rect> {
+        let r = self.m.map_or(r, |m| display::transformed_bounds(m, r));
+        let Some(c) = self.clip else {
+            return Some(r);
+        };
+        let (x, y) = (r.x.max(c.x), r.y.max(c.y));
+        let width = (r.x + r.width).min(c.x + c.width) - x;
+        let height = (r.y + r.height).min(c.y + c.height) - y;
+        (width > 0.0 && height > 0.0).then_some(Rect { x, y, width, height })
+    }
+
+    /// The space `b` itself is painted in (its own `transform` applied).
+    fn of(self, b: &LayoutBox, styled: &StyledTree) -> Space {
+        display::layer_transform(b, styled).map_or(self, |m| self.then(m))
+    }
+
+    /// The space of `b`'s content: its `overflow` clip and scroll offset.
+    fn inside(mut self, b: &LayoutBox, styled: &StyledTree, doc: &Document) -> Space {
+        if let Some((pad, _)) = display::clip_of(b, styled) {
+            self.clip = Some(self.rect(pad).unwrap_or_default());
+        }
+        match display::scroll_offset_of(b, styled, doc) {
+            Some((sx, sy)) => self.then([1.0, 0.0, 0.0, 1.0, -sx, -sy]),
+            None => self,
+        }
+    }
+}
+
+/// Collects `PageInfo::hit` / `scrollers` by walking the box tree the way
+/// `display::paint_subtree` does — same roles, same positioned flattening and
+/// z-index sort, same transform / clip / scroll helpers — so the lists share
+/// the painter's order, geometry and approximations (E82-M3).
+struct HitWalk<'a> {
+    styled: &'a StyledTree,
+    doc: &'a Document,
+    hit: Vec<(Rect, NodeId)>,
+    scrollers: Vec<(Rect, NodeId)>,
+    /// Scrollable range (max scrollLeft, max scrollTop) per scroller.
+    max: HashMap<NodeId, (f32, f32)>,
+}
+
+impl HitWalk<'_> {
+    /// Record `b`; returns the space of its content, `None` when not painted.
+    fn enter(&mut self, b: &LayoutBox, sp: Space) -> Option<Space> {
+        if display::backface_culled(b, self.styled) {
+            return None;
+        }
+        let sp = sp.of(b, self.styled);
+        let node = b.style.node();
+        let inert = b.style(self.styled).is_some_and(|s| s.pointer_events == PointerEvents::None);
+        if let Some(r) = sp.rect(b.dimensions.border_box()).filter(|_| !inert) {
+            self.hit.push((r, node));
+        }
+        // Element boxes only: line / anonymous boxes borrow their container's style.
+        if matches!(b.kind(), BoxKind::BlockContainer | BoxKind::InlineBlock) {
+            if let Some((pad, w, h)) = display::scroll_geometry(b, self.styled) {
+                let max = ((w - pad.width).max(0.0), (h - pad.height).max(0.0));
+                if max.0 > 0.0 || max.1 > 0.0 {
+                    self.max.insert(node, max);
+                    self.scrollers.extend(sp.rect(pad).map(|r| (r, node)));
+                }
+            }
+        }
+        Some(sp.inside(b, self.styled, self.doc))
+    }
+
+    /// `display::paint_subtree` (`confined`) / `paint_positioned_noncontext`
+    /// (not: its positioned descendants are entries of the enclosing context).
+    fn subtree(&mut self, b: &LayoutBox, sp: Space, confined: bool) {
+        let Some(inner) = self.enter(b, sp) else {
+            return;
+        };
+        let start = self.hit.len();
+        let (mut floats, mut positioned) = (Vec::new(), Vec::new());
+        for c in &b.children {
+            self.inflow(c, inner, &mut floats, &mut positioned);
+        }
+        for f in floats {
+            self.subtree(f, inner, true);
+        }
+        if !confined {
+            return;
+        }
+        let mut entries = Vec::new();
+        for p in positioned {
+            display::flatten_positioned(p, self.styled, &mut entries);
+        }
+        entries.sort_by_key(|e| e.z);
+        let (negative, non_negative) = entries.split_at(entries.partition_point(|e| e.z < 0));
+        // Negative z-index paints behind the in-flow content collected above.
+        let inflow = self.hit.split_off(start);
+        for e in negative {
+            self.subtree(e.b, inner, e.confined);
+        }
+        self.hit.extend(inflow);
+        for e in non_negative {
+            self.subtree(e.b, inner, e.confined);
+        }
+    }
+
+    /// `display::collect_inflow`: out-of-flow roots are deferred to the buckets.
+    fn inflow<'b>(
+        &mut self,
+        b: &'b LayoutBox,
+        sp: Space,
+        floats: &mut Vec<&'b LayoutBox>,
+        positioned: &mut Vec<&'b LayoutBox>,
+    ) {
+        match display::role(b, self.styled) {
+            display::Role::Float => floats.push(b),
+            display::Role::Positioned => positioned.push(b),
+            display::Role::InFlow => {
+                let Some(inner) = self.enter(b, sp) else {
+                    return;
+                };
+                for c in &b.children {
+                    self.inflow(c, inner, floats, positioned);
+                }
+            }
+        }
     }
 }
 
@@ -611,10 +748,13 @@ fn document_title(doc: &Document) -> Option<String> {
 /// Inline link text is laid out as per-word fragments, so consecutive fragments
 /// of the same `<a>` on the same line are merged into one rect (`last` carries
 /// the previous fragment's anchor).
-// shortcut: rects are layout coordinates — CSS transforms and scroll offsets on
-// ancestors are not applied; map through them if hit-testing such pages matters.
+// shortcut: rects follow TREE ancestors' transforms / scroll / clips, while the
+// painter lets out-of-flow descendants escape an in-flow ancestor's; collect
+// links in `HitWalk` if such pages matter.
 fn collect_links(
     b: &LayoutBox,
+    sp: Space,
+    styled: &StyledTree,
     doc: &Document,
     base: &Url,
     last: &mut Option<NodeId>,
@@ -627,16 +767,20 @@ fn collect_links(
         }
         anchor = doc.parent(id);
     }
+    let sp = sp.of(b, styled);
     let Some(a) = anchor else {
+        let inner = sp.inside(b, styled, doc);
         for c in &b.children {
-            collect_links(c, doc, base, last, out);
+            collect_links(c, inner, styled, doc, base, last, out);
         }
         return;
     };
     let Some(url) = doc.get_attribute(a, "href").and_then(|h| base.join(h).ok()) else {
         return; // BadUrl → skip
     };
-    let r = b.dimensions.border_box();
+    let Some(r) = sp.rect(b.dimensions.border_box()) else {
+        return; // clipped away
+    };
     match out.last_mut() {
         Some((p, _)) if *last == Some(a) && p.y == r.y && p.height == r.height => {
             let right = (p.x + p.width).max(r.x + r.width);
@@ -680,6 +824,8 @@ pub struct Page<'a> {
     dynamic: bool,
     /// The live script context of a [`Page::load_live`] page (E78-M3).
     session: Option<starfish_js::ScriptSession>,
+    /// Scrollable range per scroll container, from the last `render` (E82-M3).
+    scroll_max: std::cell::RefCell<HashMap<NodeId, (f32, f32)>>,
 }
 
 impl<'a> Page<'a> {
@@ -770,6 +916,7 @@ impl<'a> Page<'a> {
             images: Default::default(),
             dynamic,
             session,
+            scroll_max: Default::default(),
         }
     }
 
@@ -946,9 +1093,18 @@ impl<'a> Page<'a> {
 
     /// Scroll the scroll container `node` (an `overflow: auto|scroll` box
     /// listed in `PageInfo::scrollers`) by (`dx`, `dy`) px, clamped to its
-    /// scrollable range. Returns whether its offset changed (E82).
-    pub fn scroll_by(&mut self, _node: NodeId, _dx: f32, _dy: f32) -> bool {
-        false // E82-M3
+    /// scrollable range. Returns whether its offset changed (E82). The range
+    /// is the last `render`'s: `false` before any render or for a non-scroller.
+    pub fn scroll_by(&mut self, node: NodeId, dx: f32, dy: f32) -> bool {
+        let Some(&(max_x, max_y)) = self.scroll_max.borrow().get(&node) else {
+            return false;
+        };
+        // The stored offset may exceed the range (scripts set it unclamped).
+        let (x, y) = self.doc.scroll_offset(node);
+        let from = (x.min(max_x), y.min(max_y));
+        let to = ((from.0 + dx).clamp(0.0, max_x), (from.1 + dy).clamp(0.0, max_y));
+        // `set_scroll_offset` bumps `mutation_version`, so `mutate` re-syncs.
+        to != from && self.mutate(|doc| doc.set_scroll_offset(node, to.0, to.1))
     }
 
     /// Drain what the page's scripts asked the shell to do (navigate, reload,
@@ -1094,9 +1250,16 @@ impl<'a> Page<'a> {
             hit: Vec::new(),
             scrollers: Vec::new(),
         };
-        collect_hit(&root, &mut info.hit);
+        let (hit, scrollers, max) = (Vec::new(), Vec::new(), HashMap::new());
+        let mut walk = HitWalk { styled: &styled, doc, hit, scrollers, max };
+        walk.subtree(&root, Space::default(), true);
+        // The shell scrolls the page itself: the root is not a scroller.
+        walk.scrollers.retain(|s| s.1 != root.style.node());
+        walk.max.remove(&root.style.node());
+        (info.hit, info.scrollers) = (walk.hit, walk.scrollers);
+        self.scroll_max.replace(walk.max);
         collect_anchors(&root, doc, &mut Default::default(), &mut info.anchors);
-        collect_links(&root, doc, base, &mut None, &mut info.links);
+        collect_links(&root, Space::default(), &styled, doc, base, &mut None, &mut info.links);
 
         let pixmap = paint(&root, &styled, fonts, &images, doc, width, height);
         self.images.replace(images.into_cache());
@@ -3784,6 +3947,116 @@ mod tests {
         let empty = load("<html><body><p>nothing</p></body></html>");
         assert_eq!(empty.next_focusable(None, false), None);
         assert_eq!(empty.next_focusable(None, true), None);
+    }
+
+    // E82-M3: the topmost box at a page point = the last hit entry containing it.
+    fn top_at(info: &PageInfo, x: f32, y: f32) -> Option<NodeId> {
+        let inside = |r: &Rect| x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height;
+        info.hit.iter().rfind(|(r, _)| inside(r)).map(|h| h.1)
+    }
+
+    fn load_e82(body: &str) -> Page<'static> {
+        let html = format!("<html><body style='margin:0'>{body}</body></html>");
+        let base = Url::parse("http://example.com/").unwrap();
+        Page::load(&html, &base, 200.0, LocalLoader, MediaPrefs::default())
+    }
+
+    #[test]
+    fn page_hit_follows_paint_order() {
+        let overlay = |extra: &str| {
+            load_e82(&format!(
+                "<div id='o' style='position:absolute;left:0;top:0;width:50px;height:50px;\
+                 {extra}'></div><div id='s' style='width:100px;height:100px'></div>"
+            ))
+        };
+        // First in the tree, but painted on top of the later sibling it covers.
+        let page = overlay("z-index:1");
+        let (_, info) = page.render(200.0, 0.0);
+        let id = |s| page.fragment_target(s);
+        assert_eq!(top_at(&info, 10.0, 10.0), id("o"));
+        assert_eq!(top_at(&info, 70.0, 70.0), id("s"));
+        // A negative z-index paints behind in-flow content.
+        let page = overlay("z-index:-1");
+        assert_eq!(top_at(&page.render(200.0, 0.0).1, 10.0, 10.0), page.fragment_target("s"));
+        // pointer-events:none is never hit.
+        let page = overlay("z-index:1;pointer-events:none");
+        assert_eq!(top_at(&page.render(200.0, 0.0).1, 10.0, 10.0), page.fragment_target("s"));
+    }
+
+    #[test]
+    fn page_hit_follows_transform() {
+        let page = load_e82(
+            "<div id='t' style='width:50px;height:50px;transform:translate(100px,0)'></div>",
+        );
+        let (_, info) = page.render(200.0, 0.0);
+        let t = page.fragment_target("t");
+        assert_eq!(top_at(&info, 120.0, 10.0), t);
+        assert_ne!(top_at(&info, 10.0, 10.0), t);
+    }
+
+    #[test]
+    fn page_scroll_by_moves_content_and_clamps() {
+        let mut page = load_e82(
+            "<div id='c' style='height:100px;overflow:auto'>\
+             <div id='a' style='height:150px;background:blue'></div>\
+             <div id='b' style='height:150px;background:red'></div></div>\
+             <div id='after' style='height:100px'></div>",
+        );
+        let id = |page: &Page, s| page.fragment_target(s);
+        let c = id(&page, "c").unwrap();
+        assert!(!page.scroll_by(c, 0.0, 150.0), "no range before a render");
+        let (idle, info) = page.render(200.0, 0.0);
+        // `b` is laid out at y 150..300, outside the container's 100px box.
+        assert_eq!(top_at(&info, 10.0, 50.0), id(&page, "a"));
+        assert_eq!(top_at(&info, 10.0, 160.0), id(&page, "after"));
+        assert!(!page.scroll_by(id(&page, "after").unwrap(), 0.0, 10.0), "not a scroller");
+
+        assert!(page.scroll_by(c, 0.0, 150.0));
+        let (scrolled, info) = page.render(200.0, 0.0);
+        assert_eq!(top_at(&info, 10.0, 1.0), id(&page, "b"));
+        assert_eq!(top_at(&info, 10.0, 160.0), id(&page, "after"));
+        assert_ne!(idle.data(), scrolled.data());
+
+        // The range is 300 - 100 = 200: the end clamps, and so does the start.
+        assert!(page.scroll_by(c, 0.0, 1e6));
+        assert!(!page.scroll_by(c, 0.0, 1e6));
+        assert!(page.scroll_by(c, 0.0, -1e6));
+        assert!(!page.scroll_by(c, 0.0, -1.0));
+        assert_eq!(idle.data(), page.render(200.0, 0.0).0.data());
+    }
+
+    #[test]
+    fn page_info_scrollers() {
+        let page = load_e82(
+            "<div id='o' style='height:100px;overflow:auto'>\
+             <div id='i' style='height:80px;overflow:scroll'><div style='height:300px'></div>\
+             </div><div style='height:300px'></div></div>\
+             <div id='n' style='height:50px;overflow:auto'>fits</div>",
+        );
+        let (_, info) = page.render(200.0, 0.0);
+        let id = |s| page.fragment_target(s).unwrap();
+        // Innermost last; neither the non-overflowing box nor the root.
+        let nodes: Vec<NodeId> = info.scrollers.iter().map(|s| s.1).collect();
+        assert_eq!(nodes, [id("o"), id("i")]);
+        let rect = |y, height| Rect { x: 0.0, y, width: 200.0, height };
+        assert_eq!(info.scrollers[0].0, rect(0.0, 100.0));
+        assert_eq!(info.scrollers[1].0, rect(0.0, 80.0));
+    }
+
+    #[test]
+    fn page_live_scroll_by_is_visible_to_scripts() {
+        let html = "<html><body><div id='c' style='height:100px;overflow:auto' \
+                    onclick=\"this.setAttribute('data-top', this.scrollTop)\">\
+                    <div style='height:300px'></div></div></body></html>";
+        let base = Url::parse("http://example.com/").unwrap();
+        let prefs = MediaPrefs::default();
+        let mut page = Page::load_live(html, &base, 200.0, std::rc::Rc::new(LocalLoader), prefs);
+        let (idle, _) = page.render(200.0, 0.0);
+        let c = page.fragment_target("c").unwrap();
+        assert!(page.scroll_by(c, 0.0, 40.0));
+        page.dispatch_event(c, "click");
+        assert_eq!(page.doc.get_attribute(c, "data-top"), Some("40"));
+        assert_ne!(idle.data(), page.render(200.0, 0.0).0.data());
     }
 
     // E77-M5: end to end — a `:hover` rule repaints through set_interaction.

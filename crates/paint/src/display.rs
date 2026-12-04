@@ -482,13 +482,13 @@ fn fill(rect: Rect, color: Rgba) -> PaintCmd {
 /// Paint role of a box, deciding which pass paints its subtree (§5). Order of
 /// precedence: positioned > float > in-flow.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Role {
+pub(crate) enum Role {
     InFlow,
     Float,
     Positioned,
 }
 
-fn role(b: &LayoutBox, styled: &StyledTree) -> Role {
+pub(crate) fn role(b: &LayoutBox, styled: &StyledTree) -> Role {
     // Only genuine element boxes carry float/position; line/anonymous/text/marker
     // boxes borrow the container's style ref, so never reclassify them.
     if !matches!(
@@ -712,10 +712,10 @@ fn establishes_stacking_context(b: &LayoutBox, styled: &StyledTree) -> bool {
 
 // E54-M2: one positioned box to paint within the current stacking context, with
 // its z-index (auto/0 → 0) and whether it is confined (establishes a context).
-struct PositionedEntry<'a> {
-    b: &'a LayoutBox,
-    z: i32,
-    confined: bool,
+pub(crate) struct PositionedEntry<'a> {
+    pub(crate) b: &'a LayoutBox,
+    pub(crate) z: i32,
+    pub(crate) confined: bool,
 }
 
 // E54-M2: flatten a positioned subtree root `p` into paint entries for the CURRENT
@@ -725,7 +725,7 @@ struct PositionedEntry<'a> {
 // the same `entries` list (recursively through further auto-positioned boxes), so
 // they interleave by z-index with this context's positioned boxes. Pre-order DFS
 // preserves tree order, which the stable sort uses as the tie-break.
-fn flatten_positioned<'a>(
+pub(crate) fn flatten_positioned<'a>(
     p: &'a LayoutBox,
     styled: &StyledTree,
     entries: &mut Vec<PositionedEntry<'a>>,
@@ -1001,7 +1001,7 @@ fn backdrop_of(b: &LayoutBox, styled: &StyledTree) -> Option<(Rect, Vec<FilterFn
 
 /// The clip region (padding box + inset corner radii) for a box with
 /// `overflow: hidden|clip`, else `None` for `visible` (the fast path, E13-M4).
-fn clip_of(b: &LayoutBox, styled: &StyledTree) -> Option<(Rect, [f32; 4])> {
+pub(crate) fn clip_of(b: &LayoutBox, styled: &StyledTree) -> Option<(Rect, [f32; 4])> {
     let s = b.style(styled)?;
     if s.overflow == Overflow::Visible {
         return None;
@@ -1034,7 +1034,7 @@ const SCROLLBAR_THUMB_RADIUS: f32 = 6.0;
 /// fast path). `scrollWidth`/`scrollHeight` are the max right/bottom edges of the
 /// box's children border boxes (relative to the padding box), never less than the
 /// padding-box extent (= `clientWidth`/`clientHeight`).
-fn scroll_geometry(b: &LayoutBox, styled: &StyledTree) -> Option<(Rect, f32, f32)> {
+pub(crate) fn scroll_geometry(b: &LayoutBox, styled: &StyledTree) -> Option<(Rect, f32, f32)> {
     let s = b.style(styled)?;
     let always = match s.overflow {
         Overflow::Scroll => true,
@@ -1070,7 +1070,7 @@ fn scroll_geometry(b: &LayoutBox, styled: &StyledTree) -> Option<(Rect, f32, f32
 /// (the stored value can exceed the content; the painter clamps here since it has
 /// layout). `None` for non-scroll boxes or a zero offset (so no transform is
 /// emitted, keeping the no-scroll path byte-identical to M1).
-fn scroll_offset_of(b: &LayoutBox, styled: &StyledTree, doc: &Document) -> Option<(f32, f32)> {
+pub(crate) fn scroll_offset_of(b: &LayoutBox, styled: &StyledTree, doc: &Document) -> Option<(f32, f32)> {
     let (pad, scroll_width, scroll_height) = scroll_geometry(b, styled)?;
     let (sx, sy) = doc.scroll_offset(b.style.node());
     let max_x = (scroll_width - pad.width).max(0.0);
@@ -1315,7 +1315,7 @@ fn clip_path_of(b: &LayoutBox, styled: &StyledTree) -> Option<(ClipShape, Rect)>
 
 /// The composed transform matrix for a box with a non-empty `transform`, else
 /// `None`. Computed against the box's border-box + origin (E5-M3 §2).
-fn layer_transform(b: &LayoutBox, styled: &StyledTree) -> Option<[f32; 6]> {
+pub(crate) fn layer_transform(b: &LayoutBox, styled: &StyledTree) -> Option<[f32; 6]> {
     let s = b.style(styled)?;
     // E45-M1: an individual translate/rotate/scale also triggers a layer.
     // E69-M1: a motion `offset` (offset-path) also triggers a layer.
@@ -1331,7 +1331,7 @@ fn layer_transform(b: &LayoutBox, styled: &StyledTree) -> Option<[f32; 6]> {
 /// negative determinant (`m[0]*m[3] - m[1]*m[2] < 0`). A `visible` box (default)
 /// or a front-facing / non-flipping transform (det ≥ 0) is never culled, so the
 /// fast path is byte-identical to no backface-visibility.
-fn backface_culled(b: &LayoutBox, styled: &StyledTree) -> bool {
+pub(crate) fn backface_culled(b: &LayoutBox, styled: &StyledTree) -> bool {
     let Some(s) = b.style(styled) else {
         return false;
     };
@@ -4684,7 +4684,7 @@ fn shape_user_bbox(doc: &Document, id: NodeId) -> Option<Rect> {
 /// E38-M2: device-space axis-aligned bounds of `rect` mapped through `m`
 /// (a,b,c,d,e,f). Exact for axis-aligned transforms; an over-approximation for
 /// rotation/skew (acceptable MVP clip).
-fn transformed_bounds(m: [f32; 6], rect: Rect) -> Rect {
+pub(crate) fn transformed_bounds(m: [f32; 6], rect: Rect) -> Rect {
     let t = to_transform(m);
     let corners = [
         (rect.x, rect.y),
@@ -4721,7 +4721,7 @@ fn effective_transform(parent: [f32; 6], attr: Option<&str>) -> [f32; 6] {
 }
 
 /// `[a,b,c,d,e,f]` → tiny-skia `Transform`.
-fn to_transform(m: [f32; 6]) -> Transform {
+pub(crate) fn to_transform(m: [f32; 6]) -> Transform {
     Transform::from_row(m[0], m[1], m[2], m[3], m[4], m[5])
 }
 
