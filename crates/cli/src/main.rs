@@ -150,18 +150,29 @@ fn run(args: Vec<String>) -> Result<(), String> {
     // Resolve relative sub-resources against the final (post-redirect) URL so a
     // 302 doesn't drop the page's relative CSS/images.
     let render_base = final_url.as_ref().unwrap_or(&base);
-    let render = |w: f32| {
-        starfish_paint::render_document_at_prefs(&html, render_base, w, &loader, at_seconds, prefs)
+    let render = |w: f32, seconds: f32| {
+        starfish_paint::render_document_at_prefs(
+            &html,
+            render_base,
+            w,
+            &loader,
+            at_seconds + seconds,
+            prefs,
+        )
     };
     let Some(output) = output else {
         return window::run(
             &format!("starfish — {input}"),
             width as usize,
             height,
-            render,
+            |w, seconds| window::Frame {
+                pixmap: render(w, seconds),
+                // wired to PageInfo::animated when E75-M2 lands
+                animated: false,
+            },
         );
     };
-    let pixmap = render(width as f32);
+    let pixmap = render(width as f32, 0.0);
     pixmap
         .save_png(&output)
         .map_err(|e| format!("writing {output}: {e}"))?;
