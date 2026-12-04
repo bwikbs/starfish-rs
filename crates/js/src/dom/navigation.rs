@@ -2,9 +2,10 @@
 //! per-render navigation state in [`DomState`] (`current_url` / `history_state`
 //! / `history_length`) — never the arena, never the network. `location.hash` /
 //! `location.search` setters and `history.pushState`/`replaceState` update the
-//! in-memory `Url`; everything navigational (`href =`/`assign`/`reload`/`back`/...)
-//! only queues a [`HostRequest`] for the embedder (E81-M2) — dropped by a
-//! one-shot render.
+//! in-memory `Url` (the latter two and `location.hash` also queue a
+//! `PushState`, E85-M3); everything navigational (`href =`/`assign`/`reload`/
+//! `back`/...) only queues a [`HostRequest`] for the embedder (E81-M2) —
+//! dropped by a one-shot render.
 
 use boa_engine::object::{FunctionObjectBuilder, ObjectInitializer};
 use boa_engine::property::Attribute;
@@ -117,12 +118,18 @@ pub(crate) fn build_location(ctx: &mut Context) -> JsObject {
             _ => String::new(),
         },
         |ctx, v| {
+            // E85-M3: a fragment change is a new same-document entry (no state).
             let frag = v.strip_prefix('#').unwrap_or(&v);
-            with_url_mut(ctx, |u| {
-                u.set_fragment(if frag.is_empty() { None } else { Some(frag) });
-            });
-            let url = current_url(ctx);
-            request(ctx, HostRequest::Navigate(url)); // E81-M2
+            let old = current_url(ctx);
+            let mut url = old.clone();
+            url.set_fragment(if frag.is_empty() { None } else { Some(frag) });
+            if url == old {
+                return;
+            }
+            commit(ctx, url.clone(), JsValue::null(), false);
+            // shortcut: fired synchronously, not queued as a task; queue it
+            // when a page depends on the ordering.
+            fire_hashchange(ctx, &old, &url);
         },
     );
     settable(
@@ -198,28 +205,103 @@ fn settable(
     );
 }
 
-/// `history.pushState(state, title, url)` — resolve `url` against the base, store
-/// `state`, bump `length`. `replaceState` skips the length bump.
-fn push_state(ctx: &mut Context, args: &[JsValue], bump_length: bool) -> JsResult<JsValue> {
-    // Resolve the optional url arg against the base BEFORE borrowing state mut.
-    let url_arg = match args.get(2) {
-        Some(v) if v.is_string() => Some(v.to_string(ctx)?.to_std_string_escaped()),
-        _ => None,
-    };
-    let state_val = args.first().cloned().unwrap_or(JsValue::null());
-    if let Some(s) = ctx.realm().host_defined().get::<DomState>() {
-        if let Some(rel) = url_arg {
-            let resolved = s.base.join(&rel).ok();
-            if let Some(u) = resolved {
-                *s.current_url.borrow_mut() = u;
-            }
-        }
-        *s.history_state.borrow_mut() = state_val;
-        if bump_length {
+/// E85-M3: make `url` the current entry: store `state` under a fresh id,
+/// update `location` / `document.URL` / `history.state` (+ `length` unless
+/// `replace`) and queue `PushState`. No load, no events.
+fn commit(ctx: &mut Context, url: Url, state: JsValue, replace: bool) {
+    let Some(id) = ctx.realm().host_defined().get::<DomState>().map(|s| {
+        // shortcut: no structured clone — the same object reference is handed
+        // back; entries are never dropped (one slot per pushState).
+        let mut states = s.history_states.borrow_mut();
+        states.push(state.clone());
+        *s.history_state.borrow_mut() = state;
+        if !replace {
+            // shortcut: the shell's real session-history length is not known
+            // to scripts; this only counts pushes.
             s.history_length
                 .set(s.history_length.get().saturating_add(1));
         }
+        (states.len() - 1) as u32
+    }) else {
+        return;
+    };
+    set_current_url(ctx, &url);
+    request(ctx, HostRequest::PushState { url, replace, id });
+}
+
+/// Set the current `Url` and mirror it into the `document.URL` data property.
+fn set_current_url(ctx: &mut Context, url: &Url) {
+    with_url_mut(ctx, |u| *u = url.clone());
+    let document = ctx.global_object().get(js_string!("document"), ctx);
+    if let Some(document) = document.ok().and_then(|d| d.as_object()) {
+        let _ = document.set(js_string!("URL"), JsString::from(url.as_str()), false, ctx);
     }
+}
+
+fn fire_hashchange(ctx: &mut Context, old: &Url, new: &Url) {
+    let urls = [
+        ("oldURL", JsString::from(old.as_str()).into()),
+        ("newURL", JsString::from(new.as_str()).into()),
+    ];
+    super::event::fire_at_window("hashchange", &urls, ctx);
+}
+
+/// E85-M3 `ScriptSession::traverse`: switch to the same-document entry
+/// `(url, id)`, then fire `popstate` and (fragment changed) `hashchange` at the
+/// window. Returns the messages of the listener throws.
+pub(crate) fn traverse(ctx: &mut Context, url: &Url, id: Option<u32>) -> Vec<String> {
+    let Some(state) = ctx.realm().host_defined().get::<DomState>().map(|s| {
+        s.event_errors.take(); // drop throws left over from an earlier dispatch
+        let state = id
+            .and_then(|i| s.history_states.borrow().get(i as usize).cloned())
+            .unwrap_or(JsValue::null());
+        *s.history_state.borrow_mut() = state.clone();
+        state
+    }) else {
+        return Vec::new();
+    };
+    let old = current_url(ctx);
+    set_current_url(ctx, url);
+    super::event::fire_at_window("popstate", &[("state", state)], ctx);
+    if old.fragment() != url.fragment() {
+        fire_hashchange(ctx, &old, url);
+    }
+    match ctx.realm().host_defined().get::<DomState>() {
+        Some(s) => s.event_errors.take(),
+        None => Vec::new(),
+    }
+}
+
+/// `history.pushState(state, unused, url)` / `replaceState`: resolve `url`
+/// against the current URL (absent / null → unchanged); a cross-origin or
+/// unparsable one throws a `SecurityError`.
+fn push_state(ctx: &mut Context, args: &[JsValue], replace: bool) -> JsResult<JsValue> {
+    let cur = current_url(ctx);
+    let origin = |u: &Url| {
+        (
+            u.scheme().to_string(),
+            u.host_str().map(str::to_string),
+            u.port_or_known_default(),
+        )
+    };
+    let url = match args.get(2) {
+        Some(v) if !v.is_null_or_undefined() => {
+            let rel = v.to_string(ctx)?.to_std_string_escaped();
+            match cur.join(&rel) {
+                Ok(u) if origin(&u) == origin(&cur) => u,
+                _ => {
+                    let e = JsNativeError::error()
+                        .with_message(format!("cannot push a cross-origin URL: {rel}"))
+                        .to_opaque(ctx);
+                    e.set(js_string!("name"), js_string!("SecurityError"), false, ctx)?;
+                    return Err(boa_engine::JsError::from_opaque(e.into()));
+                }
+            }
+        }
+        _ => cur,
+    };
+    let state = args.first().cloned().unwrap_or(JsValue::null());
+    commit(ctx, url, state, replace);
     Ok(JsValue::undefined())
 }
 
@@ -240,12 +322,12 @@ pub(crate) fn build_history(ctx: &mut Context) -> JsObject {
     let mut init = ObjectInitializer::new(ctx);
 
     init.function(
-        NativeFunction::from_fn_ptr(|_t, args, ctx| push_state(ctx, args, true)),
+        NativeFunction::from_fn_ptr(|_t, args, ctx| push_state(ctx, args, false)),
         js_string!("pushState"),
         3,
     );
     init.function(
-        NativeFunction::from_fn_ptr(|_t, args, ctx| push_state(ctx, args, false)),
+        NativeFunction::from_fn_ptr(|_t, args, ctx| push_state(ctx, args, true)),
         js_string!("replaceState"),
         3,
     );

@@ -270,6 +270,30 @@ pub(crate) fn fire_for_index(
     }
 }
 
+/// E85-M3: fire a non-bubbling event at the window (`popstate`, `hashchange`):
+/// `window.addEventListener` listeners, then the `window.on<type>` property.
+/// `props` become data properties of the event.
+pub(crate) fn fire_at_window(ty: &str, props: &[(&str, JsValue)], ctx: &mut Context) {
+    let win = JsValue::from(ctx.global_object());
+    let ev = build_event(ty, false, ctx);
+    let _ = ev.set(js_string!("target"), win.clone(), false, ctx);
+    for (k, v) in props {
+        let _ = ev.set(JsString::from(*k), v.clone(), false, ctx);
+    }
+    fire_for_index(WINDOW_KEY, ty, &ev, &win, ctx);
+    let handler = ctx
+        .global_object()
+        .get(JsString::from(format!("on{ty}")), ctx)
+        .ok()
+        .and_then(|f| f.as_object())
+        .filter(JsObject::is_callable);
+    if let Some(f) = handler {
+        if let Err(e) = f.call(&win, &[ev.into()], ctx) {
+            record_throw(&e, ctx);
+        }
+    }
+}
+
 /// Remember a caught listener / inline-handler throw for the host dispatch.
 fn record_throw(e: &boa_engine::JsError, ctx: &mut Context) {
     if let Some(state) = ctx.realm().host_defined().get::<DomState>() {

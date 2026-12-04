@@ -420,6 +420,29 @@ impl ScriptSession {
         }
     }
 
+    /// The user traversed session history to a same-document entry: set the
+    /// current URL to `url`, `history.state` to the state stored under `id`
+    /// (`None` → null), then fire `popstate` (with `event.state`) and, when
+    /// the fragment differs from the previous URL's, `hashchange` (with
+    /// `oldURL` / `newURL`) at the window.
+    pub fn traverse(&mut self, url: &Url, id: Option<u32>) -> EventOutcome {
+        let Some(ctx) = self.ctx.as_mut() else {
+            return EventOutcome::default();
+        };
+        let mut errors: Vec<ScriptError> = dom::navigation::traverse(ctx, url, id)
+            .into_iter()
+            .map(|message| ScriptError { message, src: None })
+            .collect();
+        run_microtasks(ctx, &mut errors);
+        dom::timer::reset_budget(ctx);
+        drain_timers(ctx, &mut errors);
+        EventOutcome {
+            default_prevented: false,
+            console: self.console.take(),
+            errors,
+        }
+    }
+
     /// Drain what scripts asked the embedder to do since the last call, in
     /// request order (E81).
     pub fn take_requests(&mut self) -> Vec<HostRequest> {
@@ -4590,7 +4613,12 @@ el.remove();\
                 nav("http://example.com/dir/l"),
                 nav("http://example.com/dir/w"),
                 nav("http://example.com/dir/d"),
-                nav("http://example.com/dir/a.html#x"),
+                // E85-M3: a fragment assignment is a same-document entry.
+                HostRequest::PushState {
+                    url: Url::parse("http://example.com/dir/a.html#x").unwrap(),
+                    replace: false,
+                    id: 0,
+                },
             ]
         );
     }
@@ -4673,6 +4701,155 @@ el.remove();\
         let (doc, out) = run(html);
         assert!(out.errors.is_empty(), "{:?}", out.errors);
         assert_eq!(doc.serialize(doc.root()), before.serialize(before.root()));
+    }
+
+    // --- E85-M3: History API ---
+
+    fn pushed(url: &str, replace: bool, id: u32) -> HostRequest {
+        let url = Url::parse(url).unwrap();
+        HostRequest::PushState { url, replace, id }
+    }
+
+    #[test]
+    fn history_push_and_replace_state() {
+        let (mut s, load) = http_session(
+            "<script>console.log(history.state, history.length);\
+             history.pushState({n: 1}, '', '/b?x=1#h');\
+             console.log(location.pathname, location.search, location.hash, location.href);\
+             console.log(document.URL, history.state.n, history.length);\
+             history.replaceState({n: 2}, '', 'c');\
+             console.log(location.href, history.state.n, history.length);\
+             history.pushState(null, '');\
+             console.log(location.href, history.state, history.length);</script>",
+        );
+        assert!(load.errors.is_empty(), "{:?}", load.errors);
+        assert_eq!(
+            texts(&load.console),
+            [
+                "null 1",
+                "/b ?x=1 #h http://example.com/b?x=1#h",
+                "http://example.com/b?x=1#h 1 2",
+                // relative to the CURRENT (pushed) URL, not the document base
+                "http://example.com/c 2 2",
+                "http://example.com/c null 3",
+            ]
+        );
+        assert_eq!(
+            s.take_requests(),
+            [
+                pushed("http://example.com/b?x=1#h", false, 0),
+                pushed("http://example.com/c", true, 1),
+                pushed("http://example.com/c", false, 2),
+            ]
+        );
+    }
+
+    #[test]
+    fn history_push_state_cross_origin_throws() {
+        let (mut s, load) = http_session(
+            "<script>['http://o.test/x', 'https://example.com/x', 'http://example.com:81/x']\
+             .forEach(function(u){ try { history.pushState({}, '', u); } catch (e) { \
+             console.log(e.name, location.href, history.state, history.length); } });</script>",
+        );
+        assert!(load.errors.is_empty(), "{:?}", load.errors);
+        let line = "SecurityError http://example.com/dir/a.html null 1";
+        assert_eq!(texts(&load.console), [line, line, line]);
+        assert!(s.take_requests().is_empty());
+    }
+
+    #[test]
+    fn history_traverse_fires_popstate_with_the_stored_state() {
+        let (mut s, load) = http_session(
+            "<script>var a = {n: 1};\
+             history.pushState(a, '', '/a'); history.pushState({n: 2}, '', '/b');\
+             window.addEventListener('popstate', function(e){ console.log('listener', \
+               e.type, e.state === a, e.state === history.state, e.target === window, \
+               location.href, document.URL); });\
+             window.onpopstate = function(e){ e.preventDefault(); console.log('on', e.state); };\
+             window.addEventListener('hashchange', function(){ console.log('hash'); });</script>",
+        );
+        assert!(load.errors.is_empty(), "{:?}", load.errors);
+        let url_a = Url::parse("http://example.com/a").unwrap();
+        let out = s.traverse(&url_a, Some(0));
+        assert!(out.errors.is_empty() && !out.default_prevented);
+        assert_eq!(
+            texts(&out.console),
+            [
+                "listener popstate true true true http://example.com/a http://example.com/a",
+                "on [object Object]",
+            ]
+        );
+        // No state / an id the session never issued: null, no panic.
+        let base = Url::parse("http://example.com/dir/a.html").unwrap();
+        for id in [None, Some(99)] {
+            let out = s.traverse(&base, id);
+            assert_eq!(
+                texts(&out.console),
+                [
+                    "listener popstate false true true http://example.com/dir/a.html \
+                     http://example.com/dir/a.html",
+                    "on null",
+                ]
+            );
+        }
+        assert_eq!(s.take_requests().len(), 2); // only the two pushes
+    }
+
+    #[test]
+    fn history_traverse_fires_hashchange_after_popstate() {
+        let (mut s, _) = http_session(
+            "<script>window.onpopstate = function(){ console.log('pop'); };\
+             window.onhashchange = function(e){ console.log('on', e.oldURL, e.newURL); };\
+             addEventListener('hashchange', function(e){ console.log(e.type, location.hash); });\
+             addEventListener('popstate', function(){ throw new Error('boom'); });</script>",
+        );
+        let x = Url::parse("http://example.com/dir/a.html#x").unwrap();
+        let out = s.traverse(&x, None);
+        assert_eq!(
+            texts(&out.console),
+            [
+                "pop",
+                "hashchange #x",
+                "on http://example.com/dir/a.html http://example.com/dir/a.html#x",
+            ]
+        );
+        assert_eq!(out.errors.len(), 1, "{:?}", out.errors);
+        // Same fragment (other path): popstate only.
+        let y = Url::parse("http://example.com/y#x").unwrap();
+        assert_eq!(texts(&s.traverse(&y, None).console), ["pop"]);
+    }
+
+    #[test]
+    fn history_location_hash_setter() {
+        let (mut s, load) = http_session(
+            "<script>history.replaceState({n: 1}, '');\
+             addEventListener('hashchange', function(e){ \
+               console.log(e.oldURL, e.newURL, history.state); });\
+             location.hash = 'x'; location.hash = '#x'; location.hash = 'x';\
+             console.log(location.hash, history.length);</script>",
+        );
+        assert!(load.errors.is_empty(), "{:?}", load.errors);
+        assert_eq!(
+            texts(&load.console),
+            [
+                "http://example.com/dir/a.html http://example.com/dir/a.html#x null",
+                "#x 2",
+            ]
+        );
+        assert_eq!(
+            s.take_requests(),
+            [
+                pushed("http://example.com/dir/a.html", true, 0),
+                pushed("http://example.com/dir/a.html#x", false, 1),
+            ]
+        );
+    }
+
+    #[test]
+    fn history_traverse_on_a_script_free_session_is_a_noop() {
+        let (mut s, _) = http_session("<p>hi</p>");
+        let out = s.traverse(&Url::parse("http://example.com/z").unwrap(), Some(3));
+        assert!(s.ctx.is_none() && out.console.is_empty() && out.errors.is_empty());
     }
 
     // --- E82-M2: host mouse events ---

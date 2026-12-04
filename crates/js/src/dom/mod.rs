@@ -170,6 +170,9 @@ pub(crate) struct DomState {
     pub current_url: RefCell<Url>,
     /// The current `history.state` (seeded `null`). Traced (holds a `JsValue`).
     pub history_state: boa_gc::GcRefCell<JsValue>,
+    /// E85-M3: every state pushed so far; a `HostRequest::PushState` id is an
+    /// index into it. Traced, so the values stay alive for `traverse`.
+    pub history_states: boa_gc::GcRefCell<Vec<JsValue>>,
     /// The current `history.length` (seeded 1).
     #[unsafe_ignore_trace]
     pub history_length: std::cell::Cell<u32>,
@@ -384,6 +387,7 @@ pub(crate) fn install(
         intersection_observers: boa_gc::GcRefCell::new(observer::IntersectionRegistry::default()), // E43-M2
         current_url: RefCell::new(base.clone()),
         history_state: boa_gc::GcRefCell::new(JsValue::null()),
+        history_states: boa_gc::GcRefCell::new(Vec::new()), // E85-M3
         history_length: std::cell::Cell::new(1),
         custom_elements: boa_gc::GcRefCell::new(HashMap::new()), // E33-M3
         walkers: boa_gc::GcRefCell::new(traversal::WalkerRegistry::default()), // E52-M2
