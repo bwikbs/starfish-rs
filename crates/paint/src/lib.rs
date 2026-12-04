@@ -335,6 +335,17 @@ pub fn render_document_at_prefs(
 
 /// What a window shell needs besides the pixels (E75-M2).
 #[derive(Debug, Clone, Default)]
+/// Where [`Page::move_caret`] takes the caret (E84).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CaretMove {
+    /// One character back / forward.
+    Left,
+    Right,
+    /// Start / end of the value.
+    Home,
+    End,
+}
+
 pub struct PageInfo {
     /// Text of the document's first `<title>`, whitespace-trimmed; `None` if
     /// absent/empty.
@@ -1154,6 +1165,26 @@ impl<'a> Page<'a> {
             session.document_mut().set_interaction(i);
         }
         self.dynamic || caret
+    }
+
+    /// Move the caret of the editable text control `node` (E84). The caret is
+    /// a character offset into its value; it starts at the end, follows
+    /// `insert_text` / `delete_backward`, and returns to the end when the
+    /// value is changed by anything else. Returns whether it moved.
+    pub fn move_caret(&mut self, _node: NodeId, _to: CaretMove) -> bool {
+        false // E84-M2
+    }
+
+    /// Put the caret of the text control `node` at the character boundary
+    /// nearest the page-space point (a click). Returns whether it moved.
+    pub fn place_caret(&mut self, _node: NodeId, _page: (f32, f32)) -> bool {
+        false // E84-M2
+    }
+
+    /// Delete the character after the caret (the Delete key). Returns whether
+    /// the value changed.
+    pub fn delete_forward(&mut self, _node: NodeId) -> bool {
+        false // E84-M2
     }
 
     /// Fire a mouse event (`mousedown`, `mousemove`, `mouseover`…) at `node`
