@@ -26,6 +26,7 @@ pub use font::{FontDb, FontMeasurer, GlyphBitmap};
 pub use image_store::{DecodedImage, ImageStore};
 pub use shape::ShapedGlyph;
 pub use starfish_dom::{Interaction, NodeId};
+pub use starfish_js::HostRequest;
 pub use starfish_layout::{LayoutBox, Rect};
 pub use starfish_net::{
     CachingLoader, DataLoader, LoadError, LocalLoader, ResourceLoader, RouterLoader, Url,
@@ -843,7 +844,24 @@ impl<'a> Page<'a> {
     /// whether a re-render can look different (E77-M5).
     pub fn set_interaction(&mut self, i: Interaction) -> bool {
         self.doc.set_interaction(i);
+        // Scripts see it too (`document.activeElement`, `matches(':hover')`).
+        if let Some(session) = &self.session {
+            session.document_mut().set_interaction(i);
+        }
         self.dynamic
+    }
+
+    /// Drain what the page's scripts asked the shell to do (navigate, reload,
+    /// go through history, move focus) since the last call (E81-M1).
+    pub fn take_requests(&mut self) -> Vec<HostRequest> {
+        self.session.as_mut().map(|s| s.take_requests()).unwrap_or_default()
+    }
+
+    /// The URL a form submission triggered at `node` loads: `node` is a submit
+    /// button (click) or a single-line text control (Enter) inside a `<form>`
+    /// with `method=get`. `None` when nothing would be submitted (E81).
+    pub fn form_submission(&self, _node: NodeId) -> Option<Url> {
+        None // E81-M3
     }
 
     /// The element a click on `node` focuses: the nearest self-or-ancestor

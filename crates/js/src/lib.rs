@@ -49,6 +49,21 @@ pub struct ScriptError {
     pub src: Option<String>,
 }
 
+/// Something a script asked the embedder (a window shell) to do (E81-M1).
+#[derive(Debug, Clone, PartialEq)]
+pub enum HostRequest {
+    /// `location.href = …` / `location.assign()` / `location.replace()`: load
+    /// this (already resolved) URL.
+    Navigate(Url),
+    /// `location.reload()`.
+    Reload,
+    /// `history.back()` (-1) / `history.forward()` (1) / `history.go(n)`.
+    HistoryGo(i32),
+    /// `element.focus()` (`Some`) / `element.blur()` on the focused element
+    /// (`None`).
+    Focus(Option<NodeId>),
+}
+
 /// What [`run_scripts`] produces. Purely observational in M1.
 #[derive(Debug, Default)]
 pub struct ScriptOutcome {
@@ -336,6 +351,12 @@ impl ScriptSession {
             console: self.console.take(),
             errors,
         }
+    }
+
+    /// Drain what scripts asked the embedder to do since the last call, in
+    /// request order (E81).
+    pub fn take_requests(&mut self) -> Vec<HostRequest> {
+        Vec::new() // E81-M2
     }
 
     /// Tear down: clear the loader pointer, drop the context, return the final
