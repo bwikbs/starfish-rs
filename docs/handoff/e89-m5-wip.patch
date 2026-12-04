@@ -1,0 +1,373 @@
+diff --git a/crates/style/src/cascade.rs b/crates/style/src/cascade.rs
+index 50bc54d..2f1b4d7 100644
+--- a/crates/style/src/cascade.rs
++++ b/crates/style/src/cascade.rs
+@@ -542,6 +542,26 @@ pub(crate) fn cascade(
+     let mut matched: Vec<MatchedDecl> = Vec::new();
+     let mut source_order = 0usize;
+ 
++    // E89-M5: HTML presentational hints — author declarations with zero
++    // specificity, in the lowest layer and first in source order, so every
++    // author rule (layered or not) and the inline style beat them. Built per
++    // element outside the match cache, so attributes never alias in it.
++    let hint_sheet = crate::hints::hint_css(doc, element)
++        .map(|css| starfish_css::parse_stylesheet(&format!("*{{{css}}}")));
++    if let Some(rule) = hint_sheet.as_ref().and_then(|s| s.rules.first()) {
++        for decl in &rule.declarations {
++            matched.push(MatchedDecl {
++                origin: Origin::Author,
++                inline: false,
++                layer: 0,
++                specificity: Specificity { a: 0, b: 0, c: 0 },
++                source_order,
++                declaration: decl,
++            });
++            source_order += 1;
++        }
++    }
++
+     // Rebuild the `MatchedDecl` list from `per_rule` zipped with the rules in
+     // the SAME order `compute_matches` used, preserving the per-rule
+     // source_order increments so the downstream sort tiebreak is identical.
+diff --git a/crates/style/src/hints.rs b/crates/style/src/hints.rs
+new file mode 100644
+index 0000000..d95a1ff
+--- /dev/null
++++ b/crates/style/src/hints.rs
+@@ -0,0 +1,202 @@
++//! HTML presentational hints (HTML §15.3, E89-M5): legacy attributes such as
++//! `bgcolor`, `align`, `width` or `<font color>` mapped to CSS declarations. The
++//! cascade applies them as author declarations with zero specificity before
++//! every author rule, so any author rule or inline style overrides them.
++
++use starfish_dom::{Document, NodeId};
++
++/// The CSS declaration text (`name:value;…`) `el`'s presentational hints map
++/// to, or `None` when it has none.
++pub(crate) fn hint_css(doc: &Document, el: NodeId) -> Option<String> {
++    let tag = doc.tag_name(el)?;
++    let attr = |name| doc.get_attribute(el, name);
++    let cell = matches!(tag, "td" | "th");
++    let row = matches!(tag, "tr" | "thead" | "tbody" | "tfoot");
++    let mut d: Vec<(&str, Option<String>)> = Vec::new();
++    if cell || row || matches!(tag, "body" | "table") {
++        d.push(("background-color", attr("bgcolor").and_then(legacy_color)));
++    }
++    if tag == "body" {
++        d.push(("color", attr("text").and_then(legacy_color)));
++    }
++    if cell || matches!(tag, "table" | "col" | "hr") {
++        d.push(("width", attr("width").and_then(dimension)));
++    }
++    if cell || matches!(tag, "table" | "tr") {
++        d.push(("height", attr("height").and_then(dimension)));
++    }
++    if cell || row {
++        let va = attr("valign").and_then(|v| keyword(v, &["top", "middle", "bottom", "baseline"]));
++        d.push(("vertical-align", va));
++    }
++    if cell && attr("nowrap").is_some() {
++        d.push(("white-space", Some("nowrap".into())));
++    }
++    if tag == "table" {
++        match attr("align").and_then(|v| keyword(v, &["left", "right", "center"])) {
++            Some(c) if c == "center" => {
++                d.push(("margin-left", Some("auto".into())));
++                d.push(("margin-right", Some("auto".into())));
++            }
++            side => d.push(("float", side)),
++        }
++        let border = attr("border").map(table_border).filter(|&n| n > 0);
++        d.push(("border", border.map(|n| format!("{n}px outset gray"))));
++        d.push(("border-spacing", attr("cellspacing").and_then(integer).map(px)));
++    } else if cell
++        || row
++        || matches!(tag, "div" | "p" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "caption")
++    {
++        let ta = attr("align").and_then(|v| keyword(v, &["left", "right", "center", "justify", "middle"]));
++        d.push(("text-align", ta.map(|k| if k == "middle" { "center".into() } else { k })));
++    }
++    if cell {
++        // The cell's nearest table's `border` and `cellpadding`.
++        let table = std::iter::successors(doc.parent(el), |&p| doc.parent(p))
++            .find(|&p| doc.tag_name(p) == Some("table"));
++        if let Some(t) = table {
++            let bordered = doc.get_attribute(t, "border").map(table_border).is_some_and(|n| n > 0);
++            d.push(("border", bordered.then(|| "1px inset gray".into())));
++            d.push(("padding", doc.get_attribute(t, "cellpadding").and_then(integer).map(px)));
++        }
++    }
++    if tag == "font" {
++        d.push(("color", attr("color").and_then(legacy_color)));
++        // Raw text spliced into CSS: refuse what could end the declaration.
++        let face = attr("face").filter(|f| !f.contains([';', '{', '}', '!']));
++        d.push(("font-family", face.map(str::to_string)));
++        d.push(("font-size", attr("size").and_then(font_size)));
++    }
++    let css: String = d
++        .into_iter()
++        .filter_map(|(p, v)| Some(format!("{p}:{};", v?)))
++        .collect();
++    (!css.is_empty()).then_some(css)
++}
++
++fn px(n: u32) -> String {
++    format!("{n}px")
++}
++
++/// `v` lowercased if it is one of `allowed` (ASCII case-insensitive).
++fn keyword(v: &str, allowed: &[&str]) -> Option<String> {
++    let v = v.trim().to_ascii_lowercase();
++    allowed.contains(&v.as_str()).then_some(v)
++}
++
++/// HTML "rules for parsing non-negative integers": leading digits after
++/// whitespace, the rest ignored.
++fn integer(v: &str) -> Option<u32> {
++    let v = v.trim_start();
++    let end = v.find(|c: char| !c.is_ascii_digit()).unwrap_or(v.len());
++    v[..end].parse().ok()
++}
++
++/// A `<table border>` width: an empty or unparsable value means 1.
++fn table_border(v: &str) -> u32 {
++    integer(v).unwrap_or(1)
++}
++
++/// HTML "rules for parsing dimension values": `85%` → a percentage, `200` /
++/// `200px` → px; zero and garbage → `None`.
++// shortcut: zero is ignored for every attribute (HTML keeps it for `<col>` /
++// `<hr>` width and `<tr>` height), upgrade if a page relies on those zeros.
++fn dimension(v: &str) -> Option<String> {
++    let v = v.trim_start();
++    let end = v
++        .find(|c: char| !(c.is_ascii_digit() || c == '.'))
++        .unwrap_or(v.len());
++    let n = v[..end].parse::<f32>().ok().filter(|&n| n > 0.0)?;
++    let unit = if v[end..].starts_with('%') { "%" } else { "px" };
++    Some(format!("{n}{unit}"))
++}
++
++/// HTML "rules for parsing a legacy colour value" → a CSS colour: a named
++/// colour as is, anything else read as (garbled) hex `#rrggbb`.
++fn legacy_color(v: &str) -> Option<String> {
++    let v = v.trim();
++    if v.is_empty() || v.eq_ignore_ascii_case("transparent") {
++        return None;
++    }
++    if v.bytes().all(|b| b.is_ascii_alphabetic()) && starfish_css::parse_color(v).is_some() {
++        return Some(v.to_string());
++    }
++    if v.len() == 4 && v.starts_with('#') && v[1..].bytes().all(|b| b.is_ascii_hexdigit()) {
++        return Some(v.to_string());
++    }
++    // Non-BMP → "00", at most 128 chars, one leading '#' dropped, non-hex → '0'.
++    let mut s: Vec<u8> = Vec::new();
++    for c in v.chars().take(128) {
++        match c {
++            c if c as u32 > 0xFFFF => s.extend(b"00"),
++            c if c.is_ascii_hexdigit() => s.push(c as u8),
++            _ => s.push(b'0'),
++        }
++    }
++    if v.starts_with('#') {
++        s.remove(0);
++    }
++    while s.is_empty() || s.len() % 3 != 0 {
++        s.push(b'0');
++    }
++    let len = s.len() / 3;
++    let mut parts: Vec<&[u8]> = s.chunks(len).map(|p| &p[len.saturating_sub(8)..]).collect();
++    while parts[0].len() > 2 && parts.iter().all(|p| p[0] == b'0') {
++        parts.iter_mut().for_each(|p| *p = &p[1..]);
++    }
++    let byte = |p: &[u8]| {
++        let hex = std::str::from_utf8(&p[..p.len().min(2)]).unwrap_or("0");
++        u8::from_str_radix(hex, 16).unwrap_or(0)
++    };
++    Some(format!("#{:02x}{:02x}{:02x}", byte(parts[0]), byte(parts[1]), byte(parts[2])))
++}
++
++/// HTML "rules for parsing a legacy font size": `1`–`7`, or `+N` / `-N`
++/// relative to 3, clamped → the `x-small` … `xxx-large` keywords.
++fn font_size(v: &str) -> Option<String> {
++    let v = v.trim_start();
++    let (sign, digits) = match v.as_bytes().first() {
++        Some(b'+') => (1, &v[1..]),
++        Some(b'-') => (-1, &v[1..]),
++        _ => (0, v),
++    };
++    let n = i64::from(integer(digits)?);
++    let size = if sign == 0 { n } else { 3 + sign * n }.clamp(1, 7);
++    let names = ["x-small", "small", "medium", "large", "x-large", "xx-large", "xxx-large"];
++    Some(names[size as usize - 1].into())
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn legacy_colors() {
++        let c = |v| legacy_color(v);
++        assert_eq!(c("#ff6600").as_deref(), Some("#ff6600"));
++        assert_eq!(c("ff6600").as_deref(), Some("#ff6600"));
++        assert_eq!(c("#abc").as_deref(), Some("#abc"));
++        assert_eq!(c("Beige").as_deref(), Some("Beige"));
++        // Not a name: read as hex, non-hex digits → 0.
++        assert_eq!(c("chucknorris").as_deref(), Some("#c00000"));
++        assert_eq!(c("#f6f6ef0").as_deref(), Some("#f66e00"));
++        assert_eq!(c("transparent"), None);
++        assert_eq!(c(" "), None);
++    }
++
++    #[test]
++    fn dimensions_and_sizes() {
++        assert_eq!(dimension("85%").as_deref(), Some("85%"));
++        assert_eq!(dimension(" 200").as_deref(), Some("200px"));
++        assert_eq!(dimension("200px").as_deref(), Some("200px"));
++        assert_eq!(dimension("0"), None);
++        assert_eq!(dimension("auto"), None);
++        assert_eq!(font_size("1").as_deref(), Some("x-small"));
++        assert_eq!(font_size("+1").as_deref(), Some("large"));
++        assert_eq!(font_size("-5").as_deref(), Some("x-small"));
++        assert_eq!(font_size("9").as_deref(), Some("xxx-large"));
++        assert_eq!(font_size("x"), None);
++        assert_eq!(table_border(""), 1);
++        assert_eq!(table_border("3"), 3);
++    }
++}
+diff --git a/crates/style/src/lib.rs b/crates/style/src/lib.rs
+index 6e94120..016218c 100644
+--- a/crates/style/src/lib.rs
++++ b/crates/style/src/lib.rs
+@@ -9,6 +9,7 @@ mod cascade;
+ mod computed;
+ mod container;
+ mod counters;
++mod hints;
+ mod interpolate;
+ mod matching;
+ mod media;
+@@ -8703,3 +8704,121 @@ mod tests {
+         );
+     }
+ }
++
++#[cfg(test)]
++mod e89_tests {
++    use super::*;
++    use starfish_css::parse_stylesheet;
++    use starfish_html::parse;
++
++    fn style(html: &str, css: &str) -> (Document, StyledTree) {
++        let doc = parse(html);
++        let tree = style_tree(&doc, &[parse_stylesheet(css)]);
++        (doc, tree)
++    }
++
++    /// Every element matching `pick`, in document order.
++    fn all(doc: &Document, pick: impl Fn(NodeId) -> bool) -> Vec<NodeId> {
++        let mut out = Vec::new();
++        let mut stack = vec![doc.root()];
++        while let Some(n) = stack.pop() {
++            if pick(n) {
++                out.push(n);
++            }
++            stack.extend(doc.children(n).into_iter().rev());
++        }
++        out
++    }
++
++    fn id(doc: &Document, id: &str) -> NodeId {
++        all(doc, |n| doc.get_attribute(n, "id") == Some(id))[0]
++    }
++
++    fn rgb(r: u8, g: u8, b: u8) -> Rgba {
++        Rgba { r, g, b, a: 255 }
++    }
++
++    /// E89-M5: Hacker-News-like markup gets its presentational hints.
++    #[test]
++    fn hn_presentational_hints() {
++        let html = "<body text=#333333><table id=main bgcolor=#f6f6ef width=85% border=0 \
++                    cellpadding=4 cellspacing=0 align=center>\
++                    <tr><td id=bar bgcolor=ff6600 height=10>x</td></tr>\
++                    <tr valign=bottom><td id=rank align=right valign=top nowrap width=200>1.</td>\
++                    <td id=row>y</td></tr></table>\
++                    <font id=f color=#828282 face='Verdana, Geneva' size=+1>z</font>\
++                    <table id=b border cellspacing=3 align=right><tr><th id=c align=middle>w</th></tr></table>";
++        let (doc, t) = style(html, "");
++        let s = |i| t.computed(id(&doc, i));
++        assert_eq!(s("main").background_color, rgb(0xf6, 0xf6, 0xef));
++        assert_eq!(s("main").width, Length::Percent(85.0));
++        assert_eq!(s("main").margin_left, Length::Auto);
++        assert_eq!(s("main").margin_right, Length::Auto);
++        assert_eq!(s("main").border_spacing, (0.0, 0.0));
++        assert_eq!(s("main").border_top_width, 0.0, "border=0 draws none");
++        assert_eq!(s("bar").background_color, rgb(0xff, 0x66, 0x00));
++        assert_eq!(s("bar").height, Length::Px(10.0));
++        assert_eq!(s("bar").padding_left, Length::Px(4.0), "table cellpadding");
++        assert_eq!(s("rank").text_align, TextAlign::Right);
++        assert_eq!(s("rank").vertical_align, VerticalAlign::Top);
++        assert_eq!(s("rank").white_space, WhiteSpace::Nowrap);
++        assert_eq!(s("rank").width, Length::Px(200.0));
++        // A row's valign reaches its cells (`td { vertical-align: inherit }`).
++        assert_eq!(s("row").vertical_align, VerticalAlign::Bottom);
++        assert_eq!(s("row").padding_top, Length::Px(4.0));
++        let body = all(&doc, |n| doc.tag_name(n) == Some("body"))[0];
++        assert_eq!(t.computed(body).color, rgb(0x33, 0x33, 0x33));
++        assert_eq!(s("f").color, rgb(0x82, 0x82, 0x82));
++        assert_eq!(s("f").font_family, ["Verdana", "Geneva"]);
++        assert_eq!(s("f").font_size, 18.0, "size=+1 → large");
++        // `<table border>`: the table 1px outset, its cells 1px inset.
++        assert_eq!(s("b").border_top_width, 1.0);
++        assert_eq!(s("b").border_spacing, (3.0, 3.0));
++        assert_eq!(s("b").float, Float::Right);
++        assert_eq!(s("c").border_left_width, 1.0);
++        assert_eq!(s("c").padding_left, Length::Px(0.0));
++        assert_eq!(s("c").text_align, TextAlign::Center);
++    }
++
++    /// Any author rule — even `*`, or one in a layer — and inline style beat a
++    /// hint.
++    #[test]
++    fn author_rule_overrides_hint() {
++        let html = "<table cellpadding=4><tr>\
++                    <td id=a bgcolor=red align=right>x</td>\
++                    <td id=b style='text-align:center' align=right>y</td></tr></table>";
++        let (doc, t) = style(html, "* { background-color: #0000ff } td { padding: 1px }");
++        let a = t.computed(id(&doc, "a"));
++        assert_eq!(a.background_color, rgb(0, 0, 0xff));
++        assert_eq!(a.padding_left, Length::Px(1.0));
++        assert_eq!(a.text_align, TextAlign::Right, "no rule sets it: the hint stays");
++        assert_eq!(t.computed(id(&doc, "b")).text_align, TextAlign::Center);
++        let (doc, t) = style(html, "@layer x { td { text-align: left } }");
++        assert_eq!(t.computed(id(&doc, "a")).text_align, TextAlign::Left);
++    }
++
++    /// Hints are built per element, outside the match cache: cells differing
++    /// only in `bgcolor` (or in their table's `cellpadding`) keep their own
++    /// values while the cache stays on.
++    #[test]
++    fn hints_do_not_alias_in_the_cascade_cache() {
++        let mut html = String::new();
++        for i in 0..50 {
++            let p = i % 2 * 5;
++            html.push_str(&format!(
++                "<table cellpadding={p}><tr><td class=x bgcolor=#{i:02x}0000>x</td></tr></table>"
++            ));
++        }
++        cascade::CASCADE_MATCH_CALLS.with(|c| c.set(0));
++        let (doc, t) = style(&html, "td.x { color: red }");
++        let calls = cascade::CASCADE_MATCH_CALLS.with(|c| c.get());
++        assert!(calls < 20, "expected cache on (<20 calls), got {calls}");
++        let tds = all(&doc, |n| doc.tag_name(n) == Some("td"));
++        assert_eq!(tds.len(), 50);
++        for (i, td) in tds.into_iter().enumerate() {
++            let s = t.computed(td);
++            assert_eq!(s.background_color, rgb(i as u8, 0, 0));
++            assert_eq!(s.padding_left, Length::Px((i % 2 * 5) as f32));
++        }
++    }
++}
