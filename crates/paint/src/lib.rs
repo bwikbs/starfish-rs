@@ -482,6 +482,82 @@ fn set_text_value(doc: &mut Document, n: NodeId, value: &str) {
     }
 }
 
+/// [`Page::form_submission`] on the document.
+// shortcut: the `form=` attribute, `formaction` / `formmethod`, POST and
+// `<fieldset disabled>` are not supported; add them when a page relies on one.
+fn form_submission(doc: &Document, base: &Url, node: NodeId) -> Option<Url> {
+    let attr = |n, a| doc.get_attribute(n, a);
+    let ty = |n| attr(n, "type").unwrap_or("").trim().to_ascii_lowercase();
+    let up = |n| std::iter::successors(Some(n), |&n| doc.parent(n));
+    let submitter = up(node).find(|&n| matches!(doc.tag_name(n), Some("button" | "input")))?;
+    let button = doc.tag_name(submitter) == Some("button");
+    let submit = match button {
+        true => !matches!(ty(submitter).as_str(), "button" | "reset"),
+        false => matches!(ty(submitter).as_str(), "submit" | "image"),
+    };
+    // Enter in a single-line text control submits implicitly.
+    let implicit = !button && text_value(doc, submitter).is_some();
+    if !(implicit || submit && attr(submitter, "disabled").is_none()) {
+        return None;
+    }
+    let form = up(submitter).find(|&n| doc.tag_name(n) == Some("form"))?;
+    let method = attr(form, "method").unwrap_or("").trim().to_ascii_lowercase();
+    if matches!(method.as_str(), "post" | "dialog") {
+        return None;
+    }
+    let mut url = base.join(attr(form, "action").unwrap_or("")).ok()?;
+
+    let mut data: Vec<(&str, String)> = Vec::new();
+    for n in subtree(doc, form) {
+        let named = attr(n, "name").filter(|s| !s.is_empty() && attr(n, "disabled").is_none());
+        let Some(name) = named else {
+            continue;
+        };
+        let value = |default: &str| attr(n, "value").unwrap_or(default).to_string();
+        match (doc.tag_name(n), ty(n).as_str()) {
+            (Some("input"), "checkbox" | "radio") if attr(n, "checked").is_some() => {
+                data.push((name, value("on")));
+            }
+            // Buttons count only as the submitter.
+            (Some("input"), "submit" | "image") | (Some("button"), _) if n == submitter => {
+                data.push((name, value("")));
+            }
+            (Some("button"), _) => {}
+            (Some("input"), "checkbox" | "radio" | "submit" | "image") => {}
+            (Some("input"), "button" | "reset" | "file") => {}
+            (Some("input"), _) => data.push((name, value(""))),
+            (Some("textarea"), _) => {
+                let text = starfish_layout::textarea_value(doc, n);
+                data.push((name, text.replace("\r\n", "\n").replace('\n', "\r\n")));
+            }
+            (Some("select"), _) => {
+                let multiple = attr(n, "multiple").is_some();
+                let options =
+                    || subtree(doc, n).into_iter().filter(|&o| doc.tag_name(o) == Some("option"));
+                let mut picked: Vec<NodeId> = options()
+                    .filter(|&o| attr(o, "selected").is_some())
+                    .take(if multiple { usize::MAX } else { 1 })
+                    .collect();
+                if !multiple && picked.is_empty() {
+                    picked.extend(options().next());
+                }
+                for o in picked {
+                    // An option without `value` submits its text.
+                    let text = || starfish_layout::textarea_value(doc, o).trim().to_string();
+                    data.push((name, attr(o, "value").map_or_else(text, str::to_string)));
+                }
+            }
+            _ => {}
+        }
+    }
+    // GET replaces the action's query with the form data set.
+    url.set_query(None);
+    if !data.is_empty() {
+        url.query_pairs_mut().extend_pairs(&data);
+    }
+    Some(url)
+}
+
 /// Collect fragment targets: the top of the first box of every element with an
 /// `id` (or an `<a name>`).
 fn collect_anchors(
@@ -860,8 +936,8 @@ impl<'a> Page<'a> {
     /// The URL a form submission triggered at `node` loads: `node` is a submit
     /// button (click) or a single-line text control (Enter) inside a `<form>`
     /// with `method=get`. `None` when nothing would be submitted (E81).
-    pub fn form_submission(&self, _node: NodeId) -> Option<Url> {
-        None // E81-M3
+    pub fn form_submission(&self, node: NodeId) -> Option<Url> {
+        form_submission(&self.doc, &self.base, node)
     }
 
     /// The element a click on `node` focuses: the nearest self-or-ancestor
@@ -4144,5 +4220,105 @@ mod tests {
         assert!(!red(&page));
         assert!(page.activate(page.fragment_target("c").unwrap()));
         assert!(red(&page));
+    }
+
+    // --- E81-M3: form submission URLs ---
+
+    /// `form_submission` at `#id` of `html` loaded at `/dir/page.html?old=1`.
+    fn submission(html: &str, id: &str) -> Option<String> {
+        let base = Url::parse("http://example.com/dir/page.html?old=1").unwrap();
+        let page = Page::load(html, &base, 200.0, &LocalLoader, MediaPrefs::default());
+        page.form_submission(page.fragment_target(id).unwrap()).map(String::from)
+    }
+
+    #[test]
+    fn form_submission_collects_successful_controls() {
+        let html = "<html><body><form action='/s'><input id='q' name='q' value='hi'>\
+            <input type='checkbox' name='c1' checked><input type='checkbox' name='c2'>\
+            <input type='checkbox' name='c3' value='v' checked>\
+            <input type='radio' name='r' value='a'><input type='radio' name='r' value='b' checked>\
+            <input type='hidden' name='h' value='x'><textarea name='t'>l1\nl2</textarea>\
+            <select name='s'><option value='1'>one</option><option selected> two </option></select>\
+            <select name='m' multiple><option value='a' selected>A</option>\
+            <option value='b'>B</option><option value='c' selected>C</option></select>\
+            <select name='f'><option value='first'>F</option><option>G</option></select>\
+            <select name='e'></select><select name='none' multiple><option>N</option></select>\
+            <input name='dis' value='d' disabled><input value='nameless'>\
+            <input type='file' name='fl'><input type='reset' name='rs' value='r'>\
+            <input type='button' name='ib' value='b'><input name='empty'>\
+            <button id='b1' name='go' value='1'><span id='sp'>Go</span></button>\
+            <input type='submit' id='b2' name='go' value='2'><button id='b3'>plain</button>\
+            <input type='image' id='b4' name='img'>\
+            </form></body></html>";
+        let data = "http://example.com/s?q=hi&c1=on&c3=v&r=b&h=x&t=l1%0D%0Al2&s=two&m=a&m=c\
+                    &f=first&empty=";
+        // Only the clicked submit button contributes its name/value.
+        assert_eq!(submission(html, "b1"), Some(format!("{data}&go=1")));
+        assert_eq!(submission(html, "sp"), Some(format!("{data}&go=1")));
+        assert_eq!(submission(html, "b2"), Some(format!("{data}&go=2")));
+        assert_eq!(submission(html, "b4"), Some(format!("{data}&img=")));
+        // A nameless button, or Enter in the text input: no button value.
+        assert_eq!(submission(html, "b3"), Some(data.to_string()));
+        assert_eq!(submission(html, "q"), Some(data.to_string()));
+    }
+
+    #[test]
+    fn form_submission_none_when_nothing_submits() {
+        let html = "<html><body><form method='POST'><input id='pi' name='a'>\
+            <button id='pb'>b</button></form>\
+            <form method='dialog'><button id='db'>b</button></form>\
+            <input id='lone' name='a'><button id='loneb'>b</button>\
+            <form method='bogus'><input name='a' value='1'><button type='button' id='tb'>b</button>\
+            <button type='reset' id='rb'>b</button><button id='off' disabled>b</button>\
+            <input type='submit' id='ioff' disabled><input type='checkbox' id='cb' name='c'>\
+            <textarea id='ta' name='t'></textarea><div id='div'>d</div>\
+            <button type='bogus' id='ok'>b</button></form></body></html>";
+        for id in ["pi", "pb", "db", "lone", "loneb", "tb", "rb", "off", "ioff", "cb", "ta", "div"] {
+            assert_eq!(submission(html, id), None, "{id}");
+        }
+        // Invalid `method` / button `type` fall back to get / submit.
+        let url = "http://example.com/dir/page.html?a=1&t=";
+        assert_eq!(submission(html, "ok"), Some(url.to_string()));
+    }
+
+    #[test]
+    fn form_submission_action_and_encoding() {
+        let form = |open: &str| {
+            let html = format!(
+                "<html><body><{open}><input name='q' value='a b&amp;c=한'>\
+                 <button id='b'>b</button></form></body></html>"
+            );
+            submission(&html, "b").unwrap()
+        };
+        let q = "q=a+b%26c%3D%ED%95%9C";
+        // Relative to the base; the action's query is replaced, its fragment kept.
+        let url = form("form action='sub/r.html?drop=1#frag'");
+        assert_eq!(url, format!("http://example.com/dir/sub/r.html?{q}#frag"));
+        assert_eq!(form("form action='http://other.test/x'"), format!("http://other.test/x?{q}"));
+        // Missing / empty action → the base URL.
+        assert_eq!(form("form"), format!("http://example.com/dir/page.html?{q}"));
+        assert_eq!(form("form action=''"), format!("http://example.com/dir/page.html?{q}"));
+        // Empty data set → no `?` at all.
+        let empty = "<html><body><form action='x?y=1#f'><input value='nameless'>\
+                     <button id='b'>b</button></form></body></html>";
+        assert_eq!(submission(empty, "b"), Some("http://example.com/dir/x#f".to_string()));
+    }
+
+    #[test]
+    fn form_submission_reflects_typed_and_toggled_state() {
+        let mut page = live(
+            "<html><body><form action='/find'><input id='q' name='q'>\
+             <input type='checkbox' id='c' name='c'><input type='radio' id='r1' name='r' \
+             value='1' checked><input type='radio' id='r2' name='r' value='2'>\
+             <textarea id='t' name='t'></textarea><button id='b'>b</button></form></body></html>",
+        );
+        let id = |p: &Page, s| p.fragment_target(s).unwrap();
+        let url = |p: &Page| p.form_submission(id(p, "b")).map(String::from).unwrap();
+        assert_eq!(url(&page), "http://example.com/find?q=&r=1&t=");
+        assert!(page.insert_text(id(&page, "q"), "a b"));
+        assert!(page.insert_text(id(&page, "t"), "x\ny"));
+        assert!(page.activate(id(&page, "c")));
+        assert!(page.activate(id(&page, "r2")));
+        assert_eq!(url(&page), "http://example.com/find?q=a+b&c=on&r=2&t=x%0D%0Ay");
     }
 }
