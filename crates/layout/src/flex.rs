@@ -56,7 +56,8 @@ struct FlexItem {
     /// Flex base (content) main size.
     base_main: f32,
     /// E89-M3: automatic minimum (content) main size (Flexbox §4.5); 0 when
-    /// `min-width` is explicit, `overflow != visible`, or column flex.
+    /// the main min size is explicit, `overflow != visible`, or the container
+    /// is a definite-height column (E90-M2).
     auto_min: f32,
     /// Resolved (content) main size after grow/shrink.
     used_main: f32,
@@ -123,24 +124,42 @@ pub(crate) fn layout_flex(
         // E89-M3: resolve flex base main size and (for row items) automatic
         // minimum size (Flexbox §4.5).
         let pb = main_bp(&cstyle, &axis, content_w);
+        // E90-M2: against an indefinite main size (auto-height column) only a
+        // `px` basis / height is definite; a percentage one acts as `auto` /
+        // `content` (Flexbox §9.2.3) instead of resolving against 0.
+        let main_len = |l: &Length| {
+            if main_definite || matches!(l, Length::Px(_)) {
+                resolve(l, main_size)
+            } else {
+                None
+            }
+        };
         let definite_basis = if !matches!(cstyle.flex_basis, Length::Auto) {
-            resolve(&cstyle.flex_basis, main_size)
+            main_len(&cstyle.flex_basis)
                 .map(|v| content_from_specified(v.max(0.0), cstyle.box_sizing, pb))
         } else {
             None
         };
-        let definite_main = resolve(
-            if axis.row {
-                &cstyle.width
-            } else {
-                &cstyle.height
-            },
-            if axis.row { content_w } else { main_size },
-        )
+        let definite_main = main_len(if axis.row {
+            &cstyle.width
+        } else {
+            &cstyle.height
+        })
         .map(|v| content_from_specified(v.max(0.0), cstyle.box_sizing, pb));
-        let needs_auto_min = axis.row
-            && matches!(cstyle.min_width, Length::Auto)
-            && cstyle.overflow == Overflow::Visible;
+        let needs_auto_min = cstyle.overflow == Overflow::Visible
+            && if axis.row {
+                matches!(cstyle.min_width, Length::Auto)
+            } else {
+                // E90-M2: column automatic minimum height (so `flex: 1`, whose
+                // basis is `0px` here, keeps its content height).
+                // shortcut: auto-height columns and auto-height items only (the
+                // measured block height would include a set `height`); a
+                // definite-height column still shrinks items below their
+                // content. Upgrade when a measure that ignores `height` exists.
+                !main_definite
+                    && matches!(cstyle.min_height, Length::Auto)
+                    && definite_main.is_none()
+            };
         let row_cw = if axis.row
             && ((definite_basis.is_none() && definite_main.is_none()) || needs_auto_min)
         {
@@ -164,14 +183,22 @@ pub(crate) fn layout_flex(
         };
 
         // E89-M3: automatic minimum size (Flexbox §4.5): min-content width
-        // capped by definite `width` (if set) and `max-width` (if set).
-        // shortcut: column-flex automatic minimum height is deferred (returns 0).
+        // (E90-M2: column: content height) capped by the definite main size
+        // (if set) and the main max size (if set).
         let auto_min = if needs_auto_min {
-            let mut mn = row_cw.map_or(0.0, |cw| cw.min);
+            let mut mn = match row_cw {
+                Some(cw) => cw.min,
+                None if definite_basis.is_none() => base_main,
+                None => flex_base_main_column(child, content_w, styled, doc, m, images, cache),
+            };
             if let Some(spec) = definite_main {
                 mn = mn.min(spec);
             }
-            if let Some(mx) = resolve(&cstyle.max_width, content_w) {
+            if let Some(mx) = main_len(if axis.row {
+                &cstyle.max_width
+            } else {
+                &cstyle.max_height
+            }) {
                 mn = mn.min(content_from_specified(mx.max(0.0), cstyle.box_sizing, pb));
             }
             mn
@@ -222,6 +249,70 @@ pub(crate) fn layout_flex(
         &item_base_outer,
     );
 
+    // min/max clamp on the item's main-axis used size (E13-M1). Single-pass: the
+    // clamped value is not redistributed back into the line's free space
+    // (documented limitation). Guard so default items are unchanged: only items
+    // with a non-Auto main-axis min/max are touched. Basis (cbw) for the main
+    // axis is the container content width for row, container main size for column.
+    let main_basis = if axis.row { content_w } else { main_size };
+    let clamp_main = |it: &FlexItem, v: f32| {
+        let (min, max) = if axis.row {
+            (&it.style.min_width, &it.style.max_width)
+        } else {
+            (&it.style.min_height, &it.style.max_height)
+        };
+        let mut v = v;
+        if !matches!(min, Length::Auto) || !matches!(max, Length::Auto) {
+            let pb = main_bp(&it.style, &axis, content_w);
+            v = clamp_size(v, min, max, main_basis, it.style.box_sizing, pb);
+        }
+        // E89-M3: automatic minimum size floor (Flexbox §4.5) even when a line
+        // did not shrink (e.g. `flex-basis: 0` with `flex-grow: 0`).
+        if it.auto_min > 0.0 {
+            v = v.max(it.auto_min);
+        }
+        v
+    };
+
+    // E90-M2: an auto-height column's used main size is the sum of its items'
+    // hypothetical outer main sizes clamped by its own `min-height` /
+    // `max-height` (Flexbox §9.2 step 4, §9.3); when the clamp bites, flexible
+    // lengths and justify-content resolve against it (so `min-height: 100vh`
+    // is shared out by `flex-grow`). Percentages are ignored, as in
+    // `calculate_block_height`.
+    // shortcut: line breaking still treats this size as indefinite (one line),
+    // upgrade when a wrapping column with `max-height` is needed.
+    let clamped_main = if main_definite
+        || (matches!(self_style.min_height, Length::Auto)
+            && matches!(self_style.max_height, Length::Auto))
+    {
+        None
+    } else {
+        let gaps = main_gap * (items.len().saturating_sub(1) as f32);
+        let hyp: f32 = items
+            .iter()
+            .map(|it| clamp_main(it, it.base_main) + main_bpm_margin(&it.style, &axis, content_w))
+            .sum::<f32>()
+            + gaps;
+        let px = |l: &Length| match l {
+            Length::Percent(_) => Length::Auto,
+            l => l.clone(),
+        };
+        let d = &b.dimensions;
+        let pb_v = d.padding.top + d.padding.bottom + d.border.top + d.border.bottom;
+        let used = clamp_size(
+            hyp,
+            &px(&self_style.min_height),
+            &px(&self_style.max_height),
+            0.0,
+            self_style.box_sizing,
+            pb_v,
+        );
+        (used != hyp).then_some(used)
+    };
+    let flex_main = clamped_main.unwrap_or(main_size);
+    let flex_main_definite = main_definite || clamped_main.is_some();
+
     // --- Resolve flexible lengths per line. ---
     for line in &lines {
         let n = line.items.len();
@@ -232,8 +323,8 @@ pub(crate) fn layout_flex(
         let content_main: f32 = line.items.iter().map(|&i| item_base_outer(&items[i])).sum();
         // For an auto-height column container, the main size grows to fit; no
         // grow/shrink free space to distribute.
-        let inner_main = if main_definite {
-            main_size
+        let inner_main = if flex_main_definite {
+            flex_main
         } else {
             content_main + gaps
         };
@@ -241,27 +332,8 @@ pub(crate) fn layout_flex(
         resolve_flex_line(&mut items, line, free, main_gap);
     }
 
-    // min/max clamp on the item's main-axis used size (E13-M1). Single-pass: the
-    // clamped value is not redistributed back into the line's free space
-    // (documented limitation). Guard so default items are unchanged: only items
-    // with a non-Auto main-axis min/max are touched. Basis (cbw) for the main
-    // axis is the container content width for row, container main size for column.
-    let main_basis = if axis.row { content_w } else { main_size };
     for it in &mut items {
-        let (min, max) = if axis.row {
-            (&it.style.min_width, &it.style.max_width)
-        } else {
-            (&it.style.min_height, &it.style.max_height)
-        };
-        if !matches!(min, Length::Auto) || !matches!(max, Length::Auto) {
-            let pb = main_bp(&it.style, &axis, content_w);
-            it.used_main = clamp_size(it.used_main, min, max, main_basis, it.style.box_sizing, pb);
-        }
-        // E89-M3: automatic minimum size floor (Flexbox §4.5) even when a line
-        // did not shrink (e.g. `flex-basis: 0` with `flex-grow: 0`).
-        if it.auto_min > 0.0 {
-            it.used_main = it.used_main.max(it.auto_min);
-        }
+        it.used_main = clamp_main(it, it.used_main);
     }
 
     // --- Lay out each item at its used main size; read cross size. ---
@@ -342,8 +414,8 @@ pub(crate) fn layout_flex(
             self_style.justify_content,
             dir.is_reverse(),
             main_origin,
-            main_size,
-            main_definite,
+            flex_main,
+            flex_main_definite,
             main_gap,
             line_cross_start,
             lc,
@@ -365,7 +437,7 @@ pub(crate) fn layout_flex(
             let sum: f32 = line.items.iter().map(|&i| item_outer_main(&items[i])).sum();
             max_main = max_main.max(sum + gaps);
         }
-        explicit_h.unwrap_or(max_main)
+        explicit_h.or(clamped_main).unwrap_or(max_main)
     }
 }
 
@@ -1010,5 +1082,103 @@ mod e89_tests {
         let b = box_for(&root, find_id(&doc, "b")).unwrap();
         assert_eq!(a.dimensions.content.x, 0.0);
         assert_eq!(b.dimensions.content.x, 100.0);
+    }
+}
+
+#[cfg(test)]
+mod e90_tests {
+    use crate::boxtree::{BoxKind, BoxStyleRef, LayoutBox};
+    use crate::dimensions::Rect;
+    use crate::measure::{NoImages, TextMeasurer};
+    use crate::{layout, FontQuery};
+    use starfish_css::parse_stylesheet;
+    use starfish_dom::{Document, NodeId};
+    use starfish_html::parse;
+    use starfish_style::style_tree;
+
+    /// 10 px per character.
+    struct Fixed;
+    impl TextMeasurer for Fixed {
+        fn measure(&self, text: &str, _font: &FontQuery) -> f32 {
+            text.chars().count() as f32 * 10.0
+        }
+    }
+
+    fn find_id(doc: &Document, target: &str) -> NodeId {
+        let mut stack = vec![doc.root()];
+        while let Some(n) = stack.pop() {
+            if doc.get_attribute(n, "id") == Some(target) {
+                return n;
+            }
+            stack.extend(doc.children(n));
+        }
+        panic!("id={target:?} not found");
+    }
+
+    fn box_for(b: &LayoutBox, id: NodeId) -> Option<&LayoutBox> {
+        if b.style == BoxStyleRef::Node(id) && b.kind != BoxKind::LineBox {
+            return Some(b);
+        }
+        b.children.iter().find_map(|c| box_for(c, id))
+    }
+
+    /// Lay out `html` (with 20 px lines, no margins) and return the content
+    /// rects of the elements with the given ids.
+    fn rects(html: &str, ids: &[&str]) -> Vec<Rect> {
+        let doc = parse(html);
+        let css = "body,main,footer,div{margin:0;line-height:20px}";
+        let styled = style_tree(&doc, &[parse_stylesheet(css)]);
+        let root = layout(&doc, &styled, 400.0, &Fixed, &NoImages);
+        ids.iter()
+            .map(|id| {
+                box_for(&root, find_id(&doc, id))
+                    .unwrap()
+                    .dimensions
+                    .content
+            })
+            .collect()
+    }
+
+    #[test]
+    fn sticky_footer_min_height_is_shared_by_flex_grow() {
+        let r = rects(
+            "<html><body id='b' style='display:flex;flex-direction:column;min-height:300px'>\
+             <main id='m' style='flex:1'>content</main><footer id='f'>foot</footer>\
+             </body></html>",
+            &["b", "m", "f"],
+        );
+        assert_eq!(r[0].height, 300.0);
+        assert_eq!((r[1].y, r[1].height), (0.0, 280.0));
+        assert_eq!((r[2].y, r[2].height), (280.0, 20.0));
+    }
+
+    #[test]
+    fn auto_height_column_flex_items_keep_content_heights() {
+        // `flex: 1` (basis 0px) and a percentage basis against the indefinite
+        // column height both size to content instead of collapsing to 0.
+        let r = rects(
+            "<html><body><div id='c' style='display:flex;flex-direction:column'>\
+             <div id='a' style='flex:1'>aa</div>\
+             <div id='p' style='flex-basis:50%'>bb</div><div id='z'>cc</div>\
+             </div></body></html>",
+            &["c", "a", "p", "z"],
+        );
+        assert_eq!(r[0].height, 60.0);
+        assert_eq!((r[1].y, r[1].height), (0.0, 20.0));
+        assert_eq!((r[2].y, r[2].height), (20.0, 20.0));
+        assert_eq!((r[3].y, r[3].height), (40.0, 20.0));
+    }
+
+    #[test]
+    fn auto_height_column_max_height_shrinks_items() {
+        let r = rects(
+            "<html><body><div id='c' style='display:flex;flex-direction:column;max-height:100px'>\
+             <div id='a' style='height:80px'>a</div><div id='b' style='height:80px'>b</div>\
+             </div></body></html>",
+            &["c", "a", "b"],
+        );
+        assert_eq!(r[0].height, 100.0);
+        assert_eq!((r[1].y, r[1].height), (0.0, 50.0));
+        assert_eq!((r[2].y, r[2].height), (50.0, 50.0));
     }
 }
