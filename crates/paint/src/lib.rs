@@ -613,7 +613,9 @@ impl<'a> Page<'a> {
     }
 
     /// Like [`Page::load`], but the script context stays alive, so
-    /// [`Page::dispatch_event`] reaches the page's event handlers (E78-M3).
+    /// [`Page::dispatch_event`] reaches the page's event handlers (E78-M3),
+    /// and in real time: timers with a delay wait for [`Page::advance`]
+    /// instead of draining at load (E79-M5).
     pub fn load_live(
         html: &str,
         base: &Url,
@@ -651,7 +653,7 @@ impl<'a> Page<'a> {
             Some(rc) => {
                 let taken = std::mem::take(&mut doc);
                 let (s, js) =
-                    starfish_js::ScriptSession::start(taken, base, rc, pre_sheets, viewport_width);
+                    starfish_js::ScriptSession::start_realtime(taken, base, rc, pre_sheets, viewport_width);
                 doc = s.document().clone();
                 (Some(s), js)
             }
@@ -790,8 +792,18 @@ impl<'a> Page<'a> {
     /// Let `seconds` of real time pass for the page's scripts: run the timers
     /// and animation-frame callbacks that became due. Returns whether the
     /// document changed (E79).
-    pub fn advance(&mut self, _seconds: f32) -> bool {
-        false // E79-M5
+    pub fn advance(&mut self, seconds: f32) -> bool {
+        let Some(session) = &mut self.session else {
+            return false;
+        };
+        let before = session.document().mutation_version();
+        let out = session.advance(seconds as f64 * 1000.0);
+        report_console(&out.console, &out.errors);
+        let changed = session.document().mutation_version() != before;
+        if changed {
+            self.sync();
+        }
+        changed
     }
 
     /// Set the user-interaction state the next `render` styles against
@@ -3672,6 +3684,27 @@ mod tests {
         let mut dead = Page::load(html, &base, 200.0, &LocalLoader, prefs);
         assert_eq!(dead.dispatch_event(b, "click"), (false, false));
         assert_eq!(idle.data(), dead.render(200.0, 0.0).0.data());
+    }
+
+    // E79-M5: timers run in real time through Page::advance.
+    #[test]
+    fn page_advance_runs_timers_in_real_time() {
+        let html = "<html><body><div id='b' style='height:20px;background:blue'></div><script>\
+                    var n = 0, b = document.getElementById('b');\
+                    setInterval(function(){ n++; b.setAttribute('data-n', n);\
+                      if (n == 2) b.style.background = 'red'; }, 100);\
+                    </script></body></html>";
+        let base = Url::parse("http://example.com/").unwrap();
+        let prefs = MediaPrefs::default();
+        let mut page = Page::load_live(html, &base, 100.0, std::rc::Rc::new(LocalLoader), prefs);
+        let (idle, _) = page.render(100.0, 0.0);
+        assert!(!page.advance(0.05)); // nothing due yet
+        assert!(page.advance(0.06)); // first tick (attribute only)
+        assert_eq!(idle.data(), page.render(100.0, 0.0).0.data());
+        assert!(page.advance(0.1)); // second tick repaints
+        assert_ne!(idle.data(), page.render(100.0, 0.0).0.data());
+        // A one-shot page has no clock.
+        assert!(!Page::load(html, &base, 100.0, &LocalLoader, prefs).advance(1.0));
     }
 
     #[test]

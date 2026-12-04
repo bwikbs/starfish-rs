@@ -1,0 +1,27 @@
+<!doctype html>
+<title>E79 — forms, typing, real-time scripts</title>
+<style>
+  body { font: 16px sans-serif; margin: 24px; }
+  input[type=text], textarea { font: inherit; padding: 4px; width: 240px; }
+  #c:checked + span { background: #cfc; }
+  #clock { padding: 8px; background: #eef; display: inline-block; }
+</style>
+<p><label><input type="checkbox" id="c"> <span>click (or Tab + Space) to toggle</span></label></p>
+<p>
+  <label><input type="radio" name="r" checked> one</label>
+  <label><input type="radio" name="r"> two</label>
+</p>
+<p><input type="text" id="t" placeholder="click here and type"></p>
+<p id="echo">typed: </p>
+<p id="clock">seconds since load: 0</p>
+<script>
+  var t = document.getElementById('t');
+  t.addEventListener('input', function () {
+    document.getElementById('echo').textContent = 'typed: ' + t.getAttribute('value');
+  });
+  var s = 0;
+  setInterval(function () {
+    s++;
+    document.getElementById('clock').textContent = 'seconds since load: ' + s;
+  }, 1000);
+</script>
