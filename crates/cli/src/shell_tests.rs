@@ -19,6 +19,8 @@ const RED: u32 = 0x00FF_0000;
 struct Site {
     pages: HashMap<String, Vec<u8>>,
     fetched: RefCell<Vec<String>>,
+    /// The `name=value` pairs scripts set, for every URL alike.
+    cookies: RefCell<Vec<String>>,
 }
 
 impl ResourceLoader for Site {
@@ -39,6 +41,15 @@ impl ResourceLoader for Site {
         self.fetched.borrow_mut().push(log);
         self.fetch(url)
     }
+
+    fn cookies(&self, _: &Url) -> String {
+        self.cookies.borrow().join("; ")
+    }
+
+    fn set_cookie(&self, _: &Url, cookie: &str) {
+        let pair = cookie.split(';').next().unwrap_or("").trim();
+        self.cookies.borrow_mut().push(pair.to_string());
+    }
 }
 
 type Load = Box<dyn FnMut(&Url, Option<&Post>) -> Result<WindowDoc, String>>;
@@ -57,6 +68,7 @@ fn open(pages: &[(&str, &str)], start: &str) -> (TestShell, Rc<Site>) {
     let site = Rc::new(Site {
         pages: pages.collect(),
         fetched: RefCell::default(),
+        cookies: RefCell::default(),
     });
     let loader = site.clone();
     let load: Load = Box::new(move |u: &Url, post: Option<&Post>| {
@@ -893,6 +905,7 @@ fn a_failed_load_shows_an_error_page_entry() {
     let site = Rc::new(Site {
         pages: HashMap::from([(url("a.html").into(), a.as_bytes().to_vec())]),
         fetched: RefCell::default(),
+        cookies: RefCell::default(),
     });
     let loader = site.clone();
     // As the window loads (main.rs): a failed load is the error page.
@@ -929,4 +942,16 @@ fn a_failed_load_shows_an_error_page_entry() {
     alt_key(&mut shell, Key::Left);
     assert_eq!(current(&shell), url("a.html").as_str());
     assert_eq!(shell.info.title.as_deref(), Some("A"));
+}
+
+#[test]
+fn a_cookie_set_by_a_script_is_read_on_the_next_page() {
+    let a = "<script>document.cookie = 'seen=1; path=/'</script><a id=go href=b.html>go</a>";
+    let b = format!("{MARK}<script>if (document.cookie === 'seen=1') hit();</script>");
+    let (mut shell, site) = open(&[("a.html", a), ("b.html", &b)], "a.html");
+    let at = center(&shell, "go");
+    click(&mut shell, at);
+    assert!(idle(&mut shell).contains(&RED));
+    assert_eq!(current(&shell), url("b.html").as_str());
+    assert_eq!(*site.cookies.borrow(), ["seen=1"]);
 }

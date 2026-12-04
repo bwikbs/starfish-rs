@@ -18,7 +18,17 @@ parallel; M5 integrates.
 | **E86-M2** | **Cookie jar**: `HttpLoader` keeps one jar (shared by its clones, `cookie_store` crate with default features off): every request carries the matching `Cookie` header, every response's `Set-Cookie` is stored — including each redirect hop (follow GET redirects by hand, like POST already does); `Secure` cookies only over https; `cookies()` leaves out HttpOnly; `set_cookie()` cannot create HttpOnly. `base_url_from_input`: an input that is not an existing file and looks like a host (`example.com`, `localhost:8000/x`) becomes `https://…` (`http://` for `localhost` / an IP). | `net` | local test server: a cookie set by one response (and by a 302 hop) is sent with the next request; HttpOnly hidden from `cookies()`; scheme-less inputs (tested) | ✅ |
 | **E86-M3** | **Script globals HTTPS sites use**: `document.cookie` get / set through the loader; `window.isSecureContext` (https, file, `http://localhost` / `127.0.0.1`); `crypto.getRandomValues(typedArray)` (QuotaExceededError over 65536 bytes) and `crypto.randomUUID()` from OS randomness (`getrandom`, already in the lock file); `navigator.language` / `languages` / `cookieEnabled`; `Element`, `HTMLElement`, `Document`, `Text` globals naming the node class (`instanceof` and `X.prototype.method` work). | `js` | covered by `js` tests with a cookie-keeping test loader; the two failing statements from example.com / wikipedia.org run | ✅ |
 | **E86-M4** | **Shell**: the window keeps one `RouterLoader` for the whole session (cookies survive navigation); a load that fails (DNS, refused, certificate, HTTP error) shows an error page instead — the URL, the reason, a certificate problem called out as such — as a normal history entry (F5 retries, Back returns); the first load of `open` shows it too instead of exiting; `render` still exits 1. | `cli` | error page HTML escaped and naming the reason (tested); `open https://expired.badssl.com/` stays open | ✅ |
-| **E86-M5** | **Integration**: real-`Page` shell test (a script sets `document.cookie`, a link navigates, the next page reads it); check against live sites: `https://httpbin.org/cookies/set?a=1` (cookie set on a 302 hop) shows `"a": "1"`; example.com / wikipedia.org render without script errors; example page. | `cli`, docs | covered by shell tests; `render` PNG byte-identical | ⬜ |
+| **E86-M5** | **Integration**: real-`Page` shell test (a script sets `document.cookie`, a link navigates, the next page reads it); check against live sites: `https://httpbin.org/cookies/set?a=1` (cookie set on a 302 hop) shows `"a": "1"`; example.com / wikipedia.org render without script errors; example page. | `cli`, docs | covered by shell tests; `render` PNG byte-identical | ✅ |
+
+Found and fixed during M5:
+
+- A `<script>` in the head made the parser grow the body *inside* the head
+  (`</script>` popped the script, not the head), so a page starting with a
+  script rendered nothing, and with explicit `<head>` / `<body>` tags an
+  empty second body sat in the head (`html` crate).
+- `Document::insert_before(parent, n, Some(n))` linked `n` to itself and
+  looped forever: example.com's `body.prepend(body.firstChild)` hung the
+  render (`dom` crate).
 
 ## Non-goals (deferred)
 

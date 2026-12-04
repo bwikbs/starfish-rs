@@ -40,6 +40,23 @@ mod tests {
     }
 
     #[test]
+    fn script_in_head_closes_before_the_body() {
+        // Without and with explicit head / body tags: one body, after the head.
+        let expected = "\
+(document
+  (element html
+    (element head
+      (element script
+        \"x\"))
+    (element body
+      (element p
+        \"hi\"))))";
+        assert_eq!(shape("<script>x</script><p>hi"), expected);
+        let full = "<html><head><script>x</script></head><body><p>hi</p></body></html>";
+        assert_eq!(shape(full), expected);
+    }
+
+    #[test]
     fn implied_skeleton() {
         assert_eq!(
             shape("<p>hi"),

@@ -518,6 +518,11 @@ impl Document {
                 if self.node(r).parent != Some(parent) {
                     return Err(());
                 }
+                // Before itself: it stays put (spec: the reference becomes its
+                // next sibling). Linking it to itself would loop the sibling list.
+                if r == child {
+                    return Ok(());
+                }
                 self.detach(child);
                 let prev = self.node(r).prev_sibling;
                 {
@@ -1385,6 +1390,11 @@ mod tests {
         let lone = doc.create_element("lone");
         let w = doc.create_element("w");
         assert_eq!(doc.insert_before(p, w, Some(lone)), Err(()));
+        // Before itself (`body.prepend(body.firstChild)`): nothing moves.
+        assert_eq!(doc.insert_before(p, y, Some(y)), Ok(()));
+        assert_eq!(doc.children(p), vec![y, a, x, b, z]);
+        assert_eq!(doc.insert_before(p, x, Some(x)), Ok(()));
+        assert_eq!(doc.children(p), vec![y, a, x, b, z]);
     }
 
     #[test]

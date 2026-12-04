@@ -247,9 +247,9 @@ impl TreeBuilder {
                 self.open.pop();
                 self.mode = Mode::AfterHead;
             }
-            Token::EndTag { ref name, .. }
-                if matches!(name.as_str(), "base" | "link" | "meta" | "title" | "style") =>
-            {
+            // `</script>` too: left to `other`, it popped the script instead of
+            // the head and the body grew inside the head.
+            Token::EndTag { ref name, .. } if is_head_element(name) => {
                 // pop non-void head element if it is current
                 if self.doc.tag_name(self.current()) == Some(name.as_str()) {
                     self.open.pop();

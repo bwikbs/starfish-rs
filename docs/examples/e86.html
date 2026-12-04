@@ -1,0 +1,28 @@
+<!doctype html>
+<title>E86 — browsing HTTPS sites</title>
+<style>
+  body { font: 16px/1.5 sans-serif; margin: 24px; }
+  dt { font-weight: bold; }
+  dd { margin: 0 0 8px 16px; font-family: monospace; }
+</style>
+<h1>HTTPS sites</h1>
+<dl>
+  <dt>location.protocol / isSecureContext</dt><dd id="secure"></dd>
+  <dt>navigator.languages</dt><dd id="lang"></dd>
+  <dt>crypto.randomUUID()</dt><dd id="uuid"></dd>
+  <dt>document.cookie (http(s) pages only)</dt><dd id="cookie"></dd>
+</dl>
+<p>Links (open this page with <code>starfish open</code>):</p>
+<ul>
+  <li><a href="https://httpbin.org/cookies/set?a=1">httpbin: set a cookie on a redirect</a></li>
+  <li><a href="https://example.com/">example.com</a></li>
+  <li><a href="https://expired.badssl.com/">expired certificate (error page)</a></li>
+</ul>
+<script>
+  function show(id, text) { document.getElementById(id).textContent = text; }
+  show('secure', location.protocol + ' / ' + isSecureContext);
+  show('lang', JSON.stringify(navigator.languages));
+  show('uuid', crypto.randomUUID());
+  document.cookie = 'visited=1';
+  show('cookie', JSON.stringify(document.cookie));
+</script>
