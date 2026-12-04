@@ -12,7 +12,7 @@ M4 integrates.
 |-----------|-------|--------|-----------|--------|
 | **E76-M1** | **Fragment targets**: `PageInfo::anchors` — (`id` / `<a name>`, page-space top y) for every laid-out element. | `paint` | anchors returned in layout order (tested) | ✅ |
 | **E76-M2** | **Retained page**: `Page::load` runs the width-independent work once (parse, scripts, author sheets, `@font-face`); `Page::render(width, seconds)` re-does only style → layout → paint. `render_page_at_prefs` becomes `load` + `render`, byte-identical. | `paint` | a second `render` performs no document/script work (tested via a counting loader); all existing tests unchanged | ✅ |
-| **E76-M3** | **Shell navigation polish**: a link to `#frag` of the current document scrolls to the anchor without reloading; a loaded URL with a fragment starts scrolled to it; Alt+Right goes forward; the scrollbar thumb can be dragged. | `cli` | pure helpers (anchor lookup, same-document test, drag → scroll) unit-tested | ⬜ |
+| **E76-M3** | **Shell navigation polish**: a link to `#frag` of the current document scrolls to the anchor without reloading; a loaded URL with a fragment starts scrolled to it; Alt+Right goes forward; the scrollbar thumb can be dragged. | `cli` | pure helpers (anchor lookup, same-document test, drag → scroll) unit-tested | ✅ |
 | **E76-M4** | **Integration**: the shell holds a `Page` per document, so resize and animation frames no longer re-run scripts or re-fetch. | `cli` | `starfish open` renders through `Page`; `render` PNG byte-identical | ⬜ |
 
 ## Non-goals (deferred)

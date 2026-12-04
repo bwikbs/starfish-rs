@@ -61,10 +61,42 @@ pub fn link_at(links: &[(Rect, Url)], x: f32, y: f32) -> Option<&Url> {
         .map(|(_, u)| u)
 }
 
+/// Page-space y of the fragment target: the first anchor named `fragment`,
+/// else the top of the page for an empty fragment or `top`; `None` if unknown.
+// shortcut: the fragment is matched as written (no percent-decoding); decode
+// it when non-ASCII anchor links matter.
+pub fn anchor_y(anchors: &[(String, f32)], fragment: &str) -> Option<f32> {
+    anchors
+        .iter()
+        .find(|(name, _)| name == fragment)
+        .map(|&(_, y)| y)
+        .or((fragment.is_empty() || fragment == "top").then_some(0.0))
+}
+
+/// True when `a` and `b` differ at most by fragment.
+pub fn same_document(a: &Url, b: &Url) -> bool {
+    let (mut a, mut b) = (a.clone(), b.clone());
+    a.set_fragment(None);
+    b.set_fragment(None);
+    a == b
+}
+
+/// Scroll offset that puts the thumb's top at `mouse_y - grab_offset` (the
+/// inverse of `thumb_rect`'s mapping), clamped to the scroll range.
+pub fn drag_scroll(mouse_y: f32, grab_offset: f32, page_h: u32, win_h: usize) -> f32 {
+    let Some((_, _, _, th)) = thumb_rect(0.0, page_h, 0, win_h) else {
+        return 0.0;
+    };
+    // max(1): a thumb filling the window has no track to divide by.
+    let track = (win_h - th).max(1) as f32;
+    (mouse_y - grab_offset).clamp(0.0, track) * (page_h as usize - win_h) as f32 / track
+}
+
 /// Open a window on `start` and browse until it is closed (or Esc is pressed).
 /// `load` fetches a document; `render` paints it for a viewport width at a
-/// number of seconds since it was loaded. Clicking a link navigates, F5
-/// reloads, Alt+Left goes back.
+/// number of seconds since it was loaded. Clicking a link navigates (a
+/// fragment of the current document just scrolls), F5 reloads, Alt+Left /
+/// Alt+Right go back / forward, and the scrollbar thumb can be dragged.
 pub fn run<D>(
     start: Url,
     width: usize,
@@ -81,13 +113,17 @@ pub fn run<D>(
         Window::new("starfish", width, height, opts).map_err(|e| format!("opening window: {e}"))?;
     window.set_target_fps(60);
 
-    let mut history = vec![start];
+    // Fragment to scroll to once the page is rendered.
+    let mut jump = Some(start.fragment().unwrap_or("").to_string());
+    let (mut history, mut cur) = (vec![start], 0);
     // 0 forces the first loop iteration to render (and set the title).
     let mut rendered_w = 0;
     let mut loaded = Instant::now();
     let (mut page, mut info) = (Pixmap::new(1, 1).unwrap(), PageInfo::default());
     let mut scroll = 0.0f32;
     let mut was_down = false;
+    // Offset of the grab point below the thumb's top while it is dragged.
+    let mut drag: Option<f32> = None;
     let mut buf = Vec::new();
 
     while window.is_open() && !window.is_key_down(Key::Escape) {
@@ -97,9 +133,8 @@ pub fn run<D>(
             continue;
         }
 
-        let hover = window
-            .get_mouse_pos(MouseMode::Discard)
-            .and_then(|(x, y)| link_at(&info.links, x, y + scroll));
+        let mouse = window.get_mouse_pos(MouseMode::Discard);
+        let hover = mouse.and_then(|(x, y)| link_at(&info.links, x, y + scroll));
         window.set_cursor_style(if hover.is_some() {
             CursorStyle::ClosedHand
         } else {
@@ -108,32 +143,57 @@ pub fn run<D>(
         let down = window.get_mouse_down(MouseButton::Left);
         let clicked = down && !was_down;
         was_down = down;
-        let alt = window.is_key_down(Key::LeftAlt) || window.is_key_down(Key::RightAlt);
-        let back = alt && window.is_key_pressed(Key::Left, KeyRepeat::No) && history.len() > 1;
-        let target = if back {
-            Some(history[history.len() - 2].clone())
-        } else if window.is_key_pressed(Key::F5, KeyRepeat::No) {
-            history.last().cloned()
+        if !down {
+            drag = None;
         } else if clicked {
-            hover.cloned()
+            if let (Some((mx, my)), Some((tx, ty, _, th))) =
+                (mouse, thumb_rect(scroll, page.height(), w, h))
+            {
+                if mx >= tx as f32 && my >= ty as f32 && my < (ty + th) as f32 {
+                    drag = Some(my - ty as f32);
+                }
+            }
+        }
+        let alt = window.is_key_down(Key::LeftAlt) || window.is_key_down(Key::RightAlt);
+        let back = alt && window.is_key_pressed(Key::Left, KeyRepeat::No) && cur > 0;
+        let forward =
+            alt && window.is_key_pressed(Key::Right, KeyRepeat::No) && cur + 1 < history.len();
+        let mut reload = false;
+        // (URL, the history index it lives at; `None` = a new entry).
+        let target = if back {
+            Some((history[cur - 1].clone(), Some(cur - 1)))
+        } else if forward {
+            Some((history[cur + 1].clone(), Some(cur + 1)))
+        } else if window.is_key_pressed(Key::F5, KeyRepeat::No) {
+            reload = true;
+            Some((history[cur].clone(), Some(cur)))
+        } else if clicked && drag.is_none() {
+            hover.map(|u| (u.clone(), None))
         } else {
             None
         };
-        if let Some(url) = target {
-            // shortcut: a `#fragment` link reloads the page at the top instead
-            // of scrolling to the target; handle same-document navigation when
-            // anchor links matter.
-            match load(&url) {
+        if let Some((url, idx)) = target {
+            // Same document: scroll only. A clicked link needs a fragment for
+            // that; without one it reloads, as in browsers.
+            let same = !reload
+                && same_document(&url, &history[cur])
+                && (idx.is_some() || url.fragment().is_some());
+            match if same { Ok(None) } else { load(&url).map(Some) } {
                 Ok(d) => {
-                    if back {
-                        history.pop();
-                    } else if history.last() != Some(&url) {
-                        history.push(url);
+                    if let Some(d) = d {
+                        doc = d;
+                        loaded = Instant::now();
+                        scroll = 0.0;
+                        rendered_w = 0;
                     }
-                    doc = d;
-                    loaded = Instant::now();
-                    scroll = 0.0;
-                    rendered_w = 0;
+                    jump = Some(url.fragment().unwrap_or("").to_string());
+                    if let Some(i) = idx {
+                        cur = i;
+                    } else if history[cur] != url {
+                        history.truncate(cur + 1);
+                        history.push(url);
+                        cur += 1;
+                    }
                 }
                 // A broken link keeps the current page.
                 Err(e) => eprintln!("starfish: {e}"),
@@ -147,13 +207,17 @@ pub fn run<D>(
         if w != rendered_w || info.animated {
             (page, info) = render(&doc, w as f32, loaded.elapsed().as_secs_f32());
             if rendered_w == 0 {
-                let url = history.last().unwrap().as_str();
+                let url = history[cur].as_str();
                 window.set_title(&format!(
                     "{} — starfish",
                     info.title.as_deref().unwrap_or(url)
                 ));
             }
             rendered_w = w;
+        }
+        // After the render: the anchors come from the page just rendered.
+        if let Some(y) = jump.take().and_then(|f| anchor_y(&info.anchors, &f)) {
+            scroll = y;
         }
 
         if let Some((_, dy)) = window.get_scroll_wheel() {
@@ -178,6 +242,12 @@ pub fn run<D>(
         }
         if pressed(Key::End) {
             scroll = f32::MAX;
+        }
+        if let Some(grab) = drag {
+            // Clamp: the drag continues while the pointer is outside the window.
+            if let Some((_, my)) = window.get_mouse_pos(MouseMode::Clamp) {
+                scroll = drag_scroll(my, grab, page.height(), h);
+            }
         }
         scroll = clamp_scroll(scroll, page.height(), h);
 
@@ -245,6 +315,51 @@ mod tests {
         // Tiny windows don't overflow.
         assert_eq!(thumb_rect(50.0, 100, 3, 10), Some((0, 0, 3, 10)));
         assert_eq!(thumb_rect(0.0, 100, 0, 0), Some((0, 0, 0, 0)));
+    }
+
+    #[test]
+    fn anchor_lookup() {
+        let anchors = [
+            ("sec".to_string(), 300.0),
+            ("sec".to_string(), 900.0),
+            ("top".to_string(), 50.0),
+        ];
+        // First match wins.
+        assert_eq!(anchor_y(&anchors, "sec"), Some(300.0));
+        // A real `top` anchor beats the fallback.
+        assert_eq!(anchor_y(&anchors, "top"), Some(50.0));
+        assert_eq!(anchor_y(&anchors, ""), Some(0.0));
+        assert_eq!(anchor_y(&anchors[..2], "top"), Some(0.0));
+        assert_eq!(anchor_y(&anchors, "nope"), None);
+    }
+
+    #[test]
+    fn same_document_ignores_fragment() {
+        let same = |a, b| same_document(&Url::parse(a).unwrap(), &Url::parse(b).unwrap());
+        assert!(same("http://a.test/p?q=1#x", "http://a.test/p?q=1"));
+        assert!(same("http://a.test/p#x", "http://a.test/p#y"));
+        assert!(!same("http://a.test/p#x", "http://a.test/q#x"));
+        assert!(!same("http://a.test/p?q=1", "http://a.test/p?q=2"));
+    }
+
+    #[test]
+    fn thumb_drag() {
+        // 1200px page in a 600px window: 300px thumb, 300px track, max scroll 600.
+        assert_eq!(drag_scroll(0.0, 0.0, 1200, 600), 0.0);
+        assert_eq!(drag_scroll(300.0, 0.0, 1200, 600), 600.0);
+        // The grab offset is subtracted; positions off the track clamp.
+        assert_eq!(drag_scroll(170.0, 20.0, 1200, 600), 300.0);
+        assert_eq!(drag_scroll(-50.0, 20.0, 1200, 600), 0.0);
+        assert_eq!(drag_scroll(9999.0, 20.0, 1200, 600), 600.0);
+        // Round trip with `thumb_rect`: holding the thumb still keeps the scroll.
+        for scroll in [0.0, 100.0, 250.0, 600.0] {
+            let (_, y, _, _) = thumb_rect(scroll, 1200, 800, 600).unwrap();
+            assert_eq!(drag_scroll(y as f32 + 7.0, 7.0, 1200, 600), scroll);
+        }
+        // Page fits → nothing to scroll; a thumb filling the window doesn't
+        // divide by zero.
+        assert_eq!(drag_scroll(10.0, 0.0, 300, 600), 0.0);
+        assert_eq!(drag_scroll(0.0, 0.0, 100, 10), 0.0);
     }
 
     #[test]
