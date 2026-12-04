@@ -427,13 +427,20 @@ fn typing_edits_the_focused_text_input() {
     assert_eq!(type_text(&mut shell, "abc"), empty);
 
     let at = center(&shell, "i");
-    assert_eq!(click(&mut shell, at), empty);
+    // The focused empty input shows only the caret.
+    let focused = click(&mut shell, at);
+    assert_ne!(focused, empty);
     assert_eq!(shell.state.focus, Some(node(&shell, "i")));
+    let x0 = shell.info.caret.unwrap().x;
     let abc = type_text(&mut shell, "abc");
-    assert_ne!(abc, empty);
+    assert_ne!(abc, focused);
+    // The caret follows the end of the value.
+    let x3 = shell.info.caret.unwrap().x;
+    assert!(x3 > x0);
     let ab = key(&mut shell, Key::Backspace);
     assert_ne!(ab, abc);
-    assert_ne!(ab, empty);
+    assert_ne!(ab, focused);
+    assert!(shell.info.caret.unwrap().x < x3);
     // Alt+key is a shortcut, not text.
     let alt_c = Input {
         text: "c".into(),
@@ -442,22 +449,22 @@ fn typing_edits_the_focused_text_input() {
     };
     assert_eq!(step(&mut shell, alt_c), ab);
     key(&mut shell, Key::Backspace);
-    assert_eq!(key(&mut shell, Key::Backspace), empty);
+    assert_eq!(key(&mut shell, Key::Backspace), focused);
     // Nothing left to delete.
-    assert_eq!(key(&mut shell, Key::Backspace), empty);
+    assert_eq!(key(&mut shell, Key::Backspace), focused);
 
     // A space is text in the input (invisible on its own), not a page scroll.
     type_text(&mut shell, " ");
     assert_eq!(shell.scroll, 0.0);
     assert_ne!(type_text(&mut shell, "a"), abc);
     key(&mut shell, Key::Backspace);
-    assert_eq!(key(&mut shell, Key::Backspace), empty);
+    assert_eq!(key(&mut shell, Key::Backspace), focused);
 
     // A cancelled `keydown` cancels the edit.
     let at = center(&shell, "locked");
-    click(&mut shell, at);
+    let locked = click(&mut shell, at);
     assert_eq!(shell.state.focus, Some(node(&shell, "locked")));
-    assert_eq!(type_text(&mut shell, "abc"), empty);
+    assert_eq!(type_text(&mut shell, "abc"), locked);
 
     // A click on plain text clears the focus; Space then scrolls.
     let at = center(&shell, "p");
@@ -749,4 +756,23 @@ fn the_wheel_scrolls_the_scroller_under_the_pointer_first() {
     let (mut shell, _) = open(&[("a.html", &html)], "a.html");
     wheel(&mut shell, p);
     assert!(shell.scroll > 0.0);
+}
+
+// --- E83-M5: the caret with a real Page ---
+
+#[test]
+fn the_caret_blinks_in_the_focused_input_and_leaves_with_the_focus() {
+    let html = "<input id='i'><p id='p'>text</p>";
+    let (mut shell, _) = open(&[("a.html", html)], "a.html");
+    let blank = idle(&mut shell);
+    let at = center(&shell, "i");
+    let on = click(&mut shell, at);
+    assert_ne!(on, blank);
+    // Half a second later it is off, and back on after another half.
+    assert_eq!(wait(&mut shell, 0.5), blank);
+    assert_eq!(wait(&mut shell, 0.5), on);
+    // Focus leaves: no caret.
+    let at = center(&shell, "p");
+    assert_eq!(click(&mut shell, at), blank);
+    assert_eq!(shell.info.caret, None);
 }

@@ -1142,14 +1142,18 @@ impl<'a> Page<'a> {
     /// Set the user-interaction state the next `render` styles against
     /// (`:hover`/`:active`/`:focus`/`:target`) (E77-M1).
     /// Returns whether the page has rules that depend on that state, i.e.
-    /// whether a re-render can look different (E77-M5).
+    /// whether a re-render can look different (E77-M5) or move the caret.
     pub fn set_interaction(&mut self, i: Interaction) -> bool {
+        // Focus entering or leaving a text control moves `PageInfo::caret`.
+        let old = self.doc.interaction().focus;
+        let caret = old != i.focus
+            && [old, i.focus].iter().flatten().any(|&n| self.text_control(n).is_some());
         self.doc.set_interaction(i);
         // Scripts see it too (`document.activeElement`, `matches(':hover')`).
         if let Some(session) = &self.session {
             session.document_mut().set_interaction(i);
         }
-        self.dynamic
+        self.dynamic || caret
     }
 
     /// Fire a mouse event (`mousedown`, `mousemove`, `mouseover`…) at `node`
