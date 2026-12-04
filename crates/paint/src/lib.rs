@@ -362,6 +362,122 @@ fn collect_hit(b: &LayoutBox, out: &mut Vec<(Rect, NodeId)>) {
     }
 }
 
+/// Tree pre-order of `root`'s subtree (`root` included).
+fn subtree(doc: &Document, root: NodeId) -> Vec<NodeId> {
+    let (mut out, mut stack) = (Vec::new(), vec![root]);
+    while let Some(n) = stack.pop() {
+        out.push(n);
+        stack.extend(doc.children(n).into_iter().rev());
+    }
+    out
+}
+
+/// `Some(is_radio)` for an `<input type=checkbox|radio>`.
+fn choice_input(doc: &Document, n: NodeId) -> Option<bool> {
+    let ty = doc.get_attribute(n, "type").filter(|_| doc.tag_name(n) == Some("input"))?;
+    if ty.eq_ignore_ascii_case("radio") {
+        Some(true)
+    } else {
+        ty.eq_ignore_ascii_case("checkbox").then_some(false)
+    }
+}
+
+/// [`Page::activate`] on the document: checkedness is the `checked`
+/// attribute — what layout, `:checked` and `FormData` all read.
+// shortcut: `<fieldset disabled>` and the `form=` attribute are not honoured;
+// add them when a page relies on either.
+fn activate_default(doc: &mut Document, node: NodeId) {
+    let up = |n| std::iter::successors(Some(n), |&n| doc.parent(n));
+    // The nearest interactive element takes the click: a link or a button
+    // inside a <label> does not toggle the label's control.
+    let Some(mut target) = up(node).find(|&n| {
+        let tag = doc.tag_name(n);
+        matches!(tag, Some("label" | "input" | "button" | "select" | "textarea" | "a"))
+    }) else {
+        return;
+    };
+    if doc.tag_name(target) == Some("label") {
+        let control = match doc.get_attribute(target, "for") {
+            Some(id) => subtree(doc, doc.root())
+                .into_iter()
+                .find(|&n| doc.get_attribute(n, "id") == Some(id)),
+            None => subtree(doc, target).into_iter().find(|&n| {
+                matches!(doc.tag_name(n), Some("input" | "textarea" | "select" | "button"))
+            }),
+        };
+        let Some(control) = control else {
+            return;
+        };
+        target = control;
+    }
+    let Some(radio) = choice_input(doc, target) else {
+        return;
+    };
+    let has = |n, a| doc.get_attribute(n, a).is_some();
+    if has(target, "disabled") || (radio && has(target, "checked")) {
+        return;
+    }
+    if !radio {
+        if !doc.remove_attribute(target, "checked") {
+            doc.set_attribute(target, "checked", "");
+        }
+        return;
+    }
+    // The rest of the radio group: same non-empty name, same form (or none).
+    let form = |n| up(n).find(|&f| doc.tag_name(f) == Some("form"));
+    let name = doc.get_attribute(target, "name").filter(|n| !n.is_empty());
+    let group: Vec<NodeId> = subtree(doc, doc.root())
+        .into_iter()
+        .filter(|&n| {
+            choice_input(doc, n) == Some(true)
+                && name.is_some()
+                && doc.get_attribute(n, "name") == name
+                && has(n, "checked")
+                && form(n) == form(target)
+        })
+        .collect();
+    for n in group {
+        doc.remove_attribute(n, "checked");
+    }
+    doc.set_attribute(target, "checked", "");
+}
+
+/// The value of the editable text control `n` — an `<input>` of a text-like
+/// type (its `value` attribute) or a `<textarea>` (its text content), as layout
+/// shows it; `None` when `n` is not one or is `disabled` / `readonly`.
+fn text_value(doc: &Document, n: NodeId) -> Option<String> {
+    let attr = |a| doc.get_attribute(n, a);
+    if attr("disabled").is_some() || attr("readonly").is_some() {
+        return None;
+    }
+    match doc.tag_name(n)? {
+        "textarea" => Some(starfish_layout::textarea_value(doc, n)),
+        "input" => {
+            let ty = attr("type").unwrap_or("").trim().to_ascii_lowercase();
+            let text_like = matches!(
+                ty.as_str(),
+                "" | "text" | "search" | "url" | "tel" | "email" | "password" | "number"
+            );
+            text_like.then(|| attr("value").unwrap_or("").to_string())
+        }
+        _ => None,
+    }
+}
+
+/// Store `value` where [`text_value`] reads it.
+fn set_text_value(doc: &mut Document, n: NodeId, value: &str) {
+    if doc.tag_name(n) == Some("input") {
+        return doc.set_attribute(n, "value", value);
+    }
+    for c in doc.children(n) {
+        doc.detach(c);
+    }
+    if !value.is_empty() {
+        let text = doc.create_text(value);
+        doc.append_child(n, text);
+    }
+}
+
 /// Collect fragment targets: the top of the first box of every element with an
 /// `id` (or an `<a name>`).
 fn collect_anchors(
@@ -610,7 +726,6 @@ impl<'a> Page<'a> {
     /// checkbox or typing) to the document scripts see — the live session's
     /// when there is one — and refresh the render copy. Returns whether the
     /// document changed (E79-M1).
-    #[allow(dead_code)] // used by the E79 default actions
     fn mutate(&mut self, f: impl FnOnce(&mut Document)) -> bool {
         let changed = match &self.session {
             Some(session) => {
@@ -634,21 +749,42 @@ impl<'a> Page<'a> {
     /// The default action of a click on `node` (after its `click` event was
     /// not cancelled): toggle a checkbox, select a radio, forward a `<label>`
     /// to its control… Returns whether the document changed (E79).
-    pub fn activate(&mut self, _node: NodeId) -> bool {
-        false // E79-M2
+    pub fn activate(&mut self, node: NodeId) -> bool {
+        self.mutate(|doc| activate_default(doc, node))
     }
 
     /// Type `text` into the text control `node` (an `<input>` of a text-like
     /// type or a `<textarea>`), appending to its value. Returns whether the
     /// document changed (E79).
-    pub fn insert_text(&mut self, _node: NodeId, _text: &str) -> bool {
-        false // E79-M2
+    pub fn insert_text(&mut self, node: NodeId, text: &str) -> bool {
+        self.mutate(|doc| {
+            let Some(mut value) = text_value(doc, node) else {
+                return;
+            };
+            let input = doc.tag_name(node) == Some("input");
+            let room = doc
+                .get_attribute(node, "maxlength")
+                .and_then(|m| m.trim().parse::<usize>().ok())
+                .map_or(usize::MAX, |m| m.saturating_sub(value.chars().count()));
+            let before = value.len();
+            let typed = text.chars().filter(|&c| c != '\r' && !(input && c == '\n'));
+            value.extend(typed.take(room));
+            if value.len() != before {
+                set_text_value(doc, node, &value);
+            }
+        })
     }
 
     /// Delete the last character of the text control `node`'s value
     /// (Backspace). Returns whether the document changed (E79).
-    pub fn delete_backward(&mut self, _node: NodeId) -> bool {
-        false // E79-M2
+    pub fn delete_backward(&mut self, node: NodeId) -> bool {
+        self.mutate(|doc| {
+            if let Some(mut value) = text_value(doc, node) {
+                if value.pop().is_some() {
+                    set_text_value(doc, node, &value);
+                }
+            }
+        })
     }
 
     /// Let `seconds` of real time pass for the page's scripts: run the timers
@@ -3691,5 +3827,170 @@ mod tests {
         // The cached render equals a fresh page's render.
         let fresh = Page::load(html, &base, 300.0, &loader, MediaPrefs::default());
         assert_eq!(fresh.render(300.0, 0.0).0.data(), again.data());
+    }
+
+    // --- E79-M2: default actions + text entry ---
+
+    fn live(html: &str) -> Page<'static> {
+        let base = Url::parse("http://example.com/").unwrap();
+        let loader = std::rc::Rc::new(LocalLoader);
+        Page::load_live(html, &base, 200.0, loader, MediaPrefs::default())
+    }
+
+    fn attr<'p>(page: &'p Page, id: &str, name: &str) -> Option<&'p str> {
+        page.doc.get_attribute(page.fragment_target(id).unwrap(), name)
+    }
+
+    #[test]
+    fn activate_toggles_checkbox_for_pixels_and_scripts() {
+        // The JS bindings have no `.checked` IDL property: scripts read the
+        // `checked` attribute, like the renderer.
+        let html = "<html><body><input type='checkbox' id='c'><button id='b' onclick=\"\
+                    this.setAttribute('data-c', String(document.getElementById('c')\
+                    .hasAttribute('checked')))\">b</button></body></html>";
+        let mut page = live(html);
+        let (c, b) = (page.fragment_target("c").unwrap(), page.fragment_target("b").unwrap());
+        let (off, _) = page.render(200.0, 0.0);
+        assert!(page.activate(c));
+        assert_eq!(attr(&page, "c", "checked"), Some(""));
+        let (on, _) = page.render(200.0, 0.0);
+        assert_ne!(off.data(), on.data());
+        page.dispatch_event(b, "click");
+        assert_eq!(attr(&page, "b", "data-c"), Some("true"));
+        assert!(page.activate(c));
+        assert_eq!(attr(&page, "c", "checked"), None);
+        page.dispatch_event(b, "click");
+        assert_eq!(attr(&page, "b", "data-c"), Some("false"));
+
+        // The non-live branch of `mutate`.
+        let base = Url::parse("http://example.com/").unwrap();
+        let mut dead = Page::load(html, &base, 200.0, &LocalLoader, MediaPrefs::default());
+        assert_eq!(off.data(), dead.render(200.0, 0.0).0.data());
+        assert!(dead.activate(c));
+        assert_eq!(on.data(), dead.render(200.0, 0.0).0.data());
+        // Not a control → nothing.
+        assert!(!dead.activate(b));
+    }
+
+    #[test]
+    fn activate_radio_clears_its_group() {
+        let mut page = live(
+            "<html><body><input type='radio' name='g' id='a' checked>\
+             <input type='radio' name='g' id='b'><input type='radio' name='h' id='o' checked>\
+             <form><input type='radio' name='g' id='f' checked></form>\
+             <input type='radio' id='n1' checked><input type='radio' id='n2'></body></html>",
+        );
+        let id = |p: &Page, s| p.fragment_target(s).unwrap();
+        let checked = |p: &Page, s| attr(p, s, "checked").is_some();
+        assert!(page.activate(id(&page, "b")));
+        assert!(checked(&page, "b") && !checked(&page, "a"));
+        // Another name, another form: untouched.
+        assert!(checked(&page, "o") && checked(&page, "f"));
+        // Already checked → no change.
+        assert!(!page.activate(id(&page, "b")));
+        // Nameless radios are not a group.
+        assert!(page.activate(id(&page, "n2")));
+        assert!(checked(&page, "n1") && checked(&page, "n2"));
+    }
+
+    #[test]
+    fn activate_label_forwards_to_its_control() {
+        let mut page = live(
+            "<html><body><input type='checkbox' id='c'><label id='l' for='c'>for</label>\
+             <label id='w'><span id='s'>wrap</span><input type='checkbox' id='d'>\
+             <a id='a' href='x.html'>terms</a></label>\
+             <label id='t'>text <input id='i'></label>\
+             <input type='checkbox' id='off' disabled><label id='lo' for='off'>x</label>\
+             </body></html>",
+        );
+        let id = |p: &Page, s| p.fragment_target(s).unwrap();
+        let checked = |p: &Page, s| attr(p, s, "checked").is_some();
+        assert!(page.activate(id(&page, "l")));
+        assert!(checked(&page, "c"));
+        assert!(page.activate(id(&page, "w")));
+        assert!(checked(&page, "d"));
+        // A child of the label resolves to it; the checkbox itself toggles once.
+        assert!(page.activate(id(&page, "s")));
+        assert!(!checked(&page, "d"));
+        assert!(page.activate(id(&page, "d")));
+        assert!(checked(&page, "d"));
+        // A link inside the label keeps the click; a text control has no
+        // default action here.
+        assert!(!page.activate(id(&page, "a")));
+        assert!(!page.activate(id(&page, "t")));
+        // Disabled: directly or through its label.
+        assert!(!page.activate(id(&page, "off")));
+        assert!(!page.activate(id(&page, "lo")));
+        assert!(!checked(&page, "off"));
+    }
+
+    #[test]
+    fn insert_text_edits_inputs_and_textareas() {
+        let html = "<html><body><input id='i' value='a'><input id='m' maxlength='3' value='ab'>\
+                    <input id='ro' readonly><input id='dis' disabled>\
+                    <input id='cb' type='checkbox'><textarea id='t'>x</textarea><p id='p'>p</p>\
+                    <button id='b' onclick=\"this.setAttribute('data-v', \
+                    document.getElementById('i').getAttribute('value') + '|' + \
+                    document.getElementById('t').textContent)\">b</button></body></html>";
+        let mut page = live(html);
+        let id = |p: &Page, s| p.fragment_target(s).unwrap();
+        let (before, _) = page.render(200.0, 0.0);
+        // Newlines never enter an <input>; a <textarea> keeps them (not `\r`).
+        assert!(page.insert_text(id(&page, "i"), "b\r\nc"));
+        assert_eq!(attr(&page, "i", "value"), Some("abc"));
+        assert_ne!(before.data(), page.render(200.0, 0.0).0.data());
+        assert!(!page.insert_text(id(&page, "i"), "\n"));
+        assert!(page.insert_text(id(&page, "t"), "\r\ny"));
+        let t = id(&page, "t");
+        assert_eq!(starfish_layout::textarea_value(&page.doc, t), "x\ny");
+        page.dispatch_event(id(&page, "b"), "click");
+        assert_eq!(attr(&page, "b", "data-v"), Some("abc|x\ny"));
+        // maxlength counts chars and truncates the insertion.
+        assert!(page.insert_text(id(&page, "m"), "한글"));
+        assert_eq!(attr(&page, "m", "value"), Some("ab한"));
+        assert!(!page.insert_text(id(&page, "m"), "z"));
+        for s in ["ro", "dis", "cb", "p"] {
+            assert!(!page.insert_text(id(&page, s), "z"), "{s}");
+            assert!(!page.delete_backward(id(&page, s)), "{s}");
+        }
+
+        let base = Url::parse("http://example.com/").unwrap();
+        let mut dead = Page::load(html, &base, 200.0, &LocalLoader, MediaPrefs::default());
+        assert!(dead.insert_text(id(&dead, "i"), "bc"));
+        assert_eq!(attr(&dead, "i", "value"), Some("abc"));
+    }
+
+    #[test]
+    fn delete_backward_removes_one_char() {
+        let mut page = live(
+            "<html><body><input id='i' value='a한'><textarea id='t'>xy</textarea></body></html>",
+        );
+        let (i, t) = (page.fragment_target("i").unwrap(), page.fragment_target("t").unwrap());
+        assert!(page.delete_backward(i));
+        assert_eq!(attr(&page, "i", "value"), Some("a"));
+        assert!(page.delete_backward(i));
+        assert_eq!(attr(&page, "i", "value"), Some(""));
+        assert!(!page.delete_backward(i));
+        let (two, _) = page.render(200.0, 0.0);
+        assert!(page.delete_backward(t));
+        assert_eq!(starfish_layout::textarea_value(&page.doc, t), "x");
+        assert_ne!(two.data(), page.render(200.0, 0.0).0.data());
+        assert!(page.delete_backward(t));
+        assert!(!page.delete_backward(t));
+    }
+
+    #[test]
+    fn activate_drives_checked_selector() {
+        let mut page = live(
+            "<html><head><style>span{display:block;width:50px;height:50px;background:blue}\
+             #c:checked + span{background:red}</style></head><body>\
+             <input type='checkbox' id='c'><span></span></body></html>",
+        );
+        let red = |p: &Page| {
+            has_color(&p.render(200.0, 0.0).0, |r, g, b| r > 200 && g < 50 && b < 50)
+        };
+        assert!(!red(&page));
+        assert!(page.activate(page.fragment_target("c").unwrap()));
+        assert!(red(&page));
     }
 }
