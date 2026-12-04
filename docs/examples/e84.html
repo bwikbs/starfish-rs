@@ -1,0 +1,20 @@
+<!doctype html>
+<title>E84 — caret movement and multi-line textarea</title>
+<style>
+  body { font: 16px sans-serif; margin: 24px; }
+  input, textarea { font: inherit; padding: 4px 8px; }
+  textarea { width: 260px; }
+  #log { margin-top: 12px; padding: 8px; background: #eef; }
+</style>
+<p>Click inside the text to place the caret; Left / Right / Home / End move it; Delete deletes forward.</p>
+<p><input id="i" value="edit me in the middle"></p>
+<p><textarea id="t" rows="4">A textarea wraps long lines at its width
+and keeps explicit line breaks.</textarea></p>
+<div id="log">value: </div>
+<script>
+  var log = document.getElementById('log');
+  ['i', 't'].forEach(function (id) {
+    var el = document.getElementById(id);
+    el.addEventListener('input', function () { log.textContent = 'value: ' + el.value; });
+  });
+</script>

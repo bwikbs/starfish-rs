@@ -776,3 +776,61 @@ fn the_caret_blinks_in_the_focused_input_and_leaves_with_the_focus() {
     assert_eq!(click(&mut shell, at), blank);
     assert_eq!(shell.info.caret, None);
 }
+
+// --- E84-M6: editing inside a value with a real Page ---
+
+/// The value of the input with this `id`, as a handler sees it: the page
+/// turns red when it equals `want`.
+fn value_page(want: &str) -> String {
+    format!(
+        "{MARK}<input id='i'><p id='p' style='visibility:hidden'><a href='b.html'>x</a></p>\
+         <script>var i = document.getElementById('i');\
+         i.addEventListener('input', function(){{ if (i.value === '{want}') hit(); }});</script>"
+    )
+}
+
+#[test]
+fn caret_keys_edit_in_the_middle_of_a_value() {
+    let html = value_page("aXc");
+    let (mut shell, _) = open(&[("a.html", &html)], "a.html");
+    let at = center(&shell, "i");
+    click(&mut shell, at);
+    type_text(&mut shell, "abc");
+    let end = shell.info.caret.unwrap().x;
+    key(&mut shell, Key::Left);
+    assert!(shell.info.caret.unwrap().x < end);
+    key(&mut shell, Key::Home);
+    key(&mut shell, Key::Right);
+    // a|bc: Delete removes b, then X goes in its place.
+    assert!(!key(&mut shell, Key::Delete).contains(&RED));
+    assert!(type_text(&mut shell, "X").contains(&RED));
+    let mid = shell.info.caret.unwrap().x;
+    key(&mut shell, Key::End);
+    assert!(shell.info.caret.unwrap().x > mid);
+}
+
+#[test]
+fn a_click_places_the_caret() {
+    let html = value_page("Xabc");
+    let (mut shell, _) = open(&[("a.html", &html)], "a.html");
+    let at = center(&shell, "i");
+    click(&mut shell, at);
+    type_text(&mut shell, "abc");
+    // Focus elsewhere, then click the input's left edge: the caret goes to
+    // the start, in the same frame the focus arrives.
+    key(&mut shell, Key::Tab);
+    let r = rect(&shell, "i");
+    click(&mut shell, (r.x + 3.0, at.1));
+    assert!(type_text(&mut shell, "X").contains(&RED));
+}
+
+#[test]
+fn tab_skips_invisible_elements() {
+    let html = value_page("");
+    let (mut shell, _) = open(&[("a.html", &html)], "a.html");
+    key(&mut shell, Key::Tab);
+    assert_eq!(shell.state.focus, Some(node(&shell, "i")));
+    // The hidden link is not a stop: Tab wraps back to the input.
+    key(&mut shell, Key::Tab);
+    assert_eq!(shell.state.focus, Some(node(&shell, "i")));
+}

@@ -647,21 +647,30 @@ fn byte_at(s: &str, at: usize) -> usize {
     s.char_indices().nth(at).map_or(s.len(), |(i, _)| i)
 }
 
-/// The value of text control `n` as painted, per caret line: an input's
-/// (password-masked) value is one line, a textarea's breaks at its newlines.
-// shortcut: lines break at explicit newlines only (no soft wraps), one layout
-// row (1.2em) apart — the painter itself still draws a textarea's value as a
-// single run; share its line breaking once it has one.
-fn caret_lines(doc: &Document, n: NodeId, value: &str) -> Vec<String> {
+/// The value of text control `n` as painted, per caret line (the char offset
+/// the line starts at, its text): an input's (password-masked) value is one
+/// line; a textarea's breaks like `display::emit_text_control` paints it, in
+/// a content box `width` wide, one layout row (1.2em) apart.
+fn caret_lines(
+    doc: &Document,
+    n: NodeId,
+    value: &str,
+    width: f32,
+    measure: &dyn Fn(&str) -> f32,
+) -> Vec<(usize, String)> {
     if doc.tag_name(n) == Some("textarea") {
-        return value.split('\n').map(String::from).collect();
+        let chars: Vec<char> = value.chars().collect();
+        return starfish_layout::textarea_lines(value, width, measure)
+            .into_iter()
+            .map(|r| (r.start, chars[r].iter().collect()))
+            .collect();
     }
     if value.is_empty() {
-        return vec![String::new()]; // not the placeholder `input_display` would return
+        return vec![(0, String::new())]; // not the placeholder `input_display` would return
     }
     let kind = form_control_kind(doc, n);
     let password = matches!(kind, Some(FormControl::TextInput { password: true, .. }));
-    vec![input_display(doc, n, password).0]
+    vec![(0, input_display(doc, n, password).0)]
 }
 
 /// The font a text control's value is measured (and painted) with.
@@ -698,12 +707,12 @@ fn caret_rect(
     let q = caret_font(style);
     let lm = fonts.line_metrics(&q);
     let height = lm.ascent + lm.descent;
-    let lines = caret_lines(doc, n, &value);
-    let (mut row, mut col) = (0, caret_at(caret, n, &value));
-    while row + 1 < lines.len() && col > lines[row].chars().count() {
-        col -= lines[row].chars().count() + 1;
-        row += 1;
-    }
+    let lines = caret_lines(doc, n, &value, cb.width, &|s| fonts.advance_width(s, &q));
+    // The last line starting at or before the caret (a caret at a soft wrap
+    // shows at the start of the lower line).
+    let at = caret_at(caret, n, &value);
+    let row = lines.iter().rposition(|l| l.0 <= at).unwrap_or(0);
+    let col = at - lines[row].0;
     let y = if doc.tag_name(n) == Some("textarea") {
         cb.y + row as f32 * style.font_size * 1.2
     } else {
@@ -712,7 +721,7 @@ fn caret_rect(
     if y >= cb.y + cb.height {
         return None; // below the control's own content clip
     }
-    let before: String = lines[row].chars().take(col).collect();
+    let before: String = lines[row].1.chars().take(col).collect();
     let x = (cb.x + fonts.advance_width(&before, &q)).min(cb.x + cb.width);
     sp.rect(Rect { x, y, width: 1.0, height })
 }
@@ -1274,18 +1283,20 @@ impl<'a> Page<'a> {
         if let Some(t) = sp.m.and_then(|m| display::to_transform(m).invert()) {
             (x, y) = (t.sx * x + t.kx * y + t.tx, t.ky * x + t.sy * y + t.ty);
         }
-        let lines = caret_lines(&self.doc, node, &value);
+        let q = caret_font(&style);
+        let width = |s: &str| self.fonts.advance_width(s, &q);
+        let lines = caret_lines(&self.doc, node, &value, cb.width, &width);
         let row = (((y - cb.y) / (style.font_size * 1.2)) as usize).min(lines.len() - 1);
-        let (line, q) = (lines[row].chars().collect::<Vec<_>>(), caret_font(&style));
+        let line = lines[row].1.chars().collect::<Vec<_>>();
         // shortcut: O(n²) — every prefix is measured from scratch; measure
         // incrementally when clicks in long values lag.
         let dist = |col: usize| {
             let before: String = line[..col].iter().collect();
-            (cb.x + self.fonts.advance_width(&before, &q) - x).abs()
+            (cb.x + width(&before) - x).abs()
         };
         let col = (0..=line.len()).map(|c| (dist(c), c)).min_by(|a, b| a.0.total_cmp(&b.0));
-        let start: usize = lines[..row].iter().map(|l| l.chars().count() + 1).sum();
-        let (old, new) = (caret_at(self.caret, node, &value), start + col.map_or(0, |c| c.1));
+        let new = lines[row].0 + col.map_or(0, |c| c.1);
+        let old = caret_at(self.caret, node, &value);
         self.caret_moved(node, Some(new));
         new != old
     }
@@ -5030,6 +5041,22 @@ mod tests {
         // Lines past the control's box are clipped away.
         page.insert_text(t, "\n\n\n\n");
         assert_eq!(caret_of(&mut page, "t").0, None);
+    }
+
+    // E84-M6: the caret follows the painter's soft wraps.
+    #[test]
+    fn caret_follows_a_soft_wrap() {
+        let mut page = load_e82("<textarea id='t' rows='4' style='width:60px'></textarea>");
+        let t = page.fragment_target("t").unwrap();
+        page.insert_text(t, "aaaa");
+        let one = caret_of(&mut page, "t").0.unwrap();
+        page.insert_text(t, " bbbb cccc dddd");
+        let wrapped = caret_of(&mut page, "t").0.unwrap();
+        assert!(wrapped.y > one.y, "the value wrapped onto lower lines");
+        // A click on the first line lands in the first word.
+        assert!(page.place_caret(t, (one.x, one.y + 1.0)));
+        page.insert_text(t, "X");
+        assert!(starfish_layout::textarea_value(&page.doc, t).starts_with("aaaaX"));
     }
 
     #[test]
