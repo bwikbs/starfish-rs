@@ -21,6 +21,11 @@ struct World {
     text: HashSet<NodeId>,
     /// Event types whose default is prevented.
     prevent: HashSet<&'static str>,
+    /// Page height beyond the 100px window.
+    extra: u32,
+    scrollers: Vec<(Rect, NodeId)>,
+    /// How far each scroller can still scroll.
+    budget: HashMap<NodeId, f32>,
 }
 
 struct Mock(Rc<RefCell<World>>);
@@ -34,11 +39,13 @@ impl Doc for Mock {
             height: 20.0,
         };
         let hit = (0..4).map(|i| (row(i), n(i))).collect();
+        let world = self.0.borrow();
         let info = PageInfo {
             hit,
+            scrollers: world.scrollers.clone(),
             ..PageInfo::default()
         };
-        (Pixmap::new(100, 100).unwrap(), info)
+        (Pixmap::new(100, 100 + world.extra).unwrap(), info)
     }
     fn set_interaction(&mut self, _: Interaction) -> bool {
         false
@@ -80,6 +87,21 @@ impl Doc for Mock {
     }
     fn form_submission(&self, node: NodeId) -> Option<Url> {
         self.0.borrow().submissions.get(&node).cloned()
+    }
+    fn mouse(&mut self, node: NodeId, ty: &str, _: (f32, f32), _: f32) -> (bool, bool) {
+        let mut world = self.0.borrow_mut();
+        world.log.push(format!("{ty}@{}", node.index()));
+        (world.prevent.contains(ty), false)
+    }
+    fn scroll_by(&mut self, node: NodeId, _: f32, dy: f32) -> bool {
+        let mut world = self.0.borrow_mut();
+        let left = world.budget.entry(node).or_default();
+        if *left <= 0.0 {
+            return false;
+        }
+        *left -= dy.abs();
+        world.log.push(format!("scroll_by {} {dy}", node.index()));
+        true
     }
 }
 
@@ -146,7 +168,7 @@ fn enter(shell: &mut MockShell) {
 }
 
 /// Run a frame in which the document's scripts ask for `requests`; returns
-/// what it logged.
+/// what it logged, without the pointer leaving the window.
 fn request(
     shell: &mut MockShell,
     world: &RefCell<World>,
@@ -155,11 +177,42 @@ fn request(
     world.borrow_mut().requests = requests;
     world.borrow_mut().log.clear();
     idle(shell);
-    log(world)
+    events(world)
 }
 
 fn log(world: &RefCell<World>) -> Vec<String> {
     std::mem::take(&mut world.borrow_mut().log)
+}
+
+/// `log` without the pointer events (`TYPE@NODE`).
+fn events(world: &RefCell<World>) -> Vec<String> {
+    let mut log = log(world);
+    log.retain(|l| !l.contains('@'));
+    log
+}
+
+/// A point over node `i`.
+fn over(i: u32) -> Option<(f32, f32)> {
+    Some((10.0, 20.0 * i as f32 + 10.0))
+}
+
+/// A frame with the pointer at `at`; returns what it logged.
+fn point(
+    shell: &mut MockShell,
+    world: &RefCell<World>,
+    at: Option<(f32, f32)>,
+    left_down: bool,
+) -> Vec<String> {
+    frame(
+        shell,
+        Input {
+            mouse: at,
+            mouse_clamped: at,
+            left_down,
+            ..Input::default()
+        },
+    );
+    log(world)
 }
 
 #[test]
@@ -247,11 +300,11 @@ fn focus_events() {
     assert_eq!(shell.state.focus, None);
 
     click(&mut shell, 0);
-    assert_eq!(log(&world), ["click 0", "focus 0", "focusin 0"]);
+    assert_eq!(events(&world), ["focus 0", "focusin 0", "click 0"]);
     click(&mut shell, 1);
     assert_eq!(
-        log(&world),
-        ["click 1", "blur 0", "focusout 0", "focus 1", "focusin 1"]
+        events(&world),
+        ["blur 0", "focusout 0", "focus 1", "focusin 1", "click 1"]
     );
     // Several requests in a frame: applied in order, one net change.
     let all = vec![HostRequest::Focus(Some(n(2))), HostRequest::Focus(None)];
@@ -276,20 +329,20 @@ fn click_submits_a_form() {
     idle(&mut shell);
     world.borrow_mut().prevent.insert("submit");
     click(&mut shell, 1);
-    assert_eq!(log(&world)[1..3], ["click 1", "submit 1"]);
+    assert_eq!(events(&world)[3..], ["click 1", "submit 1"]);
     assert_eq!(shell.history.len(), 1);
 
     world.borrow_mut().prevent.clear();
     click(&mut shell, 1);
     assert_eq!(
-        log(&world),
+        events(&world),
         ["click 1", "submit 1", "load http://site.test/b?q=1"]
     );
     assert_eq!(shell.history, [url("a"), url("b?q=1")]);
     // A cancelled click submits nothing.
     world.borrow_mut().prevent.insert("click");
     click(&mut shell, 1);
-    assert_eq!(log(&world), ["click 1", "focus 1", "focusin 1"]);
+    assert_eq!(events(&world), ["focus 1", "focusin 1", "click 1"]);
 }
 
 #[test]
@@ -304,7 +357,7 @@ fn enter_in_a_text_input_submits() {
     click(&mut shell, 2);
     log(&world);
     enter(&mut shell);
-    assert_eq!(log(&world), ["keydown 2", "keyup 2"]);
+    assert_eq!(events(&world), ["keydown 2", "keyup 2"]);
 
     // A cancelled `keydown` submits nothing.
     request(&mut shell, &world, vec![HostRequest::Focus(Some(n(1)))]);
@@ -323,4 +376,191 @@ fn enter_in_a_text_input_submits() {
         ]
     );
     assert_eq!(shell.history, [url("a"), url("b?q=1")]);
+}
+
+#[test]
+fn pointer_motion_events() {
+    let (mut shell, world) = open(World::default());
+    idle(&mut shell);
+    log(&world);
+    // Entering the window.
+    assert_eq!(
+        point(&mut shell, &world, over(0), false),
+        ["mouseover@0", "mouseenter@0", "mousemove@0"]
+    );
+    assert_eq!(
+        point(&mut shell, &world, over(1), false),
+        [
+            "mouseout@0",
+            "mouseleave@0",
+            "mouseover@1",
+            "mouseenter@1",
+            "mousemove@1"
+        ]
+    );
+    // No motion: nothing.
+    assert!(point(&mut shell, &world, over(1), false).is_empty());
+    // Within the element.
+    assert_eq!(
+        point(&mut shell, &world, Some((11.0, 30.0)), false),
+        ["mousemove@1"]
+    );
+    // Leaving the window.
+    assert_eq!(
+        point(&mut shell, &world, None, false),
+        ["mouseout@1", "mouseleave@1"]
+    );
+}
+
+#[test]
+fn click_fires_on_release() {
+    let (mut shell, world) = open(World::default());
+    idle(&mut shell);
+    point(&mut shell, &world, over(0), false);
+    assert_eq!(
+        point(&mut shell, &world, over(0), true),
+        ["mousedown@0", "focus 0", "focusin 0"]
+    );
+    // Holding the button: nothing.
+    assert!(point(&mut shell, &world, over(0), true).is_empty());
+    assert_eq!(
+        point(&mut shell, &world, over(0), false),
+        ["mouseup@0", "click 0"]
+    );
+
+    // Press on one element, release on another: no click.
+    assert_eq!(point(&mut shell, &world, over(0), true), ["mousedown@0"]);
+    assert_eq!(
+        point(&mut shell, &world, over(1), false),
+        [
+            "mouseout@0",
+            "mouseleave@0",
+            "mouseover@1",
+            "mouseenter@1",
+            "mousemove@1",
+            "mouseup@1"
+        ]
+    );
+    // The stale press does not pair with a later release.
+    assert_eq!(point(&mut shell, &world, over(1), true)[0], "mousedown@1");
+    point(&mut shell, &world, over(1), false);
+
+    // A cancelled `mousedown` does not move the focus; the click still fires.
+    world.borrow_mut().prevent.insert("mousedown");
+    point(&mut shell, &world, over(2), false);
+    assert_eq!(point(&mut shell, &world, over(2), true), ["mousedown@2"]);
+    assert_eq!(
+        point(&mut shell, &world, over(2), false),
+        ["mouseup@2", "click 2"]
+    );
+    assert_eq!(shell.state.focus, Some(n(1)));
+}
+
+#[test]
+fn thumb_press_is_not_a_mouse_press() {
+    let (mut shell, world) = open(World {
+        extra: 100,
+        ..World::default()
+    });
+    idle(&mut shell);
+    log(&world);
+    // On the thumb, which covers node 0's right end.
+    let at = Some((95.0, 10.0));
+    assert!(point(&mut shell, &world, at, true).is_empty());
+    // Released: the pointer is over the page again, but nothing was pressed.
+    assert_eq!(
+        point(&mut shell, &world, at, false),
+        ["mouseover@0", "mouseenter@0"]
+    );
+    // The same press off the thumb.
+    assert_eq!(
+        point(&mut shell, &world, over(0), true)[..2],
+        ["mousemove@0", "mousedown@0"]
+    );
+}
+
+#[test]
+fn double_click() {
+    let (mut shell, world) = open(World::default());
+    idle(&mut shell);
+    click(&mut shell, 0);
+    log(&world);
+    click(&mut shell, 0);
+    assert_eq!(
+        log(&world),
+        ["mousedown@0", "mouseup@0", "click 0", "dblclick@0"]
+    );
+    // A third click starts over.
+    click(&mut shell, 0);
+    assert_eq!(log(&world), ["mousedown@0", "mouseup@0", "click 0"]);
+    // Too slow.
+    frame(
+        &mut shell,
+        Input {
+            mouse: over(0),
+            dt: 1.0,
+            ..Input::default()
+        },
+    );
+    click(&mut shell, 0);
+    assert_eq!(log(&world), ["mousedown@0", "mouseup@0", "click 0"]);
+    // Another element.
+    click(&mut shell, 1);
+    assert!(!log(&world).contains(&"dblclick@1".to_string()));
+}
+
+#[test]
+fn no_pointer_events_at_stale_nodes_after_a_load() {
+    let (mut shell, world) = open(World::default());
+    idle(&mut shell);
+    point(&mut shell, &world, over(1), true);
+    world.borrow_mut().requests = vec![HostRequest::Navigate(url("b"))];
+    assert_eq!(
+        point(&mut shell, &world, over(1), true),
+        ["load http://site.test/b"]
+    );
+    // No `mouseout` / `click` for the old document's node 1.
+    assert_eq!(
+        point(&mut shell, &world, over(1), false),
+        ["mouseover@1", "mouseenter@1", "mouseup@1"]
+    );
+}
+
+#[test]
+fn wheel_scrolls_the_innermost_scroller() {
+    let rect = |y, height| Rect {
+        x: 0.0,
+        y,
+        width: 100.0,
+        height,
+    };
+    let (mut shell, world) = open(World {
+        extra: 100,
+        // Node 0 spans rows 0-2, node 1 (inside it) is row 1.
+        scrollers: vec![(rect(0.0, 60.0), n(0)), (rect(20.0, 20.0), n(1))],
+        budget: HashMap::from([(n(0), 40.0), (n(1), 40.0)]),
+        ..World::default()
+    });
+    idle(&mut shell);
+    let mut wheel = |at| {
+        let input = Input {
+            mouse: at,
+            wheel_y: -10.0,
+            ..Input::default()
+        };
+        frame(&mut shell, input);
+        let mut log = log(&world);
+        log.retain(|l| l.starts_with("scroll_by"));
+        (log, shell.scroll)
+    };
+    assert_eq!(wheel(over(1)), (vec!["scroll_by 1 40".to_string()], 0.0));
+    // The inner one is at its limit: the outer one scrolls.
+    assert_eq!(wheel(over(1)), (vec!["scroll_by 0 40".to_string()], 0.0));
+    // Both are: the page scrolls.
+    assert_eq!(wheel(over(1)), (vec![], 40.0));
+    // Outside every scroller (page y 110) the page scrolls.
+    world.borrow_mut().budget.insert(n(0), 40.0);
+    assert_eq!(wheel(over(3)), (vec![], 80.0));
+    // Outside the window too.
+    assert_eq!(wheel(None), (vec![], 100.0));
 }

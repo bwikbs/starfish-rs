@@ -238,4 +238,10 @@ impl shell::Doc for WindowDoc {
     fn form_submission(&self, node: NodeId) -> Option<Url> {
         self.page.form_submission(node)
     }
+    fn mouse(&mut self, node: NodeId, ty: &str, client: (f32, f32), scroll_y: f32) -> (bool, bool) {
+        self.page.dispatch_mouse(node, ty, client, scroll_y)
+    }
+    fn scroll_by(&mut self, node: NodeId, dx: f32, dy: f32) -> bool {
+        self.page.scroll_by(node, dx, dy)
+    }
 }

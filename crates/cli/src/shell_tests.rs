@@ -191,9 +191,11 @@ fn link_click_back_forward_reload_and_broken_link() {
     assert!(!shell.frame(&input()).hand_cursor);
     let press = Input {
         left_down: true,
-        ..over
+        ..over.clone()
     };
-    let title = shell.frame(&press).title;
+    // The click, and with it the navigation, happens on release.
+    assert_eq!(shell.frame(&press).title, None);
+    let title = shell.frame(&over).title;
     assert_eq!(title.as_deref(), Some("B — starfish"));
     assert_eq!(current(&shell), url("b.html").as_str());
     idle(&mut shell);

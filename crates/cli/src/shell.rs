@@ -219,6 +219,12 @@ pub trait Doc {
     /// The URL to load when `node` (a clicked submit button, or a text input
     /// in which Enter was pressed) submits its form.
     fn form_submission(&self, node: NodeId) -> Option<Url>;
+    /// Fire a mouse event `ty` at `node` with the pointer's window position
+    /// and the page scroll offset. Returns like `event`.
+    fn mouse(&mut self, node: NodeId, ty: &str, client: (f32, f32), scroll_y: f32) -> (bool, bool);
+    /// Scroll the scroll container `node`, clamped. Returns whether its
+    /// offset changed.
+    fn scroll_by(&mut self, node: NodeId, dx: f32, dy: f32) -> bool;
 }
 
 /// A key the shell reacts to. `Enter` is also the numpad Enter.
@@ -283,6 +289,8 @@ pub struct Output<'a> {
 /// the focused text control, and scripts get real time (E79-M4).
 /// Scripts can navigate and move the focus, focus changes fire `blur` /
 /// `focus`, and submit buttons / Enter in a text input submit forms (E81-M4).
+/// Pointer motion and buttons fire mouse events, `click` fires on release, and
+/// the wheel scrolls the innermost scroller under the pointer (E82-M4).
 pub struct Shell<D, L> {
     load: L,
     doc: D,
@@ -306,6 +314,13 @@ pub struct Shell<D, L> {
     was_down: bool,
     /// Offset of the grab point below the thumb's top while it is dragged.
     drag: Option<f32>,
+    /// The element under the pointer, and the pointer, in the previous frame.
+    last_over: Option<NodeId>,
+    last_mouse: Option<(f32, f32)>,
+    /// The element the button went down on, until it is released.
+    press: Option<NodeId>,
+    /// The element last clicked and the seconds since, for `dblclick`.
+    last_click: Option<(NodeId, f32)>,
     /// Documents loaded by scripts since the last user input.
     redirects: u32,
     buf: Vec<u32>,
@@ -334,6 +349,10 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
             scroll: 0.0,
             was_down: false,
             drag: None,
+            last_over: None,
+            last_mouse: None,
+            press: None,
+            last_click: None,
             redirects: 0,
             buf: Vec::new(),
         })
@@ -363,6 +382,10 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
             self.rendered_w = 0;
             // The old document's nodes mean nothing in the new one.
             self.info.hit.clear();
+            self.info.scrollers.clear();
+            self.last_over = None;
+            self.press = None;
+            self.last_click = None;
             self.state = Interaction::default();
             self.applied = self.state;
             self.ring = None;
@@ -396,10 +419,13 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
         let hand_cursor = hover.is_some();
         let down = input.left_down;
         let clicked = down && !self.was_down;
+        let released = !down && self.was_down;
         self.was_down = down;
         if clicked || !input.keys.is_empty() || !input.text.is_empty() {
             self.redirects = 0;
         }
+        // Releasing the thumb is not a `mouseup` for the page.
+        let dragged = self.drag.is_some();
         if !down {
             self.drag = None;
         } else if clicked {
@@ -416,18 +442,55 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
             (None, Some((x, y))) => node_at(&self.info.hit, x, y + self.scroll),
             _ => None,
         };
+        let mut mutated = false;
+        // Pointer motion events, before the frame's button events (E82-M4).
+        // shortcut: `mouseleave` / `mouseenter` fire at the old / new element
+        // only: ancestors that are left / entered get none, and moving between
+        // a parent and its child fires them although the parent was not left;
+        // walk the ancestors once `Doc` exposes them.
+        let over = self.state.hover;
+        // Leaving the window is reported at the last position inside it.
+        let client = mouse.or(self.last_mouse).unwrap_or_default();
+        if over != self.last_over {
+            let types = [["mouseout", "mouseleave"], ["mouseover", "mouseenter"]];
+            for (node, types) in [self.last_over, over].into_iter().zip(types) {
+                for ty in types {
+                    mutated |= node.is_some_and(|n| self.doc.mouse(n, ty, client, self.scroll).1);
+                }
+            }
+            self.last_over = over;
+        }
+        if let Some(n) = over.filter(|_| mouse != self.last_mouse) {
+            mutated |= self.doc.mouse(n, "mousemove", client, self.scroll).1;
+        }
+        self.last_mouse = mouse;
+
         if !down {
             self.state.active = None;
         } else if clicked && self.drag.is_none() {
-            self.state.active = self.state.hover;
-            // Mouse focus shows no ring.
-            self.ring = None;
-            // A click on nothing focusable clears the focus.
-            self.state.focus = self
-                .state
-                .hover
-                .and_then(|n| self.doc.focusable_ancestor(n));
+            self.state.active = over;
+            self.press = over;
+            let (prevented, changed) = over.map_or((false, false), |n| {
+                self.doc.mouse(n, "mousedown", client, self.scroll)
+            });
+            mutated |= changed;
+            // A cancelled `mousedown` does not move the focus.
+            if !prevented {
+                // Mouse focus shows no ring.
+                self.ring = None;
+                // A press on nothing focusable clears the focus.
+                self.state.focus = over.and_then(|n| self.doc.focusable_ancestor(n));
+            }
         }
+        let up = over.filter(|_| released && !dragged);
+        if let Some(n) = up {
+            mutated |= self.doc.mouse(n, "mouseup", client, self.scroll).1;
+        }
+        let press = if down { None } else { self.press.take() };
+        // A release over the element the press started on is a click.
+        // shortcut: the same element, not the common ancestor of the two as in
+        // browsers; needs the ancestors from `Doc` as well.
+        let pointer_click = up.filter(|&n| Some(n) == press);
         let alt = input.alt;
         // Not with Alt: Alt+Tab belongs to the window manager.
         if !alt && pressed(Key::Tab) {
@@ -458,17 +521,32 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
         let forward = alt && pressed(Key::Right) && self.cur + 1 < self.history.len();
         // A click (or Enter on the focused element) goes to the page's script
         // handlers first; `preventDefault()` cancels following the link.
-        let clicked_node = if clicked && self.drag.is_none() {
-            self.state.hover
+        // shortcut: `click` goes through `event`, so it carries no pointer
+        // coordinates; send it through `mouse` when a page reads them.
+        let clicked_node = if pointer_click.is_some() {
+            pointer_click
         } else if enter {
             self.state.focus
         } else {
             None
         };
-        let (prevented, mut mutated) =
+        let (prevented, changed) =
             clicked_node.map_or((false, false), |n| self.doc.event(n, "click"));
+        mutated |= changed;
         if let Some(n) = clicked_node.filter(|_| !prevented) {
             mutated |= activate(&mut self.doc, n);
+        }
+        // A second click on the same element within 0.5s is a double click.
+        if let Some((_, t)) = &mut self.last_click {
+            *t += input.dt;
+        }
+        if let Some(n) = pointer_click {
+            if self.last_click.is_some_and(|(m, t)| m == n && t <= 0.5) {
+                mutated |= self.doc.mouse(n, "dblclick", client, self.scroll).1;
+                self.last_click = None;
+            } else {
+                self.last_click = Some((n, 0.0));
+            }
         }
         let mut reload = false;
         // (URL, the history index it lives at; `None` = a new entry).
@@ -482,7 +560,7 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
         } else if prevented {
             None
         } else {
-            let link = if clicked && self.drag.is_none() {
+            let link = if pointer_click.is_some() {
                 hover
             } else if enter {
                 // Enter on a focused link is a click on it.
@@ -591,6 +669,21 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
             }
         }
 
+        // The wheel scrolls the innermost scroller under the pointer that can
+        // still move, else the page (E82-M4).
+        let mut wheel = -input.wheel_y / 10.0 * LINE;
+        if let Some((x, y)) = mouse.filter(|_| wheel != 0.0) {
+            let y = y + self.scroll;
+            let mut under =
+                self.info.scrollers.iter().rev().filter(|(r, _)| {
+                    x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height
+                });
+            if under.any(|&(_, n)| self.doc.scroll_by(n, 0.0, wheel)) {
+                mutated = true;
+                wheel = 0.0;
+            }
+        }
+
         // shortcut: a width change or animation frame redoes style → layout →
         // paint for the whole page synchronously; upgrade to incremental
         // relayout/repaint (+ resize debounce) when it lags.
@@ -637,7 +730,7 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
             self.scroll = y;
         }
 
-        self.scroll -= input.wheel_y / 10.0 * LINE;
+        self.scroll += wheel;
         // Navigation keys belong to a focused text control, not the page.
         // shortcut: there is no caret, so there they do nothing.
         let in_text = self.state.focus.and_then(|f| self.doc.text_control(f));
