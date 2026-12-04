@@ -475,6 +475,8 @@ pub struct Page<'a> {
     /// so a window shell can keep it without a self-referential struct (E76-M4).
     loader: Box<dyn ResourceLoader + 'a>,
     prefs: MediaPrefs,
+    /// Images decoded by earlier renders (E77-M4); `render` is `&self`.
+    images: std::cell::RefCell<image_store::ImageCache>,
 }
 
 impl<'a> Page<'a> {
@@ -522,6 +524,7 @@ impl<'a> Page<'a> {
             base: base.clone(),
             loader: boxed,
             prefs,
+            images: Default::default(),
         }
     }
 
@@ -564,11 +567,11 @@ impl<'a> Page<'a> {
     }
 
     /// Style → layout → paint at this viewport width and animation clock. No
-    /// parsing, no script execution, no font fetching.
-    // shortcut: images are re-decoded (and fetched through `loader`) on every
-    // render, since responsive selection depends on the viewport — the caller's
-    // CachingLoader dedupes the fetches; cache decoded images by URL in `Page` if
-    // per-frame decoding shows up in profiles.
+    /// parsing, no script execution, no font fetching; each image is fetched and
+    /// decoded by the first render that needs it (E77-M4).
+    // shortcut: decoded images (and failed fetches) are kept for the page's
+    // lifetime — evict / retry if long-lived pages with many responsive
+    // candidates show up in memory profiles.
     pub fn render(&self, viewport_width: f32, at_seconds: f32) -> (Pixmap, PageInfo) {
         let (doc, pre_doc, author, fonts) = (&self.doc, &self.pre_doc, &self.author, &self.fonts);
         let (base, loader) = (&self.base, &*self.loader);
@@ -594,7 +597,8 @@ impl<'a> Page<'a> {
         }
 
         // ImageStore resolves <img src> against `base` and fetches via `loader`.
-        let mut images = ImageStore::new(base.clone(), loader);
+        // E77-M4: it starts from (and hands back) the page's decoded images.
+        let mut images = ImageStore::with_cache(base.clone(), loader, self.images.take());
         decode_images(doc, &styled, vp, &mut images);
 
         let mut root = layout(doc, &styled, viewport_width, &FontMeasurer(fonts), &images);
@@ -615,7 +619,6 @@ impl<'a> Page<'a> {
                 let from_tree = style_tree_vp(pre_doc, author, vp);
                 starfish_style::apply_transitions(doc, &from_tree, &mut styled, at_seconds, vp);
             }
-            images = ImageStore::new(base.clone(), loader);
             decode_images(doc, &styled, vp, &mut images);
             root = layout(doc, &styled, viewport_width, &FontMeasurer(fonts), &images);
         }
@@ -634,10 +637,9 @@ impl<'a> Page<'a> {
         collect_anchors(&root, doc, &mut Default::default(), &mut info.anchors);
         collect_links(&root, doc, base, &mut None, &mut info.links);
 
-        (
-            paint(&root, &styled, fonts, &images, doc, width, height),
-            info,
-        )
+        let pixmap = paint(&root, &styled, fonts, &images, doc, width, height);
+        self.images.replace(images.into_cache());
+        (pixmap, info)
     }
 }
 
@@ -3386,5 +3388,52 @@ mod tests {
         let page = Page::load(html, &base, 300.0, &LocalLoader, MediaPrefs::default());
         assert_eq!(page.render(300.0, 0.0).0.width(), 300);
         assert_eq!(page.render(520.0, 0.0).0.width(), 520);
+    }
+
+    // --- E77-M4: decoded images persist across renders ---
+
+    #[test]
+    fn page_render_decodes_each_image_once() {
+        use base64::Engine as _;
+        /// Serves the 2×2 PNG for every URL, recording each fetch.
+        struct Counting(Vec<u8>, std::cell::RefCell<Vec<String>>);
+        impl ResourceLoader for Counting {
+            fn fetch(&self, url: &Url) -> Result<starfish_net::Resource, LoadError> {
+                self.1.borrow_mut().push(url.to_string());
+                Ok(starfish_net::Resource {
+                    bytes: self.0.clone(),
+                    content_type: None,
+                    final_url: Some(url.clone()),
+                })
+            }
+        }
+        let png = base64::engine::general_purpose::STANDARD
+            .decode(png_2x2_base64())
+            .unwrap();
+        let base = Url::parse("file:///x/index.html").unwrap();
+        let html = "<html><body style='margin:0'><img src='a.png' width='8' height='8'>\
+             <div style='height:8px;background-image:url(b.png)'></div></body></html>";
+        let loader = Counting(png, Default::default());
+        let page = Page::load(html, &base, 300.0, &loader, MediaPrefs::default());
+        let (first, _) = page.render(300.0, 0.0);
+        let fetched = loader.1.borrow().clone();
+        let mut sorted = fetched.clone();
+        sorted.sort();
+        assert_eq!(
+            sorted,
+            ["file:///x/a.png", "file:///x/b.png"],
+            "one fetch per image"
+        );
+        // Both images are really painted (not broken): red TL of each.
+        assert_eq!(px(&first, 0, 0), (255, 0, 0, 255));
+        assert_eq!(px(&first, 0, 8), (255, 0, 0, 255));
+
+        let (again, _) = page.render(300.0, 0.0);
+        page.render(500.0, 0.0);
+        assert_eq!(*loader.1.borrow(), fetched, "re-render fetched nothing");
+        assert_eq!(first.data(), again.data());
+        // The cached render equals a fresh page's render.
+        let fresh = Page::load(html, &base, 300.0, &loader, MediaPrefs::default());
+        assert_eq!(fresh.render(300.0, 0.0).0.data(), again.data());
     }
 }

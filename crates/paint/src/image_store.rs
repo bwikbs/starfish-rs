@@ -25,6 +25,15 @@ pub struct ParsedSvg {
     pub intrinsic: (f32, f32),
 }
 
+/// The decoded images of one document, keyed by **resolved URL**: a retained
+/// `Page` moves it into each render's `ImageStore` and takes it back afterwards,
+/// so later renders neither re-fetch nor re-decode (E77-M4).
+#[derive(Default)]
+pub(crate) struct ImageCache {
+    raster: HashMap<Url, Option<DecodedImage>>,
+    svgs: HashMap<Url, Option<ParsedSvg>>,
+}
+
 /// Cache of decoded images keyed by **resolved URL**. Each `src` is decoded at
 /// most once; both layout (intrinsic size) and paint (pixels) read from here. A
 /// failed resolve / fetch / decode is cached as `None` so we don't retry.
@@ -41,11 +50,28 @@ impl<'a> ImageStore<'a> {
     /// Create a store resolving relative `src` against `base` (the document's
     /// URL) and fetching through `loader`.
     pub fn new(base: Url, loader: &'a dyn ResourceLoader) -> ImageStore<'a> {
+        ImageStore::with_cache(base, loader, ImageCache::default())
+    }
+
+    /// Like `new`, but starting from the images an earlier store decoded.
+    pub(crate) fn with_cache(
+        base: Url,
+        loader: &'a dyn ResourceLoader,
+        cache: ImageCache,
+    ) -> ImageStore<'a> {
         ImageStore {
             base,
             loader,
-            cache: HashMap::new(),
-            svgs: HashMap::new(),
+            cache: cache.raster,
+            svgs: cache.svgs,
+        }
+    }
+
+    /// Give the decoded images back, to seed the next store.
+    pub(crate) fn into_cache(self) -> ImageCache {
+        ImageCache {
+            raster: self.cache,
+            svgs: self.svgs,
         }
     }
 
