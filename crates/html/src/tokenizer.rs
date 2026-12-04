@@ -11,6 +11,11 @@ use starfish_dom::Attr;
 pub enum Token {
     Doctype {
         name: String,
+        /// E90-M5: the `PUBLIC "…"` / `SYSTEM "…"` identifiers, and whether
+        /// the doctype was malformed (both select the document mode).
+        public_id: Option<String>,
+        system_id: Option<String>,
+        force_quirks: bool,
     },
     StartTag {
         name: String,
@@ -359,7 +364,11 @@ impl<'a> Tokenizer<'a> {
         Token::Comment(data)
     }
 
-    /// After `<!doctype`: read a name, discard the rest until `>`.
+    /// After `<!doctype`: a name, then optional `PUBLIC "…" ["…"]` or
+    /// `SYSTEM "…"` identifiers (the DOCTYPE states, HTML §13.2.5.53–.68,
+    /// condensed). A missing name, an unknown keyword, a missing or cut-off
+    /// identifier, or EOF sets force-quirks; junk after the system identifier
+    /// is skipped (bogus DOCTYPE) without it.
     fn doctype(&mut self) -> Token {
         self.skip_whitespace();
         let mut name = String::new();
@@ -370,14 +379,63 @@ impl<'a> Tokenizer<'a> {
             name.push(c.to_ascii_lowercase());
             self.next_char();
         }
-        // discard the rest up to '>'
-        while let Some(c) = self.peek() {
-            self.next_char();
+        let mut force_quirks = name.is_empty();
+        let (mut public_id, mut system_id) = (None, None);
+        self.skip_whitespace();
+        let keyword = self.text[self.pos..].get(..6).map(str::to_ascii_uppercase);
+        match keyword.as_deref() {
+            Some("PUBLIC") => {
+                self.pos += 6;
+                public_id = self.doctype_id();
+                self.skip_whitespace();
+                if public_id.is_some() && matches!(self.peek(), Some('"' | '\'')) {
+                    system_id = self.doctype_id();
+                    force_quirks |= system_id.is_none();
+                } else {
+                    force_quirks |= public_id.is_none() || self.peek() != Some('>');
+                }
+            }
+            Some("SYSTEM") => {
+                self.pos += 6;
+                system_id = self.doctype_id();
+                force_quirks |= system_id.is_none();
+            }
+            _ => force_quirks |= self.peek() != Some('>'),
+        }
+        // discard the rest up to '>'; EOF before it forces quirks
+        let mut closed = false;
+        while let Some(c) = self.next_char() {
             if c == '>' {
+                closed = true;
                 break;
             }
         }
-        Token::Doctype { name }
+        Token::Doctype {
+            name,
+            public_id,
+            system_id,
+            force_quirks: force_quirks || !closed,
+        }
+    }
+
+    /// E90-M5: a quoted DOCTYPE identifier after optional whitespace. `None`
+    /// when the quote is missing, or a `>` (left unconsumed) or EOF cuts it off.
+    fn doctype_id(&mut self) -> Option<String> {
+        self.skip_whitespace();
+        let quote = self.peek().filter(|&c| c == '"' || c == '\'')?;
+        self.next_char();
+        let mut id = String::new();
+        while let Some(c) = self.peek() {
+            if c == '>' {
+                return None;
+            }
+            self.next_char();
+            if c == quote {
+                return Some(id);
+            }
+            id.push(c);
+        }
+        None
     }
 
     fn skip_whitespace(&mut self) {
@@ -624,7 +682,10 @@ mod tests {
             tokens("<!DOCTYPE html>"),
             vec![
                 Token::Doctype {
-                    name: "html".into()
+                    name: "html".into(),
+                    public_id: None,
+                    system_id: None,
+                    force_quirks: false,
                 },
                 Token::Eof
             ]
@@ -844,7 +905,10 @@ mod tests {
             tokens("<!DOCTYPE html><!weird>"),
             vec![
                 Token::Doctype {
-                    name: "html".into()
+                    name: "html".into(),
+                    public_id: None,
+                    system_id: None,
+                    force_quirks: false,
                 },
                 Token::Comment("weird".into()),
                 Token::Eof

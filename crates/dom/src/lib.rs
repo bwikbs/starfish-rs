@@ -262,6 +262,16 @@ pub struct Interaction {
     pub target: Option<NodeId>,
 }
 
+/// E90-M5: the document mode (HTML §13.2.6.4.1), chosen by the parser from the
+/// doctype. Documents built in code are no-quirks.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum DocumentMode {
+    #[default]
+    NoQuirks,
+    LimitedQuirks,
+    Quirks,
+}
+
 #[derive(Clone)]
 pub struct Document {
     nodes: Vec<Node>,
@@ -289,6 +299,8 @@ pub struct Document {
     scroll_offsets: std::collections::HashMap<NodeId, (f32, f32)>,
     /// E77-M1: see [`Interaction`].
     interaction: Interaction,
+    /// E90-M5: see [`DocumentMode`].
+    mode: DocumentMode,
 }
 
 impl Default for Document {
@@ -318,7 +330,18 @@ impl Document {
             popover_open: std::collections::HashSet::new(),
             scroll_offsets: std::collections::HashMap::new(),
             interaction: Interaction::default(),
+            mode: DocumentMode::NoQuirks,
         }
+    }
+
+    /// E90-M5: the document mode (quirks / limited-quirks / no-quirks).
+    pub fn mode(&self) -> DocumentMode {
+        self.mode
+    }
+
+    /// E90-M5: set the document mode (the HTML parser does, from the doctype).
+    pub fn set_mode(&mut self, mode: DocumentMode) {
+        self.mode = mode;
     }
 
     /// E77-M1: current user-interaction state.

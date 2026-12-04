@@ -132,7 +132,21 @@ option:disabled, optgroup:disabled, fieldset:disabled {
 }
 "#;
 
-/// Parse the UA default stylesheet.
-pub(crate) fn ua_stylesheet() -> Stylesheet {
-    parse_stylesheet(UA_CSS)
+/// E90-M5: the quirks-mode additions (HTML §15.3.1, §15.3.7): tables do not
+/// inherit font and text alignment. Plain tag selectors only — a pseudo-class
+/// would turn the cascade cache off.
+const QUIRKS_CSS: &str = r#"
+form { margin-bottom: 1em }
+table { font-weight: initial; font-style: initial; font-variant: initial; font-size: initial;
+        line-height: initial; white-space: initial; text-align: initial }
+"#;
+
+/// Parse the UA default stylesheet (plus the quirks rules for a quirks-mode
+/// document).
+pub(crate) fn ua_stylesheet(quirks: bool) -> Stylesheet {
+    if quirks {
+        parse_stylesheet(&[UA_CSS, QUIRKS_CSS].concat())
+    } else {
+        parse_stylesheet(UA_CSS)
+    }
 }

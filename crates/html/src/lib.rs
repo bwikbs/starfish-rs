@@ -695,3 +695,119 @@ mod tests {
         assert_eq!(doc.tag_name(kids[0]), Some("p"));
     }
 }
+
+#[cfg(test)]
+mod e90_tests {
+    use super::parse;
+    use crate::tokenizer::{Token, Tokenizer};
+    use starfish_dom::{Document, DocumentMode, NodeId};
+
+    fn first(doc: &Document, tag: &str) -> NodeId {
+        let mut stack = vec![doc.root()];
+        while let Some(n) = stack.pop() {
+            if doc.tag_name(n) == Some(tag) {
+                return n;
+            }
+            stack.extend(doc.children(n).into_iter().rev());
+        }
+        panic!("no <{tag}>")
+    }
+
+    /// E90-M5: the tokenizer keeps a doctype's identifiers; malformed → force-quirks.
+    #[test]
+    fn doctype_identifiers_and_force_quirks() {
+        let tok = |s: &str| Tokenizer::new(s).next_token();
+        assert_eq!(
+            tok(r#"<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" 'http://x/strict.dtd'>"#),
+            Token::Doctype {
+                name: "html".into(),
+                public_id: Some("-//W3C//DTD HTML 4.01//EN".into()),
+                system_id: Some("http://x/strict.dtd".into()),
+                force_quirks: false,
+            }
+        );
+        let quirky = |s: &str| {
+            matches!(
+                tok(s),
+                Token::Doctype {
+                    force_quirks: true,
+                    ..
+                }
+            )
+        };
+        assert!(!quirky("<!doctype html system \"about:legacy-compat\">"));
+        assert!(
+            !quirky("<!DOCTYPE html SYSTEM \"x\" junk>"),
+            "bogus, not quirks"
+        );
+        for bad in [
+            "<!DOCTYPE>",
+            "<!DOCTYPE html PUBLIC>",
+            "<!DOCTYPE html PUBLIC \"x>",
+            "<!DOCTYPE html PUBLIC x>",
+            "<!DOCTYPE html \"x\" junk>",
+            "<!DOCTYPE html",
+        ] {
+            assert!(quirky(bad), "{bad}");
+        }
+        // An identifier cut off by `>` ends the doctype there.
+        let mut t = Tokenizer::new("<!DOCTYPE html PUBLIC \"x>y");
+        t.next_token();
+        assert_eq!(t.next_token(), Token::Character('y'));
+    }
+
+    /// E90-M5: doctype → document mode (HTML §13.2.6.4.1).
+    #[test]
+    fn document_mode_from_doctype() {
+        use DocumentMode::*;
+        let mode = |s: &str| parse(s).mode();
+        assert_eq!(mode("<p>x"), Quirks, "no doctype");
+        assert_eq!(mode("<!-- c --><p>x"), Quirks);
+        assert_eq!(mode("<!DOCTYPE html><p>x"), NoQuirks);
+        assert_eq!(mode("<!doctype HTML>"), NoQuirks);
+        assert_eq!(mode("<!DOCTYPE svg>"), Quirks, "name not html");
+        assert_eq!(mode("<!DOCTYPE html PUBLIC>"), Quirks, "force-quirks");
+        let t401 = r#"<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN""#;
+        assert_eq!(mode(&format!("{t401}>")), Quirks, "4.01 without system id");
+        assert_eq!(
+            mode(&format!(
+                r#"{t401} "http://www.w3.org/TR/html4/loose.dtd">"#
+            )),
+            LimitedQuirks
+        );
+        assert_eq!(
+            mode(r#"<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "x">"#),
+            LimitedQuirks
+        );
+        // Legacy public ids: prefix match, ASCII case-insensitive.
+        assert_eq!(
+            mode(r#"<!DOCTYPE HTML PUBLIC "-//w3c//dtd html 3.2 final//en">"#),
+            Quirks
+        );
+        assert_eq!(mode(r#"<!DOCTYPE html PUBLIC "HTML">"#), Quirks);
+        assert_eq!(
+            mode(r#"<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "x">"#),
+            NoQuirks
+        );
+        assert_eq!(Document::new().mode(), NoQuirks, "built in code");
+    }
+
+    /// E90-M5: in quirks mode `<table>` does not close an open `<p>`; blocks in
+    /// its cells then leave that `<p>` (and the table) alone.
+    #[test]
+    fn quirks_table_stays_in_p() {
+        let html = "<p>a<table><tr><td><div>x</div><p>y</p></td></tr></table>b</p><div>z</div>";
+        let doc = parse(html);
+        let table = first(&doc, "table");
+        assert_eq!(doc.tag_name(doc.parent(table).unwrap()), Some("p"));
+        let td = first(&doc, "td");
+        let tags: Vec<_> = doc.children(td).iter().map(|&c| doc.tag_name(c)).collect();
+        assert_eq!(tags, [Some("div"), Some("p")]);
+        let body = first(&doc, "body");
+        assert_eq!(doc.children(body).len(), 2, "`</p>` closed the outer p");
+
+        let doc = parse(&format!("<!DOCTYPE html>{html}"));
+        let table = first(&doc, "table");
+        assert_eq!(doc.tag_name(doc.parent(table).unwrap()), Some("body"));
+    }
+}

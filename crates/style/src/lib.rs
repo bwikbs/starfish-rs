@@ -247,7 +247,8 @@ fn style_tree_impl(
     vp: Viewport,
     sizes: Option<&HashMap<NodeId, (f32, f32)>>,
 ) -> StyledTree {
-    let ua = ua::ua_stylesheet();
+    // E90-M5: a quirks-mode document gets the quirks UA rules too.
+    let ua = ua::ua_stylesheet(doc.mode() == starfish_dom::DocumentMode::Quirks);
     // Precedence-base order: UA first, then author sheets in given order. Each
     // sheet is pre-flattened to its viewport-active rules (top-level rules with
     // matching @media blocks interleaved at their source_index) ONCE here, so
@@ -8906,5 +8907,43 @@ mod e89_tests {
             "@layer base { * { text-align: left } }",
         );
         assert_eq!(t.computed(id(&doc, "p")).text_align, TextAlign::Left);
+    }
+}
+
+#[cfg(test)]
+mod e90_tests {
+    use super::*;
+    use starfish_html::parse;
+
+    /// E90-M5: in quirks mode (no doctype) a table does not inherit text
+    /// alignment or font (HTML §15.3.7); with `<!DOCTYPE html>` it does.
+    #[test]
+    fn quirks_tables_do_not_inherit_text_align_or_font() {
+        let html = "<center style='font-size: 20px; white-space: nowrap'>\
+                    <table><tr><td>x</td></tr></table></center>";
+        let cell = |doc: &Document, t: &StyledTree| {
+            let mut stack = vec![doc.root()];
+            while let Some(n) = stack.pop() {
+                if doc.tag_name(n) == Some("td") {
+                    let s = t.computed(n);
+                    return (s.text_align, s.font_size, s.white_space);
+                }
+                stack.extend(doc.children(n));
+            }
+            unreachable!("no td")
+        };
+        let init = ComputedStyle::initial();
+        let doc = parse(html);
+        let t = style_tree(&doc, &[]);
+        assert_eq!(
+            cell(&doc, &t),
+            (init.text_align, init.font_size, init.white_space)
+        );
+        let doc = parse(&format!("<!DOCTYPE html>{html}"));
+        let t = style_tree(&doc, &[]);
+        assert_eq!(
+            cell(&doc, &t),
+            (TextAlign::Center, 20.0, WhiteSpace::Nowrap)
+        );
     }
 }
