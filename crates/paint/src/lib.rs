@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 
 use starfish_css::{FontSrc, Stylesheet};
 use starfish_dom::{Document, NodeKind};
-use starfish_layout::{layout, BoxKind};
+use starfish_layout::{form_control_kind, input_display, layout, BoxKind, FontQuery, FormControl};
 use starfish_style::{
     style_tree_containers, style_tree_vp, BgImage, ComputedStyle, ContainerType, Content,
     PointerEvents, PseudoElement, Viewport,
@@ -423,6 +423,10 @@ struct HitWalk<'a> {
     scrollers: Vec<(Rect, NodeId)>,
     /// Scrollable range (max scrollLeft, max scrollTop) per scroller.
     max: HashMap<NodeId, (f32, f32)>,
+    /// The focused element, and its form-control box once the walk meets it:
+    /// (content box, the space it is painted in) — for `PageInfo::caret`.
+    focus: Option<NodeId>,
+    control: Option<(Rect, Space)>,
 }
 
 impl HitWalk<'_> {
@@ -433,6 +437,9 @@ impl HitWalk<'_> {
         }
         let sp = sp.of(b, self.styled);
         let node = b.style.node();
+        if Some(node) == self.focus && matches!(b.kind(), BoxKind::FormControl) {
+            self.control = Some((b.dimensions.content, sp));
+        }
         let inert = b.style(self.styled).is_some_and(|s| s.pointer_events == PointerEvents::None);
         if let Some(r) = sp.rect(b.dimensions.border_box()).filter(|_| !inert) {
             self.hit.push((r, node));
@@ -610,6 +617,57 @@ fn text_value(doc: &Document, n: NodeId) -> Option<String> {
         }
         _ => None,
     }
+}
+
+/// [`PageInfo::caret`] for the editable text control `n`, whose content box
+/// `cb` is painted in `sp`: a 1px rect after the value's last glyph, measured
+/// and placed like `display::emit_text_control` paints the value.
+// shortcut: the caret stays inside the content box (the value is not scrolled
+// to it) and `direction: rtl` is laid out as LTR; revisit with value scrolling
+// / bidi controls.
+fn caret_rect(
+    doc: &Document,
+    styled: &StyledTree,
+    fonts: &FontDb,
+    n: NodeId,
+    cb: Rect,
+    sp: Space,
+) -> Option<Rect> {
+    let value = text_value(doc, n)?;
+    let style = styled.get(n)?;
+    let q = FontQuery {
+        family: &style.font_family,
+        style: style.font_style,
+        weight: style.font_weight,
+        size: style.font_size,
+        letter_spacing: style.letter_spacing,
+        word_spacing: style.word_spacing,
+        features: style.font_features(),
+        kerning: style.font_kerning,
+        variations: style.font_variations(),
+    };
+    let lm = fonts.line_metrics(&q);
+    let height = lm.ascent + lm.descent;
+    let (text, y) = if doc.tag_name(n) == Some("textarea") {
+        // shortcut: lines break at explicit newlines only (no soft wraps), one
+        // layout row (1.2em) apart — the painter itself still draws a textarea's
+        // value as a single run; share its line breaking once it has one.
+        let line = value.rsplit('\n').next().unwrap_or("").to_string();
+        let rows = value.matches('\n').count() as f32;
+        (line, cb.y + rows * style.font_size * 1.2)
+    } else if value.is_empty() {
+        // Not the placeholder `input_display` would return.
+        (value, cb.y + (cb.height - height) / 2.0)
+    } else {
+        let kind = form_control_kind(doc, n);
+        let password = matches!(kind, Some(FormControl::TextInput { password: true, .. }));
+        (input_display(doc, n, password).0, cb.y + (cb.height - height) / 2.0)
+    };
+    if y >= cb.y + cb.height {
+        return None; // below the control's own content clip
+    }
+    let x = (cb.x + fonts.advance_width(&text, &q)).min(cb.x + cb.width);
+    sp.rect(Rect { x, y, width: 1.0, height })
 }
 
 /// Store `value` where [`text_value`] reads it.
@@ -1272,11 +1330,15 @@ impl<'a> Page<'a> {
             anchors: Vec::new(),
             hit: Vec::new(),
             scrollers: Vec::new(),
-            caret: None, // E83-M2
+            caret: None,
         };
         let (hit, scrollers, max) = (Vec::new(), Vec::new(), HashMap::new());
-        let mut walk = HitWalk { styled: &styled, doc, hit, scrollers, max };
+        let focus = doc.interaction().focus;
+        let mut walk = HitWalk { styled: &styled, doc, hit, scrollers, max, focus, control: None };
         walk.subtree(&root, Space::default(), true);
+        if let (Some(n), Some((cb, sp))) = (focus, walk.control) {
+            info.caret = caret_rect(doc, &styled, fonts, n, cb, sp);
+        }
         // The shell scrolls the page itself: the root is not a scroller.
         walk.scrollers.retain(|s| s.1 != root.style.node());
         walk.max.remove(&root.style.node());
@@ -4662,5 +4724,131 @@ mod tests {
         assert!(page.activate(id(&page, "c")));
         assert!(page.activate(id(&page, "r2")));
         assert_eq!(url(&page), "http://example.com/find?q=a+b&c=on&r=2&t=x%0D%0Ay");
+    }
+
+    // --- E83-M2: caret geometry ---
+
+    /// Render with `id` focused: (its caret, its hit box).
+    fn caret_of(page: &mut Page, id: &str) -> (Option<Rect>, Rect) {
+        let n = page.fragment_target(id).unwrap();
+        page.set_interaction(Interaction { focus: Some(n), ..Default::default() });
+        let (_, info) = page.render(200.0, 0.0);
+        (info.caret, info.hit.iter().rfind(|h| h.1 == n).unwrap().0)
+    }
+
+    /// The caret x of `#i` after typing `text` into it.
+    fn caret_x_after(body: &str, text: &str) -> f32 {
+        let mut page = load_e82(body);
+        let i = page.fragment_target("i").unwrap();
+        page.insert_text(i, text);
+        caret_of(&mut page, "i").0.unwrap().x
+    }
+
+    #[test]
+    fn caret_only_for_focused_editable_text_controls() {
+        let mut page = load_e82(
+            "<input id='i'><input id='cb' type='checkbox'><div id='d' tabindex='0'>d</div>\
+             <input id='dis' disabled><input id='ro' readonly value='x'>\
+             <input id='gone' style='display:none'>",
+        );
+        assert_eq!(page.render(200.0, 0.0).1.caret, None, "no focus");
+        for id in ["cb", "d", "dis", "ro"] {
+            assert_eq!(caret_of(&mut page, id).0, None, "{id}");
+        }
+        let gone = page.fragment_target("gone");
+        page.set_interaction(Interaction { focus: gone, ..Default::default() });
+        assert_eq!(page.render(200.0, 0.0).1.caret, None, "not rendered");
+        assert!(caret_of(&mut page, "i").0.is_some());
+    }
+
+    #[test]
+    fn caret_follows_the_input_value() {
+        let mut page = load_e82("<input id='i' placeholder='placeholder text'>");
+        let i = page.fragment_target("i").unwrap();
+        let (empty, hit) = caret_of(&mut page, "i");
+        let empty = empty.unwrap();
+        // At the left content edge (the placeholder does not move it), on the
+        // text line inside the box.
+        assert!(empty.x >= hit.x && empty.x < hit.x + 20.0, "{empty:?} in {hit:?}");
+        assert!(empty.width == 1.0 && empty.height > 0.0);
+        assert!(empty.y >= hit.y && empty.y + empty.height <= hit.y + hit.height);
+
+        page.insert_text(i, "abc");
+        let abc = caret_of(&mut page, "i").0.unwrap();
+        assert!(abc.x > empty.x);
+        assert_eq!((abc.y, abc.height), (empty.y, empty.height));
+        page.insert_text(i, "def");
+        assert!(caret_of(&mut page, "i").0.unwrap().x > abc.x);
+        for _ in 0..6 {
+            page.delete_backward(i);
+        }
+        assert_eq!(caret_of(&mut page, "i").0, Some(empty));
+
+        // A value wider than the control: the caret stops at the right edge.
+        page.insert_text(i, &"W".repeat(200));
+        let (long, hit) = caret_of(&mut page, "i");
+        assert!(long.unwrap().x > abc.x && long.unwrap().x <= hit.x + hit.width);
+    }
+
+    #[test]
+    fn caret_measures_the_displayed_glyphs() {
+        let text = "<input id='i'>";
+        assert!(caret_x_after(text, "WWW") > caret_x_after(text, "iii"));
+        // A password shows one bullet per character, whatever was typed.
+        let password = "<input id='i' type='password'>";
+        assert_eq!(caret_x_after(password, "WWW"), caret_x_after(password, "iii"));
+        assert!(caret_x_after(password, "iii") > caret_x_after(password, ""));
+        // letter-spacing is part of the painted advance.
+        let spaced = "<input id='i' style='letter-spacing:5px'>";
+        assert!(caret_x_after(spaced, "iii") > caret_x_after(text, "iii") + 9.0);
+    }
+
+    #[test]
+    fn caret_sits_on_the_last_textarea_line() {
+        let mut page = load_e82("<textarea id='t' rows='4'></textarea>");
+        let t = page.fragment_target("t").unwrap();
+        let start = caret_of(&mut page, "t").0.unwrap();
+        page.insert_text(t, "a");
+        let a = caret_of(&mut page, "t").0.unwrap();
+        assert!(a.x > start.x && a.y == start.y);
+        page.insert_text(t, "\nb");
+        let b = caret_of(&mut page, "t").0.unwrap();
+        assert!(b.y > a.y && b.x > start.x);
+        page.insert_text(t, "\n");
+        let (c, hit) = caret_of(&mut page, "t");
+        let c = c.unwrap();
+        assert_eq!(c.x, start.x);
+        assert!((c.y - b.y - (b.y - a.y)).abs() < 0.01, "one more line down");
+        assert!(c.y + c.height <= hit.y + hit.height);
+        // Lines past the control's box are clipped away.
+        page.insert_text(t, "\n\n\n\n");
+        assert_eq!(caret_of(&mut page, "t").0, None);
+    }
+
+    #[test]
+    fn caret_follows_scroll_and_clip() {
+        let mut page = load_e82(
+            "<div id='c' style='height:100px;overflow:auto'><div style='height:50px'></div>\
+             <input id='i' value='ab'><div style='height:300px'></div></div>",
+        );
+        let c = page.fragment_target("c").unwrap();
+        let (before, hit_before) = caret_of(&mut page, "i");
+        assert!(page.scroll_by(c, 0.0, 20.0));
+        let (after, hit_after) = caret_of(&mut page, "i");
+        let (before, after) = (before.unwrap(), after.unwrap());
+        assert_eq!(before.y - after.y, 20.0);
+        assert_eq!(hit_before.y - hit_after.y, 20.0);
+        assert_eq!(before.x, after.x);
+        // Scrolled out of the container: clipped away.
+        assert!(page.scroll_by(c, 0.0, 200.0));
+        assert_eq!(page.render(200.0, 0.0).1.caret, None);
+    }
+
+    #[test]
+    fn caret_is_not_painted() {
+        let mut page = load_e82("<input id='i' value='abc'>");
+        let (idle, _) = page.render(200.0, 0.0);
+        assert!(caret_of(&mut page, "i").0.is_some());
+        assert_eq!(idle.data(), page.render(200.0, 0.0).0.data());
     }
 }
