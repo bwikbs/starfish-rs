@@ -40,7 +40,7 @@ pub(crate) fn navigate(ctx: &mut Context, args: &[JsValue]) -> JsResult<JsValue>
 
 /// Read the current navigation `Url` from `DomState` (clone). Falls back to a
 /// dummy `about:blank` if state is somehow missing (never panics).
-fn current_url(ctx: &mut Context) -> Url {
+pub(crate) fn current_url(ctx: &mut Context) -> Url {
     ctx.realm()
         .host_defined()
         .get::<DomState>()

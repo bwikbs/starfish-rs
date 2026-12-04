@@ -36,6 +36,28 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
     accessor(class, "activeElement", get_active_element, None); // E81-M2
     method(class, "hasFocus", 0, |_t, _a, _ctx| Ok(true.into())); // E81-M2
     accessor(class, "location", get_location, Some(set_location)); // E81-M2
+    accessor(class, "cookie", get_cookie, Some(set_cookie)); // E86-M3
+}
+
+/// E86-M3: `document.cookie` — the loader's cookies for the document URL ("" with
+/// no loader).
+fn get_cookie(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let url = super::navigation::current_url(ctx);
+    let cookies = super::loader_and_base(ctx)
+        .map(|(loader, _)| loader.cookies(&url))
+        .unwrap_or_default();
+    Ok(JsString::from(cookies).into())
+}
+
+/// `document.cookie = "a=1; path=/"` hands one cookie to the loader (dropped with
+/// no loader).
+fn set_cookie(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let cookie = arg_str(args, 0, ctx)?;
+    let url = super::navigation::current_url(ctx);
+    if let Some((loader, _)) = super::loader_and_base(ctx) {
+        loader.set_cookie(&url, &cookie);
+    }
+    Ok(JsValue::undefined())
 }
 
 /// E81-M2: `document.activeElement` — the embedder-written focus, else `body`.

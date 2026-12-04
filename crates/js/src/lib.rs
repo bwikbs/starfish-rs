@@ -4908,4 +4908,149 @@ el.remove();\
         assert!(out.console.is_empty() && out.errors.is_empty());
     }
 
+    // --- E86-M3: globals HTTPS sites use ---
+
+    /// Keeps `document.cookie` writes as (document URL, cookie); `cookies(url)`
+    /// joins the `name=value` parts written for that URL.
+    #[derive(Default)]
+    struct CookieLoader(RefCell<Vec<(Url, String)>>);
+
+    impl ResourceLoader for CookieLoader {
+        fn fetch(&self, url: &Url) -> Result<starfish_net::Resource, starfish_net::LoadError> {
+            Err(starfish_net::LoadError::UnsupportedScheme(
+                url.scheme().to_string(),
+            ))
+        }
+        fn cookies(&self, url: &Url) -> String {
+            let jar = self.0.borrow();
+            let pairs: Vec<&str> = jar
+                .iter()
+                .filter(|(u, _)| u == url)
+                .filter_map(|(_, c)| c.split(';').next())
+                .collect();
+            pairs.join("; ")
+        }
+        fn set_cookie(&self, url: &Url, cookie: &str) {
+            self.0.borrow_mut().push((url.clone(), cookie.to_string()));
+        }
+    }
+
+    /// Console lines of `html` run at `base` through `loader` (no errors).
+    fn lines_at(html: &str, base: &str, loader: &dyn ResourceLoader) -> Vec<String> {
+        let (_doc, out) = run_with_loader(html, &Url::parse(base).unwrap(), loader);
+        assert!(out.errors.is_empty(), "script errors: {:?}", out.errors);
+        out.console.iter().map(|m| m.text.clone()).collect()
+    }
+
+    #[test]
+    fn document_cookie_reads_and_writes_through_the_loader() {
+        let loader = CookieLoader::default();
+        let lines = lines_at(
+            "<script>document.cookie = 'a=1; path=/'; document.cookie = 'b=2';\
+             console.log(document.cookie)</script>",
+            "https://example.com/p",
+            &loader,
+        );
+        assert_eq!(lines, ["a=1; b=2"]);
+        let url = Url::parse("https://example.com/p").unwrap();
+        assert_eq!(loader.0.borrow()[0], (url, "a=1; path=/".to_string()));
+    }
+
+    #[test]
+    fn document_cookie_without_a_jar_is_empty() {
+        assert_eq!(
+            log_of("<script>document.cookie = 'a=1'; console.log(JSON.stringify(document.cookie))</script>"),
+            "\"\""
+        );
+    }
+
+    #[test]
+    fn document_cookie_reaches_the_loader_from_a_session_handler() {
+        let loader = Rc::new(CookieLoader::default());
+        let doc = starfish_html::parse(
+            "<button id=b>x</button><script>document.getElementById('b')\
+             .addEventListener('click', function(){ document.cookie = 'k=v';\
+             console.log(document.cookie); });</script>",
+        );
+        let base = Url::parse("https://example.com/").unwrap();
+        let (mut s, _) =
+            ScriptSession::start(doc, &base, loader.clone(), Rc::new(Vec::new()), 800.0);
+        let b = by_id(&s.document(), "b");
+        let out = s.dispatch_event(b, "click");
+        assert!(out.errors.is_empty(), "{:?}", out.errors);
+        assert_eq!(texts(&out.console), ["k=v"]);
+        assert_eq!(loader.0.borrow().len(), 1);
+    }
+
+    #[test]
+    fn is_secure_context_follows_the_document_url() {
+        let check = |base| {
+            lines_at(
+                "<script>console.log(isSecureContext, window.isSecureContext)</script>",
+                base,
+                &LocalLoader,
+            )
+        };
+        assert_eq!(check("https://example.com/"), ["true true"]);
+        assert_eq!(check("http://example.com/"), ["false false"]);
+        assert_eq!(check("http://localhost:8000/"), ["true true"]);
+        assert_eq!(check("http://127.0.0.1/"), ["true true"]);
+        assert_eq!(check("http://[::1]/"), ["true true"]);
+        assert_eq!(check("file:///x/index.html"), ["true true"]);
+    }
+
+    #[test]
+    fn get_random_values_fills_and_returns_the_array() {
+        let lines = lines_of(
+            "<script>var a = new Uint32Array(8); var r = crypto.getRandomValues(a);\
+             console.log(r === a, a.some(function(x){ return x !== 0; }));\
+             var b = new Uint8Array(8); crypto.getRandomValues(b.subarray(4));\
+             console.log(b[0] + b[1] + b[2] + b[3]);\
+             crypto.getRandomValues(new Uint8Array(65536));\
+             try { crypto.getRandomValues(new Uint8Array(65537)); console.log('no'); }\
+             catch (e) { console.log(e instanceof RangeError, e.message.indexOf('QuotaExceededError') === 0); }\
+             try { crypto.getRandomValues(new Float64Array(2)); console.log('no'); }\
+             catch (e) { console.log(e instanceof TypeError); }</script>",
+        );
+        assert_eq!(lines, ["true true", "0", "true true", "true"]);
+    }
+
+    #[test]
+    fn random_uuid_is_a_lowercase_v4() {
+        let lines = lines_of(
+            "<script>var u = crypto.randomUUID();\
+             console.log(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(u),\
+               u !== crypto.randomUUID())</script>",
+        );
+        assert_eq!(lines, ["true true"]);
+    }
+
+    #[test]
+    fn navigator_languages_and_cookie_enabled() {
+        // example.com: `navigator.languages.some(l => …)`.
+        assert_eq!(
+            log_of(
+                "<script>console.log(navigator.language, navigator.languages.join(','),\
+                 navigator.cookieEnabled, navigator.languages.some(l => l.startsWith('en')))</script>"
+            ),
+            "en-US en-US,en true true"
+        );
+    }
+
+    #[test]
+    fn element_globals_name_the_node_class() {
+        // wikipedia.org's matches / closest polyfill, then a use of it.
+        let lines = lines_of(
+            "<html><body><p id=p>x</p><script>\
+             console.log(document.body instanceof HTMLElement, document.body instanceof Element,\
+               document instanceof Document, typeof Element.prototype,\
+               document.createTextNode('x') instanceof Text);\
+             Element.prototype.matches||(Element.prototype.matches=Element.prototype.msMatchesSelector||Element.prototype.webkitMatchesSelector),Element.prototype.closest||(Element.prototype.closest=function(e){var t=this;do{if(Element.prototype.matches.call(t,e))return t}while(null!==(t=t.parentElement||t.parentNode)&&1===t.nodeType);return null});\
+             console.log(document.body.closest('html') === document.documentElement,\
+               document.getElementById('p').closest('body') === document.body);\
+             </script></body></html>",
+        );
+        assert_eq!(lines, ["true true true object true", "true true"]);
+    }
+
 }

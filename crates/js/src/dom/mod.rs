@@ -350,6 +350,18 @@ pub(crate) fn install(
     viewport_width: f32,
 ) -> JsResult<JsObject> {
     ctx.register_global_class::<NodeHandle>()?;
+    // E86-M3: `Element` / `HTMLElement` / `Document` / `Text` name the one `Node`
+    // class, so `instanceof` and `Element.prototype.x` work.
+    // shortcut: every node passes every check (`text instanceof Element`), split
+    // into per-kind prototypes when a site branches on it.
+    let node = ctx.global_object().get(js_string!("Node"), ctx)?;
+    for name in ["Element", "HTMLElement", "Document", "Text"] {
+        ctx.register_global_property(
+            boa_engine::JsString::from(name),
+            node.clone(),
+            boa_engine::property::Attribute::all(),
+        )?;
+    }
     ctx.register_global_class::<xhr::Xhr>()?;
     ctx.register_global_class::<url::UrlClass>()?;
     ctx.register_global_class::<url::UrlSearchParams>()?;

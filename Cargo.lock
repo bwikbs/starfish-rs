@@ -1638,6 +1638,7 @@ version = "0.0.0"
 dependencies = [
  "boa_engine",
  "boa_gc",
+ "getrandom 0.3.4",
  "serde_json",
  "starfish-css",
  "starfish-dom",

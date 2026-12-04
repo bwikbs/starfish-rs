@@ -8,12 +8,13 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use boa_engine::object::builtins::{JsArray, JsArrayBuffer, JsTypedArray};
 use boa_engine::{
     js_string, object::FunctionObjectBuilder, object::ObjectInitializer, property::Attribute,
-    Context, JsString, NativeFunction,
+    Context, JsNativeError, JsResult, JsString, JsValue, NativeFunction,
 };
 
-use crate::dom::{event, fetch, timer};
+use crate::dom::{event, fetch, timer, type_err};
 use starfish_dom::{Document, NodeKind};
 use starfish_net::{ResourceLoader, Url};
 
@@ -36,15 +37,31 @@ pub(crate) fn install(
     let global = ctx.global_object();
     let _ = ctx.register_global_property(js_string!("window"), global, Attribute::all());
 
-    // navigator.userAgent (read-only).
+    // navigator.userAgent (read-only); E86-M3: language / languages / cookieEnabled.
+    let languages = JsArray::from_iter([js_string!("en-US").into(), js_string!("en").into()], ctx);
     let navigator = ObjectInitializer::new(ctx)
         .property(
             js_string!("userAgent"),
             JsString::from(USER_AGENT),
             Attribute::READONLY,
         )
+        .property(
+            js_string!("language"),
+            js_string!("en-US"),
+            Attribute::READONLY,
+        )
+        .property(js_string!("languages"), languages, Attribute::READONLY)
+        .property(js_string!("cookieEnabled"), true, Attribute::READONLY)
         .build();
     let _ = ctx.register_global_property(js_string!("navigator"), navigator, Attribute::all());
+
+    // E86-M3: window.isSecureContext, fixed by the document URL.
+    let secure = matches!(base.scheme(), "https" | "wss" | "file")
+        || base.scheme() == "http"
+            && matches!(base.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"));
+    let _ =
+        ctx.register_global_property(js_string!("isSecureContext"), secure, Attribute::READONLY);
+    install_crypto(ctx);
 
     // document: the real DOM binding (E4-M2) — a `Node` host object over the
     // arena root, plus a read-only `URL` own-property (the base href, which the
@@ -189,6 +206,82 @@ fn install_timers(ctx: &mut Context) {
         )
         .build();
     let _ = ctx.register_global_property(js_string!("performance"), performance, Attribute::all());
+}
+
+/// E86-M3: `crypto.getRandomValues(typedArray)` / `crypto.randomUUID()` from OS
+/// randomness.
+fn install_crypto(ctx: &mut Context) {
+    let crypto = ObjectInitializer::new(ctx)
+        .function(
+            NativeFunction::from_fn_ptr(get_random_values),
+            js_string!("getRandomValues"),
+            1,
+        )
+        .function(
+            NativeFunction::from_fn_ptr(random_uuid),
+            js_string!("randomUUID"),
+            0,
+        )
+        .build();
+    let _ = ctx.register_global_property(js_string!("crypto"), crypto, Attribute::all());
+}
+
+/// Fill an integer typed array in place (its view of the buffer) and return it.
+fn get_random_values(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    use boa_engine::builtins::typed_array::TypedArrayKind as K;
+    let not_int = || type_err("TypeMismatchError: getRandomValues needs an integer typed array");
+    let obj = args
+        .first()
+        .and_then(JsValue::as_object)
+        .ok_or_else(not_int)?;
+    let arr = JsTypedArray::from_object(obj.clone())?;
+    if !matches!(
+        arr.kind(),
+        Some(
+            K::Int8
+                | K::Uint8
+                | K::Uint8Clamped
+                | K::Int16
+                | K::Uint16
+                | K::Int32
+                | K::Uint32
+                | K::BigInt64
+                | K::BigUint64
+        )
+    ) {
+        return Err(not_int());
+    }
+    let (offset, len) = (arr.byte_offset(ctx)?, arr.byte_length(ctx)?);
+    if len > 65536 {
+        // shortcut: a RangeError named in the message (no DOMException type),
+        // add DOMException when a site checks `e.name === 'QuotaExceededError'`.
+        return Err(JsNativeError::range()
+            .with_message("QuotaExceededError: getRandomValues over 65536 bytes")
+            .into());
+    }
+    let buffer = arr.buffer(ctx)?.as_object().ok_or_else(not_int)?;
+    if let Some(mut data) = JsArrayBuffer::from_object(buffer)?.data_mut() {
+        getrandom::fill(&mut data[offset..offset + len]).map_err(|e| type_err(&e.to_string()))?;
+    }
+    Ok(obj.into())
+}
+
+/// An RFC 4122 version-4 UUID, lowercase.
+fn random_uuid(_t: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let mut b = [0u8; 16];
+    getrandom::fill(&mut b).map_err(|e| type_err(&e.to_string()))?;
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    let h: String = b.iter().map(|x| format!("{x:02x}")).collect();
+    let uuid = format!(
+        "{}-{}-{}-{}-{}",
+        &h[..8],
+        &h[8..12],
+        &h[12..16],
+        &h[16..20],
+        &h[20..]
+    );
+    Ok(JsString::from(uuid).into())
 }
 
 /// `window === globalThis`, so a bare `addEventListener('load', …)` and
