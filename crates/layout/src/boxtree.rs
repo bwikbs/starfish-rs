@@ -38,7 +38,8 @@ pub enum BoxKind {
     /// List-item marker (bullet / ordinal); carries `text` like a `TextRun` but
     /// is never text-decorated (§3.2).
     Marker,
-    /// A replaced element (`<img>`). Always inline-level; carries the raw `src`
+    /// A replaced element (`<img>`). Inline-level unless `replaced_block`
+    /// (E88-M5), as are the other replaced kinds below; carries the raw `src`
     /// in `text` and its used size in `dimensions`; no children (E2-M4).
     Image,
     /// An inline replaced `<svg>` root. Carries the svg element's `NodeId` in
@@ -138,6 +139,9 @@ pub struct LayoutBox {
     /// the run's font-size is scaled by this factor (≈ size in lines). `None` =
     /// normal first-letter run.
     pub initial_letter_scale: Option<f32>,
+    /// E88-M5: a replaced box (`Image`, `Svg`, …) whose `display` is
+    /// block-level — laid out as a block box in normal flow, not on a line.
+    pub replaced_block: bool,
 }
 
 impl LayoutBox {
@@ -150,24 +154,26 @@ impl LayoutBox {
             children: Vec::new(),
             subgrid_cols: None,
             initial_letter_scale: None, // E56-M2
+            replaced_block: false,      // E88-M5
         }
     }
 
     /// True if this box is inline-level (participates in inline flow).
     pub(crate) fn is_inline_level(&self) -> bool {
-        matches!(
-            self.kind,
-            BoxKind::InlineBox
-                | BoxKind::InlineBlock
-                | BoxKind::TextRun
-                | BoxKind::Marker
-                | BoxKind::Image
-                | BoxKind::Svg
-                | BoxKind::FormControl
-                | BoxKind::Media
-                | BoxKind::Canvas
-                | BoxKind::Embed // E61-M2
-        )
+        !self.replaced_block
+            && matches!(
+                self.kind,
+                BoxKind::InlineBox
+                    | BoxKind::InlineBlock
+                    | BoxKind::TextRun
+                    | BoxKind::Marker
+                    | BoxKind::Image
+                    | BoxKind::Svg
+                    | BoxKind::FormControl
+                    | BoxKind::Media
+                    | BoxKind::Canvas
+                    | BoxKind::Embed // E61-M2
+            )
     }
 }
 
@@ -316,7 +322,7 @@ fn build_node(
                     vp,
                     crate::responsive::DEVICE_PIXEL_RATIO,
                 )?;
-                let mut b = LayoutBox::new(BoxKind::Image, BoxStyleRef::Node(id));
+                let mut b = replaced_box(BoxKind::Image, id, parent_elem, styled);
                 b.text = Some(src);
                 return Some(b);
             }
@@ -327,7 +333,7 @@ fn build_node(
                 if display == Display::None {
                     return None;
                 }
-                return Some(LayoutBox::new(BoxKind::Svg, BoxStyleRef::Node(id)));
+                return Some(replaced_box(BoxKind::Svg, id, parent_elem, styled));
             }
             // Replaced media: <video>/<audio> → a leaf Media box (no children
             // built; the painter draws the poster or a placeholder, E15-M3).
@@ -337,7 +343,7 @@ fn build_node(
                 if display == Display::None {
                     return None;
                 }
-                let mut b = LayoutBox::new(BoxKind::Media, BoxStyleRef::Node(id));
+                let mut b = replaced_box(BoxKind::Media, id, parent_elem, styled);
                 if doc.tag_name(id) == Some("video") {
                     b.text = doc.get_attribute(id, "poster").map(str::to_string);
                 }
@@ -350,7 +356,7 @@ fn build_node(
                 if display == Display::None {
                     return None;
                 }
-                return Some(LayoutBox::new(BoxKind::Canvas, BoxStyleRef::Node(id)));
+                return Some(replaced_box(BoxKind::Canvas, id, parent_elem, styled));
             }
             // E61-M2: replaced embedded content (`<iframe>`/`<embed>`/`<object>`)
             // → a leaf Embed box (no children built; no cross-document loading).
@@ -367,7 +373,7 @@ fn build_node(
                 } else {
                     "src"
                 };
-                let mut b = LayoutBox::new(BoxKind::Embed, BoxStyleRef::Node(id));
+                let mut b = replaced_box(BoxKind::Embed, id, parent_elem, styled);
                 b.text = doc.get_attribute(id, attr).map(str::to_string);
                 return Some(b);
             }
@@ -380,7 +386,7 @@ fn build_node(
                 if display == Display::None {
                     return None;
                 }
-                return Some(LayoutBox::new(BoxKind::FormControl, BoxStyleRef::Node(id)));
+                return Some(replaced_box(BoxKind::FormControl, id, parent_elem, styled));
             }
             let style = styled.get(id);
             let display = style.map(|s| s.display).unwrap_or(Display::Inline);
@@ -464,6 +470,23 @@ fn build_node(
         }
         _ => None,
     }
+}
+
+/// E88-M5: a leaf replaced box for element `id`, block-level when its
+/// `display` is (abs/fixed and children of an inline box stay inline-level).
+// shortcut: block-in-inline is not modelled (the inline pass drops the
+// anonymous block of the inline siblings) and abs/fixed replaced boxes are only
+// positioned on a line; upgrade when inline layout splits around block children
+// and layout_absolutes sizes replaced boxes.
+fn replaced_box(kind: BoxKind, id: NodeId, parent: NodeId, styled: &StyledTree) -> LayoutBox {
+    let mut b = LayoutBox::new(kind, BoxStyleRef::Node(id));
+    b.replaced_block = styled.get(id).is_some_and(|s| {
+        matches!(
+            s.display,
+            Display::Block | Display::Flex | Display::Grid | Display::Table | Display::FlowRoot
+        ) && !matches!(s.position, Position::Absolute | Position::Fixed)
+    }) && styled.get(parent).map(|s| s.display) != Some(Display::Inline);
+    b
 }
 
 // E36-M1: build the box for a `<details>` disclosure widget. The summary (the

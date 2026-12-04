@@ -9,7 +9,7 @@ use starfish_style::{
     Overflow, Position, ScrollbarGutter, WritingMode,
 };
 
-use crate::boxtree::{is_normal_flow, is_out_of_flow, style_of, BoxKind, LayoutBox};
+use crate::boxtree::{is_normal_flow, is_out_of_flow, style_of, BoxKind, BoxStyleRef, LayoutBox};
 use crate::cache::LayoutCache;
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::{ClearSides, FloatContext, FloatSide};
@@ -83,8 +83,29 @@ pub(crate) fn layout_block(
     floats: &mut FloatContext,
     cache: &LayoutCache,
 ) {
-    let style = style_of(styled, b);
+    let mut style = style_of(styled, b);
+    // E88-M5: a block-level replaced box keeps its replaced used size as a fixed
+    // content width / height; the block rules then place it (auto margins
+    // centre, vertical margins apply) with no line box around it.
+    if b.replaced_block {
+        let (w, h) = replaced_used_size(b, containing, styled, doc, m, images, cache);
+        style.display = Display::Block;
+        style.width = Length::Px(w);
+        style.height = Length::Px(h);
+        style.box_sizing = BoxSizing::ContentBox;
+        style.min_width = Length::Auto;
+        style.max_width = Length::Auto;
+        style.min_height = Length::Auto;
+        style.max_height = Length::Auto;
+    }
     calculate_block_width(b, &style, containing);
+    if b.replaced_block {
+        // The right margin does not absorb the underflow, so this leaf's margin
+        // box stays tight for intrinsic measures (`max_content_right`).
+        // shortcut: auto-margin centring still offsets that measure (as for
+        // centred block text); upgrade when intrinsic sizing treats auto margins as 0.
+        b.dimensions.margin.right = resolve_or_zero(&style.margin_right, containing.content.width);
+    }
     calculate_block_position(b, &style, containing);
     // E60-M1: a scroll container with `scrollbar-gutter: stable [both-edges]`
     // reserves a scrollbar-width gutter on the inline-end edge (both edges for
@@ -148,6 +169,31 @@ pub(crate) fn layout_block(
             translate_box(b, dx, dy);
         }
     }
+}
+
+/// E88-M5: the used content size of a replaced box — laid out alone by the
+/// inline pass (the same replaced sizing as on a line) and read back.
+fn replaced_used_size(
+    b: &LayoutBox,
+    containing: Dimensions,
+    styled: &StyledTree,
+    doc: &Document,
+    m: &dyn TextMeasurer,
+    images: &dyn ImageSource,
+    cache: &LayoutCache,
+) -> (f32, f32) {
+    let node = b.style.node();
+    let mut host = LayoutBox::new(BoxKind::AnonymousBlock, BoxStyleRef::Anonymous(node));
+    host.dimensions.content.width = containing.content.width;
+    host.children.push(LayoutBox {
+        replaced_block: false,
+        ..b.clone()
+    });
+    let floats = FloatContext::default();
+    layout_inline(&mut host, doc, styled, m, images, &floats, cache);
+    let frag = host.children.first().and_then(|l| l.children.first());
+    let c = frag.map(|r| r.dimensions.content).unwrap_or_default();
+    (c.width, c.height)
 }
 
 /// E60-M1: scrollbar-width gutter reserved by `scrollbar-gutter`. Matches the

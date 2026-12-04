@@ -6726,5 +6726,115 @@ mod tests {
         }
         b.children.iter().find_map(|c| text_center(c, s))
     }
+
+    // --- E88-M5: block-level replaced elements ---
+
+    #[test]
+    fn block_img_auto_margins_centre_without_line_gap() {
+        let (doc, t) = build(
+            "<html><body><div id='c'><p id='a'>x</p>\
+             <img src='img' style='display:block;width:100px;height:50px;margin:auto'>\
+             <p id='b'>y</p></div></body></html>",
+            "body{margin:0} p{margin:0} #c{width:600px}",
+        );
+        let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &StubImages);
+        let c = box_for(&root, find_id(&doc, "c")).unwrap();
+        // A direct block child of the div — no anonymous block / line box.
+        let img = c
+            .children
+            .iter()
+            .find(|b| b.kind == BoxKind::Image)
+            .unwrap();
+        assert!(!img.is_inline_level());
+        assert_eq!(img.dimensions.content.width, 100.0);
+        assert_eq!(img.dimensions.content.height, 50.0);
+        assert_eq!(img.dimensions.content.x, 250.0);
+        // No strut / line-height gap above or below it.
+        let a = box_for(&root, find_id(&doc, "a"))
+            .unwrap()
+            .dimensions
+            .margin_box();
+        let b = box_for(&root, find_id(&doc, "b"))
+            .unwrap()
+            .dimensions
+            .margin_box();
+        assert_eq!(img.dimensions.content.y, a.y + a.height);
+        assert_eq!(b.y, img.dimensions.content.y + 50.0);
+    }
+
+    #[test]
+    fn block_img_margin_left_auto_right_aligns() {
+        let (doc, t) = build(
+            "<html><body><div id='c'>\
+             <img src='img' style='display:block;width:100px;height:50px;margin-left:auto'>\
+             </div></body></html>",
+            "body{margin:0} #c{width:600px}",
+        );
+        let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &StubImages);
+        let img = image_box(&root);
+        assert_eq!(img.dimensions.content.x, 500.0);
+        let c = box_for(&root, find_id(&doc, "c")).unwrap();
+        assert_eq!(c.dimensions.content.height, 50.0);
+    }
+
+    #[test]
+    fn block_svg_negative_top_margin_centred() {
+        let (doc, t) = build(
+            "<html><body><div id='c'><p id='a'>x</p>\
+             <svg width='44' height='44' style='display:block;margin:-10px auto 0'></svg>\
+             <p id='b'>y</p></div></body></html>",
+            "body{margin:0} p{margin:0} #c{width:600px}",
+        );
+        let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+        let svg = box_for(&root, find(&doc, "svg")).unwrap();
+        assert_eq!(svg.dimensions.content.width, 44.0);
+        assert_eq!(svg.dimensions.content.height, 44.0);
+        assert_eq!(svg.dimensions.content.x, 278.0);
+        let a = box_for(&root, find_id(&doc, "a"))
+            .unwrap()
+            .dimensions
+            .margin_box();
+        let b = box_for(&root, find_id(&doc, "b"))
+            .unwrap()
+            .dimensions
+            .margin_box();
+        assert_eq!(svg.dimensions.content.y, a.y + a.height - 10.0);
+        assert_eq!(b.y, svg.dimensions.content.y + 44.0);
+    }
+
+    #[test]
+    fn inline_img_stays_on_a_line() {
+        // Default `display: inline` (auto margins → 0), and a block img inside an
+        // inline `<a>` (block-in-inline not modelled), both stay line content.
+        let (doc, t) = build(
+            "<html><body><div id='c'><img src='img' style='margin:auto'></div>\
+             <div id='d'><a><img src='img' style='display:block'></a></div></body></html>",
+            "body{margin:0} #c,#d{width:600px}",
+        );
+        let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &StubImages);
+        for id in ["c", "d"] {
+            let div = box_for(&root, find_id(&doc, id)).unwrap();
+            assert_eq!(div.children[0].kind, BoxKind::LineBox);
+            let mut imgs = Vec::new();
+            collect_kind(div, BoxKind::Image, &mut imgs);
+            assert!(imgs[0].is_inline_level());
+            assert_eq!(imgs[0].dimensions.content.x, 0.0);
+            assert_eq!(imgs[0].dimensions.content.width, 40.0);
+        }
+    }
+
+    #[test]
+    fn block_img_in_table_cell_measures_tight() {
+        // The right margin does not absorb the underflow, so the cell's
+        // max-content width is the image's, not the available width.
+        let (doc, t) = build(
+            "<html><body><table><tr><td id='t'><img src='img' style='display:block'></td>\
+             </tr></table></body></html>",
+            "body{margin:0} td{padding:0}",
+        );
+        let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &StubImages);
+        let td = box_for(&root, find_id(&doc, "t")).unwrap();
+        assert_eq!(td.dimensions.content.width, 40.0);
+    }
 }
 
