@@ -354,6 +354,9 @@ pub struct PageInfo {
     // shortcut: tree order, not paint order — z-index/positioned overlap and
     // transforms are ignored; walk the display list when overlays matter.
     pub hit: Vec<(Rect, NodeId)>,
+    /// Scroll containers (`overflow: auto|scroll` boxes whose content
+    /// overflows): page-space padding box + element, innermost last (E82).
+    pub scrollers: Vec<(Rect, NodeId)>,
 }
 
 fn collect_hit(b: &LayoutBox, out: &mut Vec<(Rect, NodeId)>) {
@@ -927,6 +930,27 @@ impl<'a> Page<'a> {
         self.dynamic
     }
 
+    /// Fire a mouse event (`mousedown`, `mousemove`, `mouseover`…) at `node`
+    /// with viewport coordinates (`clientX`/`clientY`) and the page scroll
+    /// offset (for `pageX`/`pageY`). Returns (default prevented, document
+    /// changed) like [`Page::dispatch_event`] (E82).
+    pub fn dispatch_mouse(
+        &mut self,
+        _node: NodeId,
+        _event_type: &str,
+        _client: (f32, f32),
+        _scroll_y: f32,
+    ) -> (bool, bool) {
+        (false, false) // E82-M5
+    }
+
+    /// Scroll the scroll container `node` (an `overflow: auto|scroll` box
+    /// listed in `PageInfo::scrollers`) by (`dx`, `dy`) px, clamped to its
+    /// scrollable range. Returns whether its offset changed (E82).
+    pub fn scroll_by(&mut self, _node: NodeId, _dx: f32, _dy: f32) -> bool {
+        false // E82-M3
+    }
+
     /// Drain what the page's scripts asked the shell to do (navigate, reload,
     /// go through history, move focus) since the last call (E81-M1).
     pub fn take_requests(&mut self) -> Vec<HostRequest> {
@@ -1068,6 +1092,7 @@ impl<'a> Page<'a> {
             animated: author.iter().any(|s| !s.keyframes.is_empty()) || styled.has_transitions(),
             anchors: Vec::new(),
             hit: Vec::new(),
+            scrollers: Vec::new(),
         };
         collect_hit(&root, &mut info.hit);
         collect_anchors(&root, doc, &mut Default::default(), &mut info.anchors);
