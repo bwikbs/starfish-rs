@@ -302,9 +302,10 @@ mod tests {
 
     #[test]
     fn sel_pseudo_unknown_kept_as_never_match() {
-        // E7-M1: `:hover` now parses as a NeverMatch rule; the sheet survives.
+        // E7-M1: an unknown pseudo parses as a NeverMatch rule; the sheet survives.
+        // (E77-M2: `:hover` is a real pseudo-class now, so use `:visited`.)
         use selector::PseudoClass;
-        let sels = selectors_of("a:hover { color: red }");
+        let sels = selectors_of("a:visited { color: red }");
         let c = compound_of(&sels[0]);
         assert_eq!(c.pseudos, vec![PseudoClass::NeverMatch]);
         // pseudo-class still counts toward specificity (class-level).
@@ -326,8 +327,7 @@ mod tests {
 
     #[test]
     fn sel_pseudo_in_list_kept() {
-        // E7-M1: `b:hover` is now a NeverMatch selector, so the 2-selector rule
-        // survives instead of dropping.
+        // E7-M1: a pseudo-class selector does not drop the 2-selector rule.
         let sels = selectors_of("a, b:hover { color: red }");
         assert_eq!(sels.len(), 2);
         assert_eq!(fmt_selector(&sels[0]), "a");
@@ -391,6 +391,39 @@ mod tests {
             assert_eq!(compound_of(&sels[0]).pseudos[0], want, "{css}");
             assert_eq!(spec(&sels[0]), (0, 1, 1), "{css}");
         }
+    }
+
+    // E77-M2: the user-interaction pseudo-classes parse to their own variants.
+    #[test]
+    fn pseudo_interaction_states_parse() {
+        use selector::{PseudoClass, SelectorPart};
+        for (name, want) in [
+            ("hover", PseudoClass::Hover),
+            ("active", PseudoClass::Active),
+            ("focus", PseudoClass::Focus),
+            ("focus-visible", PseudoClass::FocusVisible),
+            ("focus-within", PseudoClass::FocusWithin),
+            ("target", PseudoClass::Target),
+        ] {
+            let sels = selectors_of(&format!("a:{name} {{ x: 1 }}"));
+            assert_eq!(compound_of(&sels[0]).pseudos, vec![want], "{name}");
+            assert_eq!(spec(&sels[0]), (0, 1, 1), "{name}");
+        }
+        let sels = selectors_of("a:HOVER { x: 1 }");
+        assert_eq!(compound_of(&sels[0]).pseudos, vec![PseudoClass::Hover]);
+        // Inside `:not(...)` (previously the whole selector was dropped).
+        let sels = selectors_of("a:not(:hover) { x: 1 }");
+        let PseudoClass::Not(inner) = &compound_of(&sels[0]).pseudos[0] else {
+            panic!("expected :not");
+        };
+        assert_eq!(inner.pseudos, vec![PseudoClass::Hover]);
+        // In a complex selector: the first compound carries the pseudo.
+        let sels = selectors_of("a:hover > b { x: 1 }");
+        let SelectorPart::Compound(first) = &sels[0].parts[0] else {
+            panic!("expected a compound first");
+        };
+        assert_eq!(first.pseudos, vec![PseudoClass::Hover]);
+        assert_eq!(sels[0].parts.len(), 3);
     }
 
     // E36-M3: `:popover-open` parses to its own pseudo-class (class-level spec).
@@ -1018,7 +1051,7 @@ mod tests {
             body { margin: 0; background: #fff; }
             h1, h2 { color: navy; }
             #main .content p { font-size: 14px; line-height: 1.5; }
-            a:hover { color: red } /* E7-M1: kept as NeverMatch */
+            a:hover { color: red } /* E7-M1: kept */
             @media print { body { color: black } }
         ";
         let sheet = parse_stylesheet(css);

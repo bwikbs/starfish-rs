@@ -114,7 +114,15 @@ fn pseudo_is_position_dependent(pc: &PseudoClass) -> bool {
         | PseudoClass::Default
         | PseudoClass::PlaceholderShown
         | PseudoClass::Scope
-        | PseudoClass::Lang(_) => true,
+        | PseudoClass::Lang(_)
+        // E77-M2: interaction state lives on the Document (and `:hover`/`:active`/
+        // `:focus-within` reach ancestors), which the key cannot capture → cache off.
+        | PseudoClass::Hover
+        | PseudoClass::Active
+        | PseudoClass::Focus
+        | PseudoClass::FocusVisible
+        | PseudoClass::FocusWithin
+        | PseudoClass::Target => true,
         // E36-M3: `:popover-open` reads a Document-side flag, not an attribute,
         // so `collect_attr_names` cannot key it. It IS own-feature only (depends
         // only on `el`'s own open state), so it stays position-INDEPENDENT (cache
@@ -152,7 +160,7 @@ fn pseudo_is_position_dependent(pc: &PseudoClass) -> bool {
         // E33-M3: `:host` never matches via the ordinary matcher (always false),
         // so it is position-INDEPENDENT for caching purposes.
         | PseudoClass::Host(_)
-        // tag/id/class/attr and `:hover`-style NeverMatch are own-feature only.
+        // tag/id/class/attr and unknown-pseudo NeverMatch are own-feature only.
         | PseudoClass::NeverMatch => false,
     }
 }

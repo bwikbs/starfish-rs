@@ -2096,7 +2096,7 @@ impl<'a> Parser<'a> {
 // --- E7-M1: selector pseudo-class / An+B helpers ---
 
 /// Map a bare `:ident` to its `PseudoClass`. Known structural pseudos map to
-/// themselves; everything else (incl. `:hover`, `:focus`, unknown) → NeverMatch.
+/// themselves; everything else (unknown) → NeverMatch.
 /// Map a pseudo-element name to its variant; `None` for any other `::name`
 /// (first-line / first-letter / marker / selection / unknown) → caller drops
 /// the rule (E7-M2).
@@ -2165,6 +2165,19 @@ fn bare_pseudo(name: &str) -> PseudoClass {
     } else if name.eq_ignore_ascii_case("popover-open") {
         // E36-M3
         PseudoClass::PopoverOpen
+    } else if name.eq_ignore_ascii_case("hover") {
+        // E77-M2
+        PseudoClass::Hover
+    } else if name.eq_ignore_ascii_case("active") {
+        PseudoClass::Active
+    } else if name.eq_ignore_ascii_case("focus") {
+        PseudoClass::Focus
+    } else if name.eq_ignore_ascii_case("focus-visible") {
+        PseudoClass::FocusVisible
+    } else if name.eq_ignore_ascii_case("focus-within") {
+        PseudoClass::FocusWithin
+    } else if name.eq_ignore_ascii_case("target") {
+        PseudoClass::Target
     } else if name.eq_ignore_ascii_case("any-link") || name.eq_ignore_ascii_case("link") {
         PseudoClass::AnyLink
     } else if name.eq_ignore_ascii_case("default") {

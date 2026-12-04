@@ -165,6 +165,19 @@ pub enum PseudoClass {
     /// `:popover-open` — a `[popover]` element with its internal open flag set
     /// (E36-M3). State lives on the `Document`, not as an attribute.
     PopoverOpen,
+    // E77-M2: user-interaction pseudos, matched against `Document::interaction()`.
+    /// `:hover` — the hovered element or one of its ancestors.
+    Hover,
+    /// `:active` — the pressed element or one of its ancestors.
+    Active,
+    /// `:focus` — the focused element.
+    Focus,
+    /// `:focus-visible` — treated like `:focus`.
+    FocusVisible,
+    /// `:focus-within` — the focused element or one of its ancestors.
+    FocusWithin,
+    /// `:target` — the element the URL fragment points at.
+    Target,
     /// `:is(<complex-selector-list>)` — matches if any listed selector matches;
     /// specificity is the max of the list. Forgiving parse (E16-M1).
     Is(Vec<Selector>),
@@ -178,7 +191,7 @@ pub enum PseudoClass {
     /// → matches only when the host matches one of the listed selectors. Matched
     /// specially in the cascade (host scope), never via the normal matcher.
     Host(Option<Vec<Selector>>),
-    /// A recognized-but-never-matching pseudo (`:hover`, `:focus`, unknown
+    /// A recognized-but-never-matching pseudo (`:visited`, unknown
     /// `:foo`). Parsed so the rule survives, but never matches.
     NeverMatch,
 }

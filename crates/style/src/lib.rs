@@ -2534,6 +2534,22 @@ mod tests {
     }
 
     #[test]
+    fn hover_rule_applies_only_while_hovered() {
+        // E77-M2: `a:hover` changes the computed color only when the state is set,
+        // and only for the hovered link.
+        let mut doc = parse("<body><a id='x' href='#'>x</a><a id='y' href='#'>y</a></body>");
+        let sheets = [parse_stylesheet("a { color: black } a:hover { color: red }")];
+        let (x, y) = (find_id(&doc, "x"), find_id(&doc, "y"));
+        let t = style_tree(&doc, &sheets);
+        assert_eq!(t.computed(x).color, black());
+
+        doc.set_interaction(starfish_dom::Interaction { hover: Some(x), ..Default::default() });
+        let t = style_tree(&doc, &sheets);
+        assert_eq!(t.computed(x).color, red());
+        assert_eq!(t.computed(y).color, black());
+    }
+
+    #[test]
     fn ua_fieldset_legend_datalist() {
         // E39-M2: fieldset/legend are block; datalist is display:none.
         let doc = parse(

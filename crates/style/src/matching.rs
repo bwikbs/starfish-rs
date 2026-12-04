@@ -523,6 +523,12 @@ fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass) -> bool {
         PseudoClass::Optional => is_validation_candidate(doc, el) && !has("required"),
         // E36-M3: open flag lives on the Document, set by show/togglePopover.
         PseudoClass::PopoverOpen => doc.is_popover_open(el),
+        // E77-M2: user-interaction state lives on the Document.
+        PseudoClass::Hover => is_or_contains(doc, el, doc.interaction().hover),
+        PseudoClass::Active => is_or_contains(doc, el, doc.interaction().active),
+        PseudoClass::Focus | PseudoClass::FocusVisible => doc.interaction().focus == Some(el),
+        PseudoClass::FocusWithin => is_or_contains(doc, el, doc.interaction().focus),
+        PseudoClass::Target => doc.interaction().target == Some(el),
         // `:is()`/`:where()` match if any listed selector matches `el` (E16-M1).
         PseudoClass::Is(list) | PseudoClass::Where(list) => {
             list.iter().any(|s| matches(doc, el, s))
@@ -534,6 +540,18 @@ fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass) -> bool {
         PseudoClass::Host(_) => false,
         PseudoClass::NeverMatch => false,
     }
+}
+
+/// E77-M2: whether `el` is `state` or one of its ancestors.
+fn is_or_contains(doc: &Document, el: NodeId, state: Option<NodeId>) -> bool {
+    let mut cur = state;
+    while let Some(n) = cur {
+        if n == el {
+            return true;
+        }
+        cur = doc.parent(n);
+    }
+    false
 }
 
 /// Whether the `:has()` relative selector `r`, anchored at `el`, matches some
@@ -820,6 +838,44 @@ mod tests {
         assert!(!matches_id(&doc, "txt", ":checked"));
         assert!(matches_id(&doc, "o1", ":checked"));
         assert!(!matches_id(&doc, "o2", ":checked"));
+    }
+
+    // E77-M2: user-interaction pseudo-classes read `Document::interaction()`.
+    #[test]
+    fn interaction_pseudos() {
+        use starfish_dom::Interaction;
+        let mut doc = parse(
+            "<div id='outer'><p id='p'><a id='a' href='#x'>t</a></p><p id='sib'>s</p></div>",
+        );
+        let ids = |doc: &Document, s: &str| -> Vec<String> {
+            matched(doc, s)
+                .into_iter()
+                .filter_map(|n| doc.get_attribute(n, "id").map(String::from))
+                .collect()
+        };
+        // Default state: nothing matches.
+        for s in [":hover", ":active", ":focus", ":focus-visible", ":focus-within", ":target"] {
+            assert!(matched(&doc, s).is_empty(), "{s}");
+        }
+        let a = Some(find_id(&doc, "a"));
+        doc.set_interaction(Interaction { hover: a, ..Default::default() });
+        // The hovered element and its ancestors, not the sibling.
+        assert_eq!(ids(&doc, "[id]:hover"), ["outer", "p", "a"]);
+        assert!(matches_id(&doc, "sib", ":not(:hover)"));
+        assert!(matched(&doc, ":active").is_empty());
+
+        doc.set_interaction(Interaction { active: a, ..Default::default() });
+        assert_eq!(ids(&doc, "[id]:active"), ["outer", "p", "a"]);
+        assert!(matched(&doc, ":hover").is_empty());
+
+        doc.set_interaction(Interaction { focus: a, ..Default::default() });
+        assert_eq!(ids(&doc, ":focus"), ["a"]);
+        assert_eq!(ids(&doc, ":focus-visible"), ["a"]);
+        assert_eq!(ids(&doc, "[id]:focus-within"), ["outer", "p", "a"]);
+
+        doc.set_interaction(Interaction { target: a, ..Default::default() });
+        assert_eq!(ids(&doc, ":target"), ["a"]);
+        assert!(matched(&doc, ":focus-within").is_empty());
     }
 
     #[test]
