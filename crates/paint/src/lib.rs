@@ -327,6 +327,97 @@ pub fn render_document_at_prefs(
     at_seconds: f32,
     prefs: MediaPrefs,
 ) -> Pixmap {
+    render_page_at_prefs(html, base, viewport_width, loader, at_seconds, prefs).0
+}
+
+/// What a window shell needs besides the pixels (E75-M2).
+#[derive(Debug, Clone, Default)]
+pub struct PageInfo {
+    /// Text of the document's first `<title>`, whitespace-trimmed; `None` if
+    /// absent/empty.
+    pub title: Option<String>,
+    /// Page-space border-box rects of `<a href>` elements with their resolved
+    /// (absolute) URL. An inline link wrapping across lines yields one entry per
+    /// line.
+    pub links: Vec<(Rect, Url)>,
+    /// True when the page has CSS animations or transitions (i.e. a later
+    /// `at_seconds` may render differently).
+    pub animated: bool,
+}
+
+/// Text of the first `<title>` in document order, trimmed; `None` if empty.
+fn document_title(doc: &Document) -> Option<String> {
+    let mut stack = vec![doc.root()];
+    while let Some(id) = stack.pop() {
+        if doc.tag_name(id) == Some("title") {
+            let mut text = String::new();
+            for c in doc.children(id) {
+                if let NodeKind::Text(t) = doc.kind(c) {
+                    text.push_str(t);
+                }
+            }
+            let text = text.trim();
+            return (!text.is_empty()).then(|| text.to_string());
+        }
+        for c in doc.children(id).into_iter().rev() {
+            stack.push(c);
+        }
+    }
+    None
+}
+
+/// Collect link rects from the laid-out tree. A box belongs to a link when its
+/// node or an ancestor is an `<a href>`; its subtree is then not descended.
+/// Inline link text is laid out as per-word fragments, so consecutive fragments
+/// of the same `<a>` on the same line are merged into one rect (`last` carries
+/// the previous fragment's anchor).
+// shortcut: rects are layout coordinates — CSS transforms and scroll offsets on
+// ancestors are not applied; map through them if hit-testing such pages matters.
+fn collect_links(
+    b: &LayoutBox,
+    doc: &Document,
+    base: &Url,
+    last: &mut Option<NodeId>,
+    out: &mut Vec<(Rect, Url)>,
+) {
+    let mut anchor = Some(b.style.node());
+    while let Some(id) = anchor {
+        if doc.tag_name(id) == Some("a") && doc.get_attribute(id, "href").is_some() {
+            break;
+        }
+        anchor = doc.parent(id);
+    }
+    let Some(a) = anchor else {
+        for c in &b.children {
+            collect_links(c, doc, base, last, out);
+        }
+        return;
+    };
+    let Some(url) = doc.get_attribute(a, "href").and_then(|h| base.join(h).ok()) else {
+        return; // BadUrl → skip
+    };
+    let r = b.dimensions.border_box();
+    match out.last_mut() {
+        Some((p, _)) if *last == Some(a) && p.y == r.y && p.height == r.height => {
+            let right = (p.x + p.width).max(r.x + r.width);
+            p.x = p.x.min(r.x);
+            p.width = right - p.x;
+        }
+        _ => out.push((r, url)),
+    }
+    *last = Some(a);
+}
+
+/// Like [`render_document_at_prefs`], but also returns the [`PageInfo`] a window
+/// shell needs (title, link rects, whether the page animates) (E75-M2).
+pub fn render_page_at_prefs(
+    html: &str,
+    base: &Url,
+    viewport_width: f32,
+    loader: &dyn ResourceLoader,
+    at_seconds: f32,
+    prefs: MediaPrefs,
+) -> (Pixmap, PageInfo) {
     let mut doc = starfish_html::parse(html);
 
     // E17-M3: snapshot the pre-script DOM so CSS transitions have a `from` style
@@ -414,7 +505,17 @@ pub fn render_document_at_prefs(
     let width = clamp_dimension(viewport_width);
     let height = clamp_dimension(root.dimensions().margin_box().height);
 
-    paint(&root, &styled, &fonts, &images, &doc, width, height)
+    let mut info = PageInfo {
+        title: document_title(&doc),
+        links: Vec::new(),
+        animated: author.iter().any(|s| !s.keyframes.is_empty()) || styled.has_transitions(),
+    };
+    collect_links(&root, &doc, base, &mut None, &mut info.links);
+
+    (
+        paint(&root, &styled, &fonts, &images, &doc, width, height),
+        info,
+    )
 }
 
 /// Surface captured `console`/script-error output: `render_document` returns
@@ -2992,4 +3093,61 @@ mod tests {
         assert!(rb > 200 && rr < 60, "right is blue: {:?}", rgb(&pm, 190, 50));
     }
 
+    // --- E75-M2: page info for the window shell ---
+
+    fn page_info(html: &str) -> (Pixmap, PageInfo) {
+        let base = Url::parse("http://example.com/dir/index.html").unwrap();
+        render_page_at_prefs(html, &base, 400.0, &LocalLoader, 0.0, MediaPrefs::default())
+    }
+
+    #[test]
+    fn page_info_title_and_links() {
+        let (pm, info) = page_info(
+            "<html><head><title> Hi </title></head><body>\
+             <p>go <a href='a.html'>first link</a></p>\
+             <p><a href='https://other.test/x'>second</a></p></body></html>",
+        );
+        assert_eq!(info.title.as_deref(), Some("Hi"));
+        assert!(!info.animated);
+        // Two words of one link on one line merge into a single rect.
+        assert_eq!(info.links.len(), 2, "{:?}", info.links);
+        assert_eq!(info.links[0].1.as_str(), "http://example.com/dir/a.html");
+        assert_eq!(info.links[1].1.as_str(), "https://other.test/x");
+        assert!(info.links[1].0.y > info.links[0].0.y);
+        assert!(info.links[0].0.x > 0.0, "link starts after 'go '");
+        for (r, _) in &info.links {
+            assert!(r.width > 0.0 && r.height > 0.0, "{r:?}");
+            assert!(r.x >= 0.0 && r.y >= 0.0, "{r:?}");
+            assert!(r.x + r.width <= pm.width() as f32, "{r:?}");
+            assert!(r.y + r.height <= pm.height() as f32, "{r:?}");
+        }
+    }
+
+    #[test]
+    fn page_info_wrapped_link_one_rect_per_line() {
+        let (_, info) = page_info(
+            "<html><body style='width:60px'>\
+             <a href='/w'>aaaaaa bbbbbb cccccc</a></body></html>",
+        );
+        assert!(info.links.len() >= 2, "{:?}", info.links);
+        assert!(info.links.iter().all(|(_, u)| u.path() == "/w"));
+        assert!(info.links.windows(2).all(|w| w[1].0.y > w[0].0.y));
+    }
+
+    #[test]
+    fn page_info_empty_page() {
+        let (_, info) = page_info("<html><body><p>plain <a>no href</a></p></body></html>");
+        assert_eq!(info.title, None);
+        assert!(info.links.is_empty());
+        assert!(!info.animated);
+    }
+
+    #[test]
+    fn page_info_animated() {
+        let (_, info) = page_info(
+            "<html><head><style>@keyframes c{from{opacity:0}to{opacity:1}}\
+             div{animation:c 1s}</style></head><body><div>x</div></body></html>",
+        );
+        assert!(info.animated);
+    }
 }
