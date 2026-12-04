@@ -211,8 +211,14 @@ impl shell::Doc for WindowDoc {
     fn next_focusable(&self, current: Option<NodeId>, reverse: bool) -> Option<NodeId> {
         self.page.next_focusable(current, reverse)
     }
-    fn event(&mut self, node: NodeId, ty: &str) -> (bool, bool) {
-        self.page.dispatch_event(node, ty)
+    fn event_with(&mut self, node: NodeId, ty: &str, init: &[(&str, &str)]) -> (bool, bool) {
+        self.page.dispatch_event_with(node, ty, init)
+    }
+    fn activation_target(&self, node: NodeId) -> Option<NodeId> {
+        self.page.activation_target(node)
+    }
+    fn text_control(&self, node: NodeId) -> Option<bool> {
+        self.page.text_control(node)
     }
     fn activate(&mut self, node: NodeId) -> bool {
         self.page.activate(node)

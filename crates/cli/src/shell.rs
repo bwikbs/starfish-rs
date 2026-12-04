@@ -153,15 +153,14 @@ pub fn link_of(info: &PageInfo, node: NodeId) -> Option<&Url> {
 }
 
 /// Run the default action of an uncancelled click on `node`; a change fires
-/// `input` then `change`. Returns whether the document changed.
-// shortcut: the events fire at `node` even when the action changed another
-// element (a `<label>`'s control); have `Doc::activate` return the changed
-// element when a page listens on the control.
+/// `input` then `change` at the control that changed (a `<label>`'s control,
+/// not the label). Returns whether the document changed.
 fn activate<D: Doc>(doc: &mut D, node: NodeId) -> bool {
+    let control = doc.activation_target(node).unwrap_or(node);
     let changed = doc.activate(node);
     if changed {
-        doc.event(node, "input");
-        doc.event(node, "change");
+        doc.event(control, "input");
+        doc.event(control, "change");
     }
     changed
 }
@@ -178,7 +177,15 @@ pub trait Doc {
     fn next_focusable(&self, current: Option<NodeId>, reverse: bool) -> Option<NodeId>;
     /// Fire a `ty` event (e.g. `click`) at `node`'s script handlers. Returns
     /// (default prevented, the document changed).
-    fn event(&mut self, node: NodeId, ty: &str) -> (bool, bool);
+    fn event(&mut self, node: NodeId, ty: &str) -> (bool, bool) {
+        self.event_with(node, ty, &[])
+    }
+    /// `event` with extra string fields on the event object (`key`…).
+    fn event_with(&mut self, node: NodeId, ty: &str, init: &[(&str, &str)]) -> (bool, bool);
+    /// The checkbox / radio `activate(node)` acts on, if any.
+    fn activation_target(&self, node: NodeId) -> Option<NodeId>;
+    /// `Some(multi_line)` when `node` is an editable text control.
+    fn text_control(&self, node: NodeId) -> Option<bool>;
     /// The default action of an uncancelled click on `node` (toggle a
     /// checkbox…). Returns whether the document changed.
     fn activate(&mut self, node: NodeId) -> bool;
@@ -260,9 +267,6 @@ pub struct Shell<D, L> {
     /// What the document was told.
     applied: Interaction,
     /// The element focused by keyboard, which shows a focus ring.
-    // FIXME: never cleared, so after a click elsewhere a mouse click on the
-    // element Tab focused last shows the ring again (as does a click on an
-    // element with the same `NodeId` after a navigation).
     ring: Option<NodeId>,
     /// Fragment to scroll to once the page is rendered.
     jump: Option<String>,
@@ -344,6 +348,8 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
             self.state.active = None;
         } else if clicked && self.drag.is_none() {
             self.state.active = self.state.hover;
+            // Mouse focus shows no ring.
+            self.ring = None;
             // A click on nothing focusable clears the focus.
             self.state.focus = self
                 .state
@@ -371,7 +377,10 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
                     .filter(|&n| Some(n) != first);
             }
         }
-        let enter = pressed(Key::Enter);
+        let text_kind = self.state.focus.and_then(|f| self.doc.text_control(f));
+        // Enter in a `<textarea>` is a newline, not a click.
+        let newline = pressed(Key::Enter) && text_kind == Some(true);
+        let enter = pressed(Key::Enter) && !newline;
         let back = alt && pressed(Key::Left) && self.cur > 0;
         let forward = alt && pressed(Key::Right) && self.cur + 1 < self.history.len();
         // A click (or Enter on the focused element) goes to the page's script
@@ -431,6 +440,7 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
                         self.info.hit.clear();
                         self.state = Interaction::default();
                         self.applied = self.state;
+                        self.ring = None;
                     }
                     self.jump = Some(url.fragment().unwrap_or("").to_string());
                     if let Some(i) = idx {
@@ -450,35 +460,46 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
 
         // Typed text goes to the focused element; Alt+key is a shortcut, not
         // text.
-        let typed = &input.text;
-        let backspace = pressed(Key::Backspace);
+        // Each key gets `keydown` (cancelable) → edit + `input` → `keyup`,
+        // with `event.key` set (E80-M4).
+        // shortcut: only text keys, Backspace and a textarea's Enter are
+        // reported to scripts, and only at a focused element; send the other
+        // keys (and to the document when nothing is focused) when a page
+        // needs keyboard shortcuts.
+        let mut keys: Vec<String> = Vec::new();
+        if !alt {
+            keys.extend(input.text.chars().map(String::from));
+            if pressed(Key::Backspace) {
+                keys.push("Backspace".into());
+            }
+        }
+        if newline {
+            keys.push("Enter".into());
+        }
         // The focused element took the Space key, so it must not scroll.
         let mut space_used = false;
-        // shortcut: the shell cannot tell a text control from other focused
-        // elements, so every focused element is offered the text and only
-        // Space is kept from scrolling (arrows / Home / End still scroll, and
-        // Enter in a `<textarea>` clicks instead of inserting a newline); add
-        // an "is text control" query to `Doc` when that matters.
-        // shortcut: one `keydown` per frame of typing, without the key; fire
-        // it per key (plus `keyup`) when `KeyboardEvent` carries one.
-        let editing = !alt && (backspace || !typed.is_empty());
-        if let Some(f) = self.state.focus.filter(|_| editing) {
-            let (prevented, changed) = self.doc.event(f, "keydown");
-            mutated |= changed;
-            if !prevented {
-                let mut edited = !typed.is_empty() && self.doc.insert_text(f, typed);
-                edited |= backspace && self.doc.delete_backward(f);
-                if edited {
-                    self.doc.event(f, "input");
-                    space_used = typed.contains(' ');
-                } else if typed == " " {
+        if let Some(f) = self.state.focus {
+            for key in &keys {
+                let init = [("key", key.as_str())];
+                let (prevented, changed) = self.doc.event_with(f, "keydown", &init);
+                mutated |= changed;
+                if !prevented {
+                    let edited = match key.as_str() {
+                        "Backspace" => self.doc.delete_backward(f),
+                        "Enter" => self.doc.insert_text(f, "\n"),
+                        text => self.doc.insert_text(f, text),
+                    };
+                    if edited {
+                        self.doc.event(f, "input");
+                    }
                     // Space activates a focused checkbox / radio.
-                    // shortcut: no `click` event is fired for it (a focused
-                    // link would get one too); fire it once the shell knows
-                    // the element is a button-like control.
-                    space_used = activate(&mut self.doc, f);
+                    // shortcut: no `click` event is fired for it; fire it once
+                    // the shell knows the element is a button-like control.
+                    let used = edited || (key == " " && activate(&mut self.doc, f));
+                    space_used |= used && key == " ";
+                    mutated |= used;
                 }
-                mutated |= edited || space_used;
+                mutated |= self.doc.event_with(f, "keyup", &init).1;
             }
         }
         mutated |= self.doc.advance(tick);
@@ -516,6 +537,10 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
         }
 
         self.scroll -= input.wheel_y / 10.0 * LINE;
+        // Navigation keys belong to a focused text control, not the page.
+        // shortcut: there is no caret, so there they do nothing.
+        let in_text = self.state.focus.and_then(|f| self.doc.text_control(f));
+        let pressed = |k| in_text.is_none() && pressed(k);
         if pressed(Key::Down) {
             self.scroll += LINE;
         }

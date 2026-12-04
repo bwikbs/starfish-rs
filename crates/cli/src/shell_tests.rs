@@ -526,3 +526,84 @@ fn timers_run_on_the_frame_clock() {
     assert!(!wait(&mut shell, 1.0).contains(&RED));
     assert!(wait(&mut shell, 1.0).contains(&RED));
 }
+
+// --- E80-M4 ---
+
+/// A marker box scripts turn red, plus a helper to do so.
+const MARK: &str = "<div id='m' style='width:20px;height:20px'></div>\
+    <script>function hit(){ document.getElementById('m').style.background = 'rgb(255,0,0)'; }</script>";
+
+#[test]
+fn keys_reach_scripts_with_their_key_and_the_control_value() {
+    let html = format!(
+        "{MARK}<input id='t'><script>var t = document.getElementById('t'), down = '';\
+         t.addEventListener('keydown', function(e){{ down += e.key; }});\
+         t.addEventListener('keyup', function(e){{\
+           if (e.key === 'b' && down === 'ab' && t.value === 'ab') hit(); }});</script>"
+    );
+    let (mut shell, _) = open(&[("a.html", &html)], "a.html");
+    let at = center(&shell, "t");
+    click(&mut shell, at);
+    assert!(!type_text(&mut shell, "a").contains(&RED));
+    assert!(type_text(&mut shell, "b").contains(&RED));
+}
+
+#[test]
+fn enter_inserts_a_newline_in_a_textarea() {
+    let html = format!(
+        "{MARK}<textarea id='t'></textarea><script>var t = document.getElementById('t');\
+         t.addEventListener('input', function(){{ if (t.value === 'a\\nb') hit(); }});\
+         t.addEventListener('click', function(){{ t.setAttribute('data-clicks',\
+           (+t.getAttribute('data-clicks') || 0) + 1); if (t.getAttribute('data-clicks') > 1) hit(); }});\
+         </script>"
+    );
+    let (mut shell, _) = open(&[("a.html", &html)], "a.html");
+    let at = center(&shell, "t");
+    click(&mut shell, at);
+    type_text(&mut shell, "a");
+    // Enter is a newline here, not a second click.
+    assert!(!key(&mut shell, Key::Enter).contains(&RED));
+    assert!(type_text(&mut shell, "b").contains(&RED));
+}
+
+#[test]
+fn navigation_keys_do_not_scroll_while_a_text_control_is_focused() {
+    let html = format!("<input id='t'><p id='p'>text</p>{TALL}");
+    let (mut shell, _) = open(&[("a.html", &html)], "a.html");
+    let (t, p) = (center(&shell, "t"), center(&shell, "p"));
+    click(&mut shell, t);
+    for k in [Key::Down, Key::PageDown, Key::End] {
+        key(&mut shell, k);
+        assert_eq!(shell.scroll, 0.0, "{k:?}");
+    }
+    // The wheel still scrolls; so do the keys once the focus is gone.
+    click(&mut shell, p);
+    key(&mut shell, Key::Down);
+    assert!(shell.scroll > 0.0);
+}
+
+#[test]
+fn a_mouse_click_hides_the_focus_ring() {
+    let html = "<a id='x' href='#x'>link</a><p id='p'>text</p>";
+    let (mut shell, _) = open(&[("a.html", html)], "a.html");
+    let (x, p) = (center(&shell, "x"), center(&shell, "p"));
+    key(&mut shell, Key::Tab);
+    assert_eq!(shell.ring, Some(node(&shell, "x")));
+    click(&mut shell, p);
+    // Clicking the element Tab focused last must not bring the ring back.
+    click(&mut shell, x);
+    assert_eq!(shell.state.focus, Some(node(&shell, "x")));
+    assert_eq!(shell.ring, None);
+}
+
+#[test]
+fn a_label_click_fires_change_at_its_control() {
+    let html = format!(
+        "{MARK}<label><input type='checkbox' id='c'> <span id='s'>label text</span></label>\
+         <script>document.getElementById('c').addEventListener('change', function(e){{\
+           if (e.target.checked) hit(); }});</script>"
+    );
+    let (mut shell, _) = open(&[("a.html", &html)], "a.html");
+    let at = center(&shell, "s");
+    assert!(click(&mut shell, at).contains(&RED));
+}
