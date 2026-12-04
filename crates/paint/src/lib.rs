@@ -585,17 +585,77 @@ impl<'a> Page<'a> {
         report_console(&out.console, &out.errors);
         let changed = session.document().mutation_version() != before;
         if changed {
-            // shortcut: the render copy of the DOM is re-cloned per mutating
-            // event (and @font-face faces are not re-collected); share the
-            // session's document when event-heavy pages lag.
+            self.sync();
+        }
+        (out.default_prevented, changed)
+    }
+
+    /// Refresh the render copy of the DOM (and the author sheets) from the
+    /// live session document after it changed. No-op for a non-live page.
+    // shortcut: the render copy is re-cloned per mutating event (and
+    // @font-face faces are not re-collected); share the session's document
+    // when event-heavy pages lag.
+    fn sync(&mut self) {
+        if let Some(session) = &self.session {
             let interaction = self.doc.interaction();
             self.doc = session.document().clone();
             self.doc.set_interaction(interaction);
-            // A handler may have injected a <style>/<link>.
-            self.author = collect_author_sheets(&self.doc, &self.base, &*self.loader);
-            self.dynamic = uses_interaction_state(&self.author);
         }
-        (out.default_prevented, changed)
+        // A handler may have injected a <style>/<link>.
+        self.author = collect_author_sheets(&self.doc, &self.base, &*self.loader);
+        self.dynamic = uses_interaction_state(&self.author);
+    }
+
+    /// Apply a host-side DOM mutation (a default action such as toggling a
+    /// checkbox or typing) to the document scripts see — the live session's
+    /// when there is one — and refresh the render copy. Returns whether the
+    /// document changed (E79-M1).
+    #[allow(dead_code)] // used by the E79 default actions
+    fn mutate(&mut self, f: impl FnOnce(&mut Document)) -> bool {
+        let changed = match &self.session {
+            Some(session) => {
+                let mut doc = session.document_mut();
+                let before = doc.mutation_version();
+                f(&mut doc);
+                doc.mutation_version() != before
+            }
+            None => {
+                let before = self.doc.mutation_version();
+                f(&mut self.doc);
+                self.doc.mutation_version() != before
+            }
+        };
+        if changed {
+            self.sync();
+        }
+        changed
+    }
+
+    /// The default action of a click on `node` (after its `click` event was
+    /// not cancelled): toggle a checkbox, select a radio, forward a `<label>`
+    /// to its control… Returns whether the document changed (E79).
+    pub fn activate(&mut self, _node: NodeId) -> bool {
+        false // E79-M2
+    }
+
+    /// Type `text` into the text control `node` (an `<input>` of a text-like
+    /// type or a `<textarea>`), appending to its value. Returns whether the
+    /// document changed (E79).
+    pub fn insert_text(&mut self, _node: NodeId, _text: &str) -> bool {
+        false // E79-M2
+    }
+
+    /// Delete the last character of the text control `node`'s value
+    /// (Backspace). Returns whether the document changed (E79).
+    pub fn delete_backward(&mut self, _node: NodeId) -> bool {
+        false // E79-M2
+    }
+
+    /// Let `seconds` of real time pass for the page's scripts: run the timers
+    /// and animation-frame callbacks that became due. Returns whether the
+    /// document changed (E79).
+    pub fn advance(&mut self, _seconds: f32) -> bool {
+        false // E79-M5
     }
 
     /// Set the user-interaction state the next `render` styles against
