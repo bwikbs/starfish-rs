@@ -2,15 +2,40 @@
 //! per-render navigation state in [`DomState`] (`current_url` / `history_state`
 //! / `history_length`) — never the arena, never the network. `location.hash` /
 //! `location.search` setters and `history.pushState`/`replaceState` update the
-//! in-memory `Url`; everything navigational (`assign`/`reload`/`back`/...) is an
-//! inert no-op (no real navigation in a one-shot render).
+//! in-memory `Url`; everything navigational (`href =`/`assign`/`reload`/`back`/...)
+//! only queues a [`HostRequest`] for the embedder (E81-M2) — dropped by a
+//! one-shot render.
 
 use boa_engine::object::{FunctionObjectBuilder, ObjectInitializer};
 use boa_engine::property::Attribute;
-use boa_engine::{js_string, Context, JsObject, JsResult, JsString, JsValue, NativeFunction};
+use boa_engine::{
+    js_string, Context, JsNativeError, JsObject, JsResult, JsString, JsValue, NativeFunction,
+};
 use starfish_net::Url;
 
 use super::DomState;
+use crate::HostRequest;
+
+/// E81-M2: queue a request for the embedder (acted on after the script turn).
+pub(crate) fn request(ctx: &mut Context, r: HostRequest) {
+    if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
+        state.requests.borrow_mut().push(r);
+    }
+}
+
+/// E81-M2: `location.href = url` / `assign(url)` / `replace(url)` — resolve
+/// against the current URL and queue `Navigate`; an unparsable URL throws.
+pub(crate) fn navigate(ctx: &mut Context, args: &[JsValue]) -> JsResult<JsValue> {
+    let rel = match args.first() {
+        Some(v) => v.to_string(ctx)?.to_std_string_escaped(),
+        None => String::new(),
+    };
+    let url = current_url(ctx)
+        .join(&rel)
+        .map_err(|e| JsNativeError::typ().with_message(format!("Invalid URL: {e}")))?;
+    request(ctx, HostRequest::Navigate(url));
+    Ok(JsValue::undefined())
+}
 
 /// Read the current navigation `Url` from `DomState` (clone). Falls back to a
 /// dummy `about:blank` if state is somehow missing (never panics).
@@ -45,11 +70,22 @@ fn with_url_mut(ctx: &mut Context, f: impl FnOnce(&mut Url)) {
 }
 
 /// Build the `location` object: read accessors over the current `Url`, settable
-/// `hash`/`search`, and inert `assign`/`replace`/`reload`/`toString`.
+/// `href`/`hash`/`search`, request-queuing `assign`/`replace`/`reload`, `toString`.
 pub(crate) fn build_location(ctx: &mut Context) -> JsObject {
     let mut init = ObjectInitializer::new(ctx);
 
-    loc_getter(&mut init, "href", |u| u.as_str().to_string());
+    // E81-M2: `href` is settable → `Navigate`.
+    let realm = init.context().realm().clone();
+    let href_getter = NativeFunction::from_fn_ptr(|_t, _a, ctx| {
+        Ok(JsString::from(current_url(ctx).as_str()).into())
+    });
+    let href_setter = NativeFunction::from_fn_ptr(|_t, args, ctx| navigate(ctx, args));
+    init.accessor(
+        js_string!("href"),
+        Some(FunctionObjectBuilder::new(&realm, href_getter).build()),
+        Some(FunctionObjectBuilder::new(&realm, href_setter).build()),
+        Attribute::all(),
+    );
     loc_getter(&mut init, "protocol", |u| format!("{}:", u.scheme()));
     loc_getter(&mut init, "host", |u| match u.port() {
         Some(p) => format!("{}:{}", u.host_str().unwrap_or(""), p),
@@ -85,6 +121,8 @@ pub(crate) fn build_location(ctx: &mut Context) -> JsObject {
             with_url_mut(ctx, |u| {
                 u.set_fragment(if frag.is_empty() { None } else { Some(frag) });
             });
+            let url = current_url(ctx);
+            request(ctx, HostRequest::Navigate(url)); // E81-M2
         },
     );
     settable(
@@ -102,13 +140,21 @@ pub(crate) fn build_location(ctx: &mut Context) -> JsObject {
         },
     );
 
-    for name in ["assign", "replace", "reload"] {
+    for name in ["assign", "replace"] {
         init.function(
-            NativeFunction::from_fn_ptr(|_t, _a, _ctx| Ok(JsValue::undefined())),
+            NativeFunction::from_fn_ptr(|_t, args, ctx| navigate(ctx, args)),
             js_string!(name),
             1,
         );
     }
+    init.function(
+        NativeFunction::from_fn_ptr(|_t, _a, ctx| {
+            request(ctx, HostRequest::Reload);
+            Ok(JsValue::undefined())
+        }),
+        js_string!("reload"),
+        0,
+    );
     init.function(
         NativeFunction::from_fn_ptr(|_t, _a, ctx| {
             Ok(JsString::from(current_url(ctx).as_str()).into())
@@ -177,8 +223,19 @@ fn push_state(ctx: &mut Context, args: &[JsValue], bump_length: bool) -> JsResul
     Ok(JsValue::undefined())
 }
 
+/// E81-M2: `history.go(n)` → `HistoryGo(n)`; a zero delta is a reload.
+fn history_go(ctx: &mut Context, n: i32) -> JsResult<JsValue> {
+    let r = if n == 0 {
+        HostRequest::Reload
+    } else {
+        HostRequest::HistoryGo(n)
+    };
+    request(ctx, r);
+    Ok(JsValue::undefined())
+}
+
 /// Build the `history` object: `pushState`/`replaceState`, `state`/`length`
-/// getters, and inert `back`/`forward`/`go`.
+/// getters, and request-queuing `back`/`forward`/`go` (E81-M2).
 pub(crate) fn build_history(ctx: &mut Context) -> JsObject {
     let mut init = ObjectInitializer::new(ctx);
 
@@ -192,13 +249,27 @@ pub(crate) fn build_history(ctx: &mut Context) -> JsObject {
         js_string!("replaceState"),
         3,
     );
-    for name in ["back", "forward", "go"] {
-        init.function(
-            NativeFunction::from_fn_ptr(|_t, _a, _ctx| Ok(JsValue::undefined())),
-            js_string!(name),
-            0,
-        );
-    }
+    init.function(
+        NativeFunction::from_fn_ptr(|_t, _a, ctx| history_go(ctx, -1)),
+        js_string!("back"),
+        0,
+    );
+    init.function(
+        NativeFunction::from_fn_ptr(|_t, _a, ctx| history_go(ctx, 1)),
+        js_string!("forward"),
+        0,
+    );
+    init.function(
+        NativeFunction::from_fn_ptr(|_t, args, ctx| {
+            let n = match args.first() {
+                Some(v) => v.to_i32(ctx)?,
+                None => 0,
+            };
+            history_go(ctx, n)
+        }),
+        js_string!("go"),
+        1,
+    );
 
     let realm = init.context().realm().clone();
     let state_getter = NativeFunction::from_copy_closure(|_t, _a, ctx| {

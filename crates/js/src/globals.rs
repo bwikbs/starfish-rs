@@ -110,7 +110,25 @@ pub(crate) fn install(
 
     // E19-M3: location / history (reflect DomState.current_url etc.) + matchMedia.
     let location = crate::dom::navigation::build_location(ctx);
-    let _ = ctx.register_global_property(js_string!("location"), location, Attribute::all());
+    // E81-M2: an accessor, so `location = 'x'` / `window.location = 'x'`
+    // navigates instead of replacing the object.
+    let realm = ctx.realm().clone();
+    let get = NativeFunction::from_copy_closure_with_captures(
+        |_t, _a, location, _ctx| Ok(location.clone().into()),
+        location,
+    );
+    let set = NativeFunction::from_fn_ptr(|_t, args, ctx| {
+        crate::dom::navigation::navigate(ctx, args)
+    });
+    let _ = ctx.global_object().define_property_or_throw(
+        js_string!("location"),
+        boa_engine::property::PropertyDescriptor::builder()
+            .get(FunctionObjectBuilder::new(&realm, get).build())
+            .set(FunctionObjectBuilder::new(&realm, set).build())
+            .enumerable(true)
+            .configurable(true),
+        ctx,
+    );
     let history = crate::dom::navigation::build_history(ctx);
     let _ = ctx.register_global_property(js_string!("history"), history, Attribute::all());
     let _ = ctx.register_global_callable(

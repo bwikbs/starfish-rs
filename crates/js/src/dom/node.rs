@@ -13,6 +13,8 @@ use super::select::{matches_selector, parse_selector_list};
 use super::{accessor, method, wrap_node, wrap_opt, NodeHandle};
 
 pub(crate) fn init(class: &mut ClassBuilder<'_>) {
+    method(class, "focus", 0, focus); // E81-M2
+    method(class, "blur", 0, blur); // E81-M2
     // Read accessors (re-resolve against the live tree each access).
     accessor(class, "nodeName", get_node_name, None);
     accessor(class, "tagName", get_tag_name, None);
@@ -1727,6 +1729,25 @@ fn insert_adjacent_text(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> 
     };
     if let Some((p, new_id)) = inserted {
         super::observer::record_childlist(ctx, p, vec![new_id], Vec::new());
+    }
+    Ok(JsValue::undefined())
+}
+
+/// E81-M2: `el.focus()` queues a focus request for the embedder.
+// shortcut: focus (and `document.activeElement`) only changes after the script
+// turn, when the embedder acts and writes `Interaction` back; browsers update it
+// synchronously. Upgrade if a page reads `activeElement` right after `focus()`.
+fn focus(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    super::navigation::request(ctx, crate::HostRequest::Focus(Some(h.id)));
+    Ok(JsValue::undefined())
+}
+
+/// E81-M2: `el.blur()` — a request only when `el` is the focused element.
+fn blur(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    if h.shared.borrow().interaction().focus == Some(h.id) {
+        super::navigation::request(ctx, crate::HostRequest::Focus(None));
     }
     Ok(JsValue::undefined())
 }

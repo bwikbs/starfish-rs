@@ -356,7 +356,13 @@ impl ScriptSession {
     /// Drain what scripts asked the embedder to do since the last call, in
     /// request order (E81).
     pub fn take_requests(&mut self) -> Vec<HostRequest> {
-        Vec::new() // E81-M2
+        let Some(ctx) = self.ctx.as_ref() else {
+            return Vec::new();
+        };
+        match ctx.realm().host_defined().get::<dom::DomState>() {
+            Some(state) => state.requests.take(),
+            None => Vec::new(),
+        }
     }
 
     /// Tear down: clear the loader pointer, drop the context, return the final
@@ -4468,4 +4474,138 @@ el.remove();\
         s.advance(16.0);
         assert_eq!(texts(&s.dispatch_event(b, "click").console), ["266"]);
     }
+    // --- E81-M2: script -> shell requests ---
+
+    fn http_session(html: &str) -> (ScriptSession, ScriptOutcome) {
+        let base = Url::parse("http://example.com/dir/a.html").unwrap();
+        let doc = starfish_html::parse(html);
+        ScriptSession::start(doc, &base, Rc::new(LocalLoader), Rc::new(Vec::new()), 800.0)
+    }
+
+    fn nav(url: &str) -> HostRequest {
+        HostRequest::Navigate(Url::parse(url).unwrap())
+    }
+
+    #[test]
+    fn requests_location_navigation_resolves_against_base() {
+        let (mut s, load) = http_session(
+            "<script>location.href = 'b.html'; location.assign('/c'); \
+             location.replace('http://o.test/d'); location.reload(); \
+             console.log(location.href);</script>",
+        );
+        assert!(load.errors.is_empty(), "{:?}", load.errors);
+        // Nothing is acted on here: the getter still reports the old URL.
+        assert_eq!(texts(&load.console), ["http://example.com/dir/a.html"]);
+        assert_eq!(
+            s.take_requests(),
+            [
+                nav("http://example.com/dir/b.html"),
+                nav("http://example.com/c"),
+                nav("http://o.test/d"),
+                HostRequest::Reload,
+            ]
+        );
+        assert!(s.take_requests().is_empty()); // drained
+    }
+
+    #[test]
+    fn requests_location_assignment_and_hash() {
+        let (mut s, load) = http_session(
+            "<script>location = 'l'; window.location = 'w'; document.location = 'd'; \
+             location.hash = '#x'; \
+             console.log(typeof location.assign, document.location === location);</script>",
+        );
+        assert!(load.errors.is_empty(), "{:?}", load.errors);
+        assert_eq!(texts(&load.console), ["function true"]);
+        assert_eq!(
+            s.take_requests(),
+            [
+                nav("http://example.com/dir/l"),
+                nav("http://example.com/dir/w"),
+                nav("http://example.com/dir/d"),
+                nav("http://example.com/dir/a.html#x"),
+            ]
+        );
+    }
+
+    #[test]
+    fn requests_invalid_url_throws_and_queues_nothing() {
+        let (mut s, load) = http_session(
+            "<script>try { location.href = 'http://['; } catch (e) { \
+             console.log(e instanceof TypeError); } location.assign('http://[');</script>",
+        );
+        assert_eq!(texts(&load.console), ["true"]);
+        assert_eq!(load.errors.len(), 1);
+        assert!(s.take_requests().is_empty());
+    }
+
+    #[test]
+    fn requests_history() {
+        let (mut s, load) = http_session(
+            "<script>history.back(); history.forward(); history.go(-2); \
+             history.go(0); history.go();</script>",
+        );
+        assert!(load.errors.is_empty(), "{:?}", load.errors);
+        assert_eq!(
+            s.take_requests(),
+            [
+                HostRequest::HistoryGo(-1),
+                HostRequest::HistoryGo(1),
+                HostRequest::HistoryGo(-2),
+                HostRequest::Reload,
+                HostRequest::Reload,
+            ]
+        );
+    }
+
+    #[test]
+    fn requests_focus_blur_and_active_element() {
+        let (mut s, load) = http_session(
+            "<body><input id=a><input id=b><script>\
+             var a = document.getElementById('a'), b = document.getElementById('b');\
+             console.log(document.activeElement === document.body, document.hasFocus());\
+             a.blur(); a.focus();\
+             console.log(document.activeElement === document.body);\
+             b.addEventListener('click', function(){ \
+             console.log(document.activeElement === a); b.blur(); a.blur(); });</script>",
+        );
+        assert!(load.errors.is_empty(), "{:?}", load.errors);
+        // blur() on a non-focused element queues nothing; focus() does not
+        // itself move focus.
+        assert_eq!(texts(&load.console), ["true true", "true"]);
+        let (a, b) = (by_id(&s.document(), "a"), by_id(&s.document(), "b"));
+        assert_eq!(s.take_requests(), [HostRequest::Focus(Some(a))]);
+        // The embedder acts on it and writes the state back.
+        s.document_mut().set_interaction(starfish_dom::Interaction {
+            focus: Some(a),
+            ..Default::default()
+        });
+        assert_eq!(texts(&s.dispatch_event(b, "click").console), ["true"]);
+        assert_eq!(s.take_requests(), [HostRequest::Focus(None)]);
+    }
+
+    #[test]
+    fn requests_from_a_click_handler_show_up_after_dispatch() {
+        let (mut s, _) =
+            http_session("<button id=b onclick=\"location.href='next.html'\">x</button>");
+        assert!(s.take_requests().is_empty());
+        let b = by_id(&s.document(), "b");
+        s.dispatch_event(b, "click");
+        assert_eq!(s.take_requests(), [nav("http://example.com/dir/next.html")]);
+        assert!(s.take_requests().is_empty());
+    }
+
+    #[test]
+    fn requests_script_free_session_and_one_shot_run() {
+        let (mut s, _) = http_session("<p>hi</p>");
+        assert!(s.ctx.is_none() && s.take_requests().is_empty());
+        // One-shot: the requests are dropped, the document is what it was.
+        let html = "<p id=p>a</p><script>location.href='x'; history.back(); \
+             document.getElementById('p').focus();</script>";
+        let before = starfish_html::parse(html);
+        let (doc, out) = run(html);
+        assert!(out.errors.is_empty(), "{:?}", out.errors);
+        assert_eq!(doc.serialize(doc.root()), before.serialize(before.root()));
+    }
+
 }

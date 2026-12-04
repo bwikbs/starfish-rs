@@ -33,6 +33,27 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
     method(class, "createNodeIterator", 1, create_node_iterator); // E52-M2
     method(class, "createTreeWalker", 1, create_tree_walker); // E52-M2
     method(class, "createRange", 0, create_range); // E57-M3
+    accessor(class, "activeElement", get_active_element, None); // E81-M2
+    method(class, "hasFocus", 0, |_t, _a, _ctx| Ok(true.into())); // E81-M2
+    accessor(class, "location", get_location, Some(set_location)); // E81-M2
+}
+
+/// E81-M2: `document.activeElement` — the embedder-written focus, else `body`.
+fn get_active_element(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let focus = NodeHandle::from_this(this)?.shared.borrow().interaction().focus;
+    match focus {
+        Some(id) => wrap_opt(Some(id), ctx),
+        None => get_body(this, _a, ctx),
+    }
+}
+
+/// E81-M2: `document.location` aliases the global `location`.
+fn get_location(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    ctx.global_object().get(boa_engine::js_string!("location"), ctx)
+}
+
+fn set_location(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    super::navigation::navigate(ctx, args)
 }
 
 /// E57-M3: `document.createRange()`.

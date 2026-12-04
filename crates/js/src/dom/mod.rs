@@ -201,6 +201,11 @@ pub(crate) struct DomState {
     /// `event::dispatch_from_host` (which clears it first).
     #[unsafe_ignore_trace]
     pub event_errors: RefCell<Vec<String>>,
+
+    /// E81-M2: what scripts asked the embedder to do, in call order; drained by
+    /// `ScriptSession::take_requests`. Never acted on in this crate.
+    #[unsafe_ignore_trace]
+    pub requests: RefCell<Vec<crate::HostRequest>>,
 }
 
 /// The loader + base for a synchronous `fetch`/XHR call.
@@ -385,6 +390,7 @@ pub(crate) fn install(
         ranges: boa_gc::GcRefCell::new(range::RangeRegistry::default()), // E57-M3
         custom_validity: RefCell::new(HashMap::new()), // E58-M3
         event_errors: RefCell::new(Vec::new()),
+        requests: RefCell::new(Vec::new()), // E81-M2
     });
     ctx.register_global_class::<observer::MutationObserver>()?;
     ctx.register_global_class::<observer::ResizeObserver>()?; // E43-M1
