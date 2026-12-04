@@ -1,0 +1,16 @@
+<!doctype html>
+<title>E77 — interaction states</title>
+<style>
+  body { font: 16px sans-serif; margin: 24px; }
+  .card { padding: 16px; margin: 12px 0; background: #eef; border: 2px solid #99c; }
+  .card:hover { background: #fe9; border-color: #c80; }
+  .card:active { background: #f96; }
+  a:focus { outline: 3px solid #06c; }
+  .box:focus-within { background: #dfd; }
+  :target { background: #fdd; }
+</style>
+<div class="card">Hover me (and hold the button for :active)</div>
+<div class="card box">Click the link to focus it: <a href="#end">jump to #end</a></div>
+<div style="height: 900px"></div>
+<h2 id="end">The :target</h2>
+<p><a href="#top">back to top</a></p>

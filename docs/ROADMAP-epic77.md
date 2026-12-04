@@ -15,7 +15,7 @@ touch disjoint files and run in parallel; M5 integrates and verifies.
 | **E77-M2** | **Selectors**: parse `:hover`, `:active`, `:focus`, `:focus-visible`, `:focus-within`, `:target`; match them against `Document::interaction()` (`:hover`/`:active` also match ancestors of the state element; `:focus-within` matches the focused element and its ancestors). With the default (empty) state nothing matches → renders byte-identical. | `css`, `style` | each pseudo-class matches exactly the expected elements (tested) | ✅ |
 | **E77-M3** | **Shell state tracking**: the window derives hover (element under the pointer), active (while the button is held), focus (click → `focusable_ancestor`; click elsewhere clears) and target (current URL fragment), and re-renders when the state changes. | `cli` | pure `node_at` hit-test unit-tested; state changes trigger a re-render | ✅ |
 | **E77-M4** | **Decoded-image cache**: `Page` keeps decoded images across renders (keyed by resolved URL), so resize / hover / animation frames stop re-decoding every image. | `paint` | a second `render` decodes nothing (tested); pixels byte-identical | ✅ |
-| **E77-M5** | **Integration**: end-to-end check (a `:hover` rule changes pixels through `Page::set_interaction` + `render`), example page. | `paint`, docs | hover render differs from idle render (tested) | ⬜ |
+| **E77-M5** | **Integration**: end-to-end check (a `:hover` rule changes pixels through `Page::set_interaction` + `render`), example page. | `paint`, docs | hover render differs from idle render (tested) | ✅ |
 
 ## Non-goals (deferred)
 

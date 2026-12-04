@@ -104,7 +104,8 @@ pub fn drag_scroll(mouse_y: f32, grab_offset: f32, page_h: u32, win_h: usize) ->
 pub trait Doc {
     /// Paint for a viewport width at a number of seconds since the load.
     fn render(&self, width: f32, seconds: f32) -> (Pixmap, PageInfo);
-    fn set_interaction(&mut self, i: Interaction);
+    /// Returns whether a re-render can look different.
+    fn set_interaction(&mut self, i: Interaction) -> bool;
     fn focusable_ancestor(&self, node: NodeId) -> Option<NodeId>;
     fn fragment_target(&self, fragment: &str) -> Option<NodeId>;
 }
@@ -242,12 +243,12 @@ pub fn run<D: Doc>(
         // shortcut: a width change or animation frame redoes style → layout →
         // paint for the whole page synchronously; upgrade to incremental
         // relayout/repaint (+ resize debounce) when it lags.
-        // shortcut: every hover/active/focus/target change also re-renders the
-        // whole page; upgrade to re-rendering only when a rule depends on the
-        // changed state (or to incremental restyle).
-        let restyle = state != applied;
-        if restyle {
-            doc.set_interaction(state);
+        // shortcut: on a page with state-dependent rules every hover/active/
+        // focus/target change re-renders the whole page; upgrade to
+        // incremental restyle when pointer movement lags.
+        let mut restyle = false;
+        if state != applied {
+            restyle = doc.set_interaction(state);
             applied = state;
         }
         if w != rendered_w || info.animated || restyle {

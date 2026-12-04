@@ -191,8 +191,8 @@ impl window::Doc for WindowDoc {
     fn render(&self, width: f32, seconds: f32) -> (Pixmap, PageInfo) {
         self.page.render(width, self.at_seconds + seconds)
     }
-    fn set_interaction(&mut self, i: Interaction) {
-        self.page.set_interaction(i);
+    fn set_interaction(&mut self, i: Interaction) -> bool {
+        self.page.set_interaction(i)
     }
     fn focusable_ancestor(&self, node: NodeId) -> Option<NodeId> {
         self.page.focusable_ancestor(node)

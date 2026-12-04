@@ -477,6 +477,8 @@ pub struct Page<'a> {
     prefs: MediaPrefs,
     /// Images decoded by earlier renders (E77-M4); `render` is `&self`.
     images: std::cell::RefCell<image_store::ImageCache>,
+    /// Some author rule uses `:hover`/`:active`/`:focus*`/`:target` (E77-M5).
+    dynamic: bool,
 }
 
 impl<'a> Page<'a> {
@@ -516,6 +518,12 @@ impl<'a> Page<'a> {
         // measurer and paint both resolve them (measure == paint).
         load_font_faces(&author, base, loader, &mut fonts);
 
+        // shortcut: detected from the sheets' Debug text (PseudoClass variant
+        // names) — may over-report (costing only a redundant render), never
+        // under-reports; walk the selectors if this load-time format shows up.
+        let dbg = format!("{author:?}");
+        let dynamic = ["Hover", "Active", "Focus", "Target"].iter().any(|v| dbg.contains(v));
+
         Page {
             doc,
             pre_doc,
@@ -525,13 +533,17 @@ impl<'a> Page<'a> {
             loader: boxed,
             prefs,
             images: Default::default(),
+            dynamic,
         }
     }
 
     /// Set the user-interaction state the next `render` styles against
     /// (`:hover`/`:active`/`:focus`/`:target`) (E77-M1).
-    pub fn set_interaction(&mut self, i: Interaction) {
+    /// Returns whether the page has rules that depend on that state, i.e.
+    /// whether a re-render can look different (E77-M5).
+    pub fn set_interaction(&mut self, i: Interaction) -> bool {
         self.doc.set_interaction(i);
+        self.dynamic
     }
 
     /// The element a click on `node` focuses: the nearest self-or-ancestor
@@ -3280,6 +3292,33 @@ mod tests {
         assert!(page.fragment_target("s").is_some());
         assert_eq!(page.fragment_target("nope"), None);
         assert_eq!(page.fragment_target(""), None);
+    }
+
+    // E77-M5: end to end — a `:hover` rule repaints through set_interaction.
+    #[test]
+    fn page_hover_changes_pixels() {
+        let base = Url::parse("http://example.com/").unwrap();
+        let load = |html| Page::load(html, &base, 200.0, &LocalLoader, MediaPrefs::default());
+        let mut page = load(
+            "<html><head><style>#b{width:50px;height:50px;background:blue}\
+             #b:hover{background:red}</style></head><body><div id='b'></div></body></html>",
+        );
+        let (idle, info) = page.render(200.0, 0.0);
+        let b = page.fragment_target("b").unwrap();
+        assert!(info.hit.iter().any(|(_, n)| *n == b));
+        let hover = Interaction {
+            hover: Some(b),
+            ..Default::default()
+        };
+        assert!(page.set_interaction(hover));
+        let (hovered, _) = page.render(200.0, 0.0);
+        assert_ne!(idle.data(), hovered.data());
+        assert!(page.set_interaction(Interaction::default()));
+        assert_eq!(idle.data(), page.render(200.0, 0.0).0.data());
+
+        // No state-dependent rule → the shell is told not to bother re-rendering.
+        let mut plain = load("<html><body><div id='b'>x</div></body></html>");
+        assert!(!plain.set_interaction(hover));
     }
 
     #[test]
