@@ -60,7 +60,15 @@ fn run_cmds(
     // Layer stack: pushed layers are transparent full-size pixmaps; all draws
     // target the top of the stack (or `base` if empty). Each entry records how
     // it pops — by opacity (E2-M5 §4.3) or by a transform matrix (E5-M3 §4).
-    let mut stack: Vec<(Pixmap, LayerPop)> = Vec::new();
+    // E90-M6: … and the pixel area drawn into it so far. A pop composites only
+    // that area, clears it, and hands the pixmap back to `pool` (kept fully
+    // transparent), so a page of clip boxes no longer allocates and composites
+    // a full-page pixmap per box. Draws are unchanged: output is byte-identical.
+    let mut stack: Vec<(Pixmap, LayerPop, Px)> = Vec::new();
+    let mut pool: Vec<Pixmap> = Vec::new();
+    // E90-M6: one full-size mask reused by every clip pop (see `clip_mask`).
+    let mut mask_slot: Option<Mask> = None;
+    let canvas: Px = [0, 0, width as i32, height as i32];
 
     for cmd in cmds {
         match cmd {
@@ -70,7 +78,7 @@ fn run_cmds(
                 blend,
                 mask,
             } => {
-                if let Some(layer) = Pixmap::new(width, height) {
+                if let Some(layer) = take_layer(&mut pool, width, height) {
                     stack.push((
                         layer,
                         LayerPop::Layer {
@@ -79,52 +87,58 @@ fn run_cmds(
                             blend: *blend,
                             mask: mask.clone(),
                         },
+                        PX_EMPTY,
                     ));
                 }
             }
             PaintCmd::ApplyBackdropFilter { rect, filter } => {
-                let target = stack.last_mut().map(|(p, _)| p).unwrap_or(&mut *base);
+                let (target, drawn) = draw_target(&mut stack, base);
                 apply_backdrop_filter(target, rect, filter);
+                mark_drawn(drawn, rect_px(rect));
             }
             PaintCmd::PushTransform { matrix } => {
-                if let Some(layer) = Pixmap::new(width, height) {
-                    stack.push((layer, LayerPop::Transform(*matrix)));
+                if let Some(layer) = take_layer(&mut pool, width, height) {
+                    stack.push((layer, LayerPop::Transform(*matrix), PX_EMPTY));
                 }
             }
             PaintCmd::PushBgGroup => {
-                if let Some(layer) = Pixmap::new(width, height) {
-                    stack.push((layer, LayerPop::BgGroup));
+                if let Some(layer) = take_layer(&mut pool, width, height) {
+                    stack.push((layer, LayerPop::BgGroup, PX_EMPTY));
                 }
             }
             // E47-M2: `background-clip: text` — the bracketed background draws into
             // an offscreen layer, masked by the glyph coverage on pop.
             PaintCmd::PushTextClip { glyphs } => {
-                if let Some(layer) = Pixmap::new(width, height) {
-                    stack.push((layer, LayerPop::TextClip(glyphs.clone())));
+                if let Some(layer) = take_layer(&mut pool, width, height) {
+                    stack.push((layer, LayerPop::TextClip(glyphs.clone()), PX_EMPTY));
                 }
             }
             PaintCmd::PushClip { rect, radius } => {
-                if let Some(layer) = Pixmap::new(width, height) {
-                    stack.push((layer, LayerPop::Clip(*rect, *radius)));
+                if let Some(layer) = take_layer(&mut pool, width, height) {
+                    stack.push((layer, LayerPop::Clip(*rect, *radius), PX_EMPTY));
                 }
             }
             PaintCmd::PushClipPath { shape, border_box } => {
-                if let Some(layer) = Pixmap::new(width, height) {
-                    stack.push((layer, LayerPop::ClipPath(shape.clone(), *border_box)));
+                if let Some(layer) = take_layer(&mut pool, width, height) {
+                    stack.push((
+                        layer,
+                        LayerPop::ClipPath(shape.clone(), *border_box),
+                        PX_EMPTY,
+                    ));
                 }
             }
             // E38-M3: SVG `clip-path` — push a layer; on pop, mask it by the
             // union of the clipPath child shapes.
             PaintCmd::PushSvgClip { geoms } => {
-                if let Some(layer) = Pixmap::new(width, height) {
-                    stack.push((layer, LayerPop::SvgClip(geoms.clone())));
+                if let Some(layer) = take_layer(&mut pool, width, height) {
+                    stack.push((layer, LayerPop::SvgClip(geoms.clone()), PX_EMPTY));
                 }
             }
             // E55-M3: SVG `mask` — push a layer; on pop, multiply it by the
             // luminance × alpha of the mask content commands.
             PaintCmd::PushSvgMask { mask_cmds } => {
-                if let Some(layer) = Pixmap::new(width, height) {
-                    stack.push((layer, LayerPop::SvgMask(mask_cmds.clone())));
+                if let Some(layer) = take_layer(&mut pool, width, height) {
+                    stack.push((layer, LayerPop::SvgMask(mask_cmds.clone()), PX_EMPTY));
                 }
             }
             PaintCmd::PopLayer
@@ -132,49 +146,255 @@ fn run_cmds(
             | PaintCmd::PopBgGroup
             | PaintCmd::PopTextClip
             | PaintCmd::PopClip => {
-                if let Some((mut layer, pop)) = stack.pop() {
-                    let dst = stack.last_mut().map(|(p, _)| p).unwrap_or(&mut *base);
-                    match pop {
+                if let Some((mut layer, pop, drawn)) = stack.pop() {
+                    let (dst, dst_drawn) = draw_target(&mut stack, base);
+                    // E90-M6: the layer is transparent outside `d`, so every
+                    // composite below reads only `d` (or its clip / filter
+                    // area) and reports the `dst` area it can change.
+                    let d = px_meet(drawn, canvas);
+                    let (out, used) = match pop {
                         LayerPop::Layer {
                             opacity,
                             filter,
                             blend,
                             mask,
                         } => {
-                            apply_filters(&mut layer, &filter);
-                            if let Some(mb) = &mask {
-                                apply_mask(&mut layer, mb, images);
+                            let fr = px_meet(px_grow(d, filter_outset(&filter)), canvas);
+                            if blend != BlendMode::Normal || mask.is_some() {
+                                // shortcut: blend / mask layers still filter and
+                                // composite the whole page, bound them if they
+                                // show up in profiles (blend(0, d) == d for every
+                                // mode needs checking; the mask source renders
+                                // in page coordinates).
+                                apply_filters(&mut layer, &filter);
+                                if let Some(mb) = &mask {
+                                    apply_mask(&mut layer, mb, images);
+                                }
+                                composite_layer(dst, &layer, 0, 0, opacity, blend);
+                            } else if let Some(mut sub) = px_sub(&layer, fr) {
+                                // `fr` leaves every filter its full reach, so the
+                                // filtered sub-rect equals that part of the page.
+                                apply_filters(&mut sub, &filter);
+                                composite_layer(dst, &sub, fr[0], fr[1], opacity, blend);
                             }
-                            composite_layer(dst, &layer, opacity, blend);
+                            (fr, fr)
                         }
-                        LayerPop::Transform(m) => composite_transform_layer(dst, &layer, m),
+                        LayerPop::Transform(m) => (composite_transform_layer(dst, &layer, m, d), d),
                         // The bg group is composited source-over (isolation): the
                         // inter-layer blending already happened inside the group.
-                        LayerPop::BgGroup => composite_layer(dst, &layer, 1.0, BlendMode::Normal),
-                        LayerPop::Clip(rect, radius) => {
-                            composite_clip_layer(dst, &layer, &rect, &radius, width, height)
+                        LayerPop::BgGroup => {
+                            if let Some(sub) = px_sub(&layer, d) {
+                                composite_layer(dst, &sub, d[0], d[1], 1.0, BlendMode::Normal);
+                            }
+                            (d, d)
                         }
-                        LayerPop::ClipPath(shape, bbox) => {
-                            composite_clip_path_layer(dst, &layer, &shape, &bbox, width, height)
-                        }
-                        LayerPop::SvgClip(geoms) => {
-                            composite_svg_clip_layer(dst, &layer, &geoms, width, height)
-                        }
-                        LayerPop::TextClip(glyphs) => {
-                            composite_text_clip_layer(dst, &mut layer, &glyphs, fonts)
-                        }
-                        LayerPop::SvgMask(mask_cmds) => composite_svg_mask_layer(
-                            dst, &mut layer, &mask_cmds, width, height, fonts, images,
+                        LayerPop::Clip(rect, radius) => (
+                            composite_clip_layer(dst, &layer, &rect, &radius, d, &mut mask_slot),
+                            d,
                         ),
-                    }
+                        LayerPop::ClipPath(shape, bbox) => (
+                            composite_clip_path_layer(
+                                dst,
+                                &layer,
+                                &shape,
+                                &bbox,
+                                d,
+                                &mut mask_slot,
+                            ),
+                            d,
+                        ),
+                        LayerPop::SvgClip(geoms) => (
+                            composite_svg_clip_layer(dst, &layer, &geoms, d, &mut mask_slot),
+                            d,
+                        ),
+                        LayerPop::TextClip(glyphs) => {
+                            (composite_text_clip_layer(dst, &layer, &glyphs, fonts, d), d)
+                        }
+                        LayerPop::SvgMask(mask_cmds) => (
+                            composite_svg_mask_layer(
+                                dst, &layer, &mask_cmds, width, height, fonts, images, d,
+                            ),
+                            d,
+                        ),
+                    };
+                    mark_drawn(dst_drawn, out);
+                    let stride = layer.width() as usize;
+                    clear_px(layer.data_mut(), stride, 4, used);
+                    #[cfg(test)]
+                    assert!(
+                        layer.data().iter().all(|&b| b == 0),
+                        "E90-M6: a layer was drawn outside its tracked area"
+                    );
+                    pool.push(layer);
                 }
             }
             other => {
-                let target = stack.last_mut().map(|(p, _)| p).unwrap_or(&mut *base);
-                draw_into(target, other, fonts, images);
+                let (target, drawn) = draw_target(&mut stack, base);
+                let area = draw_into(target, other, fonts, images);
+                mark_drawn(drawn, area);
             }
         }
     }
+}
+
+// --- E90-M6: bounded layers ---
+
+/// A pixel area `[left, top, right, bottom)`; empty when `left >= right` or
+/// `top >= bottom`.
+type Px = [i32; 4];
+const PX_EMPTY: Px = [0, 0, 0, 0];
+/// "Anywhere": what a non-finite geometry reports (callers clip to the canvas).
+const PX_ALL: Px = [i32::MIN, i32::MIN, i32::MAX, i32::MAX];
+
+fn px_empty(a: Px) -> bool {
+    a[0] >= a[2] || a[1] >= a[3]
+}
+
+fn px_union(a: Px, b: Px) -> Px {
+    if px_empty(a) {
+        return b;
+    }
+    if px_empty(b) {
+        return a;
+    }
+    [
+        a[0].min(b[0]),
+        a[1].min(b[1]),
+        a[2].max(b[2]),
+        a[3].max(b[3]),
+    ]
+}
+
+fn px_meet(a: Px, b: Px) -> Px {
+    [
+        a[0].max(b[0]),
+        a[1].max(b[1]),
+        a[2].min(b[2]),
+        a[3].min(b[3]),
+    ]
+}
+
+fn px_grow(a: Px, m: i32) -> Px {
+    if px_empty(a) {
+        return a;
+    }
+    [
+        a[0].saturating_sub(m),
+        a[1].saturating_sub(m),
+        a[2].saturating_add(m),
+        a[3].saturating_add(m),
+    ]
+}
+
+/// The whole pixels touched by the box `(x0, y0)–(x1, y1)`.
+fn px_of(x0: f32, y0: f32, x1: f32, y1: f32) -> Px {
+    if !(x0.is_finite() && y0.is_finite() && x1.is_finite() && y1.is_finite()) {
+        return PX_ALL;
+    }
+    [
+        x0.min(x1).floor() as i32,
+        y0.min(y1).floor() as i32,
+        x0.max(x1).ceil() as i32,
+        y0.max(y1).ceil() as i32,
+    ]
+}
+
+/// A layout rect's pixels plus 1px of anti-aliasing slack.
+fn rect_px(r: &Rect) -> Px {
+    px_of(
+        r.x - 1.0,
+        r.y - 1.0,
+        r.x + r.width.max(0.0) + 1.0,
+        r.y + r.height.max(0.0) + 1.0,
+    )
+}
+
+/// The box `(x0, y0)–(x1, y1)` mapped through `[a, b, c, d, e, f]`, plus 1px.
+fn map_px(m: &[f32; 6], x0: f32, y0: f32, x1: f32, y1: f32) -> Px {
+    let (mut l, mut t, mut r, mut b) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
+    for (x, y) in [(x0, y0), (x1, y0), (x0, y1), (x1, y1)] {
+        let (px, py) = (m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]);
+        if !(px.is_finite() && py.is_finite()) {
+            return PX_ALL;
+        }
+        (l, t, r, b) = (l.min(px), t.min(py), r.max(px), b.max(py));
+    }
+    px_grow(px_of(l, t, r, b), 1)
+}
+
+/// A copy of `pm`'s area `r` (`None` when empty).
+fn px_sub(pm: &Pixmap, r: Px) -> Option<Pixmap> {
+    tiny_skia::IntRect::from_ltrb(r[0], r[1], r[2], r[3]).and_then(|ir| pm.clone_rect(ir))
+}
+
+/// Zero the area `r` (inside the buffer) of a `stride`-px-wide, `bpp`-byte buffer.
+fn clear_px(data: &mut [u8], stride: usize, bpp: usize, r: Px) {
+    if px_empty(r) {
+        return;
+    }
+    for y in r[1] as usize..r[3] as usize {
+        data[(y * stride + r[0] as usize) * bpp..(y * stride + r[2] as usize) * bpp].fill(0);
+    }
+}
+
+/// A transparent full-size layer: a pooled one (kept transparent) or a new one.
+fn take_layer(pool: &mut Vec<Pixmap>, width: u32, height: u32) -> Option<Pixmap> {
+    pool.pop().or_else(|| Pixmap::new(width, height))
+}
+
+/// Where draws go: the top layer (with its drawn area) or `base`.
+fn draw_target<'a>(
+    stack: &'a mut [(Pixmap, LayerPop, Px)],
+    base: &'a mut Pixmap,
+) -> (&'a mut Pixmap, Option<&'a mut Px>) {
+    match stack.last_mut() {
+        Some((layer, _, drawn)) => (layer, Some(drawn)),
+        None => (base, None),
+    }
+}
+
+fn mark_drawn(drawn: Option<&mut Px>, area: Px) {
+    if let Some(d) = drawn {
+        *d = px_union(*d, area);
+    }
+}
+
+/// The reusable full-size clip mask with area `r` cleared. Each clip pop
+/// clears exactly the area its path can cover and reads nothing else, so the
+/// mask equals a fresh one wherever it is used.
+fn clip_mask(slot: &mut Option<Mask>, w: u32, h: u32, r: Px) -> Option<&mut Mask> {
+    if slot.is_none() {
+        *slot = Mask::new(w, h);
+    }
+    let mask = slot.as_mut()?;
+    clear_px(
+        mask.data_mut(),
+        w as usize,
+        1,
+        px_meet(r, [0, 0, w as i32, h as i32]),
+    );
+    Some(mask)
+}
+
+/// Box-blur radius for a blur length, as `apply_filters` / shadows derive it.
+fn blur_radius(blur: f32) -> i32 {
+    ((blur / 2.0).round() as i32).max(0)
+}
+
+/// How far `filter` can move a layer's pixels: 3 box-blur passes of radius r
+/// per blur; a drop-shadow's offset plus its blur. 1px slack each.
+fn filter_outset(filter: &[FilterFn]) -> i32 {
+    filter.iter().fold(0i32, |acc, f| {
+        let reach = match *f {
+            FilterFn::Blur(s) => blur_radius(s).saturating_mul(3).saturating_add(1),
+            FilterFn::DropShadow { dx, dy, blur, .. } => blur_radius(blur)
+                .saturating_mul(3)
+                .saturating_add(dx.abs().max(dy.abs()).ceil() as i32)
+                .saturating_add(2),
+            _ => 0,
+        };
+        acc.saturating_add(reach)
+    })
 }
 
 /// How a pushed layer is composited back when popped.
@@ -210,40 +430,63 @@ enum LayerPop {
     SvgMask(Vec<PaintCmd>),
 }
 
-/// Draw a single (non-layer) command into `pixmap`.
-fn draw_into(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb, images: &ImageStore) {
+/// Draw a single (non-layer) command into `pixmap`. E90-M6: returns the pixel
+/// area it can have changed (conservative; layers composite and clear only it).
+fn draw_into(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb, images: &ImageStore) -> Px {
     match cmd {
         PaintCmd::FillRect {
             rect,
             color,
             radius,
             blend,
-        } => fill_rect_rounded(pixmap, rect, *color, radius, *blend),
+        } => {
+            fill_rect_rounded(pixmap, rect, *color, radius, *blend);
+            rect_px(rect)
+        }
         PaintCmd::StrokeLine {
             from,
             to,
             width,
             color,
             style,
-        } => draw_stroke_line(pixmap, *from, *to, *width, *color, *style),
+        } => {
+            draw_stroke_line(pixmap, *from, *to, *width, *color, *style);
+            // Strokes / dots / double lines reach ≤ width/2 past the line.
+            let m = width + 1.0;
+            px_of(
+                from.0.min(to.0) - m,
+                from.1.min(to.1) - m,
+                from.0.max(to.0) + m,
+                from.1.max(to.1) + m,
+            )
+        }
         PaintCmd::GradientRect {
             rect,
             gradient,
             radius,
             blend,
-        } => fill_gradient(pixmap, rect, gradient, radius, *blend),
+        } => {
+            fill_gradient(pixmap, rect, gradient, radius, *blend);
+            rect_px(rect)
+        }
         PaintCmd::RadialRect {
             rect,
             gradient,
             radius,
             blend,
-        } => fill_radial(pixmap, rect, gradient, radius, *blend),
+        } => {
+            fill_radial(pixmap, rect, gradient, radius, *blend);
+            rect_px(rect)
+        }
         PaintCmd::ConicRect {
             rect,
             gradient,
             radius,
             blend,
-        } => fill_conic(pixmap, rect, gradient, radius, *blend),
+        } => {
+            fill_conic(pixmap, rect, gradient, radius, *blend);
+            rect_px(rect)
+        }
         PaintCmd::GlyphShadow { .. } => draw_glyph_shadow(pixmap, cmd, fonts),
         PaintCmd::FillRing {
             outer,
@@ -251,7 +494,10 @@ fn draw_into(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb, images: &Image
             inner,
             inner_radius,
             color,
-        } => fill_ring(pixmap, outer, outer_radius, inner, inner_radius, *color),
+        } => {
+            fill_ring(pixmap, outer, outer_radius, inner, inner_radius, *color);
+            rect_px(outer)
+        }
         PaintCmd::BoxShadow {
             rect,
             radius,
@@ -267,7 +513,10 @@ fn draw_into(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb, images: &Image
             src_crop,
             smooth,
             blend,
-        } => blit_image(pixmap, dest, src, src_crop, *smooth, *blend, images),
+        } => {
+            blit_image(pixmap, dest, src, src_crop, *smooth, *blend, images);
+            rect_px(dest)
+        }
         PaintCmd::SvgShape {
             geom,
             transform,
@@ -308,7 +557,7 @@ fn draw_into(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb, images: &Image
         | PaintCmd::PushSvgMask { .. }
         | PaintCmd::PushTextClip { .. }
         | PaintCmd::PopTextClip
-        | PaintCmd::PopClip => {} // handled by caller
+        | PaintCmd::PopClip => PX_EMPTY, // handled by caller
     }
 }
 
@@ -760,7 +1009,7 @@ fn conic_color_at(stops: &[(f32, Color)], turn: f32) -> Color {
 /// Render a text-shadow glyph layer (E16-M3): shape the run identically to
 /// `draw_glyph_run`, accumulate each glyph's coverage into a full-pixmap mask,
 /// blur it (if requested), then composite the shadow color through it.
-fn draw_glyph_shadow(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb) {
+fn draw_glyph_shadow(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb) -> Px {
     let PaintCmd::GlyphShadow {
         origin,
         text,
@@ -778,14 +1027,14 @@ fn draw_glyph_shadow(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb) {
         blur,
     } = cmd
     else {
-        return;
+        return PX_EMPTY;
     };
     if color.a == 0 {
-        return;
+        return PX_EMPTY;
     }
     let (pw, ph) = (pixmap.width(), pixmap.height());
     let Some(mut mask) = Mask::new(pw, ph) else {
-        return;
+        return PX_EMPTY;
     };
     let q = FontQuery {
         family,
@@ -802,21 +1051,36 @@ fn draw_glyph_shadow(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb) {
     let mut pen_x = origin.0;
     let glyphs = fonts.shape(text, &q);
     let mdata = mask.data_mut();
+    let mut area = PX_EMPTY;
     for g in glyphs.iter() {
         let bmp = fonts.rasterize_indexed_glyph(g.face, g.glyph_id, &q);
         if bmp.width > 0 && bmp.height > 0 {
             let gx = (pen_x + g.x_offset + bmp.left as f32).round() as i32;
             let gy = (baseline - g.y_offset - bmp.top as f32).round() as i32;
             accumulate_coverage(mdata, pw, ph, &bmp, gx, gy);
+            area = px_union(area, glyph_px(&bmp, gx, gy));
         }
         pen_x += g.x_advance;
     }
+    let mut r = 0;
     if *blur > 0.0 {
         let cap = pw.max(ph) as i32;
-        let r = ((*blur / 2.0).round() as i32).clamp(0, cap.max(1));
+        r = ((*blur / 2.0).round() as i32).clamp(0, cap.max(1));
         box_blur_mask(&mut mask, pw, ph, r);
     }
     composite_mask_color(pixmap, &mask, *color);
+    // 3 box-blur passes spread coverage ≤ 3r.
+    px_grow(area, 3 * r + 1)
+}
+
+/// E90-M6: the pixels a glyph bitmap blitted at `(gx, gy)` covers.
+fn glyph_px(g: &GlyphBitmap, gx: i32, gy: i32) -> Px {
+    [
+        gx,
+        gy,
+        gx.saturating_add(g.width as i32),
+        gy.saturating_add(g.height as i32),
+    ]
 }
 
 /// Accumulate a glyph coverage bitmap into the full-pixmap mask at `(gx, gy)`,
@@ -1018,10 +1282,19 @@ fn draw_svg_shape(
     join: SvgLineJoin,
     style: &SvgStrokeStyle,
     bbox: &Rect,
-) {
-    let Some(path) = svg_path(geom) else { return };
+) -> Px {
+    let Some(path) = svg_path(geom) else {
+        return PX_EMPTY;
+    };
     let m = transform;
     let t = Transform::from_row(m[0], m[1], m[2], m[3], m[4], m[5]);
+    // E90-M6: the path's box through `t`, grown by the furthest a stroke reaches
+    // (≤ width/2 · max(miter limit, √2), scaled by `t` unless non-scaling).
+    let b = path.bounds();
+    let scale = (m[0].abs() + m[1].abs() + m[2].abs() + m[3].abs()).max(1.0);
+    let reach = ((stroke_width.max(0.0) * style.miter_limit.max(2.0) * scale).ceil() as i32)
+        .saturating_add(1);
+    let area = px_grow(map_px(m, b.left(), b.top(), b.right(), b.bottom()), reach);
 
     let draw_fill = |pixmap: &mut Pixmap| {
         if let Some(paint) = svg_fill_paint(fill, bbox) {
@@ -1076,6 +1349,7 @@ fn draw_svg_shape(
         draw_fill(pixmap);
         draw_stroke(pixmap);
     }
+    area
 }
 
 /// Build a `Paint` for an SVG fill/stroke (E9-M3 §4.4): a solid color or a
@@ -1198,9 +1472,9 @@ fn draw_box_shadow(
     blur: f32,
     spread: f32,
     offset: (f32, f32),
-) {
+) -> Px {
     if color.a == 0 {
-        return;
+        return PX_EMPTY;
     }
     // Shadow rect: grow by spread on all sides, offset; corner radii += spread.
     let sr = Rect {
@@ -1210,7 +1484,7 @@ fn draw_box_shadow(
         height: rect.height + 2.0 * spread,
     };
     if sr.width <= 0.0 || sr.height <= 0.0 {
-        return;
+        return PX_EMPTY;
     }
     let srad = [
         (radius[0] + spread).max(0.0),
@@ -1219,22 +1493,25 @@ fn draw_box_shadow(
         (radius[3] + spread).max(0.0),
     ];
     let Some(path) = rounded_rect_path(&sr, &srad) else {
-        return;
+        return PX_EMPTY;
     };
     let Some(mut mask) = Mask::new(pixmap.width(), pixmap.height()) else {
-        return;
+        return PX_EMPTY;
     };
     mask.fill_path(&path, FillRule::Winding, true, Transform::identity());
+    let mut r = 0;
     if blur > 0.0 {
         // Clamp the blur radius: blurring further than the pixmap's largest
         // dimension can't change the (already-saturated) coverage, and an
         // unclamped huge `blur` (e.g. 99999999px) overflows the box-blur window
         // arithmetic. Bound `r` to the pixmap extent.
         let cap = pixmap.width().max(pixmap.height()) as i32;
-        let r = ((blur / 2.0).round() as i32).clamp(0, cap.max(1));
+        r = ((blur / 2.0).round() as i32).clamp(0, cap.max(1));
         box_blur_mask(&mut mask, pixmap.width(), pixmap.height(), r);
     }
     composite_mask_color(pixmap, &mask, color);
+    // 3 box-blur passes spread coverage ≤ 3r.
+    px_grow(rect_px(&sr), 3 * r)
 }
 
 /// 3-pass separable box blur over the mask's `u8` coverage (approximate
@@ -1388,13 +1665,18 @@ fn opacity_filter(pixmap: &mut Pixmap, o: f32) {
 /// mask, so nothing paints.
 fn composite_text_clip_layer(
     dst: &mut Pixmap,
-    layer: &mut Pixmap,
+    layer: &Pixmap,
     glyphs: &[TextClipGlyph],
     fonts: &FontDb,
-) {
-    let (pw, ph) = (layer.width(), layer.height());
+    d: Px,
+) -> Px {
+    // E90-M6: work on the drawn area `d` only (the layer is transparent elsewhere).
+    let Some(mut sub) = px_sub(layer, d) else {
+        return PX_EMPTY;
+    };
+    let (pw, ph) = (sub.width(), sub.height());
     let Some(mut mask) = Mask::new(pw, ph) else {
-        return;
+        return PX_EMPTY;
     };
     let mdata = mask.data_mut();
     for run in glyphs {
@@ -1416,20 +1698,22 @@ fn composite_text_clip_layer(
             if bmp.width > 0 && bmp.height > 0 {
                 let gx = (pen_x + g.x_offset + bmp.left as f32).round() as i32;
                 let gy = (baseline - g.y_offset - bmp.top as f32).round() as i32;
-                accumulate_coverage(mdata, pw, ph, &bmp, gx, gy);
+                let (sx, sy) = (gx.saturating_sub(d[0]), gy.saturating_sub(d[1]));
+                accumulate_coverage(mdata, pw, ph, &bmp, sx, sy);
             }
             pen_x += g.x_advance;
         }
     }
     // Snapshot the coverage, then multiply the layer's premultiplied bytes.
     let cov = mask.data().to_vec();
-    let buf = layer.data_mut();
+    let buf = sub.data_mut();
     for (px, &c) in buf.chunks_exact_mut(4).zip(cov.iter()) {
         for b in px.iter_mut() {
             *b = ((*b as u32 * c as u32) / 255) as u8;
         }
     }
-    composite_layer(dst, layer, 1.0, BlendMode::Normal);
+    composite_layer(dst, &sub, d[0], d[1], 1.0, BlendMode::Normal);
+    d
 }
 
 /// E55-M3: composite an SVG `mask`ed layer. Render the `<mask>`'s content
@@ -1438,23 +1722,34 @@ fn composite_text_clip_layer(
 /// by the scratch's per-pixel luminance × alpha (Rec.601 over the PREMULTIPLIED
 /// bytes, matching the CSS `MaskMode::Luminance` path in `apply_mask`). A white
 /// mask shape (full alpha, luma≈255) → fully visible; black or absent → hidden.
+#[allow(clippy::too_many_arguments)]
 fn composite_svg_mask_layer(
     dst: &mut Pixmap,
-    layer: &mut Pixmap,
+    layer: &Pixmap,
     mask_cmds: &[PaintCmd],
     width: u32,
     height: u32,
     fonts: &FontDb,
     images: &ImageStore,
-) {
+    d: Px,
+) -> Px {
+    // E90-M6: work on the drawn area `d` only (the layer is transparent elsewhere).
+    // shortcut: the mask content still renders into a full-page scratch, bound it
+    // if SVG masks show up in profiles.
+    let Some(mut sub) = px_sub(layer, d) else {
+        return PX_EMPTY;
+    };
     let Some(mut scratch) = Pixmap::new(width, height) else {
         // Allocation failure → composite unmasked (graceful).
-        composite_layer(dst, layer, 1.0, BlendMode::Normal);
-        return;
+        composite_layer(dst, &sub, d[0], d[1], 1.0, BlendMode::Normal);
+        return d;
     };
     run_cmds(&mut scratch, mask_cmds, width, height, fonts, images);
-    let mdata = scratch.data();
-    let buf = layer.data_mut();
+    let Some(msub) = px_sub(&scratch, d) else {
+        return PX_EMPTY;
+    };
+    let mdata = msub.data();
+    let buf = sub.data_mut();
     for (px, m) in buf.chunks_exact_mut(4).zip(mdata.chunks_exact(4)) {
         // Luminance over the PREMULTIPLIED RGB (so a transparent mask pixel, whose
         // premult RGB are already 0, contributes 0 — alpha is folded in). White
@@ -1464,7 +1759,8 @@ fn composite_svg_mask_layer(
             *b = ((*b as u32 * cov) / 255) as u8;
         }
     }
-    composite_layer(dst, layer, 1.0, BlendMode::Normal);
+    composite_layer(dst, &sub, d[0], d[1], 1.0, BlendMode::Normal);
+    d
 }
 
 /// Apply a `mask-image` to a popped layer: render each mask layer's source into a
@@ -1847,82 +2143,128 @@ fn box_blur_rgba_pass_v(src: &[u8], dst: &mut [u8], w: usize, h: usize, r: usize
 /// Composite a transparent layer pixmap onto `dst`, scaling the layer's
 /// contribution by `opacity` (correct group opacity), with `blend` (E21-M2
 /// `mix-blend-mode`; `Normal` → source-over, byte-identical). (E2-M5 §4.3)
-fn composite_layer(dst: &mut Pixmap, layer: &Pixmap, opacity: f32, blend: BlendMode) {
+/// E90-M6: `layer` may be a sub-rect of the page placed at `(x, y)`.
+fn composite_layer(
+    dst: &mut Pixmap,
+    layer: &Pixmap,
+    x: i32,
+    y: i32,
+    opacity: f32,
+    blend: BlendMode,
+) {
     let paint = PixmapPaint {
         opacity: opacity.clamp(0.0, 1.0),
         blend_mode: to_sk_blend(blend),
         ..Default::default()
     };
-    dst.draw_pixmap(0, 0, layer.as_ref(), &paint, Transform::identity(), None);
+    dst.draw_pixmap(x, y, layer.as_ref(), &paint, Transform::identity(), None);
 }
 
 /// Composite a transform layer onto `dst` through its `[a,b,c,d,e,f]` matrix,
 /// using bilinear filtering so rotation/scale don't alias (E5-M3 §4). A
 /// non-finite (NaN/inf) matrix is skipped (no panic); a singular/degenerate
 /// matrix maps the source to a zero-area region (`draw_pixmap` draws nothing).
-fn composite_transform_layer(dst: &mut Pixmap, layer: &Pixmap, m: [f32; 6]) {
+///
+/// E90-M6: fills only the drawn area `d` + 2px (every pixel whose bilinear
+/// sample can reach `d`) with the same pattern `draw_pixmap` uses, so it is
+/// byte-identical: every other pixel samples transparent. Content within 2px
+/// of the page edge keeps the whole-page rect (edge-padded sampling there).
+/// Returns the `dst` area it can change.
+fn composite_transform_layer(dst: &mut Pixmap, layer: &Pixmap, m: [f32; 6], d: Px) -> Px {
     let t = Transform::from_row(m[0], m[1], m[2], m[3], m[4], m[5]);
-    if !t.is_finite() {
-        return;
+    if !t.is_finite() || px_empty(d) {
+        return PX_EMPTY;
     }
-    let paint = PixmapPaint {
-        quality: FilterQuality::Bilinear,
+    let (w, h) = (layer.width() as i32, layer.height() as i32);
+    let mut r = px_grow(d, 2);
+    if r[0] < 0 || r[1] < 0 || r[2] > w || r[3] > h {
+        r = [0, 0, w, h];
+    }
+    let paint = Paint {
+        shader: tiny_skia::Pattern::new(
+            layer.as_ref(),
+            SpreadMode::Pad,
+            FilterQuality::Bilinear,
+            1.0,
+            Transform::identity(),
+        ),
+        anti_alias: false,
         ..Default::default()
     };
-    dst.draw_pixmap(0, 0, layer.as_ref(), &paint, t, None);
+    let (x0, y0, x1, y1) = (r[0] as f32, r[1] as f32, r[2] as f32, r[3] as f32);
+    if let Some(rect) = SkRect::from_ltrb(x0, y0, x1, y1) {
+        dst.fill_rect(rect, &paint, t, None);
+    }
+    map_px(&m, x0, y0, x1, y1)
+}
+
+/// E90-M6: composite `layer`'s area `clip ∩ d` through the reusable clip mask,
+/// which `fill` draws into once `clip` (all it can cover) is cleared. Returns
+/// the `dst` area it can change. If a mask can't be built, composite
+/// unclipped (graceful degradation rather than dropping content).
+fn composite_masked(
+    dst: &mut Pixmap,
+    layer: &Pixmap,
+    clip: Px,
+    d: Px,
+    slot: &mut Option<Mask>,
+    fill: impl FnOnce(&mut Mask),
+) -> Px {
+    let s = px_meet(clip, d);
+    let Some(sub) = px_sub(layer, s) else {
+        return PX_EMPTY;
+    };
+    let (w, h) = (dst.width(), dst.height());
+    let mask = clip_mask(slot, w, h, clip).map(|m| {
+        fill(m);
+        &*m
+    });
+    let paint = PixmapPaint::default();
+    dst.draw_pixmap(
+        s[0],
+        s[1],
+        sub.as_ref(),
+        &paint,
+        Transform::identity(),
+        mask,
+    );
+    s
+}
+
+/// E90-M6: the whole pixels a path's bounds touch.
+fn path_px(path: &tiny_skia::Path) -> Px {
+    let b = path.bounds();
+    px_of(b.left(), b.top(), b.right(), b.bottom())
 }
 
 /// Composite a clip layer onto `dst`, masked to `rect` (padding box) with corner
 /// `radius` (E13-M4). The layer holds the clipped descendants; the mask keeps
-/// only pixels inside the clip path. If a mask can't be built, composite
-/// unclipped (graceful degradation rather than dropping content).
+/// only pixels inside the clip path.
 fn composite_clip_layer(
     dst: &mut Pixmap,
     layer: &Pixmap,
     rect: &Rect,
     radius: &[f32; 4],
-    w: u32,
-    h: u32,
-) {
+    d: Px,
+    slot: &mut Option<Mask>,
+) -> Px {
     let path = if radius_is_zero(radius) {
         let Some(r) = SkRect::from_xywh(rect.x, rect.y, rect.width.max(0.0), rect.height.max(0.0))
         else {
-            return;
+            return PX_EMPTY;
         };
         PathBuilder::from_rect(r)
     } else {
         match rounded_rect_path(rect, radius) {
             Some(p) => p,
-            None => return,
+            None => return PX_EMPTY,
         }
     };
-    let paint = PixmapPaint::default();
     // Only the clip's pixel bounds can change `dst`: composite that sub-rect,
     // not the whole page (a page of `overflow: hidden` boxes was quadratic).
-    let b = path.bounds();
-    let (x0, y0) = (
-        b.left().floor().max(0.0) as i32,
-        b.top().floor().max(0.0) as i32,
-    );
-    let x1 = (b.right().ceil() as i32).min(w as i32);
-    let y1 = (b.bottom().ceil() as i32).min(h as i32);
-    let Some(sub) = tiny_skia::IntRect::from_ltrb(x0, y0, x1, y1).and_then(|r| layer.clone_rect(r))
-    else {
-        return;
-    };
-    if let Some(mut mask) = Mask::new(w, h) {
-        mask.fill_path(&path, FillRule::Winding, true, Transform::identity());
-        dst.draw_pixmap(
-            x0,
-            y0,
-            sub.as_ref(),
-            &paint,
-            Transform::identity(),
-            Some(&mask),
-        );
-    } else {
-        dst.draw_pixmap(x0, y0, sub.as_ref(), &paint, Transform::identity(), None);
-    }
+    composite_masked(dst, layer, path_px(&path), d, slot, |mask| {
+        mask.fill_path(&path, FillRule::Winding, true, Transform::identity())
+    })
 }
 
 /// Composite `layer` clipped to a `clip-path` shape (E32-M1).
@@ -1931,30 +2273,18 @@ fn composite_clip_path_layer(
     layer: &Pixmap,
     shape: &ClipShape,
     rect: &Rect,
-    w: u32,
-    h: u32,
-) {
-    let paint = PixmapPaint::default();
-    let path = match clip_shape_path(shape, rect) {
-        Some(p) => p,
-        None => {
-            dst.draw_pixmap(0, 0, layer.as_ref(), &paint, Transform::identity(), None);
-            return;
+    d: Px,
+    slot: &mut Option<Mask>,
+) -> Px {
+    let Some(path) = clip_shape_path(shape, rect) else {
+        if let Some(sub) = px_sub(layer, d) {
+            composite_layer(dst, &sub, d[0], d[1], 1.0, BlendMode::Normal);
         }
+        return d;
     };
-    if let Some(mut mask) = Mask::new(w, h) {
-        mask.fill_path(&path, FillRule::Winding, true, Transform::identity());
-        dst.draw_pixmap(
-            0,
-            0,
-            layer.as_ref(),
-            &paint,
-            Transform::identity(),
-            Some(&mask),
-        );
-    } else {
-        dst.draw_pixmap(0, 0, layer.as_ref(), &paint, Transform::identity(), None);
-    }
+    composite_masked(dst, layer, path_px(&path), d, slot, |mask| {
+        mask.fill_path(&path, FillRule::Winding, true, Transform::identity())
+    })
 }
 
 /// E38-M3: composite `layer` clipped to the UNION of SVG `<clipPath>` child
@@ -1966,27 +2296,32 @@ fn composite_svg_clip_layer(
     dst: &mut Pixmap,
     layer: &Pixmap,
     geoms: &[(SvgGeom, [f32; 6])],
-    w: u32,
-    h: u32,
-) {
-    let paint = PixmapPaint::default();
-    let Some(mut mask) = Mask::new(w, h) else {
-        dst.draw_pixmap(0, 0, layer.as_ref(), &paint, Transform::identity(), None);
-        return;
-    };
-    let mut any = false;
+    d: Px,
+    slot: &mut Option<Mask>,
+) -> Px {
+    let mut paths = Vec::new();
+    let mut clip = PX_EMPTY;
     for (geom, m) in geoms {
         let Some(path) = svg_path(geom) else { continue };
-        let t = Transform::from_row(m[0], m[1], m[2], m[3], m[4], m[5]);
-        // Fill into the same mask without clearing → accumulates the union.
-        mask.fill_path(&path, FillRule::Winding, true, t);
-        any = true;
+        let b = path.bounds();
+        clip = px_union(clip, map_px(m, b.left(), b.top(), b.right(), b.bottom()));
+        paths.push((
+            path,
+            Transform::from_row(m[0], m[1], m[2], m[3], m[4], m[5]),
+        ));
     }
-    if any {
-        dst.draw_pixmap(0, 0, layer.as_ref(), &paint, Transform::identity(), Some(&mask));
-    } else {
-        dst.draw_pixmap(0, 0, layer.as_ref(), &paint, Transform::identity(), None);
+    if paths.is_empty() {
+        if let Some(sub) = px_sub(layer, d) {
+            composite_layer(dst, &sub, d[0], d[1], 1.0, BlendMode::Normal);
+        }
+        return d;
     }
+    composite_masked(dst, layer, clip, d, slot, |mask| {
+        for (path, t) in &paths {
+            // Fill into the same mask without clearing → accumulates the union.
+            mask.fill_path(path, FillRule::Winding, true, *t);
+        }
+    })
 }
 
 fn lp_resolve(lp: LengthPct, dim: f32) -> f32 {
@@ -2105,7 +2440,7 @@ fn resolve_axis_radius(r: ClipRadius, dim: f32, c: f32) -> f32 {
     }
 }
 
-fn draw_glyph_run(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb) {
+fn draw_glyph_run(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb) -> Px {
     let PaintCmd::GlyphRun {
         origin,
         text,
@@ -2122,7 +2457,7 @@ fn draw_glyph_run(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb) {
         variations,
     } = cmd
     else {
-        return;
+        return PX_EMPTY;
     };
     // Rebuild the identical FontQuery the measurer used → same resolved face.
     let q = FontQuery {
@@ -2142,6 +2477,7 @@ fn draw_glyph_run(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb) {
     // rasterized by glyph index. The pen advances by exactly the shaped
     // x_advances, so the painted width matches `advance_width` (measure == paint).
     let glyphs = fonts.shape(text, &q);
+    let mut area = PX_EMPTY;
     for g in glyphs.iter() {
         let bmp = fonts.rasterize_indexed_glyph(g.face, g.glyph_id, &q);
         if bmp.width > 0 && bmp.height > 0 {
@@ -2149,9 +2485,11 @@ fn draw_glyph_run(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb) {
             // y_offset is +up; the baseline grows downward, so subtract it.
             let gy = (baseline - g.y_offset - bmp.top as f32).round() as i32;
             blit_coverage(pixmap, &bmp, gx, gy, *color);
+            area = px_union(area, glyph_px(&bmp, gx, gy));
         }
         pen_x += g.x_advance;
     }
+    area
 }
 
 /// Scale the `src_crop` sub-rect of the decoded RGBA into `dest`, src-over into
@@ -2187,7 +2525,7 @@ fn blit_image(
                 BlendMode::Normal,
                 images,
             );
-            composite_layer(pixmap, &tmp, 1.0, blend);
+            composite_layer(pixmap, &tmp, 0, 0, 1.0, blend);
         }
         return;
     }
@@ -2341,11 +2679,11 @@ fn replay_canvas(
     ops: &[CanvasOp],
     fonts: &FontDb,
     images: &ImageStore,
-) {
+) -> Px {
     let bw = backing.0.ceil().max(1.0) as u32;
     let bh = backing.1.ceil().max(1.0) as u32;
     let Some(mut back) = Pixmap::new(bw, bh) else {
-        return;
+        return PX_EMPTY;
     };
     replay_canvas_into_backing(&mut back, ops, fonts, images);
 
@@ -2356,13 +2694,21 @@ fn replay_canvas(
     let sy = rect.height / backing.1;
     let t = Transform::from_row(sx, 0.0, 0.0, sy, rect.x, rect.y);
     if !t.is_finite() {
-        return;
+        return PX_EMPTY;
     }
     let paint = PixmapPaint {
         quality: FilterQuality::Bilinear,
         ..Default::default()
     };
     pixmap.draw_pixmap(0, 0, back.as_ref(), &paint, t, None);
+    // E90-M6: the backing's whole pixels (`bw ≥ backing`) mapped through `t`.
+    map_px(
+        &[sx, 0.0, 0.0, sy, rect.x, rect.y],
+        0.0,
+        0.0,
+        bw as f32,
+        bh as f32,
+    )
 }
 
 /// Run the canvas op state machine into an already-allocated backing pixmap (in
@@ -4954,5 +5300,173 @@ mod tests {
             cy: LengthPct::Percent(50.0),
         };
         assert!(clip_shape_path(&shape, &rect).is_some());
+    }
+}
+
+#[cfg(test)]
+mod e90_tests {
+    use super::*;
+    use starfish_net::{LocalLoader, Url};
+
+    const W: u32 = 160;
+    const H: u32 = 120;
+
+    fn fill(x: f32, y: f32, w: f32, h: f32, color: Rgba, radius: f32) -> PaintCmd {
+        PaintCmd::FillRect {
+            rect: Rect {
+                x,
+                y,
+                width: w,
+                height: h,
+            },
+            color,
+            radius: [radius; 4],
+            blend: BlendMode::Normal,
+        }
+    }
+
+    fn rgba(r: u8, g: u8, b: u8, a: u8) -> Rgba {
+        Rgba { r, g, b, a }
+    }
+
+    /// `rasterize` of `push, content, pop` vs. the pre-E90-M6 algorithm: draw
+    /// `content` into a fresh full-page layer, then `pop_full` it onto a white
+    /// page. Must be byte-identical.
+    fn assert_matches_full_page(
+        push: PaintCmd,
+        content: &[PaintCmd],
+        pop_full: impl Fn(&mut Pixmap, &mut Pixmap),
+    ) {
+        let fonts = FontDb::load().unwrap();
+        let images = ImageStore::new(Url::parse("file:///").unwrap(), &LocalLoader);
+        let mut cmds = vec![push];
+        cmds.extend_from_slice(content);
+        cmds.push(PaintCmd::PopLayer);
+        let got = rasterize(&cmds, W, H, &fonts, &images);
+        let mut want = Pixmap::new(W, H).unwrap();
+        want.fill(Color::WHITE);
+        let mut layer = Pixmap::new(W, H).unwrap();
+        for c in content {
+            draw_into(&mut layer, c, &fonts, &images);
+        }
+        pop_full(&mut want, &mut layer);
+        assert!(
+            got.data() == want.data(),
+            "bounded layer differs from the full-page one"
+        );
+    }
+
+    #[test]
+    fn filtered_layer_matches_full_page() {
+        let filter = vec![
+            FilterFn::Blur(6.0),
+            FilterFn::DropShadow {
+                dx: 5.0,
+                dy: -3.0,
+                blur: 4.0,
+                color: rgba(0, 0, 80, 200),
+            },
+            FilterFn::Grayscale(0.3),
+        ];
+        // Mid-page, and touching the left / top page edges (blur clamps there).
+        for (x, y) in [(50.3, 40.7), (1.0, 2.0)] {
+            let push = PaintCmd::PushLayer {
+                opacity: 0.8,
+                filter: filter.clone(),
+                blend: BlendMode::Normal,
+                mask: None,
+            };
+            let content = [fill(x, y, 40.0, 20.0, rgba(200, 40, 40, 255), 6.0)];
+            assert_matches_full_page(push, &content, |page, layer| {
+                apply_filters(layer, &filter);
+                composite_layer(page, layer, 0, 0, 0.8, BlendMode::Normal);
+            });
+        }
+    }
+
+    #[test]
+    fn transform_layer_matches_full_page() {
+        let (s, c) = 0.3f32.sin_cos();
+        let m = [c, s, -s, c, 30.5, -10.25];
+        // Mid-page (bounded rect), and at the page edge (whole-page fallback).
+        for x in [60.0, 0.5] {
+            let content = [
+                fill(x, 30.0, 50.0, 25.0, rgba(20, 120, 220, 255), 7.0),
+                fill(x + 10.0, 40.0, 8.0, 8.0, rgba(250, 200, 0, 180), 0.0),
+            ];
+            let push = PaintCmd::PushTransform { matrix: m };
+            assert_matches_full_page(push, &content, |page, layer| {
+                let paint = PixmapPaint {
+                    quality: FilterQuality::Bilinear,
+                    ..Default::default()
+                };
+                let t = Transform::from_row(m[0], m[1], m[2], m[3], m[4], m[5]);
+                page.draw_pixmap(0, 0, layer.as_ref(), &paint, t, None);
+            });
+        }
+    }
+
+    #[test]
+    fn rounded_clip_layer_matches_full_page() {
+        let rect = Rect {
+            x: 20.5,
+            y: 10.25,
+            width: 70.0,
+            height: 50.0,
+        };
+        let push = PaintCmd::PushClip {
+            rect,
+            radius: [12.0, 3.0, 20.0, 0.0],
+        };
+        // Content overflowing the clip on every side.
+        let content = [fill(0.0, 0.0, 140.0, 100.0, rgba(30, 160, 60, 255), 25.0)];
+        assert_matches_full_page(push, &content, |page, layer| {
+            let path = rounded_rect_path(&rect, &[12.0, 3.0, 20.0, 0.0]).unwrap();
+            let mut mask = Mask::new(W, H).unwrap();
+            mask.fill_path(&path, FillRule::Winding, true, Transform::identity());
+            let paint = PixmapPaint::default();
+            page.draw_pixmap(
+                0,
+                0,
+                layer.as_ref(),
+                &paint,
+                Transform::identity(),
+                Some(&mask),
+            );
+        });
+    }
+
+    #[test]
+    fn pooled_layer_is_cleared_between_uses() {
+        // The first clip's content overflows into where the second clip sits;
+        // the second layer reuses the first's pixmap, which must come back
+        // transparent, so the page there stays white.
+        let fonts = FontDb::load().unwrap();
+        let images = ImageStore::new(Url::parse("file:///").unwrap(), &LocalLoader);
+        let clip = |x: f32| PaintCmd::PushClip {
+            rect: Rect {
+                x,
+                y: 0.0,
+                width: 30.0,
+                height: 30.0,
+            },
+            radius: [0.0; 4],
+        };
+        let cmds = vec![
+            clip(0.0),
+            fill(0.0, 0.0, 150.0, 30.0, rgba(255, 0, 0, 255), 0.0),
+            PaintCmd::PopClip,
+            clip(60.0),
+            fill(80.0, 20.0, 5.0, 5.0, rgba(0, 0, 255, 255), 0.0),
+            PaintCmd::PopClip,
+        ];
+        let pm = rasterize(&cmds, W, H, &fonts, &images);
+        let px = |x, y| {
+            let p = pm.pixel(x, y).unwrap();
+            (p.red(), p.green(), p.blue())
+        };
+        assert_eq!(px(10, 10), (255, 0, 0));
+        assert_eq!(px(70, 10), (255, 255, 255));
+        assert_eq!(px(82, 22), (0, 0, 255));
     }
 }
