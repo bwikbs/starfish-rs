@@ -27,6 +27,7 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
     method(class, "createTextNode", 1, create_text_node);
     method(class, "createDocumentFragment", 0, create_document_fragment); // E63-M2
     accessor(class, "body", get_body, None);
+    accessor(class, "head", get_head, None); // E88-M6
     accessor(class, "documentElement", get_document_element, None);
     accessor(class, "title", get_title, None);
     accessor(class, "styleSheets", get_style_sheets, None); // E52-M1
@@ -245,6 +246,10 @@ fn create_document_fragment(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -
 
 fn get_body(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     first_tag(this, "body", ctx)
+}
+
+fn get_head(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    first_tag(this, "head", ctx)
 }
 
 fn get_document_element(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {

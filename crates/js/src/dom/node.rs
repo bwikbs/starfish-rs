@@ -1136,7 +1136,11 @@ fn find_body(doc: &Document) -> Option<NodeId> {
 
 /// Parse `html` as a throwaway document and return its `<body>`'s child ids.
 fn parse_fragment(html: &str) -> (Document, Vec<NodeId>) {
-    let frag = starfish_html::parse(html);
+    // Parsed in body context: a leading `<style>` / `<link>` / `<meta>` would
+    // otherwise land in the fragment document's head and be lost.
+    // shortcut: always the body context, not the target element's (a `<tr>`
+    // string into a `<tbody>` loses its table structure).
+    let frag = starfish_html::parse(&format!("<body>{html}"));
     let roots = find_body(&frag)
         .map(|b| frag.children(b))
         .unwrap_or_default();

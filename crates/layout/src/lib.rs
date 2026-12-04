@@ -1199,6 +1199,22 @@ mod tests {
     }
 
     #[test]
+    fn anonymous_block_inherits_text_align() {
+        // E88-M6: the inline text after a block child sits in an anonymous
+        // block, which inherits `text-align: center` from the div.
+        let css = "body{margin:0} p,div{margin:0;font-size:10px}";
+        let m = FixedMeasurer { per: 10.0 };
+        let (doc, t) = build(
+            "<html><body><div id='d' style='text-align:center;width:100px'>\
+             <p>p</p>ab</div></body></html>",
+            css,
+        );
+        let root = layout(&doc, &t, 800.0, &m, &NoImages);
+        let d = box_for(&root, find_id(&doc, "d")).unwrap();
+        assert_eq!(text_xs(d), vec![("p".into(), 45.0), ("ab".into(), 40.0)]);
+    }
+
+    #[test]
     fn whitespace_between_inline_elements_is_a_space() {
         // E87-M4: a whitespace-only text node between two inline elements is
         // one collapsible space: "b" sits one space (10px) after "a".

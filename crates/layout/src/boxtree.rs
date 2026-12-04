@@ -955,8 +955,11 @@ pub(crate) fn style_of(styled: &StyledTree, b: &LayoutBox) -> ComputedStyle {
             .get(*id)
             .cloned()
             .unwrap_or_else(ComputedStyle::initial),
-        // Anonymous boxes have no box-model properties of their own.
-        BoxStyleRef::Anonymous(_) => ComputedStyle::initial(),
+        // Anonymous boxes have no box-model properties of their own, but
+        // inherit from their parent (`text-align`, `line-height`, …).
+        BoxStyleRef::Anonymous(id) => styled
+            .get(*id)
+            .map_or_else(ComputedStyle::initial, ComputedStyle::inherit_from),
         BoxStyleRef::Generated { origin, side } => styled
             .pseudo_style(*origin, side.clone())
             .cloned()

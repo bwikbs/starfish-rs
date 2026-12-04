@@ -1746,6 +1746,19 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
         assert_eq!(tags, vec!["a", "bb", "i", "ae", "z"]);
     }
 
+    /// E88-M6: a leading `<style>` survives fragment parsing (example.com
+    /// inserts its stylesheet with `afterbegin`), and `document.head` exists.
+    #[test]
+    fn fragment_keeps_a_leading_style_and_document_head() {
+        let line = log_of(
+            "<div id='d'></div><script>var d=document.getElementById('d');\
+             d.insertAdjacentHTML('afterbegin','\\x3cstyle\\x3ep{}\\x3c/style\\x3e\\x3cb\\x3eB\\x3c/b\\x3e');\
+             d.innerHTML += '\\x3cmeta name=x\\x3e';\
+             console.log(d.firstChild.tagName, d.childNodes.length, document.head.tagName)</script>",
+        );
+        assert_eq!(line, "STYLE 3 HEAD");
+    }
+
     // --- E57-M2: node relations + adjacent insert ---
 
     #[test]

@@ -2371,7 +2371,7 @@ impl ComputedStyle {
 
     /// Produce a fresh child style: inherited properties copied from `self`,
     /// everything else reset to initial. The cascade then overwrites onto this.
-    pub(crate) fn inherit_from(&self) -> ComputedStyle {
+    pub fn inherit_from(&self) -> ComputedStyle {
         let mut child = ComputedStyle::initial();
         // Inherited set (§1.3): color, font_size, font_weight, line_height,
         // text_align, font_family.
