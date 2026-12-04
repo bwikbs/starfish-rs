@@ -20,7 +20,7 @@ use starfish_style::{
     LengthPct,
     LinearGradient, ObjectFit, OffsetAnchor, OffsetPath, OffsetPathValue, OffsetRotate, Outline, Overflow, Position, PseudoElement, RadialGradient, Rgba,
     ScrollbarWidth, StyledTree, TextDecorationLine, TextDecorationStyle, TextOrientation,
-    TransformFn,
+    TransformFn, Visibility,
 };
 use tiny_skia::Transform;
 
@@ -992,7 +992,7 @@ fn layer_effect(
 /// when `backdrop-filter` is non-empty, else `None` (no backdrop snapshot).
 fn backdrop_of(b: &LayoutBox, styled: &StyledTree) -> Option<(Rect, Vec<FilterFn>)> {
     let s = b.style(styled)?;
-    if s.backdrop_filter.is_empty() {
+    if s.backdrop_filter.is_empty() || hidden(b, styled) {
         None
     } else {
         Some((b.dimensions().border_box(), s.backdrop_filter.clone()))
@@ -1234,6 +1234,9 @@ fn snap_align_for_axis(align: &str, vertical: bool) -> &str {
 /// `clientHeight / scrollHeight * trackHeight`; its top reflects the applied
 /// `scrollTop` (E37-M2): `applied_y / scrollHeight * trackHeight`.
 fn scrollbar_of(b: &LayoutBox, styled: &StyledTree, doc: &Document) -> Option<Vec<PaintCmd>> {
+    if hidden(b, styled) {
+        return None;
+    }
     let (pad, _scroll_width, scroll_height) = scroll_geometry(b, styled)?;
     // E37-M3: `scrollbar-width`/`scrollbar-color` style the overlay scrollbar.
     let (sb_width_kind, sb_color) = b
@@ -1342,6 +1345,13 @@ pub(crate) fn backface_culled(b: &LayoutBox, styled: &StyledTree) -> bool {
         return false;
     };
     m[0] * m[3] - m[1] * m[2] < 0.0
+}
+
+/// E83-M3: `visibility: hidden | collapse` — the box paints nothing of its own
+/// and is not hit-tested, but keeps its layout space and its transform / clip /
+/// layer brackets, so a `visible` descendant paints where it always would.
+pub(crate) fn hidden(b: &LayoutBox, styled: &StyledTree) -> bool {
+    b.style(styled).is_some_and(|s| s.visibility != Visibility::Visible)
 }
 
 /// Resolve a `<length-percentage>` against `basis` (the relevant box extent).
@@ -1679,6 +1689,9 @@ fn emit_self(
     doc: &Document,
     out: &mut Vec<PaintCmd>,
 ) {
+    if hidden(b, styled) {
+        return;
+    }
     match b.kind() {
         BoxKind::TextRun | BoxKind::Marker => emit_text(b, styled, fonts, out),
         BoxKind::Image => emit_image(b, styled, fonts, images, doc, out),
@@ -8592,6 +8605,41 @@ mod tests {
         assert!(!none
             .iter()
             .any(|c| matches!(c, PaintCmd::PushTransform { .. })));
+    }
+
+    // --- E83-M3: visibility ---
+    #[test]
+    fn hidden_box_emits_no_cmds_of_its_own() {
+        let html = "<html><body><div id='d'>x<ul><li>i</li></ul><input><p>kid</p></div></body></html>";
+        let base = "body{margin:0} #d{background:#ff0000;border:2px solid #0000ff;\
+                    outline:1px solid #00ff00;box-shadow:2px 2px #000;text-decoration:underline;\
+                    height:20px;overflow:scroll;backdrop-filter:blur(2px)} \
+                    #d::before{content:'gen'} p{background:#00ff00}";
+        // Only the (kept) overflow clip brackets remain.
+        let clip = |c: &PaintCmd| matches!(c, PaintCmd::PushClip { .. } | PaintCmd::PopClip);
+        assert!(!list(html, base).iter().all(clip));
+        for v in ["hidden", "collapse"] {
+            let cmds = list(html, &format!("{base} #d{{visibility:{v}}}"));
+            assert!(cmds.iter().all(clip), "{v}: {cmds:?}");
+        }
+        // A `visible` child paints exactly its own commands, the hidden parent none.
+        let kid = list(html, &format!("{base} #d{{visibility:hidden}} p{{visibility:visible}}"));
+        let own = |c: &&PaintCmd| match c {
+            PaintCmd::FillRect { color, .. } => color.g == 255 && color.r == 0,
+            PaintCmd::GlyphRun { text, .. } => text == "kid",
+            c => clip(c),
+        };
+        assert!(kid.iter().all(|c| own(&c)), "{kid:?}");
+        assert!(kid.iter().any(|c| matches!(c, PaintCmd::GlyphRun { .. })), "{kid:?}");
+    }
+
+    #[test]
+    fn no_visibility_emits_same_cmds_as_visible() {
+        let html = "<html><body><div id='d'>x<p>kid</p></div></body></html>";
+        let css = "body{margin:0} #d{background:#ff0000;border:2px solid #0000ff}";
+        let plain = list(html, css);
+        assert!(!plain.is_empty());
+        assert_eq!(plain, list(html, &format!("{css} #d{{visibility:visible}}")));
     }
 
     #[test]

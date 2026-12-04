@@ -26,7 +26,7 @@ use crate::computed::{
     Overflow, OverflowWrap, PointerEvents, Position, RadialGradient, ScrollbarGutter, ScrollbarWidth, TabSize, TextAlign,
     TextDecorationLine, TextDecorationStyle,
     TableLayout, TextJustify, TextOrientation, TextOverflow, TextShadow, TextTransform, TrackSize,
-    TextWrap, TransformFn, Transition, TransitionProp, UnicodeBidi, WhiteSpace, WordBreak,
+    TextWrap, TransformFn, Transition, TransitionProp, UnicodeBidi, Visibility, WhiteSpace, WordBreak,
     WritingMode,
 };
 use crate::counters::{format_counter, parse_counter_args, parse_counters_args, CounterState};
@@ -1035,6 +1035,20 @@ pub(crate) fn apply_declaration(
                 } else {
                     PointerEvents::Auto
                 };
+            }
+        }
+        // E83-M3: visibility. An invalid value is ignored.
+        // shortcut: no CSS-wide keywords in this engine — `initial` is handled
+        // here, `inherit`/`unset` just keep the inherited value (wrong only when
+        // a lower-priority rule on the same element set another value).
+        "visibility" => {
+            if let [Component::Keyword(k)] = comps {
+                match k.to_ascii_lowercase().as_str() {
+                    "visible" | "initial" => style.visibility = Visibility::Visible,
+                    "hidden" => style.visibility = Visibility::Hidden,
+                    "collapse" => style.visibility = Visibility::Collapse,
+                    _ => {}
+                }
             }
         }
         // E51-M3: `all` shorthand — resets every (non-custom) property. Only

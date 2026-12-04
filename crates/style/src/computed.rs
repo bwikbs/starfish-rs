@@ -536,6 +536,17 @@ pub enum PointerEvents {
     None,
 }
 
+/// `visibility` (E83-M3). Initial `Visible`; INHERITED. Anything but `Visible`
+/// paints nothing of its own and is not hit-tested, but keeps its layout space.
+// shortcut: `Collapse` is treated as `Hidden` — table row/column collapsing is
+// not implemented; upgrade when tables need it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Visibility {
+    Visible,
+    Hidden,
+    Collapse,
+}
+
 /// `text-transform`. Initial `None`; INHERITED (E6-M3).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TextTransform {
@@ -1917,6 +1928,7 @@ pub struct ComputedStyle {
     /// recursive layout stack; deeply-nested tables are size-sensitive).
     pub caret_color: Option<Rgba>, // E51-M3
     pub pointer_events: PointerEvents, // E51-M3
+    pub visibility: Visibility, // E83-M3
     /// `scroll-snap-*` / `scroll-behavior` (E37-M3). Parse-and-store only; snap
     /// geometry / smooth-scroll are deferred. E51-M3: the three formerly-separate
     /// `Option<Box<str>>` fields (48 bytes total) are folded into one boxed
@@ -2277,6 +2289,7 @@ impl ComputedStyle {
             appearance_none: false,          // E51-M2: auto = keep UA chrome
             caret_color: None,               // E51-M3: auto
             pointer_events: PointerEvents::Auto, // E51-M3
+            visibility: Visibility::Visible,     // E83-M3
             list_style_type: ListStyleType::Disc, // CSS initial is `disc`
             list_style_position: ListStylePosition::Outside,
             position: Position::Static,
@@ -2409,6 +2422,7 @@ impl ComputedStyle {
         // E51-M3 caret-color + pointer-events are inherited (appearance is NOT).
         child.caret_color = self.caret_color;
         child.pointer_events = self.pointer_events;
+        child.visibility = self.visibility; // E83-M3
         // list-style-* are inherited; text-decoration-line is NOT (§1.3).
         child.list_style_type = self.list_style_type;
         child.list_style_position = self.list_style_position;

@@ -44,7 +44,7 @@ pub use computed::{
     ScrollbarGutter, ScrollbarWidth, TabSize, TableLayout, TextAlign,
     TextDecorationLine, TextDecorationStyle, TextJustify, TextOrientation, TextOverflow, TextShadow,
     TextTransform, TextWrap,
-    TrackSize, TransformFn, Transition, TransitionProp, UnicodeBidi, WhiteSpace, WordBreak,
+    TrackSize, TransformFn, Transition, TransitionProp, UnicodeBidi, Visibility, WhiteSpace, WordBreak,
     WritingMode,
 };
 pub use matching::matches;
@@ -2988,6 +2988,46 @@ mod tests {
             t.computed(find(&doc, "span")).pointer_events,
             PointerEvents::None
         );
+    }
+
+    // --- E83-M3: visibility ---
+    #[test]
+    fn visibility_keywords() {
+        let vis = |decl: &str| {
+            let (doc, t) = style("<div>x</div>", &format!("div {{ {decl} }}"));
+            t.computed(find(&doc, "div")).visibility
+        };
+        assert_eq!(vis("color: black"), Visibility::Visible);
+        assert_eq!(vis("visibility: hidden"), Visibility::Hidden);
+        assert_eq!(vis("visibility: collapse"), Visibility::Collapse);
+        assert_eq!(vis("visibility: HIDDEN"), Visibility::Hidden);
+        assert_eq!(vis("visibility: hidden; visibility: visible"), Visibility::Visible);
+        // Invalid values are ignored: the earlier declaration stands.
+        assert_eq!(vis("visibility: hidden; visibility: none"), Visibility::Hidden);
+        assert_eq!(vis("visibility: hidden; visibility: 1"), Visibility::Hidden);
+        assert_eq!(vis("visibility: hidden visible"), Visibility::Visible);
+    }
+
+    #[test]
+    fn visibility_inherits_and_overrides() {
+        let html = "<div><p><span>x</span><b>y</b><i>z</i></p></div>";
+        let css = "div { visibility: hidden } span { visibility: visible } \
+                   b { visibility: inherit } i { visibility: initial }";
+        let (doc, t) = style(html, css);
+        let vis = |tag| t.computed(find(&doc, tag)).visibility;
+        assert_eq!(vis("p"), Visibility::Hidden);
+        assert_eq!(vis("span"), Visibility::Visible);
+        assert_eq!(vis("b"), Visibility::Hidden);
+        assert_eq!(vis("i"), Visibility::Visible);
+    }
+
+    #[test]
+    fn visibility_important_beats_higher_specificity() {
+        let (doc, t) = style(
+            "<p id='m' class='c'>x</p>",
+            "#m { visibility: visible } .c { visibility: hidden !important }",
+        );
+        assert_eq!(t.computed(find(&doc, "p")).visibility, Visibility::Hidden);
     }
 
     // --- E51-M3: all ---

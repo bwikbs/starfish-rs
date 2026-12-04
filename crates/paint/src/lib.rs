@@ -437,10 +437,12 @@ impl HitWalk<'_> {
         }
         let sp = sp.of(b, self.styled);
         let node = b.style.node();
-        if Some(node) == self.focus && matches!(b.kind(), BoxKind::FormControl) {
+        let hidden = display::hidden(b, self.styled); // E83-M3
+        if Some(node) == self.focus && matches!(b.kind(), BoxKind::FormControl) && !hidden {
             self.control = Some((b.dimensions.content, sp));
         }
-        let inert = b.style(self.styled).is_some_and(|s| s.pointer_events == PointerEvents::None);
+        let inert = b.style(self.styled).is_some_and(|s| s.pointer_events == PointerEvents::None)
+            || hidden;
         if let Some(r) = sp.rect(b.dimensions.border_box()).filter(|_| !inert) {
             self.hit.push((r, node));
         }
@@ -830,7 +832,8 @@ fn collect_links(
         anchor = doc.parent(id);
     }
     let sp = sp.of(b, styled);
-    let Some(a) = anchor else {
+    // E83-M3: a hidden box is no link target; its visible descendants still are.
+    let Some(a) = anchor.filter(|_| !display::hidden(b, styled)) else {
         let inner = sp.inside(b, styled, doc);
         for c in &b.children {
             collect_links(c, inner, styled, doc, base, last, out);
@@ -4067,6 +4070,62 @@ mod tests {
         // pointer-events:none is never hit.
         let page = overlay("z-index:1;pointer-events:none");
         assert_eq!(top_at(&page.render(200.0, 0.0).1, 10.0, 10.0), page.fragment_target("s"));
+    }
+
+    // --- E83-M3: visibility ---
+    #[test]
+    fn page_visibility_hidden_paints_and_hits_nothing() {
+        let body = |v: &str| {
+            format!(
+                "<div id='h' style='visibility:{v};width:100px;height:40px;background:red;\
+                 border:5px solid blue;color:black;line-height:20px'>text\
+                 <div id='k' style='visibility:visible;width:20px;height:10px;background:lime'>\
+                 </div><a id='a' href='/x'>link</a></div>\
+                 <div id='s' style='width:100px;height:20px;background:blue'></div>"
+            )
+        };
+        let rect = |page: &Page, info: &PageInfo, id| {
+            let n = page.fragment_target(id).unwrap();
+            info.hit.iter().find(|h| h.1 == n).map(|h| h.0)
+        };
+        let shown = load_e82(&body("visible"));
+        let (spm, sinfo) = shown.render(200.0, 0.0);
+        assert_eq!(px(&spm, 2, 2), (0, 0, 255, 255));
+        assert_eq!(sinfo.links.len(), 1);
+        for v in ["hidden", "collapse"] {
+            let page = load_e82(&body(v));
+            let (pm, info) = page.render(200.0, 0.0);
+            let k = rect(&page, &info, "k").expect("visible child is hit");
+            // Only the visible child paints inside the hidden box's 110x50 rect.
+            for y in 0..50 {
+                for x in 0..110 {
+                    let (fx, fy) = (x as f32, y as f32);
+                    let in_k = fx >= k.x && fx < k.x + 20.0 && fy >= k.y && fy < k.y + 10.0;
+                    let want = if in_k { (0, 255, 0, 255) } else { (255, 255, 255, 255) };
+                    assert_eq!(px(&pm, x, y), want, "{v} at {x},{y}");
+                }
+            }
+            // Layout is untouched: the sibling sits (and paints) where it did.
+            assert_eq!(rect(&page, &info, "s"), rect(&shown, &sinfo, "s"));
+            assert_eq!(px(&pm, 2, 52), (0, 0, 255, 255));
+            assert_eq!(rect(&page, &info, "k"), rect(&shown, &sinfo, "k"));
+            assert_eq!(rect(&page, &info, "h"), None, "{v}");
+            assert!(rect(&shown, &sinfo, "h").is_some());
+            assert!(info.links.is_empty(), "{:?}", info.links);
+            assert_eq!(info.anchors.len(), sinfo.anchors.len());
+        }
+    }
+
+    #[test]
+    fn hidden_data_img_paints_nothing() {
+        let b64 = png_2x2_base64();
+        let html = format!(
+            "<html><head><style>body{{margin:0}} img{{display:block;visibility:hidden}}</style>\
+             </head><body><img src='data:image/png;base64,{b64}' width='4' height='4'></body></html>"
+        );
+        let pm = render_document(&html, &data_base(), 50.0, &RouterLoader::new());
+        assert_eq!(pm.height(), 4, "still takes up its layout space");
+        assert!(!has_color(&pm, |r, g, b| (r, g, b) != (255, 255, 255)));
     }
 
     #[test]
