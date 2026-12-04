@@ -343,6 +343,33 @@ pub struct PageInfo {
     /// True when the page has CSS animations or transitions (i.e. a later
     /// `at_seconds` may render differently).
     pub animated: bool,
+    /// Fragment targets: (`id` — or `<a name>` — value, page-space top y), in
+    /// layout order (E76-M1).
+    pub anchors: Vec<(String, f32)>,
+}
+
+/// Collect fragment targets: the top of the first box of every element with an
+/// `id` (or an `<a name>`).
+fn collect_anchors(
+    b: &LayoutBox,
+    doc: &Document,
+    seen: &mut std::collections::HashSet<NodeId>,
+    out: &mut Vec<(String, f32)>,
+) {
+    let id = b.style.node();
+    if seen.insert(id) {
+        let name = doc.get_attribute(id, "id").or_else(|| {
+            (doc.tag_name(id) == Some("a"))
+                .then(|| doc.get_attribute(id, "name"))
+                .flatten()
+        });
+        if let Some(name) = name.filter(|n| !n.is_empty()) {
+            out.push((name.to_string(), b.dimensions.border_box().y));
+        }
+    }
+    for c in &b.children {
+        collect_anchors(c, doc, seen, out);
+    }
 }
 
 /// Text of the first `<title>` in document order, trimmed; `None` if empty.
@@ -509,7 +536,9 @@ pub fn render_page_at_prefs(
         title: document_title(&doc),
         links: Vec::new(),
         animated: author.iter().any(|s| !s.keyframes.is_empty()) || styled.has_transitions(),
+        anchors: Vec::new(),
     };
+    collect_anchors(&root, &doc, &mut Default::default(), &mut info.anchors);
     collect_links(&root, &doc, base, &mut None, &mut info.links);
 
     (
@@ -3132,6 +3161,17 @@ mod tests {
         assert!(info.links.len() >= 2, "{:?}", info.links);
         assert!(info.links.iter().all(|(_, u)| u.path() == "/w"));
         assert!(info.links.windows(2).all(|w| w[1].0.y > w[0].0.y));
+    }
+
+    #[test]
+    fn page_info_anchors() {
+        let (_, info) = page_info(
+            "<html><body><h1 id='top'>T</h1><div style='height:500px'></div>\
+             <p id='sec'>two words</p><a name='old'>x</a><a name=''>y</a></body></html>",
+        );
+        let names: Vec<&str> = info.anchors.iter().map(|(n, _)| n.as_str()).collect();
+        assert_eq!(names, ["top", "sec", "old"]);
+        assert!(info.anchors[1].1 >= info.anchors[0].1 + 500.0);
     }
 
     #[test]
