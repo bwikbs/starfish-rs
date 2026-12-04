@@ -14,7 +14,7 @@ mod svg_path;
 use std::path::{Path, PathBuf};
 
 use starfish_css::{FontSrc, Stylesheet};
-use starfish_dom::{Document, NodeId, NodeKind};
+use starfish_dom::{Document, NodeKind};
 use starfish_layout::layout;
 use starfish_style::{
     style_tree_containers, style_tree_vp, BgImage, ComputedStyle, ContainerType, Content,
@@ -25,6 +25,7 @@ pub use display::PaintCmd;
 pub use font::{FontDb, FontMeasurer, GlyphBitmap};
 pub use image_store::{DecodedImage, ImageStore};
 pub use shape::ShapedGlyph;
+pub use starfish_dom::{Interaction, NodeId};
 pub use starfish_layout::{LayoutBox, Rect};
 pub use starfish_net::{
     CachingLoader, DataLoader, LoadError, LocalLoader, ResourceLoader, RouterLoader, Url,
@@ -346,6 +347,19 @@ pub struct PageInfo {
     /// Fragment targets: (`id` — or `<a name>` — value, page-space top y), in
     /// layout order (E76-M1).
     pub anchors: Vec<(String, f32)>,
+    /// Hit-test list: the page-space border box of every laid-out box with its
+    /// element, in tree order — the LAST entry containing a point is the
+    /// innermost box under it (E77-M1).
+    // shortcut: tree order, not paint order — z-index/positioned overlap and
+    // transforms are ignored; walk the display list when overlays matter.
+    pub hit: Vec<(Rect, NodeId)>,
+}
+
+fn collect_hit(b: &LayoutBox, out: &mut Vec<(Rect, NodeId)>) {
+    out.push((b.dimensions.border_box(), b.style.node()));
+    for c in &b.children {
+        collect_hit(c, out);
+    }
 }
 
 /// Collect fragment targets: the top of the first box of every element with an
@@ -511,6 +525,44 @@ impl<'a> Page<'a> {
         }
     }
 
+    /// Set the user-interaction state the next `render` styles against
+    /// (`:hover`/`:active`/`:focus`/`:target`) (E77-M1).
+    pub fn set_interaction(&mut self, i: Interaction) {
+        self.doc.set_interaction(i);
+    }
+
+    /// The element a click on `node` focuses: the nearest self-or-ancestor
+    /// link, form control or `[tabindex]` (E77-M1).
+    pub fn focusable_ancestor(&self, node: NodeId) -> Option<NodeId> {
+        let doc = &self.doc;
+        std::iter::successors(Some(node), |&n| doc.parent(n)).find(|&n| {
+            let has = |a| doc.get_attribute(n, a).is_some();
+            match doc.tag_name(n) {
+                Some("a" | "area") => has("href"),
+                Some("button" | "input" | "select" | "textarea") => !has("disabled"),
+                Some(_) => has("tabindex"),
+                None => false,
+            }
+        })
+    }
+
+    /// The element a URL fragment targets: the first with that `id`, else the
+    /// first `<a name>` (E77-M1).
+    pub fn fragment_target(&self, fragment: &str) -> Option<NodeId> {
+        let doc = &self.doc;
+        if fragment.is_empty() {
+            return None;
+        }
+        let all = || (0..doc.node_count()).map(NodeId::from_index);
+        all()
+            .find(|&n| doc.get_attribute(n, "id") == Some(fragment))
+            .or_else(|| {
+                all().find(|&n| {
+                    doc.tag_name(n) == Some("a") && doc.get_attribute(n, "name") == Some(fragment)
+                })
+            })
+    }
+
     /// Style → layout → paint at this viewport width and animation clock. No
     /// parsing, no script execution, no font fetching.
     // shortcut: images are re-decoded (and fetched through `loader`) on every
@@ -576,7 +628,9 @@ impl<'a> Page<'a> {
             links: Vec::new(),
             animated: author.iter().any(|s| !s.keyframes.is_empty()) || styled.has_transitions(),
             anchors: Vec::new(),
+            hit: Vec::new(),
         };
+        collect_hit(&root, &mut info.hit);
         collect_anchors(&root, doc, &mut Default::default(), &mut info.anchors);
         collect_links(&root, doc, base, &mut None, &mut info.links);
 
@@ -3201,6 +3255,29 @@ mod tests {
         assert!(info.links.len() >= 2, "{:?}", info.links);
         assert!(info.links.iter().all(|(_, u)| u.path() == "/w"));
         assert!(info.links.windows(2).all(|w| w[1].0.y > w[0].0.y));
+    }
+
+    #[test]
+    fn page_hit_focus_and_target() {
+        let html = "<html><body><p id='p'>x <a href='#s' id='l'><b id='b'>bold</b></a></p>\
+                    <div id='plain'>d</div><a name='s'>s</a></body></html>";
+        let base = Url::parse("http://example.com/").unwrap();
+        let page = Page::load(html, &base, 400.0, &LocalLoader, MediaPrefs::default());
+        let (_, info) = page.render(400.0, 0.0);
+        let id = |s| page.fragment_target(s).unwrap();
+        // Innermost box under the bold text is the <b> (last containing entry).
+        let (r, _) = *info.hit.iter().rfind(|(_, n)| *n == id("b")).unwrap();
+        let (x, y) = (r.x + 1.0, r.y + 1.0);
+        let inside = |q: &Rect| x >= q.x && x < q.x + q.width && y >= q.y && y < q.y + q.height;
+        let top = info.hit.iter().rfind(|(q, _)| inside(q)).unwrap().1;
+        assert_eq!(top, id("b"));
+        // Clicking it focuses the enclosing link; a plain div focuses nothing.
+        assert_eq!(page.focusable_ancestor(top), Some(id("l")));
+        assert_eq!(page.focusable_ancestor(id("plain")), None);
+        // Fragment → id first, then <a name>; unknown/empty → None.
+        assert!(page.fragment_target("s").is_some());
+        assert_eq!(page.fragment_target("nope"), None);
+        assert_eq!(page.fragment_target(""), None);
     }
 
     #[test]

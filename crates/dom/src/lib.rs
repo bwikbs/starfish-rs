@@ -251,6 +251,17 @@ pub enum CanvasOp {
     },
 }
 
+/// E77-M1: user-interaction state, set by a window shell and read by the
+/// `:hover`/`:active`/`:focus`/`:target` matchers. Each is the innermost
+/// element in that state (`:hover`/`:active` also match its ancestors).
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct Interaction {
+    pub hover: Option<NodeId>,
+    pub active: Option<NodeId>,
+    pub focus: Option<NodeId>,
+    pub target: Option<NodeId>,
+}
+
 #[derive(Clone)]
 pub struct Document {
     nodes: Vec<Node>,
@@ -276,6 +287,8 @@ pub struct Document {
     /// here; the full clamp to scrollHeight/scrollWidth needs layout, so the
     /// painter clamps the applied offset at paint time.
     scroll_offsets: std::collections::HashMap<NodeId, (f32, f32)>,
+    /// E77-M1: see [`Interaction`].
+    interaction: Interaction,
 }
 
 impl Default for Document {
@@ -304,7 +317,20 @@ impl Document {
             shadow_roots: std::collections::HashMap::new(),
             popover_open: std::collections::HashSet::new(),
             scroll_offsets: std::collections::HashMap::new(),
+            interaction: Interaction::default(),
         }
+    }
+
+    /// E77-M1: current user-interaction state.
+    pub fn interaction(&self) -> Interaction {
+        self.interaction
+    }
+
+    /// E77-M1: replace the user-interaction state. Bumps `mutation_version` so
+    /// style caches re-evaluate.
+    pub fn set_interaction(&mut self, i: Interaction) {
+        self.interaction = i;
+        self.mutation_version += 1;
     }
 
     pub fn root(&self) -> NodeId {
