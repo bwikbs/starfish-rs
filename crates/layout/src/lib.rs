@@ -888,6 +888,141 @@ mod tests {
         }
     }
 
+    // --- E88-M2: CJK line breaking ---
+
+    /// Lay out `<p id='p'>text</p>` in a `width`-px viewport and return each
+    /// line's fragments as `(text, x, width)`.
+    fn cjk_lines(
+        text: &str,
+        css: &str,
+        width: f32,
+        m: &dyn TextMeasurer,
+    ) -> Vec<Vec<(String, f32, f32)>> {
+        let (doc, t) = build(
+            &format!("<html><body><p id='p'>{text}</p></body></html>"),
+            css,
+        );
+        let root = layout(&doc, &t, width, m, &NoImages);
+        let p = box_for(&root, find_id(&doc, "p")).unwrap();
+        p.children
+            .iter()
+            .filter(|c| c.kind == BoxKind::LineBox)
+            .map(|l| {
+                l.children
+                    .iter()
+                    .map(|f| {
+                        (
+                            f.text.clone().unwrap_or_default(),
+                            f.dimensions.content.x,
+                            f.dimensions.content.width,
+                        )
+                    })
+                    .collect()
+            })
+            .collect()
+    }
+
+    fn line_text(line: &[(String, f32, f32)]) -> String {
+        line.iter().map(|f| f.0.as_str()).collect()
+    }
+
+    #[test]
+    fn cjk_sentence_wraps_without_spaces() {
+        // 20px font → 10px per char + 2px letter-spacing = 12px; 120px box → 10
+        // chars per line. The sentence has no spaces, yet wraps.
+        let s = "该域名仅用于文档示例，无需获得许可。这并非一项服务，请勿将其用于测试和监控目的。";
+        let lines = cjk_lines(
+            s,
+            "body{margin:0} p{margin:0;font-size:20px;letter-spacing:2px}",
+            120.0,
+            &DefaultMeasurer,
+        );
+        assert!(lines.len() >= 4, "{lines:?}");
+        // Nothing inserted or lost; no line wider than the box; fragments abut
+        // (zero-width break) and each line's width is the sum of its advances.
+        assert_eq!(lines.iter().map(|l| line_text(l)).collect::<String>(), s);
+        for l in &lines {
+            let (first, last) = (&l[0], l.last().unwrap());
+            assert!(last.1 + last.2 <= 120.0, "{l:?}");
+            for w in l.windows(2) {
+                assert_eq!(w[0].1 + w[0].2, w[1].1);
+            }
+            assert_eq!(
+                last.1 + last.2 - first.1,
+                line_text(l).chars().count() as f32 * 12.0
+            );
+            assert!(!line_text(l).starts_with(['。', '，']), "{l:?}");
+        }
+    }
+
+    #[test]
+    fn cjk_kinsoku_closing_and_opening_punctuation() {
+        let m = FixedMeasurer { per: 10.0 };
+        let css = "body{margin:0} p{margin:0;font-size:10px}";
+        // 5 chars fit; `。` would start line 2 → `五` moves down with it.
+        let lines = cjk_lines("一二三四五。六", css, 50.0, &m);
+        let texts: Vec<String> = lines.iter().map(|l| line_text(l)).collect();
+        assert_eq!(texts, ["一二三四", "五。六"]);
+        // `「` would end line 1 → it moves down with `五`.
+        let lines = cjk_lines("一二三四「五」", css, 50.0, &m);
+        let texts: Vec<String> = lines.iter().map(|l| line_text(l)).collect();
+        assert_eq!(texts, ["一二三四", "「五」"]);
+        // small kana and the prolonged sound mark never start a line.
+        let lines = cjk_lines("あいうえおっかきくーけ", css, 50.0, &m);
+        let texts: Vec<String> = lines.iter().map(|l| line_text(l)).collect();
+        assert_eq!(texts, ["あいうえ", "おっかき", "くーけ"]);
+    }
+
+    #[test]
+    fn cjk_mixed_scripts_break_between_scripts() {
+        let m = FixedMeasurer { per: 10.0 };
+        let css = "body{margin:0} p{margin:0;font-size:10px}";
+        let lines = cjk_lines("abc中文def", css, 40.0, &m);
+        let texts: Vec<String> = lines.iter().map(|l| line_text(l)).collect();
+        assert_eq!(texts, ["abc中", "文def"]);
+        // Latin-only text is untouched: one overflowing word on one line.
+        let lines = cjk_lines("abcdefgh", css, 40.0, &m);
+        assert_eq!(lines.len(), 1);
+        assert_eq!(lines[0].len(), 1);
+    }
+
+    #[test]
+    fn cjk_keep_all_wraps_korean_only_at_spaces() {
+        let m = FixedMeasurer { per: 10.0 };
+        let s = "안녕하세요 반갑습니다 세계";
+        let lines = cjk_lines(
+            s,
+            "body{margin:0} p{margin:0;font-size:10px;word-break:keep-all}",
+            80.0,
+            &m,
+        );
+        let texts: Vec<String> = lines.iter().map(|l| line_text(l)).collect();
+        assert_eq!(texts, ["안녕하세요", "반갑습니다세계"]);
+        assert!(lines
+            .iter()
+            .flatten()
+            .all(|f| ["안녕하세요", "반갑습니다", "세계"].contains(&f.0.as_str())));
+        // `normal` breaks Korean between syllables: line 1 fills to 80px.
+        let lines = cjk_lines(s, "body{margin:0} p{margin:0;font-size:10px}", 80.0, &m);
+        assert_eq!(line_text(&lines[0]), "안녕하세요반갑");
+    }
+
+    #[test]
+    fn cjk_lines_right_aligned() {
+        let m = FixedMeasurer { per: 10.0 };
+        let lines = cjk_lines(
+            "一二三四五六七八九十一二三",
+            "body{margin:0} p{margin:0;font-size:10px;text-align:right}",
+            45.0,
+            &m,
+        );
+        assert_eq!(lines.len(), 4);
+        for l in &lines {
+            let last = l.last().unwrap();
+            assert_eq!(last.1 + last.2, 45.0);
+        }
+    }
+
     #[test]
     fn tab_advances_to_tab_stop_in_pre() {
         // `a\tb` in `pre` with tab-size:4 → tab stop at 4*10 = 40px; `b` starts

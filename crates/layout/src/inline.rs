@@ -694,16 +694,21 @@ fn collect_segment(
     ws: WhiteSpace,
     seg: &str,
 ) {
-    let mk_word = |c: &mut Collector, text: String, spaces: u16| {
-        c.out.push(CollectedItem::Word {
-            text,
-            style_ref: child.style.clone(),
-            font_size: style.font_size,
-            line_height: style.line_height,
-            spaces_before: spaces,
-            letter_spacing: style.letter_spacing,
-            word_spacing: style.word_spacing,
-        });
+    // E88-M2: a word is pushed as its CJK break units, so the greedy breaker
+    // can wrap between them (zero-width: only the first unit carries spaces).
+    let mk_word = |c: &mut Collector, text: String, mut spaces: u16| {
+        for unit in cjk_units(text, style.word_break) {
+            c.out.push(CollectedItem::Word {
+                text: unit,
+                style_ref: child.style.clone(),
+                font_size: style.font_size,
+                line_height: style.line_height,
+                spaces_before: spaces,
+                letter_spacing: style.letter_spacing,
+                word_spacing: style.word_spacing,
+            });
+            spaces = 0;
+        }
     };
 
     if ws.collapses() {
@@ -774,6 +779,81 @@ fn collect_segment(
             mk_word(c, String::new(), spaces);
         }
     }
+}
+
+/// E88-M2: split `word` at its CJK break opportunities. Only `word-break:
+/// normal` splits: `keep-all` keeps CJK runs whole (breaks at spaces only) and
+/// `break-all` is split char by char by the breaker. Non-CJK words stay whole.
+// shortcut: `text-align: justify` stretches only spaces, not the gaps between
+// these units; add inter-character gaps (kept out of `collect_stale_line`'s
+// space recovery) when justified CJK text is needed.
+fn cjk_units(word: String, word_break: WordBreak) -> Vec<String> {
+    if word_break != WordBreak::Normal || !word.chars().any(is_cjk) {
+        return vec![word];
+    }
+    let mut units = Vec::new();
+    let mut start = 0;
+    let mut prev: Option<char> = None;
+    for (i, ch) in word.char_indices() {
+        if prev.is_some_and(|p| cjk_break(p, ch)) {
+            units.push(word[start..i].to_string());
+            start = i;
+        }
+        prev = Some(ch);
+    }
+    units.push(word[start..].to_string());
+    units
+}
+
+/// E88-M2: a line may break between `p` and `c` — two CJK characters, or a CJK
+/// character next to a letter / digit (UAX #14 ID) — unless kinsoku forbids
+/// it. Other punctuation next to CJK text glues to it.
+fn cjk_break(p: char, c: char) -> bool {
+    (is_cjk(p) || is_cjk(c))
+        && (is_cjk(p) || p.is_alphanumeric())
+        && (is_cjk(c) || c.is_alphanumeric())
+        && !cjk_no_break_before(c)
+        && !cjk_no_break_after(p)
+}
+
+/// E88-M2: ideographs, kana, Hangul syllables, CJK symbols and fullwidth forms.
+/// Conjoining Hangul jamo (U+1100…) are left out so they stay with their syllable.
+fn is_cjk(c: char) -> bool {
+    matches!(
+        c,
+        // radicals, CJK symbols & punctuation, kana, bopomofo, compatibility
+        // jamo, enclosed / compatibility CJK, Ext A, unified ideographs
+        '\u{2E80}'..='\u{9FFF}'
+            | '\u{AC00}'..='\u{D7A3}' // Hangul syllables
+            | '\u{F900}'..='\u{FAFF}' // compatibility ideographs
+            | '\u{FE30}'..='\u{FE4F}' // compatibility forms
+            | '\u{FF00}'..='\u{FFEF}' // halfwidth and fullwidth forms
+            | '\u{20000}'..='\u{3FFFF}' // ideograph extensions B…
+    )
+}
+
+/// E88-M2 kinsoku: never starts a line — closing punctuation, small kana, the
+/// prolonged sound mark, iteration marks, voiced sound marks.
+// shortcut: a hand-picked subset of UAX #14 CL/CP/IS/EX/NS/CJ (halfwidth forms
+// left out); use the full class table if `line-break: strict/loose` is needed.
+fn cjk_no_break_before(c: char) -> bool {
+    matches!(
+        c,
+        '、' | '。' | '，' | '．' | '：' | '；' | '！' | '？'
+            | '」' | '』' | '）' | '〕' | '］' | '｝' | '】' | '》' | '〉' | '〗' | '〙'
+            | 'ー' | '々' | '〻' | 'ゝ' | 'ゞ' | 'ヽ' | 'ヾ' | '・' | '\u{3099}'..='\u{309C}'
+            | 'ぁ' | 'ぃ' | 'ぅ' | 'ぇ' | 'ぉ' | 'っ' | 'ゃ' | 'ゅ' | 'ょ' | 'ゎ' | 'ゕ' | 'ゖ'
+            | 'ァ' | 'ィ' | 'ゥ' | 'ェ' | 'ォ' | 'ッ' | 'ャ' | 'ュ' | 'ョ' | 'ヮ' | 'ヵ' | 'ヶ'
+            | '\u{31F0}'..='\u{31FF}' // small katakana extensions
+    )
+}
+
+/// E88-M2 kinsoku: never ends a line — opening punctuation (UAX #14 OP subset).
+fn cjk_no_break_after(c: char) -> bool {
+    matches!(
+        c,
+        '「' | '『' | '（' | '〔' | '［' | '｛' | '【' | '《' | '〈' | '〖' | '〘'
+    )
 }
 
 /// The `<svg>` intrinsic content size (E9-M1 §3.2): `width`/`height` attrs
