@@ -607,3 +607,90 @@ fn a_label_click_fires_change_at_its_control() {
     let at = center(&shell, "s");
     assert!(click(&mut shell, at).contains(&RED));
 }
+
+// --- E81-M5: script requests and form submission with a real Page ---
+
+const B: &str = "<title>B</title><p>b</p>";
+
+#[test]
+fn a_script_navigates_reloads_and_goes_back() {
+    let a = "<title>A</title><button id='go' onclick=\"location.href = 'b.html'\">go</button>";
+    let b = "<title>B</title><button id='back' onclick='history.back()'>back</button>";
+    let (mut shell, site) = open(&[("a.html", a), ("b.html", b)], "a.html");
+    let at = center(&shell, "go");
+    click(&mut shell, at);
+    idle(&mut shell);
+    assert_eq!(current(&shell), url("b.html").as_str());
+    assert_eq!(shell.history.len(), 2);
+
+    let at = center(&shell, "back");
+    click(&mut shell, at);
+    idle(&mut shell);
+    assert_eq!(current(&shell), url("a.html").as_str());
+    // a, b, and a again: history navigation reloads the document.
+    assert_eq!(site.fetched.borrow().len(), 3);
+}
+
+#[test]
+fn a_script_moves_the_focus() {
+    let html = format!(
+        "{MARK}<button id='b' onclick=\"document.getElementById('t').focus()\">focus</button>\
+         <input id='t'><script>var t = document.getElementById('t');\
+         t.addEventListener('focus', function(){{\
+           if (document.activeElement === t) hit(); }});</script>"
+    );
+    let (mut shell, _) = open(&[("a.html", &html)], "a.html");
+    let at = center(&shell, "b");
+    click(&mut shell, at);
+    // The request is applied, then `focus` fires with activeElement updated.
+    assert!(idle(&mut shell).contains(&RED));
+    assert_eq!(shell.state.focus, Some(node(&shell, "t")));
+    // And the control is now the typing target.
+    let before = idle(&mut shell);
+    assert_ne!(type_text(&mut shell, "x"), before);
+}
+
+#[test]
+fn a_form_submits_by_button_and_by_enter() {
+    let a = "<form action='b.html'><input id='q' name='q'>\
+             <input type='checkbox' name='c' id='c'>\
+             <button id='s' name='via' value='btn'>send</button></form>";
+    let pages = [
+        ("a.html", a),
+        ("b.html?q=hi&c=on&via=btn", B),
+        ("b.html?q=hi&c=on", B),
+    ];
+    let (mut shell, _) = open(&pages, "a.html");
+    let (q, c, s) = (
+        center(&shell, "q"),
+        center(&shell, "c"),
+        center(&shell, "s"),
+    );
+    click(&mut shell, c);
+    click(&mut shell, q);
+    type_text(&mut shell, "hi");
+    click(&mut shell, s);
+    assert_eq!(current(&shell), url("b.html?q=hi&c=on&via=btn").as_str());
+
+    // Back (a fresh document), then submit with Enter in the text input.
+    alt_key(&mut shell, Key::Left);
+    idle(&mut shell);
+    let (q, c) = (center(&shell, "q"), center(&shell, "c"));
+    click(&mut shell, c);
+    click(&mut shell, q);
+    type_text(&mut shell, "hi");
+    key(&mut shell, Key::Enter);
+    assert_eq!(current(&shell), url("b.html?q=hi&c=on").as_str());
+}
+
+#[test]
+fn a_prevented_submit_stays_on_the_page() {
+    let a = "<form action='b.html' onsubmit='event.preventDefault()'>\
+             <input name='q' value='x'><button id='s'>send</button></form>";
+    let (mut shell, site) = open(&[("a.html", a), ("b.html?q=x", B)], "a.html");
+    let at = center(&shell, "s");
+    click(&mut shell, at);
+    idle(&mut shell);
+    assert_eq!(current(&shell), url("a.html").as_str());
+    assert_eq!(site.fetched.borrow().len(), 1);
+}

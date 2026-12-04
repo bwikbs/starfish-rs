@@ -1,0 +1,25 @@
+<!doctype html>
+<title>E81 — script navigation, focus(), form submission</title>
+<style>
+  body { font: 16px sans-serif; margin: 24px; }
+  input, button { font: inherit; padding: 4px 8px; }
+  input:focus { outline: 3px solid #06c; }
+  #log { margin-top: 12px; padding: 8px; background: #eef; }
+</style>
+<p>
+  <button onclick="location.href = 'e79.html'">location.href = 'e79.html'</button>
+  <button onclick="history.back()">history.back()</button>
+  <button onclick="document.getElementById('q').focus()">focus the search box</button>
+</p>
+<form action="e81.html">
+  <input id="q" name="q" placeholder="type, then Enter or Search">
+  <label><input type="checkbox" name="exact"> exact</label>
+  <button name="via" value="button">Search</button>
+</form>
+<div id="log"></div>
+<script>
+  var log = document.getElementById('log'), q = document.getElementById('q');
+  log.textContent = 'query string: ' + (location.search || '(none)');
+  q.addEventListener('focus', function () { log.textContent = 'search box focused'; });
+  q.addEventListener('blur', function () { log.textContent = 'search box blurred'; });
+</script>
