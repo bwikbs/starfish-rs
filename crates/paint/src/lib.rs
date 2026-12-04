@@ -333,8 +333,6 @@ pub fn render_document_at_prefs(
     render_page_at_prefs(html, base, viewport_width, loader, at_seconds, prefs).0
 }
 
-/// What a window shell needs besides the pixels (E75-M2).
-#[derive(Debug, Clone, Default)]
 /// Where [`Page::move_caret`] takes the caret (E84).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CaretMove {
@@ -346,6 +344,8 @@ pub enum CaretMove {
     End,
 }
 
+/// What a window shell needs besides the pixels (E75-M2).
+#[derive(Debug, Clone, Default)]
 pub struct PageInfo {
     /// Text of the document's first `<title>`, whitespace-trimmed; `None` if
     /// absent/empty.
