@@ -521,8 +521,6 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
         let forward = alt && pressed(Key::Right) && self.cur + 1 < self.history.len();
         // A click (or Enter on the focused element) goes to the page's script
         // handlers first; `preventDefault()` cancels following the link.
-        // shortcut: `click` goes through `event`, so it carries no pointer
-        // coordinates; send it through `mouse` when a page reads them.
         let clicked_node = if pointer_click.is_some() {
             pointer_click
         } else if enter {
@@ -530,8 +528,12 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
         } else {
             None
         };
-        let (prevented, changed) =
-            clicked_node.map_or((false, false), |n| self.doc.event(n, "click"));
+        let (prevented, changed) = match (clicked_node, pointer_click) {
+            (Some(n), Some(_)) => self.doc.mouse(n, "click", client, self.scroll),
+            // A keyboard click has no pointer position.
+            (Some(n), None) => self.doc.event(n, "click"),
+            (None, _) => (false, false),
+        };
         mutated |= changed;
         if let Some(n) = clicked_node.filter(|_| !prevented) {
             mutated |= activate(&mut self.doc, n);

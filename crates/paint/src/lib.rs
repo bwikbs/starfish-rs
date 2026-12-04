@@ -936,11 +936,21 @@ impl<'a> Page<'a> {
         event_type: &str,
         init: &[(&str, &str)],
     ) -> (bool, bool) {
+        self.dispatch(|s| s.dispatch_event_with(target, event_type, init))
+    }
+
+    /// Run one host dispatch on the live session: report its console output
+    /// and refresh the render copy when it changed the document. Returns
+    /// (default prevented, document changed).
+    fn dispatch(
+        &mut self,
+        f: impl FnOnce(&mut starfish_js::ScriptSession) -> starfish_js::EventOutcome,
+    ) -> (bool, bool) {
         let Some(session) = &mut self.session else {
             return (false, false);
         };
         let before = session.document().mutation_version();
-        let out = session.dispatch_event_with(target, event_type, init);
+        let out = f(session);
         report_console(&out.console, &out.errors);
         let changed = session.document().mutation_version() != before;
         if changed {
@@ -1083,12 +1093,21 @@ impl<'a> Page<'a> {
     /// changed) like [`Page::dispatch_event`] (E82).
     pub fn dispatch_mouse(
         &mut self,
-        _node: NodeId,
-        _event_type: &str,
-        _client: (f32, f32),
-        _scroll_y: f32,
+        node: NodeId,
+        event_type: &str,
+        client: (f32, f32),
+        scroll_y: f32,
     ) -> (bool, bool) {
-        (false, false) // E82-M5
+        let (x, y) = (client.0 as f64, client.1 as f64);
+        // shortcut: only the primary button exists; `buttons` is its state.
+        let buttons = matches!(event_type, "mousedown") as u16;
+        let detail = match event_type {
+            "click" | "mousedown" | "mouseup" => 1,
+            "dblclick" => 2,
+            _ => 0,
+        };
+        let page = (x, y + scroll_y as f64);
+        self.dispatch(|s| s.dispatch_mouse_event(node, event_type, (x, y), page, 0, buttons, detail))
     }
 
     /// Scroll the scroll container `node` (an `overflow: auto|scroll` box
@@ -4128,6 +4147,26 @@ mod tests {
         assert_ne!(idle.data(), page.render(100.0, 0.0).0.data());
         // A one-shot page has no clock.
         assert!(!Page::load(html, &base, 100.0, &LocalLoader, prefs).advance(1.0));
+    }
+
+    // E82-M5: mouse events reach scripts with coordinates.
+    #[test]
+    fn page_dispatch_mouse_carries_coordinates() {
+        let html = "<html><body><div id='b' style='height:20px;background:blue'></div><script>\
+                    var b = document.getElementById('b');\
+                    b.addEventListener('mousemove', function(e){\
+                      if (e.clientX === 7 && e.clientY === 5 && e.pageY === 105 && e.button === 0)\
+                        b.style.background = 'red'; });\
+                    </script></body></html>";
+        let base = Url::parse("http://example.com/").unwrap();
+        let prefs = MediaPrefs::default();
+        let mut page = Page::load_live(html, &base, 100.0, std::rc::Rc::new(LocalLoader), prefs);
+        let b = page.fragment_target("b").unwrap();
+        assert_eq!(page.dispatch_mouse(b, "mousemove", (1.0, 1.0), 0.0), (false, false));
+        assert_eq!(page.dispatch_mouse(b, "mousemove", (7.0, 5.0), 100.0), (false, true));
+        // A one-shot page has no handlers to reach.
+        let mut dead = Page::load(html, &base, 100.0, &LocalLoader, prefs);
+        assert_eq!(dead.dispatch_mouse(b, "mousemove", (7.0, 5.0), 100.0), (false, false));
     }
 
     #[test]

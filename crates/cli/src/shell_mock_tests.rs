@@ -90,7 +90,9 @@ impl Doc for Mock {
     }
     fn mouse(&mut self, node: NodeId, ty: &str, _: (f32, f32), _: f32) -> (bool, bool) {
         let mut world = self.0.borrow_mut();
-        world.log.push(format!("{ty}@{}", node.index()));
+        // A pointer `click` logs like a keyboard one (`event`).
+        let sep = if ty == "click" { ' ' } else { '@' };
+        world.log.push(format!("{ty}{sep}{}", node.index()));
         (world.prevent.contains(ty), false)
     }
     fn scroll_by(&mut self, node: NodeId, _: f32, dy: f32) -> bool {

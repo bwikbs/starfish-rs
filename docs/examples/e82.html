@@ -1,0 +1,35 @@
+<!doctype html>
+<title>E82 — pointer events, hit-testing, element scrolling</title>
+<style>
+  body { font: 16px sans-serif; margin: 24px; }
+  #pad { height: 120px; background: #eef; border: 2px solid #99c; position: relative; }
+  #dot { position: absolute; width: 16px; height: 16px; background: #c30; pointer-events: none; }
+  #over { position: absolute; left: 40px; top: 30px; width: 160px; padding: 8px; background: #fe9; z-index: 1; }
+  #list { height: 120px; overflow: auto; border: 2px solid #999; margin-top: 16px; }
+  #list p { margin: 0; padding: 8px; }
+</style>
+<div id="pad">
+  <div id="dot"></div>
+  <div id="over">overlay (z-index: 1) — double-click me</div>
+</div>
+<p id="log">move the pointer over the box</p>
+<div id="list"></div>
+<div style="height: 800px"></div>
+<script>
+  var pad = document.getElementById('pad'), dot = document.getElementById('dot'),
+      log = document.getElementById('log'), list = document.getElementById('list');
+  pad.addEventListener('mousemove', function (e) {
+    dot.style.left = (e.pageX - 34) + 'px';
+    dot.style.top = (e.pageY - 34) + 'px';
+    log.textContent = 'mousemove at ' + e.clientX + ', ' + e.clientY;
+  });
+  pad.addEventListener('mouseleave', function () { log.textContent = 'left the box'; });
+  document.getElementById('over').addEventListener('dblclick', function (e) {
+    e.target.style.background = '#9e9';
+  });
+  for (var i = 1; i <= 30; i++) {
+    var p = document.createElement('p');
+    p.textContent = 'wheel scrolls this list first — row ' + i;
+    list.appendChild(p);
+  }
+</script>

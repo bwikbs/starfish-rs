@@ -696,3 +696,57 @@ fn a_prevented_submit_stays_on_the_page() {
     assert_eq!(current(&shell), url("a.html").as_str());
     assert_eq!(site.fetched.borrow().len(), 1);
 }
+
+// --- E82-M5: the pointer path with a real Page ---
+
+#[test]
+fn mouse_events_reach_scripts_with_coordinates() {
+    let html = format!(
+        "{MARK}<div id='b' style='height:40px;background:#ccc'></div><script>\
+         var b = document.getElementById('b'), seen = '';\
+         ['mouseover','mousemove','mousedown','mouseup','click','dblclick'].forEach(function(t){{\
+           b.addEventListener(t, function(e){{\
+             if (seen.indexOf(t) < 0) seen += t + ' ';\
+             if (t === 'dblclick' && e.clientX > 0 && e.detail === 2 &&\
+                 seen === 'mouseover mousemove mousedown mouseup click dblclick ') hit();\
+           }}); }});</script>"
+    );
+    let (mut shell, _) = open(&[("a.html", &html)], "a.html");
+    let at = center(&shell, "b");
+    assert!(!click(&mut shell, at).contains(&RED));
+    assert!(click(&mut shell, at).contains(&RED));
+}
+
+#[test]
+fn the_wheel_scrolls_the_scroller_under_the_pointer_first() {
+    let html = format!(
+        "<div id='s' style='height:100px;overflow:auto'>\
+         <div style='height:50px;background:#00f'></div><div style='height:450px'></div></div>\
+         <p id='p'>outside</p>{TALL}"
+    );
+    let (mut shell, _) = open(&[("a.html", &html)], "a.html");
+    let (s, p) = (center(&shell, "s"), center(&shell, "p"));
+    let wheel = |shell: &mut TestShell, at: (f32, f32)| {
+        let down = Input {
+            mouse: Some(at),
+            mouse_clamped: Some(at),
+            wheel_y: -10.0,
+            ..input()
+        };
+        step(shell, down)
+    };
+    let before = idle(&mut shell);
+    // Over the scroller: its content moves, the page does not.
+    let after = wheel(&mut shell, s);
+    assert_eq!(shell.scroll, 0.0);
+    assert_ne!(after, before);
+    // At its end the wheel falls through to the page.
+    for _ in 0..20 {
+        wheel(&mut shell, s);
+    }
+    assert!(shell.scroll > 0.0);
+    // Outside any scroller the page scrolls directly.
+    let (mut shell, _) = open(&[("a.html", &html)], "a.html");
+    wheel(&mut shell, p);
+    assert!(shell.scroll > 0.0);
+}
