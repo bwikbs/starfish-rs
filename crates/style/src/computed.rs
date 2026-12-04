@@ -1677,13 +1677,13 @@ pub struct ComputedStyle {
     pub padding_bottom: Length,
     pub padding_left: Length,
 
-    // border (TRBL widths + one shared style + one shared color for M3)
+    // border (TRBL widths; style + color per side as [top, right, bottom, left], E87-M2)
     pub border_top_width: f32,
     pub border_right_width: f32,
     pub border_bottom_width: f32,
     pub border_left_width: f32,
-    pub border_style: BorderStyle,
-    pub border_color: Rgba,
+    pub border_style: [BorderStyle; 4],
+    pub border_color: [Rgba; 4],
 
     // color / background (E16-M2)
     pub color: Rgba,
@@ -2216,8 +2216,8 @@ impl ComputedStyle {
             border_right_width: 0.0,
             border_bottom_width: 0.0,
             border_left_width: 0.0,
-            border_style: BorderStyle::None,
-            border_color: BLACK, // currentColor = initial color
+            border_style: [BorderStyle::None; 4],
+            border_color: [BLACK; 4], // currentColor = initial color
             color: BLACK,
             background_color: TRANSPARENT,
             background_layers: Vec::new(),

@@ -9,11 +9,11 @@ use starfish_css::{
 };
 use starfish_dom::{Document, NodeId};
 
-use crate::computed::{ComputedStyle, Content};
+use crate::computed::{BorderStyle, ComputedStyle, Content};
 use crate::matching::matches;
 use crate::properties::{
-    apply_declaration, copy_property, css_wide_keyword, resolve_content, substitute_attr_decl,
-    EmContext,
+    apply_declaration, border_sides, border_width_mut, copy_property, css_wide_keyword,
+    resolve_content, substitute_attr_decl, EmContext,
 };
 
 /// The query-container context for one element's cascade (E25-M1): the global
@@ -440,17 +440,22 @@ fn sets_font_size(decl: &Declaration) -> bool {
 }
 
 /// Apply one cascaded declaration onto `style`, noting in `border_color_set`
-/// whether the border color is explicit. A CSS-wide keyword value (E84-M3) is
-/// not parsed: the property is copied from `parent` (`inherit`), the initial
-/// style (`initial`) or the inheritance base (`unset`).
+/// whether each side's border color is explicit. A CSS-wide keyword value
+/// (E84-M3) is not parsed: the property is copied from `parent` (`inherit`),
+/// the initial style (`initial`) or the inheritance base (`unset`).
 fn apply_cascaded(
     style: &mut ComputedStyle,
     decl: &Declaration,
     ctx: EmContext<'_>,
     custom: &HashMap<String, Vec<starfish_css::Component>>,
     parent: &ComputedStyle,
-    border_color_set: &mut bool,
+    border_color_set: &mut [bool; 4],
 ) {
+    // The sides whose border color `decl` sets, and whether it is a shorthand.
+    let (sides, shorthand) = match border_sides(style, &decl.name) {
+        Some((s, part @ ("" | "color"))) => (s, part.is_empty()),
+        _ => (vec![], false),
+    };
     if let Some(kw) = css_wide_keyword(decl) {
         let src = match kw {
             "inherit" => parent.clone(),
@@ -460,14 +465,37 @@ fn apply_cascaded(
         if copy_property(style, &src, &decl.name) {
             // An inherited border color is explicit; the initial one is
             // currentColor again.
-            if matches!(decl.name.as_str(), "border" | "border-color" | "all") {
-                *border_color_set = kw == "inherit";
+            let sides = if decl.name == "all" {
+                vec![0, 1, 2, 3]
+            } else {
+                sides
+            };
+            for i in sides {
+                border_color_set[i] = kw == "inherit";
             }
             return;
         }
     }
-    if apply_declaration(style, decl, ctx, custom) {
-        *border_color_set = true;
+    let explicit = apply_declaration(style, decl, ctx, custom);
+    // A shorthand without a color resets it to currentColor.
+    if explicit || shorthand {
+        for i in sides {
+            border_color_set[i] = explicit;
+        }
+    }
+}
+
+/// End of the cascade (E87-M2): a border color not set explicitly is
+/// currentColor (§1.3); a side whose style is `none` / `hidden` has a computed
+/// width of 0.
+fn finish_borders(style: &mut ComputedStyle, border_color_set: [bool; 4]) {
+    for (i, set) in border_color_set.into_iter().enumerate() {
+        if !set {
+            style.border_color[i] = style.color;
+        }
+        if style.border_style[i] == BorderStyle::None {
+            *border_width_mut(style, i) = 0.0;
+        }
     }
 }
 
@@ -720,7 +748,7 @@ pub(crate) fn cascade(
     // handled in pass 0). A `font` shorthand (E85-M2) sets the size too, so it
     // is applied here in cascade order with the `font-size` declarations; pass 2
     // applies it again in its place for the other longhands, keeping this size.
-    let mut border_color_set = false;
+    let mut border_color_set = [false; 4];
     for m in matched.iter().filter(|m| sets_font_size(m.declaration)) {
         apply_cascaded(
             style,
@@ -752,11 +780,7 @@ pub(crate) fn cascade(
         }
     }
 
-    // currentColor: if no border color was explicitly given, it follows the
-    // element's computed `color` (§1.3).
-    if !border_color_set {
-        style.border_color = style.color;
-    }
+    finish_borders(style, border_color_set);
 }
 
 /// Cascade the `::before`/`::after` pseudo-element of `element` for one `side`
@@ -847,7 +871,7 @@ pub(crate) fn cascade_pseudo(
     // font-size first (so `em` resolves), then the rest; `content` resolved from
     // the winning (last) `content` declaration.
     let mut content = Content::Normal;
-    let mut border_color_set = false;
+    let mut border_color_set = [false; 4];
     for m in matched.iter().filter(|m| sets_font_size(m.declaration)) {
         apply_cascaded(
             &mut style,
@@ -881,9 +905,7 @@ pub(crate) fn cascade_pseudo(
             }
         }
     }
-    if !border_color_set {
-        style.border_color = style.color;
-    }
+    finish_borders(&mut style, border_color_set);
 
     // E53-M3: a quote `content` keyword resolves to its mark here, using + updating
     // the live quote depth. The pair set is the originating element's `quotes`

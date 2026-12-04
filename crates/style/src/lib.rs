@@ -1095,7 +1095,9 @@ fn apply_interpolated(
                 interpolate::lerp_transform(&scratch_lo.transform, &scratch_hi.transform, t);
         }
         "border-color" => {
-            style.border_color = lerp_rgba(scratch_lo.border_color, scratch_hi.border_color, t)
+            style.border_color = std::array::from_fn(|i| {
+                lerp_rgba(scratch_lo.border_color[i], scratch_hi.border_color[i], t)
+            })
         }
         "border-radius" => {
             style.border_radius =
@@ -1254,7 +1256,11 @@ fn lerp_field(to: &mut ComputedStyle, prop: &str, from: &ComputedStyle, t: f32) 
         "opacity" => lerp_f!(opacity, |a, b| lerp_f32(*a, *b, t).clamp(0.0, 1.0)),
         "color" => lerp_f!(color, |a, b| lerp_rgba(*a, *b, t)),
         "background-color" => lerp_f!(background_color, |a, b| lerp_rgba(*a, *b, t)),
-        "border-color" => lerp_f!(border_color, |a, b| lerp_rgba(*a, *b, t)),
+        "border-color" => {
+            lerp_f!(border_color, |a, b| std::array::from_fn(|i| lerp_rgba(
+                a[i], b[i], t
+            )))
+        }
         "width" => lerp_f!(width, |a, b| lerp_length(a, b, t)),
         "height" => lerp_f!(height, |a, b| lerp_length(a, b, t)),
         "margin-top" => lerp_f!(margin_top, |a, b| lerp_length(a, b, t)),
@@ -1508,7 +1514,7 @@ mod tests {
         let (doc, t) = style("<p>x</p>", "p { color: red; border-color: blue }");
         let p = t.computed(find(&doc, "p"));
         assert_eq!(p.color, red());
-        assert_eq!(p.border_color, blue());
+        assert_eq!(p.border_color, [blue(); 4]);
     }
 
     #[test]
@@ -2381,8 +2387,91 @@ mod tests {
         let p = t.computed(find(&doc, "p"));
         assert_eq!(p.border_top_width, 2.0);
         assert_eq!(p.border_left_width, 2.0);
-        assert_eq!(p.border_style, BorderStyle::Solid);
-        assert_eq!(p.border_color, red());
+        assert_eq!(p.border_style, [BorderStyle::Solid; 4]);
+        assert_eq!(p.border_color, [red(); 4]);
+    }
+
+    // --- E87-M2: per-side borders ---
+
+    fn border_widths(s: &ComputedStyle) -> [f32; 4] {
+        [
+            s.border_top_width,
+            s.border_right_width,
+            s.border_bottom_width,
+            s.border_left_width,
+        ]
+    }
+
+    #[test]
+    fn border_side_shorthand_sets_only_that_side() {
+        let (doc, t) = style("<p>x</p>", "p { border-top: 4px solid red }");
+        let p = t.computed(find(&doc, "p"));
+        assert_eq!(border_widths(p), [4.0, 0.0, 0.0, 0.0]);
+        assert_eq!(p.border_style[0], BorderStyle::Solid);
+        assert_eq!(p.border_style[1..], [BorderStyle::None; 3]);
+        assert_eq!(p.border_color[0], red());
+    }
+
+    #[test]
+    fn border_style_none_side_has_no_width() {
+        let css = "p { border-width: 2px; border-style: solid none }";
+        let (doc, t) = style("<p>x</p>", css);
+        assert_eq!(
+            border_widths(t.computed(find(&doc, "p"))),
+            [2.0, 0.0, 2.0, 0.0]
+        );
+    }
+
+    #[test]
+    fn border_side_values_and_longhands() {
+        let css = "p { color: red; border: 1px solid; border-color: red green blue black; \
+                   border-bottom-style: dashed; border-left-width: thick }";
+        let (doc, t) = style("<p>x</p>", css);
+        let p = t.computed(find(&doc, "p"));
+        assert_eq!(p.border_color, [red(), green(), blue(), black()]);
+        assert_eq!(p.border_style[2], BorderStyle::Dashed);
+        assert_eq!(border_widths(p), [1.0, 1.0, 1.0, 5.0]);
+    }
+
+    #[test]
+    fn border_side_shorthand_resets_omitted_parts() {
+        // Omitted width → medium (3px), omitted color → currentColor.
+        let css = "p { color: red; border: 2px dashed blue; border-left: solid }";
+        let (doc, t) = style("<p>x</p>", css);
+        let p = t.computed(find(&doc, "p"));
+        assert_eq!(border_widths(p), [2.0, 2.0, 2.0, 3.0]);
+        assert_eq!(p.border_style[3], BorderStyle::Solid);
+        assert_eq!(p.border_color, [blue(), blue(), blue(), red()]);
+    }
+
+    #[test]
+    fn logical_borders_map_to_physical_sides() {
+        let css = "p { border-block: 1px solid red; border-inline-start: 2px dotted blue; \
+                   border-inline-end-width: 5px; border-inline-end-style: double }";
+        let (doc, t) = style("<p>x</p>", css);
+        let p = t.computed(find(&doc, "p"));
+        assert_eq!(border_widths(p), [1.0, 5.0, 1.0, 2.0]);
+        let (solid, double) = (BorderStyle::Solid, BorderStyle::Double);
+        assert_eq!(p.border_style, [solid, double, solid, BorderStyle::Dotted]);
+        assert_eq!(p.border_color[3], blue());
+        // Two values: start, end.
+        let css = "p { border-inline-style: solid; border-inline-color: red blue }";
+        let (doc, t) = style("<p>x</p>", css);
+        let p = t.computed(find(&doc, "p"));
+        assert_eq!((p.border_color[3], p.border_color[1]), (red(), blue()));
+    }
+
+    #[test]
+    fn border_side_longhands_take_css_wide_keywords() {
+        let css = "div { color: blue; border-left: 3px solid red } \
+                   p { color: green; border-left-style: solid; border-left-color: inherit; \
+                   border-left-width: inherit; border-top: 2px solid blue; \
+                   border-top-color: initial }";
+        let (doc, t) = style("<div><p>x</p></div>", css);
+        let p = t.computed(find(&doc, "p"));
+        assert_eq!(p.border_left_width, 3.0);
+        // Inherited left color; the initial top color is currentColor.
+        assert_eq!(p.border_color, [green(), green(), green(), red()]);
     }
 
     #[test]
@@ -2671,8 +2760,8 @@ mod tests {
         let b = t.computed(box_el);
         assert_eq!(b.background_color, red());
         assert_eq!(b.border_top_width, 1.0);
-        assert_eq!(b.border_style, BorderStyle::Solid);
-        assert_eq!(b.border_color, blue());
+        assert_eq!(b.border_style, [BorderStyle::Solid; 4]);
+        assert_eq!(b.border_color, [blue(); 4]);
 
         let a = t.computed(find(&doc, "a"));
         assert_eq!(a.display, Display::Inline);
@@ -3076,7 +3165,7 @@ mod tests {
         assert_eq!(p.border_top_width, 2.0);
         assert_eq!(p.border_left_width, 2.0);
         assert_eq!(p.border_style, d.border_style);
-        assert_eq!(p.border_color, red());
+        assert_eq!(p.border_color, [red(); 4]);
         assert_eq!(p.margin_left, Length::Px(7.0));
         assert_eq!(p.background_color, blue());
         // Uppercase works; on the root element `inherit` is the initial value.
@@ -3097,7 +3186,7 @@ mod tests {
         // An initial border color is currentColor again.
         let css = "p { color: red; border-color: blue; border-color: initial }";
         let (doc, t) = style("<p>x</p>", css);
-        assert_eq!(t.computed(find(&doc, "p")).border_color, red());
+        assert_eq!(t.computed(find(&doc, "p")).border_color, [red(); 4]);
     }
 
     #[test]
@@ -7951,7 +8040,7 @@ mod tests {
         let css = "div { animation: bc 10s linear } \
                    @keyframes bc { from { border-color: #000000 } to { border-color: #ffffff } }";
         let (d, t) = style_at("<div>x</div>", css, 5.0);
-        let c = t.computed(find(&d, "div")).border_color;
+        let c = t.computed(find(&d, "div")).border_color[0];
         assert_eq!((c.r, c.g, c.b), (128, 128, 128));
     }
 

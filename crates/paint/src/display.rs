@@ -2701,12 +2701,17 @@ fn emit_box(b: &LayoutBox, styled: &StyledTree, images: &ImageStore, out: &mut V
 
     let rounded = !radius_is_zero(radius);
     let d = b.dimensions();
-    let has_border = style.border_style == BorderStyle::Solid
-        && style.border_color.a != 0
-        && (d.border.top > 0.0
-            || d.border.right > 0.0
-            || d.border.bottom > 0.0
-            || d.border.left > 0.0);
+    // The rounded ring needs every visible side (width > 0) solid.
+    // shortcut: the ring takes the first visible side's color; split it at the
+    // corners when pages with differing rounded side colors need it.
+    let widths = [d.border.top, d.border.right, d.border.bottom, d.border.left];
+    let visible: Vec<usize> = (0..4).filter(|&i| widths[i] > 0.0).collect();
+    let ring_color = style.border_color[*visible.first().unwrap_or(&0)];
+    let has_border = !visible.is_empty()
+        && ring_color.a != 0
+        && visible
+            .iter()
+            .all(|&i| style.border_style[i] == BorderStyle::Solid);
 
     // E47-M1: the padding/content boxes for `background-origin`/`-clip`. The
     // box passed as `rect` stays the byte-identical default (border-box, or the
@@ -2728,7 +2733,7 @@ fn emit_box(b: &LayoutBox, styled: &StyledTree, images: &ImageStore, out: &mut V
                 outer_radius: radius,
                 inner: pb,
                 inner_radius: irad,
-                color: style.border_color,
+                color: ring_color,
             });
             emit_background_at(pb, irad, pad_box, cont_box, style, images, out);
         } else {
@@ -3241,7 +3246,7 @@ fn emit_outline(border_box: Rect, o: Outline, out: &mut Vec<PaintCmd>) {
         }
         bs @ (BorderStyle::Dashed | BorderStyle::Dotted | BorderStyle::Double) => {
             // Center lines of the stroke ring (inner edge + w/2 outward), spanning
-            // the outer extent on each axis — same pattern as emit_borders_stroke.
+            // the outer extent on each axis — same pattern as emit_borders.
             let (l, t, r, bot) = (
                 outer.x,
                 outer.y,
@@ -6109,116 +6114,84 @@ fn default_family(css: Option<&ComputedStyle>, inherit: Option<&SvgFont>) -> Vec
     }
 }
 
-/// Sharp (non-rounded) border dispatcher: `Solid` keeps the exact original
-/// edge-fill path (`emit_borders_solid`); `Dashed`/`Dotted`/`Double` emit a
-/// `StrokeLine` per edge; `None` emits nothing (E13-M4).
+/// Sharp (non-rounded) borders, each side in its own color and style (E87-M2):
+/// `Solid` is an edge fill-rect (top/bottom span the border-box, left/right sit
+/// between them); `Dashed`/`Dotted`/`Double` a `StrokeLine` on the edge's center
+/// line spanning the border-box (E13-M4); `None` nothing. Sides go top, bottom,
+/// left, right, so a uniform border paints exactly as before.
 fn emit_borders(b: &LayoutBox, styled: &StyledTree, out: &mut Vec<PaintCmd>) {
     let Some(style) = b.style(styled) else { return };
-    match style.border_style {
-        BorderStyle::None => {}
-        BorderStyle::Solid => emit_borders_solid(b, styled, out),
-        BorderStyle::Dashed | BorderStyle::Dotted | BorderStyle::Double => {
-            emit_borders_stroke(b, styled, out)
-        }
-    }
-}
-
-/// Emit non-solid sharp borders (`dashed`/`dotted`/`double`) as a `StrokeLine`
-/// per edge, centered along the edge and spanning the border-box (E13-M4).
-fn emit_borders_stroke(b: &LayoutBox, styled: &StyledTree, out: &mut Vec<PaintCmd>) {
-    let Some(style) = b.style(styled) else { return };
-    let bc = style.border_color;
-    if bc.a == 0 {
-        return;
-    }
-    let bs = style.border_style;
     let d = b.dimensions();
     let bb = d.border_box();
-    let mut edge = |from: (f32, f32), to: (f32, f32), width: f32| {
-        if width > 0.0 {
-            out.push(PaintCmd::StrokeLine {
-                from,
-                to,
-                width,
-                color: bc,
-                style: bs,
-            });
-        }
-    };
-    // Center lines span the full border-box edge; width = that edge's border.
     let (l, t, r, bot) = (bb.x, bb.y, bb.x + bb.width, bb.y + bb.height);
-    if d.border.top > 0.0 {
-        let cy = t + d.border.top / 2.0;
-        edge((l, cy), (r, cy), d.border.top);
-    }
-    if d.border.bottom > 0.0 {
-        let cy = bot - d.border.bottom / 2.0;
-        edge((l, cy), (r, cy), d.border.bottom);
-    }
-    if d.border.left > 0.0 {
-        let cx = l + d.border.left / 2.0;
-        edge((cx, t), (cx, bot), d.border.left);
-    }
-    if d.border.right > 0.0 {
-        let cx = r - d.border.right / 2.0;
-        edge((cx, t), (cx, bot), d.border.right);
-    }
-}
-
-/// Solid sharp borders: four edge fill-rects. Moved verbatim from the original
-/// `emit_borders` so solid output stays byte-identical (E13-M4).
-fn emit_borders_solid(b: &LayoutBox, styled: &StyledTree, out: &mut Vec<PaintCmd>) {
-    let Some(style) = b.style(styled) else { return };
-    let bc = style.border_color;
-    if bc.a == 0 {
-        return;
-    }
-    let d = b.dimensions();
-    let bb = d.border_box();
-
-    if d.border.top > 0.0 {
-        out.push(fill(
+    let (bt, br, bbot, bl) = (d.border.top, d.border.right, d.border.bottom, d.border.left);
+    let side_h = bb.height - bt - bbot;
+    // (side index, width, solid rect, stroke center line)
+    let sides = [
+        (
+            0,
+            bt,
             Rect {
-                x: bb.x,
-                y: bb.y,
+                x: l,
+                y: t,
                 width: bb.width,
-                height: d.border.top,
+                height: bt,
             },
-            bc,
-        ));
-    }
-    if d.border.bottom > 0.0 {
-        out.push(fill(
+            (l, t + bt / 2.0),
+            (r, t + bt / 2.0),
+        ),
+        (
+            2,
+            bbot,
             Rect {
-                x: bb.x,
-                y: bb.y + bb.height - d.border.bottom,
+                x: l,
+                y: bot - bbot,
                 width: bb.width,
-                height: d.border.bottom,
+                height: bbot,
             },
-            bc,
-        ));
-    }
-    if d.border.left > 0.0 {
-        out.push(fill(
+            (l, bot - bbot / 2.0),
+            (r, bot - bbot / 2.0),
+        ),
+        (
+            3,
+            bl,
             Rect {
-                x: bb.x,
-                y: bb.y + d.border.top,
-                width: d.border.left,
-                height: bb.height - d.border.top - d.border.bottom,
+                x: l,
+                y: t + bt,
+                width: bl,
+                height: side_h,
             },
-            bc,
-        ));
-    }
-    if d.border.right > 0.0 {
-        out.push(fill(
+            (l + bl / 2.0, t),
+            (l + bl / 2.0, bot),
+        ),
+        (
+            1,
+            br,
             Rect {
-                x: bb.x + bb.width - d.border.right,
-                y: bb.y + d.border.top,
-                width: d.border.right,
-                height: bb.height - d.border.top - d.border.bottom,
+                x: r - br,
+                y: t + bt,
+                width: br,
+                height: side_h,
             },
-            bc,
-        ));
+            (r - br / 2.0, t),
+            (r - br / 2.0, bot),
+        ),
+    ];
+    for (i, width, rect, from, to) in sides {
+        let (color, bs) = (style.border_color[i], style.border_style[i]);
+        if width > 0.0 && color.a != 0 {
+            match bs {
+                BorderStyle::None => {}
+                BorderStyle::Solid => out.push(fill(rect, color)),
+                _ => out.push(PaintCmd::StrokeLine {
+                    from,
+                    to,
+                    width,
+                    color,
+                    style: bs,
+                }),
+            }
+        }
     }
 }
 
@@ -10877,6 +10850,57 @@ mod tests {
             n, 4,
             "expected 4 double StrokeLines (one per edge): {cmds:?}"
         );
+    }
+
+    // --- E87-M2: per-side borders ---
+
+    #[test]
+    fn border_top_alone_draws_only_the_top_edge() {
+        let cmds = list(
+            "<html><body><div id='d'></div></body></html>",
+            "body{margin:0} #d{border-top:4px solid #ff0000;height:20px}",
+        );
+        let fills = fill_rects(&cmds);
+        assert_eq!(fills.len(), 1, "{cmds:?}");
+        let (r, c) = fills[0];
+        assert_eq!((r.x, r.y, r.width, r.height), (0.0, 0.0, 800.0, 4.0));
+        assert_eq!(c, red());
+    }
+
+    #[test]
+    fn four_side_colors_draw_four_edges() {
+        let cmds = list(
+            "<html><body><div id='d'></div></body></html>",
+            "body{margin:0} #d{width:100px;height:50px;border:2px solid;\
+             border-color:#ff0000 #00ff00 #0000ff #000000}",
+        );
+        let fills = fill_rects(&cmds);
+        let rgb: Vec<_> = fills.iter().map(|(_, c)| (c.r, c.g, c.b)).collect();
+        // Paint order: top, bottom, left, right.
+        assert_eq!(rgb, [(255, 0, 0), (0, 0, 255), (0, 0, 0), (0, 255, 0)]);
+        assert_eq!(fills[3].0.x, 102.0, "right edge at the border-box's right");
+    }
+
+    #[test]
+    fn side_styles_mix_fills_and_strokes() {
+        let cmds = list(
+            "<html><body><div id='d'></div></body></html>",
+            "body{margin:0} #d{height:20px;border-top:2px dashed #ff0000;\
+             border-bottom:2px solid #0000ff}",
+        );
+        let strokes: Vec<_> = cmds
+            .iter()
+            .filter(|c| matches!(c, PaintCmd::StrokeLine { .. }))
+            .collect();
+        assert!(
+            matches!(
+                strokes[..],
+                [PaintCmd::StrokeLine { style: BorderStyle::Dashed, color, .. }] if *color == red()
+            ),
+            "{cmds:?}"
+        );
+        assert_eq!(fill_rects(&cmds).len(), 1, "{cmds:?}");
+        assert_eq!(fill_rects(&cmds)[0].1, blue());
     }
 
     #[test]

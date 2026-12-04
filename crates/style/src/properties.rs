@@ -293,6 +293,11 @@ pub(crate) fn apply_declaration(
     let rem = ctx.root_font_size;
     let vp = ctx.viewport;
 
+    // E87-M2: every `border[-side][-width|-style|-color]` property.
+    if let Some((sides, part)) = border_sides(style, &decl.name) {
+        return apply_border(style, &sides, part, comps, em_basis, rem, vp);
+    }
+
     match decl.name.as_str() {
         "display" => {
             if let Some(d) = as_display(comps) {
@@ -339,31 +344,6 @@ pub(crate) fn apply_declaration(
                 style.padding_left = l;
             }
         }
-
-        "border-top-width" => set_px(comps, em_basis, rem, vp, &mut style.border_top_width),
-        "border-right-width" => set_px(comps, em_basis, rem, vp, &mut style.border_right_width),
-        "border-bottom-width" => set_px(comps, em_basis, rem, vp, &mut style.border_bottom_width),
-        "border-left-width" => set_px(comps, em_basis, rem, vp, &mut style.border_left_width),
-        "border-width" => {
-            if let Some([t, r, b, l]) = shorthand_px(comps, em_basis, rem, vp) {
-                style.border_top_width = t;
-                style.border_right_width = r;
-                style.border_bottom_width = b;
-                style.border_left_width = l;
-            }
-        }
-        "border-style" => {
-            if let Some(s) = border_style_of(comps) {
-                style.border_style = s;
-            }
-        }
-        "border-color" => {
-            if let Some(c) = as_color(comps) {
-                style.border_color = c;
-                return true;
-            }
-        }
-        "border" => return apply_border_shorthand(style, comps, em_basis, rem, vp),
 
         "color" => {
             if let Some(c) = as_color(comps) {
@@ -1673,29 +1653,6 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "padding-bottom" => c!(padding_bottom),
         "padding-left" => c!(padding_left),
         "padding" => c!(padding_top, padding_right, padding_bottom, padding_left),
-        "border-top-width" => c!(border_top_width),
-        "border-right-width" => c!(border_right_width),
-        "border-bottom-width" => c!(border_bottom_width),
-        "border-left-width" => c!(border_left_width),
-        "border-width" => {
-            c!(
-                border_top_width,
-                border_right_width,
-                border_bottom_width,
-                border_left_width
-            )
-        }
-        "border-style" => c!(border_style),
-        "border-color" => c!(border_color),
-        "border" => {
-            c!(
-                border_top_width,
-                border_right_width,
-                border_bottom_width,
-                border_left_width
-            );
-            c!(border_style, border_color);
-        }
         "color" => c!(color),
         "background-color" => c!(background_color),
         "background-image" => c!(background_layers),
@@ -1971,7 +1928,32 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "counter-increment" => c!(counter_increment),
         "animation" => c!(animation),
         "transition" => c!(transitions),
-        _ => return false,
+        _ => return copy_border(dst, src, name),
+    }
+    true
+}
+
+/// E87-M2: copy the parts a `border*` property sets on each of its sides.
+fn copy_border(dst: &mut ComputedStyle, src: &ComputedStyle, name: &str) -> bool {
+    let Some((sides, part)) = border_sides(dst, name) else {
+        return false;
+    };
+    let widths = [
+        src.border_top_width,
+        src.border_right_width,
+        src.border_bottom_width,
+        src.border_left_width,
+    ];
+    for i in sides {
+        if matches!(part, "" | "width") {
+            *border_width_mut(dst, i) = widths[i];
+        }
+        if matches!(part, "" | "style") {
+            dst.border_style[i] = src.border_style[i];
+        }
+        if matches!(part, "" | "color") {
+            dst.border_color[i] = src.border_color[i];
+        }
     }
     true
 }
@@ -2915,14 +2897,6 @@ fn single_percent(comps: &[Component]) -> Option<f32> {
     match comps {
         [Component::Dimension { value, unit }] if unit == "%" => Some(*value),
         _ => None,
-    }
-}
-
-fn set_px(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport, slot: &mut f32) {
-    if let Some(px) = as_px_with(comps, em_basis, rem, vp) {
-        *slot = px;
-    } else if let Some(px) = border_width_keyword(comps) {
-        *slot = px;
     }
 }
 
@@ -4953,13 +4927,6 @@ fn keywords_string(comps: &[Component]) -> Option<String> {
     }
 }
 
-fn border_style_of(comps: &[Component]) -> Option<BorderStyle> {
-    match comps {
-        [Component::Keyword(k)] => Some(style_keyword(k)),
-        _ => None,
-    }
-}
-
 fn style_keyword(k: &str) -> BorderStyle {
     match k.to_ascii_lowercase().as_str() {
         "none" | "hidden" => BorderStyle::None,
@@ -6249,56 +6216,141 @@ fn expand4<T: Clone>(vals: &[T]) -> Option<[T; 4]> {
     }
 }
 
-/// `border: <width> || <style> || <color>` in any order → all four widths +
-/// shared style + shared color. Returns `true` if a color was set.
-fn apply_border_shorthand(
+/// E87-M2: the physical sides (0 top, 1 right, 2 bottom, 3 left) a
+/// `border[-side][-width|-style|-color]` property sets, in value order, and its
+/// part (`""` for the `<width> || <style> || <color>` shorthand). Flow-relative
+/// sides map through `style`'s writing mode and direction. `None` for any other
+/// name (`border-radius`, `border-image-width`, …).
+pub(crate) fn border_sides<'a>(
+    style: &ComputedStyle,
+    name: &'a str,
+) -> Option<(Vec<usize>, &'a str)> {
+    let rest = name.strip_prefix("border")?;
+    let (rest, part) = match rest.rsplit_once('-') {
+        Some((r, p @ ("width" | "style" | "color"))) => (r, p),
+        _ => (rest, ""),
+    };
+    let flow =
+        |inline, start| map_side(style.writing_mode, style.direction, inline, start) as usize;
+    let sides = match rest {
+        "" => vec![0, 1, 2, 3],
+        "-top" => vec![0],
+        "-right" => vec![1],
+        "-bottom" => vec![2],
+        "-left" => vec![3],
+        "-block" => vec![flow(false, true), flow(false, false)],
+        "-inline" => vec![flow(true, true), flow(true, false)],
+        "-block-start" => vec![flow(false, true)],
+        "-block-end" => vec![flow(false, false)],
+        "-inline-start" => vec![flow(true, true)],
+        "-inline-end" => vec![flow(true, false)],
+        _ => return None,
+    };
+    Some((sides, part))
+}
+
+/// E87-M2: apply a `border*` property to `sides`. A `-width` / `-style` /
+/// `-color` property takes one value per side (1–4 for all four, start [end] for
+/// two); the shorthand takes `<width> || <style> || <color>` in any order for
+/// every side, an omitted part reset (width `medium`, style `none`, color
+/// currentColor — the cascade resets that). Returns `true` if a color was set.
+fn apply_border(
     style: &mut ComputedStyle,
+    sides: &[usize],
+    part: &str,
     comps: &[Component],
     em_basis: f32,
     rem: f32,
     vp: Viewport,
 ) -> bool {
-    let mut color_set = false;
-    for c in comps {
-        match c {
-            Component::Dimension { .. } | Component::Number(_) => {
-                if let Some(px) = as_px_with(std::slice::from_ref(c), em_basis, rem, vp) {
-                    style.border_top_width = px;
-                    style.border_right_width = px;
-                    style.border_bottom_width = px;
-                    style.border_left_width = px;
+    let width = |c: &Component| {
+        let one = std::slice::from_ref(c);
+        as_px_with(one, em_basis, rem, vp).or_else(|| border_width_keyword(one))
+    };
+    let line_style = |c: &Component| match c {
+        Component::Keyword(k) if is_style_keyword(k) => Some(style_keyword(k)),
+        _ => None,
+    };
+    let color = |c: &Component| as_color(std::slice::from_ref(c));
+    let n = sides.len();
+    match part {
+        "width" => {
+            for (&i, w) in sides
+                .iter()
+                .zip(per_side(comps, n, width).unwrap_or_default())
+            {
+                *border_width_mut(style, i) = w;
+            }
+        }
+        "style" => {
+            for (&i, s) in sides
+                .iter()
+                .zip(per_side(comps, n, line_style).unwrap_or_default())
+            {
+                style.border_style[i] = s;
+            }
+        }
+        "color" => {
+            let colors = per_side(comps, n, color).unwrap_or_default();
+            for (&i, &c) in sides.iter().zip(&colors) {
+                style.border_color[i] = c;
+            }
+            return !colors.is_empty();
+        }
+        _ => {
+            let (mut w, mut s, mut col) = (3.0, BorderStyle::None, None);
+            for c in comps {
+                if let Some(v) = width(c) {
+                    w = v;
+                } else if let Some(v) = line_style(c) {
+                    s = v;
+                } else if let Some(v) = color(c) {
+                    col = Some(v);
                 }
             }
-            Component::Color(rgba) => {
-                style.border_color = *rgba;
-                color_set = true;
-            }
-            Component::Keyword(k) if k.eq_ignore_ascii_case("transparent") => {
-                style.border_color = TRANSPARENT;
-                color_set = true;
-            }
-            Component::Keyword(k) if is_style_keyword(k) => {
-                style.border_style = style_keyword(k);
-            }
-            Component::Keyword(k) => {
-                if let Some(px) = border_width_keyword(std::slice::from_ref(c)) {
-                    style.border_top_width = px;
-                    style.border_right_width = px;
-                    style.border_bottom_width = px;
-                    style.border_left_width = px;
-                } else {
-                    let _ = k; // unknown keyword ignored
+            for &i in sides {
+                *border_width_mut(style, i) = w;
+                style.border_style[i] = s;
+                if let Some(c) = col {
+                    style.border_color[i] = c;
                 }
             }
-            _ => {}
+            return col.is_some();
         }
     }
-    color_set
+    false
+}
+
+/// Spread the values of `comps` over `n` sides: four sides take the CSS 1–4
+/// value expansion, two take start [end], one takes one value. `None` if a
+/// value doesn't parse or the count doesn't fit.
+fn per_side<T: Clone>(
+    comps: &[Component],
+    n: usize,
+    parse: impl Fn(&Component) -> Option<T>,
+) -> Option<Vec<T>> {
+    let vals: Vec<T> = comps.iter().map(parse).collect::<Option<_>>()?;
+    match (n, vals.len()) {
+        (4, _) => expand4(&vals).map(Vec::from),
+        (2, 1 | 2) => Some(vec![vals[0].clone(), vals[vals.len() - 1].clone()]),
+        (1, 1) => Some(vals),
+        _ => None,
+    }
+}
+
+/// The border-width field of physical side `i` (0 top, 1 right, 2 bottom, 3 left).
+pub(crate) fn border_width_mut(style: &mut ComputedStyle, i: usize) -> &mut f32 {
+    match i {
+        0 => &mut style.border_top_width,
+        1 => &mut style.border_right_width,
+        2 => &mut style.border_bottom_width,
+        _ => &mut style.border_left_width,
+    }
 }
 
 /// `outline: <width> || <style> || <color>` in any order (E16-M3). Mirrors
-/// `apply_border_shorthand` but writes into `style.outline`. `outline-offset` is
-/// NOT part of this shorthand (it has its own longhand).
+/// the `border` shorthand (`apply_border`) but writes into `style.outline`.
+/// `outline-offset` is NOT part of this shorthand (it has its own longhand).
 fn apply_outline_shorthand(
     style: &mut ComputedStyle,
     comps: &[Component],
@@ -8094,5 +8146,22 @@ mod css_wide_tests {
             }
         }
         assert!(seen > 250, "arm scan found only {seen} names");
+    }
+
+    /// E87-M2: the `border*` properties are applied before the arm match, so
+    /// the scan above can't see them — every side × part takes the keywords.
+    #[test]
+    fn css_wide_table_covers_border_sides() {
+        let init = ComputedStyle::initial();
+        let sides = ",-top,-right,-bottom,-left,-block,-inline,\
+                     -block-start,-block-end,-inline-start,-inline-end";
+        for side in sides.split(',') {
+            for part in ["", "-width", "-style", "-color"] {
+                let name = format!("border{side}{part}");
+                assert!(copy_property(&mut init.clone(), &init, &name), "{name}");
+            }
+        }
+        let mut s = init.clone();
+        assert!(!copy_property(&mut s, &init, "border-middle-color"));
     }
 }
