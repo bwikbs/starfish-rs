@@ -14,7 +14,6 @@ mod float;
 mod form;
 mod grid;
 mod inline;
-#[allow(dead_code)] // E89-M1: wired in by M2–M4; the attribute goes at integration.
 mod intrinsic;
 mod measure;
 mod multicol;
@@ -5617,17 +5616,17 @@ mod tests {
         let root = layout(&doc, &t, 1000.0, &m, &NoImages);
         let uncached = MEASURE_UNCACHED_CALLS.with(|c| c.get());
 
-        // 9 cells, each measured for width (TableCellWidth @ avail) and outer
-        // height (TableCellHeight @ cell_w) → 2 distinct memo keys per cell, so
-        // exactly 18 uncached passes. Observed-and-locked: any change here means
-        // the cache key or call pattern shifted.
+        // 9 cells, each measured for intrinsic widths (MaxContent + MinContent,
+        // E89-M4) and outer height (TableCellHeight @ cell_w) → 3 distinct memo
+        // keys per cell, so exactly 27 uncached passes. Observed-and-locked: any
+        // change here means the cache key or call pattern shifted.
         assert_eq!(
-            uncached, 18,
-            "expected one width + one height measure per cell"
+            uncached, 27,
+            "expected max-content + min-content + height measure per cell"
         );
-        // The naive count (without the cache) re-measures every column pass, row
-        // pass and the final placement pass, so it is strictly higher.
-        assert!(uncached < 9 * 3, "cache must skip repeated measures");
+        // The naive count (without the cache) re-measures across column, row
+        // and placement passes, so it is strictly higher.
+        assert!(uncached < 9 * 4, "cache must skip repeated measures");
 
         // Geometry unchanged: each cell "abcde" = 50 wide, 20 tall.
         let a = cell_box(&root, &doc, "a").dimensions.border_box();

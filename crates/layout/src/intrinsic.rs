@@ -40,9 +40,9 @@ impl ContentWidths {
     }
 }
 
-/// Min- and max-content widths of `b`'s content box. Leaves `b` laid out at a
-/// probe width: the caller lays it out again at its used width. Memoized per
-/// element for the current layout pass.
+/// Min- and max-content widths of `b`'s content box. Probes a clone on cache
+/// miss so `b`'s inline children are not left split by the width-0 probe.
+/// Memoized per element for the current layout pass.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn content_widths(
     b: &mut LayoutBox,
@@ -56,8 +56,13 @@ pub(crate) fn content_widths(
         BoxStyleRef::Node(id) => Some(id),
         _ => None,
     };
+    // E89-M7: probe on a lazy clone so the width-0 pass does not leave stale
+    // per-word LineBoxes on the live box (which drops inter-word spaces and
+    // InlineBox edges on subsequent relayout).
+    let mut probe_box: Option<LayoutBox> = None;
     let mut probe = |width: f32, kind: MeasureKind, at_min: bool| {
         let mut compute = || {
+            let target = probe_box.get_or_insert_with(|| b.clone());
             let cb = Dimensions {
                 content: Rect {
                     x: 0.0,
@@ -68,8 +73,8 @@ pub(crate) fn content_widths(
                 ..Dimensions::default()
             };
             let mut floats = FloatContext::default();
-            layout_block(b, cb, styled, doc, m, images, &mut floats, cache);
-            content_extent(b, styled, at_min)
+            layout_block(target, cb, styled, doc, m, images, &mut floats, cache);
+            content_extent(target, styled, at_min)
         };
         match node {
             Some(node) => cache.measure(node, kind, 0.0, compute),
@@ -88,6 +93,11 @@ pub(crate) fn content_widths(
 /// flex container the sum of its items and gaps (single-line at min-content
 /// only when it does not wrap).
 fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
+    // E89-M7: a replaced block (img/svg/form control) has no children; its
+    // intrinsic width is its laid-out content width.
+    if b.replaced_block {
+        return b.dimensions.content.width;
+    }
     let s = style_of(styled, b);
     let row_flex = matches!(s.display, Display::Flex | Display::InlineFlex)
         && matches!(s.flex_direction, FlexDirection::Row | FlexDirection::RowReverse);

@@ -471,7 +471,7 @@ fn calculate_block_position(b: &mut LayoutBox, style: &ComputedStyle, containing
 pub(crate) fn layout_block_children(
     b: &mut LayoutBox,
     self_style: &ComputedStyle,
-    containing: Dimensions,
+    _containing: Dimensions,
     styled: &StyledTree,
     doc: &Document,
     m: &dyn TextMeasurer,
@@ -595,10 +595,11 @@ pub(crate) fn layout_block_children(
 
         // float — place out of flow; does not advance the y-cursor (§3.3).
         if cstyle.float != Float::None {
+            // E89-M7: pass `d` (this box's content area), not `containing` (its parent).
             place_float(
                 child,
                 &cstyle,
-                containing,
+                d,
                 d.content.height,
                 styled,
                 doc,
@@ -620,7 +621,7 @@ pub(crate) fn layout_block_children(
                 Clear::Both => ClearSides::Both,
                 Clear::None => ClearSides::None,
             };
-            let cur_abs_y = containing.content.y + d.content.height;
+            let cur_abs_y = d.content.y + d.content.height;
             let floor = child_floats.clearance_y(sides, cur_abs_y);
             if floor > cur_abs_y {
                 d.content.height += floor - cur_abs_y;
@@ -638,7 +639,7 @@ pub(crate) fn layout_block_children(
     // `calculate_block_height`, so gate on auto to stay byte-identical there.
     if self_style.display == Display::FlowRoot && matches!(self_style.height, Length::Auto) {
         let enclosed =
-            child_floats.clearance_y(ClearSides::Both, containing.content.y) - containing.content.y;
+            child_floats.clearance_y(ClearSides::Both, d.content.y) - d.content.y;
         d.content.height = d.content.height.max(enclosed.max(0.0));
     }
     // Store accumulated child height in content.height (used when height auto).
