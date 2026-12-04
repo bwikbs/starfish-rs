@@ -1,12 +1,15 @@
 //! `HttpLoader` — a blocking HTTP(S) GET behind the `ResourceLoader` trait.
 //!
-//! Holds one configured `ureq::Agent` (rustls TLS, redirect/timeout policy, our
-//! User-Agent) so the document fetch and every linked CSS/image reuse one
-//! client. Never panics — every failure is a `LoadError` value.
+//! Holds one configured `ureq::Agent` (rustls TLS, timeout policy, our
+//! User-Agent) and one cookie jar so the document fetch and every linked
+//! CSS/image reuse one client. Never panics — every failure is a `LoadError`
+//! value.
 
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use ureq::ResponseExt;
+use cookie_store::{CookieStore, RawCookie};
+use ureq::RequestBuilder;
 use url::Url;
 
 use crate::loader::{LoadError, Resource, ResourceLoader};
@@ -23,10 +26,12 @@ const MAX_BODY_BYTES: usize = 10 * 1024 * 1024; // 10 MiB
 /// Default overall connect/read timeout.
 const DEFAULT_TIMEOUT: Duration = Duration::from_secs(30);
 
-/// Blocking HTTP(S) loader. A clone shares the agent.
+/// Blocking HTTP(S) loader. A clone shares the agent and the cookie jar.
 #[derive(Clone)]
 pub struct HttpLoader {
     agent: ureq::Agent,
+    /// The session's cookies (RFC 6265 domain/path/Secure matching).
+    jar: Arc<Mutex<CookieStore>>,
     /// Hard cap on response body bytes read into memory.
     max_body_bytes: usize,
 }
@@ -41,6 +46,7 @@ impl HttpLoader {
     pub fn with_timeout(timeout: Duration) -> Self {
         HttpLoader {
             agent: build_agent(timeout),
+            jar: Arc::default(),
             max_body_bytes: MAX_BODY_BYTES,
         }
     }
@@ -50,6 +56,7 @@ impl HttpLoader {
     fn with_max_body(max_body_bytes: usize) -> Self {
         HttpLoader {
             agent: build_agent(DEFAULT_TIMEOUT),
+            jar: Arc::default(),
             max_body_bytes,
         }
     }
@@ -63,13 +70,15 @@ impl Default for HttpLoader {
 
 /// Construct the configured agent. 4xx/5xx come back as `Ok(resp)`
 /// (`http_status_as_error(false)`); we map status ourselves in `fetch`.
+/// Redirects come back too: `request` follows them, so each hop's cookies are
+/// sent and stored.
 fn build_agent(timeout: Duration) -> ureq::Agent {
     ureq::Agent::config_builder()
         .timeout_connect(Some(timeout))
         .timeout_recv_response(Some(timeout))
         .timeout_recv_body(Some(timeout))
         .user_agent(USER_AGENT)
-        .max_redirects(MAX_REDIRECTS)
+        .max_redirects(0)
         .http_status_as_error(false)
         .build()
         .into()
@@ -77,22 +86,57 @@ fn build_agent(timeout: Duration) -> ureq::Agent {
 
 impl ResourceLoader for HttpLoader {
     fn fetch(&self, url: &Url) -> Result<Resource, LoadError> {
-        self.resource(self.agent.get(url.as_str()).call(), url)
+        self.request(url, None)
     }
 
     fn post(&self, url: &Url, content_type: &str, body: &[u8]) -> Result<Resource, LoadError> {
-        // ureq refuses a 307/308 for a request with a body, so a POST's
-        // redirects are followed here: 307/308 repeat the POST at the new
-        // location, 301/302/303 fetch it with GET.
+        self.request(url, Some((content_type, body)))
+    }
+
+    fn cookies(&self, url: &Url) -> String {
+        self.cookie_string(url, false)
+    }
+
+    fn set_cookie(&self, url: &Url, cookie: &str) {
+        // A control character would make every later request's Cookie header
+        // invalid.
+        if cookie.contains(|c: char| c.is_ascii_control() && c != '\t') {
+            return;
+        }
+        let Ok(cookie) = cookie_store::Cookie::parse(cookie, url) else {
+            return;
+        };
+        // A script can neither create an HttpOnly cookie nor replace one.
+        let mut jar = self.jar();
+        let old = jar.get(&String::from(&cookie.domain), &cookie.path, cookie.name());
+        if cookie.http_only() == Some(true) || old.is_some_and(|c| c.http_only() == Some(true)) {
+            return;
+        }
+        let _ = jar.insert(cookie.into_owned(), url);
+    }
+}
+
+impl HttpLoader {
+    /// GET `url` (or POST `post`'s body to it), following redirects: 307/308
+    /// repeat the request at the new location, 301/302/303 fetch it with GET.
+    /// Every hop carries the jar's cookies for it and stores its `Set-Cookie`s.
+    fn request(&self, url: &Url, mut post: Option<(&str, &[u8])>) -> Result<Resource, LoadError> {
         let mut target = url.clone();
         for _ in 0..=MAX_REDIRECTS {
-            let request = self
-                .agent
-                .post(target.as_str())
-                .config()
-                .max_redirects(0)
-                .build();
-            let resp = request.header("Content-Type", content_type).send(body);
+            let resp = match post {
+                None => self
+                    .with_cookies(self.agent.get(target.as_str()), &target)
+                    .call(),
+                Some((content_type, body)) => self
+                    .with_cookies(self.agent.post(target.as_str()), &target)
+                    .header("Content-Type", content_type)
+                    .send(body),
+            };
+            if let Ok(r) = &resp {
+                let set = r.headers().get_all("set-cookie").iter();
+                let set = set.filter_map(|v| RawCookie::parse(v.to_str().ok()?.to_owned()).ok());
+                self.jar().store_response_cookies(set, &target);
+            }
             let status = resp.as_ref().map_or(0, |r| r.status().as_u16());
             let location = resp.as_ref().ok().and_then(|r| {
                 let to = r.headers().get("location")?.to_str().ok()?;
@@ -100,22 +144,46 @@ impl ResourceLoader for HttpLoader {
             });
             match (status, location) {
                 (307 | 308, Some(to)) => target = to,
-                (301..=303, Some(to)) => return self.fetch(&to),
+                (301..=303, Some(to)) => (target, post) = (to, None),
                 _ => return self.resource(resp, &target),
             }
         }
         Err(LoadError::Network(format!("too many redirects: {url}")))
     }
-}
 
-impl HttpLoader {
+    /// Add the `Cookie` header a request to `url` carries (none when empty).
+    fn with_cookies<B>(&self, request: RequestBuilder<B>, url: &Url) -> RequestBuilder<B> {
+        match self.cookie_string(url, true) {
+            cookies if cookies.is_empty() => request,
+            cookies => request.header("Cookie", cookies),
+        }
+    }
+
+    /// `a=1; b=2`: the cookies a request to `url` carries (by `cookie_store`'s
+    /// matching: Secure ones only over https or to localhost), HttpOnly ones
+    /// only `with_http_only` (the `Cookie` header, not `document.cookie`).
+    fn cookie_string(&self, url: &Url, with_http_only: bool) -> String {
+        let jar = self.jar();
+        let cookies = jar.matches(url).into_iter();
+        let cookies = cookies.filter(|c| with_http_only || c.http_only() != Some(true));
+        let pairs: Vec<String> = cookies
+            .map(|c| format!("{}={}", c.name(), c.value()))
+            .collect();
+        pairs.join("; ")
+    }
+
+    /// The jar, locked (a panic while it was held leaves it usable).
+    fn jar(&self) -> MutexGuard<'_, CookieStore> {
+        self.jar.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     /// Turn the agent's answer to a request for `url` into a `Resource`.
     fn resource(
         &self,
         resp: Result<ureq::http::Response<ureq::Body>, ureq::Error>,
         url: &Url,
     ) -> Result<Resource, LoadError> {
-        // ureq follows redirects internally and returns the final response;
+        // `url` is the final (post-redirect) URL: `request` followed them.
         // 4xx/5xx are Ok(resp) (mapped below). Transport failures are Err.
         let mut resp = match resp {
             Ok(resp) => resp,
@@ -138,11 +206,6 @@ impl HttpLoader {
             .and_then(|v| v.to_str().ok())
             .map(|s| s.to_string());
 
-        // Final (post-redirect) URL: ureq exposes it on the response via
-        // ResponseExt. Re-parse its string form into a url::Url; if that fails,
-        // fall back to the requested url so relative sub-resources still resolve.
-        let final_url = Url::parse(&resp.get_uri().to_string()).unwrap_or_else(|_| url.clone());
-
         // Read the body with a hard byte cap (anti-OOM).
         let bytes = resp
             .body_mut()
@@ -154,13 +217,13 @@ impl HttpLoader {
         Ok(Resource {
             bytes,
             content_type,
-            final_url: Some(final_url),
+            final_url: Some(url.clone()),
         })
     }
 }
 
 /// Map a ureq transport error to a `LoadError`. Timeouts → `Timeout`;
-/// everything else (DNS, connect refused, TLS, too-many-redirects, I/O) →
+/// everything else (DNS, connect refused, TLS, I/O) →
 /// `Network` with the cause.
 fn map_transport_error(e: ureq::Error, url: &Url) -> LoadError {
     match e {
@@ -478,6 +541,120 @@ mod tests {
             .post(&url(&base, "/s"), FORM, b"a=1")
             .unwrap();
         assert_eq!(res.bytes, format!("POST|{FORM}|a=1").into_bytes());
+    }
+
+    // --- E86-M2: cookies ---
+
+    /// A server that answers with the `Cookie` header it got. `/login` also
+    /// sets `sid=1; HttpOnly` and `theme=dark`; `/hop` sets `hop=1` and
+    /// 302-redirects to `/echo`.
+    fn serve_cookies() -> (String, ServerGuard) {
+        let server = Arc::new(tiny_http::Server::http("127.0.0.1:0").unwrap());
+        let port = server.server_addr().to_ip().unwrap().port();
+        let srv = server.clone();
+        let handle = thread::spawn(move || {
+            let header = |name: &str, value: &str| {
+                tiny_http::Header::from_bytes(name.as_bytes(), value.as_bytes()).unwrap()
+            };
+            while let Ok(request) = srv.recv() {
+                let got = request
+                    .headers()
+                    .iter()
+                    .find(|h| h.field.equiv("Cookie"))
+                    .map(|h| h.value.to_string())
+                    .unwrap_or_default();
+                let mut resp = tiny_http::Response::from_string(got);
+                match request.url() {
+                    "/login" => {
+                        resp.add_header(header("Set-Cookie", "sid=1; HttpOnly"));
+                        resp.add_header(header("Set-Cookie", "theme=dark"));
+                    }
+                    "/hop" => {
+                        resp = resp.with_status_code(302);
+                        resp.add_header(header("Location", "/echo"));
+                        resp.add_header(header("Set-Cookie", "hop=1"));
+                    }
+                    _ => {}
+                }
+                let _ = request.respond(resp);
+            }
+        });
+        let guard = ServerGuard {
+            server,
+            handle: Some(handle),
+        };
+        (format!("http://127.0.0.1:{port}"), guard)
+    }
+
+    #[test]
+    fn a_cookie_set_by_a_response_is_sent_with_the_next_request() {
+        let (base, _g) = serve_cookies();
+        let loader = HttpLoader::new();
+        let echo = url(&base, "/echo");
+        assert_eq!(loader.fetch(&echo).unwrap().bytes, b"");
+        loader.fetch(&url(&base, "/login")).unwrap();
+        // The HttpOnly cookie goes to the server, not to scripts.
+        assert_eq!(loader.fetch(&echo).unwrap().bytes, b"sid=1; theme=dark");
+        assert_eq!(loader.cookies(&echo), "theme=dark");
+        // A clone shares the jar; a post carries the cookies too.
+        let clone = loader.clone();
+        assert_eq!(clone.cookies(&echo), "theme=dark");
+        let res = clone.post(&echo, FORM, b"a=1").unwrap();
+        assert_eq!(res.bytes, b"sid=1; theme=dark");
+    }
+
+    #[test]
+    fn a_cookie_set_on_a_redirect_hop_reaches_the_target() {
+        let (base, _g) = serve_cookies();
+        let res = HttpLoader::new().fetch(&url(&base, "/hop")).unwrap();
+        assert_eq!(res.bytes, b"hop=1");
+        assert_eq!(res.final_url, Some(url(&base, "/echo")));
+        // A posted form's redirect too.
+        let res = HttpLoader::new()
+            .post(&url(&base, "/hop"), FORM, b"a=1")
+            .unwrap();
+        assert_eq!(res.bytes, b"hop=1");
+    }
+
+    #[test]
+    fn script_set_cookies_are_sent_but_never_http_only() {
+        let (base, _g) = serve_cookies();
+        let loader = HttpLoader::new();
+        let echo = url(&base, "/echo");
+        loader.fetch(&url(&base, "/login")).unwrap();
+        loader.set_cookie(&echo, "js=2");
+        loader.set_cookie(&echo, "theme=light; Max-Age=3600");
+        // Ignored: HttpOnly, replacing an HttpOnly cookie, unparseable, a
+        // control character.
+        loader.set_cookie(&echo, "x=1; HttpOnly");
+        loader.set_cookie(&echo, "sid=evil");
+        loader.set_cookie(&echo, "no-pair");
+        loader.set_cookie(&echo, "y=\u{1}");
+        assert_eq!(loader.cookies(&echo), "theme=light; js=2");
+        let res = loader.fetch(&echo).unwrap();
+        assert_eq!(res.bytes, b"sid=1; theme=light; js=2");
+    }
+
+    #[test]
+    fn secure_cookies_stay_off_plain_http() {
+        let loader = HttpLoader::new();
+        let https = Url::parse("https://example.com/").unwrap();
+        loader.set_cookie(&https, "s=1; Secure");
+        loader.set_cookie(&https, "p=2");
+        assert_eq!(loader.cookies(&https), "s=1; p=2");
+        let http = Url::parse("http://example.com/").unwrap();
+        assert_eq!(loader.cookies(&http), "p=2");
+        let other = Url::parse("https://example.org/").unwrap();
+        assert_eq!(loader.cookies(&other), "");
+    }
+
+    #[test]
+    fn redirect_loop_is_network_error() {
+        let (base, _g) = serve(|_| Canned::Redirect("/again"));
+        match HttpLoader::new().fetch(&url(&base, "/again")) {
+            Err(LoadError::Network(m)) => assert!(m.contains("too many redirects"), "msg: {m}"),
+            other => panic!("expected Network, got {other:?}"),
+        }
     }
 
     #[test]
