@@ -479,6 +479,8 @@ pub struct Page<'a> {
     images: std::cell::RefCell<image_store::ImageCache>,
     /// Some author rule uses `:hover`/`:active`/`:focus*`/`:target` (E77-M5).
     dynamic: bool,
+    /// The live script context of a [`Page::load_live`] page (E78-M3).
+    session: Option<starfish_js::ScriptSession>,
 }
 
 impl<'a> Page<'a> {
@@ -491,7 +493,30 @@ impl<'a> Page<'a> {
         loader: impl ResourceLoader + 'a,
         prefs: MediaPrefs,
     ) -> Page<'a> {
-        let boxed: Box<dyn ResourceLoader + 'a> = Box::new(loader);
+        Self::load_with(html, base, viewport_width, Box::new(loader), None, prefs)
+    }
+
+    /// Like [`Page::load`], but the script context stays alive, so
+    /// [`Page::dispatch_event`] reaches the page's event handlers (E78-M3).
+    pub fn load_live(
+        html: &str,
+        base: &Url,
+        viewport_width: f32,
+        loader: std::rc::Rc<dyn ResourceLoader>,
+        prefs: MediaPrefs,
+    ) -> Page<'static> {
+        let boxed = Box::new(loader.clone());
+        Page::load_with(html, base, viewport_width, boxed, Some(loader), prefs)
+    }
+
+    fn load_with(
+        html: &str,
+        base: &Url,
+        viewport_width: f32,
+        boxed: Box<dyn ResourceLoader + 'a>,
+        live: Option<std::rc::Rc<dyn ResourceLoader>>,
+        prefs: MediaPrefs,
+    ) -> Page<'a> {
         let loader: &dyn ResourceLoader = &*boxed;
         let mut doc = starfish_html::parse(html);
 
@@ -506,8 +531,21 @@ impl<'a> Page<'a> {
 
         // E4-M1/M2: run <script>s against the (mutable) document BEFORE styling, so
         // styling sees the post-script DOM.
-        let js = starfish_js::run_scripts(&mut doc, base, loader, pre_sheets, viewport_width);
-        report_console(&js);
+        let (session, js) = match live {
+            Some(rc) => {
+                let taken = std::mem::take(&mut doc);
+                let (s, js) =
+                    starfish_js::ScriptSession::start(taken, base, rc, pre_sheets, viewport_width);
+                doc = s.document().clone();
+                (Some(s), js)
+            }
+            None => {
+                let js =
+                    starfish_js::run_scripts(&mut doc, base, loader, pre_sheets, viewport_width);
+                (None, js)
+            }
+        };
+        report_console(&js.console, &js.errors);
 
         // E8-M1: re-collect author sheets AFTER scripts — a script may have injected
         // a <style>/<link> (via innerHTML/insertAdjacentHTML) that must affect the
@@ -518,11 +556,7 @@ impl<'a> Page<'a> {
         // measurer and paint both resolve them (measure == paint).
         load_font_faces(&author, base, loader, &mut fonts);
 
-        // shortcut: detected from the sheets' Debug text (PseudoClass variant
-        // names) — may over-report (costing only a redundant render), never
-        // under-reports; walk the selectors if this load-time format shows up.
-        let dbg = format!("{author:?}");
-        let dynamic = ["Hover", "Active", "Focus", "Target"].iter().any(|v| dbg.contains(v));
+        let dynamic = uses_interaction_state(&author);
 
         Page {
             doc,
@@ -534,7 +568,34 @@ impl<'a> Page<'a> {
             prefs,
             images: Default::default(),
             dynamic,
+            session,
         }
+    }
+
+    /// Fire a bubbling DOM event (e.g. `"click"`) at `target` through the
+    /// page's script handlers. Returns (`preventDefault()` was called, the
+    /// document changed → re-render). Always `(false, false)` for a page from
+    /// [`Page::load`] or one without scripts (E78-M3).
+    pub fn dispatch_event(&mut self, target: NodeId, event_type: &str) -> (bool, bool) {
+        let Some(session) = &mut self.session else {
+            return (false, false);
+        };
+        let before = session.document().mutation_version();
+        let out = session.dispatch_event(target, event_type);
+        report_console(&out.console, &out.errors);
+        let changed = session.document().mutation_version() != before;
+        if changed {
+            // shortcut: the render copy of the DOM is re-cloned per mutating
+            // event (and @font-face faces are not re-collected); share the
+            // session's document when event-heavy pages lag.
+            let interaction = self.doc.interaction();
+            self.doc = session.document().clone();
+            self.doc.set_interaction(interaction);
+            // A handler may have injected a <style>/<link>.
+            self.author = collect_author_sheets(&self.doc, &self.base, &*self.loader);
+            self.dynamic = uses_interaction_state(&self.author);
+        }
+        (out.default_prevented, changed)
     }
 
     /// Set the user-interaction state the next `render` styles against
@@ -688,15 +749,24 @@ impl<'a> Page<'a> {
 /// Surface captured `console`/script-error output: `render_document` returns
 /// only a `Pixmap` (its signature must not change), so script output is made
 /// visible by printing — warnings/errors to stderr, the rest to stdout.
-fn report_console(js: &starfish_js::ScriptOutcome) {
+/// Whether any author rule uses `:hover`/`:active`/`:focus*`/`:target`.
+// shortcut: detected from the sheets' Debug text (PseudoClass variant names) —
+// may over-report (costing only a redundant render), never under-reports; walk
+// the selectors if this format shows up in profiles.
+fn uses_interaction_state(author: &[Stylesheet]) -> bool {
+    let dbg = format!("{author:?}");
+    ["Hover", "Active", "Focus", "Target"].iter().any(|v| dbg.contains(v))
+}
+
+fn report_console(console: &[starfish_js::ConsoleMessage], errors: &[starfish_js::ScriptError]) {
     use starfish_js::ConsoleLevel;
-    for m in &js.console {
+    for m in console {
         match m.level {
             ConsoleLevel::Error | ConsoleLevel::Warn => eprintln!("[console] {}", m.text),
             _ => println!("[console] {}", m.text),
         }
     }
-    for e in &js.errors {
+    for e in errors {
         eprintln!("[script error] {}", e.message);
     }
 }
@@ -3383,6 +3453,29 @@ mod tests {
         // No state-dependent rule → the shell is told not to bother re-rendering.
         let mut plain = load("<html><body><div id='b'>x</div></body></html>");
         assert!(!plain.set_interaction(hover));
+    }
+
+    // E78-M3: a click handler registered at load runs later and repaints.
+    #[test]
+    fn page_live_click_handler_repaints() {
+        let html = "<html><body><div id='b' style='width:50px;height:50px;background:blue' \
+                    onclick=\"this.style.background='red'\"></div>\
+                    <a id='l' href='x.html' onclick='event.preventDefault()'>l</a>\
+                    </body></html>";
+        let base = Url::parse("http://example.com/").unwrap();
+        let prefs = MediaPrefs::default();
+        let mut page = Page::load_live(html, &base, 200.0, std::rc::Rc::new(LocalLoader), prefs);
+        let (idle, _) = page.render(200.0, 0.0);
+        let (b, l) = (page.fragment_target("b").unwrap(), page.fragment_target("l").unwrap());
+        assert_eq!(page.dispatch_event(b, "click"), (false, true));
+        assert_ne!(idle.data(), page.render(200.0, 0.0).0.data());
+        // preventDefault is reported; no DOM change → no re-render needed.
+        assert_eq!(page.dispatch_event(l, "click"), (true, false));
+
+        // A non-live page ignores events, and renders like the live one at load.
+        let mut dead = Page::load(html, &base, 200.0, &LocalLoader, prefs);
+        assert_eq!(dead.dispatch_event(b, "click"), (false, false));
+        assert_eq!(idle.data(), dead.render(200.0, 0.0).0.data());
     }
 
     #[test]

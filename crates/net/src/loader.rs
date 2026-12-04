@@ -87,6 +87,13 @@ pub trait ResourceLoader {
     fn fetch(&self, url: &Url) -> Result<Resource, LoadError>;
 }
 
+/// A shared loader is a loader (a live `Page` shares it with its scripts).
+impl<T: ResourceLoader + ?Sized> ResourceLoader for std::rc::Rc<T> {
+    fn fetch(&self, url: &Url) -> Result<Resource, LoadError> {
+        (**self).fetch(url)
+    }
+}
+
 /// A borrowed loader is a loader, so owners (`Page`) can take either.
 impl<T: ResourceLoader + ?Sized> ResourceLoader for &T {
     fn fetch(&self, url: &Url) -> Result<Resource, LoadError> {

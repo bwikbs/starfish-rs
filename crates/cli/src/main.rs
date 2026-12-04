@@ -146,7 +146,9 @@ fn run(args: Vec<String>) -> Result<(), String> {
     // friendly-message mapping.
     // shortcut: scripts see the initial `--width`, not later window sizes;
     // re-run/notify them when `resize` events exist.
-    let load = |url: &Url| -> Result<Page<'static>, String> {
+    // `live` keeps the script context for the window's DOM events; the PNG
+    // path stays on the one-shot (byte-identical) script run.
+    let load = |url: &Url, live: bool| -> Result<Page<'static>, String> {
         let loader = CachingLoader::new(match timeout {
             Some(t) => RouterLoader::with_timeout(t),
             None => RouterLoader::new(),
@@ -164,14 +166,19 @@ fn run(args: Vec<String>) -> Result<(), String> {
         // URL so a 302 doesn't drop the page's relative CSS/images.
         let base = res.final_url.as_ref().unwrap_or(url);
         let html = String::from_utf8_lossy(&res.bytes);
-        Ok(Page::load(&html, base, width as f32, loader, prefs))
+        let w = width as f32;
+        Ok(if live {
+            Page::load_live(&html, base, w, std::rc::Rc::new(loader), prefs)
+        } else {
+            Page::load(&html, base, w, loader, prefs)
+        })
     };
     let Some(output) = output else {
         return window::run(base, width as usize, height, |url| {
-            load(url).map(|page| WindowDoc { page, at_seconds })
+            load(url, true).map(|page| WindowDoc { page, at_seconds })
         });
     };
-    let pixmap = load(&base)?.render(width as f32, at_seconds).0;
+    let pixmap = load(&base, false)?.render(width as f32, at_seconds).0;
     pixmap
         .save_png(&output)
         .map_err(|e| format!("writing {output}: {e}"))?;
@@ -202,5 +209,8 @@ impl window::Doc for WindowDoc {
     }
     fn next_focusable(&self, current: Option<NodeId>, reverse: bool) -> Option<NodeId> {
         self.page.next_focusable(current, reverse)
+    }
+    fn click(&mut self, node: NodeId) -> (bool, bool) {
+        self.page.dispatch_event(node, "click")
     }
 }

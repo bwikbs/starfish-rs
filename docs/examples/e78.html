@@ -1,0 +1,18 @@
+<!doctype html>
+<title>E78 — live scripts + keyboard</title>
+<style>
+  body { font: 16px sans-serif; margin: 24px; }
+  button { padding: 8px 16px; }
+  #out { margin: 12px 0; padding: 12px; background: #eef; }
+</style>
+<button id="inc">Click me</button>
+<div id="out">clicks: 0</div>
+<p><a href="demo.html" onclick="event.preventDefault(); document.getElementById('out').textContent = 'link click prevented'">a link whose click is prevented</a></p>
+<p><a href="demo.html">a normal link (Tab to it, Enter follows)</a></p>
+<script>
+  var n = 0;
+  document.getElementById('inc').addEventListener('click', function () {
+    n++;
+    document.getElementById('out').textContent = 'clicks: ' + n;
+  });
+</script>

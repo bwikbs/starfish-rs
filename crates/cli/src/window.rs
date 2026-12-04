@@ -163,6 +163,9 @@ pub trait Doc {
     fn fragment_target(&self, fragment: &str) -> Option<NodeId>;
     /// The element Tab (Shift+Tab when `reverse`) moves focus to from `current`.
     fn next_focusable(&self, current: Option<NodeId>, reverse: bool) -> Option<NodeId>;
+    /// Fire a `click` at `node`'s script handlers. Returns (default
+    /// prevented, the document changed).
+    fn click(&mut self, node: NodeId) -> (bool, bool);
 }
 
 /// Open a window on `start` and browse until it is closed (or Esc is pressed).
@@ -272,6 +275,16 @@ pub fn run<D: Doc>(
         let back = alt && window.is_key_pressed(Key::Left, KeyRepeat::No) && cur > 0;
         let forward =
             alt && window.is_key_pressed(Key::Right, KeyRepeat::No) && cur + 1 < history.len();
+        // A click (or Enter on the focused element) goes to the page's script
+        // handlers first; `preventDefault()` cancels following the link.
+        let clicked_node = if clicked && drag.is_none() {
+            state.hover
+        } else if enter {
+            state.focus
+        } else {
+            None
+        };
+        let (prevented, mutated) = clicked_node.map_or((false, false), |n| doc.click(n));
         let mut reload = false;
         // (URL, the history index it lives at; `None` = a new entry).
         let target = if back {
@@ -281,6 +294,8 @@ pub fn run<D: Doc>(
         } else if window.is_key_pressed(Key::F5, KeyRepeat::No) {
             reload = true;
             Some((history[cur].clone(), Some(cur)))
+        } else if prevented {
+            None
         } else if clicked && drag.is_none() {
             hover.map(|u| (u.clone(), None))
         } else if enter {
@@ -329,9 +344,9 @@ pub fn run<D: Doc>(
         // shortcut: on a page with state-dependent rules every hover/active/
         // focus/target change re-renders the whole page; upgrade to
         // incremental restyle when pointer movement lags.
-        let mut restyle = false;
+        let mut restyle = mutated;
         if state != applied {
-            restyle = doc.set_interaction(state);
+            restyle |= doc.set_interaction(state);
             applied = state;
         }
         if w != rendered_w || info.animated || restyle {
