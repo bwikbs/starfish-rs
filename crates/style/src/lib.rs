@@ -7074,6 +7074,25 @@ mod tests {
         assert_eq!(t.computed(find_id(&doc, "no")).color, blue());
     }
 
+    /// E87-M5: the common UA rendering defaults. (The cache tests below fail
+    /// if the UA sheet uses a pseudo-class.)
+    #[test]
+    fn ua_rendering_defaults() {
+        let html = "<pre id=pre>x</pre><em id=em>x</em><a id=a href=/>x</a><a id=n>x</a>\
+                    <del id=del>x</del><code id=code>x</code>";
+        let (doc, t) = style(html, "");
+        let s = |id| t.computed(find_id(&doc, id));
+        assert_eq!(s("pre").white_space, WhiteSpace::Pre);
+        assert_eq!(s("pre").font_family, ["monospace"]);
+        assert_eq!(s("code").font_family, ["monospace"]);
+        assert_eq!(s("em").font_style, FontStyle::Italic);
+        let link = Rgba { r: 0, g: 0, b: 0xee, a: 255 };
+        assert_eq!(s("a").color, link);
+        assert_eq!(s("a").text_decoration_line, TextDecorationLine::UNDERLINE);
+        assert_eq!(s("n").text_decoration_line, TextDecorationLine::NONE);
+        assert_eq!(s("del").text_decoration_line, TextDecorationLine::LINE_THROUGH);
+    }
+
     /// `:is(.a, .b)` with only plain compounds keeps the cache ON (low calls).
     #[test]
     fn is_plain_keeps_cache_on() {

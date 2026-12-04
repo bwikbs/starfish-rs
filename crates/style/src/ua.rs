@@ -4,8 +4,8 @@ use starfish_css::{parse_stylesheet, Stylesheet};
 
 const UA_CSS: &str = r#"
 html, body, div, p, section, article, header, footer, nav, main, aside,
-h1, h2, h3, h4, h5, h6, ul, ol, li, dl, dd, blockquote, pre,
-figure, figcaption, address, hr, form { display: block }
+h1, h2, h3, h4, h5, h6, ul, ol, li, dl, dt, dd, blockquote, pre,
+figure, figcaption, address, hr, form, center, listing, xmp, plaintext { display: block }
 
 table   { display: table; border-collapse: separate; border-spacing: 2px }
 tr      { display: table-row }
@@ -76,6 +76,25 @@ ul, ol { margin: 16px 0; padding-left: 40px }
 ul     { list-style-type: disc }
 ol     { list-style-type: decimal }
 b, strong { font-weight: bold }
+
+/* E87-M5: the rest of the common rendering defaults (HTML §15.3). */
+i, em, cite, var, dfn, address { font-style: italic }
+u, ins { text-decoration: underline }
+s, strike, del { text-decoration: line-through }
+/* `a[href]`, not `:any-link`: a pseudo-class here would turn the cascade
+   cache off for every page. */
+a[href] { color: #0000ee; text-decoration: underline }
+mark { background: yellow; color: black }
+/* shortcut: no `vertical-align`, so <sub>/<sup> only shrink; raise / lower
+   them once vertical-align exists. */
+small, sub, sup { font-size: 83.33% }
+code, kbd, samp, tt, pre, listing, xmp, plaintext { font-family: monospace }
+pre, listing, xmp, plaintext { white-space: pre; margin: 16px 0 }
+blockquote, figure { margin: 16px 40px }
+dl     { margin: 16px 0 }
+dd     { margin-left: 40px }
+center { text-align: center }
+hr     { margin: 8px auto; border: 1px inset; color: gray }
 
 input:not([type]), input[type=text], input[type=search], input[type=email],
 input[type=url], input[type=tel], input[type=password], input[type=number],
