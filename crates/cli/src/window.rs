@@ -3,8 +3,12 @@
 //! The page is rendered once per window width into a full-height `Pixmap`; the
 //! window shows the slice at the current scroll offset.
 
-use minifb::{CursorStyle, Key, KeyRepeat, MouseButton, MouseMode, Window, WindowOptions};
+use minifb::{
+    CursorStyle, InputCallback, Key, KeyRepeat, MouseButton, MouseMode, Window, WindowOptions,
+};
 use starfish_paint::{Interaction, NodeId, PageInfo, Pixmap, Rect, Url};
+use std::cell::RefCell;
+use std::rc::Rc;
 use std::time::Instant;
 
 /// Pixels scrolled per arrow-key press / wheel notch.
@@ -153,6 +157,40 @@ pub fn link_of(info: &PageInfo, node: NodeId) -> Option<&Url> {
         .map(|(_, u)| u)
 }
 
+/// The text typed by the code points minifb reported: control characters
+/// (Enter, Backspace, Tab, Esc, Delete — handled as keys) and invalid code
+/// points are dropped.
+pub fn typed_text(chars: &[u32]) -> String {
+    chars
+        .iter()
+        .filter_map(|&c| char::from_u32(c))
+        .filter(|c| !c.is_control())
+        .collect()
+}
+
+/// Collects the characters minifb reports between frames.
+struct Typed(Rc<RefCell<Vec<u32>>>);
+
+impl InputCallback for Typed {
+    fn add_char(&mut self, uni_char: u32) {
+        self.0.borrow_mut().push(uni_char);
+    }
+}
+
+/// Run the default action of an uncancelled click on `node`; a change fires
+/// `input` then `change`. Returns whether the document changed.
+// shortcut: the events fire at `node` even when the action changed another
+// element (a `<label>`'s control); have `Doc::activate` return the changed
+// element when a page listens on the control.
+fn activate<D: Doc>(doc: &mut D, node: NodeId) -> bool {
+    let changed = doc.activate(node);
+    if changed {
+        doc.event(node, "input");
+        doc.event(node, "change");
+    }
+    changed
+}
+
 /// What the shell needs from a loaded document.
 pub trait Doc {
     /// Paint for a viewport width at a number of seconds since the load.
@@ -163,9 +201,20 @@ pub trait Doc {
     fn fragment_target(&self, fragment: &str) -> Option<NodeId>;
     /// The element Tab (Shift+Tab when `reverse`) moves focus to from `current`.
     fn next_focusable(&self, current: Option<NodeId>, reverse: bool) -> Option<NodeId>;
-    /// Fire a `click` at `node`'s script handlers. Returns (default
-    /// prevented, the document changed).
-    fn click(&mut self, node: NodeId) -> (bool, bool);
+    /// Fire a `ty` event (e.g. `click`) at `node`'s script handlers. Returns
+    /// (default prevented, the document changed).
+    fn event(&mut self, node: NodeId, ty: &str) -> (bool, bool);
+    /// The default action of an uncancelled click on `node` (toggle a
+    /// checkbox…). Returns whether the document changed.
+    fn activate(&mut self, node: NodeId) -> bool;
+    /// Type `text` into `node`. False when it is not an editable text control.
+    fn insert_text(&mut self, node: NodeId, text: &str) -> bool;
+    /// Backspace in `node`. False when it is not an editable text control or
+    /// has nothing to delete.
+    fn delete_backward(&mut self, node: NodeId) -> bool;
+    /// Let `seconds` of real time pass for the page's scripts. Returns
+    /// whether the document changed.
+    fn advance(&mut self, seconds: f32) -> bool;
 }
 
 /// Open a window on `start` and browse until it is closed (or Esc is pressed).
@@ -174,6 +223,8 @@ pub trait Doc {
 /// forward, and the scrollbar thumb can be dragged. The document is told which
 /// elements are hovered / pressed / focused / the fragment target (E77-M3).
 /// Tab / Shift+Tab move the focus and Enter follows a focused link (E78-M2).
+/// A click runs the element's default action, typed text and Backspace edit
+/// the focused text control, and scripts get real time (E79-M4).
 pub fn run<D: Doc>(
     start: Url,
     width: usize,
@@ -196,6 +247,8 @@ pub fn run<D: Doc>(
     let mut window =
         Window::new("starfish", width, height, opts).map_err(|e| format!("opening window: {e}"))?;
     window.set_target_fps(60);
+    let chars = Rc::new(RefCell::new(Vec::new()));
+    window.set_input_callback(Box::new(Typed(chars.clone())));
 
     // Fragment to scroll to once the page is rendered.
     let mut jump = Some(start.fragment().unwrap_or("").to_string());
@@ -209,6 +262,8 @@ pub fn run<D: Doc>(
     // Offset of the grab point below the thumb's top while it is dragged.
     let mut drag: Option<f32> = None;
     let mut buf = Vec::new();
+    // When the scripts' clock was last advanced.
+    let mut ticked = Instant::now();
 
     while window.is_open() && !window.is_key_down(Key::Escape) {
         let (w, h) = window.get_size();
@@ -284,7 +339,11 @@ pub fn run<D: Doc>(
         } else {
             None
         };
-        let (prevented, mutated) = clicked_node.map_or((false, false), |n| doc.click(n));
+        let (prevented, mut mutated) =
+            clicked_node.map_or((false, false), |n| doc.event(n, "click"));
+        if let Some(n) = clicked_node.filter(|_| !prevented) {
+            mutated |= activate(&mut doc, n);
+        }
         let mut reload = false;
         // (URL, the history index it lives at; `None` = a new entry).
         let target = if back {
@@ -316,6 +375,8 @@ pub fn run<D: Doc>(
                     if let Some(d) = d {
                         doc = d;
                         loaded = Instant::now();
+                        // Load time is not script time.
+                        ticked = loaded;
                         scroll = 0.0;
                         rendered_w = 0;
                         // The old document's nodes mean nothing in the new one.
@@ -337,6 +398,46 @@ pub fn run<D: Doc>(
                 Err(e) => eprintln!("starfish: {e}"),
             }
         }
+
+        // Typed text goes to the focused element; Alt+key is a shortcut, not
+        // text. The characters are drained even when nothing takes them.
+        let typed = typed_text(&std::mem::take(&mut *chars.borrow_mut()));
+        let backspace = window.is_key_pressed(Key::Backspace, KeyRepeat::Yes);
+        // The focused element took the Space key, so it must not scroll.
+        let mut space_used = false;
+        // shortcut: the shell cannot tell a text control from other focused
+        // elements, so every focused element is offered the text and only
+        // Space is kept from scrolling (arrows / Home / End still scroll, and
+        // Enter in a `<textarea>` clicks instead of inserting a newline); add
+        // an "is text control" query to `Doc` when that matters.
+        // shortcut: one `keydown` per frame of typing, without the key; fire
+        // it per key (plus `keyup`) when `KeyboardEvent` carries one.
+        let editing = !alt && (backspace || !typed.is_empty());
+        if let Some(f) = state.focus.filter(|_| editing) {
+            let (prevented, changed) = doc.event(f, "keydown");
+            mutated |= changed;
+            if !prevented {
+                let mut edited = !typed.is_empty() && doc.insert_text(f, &typed);
+                edited |= backspace && doc.delete_backward(f);
+                if edited {
+                    doc.event(f, "input");
+                    space_used = typed.contains(' ');
+                } else if typed == " " {
+                    // Space activates a focused checkbox / radio.
+                    // shortcut: no `click` event is fired for it (a focused
+                    // link would get one too); fire it once the shell knows
+                    // the element is a button-like control.
+                    space_used = activate(&mut doc, f);
+                }
+                mutated |= edited || space_used;
+            }
+        }
+        // shortcut: at most 1s of script time per frame, so a stalled or
+        // suspended window does not replay minutes of timers at once; drop
+        // the clamp if scripts need wall-clock accuracy across stalls.
+        let now = Instant::now();
+        mutated |= doc.advance((now - ticked).as_secs_f32().min(1.0));
+        ticked = now;
 
         // shortcut: a width change or animation frame redoes style → layout →
         // paint for the whole page synchronously; upgrade to incremental
@@ -376,7 +477,7 @@ pub fn run<D: Doc>(
         if pressed(Key::Up) {
             scroll -= LINE;
         }
-        if pressed(Key::PageDown) || pressed(Key::Space) {
+        if pressed(Key::PageDown) || (!space_used && pressed(Key::Space)) {
             scroll += h as f32 * 0.9;
         }
         if pressed(Key::PageUp) {
@@ -424,6 +525,19 @@ pub fn run<D: Doc>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn typed_text_drops_control_characters() {
+        // Enter, Backspace, Tab, Esc, Delete, a C1 control and an invalid
+        // code point are dropped; a space is text.
+        let chars = [0x61, 0x0D, 0x08, 0x09, 0x1B, 0x7F, 0x85, 0xD800, 0x20, 0x62];
+        assert_eq!(typed_text(&chars), "a b");
+        // Hangul and non-BMP characters are kept.
+        assert_eq!(typed_text(&[0xD55C, 0xAE00, 0x1F600]), "한글😀");
+        // Nothing typed (or only control keys) → nothing to insert.
+        assert!(typed_text(&[]).is_empty());
+        assert!(typed_text(&[0x0D, 0x08]).is_empty());
+    }
 
     #[test]
     fn scroll_clamps_to_page() {

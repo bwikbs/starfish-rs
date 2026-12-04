@@ -210,7 +210,19 @@ impl window::Doc for WindowDoc {
     fn next_focusable(&self, current: Option<NodeId>, reverse: bool) -> Option<NodeId> {
         self.page.next_focusable(current, reverse)
     }
-    fn click(&mut self, node: NodeId) -> (bool, bool) {
-        self.page.dispatch_event(node, "click")
+    fn event(&mut self, node: NodeId, ty: &str) -> (bool, bool) {
+        self.page.dispatch_event(node, ty)
+    }
+    fn activate(&mut self, node: NodeId) -> bool {
+        self.page.activate(node)
+    }
+    fn insert_text(&mut self, node: NodeId, text: &str) -> bool {
+        self.page.insert_text(node, text)
+    }
+    fn delete_backward(&mut self, node: NodeId) -> bool {
+        self.page.delete_backward(node)
+    }
+    fn advance(&mut self, seconds: f32) -> bool {
+        self.page.advance(seconds)
     }
 }
