@@ -1243,6 +1243,19 @@ mod tests {
     }
 
     #[test]
+    fn media_lengths_in_em_are_sixteen_px() {
+        let sheet = parse_stylesheet(
+            "@media screen and (min-width:30em){a{x:1}} @media (60rem < width){a{x:1}}",
+        );
+        let c = &sheet.media_blocks[0].query.conditions[0];
+        assert_eq!(c.features, vec![MediaFeature::MinWidth(480.0)]);
+        let MediaFeature::Range(r) = &sheet.media_blocks[1].query.conditions[0].features[0] else {
+            panic!("range feature");
+        };
+        assert_eq!(r.lower.map(|b| b.value), Some(960.0));
+    }
+
+    #[test]
     fn media_screen_and_min_width() {
         let sheet = parse_stylesheet("@media screen and (min-width:400px){a{x:1}}");
         let c = &sheet.media_blocks[0].query.conditions[0];

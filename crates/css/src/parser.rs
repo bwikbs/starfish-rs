@@ -2506,6 +2506,20 @@ fn parse_media_condition(seg: &[Token]) -> Option<MediaCondition> {
     })
 }
 
+/// A length in a media feature, in px: `em` / `rem` are relative to the
+/// initial font size (16px, Media Queries 4 §1.3), and a bare `0` is valid.
+fn media_length_px(t: &Token) -> Option<f32> {
+    match t {
+        Token::Dimension { value, unit } => match unit.to_ascii_lowercase().as_str() {
+            "px" => Some(*value),
+            "em" | "rem" => Some(*value * 16.0),
+            _ => None,
+        },
+        Token::Number(n) if *n == 0.0 => Some(0.0),
+        _ => None,
+    }
+}
+
 /// Parse the tokens strictly inside a feature's parens: `ident : value`, or the
 /// E27-M1 range syntax (`width >= 400px`, `400px <= width < 800px`).
 fn parse_media_feature(inner: &[&Token]) -> MediaFeature {
@@ -2528,11 +2542,8 @@ fn parse_media_feature(inner: &[&Token]) -> MediaFeature {
     let val = it.next();
     match name.as_str() {
         "min-width" | "max-width" | "min-height" | "max-height" => {
-            let px = match val {
-                Some(Token::Dimension { value, unit }) if unit.eq_ignore_ascii_case("px") => *value,
-                // a bare `0` is a valid length.
-                Some(Token::Number(n)) if *n == 0.0 => 0.0,
-                _ => return MediaFeature::Unknown,
+            let Some(px) = val.and_then(media_length_px) else {
+                return MediaFeature::Unknown;
             };
             match name.as_str() {
                 "min-width" => MediaFeature::MinWidth(px),
@@ -2660,13 +2671,10 @@ fn parse_range_feature(inner: &[&Token]) -> MediaFeature {
                     _ => None,
                 }
             }
-            Some(Token::Dimension { value, unit }) if unit.eq_ignore_ascii_case("px") => {
+            Some(t) => {
+                let v = media_length_px(t)?;
                 *i += 1;
-                Some(Operand::Value(*value))
-            }
-            Some(Token::Number(n)) if *n == 0.0 => {
-                *i += 1;
-                Some(Operand::Value(0.0))
+                Some(Operand::Value(v))
             }
             _ => None,
         }
