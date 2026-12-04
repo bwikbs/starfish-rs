@@ -4334,4 +4334,117 @@ el.remove();\
         assert!(s.advance(499.0).console.is_empty());
         assert_eq!(texts(&s.advance(1.0).console), ["g"]);
     }
+
+    // --- E80-M1: form IDL properties + performance.now() ---
+
+    #[test]
+    fn form_idl_defaults_and_round_trips() {
+        let (doc, out) = run(
+            "<input id=i><textarea id=t></textarea><button id=b>x</button><p id=p></p>\
+             <select id=s><option id=o>One</option></select>\
+             <script>var g=function(x){return document.getElementById(x);};\
+             var i=g('i'), t=g('t'), b=g('b'), p=g('p');\
+             console.log([i.value, i.checked, i.disabled, i.readOnly, i.type, i.name, \
+               i.placeholder].join('|'));\
+             console.log([t.value, t.checked, t.disabled, t.readOnly, t.type, t.name, \
+               t.placeholder].join('|'));\
+             console.log([b.value, b.type, b.disabled, g('o').value, g('s').value].join('|'));\
+             i.value='v'; i.checked=true; i.disabled=true; i.readOnly=true; i.type='CheckBox';\
+             i.name='n'; i.placeholder='ph';\
+             console.log([i.value, i.checked, i.disabled, i.readOnly, i.type, i.name, \
+               i.placeholder].join('|'));\
+             i.checked=false; i.disabled=false; i.readOnly=false; i.value=null;\
+             console.log([i.value, i.checked, i.disabled, i.readOnly].join('|'));\
+             t.disabled=true; t.readOnly=true; t.name='tn'; t.placeholder='tp';\
+             console.log([t.disabled, t.readOnly, t.name, t.placeholder].join('|'));\
+             console.log([p.value, p.checked, p.type, p.name].join('|'));\
+             p.value=5; p.name='x'; console.log(p.value + '|' + p.name + '|' + \
+               p.hasAttribute('value') + p.hasAttribute('name'));</script>",
+        );
+        assert!(out.errors.is_empty(), "{:?}", out.errors);
+        assert_eq!(
+            texts(&out.console),
+            [
+                "|false|false|false|text||",
+                "||false|false|||",
+                "|submit|false|One|",
+                "v|true|true|true|checkbox|n|ph",
+                "|false|false|false",
+                "true|true|tn|tp",
+                "|||",
+                "5|x|falsefalse",
+            ]
+        );
+        let i = by_id(&doc, "i");
+        assert_eq!(doc.get_attribute(i, "value"), Some(""));
+        assert_eq!(doc.get_attribute(i, "type"), Some("CheckBox"));
+        for a in ["checked", "disabled", "readonly"] {
+            assert_eq!(doc.get_attribute(i, a), None, "{a}");
+        }
+        assert_eq!(doc.get_attribute(by_id(&doc, "t"), "readonly"), Some(""));
+    }
+
+    #[test]
+    fn checked_toggles_the_attribute() {
+        let (doc, out) = run(
+            "<input id=c type=checkbox><script>var c=document.getElementById('c');\
+             c.checked=true; console.log(c.hasAttribute('checked'), c.checked);\
+             c.checked=false; console.log(c.hasAttribute('checked'), c.checked);\
+             c.setAttribute('checked', ''); console.log(c.checked);</script>",
+        );
+        assert_eq!(texts(&out.console), ["true true", "false false", "true"]);
+        assert_eq!(doc.get_attribute(by_id(&doc, "c"), "checked"), Some(""));
+    }
+
+    #[test]
+    fn textarea_value_is_its_text() {
+        let (doc, out) = run(
+            "<textarea id=t>old</textarea><script>var t=document.getElementById('t');\
+             console.log(t.value); t.value='a\\nb';\
+             console.log(t.value === 'a\\nb', t.textContent === 'a\\nb', t.childNodes.length, \
+               t.hasAttribute('value'));\
+             t.value=''; console.log(t.value === '', t.childNodes.length);\
+             t.value='x\\ny'; console.log(t.value === 'x\\ny');</script>",
+        );
+        assert_eq!(
+            texts(&out.console),
+            ["old", "true true 1 false", "true 0", "true"]
+        );
+        let kids = doc.children(by_id(&doc, "t"));
+        assert_eq!(kids.len(), 1);
+        assert!(matches!(doc.kind(kids[0]), starfish_dom::NodeKind::Text(s) if &**s == "x\ny"));
+    }
+
+    #[test]
+    fn input_listener_sees_the_value_the_host_set() {
+        let (mut s, _) = session(
+            "<input id=i><script>document.getElementById('i').addEventListener('input', \
+             function(e){ console.log(e.target.value); e.target.value += '!'; });</script>",
+        );
+        let i = by_id(&s.document(), "i");
+        s.document_mut().set_attribute(i, "value", "typed");
+        let before = s.document().mutation_version();
+        assert_eq!(texts(&s.dispatch_event(i, "input").console), ["typed"]);
+        assert_eq!(s.document().get_attribute(i, "value"), Some("typed!"));
+        assert!(s.document().mutation_version() > before);
+    }
+
+    #[test]
+    fn performance_now_is_the_virtual_clock() {
+        let (mut s, load) = rt_session(
+            "<button id=b>x</button><script>console.log(typeof performance.now(), \
+             performance.now());\
+             document.getElementById('b').addEventListener('click', function(){ \
+             console.log(performance.now()); });\
+             requestAnimationFrame(function(ts){ console.log(ts === performance.now()); });\
+             </script>",
+        );
+        assert_eq!(texts(&load.console), ["number 0"]);
+        let b = by_id(&s.document(), "b");
+        assert_eq!(texts(&s.dispatch_event(b, "click").console), ["0"]);
+        assert_eq!(texts(&s.advance(250.0).console), ["true"]);
+        assert_eq!(texts(&s.dispatch_event(b, "click").console), ["250"]);
+        s.advance(16.0);
+        assert_eq!(texts(&s.dispatch_event(b, "click").console), ["266"]);
+    }
 }

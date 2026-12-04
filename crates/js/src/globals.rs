@@ -162,6 +162,15 @@ fn install_timers(ctx: &mut Context) {
         1,
         NativeFunction::from_fn_ptr(timer::cancel_animation_frame),
     );
+    // E80-M1: `performance.now()` reads the same virtual clock.
+    let performance = ObjectInitializer::new(ctx)
+        .function(
+            NativeFunction::from_fn_ptr(timer::performance_now),
+            js_string!("now"),
+            0,
+        )
+        .build();
+    let _ = ctx.register_global_property(js_string!("performance"), performance, Attribute::all());
 }
 
 /// `window === globalThis`, so a bare `addEventListener('load', …)` and

@@ -182,6 +182,190 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
     method(class, "getContext", 1, super::canvas::get_context);
     accessor(class, "width", get_canvas_width, Some(set_canvas_width));
     accessor(class, "height", get_canvas_height, Some(set_canvas_height));
+
+    // E80-M1: form IDL properties (form controls only; see below).
+    accessor(class, "value", get_value, Some(set_value));
+    accessor(class, "checked", get_checked, Some(set_checked));
+    accessor(class, "disabled", get_disabled, Some(set_disabled));
+    accessor(class, "readOnly", get_read_only, Some(set_read_only));
+    accessor(class, "type", get_type, Some(set_type));
+    accessor(class, "name", get_name, Some(set_name));
+    accessor(class, "placeholder", get_placeholder, Some(set_placeholder));
+}
+
+// --- E80-M1: form IDL properties ---
+//
+// Each reflects the DOM state the renderer and the host default actions read
+// and write: attributes, and a `<textarea>`'s text children. On an element the
+// property does not apply to, the getter yields `undefined` and the setter
+// stores a plain own property on the wrapper (what an assignment did before).
+//
+// shortcut: no dirty-value model (no defaultValue/defaultChecked) — value/checked reflect the attribute, so setAttribute('value', …) after user edits also changes .value; upgrade when form reset needs the default.
+
+const CONTROLS: &[&str] = &["input", "button", "select", "textarea"];
+const TEXT_CONTROLS: &[&str] = &["input", "textarea"];
+const VALUE_TAGS: &[&str] = &["input", "textarea", "option", "button"];
+
+/// `this` and its tag, when the tag is one of `tags`.
+fn form_tag(this: &JsValue, tags: &[&'static str]) -> JsResult<Option<(NodeHandle, &'static str)>> {
+    let h = NodeHandle::from_this(this)?;
+    let tag = tags
+        .iter()
+        .copied()
+        .find(|t| h.shared.borrow().tag_name(h.id) == Some(t));
+    Ok(tag.map(|t| (h, t)))
+}
+
+/// The assignment `this[prop] = args[0]` as a plain own property.
+fn expando(this: &JsValue, prop: &str, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    if let Some(o) = this.as_object() {
+        let v = args.first().cloned().unwrap_or_default();
+        o.create_data_property_or_throw(JsString::from(prop), v, ctx)?;
+    }
+    Ok(JsValue::undefined())
+}
+
+/// String attribute reflection (`""` when absent).
+fn form_str(this: &JsValue, tags: &[&'static str], attr: &str) -> JsResult<JsValue> {
+    if form_tag(this, tags)?.is_none() {
+        return Ok(JsValue::undefined());
+    }
+    attr_value(this, attr)
+}
+
+/// Boolean attribute reflection (presence).
+fn form_bool(this: &JsValue, tags: &[&'static str], attr: &str) -> JsResult<JsValue> {
+    let Some((h, _)) = form_tag(this, tags)? else {
+        return Ok(JsValue::undefined());
+    };
+    let doc = h.shared.borrow();
+    Ok(doc.get_attribute(h.id, attr).is_some().into())
+}
+
+/// Write `attr` on `h`: `Some(value)` sets it, `None` removes it.
+fn write_attr(ctx: &mut Context, h: &NodeHandle, attr: &str, value: Option<&str>) {
+    match value {
+        Some(v) => h.shared.borrow_mut().set_attribute(h.id, attr, v),
+        None => {
+            h.shared.borrow_mut().remove_attribute(h.id, attr);
+        }
+    }
+    super::observer::record_attribute(ctx, h.id, attr);
+}
+
+fn form_set_str(
+    this: &JsValue,
+    args: &[JsValue],
+    ctx: &mut Context,
+    tags: &[&'static str],
+    prop: &str,
+) -> JsResult<JsValue> {
+    let Some((h, _)) = form_tag(this, tags)? else {
+        return expando(this, prop, args, ctx);
+    };
+    let v = arg_str(args, 0, ctx)?;
+    write_attr(ctx, &h, prop, Some(&v));
+    Ok(JsValue::undefined())
+}
+
+fn form_set_bool(
+    this: &JsValue,
+    args: &[JsValue],
+    ctx: &mut Context,
+    tags: &[&'static str],
+    prop: &str,
+) -> JsResult<JsValue> {
+    let Some((h, _)) = form_tag(this, tags)? else {
+        return expando(this, prop, args, ctx);
+    };
+    let on = args.first().is_some_and(JsValue::to_boolean);
+    write_attr(ctx, &h, &prop.to_ascii_lowercase(), on.then_some(""));
+    Ok(JsValue::undefined())
+}
+
+fn get_value(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let Some((h, tag)) = form_tag(this, VALUE_TAGS)? else {
+        return Ok(JsValue::undefined());
+    };
+    let doc = h.shared.borrow();
+    let s = match doc.get_attribute(h.id, "value") {
+        Some(v) if tag != "textarea" => v.to_string(),
+        // A <textarea>'s value is its text; so is a value-less <option>'s.
+        _ if tag == "textarea" || tag == "option" => text_content(&doc, h.id),
+        _ => String::new(),
+    };
+    Ok(JsString::from(s).into())
+}
+
+fn set_value(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let Some((h, tag)) = form_tag(this, VALUE_TAGS)? else {
+        return expando(this, "value", args, ctx);
+    };
+    // `null` → "" (the IDL's LegacyNullToEmptyString).
+    let v = match args.first() {
+        Some(v) if v.is_null() => String::new(),
+        _ => arg_str(args, 0, ctx)?,
+    };
+    if tag == "textarea" {
+        return set_text_content(this, &[JsString::from(v).into()], ctx);
+    }
+    write_attr(ctx, &h, "value", Some(&v));
+    Ok(JsValue::undefined())
+}
+
+fn get_checked(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    form_bool(this, &["input"], "checked")
+}
+
+fn set_checked(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    form_set_bool(this, args, ctx, &["input"], "checked")
+}
+
+fn get_disabled(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    form_bool(this, CONTROLS, "disabled")
+}
+
+fn set_disabled(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    form_set_bool(this, args, ctx, CONTROLS, "disabled")
+}
+
+fn get_read_only(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    form_bool(this, TEXT_CONTROLS, "readonly")
+}
+
+fn set_read_only(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    form_set_bool(this, args, ctx, TEXT_CONTROLS, "readOnly")
+}
+
+/// `input.type` (default "text") / `button.type` (default "submit"), lowercased.
+fn get_type(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let Some((h, tag)) = form_tag(this, &["input", "button"])? else {
+        return Ok(JsValue::undefined());
+    };
+    let default = if tag == "input" { "text" } else { "submit" };
+    let doc = h.shared.borrow();
+    let ty = doc.get_attribute(h.id, "type").unwrap_or(default);
+    Ok(JsString::from(ty.to_ascii_lowercase()).into())
+}
+
+fn set_type(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    form_set_str(this, args, ctx, &["input", "button"], "type")
+}
+
+fn get_name(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    form_str(this, CONTROLS, "name")
+}
+
+fn set_name(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    form_set_str(this, args, ctx, CONTROLS, "name")
+}
+
+fn get_placeholder(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    form_str(this, TEXT_CONTROLS, "placeholder")
+}
+
+fn set_placeholder(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    form_set_str(this, args, ctx, TEXT_CONTROLS, "placeholder")
 }
 
 // --- E20-M1: <canvas> width/height (attr-backed, default 300×150) ---

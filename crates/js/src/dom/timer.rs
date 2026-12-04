@@ -162,6 +162,20 @@ pub(crate) fn clear_timer(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> 
     Ok(JsValue::undefined())
 }
 
+/// E80-M1: `performance.now()` — the virtual script clock (ms), the same clock
+/// animation-frame timestamps come from. Never the wall clock.
+pub(crate) fn performance_now(
+    _t: &JsValue,
+    _a: &[JsValue],
+    ctx: &mut Context,
+) -> JsResult<JsValue> {
+    let mut now = 0;
+    if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
+        now = state.timers.borrow().now_ms;
+    }
+    Ok(JsValue::from(now as f64))
+}
+
 /// E78-M1: give the next drain (one host event) a fresh callback-count and
 /// virtual-time budget, so timers set by a handler run even after the load-time
 /// drain used its budget up. The virtual clock itself stays monotonic.
