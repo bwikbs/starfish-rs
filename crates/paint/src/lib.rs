@@ -95,6 +95,50 @@ fn collect_author_sheets(
     sheets
 }
 
+/// E90-M7: the document base URL (HTML §2.4.1): the first `<base href>` in
+/// tree order resolved against the document's URL `url`, else `url`.
+fn document_base(doc: &Document, url: &Url) -> Url {
+    let href = subtree(doc, doc.root())
+        .into_iter()
+        .filter(|&n| doc.tag_name(n) == Some("base"))
+        .find_map(|n| doc.get_attribute(n, "href"));
+    href.and_then(|h| url.join(h).ok())
+        .unwrap_or_else(|| url.clone())
+}
+
+/// E90-M7: what the sequential load pass fetches from the parsed document —
+/// `<link rel=stylesheet>` and `<img>` against `base`, classic `<script src>`
+/// against the document URL `url` (as `starfish_js` resolves them) — so a
+/// caching loader can fetch them together up front.
+// shortcut: `<script src>` ignores `<base href>` (starfish_js takes one URL for
+// both `location` and script resolution); split it when a page relies on it.
+fn subresource_urls(doc: &Document, base: &Url, url: &Url, vp: Viewport) -> Vec<Url> {
+    let mut out = Vec::new();
+    for n in subtree(doc, doc.root()) {
+        let attr = |a| doc.get_attribute(n, a).map(|s| s.trim().to_string());
+        let classic = |t: &str| {
+            let t = t.trim().to_ascii_lowercase();
+            t.is_empty() || t.ends_with("javascript") || t.ends_with("ecmascript")
+        };
+        let (against, src) = match doc.tag_name(n) {
+            Some("link") if rel_is_stylesheet(doc.get_attribute(n, "rel")) => (base, attr("href")),
+            Some("script") if doc.get_attribute(n, "type").is_none_or(classic) => {
+                (url, attr("src"))
+            }
+            Some("img") => {
+                let dpr = starfish_layout::DEVICE_PIXEL_RATIO;
+                (base, starfish_layout::resolve_img_src(doc, n, vp, dpr))
+            }
+            _ => continue,
+        };
+        out.extend(
+            src.filter(|s| !s.is_empty())
+                .and_then(|s| against.join(&s).ok()),
+        );
+    }
+    out
+}
+
 /// `rel` is a space-separated token list; match the `stylesheet` keyword
 /// case-insensitively (e.g. `rel="stylesheet"`, `rel="StyleSheet"`).
 fn rel_is_stylesheet(rel: Option<&str>) -> bool {
@@ -132,6 +176,17 @@ fn load_font_faces(
     loader: &dyn ResourceLoader,
     fonts: &mut FontDb,
 ) {
+    // E90-M7: fetch each rule's first fetchable source together up front.
+    let first_url = |src: &FontSrc| match src {
+        FontSrc::Url { url, format } if format_supported(format.as_deref()) => base.join(url).ok(),
+        _ => None,
+    };
+    let faces = sheets.iter().flat_map(|s| &s.font_faces);
+    loader.prefetch(
+        &faces
+            .filter_map(|ff| ff.src.iter().find_map(first_url))
+            .collect::<Vec<_>>(),
+    );
     for sheet in sheets {
         for ff in &sheet.font_faces {
             for src in &ff.src {
@@ -194,6 +249,7 @@ fn collect_container_sizes(
 }
 
 fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut ImageStore<'_>) {
+    let mut srcs: Vec<String> = Vec::new();
     let mut stack = vec![doc.root()];
     while let Some(id) = stack.pop() {
         // E16-M2: decode each element's `background-image: url(...)` layers (and
@@ -203,12 +259,12 @@ fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut
             .chain(bg_url_srcs(styled.pseudo_style(id, PseudoElement::Before)))
             .chain(bg_url_srcs(styled.pseudo_style(id, PseudoElement::After)))
         {
-            images.get(&src);
+            srcs.push(src);
         }
         // E53-M1: decode a `list-style-image: url(...)` so the list marker can
         // blit it (and the box tree can pick the image marker over the bullet).
         if let Some(src) = styled.get(id).and_then(|s| s.list_style_image.as_deref()) {
-            images.get(src);
+            srcs.push(src.to_string());
         }
         // E68-M1: decode a `border-image-source: url(...)` so the 9-slice painter
         // can blit it. Gradient sources need no decode (E68-M3); empty → nothing.
@@ -220,13 +276,13 @@ fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut
                 _ => None,
             })
         {
-            images.get(src);
+            srcs.push(src.to_string());
         }
         // E53-M2: decode a `content: url(...)` on a `::before`/`::after` pseudo so
         // the generated image replaced box can be blitted.
         for side in [PseudoElement::Before, PseudoElement::After] {
             if let Some(Content::Url(src)) = styled.pseudo_style(id, side).map(|s| &s.content) {
-                images.get(src);
+                srcs.push(src.clone());
             }
         }
         if doc.tag_name(id) == Some("img") {
@@ -236,13 +292,13 @@ fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut
             if let Some(src) =
                 starfish_layout::resolve_img_src(doc, id, vp, starfish_layout::DEVICE_PIXEL_RATIO)
             {
-                images.get(&src);
+                srcs.push(src);
             }
         }
         // E15-M3: decode a `<video poster>` so the poster can be blitted.
         if doc.tag_name(id) == Some("video") {
             if let Some(poster) = doc.get_attribute(id, "poster") {
-                images.get(poster);
+                srcs.push(poster.to_string());
             }
         }
         // E55-M1: decode an SVG `<image href>` (or `xlink:href`) so the inline-SVG
@@ -253,12 +309,17 @@ fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut
                 .get_attribute(id, "href")
                 .or_else(|| doc.get_attribute(id, "xlink:href"))
             {
-                images.get(href);
+                srcs.push(href.to_string());
             }
         }
         for c in doc.children(id) {
             stack.push(c);
         }
+    }
+    // E90-M7: fetch the not-yet-decoded images together, then decode in order.
+    images.prefetch(&srcs);
+    for src in &srcs {
+        images.get(src);
     }
 }
 
@@ -1001,7 +1062,7 @@ impl<'a> Page<'a> {
 
     fn load_with(
         html: &str,
-        base: &Url,
+        url: &Url,
         viewport_width: f32,
         boxed: Box<dyn ResourceLoader + 'a>,
         live: Option<std::rc::Rc<dyn ResourceLoader>>,
@@ -1009,6 +1070,17 @@ impl<'a> Page<'a> {
     ) -> Page<'a> {
         let loader: &dyn ResourceLoader = &*boxed;
         let mut doc = starfish_html::parse(html);
+
+        // E90-M7: `<base href>` is the base for resources, links and forms;
+        // scripts (so `location`) keep the document URL `url`. Then fetch the
+        // document's sheets, scripts and images together before the sequential
+        // passes below read them.
+        // shortcut: a `<base>` inserted by a script is ignored; re-derive the
+        // base after scripts if a page relies on it.
+        let base = &document_base(&doc, url);
+        let mut vp = Viewport::from_width(viewport_width);
+        vp.prefs = prefs;
+        loader.prefetch(&subresource_urls(&doc, base, url, vp));
 
         // E17-M3: snapshot the pre-script DOM so CSS transitions have a `from` style
         // to sample against. The clone is unconditional but cheap and doesn't affect
@@ -1025,13 +1097,13 @@ impl<'a> Page<'a> {
             Some(rc) => {
                 let taken = std::mem::take(&mut doc);
                 let (s, js) =
-                    starfish_js::ScriptSession::start_realtime(taken, base, rc, pre_sheets, viewport_width);
+                    starfish_js::ScriptSession::start_realtime(taken, url, rc, pre_sheets, viewport_width);
                 doc = s.document().clone();
                 (Some(s), js)
             }
             None => {
                 let js =
-                    starfish_js::run_scripts(&mut doc, base, loader, pre_sheets, viewport_width);
+                    starfish_js::run_scripts(&mut doc, url, loader, pre_sheets, viewport_width);
                 (None, js)
             }
         };
@@ -5356,5 +5428,101 @@ mod tests {
         caret_of(&mut page, "i");
         assert!(page.move_caret(i, CaretMove::Left) && page.place_caret(i, (0.0, 0.0)));
         assert_eq!(idle.data(), page.render(200.0, 0.0).0.data());
+    }
+}
+
+#[cfg(test)]
+mod e90_tests {
+    use super::*;
+    use std::cell::RefCell;
+
+    /// Logs every `prefetch` call (its URLs, space-separated) and `fetch`;
+    /// every fetch fails, so the page renders with defaults.
+    #[derive(Default)]
+    struct Log(RefCell<Vec<String>>);
+
+    impl ResourceLoader for Log {
+        fn fetch(&self, url: &Url) -> Result<starfish_net::Resource, LoadError> {
+            self.0.borrow_mut().push(format!("fetch {url}"));
+            Err(LoadError::NotFound(url.clone()))
+        }
+        fn prefetch(&self, urls: &[Url]) {
+            let urls: Vec<&str> = urls.iter().map(Url::as_str).collect();
+            self.0
+                .borrow_mut()
+                .push(format!("prefetch {}", urls.join(" ")));
+        }
+    }
+
+    fn doc_url() -> Url {
+        Url::parse("http://site.test/dir/page.html").unwrap()
+    }
+
+    #[test]
+    fn load_prefetches_sheets_scripts_images_then_fonts_and_backgrounds() {
+        let html = r#"<link rel=stylesheet href="s.css"><script src="x.js"></script>
+            <script type=module src="m.js"></script>
+            <style>@font-face { font-family: f; src: url(f.woff2) format("woff2"),
+              url(f.ttf) format("truetype") }</style>
+            <img src="i.png"><div style="background-image:url(bg.png);height:5px"></div>"#;
+        let log = Log::default();
+        Page::load(html, &doc_url(), 200.0, &log, MediaPrefs::default()).render(200.0, 0.0);
+        let log = log.0.into_inner();
+        let d = "http://site.test/dir";
+        assert_eq!(log[0], format!("prefetch {d}/s.css {d}/x.js {d}/i.png"));
+        assert!(log.contains(&format!("prefetch {d}/f.ttf")), "{log:#?}");
+        let bg = log
+            .iter()
+            .position(|e| e.starts_with("prefetch") && e.contains("bg.png"));
+        let fetch_bg = log.iter().position(|e| *e == format!("fetch {d}/bg.png"));
+        assert!(bg.is_some() && bg < fetch_bg, "{log:#?}");
+    }
+
+    #[test]
+    fn base_href_moves_resources_and_links_not_location() {
+        let html = r#"<base href="/assets/"><base href="http://ignored.test/">
+            <link rel=stylesheet href="s.css"><img src="i.png">
+            <a href="next.html">next</a>
+            <script>document.body.setAttribute("data-u", location.href)</script>"#;
+        let log = Log::default();
+        let page = Page::load(html, &doc_url(), 200.0, &log, MediaPrefs::default());
+        let (_, info) = page.render(200.0, 0.0);
+        let log = log.0.borrow();
+        assert!(
+            log.contains(&"fetch http://site.test/assets/s.css".into()),
+            "{log:#?}"
+        );
+        assert!(
+            log.contains(&"fetch http://site.test/assets/i.png".into()),
+            "{log:#?}"
+        );
+        assert_eq!(
+            info.links[0].1.as_str(),
+            "http://site.test/assets/next.html"
+        );
+        let body = subtree(&page.doc, page.doc.root())
+            .into_iter()
+            .find(|&n| page.doc.tag_name(n) == Some("body"))
+            .unwrap();
+        assert_eq!(
+            page.doc.get_attribute(body, "data-u"),
+            Some(doc_url().as_str())
+        );
+    }
+
+    #[test]
+    fn no_base_href_resolves_against_the_document() {
+        let log = Log::default();
+        let page = Page::load(
+            r#"<a href="next.html">n</a>"#,
+            &doc_url(),
+            200.0,
+            &log,
+            MediaPrefs::default(),
+        );
+        assert_eq!(
+            page.render(200.0, 0.0).1.links[0].1.as_str(),
+            "http://site.test/dir/next.html"
+        );
     }
 }

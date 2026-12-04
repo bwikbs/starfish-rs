@@ -102,6 +102,17 @@ pub trait ResourceLoader {
     /// `document.cookie = cookie` on a page at `url` (one `Set-Cookie` value;
     /// it cannot set HttpOnly). The default drops it.
     fn set_cookie(&self, _url: &Url, _cookie: &str) {}
+
+    /// E90-M7: a hint that `urls` will be fetched soon, so a caching loader
+    /// can fetch them together (concurrently) ahead of the sequential `fetch`
+    /// calls. The default does nothing.
+    fn prefetch(&self, _urls: &[Url]) {}
+
+    /// E90-M7: fetch every URL, results in `urls` order. The default fetches
+    /// them one by one; a network loader may overlap them.
+    fn fetch_many(&self, urls: &[Url]) -> Vec<Result<Resource, LoadError>> {
+        urls.iter().map(|u| self.fetch(u)).collect()
+    }
 }
 
 /// A shared loader is a loader (a live `Page` shares it with its scripts).
@@ -118,6 +129,12 @@ impl<T: ResourceLoader + ?Sized> ResourceLoader for std::rc::Rc<T> {
     fn set_cookie(&self, url: &Url, cookie: &str) {
         (**self).set_cookie(url, cookie)
     }
+    fn prefetch(&self, urls: &[Url]) {
+        (**self).prefetch(urls)
+    }
+    fn fetch_many(&self, urls: &[Url]) -> Vec<Result<Resource, LoadError>> {
+        (**self).fetch_many(urls)
+    }
 }
 
 /// A borrowed loader is a loader, so owners (`Page`) can take either.
@@ -133,6 +150,12 @@ impl<T: ResourceLoader + ?Sized> ResourceLoader for &T {
     }
     fn set_cookie(&self, url: &Url, cookie: &str) {
         (**self).set_cookie(url, cookie)
+    }
+    fn prefetch(&self, urls: &[Url]) {
+        (**self).prefetch(urls)
+    }
+    fn fetch_many(&self, urls: &[Url]) -> Vec<Result<Resource, LoadError>> {
+        (**self).fetch_many(urls)
     }
 }
 

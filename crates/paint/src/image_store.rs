@@ -81,6 +81,18 @@ impl<'a> ImageStore<'a> {
         self.base.join(src).ok()
     }
 
+    /// E90-M7: hand the not-yet-decoded `srcs` to the loader's `prefetch`, so
+    /// the `get`s that follow find their bytes already fetched.
+    pub(crate) fn prefetch(&self, srcs: &[String]) {
+        let new = |u: &Url| !self.cache.contains_key(u) && !self.svgs.contains_key(u);
+        let urls: Vec<Url> = srcs
+            .iter()
+            .filter_map(|s| self.resolve(s))
+            .filter(new)
+            .collect();
+        self.loader.prefetch(&urls);
+    }
+
     /// Load + decode (or fetch from cache) the image at `src`. Returns `None`
     /// for an unresolvable / missing / undecodable image (cached so repeats are
     /// cheap). Never panics.

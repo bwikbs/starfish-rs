@@ -65,6 +65,27 @@ impl<L: ResourceLoader> ResourceLoader for CachingLoader<L> {
     fn set_cookie(&self, url: &Url, cookie: &str) {
         self.inner.set_cookie(url, cookie)
     }
+
+    /// E90-M7: fetch the uncached `urls` in one `fetch_many` (concurrent for
+    /// a `RouterLoader`) and memoize them, so the later `fetch`es are hits.
+    fn prefetch(&self, urls: &[Url]) {
+        let mut todo: Vec<Url> = Vec::new();
+        for u in urls {
+            if !self.cache.borrow().contains_key(u) && !todo.contains(u) {
+                todo.push(u.clone());
+            }
+        }
+        if todo.is_empty() {
+            return;
+        }
+        let results = self.inner.fetch_many(&todo);
+        let mut cache = self.cache.borrow_mut();
+        for (u, r) in todo.into_iter().zip(results) {
+            // Errors are flattened as on a `fetch` miss (LoadError is not Clone).
+            let r = r.map_err(|e| LoadError::Network(format!("{e}")));
+            cache.insert(u, Rc::new(r));
+        }
+    }
 }
 
 /// Produce an owned `Result` from a cached slot. `Ok` clones the `Resource`.
@@ -199,5 +220,34 @@ mod tests {
             r2.bytes, b"body",
             "cached copy unaffected by the caller's mutation"
         );
+    }
+}
+
+#[cfg(test)]
+mod e90_tests {
+    use super::*;
+    use std::cell::RefCell;
+
+    /// Records the URLs its `fetch` sees (a `RefCell`: not `Sync`).
+    #[derive(Default)]
+    struct Log(RefCell<Vec<String>>);
+
+    impl ResourceLoader for Log {
+        fn fetch(&self, url: &Url) -> Result<Resource, LoadError> {
+            self.0.borrow_mut().push(url.path().to_string());
+            Err(LoadError::NotFound(url.clone()))
+        }
+    }
+
+    #[test]
+    fn prefetch_skips_cached_and_repeated_urls() {
+        let u = |p: &str| Url::parse(&format!("http://h{p}")).unwrap();
+        let cache = CachingLoader::new(Log::default());
+        cache.fetch(&u("/a")).unwrap_err();
+        cache.prefetch(&[u("/a"), u("/b"), u("/c"), u("/b")]);
+        for p in ["/a", "/b", "/c"] {
+            cache.fetch(&u(p)).unwrap_err();
+        }
+        assert_eq!(*cache.inner.0.borrow(), ["/a", "/b", "/c"]);
     }
 }

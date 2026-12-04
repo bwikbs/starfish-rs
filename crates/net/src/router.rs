@@ -5,6 +5,7 @@
 //! page mixing `http(s)://` and `file://` resources. Routing is per-resolved
 //! URL, so a remote page's relative CSS/images naturally route back through HTTP.
 
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use url::Url;
@@ -78,7 +79,45 @@ impl ResourceLoader for RouterLoader {
             self.http.set_cookie(url, cookie)
         }
     }
+
+    /// E90-M7: with any http(s) URL in the list, the fetches overlap on up to
+    /// `FETCH_THREADS` scoped threads, each taking the next URL in turn; a
+    /// purely local list is fetched in order here.
+    fn fetch_many(&self, urls: &[Url]) -> Vec<Result<Resource, LoadError>> {
+        if !urls.iter().any(|u| matches!(u.scheme(), "http" | "https")) {
+            return urls.iter().map(|u| self.fetch(u)).collect();
+        }
+        let next = AtomicUsize::new(0);
+        let mut out: Vec<Option<Result<Resource, LoadError>>> = urls.iter().map(|_| None).collect();
+        std::thread::scope(|s| {
+            let worker = || {
+                let mut done = Vec::new();
+                loop {
+                    let i = next.fetch_add(1, Ordering::Relaxed);
+                    let Some(url) = urls.get(i) else { break done };
+                    done.push((i, self.fetch(url)));
+                }
+            };
+            let workers: Vec<_> = (0..FETCH_THREADS.min(urls.len()))
+                .map(|_| s.spawn(worker))
+                .collect();
+            for w in workers {
+                for (i, r) in w.join().unwrap_or_default() {
+                    out[i] = Some(r);
+                }
+            }
+        });
+        // Loaders never panic; a lost result still comes back as an error.
+        let lost = |u: &Url| Err(LoadError::Network(format!("fetch thread failed: {u}")));
+        out.into_iter()
+            .zip(urls)
+            .map(|(r, u)| r.unwrap_or_else(|| lost(u)))
+            .collect()
+    }
 }
+
+/// Concurrent fetches per `fetch_many` (browsers open six per host).
+const FETCH_THREADS: usize = 6;
 
 #[cfg(test)]
 mod tests {
@@ -127,5 +166,55 @@ mod tests {
         let res = RouterLoader::new().fetch(&url).unwrap();
         assert_eq!(res.bytes, b"http-bytes");
         let _ = handle.join();
+    }
+}
+
+#[cfg(test)]
+mod e90_tests {
+    use super::*;
+    use crate::cache::CachingLoader;
+    use std::collections::HashMap;
+    use std::sync::{Arc, Mutex};
+
+    /// `CachingLoader::prefetch` over a `RouterLoader`: a loopback server that
+    /// answers each request after 100 ms on its own thread sees the requests
+    /// overlap, each URL once, and the later `fetch`es are served from cache.
+    #[test]
+    fn prefetch_fetches_concurrently_each_url_once() {
+        let server = Arc::new(tiny_http::Server::http("127.0.0.1:0").unwrap());
+        let port = server.server_addr().to_ip().unwrap().port();
+        let hits = Arc::new(Mutex::new(HashMap::<String, u32>::new()));
+        let (live, peak) = (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(0)));
+        let (srv, h, l, p) = (server.clone(), hits.clone(), live.clone(), peak.clone());
+        std::thread::spawn(move || {
+            for req in srv.incoming_requests() {
+                let (h, l, p) = (h.clone(), l.clone(), p.clone());
+                std::thread::spawn(move || {
+                    p.fetch_max(l.fetch_add(1, Ordering::SeqCst) + 1, Ordering::SeqCst);
+                    *h.lock().unwrap().entry(req.url().to_string()).or_default() += 1;
+                    std::thread::sleep(Duration::from_millis(100));
+                    l.fetch_sub(1, Ordering::SeqCst);
+                    let body = req.url().as_bytes().to_vec();
+                    let _ = req.respond(tiny_http::Response::from_data(body));
+                });
+            }
+        });
+        let url = |p: &str| Url::parse(&format!("http://127.0.0.1:{port}{p}")).unwrap();
+        let urls = ["/a.css", "/b.js", "/c.png", "/d.png", "/a.css"].map(url);
+
+        let loader = CachingLoader::new(RouterLoader::new());
+        loader.prefetch(&urls);
+        for u in &urls {
+            assert_eq!(loader.fetch(u).unwrap().bytes, u.path().as_bytes());
+        }
+        server.unblock();
+
+        assert!(peak.load(Ordering::SeqCst) > 1, "requests overlapped");
+        let hits = hits.lock().unwrap();
+        assert_eq!(hits.len(), 4, "{hits:?}");
+        assert!(
+            hits.values().all(|&n| n == 1),
+            "each URL fetched once: {hits:?}"
+        );
     }
 }
