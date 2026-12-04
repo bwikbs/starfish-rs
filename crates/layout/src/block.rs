@@ -289,8 +289,8 @@ fn calculate_block_width(b: &mut LayoutBox, style: &ComputedStyle, containing: D
     let cb = containing.content.width;
 
     let width = &style.width;
-    let mut margin_l = resolve(&style.margin_left, cb);
-    let mut margin_r = resolve(&style.margin_right, cb);
+    let margin_l = resolve(&style.margin_left, cb);
+    let margin_r = resolve(&style.margin_right, cb);
     let border_l = style.border_left_width;
     let border_r = style.border_right_width;
     let padding_l = resolve_or_zero(&style.padding_left, cb);
@@ -313,15 +313,26 @@ fn calculate_block_width(b: &mut LayoutBox, style: &ComputedStyle, containing: D
 
     let width_is_auto = width_resolved.is_none();
 
-    // Overconstrained (fixed width, total too wide): drop auto margins to 0.
-    if !width_is_auto && total > cb {
-        if margin_l.is_none() {
-            margin_l = Some(0.0);
+    // Margins for a fixed content width `w`: auto margins absorb the underflow
+    // (both auto → centred). Overconstrained (too wide): auto margins drop to 0
+    // and the right margin takes the negative underflow.
+    let fixed_margins = |w: f32| {
+        let underflow = cb
+            - (margin_l.unwrap_or(0.0)
+                + border_l
+                + padding_l
+                + w
+                + padding_r
+                + border_r
+                + margin_r.unwrap_or(0.0));
+        match (margin_l, margin_r) {
+            _ if underflow < 0.0 => (margin_l.unwrap_or(0.0), margin_r.unwrap_or(0.0) + underflow),
+            (None, None) => (underflow / 2.0, underflow / 2.0),
+            (None, Some(mr)) => (underflow, mr),
+            (Some(ml), None) => (ml, underflow),
+            (Some(ml), Some(mr)) => (ml, mr + underflow),
         }
-        if margin_r.is_none() {
-            margin_r = Some(0.0);
-        }
-    }
+    };
 
     let underflow = cb - total;
 
@@ -349,23 +360,15 @@ fn calculate_block_width(b: &mut LayoutBox, style: &ComputedStyle, containing: D
         (w, margin_l.unwrap_or(0.0), margin_r.unwrap_or(0.0))
     } else {
         let w = width_resolved.unwrap();
-        match (margin_l, margin_r) {
-            // both auto → center
-            (None, None) => (w, underflow / 2.0, underflow / 2.0),
-            // left auto → absorbs underflow
-            (None, Some(mr)) => (w, underflow, mr),
-            // right auto → absorbs underflow
-            (Some(ml), None) => (w, ml, underflow),
-            // none auto → push right margin by underflow (left-aligned)
-            (Some(ml), Some(mr)) => (w, ml, mr + underflow),
-        }
+        let (ml, mr) = fixed_margins(w);
+        (w, ml, mr)
     };
 
-    // min/max-width clamp (E13-M1). Only enter the clamp/rebalance path when a
-    // constraint is actually set, so default pages stay byte-identical. The
-    // clamped width is treated as fixed: any delta is re-absorbed into the right
-    // margin (simple policy; auto-margin re-centering is a documented limit).
-    let (used_width, used_mr) =
+    // min/max-width clamp (E13-M1). Only enter the clamp path when a constraint
+    // is actually set, so default pages stay byte-identical. A clamp that changes
+    // the width re-runs the margin rules with it as a fixed width (CSS 2.1 §10.4),
+    // so `max-width` + `margin: auto` centres.
+    let (used_width, used_ml, used_mr) =
         if !matches!(style.max_width, Length::Auto) || !matches!(style.min_width, Length::Auto) {
             let clamped = clamp_size(
                 used_width,
@@ -375,10 +378,14 @@ fn calculate_block_width(b: &mut LayoutBox, style: &ComputedStyle, containing: D
                 style.box_sizing,
                 pb_h,
             );
-            let delta = used_width - clamped;
-            (clamped, used_mr + delta)
+            if clamped != used_width {
+                let (ml, mr) = fixed_margins(clamped);
+                (clamped, ml, mr)
+            } else {
+                (used_width, used_ml, used_mr)
+            }
         } else {
-            (used_width, used_mr)
+            (used_width, used_ml, used_mr)
         };
 
     b.dimensions.content.width = used_width;

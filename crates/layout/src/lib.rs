@@ -1052,6 +1052,74 @@ mod tests {
         assert_eq!(xs, vec![0.0, 20.0, 40.0]);
     }
 
+    /// (text, x) of every text fragment, in tree order.
+    fn text_xs(b: &LayoutBox) -> Vec<(String, f32)> {
+        let mut out = Vec::new();
+        b.walk(&mut |c: &LayoutBox| {
+            if c.kind == BoxKind::TextRun {
+                out.push((c.text().unwrap_or("").to_string(), c.dimensions.content.x));
+            }
+        });
+        out
+    }
+
+    #[test]
+    fn whitespace_between_inline_elements_is_a_space() {
+        // E87-M4: a whitespace-only text node between two inline elements is
+        // one collapsible space: "b" sits one space (10px) after "a".
+        let css = "body{margin:0} p,div{margin:0;font-size:10px}";
+        let m = FixedMeasurer { per: 10.0 };
+        let (doc, t) = build(
+            "<html><body><p id='p'><span>a</span>\n  <span>b</span></p></body></html>",
+            css,
+        );
+        let root = layout(&doc, &t, 800.0, &m, &NoImages);
+        let p = box_for(&root, find_id(&doc, "p")).unwrap();
+        assert_eq!(text_xs(p), vec![("a".into(), 0.0), ("b".into(), 20.0)]);
+
+        // At the start of a line (after an empty inline) the space is removed.
+        let (doc, t) = build(
+            "<html><body><p id='p'><a></a> <span>b</span></p></body></html>",
+            css,
+        );
+        let root = layout(&doc, &t, 800.0, &m, &NoImages);
+        let p = box_for(&root, find_id(&doc, "p")).unwrap();
+        assert_eq!(text_xs(p), vec![("b".into(), 0.0)]);
+
+        // At the end of a line it is removed: right-aligned "a" ends at the edge.
+        let (doc, t) = build(
+            "<html><body><p id='p' style='text-align:right;width:100px'>\
+             <span>a</span> </p></body></html>",
+            css,
+        );
+        let root = layout(&doc, &t, 800.0, &m, &NoImages);
+        let p = box_for(&root, find_id(&doc, "p")).unwrap();
+        assert_eq!(text_xs(p), vec![("a".into(), 90.0)]);
+
+        // Next to a block it vanishes: nothing indents "c" after the block.
+        let (doc, t) = build(
+            "<html><body><div id='d'><span>a</span> <div>b</div> <span>c</span></div></body></html>",
+            css,
+        );
+        let root = layout(&doc, &t, 800.0, &m, &NoImages);
+        let d = box_for(&root, find_id(&doc, "d")).unwrap();
+        assert_eq!(
+            text_xs(d),
+            vec![("a".into(), 0.0), ("b".into(), 0.0), ("c".into(), 0.0)]
+        );
+
+        // In a flex container a whitespace-only run is not rendered.
+        let (doc, t) = build(
+            "<html><body><div id='f' style='display:flex'>\
+             <span>a</span> <span>b</span></div></body></html>",
+            css,
+        );
+        let root = layout(&doc, &t, 800.0, &m, &NoImages);
+        let f = box_for(&root, find_id(&doc, "f")).unwrap();
+        assert!(text_xs(f).iter().all(|(s, _)| !s.trim().is_empty()));
+        assert_eq!(text_xs(f), vec![("a".into(), 0.0), ("b".into(), 10.0)]);
+    }
+
     #[test]
     fn nested_percent_width() {
         // outer width:400, inner width:50% → 200 (resolved against outer's 400).
@@ -5402,6 +5470,36 @@ mod tests {
         let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
         let a = box_for(&root, find_id(&doc, "a")).unwrap();
         assert_eq!(a.dimensions.content.width, 300.0);
+    }
+
+    #[test]
+    fn max_width_reruns_auto_margins() {
+        // E87-M4 (CSS 2.1 §10.4): the clamped width is re-run as a fixed width,
+        // so auto margins centre / right-align it in the 800px body.
+        for (css, ml, mr) in [
+            ("#a{max-width:200px;margin:auto}", 300.0, 300.0),
+            ("#a{max-width:200px;margin:0 auto}", 300.0, 300.0),
+            ("#a{max-width:200px;margin:0 0 0 auto}", 600.0, 0.0),
+            (
+                "#a{width:900px;max-width:200px;margin:0 auto}",
+                300.0,
+                300.0,
+            ),
+        ] {
+            let (doc, t) = build(
+                "<html><body><div id='a'>x</div></body></html>",
+                &format!("body{{margin:0}} {css}"),
+            );
+            let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+            let a = box_for(&root, find_id(&doc, "a")).unwrap();
+            let d = a.dimensions;
+            assert_eq!(
+                (d.content.width, d.margin.left, d.margin.right),
+                (200.0, ml, mr),
+                "{css}"
+            );
+            assert_eq!(d.content.x, ml, "{css}");
+        }
     }
 
     #[test]

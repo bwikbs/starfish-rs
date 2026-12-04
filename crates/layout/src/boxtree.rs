@@ -172,8 +172,9 @@ impl LayoutBox {
 }
 
 /// Collapse runs of ASCII whitespace to a single U+0020 space. Leading/trailing
-/// whitespace collapses to a single leading/trailing space (kept here; inline
-/// layout drops them at line edges).
+/// whitespace collapses to a single leading/trailing space, and whitespace-only
+/// text to `" "` (kept here; build_children drops it next to blocks and inline
+/// layout drops it at line edges).
 pub(crate) fn collapse_ws(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let mut in_ws = false;
@@ -188,7 +189,7 @@ pub(crate) fn collapse_ws(s: &str) -> String {
             out.push(c);
         }
     }
-    if in_ws && !out.is_empty() {
+    if in_ws {
         out.push(' ');
     }
     out
@@ -883,6 +884,12 @@ fn flexify_children(children: Vec<LayoutBox>, elem: NodeId) -> Vec<LayoutBox> {
     let mut out: Vec<LayoutBox> = Vec::new();
     let mut run: Vec<LayoutBox> = Vec::new();
     for c in children {
+        // A collapsed whitespace-only run is not rendered in a flex/grid container.
+        // shortcut: pre-mode whitespace runs still become items, drop them too
+        // when a flex/grid page with `white-space: pre*` needs it.
+        if c.kind == BoxKind::TextRun && c.text.as_deref() == Some(" ") {
+            continue;
+        }
         if c.is_inline_level() {
             run.push(c);
         } else {
@@ -942,7 +949,7 @@ mod tests {
     fn collapse_internal_and_edges() {
         assert_eq!(collapse_ws("a   b\n\tc"), "a b c");
         assert_eq!(collapse_ws("  hi  "), " hi ");
-        assert_eq!(collapse_ws("   "), "");
+        assert_eq!(collapse_ws(" \n\t "), " ");
         assert_eq!(collapse_ws(""), "");
         assert_eq!(collapse_ws("word"), "word");
     }

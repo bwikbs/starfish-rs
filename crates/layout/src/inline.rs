@@ -707,8 +707,12 @@ fn collect_segment(
     };
 
     if ws.collapses() {
-        // Collapsing: a leading space sets a pending collapsed space.
-        if seg.starts_with(' ') {
+        // Collapsing: a leading space sets a pending collapsed space, except at
+        // the start of a line (nothing collected yet, or right after a forced
+        // break), where a collapsible space is removed.
+        let line_start =
+            |c: &Collector| matches!(c.out.last(), None | Some(CollectedItem::ForcedBreak));
+        if seg.starts_with(' ') && !line_start(c) {
             c.pending_space = true;
         }
         for word in seg.split(' ') {
@@ -719,7 +723,7 @@ fn collect_segment(
             mk_word(c, word.to_string(), spaces);
             c.pending_space = true;
         }
-        c.pending_space = seg.ends_with(' ');
+        c.pending_space = seg.ends_with(' ') && !line_start(c);
     } else {
         // Preserving (pre / pre-wrap): keep every space; count leading spaces as
         // the gap before the next word; a trailing all-space segment produces a
