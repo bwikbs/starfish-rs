@@ -268,10 +268,12 @@ fn record_throw(e: &boa_engine::JsError, ctx: &mut Context) {
 
 /// E78-M1: fire a bubbling event of type `ty` at node `target` from the host,
 /// through the very path `el.dispatchEvent(new Event(ty))` takes. Returns
-/// `(defaultPrevented, messages of the throws it caught)`.
+/// `(defaultPrevented, messages of the throws it caught)`. `init` entries become
+/// string data properties of the event (E79-M3: `key`, `data`, …).
 pub(crate) fn dispatch_from_host(
     target: starfish_dom::NodeId,
     ty: &str,
+    init: &[(&str, &str)],
     ctx: &mut Context,
 ) -> (bool, Vec<String>) {
     let take = |ctx: &mut Context| match ctx.realm().host_defined().get::<DomState>() {
@@ -282,6 +284,9 @@ pub(crate) fn dispatch_from_host(
     let prevented = match wrap_node(target, ctx) {
         Ok(node) => {
             let ev = build_event(ty, true, ctx);
+            for (k, v) in init {
+                let _ = ev.set(JsString::from(*k), JsString::from(*v), false, ctx);
+            }
             let kept = dispatch_event(&node.into(), &[ev.into()], ctx);
             matches!(kept, Ok(v) if !v.to_boolean())
         }

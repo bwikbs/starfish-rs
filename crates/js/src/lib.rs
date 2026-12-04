@@ -99,12 +99,12 @@ pub fn run_scripts(
     // `*doc` a valid empty Document while JS runs.
     let (session, outcome) = ScriptSession::begin(
         std::mem::take(doc),
-        scripts,
-        load_errors,
+        (scripts, load_errors),
         base,
         loader,
         sheets,
         viewport_width,
+        false,
     );
     *doc = session.finish();
     outcome
@@ -151,6 +151,32 @@ impl ScriptSession {
         sheets: Rc<Vec<starfish_css::Stylesheet>>,
         viewport_width: f32,
     ) -> (ScriptSession, ScriptOutcome) {
+        Self::start_with(doc, base, loader, sheets, viewport_width, false)
+    }
+
+    /// Like [`Self::start`], but in real-time mode: scripts, microtasks and
+    /// DOMContentLoaded / load run as usual, but only timers due at virtual time
+    /// 0 (delay-0 chains, within the usual budgets) run; later timers stay
+    /// queued for [`Self::advance`]. `dispatch_event*` on a real-time session
+    /// likewise runs only what is due "now".
+    pub fn start_realtime(
+        doc: Document,
+        base: &Url,
+        loader: Rc<dyn ResourceLoader>,
+        sheets: Rc<Vec<starfish_css::Stylesheet>>,
+        viewport_width: f32,
+    ) -> (ScriptSession, ScriptOutcome) {
+        Self::start_with(doc, base, loader, sheets, viewport_width, true)
+    }
+
+    fn start_with(
+        doc: Document,
+        base: &Url,
+        loader: Rc<dyn ResourceLoader>,
+        sheets: Rc<Vec<starfish_css::Stylesheet>>,
+        viewport_width: f32,
+        realtime: bool,
+    ) -> (ScriptSession, ScriptOutcome) {
         let (scripts, load_errors) = collect::collect_scripts(&doc, base, &*loader);
         if scripts.is_empty() && load_errors.is_empty() && !has_inline_handler(&doc, true) {
             let session = ScriptSession {
@@ -163,12 +189,12 @@ impl ScriptSession {
         }
         let (mut session, outcome) = Self::begin(
             doc,
-            scripts,
-            load_errors,
+            (scripts, load_errors),
             base,
             &*loader,
             sheets,
             viewport_width,
+            realtime,
         );
         session._loader = Some(loader);
         (session, outcome)
@@ -180,12 +206,12 @@ impl ScriptSession {
     /// the borrow ends.
     fn begin(
         doc: Document,
-        scripts: Vec<collect::ScriptSource>,
-        load_errors: Vec<String>,
+        (scripts, load_errors): (Vec<collect::ScriptSource>, Vec<String>),
         base: &Url,
         loader: &dyn ResourceLoader,
         sheets: Rc<Vec<starfish_css::Stylesheet>>,
         viewport_width: f32,
+        realtime: bool,
     ) -> (ScriptSession, ScriptOutcome) {
         // 2. Move the Document into a shared cell for the duration of scripting.
         let shared: Rc<RefCell<Document>> = Rc::new(RefCell::new(doc));
@@ -195,6 +221,9 @@ impl ScriptSession {
         let mut ctx = Context::default();
         let console_sink = console::install(&mut ctx);
         globals::install(&mut ctx, &shared, base, loader, sheets, viewport_width);
+        if realtime {
+            dom::timer::set_realtime(&mut ctx);
+        }
 
         // 4. Execute each script in order in the SHARED context. A throw is captured,
         //    not propagated; the next script still runs.
@@ -251,13 +280,26 @@ impl ScriptSession {
     /// microtasks and the bounded timer queue drain like at load. Never panics;
     /// listener / handler throws are captured into `errors`.
     pub fn dispatch_event(&mut self, target: NodeId, event_type: &str) -> EventOutcome {
+        self.dispatch_event_with(target, event_type, &[])
+    }
+
+    /// [`Self::dispatch_event`] with extra own data properties (string values)
+    /// copied onto the event object before dispatch, e.g. `[("key", "a")]` for
+    /// `keydown`, `[("data", "a"), ("inputType", "insertText")]` for `input`.
+    pub fn dispatch_event_with(
+        &mut self,
+        target: NodeId,
+        event_type: &str,
+        init: &[(&str, &str)],
+    ) -> EventOutcome {
         let Some(ctx) = self.ctx.as_mut() else {
             return EventOutcome::default();
         };
         if target.index() >= self.shared.borrow().node_count() {
             return EventOutcome::default();
         }
-        let (default_prevented, thrown) = dom::event::dispatch_from_host(target, event_type, ctx);
+        let (default_prevented, thrown) =
+            dom::event::dispatch_from_host(target, event_type, init, ctx);
         let mut errors: Vec<ScriptError> = thrown
             .into_iter()
             .map(|message| ScriptError { message, src: None })
@@ -267,6 +309,30 @@ impl ScriptSession {
         drain_timers(ctx, &mut errors);
         EventOutcome {
             default_prevented,
+            console: self.console.take(),
+            errors,
+        }
+    }
+
+    /// Let `ms` milliseconds of virtual time pass on a real-time session
+    /// ([`Self::start_realtime`]): run every timer / interval tick that falls due
+    /// within it, in due-time order (microtasks after each callback, as at load),
+    /// then leave the clock at now+ms. Animation-frame callbacks pending when the
+    /// call begins run once, at the end of the window (one call = one frame).
+    /// Bounded per call by the timer callback budget. A no-op on a session that
+    /// is not real-time or has no context. `default_prevented` is always false.
+    pub fn advance(&mut self, ms: f64) -> EventOutcome {
+        let Some(ctx) = self.ctx.as_mut() else {
+            return EventOutcome::default();
+        };
+        if !dom::timer::begin_advance(ctx, ms) {
+            return EventOutcome::default();
+        }
+        let mut errors = Vec::new();
+        drain_timers(ctx, &mut errors);
+        dom::timer::end_advance(ctx);
+        EventOutcome {
+            default_prevented: false,
             console: self.console.take(),
             errors,
         }
@@ -4121,5 +4187,151 @@ el.remove();\
         // An `onclick`-only page keeps `run_scripts`' context-free fast path.
         let (_d, out) = run("<button onclick=\"console.log(1)\">x</button>");
         assert!(out.console.is_empty() && out.executed == 0);
+    }
+
+    // --- E79-M3: real-time clock + dispatch_event_with ---
+
+    fn rt_session(html: &str) -> (ScriptSession, ScriptOutcome) {
+        let base = Url::parse("file:///x/index.html").unwrap();
+        let doc = starfish_html::parse(html);
+        ScriptSession::start_realtime(doc, &base, Rc::new(LocalLoader), Rc::new(Vec::new()), 800.0)
+    }
+
+    /// `data-n` of `#e` (the counter the test pages keep there).
+    fn data_n(s: &ScriptSession) -> Option<String> {
+        let d = s.document();
+        d.get_attribute(by_id(&d, "e"), "data-n")
+            .map(str::to_string)
+    }
+
+    const COUNTER: &str = "<p id=e></p><script>var n=0, el=document.getElementById('e');\
+         function bump(){ n++; el.setAttribute('data-n', n); }";
+
+    #[test]
+    fn realtime_interval_ticks_with_advance() {
+        let (mut s, _) = rt_session(&format!("{COUNTER} setInterval(bump, 100);</script>"));
+        assert_eq!(data_n(&s), None);
+        s.advance(250.0);
+        assert_eq!(data_n(&s).as_deref(), Some("2"));
+        s.advance(100.0); // clock 350: the tick due at 300 runs
+        assert_eq!(data_n(&s).as_deref(), Some("3"));
+        s.advance(0.0);
+        assert_eq!(data_n(&s).as_deref(), Some("3"));
+        // Sub-millisecond steps accumulate: 350 + 100 * 0.5 = 400.
+        for _ in 0..100 {
+            s.advance(0.5);
+        }
+        assert_eq!(data_n(&s).as_deref(), Some("4"));
+    }
+
+    #[test]
+    fn realtime_start_runs_only_zero_delay_timers() {
+        let (mut s, load) = rt_session(
+            "<script>setTimeout(function(){ console.log('zero'); \
+             setTimeout(function(){ console.log('chained'); }, 0); }, 0);\
+             setTimeout(function(){ console.log('fifty'); }, 50);</script>",
+        );
+        assert_eq!(texts(&load.console), ["zero", "chained"]);
+        assert!(s.advance(49.0).console.is_empty());
+        assert_eq!(texts(&s.advance(1.0).console), ["fifty"]);
+        assert!(s.advance(1000.0).console.is_empty());
+    }
+
+    #[test]
+    fn realtime_advance_orders_timers_and_runs_nested_ones_in_window() {
+        let (mut s, _) = rt_session(
+            "<script>setTimeout(function(){ console.log('c30'); }, 30);\
+             setTimeout(function(){ console.log('a10');\
+               setTimeout(function(){ console.log('b25'); }, 15);\
+               setTimeout(function(){ console.log('late'); }, 95); }, 10);\
+             setTimeout(function(){ console.log('d100'); }, 100);</script>",
+        );
+        let out = s.advance(100.0);
+        assert_eq!(texts(&out.console), ["a10", "b25", "c30", "d100"]);
+        assert!(out.errors.is_empty() && !out.default_prevented);
+        assert_eq!(texts(&s.advance(5.0).console), ["late"]); // due at 105
+    }
+
+    #[test]
+    fn realtime_clear_interval_inside_callback_stops_it() {
+        let (mut s, _) = rt_session(&format!(
+            "{COUNTER} var id=setInterval(function(){{ bump(); if(n==2) clearInterval(id); }}, 10);\
+             </script>"
+        ));
+        s.advance(1000.0);
+        assert_eq!(data_n(&s).as_deref(), Some("2"));
+        s.advance(1000.0);
+        assert_eq!(data_n(&s).as_deref(), Some("2"));
+    }
+
+    #[test]
+    fn realtime_raf_loop_runs_once_per_advance() {
+        let (mut s, _) = rt_session(&format!(
+            "{COUNTER} function f(ts){{ bump(); console.log(ts); requestAnimationFrame(f); }}\
+             requestAnimationFrame(f);</script>"
+        ));
+        assert_eq!(data_n(&s), None);
+        assert_eq!(texts(&s.advance(16.0).console), ["16"]);
+        assert_eq!(texts(&s.advance(1000.0).console), ["1016"]);
+        s.advance(0.0);
+        assert_eq!(data_n(&s).as_deref(), Some("3"));
+    }
+
+    #[test]
+    fn realtime_zero_interval_is_bounded() {
+        let (mut s, _) = rt_session(&format!("{COUNTER} setInterval(bump, 0);</script>"));
+        s.advance(10.0);
+        let n: u32 = data_n(&s).unwrap().parse().unwrap();
+        assert!((1..=dom::timer::MAX_TIMER_CALLBACKS).contains(&n), "{n}");
+    }
+
+    #[test]
+    fn dispatch_event_with_carries_init_fields() {
+        let (mut s, _) = session(
+            "<input id=i><script>var i=document.getElementById('i');\
+             i.addEventListener('keydown', function(e){ console.log(e.type, e.key, e.target.id); });\
+             i.addEventListener('input', function(e){ console.log(e.data, e.inputType); });\
+             </script>",
+        );
+        let i = by_id(&s.document(), "i");
+        let out = s.dispatch_event_with(i, "keydown", &[("key", "a")]);
+        assert_eq!(texts(&out.console), ["keydown a i"]);
+        let out = s.dispatch_event_with(i, "input", &[("data", "a"), ("inputType", "insertText")]);
+        assert_eq!(texts(&out.console), ["a insertText"]);
+        assert_eq!(
+            texts(&s.dispatch_event(i, "keydown").console),
+            ["keydown undefined i"]
+        );
+    }
+
+    #[test]
+    fn advance_is_a_noop_outside_realtime_mode() {
+        let (mut s, _) = session(&format!("{COUNTER} setInterval(bump, 100);</script>"));
+        let before = s.document().serialize(s.document().root());
+        let out = s.advance(1000.0);
+        assert!(out.console.is_empty() && out.errors.is_empty());
+        assert_eq!(s.document().serialize(s.document().root()), before);
+        // Nor on a context-free session.
+        let (mut s, _) = rt_session("<p>hi</p>");
+        assert!(s.ctx.is_none() && s.advance(1000.0).console.is_empty());
+    }
+
+    #[test]
+    fn realtime_dispatch_leaves_later_timers_for_advance() {
+        let (mut s, _) = rt_session(
+            "<button id=b>x</button><script>\
+             document.getElementById('b').addEventListener('click', function(){ \
+             setTimeout(function(){ console.log('g'); }, 500);\
+             setTimeout(function(){ console.log('now'); }, 0);\
+             Promise.resolve().then(function(){ console.log('micro'); }); });</script>",
+        );
+        s.advance(40.0);
+        let b = by_id(&s.document(), "b");
+        assert_eq!(
+            texts(&s.dispatch_event(b, "click").console),
+            ["micro", "now"]
+        );
+        assert!(s.advance(499.0).console.is_empty());
+        assert_eq!(texts(&s.advance(1.0).console), ["g"]);
     }
 }

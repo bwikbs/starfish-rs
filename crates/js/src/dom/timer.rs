@@ -48,6 +48,17 @@ pub(crate) struct TimerQueue {
     /// ceiling is relative to it (0 for the load-time drain).
     #[unsafe_ignore_trace]
     pub budget_base_ms: u64,
+    /// E79-M3: `Some(clock)` in real-time mode — only timers due at or before it
+    /// run; `ScriptSession::advance` moves it. `None`: drain to quiescence.
+    #[unsafe_ignore_trace]
+    pub deadline_ms: Option<u64>,
+    /// E79-M3: real-time mode runs only `requestAnimationFrame` callbacks with an
+    /// id up to this (those pending when the current `advance` began; else 0).
+    #[unsafe_ignore_trace]
+    pub raf_cutoff_id: u64,
+    /// E79-M3: sub-millisecond remainder of the time given to `advance`.
+    #[unsafe_ignore_trace]
+    pub frac_ms: f64,
 }
 
 /// A drained timer step: the callback to invoke (the queue borrow is already
@@ -162,6 +173,47 @@ pub(crate) fn reset_budget(ctx: &mut Context) {
     }
 }
 
+/// E79-M3: switch the queue to real-time mode with the clock at 0.
+pub(crate) fn set_realtime(ctx: &mut Context) {
+    if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
+        state.timers.borrow_mut().deadline_ms = Some(0);
+    }
+}
+
+/// E79-M3: open an `advance(ms)` window — fresh budget, the clock limit moved
+/// `ms` ahead, and every pending animation-frame callback made due at the end
+/// of it (one call = one frame). `false` (nothing done) outside real-time mode.
+pub(crate) fn begin_advance(ctx: &mut Context, ms: f64) -> bool {
+    reset_budget(ctx);
+    let hd = ctx.realm().host_defined();
+    let Some(state) = hd.get::<DomState>() else {
+        return false;
+    };
+    let mut q = state.timers.borrow_mut();
+    let Some(clock) = q.deadline_ms else {
+        return false;
+    };
+    let total = q.frac_ms + if ms.is_finite() { ms.max(0.0) } else { 0.0 };
+    let whole = total as u64;
+    q.frac_ms = total - whole as f64;
+    let deadline = clock.saturating_add(whole);
+    q.deadline_ms = Some(deadline);
+    q.raf_cutoff_id = q.next_id;
+    for t in q.timers.iter_mut().filter(|t| t.is_raf) {
+        t.due_ms = deadline;
+    }
+    true
+}
+
+/// E79-M3: close the `advance` window, leaving the clock at its end.
+pub(crate) fn end_advance(ctx: &mut Context) {
+    if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
+        let mut q = state.timers.borrow_mut();
+        q.now_ms = q.deadline_ms.unwrap_or(q.now_ms);
+        q.raf_cutoff_id = 0;
+    }
+}
+
 /// Pick the next due timer in virtual-time order (ties: lowest id), advance the
 /// virtual clock to it, consume (one-shot) or re-enqueue (interval), and hand
 /// back its callback. Returns `None` when the queue is empty or a bound is hit
@@ -174,13 +226,21 @@ pub(crate) fn next_due_timer(ctx: &mut Context) -> Option<TimerStep> {
     if q.callbacks_run >= MAX_TIMER_CALLBACKS {
         return None;
     }
+    let (deadline, raf_cutoff) = (q.deadline_ms, q.raf_cutoff_id);
     let idx = q
         .timers
         .iter()
         .enumerate()
+        // E79-M3: real-time mode runs only what is due by the clock limit.
+        .filter(|(_, t)| match deadline {
+            Some(d) => t.due_ms <= d && (!t.is_raf || t.id <= raf_cutoff),
+            None => true,
+        })
         .min_by_key(|(_, t)| (t.due_ms, t.id))?
         .0;
-    if q.timers[idx].due_ms > q.budget_base_ms.saturating_add(MAX_VIRTUAL_MS) {
+    // The real-time clock limit already bounds virtual time.
+    if deadline.is_none() && q.timers[idx].due_ms > q.budget_base_ms.saturating_add(MAX_VIRTUAL_MS)
+    {
         return None;
     }
     let cb = q.timers[idx].callback.clone();
@@ -189,7 +249,9 @@ pub(crate) fn next_due_timer(ctx: &mut Context) -> Option<TimerStep> {
     } else {
         None
     };
-    q.now_ms = q.timers[idx].due_ms;
+    // `max`: a timer left overdue by a budget-capped `advance` must not move the
+    // clock back (a no-op outside real-time mode, where due >= now).
+    q.now_ms = q.now_ms.max(q.timers[idx].due_ms);
     q.callbacks_run += 1;
     match q.timers[idx].interval {
         // `period.max(1)` floors a zero-delay interval so the virtual clock also
