@@ -136,6 +136,17 @@ pub struct EventOutcome {
     pub errors: Vec<ScriptError>,
 }
 
+/// Extra fields for a host-dispatched event.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct EventInit<'a> {
+    /// String own-properties (`key`, `data`, …).
+    pub strings: &'a [(&'a str, &'a str)],
+    /// Numeric own-properties (`clientX`, `button`, …).
+    pub numbers: &'a [(&'a str, f64)],
+    /// `false`: run listeners / inline handlers on the target only (`mouseenter`, `mouseleave`, `focus`, `blur`).
+    pub no_bubble: bool,
+}
+
 /// A script context that outlives loading: page listeners stay registered, so
 /// the host can fire events at the document later ([`Self::dispatch_event`]).
 pub struct ScriptSession {
@@ -307,6 +318,22 @@ impl ScriptSession {
         event_type: &str,
         init: &[(&str, &str)],
     ) -> EventOutcome {
+        let init = EventInit {
+            strings: init,
+            ..Default::default()
+        };
+        self.dispatch_event_init(target, event_type, init)
+    }
+
+    /// [`Self::dispatch_event`] with extra string / numeric own data properties
+    /// copied onto the event object before dispatch; `init.no_bubble` keeps the
+    /// event on `target` (`event.bubbles === false`).
+    pub fn dispatch_event_init(
+        &mut self,
+        target: NodeId,
+        event_type: &str,
+        init: EventInit<'_>,
+    ) -> EventOutcome {
         let Some(ctx) = self.ctx.as_mut() else {
             return EventOutcome::default();
         };
@@ -327,6 +354,40 @@ impl ScriptSession {
             console: self.console.take(),
             errors,
         }
+    }
+
+    /// Fire a mouse event with the standard coordinate/button fields.
+    // shortcut: no `offsetX`/`offsetY` (needs layout), add when a page reads them.
+    #[allow(clippy::too_many_arguments)]
+    pub fn dispatch_mouse_event(
+        &mut self,
+        target: NodeId,
+        event_type: &str,
+        client: (f64, f64),
+        page: (f64, f64),
+        button: i16,
+        buttons: u16,
+        detail: i32,
+    ) -> EventOutcome {
+        let numbers = [
+            ("clientX", client.0),
+            ("clientY", client.1),
+            ("pageX", page.0),
+            ("pageY", page.1),
+            ("screenX", client.0),
+            ("screenY", client.1),
+            ("x", client.0),
+            ("y", client.1),
+            ("button", f64::from(button)),
+            ("buttons", f64::from(buttons)),
+            ("detail", f64::from(detail)),
+        ];
+        let init = EventInit {
+            numbers: &numbers,
+            no_bubble: matches!(event_type, "mouseenter" | "mouseleave"),
+            ..Default::default()
+        };
+        self.dispatch_event_init(target, event_type, init)
     }
 
     /// Let `ms` milliseconds of virtual time pass on a real-time session
@@ -4606,6 +4667,62 @@ el.remove();\
         let (doc, out) = run(html);
         assert!(out.errors.is_empty(), "{:?}", out.errors);
         assert_eq!(doc.serialize(doc.root()), before.serialize(before.root()));
+    }
+
+    // --- E82-M2: host mouse events ---
+
+    #[test]
+    fn mouse_event_carries_numeric_fields() {
+        let (mut s, _) = session(
+            "<a id=a>x</a><script>\
+             document.getElementById('a').addEventListener('mousedown', function(e){ \
+             console.log(e.clientX === 12, e.clientY === 34.5, e.pageX === 12, e.pageY === 134.5,\
+               e.screenX === 12, e.y === 34.5, e.button === 0, e.buttons === 1, e.detail === 2,\
+               typeof e.clientX, typeof e.button, e.type, e instanceof Event);\
+             e.preventDefault(); });</script>",
+        );
+        let a = by_id(&s.document(), "a");
+        let out = s.dispatch_mouse_event(a, "mousedown", (12.0, 34.5), (12.0, 134.5), 0, 1, 2);
+        assert!(out.errors.is_empty(), "{:?}", out.errors);
+        assert_eq!(
+            texts(&out.console),
+            ["true true true true true true true true true number number mousedown true"]
+        );
+        assert!(out.default_prevented && out.errors.is_empty());
+        let out = s.dispatch_mouse_event(a, "mouseup", (0.0, 0.0), (0.0, 0.0), 0, 0, 1);
+        assert!(!out.default_prevented);
+    }
+
+    #[test]
+    fn mousemove_bubbles_but_mouseenter_stays_on_target() {
+        let (mut s, _) = session(
+            "<div id=p onmouseenter=\"console.log('p inline')\">\
+             <span id=c onmouseenter=\"console.log('c inline', event.bubbles)\">x</span></div>\
+             <script>var p=document.getElementById('p'), c=document.getElementById('c');\
+             p.addEventListener('mousemove', function(e){ \
+               console.log(e.target.id, e.currentTarget.id, e.bubbles, e.clientX); });\
+             p.addEventListener('mouseenter', function(){ console.log('p listener'); });\
+             c.addEventListener('mouseenter', function(e){ \
+               console.log('c listener', e.bubbles, e.target.id); });</script>",
+        );
+        let c = by_id(&s.document(), "c");
+        let at = (3.0, 4.0);
+        let out = s.dispatch_mouse_event(c, "mousemove", at, at, 0, 0, 0);
+        assert_eq!(texts(&out.console), ["c p true 3"]);
+        let out = s.dispatch_mouse_event(c, "mouseenter", at, at, 0, 0, 0);
+        assert_eq!(
+            texts(&out.console),
+            ["c listener false c", "c inline false"]
+        );
+    }
+
+    #[test]
+    fn mouse_event_on_script_free_session_is_a_noop() {
+        let (mut s, _) = session("<p id=p>hi</p>");
+        let p = by_id(&s.document(), "p");
+        let out = s.dispatch_mouse_event(p, "mousedown", (1.0, 2.0), (1.0, 2.0), 0, 1, 1);
+        assert!(s.ctx.is_none() && !out.default_prevented);
+        assert!(out.console.is_empty() && out.errors.is_empty());
     }
 
 }

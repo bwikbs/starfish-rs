@@ -151,7 +151,18 @@ pub(crate) fn build_event(ty: &str, bubbles: bool, ctx: &mut Context) -> JsObjec
             None,
             Attribute::all(),
         );
-    init.build()
+    let ev = init.build();
+    // `ev instanceof Event`: chain to the global constructor's prototype.
+    let proto = ctx
+        .global_object()
+        .get(js_string!("Event"), ctx)
+        .ok()
+        .and_then(|c| c.as_object()?.get(js_string!("prototype"), ctx).ok())
+        .and_then(|p| p.as_object());
+    if let Some(proto) = proto {
+        ev.set_prototype(Some(proto));
+    }
+    ev
 }
 
 /// The global `Event` constructor: `new Event('x')` / `Event('x')`.
@@ -269,11 +280,12 @@ fn record_throw(e: &boa_engine::JsError, ctx: &mut Context) {
 /// E78-M1: fire a bubbling event of type `ty` at node `target` from the host,
 /// through the very path `el.dispatchEvent(new Event(ty))` takes. Returns
 /// `(defaultPrevented, messages of the throws it caught)`. `init` entries become
-/// string data properties of the event (E79-M3: `key`, `data`, …).
+/// data properties of the event (E79-M3: `key`, `data`, …; E82-M2: numbers);
+/// `init.no_bubble` keeps it on the target.
 pub(crate) fn dispatch_from_host(
     target: starfish_dom::NodeId,
     ty: &str,
-    init: &[(&str, &str)],
+    init: crate::EventInit<'_>,
     ctx: &mut Context,
 ) -> (bool, Vec<String>) {
     let take = |ctx: &mut Context| match ctx.realm().host_defined().get::<DomState>() {
@@ -283,9 +295,12 @@ pub(crate) fn dispatch_from_host(
     take(ctx); // drop throws left over from load / an earlier dispatch
     let prevented = match wrap_node(target, ctx) {
         Ok(node) => {
-            let ev = build_event(ty, true, ctx);
-            for (k, v) in init {
+            let ev = build_event(ty, !init.no_bubble, ctx);
+            for (k, v) in init.strings {
                 let _ = ev.set(JsString::from(*k), JsString::from(*v), false, ctx);
+            }
+            for (k, v) in init.numbers {
+                let _ = ev.set(JsString::from(*k), *v, false, ctx);
             }
             let kept = dispatch_event(&node.into(), &[ev.into()], ctx);
             matches!(kept, Ok(v) if !v.to_boolean())

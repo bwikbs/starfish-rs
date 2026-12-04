@@ -217,6 +217,9 @@ fn install_event_constructor(ctx: &mut Context) {
     .name(js_string!("Event"))
     .constructor(true)
     .build();
+    // `ev instanceof Event` needs a prototype object (`build_event` chains to it).
+    let proto = boa_engine::JsObject::with_object_proto(ctx.intrinsics());
+    let _ = ctor.set(js_string!("prototype"), proto, false, ctx);
     let _ = ctx.register_global_property(js_string!("Event"), ctor, Attribute::all());
 }
 
