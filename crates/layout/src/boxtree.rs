@@ -142,6 +142,10 @@ pub struct LayoutBox {
     /// E88-M5: a replaced box (`Image`, `Svg`, …) whose `display` is
     /// block-level — laid out as a block box in normal flow, not on a line.
     pub replaced_block: bool,
+    /// E90-M3: whether this part of an inline box split around a block
+    /// (`push_split`) drops its (start, end) edge — only the first part keeps
+    /// the start edge and only the last the end edge.
+    pub split_edges: (bool, bool),
 }
 
 impl LayoutBox {
@@ -155,6 +159,7 @@ impl LayoutBox {
             subgrid_cols: None,
             initial_letter_scale: None, // E56-M2
             replaced_block: false,      // E88-M5
+            split_edges: (false, false),
         }
     }
 
@@ -826,6 +831,11 @@ fn build_children(
     images: &dyn crate::ImageSource, // E53-M1
 ) -> Vec<LayoutBox> {
     let mut raw: Vec<LayoutBox> = Vec::new();
+    // E90-M3: flex / grid items are blockified (`flexify_children`), not split.
+    let split = !matches!(
+        styled.get(elem).map(|s| s.display),
+        Some(Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid)
+    );
     // E33-M2: composed-tree walk. A shadow host iterates its shadow tree and a
     // `<slot>` iterates its assigned light children (or fallback content when
     // empty), while still passing `elem` as `parent_elem` so text inherits its
@@ -867,11 +877,56 @@ fn build_children(
             }
         }
         if let Some(b) = build_node(doc, styled, child, elem, vp, images) {
-            raw.push(b);
+            if split {
+                push_split(&mut raw, b, styled);
+            } else {
+                raw.push(b);
+            }
         }
     }
 
     wrap_anonymous_blocks(raw, elem)
+}
+
+/// E90-M3: block-in-inline (CSS 2.1 §9.2.1.1). An inline box holding in-flow
+/// block-level boxes is pushed as its parts: each run of its inline content
+/// becomes a part of the box (same style ref, so its styling applies), each
+/// block a sibling between them. Nested inline boxes were already split by
+/// their own `build_children`, so their blocks are `b`'s children. The
+/// anonymous blocks `wrap_anonymous_blocks` put around `b`'s inline runs are
+/// unwrapped — also when only out-of-flow boxes caused them, whose inline
+/// content the inline pass would otherwise drop.
+// shortcut: empty parts are dropped, so a decorated inline box around only
+// blocks paints no edges; keep them when a page needs it.
+fn push_split(out: &mut Vec<LayoutBox>, b: LayoutBox, styled: &StyledTree) {
+    if b.kind != BoxKind::InlineBox || b.children.iter().all(LayoutBox::is_inline_level) {
+        out.push(b);
+        return;
+    }
+    let in_flow_block = |c: &LayoutBox| {
+        !c.is_inline_level() && styled.get(c.style.node()).is_some_and(is_normal_flow)
+    };
+    let mut part = LayoutBox::new(BoxKind::InlineBox, b.style.clone());
+    part.split_edges = (false, true);
+    for c in b.children {
+        if c.kind == BoxKind::AnonymousBlock {
+            part.children.extend(c.children);
+        } else if in_flow_block(&c) {
+            let mut next = LayoutBox::new(BoxKind::InlineBox, b.style.clone());
+            next.split_edges = (true, true);
+            let done = std::mem::replace(&mut part, next);
+            if !done.children.is_empty() {
+                out.push(done);
+            }
+            out.push(c);
+        } else {
+            part.children.push(c);
+        }
+    }
+    part.split_edges.1 = false;
+    if !part.children.is_empty() {
+        out.push(part);
+    }
 }
 
 /// Apply §2.3: if children mix block- and inline-level boxes, wrap each maximal
@@ -1059,5 +1114,129 @@ mod tests {
             "Two Words"
         );
         assert_eq!(transform_text("keep", TextTransform::None), "keep");
+    }
+}
+
+#[cfg(test)]
+mod e90_tests {
+    use super::*;
+    use crate::measure::{NoImages, TextMeasurer};
+    use starfish_css::parse_stylesheet;
+    use starfish_html::parse;
+    use starfish_style::style_tree;
+
+    /// 10 px per character.
+    struct Fixed;
+    impl TextMeasurer for Fixed {
+        fn measure(&self, text: &str, _font: &crate::FontQuery) -> f32 {
+            text.chars().count() as f32 * 10.0
+        }
+    }
+
+    fn run(html: &str) -> (Document, StyledTree, LayoutBox) {
+        let doc = parse(html);
+        let styled = style_tree(&doc, &[parse_stylesheet("body{margin:0}")]);
+        let root = crate::layout(&doc, &styled, 400.0, &Fixed, &NoImages);
+        (doc, styled, root)
+    }
+
+    fn id(doc: &Document, want: &str) -> NodeId {
+        let mut stack = vec![doc.root()];
+        while let Some(n) = stack.pop() {
+            if doc.get_attribute(n, "id") == Some(want) {
+                return n;
+            }
+            stack.extend(doc.children(n));
+        }
+        panic!("no #{want}");
+    }
+
+    /// Every box styled by element `n` (line boxes borrow their container's).
+    fn boxes(root: &LayoutBox, n: NodeId) -> Vec<LayoutBox> {
+        let mut out = Vec::new();
+        root.walk(&mut |b| {
+            if b.style == BoxStyleRef::Node(n) && b.kind != BoxKind::LineBox {
+                out.push(b.clone());
+            }
+        });
+        out
+    }
+
+    /// The text fragment `t`.
+    fn word(root: &LayoutBox, t: &str) -> LayoutBox {
+        let mut out = None;
+        root.walk(&mut |b| {
+            if out.is_none() && b.kind == BoxKind::TextRun && b.text.as_deref() == Some(t) {
+                out = Some(b.clone());
+            }
+        });
+        out.unwrap_or_else(|| panic!("no run {t:?}"))
+    }
+
+    #[test]
+    fn block_in_link_is_laid_out() {
+        let (doc, _, root) =
+            run("<a href=#><div id=d style='width:10px;height:10px;background:#999'></div></a>");
+        let d = boxes(&root, id(&doc, "d"))[0].dimensions.border_box();
+        assert_eq!((d.width, d.height), (10.0, 10.0));
+    }
+
+    #[test]
+    fn inline_is_split_around_its_block() {
+        let (_, styled, root) = run("<span style='color:red'>a<div>b</div>c</span>");
+        let runs = ["a", "b", "c"].map(|t| word(&root, t));
+        assert!(runs[0].dimensions.content.y < runs[1].dimensions.content.y);
+        assert!(runs[1].dimensions.content.y < runs[2].dimensions.content.y);
+        for r in &runs {
+            let c = style_of(&styled, r).color;
+            assert_eq!((c.r, c.g, c.b, c.a), (255, 0, 0, 255));
+        }
+    }
+
+    #[test]
+    fn nested_inlines_split_recursively() {
+        let (doc, _, root) = run("<b><i id=i>x<div id=d>y</div>z</i></b>");
+        let body = &root.children[0];
+        let kinds: Vec<BoxKind> = body.children.iter().map(|c| c.kind).collect();
+        use BoxKind::{AnonymousBlock as A, BlockContainer as B};
+        assert_eq!(kinds, [A, B, A]);
+        assert_eq!(body.children[1].style, BoxStyleRef::Node(id(&doc, "d")));
+        // `x` and `z` stay in the `<i>` (inside the `<b>`).
+        for t in ["x", "z"] {
+            assert_eq!(word(&root, t).style, BoxStyleRef::Node(id(&doc, "i")));
+        }
+        assert!(word(&root, "z").dimensions.content.y > word(&root, "y").dimensions.content.y);
+    }
+
+    #[test]
+    fn split_inline_has_start_edge_first_and_end_edge_last() {
+        // 4px padding: on the left of `aa` only, on the right of `cc` only.
+        let (doc, _, root) = run(
+            "<span id=s style='padding:0 4px;background:#ff0'>aa<div>bb</div>mm<div>dd</div>cc</span>",
+        );
+        assert_eq!(word(&root, "aa").dimensions.content.x, 4.0);
+        assert_eq!(word(&root, "mm").dimensions.content.x, 0.0);
+        assert_eq!(word(&root, "cc").dimensions.content.x, 0.0);
+        let widths: Vec<f32> = boxes(&root, id(&doc, "s"))
+            .iter()
+            .filter(|f| f.kind == BoxKind::InlineBox)
+            .map(|f| f.dimensions.border_box().width)
+            .collect();
+        assert_eq!(widths, [24.0, 20.0, 24.0]);
+    }
+
+    #[test]
+    fn inline_text_around_a_float_is_kept() {
+        let (_, _, root) = run("<span>x<span style='float:left'>f</span>y</span>");
+        assert_eq!(
+            word(&root, "x").dimensions.content.y,
+            word(&root, "y").dimensions.content.y
+        );
+    }
+
+    #[test]
+    fn flex_item_inline_is_not_split() {
+        let (doc, _, root) = run("<div id=f style='display:flex'><a>t<div>b</div></a></div>");
+        assert_eq!(boxes(&root, id(&doc, "f"))[0].children.len(), 1);
     }
 }

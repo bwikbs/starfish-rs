@@ -955,3 +955,14 @@ fn a_cookie_set_by_a_script_is_read_on_the_next_page() {
     assert_eq!(current(&shell), url("b.html").as_str());
     assert_eq!(*site.cookies.borrow(), ["seen=1"]);
 }
+
+#[test]
+fn a_click_on_a_block_inside_a_link_follows_it() {
+    // E90-M3: the block is split out of the inline `<a>` but is still its child.
+    let a = "<a href=b.html><div id=d style='width:10px;height:10px'></div></a>";
+    let (mut shell, _) = open(&[("a.html", a), ("b.html", "b")], "a.html");
+    assert_eq!(rect(&shell, "d").width, 10.0);
+    let at = center(&shell, "d");
+    click(&mut shell, at);
+    assert_eq!(current(&shell), url("b.html").as_str());
+}

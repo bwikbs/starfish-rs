@@ -648,6 +648,13 @@ fn collect_inline_box(c: &mut Collector, ib: &LayoutBox) {
     let px = |l: &Length| resolve_or_zero(l, cbw);
     let mut left = px(&style.margin_left) + style.border_left_width + px(&style.padding_left);
     let mut right = px(&style.margin_right) + style.border_right_width + px(&style.padding_right);
+    // E90-M3: a part split around a block keeps only its outer edges.
+    if ib.split_edges.0 {
+        left = 0.0;
+    }
+    if ib.split_edges.1 {
+        right = 0.0;
+    }
     let visible = style.background_color.a != 0
         || !style.background_layers.is_empty()
         || style.border_top_width > 0.0
