@@ -10,7 +10,7 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use starfish_net::{base_url_from_input, CachingLoader, LoadError, ResourceLoader, RouterLoader};
-use starfish_paint::{HostRequest, Interaction, NodeId, Page, PageInfo, Pixmap, Url};
+use starfish_paint::{CaretMove, HostRequest, Interaction, NodeId, Page, PageInfo, Pixmap, Url};
 
 fn main() -> ExitCode {
     match run(std::env::args().skip(1).collect()) {
@@ -254,6 +254,15 @@ impl shell::Doc for WindowDoc {
     }
     fn delete_backward(&mut self, node: NodeId) -> bool {
         self.page.delete_backward(node)
+    }
+    fn delete_forward(&mut self, node: NodeId) -> bool {
+        self.page.delete_forward(node)
+    }
+    fn move_caret(&mut self, node: NodeId, to: CaretMove) -> bool {
+        self.page.move_caret(node, to)
+    }
+    fn place_caret(&mut self, node: NodeId, page: (f32, f32)) -> bool {
+        self.page.place_caret(node, page)
     }
     fn advance(&mut self, seconds: f32) -> bool {
         self.page.advance(seconds)

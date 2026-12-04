@@ -4,7 +4,7 @@
 //! The page is rendered once per window width into a full-height `Pixmap`; the
 //! window shows the slice at the current scroll offset.
 
-use starfish_paint::{HostRequest, Interaction, NodeId, PageInfo, Pixmap, Rect, Url};
+use starfish_paint::{CaretMove, HostRequest, Interaction, NodeId, PageInfo, Pixmap, Rect, Url};
 
 /// Pixels scrolled per arrow-key press / wheel notch.
 const LINE: f32 = 40.0;
@@ -232,6 +232,14 @@ pub trait Doc {
     /// Backspace in `node`. False when it is not an editable text control or
     /// has nothing to delete.
     fn delete_backward(&mut self, node: NodeId) -> bool;
+    /// Delete in `node`: like `delete_backward`, after the caret.
+    fn delete_forward(&mut self, node: NodeId) -> bool;
+    /// Move the caret of the text control `node`. Returns whether it moved.
+    fn move_caret(&mut self, node: NodeId, to: CaretMove) -> bool;
+    /// Put the caret of the text control `node` at the character boundary
+    /// nearest a page-space point. Only works for the control that was
+    /// focused in the last render. Returns whether it moved.
+    fn place_caret(&mut self, node: NodeId, page: (f32, f32)) -> bool;
     /// Let `seconds` of real time pass for the page's scripts. Returns
     /// whether the document changed.
     fn advance(&mut self, seconds: f32) -> bool;
@@ -254,6 +262,7 @@ pub enum Key {
     Tab,
     Enter,
     Backspace,
+    Delete,
     Space,
     Left,
     Right,
@@ -280,7 +289,7 @@ pub struct Input {
     /// Wheel movement in platform units (X11: ±10 per notch, positive = up).
     pub wheel_y: f32,
     /// Keys that went down this frame. The platform decides which of them
-    /// auto-repeat (Enter, Left, Right and F5 do not).
+    /// auto-repeat (Enter, F5 and Alt+Left / Alt+Right do not).
     pub keys: Vec<Key>,
     pub alt: bool,
     pub shift: bool,
@@ -312,6 +321,8 @@ pub struct Output<'a> {
 /// `focus`, and submit buttons / Enter in a text input submit forms (E81-M4).
 /// Pointer motion and buttons fire mouse events, `click` fires on release, and
 /// the wheel scrolls the innermost scroller under the pointer (E82-M4).
+/// Left / Right / Home / End move the caret of the focused text control,
+/// Delete deletes after it and a click in the control places it (E84-M5).
 pub struct Shell<D, L> {
     load: L,
     doc: D,
@@ -492,6 +503,8 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
         }
         self.last_mouse = mouse;
 
+        // The text control pressed on: the caret goes to the pointer (E84-M5).
+        let mut place = None;
         if !down {
             self.state.active = None;
         } else if clicked && self.drag.is_none() {
@@ -507,8 +520,11 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
                 self.ring = None;
                 // A press on nothing focusable clears the focus.
                 self.state.focus = over.and_then(|n| self.doc.focusable_ancestor(n));
+                let text = |f: &NodeId| self.doc.text_control(*f).is_some();
+                place = self.state.focus.filter(text);
             }
         }
+        let place = place.map(|n| (n, (client.0, client.1 + self.scroll)));
         let up = over.filter(|_| released && !dragged);
         if let Some(n) = up {
             mutated |= self.doc.mouse(n, "mouseup", client, self.scroll).1;
@@ -613,16 +629,24 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
         // text.
         // Each key gets `keydown` (cancelable) → edit + `input` → `keyup`,
         // with `event.key` set (E80-M4).
-        // shortcut: only text keys, Backspace and a text control's Enter are
-        // reported to scripts, and only at a focused element; send the other
-        // keys (and to the document when nothing is focused) when a page
-        // needs keyboard shortcuts.
+        // shortcut: only text keys, Backspace, Delete and a text control's
+        // Enter and caret keys are reported to scripts, and only at a focused
+        // element; send the other keys (and to the document when nothing is
+        // focused) when a page needs keyboard shortcuts.
         let mut keys: Vec<String> = Vec::new();
         if !alt {
             keys.extend(input.text.chars().map(String::from));
-            if pressed(Key::Backspace) {
-                keys.push("Backspace".into());
-            }
+            let named = [(Key::Backspace, "Backspace"), (Key::Delete, "Delete")];
+            // Alt+Left / Alt+Right stay history navigation in a text control.
+            let caret = [
+                (Key::Left, "ArrowLeft"),
+                (Key::Right, "ArrowRight"),
+                (Key::Home, "Home"),
+                (Key::End, "End"),
+            ];
+            let caret = caret.iter().filter(|_| text_kind.is_some());
+            let down = named.iter().chain(caret).filter(|(k, _)| pressed(*k));
+            keys.extend(down.map(|(_, name)| name.to_string()));
         }
         if pressed(Key::Enter) && text_kind.is_some() {
             keys.push("Enter".into());
@@ -639,6 +663,18 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
                 if !prevented {
                     let edited = match key.as_str() {
                         "Backspace" => self.doc.delete_backward(f),
+                        "Delete" => self.doc.delete_forward(f),
+                        // A caret move is no edit (no `input`), but shows.
+                        "ArrowLeft" | "ArrowRight" | "Home" | "End" => {
+                            let to = match key.as_str() {
+                                "ArrowLeft" => CaretMove::Left,
+                                "ArrowRight" => CaretMove::Right,
+                                "Home" => CaretMove::Home,
+                                _ => CaretMove::End,
+                            };
+                            mutated |= self.doc.move_caret(f, to);
+                            false
+                        }
                         "Enter" if newline => self.doc.insert_text(f, "\n"),
                         "Enter" => {
                             entered = Some(f);
@@ -720,6 +756,10 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
         // focus/target change re-renders the whole page; upgrade to
         // incremental restyle when pointer movement lags.
         let mut restyle = mutated;
+        // Dropped when the focus moved on since the press, or on a load.
+        let place = place.filter(|&(n, _)| self.rendered_w != 0 && self.state.focus == Some(n));
+        // `place_caret` needs a render in which the control is focused.
+        restyle |= place.is_some_and(|(n, _)| self.applied.focus != Some(n));
         if self.state != self.applied {
             // A load resets both, so it fires no focus events.
             let (old, new) = (self.applied.focus, self.state.focus);
@@ -750,6 +790,11 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
             }
             self.rendered_w = w;
         }
+        // In the same frame, so the caret never shows at the end of a control
+        // the click just focused.
+        if place.is_some_and(|(n, at)| self.doc.place_caret(n, at)) {
+            (self.page, self.info) = self.doc.render(w as f32, self.elapsed);
+        }
         // After the render: the anchors come from the page just rendered.
         if let Some(y) = self
             .jump
@@ -761,7 +806,9 @@ impl<D: Doc, L: FnMut(&Url) -> Result<D, String>> Shell<D, L> {
 
         self.scroll += wheel;
         // Navigation keys belong to a focused text control, not the page.
-        // shortcut: the caret cannot be moved, so there they do nothing.
+        // shortcut: no vertical caret movement, so Up / Down / PageUp /
+        // PageDown do nothing there; move the caret by lines when multi-line
+        // editing matters.
         let in_text = self.state.focus.and_then(|f| self.doc.text_control(f));
         let pressed = |k| in_text.is_none() && pressed(k);
         if pressed(Key::Down) {

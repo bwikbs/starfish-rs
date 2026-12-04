@@ -28,6 +28,14 @@ struct World {
     budget: HashMap<NodeId, f32>,
     /// `PageInfo::caret` of the next render.
     caret: Option<Rect>,
+    /// `move_caret` / `place_caret` move the caret here; `None` = they fail.
+    moved_caret: Option<Rect>,
+    /// What `delete_forward` returns.
+    deletes: bool,
+    /// `TYPE KEY` of the key events, in order.
+    keys: Vec<String>,
+    /// Log `render` too.
+    log_renders: bool,
     /// The document changed: the next `advance` says so, once.
     dirty: bool,
 }
@@ -43,7 +51,10 @@ impl Doc for Mock {
             height: 20.0,
         };
         let hit = (0..4).map(|i| (row(i), n(i))).collect();
-        let world = self.0.borrow();
+        let mut world = self.0.borrow_mut();
+        if world.log_renders {
+            world.log.push("render".into());
+        }
         let info = PageInfo {
             hit,
             scrollers: world.scrollers.clone(),
@@ -64,8 +75,11 @@ impl Doc for Mock {
     fn next_focusable(&self, _: Option<NodeId>, _: bool) -> Option<NodeId> {
         None
     }
-    fn event_with(&mut self, node: NodeId, ty: &str, _: &[(&str, &str)]) -> (bool, bool) {
+    fn event_with(&mut self, node: NodeId, ty: &str, init: &[(&str, &str)]) -> (bool, bool) {
         let mut world = self.0.borrow_mut();
+        if let Some((_, key)) = init.iter().find(|(name, _)| *name == "key") {
+            world.keys.push(format!("{ty} {key}"));
+        }
         world.log.push(format!("{ty} {}", node.index()));
         (world.prevent.contains(ty), false)
     }
@@ -83,6 +97,27 @@ impl Doc for Mock {
     }
     fn delete_backward(&mut self, _: NodeId) -> bool {
         false
+    }
+    fn delete_forward(&mut self, node: NodeId) -> bool {
+        let mut world = self.0.borrow_mut();
+        world.log.push(format!("delete_forward {}", node.index()));
+        world.deletes
+    }
+    fn move_caret(&mut self, node: NodeId, to: CaretMove) -> bool {
+        let mut world = self.0.borrow_mut();
+        world
+            .log
+            .push(format!("move_caret {} {to:?}", node.index()));
+        world.caret = world.moved_caret.or(world.caret);
+        world.moved_caret.is_some()
+    }
+    fn place_caret(&mut self, node: NodeId, (x, y): (f32, f32)) -> bool {
+        let mut world = self.0.borrow_mut();
+        world
+            .log
+            .push(format!("place_caret {} {x} {y}", node.index()));
+        world.caret = world.moved_caret.or(world.caret);
+        world.moved_caret.is_some()
     }
     fn advance(&mut self, _: f32) -> bool {
         std::mem::take(&mut self.0.borrow_mut().dirty)
@@ -582,17 +617,24 @@ fn caret(x: f32, y: f32) -> Option<Rect> {
     })
 }
 
-/// A frame `dt` seconds later; returns the indices of the pixels that differ
-/// from the blank (white) page, i.e. the caret's.
-fn tick(shell: &mut MockShell, dt: f32) -> Vec<usize> {
+/// A frame; returns the indices of the pixels that differ from the blank
+/// (white) page, i.e. the caret's.
+fn shot(shell: &mut MockShell, input: Input) -> Vec<usize> {
     let size = (100, 100);
-    let out = shell.frame(&Input {
-        size,
-        dt,
-        ..Input::default()
-    });
+    let out = shell.frame(&Input { size, ..input });
     let dark = |i: &usize| out.frame[*i] != 0x00FF_FFFF;
     (0..out.frame.len()).filter(dark).collect()
+}
+
+/// `shot` of a frame `dt` seconds later.
+fn tick(shell: &mut MockShell, dt: f32) -> Vec<usize> {
+    shot(
+        shell,
+        Input {
+            dt,
+            ..Input::default()
+        },
+    )
 }
 
 /// The pixels of a 1×10 caret at window-space (`x`, `y`).
@@ -668,4 +710,256 @@ fn no_caret_no_overlay() {
     // The "off" half is the page as it is without a caret.
     assert_eq!(tick(&mut with, 0.5), tick(&mut without, 0.5));
     assert_eq!(without.caret_time, 0.0);
+}
+
+/// A frame in which `key` goes down; returns what it logged, without the
+/// pointer events.
+fn press(shell: &mut MockShell, world: &RefCell<World>, key: Key, alt: bool) -> Vec<String> {
+    let keys = vec![key];
+    frame(
+        shell,
+        Input {
+            keys,
+            alt,
+            ..Input::default()
+        },
+    );
+    events(world)
+}
+
+/// A scrollable page (scrolled by 40) whose nodes 2 and 3 are text controls,
+/// with node `focus` focused.
+fn editing(focus: u32) -> (MockShell, Rc<RefCell<World>>) {
+    let (mut shell, world) = open(World {
+        text: HashSet::from([n(2), n(3)]),
+        extra: 100,
+        ..World::default()
+    });
+    idle(&mut shell);
+    request(&mut shell, &world, vec![HostRequest::Focus(Some(n(focus)))]);
+    shell.scroll = 40.0;
+    log(&world);
+    (shell, world)
+}
+
+#[test]
+fn caret_keys_move_the_caret() {
+    let (mut shell, world) = editing(2);
+    let keys = [
+        (Key::Left, "Left", "ArrowLeft"),
+        (Key::Right, "Right", "ArrowRight"),
+        (Key::Home, "Home", "Home"),
+        (Key::End, "End", "End"),
+    ];
+    for (key, to, name) in keys {
+        // No `input`: the value did not change.
+        assert_eq!(
+            press(&mut shell, &world, key, false),
+            ["keydown 2", &format!("move_caret 2 {to}"), "keyup 2"]
+        );
+        let sent = std::mem::take(&mut world.borrow_mut().keys);
+        assert_eq!(sent, [format!("keydown {name}"), format!("keyup {name}")]);
+        // The page does not scroll.
+        assert_eq!(shell.scroll, 40.0);
+    }
+    // Up / Down are swallowed.
+    assert!(press(&mut shell, &world, Key::Up, false).is_empty());
+    assert!(press(&mut shell, &world, Key::Down, false).is_empty());
+    assert_eq!(shell.scroll, 40.0);
+    // A cancelled `keydown` moves nothing.
+    world.borrow_mut().prevent.insert("keydown");
+    assert_eq!(
+        press(&mut shell, &world, Key::Left, false),
+        ["keydown 2", "keyup 2"]
+    );
+}
+
+#[test]
+fn delete_key_deletes_forward() {
+    let (mut shell, world) = editing(2);
+    world.borrow_mut().deletes = true;
+    assert_eq!(
+        press(&mut shell, &world, Key::Delete, false),
+        ["keydown 2", "delete_forward 2", "input 2", "keyup 2"]
+    );
+    assert_eq!(world.borrow().keys, ["keydown Delete", "keyup Delete"]);
+    // Nothing after the caret: no `input`.
+    world.borrow_mut().deletes = false;
+    assert_eq!(
+        press(&mut shell, &world, Key::Delete, false),
+        ["keydown 2", "delete_forward 2", "keyup 2"]
+    );
+    world.borrow_mut().prevent.insert("keydown");
+    assert_eq!(
+        press(&mut shell, &world, Key::Delete, false),
+        ["keydown 2", "keyup 2"]
+    );
+}
+
+#[test]
+fn editing_keys_outside_a_text_control() {
+    // Node 1 is no text control.
+    let (mut shell, world) = editing(1);
+    assert!(press(&mut shell, &world, Key::Left, false).is_empty());
+    assert!(press(&mut shell, &world, Key::Right, false).is_empty());
+    assert_eq!(shell.scroll, 40.0);
+    // Home / End scroll the page.
+    assert!(press(&mut shell, &world, Key::End, false).is_empty());
+    assert_eq!(shell.scroll, 100.0);
+    assert!(press(&mut shell, &world, Key::Home, false).is_empty());
+    assert_eq!(shell.scroll, 0.0);
+    // Delete is reported like Backspace, and edits nothing.
+    assert_eq!(
+        press(&mut shell, &world, Key::Delete, false),
+        ["keydown 1", "delete_forward 1", "keyup 1"]
+    );
+    // Nothing focused: no key events at all.
+    request(&mut shell, &world, vec![HostRequest::Focus(None)]);
+    assert!(press(&mut shell, &world, Key::Delete, false).is_empty());
+    assert!(press(&mut shell, &world, Key::End, false).is_empty());
+    assert_eq!(shell.scroll, 100.0);
+}
+
+#[test]
+fn alt_left_in_a_text_control_is_history_back() {
+    let (mut shell, world) = editing(2);
+    request(&mut shell, &world, vec![HostRequest::Navigate(url("b"))]);
+    request(&mut shell, &world, vec![HostRequest::Focus(Some(n(2)))]);
+    assert_eq!(
+        press(&mut shell, &world, Key::Left, true),
+        ["load http://site.test/a"]
+    );
+    assert_eq!(shell.cur, 0);
+    request(&mut shell, &world, vec![HostRequest::Focus(Some(n(2)))]);
+    assert_eq!(
+        press(&mut shell, &world, Key::Right, true),
+        ["load http://site.test/b"]
+    );
+    // At the end of the history: still no caret move.
+    request(&mut shell, &world, vec![HostRequest::Focus(Some(n(2)))]);
+    assert!(press(&mut shell, &world, Key::Right, true).is_empty());
+    assert!(world.borrow().keys.is_empty());
+}
+
+#[test]
+fn click_places_the_caret() {
+    let (mut shell, world) = editing(3);
+    world.borrow_mut().log_renders = true;
+    // Press and release at a window point; returns what the press logged.
+    let mut down = |at| {
+        let mut logged = point(&mut shell, &world, at, true);
+        point(&mut shell, &world, at, false);
+        logged.retain(|l| !l.contains('@'));
+        (logged, shell.state.focus)
+    };
+    // Scrolled by 40, window y 30 is page y 70: node 3, which has the focus.
+    // The caret does not move, so nothing is rendered.
+    assert_eq!(down(over(1)).0, ["place_caret 3 10 70"]);
+    world.borrow_mut().moved_caret = caret(38.0, 60.0);
+    assert_eq!(down(over(1)).0, ["place_caret 3 10 70", "render"]);
+
+    // Node 2 (page y 50) is not focused: it is rendered focused first.
+    let focused = ["blur 3", "focusout 3", "focus 2", "focusin 2", "render"];
+    let mut placed = focused.to_vec();
+    placed.extend(["place_caret 2 10 50", "render"]);
+    assert_eq!(down(over(0)).0, placed);
+    // The same when the caret is already there.
+    down(over(1));
+    world.borrow_mut().moved_caret = None;
+    assert_eq!(down(over(0)).0[4..], ["render", "place_caret 2 10 50"]);
+
+    // Not in a non-text element: node 1 at page y 30, once scrolled back.
+    world.borrow_mut().log_renders = false;
+    world.borrow_mut().prevent.insert("mousedown");
+    // A cancelled `mousedown` neither focuses nor places.
+    assert_eq!(down(over(1)), (vec![], Some(n(2))));
+}
+
+#[test]
+fn click_outside_a_text_control_places_nothing() {
+    let (mut shell, world) = editing(2);
+    // Window y 10 is page y 50 (node 2); y 70 is page y 110: nothing.
+    let logged = point(&mut shell, &world, Some((10.0, 70.0)), true);
+    assert_eq!(logged, ["blur 2", "focusout 2"]);
+    point(&mut shell, &world, None, false);
+    shell.scroll = 0.0;
+    // Node 1 is focusable, but no text control.
+    let logged = point(&mut shell, &world, over(1), true);
+    assert_eq!(logged[3..], ["mousedown@1", "focus 1", "focusin 1"]);
+}
+
+#[test]
+fn no_placement_when_the_focus_moves_on() {
+    let (mut shell, world) = editing(3);
+    // A script takes the focus in the frame of the press.
+    world.borrow_mut().requests = vec![HostRequest::Focus(Some(n(1)))];
+    let logged = point(&mut shell, &world, over(1), true);
+    let moved = [
+        "mousedown@3",
+        "blur 3",
+        "focusout 3",
+        "focus 1",
+        "focusin 1",
+    ];
+    assert_eq!(logged[3..], moved);
+    assert_eq!(shell.state.focus, Some(n(1)));
+    point(&mut shell, &world, None, false);
+    log(&world);
+    // A reload in that frame, after which the new document focuses the node
+    // of the same number: it is not the control that was pressed.
+    let focus = vec![HostRequest::Focus(Some(n(2)))];
+    world.borrow_mut().on_load.insert(url("a").into(), focus);
+    shell.scroll = 40.0;
+    frame(
+        &mut shell,
+        Input {
+            mouse: over(0),
+            left_down: true,
+            keys: vec![Key::F5],
+            ..Input::default()
+        },
+    );
+    assert_eq!(
+        log(&world)[3..],
+        [
+            "mousedown@2",
+            "load http://site.test/a",
+            "focus 2",
+            "focusin 2"
+        ]
+    );
+}
+
+#[test]
+fn caret_move_restarts_the_blink() {
+    let (mut shell, world) = open(World {
+        text: HashSet::from([n(2)]),
+        caret: caret(30.0, 40.0),
+        ..World::default()
+    });
+    idle(&mut shell);
+    request(&mut shell, &world, vec![HostRequest::Focus(Some(n(2)))]);
+    // In the "off" phase.
+    assert!(tick(&mut shell, 0.5).is_empty());
+    world.borrow_mut().moved_caret = caret(22.0, 40.0);
+    let left = Input {
+        keys: vec![Key::Left],
+        dt: 0.25,
+        ..Input::default()
+    };
+    // At the new place in the frame of the key, and solid.
+    assert_eq!(shot(&mut shell, left.clone()), column(22, 40));
+    assert_eq!(tick(&mut shell, 0.25), column(22, 40));
+    assert!(tick(&mut shell, 0.25).is_empty());
+    // A move that fails (the caret is at the edge) leaves the blink alone.
+    world.borrow_mut().moved_caret = None;
+    assert!(shot(&mut shell, left).is_empty());
+    // A click that moves it restarts it too.
+    world.borrow_mut().moved_caret = caret(30.0, 40.0);
+    let at = Input {
+        mouse: over(2),
+        left_down: true,
+        ..Input::default()
+    };
+    assert_eq!(shot(&mut shell, at), column(30, 40));
 }

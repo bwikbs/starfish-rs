@@ -11,14 +11,16 @@ use std::rc::Rc;
 use std::time::Instant;
 
 /// The keys the shell reads, and whether holding one repeats it.
-const KEYS: [(Key, KeyRepeat, shell::Key); 14] = [
+const KEYS: [(Key, KeyRepeat, shell::Key); 15] = [
     (Key::Tab, KeyRepeat::Yes, shell::Key::Tab),
     (Key::Enter, KeyRepeat::No, shell::Key::Enter),
     (Key::NumPadEnter, KeyRepeat::No, shell::Key::Enter),
     (Key::Backspace, KeyRepeat::Yes, shell::Key::Backspace),
+    (Key::Delete, KeyRepeat::Yes, shell::Key::Delete),
     (Key::Space, KeyRepeat::Yes, shell::Key::Space),
-    (Key::Left, KeyRepeat::No, shell::Key::Left),
-    (Key::Right, KeyRepeat::No, shell::Key::Right),
+    // Not with Alt: see `run`.
+    (Key::Left, KeyRepeat::Yes, shell::Key::Left),
+    (Key::Right, KeyRepeat::Yes, shell::Key::Right),
     (Key::Up, KeyRepeat::Yes, shell::Key::Up),
     (Key::Down, KeyRepeat::Yes, shell::Key::Down),
     (Key::PageUp, KeyRepeat::Yes, shell::Key::PageUp),
@@ -76,6 +78,12 @@ pub fn run<D: Doc>(
             continue;
         }
         let now = Instant::now();
+        let alt = window.is_key_down(Key::LeftAlt) || window.is_key_down(Key::RightAlt);
+        // Holding Alt+Left / Alt+Right must not walk the whole history.
+        let repeat = |k, repeat| match k {
+            Key::Left | Key::Right if alt => KeyRepeat::No,
+            _ => repeat,
+        };
         let input = Input {
             size: (w, h),
             mouse: window.get_mouse_pos(MouseMode::Discard),
@@ -84,10 +92,10 @@ pub fn run<D: Doc>(
             wheel_y: window.get_scroll_wheel().map_or(0.0, |(_, dy)| dy),
             keys: KEYS
                 .iter()
-                .filter(|(k, repeat, _)| window.is_key_pressed(*k, *repeat))
+                .filter(|(k, r, _)| window.is_key_pressed(*k, repeat(*k, *r)))
                 .map(|&(_, _, k)| k)
                 .collect(),
-            alt: window.is_key_down(Key::LeftAlt) || window.is_key_down(Key::RightAlt),
+            alt,
             shift: window.is_key_down(Key::LeftShift) || window.is_key_down(Key::RightShift),
             // The characters are drained even when nothing takes them.
             text: typed_text(&std::mem::take(&mut *chars.borrow_mut())),
