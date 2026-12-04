@@ -624,6 +624,7 @@ fn style_node(
         node,
         scope_sheets,
         ctx,
+        parent_style,
         &mut style,
         scope_cache,
         cenv,
@@ -3060,6 +3061,130 @@ mod tests {
         // A declaration AFTER `all: initial` in the same rule still applies.
         let (doc, t) = style("<p>x</p>", "p { all: initial; color: blue }");
         assert_eq!(t.computed(find(&doc, "p")).color, blue());
+    }
+
+    // --- E84-M3: CSS-wide keywords ---
+    #[test]
+    fn inherit_takes_the_parent_value() {
+        let css = "div { color: red; border: 2px solid red; margin-left: 7px; \
+                   background-color: blue } \
+                   p { color: blue; border: inherit; margin-left: inherit; \
+                   background-color: inherit } #c { color: inherit }";
+        let (doc, t) = style("<div><p id='c'>x</p></div>", css);
+        let (d, p) = (t.computed(find(&doc, "div")), t.computed(find(&doc, "p")));
+        assert_eq!(p.color, red());
+        assert_eq!(p.border_top_width, 2.0);
+        assert_eq!(p.border_left_width, 2.0);
+        assert_eq!(p.border_style, d.border_style);
+        assert_eq!(p.border_color, red());
+        assert_eq!(p.margin_left, Length::Px(7.0));
+        assert_eq!(p.background_color, blue());
+        // Uppercase works; on the root element `inherit` is the initial value.
+        let (doc, t) = style(
+            "<div><p>x</p></div>",
+            "html { color: red; color: inherit } div { color: blue } p { color: INHERIT }",
+        );
+        assert_eq!(t.computed(find(&doc, "html")).color, black());
+        assert_eq!(t.computed(find(&doc, "p")).color, blue());
+    }
+
+    #[test]
+    fn initial_resets_to_the_initial_value() {
+        let css = "div { color: red; display: initial } p { color: initial }";
+        let (doc, t) = style("<div><p>x</p></div>", css);
+        assert_eq!(t.computed(find(&doc, "p")).color, black());
+        assert_eq!(t.computed(find(&doc, "div")).display, Display::Inline);
+        // An initial border color is currentColor again.
+        let css = "p { color: red; border-color: blue; border-color: initial }";
+        let (doc, t) = style("<p>x</p>", css);
+        assert_eq!(t.computed(find(&doc, "p")).border_color, red());
+    }
+
+    #[test]
+    fn unset_and_revert_follow_inheritance() {
+        for kw in ["unset", "revert", "revert-layer"] {
+            let css = format!(
+                "div {{ color: red; padding: 5px }} \
+                 p {{ color: blue; padding: 9px; color: {kw}; padding: {kw} }}"
+            );
+            let (doc, t) = style("<div><p>x</p></div>", &css);
+            let p = t.computed(find(&doc, "p"));
+            assert_eq!(p.color, red(), "{kw}"); // inherited → inherit
+            assert_eq!(p.padding_left, Length::Px(0.0), "{kw}"); // not → initial
+        }
+    }
+
+    #[test]
+    fn css_wide_keywords_take_part_in_the_cascade() {
+        // A later normal `inherit` loses to an earlier `!important` color.
+        let css = "div { color: red } p { color: blue !important } p { color: inherit }";
+        let (doc, t) = style("<div><p>x</p></div>", css);
+        assert_eq!(t.computed(find(&doc, "p")).color, blue());
+        // An inline-style `inherit` beats a rule.
+        let (doc, t) = style(
+            "<div><p style='color: inherit'>x</p></div>",
+            "div { color: red } p { color: blue }",
+        );
+        assert_eq!(t.computed(find(&doc, "p")).color, red());
+        // A longhand after a keyword shorthand still applies.
+        let css = "div { margin: 4px } p { margin: inherit; margin-top: 1px }";
+        let (doc, t) = style("<div><p>x</p></div>", css);
+        let p = t.computed(find(&doc, "p"));
+        assert_eq!(p.margin_top, Length::Px(1.0));
+        assert_eq!(p.margin_left, Length::Px(4.0));
+    }
+
+    #[test]
+    fn visibility_inherit_overrides_a_lower_priority_rule() {
+        let css = "div { visibility: hidden } p { visibility: visible } #c { visibility: inherit }";
+        let (doc, t) = style("<div><p id='c'>x</p></div>", css);
+        assert_eq!(t.computed(find(&doc, "p")).visibility, Visibility::Hidden);
+    }
+
+    #[test]
+    fn all_unset_resets_non_inherited_and_keeps_inheriting() {
+        let css = "div { color: red; padding: 5px } \
+                   p { color: blue; padding: 9px; display: flex; all: unset }";
+        let (doc, t) = style("<div><p>x</p></div>", css);
+        let p = t.computed(find(&doc, "p"));
+        assert_eq!(p.color, red());
+        assert_eq!(p.padding_left, Length::Px(0.0));
+        assert_eq!(p.display, Display::Inline);
+        // `all: inherit` takes non-inherited values from the parent too.
+        let (doc, t) = style("<div><p>x</p></div>", "div { padding: 5px } p { all: inherit }");
+        assert_eq!(t.computed(find(&doc, "p")).padding_left, Length::Px(5.0));
+    }
+
+    #[test]
+    fn css_wide_keywords_on_logical_and_boxed_properties() {
+        let css = "div { margin-left: 3px; translate: 4px 0 } \
+                   p { margin-inline-start: inherit; translate: inherit } \
+                   span { margin-left: 8px; margin-inline: initial }";
+        let (doc, t) = style("<div><p>x</p><span>y</span></div>", css);
+        let (d, p) = (t.computed(find(&doc, "div")), t.computed(find(&doc, "p")));
+        assert_eq!(p.margin_left, Length::Px(3.0));
+        assert!(p.individual_transform.is_some());
+        assert_eq!(p.individual_transform, d.individual_transform);
+        assert_eq!(t.computed(find(&doc, "span")).margin_left, Length::Px(0.0));
+    }
+
+    #[test]
+    fn css_wide_keywords_on_custom_properties() {
+        let css = "div { --x: red; color: blue } \
+                   p { --x: green; --x: inherit; color: var(--x) } \
+                   span { --x: initial; color: var(--x) }";
+        let (doc, t) = style("<div><p>x</p><span>y</span></div>", css);
+        assert_eq!(t.computed(find(&doc, "p")).color, red());
+        // `--x` is undefined on the span → `var(--x)` is invalid → inherited.
+        assert_eq!(t.computed(find(&doc, "span")).color, blue());
+    }
+
+    #[test]
+    fn supports_css_wide_keywords() {
+        let css = "@supports (display: inherit) { p { color: blue } } \
+                   @supports (nonsense: inherit) { p { color: red } }";
+        let (d, t) = style("<p>x</p>", css);
+        assert_eq!(t.computed(find(&d, "p")).color, blue());
     }
 
     #[test]

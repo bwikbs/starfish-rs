@@ -11,7 +11,10 @@ use starfish_dom::{Document, NodeId};
 
 use crate::computed::{ComputedStyle, Content};
 use crate::matching::matches;
-use crate::properties::{apply_declaration, resolve_content, substitute_attr_decl, EmContext};
+use crate::properties::{
+    apply_declaration, copy_property, css_wide_keyword, resolve_content, substitute_attr_decl,
+    EmContext,
+};
 
 /// The query-container context for one element's cascade (E25-M1): the global
 /// list of `@container` blocks plus this element's nearest container size/name.
@@ -411,6 +414,57 @@ fn compute_matches(
     per_rule
 }
 
+/// Record one custom-property declaration in `map`. A CSS-wide keyword (E84-M3)
+/// takes the parent's value instead — custom properties are inherited, so
+/// `unset` = `inherit`; `initial` (or no parent value) leaves it undefined.
+fn set_custom(
+    map: &mut HashMap<String, Vec<starfish_css::Component>>,
+    decl: &Declaration,
+    parent: &ComputedStyle,
+) {
+    let value = match css_wide_keyword(decl) {
+        None => Some(&decl.value.components),
+        Some("initial") => None,
+        Some(_) => parent.custom_props.get(&decl.name),
+    };
+    match value {
+        Some(v) => map.insert(decl.name.clone(), v.clone()),
+        None => map.remove(&decl.name),
+    };
+}
+
+/// Apply one cascaded declaration onto `style`, noting in `border_color_set`
+/// whether the border color is explicit. A CSS-wide keyword value (E84-M3) is
+/// not parsed: the property is copied from `parent` (`inherit`), the initial
+/// style (`initial`) or the inheritance base (`unset`).
+fn apply_cascaded(
+    style: &mut ComputedStyle,
+    decl: &Declaration,
+    ctx: EmContext<'_>,
+    custom: &HashMap<String, Vec<starfish_css::Component>>,
+    parent: &ComputedStyle,
+    border_color_set: &mut bool,
+) {
+    if let Some(kw) = css_wide_keyword(decl) {
+        let src = match kw {
+            "inherit" => parent.clone(),
+            "initial" => ComputedStyle::initial(),
+            _ => parent.inherit_from(),
+        };
+        if copy_property(style, &src, &decl.name) {
+            // An inherited border color is explicit; the initial one is
+            // currentColor again.
+            if matches!(decl.name.as_str(), "border" | "border-color" | "all") {
+                *border_color_set = kw == "inherit";
+            }
+            return;
+        }
+    }
+    if apply_declaration(style, decl, ctx, custom) {
+        *border_color_set = true;
+    }
+}
+
 /// Cascade matching declarations from `sheets` (each tagged with an origin, in
 /// precedence-base order) onto `style`, seeded by inheritance/initial.
 // E33-M3: `host_rules`/`slotted_rules` are extra Author rules injected on top
@@ -423,6 +477,9 @@ pub(crate) fn cascade(
     element: NodeId,
     sheets: &[(Origin, Vec<(&Rule, u32)>)],
     ctx: EmContext<'_>,
+    // E84-M3: the parent's computed style (the initial style for the root) —
+    // what `inherit` copies from.
+    parent: &ComputedStyle,
     style: &mut ComputedStyle,
     cache: &mut CascadeCache,
     containers: ContainerEnv,
@@ -645,10 +702,7 @@ pub(crate) fn cascade(
         .filter(|m| m.declaration.name.starts_with("--"))
     {
         let map = custom_map.get_or_insert_with(|| (*style.custom_props).clone());
-        map.insert(
-            m.declaration.name.clone(),
-            m.declaration.value.components.clone(),
-        );
+        set_custom(map, m.declaration, parent);
     }
     if let Some(map) = custom_map {
         style.custom_props = Rc::new(map);
@@ -660,7 +714,14 @@ pub(crate) fn cascade(
     // handled in pass 0).
     let mut border_color_set = false;
     for m in matched.iter().filter(|m| m.declaration.name == "font-size") {
-        apply_declaration(style, m.declaration, ctx, &custom);
+        apply_cascaded(
+            style,
+            m.declaration,
+            ctx,
+            &custom,
+            parent,
+            &mut border_color_set,
+        );
     }
     for m in matched
         .iter()
@@ -669,9 +730,14 @@ pub(crate) fn cascade(
         // E24-M3: expand `attr()` against this element before applying.
         let sub = substitute_attr_decl(m.declaration, doc, element);
         let decl = sub.as_ref().unwrap_or(m.declaration);
-        if apply_declaration(style, decl, ctx, &custom) {
-            border_color_set = true;
-        }
+        apply_cascaded(
+            style,
+            decl,
+            ctx,
+            &custom,
+            parent,
+            &mut border_color_set,
+        );
     }
 
     // currentColor: if no border color was explicitly given, it follows the
@@ -759,10 +825,7 @@ pub(crate) fn cascade_pseudo(
         .filter(|m| m.declaration.name.starts_with("--"))
     {
         let map = custom_map.get_or_insert_with(|| (*style.custom_props).clone());
-        map.insert(
-            m.declaration.name.clone(),
-            m.declaration.value.components.clone(),
-        );
+        set_custom(map, m.declaration, element_style);
     }
     if let Some(map) = custom_map {
         style.custom_props = Rc::new(map);
@@ -774,7 +837,14 @@ pub(crate) fn cascade_pseudo(
     let mut content = Content::Normal;
     let mut border_color_set = false;
     for m in matched.iter().filter(|m| m.declaration.name == "font-size") {
-        apply_declaration(&mut style, m.declaration, pctx, &custom);
+        apply_cascaded(
+            &mut style,
+            m.declaration,
+            pctx,
+            &custom,
+            element_style,
+            &mut border_color_set,
+        );
     }
     for m in matched
         .iter()
@@ -785,9 +855,14 @@ pub(crate) fn cascade_pseudo(
         } else {
             let sub = substitute_attr_decl(m.declaration, doc, element);
             let decl = sub.as_ref().unwrap_or(m.declaration);
-            if apply_declaration(&mut style, decl, pctx, &custom) {
-                border_color_set = true;
-            }
+            apply_cascaded(
+                &mut style,
+                decl,
+                pctx,
+                &custom,
+                element_style,
+                &mut border_color_set,
+            );
         }
     }
     if !border_color_set {
@@ -1037,6 +1112,7 @@ mod tests {
             p,
             &sheets,
             ctx,
+            &ComputedStyle::initial(),
             &mut style,
             &mut cache,
             ContainerEnv::none(),
@@ -1077,6 +1153,7 @@ mod tests {
             p,
             &sheets,
             ctx,
+            &ComputedStyle::initial(),
             &mut style,
             &mut cache,
             ContainerEnv::none(),
@@ -1127,6 +1204,7 @@ mod tests {
             p,
             &sheets,
             ctx,
+            &ComputedStyle::initial(),
             &mut style,
             &mut cache,
             ContainerEnv::none(),
@@ -1165,6 +1243,7 @@ mod tests {
             p,
             &sheets,
             ctx,
+            &ComputedStyle::initial(),
             &mut style,
             &mut cache,
             ContainerEnv::none(),
@@ -1215,6 +1294,7 @@ mod tests {
                 el,
                 &sheets,
                 ctx,
+                &ComputedStyle::initial(),
                 &mut style,
                 cache,
                 ContainerEnv::none(),

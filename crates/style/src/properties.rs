@@ -244,6 +244,10 @@ pub(crate) fn declaration_supported(decl: &Declaration, vp: Viewport) -> bool {
         return true;
     }
     let before = ComputedStyle::initial();
+    // E84-M3: a CSS-wide keyword is valid for every property in the table.
+    if css_wide_keyword(decl).is_some() {
+        return copy_property(&mut before.clone(), &before, &decl.name);
+    }
     let mut probe = before.clone();
     let no_counter_styles = HashMap::new();
     let ctx = EmContext {
@@ -1038,40 +1042,17 @@ pub(crate) fn apply_declaration(
             }
         }
         // E83-M3: visibility. An invalid value is ignored.
-        // shortcut: no CSS-wide keywords in this engine — `initial` is handled
-        // here, `inherit`/`unset` just keep the inherited value (wrong only when
-        // a lower-priority rule on the same element set another value).
         "visibility" => {
             if let [Component::Keyword(k)] = comps {
                 match k.to_ascii_lowercase().as_str() {
-                    "visible" | "initial" => style.visibility = Visibility::Visible,
+                    "visible" => style.visibility = Visibility::Visible,
                     "hidden" => style.visibility = Visibility::Hidden,
                     "collapse" => style.visibility = Visibility::Collapse,
                     _ => {}
                 }
             }
         }
-        // E51-M3: `all` shorthand — resets every (non-custom) property. Only
-        // `initial`/`inherit`/`unset` are valid. Custom properties, `direction`
-        // and `unicode-bidi` are preserved (the latter two are excluded from
-        // `all` per spec). The parent style isn't reachable here, so
-        // `inherit`/`unset` are approximated as `initial` (see report).
-        "all" => {
-            if let Some(Component::Keyword(k)) = comps.first() {
-                if k.eq_ignore_ascii_case("initial")
-                    || k.eq_ignore_ascii_case("inherit")
-                    || k.eq_ignore_ascii_case("unset")
-                {
-                    let custom = style.custom_props.clone();
-                    let direction = style.direction;
-                    let unicode_bidi = style.unicode_bidi;
-                    *style = ComputedStyle::initial();
-                    style.custom_props = custom;
-                    style.direction = direction;
-                    style.unicode_bidi = unicode_bidi;
-                }
-            }
-        }
+        // E51-M3: `all` only takes CSS-wide keywords → `copy_property` (E84-M3).
         "list-style-type" => {
             if let Some(t) = list_style_type_of(comps) {
                 style.list_style_type = t;
@@ -1632,6 +1613,408 @@ pub(crate) fn apply_declaration(
         _ => {}
     }
     false
+}
+
+/// E84-M3: the CSS-wide keyword a declaration's whole value consists of
+/// (ASCII case-insensitive), normalised to `inherit` / `initial` / `unset`.
+// shortcut: `revert` / `revert-layer` act as `unset` (no origin/layer
+// rollback); a keyword produced by a `var()` fallback is not recognised.
+pub(crate) fn css_wide_keyword(decl: &Declaration) -> Option<&'static str> {
+    let [Component::Keyword(k)] = decl.value.components.as_slice() else {
+        return None;
+    };
+    ["inherit", "initial", "unset", "revert", "revert-layer"]
+        .into_iter()
+        .find(|w| k.eq_ignore_ascii_case(w))
+        .map(|w| if w.starts_with("revert") { "unset" } else { w })
+}
+
+/// E84-M3: copy every field property `name` controls from `src` to `dst` — how
+/// a CSS-wide keyword is applied (`src` = the parent style for `inherit`, the
+/// initial style for `initial`, `parent.inherit_from()` for `unset`). Returns
+/// `false` for a name not in the table (the keyword is then ignored).
+/// Must list every field the property's `apply_declaration` arm writes.
+// shortcut: the per-layer list longhands (`background-size`, `mask-*`,
+// `animation-*`, `transition-*` …) are not in the table — see the
+// `css_wide_table_covers_apply_declaration` test for the exact list.
+pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: &str) -> bool {
+    // Plain fields.
+    macro_rules! c {
+        ($($($p:ident).+),+) => {{ $(dst.$($p).+.clone_from(&src.$($p).+);)+ }};
+    }
+    // A sub-field of a lazily boxed struct (`None` = all-initial).
+    macro_rules! b {
+        ($f:ident: $($p:tt)+) => {
+            if dst.$f.is_some() || src.$f.is_some() {
+                dst.$f
+                    .get_or_insert_with(Default::default)
+                    .$($p)+
+                    .clone_from(&src.$f.clone().unwrap_or_default().$($p)+);
+            }
+        };
+    }
+    // A flow-relative side / size: each style maps it to its own physical field.
+    macro_rules! side {
+        ($fam:ident, $inline:expr, $start:expr) => {
+            copy_slot(dst, src, |s| side_slot(s, Fam::$fam, $inline, $start))
+        };
+    }
+    macro_rules! size {
+        ($kind:ident, $inline:expr) => {
+            copy_slot(dst, src, |s| size_slot(s, SizeKind::$kind, $inline))
+        };
+    }
+    match name {
+        // `all` resets everything but custom properties, `direction` and
+        // `unicode-bidi` (excluded per spec).
+        "all" => {
+            let keep = (dst.custom_props.clone(), dst.direction, dst.unicode_bidi);
+            dst.clone_from(src);
+            (dst.custom_props, dst.direction, dst.unicode_bidi) = keep;
+        }
+        "display" => c!(display),
+        "width" => {
+            c!(width);
+            b!(anchor: size_w);
+        }
+        "height" => {
+            c!(height);
+            b!(anchor: size_h);
+        }
+        "box-sizing" => c!(box_sizing),
+        "aspect-ratio" => c!(aspect_ratio),
+        "min-width" => c!(min_width),
+        "min-height" => c!(min_height),
+        "max-width" => c!(max_width),
+        "max-height" => c!(max_height),
+        "margin-top" => c!(margin_top),
+        "margin-right" => c!(margin_right),
+        "margin-bottom" => c!(margin_bottom),
+        "margin-left" => c!(margin_left),
+        "margin" => c!(margin_top, margin_right, margin_bottom, margin_left),
+        "padding-top" => c!(padding_top),
+        "padding-right" => c!(padding_right),
+        "padding-bottom" => c!(padding_bottom),
+        "padding-left" => c!(padding_left),
+        "padding" => c!(padding_top, padding_right, padding_bottom, padding_left),
+        "border-top-width" => c!(border_top_width),
+        "border-right-width" => c!(border_right_width),
+        "border-bottom-width" => c!(border_bottom_width),
+        "border-left-width" => c!(border_left_width),
+        "border-width" => {
+            c!(
+                border_top_width,
+                border_right_width,
+                border_bottom_width,
+                border_left_width
+            )
+        }
+        "border-style" => c!(border_style),
+        "border-color" => c!(border_color),
+        "border" => {
+            c!(
+                border_top_width,
+                border_right_width,
+                border_bottom_width,
+                border_left_width
+            );
+            c!(border_style, border_color);
+        }
+        "color" => c!(color),
+        "background-color" => c!(background_color),
+        "background-image" => c!(background_layers),
+        "background" => c!(background_color, background_layers, background_color_clip),
+        "border-radius" => c!(border_radius),
+        "border-image-source" => b!(border_image: source),
+        "border-image-slice" => b!(border_image: slice),
+        "border-image-repeat" => b!(border_image: repeat),
+        "border-image-width" => b!(border_image: width),
+        "border-image-outset" => b!(border_image: outset),
+        "border-image" => c!(border_image),
+        "offset-path" => b!(offset: path),
+        "offset-anchor" => b!(offset: anchor),
+        "offset-distance" => b!(offset: distance),
+        "offset-rotate" => b!(offset: rotate),
+        "offset" => c!(offset),
+        "box-shadow" => c!(box_shadow),
+        "text-shadow" => c!(text_shadow),
+        "outline-width" => c!(outline.width),
+        "outline-style" => c!(outline.style),
+        "outline-color" => c!(outline.color),
+        "outline-offset" => c!(outline.offset),
+        "outline" => c!(outline.width, outline.style, outline.color),
+        "opacity" => c!(opacity),
+        "font-size" => c!(font_size),
+        "font-weight" => c!(font_weight),
+        "font-style" => c!(font_style),
+        "line-height" => c!(line_height),
+        "text-align" => c!(text_align),
+        "text-indent" => c!(text_indent),
+        "text-justify" => c!(text_justify),
+        "font-family" => c!(font_family),
+        "font-feature-settings" => c!(font_feature_settings),
+        "font-kerning" => c!(font_kerning),
+        "font-variant-caps" => c!(font_variant_caps),
+        "font-variant-ligatures" => c!(font_variant_ligatures),
+        "font-variant-numeric" => c!(font_variant_numeric),
+        "font-variant" => c!(
+            font_variant_caps,
+            font_variant_ligatures,
+            font_variant_numeric
+        ),
+        "font-variation-settings" => c!(font_variation_settings),
+        "direction" => c!(direction),
+        "unicode-bidi" => c!(unicode_bidi),
+        "letter-spacing" => c!(letter_spacing),
+        "word-spacing" => c!(word_spacing),
+        "initial-letter" => c!(initial_letter),
+        "text-transform" => c!(text_transform),
+        "white-space" => c!(white_space),
+        "word-break" => c!(word_break),
+        "overflow-wrap" | "word-wrap" => c!(overflow_wrap),
+        "tab-size" => c!(tab_size),
+        "hyphens" | "-webkit-hyphens" => c!(hyphens),
+        "hanging-punctuation" => c!(hanging_punctuation_first),
+        "text-wrap" | "text-wrap-mode" | "text-wrap-style" => c!(text_wrap),
+        "-webkit-line-clamp" | "line-clamp" => c!(line_clamp),
+        // Accepted, nothing stored.
+        "-webkit-box-orient" | "perspective" | "perspective-origin" => {}
+        "writing-mode" => c!(writing_mode),
+        "text-orientation" => c!(text_orientation),
+        "container-type" => c!(container_type),
+        "container-name" => c!(container_name),
+        "container" => c!(container_type, container_name),
+        "content-visibility" => c!(content_visibility),
+        "contain" => c!(contain_size, contain_layout, contain_paint),
+        "clip-path" => c!(clip_path, clip_geometry_box),
+        "shape-outside" => c!(shape_outside),
+        "shape-margin" => c!(shape_margin),
+        "margin-inline-start" => side!(Margin, true, true),
+        "margin-inline-end" => side!(Margin, true, false),
+        "margin-block-start" => side!(Margin, false, true),
+        "margin-block-end" => side!(Margin, false, false),
+        "margin-inline" => {
+            side!(Margin, true, true);
+            side!(Margin, true, false);
+        }
+        "margin-block" => {
+            side!(Margin, false, true);
+            side!(Margin, false, false);
+        }
+        "padding-inline-start" => side!(Padding, true, true),
+        "padding-inline-end" => side!(Padding, true, false),
+        "padding-block-start" => side!(Padding, false, true),
+        "padding-block-end" => side!(Padding, false, false),
+        "padding-inline" => {
+            side!(Padding, true, true);
+            side!(Padding, true, false);
+        }
+        "padding-block" => {
+            side!(Padding, false, true);
+            side!(Padding, false, false);
+        }
+        "inset-inline-start" => side!(Inset, true, true),
+        "inset-inline-end" => side!(Inset, true, false),
+        "inset-block-start" => side!(Inset, false, true),
+        "inset-block-end" => side!(Inset, false, false),
+        "inset-inline" => {
+            side!(Inset, true, true);
+            side!(Inset, true, false);
+        }
+        "inset-block" => {
+            side!(Inset, false, true);
+            side!(Inset, false, false);
+        }
+        "inline-size" => size!(Main, true),
+        "block-size" => size!(Main, false),
+        "min-inline-size" => size!(Min, true),
+        "min-block-size" => size!(Min, false),
+        "max-inline-size" => size!(Max, true),
+        "max-block-size" => size!(Max, false),
+        "text-decoration-line" => c!(text_decoration_line),
+        "text-decoration" => {
+            c!(
+                text_decoration_line,
+                text_decoration_color,
+                text_decoration_style
+            )
+        }
+        "text-decoration-color" => c!(text_decoration_color),
+        "text-decoration-style" => c!(text_decoration_style),
+        "text-decoration-thickness" => c!(text_decoration_thickness),
+        "text-underline-offset" => c!(text_underline_offset),
+        "text-emphasis-style" => c!(text_emphasis),
+        "text-emphasis-color" => c!(text_emphasis_color),
+        "text-emphasis-position" => c!(text_emphasis_over),
+        "text-emphasis" => c!(text_emphasis, text_emphasis_color),
+        "accent-color" => c!(accent_color),
+        "appearance" | "-webkit-appearance" => c!(appearance_none),
+        "caret-color" => c!(caret_color),
+        "pointer-events" => c!(pointer_events),
+        "visibility" => c!(visibility),
+        "list-style-type" => c!(list_style_type, list_style_custom),
+        "list-style-image" => c!(list_style_image),
+        "list-style" => {
+            c!(
+                list_style_type,
+                list_style_custom,
+                list_style_position,
+                list_style_image
+            )
+        }
+        "position" => c!(position),
+        "float" => c!(float),
+        "clear" => c!(clear),
+        "overflow" | "overflow-x" | "overflow-y" => c!(overflow),
+        "text-overflow" => c!(text_overflow),
+        "scrollbar-width" => c!(scrollbar_width),
+        "scrollbar-gutter" => c!(scrollbar_gutter),
+        "scrollbar-color" => c!(scrollbar_color),
+        "scroll-snap-type" => b!(scroll_snap: snap_type),
+        "scroll-snap-align" => b!(scroll_snap: snap_align),
+        "scroll-behavior" => b!(scroll_snap: behavior),
+        "scroll-padding-top" => b!(scroll_inset: padding[0]),
+        "scroll-padding-right" => b!(scroll_inset: padding[1]),
+        "scroll-padding-bottom" => b!(scroll_inset: padding[2]),
+        "scroll-padding-left" => b!(scroll_inset: padding[3]),
+        "scroll-padding" => b!(scroll_inset: padding),
+        "scroll-margin-top" => b!(scroll_inset: margin[0]),
+        "scroll-margin-right" => b!(scroll_inset: margin[1]),
+        "scroll-margin-bottom" => b!(scroll_inset: margin[2]),
+        "scroll-margin-left" => b!(scroll_inset: margin[3]),
+        "scroll-margin" => b!(scroll_inset: margin),
+        "top" => {
+            c!(top);
+            b!(anchor: sides[0]);
+        }
+        "right" => {
+            c!(right);
+            b!(anchor: sides[1]);
+        }
+        "bottom" => {
+            c!(bottom);
+            b!(anchor: sides[2]);
+        }
+        "left" => {
+            c!(left);
+            b!(anchor: sides[3]);
+        }
+        "anchor-name" => b!(anchor: name),
+        "position-anchor" => b!(anchor: default_anchor),
+        "position-area" | "inset-area" => b!(anchor: position_area),
+        "position-try" | "position-try-fallbacks" => {
+            b!(anchor: try_flip_block);
+            b!(anchor: try_flip_inline);
+        }
+        "flex-direction" => c!(flex_direction),
+        "flex-wrap" => c!(flex_wrap),
+        "justify-content" => c!(justify_content),
+        "align-items" => c!(align_items),
+        "align-self" => c!(align_self),
+        "flex-grow" => c!(flex_grow),
+        "flex-shrink" => c!(flex_shrink),
+        "flex-basis" => c!(flex_basis),
+        "flex" => c!(flex_grow, flex_shrink, flex_basis),
+        "row-gap" => c!(row_gap),
+        "column-gap" => c!(column_gap),
+        "gap" => c!(row_gap, column_gap),
+        "column-count" => c!(column_count),
+        "column-width" => c!(column_width),
+        "column-rule-width" => c!(column_rule_width),
+        "column-rule-style" => c!(column_rule_style),
+        "column-rule-color" => c!(column_rule_color),
+        "column-span" => c!(column_span),
+        "column-fill" => c!(column_fill),
+        "columns" => c!(column_count, column_width),
+        "column-rule" => c!(column_rule_width, column_rule_style, column_rule_color),
+        "border-spacing" => c!(border_spacing),
+        "border-collapse" => c!(border_collapse),
+        "table-layout" => c!(table_layout),
+        "caption-side" => c!(caption_side),
+        "grid-template-columns" => {
+            c!(
+                grid_template_columns,
+                grid_template_columns_autorepeat,
+                subgrid_columns
+            )
+        }
+        "grid-template-rows" => {
+            c!(
+                grid_template_rows,
+                grid_template_rows_autorepeat,
+                grid_masonry_rows
+            )
+        }
+        "grid-column" => c!(grid_column),
+        "grid-row" => c!(grid_row),
+        "grid-column-start" => c!(grid_column.start),
+        "grid-column-end" => c!(grid_column.end),
+        "grid-row-start" => c!(grid_row.start),
+        "grid-row-end" => c!(grid_row.end),
+        "justify-items" => c!(justify_items),
+        "justify-self" => c!(justify_self),
+        "align-content" => c!(align_content),
+        "place-content" => c!(align_content, justify_content),
+        "place-items" => c!(align_items, justify_items),
+        "place-self" => c!(align_self, justify_self),
+        "grid-template-areas" => c!(grid_template_areas),
+        "grid-area" => c!(grid_area_name, grid_column, grid_row),
+        "grid-auto-flow" => c!(grid_auto_flow_dense),
+        "transform" => c!(transform),
+        "transform-origin" => c!(transform_origin),
+        "translate" => b!(individual_transform: translate),
+        "rotate" => b!(individual_transform: rotate),
+        "scale" => b!(individual_transform: scale),
+        "transform-style" => c!(transform_style_preserve3d),
+        "backface-visibility" => c!(backface_visibility_hidden),
+        "filter" => c!(filter),
+        "mix-blend-mode" => c!(mix_blend_mode),
+        "background-blend-mode" => c!(background_blend_mode),
+        "isolation" => c!(isolation),
+        "z-index" => c!(z_index),
+        "mask-image" | "-webkit-mask-image" | "mask" | "-webkit-mask" => c!(mask),
+        "backdrop-filter" | "-webkit-backdrop-filter" => c!(backdrop_filter),
+        "object-fit" => c!(object_fit),
+        "object-position" => c!(object_position),
+        "image-rendering" => c!(image_rendering),
+        "quotes" => c!(quotes),
+        "counter-reset" => c!(counter_reset),
+        "counter-increment" => c!(counter_increment),
+        "animation" => c!(animation),
+        "transition" => c!(transitions),
+        _ => return false,
+    }
+    true
+}
+
+/// E84-M3: copy one flow-relative slot from `src` to `dst`.
+fn copy_slot(
+    dst: &mut ComputedStyle,
+    src: &ComputedStyle,
+    slot: impl Fn(&mut ComputedStyle) -> &mut Length,
+) {
+    // shortcut: clones `src` to reuse the `&mut` slot accessors; add read-only
+    // accessors if CSS-wide keywords on logical properties ever get hot.
+    let v = slot(&mut src.clone()).clone();
+    *slot(dst) = v;
+}
+
+/// The physical field a flow-relative side maps to in `style` (E84-M3).
+fn side_slot(style: &mut ComputedStyle, fam: Fam, inline_axis: bool, start: bool) -> &mut Length {
+    let phys = map_side(style.writing_mode, style.direction, inline_axis, start);
+    logical_slot(style, fam, phys)
+}
+
+/// The physical field a flow-relative size maps to in `style` (E84-M3).
+fn size_slot(style: &mut ComputedStyle, kind: SizeKind, inline_axis: bool) -> &mut Length {
+    match (kind, inline_axis != style.writing_mode.is_vertical()) {
+        (SizeKind::Main, true) => &mut style.width,
+        (SizeKind::Main, false) => &mut style.height,
+        (SizeKind::Min, true) => &mut style.min_width,
+        (SizeKind::Min, false) => &mut style.min_height,
+        (SizeKind::Max, true) => &mut style.max_width,
+        (SizeKind::Max, false) => &mut style.max_height,
+    }
 }
 
 /// First `Keyword`/`Color`-free ident in a list (animation-name reads a bare
@@ -7534,5 +7917,75 @@ mod e71m1_tests {
         let a = s.anchor.as_ref().unwrap();
         assert!(!a.try_flip_block);
         assert!(a.try_flip_inline);
+    }
+}
+
+// E84-M3
+#[cfg(test)]
+mod css_wide_tests {
+    use super::*;
+
+    /// Known properties a CSS-wide keyword is still ignored for: longhands that
+    /// set one axis of a per-layer list (no per-field copy).
+    const UNSUPPORTED: &[&str] = &[
+        "background-size",
+        "background-position",
+        "background-repeat",
+        "background-origin",
+        "background-clip",
+        "-webkit-background-clip",
+        "background-attachment",
+        "mask-mode",
+        "-webkit-mask-mode",
+        "mask-size",
+        "-webkit-mask-size",
+        "mask-position",
+        "-webkit-mask-position",
+        "mask-repeat",
+        "-webkit-mask-repeat",
+        "mask-origin",
+        "-webkit-mask-origin",
+        "mask-clip",
+        "-webkit-mask-clip",
+        "animation-name",
+        "animation-duration",
+        "animation-timing-function",
+        "animation-delay",
+        "animation-iteration-count",
+        "animation-direction",
+        "animation-fill-mode",
+        "transition-property",
+        "transition-duration",
+        "transition-delay",
+        "transition-timing-function",
+    ];
+
+    /// Drift guard: every property name `apply_declaration` matches is either in
+    /// `copy_property`'s table or listed in `UNSUPPORTED` (scans this file's
+    /// source for the match arms). It cannot check the copied fields.
+    #[test]
+    fn css_wide_table_covers_apply_declaration() {
+        let src = include_str!("properties.rs");
+        let body = src
+            .split("pub(crate) fn apply_declaration(")
+            .nth(1)
+            .unwrap();
+        let body = &body[..body.find("\n}\n").unwrap()];
+        let init = ComputedStyle::initial();
+        let mut seen = 0;
+        for line in body.lines() {
+            let Some(arm) = line.strip_prefix("        \"") else {
+                continue;
+            };
+            let Some((names, _)) = arm.split_once("=>") else {
+                continue;
+            };
+            for name in names.split('|').map(|n| n.trim().trim_matches('"')) {
+                seen += 1;
+                let copied = copy_property(&mut init.clone(), &init, name);
+                assert_eq!(copied, !UNSUPPORTED.contains(&name), "{name}");
+            }
+        }
+        assert!(seen > 250, "arm scan found only {seen} names");
     }
 }
