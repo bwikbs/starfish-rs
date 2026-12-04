@@ -1,4 +1,7 @@
-//! starfish CLI — `starfish render <input.html> -o <out.png> [--width N]`.
+//! starfish CLI — `starfish render <input.html> -o <out.png> [--width N]`,
+//! or `starfish open <input.html>` to show the page in a window.
+
+mod window;
 
 use std::process::ExitCode;
 use std::time::Duration;
@@ -17,20 +20,23 @@ fn main() -> ExitCode {
 
 const USAGE: &str =
     "usage: starfish render <url|path> -o <out.png> [--width N] [--timeout S] [--at SECONDS] \
-     [--color-scheme light|dark] [--reduced-motion] [--pointer fine|coarse|none]";
+     [--color-scheme light|dark] [--reduced-motion] [--pointer fine|coarse|none]\n\
+     \x20      starfish open <url|path> [--width N] [--height N] [same flags as render]";
 
 fn run(args: Vec<String>) -> Result<(), String> {
     let mut iter = args.into_iter();
 
-    match iter.next().as_deref() {
-        Some("render") => {}
+    let open = match iter.next().as_deref() {
+        Some("render") => false,
+        Some("open") => true,
         Some(other) => return Err(format!("unknown command '{other}'\n{USAGE}")),
         None => return Err(format!("missing command\n{USAGE}")),
-    }
+    };
 
     let mut input: Option<String> = None;
     let mut output: Option<String> = None;
     let mut width: u32 = 800;
+    let mut height: usize = 600;
     let mut timeout: Option<Duration> = None;
     let mut at_seconds: f32 = 0.0;
     let mut prefs = starfish_paint::MediaPrefs::default();
@@ -48,6 +54,12 @@ fn run(args: Vec<String>) -> Result<(), String> {
                     .next()
                     .ok_or_else(|| format!("--width needs a value\n{USAGE}"))?;
                 width = v.parse().map_err(|_| format!("invalid --width '{v}'"))?;
+            }
+            "--height" if open => {
+                let v = iter
+                    .next()
+                    .ok_or_else(|| format!("--height needs a value\n{USAGE}"))?;
+                height = v.parse().map_err(|_| format!("invalid --height '{v}'"))?;
             }
             "--timeout" => {
                 let v = iter
@@ -106,7 +118,9 @@ fn run(args: Vec<String>) -> Result<(), String> {
     }
 
     let input = input.ok_or_else(|| format!("missing <input.html>\n{USAGE}"))?;
-    let output = output.ok_or_else(|| format!("missing -o <out.png>\n{USAGE}"))?;
+    if !open && output.is_none() {
+        return Err(format!("missing -o <out.png>\n{USAGE}"));
+    }
 
     // A path or a `file://`/`http(s)://` URL → the document's base URL. Relative
     // `<link href>`/`<img src>` later resolve against this.
@@ -136,14 +150,18 @@ fn run(args: Vec<String>) -> Result<(), String> {
     // Resolve relative sub-resources against the final (post-redirect) URL so a
     // 302 doesn't drop the page's relative CSS/images.
     let render_base = final_url.as_ref().unwrap_or(&base);
-    let pixmap = starfish_paint::render_document_at_prefs(
-        &html,
-        render_base,
-        width as f32,
-        &loader,
-        at_seconds,
-        prefs,
-    );
+    let render = |w: f32| {
+        starfish_paint::render_document_at_prefs(&html, render_base, w, &loader, at_seconds, prefs)
+    };
+    let Some(output) = output else {
+        return window::run(
+            &format!("starfish — {input}"),
+            width as usize,
+            height,
+            render,
+        );
+    };
+    let pixmap = render(width as f32);
     pixmap
         .save_png(&output)
         .map_err(|e| format!("writing {output}: {e}"))?;

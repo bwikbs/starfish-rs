@@ -11,5 +11,6 @@ name = "starfish"
 path = "src/main.rs"
 
 [dependencies]
+minifb = { version = "0.29.0", default-features = false, features = ["x11"] }
 starfish-net = { workspace = true }
 starfish-paint = { workspace = true }
