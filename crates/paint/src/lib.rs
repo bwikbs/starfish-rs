@@ -445,106 +445,142 @@ pub fn render_page_at_prefs(
     at_seconds: f32,
     prefs: MediaPrefs,
 ) -> (Pixmap, PageInfo) {
-    let mut doc = starfish_html::parse(html);
+    Page::load(html, base, viewport_width, loader, prefs).render(viewport_width, at_seconds)
+}
 
-    // E17-M3: snapshot the pre-script DOM so CSS transitions have a `from` style
-    // to sample against. The clone is unconditional but cheap and doesn't affect
-    // output; the transition pass itself is gated below.
-    let pre_doc = doc.clone();
+/// A loaded document: the width-independent work done once (E76-M2).
+pub struct Page<'a> {
+    /// Post-script DOM.
+    doc: Document,
+    /// Pre-script DOM: the `from` side of CSS transitions.
+    pre_doc: Document,
+    author: Vec<Stylesheet>,
+    fonts: FontDb,
+    base: Url,
+    loader: &'a dyn ResourceLoader,
+    prefs: MediaPrefs,
+}
 
-    // E8-M1: collect author sheets BEFORE scripts so `getComputedStyle` can
-    // cascade on demand during scripting. Threaded into `run_scripts`.
-    let pre_sheets = std::rc::Rc::new(collect_author_sheets(&doc, base, loader));
+impl<'a> Page<'a> {
+    /// Parse, run scripts (against `viewport_width`), collect author sheets,
+    /// load `@font-face` faces.
+    pub fn load(
+        html: &str,
+        base: &Url,
+        viewport_width: f32,
+        loader: &'a dyn ResourceLoader,
+        prefs: MediaPrefs,
+    ) -> Page<'a> {
+        let mut doc = starfish_html::parse(html);
 
-    // E4-M1/M2: run <script>s against the (mutable) document BEFORE styling, so
-    // styling sees the post-script DOM.
-    let js = starfish_js::run_scripts(&mut doc, base, loader, pre_sheets, viewport_width);
-    report_console(&js);
+        // E17-M3: snapshot the pre-script DOM so CSS transitions have a `from` style
+        // to sample against. The clone is unconditional but cheap and doesn't affect
+        // output; the transition pass itself is gated in `render`.
+        let pre_doc = doc.clone();
 
-    // E8-M1: re-collect author sheets AFTER scripts — a script may have injected
-    // a <style>/<link> (via innerHTML/insertAdjacentHTML) that must affect the
-    // final render. For a no-script page this is an identical second walk.
-    let author = collect_author_sheets(&doc, base, loader);
-    // E13-M3: thread the real render viewport so @media + vw/vh resolve against
-    // it (width = viewport_width, height via the deterministic 4:3 ratio).
-    // E15-M2: build the render viewport ONCE and share it with decode_images +
-    // layout, so responsive <img> selection picks the same url in both (decode ==
-    // blit). Styling already used this same viewport for @media + vw/vh.
-    let mut vp = Viewport::from_width(viewport_width);
-    vp.prefs = prefs;
-    let mut styled = style_tree_vp(&doc, &author, vp);
-    // E17-M1: sample CSS animations onto a static frame. Gated so a non-animated
-    // page at the default clock skips the pass entirely (byte-identical render).
-    if at_seconds != 0.0 || author.iter().any(|s| !s.keyframes.is_empty()) {
-        starfish_style::apply_animations(&doc, &author, &mut styled, at_seconds, vp);
+        // E8-M1: collect author sheets BEFORE scripts so `getComputedStyle` can
+        // cascade on demand during scripting. Threaded into `run_scripts`.
+        let pre_sheets = std::rc::Rc::new(collect_author_sheets(&doc, base, loader));
+
+        // E4-M1/M2: run <script>s against the (mutable) document BEFORE styling, so
+        // styling sees the post-script DOM.
+        let js = starfish_js::run_scripts(&mut doc, base, loader, pre_sheets, viewport_width);
+        report_console(&js);
+
+        // E8-M1: re-collect author sheets AFTER scripts — a script may have injected
+        // a <style>/<link> (via innerHTML/insertAdjacentHTML) that must affect the
+        // final render. For a no-script page this is an identical second walk.
+        let author = collect_author_sheets(&doc, base, loader);
+        let mut fonts = FontDb::new();
+        // E6-M2: fetch + register @font-face faces BEFORE layout, so layout's
+        // measurer and paint both resolve them (measure == paint).
+        load_font_faces(&author, base, loader, &mut fonts);
+
+        Page {
+            doc,
+            pre_doc,
+            author,
+            fonts,
+            base: base.clone(),
+            loader,
+            prefs,
+        }
     }
-    // E17-M3: sample one-shot CSS transitions (from the pre-script style to the
-    // post-script style). Gated on any element actually having a transition, so
-    // non-transition pages skip the second cascade → byte-identical render.
-    if styled.has_transitions() {
-        let from_tree = style_tree_vp(&pre_doc, &author, vp);
-        starfish_style::apply_transitions(&doc, &from_tree, &mut styled, at_seconds, vp);
-    }
-    let mut fonts = FontDb::new();
-    // E6-M2: fetch + register @font-face faces BEFORE layout, so layout's
-    // measurer and paint both resolve them (measure == paint).
-    load_font_faces(&author, base, loader, &mut fonts);
 
-    // ImageStore resolves <img src> against `base` and fetches via `loader`.
-    let mut images = ImageStore::new(base.clone(), loader);
-    decode_images(&doc, &styled, vp, &mut images);
-
-    let mut root = layout(
-        &doc,
-        &styled,
-        viewport_width,
-        &FontMeasurer(&fonts),
-        &images,
-    );
-
-    // E25-M1 container queries: if the first layout produced any query
-    // containers, re-style against their measured content-box sizes (so
-    // `@container` rules + `cq*` units resolve), then re-decode + re-layout.
-    // Pages without `@container` produce no containers → this is skipped and the
-    // render is byte-identical.
-    let mut csizes = std::collections::HashMap::new();
-    collect_container_sizes(&root, &styled, &mut csizes);
-    if !csizes.is_empty() {
-        styled = style_tree_containers(&doc, &author, vp, &csizes);
+    /// Style → layout → paint at this viewport width and animation clock. No
+    /// parsing, no script execution, no font fetching.
+    // shortcut: images are re-decoded (and fetched through `loader`) on every
+    // render, since responsive selection depends on the viewport — the caller's
+    // CachingLoader dedupes the fetches; cache decoded images by URL in `Page` if
+    // per-frame decoding shows up in profiles.
+    pub fn render(&self, viewport_width: f32, at_seconds: f32) -> (Pixmap, PageInfo) {
+        let (doc, pre_doc, author, fonts) = (&self.doc, &self.pre_doc, &self.author, &self.fonts);
+        let (base, loader) = (&self.base, self.loader);
+        // E13-M3: thread the real render viewport so @media + vw/vh resolve against
+        // it (width = viewport_width, height via the deterministic 4:3 ratio).
+        // E15-M2: build the render viewport ONCE and share it with decode_images +
+        // layout, so responsive <img> selection picks the same url in both (decode ==
+        // blit). Styling already used this same viewport for @media + vw/vh.
+        let mut vp = Viewport::from_width(viewport_width);
+        vp.prefs = self.prefs;
+        let mut styled = style_tree_vp(doc, author, vp);
+        // E17-M1: sample CSS animations onto a static frame. Gated so a non-animated
+        // page at the default clock skips the pass entirely (byte-identical render).
         if at_seconds != 0.0 || author.iter().any(|s| !s.keyframes.is_empty()) {
-            starfish_style::apply_animations(&doc, &author, &mut styled, at_seconds, vp);
+            starfish_style::apply_animations(doc, author, &mut styled, at_seconds, vp);
         }
+        // E17-M3: sample one-shot CSS transitions (from the pre-script style to the
+        // post-script style). Gated on any element actually having a transition, so
+        // non-transition pages skip the second cascade → byte-identical render.
         if styled.has_transitions() {
-            let from_tree = style_tree_vp(&pre_doc, &author, vp);
-            starfish_style::apply_transitions(&doc, &from_tree, &mut styled, at_seconds, vp);
+            let from_tree = style_tree_vp(pre_doc, author, vp);
+            starfish_style::apply_transitions(doc, &from_tree, &mut styled, at_seconds, vp);
         }
-        images = ImageStore::new(base.clone(), loader);
-        decode_images(&doc, &styled, vp, &mut images);
-        root = layout(
-            &doc,
-            &styled,
-            viewport_width,
-            &FontMeasurer(&fonts),
-            &images,
-        );
+
+        // ImageStore resolves <img src> against `base` and fetches via `loader`.
+        let mut images = ImageStore::new(base.clone(), loader);
+        decode_images(doc, &styled, vp, &mut images);
+
+        let mut root = layout(doc, &styled, viewport_width, &FontMeasurer(fonts), &images);
+
+        // E25-M1 container queries: if the first layout produced any query
+        // containers, re-style against their measured content-box sizes (so
+        // `@container` rules + `cq*` units resolve), then re-decode + re-layout.
+        // Pages without `@container` produce no containers → this is skipped and the
+        // render is byte-identical.
+        let mut csizes = std::collections::HashMap::new();
+        collect_container_sizes(&root, &styled, &mut csizes);
+        if !csizes.is_empty() {
+            styled = style_tree_containers(doc, author, vp, &csizes);
+            if at_seconds != 0.0 || author.iter().any(|s| !s.keyframes.is_empty()) {
+                starfish_style::apply_animations(doc, author, &mut styled, at_seconds, vp);
+            }
+            if styled.has_transitions() {
+                let from_tree = style_tree_vp(pre_doc, author, vp);
+                starfish_style::apply_transitions(doc, &from_tree, &mut styled, at_seconds, vp);
+            }
+            images = ImageStore::new(base.clone(), loader);
+            decode_images(doc, &styled, vp, &mut images);
+            root = layout(doc, &styled, viewport_width, &FontMeasurer(fonts), &images);
+        }
+
+        let width = clamp_dimension(viewport_width);
+        let height = clamp_dimension(root.dimensions().margin_box().height);
+
+        let mut info = PageInfo {
+            title: document_title(doc),
+            links: Vec::new(),
+            animated: author.iter().any(|s| !s.keyframes.is_empty()) || styled.has_transitions(),
+            anchors: Vec::new(),
+        };
+        collect_anchors(&root, doc, &mut Default::default(), &mut info.anchors);
+        collect_links(&root, doc, base, &mut None, &mut info.links);
+
+        (
+            paint(&root, &styled, fonts, &images, doc, width, height),
+            info,
+        )
     }
-
-    let width = clamp_dimension(viewport_width);
-    let height = clamp_dimension(root.dimensions().margin_box().height);
-
-    let mut info = PageInfo {
-        title: document_title(&doc),
-        links: Vec::new(),
-        animated: author.iter().any(|s| !s.keyframes.is_empty()) || styled.has_transitions(),
-        anchors: Vec::new(),
-    };
-    collect_anchors(&root, &doc, &mut Default::default(), &mut info.anchors);
-    collect_links(&root, &doc, base, &mut None, &mut info.links);
-
-    (
-        paint(&root, &styled, &fonts, &images, &doc, width, height),
-        info,
-    )
 }
 
 /// Surface captured `console`/script-error output: `render_document` returns
@@ -3189,5 +3225,85 @@ mod tests {
              div{animation:c 1s}</style></head><body><div>x</div></body></html>",
         );
         assert!(info.animated);
+    }
+
+    // --- E76-M2: retained page ---
+
+    #[test]
+    fn page_matches_render_page_at_prefs() {
+        let html = "<html><head><title>T</title><style>p{color:green}</style></head>\
+             <body><p>go <a href='a.html'>link</a></p></body></html>";
+        let base = Url::parse("http://example.com/dir/index.html").unwrap();
+        let (pm, info) = page_info(html);
+        let page = Page::load(html, &base, 400.0, &LocalLoader, MediaPrefs::default());
+        let (pm2, info2) = page.render(400.0, 0.0);
+        assert_eq!(pm.data(), pm2.data());
+        assert_eq!(info.title, info2.title);
+        assert_eq!(info.links, info2.links);
+    }
+
+    #[test]
+    fn page_render_does_not_refetch_script_or_css() {
+        /// Serves a script / a stylesheet by extension, recording every URL.
+        struct Counting(std::cell::RefCell<Vec<String>>);
+        impl ResourceLoader for Counting {
+            fn fetch(&self, url: &Url) -> Result<starfish_net::Resource, LoadError> {
+                self.0.borrow_mut().push(url.to_string());
+                let body: &[u8] = if url.path().ends_with(".js") {
+                    b"document.body.appendChild(document.createElement('hr'));"
+                } else {
+                    b"p{color:blue}"
+                };
+                Ok(starfish_net::Resource {
+                    bytes: body.to_vec(),
+                    content_type: None,
+                    final_url: Some(url.clone()),
+                })
+            }
+        }
+        let base = Url::parse("file:///x/index.html").unwrap();
+        let html = "<html><head><link rel='stylesheet' href='theme.css'></head>\
+             <body><p>hi</p><script src='app.js'></script></body></html>";
+        let loader = Counting(Default::default());
+        let page = Page::load(html, &base, 300.0, &loader, MediaPrefs::default());
+        let loaded = loader.0.borrow().clone();
+        assert!(loaded.iter().any(|u| u.ends_with("app.js")), "{loaded:?}");
+        assert!(
+            loaded.iter().any(|u| u.ends_with("theme.css")),
+            "{loaded:?}"
+        );
+        let (pm, _) = page.render(300.0, 0.0);
+        page.render(500.0, 0.0);
+        assert!(
+            has_color(&pm, |r, g, b| b > 120 && r < 80 && g < 80),
+            "blue text present"
+        );
+        assert_eq!(*loader.0.borrow(), loaded, "render fetched nothing more");
+    }
+
+    #[test]
+    fn page_render_does_not_rerun_scripts() {
+        let html = "<html><body><p>one</p><script>\
+             var p = document.createElement('p'); p.textContent = 'two';\
+             document.body.appendChild(p);</script></body></html>";
+        let base = Url::parse("file:///x/index.html").unwrap();
+        let page = Page::load(html, &base, 200.0, &LocalLoader, MediaPrefs::default());
+        let (a, _) = page.render(200.0, 0.0);
+        let (b, _) = page.render(200.0, 0.0);
+        assert_eq!((a.width(), a.height()), (b.width(), b.height()));
+        assert_eq!(a.data(), b.data());
+        // The script did run (once): taller than the same page without it.
+        let plain = "<html><body><p>one</p></body></html>";
+        let plain = render_document(plain, &base, 200.0, &LocalLoader);
+        assert!(a.height() > plain.height());
+    }
+
+    #[test]
+    fn page_render_at_two_widths() {
+        let base = Url::parse("file:///x/index.html").unwrap();
+        let html = "<html><body><p>hi</p></body></html>";
+        let page = Page::load(html, &base, 300.0, &LocalLoader, MediaPrefs::default());
+        assert_eq!(page.render(300.0, 0.0).0.width(), 300);
+        assert_eq!(page.render(520.0, 0.0).0.width(), 520);
     }
 }
