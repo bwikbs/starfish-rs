@@ -897,30 +897,74 @@ fn wrap_anonymous_blocks(children: Vec<LayoutBox>, elem: NodeId) -> Vec<LayoutBo
     out
 }
 
-/// Turn a flex container's raw children into flex items: each block-level child
-/// passes through as its own item; each maximal run of inline-level children is
-/// wrapped in an `AnonymousBlock` so it becomes one block-level item. (For the
-/// common case of element children that are already block-level, this is a
-/// no-op.) Out-of-flow children are already `BlockContainer`s here and pass
-/// through; the flex algorithm later skips them via their style.
+/// Turn a flex/grid container's raw children into items (E89-M3, CSS Display 3
+/// §2.7, Flexbox §4): every in-flow child element is blockified into its own
+/// item (inline → block, inline-block/inline-flex/inline-grid/inline-table →
+/// block form, replaced elements as block-level replaced boxes); only
+/// contiguous text runs are wrapped in an anonymous item, and whitespace-only
+/// text runs are dropped. Out-of-flow children pass through and are skipped by
+/// the flex/grid algorithm via their style.
 fn flexify_children(children: Vec<LayoutBox>, elem: NodeId) -> Vec<LayoutBox> {
+    // E89-M3: `build_children` runs `wrap_anonymous_blocks` when a container
+    // mixes block and inline children; unwrap those anonymous wrappers so each
+    // inline element child becomes its own flex/grid item rather than merging
+    // into one anonymous block.
+    let mut flat: Vec<LayoutBox> = Vec::with_capacity(children.len());
+    for c in children {
+        if c.kind == BoxKind::AnonymousBlock {
+            flat.extend(c.children);
+        } else {
+            flat.push(c);
+        }
+    }
+
     let mut out: Vec<LayoutBox> = Vec::new();
     let mut run: Vec<LayoutBox> = Vec::new();
-    for c in children {
+    let flush_text = |run: &mut Vec<LayoutBox>, out: &mut Vec<LayoutBox>| {
         // A collapsed whitespace-only run is not rendered in a flex/grid container.
         // shortcut: pre-mode whitespace runs still become items, drop them too
         // when a flex/grid page with `white-space: pre*` needs it.
-        if c.kind == BoxKind::TextRun && c.text.as_deref() == Some(" ") {
-            continue;
+        if run
+            .iter()
+            .all(|r| matches!(r.text.as_deref(), None | Some("") | Some(" ")))
+        {
+            run.clear();
+            return;
         }
-        if c.is_inline_level() {
-            run.push(c);
-        } else {
-            flush_run(&mut run, &mut out, elem);
-            out.push(c);
+        flush_run(run, out, elem);
+    };
+
+    for mut c in flat {
+        match c.kind {
+            BoxKind::TextRun => {
+                run.push(c);
+            }
+            // E89-M3: blockify inline / inline-block / inline-flex /
+            // inline-grid / inline-table elements into block-level items.
+            BoxKind::InlineBox | BoxKind::InlineBlock => {
+                flush_text(&mut run, &mut out);
+                c.kind = BoxKind::BlockContainer;
+                out.push(c);
+            }
+            // E89-M3: blockify replaced elements as themselves so `layout_block`
+            // sizes them via `replaced_used_size` (E88-M5).
+            BoxKind::Image
+            | BoxKind::Svg
+            | BoxKind::FormControl
+            | BoxKind::Media
+            | BoxKind::Canvas
+            | BoxKind::Embed => {
+                flush_text(&mut run, &mut out);
+                c.replaced_block = true;
+                out.push(c);
+            }
+            _ => {
+                flush_text(&mut run, &mut out);
+                out.push(c);
+            }
         }
     }
-    flush_run(&mut run, &mut out, elem);
+    flush_text(&mut run, &mut out);
     out
 }
 

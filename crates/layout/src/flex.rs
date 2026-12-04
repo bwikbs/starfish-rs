@@ -9,7 +9,7 @@
 
 use starfish_dom::Document;
 use starfish_style::{
-    AlignItems, AlignSelf, ComputedStyle, FlexWrap, JustifyContent, Length, StyledTree,
+    AlignItems, AlignSelf, ComputedStyle, FlexWrap, JustifyContent, Length, Overflow, StyledTree,
 };
 
 use crate::block::{clamp_size, content_from_specified, layout_block, resolve, resolve_or_zero};
@@ -18,6 +18,7 @@ use crate::cache::{LayoutCache, MeasureKind};
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::FloatContext;
 use crate::inline::translate_box;
+use crate::intrinsic::{content_widths, ContentWidths};
 use crate::measure::{ImageSource, TextMeasurer};
 
 /// Logical-axis helper. `row == true` means the main axis is horizontal.
@@ -54,6 +55,9 @@ struct FlexItem {
     shrink: f32,
     /// Flex base (content) main size.
     base_main: f32,
+    /// E89-M3: automatic minimum (content) main size (Flexbox §4.5); 0 when
+    /// `min-width` is explicit, `overflow != visible`, or column flex.
+    auto_min: f32,
     /// Resolved (content) main size after grow/shrink.
     used_main: f32,
     align: AlignItems,
@@ -116,10 +120,65 @@ pub(crate) fn layout_flex(
         if !is_normal_flow(&cstyle) {
             continue; // float/abs/fixed are not flex items (M3 §6).
         }
+        // E89-M3: resolve flex base main size and (for row items) automatic
+        // minimum size (Flexbox §4.5).
+        let pb = main_bp(&cstyle, &axis, content_w);
+        let definite_basis = if !matches!(cstyle.flex_basis, Length::Auto) {
+            resolve(&cstyle.flex_basis, main_size)
+                .map(|v| content_from_specified(v.max(0.0), cstyle.box_sizing, pb))
+        } else {
+            None
+        };
+        let definite_main = resolve(
+            if axis.row {
+                &cstyle.width
+            } else {
+                &cstyle.height
+            },
+            if axis.row { content_w } else { main_size },
+        )
+        .map(|v| content_from_specified(v.max(0.0), cstyle.box_sizing, pb));
+        let needs_auto_min = axis.row
+            && matches!(cstyle.min_width, Length::Auto)
+            && cstyle.overflow == Overflow::Visible;
+        let row_cw = if axis.row
+            && ((definite_basis.is_none() && definite_main.is_none()) || needs_auto_min)
+        {
+            Some(item_content_widths(
+                child, content_w, styled, doc, m, images, cache,
+            ))
+        } else {
+            None
+        };
+
         // Flex base size along the main axis.
-        let base_main = flex_base_main(
-            child, &cstyle, &axis, content_w, main_size, styled, doc, m, images, cache,
-        );
+        let base_main = if let Some(v) = definite_basis {
+            v
+        } else if let Some(v) = definite_main {
+            v
+        } else if let Some(cw) = row_cw {
+            // E89-M3: row `flex-basis: auto` with no definite width → max-content.
+            cw.max
+        } else {
+            flex_base_main_column(child, content_w, styled, doc, m, images, cache)
+        };
+
+        // E89-M3: automatic minimum size (Flexbox §4.5): min-content width
+        // capped by definite `width` (if set) and `max-width` (if set).
+        // shortcut: column-flex automatic minimum height is deferred (returns 0).
+        let auto_min = if needs_auto_min {
+            let mut mn = row_cw.map_or(0.0, |cw| cw.min);
+            if let Some(spec) = definite_main {
+                mn = mn.min(spec);
+            }
+            if let Some(mx) = resolve(&cstyle.max_width, content_w) {
+                mn = mn.min(content_from_specified(mx.max(0.0), cstyle.box_sizing, pb));
+            }
+            mn
+        } else {
+            0.0
+        };
+
         let cross_auto = if axis.row {
             matches!(cstyle.height, Length::Auto)
         } else {
@@ -138,6 +197,7 @@ pub(crate) fn layout_flex(
             grow: cstyle.flex_grow,
             shrink: cstyle.flex_shrink,
             base_main,
+            auto_min,
             used_main: base_main,
             align,
             cross_auto,
@@ -196,6 +256,11 @@ pub(crate) fn layout_flex(
         if !matches!(min, Length::Auto) || !matches!(max, Length::Auto) {
             let pb = main_bp(&it.style, &axis, content_w);
             it.used_main = clamp_size(it.used_main, min, max, main_basis, it.style.box_sizing, pb);
+        }
+        // E89-M3: automatic minimum size floor (Flexbox §4.5) even when a line
+        // did not shrink (e.g. `flex-basis: 0` with `flex-grow: 0`).
+        if it.auto_min > 0.0 {
+            it.used_main = it.used_main.max(it.auto_min);
         }
     }
 
@@ -340,38 +405,60 @@ fn main_bp(s: &ComputedStyle, axis: &Axis, cbw: f32) -> f32 {
     }
 }
 
-/// Flex base (content) main size of an item (§3.3). Prefers explicit basis /
-/// main size; falls back to the item's content extent via a block layout pass.
+/// E89-M3: intrinsic content widths (min, max) of a row flex item.
+/// Uses `intrinsic::content_widths`, with a local workaround for replaced
+/// boxes (`replaced_block`), which have no children so `content_widths` would
+/// return 0.
 #[allow(clippy::too_many_arguments)]
-fn flex_base_main(
+fn item_content_widths(
     child: &mut LayoutBox,
-    s: &ComputedStyle,
-    axis: &Axis,
     cbw: f32,
-    main_size: f32,
+    styled: &StyledTree,
+    doc: &Document,
+    m: &dyn TextMeasurer,
+    images: &dyn ImageSource,
+    cache: &LayoutCache,
+) -> ContentWidths {
+    if child.replaced_block {
+        let cb = Dimensions {
+            content: Rect {
+                x: 0.0,
+                y: 0.0,
+                width: cbw,
+                height: 0.0,
+            },
+            ..Dimensions::default()
+        };
+        let mut floats = FloatContext::default();
+        layout_block(child, cb, styled, doc, m, images, &mut floats, cache);
+        let w = child.dimensions.content.width;
+        return ContentWidths { min: w, max: w };
+    }
+    if child.children.is_empty() {
+        return ContentWidths { min: 0.0, max: 0.0 };
+    }
+    // E89-M3: probe on a clone because `content_widths` leaves `b` laid out at
+    // probe width 0 (one word per LineBox), and `inline::collect_stale_line`
+    // does not restore inter-word spaces across LineBox boundaries on re-layout.
+    // shortcut: remove clone once `content_widths` or `collect_stale_line`
+    // preserves inter-line spaces (report to E89-M7 integrator).
+    let mut probe = child.clone();
+    content_widths(&mut probe, styled, doc, m, images, cache)
+}
+
+/// Column flex base (content) main size when neither `flex-basis` nor `height`
+/// is definite: lay the item out at the container width and read its content
+/// height (memoized per `(node, FlexBaseMain, cbw)`, E12-M1).
+#[allow(clippy::too_many_arguments)]
+fn flex_base_main_column(
+    child: &mut LayoutBox,
+    cbw: f32,
     styled: &StyledTree,
     doc: &Document,
     m: &dyn TextMeasurer,
     images: &dyn ImageSource,
     cache: &LayoutCache,
 ) -> f32 {
-    let pb = main_bp(s, axis, cbw);
-    // flex-basis (non-auto) → resolve against the container main size, then fold
-    // box-sizing (border-box basis shrinks the content) (E13-M1).
-    if !matches!(s.flex_basis, Length::Auto) {
-        if let Some(v) = resolve(&s.flex_basis, main_size) {
-            return content_from_specified(v.max(0.0), s.box_sizing, pb);
-        }
-    }
-    // Auto basis: use the explicit main-axis size property if set.
-    let main_len = if axis.row { &s.width } else { &s.height };
-    if let Some(v) = resolve(main_len, if axis.row { cbw } else { main_size }) {
-        return content_from_specified(v.max(0.0), s.box_sizing, pb);
-    }
-    // Else lay the item out at the container main size and read its content
-    // extent along the main axis (pragmatic content size, §3.3 / §6).
-    // E12-M1: memoize per (node, FlexBaseMain, cbw); anonymous boxes (whose
-    // NodeId is a shared parent ref) bypass the cache.
     let node = match child.style {
         BoxStyleRef::Node(id) => Some(id),
         _ => None,
@@ -388,11 +475,7 @@ fn flex_base_main(
         };
         let mut floats = FloatContext::default();
         layout_block(child, cb, styled, doc, m, images, &mut floats, cache);
-        if axis.row {
-            child.dimensions.content.width
-        } else {
-            child.dimensions.content.height
-        }
+        child.dimensions.content.height
     };
     match node {
         Some(node) => cache.measure(node, MeasureKind::FlexBaseMain, cbw, compute),
@@ -455,16 +538,46 @@ fn resolve_flex_line(items: &mut [FlexItem], line: &FlexLine, free: f32, _main_g
             }
         }
     } else if free < 0.0 {
-        let sum_w: f32 = line
-            .items
-            .iter()
-            .map(|&i| items[i].shrink * items[i].base_main)
-            .sum();
-        if sum_w > 0.0 {
-            for &i in &line.items {
+        // E89-M3: freeze items that hit their automatic minimum size (Flexbox
+        // §9.7) and redistribute remaining deficit across unfrozen items.
+        // shortcut: explicit min-width/max-width clamping is still single-pass
+        // after this loop (E13-M1); fold explicit min/max into the freeze loop
+        // if multi-item explicit min-width redistribution is needed.
+        let mut frozen = vec![false; line.items.len()];
+        let mut rem_free = free;
+        loop {
+            let sum_w: f32 = line
+                .items
+                .iter()
+                .enumerate()
+                .filter(|&(k, _)| !frozen[k])
+                .map(|(_, &i)| items[i].shrink * items[i].base_main)
+                .sum();
+            if sum_w <= 0.0 || rem_free >= 0.0 {
+                break;
+            }
+            let pass_free = rem_free;
+            let mut any_frozen = false;
+            for (k, &i) in line.items.iter().enumerate() {
+                if frozen[k] {
+                    continue;
+                }
                 let w = items[i].shrink * items[i].base_main;
-                let delta = free * (w / sum_w);
-                items[i].used_main = (items[i].base_main + delta).max(0.0);
+                let delta = pass_free * (w / sum_w);
+                let target = items[i].base_main + delta;
+                if target < items[i].auto_min {
+                    let clamped = items[i].auto_min;
+                    let actual_delta = (clamped - items[i].base_main).min(0.0);
+                    items[i].used_main = clamped;
+                    rem_free -= actual_delta;
+                    frozen[k] = true;
+                    any_frozen = true;
+                } else {
+                    items[i].used_main = target;
+                }
+            }
+            if !any_frozen {
+                break;
             }
         }
     }
@@ -485,12 +598,20 @@ fn layout_item(
     cache: &LayoutCache,
 ) {
     if axis.row {
-        // Containing width = used_main so the item's width algorithm produces it.
+        // E89-M3: for an auto-width item, `calculate_block_width` subtracts
+        // horizontal border+padding+margins from the containing width; pass
+        // `used_main + main_bpm_margin` so inline content lays out at
+        // `used_main` instead of wrapping prematurely.
+        let layout_cbw = if matches!(s.width, Length::Auto) {
+            used_main + main_bpm_margin(s, axis, cbw)
+        } else {
+            used_main
+        };
         let cb = Dimensions {
             content: Rect {
                 x: 0.0,
                 y: 0.0,
-                width: used_main,
+                width: layout_cbw,
                 height: 0.0,
             },
             ..Dimensions::default()
@@ -687,5 +808,207 @@ fn align_cross(align: AlignItems, line_cross: f32, item_outer_cross: f32) -> f32
         AlignItems::Stretch | AlignItems::FlexStart | AlignItems::Baseline => 0.0,
         AlignItems::FlexEnd => free,
         AlignItems::Center => free / 2.0,
+    }
+}
+
+#[cfg(test)]
+mod e89_tests {
+    use crate::boxtree::{BoxKind, BoxStyleRef, LayoutBox};
+    use crate::measure::{NoImages, TextMeasurer};
+    use crate::{layout, FontQuery};
+    use starfish_css::parse_stylesheet;
+    use starfish_dom::{Document, NodeId};
+    use starfish_html::parse;
+    use starfish_style::style_tree;
+
+    /// 10 px per character.
+    struct Fixed;
+    impl TextMeasurer for Fixed {
+        fn measure(&self, text: &str, _font: &FontQuery) -> f32 {
+            text.chars().count() as f32 * 10.0
+        }
+    }
+
+    fn find_id(doc: &Document, target: &str) -> NodeId {
+        let mut stack = vec![doc.root()];
+        while let Some(n) = stack.pop() {
+            if doc.get_attribute(n, "id") == Some(target) {
+                return n;
+            }
+            stack.extend(doc.children(n));
+        }
+        panic!("id={target:?} not found");
+    }
+
+    fn box_for<'a>(b: &'a LayoutBox, id: NodeId) -> Option<&'a LayoutBox> {
+        if b.style == BoxStyleRef::Node(id) && b.kind != BoxKind::LineBox {
+            return Some(b);
+        }
+        b.children.iter().find_map(|c| box_for(c, id))
+    }
+
+    fn run(html: &str, css: &str, vw: f32) -> (Document, LayoutBox) {
+        let doc = parse(html);
+        let styled = style_tree(&doc, &[parse_stylesheet(css)]);
+        let root = layout(&doc, &styled, vw, &Fixed, &NoImages);
+        (doc, root)
+    }
+
+    #[test]
+    fn flex_wrap_ul_short_lis_stay_on_one_row_at_text_width() {
+        let (doc, root) = run(
+            "<html><body><ul id='u' style='display:flex;flex-wrap:wrap'>\
+             <li id='a'>one</li><li id='b'>two</li><li id='c'>three</li>\
+             </ul></body></html>",
+            "body,ul,li{margin:0;padding:0;list-style:none}",
+            400.0,
+        );
+        let a = box_for(&root, find_id(&doc, "a")).unwrap();
+        let b = box_for(&root, find_id(&doc, "b")).unwrap();
+        let c = box_for(&root, find_id(&doc, "c")).unwrap();
+        // Text widths: "one"=30, "two"=30, "three"=50.
+        assert_eq!(a.dimensions.content.width, 30.0);
+        assert_eq!(b.dimensions.content.width, 30.0);
+        assert_eq!(c.dimensions.content.width, 50.0);
+        // All on one row (same y) and laid out side by side.
+        assert_eq!(a.dimensions.content.y, b.dimensions.content.y);
+        assert_eq!(b.dimensions.content.y, c.dimensions.content.y);
+        assert_eq!(a.dimensions.content.x, 0.0);
+        assert_eq!(b.dimensions.content.x, 30.0);
+        assert_eq!(c.dimensions.content.x, 60.0);
+    }
+
+    #[test]
+    fn justify_space_between_short_items_at_edges_natural_widths() {
+        let (doc, root) = run(
+            "<html><body><div id='f' style='display:flex;justify-content:space-between;width:300px'>\
+             <div id='l'>left</div><div id='r'>right</div>\
+             </div></body></html>",
+            "body,div{margin:0}",
+            400.0,
+        );
+        let l = box_for(&root, find_id(&doc, "l")).unwrap();
+        let r = box_for(&root, find_id(&doc, "r")).unwrap();
+        assert_eq!(l.dimensions.content.width, 40.0);
+        assert_eq!(r.dimensions.content.width, 50.0);
+        assert_eq!(l.dimensions.content.x, 0.0);
+        assert_eq!(r.dimensions.content.x, 250.0);
+    }
+
+    #[test]
+    fn nav_flex_inline_links_blockify_into_two_items() {
+        let (doc, root) = run(
+            "<html><body><nav id='n' style='display:flex;justify-content:space-between;width:200px'>\
+             <a id='a' href='#'>Home</a> <a id='b' href='#'>About</a>\
+             </nav></body></html>",
+            "body,nav{margin:0}",
+            400.0,
+        );
+        let nav = box_for(&root, find_id(&doc, "n")).unwrap();
+        assert_eq!(nav.children.len(), 2);
+        let a = box_for(&root, find_id(&doc, "a")).unwrap();
+        let b = box_for(&root, find_id(&doc, "b")).unwrap();
+        assert_eq!(a.kind, BoxKind::BlockContainer);
+        assert_eq!(b.kind, BoxKind::BlockContainer);
+        assert_eq!(a.dimensions.content.width, 40.0);
+        assert_eq!(b.dimensions.content.width, 50.0);
+        assert_eq!(a.dimensions.content.x, 0.0);
+        assert_eq!(b.dimensions.content.x, 150.0);
+    }
+
+    #[test]
+    fn item_never_shrinks_below_longest_word() {
+        // Container 100px; item A has "a superlong" (max=110, min=90);
+        // item B has "x y z" (max=50, min=10). A must not shrink below 90.
+        let (doc, root) = run(
+            "<html><body><div id='f' style='display:flex;width:100px'>\
+             <div id='a'>a superlong</div><div id='b'>x y z</div>\
+             </div></body></html>",
+            "body,div{margin:0}",
+            400.0,
+        );
+        let a = box_for(&root, find_id(&doc, "a")).unwrap();
+        let b = box_for(&root, find_id(&doc, "b")).unwrap();
+        assert_eq!(a.dimensions.content.width, 90.0);
+        assert_eq!(b.dimensions.content.width, 10.0);
+    }
+
+    #[test]
+    fn overflow_hidden_and_min_width_zero_allow_shrinking_below_min_content() {
+        let (doc, root) = run(
+            "<html><body>\
+             <div style='display:flex;width:40px'><div id='oh' style='overflow:hidden'>superlong</div></div>\
+             <div style='display:flex;width:40px'><div id='mz' style='min-width:0'>superlong</div></div>\
+             </body></html>",
+            "body,div{margin:0}",
+            400.0,
+        );
+        let oh = box_for(&root, find_id(&doc, "oh")).unwrap();
+        let mz = box_for(&root, find_id(&doc, "mz")).unwrap();
+        assert_eq!(oh.dimensions.content.width, 40.0);
+        assert_eq!(mz.dimensions.content.width, 40.0);
+    }
+
+    #[test]
+    fn auto_min_size_capped_by_definite_width() {
+        // Item has definite width 50px, text min-content 90px, container 40px.
+        // Automatic minimum size = min(90, 50) = 50px, so it stays at 50px (not 90px).
+        let (doc, root) = run(
+            "<html><body><div style='display:flex;width:40px'>\
+             <div id='a' style='width:50px'>superlong</div>\
+             </div></body></html>",
+            "body,div{margin:0}",
+            400.0,
+        );
+        let a = box_for(&root, find_id(&doc, "a")).unwrap();
+        assert_eq!(a.dimensions.content.width, 50.0);
+    }
+
+    #[test]
+    fn mixed_block_inline_and_text_blockify_separately() {
+        let (doc, root) = run(
+            "<html><body><div id='f' style='display:flex;width:300px'>\
+             <div id='d'>blk</div><span id='s'>inl</span> raw\
+             </div></body></html>",
+            "body,div{margin:0}",
+            400.0,
+        );
+        let f = box_for(&root, find_id(&doc, "f")).unwrap();
+        // 3 items: <div>, <span>, and anonymous wrapper for " raw".
+        assert_eq!(f.children.len(), 3);
+        let d = box_for(&root, find_id(&doc, "d")).unwrap();
+        let s = box_for(&root, find_id(&doc, "s")).unwrap();
+        assert_eq!(d.dimensions.content.width, 30.0);
+        assert_eq!(s.dimensions.content.width, 30.0);
+        assert_eq!(s.dimensions.content.x, 30.0);
+    }
+
+    #[test]
+    fn padded_auto_width_flex_item_stays_single_line() {
+        let (doc, root) = run(
+            "<html><body><nav style='display:flex;width:300px'>\
+             <a id='a' href='#' style='padding:0 15px;line-height:20px'>Home</a>\
+             </nav></body></html>",
+            "body,nav{margin:0}",
+            400.0,
+        );
+        let a = box_for(&root, find_id(&doc, "a")).unwrap();
+        assert_eq!(a.dimensions.content.width, 40.0);
+        assert_eq!(a.dimensions.content.height, 20.0);
+    }
+
+    #[test]
+    fn grid_inline_children_blockify_into_separate_cells() {
+        let (doc, root) = run(
+            "<html><body><div id='g' style='display:grid;grid-template-columns:100px 100px;width:200px'>\
+             <a id='a' href='#'>One</a> <a id='b' href='#'>Two</a>\
+             </div></body></html>",
+            "body,div{margin:0}",
+            400.0,
+        );
+        let a = box_for(&root, find_id(&doc, "a")).unwrap();
+        let b = box_for(&root, find_id(&doc, "b")).unwrap();
+        assert_eq!(a.dimensions.content.x, 0.0);
+        assert_eq!(b.dimensions.content.x, 100.0);
     }
 }
