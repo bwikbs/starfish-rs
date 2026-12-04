@@ -573,36 +573,12 @@ pub(crate) fn apply_declaration(
         }
 
         "font-size" => {
-            // `em`/`%` on font-size resolve against the *parent* font-size.
-            // Math functions (calc/min/max/clamp/…) resolve their percent part
-            // against the parent font-size — a definite basis — into a plain px
-            // (font-size never holds a Calc/Math).
-            if let [Component::Function { name, raw_args }] = comps {
-                if crate::calc::is_math_fn(name) {
-                    if let Some(l) =
-                        crate::calc::eval_math_fn(name, raw_args, ctx.parent_font_size, rem, vp)
-                    {
-                        match l {
-                            Length::Px(v) => style.font_size = v,
-                            Length::Percent(p) => {
-                                style.font_size = p / 100.0 * ctx.parent_font_size
-                            }
-                            Length::Calc { px, percent } => {
-                                style.font_size = px + percent / 100.0 * ctx.parent_font_size
-                            }
-                            Length::Math(m) => style.font_size = m.resolve(ctx.parent_font_size),
-                            Length::Auto => {}
-                        }
-                    }
-                    return false;
-                }
-            }
-            if let Some(px) = as_px_with(comps, ctx.parent_font_size, rem, vp) {
+            if let Some(px) = font_size_of(comps, ctx) {
                 style.font_size = px;
-            } else if let Some(pct) = single_percent(comps) {
-                style.font_size = ctx.parent_font_size * pct / 100.0;
             }
         }
+        // E85-M2
+        "font" => apply_font_shorthand(style, comps, ctx),
         "font-weight" => {
             if let Some(w) = font_weight_of(comps) {
                 style.font_weight = crate::computed::FontWeight(w);
@@ -1745,6 +1721,19 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "outline" => c!(outline.width, outline.style, outline.color),
         "opacity" => c!(opacity),
         "font-size" => c!(font_size),
+        "font" => c!(
+            font_size,
+            font_weight,
+            font_style,
+            line_height,
+            font_family,
+            font_feature_settings,
+            font_kerning,
+            font_variant_caps,
+            font_variant_ligatures,
+            font_variant_numeric,
+            font_variation_settings
+        ),
         "font-weight" => c!(font_weight),
         "font-style" => c!(font_style),
         "line-height" => c!(line_height),
@@ -5026,6 +5015,124 @@ fn font_style_of(comps: &[Component]) -> Option<FontStyle> {
         }
         _ => None,
     }
+}
+
+/// `font-size` value → px. `em`/`%` resolve against the *parent* font-size.
+/// Math functions (calc/min/max/clamp/…) resolve their percent part against
+/// the parent font-size — a definite basis — into a plain px (font-size never
+/// holds a Calc/Math).
+fn font_size_of(comps: &[Component], ctx: EmContext<'_>) -> Option<f32> {
+    let (parent, rem, vp) = (ctx.parent_font_size, ctx.root_font_size, ctx.viewport);
+    if let [Component::Function { name, raw_args }] = comps {
+        if crate::calc::is_math_fn(name) {
+            return match crate::calc::eval_math_fn(name, raw_args, parent, rem, vp)? {
+                Length::Px(v) => Some(v),
+                Length::Percent(p) => Some(p / 100.0 * parent),
+                Length::Calc { px, percent } => Some(px + percent / 100.0 * parent),
+                Length::Math(m) => Some(m.resolve(parent)),
+                Length::Auto => None,
+            };
+        }
+    }
+    as_px_with(comps, parent, rem, vp).or_else(|| single_percent(comps).map(|p| parent * p / 100.0))
+}
+
+/// E85-M2 `font: [<style> || small-caps || <weight> || <stretch>]? <size>
+/// [/ <line-height>]? <family>#`, or one system font keyword. A valid value
+/// resets every font longhand it does not mention; an invalid one (no size, no
+/// family, junk) is ignored whole.
+// shortcut: the size keywords (`large`, `smaller` …) work here only — the
+// `font-size` longhand still ignores them; move the table into `font_size_of`
+// when it learns them.
+// shortcut: an `em` line-height resolves against the shorthand's own size even
+// when another `font-size` declaration wins the cascade.
+// shortcut: a repeated prefix part (`bold bold`) is not rejected.
+fn apply_font_shorthand(style: &mut ComputedStyle, comps: &[Component], ctx: EmContext<'_>) {
+    let mut f = ComputedStyle::initial();
+    let system = ["caption", "icon", "menu", "message-box", "small-caption", "status-bar"];
+    if let [Component::Keyword(k)] = comps {
+        // shortcut: no platform system fonts — a system font is the initial font.
+        if system.iter().any(|s| k.eq_ignore_ascii_case(s)) {
+            copy_property(style, &f, "font");
+            return;
+        }
+    }
+    let mut i = 0;
+    while let Some(c) = comps.get(i) {
+        let one = std::slice::from_ref(c);
+        match c {
+            Component::Keyword(k) => match k.to_ascii_lowercase().as_str() {
+                "normal" => {}
+                // shortcut: no font-stretch field — accepted and ignored.
+                "ultra-condensed" | "extra-condensed" | "condensed" | "semi-condensed"
+                | "semi-expanded" | "expanded" | "extra-expanded" | "ultra-expanded" => {}
+                "small-caps" => f.font_variant_caps = FontVariantCaps::SmallCaps,
+                _ => {
+                    if let Some(s) = font_style_of(one) {
+                        f.font_style = s;
+                        // `oblique <angle>`: the angle is ignored, as in `font-style`.
+                        if matches!(comps.get(i + 1), Some(Component::Dimension { unit, .. })
+                            if matches!(unit.as_str(), "deg" | "grad" | "rad" | "turn"))
+                        {
+                            i += 1;
+                        }
+                    } else if let Some(w) = font_weight_of(one) {
+                        f.font_weight = crate::computed::FontWeight(w);
+                    } else {
+                        break;
+                    }
+                }
+            },
+            Component::Number(n) if (1.0..=1000.0).contains(n) => {
+                f.font_weight = crate::computed::FontWeight(*n as u16)
+            }
+            _ => break,
+        }
+        i += 1;
+    }
+    let size = match comps.get(i) {
+        // A bare number is a weight, never a size, in the shorthand.
+        None | Some(Component::Number(_)) => return,
+        Some(Component::Keyword(k)) => match k.to_ascii_lowercase().as_str() {
+            "xx-small" => 9.0,
+            "x-small" => 10.0,
+            "small" => 13.0,
+            "medium" => 16.0,
+            "large" => 18.0,
+            "x-large" => 24.0,
+            "xx-large" => 32.0,
+            "xxx-large" => 48.0,
+            "larger" => ctx.parent_font_size * 1.2,
+            "smaller" => ctx.parent_font_size / 1.2,
+            _ => return,
+        },
+        Some(c) => match font_size_of(std::slice::from_ref(c), ctx) {
+            Some(px) => px,
+            None => return,
+        },
+    };
+    i += 1;
+    if matches!(comps.get(i), Some(Component::Raw(s)) if s == "/") {
+        let lh = comps.get(i + 1).and_then(|c| {
+            line_height_of(std::slice::from_ref(c), size, ctx.root_font_size, ctx.viewport)
+        });
+        let Some(lh) = lh else { return };
+        f.line_height = lh;
+        i += 2;
+    }
+    let family = &comps[i..];
+    let name = |c: &Component| {
+        matches!(c, Component::Keyword(_) | Component::Str(_) | Component::Comma)
+    };
+    if !family.iter().all(name) {
+        return;
+    }
+    f.font_family = font_family_of(family);
+    if f.font_family.is_empty() {
+        return;
+    }
+    f.font_size = size;
+    copy_property(style, &f, "font");
 }
 
 fn line_height_of(

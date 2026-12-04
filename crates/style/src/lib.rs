@@ -3187,6 +3187,131 @@ mod tests {
         assert_eq!(t.computed(find(&d, "p")).color, blue());
     }
 
+    // --- E85-M2: `font` shorthand ---
+
+    /// Computed style of the `<p>` in `<div><p>` under `css`.
+    fn font_p(css: &str) -> ComputedStyle {
+        let (doc, t) = style("<div><p>x</p></div>", css);
+        t.computed(find(&doc, "p")).clone()
+    }
+
+    #[test]
+    fn font_shorthand_sets_every_longhand() {
+        let p = font_p("p { font: italic bold 12px/2 monospace }");
+        assert_eq!(p.font_style, FontStyle::Italic);
+        assert_eq!(p.font_weight, FontWeight(700));
+        assert_eq!(p.font_size, 12.0);
+        assert_eq!(p.line_height, LineHeight::Number(2.0));
+        assert_eq!(p.font_family, ["monospace"]);
+
+        let p = font_p("p { font: normal small-caps 600 condensed 14px Georgia }");
+        assert_eq!(p.font_variant_caps, computed::FontVariantCaps::SmallCaps);
+        assert_eq!(p.font_weight, FontWeight(600));
+        assert_eq!((p.font_size, p.font_style), (14.0, FontStyle::Normal));
+        assert_eq!(p.font_family, ["Georgia"]);
+
+        let p = font_p("p { font: oblique 10deg 14px x }");
+        assert_eq!((p.font_style, p.font_size), (FontStyle::Oblique, 14.0));
+
+        let longhand = font_p("p { font-family: \"Helvetica Neue\", Arial, sans-serif }");
+        let p = font_p("p { font: 12px \"Helvetica Neue\", Arial, sans-serif }");
+        assert_eq!(p.font_family.len(), 3);
+        assert_eq!(p.font_family, longhand.font_family);
+    }
+
+    #[test]
+    fn font_shorthand_resets_omitted_longhands() {
+        let p = font_p(
+            "p { font-weight: bold; font-style: italic; line-height: 3; \
+             font-variant: small-caps; font-kerning: none; font: 20px serif }",
+        );
+        let init = ComputedStyle::initial();
+        assert_eq!(p.font_weight, init.font_weight);
+        assert_eq!(p.font_style, init.font_style);
+        assert_eq!(p.line_height, LineHeight::Normal);
+        assert_eq!(p.font_variant_caps, init.font_variant_caps);
+        assert_eq!(p.font_kerning, init.font_kerning);
+        // The parent's values are reset too, not inherited.
+        let p = font_p("div { font-weight: bold; line-height: 3 } p { font: 20px serif }");
+        assert_eq!((p.font_weight, p.line_height), (FontWeight(400), LineHeight::Normal));
+    }
+
+    #[test]
+    fn font_shorthand_size_follows_cascade_order() {
+        assert_eq!(font_p("p { font: 20px serif; font-size: 10px }").font_size, 10.0);
+        assert_eq!(font_p("p { font-size: 10px; font: 20px serif }").font_size, 20.0);
+        let p = font_p("p { font-size: 10px !important; font: 20px serif }");
+        assert_eq!(p.font_size, 10.0);
+        assert_eq!(p.font_family, ["serif"]);
+        // A later longhand survives the shorthand's second application.
+        let p = font_p("p { font: bold 20px serif; font-weight: 300; font-size: 10px }");
+        assert_eq!((p.font_weight, p.font_size), (FontWeight(300), 10.0));
+    }
+
+    #[test]
+    fn font_shorthand_size_units_and_em_basis() {
+        assert_eq!(font_p("p { font: 20px serif; width: 2em }").width, Length::Px(40.0));
+        assert_eq!(font_p("div { font-size: 10px } p { font: 2em serif }").font_size, 20.0);
+        assert_eq!(font_p("div { font-size: 10px } p { font: 150% serif }").font_size, 15.0);
+        assert_eq!(font_p("div { font-size: 10px } p { font: larger serif }").font_size, 12.0);
+        assert_eq!(font_p("p { font: x-large serif }").font_size, 24.0);
+        assert_eq!(font_p("p { font: calc(10px + 5px) serif }").font_size, 15.0);
+        // An `em` line-height resolves against the shorthand's size.
+        assert_eq!(font_p("p { font: 20px/1.5em serif }").line_height, LineHeight::Px(30.0));
+        assert_eq!(font_p("p { --f: bold 20px serif; font: var(--f) }").font_size, 20.0);
+    }
+
+    #[test]
+    fn font_shorthand_invalid_is_ignored() {
+        for bad in ["bold", "12px", "serif 12px", "12px/x serif", "12px serif 4px"] {
+            let p = font_p(&format!(
+                "p {{ font-size: 30px; font-weight: bold; font-family: Arial; font: {bad} }}"
+            ));
+            assert_eq!(p.font_size, 30.0, "{bad}");
+            assert_eq!(p.font_weight, FontWeight(700), "{bad}");
+            assert_eq!(p.font_family, ["Arial"], "{bad}");
+        }
+    }
+
+    #[test]
+    fn font_shorthand_system_and_css_wide_keywords() {
+        let init = ComputedStyle::initial();
+        let css = "div { font: italic 20px serif } p { font-weight: bold; font: caption }";
+        let p = font_p(css);
+        assert_eq!((p.font_size, p.font_weight), (init.font_size, init.font_weight));
+        assert_eq!((p.font_style, &p.font_family), (init.font_style, &init.font_family));
+
+        let p = font_p("div { font: italic 20px serif } p { font: initial }");
+        assert_eq!((p.font_size, p.font_style), (init.font_size, init.font_style));
+        assert_eq!(p.font_family, init.font_family);
+
+        // `font: inherit` undoes a control's own font rules.
+        let (doc, t) = style(
+            "<div><input></div>",
+            "div { font: italic 20px/2 serif } \
+             input { font-size: 13px; font-family: Arial; font-style: normal; font: inherit }",
+        );
+        let i = t.computed(find(&doc, "input"));
+        assert_eq!((i.font_size, i.font_style), (20.0, FontStyle::Italic));
+        assert_eq!(i.line_height, LineHeight::Number(2.0));
+        assert_eq!(i.font_family, ["serif"]);
+    }
+
+    #[test]
+    fn font_shorthand_supports_and_pseudo() {
+        let css = "@supports (font: 12px serif) { p { color: blue } } \
+                   @supports (font: bold) { p { color: red } }";
+        assert_eq!(font_p(css).color, blue());
+
+        let css = "div { font-size: 10px } \
+                   div::before { content: 'x'; font: bold 2em serif; width: 2em; font-size: 3em }";
+        let (doc, t) = style("<div>x</div>", css);
+        let (b, _) = t.pseudo(find(&doc, "div"), PseudoElement::Before).unwrap();
+        assert_eq!((b.font_weight, b.font_size), (FontWeight(700), 30.0));
+        assert_eq!(b.width, Length::Px(60.0));
+        assert_eq!(b.font_family, ["serif"]);
+    }
+
     #[test]
     fn list_style_type_values() {
         let (doc, t) = style("<ul><li>a</li></ul>", "li { list-style-type: square }");

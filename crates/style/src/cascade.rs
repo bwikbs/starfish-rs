@@ -433,6 +433,12 @@ fn set_custom(
     };
 }
 
+/// Whether `decl` belongs to the cascade's font-size pass (E85-M2: the `font`
+/// shorthand sets the size as well).
+fn sets_font_size(decl: &Declaration) -> bool {
+    matches!(decl.name.as_str(), "font-size" | "font")
+}
+
 /// Apply one cascaded declaration onto `style`, noting in `border_color_set`
 /// whether the border color is explicit. A CSS-wide keyword value (E84-M3) is
 /// not parsed: the property is copied from `parent` (`inherit`), the initial
@@ -711,9 +717,11 @@ pub(crate) fn cascade(
 
     // Pass 1: apply font-size first so `em` on other lengths resolves against
     // this element's own computed font-size (§5.3). `--*` are excluded (already
-    // handled in pass 0).
+    // handled in pass 0). A `font` shorthand (E85-M2) sets the size too, so it
+    // is applied here in cascade order with the `font-size` declarations; pass 2
+    // applies it again in its place for the other longhands, keeping this size.
     let mut border_color_set = false;
-    for m in matched.iter().filter(|m| m.declaration.name == "font-size") {
+    for m in matched.iter().filter(|m| sets_font_size(m.declaration)) {
         apply_cascaded(
             style,
             m.declaration,
@@ -728,6 +736,7 @@ pub(crate) fn cascade(
         .filter(|m| m.declaration.name != "font-size" && !m.declaration.name.starts_with("--"))
     {
         // E24-M3: expand `attr()` against this element before applying.
+        let font_size = style.font_size;
         let sub = substitute_attr_decl(m.declaration, doc, element);
         let decl = sub.as_ref().unwrap_or(m.declaration);
         apply_cascaded(
@@ -738,6 +747,9 @@ pub(crate) fn cascade(
             parent,
             &mut border_color_set,
         );
+        if decl.name == "font" {
+            style.font_size = font_size;
+        }
     }
 
     // currentColor: if no border color was explicitly given, it follows the
@@ -836,7 +848,7 @@ pub(crate) fn cascade_pseudo(
     // the winning (last) `content` declaration.
     let mut content = Content::Normal;
     let mut border_color_set = false;
-    for m in matched.iter().filter(|m| m.declaration.name == "font-size") {
+    for m in matched.iter().filter(|m| sets_font_size(m.declaration)) {
         apply_cascaded(
             &mut style,
             m.declaration,
@@ -853,6 +865,7 @@ pub(crate) fn cascade_pseudo(
         if m.declaration.name == "content" {
             content = resolve_content(doc, element, m.declaration, counters);
         } else {
+            let font_size = style.font_size;
             let sub = substitute_attr_decl(m.declaration, doc, element);
             let decl = sub.as_ref().unwrap_or(m.declaration);
             apply_cascaded(
@@ -863,6 +876,9 @@ pub(crate) fn cascade_pseudo(
                 element_style,
                 &mut border_color_set,
             );
+            if decl.name == "font" {
+                style.font_size = font_size;
+            }
         }
     }
     if !border_color_set {
