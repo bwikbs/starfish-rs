@@ -11,7 +11,8 @@
 
 use starfish_dom::Document;
 use starfish_style::{
-    BorderCollapse, BoxSizing, CaptionSide, ComputedStyle, Display, Length, StyledTree,
+    BorderCollapse, BoxSizing, CaptionSide, ComputedStyle, Display, Length, Position, StyledTree,
+    VerticalAlign,
 };
 
 use crate::block::{layout_block, resolve};
@@ -20,6 +21,7 @@ use crate::cache::{LayoutCache, MeasureKind};
 use crate::dimensions::{Dimensions, EdgeSizes, Rect};
 use crate::float::FloatContext;
 use crate::inline::translate_box;
+use crate::intrinsic::{content_widths, ContentWidths};
 use crate::measure::{ImageSource, TextMeasurer};
 
 /// Access route to a cell box nested under the table tree. `group` is the index
@@ -217,10 +219,17 @@ fn layout_table_inner(
         )
     };
 
-    // Re-pin auto table width to shrink-to-fit (§3.3).
+    // Re-pin auto table width to shrink-to-fit (§3.3); in auto layout a
+    // definite-width table also expands if its column minimums exceed its width
+    // (E89-M4, CSS 2.1 §17.5.2.2).
     let total_col_w: f32 = col_w.iter().sum();
+    let used_table_w = total_col_w + h_space * (cols as f32 + 1.0);
     if !definite_width {
-        b.dimensions.content.width = total_col_w + h_space * (cols as f32 + 1.0);
+        b.dimensions.content.width = used_table_w;
+    } else if self_style.table_layout != starfish_style::TableLayout::Fixed
+        && used_table_w > b.dimensions.content.width
+    {
+        b.dimensions.content.width = used_table_w;
     }
 
     // Column x-offsets (content-relative): outer spacing + interior spacing.
@@ -283,6 +292,31 @@ fn layout_table_inner(
         cell.dimensions.content.height = (cell_h - vbp).max(0.0);
         let cur = cell.dimensions.border_box();
         translate_box(cell, cell_x - cur.x, cell_y - cur.y);
+
+        // E89-M4: align cell contents within the cell's content box height.
+        // shortcut: `baseline` (and inline-only variants) act as `top`; real
+        // row-wide cell baseline alignment is deferred (see ROADMAP-epic89).
+        let target_h = cell.dimensions.content.height;
+        let inner_h = cell_content_height(cell, styled);
+        let slack = (target_h - inner_h).max(0.0);
+        let dy = match c.style.vertical_align {
+            VerticalAlign::Middle => slack * 0.5,
+            VerticalAlign::Bottom => slack,
+            VerticalAlign::Top
+            | VerticalAlign::Baseline
+            | VerticalAlign::Sub
+            | VerticalAlign::Super
+            | VerticalAlign::TextTop
+            | VerticalAlign::TextBottom
+            | VerticalAlign::Length(_) => 0.0,
+        };
+        if dy > 0.0 {
+            for ch in &mut cell.children {
+                if is_cell_flow_child(ch, styled) {
+                    translate_box(ch, 0.0, dy);
+                }
+            }
+        }
     }
 
     // Size the row boxes so their backgrounds/borders paint at the right extent.
@@ -585,8 +619,10 @@ fn span_extent(sizes: &[f32], start: usize, end: usize, space: f32) -> f32 {
     e
 }
 
-/// Size columns (§3.3). Each single-column cell contributes its preferred width;
-/// spanning cells widen narrow columns; then fit to the table width.
+/// Size columns using per-column min/max content widths (E89-M4, CSS 2.1
+/// §17.5.2.2). Single-column cells establish per-column min/max bounds,
+/// spanning cells widen the columns they cover, and the table width is
+/// distributed so every column gets at least its min and grows toward its max.
 #[allow(clippy::too_many_arguments)]
 fn size_columns(
     cells: &[Cell],
@@ -607,51 +643,84 @@ fn size_columns(
     }
     let avail = (table_content_w - h_space * (cols as f32 + 1.0)).max(0.0);
 
-    // Per-column preferred width from single-column cells.
-    let mut pref = vec![0.0f32; cols];
+    // Per-column min/max border-box widths from single-column cells.
+    let mut col_min = vec![0.0f32; cols];
+    let mut col_max = vec![0.0f32; cols];
     for c in cells {
         if c.col_end == c.col_start + 1 {
-            let w = measure_cell_width(c, children, avail, styled, doc, m, images, cache);
-            pref[c.col_start] = pref[c.col_start].max(w);
+            let cw = measure_cell_widths(c, children, avail, styled, doc, m, images, cache);
+            col_min[c.col_start] = col_min[c.col_start].max(cw.min);
+            col_max[c.col_start] = col_max[c.col_start].max(cw.max);
         }
     }
 
-    // E40-M3: a `<col width>` is a per-column minimum/preferred in auto layout —
-    // the column is at least its declared width (content may still widen it).
+    // E40-M3: a `<col width>` is a per-column preferred width in auto layout —
+    // the column prefers at least its declared width (content may still widen it).
     for (j, w) in col_widths.iter().enumerate().take(cols) {
         if let Some(w) = w {
-            pref[j] = pref[j].max(*w);
+            col_max[j] = col_max[j].max(*w);
         }
     }
 
-    // Spanning cells widen the narrow columns they cover (single pass).
-    for c in cells {
-        if c.col_end > c.col_start + 1 {
-            let span = c.col_end - c.col_start;
-            let interior = h_space * (span - 1) as f32;
-            let cur: f32 = pref[c.col_start..c.col_end].iter().sum::<f32>() + interior;
-            let cell_pref = measure_cell_width(c, children, avail, styled, doc, m, images, cache);
-            if cell_pref > cur {
-                let extra = (cell_pref - cur) / span as f32;
-                for w in &mut pref[c.col_start..c.col_end] {
-                    *w += extra;
-                }
+    // Spanning cells widen the columns they cover (shorter spans first so
+    // narrower spans settle before wider ones).
+    let mut spanning: Vec<&Cell> = cells
+        .iter()
+        .filter(|c| c.col_end > c.col_start + 1)
+        .collect();
+    spanning.sort_by_key(|c| c.col_end - c.col_start);
+    for c in spanning {
+        let span = c.col_end - c.col_start;
+        let interior = h_space * (span - 1) as f32;
+        let cw = measure_cell_widths(c, children, avail, styled, doc, m, images, cache);
+
+        let cur_min: f32 = col_min[c.col_start..c.col_end].iter().sum::<f32>() + interior;
+        if cw.min > cur_min {
+            let extra = (cw.min - cur_min) / span as f32;
+            for j in c.col_start..c.col_end {
+                col_min[j] += extra;
+                col_max[j] = col_max[j].max(col_min[j]);
+            }
+        }
+
+        let cur_max: f32 = col_max[c.col_start..c.col_end].iter().sum::<f32>() + interior;
+        if cw.max > cur_max {
+            let extra = (cw.max - cur_max) / span as f32;
+            for j in c.col_start..c.col_end {
+                col_max[j] += extra;
             }
         }
     }
 
-    let sum_pref: f32 = pref.iter().sum();
-    if definite_width {
-        // Distribute to fill the available content width (grow or shrink).
-        if sum_pref <= 0.0 {
-            // No content → equal columns.
-            return vec![avail / cols as f32; cols];
+    let sum_min: f32 = col_min.iter().sum();
+    let sum_max: f32 = col_max.iter().sum();
+
+    if sum_min >= avail {
+        // Table cannot shrink below the sum of column minimums.
+        col_min
+    } else if sum_max <= avail {
+        if definite_width {
+            // Specified width exceeds sum_max: distribute the extra space.
+            if sum_max <= 0.0 {
+                vec![avail / cols as f32; cols]
+            } else {
+                let scale = avail / sum_max;
+                col_max.iter().map(|w| (w * scale).max(0.0)).collect()
+            }
+        } else {
+            // Auto table shrinks to fit its max-content column widths.
+            col_max
         }
-        let scale = avail / sum_pref;
-        pref.iter().map(|w| (w * scale).max(0.0)).collect()
     } else {
-        // Auto table: shrink-to-fit (columns hug their content).
-        pref
+        // sum_min < avail < sum_max: every column gets its min, and the
+        // remainder is distributed proportionally toward each column's max.
+        let rem = avail - sum_min;
+        let diff = sum_max - sum_min;
+        col_min
+            .iter()
+            .zip(col_max.iter())
+            .map(|(&mn, &mx)| mn + rem * ((mx - mn) / diff))
+            .collect()
     }
 }
 
@@ -801,10 +870,11 @@ fn col_attr_width(doc: &Document, node: starfish_style::NodeId) -> Option<f32> {
     raw.parse::<f32>().ok().map(|v| v.max(0.0))
 }
 
-/// Measure a cell's preferred content width (border+padding included). Explicit
-/// `width:Npx` short-circuits.
+/// E89-M4: measure a cell's min- and max-content border-box widths via
+/// `crate::intrinsic::content_widths`, adding horizontal border+padding and
+/// applying any explicit CSS `width: Npx` to the preferred (max) width.
 #[allow(clippy::too_many_arguments)]
-fn measure_cell_width(
+fn measure_cell_widths(
     c: &Cell,
     children: &mut [LayoutBox],
     avail: f32,
@@ -813,64 +883,41 @@ fn measure_cell_width(
     m: &dyn TextMeasurer,
     images: &dyn ImageSource,
     cache: &LayoutCache,
-) -> f32 {
-    let (bp, explicit_w) = {
-        let s = &c.style;
-        let bp = s.border_left_width + s.border_right_width;
-        // padding resolved against avail; auto/px only (percent → against avail).
-        let pl = resolve(&s.padding_left, avail).unwrap_or(0.0);
-        let pr = resolve(&s.padding_right, avail).unwrap_or(0.0);
-        let explicit = match s.width {
-            Length::Px(v) => Some(v.max(0.0)),
-            _ => None,
-        };
-        (bp + pl + pr, explicit)
-    };
-    if let Some(w) = explicit_w {
-        // Content-box: `width:w` is the content width → border-box = w + bp
-        // (byte-identical to pre-E13). Border-box: `width:w` is already the
-        // border-box width → return w (the cell content becomes w - bp inside
-        // `layout_block`).
-        return match c.style.box_sizing {
-            BoxSizing::ContentBox => w + bp,
-            BoxSizing::BorderBox => w,
-        };
-    }
-    let Some(cell) = cell_mut(children, &c.path) else {
-        return bp;
-    };
-    // E12-M1: memoize the layout pass per (cell node, TableCellWidth, inner avail).
-    // Anonymous cell boxes (NodeId is a shared parent ref) bypass the cache.
-    let avail_inner = (avail - bp).max(0.0);
-    let node = match cell.style {
-        BoxStyleRef::Node(id) => Some(id),
+) -> ContentWidths {
+    let s = &c.style;
+    let border_h = s.border_left_width + s.border_right_width;
+    // padding resolved against avail; auto/px only (percent → against avail).
+    let pl = resolve(&s.padding_left, avail).unwrap_or(0.0);
+    let pr = resolve(&s.padding_right, avail).unwrap_or(0.0);
+    let bp = border_h + pl + pr;
+
+    let explicit_bb = match s.width {
+        Length::Px(v) => {
+            let w = v.max(0.0);
+            Some(match s.box_sizing {
+                BoxSizing::ContentBox => w + bp,
+                BoxSizing::BorderBox => w.max(bp),
+            })
+        }
         _ => None,
     };
-    let mut compute = || {
-        let cb = Dimensions {
-            content: Rect {
-                x: 0.0,
-                y: 0.0,
-                width: avail_inner,
-                height: 0.0,
-            },
-            ..Dimensions::default()
-        };
-        let mut floats = FloatContext::default();
-        layout_block(cell, cb, styled, doc, m, images, &mut floats, cache);
-        // Extent from the cell's content origin to its rightmost leaf (grid's
-        // `intrinsic_width` technique): the text's absolute right already includes
-        // the border+padding offset, so measure relative to content.x.
-        let origin = cell.dimensions.content.x;
-        max_content_right(cell)
-            .map(|r| (r - origin).max(0.0))
-            .unwrap_or(cell.dimensions.content.width)
+
+    let Some(cell) = cell_mut(children, &c.path) else {
+        let max = explicit_bb.unwrap_or(bp).max(bp);
+        return ContentWidths { min: bp, max };
     };
-    let content = match node {
-        Some(node) => cache.measure(node, MeasureKind::TableCellWidth, avail_inner, compute),
-        None => compute(),
-    };
-    content + bp
+
+    // E89-M4: probe a clone so `content_widths`'s width-0 pass does not leave
+    // soft-wrapped `LineBox`es on the live cell box (re-collecting stale lines
+    // drops inter-word spaces and inline-box edges across line breaks).
+    let mut probe = cell.clone();
+    let cw = content_widths(&mut probe, styled, doc, m, images, cache);
+    let min = cw.min + bp;
+    let mut max = (cw.max + bp).max(min);
+    if let Some(w) = explicit_bb {
+        max = max.max(w);
+    }
+    ContentWidths { min, max }
 }
 
 /// Size rows (§3.5). Each single-row cell's outer height contributes; rowspan
@@ -979,30 +1026,32 @@ fn measure_cell_outer_height(
     }
 }
 
-/// Rightmost edge of any leaf content (text/image/inline-block) in a subtree.
-fn max_content_right(b: &LayoutBox) -> Option<f32> {
-    let mut right: Option<f32> = None;
-    if matches!(
-        b.kind,
-        BoxKind::TextRun
-            | BoxKind::Image
-            | BoxKind::Svg
-            | BoxKind::InlineBlock
-            | BoxKind::FormControl
-            | BoxKind::Media
-            | BoxKind::Canvas
-            | BoxKind::Embed // E61-M2
-            | BoxKind::InlineBox // E88-M3: a fragment's end edge
-    ) {
-        let mb = b.dimensions.margin_box();
-        right = Some(mb.x + mb.width);
+/// E89-M4: whether a child of a table cell participates in cell vertical
+/// alignment (everything except absolutely/fixed positioned boxes).
+fn is_cell_flow_child(b: &LayoutBox, styled: &StyledTree) -> bool {
+    if b.kind == BoxKind::LineBox {
+        return true;
     }
-    for c in &b.children {
-        if let Some(r) = max_content_right(c) {
-            right = Some(right.map_or(r, |cur: f32| cur.max(r)));
+    !matches!(
+        style_of(styled, b).position,
+        Position::Absolute | Position::Fixed
+    )
+}
+
+/// E89-M4: natural height of a laid-out cell's flow children, measured from
+/// the cell's content top edge. Used instead of `cell.dimensions.content.height`
+/// so an explicit cell `height` still vertically aligns shorter contents.
+fn cell_content_height(cell: &LayoutBox, styled: &StyledTree) -> f32 {
+    let origin_y = cell.dimensions.content.y;
+    let mut bottom = origin_y;
+    for ch in &cell.children {
+        if !is_cell_flow_child(ch, styled) {
+            continue;
         }
+        let mb = ch.dimensions.margin_box();
+        bottom = bottom.max(mb.y + mb.height);
     }
-    right
+    (bottom - origin_y).max(0.0)
 }
 
 /// Resolve a cell path to a mutable cell box in the taken children tree.
@@ -1036,5 +1085,209 @@ fn row_ref<'a>(children: &'a [LayoutBox], path: &RowPath) -> Option<&'a LayoutBo
         (Some(gi), Some(ri)) => children.get(gi)?.children.get(ri),
         (None, Some(ri)) => children.get(ri),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod e89_tests {
+    use crate::boxtree::{BoxKind, BoxStyleRef, LayoutBox};
+    use crate::layout;
+    use crate::measure::{NoImages, TextMeasurer};
+    use starfish_css::parse_stylesheet;
+    use starfish_dom::{Document, NodeId};
+    use starfish_html::parse;
+    use starfish_style::style_tree;
+
+    /// 10 px per character.
+    struct Fixed;
+    impl TextMeasurer for Fixed {
+        fn measure(&self, text: &str, _font: &crate::FontQuery) -> f32 {
+            text.chars().count() as f32 * 10.0
+        }
+    }
+
+    fn find_id(doc: &Document, id: &str) -> NodeId {
+        let mut stack = vec![doc.root()];
+        while let Some(n) = stack.pop() {
+            if doc.get_attribute(n, "id") == Some(id) {
+                return n;
+            }
+            stack.extend(doc.children(n));
+        }
+        panic!("id={id} not found");
+    }
+
+    fn box_for<'a>(b: &'a LayoutBox, id: NodeId) -> Option<&'a LayoutBox> {
+        if b.style == BoxStyleRef::Node(id) && b.kind != BoxKind::LineBox {
+            return Some(b);
+        }
+        b.children.iter().find_map(|c| box_for(c, id))
+    }
+
+    fn run_layout(html: &str, css: &str, width: f32) -> (Document, LayoutBox) {
+        let doc = parse(html);
+        let styled = style_tree(&doc, &[parse_stylesheet(css)]);
+        let root = layout(&doc, &styled, width, &Fixed, &NoImages);
+        (doc, root)
+    }
+
+    #[test]
+    fn hn_row_structure_places_title_column_at_right_x() {
+        // Hacker News row structure: rank cell, vote cell holding a 10px div
+        // inside <center><a>, title cell, and a following row with an empty
+        // colspan=2 cell + subtext cell.
+        let html = "<html><body><table>\
+            <tr>\
+              <td id='rank'>1.</td>\
+              <td id='vote'><center><a href='#'><div style='width:10px;height:10px'></div></a></center></td>\
+              <td id='title'>Story title here</td>\
+            </tr>\
+            <tr>\
+              <td id='spacer' colspan='2'></td>\
+              <td id='subtext'>53 points by someone</td>\
+            </tr>\
+            </table></body></html>";
+        let css = "body{margin:0} table{margin:0;border-spacing:0} td{padding:0;border:0}";
+        let (doc, root) = run_layout(html, css, 800.0);
+
+        let rank = box_for(&root, find_id(&doc, "rank"))
+            .unwrap()
+            .dimensions
+            .border_box();
+        let vote = box_for(&root, find_id(&doc, "vote"))
+            .unwrap()
+            .dimensions
+            .border_box();
+        let title = box_for(&root, find_id(&doc, "title"))
+            .unwrap()
+            .dimensions
+            .border_box();
+        let spacer = box_for(&root, find_id(&doc, "spacer"))
+            .unwrap()
+            .dimensions
+            .border_box();
+        let subtext = box_for(&root, find_id(&doc, "subtext"))
+            .unwrap()
+            .dimensions
+            .border_box();
+
+        // "1." = 20px; the vote cell does not expand to the 800px available
+        // width (block-inside-inline `<a><div>` is currently dropped by
+        // inline.rs so vote.width is 0px, or 10px once supported), so the
+        // title and subtext columns start right after rank + vote, not off-screen.
+        assert_eq!(rank.width, 20.0);
+        assert!(vote.width <= 10.0, "vote cell ate table: {}", vote.width);
+        assert_eq!(title.x, rank.width + vote.width);
+        assert_eq!(spacer.width, rank.width + vote.width);
+        assert_eq!(subtext.x, rank.width + vote.width);
+        // "53 points by someone" = 20 chars = 200px.
+        assert_eq!(title.width, 200.0);
+    }
+
+    #[test]
+    fn empty_and_block_only_cells_measure_tight() {
+        let html = "<html><body><table>\
+            <tr>\
+              <td id='empty'></td>\
+              <td id='blk'><div style='width:10px;height:10px'></div></td>\
+              <td id='txt'>hi</td>\
+            </tr>\
+            </table></body></html>";
+        let css = "body{margin:0} table{margin:0;border-spacing:0} \
+                   #empty{padding:0;border:0} \
+                   #blk{padding:4px;border:1px solid black} \
+                   #txt{padding:0;border:0}";
+        let (doc, root) = run_layout(html, css, 800.0);
+
+        let empty = box_for(&root, find_id(&doc, "empty"))
+            .unwrap()
+            .dimensions
+            .border_box();
+        let blk = box_for(&root, find_id(&doc, "blk"))
+            .unwrap()
+            .dimensions
+            .border_box();
+        let txt = box_for(&root, find_id(&doc, "txt"))
+            .unwrap()
+            .dimensions
+            .border_box();
+
+        assert_eq!(empty.width, 0.0);
+        // 10px block + 8px horizontal padding + 2px horizontal border = 20px.
+        assert_eq!(blk.width, 20.0);
+        assert_eq!(txt.x, 20.0);
+        assert_eq!(txt.width, 20.0);
+    }
+
+    #[test]
+    fn auto_table_distributes_between_min_and_max() {
+        // Col 0: "1." (min=20, max=20). Col 1: "aa bb cc dd ee" (min=20, max=140).
+        // Available width 100 sits between sum_min (40) and sum_max (160):
+        // col 0 has no growth room and stays 20; col 1 absorbs the remaining 80.
+        let html = "<html><body><table>\
+            <tr><td id='a'>1.</td><td id='b'>aa bb cc dd ee</td></tr>\
+            </table></body></html>";
+        let css = "body{margin:0} table{margin:0;border-spacing:0} td{padding:0;border:0}";
+        let (doc, root) = run_layout(html, css, 100.0);
+
+        let a = box_for(&root, find_id(&doc, "a"))
+            .unwrap()
+            .dimensions
+            .border_box();
+        let b = box_for(&root, find_id(&doc, "b"))
+            .unwrap()
+            .dimensions
+            .border_box();
+
+        assert_eq!(a.width, 20.0);
+        assert_eq!(b.x, 20.0);
+        assert_eq!(b.width, 80.0);
+    }
+
+    #[test]
+    fn cell_vertical_align_top_middle_bottom() {
+        let html = "<html><body><table>\
+            <tr>\
+              <td id='tall'>tall</td>\
+              <td id='def'>mid</td>\
+              <td id='top'>top</td>\
+              <td id='bot'>bot</td>\
+              <td id='base'>base</td>\
+            </tr>\
+            </table></body></html>";
+        let css = "body{margin:0} table{margin:0;border-spacing:0} \
+                   td{padding:0;border:0;line-height:20px} \
+                   #tall{line-height:100px} \
+                   #top{vertical-align:top} \
+                   #bot{vertical-align:bottom} \
+                   #base{vertical-align:baseline}";
+        let (doc, root) = run_layout(html, css, 800.0);
+
+        let line_y = |id: &str| {
+            let cell = box_for(&root, find_id(&doc, id)).unwrap();
+            cell.children[0].dimensions.content.y
+        };
+
+        // Row height is 100px; each short cell's line is 20px tall.
+        // UA default on tr/td is vertical-align: middle → (100 - 20) / 2 = 40.
+        assert_eq!(line_y("def"), 40.0);
+        assert_eq!(line_y("top"), 0.0);
+        assert_eq!(line_y("bot"), 80.0);
+        // Shortcut: baseline acts as top.
+        assert_eq!(line_y("base"), 0.0);
+    }
+
+    #[test]
+    fn cell_vertical_align_with_explicit_height_and_padding() {
+        let html = "<html><body><table>\
+            <tr><td id='c'>hi</td></tr>\
+            </table></body></html>";
+        let css = "body{margin:0} table{margin:0;border-spacing:0} \
+                   td{padding:10px;border:0;height:100px;line-height:20px;vertical-align:middle}";
+        let (doc, root) = run_layout(html, css, 800.0);
+
+        let cell = box_for(&root, find_id(&doc, "c")).unwrap();
+        // Content box starts at y=10 (padding-top), height=100; 20px line centered at 10 + 40 = 50.
+        assert_eq!(cell.children[0].dimensions.content.y, 50.0);
     }
 }
