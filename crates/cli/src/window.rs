@@ -4,7 +4,7 @@
 //! window shows the slice at the current scroll offset.
 
 use minifb::{CursorStyle, Key, KeyRepeat, MouseButton, MouseMode, Window, WindowOptions};
-use starfish_paint::{PageInfo, Pixmap, Rect, Url};
+use starfish_paint::{Interaction, NodeId, PageInfo, Pixmap, Rect, Url};
 use std::time::Instant;
 
 /// Pixels scrolled per arrow-key press / wheel notch.
@@ -61,6 +61,14 @@ pub fn link_at(links: &[(Rect, Url)], x: f32, y: f32) -> Option<&Url> {
         .map(|(_, u)| u)
 }
 
+/// The innermost element under page-space point (`x`, `y`), if any: `hit` is
+/// in tree order, so the last containing box wins.
+pub fn node_at(hit: &[(Rect, NodeId)], x: f32, y: f32) -> Option<NodeId> {
+    hit.iter()
+        .rfind(|(r, _)| x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height)
+        .map(|&(_, n)| n)
+}
+
 /// Page-space y of the fragment target: the first anchor named `fragment`,
 /// else the top of the page for an empty fragment or `top`; `None` if unknown.
 // shortcut: the fragment is matched as written (no percent-decoding); decode
@@ -92,19 +100,33 @@ pub fn drag_scroll(mouse_y: f32, grab_offset: f32, page_h: u32, win_h: usize) ->
     (mouse_y - grab_offset).clamp(0.0, track) * (page_h as usize - win_h) as f32 / track
 }
 
+/// What the shell needs from a loaded document.
+pub trait Doc {
+    /// Paint for a viewport width at a number of seconds since the load.
+    fn render(&self, width: f32, seconds: f32) -> (Pixmap, PageInfo);
+    fn set_interaction(&mut self, i: Interaction);
+    fn focusable_ancestor(&self, node: NodeId) -> Option<NodeId>;
+    fn fragment_target(&self, fragment: &str) -> Option<NodeId>;
+}
+
 /// Open a window on `start` and browse until it is closed (or Esc is pressed).
-/// `load` fetches a document; `render` paints it for a viewport width at a
-/// number of seconds since it was loaded. Clicking a link navigates (a
-/// fragment of the current document just scrolls), F5 reloads, Alt+Left /
-/// Alt+Right go back / forward, and the scrollbar thumb can be dragged.
-pub fn run<D>(
+/// `load` fetches a document. Clicking a link navigates (a fragment of the
+/// current document just scrolls), F5 reloads, Alt+Left / Alt+Right go back /
+/// forward, and the scrollbar thumb can be dragged. The document is told which
+/// elements are hovered / pressed / focused / the fragment target (E77-M3).
+pub fn run<D: Doc>(
     start: Url,
     width: usize,
     height: usize,
     mut load: impl FnMut(&Url) -> Result<D, String>,
-    mut render: impl FnMut(&D, f32, f32) -> (Pixmap, PageInfo),
 ) -> Result<(), String> {
     let mut doc = load(&start)?;
+    // `state` is what the input says, `applied` what the document was told.
+    let mut state = Interaction {
+        target: doc.fragment_target(start.fragment().unwrap_or("")),
+        ..Interaction::default()
+    };
+    let mut applied = Interaction::default();
     let opts = WindowOptions {
         resize: true,
         ..WindowOptions::default()
@@ -154,6 +176,18 @@ pub fn run<D>(
                 }
             }
         }
+        // The hit boxes come from the previous render, so hover lags a frame.
+        state.hover = match (drag, mouse) {
+            (None, Some((x, y))) => node_at(&info.hit, x, y + scroll),
+            _ => None,
+        };
+        if !down {
+            state.active = None;
+        } else if clicked && drag.is_none() {
+            state.active = state.hover;
+            // A click on nothing focusable clears the focus.
+            state.focus = state.hover.and_then(|n| doc.focusable_ancestor(n));
+        }
         let alt = window.is_key_down(Key::LeftAlt) || window.is_key_down(Key::RightAlt);
         let back = alt && window.is_key_pressed(Key::Left, KeyRepeat::No) && cur > 0;
         let forward =
@@ -185,6 +219,10 @@ pub fn run<D>(
                         loaded = Instant::now();
                         scroll = 0.0;
                         rendered_w = 0;
+                        // The old document's nodes mean nothing in the new one.
+                        info.hit.clear();
+                        state = Interaction::default();
+                        applied = state;
                     }
                     jump = Some(url.fragment().unwrap_or("").to_string());
                     if let Some(i) = idx {
@@ -194,6 +232,7 @@ pub fn run<D>(
                         history.push(url);
                         cur += 1;
                     }
+                    state.target = doc.fragment_target(history[cur].fragment().unwrap_or(""));
                 }
                 // A broken link keeps the current page.
                 Err(e) => eprintln!("starfish: {e}"),
@@ -203,8 +242,16 @@ pub fn run<D>(
         // shortcut: a width change or animation frame redoes style → layout →
         // paint for the whole page synchronously; upgrade to incremental
         // relayout/repaint (+ resize debounce) when it lags.
-        if w != rendered_w || info.animated {
-            (page, info) = render(&doc, w as f32, loaded.elapsed().as_secs_f32());
+        // shortcut: every hover/active/focus/target change also re-renders the
+        // whole page; upgrade to re-rendering only when a rule depends on the
+        // changed state (or to incremental restyle).
+        let restyle = state != applied;
+        if restyle {
+            doc.set_interaction(state);
+            applied = state;
+        }
+        if w != rendered_w || info.animated || restyle {
+            (page, info) = doc.render(w as f32, loaded.elapsed().as_secs_f32());
             if rendered_w == 0 {
                 let url = history[cur].as_str();
                 window.set_title(&format!(
@@ -298,6 +345,37 @@ mod tests {
         assert_eq!(link_at(&links, 5.0, 15.0), None);
         // Page-space y: a click at window y=5 scrolled by 900 hits the 2nd link.
         assert_eq!(link_at(&links, 20.0, 5.0 + 900.0), Some(&links[1].1));
+    }
+
+    #[test]
+    fn node_hit_test() {
+        let rect = |x, y, width, height| Rect {
+            x,
+            y,
+            width,
+            height,
+        };
+        let n = NodeId::from_index;
+        // body ⊃ div ⊃ span, then a sibling box below.
+        let hit = [
+            (rect(0.0, 0.0, 100.0, 100.0), n(1)),
+            (rect(10.0, 10.0, 50.0, 50.0), n(2)),
+            (rect(20.0, 20.0, 10.0, 10.0), n(3)),
+            (rect(0.0, 200.0, 100.0, 20.0), n(4)),
+        ];
+        // Innermost containing box wins.
+        assert_eq!(node_at(&hit, 25.0, 25.0), Some(n(3)));
+        assert_eq!(node_at(&hit, 15.0, 15.0), Some(n(2)));
+        assert_eq!(node_at(&hit, 5.0, 5.0), Some(n(1)));
+        assert_eq!(node_at(&hit, 50.0, 210.0), Some(n(4)));
+        // Left/top edges are inclusive, right/bottom exclusive.
+        assert_eq!(node_at(&hit, 20.0, 20.0), Some(n(3)));
+        assert_eq!(node_at(&hit, 30.0, 25.0), Some(n(2)));
+        assert_eq!(node_at(&hit, 25.0, 30.0), Some(n(2)));
+        assert_eq!(node_at(&hit, 100.0, 50.0), None);
+        // Outside every box.
+        assert_eq!(node_at(&hit, 50.0, 150.0), None);
+        assert_eq!(node_at(&[], 0.0, 0.0), None);
     }
 
     #[test]

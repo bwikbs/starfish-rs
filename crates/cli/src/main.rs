@@ -7,7 +7,7 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use starfish_net::{base_url_from_input, CachingLoader, LoadError, ResourceLoader, RouterLoader};
-use starfish_paint::{Page, Url};
+use starfish_paint::{Interaction, NodeId, Page, PageInfo, Pixmap, Url};
 
 fn main() -> ExitCode {
     match run(std::env::args().skip(1).collect()) {
@@ -166,15 +166,38 @@ fn run(args: Vec<String>) -> Result<(), String> {
         let html = String::from_utf8_lossy(&res.bytes);
         Ok(Page::load(&html, base, width as f32, loader, prefs))
     };
-    let render = |p: &Page, w: f32, seconds: f32| p.render(w, at_seconds + seconds);
     let Some(output) = output else {
-        return window::run(base, width as usize, height, load, render);
+        return window::run(base, width as usize, height, |url| {
+            load(url).map(|page| WindowDoc { page, at_seconds })
+        });
     };
-    let pixmap = render(&load(&base)?, width as f32, 0.0).0;
+    let pixmap = load(&base)?.render(width as f32, at_seconds).0;
     pixmap
         .save_png(&output)
         .map_err(|e| format!("writing {output}: {e}"))?;
 
     println!("wrote {output} ({}x{})", pixmap.width(), pixmap.height());
     Ok(())
+}
+
+/// A loaded page as the window shell sees it; `at_seconds` (`--at`) offsets
+/// its animation clock.
+struct WindowDoc {
+    page: Page<'static>,
+    at_seconds: f32,
+}
+
+impl window::Doc for WindowDoc {
+    fn render(&self, width: f32, seconds: f32) -> (Pixmap, PageInfo) {
+        self.page.render(width, self.at_seconds + seconds)
+    }
+    fn set_interaction(&mut self, i: Interaction) {
+        self.page.set_interaction(i);
+    }
+    fn focusable_ancestor(&self, node: NodeId) -> Option<NodeId> {
+        self.page.focusable_ancestor(node)
+    }
+    fn fragment_target(&self, fragment: &str) -> Option<NodeId> {
+        self.page.fragment_target(fragment)
+    }
 }
