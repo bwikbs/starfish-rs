@@ -37,6 +37,22 @@ const NOTO_ARABIC: &[u8] = include_bytes!("../assets/NotoSansArabic-Regular.ttf"
 // script to recover to (conjuncts + reordering). Family "Noto Sans Devanagari".
 const NOTO_DEVANAGARI: &[u8] = include_bytes!("../assets/NotoSansDevanagari-Regular.ttf");
 
+// E87-M3: installed families tried first for a char no vendored face has
+// (CJK, which nothing vendored covers); every other installed face follows.
+const SYSTEM_FALLBACK_FAMILIES: &[&str] = &[
+    "Noto Sans CJK KR",
+    "Noto Sans CJK JP",
+    "Noto Sans CJK SC",
+    "Noto Sans CJK TC",
+    "Noto Serif CJK KR",
+    "Noto Serif CJK JP",
+    "Noto Serif CJK SC",
+    "Noto Serif CJK TC",
+    "NanumGothic",
+    "Droid Sans Fallback",
+    "WenQuanYi Micro Hei",
+];
+
 /// Cache key for `shape()` (E11-M1): everything that determines the shaped output.
 /// The full family LIST is kept (not just the resolved primary id) because font
 /// fallback (E10-M3) walks the whole list, so two lists resolving to the same
@@ -145,6 +161,13 @@ pub struct FontDb {
     /// (single-threaded render, &self API). Lives for one render (FontDb is built
     /// per render_document call), so it needs no eviction.
     shape_cache: RefCell<HashMap<ShapeKey, Rc<[ShapedGlyph]>>>,
+    /// E87-M3: every installed face, regular faces first then by PostScript
+    /// name (machine-independent order) — the tail after the vendored chain.
+    /// Empty for `vendored_only()`, which therefore never falls back to them.
+    system_faces: Vec<ID>,
+    /// E87-M3: per (char, weight, style), the installed face that covers it
+    /// (or `None`), so a page full of CJK scans the system faces once per char.
+    system_fallback_cache: RefCell<HashMap<(char, u16, FontStyle), Option<ID>>>,
 }
 
 impl FontDb {
@@ -153,12 +176,22 @@ impl FontDb {
     pub fn new() -> FontDb {
         let mut db = Database::new();
         db.load_system_fonts();
-        Self::finish(db)
+        // Everything loaded so far is an installed face.
+        let mut system: Vec<&FaceInfo> = db.faces().collect();
+        system.sort_by_key(|f| {
+            (
+                f.style != FdbStyle::Normal,
+                f.weight.0.abs_diff(400),
+                f.post_script_name.clone(),
+            )
+        });
+        let system = system.iter().map(|f| f.id).collect();
+        Self::finish(db, system)
     }
 
     /// Deterministic DB for tests/golden: ONLY the vendored faces.
     pub fn vendored_only() -> FontDb {
-        Self::finish(Database::new())
+        Self::finish(Database::new(), Vec::new())
     }
 
     /// BACK-COMPAT shim so existing call sites (`FontDb::load()`) keep compiling.
@@ -168,7 +201,7 @@ impl FontDb {
         Ok(FontDb::new())
     }
 
-    fn finish(mut db: Database) -> FontDb {
+    fn finish(mut db: Database, system_faces: Vec<ID>) -> FontDb {
         // Always register the vendored faces (load_font_data owns the Vec).
         for bytes in [
             DEJAVU_SANS,
@@ -228,6 +261,8 @@ impl FontDb {
             default_id,
             fallback_chain,
             shape_cache: RefCell::new(HashMap::new()),
+            system_faces,
+            system_fallback_cache: RefCell::new(HashMap::new()),
         }
     }
 
@@ -485,9 +520,10 @@ impl FontDb {
 
     /// E10-M3: pick a fallback face for the missing slice `slice`. Candidates are
     /// the author family-list (each family resolved on its own) followed by the
-    /// vendored `fallback_chain` tail. Returns the first candidate NOT already
-    /// tried whose face has a glyph for the slice's FIRST char (a cheap, stable
-    /// coverage proxy). `None` if nothing new covers it.
+    /// vendored `fallback_chain` tail, then an installed face (E87-M3). Returns
+    /// the first candidate NOT already tried whose face has a glyph for the
+    /// slice's FIRST char (a cheap, stable coverage proxy). `None` if nothing
+    /// new covers it.
     fn resolve_fallback(&self, slice: &str, q: &FontQuery, already_tried: &[ID]) -> Option<ID> {
         let first = slice.chars().next()?;
         let candidates = q
@@ -508,7 +544,64 @@ impl FontDb {
                 return Some(id);
             }
         }
-        None
+        // E87-M3: nothing vendored has it → an installed face that does.
+        self.system_fallback(first, q)
+            .filter(|id| !already_tried.contains(id))
+    }
+
+    /// E87-M3: the installed face covering `c` — the preferred families (with
+    /// the requested weight/style, so bold CJK stays bold where the family has
+    /// a bold face), then every installed face in `system_faces` order. Cached
+    /// per (char, weight, style), misses included.
+    /// shortcut: the any-face tail ignores weight/style (regular faces sort
+    /// first); upgrade if real pages need bold/italic from non-preferred faces.
+    /// shortcut: fontdue parses every glyph of a face up front (~0.5 s and
+    /// ~340 MB per Noto CJK face, release); upgrade to lazy per-glyph
+    /// rasterization if CJK pages are too slow or memory-bound.
+    fn system_fallback(&self, c: char, q: &FontQuery) -> Option<ID> {
+        if self.system_faces.is_empty() {
+            return None; // vendored_only(): unchanged
+        }
+        let key = (c, q.weight.0, q.style);
+        if let Some(&hit) = self.system_fallback_cache.borrow().get(&key) {
+            return hit;
+        }
+        let style = match q.style {
+            FontStyle::Normal => FdbStyle::Normal,
+            FontStyle::Italic => FdbStyle::Italic,
+            FontStyle::Oblique => FdbStyle::Oblique,
+        };
+        let preferred = SYSTEM_FALLBACK_FAMILIES.iter().filter_map(|fam| {
+            self.db.query(&Query {
+                families: &[Family::Name(fam)],
+                weight: FdbWeight(q.weight.0),
+                stretch: Default::default(),
+                style,
+            })
+        });
+        let found = preferred
+            .chain(self.system_faces.iter().copied())
+            .find(|&id| self.system_face_covers(id, c));
+        self.system_fallback_cache.borrow_mut().insert(key, found);
+        found
+    }
+
+    /// E87-M3: whether installed face `id` can draw `c`. A cheap ttf-parser
+    /// cmap check first so scanning every installed face never fontdue-parses
+    /// them all; faces without glyf/CFF outlines (colour-bitmap emoji) can't be
+    /// rasterized, so they don't count. The fontdue check confirms the face
+    /// parses for painting (a failed parse yields the default face, which
+    /// lacks `c`), keeping measure == paint.
+    /// shortcut: CFF2-only (variable CFF) faces are skipped; upgrade if one is
+    /// the only face covering a script.
+    fn system_face_covers(&self, id: ID, c: char) -> bool {
+        let cmap_hit = self.db.with_face_data(id, |bytes, index| {
+            rustybuzz::ttf_parser::Face::parse(bytes, index).is_ok_and(|f| {
+                (f.tables().glyf.is_some() || f.tables().cff.is_some())
+                    && f.glyph_index(c).is_some()
+            })
+        });
+        cmap_hit == Some(true) && self.face_by_id(id).has_glyph(c)
     }
 
     /// E10-M3: reshape `text[start..end]` with face `id`, rebasing each glyph's
@@ -1941,5 +2034,62 @@ mod tests {
             1,
             "shaped exactly once across measure+remeasure+paint"
         );
+    }
+
+    // --- E87-M3: system font fallback ---
+
+    const CJK: &str = "한국어 日本語 中文";
+
+    #[test]
+    fn system_fallback_shapes_cjk() {
+        let f = FontDb::new();
+        // Skip unless some installed face covers all three scripts (checked
+        // without the code under test).
+        let installed = f.db.faces().any(|fi| {
+            f.db.with_face_data(fi.id, |b, i| {
+                rustybuzz::ttf_parser::Face::parse(b, i)
+                    .is_ok_and(|p| "한日中".chars().all(|c| p.glyph_index(c).is_some()))
+            }) == Some(true)
+        });
+        if !installed {
+            eprintln!("note: no installed CJK font; skipping system_fallback_shapes_cjk");
+            return;
+        }
+        let sans = fam(&["sans-serif"]);
+        let query = q(&sans, FontStyle::Normal, 400, 16.0);
+        let shaped = f.shape(CJK, &query);
+        assert!(
+            shaped.iter().all(|g| g.glyph_id != 0),
+            "no .notdef with a CJK system font installed"
+        );
+        // Painting reads the face shaping picked (a .ttc face at its index):
+        // the glyph rasterizes with ink.
+        let g = shaped[0];
+        assert!(!f.fallback_chain.contains(&g.face), "an installed face");
+        let bm = f.rasterize_indexed_glyph(g.face, g.glyph_id, &query);
+        assert!(bm.coverage.iter().any(|&c| c > 0), "CJK glyph has ink");
+        assert_eq!(f.face_by_id(g.face).lookup_glyph_index('한'), g.glyph_id);
+        // Bold stays bold when the fallback family has a bold face.
+        let bold = f.shape("한", &q(&sans, FontStyle::Normal, 700, 16.0));
+        assert_ne!(bold[0].face, g.face, "bold picks another face");
+        // Answers are cached per char, misses included.
+        assert_eq!(f.system_fallback('\u{10FFFD}', &query), None);
+        assert!(f.system_fallback_cache.borrow().contains_key(&(
+            '\u{10FFFD}',
+            400,
+            FontStyle::Normal
+        )));
+    }
+
+    #[test]
+    fn vendored_only_cjk_stays_tofu() {
+        // vendored_only() never reaches installed fonts: every CJK char stays
+        // .notdef from the primary face, exactly as before E87-M3.
+        let f = db();
+        let sans = fam(&["sans-serif"]);
+        let shaped = f.shape(CJK, &q(&sans, FontStyle::Normal, 400, 16.0));
+        assert_eq!(shaped.iter().filter(|g| g.glyph_id == 0).count(), 8);
+        assert!(shaped.iter().all(|g| g.face == f.default_id));
+        assert!(f.system_fallback_cache.borrow().is_empty());
     }
 }
