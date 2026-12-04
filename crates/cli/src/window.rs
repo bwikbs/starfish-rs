@@ -100,6 +100,42 @@ pub fn drag_scroll(mouse_y: f32, grab_offset: f32, page_h: u32, win_h: usize) ->
     (mouse_y - grab_offset).clamp(0.0, track) * (page_h as usize - win_h) as f32 / track
 }
 
+/// Scroll offset that brings a box at page-space `rect_y`, `rect_h` tall, into
+/// the window: unchanged when it is fully visible, top-aligned when it starts
+/// above (or is taller than the window), bottom-aligned when it ends below.
+pub fn scroll_into_view(scroll: f32, rect_y: f32, rect_h: f32, win_h: usize) -> f32 {
+    let bottom = rect_y + rect_h - win_h as f32;
+    if rect_y < scroll {
+        rect_y
+    } else if bottom > scroll {
+        bottom.min(rect_y)
+    } else {
+        scroll
+    }
+}
+
+/// The first box of `node` in `hit`, if it was rendered.
+fn box_of(hit: &[(Rect, NodeId)], node: NodeId) -> Option<Rect> {
+    hit.iter().find(|(_, n)| *n == node).map(|&(r, _)| r)
+}
+
+/// The URL of the link element `node`, if it is one.
+// shortcut: matched by geometry (the first link rect overlapping the node's
+// first box), so a focusable non-link wrapping a link counts as that link;
+// have `PageInfo::links` carry the element when that matters.
+pub fn link_of(info: &PageInfo, node: NodeId) -> Option<&Url> {
+    let b = box_of(&info.hit, node)?;
+    info.links
+        .iter()
+        .find(|(r, _)| {
+            r.x < b.x + b.width
+                && b.x < r.x + r.width
+                && r.y < b.y + b.height
+                && b.y < r.y + r.height
+        })
+        .map(|(_, u)| u)
+}
+
 /// What the shell needs from a loaded document.
 pub trait Doc {
     /// Paint for a viewport width at a number of seconds since the load.
@@ -108,6 +144,8 @@ pub trait Doc {
     fn set_interaction(&mut self, i: Interaction) -> bool;
     fn focusable_ancestor(&self, node: NodeId) -> Option<NodeId>;
     fn fragment_target(&self, fragment: &str) -> Option<NodeId>;
+    /// The element Tab (Shift+Tab when `reverse`) moves focus to from `current`.
+    fn next_focusable(&self, current: Option<NodeId>, reverse: bool) -> Option<NodeId>;
 }
 
 /// Open a window on `start` and browse until it is closed (or Esc is pressed).
@@ -115,6 +153,7 @@ pub trait Doc {
 /// current document just scrolls), F5 reloads, Alt+Left / Alt+Right go back /
 /// forward, and the scrollbar thumb can be dragged. The document is told which
 /// elements are hovered / pressed / focused / the fragment target (E77-M3).
+/// Tab / Shift+Tab move the focus and Enter follows a focused link (E78-M2).
 pub fn run<D: Doc>(
     start: Url,
     width: usize,
@@ -190,6 +229,26 @@ pub fn run<D: Doc>(
             state.focus = state.hover.and_then(|n| doc.focusable_ancestor(n));
         }
         let alt = window.is_key_down(Key::LeftAlt) || window.is_key_down(Key::RightAlt);
+        // Not with Alt: Alt+Tab belongs to the window manager.
+        if !alt && window.is_key_pressed(Key::Tab, KeyRepeat::Yes) {
+            let reverse = window.is_key_down(Key::LeftShift) || window.is_key_down(Key::RightShift);
+            // Candidates without a box in the last render are not rendered:
+            // skip them, giving up once the order comes back around.
+            let first = doc.next_focusable(state.focus, reverse);
+            let mut next = first;
+            while let Some(n) = next {
+                if let Some(r) = box_of(&info.hit, n) {
+                    state.focus = next;
+                    scroll = scroll_into_view(scroll, r.y, r.height, h);
+                    break;
+                }
+                next = doc
+                    .next_focusable(next, reverse)
+                    .filter(|&n| Some(n) != first);
+            }
+        }
+        let enter = window.is_key_pressed(Key::Enter, KeyRepeat::No)
+            || window.is_key_pressed(Key::NumPadEnter, KeyRepeat::No);
         let back = alt && window.is_key_pressed(Key::Left, KeyRepeat::No) && cur > 0;
         let forward =
             alt && window.is_key_pressed(Key::Right, KeyRepeat::No) && cur + 1 < history.len();
@@ -204,6 +263,10 @@ pub fn run<D: Doc>(
             Some((history[cur].clone(), Some(cur)))
         } else if clicked && drag.is_none() {
             hover.map(|u| (u.clone(), None))
+        } else if enter {
+            // Enter on a focused link is a click on it.
+            let link = state.focus.and_then(|n| link_of(&info, n));
+            link.map(|u| (u.clone(), None))
         } else {
             None
         };
@@ -409,6 +472,40 @@ mod tests {
         assert_eq!(anchor_y(&anchors, ""), Some(0.0));
         assert_eq!(anchor_y(&anchors[..2], "top"), Some(0.0));
         assert_eq!(anchor_y(&anchors, "nope"), None);
+    }
+
+    #[test]
+    fn scroll_into_view_cases() {
+        // Fully visible (edges included) → unchanged.
+        assert_eq!(scroll_into_view(100.0, 100.0, 20.0, 600), 100.0);
+        assert_eq!(scroll_into_view(100.0, 680.0, 20.0, 600), 100.0);
+        // Starts above → top-aligned.
+        assert_eq!(scroll_into_view(100.0, 90.0, 20.0, 600), 90.0);
+        // Ends below → bottom-aligned.
+        assert_eq!(scroll_into_view(100.0, 690.0, 20.0, 600), 110.0);
+        // Taller than the window → top-aligned, from either side.
+        assert_eq!(scroll_into_view(0.0, 300.0, 900.0, 600), 300.0);
+        assert_eq!(scroll_into_view(500.0, 300.0, 900.0, 600), 300.0);
+    }
+
+    #[test]
+    fn focused_link_lookup() {
+        let rect = |y| Rect {
+            x: 10.0,
+            y,
+            width: 50.0,
+            height: 20.0,
+        };
+        let n = NodeId::from_index;
+        let info = PageInfo {
+            links: vec![(rect(100.0), Url::parse("http://b.test/").unwrap())],
+            hit: vec![(rect(10.0), n(1)), (rect(100.0), n(2))],
+            ..PageInfo::default()
+        };
+        assert_eq!(link_of(&info, n(2)), Some(&info.links[0].1));
+        // A focused non-link, and a node without a box.
+        assert_eq!(link_of(&info, n(1)), None);
+        assert_eq!(link_of(&info, n(3)), None);
     }
 
     #[test]

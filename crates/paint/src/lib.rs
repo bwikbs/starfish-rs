@@ -549,16 +549,46 @@ impl<'a> Page<'a> {
     /// The element a click on `node` focuses: the nearest self-or-ancestor
     /// link, form control or `[tabindex]` (E77-M1).
     pub fn focusable_ancestor(&self, node: NodeId) -> Option<NodeId> {
+        std::iter::successors(Some(node), |&n| self.doc.parent(n)).find(|&n| self.focusable(n))
+    }
+
+    fn focusable(&self, n: NodeId) -> bool {
+        let has = |a| self.doc.get_attribute(n, a).is_some();
+        match self.doc.tag_name(n) {
+            Some("a" | "area") => has("href"),
+            Some("button" | "input" | "select" | "textarea") => !has("disabled"),
+            Some(_) => has("tabindex"),
+            None => false,
+        }
+    }
+
+    /// The element Tab (or Shift+Tab when `reverse`) moves focus to from `current`
+    /// (None = nothing focused → first / last). Document order over the focusable
+    /// elements, wrapping around; None when the page has none (E78-M2).
+    // shortcut: positive tabindex ordering is not honoured (treated as 0), and
+    // unrendered (`display:none`) elements are not skipped here — the shell
+    // skips those; sort by tabindex when a page relies on it.
+    pub fn next_focusable(&self, current: Option<NodeId>, reverse: bool) -> Option<NodeId> {
         let doc = &self.doc;
-        std::iter::successors(Some(node), |&n| doc.parent(n)).find(|&n| {
-            let has = |a| doc.get_attribute(n, a).is_some();
-            match doc.tag_name(n) {
-                Some("a" | "area") => has("href"),
-                Some("button" | "input" | "select" | "textarea") => !has("disabled"),
-                Some(_) => has("tabindex"),
-                None => false,
+        // Tree pre-order, not arena order: scripts may append or move nodes.
+        let (mut order, mut stack) = (Vec::new(), vec![doc.root()]);
+        while let Some(n) = stack.pop() {
+            let attr = |a| doc.get_attribute(n, a).map(str::trim);
+            let negative = attr("tabindex")
+                .and_then(|t| t.parse::<i32>().ok())
+                .is_some_and(|t| t < 0);
+            let hidden = doc.tag_name(n) == Some("input")
+                && attr("type").is_some_and(|t| t.eq_ignore_ascii_case("hidden"));
+            if self.focusable(n) && !negative && !hidden {
+                order.push(n);
             }
-        })
+            stack.extend(doc.children(n).into_iter().rev());
+        }
+        if reverse {
+            order.reverse();
+        }
+        let at = current.and_then(|c| order.iter().position(|&n| n == c));
+        order.get(at.map_or(0, |i| (i + 1) % order.len())).copied()
     }
 
     /// The element a URL fragment targets: the first with that `id`, else the
@@ -3292,6 +3322,40 @@ mod tests {
         assert!(page.fragment_target("s").is_some());
         assert_eq!(page.fragment_target("nope"), None);
         assert_eq!(page.fragment_target(""), None);
+    }
+
+    #[test]
+    fn page_next_focusable_order() {
+        let base = Url::parse("http://example.com/").unwrap();
+        let load = |html| Page::load(html, &base, 400.0, &LocalLoader, MediaPrefs::default());
+        let page = load(
+            "<html><body><a href='/a' id='a'>a</a><a id='nohref'>n</a>\
+             <div id='d' tabindex='0'><button id='b'>b</button></div>\
+             <span id='neg' tabindex='-1'>s</span><button id='off' disabled>o</button>\
+             <input id='hid' type='hidden'><input id='i'><p id='plain'>p</p></body></html>",
+        );
+        let id = |s| page.fragment_target(s).unwrap();
+        let order = ["a", "d", "b", "i"].map(id);
+        // Forward from nothing → first, then document order, wrapping around.
+        let mut cur = None;
+        for want in order.iter().chain(&order[..1]) {
+            cur = page.next_focusable(cur, false);
+            assert_eq!(cur, Some(*want));
+        }
+        // Backward from nothing → last, then reverse order, wrapping around.
+        let mut cur = None;
+        for want in order.iter().rev().chain(&order[3..]) {
+            cur = page.next_focusable(cur, true);
+            assert_eq!(cur, Some(*want));
+        }
+        // A `current` outside the order (skipped or not focusable) acts like None.
+        for s in ["neg", "off", "hid", "plain", "nohref"] {
+            assert_eq!(page.next_focusable(Some(id(s)), false), Some(order[0]));
+            assert_eq!(page.next_focusable(Some(id(s)), true), Some(order[3]));
+        }
+        let empty = load("<html><body><p>nothing</p></body></html>");
+        assert_eq!(empty.next_focusable(None, false), None);
+        assert_eq!(empty.next_focusable(None, true), None);
     }
 
     // E77-M5: end to end — a `:hover` rule repaints through set_interaction.

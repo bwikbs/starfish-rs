@@ -200,4 +200,7 @@ impl window::Doc for WindowDoc {
     fn fragment_target(&self, fragment: &str) -> Option<NodeId> {
         self.page.fragment_target(fragment)
     }
+    fn next_focusable(&self, current: Option<NodeId>, reverse: bool) -> Option<NodeId> {
+        self.page.next_focusable(current, reverse)
+    }
 }
