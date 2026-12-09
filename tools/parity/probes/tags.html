@@ -1,0 +1,70 @@
+<!doctype html>
+<title>parity: tags</title>
+<script>
+// E97-M6: one element-specific IDL member per Spec.md HTML tag. The element is
+// parsed from markup (so the tree builder's context rules apply) and the member
+// is read off the instance. Prints "PARITY tag <tag>.<member> <typeof>"
+// ("null" for null, "missing" when the parser produced no such element).
+var probes = [
+  ["html", "<html>", "version"], ["head", "<head>", "profile"], ["body", "", "text"],
+  ["link", "<link rel=stylesheet href=x.css>", "sheet"], ["meta", "<meta name=a content=b>", "content"],
+  ["style", "<style></style>", "sheet"], ["base", "<base href=x>", "href"],
+  ["title", "<title>t</title>", "text"], ["h1", "<h1 align=left>x</h1>", "align"],
+  ["p", "<p>x</p>", "align"], ["div", "<div>x</div>", "align"], ["span", "<span>x</span>", "tagName"],
+  ["br", "<br>", "clear"], ["img", "<img src=x.png width=1 height=1>", "naturalWidth"],
+  ["img", "<img src=x.png>", "complete"], ["script", "<script src=x.js><\/script>", "src"],
+  ["table", "<table><tr><td>x</td></tr></table>", "rows"], ["table", "<table></table>", "insertRow"],
+  ["caption", "<table><caption>c</caption></table>", "align"],
+  ["colgroup", "<table><colgroup></colgroup></table>", "span"], ["col", "<table><col span=2></table>", "span"],
+  ["tbody", "<table><tbody></tbody></table>", "rows"], ["thead", "<table><thead></thead></table>", "rows"],
+  ["tfoot", "<table><tfoot></tfoot></table>", "rows"],
+  ["tr", "<table><tr><td>x</td></tr></table>", "cells"], ["td", "<table><tr><td colspan=2>x</td></tr></table>", "colSpan"],
+  ["th", "<table><tr><th>x</th></tr></table>", "cellIndex"],
+  ["canvas", "<canvas width=4 height=4></canvas>", "getContext"],
+  ["video", "<video src=x.mp4></video>", "play"], ["audio", "<audio></audio>", "paused"],
+  ["source", "<video><source src=x.mp4></video>", "src"], ["track", "<video><track kind=subtitles></video>", "track"],
+  ["a", "<a href=x>x</a>", "href"], ["a", "<a href=x>x</a>", "pathname"], ["pre", "<pre>x</pre>", "width"],
+  ["ul", "<ul><li>x</ul>", "compact"], ["ol", "<ol start=3><li>x</ol>", "start"], ["li", "<ul><li value=2>x</ul>", "value"],
+  ["dl", "<dl><dt>a<dd>b</dl>", "compact"], ["hr", "<hr>", "noShade"], ["object", "<object data=x></object>", "data"],
+  ["param", "<object><param name=a value=b></object>", "value"], ["font", "<font color=red>x</font>", "color"],
+  ["fieldset", "<fieldset><legend>l</legend></fieldset>", "elements"], ["legend", "<fieldset><legend>l</legend></fieldset>", "form"],
+  ["iframe", "<iframe src=x.html></iframe>", "contentWindow"], ["iframe", "<iframe src=x.html></iframe>", "contentDocument"],
+  ["dialog", "<dialog>d</dialog>", "showModal"], ["details", "<details><summary>s</summary>b</details>", "open"],
+  ["form", "<form action=x></form>", "elements"], ["form", "<form action=x></form>", "submit"],
+  ["form", "<form action=x></form>", "requestSubmit"], ["form", "<form action=x></form>", "reset"],
+  ["input", "<input value=v>", "value"], ["input", "<input type=checkbox>", "checked"],
+  ["input", "<input>", "setSelectionRange"], ["input", "<input>", "checkValidity"], ["input", "<input>", "valueAsNumber"],
+  ["input", "<input type=file>", "files"], ["button", "<button>b</button>", "type"],
+  ["select", "<select><option>a</select>", "options"], ["select", "<select><option>a</select>", "selectedIndex"],
+  ["option", "<select><option value=a>a</select>", "selected"], ["optgroup", "<select><optgroup label=g></optgroup></select>", "label"],
+  ["textarea", "<textarea>t</textarea>", "value"], ["label", "<label for=x>l</label>", "htmlFor"],
+  ["label", "<label for=x>l</label>", "control"], ["output", "<output>o</output>", "value"],
+  ["data", "<data value=1>x</data>", "value"], ["q", "<q cite=x>q</q>", "cite"], ["blockquote", "<blockquote cite=x>q</blockquote>", "cite"],
+  ["ins", "<ins datetime=2020>x</ins>", "dateTime"], ["del", "<del cite=x>x</del>", "cite"],
+  ["map", "<map name=m><area shape=rect coords=0,0,1,1 href=x></map>", "areas"],
+  ["area", "<map name=m><area shape=rect coords=0,0,1,1 href=x></map>", "coords"],
+  ["template", "<template><b>x</b></template>", "content"], ["slot", "<slot name=s></slot>", "assignedNodes"],
+  ["progress", "<progress value=1 max=2></progress>", "position"], ["meter", "<meter value=1></meter>", "optimum"]
+];
+probes.forEach(function (pr) {
+  var tag = pr[0], html = pr[1], member = pr[2], el, t;
+  if (tag === "html") el = document.documentElement;
+  else if (tag === "head") el = document.head;
+  else if (tag === "body") el = document.body;
+  else {
+    var box = document.createElement("div");
+    box.innerHTML = html;
+    el = box.querySelector(tag);
+  }
+  if (!el) t = "missing";
+  else {
+    try {
+      var v = el[member];
+      t = v === null ? "null" : typeof v;
+    } catch (e) {
+      t = "throws";
+    }
+  }
+  console.log("PARITY tag " + tag + "." + member + " " + t);
+});
+</script>

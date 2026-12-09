@@ -1,0 +1,25 @@
+<!doctype html>
+<title>parity: media features</title>
+<script>
+// E97-M6: `matchMedia(q).matches` for queries that hold on a desktop color
+// screen with a mouse (800px viewport, 1dppx); `false` means the feature or
+// value is not recognized. ("not all and <q>" cannot tell unknown from false:
+// rs negates unknown features.) Prints "PARITY media <matches> <q>".
+var qs = [
+  "(min-width: 1px)", "(max-width: 100000px)", "(width >= 1px)", "(min-height: 1px)",
+  "(min-aspect-ratio: 1/100)", "(orientation: landscape)", "(min-resolution: 1dppx)",
+  "(min-resolution: 96dpi)", "(min-device-width: 1px)",
+  "(min-device-aspect-ratio: 1/100)", "(color)", "(color-index: 0)", "(monochrome: 0)", "(grid: 0)",
+  "(hover: hover)", "(any-hover: hover)", "(pointer: fine)", "(any-pointer: fine)",
+  "(update: fast)", "(overflow-block: scroll)", "(overflow-inline: scroll)", "(scripting: enabled)",
+  "(display-mode: browser)", "(prefers-color-scheme: light)", "(prefers-reduced-motion: no-preference)",
+  "(prefers-contrast: no-preference)", "(forced-colors: none)", "(inverted-colors: none)",
+  "(prefers-reduced-transparency: no-preference)", "(dynamic-range: standard)", "(color-gamut: srgb)",
+  "screen", "all", "not print", "(scan: progressive)"
+];
+qs.forEach(function (q) {
+  var a;
+  try { a = matchMedia(q).matches; } catch (e) { a = "throws"; }
+  console.log("PARITY media " + a + " " + q);
+});
+</script>

@@ -1,0 +1,501 @@
+<!doctype html>
+<title>parity: css</title>
+<!-- E97-M6: one `@supports (<decl>)` rule per line; a supported declaration
+     gives its probe element opacity 0.25. `/* group */` lines name the PARITY.md
+     row. Add a declaration by appending a line with the next unused #cN id. -->
+<style id=rules>
+/* box */
+@supports (margin: 1px) { #c1 { opacity: 0.25 } }
+@supports (margin-top: 1px) { #c2 { opacity: 0.25 } }
+@supports (padding: 1px) { #c3 { opacity: 0.25 } }
+@supports (padding-left: 1px) { #c4 { opacity: 0.25 } }
+/* border */
+@supports (border: 1px solid red) { #c5 { opacity: 0.25 } }
+@supports (border-top-color: red) { #c6 { opacity: 0.25 } }
+@supports (border-left-style: dashed) { #c7 { opacity: 0.25 } }
+@supports (border-right-width: 3px) { #c8 { opacity: 0.25 } }
+@supports (border-style: double) { #c9 { opacity: 0.25 } }
+@supports (border-radius: 4px) { #c10 { opacity: 0.25 } }
+@supports (border-top-left-radius: 4px 2px) { #c11 { opacity: 0.25 } }
+@supports (border-top-left-radius: 4px) { #c12 { opacity: 0.25 } }
+@supports (border-image: linear-gradient(red, blue) 1) { #c13 { opacity: 0.25 } }
+@supports (border-image-source: url(x.png)) { #c14 { opacity: 0.25 } }
+@supports (border-image-slice: 10 fill) { #c15 { opacity: 0.25 } }
+@supports (border-image-width: 2) { #c16 { opacity: 0.25 } }
+@supports (border-image-outset: 1) { #c17 { opacity: 0.25 } }
+@supports (border-image-repeat: round) { #c18 { opacity: 0.25 } }
+/* logical */
+@supports (border-block-start: 1px solid red) { #c19 { opacity: 0.25 } }
+@supports (border-inline-end-color: red) { #c20 { opacity: 0.25 } }
+@supports (border-block-width: 2px) { #c21 { opacity: 0.25 } }
+@supports (margin-block: 1px) { #c22 { opacity: 0.25 } }
+@supports (margin-inline-start: 1px) { #c23 { opacity: 0.25 } }
+@supports (padding-block: 1px) { #c24 { opacity: 0.25 } }
+@supports (padding-inline-end: 1px) { #c25 { opacity: 0.25 } }
+@supports (inset: 1px) { #c26 { opacity: 0.25 } }
+@supports (inset-block: 1px) { #c27 { opacity: 0.25 } }
+@supports (inset-inline-start: 1px) { #c28 { opacity: 0.25 } }
+@supports (inline-size: 10px) { #c29 { opacity: 0.25 } }
+@supports (block-size: 10px) { #c30 { opacity: 0.25 } }
+@supports (min-inline-size: 1px) { #c31 { opacity: 0.25 } }
+@supports (max-block-size: 10px) { #c32 { opacity: 0.25 } }
+/* outline */
+@supports (outline: 1px solid red) { #c33 { opacity: 0.25 } }
+@supports (outline-color: red) { #c34 { opacity: 0.25 } }
+@supports (outline-style: dotted) { #c35 { opacity: 0.25 } }
+@supports (outline-width: 3px) { #c36 { opacity: 0.25 } }
+@supports (outline-offset: 2px) { #c37 { opacity: 0.25 } }
+/* display */
+@supports (display: block) { #c38 { opacity: 0.25 } }
+@supports (display: inline-block) { #c39 { opacity: 0.25 } }
+@supports (display: flex) { #c40 { opacity: 0.25 } }
+@supports (display: inline-flex) { #c41 { opacity: 0.25 } }
+@supports (display: grid) { #c42 { opacity: 0.25 } }
+@supports (display: inline-grid) { #c43 { opacity: 0.25 } }
+@supports (display: table-cell) { #c44 { opacity: 0.25 } }
+@supports (display: table) { #c45 { opacity: 0.25 } }
+@supports (display: list-item) { #c46 { opacity: 0.25 } }
+@supports (display: contents) { #c47 { opacity: 0.25 } }
+@supports (display: flow-root) { #c48 { opacity: 0.25 } }
+@supports (display: none) { #c49 { opacity: 0.25 } }
+@supports (display: block flow) { #c50 { opacity: 0.25 } }
+@supports (display: ruby) { #c51 { opacity: 0.25 } }
+@supports (display: -webkit-box) { #c52 { opacity: 0.25 } }
+@supports (display: math) { #c53 { opacity: 0.25 } }
+/* position */
+@supports (position: absolute) { #c54 { opacity: 0.25 } }
+@supports (position: fixed) { #c55 { opacity: 0.25 } }
+@supports (position: sticky) { #c56 { opacity: 0.25 } }
+@supports (position: relative) { #c57 { opacity: 0.25 } }
+@supports (top: 1px) { #c58 { opacity: 0.25 } }
+@supports (z-index: 2) { #c59 { opacity: 0.25 } }
+/* float */
+@supports (float: left) { #c60 { opacity: 0.25 } }
+@supports (clear: both) { #c61 { opacity: 0.25 } }
+/* flex */
+@supports (flex-direction: column) { #c62 { opacity: 0.25 } }
+@supports (flex-wrap: wrap) { #c63 { opacity: 0.25 } }
+@supports (flex-flow: row wrap) { #c64 { opacity: 0.25 } }
+@supports (order: 2) { #c65 { opacity: 0.25 } }
+@supports (flex: 1) { #c66 { opacity: 0.25 } }
+@supports (flex-grow: 2) { #c67 { opacity: 0.25 } }
+@supports (flex-shrink: 0) { #c68 { opacity: 0.25 } }
+@supports (flex-basis: 10px) { #c69 { opacity: 0.25 } }
+/* align */
+@supports (justify-content: center) { #c70 { opacity: 0.25 } }
+@supports (align-items: center) { #c71 { opacity: 0.25 } }
+@supports (align-self: center) { #c72 { opacity: 0.25 } }
+@supports (align-content: center) { #c73 { opacity: 0.25 } }
+@supports (justify-items: center) { #c74 { opacity: 0.25 } }
+@supports (justify-self: center) { #c75 { opacity: 0.25 } }
+@supports (place-items: center) { #c76 { opacity: 0.25 } }
+@supports (place-content: center) { #c77 { opacity: 0.25 } }
+@supports (place-self: center) { #c78 { opacity: 0.25 } }
+@supports (gap: 1px) { #c79 { opacity: 0.25 } }
+@supports (row-gap: 1px) { #c80 { opacity: 0.25 } }
+@supports (column-gap: 1px) { #c81 { opacity: 0.25 } }
+/* grid */
+@supports (grid-template-columns: 1fr 1fr) { #c82 { opacity: 0.25 } }
+@supports (grid-template-rows: 10px) { #c83 { opacity: 0.25 } }
+@supports (grid-template-areas: "a") { #c84 { opacity: 0.25 } }
+@supports (grid-template: "a" 10px / 1fr) { #c85 { opacity: 0.25 } }
+@supports (grid-area: 1 / 1) { #c86 { opacity: 0.25 } }
+@supports (grid-column: 1 / 3) { #c87 { opacity: 0.25 } }
+@supports (grid-row-start: 2) { #c88 { opacity: 0.25 } }
+@supports (grid-auto-flow: column) { #c89 { opacity: 0.25 } }
+@supports (grid-auto-rows: 10px) { #c90 { opacity: 0.25 } }
+@supports (grid-auto-columns: 10px) { #c91 { opacity: 0.25 } }
+@supports (grid-gap: 1px) { #c92 { opacity: 0.25 } }
+@supports (grid-column-gap: 1px) { #c93 { opacity: 0.25 } }
+@supports (grid: auto / 1fr) { #c94 { opacity: 0.25 } }
+@supports (grid-template-columns: repeat(auto-fill, minmax(10px, 1fr))) { #c95 { opacity: 0.25 } }
+@supports (grid-template-columns: repeat(2, 1fr)) { #c96 { opacity: 0.25 } }
+@supports (grid-template-columns: subgrid) { #c97 { opacity: 0.25 } }
+@supports (grid-template-rows: masonry) { #c98 { opacity: 0.25 } }
+/* writing */
+@supports (direction: rtl) { #c99 { opacity: 0.25 } }
+@supports (unicode-bidi: bidi-override) { #c100 { opacity: 0.25 } }
+@supports (writing-mode: vertical-rl) { #c101 { opacity: 0.25 } }
+@supports (text-orientation: upright) { #c102 { opacity: 0.25 } }
+@supports (text-combine-upright: all) { #c103 { opacity: 0.25 } }
+/* sizing */
+@supports (width: 10px) { #c104 { opacity: 0.25 } }
+@supports (min-width: 1px) { #c105 { opacity: 0.25 } }
+@supports (max-width: 10px) { #c106 { opacity: 0.25 } }
+@supports (height: 10px) { #c107 { opacity: 0.25 } }
+@supports (min-height: 1px) { #c108 { opacity: 0.25 } }
+@supports (max-height: 10px) { #c109 { opacity: 0.25 } }
+@supports (box-sizing: border-box) { #c110 { opacity: 0.25 } }
+@supports (width: fit-content) { #c111 { opacity: 0.25 } }
+@supports (width: min-content) { #c112 { opacity: 0.25 } }
+@supports (width: max-content) { #c113 { opacity: 0.25 } }
+@supports (width: stretch) { #c114 { opacity: 0.25 } }
+@supports (aspect-ratio: 16 / 9) { #c115 { opacity: 0.25 } }
+@supports (contain-intrinsic-size: 10px) { #c116 { opacity: 0.25 } }
+/* inline */
+@supports (line-height: 2) { #c117 { opacity: 0.25 } }
+@supports (vertical-align: middle) { #c118 { opacity: 0.25 } }
+@supports (vertical-align: 2px) { #c119 { opacity: 0.25 } }
+@supports (text-box-trim: trim-both) { #c120 { opacity: 0.25 } }
+/* overflow */
+@supports (overflow: hidden) { #c121 { opacity: 0.25 } }
+@supports (overflow-x: auto) { #c122 { opacity: 0.25 } }
+@supports (overflow-y: scroll) { #c123 { opacity: 0.25 } }
+@supports (overflow: hidden auto) { #c124 { opacity: 0.25 } }
+@supports (overflow: clip) { #c125 { opacity: 0.25 } }
+@supports (overflow-clip-margin: 1px) { #c126 { opacity: 0.25 } }
+@supports (text-overflow: ellipsis) { #c127 { opacity: 0.25 } }
+@supports (-webkit-line-clamp: 2) { #c128 { opacity: 0.25 } }
+@supports (line-clamp: 2) { #c129 { opacity: 0.25 } }
+/* scroll */
+@supports (scroll-behavior: smooth) { #c130 { opacity: 0.25 } }
+@supports (scroll-snap-type: x mandatory) { #c131 { opacity: 0.25 } }
+@supports (scroll-snap-align: start) { #c132 { opacity: 0.25 } }
+@supports (scroll-padding: 1px) { #c133 { opacity: 0.25 } }
+@supports (scroll-margin: 1px) { #c134 { opacity: 0.25 } }
+@supports (scrollbar-width: thin) { #c135 { opacity: 0.25 } }
+@supports (scrollbar-color: red blue) { #c136 { opacity: 0.25 } }
+@supports (scrollbar-gutter: stable) { #c137 { opacity: 0.25 } }
+@supports (overscroll-behavior: contain) { #c138 { opacity: 0.25 } }
+@supports (overflow-anchor: none) { #c139 { opacity: 0.25 } }
+@supports (scroll-marker-group: after) { #c140 { opacity: 0.25 } }
+/* visibility */
+@supports (visibility: hidden) { #c141 { opacity: 0.25 } }
+@supports (visibility: collapse) { #c142 { opacity: 0.25 } }
+@supports (content-visibility: hidden) { #c143 { opacity: 0.25 } }
+@supports (opacity: 0.4) { #c144 { opacity: 0.25 } }
+/* content */
+@supports (content: "x") { #c145 { opacity: 0.25 } }
+@supports (content: counter(c)) { #c146 { opacity: 0.25 } }
+@supports (content: attr(title)) { #c147 { opacity: 0.25 } }
+@supports (quotes: "a" "b") { #c148 { opacity: 0.25 } }
+@supports (counter-reset: c) { #c149 { opacity: 0.25 } }
+@supports (counter-increment: c) { #c150 { opacity: 0.25 } }
+@supports (counter-set: c 2) { #c151 { opacity: 0.25 } }
+/* color */
+@supports (color: red) { #c152 { opacity: 0.25 } }
+@supports (color: rgb(1 2 3 / 50%)) { #c153 { opacity: 0.25 } }
+@supports (color: rgb(1 2 3)) { #c154 { opacity: 0.25 } }
+@supports (color: rgba(1, 2, 3, 0.5)) { #c155 { opacity: 0.25 } }
+@supports (color: hsl(10, 20%, 30%)) { #c156 { opacity: 0.25 } }
+@supports (color: hsl(10 20% 30%)) { #c157 { opacity: 0.25 } }
+@supports (color: hwb(10 20% 30%)) { #c158 { opacity: 0.25 } }
+@supports (color: lab(50% 10 10)) { #c159 { opacity: 0.25 } }
+@supports (color: lch(50% 10 10)) { #c160 { opacity: 0.25 } }
+@supports (color: oklab(0.5 0.1 0.1)) { #c161 { opacity: 0.25 } }
+@supports (color: oklch(0.5 0.1 10)) { #c162 { opacity: 0.25 } }
+@supports (color: color(srgb 1 0 0)) { #c163 { opacity: 0.25 } }
+@supports (color: color-mix(in srgb, red, blue)) { #c164 { opacity: 0.25 } }
+@supports (color: light-dark(red, blue)) { #c165 { opacity: 0.25 } }
+@supports (color: rgb(from red r g b)) { #c166 { opacity: 0.25 } }
+@supports (color: rebeccapurple) { #c167 { opacity: 0.25 } }
+@supports (color: #f008) { #c168 { opacity: 0.25 } }
+@supports (accent-color: red) { #c169 { opacity: 0.25 } }
+@supports (color-scheme: dark) { #c170 { opacity: 0.25 } }
+@supports (forced-color-adjust: none) { #c171 { opacity: 0.25 } }
+/* background */
+@supports (background: red url(x.png) no-repeat) { #c172 { opacity: 0.25 } }
+@supports (background-color: red) { #c173 { opacity: 0.25 } }
+@supports (background-image: url(x.png)) { #c174 { opacity: 0.25 } }
+@supports (background: url(x.png) 1px 2px / cover) { #c175 { opacity: 0.25 } }
+@supports (background: url(x.png) space fixed content-box) { #c176 { opacity: 0.25 } }
+@supports (background-position-x: 1px) { #c177 { opacity: 0.25 } }
+@supports (background-position-y: 1px) { #c178 { opacity: 0.25 } }
+@supports (background-clip: content-box) { #c179 { opacity: 0.25 } }
+@supports (background-clip: text) { #c180 { opacity: 0.25 } }
+@supports (-webkit-background-clip: text) { #c181 { opacity: 0.25 } }
+@supports (background-blend-mode: multiply) { #c182 { opacity: 0.25 } }
+/* images */
+@supports (background-image: linear-gradient(red, blue)) { #c183 { opacity: 0.25 } }
+@supports (background-image: radial-gradient(circle, red, blue)) { #c184 { opacity: 0.25 } }
+@supports (background-image: conic-gradient(red, blue)) { #c185 { opacity: 0.25 } }
+@supports (background-image: repeating-linear-gradient(red, blue 10px)) { #c186 { opacity: 0.25 } }
+@supports (background-image: image-set(url(x.png) 1x)) { #c187 { opacity: 0.25 } }
+@supports (background-image: cross-fade(url(x.png), url(y.png), 50%)) { #c188 { opacity: 0.25 } }
+@supports (image-rendering: pixelated) { #c189 { opacity: 0.25 } }
+@supports (object-fit: cover) { #c190 { opacity: 0.25 } }
+@supports (object-position: 1px 2px) { #c191 { opacity: 0.25 } }
+@supports (image-orientation: none) { #c192 { opacity: 0.25 } }
+/* font */
+@supports (font-family: serif) { #c193 { opacity: 0.25 } }
+@supports (font-size: 20px) { #c194 { opacity: 0.25 } }
+@supports (font-size: larger) { #c195 { opacity: 0.25 } }
+@supports (font-size: 12pt) { #c196 { opacity: 0.25 } }
+@supports (font-weight: bold) { #c197 { opacity: 0.25 } }
+@supports (font-style: italic) { #c198 { opacity: 0.25 } }
+@supports (font: italic 12px serif) { #c199 { opacity: 0.25 } }
+@supports (font-kerning: none) { #c200 { opacity: 0.25 } }
+@supports (font-variant: small-caps) { #c201 { opacity: 0.25 } }
+@supports (font-stretch: condensed) { #c202 { opacity: 0.25 } }
+@supports (font-feature-settings: "liga" 0) { #c203 { opacity: 0.25 } }
+@supports (font-variation-settings: "wght" 400) { #c204 { opacity: 0.25 } }
+@supports (font-optical-sizing: none) { #c205 { opacity: 0.25 } }
+@supports (font-synthesis: none) { #c206 { opacity: 0.25 } }
+@supports (font-size-adjust: 0.5) { #c207 { opacity: 0.25 } }
+@supports (font-variant-numeric: tabular-nums) { #c208 { opacity: 0.25 } }
+@supports (font-variant-ligatures: none) { #c209 { opacity: 0.25 } }
+/* text */
+@supports (text-indent: 1px) { #c210 { opacity: 0.25 } }
+@supports (text-align: center) { #c211 { opacity: 0.25 } }
+@supports (text-align: justify) { #c212 { opacity: 0.25 } }
+@supports (text-align-last: center) { #c213 { opacity: 0.25 } }
+@supports (text-transform: uppercase) { #c214 { opacity: 0.25 } }
+@supports (white-space: pre) { #c215 { opacity: 0.25 } }
+@supports (white-space-collapse: preserve) { #c216 { opacity: 0.25 } }
+@supports (white-space-collapse: break-spaces) { #c217 { opacity: 0.25 } }
+@supports (text-wrap-mode: nowrap) { #c218 { opacity: 0.25 } }
+@supports (text-wrap: balance) { #c219 { opacity: 0.25 } }
+@supports (text-wrap-style: pretty) { #c220 { opacity: 0.25 } }
+@supports (word-spacing: 1px) { #c221 { opacity: 0.25 } }
+@supports (letter-spacing: 1px) { #c222 { opacity: 0.25 } }
+@supports (line-break: strict) { #c223 { opacity: 0.25 } }
+@supports (hyphens: auto) { #c224 { opacity: 0.25 } }
+@supports (overflow-wrap: anywhere) { #c225 { opacity: 0.25 } }
+@supports (word-wrap: break-word) { #c226 { opacity: 0.25 } }
+@supports (word-break: break-all) { #c227 { opacity: 0.25 } }
+@supports (word-break: keep-all) { #c228 { opacity: 0.25 } }
+@supports (tab-size: 2) { #c229 { opacity: 0.25 } }
+@supports (text-justify: inter-word) { #c230 { opacity: 0.25 } }
+@supports (text-emphasis: dot) { #c231 { opacity: 0.25 } }
+@supports (hanging-punctuation: first) { #c232 { opacity: 0.25 } }
+@supports (-webkit-text-fill-color: red) { #c233 { opacity: 0.25 } }
+@supports (-webkit-text-stroke: 1px red) { #c234 { opacity: 0.25 } }
+@supports (text-shadow: 1px 1px red) { #c235 { opacity: 0.25 } }
+@supports (text-rendering: optimizeLegibility) { #c236 { opacity: 0.25 } }
+/* decor */
+@supports (text-decoration: underline) { #c237 { opacity: 0.25 } }
+@supports (text-decoration-line: underline) { #c238 { opacity: 0.25 } }
+@supports (text-decoration-style: wavy) { #c239 { opacity: 0.25 } }
+@supports (text-decoration-color: red) { #c240 { opacity: 0.25 } }
+@supports (text-decoration-thickness: 2px) { #c241 { opacity: 0.25 } }
+@supports (text-underline-offset: 2px) { #c242 { opacity: 0.25 } }
+@supports (text-underline-position: under) { #c243 { opacity: 0.25 } }
+@supports (text-decoration-skip-ink: none) { #c244 { opacity: 0.25 } }
+/* table */
+@supports (table-layout: fixed) { #c245 { opacity: 0.25 } }
+@supports (caption-side: bottom) { #c246 { opacity: 0.25 } }
+@supports (border-spacing: 2px) { #c247 { opacity: 0.25 } }
+@supports (border-collapse: collapse) { #c248 { opacity: 0.25 } }
+@supports (empty-cells: hide) { #c249 { opacity: 0.25 } }
+/* transform */
+@supports (transform: rotate(10deg)) { #c250 { opacity: 0.25 } }
+@supports (transform: matrix(1, 0, 0, 1, 1, 1)) { #c251 { opacity: 0.25 } }
+@supports (transform: translate3d(1px, 2px, 3px)) { #c252 { opacity: 0.25 } }
+@supports (transform: perspective(10px) rotateY(10deg)) { #c253 { opacity: 0.25 } }
+@supports (transform-origin: 0 0) { #c254 { opacity: 0.25 } }
+@supports (translate: 1px) { #c255 { opacity: 0.25 } }
+@supports (rotate: 10deg) { #c256 { opacity: 0.25 } }
+@supports (scale: 2) { #c257 { opacity: 0.25 } }
+@supports (perspective: 100px) { #c258 { opacity: 0.25 } }
+@supports (perspective-origin: 0 0) { #c259 { opacity: 0.25 } }
+@supports (transform-style: preserve-3d) { #c260 { opacity: 0.25 } }
+@supports (backface-visibility: hidden) { #c261 { opacity: 0.25 } }
+@supports (transform-box: fill-box) { #c262 { opacity: 0.25 } }
+@supports (-webkit-transform: rotate(10deg)) { #c263 { opacity: 0.25 } }
+@supports (-webkit-transform-origin: 0 0) { #c264 { opacity: 0.25 } }
+/* ui */
+@supports (cursor: pointer) { #c265 { opacity: 0.25 } }
+@supports (user-select: none) { #c266 { opacity: 0.25 } }
+@supports (-webkit-user-select: none) { #c267 { opacity: 0.25 } }
+@supports (caret-color: red) { #c268 { opacity: 0.25 } }
+@supports (pointer-events: none) { #c269 { opacity: 0.25 } }
+@supports (appearance: none) { #c270 { opacity: 0.25 } }
+@supports (-webkit-appearance: none) { #c271 { opacity: 0.25 } }
+@supports (resize: both) { #c272 { opacity: 0.25 } }
+@supports (touch-action: none) { #c273 { opacity: 0.25 } }
+@supports (outline-style: auto) { #c274 { opacity: 0.25 } }
+/* list */
+@supports (list-style: square inside) { #c275 { opacity: 0.25 } }
+@supports (list-style-type: square) { #c276 { opacity: 0.25 } }
+@supports (list-style-type: lower-roman) { #c277 { opacity: 0.25 } }
+@supports (list-style-type: "-") { #c278 { opacity: 0.25 } }
+@supports (list-style-position: inside) { #c279 { opacity: 0.25 } }
+@supports (list-style-image: url(x.png)) { #c280 { opacity: 0.25 } }
+/* effects */
+@supports (box-shadow: 1px 1px red) { #c281 { opacity: 0.25 } }
+@supports (box-shadow: inset 0 0 2px 1px red, 1px 1px blue) { #c282 { opacity: 0.25 } }
+@supports (filter: blur(2px)) { #c283 { opacity: 0.25 } }
+@supports (filter: drop-shadow(1px 1px red)) { #c284 { opacity: 0.25 } }
+@supports (filter: url(#f)) { #c285 { opacity: 0.25 } }
+@supports (backdrop-filter: blur(2px)) { #c286 { opacity: 0.25 } }
+@supports (mix-blend-mode: multiply) { #c287 { opacity: 0.25 } }
+@supports (isolation: isolate) { #c288 { opacity: 0.25 } }
+@supports (clip: rect(0 1px 1px 0)) { #c289 { opacity: 0.25 } }
+@supports (clip-path: circle(50%)) { #c290 { opacity: 0.25 } }
+@supports (clip-path: polygon(0 0, 1px 0, 1px 1px)) { #c291 { opacity: 0.25 } }
+@supports (clip-path: url(#c)) { #c292 { opacity: 0.25 } }
+@supports (mask: url(x.png)) { #c293 { opacity: 0.25 } }
+@supports (mask-image: linear-gradient(red, transparent)) { #c294 { opacity: 0.25 } }
+@supports (mask: url(x.png) 1px 1px / cover no-repeat) { #c295 { opacity: 0.25 } }
+@supports (mask-composite: intersect) { #c296 { opacity: 0.25 } }
+@supports (box-decoration-break: clone) { #c297 { opacity: 0.25 } }
+/* contain */
+@supports (will-change: transform) { #c298 { opacity: 0.25 } }
+@supports (contain: paint) { #c299 { opacity: 0.25 } }
+@supports (contain: size) { #c300 { opacity: 0.25 } }
+@supports (container-type: inline-size) { #c301 { opacity: 0.25 } }
+@supports (container-name: a) { #c302 { opacity: 0.25 } }
+/* anim */
+@supports (animation: a 1s) { #c303 { opacity: 0.25 } }
+@supports (animation-name: a) { #c304 { opacity: 0.25 } }
+@supports (animation-duration: 1s) { #c305 { opacity: 0.25 } }
+@supports (animation-timing-function: linear) { #c306 { opacity: 0.25 } }
+@supports (animation-timing-function: cubic-bezier(0.1, 0.2, 0.3, 0.4)) { #c307 { opacity: 0.25 } }
+@supports (animation-iteration-count: 2) { #c308 { opacity: 0.25 } }
+@supports (animation-direction: reverse) { #c309 { opacity: 0.25 } }
+@supports (animation-play-state: paused) { #c310 { opacity: 0.25 } }
+@supports (animation-delay: 1s) { #c311 { opacity: 0.25 } }
+@supports (animation-fill-mode: both) { #c312 { opacity: 0.25 } }
+@supports (animation-composition: add) { #c313 { opacity: 0.25 } }
+@supports (animation-timeline: scroll()) { #c314 { opacity: 0.25 } }
+@supports (animation-range: entry) { #c315 { opacity: 0.25 } }
+/* transition */
+@supports (transition: color 1s) { #c316 { opacity: 0.25 } }
+@supports (transition-property: color) { #c317 { opacity: 0.25 } }
+@supports (transition-duration: 1s) { #c318 { opacity: 0.25 } }
+@supports (transition-timing-function: steps(2)) { #c319 { opacity: 0.25 } }
+@supports (transition-delay: 1s) { #c320 { opacity: 0.25 } }
+@supports (transition-behavior: allow-discrete) { #c321 { opacity: 0.25 } }
+@supports (-webkit-transition: color 1s) { #c322 { opacity: 0.25 } }
+/* multicol */
+@supports (column-count: 2) { #c323 { opacity: 0.25 } }
+@supports (column-width: 10px) { #c324 { opacity: 0.25 } }
+@supports (columns: 2) { #c325 { opacity: 0.25 } }
+@supports (column-rule: 1px solid red) { #c326 { opacity: 0.25 } }
+@supports (column-span: all) { #c327 { opacity: 0.25 } }
+@supports (column-fill: auto) { #c328 { opacity: 0.25 } }
+/* break */
+@supports (break-before: page) { #c329 { opacity: 0.25 } }
+@supports (break-inside: avoid) { #c330 { opacity: 0.25 } }
+@supports (page-break-before: always) { #c331 { opacity: 0.25 } }
+@supports (orphans: 3) { #c332 { opacity: 0.25 } }
+@supports (widows: 3) { #c333 { opacity: 0.25 } }
+/* shapes */
+@supports (shape-outside: circle(50%)) { #c334 { opacity: 0.25 } }
+@supports (shape-margin: 1px) { #c335 { opacity: 0.25 } }
+/* anchor */
+@supports (anchor-name: --a) { #c336 { opacity: 0.25 } }
+@supports (position-anchor: --a) { #c337 { opacity: 0.25 } }
+@supports (position-try-fallbacks: flip-block) { #c338 { opacity: 0.25 } }
+@supports (view-transition-name: a) { #c339 { opacity: 0.25 } }
+/* svgprops */
+@supports (fill: red) { #c340 { opacity: 0.25 } }
+@supports (fill-opacity: 0.5) { #c341 { opacity: 0.25 } }
+@supports (fill-rule: evenodd) { #c342 { opacity: 0.25 } }
+@supports (stroke: red) { #c343 { opacity: 0.25 } }
+@supports (stroke-width: 2px) { #c344 { opacity: 0.25 } }
+@supports (stroke-dasharray: 1 2) { #c345 { opacity: 0.25 } }
+@supports (stroke-dashoffset: 1) { #c346 { opacity: 0.25 } }
+@supports (stroke-linecap: round) { #c347 { opacity: 0.25 } }
+@supports (stroke-linejoin: round) { #c348 { opacity: 0.25 } }
+@supports (stroke-miterlimit: 2) { #c349 { opacity: 0.25 } }
+@supports (stroke-opacity: 0.5) { #c350 { opacity: 0.25 } }
+@supports (stop-color: red) { #c351 { opacity: 0.25 } }
+@supports (stop-opacity: 0.5) { #c352 { opacity: 0.25 } }
+@supports (flood-color: red) { #c353 { opacity: 0.25 } }
+@supports (flood-opacity: 0.5) { #c354 { opacity: 0.25 } }
+@supports (lighting-color: red) { #c355 { opacity: 0.25 } }
+@supports (marker-start: url(#m)) { #c356 { opacity: 0.25 } }
+@supports (paint-order: stroke) { #c357 { opacity: 0.25 } }
+@supports (vector-effect: non-scaling-stroke) { #c358 { opacity: 0.25 } }
+@supports (text-anchor: middle) { #c359 { opacity: 0.25 } }
+@supports (dominant-baseline: middle) { #c360 { opacity: 0.25 } }
+@supports (shape-rendering: crispEdges) { #c361 { opacity: 0.25 } }
+@supports (color-interpolation-filters: sRGB) { #c362 { opacity: 0.25 } }
+@supports (clip-rule: evenodd) { #c363 { opacity: 0.25 } }
+@supports (mask-type: alpha) { #c364 { opacity: 0.25 } }
+@supports (cx: 1px) { #c365 { opacity: 0.25 } }
+@supports (r: 1px) { #c366 { opacity: 0.25 } }
+@supports (d: path("M0 0")) { #c367 { opacity: 0.25 } }
+/* webkit */
+@supports (-webkit-flex: 1) { #c368 { opacity: 0.25 } }
+@supports (-webkit-flex-direction: column) { #c369 { opacity: 0.25 } }
+@supports (-webkit-flex-wrap: wrap) { #c370 { opacity: 0.25 } }
+@supports (-webkit-flex-flow: column) { #c371 { opacity: 0.25 } }
+@supports (-webkit-flex-grow: 1) { #c372 { opacity: 0.25 } }
+@supports (-webkit-flex-shrink: 0) { #c373 { opacity: 0.25 } }
+@supports (-webkit-flex-basis: 1px) { #c374 { opacity: 0.25 } }
+@supports (-webkit-align-items: center) { #c375 { opacity: 0.25 } }
+@supports (-webkit-align-content: center) { #c376 { opacity: 0.25 } }
+@supports (-webkit-align-self: center) { #c377 { opacity: 0.25 } }
+@supports (-webkit-order: 1) { #c378 { opacity: 0.25 } }
+@supports (-webkit-justify-content: center) { #c379 { opacity: 0.25 } }
+@supports (display: -webkit-flex) { #c380 { opacity: 0.25 } }
+@supports (display: -webkit-inline-flex) { #c381 { opacity: 0.25 } }
+@supports (-webkit-box-orient: vertical) { #c382 { opacity: 0.25 } }
+/* units */
+@supports (width: 1em) { #c383 { opacity: 0.25 } }
+@supports (width: 1rem) { #c384 { opacity: 0.25 } }
+@supports (width: 1ex) { #c385 { opacity: 0.25 } }
+@supports (width: 1ch) { #c386 { opacity: 0.25 } }
+@supports (width: 1pt) { #c387 { opacity: 0.25 } }
+@supports (width: 1pc) { #c388 { opacity: 0.25 } }
+@supports (width: 1cm) { #c389 { opacity: 0.25 } }
+@supports (width: 1mm) { #c390 { opacity: 0.25 } }
+@supports (width: 1Q) { #c391 { opacity: 0.25 } }
+@supports (width: 1in) { #c392 { opacity: 0.25 } }
+@supports (width: 1vw) { #c393 { opacity: 0.25 } }
+@supports (width: 1vh) { #c394 { opacity: 0.25 } }
+@supports (width: 1vmin) { #c395 { opacity: 0.25 } }
+@supports (width: 1vmax) { #c396 { opacity: 0.25 } }
+@supports (width: 1dvh) { #c397 { opacity: 0.25 } }
+@supports (width: 1svh) { #c398 { opacity: 0.25 } }
+@supports (width: 1lvh) { #c399 { opacity: 0.25 } }
+@supports (width: 1dvw) { #c400 { opacity: 0.25 } }
+@supports (width: 1cqw) { #c401 { opacity: 0.25 } }
+@supports (width: 1lh) { #c402 { opacity: 0.25 } }
+@supports (width: 1rlh) { #c403 { opacity: 0.25 } }
+@supports (width: 1cap) { #c404 { opacity: 0.25 } }
+@supports (width: 1ic) { #c405 { opacity: 0.25 } }
+@supports (transform: rotate(1rad)) { #c406 { opacity: 0.25 } }
+@supports (transform: rotate(1turn)) { #c407 { opacity: 0.25 } }
+@supports (transform: rotate(10grad)) { #c408 { opacity: 0.25 } }
+/* math */
+@supports (width: calc(50% - 1px)) { #c409 { opacity: 0.25 } }
+@supports (width: min(1px, 2px)) { #c410 { opacity: 0.25 } }
+@supports (width: max(1px, 2px)) { #c411 { opacity: 0.25 } }
+@supports (width: clamp(1px, 2px, 3px)) { #c412 { opacity: 0.25 } }
+@supports (width: calc(1px * 2 + 3px)) { #c413 { opacity: 0.25 } }
+@supports (width: round(10px, 3px)) { #c414 { opacity: 0.25 } }
+@supports (width: mod(10px, 3px)) { #c415 { opacity: 0.25 } }
+@supports (width: abs(-1px)) { #c416 { opacity: 0.25 } }
+@supports (width: calc(sqrt(4) * 1px)) { #c417 { opacity: 0.25 } }
+@supports (width: calc(sin(30deg) * 1px)) { #c418 { opacity: 0.25 } }
+@supports (width: env(safe-area-inset-top, 1px)) { #c419 { opacity: 0.25 } }
+/* wide */
+@supports (color: inherit) { #c420 { opacity: 0.25 } }
+@supports (color: initial) { #c421 { opacity: 0.25 } }
+@supports (color: unset) { #c422 { opacity: 0.25 } }
+@supports (color: revert) { #c423 { opacity: 0.25 } }
+@supports (color: revert-layer) { #c424 { opacity: 0.25 } }
+@supports (all: unset) { #c425 { opacity: 0.25 } }
+/* misc */
+@supports (zoom: 2) { #c426 { opacity: 0.25 } }
+@supports (-webkit-tap-highlight-color: red) { #c427 { opacity: 0.25 } }
+@supports (text-size-adjust: none) { #c428 { opacity: 0.25 } }
+@supports (-webkit-text-size-adjust: none) { #c429 { opacity: 0.25 } }
+@supports (field-sizing: content) { #c430 { opacity: 0.25 } }
+@supports (interpolate-size: allow-keywords) { #c431 { opacity: 0.25 } }
+/* control */
+@supports (color: red) { #c432 { opacity: 0.25 } }
+</style>
+<script>
+// Prints "PARITY css <group> yes|no <decl>". rs evaluates `(prop: value)` as
+// "the declaration parses and changes the computed style" (style/src/supports.rs),
+// so pick a value that differs from the initial one.
+var group = "", rows = [];
+document.getElementById("rules").textContent.split("\n").forEach(function (line) {
+  var g = /^\/\* (\S+) \*\/$/.exec(line);
+  if (g) { group = g[1]; return; }
+  var m = /^@supports \((.*)\) \{ #(c\d+) /.exec(line);
+  if (!m) return;
+  var el = document.createElement("div");
+  el.id = m[2];
+  document.body.appendChild(el);
+  rows.push([group, m[1], el]);
+});
+rows.forEach(function (r) {
+  var ok = getComputedStyle(r[2]).opacity === "0.25";
+  console.log("PARITY css " + r[0] + " " + (ok ? "yes" : "no") + " " + r[1]);
+});
+</script>

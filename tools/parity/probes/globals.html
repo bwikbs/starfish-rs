@@ -1,0 +1,91 @@
+<!doctype html>
+<title>parity: globals</title>
+<script>
+// E97-M6: `typeof` of each global (evaluated as global expressions).
+// Prints "PARITY global <path> <typeof>".
+var names = [
+  // core DOM
+  "Node", "Element", "Document", "HTMLDocument", "XMLDocument", "Attr", "CharacterData", "Text",
+  "Comment", "CDATASection", "DocumentFragment", "DocumentType", "NamedNodeMap", "NodeList",
+  "HTMLCollection", "DOMTokenList", "DOMImplementation", "DOMException", "DOMStringMap",
+  "DOMStringList", "EventTarget", "HTMLElement", "HTMLUnknownElement", "HTMLDivElement",
+  "HTMLInputElement",
+  // traversal, range, selection
+  "NodeIterator", "TreeWalker", "NodeFilter", "Range", "StaticRange", "AbstractRange",
+  "Selection", "getSelection",
+  // shadow DOM, custom elements
+  "ShadowRoot", "customElements", "CustomElementRegistry", "HTMLSlotElement", "ElementInternals",
+  // observers
+  "MutationObserver", "MutationRecord", "IntersectionObserver", "IntersectionObserverEntry",
+  "ResizeObserver", "ResizeObserverEntry", "PerformanceObserver",
+  // parsing / serialization
+  "DOMParser", "XMLSerializer", "XPathEvaluator", "document.evaluate",
+  // CSSOM
+  "CSS", "CSS.supports", "CSS.escape", "CSS.registerProperty", "CSSStyleSheet", "CSSRule",
+  "CSSRuleList", "CSSStyleRule", "CSSMediaRule", "CSSImportRule", "CSSFontFaceRule",
+  "CSSKeyframesRule", "CSSKeyframeRule", "CSSSupportsRule", "CSSConditionRule",
+  "CSSGroupingRule", "CSSStyleDeclaration", "StyleSheet", "StyleSheetList", "MediaList",
+  "MediaQueryList", "matchMedia", "getComputedStyle", "CSSStyleValue",
+  // geometry
+  "DOMMatrix", "DOMMatrixReadOnly", "DOMPoint", "DOMPointReadOnly", "DOMRect",
+  "DOMRectReadOnly", "DOMRectList", "DOMQuad",
+  // canvas
+  "CanvasRenderingContext2D", "CanvasGradient", "CanvasPattern", "ImageData", "Path2D",
+  "TextMetrics", "ImageBitmap", "createImageBitmap", "OffscreenCanvas",
+  // window & friends
+  "Window", "window", "self", "location", "Location", "history", "History", "screen", "Screen",
+  "navigator", "Navigator", "localStorage", "sessionStorage", "Storage", "requestAnimationFrame",
+  "cancelAnimationFrame", "setTimeout", "setInterval", "queueMicrotask", "structuredClone",
+  "scrollTo", "scrollBy", "postMessage", "atob", "btoa", "requestIdleCallback", "performance",
+  "Performance", "PerformanceEntry", "performance.now", "performance.getEntries", "devicePixelRatio",
+  "innerWidth", "visualViewport", "open", "alert", "frames", "parent", "top", "opener",
+  // fonts
+  "FontFace", "FontFaceSet", "document.fonts",
+  // media
+  "HTMLMediaElement", "HTMLVideoElement", "HTMLAudioElement", "Audio", "Image", "Option",
+  "TextTrack", "TextTrackCue", "VTTCue", "TimeRanges", "MediaSource", "SourceBuffer", "MediaError",
+  // messaging
+  "MessageChannel", "MessagePort", "BroadcastChannel",
+  // animations
+  "Animation", "KeyframeEffect", "AnimationTimeline", "DocumentTimeline", "document.timeline",
+  "document.getAnimations",
+  // events
+  "Event", "CustomEvent", "UIEvent", "MouseEvent", "KeyboardEvent", "FocusEvent", "InputEvent",
+  "WheelEvent", "PointerEvent", "Touch", "TouchList", "TouchEvent", "CompositionEvent",
+  "ErrorEvent", "ProgressEvent", "PromiseRejectionEvent", "MessageEvent", "HashChangeEvent",
+  "PopStateEvent", "StorageEvent", "AnimationEvent", "TransitionEvent", "ToggleEvent",
+  "CloseEvent", "MediaQueryListEvent", "SecurityPolicyViolationEvent", "PageTransitionEvent",
+  "DragEvent", "ClipboardEvent", "SubmitEvent", "FormDataEvent", "BeforeUnloadEvent",
+  // XHR / fetch / URL / encoding / streams / abort
+  "XMLHttpRequest", "XMLHttpRequestUpload", "XMLHttpRequestEventTarget", "FormData",
+  "fetch", "Headers", "Request", "Response", "URL", "URLSearchParams", "URL.createObjectURL",
+  "URL.canParse", "TextEncoder", "TextDecoder", "ReadableStream", "WritableStream",
+  "TransformStream", "ReadableStreamDefaultReader", "CountQueuingStrategy",
+  "ByteLengthQueuingStrategy", "AbortController", "AbortSignal",
+  // binary / files
+  "Blob", "File", "FileReader", "FileList",
+  // network & workers
+  "EventSource", "WebSocket", "Worker", "SharedWorker", "navigator.serviceWorker",
+  "ServiceWorker", "caches", "Notification", "PushManager",
+  // storage & optional
+  "indexedDB", "IDBFactory", "crypto", "Crypto", "crypto.getRandomValues", "crypto.randomUUID",
+  "crypto.subtle", "Intl", "WebAssembly",
+  // device / media capture / audio / speech / webgl / webrtc
+  "navigator.geolocation", "navigator.mediaDevices", "MediaStream", "AudioContext",
+  "OfflineAudioContext", "speechSynthesis", "SpeechSynthesisUtterance", "WebGLRenderingContext",
+  "WebGL2RenderingContext", "RTCPeerConnection", "tizen",
+  // final-cleanup surfaces
+  "URLPattern", "CompressionStream", "DecompressionStream", "showOpenFilePicker",
+  "navigator.storage", "navigator.clipboard", "document.execCommand"
+];
+names.forEach(function (n) {
+  var t;
+  try {
+    t = (0, eval)("typeof " + n);
+    if (t === "object" && (0, eval)(n) === null) t = "null";
+  } catch (e) {
+    t = "throws";
+  }
+  console.log("PARITY global " + n + " " + t);
+});
+</script>

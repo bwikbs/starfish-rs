@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="euc-kr">
+<title>parity: encoding</title>
+<!-- E97-M6: the next element holds the EUC-KR bytes C7 D1 (U+D55C). -->
+<p id=k>한</p>
+<script>
+// Prints "PARITY encoding euc-kr decoded|not-decoded" and the TextDecoder type.
+console.log("PARITY encoding euc-kr " +
+  (document.getElementById("k").textContent === "\uD55C" ? "decoded" : "not-decoded"));
+console.log("PARITY encoding TextDecoder " + typeof TextDecoder);
+</script>

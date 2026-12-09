@@ -1,0 +1,40 @@
+<!doctype html>
+<title>parity: selectors</title>
+<div id=fx lang=it dir=ltr>
+  <p class="a b" title="red flower" data-x="https://w3.example/f.pdf">one</p><p></p>
+  <span>s</span><a href="#t">link</a>
+  <input id=t type=email placeholder=ph required value=x><input disabled type=checkbox checked>
+  <input type=number min=0 max=1 value=5><input readonly><input placeholder=ph2><progress></progress><input type=range>
+  <select><option selected>o</option></select><textarea></textarea>
+  <ul><li>1</li><li>2</li><li>3</li></ul>
+  <svg><rect /></svg>
+</div>
+<script>
+// E97-M6: each selector is written so it matches something in the fixture above
+// when supported. Prints "PARITY selector match|nomatch|throws <selector>".
+var sels = [
+  "p", "*", "[title]", "[lang=it]", "[title~=flower]", "[lang|=it]", "[type=EMAIL i]",
+  "[type=email s]", "[data-x^=https]", "[data-x$='.pdf']", "[data-x*=w3]", "p.a.b", "#t",
+  "div p", "div > p", "p + p", "p ~ span", "p:not(.zzz)", "p:not(.a, .zzz) + p", ":is(p, span)",
+  ":where(span)", "div:has(> p)", ":root", "p:empty", "li:nth-child(2)", "li:nth-child(odd of li)",
+  "li:nth-last-child(1)", "li:first-child", "li:last-child", "span:only-of-type", "li:nth-of-type(2)",
+  "li:nth-last-of-type(1)", "li:first-of-type", "li:last-of-type", "rect:only-child", ":scope",
+  "p:lang(it)", "p:dir(ltr)", "a:link", "a:any-link", ":target", ":hover", ":active", ":focus",
+  ":focus-visible", ":focus-within", "input:enabled", "input:disabled", "input:checked",
+  "input:placeholder-shown", "input:required", "input:optional", "input:invalid", "input:valid",
+  "input:in-range", "input:out-of-range", "input:read-only", "input:read-write", ":indeterminate",
+  "input:default", "option:checked", ":defined", ":visited", ":host", "::slotted(p)", "p::before",
+  "p::after", "p::first-line", "p::first-letter", "li::marker", "input::placeholder",
+  "::selection", ":modal", ":popover-open", ":open", ":fullscreen", ":user-invalid",
+  "& p", "p:nth-child(1 of .b)"
+];
+sels.forEach(function (s) {
+  var r;
+  try {
+    r = document.querySelector(s) ? "match" : "nomatch";
+  } catch (e) {
+    r = "throws";
+  }
+  console.log("PARITY selector " + r + " " + s);
+});
+</script>

@@ -1,0 +1,13 @@
+<!doctype html>
+<title>parity: CSP</title>
+<meta http-equiv="Content-Security-Policy" content="script-src 'none'; style-src 'none'">
+<style>#s { opacity: 0.25 }</style>
+<div id=s></div>
+<script>
+// E97-M6: under `script-src 'none'` this script must not run. If it runs, CSP
+// (meta form) is not enforced. Prints "PARITY csp inline-script ran" and
+// "PARITY csp inline-style applied|blocked".
+console.log("PARITY csp inline-script ran");
+console.log("PARITY csp inline-style " +
+  (getComputedStyle(document.getElementById("s")).opacity === "0.25" ? "applied" : "blocked"));
+</script>

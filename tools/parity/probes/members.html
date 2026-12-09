@@ -1,0 +1,122 @@
+<!doctype html>
+<title>parity: members</title>
+<div id=host><p id=p class="a b">text</p></div>
+<svg id=svg width=10 height=10><rect id=r width=5 height=5></rect><path id=path d="M0 0L5 5"></path><animate id=anim attributeName=x dur=1s></animate></svg>
+<script>
+// E97-M6: `typeof` of instance members (interfaces whose constructors are not
+// exposed are still usable through instances). Prints
+// "PARITY member <expr> <typeof>" ("null" for null; "throws" when evaluating
+// the expression threw).
+var d = document, p = d.getElementById("p"), svg = d.getElementById("svg");
+var r = d.getElementById("r"), path = d.getElementById("path"), anim = d.getElementById("anim");
+var exprs = [
+  // Node / Element / Document core
+  "p.parentNode", "p.childNodes", "p.firstChild", "p.textContent", "p.cloneNode", "p.isEqualNode",
+  "p.compareDocumentPosition", "p.contains", "p.getRootNode", "p.normalize", "p.lookupNamespaceURI",
+  "p.attributes", "p.getAttributeNode", "p.getAttributeNS", "p.toggleAttribute", "p.classList",
+  "p.dataset", "p.closest", "p.matches", "p.insertAdjacentHTML", "p.insertAdjacentElement",
+  "p.innerHTML", "p.outerHTML", "p.before", "p.after", "p.replaceWith", "p.remove", "p.append",
+  "p.prepend", "p.replaceChildren", "p.children", "p.nextElementSibling", "p.attachShadow",
+  "p.shadowRoot", "p.assignedSlot", "p.animate", "p.getAnimations", "p.getBoundingClientRect",
+  "p.getClientRects", "p.scrollIntoView", "p.scrollTop", "p.scrollTo", "p.offsetWidth",
+  "p.clientWidth", "p.focus", "p.blur", "p.click", "p.tabIndex", "p.hidden", "p.contentEditable",
+  "p.isContentEditable", "p.requestFullscreen", "p.style", "p.style.setProperty",
+  "p.style.cssText", "p.role", "p.ariaLabel", "p.attachInternals", "p.dir", "p.lang", "p.title",
+  "p.innerText", "p.outerText",
+  "d.createElement", "d.createElementNS", "d.createTextNode", "d.createComment",
+  "d.createCDATASection", "d.createProcessingInstruction", "d.createDocumentFragment",
+  "d.createAttribute", "d.createEvent", "d.createRange", "d.createNodeIterator",
+  "d.createTreeWalker", "d.importNode", "d.adoptNode", "d.implementation",
+  "d.implementation.createHTMLDocument", "d.doctype", "d.documentElement", "d.head", "d.body",
+  "d.title", "d.forms", "d.images", "d.links", "d.scripts", "d.all", "d.styleSheets",
+  "d.adoptedStyleSheets", "d.activeElement", "d.readyState", "d.cookie", "d.referrer",
+  "d.domain", "d.characterSet", "d.contentType", "d.compatMode", "d.visibilityState",
+  "d.hidden", "d.hasFocus", "d.elementFromPoint", "d.elementsFromPoint", "d.getSelection",
+  "d.execCommand", "d.designMode", "d.open", "d.write", "d.close", "d.querySelectorAll",
+  "d.getElementsByClassName", "d.getElementsByName", "d.currentScript", "d.defaultView",
+  "d.fullscreenElement", "d.exitFullscreen", "d.fonts", "d.timeline", "d.width", "d.lastModified",
+  "d.createExpression",
+  // Window
+  "window.event", "window.getSelection", "window.innerWidth", "window.scrollX", "window.scrollTo",
+  "window.devicePixelRatio", "window.screen", "window.frames", "window.parent", "window.top",
+  "window.self", "window.postMessage", "window.open", "window.close", "window.alert",
+  "window.confirm", "window.print", "window.atob", "window.onerror", "window.onload",
+  "window.addEventListener", "window.dispatchEvent", "window.name", "window.origin",
+  "window.isSecureContext", "window.crossOriginIsolated", "window.reportError",
+  "location.href", "location.assign", "location.replace", "location.reload", "location.origin",
+  "history.pushState", "history.replaceState", "history.back", "history.state",
+  "navigator.userAgent", "navigator.language", "navigator.languages", "navigator.onLine",
+  "navigator.cookieEnabled", "navigator.maxTouchPoints", "navigator.sendBeacon",
+  "navigator.vibrate", "navigator.hardwareConcurrency", "navigator.platform",
+  "localStorage.getItem", "localStorage.setItem", "localStorage.key", "localStorage.length",
+  "performance.timing", "performance.mark", "performance.measure", "performance.getEntriesByType",
+  "performance.timeOrigin", "performance.memory", "crypto.subtle",
+  // events
+  "new Event('x').composedPath", "new Event('x').stopImmediatePropagation",
+  "new Event('x').returnValue", "new Event('x').composed", "new Event('x').timeStamp",
+  "new Event('x').isTrusted", "new Event('x').initEvent", "d.createEvent('CustomEvent')",
+  "d.createEvent('MouseEvent')", "d.createEvent('KeyboardEvent')", "d.createEvent('UIEvent')",
+  "d.createEvent('TouchEvent')",
+  // CSSOM via instances
+  "d.styleSheets.length", "d.createElement('style').sheet",
+  // canvas
+  "d.createElement('canvas').getContext('2d')", "d.createElement('canvas').getContext('webgl')",
+  "d.createElement('canvas').toDataURL", "d.createElement('canvas').toBlob",
+  "d.createElement('canvas').getContext('2d').fillText",
+  "d.createElement('canvas').getContext('2d').measureText",
+  "d.createElement('canvas').getContext('2d').getImageData",
+  "d.createElement('canvas').getContext('2d').putImageData",
+  "d.createElement('canvas').getContext('2d').drawImage",
+  "d.createElement('canvas').getContext('2d').createPattern",
+  "d.createElement('canvas').getContext('2d').createLinearGradient",
+  "d.createElement('canvas').getContext('2d').createRadialGradient",
+  "d.createElement('canvas').getContext('2d').createConicGradient",
+  "d.createElement('canvas').getContext('2d').isPointInPath",
+  "d.createElement('canvas').getContext('2d').setLineDash",
+  "d.createElement('canvas').getContext('2d').arcTo",
+  "d.createElement('canvas').getContext('2d').ellipse",
+  "d.createElement('canvas').getContext('2d').roundRect",
+  "d.createElement('canvas').getContext('2d').setTransform",
+  "d.createElement('canvas').getContext('2d').getTransform",
+  "d.createElement('canvas').getContext('2d').filter",
+  "d.createElement('canvas').getContext('2d').shadowBlur",
+  "d.createElement('canvas').getContext('2d').globalCompositeOperation",
+  "d.createElement('canvas').getContext('2d').imageSmoothingEnabled",
+  "d.createElement('canvas').getContext('2d').direction",
+  // XHR / fetch
+  "new XMLHttpRequest().upload", "new XMLHttpRequest().responseType",
+  "new XMLHttpRequest().overrideMimeType", "new XMLHttpRequest().getAllResponseHeaders",
+  "new XMLHttpRequest().withCredentials", "new XMLHttpRequest().abort",
+  "new XMLHttpRequest().timeout", "new XMLHttpRequest().onprogress",
+  "new XMLHttpRequest().responseXML", "fetch('data:,x')",
+  "new URL('https://a.example/p?q=1#h').searchParams", "new URL('https://a.example/').origin",
+  "new URLSearchParams('a=1').size", "new URLSearchParams('a=1').sort",
+  "new AbortController().signal.throwIfAborted", "AbortSignal.timeout", "AbortSignal.any",
+  "AbortSignal.abort",
+  // SVG DOM
+  "r.getBBox", "path.getTotalLength", "svg.createSVGPoint", "r.width", "svg.viewBox",
+  "svg.pauseAnimations", "anim.beginElement", "r.namespaceURI",
+  // misc
+  "structuredClone({a:1})", "customElements.define", "customElements.whenDefined",
+  "customElements.upgrade", "new MutationObserver(function(){}).takeRecords",
+  "new IntersectionObserver(function(){}).observe", "new ResizeObserver(function(){}).observe",
+  "new DOMParser().parseFromString", "new XMLSerializer().serializeToString",
+  "d.createRange().getBoundingClientRect", "d.createRange().surroundContents",
+  "d.createRange().extractContents", "d.createRange().createContextualFragment",
+  "new Intl.NumberFormat('ko').format", "(1234.5).toLocaleString('ko-KR')",
+  "new Date(0).toLocaleDateString('ko-KR')", "'a'.localeCompare", "String.prototype.normalize",
+  "Array.prototype.at", "Object.hasOwn", "WeakRef", "FinalizationRegistry", "Atomics",
+  "SharedArrayBuffer", "Promise.withResolvers", "Array.prototype.findLast", "Symbol.asyncIterator",
+  "console.table", "console.error", "console.time", "console.assert", "console.trace"
+];
+exprs.forEach(function (x) {
+  var t;
+  try {
+    var v = eval(x);
+    t = v === null ? "null" : typeof v;
+  } catch (err) {
+    t = "throws";
+  }
+  console.log("PARITY member " + x.replace(/ /g, "") + " " + t);
+});
+</script>

@@ -1,0 +1,40 @@
+<!doctype html>
+<title>parity: at-rules</title>
+<style>
+@import url("data:text/css,%23r-import%7Bopacity%3A0.25%7D");
+@namespace svg url(http://www.w3.org/2000/svg);
+@media all { #r-media { opacity: 0.25 } }
+@supports (display: block) { #r-supports { opacity: 0.25 } }
+@layer base { #r-layer { opacity: 0.25 } }
+@container (min-width: 0px) { #r-container { opacity: 0.25 } }
+@scope (#scope-root) { #r-scope { opacity: 0.25 } }
+@starting-style { #r-starting { opacity: 0.25 } }
+@document url-prefix() { #r-document { opacity: 0.25 } }
+#r-nesting { & { opacity: 0.25 } }
+svg|rect { opacity: 0.25 }
+@property --p { syntax: "<length>"; inherits: false; initial-value: 7px }
+@counter-style thumbs { system: cyclic; symbols: "+"; suffix: " " }
+@font-face { font-family: ParityFont; src: url(x.woff) }
+@keyframes k { from { opacity: 0 } to { opacity: 1 } }
+@page { margin: 1in }
+</style>
+<div id=r-import></div><div id=r-media></div><div id=r-supports></div><div id=r-layer></div>
+<div id=container-host style="container-type: inline-size"><div id=r-container></div></div>
+<div id=scope-root><div id=r-scope></div></div>
+<div id=r-starting></div><div id=r-document></div><div id=r-nesting></div>
+<svg><rect id=r-namespace width=1 height=1 /></svg>
+<script>
+// E97-M6: each rule above targets one element; prints
+// "PARITY at-rule <name> applied|ignored". @property/@counter-style/@font-face/
+// @keyframes/@page have no element effect readable here; their verdict in
+// PARITY.md comes from code search, and this probe prints the CSSOM rule count.
+["import", "media", "supports", "layer", "container", "scope", "starting", "document",
+ "nesting", "namespace"].forEach(function (n) {
+  var el = document.getElementById("r-" + n);
+  var ok = el && getComputedStyle(el).opacity === "0.25";
+  console.log("PARITY at-rule " + n + " " + (ok ? "applied" : "ignored"));
+});
+var n;
+try { n = document.styleSheets[0].cssRules.length; } catch (e) { n = "throws"; }
+console.log("PARITY at-rule cssRules.length " + n);
+</script>
