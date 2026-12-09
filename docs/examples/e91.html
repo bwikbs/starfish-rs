@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Epic 91 — real-site layout fidelity III</title>
+<style>
+  body { font-family: sans-serif; margin: 16px; }
+  h2 { font-size: 16px; margin: 18px 0 6px; }
+  .row { display: flex; width: 600px; background: #f4f4f4; }
+  .btn { display: inline-block; width: 100%; background: #fc3; padding: 8px 0; text-align: center; font-weight: bold; }
+  .box { width: 20px; height: 20px; }
+</style>
+</head>
+<body>
+<h2>M2 — flex items lay content out at their used width</h2>
+<div class="row">
+  <div style="width:70%">70% column</div>
+  <div style="width:30%"><a class="btn">Get Started</a><p style="margin:4px 0">Version 1.100.1</p></div>
+</div>
+<div style="height:60px;margin-top:8px"><div style="display:flex;height:100%;background:#cde">
+  <div style="background:#9bd;padding:0 8px">height:100% flex container</div>
+</div></div>
+
+<h2>M3 — out-of-flow children of inline elements</h2>
+<p style="position:relative">text <span>span <b class="box" style="position:absolute;left:220px;top:0;background:#36c"></b>after</span></p>
+<p style="width:600px">text <span>span <b class="box" style="float:right;background:#3a3"></b>after the float</span></p>
+<ul><li><a href="#"><div>card link in a list item</div></a></li></ul>
+
+<h2>M6 — viewBox-less SVG image, replaced z-index</h2>
+<img alt="svg" style="width:40px;height:40px;border:1px solid #999" src="e91-circle.svg">
+<div style="position:relative;height:50px;width:300px">
+  <img alt="under" style="position:absolute;z-index:-1;left:0;top:0;width:50px;height:50px" src="e91-square.svg">
+  <div style="padding:16px 8px">text over the image</div>
+</div>
+
+<h2>M5 — document.compatMode</h2>
+<p id="compat"></p>
+<script>document.getElementById('compat').textContent = 'compatMode: ' + document.compatMode;</script>
+</body>
+</html>

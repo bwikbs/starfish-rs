@@ -51,7 +51,44 @@ Put new tests in a `#[cfg(test)] mod e91_tests` at the end of a file you own
 | **E91-M4** | **Indexed selector matching** (restyle cost): the cascade looks up candidate rules per element instead of testing every rule — an index built once per sheet set (per `style_tree` call or cached with the sheets) buckets each selector by its rightmost compound's id / class / tag (else universal) and by pseudo-element; `compute_matches` / `cascade_pseudo` test only candidates and keep source order, specificity and layer order exactly; a selector's pseudo-element is computed once, not per match. Results must be byte-identical. | `style` (cascade.rs, lib.rs, a new module), `css` (selector.rs if a cached accessor is needed) | every style / layout / paint test passes unchanged; Wikipedia, Hacker News, rust-lang.org local copies and every `docs/examples/*.html` render byte-identical before / after; Wikipedia local copy (width 800, release `bench`) render median ≤ ½ of before (≈865 ms); HN and `e82.html` not slower; `demo.html` PNG byte-identical | ✅ |
 | **E91-M5** | **DOM compat**: `document.compatMode` (`"BackCompat"` in quirks, else `"CSS1Compat"`); `DocumentType.publicId` / `systemId` (E90-M5 kept them on the tokenizer — carry them to the DOM node); `innerHTML` / `insertAdjacentHTML` / `outerHTML` setters parse in the owner document's mode (a no-quirks document keeps `<p><table>` closing the `p`); `<script src>` (and other script-side URL resolution: `fetch`, `XMLHttpRequest`, `new Image().src`, `a.href`) resolve against the document's base URL (first `<base href>`), while `location` stays the document URL. | `html`, `dom`, `js` | `compatMode` for no doctype / `<!DOCTYPE html>` (tested); `doctype.publicId` for an HTML 4.01 Transitional doctype (tested); `el.innerHTML = '<p>a<table>'` in a no-quirks document gives a `p` sibling of the table (tested); `<base href="sub/"><script src="a.js">` loads `sub/a.js` (tested); `demo.html` PNG byte-identical | ✅ |
 | **E91-M6** | **SVG-as-image sizing + replaced-element paint order**: an SVG image (`<img src=x.svg>`, CSS `background-image`, `list-style-image`, `content: url()`) without a `viewBox` but with `width` / `height` scales to the box as if it had `viewBox="0 0 width height"` (and keeps its intrinsic size when unscaled); an abs-pos / relative / floated replaced element (`<img>`, `<svg>`, `<canvas>`, `<video>`, form controls) gets its `Role` in `display.rs` `role()` like any element box, so `z-index` and positioned paint order apply. | `paint` (display.rs, raster.rs, image_store.rs) | an 80×80 `<img>` of a 144×144 viewBox-less SVG paints within its 80×80 box (tested); `<div style="position:relative"><img style="position:absolute;z-index:-1">` paints under the div's in-flow text and `z-index:1` over a later positioned sibling (tested); rust-lang.org's logo no longer covers the navigation; `demo.html` PNG byte-identical | ✅ |
-| **E91-M7** | **Integration**: Hacker News, rust-lang.org and Wikipedia (local copies) before / after; example page `docs/examples/e91.html`; `docs/BENCH.md` re-measured; `docs/HANDOFF.md` updated. | `cli`, docs | covered by the milestone tests; `render` PNG byte-identical | ⬜ |
+| **E91-M7** | **Integration**: Hacker News, rust-lang.org and Wikipedia (local copies) before / after; example page `docs/examples/e91.html`; `docs/BENCH.md` re-measured; `docs/HANDOFF.md` updated. | `cli`, docs | covered by the milestone tests; `render` PNG byte-identical | ✅ |
+
+## Found and fixed during M7
+
+- **Subresource prefetch ignored `<base href>` for scripts**
+  (`paint/src/lib.rs` `subresource_urls`): E90-M7 prefetched `<script src>`
+  against the document URL because `starfish_js` resolved it that way; after
+  M5 the js crate uses the base URL, so the prefetch fetched a URL nobody read
+  and the script was fetched again. Scripts now prefetch against the base
+  (`base_href_moves_resources_and_links_not_location` extended).
+- **`data:image/svg+xml` images never loaded** (`paint/src/image_store.rs`
+  `is_svg_url`): an image was treated as SVG only when its path ends in
+  `.svg`, so a data-URL SVG went to the raster decoder and failed (inline SVG
+  icons on many sites). `data:image/svg+xml` URLs now parse as SVG
+  (`data_url_svg_parses`); an http(s) SVG without `.svg` in its path still does
+  not (shortcut: sniff `Content-Type`).
+- M2 also fixed column flex items whose horizontal padding was subtracted twice
+  (`docs/examples/e90.html` headings' rules ended 48 px short of the content
+  edge) — the only `docs/examples` render that changed (`e86` differs on every
+  run: `crypto.randomUUID()`).
+- Note on M3's repro: `<p><span><div style=position:absolute>` cannot keep the
+  div in the `p` (the parser closes the `p` at `<div>`), so its test uses a
+  `div` container.
+
+## Results
+
+| Page (local copy, width 1000) | Before Epic 91 | After |
+|-------------------------------|----------------|-------|
+| rust-lang.org | logo painted at 144 px over the navigation; "GET STARTED" spilling out of an 88 px button; version link wrapped | 80 px logo; full-width button; one-line version link; page 224 px shorter |
+| Wikipedia "Web browser" | 800 ms / frame (width 800) | 381 ms / frame; header links at the content edge |
+| Hacker News | 26.5 ms / frame | 22.1 ms / frame, pixels unchanged |
+
+Found while integrating, left for Epic 92: a block's percentage `height`
+never resolves (`<div style="height:300px"><div style="height:100%">` is
+content-high — `calculate_block_height` treats every percentage as `auto`;
+M2 resolves it for flex containers only); `<img>` and other replaced elements
+paint no `border` / `padding` / `background`, and their padding / border take
+no layout space.
 
 ## Test pages (not committed — external content)
 

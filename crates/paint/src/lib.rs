@@ -107,12 +107,10 @@ fn document_base(doc: &Document, url: &Url) -> Url {
 }
 
 /// E90-M7: what the sequential load pass fetches from the parsed document —
-/// `<link rel=stylesheet>` and `<img>` against `base`, classic `<script src>`
-/// against the document URL `url` (as `starfish_js` resolves them) — so a
+/// `<link rel=stylesheet>`, classic `<script src>` (E91-M5: `starfish_js`
+/// resolves it against `<base href>` too) and `<img>` against `base` — so a
 /// caching loader can fetch them together up front.
-// shortcut: `<script src>` ignores `<base href>` (starfish_js takes one URL for
-// both `location` and script resolution); split it when a page relies on it.
-fn subresource_urls(doc: &Document, base: &Url, url: &Url, vp: Viewport) -> Vec<Url> {
+fn subresource_urls(doc: &Document, base: &Url, vp: Viewport) -> Vec<Url> {
     let mut out = Vec::new();
     for n in subtree(doc, doc.root()) {
         let attr = |a| doc.get_attribute(n, a).map(|s| s.trim().to_string());
@@ -120,20 +118,18 @@ fn subresource_urls(doc: &Document, base: &Url, url: &Url, vp: Viewport) -> Vec<
             let t = t.trim().to_ascii_lowercase();
             t.is_empty() || t.ends_with("javascript") || t.ends_with("ecmascript")
         };
-        let (against, src) = match doc.tag_name(n) {
-            Some("link") if rel_is_stylesheet(doc.get_attribute(n, "rel")) => (base, attr("href")),
-            Some("script") if doc.get_attribute(n, "type").is_none_or(classic) => {
-                (url, attr("src"))
-            }
+        let src = match doc.tag_name(n) {
+            Some("link") if rel_is_stylesheet(doc.get_attribute(n, "rel")) => attr("href"),
+            Some("script") if doc.get_attribute(n, "type").is_none_or(classic) => attr("src"),
             Some("img") => {
                 let dpr = starfish_layout::DEVICE_PIXEL_RATIO;
-                (base, starfish_layout::resolve_img_src(doc, n, vp, dpr))
+                starfish_layout::resolve_img_src(doc, n, vp, dpr)
             }
             _ => continue,
         };
         out.extend(
             src.filter(|s| !s.is_empty())
-                .and_then(|s| against.join(&s).ok()),
+                .and_then(|s| base.join(&s).ok()),
         );
     }
     out
@@ -1086,7 +1082,7 @@ impl<'a> Page<'a> {
         let base = &document_base(&doc, url);
         let mut vp = Viewport::from_width(viewport_width);
         vp.prefs = prefs;
-        loader.prefetch(&subresource_urls(&doc, base, url, vp));
+        loader.prefetch(&subresource_urls(&doc, base, vp));
 
         // E17-M3: snapshot the pre-script DOM so CSS transitions have a `from` style
         // to sample against. The clone is unconditional but cheap and doesn't affect
@@ -5488,7 +5484,7 @@ mod e90_tests {
     fn base_href_moves_resources_and_links_not_location() {
         let html = r#"<base href="/assets/"><base href="http://ignored.test/">
             <link rel=stylesheet href="s.css"><img src="i.png">
-            <a href="next.html">next</a>
+            <a href="next.html">next</a><script src="x.js"></script>
             <script>document.body.setAttribute("data-u", location.href)</script>"#;
         let log = Log::default();
         let page = Page::load(html, &doc_url(), 200.0, &log, MediaPrefs::default());
@@ -5502,6 +5498,10 @@ mod e90_tests {
             log.contains(&"fetch http://site.test/assets/i.png".into()),
             "{log:#?}"
         );
+        // E91-M7: the script prefetch and the script fetch agree on the base.
+        let a = "http://site.test/assets";
+        assert_eq!(log[0], format!("prefetch {a}/s.css {a}/i.png {a}/x.js"));
+        assert!(log.contains(&format!("fetch {a}/x.js")), "{log:#?}");
         assert_eq!(
             info.links[0].1.as_str(),
             "http://site.test/assets/next.html"

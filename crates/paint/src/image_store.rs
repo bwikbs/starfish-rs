@@ -142,8 +142,14 @@ impl starfish_layout::ImageSource for ImageStore<'_> {
     }
 }
 
-/// True if `url`'s last path segment ends with `.svg` (case-insensitive).
+/// True if `url`'s last path segment ends with `.svg` (case-insensitive), or it
+/// is a `data:image/svg+xml` URL (E91-M7).
+// shortcut: an http(s) SVG without a `.svg` path is still decoded as raster;
+// sniff the response `Content-Type` when a page needs it.
 fn is_svg_url(url: &Url) -> bool {
+    if url.scheme() == "data" {
+        return url.path().to_ascii_lowercase().starts_with("image/svg+xml");
+    }
     url.path()
         .rsplit('/')
         .next()
@@ -411,5 +417,19 @@ mod tests {
         let store = parsed_svg_store(&dir, "n.svg", "<svg><rect/></svg>");
         // No width/height/viewBox → CSS replaced default 300×150.
         assert_eq!(store.peek_svg("n.svg").unwrap().intrinsic, (300.0, 150.0));
+    }
+
+    /// E91-M7: a `data:image/svg+xml` URL (percent-encoded or raw) is an SVG.
+    #[test]
+    fn data_url_svg_parses() {
+        let base = Url::parse("http://site.test/").unwrap();
+        let mut store = ImageStore::new(base, &starfish_net::DataLoader);
+        for src in [
+            "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='20'%3E%3C/svg%3E",
+            "data:image/svg+xml;utf8,<svg width='10' height='20'></svg>",
+        ] {
+            store.get(src);
+            assert_eq!(store.peek_svg(src).expect(src).intrinsic, (10.0, 20.0));
+        }
     }
 }
