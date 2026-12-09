@@ -60,5 +60,20 @@ interleaved with the pre-Epic-92 binary:
 Wikipedia's page grew from 8763 to 8925 px: `html, body { height: 100% }`
 now resolves (E92-M2) and its floated footer icons are no longer cut off.
 
+Epic 93 memoised each element's ancestor features for selector matching and
+skips `::before` / `::after` styles with no `content` (E93-M3), and bounded
+blend layers and shadow masks (E93-M5). Local copies, `--frames 7`, three
+rounds interleaved with the pre-Epic-93 binary:
+
+| Page (local copy) | render before → after | interact before → after |
+|-------------------|-----------------------|-------------------------|
+| Wikipedia "Web browser" | 121 → 80 ms | 98 → 59 ms |
+| rust-lang.org | 25.3 → 25.7 ms (noise: 6 more rounds overlap) | 1.2 → 1.1 ms |
+| Hacker News | 21.7 → 22.1 ms (noise, likewise) | 2.0 → 1.8 ms |
+| `e82.html` | 2.9 → 2.9 ms | 0.2 → 0.2 ms |
+
+A page of 50 `mix-blend-mode` boxes renders in 10 ms (was 158 ms), and one of
+50 blurred `box-shadow` boxes in 18 ms (was ≈1.1 s).
+
 All nine examples fit a 60 fps frame (16.7 ms) with room to spare; Wikipedia
 does not yet (style matching and glyph rasterisation are most of what is left).

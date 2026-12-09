@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 커밋: 이 문서를 갱신한 `E92-M7: integration — …` 커밋.
-- **Epic 1–92 완료.** 최근 작업:
+- 마지막 기능 커밋: 이 문서를 갱신한 `E93-M7: integration — …` 커밋.
+- **Epic 1–93 완료.** 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -23,8 +23,12 @@
   - Epic 92: 블록의 퍼센트 `height`/`min-height`/`max-height`(`LayoutBox::cb_height`), 대체 요소의 border/padding/
     background·`border-radius:50%`, 스타일이 같으면 프레임 재사용(`Page::render_changed`), 마스크 레이어 영역 한정
     (Wikipedia 376→118 ms), `Content-Type`으로 SVG 판별, URL IDL 속성, `background` 단축 속성의 위치/크기/반복
+  - Epic 93: grid 영역·표 셀·`position:relative` `top/bottom`의 퍼센트 높이, 조상 특징 메모로 cascade 절감
+    (Wikipedia 121→80 ms, hover 98→59 ms), 인라인 안 float를 그 줄에 배치, `<li><div>` 마커, 블록으로의 장식 전파,
+    blend 레이어·그림자 마스크 영역 한정, `background-repeat: space|round`, 스크립트가 넣은 `<base>`, 줄 상자가 요소
+    배경·그림자를 줄마다 다시 그리던 버그
 - 현재 진행 중인 에픽은 없으며, worktree와 WIP 패치도 모두 정리되었습니다.
-  다음 작업은 사용자 지시에 따라 **Epic 93**을 계획하거나 §5 백로그에서 선정합니다.
+  다음 작업은 사용자 지시에 따라 **Epic 94**를 계획하거나 §5 백로그에서 선정합니다.
 
 ## 1. 프로젝트와 빌드
 
@@ -139,30 +143,28 @@ cargo build --release
   `bench`를 gdb 아래에서 실행하고 `handle SIGUSR1 stop print nopass`, 밖에서 주기적으로 `SIGUSR1`을 보내
   멈출 때마다 `bt`. 스크립트: scratchpad `e91/pmp.sh <바이너리> <페이지> <샘플 수> <워밍업 초>`.
 
-## 4. Epic 92 완료 요약
+## 4. Epic 93 완료 요약
 
-상세 내용은 `docs/ROADMAP-epic92.md`에 있습니다. (Epic 91은 `docs/ROADMAP-epic91.md`.)
+상세 내용은 `docs/ROADMAP-epic93.md`에 있습니다. (Epic 92는 `docs/ROADMAP-epic92.md`.)
 
-### 4.1 커밋 내역 (`c80fe3e` → M7)
+### 4.1 커밋 내역 (`915f097` → M7)
 
 | 커밋 | 마일스톤 | 요약 |
 |------|---------|------|
-| `c80fe3e` | E92-M1 | 계획 |
-| `7f2de8b` | E92-M2 | 확정 높이를 `LayoutBox::cb_height`로 내려보내 퍼센트 높이 해석, 루트는 `vh`와 같은 뷰포트 높이, 루트가 넘친 float까지 덮음; E91-M2 `definite_height` 대체 |
-| `d8741a3` | E92-M3 | 대체 요소 padding/border가 줄에서 공간 차지, 배경·테두리·그림자 그리기와 내용 클립; `border-radius` 퍼센트(`border_radius_pct`) |
-| `7ed3028` | E92-M4 | 프레임 입력(폭·캐럿·포커스·스타일 트리) 보관, 같으면 layout/paint 생략 (M7에서 `render_changed`로 재구성) |
-| `2caee4f` | E92-M5 | `Content-Type`/내용 스니핑으로 SVG 판별, `img.src`·`a.href` 등 URL IDL 속성, `p_in_scope` button scope |
-| `b61923e` | E92-M6 | 마스크 레이어·그림자 합성을 그린 영역으로 한정 |
-| M7 | E92-M7 | 통합: 아래 §4.2, `docs/examples/e92.html`, `BENCH.md` |
+| `915f097` | E93-M1 | 계획 |
+| `94b96e3` | E93-M2 | grid 영역 높이를 항목의 `cb_height`로(양축 stretch 항목은 늘어난 크기로 배치), 높이 지정 표 셀의 자식에 확정 높이, 표·행 퍼센트 높이, `rel_offset` 퍼센트 `top/bottom`은 확정 높이 기준(없으면 auto) |
+| `37458c5` | E93-M6 | `DomState::document_base()`가 변이 버전·문서 URL로 base를 다시 계산, `form.action` 기본값·`base.href`, `CachingLoader`가 원래 오류 종류 유지 (fragment 파싱은 이미 동작 — 테스트만) |
+| `e02f497` | E93-M4 | 인라인 안 float를 그 줄 위에 배치(`break_lines`가 float 컨텍스트를 받음), `<li><div>` 마커, `ComputedStyle::text_decoration_propagated`·`decorations_in_effect()`로 장식 전파, 대체 요소 퍼센트 높이 |
+| `c658d56` | E93-M3 | `AncestorMemo`(요소별 조상 특징 집합, FNV), 후보 정렬 생략, `content` 없는 `::before/::after` 조기 종료, `:has()` 순회 할당 제거 |
+| `7c191fb` | E93-M5 | blend 레이어·그림자 마스크/blur를 영역으로 한정(바이트 동일), `background-repeat: space/round`(`BgRepeat::Space/Round`), CSS 테두리 있는 iframe 자리표시자 외곽선 생략 |
+| M7 | E93-M7 | 통합: 아래 §4.2, `docs/examples/e93.html`, `BENCH.md` |
 
 ### 4.2 통합(M7)에서 발견해 수정한 것
 
-- **`background` 단축 속성이 위치·크기·반복·attachment·box를 버림** (`properties.rs` `apply_background_shorthand`):
-  각 이미지 레이어가 자기 쉼표 그룹의 값을 받습니다. 3·4값 `<position>`(`right 10% bottom 5px`)도 `parse_position`에서 지원.
-- **M4가 전체 렌더마다 픽스맵을 복사** (rust-lang.org +7 ms): 프레임에는 입력만 보관하고, `Page::render`는 항상 렌더,
-  `Page::render_changed`가 "변경 없음"이면 `None` → 셸(`Doc::render_changed`)과 bench `interact`가 사용.
-- **M6의 흰 배경 memset이 이후 그리기를 느리게 함** (rust-lang.org +2.5 ms): `Pixmap::fill`로 복귀.
-- Wikipedia 렌더가 실행마다 다를 수 있습니다: 자물쇠 아이콘을 `upload.wikimedia.org`에서 받는데 가끔 실패합니다(엔진 결함 아님).
+- **줄 상자·익명 블록이 요소의 배경과 `box-shadow`를 줄마다 다시 그림** (`display.rs` `emit_box`): 줄 상자가 요소의
+  스타일 참조를 그대로 가져서 생긴 오래된 버그. 반투명 배경이 두 번 합성되고(30 %→51 %), 그라디언트가 줄마다 다시
+  시작하고, 그림자가 첫 줄 아래 띠로 보였습니다. 이제 주 상자만 그립니다(`e2m5`, `e13m4`, Wikipedia 표 머리 118 px 변경).
+- `block.rs`의 E92-M2 shortcut 주석(grid/표는 `cb_height` 안 넘김)이 M2 이후 틀려져 고쳤습니다.
 
 ### 4.3 재현 자료 및 참고 수치
 
@@ -183,48 +185,50 @@ python3 -c "import re;s=open('index.html').read();s=re.sub(r'href=\"/static/styl
 Wikipedia 사본은 `docs/ROADMAP-epic90.md` "Test pages"에 있습니다. 요소 위치는
 `<script>console.log(el.getBoundingClientRect().top)</script>`를 붙여 `render`의 `[console]` 출력으로 읽습니다.
 
-**참고 수치** (Epic 92 이후 릴리스, width 800, 전체 표는 `docs/BENCH.md`):
+**참고 수치** (Epic 93 이후 릴리스, width 800, 전체 표는 `docs/BENCH.md`):
 
 | 페이지 | 프레임당 렌더 (median) |
 |--------|------------------------|
 | `docs/examples/demo.html` | 0.4 ms |
 | `docs/examples/e82.html` | 2.9–3.6 ms (부하에 따라) |
 | `docs/examples/e92.html` | 1.3 ms (첫 렌더 53 ms) |
-| HN 로컬 사본 (800×1469) | 22 ms, hover 2.1 ms |
-| rust-lang.org 로컬 사본 | 25 ms, hover 1.2 ms |
-| Wikipedia 로컬 사본 (800×8925) | 118 ms, hover 97 ms (스타일 재계산+비교) |
+| HN 로컬 사본 (800×1469) | 22 ms, hover 1.8 ms |
+| rust-lang.org 로컬 사본 | 25 ms, hover 1.1 ms |
+| Wikipedia 로컬 사본 (800×8925) | 80 ms, hover 59 ms (스타일 재계산+비교) |
+| blend 상자 50개 / blur 그림자 상자 50개 | 10 ms / 18 ms (이전 158 ms / 1.1 s) |
 | `overflow:hidden` div 60개 | 3.8 ms (이전 100 ms) |
 | HN 원격 `render` 벽시계 | 1.45 s (이전 1.62 s, 문서 자체가 약 0.7 s) |
 
-## 5. Epic 93+ 백로그 (조사된 것)
+## 5. Epic 94+ 백로그 (조사된 것)
 
+- **페인트 (눈에 띄는 것):**
+  - 밑줄이 단어 사이 공백에서 끊깁니다(단어마다 텍스트 런, 공백은 어느 런에도 없음 — 줄 단위 장식 처리 필요).
+    링크가 여러 단어면 항상 보입니다.
+  - 바깥 `box-shadow`가 border box 안쪽에서 잘리지 않아 반투명 배경 밑으로 비칩니다.
+  - 전파된 장식선이 장식을 건 상자가 아니라 글자 자신의 색·스타일·두께로 그려짐(E93-M4 shortcut).
+  - 퍼센트 `border-radius`가 원형으로만(타원 모서리가 그리기 전체에 없음 — 명령마다 반지름 하나).
+  - SVG mask 내용은 전체 크기 스크래치에 그림; SVG 배경 타일은 `background-blend-mode` 무시·타일마다 재생성;
+    `space`/`round`와 다른 키워드의 쌍(`space no-repeat`), `mask-repeat`의 `space/round` 미지원.
 - **레이아웃:**
-  - 퍼센트 높이의 남은 경우(E92-M2 shortcut): grid 항목·표 셀은 여전히 `auto`; flex로 확정된 높이(§9.8 규칙 2–3)를
-    자식에 전달 안 함; flex 컨테이너 자신의 높이는 `height` 속성에서만; 루트 높이 계산이 abs/fixed·transform 무시;
-    `position:fixed; height:100%`가 전체 문서 높이 기준; `position:relative`의 퍼센트 `top/bottom`이 부모의 y 커서 기준.
-  - 인라인 상자 안 float는 단락 맨 위에 놓입니다(줄 위치 아님); `<li><div>`(분할 없이 블록으로 시작)는 마커 없음;
-    abs 상자는 줄에 실린 경우만 정적 위치를 가짐; 인라인 안 float는 고유 폭 계산에서 빠짐(E91-M3 shortcut).
-  - 블록-인-인라인: 빈 조각을 버려 블록만 감싼 장식 인라인은 가장자리가 없고, `<a><div>` 안 텍스트에 밑줄이 전파되지 않습니다.
+  - 퍼센트 높이의 남은 경우: grid stretch는 폭이 auto인 항목만 자식에 확정 높이 전달; 표 명시 높이가 행에 분배되지 않음;
+    flex로 확정된 높이(§9.8 규칙 2–3) 미전달; 루트 높이 계산이 abs/fixed·transform 무시; `position:fixed; height:100%`가
+    문서 높이 기준; 인라인 상대 위치 오프셋 퍼센트.
+  - grid stretch가 항목 자신의 `height`를 무시하고 영역 높이로 맞추는 것으로 보임(E93-M2 관찰, 미검증).
+  - 인라인 안 float는 줄을 나눈 뒤 놓여 앞 내용 옆에 자리가 없어도 아래로 내려가지 않음; li 첫 블록이 flex/table/float면
+    마커 없음; abs 상자는 줄에 실린 경우만 정적 위치; 인라인 안 float는 고유 폭 계산에서 빠짐.
   - flex: 높이가 정해진 세로 컨테이너엔 자동 최소 높이 없음; 세로 `flex-wrap` + `max-height` 줄바꿈 없음.
-  - 대체 요소: 높이가 정해진 부모 안의 퍼센트 `height`도 auto로 취급(`inline.rs` shortcut — E92-M2의 `cb_height`로 고칠 수
-    있음); `calc()` 퍼센트 높이는 여전히 폭 기준; `list-style-image`와 같은 src의 `<img>`는 marker로 오인(`display.rs` `role()`);
-    `border-radius` 퍼센트가 원형으로만(타원 아님); iframe/embed 자리표시자가 CSS 테두리 안에 자기 회색 선을 또 그림.
-  - `flex.rs` / `table.rs`의 로컬 `clone()` 우회(E89-M3/M4)는 지연 클론 프로브 이후 중복이므로 정리할 수 있습니다.
-- **성능:** Wikipedia 프레임(118 ms)의 대부분이 스타일 매칭·cascade와 글리프 래스터화(fontdue가 매 프레임 글리프를 다시
-  그림, `font.rs` `rasterize_indexed_glyph`)입니다. hover(97 ms)는 전체 재스타일+트리 비교 — 부분 재스타일이 다음 단계.
-  스타일 규칙 인덱스는 `style_tree` 호출마다 다시 만듭니다. 그림자 마스크와 blur는 여전히 전체 페이지 크기.
-- **HTML / DOM:** fragment는 항상 body 문맥으로 파싱; 스크립트가 나중에 넣은 `<base>` 무시; `form.action` 기본값, `base.href`
-  미반영; `annotation-xml`이 scope 경계 아님.
-- **네트워크:** prefetch 뒤 하위 리소스 오류가 `LoadError::Network`로 납작해짐.
-- **페인트:** `mix-blend-mode` 레이어는 여전히 전체 페이지를 필터·합성; SVG mask 내용은 전체 크기 스크래치에 그림; SVG 배경
-  타일은 `background-blend-mode`를 무시하고 타일마다 다시 생성; viewBox 합성은 px `width`·`height`가 둘 다 있을 때만;
-  주석/`<!DOCTYPE svg>`로 시작하는 타입 없는 SVG는 판별 못 함; `background` 위치의 오른쪽/아래 기준 길이 오프셋은 버림;
-  `background-repeat: space | round`는 `repeat`처럼 동작.
+  - 대체 요소: `calc()` 퍼센트 높이는 폭 기준; `list-style-image`와 같은 src의 `<img>`를 marker로 오인(`display.rs` `role()`).
+  - `flex.rs` / `table.rs`의 로컬 `clone()` 우회(E89-M3/M4)는 정리할 수 있습니다.
+- **성능:** Wikipedia 프레임(80 ms)에서 스타일 ≈40 %(대부분 실제 선택자 매칭과 선언 적용), 래스터, 글리프 래스터화
+  (fontdue가 매 프레임 다시 그림). hover(59 ms)는 전체 재스타일+트리 비교 — 부분 재스타일이 다음 단계. 규칙 인덱스는
+  여전히 호출마다 재구성(프레임의 ≈1 %); UA 시트도 호출마다 파싱; `:has()` 결과 메모 없음.
+- **HTML / DOM:** fragment 파싱에 context element 없음(tree builder에 table/select 모드가 없어 지금은 문제 없음);
+  `annotation-xml`이 scope 경계 아님; 스크립트가 넣은 `<script src>` 실행 안 함.
 - **스타일 / 힌트:** `hints.rs`가 힌트 있는 요소마다 작은 스타일시트를 파싱합니다.
 - **인라인 장식의 한계:** 가장자리가 별도 줄 항목이라 그 앞 공백에서 줄이 끊길 수 있고, 가장자리가 있는 줄에는
   bidi/justify가 적용되지 않습니다.
 - **그 밖의 렌더링 결함:** 한중일 문자만 있는 양쪽 정렬 줄이 한 글자 정도 모자람; canvas 기울임체에 shear 없음;
-  `pre-line`이 인라인 요소를 가로질러 공백을 잘라냄.
+  `pre-line`이 인라인 요소를 가로질러 공백을 잘라냄; `background` 위치의 오른쪽/아래 기준 길이 오프셋은 버림.
 - **기능 후보:** 텍스트 선택/클립보드, `<select>` 드롭다운 UI, 기록 항목별 스크롤 복원, 증분 레이아웃.
 
 ## 6. 이 PC에만 있는 것
@@ -232,7 +236,7 @@ Wikipedia 사본은 `docs/ROADMAP-epic90.md` "Test pages"에 있습니다. 요�
 - 작업 메모리: `~/.claude/projects/-home-bwikbs-workspace-work-lwe-work2-starfish-rs/memory/`.
 - 임시 작업 폴더(`/tmp/claude-1000/s/516009643522/scratchpad/`)는 재부팅하면 사라질 수 있습니다.
   - `hn/`, `rl/`, `wk/`: 실사이트 로컬 사본(HN에는 `triangle.svg` 포함)
-  - `e92before/`: Epic 92 이전 릴리스 바이너리(`starfish`)·예제/실사이트 렌더(`ex/`), `e92after/`: 이후
-    (`e91before/`, `e91after/`는 Epic 91 것)
+  - `e93before/`: Epic 93 이전 릴리스 바이너리(`starfish`)·예제/실사이트 렌더(`ex/`, 기본 폭 800; 실사이트는 1000),
+    `e93after/`: 이후 (`e92before/`·`e91before/` 등은 이전 에픽 것)
   - `e91/`: 재현 페이지, `pmp.sh`(gdb 샘플링 프로파일러); `e92nd/`: Epic 92 통합 재현 페이지(`lk.html` 자물쇠 아이콘)
   - `demo.png`: `demo.html` 골든 PNG, `ovf2.html`: clip 60개 성능 페이지, `pick.sh`: 체리픽 스크립트

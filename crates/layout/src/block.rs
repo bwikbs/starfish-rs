@@ -209,8 +209,8 @@ fn layout_block_sized(
         None if matches!(b.style, BoxStyleRef::Anonymous(_)) => b.cb_height,
         None => definite_height(&style, b.cb_height, pb_v(b)),
     };
-    // shortcut: grid areas and table cells leave percentage heights `auto`;
-    // upgrade when grid / table pass their area / row heights down.
+    // E93-M7: grid / table set their items' and cells' `cb_height` themselves
+    // (grid area, cell slot — E93-M2), not from the container's own height.
     let grid_or_table = matches!(
         style.display,
         Display::Grid | Display::InlineGrid | Display::Table | Display::InlineTable

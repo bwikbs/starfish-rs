@@ -2805,6 +2805,14 @@ fn emit_box(
     images: &ImageStore,
     out: &mut Vec<PaintCmd>,
 ) {
+    // E93-M7: line boxes and anonymous boxes borrow the element's style ref;
+    // painting them would repeat its shadow and background once per line (a
+    // translucent background came out doubled). Only the principal box paints.
+    if matches!(b.style, BoxStyleRef::Anonymous(_))
+        || matches!(b.kind(), BoxKind::LineBox | BoxKind::AnonymousBlock)
+    {
+        return;
+    }
     let Some(style) = b.style(styled) else { return };
     let bb = b.dimensions().border_box();
     let radius = used_radius(style, bb); // E92-M3
@@ -14408,5 +14416,24 @@ mod e93_tests {
                 .any(|c| matches!(c, PaintCmd::GlyphRun { text, .. } if text == "p.html")),
             "label kept: {bordered:?}"
         );
+    }
+
+    /// E93-M7: a two-line block paints its shadow and translucent background
+    /// once (its line boxes share its style ref and used to repeat both).
+    #[test]
+    fn line_boxes_do_not_repaint_the_element_box() {
+        let cmds = list(
+            "<div style='width:60px;background:rgba(255,0,0,.3);\
+             box-shadow:0 4px 8px #000'>one two three four</div>",
+        );
+        let fills = cmds
+            .iter()
+            .filter(|c| matches!(c, PaintCmd::FillRect { color, .. } if color.a == 77))
+            .count();
+        let shadows = cmds
+            .iter()
+            .filter(|c| matches!(c, PaintCmd::BoxShadow { .. }))
+            .count();
+        assert_eq!((fills, shadows), (1, 1), "{cmds:?}");
     }
 }

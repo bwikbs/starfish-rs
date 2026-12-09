@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Epic 93 — percentage heights everywhere, inline and paint leftovers</title>
+<style>
+  body { font-family: sans-serif; margin: 16px; }
+  h2 { font-size: 16px; margin: 18px 0 6px; }
+  .grid { display: grid; grid-template-columns: 200px 200px; grid-template-rows: 100px; gap: 8px; background: #eef; width: 408px; }
+  .half { height: 50%; background: #9bd; }
+  td { border: 1px solid #999; padding: 4px; width: 120px; }
+  .rel { height: 80px; width: 408px; background: #eef; }
+  .rel div { position: relative; top: 25%; left: 10px; width: 120px; background: #fd8; }
+  .tiles { display: inline-block; width: 130px; height: 50px; border: 1px solid #999; margin-right: 8px;
+           background-image: url("e91-circle.svg"); background-size: 30px 30px; }
+  .tint { width: 200px; background: rgba(255, 0, 0, .3); }
+</style>
+</head>
+<body>
+<h2>M2 — percentage heights in grid areas, table cells and relative offsets</h2>
+<div class="grid">
+  <div><div class="half">50% of a 100px row</div></div>
+  <div style="background:#cde"><div class="half" style="height:100%">100%</div></div>
+</div>
+<table style="margin-top:6px"><tr>
+  <td style="height:60px"><div style="height:100%;background:#9bd">100% of a 60px cell</div></td>
+  <td>auto cell</td>
+</tr></table>
+<div class="rel" style="margin-top:6px"><div>top: 25% of 80px</div></div>
+
+<h2>M4 — floats on their line, list markers on block children, decorations into blocks</h2>
+<p style="width:408px">Line one of a paragraph wraps around, and this inline span
+<span>holds a float <span style="float:right;width:60px;height:30px;background:#fd8"></span></span>
+that sits on its own line, not at the paragraph top.</p>
+<ul><li><div>marker on a block child</div></li></ul>
+<a href="#"><div>underlined block inside a link</div></a>
+<div style="height:60px"><img alt="" src="e91-square.svg" style="height:50%"> 50% of 60px</div>
+
+<h2>M5 — background-repeat space / round</h2>
+<span class="tiles" style="background-repeat:space"></span>
+<span class="tiles" style="background-repeat:round"></span>
+
+<h2>M7 — a translucent box paints once, not once per line</h2>
+<div class="tint">three lines of text in a translucent box, one even tint</div>
+</body>
+</html>
