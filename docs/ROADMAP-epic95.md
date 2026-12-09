@@ -32,7 +32,43 @@ tests in a `#[cfg(test)] mod e95_tests` at the end of a file you own (not
 | **E95-M4** | **Layout leftovers**: a flex container that is itself a flexed / stretched flex item uses that size as its definite height for its own items; an absolutely positioned box whose containing block is the initial containing block resolves percentage `height` / `top` / `bottom` against the viewport; grid `justify/align-self: normal` does not stretch replaced items (Grid §6.2), and stretching respects `max-width` / `max-height`. | `layout` (flex.rs, grid.rs, block.rs, lib.rs positioned boxes) | nested `display:flex;flex-direction:column;height:300px` > `flex:1;display:flex;flex-direction:column` > `flex:1` > `height:100%` resolves (tested); `position:absolute;height:50%` with no positioned ancestor = half the viewport (tested); a grid `<img>` keeps its aspect ratio (tested); `demo.html` PNG byte-identical; examples / local copies compared | ✅ |
 | **E95-M5** | **Decoration leftovers**: wavy / dotted / dashed decorations keep their pattern phase across the words of a decorating box on a line; a text under several decorating boxes draws each box's lines with that box's values; a decorating box's trailing space before text outside it is covered (`<u>a </u>b`). | `paint` (display.rs `emit_text` / decoration helpers), `layout` (inline.rs `deco_trail` code), `style` (computed.rs decoration fields only) | wavy underline over three words is one continuous wave (tested by comparing with one run of the same text); `<p underline red><span overline blue>x` → red underline, blue overline (tested); `<u>a </u>b` underlines the space (tested); `demo.html` PNG byte-identical; examples / local copies compared | ✅ |
 | **E95-M6** | **Scripts inserted by scripts**: a `<script>` element inserted into the document by a script (`appendChild`, `insertBefore`, `innerHTML` does **not** run per spec, `document.createElement('script')` + `src`) runs — inline at insertion, external after its fetch (async semantics: in insertion order relative to other dynamic scripts unless `async`), then fires `load` / `error`; `document.currentScript` set while it runs. | `js`, `net` (if fetching needs it), `html` (only if needed) | `var s=document.createElement('script'); s.src='a.js'; s.onload=…; document.head.appendChild(s)` runs `a.js` then `onload` (tested); an inserted inline script runs at insertion (tested); `innerHTML='<script>…'` does not run (tested); a 404 fires `error` (tested); `demo.html` PNG byte-identical; HN / rust-lang.org / Wikipedia copies compared | ✅ |
-| **E95-M7** | **Integration**: local copies before / after (re-bench **all** local copies, interleaved with the pre-epic binary); `docs/examples/e95.html`; `docs/BENCH.md`; `docs/HANDOFF.md`. | docs | covered by the milestone tests | ⬜ |
+| **E95-M7** | **Integration**: local copies before / after (re-bench **all** local copies, interleaved with the pre-epic binary); `docs/examples/e95.html`; `docs/BENCH.md`; `docs/HANDOFF.md`. | docs | covered by the milestone tests | ✅ |
+
+## Found and fixed during M7
+
+- **A `<script>` / `<style>` after `</head>` lost its text**
+  (`html/src/tree_builder.rs`): the AfterHead mode re-opened the head for the
+  late head element and popped it together with the just-opened script, so
+  the script's text synthesised a body and became body text; the empty script
+  never ran. The re-opened head now stays open until that element closes
+  (`tree_builder::e95_tests::late_head_element_keeps_its_text`). Reported by
+  the M6 agent.
+- **Incremental restyle checked on real pages after the merge** (M2 was built
+  before M3 / M5 / M6 landed): hovering every hit box of the HN (694 steps),
+  rust-lang.org (191) and Wikipedia (3794) copies at width 1000, each
+  `render_changed` frame equals a full render (a temporary test, not
+  committed).
+
+Reported by the milestone agents, not fixed (Epic 96 backlog): with M6,
+MediaWiki's loader now runs its module batches and one throws
+`TypeError: cannot convert 'null' or 'undefined' to object` in
+`module-execute` for `jquery` (a DOM / Boa gap); `text-shadow` keeps only its
+first shadow; a sharp box's outer shadow with spread gets rounded corners;
+cloned / `createContextualFragment` scripts never run, and `async` is
+ignored (insertion order); the incremental restyle rebuilds its cascade cache
+and rule index per call (most of the remaining 0.7 ms).
+
+## Results
+
+| Page (local copy, width 800) | Before Epic 95 | After |
+|------------------------------|----------------|-------|
+| Wikipedia "Web browser" | 51 ms / frame, 40 ms / hover, load 0.9 s | 51 ms / frame, 0.7 ms / hover, load 1.5 s (MediaWiki's dynamically inserted module scripts now run) |
+| rust-lang.org | 20 ms / frame, 1.0 ms / hover | 20 ms / frame, 0.5 ms / hover |
+| Hacker News | 16 ms / frame, 1.6 ms / hover | 16 ms / frame, 0.0 ms / hover |
+
+Examples: `e94`'s wavy underline is one regular wave (M5); every other
+example and the three local copies at width 1000 are byte-identical
+(`e86` is random).
 
 ## Test pages (not committed — external content)
 

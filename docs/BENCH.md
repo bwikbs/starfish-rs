@@ -87,5 +87,20 @@ pre-Epic-94 binary:
 | Hacker News | 22.4 → 15.9 ms | 1.8 → 1.6 ms |
 | `e82.html` | 3.0 → 2.5 ms | 0.2 → 0.1 ms |
 
+Epic 95 restyles only what an interaction state change can reach (E95-M2:
+`restyle_interaction` updates the kept frame's styles in place and compares
+only the restyled elements). Local copies, `--frames 7`, three rounds
+interleaved with the pre-Epic-95 binary:
+
+| Page (local copy) | render before → after | interact before → after |
+|-------------------|-----------------------|-------------------------|
+| Wikipedia "Web browser" | 51 → 51 ms | 40 → 0.7 ms |
+| rust-lang.org | 19.8 → 19.8 ms | 1.0 → 0.5 ms |
+| Hacker News | 16.4 → 16.2 ms | 1.6 → 0.0 ms |
+| `e82.html` | 2.3 → 2.3 ms | 0.1 → 0.0 ms |
+
+Wikipedia's `load` grew from ≈0.9 s to ≈1.5 s: scripts inserted by scripts
+now run (E95-M6), so MediaWiki fetches and runs its module batches (≈950 KB).
+
 All nine examples fit a 60 fps frame (16.7 ms) with room to spare; Wikipedia
 does not yet (style matching and glyph rasterisation are most of what is left).

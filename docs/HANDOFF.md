@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 커밋: 이 문서를 갱신한 `E94-M7: integration — …` 커밋.
-- **Epic 1–94 완료.** 최근 작업:
+- 마지막 기능 커밋: 이 문서를 갱신한 `E95-M7: integration — …` 커밋.
+- **Epic 1–95 완료.** 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -30,8 +30,11 @@
   - Epic 94: 단어 사이 공백을 잇는 밑줄과 장식 상자의 색으로 그리는 전파 장식, 바깥 그림자를 border box 밖으로 한정,
     세로 flex·`position:fixed`·표 높이 분배·grid 자기 높이, 글리프/글꼴/shape 캐시, 전환 시작 스타일 보관과 `:has()` 메모
     (Wikipedia 81→50 ms, hover 61→41 ms)
+  - Epic 95: 상호작용 상태 변화 시 증분 재스타일(`restyle_interaction`, Wikipedia hover 40→0.7 ms), inset·여러 `box-shadow`,
+    중첩 flex 확정 높이·초기 포함 블록·grid `normal`, 물결/점선 무늬 연속·장식 상자별 선·상자 안 끝 공백, 스크립트가 넣은
+    `<script>` 실행, `</head>` 뒤 `<script>` 내용 유실 버그
 - 현재 진행 중인 에픽은 없으며, worktree와 WIP 패치도 모두 정리되었습니다.
-  다음 작업은 사용자 지시에 따라 **Epic 95**를 계획하거나 §5 백로그에서 선정합니다.
+  다음 작업은 사용자 지시에 따라 **Epic 96**을 계획하거나 §5 백로그에서 선정합니다.
 
 ## 1. 프로젝트와 빌드
 
@@ -146,26 +149,31 @@ cargo build --release
   `bench`를 gdb 아래에서 실행하고 `handle SIGUSR1 stop print nopass`, 밖에서 주기적으로 `SIGUSR1`을 보내
   멈출 때마다 `bt`. 스크립트: scratchpad `e91/pmp.sh <바이너리> <페이지> <샘플 수> <워밍업 초>`.
 
-## 4. Epic 94 완료 요약
+## 4. Epic 95 완료 요약
 
-상세 내용은 `docs/ROADMAP-epic94.md`에 있습니다. (Epic 93은 `docs/ROADMAP-epic93.md`.)
+상세 내용은 `docs/ROADMAP-epic95.md`에 있습니다. (Epic 94는 `docs/ROADMAP-epic94.md`.)
 
-### 4.1 커밋 내역 (`8c1dfcb` → M7)
+### 4.1 커밋 내역 (`7d795f7` → M7)
 
 | 커밋 | 마일스톤 | 요약 |
 |------|---------|------|
-| `8c1dfcb` | E94-M1 | 계획 |
-| `ea5c6b5` | E94-M3 | `raster.rs` `clip_out_border_box`: 바깥 그림자 마스크에서 border box가 완전히 덮는 픽셀을 지움(불투명 박스는 바이트 동일) |
-| `8131a54` | E94-M6 | 세로 flex 항목의 flex된 높이를 자식 `cb_height`로, `position:fixed`는 뷰포트 높이 기준(`lib.rs`), 표 명시 높이를 auto 행에 비례 분배, grid는 자기 크기가 있는 축에서 stretch 안 함 |
-| `4862c58` | E94-M2 | `LayoutBox::deco_trail`(같은 장식 상자의 다음 단어까지 간격)로 밑줄 연장, `text_decoration_propagated`가 `DecorationPaint`(선·색·스타일·두께) |
-| `6f15df1` | E94-M4 | `rasterize_indexed_glyph`가 `Rc<GlyphBitmap>` 캐시(16 MiB, 넘치면 전부 비움), `resolve_id` 메모, shape 조회 무할당 |
-| `ea7a90b` | E94-M5 | `Page::from_styles`(전환 시작 스타일, 폭별 보관·`sync`에서 비움), `:has()` 메모(`AncestorMemo`), UA 시트 스레드당 한 번 파싱, `inherit` 복사 줄임 |
-| M7 | E94-M7 | 통합: 아래 §4.2, `docs/examples/e94.html`, `BENCH.md` |
+| `7d795f7` | E95-M1 | 계획 |
+| `54c3603` | E95-M4 | flex 항목인 flex 컨테이너가 받은 크기를 자기 확정 높이로(`layout_flex`의 `def_h`), 위치 지정 조상 없는 abs는 뷰포트 기준, `AlignItems/AlignSelf::Normal`(grid 대체 요소는 start), stretch가 min/max 존중 |
+| `7aad8c6` | E95-M3 | `box_shadow: Vec<BoxShadow>`(+`inset`), 바깥은 뒤에서부터·inset은 배경 위 테두리 아래, `draw_inset_shadow`, 목록 보간 |
+| `574bebd` | E95-M6 | `dom/script.rs`: `createElement`로 만든 `<script>`가 삽입되면 실행(인라인 즉시, 외부는 로더로 받아 순서대로 + `load`/`error`), `currentScript`, `script.text/type` |
+| `e8b176f` | E95-M5 | `DecorationBoxes`(장식 상자별 최대 4개), 물결/점선/파선 무늬를 x=0에 고정, `deco_trail_boxes`로 상자 안 끝 공백·상자 사이 간격 |
+| `54fff0e` | E95-M7 | `</head>` 뒤 head 요소의 내용 유실 수정(아래 §4.2) |
+| `814db88` | E95-M2 | `restyle_interaction`: 상태가 바뀐 요소와 비주어 compound가 닿는 범위만 재스타일·비교, `StyledTree::unsampled`(애니메이션 전 스타일), `Frame`이 `Interaction`·시각·변이 버전 보관, 불확실하면 전체 경로 |
+| M7 | E95-M7 | 통합: §4.2, `docs/examples/e95.html`, `BENCH.md` |
 
 ### 4.2 통합(M7)에서 발견해 수정한 것
 
-- **shape 캐시가 무한히 커짐** (`font.rs`): `Page`가 `FontDb`를 프레임 사이에 유지하므로 창을 오래 열면 모양 잡은 모든
-  텍스트가 쌓였습니다. 50 000개에서 전부 비우도록 상한을 둠(`e94_tests::shape_cache_is_bounded`).
+- **`</head>` 뒤의 `<script>`/`<style>`이 내용을 잃음** (`tree_builder.rs`): AfterHead 모드가 head를 다시 열고 시작 태그를
+  처리한 뒤 head와 방금 연 script를 함께 꺼내, 내용이 body 텍스트가 되고 빈 script는 실행되지 않았습니다. 다시 연 head를
+  그 요소가 닫힐 때까지 유지합니다.
+- **증분 재스타일을 병합 후 실사이트에서 검증**: HN(694), rust-lang.org(191), Wikipedia(3794)의 모든 hit box에 hover한
+  `render_changed` 프레임이 전체 렌더와 같음(임시 테스트, 커밋 안 함 — 다시 하려면 `paint/src/lib.rs` e95_tests의
+  `hover_all`을 로컬 사본에 적용).
 
 ### 4.3 재현 자료 및 참고 수치
 
@@ -186,47 +194,47 @@ python3 -c "import re;s=open('index.html').read();s=re.sub(r'href=\"/static/styl
 Wikipedia 사본은 `docs/ROADMAP-epic90.md` "Test pages"에 있습니다. 요소 위치는
 `<script>console.log(el.getBoundingClientRect().top)</script>`를 붙여 `render`의 `[console]` 출력으로 읽습니다.
 
-**참고 수치** (Epic 94 이후 릴리스, width 800, 전체 표는 `docs/BENCH.md`):
+**참고 수치** (Epic 95 이후 릴리스, width 800, 전체 표는 `docs/BENCH.md`):
 
 | 페이지 | 프레임당 렌더 (median) |
 |--------|------------------------|
 | `docs/examples/demo.html` | 0.4 ms |
-| `docs/examples/e82.html` | 2.5 ms |
+| `docs/examples/e82.html` | 2.3 ms |
 | `docs/examples/e92.html` | 1.3 ms (첫 렌더 53 ms) |
-| HN 로컬 사본 (800×1469) | 16 ms, hover 1.6 ms |
-| rust-lang.org 로컬 사본 | 20 ms, hover 0.9 ms |
-| Wikipedia 로컬 사본 (800×8925) | 50 ms, hover 41 ms (스타일 재계산 + 트리 전체 비교) |
+| HN 로컬 사본 (800×1469) | 16 ms, hover 0.0 ms |
+| rust-lang.org 로컬 사본 | 20 ms, hover 0.5 ms |
+| Wikipedia 로컬 사본 (800×8925) | 51 ms, hover 0.7 ms (증분 재스타일), load 약 1.5 s (동적 모듈 스크립트 실행) |
 | blend 상자 50개 / blur 그림자 상자 50개 | 10 ms / 18 ms (이전 158 ms / 1.1 s) |
 | `overflow:hidden` div 60개 | 3.8 ms (이전 100 ms) |
 | HN 원격 `render` 벽시계 | 1.45 s (이전 1.62 s, 문서 자체가 약 0.7 s) |
 
-## 5. Epic 95+ 백로그 (조사된 것)
+## 5. Epic 96+ 백로그 (조사된 것)
 
-- **성능 (다음 목표):** Wikipedia hover(41 ms)의 약 절반이 새 `StyledTree`와 보관된 프레임의 트리를 통째로 비교하는 데
-  들어갑니다(`Page::render_changed`, `ComputedStyle::eq`와 내부 HashMap 해싱). 나머지는 전체 재스타일 — 영향받는 하위
-  트리만 다시 계산하는 부분 재스타일(무효화 집합)과 값싼 변경 감지가 다음 단계. 렌더(50 ms)에서는 선택자 매칭
-  (`RuleIndex::matches` 약 20 %, 호출당 후보 약 30만 번), 요소마다 5개 의사 요소 검사, 이전 프레임 `ComputedStyle` 해제,
-  `font_family: Vec<String>` 복제가 남았습니다. 규칙 인덱스는 여전히 호출마다 재구성(비용 < 0.5 %, 정확한 키 필요).
+- **스크립트 / DOM:** MediaWiki 모듈 실행 중 `jquery` 모듈에서 `TypeError: cannot convert 'null' or 'undefined' to object`
+  (DOM API 또는 Boa 공백 — E95-M6로 처음 실행됨); 복제(`cloneNode`)·`createContextualFragment` 스크립트 미실행; 이미 삽입된
+  빈 script에 `src`를 넣어도 시작 안 함; `async` 무시(삽입 순서); `Range.insertNode` 미처리; fragment 파싱 context element 없음;
+  `annotation-xml` scope 경계 아님.
+- **성능:** 렌더(Wikipedia 51 ms)는 선택자 매칭(`RuleIndex::matches` 약 20 %), 요소마다 의사 요소 검사, 이전 프레임
+  `ComputedStyle` 해제, 래스터가 대부분. hover는 0.7 ms(대부분 매 호출 cascade 캐시·규칙 인덱스 재구성). 넓은 규칙
+  (`:not(:hover) > x`)은 문서 대부분을 재스타일; 상태를 쓰는 `@container` 규칙은 감지 안 됨(이전과 같음). 증분 레이아웃 없음.
 - **페인트:**
-  - `box-shadow: inset`이 바깥 그림자로 처리됨(파서가 `inset` 무시); 그림자 여러 개(쉼표) 미지원.
+  - `text-shadow`는 첫 그림자만; 각진 박스의 spread 바깥 그림자 모서리가 둥글게 나옴; 둥근 inset 구멍 반지름이 선형 축소.
   - 둥근/소수 좌표 border box의 AA 가장자리 픽셀에는 바깥 그림자가 남음(E94-M3 shortcut).
-  - 물결·점선 장식이 단어마다 무늬를 새로 시작; 전파 장식은 값 한 벌만(겹친 장식 상자); `<u>a </u>b`의 공백은 안 이어짐.
+  - 장식 상자 4개 초과 시 가장 바깥 것 버림; `a<u> b</u>`의 앞 공백; 밑줄 위치·오프셋은 글자 자신의 스타일; 파선 상수가
+    `raster.rs`와 중복.
   - 퍼센트 `border-radius`가 원형으로만(타원 모서리가 그리기 전체에 없음 — 명령마다 반지름 하나).
   - SVG mask 내용은 전체 크기 스크래치에 그림; SVG 배경 타일은 `background-blend-mode` 무시·타일마다 재생성;
     `space`/`round`와 다른 키워드의 쌍(`space no-repeat`), `mask-repeat`의 `space/round` 미지원.
   - 글리프 캐시·shape 캐시는 상한에서 전부 비움(LRU 아님).
 - **레이아웃:**
-  - 퍼센트 높이의 남은 경우: 중첩 flex 컨테이너는 flex된/늘어난 크기를 자기 높이로 쓰지 않음; 여러 줄 flex·높이가 auto인
-    컨테이너의 stretch 항목은 불확정(§9.4 11단계 재배치 없음); 위치 지정 조상 없는 abs는 문서 높이 기준; grid는 `normal`과
-    `stretch`를 구분 못 해 이미지도 늘어남·stretch가 max 크기 무시; 표 행의 auto 판정이 행 자신의 `height`만 봄;
-    루트 높이 계산이 abs/fixed·transform 무시; 인라인 상대 위치 오프셋 퍼센트.
+  - 퍼센트 높이의 남은 경우: 여러 줄 flex·높이가 auto인 컨테이너의 stretch 항목은 불확정(§9.4 11단계 재배치 없음, 내용으로
+    정해진 줄 높이 포함); grid 대체 요소에 한 축만 명시 `stretch`면 다른 축 비율 미조정; grid `aspect-ratio` 높이가 min/max
+    무시; 표 행의 auto 판정이 행 자신의 `height`만 봄; 루트 높이 계산이 abs/fixed·transform 무시; 인라인 상대 위치 오프셋 퍼센트.
   - 인라인 안 float는 줄을 나눈 뒤 놓여 앞 내용 옆에 자리가 없어도 아래로 내려가지 않음; li 첫 블록이 flex/table/float면
     마커 없음; abs 상자는 줄에 실린 경우만 정적 위치; 인라인 안 float는 고유 폭 계산에서 빠짐.
   - flex: 높이가 정해진 세로 컨테이너엔 자동 최소 높이 없음; 세로 `flex-wrap` + `max-height` 줄바꿈 없음.
   - 대체 요소: `calc()` 퍼센트 높이는 폭 기준; `list-style-image`와 같은 src의 `<img>`를 marker로 오인(`display.rs` `role()`).
   - `flex.rs` / `table.rs`의 로컬 `clone()` 우회(E89-M3/M4)는 정리할 수 있습니다.
-- **HTML / DOM:** fragment 파싱에 context element 없음(tree builder에 table/select 모드가 없어 지금은 문제 없음);
-  `annotation-xml`이 scope 경계 아님; 스크립트가 넣은 `<script src>` 실행 안 함.
 - **스타일 / 힌트:** `hints.rs`가 힌트 있는 요소마다 작은 스타일시트를 파싱합니다.
 - **인라인 장식의 한계:** 가장자리가 별도 줄 항목이라 그 앞 공백에서 줄이 끊길 수 있고, 가장자리가 있는 줄에는
   bidi/justify가 적용되지 않습니다.
@@ -239,7 +247,7 @@ Wikipedia 사본은 `docs/ROADMAP-epic90.md` "Test pages"에 있습니다. 요�
 - 작업 메모리: `~/.claude/projects/-home-bwikbs-workspace-work-lwe-work2-starfish-rs/memory/`.
 - 임시 작업 폴더(`/tmp/claude-1000/s/516009643522/scratchpad/`)는 재부팅하면 사라질 수 있습니다.
   - `hn/`, `rl/`, `wk/`: 실사이트 로컬 사본(HN에는 `triangle.svg` 포함)
-  - `e94before/`: Epic 94 이전 릴리스 바이너리(`starfish`)·예제/실사이트 렌더(`ex/`, 기본 폭 800; 실사이트는 1000)와
-    Wikipedia 프로필(`prof-wk.txt`), `e94after/`: 이후 (`e93before/`·`e92before/`는 이전 에픽 것)
+  - `e95before/`: Epic 95 이전 릴리스 바이너리(`starfish`)·예제/실사이트 렌더(`ex/`, 기본 폭 800; 실사이트는 1000),
+    `e95after/`: 이후 (`e94before/`·`e93before/`는 이전 에픽 것, `e94before/prof-wk.txt`는 Epic 94 이전 Wikipedia 프로필)
   - `e91/`: 재현 페이지, `pmp.sh`(gdb 샘플링 프로파일러); `e92nd/`: Epic 92 통합 재현 페이지(`lk.html` 자물쇠 아이콘)
   - `demo.png`: `demo.html` 골든 PNG, `ovf2.html`: clip 60개 성능 페이지, `pick.sh`: 체리픽 스크립트

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Epic 95 — inset / multiple shadows, decorations, nested flex, dynamic scripts</title>
+<style>
+  body { font-family: sans-serif; margin: 16px; }
+  h2 { font-size: 16px; margin: 18px 0 6px; }
+  .sh { display: inline-block; width: 120px; height: 60px; margin: 0 20px 0 0; vertical-align: top; background: #fff; }
+  .hov { display: inline-block; padding: 4px 8px; border: 1px solid #999; }
+  .hov:hover { background: #fd8; }
+  .hov:hover + .hov { border-color: red; }
+  .shell { display: flex; flex-direction: column; height: 140px; width: 220px; background: #eef; }
+  .shell > header { height: 24px; background: #9bd; }
+  .shell > main { flex: 1; display: flex; }
+  .shell > main > div { flex: 1; }
+  .full { height: 100%; background: #cde; }
+</style>
+</head>
+<body>
+<h2>M3 — inset and multiple box-shadows</h2>
+<div class="sh" style="box-shadow: inset 0 0 0 10px #c33"></div>
+<div class="sh" style="box-shadow: inset 4px 4px 10px rgba(0,0,0,.6); border-radius: 12px"></div>
+<div class="sh" style="box-shadow: 0 0 0 4px #c33, 0 0 0 8px #36c"></div>
+
+<h2>M5 — continuous patterns, one line per decorating box, trailing spaces</h2>
+<p style="text-decoration: underline wavy #c00">a wavy line over several words</p>
+<p style="text-decoration: underline #c00">red underline, <span style="text-decoration: overline #36c">blue overline</span> inside</p>
+<p><u>space inside u </u>then outside</p>
+
+<h2>M4 — nested flex heights and grid images</h2>
+<div style="display:flex;gap:16px;align-items:flex-start">
+  <div class="shell"><header>header</header><main><div><div class="full">height:100% in nested flex</div></div></main></div>
+  <div style="display:grid;grid-template-columns:120px;grid-template-rows:120px;background:#eef">
+    <img alt="" src="e91-square.svg" style="width:60px">
+  </div>
+</div>
+
+<h2>M2 / M6 — hover restyles incrementally; a script-inserted script runs</h2>
+<span class="hov">hover me</span><span class="hov">my border turns red</span>
+<p id="dyn">dynamic script did not run</p>
+<script>
+  var s = document.createElement('script');
+  s.textContent = "document.getElementById('dyn').textContent = 'inserted inline script ran';";
+  document.body.appendChild(s);
+</script>
+</body>
+</html>
