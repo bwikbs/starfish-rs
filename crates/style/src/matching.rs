@@ -1,8 +1,8 @@
 //! Selector matching against the DOM (§3). Right-to-left with backtracking.
 
 use starfish_css::{
-    AttrOp, AttrSelector, Combinator, Compound, Nth, PseudoClass, RelativeSelector, Selector,
-    SelectorPart,
+    AttrOp, AttrSelector, Combinator, Compound, Nth, PseudoClass, PseudoElement, RelativeSelector,
+    Selector, SelectorPart,
 };
 use starfish_dom::{Document, NodeId, NodeKind};
 
@@ -102,7 +102,12 @@ fn match_from(
 }
 
 /// All simple selectors in `c` must hold (AND).
-fn compound_matches(doc: &Document, element: NodeId, c: &Compound, hm: Option<&HasMemo>) -> bool {
+pub(crate) fn compound_matches(
+    doc: &Document,
+    element: NodeId,
+    c: &Compound,
+    hm: Option<&HasMemo>,
+) -> bool {
     // tag (both already lowercased). `universal`/`None` impose no constraint.
     if let Some(t) = &c.tag {
         if doc.tag_name(element) != Some(t.as_str()) {
@@ -667,6 +672,98 @@ fn nth_matches(nth: Nth, i: i32) -> bool {
     }
     let diff = i - b;
     diff % a == 0 && diff / a >= 0
+}
+
+// --- E95-M2: what an interaction-state change can restyle ---
+
+/// E95-M2: interaction states, as bits.
+pub(crate) const HOVER: u8 = 1;
+pub(crate) const ACTIVE: u8 = 2;
+/// `:focus` / `:focus-visible`.
+pub(crate) const FOCUS: u8 = 4;
+pub(crate) const FOCUS_WITHIN: u8 = 8;
+pub(crate) const TARGET: u8 = 16;
+
+/// E95-M2: a compound left of a selector's subject that uses interaction
+/// state. A flipped element (one entering / leaving one of `states`) that
+/// matches `filter` (the compound without its state pseudo-classes) can
+/// restyle its subtree, or with `siblings` its later siblings' subtrees.
+pub(crate) struct StateReach {
+    pub states: u8,
+    pub filter: Compound,
+    pub siblings: bool,
+}
+
+/// E95-M2: the states `sel` uses; its non-subject compounds using state go to
+/// `out`. `Err` where the reach is not worked out: state inside `:has()`,
+/// `:nth-child(… of S)`, `::slotted()` or a non-subject compound of an
+/// `:is()` / `:where()` argument.
+pub(crate) fn state_reach(sel: &Selector, out: &mut Vec<StateReach>) -> Result<u8, ()> {
+    let subject = last_compound_index(&sel.parts);
+    let mut all = 0;
+    for (i, part) in sel.parts.iter().enumerate() {
+        let SelectorPart::Compound(c) = part else {
+            continue;
+        };
+        let states = compound_states(c)?;
+        all |= states;
+        if states != 0 && Some(i) != subject {
+            let siblings = !matches!(
+                sel.parts.get(i + 1),
+                Some(SelectorPart::Combinator(
+                    Combinator::Descendant | Combinator::Child
+                ))
+            );
+            let mut filter = c.clone();
+            filter.pseudos.retain(|p| pseudo_states(p) == Ok(0));
+            out.push(StateReach {
+                states,
+                filter,
+                siblings,
+            });
+        }
+    }
+    Ok(all)
+}
+
+fn compound_states(c: &Compound) -> Result<u8, ()> {
+    if let Some(PseudoElement::Slotted(list)) = &c.pseudo_element {
+        if list.iter().any(uses_state) {
+            return Err(());
+        }
+    }
+    c.pseudos
+        .iter()
+        .try_fold(0, |s, p| Ok(s | pseudo_states(p)?))
+}
+
+fn pseudo_states(p: &PseudoClass) -> Result<u8, ()> {
+    match p {
+        PseudoClass::Hover => Ok(HOVER),
+        PseudoClass::Active => Ok(ACTIVE),
+        PseudoClass::Focus | PseudoClass::FocusVisible => Ok(FOCUS),
+        PseudoClass::FocusWithin => Ok(FOCUS_WITHIN),
+        PseudoClass::Target => Ok(TARGET),
+        PseudoClass::Not(inner) => compound_states(inner),
+        PseudoClass::Is(list) | PseudoClass::Where(list) => {
+            let mut s = 0;
+            for sel in list {
+                let mut inner = Vec::new();
+                s |= state_reach(sel, &mut inner)?;
+                if !inner.is_empty() {
+                    return Err(());
+                }
+            }
+            Ok(s)
+        }
+        PseudoClass::Has(list) if list.iter().any(|r| uses_state(&r.selector)) => Err(()),
+        PseudoClass::NthChildOf { of, .. } if of.iter().any(uses_state) => Err(()),
+        _ => Ok(0),
+    }
+}
+
+fn uses_state(sel: &Selector) -> bool {
+    state_reach(sel, &mut Vec::new()) != Ok(0)
 }
 
 #[cfg(test)]

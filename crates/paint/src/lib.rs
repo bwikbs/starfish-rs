@@ -1048,9 +1048,17 @@ pub struct Page<'a> {
 struct Frame {
     width: f32,
     caret: Option<(NodeId, usize)>,
-    focus: Option<NodeId>,
+    /// E95-M2: the whole interaction state (was the focus alone).
+    interaction: Interaction,
     /// The styles layout started from (before any container-query restyle).
     styled: StyledTree,
+    /// E95-M2: the clock `styled` was sampled at, and whether nothing in it
+    /// animates (so it holds at any clock) — for `restyle_interaction`.
+    at_seconds: f32,
+    is_static: bool,
+    /// E95-M2: the document's `mutation_version` the frame matches;
+    /// `set_interaction` carries it over its own bump.
+    version: u64,
 }
 
 impl<'a> Page<'a> {
@@ -1356,7 +1364,17 @@ impl<'a> Page<'a> {
         let old = self.doc.interaction().focus;
         let caret = old != i.focus
             && [old, i.focus].iter().flatten().any(|&n| self.text_control(n).is_some());
+        let version = self.doc.mutation_version();
         self.doc.set_interaction(i);
+        // E95-M2: the frame stays current but for the interaction state.
+        if let Some(f) = self
+            .frame
+            .get_mut()
+            .as_mut()
+            .filter(|f| f.version == version)
+        {
+            f.version = self.doc.mutation_version();
+        }
         // Scripts see it too (`document.activeElement`, `matches(':hover')`).
         if let Some(session) = &self.session {
             session.document_mut().set_interaction(i);
@@ -1574,14 +1592,69 @@ impl<'a> Page<'a> {
         viewport_width: f32,
         at_seconds: f32,
     ) -> Option<(Pixmap, PageInfo)> {
+        // E95-M2: only the interaction state changed → restyle what it reaches.
+        let mut vp = Viewport::from_width(viewport_width);
+        vp.prefs = self.prefs;
+        match self.restyle_frame(viewport_width, at_seconds, vp) {
+            Some(None) => return None,
+            Some(Some(styled)) => {
+                return Some(self.render_styled(styled, vp, viewport_width, at_seconds))
+            }
+            None => {}
+        }
         let (styled, vp) = self.styles(viewport_width, at_seconds);
         let (caret, focus) = (self.caret, self.doc.interaction().focus);
         if let Some(f) = &*self.frame.borrow() {
-            if (f.width, f.caret, f.focus) == (viewport_width, caret, focus) && f.styled == styled {
+            if (f.width, f.caret, f.interaction.focus) == (viewport_width, caret, focus)
+                && f.styled == styled
+            {
                 return None;
             }
         }
         Some(self.render_styled(styled, vp, viewport_width, at_seconds))
+    }
+
+    /// E95-M2: when the kept frame differs from this render's inputs only in
+    /// the interaction state, update its styles with `restyle_interaction`:
+    /// `Some(None)` — the frame is still current; `Some(Some(styles))` — they
+    /// changed (the frame is taken: render them); `None` — style in full.
+    fn restyle_frame(
+        &self,
+        width: f32,
+        at_seconds: f32,
+        vp: Viewport,
+    ) -> Option<Option<StyledTree>> {
+        let mut kept = self.frame.borrow_mut();
+        let f = kept.as_mut()?;
+        let clock = f.is_static || f.at_seconds == at_seconds;
+        if !clock || f.width != width || f.version != self.doc.mutation_version() {
+            return None;
+        }
+        let now = self.doc.interaction();
+        // The caret (`PageInfo::caret`) follows the focus and the caret.
+        let same_caret = (f.interaction.focus, f.caret) == (now.focus, self.caret);
+        if f.interaction != now {
+            // The transition starts `styles` would sample from, if computed.
+            let from = self
+                .from_styles
+                .borrow()
+                .clone()
+                .filter(|(w, _)| *w == width);
+            let (doc, author, old) = (&self.doc, &self.author, f.interaction);
+            let from = from.as_ref().map(|(_, t)| &**t);
+            let styled = &mut f.styled;
+            let changed = starfish_style::restyle_interaction(
+                doc, author, vp, styled, old, at_seconds, from,
+            )?;
+            (f.interaction, f.at_seconds, f.is_static) = (now, at_seconds, styled.is_static());
+            if changed {
+                return Some(kept.take().map(|f| f.styled));
+            }
+        }
+        if same_caret {
+            return Some(None);
+        }
+        Some(kept.take().map(|f| f.styled))
     }
 
     /// The render viewport and the styled tree for it, with animations and
@@ -1645,6 +1718,7 @@ impl<'a> Page<'a> {
         let mut images = ImageStore::with_cache(base.clone(), loader, self.images.take());
         decode_images(doc, &styled, vp, &mut images);
 
+        let is_static = styled.is_static(); // E95-M2: of the frame's `styled`
         let mut root = layout(doc, &styled, viewport_width, &FontMeasurer(fonts), &images);
 
         // E25-M1 container queries: if the first layout produced any query
@@ -1705,8 +1779,11 @@ impl<'a> Page<'a> {
         self.frame.replace(Some(Frame {
             width: viewport_width,
             caret,
-            focus,
+            interaction: doc.interaction(),
             styled,
+            at_seconds,
+            is_static,
+            version: doc.mutation_version(),
         }));
         (pixmap, info)
     }
@@ -5834,5 +5911,71 @@ mod e94_tests {
             "</style><style>#t{width:50px}</style></head>",
         );
         assert_eq!(after, px(&live(&both)));
+    }
+}
+
+#[cfg(test)]
+mod e95_tests {
+    use super::*;
+
+    const BODY: &str = "<body><div class='a' id='a1'><p class='b'>x <span class='c'>y</span></p>\
+        <div class='c'><span class='b'>z</span> <i>w</i></div></div>\
+        <p class='b'>n</p><p class='d'>m <span>k</span></p>\
+        <ul><li>one</li><li class='a'>two</li></ul>\
+        <div id='t' style='width:40px;height:20px;background:gray'></div></body>";
+
+    const CSS: &str = "p, div { margin: 4px }
+        .a:hover { color: red }
+        .a:hover .b { background-color: blue }
+        .a:hover > .c { font-size: 30px; padding-left: 1em }
+        .a:hover + .b { color: green; transform: translateX(10px) }
+        .a:hover ~ .d { border-top: 2px solid red }
+        .a:hover::before { content: 'x'; color: purple }
+        .b:hover::after { content: 'y' }
+        #t { transition: background-color 1s } #t:hover { background-color: red }";
+
+    fn page(css: &str) -> Page<'static> {
+        let html = format!("<html><head><style>{css}</style></head>{BODY}</html>");
+        let base = Url::parse("http://example.com/").unwrap();
+        Page::load(&html, &base, 300.0, LocalLoader, MediaPrefs::default())
+    }
+
+    /// Hover every hit box in turn: each `render_changed` frame (or the
+    /// frame it keeps) equals a full render. Returns `render_changed`'s
+    /// layout + paint count.
+    fn hover_all(css: &str, at: f32) -> usize {
+        let (mut inc, mut full) = (page(css), page(css));
+        let (mut shown, info) = inc.render(300.0, at);
+        let before = inc.full_renders.get();
+        let mut hovers: Vec<Option<NodeId>> = info.hit.iter().map(|h| Some(h.1)).collect();
+        hovers.push(None);
+        for hover in hovers {
+            let i = Interaction {
+                hover,
+                ..Default::default()
+            };
+            inc.set_interaction(i);
+            full.set_interaction(i);
+            if let Some((p, _)) = inc.render_changed(300.0, at) {
+                shown = p;
+            }
+            assert_eq!(shown.data(), full.render(300.0, at).0.data(), "{hover:?}");
+        }
+        inc.full_renders.get() - before
+    }
+
+    #[test]
+    fn incremental_hover_frames_equal_full_renders() {
+        let renders = hover_all(CSS, 0.0);
+        assert!(renders > 0);
+        hover_all(CSS, 0.5);
+    }
+
+    #[test]
+    fn hover_inside_has_falls_back_and_still_equals() {
+        hover_all(
+            &format!("{CSS} div:has(span:hover) {{ outline: 2px solid red }}"),
+            0.0,
+        );
     }
 }

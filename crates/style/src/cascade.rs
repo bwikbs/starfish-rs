@@ -4,8 +4,8 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use starfish_css::{
-    Compound, ContainerBlock, Declaration, PseudoClass, PseudoElement, Rule, ScopeBlock, Selector,
-    SelectorPart, Specificity,
+    Component, Compound, ContainerBlock, Declaration, PseudoClass, PseudoElement, Rule, ScopeBlock,
+    Selector, SelectorPart, Specificity,
 };
 use starfish_dom::{Document, NodeId};
 
@@ -918,6 +918,7 @@ pub(crate) fn cascade_pseudo(
         .filter(|m| m.declaration.name != "font-size" && !m.declaration.name.starts_with("--"))
     {
         if m.declaration.name == "content" {
+            counters.touched |= content_uses_counters(m.declaration); // E95-M2
             content = resolve_content(doc, element, m.declaration, counters);
         } else {
             let font_size = style.font_size;
@@ -987,6 +988,17 @@ pub(crate) fn cascade_pseudo(
         Content::OpenQuote | Content::CloseQuote | Content::NoOpenQuote
         | Content::NoCloseQuote => unreachable!("quote content resolved to Text above"),
     }
+}
+
+/// E95-M2: whether a `content` declaration reads the counter / quote state.
+pub(crate) fn content_uses_counters(decl: &Declaration) -> bool {
+    decl.value.components.iter().any(|c| match c {
+        Component::Function { name, .. } => {
+            name.eq_ignore_ascii_case("counter") || name.eq_ignore_ascii_case("counters")
+        }
+        Component::Keyword(k) => k.to_ascii_lowercase().ends_with("-quote"),
+        _ => false,
+    })
 }
 
 // E62-M1: `@scope` membership. An element is in scope iff it, or one of its

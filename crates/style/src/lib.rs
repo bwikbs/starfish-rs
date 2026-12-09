@@ -18,10 +18,10 @@ mod rule_index; // E91-M4
 mod supports;
 mod ua;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use starfish_css::{ContainerBlock, Declaration, KeyframesRule, Rule, Stylesheet};
-use starfish_dom::Document;
+use starfish_dom::{Document, Interaction};
 
 pub use calc::MathExpr;
 // E42-M3: custom `@counter-style` data, consumed by the layout marker formatter.
@@ -139,7 +139,7 @@ impl Viewport {
 
 /// Side table mapping each styled element to its computed style.
 // E92-M4: `PartialEq` lets `Page::render` reuse a frame whose styles are unchanged.
-#[derive(Debug, Default, PartialEq)]
+#[derive(Debug, Default)]
 pub struct StyledTree {
     styles: HashMap<NodeId, ComputedStyle>,
     // E53-M3: the pseudo `(style, text)` entries are boxed. `cascade_pseudo`
@@ -162,6 +162,22 @@ pub struct StyledTree {
     /// Like `::marker`, the content string is empty (the styled letter comes from
     /// the block's first text run, split out in the box tree).
     first_letter: HashMap<NodeId, Box<(ComputedStyle, String)>>,
+    /// E95-M2: an element's cascaded style from before `apply_animations` /
+    /// `apply_transitions` sampled into it — what its children inherit from
+    /// and `restyle_interaction` restarts from. Not part of `==`.
+    unsampled: HashMap<NodeId, ComputedStyle>,
+}
+
+// E95-M2: equal when they render the same (`unsampled` aside).
+impl PartialEq for StyledTree {
+    fn eq(&self, other: &Self) -> bool {
+        self.styles == other.styles
+            && self.before == other.before
+            && self.after == other.after
+            && self.marker == other.marker
+            && self.placeholder == other.placeholder
+            && self.first_letter == other.first_letter
+    }
 }
 
 impl StyledTree {
@@ -211,6 +227,22 @@ impl StyledTree {
                 .values()
                 .chain(self.after.values())
                 .any(|e| !e.0.transitions.is_empty())
+    }
+
+    /// E95-M2: no element or `::before` / `::after` declares an animation or
+    /// a transition, so sampling them (at any time) leaves the tree as it is.
+    pub fn is_static(&self) -> bool {
+        let pseudos = self
+            .before
+            .values()
+            .chain(self.after.values())
+            .map(|e| &e.0);
+        !self.has_transitions()
+            && self
+                .styles
+                .values()
+                .chain(pseudos)
+                .all(|s| s.animation.is_empty())
     }
 }
 
@@ -328,37 +360,8 @@ fn style_tree_impl(
 
     let mut tree = StyledTree::default();
     tree.styles.reserve(doc.node_count() as usize); // E94-M5: no rehash while styling
-    let mut parent_initial = ComputedStyle::initial();
-    // E30-M2: seed the root's custom properties with every @property's
-    // initial-value, so an unresolved `var(--registered)` falls back to it
-    // (inherited down the tree). A real `--x` declaration overrides it.
-    let mut registered: HashMap<String, Vec<starfish_css::Component>> = HashMap::new();
-    for s in author_sheets {
-        for pr in &s.property_rules {
-            registered.insert(pr.name.clone(), pr.initial.clone());
-        }
-    }
-    if !registered.is_empty() {
-        parent_initial.custom_props = std::rc::Rc::new(registered);
-    }
-    // E42-M3: gather every `@counter-style` (author sheets, last wins) into a
-    // name → resolved-data map, threaded into each element's cascade context
-    // (`EmContext`) so `list-style-type: <name>` resolves against it. Owned here
-    // for the whole walk; empty (the common case) keeps pages byte-identical.
-    let mut counter_styles: HashMap<String, CounterStyleData> = HashMap::new();
-    for s in author_sheets {
-        for cr in &s.counter_style_rules {
-            counter_styles.insert(
-                cr.name.clone(),
-                CounterStyleData {
-                    system: CounterSystem::from_keyword(&cr.system),
-                    symbols: cr.symbols.clone(),
-                    prefix: cr.prefix.clone(),
-                    suffix: cr.suffix.clone(),
-                },
-            );
-        }
-    }
+    let parent_initial = root_parent_style(author_sheets);
+    let counter_styles = counter_style_map(author_sheets);
     let root_font_size = parent_initial.font_size;
 
     // E16-M1: live counter stack, threaded through the pre-order walk.
@@ -395,6 +398,389 @@ fn style_tree_impl(
         );
     }
     tree
+}
+
+/// E95-M2: update `tree` — `style_tree_vp(doc, author_sheets, vp)` from when
+/// `doc`'s interaction state was `old`, then (as `Page` renders) sampled by
+/// `apply_animations` and `apply_transitions` (from `from_tree`, when it has
+/// any) at `at_seconds` — to `doc`'s current state, cascading
+/// again only what the change can reach: the elements entering or leaving a
+/// state the sheets use, the subtrees reached by a rule using that state in a
+/// non-subject compound (descendants, or later siblings' subtrees), and the
+/// subtrees under a style that changed. Returns whether any element or
+/// pseudo-element style changed; `None` (tree untouched) where that reach is
+/// not worked out, so the caller restyles in full.
+pub fn restyle_interaction(
+    doc: &Document,
+    author_sheets: &[Stylesheet],
+    vp: Viewport,
+    tree: &mut StyledTree,
+    old: Interaction,
+    at_seconds: f32,
+    from_tree: Option<&StyledTree>,
+) -> Option<bool> {
+    use matching::{ACTIVE, FOCUS, FOCUS_WITHIN, HOVER, TARGET};
+    let ua = ua::ua_stylesheet(doc.mode() == starfish_dom::DocumentMode::Quirks);
+    // Shadow scopes and `@scope` roots: matched against other trees / roots.
+    if !doc.shadow_hosts().is_empty()
+        || std::iter::once(&*ua)
+            .chain(author_sheets)
+            .any(|s| !s.scope_blocks.is_empty())
+    {
+        return None;
+    }
+    let mut active: ActiveSheets = vec![(Origin::UserAgent, active_rules(&ua, vp))];
+    for s in author_sheets {
+        active.push((Origin::Author, active_rules(s, vp)));
+    }
+    let (mut reach, mut used) = (Vec::new(), 0);
+    for (_, rules) in &active {
+        for (rule, _) in rules {
+            let mut states = 0;
+            for sel in &rule.selectors {
+                states |= matching::state_reach(sel, &mut reach).ok()?;
+            }
+            // A state-dependent counter / quote in `content` shifts later ones.
+            if states != 0
+                && rule
+                    .declarations
+                    .iter()
+                    .any(|d| d.name == "content" && cascade::content_uses_counters(d))
+            {
+                return None;
+            }
+            used |= states;
+        }
+    }
+
+    // The elements entering or leaving each state some rule uses.
+    let now = doc.interaction();
+    let is_el = |n: &NodeId| doc.tag_name(*n).is_some();
+    let chain = |n: Option<NodeId>| -> Vec<NodeId> {
+        std::iter::successors(n, |&c| doc.parent(c))
+            .filter(is_el)
+            .collect()
+    };
+    let one = |n: Option<NodeId>| -> Vec<NodeId> { n.into_iter().filter(is_el).collect() };
+    let mut flips: Vec<(u8, NodeId)> = Vec::new();
+    for (state, a, b) in [
+        (HOVER, chain(old.hover), chain(now.hover)),
+        (ACTIVE, chain(old.active), chain(now.active)),
+        (FOCUS_WITHIN, chain(old.focus), chain(now.focus)),
+        (FOCUS, one(old.focus), one(now.focus)),
+        (TARGET, one(old.target), one(now.target)),
+    ] {
+        if used & state != 0 {
+            let (only_a, only_b) = (
+                a.iter().filter(|n| !b.contains(n)),
+                b.iter().filter(|n| !a.contains(n)),
+            );
+            flips.extend(only_a.chain(only_b).map(|&n| (state, n)));
+        }
+    }
+    let dirty: HashSet<NodeId> = flips.iter().map(|f| f.1).collect();
+    let mut forced: HashSet<NodeId> = HashSet::new();
+    for &(state, e) in &flips {
+        for r in reach.iter().filter(|r| r.states & state != 0) {
+            if !matching::compound_matches(doc, e, &r.filter, None) {
+                continue;
+            }
+            if r.siblings {
+                let next = |&s: &NodeId| doc.next_element_sibling(s);
+                forced.extend(std::iter::successors(doc.next_element_sibling(e), next));
+            } else {
+                forced.extend(doc.children(e).into_iter().filter(is_el));
+            }
+        }
+    }
+    let mut marks: HashSet<NodeId> = HashSet::new();
+    for &n in dirty.iter().chain(&forced) {
+        let mut cur = Some(n);
+        while let Some(c) = cur.filter(|&c| marks.insert(c)) {
+            cur = doc.parent(c);
+        }
+    }
+
+    let counter_styles = counter_style_map(author_sheets);
+    // `apply_animations`' root font size: the root element's, unsampled.
+    let html = doc
+        .children(doc.root())
+        .into_iter()
+        .find(|&n| doc.tag_name(n) == Some("html"));
+    let anim_rfs = html
+        .and_then(|h| tree.unsampled.get(&h).or(tree.styles.get(&h)))
+        .map_or_else(|| ComputedStyle::initial().font_size, |s| s.font_size);
+    let mut walk = Restyle {
+        doc,
+        sheets: &active,
+        vp,
+        tree,
+        keyframes: keyframes_by_name(author_sheets),
+        at_seconds,
+        anim_rfs,
+        from_tree,
+        cache: CascadeCache::new(&active),
+        counter_styles: &counter_styles,
+        dirty,
+        forced,
+        marks,
+        counters: counters::CounterState::default(),
+        out: Vec::new(),
+        changed: false,
+    };
+    let parent = root_parent_style(author_sheets);
+    for child in doc.children(doc.root()) {
+        walk.node(child, &parent, parent.font_size, false).ok()?;
+    }
+    if walk.counters.touched {
+        return None; // counters / quotes run in document order: not reusable.
+    }
+    let (out, changed) = (walk.out, walk.changed);
+    for (node, style, unsampled, pseudos) in out {
+        tree.styles.insert(node, style);
+        match unsampled {
+            Some(u) => tree.unsampled.insert(node, u),
+            None => tree.unsampled.remove(&node),
+        };
+        for (side, p) in PSEUDO_SIDES.into_iter().zip(pseudos) {
+            let map = match side {
+                PseudoElement::Before => &mut tree.before,
+                PseudoElement::Marker => &mut tree.marker,
+                PseudoElement::Placeholder => &mut tree.placeholder,
+                PseudoElement::FirstLetter => &mut tree.first_letter,
+                _ => &mut tree.after,
+            };
+            match p {
+                Some(p) => map.insert(node, p),
+                None => map.remove(&node),
+            };
+        }
+    }
+    Some(changed)
+}
+
+/// E95-M2: the pseudo-elements `style_node` cascades per element.
+const PSEUDO_SIDES: [PseudoElement; 5] = [
+    PseudoElement::Before,
+    PseudoElement::Marker,
+    PseudoElement::Placeholder,
+    PseudoElement::FirstLetter,
+    PseudoElement::After,
+];
+
+type PseudoEntry = Option<Box<(ComputedStyle, String)>>;
+
+/// E95-M2: `restyle_interaction`'s walk down to the elements it cascades.
+struct Restyle<'a> {
+    doc: &'a Document,
+    sheets: &'a ActiveSheets<'a>,
+    vp: Viewport,
+    tree: &'a StyledTree,
+    keyframes: HashMap<&'a str, &'a KeyframesRule>,
+    at_seconds: f32,
+    anim_rfs: f32,
+    from_tree: Option<&'a StyledTree>,
+    cache: CascadeCache,
+    counter_styles: &'a HashMap<String, CounterStyleData>,
+    /// Elements entering / leaving a state.
+    dirty: HashSet<NodeId>,
+    /// Roots of subtrees a state reaches (every element in them is cascaded).
+    forced: HashSet<NodeId>,
+    /// The above and their ancestors: where the walk goes.
+    marks: HashSet<NodeId>,
+    /// Only to see whether a pseudo's `content` uses counters / quotes.
+    counters: counters::CounterState,
+    /// Cascaded elements whose styles changed: (sampled) style, unsampled
+    /// style when sampling applies, pseudo-element entries.
+    out: Vec<(
+        NodeId,
+        ComputedStyle,
+        Option<ComputedStyle>,
+        Vec<PseudoEntry>,
+    )>,
+    /// Some sampled element or pseudo-element style changed.
+    changed: bool,
+}
+
+impl Restyle<'_> {
+    /// Visit `node` (child of an element styled `parent`, `rfs` the root
+    /// font size), cascading it when `forced` (inside a reached subtree or
+    /// under a changed style) or dirty. `Err` → the caller restyles in full.
+    fn node(
+        &mut self,
+        node: NodeId,
+        parent: &ComputedStyle,
+        rfs: f32,
+        forced: bool,
+    ) -> Result<(), ()> {
+        let doc = self.doc;
+        let Some(tag) = doc.tag_name(node) else {
+            return Ok(());
+        };
+        let forced = forced || self.forced.contains(&node);
+        if !forced && !self.marks.contains(&node) {
+            return Ok(());
+        }
+        let tree = self.tree;
+        let old = tree.styles.get(&node).ok_or(())?;
+        let old_raw = tree.unsampled.get(&node).unwrap_or(old);
+        // shortcut: `rem` follows the `<html>` ancestors only (as `style_node`
+        // does for the root element); an `<html>` elsewhere in the tree would
+        // need the pre-order value — track it if such documents show up.
+        if !forced && !self.dirty.contains(&node) {
+            let rfs = if tag == "html" {
+                old_raw.font_size
+            } else {
+                rfs
+            };
+            for child in doc.composed_children(node) {
+                self.node(child, old_raw, rfs, false)?;
+            }
+            return Ok(());
+        }
+        let ctx = EmContext {
+            parent_font_size: parent.font_size,
+            root_font_size: rfs,
+            viewport: self.vp,
+            counter_styles: self.counter_styles,
+        };
+        let none = ContainerEnv::none(); // the first (container-unaware) pass
+        let style = element_style(
+            doc,
+            node,
+            parent,
+            self.sheets,
+            ctx,
+            &mut self.cache,
+            none,
+            &[],
+            &[],
+            &[],
+        );
+        let restyled = style != *old_raw;
+        // Counters run in document order: a changed reset / increment shifts
+        // later elements' counters; the root font size is `apply_animations`'.
+        if restyled
+            && (style.counter_reset != old_raw.counter_reset
+                || style.counter_increment != old_raw.counter_increment
+                || tag == "html" && style.font_size != old_raw.font_size)
+        {
+            return Err(());
+        }
+        let sampled = self.sample(&style, |t| t.styles.get(&node))?;
+        let changed = sampled.as_ref().unwrap_or(&style) != old;
+        let (index, anc) = (self.cache.index.clone(), self.cache.anc.clone());
+        let mut pseudos = Vec::with_capacity(PSEUDO_SIDES.len());
+        let mut pseudo_changed = false;
+        for side in PSEUDO_SIDES {
+            let mut p = cascade_pseudo(
+                doc,
+                node,
+                side.clone(),
+                &style,
+                self.sheets,
+                &index,
+                &anc,
+                ctx,
+                &mut self.counters,
+            );
+            // The sampling passes cover `::before` / `::after` only.
+            if let Some(entry) = p.as_mut().filter(|_| side == PseudoElement::Before) {
+                if let Some(s) = self.sample(&entry.0, |t| t.before.get(&node).map(|e| &e.0))? {
+                    entry.0 = s;
+                }
+            } else if let Some(entry) = p.as_mut().filter(|_| side == PseudoElement::After) {
+                if let Some(s) = self.sample(&entry.0, |t| t.after.get(&node).map(|e| &e.0))? {
+                    entry.0 = s;
+                }
+            }
+            pseudo_changed |= p.as_deref() != tree.pseudo(node, side);
+            pseudos.push(p);
+        }
+        let rfs = if tag == "html" { style.font_size } else { rfs };
+        for child in doc.composed_children(node) {
+            self.node(child, &style, rfs, forced || restyled)?;
+        }
+        self.changed |= changed || pseudo_changed;
+        if restyled || changed || pseudo_changed {
+            let entry = match sampled {
+                Some(s) => (node, s, Some(style), pseudos),
+                None => (node, style, None, pseudos),
+            };
+            self.out.push(entry);
+        }
+        Ok(())
+    }
+
+    /// What `apply_animations` then `apply_transitions` make of `style`, or
+    /// `None` when it declares neither; `from` picks its transition start in
+    /// the from-tree. `Err` when that tree is needed but was not given.
+    fn sample<'t>(
+        &self,
+        style: &ComputedStyle,
+        from: impl FnOnce(&'t StyledTree) -> Option<&'t ComputedStyle>,
+    ) -> Result<Option<ComputedStyle>, ()>
+    where
+        Self: 't,
+    {
+        if style.animation.is_empty() && style.transitions.is_empty() {
+            return Ok(None);
+        }
+        let mut s = style.clone();
+        if !s.animation.is_empty() {
+            let anims = s.animation.clone();
+            let (kf, t) = (&self.keyframes, self.at_seconds);
+            sample_animations_into(&mut s, &anims, kf, t, self.anim_rfs, self.vp);
+        }
+        if !s.transitions.is_empty() {
+            if let Some(from) = from(self.from_tree.ok_or(())?) {
+                let transitions = s.transitions.clone();
+                sample_transitions_into(&mut s, &transitions, from, self.at_seconds);
+            }
+        }
+        Ok(Some(s))
+    }
+}
+
+/// The style the root element inherits from (E95-M2: shared with
+/// `restyle_interaction`).
+fn root_parent_style(author_sheets: &[Stylesheet]) -> ComputedStyle {
+    let mut parent_initial = ComputedStyle::initial();
+    // E30-M2: seed the root's custom properties with every @property's
+    // initial-value, so an unresolved `var(--registered)` falls back to it
+    // (inherited down the tree). A real `--x` declaration overrides it.
+    let mut registered: HashMap<String, Vec<starfish_css::Component>> = HashMap::new();
+    for s in author_sheets {
+        for pr in &s.property_rules {
+            registered.insert(pr.name.clone(), pr.initial.clone());
+        }
+    }
+    if !registered.is_empty() {
+        parent_initial.custom_props = std::rc::Rc::new(registered);
+    }
+    parent_initial
+}
+
+/// E42-M3: gather every `@counter-style` (author sheets, last wins) into a
+/// name → resolved-data map, threaded into each element's cascade context
+/// (`EmContext`) so `list-style-type: <name>` resolves against it. Empty (the
+/// common case) keeps pages byte-identical.
+fn counter_style_map(author_sheets: &[Stylesheet]) -> HashMap<String, CounterStyleData> {
+    let mut counter_styles: HashMap<String, CounterStyleData> = HashMap::new();
+    for s in author_sheets {
+        for cr in &s.counter_style_rules {
+            counter_styles.insert(
+                cr.name.clone(),
+                CounterStyleData {
+                    system: CounterSystem::from_keyword(&cr.system),
+                    symbols: cr.symbols.clone(),
+                    prefix: cr.prefix.clone(),
+                    suffix: cr.suffix.clone(),
+                },
+            );
+        }
+    }
+    counter_styles
 }
 
 /// Flatten one stylesheet to its viewport-active rules in TRUE source order,
@@ -552,6 +938,47 @@ fn first_strong_direction(text: &str) -> Direction {
     }
 }
 
+/// An element's own computed style: the cascade, then `dir=auto` (E95-M2:
+/// shared by `style_node` and `restyle_interaction`).
+#[allow(clippy::too_many_arguments)]
+fn element_style(
+    doc: &Document,
+    node: NodeId,
+    parent_style: &ComputedStyle,
+    sheets: &ActiveSheets,
+    ctx: EmContext,
+    cache: &mut CascadeCache,
+    cenv: ContainerEnv,
+    host_rules: &[&Rule],
+    slotted_rules: &[&Rule],
+    scope_blocks: &[(Origin, &starfish_css::ScopeBlock)],
+) -> ComputedStyle {
+    let mut style = parent_style.inherit_from();
+    cascade(
+        doc,
+        node,
+        sheets,
+        ctx,
+        parent_style,
+        &mut style,
+        cache,
+        cenv,
+        host_rules,
+        slotted_rules,
+        scope_blocks,
+    );
+    // E64-M3: `dir=auto` (and a bare `<bdi>`) resolve `direction` from the first
+    // strong directional character of their text content, overriding the cascade.
+    // Applied before the subtree recurses so inherited `direction` flows down.
+    // No `dir=auto`/`<bdi>` => untouched (byte-identical path).
+    if is_auto_direction(doc, node) {
+        let mut text = String::new();
+        collect_auto_text(doc, node, &mut text);
+        style.direction = first_strong_direction(&text);
+    }
+    style
+}
+
 #[allow(clippy::too_many_arguments)]
 fn style_node(
     doc: &Document,
@@ -581,7 +1008,6 @@ fn style_node(
         return;
     }
 
-    let mut style = parent_style.inherit_from();
     // cq* units resolve against the nearest query container (0 on the 1st pass).
     let vp_eff = vp.with_container(cq_inline, cq_block);
     let ctx = EmContext {
@@ -627,13 +1053,12 @@ fn style_node(
     // E91-M4: the scope's rule index, kept past the subtree walk for `::after`.
     let index = scope_cache.index.clone();
     let anc = scope_cache.anc.clone(); // E93-M3
-    cascade(
+    let style = element_style(
         doc,
         node,
+        parent_style,
         scope_sheets,
         ctx,
-        parent_style,
-        &mut style,
         scope_cache,
         cenv,
         host_rules,
@@ -644,16 +1069,6 @@ fn style_node(
     // The first styled element (the root element, e.g. <html>) defines `rem`.
     if doc.tag_name(node) == Some("html") {
         *root_font_size = style.font_size;
-    }
-
-    // E64-M3: `dir=auto` (and a bare `<bdi>`) resolve `direction` from the first
-    // strong directional character of their text content, overriding the cascade.
-    // Applied before the subtree recurses so inherited `direction` flows down.
-    // No `dir=auto`/`<bdi>` => untouched (byte-identical path).
-    if is_auto_direction(doc, node) {
-        let mut text = String::new();
-        collect_auto_text(doc, node, &mut text);
-        style.direction = first_strong_direction(&text);
     }
 
     // E16-M1: apply this element's counter operations. `counter-reset` opens a
@@ -813,13 +1228,7 @@ pub fn apply_animations(
     at_seconds: f32,
     vp: Viewport,
 ) {
-    // name → keyframes rule (last definition wins).
-    let mut kf_by_name: HashMap<&str, &KeyframesRule> = HashMap::new();
-    for sheet in author_sheets {
-        for kf in &sheet.keyframes {
-            kf_by_name.insert(kf.name.as_str(), kf);
-        }
-    }
+    let kf_by_name = keyframes_by_name(author_sheets);
     if kf_by_name.is_empty() {
         return;
     }
@@ -841,6 +1250,7 @@ pub fn apply_animations(
             _ => continue,
         };
         let style = tree.styles.get_mut(&id).unwrap();
+        tree.unsampled.entry(id).or_insert_with(|| style.clone()); // E95-M2
         sample_animations_into(style, &anims, &kf_by_name, at_seconds, root_font_size, vp);
     }
 
@@ -858,6 +1268,17 @@ pub fn apply_animations(
             sample_animations_into(style, &anims, &kf_by_name, at_seconds, root_font_size, vp);
         }
     }
+}
+
+/// name → keyframes rule (last definition wins).
+fn keyframes_by_name(author_sheets: &[Stylesheet]) -> HashMap<&str, &KeyframesRule> {
+    let mut kf_by_name: HashMap<&str, &KeyframesRule> = HashMap::new();
+    for sheet in author_sheets {
+        for kf in &sheet.keyframes {
+            kf_by_name.insert(kf.name.as_str(), kf);
+        }
+    }
+    kf_by_name
 }
 
 /// E59-M3: sample `anims` (already cloned off the style) onto one `ComputedStyle`
@@ -1183,6 +1604,7 @@ pub fn apply_transitions(
             continue;
         };
         let to = tree.styles.get_mut(&id).unwrap();
+        tree.unsampled.entry(id).or_insert_with(|| to.clone()); // E95-M2
         sample_transitions_into(to, &transitions, from, at_seconds); // E94-M5: no clone
     }
 
@@ -8960,5 +9382,182 @@ mod e90_tests {
             cell(&doc, &t),
             (TextAlign::Center, 20.0, WhiteSpace::Nowrap)
         );
+    }
+}
+
+#[cfg(test)]
+mod e95_tests {
+    use super::*;
+    use starfish_css::parse_stylesheet;
+
+    const HTML: &str = "<html><body>\
+        <div class='a' id='a1'><p class='b'>x<span class='c'>y</span></p>\
+          <div class='c'><span class='b'>z</span><i>w</i></div></div>\
+        <p class='b' id='s1'>n</p><p class='d'>m<span>k</span></p>\
+        <div class='e'><a href='#' id='l'>l</a><input id='f'></div>\
+        <ul><li>one</li><li class='a'>two</li></ul></body></html>";
+
+    // `:hover` subject, descendant, child (with inherited / `em` values),
+    // sibling, `::before` / `::after`, `:not()`, `:is()` and the other states.
+    const CSS: &str = ".a:hover { color: red }
+        .a:hover .b { background-color: blue }
+        .a:hover > .c { font-size: 30px; margin-left: 1em }
+        .a:hover + .b { color: green }
+        .a:hover ~ .d { border-top: 2px solid red }
+        .a:hover::before { content: 'x'; color: purple }
+        .b:hover::after { content: 'y' }
+        :not(:hover) > .e { margin-left: 3px }
+        .e:focus-within a { padding: 1px }
+        input:focus { outline: 1px solid red }
+        span:active { color: orange }
+        p:target { color: pink }
+        :is(li:hover) { font-weight: bold }";
+
+    fn elements(doc: &Document) -> Vec<NodeId> {
+        (0..doc.node_count())
+            .map(NodeId::from_index)
+            .filter(|&n| doc.tag_name(n).is_some())
+            .collect()
+    }
+
+    fn by_id(doc: &Document, id: &str) -> Option<NodeId> {
+        elements(doc)
+            .into_iter()
+            .find(|&n| doc.get_attribute(n, "id") == Some(id))
+    }
+
+    fn hovers(doc: &Document) -> Vec<Interaction> {
+        let mut out: Vec<Interaction> = elements(doc)
+            .into_iter()
+            .map(|n| Interaction {
+                hover: Some(n),
+                ..Default::default()
+            })
+            .collect();
+        out.push(Interaction::default());
+        out
+    }
+
+    /// Step through `states` from the default one, restyling incrementally
+    /// (sampled at `at`, transitions from the default-state tree); each step
+    /// must equal a full restyle and report whether anything changed. Returns
+    /// how many steps took the incremental path.
+    fn walk(css: &str, states: &[Interaction], at: f32) -> usize {
+        walk_in(HTML, css, states, at)
+    }
+
+    fn walk_in(html: &str, css: &str, states: &[Interaction], at: f32) -> usize {
+        let mut doc = starfish_html::parse(html);
+        let sheets = vec![parse_stylesheet(css)];
+        let vp = Viewport::from_width(800.0);
+        let from = style_tree_vp(&doc, &sheets, vp);
+        let full = |doc: &Document| {
+            let mut t = style_tree_vp(doc, &sheets, vp);
+            apply_animations(doc, &sheets, &mut t, at, vp);
+            if t.has_transitions() {
+                apply_transitions(doc, &from, &mut t, at, vp);
+            }
+            t
+        };
+        let mut tree = full(&doc);
+        let (mut old, mut incremental) = (Interaction::default(), 0);
+        for &now in states {
+            doc.set_interaction(now);
+            let want = full(&doc);
+            let changed = tree != want;
+            match restyle_interaction(&doc, &sheets, vp, &mut tree, old, at, Some(&from)) {
+                Some(c) => {
+                    assert!(tree == want, "{now:?}");
+                    assert_eq!(c, changed, "{now:?}");
+                    incremental += 1;
+                }
+                None => tree = want,
+            }
+            old = now;
+        }
+        incremental
+    }
+
+    #[test]
+    fn state_changes_restyle_like_a_full_restyle() {
+        let doc = starfish_html::parse(HTML);
+        let mut states = hovers(&doc);
+        let id = |s| by_id(&doc, s);
+        states.extend([
+            Interaction {
+                focus: id("f"),
+                ..Default::default()
+            },
+            Interaction {
+                focus: id("l"),
+                active: id("l"),
+                ..Default::default()
+            },
+            Interaction {
+                target: id("s1"),
+                hover: id("a1"),
+                ..Default::default()
+            },
+            Interaction::default(),
+        ]);
+        assert_eq!(walk(CSS, &states, 0.0), states.len());
+    }
+
+    #[test]
+    fn animated_and_transitioned_styles_sample_like_a_full_restyle() {
+        let css = format!(
+            "{CSS} .a {{ transition: color 2s, background-color 1s }}
+             .b {{ transition: all 1s; animation: k 2s }} .c {{ color: blue }}
+             .a::before {{ transition: color 1s }}
+             @keyframes k {{ from {{ opacity: 0 }} to {{ opacity: 1 }} }}"
+        );
+        let states = hovers(&starfish_html::parse(HTML));
+        for at in [0.0, 0.5] {
+            assert_eq!(walk(&css, &states, at), states.len());
+        }
+    }
+
+    #[test]
+    fn state_inside_has_or_nested_falls_back() {
+        let states = hovers(&starfish_html::parse(HTML));
+        assert_eq!(walk(".e:has(:hover) { color: red }", &states, 0.0), 0);
+        assert_eq!(
+            walk("li:nth-child(1 of :hover) { color: red }", &states, 0.0),
+            0
+        );
+        assert_eq!(walk(":is(.a:hover .b) { color: red }", &states, 0.0), 0);
+    }
+
+    #[test]
+    fn state_dependent_counters_and_quotes_fall_back() {
+        // A restyled `q`'s UA open-quote reads the document-order quote depth.
+        let html = "<p id='p'>a <q id='q'>b</q></p>";
+        let doc = starfish_html::parse(html);
+        let states = hovers(&doc);
+        assert_eq!(
+            walk_in(html, "q:hover { color: red }", &states, 0.0),
+            states.len() - 2
+        );
+        assert_eq!(
+            walk_in(html, "p:hover q { color: red }", &states, 0.0),
+            states.len() - 3
+        );
+        let doc = starfish_html::parse(HTML);
+        let at = |id| {
+            vec![Interaction {
+                hover: by_id(&doc, id),
+                ..Default::default()
+            }]
+        };
+        let states = hovers(&doc);
+        let css = "li:hover { counter-increment: x 2 } li::after { content: counter(x) }";
+        assert_eq!(walk(css, &states, 0.0), states.len() - 3);
+        assert_eq!(
+            walk("li:hover::after { content: counter(x) }", &states, 0.0),
+            0
+        );
+        // A counter the change does not reach does not matter.
+        let css = "li::after { content: counter(x) } .a:hover { color: red }";
+        assert_eq!(walk(css, &at("a1"), 0.0), 1);
     }
 }

@@ -21,6 +21,9 @@ pub(crate) struct CounterState {
     // single document-order counter, so it deliberately is NOT scoped/undone the
     // way `counter-reset` is.
     quote_depth: u32,
+    /// E95-M2: some pseudo's matched `content` uses counters or quotes (set by
+    /// `cascade_pseudo`), so an incremental restyle cannot reuse the state.
+    pub(crate) touched: bool,
 }
 
 impl CounterState {
