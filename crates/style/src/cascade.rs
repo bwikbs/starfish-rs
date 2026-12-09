@@ -342,6 +342,22 @@ pub(crate) struct CascadeCache {
     pub(crate) index: Rc<RuleIndex>,
     /// E93-M3: this call's ancestor-feature memo (shared with the pseudos).
     pub(crate) anc: Rc<AncestorMemo>,
+    /// E96-M4: computed styles by what an element's cascade reads (see
+    /// `ShareKey`), each with its parent kept alive so the parent's address
+    /// is not reused while the entry exists.
+    shared: HashMap<ShareKey, (Rc<ComputedStyle>, Rc<ComputedStyle>)>,
+}
+
+/// E96-M4: everything a cascade without element-specific input (inline style,
+/// presentational hints, `attr()`, `@container` / `@scope` / shadow rules)
+/// reads: the parent style (by address), the matched rules with their
+/// specificities, the root font size and the query-container size.
+#[derive(PartialEq, Eq, Hash)]
+struct ShareKey {
+    parent: usize,
+    rules: Vec<(u32, u32, u32, u32, u32)>,
+    rfs: u32,
+    cq: (u32, u32),
 }
 
 impl CascadeCache {
@@ -368,6 +384,7 @@ impl CascadeCache {
             map: HashMap::new(),
             index: Rc::new(RuleIndex::new(sheets)),
             anc: Rc::default(),
+            shared: HashMap::new(),
         }
     }
 
@@ -505,6 +522,7 @@ fn finish_borders(style: &mut ComputedStyle, border_color_set: [bool; 4]) {
 // (like `@container`), used to apply a shadow scope's `:host`/`::slotted` rules
 // onto a host / distributed light child. Both empty on the default (non-shadow)
 // path → no effect → byte-identical.
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn cascade(
     doc: &Document,
@@ -523,10 +541,99 @@ pub(crate) fn cascade(
     // without `@scope` → the loop below is skipped (byte-identical path).
     scope_blocks: &[(Origin, &ScopeBlock)],
 ) {
+    let per_rule = match_rules(doc, element, sheets, cache);
+    let hint = crate::hints::hint_css(doc, element);
+    apply_rules(
+        doc,
+        element,
+        sheets,
+        ctx,
+        parent,
+        style,
+        &per_rule,
+        hint,
+        containers,
+        host_rules,
+        slotted_rules,
+        scope_blocks,
+    );
+}
+
+/// E96-M4: `parent.inherit_from()` cascaded like `cascade`, shared through
+/// `cache` with every earlier element of the walk whose cascade read the same
+/// inputs (`ShareKey`): siblings and cousins with the same matched rules get
+/// one allocation.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn cascade_shared(
+    doc: &Document,
+    element: NodeId,
+    sheets: &[(Origin, Vec<(&Rule, u32)>)],
+    ctx: EmContext<'_>,
+    parent: &Rc<ComputedStyle>,
+    cache: &mut CascadeCache,
+    containers: ContainerEnv,
+    host_rules: &[&Rule],
+    slotted_rules: &[&Rule],
+    scope_blocks: &[(Origin, &ScopeBlock)],
+) -> Rc<ComputedStyle> {
+    let per_rule = match_rules(doc, element, sheets, cache);
+    let hint = crate::hints::hint_css(doc, element);
+    let plain = hint.is_none()
+        && doc
+            .get_attribute(element, "style")
+            .is_none_or(|s| s.trim().is_empty())
+        && containers.blocks.is_empty()
+        && scope_blocks.is_empty()
+        && host_rules.is_empty()
+        && slotted_rules.is_empty();
+    let key = plain.then(|| ShareKey {
+        parent: Rc::as_ptr(parent) as usize,
+        rules: per_rule
+            .iter()
+            .map(|&(si, ri, s)| (si, ri, s.a, s.b, s.c))
+            .collect(),
+        rfs: ctx.root_font_size.to_bits(),
+        cq: (
+            ctx.viewport.container_inline.to_bits(),
+            ctx.viewport.container_block.to_bits(),
+        ),
+    });
+    if let Some(hit) = key.as_ref().and_then(|k| cache.shared.get(k)) {
+        return hit.1.clone();
+    }
+    let mut style = parent.inherit_from();
+    let uses_attr = apply_rules(
+        doc,
+        element,
+        sheets,
+        ctx,
+        parent,
+        &mut style,
+        &per_rule,
+        hint,
+        containers,
+        host_rules,
+        slotted_rules,
+        scope_blocks,
+    );
+    let style = Rc::new(style);
+    if let Some(key) = key.filter(|_| !uses_attr) {
+        cache.shared.insert(key, (parent.clone(), style.clone()));
+    }
+    style
+}
+
+/// The matched rules of `element` (E96-M4: split out of `cascade`).
+fn match_rules(
+    doc: &Document,
+    element: NodeId,
+    sheets: &[(Origin, Vec<(&Rule, u32)>)],
+    cache: &mut CascadeCache,
+) -> Rc<Vec<RuleMatch>> {
     // Per-rule match set (one entry per rule, in the same fixed (sheet, rule)
     // order `compute_matches` walks). Shared across elements with equal keys
     // when caching is enabled.
-    let per_rule = if cache.enabled {
+    if cache.enabled {
         let key = cache.key_for(doc, element);
         if let Some(hit) = cache.map.get(&key) {
             hit.clone()
@@ -549,8 +656,29 @@ pub(crate) fn cascade(
             &cache.index,
             &cache.anc,
         ))
-    };
+    }
+}
 
+/// Cascade `per_rule` (and `hint`, the element's presentational hints) onto
+/// `style`, seeded by inheritance / initial. Returns whether an `attr()` was
+/// substituted (the result then depends on the element's attributes).
+// E96-M4: the declaration half of `cascade`.
+#[allow(clippy::too_many_arguments)]
+fn apply_rules(
+    doc: &Document,
+    element: NodeId,
+    sheets: &[(Origin, Vec<(&Rule, u32)>)],
+    ctx: EmContext<'_>,
+    parent: &ComputedStyle,
+    style: &mut ComputedStyle,
+    per_rule: &[RuleMatch],
+    hint: Option<String>,
+    containers: ContainerEnv,
+    host_rules: &[&Rule],
+    slotted_rules: &[&Rule],
+    scope_blocks: &[(Origin, &ScopeBlock)],
+) -> bool {
+    let mut uses_attr = false;
     let mut matched: Vec<MatchedDecl> = Vec::new();
     let mut source_order = 0usize;
 
@@ -558,8 +686,7 @@ pub(crate) fn cascade(
     // specificity, in the lowest layer and first in source order, so every
     // author rule (layered or not) and the inline style beat them. Built per
     // element outside the match cache, so attributes never alias in it.
-    let hint_sheet = crate::hints::hint_css(doc, element)
-        .map(|css| starfish_css::parse_stylesheet(&format!("*{{{css}}}")));
+    let hint_sheet = hint.map(|css| starfish_css::parse_stylesheet(&format!("*{{{css}}}")));
     if let Some(rule) = hint_sheet.as_ref().and_then(|s| s.rules.first()) {
         for decl in &rule.declarations {
             matched.push(MatchedDecl {
@@ -794,6 +921,7 @@ pub(crate) fn cascade(
         // E24-M3: expand `attr()` against this element before applying.
         let font_size = style.font_size;
         let sub = substitute_attr_decl(m.declaration, doc, element);
+        uses_attr |= sub.is_some();
         let decl = sub.as_ref().unwrap_or(m.declaration);
         apply_cascaded(
             style,
@@ -809,6 +937,7 @@ pub(crate) fn cascade(
     }
 
     finish_borders(style, border_color_set);
+    uses_attr
 }
 
 /// Cascade the `::before`/`::after` pseudo-element of `element` for one `side`

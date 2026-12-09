@@ -19,6 +19,7 @@ mod supports;
 mod ua;
 
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 use starfish_css::{ContainerBlock, Declaration, KeyframesRule, Rule, Stylesheet};
 use starfish_dom::{Document, Interaction};
@@ -55,7 +56,7 @@ pub use media::media_matches;
 pub use starfish_css::{ColorScheme, Contrast, PointerKind, PseudoElement, Rgba};
 pub use starfish_dom::NodeId;
 
-use cascade::{cascade, cascade_pseudo, CascadeCache, ContainerEnv, Origin};
+use cascade::{cascade_pseudo, cascade_shared, CascadeCache, ContainerEnv, Origin};
 use properties::EmContext;
 
 /// E33-M3: one cascade scope's active rules — UA + author sheets pre-flattened
@@ -141,7 +142,9 @@ impl Viewport {
 // E92-M4: `PartialEq` lets `Page::render` reuse a frame whose styles are unchanged.
 #[derive(Debug, Default)]
 pub struct StyledTree {
-    styles: HashMap<NodeId, ComputedStyle>,
+    // E96-M4: shared — elements whose cascade read the same inputs hold one
+    // allocation (`cascade_shared`); sampling copies on write.
+    styles: HashMap<NodeId, Rc<ComputedStyle>>,
     // E53-M3: the pseudo `(style, text)` entries are boxed. `cascade_pseudo`
     // returns a `Box` so its large by-value result occupies only an 8-byte slot in
     // the recursive `style_node`'s stack frame (one frame per nesting level); a
@@ -165,7 +168,7 @@ pub struct StyledTree {
     /// E95-M2: an element's cascaded style from before `apply_animations` /
     /// `apply_transitions` sampled into it — what its children inherit from
     /// and `restyle_interaction` restarts from. Not part of `==`.
-    unsampled: HashMap<NodeId, ComputedStyle>,
+    unsampled: HashMap<NodeId, Rc<ComputedStyle>>,
 }
 
 // E95-M2: equal when they render the same (`unsampled` aside).
@@ -189,7 +192,7 @@ impl StyledTree {
 
     /// Non-panicking lookup (None for Document/Doctype/Comment/Text nodes).
     pub fn get(&self, id: NodeId) -> Option<&ComputedStyle> {
-        self.styles.get(&id)
+        self.styles.get(&id).map(|s| &**s)
     }
 
     /// The computed style + content text for `id`'s `::before`/`::after` pseudo,
@@ -241,6 +244,7 @@ impl StyledTree {
             && self
                 .styles
                 .values()
+                .map(|s| &**s)
                 .chain(pseudos)
                 .all(|s| s.animation.is_empty())
     }
@@ -360,7 +364,7 @@ fn style_tree_impl(
 
     let mut tree = StyledTree::default();
     tree.styles.reserve(doc.node_count() as usize); // E94-M5: no rehash while styling
-    let parent_initial = root_parent_style(author_sheets);
+    let parent_initial = Rc::new(root_parent_style(author_sheets));
     let counter_styles = counter_style_map(author_sheets);
     let root_font_size = parent_initial.font_size;
 
@@ -528,7 +532,7 @@ pub fn restyle_interaction(
         out: Vec::new(),
         changed: false,
     };
-    let parent = root_parent_style(author_sheets);
+    let parent = Rc::new(root_parent_style(author_sheets));
     for child in doc.children(doc.root()) {
         walk.node(child, &parent, parent.font_size, false).ok()?;
     }
@@ -594,8 +598,8 @@ struct Restyle<'a> {
     /// style when sampling applies, pseudo-element entries.
     out: Vec<(
         NodeId,
-        ComputedStyle,
-        Option<ComputedStyle>,
+        Rc<ComputedStyle>,
+        Option<Rc<ComputedStyle>>,
         Vec<PseudoEntry>,
     )>,
     /// Some sampled element or pseudo-element style changed.
@@ -609,7 +613,7 @@ impl Restyle<'_> {
     fn node(
         &mut self,
         node: NodeId,
-        parent: &ComputedStyle,
+        parent: &Rc<ComputedStyle>,
         rfs: f32,
         forced: bool,
     ) -> Result<(), ()> {
@@ -657,7 +661,7 @@ impl Restyle<'_> {
             &[],
             &[],
         );
-        let restyled = style != *old_raw;
+        let restyled = !Rc::ptr_eq(&style, old_raw) && style != *old_raw;
         // Counters run in document order: a changed reset / increment shifts
         // later elements' counters; the root font size is `apply_animations`'.
         if restyled
@@ -667,8 +671,8 @@ impl Restyle<'_> {
         {
             return Err(());
         }
-        let sampled = self.sample(&style, |t| t.styles.get(&node))?;
-        let changed = sampled.as_ref().unwrap_or(&style) != old;
+        let sampled = self.sample(&style, |t| t.get(node))?;
+        let changed = sampled.as_ref().unwrap_or(&*style) != &**old;
         let (index, anc) = (self.cache.index.clone(), self.cache.anc.clone());
         let mut pseudos = Vec::with_capacity(PSEUDO_SIDES.len());
         let mut pseudo_changed = false;
@@ -704,7 +708,7 @@ impl Restyle<'_> {
         self.changed |= changed || pseudo_changed;
         if restyled || changed || pseudo_changed {
             let entry = match sampled {
-                Some(s) => (node, s, Some(style), pseudos),
+                Some(s) => (node, Rc::new(s), Some(style), pseudos),
                 None => (node, style, None, pseudos),
             };
             self.out.push(entry);
@@ -944,7 +948,7 @@ fn first_strong_direction(text: &str) -> Direction {
 fn element_style(
     doc: &Document,
     node: NodeId,
-    parent_style: &ComputedStyle,
+    parent_style: &Rc<ComputedStyle>,
     sheets: &ActiveSheets,
     ctx: EmContext,
     cache: &mut CascadeCache,
@@ -952,15 +956,14 @@ fn element_style(
     host_rules: &[&Rule],
     slotted_rules: &[&Rule],
     scope_blocks: &[(Origin, &starfish_css::ScopeBlock)],
-) -> ComputedStyle {
-    let mut style = parent_style.inherit_from();
-    cascade(
+) -> Rc<ComputedStyle> {
+    // E96-M4: shared with earlier elements whose cascade read the same inputs.
+    let mut style = cascade_shared(
         doc,
         node,
         sheets,
         ctx,
         parent_style,
-        &mut style,
         cache,
         cenv,
         host_rules,
@@ -974,7 +977,7 @@ fn element_style(
     if is_auto_direction(doc, node) {
         let mut text = String::new();
         collect_auto_text(doc, node, &mut text);
-        style.direction = first_strong_direction(&text);
+        Rc::make_mut(&mut style).direction = first_strong_direction(&text);
     }
     style
 }
@@ -983,7 +986,7 @@ fn element_style(
 fn style_node(
     doc: &Document,
     node: NodeId,
-    parent_style: &ComputedStyle,
+    parent_style: &Rc<ComputedStyle>,
     sheets: &ActiveSheets,
     vp: Viewport,
     root_font_size: &mut f32,
@@ -1251,6 +1254,7 @@ pub fn apply_animations(
         };
         let style = tree.styles.get_mut(&id).unwrap();
         tree.unsampled.entry(id).or_insert_with(|| style.clone()); // E95-M2
+        let style = Rc::make_mut(style); // E96-M4: copy on write
         sample_animations_into(style, &anims, &kf_by_name, at_seconds, root_font_size, vp);
     }
 
@@ -1605,6 +1609,7 @@ pub fn apply_transitions(
         };
         let to = tree.styles.get_mut(&id).unwrap();
         tree.unsampled.entry(id).or_insert_with(|| to.clone()); // E95-M2
+        let to = Rc::make_mut(to); // E96-M4: copy on write
         sample_transitions_into(to, &transitions, from, at_seconds); // E94-M5: no clone
     }
 
@@ -8560,7 +8565,7 @@ mod tests {
         // Build the `to` tree and bump width to 200px (as a script would).
         let mut to_tree = style_tree_vp(&doc, std::slice::from_ref(&sheet), vp);
         let id = find(&doc, "div");
-        to_tree.styles.get_mut(&id).unwrap().width = Length::Px(200.0);
+        Rc::make_mut(to_tree.styles.get_mut(&id).unwrap()).width = Length::Px(200.0);
 
         // p=0 → from (100), p=0.5 → 150, p=1 → to (200).
         let mut t0 = clone_tree(&to_tree);
@@ -9559,5 +9564,81 @@ mod e95_tests {
         // A counter the change does not reach does not matter.
         let css = "li::after { content: counter(x) } .a:hover { color: red }";
         assert_eq!(walk(css, &at("a1"), 0.0), 1);
+    }
+}
+
+#[cfg(test)]
+mod e96_tests {
+    use super::*;
+    use starfish_css::parse_stylesheet;
+    use starfish_html::parse;
+
+    fn tags(doc: &Document, tag: &str) -> Vec<NodeId> {
+        (0..doc.node_count())
+            .map(NodeId::from_index)
+            .filter(|&n| doc.tag_name(n) == Some(tag))
+            .collect()
+    }
+
+    fn shared(t: &StyledTree, a: NodeId, b: NodeId) -> bool {
+        Rc::ptr_eq(&t.styles[&a], &t.styles[&b])
+    }
+
+    /// E96-M4: siblings and cousins whose cascades read the same inputs hold
+    /// one allocation; a different matched rule set gets its own.
+    #[test]
+    fn siblings_and_cousins_share_one_style() {
+        let doc = parse("<div><p>a</p><p>b</p></div><div><p>c</p><p class=x>d</p></div>");
+        let sheet = parse_stylesheet("p { color: red } div > .x { color: blue }");
+        let t = style_tree(&doc, &[sheet]);
+        let p = tags(&doc, "p");
+        assert!(shared(&t, p[0], p[1]) && shared(&t, p[0], p[2]));
+        assert!(!shared(&t, p[0], p[3]));
+        assert_eq!(t.computed(p[3]).color, Rgba { r: 0, g: 0, b: 255, a: 255 });
+    }
+
+    /// E96-M4: inline style, presentational hints, `attr()` and `dir=auto`
+    /// depend on the element itself, not only on the matched rules.
+    #[test]
+    fn element_specific_inputs_are_not_shared() {
+        let doc = parse(
+            "<p data-w=10>a</p><p data-w=20>b</p><p style='color:blue'>c</p><p>d</p>\
+             <p dir=auto>abc</p><p dir=auto>\u{5e9}\u{5dc}\u{5d5}\u{5dd}</p>\
+             <table><tr><td bgcolor=red>e</td><td>f</td></tr></table>",
+        );
+        let sheet = parse_stylesheet("p { width: attr(data-w px, 5px) }");
+        let t = style_tree(&doc, &[sheet]);
+        let (p, td) = (tags(&doc, "p"), tags(&doc, "td"));
+        let w = |n: NodeId| t.computed(n).width.clone();
+        assert_eq!((w(p[0]), w(p[1])), (Length::Px(10.0), Length::Px(20.0)));
+        assert_eq!(t.computed(p[2]).color, Rgba { r: 0, g: 0, b: 255, a: 255 });
+        assert_eq!(t.computed(p[3]).color, Rgba { r: 0, g: 0, b: 0, a: 255 });
+        assert_eq!(t.computed(p[4]).direction, Direction::Ltr);
+        assert_eq!(t.computed(p[5]).direction, Direction::Rtl);
+        assert_ne!(
+            t.computed(td[0]).background_color,
+            t.computed(td[1]).background_color
+        );
+    }
+
+    /// E96-M4: sampling a transition onto one of two elements sharing a style
+    /// copies it; the other element and the unsampled style stay as they were.
+    #[test]
+    fn sampling_copies_a_shared_style() {
+        let doc = parse("<p id=a>x</p><p id=b>y</p>");
+        let vp = Viewport::from_width(800.0);
+        let from = style_tree_vp(
+            &doc,
+            &[parse_stylesheet("p { width: 100px } #b { width: 200px }")],
+            vp,
+        );
+        let to = [parse_stylesheet("p { width: 200px; transition: width 1s linear }")];
+        let mut t = style_tree_vp(&doc, &to, vp);
+        let p = tags(&doc, "p");
+        assert!(shared(&t, p[0], p[1]));
+        apply_transitions(&doc, &from, &mut t, 0.5, vp);
+        assert_eq!(t.computed(p[0]).width, Length::Px(150.0));
+        assert_eq!(t.computed(p[1]).width, Length::Px(200.0));
+        assert_eq!(t.unsampled[&p[0]].width, Length::Px(200.0));
     }
 }
