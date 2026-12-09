@@ -83,6 +83,7 @@ pub(crate) fn layout_flex(
     b: &mut LayoutBox,
     containing: Dimensions,
     self_style: &ComputedStyle,
+    def_h: Option<f32>,
     styled: &StyledTree,
     doc: &Document,
     m: &dyn TextMeasurer,
@@ -104,13 +105,15 @@ pub(crate) fn layout_flex(
     let content_y = b.dimensions.content.y;
     let content_w = b.dimensions.content.width; // definite (block width algo)
                                                 // Definite container height, if any (explicit `height`).
-    let explicit_h = match &self_style.height {
+    let explicit_h = def_h.or(match &self_style.height {
+        // E95-M4: `def_h` (this container's flexed / stretched size as a flex
+        // item, Flexbox §9.8) is definite too, so nested flex app shells resolve.
         Length::Px(v) => Some(*v),
         Length::Auto => None,
         // E91-M2 / E92-M2: a percentage height resolves against the definite
         // containing block height layout passed down, else acts as `auto`.
         h => b.cb_height.and_then(|ph| resolve(h, ph)),
-    };
+    });
 
     let (main_size, cross_size_def): (f32, Option<f32>) = if axis.row {
         (content_w, explicit_h)
@@ -221,8 +224,10 @@ pub(crate) fn layout_flex(
             matches!(cstyle.width, Length::Auto)
         };
         let align = match cstyle.align_self {
+            // E95-M4: `normal` is `stretch` in flex.
+            AlignSelf::Auto if self_style.align_items == AlignItems::Normal => AlignItems::Stretch,
             AlignSelf::Auto => self_style.align_items,
-            AlignSelf::Stretch => AlignItems::Stretch,
+            AlignSelf::Normal | AlignSelf::Stretch => AlignItems::Stretch,
             AlignSelf::FlexStart => AlignItems::FlexStart,
             AlignSelf::FlexEnd => AlignItems::FlexEnd,
             AlignSelf::Center => AlignItems::Center,
@@ -936,7 +941,9 @@ fn align_cross(align: AlignItems, line_cross: f32, item_outer_cross: f32) -> f32
     let free = line_cross - item_outer_cross;
     match align {
         // Stretch already filled the item; treat as cross-start.
-        AlignItems::Stretch | AlignItems::FlexStart | AlignItems::Baseline => 0.0,
+        AlignItems::Normal | AlignItems::Stretch | AlignItems::FlexStart | AlignItems::Baseline => {
+            0.0
+        }
         AlignItems::FlexEnd => free,
         AlignItems::Center => free / 2.0,
     }
@@ -1414,5 +1421,42 @@ mod e94_tests {
         let html = "<div style='display:grid;grid-template-rows:200px'>\
                     <div id=i style='height:40px'></div></div>";
         assert_eq!(content(html, "i").height, 40.0);
+    }
+}
+
+#[cfg(test)]
+mod e95_tests {
+    use crate::grid::e93_tests::content;
+
+    #[test]
+    fn nested_flex_container_item_is_definite_for_its_items() {
+        // Column in column (app shell).
+        let html = "<div style='display:flex;flex-direction:column;height:300px'>\
+                    <div style='flex:1;display:flex;flex-direction:column'>\
+                    <div style='flex:1'><div id=t style='height:100%'></div></div></div></div>";
+        assert_eq!(content(html, "t").height, 300.0);
+        // Row in column: the flexed row's stretched items fill it.
+        let html = "<div style='display:flex;flex-direction:column;height:300px'>\
+                    <div style='height:100px'></div><div style='flex:1;display:flex'>\
+                    <div><div id=t style='height:50%'></div></div></div></div>";
+        assert_eq!(content(html, "t").height, 100.0);
+        // Column in row: the stretched column's flexed items fill it.
+        let html = "<div style='display:flex;height:300px'>\
+                    <div style='display:flex;flex-direction:column'>\
+                    <div style='height:100px'></div><div style='flex:1'>\
+                    <div id=t style='height:100%'></div></div></div></div>";
+        assert_eq!(content(html, "t").height, 200.0);
+    }
+
+    #[test]
+    fn abs_box_without_positioned_ancestor_uses_the_viewport() {
+        let vh = starfish_style::Viewport::from_width(500.0).height;
+        let html = "<div style='height:3000px'></div>\
+                    <div id=h style='position:absolute;top:0;height:50%'></div>\
+                    <div id=b style='position:absolute;bottom:0;height:10px'></div>\
+                    <div id=t style='position:absolute;top:50%;height:10px'></div>";
+        assert_eq!(content(html, "h").height, vh / 2.0);
+        assert_eq!(content(html, "b").y, vh - 10.0);
+        assert_eq!(content(html, "t").y, vh / 2.0);
     }
 }

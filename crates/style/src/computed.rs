@@ -253,9 +253,12 @@ pub enum JustifyContent {
     SpaceEvenly,
 }
 
-/// `align-items` (default cross-axis alignment of items). Initial `Stretch`.
+/// `align-items` (default cross-axis alignment of items). Initial `Normal`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AlignItems {
+    /// E95-M4: `normal` — `stretch` in flex; in grid `stretch`, but `start`
+    /// for replaced items / items with an aspect ratio (Grid §6.2).
+    Normal,
     Stretch,
     FlexStart,
     FlexEnd,
@@ -268,6 +271,7 @@ pub enum AlignItems {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AlignSelf {
     Auto,
+    Normal, // E95-M4
     Stretch,
     FlexStart,
     FlexEnd,
@@ -2058,7 +2062,7 @@ pub struct ComputedStyle {
     pub grid_row: GridLine,
 
     // grid alignment + areas (E5-M2) — reuse the flex enums.
-    /// inline-axis container default; grid initial `Stretch`.
+    /// inline-axis container default; initial `Normal` (E95-M4).
     pub justify_items: AlignItems,
     /// inline-axis per-item; `Auto` → `justify_items`.
     pub justify_self: AlignSelf,
@@ -2401,7 +2405,7 @@ impl ComputedStyle {
             flex_direction: FlexDirection::Row,
             flex_wrap: FlexWrap::Nowrap,
             justify_content: JustifyContent::FlexStart,
-            align_items: AlignItems::Stretch,
+            align_items: AlignItems::Normal,
             align_self: AlignSelf::Auto,
             flex_grow: 0.0,
             flex_shrink: 1.0,
@@ -2424,7 +2428,7 @@ impl ComputedStyle {
             subgrid_columns: false,
             grid_column: GridLine::AUTO,
             grid_row: GridLine::AUTO,
-            justify_items: AlignItems::Stretch,
+            justify_items: AlignItems::Normal,
             justify_self: AlignSelf::Auto,
             align_content: JustifyContent::FlexStart,
             grid_template_areas: Vec::new(),

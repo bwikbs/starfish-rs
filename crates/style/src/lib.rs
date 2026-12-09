@@ -4809,7 +4809,7 @@ mod tests {
         );
         let p = t.computed(find(&doc, "p"));
         assert_eq!(p.flex_grow, 0.0);
-        assert_eq!(p.align_items, AlignItems::Stretch);
+        assert_eq!(p.align_items, AlignItems::Normal);
         assert_eq!(p.row_gap, Length::Px(0.0));
         assert_ne!(p.display, Display::Flex);
     }
@@ -5210,7 +5210,7 @@ mod tests {
              grid-template-areas: \"a a\"; grid-area: foo }",
         );
         let p = t.computed(find(&doc, "p"));
-        assert_eq!(p.justify_items, AlignItems::Stretch);
+        assert_eq!(p.justify_items, AlignItems::Normal);
         assert_eq!(p.grid_area_name, None);
         assert!(p.grid_template_areas.is_empty());
     }

@@ -4818,6 +4818,7 @@ fn justify_content_of(comps: &[Component]) -> Option<JustifyContent> {
 fn align_items_of(comps: &[Component]) -> Option<AlignItems> {
     match comps {
         [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
+            "normal" => Some(AlignItems::Normal), // E95-M4
             "stretch" => Some(AlignItems::Stretch),
             "flex-start" | "start" | "left" => Some(AlignItems::FlexStart),
             "flex-end" | "end" | "right" => Some(AlignItems::FlexEnd),
@@ -4833,6 +4834,7 @@ fn align_self_of(comps: &[Component]) -> Option<AlignSelf> {
     match comps {
         [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
             "auto" => Some(AlignSelf::Auto),
+            "normal" => Some(AlignSelf::Normal), // E95-M4
             "stretch" => Some(AlignSelf::Stretch),
             "flex-start" | "start" | "left" => Some(AlignSelf::FlexStart),
             "flex-end" | "end" | "right" => Some(AlignSelf::FlexEnd),

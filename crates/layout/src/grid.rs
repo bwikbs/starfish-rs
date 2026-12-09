@@ -15,7 +15,8 @@ use starfish_style::{
 };
 
 use crate::block::{
-    content_from_specified, layout_block, layout_block_at_used_width, resolve, resolve_or_zero,
+    clamp_size, content_from_specified, layout_block, layout_block_at_used_width, resolve,
+    resolve_or_zero,
 };
 use crate::boxtree::{is_normal_flow, style_of, BoxKind, BoxStyleRef, LayoutBox};
 use crate::cache::{LayoutCache, MeasureKind};
@@ -121,9 +122,25 @@ fn content_offsets(dist: JustifyContent, extra: f32, n: usize) -> (f32, f32) {
 
 /// Resolve an item's effective inline/block alignment, folding `Auto` → the
 /// container default. Returns (justify = inline axis, align = block axis).
-fn item_alignment(item: &ComputedStyle, container: &ComputedStyle) -> (AlignItems, AlignItems) {
-    let resolve = |sf: AlignSelf, def: AlignItems| match sf {
+/// E95-M4: `normal` is `stretch`, but `start` for a `replaced` element (both
+/// axes) and, in the block axis, for an item with an `aspect-ratio` (its
+/// height follows its stretched width) (Grid §6.2).
+fn item_alignment(
+    item: &ComputedStyle,
+    container: &ComputedStyle,
+    replaced: bool,
+) -> (AlignItems, AlignItems) {
+    let normal = |start: bool| {
+        if start {
+            AlignItems::FlexStart
+        } else {
+            AlignItems::Stretch
+        }
+    };
+    let resolve = |sf: AlignSelf, def: AlignItems, start: bool| match sf {
+        AlignSelf::Auto if def == AlignItems::Normal => normal(start),
         AlignSelf::Auto => def,
+        AlignSelf::Normal => normal(start),
         AlignSelf::Stretch => AlignItems::Stretch,
         AlignSelf::FlexStart => AlignItems::FlexStart,
         AlignSelf::FlexEnd => AlignItems::FlexEnd,
@@ -137,11 +154,12 @@ fn item_alignment(item: &ComputedStyle, container: &ComputedStyle) -> (AlignItem
         _ => a,
     };
     let justify = sized(
-        resolve(item.justify_self, container.justify_items),
+        resolve(item.justify_self, container.justify_items, replaced),
         &item.width,
     );
+    let ratio = replaced || item.aspect_ratio.is_some();
     let align = sized(
-        resolve(item.align_self, container.align_items),
+        resolve(item.align_self, container.align_items, ratio),
         &item.height,
     );
     (justify, align)
@@ -151,7 +169,9 @@ fn item_alignment(item: &ComputedStyle, container: &ComputedStyle) -> (AlignItem
 fn axis_offset(align: AlignItems, area: f32, outer: f32) -> f32 {
     let free = (area - outer).max(0.0);
     match align {
-        AlignItems::Stretch | AlignItems::FlexStart | AlignItems::Baseline => 0.0,
+        AlignItems::Normal | AlignItems::Stretch | AlignItems::FlexStart | AlignItems::Baseline => {
+            0.0
+        }
         AlignItems::FlexEnd => free,
         AlignItems::Center => free / 2.0,
     }
@@ -596,9 +616,11 @@ pub(crate) fn layout_grid(
         let abs_y = content_y + row_off;
 
         let s = &p.style;
-        let (justify, align) = item_alignment(s, self_style);
-
         let item = &mut children[p.idx];
+        let replaced =
+            item.replaced_block && !matches!(item.kind, BoxKind::FormControl | BoxKind::Embed);
+        let (justify, align) = item_alignment(s, self_style, replaced);
+
         // E31-M3: if this item is a subgrid, hand it the parent column widths it
         // spans so its own grid pass adopts them.
         if p.style.subgrid_columns {
@@ -643,18 +665,18 @@ pub(crate) fn layout_grid(
                 - rz(&s.padding_right)
                 - s.border_left_width
                 - s.border_right_width;
-            let h = area_h
-                - rz(&s.margin_top)
-                - rz(&s.margin_bottom)
-                - rz(&s.padding_top)
-                - rz(&s.padding_bottom)
-                - s.border_top_width
-                - s.border_bottom_width;
+            let pbv = rz(&s.padding_top)
+                + rz(&s.padding_bottom)
+                + s.border_top_width
+                + s.border_bottom_width;
+            let h = (area_h - rz(&s.margin_top) - rz(&s.margin_bottom) - pbv).max(0.0);
+            // E95-M4: the stretched height respects min / max-height.
+            let h = clamp_size(h, &s.min_height, &s.max_height, area_h, s.box_sizing, pbv);
             layout_block_at_used_width(
                 item,
                 cb,
                 w.max(0.0),
-                Some(h.max(0.0)),
+                Some(h),
                 styled,
                 doc,
                 m,
@@ -682,10 +704,20 @@ pub(crate) fn layout_grid(
             + item.dimensions.margin.top
             + item.dimensions.margin.bottom;
 
+        // E95-M4: stretching respects min / max-width / -height; a replaced
+        // item aligned to start keeps its replaced used size (ratio, max-width)
+        // as `layout_block` sized it against the area.
+        // shortcut: an explicit `stretch` on one axis of a replaced item does not
+        // rescale the other by its ratio; upgrade when a page needs it.
+        let pb_h = hbpm - item.dimensions.margin.left - item.dimensions.margin.right;
+        let pb_v = vbpm - item.dimensions.margin.top - item.dimensions.margin.bottom;
         // Inline axis (width): stretch fills the cell (default, cheap); else the
         // item's intrinsic/explicit width clamped to the cell.
         let content_w = if justify == AlignItems::Stretch {
-            (area_w - hbpm).max(0.0)
+            let w = (area_w - hbpm).max(0.0);
+            clamp_size(w, &s.min_width, &s.max_width, area_w, s.box_sizing, pb_h)
+        } else if item.replaced_block {
+            item.dimensions.content.width
         } else {
             let intrinsic = measure_item_width(item, area_w, styled, doc, m, images, cache);
             intrinsic.min((area_w - hbpm).max(0.0))
@@ -694,7 +726,12 @@ pub(crate) fn layout_grid(
         // Block axis (height): stretch fills the cell; else the natural height at
         // the chosen width (measured lazily, keeping the stretch path cheap).
         let content_h = if align == AlignItems::Stretch {
-            (area_h - vbpm).max(0.0)
+            let h = (area_h - vbpm).max(0.0);
+            clamp_size(h, &s.min_height, &s.max_height, area_h, s.box_sizing, pb_v)
+        } else if item.replaced_block {
+            item.dimensions.content.height
+        } else if let (Some(r), Length::Auto) = (s.aspect_ratio.filter(|r| *r > 0.0), &s.height) {
+            content_w / r // E95-M4: as `calculate_block_height`'s aspect-ratio
         } else {
             // E93-M2: a percentage height already resolved against the area
             // above; the cached measure may predate it (rows sized with `auto`).
@@ -1558,5 +1595,87 @@ pub(crate) mod e93_tests {
         assert_eq!(y("height:300px"), 30.0);
         // An auto-height parent: the percentage acts as `auto` (no offset).
         assert_eq!(y(""), 0.0);
+    }
+}
+
+#[cfg(test)]
+mod e95_tests {
+    use super::e93_tests::content;
+    use crate::boxtree::{BoxKind, BoxStyleRef, LayoutBox};
+    use crate::dimensions::Rect;
+    use crate::measure::{ImageSource, TextMeasurer};
+    use starfish_css::parse_stylesheet;
+    use starfish_html::parse;
+    use starfish_style::style_tree;
+
+    struct Fixed;
+    impl TextMeasurer for Fixed {
+        fn measure(&self, text: &str, _font: &crate::FontQuery) -> f32 {
+            text.chars().count() as f32 * 10.0
+        }
+    }
+
+    /// Every image decodes at 40×20.
+    struct Img;
+    impl ImageSource for Img {
+        fn intrinsic_size(&self, _src: &str) -> Option<(f32, f32)> {
+            Some((40.0, 20.0))
+        }
+    }
+
+    /// Content rect of the image `#i` laid out at 500 px.
+    fn img(html: &str) -> Rect {
+        let doc = parse(html);
+        let styled = style_tree(&doc, &[parse_stylesheet("body{margin:0}")]);
+        let root = crate::layout(&doc, &styled, 500.0, &Fixed, &Img);
+        let mut stack = vec![doc.root()];
+        let node = std::iter::from_fn(|| {
+            let n = stack.pop()?;
+            stack.extend(doc.children(n));
+            Some(n)
+        })
+        .find(|&n| doc.get_attribute(n, "id") == Some("i"))
+        .unwrap();
+        fn walk(b: &LayoutBox, n: starfish_dom::NodeId) -> Option<&LayoutBox> {
+            if b.style == BoxStyleRef::Node(n) && b.kind != BoxKind::LineBox {
+                return Some(b);
+            }
+            b.children.iter().find_map(|c| walk(c, n))
+        }
+        walk(&root, node).unwrap().dimensions.content
+    }
+
+    #[test]
+    fn grid_image_keeps_its_aspect_ratio() {
+        let grid = "display:grid;grid-template-columns:200px;grid-template-rows:200px";
+        // `normal` is `start` for a replaced item: its natural size.
+        let r = img(&format!("<div style='{grid}'><img id=i src=a></div>"));
+        assert_eq!((r.width, r.height), (40.0, 20.0));
+        let r = img(&format!(
+            "<div style='{grid}'><img id=i src=a style='width:100px'></div>"
+        ));
+        assert_eq!((r.width, r.height), (100.0, 50.0));
+        // An explicit `stretch` still fills the area.
+        let r = img(&format!(
+            "<div style='{grid};place-items:stretch'><img id=i src=a></div>"
+        ));
+        assert_eq!((r.width, r.height), (200.0, 200.0));
+        // A non-replaced item with `aspect-ratio` stretches its width only.
+        let html = format!("<div style='{grid}'><div id=c style='aspect-ratio:2'></div></div>");
+        let r = content(&html, "c");
+        assert_eq!((r.width, r.height), (200.0, 100.0));
+    }
+
+    #[test]
+    fn grid_stretch_respects_max_size() {
+        let html = "<div style='display:grid;grid-template-columns:200px;\
+                    grid-template-rows:200px'>\
+                    <div id=c style='max-width:120px;max-height:50px'></div></div>";
+        let r = content(html, "c");
+        assert_eq!((r.width, r.height), (120.0, 50.0));
+        // A definite child sees the clamped height.
+        let html = "<div style='display:grid;grid-template-rows:200px'>\
+                    <div style='max-height:50px'><div id=c style='height:100%'></div></div></div>";
+        assert_eq!(content(html, "c").height, 50.0);
     }
 }

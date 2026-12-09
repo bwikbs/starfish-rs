@@ -156,23 +156,18 @@ pub fn layout(
     collect_anchors(&root, styled, &mut anchors);
 
     // Phase 2 (§4.2): position abs/fixed boxes against their containing block.
-    let viewport = Rect {
+    // E94-M6: a fixed box's containing block is the viewport (`vh` high), not
+    // the document, so its percentage height / top / bottom resolve against it.
+    // E95-M4: so is an abs box's with no positioned ancestor (the initial
+    // containing block, CSS 2.1 §10.1).
+    let icb = Rect {
         x: 0.0,
         y: 0.0,
         width: viewport_width,
-        height: root.dimensions.content.height,
-    };
-    // E94-M6: a fixed box's containing block is the viewport (`vh` high), not
-    // the document, so its percentage height / top / bottom resolve against it.
-    // shortcut: abs boxes with no positioned ancestor still use the document
-    // height (the initial containing block is viewport-sized); upgrade with a
-    // render diff of pages that bottom-anchor such boxes.
-    let fixed_cb = Rect {
         height: vp.height,
-        ..viewport
     };
     layout_absolutes(
-        &mut root, viewport, fixed_cb, styled, doc, measurer, images, &cache, &anchors,
+        &mut root, icb, icb, styled, doc, measurer, images, &cache, &anchors,
     );
     root
 }
