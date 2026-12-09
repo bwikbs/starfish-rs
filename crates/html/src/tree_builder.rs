@@ -143,6 +143,9 @@ struct TreeBuilder {
     open: Vec<NodeId>,
     mode: Mode,
     head: Option<NodeId>,
+    /// E95-M7: the head was re-opened for a late head element (`</head><script>`)
+    /// whose content is still being read; closing it returns to AfterHead.
+    head_reopened: bool,
     /// E91-M5: the document mode when there is no doctype.
     no_doctype_mode: DocumentMode,
 }
@@ -154,6 +157,7 @@ impl TreeBuilder {
             open: Vec::new(),
             mode: Mode::Initial,
             head: None,
+            head_reopened: false,
             no_doctype_mode: DocumentMode::Quirks,
         }
     }
@@ -380,11 +384,13 @@ impl TreeBuilder {
                 if self.doc.tag_name(self.current()) == Some(name.as_str()) {
                     self.open.pop();
                 }
+                self.leave_reopened_head();
             }
             other => {
                 // anything not belonging in head: pop head, → AfterHead, reprocess
                 self.open.pop();
                 self.mode = Mode::AfterHead;
+                self.leave_reopened_head();
                 self.process(other);
             }
         }
@@ -412,12 +418,11 @@ impl TreeBuilder {
                     self.open.push(head);
                     self.mode = Mode::InHead;
                     self.process(token);
-                    // pop head back off; if in_head left it pushed, drop it
-                    while self.current() != head {
-                        self.open.pop();
-                    }
-                    self.open.pop();
-                    self.mode = Mode::AfterHead;
+                    // E95-M7: a non-void element (`<script>`, `<style>`, `<title>`)
+                    // stays open in head until its end tag, so its text lands
+                    // in it (it used to become body text and never ran).
+                    self.head_reopened = true;
+                    self.leave_reopened_head();
                 }
             }
             other => {
@@ -425,6 +430,25 @@ impl TreeBuilder {
                 self.process(other);
             }
         }
+    }
+
+    /// E95-M7: once a re-opened head has no open child left, pop it and go
+    /// back to AfterHead (HTML §13.2.6.4.6: "remove the head element pointer
+    /// from the stack of open elements").
+    fn leave_reopened_head(&mut self) {
+        let Some(head) = self.head.filter(|_| self.head_reopened) else {
+            return;
+        };
+        if self.open.contains(&head) && self.current() != head {
+            return; // a child is still open
+        }
+        while let Some(n) = self.open.pop() {
+            if n == head {
+                break;
+            }
+        }
+        self.mode = Mode::AfterHead;
+        self.head_reopened = false;
     }
 
     fn in_body(&mut self, token: Token) {
@@ -753,5 +777,37 @@ mod e92_tests {
         }
         // Without a boundary the second `<p>` still closes the first.
         assert_eq!(p_ancestors("<!DOCTYPE html><p>a<span><p>b", 1), ["p"]);
+    }
+}
+
+#[cfg(test)]
+mod e95_tests {
+    use super::*;
+
+    /// E95-M7: a `<script>` / `<style>` / `<title>` after `</head>` goes into
+    /// the head with its text (it used to stay empty, its text becoming body
+    /// text), and the parser returns to AfterHead for what follows.
+    #[test]
+    fn late_head_element_keeps_its_text() {
+        let doc = crate::parse(
+            "<!DOCTYPE html><head></head><script>var a=1</script> <link rel=x><body><p>t",
+        );
+        let find = |tag: &str| {
+            (0..doc.node_count())
+                .map(NodeId::from_index)
+                .find(|&n| doc.tag_name(n) == Some(tag))
+                .unwrap()
+        };
+        let script = find("script");
+        assert_eq!(doc.tag_name(doc.parent(script).unwrap()), Some("head"));
+        let text = doc.first_child(script).map(|t| doc.kind(t));
+        assert!(
+            matches!(text, Some(starfish_dom::NodeKind::Text(t)) if t == "var a=1"),
+            "{text:?}"
+        );
+        assert_eq!(doc.tag_name(doc.parent(find("link")).unwrap()), Some("head"));
+        let body = find("body");
+        assert_eq!(doc.tag_name(doc.parent(body).unwrap()), Some("html"));
+        assert_eq!(doc.tag_name(doc.first_child(body).unwrap()), Some("p"));
     }
 }
