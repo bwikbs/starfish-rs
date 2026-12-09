@@ -34,7 +34,11 @@ pub fn run(mut page: Page<'static>, load: Duration, width: f32, seconds: f32, fr
     let first_ms = ms(|| first = Some(page.render(width, seconds)));
     let (pixmap, info) = first.unwrap();
     let mut render: Vec<f64> = (1..frames)
-        .map(|_| ms(|| drop(page.render(width, seconds))))
+        .map(|_| {
+            // E92-M4: time the full path, not a reuse of the kept frame.
+            page.forget_frame();
+            ms(|| drop(page.render(width, seconds)))
+        })
         .collect();
     // A state-driven re-render: hover toggling on the first hit box.
     let hover = info.hit.first().map(|&(_, node)| node);

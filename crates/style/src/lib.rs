@@ -138,7 +138,8 @@ impl Viewport {
 }
 
 /// Side table mapping each styled element to its computed style.
-#[derive(Debug, Default)]
+// E92-M4: `PartialEq` lets `Page::render` reuse a frame whose styles are unchanged.
+#[derive(Debug, Default, PartialEq)]
 pub struct StyledTree {
     styles: HashMap<NodeId, ComputedStyle>,
     // E53-M3: the pseudo `(style, text)` entries are boxed. `cascade_pseudo`
