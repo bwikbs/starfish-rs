@@ -491,15 +491,38 @@ pub(crate) enum Role {
 pub(crate) fn role(b: &LayoutBox, styled: &StyledTree) -> Role {
     // Only genuine element boxes carry float/position; line/anonymous/text/marker
     // boxes borrow the container's style ref, so never reclassify them.
-    if !matches!(
+    let replaced = matches!(
         b.kind(),
-        BoxKind::BlockContainer | BoxKind::InlineBlock | BoxKind::InlineBox
-    ) {
+        BoxKind::Image
+            | BoxKind::Svg
+            | BoxKind::FormControl
+            | BoxKind::Media
+            | BoxKind::Canvas
+            | BoxKind::Embed
+    );
+    if !replaced
+        && !matches!(
+            b.kind(),
+            BoxKind::BlockContainer | BoxKind::InlineBlock | BoxKind::InlineBox
+        )
+    {
         return Role::InFlow;
     }
     let Some(s) = b.style(styled) else {
         return Role::InFlow;
     };
+    // E91-M6: a replaced box has its own role only when it is its element's box
+    // (`Node`). A `content: url()` image borrows its pseudo's `Generated` ref, and
+    // a `list-style-image` marker borrows the `<li>`'s ref (flagged, as in the
+    // inline pass, by `text == list_style_image`).
+    // shortcut: an `<img>` whose src equals an inherited `list-style-image` url
+    // reads as a marker (stays in flow), fix if layout tags marker boxes.
+    if replaced
+        && (!matches!(b.style, BoxStyleRef::Node(_))
+            || (b.kind() == BoxKind::Image && s.list_style_image.as_deref() == b.text()))
+    {
+        return Role::InFlow;
+    }
     if s.position != Position::Static {
         Role::Positioned
     } else if s.float != Float::None {
@@ -13901,5 +13924,130 @@ mod tests {
         assert!(matches!(shape, ClipShape::Inset { .. }), "box-only synthesizes inset, got {shape:?}");
         assert!((rect.width - 140.0).abs() < 0.5 && (rect.height - 140.0).abs() < 0.5,
             "padding box 140x140, got {rect:?}");
+    }
+}
+
+#[cfg(test)]
+mod e91_tests {
+    use super::*;
+    use crate::font::FontMeasurer;
+    use starfish_css::parse_stylesheet;
+    use starfish_html::parse;
+    use starfish_layout::layout;
+    use starfish_net::{file_url_from_path, LocalLoader};
+    use starfish_style::style_tree;
+
+    /// Display list of `html` with `files` written beside it (decoded up front);
+    /// a 2×2 opaque `px.png` is always available.
+    fn list(html: &str, files: &[(&str, &[u8])]) -> Vec<PaintCmd> {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static N: AtomicU32 = AtomicU32::new(0);
+        let n = N.fetch_add(1, Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!("starfish-e91-{}-{n}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        image::RgbaImage::from_pixel(2, 2, image::Rgba([0, 255, 0, 255]))
+            .save(dir.join("px.png"))
+            .unwrap();
+        for (name, bytes) in files {
+            std::fs::write(dir.join(name), bytes).unwrap();
+        }
+        let doc = parse(html);
+        let styled = style_tree(&doc, &[parse_stylesheet("body{margin:0}")]);
+        let fonts = FontDb::load().unwrap();
+        let base = file_url_from_path(&dir.join("index.html")).unwrap();
+        let mut images = ImageStore::new(base, &LocalLoader);
+        images.get("px.png");
+        for (name, _) in files {
+            images.get(name);
+        }
+        let root = layout(&doc, &styled, 800.0, &FontMeasurer(&fonts), &images);
+        build_display_list(&root, &styled, &fonts, &images, &doc)
+    }
+
+    fn pos(cmds: &[PaintCmd], f: impl Fn(&PaintCmd) -> bool) -> usize {
+        cmds.iter()
+            .position(f)
+            .unwrap_or_else(|| panic!("not found: {cmds:?}"))
+    }
+
+    fn is_blit(c: &PaintCmd) -> bool {
+        matches!(c, PaintCmd::ImageBlit { .. })
+    }
+
+    fn is_blue(c: &PaintCmd) -> bool {
+        matches!(c, PaintCmd::FillRect { color, .. } if color.b == 255 && color.r == 0 && color.g == 0)
+    }
+
+    fn svg_transform_of(cmds: &[PaintCmd]) -> [f32; 6] {
+        cmds.iter()
+            .find_map(|c| match c {
+                PaintCmd::SvgShape { transform, .. } => Some(*transform),
+                _ => None,
+            })
+            .expect("svg shape")
+    }
+
+    const LOGO: &[u8] =
+        b"<svg width='144' height='144'><rect width='144' height='144' fill='red'/></svg>";
+
+    #[test]
+    fn viewboxless_svg_img_scales_to_its_box() {
+        let cmds = list(
+            "<body><img src='l.svg' style='width:80px;height:80px'></body>",
+            &[("l.svg", LOGO)],
+        );
+        // The whole 144×144 drawing maps onto the 80×80 box: scale 80/144, no offset.
+        let t = svg_transform_of(&cmds);
+        let s = 80.0 / 144.0;
+        assert!((t[0] - s).abs() < 1e-4 && (t[3] - s).abs() < 1e-4, "{t:?}");
+        assert!(t[4].abs() < 1e-3 && t[5].abs() < 1e-3, "{t:?}");
+    }
+
+    #[test]
+    fn viewboxless_svg_img_unscaled_keeps_intrinsic_size() {
+        let cmds = list("<body><img src='l.svg'></body>", &[("l.svg", LOGO)]);
+        let t = svg_transform_of(&cmds);
+        assert!(
+            (t[0] - 1.0).abs() < 1e-4 && (t[3] - 1.0).abs() < 1e-4,
+            "{t:?}"
+        );
+    }
+
+    #[test]
+    fn negative_z_abs_img_paints_under_inflow_content() {
+        let cmds = list(
+            "<body><div style='position:relative'>\
+             <div style='background:#0000ff;height:20px'></div>\
+             <img src='px.png' style='position:absolute;z-index:-1;left:0;top:0;width:40px;height:40px'>\
+             </div></body>",
+            &[],
+        );
+        assert!(pos(&cmds, is_blit) < pos(&cmds, is_blue));
+    }
+
+    #[test]
+    fn positive_z_abs_img_paints_over_later_positioned_sibling() {
+        let cmds = list(
+            "<body><img src='px.png' style='position:absolute;z-index:1;left:0;top:0;width:40px;height:40px'>\
+             <div style='position:relative;background:#0000ff;height:20px'></div></body>",
+            &[],
+        );
+        assert!(pos(&cmds, is_blit) > pos(&cmds, is_blue));
+    }
+
+    #[test]
+    fn list_image_marker_does_not_take_positioned_li_role() {
+        // The marker image borrows the `<li>`'s style ref; as a positioned box it
+        // would re-apply the li's opacity layer.
+        let cmds = list(
+            "<body><ul><li style='position:relative;opacity:.5;list-style-image:url(px.png)'>a</li></ul></body>",
+            &[],
+        );
+        let layers = cmds
+            .iter()
+            .filter(|c| matches!(c, PaintCmd::PushLayer { .. }))
+            .count();
+        assert_eq!(layers, 1, "{cmds:?}");
+        assert_eq!(cmds.iter().filter(|c| is_blit(c)).count(), 1);
     }
 }

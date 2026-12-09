@@ -172,9 +172,22 @@ fn fetch_and_decode(loader: &dyn ResourceLoader, url: &Url) -> Option<DecodedIma
 fn fetch_and_parse_svg(loader: &dyn ResourceLoader, url: &Url) -> Option<ParsedSvg> {
     let res = loader.fetch(url).ok()?;
     let text = String::from_utf8_lossy(&res.bytes);
-    let doc = starfish_html::parse(&text);
+    let mut doc = starfish_html::parse(&text);
     let svg_id = find_svg_root(&doc)?;
     let intrinsic = svg_intrinsic(&doc, svg_id);
+    // E91-M6: SVG-as-image with `width`+`height` but no `viewBox` scales to its
+    // box as if it had `viewBox="0 0 width height"` (as browsers synthesise).
+    // Pushed directly: `set_attribute` would lowercase the name to `viewbox`.
+    let sized = svg_attr_px(&doc, svg_id, "width").is_some()
+        && svg_attr_px(&doc, svg_id, "height").is_some();
+    if sized && doc.get_attribute(svg_id, "viewBox").is_none() {
+        if let starfish_dom::NodeKind::Element(e) = &mut doc.node_mut(svg_id).kind {
+            e.attrs.push(starfish_dom::Attr {
+                name: "viewBox".to_string(),
+                value: format!("0 0 {} {}", intrinsic.0, intrinsic.1),
+            });
+        }
+    }
     Some(ParsedSvg {
         doc,
         svg_id,
