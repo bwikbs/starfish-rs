@@ -2,7 +2,11 @@
 //! `Input` per frame, which returns the pixels to show.
 //!
 //! The page is rendered once per window width into a full-height `Pixmap`; the
-//! window shows the slice at the current scroll offset.
+//! window shows the slice at the current scroll offset. E96-M3: only the rows
+//! around that slice are rasterised (`band_around`); scrolling past them
+//! rasterises the rows around the new offset from the same render.
+
+use std::ops::Range;
 
 use starfish_paint::{
     CaretMove, HostRequest, Interaction, NodeId, PageInfo, Pixmap, Rect, Submission, Url,
@@ -20,6 +24,20 @@ const REDIRECTS: u32 = 20;
 /// Clamp a scroll offset to `[0, page_h - win_h]`.
 pub fn clamp_scroll(y: f32, page_h: u32, win_h: usize) -> f32 {
     y.clamp(0.0, (page_h as f32 - win_h as f32).max(0.0))
+}
+
+/// E96-M3: the page rows to rasterise for a `win_h`-row viewport at `scroll`:
+/// it plus half a window above and below, so short scrolls need no raster.
+pub fn band_around(scroll: f32, win_h: usize) -> Range<u32> {
+    let (top, m) = (scroll.max(0.0) as u32, (win_h / 2) as u32);
+    top.saturating_sub(m)..top.saturating_add(win_h as u32 + m)
+}
+
+/// E96-M3: whether the rasterised `band` holds every row `blit` shows for a
+/// `win_h`-row viewport at `scroll` on a `page_h`-row page.
+pub fn band_covers(band: &Range<u32>, scroll: f32, win_h: usize, page_h: u32) -> bool {
+    let top = scroll as u32;
+    band.start <= top && top.saturating_add(win_h as u32).min(page_h) <= band.end
 }
 
 /// Fill `buf` (0RGB, `w`×`h`) with the slice of `page` starting at row
@@ -208,11 +226,22 @@ fn submit<D: Doc>(doc: &mut D, node: NodeId, mutated: &mut bool) -> Option<Submi
 /// What the shell needs from a loaded document.
 pub trait Doc {
     /// Paint for a viewport width at a number of seconds since the load.
-    fn render(&self, width: f32, seconds: f32) -> (Pixmap, PageInfo);
+    /// E96-M3: only the pixel `rows` need to be right (a page-sized pixmap).
+    fn render(&self, width: f32, seconds: f32, rows: Range<u32>) -> (Pixmap, PageInfo);
     /// E92-M4: `render`, or `None` when it would give the frame the shell
     /// already has (keep that one).
-    fn render_changed(&self, width: f32, seconds: f32) -> Option<(Pixmap, PageInfo)> {
-        Some(self.render(width, seconds))
+    fn render_changed(
+        &self,
+        width: f32,
+        seconds: f32,
+        rows: Range<u32>,
+    ) -> Option<(Pixmap, PageInfo)> {
+        Some(self.render(width, seconds, rows))
+    }
+    /// E96-M3: the last render with other `rows` right, without restyling;
+    /// `None` when that render's pixmap has every row right already.
+    fn raster(&self, _rows: Range<u32>) -> Option<Pixmap> {
+        None
     }
     /// Returns whether a re-render can look different.
     fn set_interaction(&mut self, i: Interaction) -> bool;
@@ -379,6 +408,8 @@ pub struct Shell<D, L> {
     /// Seconds since the document was loaded: its animation clock.
     elapsed: f32,
     page: Pixmap,
+    /// E96-M3: the rows of `page` that were rasterised.
+    band: Range<u32>,
     info: PageInfo,
     scroll: f32,
     was_down: bool,
@@ -425,6 +456,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             rendered_w: 0,
             elapsed: 0.0,
             page: Pixmap::new(1, 1).unwrap(),
+            band: 0..0,
             info: PageInfo::default(),
             scroll: 0.0,
             was_down: false,
@@ -889,8 +921,13 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         let mut title = None;
         let loaded = self.rendered_w == 0;
         if w != self.rendered_w || self.info.animated || restyle {
-            if let Some(frame) = self.doc.render_changed(w as f32, self.elapsed) {
+            let rows = band_around(self.scroll, h);
+            if let Some(frame) = self
+                .doc
+                .render_changed(w as f32, self.elapsed, rows.clone())
+            {
                 (self.page, self.info) = frame;
+                self.band = rows;
             }
             self.rendered_w = w;
         }
@@ -905,7 +942,8 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         // In the same frame, so the caret never shows at the end of a control
         // the click just focused.
         if place.is_some_and(|(n, at)| self.doc.place_caret(n, at)) {
-            (self.page, self.info) = self.doc.render(w as f32, self.elapsed);
+            self.band = band_around(self.scroll, h);
+            (self.page, self.info) = self.doc.render(w as f32, self.elapsed, self.band.clone());
         }
         // After the render: the anchors come from the page just rendered.
         if let Some(y) = self
@@ -945,6 +983,13 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             self.scroll = drag_scroll(my, grab, self.page.height(), h);
         }
         self.scroll = clamp_scroll(self.scroll, self.page.height(), h);
+        // E96-M3: the view left the rasterised rows → rasterise around it.
+        if !band_covers(&self.band, self.scroll, h, self.page.height()) {
+            self.band = band_around(self.scroll, h);
+            if let Some(page) = self.doc.raster(self.band.clone()) {
+                self.page = page;
+            }
+        }
 
         blit(&self.page, self.scroll as usize, w, h, &mut self.buf);
         // Keyboard focus gets a ring from the shell (there is no UA focus
@@ -1240,5 +1285,33 @@ mod tests {
         blit(&page, 1, 3, 3, &mut buf);
         let (b, w) = (0x0000_00FF, 0x00FF_FFFF);
         assert_eq!(buf, [b, b, w, w, w, w, w, w, w]);
+    }
+}
+
+#[cfg(test)]
+mod e96_tests {
+    use super::*;
+
+    #[test]
+    fn band_is_the_view_and_half_a_window_each_side() {
+        assert_eq!(band_around(0.0, 600), 0..900);
+        assert_eq!(band_around(100.5, 600), 0..1000);
+        assert_eq!(band_around(1000.0, 600), 700..1900);
+        assert_eq!(band_around(-5.0, 10), 0..15);
+    }
+
+    #[test]
+    fn band_covers_the_rows_blit_shows() {
+        let band = 700..1900;
+        assert!(band_covers(&band, 700.0, 600, 5000));
+        assert!(band_covers(&band, 1300.0, 600, 5000));
+        assert!(band_covers(&band, 1300.9, 600, 5000)); // blit starts at row 1300
+        assert!(!band_covers(&band, 1301.0, 600, 5000));
+        assert!(!band_covers(&band, 699.0, 600, 5000));
+        // Rows past the page end are not shown.
+        assert!(band_covers(&band, 1500.0, 600, 1900));
+        assert!(band_covers(&(0..900), 0.0, 600, 300));
+        // Before any render.
+        assert!(!band_covers(&(0..0), 0.0, 600, 1));
     }
 }

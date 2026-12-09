@@ -37,7 +37,7 @@ pub use starfish_style::{ColorScheme, MediaPrefs, PointerKind};
 pub use tiny_skia::Pixmap;
 
 use display::build_display_list;
-use raster::rasterize;
+use raster::{rasterize, rasterize_rows};
 
 /// Upper bound on rasterized pixmap dimensions. Caps allocation from extreme,
 /// huge, or non-finite (NaN/∞) inputs reaching the f32→u32 conversion below.
@@ -1042,6 +1042,9 @@ pub struct Page<'a> {
     /// `pre_doc` never changes and `sync` (the only place `author` changes)
     /// clears it.
     from_styles: std::cell::RefCell<Option<(f32, std::rc::Rc<StyledTree>)>>,
+    /// E96-M3: the last render's display list and pixmap size, for
+    /// `raster_rows`.
+    list: std::cell::RefCell<Option<(Vec<PaintCmd>, u32, u32)>>,
 }
 
 /// E92-M4: a rendered frame with its inputs that are not in the DOM.
@@ -1166,6 +1169,7 @@ impl<'a> Page<'a> {
             frame: Default::default(),
             full_renders: Default::default(),
             from_styles: Default::default(),
+            list: Default::default(),
         }
     }
 
@@ -1578,8 +1582,32 @@ impl<'a> Page<'a> {
     // lifetime — evict / retry if long-lived pages with many responsive
     // candidates show up in memory profiles.
     pub fn render(&self, viewport_width: f32, at_seconds: f32) -> (Pixmap, PageInfo) {
+        self.render_rows(viewport_width, at_seconds, None)
+    }
+
+    /// E96-M3: `render`, rasterising only the pixel `rows` (`None` = all):
+    /// the pixmap is still page-sized, those rows hold the bytes `render`
+    /// gives them and the other rows are transparent (see `rasterize_rows`).
+    pub fn render_rows(
+        &self,
+        viewport_width: f32,
+        at_seconds: f32,
+        rows: Option<std::ops::Range<u32>>,
+    ) -> (Pixmap, PageInfo) {
         let (styled, vp) = self.styles(viewport_width, at_seconds);
-        self.render_styled(styled, vp, viewport_width, at_seconds)
+        self.render_styled(styled, vp, viewport_width, at_seconds, rows)
+    }
+
+    /// E96-M3: other `rows` of the last render, from its kept display list
+    /// (no style / layout); `None` before the first render.
+    pub fn raster_rows(&self, rows: std::ops::Range<u32>) -> Option<Pixmap> {
+        let list = self.list.borrow();
+        let (cmds, width, height) = list.as_ref()?;
+        let (base, loader) = (&self.base, &*self.loader);
+        let images = ImageStore::with_cache(base.clone(), loader, self.images.take());
+        let pixmap = rasterize_rows(cmds, *width, *height, rows, &self.fonts, &images);
+        self.images.replace(images.into_cache());
+        Some(pixmap)
     }
 
     /// E92-M4: like `render`, but `None` when the last frame `render` /
@@ -1592,13 +1620,23 @@ impl<'a> Page<'a> {
         viewport_width: f32,
         at_seconds: f32,
     ) -> Option<(Pixmap, PageInfo)> {
+        self.render_changed_rows(viewport_width, at_seconds, None)
+    }
+
+    /// E96-M3: `render_changed`, rasterising only `rows` (see `render_rows`).
+    pub fn render_changed_rows(
+        &self,
+        viewport_width: f32,
+        at_seconds: f32,
+        rows: Option<std::ops::Range<u32>>,
+    ) -> Option<(Pixmap, PageInfo)> {
         // E95-M2: only the interaction state changed → restyle what it reaches.
         let mut vp = Viewport::from_width(viewport_width);
         vp.prefs = self.prefs;
         match self.restyle_frame(viewport_width, at_seconds, vp) {
             Some(None) => return None,
             Some(Some(styled)) => {
-                return Some(self.render_styled(styled, vp, viewport_width, at_seconds))
+                return Some(self.render_styled(styled, vp, viewport_width, at_seconds, rows))
             }
             None => {}
         }
@@ -1611,7 +1649,7 @@ impl<'a> Page<'a> {
                 return None;
             }
         }
-        Some(self.render_styled(styled, vp, viewport_width, at_seconds))
+        Some(self.render_styled(styled, vp, viewport_width, at_seconds, rows))
     }
 
     /// E95-M2: when the kept frame differs from this render's inputs only in
@@ -1699,13 +1737,14 @@ impl<'a> Page<'a> {
     }
 
     /// Layout + paint from `styled` (see `styles`); keeps the frame's inputs
-    /// for `render_changed`.
+    /// for `render_changed`. E96-M3: rasterises `rows` (`None` = all).
     fn render_styled(
         &self,
         mut styled: StyledTree,
         vp: Viewport,
         viewport_width: f32,
         at_seconds: f32,
+        rows: Option<std::ops::Range<u32>>,
     ) -> (Pixmap, PageInfo) {
         let (doc, author, fonts) = (&self.doc, &self.author, &self.fonts);
         let (base, loader) = (&self.base, &*self.loader);
@@ -1773,7 +1812,10 @@ impl<'a> Page<'a> {
         collect_anchors(&root, doc, &mut Default::default(), &mut info.anchors);
         collect_links(&root, Space::default(), &styled, doc, base, &mut None, &mut info.links);
 
-        let pixmap = paint(&root, &styled, fonts, &images, doc, width, height);
+        let cmds = build_display_list(&root, &styled, fonts, &images, doc);
+        let rows = rows.unwrap_or(0..height);
+        let pixmap = rasterize_rows(&cmds, width, height, rows, fonts, &images);
+        self.list.replace(Some((cmds, width, height)));
         self.images.replace(images.into_cache());
         let styled = first_styled.unwrap_or(styled);
         self.frame.replace(Some(Frame {
@@ -5977,5 +6019,111 @@ mod e95_tests {
             &format!("{CSS} div:has(span:hover) {{ outline: 2px solid red }}"),
             0.0,
         );
+    }
+}
+
+#[cfg(test)]
+mod e96_tests {
+    use super::*;
+
+    /// A tall page (over tiny-skia's 8191-row tiling limit) of things that
+    /// reach past their box or are painted apart: fixed / sticky boxes,
+    /// opacity / filter / clip / transform layers, blurred shadows and text
+    /// shadows, gradients, rounded boxes, SVG, long boxes at fractional y.
+    const PAGE: &str = "<html><head><style>
+        body { margin: 0; background: #eef }
+        .fixed { position: fixed; top: 0; left: 0; width: 200px; height: 30px;
+                 background: navy; box-shadow: 0 10px 25px red }
+        .sticky { position: sticky; top: 10px; height: 20px; background: olive }
+        .op { opacity: .5; height: 250px; background: green; color: white }
+        .sh { margin: 40px; height: 120px; background: white;
+              box-shadow: 0 0 40px 10px rgba(0,0,0,.8), inset 0 0 12px blue }
+        .bl { filter: blur(6px); height: 100px; background: orange }
+        .tf { transform: rotate(7deg) scale(1.2); height: 150px; background: teal }
+        .cl { overflow: hidden; height: 80px; border-radius: 20px }
+        .cl div { height: 300px; background: linear-gradient(red, blue) }
+        .ts { font-size: 40px; text-shadow: 3px 9px 8px purple }
+        .rr { height: 90px; border-radius: 30px; border: 5px solid black;
+              background: radial-gradient(yellow, maroon) }
+    </style></head><body>
+        <div class='fixed' id='fixed'></div>
+        <p>top text</p><div class='sticky' id='sticky'>sticky</div>
+        <div class='op' id='op'>half <b>opaque</b> text in a layer</div>
+        <div class='sh' id='sh'>shadowed</div>
+        <div class='bl' id='bl'>blurred</div>
+        <p class='ts' id='ts'>Shadowed words</p>
+        <div class='tf' id='tf'>turned</div>
+        <div class='cl' id='cl'><div></div></div>
+        <div class='rr' id='rr'></div>
+        <svg id='svg' width='120' height='120'><circle cx='60' cy='60' r='50' fill='red'
+             stroke='black' stroke-width='8'/></svg>
+        <div style='height:600px; background: linear-gradient(white, gray)'></div>
+        <div id='long' style='height:7000.3px; margin-top:.4px; background:#abc'>long</div>
+        <p>bottom text</p>
+    </body></html>";
+
+    fn page() -> Page<'static> {
+        let base = Url::parse("http://example.com/").unwrap();
+        Page::load(PAGE, &base, 300.0, LocalLoader, MediaPrefs::default())
+    }
+
+    /// The bytes of pixel rows `top..bottom` (clamped) of `p`.
+    fn rows(p: &Pixmap, top: u32, bottom: u32) -> &[u8] {
+        let (w, h) = (p.width() as usize * 4, p.height());
+        &p.data()[top.min(h) as usize * w..bottom.min(h) as usize * w]
+    }
+
+    /// Rows `top..bottom` of a render / raster of them equal the full render's.
+    fn check(full: &Pixmap, banded: &Pixmap, top: u32, bottom: u32) {
+        assert_eq!(
+            (banded.width(), banded.height()),
+            (full.width(), full.height())
+        );
+        assert!(
+            rows(banded, top, bottom) == rows(full, top, bottom),
+            "{top}..{bottom}"
+        );
+    }
+
+    #[test]
+    fn rasterised_rows_equal_the_full_render() {
+        let (full, info) = page().render(300.0, 0.0);
+        let h = full.height();
+        assert!(h > 8191, "{h}");
+        let banded = page();
+        for (top, bottom) in [(0, 200), (650, 1100)] {
+            check(
+                &full,
+                &banded.render_rows(300.0, 0.0, Some(top..bottom)).0,
+                top,
+                bottom,
+            );
+        }
+        // Band edges just past each box (where only its reach — shadow,
+        // blur, transform — gets in) and through it, plus the page end.
+        let mut bands = vec![(h - 250, h + 50), (5000, 5800), (8100, 8300)];
+        for id in [
+            "fixed", "sticky", "op", "sh", "bl", "ts", "tf", "cl", "rr", "svg", "long",
+        ] {
+            let n = banded.fragment_target(id).unwrap();
+            let r = info.hit.iter().find(|b| b.1 == n).unwrap().0;
+            let (top, bottom) = (r.y.max(0.0) as u32, (r.y + r.height) as u32);
+            bands.extend([
+                (bottom + 3, bottom + 120),
+                (top.saturating_sub(120), top.saturating_sub(3)),
+            ]);
+            bands.extend([((top + bottom) / 2, bottom + 40), (top + 1, top + 90)]);
+        }
+        let mut culled = false;
+        for (top, bottom) in bands {
+            let r = banded.raster_rows(top..bottom).unwrap();
+            check(&full, &r, top, bottom);
+            // Rows far from the band are not painted.
+            culled |= rows(&r, bottom + 300, bottom + 301).iter().all(|&b| b == 0);
+        }
+        assert!(culled);
+        // All rows: the full render.
+        let all = banded.raster_rows(0..u32::MAX).unwrap();
+        assert_eq!(all.data(), full.data());
     }
 }

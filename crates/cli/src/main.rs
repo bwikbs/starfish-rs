@@ -6,6 +6,7 @@ mod bench;
 mod shell;
 mod window;
 
+use std::ops::Range;
 use std::process::ExitCode;
 use std::time::Duration;
 
@@ -30,7 +31,7 @@ const USAGE: &str =
     "usage: starfish render <url|path> -o <out.png> [--width N] [--timeout S] [--at SECONDS] \
      [--color-scheme light|dark] [--reduced-motion] [--pointer fine|coarse|none]\n\
      \x20      starfish open <url|path> [--width N] [--height N] [same flags as render]\n\
-     \x20      starfish bench <url|path> [--frames N] [--width N] [same flags as render]";
+     \x20      starfish bench <url|path> [--frames N] [--width N] [--height N] [same flags as render]";
 
 fn run(args: Vec<String>) -> Result<(), String> {
     let mut iter = args.into_iter();
@@ -66,7 +67,7 @@ fn run(args: Vec<String>) -> Result<(), String> {
                     .ok_or_else(|| format!("--width needs a value\n{USAGE}"))?;
                 width = v.parse().map_err(|_| format!("invalid --width '{v}'"))?;
             }
-            "--height" if open => {
+            "--height" if open || bench => {
                 let v = iter
                     .next()
                     .ok_or_else(|| format!("--height needs a value\n{USAGE}"))?;
@@ -199,7 +200,14 @@ fn run(args: Vec<String>) -> Result<(), String> {
         };
     if bench {
         let page = load(&base, None, true).map_err(|e| load_error(&base, e))?;
-        bench::run(page, load_time.get(), width as f32, at_seconds, frames);
+        bench::run(
+            page,
+            load_time.get(),
+            width as f32,
+            height,
+            at_seconds,
+            frames,
+        );
         return Ok(());
     }
     let Some(output) = output else {
@@ -266,11 +274,22 @@ struct WindowDoc {
 }
 
 impl shell::Doc for WindowDoc {
-    fn render(&self, width: f32, seconds: f32) -> (Pixmap, PageInfo) {
-        self.page.render(width, self.at_seconds + seconds)
+    // E96-M3: the window rasterises only the rows it shows (and a margin).
+    fn render(&self, width: f32, seconds: f32, rows: Range<u32>) -> (Pixmap, PageInfo) {
+        self.page
+            .render_rows(width, self.at_seconds + seconds, Some(rows))
     }
-    fn render_changed(&self, width: f32, seconds: f32) -> Option<(Pixmap, PageInfo)> {
-        self.page.render_changed(width, self.at_seconds + seconds)
+    fn render_changed(
+        &self,
+        width: f32,
+        seconds: f32,
+        rows: Range<u32>,
+    ) -> Option<(Pixmap, PageInfo)> {
+        let at = self.at_seconds + seconds;
+        self.page.render_changed_rows(width, at, Some(rows))
+    }
+    fn raster(&self, rows: Range<u32>) -> Option<Pixmap> {
+        self.page.raster_rows(rows)
     }
     fn set_interaction(&mut self, i: Interaction) -> bool {
         self.page.set_interaction(i)

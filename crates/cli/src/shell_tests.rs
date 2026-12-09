@@ -966,3 +966,65 @@ fn a_click_on_a_block_inside_a_link_follows_it() {
     click(&mut shell, at);
     assert_eq!(current(&shell), url("b.html").as_str());
 }
+
+mod e96_tests {
+    use super::*;
+
+    /// The bytes of the window's rows of `p` at `scroll`.
+    fn view(p: &Pixmap, scroll: f32) -> &[u8] {
+        let (w, top) = (p.width() as usize * 4, scroll as usize);
+        &p.data()[top * w..(top + H).min(p.height() as usize) * w]
+    }
+
+    /// Scrolling shows the rows of the whole-page render, though only the
+    /// rows around the view are rasterised — again when it leaves them.
+    #[test]
+    fn scrolled_views_equal_the_whole_page_render() {
+        let page = "<body style='margin:0'>\
+            <div style='position:fixed;top:0;height:20px;width:100%;background:navy;\
+                 box-shadow:0 5px 15px red'></div>\
+            <div style='height:3000px;background:#cde'>\
+            <p style='margin-top:500px;opacity:.5;text-shadow:2px 6px 6px blue'>text</p>\
+            <div style='height:200px;margin:80px;box-shadow:0 0 30px 10px black;\
+                 background:linear-gradient(white,teal)'></div>\
+            </div></body>";
+        let (mut shell, _) = open(&[("a.html", page)], "a.html");
+        let (full, _) = shell.doc.page.render(W as f32, 0.0);
+        assert_eq!(shell.page.height(), full.height());
+        // Only the rows around the view were rasterised.
+        assert_eq!(shell.band, 0..(H + H / 2) as u32);
+        assert!(view(&shell.page, 2000.0).iter().all(|&b| b == 0));
+        let mut bands = vec![shell.band.clone()];
+        for k in [
+            Key::Down,
+            Key::PageDown,
+            Key::PageDown,
+            Key::End,
+            Key::PageUp,
+            Key::Home,
+        ] {
+            key(&mut shell, k);
+            assert!(
+                view(&shell.page, shell.scroll) == view(&full, shell.scroll),
+                "{k:?}"
+            );
+            bands.push(shell.band.clone());
+        }
+        for notches in [7.0, 3.0, -2.0, 30.0] {
+            step(
+                &mut shell,
+                Input {
+                    wheel_y: -10.0 * notches,
+                    ..input()
+                },
+            );
+            assert!(
+                view(&shell.page, shell.scroll) == view(&full, shell.scroll),
+                "{notches}"
+            );
+        }
+        // A short move keeps the band; the long ones rasterised new rows.
+        assert_eq!(bands[0], bands[1]);
+        assert!(bands.iter().any(|b| b.start > 2000));
+    }
+}

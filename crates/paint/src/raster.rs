@@ -2,6 +2,8 @@
 //! rounded rects / box-shadows via tiny-skia, opacity layers, and manual
 //! src-over blitting of fontdue glyph coverage masks.
 
+use std::borrow::Cow;
+
 use tiny_skia::{
     Color, FillRule, FilterQuality, GradientStop as SkStop, LineCap, LineJoin,
     LinearGradient as SkGradient, Mask, Paint, PathBuilder, Pixmap, PixmapPaint, Point,
@@ -35,15 +37,48 @@ pub fn rasterize(
     fonts: &FontDb,
     images: &ImageStore,
 ) -> Pixmap {
+    rasterize_rows(cmds, width, height, 0..height, fonts, images)
+}
+
+/// E96-M3: `rasterize`, but only the pixel rows `rows` are painted — the same
+/// bytes as those rows of `rasterize` — and the other rows stay transparent.
+/// The pixmap keeps the page size, so every draw lands where it would on the
+/// whole page (blurs, clamps and shadow masks see the same canvas); draws that
+/// cannot reach `rows` are skipped and long sharp fills are cut short, so the
+/// rest of the pixmap (and of its layers) is barely touched.
+pub fn rasterize_rows(
+    cmds: &[PaintCmd],
+    width: u32,
+    height: u32,
+    rows: std::ops::Range<u32>,
+    fonts: &FontDb,
+    images: &ImageStore,
+) -> Pixmap {
     // Dimensions are clamped to a sane range by callers, so this normally
     // succeeds; fall back to a 1×1 pixmap rather than panicking on bad input.
     let mut base = Pixmap::new(width, height)
         .or_else(|| Pixmap::new(1, 1))
         .expect("1x1 pixmap always allocatable");
-    // E92-M7: not `data_mut().fill(255)` — glibc's large memset streams past
-    // the cache and made later drawing slower (rust-lang.org +2.5 ms / frame).
-    base.fill(Color::WHITE);
-    run_cmds(&mut base, cmds, width, height, fonts, images);
+    let (top, bottom) = (rows.start.min(height), rows.end.min(height));
+    // shortcut: a backdrop filter reads the page around it, so a page with one
+    // is rasterised whole; bound that by its blur reach if such pages lag.
+    let backdrop = || {
+        cmds.iter()
+            .any(|c| matches!(c, PaintCmd::ApplyBackdropFilter { .. }))
+    };
+    if (top, bottom) == (0, height) || base.height() != height || backdrop() {
+        // E92-M7: not `data_mut().fill(255)` — glibc's large memset streams past
+        // the cache and made later drawing slower (rust-lang.org +2.5 ms / frame).
+        base.fill(Color::WHITE);
+        run_cmds(&mut base, cmds, width, height, None, fonts, images);
+    } else {
+        // Per-pixel stores (as `fill`), not a memset — see E92-M7 above.
+        let white = tiny_skia::PremultipliedColorU8::from_rgba(255, 255, 255, 255).unwrap();
+        let w = width as usize;
+        base.pixels_mut()[top as usize * w..bottom as usize * w].fill(white);
+        let band = Some((top as f32, bottom as f32));
+        run_cmds(&mut base, cmds, width, height, band, fonts, images);
+    }
     base
 }
 
@@ -51,11 +86,14 @@ pub fn rasterize(
 /// page, or a transparent scratch for an SVG `<mask>`'s content). Factored out of
 /// `rasterize` so the SVG-mask path can render mask content with the SAME layer/
 /// clip machinery (`PushLayer`/`PushSvgClip`/…), then derive its luminance.
+/// E96-M3: `band` = the rows `[top, bottom)` that must come out right; draws
+/// that cannot reach them are skipped (`None` = draw everything).
 fn run_cmds(
     base: &mut Pixmap,
     cmds: &[PaintCmd],
     width: u32,
     height: u32,
+    band: Option<(f32, f32)>,
     fonts: &FontDb,
     images: &ImageStore,
 ) {
@@ -232,12 +270,137 @@ fn run_cmds(
                 }
             }
             other => {
+                let banded = band.map(|b| for_band(other, b, &stack));
+                let other = match &banded {
+                    Some(None) => continue,
+                    Some(Some(c)) => c.as_ref(),
+                    None => other,
+                };
                 let (target, drawn) = draw_target(&mut stack, base);
                 let area = draw_into(target, other, fonts, images);
                 mark_drawn(drawn, area);
             }
         }
     }
+}
+
+/// E96-M3: `cmd`, drawn inside the layers `stack`, as far as the rows
+/// `[top, bottom)` need it: `None` when it cannot change a pixel in them
+/// (conservative), a long sharp solid rect cut short, else `cmd`. Its own
+/// reach (stroke, glyphs, shadow blur) and every enclosing filter's count;
+/// inside a transform the coordinates are not the page's: kept whole.
+fn for_band<'a>(
+    cmd: &'a PaintCmd,
+    (top, bottom): (f32, f32),
+    stack: &[(Pixmap, LayerPop, Px)],
+) -> Option<Cow<'a, PaintCmd>> {
+    let mut grow = 0.0;
+    for (_, pop, _) in stack {
+        match pop {
+            LayerPop::Transform(_) => return Some(Cow::Borrowed(cmd)),
+            LayerPop::Layer { filter, .. } => grow += filter_outset(filter) as f32,
+            _ => {}
+        }
+    }
+    let (top, bottom) = (top - grow, bottom + grow);
+    if !reaches_band(cmd, (top, bottom)) {
+        return None;
+    }
+    // A sharp rect covers whole rows: from its rounded top, and to its rounded
+    // bottom or its rounded top + rounded height (tiny-skia rounds tall pages
+    // the one way, others the other). A whole-row cut a row past the band
+    // keeps the band's rows either way: the bottom alone (the top keeps its
+    // rounding), the top only with the bottom (both then whole).
+    // shortcut: a rect ending in the band is drawn from its top, however far
+    // above, and long gradients / images / rounded boxes are drawn whole; cut
+    // them too (keeping their geometry) if page-long ones show up in profiles.
+    if let PaintCmd::FillRect { rect, radius, .. } = cmd {
+        if radius_is_zero(radius) && rect.y + rect.height > bottom + 1.0 {
+            let y = if rect.y < top - 1.0 {
+                top - 1.0
+            } else {
+                rect.y
+            };
+            let mut cut = cmd.clone();
+            if let PaintCmd::FillRect { rect, .. } = &mut cut {
+                (rect.y, rect.height) = (y, bottom + 1.0 - y);
+            }
+            return Some(Cow::Owned(cut));
+        }
+    }
+    Some(Cow::Borrowed(cmd))
+}
+
+/// E96-M3: whether `cmd` can change a pixel in the rows `[top, bottom)`
+/// (conservative: `true` when unsure).
+fn reaches_band(cmd: &PaintCmd, band: (f32, f32)) -> bool {
+    let span = |y: f32, h: f32, m: f32| (y - m, y + h + m);
+    // shortcut: a glyph is assumed within 2em of its baseline (true of
+    // ordinary fonts); bound runs by their glyph boxes if tall stacks of marks
+    // or odd fonts show up cut at a band edge.
+    let glyphs = |origin: &(f32, f32), ascent: f32, size: f32, m: f32| {
+        span(origin.1 + ascent, 0.0, 2.0 * size.abs() + 2.0 + m)
+    };
+    let (y0, y1) = match cmd {
+        PaintCmd::FillRect { rect, .. }
+        | PaintCmd::GradientRect { rect, .. }
+        | PaintCmd::RadialRect { rect, .. }
+        | PaintCmd::ConicRect { rect, .. }
+        | PaintCmd::BoxShadow {
+            rect, inset: true, ..
+        }
+        | PaintCmd::FillRing { outer: rect, .. }
+        | PaintCmd::ImageBlit { dest: rect, .. } => span(rect.y, rect.height, 1.0),
+        PaintCmd::BoxShadow {
+            rect,
+            blur,
+            spread,
+            offset,
+            ..
+        } => {
+            let m = spread.abs() + offset.1.abs() + 2.0 * blur.abs() + 2.0;
+            span(rect.y, rect.height, m)
+        }
+        PaintCmd::StrokeLine {
+            from, to, width, ..
+        } => span(from.1.min(to.1), (from.1 - to.1).abs(), width.abs() + 2.0),
+        PaintCmd::GlyphRun {
+            origin,
+            ascent,
+            font_size,
+            ..
+        } => glyphs(origin, *ascent, *font_size, 0.0),
+        PaintCmd::GlyphShadow {
+            origin,
+            ascent,
+            font_size,
+            blur,
+            ..
+        } => glyphs(origin, *ascent, *font_size, 2.0 * blur.abs() + 2.0),
+        // The area `draw_svg_shape` reports (E90-M6).
+        PaintCmd::SvgShape {
+            geom,
+            transform: m,
+            stroke_width,
+            stroke_style,
+            ..
+        } => {
+            let Some(b) = svg_path(geom).map(|p| p.bounds()) else {
+                return false; // nothing to draw
+            };
+            let scale = (m[0].abs() + m[1].abs() + m[2].abs() + m[3].abs()).max(1.0);
+            let reach = stroke_width.max(0.0) * stroke_style.miter_limit.max(2.0) * scale + 2.0;
+            let a = map_px(m, b.left(), b.top(), b.right(), b.bottom());
+            span(a[1] as f32, (a[3] - a[1]) as f32, reach)
+        }
+        // The backing's whole pixels can overhang `rect` by one backing pixel.
+        PaintCmd::Canvas { rect, backing, .. } => {
+            span(rect.y, rect.height, (rect.height / backing.1).abs() + 2.0)
+        }
+        _ => return true,
+    };
+    // NaN geometry compares false: kept.
+    !(y1 < band.0 || y0 > band.1)
 }
 
 // --- E90-M6: bounded layers ---
@@ -1934,7 +2097,7 @@ fn composite_svg_mask_layer(
         composite_layer(dst, &sub, d[0], d[1], 1.0, BlendMode::Normal);
         return d;
     };
-    run_cmds(&mut scratch, mask_cmds, width, height, fonts, images);
+    run_cmds(&mut scratch, mask_cmds, width, height, None, fonts, images);
     let Some(msub) = px_sub(&scratch, d) else {
         return PX_EMPTY;
     };

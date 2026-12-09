@@ -4,6 +4,8 @@ use std::time::{Duration, Instant};
 
 use starfish_paint::{Interaction, Page};
 
+use crate::shell::band_around;
+
 /// (min, median, max) of `samples`, which it sorts; the median of an even
 /// number of samples is the mean of the two middle ones. Panics when empty.
 pub fn stats(samples: &mut [f64]) -> (f64, f64, f64) {
@@ -25,16 +27,38 @@ fn ms(f: impl FnOnce()) -> f64 {
 }
 
 /// Render `page` (loaded in `load`) `frames` (≥ 2) times at `width` and print
-/// the timings.
+/// the timings. E96-M3: `viewport` renders as the window shell does at the
+/// top of the page (`height`-row window); `scroll` rasterises the rows of
+/// successive window heights down the page from the last render, as
+/// scrolling past the rasterised rows does.
 // shortcut: every render is at the same `seconds`, so an animated page is
 // timed on one frame of its animation; step the clock when animation cost is
 // what is measured.
-pub fn run(mut page: Page<'static>, load: Duration, width: f32, seconds: f32, frames: usize) {
+pub fn run(
+    mut page: Page<'static>,
+    load: Duration,
+    width: f32,
+    height: usize,
+    seconds: f32,
+    frames: usize,
+) {
     let mut first = None;
     let first_ms = ms(|| first = Some(page.render(width, seconds)));
     let (pixmap, info) = first.unwrap();
     let mut render: Vec<f64> = (1..frames)
         .map(|_| ms(|| drop(page.render(width, seconds))))
+        .collect();
+    let mut viewport: Vec<f64> = (1..frames)
+        .map(|_| {
+            let rows = Some(band_around(0.0, height));
+            ms(|| drop(page.render_rows(width, seconds, rows)))
+        })
+        .collect();
+    let mut scroll: Vec<f64> = (1..frames)
+        .map(|i| {
+            let y = (i * height) as u32 % pixmap.height();
+            ms(|| drop(page.raster_rows(band_around(y as f32, height))))
+        })
         .collect();
     // A state-driven re-render: hover toggling on the first hit box.
     let hover = info.hit.first().map(|&(_, node)| node);
@@ -61,7 +85,13 @@ pub fn run(mut page: Page<'static>, load: Duration, width: f32, seconds: f32, fr
     println!("load          {:8.1} ms", load.as_secs_f64() * 1e3);
     println!("first render  {first_ms:8.1} ms");
     println!("                   min   median      max");
-    for (name, samples) in [("render", &mut render), ("interact", &mut interact)] {
+    let rows = [
+        ("render", &mut render),
+        ("viewport", &mut viewport),
+        ("scroll", &mut scroll),
+        ("interact", &mut interact),
+    ];
+    for (name, samples) in rows {
         if !samples.is_empty() {
             let (min, median, max) = stats(samples);
             println!("{name:<14}{min:8.1} {median:8.1} {max:8.1} ms");

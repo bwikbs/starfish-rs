@@ -46,7 +46,7 @@ struct World {
 struct Mock(Rc<RefCell<World>>);
 
 impl Doc for Mock {
-    fn render(&self, _: f32, _: f32) -> (Pixmap, PageInfo) {
+    fn render(&self, _: f32, _: f32, _: Range<u32>) -> (Pixmap, PageInfo) {
         let row = |i: u32| Rect {
             x: 0.0,
             y: 20.0 * i as f32,
