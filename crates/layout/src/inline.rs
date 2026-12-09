@@ -245,7 +245,7 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 let attr_w = resolve(&style.width, cbw)
                     .map(|w| content_from_specified(w, style.box_sizing, pb_h))
                     .or_else(|| attr_px(c.doc, id, "width"));
-                let attr_h = match drop_percent(&style.height) {
+                let attr_h = match drop_percent(&style.height, child.cb_height) {
                     Length::Auto => attr_px(c.doc, id, "height"),
                     h => {
                         resolve(&h, cbw).map(|v| content_from_specified(v, style.box_sizing, pb_v))
@@ -265,8 +265,8 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 );
                 let h = clamp_replaced(
                     h,
-                    &drop_percent(&style.min_height),
-                    &drop_percent(&style.max_height),
+                    &drop_percent(&style.min_height, child.cb_height),
+                    &drop_percent(&style.max_height, child.cb_height),
                     cbw,
                     style.box_sizing,
                     pb_v,
@@ -306,7 +306,7 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 let w = resolve(&style.width, cbw)
                     .map(|v| content_from_specified(v, style.box_sizing, pb_h))
                     .unwrap_or(iw);
-                let h = match drop_percent(&style.height) {
+                let h = match drop_percent(&style.height, child.cb_height) {
                     Length::Auto => ih,
                     hh => resolve(&hh, cbw)
                         .map(|v| content_from_specified(v, style.box_sizing, pb_v))
@@ -323,8 +323,8 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 );
                 let h = clamp_replaced(
                     h.max(0.0),
-                    &drop_percent(&style.min_height),
-                    &drop_percent(&style.max_height),
+                    &drop_percent(&style.min_height, child.cb_height),
+                    &drop_percent(&style.max_height, child.cb_height),
                     cbw,
                     style.box_sizing,
                     pb_v,
@@ -390,10 +390,17 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 let derive = ratio_dims.is_some();
                 let attr_w = match resolve(&style.width, cbw) {
                     Some(w) => Some(content_from_specified(w, style.box_sizing, pb_h)),
-                    None if derive && !matches!(drop_percent(&style.height), Length::Auto) => None,
+                    None if derive
+                        && !matches!(
+                            drop_percent(&style.height, child.cb_height),
+                            Length::Auto
+                        ) =>
+                    {
+                        None
+                    }
                     None => attr_px(c.doc, id, "width"),
                 };
-                let attr_h = match drop_percent(&style.height) {
+                let attr_h = match drop_percent(&style.height, child.cb_height) {
                     Length::Auto if derive && attr_w.is_some() && resolve(&style.width, cbw).is_some() => {
                         None
                     }
@@ -413,8 +420,8 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 );
                 let h = clamp_replaced(
                     h,
-                    &drop_percent(&style.min_height),
-                    &drop_percent(&style.max_height),
+                    &drop_percent(&style.min_height, child.cb_height),
+                    &drop_percent(&style.max_height, child.cb_height),
                     cbw,
                     style.box_sizing,
                     pb_v,
@@ -460,7 +467,7 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 let attr_w = resolve(&style.width, cbw)
                     .map(|w| content_from_specified(w, style.box_sizing, pb_h))
                     .or_else(|| attr_px(c.doc, id, "width"));
-                let attr_h = match drop_percent(&style.height) {
+                let attr_h = match drop_percent(&style.height, child.cb_height) {
                     Length::Auto => attr_px(c.doc, id, "height"),
                     h => {
                         resolve(&h, cbw).map(|v| content_from_specified(v, style.box_sizing, pb_v))
@@ -477,8 +484,8 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 );
                 let h = clamp_replaced(
                     h,
-                    &drop_percent(&style.min_height),
-                    &drop_percent(&style.max_height),
+                    &drop_percent(&style.min_height, child.cb_height),
+                    &drop_percent(&style.max_height, child.cb_height),
                     cbw,
                     style.box_sizing,
                     pb_v,
@@ -596,7 +603,7 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 let w = resolve(&style.width, cbw)
                     .map(|v| content_from_specified(v, style.box_sizing, pb_h))
                     .unwrap_or(content_w);
-                let h = match drop_percent(&style.height) {
+                let h = match drop_percent(&style.height, child.cb_height) {
                     Length::Auto => content_h,
                     hh => resolve(&hh, cbw)
                         .map(|v| content_from_specified(v, style.box_sizing, pb_v))
@@ -612,8 +619,8 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 );
                 let h = clamp_replaced(
                     h.max(0.0),
-                    &drop_percent(&style.min_height),
-                    &drop_percent(&style.max_height),
+                    &drop_percent(&style.min_height, child.cb_height),
+                    &drop_percent(&style.max_height, child.cb_height),
                     cbw,
                     style.box_sizing,
                     pb_v,
@@ -1189,17 +1196,14 @@ fn clamp_replaced(
 }
 
 /// A percentage `min/max-height` (E90-M4: and `height`) resolves against the
-/// containing block's HEIGHT, which is indefinite for a replaced box here — so
-/// (matching the block path's percent-height handling) treat it as `Auto`
-/// (ignored). Percent `min/max-width` keeps resolving against `cbw`, so this is
-/// only applied on the height axis.
-// shortcut: a definite-height containing block also takes it as auto (as the
-// block path does); upgrade when layout tracks definite containing-block heights.
-fn drop_percent(l: &Length) -> Length {
-    if matches!(l, Length::Percent(_)) {
-        Length::Auto
-    } else {
-        l.clone()
+/// containing block's HEIGHT: E93-M4: `cbh` (the box's `cb_height`) when it is
+/// definite, else it acts as `Auto` (ignored). Percent `min/max-width` keeps
+/// resolving against `cbw`, so this is only applied on the height axis.
+fn drop_percent(l: &Length, cbh: Option<f32>) -> Length {
+    match (l, cbh) {
+        (Length::Percent(p), Some(h)) => Length::Px(p / 100.0 * h),
+        (Length::Percent(_), None) => Length::Auto,
+        _ => l.clone(),
     }
 }
 
@@ -1786,28 +1790,6 @@ pub(crate) fn layout_inline(
     let mut atomics = std::mem::take(&mut collector.atomics);
     let marker = collector.marker.take();
     let decos = std::mem::take(&mut collector.decos);
-    // E91-M3: floats among the inline content join this block's float context
-    // before the lines are broken around them.
-    // shortcut: placed at the top of the content, not on the line they occur
-    // in; place per line when a float deep in a paragraph needs it.
-    for a in atomics.iter_mut().filter(|a| a.oof_on_line) {
-        let st = style_of(styled, a);
-        if st.float != starfish_style::Float::None {
-            place_float(
-                a,
-                &st,
-                b.dimensions,
-                0.0,
-                styled,
-                doc,
-                m,
-                images,
-                floats,
-                cache,
-            );
-        }
-    }
-
     // Provisional band height for float queries (§3.4): the container's used
     // line-height. Lines below a float return to full width.
     let band_h = used_line_height(container_style.font_size, container_style.line_height);
@@ -1849,7 +1831,8 @@ pub(crate) fn layout_inline(
     // `wrap_avail` substitutes the container `avail` used for fitting decisions;
     // float insets (`band`) apply relative to it — but balance only runs when there
     // are no insets, so it simply caps the width. Returns `(lines, line_y_end)`.
-    let break_lines = |wrap_avail: f32,
+    let break_lines = |floats: &FloatContext,
+                       wrap_avail: f32,
                        items: Vec<CollectedItem>|
      -> (Vec<(Vec<PlacedItem>, f32, f32, f32, bool)>, f32) {
         // Greedy line breaking, float-aware. The available band `(start, avail)` is
@@ -2354,7 +2337,43 @@ pub(crate) fn layout_inline(
 
     // Run greedy once with the real container inline extent. This is the unchanged
     // default path for `text-wrap: wrap` (and every other value besides balance).
-    let (mut lines, mut line_y) = break_lines(avail, items.clone());
+    // E91-M3: floats among the inline content join this block's float context
+    // before the lines are broken around them. E93-M4: each at the top of the
+    // line it occurs on (CSS 2.1 §9.5.1 rule 6) — found by breaking the lines
+    // around the floats placed so far; the lines after it wrap around it.
+    // shortcut: a float is placed after its line is broken, so it narrows that
+    // line instead of dropping below when it does not fit beside the content
+    // before it; break and place in one pass when a page needs it.
+    for i in 0..atomics.len() {
+        let st = style_of(styled, &atomics[i]);
+        if !atomics[i].oof_on_line || st.float == starfish_style::Float::None {
+            continue;
+        }
+        let first = matches!(items.first(), Some(CollectedItem::Atomic { atom, .. }) if *atom == i);
+        let y = if vertical || first {
+            0.0
+        } else {
+            let on = |it: &PlacedItem| matches!(it, PlacedItem::Atomic { atom, .. } if *atom == i);
+            let (lines, _) = break_lines(floats, avail, items.clone());
+            lines
+                .iter()
+                .find(|l| l.0.iter().any(on))
+                .map_or(0.0, |l| l.3)
+        };
+        place_float(
+            &mut atomics[i],
+            &st,
+            b.dimensions,
+            y,
+            styled,
+            doc,
+            m,
+            images,
+            floats,
+            cache,
+        );
+    }
+    let (mut lines, mut line_y) = break_lines(floats, avail, items.clone());
 
     // E67-M1/M2 text-wrap: balance & pretty share the same machinery: re-break a
     // small multi-line block by finding the smallest effective wrap width that
@@ -2391,14 +2410,14 @@ pub(crate) fn layout_inline(
                 break;
             }
             let mid = 0.5 * (lo + hi);
-            let (cand, _) = break_lines(mid, items.clone());
+            let (cand, _) = break_lines(floats, mid, items.clone());
             if cand.len() <= l {
                 hi = mid;
             } else {
                 lo = mid;
             }
         }
-        let (cand_lines, cand_y) = break_lines(hi, items.clone());
+        let (cand_lines, cand_y) = break_lines(floats, hi, items.clone());
         (cand_lines.len() == l).then_some((cand_lines, cand_y))
     };
 
@@ -3742,5 +3761,113 @@ mod e92_tests {
         assert_eq!((i.border_box().width, i.border_box().height), (56.0, 56.0));
         assert_eq!((i.content.x, i.content.y), (8.0, 8.0));
         assert_eq!(dims(&doc, &root, "n").unwrap().content.y, 56.0);
+    }
+}
+
+#[cfg(test)]
+mod e93_tests {
+    use super::*;
+    use crate::{layout, DefaultMeasurer};
+    use starfish_html::parse;
+    use starfish_style::{style_tree, TextDecorationLine};
+
+    /// Every image decodes at 40×20.
+    struct Img;
+    impl ImageSource for Img {
+        fn intrinsic_size(&self, _src: &str) -> Option<(f32, f32)> {
+            Some((40.0, 20.0))
+        }
+    }
+
+    fn run(html: &str) -> (Document, StyledTree, LayoutBox) {
+        let doc = parse(html);
+        let styled = style_tree(&doc, &[]);
+        let tree = layout(&doc, &styled, 400.0, &DefaultMeasurer, &Img);
+        (doc, styled, tree)
+    }
+
+    fn find<'a>(b: &'a LayoutBox, f: &dyn Fn(&LayoutBox) -> bool) -> Option<&'a LayoutBox> {
+        if f(b) {
+            return Some(b);
+        }
+        b.children.iter().find_map(|c| find(c, f))
+    }
+
+    fn by_id<'a>(doc: &Document, root: &'a LayoutBox, id: &str) -> &'a LayoutBox {
+        find(root, &|b| {
+            b.kind != BoxKind::LineBox && doc.get_attribute(b.style.node(), "id") == Some(id)
+        })
+        .unwrap_or_else(|| panic!("no box for #{id}"))
+    }
+
+    fn text<'a>(root: &'a LayoutBox, t: &str) -> &'a LayoutBox {
+        find(root, &|b| {
+            b.kind == BoxKind::TextRun && b.text.as_deref() == Some(t)
+        })
+        .unwrap_or_else(|| panic!("no text {t}"))
+    }
+
+    #[test]
+    fn float_in_inline_box_sits_on_its_line() {
+        let words = "aaa bbb ccc ddd eee fff ggg hhh iii jjj kkk lll mmm nnn ".repeat(3);
+        let (doc, _, root) = run(&format!(
+            "<body style=margin:0><p id=p style=margin:0>{words}<span>x<b id=f \
+             style=float:right;width:20px;height:20px></b></span> after</p>"
+        ));
+        let p = by_id(&doc, &root, "p");
+        let lines: Vec<&LayoutBox> = p
+            .children
+            .iter()
+            .filter(|l| l.kind == BoxKind::LineBox)
+            .collect();
+        let x_line = lines
+            .iter()
+            .position(|l| find(l, &|b| b.text.as_deref() == Some("x")).is_some())
+            .unwrap();
+        assert!(x_line >= 2, "x is on line {x_line}");
+        let f = by_id(&doc, &root, "f").dimensions.border_box();
+        assert_eq!(f.y, lines[x_line].dimensions.content.y);
+        assert_eq!(f.x + f.width, 400.0);
+        // The line it sits on ends left of it.
+        let x = text(&root, "x").dimensions.border_box();
+        assert!(x.x + x.width <= f.x);
+    }
+
+    #[test]
+    fn li_with_block_first_child_gets_marker() {
+        let (_, _, root) = run("<ul><li><div>x</div></li></ul><ul><li>\n<p>y</p></li></ul>");
+        let marker_beside = |t: &str| {
+            let y = text(&root, t).dimensions.content.y;
+            find(&root, &|b| {
+                b.kind == BoxKind::Marker && b.dimensions.content.y == y
+            })
+            .is_some()
+        };
+        assert!(marker_beside("x"), "no marker beside x");
+        assert!(marker_beside("y"), "no marker beside y");
+    }
+
+    #[test]
+    fn decoration_propagates_into_split_blocks() {
+        let (_, styled, root) = run("<a href=#><div>t</div><div style=float:left>u</div></a>\
+             <div style=text-decoration:line-through><p>v</p>\
+             <span style=display:inline-block>w</span></div>");
+        let deco = |t: &str| style_of(&styled, text(&root, t)).decorations_in_effect();
+        assert!(deco("t").contains(TextDecorationLine::UNDERLINE));
+        assert!(deco("u").is_none(), "a float stops propagation");
+        assert!(deco("v").contains(TextDecorationLine::LINE_THROUGH));
+        assert!(deco("w").is_none(), "an inline-block stops propagation");
+    }
+
+    #[test]
+    fn replaced_percent_height_resolves_against_definite_cb() {
+        let (doc, _, root) = run(
+            "<div style=height:200px><img id=i src=a style=height:50%></div>\
+             <div><img id=a src=a style=height:50%></div>",
+        );
+        let i = by_id(&doc, &root, "i").dimensions.content;
+        assert_eq!((i.width, i.height), (200.0, 100.0));
+        let a = by_id(&doc, &root, "a").dimensions.content;
+        assert_eq!((a.width, a.height), (40.0, 20.0), "indefinite: auto");
     }
 }

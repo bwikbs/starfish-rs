@@ -471,7 +471,7 @@ fn build_node(
             // eat a line, pushing content down (§3.2/§6 — no marker on block li).
             if is_list_item(doc, id) {
                 if let Some(marker) = make_marker(doc, styled, id, images) {
-                    insert_marker(&mut b.children, marker, doc, id, styled);
+                    insert_marker(&mut b.children, marker, styled);
                 }
             }
             // E7-M2: ::before / ::after generated boxes (after children + marker).
@@ -755,26 +755,12 @@ fn is_list_item(doc: &Document, id: NodeId) -> bool {
 }
 
 /// Put `li`'s marker first on its first line: before its children when they
-/// are all inline-level, else (E91-M3) into the first block of an inline
-/// child split around blocks (`<li><a><div>`) — down to the first plain block
-/// running inline layout.
-// shortcut: an `li` with its own block children (`<li><div>`) gets no marker;
-// hang it on the first line of any block once pages need it.
-fn insert_marker(
-    children: &mut Vec<LayoutBox>,
-    marker: LayoutBox,
-    doc: &Document,
-    li: NodeId,
-    styled: &StyledTree,
-) {
-    let from_split = |c: &LayoutBox| {
-        c.is_inline_level()
-            || c.kind == BoxKind::AnonymousBlock
-            || doc.parent(c.style.node()) != Some(li)
-    };
-    if !children.iter().all(from_split) {
-        return;
-    }
+/// are all inline-level, else into its first block — one split out of an
+/// inline child (E91-M3, `<li><a><div>`) or E93-M4 its own (`<li><div>`) —
+/// down to the first plain block running inline layout.
+// shortcut: a first block that is not a plain block (flex, table, float, a
+// nested list item) gets no marker; hang it beside that box when pages need it.
+fn insert_marker(children: &mut Vec<LayoutBox>, marker: LayoutBox, styled: &StyledTree) {
     let mut children = children;
     loop {
         if children.iter().all(LayoutBox::is_inline_level) {

@@ -1894,6 +1894,9 @@ pub struct ComputedStyle {
 
     // text decoration (M1)
     pub text_decoration_line: TextDecorationLine,
+    /// E93-M4: decoration lines propagated from decorating ancestors (CSS Text
+    /// Decoration §3) — not a property; see `decorations_in_effect`.
+    pub text_decoration_propagated: TextDecorationLine,
     /// `text-decoration-color` (E41-M1). `None` = use the element's `color`.
     pub text_decoration_color: Option<Rgba>,
     /// `text-decoration-style` (E41-M1). NOT inherited; initial `Solid`.
@@ -2113,6 +2116,28 @@ const BLACK: Rgba = Rgba {
 };
 
 impl ComputedStyle {
+    /// E93-M4: the decoration lines drawn on this element's own text: its
+    /// `text-decoration-line` plus those propagated from its ancestors, which
+    /// stop at out-of-flow boxes and atomic inlines (CSS Text Decoration §3).
+    // shortcut: a propagated line takes this element's color / style /
+    // thickness, not the decorating box's; carry them when a page needs it.
+    pub fn decorations_in_effect(&self) -> TextDecorationLine {
+        let blocked = self.float != Float::None
+            || matches!(self.position, Position::Absolute | Position::Fixed)
+            || matches!(
+                self.display,
+                Display::InlineBlock
+                    | Display::InlineTable
+                    | Display::InlineFlex
+                    | Display::InlineGrid
+            );
+        if blocked {
+            self.text_decoration_line
+        } else {
+            TextDecorationLine(self.text_decoration_line.0 | self.text_decoration_propagated.0)
+        }
+    }
+
     /// E60-M2: `scroll-padding` per side [top, right, bottom, left] as
     /// `LengthPct` (`%` resolved at snap time). Zeros when unset/`auto`.
     pub fn scroll_padding(&self) -> [LengthPct; 4] {
@@ -2303,6 +2328,7 @@ impl ComputedStyle {
             hanging_punctuation_first: false, // E56-M3
             text_wrap: TextWrap::Wrap,        // E56-M3
             text_decoration_line: TextDecorationLine::NONE,
+            text_decoration_propagated: TextDecorationLine::NONE,
             text_decoration_color: None, // E41-M1: default = element's `color`
             text_decoration_style: TextDecorationStyle::Solid, // E41-M1
             text_decoration_thickness: None, // E41-M2: auto = derived default
@@ -2439,6 +2465,11 @@ impl ComputedStyle {
         // E16-M3 text-shadow is inherited (outline is NOT).
         child.text_shadow = self.text_shadow;
         // E41-M3 text-emphasis is inherited (per spec); text-decoration-* are NOT.
+        // E93-M4: but the decorations in effect propagate to the children (not
+        // from a hidden box: they are its own, unpainted, E83-M3).
+        if self.visibility == Visibility::Visible {
+            child.text_decoration_propagated = self.decorations_in_effect();
+        }
         child.text_emphasis = self.text_emphasis.clone();
         child.text_emphasis_color = self.text_emphasis_color;
         child.text_emphasis_over = self.text_emphasis_over;

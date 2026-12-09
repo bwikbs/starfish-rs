@@ -1630,9 +1630,20 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         // `all` resets everything but custom properties, `direction` and
         // `unicode-bidi` (excluded per spec).
         "all" => {
-            let keep = (dst.custom_props.clone(), dst.direction, dst.unicode_bidi);
+            // E93-M4: propagated decorations are not a property either.
+            let keep = (
+                dst.custom_props.clone(),
+                dst.direction,
+                dst.unicode_bidi,
+                dst.text_decoration_propagated,
+            );
             dst.clone_from(src);
-            (dst.custom_props, dst.direction, dst.unicode_bidi) = keep;
+            (
+                dst.custom_props,
+                dst.direction,
+                dst.unicode_bidi,
+                dst.text_decoration_propagated,
+            ) = keep;
         }
         "display" => c!(display),
         "width" => {

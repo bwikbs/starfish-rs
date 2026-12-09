@@ -1791,10 +1791,9 @@ mod tests {
         // the first <li> correctly (see starfish-html nested_list test).
         //
         // <li id='a'> has mixed content (text + a nested <ol>), so it runs the
-        // BLOCK path and gets NO marker (§3.2/§6 — marker only on inline-content
-        // li). The inner items x/y are pure-inline → markers restart 1./2., and
-        // the outer <li id='b'> is "2." (proving the outer ordinal still counts
-        // `a` as item 1 even though `a` shows no marker).
+        // BLOCK path; its marker (E93-M4) sits in the anonymous block around
+        // `a`, not on an own line of the li. The inner items x/y are pure-inline
+        // → markers restart 1./2., and the outer <li id='b'> is "2.".
         let (doc, t) = build(
             "<html><body><ol id='o'><li id='a'>a<ol id='inner'><li id='x'>x</li>\
              <li id='y'>y</li></ol></li><li id='b'>b</li></ol></body></html>",
@@ -1823,8 +1822,8 @@ mod tests {
     }
 
     #[test]
-    fn li_with_block_child_has_no_marker() {
-        // <li><p>x</p></li> runs the block path; no Marker box is generated, so
+    fn li_with_block_child_has_marker_on_its_line() {
+        // E93-M4: <li><p>x</p></li> puts its Marker on the <p>'s first line, so
         // the <p> isn't pushed down by a phantom marker line.
         let (doc, t) = build(
             "<html><body><ul><li id='l'><p id='p'>x</p></li></ul></body></html>",
@@ -1834,7 +1833,7 @@ mod tests {
         let root = layout(&doc, &t, 400.0, &m, &NoImages);
         let mut markers = Vec::new();
         collect_kind(&root, BoxKind::Marker, &mut markers);
-        assert!(markers.is_empty(), "block-content li must not get a marker");
+        assert_eq!(markers.len(), 1, "block-content li gets one marker");
         // The <p> sits at the top of the <li>'s content (no phantom marker line).
         let li = box_for(&root, find_id(&doc, "l")).unwrap();
         let p = box_for(&root, find_id(&doc, "p")).unwrap();

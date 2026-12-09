@@ -6502,7 +6502,7 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
     if b.kind() != BoxKind::TextRun {
         return;
     }
-    let deco = style.text_decoration_line;
+    let deco = style.decorations_in_effect(); // E93-M4: + propagated lines
     if deco.is_none() {
         return;
     }
