@@ -200,7 +200,6 @@ pub fn read_results(path: &Path) -> Result<Vec<TestResult>, String> {
 #[derive(Debug)]
 pub struct ChildRun {
     pub stdout: String,
-    pub stderr: String,
     /// Exit code; `None` when killed by a signal (a crash) or by the timeout.
     pub status: Option<i32>,
     pub timed_out: bool,
@@ -221,21 +220,21 @@ fn run_command(mut cmd: Command, timeout: Duration) -> ChildRun {
     let spawned = cmd
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
+        .stderr(Stdio::null())
         .spawn();
     let mut child = match spawned {
         Ok(c) => c,
         Err(e) => {
             return ChildRun {
-                stdout: String::new(),
-                stderr: e.to_string(),
+                stdout: e.to_string(),
                 status: None,
                 timed_out: false,
                 ms: 0,
             }
         }
     };
-    // Drain both pipes on threads so a chatty child cannot block on a full pipe.
+    // Drain stdout on a thread so a chatty child cannot block on a full pipe
+    // (stderr goes to /dev/null).
     let drain = |p: Option<Box<dyn Read + Send>>| {
         std::thread::spawn(move || {
             let mut s = Vec::new();
@@ -246,7 +245,6 @@ fn run_command(mut cmd: Command, timeout: Duration) -> ChildRun {
         })
     };
     let out = drain(child.stdout.take().map(|p| Box::new(p) as _));
-    let err = drain(child.stderr.take().map(|p| Box::new(p) as _));
     let mut timed_out = false;
     let status = loop {
         match child.try_wait() {
@@ -264,7 +262,6 @@ fn run_command(mut cmd: Command, timeout: Duration) -> ChildRun {
     let ms = start.elapsed().as_millis() as u64;
     ChildRun {
         stdout: out.join().unwrap_or_default(),
-        stderr: err.join().unwrap_or_default(),
         status,
         timed_out,
         ms,
@@ -476,10 +473,7 @@ mod e97_tests {
             run_command(c, Duration::from_millis(ms))
         };
         let r = sh("echo out; echo err >&2; exit 3", 5000);
-        assert_eq!(
-            (r.stdout.as_str(), r.stderr.as_str(), r.status),
-            ("out\n", "err\n", Some(3))
-        );
+        assert_eq!((r.stdout.as_str(), r.status), ("out\n", Some(3)));
         assert!(!r.timed_out);
         let r = sh("exec sleep 5", 100);
         assert!(r.timed_out && r.status.is_none() && r.ms < 4000);

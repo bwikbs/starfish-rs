@@ -106,7 +106,6 @@ mod e97_tests {
     fn child(stdout: &str, status: Option<i32>, timed_out: bool) -> ChildRun {
         ChildRun {
             stdout: stdout.into(),
-            stderr: String::new(),
             status,
             timed_out,
             ms: 1,

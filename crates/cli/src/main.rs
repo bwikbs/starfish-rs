@@ -6,9 +6,6 @@
 mod bench;
 mod shell;
 mod window;
-// shortcut: the shared API is unused until the E97-M2–M4 runners land; drop
-// the allow then.
-#[allow(dead_code)]
 mod wpt;
 
 use std::ops::Range;
