@@ -5210,3 +5210,88 @@ mod e92_tests {
         assert_eq!(got, ["file:///x/p.html http://[bad"]);
     }
 }
+
+#[cfg(test)]
+mod e93_tests {
+    use super::*;
+    use starfish_net::{LoadError, Resource};
+
+    /// Records every fetched URL; every fetch fails.
+    #[derive(Default)]
+    struct Log(RefCell<Vec<String>>);
+
+    impl ResourceLoader for Log {
+        fn fetch(&self, url: &Url) -> Result<Resource, LoadError> {
+            self.0.borrow_mut().push(url.to_string());
+            Err(LoadError::NotFound(url.clone()))
+        }
+    }
+
+    /// Console lines of `html` run at `http://h/d/index.html` (no script errors).
+    fn lines_with(html: &str, loader: &Log) -> Vec<String> {
+        let mut doc = starfish_html::parse(html);
+        let url = Url::parse("http://h/d/index.html").unwrap();
+        let out = run_scripts(&mut doc, &url, loader, Rc::new(Vec::new()), 800.0);
+        assert!(out.errors.is_empty(), "script errors: {:?}", out.errors);
+        out.console.iter().map(|m| m.text.clone()).collect()
+    }
+
+    fn lines(html: &str) -> Vec<String> {
+        lines_with(html, &Log::default())
+    }
+
+    /// E93-M6: a row into a `<tbody>`, a cell into a `<tr>`, an option into a
+    /// `<select>` keep their structure (`innerHTML` / `insertAdjacentHTML`).
+    #[test]
+    fn fragment_parsing_uses_the_context_element() {
+        let got = lines(
+            "<!DOCTYPE html><table><tbody id=b></tbody><tr id=r></tr></table><select id=s></select><script>\
+             var $=function(i){return document.getElementById(i)};\
+             $('b').innerHTML='<tr><td>a'; $('b').insertAdjacentHTML('beforeend','<tr><td>b');\
+             $('r').innerHTML='<td>a'; $('s').innerHTML='<option>a';\
+             console.log($('b').innerHTML); console.log($('r').innerHTML); console.log($('s').innerHTML);\
+             </script>",
+        );
+        assert_eq!(
+            got,
+            [
+                "<tr><td>a</td></tr><tr><td>b</td></tr>",
+                "<td>a</td>",
+                "<option>a</option>"
+            ]
+        );
+    }
+
+    /// E93-M6: a `<base>` a script appends applies to a later `fetch` / XHR /
+    /// URL IDL getter.
+    #[test]
+    fn script_inserted_base_applies() {
+        let log = Log::default();
+        let got = lines_with(
+            "<a id=a href=p></a><script>\
+             var b=document.createElement('base'); b.setAttribute('href','sub/');\
+             document.head.appendChild(b);\
+             fetch('x'); var r=new XMLHttpRequest(); r.open('GET','y'); r.send();\
+             console.log(document.getElementById('a').href);\
+             b.href='o/'; console.log(document.getElementById('a').href)</script>",
+            &log,
+        );
+        assert_eq!(got, ["http://h/d/sub/p", "http://h/d/o/p"]);
+        assert_eq!(*log.0.borrow(), ["http://h/d/sub/x", "http://h/d/sub/y"]);
+    }
+
+    /// E93-M6: `form.action` with no (or an empty) attribute is the document
+    /// URL; `base.href` resolves against the document URL, not the base.
+    #[test]
+    fn form_action_default_and_base_href() {
+        let got = lines(
+            "<base id=b href='sub/'><base id=c><form id=f></form><form id=g action=''></form><script>\
+             var $=function(i){return document.getElementById(i)};\
+             console.log($('f').action, $('g').action, $('b').href, $('c').href)</script>",
+        );
+        assert_eq!(
+            got,
+            ["http://h/d/index.html http://h/d/index.html http://h/d/sub/ http://h/d/index.html"]
+        );
+    }
+}

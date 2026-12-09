@@ -36,20 +36,15 @@ impl<L: ResourceLoader> CachingLoader<L> {
 impl<L: ResourceLoader> ResourceLoader for CachingLoader<L> {
     fn fetch(&self, url: &Url) -> Result<Resource, LoadError> {
         if let Some(slot) = self.cache.borrow().get(url).cloned() {
-            // Hit: a repeat fetch. `Ok` clones the resource; an error is flattened
-            // to `Network` (LoadError is not Clone), which is fine for repeats.
-            return rematerialize(&slot);
+            // Hit (a repeat or prefetched fetch): a copy of the memoized outcome,
+            // error kind included (E93-M6).
+            return (*slot).clone();
         }
-        // Miss: fetch once and return the inner loader's ORIGINAL result (its
-        // exact error variant preserved for the CLI's friendly-message mapping).
-        // Memoize a cacheable copy alongside it so a later hit can re-materialize
-        // the outcome without re-fetching.
+        // Miss: fetch once, memoize a copy, return the original.
         let result = self.inner.fetch(url);
-        let slot = Rc::new(match &result {
-            Ok(res) => Ok(res.clone()),
-            Err(e) => Err(LoadError::Network(format!("{e}"))),
-        });
-        self.cache.borrow_mut().insert(url.clone(), slot);
+        self.cache
+            .borrow_mut()
+            .insert(url.clone(), Rc::new(result.clone()));
         result
     }
 
@@ -81,24 +76,8 @@ impl<L: ResourceLoader> ResourceLoader for CachingLoader<L> {
         let results = self.inner.fetch_many(&todo);
         let mut cache = self.cache.borrow_mut();
         for (u, r) in todo.into_iter().zip(results) {
-            // Errors are flattened as on a `fetch` miss (LoadError is not Clone).
-            let r = r.map_err(|e| LoadError::Network(format!("{e}")));
-            cache.insert(u, Rc::new(r));
+            cache.insert(u, Rc::new(r)); // E93-M6: errors keep their kind
         }
-    }
-}
-
-/// Produce an owned `Result` from a cached slot. `Ok` clones the `Resource`.
-/// Errors are cached too (so a dead URL isn't re-fetched on every reference);
-/// since `LoadError` is not `Clone`, a cached error is re-materialized as a
-/// flattened `LoadError::Network(Display-of-original)`. This is harmless: every
-/// sub-resource caller treats any `Err` identically (skip), and the CLI only
-/// inspects the variant on the *first* (top-level) fetch, which is a cache miss
-/// returning the inner loader's original, un-flattened error.
-fn rematerialize(slot: &Rc<Result<Resource, LoadError>>) -> Result<Resource, LoadError> {
-    match &**slot {
-        Ok(res) => Ok(res.clone()),
-        Err(e) => Err(LoadError::Network(format!("{e}"))),
     }
 }
 
@@ -183,20 +162,17 @@ mod tests {
     }
 
     #[test]
-    fn miss_preserves_original_error_variant_hit_flattens_to_network() {
+    fn miss_and_hit_preserve_original_error_variant() {
         let cache = CachingLoader::new(CountingUnsupported { hits: Cell::new(0) });
         let a = u("http://h/x");
 
-        // First fetch (cache miss): the inner loader's ORIGINAL variant is returned.
-        match cache.fetch(&a) {
-            Err(LoadError::UnsupportedScheme(s)) => assert_eq!(s, "blob"),
-            other => panic!("expected original UnsupportedScheme on miss, got {other:?}"),
-        }
-
-        // Second fetch (cache hit): the cached error is flattened to Network.
-        match cache.fetch(&a) {
-            Err(LoadError::Network(_)) => {}
-            other => panic!("expected flattened Network on hit, got {other:?}"),
+        // First fetch (cache miss) and second (hit, E93-M6): the inner
+        // loader's ORIGINAL variant.
+        for _ in 0..2 {
+            match cache.fetch(&a) {
+                Err(LoadError::UnsupportedScheme(s)) => assert_eq!(s, "blob"),
+                other => panic!("expected original UnsupportedScheme, got {other:?}"),
+            }
         }
 
         assert_eq!(
@@ -249,5 +225,28 @@ mod e90_tests {
             cache.fetch(&u(p)).unwrap_err();
         }
         assert_eq!(*cache.inner.0.borrow(), ["/a", "/b", "/c"]);
+    }
+}
+
+#[cfg(test)]
+mod e93_tests {
+    use super::*;
+
+    /// Every fetch is a 404.
+    struct Missing;
+
+    impl ResourceLoader for Missing {
+        fn fetch(&self, url: &Url) -> Result<Resource, LoadError> {
+            Err(LoadError::NotFound(url.clone()))
+        }
+    }
+
+    /// E93-M6: a prefetched 404 is still `NotFound` when fetched.
+    #[test]
+    fn prefetched_error_keeps_its_kind() {
+        let url = Url::parse("http://h/a.css").unwrap();
+        let cache = CachingLoader::new(Missing);
+        cache.prefetch(std::slice::from_ref(&url));
+        assert!(matches!(cache.fetch(&url), Err(LoadError::NotFound(u)) if u == url));
     }
 }

@@ -49,6 +49,28 @@ impl std::fmt::Display for LoadError {
     }
 }
 
+/// E93-M6: so a cached outcome (`CachingLoader`) keeps its error kind.
+// shortcut: an `Io` error is rebuilt from its kind and message (the inner
+// `std::io::Error` is not `Clone`); share it via `Arc` if a caller needs it.
+impl Clone for LoadError {
+    fn clone(&self) -> Self {
+        match self {
+            LoadError::NotFound(u) => LoadError::NotFound(u.clone()),
+            LoadError::Io(e) => LoadError::Io(std::io::Error::new(e.kind(), e.to_string())),
+            LoadError::UnsupportedScheme(s) => LoadError::UnsupportedScheme(s.clone()),
+            LoadError::BadPath(p) => LoadError::BadPath(p.clone()),
+            LoadError::BadUrl(e) => LoadError::BadUrl(*e),
+            LoadError::Http { status, url } => LoadError::Http {
+                status: *status,
+                url: url.clone(),
+            },
+            LoadError::Timeout(u) => LoadError::Timeout(u.clone()),
+            LoadError::Network(m) => LoadError::Network(m.clone()),
+            LoadError::BadDataUrl(u) => LoadError::BadDataUrl(u.clone()),
+        }
+    }
+}
+
 impl std::error::Error for LoadError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {

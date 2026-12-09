@@ -205,13 +205,11 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
 // The getter resolves the attribute against the document base URL ("" when
 // absent, the raw value when it does not parse); the setter sets the attribute.
 // Other elements get `undefined` / an expando, as for the form properties.
-// shortcut: `form.action` with no attribute is "" (HTML: the document URL), and
-// `base.href` is not reflected; add both when a page reads them.
 
 const SRC_TAGS: &[&str] = &[
     "img", "script", "iframe", "frame", "embed", "video", "audio", "source", "track", "input",
 ];
-const HREF_TAGS: &[&str] = &["a", "area", "link"];
+const HREF_TAGS: &[&str] = &["a", "area", "link", "base"];
 const ACTION_TAGS: &[&str] = &["form"];
 
 fn url_attr(
@@ -220,22 +218,29 @@ fn url_attr(
     attr: &str,
     ctx: &mut Context,
 ) -> JsResult<JsValue> {
-    let Some((h, _)) = form_tag(this, tags)? else {
+    let Some((h, tag)) = form_tag(this, tags)? else {
         return Ok(JsValue::undefined());
     };
-    let Some(raw) = h
+    let raw = h
         .shared
         .borrow()
         .get_attribute(h.id, attr)
-        .map(str::to_string)
-    else {
-        return Ok(js_string!("").into());
-    };
+        .map(str::to_string);
     let host = ctx.realm().host_defined();
-    let url = host
-        .get::<super::DomState>()
-        .and_then(|s| s.base.join(&raw).ok());
-    Ok(JsString::from(url.map(String::from).unwrap_or(raw)).into())
+    let Some(state) = host.get::<super::DomState>() else {
+        return Ok(JsString::from(raw.unwrap_or_default()).into());
+    };
+    // E93-M6: `form.action` with no / an empty attribute is the document URL;
+    // `base.href` resolves against the document URL, not the base (HTML §4.2.3).
+    let doc_url = || state.current_url.borrow().clone();
+    let (raw, against) = match (tag, raw.as_deref()) {
+        ("form", None | Some("")) => return Ok(JsString::from(doc_url().as_str()).into()),
+        ("base", r) => (r.unwrap_or_default(), doc_url()),
+        (_, None) => return Ok(js_string!("").into()),
+        (_, Some(r)) => (r, state.document_base()),
+    };
+    let url = against.join(raw).map(String::from);
+    Ok(JsString::from(url.as_deref().unwrap_or(raw)).into())
 }
 
 fn get_src(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
@@ -1211,8 +1216,12 @@ fn find_body(doc: &Document) -> Option<NodeId> {
 fn parse_fragment(html: &str, mode: starfish_dom::DocumentMode) -> (Document, Vec<NodeId>) {
     // Parsed in body context: a leading `<style>` / `<link>` / `<meta>` would
     // otherwise land in the fragment document's head and be lost.
-    // shortcut: always the body context, not the target element's (a `<tr>`
-    // string into a `<tbody>` loses its table structure).
+    // E93-M6: the body context is enough for `<tr>` into a `<tbody>`, `<td>`
+    // into a `<tr>`, `<option>` into a `<select>`: the tree builder has no
+    // table / select insertion modes, so they keep their structure anywhere.
+    // shortcut: no context element (HTML §13.4) — context-dependent cases
+    // (`<td>` into a `<td>`, text into a `<table>`) parse as in a body; add it
+    // when the tree builder gets table / select insertion modes.
     let frag = starfish_html::parse_in_mode(&format!("<body>{html}"), mode);
     let roots = find_body(&frag)
         .map(|b| frag.children(b))

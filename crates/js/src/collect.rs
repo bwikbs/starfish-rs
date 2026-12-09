@@ -60,9 +60,8 @@ pub(crate) fn collect_scripts(
 /// E91-M5: the document base URL (HTML §2.4.1) — the first `<base href>` in
 /// tree order resolved against the document URL `url`, else `url` (as
 /// `starfish_paint`'s `document_base`). Script-side resolution uses it;
-/// `location` / `document.URL` keep `url`.
-// shortcut: computed once per script run — a `<base>` a script inserts or
-// changes is ignored; re-derive per resolution if a page relies on it.
+/// `location` / `document.URL` keep `url`. E93-M6: `DomState::document_base`
+/// re-derives it when the DOM changes.
 pub(crate) fn document_base(doc: &Document, url: &Url) -> Url {
     let mut stack = vec![doc.root()];
     while let Some(id) = stack.pop() {

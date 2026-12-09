@@ -92,10 +92,12 @@ pub(crate) struct DomState {
     pub author_sheets: Rc<Vec<starfish_css::Stylesheet>>,
 
     // --- E8-M2: fetch / XMLHttpRequest networking ---
-    /// The document base URL (owned copy) for resolving `fetch`/XHR relative
-    /// URLs. Plain data → ignored by the GC trace.
+    /// E93-M6: the last document base URL as `(mutation version, document
+    /// URL, base)`, re-derived when either changed (see [`document_base`]), so
+    /// a `<base>` a script inserts or edits applies. Plain data → ignored by
+    /// the GC trace.
     #[unsafe_ignore_trace]
-    pub base: Url,
+    pub base_cache: RefCell<Option<(u64, Url, Url)>>,
     /// A raw pointer to the `&dyn ResourceLoader` borrowed by `run_scripts`,
     /// wrapped in a `Cell` for interior-mutable clearing. VALID only for the
     /// duration of one `run_scripts` call: set at `install` time (where the
@@ -232,7 +234,24 @@ pub(crate) fn loader_and_base(ctx: &mut Context) -> Option<(&'static dyn Resourc
     // SAFETY: see the function-level doc comment. `ptr` is non-null and points
     // at a borrow that is provably still alive for the duration of this call.
     let loader: &'static dyn ResourceLoader = unsafe { &*ptr };
-    Some((loader, state.base.clone()))
+    Some((loader, state.document_base()))
+}
+
+impl DomState {
+    /// E93-M6: the document base URL (`collect::document_base` against the
+    /// current document URL), cached until the DOM or the URL changes.
+    pub(crate) fn document_base(&self) -> Url {
+        let version = self.doc.borrow().mutation_version();
+        let url = self.current_url.borrow();
+        if let Some((v, u, b)) = &*self.base_cache.borrow() {
+            if *v == version && *u == *url {
+                return b.clone();
+            }
+        }
+        let base = crate::collect::document_base(&self.doc.borrow(), &url);
+        *self.base_cache.borrow_mut() = Some((version, url.clone(), base.clone()));
+        base
+    }
 }
 
 /// Null the loader pointer in `DomState` (called by `run_scripts` before it
@@ -373,7 +392,7 @@ pub(crate) fn install(
         listeners: boa_gc::GcRefCell::new(HashMap::new()),
         timers: boa_gc::GcRefCell::new(timer::TimerQueue::default()),
         author_sheets: sheets,
-        base: crate::collect::document_base(&shared.borrow(), base), // E91-M5
+        base_cache: RefCell::new(None), // E93-M6
         // The `&dyn ResourceLoader` borrow becomes a raw pointer with its borrow
         // lifetime erased to `'static`. Newer rustc forbids extending a trait-
         // object pointer's lifetime via a plain `as` cast, so we transmute the
