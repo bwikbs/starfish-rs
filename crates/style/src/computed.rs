@@ -1296,8 +1296,8 @@ pub struct BoxShadow {
     pub inset: bool,
 }
 
-/// `text-shadow` — the M3 subset: a single shadow (offset + blur + color), no
-/// spread. INHERITED; initial absent (E16-M3).
+/// One `text-shadow` layer (offset + blur + color, no spread). INHERITED;
+/// initial absent (E16-M3; E96-M5 keeps every layer of the list).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TextShadow {
     pub offset_x: f32,
@@ -1790,11 +1790,19 @@ pub struct ComputedStyle {
     /// E92-M3: `%` corner radii (TL, TR, BR, BL), resolved by the painter against
     /// the border box and added to `border_radius`. All-zero when none.
     pub border_radius_pct: [f32; 4],
+    /// E96-M5: the vertical radii `(px, %)` per corner (TL, TR, BR, BL) when a
+    /// `border-radius: a / b` gives them separately (`%` of the border box
+    /// height); `None` = each corner's vertical radius equals its horizontal one.
+    pub border_radius_y: Option<[[f32; 4]; 2]>,
     /// E95-M3: every `box-shadow` layer in source order (index 0 = top-most).
     /// Empty = `none`.
     pub box_shadow: Vec<BoxShadow>,
-    /// `text-shadow` (E16-M3). INHERITED; initial `None`.
+    /// `text-shadow` (E16-M3). INHERITED; initial `None`. The first (top-most)
+    /// layer of the list.
     pub text_shadow: Option<TextShadow>,
+    /// E96-M5: the `text-shadow` layers after the first, in source order (each
+    /// paints below the one before it). INHERITED; empty when ≤ 1 layer.
+    pub text_shadow_more: Vec<TextShadow>,
     /// `outline` (E16-M3). NOT inherited; initial zero-width `None` style.
     pub outline: Outline,
     /// 0..1; 1.0 = fully opaque (no offscreen layer).
@@ -2366,8 +2374,10 @@ impl ComputedStyle {
 
             border_radius: [0.0; 4],
             border_radius_pct: [0.0; 4],
+            border_radius_y: None,
             box_shadow: Vec::new(),
             text_shadow: None,
+            text_shadow_more: Vec::new(),
             outline: Outline {
                 width: 0.0,
                 style: BorderStyle::None,
@@ -2556,6 +2566,8 @@ impl ComputedStyle {
         child.text_wrap = self.text_wrap;
         // E16-M3 text-shadow is inherited (outline is NOT).
         child.text_shadow = self.text_shadow;
+        // E96-M5: the rest of the text-shadow list.
+        child.text_shadow_more = self.text_shadow_more.clone();
         // E41-M3 text-emphasis is inherited (per spec); text-decoration-* are NOT.
         // E93-M4: but the decorations in effect propagate to the children (not
         // from a hidden box: they are its own, unpainted, E83-M3).

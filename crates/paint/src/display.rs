@@ -41,7 +41,58 @@ pub struct MaskBox {
     pub rect: Rect, // border box
     pub padding_box: Rect,
     pub content_box: Rect,
-    pub radius: [f32; 4],
+    pub radius: CornerRadii,
+}
+
+/// E96-M5: per-corner border radii (TL, TR, BR, BL) with a horizontal `x` and
+/// a vertical `y` radius each (CSS elliptical corners); circular corners have
+/// `x == y`. A corner whose `x` or `y` is zero is square.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct CornerRadii {
+    pub x: [f32; 4],
+    pub y: [f32; 4],
+}
+
+impl CornerRadii {
+    pub const ZERO: CornerRadii = CornerRadii {
+        x: [0.0; 4],
+        y: [0.0; 4],
+    };
+
+    /// Circular corners: each corner's `x` and `y` radius is `r[i]`.
+    pub fn circular(r: [f32; 4]) -> Self {
+        CornerRadii { x: r, y: r }
+    }
+
+    pub fn is_circular(&self) -> bool {
+        self.x == self.y
+    }
+
+    /// Every corner square.
+    pub fn is_zero(&self) -> bool {
+        (0..4).all(|i| self.x[i] <= 0.0 || self.y[i] <= 0.0)
+    }
+
+    /// Apply `f` to every radius on both axes.
+    pub fn map(self, f: impl Fn(f32) -> f32) -> Self {
+        CornerRadii {
+            x: self.x.map(&f),
+            y: self.y.map(&f),
+        }
+    }
+}
+
+/// Equal to an array of circular radii (convenient in tests).
+impl PartialEq<[f32; 4]> for CornerRadii {
+    fn eq(&self, r: &[f32; 4]) -> bool {
+        self.x == *r && self.y == *r
+    }
+}
+
+impl From<[f32; 4]> for CornerRadii {
+    fn from(r: [f32; 4]) -> Self {
+        CornerRadii::circular(r)
+    }
 }
 
 /// E47-M2: one text run's glyph parameters, used to build a glyph coverage mask
@@ -73,7 +124,7 @@ pub enum PaintCmd {
     FillRect {
         rect: Rect,
         color: Rgba,
-        radius: [f32; 4],
+        radius: CornerRadii,
         /// Blend mode against the backdrop (E21-M2). `Normal` (the default for
         /// every emit site except a `background-blend-mode` group) → source-over.
         blend: BlendMode,
@@ -133,7 +184,7 @@ pub enum PaintCmd {
     GradientRect {
         rect: Rect,
         gradient: LinearGradient,
-        radius: [f32; 4],
+        radius: CornerRadii,
         /// Blend mode against the backdrop (E21-M2). `Normal` everywhere except a
         /// `background-blend-mode` group → source-over.
         blend: BlendMode,
@@ -142,7 +193,7 @@ pub enum PaintCmd {
     RadialRect {
         rect: Rect,
         gradient: RadialGradient,
-        radius: [f32; 4],
+        radius: CornerRadii,
         /// Blend mode against the backdrop (E21-M2). `Normal` everywhere except a
         /// `background-blend-mode` group → source-over.
         blend: BlendMode,
@@ -151,7 +202,7 @@ pub enum PaintCmd {
     ConicRect {
         rect: Rect,
         gradient: ConicGradient,
-        radius: [f32; 4],
+        radius: CornerRadii,
         /// Blend mode against the backdrop (E21-M2). `Normal` everywhere except a
         /// `background-blend-mode` group → source-over.
         blend: BlendMode,
@@ -185,16 +236,16 @@ pub enum PaintCmd {
     /// background shows through (E2-M5 §5.2).
     FillRing {
         outer: Rect,
-        outer_radius: [f32; 4],
+        outer_radius: CornerRadii,
         inner: Rect,
-        inner_radius: [f32; 4],
+        inner_radius: CornerRadii,
         color: Rgba,
     },
     /// An outset box-shadow behind the box (E2-M5 §3.3). E95-M3: `inset` = an
     /// inner shadow; `rect`/`radius` are then the padding box and inner radii.
     BoxShadow {
         rect: Rect,
-        radius: [f32; 4],
+        radius: CornerRadii,
         color: Rgba,
         blur: f32,
         spread: f32,
@@ -248,7 +299,7 @@ pub enum PaintCmd {
     /// positioned descendants painted until the matching `PopClip` are clipped to
     /// `rect` (the padding box), with per-corner `radius`. The box's own bg/border
     /// are emitted before the push, so they are not clipped.
-    PushClip { rect: Rect, radius: [f32; 4] },
+    PushClip { rect: Rect, radius: CornerRadii },
     /// Begin a `clip-path` region (E32-M1): the box (bg/border + content +
     /// descendants) is clipped to `shape` resolved against `border_box`. Closed
     /// by `PopClip`.
@@ -476,7 +527,7 @@ fn fill(rect: Rect, color: Rgba) -> PaintCmd {
     PaintCmd::FillRect {
         rect,
         color,
-        radius: [0.0; 4],
+        radius: [0.0; 4].into(),
         blend: BlendMode::Normal,
     }
 }
@@ -541,19 +592,41 @@ fn own_replaced_box(b: &LayoutBox, s: &ComputedStyle) -> bool {
 }
 
 /// E92-M3: used corner radii — the px radii plus `%` radii resolved against the
-/// border box `bb`.
-// shortcut: a `%` resolves against the smaller side (circular corners, capped at
-// 50 %); upgrade to elliptical x/y radii when a page needs a `%` on a non-square box.
-// E93-M5: not contained — every corner in the painter is circular (one radius
-// per corner in each `PaintCmd` radius field, `append_rounded_rect`, the border
-// / clip / shadow / mask paths), so x/y radii must go through all of them.
-fn used_radius(s: &ComputedStyle, bb: Rect) -> [f32; 4] {
+/// border box `bb`. E96-M5: elliptical — a horizontal `%` resolves against the
+/// width and a vertical one against the height, and `a / b` gives separate
+/// vertical radii; the painter fits radii that overlap (CSS Backgrounds §5.5).
+/// Square boxes keep circular corners (byte-identical with E92-M3).
+fn used_radius(s: &ComputedStyle, bb: Rect) -> CornerRadii {
     let (r, p) = (s.border_radius, s.border_radius_pct);
-    if p == [0.0; 4] {
-        return r;
+    let Some([ry, py]) = s.border_radius_y else {
+        if p == [0.0; 4] {
+            return CornerRadii::circular(r);
+        }
+        if bb.width == bb.height {
+            // The E92-M3 fit: `%` capped at 50 % of the side.
+            let side = bb.width.max(0.0);
+            return CornerRadii::circular(std::array::from_fn(|i| {
+                r[i] + p[i].min(50.0) / 100.0 * side
+            }));
+        }
+        return elliptical_radius(r, p, r, p, bb);
+    };
+    elliptical_radius(r, p, ry, py, bb)
+}
+
+/// E96-M5: `(px, %)` horizontal and vertical radii resolved against `bb`.
+fn elliptical_radius(
+    rx: [f32; 4],
+    px: [f32; 4],
+    ry: [f32; 4],
+    py: [f32; 4],
+    bb: Rect,
+) -> CornerRadii {
+    let (w, h) = (bb.width.max(0.0), bb.height.max(0.0));
+    CornerRadii {
+        x: std::array::from_fn(|i| rx[i] + px[i] / 100.0 * w),
+        y: std::array::from_fn(|i| ry[i] + py[i] / 100.0 * h),
     }
-    let side = bb.width.min(bb.height).max(0.0);
-    std::array::from_fn(|i| r[i] + p[i].min(50.0) / 100.0 * side)
 }
 
 /// Walk the laid-out box tree and produce the ordered display list, in three
@@ -1077,7 +1150,7 @@ fn backdrop_of(b: &LayoutBox, styled: &StyledTree) -> Option<(Rect, Vec<FilterFn
 
 /// The clip region (padding box + inset corner radii) for a box with
 /// `overflow: hidden|clip`, else `None` for `visible` (the fast path, E13-M4).
-pub(crate) fn clip_of(b: &LayoutBox, styled: &StyledTree) -> Option<(Rect, [f32; 4])> {
+pub(crate) fn clip_of(b: &LayoutBox, styled: &StyledTree) -> Option<(Rect, CornerRadii)> {
     let s = b.style(styled)?;
     if s.overflow == Overflow::Visible {
         return None;
@@ -1354,13 +1427,13 @@ fn scrollbar_of(b: &LayoutBox, styled: &StyledTree, doc: &Document) -> Option<Ve
         PaintCmd::FillRect {
             rect: track,
             color: track_color,
-            radius: [0.0; 4],
+            radius: [0.0; 4].into(),
             blend: BlendMode::Normal,
         },
         PaintCmd::FillRect {
             rect: thumb,
             color: thumb_color,
-            radius: [SCROLLBAR_THUMB_RADIUS; 4],
+            radius: [SCROLLBAR_THUMB_RADIUS; 4].into(),
             blend: BlendMode::Normal,
         },
     ])
@@ -2203,7 +2276,7 @@ fn emit_gauge(b: &LayoutBox, frac: f32, fill: Rgba, out: &mut Vec<PaintCmd>) {
     out.push(PaintCmd::FillRect {
         rect: cb,
         color: GAUGE_TRACK,
-        radius: [radius; 4],
+        radius: [radius; 4].into(),
         blend: BlendMode::Normal,
     });
     // Fill: from the left, `frac` of the width.
@@ -2217,7 +2290,7 @@ fn emit_gauge(b: &LayoutBox, frac: f32, fill: Rgba, out: &mut Vec<PaintCmd>) {
                 height: cb.height,
             },
             color: fill,
-            radius: [radius; 4],
+            radius: [radius; 4].into(),
             blend: BlendMode::Normal,
         });
     }
@@ -2297,7 +2370,7 @@ fn emit_select(
         };
         out.push(PaintCmd::PushClip {
             rect: clip,
-            radius: [0.0; 4],
+            radius: [0.0; 4].into(),
         });
         out.push(PaintCmd::GlyphRun {
             origin: (cb.x, ty),
@@ -2393,7 +2466,7 @@ fn emit_select_listbox(
     // Clip the rows to the field box.
     out.push(PaintCmd::PushClip {
         rect: cb,
-        radius: [0.0; 4],
+        radius: [0.0; 4].into(),
     });
     let visible = (rows as usize).min(listbox_rows.len());
     for (i, row) in listbox_rows.iter().take(visible).enumerate() {
@@ -2437,7 +2510,7 @@ fn emit_select_listbox(
                             height: row_h,
                         },
                         color: LISTBOX_HILITE,
-                        radius: [0.0; 4],
+                        radius: [0.0; 4].into(),
                         blend: BlendMode::Normal,
                     });
                     white
@@ -2589,7 +2662,7 @@ fn emit_text_control(
 
     out.push(PaintCmd::PushClip {
         rect: cb,
-        radius: [0.0; 4],
+        radius: [0.0; 4].into(),
     });
     for (ty, text) in runs {
         out.push(PaintCmd::GlyphRun {
@@ -2690,7 +2763,7 @@ fn emit_file_input(
     let fy = cb.y + (cb.height - text_h) / 2.0;
     out.push(PaintCmd::PushClip {
         rect: cb,
-        radius: [0.0; 4],
+        radius: [0.0; 4].into(),
     });
     out.push(PaintCmd::GlyphRun {
         origin: (fx, fy),
@@ -3120,19 +3193,19 @@ fn emit_border_image_gradient(b: &LayoutBox, bi: &starfish_style::BorderImage, o
             BgImage::Gradient(lg) => out.push(PaintCmd::GradientRect {
                 rect,
                 gradient: lg.clone(),
-                radius: [0.0; 4],
+                radius: [0.0; 4].into(),
                 blend: BlendMode::Normal,
             }),
             BgImage::Radial(rg) => out.push(PaintCmd::RadialRect {
                 rect,
                 gradient: rg.clone(),
-                radius: [0.0; 4],
+                radius: [0.0; 4].into(),
                 blend: BlendMode::Normal,
             }),
             BgImage::Conic(cg) => out.push(PaintCmd::ConicRect {
                 rect,
                 gradient: cg.clone(),
-                radius: [0.0; 4],
+                radius: [0.0; 4].into(),
                 blend: BlendMode::Normal,
             }),
             _ => {}
@@ -3436,7 +3509,7 @@ fn bg_geometry_box(b: BgGeometryBox, rect: Rect, pad_box: Rect, cont_box: Rect) 
 #[allow(clippy::too_many_arguments)]
 fn emit_background_at(
     rect: Rect,
-    radius: [f32; 4],
+    radius: CornerRadii,
     pad_box: Rect,
     cont_box: Rect,
     style: &ComputedStyle,
@@ -3463,7 +3536,7 @@ fn emit_background_at(
         let (crect, crad) = if style.background_color_clip != BgGeometryBox::BorderBox {
             (
                 bg_geometry_box(style.background_color_clip, rect, pad_box, cont_box),
-                [0.0; 4],
+                CornerRadii::ZERO,
             )
         } else {
             (rect, radius)
@@ -3494,7 +3567,7 @@ fn emit_background_at(
         } else {
             // A non-border clip box drops the (border-box) corner rounding — the
             // padding/content box has its own (inset) geometry; MVP uses sharp.
-            (clip_box, [0.0; 4])
+            (clip_box, CornerRadii::ZERO)
         };
         // E47-M2: `background-attachment: fixed` — best-effort. One-shot render
         // has no scroll, so a fixed layer is anchored against the viewport origin
@@ -3544,7 +3617,7 @@ fn pick_blend(blends: &[BlendMode], i: usize) -> BlendMode {
 fn emit_one_bg_image(
     image: &BgImage,
     lrect: Rect,
-    lrad: [f32; 4],
+    lrad: CornerRadii,
     rect: Rect,
     pad_box: Rect,
     cont_box: Rect,
@@ -3640,7 +3713,7 @@ const MAX_BG_TILES_PER_AXIS: usize = 4096;
 #[allow(clippy::too_many_arguments)]
 fn emit_bg_image(
     rect: Rect,
-    radius: [f32; 4],
+    radius: CornerRadii,
     origin_box: Rect,
     src: &str,
     layer: &BackgroundLayer,
@@ -3808,7 +3881,7 @@ pub(crate) fn tile_starts(
 
 /// E95-M3: `bb`/`radius` are the border box and outer radii for an outer
 /// shadow, the padding box and inner radii for an inset one.
-fn emit_shadow(bb: Rect, radius: [f32; 4], s: BoxShadow, out: &mut Vec<PaintCmd>) {
+fn emit_shadow(bb: Rect, radius: CornerRadii, s: BoxShadow, out: &mut Vec<PaintCmd>) {
     if s.color.a == 0 {
         return;
     }
@@ -3823,20 +3896,33 @@ fn emit_shadow(bb: Rect, radius: [f32; 4], s: BoxShadow, out: &mut Vec<PaintCmd>
     });
 }
 
-fn radius_is_zero(r: [f32; 4]) -> bool {
-    r.iter().all(|v| *v <= 0.0)
+fn radius_is_zero(r: CornerRadii) -> bool {
+    r.is_zero()
 }
 
 /// Reduce each corner radius by the adjacent border widths (clamped ≥0) for the
-/// inset padding-box rounded fill. TL,TR,BR,BL each shrink by their min border.
-fn inset_radius(r: [f32; 4], border: &starfish_layout::EdgeSizes) -> [f32; 4] {
-    let inset = |radius: f32, a: f32, b: f32| (radius - a.min(b)).max(0.0);
-    [
-        inset(r[0], border.top, border.left),
-        inset(r[1], border.top, border.right),
-        inset(r[2], border.bottom, border.right),
-        inset(r[3], border.bottom, border.left),
-    ]
+/// inset padding-box rounded fill. Circular corners shrink by their smaller
+/// adjacent border (E2-M5, kept byte-identical); E96-M5: elliptical corners
+/// shrink per axis — `x` by the left/right border, `y` by the top/bottom one
+/// (CSS Backgrounds §5.3).
+fn inset_radius(r: CornerRadii, border: &starfish_layout::EdgeSizes) -> CornerRadii {
+    // Per corner (TL, TR, BR, BL): its vertical-side and horizontal-side border.
+    let sides = [
+        (border.left, border.top),
+        (border.right, border.top),
+        (border.right, border.bottom),
+        (border.left, border.bottom),
+    ];
+    if r.is_circular() {
+        return CornerRadii::circular(std::array::from_fn(|i| {
+            let (a, b) = sides[i];
+            (r.x[i] - b.min(a)).max(0.0)
+        }));
+    }
+    CornerRadii {
+        x: std::array::from_fn(|i| (r.x[i] - sides[i].0).max(0.0)),
+        y: std::array::from_fn(|i| (r.y[i] - sides[i].1).max(0.0)),
+    }
 }
 
 /// Emit an `<img>`: an `ImageBlit` if the image decoded, else a 1px grey
@@ -3926,7 +4012,7 @@ fn emit_image(
         let lm = fonts.line_metrics(&q);
         out.push(PaintCmd::PushClip {
             rect: dest,
-            radius: [0.0; 4],
+            radius: [0.0; 4].into(),
         });
         out.push(PaintCmd::GlyphRun {
             origin: (dest.x + 2.0, dest.y + 2.0),
@@ -4106,7 +4192,7 @@ fn emit_media_controls(dest: Rect, out: &mut Vec<PaintCmd>) {
             height: track_h,
         },
         color: track_dim,
-        radius: [r; 4],
+        radius: [r; 4].into(),
         blend: BlendMode::Normal,
     });
     // Filled head (~15% of the track) at the start, in the light colour.
@@ -4119,7 +4205,7 @@ fn emit_media_controls(dest: Rect, out: &mut Vec<PaintCmd>) {
             height: track_h,
         },
         color: light,
-        radius: [r; 4],
+        radius: [r; 4].into(),
         blend: BlendMode::Normal,
     });
 }
@@ -4295,7 +4381,7 @@ fn emit_embed(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<
     let cy = dest.y + (dest.height - lm.ascent - lm.descent) / 2.0;
     out.push(PaintCmd::PushClip {
         rect: dest,
-        radius: [0.0; 4],
+        radius: [0.0; 4].into(),
     });
     out.push(PaintCmd::GlyphRun {
         origin: (dest.x + 2.0, cy.max(dest.y)),
@@ -4858,7 +4944,7 @@ fn walk_svg_pattern_fill(
     let clip = transformed_bounds(eff, bbox);
     out.push(PaintCmd::PushClip {
         rect: clip,
-        radius: [0.0; 4],
+        radius: [0.0; 4].into(),
     });
     let child_ctx = ctx.inherit(doc, id);
     for j in 0..ny {
@@ -6506,7 +6592,9 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
     // text-shadow (E16-M3): paint the same shaped run, offset + in the shadow
     // color, just BEHIND the glyph run. A None shadow / fully transparent color
     // emits nothing (keeps shadowless pages byte-identical).
-    if let Some(s) = style.text_shadow {
+    // E96-M5: every layer of the list, the last (bottom-most) first.
+    let shadows = style.text_shadow.iter().chain(&style.text_shadow_more);
+    for s in shadows.rev() {
         if s.color.a != 0 {
             out.push(PaintCmd::GlyphShadow {
                 origin: (c.x + s.offset_x, c.y + s.offset_y),
@@ -8185,7 +8273,7 @@ mod tests {
         // The timeline track + filled head: rounded (radius>0) light FillRects.
         let track = cmds
             .iter()
-            .filter(|c| matches!(c, PaintCmd::FillRect { radius, .. } if radius[0] > 0.0))
+            .filter(|c| matches!(c, PaintCmd::FillRect { radius, .. } if radius.x[0] > 0.0))
             .count();
         assert!(track >= 2, "expected timeline track + head rects: {cmds:?}");
         // A play triangle (a filled Path) somewhere in the list.
@@ -8214,7 +8302,7 @@ mod tests {
         // Rounded timeline rects present.
         let track = cmds
             .iter()
-            .filter(|c| matches!(c, PaintCmd::FillRect { radius, .. } if radius[0] > 0.0))
+            .filter(|c| matches!(c, PaintCmd::FillRect { radius, .. } if radius.x[0] > 0.0))
             .count();
         assert!(track >= 2, "expected timeline rects: {cmds:?}");
     }
@@ -8239,7 +8327,7 @@ mod tests {
         assert!(
             !cmds
                 .iter()
-                .any(|c| matches!(c, PaintCmd::FillRect { radius, .. } if radius[0] > 0.0)),
+                .any(|c| matches!(c, PaintCmd::FillRect { radius, .. } if radius.x[0] > 0.0)),
             "no controls → no rounded track: {cmds:?}"
         );
     }
@@ -12746,7 +12834,7 @@ mod tests {
     // --- E37-M1: overflow:scroll/auto overlay scrollbar ---
 
     /// The track + thumb FillRects matching the scrollbar palette, in emit order.
-    fn scrollbar_rects(cmds: &[PaintCmd]) -> Vec<(Rect, Rgba, [f32; 4])> {
+    fn scrollbar_rects(cmds: &[PaintCmd]) -> Vec<(Rect, Rgba, CornerRadii)> {
         cmds.iter()
             .filter_map(|c| match c {
                 PaintCmd::FillRect {
@@ -14323,7 +14411,7 @@ mod e92_tests {
             };
             assert_eq!(
                 (rect.width, rect.height, *radius),
-                (40.0, 40.0, [20.0; 4]),
+                (40.0, 40.0, CornerRadii::circular([20.0; 4])),
                 "{src}"
             );
             let content = pos(&cmds, |c| {
@@ -14345,13 +14433,16 @@ mod e92_tests {
             PaintCmd::FillRing { outer_radius, .. } => Some(*outer_radius),
             _ => None,
         });
-        assert_eq!(ring, Some([28.0; 4]));
+        assert_eq!(ring, Some(CornerRadii::circular([28.0; 4])));
         let clip = cmds.iter().find_map(|c| match c {
             PaintCmd::PushClip { rect, radius } => Some((*rect, *radius)),
             _ => None,
         });
         let (rect, radius) = clip.expect("clip");
-        assert_eq!((rect.width, radius), (40.0, [20.0; 4]));
+        assert_eq!(
+            (rect.width, radius),
+            (40.0, CornerRadii::circular([20.0; 4]))
+        );
     }
 
     #[test]
@@ -14849,5 +14940,192 @@ mod e95_tests {
             y - (blue.0.x + blue.0.width) > 1.0,
             "a's line stops at x: {rs:?}"
         );
+    }
+}
+
+#[cfg(test)]
+mod e96_tests {
+    use super::*;
+    use crate::font::FontMeasurer;
+    use crate::raster::rasterize;
+    use starfish_css::parse_stylesheet;
+    use starfish_html::parse;
+    use starfish_layout::layout;
+    use starfish_net::{LocalLoader, Url};
+    use starfish_style::style_tree;
+    use tiny_skia::Pixmap;
+
+    fn list(html: &str) -> Vec<PaintCmd> {
+        let doc = parse(html);
+        let styled = style_tree(&doc, &[parse_stylesheet("body{margin:0;font-size:20px}")]);
+        let fonts = FontDb::load().unwrap();
+        let images = ImageStore::new(Url::parse("file:///").unwrap(), &LocalLoader);
+        let root = layout(&doc, &styled, 800.0, &FontMeasurer(&fonts), &images);
+        build_display_list(&root, &styled, &fonts, &images, &doc)
+    }
+
+    fn render(html: &str, w: u32, h: u32) -> Pixmap {
+        let fonts = FontDb::load().unwrap();
+        let images = ImageStore::new(Url::parse("file:///").unwrap(), &LocalLoader);
+        rasterize(&list(html), w, h, &fonts, &images)
+    }
+
+    fn rgb(p: &Pixmap, x: u32, y: u32) -> (u8, u8, u8) {
+        let c = p.pixel(x, y).unwrap();
+        (c.red(), c.green(), c.blue())
+    }
+
+    fn bg_radius(cmds: &[PaintCmd]) -> CornerRadii {
+        cmds.iter()
+            .find_map(|c| match c {
+                PaintCmd::FillRect { radius, color, .. } if color.r == 255 && color.g == 0 => {
+                    Some(*radius)
+                }
+                _ => None,
+            })
+            .expect("red background")
+    }
+
+    const RED: (u8, u8, u8) = (255, 0, 0);
+    const WHITE: (u8, u8, u8) = (255, 255, 255);
+
+    /// E96-M5: `border-radius: 50%` on 200×100 → 100×50 elliptical corners.
+    #[test]
+    fn percent_radius_on_wide_box_is_elliptical() {
+        let html =
+            "<div style='width:200px;height:100px;background:#ff0000;border-radius:50%'></div>";
+        let r = bg_radius(&list(html));
+        assert_eq!((r.x, r.y), ([100.0; 4], [50.0; 4]));
+        let p = render(html, 220, 120);
+        // An ellipse: the edge midpoints are in, the old circular-50px
+        // corner's interior at (25, 10) is outside the ellipse.
+        assert_eq!(rgb(&p, 100, 2), RED);
+        assert_eq!(rgb(&p, 2, 50), RED);
+        assert_eq!(rgb(&p, 25, 10), WHITE, "outside the 100×50 ellipse");
+        // (x/100)²+(y/50)² < 1 relative to the centre: (40, 10) is inside.
+        assert_eq!(rgb(&p, 40, 12), RED);
+    }
+
+    /// `10px / 20px`: each corner 10 wide and 20 tall.
+    #[test]
+    fn slash_radius_paints_tall_corners() {
+        let html = "<div style='width:100px;height:100px;background:#ff0000;\
+                    border-radius:10px / 40px'></div>";
+        let r = bg_radius(&list(html));
+        assert_eq!((r.x, r.y), ([10.0; 4], [40.0; 4]));
+        let p = render(html, 120, 120);
+        // Along the top edge the corner is only 10px wide …
+        assert_eq!(rgb(&p, 12, 1), RED);
+        // … but down the left side it runs 40px: (0, 10) is cut away (a
+        // circular 10px corner would have it painted).
+        assert_eq!(rgb(&p, 0, 10), WHITE);
+        assert_eq!(rgb(&p, 1, 50), RED);
+    }
+
+    /// Square boxes keep circular `%` corners (the E92-M3 values).
+    #[test]
+    fn percent_radius_on_square_box_stays_circular() {
+        let r = bg_radius(&list(
+            "<div style='width:80px;height:80px;background:#ff0000;border-radius:25%'></div>",
+        ));
+        assert!(r.is_circular() && r == [20.0; 4], "{r:?}");
+    }
+
+    /// Overlapping elliptical radii scale down together (CSS Backgrounds §5.5):
+    /// `100px / 10px` on a 100-wide box halves every radius to 50/5.
+    #[test]
+    fn overlapping_elliptical_radii_scale_down() {
+        let p = render(
+            "<div style='width:100px;height:60px;background:#ff0000;\
+             border-radius:100px / 10px'></div>",
+            120,
+            80,
+        );
+        // With f = ½ the corner is 50 wide, 5 tall: (10, 0) is cut, (50, 1) in.
+        assert_eq!(rgb(&p, 10, 0), WHITE);
+        assert_eq!(rgb(&p, 50, 1), RED);
+        assert_eq!(rgb(&p, 0, 30), RED, "the left edge is straight below y=5");
+    }
+
+    /// The inner (padding-box) radii shrink per axis with an elliptical outer
+    /// radius, and `overflow: hidden` clips with them.
+    #[test]
+    fn elliptical_inner_radius_and_clip() {
+        let cmds = list(
+            "<div style='width:200px;height:100px;border:10px solid #000;\
+             border-radius:50%;overflow:hidden'><p style='margin:0;height:100px;\
+             background:#00ff00'></p></div>",
+        );
+        let clip = cmds.iter().find_map(|c| match c {
+            PaintCmd::PushClip { radius, .. } => Some(*radius),
+            _ => None,
+        });
+        let r = clip.expect("overflow clip");
+        // Outer 110×60 (50 % of the 220×120 border box) minus 10px borders.
+        assert_eq!((r.x, r.y), ([100.0; 4], [50.0; 4]));
+    }
+
+    /// E96-M5: a sharp box's spread shadow keeps square corners (CSS
+    /// Backgrounds §7.1); a rounded box's corners still grow.
+    #[test]
+    fn sharp_spread_shadow_keeps_square_corners() {
+        let p = render(
+            "<div style='margin:20px;width:60px;height:40px;\
+             box-shadow:0 0 0 10px #0000ff'></div>",
+            120,
+            100,
+        );
+        // The spread shadow's corner pixel (10, 10) — 10px out on both axes.
+        assert_eq!(rgb(&p, 10, 10), (0, 0, 255), "square shadow corner");
+        let round = render(
+            "<div style='margin:20px;width:60px;height:40px;border-radius:5px;\
+             box-shadow:0 0 0 10px #0000ff'></div>",
+            120,
+            100,
+        );
+        assert_eq!(
+            rgb(&round, 10, 10),
+            WHITE,
+            "rounded shadow corner (radius 15)"
+        );
+    }
+
+    /// E96-M5: two text shadows → two `GlyphShadow`s before the glyph run, the
+    /// bottom-most (last listed) first.
+    #[test]
+    fn text_shadow_list_emits_every_layer_bottom_first() {
+        let cmds = list("<p style='margin:0;text-shadow:1px 1px #ff0000, 4px 4px #0000ff'>Hi</p>");
+        let shadows: Vec<(Rgba, (f32, f32))> = cmds
+            .iter()
+            .filter_map(|c| match c {
+                PaintCmd::GlyphShadow { color, origin, .. } => Some((*color, *origin)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(shadows.len(), 2, "{cmds:?}");
+        assert_eq!(
+            (shadows[0].0.b, shadows[1].0.r),
+            (255, 255),
+            "blue below red"
+        );
+        assert_eq!(shadows[0].1 .0 - shadows[1].1 .0, 3.0, "offsets 4px vs 1px");
+        let first_run = cmds
+            .iter()
+            .position(|c| matches!(c, PaintCmd::GlyphRun { .. }));
+        let last_shadow = cmds
+            .iter()
+            .rposition(|c| matches!(c, PaintCmd::GlyphShadow { .. }));
+        assert!(last_shadow < first_run, "shadows paint under the text");
+    }
+
+    /// A single text shadow emits exactly one `GlyphShadow` as before.
+    #[test]
+    fn single_text_shadow_unchanged() {
+        let cmds = list("<p style='margin:0;text-shadow:2px 2px #ff0000'>Hi</p>");
+        let n = cmds
+            .iter()
+            .filter(|c| matches!(c, PaintCmd::GlyphShadow { .. }))
+            .count();
+        assert_eq!(n, 1);
     }
 }

@@ -397,9 +397,10 @@ pub(crate) fn apply_declaration(
         }
         "background" => apply_background_shorthand(style, comps, em_basis, rem, vp),
         "border-radius" => {
-            if let Some((r, pct)) = border_radius_shorthand(comps, em_basis, rem, vp) {
+            if let Some((r, pct, y)) = border_radius_shorthand(comps, em_basis, rem, vp) {
                 style.border_radius = r;
                 style.border_radius_pct = pct; // E92-M3
+                style.border_radius_y = y; // E96-M5
             }
         }
         // E68-M1: border-image longhands. They compose into one boxed
@@ -510,15 +511,11 @@ pub(crate) fn apply_declaration(
             }
         }
         "text-shadow" => {
-            // `none` → clear; a parsed shadow → set. An unparseable value leaves
-            // the inherited/current value (lenient).
-            if let [Component::Keyword(k)] = comps {
-                if k.eq_ignore_ascii_case("none") {
-                    style.text_shadow = None;
-                }
-            }
-            if let Some(s) = parse_text_shadow(comps, em_basis, rem, vp) {
-                style.text_shadow = Some(s);
+            // `none` → clear; a parsed list → set (E96-M5: every layer). An
+            // unparseable value leaves the inherited/current value.
+            if let Some(mut list) = parse_text_shadow(comps, em_basis, rem, vp) {
+                style.text_shadow = (!list.is_empty()).then(|| list.remove(0));
+                style.text_shadow_more = list;
             }
         }
 
@@ -1675,7 +1672,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "background-color" => c!(background_color),
         "background-image" => c!(background_layers),
         "background" => c!(background_color, background_layers, background_color_clip),
-        "border-radius" => c!(border_radius, border_radius_pct),
+        "border-radius" => c!(border_radius, border_radius_pct, border_radius_y),
         "border-image-source" => b!(border_image: source),
         "border-image-slice" => b!(border_image: slice),
         "border-image-repeat" => b!(border_image: repeat),
@@ -1688,7 +1685,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "offset-rotate" => b!(offset: rotate),
         "offset" => c!(offset),
         "box-shadow" => c!(box_shadow),
-        "text-shadow" => c!(text_shadow),
+        "text-shadow" => c!(text_shadow, text_shadow_more),
         "outline-width" => c!(outline.width),
         "outline-style" => c!(outline.style),
         "outline-color" => c!(outline.color),
@@ -4581,39 +4578,54 @@ fn parse_color_stop(seg: &str) -> Vec<GradientStop> {
     }
 }
 
-/// 1–4 px values → `[TL, TR, BR, BL]` via CSS corner expansion. Stops at the
-/// first `/` (elliptical vertical radii ignored, §6). `%`/non-px → ignored.
-/// Corner radii as (px, percent) pairs per corner; E92-M3 keeps a `%` radius
-/// (it was dropped) for the painter to resolve against the border box.
+/// `border-radius: <h>{1,4} [ / <v>{1,4} ]?` → per-corner (TL, TR, BR, BL)
+/// horizontal `(px, %)` radii plus, E96-M5, the vertical ones when a `/` gives
+/// them and they differ (`None` = circular corners). Each side expands 1–4
+/// values like `margin`. `None` (declaration ignored) for an empty side.
+#[allow(clippy::type_complexity)]
 fn border_radius_shorthand(
     comps: &[Component],
     em_basis: f32,
     rem: f32,
     vp: Viewport,
-) -> Option<([f32; 4], [f32; 4])> {
-    let mut vals = Vec::with_capacity(4);
-    for c in comps {
-        match c {
-            // a `/` arrives as a raw token; stop reading the horizontal radii.
-            Component::Raw(t) if t == "/" => break,
-            _ => {
-                let one = std::slice::from_ref(c);
-                if let Some(px) = as_px_with(one, em_basis, rem, vp) {
-                    vals.push((px.max(0.0), 0.0));
-                } else if let Some(p) = single_percent(one) {
-                    vals.push((0.0, p.max(0.0)));
-                }
+) -> Option<([f32; 4], [f32; 4], Option<[[f32; 4]; 2]>)> {
+    // One side's 1–4 lengths/percentages, expanded to the four corners.
+    let side = |part: &[Component]| -> Option<([f32; 4], [f32; 4])> {
+        let mut vals = Vec::with_capacity(4);
+        for c in part {
+            let one = std::slice::from_ref(c);
+            if let Some(px) = as_px_with(one, em_basis, rem, vp) {
+                vals.push((px.max(0.0), 0.0));
+            } else if let Some(p) = single_percent(one) {
+                vals.push((0.0, p.max(0.0)));
             }
         }
-    }
-    let [a, b, c, d] = match vals.as_slice() {
-        [a] => [*a, *a, *a, *a],
-        [a, b] => [*a, *b, *a, *b],
-        [a, b, c] => [*a, *b, *c, *b],
-        [a, b, c, d] => [*a, *b, *c, *d],
-        _ => return None,
+        let [a, b, c, d] = match vals.as_slice() {
+            [a] => [*a, *a, *a, *a],
+            [a, b] => [*a, *b, *a, *b],
+            [a, b, c] => [*a, *b, *c, *b],
+            [a, b, c, d] => [*a, *b, *c, *d],
+            _ => return None,
+        };
+        Some(([a.0, b.0, c.0, d.0], [a.1, b.1, c.1, d.1]))
     };
-    Some(([a.0, b.0, c.0, d.0], [a.1, b.1, c.1, d.1]))
+    // a `/` arrives as a raw token and splits the horizontal from the vertical radii.
+    let slash = comps
+        .iter()
+        .position(|c| matches!(c, Component::Raw(t) if t == "/"));
+    let (h, v) = match slash {
+        Some(i) => (&comps[..i], Some(&comps[i + 1..])),
+        None => (comps, None),
+    };
+    let (px, pct) = side(h)?;
+    let y = match v {
+        Some(v) => {
+            let (vpx, vpct) = side(v)?;
+            (vpx != px || vpct != pct).then_some([vpx, vpct])
+        }
+        None => None,
+    };
+    Some((px, pct, y))
 }
 
 /// E95-M3: `none` | `<shadow>#`, each `inset? && <offset-x> <offset-y> <blur>?
@@ -4679,24 +4691,34 @@ fn parse_one_box_shadow(
     })
 }
 
-/// `text-shadow: <offset-x> <offset-y> <blur>? || <color>` — single layer, no
-/// spread (E16-M3). `none` → None. If comma-separated, only the first layer is
-/// kept. Default color = black (≈ currentColor).
+/// `text-shadow: none | [ <offset-x> <offset-y> <blur>? || <color> ]#` — no
+/// spread (E16-M3). `Some(empty)` for `none`; E96-M5: every comma-separated
+/// layer, top-most first, and `None` (declaration ignored) if any layer is
+/// invalid. Default color = black (≈ currentColor).
 fn parse_text_shadow(
     comps: &[Component],
     em_basis: f32,
     rem: f32,
     vp: Viewport,
-) -> Option<TextShadow> {
+) -> Option<Vec<TextShadow>> {
     if let [Component::Keyword(k)] = comps {
         if k.eq_ignore_ascii_case("none") {
-            return None;
+            return Some(Vec::new());
         }
     }
-    // Take the first comma-separated layer.
-    // shortcut: E95-M3 left text-shadow single (the list would touch `emit_text`,
-    // owned elsewhere that epic); keep every layer when pages stack text shadows.
-    let layer = split_layers(comps).into_iter().next().unwrap_or(comps);
+    split_layers(comps)
+        .into_iter()
+        .map(|layer| parse_text_shadow_layer(layer, em_basis, rem, vp))
+        .collect()
+}
+
+/// One `text-shadow` layer: two or three lengths and an optional color.
+fn parse_text_shadow_layer(
+    layer: &[Component],
+    em_basis: f32,
+    rem: f32,
+    vp: Viewport,
+) -> Option<TextShadow> {
     let mut lengths = Vec::new();
     let mut color = Rgba {
         r: 0,
@@ -8508,5 +8530,114 @@ mod e95_tests {
         assert!(shadows("none", one.clone()).is_empty());
         assert_eq!(shadows("9px 9px blue, 2px", one.clone()), one);
         assert_eq!(shadows("9px 9px blue, none", one.clone()), one);
+    }
+}
+
+#[cfg(test)]
+mod e96_tests {
+    use super::*;
+    use std::collections::HashMap;
+
+    /// Apply one declaration to an initial style.
+    fn apply(name: &str, value: &str) -> ComputedStyle {
+        let decl = Declaration {
+            name: name.to_string(),
+            value: starfish_css::Value {
+                raw: value.to_string(),
+                components: parse_component_values(value),
+            },
+            important: false,
+        };
+        let no_counter_styles = HashMap::new();
+        let ctx = EmContext {
+            parent_font_size: 16.0,
+            root_font_size: 16.0,
+            viewport: Viewport::from_width(800.0),
+            counter_styles: &no_counter_styles,
+        };
+        let mut style = ComputedStyle::initial();
+        apply_declaration(&mut style, &decl, ctx, &HashMap::new());
+        style
+    }
+
+    /// E96-M5: `a / b` keeps separate vertical radii; each side expands 1–4
+    /// values like `margin`.
+    #[test]
+    fn border_radius_slash_gives_vertical_radii() {
+        let s = apply("border-radius", "10px / 20px");
+        assert_eq!(s.border_radius, [10.0; 4]);
+        assert_eq!(s.border_radius_y, Some([[20.0; 4], [0.0; 4]]));
+        let s = apply("border-radius", "1px 2px 3px 4px / 5% 6px");
+        assert_eq!(s.border_radius, [1.0, 2.0, 3.0, 4.0]);
+        assert_eq!(
+            s.border_radius_y,
+            Some([[0.0, 6.0, 0.0, 6.0], [5.0, 0.0, 5.0, 0.0]])
+        );
+    }
+
+    /// Circular forms keep `border_radius_y` empty (the painter's circular path).
+    #[test]
+    fn border_radius_circular_has_no_vertical_radii() {
+        for v in ["8px", "50%", "1px 2px", "10px / 10px", "5% / 5%"] {
+            assert_eq!(apply("border-radius", v).border_radius_y, None, "{v}");
+        }
+        assert_eq!(apply("border-radius", "50%").border_radius_pct, [50.0; 4]);
+    }
+
+    /// A `/` with no vertical radii (or none before it) is invalid: ignored.
+    #[test]
+    fn border_radius_empty_side_is_ignored() {
+        for v in ["10px /", "/ 10px"] {
+            let s = apply("border-radius", v);
+            assert_eq!(
+                (s.border_radius, s.border_radius_y),
+                ([0.0; 4], None),
+                "{v}"
+            );
+        }
+    }
+
+    fn shadow(x: f32, y: f32, blur: f32, color: Rgba) -> TextShadow {
+        TextShadow {
+            offset_x: x,
+            offset_y: y,
+            blur,
+            color,
+        }
+    }
+
+    /// E96-M5: every `text-shadow` layer is kept, top-most first.
+    #[test]
+    fn text_shadow_keeps_every_layer() {
+        let red = Rgba {
+            r: 255,
+            g: 0,
+            b: 0,
+            a: 255,
+        };
+        let blue = Rgba {
+            r: 0,
+            g: 0,
+            b: 255,
+            a: 255,
+        };
+        let s = apply("text-shadow", "1px 2px red, 3px 4px 5px blue, -1px 0 red");
+        assert_eq!(s.text_shadow, Some(shadow(1.0, 2.0, 0.0, red)));
+        assert_eq!(
+            s.text_shadow_more,
+            vec![shadow(3.0, 4.0, 5.0, blue), shadow(-1.0, 0.0, 0.0, red)]
+        );
+        let one = apply("text-shadow", "1px 2px red");
+        assert_eq!(one.text_shadow, Some(shadow(1.0, 2.0, 0.0, red)));
+        assert!(one.text_shadow_more.is_empty());
+    }
+
+    /// `none` clears the list; an invalid layer ignores the whole declaration.
+    #[test]
+    fn text_shadow_none_and_invalid_layer() {
+        let none = apply("text-shadow", "none");
+        assert_eq!((none.text_shadow, none.text_shadow_more.len()), (None, 0));
+        let bad = apply("text-shadow", "1px 2px red, 3px");
+        assert_eq!((bad.text_shadow, bad.text_shadow_more.len()), (None, 0));
     }
 }
