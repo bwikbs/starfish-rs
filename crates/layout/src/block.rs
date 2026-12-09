@@ -272,8 +272,8 @@ fn replaced_used_size(
         replaced_block: false,
         ..b.clone()
     });
-    let floats = FloatContext::default();
-    layout_inline(&mut host, doc, styled, m, images, &floats, cache);
+    let mut floats = FloatContext::default();
+    layout_inline(&mut host, doc, styled, m, images, &mut floats, cache);
     let frag = host.children.first().and_then(|l| l.children.first());
     let c = frag.map(|r| r.dimensions.content).unwrap_or_default();
     (c.width, c.height)
@@ -713,7 +713,7 @@ pub(crate) fn layout_block_children(
 /// Place a floated box against its containing block's left/right float stack at
 /// the current y-cursor, dropping down when it doesn't fit (§3.3).
 #[allow(clippy::too_many_arguments)]
-fn place_float(
+pub(crate) fn place_float(
     child: &mut LayoutBox,
     cstyle: &ComputedStyle,
     containing: Dimensions,
@@ -911,6 +911,12 @@ fn layout_abs_box(
 ) {
     let cbw = cb.width;
     let cbh = cb.height;
+    // E91-M3: a box the inline pass carried on a line sits at its static
+    // position (its margin-box origin there) when an axis has no inset.
+    let static_pos = b.oof_on_line.then(|| {
+        let mb = b.dimensions.margin_box();
+        (mb.x, mb.y)
+    });
 
     // E71-M1: per-side `anchor()` insets, resolved against the referenced
     // anchor's border box (page space) and converted to insets relative to `cb`.
@@ -947,13 +953,15 @@ fn layout_abs_box(
                 Some((cbw - l - r - bpm).max(0.0))
             }
             // E89-M2: shrink-to-fit (§10.3.7), less the inset that is set.
-            // shortcut: with neither inset set the static position is taken as
-            // the containing block's left edge; upgrade with real static positions.
+            // shortcut: with neither inset set, a box in block flow takes the
+            // containing block's left edge as its static position (E91-M3: one
+            // carried on a line has its real one); upgrade for block flow too.
             (l, r) => shrink_to_fit(
                 b,
                 s,
                 cbw,
-                l.or(r).unwrap_or(0.0),
+                l.or(r)
+                    .unwrap_or(static_pos.map_or(0.0, |(sx, _)| sx - cb.x)),
                 styled,
                 doc,
                 m,
@@ -1018,12 +1026,12 @@ fn layout_abs_box(
         let x = match (l.or(resolve(&s.left, cbw)), r.or(resolve(&s.right, cbw))) {
             (Some(l), _) => cb.x + l,
             (None, Some(r)) => cb.x + cb.width - r - mb.width,
-            (None, None) => cb.x, // static-position approximation
+            (None, None) => static_pos.map_or(cb.x, |(sx, _)| sx), // E91-M3
         };
         let y = match (t.or(resolve(&s.top, cbh)), bo.or(resolve(&s.bottom, cbh))) {
             (Some(t), _) => cb.y + t,
             (None, Some(b_off)) => cb.y + cb.height - b_off - mb.height,
-            (None, None) => cb.y, // static-position approximation
+            (None, None) => static_pos.map_or(cb.y, |(_, sy)| sy), // E91-M3
         };
         (x, y)
     };

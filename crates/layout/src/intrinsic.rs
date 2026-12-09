@@ -160,6 +160,10 @@ fn contribution(c: &LayoutBox, styled: &StyledTree, at_min: bool) -> Option<f32>
 /// line's alignment offset cancels.
 fn line_span(line: &LayoutBox) -> Option<f32> {
     fn walk(b: &LayoutBox, lo: &mut f32, hi: &mut f32) {
+        // E91-M3: an out-of-flow box carried on a line takes no inline space.
+        if b.oof_on_line {
+            return;
+        }
         if matches!(
             b.kind,
             BoxKind::TextRun

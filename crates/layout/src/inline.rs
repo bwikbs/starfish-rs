@@ -10,9 +10,9 @@ use starfish_style::{
 use unicode_bidi::{BidiInfo, Level};
 
 use crate::block::{
-    clamp_size, content_from_specified, layout_inline_block, resolve, resolve_or_zero,
+    clamp_size, content_from_specified, layout_inline_block, place_float, resolve, resolve_or_zero,
 };
-use crate::boxtree::{style_of, BoxKind, BoxStyleRef, LayoutBox};
+use crate::boxtree::{is_out_of_flow, style_of, BoxKind, BoxStyleRef, LayoutBox};
 use crate::cache::LayoutCache;
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::FloatContext;
@@ -151,6 +151,23 @@ struct Collector<'a> {
 /// inline-blocks are laid out as atoms; a leading marker is pulled aside.
 fn collect_items(c: &mut Collector, b: &LayoutBox) {
     for child in &b.children {
+        // E91-M3: an out-of-flow child of an inline box rides the line as a 0×0
+        // atom, invisible to white-space collapsing; `layout_inline` places a
+        // float, the commit gives an abs box its static position.
+        if (child.kind == BoxKind::BlockContainer || child.replaced_block)
+            && is_out_of_flow(&style_of(c.styled, child))
+        {
+            let mut sub = child.clone();
+            sub.oof_on_line = true;
+            c.atomics.push(sub);
+            c.out.push(CollectedItem::Atomic {
+                atom: c.atomics.len() - 1,
+                width: 0.0,
+                height: 0.0,
+                space_before: false,
+            });
+            continue;
+        }
         match child.kind {
             // A `LineBox` here is the artifact of a PRIOR inline pass over this
             // same box (e.g. a table cell / flex|grid item re-laid-out by its
@@ -845,6 +862,11 @@ fn nest_inline_decos(
 fn collect_stale_line(c: &mut Collector, line: &LayoutBox) {
     let mut prev_right: Option<f32> = None;
     for frag in &line.children {
+        // E91-M3: an out-of-flow box is no gap and no edge for the next word.
+        if frag.oof_on_line {
+            collect_items(c, &one_child(frag));
+            continue;
+        }
         // Leading gap: from a preceding sibling (pending_space) for the first
         // fragment, else from the positional gap to the previous fragment.
         let has_gap = match prev_right {
@@ -1699,7 +1721,7 @@ pub(crate) fn layout_inline(
     styled: &StyledTree,
     m: &dyn TextMeasurer,
     images: &dyn ImageSource,
-    floats: &FloatContext,
+    floats: &mut FloatContext,
     cache: &LayoutCache,
 ) -> f32 {
     let container_style = style_of(styled, b);
@@ -1742,6 +1764,27 @@ pub(crate) fn layout_inline(
     let mut atomics = std::mem::take(&mut collector.atomics);
     let marker = collector.marker.take();
     let decos = std::mem::take(&mut collector.decos);
+    // E91-M3: floats among the inline content join this block's float context
+    // before the lines are broken around them.
+    // shortcut: placed at the top of the content, not on the line they occur
+    // in; place per line when a float deep in a paragraph needs it.
+    for a in atomics.iter_mut().filter(|a| a.oof_on_line) {
+        let st = style_of(styled, a);
+        if st.float != starfish_style::Float::None {
+            place_float(
+                a,
+                &st,
+                b.dimensions,
+                0.0,
+                styled,
+                doc,
+                m,
+                images,
+                floats,
+                cache,
+            );
+        }
+    }
 
     // Provisional band height for float queries (§3.4): the container's used
     // line-height. Lines below a float return to full width.
@@ -2439,7 +2482,10 @@ pub(crate) fn layout_inline(
         // Vertical mode keeps natural spacing (offset stays 0, no justify).
         if !vertical && align == TextAlign::Justify && text_justify != TextJustify::None {
             let is_last_line = idx + 1 == n_lines || forced_end;
-            let has_atomic = line.iter().any(|i| matches!(i, PlacedItem::Atomic { .. }));
+            // E91-M3: an out-of-flow box on the line does not stop justification.
+            let has_atomic = line.iter().any(
+                |i| matches!(i, PlacedItem::Atomic { atom, .. } if !atomics[*atom].oof_on_line),
+            );
             if !is_last_line && !has_atomic {
                 let used_width = line
                     .iter()
@@ -2587,7 +2633,30 @@ pub(crate) fn layout_inline(
                     );
                     let cur_mb = sub.dimensions.margin_box();
                     let mut target = phys(x, width, lh);
-                    target.y += dy;
+                    if sub.oof_on_line {
+                        // E91-M3: a float is already placed. An abs box's static
+                        // position is its spot at the line top; a block-level
+                        // one after content starts below the line (§10.6.4).
+                        let st = style_of(styled, &sub);
+                        if st.float != starfish_style::Float::None {
+                            lb.children.push(sub);
+                            continue;
+                        }
+                        let inline_level = matches!(
+                            st.display,
+                            Display::Inline
+                                | Display::InlineBlock
+                                | Display::InlineFlex
+                                | Display::InlineGrid
+                                | Display::InlineTable
+                        );
+                        if !vertical && !inline_level && item_i > 0 {
+                            target.x = origin.x;
+                            target.y += line_height;
+                        }
+                    } else {
+                        target.y += dy;
+                    }
                     translate_box(&mut sub, target.x - cur_mb.x, target.y - cur_mb.y);
                     lb.children.push(sub);
                 }
@@ -2760,7 +2829,14 @@ pub(crate) fn layout_inline(
             let kids = std::mem::take(&mut lb.children)
                 .into_iter()
                 .map(|k| {
-                    let chain = deco_chain(&k.style, &decos, doc);
+                    // E91-M3: a float does not stretch its inline ancestors' fragments.
+                    let float =
+                        k.oof_on_line && style_of(styled, &k).float != starfish_style::Float::None;
+                    let chain = if float {
+                        Vec::new()
+                    } else {
+                        deco_chain(&k.style, &decos, doc)
+                    };
                     (k, chain)
                 })
                 .collect();
@@ -3005,6 +3081,11 @@ fn align_line_vertical(
             PlacedItem::Word { style_ref, .. } => (style_ref, false),
             PlacedItem::Atomic { atom, .. } => {
                 let sub = &atomics[*atom];
+                // E91-M3: an out-of-flow box is not aligned (0×0 on the baseline).
+                if sub.oof_on_line {
+                    chains.push((Vec::new(), false));
+                    continue;
+                }
                 (&sub.style, sub.kind != BoxKind::InlineBox)
             }
         };
@@ -3468,5 +3549,110 @@ mod e89_tests {
             "second line should start 30px below first line top, got {}",
             c.dimensions.content.y - line1_top
         );
+    }
+}
+
+#[cfg(test)]
+mod e91_tests {
+    use super::*;
+    use crate::{layout, DefaultMeasurer};
+    use starfish_html::parse;
+    use starfish_style::style_tree;
+
+    /// Every image decodes at 40×20.
+    struct Img;
+    impl ImageSource for Img {
+        fn intrinsic_size(&self, _src: &str) -> Option<(f32, f32)> {
+            Some((40.0, 20.0))
+        }
+    }
+
+    fn run(html: &str) -> (Document, LayoutBox) {
+        let doc = parse(html);
+        let styled = style_tree(&doc, &[]);
+        let tree = layout(&doc, &styled, 400.0, &DefaultMeasurer, &Img);
+        (doc, tree)
+    }
+
+    fn find<'a>(b: &'a LayoutBox, f: &dyn Fn(&LayoutBox) -> bool) -> Option<&'a LayoutBox> {
+        if f(b) {
+            return Some(b);
+        }
+        b.children.iter().find_map(|c| find(c, f))
+    }
+
+    fn rect(doc: &Document, root: &LayoutBox, id: &str) -> Rect {
+        find(root, &|b| {
+            b.kind != BoxKind::LineBox && doc.get_attribute(b.style.node(), "id") == Some(id)
+        })
+        .unwrap_or_else(|| panic!("no box for #{id}"))
+        .dimensions
+        .border_box()
+    }
+
+    fn text_y(root: &LayoutBox, t: &str) -> f32 {
+        find(root, &|b| {
+            b.kind == BoxKind::TextRun && b.text.as_deref() == Some(t)
+        })
+        .unwrap_or_else(|| panic!("no text {t}"))
+        .dimensions
+        .content
+        .y
+    }
+
+    const P: &str = "position:relative;margin:20px 0";
+    const SQ: &str = "width:20px;height:20px";
+
+    #[test]
+    fn abs_child_of_inline_box_sits_at_its_static_y() {
+        let (doc, root) = run(&format!(
+            "<body style=margin:0><div id=p style='{P}'>x<span>y<b id=a \
+             style='position:absolute;left:50px;{SQ}'></b>z</span></div>"
+        ));
+        let p = rect(&doc, &root, "p");
+        let a = rect(&doc, &root, "a");
+        assert_eq!((a.x, a.y, a.width, a.height), (50.0, p.y, 20.0, 20.0));
+        assert_eq!(text_y(&root, "z"), text_y(&root, "x"));
+    }
+
+    #[test]
+    fn abs_block_split_out_of_inline_uses_the_positioned_block() {
+        // A `<div>` would close a `<p>` here, so the container is a `<div>`.
+        let (doc, root) = run(&format!(
+            "<body style=margin:0><div id=p style='{P}'>x<span><div id=a \
+             style='position:absolute;top:0;left:50px;{SQ}'></div></span></div>"
+        ));
+        assert_eq!(rect(&doc, &root, "a").y, rect(&doc, &root, "p").y);
+    }
+
+    #[test]
+    fn float_child_of_inline_box_is_placed_at_the_right_edge() {
+        let (doc, root) = run(&format!(
+            "<body style=margin:0><div id=p style='{P}'>x<span>y<b id=f \
+             style='float:right;{SQ}'></b>z</span></div>"
+        ));
+        let p = rect(&doc, &root, "p");
+        let f = rect(&doc, &root, "f");
+        assert_eq!((f.x, f.y, f.width, f.height), (380.0, p.y, 20.0, 20.0));
+        assert_eq!(text_y(&root, "z"), text_y(&root, "x"));
+    }
+
+    #[test]
+    fn li_with_block_split_out_of_a_link_keeps_its_marker() {
+        let (_, root) = run("<ul><li><a href=#><div>card</div></a></li></ul>");
+        let marker = find(&root, &|b| b.kind == BoxKind::Marker).expect("marker");
+        assert_eq!(marker.dimensions.content.y, text_y(&root, "card"));
+    }
+
+    #[test]
+    fn abs_replaced_child_of_a_link_leaves_the_line() {
+        let (doc, root) = run(
+            "<body style=margin:0><div style='position:relative;width:300px'>\
+             <a href=#>x<img id=i src=a style='position:absolute;top:0;right:0'></a></div>",
+        );
+        let i = rect(&doc, &root, "i");
+        assert_eq!((i.x, i.y, i.width, i.height), (260.0, 0.0, 40.0, 20.0));
+        let line = find(&root, &|b| b.kind == BoxKind::LineBox).unwrap();
+        assert!(line.dimensions.content.height < 20.0, "{line:?}");
     }
 }

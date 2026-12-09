@@ -146,6 +146,10 @@ pub struct LayoutBox {
     /// (`push_split`) drops its (start, end) edge — only the first part keeps
     /// the start edge and only the last the end edge.
     pub split_edges: (bool, bool),
+    /// E91-M3: an out-of-flow box carried on a line by the inline pass (it was
+    /// a child of an inline box): a float it placed, or an abs / fixed box whose
+    /// margin-box origin is its static position.
+    pub oof_on_line: bool,
 }
 
 impl LayoutBox {
@@ -160,6 +164,7 @@ impl LayoutBox {
             initial_letter_scale: None, // E56-M2
             replaced_block: false,      // E88-M5
             split_edges: (false, false),
+            oof_on_line: false, // E91-M3
         }
     }
 
@@ -327,7 +332,7 @@ fn build_node(
                     vp,
                     crate::responsive::DEVICE_PIXEL_RATIO,
                 )?;
-                let mut b = replaced_box(BoxKind::Image, id, parent_elem, styled);
+                let mut b = replaced_box(BoxKind::Image, id, styled);
                 b.text = Some(src);
                 return Some(b);
             }
@@ -338,7 +343,7 @@ fn build_node(
                 if display == Display::None {
                     return None;
                 }
-                return Some(replaced_box(BoxKind::Svg, id, parent_elem, styled));
+                return Some(replaced_box(BoxKind::Svg, id, styled));
             }
             // Replaced media: <video>/<audio> → a leaf Media box (no children
             // built; the painter draws the poster or a placeholder, E15-M3).
@@ -348,7 +353,7 @@ fn build_node(
                 if display == Display::None {
                     return None;
                 }
-                let mut b = replaced_box(BoxKind::Media, id, parent_elem, styled);
+                let mut b = replaced_box(BoxKind::Media, id, styled);
                 if doc.tag_name(id) == Some("video") {
                     b.text = doc.get_attribute(id, "poster").map(str::to_string);
                 }
@@ -361,7 +366,7 @@ fn build_node(
                 if display == Display::None {
                     return None;
                 }
-                return Some(replaced_box(BoxKind::Canvas, id, parent_elem, styled));
+                return Some(replaced_box(BoxKind::Canvas, id, styled));
             }
             // E61-M2: replaced embedded content (`<iframe>`/`<embed>`/`<object>`)
             // → a leaf Embed box (no children built; no cross-document loading).
@@ -378,7 +383,7 @@ fn build_node(
                 } else {
                     "src"
                 };
-                let mut b = replaced_box(BoxKind::Embed, id, parent_elem, styled);
+                let mut b = replaced_box(BoxKind::Embed, id, styled);
                 b.text = doc.get_attribute(id, attr).map(str::to_string);
                 return Some(b);
             }
@@ -391,7 +396,7 @@ fn build_node(
                 if display == Display::None {
                     return None;
                 }
-                return Some(replaced_box(BoxKind::FormControl, id, parent_elem, styled));
+                return Some(replaced_box(BoxKind::FormControl, id, styled));
             }
             let style = styled.get(id);
             let display = style.map(|s| s.display).unwrap_or(Display::Inline);
@@ -459,9 +464,9 @@ fn build_node(
             // the inline-layout path — i.e. it has no block-level children;
             // otherwise the marker would be wrapped into an anonymous block and
             // eat a line, pushing content down (§3.2/§6 — no marker on block li).
-            if is_list_item(doc, id) && !b.children.iter().any(|c| !c.is_inline_level()) {
+            if is_list_item(doc, id) {
                 if let Some(marker) = make_marker(doc, styled, id, images) {
-                    b.children.insert(0, marker);
+                    insert_marker(&mut b.children, marker, doc, id, styled);
                 }
             }
             // E7-M2: ::before / ::after generated boxes (after children + marker).
@@ -480,21 +485,16 @@ fn build_node(
 /// E88-M5: a leaf replaced box for element `id`, block-level when its
 /// `display` is, or when it floats or is abs/fixed (E90-M4: blockified and
 /// taken out of flow like any box). An in-flow block-level one inside an inline
-/// box is split out of it (E90-M3 `push_split`).
-// shortcut: the inline pass drops out-of-flow children of an inline box, so a
-// floated / abs-pos replaced child of an inline box stays on the line; upgrade
-// when inline layout keeps out-of-flow children.
-fn replaced_box(kind: BoxKind, id: NodeId, parent: NodeId, styled: &StyledTree) -> LayoutBox {
+/// box is split out of it (E90-M3 `push_split`); an out-of-flow one inside an
+/// inline box is carried on its line by the inline pass (E91-M3).
+fn replaced_box(kind: BoxKind, id: NodeId, styled: &StyledTree) -> LayoutBox {
     let mut b = LayoutBox::new(kind, BoxStyleRef::Node(id));
     b.replaced_block = styled.get(id).is_some_and(|s| {
-        if is_out_of_flow(s) {
-            styled.get(parent).map(|p| p.display) != Some(Display::Inline)
-        } else {
-            matches!(
+        is_out_of_flow(s)
+            || matches!(
                 s.display,
                 Display::Block | Display::Flex | Display::Grid | Display::Table | Display::FlowRoot
             )
-        }
     });
     b
 }
@@ -747,6 +747,47 @@ fn is_list_item(doc: &Document, id: NodeId) -> bool {
             doc.parent(id).and_then(|p| doc.tag_name(p)),
             Some("ul") | Some("ol")
         )
+}
+
+/// Put `li`'s marker first on its first line: before its children when they
+/// are all inline-level, else (E91-M3) into the first block of an inline
+/// child split around blocks (`<li><a><div>`) — down to the first plain block
+/// running inline layout.
+// shortcut: an `li` with its own block children (`<li><div>`) gets no marker;
+// hang it on the first line of any block once pages need it.
+fn insert_marker(
+    children: &mut Vec<LayoutBox>,
+    marker: LayoutBox,
+    doc: &Document,
+    li: NodeId,
+    styled: &StyledTree,
+) {
+    let from_split = |c: &LayoutBox| {
+        c.is_inline_level()
+            || c.kind == BoxKind::AnonymousBlock
+            || doc.parent(c.style.node()) != Some(li)
+    };
+    if !children.iter().all(from_split) {
+        return;
+    }
+    let mut children = children;
+    loop {
+        if children.iter().all(LayoutBox::is_inline_level) {
+            children.insert(0, marker);
+            return;
+        }
+        let plain_block = |c: &&mut LayoutBox| {
+            c.kind == BoxKind::AnonymousBlock
+                || (c.kind == BoxKind::BlockContainer
+                    && styled
+                        .get(c.style.node())
+                        .is_some_and(|s| s.display == Display::Block && is_normal_flow(s)))
+        };
+        match children.first_mut().filter(plain_block) {
+            Some(first) => children = &mut first.children,
+            None => return,
+        }
+    }
 }
 
 /// Build the marker box (text payload), or `None` if `list-style-type: none`.
