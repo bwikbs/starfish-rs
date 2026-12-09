@@ -40,7 +40,8 @@ pub fn rasterize(
     let mut base = Pixmap::new(width, height)
         .or_else(|| Pixmap::new(1, 1))
         .expect("1x1 pixmap always allocatable");
-    base.fill(Color::WHITE);
+    // E92-M6: opaque white is all-255 bytes; a memset beats `fill`'s pixel loop.
+    base.data_mut().fill(255);
     run_cmds(&mut base, cmds, width, height, fonts, images);
     base
 }
@@ -160,21 +161,32 @@ fn run_cmds(
                             mask,
                         } => {
                             let fr = px_meet(px_grow(d, filter_outset(&filter)), canvas);
-                            if blend != BlendMode::Normal || mask.is_some() {
-                                // shortcut: blend / mask layers still filter and
+                            if blend != BlendMode::Normal {
+                                // shortcut: blend layers still filter and
                                 // composite the whole page, bound them if they
                                 // show up in profiles (blend(0, d) == d for every
-                                // mode needs checking; the mask source renders
-                                // in page coordinates).
+                                // mode needs checking).
                                 apply_filters(&mut layer, &filter);
                                 if let Some(mb) = &mask {
-                                    apply_mask(&mut layer, mb, images);
+                                    if let Some(mut msrc) = take_layer(&mut pool, width, height) {
+                                        apply_mask(&mut layer, 0, 0, &mut msrc, mb, images);
+                                        pool.push(msrc);
+                                    }
                                 }
                                 composite_layer(dst, &layer, 0, 0, opacity, blend);
                             } else if let Some(mut sub) = px_sub(&layer, fr) {
                                 // `fr` leaves every filter its full reach, so the
                                 // filtered sub-rect equals that part of the page.
                                 apply_filters(&mut sub, &filter);
+                                // E92-M6: a mask only scales pixels, so masking
+                                // the sub-rect equals masking the page (the
+                                // layer is transparent outside `fr`).
+                                if let Some(mb) = &mask {
+                                    if let Some(mut msrc) = take_layer(&mut pool, width, height) {
+                                        apply_mask(&mut sub, fr[0], fr[1], &mut msrc, mb, images);
+                                        pool.push(msrc);
+                                    }
+                                }
                                 composite_layer(dst, &sub, fr[0], fr[1], opacity, blend);
                             }
                             (fr, fr)
@@ -1068,9 +1080,10 @@ fn draw_glyph_shadow(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb) -> Px 
         r = ((*blur / 2.0).round() as i32).clamp(0, cap.max(1));
         box_blur_mask(&mut mask, pw, ph, r);
     }
-    composite_mask_color(pixmap, &mask, *color);
     // 3 box-blur passes spread coverage ≤ 3r.
-    px_grow(area, 3 * r + 1)
+    let area = px_grow(area, 3 * r + 1);
+    composite_mask_color(pixmap, &mask, *color, area);
+    area
 }
 
 /// E90-M6: the pixels a glyph bitmap blitted at `(gx, gy)` covers.
@@ -1509,9 +1522,10 @@ fn draw_box_shadow(
         r = ((blur / 2.0).round() as i32).clamp(0, cap.max(1));
         box_blur_mask(&mut mask, pixmap.width(), pixmap.height(), r);
     }
-    composite_mask_color(pixmap, &mask, color);
     // 3 box-blur passes spread coverage ≤ 3r.
-    px_grow(rect_px(&sr), 3 * r)
+    let area = px_grow(rect_px(&sr), 3 * r);
+    composite_mask_color(pixmap, &mask, color, area);
+    area
 }
 
 /// 3-pass separable box blur over the mask's `u8` coverage (approximate
@@ -1575,12 +1589,26 @@ fn box_blur_pass_v(src: &[u8], dst: &mut [u8], w: usize, h: usize, r: usize) {
 }
 
 /// Composite a solid color through a coverage mask via per-pixel src-over.
-fn composite_mask_color(pixmap: &mut Pixmap, mask: &Mask, color: Rgba) {
+/// E92-M6: only within `area` (the mask is zero outside it), not the whole page.
+fn composite_mask_color(pixmap: &mut Pixmap, mask: &Mask, color: Rgba, area: Px) {
     let w = pixmap.width() as usize;
-    let h = pixmap.height() as usize;
+    let r = px_meet(area, [0, 0, w as i32, pixmap.height() as i32]);
     let cov = mask.data();
+    #[cfg(test)]
+    assert!(
+        cov.iter().enumerate().all(|(i, &c)| {
+            let (x, y) = ((i % w) as i32, (i / w) as i32);
+            c == 0 || (x >= r[0] && x < r[2] && y >= r[1] && y < r[3])
+        }),
+        "E92-M6: mask coverage outside its reported area"
+    );
+    if px_empty(r) {
+        return;
+    }
     let buf = pixmap.data_mut();
-    for (i, &c) in cov.iter().enumerate().take(w * h) {
+    let rows = (r[1] as usize..r[3] as usize).map(|y| y * w);
+    for i in rows.flat_map(|row| row + r[0] as usize..row + r[2] as usize) {
+        let c = cov[i];
         if c == 0 {
             continue;
         }
@@ -1771,18 +1799,30 @@ fn composite_svg_mask_layer(
 ///
 /// A single mask layer is byte-identical to the E21-M3 single-mask path: the
 /// combined coverage equals that one layer's coverage.
-fn apply_mask(layer: &mut Pixmap, mb: &MaskBox, images: &ImageStore) {
-    let n = (layer.width() as usize) * (layer.height() as usize);
+///
+/// E92-M6: `layer` may be a sub-rect of the page placed at `(x, y)`. Each mask
+/// source renders in page coordinates (identical pixels) into `msrc`, a
+/// transparent page-size pixmap handed back transparent, so one allocation
+/// serves every mask; only the sub-rect's coverage is read.
+fn apply_mask(
+    layer: &mut Pixmap,
+    x: i32,
+    y: i32,
+    msrc: &mut Pixmap,
+    mb: &MaskBox,
+    images: &ImageStore,
+) {
+    let lw = layer.width() as usize;
+    let n = lw * (layer.height() as usize);
+    let (pw, ph) = (msrc.width() as usize, msrc.height() as i32);
     // Combined per-pixel coverage, MAX across layers (union). 0 = fully masked out.
     let mut cov = vec![0u8; n];
     let mut any = false;
     for spec in &mb.specs {
-        let Some(mut msrc) = Pixmap::new(layer.width(), layer.height()) else {
-            continue;
-        };
-        render_mask_source(&mut msrc, mb, spec, images);
+        let drawn = render_mask_source(msrc, mb, spec, images);
         let mdata = msrc.data();
-        for (i, m) in mdata.chunks_exact(4).enumerate() {
+        let at = |i: usize| ((y as usize + i / lw) * pw + x as usize + i % lw) * 4;
+        for (i, m) in (0..n).map(|i| (i, &mdata[at(i)..at(i) + 4])) {
             let c = match spec.mode {
                 MaskMode::Alpha => m[3] as u32,
                 // Luminance over the PREMULTIPLIED bytes (so a transparent source
@@ -1795,6 +1835,17 @@ fn apply_mask(layer: &mut Pixmap, mb: &MaskBox, images: &ImageStore) {
                 cov[i] = c;
             }
         }
+        clear_px(
+            msrc.data_mut(),
+            pw,
+            4,
+            px_meet(drawn, [0, 0, pw as i32, ph]),
+        );
+        #[cfg(test)]
+        assert!(
+            msrc.data().iter().all(|&b| b == 0),
+            "E92-M6: a mask source was drawn outside its reported area"
+        );
         any = true;
     }
     if !any {
@@ -1814,7 +1865,8 @@ fn apply_mask(layer: &mut Pixmap, mb: &MaskBox, images: &ImageStore) {
 /// against; `mask-clip` selects the box the paint is clipped to (`no-clip` =
 /// the border box). Gradients box-fill the clip box (ignoring mask-size/repeat —
 /// MVP); `url` sources tile per background-size/position/repeat, clipped to it.
-fn render_mask_source(msrc: &mut Pixmap, mb: &MaskBox, spec: &MaskSpec, images: &ImageStore) {
+/// E92-M6: returns the pixel area it can have drawn (as `draw_into` does).
+fn render_mask_source(msrc: &mut Pixmap, mb: &MaskBox, spec: &MaskSpec, images: &ImageStore) -> Px {
     let origin_box = match spec.origin {
         MaskGeometryBox::PaddingBox => &mb.padding_box,
         MaskGeometryBox::ContentBox => &mb.content_box,
@@ -1826,19 +1878,27 @@ fn render_mask_source(msrc: &mut Pixmap, mb: &MaskBox, spec: &MaskSpec, images: 
         MaskGeometryBox::BorderBox | MaskGeometryBox::NoClip => &mb.rect,
     };
     match &spec.image {
-        MaskImage::Gradient(g) => fill_gradient(msrc, clip_box, g, &mb.radius, BlendMode::Normal),
-        MaskImage::Radial(g) => fill_radial(msrc, clip_box, g, &mb.radius, BlendMode::Normal),
+        MaskImage::Gradient(g) => {
+            fill_gradient(msrc, clip_box, g, &mb.radius, BlendMode::Normal);
+            rect_px(clip_box)
+        }
+        MaskImage::Radial(g) => {
+            fill_radial(msrc, clip_box, g, &mb.radius, BlendMode::Normal);
+            rect_px(clip_box)
+        }
         MaskImage::Url(src) => {
-            let Some(img) = images.peek(src) else { return };
+            let Some(img) = images.peek(src) else {
+                return PX_EMPTY;
+            };
             let (iw, ih) = (img.width as f32, img.height as f32);
             if iw <= 0.0 || ih <= 0.0 {
-                return;
+                return PX_EMPTY;
             }
             // Size-percent and position resolve against the origin box; tiling and
             // painting are clipped to the clip box.
             let (tw, th) = bg_tile_size(spec.size, iw, ih, origin_box.width, origin_box.height);
             if tw <= 0.0 || th <= 0.0 {
-                return;
+                return PX_EMPTY;
             }
             let ox = origin_box.x + align(spec.position.0, origin_box.width - tw);
             let oy = origin_box.y + align(spec.position.1, origin_box.height - th);
@@ -1854,24 +1914,28 @@ fn render_mask_source(msrc: &mut Pixmap, mb: &MaskBox, spec: &MaskSpec, images: 
                 width: iw,
                 height: ih,
             };
+            let mut area = PX_EMPTY;
             for ty in tile_starts(oy, th, clip_box.y, clip_box.height, rep_y) {
                 for tx in tile_starts(ox, tw, clip_box.x, clip_box.width, rep_x) {
+                    let dest = Rect {
+                        x: tx,
+                        y: ty,
+                        width: tw,
+                        height: th,
+                    };
                     blit_image(
                         msrc,
-                        &Rect {
-                            x: tx,
-                            y: ty,
-                            width: tw,
-                            height: th,
-                        },
+                        &dest,
                         src,
                         &src_crop,
                         false,
                         BlendMode::Normal,
                         images,
                     );
+                    area = px_union(area, rect_px(&dest));
                 }
             }
+            area
         }
     }
 }
@@ -5468,5 +5532,98 @@ mod e90_tests {
         assert_eq!(px(10, 10), (255, 0, 0));
         assert_eq!(px(70, 10), (255, 255, 255));
         assert_eq!(px(82, 22), (0, 0, 255));
+    }
+}
+
+#[cfg(test)]
+mod e92_tests {
+    use super::*;
+    use starfish_net::{LocalLoader, Url};
+    use starfish_style::{BgRepeat, BgSize, GradientStop, GradientStopPos, MaskSpec};
+
+    /// E92-M6: two masked boxes (the mask source pixmap is reused between
+    /// them) render byte-identical to the full-page mask + composite path.
+    #[test]
+    fn bounded_masks_match_full_page() {
+        let (w, h) = (160u32, 120u32);
+        let fonts = FontDb::load().unwrap();
+        let images = ImageStore::new(Url::parse("file:///").unwrap(), &LocalLoader);
+        let stop = |a: u8, f: f32| GradientStop {
+            color: Rgba {
+                r: 0,
+                g: 0,
+                b: 0,
+                a,
+            },
+            pos: Some(GradientStopPos::Frac(f)),
+        };
+        let masked = |x: f32, y: f32, bw: f32, bh: f32| {
+            let rect = Rect {
+                x,
+                y,
+                width: bw,
+                height: bh,
+            };
+            let mask = MaskBox {
+                specs: vec![MaskSpec {
+                    image: MaskImage::Gradient(LinearGradient {
+                        angle_deg: 90.0,
+                        stops: vec![stop(255, 0.0), stop(0, 1.0)],
+                        repeating: false,
+                    }),
+                    mode: MaskMode::Alpha,
+                    size: BgSize::Auto,
+                    position: (LengthPct::Px(0.0), LengthPct::Px(0.0)),
+                    repeat: BgRepeat::Repeat,
+                    origin: MaskGeometryBox::BorderBox,
+                    clip: MaskGeometryBox::BorderBox,
+                }],
+                rect,
+                padding_box: rect,
+                content_box: rect,
+                radius: [0.0; 4],
+            };
+            let fill = PaintCmd::FillRect {
+                rect,
+                color: Rgba {
+                    r: 200,
+                    g: 30,
+                    b: 60,
+                    a: 255,
+                },
+                radius: [0.0; 4],
+                blend: BlendMode::Normal,
+            };
+            (mask, fill)
+        };
+        let boxes = [
+            masked(100.5, 60.0, 30.0, 30.0),
+            masked(10.0, 10.25, 40.0, 30.0),
+        ];
+        let mut cmds = Vec::new();
+        for (mask, fill) in &boxes {
+            cmds.push(PaintCmd::PushLayer {
+                opacity: 0.8,
+                filter: vec![],
+                blend: BlendMode::Normal,
+                mask: Some(mask.clone()),
+            });
+            cmds.push(fill.clone());
+            cmds.push(PaintCmd::PopLayer);
+        }
+        let got = rasterize(&cmds, w, h, &fonts, &images);
+        let mut want = Pixmap::new(w, h).unwrap();
+        want.fill(Color::WHITE);
+        for (mask, fill) in &boxes {
+            let mut layer = Pixmap::new(w, h).unwrap();
+            draw_into(&mut layer, fill, &fonts, &images);
+            let mut msrc = Pixmap::new(w, h).unwrap();
+            apply_mask(&mut layer, 0, 0, &mut msrc, mask, &images);
+            composite_layer(&mut want, &layer, 0, 0, 0.8, BlendMode::Normal);
+        }
+        assert!(
+            got.data() == want.data(),
+            "bounded mask differs from full page"
+        );
     }
 }
