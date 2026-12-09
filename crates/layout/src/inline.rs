@@ -739,6 +739,24 @@ fn collect_inline_box(c: &mut Collector, ib: &LayoutBox) {
     edge(c, right, false);
 }
 
+/// E94-M2: the nearest element (the run's own or an ancestor) with its own
+/// `text-decoration-line` among those drawing on a run styled by `r`; `None`
+/// when the run is not decorated.
+fn decorating_box(r: &BoxStyleRef, styled: &StyledTree, doc: &Document) -> Option<NodeId> {
+    let mut node = Some(r.node());
+    while let Some(id) = node {
+        let st = styled.get(id)?;
+        if st.decorations_in_effect().is_none() {
+            return None;
+        }
+        if !st.text_decoration_line.is_none() {
+            return Some(id);
+        }
+        node = doc.parent(id);
+    }
+    None
+}
+
 /// E88-M3: the decorated inline boxes (indices into `decos`, outermost first)
 /// holding a line fragment styled by `r`: its own box, then its ancestors'.
 // shortcut: found through DOM ancestors, so slotted content is outside its
@@ -2860,6 +2878,30 @@ pub(crate) fn layout_inline(
             let ell_w = m.measure("\u{2026}", &q);
             let limit_x = origin.x + avail - ell_w;
             clamp_ellipsize(&mut lb.children, limit_x, &q, m);
+        }
+    }
+
+    // E94-M2: a text decoration spans the space between two adjacent runs of
+    // the same decorating box (CSS Text Decoration §2) — not the line's
+    // trailing space nor across an atomic inline (only `TextRun` neighbours).
+    // shortcut: a space inside the box before a run outside it (`<u>a </u>b`)
+    // or between two inner decorating boxes (`<p underline><a>x</a> <a>y`) is
+    // not covered; track the space's owner when a page needs it.
+    if !vertical {
+        for lb in &mut line_boxes {
+            let mut prev: Option<NodeId> = None;
+            for i in 0..lb.children.len() {
+                let k = &lb.children[i];
+                let cur = (k.kind == BoxKind::TextRun)
+                    .then(|| decorating_box(&k.style, styled, doc))
+                    .flatten();
+                if cur.is_some() && cur == prev {
+                    let a = lb.children[i - 1].dimensions.content;
+                    let gap = lb.children[i].dimensions.content.x - (a.x + a.width);
+                    lb.children[i - 1].deco_trail = gap.max(0.0);
+                }
+                prev = cur;
+            }
         }
     }
 

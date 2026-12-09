@@ -6551,41 +6551,47 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
     if deco.is_none() {
         return;
     }
-    // E41-M2: explicit thickness overrides the derived default (auto = None).
-    let thickness = style
-        .text_decoration_thickness
-        .unwrap_or((style.font_size / 16.0).max(1.0));
-    // E41-M1: decoration color defaults to the element's text color.
-    let color = style.text_decoration_color.unwrap_or(style.color);
-    let deco_style = style.text_decoration_style;
+    // E41-M1/M2: own lines take the element's color / style / thickness;
+    // E94-M2: a propagated one its decorating box's.
+    let own = style.own_decoration();
+    let propagated = style.text_decoration_propagated;
+    // E94-M2: up to the next run of the same decorating box (layout).
+    let width = c.width + b.deco_trail;
     let baseline = c.y + lm.ascent;
-    let mut line = |y: f32| {
+    let mut line = |which: TextDecorationLine, y: f32| {
+        if !deco.contains(which) {
+            return;
+        }
+        let p = if own.line.contains(which) {
+            own
+        } else {
+            propagated
+        };
         // E41-M1: `Solid` keeps the single-rect path (byte-identical to the
         // pre-E41 output when the color also defaults). Other styles draw a
         // variant of the line; gate them so the common case is unchanged.
-        match deco_style {
+        match p.style {
             TextDecorationStyle::Solid => out.push(fill(
                 Rect {
                     x: c.x,
                     y,
-                    width: c.width,
-                    height: thickness,
+                    width,
+                    height: p.thickness,
                 },
-                color,
+                p.color,
             )),
-            _ => draw_decoration_styled(out, c.x, y, c.width, thickness, color, deco_style),
+            _ => draw_decoration_styled(out, c.x, y, width, p.thickness, p.color, p.style),
         }
     };
-    if deco.contains(TextDecorationLine::UNDERLINE) {
-        // E41-M2: text-underline-offset moves the underline down (default 0).
-        line(baseline + 1.0 + style.text_underline_offset); // just below baseline
-    }
-    if deco.contains(TextDecorationLine::LINE_THROUGH) {
-        line(baseline - lm.ascent * 0.3); // ~middle / x-height
-    }
-    if deco.contains(TextDecorationLine::OVERLINE) {
-        line(c.y); // top of the content box
-    }
+    // E41-M2: text-underline-offset moves the underline down (default 0).
+    // shortcut: offset and line positions come from the text's own style, not
+    // the decorating box's; use the box's when a page mixes font sizes.
+    line(
+        TextDecorationLine::UNDERLINE,
+        baseline + 1.0 + style.text_underline_offset, // just below baseline
+    );
+    line(TextDecorationLine::LINE_THROUGH, baseline - lm.ascent * 0.3); // ~middle / x-height
+    line(TextDecorationLine::OVERLINE, c.y); // top of the content box
 }
 
 /// E41-M3: draw a `text-emphasis` mark centered over (or under) each non-space
@@ -14435,5 +14441,153 @@ mod e93_tests {
             .filter(|c| matches!(c, PaintCmd::BoxShadow { .. }))
             .count();
         assert_eq!((fills, shadows), (1, 1), "{cmds:?}");
+    }
+}
+
+#[cfg(test)]
+mod e94_tests {
+    use super::*;
+    use crate::font::FontMeasurer;
+    use starfish_css::parse_stylesheet;
+    use starfish_html::parse;
+    use starfish_layout::layout;
+    use starfish_net::{LocalLoader, Url};
+    use starfish_style::style_tree;
+
+    fn list(html: &str, width: f32) -> Vec<PaintCmd> {
+        let doc = parse(html);
+        let styled = style_tree(&doc, &[parse_stylesheet("body{margin:0;font-size:20px}")]);
+        let fonts = FontDb::load().unwrap();
+        let images = ImageStore::new(Url::parse("file:///").unwrap(), &LocalLoader);
+        let root = layout(&doc, &styled, width, &FontMeasurer(&fonts), &images);
+        build_display_list(&root, &styled, &fonts, &images, &doc)
+    }
+
+    /// (x, right edge, color) of each decoration rect, grouped by y.
+    fn lines(cmds: &[PaintCmd]) -> Vec<(f32, Vec<(f32, f32, Rgba)>)> {
+        let mut out: Vec<(f32, Vec<(f32, f32, Rgba)>)> = Vec::new();
+        for c in cmds {
+            if let PaintCmd::FillRect { rect, color, .. } = c {
+                match out.iter_mut().find(|(y, _)| *y == rect.y) {
+                    Some((_, v)) => v.push((rect.x, rect.x + rect.width, *color)),
+                    None => out.push((rect.y, vec![(rect.x, rect.x + rect.width, *color)])),
+                }
+            }
+        }
+        out
+    }
+
+    fn glyph_right(cmds: &[PaintCmd], fonts: &FontDb, t: &str) -> (f32, f32) {
+        cmds.iter()
+            .find_map(|c| match c {
+                PaintCmd::GlyphRun {
+                    origin,
+                    text,
+                    family,
+                    font_size,
+                    weight,
+                    style,
+                    ..
+                } if text == t => {
+                    let q = FontQuery {
+                        family,
+                        style: *style,
+                        weight: *weight,
+                        size: *font_size,
+                        letter_spacing: 0.0,
+                        word_spacing: 0.0,
+                        features: &[],
+                        kerning: FontKerning::Auto,
+                        variations: &[],
+                    };
+                    Some((origin.0, origin.0 + fonts.advance_width(t, &q)))
+                }
+                _ => None,
+            })
+            .unwrap()
+    }
+
+    #[test]
+    fn link_underline_is_continuous_across_spaces() {
+        let cmds = list("<p><a href=#>one two three</a></p>", 800.0);
+        let ls = lines(&cmds);
+        assert_eq!(ls.len(), 1, "{ls:?}");
+        let mut segs = ls[0].1.clone();
+        segs.sort_by(|a, b| a.0.total_cmp(&b.0));
+        assert_eq!(segs.len(), 3);
+        // Each segment ends where the next begins: no gap at the spaces.
+        for w in segs.windows(2) {
+            assert!((w[0].1 - w[1].0).abs() < 0.01, "gap: {segs:?}");
+        }
+    }
+
+    #[test]
+    fn wrapped_link_underline_stops_at_each_line_end() {
+        // A narrow viewport wraps the link onto several lines.
+        let fonts = FontDb::load().unwrap();
+        let cmds = list("<p><a href=#>one two three four five six</a></p>", 90.0);
+        let ls = lines(&cmds);
+        assert!(ls.len() >= 2, "wraps: {ls:?}");
+        for (_, segs) in &ls {
+            let mut segs = segs.clone();
+            segs.sort_by(|a, b| a.0.total_cmp(&b.0));
+            for w in segs.windows(2) {
+                assert!((w[0].1 - w[1].0).abs() < 0.01, "gap: {segs:?}");
+            }
+        }
+        // No underline under a line's trailing space: the last run of every
+        // line ends at its glyphs' right edge.
+        let runs: Vec<&str> = cmds
+            .iter()
+            .filter_map(|c| match c {
+                PaintCmd::GlyphRun { text, .. } => Some(text.as_str()),
+                _ => None,
+            })
+            .collect();
+        let ends: Vec<f32> = ls
+            .iter()
+            .map(|(_, s)| s.iter().map(|s| s.1).fold(f32::MIN, f32::max))
+            .collect();
+        for end in ends {
+            assert!(
+                runs.iter()
+                    .any(|t| (glyph_right(&cmds, &fonts, t).1 - end).abs() < 0.01),
+                "line end {end} is not a word's right edge"
+            );
+        }
+    }
+
+    #[test]
+    fn separate_links_are_not_joined() {
+        let cmds = list("<p><a href=#>one</a> <a href=#>two</a></p>", 800.0);
+        let ls = lines(&cmds);
+        let mut segs = ls[0].1.clone();
+        segs.sort_by(|a, b| a.0.total_cmp(&b.0));
+        assert_eq!(segs.len(), 2);
+        assert!(
+            segs[1].0 - segs[0].1 > 1.0,
+            "the space stays bare: {segs:?}"
+        );
+    }
+
+    #[test]
+    fn propagated_underline_uses_decorating_box_color() {
+        let cmds = list(
+            "<p style='text-decoration:underline;color:#000'><span style='color:red'>x</span></p>",
+            800.0,
+        );
+        let ls = lines(&cmds);
+        assert_eq!(ls.len(), 1, "{ls:?}");
+        let black = Rgba {
+            r: 0,
+            g: 0,
+            b: 0,
+            a: 255,
+        };
+        assert_eq!(ls[0].1[0].2, black, "black underline under red text");
+        let red_glyph = cmds.iter().any(
+            |c| matches!(c, PaintCmd::GlyphRun { text, color, .. } if text == "x" && color.r == 255),
+        );
+        assert!(red_glyph);
     }
 }

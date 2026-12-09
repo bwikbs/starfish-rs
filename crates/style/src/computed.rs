@@ -744,6 +744,26 @@ impl TextDecorationLine {
     }
 }
 
+/// E94-M2: decoration lines with the color / style / thickness (px, `auto`
+/// resolved) they are drawn in — a box's own (`own_decoration`) or the set it
+/// inherits from its decorating ancestors (`text_decoration_propagated`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DecorationPaint {
+    pub line: TextDecorationLine,
+    pub color: Rgba,
+    pub style: TextDecorationStyle,
+    pub thickness: f32,
+}
+
+impl DecorationPaint {
+    pub const NONE: DecorationPaint = DecorationPaint {
+        line: TextDecorationLine::NONE,
+        color: BLACK,
+        style: TextDecorationStyle::Solid,
+        thickness: 1.0,
+    };
+}
+
 /// `text-emphasis-style` (E41-M3). A mark drawn over/under each base character.
 /// `filled` = solid fill, else a stroked/open outline. INHERITED per spec.
 #[derive(Debug, Clone, PartialEq)]
@@ -1899,7 +1919,11 @@ pub struct ComputedStyle {
     pub text_decoration_line: TextDecorationLine,
     /// E93-M4: decoration lines propagated from decorating ancestors (CSS Text
     /// Decoration §3) — not a property; see `decorations_in_effect`.
-    pub text_decoration_propagated: TextDecorationLine,
+    /// E94-M2: with the nearest decorating ancestor's color / style / thickness.
+    // shortcut: one set of values for all propagated lines, so `<p underline>
+    // <span overline>` draws both in the span's; keep one entry per decorating
+    // box when a page needs it.
+    pub text_decoration_propagated: DecorationPaint,
     /// `text-decoration-color` (E41-M1). `None` = use the element's `color`.
     pub text_decoration_color: Option<Rgba>,
     /// `text-decoration-style` (E41-M1). NOT inherited; initial `Solid`.
@@ -2122,8 +2146,6 @@ impl ComputedStyle {
     /// E93-M4: the decoration lines drawn on this element's own text: its
     /// `text-decoration-line` plus those propagated from its ancestors, which
     /// stop at out-of-flow boxes and atomic inlines (CSS Text Decoration §3).
-    // shortcut: a propagated line takes this element's color / style /
-    // thickness, not the decorating box's; carry them when a page needs it.
     pub fn decorations_in_effect(&self) -> TextDecorationLine {
         let blocked = self.float != Float::None
             || matches!(self.position, Position::Absolute | Position::Fixed)
@@ -2137,7 +2159,21 @@ impl ComputedStyle {
         if blocked {
             self.text_decoration_line
         } else {
-            TextDecorationLine(self.text_decoration_line.0 | self.text_decoration_propagated.0)
+            TextDecorationLine(self.text_decoration_line.0 | self.text_decoration_propagated.line.0)
+        }
+    }
+
+    /// E94-M2: this element's own decoration lines and the values they are
+    /// drawn in (E41-M1/M2: color defaults to `color`, thickness `auto` to
+    /// `font_size / 16`, at least 1px).
+    pub fn own_decoration(&self) -> DecorationPaint {
+        DecorationPaint {
+            line: self.text_decoration_line,
+            color: self.text_decoration_color.unwrap_or(self.color),
+            style: self.text_decoration_style,
+            thickness: self
+                .text_decoration_thickness
+                .unwrap_or((self.font_size / 16.0).max(1.0)),
         }
     }
 
@@ -2331,7 +2367,7 @@ impl ComputedStyle {
             hanging_punctuation_first: false, // E56-M3
             text_wrap: TextWrap::Wrap,        // E56-M3
             text_decoration_line: TextDecorationLine::NONE,
-            text_decoration_propagated: TextDecorationLine::NONE,
+            text_decoration_propagated: DecorationPaint::NONE,
             text_decoration_color: None, // E41-M1: default = element's `color`
             text_decoration_style: TextDecorationStyle::Solid, // E41-M1
             text_decoration_thickness: None, // E41-M2: auto = derived default
@@ -2471,7 +2507,17 @@ impl ComputedStyle {
         // E93-M4: but the decorations in effect propagate to the children (not
         // from a hidden box: they are its own, unpainted, E83-M3).
         if self.visibility == Visibility::Visible {
-            child.text_decoration_propagated = self.decorations_in_effect();
+            // E94-M2: drawn in the nearest decorating box's values.
+            let own = self.own_decoration();
+            let from = if own.line.is_none() {
+                self.text_decoration_propagated
+            } else {
+                own
+            };
+            child.text_decoration_propagated = DecorationPaint {
+                line: self.decorations_in_effect(),
+                ..from
+            };
         }
         child.text_emphasis = self.text_emphasis.clone();
         child.text_emphasis_color = self.text_emphasis_color;

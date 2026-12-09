@@ -154,6 +154,10 @@ pub struct LayoutBox {
     /// §10.5), set by the box laying it out; `None` = indefinite (percentage
     /// heights act as `auto`).
     pub cb_height: Option<f32>,
+    /// E94-M2: a `TextRun`'s text decorations also cover this much past its
+    /// content box: the gap to the next run of the same decorating box on its
+    /// line (CSS Text Decoration §2), set by the inline pass.
+    pub deco_trail: f32,
 }
 
 impl LayoutBox {
@@ -170,6 +174,7 @@ impl LayoutBox {
             split_edges: (false, false),
             oof_on_line: false, // E91-M3
             cb_height: None,    // E92-M2
+            deco_trail: 0.0,    // E94-M2
         }
     }
 
