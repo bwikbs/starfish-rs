@@ -15,7 +15,7 @@ use crate::properties::{
     apply_declaration, border_sides, border_width_mut, copy_property, css_wide_keyword,
     resolve_content, substitute_attr_decl, EmContext,
 };
-use crate::rule_index::{RuleIndex, RuleMatch};
+use crate::rule_index::{AncestorMemo, RuleIndex, RuleMatch};
 
 /// The query-container context for one element's cascade (E25-M1): the global
 /// list of `@container` blocks plus this element's nearest container size/name.
@@ -340,6 +340,8 @@ pub(crate) struct CascadeCache {
     /// E91-M4: candidate-rule index over the same sheets (shared with the
     /// pseudo-element cascades via `Rc`).
     pub(crate) index: Rc<RuleIndex>,
+    /// E93-M3: this call's ancestor-feature memo (shared with the pseudos).
+    pub(crate) anc: Rc<AncestorMemo>,
 }
 
 impl CascadeCache {
@@ -365,6 +367,7 @@ impl CascadeCache {
             uses_popover_open: sheets_use_popover_open(sheets),
             map: HashMap::new(),
             index: Rc::new(RuleIndex::new(sheets)),
+            anc: Rc::default(),
         }
     }
 
@@ -395,11 +398,12 @@ fn compute_matches(
     element: NodeId,
     sheets: &[(Origin, Vec<(&Rule, u32)>)],
     index: &RuleIndex,
+    anc: &AncestorMemo,
 ) -> Vec<RuleMatch> {
     #[cfg(test)]
     CASCADE_MATCH_CALLS.with(|c| c.set(c.get() + 1));
 
-    index.matches(doc, element, sheets, None)
+    index.matches(doc, element, sheets, None, anc)
 }
 
 /// Record one custom-property declaration in `map`. A CSS-wide keyword (E84-M3)
@@ -519,12 +523,24 @@ pub(crate) fn cascade(
         if let Some(hit) = cache.map.get(&key) {
             hit.clone()
         } else {
-            let v = Rc::new(compute_matches(doc, element, sheets, &cache.index));
+            let v = Rc::new(compute_matches(
+                doc,
+                element,
+                sheets,
+                &cache.index,
+                &cache.anc,
+            ));
             cache.map.insert(key, v.clone());
             v
         }
     } else {
-        Rc::new(compute_matches(doc, element, sheets, &cache.index))
+        Rc::new(compute_matches(
+            doc,
+            element,
+            sheets,
+            &cache.index,
+            &cache.anc,
+        ))
     };
 
     let mut matched: Vec<MatchedDecl> = Vec::new();
@@ -802,6 +818,8 @@ pub(crate) fn cascade_pseudo(
     sheets: &[(Origin, Vec<(&Rule, u32)>)],
     // E91-M4: the index over `sheets` (the scope's `CascadeCache::index`).
     index: &RuleIndex,
+    // E93-M3: the scope's `CascadeCache::anc`.
+    anc: &AncestorMemo,
     ctx: EmContext<'_>,
     counters: &mut crate::counters::CounterState,
     // E53-M3: boxed return so the large `(ComputedStyle, String)` result lives on
@@ -811,7 +829,7 @@ pub(crate) fn cascade_pseudo(
     let mut source_order = 0usize;
 
     // E91-M4: candidate rules from the index, in (sheet, rule) order.
-    for (si, ri, spec) in index.matches(doc, element, sheets, Some(&side)) {
+    for (si, ri, spec) in index.matches(doc, element, sheets, Some(&side), anc) {
         let (origin, rules) = &sheets[si as usize];
         let (rule, rank) = &rules[ri as usize];
         for decl in &rule.declarations {
@@ -828,6 +846,14 @@ pub(crate) fn cascade_pseudo(
     }
     if matched.is_empty() {
         return None; // no ::side rule at all → no box.
+    }
+    // E93-M3: `::before`/`::after` without a `content` declaration resolve to
+    // `Content::Normal` → no box (and no counter / quote side effect), so skip
+    // computing a style that would be dropped.
+    if matches!(side, PseudoElement::Before | PseudoElement::After)
+        && !matched.iter().any(|m| m.declaration.name == "content")
+    {
+        return None;
     }
 
     // Base = inherit from the originating element (the pseudo is its child). The
@@ -1350,5 +1376,22 @@ mod tests {
         // The optional input is :valid; despite identical other features it must
         // not pick up the cached red from `req`.
         assert_ne!(run(find("opt"), &mut cache), red);
+    }
+}
+
+#[cfg(test)]
+mod e93_tests {
+    /// E93-M3: a `::before`/`::after` rule without `content` makes no box; the
+    /// side that also matches a `content` rule still gets one.
+    #[test]
+    fn pseudo_without_content_makes_no_box() {
+        let doc = starfish_html::parse("<p>x</p><p class=c>y</p>");
+        let sheet = starfish_css::parse_stylesheet(
+            "p::before, p::after { color: red } .c::after { content: 'z' }",
+        );
+        let tree = crate::style_tree(&doc, &[sheet]);
+        assert!(tree.before.is_empty());
+        let after: Vec<&str> = tree.after.values().map(|e| e.1.as_str()).collect();
+        assert_eq!(after, ["z"]);
     }
 }

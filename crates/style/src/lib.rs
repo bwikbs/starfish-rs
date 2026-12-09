@@ -625,6 +625,7 @@ fn style_node(
         };
     // E91-M4: the scope's rule index, kept past the subtree walk for `::after`.
     let index = scope_cache.index.clone();
+    let anc = scope_cache.anc.clone(); // E93-M3
     cascade(
         doc,
         node,
@@ -683,6 +684,7 @@ fn style_node(
             &style,
             scope_sheets,
             &index,
+            &anc,
             ctx,
             counters,
         ) {
@@ -756,6 +758,7 @@ fn style_node(
         &style,
         scope_sheets,
         &index,
+        &anc,
         ctx,
         counters,
     ) {

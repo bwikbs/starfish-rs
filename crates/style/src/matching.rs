@@ -596,10 +596,15 @@ fn has_descendant(doc: &Document, el: NodeId, sel: &Selector, depth: usize) -> b
     if depth == 0 {
         return false;
     }
-    for child in element_children(doc, el) {
-        if matches(doc, child, sel) || has_descendant(doc, child, sel, depth - 1) {
+    // E93-M3: walk the child links instead of collecting `element_children`.
+    let mut cur = doc.first_child(el);
+    while let Some(child) = cur {
+        if doc.tag_name(child).is_some()
+            && (matches(doc, child, sel) || has_descendant(doc, child, sel, depth - 1))
+        {
             return true;
         }
+        cur = doc.next_sibling(child);
     }
     false
 }

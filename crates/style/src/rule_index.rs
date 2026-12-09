@@ -13,8 +13,9 @@
 //! combinators only); a candidate is rejected without walking the tree when
 //! the element's ancestors lack one. A hash collision only keeps a candidate.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
-use std::hash::{DefaultHasher, Hash, Hasher};
+use std::rc::Rc;
 
 use starfish_css::{
     Combinator, Compound, PseudoElement, Rule, Selector, SelectorPart, Specificity,
@@ -62,32 +63,38 @@ impl Buckets {
         }
     }
 
-    /// Every selector that could match `element`, sorted and deduplicated.
-    fn candidates(&self, doc: &Document, element: NodeId) -> Vec<Entry> {
-        let mut out = self.universal.clone();
-        if let Some(id) = doc.get_attribute(element, "id") {
-            out.extend(self.by_id.get(id).into_iter().flatten());
-        }
-        if !self.by_class.is_empty() {
-            let class = doc.get_attribute(element, "class").unwrap_or("");
-            for c in class.split_ascii_whitespace() {
-                out.extend(self.by_class.get(c).into_iter().flatten());
-            }
-        }
-        if let Some(tag) = doc.tag_name(element) {
-            out.extend(self.by_tag.get(tag).into_iter().flatten());
-        }
-        out.sort_unstable();
-        out.dedup(); // a repeated class (`class="a a"`) yields its bucket twice
-        out
+    /// The non-empty buckets holding every selector that could match
+    /// `element`. Each is sorted (entries are pushed in `Entry` order); a
+    /// repeated class (`class="a a"`) yields its bucket twice.
+    // E93-M3: buckets instead of one merged, sorted copy — `matches` sorts its
+    // (far fewer) matches instead.
+    fn candidates(&self, doc: &Document, element: NodeId) -> Vec<&[Entry]> {
+        let class = match self.by_class.is_empty() {
+            true => "",
+            false => doc.get_attribute(element, "class").unwrap_or(""),
+        };
+        std::iter::once(Some(&self.universal))
+            .chain([doc
+                .get_attribute(element, "id")
+                .and_then(|id| self.by_id.get(id))])
+            .chain(class.split_ascii_whitespace().map(|c| self.by_class.get(c)))
+            .chain([doc.tag_name(element).and_then(|t| self.by_tag.get(t))])
+            .flatten()
+            .filter(|v| !v.is_empty())
+            .map(Vec::as_slice)
+            .collect()
     }
 }
 
 /// Hash of one id (`b'#'`), class (`b'.'`) or tag (`b't'`) feature.
+// E93-M3: FNV-1a instead of SipHash (hashed per ancestor feature; a collision
+// only keeps a candidate).
 fn feature_hash(kind: u8, name: &str) -> u64 {
-    let mut h = DefaultHasher::new();
-    (kind, name).hash(&mut h);
-    h.finish()
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for b in std::iter::once(kind).chain(name.bytes()) {
+        h = (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3);
+    }
+    h
 }
 
 fn push_compound_features(c: &Compound, out: &mut Vec<u64>) {
@@ -119,29 +126,67 @@ fn ancestor_requirements(sel: &Selector) -> Box<[u64]> {
     out.into_boxed_slice()
 }
 
-/// The id / class / tag hashes of every element ancestor of `element` (the
-/// nodes `matching::match_from` walks for `>` and descendant), sorted.
-fn ancestor_features(doc: &Document, element: NodeId) -> Vec<u64> {
-    let mut out = Vec::new();
-    let mut cur = doc.parent(element);
-    while let Some(a) = cur {
-        if let Some(tag) = doc.tag_name(a) {
-            out.push(feature_hash(b't', tag));
-            if let Some(id) = doc.get_attribute(a, "id") {
-                out.push(feature_hash(b'#', id));
-            }
-            let class = doc.get_attribute(a, "class").unwrap_or("");
-            out.extend(
-                class
-                    .split_ascii_whitespace()
-                    .map(|c| feature_hash(b'.', c)),
-            );
+/// E93-M3: per-`style_tree`-call memo of each node's "inclusive" features —
+/// the id / class / tag hashes of it and every element ancestor (the nodes
+/// `matching::match_from` walks for `>` and descendant), sorted + deduped —
+/// built down the tree from the parent's entry, so an element's ancestor set
+/// is its parent's entry, shared by its own and its pseudos' matching.
+#[derive(Default)]
+pub(crate) struct AncestorMemo(RefCell<Vec<Option<Rc<[u64]>>>>);
+
+impl AncestorMemo {
+    /// The features of `element`'s element ancestors.
+    fn ancestors(&self, doc: &Document, element: NodeId) -> Rc<[u64]> {
+        match doc.parent(element) {
+            Some(p) => self.inclusive(doc, p),
+            None => Rc::from([]),
         }
-        cur = doc.parent(a);
     }
-    out.sort_unstable();
-    out.dedup();
-    out
+
+    fn inclusive(&self, doc: &Document, n: NodeId) -> Rc<[u64]> {
+        // Walk up to the nearest memoized node, then fill the chain back down.
+        let mut chain = Vec::new();
+        let mut base: Rc<[u64]> = Rc::from([]);
+        {
+            let memo = self.0.borrow();
+            let mut cur = Some(n);
+            while let Some(c) = cur {
+                if let Some(Some(v)) = memo.get(c.index() as usize) {
+                    base = v.clone();
+                    break;
+                }
+                chain.push(c);
+                cur = doc.parent(c);
+            }
+        }
+        let mut memo = self.0.borrow_mut();
+        for c in chain.into_iter().rev() {
+            if let Some(tag) = doc.tag_name(c) {
+                let mut v = base.to_vec();
+                let class = doc.get_attribute(c, "class").unwrap_or("");
+                let own = [feature_hash(b't', tag)]
+                    .into_iter()
+                    .chain(doc.get_attribute(c, "id").map(|id| feature_hash(b'#', id)))
+                    .chain(
+                        class
+                            .split_ascii_whitespace()
+                            .map(|c| feature_hash(b'.', c)),
+                    );
+                for h in own {
+                    if let Err(i) = v.binary_search(&h) {
+                        v.insert(i, h); // keeps `v` sorted + deduped
+                    }
+                }
+                base = v.into();
+            }
+            let i = c.index() as usize;
+            if memo.len() <= i {
+                memo.resize(i + 1, None);
+            }
+            memo[i] = Some(base.clone());
+        }
+        base
+    }
 }
 
 pub(crate) struct RuleIndex {
@@ -198,6 +243,8 @@ impl RuleIndex {
         element: NodeId,
         sheets: &[(Origin, Vec<(&Rule, u32)>)],
         pe: Option<&PseudoElement>,
+        // E93-M3: the call's ancestor-feature memo.
+        memo: &AncestorMemo,
     ) -> Vec<RuleMatch> {
         let buckets = match pe {
             None => &self.element,
@@ -207,12 +254,12 @@ impl RuleIndex {
             },
         };
         let mut out: Vec<RuleMatch> = Vec::new();
-        // shortcut: recomputed per call (element + each pseudo side), thread one per element if it shows in profiles.
-        let mut anc: Option<Vec<u64>> = None; // computed on first need
-        for (si, ri, sj, ai) in buckets.candidates(doc, element) {
+        let mut anc: Option<Rc<[u64]>> = None; // looked up on first need
+        let parts = buckets.candidates(doc, element);
+        for &(si, ri, sj, ai) in parts.iter().copied().flatten() {
             let reqs = &self.ancestor_reqs[ai as usize];
             if !reqs.is_empty() {
-                let anc = anc.get_or_insert_with(|| ancestor_features(doc, element));
+                let anc = anc.get_or_insert_with(|| memo.ancestors(doc, element));
                 if reqs.iter().any(|r| anc.binary_search(r).is_err()) {
                     continue;
                 }
@@ -221,11 +268,20 @@ impl RuleIndex {
             if !matches(doc, element, sel) {
                 continue;
             }
-            match out.last_mut() {
-                Some(last) if (last.0, last.1) == (si, ri) => last.2 = last.2.max(sel.specificity),
-                _ => out.push((si, ri, sel.specificity)),
-            }
+            out.push((si, ri, sel.specificity));
         }
+        // E93-M3: one bucket is already in (sheet, rule) order; several are
+        // interleaved. Then keep one entry per rule with its max specificity.
+        if parts.len() > 1 {
+            out.sort_unstable();
+        }
+        out.dedup_by(|later, kept| {
+            let same = (later.0, later.1) == (kept.0, kept.1);
+            if same {
+                kept.2 = kept.2.max(later.2);
+            }
+            same
+        });
         out
     }
 }
@@ -301,6 +357,7 @@ mod e91_tests {
             (Origin::Author, pairs(&author.rules)),
         ];
         let index = RuleIndex::new(&sheets);
+        let memo = AncestorMemo::default();
         let sides = [
             None,
             Some(PseudoElement::Before),
@@ -314,7 +371,7 @@ mod e91_tests {
             for pe in &sides {
                 let want = full_scan(&doc, el, &sheets, pe.as_ref());
                 nonempty += usize::from(!want.is_empty());
-                assert_eq!(index.matches(&doc, el, &sheets, pe.as_ref()), want);
+                assert_eq!(index.matches(&doc, el, &sheets, pe.as_ref(), &memo), want);
             }
         }
         assert!(nonempty > 20, "the sheet should actually match things");
