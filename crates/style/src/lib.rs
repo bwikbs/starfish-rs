@@ -14,6 +14,7 @@ mod interpolate;
 mod matching;
 mod media;
 mod properties;
+mod rule_index; // E91-M4
 mod supports;
 mod ua;
 
@@ -621,6 +622,8 @@ fn style_node(
             ),
             None => (sheets, cache),
         };
+    // E91-M4: the scope's rule index, kept past the subtree walk for `::after`.
+    let index = scope_cache.index.clone();
     cascade(
         doc,
         node,
@@ -672,9 +675,16 @@ fn style_node(
         PseudoElement::FirstLetter,
     ] {
         // E33-M3: pseudo-elements cascade in the node's own scope sheets.
-        if let Some(entry) =
-            cascade_pseudo(doc, node, side.clone(), &style, scope_sheets, ctx, counters)
-        {
+        if let Some(entry) = cascade_pseudo(
+            doc,
+            node,
+            side.clone(),
+            &style,
+            scope_sheets,
+            &index,
+            ctx,
+            counters,
+        ) {
             match side {
                 PseudoElement::Before => tree.before.insert(node, entry),
                 PseudoElement::Marker => tree.marker.insert(node, entry),
@@ -744,6 +754,7 @@ fn style_node(
         PseudoElement::After,
         &style,
         scope_sheets,
+        &index,
         ctx,
         counters,
     ) {

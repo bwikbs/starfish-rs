@@ -15,6 +15,7 @@ use crate::properties::{
     apply_declaration, border_sides, border_width_mut, copy_property, css_wide_keyword,
     resolve_content, substitute_attr_decl, EmContext,
 };
+use crate::rule_index::{RuleIndex, RuleMatch};
 
 /// The query-container context for one element's cascade (E25-M1): the global
 /// list of `@container` blocks plus this element's nearest container size/name.
@@ -335,7 +336,10 @@ pub(crate) struct CascadeCache {
     attr_names: Vec<String>,
     /// E36-M3: whether any sheet references `:popover-open` (gates the key flag).
     uses_popover_open: bool,
-    map: HashMap<ElementKey, Rc<Vec<Option<Specificity>>>>,
+    map: HashMap<ElementKey, Rc<Vec<RuleMatch>>>,
+    /// E91-M4: candidate-rule index over the same sheets (shared with the
+    /// pseudo-element cascades via `Rc`).
+    pub(crate) index: Rc<RuleIndex>,
 }
 
 impl CascadeCache {
@@ -360,6 +364,7 @@ impl CascadeCache {
             attr_names,
             uses_popover_open: sheets_use_popover_open(sheets),
             map: HashMap::new(),
+            index: Rc::new(RuleIndex::new(sheets)),
         }
     }
 
@@ -379,39 +384,22 @@ impl CascadeCache {
     }
 }
 
-/// The per-element match loop, factored out so its result can be memoized. For
-/// each (sheet, rule) in fixed precedence order, returns that rule's max
-/// matching specificity, or `None` if no selector matched. Pseudo-element
-/// selectors are skipped (cascaded separately by `cascade_pseudo`).
+/// The per-element match loop, factored out so its result can be memoized.
+/// Returns the matching rules in fixed (sheet, rule) precedence order, each
+/// with its max matching specificity. Pseudo-element selectors are skipped
+/// (cascaded separately by `cascade_pseudo`).
+// E91-M4: only the index's candidate selectors are tested, and the result is
+// sparse (matched rules only) instead of one `Option` per rule.
 fn compute_matches(
     doc: &Document,
     element: NodeId,
     sheets: &[(Origin, Vec<(&Rule, u32)>)],
-) -> Vec<Option<Specificity>> {
+    index: &RuleIndex,
+) -> Vec<RuleMatch> {
     #[cfg(test)]
     CASCADE_MATCH_CALLS.with(|c| c.set(c.get() + 1));
 
-    let mut per_rule = Vec::new();
-    for (_, rules) in sheets {
-        for (rule, _) in rules {
-            // Max specificity among this rule's matching selectors.
-            let mut best: Option<Specificity> = None;
-            for sel in &rule.selectors {
-                // A pseudo-element selector (`div::before`) applies to the
-                // pseudo, not the element — those declarations are cascaded
-                // separately by `cascade_pseudo`. Skip them here so they don't
-                // leak onto the originating element.
-                if sel.pseudo_element().is_none() && matches(doc, element, sel) {
-                    best = Some(match best {
-                        Some(b) => b.max(sel.specificity),
-                        None => sel.specificity,
-                    });
-                }
-            }
-            per_rule.push(best);
-        }
-    }
-    per_rule
+    index.matches(doc, element, sheets, None)
 }
 
 /// Record one custom-property declaration in `map`. A CSS-wide keyword (E84-M3)
@@ -531,12 +519,12 @@ pub(crate) fn cascade(
         if let Some(hit) = cache.map.get(&key) {
             hit.clone()
         } else {
-            let v = Rc::new(compute_matches(doc, element, sheets));
+            let v = Rc::new(compute_matches(doc, element, sheets, &cache.index));
             cache.map.insert(key, v.clone());
             v
         }
     } else {
-        Rc::new(compute_matches(doc, element, sheets))
+        Rc::new(compute_matches(doc, element, sheets, &cache.index))
     };
 
     let mut matched: Vec<MatchedDecl> = Vec::new();
@@ -562,26 +550,22 @@ pub(crate) fn cascade(
         }
     }
 
-    // Rebuild the `MatchedDecl` list from `per_rule` zipped with the rules in
-    // the SAME order `compute_matches` used, preserving the per-rule
+    // Rebuild the `MatchedDecl` list from `per_rule` (matched rules in the SAME
+    // (sheet, rule) order the full scan walked), preserving the per-rule
     // source_order increments so the downstream sort tiebreak is identical.
-    let mut rule_idx = 0usize;
-    for (origin, rules) in sheets {
-        for (rule, rank) in rules {
-            let spec = per_rule[rule_idx];
-            rule_idx += 1;
-            let Some(spec) = spec else { continue };
-            for decl in &rule.declarations {
-                matched.push(MatchedDecl {
-                    origin: *origin,
-                    inline: false,
-                    layer: *rank,
-                    specificity: spec,
-                    source_order,
-                    declaration: decl,
-                });
-                source_order += 1;
-            }
+    for &(si, ri, spec) in per_rule.iter() {
+        let (origin, rules) = &sheets[si as usize];
+        let (rule, rank) = &rules[ri as usize];
+        for decl in &rule.declarations {
+            matched.push(MatchedDecl {
+                origin: *origin,
+                inline: false,
+                layer: *rank,
+                specificity: spec,
+                source_order,
+                declaration: decl,
+            });
+            source_order += 1;
         }
     }
 
@@ -816,6 +800,8 @@ pub(crate) fn cascade_pseudo(
     side: PseudoElement,
     element_style: &ComputedStyle,
     sheets: &[(Origin, Vec<(&Rule, u32)>)],
+    // E91-M4: the index over `sheets` (the scope's `CascadeCache::index`).
+    index: &RuleIndex,
     ctx: EmContext<'_>,
     counters: &mut crate::counters::CounterState,
     // E53-M3: boxed return so the large `(ComputedStyle, String)` result lives on
@@ -824,29 +810,20 @@ pub(crate) fn cascade_pseudo(
     let mut matched: Vec<MatchedDecl> = Vec::new();
     let mut source_order = 0usize;
 
-    for (origin, rules) in sheets {
-        for (rule, rank) in rules {
-            let mut best: Option<Specificity> = None;
-            for sel in &rule.selectors {
-                if sel.pseudo_element() == Some(&side) && matches(doc, element, sel) {
-                    best = Some(match best {
-                        Some(b) => b.max(sel.specificity),
-                        None => sel.specificity,
-                    });
-                }
-            }
-            let Some(spec) = best else { continue };
-            for decl in &rule.declarations {
-                matched.push(MatchedDecl {
-                    origin: *origin,
-                    inline: false,
-                    layer: *rank,
-                    specificity: spec,
-                    source_order,
-                    declaration: decl,
-                });
-                source_order += 1;
-            }
+    // E91-M4: candidate rules from the index, in (sheet, rule) order.
+    for (si, ri, spec) in index.matches(doc, element, sheets, Some(&side)) {
+        let (origin, rules) = &sheets[si as usize];
+        let (rule, rank) = &rules[ri as usize];
+        for decl in &rule.declarations {
+            matched.push(MatchedDecl {
+                origin: *origin,
+                inline: false,
+                layer: *rank,
+                specificity: spec,
+                source_order,
+                declaration: decl,
+            });
+            source_order += 1;
         }
     }
     if matched.is_empty() {
