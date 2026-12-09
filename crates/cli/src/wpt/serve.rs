@@ -23,6 +23,8 @@ pub struct WptServer {
     child: Child,
     /// Alias files and the server log.
     dir: PathBuf,
+    /// The main HTTP port.
+    http: u16,
 }
 
 impl WptServer {
@@ -84,7 +86,7 @@ impl WptServer {
                 .spawn()
                 .map_err(|e| format!("python3 wpt serve: {e}"))?
         };
-        let mut server = WptServer { child, dir };
+        let mut server = WptServer { child, dir, http };
         let start = Instant::now();
         loop {
             if let Ok(Some(st)) = server.child.try_wait() {
@@ -118,6 +120,12 @@ impl Drop for WptServer {
             .stderr(Stdio::null())
             .status();
         let _ = self.child.wait();
+        // The per-port servers exit after the parent: wait (bounded) until the
+        // port is free, so the next list's server can start on it.
+        let start = Instant::now();
+        while port_open(self.http) && start.elapsed() < Duration::from_secs(30) {
+            std::thread::sleep(Duration::from_millis(100));
+        }
         let _ = std::fs::remove_dir_all(&self.dir);
     }
 }
