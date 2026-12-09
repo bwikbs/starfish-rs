@@ -102,6 +102,53 @@ fn layout_block_at_width(
     floats: &mut FloatContext,
     cache: &LayoutCache,
 ) {
+    layout_block_sized(
+        b, containing, fit, None, styled, doc, m, images, floats, cache,
+    );
+}
+
+/// E91-M2: `layout_block` at a used content width `w` (a flex item's used
+/// size): the content width is `w` with no `min-width` / `max-width`, while
+/// margins and padding still resolve against `containing`.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn layout_block_at_used_width(
+    b: &mut LayoutBox,
+    containing: Dimensions,
+    w: f32,
+    styled: &StyledTree,
+    doc: &Document,
+    m: &dyn TextMeasurer,
+    images: &dyn ImageSource,
+    floats: &mut FloatContext,
+    cache: &LayoutCache,
+) {
+    layout_block_sized(
+        b,
+        containing,
+        None,
+        Some(w),
+        styled,
+        doc,
+        m,
+        images,
+        floats,
+        cache,
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+fn layout_block_sized(
+    b: &mut LayoutBox,
+    containing: Dimensions,
+    fit: Option<f32>,
+    used_w: Option<f32>,
+    styled: &StyledTree,
+    doc: &Document,
+    m: &dyn TextMeasurer,
+    images: &dyn ImageSource,
+    floats: &mut FloatContext,
+    cache: &LayoutCache,
+) {
     let mut style = style_of(styled, b);
     // E88-M5: a block-level replaced box keeps its replaced used size as a fixed
     // content width / height; the block rules then place it (auto margins
@@ -116,6 +163,23 @@ fn layout_block_at_width(
         style.max_width = Length::Auto;
         style.min_height = Length::Auto;
         style.max_height = Length::Auto;
+    }
+    if let Some(w) = used_w {
+        // `box-sizing` stays (it also governs the height), so a border-box
+        // width folds the horizontal padding + border back in.
+        let pb_h = match style.box_sizing {
+            BoxSizing::ContentBox => 0.0,
+            BoxSizing::BorderBox => {
+                let cbw = containing.content.width;
+                resolve_or_zero(&style.padding_left, cbw)
+                    + resolve_or_zero(&style.padding_right, cbw)
+                    + style.border_left_width
+                    + style.border_right_width
+            }
+        };
+        style.width = Length::Px(w + pb_h);
+        style.min_width = Length::Auto;
+        style.max_width = Length::Auto;
     }
     calculate_block_width(b, &style, containing, fit);
     if b.replaced_block {

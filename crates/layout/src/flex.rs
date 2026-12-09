@@ -7,12 +7,16 @@
 //! them with absolute coordinates via `translate_box`, and returns the
 //! container's content-box height.
 
-use starfish_dom::Document;
+use starfish_dom::{Document, NodeId};
 use starfish_style::{
-    AlignItems, AlignSelf, ComputedStyle, FlexWrap, JustifyContent, Length, Overflow, StyledTree,
+    AlignItems, AlignSelf, ComputedStyle, Display, FlexWrap, JustifyContent, Length, Overflow,
+    StyledTree,
 };
 
-use crate::block::{clamp_size, content_from_specified, layout_block, resolve, resolve_or_zero};
+use crate::block::{
+    clamp_size, content_from_specified, layout_block, layout_block_at_used_width, resolve,
+    resolve_or_zero,
+};
 use crate::boxtree::{is_normal_flow, style_of, BoxStyleRef, LayoutBox};
 use crate::cache::{LayoutCache, MeasureKind};
 use crate::dimensions::{Dimensions, Rect};
@@ -101,7 +105,18 @@ pub(crate) fn layout_flex(
     let content_y = b.dimensions.content.y;
     let content_w = b.dimensions.content.width; // definite (block width algo)
                                                 // Definite container height, if any (explicit `height`).
-    let explicit_h = resolve(&self_style.height, containing.content.height);
+    let explicit_h = match (&self_style.height, &b.style) {
+        // E91-M2: a percentage height resolves against the parent's definite
+        // height (`containing.content.height` is the parent's y-cursor here),
+        // else acts as `auto`.
+        (Length::Px(v), _) => Some(*v),
+        (Length::Auto, _) => None,
+        (h, BoxStyleRef::Node(id)) if is_normal_flow(self_style) => doc
+            .parent(*id)
+            .and_then(|p| definite_height(p, styled, doc))
+            .and_then(|ph| resolve(h, ph)),
+        (h, _) => resolve(h, containing.content.height),
+    };
 
     let (main_size, cross_size_def): (f32, Option<f32>) = if axis.row {
         (content_w, explicit_h)
@@ -477,6 +492,58 @@ fn main_bp(s: &ComputedStyle, axis: &Axis, cbw: f32) -> f32 {
     }
 }
 
+/// E91-M2: the definite content height of `node`'s box, which a child's
+/// percentage height resolves against (CSS 2.1 §10.5): a px `height`, a
+/// percentage of a definite parent height, or (Flexbox §9.8 rule 1) the
+/// stretched cross size of an auto-height item of a definite-height
+/// single-line row flex container.
+// shortcut: read from styles, not layout — the root / viewport, grid areas,
+// table cells, min/max-height and percentage padding / margins are not
+// followed, and only flex containers resolve a percentage height against it
+// (blocks treat it as auto); upgrade when layout threads definite
+// containing-block heights.
+fn definite_height(node: NodeId, styled: &StyledTree, doc: &Document) -> Option<f32> {
+    let s = styled.get(node)?;
+    if !matches!(
+        s.display,
+        Display::Block
+            | Display::InlineBlock
+            | Display::FlowRoot
+            | Display::Flex
+            | Display::InlineFlex
+    ) {
+        return None;
+    }
+    let pb_v = s.border_top_width
+        + s.border_bottom_width
+        + resolve_or_zero(&s.padding_top, 0.0)
+        + resolve_or_zero(&s.padding_bottom, 0.0);
+    let spec = match &s.height {
+        Length::Px(v) => *v,
+        Length::Auto => {
+            let p = doc.parent(node)?;
+            let ps = styled.get(p)?;
+            let stretched = match s.align_self {
+                AlignSelf::Auto => ps.align_items == AlignItems::Stretch,
+                a => a == AlignSelf::Stretch,
+            };
+            if !(matches!(ps.display, Display::Flex | Display::InlineFlex)
+                && ps.flex_direction.is_row()
+                && ps.flex_wrap == FlexWrap::Nowrap
+                && stretched
+                && is_normal_flow(s))
+            {
+                return None;
+            }
+            let margins_v =
+                resolve_or_zero(&s.margin_top, 0.0) + resolve_or_zero(&s.margin_bottom, 0.0);
+            return Some((definite_height(p, styled, doc)? - margins_v - pb_v).max(0.0));
+        }
+        h => resolve(h, definite_height(doc.parent(node)?, styled, doc)?)?,
+    };
+    Some(content_from_specified(spec, s.box_sizing, pb_v))
+}
+
 /// E89-M3: intrinsic content widths (min, max) of a row flex item.
 /// Uses `intrinsic::content_widths`, with a local workaround for replaced
 /// boxes (`replaced_block`), which have no children so `content_widths` would
@@ -670,26 +737,29 @@ fn layout_item(
     cache: &LayoutCache,
 ) {
     if axis.row {
-        // E89-M3: for an auto-width item, `calculate_block_width` subtracts
-        // horizontal border+padding+margins from the containing width; pass
-        // `used_main + main_bpm_margin` so inline content lays out at
-        // `used_main` instead of wrapping prematurely.
-        let layout_cbw = if matches!(s.width, Length::Auto) {
-            used_main + main_bpm_margin(s, axis, cbw)
-        } else {
-            used_main
-        };
+        // E91-M2: lay the item out at its used main size against the container
+        // (its own percentages resolve against `cbw`, its children see `used_main`).
         let cb = Dimensions {
             content: Rect {
                 x: 0.0,
                 y: 0.0,
-                width: layout_cbw,
+                width: cbw,
                 height: 0.0,
             },
             ..Dimensions::default()
         };
         let mut floats = FloatContext::default();
-        layout_block(child, cb, styled, doc, m, images, &mut floats, cache);
+        layout_block_at_used_width(
+            child,
+            cb,
+            used_main,
+            styled,
+            doc,
+            m,
+            images,
+            &mut floats,
+            cache,
+        );
         // Force the content width to the resolved main size (overrides the block
         // width algorithm's auto-fill / underflow handling) and pin margins.
         child.dimensions.content.width = used_main;
@@ -752,18 +822,29 @@ fn stretch_item(
         child.dimensions.content.height = content_cross;
     } else {
         // Horizontal stretch: re-run block layout at the new width so the item's
-        // inline content reflows.
+        // inline content reflows (E91-M2: at `content_cross`, percentages
+        // against the container).
         let cb = Dimensions {
             content: Rect {
                 x: 0.0,
                 y: 0.0,
-                width: content_cross,
+                width: cbw,
                 height: 0.0,
             },
             ..Dimensions::default()
         };
         let mut floats = FloatContext::default();
-        layout_block(child, cb, styled, doc, m, images, &mut floats, cache);
+        layout_block_at_used_width(
+            child,
+            cb,
+            content_cross,
+            styled,
+            doc,
+            m,
+            images,
+            &mut floats,
+            cache,
+        );
         child.dimensions.content.width = content_cross;
         child.dimensions.content.height = used_main;
         child.dimensions.margin.left = resolve_or_zero(&s.margin_left, cbw);
@@ -1180,5 +1261,115 @@ mod e90_tests {
         assert_eq!(r[0].height, 100.0);
         assert_eq!((r[1].y, r[1].height), (0.0, 50.0));
         assert_eq!((r[2].y, r[2].height), (50.0, 50.0));
+    }
+}
+
+#[cfg(test)]
+mod e91_tests {
+    use crate::boxtree::{BoxKind, BoxStyleRef, LayoutBox};
+    use crate::dimensions::Dimensions;
+    use crate::measure::{NoImages, TextMeasurer};
+    use crate::{layout, FontQuery};
+    use starfish_css::parse_stylesheet;
+    use starfish_dom::{Document, NodeId};
+    use starfish_html::parse;
+    use starfish_style::style_tree;
+
+    /// 10 px per character.
+    struct Fixed;
+    impl TextMeasurer for Fixed {
+        fn measure(&self, text: &str, _font: &FontQuery) -> f32 {
+            text.chars().count() as f32 * 10.0
+        }
+    }
+
+    fn find_id(doc: &Document, target: &str) -> NodeId {
+        let mut stack = vec![doc.root()];
+        while let Some(n) = stack.pop() {
+            if doc.get_attribute(n, "id") == Some(target) {
+                return n;
+            }
+            stack.extend(doc.children(n));
+        }
+        panic!("id={target:?} not found");
+    }
+
+    fn box_for(b: &LayoutBox, id: NodeId) -> Option<&LayoutBox> {
+        if b.style == BoxStyleRef::Node(id) && b.kind != BoxKind::LineBox {
+            return Some(b);
+        }
+        b.children.iter().find_map(|c| box_for(c, id))
+    }
+
+    /// Lay out `html` at width 800 (20 px lines, no margins) and return the
+    /// box dimensions of the elements with the given ids.
+    fn dims(html: &str, ids: &[&str]) -> Vec<Dimensions> {
+        let doc = parse(html);
+        let css = "body,div,p{margin:0;line-height:20px}";
+        let styled = style_tree(&doc, &[parse_stylesheet(css)]);
+        let root = layout(&doc, &styled, 800.0, &Fixed, &NoImages);
+        ids.iter()
+            .map(|id| box_for(&root, find_id(&doc, id)).unwrap().dimensions)
+            .collect()
+    }
+
+    #[test]
+    fn percent_width_item_lays_children_out_at_its_used_width() {
+        let d = dims(
+            "<div style='display:flex;width:600px'><div style='width:60%'>left</div>\
+             <div id='i' style='width:30%;padding-left:10%'>\
+             <a id='a' style='display:inline-block;width:100%'>Get Started</a>\
+             <p id='p'>Version</p></div></div>",
+            &["i", "a", "p"],
+        );
+        assert_eq!(d[0].content.width, 180.0);
+        assert_eq!(d[0].padding.left, 60.0); // against the container, not the item
+        assert_eq!(d[1].content.width, 180.0);
+        assert_eq!(d[2].content.width, 180.0);
+    }
+
+    #[test]
+    fn shrunk_px_item_lays_children_out_at_its_used_width() {
+        let d = dims(
+            "<div style='display:flex;width:200px'>\
+             <div id='i' style='width:300px;flex-shrink:1'><div id='c' style='width:100%'></div></div>\
+             </div>",
+            &["i", "c"],
+        );
+        assert_eq!(d[0].content.width, 200.0);
+        assert_eq!(d[1].content.width, 200.0);
+    }
+
+    #[test]
+    fn border_box_item_keeps_its_box_sizing_for_height() {
+        let d = dims(
+            "<div style='display:flex'><div id='i' style='width:50%;box-sizing:border-box;\
+             padding:8px;min-height:50px'>x</div></div>",
+            &["i"],
+        );
+        assert_eq!(d[0].content.width, 400.0 - 16.0);
+        assert_eq!(d[0].content.height, 50.0 - 16.0);
+    }
+
+    #[test]
+    fn percent_height_flex_container_resolves_against_definite_parent() {
+        let d = dims(
+            "<div style='height:300px'><div>x</div>\
+             <div id='f' style='display:flex;height:100%'></div></div>",
+            &["f"],
+        );
+        assert_eq!(d[0].content.height, 300.0);
+    }
+
+    #[test]
+    fn stretched_row_item_gives_children_a_definite_height() {
+        // Flexbox §9.8 rule 1: the item is stretched to the 200 px line.
+        let d = dims(
+            "<div style='display:flex;height:200px'><div id='i' style='padding:5px'>\
+             <div id='f' style='display:flex;height:50%'></div></div></div>",
+            &["i", "f"],
+        );
+        assert_eq!(d[0].content.height, 190.0);
+        assert_eq!(d[1].content.height, 95.0);
     }
 }
