@@ -42,6 +42,7 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
     accessor(class, "doctype", get_doctype, None); // E91-M5
     accessor(class, "publicId", get_public_id, None); // E91-M5
     accessor(class, "systemId", get_system_id, None); // E91-M5
+    accessor(class, "currentScript", super::script::current, None); // E95-M6
 }
 
 /// E91-M5: `document.compatMode` — "BackCompat" in quirks mode, else
@@ -272,6 +273,7 @@ fn create_element(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResu
     let h = NodeHandle::from_this(this)?;
     let tag = arg_str(args, 0, ctx)?;
     let id = h.shared.borrow_mut().create_element(&tag);
+    super::script::created(ctx, &h.shared.borrow(), id); // E95-M6
     Ok(wrap_node(id, ctx)?.into())
 }
 

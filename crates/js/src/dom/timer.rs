@@ -83,7 +83,7 @@ fn num_arg(args: &[JsValue], i: usize, ctx: &mut Context) -> u64 {
     }
 }
 
-fn enqueue(
+pub(crate) fn enqueue(
     ctx: &mut Context,
     cb: JsObject,
     delay_ms: u64,

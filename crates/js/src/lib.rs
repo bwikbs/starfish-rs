@@ -13,7 +13,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use boa_engine::{Context, JsValue, Source};
+use boa_engine::{Context, JsValue};
 use starfish_dom::{Document, NodeId};
 use starfish_net::{ResourceLoader, Url};
 
@@ -268,7 +268,8 @@ impl ScriptSession {
             .collect();
         let mut executed = 0;
         for src in scripts {
-            match ctx.eval(Source::from_bytes(src.code.as_bytes())) {
+            // E95-M6: `document.currentScript` is the element while it runs.
+            match dom::script::eval_as(&mut ctx, Some(src.id), &src.code) {
                 Ok(_) => executed += 1,
                 Err(e) => errors.push(ScriptError {
                     message: format!("{e}"),
@@ -504,12 +505,22 @@ fn has_inline_handler(doc: &Document, any: bool) -> bool {
 }
 
 /// Drain Boa's promise-reaction microtask queue; a throwing job is captured.
+/// E95-M6: also collects what scripts inserted by scripts threw (or failed to
+/// load) since the last call.
 fn run_microtasks(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
     if let Err(e) = ctx.run_jobs() {
         errors.push(ScriptError {
             message: format!("{e}"),
             src: None,
         });
+    }
+    if let Some(state) = ctx.realm().host_defined().get::<dom::DomState>() {
+        let thrown = state.scripts.errors.take();
+        errors.extend(
+            thrown
+                .into_iter()
+                .map(|message| ScriptError { message, src: None }),
+        );
     }
 }
 
@@ -537,7 +548,10 @@ fn run_to_quiescence(
 ) {
     use dom::{event, WINDOW_KEY};
 
-    // (a) microtasks from the initial scripts.
+    // (a) microtasks from the initial scripts; E95-M6: then the external
+    //     scripts they inserted (async scripts delay `load`).
+    run_microtasks(ctx, errors);
+    dom::script::run_pending(ctx);
     run_microtasks(ctx, errors);
 
     // (b) DOMContentLoaded on document (the arena root, index 0).
@@ -553,6 +567,8 @@ fn run_to_quiescence(
         // document has no `onDOMContentLoaded` content attribute → listeners only.
         event::fire_for_index(root.index(), "DOMContentLoaded", &ev, &doc_val, ctx);
     }
+    run_microtasks(ctx, errors);
+    dom::script::run_pending(ctx); // E95-M6
     run_microtasks(ctx, errors);
 
     // (c) load on window. `<body onload>` maps here (HTML spec).

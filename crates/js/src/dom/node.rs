@@ -198,6 +198,23 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
     accessor(class, "src", get_src, Some(set_src));
     accessor(class, "href", get_href, Some(set_href));
     accessor(class, "action", get_action, Some(set_action));
+    accessor(class, "text", get_script_text, Some(set_script_text)); // E95-M6
+}
+
+/// E95-M6: `script.text` is its child text (other elements: `undefined` /
+/// an expando).
+fn get_script_text(this: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    match form_tag(this, &["script"])? {
+        Some(_) => get_text_content(this, a, ctx),
+        None => Ok(JsValue::undefined()),
+    }
+}
+
+fn set_script_text(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    match form_tag(this, &["script"])? {
+        Some(_) => set_text_content(this, args, ctx),
+        None => expando(this, "text", args, ctx),
+    }
 }
 
 // --- E92-M5: URL-reflecting IDL attributes ---
@@ -413,17 +430,22 @@ fn set_read_only(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
 
 /// `input.type` (default "text") / `button.type` (default "submit"), lowercased.
 fn get_type(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
-    let Some((h, tag)) = form_tag(this, &["input", "button"])? else {
+    let Some((h, tag)) = form_tag(this, &["input", "button", "script"])? else {
         return Ok(JsValue::undefined());
     };
-    let default = if tag == "input" { "text" } else { "submit" };
+    // E95-M6: `script.type` reflects too (no default).
+    let default = match tag {
+        "input" => "text",
+        "button" => "submit",
+        _ => "",
+    };
     let doc = h.shared.borrow();
     let ty = doc.get_attribute(h.id, "type").unwrap_or(default);
     Ok(JsString::from(ty.to_ascii_lowercase()).into())
 }
 
 fn set_type(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    form_set_str(this, args, ctx, &["input", "button"], "type")
+    form_set_str(this, args, ctx, &["input", "button", "script"], "type")
 }
 
 fn get_name(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
@@ -758,7 +780,7 @@ fn set_text_content(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRe
         }
         (removed, added)
     };
-    super::observer::record_childlist(ctx, h.id, added, removed);
+    record_inserted(ctx, h.id, added, removed);
     Ok(JsValue::undefined())
 }
 
@@ -857,6 +879,13 @@ fn toggle_attribute(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRe
 
 // --- tree mutation methods ---
 
+/// E95-M6: record a DOM-API insertion's childList mutation, then run the
+/// `<script>`s it connected (fragment parsing calls `record_childlist` only).
+fn record_inserted(ctx: &mut Context, parent: NodeId, added: Vec<NodeId>, removed: Vec<NodeId>) {
+    super::observer::record_childlist(ctx, parent, added.clone(), removed);
+    super::script::inserted(ctx, parent, &added);
+}
+
 fn append_child(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let child = arg_node(args, 0)?;
@@ -871,7 +900,7 @@ fn append_child(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
         append_flattening(&mut doc, h.id, child.id)
     };
     if !added.is_empty() {
-        super::observer::record_childlist(ctx, h.id, added, Vec::new());
+        record_inserted(ctx, h.id, added, Vec::new());
     }
     // Return the appended child (the same cached wrapper).
     Ok(args[0].clone())
@@ -1166,7 +1195,7 @@ fn insert_before(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
         insert_flattening(&mut doc, h.id, new.id, reference)
     };
     if !added.is_empty() {
-        super::observer::record_childlist(ctx, h.id, added, Vec::new());
+        record_inserted(ctx, h.id, added, Vec::new());
     }
     Ok(args[0].clone())
 }
@@ -1190,7 +1219,7 @@ fn replace_child(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
         // old is guaranteed a child here.
         let _ = doc.remove_child(h.id, old.id);
     }
-    super::observer::record_childlist(ctx, h.id, vec![new.id], vec![old.id]);
+    record_inserted(ctx, h.id, vec![new.id], vec![old.id]);
     // Return the removed (old) child.
     Ok(args[1].clone())
 }
@@ -1443,7 +1472,7 @@ fn append(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVal
         added
     };
     if !added.is_empty() {
-        super::observer::record_childlist(ctx, h.id, added, Vec::new());
+        record_inserted(ctx, h.id, added, Vec::new());
     }
     Ok(JsValue::undefined())
 }
@@ -1464,7 +1493,7 @@ fn prepend(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVa
         added
     };
     if !added.is_empty() {
-        super::observer::record_childlist(ctx, h.id, added, Vec::new());
+        record_inserted(ctx, h.id, added, Vec::new());
     }
     Ok(JsValue::undefined())
 }
@@ -1487,7 +1516,7 @@ fn before(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVal
         (parent, added)
     };
     if !inserted.1.is_empty() {
-        super::observer::record_childlist(ctx, inserted.0, inserted.1, Vec::new());
+        record_inserted(ctx, inserted.0, inserted.1, Vec::new());
     }
     Ok(JsValue::undefined())
 }
@@ -1511,7 +1540,7 @@ fn after(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValu
         (parent, added)
     };
     if !inserted.1.is_empty() {
-        super::observer::record_childlist(ctx, inserted.0, inserted.1, Vec::new());
+        record_inserted(ctx, inserted.0, inserted.1, Vec::new());
     }
     Ok(JsValue::undefined())
 }
@@ -1541,7 +1570,7 @@ fn replace_with(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
         }
         (parent, ids)
     };
-    super::observer::record_childlist(ctx, inserted.0, inserted.1, vec![h.id]);
+    record_inserted(ctx, inserted.0, inserted.1, vec![h.id]);
     Ok(JsValue::undefined())
 }
 
@@ -1787,7 +1816,7 @@ fn insert_adjacent_element(this: &JsValue, args: &[JsValue], ctx: &mut Context) 
     };
     match parent {
         Some(p) => {
-            super::observer::record_childlist(ctx, p, vec![element.id], Vec::new());
+            record_inserted(ctx, p, vec![element.id], Vec::new());
             Ok(args[1].clone())
         }
         None => Ok(JsValue::null()),
@@ -1814,7 +1843,7 @@ fn insert_adjacent_text(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> 
         place_adjacent(&mut doc, h.id, new_id, &pos).map(|p| (p, new_id))
     };
     if let Some((p, new_id)) = inserted {
-        super::observer::record_childlist(ctx, p, vec![new_id], Vec::new());
+        record_inserted(ctx, p, vec![new_id], Vec::new());
     }
     Ok(JsValue::undefined())
 }

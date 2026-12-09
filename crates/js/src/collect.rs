@@ -9,6 +9,8 @@ use starfish_net::{ResourceLoader, Url};
 /// One runnable classic script's source text.
 pub(crate) struct ScriptSource {
     pub code: String,
+    /// E95-M6: the element (`document.currentScript`).
+    pub id: NodeId,
 }
 
 /// Outcome of collecting a single external `<script src>`: either resolved
@@ -37,7 +39,7 @@ pub(crate) fn collect_scripts(
                 // External: a <script src> ignores its inline text (HTML spec).
                 Some(src) if !src.trim().is_empty() => {
                     match fetch_external(src.trim(), base, loader) {
-                        External::Loaded(code) => out.push(ScriptSource { code }),
+                        External::Loaded(code) => out.push(ScriptSource { code, id }),
                         External::Failed(msg) => load_errors.push(msg),
                     }
                 }
@@ -45,7 +47,7 @@ pub(crate) fn collect_scripts(
                 _ => {
                     let code = inline_text(doc, id);
                     if !code.trim().is_empty() {
-                        out.push(ScriptSource { code });
+                        out.push(ScriptSource { code, id });
                     }
                 }
             }
@@ -78,7 +80,7 @@ pub(crate) fn document_base(doc: &Document, url: &Url) -> Url {
 /// Run a script iff its `type` is absent or a classic-script MIME type. A
 /// `type="module"` or any other value (e.g. `application/json`) is skipped — not
 /// an error, just not executed.
-fn is_runnable_type(t: Option<&str>) -> bool {
+pub(crate) fn is_runnable_type(t: Option<&str>) -> bool {
     match t {
         None => true,
         Some(t) => {
@@ -95,7 +97,7 @@ fn is_runnable_type(t: Option<&str>) -> bool {
 }
 
 /// Concatenate a `<script>`'s child `Text` payloads (its raw content).
-fn inline_text(doc: &Document, id: NodeId) -> String {
+pub(crate) fn inline_text(doc: &Document, id: NodeId) -> String {
     let mut s = String::new();
     for c in doc.children(id) {
         if let NodeKind::Text(t) = doc.kind(c) {

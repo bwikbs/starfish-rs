@@ -37,6 +37,7 @@ mod node;
 pub(crate) mod observer;
 pub(crate) mod parser; // E52-M3
 pub(crate) mod range; // E57-M3
+pub(crate) mod script; // E95-M6
 mod select;
 pub(crate) mod storage;
 mod style;
@@ -211,6 +212,10 @@ pub(crate) struct DomState {
     /// `ScriptSession::take_requests`. Never acted on in this crate.
     #[unsafe_ignore_trace]
     pub requests: RefCell<Vec<crate::HostRequest>>,
+
+    /// E95-M6: scripts inserted by scripts. Plain data → ignored by the GC trace.
+    #[unsafe_ignore_trace]
+    pub scripts: script::ScriptState,
 }
 
 /// The loader + base for a synchronous `fetch`/XHR call.
@@ -426,6 +431,7 @@ pub(crate) fn install(
         custom_validity: RefCell::new(HashMap::new()), // E58-M3
         event_errors: RefCell::new(Vec::new()),
         requests: RefCell::new(Vec::new()), // E81-M2
+        scripts: script::ScriptState::default(),
     });
     ctx.register_global_class::<observer::MutationObserver>()?;
     ctx.register_global_class::<observer::ResizeObserver>()?; // E43-M1
