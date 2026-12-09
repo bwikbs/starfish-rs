@@ -15,3 +15,8 @@ minifb = { version = "0.29.0", default-features = false, features = ["x11"] }
 starfish-net = { workspace = true }
 starfish-paint = { workspace = true }
 serde_json = "1"
+
+[dev-dependencies]
+# E97-M2: the testharness bridge is tested in-process.
+starfish-html = { workspace = true }
+starfish-js = { workspace = true }

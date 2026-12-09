@@ -35,7 +35,15 @@ pub(crate) fn install(
     // window === globalThis: register `window` as the realm's global object so
     // `window.foo` and a bare `foo` reference the same global.
     let global = ctx.global_object();
-    let _ = ctx.register_global_property(js_string!("window"), global, Attribute::all());
+    let _ = ctx.register_global_property(js_string!("window"), global.clone(), Attribute::all());
+    // E97-M2: `self`, `parent` and `top` are the window too (testharness.js
+    // walks `self` … `parent`).
+    // shortcut: every document is a top-level one, give iframes their parent
+    // when they get their own script context.
+    for name in ["self", "parent", "top"] {
+        let _ =
+            ctx.register_global_property(JsString::from(name), global.clone(), Attribute::all());
+    }
     // E96-M2: the window scroll position jQuery's `.offset()` adds.
     // shortcut: always 0 (scripts see the unscrolled page), wire the shell's
     // scroll offset in when a page reads it after scrolling.

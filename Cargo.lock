@@ -1655,6 +1655,8 @@ version = "0.0.0"
 dependencies = [
  "minifb",
  "serde_json",
+ "starfish-html",
+ "starfish-js",
  "starfish-net",
  "starfish-paint",
 ]
