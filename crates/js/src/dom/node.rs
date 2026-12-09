@@ -193,6 +193,73 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
     accessor(class, "type", get_type, Some(set_type));
     accessor(class, "name", get_name, Some(set_name));
     accessor(class, "placeholder", get_placeholder, Some(set_placeholder));
+
+    // E92-M5: URL-reflecting IDL attributes.
+    accessor(class, "src", get_src, Some(set_src));
+    accessor(class, "href", get_href, Some(set_href));
+    accessor(class, "action", get_action, Some(set_action));
+}
+
+// --- E92-M5: URL-reflecting IDL attributes ---
+//
+// The getter resolves the attribute against the document base URL ("" when
+// absent, the raw value when it does not parse); the setter sets the attribute.
+// Other elements get `undefined` / an expando, as for the form properties.
+// shortcut: `form.action` with no attribute is "" (HTML: the document URL), and
+// `base.href` is not reflected; add both when a page reads them.
+
+const SRC_TAGS: &[&str] = &[
+    "img", "script", "iframe", "frame", "embed", "video", "audio", "source", "track", "input",
+];
+const HREF_TAGS: &[&str] = &["a", "area", "link"];
+const ACTION_TAGS: &[&str] = &["form"];
+
+fn url_attr(
+    this: &JsValue,
+    tags: &[&'static str],
+    attr: &str,
+    ctx: &mut Context,
+) -> JsResult<JsValue> {
+    let Some((h, _)) = form_tag(this, tags)? else {
+        return Ok(JsValue::undefined());
+    };
+    let Some(raw) = h
+        .shared
+        .borrow()
+        .get_attribute(h.id, attr)
+        .map(str::to_string)
+    else {
+        return Ok(js_string!("").into());
+    };
+    let host = ctx.realm().host_defined();
+    let url = host
+        .get::<super::DomState>()
+        .and_then(|s| s.base.join(&raw).ok());
+    Ok(JsString::from(url.map(String::from).unwrap_or(raw)).into())
+}
+
+fn get_src(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    url_attr(this, SRC_TAGS, "src", ctx)
+}
+
+fn set_src(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    form_set_str(this, args, ctx, SRC_TAGS, "src")
+}
+
+fn get_href(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    url_attr(this, HREF_TAGS, "href", ctx)
+}
+
+fn set_href(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    form_set_str(this, args, ctx, HREF_TAGS, "href")
+}
+
+fn get_action(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    url_attr(this, ACTION_TAGS, "action", ctx)
+}
+
+fn set_action(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    form_set_str(this, args, ctx, ACTION_TAGS, "action")
 }
 
 // --- E80-M1: form IDL properties ---

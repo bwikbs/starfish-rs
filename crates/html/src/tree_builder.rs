@@ -616,16 +616,23 @@ impl TreeBuilder {
         }
     }
 
-    /// Whether an open `<p>` is in scope: on the stack above the innermost
-    /// table / cell / caption (E90-M5: only a quirks-mode `<p>` can be outside
-    /// a table), so a block in a cell does not close it and pop the table.
-    // shortcut: only the table boundaries of "button scope" (no `button`,
-    // `object`, `template` …), upgrade with a spec-scoped stack.
+    /// Whether an open `<p>` is in button scope (HTML §13.2.4.2): on the stack
+    /// above the innermost boundary element (E90-M5: only a quirks-mode `<p>`
+    /// can be outside a table), so a block in a cell does not close it and pop
+    /// the table.
+    // E92-M5: the full button-scope set. The stack keeps no namespaces, so the
+    // MathML / SVG integration points match by (case-preserved) name.
+    // shortcut: `annotation-xml` (an integration point only with an HTML
+    // `encoding`) is not a boundary; add it when MathML gets a namespace.
     fn p_in_scope(&self) -> bool {
         for &n in self.open.iter().rev() {
             match self.doc.tag_name(n) {
                 Some("p") => return true,
-                Some("table" | "td" | "th" | "caption") => return false,
+                Some(
+                    "applet" | "caption" | "html" | "table" | "td" | "th" | "marquee" | "object"
+                    | "template" | "button" | "mi" | "mo" | "mn" | "ms" | "mtext" | "foreignObject"
+                    | "desc" | "title",
+                ) => return false,
                 _ => {}
             }
         }
@@ -713,5 +720,38 @@ fn attach_declarative_shadow_roots(doc: &mut Document) {
             doc.append_child(sr, c);
         }
         doc.detach(t);
+    }
+}
+
+#[cfg(test)]
+mod e92_tests {
+    use super::*;
+
+    /// The tag chain from the `n`-th `<p>` up to `<body>`.
+    fn p_ancestors(html: &str, n: usize) -> Vec<String> {
+        let doc = crate::parse(html);
+        let mut id = (0..doc.node_count())
+            .map(NodeId::from_index)
+            .filter(|&i| doc.tag_name(i) == Some("p"))
+            .nth(n)
+            .unwrap();
+        let mut chain = Vec::new();
+        while let Some(t) = doc.tag_name(id).filter(|t| *t != "body") {
+            chain.push(t.to_string());
+            id = doc.parent(id).unwrap();
+        }
+        chain
+    }
+
+    /// E92-M5: `button` / `object` bound the `p` button scope, so a `<p>` in
+    /// them nests instead of closing the outer `<p>`.
+    #[test]
+    fn p_button_scope_boundaries() {
+        for b in ["button", "object", "marquee"] {
+            let html = format!("<!DOCTYPE html><p>a<{b}><p>b");
+            assert_eq!(p_ancestors(&html, 1), ["p", b, "p"], "{html}");
+        }
+        // Without a boundary the second `<p>` still closes the first.
+        assert_eq!(p_ancestors("<!DOCTYPE html><p>a<span><p>b", 1), ["p"]);
     }
 }

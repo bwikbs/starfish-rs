@@ -5155,3 +5155,58 @@ mod e91_tests {
         assert_eq!(got, ["a.js", "xhr data", "true true", "fetch data"]);
     }
 }
+
+#[cfg(test)]
+mod e92_tests {
+    use super::*;
+    use starfish_net::RouterLoader;
+
+    /// Console lines of `html` run at `file:///x/index.html` (no script errors).
+    fn lines(html: &str) -> Vec<String> {
+        let mut doc = starfish_html::parse(html);
+        let url = Url::parse("file:///x/index.html").unwrap();
+        let out = run_scripts(
+            &mut doc,
+            &url,
+            &RouterLoader::new(),
+            Rc::new(Vec::new()),
+            800.0,
+        );
+        assert!(out.errors.is_empty(), "script errors: {:?}", out.errors);
+        out.console.iter().map(|m| m.text.clone()).collect()
+    }
+
+    /// E92-M5: `src` / `href` / `action` resolve against `<base href>`; an
+    /// absent attribute is ""; the setter writes the attribute.
+    #[test]
+    fn url_idl_attributes_resolve_against_base() {
+        let got = lines(
+            "<base href='http://x/y/'><img id=i src=a.png><a id=a href='../b?q#f'>l</a>\
+             <link id=l href=s.css><script id=s type=x src=j.js></script><form id=f action=go></form>\
+             <a id=n>none</a><img id=e><div id=d></div><script>\
+             var $=function(i){return document.getElementById(i)};\
+             console.log($('i').src, $('a').href, $('l').href, $('s').src, $('f').action);\
+             console.log(JSON.stringify([$('n').href, $('e').src]), $('d').src);\
+             $('e').src='c.png'; console.log($('e').getAttribute('src'), $('e').src);\
+             </script>",
+        );
+        assert_eq!(
+            got,
+            [
+                "http://x/y/a.png http://x/b?q#f http://x/y/s.css http://x/y/j.js http://x/y/go",
+                r#"["",""] undefined"#,
+                "c.png http://x/y/c.png",
+            ]
+        );
+    }
+
+    /// E92-M5: with no `<base>`, the document URL; an unparsable value is raw.
+    #[test]
+    fn url_idl_attributes_document_url_and_raw() {
+        let got = lines(
+            "<a id=a href=p.html></a><a id=b href='http://[bad'></a><script>\
+             console.log(document.getElementById('a').href, document.getElementById('b').href)</script>",
+        );
+        assert_eq!(got, ["file:///x/p.html http://[bad"]);
+    }
+}

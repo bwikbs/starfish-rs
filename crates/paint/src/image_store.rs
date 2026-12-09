@@ -98,19 +98,23 @@ impl<'a> ImageStore<'a> {
     /// cheap). Never panics.
     pub fn get(&mut self, src: &str) -> Option<&DecodedImage> {
         let key = self.resolve(src)?;
-        let loader = self.loader;
-        // E15-M3: `*.svg` references parse into the SVG cache, never the raster
+        // E15-M3: SVG references parse into the SVG cache, never the raster
         // cache (`image::load_from_memory` can't decode SVG). They render via the
         // SVG painter, so `get`/`peek` return `None` for the raster path.
-        if is_svg_url(&key) {
-            self.svgs
-                .entry(key.clone())
-                .or_insert_with(|| fetch_and_parse_svg(loader, &key));
+        if self.svgs.contains_key(&key) {
             return None;
         }
-        self.cache
-            .entry(key.clone())
-            .or_insert_with(|| fetch_and_decode(loader, &key));
+        if !self.cache.contains_key(&key) {
+            // E92-M5: fetch once; the URL, else the response's type / leading
+            // bytes, decide which cache the result is filed in.
+            let res = self.loader.fetch(&key).ok(); // error → broken image
+            if is_svg_url(&key) || res.as_ref().is_some_and(is_svg_resource) {
+                self.svgs.insert(key, res.and_then(|r| parse_svg(&r.bytes)));
+                return None;
+            }
+            self.cache
+                .insert(key.clone(), res.and_then(|r| decode(&r.bytes)));
+        }
         self.cache.get(&key).and_then(|o| o.as_ref())
     }
 
@@ -144,8 +148,6 @@ impl starfish_layout::ImageSource for ImageStore<'_> {
 
 /// True if `url`'s last path segment ends with `.svg` (case-insensitive), or it
 /// is a `data:image/svg+xml` URL (E91-M7).
-// shortcut: an http(s) SVG without a `.svg` path is still decoded as raster;
-// sniff the response `Content-Type` when a page needs it.
 fn is_svg_url(url: &Url) -> bool {
     if url.scheme() == "data" {
         return url.path().to_ascii_lowercase().starts_with("image/svg+xml");
@@ -157,11 +159,36 @@ fn is_svg_url(url: &Url) -> bool {
         .unwrap_or(false)
 }
 
-/// Fetch the bytes via the loader and decode to RGBA8; `None` on any fetch or
-/// decode error (never panics).
-fn fetch_and_decode(loader: &dyn ResourceLoader, url: &Url) -> Option<DecodedImage> {
-    let res = loader.fetch(url).ok()?; // NotFound/Io/Unsupported → broken image
-    let img = image::load_from_memory(&res.bytes).ok()?; // sniffs PNG/JPEG
+/// E92-M5: a fetched image is SVG if served as `image/svg+xml`, or — with no
+/// type or a non-image one (file://, `text/plain`, `application/octet-stream`)
+/// — if its text starts with `<svg` / `<?xml` after a BOM and whitespace.
+// shortcut: a leading comment / `<!DOCTYPE svg` is not sniffed; skip those
+// prefixes when a page serves such an SVG untyped.
+fn is_svg_resource(res: &starfish_net::Resource) -> bool {
+    let ct = res.content_type.as_deref().unwrap_or("");
+    let mime = ct
+        .split(';')
+        .next()
+        .unwrap_or("")
+        .trim()
+        .to_ascii_lowercase();
+    if mime == "image/svg+xml" {
+        return true;
+    }
+    if mime.starts_with("image/") {
+        return false;
+    }
+    let b = res
+        .bytes
+        .strip_prefix(b"\xEF\xBB\xBF")
+        .unwrap_or(&res.bytes);
+    let b = &b[b.iter().take_while(|c| c.is_ascii_whitespace()).count()..];
+    b.starts_with(b"<svg") || b.starts_with(b"<?xml")
+}
+
+/// Decode fetched bytes to RGBA8; `None` on any decode error (never panics).
+fn decode(bytes: &[u8]) -> Option<DecodedImage> {
+    let img = image::load_from_memory(bytes).ok()?; // sniffs PNG/JPEG
     let rgba = img.to_rgba8();
     let (width, height) = rgba.dimensions();
     Some(DecodedImage {
@@ -171,13 +198,12 @@ fn fetch_and_decode(loader: &dyn ResourceLoader, url: &Url) -> Option<DecodedIma
     })
 }
 
-/// Fetch + parse an `<img src=*.svg>` file into a `ParsedSvg` (E15-M3): fetch the
-/// bytes, parse them as HTML (the lenient parser keeps `<svg>` attrs+children),
-/// find the first `<svg>` element, and compute its intrinsic size. `None` on any
-/// fetch error or if the file has no `<svg>` root (never panics).
-fn fetch_and_parse_svg(loader: &dyn ResourceLoader, url: &Url) -> Option<ParsedSvg> {
-    let res = loader.fetch(url).ok()?;
-    let text = String::from_utf8_lossy(&res.bytes);
+/// Parse a fetched SVG image into a `ParsedSvg` (E15-M3): parse the bytes as
+/// HTML (the lenient parser keeps `<svg>` attrs+children), find the first
+/// `<svg>` element, and compute its intrinsic size. `None` if the file has no
+/// `<svg>` root (never panics).
+fn parse_svg(bytes: &[u8]) -> Option<ParsedSvg> {
+    let text = String::from_utf8_lossy(bytes);
     let mut doc = starfish_html::parse(&text);
     let svg_id = find_svg_root(&doc)?;
     let intrinsic = svg_intrinsic(&doc, svg_id);
@@ -431,5 +457,51 @@ mod tests {
             store.get(src);
             assert_eq!(store.peek_svg(src).expect(src).intrinsic, (10.0, 20.0));
         }
+    }
+}
+
+#[cfg(test)]
+mod e92_tests {
+    use super::*;
+    use starfish_layout::ImageSource;
+    use starfish_net::{LoadError, Resource};
+    use std::cell::Cell;
+
+    /// An http-style loader: `/logo` is typed `image/svg+xml`, `/icon` is untyped
+    /// `<svg` bytes behind a BOM; counts fetches.
+    struct Http {
+        hits: Cell<u32>,
+    }
+
+    impl ResourceLoader for Http {
+        fn fetch(&self, url: &Url) -> Result<Resource, LoadError> {
+            self.hits.set(self.hits.get() + 1);
+            let (bytes, ct): (&[u8], _) = match url.path() {
+                "/logo" => (
+                    b"<svg width='40' height='30'></svg>",
+                    Some("image/svg+xml; charset=utf-8"),
+                ),
+                "/icon" => (b"\xEF\xBB\xBF\n <svg viewBox='0 0 16 8'></svg>", None),
+                _ => return Err(LoadError::NotFound(url.clone())),
+            };
+            Ok(Resource {
+                bytes: bytes.to_vec(),
+                content_type: ct.map(str::to_string),
+                final_url: Some(url.clone()),
+            })
+        }
+    }
+
+    #[test]
+    fn svg_by_content_type_and_sniff() {
+        let loader = Http { hits: Cell::new(0) };
+        let mut store = ImageStore::new(Url::parse("http://x.test/page").unwrap(), &loader);
+        for src in ["logo", "icon", "logo"] {
+            assert!(store.get(src).is_none()); // SVG → not a raster
+        }
+        assert_eq!(loader.hits.get(), 2); // each URL fetched once
+        assert_eq!(store.intrinsic_size("logo"), Some((40.0, 30.0)));
+        assert_eq!(store.intrinsic_size("icon"), Some((16.0, 8.0)));
+        assert!(store.peek_svg("/logo").is_some());
     }
 }
