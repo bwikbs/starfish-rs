@@ -1536,10 +1536,67 @@ fn draw_box_shadow(
     mask.fill_path(&path, FillRule::Winding, true, to_mask);
     let (mw, mh) = (mask.width(), mask.height());
     box_blur_mask(&mut mask, mw, mh, r);
+    clip_out_border_box(&mut mask, m, rect, radius);
     // 3 box-blur passes spread coverage ≤ 3r.
     let area = px_grow(rect_px(&sr), 3 * r);
     composite_mask_color(pixmap, &mask, m, color, area);
     area
+}
+
+/// E94-M3: an outer shadow is drawn outside the border edge only (CSS
+/// Backgrounds §7.1): zero the shadow `mask` (over page area `m`) wherever the
+/// (rounded) border box covers a pixel fully. Those pixels an opaque box paints
+/// over anyway, so opaque boxes render byte-identical.
+/// shortcut: anti-aliased border-box edge pixels keep the full shadow (a faint
+/// fringe under a translucent box's rounded / fractional edge); scale by
+/// `255 - coverage` there if that fringe ever shows.
+fn clip_out_border_box(mask: &mut Mask, m: Px, rect: &Rect, radius: &[f32; 4]) {
+    let mw = mask.width() as usize;
+    if radius_is_zero(radius) {
+        // Sharp box: the fully covered pixels are its inner whole-pixel rect.
+        let c = px_meet(
+            [
+                rect.x.ceil() as i32,
+                rect.y.ceil() as i32,
+                (rect.x + rect.width).floor() as i32,
+                (rect.y + rect.height).floor() as i32,
+            ],
+            m,
+        );
+        if px_empty(c) {
+            return;
+        }
+        let data = mask.data_mut();
+        for y in c[1]..c[3] {
+            let row = (y - m[1]) as usize * mw;
+            data[row + (c[0] - m[0]) as usize..row + (c[2] - m[0]) as usize].fill(0);
+        }
+        return;
+    }
+    // Rounded: rasterise the border box (same path and AA as its fill) over
+    // the part of the mask it touches.
+    let c = px_meet(rect_px(rect), m);
+    if px_empty(c) {
+        return;
+    }
+    let Some(path) = rounded_rect_path(rect, radius) else {
+        return;
+    };
+    let Some(mut bm) = Mask::new((c[2] - c[0]) as u32, (c[3] - c[1]) as u32) else {
+        return;
+    };
+    let to_bm = Transform::from_translate(-c[0] as f32, -c[1] as f32);
+    bm.fill_path(&path, FillRule::Winding, true, to_bm);
+    let bw = bm.width() as usize;
+    let (cov, data) = (bm.data(), mask.data_mut());
+    for y in c[1]..c[3] {
+        let (row, brow) = ((y - m[1]) as usize * mw, (y - c[1]) as usize * bw);
+        for x in c[0]..c[2] {
+            if cov[brow + (x - c[0]) as usize] == 255 {
+                data[row + (x - m[0]) as usize] = 0;
+            }
+        }
+    }
 }
 
 /// 3-pass separable box blur over the mask's `u8` coverage (approximate
@@ -5777,10 +5834,128 @@ mod e93_tests {
             };
             box_blur_mask(&mut mask, w, h, r);
             let page = [0, 0, w as i32, h as i32];
+            clip_out_border_box(&mut mask, page, &rect, &[rad; 4]); // E94-M3
             composite_mask_color(&mut want, &mask, page, color, page);
             assert!(
                 got.data() == want.data(),
                 "shadow {x},{y} blur {blur}: bounded mask differs"
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+mod e94_tests {
+    use super::*;
+
+    fn rgba(r: u8, g: u8, b: u8, a: u8) -> Rgba {
+        Rgba { r, g, b, a }
+    }
+
+    fn px(p: &Pixmap, x: u32, y: u32) -> [u8; 4] {
+        let i = ((y * p.width() + x) * 4) as usize;
+        p.data()[i..i + 4].try_into().unwrap()
+    }
+
+    /// `box-shadow: 4px 4px <blur> <spread> green` then the box's background
+    /// `bg` on white; also the same with the pre-E94-M3 (unclipped) shadow.
+    fn render(rect: Rect, rad: f32, blur: f32, spread: f32, bg: Rgba) -> (Pixmap, Pixmap) {
+        let (w, h) = (200u32, 160u32);
+        let green = rgba(0, 128, 0, 255);
+        let mut got = Pixmap::new(w, h).unwrap();
+        got.fill(Color::WHITE);
+        let mut old = got.clone();
+        draw_box_shadow(&mut got, &rect, &[rad; 4], green, blur, spread, (4.0, 4.0));
+        fill_rect_rounded(&mut got, &rect, bg, &[rad; 4], BlendMode::Normal);
+        let sr = Rect {
+            x: rect.x - spread + 4.0,
+            y: rect.y - spread + 4.0,
+            width: rect.width + 2.0 * spread,
+            height: rect.height + 2.0 * spread,
+        };
+        let path = rounded_rect_path(&sr, &[(rad + spread).max(0.0); 4]).unwrap();
+        let mut mask = Mask::new(w, h).unwrap();
+        mask.fill_path(&path, FillRule::Winding, true, Transform::identity());
+        let r = if blur > 0.0 {
+            (blur / 2.0).round() as i32
+        } else {
+            0
+        };
+        box_blur_mask(&mut mask, w, h, r);
+        let page = [0, 0, w as i32, h as i32];
+        composite_mask_color(&mut old, &mask, page, green, page);
+        fill_rect_rounded(&mut old, &rect, bg, &[rad; 4], BlendMode::Normal);
+        (got, old)
+    }
+
+    /// E94-M3: under a transparent / translucent box (sharp and rounded, with
+    /// blur and spread) the border box shows only the box over the page; the
+    /// shadow band outside it is unchanged.
+    #[test]
+    fn outer_shadow_clipped_out_of_border_box() {
+        let rect = Rect {
+            x: 50.0,
+            y: 40.0,
+            width: 100.0,
+            height: 50.0,
+        };
+        let cases = [
+            (0.0, 0.0, 0.0),
+            (0.0, 10.0, 3.0),
+            (12.0, 0.0, 0.0),
+            (12.0, 10.0, 3.0),
+        ];
+        for (rad, blur, spread) in cases {
+            for bg in [rgba(0, 0, 0, 0), rgba(255, 0, 0, 100)] {
+                let (got, old) = render(rect, rad, blur, spread, bg);
+                // The box alone on the page, and its coverage.
+                let mut page = Pixmap::new(got.width(), got.height()).unwrap();
+                page.fill(Color::WHITE);
+                fill_rect_rounded(&mut page, &rect, bg, &[rad; 4], BlendMode::Normal);
+                let path = rounded_rect_path(&rect, &[rad; 4]).unwrap();
+                let mut cov = Mask::new(got.width(), got.height()).unwrap();
+                cov.fill_path(&path, FillRule::Winding, true, Transform::identity());
+                let mut band = false;
+                for y in 0..got.height() {
+                    for x in 0..got.width() {
+                        let c = cov.data()[(y * got.width() + x) as usize];
+                        let at = format!("rad {rad} blur {blur} spread {spread} {bg:?} at {x},{y}");
+                        if c == 255 {
+                            assert_eq!(px(&got, x, y), px(&page, x, y), "inside: {at}");
+                        } else if c == 0 {
+                            assert_eq!(px(&got, x, y), px(&old, x, y), "outside: {at}");
+                            band |= px(&got, x, y) != [255, 255, 255, 255];
+                        }
+                    }
+                }
+                assert!(band, "the shadow band outside the box shows");
+                // Before E94-M3 the shadow showed under the box.
+                assert_ne!(px(&old, 140, 80), px(&page, 140, 80));
+            }
+        }
+    }
+
+    /// E94-M3: an opaque box over its shadow renders byte-identical to the
+    /// unclipped shadow, also rounded, at fractional edges and blurred.
+    #[test]
+    fn opaque_box_over_shadow_unchanged() {
+        let rect = Rect {
+            x: 50.25,
+            y: 40.5,
+            width: 100.5,
+            height: 50.25,
+        };
+        let cases = [
+            (0.0, 0.0, 0.0),
+            (0.0, 10.0, 3.0),
+            (9.5, 0.0, 0.0),
+            (9.5, 10.0, -2.0),
+        ];
+        for (rad, blur, spread) in cases {
+            let (got, old) = render(rect, rad, blur, spread, rgba(30, 60, 200, 255));
+            assert!(
+                got.data() == old.data(),
+                "rad {rad} blur {blur} spread {spread}"
             );
         }
     }
