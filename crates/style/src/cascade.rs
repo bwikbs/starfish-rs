@@ -449,12 +449,20 @@ fn apply_cascaded(
         _ => (vec![], false),
     };
     if let Some(kw) = css_wide_keyword(decl) {
+        // E94-M5: `inherit` copies from `parent` itself, not a clone of it.
+        let owned;
         let src = match kw {
-            "inherit" => parent.clone(),
-            "initial" => ComputedStyle::initial(),
-            _ => parent.inherit_from(),
+            "inherit" => parent,
+            "initial" => {
+                owned = ComputedStyle::initial();
+                &owned
+            }
+            _ => {
+                owned = parent.inherit_from();
+                &owned
+            }
         };
-        if copy_property(style, &src, &decl.name) {
+        if copy_property(style, src, &decl.name) {
             // An inherited border color is explicit; the initial one is
             // currentColor again.
             let sides = if decl.name == "all" {

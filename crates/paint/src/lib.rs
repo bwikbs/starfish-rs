@@ -1038,6 +1038,10 @@ pub struct Page<'a> {
     frame: std::cell::RefCell<Option<Frame>>,
     /// E92-M4: renders that ran layout + paint (tests count reuses with it).
     full_renders: std::cell::Cell<usize>,
+    /// E94-M5: the pre-script (transition `from`) styles at a viewport width:
+    /// `pre_doc` never changes and `sync` (the only place `author` changes)
+    /// clears it.
+    from_styles: std::cell::RefCell<Option<(f32, std::rc::Rc<StyledTree>)>>,
 }
 
 /// E92-M4: a rendered frame with its inputs that are not in the DOM.
@@ -1153,6 +1157,7 @@ impl<'a> Page<'a> {
             caret_box: Default::default(),
             frame: Default::default(),
             full_renders: Default::default(),
+            from_styles: Default::default(),
         }
     }
 
@@ -1203,6 +1208,7 @@ impl<'a> Page<'a> {
     fn sync(&mut self) {
         // E92-M4: the DOM content (or sheets) may differ from the kept frame's.
         *self.frame.get_mut() = None;
+        *self.from_styles.get_mut() = None; // E94-M5: `author` is re-collected below.
         if let Some(session) = &self.session {
             let interaction = self.doc.interaction();
             self.doc = session.document().clone();
@@ -1581,7 +1587,7 @@ impl<'a> Page<'a> {
     /// The render viewport and the styled tree for it, with animations and
     /// transitions sampled at `at_seconds`.
     fn styles(&self, viewport_width: f32, at_seconds: f32) -> (StyledTree, Viewport) {
-        let (doc, pre_doc, author) = (&self.doc, &self.pre_doc, &self.author);
+        let (doc, author) = (&self.doc, &self.author);
         // E13-M3: thread the real render viewport so @media + vw/vh resolve against
         // it (width = viewport_width, height via the deterministic 4:3 ratio).
         // E15-M2: build the render viewport ONCE and share it with decode_images +
@@ -1599,10 +1605,24 @@ impl<'a> Page<'a> {
         // post-script style). Gated on any element actually having a transition, so
         // non-transition pages skip the second cascade → byte-identical render.
         if styled.has_transitions() {
-            let from_tree = style_tree_vp(pre_doc, author, vp);
+            let from_tree = self.from_styles(viewport_width, vp);
             starfish_style::apply_transitions(doc, &from_tree, &mut styled, at_seconds, vp);
         }
         (styled, vp)
+    }
+
+    /// E94-M5: `style_tree_vp(pre_doc, author, vp)`, kept across renders at
+    /// the same width (`vp` is built from the width and the fixed `prefs`).
+    fn from_styles(&self, viewport_width: f32, vp: Viewport) -> std::rc::Rc<StyledTree> {
+        let mut cached = self.from_styles.borrow_mut();
+        if let Some((w, tree)) = &*cached {
+            if *w == viewport_width {
+                return tree.clone();
+            }
+        }
+        let tree = std::rc::Rc::new(style_tree_vp(&self.pre_doc, &self.author, vp));
+        *cached = Some((viewport_width, tree.clone()));
+        tree
     }
 
     /// Layout + paint from `styled` (see `styles`); keeps the frame's inputs
@@ -1614,7 +1634,7 @@ impl<'a> Page<'a> {
         viewport_width: f32,
         at_seconds: f32,
     ) -> (Pixmap, PageInfo) {
-        let (doc, pre_doc, author, fonts) = (&self.doc, &self.pre_doc, &self.author, &self.fonts);
+        let (doc, author, fonts) = (&self.doc, &self.author, &self.fonts);
         let (base, loader) = (&self.base, &*self.loader);
         let caret = self.caret;
         self.full_renders.set(self.full_renders.get() + 1);
@@ -1641,7 +1661,7 @@ impl<'a> Page<'a> {
                 starfish_style::apply_animations(doc, author, &mut styled, at_seconds, vp);
             }
             if styled.has_transitions() {
-                let from_tree = style_tree_vp(pre_doc, author, vp);
+                let from_tree = self.from_styles(viewport_width, vp);
                 starfish_style::apply_transitions(doc, &from_tree, &mut styled, at_seconds, vp);
             }
             decode_images(doc, &styled, vp, &mut images);
@@ -5767,5 +5787,52 @@ mod e92_tests {
         page.set_interaction(Interaction::default());
         let (_, blurred, ran) = frame(&page, &mut last);
         assert!(ran && blurred.caret.is_none());
+    }
+}
+
+#[cfg(test)]
+mod e94_tests {
+    use super::*;
+
+    /// `#t` transitions its width from the pre-script style (10px) to the
+    /// scripted `.wide` one (110px); a click injects a sheet that moves the
+    /// pre-script width to 50px.
+    const PAGE: &str = "<html><head><style>#t{height:10px;background:blue;width:10px;\
+        transition:width 1s linear} #t.wide{width:110px}</style></head><body>\
+        <div id='t'></div><div id='s' onclick=\"var e=document.createElement('style');\
+        e.textContent='#t{width:50px}';document.head.appendChild(e)\">s</div>\
+        <script>document.getElementById('t').className='wide'</script></body></html>";
+
+    fn live(html: &str) -> Page<'static> {
+        let base = Url::parse("http://example.com/").unwrap();
+        Page::load_live(
+            html,
+            &base,
+            200.0,
+            std::rc::Rc::new(LocalLoader),
+            MediaPrefs::default(),
+        )
+    }
+
+    fn px(page: &Page) -> Vec<u8> {
+        page.render(200.0, 0.5).0.data().to_vec()
+    }
+
+    // E94-M5: the cached transition start styles follow replaced sheets.
+    #[test]
+    fn replaced_sheets_restyle_the_transition_start() {
+        let mut page = live(PAGE);
+        let before = px(&page);
+        assert_eq!(before, px(&page), "cached start styles render the same");
+        let s = page.fragment_target("s").unwrap();
+        assert_eq!(page.dispatch_event(s, "click"), (false, true));
+        let after = px(&page);
+        assert_ne!(before, after, "the injected sheet moves the start width");
+        // A page that had both sheets from the start renders the same.
+        let both = PAGE.replace(
+            "</style></head>",
+            "</style><style>#t{width:50px}</style></head>",
+        );
+        assert_eq!(after, px(&live(&both)));
     }
 }

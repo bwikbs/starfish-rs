@@ -327,6 +327,7 @@ fn style_tree_impl(
     }
 
     let mut tree = StyledTree::default();
+    tree.styles.reserve(doc.node_count() as usize); // E94-M5: no rehash while styling
     let mut parent_initial = ComputedStyle::initial();
     // E30-M2: seed the root's custom properties with every @property's
     // initial-value, so an unresolved `var(--registered)` falls back to it
@@ -1181,9 +1182,8 @@ pub fn apply_transitions(
         let Some(from) = from_tree.styles.get(&id) else {
             continue;
         };
-        let from = from.clone();
         let to = tree.styles.get_mut(&id).unwrap();
-        sample_transitions_into(to, &transitions, &from, at_seconds);
+        sample_transitions_into(to, &transitions, from, at_seconds); // E94-M5: no clone
     }
 
     // E59-M3: pseudo-element transitions. A `::before`/`::after` transition is
@@ -1208,8 +1208,7 @@ pub fn apply_transitions(
                 continue;
             };
             let transitions = to_style.transitions.clone();
-            let from = from_entry.0.clone();
-            sample_transitions_into(to_style, &transitions, &from, at_seconds);
+            sample_transitions_into(to_style, &transitions, &from_entry.0, at_seconds);
         }
     }
 }

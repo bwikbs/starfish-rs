@@ -6,11 +6,29 @@ use starfish_css::{
 };
 use starfish_dom::{Document, NodeId, NodeKind};
 
+use std::cell::RefCell;
+use std::collections::HashMap;
+
+/// E94-M5: `:has()` results of one `style_tree` scope, by (anchor element,
+/// relative selector address). Only for selectors owned by that call's sheets,
+/// which stay borrowed — so unmoved and unchanged — for the whole call.
+pub(crate) type HasMemo = RefCell<HashMap<(NodeId, *const RelativeSelector), bool>>;
+
 /// Whether `element` (guaranteed an Element node) matches `selector`.
 pub fn matches(doc: &Document, element: NodeId, selector: &Selector) -> bool {
+    matches_memo(doc, element, selector, None)
+}
+
+/// [`matches`], memoising `:has()` in `hm` (E94-M5).
+pub(crate) fn matches_memo(
+    doc: &Document,
+    element: NodeId,
+    selector: &Selector,
+    hm: Option<&HasMemo>,
+) -> bool {
     // Index of the rightmost (subject) compound.
     match last_compound_index(&selector.parts) {
-        Some(i) => match_from(doc, element, &selector.parts, i),
+        Some(i) => match_from(doc, element, &selector.parts, i, hm),
         None => false,
     }
 }
@@ -36,8 +54,14 @@ fn combinator_at(parts: &[SelectorPart], i: usize) -> &Combinator {
 }
 
 /// Match `parts[..=i]` (with `parts[i]` a Compound) ending at `node`.
-fn match_from(doc: &Document, node: NodeId, parts: &[SelectorPart], i: usize) -> bool {
-    if !compound_matches(doc, node, compound_at(parts, i)) {
+fn match_from(
+    doc: &Document,
+    node: NodeId,
+    parts: &[SelectorPart],
+    i: usize,
+    hm: Option<&HasMemo>,
+) -> bool {
+    if !compound_matches(doc, node, compound_at(parts, i), hm) {
         return false;
     }
     if i == 0 {
@@ -50,11 +74,11 @@ fn match_from(doc: &Document, node: NodeId, parts: &[SelectorPart], i: usize) ->
         Combinator::Child => doc
             .parent(node)
             .filter(|p| doc.tag_name(*p).is_some())
-            .is_some_and(|p| match_from(doc, p, parts, left)),
+            .is_some_and(|p| match_from(doc, p, parts, left, hm)),
         Combinator::Descendant => {
             let mut anc = doc.parent(node);
             while let Some(a) = anc {
-                if doc.tag_name(a).is_some() && match_from(doc, a, parts, left) {
+                if doc.tag_name(a).is_some() && match_from(doc, a, parts, left, hm) {
                     return true;
                 }
                 anc = doc.parent(a);
@@ -63,11 +87,11 @@ fn match_from(doc: &Document, node: NodeId, parts: &[SelectorPart], i: usize) ->
         }
         Combinator::NextSibling => doc
             .prev_element_sibling(node)
-            .is_some_and(|s| match_from(doc, s, parts, left)),
+            .is_some_and(|s| match_from(doc, s, parts, left, hm)),
         Combinator::SubsequentSibling => {
             let mut s = doc.prev_element_sibling(node);
             while let Some(p) = s {
-                if match_from(doc, p, parts, left) {
+                if match_from(doc, p, parts, left, hm) {
                     return true;
                 }
                 s = doc.prev_element_sibling(p);
@@ -78,7 +102,7 @@ fn match_from(doc: &Document, node: NodeId, parts: &[SelectorPart], i: usize) ->
 }
 
 /// All simple selectors in `c` must hold (AND).
-fn compound_matches(doc: &Document, element: NodeId, c: &Compound) -> bool {
+fn compound_matches(doc: &Document, element: NodeId, c: &Compound, hm: Option<&HasMemo>) -> bool {
     // tag (both already lowercased). `universal`/`None` impose no constraint.
     if let Some(t) = &c.tag {
         if doc.tag_name(element) != Some(t.as_str()) {
@@ -113,7 +137,7 @@ fn compound_matches(doc: &Document, element: NodeId, c: &Compound) -> bool {
     }
     // structural / never-match pseudo-classes (AND).
     for p in &c.pseudos {
-        if !pseudo_matches(doc, element, p) {
+        if !pseudo_matches(doc, element, p, hm) {
             return false;
         }
     }
@@ -456,7 +480,7 @@ pub fn validity(doc: &Document, el: NodeId) -> Validity {
 }
 
 /// Whether `el` satisfies the pseudo-class `p`.
-fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass) -> bool {
+fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass, hm: Option<&HasMemo>) -> bool {
     let tag = doc.tag_name(el);
     let has = |name: &str| doc.get_attribute(el, name).is_some();
     match p {
@@ -475,7 +499,7 @@ fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass) -> bool {
         }
         // E29-M2: `:nth-child(An+B of S)` — index among S-matching siblings.
         PseudoClass::NthChildOf { nth, of, from_end } => {
-            of.iter().any(|s| matches(doc, el, s))
+            of.iter().any(|s| matches_memo(doc, el, s, hm))
                 && nth_matches(*nth, nth_of_index(doc, el, of, *from_end))
         }
         PseudoClass::Root => doc.is_root_element(el),
@@ -494,7 +518,7 @@ fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass) -> bool {
         }
         PseudoClass::Scope => doc.is_root_element(el),
         PseudoClass::Lang(want) => lang_matches(doc, el, want),
-        PseudoClass::Not(inner) => !compound_matches(doc, el, inner),
+        PseudoClass::Not(inner) => !compound_matches(doc, el, inner, hm),
         // E14-M3 form-state pseudo-classes (own-attribute based).
         PseudoClass::Checked => {
             matches!(input_type(doc, el).as_deref(), Some("checkbox" | "radio")) && has("checked")
@@ -531,10 +555,10 @@ fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass) -> bool {
         PseudoClass::Target => doc.interaction().target == Some(el),
         // `:is()`/`:where()` match if any listed selector matches `el` (E16-M1).
         PseudoClass::Is(list) | PseudoClass::Where(list) => {
-            list.iter().any(|s| matches(doc, el, s))
+            list.iter().any(|s| matches_memo(doc, el, s, hm))
         }
         // `:has()` matches if any relative selector, anchored at `el`, matches.
-        PseudoClass::Has(list) => list.iter().any(|r| has_matches(doc, el, r)),
+        PseudoClass::Has(list) => list.iter().any(|r| has_matches_memo(doc, el, r, hm)),
         // E33-M3: `:host` never matches via the ordinary matcher — it is matched
         // only against the shadow host in the dedicated host-rule path.
         PseudoClass::Host(_) => false,
@@ -561,19 +585,38 @@ fn is_or_contains(doc: &Document, el: NodeId, state: Option<NodeId>) -> bool {
 /// `:has(+ .x)`/`:has(~ .x)` cases. Documented limitation: a multi-compound
 /// relative selector like `:has(.a .b)` is matched as "some descendant matches
 /// `.a .b`" rather than re-anchoring at `el`.
-fn has_matches(doc: &Document, el: NodeId, r: &RelativeSelector) -> bool {
+// E94-M5: each (anchor, relative selector) is walked once per memo.
+fn has_matches_memo(
+    doc: &Document,
+    el: NodeId,
+    r: &RelativeSelector,
+    hm: Option<&HasMemo>,
+) -> bool {
+    let Some(memo) = hm else {
+        return has_matches(doc, el, r, None);
+    };
+    let key = (el, r as *const RelativeSelector);
+    if let Some(&hit) = memo.borrow().get(&key) {
+        return hit;
+    }
+    let v = has_matches(doc, el, r, hm);
+    memo.borrow_mut().insert(key, v);
+    v
+}
+
+fn has_matches(doc: &Document, el: NodeId, r: &RelativeSelector, hm: Option<&HasMemo>) -> bool {
     match r.combinator {
         Combinator::Child => element_children(doc, el)
             .into_iter()
-            .any(|c| matches(doc, c, &r.selector)),
-        Combinator::Descendant => has_descendant(doc, el, &r.selector, 64),
+            .any(|c| matches_memo(doc, c, &r.selector, hm)),
+        Combinator::Descendant => has_descendant(doc, el, &r.selector, 64, hm),
         Combinator::NextSibling => doc
             .next_element_sibling(el)
-            .is_some_and(|s| matches(doc, s, &r.selector)),
+            .is_some_and(|s| matches_memo(doc, s, &r.selector, hm)),
         Combinator::SubsequentSibling => {
             let mut s = doc.next_element_sibling(el);
             while let Some(sib) = s {
-                if matches(doc, sib, &r.selector) {
+                if matches_memo(doc, sib, &r.selector, hm) {
                     return true;
                 }
                 s = doc.next_element_sibling(sib);
@@ -592,7 +635,13 @@ fn element_children(doc: &Document, el: NodeId) -> Vec<NodeId> {
 }
 
 /// Depth-capped DFS: whether any element in `el`'s subtree matches `sel`.
-fn has_descendant(doc: &Document, el: NodeId, sel: &Selector, depth: usize) -> bool {
+fn has_descendant(
+    doc: &Document,
+    el: NodeId,
+    sel: &Selector,
+    depth: usize,
+    hm: Option<&HasMemo>,
+) -> bool {
     if depth == 0 {
         return false;
     }
@@ -600,7 +649,7 @@ fn has_descendant(doc: &Document, el: NodeId, sel: &Selector, depth: usize) -> b
     let mut cur = doc.first_child(el);
     while let Some(child) = cur {
         if doc.tag_name(child).is_some()
-            && (matches(doc, child, sel) || has_descendant(doc, child, sel, depth - 1))
+            && (matches_memo(doc, child, sel, hm) || has_descendant(doc, child, sel, depth - 1, hm))
         {
             return true;
         }

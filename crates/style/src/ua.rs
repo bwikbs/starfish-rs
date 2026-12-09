@@ -1,5 +1,7 @@
 //! User-Agent default stylesheet (§6). Parsed via starfish-css at startup.
 
+use std::rc::Rc;
+
 use starfish_css::{parse_stylesheet, Stylesheet};
 
 const UA_CSS: &str = r#"
@@ -141,12 +143,34 @@ table { font-weight: initial; font-style: initial; font-variant: initial; font-s
         line-height: initial; white-space: initial; text-align: initial }
 "#;
 
-/// Parse the UA default stylesheet (plus the quirks rules for a quirks-mode
+thread_local! {
+    // E94-M5: the text is constant, so each sheet is parsed once per thread.
+    static UA: Rc<Stylesheet> = Rc::new(parse_stylesheet(UA_CSS));
+    static UA_QUIRKS: Rc<Stylesheet> = Rc::new(parse_stylesheet(&[UA_CSS, QUIRKS_CSS].concat()));
+}
+
+/// The parsed UA default stylesheet (plus the quirks rules for a quirks-mode
 /// document).
-pub(crate) fn ua_stylesheet(quirks: bool) -> Stylesheet {
+pub(crate) fn ua_stylesheet(quirks: bool) -> Rc<Stylesheet> {
     if quirks {
-        parse_stylesheet(&[UA_CSS, QUIRKS_CSS].concat())
+        UA_QUIRKS.with(Rc::clone)
     } else {
-        parse_stylesheet(UA_CSS)
+        UA.with(Rc::clone)
+    }
+}
+
+#[cfg(test)]
+mod e94_tests {
+    use super::*;
+
+    #[test]
+    fn ua_sheets_are_parsed_once_and_match_the_text() {
+        let (ua, quirks) = (ua_stylesheet(false), ua_stylesheet(true));
+        assert!(Rc::ptr_eq(&ua, &ua_stylesheet(false)));
+        assert!(Rc::ptr_eq(&quirks, &ua_stylesheet(true)));
+        let text = |s: &Stylesheet| format!("{s:?}");
+        assert_eq!(text(&ua), text(&parse_stylesheet(UA_CSS)));
+        let q = parse_stylesheet(&[UA_CSS, QUIRKS_CSS].concat());
+        assert_eq!(text(&quirks), text(&q));
     }
 }

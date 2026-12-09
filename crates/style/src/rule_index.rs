@@ -23,7 +23,7 @@ use starfish_css::{
 use starfish_dom::{Document, NodeId};
 
 use crate::cascade::Origin;
-use crate::matching::matches;
+use crate::matching::{matches_memo, HasMemo};
 
 /// One selector: `(sheet, rule within sheet, selector within rule, index into
 /// `RuleIndex::ancestor_reqs`)`. Ordering by this tuple is the cascade's
@@ -131,8 +131,9 @@ fn ancestor_requirements(sel: &Selector) -> Box<[u64]> {
 /// `matching::match_from` walks for `>` and descendant), sorted + deduped —
 /// built down the tree from the parent's entry, so an element's ancestor set
 /// is its parent's entry, shared by its own and its pseudos' matching.
+// E94-M5: plus the call's `:has()` memo (`.1`), over the same sheets.
 #[derive(Default)]
-pub(crate) struct AncestorMemo(RefCell<Vec<Option<Rc<[u64]>>>>);
+pub(crate) struct AncestorMemo(RefCell<Vec<Option<Rc<[u64]>>>>, HasMemo);
 
 impl AncestorMemo {
     /// The features of `element`'s element ancestors.
@@ -265,7 +266,7 @@ impl RuleIndex {
                 }
             }
             let sel = &sheets[si as usize].1[ri as usize].0.selectors[sj as usize];
-            if !matches(doc, element, sel) {
+            if !matches_memo(doc, element, sel, Some(&memo.1)) {
                 continue;
             }
             out.push((si, ri, sel.specificity));
@@ -289,6 +290,7 @@ impl RuleIndex {
 #[cfg(test)]
 mod e91_tests {
     use super::*;
+    use crate::matching::matches;
     use starfish_css::parse_stylesheet;
     use starfish_html::parse;
 
@@ -375,5 +377,68 @@ mod e91_tests {
             }
         }
         assert!(nonempty > 20, "the sheet should actually match things");
+    }
+}
+
+#[cfg(test)]
+mod e94_tests {
+    use super::*;
+    use crate::matching::matches;
+    use starfish_css::parse_stylesheet;
+    use starfish_html::parse;
+
+    // E94-M5: one memo shared by every element and side gives the same
+    // `:has()` answers as matching each selector from scratch.
+    #[test]
+    fn has_memo_matches_unmemoised() {
+        let doc = parse(
+            "<div class=c><table class=t><tr><th>a</th><th class=x>b</th></tr></table></div>\
+             <div class=c><table class=t><tr><th>c</th></tr></table><p class=y>d</p></div>\
+             <ul><li class=x>1</li><li>2<b class=x>3</b></li><li class=y>4</li></ul>",
+        );
+        let author = parse_stylesheet(
+            ".c .t:has(.x) th, .c:has(> .y) table, li:has(+ .y), li:has(~ .y)::before, \
+             ul:has(li:has(.x)) li, :not(.c):has(.x) > *, :is(.t:has(th)) tr { color: red; \
+             content: 'x' } .t:has(.nope) th { color: blue }",
+        );
+        let sheets = vec![(
+            Origin::Author,
+            author
+                .rules
+                .iter()
+                .map(|r| (r, crate::UNLAYERED))
+                .collect::<Vec<_>>(),
+        )];
+        let index = RuleIndex::new(&sheets);
+        let memo = AncestorMemo::default();
+        let mut stack = vec![doc.root()];
+        let mut hits = 0;
+        while let Some(el) = stack.pop() {
+            stack.extend(doc.children(el));
+            if doc.tag_name(el).is_none() {
+                continue;
+            }
+            for pe in [None, Some(PseudoElement::Before)] {
+                let got = index.matches(&doc, el, &sheets, pe.as_ref(), &memo);
+                let want: Vec<RuleMatch> = sheets[0]
+                    .1
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(ri, (rule, _))| {
+                        let spec = rule
+                            .selectors
+                            .iter()
+                            .filter(|s| s.pseudo_element() == pe.as_ref() && matches(&doc, el, s))
+                            .map(|s| s.specificity)
+                            .max()?;
+                        Some((0, ri as u32, spec))
+                    })
+                    .collect();
+                hits += got.len();
+                assert_eq!(got, want);
+            }
+        }
+        assert!(hits > 5, "the sheet should actually match things");
+        assert!(!memo.1.borrow().is_empty(), "the memo is used");
     }
 }
