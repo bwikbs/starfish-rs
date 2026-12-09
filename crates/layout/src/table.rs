@@ -15,7 +15,7 @@ use starfish_style::{
     VerticalAlign,
 };
 
-use crate::block::{layout_block, resolve};
+use crate::block::{layout_block, layout_block_at_used_width, resolve};
 use crate::boxtree::{is_normal_flow, style_of, BoxKind, BoxStyleRef, LayoutBox};
 use crate::cache::{LayoutCache, MeasureKind};
 use crate::dimensions::{Dimensions, EdgeSizes, Rect};
@@ -126,7 +126,7 @@ pub(crate) fn layout_table(
 #[allow(clippy::too_many_arguments)]
 fn layout_table_inner(
     b: &mut LayoutBox,
-    containing: Dimensions,
+    _containing: Dimensions,
     self_style: &ComputedStyle,
     styled: &StyledTree,
     doc: &Document,
@@ -148,7 +148,14 @@ fn layout_table_inner(
         self_style.border_spacing
     };
     let definite_width = !matches!(self_style.width, Length::Auto);
-    let explicit_h = resolve(&self_style.height, containing.content.height);
+    // E93-M2: a percentage height resolves against the definite containing
+    // block height (`cb_height`), else acts as `auto` — not against
+    // `containing.content.height`, the parent's running y cursor.
+    let explicit_h = match &self_style.height {
+        Length::Px(v) => Some(*v),
+        Length::Auto => None,
+        h => b.cb_height.and_then(|ch| resolve(h, ch)),
+    };
 
     let mut children = std::mem::take(&mut b.children);
 
@@ -245,6 +252,7 @@ fn layout_table_inner(
         &x_off,
         h_space,
         v_space,
+        explicit_h,
         &mut children,
         styled,
         doc,
@@ -263,6 +271,15 @@ fn layout_table_inner(
         let cell_w = span_extent(&col_w, c.col_start, c.col_end, h_space);
         let cell_h = span_extent(&row_h, c.row_start, c.row_end, v_space);
 
+        // E93-M2: a cell with a specified height, or in a row with one, gives its
+        // children its final (row-stretched) content height as a definite
+        // containing block height, as browsers do (CSS 2.1 §17.5.3 leaves it
+        // undefined); it is laid out at its slot's content size.
+        let fixed_h = !matches!(c.style.height, Length::Auto)
+            || rows.iter().take(c.row_end).skip(c.row_start).any(|r| {
+                row_ref(&children, &r.box_path)
+                    .is_some_and(|rb| !matches!(style_of(styled, rb).height, Length::Auto))
+            });
         let Some(cell) = cell_mut(&mut children, &c.path) else {
             continue;
         };
@@ -276,7 +293,34 @@ fn layout_table_inner(
             ..Dimensions::default()
         };
         let mut floats = FloatContext::default();
-        layout_block(cell, cb, styled, doc, m, images, &mut floats, cache);
+        if fixed_h {
+            let s = &c.style;
+            let rz = |l: &Length| resolve(l, cell_w).unwrap_or(0.0);
+            let w = cell_w
+                - rz(&s.padding_left)
+                - rz(&s.padding_right)
+                - s.border_left_width
+                - s.border_right_width;
+            let h = cell_h
+                - rz(&s.padding_top)
+                - rz(&s.padding_bottom)
+                - s.border_top_width
+                - s.border_bottom_width;
+            layout_block_at_used_width(
+                cell,
+                cb,
+                w.max(0.0),
+                Some(h.max(0.0)),
+                styled,
+                doc,
+                m,
+                images,
+                &mut floats,
+                cache,
+            );
+        } else {
+            layout_block(cell, cb, styled, doc, m, images, &mut floats, cache);
+        }
 
         // Cells ignore margins; pin content so the border box fills the slot.
         let hbp = cell.dimensions.border.left
@@ -932,6 +976,7 @@ fn size_rows(
     _x_off: &[f32],
     h_space: f32,
     v_space: f32,
+    table_h: Option<f32>,
     children: &mut [LayoutBox],
     styled: &StyledTree,
     doc: &Document,
@@ -954,7 +999,13 @@ fn size_rows(
     for (r, row) in rows.iter().enumerate() {
         if let Some(rb) = row_ref(children, &row.box_path) {
             let rs = style_of(styled, rb);
-            if let Some(h) = resolve(&rs.height, 0.0) {
+            // E93-M2: a percentage resolves against a definite table height,
+            // else (like `auto`) sets no floor.
+            let h = match &rs.height {
+                Length::Px(v) => Some(*v),
+                h => table_h.and_then(|th| resolve(h, th)),
+            };
+            if let Some(h) = h {
                 row_h[r] = row_h[r].max(h);
             }
         }
@@ -1289,5 +1340,37 @@ mod e89_tests {
         let cell = box_for(&root, find_id(&doc, "c")).unwrap();
         // Content box starts at y=10 (padding-top), height=100; 20px line centered at 10 + 40 = 50.
         assert_eq!(cell.children[0].dimensions.content.y, 50.0);
+    }
+}
+
+#[cfg(test)]
+mod e93_tests {
+    use crate::grid::e93_tests::content;
+
+    #[test]
+    fn cell_with_a_specified_height_is_definite_for_its_children() {
+        let html = "<table><tr><td id=td style='height:120px'><div id=c style='height:100%'>\
+                    </div></td></tr></table>";
+        assert_eq!(content(html, "c").height, 120.0);
+        assert_eq!(content(html, "td").height, 120.0);
+        // A row height: the child fills the cell's content box (row minus padding).
+        let html = "<table><tr style='height:120px'><td id=td style='padding:5px'>\
+                    <div id=c style='height:100%'></div></td></tr></table>";
+        assert_eq!(content(html, "c").height, 110.0);
+        // An auto cell in an auto row: the percentage is auto.
+        let html = "<table><tr><td id=td><div id=c style='height:100%'>x</div></td></tr></table>";
+        assert_eq!(content(html, "c").height, content(html, "td").height);
+    }
+
+    #[test]
+    fn table_and_row_percent_heights_resolve_against_a_definite_block() {
+        let html = "<div style='height:400px'><table id=t style='height:50%;border-spacing:0'>\
+                    <tr id=r style='height:50%'><td>x</td></tr></table></div>";
+        assert_eq!(content(html, "t").height, 200.0);
+        assert_eq!(content(html, "r").height, 100.0);
+        // An auto-height parent: both percentages act as `auto`.
+        let html = "<div><table id=t style='height:50%;border-spacing:0'>\
+                    <tr id=r style='height:50%'><td>x</td></tr></table></div>";
+        assert!(content(html, "t").height < 50.0);
     }
 }

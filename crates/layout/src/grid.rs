@@ -14,7 +14,9 @@ use starfish_style::{
     JustifyContent, Length, MinMaxSize, StyledTree, TrackSize,
 };
 
-use crate::block::{content_from_specified, layout_block, resolve, resolve_or_zero};
+use crate::block::{
+    content_from_specified, layout_block, layout_block_at_used_width, resolve, resolve_or_zero,
+};
 use crate::boxtree::{is_normal_flow, style_of, BoxKind, BoxStyleRef, LayoutBox};
 use crate::cache::{LayoutCache, MeasureKind};
 use crate::dimensions::{Dimensions, Rect};
@@ -422,7 +424,7 @@ fn expand_autorepeat(
 
 pub(crate) fn layout_grid(
     b: &mut LayoutBox,
-    containing: Dimensions,
+    _containing: Dimensions,
     self_style: &ComputedStyle,
     styled: &StyledTree,
     doc: &Document,
@@ -442,7 +444,14 @@ pub(crate) fn layout_grid(
             images, cache,
         );
     }
-    let explicit_h = resolve(&self_style.height, containing.content.height);
+    // E93-M2: a percentage height resolves against the definite containing
+    // block height (`cb_height`), else acts as `auto` — not against
+    // `containing.content.height` (a running y cursor, or 0 in a grid area).
+    let explicit_h = match &self_style.height {
+        Length::Px(v) => Some(*v),
+        Length::Auto => None,
+        h => b.cb_height.and_then(|ch| resolve(h, ch)),
+    };
 
     // E50-M3: expand `repeat(auto-fill|auto-fit, <track>)` against the container
     // size into a concrete track list. Only allocates a style clone when an
@@ -598,7 +607,52 @@ pub(crate) fn layout_grid(
             ..Dimensions::default()
         };
         let mut floats = FloatContext::default();
-        layout_block(item, cb, styled, doc, m, images, &mut floats, cache);
+        // E93-M2: the grid area is the item's containing block, and its height
+        // is definite once the rows are sized (Grid §6.1).
+        item.cb_height = Some(area_h);
+        // An auto-height item stretched in both axes is laid out at its stretched
+        // size, so its own children see a definite height (Grid §6.2).
+        // shortcut: only auto width / min / max-width items (their used width is
+        // known up front); upgrade when an item's width is resolved before layout.
+        let fill = |l: &Length| matches!(l, Length::Auto);
+        let stretch = justify == AlignItems::Stretch
+            && align == AlignItems::Stretch
+            && !item.replaced_block
+            && fill(&s.height)
+            && fill(&s.width)
+            && fill(&s.min_width)
+            && fill(&s.max_width);
+        if stretch {
+            let rz = |l: &Length| resolve_or_zero(l, area_w);
+            let w = area_w
+                - rz(&s.margin_left)
+                - rz(&s.margin_right)
+                - rz(&s.padding_left)
+                - rz(&s.padding_right)
+                - s.border_left_width
+                - s.border_right_width;
+            let h = area_h
+                - rz(&s.margin_top)
+                - rz(&s.margin_bottom)
+                - rz(&s.padding_top)
+                - rz(&s.padding_bottom)
+                - s.border_top_width
+                - s.border_bottom_width;
+            layout_block_at_used_width(
+                item,
+                cb,
+                w.max(0.0),
+                Some(h.max(0.0)),
+                styled,
+                doc,
+                m,
+                images,
+                &mut floats,
+                cache,
+            );
+        } else {
+            layout_block(item, cb, styled, doc, m, images, &mut floats, cache);
+        }
 
         // Pin margins tight (auto → 0).
         item.dimensions.margin.left = resolve_or_zero(&s.margin_left, area_w);
@@ -630,7 +684,13 @@ pub(crate) fn layout_grid(
         let content_h = if align == AlignItems::Stretch {
             (area_h - vbpm).max(0.0)
         } else {
-            let natural_h = measure_item_height(item, content_w, styled, doc, m, images, cache);
+            // E93-M2: a percentage height already resolved against the area
+            // above; the cached measure may predate it (rows sized with `auto`).
+            let natural_h = if matches!(s.height, Length::Px(_) | Length::Auto) {
+                measure_item_height(item, content_w, styled, doc, m, images, cache)
+            } else {
+                item.dimensions.content.height
+            };
             natural_h.min((area_h - vbpm).max(0.0))
         };
         // `measure_item_height` re-runs `layout_block`, which clobbers
@@ -1409,4 +1469,82 @@ fn size_rows(
     };
     t.build_offsets_distributed(self_style.align_content, extra);
     t
+}
+
+#[cfg(test)]
+pub(crate) mod e93_tests {
+    use crate::boxtree::{BoxKind, BoxStyleRef, LayoutBox};
+    use crate::dimensions::Rect;
+    use crate::measure::{NoImages, TextMeasurer};
+    use starfish_css::parse_stylesheet;
+    use starfish_html::parse;
+    use starfish_style::style_tree;
+
+    struct Fixed;
+    impl TextMeasurer for Fixed {
+        fn measure(&self, text: &str, _font: &crate::FontQuery) -> f32 {
+            text.chars().count() as f32 * 10.0
+        }
+    }
+
+    /// Content rect of the element `#id` laid out at 500 px.
+    pub(crate) fn content(html: &str, id: &str) -> Rect {
+        let doc = parse(html);
+        let styled = style_tree(&doc, &[parse_stylesheet("body{margin:0}")]);
+        let root = crate::layout(&doc, &styled, 500.0, &Fixed, &NoImages);
+        let mut stack = vec![doc.root()];
+        let node = std::iter::from_fn(|| {
+            let n = stack.pop()?;
+            stack.extend(doc.children(n));
+            Some(n)
+        })
+        .find(|&n| doc.get_attribute(n, "id") == Some(id))
+        .unwrap();
+        fn walk(b: &LayoutBox, n: starfish_dom::NodeId) -> Option<&LayoutBox> {
+            if b.style == BoxStyleRef::Node(n) && b.kind != BoxKind::LineBox {
+                return Some(b);
+            }
+            b.children.iter().find_map(|c| walk(c, n))
+        }
+        walk(&root, node).unwrap().dimensions.content
+    }
+
+    #[test]
+    fn grid_area_height_is_the_items_containing_block_height() {
+        // The stretched item passes the 200 px row down to its child.
+        let h = |item: &str| {
+            content(
+                &format!(
+                    "<div style='display:grid;grid-template-rows:200px'><div {item}>\
+                     <div id=c style='height:50%'></div></div></div>"
+                ),
+                "c",
+            )
+            .height
+        };
+        assert_eq!(h(""), 100.0);
+        assert_eq!(h("style='padding:10px'"), 90.0);
+        // A non-stretched auto-height item is content-sized: the percentage is auto.
+        assert_eq!(h("style='align-self:start'"), 0.0);
+        // The item's own percentage height resolves against its area.
+        let own = content(
+            "<div style='display:grid;grid-template-rows:200px'>\
+             <div id=c style='height:25%;align-self:start'></div></div>",
+            "c",
+        );
+        assert_eq!(own.height, 50.0);
+    }
+
+    #[test]
+    fn relative_top_percent_resolves_against_a_definite_parent() {
+        let y = |parent: &str| {
+            let html = format!(
+                "<div id=p style='{parent}'><div id=c style='position:relative;top:10%'>x</div></div>"
+            );
+            content(&html, "c").y - content(&html, "p").y
+        };
+        assert_eq!(y("height:300px"), 30.0);
+        // An auto-height parent: the percentage acts as `auto` (no offset).
+        assert_eq!(y(""), 0.0);
+    }
 }

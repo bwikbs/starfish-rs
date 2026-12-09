@@ -265,9 +265,11 @@ fn layout_block_sized(
     // (E16-M4).
     if style.position == Position::Relative {
         let cbw = containing.content.width;
-        let cbh = containing.content.height;
-        let dx = rel_offset(&style.left, &style.right, cbw);
-        let dy = rel_offset(&style.top, &style.bottom, cbh);
+        let dx = rel_offset(&style.left, &style.right, Some(cbw));
+        // E93-M2: `top` / `bottom` percentages resolve against the containing
+        // block's definite height, else act as `auto` (CSS 2.1 §9.4.3) — not
+        // against `containing.content.height`, the parent's running y cursor.
+        let dy = rel_offset(&style.top, &style.bottom, b.cb_height);
         if dx != 0.0 || dy != 0.0 {
             translate_box(b, dx, dy);
         }
@@ -336,8 +338,14 @@ fn reserve_scrollbar_gutter(b: &mut LayoutBox, style: &ComputedStyle) {
 }
 
 /// CSS relative offset: `left`/`top` wins if set, else `-right`/`-bottom`, else 0.
-fn rel_offset(start: &Length, end: &Length, basis: f32) -> f32 {
-    match (resolve(start, basis), resolve(end, basis)) {
+/// E93-M2: with no definite `basis` only px offsets apply (percentages → auto).
+fn rel_offset(start: &Length, end: &Length, basis: Option<f32>) -> f32 {
+    let r = |l: &Length| match (l, basis) {
+        (Length::Px(v), _) => Some(*v),
+        (l, Some(cb)) => resolve(l, cb),
+        _ => None,
+    };
+    match (r(start), r(end)) {
         (Some(s), _) => s,
         (None, Some(e)) => -e,
         (None, None) => 0.0,
