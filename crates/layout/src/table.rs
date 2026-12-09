@@ -1025,6 +1025,33 @@ fn size_rows(
         }
     }
 
+    // E94-M6: a table height taller than its rows shares the excess out to the
+    // auto-height rows (all rows if none) in proportion to their heights, or
+    // equally when they are all empty, as Chrome does (CSS 2.1 §17.5.3).
+    let extra = table_h.map_or(0.0, |th| {
+        th - row_h.iter().sum::<f32>() - v_space * (n_rows as f32 + 1.0)
+    });
+    if extra > 0.0 && n_rows > 0 {
+        let auto: Vec<bool> = (0..n_rows)
+            .map(|r| {
+                rows.get(r)
+                    .and_then(|row| row_ref(children, &row.box_path))
+                    .is_none_or(|rb| matches!(style_of(styled, rb).height, Length::Auto))
+            })
+            .collect();
+        let any_auto = auto.contains(&true);
+        let target = |r: usize| auto[r] || !any_auto;
+        let n = (0..n_rows).filter(|&r| target(r)).count() as f32;
+        let sum: f32 = (0..n_rows).filter(|&r| target(r)).map(|r| row_h[r]).sum();
+        for r in (0..n_rows).filter(|&r| target(r)) {
+            row_h[r] += if sum > 0.0 {
+                extra * row_h[r] / sum
+            } else {
+                extra / n
+            };
+        }
+    }
+
     row_h
 }
 
@@ -1365,7 +1392,7 @@ mod e93_tests {
     #[test]
     fn table_and_row_percent_heights_resolve_against_a_definite_block() {
         let html = "<div style='height:400px'><table id=t style='height:50%;border-spacing:0'>\
-                    <tr id=r style='height:50%'><td>x</td></tr></table></div>";
+                    <tr id=r style='height:50%'><td>x</td></tr><tr><td>y</td></tr></table></div>";
         assert_eq!(content(html, "t").height, 200.0);
         assert_eq!(content(html, "r").height, 100.0);
         // An auto-height parent: both percentages act as `auto`.

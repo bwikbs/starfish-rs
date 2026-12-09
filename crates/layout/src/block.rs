@@ -141,7 +141,7 @@ pub(crate) fn layout_block_at_used_width(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn layout_block_sized(
+pub(crate) fn layout_block_sized(
     b: &mut LayoutBox,
     containing: Dimensions,
     fit: Option<f32>,

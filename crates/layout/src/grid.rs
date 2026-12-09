@@ -130,8 +130,20 @@ fn item_alignment(item: &ComputedStyle, container: &ComputedStyle) -> (AlignItem
         AlignSelf::Center => AlignItems::Center,
         AlignSelf::Baseline => AlignItems::FlexStart, // baseline → start (M2)
     };
-    let justify = resolve(item.justify_self, container.justify_items);
-    let align = resolve(item.align_self, container.align_items);
+    // E94-M6: stretch only applies to an auto-sized axis (Grid §6.2, Box
+    // Alignment §6.1); an item with its own size aligns to start.
+    let sized = |a: AlignItems, l: &Length| match (a, l) {
+        (AlignItems::Stretch, l) if !matches!(l, Length::Auto) => AlignItems::FlexStart,
+        _ => a,
+    };
+    let justify = sized(
+        resolve(item.justify_self, container.justify_items),
+        &item.width,
+    );
+    let align = sized(
+        resolve(item.align_self, container.align_items),
+        &item.height,
+    );
     (justify, align)
 }
 

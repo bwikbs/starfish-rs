@@ -13,8 +13,8 @@ use starfish_style::{
 };
 
 use crate::block::{
-    clamp_size, content_from_specified, layout_block, layout_block_at_used_width, resolve,
-    resolve_or_zero,
+    clamp_size, content_from_specified, layout_block, layout_block_at_used_width,
+    layout_block_sized, resolve, resolve_or_zero,
 };
 use crate::boxtree::{is_normal_flow, style_of, BoxStyleRef, LayoutBox};
 use crate::cache::{LayoutCache, MeasureKind};
@@ -346,6 +346,7 @@ pub(crate) fn layout_flex(
     }
 
     // --- Lay out each item at its used main size; read cross size. ---
+    let col_main_def = |it: &FlexItem| (!axis.row && main_definite).then_some(it.used_main);
     for it in &mut items {
         let child = &mut children[it.idx];
         // E92-M2: an item stretched in a single-line container with a definite
@@ -358,13 +359,16 @@ pub(crate) fn layout_flex(
                     && self_style.flex_wrap == FlexWrap::Nowrap
             })
             .map(|h| (h - cross_bpm_margin(&it.style, &axis, content_w)).max(0.0));
+        // E94-M6: in a definite-height column the post-flexing main size is
+        // definite (Flexbox §9.8 rule 2).
+        let def_h = stretch_h.or(col_main_def(it));
         layout_item(
             child,
             &it.style,
             &axis,
             content_w,
             it.used_main,
-            stretch_h,
+            def_h,
             styled,
             doc,
             m,
@@ -409,6 +413,7 @@ pub(crate) fn layout_flex(
                     content_w,
                     it.used_main,
                     lc,
+                    col_main_def(it),
                     styled,
                     doc,
                     m,
@@ -683,7 +688,7 @@ fn layout_item(
     axis: &Axis,
     cbw: f32,
     used_main: f32,
-    stretch_h: Option<f32>,
+    def_h: Option<f32>,
     styled: &StyledTree,
     doc: &Document,
     m: &dyn TextMeasurer,
@@ -707,7 +712,7 @@ fn layout_item(
             child,
             cb,
             used_main,
-            stretch_h,
+            def_h,
             styled,
             doc,
             m,
@@ -722,7 +727,7 @@ fn layout_item(
         child.dimensions.margin.right = resolve_or_zero(&s.margin_right, cbw);
     } else {
         // Column: lay out at the container content width; force content height to
-        // the resolved main size.
+        // the resolved main size (E94-M6: `def_h`, its children's definite height).
         let cb = Dimensions {
             content: Rect {
                 x: 0.0,
@@ -733,7 +738,19 @@ fn layout_item(
             ..Dimensions::default()
         };
         let mut floats = FloatContext::default();
-        layout_block(child, cb, styled, doc, m, images, &mut floats, cache);
+        layout_block_sized(
+            child,
+            cb,
+            None,
+            None,
+            def_h,
+            styled,
+            doc,
+            m,
+            images,
+            &mut floats,
+            cache,
+        );
         child.dimensions.content.height = used_main;
         child.dimensions.margin.left = resolve_or_zero(&s.margin_left, cbw);
         child.dimensions.margin.right = resolve_or_zero(&s.margin_right, cbw);
@@ -769,6 +786,7 @@ fn stretch_item(
     cbw: f32,
     used_main: f32,
     line_cross: f32,
+    def_h: Option<f32>,
     styled: &StyledTree,
     doc: &Document,
     m: &dyn TextMeasurer,
@@ -797,7 +815,7 @@ fn stretch_item(
             child,
             cb,
             content_cross,
-            None,
+            def_h,
             styled,
             doc,
             m,
@@ -1331,5 +1349,70 @@ mod e91_tests {
         );
         assert_eq!(d[0].content.height, 190.0);
         assert_eq!(d[1].content.height, 95.0);
+    }
+}
+
+#[cfg(test)]
+mod e94_tests {
+    use crate::grid::e93_tests::content;
+
+    #[test]
+    fn stretched_row_item_is_definite_for_a_block_child() {
+        let html = "<div style='display:flex;height:200px'><div>\
+                    <div id=c style='height:50%'></div></div></div>";
+        assert_eq!(content(html, "c").height, 100.0);
+    }
+
+    #[test]
+    fn flexed_column_item_is_definite_for_its_children() {
+        let html = "<div style='display:flex;flex-direction:column;height:300px'>\
+                    <div style='height:100px'></div><div id=i style='flex:1'>\
+                    <div id=c style='height:100%'></div></div></div>";
+        assert_eq!(content(html, "i").height, 200.0);
+        assert_eq!(content(html, "c").height, 200.0);
+        // A non-stretched item too.
+        let html = "<div style='display:flex;flex-direction:column;height:300px;\
+                    align-items:flex-start'><div id=i style='flex:1'>\
+                    <div id=c style='height:50%;width:10px'></div></div></div>";
+        assert_eq!(content(html, "c").height, 150.0);
+        // An auto-height column's items stay indefinite.
+        let html = "<div style='display:flex;flex-direction:column'><div style='flex:1'>\
+                    <div id=c style='height:100%'></div></div></div>";
+        assert_eq!(content(html, "c").height, 0.0);
+    }
+
+    #[test]
+    fn fixed_percent_height_and_insets_use_the_viewport() {
+        let vh = starfish_style::Viewport::from_width(500.0).height;
+        let html = "<div style='height:3000px'></div>\
+                    <div id=f style='position:fixed;top:0;height:100%'></div>\
+                    <div id=b style='position:fixed;bottom:0;height:10px'></div>\
+                    <div id=t style='position:fixed;top:50%;height:10px'></div>";
+        assert_eq!(content(html, "f").height, vh);
+        assert_eq!(content(html, "b").y, vh - 10.0);
+        assert_eq!(content(html, "t").y, vh / 2.0);
+    }
+
+    #[test]
+    fn table_height_is_shared_by_auto_rows() {
+        let html = "<table style='height:200px;border-spacing:0'>\
+                    <tr id=r1><td id=c1 style='padding:0'><div style='height:20px'></div></td></tr>\
+                    <tr id=r2><td style='padding:0'><div style='height:60px'></div></td></tr></table>";
+        // Proportional to the rows' content heights; the cells stretch with them.
+        assert_eq!(content(html, "r1").height, 50.0);
+        assert_eq!(content(html, "r2").height, 150.0);
+        assert_eq!(content(html, "c1").height, 50.0);
+        // A row with a specified height keeps it; the auto row takes the rest.
+        let html = "<table style='height:200px;border-spacing:0'>\
+                    <tr id=r1 style='height:30px'><td>x</td></tr><tr id=r2><td>x</td></tr></table>";
+        assert_eq!(content(html, "r1").height, 30.0);
+        assert_eq!(content(html, "r2").height, 170.0);
+    }
+
+    #[test]
+    fn grid_item_with_its_own_height_is_not_stretched() {
+        let html = "<div style='display:grid;grid-template-rows:200px'>\
+                    <div id=i style='height:40px'></div></div>";
+        assert_eq!(content(html, "i").height, 40.0);
     }
 }

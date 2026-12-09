@@ -162,8 +162,17 @@ pub fn layout(
         width: viewport_width,
         height: root.dimensions.content.height,
     };
+    // E94-M6: a fixed box's containing block is the viewport (`vh` high), not
+    // the document, so its percentage height / top / bottom resolve against it.
+    // shortcut: abs boxes with no positioned ancestor still use the document
+    // height (the initial containing block is viewport-sized); upgrade with a
+    // render diff of pages that bottom-anchor such boxes.
+    let fixed_cb = Rect {
+        height: vp.height,
+        ..viewport
+    };
     layout_absolutes(
-        &mut root, viewport, viewport, styled, doc, measurer, images, &cache, &anchors,
+        &mut root, viewport, fixed_cb, styled, doc, measurer, images, &cache, &anchors,
     );
     root
 }
