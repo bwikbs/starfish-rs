@@ -280,6 +280,7 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 sub.dimensions.margin.right = resolve_or_zero(&style.margin_right, cbw);
                 sub.dimensions.margin.top = resolve_or_zero(&style.margin_top, cbw);
                 sub.dimensions.margin.bottom = resolve_or_zero(&style.margin_bottom, cbw);
+                set_replaced_pb(&mut sub, &style, cbw); // E92-M3
 
                 let mb = sub.dimensions.margin_box();
                 let atom = c.atomics.len();
@@ -337,6 +338,7 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 sub.dimensions.margin.right = resolve_or_zero(&style.margin_right, cbw);
                 sub.dimensions.margin.top = resolve_or_zero(&style.margin_top, cbw);
                 sub.dimensions.margin.bottom = resolve_or_zero(&style.margin_bottom, cbw);
+                set_replaced_pb(&mut sub, &style, cbw); // E92-M3
 
                 let mb = sub.dimensions.margin_box();
                 let atom = c.atomics.len();
@@ -426,6 +428,7 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 sub.dimensions.margin.right = resolve_or_zero(&style.margin_right, cbw);
                 sub.dimensions.margin.top = resolve_or_zero(&style.margin_top, cbw);
                 sub.dimensions.margin.bottom = resolve_or_zero(&style.margin_bottom, cbw);
+                set_replaced_pb(&mut sub, &style, cbw); // E92-M3
 
                 let mb = sub.dimensions.margin_box();
                 let atom = c.atomics.len();
@@ -489,6 +492,7 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 sub.dimensions.margin.right = resolve_or_zero(&style.margin_right, cbw);
                 sub.dimensions.margin.top = resolve_or_zero(&style.margin_top, cbw);
                 sub.dimensions.margin.bottom = resolve_or_zero(&style.margin_bottom, cbw);
+                set_replaced_pb(&mut sub, &style, cbw); // E92-M3
 
                 let mb = sub.dimensions.margin_box();
                 let atom = c.atomics.len();
@@ -1148,6 +1152,24 @@ fn replaced_pb(s: &starfish_style::ComputedStyle, cbw: f32) -> (f32, f32) {
         + resolve_or_zero(&s.padding_top, cbw)
         + resolve_or_zero(&s.padding_bottom, cbw);
     (h, v)
+}
+
+/// E92-M3: an element's own replaced box takes its padding + border around the
+/// content size on the line. A `content: url()` image (its pseudo's box carries
+/// them) and a `list-style-image` marker borrow another box's style: skipped.
+fn set_replaced_pb(sub: &mut LayoutBox, s: &starfish_style::ComputedStyle, cbw: f32) {
+    if !matches!(sub.style, BoxStyleRef::Node(_)) {
+        return;
+    }
+    let d = &mut sub.dimensions;
+    d.border.left = s.border_left_width;
+    d.border.right = s.border_right_width;
+    d.border.top = s.border_top_width;
+    d.border.bottom = s.border_bottom_width;
+    d.padding.left = resolve_or_zero(&s.padding_left, cbw);
+    d.padding.right = resolve_or_zero(&s.padding_right, cbw);
+    d.padding.top = resolve_or_zero(&s.padding_top, cbw);
+    d.padding.bottom = resolve_or_zero(&s.padding_bottom, cbw);
 }
 
 /// Clamp a replaced element's content size on one axis, guarded so the default
@@ -3654,5 +3676,71 @@ mod e91_tests {
         assert_eq!((i.x, i.y, i.width, i.height), (260.0, 0.0, 40.0, 20.0));
         let line = find(&root, &|b| b.kind == BoxKind::LineBox).unwrap();
         assert!(line.dimensions.content.height < 20.0, "{line:?}");
+    }
+}
+
+#[cfg(test)]
+mod e92_tests {
+    use super::*;
+    use crate::{layout, DefaultMeasurer};
+    use starfish_html::parse;
+    use starfish_style::style_tree;
+
+    /// Every image decodes at 10×10.
+    struct Img;
+    impl ImageSource for Img {
+        fn intrinsic_size(&self, _src: &str) -> Option<(f32, f32)> {
+            Some((10.0, 10.0))
+        }
+    }
+
+    fn boxes(html: &str) -> (Document, LayoutBox) {
+        let doc = parse(html);
+        let styled = style_tree(&doc, &[]);
+        let tree = layout(&doc, &styled, 400.0, &DefaultMeasurer, &Img);
+        (doc, tree)
+    }
+
+    fn dims(doc: &Document, b: &LayoutBox, id: &str) -> Option<Dimensions> {
+        if b.kind != BoxKind::LineBox && doc.get_attribute(b.style.node(), "id") == Some(id) {
+            return Some(b.dimensions);
+        }
+        b.children.iter().find_map(|c| dims(doc, c, id))
+    }
+
+    const FRAME: &str = "width:40px;height:40px;border:3px solid blue;padding:5px";
+
+    #[test]
+    fn replaced_padding_and_border_take_space_on_the_line() {
+        let (doc, root) = boxes(&format!(
+            "<body style=margin:0><img id=i src=a style='{FRAME}'><img id=n src=a>\
+             <svg id=s style='{FRAME}'></svg><canvas id=c style='{FRAME}'></canvas>\
+             <img id=b src=a style='{FRAME};box-sizing:border-box'>"
+        ));
+        let d = |id| dims(&doc, &root, id).unwrap();
+        let i = d("i");
+        let bb = i.border_box();
+        assert_eq!((bb.width, bb.height), (56.0, 56.0));
+        assert_eq!((i.content.x - bb.x, i.content.y - bb.y), (8.0, 8.0));
+        assert_eq!((i.content.width, i.content.height), (40.0, 40.0));
+        // The next image starts after the 56 px border box.
+        assert_eq!(d("n").border_box().x, bb.x + 56.0);
+        for id in ["s", "c"] {
+            assert_eq!(d(id).border_box().width, 56.0, "#{id}");
+        }
+        // border-box: the specified 40 px includes padding + border.
+        let b = d("b");
+        assert_eq!((b.border_box().width, b.content.width), (40.0, 24.0));
+    }
+
+    #[test]
+    fn block_replaced_padding_and_border_take_space() {
+        let (doc, root) = boxes(&format!(
+            "<body style=margin:0><img id=i src=a style='display:block;{FRAME}'><div id=n>x</div>"
+        ));
+        let i = dims(&doc, &root, "i").unwrap();
+        assert_eq!((i.border_box().width, i.border_box().height), (56.0, 56.0));
+        assert_eq!((i.content.x, i.content.y), (8.0, 8.0));
+        assert_eq!(dims(&doc, &root, "n").unwrap().content.y, 56.0);
     }
 }

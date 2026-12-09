@@ -517,10 +517,7 @@ pub(crate) fn role(b: &LayoutBox, styled: &StyledTree) -> Role {
     // inline pass, by `text == list_style_image`).
     // shortcut: an `<img>` whose src equals an inherited `list-style-image` url
     // reads as a marker (stays in flow), fix if layout tags marker boxes.
-    if replaced
-        && (!matches!(b.style, BoxStyleRef::Node(_))
-            || (b.kind() == BoxKind::Image && s.list_style_image.as_deref() == b.text()))
-    {
+    if replaced && !own_replaced_box(b, s) {
         return Role::InFlow;
     }
     if s.position != Position::Static {
@@ -530,6 +527,28 @@ pub(crate) fn role(b: &LayoutBox, styled: &StyledTree) -> Role {
     } else {
         Role::InFlow
     }
+}
+
+/// E91-M6: true when a replaced box is its element's own box (`Node`); a
+/// `content: url()` image borrows its pseudo's `Generated` ref and a
+/// `list-style-image` marker the `<li>`'s ref (flagged by `text ==
+/// list_style_image`, as in the inline pass).
+fn own_replaced_box(b: &LayoutBox, s: &ComputedStyle) -> bool {
+    matches!(b.style, BoxStyleRef::Node(_))
+        && !(b.kind() == BoxKind::Image && s.list_style_image.as_deref() == b.text())
+}
+
+/// E92-M3: used corner radii — the px radii plus `%` radii resolved against the
+/// border box `bb`.
+// shortcut: a `%` resolves against the smaller side (circular corners, capped at
+// 50 %); upgrade to elliptical x/y radii when a page needs a `%` on a non-square box.
+fn used_radius(s: &ComputedStyle, bb: Rect) -> [f32; 4] {
+    let (r, p) = (s.border_radius, s.border_radius_pct);
+    if p == [0.0; 4] {
+        return r;
+    }
+    let side = bb.width.min(bb.height).max(0.0);
+    std::array::from_fn(|i| r[i] + p[i].min(50.0) / 100.0 * side)
 }
 
 /// Walk the laid-out box tree and produce the ordered display list, in three
@@ -1031,7 +1050,7 @@ fn layer_effect(
                 rect: b.dimensions().border_box(),
                 padding_box: b.dimensions().padding_box(),
                 content_box: b.dimensions().content_box(),
-                radius: s.border_radius,
+                radius: used_radius(s, b.dimensions().border_box()), // E92-M3
             })
         };
         Some((s.opacity, s.filter.clone(), s.mix_blend_mode, mask))
@@ -1059,7 +1078,10 @@ pub(crate) fn clip_of(b: &LayoutBox, styled: &StyledTree) -> Option<(Rect, [f32;
         return None;
     }
     let d = b.dimensions();
-    Some((d.padding_box(), inset_radius(s.border_radius, &d.border)))
+    Some((
+        d.padding_box(),
+        inset_radius(used_radius(s, d.border_box()), &d.border),
+    ))
 }
 
 // E37-M1: overlay vertical scrollbar geometry.
@@ -1744,6 +1766,35 @@ fn emit_self(
     if hidden(b, styled) {
         return;
     }
+    // E92-M3: a replaced element's own box paints its shadow / background /
+    // border like any element box; its content (in the content box) is clipped
+    // to the content-edge corner radii. Form controls draw their own chrome.
+    let replaced = matches!(
+        b.kind(),
+        BoxKind::Image | BoxKind::Svg | BoxKind::Media | BoxKind::Canvas | BoxKind::Embed
+    );
+    let mut clipped = false;
+    if let Some(s) = b
+        .style(styled)
+        .filter(|s| replaced && own_replaced_box(b, s))
+    {
+        emit_box(b, styled, fonts, images, out);
+        let d = b.dimensions();
+        let radius = used_radius(s, d.border_box());
+        if !radius_is_zero(radius) {
+            let edge = starfish_layout::EdgeSizes {
+                top: d.border.top + d.padding.top,
+                right: d.border.right + d.padding.right,
+                bottom: d.border.bottom + d.padding.bottom,
+                left: d.border.left + d.padding.left,
+            };
+            out.push(PaintCmd::PushClip {
+                rect: d.content_box(),
+                radius: inset_radius(radius, &edge),
+            });
+            clipped = true;
+        }
+    }
     match b.kind() {
         BoxKind::TextRun | BoxKind::Marker => emit_text(b, styled, fonts, out),
         BoxKind::Image => emit_image(b, styled, fonts, images, doc, out),
@@ -1761,6 +1812,9 @@ fn emit_self(
             out.push(PaintCmd::PopTextClip);
         }
         _ => emit_box(b, styled, fonts, images, out),
+    }
+    if clipped {
+        out.push(PaintCmd::PopClip);
     }
 }
 
@@ -2749,8 +2803,8 @@ fn emit_box(
     out: &mut Vec<PaintCmd>,
 ) {
     let Some(style) = b.style(styled) else { return };
-    let radius = style.border_radius;
     let bb = b.dimensions().border_box();
+    let radius = used_radius(style, bb); // E92-M3
 
     // 1. box-shadow (behind everything).
     if let Some(s) = style.box_shadow {
@@ -14049,5 +14103,152 @@ mod e91_tests {
             .count();
         assert_eq!(layers, 1, "{cmds:?}");
         assert_eq!(cmds.iter().filter(|c| is_blit(c)).count(), 1);
+    }
+}
+
+#[cfg(test)]
+mod e92_tests {
+    use super::*;
+    use crate::font::FontMeasurer;
+    use starfish_css::parse_stylesheet;
+    use starfish_html::parse;
+    use starfish_layout::layout;
+    use starfish_net::{file_url_from_path, LocalLoader};
+    use starfish_style::style_tree;
+
+    /// Display list of `html` beside a decoded 2×2 `px.png` and a red `c.svg`.
+    fn list(html: &str) -> Vec<PaintCmd> {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static N: AtomicU32 = AtomicU32::new(0);
+        let n = N.fetch_add(1, Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!("starfish-e92-{}-{n}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        image::RgbaImage::from_pixel(2, 2, image::Rgba([0, 255, 0, 255]))
+            .save(dir.join("px.png"))
+            .unwrap();
+        std::fs::write(
+            dir.join("c.svg"),
+            "<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'>\
+             <rect width='100' height='100' fill='#c33'/></svg>",
+        )
+        .unwrap();
+        let doc = parse(html);
+        let styled = style_tree(&doc, &[parse_stylesheet("body{margin:0}")]);
+        let fonts = FontDb::load().unwrap();
+        let base = file_url_from_path(&dir.join("index.html")).unwrap();
+        let mut images = ImageStore::new(base, &LocalLoader);
+        images.get("px.png");
+        images.get("c.svg");
+        let root = layout(&doc, &styled, 800.0, &FontMeasurer(&fonts), &images);
+        build_display_list(&root, &styled, &fonts, &images, &doc)
+    }
+
+    fn pos(cmds: &[PaintCmd], f: impl Fn(&PaintCmd) -> bool) -> usize {
+        cmds.iter()
+            .position(f)
+            .unwrap_or_else(|| panic!("not found: {cmds:?}"))
+    }
+
+    fn blit_dest(cmds: &[PaintCmd]) -> Rect {
+        cmds.iter()
+            .find_map(|c| match c {
+                PaintCmd::ImageBlit { dest, .. } => Some(*dest),
+                _ => None,
+            })
+            .expect("blit")
+    }
+
+    fn fill_of(cmds: &[PaintCmd], rgb: (u8, u8, u8)) -> Vec<Rect> {
+        cmds.iter()
+            .filter_map(|c| match c {
+                PaintCmd::FillRect { rect, color, .. } if (color.r, color.g, color.b) == rgb => {
+                    Some(*rect)
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn framed_img_paints_background_border_and_inset_image() {
+        let cmds = list(
+            "<body><img src=px.png style='width:40px;height:40px;border:3px solid #0000ff;\
+             padding:5px;background:#ffff00;box-shadow:2px 2px #000'></body>",
+        );
+        let img = blit_dest(&cmds);
+        assert_eq!((img.width, img.height), (40.0, 40.0));
+        // The yellow background fills the 56×56 border box under the image…
+        let bg = fill_of(&cmds, (255, 255, 0));
+        assert_eq!(bg.len(), 1, "{cmds:?}");
+        assert_eq!((bg[0].width, bg[0].height), (56.0, 56.0));
+        assert_eq!((img.x - bg[0].x, img.y - bg[0].y), (8.0, 8.0));
+        // …framed by four 3 px blue sides, all before the image.
+        let blue = fill_of(&cmds, (0, 0, 255));
+        assert_eq!(blue.len(), 4, "{blue:?}");
+        assert!(blue
+            .iter()
+            .any(|r| r.height == 3.0 && r.width == 56.0 && r.y == bg[0].y));
+        let blit = pos(&cmds, |c| matches!(c, PaintCmd::ImageBlit { .. }));
+        let first_bg = pos(
+            &cmds,
+            |c| matches!(c, PaintCmd::FillRect { color, .. } if color.b == 0 && color.r == 255),
+        );
+        assert!(first_bg < blit);
+        assert!(
+            cmds.iter().any(|c| matches!(c, PaintCmd::BoxShadow { .. })),
+            "{cmds:?}"
+        );
+    }
+
+    #[test]
+    fn round_img_is_clipped_to_a_circle() {
+        for src in ["px.png", "c.svg"] {
+            let cmds = list(&format!(
+                "<body><img src={src} style='width:40px;height:40px;border-radius:50%'></body>"
+            ));
+            let push = pos(&cmds, |c| matches!(c, PaintCmd::PushClip { .. }));
+            let PaintCmd::PushClip { rect, radius } = &cmds[push] else {
+                unreachable!()
+            };
+            assert_eq!(
+                (rect.width, rect.height, *radius),
+                (40.0, 40.0, [20.0; 4]),
+                "{src}"
+            );
+            let content = pos(&cmds, |c| {
+                matches!(c, PaintCmd::ImageBlit { .. } | PaintCmd::SvgShape { .. })
+            });
+            let pop = pos(&cmds, |c| matches!(c, PaintCmd::PopClip));
+            assert!(push < content && content < pop, "{src}: {cmds:?}");
+        }
+    }
+
+    #[test]
+    fn round_framed_img_clips_at_the_content_edge() {
+        let cmds = list(
+            "<body><img src=px.png style='width:40px;height:40px;border:3px solid #0000ff;\
+             padding:5px;border-radius:50%'></body>",
+        );
+        // 50 % of 56 = 28; the content edge is 8 px further in.
+        let ring = cmds.iter().find_map(|c| match c {
+            PaintCmd::FillRing { outer_radius, .. } => Some(*outer_radius),
+            _ => None,
+        });
+        assert_eq!(ring, Some([28.0; 4]));
+        let clip = cmds.iter().find_map(|c| match c {
+            PaintCmd::PushClip { rect, radius } => Some((*rect, *radius)),
+            _ => None,
+        });
+        let (rect, radius) = clip.expect("clip");
+        assert_eq!((rect.width, radius), (40.0, [20.0; 4]));
+    }
+
+    #[test]
+    fn plain_img_emits_only_the_image() {
+        let cmds = list("<body><img src=px.png style='width:40px;height:40px'></body>");
+        assert!(
+            cmds.iter().all(|c| matches!(c, PaintCmd::ImageBlit { .. })),
+            "{cmds:?}"
+        );
     }
 }

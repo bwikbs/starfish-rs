@@ -397,8 +397,9 @@ pub(crate) fn apply_declaration(
         }
         "background" => apply_background_shorthand(style, comps, em_basis, rem, vp),
         "border-radius" => {
-            if let Some(r) = border_radius_shorthand(comps, em_basis, rem, vp) {
+            if let Some((r, pct)) = border_radius_shorthand(comps, em_basis, rem, vp) {
                 style.border_radius = r;
+                style.border_radius_pct = pct; // E92-M3
             }
         }
         // E68-M1: border-image longhands. They compose into one boxed
@@ -1663,7 +1664,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "background-color" => c!(background_color),
         "background-image" => c!(background_layers),
         "background" => c!(background_color, background_layers, background_color_clip),
-        "border-radius" => c!(border_radius),
+        "border-radius" => c!(border_radius, border_radius_pct),
         "border-image-source" => b!(border_image: source),
         "border-image-slice" => b!(border_image: slice),
         "border-image-repeat" => b!(border_image: repeat),
@@ -4425,31 +4426,37 @@ fn parse_color_stop(seg: &str) -> Vec<GradientStop> {
 
 /// 1–4 px values → `[TL, TR, BR, BL]` via CSS corner expansion. Stops at the
 /// first `/` (elliptical vertical radii ignored, §6). `%`/non-px → ignored.
+/// Corner radii as (px, percent) pairs per corner; E92-M3 keeps a `%` radius
+/// (it was dropped) for the painter to resolve against the border box.
 fn border_radius_shorthand(
     comps: &[Component],
     em_basis: f32,
     rem: f32,
     vp: Viewport,
-) -> Option<[f32; 4]> {
+) -> Option<([f32; 4], [f32; 4])> {
     let mut vals = Vec::with_capacity(4);
     for c in comps {
         match c {
             // a `/` arrives as a raw token; stop reading the horizontal radii.
             Component::Raw(t) if t == "/" => break,
             _ => {
-                if let Some(px) = as_px_with(std::slice::from_ref(c), em_basis, rem, vp) {
-                    vals.push(px.max(0.0));
+                let one = std::slice::from_ref(c);
+                if let Some(px) = as_px_with(one, em_basis, rem, vp) {
+                    vals.push((px.max(0.0), 0.0));
+                } else if let Some(p) = single_percent(one) {
+                    vals.push((0.0, p.max(0.0)));
                 }
             }
         }
     }
-    match vals.as_slice() {
-        [a] => Some([*a, *a, *a, *a]),
-        [a, b] => Some([*a, *b, *a, *b]),
-        [a, b, c] => Some([*a, *b, *c, *b]),
-        [a, b, c, d] => Some([*a, *b, *c, *d]),
-        _ => None,
-    }
+    let [a, b, c, d] = match vals.as_slice() {
+        [a] => [*a, *a, *a, *a],
+        [a, b] => [*a, *b, *a, *b],
+        [a, b, c] => [*a, *b, *c, *b],
+        [a, b, c, d] => [*a, *b, *c, *d],
+        _ => return None,
+    };
+    Some(([a.0, b.0, c.0, d.0], [a.1, b.1, c.1, d.1]))
 }
 
 /// `<offset-x> <offset-y> <blur>? <spread>? <color>`, outset only, single

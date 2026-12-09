@@ -1721,6 +1721,9 @@ pub struct ComputedStyle {
     // visual effects (E2-M5)
     /// Corner radii in px: TL, TR, BR, BL. All-zero = sharp corners.
     pub border_radius: [f32; 4],
+    /// E92-M3: `%` corner radii (TL, TR, BR, BL), resolved by the painter against
+    /// the border box and added to `border_radius`. All-zero when none.
+    pub border_radius_pct: [f32; 4],
     pub box_shadow: Option<BoxShadow>,
     /// `text-shadow` (E16-M3). INHERITED; initial `None`.
     pub text_shadow: Option<TextShadow>,
@@ -2245,6 +2248,7 @@ impl ComputedStyle {
             background_color_clip: BgGeometryBox::BorderBox, // E47-M1
 
             border_radius: [0.0; 4],
+            border_radius_pct: [0.0; 4],
             box_shadow: None,
             text_shadow: None,
             outline: Outline {
