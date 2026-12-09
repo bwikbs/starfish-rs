@@ -44,7 +44,46 @@ at the end of a file you own (not `layout/src/lib.rs`).
 | **E92-M4** | **Reuse the frame when an interaction changes no style**: `Page::render` keeps the previous frame's styled tree and output; when the DOM did not change structurally / textually since then (only the user-interaction state — hover / active / focus — may differ: `Document::mutation_version` is bumped by interaction state too, so track that separately), the viewport width and animation clock are the same, no animation / transition is running, and the new styled tree equals the previous one, it returns the previous frame without layout and paint. Exact: any style difference falls back to the full path. | `paint` (lib.rs `Page`), `dom` (a content-only mutation counter, if needed), `style` (`PartialEq` on `StyledTree`, if needed) | a hover over an element no `:hover` rule matches returns the cached frame (tested, e.g. by counting layouts or comparing pixmap identity); a hover that changes a colour re-renders (tested); a script DOM change re-renders (tested); `bench` `interact` on the Wikipedia local copy ≤ ½ of before; `demo.html` PNG byte-identical | ✅ |
 | **E92-M5** | **Small resource / DOM fixes**: an SVG image is recognised by its response `Content-Type: image/svg+xml` (and by sniffing a leading `<svg` / `<?xml` when the type is missing) as well as by a `.svg` path / `data:image/svg+xml`; `img.src`, `a.href`, `link.href`, `script.src` (and other URL-reflecting IDL attributes the js crate exposes) return the URL resolved against the document base URL; `p_in_scope` uses the full button-scope boundary set (HTML §13.2.4.2). | `paint` (image_store.rs), `js`, `html` (tree_builder.rs) | an http-style loader serving `logo` with `image/svg+xml` paints as SVG (tested); `<base href="http://x/y/"><img src=a.png>` → `img.src == "http://x/y/a.png"` (tested); `<p><button><p>` / `<p><object><p>` cases follow the spec (tested); `demo.html` PNG byte-identical | ✅ |
 | **E92-M6** | **Rasterise less**: in `raster.rs`, skip commands whose bounds do not intersect the current clip / layer area (cull), avoid compositing or clearing more than a layer's painted area, and fix any other hot spot a gdb sampling profile of the Wikipedia local copy shows in the raster path. Byte-identical output. | `paint` (raster.rs) | every paint test passes unchanged; every `docs/examples/*.html` and the three local copies render byte-identical before / after; Wikipedia local copy `render` median at least 25 % lower; HN / `e82.html` not slower | ✅ |
-| **E92-M7** | **Integration**: local copies before / after; `docs/examples/e92.html`; `docs/BENCH.md`; `docs/HANDOFF.md`. | `cli`, docs | covered by the milestone tests; `render` PNG byte-identical | ⬜ |
+| **E92-M7** | **Integration**: local copies before / after; `docs/examples/e92.html`; `docs/BENCH.md`; `docs/HANDOFF.md`. | `cli`, docs | covered by the milestone tests; `render` PNG byte-identical | ✅ |
+
+## Found and fixed during M7
+
+- **The `background` shorthand dropped position, size, repeat, attachment and
+  boxes** (`style/src/properties.rs` `apply_background_shorthand`): only the
+  colour and images were kept — a documented MVP limit since the longhands
+  were added — so `url(i.svg) right center/contain no-repeat` tiled the image
+  at its intrinsic size from the top-left. Each image layer now takes its comma
+  group's `<position> [/ <size>]`, repeat (one or two keywords), attachment and
+  `<box>` keywords (`properties::e92_tests::background_shorthand_layer_parts`).
+  Found through Wikipedia's citation lock icons: once E91-M7 / E92-M5 let the
+  icon load, each link drew a row of overlapping locks over its text.
+- **3- / 4-value `<position>`** (`parse_position`, shared by
+  `background-position`, `mask-position`, `object-position`,
+  `transform-origin`, gradient `at`): `right 10% bottom 5px` read the offsets
+  as the other axis. An edge keyword followed by a length / percentage is now
+  its offset when the value has 3 or 4 parts (`position_edge_offsets`);
+  shortcut: a length offset from the right / bottom edge is dropped
+  (`LengthPct` has no calc).
+- **M4 copied the page pixmap on every full render** (≈7 ms on rust-lang.org's
+  800×7117 page, +27 %). The kept frame now holds only its inputs;
+  `Page::render` always renders, and the new `Page::render_changed` returns
+  `None` when the frame the caller already has would come out the same — the
+  window shell (`Doc::render_changed`) and `bench`'s `interact` use it.
+- **M6's memset of the white page made later drawing slower** (rust-lang.org
+  +2.5 ms / frame; a large glibc `memset` streams past the cache, so the
+  first draws missed). Back to `Pixmap::fill`; the bounded mask layers keep
+  Wikipedia at ≈118 ms.
+- Wikipedia's render was nondeterministic at width 1000: the lock icon comes
+  from `upload.wikimedia.org` and the fetch sometimes fails — not an engine
+  bug, but compare such pages over several runs.
+
+## Results
+
+| Page (local copy, width 800) | Before Epic 92 | After |
+|------------------------------|----------------|-------|
+| Wikipedia "Web browser" | 376 ms / frame, 375 ms / hover; floated footer icons cut off; one lock icon per text segment | 118 ms / frame, 97 ms / hover; footer icons shown; one lock per link |
+| rust-lang.org | 25.5 ms / hover | 1.2 ms / hover; footer icons spaced by their padding |
+| Hacker News | 22 ms / hover | 2.1 ms / hover; the logo's white frame |
 
 ## Test pages (not committed — external content)
 

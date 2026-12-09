@@ -1047,8 +1047,6 @@ struct Frame {
     focus: Option<NodeId>,
     /// The styles layout started from (before any container-query restyle).
     styled: StyledTree,
-    pixmap: Pixmap,
-    info: PageInfo,
 }
 
 impl<'a> Page<'a> {
@@ -1556,8 +1554,34 @@ impl<'a> Page<'a> {
     // lifetime — evict / retry if long-lived pages with many responsive
     // candidates show up in memory profiles.
     pub fn render(&self, viewport_width: f32, at_seconds: f32) -> (Pixmap, PageInfo) {
-        let (doc, pre_doc, author, fonts) = (&self.doc, &self.pre_doc, &self.author, &self.fonts);
-        let (base, loader) = (&self.base, &*self.loader);
+        let (styled, vp) = self.styles(viewport_width, at_seconds);
+        self.render_styled(styled, vp, viewport_width, at_seconds)
+    }
+
+    /// E92-M4: like `render`, but `None` when the last frame `render` /
+    /// `render_changed` produced would come out the same — same DOM content
+    /// (`sync` drops the frame), width, caret, focus and styles (the clock and
+    /// animations act only through them; images are fetched once per page) —
+    /// so the caller keeps the pixels it has, skipping layout and paint.
+    pub fn render_changed(
+        &self,
+        viewport_width: f32,
+        at_seconds: f32,
+    ) -> Option<(Pixmap, PageInfo)> {
+        let (styled, vp) = self.styles(viewport_width, at_seconds);
+        let (caret, focus) = (self.caret, self.doc.interaction().focus);
+        if let Some(f) = &*self.frame.borrow() {
+            if (f.width, f.caret, f.focus) == (viewport_width, caret, focus) && f.styled == styled {
+                return None;
+            }
+        }
+        Some(self.render_styled(styled, vp, viewport_width, at_seconds))
+    }
+
+    /// The render viewport and the styled tree for it, with animations and
+    /// transitions sampled at `at_seconds`.
+    fn styles(&self, viewport_width: f32, at_seconds: f32) -> (StyledTree, Viewport) {
+        let (doc, pre_doc, author) = (&self.doc, &self.pre_doc, &self.author);
         // E13-M3: thread the real render viewport so @media + vw/vh resolve against
         // it (width = viewport_width, height via the deterministic 4:3 ratio).
         // E15-M2: build the render viewport ONCE and share it with decode_images +
@@ -1578,18 +1602,21 @@ impl<'a> Page<'a> {
             let from_tree = style_tree_vp(pre_doc, author, vp);
             starfish_style::apply_transitions(doc, &from_tree, &mut styled, at_seconds, vp);
         }
+        (styled, vp)
+    }
 
-        // E92-M4: same DOM content (`sync` drops the frame), width, caret, focus
-        // and styles → layout and paint are the same: reuse the last frame.
-        // Images are fetched once per page (failures too), so they are the same.
-        // The clock and animations act only through `styled`. Costs the pixmap
-        // copy (~28 MB on an 800×8763 page) instead of layout + raster.
-        let (caret, focus) = (self.caret, doc.interaction().focus);
-        if let Some(f) = &*self.frame.borrow() {
-            if (f.width, f.caret, f.focus) == (viewport_width, caret, focus) && f.styled == styled {
-                return (f.pixmap.clone(), f.info.clone());
-            }
-        }
+    /// Layout + paint from `styled` (see `styles`); keeps the frame's inputs
+    /// for `render_changed`.
+    fn render_styled(
+        &self,
+        mut styled: StyledTree,
+        vp: Viewport,
+        viewport_width: f32,
+        at_seconds: f32,
+    ) -> (Pixmap, PageInfo) {
+        let (doc, pre_doc, author, fonts) = (&self.doc, &self.pre_doc, &self.author, &self.fonts);
+        let (base, loader) = (&self.base, &*self.loader);
+        let caret = self.caret;
         self.full_renders.set(self.full_renders.get() + 1);
         let mut first_styled = None;
 
@@ -1660,16 +1687,8 @@ impl<'a> Page<'a> {
             caret,
             focus,
             styled,
-            pixmap: pixmap.clone(),
-            info: info.clone(),
         }));
         (pixmap, info)
-    }
-
-    /// E92-M4: drop the kept frame, so the next `render` runs in full (`bench`
-    /// times that path).
-    pub fn forget_frame(&self) {
-        self.frame.replace(None);
     }
 }
 
@@ -5660,11 +5679,18 @@ mod e92_tests {
         )
     }
 
-    /// Render: (pixels, info, whether layout + paint ran).
-    fn frame(page: &Page) -> (Vec<u8>, PageInfo, bool) {
-        let before = page.full_renders.get();
-        let (pm, info) = page.render(200.0, 0.0);
-        (pm.data().to_vec(), info, page.full_renders.get() != before)
+    /// Render as the shell does: (pixels, info, whether layout + paint ran); a
+    /// reuse gives back the previous frame (`last`).
+    fn frame(page: &Page, last: &mut Option<(Vec<u8>, PageInfo)>) -> (Vec<u8>, PageInfo, bool) {
+        let ran = match page.render_changed(200.0, 0.0) {
+            Some((pm, info)) => {
+                *last = Some((pm.data().to_vec(), info));
+                true
+            }
+            None => false,
+        };
+        let (px, info) = last.clone().expect("a first frame");
+        (px, info, ran)
     }
 
     fn hover(page: &mut Page, id: &str) {
@@ -5678,11 +5704,12 @@ mod e92_tests {
     #[test]
     fn hover_without_a_matching_rule_reuses_the_frame() {
         let mut page = live();
-        let (idle, _, ran) = frame(&page);
+        let mut last = None;
+        let (idle, _, ran) = frame(&page, &mut last);
         assert!(ran);
-        assert!(!frame(&page).2, "same state → reused");
+        assert!(!frame(&page, &mut last).2, "same state → reused");
         hover(&mut page, "c");
-        let (hovered, _, ran) = frame(&page);
+        let (hovered, _, ran) = frame(&page, &mut last);
         assert!(!ran, "no :hover rule matches #c");
         assert_eq!(idle, hovered);
         // Another width is another layout.
@@ -5693,49 +5720,52 @@ mod e92_tests {
     #[test]
     fn hover_that_restyles_matches_a_fresh_render() {
         let mut page = live();
-        let (idle, _, _) = frame(&page);
+        let mut last = None;
+        let (idle, _, _) = frame(&page, &mut last);
         hover(&mut page, "b");
-        let (hovered, _, ran) = frame(&page);
+        let (hovered, _, ran) = frame(&page, &mut last);
         assert!(ran && hovered != idle);
         let mut fresh = live();
         hover(&mut fresh, "b");
-        assert_eq!(hovered, frame(&fresh).0);
+        assert_eq!(hovered, frame(&fresh, &mut None).0);
         // Back to idle: restyled again, the first frame's pixels.
         hover(&mut page, "none");
-        let (back, _, ran) = frame(&page);
+        let (back, _, ran) = frame(&page, &mut last);
         assert!(ran && back == idle);
     }
 
     #[test]
     fn script_dom_change_re_renders() {
         let mut page = live();
-        let (idle, _, _) = frame(&page);
+        let mut last = None;
+        let (idle, _, _) = frame(&page, &mut last);
         let s = page.fragment_target("s").unwrap();
         assert_eq!(page.dispatch_event(s, "click"), (false, true));
-        let (changed, _, ran) = frame(&page);
+        let (changed, _, ran) = frame(&page, &mut last);
         assert!(ran && changed != idle);
     }
 
     #[test]
     fn value_caret_and_focus_changes_re_render() {
         let mut page = live();
+        let mut last = None;
         let i = page.fragment_target("i").unwrap();
         page.set_interaction(Interaction {
             focus: Some(i),
             ..Default::default()
         });
-        let (_, focused, ran) = frame(&page);
+        let (_, focused, ran) = frame(&page, &mut last);
         assert!(ran && focused.caret.is_some());
         assert!(page.move_caret(i, CaretMove::Left));
-        let (_, moved, ran) = frame(&page);
+        let (_, moved, ran) = frame(&page, &mut last);
         assert!(ran, "caret moved");
         assert!(moved.caret.unwrap().x < focused.caret.unwrap().x);
         assert!(page.insert_text(i, "X"));
-        assert!(frame(&page).2, "value changed");
-        assert!(!frame(&page).2);
+        assert!(frame(&page, &mut last).2, "value changed");
+        assert!(!frame(&page, &mut last).2);
         // Focus leaving the control drops its caret.
         page.set_interaction(Interaction::default());
-        let (_, blurred, ran) = frame(&page);
+        let (_, blurred, ran) = frame(&page, &mut last);
         assert!(ran && blurred.caret.is_none());
     }
 }

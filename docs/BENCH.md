@@ -3,21 +3,24 @@
 `starfish bench <url|path> [--frames N] [--width N]` — one full
 style → layout → paint pass per `render` (nothing is incremental yet).
 
-2026-12-09, release build, `--frames 20`, width 800, times in ms.
-`interact` = toggle hover + render.
+2026-12-09 (after Epic 92), release build, `--frames 20`, width 800, times in ms.
+`interact` = toggle hover on the first hit box + re-render as the window shell
+does: since E92-M4 a hover that changes no computed style keeps the previous
+frame (style is recomputed and compared; layout and paint are skipped).
 
 | Page | Size (px) | load | first render | render (median) | interact (median) |
 |------|-----------|------|--------------|-----------------|-------------------|
-| `docs/examples/demo.html` | 800×313 | 13.5 | 20.4 | 0.4 | 0.4 |
-| `docs/examples/e79.html` | 800×332 | 10.0 | 19.3 | 0.7 | 0.6 |
-| `docs/examples/e81.html` | 800×190 | 9.5 | 19.7 | 0.6 | 0.6 |
-| `docs/examples/e82.html` | 800×1163 | 10.4 | 23.3 | 2.9 | 2.9 |
-| `docs/examples/e88.html` | 800×918 | 12.4 | 85.1 | 1.0 | 1.0 |
-| `docs/examples/e89.html` | 800×744 | 12.2 | 40.9 | 1.1 | 1.1 |
-| `docs/examples/e90.html` | 800×600 | 12.0 | 38.5 | 1.2 | 1.2 |
-| `docs/examples/e91.html` | 800×630 | 12.8 | 41.4 | 0.8 | 0.8 |
+| `docs/examples/demo.html` | 800×313 | 14.6 | 22.5 | 0.4 | 0.1 |
+| `docs/examples/e79.html` | 800×332 | 12.2 | 19.3 | 0.6 | 0.1 |
+| `docs/examples/e81.html` | 800×190 | 8.9 | 18.4 | 0.6 | 0.1 |
+| `docs/examples/e82.html` | 800×1163 | 12.7 | 22.5 | 2.8 | 0.2 |
+| `docs/examples/e88.html` | 800×918 | 10.5 | 85.9 | 0.9 | 0.2 |
+| `docs/examples/e89.html` | 800×744 | 12.1 | 40.6 | 1.1 | 0.2 |
+| `docs/examples/e90.html` | 800×600 | 12.1 | 40.2 | 1.3 | 0.1 |
+| `docs/examples/e91.html` | 800×632 | 13.2 | 40.8 | 0.8 | 0.2 |
+| `docs/examples/e92.html` | 800×553 | 12.3 | 52.6 | 1.3 | 0.2 |
 
-Re-measured after Epic 91 (load average ≈ 1.5). `e88.html` has Chinese,
+Re-measured after Epic 92 (load average ≈ 2). `e88.html` has Chinese,
 Japanese and Korean text: its first render finds and opens the installed CJK
 faces (system font fallback, E87-M3; glyphs read on demand, E88-M4), later
 frames reuse them. `e89.html` exercises shrink-to-fit floats / inline-blocks /
@@ -25,7 +28,9 @@ abs-pos boxes, blockified flex items, presentational hints, auto table column
 sizing, and inline / cell `vertical-align`. `e90.html` has a sticky-footer
 column flex, blocks inside links, an abs-pos checkbox and an opacity layer.
 `e91.html` has percentage-width flex items, out-of-flow children of inline
-elements, viewBox-less SVG images and a `z-index: -1` image.
+elements, viewBox-less SVG images and a `z-index: -1` image. `e92.html` has
+percentage heights, framed / round images and `background` shorthands with
+position / size.
 
 Epic 90 bounded the paint layers (E90-M6): a page of 60 `overflow: hidden`
 boxes renders in 3.8 ms (was 100 ms).
@@ -42,5 +47,18 @@ Epic 91 indexed selector matching (E91-M4). Local copies of real pages
 Wikipedia restyles every frame (its sheets use `:hover`); styling was ≈65 %
 of its frame and is ≈21 % now — painting (tiny-skia) takes most of the rest (≈70 %).
 
-All eight examples fit a 60 fps frame (16.7 ms) with room to spare; large
-real pages (Wikipedia) do not yet.
+Epic 92 bounded mask layers and shadow composites (E92-M6) and reuses the
+frame when an interaction changes no style (E92-M4). Local copies, `--frames 7`,
+interleaved with the pre-Epic-92 binary:
+
+| Page (local copy) | render before → after | interact before → after |
+|-------------------|-----------------------|-------------------------|
+| Wikipedia "Web browser" | 376 → 118 ms | 375 → 97 ms |
+| rust-lang.org (800×7117) | 25.5 → 25.1 ms | 25.9 → 1.2 ms |
+| Hacker News (800×1469) | 22.0 → 22.1 ms | 22.1 → 2.1 ms |
+
+Wikipedia's page grew from 8763 to 8925 px: `html, body { height: 100% }`
+now resolves (E92-M2) and its floated footer icons are no longer cut off.
+
+All nine examples fit a 60 fps frame (16.7 ms) with room to spare; Wikipedia
+does not yet (style matching and glyph rasterisation are most of what is left).

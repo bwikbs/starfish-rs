@@ -3568,17 +3568,109 @@ fn apply_bg_attachments(layers: &mut [BackgroundLayer], vals: Vec<BgAttachment>)
 /// `url(...)`/`linear-gradient(...)` groups → `background_layers`. This keeps the
 /// common forms byte-identical with the old single-`Background` model:
 /// `background:red` → color=red, no layers; `background:linear-gradient(...)` →
-/// transparent color + one gradient layer. Size/position/repeat in the shorthand
-/// are NOT parsed (use the longhands); the shorthand resets layers each time.
+/// transparent color + one gradient layer. E92-M7: each image layer also takes
+/// the position `/` size, repeat, attachment and box keywords of its comma group;
+/// the shorthand resets layers each time.
 fn apply_background_shorthand(
     style: &mut ComputedStyle,
     comps: &[Component],
-    _em: f32,
-    _rem: f32,
-    _vp: Viewport,
+    em: f32,
+    rem: f32,
+    vp: Viewport,
 ) {
     style.background_color = first_color(comps).unwrap_or(TRANSPARENT);
     style.background_layers = parse_bg_image_list(comps);
+    // E92-M7: the groups `parse_bg_image_list` made a layer from, in order.
+    let mut layers = style.background_layers.iter_mut();
+    for g in split_layers(comps) {
+        let has_image = g.iter().any(|c| {
+            matches!(c, Component::Function { name, raw_args }
+                if bg_image_from_function(name, raw_args).is_some())
+        });
+        if has_image {
+            let Some(l) = layers.next() else { break };
+            apply_bg_shorthand_layer(l, g, em, rem, vp);
+        }
+    }
+}
+
+/// E92-M7: one `background` comma group's `<position> [/ <size>]`, repeat,
+/// attachment and `<box>` (first → origin and clip, second → clip) onto `l`.
+fn apply_bg_shorthand_layer(
+    l: &mut BackgroundLayer,
+    g: &[Component],
+    em: f32,
+    rem: f32,
+    vp: Viewport,
+) {
+    let slash = g
+        .iter()
+        .position(|c| matches!(c, Component::Raw(t) if t == "/"));
+    let before = &g[..slash.unwrap_or(g.len())];
+    // `parse_position` only picks position tokens (keywords, lengths), so the
+    // image, colour and other keywords around them are skipped.
+    if let Some(p) = parse_position(before, em, rem, vp) {
+        l.position = p;
+    }
+    if let Some(i) = slash {
+        let after = &g[i + 1..];
+        match after.first() {
+            Some(Component::Keyword(k)) if k.eq_ignore_ascii_case("cover") => {
+                l.size = BgSize::Cover
+            }
+            Some(Component::Keyword(k)) if k.eq_ignore_ascii_case("contain") => {
+                l.size = BgSize::Contain
+            }
+            _ => {
+                let axes: Vec<BgSizeAxis> = after
+                    .iter()
+                    .map_while(|c| parse_bg_size_axis(c, em, rem, vp))
+                    .take(2)
+                    .collect();
+                match axes.as_slice() {
+                    [x] => l.size = BgSize::Explicit(*x, BgSizeAxis::Auto),
+                    [x, y] => l.size = BgSize::Explicit(*x, *y),
+                    _ => {}
+                }
+            }
+        }
+    }
+    let mut repeats = Vec::new();
+    let mut boxes = Vec::new();
+    for c in g {
+        let Component::Keyword(k) = c else { continue };
+        match k.to_ascii_lowercase().as_str() {
+            r @ ("repeat" | "no-repeat" | "repeat-x" | "repeat-y" | "space" | "round") => {
+                repeats.push(r == "no-repeat")
+            }
+            "fixed" => l.attachment = BgAttachment::Fixed,
+            "local" => l.attachment = BgAttachment::Local,
+            "padding-box" => boxes.push(BgGeometryBox::PaddingBox),
+            "content-box" => boxes.push(BgGeometryBox::ContentBox),
+            "border-box" => boxes.push(BgGeometryBox::BorderBox),
+            _ => {}
+        }
+        // One-keyword forms keep their own meaning.
+        match k.to_ascii_lowercase().as_str() {
+            "repeat-x" => l.repeat = BgRepeat::RepeatX,
+            "repeat-y" => l.repeat = BgRepeat::RepeatY,
+            _ => {}
+        }
+    }
+    // shortcut: `space` / `round` repeat like `repeat`; model them if a page needs it.
+    match repeats.as_slice() {
+        [true] | [true, true] => l.repeat = BgRepeat::NoRepeat,
+        [false, true] => l.repeat = BgRepeat::RepeatX,
+        [true, false] => l.repeat = BgRepeat::RepeatY,
+        _ => {}
+    }
+    if let Some(&o) = boxes.first() {
+        l.origin = o;
+        l.clip = o;
+    }
+    if let Some(&c) = boxes.get(1) {
+        l.clip = c;
+    }
 }
 
 /// E48-M1: strip a leading `repeating-` from a gradient function name. Returns
@@ -4277,32 +4369,65 @@ fn parse_position(
 ) -> Option<(LengthPct, LengthPct)> {
     // Each slot: (value, axis) where axis is Some(false)=x, Some(true)=y, None=free.
     let mut slots: Vec<(LengthPct, Option<bool>)> = Vec::new();
-    for c in comps {
-        match c {
-            Component::Dimension { value, unit } => {
-                let lp = match unit.as_str() {
-                    "px" => LengthPct::Px(*value),
-                    "%" => LengthPct::Percent(*value),
-                    "em" => LengthPct::Px(*value * em),
-                    "rem" => LengthPct::Px(*value * rem),
-                    "vw" => LengthPct::Px(*value / 100.0 * vp.width),
-                    "vh" => LengthPct::Px(*value / 100.0 * vp.height),
-                    "vmin" => LengthPct::Px(*value / 100.0 * vp.width.min(vp.height)),
-                    "vmax" => LengthPct::Px(*value / 100.0 * vp.width.max(vp.height)),
-                    _ => continue,
+    let length = |c: &Component| match c {
+        Component::Dimension { value, unit } => match unit.as_str() {
+            "px" => Some(LengthPct::Px(*value)),
+            "%" => Some(LengthPct::Percent(*value)),
+            "em" => Some(LengthPct::Px(*value * em)),
+            "rem" => Some(LengthPct::Px(*value * rem)),
+            "vw" => Some(LengthPct::Px(*value / 100.0 * vp.width)),
+            "vh" => Some(LengthPct::Px(*value / 100.0 * vp.height)),
+            "vmin" => Some(LengthPct::Px(*value / 100.0 * vp.width.min(vp.height))),
+            "vmax" => Some(LengthPct::Px(*value / 100.0 * vp.width.max(vp.height))),
+            _ => None,
+        },
+        Component::Number(n) if *n == 0.0 => Some(LengthPct::Px(0.0)),
+        _ => None,
+    };
+    let is_edge = |c: &Component| {
+        matches!(c, Component::Keyword(k) if ["left", "right", "top", "bottom", "center"]
+            .iter()
+            .any(|e| k.eq_ignore_ascii_case(e)))
+    };
+    // E92-M7: edge offsets exist only in the 3- / 4-value syntax.
+    let offsets = comps
+        .iter()
+        .filter(|c| length(c).is_some() || is_edge(c))
+        .count()
+        >= 3;
+    let mut it = comps.iter().peekable();
+    while let Some(c) = it.next() {
+        if let Some(lp) = length(c) {
+            slots.push((lp, None));
+        } else if let Component::Keyword(k) = c {
+            let edge = match k.to_ascii_lowercase().as_str() {
+                "left" => Some((false, false)),
+                "right" => Some((false, true)),
+                "top" => Some((true, false)),
+                "bottom" => Some((true, true)),
+                "center" => {
+                    slots.push((LengthPct::Percent(50.0), None));
+                    None
+                }
+                _ => None,
+            };
+            if let Some((axis, far)) = edge {
+                // E92-M7: the 3- / 4-value form `right 10% center` — an edge
+                // keyword followed by its offset from that edge.
+                let off = it.peek().and_then(|c| length(c)).filter(|_| offsets);
+                if off.is_some() {
+                    it.next();
+                }
+                let v = match (far, off) {
+                    (false, Some(o)) => o,
+                    (true, Some(LengthPct::Percent(p))) => LengthPct::Percent(100.0 - p),
+                    // shortcut: a length offset from the right / bottom edge is
+                    // dropped (no calc in `LengthPct`); add one if a page needs it.
+                    (true, _) => LengthPct::Percent(100.0),
+                    (false, None) => LengthPct::Percent(0.0),
                 };
-                slots.push((lp, None));
+                slots.push((v, Some(axis)));
             }
-            Component::Number(n) if *n == 0.0 => slots.push((LengthPct::Px(0.0), None)),
-            Component::Keyword(k) => match k.to_ascii_lowercase().as_str() {
-                "left" => slots.push((LengthPct::Percent(0.0), Some(false))),
-                "right" => slots.push((LengthPct::Percent(100.0), Some(false))),
-                "top" => slots.push((LengthPct::Percent(0.0), Some(true))),
-                "bottom" => slots.push((LengthPct::Percent(100.0), Some(true))),
-                "center" => slots.push((LengthPct::Percent(50.0), None)),
-                _ => {}
-            },
-            _ => {}
         }
         if slots.len() == 2 {
             break;
@@ -8201,5 +8326,79 @@ mod css_wide_tests {
         }
         let mut s = init.clone();
         assert!(!copy_property(&mut s, &init, "border-middle-color"));
+    }
+}
+
+#[cfg(test)]
+mod e92_tests {
+    use super::*;
+    use std::collections::HashMap;
+
+    fn layer(value: &str) -> BackgroundLayer {
+        let decl = Declaration {
+            name: "background".to_string(),
+            value: starfish_css::Value {
+                raw: value.to_string(),
+                components: parse_component_values(value),
+            },
+            important: false,
+        };
+        let no_counter_styles = HashMap::new();
+        let ctx = EmContext {
+            parent_font_size: 16.0,
+            root_font_size: 16.0,
+            viewport: Viewport::from_width(800.0),
+            counter_styles: &no_counter_styles,
+        };
+        let mut style = ComputedStyle::initial();
+        apply_declaration(&mut style, &decl, ctx, &HashMap::new());
+        style.background_layers[0].clone()
+    }
+
+    /// E92-M7: the `background` shorthand keeps position / size / repeat /
+    /// attachment / boxes (it dropped everything but colour and image).
+    #[test]
+    fn background_shorthand_layer_parts() {
+        use LengthPct::{Percent, Px};
+        let l = layer("url(a.png) right center/contain no-repeat");
+        assert_eq!(l.position, (Percent(100.0), Percent(50.0)));
+        assert_eq!(l.size, BgSize::Contain);
+        assert_eq!(l.repeat, BgRepeat::NoRepeat);
+        let l = layer("#fff url(a.png) no-repeat 0 -20px / 10px 5px fixed padding-box content-box");
+        assert_eq!(l.position, (Px(0.0), Px(-20.0)));
+        assert_eq!(
+            l.size,
+            BgSize::Explicit(BgSizeAxis::Px(10.0), BgSizeAxis::Px(5.0))
+        );
+        assert_eq!(l.attachment, BgAttachment::Fixed);
+        assert_eq!(
+            (l.origin, l.clip),
+            (BgGeometryBox::PaddingBox, BgGeometryBox::ContentBox)
+        );
+        assert_eq!(layer("url(a.png) repeat-x").repeat, BgRepeat::RepeatX);
+        assert_eq!(
+            layer("url(a.png) no-repeat repeat").repeat,
+            BgRepeat::RepeatY
+        );
+        // Defaults stay when the shorthand gives none.
+        let l = layer("url(a.png)");
+        assert_eq!(
+            (l.position, l.size, l.repeat),
+            ((Percent(0.0), Percent(0.0)), BgSize::Auto, BgRepeat::Repeat)
+        );
+    }
+
+    /// E92-M7: the 3- / 4-value `<position>` with edge offsets; 2 values keep
+    /// their positional meaning.
+    #[test]
+    fn position_edge_offsets() {
+        use LengthPct::{Percent, Px};
+        let vp = Viewport::from_width(800.0);
+        let pos = |v: &str| parse_position(&parse_component_values(v), 16.0, 16.0, vp).unwrap();
+        assert_eq!(pos("left 10px"), (Percent(0.0), Px(10.0)));
+        assert_eq!(pos("left 10px top 5px"), (Px(10.0), Px(5.0)));
+        assert_eq!(pos("right 10% bottom"), (Percent(90.0), Percent(100.0)));
+        assert_eq!(pos("right 0.1em center"), (Percent(100.0), Percent(50.0)));
+        assert_eq!(pos("center top 4px"), (Percent(50.0), Px(4.0)));
     }
 }

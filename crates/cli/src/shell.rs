@@ -209,6 +209,11 @@ fn submit<D: Doc>(doc: &mut D, node: NodeId, mutated: &mut bool) -> Option<Submi
 pub trait Doc {
     /// Paint for a viewport width at a number of seconds since the load.
     fn render(&self, width: f32, seconds: f32) -> (Pixmap, PageInfo);
+    /// E92-M4: `render`, or `None` when it would give the frame the shell
+    /// already has (keep that one).
+    fn render_changed(&self, width: f32, seconds: f32) -> Option<(Pixmap, PageInfo)> {
+        Some(self.render(width, seconds))
+    }
     /// Returns whether a re-render can look different.
     fn set_interaction(&mut self, i: Interaction) -> bool;
     fn focusable_ancestor(&self, node: NodeId) -> Option<NodeId>;
@@ -884,7 +889,9 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         let mut title = None;
         let loaded = self.rendered_w == 0;
         if w != self.rendered_w || self.info.animated || restyle {
-            (self.page, self.info) = self.doc.render(w as f32, self.elapsed);
+            if let Some(frame) = self.doc.render_changed(w as f32, self.elapsed) {
+                (self.page, self.info) = frame;
+            }
             self.rendered_w = w;
         }
         let retitle = std::mem::take(&mut self.retitle) && self.info.title.is_none();

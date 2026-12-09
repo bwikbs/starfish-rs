@@ -269,6 +269,9 @@ impl shell::Doc for WindowDoc {
     fn render(&self, width: f32, seconds: f32) -> (Pixmap, PageInfo) {
         self.page.render(width, self.at_seconds + seconds)
     }
+    fn render_changed(&self, width: f32, seconds: f32) -> Option<(Pixmap, PageInfo)> {
+        self.page.render_changed(width, self.at_seconds + seconds)
+    }
     fn set_interaction(&mut self, i: Interaction) -> bool {
         self.page.set_interaction(i)
     }

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Epic 92 — box-model completeness</title>
+<style>
+  body { font-family: sans-serif; margin: 16px; }
+  h2 { font-size: 16px; margin: 18px 0 6px; }
+  .frame { height: 120px; width: 600px; background: #eef; }
+  .half { height: 50%; width: 50%; background: #9bd; }
+  .min { min-height: 75%; width: 30%; background: #cde; display: inline-block; vertical-align: top; }
+  .photo { width: 48px; height: 48px; border: 3px solid #36c; padding: 4px; background: #fd8; }
+  .round { width: 56px; height: 56px; border-radius: 50%; }
+  .lock { background: url("e91-circle.svg") right center/contain no-repeat; padding-right: 1.2em; }
+  .sprite { display: inline-block; width: 30px; height: 30px; border: 1px solid #999;
+            background: #fff url("e91-circle.svg") no-repeat right 25% bottom / 15px; }
+</style>
+</head>
+<body>
+<h2>M2 — percentage heights resolve against a definite height</h2>
+<div class="frame"><div class="half">height: 50% of 120px</div></div>
+<div class="frame" style="height:80px;margin-top:6px"><div class="min">min-height: 75%</div></div>
+
+<h2>M3 — replaced elements have a box model</h2>
+<img class="photo" alt="" src="e91-circle.svg">
+<img class="round" alt="" src="e91-square.svg">
+<img class="photo round" alt="" src="e91-circle.svg">
+
+<h2>M7 — the background shorthand keeps position / size / repeat</h2>
+<p><a class="lock" href="#">doi:10.2478/popets-2021-0033</a> — one icon at the right edge of the link</p>
+<p><span class="sprite"></span> <code>no-repeat right 25% bottom / 15px</code></p>
+</body>
+</html>

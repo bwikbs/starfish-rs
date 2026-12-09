@@ -40,8 +40,9 @@ pub fn rasterize(
     let mut base = Pixmap::new(width, height)
         .or_else(|| Pixmap::new(1, 1))
         .expect("1x1 pixmap always allocatable");
-    // E92-M6: opaque white is all-255 bytes; a memset beats `fill`'s pixel loop.
-    base.data_mut().fill(255);
+    // E92-M7: not `data_mut().fill(255)` — glibc's large memset streams past
+    // the cache and made later drawing slower (rust-lang.org +2.5 ms / frame).
+    base.fill(Color::WHITE);
     run_cmds(&mut base, cmds, width, height, fonts, images);
     base
 }
