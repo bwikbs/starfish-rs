@@ -6561,51 +6561,59 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
     if b.kind() != BoxKind::TextRun {
         return;
     }
-    let deco = style.decorations_in_effect(); // E93-M4: + propagated lines
-    if deco.is_none() {
-        return;
-    }
-    // E41-M1/M2: own lines take the element's color / style / thickness;
-    // E94-M2: a propagated one its decorating box's.
-    let own = style.own_decoration();
-    let propagated = style.text_decoration_propagated;
-    // E94-M2: up to the next run of the same decorating box (layout).
-    let width = c.width + b.deco_trail;
-    let baseline = c.y + lm.ascent;
-    let mut line = |which: TextDecorationLine, y: f32| {
-        if !deco.contains(which) {
-            return;
-        }
-        let p = if own.line.contains(which) {
-            own
+    // E95-M5: each decorating box (E93-M4: propagated ones too) draws its own
+    // lines in its own color / style / thickness (E41-M1/M2), outermost first.
+    let boxes = style.decoration_boxes();
+    let boxes = boxes.as_slice();
+    // E94-M2: up to the next run on the line the box covers too (layout).
+    let width_of = |i: usize| {
+        if i < b.deco_trail_boxes as usize {
+            c.width + b.deco_trail
         } else {
-            propagated
-        };
-        // E41-M1: `Solid` keeps the single-rect path (byte-identical to the
-        // pre-E41 output when the color also defaults). Other styles draw a
-        // variant of the line; gate them so the common case is unchanged.
-        match p.style {
-            TextDecorationStyle::Solid => out.push(fill(
-                Rect {
-                    x: c.x,
-                    y,
-                    width,
-                    height: p.thickness,
-                },
-                p.color,
-            )),
-            _ => draw_decoration_styled(out, c.x, y, width, p.thickness, p.color, p.style),
+            c.width
         }
     };
-    // E41-M2: text-underline-offset moves the underline down (default 0).
-    // shortcut: offset and line positions come from the text's own style, not
-    // the decorating box's; use the box's when a page mixes font sizes.
-    line(
-        TextDecorationLine::UNDERLINE,
-        baseline + 1.0 + style.text_underline_offset, // just below baseline
-    );
-    line(TextDecorationLine::LINE_THROUGH, baseline - lm.ascent * 0.3); // ~middle / x-height
-    line(TextDecorationLine::OVERLINE, c.y); // top of the content box
+    let baseline = c.y + lm.ascent;
+    for (i, p) in boxes.iter().enumerate() {
+        let width = width_of(i);
+        let mut line = |which: TextDecorationLine, y: f32| {
+            // An inner box drawing the same line over it hides it: one rect.
+            let hidden = || {
+                boxes.iter().enumerate().skip(i + 1).any(|(j, q)| {
+                    q.line.contains(which)
+                        && (q.color, q.style, q.thickness) == (p.color, p.style, p.thickness)
+                        && width_of(j) == width
+                })
+            };
+            if !p.line.contains(which) || hidden() {
+                return;
+            }
+            // E41-M1: `Solid` keeps the single-rect path (byte-identical to the
+            // pre-E41 output when the color also defaults). Other styles draw a
+            // variant of the line; gate them so the common case is unchanged.
+            match p.style {
+                TextDecorationStyle::Solid => out.push(fill(
+                    Rect {
+                        x: c.x,
+                        y,
+                        width,
+                        height: p.thickness,
+                    },
+                    p.color,
+                )),
+                _ => draw_decoration_styled(out, c.x, y, width, p.thickness, p.color, p.style),
+            }
+        };
+        // E41-M2: text-underline-offset moves the underline down (default 0).
+        // shortcut: offset and line positions come from the text's own style, not
+        // the decorating box's; use the box's when a page mixes font sizes.
+        line(
+            TextDecorationLine::UNDERLINE,
+            baseline + 1.0 + style.text_underline_offset, // just below baseline
+        );
+        line(TextDecorationLine::LINE_THROUGH, baseline - lm.ascent * 0.3); // ~middle / x-height
+        line(TextDecorationLine::OVERLINE, c.y); // top of the content box
+    }
 }
 
 /// E41-M3: draw a `text-emphasis` mark centered over (or under) each non-space
@@ -6766,6 +6774,10 @@ fn emit_one_mark(
 ///   mechanism, centered vertically on the solid line.
 /// - `Wavy`: a zigzag approximated by short `StrokeLine` segments alternating
 ///   up/down by ~`thickness` over a one-period width of ~`6*thickness`.
+///
+/// E95-M5: dotted / dashed / wavy patterns are anchored at x = 0, not at the
+/// run's start, so the runs of one line (each drawing its own piece) join into
+/// one continuous pattern.
 fn draw_decoration_styled(
     out: &mut Vec<PaintCmd>,
     x: f32,
@@ -6801,13 +6813,37 @@ fn draw_decoration_styled(
                 BorderStyle::Dashed
             };
             let cy = y + thickness / 2.0;
-            out.push(PaintCmd::StrokeLine {
-                from: (x, cy),
-                to: (x + width, cy),
-                width: thickness,
-                color,
-                style: bs,
-            });
+            // E95-M5: raster's dash pattern (on, period) — it starts at `from`,
+            // so a dash cut by `x` is drawn alone, the rest from a period start.
+            let (on, period) = if bs == BorderStyle::Dotted {
+                (thickness, thickness * 3.0)
+            } else {
+                (thickness * 3.0, thickness * 6.0)
+            };
+            let end = x + width;
+            let phase = x.rem_euclid(period);
+            let mut from = x;
+            if phase > 0.0 {
+                if phase < on {
+                    out.push(PaintCmd::StrokeLine {
+                        from: (x, cy),
+                        to: ((x + on - phase).min(end), cy),
+                        width: thickness,
+                        color,
+                        style: bs,
+                    });
+                }
+                from = x + period - phase;
+            }
+            if from < end {
+                out.push(PaintCmd::StrokeLine {
+                    from: (from, cy),
+                    to: (end, cy),
+                    width: thickness,
+                    color,
+                    style: bs,
+                });
+            }
         }
         TextDecorationStyle::Wavy => {
             // Zigzag: alternate up/down by `amp` each half-period. The line stays
@@ -6816,22 +6852,32 @@ fn draw_decoration_styled(
             let period = (thickness * 6.0).max(6.0);
             let half = period / 2.0;
             let cy = y + thickness / 2.0;
+            // E95-M5: vertex `k` (at x = k·half) is low for even `k`, high for
+            // odd; a run's ends fall between vertices.
+            let at = |px: f32| {
+                let k = (px / half).floor();
+                let t = px / half - k;
+                let low = k.rem_euclid(2.0) == 0.0;
+                let d = if low { amp } else { -amp };
+                cy + d - 2.0 * d * t
+            };
+            let end = x + width;
             let mut px = x;
-            let mut up = true; // start going up
-            let mut py = cy + amp; // begin at the low point
-            while px < x + width {
-                let nx = (px + half).min(x + width);
-                let ny = if up { cy - amp } else { cy + amp };
+            while px < end {
+                let k = (px / half).floor() + 1.0;
+                let mut nx = k * half;
+                if nx <= px {
+                    nx += half; // `px` on a vertex, rounded below it
+                }
+                let nx = nx.min(end);
                 out.push(PaintCmd::StrokeLine {
-                    from: (px, py),
-                    to: (nx, ny),
+                    from: (px, at(px)),
+                    to: (nx, at(nx)),
                     width: thickness,
                     color,
                     style: BorderStyle::Solid,
                 });
                 px = nx;
-                py = ny;
-                up = !up;
             }
         }
     }
@@ -14603,5 +14649,205 @@ mod e94_tests {
             |c| matches!(c, PaintCmd::GlyphRun { text, color, .. } if text == "x" && color.r == 255),
         );
         assert!(red_glyph);
+    }
+}
+#[cfg(test)]
+mod e95_tests {
+    use super::*;
+    use crate::font::FontMeasurer;
+    use starfish_css::parse_stylesheet;
+    use starfish_html::parse;
+    use starfish_layout::layout;
+    use starfish_net::{LocalLoader, Url};
+    use starfish_style::style_tree;
+
+    type Seg = ((f32, f32), (f32, f32));
+
+    fn list(html: &str) -> Vec<PaintCmd> {
+        let doc = parse(html);
+        let styled = style_tree(&doc, &[parse_stylesheet("body{margin:0;font-size:20px}")]);
+        let fonts = FontDb::load().unwrap();
+        let images = ImageStore::new(Url::parse("file:///").unwrap(), &LocalLoader);
+        let root = layout(&doc, &styled, 800.0, &FontMeasurer(&fonts), &images);
+        build_display_list(&root, &styled, &fonts, &images, &doc)
+    }
+
+    /// The wave's polyline: its `StrokeLine` pieces in x order, collinear
+    /// pieces (split at run boundaries) merged.
+    fn wave(cmds: &[PaintCmd]) -> Vec<Seg> {
+        let mut segs: Vec<Seg> = cmds
+            .iter()
+            .filter_map(|c| match c {
+                PaintCmd::StrokeLine { from, to, .. } => Some((*from, *to)),
+                _ => None,
+            })
+            .collect();
+        segs.sort_by(|a, b| a.0 .0.total_cmp(&b.0 .0));
+        let slope = |s: &Seg| (s.1 .1 - s.0 .1) / (s.1 .0 - s.0 .0);
+        let mut out: Vec<Seg> = Vec::new();
+        for s in segs {
+            match out.last_mut() {
+                Some(l)
+                    if (l.1 .0 - s.0 .0).abs() < 1e-3 && (slope(l) - slope(&s)).abs() < 1e-3 =>
+                {
+                    l.1 = s.1
+                }
+                _ => out.push(s),
+            }
+        }
+        out
+    }
+
+    fn rects(cmds: &[PaintCmd]) -> Vec<(Rect, Rgba)> {
+        cmds.iter()
+            .filter_map(|c| match c {
+                PaintCmd::FillRect { rect, color, .. } => Some((*rect, *color)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    fn glyph_x(cmds: &[PaintCmd], t: &str) -> f32 {
+        cmds.iter()
+            .find_map(|c| match c {
+                PaintCmd::GlyphRun { origin, text, .. } if text == t => Some(origin.0),
+                _ => None,
+            })
+            .unwrap()
+    }
+
+    const RED: Rgba = Rgba {
+        r: 255,
+        g: 0,
+        b: 0,
+        a: 255,
+    };
+    const BLUE: Rgba = Rgba {
+        r: 0,
+        g: 0,
+        b: 255,
+        a: 255,
+    };
+
+    #[test]
+    fn wavy_underline_over_words_is_one_wave() {
+        let p = "<p style='text-decoration:underline wavy red'>";
+        let words = wave(&list(&format!("{p}one two three</p>")));
+        let one = wave(&list(&format!("{p}one&nbsp;two&nbsp;three</p>")));
+        assert!(words.len() > 6, "{words:?}");
+        assert_eq!(words.len(), one.len(), "{words:?}\n{one:?}");
+        let near =
+            |a: (f32, f32), b: (f32, f32)| (a.0 - b.0).abs() < 0.01 && (a.1 - b.1).abs() < 0.01;
+        for (i, (w, o)) in words.iter().zip(&one).enumerate() {
+            assert!(near(w.0, o.0), "piece {i} starts apart: {w:?} vs {o:?}");
+            // The last piece ends at the text's end, which shaping may move.
+            if i + 1 < one.len() {
+                assert!(near(w.1, o.1), "piece {i} ends apart: {w:?} vs {o:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn dashed_and_dotted_pattern_continue_across_a_split() {
+        // The on-intervals of a dashed / dotted line drawn whole or in two
+        // abutting pieces are the same (raster dashes from each `from`).
+        for (style, on, period) in [
+            (TextDecorationStyle::Dashed, 6.0, 12.0),
+            (TextDecorationStyle::Dotted, 2.0, 6.0),
+        ] {
+            let dashes = |pieces: &[(f32, f32)]| {
+                let mut out = Vec::new();
+                for &(x, w) in pieces {
+                    draw_decoration_styled(&mut out, x, 10.0, w, 2.0, RED, style);
+                }
+                let mut ivs: Vec<(f32, f32)> = Vec::new();
+                for c in &out {
+                    let PaintCmd::StrokeLine { from, to, .. } = c else {
+                        panic!("{c:?}")
+                    };
+                    let mut s = from.0;
+                    while s < to.0 {
+                        let e = (s + on).min(to.0);
+                        match ivs.last_mut() {
+                            Some(l) if (l.1 - s).abs() < 1e-3 => l.1 = e,
+                            _ => ivs.push((s, e)),
+                        }
+                        s += period;
+                    }
+                }
+                ivs
+            };
+            let whole = dashes(&[(13.5, 60.0)]);
+            let split = dashes(&[(13.5, 21.25), (34.75, 38.75)]);
+            assert_eq!(
+                whole.len(),
+                split.len(),
+                "{style:?}: {whole:?} vs {split:?}"
+            );
+            for (a, b) in whole.iter().zip(&split) {
+                assert!(
+                    (a.0 - b.0).abs() < 1e-3 && (a.1 - b.1).abs() < 1e-3,
+                    "{style:?}: {whole:?} vs {split:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn each_decorating_box_draws_in_its_own_values() {
+        let cmds = list(
+            "<p style='text-decoration:underline red'>\
+             <span style='text-decoration:overline blue'>x</span></p>",
+        );
+        let rs = rects(&cmds);
+        assert_eq!(rs.len(), 2, "{rs:?}");
+        let under = rs.iter().find(|r| r.1 == RED).expect("red underline");
+        let over = rs.iter().find(|r| r.1 == BLUE).expect("blue overline");
+        assert!(under.0.y > over.0.y, "underline below the overline: {rs:?}");
+    }
+
+    #[test]
+    fn trailing_space_inside_box_is_underlined() {
+        let cmds = list("<p><u>a </u>b</p>");
+        let rs = rects(&cmds);
+        assert_eq!(rs.len(), 1, "{rs:?}");
+        let r = rs[0].0;
+        assert!(
+            (r.x + r.width - glyph_x(&cmds, "b")).abs() < 0.01,
+            "to b: {rs:?}"
+        );
+        // A space outside the box stays bare.
+        let cmds = list("<p><u>a</u> b</p>");
+        let r = rects(&cmds)[0].0;
+        assert!(
+            glyph_x(&cmds, "b") - (r.x + r.width) > 1.0,
+            "bare space: {r:?}"
+        );
+    }
+
+    #[test]
+    fn outer_box_underlines_gap_between_inner_boxes() {
+        let a = "<a style='text-decoration:underline blue'>";
+        let cmds = list(&format!(
+            "<p style='text-decoration:underline red'>{a}x</a> {a}y</a></p>"
+        ));
+        let rs = rects(&cmds);
+        let (x, y) = (glyph_x(&cmds, "x"), glyph_x(&cmds, "y"));
+        let red = rs
+            .iter()
+            .find(|r| r.1 == RED && r.0.x == x)
+            .expect("red under x");
+        assert!(
+            (red.0.x + red.0.width - y).abs() < 0.01,
+            "p's line spans the gap: {rs:?}"
+        );
+        let blue = rs
+            .iter()
+            .find(|r| r.1 == BLUE && r.0.x == x)
+            .expect("blue under x");
+        assert!(
+            y - (blue.0.x + blue.0.width) > 1.0,
+            "a's line stops at x: {rs:?}"
+        );
     }
 }

@@ -1,7 +1,7 @@
 //! Inline layout (§4): greedy word-wrap into `LineBox` children with `TextRun`
 //! fragments. text-align Left/Center/Right honored (Justify → Left).
 
-use starfish_dom::{Document, NodeId};
+use starfish_dom::{Document, NodeId, NodeKind};
 use starfish_style::{
     Direction, Display, Hyphens, Length, LineHeight, Overflow, OverflowWrap, StyledTree, TabSize,
     TextAlign, TextJustify, TextOverflow, TextWrap, UnicodeBidi, VerticalAlign, WhiteSpace,
@@ -739,22 +739,56 @@ fn collect_inline_box(c: &mut Collector, ib: &LayoutBox) {
     edge(c, right, false);
 }
 
-/// E94-M2: the nearest element (the run's own or an ancestor) with its own
-/// `text-decoration-line` among those drawing on a run styled by `r`; `None`
-/// when the run is not decorated.
-fn decorating_box(r: &BoxStyleRef, styled: &StyledTree, doc: &Document) -> Option<NodeId> {
+/// E95-M5: the decorating boxes drawing on a run styled by `r`, outermost
+/// first, matching `ComputedStyle::decoration_boxes`: its nearest elements (the
+/// run's own or ancestors) with their own `text-decoration-line`.
+// shortcut: a `::before` / `::after` run is matched through its originating
+// element; give generated boxes their own entry when one is decorated itself.
+fn decorating_boxes(r: &BoxStyleRef, styled: &StyledTree, doc: &Document) -> Vec<NodeId> {
+    let mut n = styled
+        .get(r.node())
+        .map_or(0, |s| s.decoration_boxes().as_slice().len());
+    let mut out = Vec::new();
     let mut node = Some(r.node());
-    while let Some(id) = node {
-        let st = styled.get(id)?;
-        if st.decorations_in_effect().is_none() {
-            return None;
-        }
-        if !st.text_decoration_line.is_none() {
-            return Some(id);
+    while let (true, Some(id)) = (n > 0, node) {
+        if styled
+            .get(id)
+            .is_some_and(|s| !s.text_decoration_line.is_none())
+        {
+            out.push(id);
+            n -= 1;
         }
         node = doc.parent(id);
     }
-    None
+    out.reverse();
+    out
+}
+
+/// E95-M5: the space after `d`'s last word is inside `d`: its last non-empty
+/// text ends in white space (a collapsed run keeps its first space, so it is
+/// `d`'s even when more follows outside).
+fn ends_in_space(doc: &Document, d: NodeId) -> bool {
+    let mut cur = doc.last_child(d);
+    while let Some(id) = cur {
+        if let NodeKind::Text(t) = doc.kind(id) {
+            if let Some(ch) = t.chars().next_back() {
+                return ch.is_ascii_whitespace();
+            }
+        }
+        // Mirrored pre-order: text leaves come in reverse document order.
+        cur = doc.last_child(id);
+        let mut n = id;
+        while cur.is_none() {
+            cur = doc.prev_sibling(n);
+            if cur.is_none() {
+                let Some(p) = doc.parent(n).filter(|&p| p != d) else {
+                    return false;
+                };
+                n = p;
+            }
+        }
+    }
+    false
 }
 
 /// E88-M3: the decorated inline boxes (indices into `decos`, outermost first)
@@ -2884,23 +2918,42 @@ pub(crate) fn layout_inline(
     // E94-M2: a text decoration spans the space between two adjacent runs of
     // the same decorating box (CSS Text Decoration §2) — not the line's
     // trailing space nor across an atomic inline (only `TextRun` neighbours).
-    // shortcut: a space inside the box before a run outside it (`<u>a </u>b`)
-    // or between two inner decorating boxes (`<p underline><a>x</a> <a>y`) is
-    // not covered; track the space's owner when a page needs it.
+    // E95-M5: per decorating box: one holding the next run too (`<p underline>
+    // <a>x</a> <a>y`), or whose own trailing space it is (`<u>a </u>b`).
+    // shortcut: a space starting a box after a run outside it (`a<u> b</u>`)
+    // is not covered; check the text before the box when a page needs it.
     if !vertical {
         for lb in &mut line_boxes {
-            let mut prev: Option<NodeId> = None;
+            // The previous fragment's decorating boxes, if it is a `TextRun`.
+            let mut prev: Vec<NodeId> = Vec::new();
             for i in 0..lb.children.len() {
                 let k = &lb.children[i];
-                let cur = (k.kind == BoxKind::TextRun)
-                    .then(|| decorating_box(&k.style, styled, doc))
-                    .flatten();
-                if cur.is_some() && cur == prev {
-                    let a = lb.children[i - 1].dimensions.content;
-                    let gap = lb.children[i].dimensions.content.x - (a.x + a.width);
-                    lb.children[i - 1].deco_trail = gap.max(0.0);
+                if k.kind != BoxKind::TextRun {
+                    prev.clear();
+                    continue;
                 }
-                prev = cur;
+                let a = lb.children[i.saturating_sub(1)].dimensions.content;
+                let gap = k.dimensions.content.x - (a.x + a.width);
+                if !prev.is_empty() && gap > 0.0 {
+                    let next = k.style.node();
+                    let holds = |d: NodeId| {
+                        let mut n = Some(next);
+                        while let Some(id) = n.filter(|&id| id != d) {
+                            n = doc.parent(id);
+                        }
+                        n.is_some()
+                    };
+                    // Outer boxes cover whenever an inner one does: a prefix.
+                    let covered = prev
+                        .iter()
+                        .take_while(|&&d| holds(d) || ends_in_space(doc, d))
+                        .count();
+                    if covered > 0 {
+                        lb.children[i - 1].deco_trail = gap;
+                        lb.children[i - 1].deco_trail_boxes = covered as u8;
+                    }
+                }
+                prev = decorating_boxes(&lb.children[i].style, styled, doc);
             }
         }
     }

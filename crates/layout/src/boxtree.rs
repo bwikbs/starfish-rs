@@ -158,6 +158,9 @@ pub struct LayoutBox {
     /// content box: the gap to the next run of the same decorating box on its
     /// line (CSS Text Decoration §2), set by the inline pass.
     pub deco_trail: f32,
+    /// E95-M5: how many of the run's decorating boxes (outermost first, as in
+    /// `ComputedStyle::decoration_boxes`) draw over `deco_trail`.
+    pub deco_trail_boxes: u8,
 }
 
 impl LayoutBox {
@@ -175,6 +178,7 @@ impl LayoutBox {
             oof_on_line: false, // E91-M3
             cb_height: None,    // E92-M2
             deco_trail: 0.0,    // E94-M2
+            deco_trail_boxes: 0, // E95-M5
         }
     }
 
