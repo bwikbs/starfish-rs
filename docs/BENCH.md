@@ -104,3 +104,22 @@ now run (E95-M6), so MediaWiki fetches and runs its module batches (≈950 KB).
 
 All nine examples fit a 60 fps frame (16.7 ms) with room to spare; Wikipedia
 does not yet (style matching and glyph rasterisation are most of what is left).
+
+Epic 96 shares computed styles between elements (E96-M4), borrows styles in
+layout instead of cloning them (E96-M6), and rasterises only the visible band
+in the window shell (E96-M3; `bench --height N` adds `viewport` = a full
+frame rasterising the viewport ± half a screen, and `scroll` = re-rasterising
+a band from the kept display list). Local copies, `--frames 7`, release,
+interleaved with the pre-Epic-96 binary (load average 30–40, so the absolute
+numbers are high; rounds 2–3 shown):
+
+| Page (local copy) | render before → after | viewport (after) | interact before → after |
+|-------------------|-----------------------|------------------|-------------------------|
+| Wikipedia "Web browser" | 65–72 → 48–52 ms | 30–35 ms | 0.9–1.0 → 0.7 ms |
+| rust-lang.org | 30–32 → 20–22 ms | 8–10 ms | 0.6–0.7 → 0.5–0.8 ms |
+| Hacker News | 26 → 16–19 ms | 12–15 ms | 0.0 → 0.1 ms |
+| `e82.html` | 3.0–3.4 → 2.5–3.2 ms | 2.1–2.6 ms | 0.0 → 0.0 ms |
+
+Wikipedia's rasterisation alone is ≈85 % cheaper in the window (≈30 → 4.5 ms
+per frame, E96-M3's own measurement); style, layout and display-list building
+are now most of a frame. Peak RSS on Wikipedia fell 272 → 239 MB (E96-M4).

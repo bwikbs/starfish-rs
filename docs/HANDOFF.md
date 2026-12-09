@@ -1,15 +1,15 @@
-# 인수인계 — starfish-rs (2026-12-09 기준)
+# 인수인계 — starfish-rs (2026-12-10 기준)
 
 이 문서는 이 저장소 작업을 이어받는 에이전트를 위한 것입니다. 맨 위부터 읽으면
 "지금 어디까지 했고, 다음에 무엇을 어떻게 하며, 무엇을 지켜야 하는지"를 알 수
-있게 정리했습니다. 최근 완료된 에픽의 계획과 통합 기록은 `docs/ROADMAP-epic92.md`에
+있게 정리했습니다. 최근 완료된 에픽의 계획과 통합 기록은 `docs/ROADMAP-epic96.md`에
 있습니다.
 
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 커밋: 이 문서를 갱신한 `E95-M7: integration — …` 커밋.
-- **Epic 1–95 완료.** 최근 작업:
+- 마지막 기능 커밋: 이 문서를 갱신한 `E96-M7: integration — …` 커밋.
+- **Epic 1–96 완료.** (Epic 97–106 계획은 추적 이슈 #2와 `docs/ROADMAP-epic97.md`) 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -33,8 +33,12 @@
   - Epic 95: 상호작용 상태 변화 시 증분 재스타일(`restyle_interaction`, Wikipedia hover 40→0.7 ms), inset·여러 `box-shadow`,
     중첩 flex 확정 높이·초기 포함 블록·grid `normal`, 물결/점선 무늬 연속·장식 상자별 선·상자 안 끝 공백, 스크립트가 넣은
     `<script>` 실행, `</head>` 뒤 `<script>` 내용 유실 버그
-- 현재 진행 중인 에픽은 없으며, worktree와 WIP 패치도 모두 정리되었습니다.
-  다음 작업은 사용자 지시에 따라 **Epic 96**을 계획하거나 §5 백로그에서 선정합니다.
+  - Epic 96: jQuery 3.7.1 로드(`document.implementation`, 잘못된 셀렉터의 `SyntaxError`, XHR 콜백, Annex B), 창 셸의 뷰포트
+    band 래스터(Wikipedia 래스터 −85 %), 계산 스타일 공유(`Rc<ComputedStyle>`, Wikipedia 4064요소→993할당), 타원 모서리·
+    `a / b`·`text-shadow` 목록·각진 spread 그림자, 레이아웃의 스타일 복제 제거(Wikipedia 렌더 65–72→48–52 ms, 부하 30–40)
+- 다음 작업: 추적 이슈 #2의 순서대로 **Epic 97**(WPT 실행기·CI·`docs/PARITY.md`, 이슈 #3). 계획 초안은 `docs/ROADMAP-epic97.md`.
+  C++ 참고 저장소(`bfb7295`)와 고정 커밋 WPT 사본은 `~/workspace/work_lwe/work1/starfish`(`third_party/wpt`)에 있습니다
+  (읽기 전용으로 `git -C … show bfb7295:<경로>`).
 
 ## 1. 프로젝트와 빌드
 
@@ -54,7 +58,7 @@ HTML/CSS 파싱 → 스타일 → 레이아웃 → tiny-skia 페인트 → PNG/�
 툴체인은 rustc/cargo 1.95.0입니다.
 
 ```sh
-cargo test --workspace                       # 전체 테스트 (2,390개)
+cargo test --workspace                       # 전체 테스트 (2,476개)
 cargo build                                  # ⚠ cargo test는 target/debug/starfish를 다시 빌드하지 않는다
 ./target/debug/starfish render <파일|URL> -o out.png [--width 800]
 timeout 5 ./target/debug/starfish open <페이지>; echo $?   # 창 모드 스모크 테스트: 124면 정상
@@ -149,7 +153,18 @@ cargo build --release
   `bench`를 gdb 아래에서 실행하고 `handle SIGUSR1 stop print nopass`, 밖에서 주기적으로 `SIGUSR1`을 보내
   멈출 때마다 `bt`. 스크립트: scratchpad `e91/pmp.sh <바이너리> <페이지> <샘플 수> <워밍업 초>`.
 
-## 4. Epic 95 완료 요약
+## 4. Epic 96 완료 요약
+
+상세 내용과 남은 한계는 `docs/ROADMAP-epic96.md` "Results and leftovers"에 있습니다. 커밋: `ad6ea68`(M1),
+`54617ef`(M4 계산 스타일 공유), `f438cf1`(M5 타원 모서리·text-shadow 목록), `993cf41`(M6 레이아웃 스타일 빌림),
+`47672ea`(M2 jQuery), `60afc5d`(M3 뷰포트 래스터), M7(통합). 통합 때 발견한 문제는 없었습니다.
+
+- **바뀐 동작:** `querySelectorAll` 등이 파싱 못 하는 셀렉터에 `SyntaxError`를 던짐(우리 파서가 버리는 유효 셀렉터 포함);
+  잘못된 그림자가 섞인 `text-shadow`는 선언 전체 무시; 셸은 `Doc::render(width, seconds, rows)`처럼 행 범위를 받음.
+- **M3 완료 조건 미달 한 가지:** Wikipedia 창 프레임 전체는 약 23–35 %만 싸짐(래스터는 85 %). 나머지는 스타일·레이아웃·
+  디스플레이 리스트.
+
+## 4′. Epic 95 완료 요약 (이전)
 
 상세 내용은 `docs/ROADMAP-epic95.md`에 있습니다. (Epic 94는 `docs/ROADMAP-epic94.md`.)
 
@@ -210,19 +225,18 @@ Wikipedia 사본은 `docs/ROADMAP-epic90.md` "Test pages"에 있습니다. 요�
 
 ## 5. Epic 96+ 백로그 (조사된 것)
 
-- **스크립트 / DOM:** MediaWiki 모듈 실행 중 `jquery` 모듈에서 `TypeError: cannot convert 'null' or 'undefined' to object`
-  (DOM API 또는 Boa 공백 — E95-M6로 처음 실행됨); 복제(`cloneNode`)·`createContextualFragment` 스크립트 미실행; 이미 삽입된
+- **스크립트 / DOM:** Wikipedia 남은 오류: `PerformanceObserver` 없음, `document.title` setter 없음, MediaWiki 로더 콜백의
+  "not a callable function"(미추적); `createHTMLDocument`로 만든 노드의 `ownerDocument`가 붙기 전엔 주 문서; XHR `addEventListener` 없음; 복제(`cloneNode`)·`createContextualFragment` 스크립트 미실행; 이미 삽입된
   빈 script에 `src`를 넣어도 시작 안 함; `async` 무시(삽입 순서); `Range.insertNode` 미처리; fragment 파싱 context element 없음;
   `annotation-xml` scope 경계 아님.
 - **성능:** 렌더(Wikipedia 51 ms)는 선택자 매칭(`RuleIndex::matches` 약 20 %), 요소마다 의사 요소 검사, 이전 프레임
   `ComputedStyle` 해제, 래스터가 대부분. hover는 0.7 ms(대부분 매 호출 cascade 캐시·규칙 인덱스 재구성). 넓은 규칙
   (`:not(:hover) > x`)은 문서 대부분을 재스타일; 상태를 쓰는 `@container` 규칙은 감지 안 됨(이전과 같음). 증분 레이아웃 없음.
 - **페인트:**
-  - `text-shadow`는 첫 그림자만; 각진 박스의 spread 바깥 그림자 모서리가 둥글게 나옴; 둥근 inset 구멍 반지름이 선형 축소.
+  - 둥근 inset 구멍 반지름이 선형 축소; 타원 반지름은 전환/애니메이션에서 가로만 보간; 안쪽 반지름은 얇은 테두리 기준.
   - 둥근/소수 좌표 border box의 AA 가장자리 픽셀에는 바깥 그림자가 남음(E94-M3 shortcut).
   - 장식 상자 4개 초과 시 가장 바깥 것 버림; `a<u> b</u>`의 앞 공백; 밑줄 위치·오프셋은 글자 자신의 스타일; 파선 상수가
     `raster.rs`와 중복.
-  - 퍼센트 `border-radius`가 원형으로만(타원 모서리가 그리기 전체에 없음 — 명령마다 반지름 하나).
   - SVG mask 내용은 전체 크기 스크래치에 그림; SVG 배경 타일은 `background-blend-mode` 무시·타일마다 재생성;
     `space`/`round`와 다른 키워드의 쌍(`space no-repeat`), `mask-repeat`의 `space/round` 미지원.
   - 글리프 캐시·shape 캐시는 상한에서 전부 비움(LRU 아님).
@@ -245,6 +259,8 @@ Wikipedia 사본은 `docs/ROADMAP-epic90.md` "Test pages"에 있습니다. 요�
 ## 6. 이 PC에만 있는 것
 
 - 작업 메모리: `~/.claude/projects/-home-bwikbs-workspace-work-lwe-work2-starfish-rs/memory/`.
+- Epic 96 작업 폴더 `/tmp/claude-1000/s/814874231152/scratchpad/`: `e96before/`(이전 릴리스·디버그 바이너리), `starfish-e96`,
+  `bench96.txt`, `cmp/`(예제 전후 렌더), `plan.txt`(Epic 97–106 계획 문서 텍스트), `hn/`·`rl/`·`wk/` 사본.
 - 임시 작업 폴더(`/tmp/claude-1000/s/516009643522/scratchpad/`)는 재부팅하면 사라질 수 있습니다.
   - `hn/`, `rl/`, `wk/`: 실사이트 로컬 사본(HN에는 `triangle.svg` 포함)
   - `e95before/`: Epic 95 이전 릴리스 바이너리(`starfish`)·예제/실사이트 렌더(`ex/`, 기본 폭 800; 실사이트는 1000),

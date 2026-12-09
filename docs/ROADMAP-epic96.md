@@ -28,7 +28,35 @@ tests in a `#[cfg(test)] mod e96_tests` at the end of a file you own (not
 | **E96-M4** | **Shared computed styles** (byte-identical): elements whose computed style equals another's share one allocation (e.g. `StyledTree` stores `Rc<ComputedStyle>`; a sibling / cousin style-sharing cache keyed on parent style + matched rules + no inline style / state, or interning after the cascade), so cloning / dropping / comparing styles gets cheap. Profile first. | `style` (lib.rs, cascade.rs, computed.rs outside the border-radius / shadow fields); keep `StyledTree::get` → `&ComputedStyle` so callers in `layout` / `paint` / `js` need no change | every test unchanged; all renders byte-identical; Wikipedia `render` ≥ 10 % lower, `interact` not slower; memory per styled tree lower (measured) | ✅ |
 | **E96-M5** | **Paint leftovers**: elliptical corner radii (`border-radius: 50%` on 200×100 → 100×50 corners; `a / b` syntax) through the rounded-rect paths (fills, borders, clips, shadows, masks); `text-shadow` lists; a sharp box's spread shadow keeps sharp corners (CSS Backgrounds §7.1). Circular radii byte-identical. | `paint` (display.rs, raster.rs rounded-rect / shadow / clip paths), `style` (computed.rs border-radius / text-shadow fields, properties.rs their parsing) | `50%` on 200×100 paints an ellipse (pixel test); `border-radius: 10px / 20px` (tested); two text shadows (tested); sharp spread shadow corners (tested); circular-radius pages byte-identical; `demo.html` PNG byte-identical; examples / local copies compared | ✅ |
 | **E96-M6** | **Cheaper layout** (byte-identical): profile layout on Wikipedia / HN / rust-lang.org and cut what shows (repeated text measuring / shaping per layout, allocations in line breaking, repeated intrinsic sizing in flex / table). | `layout` | every test unchanged; all renders byte-identical; Wikipedia layout time ≥ 25 % lower (measured by profile share and `render`); HN / rust-lang.org not slower | ✅ |
-| **E96-M7** | **Integration**: local copies before / after (re-bench **all** local copies, interleaved with the pre-epic binary; re-run equivalence checks on the merged tree); `docs/examples/e96.html`; `docs/BENCH.md`; `docs/HANDOFF.md`. | docs | covered by the milestone tests | ⬜ |
+| **E96-M7** | **Integration**: local copies before / after (re-bench **all** local copies, interleaved with the pre-epic binary; re-run equivalence checks on the merged tree); `docs/examples/e96.html`; `docs/BENCH.md`; `docs/HANDOFF.md`. | docs | covered by the milestone tests | ✅ |
+
+## Results and leftovers (M7)
+
+- **M2**: jQuery 3.7.1 loads and its core works (selectors incl. its own
+  `:first` / `:eq()` via `SyntaxError` fallback, events incl. delegated,
+  `$.ajax`, `.animate`, `$.Deferred`). Wikipedia's `jquery` module error is
+  gone; left: `PerformanceObserver` missing, `document.title` has no setter,
+  one untraced "not a callable function" in a MediaWiki loader callback.
+  Behaviour change: a selector our CSS parser drops (e.g. `::first-line`) now
+  throws from `querySelectorAll` instead of matching nothing.
+- **M3**: Wikipedia window rasterisation ≈85 % cheaper, but the whole frame
+  only ≈23–35 % (style / layout / display list dominate) — the "≥ 50 %
+  cheaper frame" target is met for rasterisation, not the frame. Viewport
+  rows byte-identical to full renders at every scroll step on the three local
+  copies. Pages with `backdrop-filter` still rasterise fully.
+- **M4**: Wikipedia 4064 elements → 993 style allocations; render −16 %.
+- **M5**: `e95.html` changes on purpose (sharp spread shadows). Transitions /
+  keyframes interpolate only the horizontal radii; inner border radii shrink
+  by the thinner adjacent border on both axes.
+- **M6**: Wikipedia layout ≈42 % cheaper (`style_of` borrows, LTR / below
+  U+0590 lines skip bidi analysis).
+
+### Found and fixed during M7
+
+Nothing: the five patches applied with only roadmap-row conflicts, and the
+merged tree passed every test (2,476) with the golden PNG byte-identical;
+all `docs/examples` and the HN / rust-lang.org copies render byte-identical
+to the pre-epic binary except `e95` (above) and `e86` (random UUID).
 
 ## Test pages (not committed — external content)
 

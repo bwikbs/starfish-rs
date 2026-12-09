@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Epic 96 — elliptical corners, text-shadow lists, document.implementation</title>
+<style>
+  body { font-family: sans-serif; margin: 20px; }
+  h2 { font-size: 16px; margin: 18px 0 8px; }
+  .row { display: flex; gap: 24px; align-items: center; }
+  .ell { width: 200px; height: 100px; background: #4a90d9; border-radius: 50%; }
+  .ab { width: 160px; height: 100px; background: #e8a33d; border: 4px solid #8a5a12;
+        border-radius: 10px / 30px; }
+  .clip { width: 200px; height: 100px; border-radius: 50%; overflow: hidden; }
+  .clip div { height: 50px; background: #6c3; }
+  .clip div + div { background: #393; }
+  .shadow-txt { font-size: 32px; font-weight: bold; color: #333;
+                text-shadow: 3px 3px 0 #f66, -3px -3px 0 #66f; }
+  .sharp { width: 120px; height: 60px; background: #fff; border: 1px solid #999;
+           box-shadow: 0 0 0 10px #c33; margin: 12px; }
+  .round { width: 120px; height: 60px; background: #fff; border: 1px solid #999;
+           border-radius: 12px; box-shadow: 0 0 0 10px #3a3; margin: 12px; }
+  #out { font-family: monospace; }
+</style>
+</head>
+<body>
+<h2>border-radius: 50% on 200×100 (ellipse), 10px / 30px, elliptical clip</h2>
+<div class="row"><div class="ell"></div><div class="ab"></div><div class="clip"><div></div><div></div></div></div>
+
+<h2>text-shadow list (two shadows)</h2>
+<div class="shadow-txt">Two shadows</div>
+
+<h2>spread shadow: sharp box keeps sharp corners, rounded box grows its radius</h2>
+<div class="row"><div class="sharp"></div><div class="round"></div></div>
+
+<h2>document.implementation.createHTMLDocument</h2>
+<div id="out"></div>
+<script>
+  var doc = document.implementation.createHTMLDocument('');
+  doc.body.innerHTML = '<form></form><form></form>';
+  var bad;
+  try { document.querySelector(':first'); bad = 'no error'; } catch (e) { bad = e.name; }
+  document.getElementById('out').textContent =
+    'forms: ' + doc.body.children.length + ', title element: ' +
+    (doc.head.querySelector('title') ? 'yes' : 'no') + ', ":first" → ' + bad;
+</script>
+</body>
+</html>
