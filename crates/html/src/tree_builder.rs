@@ -805,7 +805,10 @@ mod e95_tests {
             matches!(text, Some(starfish_dom::NodeKind::Text(t)) if t == "var a=1"),
             "{text:?}"
         );
-        assert_eq!(doc.tag_name(doc.parent(find("link")).unwrap()), Some("head"));
+        assert_eq!(
+            doc.tag_name(doc.parent(find("link")).unwrap()),
+            Some("head")
+        );
         let body = find("body");
         assert_eq!(doc.tag_name(doc.parent(body).unwrap()), Some("html"));
         assert_eq!(doc.tag_name(doc.first_child(body).unwrap()), Some("p"));
