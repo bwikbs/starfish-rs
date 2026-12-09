@@ -58,10 +58,8 @@ const SYSTEM_FALLBACK_FAMILIES: &[&str] = &[
 /// The full family LIST is kept (not just the resolved primary id) because font
 /// fallback (E10-M3) walks the whole list, so two lists resolving to the same
 /// primary can still shape differently. Floats are keyed by `to_bits()` (f32 is
-/// not Hash/Eq).
-#[derive(PartialEq, Eq, Hash)]
+/// not Hash/Eq). E94-M4: the text keys the outer map, so a lookup borrows it.
 struct ShapeKey {
-    text: String,
     family: Vec<String>,
     size_bits: u32,
     weight: u16,
@@ -79,6 +77,26 @@ struct ShapeKey {
     variations: Vec<([u8; 4], u32)>,
 }
 
+impl ShapeKey {
+    /// E94-M4: whether `q` builds this key (as `shape` does), without allocating.
+    fn is(&self, q: &FontQuery) -> bool {
+        self.family[..] == *q.family
+            && self.size_bits == q.size.to_bits()
+            && self.weight == q.weight.0
+            && self.style == q.style
+            && self.ls_bits == q.letter_spacing.to_bits()
+            && self.ws_bits == q.word_spacing.to_bits()
+            && self.features[..] == *q.features
+            && self.kerning == q.kerning
+            && self.variations.len() == q.variations.len()
+            && self
+                .variations
+                .iter()
+                .zip(q.variations)
+                .all(|(a, b)| a.0 == b.0 && a.1 == b.1.to_bits())
+    }
+}
+
 // E11-M1: counts `shape_uncached` calls so cache tests can assert hits/misses.
 #[cfg(test)]
 thread_local! {
@@ -94,6 +112,11 @@ const MAX_FONT_PX: f32 = 4096.0;
 /// ~340 MB for a Noto CJK face); their glyphs are read from ttf-parser
 /// outlines on demand. Every vendored face is well below it.
 const LAZY_FACE_BYTES: usize = 4 << 20;
+
+/// E94-M4: budget of the glyph cache: coverage bytes plus a per-entry
+/// overhead (key, `Rc`, `GlyphBitmap`, table slot).
+const GLYPH_CACHE_BYTES: usize = 16 << 20;
+const GLYPH_ENTRY_BYTES: usize = 96;
 
 /// E88-M4: synthetic-oblique shear, tan(14°) ≈ 0.25, as browsers slant an
 /// upright face for `font-style: italic | oblique`.
@@ -172,7 +195,7 @@ pub struct FontDb {
     /// as an `Rc<[ShapedGlyph]>`. RefCell mirrors the `faces` cache pattern
     /// (single-threaded render, &self API). Lives for one render (FontDb is built
     /// per render_document call), so it needs no eviction.
-    shape_cache: RefCell<HashMap<ShapeKey, Rc<[ShapedGlyph]>>>,
+    shape_cache: RefCell<HashMap<String, Vec<(ShapeKey, Rc<[ShapedGlyph]>)>>>,
     /// E87-M3: every installed face, regular faces first then by PostScript
     /// name (machine-independent order) — the tail after the vendored chain.
     /// Empty for `vendored_only()`, which therefore never falls back to them.
@@ -180,9 +203,13 @@ pub struct FontDb {
     /// E87-M3: per (char, weight, style), the installed face that covers it
     /// (or `None`), so a page full of CJK scans the system faces once per char.
     system_fallback_cache: RefCell<HashMap<(char, u16, FontStyle), Option<ID>>>,
-    /// E88-M4: glyphs rasterised from outlines (large faces, synthetic
-    /// oblique), per (face, glyph, size bits, oblique).
-    outline_glyphs: RefCell<HashMap<(ID, u16, u32, bool), GlyphBitmap>>,
+    /// E88-M4 / E94-M4: every rasterised glyph, kept across frames (the
+    /// `Page` owns this FontDb), per (face, glyph, size bits, synthetic
+    /// oblique) — all `rasterize_indexed_glyph` reads — plus the cached bytes.
+    glyphs: RefCell<(HashMap<(ID, u16, u32, bool), Rc<GlyphBitmap>>, usize)>,
+    /// E94-M4: `resolve_id` per (weight, style) then family list — a fontdb
+    /// query scans every installed face. Only `add_face` changes the answer.
+    resolved: RefCell<HashMap<(u16, FontStyle), HashMap<Vec<String>, ID>>>,
     /// `is_lazy` per face: asking fontdb for a file-backed face's bytes
     /// reads the file, and the answer is needed per glyph and text run.
     lazy: RefCell<HashMap<ID, bool>>,
@@ -281,7 +308,8 @@ impl FontDb {
             shape_cache: RefCell::new(HashMap::new()),
             system_faces,
             system_fallback_cache: RefCell::new(HashMap::new()),
-            outline_glyphs: RefCell::new(HashMap::new()),
+            glyphs: RefCell::new((HashMap::new(), 0)),
+            resolved: RefCell::new(HashMap::new()),
             lazy: RefCell::new(HashMap::new()),
         }
     }
@@ -353,12 +381,30 @@ impl FontDb {
         // the cache is empty here — this clear is defensive + keeps @font-face
         // tests correct.
         self.shape_cache.borrow_mut().clear();
+        self.resolved.borrow_mut().clear(); // E94-M4
         true
     }
 
     /// Resolve the matched face id for a query, delegating the CSS match to
     /// fontdb. Falls back to the vendored default on a miss.
     fn resolve_id(&self, q: &FontQuery) -> ID {
+        // E94-M4: memoised; the `&[String]` lookup allocates nothing on a hit.
+        let wk = (q.weight.0, q.style);
+        if let Some(&id) = self
+            .resolved
+            .borrow()
+            .get(&wk)
+            .and_then(|m| m.get(q.family))
+        {
+            return id;
+        }
+        let id = self.resolve_id_uncached(q);
+        let mut r = self.resolved.borrow_mut();
+        r.entry(wk).or_default().insert(q.family.to_vec(), id);
+        id
+    }
+
+    fn resolve_id_uncached(&self, q: &FontQuery) -> ID {
         // Lowercased copies of the requested NAME families, owned so the
         // borrowed `Family::Name` entries below can reference them. Generics map
         // to their own Family variant and need no lowercased copy.
@@ -520,8 +566,13 @@ impl FontDb {
     /// (measure) and `draw_glyph_run` (paint) call this, so an identical run is shaped
     /// once. Byte-identical to the uncached result — only timing differs.
     pub fn shape(&self, text: &str, q: &FontQuery) -> Rc<[ShapedGlyph]> {
+        // E94-M4: a hit allocates nothing (a measured run is looked up per layout).
+        if let Some(runs) = self.shape_cache.borrow().get(text) {
+            if let Some((_, hit)) = runs.iter().find(|(k, _)| k.is(q)) {
+                return hit.clone();
+            }
+        }
         let key = ShapeKey {
-            text: text.to_string(),
             family: q.family.to_vec(),
             size_bits: q.size.to_bits(),
             weight: q.weight.0,
@@ -537,11 +588,13 @@ impl FontDb {
                 .map(|(tag, v)| (*tag, v.to_bits()))
                 .collect(),
         };
-        if let Some(hit) = self.shape_cache.borrow().get(&key) {
-            return hit.clone();
-        }
+        debug_assert!(key.is(q), "E94-M4: ShapeKey::is matches the key it built");
         let glyphs: Rc<[ShapedGlyph]> = self.shape_uncached(text, q).into();
-        self.shape_cache.borrow_mut().insert(key, glyphs.clone());
+        let mut cache = self.shape_cache.borrow_mut();
+        cache
+            .entry(text.to_string())
+            .or_default()
+            .push((key, glyphs.clone()));
         glyphs
     }
 
@@ -973,32 +1026,52 @@ impl FontDb {
     /// E88-M4: an italic / oblique request on an upright face is sheared
     /// (synthetic oblique), and a large face is read per glyph; both go
     /// through `outline_bitmap` and are cached. Advances are untouched.
-    pub fn rasterize_indexed_glyph(&self, face: ID, glyph_id: u16, q: &FontQuery) -> GlyphBitmap {
+    ///
+    /// E94-M4: every glyph is cached (shared `Rc`, no copy per draw), so a
+    /// repaint rasterises nothing it drew before.
+    pub fn rasterize_indexed_glyph(
+        &self,
+        face: ID,
+        glyph_id: u16,
+        q: &FontQuery,
+    ) -> Rc<GlyphBitmap> {
         let oblique = q.style != FontStyle::Normal
             && self
                 .db
                 .face(face)
                 .is_some_and(|f| f.style == FdbStyle::Normal);
-        if oblique || self.is_lazy(face) {
-            let key = (face, glyph_id, sane_size(q.size).to_bits(), oblique);
-            if let Some(hit) = self.outline_glyphs.borrow().get(&key) {
-                return hit.clone();
+        let key = (face, glyph_id, sane_size(q.size).to_bits(), oblique);
+        if let Some(hit) = self.glyphs.borrow().0.get(&key) {
+            return hit.clone();
+        }
+        let bm = Rc::new(if oblique || self.is_lazy(face) {
+            self.outline_bitmap(face, glyph_id, q, oblique)
+        } else {
+            let (m, coverage) = self
+                .face_by_id(face)
+                .rasterize_indexed(glyph_id, sane_size(q.size));
+            GlyphBitmap {
+                width: m.width,
+                height: m.height,
+                left: m.xmin,
+                top: m.ymin + m.height as i32,
+                advance: m.advance_width,
+                coverage,
             }
-            let bm = self.outline_bitmap(face, glyph_id, q, oblique);
-            self.outline_glyphs.borrow_mut().insert(key, bm.clone());
-            return bm;
+        });
+        let cost = bm.coverage.len() + GLYPH_ENTRY_BYTES;
+        let mut cache = self.glyphs.borrow_mut();
+        if cost <= GLYPH_CACHE_BYTES {
+            if cache.1 + cost > GLYPH_CACHE_BYTES {
+                // shortcut: drops everything at the cap (no LRU); a working set
+                // above it re-rasterises per frame as before — LRU if that shows up.
+                cache.0.clear();
+                cache.1 = 0;
+            }
+            cache.0.insert(key, bm.clone());
+            cache.1 += cost;
         }
-        let (m, coverage) = self
-            .face_by_id(face)
-            .rasterize_indexed(glyph_id, sane_size(q.size));
-        GlyphBitmap {
-            width: m.width,
-            height: m.height,
-            left: m.xmin,
-            top: m.ymin + m.height as i32,
-            advance: m.advance_width,
-            coverage,
-        }
+        bm
     }
 
     /// E88-M4: fill glyph `glyph_id`'s ttf-parser outline with tiny-skia into
@@ -2256,7 +2329,7 @@ mod tests {
         let up = f.rasterize_indexed_glyph(g.face, g.glyph_id, &upright);
         let (m, coverage) = f.face_by_id(g.face).rasterize_indexed(g.glyph_id, 48.0);
         assert_eq!(
-            (up.width, up.height, up.coverage),
+            (up.width, up.height, up.coverage.clone()),
             (m.width, m.height, coverage)
         );
         // Italic on the upright DejaVu Sans: the vertical stem of `l` leans
@@ -2324,7 +2397,7 @@ mod tests {
             assert!(bm.width > 0 && bm.coverage.iter().any(|&c| c > 0));
             // The glyph's own advance agrees with the shaped (measured) one.
             assert!((bm.advance - g.x_advance).abs() < 1e-3);
-            assert!(f.outline_glyphs.borrow().contains_key(&(
+            assert!(f.glyphs.borrow().0.contains_key(&(
                 g.face,
                 g.glyph_id,
                 16f32.to_bits(),
@@ -2337,5 +2410,109 @@ mod tests {
         assert!(lm.ascent > 0.0 && lm.descent > 0.0);
         // Covered, shaped, measured and painted: no large face fontdue-parsed.
         assert!(f.faces.borrow().keys().all(|&id| !f.is_lazy(id)));
+    }
+}
+
+#[cfg(test)]
+mod e94_tests {
+    use super::*;
+    use starfish_style::FontWeight;
+
+    fn q(family: &[String], style: FontStyle, size: f32) -> FontQuery<'_> {
+        FontQuery {
+            family,
+            style,
+            weight: FontWeight(400),
+            size,
+            letter_spacing: 0.0,
+            word_spacing: 0.0,
+            features: &[],
+            kerning: FontKerning::Auto,
+            variations: &[],
+        }
+    }
+
+    /// E94-M4: a second draw shares the first bitmap, identical to a fresh
+    /// fontdue rasterisation; another size or a synthetic oblique is its own entry.
+    #[test]
+    fn glyph_cache_hit_is_identical() {
+        let f = FontDb::vendored_only();
+        let sans = vec!["DejaVu Sans".to_string()];
+        let q16 = q(&sans, FontStyle::Normal, 16.0);
+        let g = f.shape("g", &q16)[0];
+        let a = f.rasterize_indexed_glyph(g.face, g.glyph_id, &q16);
+        let b = f.rasterize_indexed_glyph(g.face, g.glyph_id, &q16);
+        assert!(Rc::ptr_eq(&a, &b), "second draw is a cache hit");
+        let (m, coverage) = f.face_by_id(g.face).rasterize_indexed(g.glyph_id, 16.0);
+        assert_eq!(
+            (a.width, a.height, a.left, a.top, a.advance, &a.coverage),
+            (
+                m.width,
+                m.height,
+                m.xmin,
+                m.ymin + m.height as i32,
+                m.advance_width,
+                &coverage
+            )
+        );
+        let c = f.rasterize_indexed_glyph(g.face, g.glyph_id, &q(&sans, FontStyle::Normal, 17.0));
+        let d = f.rasterize_indexed_glyph(g.face, g.glyph_id, &q(&sans, FontStyle::Italic, 16.0));
+        assert!(!Rc::ptr_eq(&a, &c) && !Rc::ptr_eq(&a, &d) && a.coverage != d.coverage);
+    }
+
+    /// E94-M4: the cached bytes never exceed the budget; reaching it evicts.
+    #[test]
+    fn glyph_cache_bound_holds() {
+        let f = FontDb::vendored_only();
+        let sans = vec!["DejaVu Sans".to_string()];
+        let g = f.shape("W", &q(&sans, FontStyle::Normal, 16.0))[0];
+        let mut evicted = false;
+        let mut prev = 0;
+        for px in 200..600 {
+            let bm = f.rasterize_indexed_glyph(
+                g.face,
+                g.glyph_id,
+                &q(&sans, FontStyle::Normal, px as f32),
+            );
+            let (n, bytes) = {
+                let c = f.glyphs.borrow();
+                (c.0.len(), c.1)
+            };
+            assert!(bytes <= GLYPH_CACHE_BYTES);
+            assert_eq!(bytes, c_bytes(&f));
+            evicted |= n < prev;
+            prev = n;
+            assert!(bm.width > 0);
+        }
+        assert!(evicted, "the loop overflows the budget");
+    }
+
+    fn c_bytes(f: &FontDb) -> usize {
+        f.glyphs
+            .borrow()
+            .0
+            .values()
+            .map(|b| b.coverage.len() + GLYPH_ENTRY_BYTES)
+            .sum()
+    }
+
+    /// E94-M4: a resolved family list is memoised and `add_face` drops it.
+    #[test]
+    fn resolve_memo_cleared_by_add_face() {
+        let mut f = FontDb::vendored_only();
+        let fam = vec!["MyFace".to_string()];
+        let before = f.resolve_id(&q(&fam, FontStyle::Normal, 16.0));
+        assert_eq!(
+            before,
+            f.resolve_id_uncached(&q(&fam, FontStyle::Normal, 16.0))
+        );
+        let bytes = f.system_face_bytes("DejaVu Serif").expect("vendored serif");
+        assert!(f.add_face("MyFace", None, None, bytes));
+        let after = f.resolve_id(&q(&fam, FontStyle::Normal, 16.0));
+        assert_ne!(before, after);
+        assert_eq!(
+            after,
+            f.resolve_id_uncached(&q(&fam, FontStyle::Normal, 16.0))
+        );
     }
 }
