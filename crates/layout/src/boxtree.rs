@@ -1,6 +1,8 @@
 //! Box tree model + generation (§1.2, §2): `BoxKind`, `BoxStyleRef`,
 //! `LayoutBox`, whitespace collapsing, and the anonymous-block rule.
 
+use std::borrow::Cow;
+
 use starfish_dom::{Document, NodeKind};
 use starfish_style::{
     ComputedStyle, Content, Display, Float, ListStyleType, NodeId, Position, PseudoElement,
@@ -1094,21 +1096,23 @@ pub(crate) fn build_box_tree(
 
 /// Resolve a box's `ComputedStyle` for layout, falling back to `initial()` for
 /// boxes whose node isn't styled (anonymous wrappers, or robustness).
-pub(crate) fn style_of(styled: &StyledTree, b: &LayoutBox) -> ComputedStyle {
+/// E96-M6: borrows the styled tree's style (a full clone per call was a large
+/// share of layout); callers that edit it use `Cow::to_mut`.
+pub(crate) fn style_of<'a>(styled: &'a StyledTree, b: &LayoutBox) -> Cow<'a, ComputedStyle> {
     match &b.style {
         BoxStyleRef::Node(id) => styled
             .get(*id)
-            .cloned()
-            .unwrap_or_else(ComputedStyle::initial),
+            .map_or_else(|| Cow::Owned(ComputedStyle::initial()), Cow::Borrowed),
         // Anonymous boxes have no box-model properties of their own, but
         // inherit from their parent (`text-align`, `line-height`, …).
-        BoxStyleRef::Anonymous(id) => styled
-            .get(*id)
-            .map_or_else(ComputedStyle::initial, ComputedStyle::inherit_from),
+        BoxStyleRef::Anonymous(id) => Cow::Owned(
+            styled
+                .get(*id)
+                .map_or_else(ComputedStyle::initial, ComputedStyle::inherit_from),
+        ),
         BoxStyleRef::Generated { origin, side } => styled
             .pseudo_style(*origin, side.clone())
-            .cloned()
-            .unwrap_or_else(ComputedStyle::initial),
+            .map_or_else(|| Cow::Owned(ComputedStyle::initial()), Cow::Borrowed),
     }
 }
 
@@ -1294,5 +1298,26 @@ mod e90_tests {
     fn flex_item_inline_is_not_split() {
         let (doc, _, root) = run("<div id=f style='display:flex'><a>t<div>b</div></a></div>");
         assert_eq!(boxes(&root, id(&doc, "f"))[0].children.len(), 1);
+    }
+}
+
+#[cfg(test)]
+mod e96_tests {
+    use super::*;
+    use starfish_css::parse_stylesheet;
+    use starfish_html::parse;
+    use starfish_style::style_tree;
+
+    #[test]
+    fn style_of_borrows_an_element_style() {
+        let doc = parse("<p>x</p>");
+        let styled = style_tree(&doc, &[parse_stylesheet("p{margin:3px}")]);
+        let root = crate::layout_default(&doc, &styled, 400.0);
+        assert!(matches!(style_of(&styled, &root), Cow::Borrowed(_)));
+        let anon = LayoutBox::new(
+            BoxKind::AnonymousBlock,
+            BoxStyleRef::Anonymous(root.style.node()),
+        );
+        assert!(matches!(style_of(&styled, &anon), Cow::Owned(_)));
     }
 }

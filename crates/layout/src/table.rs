@@ -951,11 +951,9 @@ fn measure_cell_widths(
         return ContentWidths { min: bp, max };
     };
 
-    // E89-M4: probe a clone so `content_widths`'s width-0 pass does not leave
-    // soft-wrapped `LineBox`es on the live cell box (re-collecting stale lines
-    // drops inter-word spaces and inline-box edges across line breaks).
-    let mut probe = cell.clone();
-    let cw = content_widths(&mut probe, styled, doc, m, images, cache);
+    // E96-M6: `content_widths` probes its own lazy clone (E89-M7), only on a
+    // cache miss, so the live cell is never left laid out at a probe width.
+    let cw = content_widths(cell, styled, doc, m, images, cache);
     let min = cw.min + bp;
     let mut max = (cw.max + bp).max(min);
     if let Some(w) = explicit_bb {

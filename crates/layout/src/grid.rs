@@ -8,6 +8,8 @@
 //! out as a block stretched into its grid area, positions them absolutely via
 //! `translate_box`, and returns the container's content-box height.
 
+use std::borrow::Cow;
+
 use starfish_dom::Document;
 use starfish_style::{
     AlignItems, AlignSelf, AutoRepeatKind, ComputedStyle, GridAutoRepeat, GridLine, GridPlacement,
@@ -203,13 +205,13 @@ fn named_area_rect(areas: &[Vec<String>], name: &str) -> Option<(usize, usize, u
 }
 
 /// A placed grid item: resolved 0-based track ranges + its style/index.
-struct PlacedItem {
+struct PlacedItem<'a> {
     idx: usize,
     col_start: usize,
     col_end: usize,
     row_start: usize,
     row_end: usize,
-    style: ComputedStyle,
+    style: Cow<'a, ComputedStyle>, // E96-M6: borrowed, not cloned
 }
 
 /// Lay out a grid container's in-flow children. Returns the container's
@@ -841,12 +843,12 @@ fn axis_span(line: GridLine) -> usize {
 
 /// Place items into a 2D occupancy grid (§4). Two passes: definitely-placed
 /// (both axes resolved) first, then row-major auto-placement of the rest.
-fn place_items(
+fn place_items<'a>(
     children: &[LayoutBox],
-    styled: &StyledTree,
+    styled: &'a StyledTree,
     self_style: &ComputedStyle,
     cols: usize,
-) -> Vec<PlacedItem> {
+) -> Vec<PlacedItem<'a>> {
     let n_cols_explicit = self_style.grid_template_columns.len();
     let n_rows_explicit = self_style.grid_template_rows.len();
     let dense = self_style.grid_auto_flow_dense; // E50-M3
@@ -864,9 +866,9 @@ fn place_items(
 
     let mut placed: Vec<PlacedItem> = Vec::new();
     // Collect grid items (skip out-of-flow children) with their resolved axes.
-    struct Pending {
+    struct Pending<'a> {
         idx: usize,
-        style: ComputedStyle,
+        style: Cow<'a, ComputedStyle>,
         col: Option<(usize, usize)>,
         row: Option<(usize, usize)>,
     }

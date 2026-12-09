@@ -7,6 +7,8 @@
 //! them with absolute coordinates via `translate_box`, and returns the
 //! container's content-box height.
 
+use std::borrow::Cow;
+
 use starfish_dom::Document;
 use starfish_style::{
     AlignItems, AlignSelf, ComputedStyle, FlexWrap, JustifyContent, Length, Overflow, StyledTree,
@@ -50,10 +52,10 @@ impl Axis {
 }
 
 /// Per-item working state.
-struct FlexItem {
+struct FlexItem<'a> {
     /// Index into the container's `children` Vec.
     idx: usize,
-    style: ComputedStyle,
+    style: Cow<'a, ComputedStyle>, // E96-M6: borrowed, not cloned
     grow: f32,
     shrink: f32,
     /// Flex base (content) main size.
@@ -539,13 +541,9 @@ fn item_content_widths(
     if child.children.is_empty() {
         return ContentWidths { min: 0.0, max: 0.0 };
     }
-    // E89-M3: probe on a clone because `content_widths` leaves `b` laid out at
-    // probe width 0 (one word per LineBox), and `inline::collect_stale_line`
-    // does not restore inter-word spaces across LineBox boundaries on re-layout.
-    // shortcut: remove clone once `content_widths` or `collect_stale_line`
-    // preserves inter-line spaces (report to E89-M7 integrator).
-    let mut probe = child.clone();
-    content_widths(&mut probe, styled, doc, m, images, cache)
+    // E96-M6: `content_widths` probes its own lazy clone (E89-M7), only on a
+    // cache miss, so `child` is never left laid out at a probe width.
+    content_widths(child, styled, doc, m, images, cache)
 }
 
 /// Column flex base (content) main size when neither `flex-basis` nor `height`

@@ -200,7 +200,7 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 // by the size (lines) so the glyph spans ~n lines. Only set on the
                 // `::first-letter` run when `initial-letter` is declared.
                 if let Some(scale) = child.initial_letter_scale {
-                    style.font_size *= scale;
+                    style.to_mut().font_size *= scale;
                 }
                 let text = child.text.clone().unwrap_or_default();
                 let ws = style.white_space;
@@ -1530,6 +1530,11 @@ fn reorder_line(
         }
     }
 
+    // E96-M6: no char below U+0590 is strong RTL / AN or an explicit embedding,
+    // so an LTR line of them has no odd level: skip the bidi analysis.
+    if dir == Direction::Ltr && logical.chars().all(|c| c < '\u{590}') {
+        return line;
+    }
     let info = BidiInfo::new(&logical, Some(base));
     if !info.has_rtl() && dir == Direction::Ltr {
         // Pure-LTR fast path: nothing reorders.

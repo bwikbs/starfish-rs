@@ -160,6 +160,7 @@ pub(crate) fn layout_block_sized(
     // centre, vertical margins apply) with no line box around it.
     if b.replaced_block {
         let (w, h) = replaced_used_size(b, containing, styled, doc, m, images, cache);
+        let style = style.to_mut(); // E96-M6
         style.display = Display::Block;
         style.width = Length::Px(w);
         style.height = Length::Px(h);
@@ -182,6 +183,7 @@ pub(crate) fn layout_block_sized(
                     + style.border_right_width
             }
         };
+        let style = style.to_mut(); // E96-M6
         style.width = Length::Px(w + pb_h);
         style.min_width = Length::Auto;
         style.max_width = Length::Auto;
