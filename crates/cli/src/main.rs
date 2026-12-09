@@ -1,10 +1,15 @@
 //! starfish CLI — `starfish render <input.html> -o <out.png> [--width N]`,
 //! `starfish open <input.html>` to show the page in a window, or
-//! `starfish bench <input.html>` to time its load and renders.
+//! `starfish bench <input.html>` to time its load and renders, or
+//! `starfish wpt …` to run Web Platform Tests lists (Epic 97).
 
 mod bench;
 mod shell;
 mod window;
+// shortcut: the shared API is unused until the E97-M2–M4 runners land; drop
+// the allow then.
+#[allow(dead_code)]
+mod wpt;
 
 use std::ops::Range;
 use std::process::ExitCode;
@@ -31,7 +36,8 @@ const USAGE: &str =
     "usage: starfish render <url|path> -o <out.png> [--width N] [--timeout S] [--at SECONDS] \
      [--color-scheme light|dark] [--reduced-motion] [--pointer fine|coarse|none]\n\
      \x20      starfish open <url|path> [--width N] [--height N] [same flags as render]\n\
-     \x20      starfish bench <url|path> [--frames N] [--width N] [--height N] [same flags as render]";
+     \x20      starfish bench <url|path> [--frames N] [--width N] [--height N] [same flags as render]\n\
+     \x20      starfish wpt <run|report> … (starfish wpt --help)";
 
 fn run(args: Vec<String>) -> Result<(), String> {
     let mut iter = args.into_iter();
@@ -40,6 +46,7 @@ fn run(args: Vec<String>) -> Result<(), String> {
         Some("render") => (false, false),
         Some("open") => (true, false),
         Some("bench") => (false, true),
+        Some("wpt") => return wpt::run(iter.collect()),
         Some(other) => return Err(format!("unknown command '{other}'\n{USAGE}")),
         None => return Err(format!("missing command\n{USAGE}")),
     };
@@ -50,6 +57,7 @@ fn run(args: Vec<String>) -> Result<(), String> {
     let mut height: usize = 600;
     let mut frames: usize = 20;
     let mut timeout: Option<Duration> = None;
+    let mut wpt_hosts = false;
     let mut at_seconds: f32 = 0.0;
     let mut prefs = starfish_paint::MediaPrefs::default();
 
@@ -108,6 +116,8 @@ fn run(args: Vec<String>) -> Result<(), String> {
                     _ => return Err(format!("invalid --color-scheme '{v}' (light|dark)")),
                 };
             }
+            // E97-M1: WPT runs — test hosts resolve to 127.0.0.1.
+            "--wpt" => wpt_hosts = true,
             "--reduced-motion" => {
                 prefs.reduced_motion = true;
             }
@@ -174,6 +184,7 @@ fn run(args: Vec<String>) -> Result<(), String> {
     // How long the last `Page::load*` took, without the document fetch.
     let load_time = std::cell::Cell::new(Duration::ZERO);
     let router = match timeout {
+        _ if wpt_hosts => RouterLoader::for_wpt(timeout.unwrap_or(Duration::from_secs(30))),
         Some(t) => RouterLoader::with_timeout(t),
         None => RouterLoader::new(),
     };

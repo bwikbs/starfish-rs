@@ -19,7 +19,7 @@ mod router;
 
 pub use cache::CachingLoader;
 pub use data::DataLoader;
-pub use http::HttpLoader;
+pub use http::{is_wpt_host, HttpLoader};
 pub use loader::{LoadError, LocalLoader, Resource, ResourceLoader};
 pub use resolve::{base_url_from_input, file_url_from_path};
 pub use router::RouterLoader;

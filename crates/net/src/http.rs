@@ -51,6 +51,22 @@ impl HttpLoader {
         }
     }
 
+    /// E97-M1: like `with_timeout`, but WPT's test hosts (`web-platform.test`,
+    /// `not-web-platform.test` and their subdomains) resolve to 127.0.0.1, so
+    /// `wpt serve` works without `/etc/hosts` entries.
+    pub fn for_wpt(timeout: Duration) -> Self {
+        let agent = ureq::Agent::with_parts(
+            agent_config(timeout),
+            ureq::unversioned::transport::DefaultConnector::default(),
+            WptHosts::default(),
+        );
+        HttpLoader {
+            agent,
+            jar: Arc::default(),
+            max_body_bytes: MAX_BODY_BYTES,
+        }
+    }
+
     /// Build with a custom body cap (test-only knob for the body-cap path).
     #[cfg(test)]
     fn with_max_body(max_body_bytes: usize) -> Self {
@@ -73,6 +89,10 @@ impl Default for HttpLoader {
 /// Redirects come back too: `request` follows them, so each hop's cookies are
 /// sent and stored.
 fn build_agent(timeout: Duration) -> ureq::Agent {
+    agent_config(timeout).into()
+}
+
+fn agent_config(timeout: Duration) -> ureq::config::Config {
     ureq::Agent::config_builder()
         .timeout_connect(Some(timeout))
         .timeout_recv_response(Some(timeout))
@@ -81,7 +101,35 @@ fn build_agent(timeout: Duration) -> ureq::Agent {
         .max_redirects(0)
         .http_status_as_error(false)
         .build()
-        .into()
+}
+
+/// Whether `host` is one of WPT's test hosts (E97-M1).
+pub fn is_wpt_host(host: &str) -> bool {
+    ["web-platform.test", "not-web-platform.test"]
+        .iter()
+        .any(|h| host == *h || host.strip_suffix(h).is_some_and(|s| s.ends_with('.')))
+}
+
+/// E97-M1: the default resolver, except WPT's test hosts → 127.0.0.1.
+#[derive(Debug, Default)]
+struct WptHosts(ureq::unversioned::resolver::DefaultResolver);
+
+impl ureq::unversioned::resolver::Resolver for WptHosts {
+    fn resolve(
+        &self,
+        uri: &ureq::http::Uri,
+        config: &ureq::config::Config,
+        timeout: ureq::unversioned::transport::NextTimeout,
+    ) -> Result<ureq::unversioned::resolver::ResolvedSocketAddrs, ureq::Error> {
+        if !uri.host().is_some_and(is_wpt_host) {
+            return self.0.resolve(uri, config, timeout);
+        }
+        let https = uri.scheme_str() == Some("https");
+        let port = uri.port_u16().unwrap_or(if https { 443 } else { 80 });
+        let mut addrs = self.empty();
+        addrs.push(std::net::SocketAddr::from(([127, 0, 0, 1], port)));
+        Ok(addrs)
+    }
 }
 
 impl ResourceLoader for HttpLoader {
@@ -665,5 +713,23 @@ mod tests {
             Err(LoadError::Network(_)) => {}
             other => panic!("expected Network, got {other:?}"),
         }
+    }
+
+    // E97-M1: WPT's test hosts resolve to the loopback server (a host no
+    // `/etc/hosts` lists, so the resolver itself is what is tested).
+    #[test]
+    fn wpt_hosts_resolve_to_loopback() {
+        assert!(is_wpt_host("web-platform.test"));
+        assert!(is_wpt_host("www1.web-platform.test"));
+        assert!(is_wpt_host("not-web-platform.test"));
+        assert!(!is_wpt_host("xweb-platform.test"));
+        assert!(!is_wpt_host("example.com"));
+        let (base, _g) = serve(|_path| Canned::Ok(200, "text/plain", b"hi".to_vec()));
+        let port = Url::parse(&base).unwrap().port().unwrap();
+        let wpt = Url::parse(&format!("http://zz9.not-web-platform.test:{port}/a")).unwrap();
+        let loader = HttpLoader::for_wpt(DEFAULT_TIMEOUT);
+        assert_eq!(loader.fetch(&wpt).unwrap().bytes, b"hi");
+        // Other hosts still go through the system resolver.
+        assert_eq!(loader.fetch(&url(&base, "/b")).unwrap().bytes, b"hi");
     }
 }

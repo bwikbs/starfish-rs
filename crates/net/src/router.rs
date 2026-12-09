@@ -43,6 +43,18 @@ impl RouterLoader {
     }
 }
 
+impl RouterLoader {
+    /// E97-M1: for WPT runs — WPT's test hosts resolve to 127.0.0.1
+    /// (`HttpLoader::for_wpt`).
+    pub fn for_wpt(timeout: Duration) -> Self {
+        RouterLoader {
+            local: LocalLoader,
+            http: HttpLoader::for_wpt(timeout),
+            data: DataLoader,
+        }
+    }
+}
+
 impl Default for RouterLoader {
     fn default() -> Self {
         Self::new()

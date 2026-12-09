@@ -1654,6 +1654,7 @@ name = "starfish-cli"
 version = "0.0.0"
 dependencies = [
  "minifb",
+ "serde_json",
  "starfish-net",
  "starfish-paint",
 ]
