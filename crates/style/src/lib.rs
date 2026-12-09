@@ -1123,7 +1123,7 @@ fn apply_interpolated(
         }
         "box-shadow" => {
             style.box_shadow =
-                interpolate::lerp_box_shadow(scratch_lo.box_shadow, scratch_hi.box_shadow, t)
+                interpolate::lerp_box_shadow(&scratch_lo.box_shadow, &scratch_hi.box_shadow, t)
         }
         _ => {}
     }
@@ -1292,7 +1292,7 @@ fn lerp_field(to: &mut ComputedStyle, prop: &str, from: &ComputedStyle, t: f32) 
         "bottom" => lerp_f!(bottom, |a, b| lerp_length(a, b, t)),
         "left" => lerp_f!(left, |a, b| lerp_length(a, b, t)),
         "border-radius" => lerp_f!(border_radius, |a, b| interpolate::lerp_radius(*a, *b, t)),
-        "box-shadow" => lerp_f!(box_shadow, |a, b| interpolate::lerp_box_shadow(*a, *b, t)),
+        "box-shadow" => lerp_f!(box_shadow, |a, b| interpolate::lerp_box_shadow(a, b, t)),
         "transform" => lerp_f!(transform, |a, b| interpolate::lerp_transform(a, b, t)),
         _ => {}
     }
@@ -4650,20 +4650,21 @@ mod tests {
         let (doc, t) = style("<div>x</div>", "div { box-shadow: 2px 3px 4px 1px #000 }");
         assert_eq!(
             t.computed(find(&doc, "div")).box_shadow,
-            Some(BoxShadow {
+            vec![BoxShadow {
                 offset_x: 2.0,
                 offset_y: 3.0,
                 blur: 4.0,
                 spread: 1.0,
-                color: black()
-            })
+                color: black(),
+                inset: false
+            }]
         );
         let (doc2, t2) = style("<div>x</div>", "div { box-shadow: 2px 2px red }");
-        let s = t2.computed(find(&doc2, "div")).box_shadow.unwrap();
+        let s = t2.computed(find(&doc2, "div")).box_shadow[0];
         assert_eq!((s.blur, s.spread), (0.0, 0.0));
         assert_eq!(s.color, red());
         let (doc3, t3) = style("<div>x</div>", "div { box-shadow: none }");
-        assert_eq!(t3.computed(find(&doc3, "div")).box_shadow, None);
+        assert!(t3.computed(find(&doc3, "div")).box_shadow.is_empty());
     }
 
     // --- E16-M3: radial/conic gradients, text-shadow, outline ---
@@ -4788,7 +4789,7 @@ mod tests {
         let p = t.computed(find(&doc, "p"));
         assert_eq!(p.border_radius, [0.0; 4]);
         assert_eq!(p.opacity, 1.0);
-        assert_eq!(p.box_shadow, None);
+        assert!(p.box_shadow.is_empty());
         assert_eq!(
             p.background_color,
             Rgba {
@@ -8121,7 +8122,7 @@ mod tests {
                    @keyframes s { from { box-shadow: 0 0 0 #000000 } \
                                   to { box-shadow: 10px 20px 4px #000000 } }";
         let (d, t) = style_at("<div>x</div>", css, 5.0);
-        let s = t.computed(find(&d, "div")).box_shadow.unwrap();
+        let s = t.computed(find(&d, "div")).box_shadow[0];
         assert_eq!((s.offset_x, s.offset_y, s.blur), (5.0, 10.0, 2.0));
     }
 

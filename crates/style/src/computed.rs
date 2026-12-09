@@ -1246,7 +1246,7 @@ pub struct ConicGradient {
     pub repeating: bool,
 }
 
-/// `box-shadow` — the M5 subset: a single outset shadow. (E2-M5 §3.1)
+/// One `box-shadow` layer (E2-M5 §3.1; E95-M3 adds `inset`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BoxShadow {
     pub offset_x: f32,
@@ -1255,6 +1255,8 @@ pub struct BoxShadow {
     pub blur: f32,
     pub spread: f32,
     pub color: Rgba,
+    /// E95-M3: drawn inside the padding box instead of outside the border box.
+    pub inset: bool,
 }
 
 /// `text-shadow` — the M3 subset: a single shadow (offset + blur + color), no
@@ -1751,7 +1753,9 @@ pub struct ComputedStyle {
     /// E92-M3: `%` corner radii (TL, TR, BR, BL), resolved by the painter against
     /// the border box and added to `border_radius`. All-zero when none.
     pub border_radius_pct: [f32; 4],
-    pub box_shadow: Option<BoxShadow>,
+    /// E95-M3: every `box-shadow` layer in source order (index 0 = top-most).
+    /// Empty = `none`.
+    pub box_shadow: Vec<BoxShadow>,
     /// `text-shadow` (E16-M3). INHERITED; initial `None`.
     pub text_shadow: Option<TextShadow>,
     /// `outline` (E16-M3). NOT inherited; initial zero-width `None` style.
@@ -2317,7 +2321,7 @@ impl ComputedStyle {
 
             border_radius: [0.0; 4],
             border_radius_pct: [0.0; 4],
-            box_shadow: None,
+            box_shadow: Vec::new(),
             text_shadow: None,
             outline: Outline {
                 width: 0.0,

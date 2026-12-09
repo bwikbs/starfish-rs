@@ -67,19 +67,13 @@ pub(crate) fn lerp_radius(a: [f32; 4], b: [f32; 4], t: f32) -> [f32; 4] {
     ]
 }
 
-/// Interpolate `box-shadow` (E17-M3, single-shadow subset). `(None, None)` →
-/// `None`; otherwise the absent side is padded with a transparent zero-shadow,
-/// then offsets/blur/spread lerp as floats (blur clamped to ≥ 0) and the color
-/// lerps per-channel.
-pub(crate) fn lerp_box_shadow(
-    a: Option<BoxShadow>,
-    b: Option<BoxShadow>,
-    t: f32,
-) -> Option<BoxShadow> {
-    if a.is_none() && b.is_none() {
-        return None;
-    }
-    let zero = BoxShadow {
+/// Interpolate `box-shadow` (E17-M3). E95-M3: lists — the shorter list is
+/// padded with transparent zero-shadows (taking the other side's `inset`), then
+/// each pair's offsets/blur/spread lerp as floats (blur clamped to ≥ 0) and the
+/// colour per channel. A pair with differing `inset` makes the whole value
+/// discrete (CSS Backgrounds §7.2).
+pub(crate) fn lerp_box_shadow(la: &[BoxShadow], lb: &[BoxShadow], t: f32) -> Vec<BoxShadow> {
+    let zero = |inset| BoxShadow {
         offset_x: 0.0,
         offset_y: 0.0,
         blur: 0.0,
@@ -90,16 +84,30 @@ pub(crate) fn lerp_box_shadow(
             b: 0,
             a: 0,
         },
+        inset,
     };
-    let a = a.unwrap_or(zero);
-    let b = b.unwrap_or(zero);
-    Some(BoxShadow {
-        offset_x: lerp_f32(a.offset_x, b.offset_x, t),
-        offset_y: lerp_f32(a.offset_y, b.offset_y, t),
-        blur: lerp_f32(a.blur, b.blur, t).max(0.0),
-        spread: lerp_f32(a.spread, b.spread, t),
-        color: lerp_rgba(a.color, b.color, t),
-    })
+    let n = la.len().max(lb.len());
+    let mut out = Vec::with_capacity(n);
+    for i in 0..n {
+        let (a, b) = match (la.get(i), lb.get(i)) {
+            (Some(a), Some(b)) => (*a, *b),
+            (Some(a), None) => (*a, zero(a.inset)),
+            (None, Some(b)) => (zero(b.inset), *b),
+            (None, None) => unreachable!(),
+        };
+        if a.inset != b.inset {
+            return if t < 0.5 { la } else { lb }.to_vec();
+        }
+        out.push(BoxShadow {
+            offset_x: lerp_f32(a.offset_x, b.offset_x, t),
+            offset_y: lerp_f32(a.offset_y, b.offset_y, t),
+            blur: lerp_f32(a.blur, b.blur, t).max(0.0),
+            spread: lerp_f32(a.spread, b.spread, t),
+            color: lerp_rgba(a.color, b.color, t),
+            inset: a.inset,
+        });
+    }
+    out
 }
 
 /// The identity value of the same kind as `f` (E17-M2). Used to pad the shorter
@@ -358,6 +366,7 @@ mod tests {
                 b: 0,
                 a: 255,
             },
+            inset: false,
         };
         let b = BoxShadow {
             offset_x: 10.0,
@@ -370,19 +379,24 @@ mod tests {
                 b: 0,
                 a: 255,
             },
+            inset: false,
         };
-        let m = lerp_box_shadow(Some(a), Some(b), 0.5).unwrap();
+        let m = lerp_box_shadow(&[a], &[b], 0.5)[0];
         assert_eq!(
             (m.offset_x, m.offset_y, m.blur, m.spread),
             (5.0, 10.0, 2.0, 1.0)
         );
         // None ↔ None → None.
-        assert_eq!(lerp_box_shadow(None, None, 0.5), None);
+        assert!(lerp_box_shadow(&[], &[], 0.5).is_empty());
         // None ↔ Some: absent side pads with a transparent zero-shadow, so at the
         // midpoint the offsets halve and the alpha is half of `b`'s.
-        let m2 = lerp_box_shadow(None, Some(b), 0.5).unwrap();
+        let m2 = lerp_box_shadow(&[], &[b], 0.5)[0];
         assert_eq!((m2.offset_x, m2.offset_y), (5.0, 10.0));
         assert_eq!(m2.color.a, 128);
+        // E95-M3: inset ↔ outset is discrete.
+        let bi = BoxShadow { inset: true, ..b };
+        assert_eq!(lerp_box_shadow(&[a], &[bi], 0.4), vec![a]);
+        assert_eq!(lerp_box_shadow(&[a], &[bi], 0.6), vec![bi]);
     }
 
     #[test]

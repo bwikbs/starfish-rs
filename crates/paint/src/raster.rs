@@ -508,7 +508,17 @@ fn draw_into(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb, images: &Image
             blur,
             spread,
             offset,
+            inset: false,
         } => draw_box_shadow(pixmap, rect, radius, *color, *blur, *spread, *offset),
+        PaintCmd::BoxShadow {
+            rect,
+            radius,
+            color,
+            blur,
+            spread,
+            offset,
+            inset: true,
+        } => draw_inset_shadow(pixmap, rect, radius, *color, *blur, *spread, *offset),
         PaintCmd::GlyphRun { .. } => draw_glyph_run(pixmap, cmd, fonts),
         PaintCmd::ImageBlit {
             dest,
@@ -1519,15 +1529,7 @@ fn draw_box_shadow(
     let Some(path) = rounded_rect_path(&sr, &srad) else {
         return PX_EMPTY;
     };
-    let mut r = 0;
-    if blur > 0.0 {
-        // Clamp the blur radius: blurring further than the pixmap's largest
-        // dimension can't change the (already-saturated) coverage, and an
-        // unclamped huge `blur` (e.g. 99999999px) overflows the box-blur window
-        // arithmetic. Bound `r` to the pixmap extent.
-        let cap = pixmap.width().max(pixmap.height()) as i32;
-        r = ((blur / 2.0).round() as i32).clamp(0, cap.max(1));
-    }
+    let r = shadow_blur_r(pixmap, blur);
     // E93-M5: the mask covers the shadow's area plus the blur, not the page.
     let Some((mut mask, m)) = shadow_mask(pixmap.width(), pixmap.height(), rect_px(&sr), r) else {
         return PX_EMPTY;
@@ -1539,6 +1541,72 @@ fn draw_box_shadow(
     clip_out_border_box(&mut mask, m, rect, radius);
     // 3 box-blur passes spread coverage ≤ 3r.
     let area = px_grow(rect_px(&sr), 3 * r);
+    composite_mask_color(pixmap, &mask, m, color, area);
+    area
+}
+
+/// The box-blur radius for a shadow `blur`. Clamped: blurring further than the
+/// pixmap's largest dimension can't change the (already-saturated) coverage,
+/// and an unclamped huge `blur` (e.g. 99999999px) overflows the box-blur window
+/// arithmetic. Bound `r` to the pixmap extent.
+fn shadow_blur_r(pixmap: &Pixmap, blur: f32) -> i32 {
+    if blur <= 0.0 {
+        return 0;
+    }
+    let cap = pixmap.width().max(pixmap.height()) as i32;
+    ((blur / 2.0).round() as i32).clamp(0, cap.max(1))
+}
+
+/// E95-M3: an inset shadow (CSS Backgrounds §7.1). Coverage is everything
+/// outside a hole — the padding box `rect` shrunk by `spread` and moved by
+/// `offset`, radii `radius - spread` — blurred like an outer shadow, then
+/// clipped to the padding box with its inner `radius`.
+/// shortcut: the hole's radii shrink linearly (no spec spread-radius curve for
+/// small radii), as the outer path; refine together if rounded insets look off.
+fn draw_inset_shadow(
+    pixmap: &mut Pixmap,
+    rect: &Rect,
+    radius: &[f32; 4],
+    color: Rgba,
+    blur: f32,
+    spread: f32,
+    offset: (f32, f32),
+) -> Px {
+    if color.a == 0 || rect.width <= 0.0 || rect.height <= 0.0 {
+        return PX_EMPTY;
+    }
+    let r = shadow_blur_r(pixmap, blur);
+    // The mask reaches 3r+1 past the padding box: a hole moved out of it still
+    // feeds the blur inside.
+    let pad = rect_px(rect);
+    let Some((mut mask, m)) = shadow_mask(pixmap.width(), pixmap.height(), pad, r) else {
+        return PX_EMPTY;
+    };
+    let to_mask = Transform::from_translate(-m[0] as f32, -m[1] as f32);
+    let hole = Rect {
+        x: rect.x + spread + offset.0,
+        y: rect.y + spread + offset.1,
+        width: rect.width - 2.0 * spread,
+        height: rect.height - 2.0 * spread,
+    };
+    if hole.width > 0.0 && hole.height > 0.0 {
+        let hrad = radius.map(|v| (v - spread).max(0.0));
+        if let Some(path) = rounded_rect_path(&hole, &hrad) {
+            mask.fill_path(&path, FillRule::Winding, true, to_mask);
+        }
+    }
+    mask.data_mut().iter_mut().for_each(|v| *v = 255 - *v);
+    let (mw, mh) = (mask.width(), mask.height());
+    box_blur_mask(&mut mask, mw, mh, r);
+    // Clip to the (rounded) padding box.
+    let (Some(path), Some(mut clip)) = (rounded_rect_path(rect, radius), Mask::new(mw, mh)) else {
+        return PX_EMPTY;
+    };
+    clip.fill_path(&path, FillRule::Winding, true, to_mask);
+    for (v, c) in mask.data_mut().iter_mut().zip(clip.data()) {
+        *v = ((*v as u32 * *c as u32 + 127) / 255) as u8;
+    }
+    let area = px_meet(pad, m);
     composite_mask_color(pixmap, &mask, m, color, area);
     area
 }
@@ -5958,5 +6026,101 @@ mod e94_tests {
                 "rad {rad} blur {blur} spread {spread}"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod e95_tests {
+    use crate::render_html_cwd;
+
+    fn px(p: &tiny_skia::Pixmap, x: u32, y: u32) -> [u8; 4] {
+        let i = ((y * p.width() + x) * 4) as usize;
+        p.data()[i..i + 4].try_into().unwrap()
+    }
+
+    fn page(css: &str) -> tiny_skia::Pixmap {
+        let html = format!(
+            "<html><head><style>body{{margin:0}} #w{{height:140px;padding:20px}} \
+             #b{{width:100px;height:100px;background:#fff;{css}}}</style></head>\
+             <body><div id='w'><div id='b'></div></div></body></html>"
+        );
+        render_html_cwd(&html, 200.0)
+    }
+
+    const RED: [u8; 4] = [255, 0, 0, 255];
+    const BLUE: [u8; 4] = [0, 0, 255, 255];
+    const WHITE: [u8; 4] = [255, 255, 255, 255];
+
+    /// E95-M3: `inset 0 0 0 10px red` paints a solid 10 px inner ring over the
+    /// background; the centre stays the background, outside stays the page.
+    #[test]
+    fn inset_spread_paints_inner_ring() {
+        let pm = page("box-shadow: inset 0 0 0 10px red");
+        // The box spans 20..120 on both axes.
+        for (x, y) in [
+            (20, 70),
+            (29, 70),
+            (119, 70),
+            (110, 70),
+            (70, 20),
+            (70, 119),
+        ] {
+            assert_eq!(px(&pm, x, y), RED, "ring at {x},{y}");
+        }
+        for (x, y) in [(30, 70), (70, 70), (109, 70), (70, 30), (70, 109)] {
+            assert_eq!(px(&pm, x, y), WHITE, "inside at {x},{y}");
+        }
+        for (x, y) in [(19, 70), (120, 70), (70, 19)] {
+            assert_eq!(px(&pm, x, y), WHITE, "outside at {x},{y}");
+        }
+    }
+
+    /// E95-M3: the inset shadow is clipped to the padding box and drawn under
+    /// the border.
+    #[test]
+    fn inset_shadow_stays_inside_the_border() {
+        let pm = page("border:5px solid #00ff00; box-shadow: inset 0 0 0 10px red");
+        assert_eq!(px(&pm, 22, 70), [0, 255, 0, 255], "border");
+        assert_eq!(px(&pm, 25, 70), RED, "ring starts at the padding edge");
+        assert_eq!(px(&pm, 34, 70), RED);
+        assert_eq!(px(&pm, 35, 70), WHITE);
+    }
+
+    /// E95-M3: `0 0 0 4px red, 0 0 0 8px blue` — the first listed is on top, so
+    /// red sits inside blue around the box.
+    #[test]
+    fn multiple_outer_shadows_paint_first_on_top() {
+        let pm = page("box-shadow: 0 0 0 4px red, 0 0 0 8px blue");
+        assert_eq!(px(&pm, 70, 70), WHITE, "box");
+        assert_eq!(px(&pm, 17, 70), RED);
+        assert_eq!(px(&pm, 16, 70), RED);
+        assert_eq!(px(&pm, 15, 70), BLUE);
+        assert_eq!(px(&pm, 12, 70), BLUE);
+        assert_eq!(px(&pm, 11, 70), WHITE, "page");
+        assert_eq!(px(&pm, 122, 70), RED);
+        assert_eq!(px(&pm, 126, 70), BLUE);
+    }
+
+    /// E95-M3: a blurred inset fades inward from the padding edge.
+    #[test]
+    fn blurred_inset_fades_inward() {
+        let pm = page("box-shadow: inset 0 0 12px black");
+        let dark = |x| 255 - px(&pm, x, 70)[0] as i32;
+        let ramp: Vec<i32> = (20..36).map(dark).collect();
+        assert!(ramp[0] > 60, "edge is shadowed: {ramp:?}");
+        assert!(ramp.windows(2).all(|w| w[0] >= w[1]), "fades: {ramp:?}");
+        assert!(ramp[0] > ramp[12] + 40, "fades: {ramp:?}");
+        assert_eq!(px(&pm, 70, 70), WHITE, "centre");
+        assert_eq!(px(&pm, 19, 70), WHITE, "nothing outside");
+    }
+
+    /// E95-M3: an offset inset shadows the side it moves away from.
+    #[test]
+    fn offset_inset_shadows_the_leading_edges() {
+        let pm = page("box-shadow: inset 6px 6px red");
+        assert_eq!(px(&pm, 22, 70), RED, "left");
+        assert_eq!(px(&pm, 70, 22), RED, "top");
+        assert_eq!(px(&pm, 117, 70), WHITE, "right");
+        assert_eq!(px(&pm, 70, 117), WHITE, "bottom");
     }
 }

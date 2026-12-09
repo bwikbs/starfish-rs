@@ -506,7 +506,7 @@ pub(crate) fn apply_declaration(
         }
         "box-shadow" => {
             if let Some(s) = parse_box_shadow(comps, em_basis, rem, vp) {
-                style.box_shadow = Some(s);
+                style.box_shadow = s;
             }
         }
         "text-shadow" => {
@@ -4616,9 +4616,27 @@ fn border_radius_shorthand(
     Some(([a.0, b.0, c.0, d.0], [a.1, b.1, c.1, d.1]))
 }
 
-/// `<offset-x> <offset-y> <blur>? <spread>? <color>`, outset only, single
-/// shadow. `none` → None. `inset` ignored (treated as outset, §6).
+/// E95-M3: `none` | `<shadow>#`, each `inset? && <offset-x> <offset-y> <blur>?
+/// <spread>? && <color>?`. `Some(empty)` for `none`; `None` (declaration
+/// ignored) if any layer is invalid.
 fn parse_box_shadow(
+    comps: &[Component],
+    em_basis: f32,
+    rem: f32,
+    vp: Viewport,
+) -> Option<Vec<BoxShadow>> {
+    if let [Component::Keyword(k)] = comps {
+        if k.eq_ignore_ascii_case("none") {
+            return Some(Vec::new());
+        }
+    }
+    split_layers(comps)
+        .into_iter()
+        .map(|layer| parse_one_box_shadow(layer, em_basis, rem, vp))
+        .collect()
+}
+
+fn parse_one_box_shadow(
     comps: &[Component],
     em_basis: f32,
     rem: f32,
@@ -4631,6 +4649,7 @@ fn parse_box_shadow(
         b: 0,
         a: 255,
     }; // default ≈ currentColor → black
+    let mut inset = false;
     for c in comps {
         match c {
             Component::Dimension { .. } | Component::Number(_) => {
@@ -4640,33 +4659,24 @@ fn parse_box_shadow(
             }
             Component::Color(rgba) => color = *rgba,
             Component::Keyword(k) if k.eq_ignore_ascii_case("none") => return None,
+            Component::Keyword(k) if k.eq_ignore_ascii_case("inset") => inset = true,
             _ => {}
         }
     }
-    match lengths.as_slice() {
-        [x, y] => Some(BoxShadow {
-            offset_x: *x,
-            offset_y: *y,
-            blur: 0.0,
-            spread: 0.0,
-            color,
-        }),
-        [x, y, b] => Some(BoxShadow {
-            offset_x: *x,
-            offset_y: *y,
-            blur: *b,
-            spread: 0.0,
-            color,
-        }),
-        [x, y, b, s] => Some(BoxShadow {
-            offset_x: *x,
-            offset_y: *y,
-            blur: *b,
-            spread: *s,
-            color,
-        }),
-        _ => None,
-    }
+    let (x, y, blur, spread) = match lengths.as_slice() {
+        [x, y] => (*x, *y, 0.0, 0.0),
+        [x, y, b] => (*x, *y, *b, 0.0),
+        [x, y, b, s] => (*x, *y, *b, *s),
+        _ => return None,
+    };
+    Some(BoxShadow {
+        offset_x: x,
+        offset_y: y,
+        blur,
+        spread,
+        color,
+        inset,
+    })
 }
 
 /// `text-shadow: <offset-x> <offset-y> <blur>? || <color>` — single layer, no
@@ -4684,6 +4694,8 @@ fn parse_text_shadow(
         }
     }
     // Take the first comma-separated layer.
+    // shortcut: E95-M3 left text-shadow single (the list would touch `emit_text`,
+    // owned elsewhere that epic); keep every layer when pages stack text shadows.
     let layer = split_layers(comps).into_iter().next().unwrap_or(comps);
     let mut lengths = Vec::new();
     let mut color = Rgba {
@@ -8434,5 +8446,67 @@ mod e92_tests {
         assert_eq!(pos("right 10% bottom"), (Percent(90.0), Percent(100.0)));
         assert_eq!(pos("right 0.1em center"), (Percent(100.0), Percent(50.0)));
         assert_eq!(pos("center top 4px"), (Percent(50.0), Px(4.0)));
+    }
+}
+
+#[cfg(test)]
+mod e95_tests {
+    use super::*;
+    use std::collections::HashMap;
+
+    fn shadows(value: &str, start: Vec<BoxShadow>) -> Vec<BoxShadow> {
+        let decl = Declaration {
+            name: "box-shadow".to_string(),
+            value: starfish_css::Value {
+                raw: value.to_string(),
+                components: parse_component_values(value),
+            },
+            important: false,
+        };
+        let no_counter_styles = HashMap::new();
+        let ctx = EmContext {
+            parent_font_size: 16.0,
+            root_font_size: 16.0,
+            viewport: Viewport::from_width(800.0),
+            counter_styles: &no_counter_styles,
+        };
+        let mut style = ComputedStyle::initial();
+        style.box_shadow = start;
+        apply_declaration(&mut style, &decl, ctx, &HashMap::new());
+        style.box_shadow
+    }
+
+    /// E95-M3: every comma-separated layer is kept, in order, with `inset`
+    /// anywhere in a layer.
+    #[test]
+    fn box_shadow_list_and_inset() {
+        let s = shadows(
+            "0 0 0 4px red, inset 1px 2px 3px blue, 5px 6px green inset",
+            vec![],
+        );
+        assert_eq!(s.len(), 3);
+        assert_eq!((s[0].spread, s[0].inset), (4.0, false));
+        assert_eq!(
+            s[0].color,
+            Rgba {
+                r: 255,
+                g: 0,
+                b: 0,
+                a: 255
+            }
+        );
+        let s1 = (s[1].offset_x, s[1].offset_y, s[1].blur, s[1].inset);
+        assert_eq!(s1, (1.0, 2.0, 3.0, true));
+        assert_eq!((s[2].offset_x, s[2].offset_y, s[2].inset), (5.0, 6.0, true));
+    }
+
+    /// E95-M3: `none` clears; an invalid layer drops the whole declaration.
+    #[test]
+    fn box_shadow_none_and_invalid() {
+        let one = shadows("1px 1px red", vec![]);
+        assert_eq!(one.len(), 1);
+        assert!(shadows("none", one.clone()).is_empty());
+        assert_eq!(shadows("9px 9px blue, 2px", one.clone()), one);
+        assert_eq!(shadows("9px 9px blue, none", one.clone()), one);
     }
 }

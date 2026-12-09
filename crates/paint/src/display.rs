@@ -190,7 +190,8 @@ pub enum PaintCmd {
         inner_radius: [f32; 4],
         color: Rgba,
     },
-    /// An outset box-shadow behind the box (E2-M5 §3.3).
+    /// An outset box-shadow behind the box (E2-M5 §3.3). E95-M3: `inset` = an
+    /// inner shadow; `rect`/`radius` are then the padding box and inner radii.
     BoxShadow {
         rect: Rect,
         radius: [f32; 4],
@@ -198,6 +199,7 @@ pub enum PaintCmd {
         blur: f32,
         spread: f32,
         offset: (f32, f32),
+        inset: bool,
     },
     /// Begin an offscreen layer wrapping the box + its subtree (§4.2). The layer
     /// is composited at `opacity` on pop; `filter` (E21-M1) is applied to the
@@ -2817,9 +2819,10 @@ fn emit_box(
     let bb = b.dimensions().border_box();
     let radius = used_radius(style, bb); // E92-M3
 
-    // 1. box-shadow (behind everything).
-    if let Some(s) = style.box_shadow {
-        emit_shadow(bb, radius, s, out);
+    // 1. box-shadow (behind everything). E95-M3: outer layers back to front
+    // (the first listed is on top); inset layers go above the background.
+    for s in style.box_shadow.iter().rev().filter(|s| !s.inset) {
+        emit_shadow(bb, radius, *s, out);
     }
 
     let rounded = !radius_is_zero(radius);
@@ -2841,6 +2844,12 @@ fn emit_box(
     // padding-box in the rounded+border case); non-default boxes use these.
     let pad_box = d.padding_box();
     let cont_box = d.content_box();
+    let emit_insets = |out: &mut Vec<PaintCmd>| {
+        let irad = inset_radius(radius, &d.border);
+        for s in style.box_shadow.iter().rev().filter(|s| s.inset) {
+            emit_shadow(pad_box, irad, *s, out);
+        }
+    };
     if rounded {
         // Rounded uniform border: outer rounded fill in the border color, then
         // the background fills the padding-box (inset) with reduced corners.
@@ -2866,10 +2875,12 @@ fn emit_box(
                 bb, radius, pad_box, cont_box, style, styled, fonts, images, out,
             );
         }
+        emit_insets(out); // E95-M3: clipped to the padding box, inside the ring
     } else {
         emit_background_at(
             bb, radius, pad_box, cont_box, style, styled, fonts, images, out,
         );
+        emit_insets(out); // E95-M3: above the background, below the border
         emit_borders(b, styled, out);
     }
 
@@ -3795,6 +3806,8 @@ pub(crate) fn tile_starts(
     out
 }
 
+/// E95-M3: `bb`/`radius` are the border box and outer radii for an outer
+/// shadow, the padding box and inner radii for an inset one.
 fn emit_shadow(bb: Rect, radius: [f32; 4], s: BoxShadow, out: &mut Vec<PaintCmd>) {
     if s.color.a == 0 {
         return;
@@ -3806,6 +3819,7 @@ fn emit_shadow(bb: Rect, radius: [f32; 4], s: BoxShadow, out: &mut Vec<PaintCmd>
         blur: s.blur.max(0.0),
         spread: s.spread,
         offset: (s.offset_x, s.offset_y),
+        inset: s.inset,
     });
 }
 
