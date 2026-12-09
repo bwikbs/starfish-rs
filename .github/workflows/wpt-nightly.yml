@@ -1,0 +1,59 @@
+# E97-M5: run every WPT list nightly; results go up as an artifact.
+name: WPT nightly
+
+on:
+  schedule:
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+
+jobs:
+  wpt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@1.95.0
+
+      # `wpt serve` builds its own virtualenv.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # No rust-cache: it would also cache the WPT checkout under target/.
+      - name: Build release
+        run: cargo build --release
+
+      - name: Fetch pinned WPT
+        run: bash tools/wpt/fetch.sh
+
+      # The engine resolves the test hosts itself; this is for `wpt serve`.
+      # Ahem is installed like the C++ nightly does, for tests that name it
+      # without loading /fonts/ahem.css.
+      - name: Prepare test environment
+        run: |
+          python3 target/wpt/wpt make-hosts-file | sudo tee -a /etc/hosts
+          sudo install -Dm644 target/wpt/fonts/Ahem.ttf /usr/local/share/fonts/Ahem.ttf
+
+      # One failing list must not stop the others: warn and keep going.
+      - name: Run lists
+        run: |
+          shopt -s nullglob
+          for list in tests/wpt/lists/*/*.res; do
+            echo "::group::$list"
+            ./target/release/starfish wpt run "$list" --jobs "$(nproc)" \
+              || echo "::warning::$list: starfish wpt run exited $?"
+            echo "::endgroup::"
+          done
+
+      - name: Report
+        if: always()
+        run: ./target/release/starfish wpt report tests/wpt/results | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wpt-results
+          path: tests/wpt/results
+          if-no-files-found: warn

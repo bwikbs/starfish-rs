@@ -1,0 +1,66 @@
+# E97-M5: build, test, clippy and the golden PNG on every push to main and PR.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      # Pinned to the local toolchain (docs/HANDOFF.md §1) so clippy's lint set
+      # matches what developers see; `rust-version` (1.85) is only the MSRV.
+      - uses: dtolnay/rust-toolchain@1.95.0
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      # No system packages: minifb's x11 backend dlopens libX11 at run time,
+      # and renders use the fonts vendored in crates/paint/assets.
+      - name: Build
+        run: cargo build --workspace --all-targets
+
+      - name: Test
+        run: cargo test --workspace
+
+      # Allow-list = the lints that already fire on the existing code (E97-M5);
+      # any other clippy or rustc warning fails CI. Shrink it as code is fixed.
+      - name: Clippy
+        run: >
+          cargo clippy --workspace --all-targets -- -D warnings
+          -A clippy::type_complexity
+          -A clippy::doc_lazy_continuation
+          -A clippy::needless_range_loop
+          -A clippy::too_many_arguments
+          -A clippy::needless_lifetimes
+          -A clippy::collapsible_match
+          -A clippy::unnecessary_unwrap
+          -A clippy::if_same_then_else
+          -A clippy::wrong_self_convention
+          -A clippy::single_element_loop
+          -A clippy::manual_contains
+
+      - name: Golden PNG
+        run: |
+          ./target/debug/starfish render docs/examples/demo.html --width 800 -o demo-ci.png
+          if ! cmp demo-ci.png tests/golden/demo.png; then
+            echo "::error file=tests/golden/demo.png::golden mismatch: docs/examples/demo.html no longer renders byte-identical to tests/golden/demo.png (rendered image uploaded as the golden-demo artifact)"
+            exit 1
+          fi
+
+      - name: Upload golden render on mismatch
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-demo
+          path: demo-ci.png
+          if-no-files-found: ignore

@@ -4,3 +4,5 @@
 *.png
 !docs/**/*.png
 !tests/**/*.png
+# WPT run output (the WPT checkout itself is target/wpt, covered by /target).
+/tests/wpt/results/
