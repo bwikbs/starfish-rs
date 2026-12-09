@@ -75,5 +75,17 @@ rounds interleaved with the pre-Epic-93 binary:
 A page of 50 `mix-blend-mode` boxes renders in 10 ms (was 158 ms), and one of
 50 blurred `box-shadow` boxes in 18 ms (was ≈1.1 s).
 
+Epic 94 cached rasterised glyphs, resolved faces and shape lookups across
+frames (E94-M4), kept the pre-script transition styles and memoised `:has()`
+(E94-M5). Local copies, `--frames 7`, three rounds interleaved with the
+pre-Epic-94 binary:
+
+| Page (local copy) | render before → after | interact before → after |
+|-------------------|-----------------------|-------------------------|
+| Wikipedia "Web browser" | 81 → 50 ms | 61 → 41 ms |
+| rust-lang.org | 26.1 → 20.0 ms | 1.1 → 0.9 ms |
+| Hacker News | 22.4 → 15.9 ms | 1.8 → 1.6 ms |
+| `e82.html` | 3.0 → 2.5 ms | 0.2 → 0.1 ms |
+
 All nine examples fit a 60 fps frame (16.7 ms) with room to spare; Wikipedia
 does not yet (style matching and glyph rasterisation are most of what is left).

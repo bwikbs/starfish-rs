@@ -35,7 +35,37 @@ tests in a `#[cfg(test)] mod e94_tests` at the end of a file you own (not
 | **E94-M4** | **Glyph cache**: rasterised glyph coverage is cached across frames (key: font, glyph id, size, sub-pixel offset as used today), bounded in memory; output byte-identical. | `paint` (font.rs, and raster.rs glyph drawing only if needed) | every render byte-identical; Wikipedia `render` and `interact` lower (measured, alternating binaries); HN / rust-lang.org / `e82.html` not slower; memory bound tested | ✅ |
 | **E94-M5** | **Cheaper style, round two** (byte-identical): profile first; cache the rule index and the parsed UA sheet across `style_tree` calls (with an exact key — a stale index is a correctness bug); memoise `:has()` results per call; cut `ComputedStyle` clones / drops on the cascade path (e.g. pseudo styles, `inherit_from`); whatever else the profile shows. | `style` (cascade.rs, rule_index.rs, lib.rs, matching.rs, ua.rs only to parse once — never add pseudo-classes to the UA sheet; computed.rs outside the decoration fields) | every test unchanged; all renders byte-identical; Wikipedia `render` ≥ 15 % and `interact` ≥ 20 % lower than the pre-epic binary; HN / rust-lang.org / `e82.html` not slower | ✅ |
 | **E94-M6** | **Layout leftovers**: a flex item with a definite main size (fixed `flex-basis` + container size, or stretched cross size in a definite container) passes it down as `cb_height` (Flexbox §9.8); `position: fixed` percentage heights resolve against the viewport; a table's explicit height is distributed to its rows; verify / fix grid stretch vs an item's own `height`. | `layout` (flex.rs, table.rs, grid.rs, block.rs) | `<div style="display:flex;height:200px"><div><div style="height:50%">` → 100 (tested); column flex `flex:1` item in a 300 px container → child `height:100%` = item height (tested); `position:fixed;height:100%` = viewport height (tested); `<table style="height:200px">` with 2 rows → rows share 200 (tested); `demo.html` PNG byte-identical; examples / local copies compared | ✅ |
-| **E94-M7** | **Integration**: local copies before / after (re-bench **all** local copies, interleaved with the pre-epic binary); `docs/examples/e94.html`; `docs/BENCH.md`; `docs/HANDOFF.md`. | docs | covered by the milestone tests | ⬜ |
+| **E94-M7** | **Integration**: local copies before / after (re-bench **all** local copies, interleaved with the pre-epic binary); `docs/examples/e94.html`; `docs/BENCH.md`; `docs/HANDOFF.md`. | docs | covered by the milestone tests | ✅ |
+
+## Found and fixed during M7
+
+- **The shape cache grew without bound** (`paint/src/font.rs`): its comment
+  still said it lived for one render, but `Page` keeps its `FontDb` across
+  frames, so a long-lived window (typing, animated text) kept every text it
+  ever shaped. Capped at 50 000 texts, cleared when full
+  (`e94_tests::shape_cache_is_bounded`).
+
+Reported by the milestone agents, not fixed (Epic 95 backlog): `box-shadow:
+inset` is parsed as an outer shadow (M3); a Wikipedia hover spends ≈45 % of
+its time comparing the whole new `StyledTree` with the kept frame's
+(`Page::render_changed`, M4's interact profile) — the next performance
+target with incremental restyle; nested flex containers do not pass a
+flexed / stretched size down; an absolutely positioned box with no
+positioned ancestor resolves percentages against the document, not the
+viewport (M6); wavy / dotted lines restart their pattern at each word (M2).
+
+## Results
+
+| Page (local copy, width 800) | Before Epic 94 | After |
+|------------------------------|----------------|-------|
+| Wikipedia "Web browser" | 81 ms / frame, 61 ms / hover | 50 ms / frame, 41 ms / hover; the tab toolbar's shadow no longer greys its transparent background |
+| rust-lang.org | 26.1 ms / frame, 1.1 ms / hover | 20.0 ms / frame, 0.9 ms / hover; continuous link underlines |
+| Hacker News | 22.4 ms / frame, 1.8 ms / hover | 15.9 ms / frame, 1.6 ms / hover |
+
+Examples: `e7m2`, `e77`, `e78`, `e87`, `e91`, `e93` (and `e86`'s link list)
+gain continuous underlines (M2); `e2m5` loses a faint shadow seam inside a
+rounded card's border (M3); every other example is byte-identical. The HN
+copy at width 1000 is byte-identical.
 
 ## Test pages (not committed — external content)
 

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Epic 94 — continuous decorations, clipped shadows, definite flex / table / grid heights</title>
+<style>
+  body { font-family: sans-serif; margin: 16px; }
+  h2 { font-size: 16px; margin: 18px 0 6px; }
+  .card { display: inline-block; width: 150px; height: 50px; margin: 0 24px 0 0; vertical-align: top;
+          box-shadow: 6px 6px 8px rgba(0, 0, 0, .5); }
+  .col { display: flex; flex-direction: column; height: 120px; width: 200px; background: #eef; }
+  .col > div { flex: 1; }
+  .fill { height: 100%; background: #9bd; }
+  td { border: 1px solid #999; padding: 4px; }
+</style>
+</head>
+<body>
+<h2>M2 — underlines run across the spaces; propagated lines keep the decorating box's colour</h2>
+<p style="width:360px"><a href="#">a link of several words that wraps onto a second line here</a></p>
+<p style="text-decoration:underline wavy #c00">plain text, <span style="color:#36c">blue words</span>, plain again</p>
+
+<h2>M3 — an outer shadow stays outside the border box</h2>
+<div class="card" style="background:rgba(255, 200, 0, .3)"></div>
+<div class="card" style="border-radius:16px"></div>
+<div class="card" style="background:#fff;border-radius:16px"></div>
+
+<h2>M6 — definite heights in flex columns, tables and grids</h2>
+<div style="display:flex;gap:16px;align-items:flex-start">
+  <div class="col"><div><div class="fill">flex:1 → height:100%</div></div><div>other item</div></div>
+  <table style="height:120px;border-collapse:collapse"><tr><td>row one</td></tr><tr><td>row two (shares 120px)</td></tr></table>
+  <div style="display:grid;grid-template-rows:120px;width:160px;background:#eef">
+    <div style="height:40px;background:#fd8">grid item height:40px (not stretched)</div>
+  </div>
+</div>
+</body>
+</html>

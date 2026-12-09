@@ -118,6 +118,10 @@ const LAZY_FACE_BYTES: usize = 4 << 20;
 const GLYPH_CACHE_BYTES: usize = 16 << 20;
 const GLYPH_ENTRY_BYTES: usize = 96;
 
+/// E94-M7: distinct texts kept by the shape cache before it is cleared.
+// shortcut: clear-all, not LRU; upgrade if a page's working set exceeds it.
+const SHAPE_CACHE_TEXTS: usize = if cfg!(test) { 64 } else { 50_000 };
+
 /// E88-M4: synthetic-oblique shear, tan(14°) ≈ 0.25, as browsers slant an
 /// upright face for `font-style: italic | oblique`.
 const OBLIQUE_SKEW: f32 = 0.25;
@@ -193,8 +197,8 @@ pub struct FontDb {
     fallback_chain: Vec<ID>,
     /// E11-M1: shape cache — identical (text, q) runs are shaped once and shared
     /// as an `Rc<[ShapedGlyph]>`. RefCell mirrors the `faces` cache pattern
-    /// (single-threaded render, &self API). Lives for one render (FontDb is built
-    /// per render_document call), so it needs no eviction.
+    /// (single-threaded render, &self API). E94-M7: a `Page` keeps its `FontDb`
+    /// across frames, so the cache is capped at `SHAPE_CACHE_TEXTS` texts.
     shape_cache: RefCell<HashMap<String, Vec<(ShapeKey, Rc<[ShapedGlyph]>)>>>,
     /// E87-M3: every installed face, regular faces first then by PostScript
     /// name (machine-independent order) — the tail after the vendored chain.
@@ -591,6 +595,9 @@ impl FontDb {
         debug_assert!(key.is(q), "E94-M4: ShapeKey::is matches the key it built");
         let glyphs: Rc<[ShapedGlyph]> = self.shape_uncached(text, q).into();
         let mut cache = self.shape_cache.borrow_mut();
+        if cache.len() >= SHAPE_CACHE_TEXTS && !cache.contains_key(text) {
+            cache.clear();
+        }
         cache
             .entry(text.to_string())
             .or_default()
@@ -2513,6 +2520,23 @@ mod e94_tests {
         assert_eq!(
             after,
             f.resolve_id_uncached(&q(&fam, FontStyle::Normal, 16.0))
+        );
+    }
+
+    /// E94-M7: the shape cache is cleared once it holds `SHAPE_CACHE_TEXTS`
+    /// distinct texts, so a long-lived page's cache stays bounded.
+    #[test]
+    fn shape_cache_is_bounded() {
+        let f = FontDb::vendored_only();
+        let sans = vec!["DejaVu Sans".to_string()];
+        let q16 = q(&sans, FontStyle::Normal, 16.0);
+        for i in 0..SHAPE_CACHE_TEXTS + 10 {
+            f.shape(&i.to_string(), &q16);
+        }
+        assert_eq!(
+            f.shape_cache.borrow().len(),
+            10,
+            "cleared once, then refilled"
         );
     }
 }
