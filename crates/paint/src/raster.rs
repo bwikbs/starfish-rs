@@ -162,20 +162,10 @@ fn run_cmds(
                             mask,
                         } => {
                             let fr = px_meet(px_grow(d, filter_outset(&filter)), canvas);
-                            if blend != BlendMode::Normal {
-                                // shortcut: blend layers still filter and
-                                // composite the whole page, bound them if they
-                                // show up in profiles (blend(0, d) == d for every
-                                // mode needs checking).
-                                apply_filters(&mut layer, &filter);
-                                if let Some(mb) = &mask {
-                                    if let Some(mut msrc) = take_layer(&mut pool, width, height) {
-                                        apply_mask(&mut layer, 0, 0, &mut msrc, mb, images);
-                                        pool.push(msrc);
-                                    }
-                                }
-                                composite_layer(dst, &layer, 0, 0, opacity, blend);
-                            } else if let Some(mut sub) = px_sub(&layer, fr) {
+                            // E93-M5: every blend mode leaves `dst` unchanged
+                            // under a transparent source, so blend layers take
+                            // the bounded path too (e93_tests checks each mode).
+                            if let Some(mut sub) = px_sub(&layer, fr) {
                                 // `fr` leaves every filter its full reach, so the
                                 // filtered sub-rect equals that part of the page.
                                 apply_filters(&mut sub, &filter);
@@ -1046,9 +1036,6 @@ fn draw_glyph_shadow(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb) -> Px 
         return PX_EMPTY;
     }
     let (pw, ph) = (pixmap.width(), pixmap.height());
-    let Some(mut mask) = Mask::new(pw, ph) else {
-        return PX_EMPTY;
-    };
     let q = FontQuery {
         family,
         style: *style,
@@ -1063,15 +1050,16 @@ fn draw_glyph_shadow(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb) -> Px 
     let baseline = origin.1 + ascent;
     let mut pen_x = origin.0;
     let glyphs = fonts.shape(text, &q);
-    let mdata = mask.data_mut();
+    // E93-M5: place the glyphs first so the mask covers only their area.
+    let mut placed = Vec::new();
     let mut area = PX_EMPTY;
     for g in glyphs.iter() {
         let bmp = fonts.rasterize_indexed_glyph(g.face, g.glyph_id, &q);
         if bmp.width > 0 && bmp.height > 0 {
             let gx = (pen_x + g.x_offset + bmp.left as f32).round() as i32;
             let gy = (baseline - g.y_offset - bmp.top as f32).round() as i32;
-            accumulate_coverage(mdata, pw, ph, &bmp, gx, gy);
             area = px_union(area, glyph_px(&bmp, gx, gy));
+            placed.push((bmp, gx, gy));
         }
         pen_x += g.x_advance;
     }
@@ -1079,12 +1067,34 @@ fn draw_glyph_shadow(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb) -> Px 
     if *blur > 0.0 {
         let cap = pw.max(ph) as i32;
         r = ((*blur / 2.0).round() as i32).clamp(0, cap.max(1));
-        box_blur_mask(&mut mask, pw, ph, r);
     }
+    let Some((mut mask, m)) = shadow_mask(pw, ph, area, r) else {
+        return PX_EMPTY;
+    };
+    let (mw, mh) = (mask.width(), mask.height());
+    for (bmp, gx, gy) in &placed {
+        accumulate_coverage(mask.data_mut(), mw, mh, bmp, gx - m[0], gy - m[1]);
+    }
+    box_blur_mask(&mut mask, mw, mh, r);
     // 3 box-blur passes spread coverage ≤ 3r.
     let area = px_grow(area, 3 * r + 1);
-    composite_mask_color(pixmap, &mask, *color, area);
+    composite_mask_color(pixmap, &mask, m, *color, area);
     area
+}
+
+/// E93-M5: a blank shadow mask over the page area `m` = `cover` (where the
+/// shape has coverage) grown by the reach of 3 box blurs of radius `r`,
+/// clipped to the `pw × ph` page; `None` when that misses the page. Blurring
+/// it equals blurring a page-size mask: outside `m` the page mask stays zero
+/// through every pass, and a side of `m` on the page edge clamps the same way.
+/// (`box_blur_pass_*` under-count a window wider than the buffer, but an axis of
+/// `m` meeting `cover` is wider than `r` or spans the page, as the page mask.)
+fn shadow_mask(pw: u32, ph: u32, cover: Px, r: i32) -> Option<(Mask, Px)> {
+    let m = px_meet(px_grow(cover, 3 * r + 1), [0, 0, pw as i32, ph as i32]);
+    if px_empty(m) {
+        return None;
+    }
+    Some((Mask::new((m[2] - m[0]) as u32, (m[3] - m[1]) as u32)?, m))
 }
 
 /// E90-M6: the pixels a glyph bitmap blitted at `(gx, gy)` covers.
@@ -1509,10 +1519,6 @@ fn draw_box_shadow(
     let Some(path) = rounded_rect_path(&sr, &srad) else {
         return PX_EMPTY;
     };
-    let Some(mut mask) = Mask::new(pixmap.width(), pixmap.height()) else {
-        return PX_EMPTY;
-    };
-    mask.fill_path(&path, FillRule::Winding, true, Transform::identity());
     let mut r = 0;
     if blur > 0.0 {
         // Clamp the blur radius: blurring further than the pixmap's largest
@@ -1521,11 +1527,18 @@ fn draw_box_shadow(
         // arithmetic. Bound `r` to the pixmap extent.
         let cap = pixmap.width().max(pixmap.height()) as i32;
         r = ((blur / 2.0).round() as i32).clamp(0, cap.max(1));
-        box_blur_mask(&mut mask, pixmap.width(), pixmap.height(), r);
     }
+    // E93-M5: the mask covers the shadow's area plus the blur, not the page.
+    let Some((mut mask, m)) = shadow_mask(pixmap.width(), pixmap.height(), rect_px(&sr), r) else {
+        return PX_EMPTY;
+    };
+    let to_mask = Transform::from_translate(-m[0] as f32, -m[1] as f32);
+    mask.fill_path(&path, FillRule::Winding, true, to_mask);
+    let (mw, mh) = (mask.width(), mask.height());
+    box_blur_mask(&mut mask, mw, mh, r);
     // 3 box-blur passes spread coverage ≤ 3r.
     let area = px_grow(rect_px(&sr), 3 * r);
-    composite_mask_color(pixmap, &mask, color, area);
+    composite_mask_color(pixmap, &mask, m, color, area);
     area
 }
 
@@ -1591,14 +1604,16 @@ fn box_blur_pass_v(src: &[u8], dst: &mut [u8], w: usize, h: usize, r: usize) {
 
 /// Composite a solid color through a coverage mask via per-pixel src-over.
 /// E92-M6: only within `area` (the mask is zero outside it), not the whole page.
-fn composite_mask_color(pixmap: &mut Pixmap, mask: &Mask, color: Rgba, area: Px) {
+/// E93-M5: `mask` covers the page area `m` (see `shadow_mask`).
+fn composite_mask_color(pixmap: &mut Pixmap, mask: &Mask, m: Px, color: Rgba, area: Px) {
     let w = pixmap.width() as usize;
-    let r = px_meet(area, [0, 0, w as i32, pixmap.height() as i32]);
+    let mw = mask.width() as usize;
+    let r = px_meet(area, m);
     let cov = mask.data();
     #[cfg(test)]
     assert!(
         cov.iter().enumerate().all(|(i, &c)| {
-            let (x, y) = ((i % w) as i32, (i / w) as i32);
+            let (x, y) = ((i % mw) as i32 + m[0], (i / mw) as i32 + m[1]);
             c == 0 || (x >= r[0] && x < r[2] && y >= r[1] && y < r[3])
         }),
         "E92-M6: mask coverage outside its reported area"
@@ -1607,17 +1622,19 @@ fn composite_mask_color(pixmap: &mut Pixmap, mask: &Mask, color: Rgba, area: Px)
         return;
     }
     let buf = pixmap.data_mut();
-    let rows = (r[1] as usize..r[3] as usize).map(|y| y * w);
-    for i in rows.flat_map(|row| row + r[0] as usize..row + r[2] as usize) {
-        let c = cov[i];
-        if c == 0 {
-            continue;
+    for y in r[1] as usize..r[3] as usize {
+        let (row, mrow) = (y * w, (y - m[1] as usize) * mw);
+        for x in r[0] as usize..r[2] as usize {
+            let c = cov[mrow + x - m[0] as usize];
+            if c == 0 {
+                continue;
+            }
+            let a = (c as u32 * color.a as u32 / 255) as u8;
+            if a == 0 {
+                continue;
+            }
+            src_over_pixel(buf, (row + x) * 4, color, a);
         }
-        let a = (c as u32 * color.a as u32 / 255) as u8;
-        if a == 0 {
-            continue;
-        }
-        src_over_pixel(buf, i * 4, color, a);
     }
 }
 
@@ -1904,7 +1921,11 @@ fn render_mask_source(msrc: &mut Pixmap, mb: &MaskBox, spec: &MaskSpec, images: 
             let ox = origin_box.x + align(spec.position.0, origin_box.width - tw);
             let oy = origin_box.y + align(spec.position.1, origin_box.height - th);
             let (rep_x, rep_y) = match spec.repeat {
-                starfish_style::BgRepeat::Repeat => (true, true),
+                // shortcut: `mask-repeat` does not parse `space` / `round`;
+                // tile them like `repeat` if it ever does.
+                starfish_style::BgRepeat::Repeat
+                | starfish_style::BgRepeat::Space
+                | starfish_style::BgRepeat::Round => (true, true),
                 starfish_style::BgRepeat::NoRepeat => (false, false),
                 starfish_style::BgRepeat::RepeatX => (true, false),
                 starfish_style::BgRepeat::RepeatY => (false, true),
@@ -5626,5 +5647,141 @@ mod e92_tests {
             got.data() == want.data(),
             "bounded mask differs from full page"
         );
+    }
+}
+
+#[cfg(test)]
+mod e93_tests {
+    use super::*;
+    use starfish_net::{LocalLoader, Url};
+
+    fn rgba(r: u8, g: u8, b: u8, a: u8) -> Rgba {
+        Rgba { r, g, b, a }
+    }
+
+    fn fill(x: f32, y: f32, w: f32, h: f32, color: Rgba, radius: f32) -> PaintCmd {
+        PaintCmd::FillRect {
+            rect: Rect {
+                x,
+                y,
+                width: w,
+                height: h,
+            },
+            color,
+            radius: [radius; 4],
+            blend: BlendMode::Normal,
+        }
+    }
+
+    /// E93-M5: a blend layer composited over its bounds only equals the old
+    /// full-page filter + composite, for every blend mode.
+    #[test]
+    fn bounded_blend_layers_match_full_page() {
+        use BlendMode as B;
+        let (w, h) = (120u32, 90u32);
+        let fonts = FontDb::load().unwrap();
+        let images = ImageStore::new(Url::parse("file:///").unwrap(), &LocalLoader);
+        let backdrop = [
+            fill(0.0, 0.0, 70.0, 90.0, rgba(20, 120, 220, 255), 0.0),
+            fill(50.0, 20.0, 70.0, 50.0, rgba(250, 200, 10, 160), 9.0),
+        ];
+        let content = fill(30.5, 15.25, 50.0, 40.0, rgba(200, 30, 90, 200), 6.0);
+        let filter = vec![FilterFn::Blur(3.0)];
+        let modes = [
+            B::Multiply,
+            B::Screen,
+            B::Overlay,
+            B::Darken,
+            B::Lighten,
+            B::ColorDodge,
+            B::ColorBurn,
+            B::HardLight,
+            B::SoftLight,
+            B::Difference,
+            B::Exclusion,
+            B::Hue,
+            B::Saturation,
+            B::Color,
+            B::Luminosity,
+        ];
+        for blend in modes {
+            let mut cmds = backdrop.to_vec();
+            cmds.push(PaintCmd::PushLayer {
+                opacity: 0.8,
+                filter: filter.clone(),
+                blend,
+                mask: None,
+            });
+            cmds.push(content.clone());
+            cmds.push(PaintCmd::PopLayer);
+            let got = rasterize(&cmds, w, h, &fonts, &images);
+            let mut want = Pixmap::new(w, h).unwrap();
+            want.fill(Color::WHITE);
+            for c in &backdrop {
+                draw_into(&mut want, c, &fonts, &images);
+            }
+            let mut layer = Pixmap::new(w, h).unwrap();
+            draw_into(&mut layer, &content, &fonts, &images);
+            apply_filters(&mut layer, &filter);
+            composite_layer(&mut want, &layer, 0, 0, 0.8, blend);
+            assert!(
+                got.data() == want.data(),
+                "{blend:?}: bounded blend differs"
+            );
+        }
+    }
+
+    /// E93-M5: shadow masks sized to the shadow plus its blur equal the old
+    /// page-size mask — inside the page, across its edges, off the page, and
+    /// with a blur clamped to the page.
+    #[test]
+    fn bounded_shadow_masks_match_full_page() {
+        let (w, h) = (160u32, 100u32);
+        let cases: [(f32, f32, f32, f32, f32, f32, f32); 8] = [
+            // x, y, width, height, radius, blur, spread
+            (40.5, 30.25, 50.0, 30.0, 8.0, 10.0, 2.0),
+            (40.0, 30.0, 50.0, 30.0, 0.0, 0.0, 0.0),
+            (-20.0, -10.0, 60.0, 40.0, 5.0, 16.0, 0.0),
+            (130.0, 70.0, 60.0, 50.0, 0.0, 12.0, 3.0),
+            (165.0, 20.0, 30.0, 30.0, 0.0, 40.0, 0.0),
+            (158.0, 20.0, 10.0, 30.0, 0.0, 40.0, 0.0),
+            (20.0, 20.0, 30.0, 30.0, 4.0, 900.0, -2.0),
+            (10.0, 10.0, 140.0, 80.0, 30.0, 6.0, 0.0),
+        ];
+        for (x, y, bw, bh, rad, blur, spread) in cases {
+            let rect = Rect {
+                x,
+                y,
+                width: bw,
+                height: bh,
+            };
+            let color = rgba(10, 20, 30, 180);
+            let mut got = Pixmap::new(w, h).unwrap();
+            got.fill(Color::WHITE);
+            let mut want = got.clone();
+            draw_box_shadow(&mut got, &rect, &[rad; 4], color, blur, spread, (3.0, 4.0));
+            // The pre-E93-M5 algorithm: a page-size mask.
+            let sr = Rect {
+                x: x - spread + 3.0,
+                y: y - spread + 4.0,
+                width: bw + 2.0 * spread,
+                height: bh + 2.0 * spread,
+            };
+            let path = rounded_rect_path(&sr, &[(rad + spread).max(0.0); 4]).unwrap();
+            let mut mask = Mask::new(w, h).unwrap();
+            mask.fill_path(&path, FillRule::Winding, true, Transform::identity());
+            let r = if blur > 0.0 {
+                ((blur / 2.0).round() as i32).clamp(0, w.max(h) as i32)
+            } else {
+                0
+            };
+            box_blur_mask(&mut mask, w, h, r);
+            let page = [0, 0, w as i32, h as i32];
+            composite_mask_color(&mut want, &mask, page, color, page);
+            assert!(
+                got.data() == want.data(),
+                "shadow {x},{y} blur {blur}: bounded mask differs"
+            );
+        }
     }
 }

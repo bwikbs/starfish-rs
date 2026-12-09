@@ -542,6 +542,9 @@ fn own_replaced_box(b: &LayoutBox, s: &ComputedStyle) -> bool {
 /// border box `bb`.
 // shortcut: a `%` resolves against the smaller side (circular corners, capped at
 // 50 %); upgrade to elliptical x/y radii when a page needs a `%` on a non-square box.
+// E93-M5: not contained — every corner in the painter is circular (one radius
+// per corner in each `PaintCmd` radius field, `append_rounded_rect`, the border
+// / clip / shadow / mask paths), so x/y radii must go through all of them.
 fn used_radius(s: &ComputedStyle, bb: Rect) -> [f32; 4] {
     let (r, p) = (s.border_radius, s.border_radius_pct);
     if p == [0.0; 4] {
@@ -3638,18 +3641,39 @@ fn emit_bg_image(
     if iw <= 0.0 || ih <= 0.0 {
         return;
     }
-    let (tw, th) = bg_tile_size(layer.size, iw, ih, origin_box.width, origin_box.height);
+    let (mut tw, mut th) = bg_tile_size(layer.size, iw, ih, origin_box.width, origin_box.height);
     if tw <= 0.0 || th <= 0.0 {
         return;
     }
-    let ox = origin_box.x + align(layer.position.0, origin_box.width - tw);
-    let oy = origin_box.y + align(layer.position.1, origin_box.height - th);
-    let (rep_x, rep_y) = match layer.repeat {
-        starfish_style::BgRepeat::Repeat => (true, true),
+    // E93-M5: `round` rescales the tile to fit the area a whole number of times.
+    if layer.repeat == starfish_style::BgRepeat::Round {
+        let fit = |t: f32, len: f32| match len > 0.0 {
+            true => len / (len / t).round().max(1.0),
+            false => t,
+        };
+        (tw, th) = (fit(tw, origin_box.width), fit(th, origin_box.height));
+    }
+    let mut ox = origin_box.x + align(layer.position.0, origin_box.width - tw);
+    let mut oy = origin_box.y + align(layer.position.1, origin_box.height - th);
+    let (mut rep_x, mut rep_y) = match layer.repeat {
+        starfish_style::BgRepeat::Repeat
+        | starfish_style::BgRepeat::Space
+        | starfish_style::BgRepeat::Round => (true, true),
         starfish_style::BgRepeat::NoRepeat => (false, false),
         starfish_style::BgRepeat::RepeatX => (true, false),
         starfish_style::BgRepeat::RepeatY => (false, true),
     };
+    let (mut step_x, mut step_y) = (tw, th);
+    if layer.repeat == starfish_style::BgRepeat::Space {
+        match space_axis(tw, origin_box.x, origin_box.width) {
+            Some((o, step)) => (ox, step_x) = (o, step),
+            None => rep_x = false,
+        }
+        match space_axis(th, origin_box.y, origin_box.height) {
+            Some((o, step)) => (oy, step_y) = (o, step),
+            None => rep_y = false,
+        }
+    }
     let src_crop = Rect {
         x: 0.0,
         y: 0.0,
@@ -3657,8 +3681,8 @@ fn emit_bg_image(
         height: ih,
     };
     out.push(PaintCmd::PushClip { rect, radius });
-    let ys = tile_starts(oy, th, rect.y, rect.height, rep_y);
-    let xs = tile_starts(ox, tw, rect.x, rect.width, rep_x);
+    let ys = tile_starts(oy, step_y, rect.y, rect.height, rep_y);
+    let xs = tile_starts(ox, step_x, rect.x, rect.width, rep_x);
     for ty in ys {
         for &tx in &xs {
             let dest = Rect {
@@ -3683,6 +3707,15 @@ fn emit_bg_image(
         }
     }
     out.push(PaintCmd::PopClip);
+}
+
+/// E93-M5: `background-repeat: space` on one axis — the tiles that fit whole
+/// spread over `[start, start + len)`, the first and last touching its edges:
+/// `(first tile start, step)`. `None` when fewer than two fit (one tile is
+/// placed by `background-position` instead).
+fn space_axis(tile: f32, start: f32, len: f32) -> Option<(f32, f32)> {
+    let n = (len / tile).floor();
+    (n >= 2.0).then(|| (start, tile + (len - n * tile) / (n - 1.0)))
 }
 
 /// Resolve `background-size` to a tile size in px. `Auto` = intrinsic; `Cover` /
@@ -4211,8 +4244,12 @@ fn emit_embed(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<
             height: dest.height,
         },
     ];
-    for rect in edges {
-        out.push(fill(rect, grey));
+    // E93-M5: a CSS border already frames the box; no grey outline inside it.
+    let bd = b.dimensions().border;
+    if bd.top <= 0.0 && bd.right <= 0.0 && bd.bottom <= 0.0 && bd.left <= 0.0 {
+        for rect in edges {
+            out.push(fill(rect, grey));
+        }
     }
     // The src/data URL label, drawn centered (vertically) and clipped. Skipped
     // when there is no URL.
@@ -14249,6 +14286,127 @@ mod e92_tests {
         assert!(
             cmds.iter().all(|c| matches!(c, PaintCmd::ImageBlit { .. })),
             "{cmds:?}"
+        );
+    }
+}
+
+#[cfg(test)]
+mod e93_tests {
+    use super::*;
+    use crate::font::FontMeasurer;
+    use starfish_css::parse_stylesheet;
+    use starfish_html::parse;
+    use starfish_layout::layout;
+    use starfish_net::{file_url_from_path, LocalLoader};
+    use starfish_style::style_tree;
+
+    /// Display list of `html` beside a decoded 10×10 `t.png`.
+    fn list(html: &str) -> Vec<PaintCmd> {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static N: AtomicU32 = AtomicU32::new(0);
+        let n = N.fetch_add(1, Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!("starfish-e93-{}-{n}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        image::RgbaImage::from_pixel(10, 10, image::Rgba([0, 0, 255, 255]))
+            .save(dir.join("t.png"))
+            .unwrap();
+        let doc = parse(html);
+        let styled = style_tree(&doc, &[parse_stylesheet("body{margin:0}")]);
+        let fonts = FontDb::load().unwrap();
+        let base = file_url_from_path(&dir.join("index.html")).unwrap();
+        let mut images = ImageStore::new(base, &LocalLoader);
+        images.get("t.png");
+        let root = layout(&doc, &styled, 800.0, &FontMeasurer(&fonts), &images);
+        build_display_list(&root, &styled, &fonts, &images, &doc)
+    }
+
+    fn blits(cmds: &[PaintCmd]) -> Vec<Rect> {
+        cmds.iter()
+            .filter_map(|c| match c {
+                PaintCmd::ImageBlit { dest, .. } => Some(*dest),
+                _ => None,
+            })
+            .collect()
+    }
+
+    fn near(a: f32, b: f32) -> bool {
+        (a - b).abs() < 1e-3
+    }
+
+    /// E93-M5: `space` places the tiles that fit whole, the first and last
+    /// touching the area's edges; an axis with room for fewer than two places
+    /// one tile by `background-position`.
+    #[test]
+    fn bg_repeat_space_spreads_whole_tiles() {
+        for css in [
+            "background-image:url(t.png);background-repeat:space",
+            "background-image:url(t.png);background-repeat:space space",
+            "background:url(t.png) space",
+        ] {
+            let html = format!("<div style='width:45px;height:25px;{css}'></div>");
+            let bs = blits(&list(&html));
+            // x: 4 tiles, gap 5/3; y: 2 tiles, gap 5.
+            assert_eq!(bs.len(), 8, "{css}: {bs:?}");
+            let step = 10.0 + 5.0 / 3.0;
+            for (i, b) in bs.iter().enumerate() {
+                let (col, row) = (i % 4, i / 4);
+                assert!(near(b.x, col as f32 * step), "{css}: {bs:?}");
+                assert!(near(b.y, row as f32 * 15.0), "{css}: {bs:?}");
+                assert!(near(b.width, 10.0) && near(b.height, 10.0), "{css}: {bs:?}");
+            }
+        }
+        // 15px tall: one row, at `background-position` (here centred).
+        let bs = blits(&list(
+            "<div style='width:45px;height:15px;background:url(t.png) 0 50% space'></div>",
+        ));
+        assert_eq!(bs.len(), 4, "{bs:?}");
+        assert!(bs.iter().all(|b| near(b.y, 2.5)), "{bs:?}");
+    }
+
+    /// E93-M5: `round` rescales the tile so a whole number fit each axis.
+    #[test]
+    fn bg_repeat_round_rescales_tiles() {
+        for css in [
+            "background-image:url(t.png);background-repeat:round",
+            "background:url(t.png) round round",
+        ] {
+            let html = format!("<div style='width:44px;height:26px;{css}'></div>");
+            let bs = blits(&list(&html));
+            // 44/10 → 4 tiles of 11; 26/10 → 3 tiles of 26/3.
+            assert_eq!(bs.len(), 12, "{css}: {bs:?}");
+            let th = 26.0 / 3.0;
+            for (i, b) in bs.iter().enumerate() {
+                let (col, row) = (i % 4, i / 4);
+                assert!(near(b.x, col as f32 * 11.0), "{css}: {bs:?}");
+                assert!(near(b.y, row as f32 * th), "{css}: {bs:?}");
+                assert!(near(b.width, 11.0) && near(b.height, th), "{css}: {bs:?}");
+            }
+        }
+    }
+
+    /// E93-M5: the iframe placeholder's grey outline is dropped under a CSS
+    /// border (and kept without one).
+    #[test]
+    fn embed_outline_skipped_under_css_border() {
+        let grey = |cmds: &[PaintCmd]| {
+            cmds.iter()
+                .filter(|c| {
+                    matches!(c, PaintCmd::FillRect { color, .. }
+                        if (color.r, color.g, color.b) == (0x80, 0x80, 0x80))
+                })
+                .count()
+        };
+        let plain = list("<iframe src='p.html' width='200' height='100'></iframe>");
+        assert_eq!(grey(&plain), 4, "{plain:?}");
+        let bordered = list(
+            "<iframe src='p.html' width='200' height='100' style='border:2px solid red'></iframe>",
+        );
+        assert_eq!(grey(&bordered), 0, "{bordered:?}");
+        assert!(
+            bordered
+                .iter()
+                .any(|c| matches!(c, PaintCmd::GlyphRun { text, .. } if text == "p.html")),
+            "label kept: {bordered:?}"
         );
     }
 }

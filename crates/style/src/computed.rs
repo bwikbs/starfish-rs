@@ -1073,6 +1073,9 @@ pub enum BgRepeat {
     NoRepeat,
     RepeatX,
     RepeatY,
+    /// E93-M5: `space` / `round` on both axes (CSS Backgrounds §3.4).
+    Space,
+    Round,
 }
 
 /// Geometry box for `background-origin`/`background-clip` (E47-M1). The

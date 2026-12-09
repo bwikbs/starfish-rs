@@ -3460,19 +3460,49 @@ fn parse_bg_position_list(
 fn parse_bg_repeat_list(comps: &[Component]) -> Vec<BgRepeat> {
     let mut out = Vec::new();
     for group in split_layers(comps) {
-        if let [Component::Keyword(k)] = group {
-            let r = match k.to_ascii_lowercase().as_str() {
-                "no-repeat" => BgRepeat::NoRepeat,
-                "repeat-x" => BgRepeat::RepeatX,
-                "repeat-y" => BgRepeat::RepeatY,
-                _ => BgRepeat::Repeat,
-            };
-            out.push(r);
-        } else {
-            out.push(BgRepeat::Repeat);
-        }
+        // E93-M5: one or two keywords (`space round`, `no-repeat repeat`).
+        let kws: Option<Vec<String>> = group
+            .iter()
+            .map(|c| match c {
+                Component::Keyword(k) => Some(k.to_ascii_lowercase()),
+                _ => None,
+            })
+            .collect();
+        out.push(
+            kws.and_then(|k| bg_repeat_of(&k))
+                .unwrap_or(BgRepeat::Repeat),
+        );
     }
     out
+}
+
+/// E93-M5: a one- or two-keyword `background-repeat` value (lowercase).
+// shortcut: `space` / `round` paired with another keyword (`space no-repeat`)
+// repeat on that axis; model per-axis space / round if a page needs it.
+fn bg_repeat_of(kws: &[String]) -> Option<BgRepeat> {
+    let kws: Vec<&str> = kws.iter().map(String::as_str).collect();
+    let no = |k: &str| match k {
+        "no-repeat" => Some(true),
+        "repeat" | "space" | "round" => Some(false),
+        _ => None,
+    };
+    Some(match kws.as_slice() {
+        ["repeat-x"] => BgRepeat::RepeatX,
+        ["repeat-y"] => BgRepeat::RepeatY,
+        ["space"] | ["space", "space"] => BgRepeat::Space,
+        ["round"] | ["round", "round"] => BgRepeat::Round,
+        [k] => match no(k)? {
+            true => BgRepeat::NoRepeat,
+            false => BgRepeat::Repeat,
+        },
+        [x, y] => match (no(x)?, no(y)?) {
+            (false, false) => BgRepeat::Repeat,
+            (true, true) => BgRepeat::NoRepeat,
+            (false, true) => BgRepeat::RepeatX,
+            (true, false) => BgRepeat::RepeatY,
+        },
+        _ => return None,
+    })
 }
 
 /// Apply a per-layer value list (cycling with `i % len`) onto the existing
@@ -3652,7 +3682,7 @@ fn apply_bg_shorthand_layer(
         let Component::Keyword(k) = c else { continue };
         match k.to_ascii_lowercase().as_str() {
             r @ ("repeat" | "no-repeat" | "repeat-x" | "repeat-y" | "space" | "round") => {
-                repeats.push(r == "no-repeat")
+                repeats.push(r.to_string())
             }
             "fixed" => l.attachment = BgAttachment::Fixed,
             "local" => l.attachment = BgAttachment::Local,
@@ -3661,19 +3691,10 @@ fn apply_bg_shorthand_layer(
             "border-box" => boxes.push(BgGeometryBox::BorderBox),
             _ => {}
         }
-        // One-keyword forms keep their own meaning.
-        match k.to_ascii_lowercase().as_str() {
-            "repeat-x" => l.repeat = BgRepeat::RepeatX,
-            "repeat-y" => l.repeat = BgRepeat::RepeatY,
-            _ => {}
-        }
     }
-    // shortcut: `space` / `round` repeat like `repeat`; model them if a page needs it.
-    match repeats.as_slice() {
-        [true] | [true, true] => l.repeat = BgRepeat::NoRepeat,
-        [false, true] => l.repeat = BgRepeat::RepeatX,
-        [true, false] => l.repeat = BgRepeat::RepeatY,
-        _ => {}
+    // E93-M5: the same one / two keywords as `background-repeat`.
+    if let Some(r) = bg_repeat_of(&repeats) {
+        l.repeat = r;
     }
     if let Some(&o) = boxes.first() {
         l.origin = o;
