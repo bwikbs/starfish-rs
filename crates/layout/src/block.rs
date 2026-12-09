@@ -103,18 +103,21 @@ fn layout_block_at_width(
     cache: &LayoutCache,
 ) {
     layout_block_sized(
-        b, containing, fit, None, styled, doc, m, images, floats, cache,
+        b, containing, fit, None, None, styled, doc, m, images, floats, cache,
     );
 }
 
 /// E91-M2: `layout_block` at a used content width `w` (a flex item's used
 /// size): the content width is `w` with no `min-width` / `max-width`, while
-/// margins and padding still resolve against `containing`.
+/// margins and padding still resolve against `containing`. E92-M2: `def_h`
+/// (a stretched item's height, Flexbox §9.8) is the definite height its
+/// children resolve percentages against.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn layout_block_at_used_width(
     b: &mut LayoutBox,
     containing: Dimensions,
     w: f32,
+    def_h: Option<f32>,
     styled: &StyledTree,
     doc: &Document,
     m: &dyn TextMeasurer,
@@ -127,6 +130,7 @@ pub(crate) fn layout_block_at_used_width(
         containing,
         None,
         Some(w),
+        def_h,
         styled,
         doc,
         m,
@@ -142,6 +146,7 @@ fn layout_block_sized(
     containing: Dimensions,
     fit: Option<f32>,
     used_w: Option<f32>,
+    def_h: Option<f32>,
     styled: &StyledTree,
     doc: &Document,
     m: &dyn TextMeasurer,
@@ -196,6 +201,21 @@ fn layout_block_sized(
     // children lay out in. `auto` (default) / non-scroll-container boxes are
     // untouched, so unaffected pages stay byte-identical.
     reserve_scrollbar_gutter(b, &style);
+    // E92-M2: this box's definite content height (`def_h` when the caller fixes
+    // it), known before its children lay out, is their containing block height
+    // (§10.5); an anonymous block is skipped over (§10.1).
+    let own_h = match def_h {
+        Some(h) => Some(h),
+        None if matches!(b.style, BoxStyleRef::Anonymous(_)) => b.cb_height,
+        None => definite_height(&style, b.cb_height, pb_v(b)),
+    };
+    // shortcut: grid areas and table cells leave percentage heights `auto`;
+    // upgrade when grid / table pass their area / row heights down.
+    let grid_or_table = matches!(
+        style.display,
+        Display::Grid | Display::InlineGrid | Display::Table | Display::InlineTable
+    );
+    pass_cb_height(&mut b.children, if grid_or_table { None } else { own_h });
     // E31-M1: `content-visibility: hidden` skips the subtree's layout + paint
     // (its children are dropped); its used size collapses to the explicit size
     // (or 0). Same size collapse for `contain: size`.
@@ -787,22 +807,74 @@ fn shape_outside_of(cstyle: &ComputedStyle) -> Option<starfish_style::ClipShape>
     cstyle.shape_outside.as_deref().cloned()
 }
 
+/// E92-M2: vertical padding + border of a laid-out box.
+fn pb_v(b: &LayoutBox) -> f32 {
+    let d = &b.dimensions;
+    d.padding.top + d.padding.bottom + d.border.top + d.border.bottom
+}
+
+/// E92-M2: the specified `height` against a containing block `cb_h` high: a
+/// percentage / `calc()` / math tree needs a definite `cb_h`, else (like
+/// `auto`) `None` (§10.5).
+fn specified_height(style: &ComputedStyle, cb_h: Option<f32>) -> Option<f32> {
+    match &style.height {
+        Length::Px(v) => Some(*v),
+        Length::Auto => None,
+        h => resolve(h, cb_h?),
+    }
+}
+
+/// E92-M2: the definite content height of a box (one that does not depend on
+/// its content), min/max-height applied; `None` when it depends on content.
+fn definite_height(style: &ComputedStyle, cb_h: Option<f32>, pb_v: f32) -> Option<f32> {
+    let h = content_from_specified(specified_height(style, cb_h)?, style.box_sizing, pb_v);
+    Some(clamp_height(h, style, cb_h, pb_v))
+}
+
+/// min/max-height clamp of a content height (E13-M1). Only acts when a
+/// constraint is set, so default pages stay byte-identical. E92-M2: a
+/// percentage resolves against a definite `cb_h`, else acts as `0` / `none`;
+/// with no `cb_h` a calc() resolves its percentage against 0.
+fn clamp_height(h: f32, style: &ComputedStyle, cb_h: Option<f32>, pb_v: f32) -> f32 {
+    if matches!(style.max_height, Length::Auto) && matches!(style.min_height, Length::Auto) {
+        return h;
+    }
+    let pct = |l: &Length| match (l, cb_h) {
+        (Length::Percent(_), None) => Length::Auto,
+        _ => l.clone(),
+    };
+    clamp_size(
+        h,
+        &pct(&style.min_height),
+        &pct(&style.max_height),
+        cb_h.unwrap_or(0.0),
+        style.box_sizing,
+        pb_v,
+    )
+}
+
+/// E92-M2: give `children` (and the boxes on their lines / in their inline
+/// boxes, whose containing block is the same block) the containing block
+/// height `h`.
+fn pass_cb_height(children: &mut [LayoutBox], h: Option<f32>) {
+    for c in children {
+        c.cb_height = h;
+        if matches!(c.kind, BoxKind::InlineBox | BoxKind::LineBox) {
+            pass_cb_height(&mut c.children, h);
+        }
+    }
+}
+
 /// §3.5 height. Auto → keep accumulated child/inline height; explicit → used.
 /// box-sizing folds vertical padding+border into a Px height; min/max-height
-/// clamp the content height (px constraints only) (E13-M1).
+/// clamp the content height (E13-M1). E92-M2: percentages resolve against
+/// `b.cb_height` when it is definite.
 fn calculate_block_height(b: &mut LayoutBox, style: &ComputedStyle, cb_width: f32) {
-    let pb_v = b.dimensions.padding.top
-        + b.dimensions.padding.bottom
-        + b.dimensions.border.top
-        + b.dimensions.border.bottom;
-    match style.height {
-        Length::Px(v) => {
-            b.dimensions.content.height = content_from_specified(v, style.box_sizing, pb_v)
-        }
-        // Percent height against an indefinite CB → treat as Auto (§7). A calc()
-        // height with a percent part is likewise ignored here (E13-M2), as is an
-        // unfoldable math tree (it always carries a percent part) (E24-M1).
-        Length::Percent(_) | Length::Auto | Length::Calc { .. } | Length::Math(_) => {
+    let pb_v = pb_v(b);
+    match specified_height(style, b.cb_height) {
+        Some(v) => b.dimensions.content.height = content_from_specified(v, style.box_sizing, pb_v),
+        // Auto, or a percentage / calc() / math tree against an indefinite CB.
+        None => {
             // content.height already holds the accumulated child/inline height.
             // `aspect-ratio` (E18-M1): height auto + definite width property
             // ⇒ derive height = content_width / ratio (before the min/max clamp,
@@ -817,29 +889,8 @@ fn calculate_block_height(b: &mut LayoutBox, style: &ComputedStyle, cb_width: f3
             }
         }
     }
-    // min/max-height clamp (E13-M1). Px-only constraints under an indefinite CB
-    // (cb_basis 0 → percentages resolve to 0, so we only act on Px values). Only
-    // enter when a constraint is set, so default pages stay byte-identical.
-    if !matches!(style.max_height, Length::Auto) || !matches!(style.min_height, Length::Auto) {
-        let min_h = if matches!(style.min_height, Length::Percent(_)) {
-            Length::Auto
-        } else {
-            style.min_height.clone()
-        };
-        let max_h = if matches!(style.max_height, Length::Percent(_)) {
-            Length::Auto
-        } else {
-            style.max_height.clone()
-        };
-        b.dimensions.content.height = clamp_size(
-            b.dimensions.content.height,
-            &min_h,
-            &max_h,
-            0.0,
-            style.box_sizing,
-            pb_v,
-        );
-    }
+    b.dimensions.content.height =
+        clamp_height(b.dimensions.content.height, style, b.cb_height, pb_v);
 }
 
 /// A box is positionable iff it is a genuine element-generated box (line,
@@ -982,11 +1033,38 @@ fn layout_abs_box(
         },
         ..Dimensions::default()
     };
+    // E92-M2: percentages of the height resolve against the padding box (§10.5),
+    // and an auto height with `top` and `bottom` set fills it (§10.6.4) and is
+    // definite for the children.
+    b.cb_height = Some(cbh);
+    let inset_h = match (
+        a_top.or(resolve(&s.top, cbh)),
+        a_bottom.or(resolve(&s.bottom, cbh)),
+    ) {
+        (Some(t), Some(bo))
+            if matches!(s.height, Length::Auto) && !b.replaced_block && anchor_size_h.is_none() =>
+        {
+            let pb_v = s.border_top_width
+                + s.border_bottom_width
+                + resolve_or_zero(&s.padding_top, cbw)
+                + resolve_or_zero(&s.padding_bottom, cbw);
+            let m_v = resolve_or_zero(&s.margin_top, cbw) + resolve_or_zero(&s.margin_bottom, cbw);
+            Some(clamp_height(
+                (cbh - t - bo - m_v - pb_v).max(0.0),
+                s,
+                Some(cbh),
+                pb_v,
+            ))
+        }
+        _ => None,
+    };
     let mut local_floats = FloatContext::default(); // abs box is its own BFC
-    layout_block_at_width(
+    layout_block_sized(
         b,
         containing,
         auto_w,
+        None,
+        inset_h,
         styled,
         doc,
         m,
@@ -1013,6 +1091,9 @@ fn layout_abs_box(
             d.content.width = clamp_size(w, &s.min_width, &s.max_width, cbw, s.box_sizing, pb_h);
         }
         d.content.height = h;
+    }
+    if let Some(h) = inset_h {
+        b.dimensions.content.height = h;
     }
     // E71-M3: `height: anchor-size(...)` forces the content height.
     if let Some(h) = anchor_size_h {
@@ -1452,5 +1533,148 @@ mod e90_tests {
         assert_eq!((k.x, k.y, k.width), (260.0, 0.0, 40.0));
         let t = dims(&doc, &root, "t").margin_box();
         assert_eq!((t.x, t.y), (0.0, 0.0));
+    }
+}
+
+#[cfg(test)]
+mod e92_tests {
+    use crate::boxtree::{BoxKind, BoxStyleRef, LayoutBox};
+    use crate::dimensions::Dimensions;
+    use crate::measure::{NoImages, TextMeasurer};
+    use starfish_css::parse_stylesheet;
+    use starfish_dom::{Document, NodeId};
+    use starfish_html::parse;
+    use starfish_style::{style_tree, Viewport};
+
+    struct Fixed;
+    impl TextMeasurer for Fixed {
+        fn measure(&self, text: &str, _font: &crate::FontQuery) -> f32 {
+            text.chars().count() as f32 * 10.0
+        }
+    }
+
+    fn run(html: &str, css: &str) -> (Document, LayoutBox) {
+        let doc = parse(html);
+        let styled = style_tree(&doc, &[parse_stylesheet(css)]);
+        let root = crate::layout(&doc, &styled, 500.0, &Fixed, &NoImages);
+        (doc, root)
+    }
+
+    fn dims(doc: &Document, root: &LayoutBox, id: &str) -> Dimensions {
+        let mut stack = vec![doc.root()];
+        let target: NodeId = std::iter::from_fn(|| {
+            let n = stack.pop()?;
+            stack.extend(doc.children(n));
+            Some(n)
+        })
+        .find(|&n| doc.get_attribute(n, "id") == Some(id))
+        .unwrap_or_else(|| panic!("no element with id={id}"));
+        fn walk(b: &LayoutBox, target: NodeId) -> Option<&LayoutBox> {
+            if b.style == BoxStyleRef::Node(target) && b.kind != BoxKind::LineBox {
+                return Some(b);
+            }
+            b.children.iter().find_map(|c| walk(c, target))
+        }
+        walk(root, target)
+            .unwrap_or_else(|| panic!("no layout box for id={id}"))
+            .dimensions
+    }
+
+    fn height(html: &str, css: &str, id: &str) -> f32 {
+        let (doc, root) = run(html, css);
+        dims(&doc, &root, id).content.height
+    }
+
+    #[test]
+    fn percent_height_of_px_parent_resolves() {
+        let h = |inner: &str| {
+            height(
+                &format!("<div style='height:300px'>x<div id=c style='{inner}'>y</div></div>"),
+                "",
+                "c",
+            )
+        };
+        assert_eq!(h("height:100%"), 300.0);
+        assert_eq!(h("height:calc(50% + 10px)"), 160.0);
+        assert_eq!(h("height:50%;box-sizing:border-box;padding:5px"), 140.0);
+        // A percentage of a percentage of a definite height.
+        assert_eq!(
+            height(
+                "<div style='height:200px'><div style='height:50%'><div id=c style='height:50%'>\
+                 </div></div></div>",
+                "",
+                "c",
+            ),
+            50.0
+        );
+    }
+
+    #[test]
+    fn html_body_full_height_is_the_vh_viewport() {
+        let vh = Viewport::from_width(500.0).height;
+        let (doc, root) = run(
+            "<body><div id=c style='height:50%'></div></body>",
+            "html,body{height:100%;margin:0}",
+        );
+        assert_eq!(dims(&doc, &root, "c").content.height, vh / 2.0);
+        assert_eq!(root.dimensions.content.height, vh);
+        // Content taller than the definite root still extends the page.
+        let (_, root) = run(
+            "<body><div style='height:2000px'></div></body>",
+            "html,body{height:100%;margin:0}",
+        );
+        assert_eq!(root.dimensions.margin_box().height, 2000.0);
+    }
+
+    #[test]
+    fn min_max_height_percentages_resolve_against_a_definite_parent() {
+        let css = "#p{height:200px}";
+        assert_eq!(
+            height(
+                "<div id=p><div id=c style='min-height:50%'></div></div>",
+                css,
+                "c"
+            ),
+            100.0
+        );
+        assert_eq!(
+            height(
+                "<div id=p><div id=c style='max-height:25%'><div style='height:90px'></div>\
+                 </div></div>",
+                css,
+                "c"
+            ),
+            50.0
+        );
+        // An auto-height parent: `min-height` acts as 0 and the box stays content-high.
+        assert_eq!(
+            height(
+                "<div><div id=c style='min-height:50%'></div></div>",
+                "",
+                "c"
+            ),
+            0.0
+        );
+    }
+
+    #[test]
+    fn inline_block_and_float_percent_heights_resolve() {
+        let css = "#p{height:120px}";
+        let html = "<div id=p><span><b id=i style='display:inline-block;height:100%'></b></span>\
+                    <i id=f style='float:left;height:50%'></i></div>";
+        assert_eq!(height(html, css, "i"), 120.0);
+        assert_eq!(height(html, css, "f"), 60.0);
+    }
+
+    #[test]
+    fn abs_percent_and_inset_heights_resolve_against_the_padding_box() {
+        let (doc, root) = run(
+            "<div id=p><div id=a></div><div id=b><div id=c style='height:100%'></div></div></div>",
+            "body{margin:0} #p{position:relative;height:100px;padding:10px}\
+             #a{position:absolute;height:50%} #b{position:absolute;top:10px;bottom:20px}",
+        );
+        assert_eq!(dims(&doc, &root, "a").content.height, 60.0);
+        assert_eq!(dims(&doc, &root, "b").content.height, 90.0);
+        assert_eq!(dims(&doc, &root, "c").content.height, 90.0);
     }
 }

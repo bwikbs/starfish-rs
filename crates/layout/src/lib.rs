@@ -113,6 +113,9 @@ pub fn layout(
     // (srcset/sizes/`<picture>`) resolves against it inside `build_box_tree`.
     let vp = Viewport::from_width(viewport_width);
     let mut root = build_box_tree(doc, styled, root_el, vp, images);
+    // E92-M2: the initial containing block is as high as the viewport `vh`
+    // resolves against, so `html { height: 100% }` is `100vh`.
+    root.cb_height = Some(vp.height);
 
     let initial_cb = Dimensions {
         content: Rect {
@@ -137,6 +140,15 @@ pub fn layout(
         &mut floats,
         &cache,
     );
+    // E92-M2: a definite height (`html, body { height: 100% }`) can leave
+    // content below the root box; the page grows to cover it.
+    // shortcut: in-flow and float boxes only (abs / fixed boxes and transforms
+    // are not counted); upgrade when paint measures scrollable overflow itself.
+    let mb = root.dimensions.margin_box();
+    let below = overflow_bottom(&root, styled, 0) - (mb.y + mb.height);
+    if below > 0.0 {
+        root.dimensions.content.height += below;
+    }
 
     // E71-M1: collect anchor-name → border-box rects (page space) before phase 2,
     // so anchor()-positioned abs boxes can reference them. Empty map ⇒ no anchors.
@@ -154,6 +166,31 @@ pub fn layout(
         &mut root, viewport, viewport, styled, doc, measurer, images, &cache, &anchors,
     );
     root
+}
+
+/// E92-M2: the lowest margin-box bottom among `b`'s non-empty descendants, not
+/// looking inside boxes that clip their overflow (except at `depth` < 2: the
+/// root and `<body>`, whose `overflow` applies to the viewport).
+fn overflow_bottom(b: &LayoutBox, styled: &StyledTree, depth: u32) -> f32 {
+    let clips = depth >= 2
+        && block::is_positionable_kind(b)
+        && b.style(styled)
+            .is_some_and(|s| s.overflow != starfish_style::Overflow::Visible);
+    if clips {
+        return f32::MIN;
+    }
+    b.children
+        .iter()
+        .map(|c| {
+            let mb = c.dimensions.margin_box();
+            let own = if mb.width > 0.0 && mb.height > 0.0 {
+                mb.y + mb.height
+            } else {
+                f32::MIN
+            };
+            own.max(overflow_bottom(c, styled, depth + 1))
+        })
+        .fold(f32::MIN, f32::max)
 }
 
 /// E71-M1: recursively record each box whose style has an `anchor-name`,

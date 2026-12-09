@@ -150,6 +150,10 @@ pub struct LayoutBox {
     /// a child of an inline box): a float it placed, or an abs / fixed box whose
     /// margin-box origin is its static position.
     pub oof_on_line: bool,
+    /// E92-M2: the definite height of this box's containing block (CSS 2.1
+    /// §10.5), set by the box laying it out; `None` = indefinite (percentage
+    /// heights act as `auto`).
+    pub cb_height: Option<f32>,
 }
 
 impl LayoutBox {
@@ -165,6 +169,7 @@ impl LayoutBox {
             replaced_block: false,      // E88-M5
             split_edges: (false, false),
             oof_on_line: false, // E91-M3
+            cb_height: None,    // E92-M2
         }
     }
 

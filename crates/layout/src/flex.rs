@@ -7,10 +7,9 @@
 //! them with absolute coordinates via `translate_box`, and returns the
 //! container's content-box height.
 
-use starfish_dom::{Document, NodeId};
+use starfish_dom::Document;
 use starfish_style::{
-    AlignItems, AlignSelf, ComputedStyle, Display, FlexWrap, JustifyContent, Length, Overflow,
-    StyledTree,
+    AlignItems, AlignSelf, ComputedStyle, FlexWrap, JustifyContent, Length, Overflow, StyledTree,
 };
 
 use crate::block::{
@@ -105,17 +104,12 @@ pub(crate) fn layout_flex(
     let content_y = b.dimensions.content.y;
     let content_w = b.dimensions.content.width; // definite (block width algo)
                                                 // Definite container height, if any (explicit `height`).
-    let explicit_h = match (&self_style.height, &b.style) {
-        // E91-M2: a percentage height resolves against the parent's definite
-        // height (`containing.content.height` is the parent's y-cursor here),
-        // else acts as `auto`.
-        (Length::Px(v), _) => Some(*v),
-        (Length::Auto, _) => None,
-        (h, BoxStyleRef::Node(id)) if is_normal_flow(self_style) => doc
-            .parent(*id)
-            .and_then(|p| definite_height(p, styled, doc))
-            .and_then(|ph| resolve(h, ph)),
-        (h, _) => resolve(h, containing.content.height),
+    let explicit_h = match &self_style.height {
+        Length::Px(v) => Some(*v),
+        Length::Auto => None,
+        // E91-M2 / E92-M2: a percentage height resolves against the definite
+        // containing block height layout passed down, else acts as `auto`.
+        h => b.cb_height.and_then(|ph| resolve(h, ph)),
     };
 
     let (main_size, cross_size_def): (f32, Option<f32>) = if axis.row {
@@ -354,12 +348,23 @@ pub(crate) fn layout_flex(
     // --- Lay out each item at its used main size; read cross size. ---
     for it in &mut items {
         let child = &mut children[it.idx];
+        // E92-M2: an item stretched in a single-line container with a definite
+        // cross size is definite for its children (Flexbox §9.8 rule 1).
+        let stretch_h = explicit_h
+            .filter(|_| {
+                axis.row
+                    && it.align == AlignItems::Stretch
+                    && it.cross_auto
+                    && self_style.flex_wrap == FlexWrap::Nowrap
+            })
+            .map(|h| (h - cross_bpm_margin(&it.style, &axis, content_w)).max(0.0));
         layout_item(
             child,
             &it.style,
             &axis,
             content_w,
             it.used_main,
+            stretch_h,
             styled,
             doc,
             m,
@@ -490,58 +495,6 @@ fn main_bp(s: &ComputedStyle, axis: &Axis, cbw: f32) -> f32 {
             + resolve_or_zero(&s.padding_top, cbw)
             + resolve_or_zero(&s.padding_bottom, cbw)
     }
-}
-
-/// E91-M2: the definite content height of `node`'s box, which a child's
-/// percentage height resolves against (CSS 2.1 §10.5): a px `height`, a
-/// percentage of a definite parent height, or (Flexbox §9.8 rule 1) the
-/// stretched cross size of an auto-height item of a definite-height
-/// single-line row flex container.
-// shortcut: read from styles, not layout — the root / viewport, grid areas,
-// table cells, min/max-height and percentage padding / margins are not
-// followed, and only flex containers resolve a percentage height against it
-// (blocks treat it as auto); upgrade when layout threads definite
-// containing-block heights.
-fn definite_height(node: NodeId, styled: &StyledTree, doc: &Document) -> Option<f32> {
-    let s = styled.get(node)?;
-    if !matches!(
-        s.display,
-        Display::Block
-            | Display::InlineBlock
-            | Display::FlowRoot
-            | Display::Flex
-            | Display::InlineFlex
-    ) {
-        return None;
-    }
-    let pb_v = s.border_top_width
-        + s.border_bottom_width
-        + resolve_or_zero(&s.padding_top, 0.0)
-        + resolve_or_zero(&s.padding_bottom, 0.0);
-    let spec = match &s.height {
-        Length::Px(v) => *v,
-        Length::Auto => {
-            let p = doc.parent(node)?;
-            let ps = styled.get(p)?;
-            let stretched = match s.align_self {
-                AlignSelf::Auto => ps.align_items == AlignItems::Stretch,
-                a => a == AlignSelf::Stretch,
-            };
-            if !(matches!(ps.display, Display::Flex | Display::InlineFlex)
-                && ps.flex_direction.is_row()
-                && ps.flex_wrap == FlexWrap::Nowrap
-                && stretched
-                && is_normal_flow(s))
-            {
-                return None;
-            }
-            let margins_v =
-                resolve_or_zero(&s.margin_top, 0.0) + resolve_or_zero(&s.margin_bottom, 0.0);
-            return Some((definite_height(p, styled, doc)? - margins_v - pb_v).max(0.0));
-        }
-        h => resolve(h, definite_height(doc.parent(node)?, styled, doc)?)?,
-    };
-    Some(content_from_specified(spec, s.box_sizing, pb_v))
 }
 
 /// E89-M3: intrinsic content widths (min, max) of a row flex item.
@@ -730,6 +683,7 @@ fn layout_item(
     axis: &Axis,
     cbw: f32,
     used_main: f32,
+    stretch_h: Option<f32>,
     styled: &StyledTree,
     doc: &Document,
     m: &dyn TextMeasurer,
@@ -753,6 +707,7 @@ fn layout_item(
             child,
             cb,
             used_main,
+            stretch_h,
             styled,
             doc,
             m,
@@ -785,6 +740,26 @@ fn layout_item(
     }
 }
 
+/// Cross-axis border + padding + margins of an item.
+fn cross_bpm_margin(s: &ComputedStyle, axis: &Axis, cbw: f32) -> f32 {
+    if axis.row {
+        // cross = vertical
+        s.border_top_width
+            + s.border_bottom_width
+            + resolve_or_zero(&s.padding_top, cbw)
+            + resolve_or_zero(&s.padding_bottom, cbw)
+            + resolve_or_zero(&s.margin_top, cbw)
+            + resolve_or_zero(&s.margin_bottom, cbw)
+    } else {
+        s.border_left_width
+            + s.border_right_width
+            + resolve_or_zero(&s.padding_left, cbw)
+            + resolve_or_zero(&s.padding_right, cbw)
+            + resolve_or_zero(&s.margin_left, cbw)
+            + resolve_or_zero(&s.margin_right, cbw)
+    }
+}
+
 /// Stretch an item's cross size so its outer cross fills the line cross (§3.6.4).
 #[allow(clippy::too_many_arguments)]
 fn stretch_item(
@@ -800,23 +775,7 @@ fn stretch_item(
     images: &dyn ImageSource,
     cache: &LayoutCache,
 ) {
-    let cross_bpm_margin = if axis.row {
-        // cross = vertical
-        s.border_top_width
-            + s.border_bottom_width
-            + resolve_or_zero(&s.padding_top, cbw)
-            + resolve_or_zero(&s.padding_bottom, cbw)
-            + resolve_or_zero(&s.margin_top, cbw)
-            + resolve_or_zero(&s.margin_bottom, cbw)
-    } else {
-        s.border_left_width
-            + s.border_right_width
-            + resolve_or_zero(&s.padding_left, cbw)
-            + resolve_or_zero(&s.padding_right, cbw)
-            + resolve_or_zero(&s.margin_left, cbw)
-            + resolve_or_zero(&s.margin_right, cbw)
-    };
-    let content_cross = (line_cross - cross_bpm_margin).max(0.0);
+    let content_cross = (line_cross - cross_bpm_margin(s, axis, cbw)).max(0.0);
     if axis.row {
         // Vertical stretch: just set the content height (no reflow needed).
         child.dimensions.content.height = content_cross;
@@ -838,6 +797,7 @@ fn stretch_item(
             child,
             cb,
             content_cross,
+            None,
             styled,
             doc,
             m,
