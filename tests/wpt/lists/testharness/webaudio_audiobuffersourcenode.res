@@ -1,0 +1,26 @@
+# source: bwikbs/starfish bfb7295 tool/wpt/testharness_lists/webaudio_audiobuffersourcenode.res
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiobuffersourcenode-interface/ctor-audiobuffersource.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiobuffersourcenode-interface/audiobuffersource-basic.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiobuffersourcenode-interface/audiobuffersource-start.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiobuffersourcenode-interface/audiosource-time-limits.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiobuffersourcenode-interface/sample-accurate-scheduling.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiobuffersourcenode-interface/buffer-resampling.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiobuffersourcenode-interface/audiobuffersource-channels.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiobuffersourcenode-interface/audiobuffersource-start-null-buffer.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiobuffersourcenode-interface/audiobuffersource-ended.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiobuffersourcenode-interface/audiosource-onended.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiobuffersourcenode-interface/audiobuffersource-playbackrate-zero.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiobuffersourcenode-interface/audiobuffersource-playbackrate-negative.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiobuffersourcenode-interface/audiobuffersource-duration-loop-playbackrate.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiobuffersourcenode-interface/audiobuffersource-duration-loop.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiobuffersourcenode-interface/audiobuffersource-grain.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiobuffersourcenode-interface/audiobuffersource-loop-short-duration.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiobuffersourcenode-interface/audiobuffersource-multi-channels.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiobuffersourcenode-interface/audiobuffersource-null.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiobuffersourcenode-interface/audiobuffersource-one-sample-loop.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiobuffersourcenode-interface/looped-constant-buffer.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiobuffersourcenode-interface/note-grain-on-play.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiobuffersourcenode-interface/note-grain-on-timing.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiobuffersourcenode-interface/sub-sample-scheduling.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiobuffersourcenode-interface/sub-sample-buffer-stitching.html
+https://web-platform.test:8443/webaudio/the-audio-api/the-audiobuffersourcenode-interface/active-processing.https.html

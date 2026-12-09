@@ -1,0 +1,20 @@
+# source: bwikbs/starfish bfb7295 tool/wpt/testharness_lists/webaudio_audiocontext.res
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiocontext-interface/suspend-after-construct.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiocontext-interface/promise-methods-after-discard.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiocontext-interface/audiocontext-detached-execution-context.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiocontext-interface/audiocontext-state-change-after-close.http.window.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiocontext-interface/audiocontext-not-fully-active.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiocontext-interface/audiocontext-suspend-resume.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiocontext-interface/audiocontextoptions.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiocontext-interface/audiocontext-getoutputtimestamp.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiocontext-interface/audiocontext-getoutputtimestamp-cross-realm.html
+# [auto-fail:SUBTESTS_FAILED] playoutStats is not in the ED IDL: http://web-platform.test:8000/webaudio/the-audio-api/the-audiocontext-interface/audiocontext-playoutstats.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiocontext-interface/audiocontext-playbackstats.html
+https://web-platform.test:8443/webaudio/the-audio-api/the-audiocontext-interface/audiocontext-sinkid-constructor.https.html
+https://web-platform.test:8443/webaudio/the-audio-api/the-audiocontext-interface/audiocontext-sinkid-setsinkid.https.html
+https://web-platform.test:8443/webaudio/the-audio-api/the-audiocontext-interface/audiocontext-sinkid-state-change.https.html
+https://web-platform.test:8443/webaudio/the-audio-api/the-audiocontext-interface/context-time-monotonic-on-setsinkid.https.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiocontext-interface/constructor-allowed-to-start.html
+# [auto-fail:SUBTESTS_FAILED] window.open unsupported: http://web-platform.test:8000/webaudio/the-audio-api/the-audiocontext-interface/suspend-with-navigation.html
+http://web-platform.test:8000/webaudio/the-audio-api/the-audiocontext-interface/audiocontext-rendersizehint.html
+https://web-platform.test:8443/webaudio/the-audio-api/the-audiocontext-interface/processing-after-resume.https.html

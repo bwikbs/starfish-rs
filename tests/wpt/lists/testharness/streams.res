@@ -1,0 +1,14 @@
+# source: bwikbs/starfish bfb7295 tool/wpt/testharness_lists/streams.res
+http://web-platform.test:8000/streams/queuing-strategies-size-function-per-global.window.html
+http://web-platform.test:8000/streams/queuing-strategies.any.html
+http://web-platform.test:8000/streams/queuing-strategies.any.worker.html
+http://web-platform.test:8000/streams/readable-streams/bad-strategies.any.html
+http://web-platform.test:8000/streams/readable-streams/bad-strategies.any.worker.html
+http://web-platform.test:8000/streams/readable-streams/constructor.any.html
+http://web-platform.test:8000/streams/readable-streams/constructor.any.worker.html
+http://web-platform.test:8000/streams/readable-streams/count-queuing-strategy-integration.any.html
+http://web-platform.test:8000/streams/readable-streams/count-queuing-strategy-integration.any.worker.html
+http://web-platform.test:8000/streams/readable-streams/floating-point-total-queue-size.any.html
+http://web-platform.test:8000/streams/readable-streams/floating-point-total-queue-size.any.worker.html
+http://web-platform.test:8000/streams/transferable/readable-stream.html
+http://web-platform.test:8000/streams/transferable/window.html
