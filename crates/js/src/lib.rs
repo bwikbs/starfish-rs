@@ -1203,10 +1203,11 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
                s.closest('.card')===d,\
                s.closest('#sec').tagName,\
                s.closest('p')===null,\
-               d.matches(':::bogus')\
+               (function(){try{d.matches(':::bogus');return 'no throw'}catch(e){return e.name}})()\
              )</script>",
         );
-        assert_eq!(line, "true false true true SECTION true false");
+        // E96-M2: an invalid selector throws a SyntaxError (was `false`).
+        assert_eq!(line, "true false true true SECTION true SyntaxError");
     }
 
     #[test]
@@ -5308,6 +5309,144 @@ mod e93_tests {
         assert_eq!(
             got,
             ["http://h/d/index.html http://h/d/index.html http://h/d/sub/ http://h/d/index.html"]
+        );
+    }
+}
+
+#[cfg(test)]
+mod e96_tests {
+    use super::*;
+    use starfish_net::RouterLoader;
+
+    /// Console lines of `html` (no script errors).
+    fn lines(html: &str) -> Vec<String> {
+        let mut doc = starfish_html::parse(html);
+        let url = Url::parse("file:///x/index.html").unwrap();
+        let out = run_scripts(
+            &mut doc,
+            &url,
+            &RouterLoader::new(),
+            Rc::new(Vec::new()),
+            800.0,
+        );
+        assert!(out.errors.is_empty(), "script errors: {:?}", out.errors);
+        out.console.iter().map(|m| m.text.clone()).collect()
+    }
+
+    /// E96-M2: jQuery's load-time feature test, and the created document's shape.
+    #[test]
+    fn create_html_document() {
+        let got = lines(
+            "<body><p></p><script>\
+             var d=document.implementation.createHTMLDocument('');\
+             d.body.innerHTML='<form></form><form></form>';\
+             console.log(d.body.childNodes.length, d.nodeType, d.nodeName, d.documentElement.outerHTML);\
+             var t=document.implementation.createHTMLDocument('T');\
+             console.log(t.title, d.title === '', !!t.doctype, document.implementation.createHTMLDocument().head.innerHTML);\
+             var b=d.createElement('base'); d.head.appendChild(b);\
+             console.log(d.body.isConnected, document.body.children.length, d.querySelectorAll('form').length,\
+               document.querySelectorAll('form').length, document.implementation.hasFeature());\
+             </script>",
+        );
+        assert_eq!(
+            got,
+            [
+                "2 9 #document <html><head><title></title></head><body><form></form><form></form></body></html>",
+                "T true true ",
+                "false 2 2 0 true",
+            ]
+        );
+    }
+
+    /// E96-M2: `createDocument` / `createDocumentType`.
+    #[test]
+    fn create_document_and_doctype() {
+        let got = lines(
+            "<script>var dt=document.implementation.createDocumentType('html','','');\
+             var d=document.implementation.createDocument(null,'root',dt);\
+             console.log(dt.nodeType, d.nodeType, d.childNodes.length, d.firstChild===dt, d.lastChild.nodeName.toLowerCase(),\
+               document.implementation.createDocument(null,'').childNodes.length)</script>",
+        );
+        assert_eq!(got, ["10 9 2 true root 0"]);
+    }
+
+    /// E96-M2: `ownerDocument` (the tree's document, else the main one) and
+    /// `defaultView`.
+    #[test]
+    fn owner_document_and_default_view() {
+        let got = lines(
+            "<p id=p></p><script>var p=document.getElementById('p');\
+             var d=document.implementation.createHTMLDocument('');\
+             console.log(p.ownerDocument===document, document.ownerDocument, d.body.ownerDocument===d,\
+               document.createElement('i').ownerDocument===document, document.defaultView===window, d.defaultView)</script>",
+        );
+        assert_eq!(got, ["true null true true true null"]);
+    }
+
+    /// E96-M2: a non-CSS pseudo-class (jQuery's `:first`, `:visible`) or an
+    /// unparsable selector throws a SyntaxError; standard ones, and colons in
+    /// strings / attributes / escapes, do not.
+    #[test]
+    fn invalid_selector_throws() {
+        let got = lines(
+            "<ul><li a='x:y'>1</li></ul><script>\
+             function t(f){try{return f()}catch(e){return e.name}}\
+             console.log(t(()=>document.querySelectorAll('li:first').length), t(()=>document.querySelector('li:eq(0)')),\
+               t(()=>document.body.matches(':visible')), t(()=>document.body.closest('[[')),\
+               t(()=>document.querySelectorAll('li:first-child, a:visited').length),\
+               t(()=>document.querySelectorAll('[a=\"x:y\"]').length), t(()=>document.querySelectorAll('#a\\\\:b').length),\
+               t(()=>document.querySelectorAll('li:not(:empty)').length))</script>",
+        );
+        assert_eq!(
+            got,
+            ["SyntaxError SyntaxError SyntaxError SyntaxError 1 1 0 1"]
+        );
+    }
+
+    /// E96-M2: XHR handler properties run after `send()` (in a microtask);
+    /// `setRequestHeader` / `getAllResponseHeaders` exist.
+    #[test]
+    fn xhr_handlers_and_header_methods() {
+        let got = lines(
+            "<script>var x=new XMLHttpRequest(); x.open('GET','data:text/plain,hi');\
+             x.setRequestHeader('X-A','1'); x.overrideMimeType('text/plain');\
+             x.onreadystatechange=function(){console.log('rsc', this.readyState)};\
+             x.send(); x.onload=function(){console.log('load', x.responseText, JSON.stringify(x.getAllResponseHeaders()))};\
+             console.log('sent');\
+             var y=new XMLHttpRequest(); y.open('GET','bogus://nowhere'); y.onerror=function(){console.log('error', y.status)};\
+             y.onload=function(){console.log('wrong')}; y.send();</script>",
+        );
+        assert_eq!(
+            got,
+            [
+                "sent",
+                "rsc 4",
+                r#"load hi "content-type: text/plain\r\n""#,
+                "error 0"
+            ]
+        );
+    }
+
+    /// E96-M2: `getClientRects()` (empty without a box), window scroll offsets,
+    /// `nodeValue`, `attributes`, `navigator.platform`, Annex B `substr`.
+    #[test]
+    fn small_dom_gaps() {
+        let got = lines(
+            "<div id=a data-x=1 title=t>txt<!--c--></div><div id=n style='display:none'></div><script>\
+             var a=document.getElementById('a');\
+             console.log(a.getClientRects().length, document.getElementById('n').getClientRects().length,\
+               a.getClientRects()[0].width, pageXOffset, pageYOffset, scrollX, scrollY);\
+             console.log(a.firstChild.nodeValue, a.lastChild.nodeValue, a.nodeValue,\
+               JSON.stringify(Array.from(a.attributes, x=>[x.name, x.value])), a.attributes.length);\
+             console.log(JSON.stringify(navigator.platform), 'abcd'.substr(1, 2))</script>",
+        );
+        assert_eq!(
+            got,
+            [
+                "1 0 784 0 0 0 0",
+                r#"txt c null [["id","a"],["data-x","1"],["title","t"]] 3"#,
+                r#""" bc"#,
+            ]
         );
     }
 }

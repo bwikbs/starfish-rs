@@ -36,6 +36,12 @@ pub(crate) fn install(
     // `window.foo` and a bare `foo` reference the same global.
     let global = ctx.global_object();
     let _ = ctx.register_global_property(js_string!("window"), global, Attribute::all());
+    // E96-M2: the window scroll position jQuery's `.offset()` adds.
+    // shortcut: always 0 (scripts see the unscrolled page), wire the shell's
+    // scroll offset in when a page reads it after scrolling.
+    for name in ["pageXOffset", "pageYOffset", "scrollX", "scrollY"] {
+        let _ = ctx.register_global_property(JsString::from(name), 0, Attribute::all());
+    }
 
     // navigator.userAgent (read-only); E86-M3: language / languages / cookieEnabled.
     let languages = JsArray::from_iter([js_string!("en-US").into(), js_string!("en").into()], ctx);
@@ -52,6 +58,8 @@ pub(crate) fn install(
         )
         .property(js_string!("languages"), languages, Attribute::READONLY)
         .property(js_string!("cookieEnabled"), true, Attribute::READONLY)
+        // E96-M2: MediaWiki's `jquery.client` lower-cases it; "" = unknown.
+        .property(js_string!("platform"), js_string!(""), Attribute::READONLY)
         .build();
     let _ = ctx.register_global_property(js_string!("navigator"), navigator, Attribute::all());
 

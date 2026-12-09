@@ -161,6 +161,24 @@ pub(crate) fn get_bounding_client_rect(
     Ok(obj.into())
 }
 
+/// E96-M2: `element.getClientRects()` — `[getBoundingClientRect()]` when the
+/// element has a box, else `[]` (jQuery's `:visible` / `.offset()` test).
+/// shortcut: one rect per element, not one per line fragment, split them if a
+/// page measures wrapped inline text.
+pub(crate) fn get_client_rects(
+    this: &JsValue,
+    args: &[JsValue],
+    ctx: &mut Context,
+) -> JsResult<JsValue> {
+    let id = this_node(this)?.id;
+    let rects = if with_layout(ctx, |root| box_for(root, id).is_some())? {
+        vec![get_bounding_client_rect(this, args, ctx)?]
+    } else {
+        Vec::new()
+    };
+    Ok(boa_engine::object::builtins::JsArray::from_iter(rects, ctx).into())
+}
+
 /// Round a layout f32 to the integer pixel value the layout-geometry props
 /// expose (CSSOM returns integers for `offset*`/`client*`/`scroll*`).
 fn round_px(n: f32) -> i64 {

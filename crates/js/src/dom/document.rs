@@ -4,11 +4,12 @@
 //! one-shot use here. Traversal is a document-order DFS over the arena.
 
 use boa_engine::class::ClassBuilder;
-use boa_engine::{Context, JsResult, JsString, JsValue};
+use boa_engine::object::ObjectInitializer;
+use boa_engine::{Context, JsResult, JsString, JsValue, NativeFunction};
 use starfish_dom::{Doctype, Document, DocumentMode, NodeId, NodeKind};
 
 use super::node::{arg_str, nodes_to_array, text_content};
-use super::select::{matches_selector, parse_selector_list};
+use super::select::{matches_selector, selectors_or_throw};
 use super::{accessor, method, wrap_node, wrap_opt, NodeHandle};
 
 pub(crate) fn init(class: &mut ClassBuilder<'_>) {
@@ -43,6 +44,135 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
     accessor(class, "publicId", get_public_id, None); // E91-M5
     accessor(class, "systemId", get_system_id, None); // E91-M5
     accessor(class, "currentScript", super::script::current, None); // E95-M6
+    accessor(class, "implementation", get_implementation, None); // E96-M2
+    accessor(class, "ownerDocument", get_owner_document, None); // E96-M2
+    accessor(class, "defaultView", get_default_view, None); // E96-M2
+}
+
+/// E96-M2: `document.defaultView` — `window` for the main document, else null.
+fn get_default_view(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let main = h.id == h.shared.borrow().root();
+    Ok(if main {
+        ctx.global_object().into()
+    } else {
+        JsValue::null()
+    })
+}
+
+/// E96-M2: `node.ownerDocument` — the `Document` at the top of the node's tree
+/// (null on a document); a detached node belongs to the main `document`.
+/// shortcut: a node created by a `createHTMLDocument` document and still
+/// detached reports the main document, track the creator if a page needs it.
+fn get_owner_document(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let owner = {
+        let doc = h.shared.borrow();
+        if matches!(doc.kind(h.id), NodeKind::Document) {
+            None
+        } else {
+            let mut top = h.id;
+            while let Some(p) = doc.parent(top) {
+                top = p;
+            }
+            Some(match doc.kind(top) {
+                NodeKind::Document => top,
+                _ => doc.root(),
+            })
+        }
+    };
+    wrap_opt(owner, ctx)
+}
+
+/// E96-M2: `document.implementation` — a fresh `DOMImplementation`-like object.
+/// shortcut: a new object per access (`===` fails), cache it if a page compares.
+fn get_implementation(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let mut init = ObjectInitializer::new(ctx);
+    for (name, len, f) in [
+        (
+            "createHTMLDocument",
+            0,
+            create_html_document as super::NativeFn,
+        ),
+        ("createDocument", 2, create_document),
+        ("createDocumentType", 3, create_document_type),
+        ("hasFeature", 0, |_t, _a, _ctx| Ok(true.into())),
+    ] {
+        init.function(NativeFunction::from_fn_ptr(f), JsString::from(name), len);
+    }
+    Ok(init.build().into())
+}
+
+/// Import `src`'s root into the main arena as a detached `Document` node, so
+/// `body` / `head` / `createElement` / `querySelector` work scoped to it and
+/// nothing renders.
+fn detached_document(src: &Document, ctx: &mut Context) -> JsResult<NodeId> {
+    let shared = super::doc_state_shared(ctx)?;
+    let id = shared.borrow_mut().import_subtree(src, src.root());
+    Ok(id)
+}
+
+/// E96-M2: `createHTMLDocument(title?)` → doctype + `<html><head>[<title>]<body>`.
+fn create_html_document(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let title = match args.first() {
+        Some(v) if !v.is_undefined() => Some(v.to_string(ctx)?.to_std_string_escaped()),
+        _ => None,
+    };
+    let src = starfish_html::parse(if title.is_some() {
+        "<!DOCTYPE html><title></title>"
+    } else {
+        "<!DOCTYPE html>"
+    });
+    let id = detached_document(&src, ctx)?;
+    if let Some(title) = title.filter(|t| !t.is_empty()) {
+        let shared = super::doc_state_shared(ctx)?;
+        let mut doc = shared.borrow_mut();
+        let el = dfs(&doc, id)
+            .into_iter()
+            .find(|&n| doc.tag_name(n) == Some("title"));
+        if let Some(el) = el {
+            let text = doc.create_text(&title);
+            doc.append_child(el, text);
+        }
+    }
+    Ok(wrap_node(id, ctx)?.into())
+}
+
+/// E96-M2: `createDocument(ns, qualifiedName, doctype?)` → an empty document
+/// with the doctype and a root element when given.
+/// shortcut: the namespace is dropped (no XML documents), add when needed.
+fn create_document(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let qname = match args.get(1) {
+        Some(v) if !v.is_null_or_undefined() => v.to_string(ctx)?.to_std_string_escaped(),
+        _ => String::new(),
+    };
+    let doctype = args
+        .get(2)
+        .and_then(|v| v.as_object())
+        .and_then(|o| o.downcast_ref::<NodeHandle>().map(|h| h.id));
+    let id = detached_document(&Document::new(), ctx)?;
+    let shared = super::doc_state_shared(ctx)?;
+    {
+        let mut doc = shared.borrow_mut();
+        if let Some(dt) = doctype {
+            doc.append_child(id, dt);
+        }
+        if !qname.is_empty() {
+            let el = doc.create_element_ns(&qname);
+            doc.append_child(id, el);
+        }
+    }
+    Ok(wrap_node(id, ctx)?.into())
+}
+
+/// E96-M2: `createDocumentType(name, publicId, systemId)`.
+/// shortcut: the public / system ids are dropped, keep them if a page reads them.
+fn create_document_type(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let name = arg_str(args, 0, ctx)?;
+    let id = super::doc_state_shared(ctx)?
+        .borrow_mut()
+        .create_doctype(&name);
+    Ok(wrap_node(id, ctx)?.into())
 }
 
 /// E91-M5: `document.compatMode` — "BackCompat" in quirks mode, else
@@ -179,9 +309,7 @@ fn get_element_by_id(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsR
 fn query_selector(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let sel = arg_str(args, 0, ctx)?;
-    let Some(selectors) = parse_selector_list(&sel) else {
-        return Ok(JsValue::null());
-    };
+    let selectors = selectors_or_throw(&sel)?; // E96-M2
     let found = {
         let doc = h.shared.borrow();
         dfs(&doc, h.id).into_iter().find(|&n| {
@@ -194,18 +322,15 @@ fn query_selector(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResu
 fn query_selector_all(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let sel = arg_str(args, 0, ctx)?;
-    let ids: Vec<NodeId> = match parse_selector_list(&sel) {
-        Some(selectors) => {
-            let doc = h.shared.borrow();
-            dfs(&doc, h.id)
-                .into_iter()
-                .filter(|&n| {
-                    doc.tag_name(n).is_some()
-                        && selectors.iter().any(|s| matches_selector(&doc, n, s))
-                })
-                .collect()
-        }
-        None => Vec::new(),
+    let selectors = selectors_or_throw(&sel)?; // E96-M2
+    let ids: Vec<NodeId> = {
+        let doc = h.shared.borrow();
+        dfs(&doc, h.id)
+            .into_iter()
+            .filter(|&n| {
+                doc.tag_name(n).is_some() && selectors.iter().any(|s| matches_selector(&doc, n, s))
+            })
+            .collect()
     };
     nodes_to_array(&ids, ctx)
 }

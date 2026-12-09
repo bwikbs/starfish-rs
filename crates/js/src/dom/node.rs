@@ -6,10 +6,11 @@
 use boa_engine::class::ClassBuilder;
 use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
+use boa_engine::property::Attribute;
 use boa_engine::{js_string, Context, JsNativeError, JsResult, JsString, JsValue};
 use starfish_dom::{Document, NodeId, NodeKind, ShadowMode};
 
-use super::select::{matches_selector, parse_selector_list};
+use super::select::{matches_selector, selectors_or_throw};
 use super::{accessor, method, wrap_node, wrap_opt, NodeHandle};
 
 pub(crate) fn init(class: &mut ClassBuilder<'_>) {
@@ -19,6 +20,8 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
     accessor(class, "nodeName", get_node_name, None);
     accessor(class, "tagName", get_tag_name, None);
     accessor(class, "nodeType", get_node_type, None);
+    accessor(class, "nodeValue", get_node_value, None); // E96-M2
+    accessor(class, "attributes", get_attributes, None); // E96-M2
     accessor(class, "parentNode", get_parent, None);
     accessor(class, "parentElement", get_parent, None);
     accessor(class, "firstChild", get_first_child, None);
@@ -114,6 +117,13 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
         "getBoundingClientRect",
         0,
         super::geometry::get_bounding_client_rect,
+    );
+    // E96-M2
+    method(
+        class,
+        "getClientRects",
+        0,
+        super::geometry::get_client_rects,
     );
     accessor(
         class,
@@ -649,6 +659,47 @@ fn get_tag_name(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<
         Some(t) => Ok(JsString::from(t.to_ascii_uppercase()).into()),
         None => Ok(JsValue::null()),
     }
+}
+
+/// E96-M2: `node.nodeValue` — a text / comment node's data, else null.
+/// shortcut: read-only (the arena has no text-data mutator), add a setter
+/// with one.
+fn get_node_value(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let doc = h.shared.borrow();
+    Ok(match doc.kind(h.id) {
+        NodeKind::Text(t) | NodeKind::Comment(t) => JsString::from(t.as_str()).into(),
+        _ => JsValue::null(),
+    })
+}
+
+/// E96-M2: `element.attributes` — `{ name, value }` objects in attribute order
+/// (jQuery's `.data()` reads every `data-*` through it).
+/// shortcut: a snapshot array, not a live `NamedNodeMap` (no `getNamedItem`),
+/// make it live when a page keeps it across mutations.
+fn get_attributes(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let attrs: Vec<(String, String)> = {
+        let doc = h.shared.borrow();
+        doc.attribute_names(h.id)
+            .into_iter()
+            .map(|n| {
+                let v = doc.get_attribute(h.id, &n).unwrap_or_default().to_string();
+                (n, v)
+            })
+            .collect()
+    };
+    let items: Vec<JsValue> = attrs
+        .into_iter()
+        .map(|(n, v)| {
+            ObjectInitializer::new(ctx)
+                .property(js_string!("name"), JsString::from(n), Attribute::all())
+                .property(js_string!("value"), JsString::from(v), Attribute::all())
+                .build()
+                .into()
+        })
+        .collect();
+    Ok(JsArray::from_iter(items, ctx).into())
 }
 
 fn get_node_type(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
@@ -1579,9 +1630,7 @@ fn replace_with(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
 fn matches(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let sel = arg_str(args, 0, ctx)?;
-    let Some(sels) = parse_selector_list(&sel) else {
-        return Ok(JsValue::from(false));
-    };
+    let sels = selectors_or_throw(&sel)?; // E96-M2
     let doc = h.shared.borrow();
     if doc.tag_name(h.id).is_none() {
         return Ok(JsValue::from(false));
@@ -1594,9 +1643,7 @@ fn matches(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVa
 fn closest(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let sel = arg_str(args, 0, ctx)?;
-    let Some(sels) = parse_selector_list(&sel) else {
-        return Ok(JsValue::null());
-    };
+    let sels = selectors_or_throw(&sel)?; // E96-M2
     let found = {
         let doc = h.shared.borrow();
         let mut cur = Some(h.id);

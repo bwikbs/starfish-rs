@@ -3,12 +3,12 @@
 //! `starfish_style::matches` so `querySelector` and the cascade stay at exact
 //! parity over the full selector subset (E7-M1 §6).
 
+use boa_engine::{JsNativeError, JsResult};
 use starfish_css::Selector;
 
 /// Parse a selector string into a selector list. `None` for an empty,
-/// unsupported, or invalid selector (the css parser drops it) — the JS layer
-/// then returns `null` / an empty list (non-fatal; no `SyntaxError`).
-pub(crate) fn parse_selector_list(sel: &str) -> Option<Vec<Selector>> {
+/// unsupported, or invalid selector (the css parser drops it).
+fn parse_selector_list(sel: &str) -> Option<Vec<Selector>> {
     let sheet = starfish_css::parse_stylesheet(&format!("{sel}{{}}"));
     let rule = sheet.rules.into_iter().next()?;
     if rule.selectors.is_empty() {
@@ -16,6 +16,66 @@ pub(crate) fn parse_selector_list(sel: &str) -> Option<Vec<Selector>> {
     } else {
         Some(rule.selectors)
     }
+}
+
+/// E96-M2: the selector list for `querySelector*` / `matches` / `closest`, or
+/// a `SyntaxError` when it does not parse or names a pseudo-class CSS does not
+/// define (`:first`, `:visible`, …), so jQuery falls back to its own engine
+/// instead of trusting an empty result.
+pub(crate) fn selectors_or_throw(sel: &str) -> JsResult<Vec<Selector>> {
+    match parse_selector_list(sel) {
+        Some(list) if !has_non_css_pseudo(sel) => Ok(list),
+        _ => Err(JsNativeError::syntax()
+            .with_message(format!("'{sel}' is not a valid selector"))
+            .into()),
+    }
+}
+
+/// Every standard pseudo-class name (Selectors 4 and the HTML spec).
+const CSS_PSEUDO_CLASSES: &str = "active any-link autofill blank buffering checked closed \
+    current default defined dir disabled empty enabled first-child first-of-type focus \
+    focus-visible focus-within fullscreen future has host host-context hover in-range \
+    indeterminate invalid is lang last-child last-of-type link local-link modal muted not \
+    nth-child nth-col nth-last-child nth-last-col nth-last-of-type nth-of-type only-child \
+    only-of-type open optional out-of-range past paused picture-in-picture placeholder-shown \
+    playing popover-open read-only read-write required root scope seeking stalled state \
+    target target-within user-invalid user-valid valid visited volume-locked where";
+
+/// Whether `sel` has a single-colon pseudo-class outside strings / attribute
+/// brackets / escapes whose name is not a CSS one (vendor `-x-` names pass).
+fn has_non_css_pseudo(sel: &str) -> bool {
+    let b = sel.as_bytes();
+    let (mut i, mut quote, mut bracket) = (0, 0u8, false);
+    while i < b.len() {
+        let c = b[i];
+        i += 1;
+        match c {
+            b'\\' => i += 1,
+            _ if quote != 0 => quote = if c == quote { 0 } else { quote },
+            b'"' | b'\'' => quote = c,
+            b'[' => bracket = true,
+            b']' => bracket = false,
+            b':' if !bracket => {
+                if b.get(i) == Some(&b':') {
+                    i += 1; // pseudo-element: left to the css parser
+                    continue;
+                }
+                let start = i;
+                while i < b.len() && (b[i].is_ascii_alphanumeric() || b"-_".contains(&b[i])) {
+                    i += 1;
+                }
+                let name = sel[start..i].to_ascii_lowercase();
+                let css = CSS_PSEUDO_CLASSES
+                    .split_ascii_whitespace()
+                    .any(|n| n == name);
+                if !name.starts_with('-') && !css {
+                    return true;
+                }
+            }
+            _ => {}
+        }
+    }
+    false
 }
 
 /// Whether `element` (an Element node) matches `selector`. Delegates to the

@@ -7,7 +7,8 @@
 //! `responseText`/`status`.
 //!
 //! Deferred (M2 non-goals): the `async` flag is accepted and ignored (always
-//! synchronous); no events (`onreadystatechange`/`onload`/…), no intermediate
+//! synchronous); events are only the `onreadystatechange` / `onload` /
+//! `onerror` properties, run in a microtask (E96-M2); no intermediate
 //! `readyState` transitions (jumps to 4), no `responseType`/`response`/
 //! `responseXML`, no request body upload, no `setRequestHeader` effect, no
 //! `abort()`/`timeout`/`withCredentials`. A failed load is lenient: it sets a
@@ -15,6 +16,7 @@
 //! NOT throw.
 
 use boa_engine::class::{Class, ClassBuilder};
+use boa_engine::job::{Job, PromiseJob};
 use boa_engine::{Context, Finalize, JsData, JsNativeError, JsResult, JsString, JsValue, Trace};
 use starfish_net::LoadError;
 
@@ -57,6 +59,12 @@ impl Class for Xhr {
         method(class, "open", 2, open);
         method(class, "send", 1, send);
         method(class, "getResponseHeader", 1, get_response_header);
+        // E96-M2: what jQuery's xhr transport calls; headers / mime are ignored.
+        let noop: super::NativeFn = |_t, _a, _c| Ok(JsValue::undefined());
+        method(class, "setRequestHeader", 2, noop);
+        method(class, "overrideMimeType", 1, noop);
+        method(class, "abort", 0, noop);
+        method(class, "getAllResponseHeaders", 0, get_all_response_headers);
         accessor(class, "readyState", get_ready_state, None);
         accessor(class, "status", get_status, None);
         accessor(class, "statusText", get_status_text, None);
@@ -95,6 +103,12 @@ fn open(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue
 /// populate the response fields, set `readyState = 4`. `body` is ignored (M2).
 /// A failed load is lenient (status 0/404/HTTP, no throw).
 fn send(this: &JsValue, _args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    load(this, ctx)?;
+    queue_handlers(this, ctx); // E96-M2
+    Ok(JsValue::undefined())
+}
+
+fn load(this: &JsValue, ctx: &mut Context) -> JsResult<JsValue> {
     let raw_url = with_xhr(this, |xhr| xhr.url.clone())?;
 
     let (loader, base) = match loader_and_base(ctx) {
@@ -115,6 +129,40 @@ fn send(this: &JsValue, _args: &[JsValue], ctx: &mut Context) -> JsResult<JsValu
         Err(LoadError::NotFound(_)) => finish(this, 404, "Not Found", "", None),
         Err(_) => finish(this, 0, "", "", None),
     }
+}
+
+/// E96-M2: run the `onreadystatechange` then `onload` (`onerror` on a network
+/// error) handler properties in a microtask, so ones set before or right
+/// after `send()` see the finished response.
+/// shortcut: handler properties only (no `addEventListener` / progress
+/// events), add them when a page listens that way.
+fn queue_handlers(this: &JsValue, ctx: &mut Context) {
+    let Some(obj) = this.as_object() else { return };
+    let job = PromiseJob::new(move |ctx: &mut Context| {
+        let failed = with_xhr(&obj.clone().into(), |xhr| xhr.status == 0)?;
+        let last = if failed { "onerror" } else { "onload" };
+        for name in ["onreadystatechange", last] {
+            let f = obj.get(JsString::from(name), ctx)?;
+            if let Some(f) = f.as_callable() {
+                f.call(&obj.clone().into(), &[], ctx)?;
+            }
+        }
+        Ok(JsValue::undefined())
+    });
+    ctx.enqueue_job(Job::from(job));
+}
+
+/// E96-M2: `getAllResponseHeaders()` — the stored content type as a header
+/// line, else "".
+fn get_all_response_headers(
+    this: &JsValue,
+    _a: &[JsValue],
+    _ctx: &mut Context,
+) -> JsResult<JsValue> {
+    with_xhr(this, |xhr| match &xhr.content_type {
+        Some(ct) if !ct.is_empty() => JsString::from(format!("content-type: {ct}\r\n")).into(),
+        _ => JsString::from("").into(),
+    })
 }
 
 /// Write the response fields into the instance and set `readyState = 4`.

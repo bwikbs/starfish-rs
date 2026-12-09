@@ -1069,7 +1069,7 @@ impl Document {
             NodeKind::Comment(c) => self.create_comment(c),
             // E91-M5: keep the identifiers.
             NodeKind::Doctype(d) => self.push(NodeKind::Doctype(d.clone())),
-            NodeKind::Document => self.create_element("div"), // defensive; not reached
+            NodeKind::Document => self.push(NodeKind::Document), // E96-M2: a detached document
             // E33-M1: bare clone (deep shadow-clone of imports is a non-goal).
             NodeKind::ShadowRoot(m) => self.push(NodeKind::ShadowRoot(*m)),
             // E63-M2: clone as an empty fragment; children imported below.
