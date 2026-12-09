@@ -7,7 +7,7 @@ pub mod tokenizer;
 mod tree_builder;
 
 pub use starfish_dom::{Document, NodeId};
-pub use tree_builder::parse;
+pub use tree_builder::{parse, parse_in_mode};
 
 #[cfg(test)]
 mod tests {
@@ -809,5 +809,50 @@ mod e90_tests {
         let doc = parse(&format!("<!DOCTYPE html>{html}"));
         let table = first(&doc, "table");
         assert_eq!(doc.tag_name(doc.parent(table).unwrap()), Some("body"));
+    }
+}
+
+#[cfg(test)]
+mod e91_tests {
+    use super::*;
+    use starfish_dom::{DocumentMode, NodeKind};
+
+    /// E91-M5: the DOM doctype node carries the identifiers ("" when absent).
+    #[test]
+    fn doctype_node_identifiers() {
+        let ids = |html: &str| {
+            let doc = parse(html);
+            let dt = doc.children(doc.root())[0];
+            match doc.kind(dt) {
+                NodeKind::Doctype(d) => (d.public_id.clone(), d.system_id.clone()),
+                _ => panic!("no doctype"),
+            }
+        };
+        assert_eq!(
+            ids(
+                r#"<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">"#
+            ),
+            (
+                "-//W3C//DTD HTML 4.01 Transitional//EN".to_string(),
+                "http://www.w3.org/TR/html4/loose.dtd".to_string()
+            )
+        );
+        assert_eq!(ids("<!DOCTYPE html>"), (String::new(), String::new()));
+    }
+
+    /// E91-M5: `parse_in_mode` uses the given mode for a doctype-less string.
+    #[test]
+    fn parse_in_mode_sets_mode() {
+        let doc = parse_in_mode("<p>a<table></table>", DocumentMode::NoQuirks);
+        assert_eq!(doc.mode(), DocumentMode::NoQuirks);
+        let table = (0..doc.node_count())
+            .map(NodeId::from_index)
+            .find(|&n| doc.tag_name(n) == Some("table"))
+            .unwrap();
+        assert_eq!(doc.tag_name(doc.parent(table).unwrap()), Some("body"));
+        assert_eq!(
+            parse_in_mode("<p>", DocumentMode::Quirks).mode(),
+            DocumentMode::Quirks
+        );
     }
 }

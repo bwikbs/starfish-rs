@@ -26,6 +26,7 @@ pub(crate) fn collect_scripts(
     base: &Url,
     loader: &dyn ResourceLoader,
 ) -> (Vec<ScriptSource>, Vec<String>) {
+    let base = &document_base(doc, base); // E91-M5
     let mut out = Vec::new();
     let mut load_errors = Vec::new();
     let mut stack = vec![doc.root()];
@@ -54,6 +55,25 @@ pub(crate) fn collect_scripts(
         }
     }
     (out, load_errors)
+}
+
+/// E91-M5: the document base URL (HTML §2.4.1) — the first `<base href>` in
+/// tree order resolved against the document URL `url`, else `url` (as
+/// `starfish_paint`'s `document_base`). Script-side resolution uses it;
+/// `location` / `document.URL` keep `url`.
+// shortcut: computed once per script run — a `<base>` a script inserts or
+// changes is ignored; re-derive per resolution if a page relies on it.
+pub(crate) fn document_base(doc: &Document, url: &Url) -> Url {
+    let mut stack = vec![doc.root()];
+    while let Some(id) = stack.pop() {
+        if doc.tag_name(id) == Some("base") {
+            if let Some(h) = doc.get_attribute(id, "href") {
+                return url.join(h).unwrap_or_else(|_| url.clone());
+            }
+        }
+        stack.extend(doc.children(id).into_iter().rev());
+    }
+    url.clone()
 }
 
 /// Run a script iff its `type` is absent or a classic-script MIME type. A

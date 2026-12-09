@@ -5067,3 +5067,91 @@ el.remove();\
     }
 
 }
+
+#[cfg(test)]
+mod e91_tests {
+    use super::*;
+    use starfish_net::RouterLoader;
+
+    /// Console lines of `html` run at `url` (no script errors).
+    fn lines_at(html: &str, url: &Url) -> Vec<String> {
+        let mut doc = starfish_html::parse(html);
+        let out = run_scripts(
+            &mut doc,
+            url,
+            &RouterLoader::new(),
+            Rc::new(Vec::new()),
+            800.0,
+        );
+        assert!(out.errors.is_empty(), "script errors: {:?}", out.errors);
+        out.console.iter().map(|m| m.text.clone()).collect()
+    }
+
+    fn lines(html: &str) -> Vec<String> {
+        lines_at(html, &Url::parse("file:///x/index.html").unwrap())
+    }
+
+    /// E91-M5: `compatMode` follows the document mode.
+    #[test]
+    fn compat_mode() {
+        let js = "<script>console.log(document.compatMode)</script>";
+        assert_eq!(lines(js), ["BackCompat"], "no doctype");
+        assert_eq!(lines(&format!("<!DOCTYPE html>{js}")), ["CSS1Compat"]);
+        let limited = r#"<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "x">"#;
+        assert_eq!(
+            lines(&format!("{limited}{js}")),
+            ["CSS1Compat"],
+            "limited quirks"
+        );
+    }
+
+    /// E91-M5: `document.doctype` carries the tokenizer's identifiers.
+    #[test]
+    fn doctype_identifiers() {
+        let js = "<script>var d=document.doctype;\
+                  console.log(d.nodeType, d.name, JSON.stringify(d.publicId), JSON.stringify(d.systemId))</script>";
+        let t401 = r#"<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">"#;
+        assert_eq!(
+            lines(&format!("{t401}{js}")),
+            [
+                r#"10 html "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd""#
+            ]
+        );
+        assert_eq!(lines(&format!("<!DOCTYPE html>{js}")), [r#"10 html "" """#]);
+        assert_eq!(
+            lines("<script>console.log(document.doctype)</script>"),
+            ["null"]
+        );
+    }
+
+    /// E91-M5: `innerHTML` / `insertAdjacentHTML` parse in the owner
+    /// document's mode: no-quirks `<p><table>` closes the p, quirks keeps it.
+    #[test]
+    fn fragment_parsing_follows_document_mode() {
+        let js = "<div id=d></div><div id=e></div><script>\
+                  var d=document.getElementById('d'); d.innerHTML='<p>a<table></table>';\
+                  console.log(d.children.length, d.querySelector('table').parentNode.tagName);\
+                  var e=document.getElementById('e'); e.insertAdjacentHTML('beforeend','<p>a<table></table>');\
+                  console.log(e.children.length)</script>";
+        assert_eq!(lines(&format!("<!DOCTYPE html>{js}")), ["2 DIV", "2"]);
+        assert_eq!(lines(js), ["1 P", "1"], "quirks");
+    }
+
+    /// E91-M5: `<script src>`, `fetch` and XHR resolve against `<base href>`;
+    /// `location` / `document.URL` stay the document URL.
+    #[test]
+    fn base_href_resolves_script_side_urls() {
+        let dir = std::env::temp_dir().join(format!("starfish-e91m5-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("sub")).unwrap();
+        std::fs::write(dir.join("sub/a.js"), "console.log('a.js');").unwrap();
+        std::fs::write(dir.join("sub/d.txt"), "data").unwrap();
+        let url = starfish_net::file_url_from_path(&dir.join("index.html")).unwrap();
+        let html = "<base href='sub/'><script src='a.js'></script><script>\
+                    var x=new XMLHttpRequest(); x.open('GET','d.txt'); x.send(); console.log('xhr', x.responseText);\
+                    console.log(location.href.endsWith('/index.html'), document.URL.endsWith('/index.html'));\
+                    fetch('d.txt').then(r=>r.text()).then(t=>console.log('fetch', t));</script>";
+        let got = lines_at(html, &url);
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(got, ["a.js", "xhr data", "true true", "fetch data"]);
+    }
+}

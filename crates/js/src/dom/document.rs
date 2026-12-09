@@ -5,7 +5,7 @@
 
 use boa_engine::class::ClassBuilder;
 use boa_engine::{Context, JsResult, JsString, JsValue};
-use starfish_dom::{Document, NodeId};
+use starfish_dom::{Doctype, Document, DocumentMode, NodeId, NodeKind};
 
 use super::node::{arg_str, nodes_to_array, text_content};
 use super::select::{matches_selector, parse_selector_list};
@@ -38,6 +38,51 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
     method(class, "hasFocus", 0, |_t, _a, _ctx| Ok(true.into())); // E81-M2
     accessor(class, "location", get_location, Some(set_location)); // E81-M2
     accessor(class, "cookie", get_cookie, Some(set_cookie)); // E86-M3
+    accessor(class, "compatMode", get_compat_mode, None); // E91-M5
+    accessor(class, "doctype", get_doctype, None); // E91-M5
+    accessor(class, "publicId", get_public_id, None); // E91-M5
+    accessor(class, "systemId", get_system_id, None); // E91-M5
+}
+
+/// E91-M5: `document.compatMode` — "BackCompat" in quirks mode, else
+/// "CSS1Compat" (limited-quirks included).
+fn get_compat_mode(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let quirks = NodeHandle::from_this(this)?.shared.borrow().mode() == DocumentMode::Quirks;
+    Ok(js_str(if quirks { "BackCompat" } else { "CSS1Compat" }))
+}
+
+/// E91-M5: `document.doctype` — the doctype child of the document, else null.
+fn get_doctype(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let dt = {
+        let doc = h.shared.borrow();
+        doc.children(h.id)
+            .into_iter()
+            .find(|&n| matches!(doc.kind(n), NodeKind::Doctype(_)))
+    };
+    wrap_opt(dt, ctx)
+}
+
+fn get_public_id(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    doctype_field(this, |d| &d.public_id)
+}
+
+fn get_system_id(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    doctype_field(this, |d| &d.system_id)
+}
+
+/// E91-M5: a doctype node's identifier; `undefined` on other nodes.
+fn doctype_field(this: &JsValue, f: fn(&Doctype) -> &String) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let doc = h.shared.borrow();
+    Ok(match doc.kind(h.id) {
+        NodeKind::Doctype(d) => js_str(f(d)),
+        _ => JsValue::undefined(),
+    })
+}
+
+fn js_str(s: &str) -> JsValue {
+    JsString::from(s).into()
 }
 
 /// E86-M3: `document.cookie` — the loader's cookies for the document URL ("" with

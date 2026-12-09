@@ -355,6 +355,11 @@ fn set_type(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsV
 }
 
 fn get_name(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    // E91-M5: `doctype.name`.
+    let h = NodeHandle::from_this(this)?;
+    if let NodeKind::Doctype(d) = h.shared.borrow().kind(h.id) {
+        return Ok(JsString::from(d.name.as_str()).into());
+    }
     form_str(this, CONTROLS, "name")
 }
 
@@ -1135,12 +1140,13 @@ fn find_body(doc: &Document) -> Option<NodeId> {
 }
 
 /// Parse `html` as a throwaway document and return its `<body>`'s child ids.
-fn parse_fragment(html: &str) -> (Document, Vec<NodeId>) {
+// E91-M5: in the owner document's `mode` (a no-quirks `<p><table>` closes the p).
+fn parse_fragment(html: &str, mode: starfish_dom::DocumentMode) -> (Document, Vec<NodeId>) {
     // Parsed in body context: a leading `<style>` / `<link>` / `<meta>` would
     // otherwise land in the fragment document's head and be lost.
     // shortcut: always the body context, not the target element's (a `<tr>`
     // string into a `<tbody>` loses its table structure).
-    let frag = starfish_html::parse(&format!("<body>{html}"));
+    let frag = starfish_html::parse_in_mode(&format!("<body>{html}"), mode);
     let roots = find_body(&frag)
         .map(|b| frag.children(b))
         .unwrap_or_default();
@@ -1162,7 +1168,7 @@ fn get_outer_html(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResul
 fn set_inner_html(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let html = arg_str(args, 0, ctx)?;
-    let (frag, roots) = parse_fragment(&html);
+    let (frag, roots) = parse_fragment(&html, h.shared.borrow().mode());
 
     let (removed, added) = {
         let mut doc = h.shared.borrow_mut();
@@ -1187,7 +1193,7 @@ fn insert_adjacent_html(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> 
     let h = NodeHandle::from_this(this)?;
     let pos = arg_str(args, 0, ctx)?.to_ascii_lowercase();
     let html = arg_str(args, 1, ctx)?;
-    let (frag, roots) = parse_fragment(&html);
+    let (frag, roots) = parse_fragment(&html, h.shared.borrow().mode());
 
     // (target_parent, added ids) so we can record one childList mutation.
     let inserted: Option<(NodeId, Vec<NodeId>)> = {

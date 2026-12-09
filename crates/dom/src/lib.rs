@@ -70,6 +70,9 @@ pub enum ShadowMode {
 #[derive(Debug, Clone)]
 pub struct Doctype {
     pub name: String,
+    /// E91-M5: the doctype's public / system identifiers ("" when absent).
+    pub public_id: String,
+    pub system_id: String,
 }
 
 #[derive(Debug, Clone)]
@@ -448,6 +451,8 @@ impl Document {
     pub fn create_doctype(&mut self, name: &str) -> NodeId {
         self.push(NodeKind::Doctype(Doctype {
             name: name.to_ascii_lowercase(),
+            public_id: String::new(),
+            system_id: String::new(),
         }))
     }
 
@@ -1062,7 +1067,8 @@ impl Document {
             }
             NodeKind::Text(t) => self.create_text(t),
             NodeKind::Comment(c) => self.create_comment(c),
-            NodeKind::Doctype(d) => self.create_doctype(&d.name),
+            // E91-M5: keep the identifiers.
+            NodeKind::Doctype(d) => self.push(NodeKind::Doctype(d.clone())),
             NodeKind::Document => self.create_element("div"), // defensive; not reached
             // E33-M1: bare clone (deep shadow-clone of imports is a non-goal).
             NodeKind::ShadowRoot(m) => self.push(NodeKind::ShadowRoot(*m)),
@@ -1093,7 +1099,8 @@ impl Document {
             }
             NodeKind::Text(t) => self.create_text(&t),
             NodeKind::Comment(c) => self.create_comment(&c),
-            NodeKind::Doctype(d) => self.create_doctype(&d.name),
+            // E91-M5: keep the identifiers.
+            NodeKind::Doctype(d) => self.push(NodeKind::Doctype(d)),
             NodeKind::Document => self.create_element("div"), // not reached
             // E33-M1: bare clone (deep shadow-clone is a non-goal).
             NodeKind::ShadowRoot(m) => self.push(NodeKind::ShadowRoot(m)),

@@ -373,7 +373,7 @@ pub(crate) fn install(
         listeners: boa_gc::GcRefCell::new(HashMap::new()),
         timers: boa_gc::GcRefCell::new(timer::TimerQueue::default()),
         author_sheets: sheets,
-        base: base.clone(),
+        base: crate::collect::document_base(&shared.borrow(), base), // E91-M5
         // The `&dyn ResourceLoader` borrow becomes a raw pointer with its borrow
         // lifetime erased to `'static`. Newer rustc forbids extending a trait-
         // object pointer's lifetime via a plain `as` cast, so we transmute the

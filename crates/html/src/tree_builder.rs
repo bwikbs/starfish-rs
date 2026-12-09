@@ -143,6 +143,8 @@ struct TreeBuilder {
     open: Vec<NodeId>,
     mode: Mode,
     head: Option<NodeId>,
+    /// E91-M5: the document mode when there is no doctype.
+    no_doctype_mode: DocumentMode,
 }
 
 impl TreeBuilder {
@@ -152,6 +154,7 @@ impl TreeBuilder {
             open: Vec::new(),
             mode: Mode::Initial,
             head: None,
+            no_doctype_mode: DocumentMode::Quirks,
         }
     }
 
@@ -271,6 +274,11 @@ impl TreeBuilder {
                 let root = self.doc.root();
                 let dt = self.doc.create_doctype(&name);
                 self.doc.append_child(root, dt);
+                // E91-M5: carry the identifiers onto the DOM node.
+                if let starfish_dom::NodeKind::Doctype(d) = &mut self.doc.node_mut(dt).kind {
+                    d.public_id = public_id.clone().unwrap_or_default();
+                    d.system_id = system_id.clone().unwrap_or_default();
+                }
                 let mode = doctype_mode(
                     &name,
                     public_id.as_deref(),
@@ -286,8 +294,9 @@ impl TreeBuilder {
             }
             Token::Character(c) if c.is_ascii_whitespace() => {}
             other => {
-                // E90-M5: no doctype → quirks mode.
-                self.doc.set_mode(DocumentMode::Quirks);
+                // E90-M5: no doctype → quirks mode (E91-M5: or the mode
+                // `parse_in_mode` was given).
+                self.doc.set_mode(self.no_doctype_mode);
                 self.mode = Mode::BeforeHtml;
                 self.process(other);
             }
@@ -663,6 +672,16 @@ impl TreeBuilder {
 /// Parse an HTML document string into a DOM `Document`. Infallible/lenient.
 pub fn parse(html: &str) -> Document {
     let mut doc = TreeBuilder::new().build(html);
+    attach_declarative_shadow_roots(&mut doc);
+    doc
+}
+
+/// E91-M5: parse a doctype-less string in document mode `mode` — fragment
+/// parsing (`innerHTML` etc.) follows the owner document's mode.
+pub fn parse_in_mode(html: &str, mode: DocumentMode) -> Document {
+    let mut tb = TreeBuilder::new();
+    tb.no_doctype_mode = mode;
+    let mut doc = tb.build(html);
     attach_declarative_shadow_roots(&mut doc);
     doc
 }
