@@ -1,4 +1,5 @@
-//! `wpt serve` for the length of a run (E97-M1): started in a WPT checkout,
+//! `wpt serve` for the length of a run (E97-M1): started in a WPT checkout
+//! (its `tools.serve` directly — the `./wpt` launcher wants a pip-enabled venv),
 //! healthy once `http://web-platform.test:8000/` answers, killed (its whole
 //! process group — it forks one server per port) when dropped.
 
@@ -6,6 +7,12 @@ use std::net::TcpStream;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
+
+/// `wpt serve` without the `./wpt` launcher: run from the checkout, with its
+/// vendored third-party packages on the path.
+const SERVE: &str = "import os, sys; sys.path.insert(0, os.getcwd()); \
+                     from tools import localpaths; from tools.serve import serve; \
+                     sys.exit(serve.main())";
 
 /// How long `wpt serve` may take to come up (it builds its MANIFEST-free
 /// routes and forks per-port servers; slow on a loaded machine).
@@ -21,21 +28,35 @@ pub struct WptServer {
 impl WptServer {
     /// Start `python3 wpt serve` in `wpt_dir`. Each `(url_path, contents)` of
     /// `aliases` replaces that file of the checkout (e.g. our own
-    /// `/resources/testharnessreport.js`, through `--alias_file`).
-    pub fn start(wpt_dir: &Path, aliases: &[(&str, &str)]) -> Result<Self, String> {
-        if !wpt_dir.join("wpt").is_file() {
+    /// `/resources/testharnessreport.js`, through `--alias_file`). A non-zero
+    /// `port_offset` moves every fixed port by it (`--config`), so the server
+    /// can run beside another `wpt serve` on a shared machine.
+    pub fn start(
+        wpt_dir: &Path,
+        aliases: &[(&str, &str)],
+        port_offset: u16,
+    ) -> Result<Self, String> {
+        let http = 8000 + port_offset;
+        if !wpt_dir.join("tools/serve/serve.py").is_file() {
             return Err(format!(
                 "no WPT checkout at {} (run tools/wpt/fetch.sh or pass --wpt-dir / WPT_DIR)",
                 wpt_dir.display()
             ));
         }
-        if port_open(8000) {
-            return Err("port 8000 is in use: stop the other server or pass --no-serve".into());
+        if port_open(http) {
+            return Err(format!(
+                "port {http} is in use: stop the other server, pass --port-offset N or --no-serve"
+            ));
         }
         let dir = std::env::temp_dir().join(format!("starfish-wpt-{}", std::process::id()));
         std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
         let mut cmd = Command::new("python3");
-        cmd.arg("wpt").arg("serve");
+        cmd.arg("-c").arg(SERVE);
+        if port_offset != 0 {
+            let file = dir.join("ports.json");
+            std::fs::write(&file, ports_config(port_offset)).map_err(|e| e.to_string())?;
+            cmd.arg("--config").arg(file);
+        }
         if !aliases.is_empty() {
             let mut lines = String::new();
             for (i, (url_path, contents)) in aliases.iter().enumerate() {
@@ -67,27 +88,23 @@ impl WptServer {
         let start = Instant::now();
         loop {
             if let Ok(Some(st)) = server.child.try_wait() {
-                return Err(format!(
-                    "wpt serve exited ({st}); log: {}",
-                    server.log().display()
-                ));
+                return Err(format!("wpt serve exited ({st}):\n{}", server.log_tail()));
             }
-            if port_open(8000) {
+            if port_open(http) {
                 return Ok(server);
             }
             if start.elapsed() > STARTUP {
-                return Err(format!(
-                    "wpt serve did not come up; log: {}",
-                    server.log().display()
-                ));
+                return Err(format!("wpt serve did not come up:\n{}", server.log_tail()));
             }
             std::thread::sleep(Duration::from_millis(200));
         }
     }
 
-    /// The server's log file.
-    pub fn log(&self) -> PathBuf {
-        self.dir.join("serve.log")
+    /// The last lines of the server's log (it is removed with the server).
+    fn log_tail(&self) -> String {
+        let log = std::fs::read_to_string(self.dir.join("serve.log")).unwrap_or_default();
+        let lines: Vec<&str> = log.lines().collect();
+        lines[lines.len().saturating_sub(15)..].join("\n")
     }
 }
 
@@ -96,9 +113,42 @@ impl Drop for WptServer {
         // The whole group: `wpt serve` leaves its per-port servers running if
         // only the parent dies.
         let pgid = format!("-{}", self.child.id());
-        let _ = Command::new("kill").args(["-TERM", "--", &pgid]).status();
+        let _ = Command::new("kill")
+            .args(["-TERM", "--", &pgid])
+            .stderr(Stdio::null())
+            .status();
         let _ = self.child.wait();
         let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+/// E97: `wpt serve`'s default fixed ports, moved by `offset` (the `auto`
+/// ones are picked free by the server). Keep in step with `shift_port`.
+fn ports_config(offset: u16) -> String {
+    let p = |port: u16| port + offset;
+    format!(
+        r#"{{"ports": {{"http": [{}, "auto"], "http-local": ["auto"], "http-public": ["auto"],
+ "https": [{}, {}], "https-local": ["auto"], "https-public": ["auto"], "ws": ["auto"],
+ "wss": ["auto"], "webtransport-h3": ["auto"], "dns": [{}], "h2": [{}]}}}}"#,
+        p(8000),
+        p(8443),
+        p(8444),
+        p(8053),
+        p(9000)
+    )
+}
+
+/// A test URL (`…:8000/…`, `:8443`, `:8444`, `:9000`) for a server whose
+/// fixed ports are moved by `offset`.
+pub fn shift_port(url: &str, offset: u16) -> String {
+    match starfish_net::Url::parse(url) {
+        Ok(mut u) if offset != 0 => {
+            if let Some(port @ (8000 | 8443 | 8444 | 9000)) = u.port() {
+                let _ = u.set_port(Some(port + offset));
+            }
+            u.to_string()
+        }
+        _ => url.to_string(),
     }
 }
 

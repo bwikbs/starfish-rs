@@ -23,7 +23,7 @@ use serde_json::{json, Value};
 
 pub const USAGE: &str =
     "usage: starfish wpt run <list.res> [--kind testharness|reftest|crashtest] \
-     [--out results.json] [--jobs N] [--timeout S] [--wpt-dir DIR] [--no-serve]\n\
+     [--out results.json] [--jobs N] [--timeout S] [--wpt-dir DIR] [--no-serve] [--port-offset N]\n\
      \x20      starfish wpt report <results.json|dir>... [--baseline <results.json|dir>]\n\
      \n\
      run     runs every URL of a WPT list (`#` lines are skipped) and writes the\n\
@@ -296,6 +296,7 @@ pub fn run(args: Vec<String>) -> Result<(), String> {
 fn run_list(args: Vec<String>) -> Result<(), String> {
     let (mut list, mut kind, mut out, mut wpt_dir) = (None, None, None, None);
     let (mut jobs, mut timeout, mut serve) = (4usize, Duration::from_secs(20), true);
+    let mut port_offset = 0u16;
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
         let mut value = |name: &str| it.next().ok_or_else(|| format!("{name} needs a value"));
@@ -312,6 +313,11 @@ fn run_list(args: Vec<String>) -> Result<(), String> {
             }
             "--wpt-dir" => wpt_dir = Some(PathBuf::from(value("--wpt-dir")?)),
             "--no-serve" => serve = false,
+            "--port-offset" => {
+                port_offset = value("--port-offset")?
+                    .parse()
+                    .map_err(|_| "bad --port-offset")?
+            }
             "--help" | "-h" => {
                 println!("{USAGE}");
                 return Ok(());
@@ -338,16 +344,26 @@ fn run_list(args: Vec<String>) -> Result<(), String> {
         let dir = wpt_dir
             .or_else(|| std::env::var_os("WPT_DIR").map(PathBuf::from))
             .unwrap_or_else(|| PathBuf::from("target/wpt"));
-        Some(serve::WptServer::start(&dir, &harness::aliases())?)
+        Some(serve::WptServer::start(
+            &dir,
+            &harness::aliases(),
+            port_offset,
+        )?)
     } else {
         None
     };
 
     let opts = RunOptions { timeout };
-    let results = run_parallel(&urls, jobs.max(1), |url| match kind {
-        WptKind::Testharness => harness::run_one(url, &opts),
-        WptKind::Reftest => reftest::run_one(url, &opts),
-        WptKind::Crashtest => crashtest::run_one(url, &opts),
+    let results = run_parallel(&urls, jobs.max(1), |url| {
+        // Run against the moved ports; record the list's URL.
+        let at = serve::shift_port(url, port_offset);
+        let mut r = match kind {
+            WptKind::Testharness => harness::run_one(&at, &opts),
+            WptKind::Reftest => reftest::run_one(&at, &opts),
+            WptKind::Crashtest => crashtest::run_one(&at, &opts),
+        };
+        r.url = url.to_string();
+        r
     });
     write_results(&out, &results)?;
     let pass = results
@@ -469,6 +485,28 @@ mod e97_tests {
         assert!(r.timed_out && r.status.is_none() && r.ms < 4000);
         let r = sh("kill -SEGV $$", 5000);
         assert!(!r.timed_out && r.status.is_none());
+    }
+
+    #[test]
+    fn port_offset_moves_fixed_ports_only() {
+        let s = |u: &str| serve::shift_port(u, 100);
+        assert_eq!(
+            s("http://web-platform.test:8000/a.html?x#y"),
+            "http://web-platform.test:8100/a.html?x#y"
+        );
+        assert_eq!(
+            s("https://www.web-platform.test:8443/b"),
+            "https://www.web-platform.test:8543/b"
+        );
+        assert_eq!(
+            s("https://web-platform.test:9000/c"),
+            "https://web-platform.test:9100/c"
+        );
+        assert_eq!(s("http://example.com:8080/d"), "http://example.com:8080/d");
+        assert_eq!(
+            serve::shift_port("http://web-platform.test:8000/a", 0),
+            "http://web-platform.test:8000/a"
+        );
     }
 
     #[test]
