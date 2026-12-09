@@ -16,8 +16,8 @@ use starfish_style::{
 
 use crate::display::{
     align, bg_tile_size, tile_starts, GradKind, GradUnits, MaskBox, MaskGeometryBox, MaskImage,
-    MaskMode, MaskSpec, PaintCmd,
-    SvgFillRule, SvgGeom, SvgGradient, SvgLineCap, SvgLineJoin, SvgPaint, SvgStrokeStyle, TextClipGlyph,
+    MaskMode, MaskSpec, PaintCmd, Radii, SvgFillRule, SvgGeom, SvgGradient, SvgLineCap,
+    SvgLineJoin, SvgPaint, SvgStrokeStyle, TextClipGlyph,
 };
 use crate::font::{FontDb, GlyphBitmap};
 use crate::image_store::ImageStore;
@@ -418,7 +418,7 @@ enum LayerPop {
     /// An isolated `background-blend-mode` group (E21-M2): composited source-over.
     BgGroup,
     /// Composite clipped to this padding-box rect + corner radii (E13-M4).
-    Clip(Rect, [f32; 4]),
+    Clip(Rect, Radii),
     /// Composite clipped to a `clip-path` shape against its border box (E32-M1).
     ClipPath(ClipShape, Rect),
     /// E38-M3: composite clipped to the UNION of SVG `<clipPath>` child shapes,
@@ -574,8 +574,8 @@ fn draw_into(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb, images: &Image
     }
 }
 
-fn radius_is_zero(r: &[f32; 4]) -> bool {
-    r.iter().all(|v| *v <= 0.0)
+fn radius_is_zero(r: &Radii) -> bool {
+    r.is_zero()
 }
 
 /// Map a CSS [`BlendMode`] to a tiny-skia blend mode (E21-M2). `Normal` →
@@ -608,7 +608,7 @@ fn fill_rect_rounded(
     pixmap: &mut Pixmap,
     rect: &Rect,
     color: Rgba,
-    radius: &[f32; 4],
+    radius: &Radii,
     blend: BlendMode,
 ) {
     if radius_is_zero(radius) {
@@ -637,9 +637,9 @@ fn fill_rect_rounded(
 fn fill_ring(
     pixmap: &mut Pixmap,
     outer: &Rect,
-    outer_radius: &[f32; 4],
+    outer_radius: &Radii,
     inner: &Rect,
-    inner_radius: &[f32; 4],
+    inner_radius: &Radii,
     color: Rgba,
 ) {
     let Some(mut pb) = rounded_rect_pathbuilder(outer, outer_radius) else {
@@ -771,7 +771,7 @@ fn fill_gradient(
     pixmap: &mut Pixmap,
     rect: &Rect,
     gradient: &LinearGradient,
-    radius: &[f32; 4],
+    radius: &Radii,
     blend: BlendMode,
 ) {
     let Some(shader) = gradient_shader(gradient, rect) else {
@@ -834,7 +834,7 @@ fn fill_radial(
     pixmap: &mut Pixmap,
     rect: &Rect,
     gradient: &RadialGradient,
-    radius: &[f32; 4],
+    radius: &Radii,
     blend: BlendMode,
 ) {
     let (w, h) = (rect.width, rect.height);
@@ -889,7 +889,7 @@ fn fill_conic(
     pixmap: &mut Pixmap,
     rect: &Rect,
     gradient: &ConicGradient,
-    radius: &[f32; 4],
+    radius: &Radii,
     blend: BlendMode,
 ) {
     let (w, h) = (rect.width, rect.height);
@@ -1242,13 +1242,13 @@ fn resolve_stops(stops: &[starfish_style::GradientStop], extent: f32) -> Vec<SkS
 
 /// Build a rounded-rect path with circular corner arcs (cubic Béziers, κ≈0.5523).
 /// Radii are clamped so opposite radii on a side don't exceed it. (E2-M5 §2.4)
-fn rounded_rect_path(rect: &Rect, radius: &[f32; 4]) -> Option<tiny_skia::Path> {
+fn rounded_rect_path(rect: &Rect, radius: &Radii) -> Option<tiny_skia::Path> {
     rounded_rect_pathbuilder(rect, radius)?.finish()
 }
 
 /// Like `rounded_rect_path` but returns the open `PathBuilder` so a second
 /// subpath (e.g. a ring's inner hole) can be appended before finishing.
-fn rounded_rect_pathbuilder(rect: &Rect, radius: &[f32; 4]) -> Option<PathBuilder> {
+fn rounded_rect_pathbuilder(rect: &Rect, radius: &Radii) -> Option<PathBuilder> {
     if rect.width <= 0.0 || rect.height <= 0.0 {
         return None;
     }
@@ -1257,15 +1257,29 @@ fn rounded_rect_pathbuilder(rect: &Rect, radius: &[f32; 4]) -> Option<PathBuilde
     Some(pb)
 }
 
-/// Append a closed rounded-rect subpath (circular corner arcs, κ≈0.5523) to
-/// `pb`. Radii are clamped so opposite radii on a side don't exceed it.
-fn append_rounded_rect(pb: &mut PathBuilder, rect: &Rect, radius: &[f32; 4]) {
+/// Append a closed rounded-rect subpath (corner arcs as cubics, κ≈0.5523) to
+/// `pb`. Circular radii are clamped to half the shorter side (as before E96);
+/// E96-M5: elliptical ones are scaled down together until adjacent radii fit
+/// each side (CSS Backgrounds §5.5), and a corner with a zero radius is square.
+fn append_rounded_rect(pb: &mut PathBuilder, rect: &Rect, radius: &Radii) {
     let (x, y, w, h) = (rect.x, rect.y, rect.width, rect.height);
-    let m = (w.min(h)) / 2.0;
-    let tl = radius[0].clamp(0.0, m);
-    let tr = radius[1].clamp(0.0, m);
-    let br = radius[2].clamp(0.0, m);
-    let bl = radius[3].clamp(0.0, m);
+    let (rx, ry) = if radius.x == radius.y {
+        let m = (w.min(h)) / 2.0;
+        let r = radius.x.map(|v| v.clamp(0.0, m));
+        (r, r)
+    } else {
+        let square = |i: usize| radius.x[i] <= 0.0 || radius.y[i] <= 0.0;
+        let rx: [f32; 4] = std::array::from_fn(|i| if square(i) { 0.0 } else { radius.x[i] });
+        let ry: [f32; 4] = std::array::from_fn(|i| if square(i) { 0.0 } else { radius.y[i] });
+        let fit = |len: f32, a: f32, b: f32| if a + b > len { len / (a + b) } else { 1.0 };
+        let f = fit(w, rx[0], rx[1])
+            .min(fit(w, rx[3], rx[2]))
+            .min(fit(h, ry[0], ry[3]))
+            .min(fit(h, ry[1], ry[2]));
+        (rx.map(|v| v * f), ry.map(|v| v * f))
+    };
+    let [tl, tr, br, bl] = rx;
+    let [tl_y, tr_y, br_y, bl_y] = ry;
     const K: f32 = 0.552_284_8;
     pb.move_to(x + tl, y);
     pb.line_to(x + w - tr, y); // top edge
@@ -1273,14 +1287,14 @@ fn append_rounded_rect(pb: &mut PathBuilder, rect: &Rect, radius: &[f32; 4]) {
         x + w - tr + tr * K,
         y,
         x + w,
-        y + tr - tr * K,
+        y + tr_y - tr_y * K,
         x + w,
-        y + tr,
+        y + tr_y,
     ); // TR
-    pb.line_to(x + w, y + h - br); // right edge
+    pb.line_to(x + w, y + h - br_y); // right edge
     pb.cubic_to(
         x + w,
-        y + h - br + br * K,
+        y + h - br_y + br_y * K,
         x + w - br + br * K,
         y + h,
         x + w - br,
@@ -1291,12 +1305,12 @@ fn append_rounded_rect(pb: &mut PathBuilder, rect: &Rect, radius: &[f32; 4]) {
         x + bl - bl * K,
         y + h,
         x,
-        y + h - bl + bl * K,
+        y + h - bl_y + bl_y * K,
         x,
-        y + h - bl,
+        y + h - bl_y,
     ); // BL
-    pb.line_to(x, y + tl); // left edge
-    pb.cubic_to(x, y + tl - tl * K, x + tl - tl * K, y, x + tl, y); // TL
+    pb.line_to(x, y + tl_y); // left edge
+    pb.cubic_to(x, y + tl_y - tl_y * K, x + tl - tl * K, y, x + tl, y); // TL
     pb.close();
 }
 
@@ -1470,7 +1484,7 @@ fn svg_path(geom: &SvgGeom) -> Option<tiny_skia::Path> {
                 // rx/ry rounded rect: the circular-corner helper approximates
                 // asymmetric radii with a single corner radius (E9-M1 §5.5 note).
                 let r = rx.max(ry);
-                append_rounded_rect(&mut pb, &rect, &[r; 4]);
+                append_rounded_rect(&mut pb, &rect, &[r; 4].into());
             }
         }
         &SvgGeom::Ellipse { cx, cy, rx, ry } => {
@@ -1501,7 +1515,7 @@ fn svg_path(geom: &SvgGeom) -> Option<tiny_skia::Path> {
 fn draw_box_shadow(
     pixmap: &mut Pixmap,
     rect: &Rect,
-    radius: &[f32; 4],
+    radius: &Radii,
     color: Rgba,
     blur: f32,
     spread: f32,
@@ -1510,7 +1524,8 @@ fn draw_box_shadow(
     if color.a == 0 {
         return PX_EMPTY;
     }
-    // Shadow rect: grow by spread on all sides, offset; corner radii += spread.
+    // Shadow rect: grow by spread on all sides, offset; corner radii += spread
+    // (E96-M5: a square corner stays square, CSS Backgrounds §7.1).
     let sr = Rect {
         x: rect.x - spread + offset.0,
         y: rect.y - spread + offset.1,
@@ -1520,12 +1535,16 @@ fn draw_box_shadow(
     if sr.width <= 0.0 || sr.height <= 0.0 {
         return PX_EMPTY;
     }
-    let srad = [
-        (radius[0] + spread).max(0.0),
-        (radius[1] + spread).max(0.0),
-        (radius[2] + spread).max(0.0),
-        (radius[3] + spread).max(0.0),
-    ];
+    let grow = |r: [f32; 4]| -> [f32; 4] {
+        std::array::from_fn(|i| match radius.x[i] > 0.0 && radius.y[i] > 0.0 {
+            true => (r[i] + spread).max(0.0),
+            false => 0.0,
+        })
+    };
+    let srad = Radii {
+        x: grow(radius.x),
+        y: grow(radius.y),
+    };
     let Some(path) = rounded_rect_path(&sr, &srad) else {
         return PX_EMPTY;
     };
@@ -1566,7 +1585,7 @@ fn shadow_blur_r(pixmap: &Pixmap, blur: f32) -> i32 {
 fn draw_inset_shadow(
     pixmap: &mut Pixmap,
     rect: &Rect,
-    radius: &[f32; 4],
+    radius: &Radii,
     color: Rgba,
     blur: f32,
     spread: f32,
@@ -1618,7 +1637,7 @@ fn draw_inset_shadow(
 /// shortcut: anti-aliased border-box edge pixels keep the full shadow (a faint
 /// fringe under a translucent box's rounded / fractional edge); scale by
 /// `255 - coverage` there if that fringe ever shows.
-fn clip_out_border_box(mask: &mut Mask, m: Px, rect: &Rect, radius: &[f32; 4]) {
+fn clip_out_border_box(mask: &mut Mask, m: Px, rect: &Rect, radius: &Radii) {
     let mw = mask.width() as usize;
     if radius_is_zero(radius) {
         // Sharp box: the fully covered pixels are its inner whole-pixel rect.
@@ -2455,7 +2474,7 @@ fn composite_clip_layer(
     dst: &mut Pixmap,
     layer: &Pixmap,
     rect: &Rect,
-    radius: &[f32; 4],
+    radius: &Radii,
     d: Px,
     slot: &mut Option<Mask>,
 ) -> Px {
@@ -3837,7 +3856,7 @@ mod tests {
                 b: 0,
                 a: 255,
             },
-            radius: [0.0; 4],
+            radius: [0.0; 4].into(),
             blend: BlendMode::Normal,
         }];
         let pm = rasterize(&cmds, 4, 4, &fonts, &empty_store());
@@ -3863,7 +3882,7 @@ mod tests {
                 b: 0,
                 a: 255,
             },
-            radius: [40.0; 4],
+            radius: [40.0; 4].into(),
             blend: BlendMode::Normal,
         }];
         let pm = rasterize(&cmds, 100, 100, &fonts, &empty_store());
@@ -3915,7 +3934,7 @@ mod tests {
             PaintCmd::FillRect {
                 rect,
                 color,
-                radius: [0.0; 4],
+                radius: [0.0; 4].into(),
                 blend: BlendMode::Normal,
             },
             PaintCmd::PopLayer,
@@ -4052,7 +4071,7 @@ mod tests {
             PaintCmd::FillRect {
                 rect,
                 color: red(),
-                radius: [0.0; 4],
+                radius: [0.0; 4].into(),
                 blend: BlendMode::Normal,
             },
             PaintCmd::PopLayer,
@@ -4079,7 +4098,7 @@ mod tests {
             PaintCmd::FillRect {
                 rect,
                 color: back,
-                radius: [0.0; 4],
+                radius: [0.0; 4].into(),
                 blend: BlendMode::Normal,
             },
             PaintCmd::PushLayer {
@@ -4091,7 +4110,7 @@ mod tests {
             PaintCmd::FillRect {
                 rect,
                 color: fore,
-                radius: [0.0; 4],
+                radius: [0.0; 4].into(),
                 blend: BlendMode::Normal,
             },
             PaintCmd::PopLayer,
@@ -4177,14 +4196,14 @@ mod tests {
             PaintCmd::FillRect {
                 rect,
                 color: grey,
-                radius: [0.0; 4],
+                radius: [0.0; 4].into(),
                 blend: BlendMode::Normal,
             },
             // top layer multiplies with the bottom.
             PaintCmd::FillRect {
                 rect,
                 color: grey,
-                radius: [0.0; 4],
+                radius: [0.0; 4].into(),
                 blend: BlendMode::Multiply,
             },
             PaintCmd::PopBgGroup,
@@ -4243,7 +4262,7 @@ mod tests {
             PaintCmd::FillRect {
                 rect,
                 color: red,
-                radius: [0.0; 4],
+                radius: [0.0; 4].into(),
                 blend: BlendMode::Normal,
             },
             PaintCmd::PopLayer,
@@ -4253,7 +4272,7 @@ mod tests {
         let mut not_iso = vec![PaintCmd::FillRect {
             rect,
             color: grey,
-            radius: [0.0; 4],
+            radius: [0.0; 4].into(),
             blend: BlendMode::Normal,
         }];
         not_iso.extend(multiply_child.clone());
@@ -4264,7 +4283,7 @@ mod tests {
         let mut iso = vec![PaintCmd::FillRect {
             rect,
             color: grey,
-            radius: [0.0; 4],
+            radius: [0.0; 4].into(),
             blend: BlendMode::Normal,
         }];
         iso.push(PaintCmd::PushLayer {
@@ -4341,7 +4360,7 @@ mod tests {
                     width: 50.0,
                     height: 50.0,
                 },
-                radius: [0.0; 4],
+                radius: [0.0; 4].into(),
             },
             PaintCmd::FillRect {
                 rect: Rect {
@@ -4356,7 +4375,7 @@ mod tests {
                     b: 0,
                     a: 255,
                 },
-                radius: [0.0; 4],
+                radius: [0.0; 4].into(),
                 blend: BlendMode::Normal,
             },
             PaintCmd::PopClip,
@@ -4815,7 +4834,7 @@ mod tests {
         let cmds = vec![PaintCmd::GradientRect {
             rect,
             gradient: g,
-            radius: [0.0; 4],
+            radius: [0.0; 4].into(),
             blend: BlendMode::Normal,
         }];
         let pm = rasterize(&cmds, w, h, &fonts, &empty_store());
@@ -4868,7 +4887,7 @@ mod tests {
         let cmds = vec![PaintCmd::GradientRect {
             rect,
             gradient: g,
-            radius: [0.0; 4],
+            radius: [0.0; 4].into(),
             blend: BlendMode::Normal,
         }];
         let pm = rasterize(&cmds, w, h, &fonts, &empty_store());
@@ -4918,7 +4937,7 @@ mod tests {
         let cmds = vec![PaintCmd::GradientRect {
             rect,
             gradient: g,
-            radius: [0.0; 4],
+            radius: [0.0; 4].into(),
             blend: BlendMode::Normal,
         }];
         let pm = rasterize(&cmds, w, h, &fonts, &empty_store());
@@ -4964,7 +4983,7 @@ mod tests {
             PaintCmd::FillRect {
                 rect,
                 color,
-                radius: [0.0; 4],
+                radius: [0.0; 4].into(),
                 blend: BlendMode::Normal,
             },
             PaintCmd::PopLayer,
@@ -4992,7 +5011,7 @@ mod tests {
             rect,
             padding_box: rect,
             content_box: rect,
-            radius: [0.0; 4],
+            radius: [0.0; 4].into(),
         }
     }
 
@@ -5009,7 +5028,7 @@ mod tests {
             rect,
             padding_box: rect,
             content_box: rect,
-            radius: [0.0; 4],
+            radius: [0.0; 4].into(),
         }
     }
 
@@ -5217,7 +5236,7 @@ mod tests {
                 PaintCmd::FillRect {
                     rect,
                     color: pure_red(),
-                    radius: [0.0; 4],
+                    radius: [0.0; 4].into(),
                     blend: BlendMode::Normal,
                 },
                 PaintCmd::PopLayer,
@@ -5246,7 +5265,7 @@ mod tests {
                 height: 40.0,
             },
             color,
-            radius: [0.0; 4],
+            radius: [0.0; 4].into(),
             blend: BlendMode::Normal,
         };
         let region = Rect {
@@ -5284,7 +5303,7 @@ mod tests {
                 height: 10.0,
             },
             color: pure_red(),
-            radius: [0.0; 4],
+            radius: [0.0; 4].into(),
             blend: BlendMode::Normal,
         };
         let region = Rect {
@@ -5531,7 +5550,7 @@ mod e90_tests {
                 height: h,
             },
             color,
-            radius: [radius; 4],
+            radius: [radius; 4].into(),
             blend: BlendMode::Normal,
         }
     }
@@ -5627,12 +5646,12 @@ mod e90_tests {
         };
         let push = PaintCmd::PushClip {
             rect,
-            radius: [12.0, 3.0, 20.0, 0.0],
+            radius: [12.0, 3.0, 20.0, 0.0].into(),
         };
         // Content overflowing the clip on every side.
         let content = [fill(0.0, 0.0, 140.0, 100.0, rgba(30, 160, 60, 255), 25.0)];
         assert_matches_full_page(push, &content, |page, layer| {
-            let path = rounded_rect_path(&rect, &[12.0, 3.0, 20.0, 0.0]).unwrap();
+            let path = rounded_rect_path(&rect, &[12.0, 3.0, 20.0, 0.0].into()).unwrap();
             let mut mask = Mask::new(W, H).unwrap();
             mask.fill_path(&path, FillRule::Winding, true, Transform::identity());
             let paint = PixmapPaint::default();
@@ -5661,7 +5680,7 @@ mod e90_tests {
                 width: 30.0,
                 height: 30.0,
             },
-            radius: [0.0; 4],
+            radius: [0.0; 4].into(),
         };
         let cmds = vec![
             clip(0.0),
@@ -5728,7 +5747,7 @@ mod e92_tests {
                 rect,
                 padding_box: rect,
                 content_box: rect,
-                radius: [0.0; 4],
+                radius: [0.0; 4].into(),
             };
             let fill = PaintCmd::FillRect {
                 rect,
@@ -5738,7 +5757,7 @@ mod e92_tests {
                     b: 60,
                     a: 255,
                 },
-                radius: [0.0; 4],
+                radius: [0.0; 4].into(),
                 blend: BlendMode::Normal,
             };
             (mask, fill)
@@ -5793,7 +5812,7 @@ mod e93_tests {
                 height: h,
             },
             color,
-            radius: [radius; 4],
+            radius: [radius; 4].into(),
             blend: BlendMode::Normal,
         }
     }
@@ -5884,7 +5903,15 @@ mod e93_tests {
             let mut got = Pixmap::new(w, h).unwrap();
             got.fill(Color::WHITE);
             let mut want = got.clone();
-            draw_box_shadow(&mut got, &rect, &[rad; 4], color, blur, spread, (3.0, 4.0));
+            draw_box_shadow(
+                &mut got,
+                &rect,
+                &[rad; 4].into(),
+                color,
+                blur,
+                spread,
+                (3.0, 4.0),
+            );
             // The pre-E93-M5 algorithm: a page-size mask.
             let sr = Rect {
                 x: x - spread + 3.0,
@@ -5892,7 +5919,13 @@ mod e93_tests {
                 width: bw + 2.0 * spread,
                 height: bh + 2.0 * spread,
             };
-            let path = rounded_rect_path(&sr, &[(rad + spread).max(0.0); 4]).unwrap();
+            // E96-M5: a sharp corner stays sharp.
+            let srad = if rad > 0.0 {
+                (rad + spread).max(0.0)
+            } else {
+                0.0
+            };
+            let path = rounded_rect_path(&sr, &[srad; 4].into()).unwrap();
             let mut mask = Mask::new(w, h).unwrap();
             mask.fill_path(&path, FillRule::Winding, true, Transform::identity());
             let r = if blur > 0.0 {
@@ -5902,7 +5935,7 @@ mod e93_tests {
             };
             box_blur_mask(&mut mask, w, h, r);
             let page = [0, 0, w as i32, h as i32];
-            clip_out_border_box(&mut mask, page, &rect, &[rad; 4]); // E94-M3
+            clip_out_border_box(&mut mask, page, &rect, &[rad; 4].into()); // E94-M3
             composite_mask_color(&mut want, &mask, page, color, page);
             assert!(
                 got.data() == want.data(),
@@ -5933,15 +5966,29 @@ mod e94_tests {
         let mut got = Pixmap::new(w, h).unwrap();
         got.fill(Color::WHITE);
         let mut old = got.clone();
-        draw_box_shadow(&mut got, &rect, &[rad; 4], green, blur, spread, (4.0, 4.0));
-        fill_rect_rounded(&mut got, &rect, bg, &[rad; 4], BlendMode::Normal);
+        draw_box_shadow(
+            &mut got,
+            &rect,
+            &[rad; 4].into(),
+            green,
+            blur,
+            spread,
+            (4.0, 4.0),
+        );
+        fill_rect_rounded(&mut got, &rect, bg, &[rad; 4].into(), BlendMode::Normal);
         let sr = Rect {
             x: rect.x - spread + 4.0,
             y: rect.y - spread + 4.0,
             width: rect.width + 2.0 * spread,
             height: rect.height + 2.0 * spread,
         };
-        let path = rounded_rect_path(&sr, &[(rad + spread).max(0.0); 4]).unwrap();
+        // E96-M5: a sharp corner stays sharp.
+        let srad = if rad > 0.0 {
+            (rad + spread).max(0.0)
+        } else {
+            0.0
+        };
+        let path = rounded_rect_path(&sr, &[srad; 4].into()).unwrap();
         let mut mask = Mask::new(w, h).unwrap();
         mask.fill_path(&path, FillRule::Winding, true, Transform::identity());
         let r = if blur > 0.0 {
@@ -5952,7 +5999,7 @@ mod e94_tests {
         box_blur_mask(&mut mask, w, h, r);
         let page = [0, 0, w as i32, h as i32];
         composite_mask_color(&mut old, &mask, page, green, page);
-        fill_rect_rounded(&mut old, &rect, bg, &[rad; 4], BlendMode::Normal);
+        fill_rect_rounded(&mut old, &rect, bg, &[rad; 4].into(), BlendMode::Normal);
         (got, old)
     }
 
@@ -5979,8 +6026,8 @@ mod e94_tests {
                 // The box alone on the page, and its coverage.
                 let mut page = Pixmap::new(got.width(), got.height()).unwrap();
                 page.fill(Color::WHITE);
-                fill_rect_rounded(&mut page, &rect, bg, &[rad; 4], BlendMode::Normal);
-                let path = rounded_rect_path(&rect, &[rad; 4]).unwrap();
+                fill_rect_rounded(&mut page, &rect, bg, &[rad; 4].into(), BlendMode::Normal);
+                let path = rounded_rect_path(&rect, &[rad; 4].into()).unwrap();
                 let mut cov = Mask::new(got.width(), got.height()).unwrap();
                 cov.fill_path(&path, FillRule::Winding, true, Transform::identity());
                 let mut band = false;

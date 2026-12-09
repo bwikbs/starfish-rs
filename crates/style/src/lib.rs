@@ -5153,12 +5153,12 @@ mod tests {
         let d = t.computed(find(&doc, "div"));
         assert_eq!(
             d.text_shadow,
-            Some(TextShadow {
+            vec![TextShadow {
                 offset_x: 2.0,
                 offset_y: 3.0,
                 blur: 4.0,
                 color: blue()
-            })
+            }]
         );
         // Inherited: the child <p> with no text-shadow gets the parent's.
         let p = t.computed(find(&doc, "p"));

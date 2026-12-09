@@ -397,9 +397,10 @@ pub(crate) fn apply_declaration(
         }
         "background" => apply_background_shorthand(style, comps, em_basis, rem, vp),
         "border-radius" => {
-            if let Some((r, pct)) = border_radius_shorthand(comps, em_basis, rem, vp) {
+            if let Some((r, pct, v)) = border_radius_shorthand(comps, em_basis, rem, vp) {
                 style.border_radius = r;
                 style.border_radius_pct = pct; // E92-M3
+                style.border_radius_v = v; // E96-M5
             }
         }
         // E68-M1: border-image longhands. They compose into one boxed
@@ -510,15 +511,10 @@ pub(crate) fn apply_declaration(
             }
         }
         "text-shadow" => {
-            // `none` → clear; a parsed shadow → set. An unparseable value leaves
+            // `none` → clear; parsed shadows → set. An unparseable value leaves
             // the inherited/current value (lenient).
-            if let [Component::Keyword(k)] = comps {
-                if k.eq_ignore_ascii_case("none") {
-                    style.text_shadow = None;
-                }
-            }
             if let Some(s) = parse_text_shadow(comps, em_basis, rem, vp) {
-                style.text_shadow = Some(s);
+                style.text_shadow = s;
             }
         }
 
@@ -1675,7 +1671,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "background-color" => c!(background_color),
         "background-image" => c!(background_layers),
         "background" => c!(background_color, background_layers, background_color_clip),
-        "border-radius" => c!(border_radius, border_radius_pct),
+        "border-radius" => c!(border_radius, border_radius_pct, border_radius_v),
         "border-image-source" => b!(border_image: source),
         "border-image-slice" => b!(border_image: slice),
         "border-image-repeat" => b!(border_image: repeat),
@@ -4581,11 +4577,37 @@ fn parse_color_stop(seg: &str) -> Vec<GradientStop> {
     }
 }
 
-/// 1–4 px values → `[TL, TR, BR, BL]` via CSS corner expansion. Stops at the
-/// first `/` (elliptical vertical radii ignored, §6). `%`/non-px → ignored.
-/// Corner radii as (px, percent) pairs per corner; E92-M3 keeps a `%` radius
-/// (it was dropped) for the painter to resolve against the border box.
+/// 1–4 values → `[TL, TR, BR, BL]` via CSS corner expansion, as (px, percent)
+/// per corner; E92-M3 keeps a `%` radius for the painter to resolve against the
+/// border box. E96-M5: `h / v` also gives the vertical radii — `Some` only when
+/// they differ from the horizontal ones (circular corners stay `None`).
+#[allow(clippy::type_complexity)]
 fn border_radius_shorthand(
+    comps: &[Component],
+    em_basis: f32,
+    rem: f32,
+    vp: Viewport,
+) -> Option<([f32; 4], [f32; 4], Option<Box<[[f32; 4]; 2]>>)> {
+    // a `/` arrives as a raw token and splits horizontal from vertical radii.
+    let slash = comps
+        .iter()
+        .position(|c| matches!(c, Component::Raw(t) if t == "/"));
+    let (h, v) = match slash {
+        Some(i) => (&comps[..i], Some(&comps[i + 1..])),
+        None => (comps, None),
+    };
+    let (hp, hc) = radius_corners(h, em_basis, rem, vp)?;
+    let v = match v {
+        Some(v) => Some(radius_corners(v, em_basis, rem, vp)?),
+        None => None,
+    };
+    let v = v.filter(|v| *v != (hp, hc)).map(|(p, c)| Box::new([p, c]));
+    Some((hp, hc, v))
+}
+
+/// 1–4 px / `%` radii → (px, percent) per corner `[TL, TR, BR, BL]`. Other
+/// values are ignored.
+fn radius_corners(
     comps: &[Component],
     em_basis: f32,
     rem: f32,
@@ -4593,17 +4615,11 @@ fn border_radius_shorthand(
 ) -> Option<([f32; 4], [f32; 4])> {
     let mut vals = Vec::with_capacity(4);
     for c in comps {
-        match c {
-            // a `/` arrives as a raw token; stop reading the horizontal radii.
-            Component::Raw(t) if t == "/" => break,
-            _ => {
-                let one = std::slice::from_ref(c);
-                if let Some(px) = as_px_with(one, em_basis, rem, vp) {
-                    vals.push((px.max(0.0), 0.0));
-                } else if let Some(p) = single_percent(one) {
-                    vals.push((0.0, p.max(0.0)));
-                }
-            }
+        let one = std::slice::from_ref(c);
+        if let Some(px) = as_px_with(one, em_basis, rem, vp) {
+            vals.push((px.max(0.0), 0.0));
+        } else if let Some(p) = single_percent(one) {
+            vals.push((0.0, p.max(0.0)));
         }
     }
     let [a, b, c, d] = match vals.as_slice() {
@@ -4679,24 +4695,33 @@ fn parse_one_box_shadow(
     })
 }
 
-/// `text-shadow: <offset-x> <offset-y> <blur>? || <color>` — single layer, no
-/// spread (E16-M3). `none` → None. If comma-separated, only the first layer is
-/// kept. Default color = black (≈ currentColor).
+/// `text-shadow: none | [<offset-x> <offset-y> <blur>? || <color>]#` — no
+/// spread (E16-M3). `none` → empty; E96-M5 keeps every layer in source order,
+/// `None` (declaration ignored) if any layer is invalid. Default color = black
+/// (≈ currentColor).
 fn parse_text_shadow(
     comps: &[Component],
     em_basis: f32,
     rem: f32,
     vp: Viewport,
-) -> Option<TextShadow> {
+) -> Option<Vec<TextShadow>> {
     if let [Component::Keyword(k)] = comps {
         if k.eq_ignore_ascii_case("none") {
-            return None;
+            return Some(Vec::new());
         }
     }
-    // Take the first comma-separated layer.
-    // shortcut: E95-M3 left text-shadow single (the list would touch `emit_text`,
-    // owned elsewhere that epic); keep every layer when pages stack text shadows.
-    let layer = split_layers(comps).into_iter().next().unwrap_or(comps);
+    split_layers(comps)
+        .into_iter()
+        .map(|layer| parse_one_text_shadow(layer, em_basis, rem, vp))
+        .collect()
+}
+
+fn parse_one_text_shadow(
+    layer: &[Component],
+    em_basis: f32,
+    rem: f32,
+    vp: Viewport,
+) -> Option<TextShadow> {
     let mut lengths = Vec::new();
     let mut color = Rgba {
         r: 0,

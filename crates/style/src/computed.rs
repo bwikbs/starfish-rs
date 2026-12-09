@@ -1296,8 +1296,8 @@ pub struct BoxShadow {
     pub inset: bool,
 }
 
-/// `text-shadow` — the M3 subset: a single shadow (offset + blur + color), no
-/// spread. INHERITED; initial absent (E16-M3).
+/// One `text-shadow` layer (offset + blur + color), no spread. INHERITED;
+/// initial absent (E16-M3).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TextShadow {
     pub offset_x: f32,
@@ -1790,11 +1790,18 @@ pub struct ComputedStyle {
     /// E92-M3: `%` corner radii (TL, TR, BR, BL), resolved by the painter against
     /// the border box and added to `border_radius`. All-zero when none.
     pub border_radius_pct: [f32; 4],
+    /// E96-M5: the vertical `[px, %]` radii of `border-radius: a / b` when they
+    /// differ from the horizontal ones; `None` = same as horizontal.
+    // shortcut: transitions / keyframes lerp only `border_radius` (lib.rs), so
+    // this keeps its cascaded value mid-animation; lerp it when pages animate
+    // elliptical corners.
+    pub border_radius_v: Option<Box<[[f32; 4]; 2]>>,
     /// E95-M3: every `box-shadow` layer in source order (index 0 = top-most).
     /// Empty = `none`.
     pub box_shadow: Vec<BoxShadow>,
-    /// `text-shadow` (E16-M3). INHERITED; initial `None`.
-    pub text_shadow: Option<TextShadow>,
+    /// `text-shadow` (E16-M3). INHERITED; initial `none` (empty). E96-M5: every
+    /// layer in source order (index 0 = top-most).
+    pub text_shadow: Vec<TextShadow>,
     /// `outline` (E16-M3). NOT inherited; initial zero-width `None` style.
     pub outline: Outline,
     /// 0..1; 1.0 = fully opaque (no offscreen layer).
@@ -2366,8 +2373,9 @@ impl ComputedStyle {
 
             border_radius: [0.0; 4],
             border_radius_pct: [0.0; 4],
+            border_radius_v: None,
             box_shadow: Vec::new(),
-            text_shadow: None,
+            text_shadow: Vec::new(),
             outline: Outline {
                 width: 0.0,
                 style: BorderStyle::None,
@@ -2555,7 +2563,7 @@ impl ComputedStyle {
         child.hanging_punctuation_first = self.hanging_punctuation_first;
         child.text_wrap = self.text_wrap;
         // E16-M3 text-shadow is inherited (outline is NOT).
-        child.text_shadow = self.text_shadow;
+        child.text_shadow.clone_from(&self.text_shadow);
         // E41-M3 text-emphasis is inherited (per spec); text-decoration-* are NOT.
         // E93-M4: but the decorations in effect propagate to the children (not
         // from a hidden box: they are its own, unpainted, E83-M3).
