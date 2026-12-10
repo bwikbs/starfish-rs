@@ -87,6 +87,30 @@ pub struct ScriptOutcome {
     /// E100-M4: the `element.animate()` animations, for the render to sample
     /// (filled by [`run_scripts`], whose context is gone by then).
     pub animations: ScriptAnimations,
+    /// E99-M1: the child frames scripts loaded (filled by [`run_scripts`],
+    /// like `animations`); a live page asks [`ScriptSession::frames`].
+    pub frames: Vec<FrameSnapshot>,
+}
+
+impl std::fmt::Debug for FrameSnapshot {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "FrameSnapshot({})", self.url)
+    }
+}
+
+/// E99-M1: the document of one `<iframe>` as the script side holds it — a
+/// frame's scripts run in the parent's context (their own realm), so the
+/// render gets the result from here instead of loading the frame again.
+#[derive(Clone)]
+pub struct FrameSnapshot {
+    /// The `<iframe>` element in the parent document.
+    pub element: NodeId,
+    /// The frame document's URL (`about:blank`, `about:srcdoc`, …).
+    pub url: Url,
+    /// The frame's DOM after its scripts ran.
+    pub doc: Document,
+    /// Its own child frames.
+    pub frames: Vec<FrameSnapshot>,
 }
 
 /// Execute every `<script>` in `doc` in document order against a single shared
@@ -303,6 +327,7 @@ impl ScriptSession {
             errors,
             executed,
             animations: Default::default(),
+            frames: Vec::new(),
         };
         let session = ScriptSession {
             ctx: Some(ctx),
@@ -470,6 +495,13 @@ impl ScriptSession {
             Some(ctx) => dom::animation::overrides(ctx, at_seconds),
             None => starfish_style::AnimationOverrides::default(),
         }
+    }
+
+    /// E99-M1: the child frames this context holds, each with a copy of its
+    /// document as it is now (empty until E99-M3: the page then loads its
+    /// frames itself, each in its own context).
+    pub fn frames(&self) -> Vec<FrameSnapshot> {
+        Vec::new()
     }
 
     /// Drain what scripts asked the embedder to do since the last call, in

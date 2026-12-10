@@ -6,6 +6,7 @@
 
 mod display;
 mod font;
+mod frames; // E99-M1
 mod image_store;
 mod raster;
 mod shape;
@@ -1129,7 +1130,7 @@ pub struct Page<'a> {
     base: Url,
     /// Owned or borrowed (`&L` is a loader too): an owning page is `'static`,
     /// so a window shell can keep it without a self-referential struct (E76-M4).
-    loader: Box<dyn ResourceLoader + 'a>,
+    loader: std::rc::Rc<dyn ResourceLoader + 'a>, // E99-M1: shared with child frames
     prefs: MediaPrefs,
     /// Images decoded by earlier renders (E77-M4); `render` is `&self`.
     images: std::cell::RefCell<image_store::ImageCache>,
@@ -1162,6 +1163,10 @@ pub struct Page<'a> {
     list: std::cell::RefCell<Option<(Vec<PaintCmd>, u32, u32)>>,
     /// E100-M3: the last SMIL sample — see `smil`.
     smil: std::cell::RefCell<Option<(u64, f32, Option<std::rc::Rc<SmilFrame>>)>>,
+    /// E99-M1: the nested document of each `<iframe>` element, loaded for the
+    /// content box the last layout gave it (E99-M2 fills it).
+    #[allow(dead_code)]
+    children: std::cell::RefCell<HashMap<NodeId, frames::ChildFrame<'a>>>,
 }
 
 /// E100-M3: the SMIL animations of a frame: the values sampled at its clock
@@ -1217,7 +1222,7 @@ impl<'a> Page<'a> {
         loader: impl ResourceLoader + 'a,
         prefs: MediaPrefs,
     ) -> Page<'a> {
-        let boxed = Box::new(loader);
+        let boxed = std::rc::Rc::new(loader);
         let doc = (encoding, headers);
         Self::load_with(html, doc, base, viewport_width, boxed, None, prefs)
     }
@@ -1247,7 +1252,7 @@ impl<'a> Page<'a> {
         loader: std::rc::Rc<dyn ResourceLoader>,
         prefs: MediaPrefs,
     ) -> Page<'static> {
-        let boxed = Box::new(loader.clone());
+        let boxed = loader.clone();
         Page::load_with(
             html,
             (encoding, headers),
@@ -1264,7 +1269,7 @@ impl<'a> Page<'a> {
         (encoding, headers): (&'static str, &[(String, String)]),
         url: &Url,
         viewport_width: f32,
-        boxed: Box<dyn ResourceLoader + 'a>,
+        boxed: std::rc::Rc<dyn ResourceLoader + 'a>,
         live: Option<std::rc::Rc<dyn ResourceLoader>>,
         prefs: MediaPrefs,
     ) -> Page<'a> {
@@ -1354,6 +1359,7 @@ impl<'a> Page<'a> {
             from_styles: Default::default(),
             list: Default::default(),
             smil: Default::default(),
+            children: Default::default(),
         }
     }
 
