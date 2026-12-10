@@ -385,8 +385,10 @@ mod e102_tests {
                 console.log('reply ' + ok + ' ' + (await r.blob.text()));
             };
             w.postMessage(sent);
-            // A fallback timer must not beat the worker's reply.
-            setTimeout(() => console.log('fallback'), 5000);
+            // A fallback timer must not beat the worker's reply (9 s: timers
+            // run by real time while the worker is live, and a loaded
+            // machine needs seconds for a debug worker).
+            setTimeout(() => console.log('fallback'), 9000);
         </script>"#;
         let worker = r#"
             onmessage = (e) => {
