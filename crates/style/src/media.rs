@@ -50,6 +50,7 @@ fn feature_matches(f: &MediaFeature, vp: Viewport) -> bool {
         MediaFeature::MaxAspectRatio(r) => vp.height > 0.0 && vp.width / vp.height <= *r,
         MediaFeature::MinResolution(v) => vp.prefs.dpr >= *v,
         MediaFeature::MaxResolution(v) => vp.prefs.dpr <= *v,
+        MediaFeature::Fixed(b) => *b, // E107-M5
         // Unknown / unmodelled feature → never matches.
         MediaFeature::Unknown => false,
     }
@@ -57,9 +58,22 @@ fn feature_matches(f: &MediaFeature, vp: Viewport) -> bool {
 
 /// Evaluate a range feature against the viewport (E27-M1).
 fn range_matches(r: &RangeFeature, vp: Viewport) -> bool {
+    // E107-M5: the device is the viewport, an 8-bit-per-channel colour screen
+    // (no palette, not monochrome, not a grid / tty).
+    // shortcut: device-* = the viewport (no separate screen size), pass the
+    // screen size through `Viewport` if a shell needs it.
+    let ratio = if vp.height > 0.0 {
+        vp.width / vp.height
+    } else {
+        0.0
+    };
     let v = match r.axis {
-        RangeAxis::Width => vp.width,
-        RangeAxis::Height => vp.height,
+        RangeAxis::Width | RangeAxis::DeviceWidth => vp.width,
+        RangeAxis::Height | RangeAxis::DeviceHeight => vp.height,
+        RangeAxis::AspectRatio | RangeAxis::DeviceAspectRatio => ratio,
+        RangeAxis::Resolution => vp.prefs.dpr,
+        RangeAxis::Color => 8.0,
+        RangeAxis::ColorIndex | RangeAxis::Monochrome | RangeAxis::Grid => 0.0,
     };
     let lo_ok = r.lower.is_none_or(|b| {
         if b.inclusive {
@@ -76,4 +90,97 @@ fn range_matches(r: &RangeFeature, vp: Viewport) -> bool {
         }
     });
     lo_ok && hi_ok
+}
+
+#[cfg(test)]
+mod e107_tests {
+    use super::*;
+    use starfish_css::parse_media_query;
+
+    fn m(q: &str) -> bool {
+        media_matches(&parse_media_query(q), Viewport::from_width(800.0))
+    }
+
+    /// E107-M5: the device features of an 8-bit colour screen.
+    #[test]
+    fn color_grid_and_device_features() {
+        for q in [
+            "(color)",
+            "(min-color: 1)",
+            "(color: 8)",
+            "(color-index: 0)",
+            "(max-color-index: 0)",
+            "(monochrome: 0)",
+            "(grid: 0)",
+            "(min-device-width: 1px)",
+            "(device-width: 800px)",
+            "(min-device-aspect-ratio: 1/100)",
+            "(device-aspect-ratio: 4/3)",
+            "(aspect-ratio: 4 / 3)",
+            "(width: 800px)",
+            "(width > 8in)",
+            "(color > 2)",
+            "(1 < color <= 8)",
+        ] {
+            assert!(m(q), "{q}");
+        }
+        for q in [
+            "(color-index)",
+            "(monochrome)",
+            "(min-monochrome: 1)",
+            "(grid)",
+            "(grid: 1)",
+            "(max-device-width: 799px)",
+            "(color: 1.5)",
+            "(color: 8px)",
+        ] {
+            assert!(!m(q), "{q}");
+        }
+    }
+
+    #[test]
+    fn resolution_units() {
+        for q in [
+            "(min-resolution: 96dpi)",
+            "(resolution: 1dppx)",
+            "(resolution: 1x)",
+            "(max-resolution: 38dpcm)",
+            "(resolution >= 1dppx)",
+            "(resolution)",
+        ] {
+            assert!(m(q), "{q}");
+        }
+        assert!(!m("(min-resolution: 97dpi)"));
+        assert!(!m("(resolution: 1px)"));
+    }
+
+    #[test]
+    fn discrete_features_and_only() {
+        for q in [
+            "(scripting: enabled)",
+            "(scripting)",
+            "(update: fast)",
+            "(update)",
+            "(overflow-block: scroll)",
+            "(overflow-inline: scroll)",
+            "(display-mode: browser)",
+            "(any-hover: hover)",
+            "(any-pointer: fine)",
+            "(hover)",
+            "only screen and (min-width: 100px)",
+            "not print",
+        ] {
+            assert!(m(q), "{q}");
+        }
+        for q in [
+            "(scripting: none)",
+            "(update: slow)",
+            "(overflow-block: paged)",
+            "(display-mode: standalone)",
+            "(scan: progressive)",
+            "only print",
+        ] {
+            assert!(!m(q), "{q}");
+        }
+    }
 }

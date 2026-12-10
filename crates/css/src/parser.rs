@@ -75,8 +75,10 @@ pub(crate) fn parse(css: &str) -> Stylesheet {
     let mut scope_blocks = Vec::new(); // E62-M1
     let mut property_rules = Vec::new();
     let mut counter_style_rules = Vec::new();
+    let mut imports = Vec::new(); // E107-M5
     p.parse_rule_list(
         &mut rules,
+        &mut imports,
         &mut font_faces,
         &mut media_blocks,
         &mut keyframes,
@@ -90,7 +92,7 @@ pub(crate) fn parse(css: &str) -> Stylesheet {
     );
     Stylesheet {
         rules,
-        imports: Vec::new(),
+        imports,
         font_faces,
         media_blocks,
         keyframes,
@@ -135,6 +137,7 @@ impl<'a> Parser<'a> {
     fn parse_rule_list(
         &mut self,
         out: &mut Vec<Rule>,
+        imports: &mut Vec<String>, // E107-M5
         font_faces: &mut Vec<FontFaceRule>,
         media_blocks: &mut Vec<MediaBlock>,
         keyframes: &mut Vec<KeyframesRule>,
@@ -149,12 +152,25 @@ impl<'a> Parser<'a> {
         // One ordinal counter across ALL captured at-blocks (E24-M2): the
         // cascade's k-way merge uses it to order blocks sharing a source_index.
         let mut at_ordinal = 0usize;
+        // E107-M5: `@import` is valid only before every rule but `@charset`
+        // and `@layer` statements.
+        let mut imports_ok = true;
         loop {
             self.skip_whitespace();
             match self.peek() {
                 Token::Eof => return,
                 Token::AtKeyword(name) => {
-                    if name.eq_ignore_ascii_case("font-face") {
+                    let layers = layer_blocks.len();
+                    let keeps_imports = ["charset", "import", "layer"]
+                        .iter()
+                        .any(|n| name.eq_ignore_ascii_case(n));
+                    if name.eq_ignore_ascii_case("import") {
+                        if let Some(url) = self.parse_import() {
+                            if imports_ok {
+                                imports.push(url);
+                            }
+                        }
+                    } else if name.eq_ignore_ascii_case("font-face") {
                         if let Some(ff) = self.parse_font_face() {
                             font_faces.push(ff);
                         }
@@ -201,12 +217,16 @@ impl<'a> Parser<'a> {
                     } else {
                         self.skip_at_rule();
                     }
+                    if !keeps_imports || layer_blocks.len() != layers {
+                        imports_ok = false;
+                    }
                 }
                 // Stray closing/structural tokens at top level → ignore.
                 Token::RightBrace | Token::Semicolon => {
                     self.bump();
                 }
                 _ => {
+                    imports_ok = false; // E107-M5
                     let pr = self.parse_qualified_rule();
                     out.extend(pr.rules);
                     // E28-M3: a nested @media slots just AFTER the enclosing
@@ -255,6 +275,98 @@ impl<'a> Parser<'a> {
                 Token::Eof => return,
                 Token::LeftBrace => depth += 1,
                 Token::RightBrace => depth -= 1,
+                _ => {}
+            }
+            self.bump();
+        }
+    }
+
+    // --- E107-M5: @import ---
+
+    /// Parse `@import <url> [layer[(<name>)]] [supports(…)] [<media-query-list>];`
+    /// (cursor on `@import`; leaves it past the `;`, or past a block, which
+    /// makes the rule invalid). Returns the URL, unless the rule is invalid or
+    /// its media list can never match a screen.
+    // shortcut: `layer(…)` imports cascade unlayered and `supports(…)` is not
+    // evaluated (the sheet is always imported); a media list with features
+    // (`screen and (max-width: 600px)`) imports unconditionally — only a
+    // print / unknown media type drops it, since `Stylesheet::imports` has no
+    // media slot. Carry the query through when the loader can re-evaluate it.
+    fn parse_import(&mut self) -> Option<String> {
+        self.bump(); // @import
+        self.skip_whitespace();
+        let url = match self.peek().clone() {
+            Token::Str(s) => {
+                self.bump();
+                Some(s)
+            }
+            Token::Function(f) if f.eq_ignore_ascii_case("url") => {
+                let start = self.toks[self.pos].end;
+                self.bump();
+                let end = self.skip_to_close_paren()?;
+                Some(strip_quotes(&self.css[start..end]))
+            }
+            _ => None,
+        };
+        let mut prelude: Vec<Token> = Vec::new();
+        loop {
+            match self.peek().clone() {
+                Token::Eof => break,
+                Token::Semicolon => {
+                    self.bump();
+                    break;
+                }
+                Token::LeftBrace => {
+                    self.skip_block();
+                    return None;
+                }
+                Token::Ident(n) if prelude.is_empty() && n.eq_ignore_ascii_case("layer") => {
+                    self.bump();
+                }
+                Token::Function(f)
+                    if prelude.is_empty()
+                        && (f.eq_ignore_ascii_case("layer")
+                            || f.eq_ignore_ascii_case("supports")) =>
+                {
+                    self.bump();
+                    self.skip_to_close_paren()?;
+                }
+                Token::Whitespace => {
+                    self.bump();
+                }
+                t => {
+                    self.bump();
+                    prelude.push(t);
+                }
+            }
+        }
+        let url = url.filter(|u| !u.is_empty())?;
+        if prelude.is_empty() {
+            return Some(url);
+        }
+        let screen = parse_media_query_tokens(&prelude)
+            .conditions
+            .iter()
+            .any(|c| c.negated || c.media_type != MediaType::Print);
+        screen.then_some(url)
+    }
+
+    /// Cursor just past a `(` or function token: consume through the matching
+    /// `)` and return its start offset (the end of the contents); `None` at EOF.
+    fn skip_to_close_paren(&mut self) -> Option<usize> {
+        let mut depth = 1;
+        loop {
+            match self.peek() {
+                Token::Eof => return None,
+                Token::LeftParen | Token::Function(_) => depth += 1,
+                Token::RightParen => {
+                    depth -= 1;
+                    if depth == 0 {
+                        let end = self.toks[self.pos].start;
+                        self.bump();
+                        return Some(end);
+                    }
+                }
                 _ => {}
             }
             self.bump();
@@ -2383,7 +2495,9 @@ fn initial_matches_syntax(syntax: &str, comps: &[Component]) -> bool {
     match syntax {
         "<length>" => {
             matches!(one, Some(Component::Dimension { unit, .. })
-                if matches!(unit.as_str(), "px" | "em" | "rem" | "vw" | "vh" | "vmin" | "vmax"))
+                if matches!(unit.as_str(), "px" | "em" | "rem" | "vw" | "vh" | "vmin" | "vmax"
+                    // E107-M5
+                    | "in" | "cm" | "mm" | "q" | "pt" | "pc" | "ex" | "ch" | "vi" | "vb"))
                 || is_zero
         }
         "<percentage>" => matches!(one, Some(Component::Dimension { unit, .. }) if unit == "%"),
@@ -2426,6 +2540,13 @@ fn parse_media_condition(seg: &[Token]) -> Option<MediaCondition> {
     if let Some(Token::Ident(id)) = toks.get(i).copied() {
         if id.eq_ignore_ascii_case("not") {
             negated = true;
+            i += 1;
+        }
+    }
+    // E107-M5: `only` merely hides a query from legacy UAs (it was read as an
+    // unknown media type, so `only screen and …` never matched).
+    if let Some(Token::Ident(id)) = toks.get(i).copied() {
+        if !negated && id.eq_ignore_ascii_case("only") {
             i += 1;
         }
     }
@@ -2514,10 +2635,111 @@ fn media_length_px(t: &Token) -> Option<f32> {
         Token::Dimension { value, unit } => match unit.to_ascii_lowercase().as_str() {
             "px" => Some(*value),
             "em" | "rem" => Some(*value * 16.0),
+            // E107-M5: absolute units; `ex` / `ch` ≈ 0.5em (no font metrics).
+            "in" => Some(*value * 96.0),
+            "cm" => Some(*value * 96.0 / 2.54),
+            "mm" => Some(*value * 96.0 / 25.4),
+            "q" => Some(*value * 96.0 / 101.6),
+            "pt" => Some(*value * 96.0 / 72.0),
+            "pc" => Some(*value * 16.0),
+            "ex" | "ch" => Some(*value * 8.0),
             _ => None,
         },
         Token::Number(n) if *n == 0.0 => Some(0.0),
         _ => None,
+    }
+}
+
+/// E107-M5: a `<resolution>` in dppx (`dppx` / `x` / `dpi` / `dpcm`).
+fn media_resolution_dppx(t: &Token) -> Option<f32> {
+    let Token::Dimension { value, unit } = t else {
+        return None;
+    };
+    Some(match unit.to_ascii_lowercase().as_str() {
+        "dppx" | "x" => *value,
+        "dpi" => *value / 96.0,
+        "dpcm" => *value * 2.54 / 96.0,
+        _ => return None,
+    })
+}
+
+/// E107-M5: the [`RangeAxis`] a (lowercased, prefix-less) feature name queries.
+fn range_axis(name: &str) -> Option<RangeAxis> {
+    Some(match name {
+        "width" => RangeAxis::Width,
+        "height" => RangeAxis::Height,
+        "aspect-ratio" => RangeAxis::AspectRatio,
+        "device-width" => RangeAxis::DeviceWidth,
+        "device-height" => RangeAxis::DeviceHeight,
+        "device-aspect-ratio" => RangeAxis::DeviceAspectRatio,
+        "resolution" => RangeAxis::Resolution,
+        "color" => RangeAxis::Color,
+        "color-index" => RangeAxis::ColorIndex,
+        "monochrome" => RangeAxis::Monochrome,
+        "grid" => RangeAxis::Grid,
+        _ => return None,
+    })
+}
+
+/// E107-M5: one value of a range feature at `toks[*i]` in `axis`'s unit (px,
+/// a `w [/ h]` ratio, dppx, or a non-negative integer); advances `*i`.
+fn range_value(axis: RangeAxis, toks: &[&Token], i: &mut usize) -> Option<f32> {
+    let t = *toks.get(*i)?;
+    let v = match axis {
+        RangeAxis::Width | RangeAxis::Height | RangeAxis::DeviceWidth | RangeAxis::DeviceHeight => {
+            media_length_px(t)?
+        }
+        RangeAxis::Resolution => media_resolution_dppx(t)?,
+        RangeAxis::AspectRatio | RangeAxis::DeviceAspectRatio => {
+            let Token::Number(w) = t else {
+                return None;
+            };
+            if matches!(toks.get(*i + 1), Some(Token::Delim('/'))) {
+                let Some(Token::Number(h)) = toks.get(*i + 2).copied() else {
+                    return None;
+                };
+                if *h == 0.0 {
+                    return None;
+                }
+                *i += 2;
+                w / h
+            } else {
+                *w
+            }
+        }
+        _ => match t {
+            Token::Number(n) if *n >= 0.0 && n.fract() == 0.0 => *n,
+            _ => return None,
+        },
+    };
+    *i += 1;
+    Some(v)
+}
+
+/// E107-M5: a feature in boolean context, `(name)`: a range feature matches
+/// when its value is not zero; discrete features when not `none`.
+fn boolean_feature(name: &str) -> MediaFeature {
+    if let Some(axis) = range_axis(name) {
+        return MediaFeature::Range(RangeFeature {
+            axis,
+            lower: Some(RangeBound {
+                value: 0.0,
+                inclusive: false,
+            }),
+            upper: None,
+        });
+    }
+    match name {
+        "hover" | "any-hover" => MediaFeature::Hover(true),
+        "prefers-reduced-motion" => MediaFeature::PrefersReducedMotion(true),
+        "scripting"
+        | "update"
+        | "overflow-block"
+        | "overflow-inline"
+        | "display-mode"
+        | "orientation"
+        | "prefers-color-scheme" => MediaFeature::Fixed(true),
+        _ => MediaFeature::Unknown,
     }
 }
 
@@ -2537,6 +2759,9 @@ fn parse_media_feature(inner: &[&Token]) -> MediaFeature {
         Some(Token::Ident(n)) => n.to_ascii_lowercase(),
         _ => return MediaFeature::Unknown,
     };
+    if inner.len() == 1 {
+        return boolean_feature(&name); // E107-M5
+    }
     if !matches!(it.next(), Some(Token::Colon)) {
         return MediaFeature::Unknown;
     }
@@ -2580,13 +2805,14 @@ fn parse_media_feature(inner: &[&Token]) -> MediaFeature {
             Some("no-preference") => MediaFeature::PrefersContrast(Contrast::NoPreference),
             _ => MediaFeature::Unknown,
         },
-        "pointer" => match ident_val(val).as_deref() {
+        // E107-M5: one input device, so `any-*` = the primary one.
+        "pointer" | "any-pointer" => match ident_val(val).as_deref() {
             Some("fine") => MediaFeature::Pointer(PointerKind::Fine),
             Some("coarse") => MediaFeature::Pointer(PointerKind::Coarse),
             Some("none") => MediaFeature::Pointer(PointerKind::None),
             _ => MediaFeature::Unknown,
         },
-        "hover" => match ident_val(val).as_deref() {
+        "hover" | "any-hover" => match ident_val(val).as_deref() {
             Some("hover") => MediaFeature::Hover(true),
             Some("none") => MediaFeature::Hover(false),
             _ => MediaFeature::Unknown,
@@ -2615,13 +2841,9 @@ fn parse_media_feature(inner: &[&Token]) -> MediaFeature {
             }
         }
         "min-resolution" | "max-resolution" => {
-            let v = match val {
-                Some(Token::Dimension { value, unit })
-                    if unit.eq_ignore_ascii_case("dppx") || unit.eq_ignore_ascii_case("x") =>
-                {
-                    *value
-                }
-                _ => return MediaFeature::Unknown,
+            // E107-M5: `dpi` / `dpcm` too.
+            let Some(v) = val.and_then(media_resolution_dppx) else {
+                return MediaFeature::Unknown;
             };
             if name == "min-resolution" {
                 MediaFeature::MinResolution(v)
@@ -2629,6 +2851,60 @@ fn parse_media_feature(inner: &[&Token]) -> MediaFeature {
                 MediaFeature::MaxResolution(v)
             }
         }
+        // E107-M5: discrete features with a fixed value in this engine.
+        // shortcut: `scripting` is always `enabled` (scripts may be off in a
+        // non-JS render path), pass the real state through `MediaPrefs` if one
+        // appears.
+        "scripting" => fixed_feature(val, &["enabled"], &["initial-only", "none"]),
+        "update" => fixed_feature(val, &["fast"], &["slow", "none"]),
+        "overflow-block" => fixed_feature(val, &["scroll"], &["none", "paged", "optional-paged"]),
+        "overflow-inline" => fixed_feature(val, &["scroll"], &["none"]),
+        "display-mode" => fixed_feature(
+            val,
+            &["browser"],
+            &[
+                "fullscreen",
+                "standalone",
+                "minimal-ui",
+                "picture-in-picture",
+            ],
+        ),
+        // E107-M5: every other range feature, `[min-|max-]<name>: <value>`.
+        _ => {
+            let (base, min, max) = match (name.strip_prefix("min-"), name.strip_prefix("max-")) {
+                (Some(b), _) => (b, true, false),
+                (_, Some(b)) => (b, false, true),
+                _ => (name.as_str(), true, true),
+            };
+            let Some(axis) = range_axis(base) else {
+                return MediaFeature::Unknown;
+            };
+            let mut i = 2; // past `name :`
+            let Some(value) = range_value(axis, inner, &mut i) else {
+                return MediaFeature::Unknown;
+            };
+            if i != inner.len() {
+                return MediaFeature::Unknown;
+            }
+            let b = Some(RangeBound {
+                value,
+                inclusive: true,
+            });
+            MediaFeature::Range(RangeFeature {
+                axis,
+                lower: if min { b } else { None },
+                upper: if max { b } else { None },
+            })
+        }
+    }
+}
+
+/// E107-M5: a discrete feature's value → `Fixed(true)` for a `yes` keyword,
+/// `Fixed(false)` for a `no` one, `Unknown` otherwise.
+fn fixed_feature(val: Option<&Token>, yes: &[&str], no: &[&str]) -> MediaFeature {
+    match ident_val(val) {
+        Some(v) if yes.contains(&v.as_str()) => MediaFeature::Fixed(true),
+        Some(v) if no.contains(&v.as_str()) => MediaFeature::Fixed(false),
         _ => MediaFeature::Unknown,
     }
 }
@@ -2661,22 +2937,21 @@ enum Operand {
 /// `<val> <op> <feat>`, and `<val> <op> <feat> <op> <val>`. `Unknown` on any
 /// shape/feature/unit we don't model.
 fn parse_range_feature(inner: &[&Token]) -> MediaFeature {
+    // E107-M5: find the feature first so each value parses in its unit.
+    let Some(axis) = inner.iter().find_map(|t| match t {
+        Token::Ident(n) => range_axis(&n.to_ascii_lowercase()),
+        _ => None,
+    }) else {
+        return MediaFeature::Unknown;
+    };
     let mut i = 0;
     let read_operand = |i: &mut usize| -> Option<Operand> {
         match inner.get(*i).copied() {
             Some(Token::Ident(n)) => {
                 *i += 1;
-                match n.to_ascii_lowercase().as_str() {
-                    "width" => Some(Operand::Axis(RangeAxis::Width)),
-                    "height" => Some(Operand::Axis(RangeAxis::Height)),
-                    _ => None,
-                }
+                (range_axis(&n.to_ascii_lowercase()) == Some(axis)).then_some(Operand::Axis(axis))
             }
-            Some(t) => {
-                let v = media_length_px(t)?;
-                *i += 1;
-                Some(Operand::Value(v))
-            }
+            Some(_) => range_value(axis, inner, i).map(Operand::Value),
             _ => None,
         }
     };

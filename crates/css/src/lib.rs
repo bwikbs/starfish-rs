@@ -1309,8 +1309,8 @@ mod tests {
 
     #[test]
     fn media_unknown_feature() {
-        // `monochrome` is not modeled → Unknown (min-resolution is now real).
-        let sheet = parse_stylesheet("@media (monochrome:1){p{x:1}}");
+        // `scan` is not modeled → Unknown (E107-M5 made `monochrome` real).
+        let sheet = parse_stylesheet("@media (scan:progressive){p{x:1}}");
         let c = &sheet.media_blocks[0].query.conditions[0];
         assert_eq!(c.features, vec![MediaFeature::Unknown]);
     }
@@ -1612,5 +1612,87 @@ mod tests {
             }
             _ => panic!("expected leading compound"),
         }
+    }
+}
+
+#[cfg(test)]
+mod e107_tests {
+    use super::*;
+
+    fn imports(css: &str) -> Vec<String> {
+        parse_stylesheet(css).imports
+    }
+
+    /// E107-M5: `@import` URL forms, the trailing layer / supports / media
+    /// parts, and the rules after it still parsed.
+    #[test]
+    fn import_urls() {
+        let sheet = parse_stylesheet(
+            "@charset \"utf-8\"; @import \"a.css\"; @import url(b.css); \
+             @import url( 'c d.css' ) screen; @import url(\"e.css\") layer(base) \
+             supports(display: grid) not print; @import 'f.css' layer; p { color: red }",
+        );
+        assert_eq!(
+            sheet.imports,
+            ["a.css", "b.css", "c d.css", "e.css", "f.css"]
+        );
+        assert_eq!(sheet.rules.len(), 1);
+        assert_eq!(
+            imports("@import url(//h.test/x.css?a=1&b=2);"),
+            ["//h.test/x.css?a=1&b=2"]
+        );
+    }
+
+    #[test]
+    fn import_dropped_when_invalid_or_print() {
+        assert!(imports("@import \"a.css\" print;").is_empty());
+        assert!(imports("@import \"a.css\" only print, tv;").is_empty());
+        assert_eq!(imports("@import \"a.css\" print, screen;"), ["a.css"]);
+        // Only at the top: after a style rule or another at-rule it is ignored.
+        assert!(imports("p {} @import \"a.css\";").is_empty());
+        assert!(imports("@media screen {} @import \"a.css\";").is_empty());
+        assert!(imports("@namespace svg url(x); @import \"a.css\";").is_empty());
+        assert_eq!(imports("@layer a, b; @import \"a.css\";"), ["a.css"]);
+        // No URL, or a block → invalid; the next rule survives.
+        let sheet = parse_stylesheet("@import foo; @import \"a.css\" { p {} } div { color: red }");
+        assert!(sheet.imports.is_empty());
+        assert_eq!(sheet.rules.len(), 1);
+    }
+
+    /// `@namespace` is skipped without eating the following rules.
+    #[test]
+    fn namespace_skipped() {
+        let sheet = parse_stylesheet(
+            "@namespace url(http://www.w3.org/1999/xhtml); \
+             @namespace svg url(\"http://www.w3.org/2000/svg\"); p { color: red } div {}",
+        );
+        assert_eq!(sheet.rules.len(), 2);
+        assert_eq!(sheet.rules[0].declarations[0].name, "color");
+    }
+
+    #[test]
+    fn media_features_parse() {
+        let f = |q: &str| parse_media_query(q).conditions[0].features.clone();
+        assert_eq!(
+            f("(min-resolution: 192dpi)"),
+            [MediaFeature::MinResolution(2.0)]
+        );
+        assert_eq!(f("(update: none)"), [MediaFeature::Fixed(false)]);
+        let [MediaFeature::Range(r)] = &f("(max-device-width: 1in)")[..] else {
+            panic!()
+        };
+        assert_eq!(r.axis, RangeAxis::DeviceWidth);
+        assert_eq!(r.upper.map(|b| b.value), Some(96.0));
+        assert_eq!(r.lower, None);
+        let [MediaFeature::Range(r)] = &f("(16/9 <= aspect-ratio)")[..] else {
+            panic!()
+        };
+        assert_eq!(r.lower.map(|b| b.value), Some(16.0 / 9.0));
+        assert_eq!(f("(width < color)"), [MediaFeature::Unknown]);
+        assert_eq!(f("(aspect-ratio: 1/0)"), [MediaFeature::Unknown]);
+        assert_eq!(
+            parse_media_query("only screen").conditions[0].media_type,
+            MediaType::Screen
+        );
     }
 }

@@ -142,6 +142,43 @@ impl Term {
     }
 }
 
+/// E107-M5: px per one `unit` for the length units the per-site matches don't
+/// list (callers fall back to this after px/em/rem/v*/cq*): the absolute units
+/// (1in = 96px = 2.54cm = 25.4mm = 101.6Q = 72pt = 6pc), `ex` / `ch` / `ic`,
+/// the logical `vi` / `vb` and the small / large / dynamic viewport units.
+// shortcut: ex = ch = 0.5em and ic = 1em (`style` has no font metrics), use the
+// font's x-height / "0" advance when paint exposes them to the cascade.
+// shortcut: vi / vb are vw / vh (horizontal writing mode) and sv* / lv* / dv*
+// equal v* (no collapsing browser UI); `lh` / `rlh` stay unsupported (they need
+// the element's line-height at every length site).
+pub(crate) fn extra_unit_px(unit: &str, em: f32, vp: Viewport) -> Option<f32> {
+    let (w, h) = (vp.width / 100.0, vp.height / 100.0);
+    Some(match unit.to_ascii_lowercase().as_str() {
+        "in" => 96.0,
+        "cm" => 96.0 / 2.54,
+        "mm" => 96.0 / 25.4,
+        "q" => 96.0 / 101.6,
+        "pt" => 96.0 / 72.0,
+        "pc" => 16.0,
+        "ex" | "ch" => em * 0.5,
+        "ic" => em,
+        "vi" | "svw" | "lvw" | "dvw" | "svi" | "lvi" | "dvi" => w,
+        "vb" | "svh" | "lvh" | "dvh" | "svb" | "lvb" | "dvb" => h,
+        "svmin" | "lvmin" | "dvmin" => w.min(h),
+        "svmax" | "lvmax" | "dvmax" => w.max(h),
+        _ => return None,
+    })
+}
+
+/// E107-M5: one `"<number><unit>"` token as text → px via [`extra_unit_px`],
+/// for the string-based length parsers.
+pub(crate) fn extra_dim_px(tok: &str, em: f32, vp: Viewport) -> Option<f32> {
+    let t = tok.trim();
+    let split = t.rfind(|c: char| c.is_ascii_digit() || c == '.')? + 1;
+    let n: f32 = t[..split].parse().ok()?;
+    Some(n * extra_unit_px(&t[split..], em, vp)?)
+}
+
 /// True for the function names handled by [`eval_math_fn`].
 pub(crate) fn is_math_fn(name: &str) -> bool {
     [
@@ -386,7 +423,8 @@ impl Eval<'_> {
                     "cqmax" => {
                         value / 100.0 * self.vp.container_inline.max(self.vp.container_block)
                     }
-                    _ => return None,
+                    // E107-M5: absolute / font-relative / logical viewport units.
+                    u => value * extra_unit_px(u, self.em_basis, self.vp)?,
                 };
                 Some(Term::Lin {
                     px,
@@ -826,8 +864,8 @@ mod tests {
 
     #[test]
     fn bad_unit() {
-        // `ch` is still unmodelled (vh/vw became valid in E13-M3).
-        assert_eq!(ev("10ch + 5px"), None);
+        // `lh` is still unmodelled (vh/vw became valid in E13-M3, ch in E107-M5).
+        assert_eq!(ev("10lh + 5px"), None);
     }
 
     #[test]

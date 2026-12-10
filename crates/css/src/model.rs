@@ -144,6 +144,10 @@ pub enum MediaFeature {
     MaxAspectRatio(f32),
     MinResolution(f32),
     MaxResolution(f32),
+    /// E107-M5: a discrete feature whose value is fixed for this engine
+    /// (`scripting: enabled`, `update: fast`, `overflow-block: scroll`,
+    /// `overflow-inline: scroll`, `display-mode: browser`): whether it matches.
+    Fixed(bool),
     Unknown,
 }
 
@@ -190,6 +194,18 @@ pub struct RangeBound {
 pub enum RangeAxis {
     Width,
     Height,
+    // E107-M5: the other range features, from the `min-` / `max-` / plain
+    // `name: value`, range and boolean (`(color)` = value ≠ 0) forms. Ratios
+    // are width / height, resolution is in dppx, the rest are integers.
+    AspectRatio,
+    DeviceWidth,
+    DeviceHeight,
+    DeviceAspectRatio,
+    Resolution,
+    Color,
+    ColorIndex,
+    Monochrome,
+    Grid,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

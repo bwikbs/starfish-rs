@@ -558,6 +558,50 @@ pub enum PointerEvents {
     None,
 }
 
+/// E107-M5: the `cursor` keywords, in [`ComputedStyle::cursor`] index order.
+pub const CURSOR_KEYWORDS: &[&str] = &[
+    "auto",
+    "default",
+    "none",
+    "context-menu",
+    "help",
+    "pointer",
+    "progress",
+    "wait",
+    "cell",
+    "crosshair",
+    "text",
+    "vertical-text",
+    "alias",
+    "copy",
+    "move",
+    "no-drop",
+    "not-allowed",
+    "grab",
+    "grabbing",
+    "all-scroll",
+    "col-resize",
+    "row-resize",
+    "n-resize",
+    "e-resize",
+    "s-resize",
+    "w-resize",
+    "ne-resize",
+    "nw-resize",
+    "se-resize",
+    "sw-resize",
+    "ew-resize",
+    "ns-resize",
+    "nesw-resize",
+    "nwse-resize",
+    "zoom-in",
+    "zoom-out",
+];
+
+/// E107-M5: the `user-select` keywords, in [`ComputedStyle::user_select`]
+/// index order.
+pub const USER_SELECT_KEYWORDS: &[&str] = &["auto", "text", "none", "contain", "all"];
+
 /// `visibility` (E83-M3). Initial `Visible`; INHERITED. Anything but `Visible`
 /// paints nothing of its own and is not hit-tested, but keeps its layout space.
 // shortcut: `Collapse` is treated as `Hidden` — table row/column collapsing is
@@ -2031,6 +2075,13 @@ pub struct ComputedStyle {
     pub caret_color: Option<Rgba>, // E51-M3
     pub pointer_events: PointerEvents, // E51-M3
     pub visibility: Visibility, // E83-M3
+    /// E107-M5: `cursor` keyword, an index into [`CURSOR_KEYWORDS`] (a `url()`
+    /// list keeps only its fallback keyword). INHERITED; initial `auto` (0).
+    /// Parse-and-store only (1 byte, in the padding next to `visibility`).
+    pub cursor: u8,
+    /// E107-M5: `user-select`, an index into [`USER_SELECT_KEYWORDS`]. NOT
+    /// inherited; initial `auto` (0). Parse-and-store only.
+    pub user_select: u8,
     /// `scroll-snap-*` / `scroll-behavior` (E37-M3). Parse-and-store only; snap
     /// geometry / smooth-scroll are deferred. E51-M3: the three formerly-separate
     /// `Option<Box<str>>` fields (48 bytes total) are folded into one boxed
@@ -2444,6 +2495,8 @@ impl ComputedStyle {
             caret_color: None,               // E51-M3: auto
             pointer_events: PointerEvents::Auto, // E51-M3
             visibility: Visibility::Visible,     // E83-M3
+            cursor: 0,                           // E107-M5: auto
+            user_select: 0,                      // E107-M5: auto
             list_style_type: ListStyleType::Disc, // CSS initial is `disc`
             list_style_position: ListStylePosition::Outside,
             position: Position::Static,
@@ -2584,6 +2637,8 @@ impl ComputedStyle {
         child.caret_color = self.caret_color;
         child.pointer_events = self.pointer_events;
         child.visibility = self.visibility; // E83-M3
+        // E107-M5: cursor is inherited (user-select is NOT).
+        child.cursor = self.cursor;
         // list-style-* are inherited; text-decoration-line is NOT (§1.3).
         child.list_style_type = self.list_style_type;
         child.list_style_position = self.list_style_position;

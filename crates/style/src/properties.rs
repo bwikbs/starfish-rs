@@ -27,7 +27,7 @@ use crate::computed::{
     TextDecorationLine, TextDecorationStyle,
     TableLayout, TextJustify, TextOrientation, TextOverflow, TextShadow, TextTransform, TrackSize,
     TextWrap, TransformFn, Transition, TransitionProp, UnicodeBidi, Visibility, WhiteSpace, WordBreak,
-    WritingMode,
+    WritingMode, CURSOR_KEYWORDS, USER_SELECT_KEYWORDS, // E107-M5
 };
 use crate::counters::{format_counter, parse_counter_args, parse_counters_args, CounterState};
 use crate::Viewport;
@@ -298,7 +298,7 @@ pub(crate) fn apply_declaration(
         return apply_border(style, &sides, part, comps, em_basis, rem, vp);
     }
 
-    match decl.name.as_str() {
+    match webkit_alias(&decl.name) {
         "display" => {
             if let Some(d) = as_display(comps) {
                 style.display = d;
@@ -897,6 +897,58 @@ pub(crate) fn apply_declaration(
         "min-block-size" => set_logical_size(style, comps, em_basis, rem, vp, SizeKind::Min, false),
         "max-inline-size" => set_logical_size(style, comps, em_basis, rem, vp, SizeKind::Max, true),
         "max-block-size" => set_logical_size(style, comps, em_basis, rem, vp, SizeKind::Max, false),
+        // E107-M5: `inset` = top / right / bottom / left (1–4 values).
+        "inset" => {
+            if let Some(sides) = shorthand_lengths(comps, em_basis, rem, vp, false) {
+                [style.top, style.right, style.bottom, style.left] = sides;
+                if let Some(a) = style.anchor.as_mut() {
+                    a.sides = Default::default();
+                }
+            }
+        }
+        // E107-M5: per-corner radii, physical and flow-relative.
+        "border-top-left-radius" => set_corner_radius(style, 0, comps, em_basis, rem, vp),
+        "border-top-right-radius" => set_corner_radius(style, 1, comps, em_basis, rem, vp),
+        "border-bottom-right-radius" => set_corner_radius(style, 2, comps, em_basis, rem, vp),
+        "border-bottom-left-radius" => set_corner_radius(style, 3, comps, em_basis, rem, vp),
+        "border-start-start-radius" => {
+            let i = logical_corner(style, true, true);
+            set_corner_radius(style, i, comps, em_basis, rem, vp)
+        }
+        "border-start-end-radius" => {
+            let i = logical_corner(style, true, false);
+            set_corner_radius(style, i, comps, em_basis, rem, vp)
+        }
+        "border-end-start-radius" => {
+            let i = logical_corner(style, false, true);
+            set_corner_radius(style, i, comps, em_basis, rem, vp)
+        }
+        "border-end-end-radius" => {
+            let i = logical_corner(style, false, false);
+            set_corner_radius(style, i, comps, em_basis, rem, vp)
+        }
+        // E107-M5: parse-and-store only.
+        "cursor" => {
+            // `[<url> [<x> <y>]?,]* <keyword>`: only the fallback keyword is kept.
+            if let Some(Component::Keyword(k)) = comps.last() {
+                if let Some(i) = CURSOR_KEYWORDS
+                    .iter()
+                    .position(|c| k.eq_ignore_ascii_case(c))
+                {
+                    style.cursor = i as u8;
+                }
+            }
+        }
+        "user-select" => {
+            if let [Component::Keyword(k)] = comps {
+                if let Some(i) = USER_SELECT_KEYWORDS
+                    .iter()
+                    .position(|c| k.eq_ignore_ascii_case(c))
+                {
+                    style.user_select = i as u8;
+                }
+            }
+        }
 
         "text-decoration-line" => {
             if let Some(line) = text_decoration_of(comps) {
@@ -1181,6 +1233,21 @@ pub(crate) fn apply_declaration(
                 style.flex_wrap = w;
             }
         }
+        // E107-M5: `flex-flow: <direction> || <wrap>`, an omitted part reset.
+        "flex-flow" => {
+            if let Some((d, w)) = flex_flow_of(comps) {
+                style.flex_direction = d;
+                style.flex_wrap = w;
+            }
+        }
+        // E107-M5: `order: <integer>` (flex / grid item order).
+        "order" => {
+            if let [Component::Number(n)] = comps {
+                if n.fract() == 0.0 {
+                    style.order = *n as i32;
+                }
+            }
+        }
         "justify-content" => {
             if let Some(j) = justify_content_of(comps) {
                 style.justify_content = j;
@@ -1370,6 +1437,7 @@ pub(crate) fn apply_declaration(
             }
         }
         "grid-area" => apply_grid_area(style, comps),
+        "grid-template" => apply_grid_template(style, comps, em_basis, rem, vp), // E107-M5
         // E50-M3: only the `dense` packing flag is consumed (row/column axis is
         // implicit in our row-major placement). `row`/`column`/`row dense`/`dense`.
         "grid-auto-flow" => {
@@ -1622,7 +1690,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
             copy_slot(dst, src, |s| size_slot(s, SizeKind::$kind, $inline))
         };
     }
-    match name {
+    match webkit_alias(name) {
         // `all` resets everything but custom properties, `direction` and
         // `unicode-bidi` (excluded per spec).
         "all" => {
@@ -1791,6 +1859,21 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "min-block-size" => size!(Min, false),
         "max-inline-size" => size!(Max, true),
         "max-block-size" => size!(Max, false),
+        // E107-M5
+        "inset" => {
+            c!(top, right, bottom, left);
+            b!(anchor: sides);
+        }
+        "border-top-left-radius" => copy_corner(dst, src, 0),
+        "border-top-right-radius" => copy_corner(dst, src, 1),
+        "border-bottom-right-radius" => copy_corner(dst, src, 2),
+        "border-bottom-left-radius" => copy_corner(dst, src, 3),
+        "border-start-start-radius" => copy_corner(dst, src, logical_corner(dst, true, true)),
+        "border-start-end-radius" => copy_corner(dst, src, logical_corner(dst, true, false)),
+        "border-end-start-radius" => copy_corner(dst, src, logical_corner(dst, false, true)),
+        "border-end-end-radius" => copy_corner(dst, src, logical_corner(dst, false, false)),
+        "cursor" => c!(cursor),
+        "user-select" => c!(user_select),
         "text-decoration-line" => c!(text_decoration_line),
         "text-decoration" => {
             c!(
@@ -1868,6 +1951,8 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         }
         "flex-direction" => c!(flex_direction),
         "flex-wrap" => c!(flex_wrap),
+        "flex-flow" => c!(flex_direction, flex_wrap), // E107-M5
+        "order" => c!(order),                         // E107-M5
         "justify-content" => c!(justify_content),
         "align-items" => c!(align_items),
         "align-self" => c!(align_self),
@@ -1919,6 +2004,16 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "place-self" => c!(align_self, justify_self),
         "grid-template-areas" => c!(grid_template_areas),
         "grid-area" => c!(grid_area_name, grid_column, grid_row),
+        // E107-M5
+        "grid-template" => c!(
+            grid_template_rows,
+            grid_template_rows_autorepeat,
+            grid_template_columns,
+            grid_template_columns_autorepeat,
+            grid_template_areas,
+            subgrid_columns,
+            grid_masonry_rows
+        ),
         "grid-auto-flow" => c!(grid_auto_flow_dense),
         "transform" => c!(transform),
         "transform-origin" => c!(transform_origin),
@@ -2739,7 +2834,8 @@ fn as_length(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport) -> Opti
             "cqmax" => Some(Length::Px(
                 *value / 100.0 * vp.container_inline.max(vp.container_block),
             )),
-            _ => None,
+            // E107-M5: absolute / font-relative / logical viewport units.
+            u => crate::calc::extra_unit_px(u, em_basis, vp).map(|f| Length::Px(*value * f)),
         },
         Component::Number(n) if *n == 0.0 => Some(Length::Px(0.0)),
         Component::Keyword(k) if k.eq_ignore_ascii_case("auto") => Some(Length::Auto),
@@ -2925,7 +3021,7 @@ fn as_px_with(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport) -> Opt
             "vh" => Some(*value / 100.0 * vp.height),
             "vmin" => Some(*value / 100.0 * vp.width.min(vp.height)),
             "vmax" => Some(*value / 100.0 * vp.width.max(vp.height)),
-            _ => None,
+            u => crate::calc::extra_unit_px(u, em_basis, vp).map(|f| *value * f), // E107-M5
         },
         Component::Number(n) => Some(*n),
         _ => None,
@@ -4067,7 +4163,7 @@ fn comp_length_pct(c: &Component, em: f32, rem: f32, vp: Viewport) -> Option<Len
             "vh" => Some(LengthPct::Px(*value / 100.0 * vp.height)),
             "vmin" => Some(LengthPct::Px(*value / 100.0 * vp.width.min(vp.height))),
             "vmax" => Some(LengthPct::Px(*value / 100.0 * vp.width.max(vp.height))),
-            _ => None,
+            u => crate::calc::extra_unit_px(u, em, vp).map(|f| LengthPct::Px(*value * f)), // E107-M5
         },
         Component::Number(n) if *n == 0.0 => Some(LengthPct::Px(0.0)),
         _ => None,
@@ -4342,7 +4438,7 @@ fn parse_length_pct(s: &str, em: f32, rem: f32, vp: Viewport) -> Option<LengthPc
     if t == "0" {
         return Some(LengthPct::Px(0.0));
     }
-    None
+    crate::calc::extra_dim_px(t, em, vp).map(LengthPct::Px) // E107-M5
 }
 
 /// `<angle>` → RADIANS. deg/rad/turn/grad. (`grad`/`turn` tested before `rad`.)
@@ -4407,7 +4503,7 @@ fn parse_position(
             "vh" => Some(LengthPct::Px(*value / 100.0 * vp.height)),
             "vmin" => Some(LengthPct::Px(*value / 100.0 * vp.width.min(vp.height))),
             "vmax" => Some(LengthPct::Px(*value / 100.0 * vp.width.max(vp.height))),
-            _ => None,
+            u => crate::calc::extra_unit_px(u, em, vp).map(|f| LengthPct::Px(*value * f)), // E107-M5
         },
         Component::Number(n) if *n == 0.0 => Some(LengthPct::Px(0.0)),
         _ => None,
@@ -4554,7 +4650,8 @@ fn parse_stop_pos(tok: &str) -> Option<GradientStopPos> {
     if t.parse::<f32>().is_ok_and(|v| v == 0.0) {
         return Some(GradientStopPos::Frac(0.0));
     }
-    None
+    // E107-M5: absolute / font-relative units (viewport units stay unknown here).
+    crate::calc::extra_dim_px(t, 16.0, Viewport::default()).map(GradientStopPos::Px)
 }
 
 /// E49-M2: `<color> <position>{0,2}` → 1 or 2 stops. A position is a `<percentage>`
@@ -5354,7 +5451,7 @@ fn line_height_of(
             "vh" => Some(LineHeight::Px(*value / 100.0 * vp.height)),
             "vmin" => Some(LineHeight::Px(*value / 100.0 * vp.width.min(vp.height))),
             "vmax" => Some(LineHeight::Px(*value / 100.0 * vp.width.max(vp.height))),
-            _ => None,
+            u => crate::calc::extra_unit_px(u, em_basis, vp).map(|f| LineHeight::Px(*value * f)), // E107-M5
         },
         _ => None,
     }
@@ -5387,7 +5484,7 @@ fn text_indent_of(comps: &[Component], em: f32, rem: f32, vp: Viewport) -> Optio
             "vh" => Some(LengthPct::Px(*value / 100.0 * vp.height)),
             "vmin" => Some(LengthPct::Px(*value / 100.0 * vp.width.min(vp.height))),
             "vmax" => Some(LengthPct::Px(*value / 100.0 * vp.width.max(vp.height))),
-            _ => None,
+            u => crate::calc::extra_unit_px(u, em, vp).map(|f| LengthPct::Px(*value * f)), // E107-M5
         },
         _ => None,
     }
@@ -5673,11 +5770,20 @@ fn set_logical_size(
     kind: SizeKind,
     inline_axis: bool,
 ) {
+    // inline maps to width when the inline axis is horizontal (horizontal-tb).
+    let to_width = inline_axis != style.writing_mode.is_vertical();
+    // E107-M5: `max-*-size` takes `none` and rejects `auto`, like `max-width`.
+    if let SizeKind::Max = kind {
+        let slot = if to_width {
+            &mut style.max_width
+        } else {
+            &mut style.max_height
+        };
+        return set_max_len(comps, em, rem, vp, slot);
+    }
     let Some(l) = as_length(comps, em, rem, vp) else {
         return;
     };
-    // inline maps to width when the inline axis is horizontal (horizontal-tb).
-    let to_width = inline_axis != style.writing_mode.is_vertical();
     match kind {
         SizeKind::Main => {
             if to_width {
@@ -5693,13 +5799,225 @@ fn set_logical_size(
                 style.min_height = l
             }
         }
-        SizeKind::Max => {
-            if to_width {
-                style.max_width = l
-            } else {
-                style.max_height = l
-            }
+        SizeKind::Max => {}
+    }
+}
+
+/// E107-M5: the corner index (TL, TR, BR, BL) of a flow-relative corner
+/// (`border-<block>-<inline>-radius`) in `style`'s writing mode and direction.
+fn logical_corner(style: &ComputedStyle, block_start: bool, inline_start: bool) -> usize {
+    let b = map_side(style.writing_mode, style.direction, false, block_start);
+    let i = map_side(style.writing_mode, style.direction, true, inline_start);
+    let top = matches!(b, Phys::Top) || matches!(i, Phys::Top);
+    let left = matches!(b, Phys::Left) || matches!(i, Phys::Left);
+    match (top, left) {
+        (true, true) => 0,
+        (true, false) => 1,
+        (false, false) => 2,
+        (false, true) => 3,
+    }
+}
+
+/// E107-M5: the vertical `[px, %]` radii (`border_radius_v`, else the
+/// horizontal ones).
+fn radius_v(s: &ComputedStyle) -> [[f32; 4]; 2] {
+    s.border_radius_v
+        .as_deref()
+        .copied()
+        .unwrap_or([s.border_radius, s.border_radius_pct])
+}
+
+/// E107-M5: corner `i` ← horizontal `h` and vertical `v` `(px, %)` radii;
+/// `border_radius_v` stays `None` while every corner is circular.
+fn put_corner(s: &mut ComputedStyle, i: usize, h: (f32, f32), v: (f32, f32)) {
+    let mut vv = radius_v(s);
+    (s.border_radius[i], s.border_radius_pct[i]) = h;
+    (vv[0][i], vv[1][i]) = v;
+    s.border_radius_v = (vv != [s.border_radius, s.border_radius_pct]).then(|| Box::new(vv));
+}
+
+/// E107-M5: `border-*-radius: <h> [<v>]` (px or `%`, non-negative) on corner `i`.
+fn set_corner_radius(
+    style: &mut ComputedStyle,
+    i: usize,
+    comps: &[Component],
+    em: f32,
+    rem: f32,
+    vp: Viewport,
+) {
+    let mut vals = Vec::with_capacity(2);
+    for c in comps {
+        let one = std::slice::from_ref(c);
+        let r = match (as_px_with(one, em, rem, vp), single_percent(one)) {
+            (Some(px), _) => (px, 0.0),
+            (_, Some(p)) => (0.0, p),
+            _ => return,
+        };
+        if r.0 < 0.0 || r.1 < 0.0 {
+            return;
         }
+        vals.push(r);
+    }
+    match vals[..] {
+        [h] => put_corner(style, i, h, h),
+        [h, v] => put_corner(style, i, h, v),
+        _ => {}
+    }
+}
+
+/// E107-M5: copy corner `i`'s radii from `src` (CSS-wide keywords).
+fn copy_corner(dst: &mut ComputedStyle, src: &ComputedStyle, i: usize) {
+    let sv = radius_v(src);
+    let h = (src.border_radius[i], src.border_radius_pct[i]);
+    put_corner(dst, i, h, (sv[0][i], sv[1][i]));
+}
+
+/// E107-M5: `flex-flow: <flex-direction> || <flex-wrap>`; an omitted part is
+/// its initial value.
+fn flex_flow_of(comps: &[Component]) -> Option<(FlexDirection, FlexWrap)> {
+    if comps.is_empty() || comps.len() > 2 {
+        return None;
+    }
+    let (mut dir, mut wrap) = (None, None);
+    for c in comps {
+        let one = std::slice::from_ref(c);
+        match (flex_direction_of(one), flex_wrap_of(one)) {
+            (Some(d), _) if dir.is_none() => dir = Some(d),
+            (_, Some(w)) if wrap.is_none() => wrap = Some(w),
+            _ => return None,
+        }
+    }
+    Some((
+        dir.unwrap_or(FlexDirection::Row),
+        wrap.unwrap_or(FlexWrap::Nowrap),
+    ))
+}
+
+/// E107-M5: `grid-template: none | <rows> / <columns> | [<string>
+/// <track-size>?]+ [/ <columns>]?` → the rows / columns / areas longhands
+/// (an invalid value changes nothing).
+// shortcut: `[line-names]` are not accepted (as in `grid-template-*`).
+fn apply_grid_template(
+    style: &mut ComputedStyle,
+    comps: &[Component],
+    em: f32,
+    rem: f32,
+    vp: Viewport,
+) {
+    let none = matches!(comps, [Component::Keyword(k)] if k.eq_ignore_ascii_case("none"));
+    let slash = comps
+        .iter()
+        .position(|c| matches!(c, Component::Raw(t) if t == "/"));
+    let (rows, cols) = match slash {
+        Some(i) => (&comps[..i], &comps[i + 1..]),
+        None => (comps, &comps[..0]),
+    };
+    let ((rows, rows_ar), areas) = if none {
+        ((Vec::new(), None), Vec::new())
+    } else if rows.iter().any(|c| matches!(c, Component::Str(_))) {
+        // Each string is a row of areas; a track size after it sizes that row.
+        let Some(areas) = grid_template_areas_of(rows) else {
+            return;
+        };
+        let mut sizes: Vec<TrackSize> = Vec::new();
+        let mut sized = false;
+        for c in rows {
+            if let Component::Str(_) = c {
+                sizes.push(TrackSize::Auto);
+                sized = false;
+                continue;
+            }
+            let (Some(last), false, Some(t)) = (
+                sizes.last_mut(),
+                sized,
+                track_size_of_component(c, em, rem, vp),
+            ) else {
+                return;
+            };
+            *last = t;
+            sized = true;
+        }
+        ((sizes, None), areas)
+    } else if slash.is_some() {
+        let Some(r) = track_list_of(rows, em, rem, vp) else {
+            return;
+        };
+        (r, Vec::new())
+    } else {
+        return;
+    };
+    let (cols, cols_ar) = if cols.is_empty() {
+        if slash.is_some() {
+            return;
+        }
+        (Vec::new(), None)
+    } else {
+        match track_list_of(cols, em, rem, vp) {
+            Some(c) => c,
+            None => return,
+        }
+    };
+    style.grid_template_rows = rows;
+    style.grid_template_rows_autorepeat = rows_ar;
+    style.grid_template_columns = cols;
+    style.grid_template_columns_autorepeat = cols_ar;
+    style.grid_template_areas = areas;
+    style.subgrid_columns = false;
+    style.grid_masonry_rows = false;
+}
+
+/// E107-M5: the legacy `-webkit-` aliases (Compat spec) of the flex,
+/// transform, transition, animation and a few box properties → the standard
+/// name; any other name is returned unchanged.
+// shortcut: the old `-webkit-box-*` flexbox (`display: -webkit-box`,
+// `-webkit-box-pack` …) is not mapped (`-webkit-box` is kept for line-clamp).
+fn webkit_alias(name: &str) -> &str {
+    const ALIASED: &[&str] = &[
+        "flex",
+        "flex-direction",
+        "flex-wrap",
+        "flex-flow",
+        "flex-grow",
+        "flex-shrink",
+        "flex-basis",
+        "order",
+        "justify-content",
+        "align-items",
+        "align-self",
+        "align-content",
+        "transform",
+        "transform-origin",
+        "transform-style",
+        "perspective",
+        "perspective-origin",
+        "backface-visibility",
+        "transition",
+        "transition-property",
+        "transition-duration",
+        "transition-timing-function",
+        "transition-delay",
+        "animation",
+        "animation-name",
+        "animation-duration",
+        "animation-timing-function",
+        "animation-delay",
+        "animation-iteration-count",
+        "animation-direction",
+        "animation-fill-mode",
+        "animation-play-state",
+        "box-shadow",
+        "box-sizing",
+        "border-radius",
+        "border-top-left-radius",
+        "border-top-right-radius",
+        "border-bottom-right-radius",
+        "border-bottom-left-radius",
+        "filter",
+        "user-select",
+    ];
+    match name.strip_prefix("-webkit-") {
+        Some(n) if ALIASED.contains(&n) => n,
+        _ => name,
     }
 }
 
@@ -6764,7 +7082,7 @@ fn track_size_of_component(
             "vh" => Some(TrackSize::Px(*value / 100.0 * vp.height)),
             "vmin" => Some(TrackSize::Px(*value / 100.0 * vp.width.min(vp.height))),
             "vmax" => Some(TrackSize::Px(*value / 100.0 * vp.width.max(vp.height))),
-            _ => None,
+            u => crate::calc::extra_unit_px(u, em_basis, vp).map(|f| TrackSize::Px(*value * f)), // E107-M5
         },
         // `0` (a bare Number) is a valid `0px` track.
         Component::Number(n) if *n == 0.0 => Some(TrackSize::Px(0.0)),
@@ -6849,7 +7167,7 @@ fn track_size_of_token(tok: &str, em_basis: f32, rem: f32, vp: Viewport) -> Opti
             .ok()
             .map(|v| TrackSize::Px(v * em_basis));
     }
-    None
+    crate::calc::extra_dim_px(t, em_basis, vp).map(TrackSize::Px) // E107-M5
 }
 
 /// E50-M1: parse `minmax(<min>, <max>)` from its verbatim inner text (e.g.
@@ -8533,5 +8851,242 @@ mod e95_tests {
         assert!(shadows("none", one.clone()).is_empty());
         assert_eq!(shadows("9px 9px blue, 2px", one.clone()), one);
         assert_eq!(shadows("9px 9px blue, none", one.clone()), one);
+    }
+}
+
+#[cfg(test)]
+mod e107_tests {
+    use super::*;
+    use std::collections::HashMap;
+
+    /// Apply `decls` (`name: value` pairs, in order) onto the initial style.
+    fn apply_all(decls: &[(&str, &str)]) -> ComputedStyle {
+        let no_counter_styles = HashMap::new();
+        let ctx = EmContext {
+            parent_font_size: 16.0,
+            root_font_size: 16.0,
+            viewport: Viewport::from_width(800.0),
+            counter_styles: &no_counter_styles,
+        };
+        let mut style = ComputedStyle::initial();
+        for (name, value) in decls {
+            apply_declaration(&mut style, &decl(name, value), ctx, &HashMap::new());
+        }
+        style
+    }
+
+    fn decl(name: &str, value: &str) -> Declaration {
+        Declaration {
+            name: name.to_string(),
+            value: starfish_css::Value {
+                raw: value.to_string(),
+                components: parse_component_values(value),
+            },
+            important: false,
+        }
+    }
+
+    fn apply(name: &str, value: &str) -> ComputedStyle {
+        apply_all(&[(name, value)])
+    }
+
+    fn width_px(value: &str) -> f32 {
+        match apply("width", value).width {
+            Length::Px(v) => v,
+            other => panic!("{value}: {other:?}"),
+        }
+    }
+
+    /// E107-M5: absolute units at 96px/in, ex/ch ≈ 0.5em, logical / dynamic
+    /// viewport units, also inside calc() and at the other length sites.
+    #[test]
+    fn length_units() {
+        let near = |a: f32, b: f32| (a - b).abs() < 1e-3;
+        assert!(near(width_px("1in"), 96.0));
+        assert!(near(width_px("2.54cm"), 96.0));
+        assert!(near(width_px("25.4mm"), 96.0));
+        assert!(near(width_px("101.6Q"), 96.0));
+        assert!(near(width_px("72pt"), 96.0));
+        assert!(near(width_px("6pc"), 96.0));
+        assert!(near(width_px("2ex"), 16.0));
+        assert!(near(width_px("2ch"), 16.0));
+        assert!(near(width_px("10vi"), 80.0));
+        assert!(near(width_px("10vb"), 60.0));
+        assert!(near(width_px("10dvh"), 60.0));
+        assert!(near(width_px("calc(1in + 1px)"), 97.0));
+        assert_eq!(apply("width", "1lh").width, ComputedStyle::initial().width);
+        assert!(near(apply("font-size", "12pt").font_size, 16.0));
+        assert_eq!(apply("text-indent", "1in").text_indent, LengthPct::Px(96.0));
+        assert_eq!(
+            apply("line-height", "12pt").line_height,
+            LineHeight::Px(16.0)
+        );
+        assert_eq!(
+            apply("grid-template-columns", "1in 1fr").grid_template_columns,
+            vec![TrackSize::Px(96.0), TrackSize::Fr(1.0)]
+        );
+    }
+
+    #[test]
+    fn order_and_flex_flow() {
+        assert_eq!(apply("order", "-2").order, -2);
+        assert_eq!(apply("order", "1.5").order, 0);
+        let s = apply("flex-flow", "wrap column");
+        assert_eq!(
+            (s.flex_direction, s.flex_wrap),
+            (FlexDirection::Column, FlexWrap::Wrap)
+        );
+        let s = apply_all(&[("flex-flow", "column wrap"), ("flex-flow", "row-reverse")]);
+        assert_eq!(
+            (s.flex_direction, s.flex_wrap),
+            (FlexDirection::RowReverse, FlexWrap::Nowrap)
+        );
+        let s = apply_all(&[("flex-flow", "column"), ("flex-flow", "row row")]);
+        assert_eq!(
+            s.flex_direction,
+            FlexDirection::Column,
+            "invalid value ignored"
+        );
+    }
+
+    #[test]
+    fn inset_shorthand() {
+        let s = apply("inset", "1px 2px");
+        assert_eq!(
+            [s.top, s.right, s.bottom, s.left],
+            [
+                Length::Px(1.0),
+                Length::Px(2.0),
+                Length::Px(1.0),
+                Length::Px(2.0)
+            ]
+        );
+        let s = apply_all(&[("inset", "3px"), ("inset", "auto")]);
+        assert_eq!(s.left, Length::Auto);
+    }
+
+    #[test]
+    fn corner_radii() {
+        let s = apply("border-top-left-radius", "4px");
+        assert_eq!(s.border_radius, [4.0, 0.0, 0.0, 0.0]);
+        assert!(s.border_radius_v.is_none());
+        let s = apply("border-bottom-right-radius", "10% 5px");
+        assert_eq!(s.border_radius_pct, [0.0, 0.0, 10.0, 0.0]);
+        let v = s.border_radius_v.as_deref().unwrap();
+        assert_eq!((v[0][2], v[1][2]), (5.0, 0.0));
+        // Circular corners set later collapse the vertical radii again.
+        let s = apply_all(&[
+            ("border-radius", "1px / 2px"),
+            ("border-radius", "0"),
+            ("border-top-right-radius", "3px"),
+        ]);
+        assert!(s.border_radius_v.is_none());
+        assert_eq!(
+            apply("border-top-left-radius", "-1px").border_radius,
+            [0.0; 4]
+        );
+        // Flow-relative corners follow direction and writing mode.
+        assert_eq!(
+            apply("border-start-end-radius", "2px").border_radius,
+            [0.0, 2.0, 0.0, 0.0]
+        );
+        let s = apply_all(&[("direction", "rtl"), ("border-start-start-radius", "2px")]);
+        assert_eq!(s.border_radius, [0.0, 2.0, 0.0, 0.0]);
+        let s = apply_all(&[
+            ("writing-mode", "vertical-rl"),
+            ("border-end-end-radius", "2px"),
+        ]);
+        assert_eq!(s.border_radius, [0.0, 0.0, 0.0, 2.0]);
+        // `inherit` on one corner copies only that corner.
+        let parent = apply("border-radius", "1px 2px 3px 4px");
+        let mut child = apply("border-radius", "9px");
+        assert!(copy_property(
+            &mut child,
+            &parent,
+            "border-bottom-left-radius"
+        ));
+        assert_eq!(child.border_radius, [9.0, 9.0, 9.0, 4.0]);
+    }
+
+    #[test]
+    fn cursor_and_user_select() {
+        let kw = |s: &ComputedStyle| CURSOR_KEYWORDS[s.cursor as usize];
+        assert_eq!(kw(&apply("cursor", "pointer")), "pointer");
+        assert_eq!(
+            kw(&apply("cursor", "url(a.cur) 2 2, url(b.png), move")),
+            "move"
+        );
+        assert_eq!(kw(&apply("cursor", "bogus")), "auto");
+        assert_eq!(kw(&apply("cursor", "pointer").inherit_from()), "pointer");
+        let s = apply("-webkit-user-select", "none");
+        assert_eq!(USER_SELECT_KEYWORDS[s.user_select as usize], "none");
+        assert_eq!(s.inherit_from().user_select, 0, "not inherited");
+        // `@supports (cursor: pointer)` now holds.
+        assert!(declaration_supported(
+            &decl("cursor", "pointer"),
+            Viewport::from_width(800.0)
+        ));
+    }
+
+    #[test]
+    fn grid_template_shorthand() {
+        let s = apply("grid-template", "100px auto / 1fr 2fr");
+        assert_eq!(
+            s.grid_template_rows,
+            vec![TrackSize::Px(100.0), TrackSize::Auto]
+        );
+        assert_eq!(
+            s.grid_template_columns,
+            vec![TrackSize::Fr(1.0), TrackSize::Fr(2.0)]
+        );
+        let s = apply("grid-template", "\"a a\" 40px \"b c\" / 1fr 1fr");
+        assert_eq!(s.grid_template_areas, vec![vec!["a", "a"], vec!["b", "c"]]);
+        assert_eq!(
+            s.grid_template_rows,
+            vec![TrackSize::Px(40.0), TrackSize::Auto]
+        );
+        assert_eq!(s.grid_template_columns.len(), 2);
+        let s = apply_all(&[("grid-template", "10px / 20px"), ("grid-template", "none")]);
+        assert!(s.grid_template_rows.is_empty() && s.grid_template_columns.is_empty());
+        // No slash in the track form, or two sizes after one string → invalid.
+        let s = apply_all(&[("grid-template", "10px / 20px"), ("grid-template", "30px")]);
+        assert_eq!(s.grid_template_rows, vec![TrackSize::Px(10.0)]);
+        let s = apply_all(&[
+            ("grid-template", "10px / 20px"),
+            ("grid-template", "\"a\" 1px 2px"),
+        ]);
+        assert_eq!(s.grid_template_rows, vec![TrackSize::Px(10.0)]);
+    }
+
+    #[test]
+    fn webkit_aliases() {
+        assert_eq!(
+            apply("-webkit-flex-direction", "column").flex_direction,
+            FlexDirection::Column
+        );
+        assert_eq!(apply("-webkit-order", "3").order, 3);
+        assert_eq!(
+            apply("-webkit-transform", "rotate(10deg)").transform,
+            apply("transform", "rotate(10deg)").transform
+        );
+        assert_ne!(
+            apply("-webkit-transform", "rotate(10deg)").transform,
+            Vec::new()
+        );
+        assert_eq!(
+            apply("-webkit-transition", "opacity 1s").transitions,
+            apply("transition", "opacity 1s").transitions
+        );
+        assert_eq!(webkit_alias("-webkit-box-orient"), "-webkit-box-orient");
+        let init = ComputedStyle::initial();
+        assert!(copy_property(&mut init.clone(), &init, "-webkit-flex"));
+    }
+
+    #[test]
+    fn logical_max_size_none() {
+        let s = apply_all(&[("max-inline-size", "10px"), ("max-inline-size", "none")]);
+        assert_eq!(s.max_width, Length::Auto);
+        let s = apply_all(&[("max-block-size", "10px"), ("max-block-size", "auto")]);
+        assert_eq!(s.max_height, Length::Px(10.0), "auto is invalid on max-*");
     }
 }
