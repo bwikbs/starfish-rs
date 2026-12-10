@@ -67,6 +67,7 @@ impl ResourceLoader for RouterLoader {
             "file" => self.local.fetch(url),
             "http" | "https" => self.http.fetch(url),
             "data" => self.data.fetch(url),
+            "blob" => crate::blob_store::fetch(url), // E98-M4
             other => Err(LoadError::UnsupportedScheme(other.to_string())),
         }
     }

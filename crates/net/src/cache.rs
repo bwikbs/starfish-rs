@@ -35,6 +35,10 @@ impl<L: ResourceLoader> CachingLoader<L> {
 
 impl<L: ResourceLoader> ResourceLoader for CachingLoader<L> {
     fn fetch(&self, url: &Url) -> Result<Resource, LoadError> {
+        // E98-M4: a `blob:` URL can be revoked, so it is never memoized.
+        if url.scheme() == "blob" {
+            return self.inner.fetch(url);
+        }
         if let Some(slot) = self.cache.borrow().get(url).cloned() {
             // Hit (a repeat or prefetched fetch): a copy of the memoized outcome,
             // error kind included (E93-M6).

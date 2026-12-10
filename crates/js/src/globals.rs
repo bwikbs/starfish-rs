@@ -285,7 +285,7 @@ fn get_random_values(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRes
 }
 
 /// An RFC 4122 version-4 UUID, lowercase.
-fn random_uuid(_t: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+pub(crate) fn random_uuid(_t: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
     let mut b = [0u8; 16];
     getrandom::fill(&mut b).map_err(|e| type_err(&e.to_string()))?;
     b[6] = (b[6] & 0x0f) | 0x40;

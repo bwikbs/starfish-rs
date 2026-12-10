@@ -10,6 +10,7 @@
 
 pub use url::Url;
 
+mod blob_store; // E98-M4
 mod cache;
 mod data;
 mod encoding; // E98-M1
@@ -18,6 +19,7 @@ mod loader;
 mod resolve;
 mod router;
 
+pub use blob_store::{register_blob_url, revoke_blob_url};
 pub use cache::CachingLoader;
 pub use data::DataLoader;
 pub use encoding::{decode_html, decode_subresource};

@@ -9,7 +9,10 @@
 
 use boa_engine::class::{Class, ClassBuilder};
 use boa_engine::object::builtins::JsArray;
-use boa_engine::{Context, Finalize, JsData, JsNativeError, JsResult, JsString, JsValue, Trace};
+use boa_engine::{
+    js_string, Context, Finalize, JsData, JsNativeError, JsResult, JsString, JsValue,
+    NativeFunction, Trace,
+};
 
 use super::node::arg_str;
 use super::{accessor, method, type_err};
@@ -54,8 +57,46 @@ impl Class for UrlClass {
         accessor(class, "origin", get_origin, None);
         accessor(class, "searchParams", get_search_params, None);
         method(class, "toString", 0, url_to_string);
+        // E98-M4
+        for (name, f) in [
+            ("createObjectURL", create_object_url as super::NativeFn),
+            ("revokeObjectURL", revoke_object_url),
+        ] {
+            class.static_method(js_string!(name), 1, NativeFunction::from_fn_ptr(f));
+        }
         Ok(())
     }
+}
+
+/// E98-M4: `URL.createObjectURL(blob)` — `blob:<document origin>/<uuid>`
+/// (File API §8.3.1), registered in the `starfish_net` blob-URL store that
+/// the page loader, `fetch` and XHR read.
+fn create_object_url(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let data = args
+        .first()
+        .and_then(super::blob::blob_data)
+        .ok_or_else(|| type_err("createObjectURL: parameter 1 is not of type 'Blob'"))?;
+    let origin = ctx
+        .realm()
+        .host_defined()
+        .get::<super::DomState>()
+        .map(|s| s.current_url.borrow().origin().ascii_serialization())
+        .unwrap_or_else(|| "null".to_string());
+    let uuid = crate::globals::random_uuid(&JsValue::undefined(), &[], ctx)?;
+    let uuid = uuid.to_string(ctx)?.to_std_string_escaped();
+    let url = format!("blob:{origin}/{uuid}");
+    starfish_net::register_blob_url(&url, &data.bytes, &data.mime);
+    Ok(JsString::from(url).into())
+}
+
+/// E98-M4: `URL.revokeObjectURL(url)`; an unknown URL is ignored.
+// shortcut: no same-origin check (§8.3.2 step 3); every URL here is ours.
+fn revoke_object_url(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    if args.is_empty() {
+        return Err(type_err("revokeObjectURL: 1 argument required"));
+    }
+    starfish_net::revoke_blob_url(&arg_str(args, 0, ctx)?);
+    Ok(JsValue::undefined())
 }
 
 /// Run `f` with a borrow of `this`'s `UrlClass`, throwing `TypeError` otherwise.

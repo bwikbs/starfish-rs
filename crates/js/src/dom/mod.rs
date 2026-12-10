@@ -469,6 +469,9 @@ pub(crate) fn install(
     if let Err(e) = interfaces::install(ctx, &document) {
         debug_assert!(false, "interfaces shim failed: {e}");
     }
+    if let Err(e) = blob::install(ctx) {
+        debug_assert!(false, "blob shim failed: {e}"); // E98-M4
+    }
     Ok(document)
 }
 
