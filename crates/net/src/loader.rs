@@ -101,6 +101,52 @@ pub struct Resource {
     pub final_url: Option<Url>,
 }
 
+impl Resource {
+    fn empty() -> Self {
+        Resource {
+            bytes: Vec::new(),
+            content_type: None,
+            final_url: None,
+        }
+    }
+}
+
+/// E98-M5: what `fetch` / `XMLHttpRequest` send: any method, request
+/// headers (values are byte strings: one `char` ≤ U+00FF per byte), a body.
+#[derive(Debug, Clone)]
+pub struct NetRequest {
+    pub method: String,
+    pub url: Url,
+    pub headers: Vec<(String, String)>,
+    pub body: Option<Vec<u8>>,
+    /// Send the jar's cookies and store `Set-Cookie`s (credentials mode).
+    pub credentials: bool,
+    pub redirect: Redirect,
+}
+
+/// E98-M5: a request's redirect mode (Fetch §2.2.5).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Redirect {
+    Follow,
+    /// A redirect is a network error.
+    Error,
+    /// The redirect response itself is returned.
+    Manual,
+}
+
+/// E98-M5: a response of any status with its headers in order (values are
+/// byte strings, as in [`NetRequest`]).
+#[derive(Debug, Clone)]
+pub struct NetResponse {
+    pub status: u16,
+    pub status_text: String,
+    pub headers: Vec<(String, String)>,
+    pub body: Vec<u8>,
+    /// The final URL, after redirects.
+    pub url: Url,
+    pub redirected: bool,
+}
+
 /// Fetches the bytes of a resource named by an absolute `Url`. Implementations
 /// MUST NOT panic — every failure is a `LoadError`. The `&self` receiver lets a
 /// loader hold config/cache and be shared as `&dyn ResourceLoader`, so an
@@ -112,6 +158,14 @@ pub trait ResourceLoader {
     /// that talk to a server can post.
     fn post(&self, url: &Url, _content_type: &str, _body: &[u8]) -> Result<Resource, LoadError> {
         Err(LoadError::UnsupportedScheme(url.scheme().to_string()))
+    }
+
+    /// E98-M5: send `req` and return the response whatever its status (a
+    /// network error is `Err`). The default maps GET / HEAD to `fetch` and
+    /// POST to `post` (other methods only off HTTP), so the only response
+    /// header it knows is `Content-Type`.
+    fn request(&self, req: &NetRequest) -> Result<NetResponse, LoadError> {
+        request_by_fetch(self, req)
     }
 
     /// What `document.cookie` reads on a page at `url` (`a=1; b=2`): the
@@ -137,6 +191,46 @@ pub trait ResourceLoader {
     }
 }
 
+/// E98-M5: [`ResourceLoader::request`] over `fetch` / `post` (the trait's
+/// default, also for loaders that route only some schemes elsewhere).
+pub(crate) fn request_by_fetch<L: ResourceLoader + ?Sized>(
+    loader: &L,
+    req: &NetRequest,
+) -> Result<NetResponse, LoadError> {
+    let http = matches!(req.url.scheme(), "http" | "https");
+    let res = match req.method.as_str() {
+        "POST" if http => {
+            let mut ct = req.headers.iter();
+            let ct = ct.find(|(n, _)| n.eq_ignore_ascii_case("content-type"));
+            let body = req.body.as_deref().unwrap_or_default();
+            loader.post(&req.url, ct.map_or("", |(_, v)| v.as_str()), body)
+        }
+        "GET" | "HEAD" => loader.fetch(&req.url),
+        _ if !http => loader.fetch(&req.url),
+        m => return Err(LoadError::Network(format!("{m} is not supported"))),
+    };
+    let (status, res) = match res {
+        Ok(r) => (200, r),
+        Err(LoadError::Http { status, .. }) => (status, Resource::empty()),
+        // A missing local file reads as a 404 (as `fetch` always did).
+        Err(LoadError::NotFound(_)) => (404, Resource::empty()),
+        Err(e) => return Err(e),
+    };
+    let content_type = res.content_type.map(|ct| ("content-type".to_string(), ct));
+    Ok(NetResponse {
+        status,
+        status_text: if status == 200 { "OK" } else { "" }.to_string(),
+        headers: content_type.into_iter().collect(),
+        body: if req.method == "HEAD" {
+            Vec::new()
+        } else {
+            res.bytes
+        },
+        url: res.final_url.unwrap_or_else(|| req.url.clone()),
+        redirected: false,
+    })
+}
+
 /// A shared loader is a loader (a live `Page` shares it with its scripts).
 impl<T: ResourceLoader + ?Sized> ResourceLoader for std::rc::Rc<T> {
     fn fetch(&self, url: &Url) -> Result<Resource, LoadError> {
@@ -144,6 +238,9 @@ impl<T: ResourceLoader + ?Sized> ResourceLoader for std::rc::Rc<T> {
     }
     fn post(&self, url: &Url, content_type: &str, body: &[u8]) -> Result<Resource, LoadError> {
         (**self).post(url, content_type, body)
+    }
+    fn request(&self, req: &NetRequest) -> Result<NetResponse, LoadError> {
+        (**self).request(req)
     }
     fn cookies(&self, url: &Url) -> String {
         (**self).cookies(url)
@@ -166,6 +263,9 @@ impl<T: ResourceLoader + ?Sized> ResourceLoader for &T {
     }
     fn post(&self, url: &Url, content_type: &str, body: &[u8]) -> Result<Resource, LoadError> {
         (**self).post(url, content_type, body)
+    }
+    fn request(&self, req: &NetRequest) -> Result<NetResponse, LoadError> {
+        (**self).request(req)
     }
     fn cookies(&self, url: &Url) -> String {
         (**self).cookies(url)

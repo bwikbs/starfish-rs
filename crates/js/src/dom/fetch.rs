@@ -1,161 +1,361 @@
-//! E8-M2 `fetch(url[, init])` → a *resolved* `Promise<Response>`.
+//! E98-M5: the Fetch API and `XMLHttpRequest`. `fetch.js` builds `Headers`,
+//! `Request`, `Response` (with the Body mixin), `fetch` and the
+//! `AbortSignal` statics; `xhr.js` builds `XMLHttpRequest` on its internals.
+//! This module evaluates both and gives them the natives they need: the
+//! network request (through the borrowed `ResourceLoader`, see
+//! [`loader_and_base`]), byte conversions and URL / origin helpers.
 //!
-//! Since this is a one-shot run-to-quiescence renderer, the load happens
-//! synchronously against the borrowed `ResourceLoader` the moment `fetch` is
-//! called, but `fetch` still returns a **resolved** `JsPromise` so `.then(...)`
-//! reactions queue as Boa jobs and drain through the existing `ctx.run_jobs()`
-//! in the quiescence loop (no new job plumbing).
-//!
-//! Spec fidelity: `fetch` rejects **only on a network error**; an HTTP error
-//! *status* (404/500) **resolves** with `ok=false`. Deferred (M2 non-goals):
-//! `init` (accepted, mostly ignored — always GET, no request body/headers/CORS),
-//! `Request` objects, `Response.body`/streaming/`arrayBuffer`/`blob`, `bodyUsed`
-//! locking, the full `Headers` surface (only `get`, only `content-type`),
-//! `AbortController`.
+//! The load runs synchronously against the loader when `fetch` / `send` is
+//! called; the shims deliver the result in a microtask (`fetch`) or a task
+//! (async XHR), so script ordering matches a real network.
 
-use boa_engine::object::builtins::JsPromise;
+use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
 use boa_engine::property::Attribute;
-use boa_engine::{js_string, Context, JsObject, JsResult, JsString, JsValue, NativeFunction};
-use starfish_net::{LoadError, Resource, Url};
+use boa_engine::{js_string, Context, JsResult, JsString, JsValue, NativeFunction, Source};
+use starfish_net::{NetRequest, Redirect, Url};
 
-use super::node::arg_str;
-use super::{loader_and_base, type_err};
+use super::blob::{array_buffer, bytes_of};
+use super::{loader_and_base, type_err, DomState};
 
-/// Global `fetch(url[, init])`. `init` (args[1]) is accepted and mostly ignored
-/// for M2 (always issues a GET via the loader). Returns a resolved/rejected
-/// `JsPromise` as a `JsValue`.
-pub(crate) fn fetch(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let input = arg_str(args, 0, ctx)?;
+const SHIM: &str = include_str!("fetch.js");
 
-    let (loader, base) = match loader_and_base(ctx) {
-        Some(lb) => lb,
-        None => return Ok(JsPromise::reject(type_err("fetch unavailable"), ctx).into()),
-    };
-    let url = match base.join(&input) {
-        Ok(u) => u,
-        Err(e) => return Ok(JsPromise::reject(type_err(&format!("{e}")), ctx).into()),
-    };
-
-    match loader.fetch(&url) {
-        Ok(res) => {
-            let response = build_response(&res, &url, true, 200, ctx)?;
-            Ok(JsPromise::resolve(response, ctx).into())
-        }
-        Err(e) => settle_fetch_error(e, &url, ctx),
+/// Install `fetch`, `Headers`, `Request`, `Response` and `XMLHttpRequest`.
+/// A shim failure must not take the page's other globals down.
+// shortcut: evaluated eagerly (~15 ms per script context); a lazy getter
+// that evaluates on first use breaks the caller's bindings in Boa 0.21, so
+// retry that after a Boa upgrade.
+pub(crate) fn install(ctx: &mut Context) {
+    if let Err(e) = try_install(ctx) {
+        debug_assert!(false, "fetch shim failed: {e}");
     }
 }
 
-/// Reject (network error) vs resolve-with-`ok=false` (HTTP error status / not
-/// found), per the Fetch spec.
-fn settle_fetch_error(e: LoadError, url: &Url, ctx: &mut Context) -> JsResult<JsValue> {
-    match e {
-        // HTTP error status → NOT a network error → resolve with ok=false + status.
-        LoadError::Http { status, .. } => {
-            let empty = Resource {
-                bytes: Vec::new(),
-                content_type: None,
-                final_url: None,
-            };
-            let resp = build_response(&empty, url, false, status, ctx)?;
-            Ok(JsPromise::resolve(resp, ctx).into())
-        }
-        // A `file://` miss has no HTTP status → treat as a 404 resolve (ok=false).
-        LoadError::NotFound(_) => {
-            let empty = Resource {
-                bytes: Vec::new(),
-                content_type: None,
-                final_url: None,
-            };
-            let resp = build_response(&empty, url, false, 404, ctx)?;
-            Ok(JsPromise::resolve(resp, ctx).into())
-        }
-        // Genuine transport failures + unsupported scheme + malformed URL → REJECT
-        // (a TypeError, as the Fetch spec rejects with).
-        other => Ok(JsPromise::reject(type_err(&format!("fetch failed: {other}")), ctx).into()),
+fn try_install(ctx: &mut Context) -> JsResult<()> {
+    let natives: [(&str, super::NativeFn, usize); 7] = [
+        ("request", request, 6),
+        ("bytes", bytes, 1),
+        ("encode", encode, 1),
+        ("decode", decode, 2),
+        ("resolve", resolve, 1),
+        ("origin", origin, 1),
+        ("docUrl", doc_url, 0),
+    ];
+    let mut init = ObjectInitializer::new(ctx);
+    for (name, f, len) in natives {
+        init.function(NativeFunction::from_fn_ptr(f), JsString::from(name), len);
     }
+    let native: JsValue = init.build().into();
+    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = shim
+        .as_callable()
+        .ok_or_else(|| type_err("fetch shim is not a function"))?;
+    let internals = shim.call(&JsValue::undefined(), &[native.clone()], ctx)?;
+    super::xhr::install(ctx, native, internals)
 }
 
-/// Build the `Response` plain object: data properties + `.headers` (with `get`)
-/// + `.text()`/`.json()` returning resolved Promises over the UTF-8-lossy body.
-fn build_response(
-    res: &Resource,
-    url: &Url,
-    ok: bool,
-    status: u16,
-    ctx: &mut Context,
-) -> JsResult<JsObject> {
-    let body = String::from_utf8_lossy(&res.bytes).into_owned();
-    let content_type = res.content_type.clone().unwrap_or_default();
-    let status_text = if ok { "OK" } else { "" }.to_string();
-    let headers = build_headers(&content_type, ctx);
+fn arg(args: &[JsValue], i: usize) -> JsValue {
+    args.get(i).cloned().unwrap_or_default()
+}
 
-    // .text() — capture `body`, return a RESOLVED promise of the string.
-    let text_fn = NativeFunction::from_copy_closure_with_captures(
-        |_t, _a, cap: &String, ctx| Ok(JsPromise::resolve(JsString::from(cap.as_str()), ctx).into()),
-        body.clone(),
-    );
-    // .json() — capture `body`, JSON.parse via serde_json, resolve/reject.
-    let json_fn = NativeFunction::from_copy_closure_with_captures(
-        |_t, _a, cap: &String, ctx| {
-            Ok(match json_parse(cap, ctx) {
-                Ok(v) => JsPromise::resolve(v, ctx),
-                Err(e) => JsPromise::reject(e, ctx),
-            }
-            .into())
-        },
+fn str_arg(args: &[JsValue], i: usize, ctx: &mut Context) -> JsResult<String> {
+    Ok(arg(args, i).to_string(ctx)?.to_std_string_escaped())
+}
+
+/// A byte string (every code unit ≤ U+00FF, checked by the shim) as chars.
+fn byte_string(v: &JsValue, ctx: &mut Context) -> JsResult<String> {
+    let s = v.to_string(ctx)?;
+    Ok(s.to_vec()
+        .into_iter()
+        .map(|u| char::from(u as u8))
+        .collect())
+}
+
+/// `request(method, url, headers, body, credentials, redirect)`: send the
+/// request through the loader; `{ status, statusText, headers: [[n, v]],
+/// body: ArrayBuffer, url, redirected }`, or a `TypeError` on a network
+/// error.
+fn request(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let method = str_arg(args, 0, ctx)?;
+    let mut url = Url::parse(&str_arg(args, 1, ctx)?).map_err(|e| type_err(&e.to_string()))?;
+    url.set_fragment(None);
+    let mut headers = Vec::new();
+    if let Some(list) = arg(args, 2).as_object() {
+        let len = list.get(js_string!("length"), ctx)?.to_length(ctx)?;
+        for i in 0..len {
+            let Some(pair) = list.get(i, ctx)?.as_object() else {
+                continue;
+            };
+            let name = byte_string(&pair.get(0, ctx)?, ctx)?;
+            let value = byte_string(&pair.get(1, ctx)?, ctx)?;
+            headers.push((name, value));
+        }
+    }
+    let body = match arg(args, 3) {
+        b if b.is_null_or_undefined() => None,
+        b => bytes_of(&b, ctx)?,
+    };
+    let redirect = match str_arg(args, 5, ctx)?.as_str() {
+        "error" => Redirect::Error,
+        "manual" => Redirect::Manual,
+        _ => Redirect::Follow,
+    };
+    let req = NetRequest {
+        method,
+        url,
+        headers,
         body,
-    );
-
-    let obj = ObjectInitializer::new(ctx)
-        .property(js_string!("ok"), ok, Attribute::READONLY)
-        .property(js_string!("status"), status as f64, Attribute::READONLY)
+        credentials: arg(args, 4).to_boolean(),
+        redirect,
+    };
+    let Some((loader, _)) = loader_and_base(ctx) else {
+        return Err(type_err("Failed to fetch: no loader"));
+    };
+    let res = loader
+        .request(&req)
+        .map_err(|e| type_err(&format!("Failed to fetch: {e}")))?;
+    let pairs: Vec<JsValue> = res
+        .headers
+        .iter()
+        .map(|(n, v)| {
+            let pair = [
+                JsString::from(n.as_str()).into(),
+                JsString::from(v.as_str()).into(),
+            ];
+            JsArray::from_iter(pair, ctx).into()
+        })
+        .collect();
+    let headers = JsArray::from_iter(pairs, ctx);
+    let body = array_buffer(&res.body, ctx)?;
+    let out = ObjectInitializer::new(ctx)
+        .property(js_string!("status"), res.status, Attribute::all())
         .property(
             js_string!("statusText"),
-            JsString::from(status_text),
-            Attribute::READONLY,
+            JsString::from(res.status_text.as_str()),
+            Attribute::all(),
         )
+        .property(js_string!("headers"), headers, Attribute::all())
+        .property(js_string!("body"), body, Attribute::all())
         .property(
             js_string!("url"),
-            JsString::from(url.as_str()),
-            Attribute::READONLY,
+            JsString::from(res.url.as_str()),
+            Attribute::all(),
         )
-        .property(js_string!("headers"), headers, Attribute::READONLY)
-        .function(text_fn, js_string!("text"), 0)
-        .function(json_fn, js_string!("json"), 0)
+        .property(js_string!("redirected"), res.redirected, Attribute::all())
         .build();
-    Ok(obj)
+    Ok(out.into())
 }
 
-/// `.json()` — parse the captured body via `serde_json`, lift to a `JsValue`.
-/// A malformed body → `Err` → the `.json()` promise rejects.
-fn json_parse(text: &str, ctx: &mut Context) -> JsResult<JsValue> {
-    let v: serde_json::Value =
-        serde_json::from_str(text).map_err(|e| type_err(&format!("invalid JSON: {e}")))?;
-    JsValue::from_json(&v, ctx)
+/// `bytes(v)`: a copy of a buffer source's or a blob's bytes as an
+/// `ArrayBuffer`.
+fn bytes(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let b = bytes_of(&arg(args, 0), ctx)?.ok_or_else(|| type_err("not a buffer source or Blob"))?;
+    Ok(array_buffer(&b, ctx)?.into())
 }
 
-/// A minimal `Headers` object with a single `get(name)` (case-insensitive). Only
-/// `content-type` is ever populated (the loader surfaces just that); any other
-/// name → `null`.
-fn build_headers(content_type: &str, ctx: &mut Context) -> JsObject {
-    let get = NativeFunction::from_copy_closure_with_captures(
-        |_t, a, cap: &String, _ctx| {
-            let name = a
-                .first()
-                .and_then(|v| v.as_string())
-                .map(|s| s.to_std_string_escaped())
-                .unwrap_or_default()
-                .to_ascii_lowercase();
-            Ok(if name == "content-type" && !cap.is_empty() {
-                JsString::from(cap.as_str()).into()
-            } else {
-                JsValue::null()
-            })
-        },
-        content_type.to_string(),
-    );
-    ObjectInitializer::new(ctx)
-        .function(get, js_string!("get"), 1)
-        .build()
+/// `encode(s)`: UTF-8 of `s` as a USVString (lone surrogates → U+FFFD).
+fn encode(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let s = arg(args, 0).to_string(ctx)?.to_std_string_lossy();
+    Ok(array_buffer(s.as_bytes(), ctx)?.into())
+}
+
+/// `decode(bytes, label?)`: text in the encoding `label` names (UTF-8 when
+/// absent or unknown), a BOM winning (Encoding §6 "decode").
+fn decode(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let b = bytes_of(&arg(args, 0), ctx)?.unwrap_or_default();
+    let label = arg(args, 1);
+    let enc = match label.is_null_or_undefined() {
+        true => None,
+        false => encoding_rs::Encoding::for_label(
+            label.to_string(ctx)?.to_std_string_escaped().as_bytes(),
+        ),
+    };
+    let (text, _, _) = enc.unwrap_or(encoding_rs::UTF_8).decode(&b);
+    Ok(JsString::from(&*text).into())
+}
+
+/// `resolve(url)`: `url` parsed against the document base, or a TypeError.
+fn resolve(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let input = arg(args, 0).to_string(ctx)?.to_std_string_lossy();
+    let base = match ctx.realm().host_defined().get::<DomState>() {
+        Some(state) => state.document_base(),
+        None => return Err(type_err("no document")),
+    };
+    let url = base
+        .join(&input)
+        .map_err(|_| type_err(&format!("Invalid URL: {input}")))?;
+    Ok(JsString::from(url.as_str()).into())
+}
+
+/// The document URL.
+fn document_url(ctx: &Context) -> Option<Url> {
+    let host = ctx.realm().host_defined();
+    let state = host.get::<DomState>()?;
+    let url = state.current_url.borrow().clone();
+    Some(url)
+}
+
+/// `origin(url?)`: the serialized origin of `url`, or of the document;
+/// `"null"` for an opaque origin.
+fn origin(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let url = match arg(args, 0) {
+        v if v.is_undefined() => document_url(ctx),
+        v => Url::parse(&v.to_string(ctx)?.to_std_string_escaped()).ok(),
+    };
+    let origin = url.map_or("null".to_string(), |u| u.origin().ascii_serialization());
+    Ok(JsString::from(origin).into())
+}
+
+/// `docUrl()`: the document URL (the default referrer).
+fn doc_url(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let url = document_url(ctx).map_or(String::new(), |u| u.to_string());
+    Ok(JsString::from(url).into())
+}
+
+#[cfg(test)]
+mod e98_tests {
+    use std::rc::Rc;
+
+    use starfish_net::{RouterLoader, Url};
+
+    /// Console output of `js` run at `file:///x/index.html` (asserting no
+    /// script errors), lines joined with `|`.
+    fn run(js: &str) -> String {
+        let mut doc = starfish_html::parse(&format!("<script>{js}</script>"));
+        let base = Url::parse("file:///x/index.html").unwrap();
+        let loader = RouterLoader::new();
+        let out = crate::run_scripts(&mut doc, &base, &loader, Rc::new(Vec::new()), 800.0);
+        assert!(out.errors.is_empty(), "script errors: {:?}", out.errors);
+        let lines: Vec<String> = out.console.iter().map(|m| m.text.clone()).collect();
+        lines.join("|")
+    }
+
+    #[test]
+    fn headers_sort_combine_and_guards() {
+        let js = "const h = new Headers([['B', '2'], ['a', ' 1 '], ['b', '3'], ['Set-Cookie', 'x'], ['set-cookie', 'y']]);\
+                  console.log(JSON.stringify([...h]), h.get('B'), h.has('A'), h.getSetCookie().length);\
+                  h.set('b', '4'); h.delete('A'); console.log(JSON.stringify([...h.keys()]), h.get('b'));\
+                  let e = ''; try { h.append('bad name', 'v'); } catch (x) { e += x.name; }\
+                  try { h.append('ok', 'a\\nb'); } catch (x) { e += ' ' + x.name; } console.log(e);\
+                  const r = new Request('x', {headers: {Cookie: 'c', 'X-Ok': '1'}});\
+                  console.log(r.headers.has('cookie'), r.headers.get('x-ok'));\
+                  const n = new Request('x', {mode: 'no-cors', headers: {'X-Custom': '1', Accept: 'text/html'}});\
+                  console.log(n.headers.has('x-custom'), n.headers.get('accept'));\
+                  try { Response.error().headers.set('a', 'b'); } catch (x) { console.log('immutable', x.name); }";
+        assert_eq!(
+            run(js),
+            "[[\"a\",\"1\"],[\"b\",\"2, 3\"],[\"set-cookie\",\"x\"],[\"set-cookie\",\"y\"]] 2, 3 true 2\
+             |[\"b\",\"set-cookie\",\"set-cookie\"] 4\
+             |TypeError TypeError\
+             |false 1\
+             |false text/html\
+             |immutable TypeError"
+        );
+    }
+
+    #[test]
+    fn request_init_and_clone() {
+        let js = "const r = new Request('a/b?q#f', {method: 'post', body: 'hi', redirect: 'manual', cache: 'no-store', referrer: ''});\
+                  console.log(r.method, r.url, r.mode, r.credentials, r.redirect, r.cache, r.referrer === '', r.signal instanceof AbortSignal);\
+                  console.log(r.headers.get('content-type'), new Request('x', {method: 'patch'}).method);\
+                  const c = r.clone(); c.text().then(t => console.log('clone', t, c.bodyUsed, r.bodyUsed));\
+                  const e = []; for (const init of [{method: 'GET', body: 'x'}, {method: 'TRACE'}, {mode: 'navigate'}, {method: 'PUT', mode: 'no-cors'}, {credentials: 'bogus'}]) {\
+                  try { new Request('x', init); e.push('ok'); } catch (x) { e.push(x.name); } } console.log(e.join());";
+        assert_eq!(
+            run(js),
+            "POST file:///x/a/b?q#f cors same-origin manual no-store true true\
+             |text/plain;charset=UTF-8 patch\
+             |TypeError,TypeError,TypeError,TypeError,TypeError\
+             |clone hi true false"
+        );
+    }
+
+    #[test]
+    fn response_body_mixin_and_statics() {
+        let js = "const r = new Response('{\"a\":1}', {status: 201, statusText: 'Made', headers: {'Content-Type': 'Application/JSON'}});\
+                  console.log(r.status, r.ok, r.statusText, r.type, r.url === '', r.bodyUsed);\
+                  r.json().then(j => console.log('json', j.a, r.bodyUsed));\
+                  r.text().catch(x => console.log('again', x.name));\
+                  new Response(new Uint8Array([104, 105])).arrayBuffer().then(b => console.log('buf', b.byteLength));\
+                  new Response('x', {headers: {'content-type': 'Text/Plain; Charset=UTF-8'}}).blob().then(b => console.log('blob', b.size, b.type));\
+                  new Response(new URLSearchParams('a=1&b=2')).formData().then(f => console.log('form', f.get('b')));\
+                  const fd = new FormData(); fd.append('k', 'v'); const m = new Response(fd);\
+                  m.formData().then(f => console.log('multipart', f.get('k'), m.headers.get('content-type').startsWith('multipart/form-data; boundary=')));\
+                  const e = Response.error(); console.log(e.type, e.status, e.body);\
+                  const d = Response.redirect('/to', 301); console.log(d.status, d.headers.get('location'));\
+                  Response.json({x: 2}).json().then(j => console.log('static json', j.x));\
+                  const errs = []; for (const f of [() => new Response('', {status: 99}), () => new Response('b', {status: 204}), () => Response.redirect('/', 200)]) {\
+                  try { f(); } catch (x) { errs.push(x.name); } } console.log(errs.join());";
+        assert_eq!(
+            run(js),
+            "201 true Made default true false\
+             |error 0 null\
+             |301 file:///to\
+             |RangeError,TypeError,RangeError\
+             |json 1 true\
+             |again TypeError\
+             |buf 2\
+             |blob 1 text/plain;charset=utf-8\
+             |form 2\
+             |multipart v true\
+             |static json 2"
+        );
+    }
+
+    #[test]
+    fn fetch_request_abort_and_signals() {
+        let js = "const req = new Request('data:text/plain,hello', {method: 'GET'});\
+                  fetch(req).then(r => r.text()).then(t => console.log('req', t));\
+                  fetch('data:text/plain,x', {signal: AbortSignal.abort()}).catch(e => console.log('aborted', e.name));\
+                  const c = new AbortController(); c.abort('why'); fetch('data:,x', {signal: c.signal}).catch(e => console.log('reason', e));\
+                  const s = AbortSignal.timeout(5); s.onabort = () => console.log('timeout', s.reason.name);\
+                  try { AbortSignal.abort().throwIfAborted(); } catch (e) { console.log('thrown', e.name); }\
+                  const any = AbortSignal.any([new AbortController().signal, c.signal]); console.log('any', any.aborted, any.reason);\
+                  fetch('bogus://x').catch(e => console.log('network', e.name));";
+        assert_eq!(
+            run(js),
+            "thrown AbortError|any true why|aborted AbortError|reason why|network TypeError|req hello|timeout TimeoutError"
+        );
+    }
+
+    #[test]
+    fn xhr_response_types_and_events() {
+        let js = "const log = [];\
+                  const x = new XMLHttpRequest();\
+                  for (const t of ['loadstart', 'progress', 'load', 'loadend']) x.addEventListener(t, e => log.push(t + ':' + e.loaded));\
+                  x.onreadystatechange = () => log.push('rs' + x.readyState);\
+                  x.open('GET', 'data:application/json,%7B%22a%22%3A3%7D'); x.responseType = 'json'; x.send();\
+                  log.push('sent:' + x.readyState);\
+                  x.onloadend = () => console.log(log.join(), x.response.a, x.status, x.getAllResponseHeaders().trim());\
+                  const b = new XMLHttpRequest(); b.open('GET', 'data:text/plain,abc', false); b.send();\
+                  console.log('sync', b.readyState, b.responseText, b.response);\
+                  const a = new XMLHttpRequest(); a.open('GET', 'data:text/plain,abc'); a.responseType = 'arraybuffer';\
+                  a.onload = () => console.log('ab', a.response.byteLength, a.response === a.response);\
+                  a.send();\
+                  const k = new XMLHttpRequest(); k.open('GET', 'data:text/plain,abc'); k.responseType = 'blob';\
+                  k.onload = () => console.log('blob', k.response.size, k.response.type); k.send();\
+                  const z = new XMLHttpRequest(); z.open('GET', 'data:,x'); z.onabort = () => console.log('abort', z.readyState); z.send(); z.abort();\
+                  console.log('after abort', z.readyState);\
+                  try { b.responseType = 'json'; } catch (e) { console.log('late', e.name); }";
+        assert_eq!(
+            run(js),
+            "sync 4 abc abc\
+             |abort 4\
+             |after abort 0\
+             |late InvalidStateError\
+             |rs1,loadstart:0,sent:1,rs2,rs3,progress:7,rs4,load:7,loadend:7 3 200 content-type: application/json\
+             |ab 3 true\
+             |blob 3 text/plain"
+        );
+    }
+
+    #[test]
+    fn formdata_iterates_live() {
+        let js = "const fd = new FormData(); fd.append('a', '1'); fd.append('b', '2'); fd.append('c', '3');\
+                  const seen = []; for (const [k, v] of fd) { seen.push(k + v); fd.delete('b'); }\
+                  fd.forEach((v, k) => seen.push(k)); console.log(seen.join(), [...fd.keys()].join());\
+                  try { new FormData(null); } catch (e) { console.log('ctor', e.name); }\
+                  try { fd.append('n', 'v', 'file.txt'); } catch (e) { console.log('filename', e.name); }";
+        assert_eq!(run(js), "a1,c3,a,c a,c|ctor TypeError|filename TypeError");
+    }
 }

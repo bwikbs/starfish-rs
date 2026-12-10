@@ -25,5 +25,6 @@ pub use data::DataLoader;
 pub use encoding::{decode_html, decode_subresource};
 pub use http::{is_wpt_host, HttpLoader};
 pub use loader::{LoadError, LocalLoader, Resource, ResourceLoader};
+pub use loader::{NetRequest, NetResponse, Redirect}; // E98-M5
 pub use resolve::{base_url_from_input, file_url_from_path};
 pub use router::RouterLoader;

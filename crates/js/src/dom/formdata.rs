@@ -4,8 +4,9 @@
 //! `new FormData(form?)` walks the optional `<form>`'s descendant controls and
 //! collects the "successful" named, non-disabled ones (per the HTML form data
 //! set). Methods mirror `URLSearchParams`: `append`/`set`/`get`/`getAll`/`has`/
-//! `delete` + `entries`/`keys`/`values` (returning arrays — the iterator
-//! protocol is deferred). File entries / `Blob` values are out of scope.
+//! `delete` + `entries` (an array; E98-M5: `fetch.js` adds the live
+//! `entries` / `keys` / `values` / `forEach` iterators over it). File
+//! entries / `Blob` values are out of scope.
 
 use boa_engine::class::{Class, ClassBuilder};
 use boa_engine::object::builtins::JsArray;
@@ -27,13 +28,24 @@ impl Class for FormData {
     const LENGTH: usize = 0;
 
     fn data_constructor(_nt: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<Self> {
-        // Optional `<form>` arg: when present (and a node), collect its data set.
-        let entries = match args.first().and_then(|v| v.as_object()) {
-            Some(o) => match o.downcast_ref::<NodeHandle>() {
-                Some(h) => collect_form_entries(&h.shared.borrow(), h.id),
-                None => Vec::new(),
-            },
+        // Optional `<form>` arg: when present, collect its data set; E98-M5:
+        // anything else but `undefined` is a TypeError.
+        let form = args.first().filter(|v| !v.is_undefined());
+        let entries = match form {
             None => Vec::new(),
+            Some(v) => {
+                let h = v
+                    .as_object()
+                    .and_then(|o| o.downcast_ref::<NodeHandle>().map(|h| h.clone()));
+                let not_form =
+                    || JsNativeError::typ().with_message("FormData: not an HTMLFormElement");
+                let h = h.ok_or_else(not_form)?;
+                let doc = h.shared.borrow();
+                if doc.tag_name(h.id) != Some("form") {
+                    return Err(not_form().into());
+                }
+                collect_form_entries(&doc, h.id)
+            }
         };
         Ok(FormData { entries })
     }
@@ -46,8 +58,6 @@ impl Class for FormData {
         method(class, "append", 2, fd_append);
         method(class, "delete", 1, fd_delete);
         method(class, "entries", 0, fd_entries);
-        method(class, "keys", 0, fd_keys);
-        method(class, "values", 0, fd_values);
         Ok(())
     }
 }
@@ -218,7 +228,18 @@ fn fd_has(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVal
     })
 }
 
+/// E98-M5: a filename (third argument) needs a `Blob` value.
+fn check_filename(args: &[JsValue]) -> JsResult<()> {
+    if args.len() > 2 && super::blob::blob_data(&args[1]).is_none() {
+        return Err(JsNativeError::typ()
+            .with_message("FormData: a filename needs a Blob value")
+            .into());
+    }
+    Ok(())
+}
+
 fn fd_set(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    check_filename(args)?;
     let name = arg_str(args, 0, ctx)?;
     let value = arg_str(args, 1, ctx)?;
     with_fd_mut(this, |d| {
@@ -229,6 +250,7 @@ fn fd_set(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVal
 }
 
 fn fd_append(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    check_filename(args)?;
     let name = arg_str(args, 0, ctx)?;
     let value = arg_str(args, 1, ctx)?;
     with_fd_mut(this, |d| d.entries.push((name, value)))?;
@@ -241,7 +263,8 @@ fn fd_delete(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<Js
     Ok(JsValue::undefined())
 }
 
-/// `entries()` → an array of `[name, value]` pairs (MVP; not a live iterator).
+/// `entries()` → an array of `[name, value]` pairs; E98-M5: `fetch.js` wraps
+/// it (and `keys` / `values`) in live iterators.
 fn fd_entries(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let pairs = with_fd(this, |d| d.entries.clone())?;
     let items: Vec<JsValue> = pairs
@@ -252,26 +275,4 @@ fn fd_entries(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsV
         })
         .collect();
     Ok(JsArray::from_iter(items, ctx).into())
-}
-
-/// `keys()` → an array of the entry names, in order.
-fn fd_keys(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let keys: Vec<JsValue> = with_fd(this, |d| {
-        d.entries
-            .iter()
-            .map(|(k, _)| JsString::from(k.as_str()).into())
-            .collect()
-    })?;
-    Ok(JsArray::from_iter(keys, ctx).into())
-}
-
-/// `values()` → an array of the entry values, in order.
-fn fd_values(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let values: Vec<JsValue> = with_fd(this, |d| {
-        d.entries
-            .iter()
-            .map(|(_, v)| JsString::from(v.as_str()).into())
-            .collect()
-    })?;
-    Ok(JsArray::from_iter(values, ctx).into())
 }

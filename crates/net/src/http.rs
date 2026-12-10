@@ -9,10 +9,10 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use cookie_store::{CookieStore, RawCookie};
-use ureq::RequestBuilder;
+use ureq::http::request::Builder as RequestBuilder;
 use url::Url;
 
-use crate::loader::{LoadError, Resource, ResourceLoader};
+use crate::loader::{LoadError, NetRequest, NetResponse, Redirect, Resource, ResourceLoader};
 
 /// User-Agent advertised on every request.
 const USER_AGENT: &str = concat!("starfish-rs/", env!("CARGO_PKG_VERSION"));
@@ -100,6 +100,7 @@ fn agent_config(timeout: Duration) -> ureq::config::Config {
         .user_agent(USER_AGENT)
         .max_redirects(0)
         .http_status_as_error(false)
+        .allow_non_standard_methods(true) // E98-M5: `fetch` / XHR send any token
         .build()
 }
 
@@ -134,11 +135,15 @@ impl ureq::unversioned::resolver::Resolver for WptHosts {
 
 impl ResourceLoader for HttpLoader {
     fn fetch(&self, url: &Url) -> Result<Resource, LoadError> {
-        self.request(url, None)
+        self.load(url, None)
     }
 
     fn post(&self, url: &Url, content_type: &str, body: &[u8]) -> Result<Resource, LoadError> {
-        self.request(url, Some((content_type, body)))
+        self.load(url, Some((content_type, body)))
+    }
+
+    fn request(&self, req: &NetRequest) -> Result<NetResponse, LoadError> {
+        self.send(req)
     }
 
     fn cookies(&self, url: &Url) -> String {
@@ -165,22 +170,61 @@ impl ResourceLoader for HttpLoader {
 }
 
 impl HttpLoader {
-    /// GET `url` (or POST `post`'s body to it), following redirects: 307/308
-    /// repeat the request at the new location, 301/302/303 fetch it with GET.
-    /// Every hop carries the jar's cookies for it and stores its `Set-Cookie`s.
-    fn request(&self, url: &Url, mut post: Option<(&str, &[u8])>) -> Result<Resource, LoadError> {
-        let mut target = url.clone();
-        for _ in 0..=MAX_REDIRECTS {
-            let resp = match post {
-                None => self
-                    .with_cookies(self.agent.get(target.as_str()), &target)
-                    .call(),
-                Some((content_type, body)) => self
-                    .with_cookies(self.agent.post(target.as_str()), &target)
-                    .header("Content-Type", content_type)
-                    .send(body),
+    /// GET `url` (or POST `post`'s body to it); a non-2xx final status is
+    /// `LoadError::Http`.
+    fn load(&self, url: &Url, post: Option<(&str, &[u8])>) -> Result<Resource, LoadError> {
+        let content_type = post.map(|(ct, _)| ("Content-Type".to_string(), ct.to_string()));
+        let req = NetRequest {
+            method: if post.is_some() { "POST" } else { "GET" }.to_string(),
+            url: url.clone(),
+            headers: content_type.into_iter().collect(),
+            body: post.map(|(_, b)| b.to_vec()),
+            credentials: true,
+            redirect: Redirect::Follow,
+        };
+        let res = self.send(&req)?;
+        if !(200..300).contains(&res.status) {
+            return Err(LoadError::Http {
+                status: res.status,
+                url: res.url,
+            });
+        }
+        let content_type = res.headers.into_iter().find(|(n, _)| n == "content-type");
+        Ok(Resource {
+            bytes: res.body,
+            content_type: content_type.map(|(_, v)| v),
+            final_url: Some(res.url),
+        })
+    }
+
+    /// Send `req`, following redirects in `Redirect::Follow` mode: 307/308
+    /// repeat the request at the new location, 303 (and 301/302 after a
+    /// POST) fetch it with GET and no body. With `credentials`, every hop
+    /// carries the jar's cookies for it and stores its `Set-Cookie`s.
+    // E98-M5: generalised from the GET / POST loop.
+    fn send(&self, req: &NetRequest) -> Result<NetResponse, LoadError> {
+        let mut target = req.url.clone();
+        let (mut method, mut body) = (req.method.clone(), req.body.as_deref());
+        let mut headers = req.headers.clone();
+        for hop in 0..=MAX_REDIRECTS {
+            let mut b = ureq::http::Request::builder()
+                .method(method.as_str())
+                .uri(target.as_str());
+            for (n, v) in &headers {
+                // Header values are byte strings (one char per byte).
+                b = b.header(n.as_str(), v.chars().map(|c| c as u8).collect::<Vec<u8>>());
+            }
+            if req.credentials {
+                b = self.with_cookies(b, &target);
+            }
+            let bad = |e: ureq::http::Error| LoadError::Network(format!("bad request: {e}"));
+            // A POST / PUT / PATCH without a body still sends `Content-Length: 0`.
+            let empty = matches!(method.as_str(), "POST" | "PUT" | "PATCH").then_some(&[][..]);
+            let resp = match body.or(empty) {
+                Some(bytes) => self.agent.run(b.body(bytes).map_err(bad)?),
+                None => self.agent.run(b.body(ureq::SendBody::none()).map_err(bad)?),
             };
-            if let Ok(r) = &resp {
+            if let (Ok(r), true) = (&resp, req.credentials) {
                 let set = r.headers().get_all("set-cookie").iter();
                 let set = set.filter_map(|v| RawCookie::parse(v.to_str().ok()?.to_owned()).ok());
                 self.jar().store_response_cookies(set, &target);
@@ -190,17 +234,32 @@ impl HttpLoader {
                 let to = r.headers().get("location")?.to_str().ok()?;
                 target.join(to).ok()
             });
-            match (status, location) {
-                (307 | 308, Some(to)) => target = to,
-                (301..=303, Some(to)) => (target, post) = (to, None),
-                _ => return self.resource(resp, &target),
+            let Some(to) = location.filter(|_| matches!(status, 301..=303 | 307 | 308)) else {
+                return self.response(resp, &target, hop > 0);
+            };
+            match req.redirect {
+                Redirect::Error => {
+                    return Err(LoadError::Network(format!(
+                        "redirect not allowed: {target}"
+                    )))
+                }
+                Redirect::Manual => return self.response(resp, &target, hop > 0),
+                Redirect::Follow => target = to,
+            }
+            if (status == 303 && method != "HEAD") || (status <= 302 && method == "POST") {
+                method = "GET".to_string();
+                body = None;
+                headers.retain(|(n, _)| !n.to_ascii_lowercase().starts_with("content-"));
             }
         }
-        Err(LoadError::Network(format!("too many redirects: {url}")))
+        Err(LoadError::Network(format!(
+            "too many redirects: {}",
+            req.url
+        )))
     }
 
     /// Add the `Cookie` header a request to `url` carries (none when empty).
-    fn with_cookies<B>(&self, request: RequestBuilder<B>, url: &Url) -> RequestBuilder<B> {
+    fn with_cookies(&self, request: RequestBuilder, url: &Url) -> RequestBuilder {
         match self.cookie_string(url, true) {
             cookies if cookies.is_empty() => request,
             cookies => request.header("Cookie", cookies),
@@ -225,47 +284,38 @@ impl HttpLoader {
         self.jar.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Turn the agent's answer to a request for `url` into a `Resource`.
-    fn resource(
+    /// Turn the agent's answer to a request for `url` (the final,
+    /// post-redirect URL) into a `NetResponse`; a transport failure is `Err`.
+    fn response(
         &self,
         resp: Result<ureq::http::Response<ureq::Body>, ureq::Error>,
         url: &Url,
-    ) -> Result<Resource, LoadError> {
-        // `url` is the final (post-redirect) URL: `request` followed them.
-        // 4xx/5xx are Ok(resp) (mapped below). Transport failures are Err.
-        let mut resp = match resp {
-            Ok(resp) => resp,
-            Err(e) => return Err(map_transport_error(e, url)),
-        };
-
-        // Status gate: non-2xx → LoadError::Http.
-        let status = resp.status().as_u16();
-        if !(200..300).contains(&status) {
-            return Err(LoadError::Http {
-                status,
-                url: url.clone(),
-            });
-        }
-
-        // Content-Type header → Resource.content_type (raw value; absent → None).
-        let content_type = resp
-            .headers()
-            .get("content-type")
-            .and_then(|v| v.to_str().ok())
-            .map(|s| s.to_string());
-
+        redirected: bool,
+    ) -> Result<NetResponse, LoadError> {
+        let mut resp = resp.map_err(|e| map_transport_error(e, url))?;
+        let status = resp.status();
+        let headers = resp.headers().iter().map(|(n, v)| {
+            let v = v.as_bytes().iter().map(|&b| b as char).collect();
+            (n.as_str().to_string(), v)
+        });
+        let headers = headers.collect();
         // Read the body with a hard byte cap (anti-OOM).
-        let bytes = resp
+        let body = resp
             .body_mut()
             .with_config()
             .limit(self.max_body_bytes as u64)
             .read_to_vec()
             .map_err(|e| map_body_error(e, url))?;
-
-        Ok(Resource {
-            bytes,
-            content_type,
-            final_url: Some(url.clone()),
+        // shortcut: the canonical reason phrase, not the one the server sent
+        // (ureq drops it); keep the raw line if a page depends on it.
+        let status_text = status.canonical_reason().unwrap_or_default().to_string();
+        Ok(NetResponse {
+            status: status.as_u16(),
+            status_text,
+            headers,
+            body,
+            url: url.clone(),
+            redirected,
         })
     }
 }
@@ -731,5 +781,77 @@ mod tests {
         assert_eq!(loader.fetch(&wpt).unwrap().bytes, b"hi");
         // Other hosts still go through the system resolver.
         assert_eq!(loader.fetch(&url(&base, "/b")).unwrap().bytes, b"hi");
+    }
+}
+
+#[cfg(test)]
+mod e98_tests {
+    use super::*;
+
+    /// A loopback server answering every request: `/r` redirects to `/t`,
+    /// anything else echoes the method, the `X-A` header and the body, with
+    /// status 404 and an `X-B` header.
+    fn serve() -> (String, std::sync::Arc<tiny_http::Server>) {
+        let server = std::sync::Arc::new(tiny_http::Server::http("127.0.0.1:0").unwrap());
+        let base = format!(
+            "http://127.0.0.1:{}",
+            server.server_addr().to_ip().unwrap().port()
+        );
+        let srv = server.clone();
+        std::thread::spawn(move || {
+            for mut req in srv.incoming_requests() {
+                let h = |n: &str, v: &str| tiny_http::Header::from_bytes(n, v).unwrap();
+                if req.url() == "/r" {
+                    let _ = req
+                        .respond(tiny_http::Response::empty(302).with_header(h("Location", "/t")));
+                    continue;
+                }
+                let mut body = String::new();
+                let _ = req.as_reader().read_to_string(&mut body);
+                let a = req.headers().iter().find(|x| x.field.equiv("x-a"));
+                let a = a.map_or(String::new(), |x| x.value.to_string());
+                let text = format!("{} {a} {body}", req.method());
+                let resp = tiny_http::Response::from_string(text).with_status_code(404);
+                let _ = req.respond(resp.with_header(h("X-B", "b")));
+            }
+        });
+        (base, server)
+    }
+
+    fn req(url: &str, method: &str, redirect: Redirect) -> NetRequest {
+        NetRequest {
+            method: method.to_string(),
+            url: Url::parse(url).unwrap(),
+            headers: vec![("X-A".to_string(), "a1".to_string())],
+            body: (method != "GET").then(|| b"hi".to_vec()),
+            credentials: false,
+            redirect,
+        }
+    }
+
+    #[test]
+    fn request_any_method_status_headers_and_redirect_modes() {
+        let (base, server) = serve();
+        let http = HttpLoader::new();
+        let res = http
+            .request(&req(&format!("{base}/x"), "PUT", Redirect::Follow))
+            .unwrap();
+        assert_eq!(res.status, 404);
+        assert_eq!(res.status_text, "Not Found");
+        assert_eq!(String::from_utf8_lossy(&res.body), "PUT a1 hi");
+        assert!(res.headers.iter().any(|(n, v)| n == "x-b" && v == "b"));
+        assert!(!res.redirected);
+
+        let r = format!("{base}/r");
+        let res = http.request(&req(&r, "GET", Redirect::Follow)).unwrap();
+        assert!(res.redirected);
+        assert_eq!(res.url.path(), "/t");
+        let res = http.request(&req(&r, "GET", Redirect::Manual)).unwrap();
+        assert_eq!((res.status, res.url.path()), (302, "/r"));
+        assert!(http.request(&req(&r, "GET", Redirect::Error)).is_err());
+        // A 302 after a POST is fetched with GET and no body.
+        let res = http.request(&req(&r, "POST", Redirect::Follow)).unwrap();
+        assert_eq!(String::from_utf8_lossy(&res.body), "GET a1 ");
+        server.unblock();
     }
 }

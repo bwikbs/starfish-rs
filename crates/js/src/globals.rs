@@ -111,12 +111,9 @@ pub(crate) fn install(
     // E107-M6: the `CSS` namespace and the `CSSStyleDeclaration` interface.
     let _ = crate::dom::cssom::install(ctx);
 
-    // E8-M2: fetch(url[, init]). (XMLHttpRequest is registered in dom::install.)
-    let _ = ctx.register_global_callable(
-        js_string!("fetch"),
-        1,
-        NativeFunction::from_fn_ptr(fetch::fetch),
-    );
+    // E98-M5: fetch, Headers / Request / Response and XMLHttpRequest (a
+    // shim over `dom::interfaces`, so after `dom::install` and the timers).
+    fetch::install(ctx);
 
     // E8-M3: localStorage / sessionStorage — two independent in-memory stores
     // (READONLY global properties; the backing Vecs live in DomState, seeded by

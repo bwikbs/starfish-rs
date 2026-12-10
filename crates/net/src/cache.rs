@@ -16,7 +16,7 @@ use std::rc::Rc;
 
 use url::Url;
 
-use crate::loader::{LoadError, Resource, ResourceLoader};
+use crate::loader::{LoadError, NetRequest, NetResponse, Resource, ResourceLoader};
 
 /// Wraps any `ResourceLoader` and dedupes `fetch` by URL.
 pub struct CachingLoader<L: ResourceLoader> {
@@ -55,6 +55,11 @@ impl<L: ResourceLoader> ResourceLoader for CachingLoader<L> {
     /// A POST is never cached: it goes straight to the inner loader.
     fn post(&self, url: &Url, content_type: &str, body: &[u8]) -> Result<Resource, LoadError> {
         self.inner.post(url, content_type, body)
+    }
+
+    /// E98-M5: nor is a `fetch` / XHR request.
+    fn request(&self, req: &NetRequest) -> Result<NetResponse, LoadError> {
+        self.inner.request(req)
     }
 
     fn cookies(&self, url: &Url) -> String {

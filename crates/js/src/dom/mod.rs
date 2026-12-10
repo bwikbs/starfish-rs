@@ -399,7 +399,6 @@ pub(crate) fn install(
     viewport_width: f32,
 ) -> JsResult<JsObject> {
     ctx.register_global_class::<NodeHandle>()?;
-    ctx.register_global_class::<xhr::Xhr>()?;
     ctx.register_global_class::<url::UrlClass>()?;
     ctx.register_global_class::<url::UrlSearchParams>()?;
     ctx.register_global_class::<canvas::CanvasGradientObj>()?;

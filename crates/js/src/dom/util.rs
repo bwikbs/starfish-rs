@@ -338,9 +338,9 @@ fn controller_abort(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRe
     }
     let reason = match args.first() {
         Some(r) if !r.is_undefined() => r.clone(),
-        // Default reason is an `AbortError` DOMException; we use a plain Error
-        // value (no DOMException type in scope) — close enough for the API shape.
-        _ => JsValue::undefined(),
+        // E98-M5: the default reason is an `AbortError` DOMException.
+        _ => super::interfaces::dom_err(ctx, "AbortError", "signal is aborted without reason")
+            .to_opaque(ctx),
     };
     signal.set(js_string!("aborted"), true, false, ctx)?;
     signal.set(js_string!("reason"), reason, false, ctx)?;
@@ -362,6 +362,10 @@ fn controller_abort(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRe
     let _ = ev.set(js_string!("__sf_current"), signal_val.clone(), false, ctx);
     for cb in snapshot {
         let _ = cb.call(&signal_val, &[ev.clone().into()], ctx);
+    }
+    // E98-M5: then the `onabort` handler property.
+    if let Some(f) = signal.get(js_string!("onabort"), ctx)?.as_callable() {
+        let _ = f.call(&signal_val, &[ev.into()], ctx);
     }
     Ok(JsValue::undefined())
 }

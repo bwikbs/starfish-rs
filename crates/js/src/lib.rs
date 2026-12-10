@@ -2151,7 +2151,7 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
     #[test]
     fn xhr_sync_get_data_url() {
         let lines = net_lines(
-            "<script>var x=new XMLHttpRequest(); x.open('GET','data:text/plain,xhrbody'); x.send();\
+            "<script>var x=new XMLHttpRequest(); x.open('GET','data:text/plain,xhrbody',false); x.send();\
              console.log(x.responseText, x.status, x.readyState);</script>",
         );
         assert_eq!(lines, vec!["xhrbody 200 4"]);
@@ -2160,7 +2160,7 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
     #[test]
     fn xhr_get_response_header() {
         let lines = net_lines(
-            "<script>var x=new XMLHttpRequest(); x.open('GET','data:text/plain,z'); x.send();\
+            "<script>var x=new XMLHttpRequest(); x.open('GET','data:text/plain,z',false); x.send();\
              console.log(x.getResponseHeader('content-type'), x.getResponseHeader('x-bogus')===null);</script>",
         );
         assert_eq!(lines, vec!["text/plain true"]);
@@ -2174,7 +2174,7 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
         let base = base_in(&dir);
         let missing = file_url_from_path(&dir.join("nope.txt")).unwrap();
         let html = format!(
-            "<script>var x=new XMLHttpRequest(); x.open('GET','{}'); x.send();\
+            "<script>var x=new XMLHttpRequest(); x.open('GET','{}',false); x.send();\
              console.log(x.status, x.readyState, x.responseText==='');</script>",
             missing.as_str()
         );
@@ -3096,8 +3096,8 @@ el.remove();\
             log_of(
                 "<form id=f><input name=a value=1><input name=b value=2></form>\
                  <script>var fd=new FormData(document.getElementById('f'));\
-                 console.log(fd.keys().join(','), fd.values().join(','),\
-                 fd.entries().map(function(e){return e[0]+'='+e[1]}).join(';'))</script>"
+                 console.log([...fd.keys()].join(','), [...fd.values()].join(','),\
+                 [...fd.entries()].map(function(e){return e[0]+'='+e[1]}).join(';'))</script>"
             ),
             "a,b 1,2 a=1;b=2"
         );
@@ -5158,7 +5158,7 @@ mod e91_tests {
         std::fs::write(dir.join("sub/d.txt"), "data").unwrap();
         let url = starfish_net::file_url_from_path(&dir.join("index.html")).unwrap();
         let html = "<base href='sub/'><script src='a.js'></script><script>\
-                    var x=new XMLHttpRequest(); x.open('GET','d.txt'); x.send(); console.log('xhr', x.responseText);\
+                    var x=new XMLHttpRequest(); x.open('GET','d.txt',false); x.send(); console.log('xhr', x.responseText);\
                     console.log(location.href.endsWith('/index.html'), document.URL.endsWith('/index.html'));\
                     fetch('d.txt').then(r=>r.text()).then(t=>console.log('fetch', t));</script>";
         let got = lines_at(html, &url);
@@ -5414,6 +5414,8 @@ mod e96_tests {
             got,
             [
                 "sent",
+                "rsc 2", // E98-M5: async XHR reports every state
+                "rsc 3",
                 "rsc 4",
                 r#"load hi "content-type: text/plain\r\n""#,
                 "error 0"
