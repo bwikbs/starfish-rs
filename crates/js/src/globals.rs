@@ -36,14 +36,10 @@ pub(crate) fn install(
     // `window.foo` and a bare `foo` reference the same global.
     let global = ctx.global_object();
     let _ = ctx.register_global_property(js_string!("window"), global.clone(), Attribute::all());
-    // E97-M2: `self`, `parent` and `top` are the window too (testharness.js
-    // walks `self` … `parent`).
-    // shortcut: every document is a top-level one, give iframes their parent
-    // when they get their own script context.
-    for name in ["self", "parent", "top"] {
-        let _ =
-            ctx.register_global_property(JsString::from(name), global.clone(), Attribute::all());
-    }
+    // E97-M2: `self` is the window too (testharness.js walks `self` …
+    // `parent`). E99-M3: `parent`, `top` and `frames` come from
+    // `frames::install` below (a frame's are its embedder's).
+    let _ = ctx.register_global_property(js_string!("self"), global.clone(), Attribute::all());
     // E96-M2: the window scroll position jQuery's `.offset()` adds.
     // shortcut: always 0 (scripts see the unscrolled page), wire the shell's
     // scroll offset in when a page reads it after scrolling.
@@ -182,6 +178,10 @@ pub(crate) fn install(
     // registered as classes in dom::install above; minted by document factories.
     let node_filter = crate::dom::traversal::build_node_filter(ctx);
     let _ = ctx.register_global_property(js_string!("NodeFilter"), node_filter, Attribute::all());
+
+    // E99-M3: the realm's place in the page's frame tree: `parent`, `top`,
+    // `frames`, `length`, `frameElement`, `iframe.contentWindow`, ….
+    crate::frames::install(ctx);
 }
 
 /// Register `setTimeout`/`setInterval`/`clearTimeout`/`clearInterval` as global

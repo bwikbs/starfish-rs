@@ -20,6 +20,7 @@ use starfish_net::{ResourceLoader, Url};
 mod collect;
 mod console;
 mod dom;
+mod frames; // E99-M3
 mod globals;
 pub mod tasks; // E102-M1
 pub use dom::animation::ScriptAnimations; // E100-M4
@@ -161,6 +162,7 @@ pub fn run_scripts(
     if let Some(ctx) = &session.ctx {
         outcome.animations = dom::animation::take(ctx); // E100-M4
     }
+    outcome.frames = session.frames(); // E99-M3
     *doc = session.finish();
     outcome
 }
@@ -199,6 +201,8 @@ pub struct ScriptSession {
     /// Keeps the loader `DomState` points at alive (`None`: no context, or the
     /// borrowed-loader session `run_scripts` finishes before returning).
     _loader: Option<Rc<dyn ResourceLoader>>,
+    /// E99-M3: `frames::stamp` when the frames were last looked at.
+    frame_stamp: std::cell::Cell<u64>,
 }
 
 impl ScriptSession {
@@ -250,6 +254,7 @@ impl ScriptSession {
                 shared: Rc::new(RefCell::new(doc)),
                 console: Rc::default(),
                 _loader: None,
+                frame_stamp: Default::default(),
             };
             return (session, ScriptOutcome::default());
         }
@@ -305,17 +310,7 @@ impl ScriptSession {
                 src: None,
             })
             .collect();
-        let mut executed = 0;
-        for src in scripts {
-            // E95-M6: `document.currentScript` is the element while it runs.
-            match dom::script::eval_as(&mut ctx, Some(src.id), &src.code) {
-                Ok(_) => executed += 1,
-                Err(e) => errors.push(ScriptError {
-                    message: format!("{e}"),
-                    src: None,
-                }),
-            }
-        }
+        let executed = run_collected(&mut ctx, scripts, &mut errors);
 
         // 4b. Run to quiescence (E4-M3): drain microtasks, fire DOMContentLoaded +
         //     load, then drain the bounded timer queue (microtasks after each step).
@@ -329,11 +324,13 @@ impl ScriptSession {
             animations: Default::default(),
             frames: Vec::new(),
         };
+        let frame_stamp = frames::stamp(&ctx).into(); // E99-M3
         let session = ScriptSession {
             ctx: Some(ctx),
             shared,
             console: console_sink,
             _loader: None,
+            frame_stamp,
         };
         (session, outcome)
     }
@@ -396,7 +393,9 @@ impl ScriptSession {
             .collect();
         run_microtasks(ctx, &mut errors);
         dom::timer::reset_budget(ctx);
+        frames::reset_budget(ctx); // E99-M3
         drain_timers(ctx, &mut errors);
+        self.note_frames();
         EventOutcome {
             default_prevented,
             console: self.console.take(),
@@ -453,9 +452,11 @@ impl ScriptSession {
             return EventOutcome::default();
         }
         let mut errors = Vec::new();
+        frames::reset_budget(ctx); // E99-M3
         drain_timers(ctx, &mut errors);
         run_external(ctx, &mut errors); // E102-M1
         dom::timer::end_advance(ctx);
+        self.note_frames();
         EventOutcome {
             default_prevented: false,
             console: self.console.take(),
@@ -478,7 +479,9 @@ impl ScriptSession {
             .collect();
         run_microtasks(ctx, &mut errors);
         dom::timer::reset_budget(ctx);
+        frames::reset_budget(ctx); // E99-M3
         drain_timers(ctx, &mut errors);
+        self.note_frames();
         EventOutcome {
             default_prevented: false,
             console: self.console.take(),
@@ -498,10 +501,34 @@ impl ScriptSession {
     }
 
     /// E99-M1: the child frames this context holds, each with a copy of its
-    /// document as it is now (empty until E99-M3: the page then loads its
-    /// frames itself, each in its own context).
+    /// document as it is now. E99-M3: one per `<iframe>` in the document
+    /// (an empty document until its load ran). Empty for a page without a
+    /// script context (no script, no `on*` handler): the render loads those
+    /// frames itself, each in a context of its own.
+    // shortcut: a script-free page's frames cannot reach their parent
+    // (`parent === window` in them) — nothing in the parent could answer;
+    // build a context for a script-free page with frames when one needs it.
     pub fn frames(&self) -> Vec<FrameSnapshot> {
-        Vec::new()
+        match &self.ctx {
+            Some(ctx) => frames::snapshots(ctx),
+            None => Vec::new(),
+        }
+    }
+
+    /// E99-M3: a change in a frame's document is a change of the page. The
+    /// embedder compares the main document's `mutation_version` around a
+    /// call to decide whether to re-sync (`starfish_paint::Page::dispatch`
+    /// / `advance`), so bump it when only a frame changed.
+    fn note_frames(&self) {
+        let Some(ctx) = &self.ctx else {
+            return;
+        };
+        let stamp = frames::stamp(ctx);
+        if self.frame_stamp.replace(stamp) != stamp {
+            let mut doc = self.shared.borrow_mut();
+            let same = doc.interaction();
+            doc.set_interaction(same); // bumps `mutation_version`, nothing else
+        }
     }
 
     /// Drain what scripts asked the embedder to do since the last call, in
@@ -532,6 +559,7 @@ impl ScriptSession {
         // after this line it is unreachable from any host state. (drop(ctx) then
         // tears down the realm + DomState entirely, making this doubly safe.)
         if let Some(mut ctx) = ctx {
+            frames::clear_loaders(&mut ctx); // E99-M3
             dom::clear_loader(&mut ctx);
         }
         match Rc::try_unwrap(shared) {
@@ -582,6 +610,31 @@ fn run_microtasks(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
                 .map(|message| ScriptError { message, src: None }),
         );
     }
+    // E99-M3: and what scripts in the page's frames threw.
+    let thrown = frames::take_errors(ctx).into_iter();
+    errors.extend(thrown.map(|message| ScriptError { message, src: None }));
+}
+
+/// E99-M3: run a document's collected scripts in order in the current
+/// realm (the page's, or a frame's); returns how many ran. A throw is
+/// captured, not propagated; the next script still runs.
+fn run_collected(
+    ctx: &mut Context,
+    scripts: Vec<collect::ScriptSource>,
+    errors: &mut Vec<ScriptError>,
+) -> usize {
+    let mut executed = 0;
+    for src in scripts {
+        // E95-M6: `document.currentScript` is the element while it runs.
+        match dom::script::eval_as(ctx, Some(src.id), &src.code) {
+            Ok(_) => executed += 1,
+            Err(e) => errors.push(ScriptError {
+                message: format!("{e}"),
+                src: None,
+            }),
+        }
+    }
+    executed
 }
 
 /// First `<body>` element id (for the `<body onload>` → window `load` mapping).
@@ -602,6 +655,29 @@ fn find_body(doc: &Document) -> Option<NodeId> {
 /// (document) → microtasks → load (window) → microtasks → bounded timer drain
 /// (microtasks after each callback). Never panics; never hangs.
 fn run_to_quiescence(
+    ctx: &mut Context,
+    shared: &Rc<RefCell<Document>>,
+    errors: &mut Vec<ScriptError>,
+) {
+    load_events(ctx, shared, errors);
+
+    // (d) bounded timer drain in virtual-time order; microtasks after each.
+    //     E102-M1: with tasks from external sources (sockets, workers); while
+    //     one is live, timers run by real time instead.
+    if dom::timer::load_clock(ctx).is_some() {
+        settle(ctx, errors);
+    } else {
+        drain_timers(ctx, errors);
+        run_external(ctx, errors);
+    }
+
+    deliver_observers(ctx, errors);
+}
+
+/// Steps (a)–(c) of [`run_to_quiescence`] for the current realm's document
+/// (E99-M3: the page's, or a frame's): microtasks, `DOMContentLoaded`, the
+/// document's frames, `load`.
+fn load_events(
     ctx: &mut Context,
     shared: &Rc<RefCell<Document>>,
     errors: &mut Vec<ScriptError>,
@@ -629,6 +705,9 @@ fn run_to_quiescence(
     dom::script::run_pending(ctx); // E95-M6
     run_microtasks(ctx, errors);
 
+    // E99-M3: the `load` event waits for the document's frames.
+    frames::run_loads(ctx, errors);
+
     // (c) load on window. `<body onload>` maps here (HTML spec).
     {
         let win = ctx.global_object();
@@ -648,17 +727,10 @@ fn run_to_quiescence(
         }
     }
     run_microtasks(ctx, errors);
+}
 
-    // (d) bounded timer drain in virtual-time order; microtasks after each.
-    //     E102-M1: with tasks from external sources (sockets, workers); while
-    //     one is live, timers run by real time instead.
-    if dom::timer::load_clock(ctx).is_some() {
-        settle(ctx, errors);
-    } else {
-        drain_timers(ctx, errors);
-        run_external(ctx, errors);
-    }
-
+/// Steps (e)–(f) of [`run_to_quiescence`] for the current realm.
+fn deliver_observers(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
     // (e) E43-M1: one-shot ResizeObserver delivery, after layout has settled.
     dom::observer::deliver_resize(ctx);
     run_microtasks(ctx, errors);
@@ -669,7 +741,10 @@ fn run_to_quiescence(
 }
 
 /// Bounded timer drain in virtual-time order; microtasks after each callback.
+/// E99-M3: around each task, the frame loads queued so far (each a task)
+/// and the tasks in the frames' own queues.
 fn drain_timers(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
+    frames::run_tasks(ctx, errors);
     while let Some(step) = dom::timer::next_due_timer(ctx) {
         let args = step
             .timestamp
@@ -677,6 +752,7 @@ fn drain_timers(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
             .unwrap_or_default();
         let _ = step.callback.call(&JsValue::undefined(), &args, ctx);
         run_microtasks(ctx, errors);
+        frames::run_tasks(ctx, errors);
     }
 }
 
@@ -687,7 +763,8 @@ fn drain_timers(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
 fn run_external(ctx: &mut Context, errors: &mut Vec<ScriptError>) -> (bool, bool) {
     let mut ran = false;
     loop {
-        let (ready, live) = tasks::poll_all(ctx);
+        frames::run_tasks(ctx, errors); // E99-M3
+        let (ready, live) = frames::poll_tasks(ctx); // E99-M3: every realm's
         if ready.is_empty() {
             return (ran, live);
         }
@@ -746,6 +823,7 @@ fn settle(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
             .unwrap_or_default();
         let _ = step.callback.call(&JsValue::undefined(), &args, ctx);
         run_microtasks(ctx, errors);
+        frames::run_tasks(ctx, errors); // E99-M3
     }
 }
 

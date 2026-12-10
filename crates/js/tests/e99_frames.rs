@@ -1,0 +1,453 @@
+//! E99-M3: `<iframe>` script wiring — a realm per frame in the page's
+//! context (`starfish_js`'s `frames.rs`), seen through the public API.
+
+use std::rc::Rc;
+
+use starfish_dom::{Document, NodeId, NodeKind};
+use starfish_js::{run_scripts, FrameSnapshot, ScriptOutcome, ScriptSession};
+use starfish_net::{LoadError, Resource, ResourceLoader, Url};
+
+type File = (
+    &'static str,
+    &'static str,
+    &'static [(&'static str, &'static str)],
+);
+
+/// Serves `(URL, body, response headers)`; anything else is a 404.
+struct Files(&'static [File]);
+
+impl ResourceLoader for Files {
+    fn fetch(&self, url: &Url) -> Result<Resource, LoadError> {
+        let mut bare = url.clone();
+        bare.set_fragment(None);
+        match self.0.iter().find(|(u, _, _)| *u == bare.as_str()) {
+            Some((_, body, headers)) => Ok(Resource {
+                bytes: body.as_bytes().to_vec(),
+                content_type: None,
+                final_url: None,
+                headers: headers
+                    .iter()
+                    .map(|(n, v)| (n.to_string(), v.to_string()))
+                    .collect(),
+            }),
+            None => Err(LoadError::NotFound(url.clone())),
+        }
+    }
+}
+
+fn base() -> Url {
+    Url::parse("http://h/d/index.html").unwrap()
+}
+
+fn run(html: &str, files: &Files) -> ScriptOutcome {
+    let mut doc = starfish_html::parse(html);
+    let out = run_scripts(&mut doc, &base(), files, Rc::new(Vec::new()), 800.0);
+    assert!(out.errors.is_empty(), "{:?}", out.errors);
+    out
+}
+
+fn lines(out: &ScriptOutcome) -> Vec<&str> {
+    out.console.iter().map(|m| m.text.as_str()).collect()
+}
+
+/// The document's text, in tree order.
+fn text(doc: &Document) -> String {
+    let mut out = String::new();
+    let mut stack = vec![doc.root()];
+    while let Some(id) = stack.pop() {
+        if let NodeKind::Text(t) = doc.kind(id) {
+            out.push_str(t);
+        }
+        stack.extend(doc.children(id).into_iter().rev());
+    }
+    out
+}
+
+fn by_id(doc: &Document, id: &str) -> NodeId {
+    let mut ids = (0..doc.node_count()).map(NodeId::from_index);
+    ids.find(|n| doc.get_attribute(*n, "id") == Some(id))
+        .unwrap()
+}
+
+const CHILD: File = ("http://h/d/child.html", "<body><p id=p>child</p>", &[]);
+
+#[test]
+fn parent_changes_the_child_and_the_snapshot_shows_it() {
+    let files = Files(&[CHILD]);
+    let out = run(
+        "<body><iframe id=f src=child.html></iframe><script>\
+         var f = document.getElementById('f');\
+         f.onload = function () {\
+           console.log(f.contentDocument.getElementById('p').textContent);\
+           f.contentDocument.body.textContent = 'x' };</script>",
+        &files,
+    );
+    assert_eq!(lines(&out), ["child"]);
+    let [FrameSnapshot {
+        url, doc, frames, ..
+    }] = &out.frames[..]
+    else {
+        panic!("one frame expected: {:?}", out.frames);
+    };
+    assert_eq!(url.as_str(), "http://h/d/child.html");
+    assert_eq!(text(doc), "x");
+    assert!(frames.is_empty());
+}
+
+#[test]
+fn child_reaches_the_parent() {
+    let files = Files(&[(
+        "http://h/d/child.html",
+        "<script>parent.document.title = 'from ' + location.pathname;\
+         parent.seen = [parent !== window, top === parent, self === window,\
+           document.referrer, window.name, frameElement.id, document.defaultView === window];\
+         </script>",
+        &[],
+    )]);
+    let out = run(
+        "<title>t</title><body><iframe id=f name=kid src=child.html></iframe>\
+         <script>onload = function () { console.log(document.title, seen.join()) }</script>",
+        &files,
+    );
+    assert_eq!(
+        lines(&out),
+        ["from /d/child.html true,true,true,http://h/d/index.html,kid,f,true"]
+    );
+}
+
+#[test]
+fn load_fires_for_src_and_about_blank_in_order() {
+    let files = Files(&[CHILD]);
+    let out = run(
+        "<body><iframe id=a src=child.html onload=\"console.log('a attr')\"></iframe>\
+         <iframe id=b></iframe><script>\
+         document.getElementById('a').addEventListener('load', function (e) {\
+           console.log('a', e.type, e.target.id) });\
+         document.getElementById('b').onload = function () {\
+           console.log('b', this.contentWindow.location.href) };\
+         addEventListener('load', function () { console.log('window') });</script>",
+        &files,
+    );
+    assert_eq!(
+        lines(&out),
+        ["a load a", "a attr", "b about:blank", "window"]
+    );
+}
+
+#[test]
+fn script_inserted_iframe_loads_and_src_change_reloads() {
+    let files = Files(&[CHILD, ("http://h/d/two.html", "<body>two", &[])]);
+    let out = run(
+        "<body><script>var f = document.createElement('iframe'); var n = 0;\
+         f.src = 'child.html';\
+         console.log(f.contentWindow, f.src);\
+         document.body.appendChild(f);\
+         console.log(f.contentDocument.URL, f.contentDocument.body.childNodes.length);\
+         f.onload = function () {\
+           console.log(++n, f.contentWindow.location.href, f.contentDocument.body.textContent);\
+           if (n === 1) f.src = 'two.html';\
+           if (n === 2) { var w = f.contentWindow; f.remove();\
+             console.log(f.contentWindow, length, w.length) } };</script>",
+        &files,
+    );
+    assert_eq!(
+        lines(&out),
+        [
+            "null http://h/d/child.html",
+            "about:blank 0",
+            "1 http://h/d/child.html child",
+            "2 http://h/d/two.html two",
+            "null 0 0"
+        ]
+    );
+    assert!(out.frames.is_empty());
+}
+
+#[test]
+fn window_length_frames_and_names() {
+    let files = Files(&[CHILD]);
+    let out = run(
+        "<body><iframe id=a name=first src=child.html></iframe><iframe id=b srcdoc='<p>s'></iframe>\
+         <script>onload = function () {\
+         var a = document.getElementById('a'), b = document.getElementById('b');\
+         b.name = '7';\
+         console.log(length, frames === window, frames[0] === a.contentWindow,\
+           window[1] === b.contentWindow, first === a.contentWindow, window[2],\
+           window[7] === b.contentWindow,\
+           a.contentWindow === a.contentWindow, a.contentWindow.frameElement === a,\
+           frameElement, parent === window, top === window,\
+           b.contentWindow.location.href, b.contentDocument.body.textContent,\
+           a.contentWindow.length, a.name, b.srcdoc,\
+           a.contentDocument instanceof Document,\
+           a.contentDocument instanceof a.contentWindow.Document) }</script>",
+        &files,
+    );
+    assert_eq!(
+        lines(&out),
+        ["2 true true true true undefined true true true null true true about:srcdoc s 0 first <p>s false true"]
+    );
+}
+
+#[test]
+fn timers_events_and_fetch_run_in_a_frame() {
+    let files = Files(&[
+        (
+            "http://h/d/child.html",
+            "<body><button id=k></button><script>\
+             setTimeout(function () { parent.console.log('timer', document.URL) }, 20);\
+             setTimeout(\"console.log('string', typeof k)\", 30);\
+             document.addEventListener('click', function (e) { console.log('click', e.target.id) });\
+             window.addEventListener('click', function () { console.log('window click') });\
+             new MutationObserver(function (r) { console.log('observed', r.length) })\
+               .observe(document.body, { childList: true });\
+             fetch('data.txt').then(function (r) { return r.text() })\
+               .then(function (t) { console.log('fetched', t) });</script>",
+            &[],
+        ),
+        ("http://h/d/data.txt", "data", &[]),
+    ]);
+    let out = run(
+        "<body><iframe id=f src=child.html></iframe><script>\
+         document.addEventListener('click', function () { console.log('leaked') });\
+         setTimeout(function () { console.log('parent timer') }, 25);\
+         document.getElementById('f').onload = function () {\
+           this.contentDocument.getElementById('k').click();\
+           this.contentDocument.body.appendChild(this.contentDocument.createElement('p')) };\
+         </script>",
+        &files,
+    );
+    assert_eq!(
+        lines(&out),
+        [
+            "fetched data",
+            "click k",
+            "window click",
+            "observed 1",
+            "timer http://h/d/child.html",
+            "parent timer",
+            "string object"
+        ]
+    );
+}
+
+#[test]
+fn cross_origin_frame_is_closed() {
+    let files = Files(&[
+        (
+            "http://other/x.html",
+            "<script>var secret = 1; var seen = [];\
+             try { parent.document } catch (e) { seen.push(e.name) }\
+             seen.push(frameElement, parent === top, parent.length);\
+             try { top.secret } catch (e) { seen.push(e instanceof DOMException) }\
+             console.log(seen.join())</script>",
+            &[],
+        ),
+        (
+            "http://h/d/denied.html",
+            "<body>denied",
+            &[("x-frame-options", "DENY")],
+        ),
+    ]);
+    let out = run(
+        "<body><iframe id=f src=http://other/x.html></iframe><iframe id=d src=denied.html></iframe>\
+         <script>onload = function () {\
+         var f = document.getElementById('f'), w = f.contentWindow, got = [];\
+         got.push(f.contentDocument, f.getSVGDocument(), w === frames[0], w.length, w.closed,\
+           w.parent === window, w.top === window, w.self === w, typeof w.focus);\
+         for (var k of ['document', 'secret', 'name']) {\
+           try { w[k]; got.push('read') } catch (e) { got.push(e.name) } }\
+         try { w.secret = 2; got.push('written') } catch (e) { got.push(e.name) }\
+         try { w.location.href; got.push('read') } catch (e) { got.push(e.name) }\
+         var d = document.getElementById('d');\
+         got.push(d.contentDocument, d.contentWindow.length);\
+         console.log(got.join()) };\
+         document.getElementById('d').onload = function () { console.log('denied loaded') };</script>",
+        &files,
+    );
+    assert_eq!(
+        lines(&out),
+        [
+            "SecurityError,,true,2,true",
+            "denied loaded",
+            ",,true,0,false,true,true,true,function,SecurityError,SecurityError,SecurityError,\
+             SecurityError,SecurityError,,0"
+        ]
+    );
+    // The refused frame is an empty document.
+    assert_eq!(text(&out.frames[1].doc), "");
+}
+
+#[test]
+fn nested_frames_and_refused_loops() {
+    let files = Files(&[
+        (
+            "http://h/d/mid.html",
+            "<body><iframe src=leaf.html></iframe><iframe id=loop src=mid.html></iframe>\
+             <iframe src='index.html#x'></iframe><iframe src=''></iframe>",
+            &[],
+        ),
+        (
+            "http://h/d/leaf.html",
+            "<script>top.console.log(top === parent.parent, top !== parent, top.document.title,\
+             parent.frames[0] === window, top.frames[0].frames[0] === window)</script>leaf",
+            &[],
+        ),
+    ]);
+    let out = run(
+        "<title>top</title><body><iframe src=mid.html></iframe>\
+         <script>onload = function () { console.log('loaded', frames[0].length) }</script>",
+        &files,
+    );
+    assert_eq!(lines(&out), ["true true top true true", "loaded 4"]);
+    let mid = &out.frames[0];
+    assert_eq!(mid.frames.len(), 4);
+    assert!(text(&mid.frames[0].doc).ends_with("leaf"));
+    // A frame whose URL is an ancestor's stays empty.
+    assert_eq!(text(&mid.frames[1].doc), "");
+    assert_eq!(text(&mid.frames[2].doc), "");
+    // An empty `src` is `about:blank`.
+    assert_eq!(mid.frames[3].url.as_str(), "about:blank");
+    assert!(mid.frames[1].frames.is_empty());
+}
+
+#[test]
+fn frame_location_navigates_the_frame_only() {
+    let files = Files(&[
+        (
+            "http://h/d/child.html",
+            "<script>if (!parent.went) { parent.went = 1; location.href = 'two.html' }</script>one",
+            &[],
+        ),
+        ("http://h/d/two.html", "<body>two", &[]),
+    ]);
+    let html = "<body><iframe id=f src=child.html></iframe><script>var n = 0;\
+         document.getElementById('f').onload = function () {\
+           console.log(++n, this.contentWindow.location.pathname, this.src) }</script>";
+    let doc = starfish_html::parse(html);
+    let (mut session, out) =
+        ScriptSession::start(doc, &base(), Rc::new(files), Rc::new(Vec::new()), 800.0);
+    assert_eq!(
+        lines(&out),
+        [
+            "1 /d/child.html http://h/d/child.html",
+            "2 /d/two.html http://h/d/child.html"
+        ]
+    );
+    assert!(session.take_requests().is_empty());
+    assert_eq!(text(&session.frames()[0].doc), "two");
+}
+
+/// A host event whose handler changes only the frame's document still
+/// moves the page's `mutation_version` (what the shell re-syncs on).
+#[test]
+fn a_frame_only_change_counts_as_a_page_change() {
+    let files = Rc::new(Files(&[CHILD]));
+    let doc = starfish_html::parse(
+        "<body><button id=k></button><button id=n></button><iframe id=f src=child.html></iframe>\
+         <script>document.getElementById('k').onclick = function () {\
+           document.getElementById('f').contentDocument.body.textContent = 'clicked' }</script>",
+    );
+    let (mut session, _) = ScriptSession::start(doc, &base(), files, Rc::new(Vec::new()), 800.0);
+    let (k, n) = {
+        let doc = session.document();
+        (by_id(&doc, "k"), by_id(&doc, "n"))
+    };
+    assert_eq!(text(&session.frames()[0].doc), "child");
+    let before = session.document().mutation_version();
+    session.dispatch_event(n, "click");
+    assert_eq!(session.document().mutation_version(), before);
+    session.dispatch_event(k, "click");
+    assert_ne!(session.document().mutation_version(), before);
+    assert_eq!(text(&session.frames()[0].doc), "clicked");
+}
+
+/// The parent inserting a script into the frame's document — from inside
+/// nested functions with scopes of their own — runs it in the frame, with
+/// the frame's global scope, and leaves the caller's scopes alone.
+#[test]
+fn script_inserted_into_a_frame_runs_in_the_frame() {
+    let files = Files(&[(
+        "http://h/d/child.html",
+        "<body onclick='let c = kept; console.log(\"onclick\", c)'><script>let kept = 5;</script>",
+        &[],
+    )]);
+    let out = run(
+        "<body><iframe id=f src=child.html></iframe><script>let outer = 1;\
+         document.getElementById('f').onload = function () { let local = 2; var me = this;\
+           (function () { let inner = 3;\
+           var d = me.contentDocument, s = d.createElement('script');\
+           s.text = '{ let a = 1; var made = (function () { let b = a;\
+             return function () { return document.URL + b + kept } })()() }\
+             let scoped = made; class K { m() { return scoped } }\
+             parent.console.log(new K().m())';\
+           d.body.appendChild(s);\
+           d.body.click();\
+           console.log(me.contentWindow.made, typeof made, outer + local + inner) })() }</script>",
+        &files,
+    );
+    assert_eq!(
+        lines(&out),
+        [
+            "http://h/d/child.html15",
+            "onclick 5",
+            "http://h/d/child.html15 undefined 6"
+        ]
+    );
+}
+
+/// A node made in the parent's document and inserted into the frame's is
+/// adopted: the wrapper follows it, its listeners too, a script runs in the
+/// frame, an iframe becomes the frame's child. Nodes of another frame's
+/// document are refused elsewhere.
+#[test]
+fn nodes_move_between_frame_documents() {
+    let files = Files(&[CHILD]);
+    let out = run(
+        "<body><iframe id=f></iframe><div id=own></div><script>onload = function () {\
+         var f = document.getElementById('f'), d = f.contentDocument, w = f.contentWindow;\
+         var div = document.createElement('div'), b = document.createElement('b');\
+         div.id = 'moved'; div.appendChild(b); div.expando = 1;\
+         b.addEventListener('click', function (e) { console.log('click', e.target === b) });\
+         d.addEventListener('click', function (e) { console.log('frame saw', e.target.localName) });\
+         document.addEventListener('click', function () { console.log('leaked') });\
+         d.body.appendChild(div);\
+         console.log(div.parentNode === d.body, d.getElementById('moved') === div, div.expando,\
+           div.firstChild === b, div.ownerDocument === d, document.getElementById('moved'),\
+           div instanceof w.HTMLDivElement);\
+         b.click();\
+         var s = document.createElement('script'); s.text = 'parent.console.log(\"in\", document.URL, top === parent)';\
+         d.body.append(s, 'text');\
+         var inner = document.createElement('iframe'); inner.src = 'child.html';\
+         inner.onload = function () { console.log('inner', w.length, w[0] === inner.contentWindow,\
+           inner.contentWindow.parent === w, inner.contentDocument.body.textContent) };\
+         d.body.insertBefore(inner, div);\
+         var own = document.getElementById('own'), got = [d.body.contains(own), own.contains(div)];\
+         for (var f2 of [function () { d.body.removeChild(own) }, function () { own.compareDocumentPosition(div) },\
+             function () { document.createRange().setStart(div, 0) }]) {\
+           try { f2(); got.push('ok') } catch (e) { got.push(e.name) } }\
+         console.log(got.join()) }</script>",
+        &files,
+    );
+    assert_eq!(
+        lines(&out),
+        [
+            "true true 1 true true null true",
+            "click true",
+            "frame saw b",
+            "in about:blank true",
+            "false,false,WrongDocumentError,WrongDocumentError,WrongDocumentError",
+            "inner 1 true true child"
+        ]
+    );
+    assert!(text(&out.frames[0].doc).ends_with("text"));
+}
+
+/// A page without a script context reports no frames (the render loads
+/// them itself).
+#[test]
+fn script_free_page_leaves_its_frames_to_the_render() {
+    let files = Rc::new(Files(&[CHILD]));
+    let doc = starfish_html::parse("<body><iframe src=child.html></iframe>");
+    let (session, _) = ScriptSession::start(doc, &base(), files, Rc::new(Vec::new()), 800.0);
+    assert!(session.frames().is_empty());
+}

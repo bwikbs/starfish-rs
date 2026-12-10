@@ -18,7 +18,7 @@ use boa_engine::object::builtins::JsArray;
 use boa_engine::object::{FunctionObjectBuilder, ObjectInitializer};
 use boa_engine::property::Attribute;
 use boa_engine::{
-    js_string, Context, Finalize, JsObject, JsResult, JsString, JsValue, NativeFunction, Source,
+    js_string, Context, Finalize, JsObject, JsResult, JsString, JsValue, NativeFunction,
     Trace,
 };
 use starfish_dom::{Document, NodeId, NodeKind};
@@ -678,7 +678,8 @@ pub(crate) fn run_inline_handler(
         return false; // E102-M5
     }
     let src = format!("(function(event){{ {body}\n}})");
-    match ctx.eval(Source::from_bytes(src.as_bytes())) {
+    // E99-M3: compiled on an empty environment stack, in this realm.
+    match crate::frames::eval(ctx, &src) {
         Ok(f) => {
             if let Some(f) = f.as_object().filter(boa_engine::JsObject::is_callable) {
                 set_hidden(event, "current", current.clone(), ctx);

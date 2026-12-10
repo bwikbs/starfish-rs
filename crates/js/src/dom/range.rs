@@ -291,20 +291,21 @@ fn r_common_ancestor(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsRes
 
 // --- boundary setters -----------------------------------------------------
 
-fn arg_node(args: &[JsValue]) -> JsResult<NodeHandle> {
-    NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))
+fn arg_node(ctx: &mut Context, args: &[JsValue]) -> JsResult<NodeHandle> {
+    let node = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
+    crate::frames::own(ctx, node) // E99-M3: not a node of another frame's document
 }
 
 fn r_set_start(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let id = range_id(this)?;
-    let node = arg_node(args)?;
+    let node = arg_node(ctx, args)?;
     let offset = args.get(1).map(|v| v.to_u32(ctx)).transpose()?.unwrap_or(0);
     set_start(ctx, id, node.id.index(), offset);
     Ok(JsValue::undefined())
 }
 fn r_set_end(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let id = range_id(this)?;
-    let node = arg_node(args)?;
+    let node = arg_node(ctx, args)?;
     let offset = args.get(1).map(|v| v.to_u32(ctx)).transpose()?.unwrap_or(0);
     set_end(ctx, id, node.id.index(), offset);
     Ok(JsValue::undefined())
@@ -320,7 +321,7 @@ fn node_index_in_parent(shared: &SharedDoc, node: NodeId) -> Option<(NodeId, u32
 
 fn r_set_start_before(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let id = range_id(this)?;
-    let node = arg_node(args)?;
+    let node = arg_node(ctx, args)?;
     let shared = dom_shared(ctx).ok_or_else(|| JsNativeError::typ().with_message("DOM not initialized"))?;
     if let Some((p, i)) = node_index_in_parent(&shared, node.id) {
         set_start(ctx, id, p.index(), i);
@@ -329,7 +330,7 @@ fn r_set_start_before(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> Js
 }
 fn r_set_start_after(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let id = range_id(this)?;
-    let node = arg_node(args)?;
+    let node = arg_node(ctx, args)?;
     let shared = dom_shared(ctx).ok_or_else(|| JsNativeError::typ().with_message("DOM not initialized"))?;
     if let Some((p, i)) = node_index_in_parent(&shared, node.id) {
         set_start(ctx, id, p.index(), i + 1);
@@ -338,7 +339,7 @@ fn r_set_start_after(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsR
 }
 fn r_set_end_before(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let id = range_id(this)?;
-    let node = arg_node(args)?;
+    let node = arg_node(ctx, args)?;
     let shared = dom_shared(ctx).ok_or_else(|| JsNativeError::typ().with_message("DOM not initialized"))?;
     if let Some((p, i)) = node_index_in_parent(&shared, node.id) {
         set_end(ctx, id, p.index(), i);
@@ -347,7 +348,7 @@ fn r_set_end_before(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRe
 }
 fn r_set_end_after(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let id = range_id(this)?;
-    let node = arg_node(args)?;
+    let node = arg_node(ctx, args)?;
     let shared = dom_shared(ctx).ok_or_else(|| JsNativeError::typ().with_message("DOM not initialized"))?;
     if let Some((p, i)) = node_index_in_parent(&shared, node.id) {
         set_end(ctx, id, p.index(), i + 1);
@@ -358,7 +359,7 @@ fn r_set_end_after(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRes
 /// `selectNode(n)` → start/end in `n`'s parent, bracketing `n`.
 fn r_select_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let id = range_id(this)?;
-    let node = arg_node(args)?;
+    let node = arg_node(ctx, args)?;
     let shared = dom_shared(ctx).ok_or_else(|| JsNativeError::typ().with_message("DOM not initialized"))?;
     if let Some((p, i)) = node_index_in_parent(&shared, node.id) {
         update(ctx, id, Some((p.index(), i)), Some((p.index(), i + 1)));
@@ -369,7 +370,7 @@ fn r_select_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
 /// `selectNodeContents(n)` → start `(n,0)` / end `(n, childCount)`.
 fn r_select_node_contents(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let id = range_id(this)?;
-    let node = arg_node(args)?;
+    let node = arg_node(ctx, args)?;
     let shared = dom_shared(ctx).ok_or_else(|| JsNativeError::typ().with_message("DOM not initialized"))?;
     let count = shared.borrow().children(node.id).len() as u32;
     update(ctx, id, Some((node.id.index(), 0)), Some((node.id.index(), count)));

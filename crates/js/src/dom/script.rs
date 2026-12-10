@@ -18,7 +18,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::{HashSet, VecDeque};
 
-use boa_engine::{Context, JsObject, JsResult, JsString, JsValue, NativeFunction, Source};
+use boa_engine::{Context, JsObject, JsResult, JsString, JsValue, NativeFunction};
 use starfish_dom::{Document, NodeId};
 use starfish_net::Url;
 
@@ -62,6 +62,14 @@ fn record(ctx: &Context, msg: String) {
 pub(crate) fn created(ctx: &Context, doc: &Document, id: NodeId) {
     if doc.tag_name(id) == Some("script") {
         with(ctx, |s| s.fresh.borrow_mut().insert(id.index()));
+    }
+}
+
+/// E99-M3: node `old` of another frame's document (`from`) was adopted as
+/// `new` into the current realm's: a not-yet-started script stays one.
+pub(crate) fn adopted(ctx: &Context, from: &DomState, old: NodeId, new: NodeId) {
+    if from.scripts.fresh.borrow_mut().remove(&old.index()) {
+        with(ctx, |s| s.fresh.borrow_mut().insert(new.index()));
     }
 }
 
@@ -155,7 +163,8 @@ fn prepare(ctx: &mut Context, id: NodeId) {
 /// Evaluate `code` with `document.currentScript` = `id`.
 pub(crate) fn eval_as(ctx: &mut Context, id: Option<NodeId>, code: &str) -> JsResult<JsValue> {
     let prev = with(ctx, |s| s.current.replace(id)).flatten();
-    let r = ctx.eval(Source::from_bytes(code.as_bytes()));
+    // E99-M3: on an empty environment stack, in this realm.
+    let r = crate::frames::eval(ctx, code);
     with(ctx, |s| s.current.set(prev));
     r
 }
@@ -235,8 +244,9 @@ pub(crate) fn run_pending(ctx: &mut Context) {
 }
 
 /// Fire a non-bubbling `ty` event at script `id`: listeners, the `on<ty>`
-/// attribute, then an `on<ty>` property (`s.onload = fn`).
-fn fire(ctx: &mut Context, id: NodeId, ty: &str) {
+/// attribute, then an `on<ty>` property (`s.onload = fn`). E99-M3: also an
+/// `<iframe>`'s `load`.
+pub(crate) fn fire(ctx: &mut Context, id: NodeId, ty: &str) {
     let (Ok(el), Ok(shared)) = (wrap_node(id, ctx), super::doc_state_shared(ctx)) else {
         return;
     };

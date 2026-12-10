@@ -15,6 +15,7 @@ mod cache;
 pub mod csp; // E102-M5
 mod data;
 mod encoding; // E98-M1
+pub mod framing; // E99-M3
 mod http;
 mod loader;
 mod resolve;

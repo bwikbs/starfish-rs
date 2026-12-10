@@ -1114,6 +1114,7 @@ fn hierarchy_check(
 
 fn append_child(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
+    crate::frames::adopt(ctx, args.first()); // E99-M3
     let child = arg_node(args, 0)?;
     hierarchy_check(ctx, &h.shared.borrow(), h.id, child.id, None, false)?; // E107-M4
     let added = {
@@ -1377,7 +1378,7 @@ fn get_assigned_slot(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsRes
 
 fn remove_child(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let child = arg_node(args, 0)?;
+    let child = crate::frames::own(ctx, arg_node(args, 0)?)?; // E99-M3
     let removed = h.shared.borrow_mut().remove_child(h.id, child.id);
     if removed.is_err() {
         // E107-M4
@@ -1397,11 +1398,12 @@ fn insert_before(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
     if args.len() < 2 {
         return Err(super::type_err("insertBefore: 2 arguments required")); // E107-M4
     }
+    crate::frames::adopt(ctx, args.first()); // E99-M3
     let new = arg_node(args, 0)?;
     // Second arg may be a node or null (→ append).
     let reference = match args.get(1) {
         Some(v) if v.is_null() || v.is_undefined() => None,
-        Some(_) => Some(arg_node(args, 1)?.id),
+        Some(_) => Some(crate::frames::own(ctx, arg_node(args, 1)?)?.id), // E99-M3
         None => None,
     };
     hierarchy_check(ctx, &h.shared.borrow(), h.id, new.id, reference, false)?; // E107-M4
@@ -1423,8 +1425,9 @@ fn insert_before(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
 fn replace_child(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     // replaceChild(new, old) = insert new before old, then remove old.
     let h = NodeHandle::from_this(this)?;
+    crate::frames::adopt(ctx, args.first()); // E99-M3
     let new = arg_node(args, 0)?;
-    let old = arg_node(args, 1)?;
+    let old = crate::frames::own(ctx, arg_node(args, 1)?)?; // E99-M3
     hierarchy_check(ctx, &h.shared.borrow(), h.id, new.id, Some(old.id), true)?; // E107-M4
     if new.id == old.id {
         return Ok(args[1].clone());
@@ -1642,6 +1645,7 @@ enum Arg {
 fn collect_args(args: &[JsValue], ctx: &mut Context) -> JsResult<Vec<Arg>> {
     let mut out = Vec::with_capacity(args.len());
     for v in args {
+        crate::frames::adopt(ctx, Some(v)); // E99-M3
         let node = v
             .as_object()
             .and_then(|o| o.downcast_ref::<NodeHandle>().map(|h| h.id));
@@ -1960,10 +1964,11 @@ fn get_child_element_count(
 // --- E57-M2: node-relationship queries + adjacent insert ---
 
 /// `node.contains(other)` → true if `other` is `node` itself or a descendant.
-fn contains(this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+fn contains(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    // A null/undefined argument (or non-node) is not contained.
-    let Ok(other) = arg_node(args, 0) else {
+    // A null/undefined argument (or non-node) is not contained. E99-M3: nor
+    // is a node of another frame's document.
+    let Ok(other) = arg_node(args, 0).and_then(|n| crate::frames::own(ctx, n)) else {
         return Ok(JsValue::from(false));
     };
     let doc = h.shared.borrow();
@@ -2000,7 +2005,7 @@ fn tree_root(doc: &Document, id: NodeId) -> NodeId {
 fn compare_document_position(
     this: &JsValue,
     args: &[JsValue],
-    _ctx: &mut Context,
+    ctx: &mut Context,
 ) -> JsResult<JsValue> {
     const DISCONNECTED: u32 = 1;
     const PRECEDING: u32 = 2;
@@ -2009,7 +2014,7 @@ fn compare_document_position(
     const CONTAINED_BY: u32 = 16;
 
     let h = NodeHandle::from_this(this)?;
-    let other = arg_node(args, 0)?;
+    let other = crate::frames::own(ctx, arg_node(args, 0)?)?; // E99-M3
     let doc = h.shared.borrow();
     let (this_id, other_id) = (h.id, other.id);
     if this_id == other_id {
@@ -2082,6 +2087,7 @@ fn place_adjacent(doc: &mut Document, el: NodeId, new_id: NodeId, pos: &str) -> 
 fn insert_adjacent_element(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let pos = arg_str(args, 0, ctx)?.to_ascii_lowercase();
+    crate::frames::adopt(ctx, args.get(1)); // E99-M3
     let element = arg_node(args, 1)?;
     if !matches!(
         pos.as_str(),

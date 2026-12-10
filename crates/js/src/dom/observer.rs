@@ -255,7 +255,9 @@ fn notify(ctx: &mut Context, rec: RecordData) {
     let already = state.mutation_pending.replace(true);
     drop(host);
     if !already {
-        ctx.enqueue_job(Job::from(PromiseJob::new(deliver)));
+        // E99-M3: in this realm (a frame's observers are its own).
+        let realm = ctx.realm().clone();
+        ctx.enqueue_job(Job::from(PromiseJob::with_realm(deliver, realm)));
     }
 }
 

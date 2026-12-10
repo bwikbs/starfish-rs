@@ -19,6 +19,11 @@ use crate::HostRequest;
 
 /// E81-M2: queue a request for the embedder (acted on after the script turn).
 pub(crate) fn request(ctx: &mut Context, r: HostRequest) {
+    // E99-M3: only the top window asks the embedder; a frame navigates
+    // itself (`location.href = …` / `reload()` queue a load of the frame).
+    let Some(r) = crate::frames::navigate(ctx, r) else {
+        return;
+    };
     if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
         state.requests.borrow_mut().push(r);
     }
