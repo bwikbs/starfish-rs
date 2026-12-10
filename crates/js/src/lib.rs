@@ -21,6 +21,7 @@ mod collect;
 mod console;
 mod dom;
 mod globals;
+pub mod tasks; // E102-M1
 
 /// One captured `console` call.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -413,6 +414,7 @@ impl ScriptSession {
         }
         let mut errors = Vec::new();
         drain_timers(ctx, &mut errors);
+        run_external(ctx, &mut errors, false); // E102-M1
         dom::timer::end_advance(ctx);
         EventOutcome {
             default_prevented: false,
@@ -591,6 +593,8 @@ fn run_to_quiescence(
 
     // (d) bounded timer drain in virtual-time order; microtasks after each.
     drain_timers(ctx, errors);
+    // (d2) E102-M1: tasks from external sources (sockets, workers).
+    run_external(ctx, errors, true);
 
     // (e) E43-M1: one-shot ResizeObserver delivery, after layout has settled.
     dom::observer::deliver_resize(ctx);
@@ -610,6 +614,34 @@ fn drain_timers(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
             .unwrap_or_default();
         let _ = step.callback.call(&JsValue::undefined(), &args, ctx);
         run_microtasks(ctx, errors);
+    }
+}
+
+/// E102-M1: run the tasks external sources deliver ([`tasks`]); microtasks
+/// after each task, then the timers that became due. With `wait`, keep
+/// polling while a source is live, within [`tasks::IDLE_MS`] /
+/// [`tasks::TOTAL_MS`]; without it, poll until nothing is ready.
+fn run_external(ctx: &mut Context, errors: &mut Vec<ScriptError>, wait: bool) {
+    use std::time::{Duration, Instant};
+    let start = Instant::now();
+    let mut last = start;
+    loop {
+        let (ready, live) = tasks::poll_all(ctx);
+        if !ready.is_empty() {
+            for task in ready {
+                task(ctx);
+                run_microtasks(ctx, errors);
+            }
+            drain_timers(ctx, errors);
+            last = Instant::now();
+            continue;
+        }
+        let idle = last.elapsed() >= Duration::from_millis(tasks::IDLE_MS);
+        let over = start.elapsed() >= Duration::from_millis(tasks::TOTAL_MS);
+        if !wait || !live || idle || over {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(2));
     }
 }
 
@@ -5444,5 +5476,81 @@ mod e96_tests {
                 r#""" bc"#,
             ]
         );
+    }
+}
+
+#[cfg(test)]
+mod e102_tests {
+    use super::*;
+    use boa_engine::Source;
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    /// A thread-fed source: each string received becomes a task that appends
+    /// it to the global `log`; live until the sender hangs up.
+    struct Chan(mpsc::Receiver<String>, bool);
+
+    impl tasks::TaskSource for Chan {
+        fn poll(&mut self) -> Vec<tasks::Task> {
+            let mut out: Vec<tasks::Task> = Vec::new();
+            loop {
+                match self.0.try_recv() {
+                    Ok(m) => out.push(Box::new(move |ctx: &mut Context| {
+                        let src = format!(
+                            "log.push({m:?}); Promise.resolve().then(() => log.push('micro'));"
+                        );
+                        ctx.eval(Source::from_bytes(&src)).unwrap();
+                    })),
+                    Err(mpsc::TryRecvError::Empty) => break,
+                    Err(mpsc::TryRecvError::Disconnected) => {
+                        self.1 = false;
+                        break;
+                    }
+                }
+            }
+            out
+        }
+        fn is_live(&self) -> bool {
+            self.1
+        }
+    }
+
+    fn log(ctx: &mut Context) -> String {
+        let v = ctx.eval(Source::from_bytes("log.join()")).unwrap();
+        v.to_string(ctx).unwrap().to_std_string_escaped()
+    }
+
+    #[test]
+    fn render_waits_for_live_sources_and_runs_microtasks() {
+        let mut ctx = Context::default();
+        ctx.eval(Source::from_bytes("var log = [];")).unwrap();
+        let (tx, rx) = mpsc::channel();
+        tasks::register(&mut ctx, Box::new(Chan(rx, true)));
+        std::thread::spawn(move || {
+            for m in ["a", "b"] {
+                std::thread::sleep(Duration::from_millis(30));
+                tx.send(m.to_string()).unwrap();
+            }
+        });
+        let mut errors = Vec::new();
+        run_external(&mut ctx, &mut errors, true);
+        assert_eq!(log(&mut ctx), "a,micro,b,micro");
+        assert!(errors.is_empty());
+        // The source hung up, so it was dropped: nothing is live any more.
+        assert!(!tasks::poll_all(&ctx).1);
+    }
+
+    #[test]
+    fn realtime_poll_does_not_wait() {
+        let mut ctx = Context::default();
+        ctx.eval(Source::from_bytes("var log = [];")).unwrap();
+        let (tx, rx) = mpsc::channel::<String>();
+        tasks::register(&mut ctx, Box::new(Chan(rx, true)));
+        let t = std::time::Instant::now();
+        run_external(&mut ctx, &mut Vec::new(), false);
+        assert!(t.elapsed() < Duration::from_millis(500));
+        tx.send("x".into()).unwrap();
+        run_external(&mut ctx, &mut Vec::new(), false);
+        assert_eq!(log(&mut ctx), "x,micro");
     }
 }
