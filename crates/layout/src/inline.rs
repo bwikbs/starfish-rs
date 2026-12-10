@@ -4018,4 +4018,17 @@ mod e107_tests {
     fn rtl_pre_justify_empty_last_line() {
         lay("<div style='direction:rtl;white-space:pre;text-align:justify'>x y\n  </div>");
     }
+
+    // E107-M7: `<br>` breaks the line; a trailing one adds no empty line.
+    #[test]
+    fn br_is_a_forced_break() {
+        // Root height minus the body margins: the div's line count × one line.
+        let base = lay("<div></div>").dimensions.content.height;
+        let h = |html: &str| lay(html).dimensions.content.height - base;
+        let one = h("<div>a</div>");
+        let lines = |html: &str| (h(html) / one).round();
+        assert_eq!(lines("<div>a<br>b</div>"), 2.0);
+        assert_eq!(lines("<div>a<br><br>b</div>"), 3.0);
+        assert_eq!(lines("<div>a<br></div>"), 1.0);
+    }
 }

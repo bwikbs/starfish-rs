@@ -333,6 +333,17 @@ fn build_node(
                 }
                 return Some(build_ruby(doc, styled, id, vp, images));
             }
+            // E107-M7: `<br>` is a forced line break: a text run holding one
+            // preserved `\n`, which inline collection turns into a ForcedBreak.
+            // shortcut: `br { clear }` and a styled (non-inline) `<br>` aren't
+            // special-cased; add them when a page needs them.
+            if doc.tag_name(id) == Some("br")
+                && styled.get(id).is_some_and(|s| s.display == Display::Inline)
+            {
+                let mut b = LayoutBox::new(BoxKind::TextRun, BoxStyleRef::Node(id));
+                b.text = Some("\n".to_string());
+                return Some(b);
+            }
             // Replaced element: <img> with a src → a leaf Image box (no children).
             if doc.tag_name(id) == Some("img") {
                 let display = styled.get(id).map(|s| s.display).unwrap_or(Display::Inline);
