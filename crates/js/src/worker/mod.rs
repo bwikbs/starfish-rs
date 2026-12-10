@@ -22,7 +22,7 @@ use crate::dom::{type_err, DomState, NativeFn};
 use crate::tasks::{self, Task, TaskSource};
 use crate::{ConsoleLevel, ConsoleMessage};
 
-mod clone;
+pub(crate) mod clone; // E99-M4: also `dom/message.rs`
 mod scope;
 
 use clone::Cloned;

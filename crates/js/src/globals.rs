@@ -176,6 +176,7 @@ pub(crate) fn install(
     // E43-M3: structuredClone + queueMicrotask (AbortController/AbortSignal are
     // registered as classes in dom::install above).
     crate::dom::util::install_globals(ctx);
+    crate::dom::message::install(ctx); // E99-M4
 
     // E52-M2: NodeFilter (SHOW_*/FILTER_* constants). NodeIterator/TreeWalker are
     // registered as classes in dom::install above; minted by document factories.

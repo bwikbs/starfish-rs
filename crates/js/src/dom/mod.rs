@@ -38,6 +38,7 @@ pub(crate) mod formdata; // E58-M2
 pub(crate) mod geometry;
 pub(crate) mod interfaces; // E107-M4
 pub(crate) mod media;
+pub(crate) mod message; // E99-M4
 mod members; // E107-M4
 pub(crate) mod navigation;
 mod node;

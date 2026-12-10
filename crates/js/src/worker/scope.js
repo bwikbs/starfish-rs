@@ -25,7 +25,8 @@
     'KeyboardEvent', 'FocusEvent', 'InputEvent', 'CompositionEvent', 'WheelEvent',
     'PointerEvent', 'DragEvent', 'HashChangeEvent', 'PopStateEvent', 'PageTransitionEvent',
     'StorageEvent', 'SubmitEvent', 'ToggleEvent', 'BeforeUnloadEvent', 'ClipboardEvent',
-    'AnimationEvent', 'TransitionEvent'];
+    'AnimationEvent', 'TransitionEvent',
+    'postMessage', 'onmessage', 'onmessageerror']; // E99-M4: the window's (`message.js`)
   for (const k of WINDOW_ONLY) Reflect.deleteProperty(g, k);
   for (const k of Object.getOwnPropertyNames(g)) {
     if (/^(HTML|SVG)/.test(k)) Reflect.deleteProperty(g, k);

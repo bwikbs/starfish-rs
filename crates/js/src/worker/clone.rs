@@ -169,6 +169,13 @@ fn write_value(v: &JsValue, seen: &mut Vec<JsObject>, ctx: &mut Context) -> JsRe
         // A DOM node, `URL`, `Promise`, `WeakMap`, a proxy, …
         return Err(data_clone_error("The object", ctx));
     }
+    // E99-M4: a `MessagePort` (`message.js`) only crosses by transfer; the
+    // shim takes this property off the ports it transfers.
+    // shortcut: so a port never reaches a worker (another thread), give
+    // ports a channel-backed state when a page hands one to a worker.
+    if obj.has_own_property(js_string!("__sf_port"), ctx)? {
+        return Err(data_clone_error("A MessagePort", ctx));
+    }
     // shortcut: an ordinary object made by a JS shim (`Headers`, an `Event`)
     // clones as a plain object instead of throwing, tag the shims' instances
     // when a page relies on the DataCloneError.

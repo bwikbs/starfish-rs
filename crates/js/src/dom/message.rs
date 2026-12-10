@@ -1,0 +1,304 @@
+//! E99-M4: web messaging (HTML §9.3 – §9.6). `message.js` builds
+//! `window.postMessage`, `MessageChannel` / `MessagePort`, `BroadcastChannel`
+//! and the rest of `MessageEvent`; the natives here are the structured clone
+//! (`worker/clone.rs`, rebuilt in the realm of the receiving shim) and the
+//! sender of a `postMessage`.
+//!
+//! # Who sends, who receives (one `Context`, a realm per frame)
+//!
+//! `otherWindow.postMessage(…)` finds the *other* realm's function, and Boa
+//! runs a function in the realm it was made in — a native one too
+//! (`native_function_call` swaps `Context::realm()` to the function's realm).
+//! So the receiver needs no lookup: it is the realm the shim runs in. The
+//! caller's realm (the incumbent), on the other hand, is not readable: the
+//! call frames carry it, but `CallFrame::realm` is private and
+//! `Context::stack_trace()` only gives code blocks. The host has to say whose
+//! script runs: [`enter_window`] is called by whoever enters a frame's realm
+//! to run its scripts, timers and listeners (E99-M3), and a page with one
+//! window never calls it — the sender is then the receiving window itself.
+// shortcut: the sender is the entry window (whose task this is), not the
+// incumbent one (whose function made the call); track the incumbent if a
+// page posts from a function of another frame than the running one.
+
+use std::cell::RefCell;
+
+use boa_engine::object::ObjectInitializer;
+use boa_engine::{js_string, Context, JsObject, JsResult, JsValue, NativeFunction, Source};
+
+use super::type_err;
+use crate::worker::clone;
+
+const SHIM: &str = include_str!("message.js");
+
+thread_local! {
+    /// The window whose script is running, when the page has more than one.
+    static ENTRY: RefCell<Option<JsObject>> = const { RefCell::new(None) };
+}
+
+/// Say whose script runs from now on (the window object of the realm being
+/// entered, `None` on the way out); returns the previous one to restore,
+/// like `Context::enter_realm`.
+// E99-M4: the seam for E99-M3's realm entry; nothing calls it while a page
+// has a single window.
+#[allow(dead_code)]
+pub(crate) fn enter_window(window: Option<JsObject>) -> Option<JsObject> {
+    ENTRY.with(|e| e.replace(window))
+}
+
+/// Evaluate `message.js` with its natives. Runs after the interface objects,
+/// the timers and `structuredClone` exist.
+pub(crate) fn install(ctx: &mut Context) {
+    if let Err(e) = try_install(ctx) {
+        debug_assert!(false, "message shim failed: {e}");
+    }
+}
+
+fn try_install(ctx: &mut Context) -> JsResult<()> {
+    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = shim
+        .as_callable()
+        .ok_or_else(|| type_err("message shim is not a function"))?;
+    let native = ObjectInitializer::new(ctx)
+        .function(
+            NativeFunction::from_fn_ptr(clone_value),
+            js_string!("clone"),
+            1,
+        )
+        .function(NativeFunction::from_fn_ptr(sender), js_string!("sender"), 0)
+        .build();
+    shim.call(&JsValue::undefined(), &[native.into()], ctx)?;
+    Ok(())
+}
+
+/// `clone(value)`: StructuredSerialize + StructuredDeserialize into the realm
+/// of this function (the receiver's). Throws `DataCloneError`.
+fn clone_value(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let cloned = clone::write(&args.first().cloned().unwrap_or_default(), ctx)?;
+    clone::read(&cloned, ctx)
+}
+
+/// `sender()`: the window whose script is running, or null (this one).
+fn sender(_t: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    Ok(ENTRY
+        .with(|e| e.borrow().clone())
+        .map_or(JsValue::null(), Into::into))
+}
+
+#[cfg(test)]
+mod e99_tests {
+    use std::rc::Rc;
+
+    use boa_engine::object::ObjectInitializer;
+    use boa_engine::property::Attribute;
+    use boa_engine::{js_string, Context};
+    use starfish_net::{RouterLoader, Url};
+
+    /// Console lines of `js` run as the page `http://page.test/index.html`.
+    fn run(js: &str) -> Vec<String> {
+        let mut doc = starfish_html::parse(&format!("<body><script>{js}</script>"));
+        let base = Url::parse("http://page.test/index.html").unwrap();
+        let loader = RouterLoader::new();
+        let out = crate::run_scripts(&mut doc, &base, &loader, Rc::new(Vec::new()), 800.0);
+        assert!(out.errors.is_empty(), "script errors: {:?}", out.errors);
+        out.console.iter().map(|m| m.text.clone()).collect()
+    }
+
+    #[test]
+    fn window_round_trip_is_async_and_clones() {
+        let js = "const o = { a: { b: 1 } };\
+            onmessage = (e) => console.log([e.data.a.b, e.data === o, e.origin, e.source === window,\
+              JSON.stringify(e.lastEventId), e.ports.length, e.ports === e.ports, Object.isFrozen(e.ports),\
+              e.isTrusted, e instanceof MessageEvent, e.type, e.bubbles, e.cancelable, e.target === window].join(' '));\
+            postMessage(o, '*'); o.a.b = 2; console.log('after');";
+        assert_eq!(
+            run(js),
+            [
+                "after",
+                "1 false http://page.test true \"\" 0 true true true true message false false true"
+            ]
+        );
+    }
+
+    #[test]
+    fn target_origin_is_checked() {
+        let js = "addEventListener('message', (e) => console.log(e.data));\
+            postMessage('wrong', 'http://other.test');\
+            postMessage('wrong port', 'http://page.test:81/');\
+            postMessage('own', 'http://page.test/some/path');\
+            postMessage('slash', '/');\
+            postMessage('options', { targetOrigin: 'http://page.test' });\
+            postMessage('one argument');\
+            postMessage(undefined, '*', undefined);";
+        assert_eq!(
+            run(js),
+            ["own", "slash", "options", "one argument", "undefined"]
+        );
+    }
+
+    #[test]
+    fn bad_arguments_throw() {
+        let js = "onmessage = () => console.log('delivered');\
+            const t = (f) => { try { f(); console.log('no throw'); } catch (e) { console.log(e.name + ' ' + (e instanceof DOMException)); } };\
+            t(() => postMessage('x', 'example.org'));\
+            t(() => postMessage('x', { targetOrigin: 'http://a b' }));\
+            t(() => postMessage(() => 1, '*'));\
+            t(() => postMessage({ s: Symbol() }, '*'));\
+            t(() => postMessage(document.body, '*'));\
+            t(() => postMessage('x', '*', null));\
+            t(() => postMessage('x', '*', [{}]));\
+            t(() => postMessage());\
+            t(() => new MessageChannel().port1.postMessage(() => 1));\
+            t(() => new MessagePort());";
+        assert_eq!(
+            run(js),
+            [
+                "SyntaxError true",
+                "SyntaxError true",
+                "DataCloneError true",
+                "DataCloneError true",
+                "DataCloneError true",
+                "TypeError false",
+                "DataCloneError true",
+                "TypeError false",
+                "DataCloneError true",
+                "TypeError false",
+            ]
+        );
+    }
+
+    #[test]
+    fn channel_queues_until_started() {
+        let js = "const c = new MessageChannel();\
+            c.port2.addEventListener('message', (e) => console.log(['2', e.data, e.target === c.port2,\
+              JSON.stringify(e.origin), e.source, e.ports.length, e.isTrusted].join(' ')));\
+            c.port1.postMessage('a'); c.port1.postMessage('b');\
+            setTimeout(() => {\
+              console.log('start'); c.port2.start();\
+              c.port1.onmessage = (e) => console.log('1 ' + e.data.x);\
+              c.port2.postMessage({ x: 5 }); console.log('posted');\
+            }, 10);";
+        assert_eq!(
+            run(js),
+            [
+                "start",
+                "posted",
+                "2 a true \"\"  0 true",
+                "2 b true \"\"  0 true",
+                "1 5"
+            ]
+        );
+    }
+
+    #[test]
+    fn ports_transfer_through_the_window_and_a_port() {
+        let js = "const c = new MessageChannel(); const d = new MessageChannel();\
+            const name = (f) => { try { f(); return 'ok'; } catch (e) { return e.name; } };\
+            c.port1.onmessage = (e) => console.log('port1 ' + e.data);\
+            onmessage = (e) => {\
+              const p = e.ports[0];\
+              console.log([p instanceof MessagePort, p !== c.port2, e.data.p === p, e.ports.length].join(' '));\
+              p.postMessage('from the window');\
+              console.log('again ' + name(() => postMessage(1, '*', [c.port2])));\
+            };\
+            postMessage({ p: c.port2 }, '*', [c.port2]);\
+            console.log('itself ' + name(() => c.port1.postMessage(1, [c.port1])));\
+            console.log('twice ' + name(() => postMessage(1, '*', [d.port1, d.port1])));\
+            console.log('not transferred ' + name(() => postMessage({ p: c.port1 }, '*')));\
+            const [x, y] = structuredClone([1, d.port1], { transfer: [d.port1] });\
+            console.log('structuredClone ' + x + ' ' + (y instanceof MessagePort) + ' '\
+              + name(() => structuredClone(d.port1, { transfer: [d.port1] })));";
+        assert_eq!(
+            run(js),
+            [
+                "itself DataCloneError",
+                "twice DataCloneError",
+                "not transferred DataCloneError",
+                "structuredClone 1 true DataCloneError",
+                "true true true 1",
+                "again DataCloneError",
+                "port1 from the window",
+            ]
+        );
+        // A port carried by a port, with the `{ transfer }` form.
+        let js = "const c = new MessageChannel(); const d = new MessageChannel();\
+            c.port1.onmessage = (e) => console.log('port1 ' + e.data);\
+            d.port1.onmessage = (e) => { e.ports[0].postMessage('from a port'); };\
+            d.port2.postMessage(null, { transfer: [c.port2] });";
+        assert_eq!(run(js), ["port1 from a port"]);
+    }
+
+    #[test]
+    fn close_stops_delivery() {
+        let js = "const c = new MessageChannel();\
+            c.port1.onmessage = () => console.log('to a closed port');\
+            c.port1.close(); c.port2.postMessage(1);\
+            const d = new MessageChannel();\
+            d.port1.onmessage = (e) => console.log('in flight ' + e.data);\
+            d.port2.postMessage(2); d.port2.close(); d.port2.postMessage(3);\
+            try { postMessage(1, '*', [c.port1]); } catch (e) { console.log(e.name); }\
+            setTimeout(() => console.log('end'), 50);";
+        assert_eq!(run(js), ["DataCloneError", "in flight 2", "end"]);
+    }
+
+    #[test]
+    fn message_event_constructor() {
+        let js = "const c = new MessageChannel();\
+            const ports = [c.port1];\
+            const e = new MessageEvent('x', { data: 1, origin: 'o', lastEventId: 'id', source: window, ports, bubbles: true });\
+            console.log([e.type, e.data, e.origin, e.lastEventId, e.source === window, e.ports !== ports,\
+              e.ports[0] === c.port1, e.ports === e.ports, Object.isFrozen(e.ports), e.bubbles, e.isTrusted].join(' '));\
+            const d = new MessageEvent('y');\
+            console.log([d.data, JSON.stringify(d.origin), d.source, d.ports.length].join(' '));\
+            d.initMessageEvent('z', false, true, 'data', 'origin', '7', null, [c.port2]);\
+            console.log([d.type, d.cancelable, d.data, d.origin, d.lastEventId, d.ports[0] === c.port2].join(' '));\
+            try { d.initMessageEvent(); } catch (err) { console.log(err.name); }\
+            console.log(['onmessage' in window, window.onmessage, 'onmessageerror' in window].join(' '));";
+        assert_eq!(
+            run(js),
+            [
+                "x 1 o id true true true true true true false",
+                " \"\"  0",
+                "z true data origin 7 true",
+                "TypeError",
+                "true  true"
+            ]
+        );
+    }
+
+    #[test]
+    fn broadcast_channel_reaches_the_others() {
+        let js = "const a = new BroadcastChannel('n'); const b = new BroadcastChannel('n');\
+            const other = new BroadcastChannel('m'); const closed = new BroadcastChannel('n');\
+            a.onmessage = () => console.log('to the sender');\
+            other.onmessage = () => console.log('to another name');\
+            closed.onmessage = () => console.log('to a closed one');\
+            b.onmessage = (e) => console.log([e.data.x, e.origin, b.name, e.target === b].join(' '));\
+            a.postMessage({ x: 1 }); closed.close();\
+            try { closed.postMessage(1); } catch (e) { console.log(e.name); }";
+        assert_eq!(run(js), ["InvalidStateError", "1 http://page.test n true"]);
+    }
+
+    /// The seam for a page with frames: the window `enter_window` names is
+    /// the sender (`event.source`, `event.origin`, the `/` target origin).
+    #[test]
+    fn the_entered_window_is_the_sender() {
+        let mut other = Context::default();
+        let location = ObjectInitializer::new(&mut other)
+            .property(
+                js_string!("origin"),
+                js_string!("http://frame.test"),
+                Attribute::all(),
+            )
+            .build();
+        let frame = ObjectInitializer::new(&mut other)
+            .property(js_string!("location"), location, Attribute::all())
+            .property(js_string!("name"), js_string!("frame"), Attribute::all())
+            .build();
+        assert!(super::enter_window(Some(frame)).is_none());
+        let js = "onmessage = (e) => console.log([e.data, e.origin, e.source.name, e.source === window].join(' '));\
+            postMessage('slash', '/'); postMessage('star', '*');";
+        let lines = run(js);
+        assert!(super::enter_window(None).is_some());
+        assert_eq!(lines, ["star http://frame.test frame false"]);
+    }
+}
