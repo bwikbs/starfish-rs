@@ -301,21 +301,33 @@ pub fn declaration_valid(name: &str, value: &str) -> Option<bool> {
     if changes(&initial) || changes(&perturbed) {
         return Some(true);
     }
-    // E98-M6: values the cascade may ignore although they are valid — math
-    // functions, strings, intrinsic sizes, flow-relative keywords — stay
-    // undecided rather than invalid (a valid value must keep working).
-    let lower = value.to_ascii_lowercase();
-    let unsure = [
-        "(",
-        "\"",
-        "'",
-        "-content",
-        "stretch",
-        "inline-",
-        "block-",
-        "wrap-reverse",
-    ];
-    if unsure.iter().any(|u| lower.contains(u)) {
+    // E98-M6: a valid value the cascade doesn't apply stays undecided rather
+    // than invalid: an intrinsic-size / flow-relative keyword, a string, or a
+    // single length math function (`calc(40% + 5px)`). Anything else — extra
+    // components, a malformed or mistyped function — is still probed.
+    let v = value.trim().to_ascii_lowercase();
+    let sizing = name.ends_with("width") || name.ends_with("height") || name == "flex-basis";
+    let keyword = match v.as_str() {
+        "min-content" | "max-content" | "fit-content" | "stretch" => sizing,
+        "inline-start" | "inline-end" => name == "float" || name == "clear",
+        "wrap-reverse" => name == "flex-wrap",
+        _ => false,
+    };
+    let quoted = |q: char| v.len() >= 2 && v.starts_with(q) && v.ends_with(q);
+    let math = v.find('(').is_some_and(|i| {
+        let name = &v[..i];
+        v.ends_with(')')
+            && crate::calc::is_math_fn(name)
+            && crate::calc::eval_math_fn(
+                name,
+                &v[i + 1..v.len() - 1],
+                16.0,
+                16.0,
+                Viewport::default(),
+            )
+            .is_some()
+    });
+    if keyword || quoted('"') || quoted('\'') || math {
         return None;
     }
     // Only a longhand that `PERTURBED` moves off its initial value can be
@@ -9219,6 +9231,12 @@ mod e107_m7_tests {
             ("float", "middle"),
             ("order", "1px"),
             ("line-height", "red"),
+            // Extra components or a bad math function are still judged.
+            ("width", "min-content available"),
+            ("margin-top", "calc(2em + 3ex) auto"),
+            ("margin-left", "min()"),
+            ("margin-left", "min(1px, 0s)"),
+            ("top", "min-content"),
         ] {
             assert_eq!(declaration_valid(p, v), Some(false), "{p}: {v}");
         }

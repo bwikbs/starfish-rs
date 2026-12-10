@@ -34,8 +34,9 @@ pub trait TaskSource {
 
 /// Render waits at most this long for a live source's next task.
 // shortcut: a fixed idle wait, so a page whose socket stays open but quiet
-// renders after 1 s; make it configurable if a page needs longer.
-pub const IDLE_MS: u64 = 1_000;
+// renders after 3 s (a debug-build worker on a loaded machine needs more
+// than 1 s to boot); make it configurable if a page needs longer.
+pub const IDLE_MS: u64 = 3_000;
 /// Render stops waiting for external tasks after this long in total.
 pub const TOTAL_MS: u64 = 10_000;
 

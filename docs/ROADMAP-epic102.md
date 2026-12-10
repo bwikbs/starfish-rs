@@ -48,7 +48,7 @@ There is no `eventsource` list (the C++ lists have none); E102-M3 adds
 - The loop (`lib.rs` `run_external`): after the load-time timer drain
   (`run_to_quiescence` step d2) it polls every source, runs each task
   (microtasks after it, then due timers), and waits while a source is live —
-  up to `tasks::IDLE_MS` (1 s) without a task and `tasks::TOTAL_MS` (10 s)
+  up to `tasks::IDLE_MS` (3 s; 1 s before E102-M6) without a task and `tasks::TOTAL_MS` (10 s)
   in all. In real time (`ScriptSession::advance`, once per window frame) it
   polls without waiting. The window shell (minifb) calls `advance` every
   frame, so no wake-up API is needed.

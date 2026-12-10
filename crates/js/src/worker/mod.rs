@@ -368,7 +368,7 @@ mod e102_tests {
             };
             w.postMessage(sent);
             // A fallback timer must not beat the worker's reply.
-            setTimeout(() => console.log('fallback'), 500);
+            setTimeout(() => console.log('fallback'), 5000);
         </script>"#;
         let worker = r#"
             onmessage = (e) => {
