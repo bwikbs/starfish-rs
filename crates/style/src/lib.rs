@@ -51,6 +51,7 @@ pub use computed::{
     TrackSize, TransformFn, Transition, TransitionProp, UnicodeBidi, Visibility, WhiteSpace, WordBreak,
     WritingMode, CURSOR_KEYWORDS, USER_SELECT_KEYWORDS, // E107-M5
 };
+pub use computed::RestyleDamage; // E103-M1
 pub use matching::matches;
 pub use selection::selection_colors; // E101-M2
 pub use matching::{validity, Validity}; // E58-M3
@@ -187,6 +188,45 @@ impl PartialEq for StyledTree {
 }
 
 impl StyledTree {
+    /// E103-M1: the elements whose style differs from `old` (the tree of an
+    /// earlier frame of the same document), each with its damage — an
+    /// element that is new, or whose `::before` / `::after` / `::marker` /
+    /// `::placeholder` / `::first-letter` entry changed, is a `Rebuild`.
+    /// Elements only `old` has are not listed (their nodes left the tree).
+    pub fn damage_since(&self, old: &StyledTree) -> Vec<(NodeId, RestyleDamage)> {
+        let mut out = Vec::new();
+        // Elements share style allocations (E96-M4): each (old, new) pair of
+        // allocations is compared once.
+        let mut seen: HashMap<(*const ComputedStyle, *const ComputedStyle), RestyleDamage> =
+            HashMap::new();
+        for (&id, style) in &self.styles {
+            let pseudo = |new: &HashMap<NodeId, Box<(ComputedStyle, String)>>,
+                          old: &HashMap<NodeId, Box<(ComputedStyle, String)>>| {
+                new.get(&id) != old.get(&id)
+            };
+            let damage = match old.styles.get(&id) {
+                None => RestyleDamage::Rebuild,
+                _ if pseudo(&self.before, &old.before)
+                    || pseudo(&self.after, &old.after)
+                    || pseudo(&self.marker, &old.marker)
+                    || pseudo(&self.placeholder, &old.placeholder)
+                    || pseudo(&self.first_letter, &old.first_letter) =>
+                {
+                    RestyleDamage::Rebuild
+                }
+                Some(was) if Rc::ptr_eq(was, style) => RestyleDamage::None,
+                Some(was) => *seen
+                    .entry((Rc::as_ptr(was), Rc::as_ptr(style)))
+                    .or_insert_with(|| style.damage(was)),
+            };
+            if damage != RestyleDamage::None {
+                out.push((id, damage));
+            }
+        }
+        out.sort_by_key(|d| d.0.index());
+        out
+    }
+
     /// Computed style for a node. Panics if `id` was not styled (a bug — every
     /// element is inserted during the walk).
     pub fn computed(&self, id: NodeId) -> &ComputedStyle {

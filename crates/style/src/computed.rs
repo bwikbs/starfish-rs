@@ -2248,7 +2248,34 @@ const BLACK: Rgba = Rgba {
     a: 255,
 };
 
+/// E103-M1: what a change of an element's computed style costs the next
+/// frame, ordered: a later variant includes the work of the earlier ones.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Default)]
+pub enum RestyleDamage {
+    /// The styles are equal.
+    #[default]
+    None,
+    /// Only painting differs (`color`, `opacity`, `transform`…): the box
+    /// tree and every box's dimensions stay as they are.
+    Repaint,
+    /// Sizes or positions may differ: the element's boxes are laid out again.
+    Reflow,
+    /// The boxes the element generates may differ (`display`, `content`,
+    /// `position`, `float`, text shaping inputs…): its box subtree is rebuilt.
+    Rebuild,
+}
+
 impl ComputedStyle {
+    /// E103-M1: the damage of going from `old` to this style.
+    pub fn damage(&self, old: &ComputedStyle) -> RestyleDamage {
+        // E103-M2 classifies by property; until then any difference rebuilds.
+        if self == old {
+            RestyleDamage::None
+        } else {
+            RestyleDamage::Rebuild
+        }
+    }
+
     /// E93-M4: the decoration lines drawn on this element's own text: its
     /// `text-decoration-line` plus those propagated from its ancestors, which
     /// stop at out-of-flow boxes and atomic inlines (CSS Text Decoration §3).

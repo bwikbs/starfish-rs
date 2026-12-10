@@ -34,7 +34,7 @@ impl NodeId {
 /// shallow enough to never blow the stack.
 const MAX_DOM_DEPTH: usize = 512;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)] // E103-M1: `changed_since`
 pub struct Node {
     pub kind: NodeKind,
     parent: Option<NodeId>,
@@ -44,7 +44,7 @@ pub struct Node {
     next_sibling: Option<NodeId>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum NodeKind {
     Document,
     Doctype(Doctype),
@@ -69,7 +69,7 @@ pub enum ShadowMode {
     Closed,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Doctype {
     pub name: String,
     /// E91-M5: the doctype's public / system identifiers ("" when absent).
@@ -77,7 +77,7 @@ pub struct Doctype {
     pub system_id: String,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Element {
     /// Lowercased tag name, e.g. `"div"`.
     pub name: String,
@@ -486,6 +486,24 @@ impl Document {
     pub fn set_interaction(&mut self, i: Interaction) {
         self.interaction = i;
         self.mutation_version += 1;
+    }
+
+    /// E103-M1: the nodes that differ from `old` — an earlier state of this
+    /// document (a clone taken before some mutations): a node whose kind
+    /// (tag, attributes, character data) or tree links changed, and every
+    /// node created since. A node's children changed when it is listed
+    /// itself (its first / last child) or a child is (its sibling links).
+    /// The other document state (interaction, selection, scroll offsets,
+    /// canvas ops, popovers) is not looked at.
+    pub fn changed_since(&self, old: &Document) -> Vec<NodeId> {
+        let same = self.nodes.iter().zip(&old.nodes);
+        let mut out: Vec<NodeId> = same
+            .enumerate()
+            .filter(|(_, (new, old))| new != old)
+            .map(|(i, _)| NodeId(i as u32))
+            .collect();
+        out.extend((old.nodes.len()..self.nodes.len()).map(|i| NodeId(i as u32)));
+        out
     }
 
     /// E101-M1: the document's selection. Its points are not adjusted when
@@ -1499,6 +1517,35 @@ fn is_void(name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // E103-M1
+    #[test]
+    fn changed_since_lists_mutated_and_new_nodes() {
+        let mut doc = Document::new();
+        let (a, b) = (doc.create_element("p"), doc.create_element("p"));
+        let t = doc.create_text("x");
+        doc.append_child(doc.root(), a);
+        doc.append_child(doc.root(), b);
+        doc.append_child(a, t);
+        let old = doc.clone();
+        assert_eq!(doc.changed_since(&old), []);
+        // State that is not a node does not count.
+        doc.set_scroll_offset(a, 1.0, 2.0);
+        assert_eq!(doc.changed_since(&old), []);
+        doc.set_attribute(b, "class", "c");
+        assert_eq!(doc.changed_since(&old), [b]);
+        doc.set_character_data(t, "y");
+        assert_eq!(doc.changed_since(&old), [b, t]);
+        // A new child: its parent's last-child link, and the node itself.
+        let old = doc.clone();
+        let n = doc.create_element("i");
+        doc.append_child(b, n);
+        assert_eq!(doc.changed_since(&old), [b, n]);
+        // A removal: the parent and the removed node (its links).
+        let old = doc.clone();
+        doc.detach(t);
+        assert_eq!(doc.changed_since(&old), [a, t]);
+    }
 
     // E101-M1
     #[test]

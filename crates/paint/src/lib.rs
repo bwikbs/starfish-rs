@@ -10,6 +10,7 @@ mod font;
 mod frames; // E99-M1
 mod image_store;
 mod raster;
+mod incremental; // E103-M1
 mod select; // E101-M5
 mod selection; // E101-M2
 mod shape;
@@ -35,6 +36,7 @@ pub use image_store::{DecodedImage, ImageStore};
 pub use select::SelectOption; // E101-M5
 pub use shape::ShapedGlyph;
 pub use starfish_dom::{DocSelection, Interaction, NodeId, Position};
+pub use incremental::{assert_incremental_eq, Mutation}; // E103-M1
 pub use starfish_js::HostRequest;
 pub use starfish_js::{Clipboard, MemoryClipboard}; // E101-M3
 pub use starfish_layout::{LayoutBox, Rect};
@@ -1181,6 +1183,8 @@ pub struct Page<'a> {
     /// Cleared by `sync`, the only place the render DOM / sheets change
     /// (besides the interaction state, which reaches the frame via its styles).
     frame: std::cell::RefCell<Option<Frame>>,
+    /// E103-M1: the frame `sync` retired and what changed since — see `Stale`.
+    stale: std::cell::RefCell<Option<Stale>>,
     /// E92-M4: renders that ran layout + paint (tests count reuses with it).
     full_renders: std::cell::Cell<usize>,
     /// E94-M5: the pre-script (transition `from`) styles at a viewport width:
@@ -1223,8 +1227,24 @@ struct SmilFrame {
     doc: Option<Document>,
 }
 
+/// E103-M1: the last frame of a document that changed since (`sync`), for
+/// the next render to start from instead of from nothing: its styles (and,
+/// in `Page::geometry`, its layout) with the nodes that differ now.
+struct Stale {
+    frame: Frame,
+    /// `Document::changed_since` the frame's document, over every `sync`
+    /// since the frame.
+    nodes: Vec<NodeId>,
+    /// The author sheets may differ from the frame's: a changed node is (in)
+    /// a `<style>` or a `<link>`. Nothing of the frame can be trusted then.
+    sheets: bool,
+}
+
 /// E92-M4: a rendered frame with its inputs that are not in the DOM.
 struct Frame {
+    /// E103-M1: `styled` is the tree from before a container-query restyle,
+    /// which the frame's layout was not made from.
+    containers: bool,
     width: f32,
     /// E95-M2: the whole interaction state (was the focus alone).
     interaction: Interaction,
@@ -1432,6 +1452,7 @@ impl<'a> Page<'a> {
             scroll_max: Default::default(),
             caret_box: Default::default(),
             frame: Default::default(),
+            stale: Default::default(), // E103-M1
             full_renders: Default::default(),
             from_styles: Default::default(),
             list: Default::default(),
@@ -1504,24 +1525,56 @@ impl<'a> Page<'a> {
     // when event-heavy pages lag.
     fn sync(&mut self) {
         // E92-M4: the DOM content (or sheets) may differ from the kept frame's.
-        *self.frame.get_mut() = None;
+        let mut clock = frame_clock(); // E103-M1
+        // E103-M1: the frame is kept aside with what changed (`mutate` /
+        // the copy below note the nodes).
+        if let Some(frame) = self.frame.get_mut().take() {
+            *self.stale.get_mut() = Some(Stale { frame, nodes: Vec::new(), sheets: false });
+        }
         *self.from_styles.get_mut() = None; // E94-M5: `author` is re-collected below.
         *self.smil.get_mut() = None; // E100-M3
         if let Some(session) = &self.session {
             let interaction = self.doc.interaction();
-            self.doc = session.document().clone();
+            let old = std::mem::replace(&mut self.doc, session.document().clone());
             self.doc.set_interaction(interaction);
+            self.note_changes(&old); // E103-M1
         } else if let Some(remote) = &self.remote {
             // E99-M5: a frame of a script context: its realm's document.
             let (interaction, live) = (self.doc.interaction(), remote.borrow());
             self.seen = live.mutation_version();
-            self.doc = live.clone();
+            let old = std::mem::replace(&mut self.doc, live.clone());
             self.doc.set_interaction(interaction);
+            drop(live);
+            self.note_changes(&old); // E103-M1
         }
+        lap(&mut clock, "sync: document copy");
         // A handler may have injected a <style>/<link>.
         self.author = collect_author_sheets(&self.doc, &self.base, &*self.loader);
+        lap(&mut clock, "sync: author sheets");
         self.dynamic = uses_interaction_state(&self.author);
+        lap(&mut clock, "sync: interaction-state scan");
         frames::resync(self); // E99-M2
+        lap(&mut clock, "sync: frames");
+    }
+
+    /// E103-M1: record on the stale frame the nodes of `self.doc` that
+    /// differ from `old`, the document it was a moment ago.
+    fn note_changes(&mut self, old: &Document) {
+        let Some(stale) = self.stale.get_mut() else {
+            return;
+        };
+        let changed = self.doc.changed_since(old);
+        let doc = &self.doc;
+        // A sheet's node, or the text of a `<style>`.
+        let sheet = |n: NodeId| {
+            let tag = |n| matches!(doc.tag_name(n), Some("style" | "link"));
+            let was = n.index() < old.node_count() && matches!(old.tag_name(n), Some("style" | "link"));
+            tag(n) || doc.parent(n).is_some_and(tag) || was
+        };
+        stale.sheets |= changed.iter().any(|&n| sheet(n));
+        stale.nodes.extend(changed);
+        stale.nodes.sort_unstable_by_key(|n| n.index());
+        stale.nodes.dedup();
     }
 
     /// Apply a host-side DOM mutation (a default action such as toggling a
@@ -1530,6 +1583,7 @@ impl<'a> Page<'a> {
     /// document changed (E79-M1).
     fn mutate(&mut self, f: impl FnOnce(&mut Document)) -> bool {
         // E99-M5: for a frame of a script context, its realm's document.
+        let mut edited = None; // E103-M1: the document before an edit in place
         let remote = || self.remote.as_ref().map(|r| r.borrow_mut());
         let changed = match self.session.as_ref().map(|s| s.document_mut()).or_else(remote) {
             Some(mut doc) => {
@@ -1538,11 +1592,22 @@ impl<'a> Page<'a> {
                 doc.mutation_version() != before
             }
             None => {
+                // E103-M1: the document is edited in place; keep what it was
+                // while a frame of it could be reused.
+                let kept = self.frame.borrow().is_some() || self.stale.borrow().is_some();
+                edited = kept.then(|| self.doc.clone());
                 let before = self.doc.mutation_version();
                 f(&mut self.doc);
                 self.doc.mutation_version() != before
             }
         };
+        if let Some(old) = edited.filter(|_| changed) {
+            // As `sync` (below) retires the frame, with what changed.
+            if let Some(frame) = self.frame.get_mut().take() {
+                *self.stale.get_mut() = Some(Stale { frame, nodes: Vec::new(), sheets: false });
+            }
+            self.note_changes(&old);
+        }
         if changed {
             self.sync();
         }
@@ -2036,6 +2101,8 @@ impl<'a> Page<'a> {
         at_seconds: f32,
         rows: Option<std::ops::Range<u32>>,
     ) -> (Pixmap, PageInfo) {
+        // E103-M1: from scratch — only `render_changed*` builds on a frame.
+        self.stale.take();
         let (styled, vp) = self.styles(viewport_width, at_seconds);
         self.render_styled(styled, vp, viewport_width, at_seconds, rows)
     }
@@ -2177,6 +2244,7 @@ impl<'a> Page<'a> {
             .and_then(|s| s.doc.as_ref())
             .unwrap_or(&self.doc);
         let author = &self.author;
+        let mut clock = frame_clock(); // E103-M1
         // E13-M3: thread the real render viewport so @media + vw/vh resolve against
         // it (width = viewport_width, height via the deterministic 4:3 ratio).
         // E15-M2: build the render viewport ONCE and share it with decode_images +
@@ -2198,6 +2266,7 @@ impl<'a> Page<'a> {
             starfish_style::apply_transitions(doc, &from_tree, &mut styled, at_seconds, vp);
         }
         self.apply_overrides(&mut styled, at_seconds, vp); // E100-M1
+        lap(&mut clock, "style");
         (styled, vp)
     }
 
@@ -2299,19 +2368,38 @@ impl<'a> Page<'a> {
 
         // ImageStore resolves <img src> against `base` and fetches via `loader`.
         // E77-M4: it starts from (and hands back) the page's decoded images.
+        let mut clock = frame_clock(); // E103-M1
         let mut images = ImageStore::with_cache(base.clone(), loader, self.images.take());
         decode_images(doc, &styled, vp, &mut images);
+        lap(&mut clock, "images");
 
         // E95-M2: of the frame's `styled`; E100-M3: SMIL animates any page
         // with an animation element.
         let is_static = styled.is_static() && smil.is_none();
-        let mut root = layout(doc, &styled, viewport_width, &FontMeasurer(fonts), &images);
+        // E103-M1: start from the frame `sync` retired, when its layout still
+        // describes this document but for the noted changes: same width and
+        // sheets, no SMIL copy of the document, no container-query restyle
+        // (whose layout is not the one of the kept styles).
+        let stale = self.stale.take().filter(|s| {
+            let plain = smil.is_none() && s.frame.smil.is_none() && !s.frame.containers;
+            starfish_layout::INCREMENTAL && plain && !s.sheets && s.frame.width == viewport_width
+        });
+        let damage = stale.as_ref().map(|s| styled.damage_since(&s.frame.styled));
+        let prev = stale.as_ref().and_then(|_| self.geometry.take());
+        let damage = stale.as_ref().zip(damage.as_ref()).map(|(s, styles)| {
+            starfish_layout::LayoutDamage { nodes: &s.nodes, styles }
+        });
+        let prev = prev.map(selection::Geometry::into_root);
+        let measurer = FontMeasurer(fonts);
+        let mut root =
+            starfish_layout::relayout(prev, damage, doc, &styled, viewport_width, &measurer, &images);
 
         // E25-M1 container queries: if the first layout produced any query
         // containers, re-style against their measured content-box sizes (so
         // `@container` rules + `cq*` units resolve), then re-decode + re-layout.
         // Pages without `@container` produce no containers → this is skipped and the
         // render is byte-identical.
+        lap(&mut clock, "layout");
         let mut csizes = std::collections::HashMap::new();
         collect_container_sizes(&root, &styled, &mut csizes);
         if !csizes.is_empty() {
@@ -2382,18 +2470,23 @@ impl<'a> Page<'a> {
             frames::merge(self, focus, &mut info); // E99-M5: the frames' links and caret
         }
 
+        lap(&mut clock, "frames + hit lists");
         // E101-M2: the selection's caret and highlight (nothing without one).
         let mut selected = selection::Painted::of(doc, &root, &styled, author, fonts);
         info.caret = info.caret.or(selected.caret);
         let cmds = selected.paint(|| build_display_list(&root, &styled, fonts, &images, doc));
         self.geometry.replace(Some(selected.keep(root)));
+        lap(&mut clock, "display list");
         let rows = rows.unwrap_or(0..height);
         let canvas = self.canvas(doc, &styled); // E99-M2
         let pixmap = rasterize_rows_on(canvas, &cmds, width, height, rows, fonts, &images);
+        lap(&mut clock, "raster");
         self.list.replace(Some((cmds, width, height)));
         self.images.replace(images.into_cache());
+        let containers = first_styled.is_some(); // E103-M1
         let styled = first_styled.unwrap_or(styled);
         self.frame.replace(Some(Frame {
+            containers,
             width: viewport_width,
             interaction: doc.interaction(),
             styled,
@@ -2403,6 +2496,22 @@ impl<'a> Page<'a> {
             smil,
         }));
         (pixmap, info)
+    }
+}
+
+/// E103-M1: with `STARFISH_FRAME_TIMES` set, the phases of every render go
+/// to stderr (`[frame] layout 12.34 ms`): what a mutation frame costs where.
+fn frame_clock() -> Option<std::time::Instant> {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    ON.get_or_init(|| std::env::var_os("STARFISH_FRAME_TIMES").is_some())
+        .then(std::time::Instant::now)
+}
+
+/// E103-M1: print the time since the last lap of `clock` as `phase`.
+fn lap(clock: &mut Option<std::time::Instant>, phase: &str) {
+    if let Some(start) = clock {
+        eprintln!("[frame] {phase} {:.2} ms", start.elapsed().as_secs_f64() * 1e3);
+        *start = std::time::Instant::now();
     }
 }
 

@@ -219,6 +219,42 @@ fn collect_anchors(
 }
 
 /// Convenience wrapper using [`DefaultMeasurer`] and no images.
+/// E103-M1: what changed since a layout was made, for [`relayout`].
+#[derive(Clone, Copy, Debug)]
+pub struct LayoutDamage<'a> {
+    /// The DOM nodes that changed (`Document::changed_since`): their boxes,
+    /// and their parents' child lists, are stale.
+    pub nodes: &'a [NodeId],
+    /// The elements whose computed style changed, with how (never `None`);
+    /// a changed `::before` / `::after` / `::marker` style is a `Rebuild` of
+    /// its element.
+    pub styles: &'a [(NodeId, starfish_style::RestyleDamage)],
+}
+
+/// E103-M1: whether [`relayout`] makes use of `prev` / `damage` yet. While
+/// false a caller need not work the damage out (a style comparison of the
+/// whole tree); E103-M3 turns it on.
+pub const INCREMENTAL: bool = false;
+
+/// E103-M1: [`layout`], given the tree an earlier call returned for the same
+/// viewport width and what changed since. The result must equal what
+/// `layout` returns for the current document and styles — `prev` only makes
+/// it cheaper (E103-M3 rebuilds the damaged box subtrees, E103-M4 lays out
+/// the dirty ones). With no `prev` or no `damage` (the change is not known)
+/// it is `layout`.
+pub fn relayout(
+    prev: Option<LayoutBox>,
+    damage: Option<LayoutDamage<'_>>,
+    doc: &Document,
+    styled: &StyledTree,
+    viewport_width: f32,
+    measurer: &dyn TextMeasurer,
+    images: &dyn ImageSource,
+) -> LayoutBox {
+    let _ = (prev, damage);
+    layout(doc, styled, viewport_width, measurer, images)
+}
+
 pub fn layout_default(doc: &Document, styled: &StyledTree, viewport_width: f32) -> LayoutBox {
     layout(doc, styled, viewport_width, &DefaultMeasurer, &NoImages)
 }

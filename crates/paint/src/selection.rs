@@ -448,6 +448,13 @@ pub(crate) struct Geometry {
     frags: Option<Vec<Frag>>,
 }
 
+impl Geometry {
+    /// E103-M1: the layout, for the next frame to start from.
+    pub(crate) fn into_root(self) -> LayoutBox {
+        self.root
+    }
+}
+
 /// `f` over the text fragments of the page's last render. They are built on
 /// the first call after a render, from that render's styles — `None` when
 /// the document changed since, before anything asked.

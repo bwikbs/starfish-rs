@@ -2,7 +2,7 @@
 
 use std::time::{Duration, Instant};
 
-use starfish_paint::{Interaction, Page};
+use starfish_paint::{Interaction, Mutation, Page};
 
 use crate::shell::band_around;
 
@@ -77,6 +77,32 @@ pub fn run(
         })
         .collect();
 
+    // E103-M1: a mutation frame, as the window renders it: the inline style
+    // of a box in the middle of the first window changes — a colour (paint
+    // only), then a padding (layout) — every other frame, and back.
+    let in_window = |h: &&(starfish_paint::Rect, starfish_paint::NodeId)| {
+        h.0.y >= 0.0 && h.0.y < height as f32 && h.1.index() < 1 << 31 // not a frame's node
+    };
+    let visible: Vec<_> = info.hit.iter().filter(in_window).collect();
+    let target = visible.get(visible.len() / 2).map(|h| h.1);
+    let mut mutate = |extra: &str| -> Vec<f64> {
+        let Some(node) = target else { return Vec::new() };
+        let plain = page.attribute(node, "style");
+        let changed = format!("{}; {extra}", plain.as_deref().unwrap_or(""));
+        let rows = Some(band_around(0.0, height));
+        (1..frames)
+            .map(|i| {
+                let value = if i % 2 == 1 { Some(changed.clone()) } else { plain.clone() };
+                ms(|| {
+                    page.apply(&Mutation::SetAttribute(node, "style".into(), value));
+                    drop(page.render_changed_rows(width, seconds, rows.clone()));
+                })
+            })
+            .collect()
+    };
+    let mut repaint = mutate("color: #c00");
+    let mut reflow = mutate("padding-left: 7px");
+
     println!(
         "page          {}x{} px, {frames} frames",
         pixmap.width(),
@@ -90,6 +116,8 @@ pub fn run(
         ("viewport", &mut viewport),
         ("scroll", &mut scroll),
         ("interact", &mut interact),
+        ("mutate paint", &mut repaint),
+        ("mutate layout", &mut reflow),
     ];
     for (name, samples) in rows {
         if !samples.is_empty() {
