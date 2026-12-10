@@ -1,0 +1,24 @@
+# source: E98-M3 (pinned WPT encoding/ testharness tests)
+http://web-platform.test:8000/encoding/api-basics.any.html
+http://web-platform.test:8000/encoding/api-invalid-label.any.html
+http://web-platform.test:8000/encoding/api-replacement-encodings.any.html
+http://web-platform.test:8000/encoding/api-surrogates-utf8.any.html
+http://web-platform.test:8000/encoding/encodeInto.any.html
+http://web-platform.test:8000/encoding/idlharness.any.html
+http://web-platform.test:8000/encoding/iso-2022-jp-decoder.any.html
+http://web-platform.test:8000/encoding/textdecoder-arguments.any.html
+http://web-platform.test:8000/encoding/textdecoder-byte-order-marks.any.html
+http://web-platform.test:8000/encoding/textdecoder-copy.any.html
+http://web-platform.test:8000/encoding/textdecoder-eof.any.html
+http://web-platform.test:8000/encoding/textdecoder-fatal-single-byte.any.html
+http://web-platform.test:8000/encoding/textdecoder-fatal-streaming.any.html
+http://web-platform.test:8000/encoding/textdecoder-fatal.any.html
+http://web-platform.test:8000/encoding/textdecoder-ignorebom.any.html
+http://web-platform.test:8000/encoding/textdecoder-labels.any.html
+http://web-platform.test:8000/encoding/textdecoder-mistakes.any.html
+http://web-platform.test:8000/encoding/textdecoder-streaming.any.html
+http://web-platform.test:8000/encoding/textdecoder-utf16-surrogates.any.html
+http://web-platform.test:8000/encoding/textencoder-constructor-non-utf.any.html
+http://web-platform.test:8000/encoding/textencoder-utf16-surrogates.any.html
+http://web-platform.test:8000/encoding/single-byte-decoder.window.html?TextDecoder
+http://web-platform.test:8000/html/webappapis/atob/base64.any.html
