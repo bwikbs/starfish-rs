@@ -1134,6 +1134,8 @@ pub struct Page<'a> {
     dynamic: bool,
     /// The live script context of a [`Page::load_live`] page (E78-M3).
     session: Option<starfish_js::ScriptSession>,
+    /// E100-M4: the script animations of a page without a live context.
+    animations: starfish_js::ScriptAnimations,
     /// Scrollable range per scroll container, from the last `render` (E82-M3).
     scroll_max: std::cell::RefCell<HashMap<NodeId, (f32, f32)>>,
     /// The caret: a char offset into that text control's value; any other
@@ -1303,6 +1305,7 @@ impl<'a> Page<'a> {
             }
         };
         report_console(&js.console, &js.errors);
+        let animations = js.animations; // E100-M4
 
         // E8-M1: re-collect author sheets AFTER scripts — a script may have injected
         // a <style>/<link> (via innerHTML/insertAdjacentHTML) that must affect the
@@ -1326,6 +1329,7 @@ impl<'a> Page<'a> {
             images: Default::default(),
             dynamic,
             session,
+            animations,
             scroll_max: Default::default(),
             caret: None,
             caret_box: Default::default(),
@@ -1892,7 +1896,7 @@ impl<'a> Page<'a> {
     fn apply_overrides(&self, styled: &mut StyledTree, at_seconds: f32, vp: Viewport) {
         let overrides = match &self.session {
             Some(session) => session.animation_overrides(at_seconds),
-            None => return,
+            None => self.animations.overrides(at_seconds), // E100-M4
         };
         if !overrides.effects.is_empty() {
             starfish_style::apply_overrides(&self.doc, styled, &overrides, vp);
@@ -1965,7 +1969,10 @@ impl<'a> Page<'a> {
         let mut info = PageInfo {
             title: document_title(doc),
             links: Vec::new(),
-            animated: author.iter().any(|s| !s.keyframes.is_empty()) || styled.has_transitions(),
+            // E100-M4: `!is_static` adds script (and SMIL) animation effects.
+            animated: author.iter().any(|s| !s.keyframes.is_empty())
+                || styled.has_transitions()
+                || !is_static,
             anchors: Vec::new(),
             hit: Vec::new(),
             scrollers: Vec::new(),

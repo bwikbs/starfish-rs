@@ -22,6 +22,7 @@ mod console;
 mod dom;
 mod globals;
 pub mod tasks; // E102-M1
+pub use dom::animation::ScriptAnimations; // E100-M4
 mod worker; // E102-M4
 
 /// One captured `console` call.
@@ -82,6 +83,9 @@ pub struct ScriptOutcome {
     /// Number of `<script>` elements actually executed (skipped modules / failed
     /// loads not counted).
     pub executed: usize,
+    /// E100-M4: the `element.animate()` animations, for the render to sample
+    /// (filled by [`run_scripts`], whose context is gone by then).
+    pub animations: ScriptAnimations,
 }
 
 /// Execute every `<script>` in `doc` in document order against a single shared
@@ -120,7 +124,7 @@ pub fn run_scripts(
     // The session borrows `loader` through a raw pointer; it is finished (pointer
     // nulled, context dropped) right here, inside the borrow. `mem::take` leaves
     // `*doc` a valid empty Document while JS runs.
-    let (session, outcome) = ScriptSession::begin(
+    let (session, mut outcome) = ScriptSession::begin(
         std::mem::take(doc),
         (scripts, load_errors),
         base,
@@ -129,6 +133,9 @@ pub fn run_scripts(
         viewport_width,
         false,
     );
+    if let Some(ctx) = &session.ctx {
+        outcome.animations = dom::animation::take(ctx); // E100-M4
+    }
     *doc = session.finish();
     outcome
 }
@@ -294,6 +301,7 @@ impl ScriptSession {
             console: console_sink.take(),
             errors,
             executed,
+            animations: Default::default(),
         };
         let session = ScriptSession {
             ctx: Some(ctx),
@@ -454,9 +462,13 @@ impl ScriptSession {
 
     /// E100-M1: the page's script animation effects (`element.animate()`)
     /// sampled at `at_seconds` of the render clock, for
-    /// `starfish_style::apply_overrides`. E100-M4 fills this in.
-    pub fn animation_overrides(&self, _at_seconds: f32) -> starfish_style::AnimationOverrides {
-        starfish_style::AnimationOverrides::default()
+    /// `starfish_style::apply_overrides`. E100-M4: the render clock is the
+    /// document timeline (the virtual script clock) in seconds.
+    pub fn animation_overrides(&self, at_seconds: f32) -> starfish_style::AnimationOverrides {
+        match &self.ctx {
+            Some(ctx) => dom::animation::overrides(ctx, at_seconds),
+            None => starfish_style::AnimationOverrides::default(),
+        }
     }
 
     /// Drain what scripts asked the embedder to do since the last call, in

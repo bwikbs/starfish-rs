@@ -21,6 +21,7 @@ use boa_engine::{
 use starfish_dom::{Document, NodeId};
 use starfish_net::{ResourceLoader, Url};
 
+pub(crate) mod animation; // E100-M4
 pub(crate) mod blob; // E98-M1
 mod canvas;
 pub(crate) mod computed;

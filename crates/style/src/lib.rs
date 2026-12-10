@@ -235,6 +235,8 @@ impl StyledTree {
 
     /// E95-M2: no element or `::before` / `::after` declares an animation or
     /// a transition, so sampling them (at any time) leaves the tree as it is.
+    /// E100-M4: nor did `apply_overrides` sample a script / SMIL effect into
+    /// it (it records the element in `unsampled`, as the other passes do).
     pub fn is_static(&self) -> bool {
         let pseudos = self
             .before
@@ -242,6 +244,7 @@ impl StyledTree {
             .chain(self.after.values())
             .map(|e| &e.0);
         !self.has_transitions()
+            && self.unsampled.is_empty() // E100-M4
             && self
                 .styles
                 .values()
@@ -1335,6 +1338,28 @@ pub fn apply_overrides(
             }
         }
     }
+}
+
+/// E100-M4: one easing function (`linear`, `ease-in`, `cubic-bezier()`,
+/// `steps()`, `linear()` …) parsed as `animation-timing-function` parses it,
+/// for Web Animations' `easing`; `None` when it doesn't parse (a list, a
+/// CSS-wide keyword, an unknown function).
+pub fn parse_easing(value: &str) -> Option<Easing> {
+    let sheet = starfish_css::parse_stylesheet(&format!("*{{animation-timing-function:{value}}}"));
+    let decl = sheet.rules.into_iter().flat_map(|r| r.declarations).next()?;
+    if decl.value.components.len() != 1 || properties::css_wide_keyword(&decl).is_some() {
+        return None;
+    }
+    let mut style = ComputedStyle::initial();
+    let no_counter_styles = HashMap::new();
+    let ctx = EmContext {
+        parent_font_size: 16.0,
+        root_font_size: 16.0,
+        viewport: Viewport::from_width(800.0),
+        counter_styles: &no_counter_styles,
+    };
+    properties::apply_declaration(&mut style, &decl, ctx, &HashMap::new());
+    style.animation.first().map(|a| a.timing.clone())
 }
 
 /// name → keyframes rule (last definition wins).

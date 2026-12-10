@@ -1,0 +1,100 @@
+//! E100-M4: `element.animate()` effects sampled at the render clock — the
+//! `--at` clock of a loaded page and the window clock of a live one.
+
+use std::rc::Rc;
+
+use starfish_paint::{render_document_at, LocalLoader, MediaPrefs, Page, Pixmap, Url};
+
+/// A 100×100 blue box over white, then a 100×20 red bar at y 100.
+const PAGE: &str = "<!doctype html><body style='margin:0;background:#fff'>\
+    <div id=b style='width:100px;height:100px;background:rgb(0,0,255)'></div>\
+    <div id=d style='width:100px;height:20px;background:rgb(255,0,0)'></div><script>\
+    const b = document.getElementById('b');";
+
+fn base() -> Url {
+    Url::parse("http://example.com/").unwrap()
+}
+
+fn render(script: &str, at: f32) -> Pixmap {
+    let html = format!("{PAGE}{script}</script>");
+    render_document_at(&html, &base(), 200.0, &LocalLoader, at)
+}
+
+fn px(pm: &Pixmap, x: u32, y: u32) -> (u8, u8, u8) {
+    let p = pm.pixel(x, y).expect("in bounds");
+    (p.red(), p.green(), p.blue())
+}
+
+/// The box's red channel (white over blue: 255 × (1 − opacity)) is `red`.
+#[track_caller]
+fn assert_red(pm: &Pixmap, red: u8) {
+    let (r, _, b) = px(pm, 50, 50);
+    assert!(
+        r.abs_diff(red) <= 1 && b == 255,
+        "box ({r}, _, {b}), want red {red}"
+    );
+}
+
+#[test]
+fn animate_opacity_samples_at_the_render_clock() {
+    let s = "b.animate([{opacity: 0}, {opacity: 1}], 1000);";
+    assert_red(&render(s, 0.0), 255);
+    assert_red(&render(s, 0.5), 128); // half transparent
+    assert_red(&render(s, 1.5), 0); // no fill: back to the base value
+}
+
+#[test]
+fn fill_forwards_holds_the_last_keyframe() {
+    let s = |fill| {
+        format!(
+            "b.animate([{{opacity: 1}}, {{opacity: 0.5}}], {{duration: 1000, fill: '{fill}'}});"
+        )
+    };
+    assert_red(&render(&s("forwards"), 0.5), 64);
+    assert_red(&render(&s("forwards"), 3.0), 128);
+    assert_red(&render(&s("none"), 3.0), 0);
+}
+
+#[test]
+fn pause_freezes_and_finished_resolves() {
+    // Paused at 250 ms; the clock before the pause still runs.
+    let s = "const a = b.animate([{opacity: 0}, {opacity: 1}], 1000);\
+             setTimeout(() => a.pause(), 250);";
+    assert_red(&render(s, 0.1), 230);
+    assert_red(&render(s, 0.5), 191);
+    assert_red(&render(s, 5.0), 191);
+    // `finished` resolves at the end (the load drains the timeline to it).
+    let s = "const a = b.animate({opacity: [0, 1]}, 500);\
+             a.finished.then(() => document.getElementById('d').style.background = 'rgb(0,255,0)');";
+    assert_eq!(px(&render(s, 0.0), 50, 110), (0, 255, 0));
+}
+
+#[test]
+fn per_keyframe_easing_is_exact() {
+    // `steps(1)` from the first keyframe holds it for the whole segment.
+    let s = "b.animate([{opacity: 0, easing: 'steps(1)'}, {opacity: 0.5}, {opacity: 1}], 1000);";
+    assert_red(&render(s, 0.4), 255);
+    assert_red(&render(s, 0.75), 64); // linear second half: 0.75
+}
+
+#[test]
+fn live_page_repaints_a_running_animation() {
+    let html = format!("{PAGE}b.animate([{{opacity: 0}}, {{opacity: 1}}], 1000);</script>");
+    let loader = Rc::new(LocalLoader);
+    let mut page = Page::load_live(&html, &base(), 200.0, loader, MediaPrefs::default());
+    let (first, info) = page.render(200.0, 0.0);
+    assert!(info.animated);
+    assert_red(&first, 255);
+    page.advance(0.25);
+    let (frame, _) = page
+        .render_changed(200.0, 0.25)
+        .expect("the animation repaints");
+    assert_red(&frame, 191);
+    page.advance(1.0);
+    let (end, _) = page
+        .render_changed(200.0, 1.25)
+        .expect("back to the base value");
+    assert_red(&end, 0);
+    // Finished, no fill: nothing changes any more.
+    assert!(page.render_changed(200.0, 2.0).is_none());
+}

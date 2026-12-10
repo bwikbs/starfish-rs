@@ -116,6 +116,7 @@ pub(crate) fn install(
     fetch::install(ctx);
     crate::dom::eventsource::install(ctx); // E102-M3
     crate::dom::websocket::install(ctx); // E102-M2
+    crate::dom::animation::install(ctx); // E100-M4
     crate::worker::install(ctx); // E102-M4
 
     // E8-M3: localStorage / sessionStorage — two independent in-memory stores

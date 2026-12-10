@@ -323,6 +323,7 @@
   eventIface('CloseEvent', Event, [['wasClean', false], ['code', 0], ['reason', '']]); // E102-M2
   eventIface('StorageEvent', Event, [['key', null], ['oldValue', null], ['newValue', null], ['url', ''], ['storageArea', null]]);
   eventIface('AnimationEvent', Event, [['animationName', ''], ['elapsedTime', 0], ['pseudoElement', '']]);
+  eventIface('AnimationPlaybackEvent', Event, [['currentTime', null], ['timelineTime', null]]); // E100-M4
   eventIface('TransitionEvent', Event, [['propertyName', ''], ['elapsedTime', 0], ['pseudoElement', '']]);
   eventIface('SubmitEvent', Event, [['submitter', null]]);
   eventIface('ToggleEvent', Event, [['oldState', ''], ['newState', '']]);
