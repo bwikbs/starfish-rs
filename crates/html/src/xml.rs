@@ -1,11 +1,508 @@
 //! XML / XHTML document parsing (E107). E107-M1 lands the entry point;
-//! E107-M3 implements it.
+//! E107-M3 implements it: a small hand-written, non-validating XML parser
+//! that builds the same `Document` shape as the HTML parser.
 
-use starfish_dom::Document;
+use starfish_dom::{Attr, Document, NodeId};
+
+const XHTML_NS: &str = "http://www.w3.org/1999/xhtml";
+const SVG_NS: &str = "http://www.w3.org/2000/svg";
 
 /// Parse an XML document (XHTML served as `application/xhtml+xml`, `.xht`,
 /// `.xml`).
-// E107-M1: stub — the HTML parser until E107-M3.
+// E107-M3: names keep their case. Elements in the XHTML or SVG namespace are
+// stored by local name (the engine knows them by it, the SVG ones
+// case-preserved as the HTML parser's foreign content); any other element
+// keeps its qualified name. The document is always in no-quirks mode.
+// shortcut: a document that is not well-formed falls back to the HTML parser
+// instead of a browser's XML error page; build that page when a test or a
+// user needs it.
 pub fn parse_xml(text: &str) -> Document {
-    crate::parse(text)
+    parse_strict(text).unwrap_or_else(|_| crate::parse(text))
+}
+
+/// The XML parse proper; `Err` (a short reason) when not well-formed.
+fn parse_strict(text: &str) -> Result<Document, String> {
+    // XML end-of-line handling (§2.11): `\r\n` and `\r` become `\n`.
+    let norm;
+    let s = if text.contains('\r') {
+        norm = text.replace("\r\n", "\n").replace('\r', "\n");
+        norm.as_str()
+    } else {
+        text
+    };
+    Parser {
+        s: s.strip_prefix('\u{feff}').unwrap_or(s),
+        i: 0,
+        doc: Document::new(),
+        open: Vec::new(),
+        ns: Vec::new(),
+        root_seen: false,
+    }
+    .run()
+}
+
+struct Parser<'a> {
+    s: &'a str,
+    i: usize,
+    doc: Document,
+    /// Open elements: node, qualified name, `ns` length to restore on close.
+    open: Vec<(NodeId, &'a str, usize)>,
+    /// In-scope namespace declarations (prefix, URI); "" is the default.
+    ns: Vec<(&'a str, String)>,
+    root_seen: bool,
+}
+
+impl<'a> Parser<'a> {
+    fn rest(&self) -> &'a str {
+        &self.s[self.i..]
+    }
+
+    /// Skip past the next `end`; `Err` at EOF.
+    fn skip_past(&mut self, end: &str, what: &str) -> Result<&'a str, String> {
+        let rest = self.rest();
+        let at = rest
+            .find(end)
+            .ok_or_else(|| format!("unterminated {what}"))?;
+        self.i += at + end.len();
+        Ok(&rest[..at])
+    }
+
+    fn parent(&self) -> NodeId {
+        self.open.last().map_or(self.doc.root(), |o| o.0)
+    }
+
+    fn run(mut self) -> Result<Document, String> {
+        while self.i < self.s.len() {
+            let rest = self.rest();
+            if rest.starts_with("<!--") {
+                self.i += 4;
+                let data = self.skip_past("-->", "comment")?;
+                let c = self.doc.create_comment(data);
+                let p = self.parent();
+                self.doc.append_child(p, c);
+            } else if rest.starts_with("<![CDATA[") {
+                if self.open.is_empty() {
+                    return Err("CDATA outside the root element".into());
+                }
+                self.i += 9;
+                let data = self.skip_past("]]>", "CDATA section")?;
+                self.text(data);
+            } else if rest.starts_with("<!DOCTYPE") {
+                self.doctype()?;
+            } else if rest.starts_with("<?") {
+                // XML declaration and processing instructions: skipped.
+                // shortcut: `<?xml-stylesheet?>` is ignored; apply its sheet
+                // when a test or a page needs it.
+                self.skip_past("?>", "processing instruction")?;
+            } else if rest.starts_with("</") {
+                self.end_tag()?;
+            } else if rest.starts_with('<') {
+                self.start_tag()?;
+            } else {
+                let len = rest.find('<').unwrap_or(rest.len());
+                let raw = &rest[..len];
+                self.i += len;
+                if raw.contains("]]>") {
+                    return Err("`]]>` in text".into());
+                }
+                if self.open.is_empty() {
+                    // Outside the root element only whitespace may appear (and
+                    // it is not part of the DOM).
+                    if !raw.chars().all(is_xml_space) {
+                        return Err("text outside the root element".into());
+                    }
+                    continue;
+                }
+                let t = decode(raw, false)?;
+                self.text(&t);
+            }
+        }
+        if !self.open.is_empty() {
+            return Err("unclosed element at EOF".into());
+        }
+        if !self.root_seen {
+            return Err("no root element".into());
+        }
+        Ok(self.doc)
+    }
+
+    fn text(&mut self, t: &str) {
+        let p = self.parent();
+        if !t.is_empty() && !self.doc.append_text(p, t) {
+            let n = self.doc.create_text(t);
+            self.doc.append_child(p, n);
+        }
+    }
+
+    fn skip_ws(&mut self) -> bool {
+        let n = self.rest().len() - self.rest().trim_start_matches(is_xml_space).len();
+        self.i += n;
+        n > 0
+    }
+
+    fn name(&mut self) -> Result<&'a str, String> {
+        let rest = self.rest();
+        let len = rest
+            .find(|c: char| is_xml_space(c) || "/>=<\"'&[]".contains(c))
+            .unwrap_or(rest.len());
+        let name = &rest[..len];
+        match name.chars().next() {
+            Some(c) if !c.is_ascii_digit() && !"-.:".contains(c) => {
+                self.i += len;
+                Ok(name)
+            }
+            _ => Err("expected a name".into()),
+        }
+    }
+
+    fn quoted(&mut self) -> Result<&'a str, String> {
+        let q = match self.rest().chars().next() {
+            Some(q @ ('"' | '\'')) => q,
+            _ => return Err("expected a quoted value".into()),
+        };
+        self.i += 1;
+        let mut buf = [0u8; 4];
+        self.skip_past(q.encode_utf8(&mut buf), "quoted value")
+    }
+
+    /// `<!DOCTYPE name (PUBLIC "p" "s" | SYSTEM "s")? [subset]? >` → a doctype
+    /// node with its identifiers.
+    // shortcut: the internal subset is skipped, so its entity declarations
+    // are unknown (a reference to one is an error → the HTML fallback);
+    // declare them when a test needs it.
+    fn doctype(&mut self) -> Result<(), String> {
+        if self.root_seen {
+            return Err("misplaced DOCTYPE".into());
+        }
+        self.i += 9;
+        self.skip_ws();
+        let name = self.name()?;
+        self.skip_ws();
+        let (mut public, mut system) = ("", "");
+        if self.rest().starts_with("PUBLIC") {
+            self.i += 6;
+            self.skip_ws();
+            public = self.quoted()?;
+            self.skip_ws();
+            system = self.quoted()?;
+        } else if self.rest().starts_with("SYSTEM") {
+            self.i += 6;
+            self.skip_ws();
+            system = self.quoted()?;
+        }
+        self.skip_ws();
+        if self.rest().starts_with('[') {
+            // Skip the internal subset; `]` inside quoted literals or comments
+            // does not end it.
+            self.i += 1;
+            loop {
+                let rest = self.rest();
+                if rest.starts_with(']') {
+                    self.i += 1;
+                    break;
+                } else if rest.starts_with("<!--") {
+                    self.i += 4;
+                    self.skip_past("-->", "comment")?;
+                } else if rest.starts_with('"') || rest.starts_with('\'') {
+                    self.quoted()?;
+                } else if let Some(c) = rest.chars().next() {
+                    self.i += c.len_utf8();
+                } else {
+                    return Err("unterminated DOCTYPE".into());
+                }
+            }
+            self.skip_ws();
+        }
+        if !self.rest().starts_with('>') {
+            return Err("malformed DOCTYPE".into());
+        }
+        self.i += 1;
+        let dt = self.doc.create_doctype(name);
+        if let starfish_dom::NodeKind::Doctype(d) = &mut self.doc.node_mut(dt).kind {
+            d.public_id = public.to_string();
+            d.system_id = system.to_string();
+        }
+        let root = self.doc.root();
+        self.doc.append_child(root, dt);
+        Ok(())
+    }
+
+    fn start_tag(&mut self) -> Result<(), String> {
+        if self.open.is_empty() && self.root_seen {
+            return Err("a second root element".into());
+        }
+        self.i += 1;
+        let qname = self.name()?;
+        let mut attrs: Vec<Attr> = Vec::new();
+        let ns_len = self.ns.len();
+        let self_closing = loop {
+            let ws = self.skip_ws();
+            let rest = self.rest();
+            if rest.starts_with("/>") {
+                self.i += 2;
+                break true;
+            } else if rest.starts_with('>') {
+                self.i += 1;
+                break false;
+            } else if !ws {
+                return Err(format!("malformed start tag <{qname}>"));
+            }
+            let an = self.name()?;
+            self.skip_ws();
+            if !self.rest().starts_with('=') {
+                return Err(format!("attribute {an} without a value"));
+            }
+            self.i += 1;
+            self.skip_ws();
+            let value = decode(self.quoted()?, true)?;
+            if attrs.iter().any(|a| a.name == an) {
+                return Err(format!("duplicate attribute {an}"));
+            }
+            if an == "xmlns" {
+                self.ns.push(("", value.clone()));
+            } else if let Some(p) = an.strip_prefix("xmlns:") {
+                self.ns.push((p, value.clone()));
+            }
+            attrs.push(Attr {
+                name: an.to_string(),
+                value,
+            });
+        };
+        let (prefix, local) = qname.split_once(':').unwrap_or(("", qname));
+        let uri = self.ns.iter().rev().find(|(p, _)| *p == prefix);
+        if uri.is_none() && !prefix.is_empty() {
+            return Err(format!("unbound prefix {prefix}"));
+        }
+        let stored = match uri.map(|(_, u)| u.as_str()) {
+            Some(XHTML_NS | SVG_NS) => local,
+            _ => qname,
+        };
+        let el = self.doc.create_element_ns(stored);
+        if let starfish_dom::NodeKind::Element(e) = &mut self.doc.node_mut(el).kind {
+            e.attrs = attrs;
+        }
+        let p = self.parent();
+        self.doc.append_child(p, el);
+        self.root_seen = true;
+        if self_closing {
+            self.ns.truncate(ns_len);
+        } else {
+            self.open.push((el, qname, ns_len));
+        }
+        Ok(())
+    }
+
+    fn end_tag(&mut self) -> Result<(), String> {
+        self.i += 2;
+        let name = self.name()?;
+        self.skip_ws();
+        if !self.rest().starts_with('>') {
+            return Err(format!("malformed end tag </{name}>"));
+        }
+        self.i += 1;
+        match self.open.pop() {
+            Some((_, open, ns_len)) if open == name => {
+                self.ns.truncate(ns_len);
+                Ok(())
+            }
+            _ => Err(format!("mismatched end tag </{name}>")),
+        }
+    }
+}
+
+fn is_xml_space(c: char) -> bool {
+    matches!(c, ' ' | '\t' | '\n' | '\r')
+}
+
+/// Expand character and entity references in text or an attribute value
+/// (`attr`: also normalize literal whitespace to spaces, XML §3.3.3; a `<` is
+/// an error).
+// E107-M3: past the five predefined entities, HTML named references are
+// accepted, as browsers do for documents with an XHTML DOCTYPE (`&nbsp;`).
+// shortcut: they are accepted with any DOCTYPE or none; make them depend on
+// the XHTML public id if a non-XHTML test needs the error.
+fn decode(raw: &str, attr: bool) -> Result<String, String> {
+    let mut out = String::with_capacity(raw.len());
+    let mut rest = raw;
+    while let Some(c) = rest.chars().next() {
+        rest = &rest[c.len_utf8()..];
+        match c {
+            '<' if attr => return Err("`<` in an attribute value".into()),
+            '\t' | '\n' if attr => out.push(' '),
+            '&' => {
+                let end = rest.find(';').ok_or("unterminated reference")?;
+                let name = &rest[..end];
+                let num = |digits: &str, radix| {
+                    u32::from_str_radix(digits, radix)
+                        .ok()
+                        .filter(|&n| n != 0)
+                        .and_then(char::from_u32)
+                };
+                let ch = if let Some(hex) = name.strip_prefix("#x") {
+                    num(hex, 16)
+                } else if let Some(dec) = name.strip_prefix('#') {
+                    num(dec, 10)
+                } else {
+                    None
+                };
+                match (ch, name) {
+                    (Some(ch), _) => out.push(ch),
+                    (None, "lt") => out.push('<'),
+                    (None, "gt") => out.push('>'),
+                    (None, "amp") => out.push('&'),
+                    (None, "apos") => out.push('\''),
+                    (None, "quot") => out.push('"'),
+                    _ => match crate::entities::lookup_named(rest) {
+                        Some((v, len)) if len == end + 1 => out.push_str(v),
+                        _ => return Err(format!("undefined entity &{name};")),
+                    },
+                }
+                rest = &rest[end + 1..];
+            }
+            _ => out.push(c),
+        }
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod e107_tests {
+    use super::*;
+
+    fn shape(xml: &str) -> String {
+        let doc = parse_strict(xml).expect("well-formed");
+        doc.serialize(doc.root())
+    }
+
+    const X: &str = r#"xmlns="http://www.w3.org/1999/xhtml""#;
+
+    #[test]
+    fn prolog_pi_comment_doctype_and_whitespace() {
+        let src = format!(
+            "\u{feff}<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
+             <?xml-stylesheet href=\"a.css\"?>\n\
+             <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.1//EN\" \"http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd\" [\n\
+             <!ENTITY e \"]\">\n]>\n<!--c-->\n<html {X}>\n <body><p>a <b>b</b></p></body>\n</html>\n"
+        );
+        assert_eq!(
+            shape(&src),
+            format!(
+                "(document\n  (doctype html)\n  (comment \"c\")\n  (element html xmlns=\"{XHTML_NS}\"\n    \"\n \"\n    \
+                 (element body\n      (element p\n        \"a \"\n        (element b\n          \"b\")))\n    \"\n\"))"
+            )
+        );
+        let doc = parse_strict(&src).unwrap();
+        let dt = doc.first_child(doc.root()).unwrap();
+        match doc.kind(dt) {
+            starfish_dom::NodeKind::Doctype(d) => {
+                assert_eq!(d.public_id, "-//W3C//DTD XHTML 1.1//EN");
+                assert!(d.system_id.ends_with("xhtml11.dtd"));
+            }
+            k => panic!("{k:?}"),
+        }
+        assert_eq!(doc.mode(), starfish_dom::DocumentMode::NoQuirks);
+    }
+
+    #[test]
+    fn self_closing_tags_are_empty() {
+        assert_eq!(
+            shape(&format!("<html {X}><div/><p>x</p><br /></html>")),
+            format!(
+                "(document\n  (element html xmlns=\"{XHTML_NS}\"\n    (element div)\n    \
+                 (element p\n      \"x\")\n    (element br)))"
+            )
+        );
+    }
+
+    #[test]
+    fn cdata_is_text_and_script_style_are_plain_text() {
+        let doc = parse_strict(&format!(
+            "<html {X}><style><![CDATA[a > b {{}}]]></style>\
+             <script>if (a &lt; b) <![CDATA[x && y]]></script></html>"
+        ))
+        .unwrap();
+        let html = doc.first_child(doc.root()).unwrap();
+        let kids = doc.children(html);
+        let text = |n| match doc.kind(doc.first_child(n).unwrap()) {
+            starfish_dom::NodeKind::Text(t) => t.clone(),
+            k => panic!("{k:?}"),
+        };
+        assert_eq!(text(kids[0]), "a > b {}");
+        // One coalesced text node from text + CDATA.
+        assert_eq!(doc.children(kids[1]).len(), 1);
+        assert_eq!(text(kids[1]), "if (a < b) x && y");
+    }
+
+    #[test]
+    fn entities_predefined_numeric_and_html_fallback() {
+        let doc = parse_strict(&format!(
+            "<p {X} title=\"&quot;&#65;&#x42;&apos;\">&lt;&gt;&amp;&#233;&nbsp;&times;</p>"
+        ))
+        .unwrap();
+        let p = doc.first_child(doc.root()).unwrap();
+        assert_eq!(doc.get_attribute(p, "title"), Some("\"AB'"));
+        match doc.kind(doc.first_child(p).unwrap()) {
+            starfish_dom::NodeKind::Text(t) => assert_eq!(t, "<>&\u{e9}\u{a0}\u{d7}"),
+            k => panic!("{k:?}"),
+        }
+        assert!(parse_strict("<p>&bogus;</p>").is_err());
+        assert!(parse_strict("<p>a & b</p>").is_err());
+        assert!(parse_strict("<p>&#0;</p>").is_err());
+    }
+
+    #[test]
+    fn attributes_quotes_case_and_xml_lang() {
+        let doc = parse_strict(&format!(
+            "<svg xmlns=\"{SVG_NS}\" viewBox='0 0 1 1' xml:lang=\"en\" a=\"x\ty\nz\"/>"
+        ))
+        .unwrap();
+        let svg = doc.first_child(doc.root()).unwrap();
+        assert_eq!(doc.get_attribute(svg, "viewBox"), Some("0 0 1 1"));
+        assert_eq!(doc.get_attribute(svg, "xml:lang"), Some("en"));
+        assert_eq!(doc.get_attribute(svg, "a"), Some("x y z"));
+    }
+
+    #[test]
+    fn namespaces_svg_children_and_prefixes() {
+        let doc = parse_strict(&format!(
+            "<html {X} xmlns:h=\"{XHTML_NS}\" xmlns:o=\"urn:o\"><body>\
+             <svg xmlns=\"{SVG_NS}\"><foreignObject><h:div/></foreignObject><linearGradient/></svg>\
+             <o:x/></body></html>"
+        ))
+        .unwrap();
+        let out = doc.serialize(doc.root());
+        assert!(out.contains("(element foreignObject\n"), "{out}");
+        assert!(out.contains("(element div)"), "{out}");
+        assert!(out.contains("(element linearGradient)"), "{out}");
+        assert!(out.contains("(element o:x)"), "{out}");
+        assert!(parse_strict("<a:b/>").is_err(), "unbound prefix");
+    }
+
+    #[test]
+    fn crlf_normalized() {
+        assert_eq!(
+            shape("<p>a\r\nb\rc</p>"),
+            "(document\n  (element p\n    \"a\nb\nc\"))"
+        );
+    }
+
+    #[test]
+    fn not_well_formed_falls_back_to_html() {
+        for bad in [
+            "<p><b>x</p></b>",
+            "<p>",
+            "<p></p><p></p>",
+            "text<p/>",
+            "<p a=b/>",
+            "<p a='1' a='2'/>",
+            "<p a='<'/>",
+            "<!-- x",
+            "",
+        ] {
+            assert!(parse_strict(bad).is_err(), "{bad}");
+        }
+        // The HTML parser takes over: <html>/<head>/<body> are synthesized.
+        let doc = parse_xml("<p><b>x</p></b>");
+        assert!(doc.serialize(doc.root()).contains("(element body"));
+    }
 }
