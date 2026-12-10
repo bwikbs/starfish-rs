@@ -1,0 +1,136 @@
+//! E102-M5: the script side of Content Security Policy
+//! (`starfish_net::csp`): the checks the bindings call before they run or
+//! load something, `securitypolicyviolation` events, and the `eval` host hook.
+//! The policies live on the document (`starfish_dom::Document::csp`, set by
+//! the page loader).
+// shortcut: nothing is reported (`report-uri` / `report-to`), and the event
+// carries no `originalPolicy` / `sample` / source position; add them when a
+// page reads them.
+
+use boa_engine::context::HostHooks;
+use boa_engine::object::ObjectInitializer;
+use boa_engine::property::Attribute;
+use boa_engine::realm::Realm;
+use boa_engine::{
+    js_string, Context, JsNativeError, JsObject, JsResult, JsString, JsValue, NativeFunction,
+};
+use starfish_dom::NodeId;
+use starfish_net::csp::Csp;
+use starfish_net::Url;
+
+use super::{wrap_node, DomState, NodeHandle};
+
+/// The context's host hooks: `eval`, `new Function` and string timers ask
+/// `script-src` for `'unsafe-eval'`.
+pub(crate) struct Hooks;
+
+impl HostHooks for Hooks {
+    fn ensure_can_compile_strings(
+        &self,
+        _realm: Realm,
+        _parameters: &[JsString],
+        _body: &JsString,
+        _direct: bool,
+        ctx: &mut Context,
+    ) -> JsResult<()> {
+        if policies(ctx).allows_eval() {
+            return Ok(());
+        }
+        violation(ctx, None, "script-src", "eval");
+        Err(JsNativeError::eval()
+            .with_message("Refused to evaluate a string as JavaScript: 'unsafe-eval' is not allowed by the Content Security Policy")
+            .into())
+    }
+}
+
+/// The document's policies (none outside a DOM context).
+fn policies(ctx: &Context) -> Csp {
+    let host = ctx.realm().host_defined();
+    let state = host.get::<DomState>();
+    let doc = state.and_then(|s| s.doc.try_borrow().ok());
+    doc.map_or_else(Csp::default, |d| Csp::of(d.csp()))
+}
+
+/// The `nonce` attribute of element `el`.
+fn nonce(ctx: &Context, el: Option<NodeId>) -> Option<String> {
+    let host = ctx.realm().host_defined();
+    let doc = host.get::<DomState>()?.doc.try_borrow().ok()?;
+    doc.get_attribute(el?, "nonce").map(str::to_string)
+}
+
+/// May a `directive` load (`script-src`, `connect-src`, …) fetch `url`? A
+/// nonce on `el` (the element loading it) allows it too. A block fires
+/// `securitypolicyviolation` at `el`, else the document. WebSocket and
+/// EventSource call it with `connect-src`.
+pub(crate) fn allows_url(
+    ctx: &mut Context,
+    directive: &str,
+    url: &Url,
+    el: Option<NodeId>,
+) -> bool {
+    let csp = policies(ctx);
+    if csp.is_empty() || csp.allows_url(directive, url, nonce(ctx, el).as_deref()) {
+        return true;
+    }
+    violation(ctx, el, directive, url.as_str());
+    false
+}
+
+/// May inline code run: element `el`'s `text` (a `<script>`), or with `text`
+/// `None` an `on*` attribute of `el`?
+pub(crate) fn allows_inline(
+    ctx: &mut Context,
+    directive: &str,
+    el: Option<NodeId>,
+    text: Option<&str>,
+) -> bool {
+    let csp = policies(ctx);
+    if csp.is_empty() || csp.allows_inline(directive, nonce(ctx, el).as_deref(), text) {
+        return true;
+    }
+    violation(ctx, el, directive, "inline");
+    false
+}
+
+/// Queue a task that fires a bubbling `SecurityPolicyViolationEvent` at `el`
+/// (else the document); it reaches `window`.
+fn violation(ctx: &mut Context, el: Option<NodeId>, directive: &str, blocked: &str) {
+    let Ok(shared) = super::doc_state_shared(ctx) else {
+        return;
+    };
+    let host = ctx.realm().host_defined();
+    let url = host.get::<DomState>().map(|s| s.current_url.borrow().to_string());
+    drop(host);
+    let id = el.unwrap_or_else(|| shared.borrow().root());
+    let dict = [
+        ("blockedURI", blocked.to_string()),
+        ("violatedDirective", directive.to_string()),
+        ("effectiveDirective", directive.to_string()),
+        ("documentURI", url.unwrap_or_default()),
+        ("disposition", "enforce".to_string()),
+    ];
+    let mut init = ObjectInitializer::new(ctx);
+    init.property(js_string!("bubbles"), true, Attribute::all());
+    init.property(js_string!("composed"), true, Attribute::all());
+    for (k, v) in dict {
+        init.property(JsString::from(k), JsString::from(v), Attribute::all());
+    }
+    let init = init.build();
+    let ty = JsValue::from(js_string!("securitypolicyviolation"));
+    let made = super::interfaces::ctor(ctx, "SecurityPolicyViolationEvent")
+        .and_then(|c| c.construct(&[ty, init.into()], None, ctx).ok());
+    let (Some(ev), Ok(target)) = (made, wrap_node(id, ctx)) else {
+        return;
+    };
+    let fire = |_: &JsValue, _: &[JsValue], (target, ev, id): &(JsObject, JsObject, u32), ctx: &mut Context| {
+        let id = NodeId::from_index(*id);
+        if let Ok(shared) = super::doc_state_shared(ctx) {
+            let handle = NodeHandle { shared, id };
+            super::event::dispatch(&target.clone().into(), id.index(), Some(handle), ev, ctx);
+        }
+        Ok(JsValue::undefined())
+    };
+    let task = NativeFunction::from_copy_closure_with_captures(fire, (target, ev, id.index()));
+    let task = task.to_js_function(ctx.realm());
+    super::timer::enqueue(ctx, JsObject::from(task), 0, None, false);
+}

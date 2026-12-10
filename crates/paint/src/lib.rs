@@ -38,6 +38,7 @@ pub use tiny_skia::Pixmap;
 
 use display::build_display_list;
 use raster::{rasterize, rasterize_rows};
+use starfish_net::csp::Csp;
 
 /// Upper bound on rasterized pixmap dimensions. Caps allocation from extreme,
 /// huge, or non-finite (NaN/∞) inputs reaching the f32→u32 conversion below.
@@ -67,24 +68,31 @@ fn collect_author_sheets(
     loader: &dyn ResourceLoader,
 ) -> Vec<Stylesheet> {
     let mut sheets = Vec::new();
+    let csp = &Csp::of(doc.csp()); // E102-M5
     let mut stack = vec![doc.root()];
     // DFS; children are pushed reversed so we visit them in document order.
     while let Some(id) = stack.pop() {
         match doc.tag_name(id) {
             Some("style") => {
                 let mut css = String::new();
+                let mut text = String::new(); // E102-M5: for a hash source
                 for c in doc.children(id) {
                     if let NodeKind::Text(t) = doc.kind(c) {
                         css.push_str(t);
                         css.push('\n');
+                        text.push_str(t);
                     }
                 }
+                let nonce = doc.get_attribute(id, "nonce");
+                if !csp.allows_inline("style-src", nonce, Some(&text)) {
+                    continue; // E102-M5 (a <style> has only text children)
+                }
                 let sheet = starfish_css::parse_stylesheet(&css);
-                push_with_imports(&mut sheets, sheet, base, loader, doc.encoding(), 0);
+                push_with_imports(&mut sheets, sheet, base, loader, doc.encoding(), csp, 0);
             }
             Some("link") if rel_is_stylesheet(doc.get_attribute(id, "rel")) => {
-                if let Some((sheet, url)) = load_link_sheet(doc, id, base, loader) {
-                    push_with_imports(&mut sheets, sheet, &url, loader, doc.encoding(), 0);
+                if let Some((sheet, url)) = load_link_sheet(doc, id, base, loader, csp) {
+                    push_with_imports(&mut sheets, sheet, &url, loader, doc.encoding(), csp, 0);
                 }
             }
             _ => {}
@@ -94,6 +102,41 @@ fn collect_author_sheets(
         }
     }
     sheets
+}
+
+/// E102-M5: the policies `doc` enforces — each `Content-Security-Policy`
+/// header value (a `,` separates policies), then each `<meta http-equiv>` in
+/// `<head>` — and drop the `style=""` attributes they block.
+// shortcut: `<meta>` policies are read once, after parsing (one a script
+// inserts later is ignored, as is a `Report-Only` header: nothing is
+// reported); and a blocked `style=""` attribute is removed from the DOM, not
+// kept unapplied, so `getAttribute('style')` sees null.
+fn apply_csp(doc: &mut Document, url: &Url, headers: &[(String, String)]) {
+    let named = headers
+        .iter()
+        .filter(|(n, _)| n.eq_ignore_ascii_case("content-security-policy"));
+    let mut policies: Vec<String> = named
+        .flat_map(|(_, v)| v.split(','))
+        .map(str::to_string)
+        .collect();
+    for n in subtree(doc, doc.root()) {
+        let in_head = doc
+            .parent(n)
+            .is_some_and(|p| doc.tag_name(p) == Some("head"));
+        let csp = doc.get_attribute(n, "http-equiv");
+        if in_head
+            && doc.tag_name(n) == Some("meta")
+            && csp.is_some_and(|v| v.trim().eq_ignore_ascii_case("content-security-policy"))
+        {
+            policies.extend(doc.get_attribute(n, "content").map(str::to_string));
+        }
+    }
+    doc.set_csp(url.to_string(), policies);
+    if !Csp::of(doc.csp()).allows_inline("style-src", None, None) {
+        for n in subtree(doc, doc.root()) {
+            doc.remove_attribute(n, "style");
+        }
+    }
 }
 
 /// E90-M7: the document base URL (HTML §2.4.1): the first `<base href>` in
@@ -113,24 +156,32 @@ fn document_base(doc: &Document, url: &Url) -> Url {
 /// caching loader can fetch them together up front.
 fn subresource_urls(doc: &Document, base: &Url, vp: Viewport) -> Vec<Url> {
     let mut out = Vec::new();
+    let csp = Csp::of(doc.csp());
     for n in subtree(doc, doc.root()) {
         let attr = |a| doc.get_attribute(n, a).map(|s| s.trim().to_string());
         let classic = |t: &str| {
             let t = t.trim().to_ascii_lowercase();
             t.is_empty() || t.ends_with("javascript") || t.ends_with("ecmascript")
         };
-        let src = match doc.tag_name(n) {
-            Some("link") if rel_is_stylesheet(doc.get_attribute(n, "rel")) => attr("href"),
-            Some("script") if doc.get_attribute(n, "type").is_none_or(classic) => attr("src"),
+        let (src, directive) = match doc.tag_name(n) {
+            Some("link") if rel_is_stylesheet(doc.get_attribute(n, "rel")) => {
+                (attr("href"), "style-src")
+            }
+            Some("script") if doc.get_attribute(n, "type").is_none_or(classic) => {
+                (attr("src"), "script-src")
+            }
             Some("img") => {
                 let dpr = starfish_layout::DEVICE_PIXEL_RATIO;
-                starfish_layout::resolve_img_src(doc, n, vp, dpr)
+                (starfish_layout::resolve_img_src(doc, n, vp, dpr), "img-src")
             }
             _ => continue,
         };
+        // E102-M5: a load CSP blocks is not even requested.
+        let nonce = doc.get_attribute(n, "nonce");
         out.extend(
             src.filter(|s| !s.is_empty())
-                .and_then(|s| base.join(&s).ok()),
+                .and_then(|s| base.join(&s).ok())
+                .filter(|u| csp.allows_url(directive, u, nonce)),
         );
     }
     out
@@ -158,6 +209,7 @@ fn push_with_imports(
     url: &Url,
     loader: &dyn ResourceLoader,
     encoding: &str,
+    csp: &Csp,
     depth: usize,
 ) {
     if depth < 8 {
@@ -165,12 +217,15 @@ fn push_with_imports(
             let Some(import_url) = url.join(href.trim()).ok() else {
                 continue;
             };
+            if !csp.allows_url("style-src", &import_url, None) {
+                continue; // E102-M5
+            }
             if let Ok(res) = loader.fetch(&import_url) {
                 let ct = res.content_type.as_deref();
                 let css = starfish_net::decode_subresource(&res.bytes, ct, encoding); // E98-M2
                 let imported = starfish_css::parse_stylesheet(&css);
                 let at = res.final_url.unwrap_or(import_url);
-                push_with_imports(sheets, imported, &at, loader, encoding, depth + 1);
+                push_with_imports(sheets, imported, &at, loader, encoding, csp, depth + 1);
             }
         }
     }
@@ -187,13 +242,21 @@ fn load_link_sheet(
     id: NodeId,
     base: &Url,
     loader: &dyn ResourceLoader,
+    csp: &Csp,
 ) -> Option<(Stylesheet, Url)> {
     let href = doc.get_attribute(id, "href")?.trim();
     if href.is_empty() {
         return None;
     }
+    // E102-M5: CSP style-src, and `nosniff` needs `text/css`.
     let url = base.join(href).ok()?; // BadUrl → skip
+    if !csp.allows_url("style-src", &url, doc.get_attribute(id, "nonce")) {
+        return None;
+    }
     let res = loader.fetch(&url).ok()?; // NotFound/Io/Unsupported → skip
+    if res.blocked_by_nosniff(false) {
+        return None;
+    }
     let fallback = doc.get_attribute(id, "charset").unwrap_or(doc.encoding());
     let css = starfish_net::decode_subresource(&res.bytes, res.content_type.as_deref(), fallback);
     let at = res.final_url.unwrap_or(url);
@@ -351,6 +414,13 @@ fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut
             stack.push(c);
         }
     }
+    // E102-M5: an image CSP `img-src` blocks stays undecoded (broken).
+    let csp = Csp::of(doc.csp());
+    srcs.retain(|s| {
+        images
+            .resolve(s)
+            .is_some_and(|u| csp.allows_url("img-src", &u, None))
+    });
     // E90-M7: fetch the not-yet-decoded images together, then decode in order.
     images.prefetch(&srcs);
     for src in &srcs {
@@ -1113,22 +1183,25 @@ impl<'a> Page<'a> {
         loader: impl ResourceLoader + 'a,
         prefs: MediaPrefs,
     ) -> Page<'a> {
-        Self::load_encoded(html, "UTF-8", base, viewport_width, loader, prefs)
+        Self::load_encoded(html, "UTF-8", &[], base, viewport_width, loader, prefs)
     }
 
     /// E98-M2: [`Page::load`] for a document decoded from `encoding`
     /// (`starfish_net::decode_html`): `document.characterSet` and the
-    /// fallback encoding of its sheets and scripts.
+    /// fallback encoding of its sheets and scripts. E102-M5: `headers` are
+    /// the document response's (`Content-Security-Policy`).
     pub fn load_encoded(
         html: &str,
         encoding: &'static str,
+        headers: &[(String, String)],
         base: &Url,
         viewport_width: f32,
         loader: impl ResourceLoader + 'a,
         prefs: MediaPrefs,
     ) -> Page<'a> {
         let boxed = Box::new(loader);
-        Self::load_with(html, encoding, base, viewport_width, boxed, None, prefs)
+        let doc = (encoding, headers);
+        Self::load_with(html, doc, base, viewport_width, boxed, None, prefs)
     }
 
     /// Like [`Page::load`], but the script context stays alive, so
@@ -1142,13 +1215,15 @@ impl<'a> Page<'a> {
         loader: std::rc::Rc<dyn ResourceLoader>,
         prefs: MediaPrefs,
     ) -> Page<'static> {
-        Page::load_live_encoded(html, "UTF-8", base, viewport_width, loader, prefs)
+        Page::load_live_encoded(html, "UTF-8", &[], base, viewport_width, loader, prefs)
     }
 
-    /// E98-M2: [`Page::load_live`] for a document decoded from `encoding`.
+    /// E98-M2: [`Page::load_live`] for a document decoded from `encoding`
+    /// (E102-M5: with the response `headers`, as [`Page::load_encoded`]).
     pub fn load_live_encoded(
         html: &str,
         encoding: &'static str,
+        headers: &[(String, String)],
         base: &Url,
         viewport_width: f32,
         loader: std::rc::Rc<dyn ResourceLoader>,
@@ -1157,7 +1232,7 @@ impl<'a> Page<'a> {
         let boxed = Box::new(loader.clone());
         Page::load_with(
             html,
-            encoding,
+            (encoding, headers),
             base,
             viewport_width,
             boxed,
@@ -1168,7 +1243,7 @@ impl<'a> Page<'a> {
 
     fn load_with(
         html: &str,
-        encoding: &'static str,
+        (encoding, headers): (&'static str, &[(String, String)]),
         url: &Url,
         viewport_width: f32,
         boxed: Box<dyn ResourceLoader + 'a>,
@@ -1188,6 +1263,7 @@ impl<'a> Page<'a> {
             starfish_html::parse(html)
         };
         doc.set_encoding(encoding); // E98-M2
+        apply_csp(&mut doc, url, headers); // E102-M5
 
         // E90-M7: `<base href>` is the base for resources, links and forms;
         // scripts (so `location`) keep the document URL `url`. Then fetch the
@@ -1952,6 +2028,7 @@ pub fn render_path(path: &Path, viewport_width: f32) -> Result<Pixmap, LoadError
     let page = Page::load_encoded(
         &html,
         encoding,
+        &[],
         &base,
         viewport_width,
         &LocalLoader,
@@ -1977,6 +2054,7 @@ pub fn render_url(url: &Url, viewport_width: f32) -> Result<Pixmap, LoadError> {
     let page = Page::load_encoded(
         &html,
         encoding,
+        &res.headers,
         base,
         viewport_width,
         &loader,
@@ -2709,6 +2787,7 @@ mod tests {
                     bytes: b"p{color:green}\xFF\xFE".to_vec(),
                     content_type: Some("text/css".into()),
                     final_url: Some(url.clone()),
+                    headers: Vec::new(),
                 })
             }
         }
@@ -2736,6 +2815,7 @@ mod tests {
                 bytes: b"p{color:blue}".to_vec(),
                 content_type: Some("text/css".into()),
                 final_url: Some(url.clone()),
+                headers: Vec::new(),
             })
         }
     }
@@ -4934,6 +5014,7 @@ mod tests {
                     bytes: body.to_vec(),
                     content_type: None,
                     final_url: Some(url.clone()),
+                    headers: Vec::new(),
                 })
             }
         }
@@ -4997,6 +5078,7 @@ mod tests {
                     bytes: self.0.clone(),
                     content_type: None,
                     final_url: Some(url.clone()),
+                    headers: Vec::new(),
                 })
             }
         }
@@ -6255,7 +6337,15 @@ mod e107_tests {
         };
         let mut sheets = Vec::new();
         let main = sheet_with("p { color: red }", &["a.css", "missing.css", "b.css"]);
-        push_with_imports(&mut sheets, main, &url, &LocalLoader, "UTF-8", 0);
+        push_with_imports(
+            &mut sheets,
+            main,
+            &url,
+            &LocalLoader,
+            "UTF-8",
+            &Csp::default(),
+            0,
+        );
         assert_eq!(sheets.len(), 3);
         let first = |s: &Stylesheet| format!("{:?}", s.rules[0].selectors);
         assert!(first(&sheets[0]).contains("\"a\""), "{}", first(&sheets[0]));

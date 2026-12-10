@@ -251,7 +251,12 @@ impl ScriptSession {
 
         // 3. Build the Boa context, register the capturing console + globals
         //    (globals reads `shared` for the document.title probe; M2 stores a clone).
-        let mut ctx = Context::default();
+        // E102-M5: the host hooks gate `eval` on CSP.
+        let hooks = Rc::new(dom::csp::Hooks);
+        let mut ctx = Context::builder()
+            .host_hooks(hooks)
+            .build()
+            .unwrap_or_default();
         let console_sink = console::install(&mut ctx);
         globals::install(&mut ctx, &shared, base, loader, sheets, viewport_width);
         if realtime {

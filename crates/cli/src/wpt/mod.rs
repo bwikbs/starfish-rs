@@ -341,6 +341,8 @@ fn run_list(args: Vec<String>) -> Result<(), String> {
         let dir = wpt_dir
             .or_else(|| std::env::var_os("WPT_DIR").map(PathBuf::from))
             .unwrap_or_else(|| PathBuf::from("target/wpt"));
+        // E102-M5: the children trust the server's test CA (https:// tests).
+        std::env::set_var("STARFISH_WPT_CA", dir.join("tools/certs/cacert.pem"));
         Some(serve::WptServer::start(
             &dir,
             &harness::aliases(),

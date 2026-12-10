@@ -307,6 +307,10 @@ pub struct Document {
     /// E98-M2: the encoding the document was decoded from (WHATWG name,
     /// `document.characterSet`).
     encoding: &'static str,
+    /// E102-M5: the Content-Security-Policy the document enforces: the URL
+    /// whose origin is `'self'` and the policies (header values, then
+    /// `<meta http-equiv>` contents), as `starfish_net::csp::Csp::of` reads it.
+    csp: Option<(String, Vec<String>)>,
 }
 
 impl Default for Document {
@@ -338,6 +342,7 @@ impl Document {
             interaction: Interaction::default(),
             mode: DocumentMode::NoQuirks,
             encoding: "UTF-8",
+            csp: None,
         }
     }
 
@@ -359,6 +364,16 @@ impl Document {
     /// E98-M2: set by the loader from `starfish_net::decode_html`.
     pub fn set_encoding(&mut self, encoding: &'static str) {
         self.encoding = encoding;
+    }
+
+    /// E102-M5: see the `csp` field.
+    pub fn csp(&self) -> Option<&(String, Vec<String>)> {
+        self.csp.as_ref()
+    }
+
+    /// E102-M5: set by the loader (`starfish_paint::Page`).
+    pub fn set_csp(&mut self, self_url: String, policies: Vec<String>) {
+        self.csp = (!policies.is_empty()).then_some((self_url, policies));
     }
 
     /// E77-M1: current user-interaction state.

@@ -109,6 +109,7 @@ mod tests {
                     bytes: b"body".to_vec(),
                     content_type: None,
                     final_url: Some(url.clone()),
+                    headers: Vec::new(),
                 })
             } else {
                 Err(LoadError::Http {

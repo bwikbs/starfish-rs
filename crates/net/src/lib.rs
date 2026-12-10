@@ -12,6 +12,7 @@ pub use url::Url;
 
 mod blob_store; // E98-M4
 mod cache;
+pub mod csp; // E102-M5
 mod data;
 mod encoding; // E98-M1
 mod http;

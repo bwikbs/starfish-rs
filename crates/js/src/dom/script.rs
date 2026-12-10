@@ -132,7 +132,9 @@ fn prepare(ctx: &mut Context, id: NodeId) {
     }
     with(ctx, |s| s.fresh.borrow_mut().remove(&id.index())); // "already started"
     let Some(src) = src else {
-        execute(ctx, id, &code);
+        if super::csp::allows_inline(ctx, "script-src", Some(id), Some(&code)) {
+            execute(ctx, id, &code); // E102-M5: else blocked, as if run
+        }
         return;
     };
     let url = match ctx.realm().host_defined().get::<DomState>() {
@@ -184,14 +186,24 @@ fn run_next(ctx: &mut Context) -> bool {
             .map_or(d.encoding().to_string(), str::to_string)
     });
     let fallback = fallback.as_deref().unwrap_or("UTF-8");
+    // E102-M5: a URL CSP blocks, or a `nosniff` non-script, is a failed load.
+    let blocked = url
+        .as_ref()
+        .is_some_and(|u| !super::csp::allows_url(ctx, "script-src", u, Some(id)));
     // The loader pointer is valid whenever JS runs (`DomState::loader`).
     let loaded = match (&url, super::loader_and_base(ctx)) {
-        (Some(url), Some((loader, _))) => loader
-            .fetch(url)
-            .map(|r| {
-                starfish_net::decode_subresource(&r.bytes, r.content_type.as_deref(), fallback)
-            })
-            .map_err(|e| format!("failed to load script {url}: {e}")),
+        (Some(url), _) if blocked => Err(format!("Content-Security-Policy refused script {url}")),
+        (Some(url), Some((loader, _))) => match loader.fetch(url) {
+            Ok(r) if r.blocked_by_nosniff(true) => Err(format!(
+                "failed to load script {url}: nosniff and not JavaScript"
+            )),
+            Ok(r) => Ok(starfish_net::decode_subresource(
+                &r.bytes,
+                r.content_type.as_deref(),
+                fallback,
+            )),
+            Err(e) => Err(format!("failed to load script {url}: {e}")),
+        },
         (Some(url), None) => Err(format!("failed to load script {url}: no loader")),
         (None, _) => Err("failed to load script: bad src".to_string()),
     };
@@ -274,6 +286,7 @@ mod e95_tests {
                     bytes: code.as_bytes().to_vec(),
                     content_type: None,
                     final_url: None,
+                    headers: Vec::new(),
                 }),
                 None => Err(LoadError::NotFound(url.clone())),
             }

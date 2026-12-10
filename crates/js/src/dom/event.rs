@@ -674,6 +674,9 @@ pub(crate) fn run_inline_handler(
     let Some(body) = body.filter(|b| !b.trim().is_empty()) else {
         return false;
     };
+    if !super::csp::allows_inline(ctx, "script-src", Some(h.id), None) {
+        return false; // E102-M5
+    }
     let src = format!("(function(event){{ {body}\n}})");
     match ctx.eval(Source::from_bytes(src.as_bytes())) {
         Ok(f) => {

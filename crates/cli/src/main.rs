@@ -200,9 +200,10 @@ fn run(args: Vec<String>) -> Result<(), String> {
             let w = width as f32;
             let start = std::time::Instant::now();
             let page = if live {
-                Page::load_live_encoded(&html, enc, base, w, std::rc::Rc::new(loader), prefs)
+                let rc = std::rc::Rc::new(loader);
+                Page::load_live_encoded(&html, enc, &res.headers, base, w, rc, prefs)
             } else {
-                Page::load_encoded(&html, enc, base, w, loader, prefs)
+                Page::load_encoded(&html, enc, &res.headers, base, w, loader, prefs)
             };
             load_time.set(start.elapsed());
             Ok(page)

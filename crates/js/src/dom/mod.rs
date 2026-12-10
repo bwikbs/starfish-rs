@@ -25,6 +25,7 @@ pub(crate) mod blob; // E98-M1
 mod canvas;
 pub(crate) mod computed;
 pub(crate) mod cssom; // E52-M1
+pub(crate) mod csp; // E102-M5
 pub(crate) mod custom_elements; // E33-M3
 mod dataset;
 mod document;

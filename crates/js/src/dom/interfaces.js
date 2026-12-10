@@ -313,6 +313,7 @@
     ['pointerType', ''], ['isPrimary', false]]);
   eventIface('DragEvent', MouseEvent, [['dataTransfer', null]]);
   eventIface('ErrorEvent', Event, [['message', ''], ['filename', ''], ['lineno', 0], ['colno', 0], ['error', null]]);
+  eventIface('SecurityPolicyViolationEvent', Event, [['documentURI', ''], ['referrer', ''], ['blockedURI', ''], ['effectiveDirective', ''], ['violatedDirective', ''], ['originalPolicy', ''], ['sourceFile', ''], ['sample', ''], ['disposition', 'enforce'], ['statusCode', 0], ['lineNumber', 0], ['columnNumber', 0]]); // E102-M5
   eventIface('PromiseRejectionEvent', Event, [['promise', null], ['reason', undefined]]);
   eventIface('ProgressEvent', Event, [['lengthComputable', false], ['loaded', 0], ['total', 0]]);
   eventIface('HashChangeEvent', Event, [['oldURL', ''], ['newURL', '']]);

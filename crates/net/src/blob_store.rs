@@ -53,6 +53,7 @@ pub(crate) fn fetch(url: &Url) -> Result<Resource, LoadError> {
         bytes: bytes.clone(),
         content_type: (!mime.is_empty()).then(|| mime.clone()),
         final_url: Some(url.clone()),
+        headers: Vec::new(),
     })
 }
 

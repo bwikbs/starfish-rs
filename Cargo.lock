@@ -1809,6 +1809,7 @@ dependencies = [
  "base64",
  "cookie_store",
  "encoding_rs",
+ "ring",
  "tiny_http",
  "tungstenite",
  "ureq",

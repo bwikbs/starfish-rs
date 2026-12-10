@@ -56,7 +56,7 @@ impl HttpLoader {
     /// `wpt serve` works without `/etc/hosts` entries.
     pub fn for_wpt(timeout: Duration) -> Self {
         let agent = ureq::Agent::with_parts(
-            agent_config(timeout),
+            agent_config(timeout, wpt_tls()), // E102-M5: the test CA
             ureq::unversioned::transport::DefaultConnector::default(),
             WptHosts::default(),
         );
@@ -89,11 +89,17 @@ impl Default for HttpLoader {
 /// Redirects come back too: `request` follows them, so each hop's cookies are
 /// sent and stored.
 fn build_agent(timeout: Duration) -> ureq::Agent {
-    agent_config(timeout).into()
+    agent_config(timeout, None).into()
 }
 
-fn agent_config(timeout: Duration) -> ureq::config::Config {
-    ureq::Agent::config_builder()
+/// The agent's settings; `tls` replaces the default TLS roots (E102-M5).
+fn agent_config(timeout: Duration, tls: Option<ureq::tls::TlsConfig>) -> ureq::config::Config {
+    let builder = ureq::Agent::config_builder();
+    let builder = match tls {
+        Some(tls) => builder.tls_config(tls),
+        None => builder,
+    };
+    builder
         .timeout_connect(Some(timeout))
         .timeout_recv_response(Some(timeout))
         .timeout_recv_body(Some(timeout))
@@ -102,6 +108,15 @@ fn agent_config(timeout: Duration) -> ureq::config::Config {
         .http_status_as_error(false)
         .allow_non_standard_methods(true) // E98-M5: `fetch` / XHR send any token
         .build()
+}
+
+/// E102-M5: `wpt serve`'s test CA (the WPT runner names its PEM file in
+/// `STARFISH_WPT_CA`) as the only trusted root, so its https:// hosts load.
+fn wpt_tls() -> Option<ureq::tls::TlsConfig> {
+    let pem = std::fs::read(std::env::var_os("STARFISH_WPT_CA")?).ok()?;
+    let ca = ureq::tls::Certificate::from_pem(&pem).ok()?;
+    let roots = ureq::tls::RootCerts::new_with_certs(&[ca]);
+    Some(ureq::tls::TlsConfig::builder().root_certs(roots).build())
 }
 
 /// Whether `host` is one of WPT's test hosts (E97-M1).
@@ -148,7 +163,7 @@ impl ResourceLoader for HttpLoader {
     }
 
     fn cookies(&self, url: &Url) -> String {
-        self.cookie_string(url, false)
+        self.cookie_string(url, false, None)
     }
 
     fn set_cookie(&self, url: &Url, cookie: &str) {
@@ -166,6 +181,9 @@ impl ResourceLoader for HttpLoader {
         if cookie.http_only() == Some(true) || old.is_some_and(|c| c.http_only() == Some(true)) {
             return;
         }
+        if cookie.secure() == Some(true) && !secure_origin(url) {
+            return; // E102-M5
+        }
         let _ = jar.insert(cookie.into_owned(), url);
     }
 }
@@ -182,6 +200,7 @@ impl HttpLoader {
             body: post.map(|(_, b)| b.to_vec()),
             credentials: true,
             redirect: Redirect::Follow,
+            site: None,
         };
         let res = self.send(&req)?;
         if !(200..300).contains(&res.status) {
@@ -190,11 +209,12 @@ impl HttpLoader {
                 url: res.url,
             });
         }
-        let content_type = res.headers.into_iter().find(|(n, _)| n == "content-type");
+        let content_type = res.headers.iter().find(|(n, _)| n == "content-type");
         Ok(Resource {
             bytes: res.body,
-            content_type: content_type.map(|(_, v)| v),
+            content_type: content_type.map(|(_, v)| v.clone()),
             final_url: Some(res.url),
+            headers: res.headers,
         })
     }
 
@@ -216,7 +236,7 @@ impl HttpLoader {
                 b = b.header(n.as_str(), v.chars().map(|c| c as u8).collect::<Vec<u8>>());
             }
             if req.credentials {
-                b = self.with_cookies(b, &target);
+                b = self.with_cookies(b, &target, req.site.as_ref());
             }
             let bad = |e: ureq::http::Error| LoadError::Network(format!("bad request: {e}"));
             // A POST / PUT / PATCH without a body still sends `Content-Length: 0`.
@@ -228,6 +248,11 @@ impl HttpLoader {
             if let (Ok(r), true) = (&resp, req.credentials) {
                 let set = r.headers().get_all("set-cookie").iter();
                 let set = set.filter_map(|v| RawCookie::parse(v.to_str().ok()?.to_owned()).ok());
+                // E102-M5: no Secure cookie from an insecure origin, no
+                // SameSite=Strict / Lax one from a cross-site response.
+                let cross = req.site.as_ref().is_some_and(|s| !same_site(s, &target));
+                let set = set.filter(|c| c.secure() != Some(true) || secure_origin(&target));
+                let set = set.filter(|c| !cross || !c.same_site().is_some_and(|s| !s.is_none()));
                 self.jar().store_response_cookies(set, &target);
             }
             let status = resp.as_ref().map_or(0, |r| r.status().as_u16());
@@ -260,8 +285,13 @@ impl HttpLoader {
     }
 
     /// Add the `Cookie` header a request to `url` carries (none when empty).
-    fn with_cookies(&self, request: RequestBuilder, url: &Url) -> RequestBuilder {
-        match self.cookie_string(url, true) {
+    fn with_cookies(
+        &self,
+        request: RequestBuilder,
+        url: &Url,
+        site: Option<&Url>,
+    ) -> RequestBuilder {
+        match self.cookie_string(url, true, site) {
             cookies if cookies.is_empty() => request,
             cookies => request.header("Cookie", cookies),
         }
@@ -270,10 +300,14 @@ impl HttpLoader {
     /// `a=1; b=2`: the cookies a request to `url` carries (by `cookie_store`'s
     /// matching: Secure ones only over https or to localhost), HttpOnly ones
     /// only `with_http_only` (the `Cookie` header, not `document.cookie`).
-    fn cookie_string(&self, url: &Url, with_http_only: bool) -> String {
+    /// E102-M5: a request from a document at `site` on another site leaves
+    /// out SameSite=Strict / Lax cookies.
+    fn cookie_string(&self, url: &Url, with_http_only: bool, site: Option<&Url>) -> String {
         let jar = self.jar();
         let cookies = jar.matches(url).into_iter();
         let cookies = cookies.filter(|c| with_http_only || c.http_only() != Some(true));
+        let cross = site.is_some_and(|s| !same_site(s, url));
+        let cookies = cookies.filter(|c| !cross || !c.same_site().is_some_and(|s| !s.is_none()));
         let pairs: Vec<String> = cookies
             .map(|c| format!("{}={}", c.name(), c.value()))
             .collect();
@@ -319,6 +353,31 @@ impl HttpLoader {
             redirected,
         })
     }
+}
+
+/// E102-M5: may `url` set a Secure cookie (https, or a loopback host, as
+/// `cookie_store` sends them)?
+fn secure_origin(url: &Url) -> bool {
+    url.scheme() == "https"
+        || match url.host() {
+            Some(url::Host::Domain(d)) => d == "localhost",
+            Some(url::Host::Ipv4(ip)) => ip.is_loopback(),
+            Some(url::Host::Ipv6(ip)) => ip.is_loopback(),
+            None => false,
+        }
+}
+
+/// E102-M5: RFC 6265bis "same-site": same secure-ness and registrable domain.
+// shortcut: the registrable domain is the host's last two labels (no public
+// suffix list: `a.co.uk` and `b.co.uk` are one site); add the list if a site
+// needs it.
+fn same_site(a: &Url, b: &Url) -> bool {
+    let reg = |u: &Url| match u.host() {
+        Some(url::Host::Domain(d)) => d.rsplit('.').take(2).collect::<Vec<_>>().join("."),
+        _ => u.host_str().unwrap_or_default().to_string(),
+    };
+    let secure = |u: &Url| matches!(u.scheme(), "https" | "wss");
+    secure(a) == secure(b) && reg(a) == reg(b)
 }
 
 /// Map a ureq transport error to a `LoadError`. Timeouts → `Timeout`;
@@ -827,6 +886,7 @@ mod e98_tests {
             body: (method != "GET").then(|| b"hi".to_vec()),
             credentials: false,
             redirect,
+            site: None,
         }
     }
 
@@ -854,5 +914,48 @@ mod e98_tests {
         let res = http.request(&req(&r, "POST", Redirect::Follow)).unwrap();
         assert_eq!(String::from_utf8_lossy(&res.body), "GET a1 ");
         server.unblock();
+    }
+}
+
+#[cfg(test)]
+mod e102_tests {
+    use super::*;
+
+    #[test]
+    fn secure_cookies_need_a_secure_origin() {
+        let http = HttpLoader::new();
+        let plain = Url::parse("http://example.test/").unwrap();
+        http.set_cookie(&plain, "a=1; Secure");
+        http.set_cookie(&plain, "b=2");
+        assert_eq!(http.cookies(&plain), "b=2");
+        let tls = Url::parse("https://example.test/").unwrap();
+        http.set_cookie(&tls, "a=1; Secure");
+        assert_eq!(http.cookies(&tls), "b=2; a=1");
+        let local = Url::parse("http://localhost:8000/").unwrap();
+        http.set_cookie(&local, "c=3; Secure");
+        assert_eq!(http.cookies(&local), "c=3");
+    }
+
+    #[test]
+    fn same_site_cookies_stay_off_cross_site_requests() {
+        let http = HttpLoader::new();
+        let url = Url::parse("http://www.a.test/").unwrap();
+        for c in [
+            "s=1; SameSite=Strict",
+            "l=2; SameSite=Lax",
+            "n=3; SameSite=None",
+            "d=4",
+        ] {
+            http.set_cookie(&url, c);
+        }
+        let same = Url::parse("http://sub.a.test/page").unwrap();
+        let cross = Url::parse("http://b.test/page").unwrap();
+        assert_eq!(http.cookie_string(&url, true, None), "s=1; l=2; n=3; d=4");
+        assert_eq!(
+            http.cookie_string(&url, true, Some(&same)),
+            "s=1; l=2; n=3; d=4"
+        );
+        assert_eq!(http.cookie_string(&url, true, Some(&cross)), "n=3; d=4");
+        assert!(!same_site(&url, &Url::parse("https://a.test/").unwrap()));
     }
 }

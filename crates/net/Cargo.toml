@@ -13,6 +13,8 @@ base64 = "0.22.1"
 encoding_rs = "0.8" # E98: legacy encodings (M2 / M3)
 # As ureq 3.3 would pull it; `preserve_order` keeps `a=1; b=2` in set order.
 cookie_store = { version = "0.22", default-features = false, features = ["preserve_order"] }
+# E102-M5: CSP hash sources (already in the tree through rustls).
+ring = "0.17"
 # E102: WebSocket client (M2); rustls + webpki roots, as ureq uses.
 tungstenite = { version = "0.28", default-features = false, features = ["handshake", "rustls-tls-webpki-roots"] }
 

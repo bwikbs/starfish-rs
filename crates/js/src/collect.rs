@@ -4,6 +4,7 @@
 //! (§3 of the design note).
 
 use starfish_dom::{Document, NodeId, NodeKind};
+use starfish_net::csp::Csp;
 use starfish_net::{ResourceLoader, Url};
 
 /// One runnable classic script's source text.
@@ -30,6 +31,10 @@ pub(crate) fn collect_scripts(
 ) -> (Vec<ScriptSource>, Vec<String>) {
     let base = &document_base(doc, base); // E91-M5
     let mut out = Vec::new();
+    // E102-M5: a script CSP blocks is skipped with a message.
+    // shortcut: parser-inserted scripts fire no `securitypolicyviolation`
+    // (the script context does not exist yet); queue them if a page needs it.
+    let csp = Csp::of(doc.csp());
     let mut load_errors = Vec::new();
     let mut stack = vec![doc.root()];
     // DFS; children pushed reversed so we pop them in document order.
@@ -40,7 +45,9 @@ pub(crate) fn collect_scripts(
                 Some(src) if !src.trim().is_empty() => {
                     // E98-M2: `<script charset>`, else the document's encoding.
                     let fallback = doc.get_attribute(id, "charset").unwrap_or(doc.encoding());
-                    match fetch_external(src.trim(), base, loader, fallback) {
+                    let nonce = doc.get_attribute(id, "nonce");
+                    let allowed = |u: &Url| csp.allows_url("script-src", u, nonce);
+                    match fetch_external(src.trim(), base, loader, fallback, allowed) {
                         External::Loaded(code) => out.push(ScriptSource { code, id }),
                         External::Failed(msg) => load_errors.push(msg),
                     }
@@ -48,8 +55,13 @@ pub(crate) fn collect_scripts(
                 // Inline: concatenate child Text nodes.
                 _ => {
                     let code = inline_text(doc, id);
-                    if !code.trim().is_empty() {
+                    let nonce = doc.get_attribute(id, "nonce");
+                    if code.trim().is_empty() {
+                        // nothing to run
+                    } else if csp.allows_inline("script-src", nonce, Some(&code)) {
                         out.push(ScriptSource { code, id });
+                    } else {
+                        load_errors.push("Content-Security-Policy refused an inline script".into());
                     }
                 }
             }
@@ -111,13 +123,26 @@ pub(crate) fn inline_text(doc: &Document, id: NodeId) -> String {
 
 /// Resolve `src` against `base`, fetch via `loader`, decode (E98-M2: BOM /
 /// Content-Type charset / `fallback`). Any resolution or fetch failure →
-/// `External::Failed("failed to load …")`.
-fn fetch_external(src: &str, base: &Url, loader: &dyn ResourceLoader, fallback: &str) -> External {
+/// `External::Failed("failed to load …")`, as a URL CSP does not allow
+/// (`allowed`) or a `nosniff` response that is not JavaScript (E102-M5).
+fn fetch_external(
+    src: &str,
+    base: &Url,
+    loader: &dyn ResourceLoader,
+    fallback: &str,
+    allowed: impl Fn(&Url) -> bool,
+) -> External {
     let url = match base.join(src) {
         Ok(u) => u,
         Err(_) => return External::Failed(format!("failed to load script src {src:?}: bad URL")),
     };
+    if !allowed(&url) {
+        return External::Failed(format!("Content-Security-Policy refused script {url}"));
+    }
     match loader.fetch(&url) {
+        Ok(res) if res.blocked_by_nosniff(true) => External::Failed(format!(
+            "failed to load script {url}: nosniff and not JavaScript"
+        )),
         Ok(res) => External::Loaded(starfish_net::decode_subresource(
             &res.bytes,
             res.content_type.as_deref(),

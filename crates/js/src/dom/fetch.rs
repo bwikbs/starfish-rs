@@ -100,6 +100,17 @@ fn request(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValu
         "manual" => Redirect::Manual,
         _ => Redirect::Follow,
     };
+    // E102-M5: CSP `connect-src` blocks it as a network error.
+    if !super::csp::allows_url(ctx, "connect-src", &url, None) {
+        return Err(type_err(
+            "Failed to fetch: blocked by Content-Security-Policy",
+        ));
+    }
+    let site = ctx
+        .realm()
+        .host_defined()
+        .get::<DomState>()
+        .map(|s| s.current_url.borrow().clone());
     let req = NetRequest {
         method,
         url,
@@ -107,6 +118,7 @@ fn request(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValu
         body,
         credentials: arg(args, 4).to_boolean(),
         redirect,
+        site, // E102-M5: SameSite
     };
     let Some((loader, _)) = loader_and_base(ctx) else {
         return Err(type_err("Failed to fetch: no loader"));

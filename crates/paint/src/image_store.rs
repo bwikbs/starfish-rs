@@ -77,7 +77,7 @@ impl<'a> ImageStore<'a> {
 
     /// Resolve a raw `src` attribute to the absolute `Url` we key on. `None` for
     /// an unresolvable reference (cached as a broken image by the caller).
-    fn resolve(&self, src: &str) -> Option<Url> {
+    pub(crate) fn resolve(&self, src: &str) -> Option<Url> {
         self.base.join(src).ok()
     }
 
@@ -488,6 +488,7 @@ mod e92_tests {
                 bytes: bytes.to_vec(),
                 content_type: ct.map(str::to_string),
                 final_url: Some(url.clone()),
+                headers: Vec::new(),
             })
         }
     }

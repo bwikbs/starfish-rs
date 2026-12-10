@@ -32,6 +32,7 @@ impl ResourceLoader for Site {
             bytes: bytes.clone(),
             content_type: None,
             final_url: Some(url.clone()),
+            headers: Vec::new(),
         })
     }
 

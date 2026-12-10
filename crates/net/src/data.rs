@@ -66,6 +66,7 @@ impl ResourceLoader for DataLoader {
             bytes,
             content_type: media,
             final_url: Some(url.clone()), // data: is self-contained, no redirect
+            headers: Vec::new(),
         })
     }
 }

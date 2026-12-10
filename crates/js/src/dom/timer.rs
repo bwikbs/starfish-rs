@@ -75,6 +75,17 @@ fn callable_arg(args: &[JsValue], i: usize) -> Option<JsObject> {
         .filter(boa_engine::JsObject::is_callable)
 }
 
+/// E102-M5: a timer handler — a callable, or a string compiled as a function
+/// body by `Function` (so CSP `'unsafe-eval'` gates it). A blocked or bad
+/// string → `None`.
+fn handler_arg(args: &[JsValue], ctx: &mut Context) -> Option<JsObject> {
+    let Some(code) = args.first().and_then(JsValue::as_string) else {
+        return callable_arg(args, 0);
+    };
+    let function = ctx.intrinsics().constructors().function().constructor();
+    function.construct(&[code.clone().into()], None, ctx).ok()
+}
+
 /// Coerce a `ms`/id argument to a non-negative `u64` (NaN/negative/missing → 0).
 fn num_arg(args: &[JsValue], i: usize, ctx: &mut Context) -> u64 {
     match args.get(i) {
@@ -108,10 +119,10 @@ pub(crate) fn enqueue(
     id
 }
 
-/// `setTimeout(fn, ms)`. Non-callable first arg (or the `setTimeout("code")`
-/// eval-string form) → no-op returning id 0.
+/// `setTimeout(fn, ms)` (or `setTimeout("code", ms)`, E102-M5). A
+/// non-callable first arg, or code CSP blocks, → no-op returning id 0.
 pub(crate) fn set_timeout(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let Some(cb) = callable_arg(args, 0) else {
+    let Some(cb) = handler_arg(args, ctx) else {
         return Ok(JsValue::from(0));
     };
     let ms = num_arg(args, 1, ctx);
@@ -121,7 +132,7 @@ pub(crate) fn set_timeout(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> 
 
 /// `setInterval(fn, ms)`. Same as `setTimeout` but re-enqueues each fire.
 pub(crate) fn set_interval(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let Some(cb) = callable_arg(args, 0) else {
+    let Some(cb) = handler_arg(args, ctx) else {
         return Ok(JsValue::from(0));
     };
     let ms = num_arg(args, 1, ctx);

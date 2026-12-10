@@ -99,6 +99,9 @@ pub struct Resource {
     pub bytes: Vec<u8>,
     pub content_type: Option<String>,
     pub final_url: Option<Url>,
+    /// E102-M5: the response headers (lowercase names) when the loader has
+    /// them (`HttpLoader`); empty otherwise.
+    pub headers: Vec<(String, String)>,
 }
 
 impl Resource {
@@ -107,7 +110,58 @@ impl Resource {
             bytes: Vec::new(),
             content_type: None,
             final_url: None,
+            headers: Vec::new(),
         }
+    }
+
+    /// E102-M5: every value of header `name`, comma-joined lists split.
+    pub fn header_values<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a str> + 'a {
+        let named = self
+            .headers
+            .iter()
+            .filter(move |(n, _)| n.eq_ignore_ascii_case(name));
+        // Trimmed of HTTP whitespace only (a vertical tab stays part of it).
+        let http_ws = |c: char| c == ' ' || c == '\t';
+        named.flat_map(|(_, v)| v.split(',')).map(move |v| v.trim_matches(http_ws))
+    }
+
+    /// E102-M5: Fetch §2.10 "should response to request be blocked due to
+    /// nosniff?": with `X-Content-Type-Options: nosniff`, a script (`script`)
+    /// needs a JavaScript MIME type and a stylesheet `text/css`.
+    pub fn blocked_by_nosniff(&self, script: bool) -> bool {
+        let nosniff = self.header_values("x-content-type-options").next();
+        if !nosniff.is_some_and(|v| v.eq_ignore_ascii_case("nosniff")) {
+            return false;
+        }
+        let ct = self.content_type.as_deref().unwrap_or_default();
+        let essence = ct
+            .split(';')
+            .next()
+            .unwrap_or_default()
+            .trim()
+            .to_ascii_lowercase();
+        if !script {
+            return essence != "text/css";
+        }
+        let js = [
+            "application/ecmascript",
+            "application/javascript",
+            "application/x-ecmascript",
+            "application/x-javascript",
+            "text/ecmascript",
+            "text/javascript",
+            "text/javascript1.0",
+            "text/javascript1.1",
+            "text/javascript1.2",
+            "text/javascript1.3",
+            "text/javascript1.4",
+            "text/javascript1.5",
+            "text/jscript",
+            "text/livescript",
+            "text/x-ecmascript",
+            "text/x-javascript",
+        ];
+        !js.contains(&essence.as_str())
     }
 }
 
@@ -122,6 +176,12 @@ pub struct NetRequest {
     /// Send the jar's cookies and store `Set-Cookie`s (credentials mode).
     pub credentials: bool,
     pub redirect: Redirect,
+    /// E102-M5: the URL of the document that sent it (the site for cookies:
+    /// a cross-site request leaves out SameSite=Strict / Lax cookies); `None`
+    /// for a navigation or a document's own subresource loads.
+    // shortcut: `ResourceLoader::fetch` (sheets, images, scripts) carries no
+    // site, so SameSite holds for `fetch` / XHR only; pass it if a page needs it.
+    pub site: Option<Url>,
 }
 
 /// E98-M5: a request's redirect mode (Fetch §2.2.5).
@@ -296,6 +356,7 @@ impl ResourceLoader for LocalLoader {
                         bytes,
                         content_type: None,
                         final_url: Some(url.clone()),
+                        headers: Vec::new(),
                     }),
                     Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
                         Err(LoadError::NotFound(url.clone()))
@@ -362,5 +423,31 @@ mod tests {
             Err(LoadError::UnsupportedScheme(s)) => assert_eq!(s, "http"),
             other => panic!("expected UnsupportedScheme, got {other:?}"),
         }
+    }
+}
+
+#[cfg(test)]
+mod e102_tests {
+    use super::*;
+
+    fn res(ct: &str, xcto: &str) -> Resource {
+        Resource {
+            bytes: Vec::new(),
+            content_type: Some(ct.to_string()),
+            final_url: None,
+            headers: vec![("X-Content-Type-Options".to_string(), xcto.to_string())],
+        }
+    }
+
+    #[test]
+    fn nosniff_needs_javascript_or_css() {
+        assert!(res("text/plain", "nosniff").blocked_by_nosniff(true));
+        assert!(!res("text/JavaScript; charset=utf-8", "NoSniff").blocked_by_nosniff(true));
+        assert!(!res("text/plain", "no").blocked_by_nosniff(true));
+        assert!(res("text/javascript", " nosniff ,x").blocked_by_nosniff(false));
+        assert!(!res("text/css", "nosniff").blocked_by_nosniff(false));
+        // Only the first value counts, trimmed of spaces and tabs only.
+        assert!(!res("x/x", "x, nosniff").blocked_by_nosniff(true));
+        assert!(!res("x/x", "nosniff\u{b}").blocked_by_nosniff(true));
     }
 }
