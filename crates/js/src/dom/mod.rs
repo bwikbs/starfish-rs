@@ -50,6 +50,7 @@ pub(crate) mod timer;
 pub(crate) mod traversal; // E52-M2
 pub(crate) mod url;
 pub(crate) mod util; // E43-M3
+pub(crate) mod websocket; // E102-M2
 pub(crate) mod xhr;
 
 pub(crate) type SharedDoc = Rc<RefCell<Document>>;

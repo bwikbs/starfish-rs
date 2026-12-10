@@ -319,6 +319,7 @@
   eventIface('PopStateEvent', Event, [['state', null]]);
   eventIface('PageTransitionEvent', Event, [['persisted', false]]);
   eventIface('MessageEvent', Event, [['data', null], ['origin', ''], ['lastEventId', ''], ['source', null], ['ports', []]]);
+  eventIface('CloseEvent', Event, [['wasClean', false], ['code', 0], ['reason', '']]); // E102-M2
   eventIface('StorageEvent', Event, [['key', null], ['oldValue', null], ['newValue', null], ['url', ''], ['storageArea', null]]);
   eventIface('AnimationEvent', Event, [['animationName', ''], ['elapsedTime', 0], ['pseudoElement', '']]);
   eventIface('TransitionEvent', Event, [['propertyName', ''], ['elapsedTime', 0], ['pseudoElement', '']]);

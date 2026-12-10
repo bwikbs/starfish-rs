@@ -19,6 +19,7 @@ mod loader;
 mod resolve;
 mod router;
 pub mod sse; // E102-M3
+pub mod websocket; // E102-M2
 
 pub use blob_store::{register_blob_url, revoke_blob_url};
 pub use cache::CachingLoader;

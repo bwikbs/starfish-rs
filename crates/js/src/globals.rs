@@ -115,6 +115,7 @@ pub(crate) fn install(
     // shim over `dom::interfaces`, so after `dom::install` and the timers).
     fetch::install(ctx);
     crate::dom::eventsource::install(ctx); // E102-M3
+    crate::dom::websocket::install(ctx); // E102-M2
 
     // E8-M3: localStorage / sessionStorage — two independent in-memory stores
     // (READONLY global properties; the backing Vecs live in DomState, seeded by
