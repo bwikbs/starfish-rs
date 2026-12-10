@@ -25,27 +25,54 @@ cargo build --release
 - All lists: a loop over `tests/wpt/lists/*/*.res` (as `.github/workflows/wpt-nightly.yml`
   does); ≈ 1 h with `--jobs 6` on the development PC.
 
-## Baseline — 2026-12-10, after Epic 107 (release, `--jobs 6 --timeout 30`)
+## Baseline — 2026-12-10, after Epic 98 (release, `--jobs 4–6 --timeout 30`)
 
-| Kind | Tests passing | Rate | Subtests passing | After Epic 97 |
-|------|---------------|------|------------------|---------------|
-| testharness | 798 / 3,879 | 20.6 % | 6,820 / 15,700 | 543 (14.0 %), 3,675 / 14,080 |
-| reftest | 4,668 / 8,951 | 52.2 % | – | 4,095 (45.7 %) |
-| crashtest | 1,417 / 1,436 | 98.7 % | – | 1,416 (98.6 %) |
-| **all** | **6,883 / 14,266** | **48.2 %** | | 6,054 (42.4 %) |
+| Kind | Tests passing | Rate | Subtests passing | After Epic 107 |
+|------|---------------|------|------------------|----------------|
+| testharness | 924 / 3,902 | 23.7 % | 20,012 / 27,556 | 798 (20.6 %), 6,820 / 15,700 |
+| reftest | 4,684 / 8,951 | 52.3 % | – | 4,668 (52.2 %) |
+| crashtest | 1,416 / 1,436 | 98.6 % | – | 1,417 (98.7 %) |
+| **all** | **7,024 / 14,289** | **49.2 %** | | 6,883 (48.2 %) |
 
-Outcomes: testharness 2,313 fail, 555 timeout, 213 error; reftest 4,257
-fail, 25 error, 1 timeout; crashtest 19 error (all `https`). **No engine
-panics.** More subtests run than after Epic 97 because pages that used to
-throw early (missing interface objects, `DOMException`, `CustomEvent`) now
-run to the end.
+Outcomes: testharness 2,224 fail, 541 timeout, 213 error; reftest 4,241
+fail, 25 error, 1 timeout; crashtest 19 error (all `https`), 1 timeout.
+**No engine panics.** E98-M3 added the list `encoding_api` (23 tests,
+11,847 subtests — most of the subtest growth).
 
-Largest testharness gaps now (failing subtests): `html_basic` (1,681),
-`2dcontext` (751), `websocket` (642), `fetch_basic` (463), `css_css-logical`
-(338), `xhr_basic` (324), `css_css-values` (324), `dom_basic` (310),
-`css_css-align` (241), `css_css-backgrounds` (221).
+Largest testharness gaps now (failing subtests): `html_basic` (1,293),
+`2dcontext` (751), `websocket` (642), `css_css-logical` (338), `dom_basic`
+(310), `css_css-values` (285), `css_css-backgrounds` (221),
+`shadow_dom_basic` (166), `x-frame-options` (147), `css_css-align` (145).
 
-### Epic 107: what moved, and what passed before and fails now
+### Epic 98: what moved, and what passed before and fails now
+
+125 tests went from failing to passing: `xhr_basic` 20 → 86 / 141,
+`fetch_basic` 0 → 22 / 61, `cors` 1 → 9 / 13, `fileAPI` 0 → 3 / 6,
+`dom_abort` 0 → 1 / 5, `encoding_api` 18 / 23 (new), and a few `CSS2` /
+`html` reftests that use legacy encodings or `fetch`.
+
+Passing before, failing now:
+
+- **`referrer-policy` (16 subtests, list 2 / 17 either way)**: before E98
+  `fetch` sent no `Referer`, so every "Expects omitted" passed by accident.
+  Now requests carry one and follow `<meta name=referrer>`; still wrong:
+  cross-origin `strict-origin-when-cross-origin` sends the full URL for the
+  redirect variants, same-origin redirects are dropped by the WPT server
+  ("Peer disconnected"), and a meta removed or added after parsing is
+  ignored (`meta-referrer-removed-1`, `meta-referrer-outofhead-fetch`).
+- **CSS `*-valid.html` parsing (3 subtests)**: `letter-spacing` percentages
+  (`120%`, `-10%`) — the E107 `el.style` validity probe; E98 made it keep
+  valid values it can't apply (`fit-content`, `inline-end`, `calc()`,
+  strings, `wrap-reverse`).
+- `dom/abort/event.any.html` (1 subtest): the abort event isn't trusted.
+- `content-security-policy/script-src/scriptnonce-redirect.sub.html`:
+  timeout (a redirected script).
+- `css-text/letter-spacing/letter-spacing-trim-start-002` (1 subtest).
+- `css-grid/parsing/grid-template-columns-crash.html` (crashtest): timeout
+  under load — 36–45 s with the E107 binary too (100,000 `repeat()`s), not
+  an E98 change.
+
+### Epic 107: what moved, and what passed before and fails now (E107 baseline: 798 / 6,820 / 4,668 / 1,417, 48.2 %)
 
 950 tests went from failing to passing and 138 the other way (before the
 `el.style` validity fix of E107-M7; after it, 122). The ones that fail now
@@ -120,7 +147,7 @@ What the numbers mostly are:
   `2dcontext` (626), `fetch_basic` (463), `css_css-values` (433),
   `css_css-logical` (354), `xhr_basic` (327), `css_css-align` (242).
 
-## Order of the next epics (E97-M7 decision; Epic 107 done)
+## Order of the next epics (E97-M7 decision; Epics 107 and 98 done)
 
 Rule (plan): lowest pass rate × highest real-site impact first.
 
@@ -143,20 +170,20 @@ Rule (plan): lowest pass rate × highest real-site impact first.
 Epics 103–106 (performance, memory, embedding, storage) keep their plan
 order after these; they do not depend on the order above.
 
-## Per list (after Epic 107)
+## Per list (after Epic 98)
 
 | Area | Kind | Pass | Rate | Subtests |
 |---|---|---|---|---|
 | 2dcontext | testharness | 36/634 | 5.7% | 61/812 |
 | cookies | testharness | 1/4 | 25.0% | 2/3 |
-| cors | testharness | 1/13 | 7.7% | 17/226 |
+| cors | testharness | 9/13 | 69.2% | 210/226 |
 | csp | testharness | 29/76 | 38.2% | 34/96 |
 | css_compositing | testharness | 1/3 | 33.3% | 3/35 |
-| css_css-align | testharness | 5/21 | 23.8% | 27/268 |
+| css_css-align | testharness | 6/21 | 28.6% | 123/268 |
 | css_css-animations | testharness | 8/19 | 42.1% | 33/63 |
 | css_css-backgrounds | testharness | 9/36 | 25.0% | 85/306 |
 | css_css-backgrounds-3_dev_basic | testharness | 0/3 | 0.0% | 2/17 |
-| css_css-box | testharness | 16/29 | 55.2% | 127/223 |
+| css_css-box | testharness | 16/29 | 55.2% | 146/223 |
 | css_css-cascade | testharness | 3/9 | 33.3% | 14/27 |
 | css_css-color-3_dev_basic | testharness | 0/1 | 0.0% | 0/1 |
 | css_css-color-4_dev_basic | testharness | 19/24 | 79.2% | 868/874 |
@@ -174,24 +201,24 @@ order after these; they do not depend on the order above.
 | css_css-masking | testharness | 5/11 | 45.5% | 83/122 |
 | css_css-nesting | testharness | 5/6 | 83.3% | 7/8 |
 | css_css-overflow | testharness | 8/24 | 33.3% | 31/66 |
-| css_css-position | testharness | 23/60 | 38.3% | 63/169 |
+| css_css-position | testharness | 25/60 | 41.7% | 69/169 |
 | css_css-pseudo | testharness | 2/2 | 100.0% | 2/2 |
 | css_css-sizing | testharness | 11/30 | 36.7% | 58/114 |
 | css_css-syntax | testharness | 3/11 | 27.3% | 39/57 |
-| css_css-tables | testharness | 16/32 | 50.0% | 31/98 |
-| css_css-text | testharness | 44/122 | 36.1% | 248/367 |
+| css_css-tables | testharness | 16/32 | 50.0% | 31/72 |
+| css_css-text | testharness | 44/122 | 36.1% | 246/367 |
 | css_css-text-decor | testharness | 2/6 | 33.3% | 17/33 |
 | css_css-transforms | testharness | 1/15 | 6.7% | 7/72 |
 | css_css-transforms-1_dev_basic | testharness | 0/3 | 0.0% | 0/3 |
 | css_css-transitions | testharness | 4/21 | 19.0% | 12/86 |
 | css_css-ui | testharness | 18/32 | 56.2% | 41/101 |
-| css_css-values | testharness | 11/32 | 34.4% | 528/852 |
+| css_css-values | testharness | 12/32 | 37.5% | 567/852 |
 | css_css-variables | testharness | 6/16 | 37.5% | 27/56 |
 | css_css-variables-1_dev_basic | testharness | 2/4 | 50.0% | 5/14 |
 | css_css-will-change | testharness | 0/2 | 0.0% | 0/3 |
 | css_css-writing-modes | testharness | 2/6 | 33.3% | 9/15 |
 | css_css21_dev_basic | testharness | 20/37 | 54.1% | 20/49 |
-| css_cssom | testharness | 17/54 | 31.5% | 80/153 |
+| css_cssom | testharness | 17/54 | 31.5% | 81/153 |
 | css_cssom-view | testharness | 11/41 | 26.8% | 206/296 |
 | css_cssom-view-1_dev_basic | testharness | 7/16 | 43.8% | 89/104 |
 | css_cssom_basic | testharness | 0/3 | 0.0% | 0/4 |
@@ -202,16 +229,17 @@ order after these; they do not depend on the order above.
 | css_selectors-4_dev_basic | testharness | 21/27 | 77.8% | 85/107 |
 | css_shadow_basic | testharness | 14/22 | 63.6% | 15/29 |
 | custom-elements | testharness | 5/24 | 20.8% | 34/129 |
-| dom_abort | testharness | 0/5 | 0.0% | 5/19 |
+| dom_abort | testharness | 1/5 | 20.0% | 17/19 |
 | dom_basic | testharness | 77/179 | 43.0% | 1214/1524 |
 | dom_parsing_basic | testharness | 3/9 | 33.3% | 40/100 |
-| fetch_basic | testharness | 0/61 | 0.0% | 75/538 |
-| fileAPI | testharness | 0/6 | 0.0% | 0/11 |
+| encoding_api | testharness | 18/23 | 78.3% | 11749/11847 |
+| fetch_basic | testharness | 22/61 | 36.1% | 482/561 |
+| fileAPI | testharness | 3/6 | 50.0% | 10/11 |
 | frame-ancestors | testharness | 0/11 | 0.0% | 0/12 |
 | fullscreen | testharness | 0/5 | 0.0% | 0/8 |
 | geolocation | testharness | 0/1 | 0.0% | 0/4 |
 | html_allcollection | testharness | 0/2 | 0.0% | 1/43 |
-| html_basic | testharness | 172/568 | 30.3% | 1038/2719 |
+| html_basic | testharness | 176/568 | 31.0% | 1423/2719 |
 | html_details | testharness | 0/8 | 0.0% | 45/74 |
 | html_media_muted | testharness | 0/1 | 0.0% | 0/16 |
 | html_postmessage | testharness | 0/32 | 0.0% | 0/34 |
@@ -225,7 +253,7 @@ order after these; they do not depend on the order above.
 | mixed-content | testharness | 0/7 | 0.0% | – |
 | page_visibility_basic | testharness | 0/3 | 0.0% | 1/13 |
 | permissions | testharness | 0/1 | 0.0% | 0/1 |
-| referrer-policy | testharness | 2/17 | 11.8% | 38/143 |
+| referrer-policy | testharness | 2/17 | 11.8% | 27/143 |
 | selection | testharness | 0/51 | 0.0% | 0/60 |
 | shadow_dom_basic | testharness | 8/32 | 25.0% | 50/216 |
 | streams | testharness | 0/13 | 0.0% | 0/39 |
@@ -268,15 +296,15 @@ order after these; they do not depend on the order above.
 | webstorage | testharness | 4/34 | 11.8% | 30/75 |
 | worker | testharness | 0/128 | 0.0% | 2/136 |
 | x-frame-options | testharness | 0/5 | 0.0% | 0/147 |
-| xhr_basic | testharness | 20/141 | 14.2% | 92/416 |
-| FileAPI | reftest | 0/1 | 0.0% | – |
+| xhr_basic | testharness | 86/141 | 61.0% | 380/428 |
+| FileAPI | reftest | 1/1 | 100.0% | – |
 | content-security-policy | reftest | 1/1 | 100.0% | – |
-| css_CSS2 | reftest | 1344/2936 | 45.8% | – |
+| css_CSS2 | reftest | 1349/2936 | 45.9% | – |
 | css_compositing | reftest | 10/21 | 47.6% | – |
 | css_css-align | reftest | 4/14 | 28.6% | – |
 | css_css-anchor-position | reftest | 6/8 | 75.0% | – |
 | css_css-animations | reftest | 2/6 | 33.3% | – |
-| css_css-backgrounds | reftest | 122/321 | 38.0% | – |
+| css_css-backgrounds | reftest | 123/321 | 38.3% | – |
 | css_css-borders | reftest | 14/23 | 60.9% | – |
 | css_css-box | reftest | 0/2 | 0.0% | – |
 | css_css-break | reftest | 12/34 | 35.3% | – |
@@ -288,7 +316,7 @@ order after these; they do not depend on the order above.
 | css_css-content | reftest | 5/23 | 21.7% | – |
 | css_css-counter-styles | reftest | 10/34 | 29.4% | – |
 | css_css-display | reftest | 69/93 | 74.2% | – |
-| css_css-flexbox | reftest | 274/517 | 53.0% | – |
+| css_css-flexbox | reftest | 276/517 | 53.4% | – |
 | css_css-font-loading | reftest | 2/2 | 100.0% | – |
 | css_css-fonts | reftest | 79/107 | 73.8% | – |
 | css_css-forms | reftest | 1/2 | 50.0% | – |
@@ -305,7 +333,7 @@ order after these; they do not depend on the order above.
 | css_css-multicol | reftest | 56/79 | 70.9% | – |
 | css_css-namespaces | reftest | 3/8 | 37.5% | – |
 | css_css-nesting | reftest | 3/7 | 42.9% | – |
-| css_css-overflow | reftest | 78/137 | 56.9% | – |
+| css_css-overflow | reftest | 79/137 | 57.7% | – |
 | css_css-paint-api | reftest | 0/4 | 0.0% | – |
 | css_css-position | reftest | 32/108 | 29.6% | – |
 | css_css-properties-values-api | reftest | 1/1 | 100.0% | – |
@@ -323,7 +351,7 @@ order after these; they do not depend on the order above.
 | css_css-text-decor | reftest | 57/78 | 73.1% | – |
 | css_css-transforms | reftest | 189/362 | 52.2% | – |
 | css_css-transitions | reftest | 2/3 | 66.7% | – |
-| css_css-ui | reftest | 346/500 | 69.2% | – |
+| css_css-ui | reftest | 347/500 | 69.4% | – |
 | css_css-values | reftest | 35/69 | 50.7% | – |
 | css_css-variables | reftest | 58/86 | 67.4% | – |
 | css_css-view-transitions | reftest | 3/5 | 60.0% | – |
@@ -340,9 +368,9 @@ order after these; they do not depend on the order above.
 | encoding | reftest | 1/1 | 100.0% | – |
 | fetch | reftest | 7/7 | 100.0% | – |
 | focus | reftest | 1/2 | 50.0% | – |
-| html | reftest | 351/471 | 74.5% | – |
+| html | reftest | 355/471 | 75.4% | – |
 | html_semantics_forms_the-input-element | reftest | 15/16 | 93.8% | – |
-| mathml | reftest | 91/99 | 91.9% | – |
+| mathml | reftest | 92/99 | 92.9% | – |
 | resize-observer | reftest | 1/1 | 100.0% | – |
 | scroll-animations | reftest | 0/1 | 0.0% | – |
 | selection | reftest | 2/2 | 100.0% | – |
@@ -368,7 +396,7 @@ order after these; they do not depend on the order above.
 | css_css-font-loading | crashtest | 1/1 | 100.0% | – |
 | css_css-fonts | crashtest | 9/9 | 100.0% | – |
 | css_css-gaps | crashtest | 16/16 | 100.0% | – |
-| css_css-grid | crashtest | 28/28 | 100.0% | – |
+| css_css-grid | crashtest | 27/28 | 96.4% | – |
 | css_css-highlight-api | crashtest | 4/4 | 100.0% | – |
 | css_css-images | crashtest | 6/6 | 100.0% | – |
 | css_css-inline | crashtest | 7/7 | 100.0% | – |
@@ -436,7 +464,7 @@ order after these; they do not depend on the order above.
 | webaudio_oscillatornode | crashtest | 1/1 | 100.0% | – |
 | webgl | crashtest | 1/1 | 100.0% | – |
 | xml | crashtest | 7/7 | 100.0% | – |
-| **total** | testharness | 798/3879 | 20.6% | 6820/15700 |
-| **total** | reftest | 4668/8951 | 52.2% | – |
-| **total** | crashtest | 1417/1436 | 98.7% | – |
-| **total** | all | 6883/14266 | 48.2% | 6820/15700 |
+| **total** | testharness | 924/3902 | 23.7% | 20012/27556 |
+| **total** | reftest | 4684/8951 | 52.3% | – |
+| **total** | crashtest | 1416/1436 | 98.6% | – |
+| **total** | all | 7024/14289 | 49.2% | 20012/27556 |
