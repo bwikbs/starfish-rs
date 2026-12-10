@@ -9,6 +9,7 @@ mod font;
 mod frames; // E99-M1
 mod image_store;
 mod raster;
+mod select; // E101-M5
 mod shape;
 mod smil; // E100-M3
 mod svg_filter; // E100-M1
@@ -28,6 +29,7 @@ use starfish_style::{
 pub use display::PaintCmd;
 pub use font::{FontDb, FontMeasurer, GlyphBitmap};
 pub use image_store::{DecodedImage, ImageStore};
+pub use select::SelectOption; // E101-M5
 pub use shape::ShapedGlyph;
 pub use starfish_dom::{DocSelection, Interaction, NodeId, Position};
 pub use starfish_js::HostRequest;

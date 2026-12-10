@@ -12,6 +12,12 @@ use starfish_paint::{
     CaretMove, HostRequest, Interaction, NodeId, PageInfo, Pixmap, Rect, Submission, Url,
 };
 
+// E101-M5: the `<select>` popup and the composition events.
+#[path = "popup.rs"]
+pub mod popup;
+pub use popup::Composition;
+use starfish_paint::SelectOption;
+
 /// Pixels scrolled per arrow-key press / wheel notch.
 const LINE: f32 = 40.0;
 
@@ -300,6 +306,22 @@ pub trait Doc {
     fn navigate_frame(&mut self, _node: NodeId, _to: &Submission) -> bool {
         false
     }
+    // E101-M5: the `<select>` popup.
+    /// The rows of the popup of `node`; `None` unless it is an enabled
+    /// drop-down `<select>`.
+    fn select_options(&self, _node: NodeId) -> Option<Vec<SelectOption>> {
+        None
+    }
+    /// The user picked row `row` of `select_options(node)`. Returns whether
+    /// the selected option changed.
+    fn choose_option(&mut self, _node: NodeId, _row: usize) -> bool {
+        false
+    }
+    /// The popup `rows` painted `width` wide (`popup::render_list`); `None`:
+    /// the popup shows them without text.
+    fn option_list(&self, _rows: &[SelectOption], _width: f32) -> Option<Pixmap> {
+        None
+    }
 }
 
 /// A key the shell reacts to. `Enter` is also the numpad Enter.
@@ -319,6 +341,9 @@ pub enum Key {
     Home,
     End,
     F5,
+    /// E101-M5: closes an open popup (the platform closes the window
+    /// otherwise, see `Shell::popup_open`).
+    Escape,
 }
 
 /// One frame of user input, as the platform reports it.
@@ -343,6 +368,8 @@ pub struct Input {
     pub text: String,
     /// Seconds since the previous frame.
     pub dt: f32,
+    /// E101-M5: what the input method did this frame, if anything.
+    pub composition: Option<Composition>,
 }
 
 /// What the platform should show.
@@ -439,6 +466,10 @@ pub struct Shell<D, L> {
     caret: Option<Rect>,
     caret_time: f32,
     buf: Vec<u32>,
+    /// E101-M5: the open `<select>` popup.
+    popup: Option<popup::Popup>,
+    /// E101-M5: the element being composed in and its pre-edit text.
+    preedit: Option<(NodeId, String)>,
 }
 
 impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
@@ -479,6 +510,8 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             caret: None,
             caret_time: 0.0,
             buf: Vec::new(),
+            popup: None,   // E101-M5
+            preedit: None, // E101-M5
         })
     }
 
@@ -524,6 +557,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             self.state = Interaction::default();
             self.applied = self.state;
             self.ring = None;
+            (self.popup, self.preedit) = (None, None); // E101-M5
         }
         // shortcut: going back / forward inside a document scrolls to the
         // entry's fragment (the top without one), not to where the entry was
@@ -580,6 +614,9 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
     /// Apply one frame of input and paint the window.
     pub fn frame(&mut self, input: &Input) -> Output<'_> {
         let (w, h) = input.size;
+        // E101-M5: an open `<select>` popup takes the frame's input.
+        let (masked, picked) = self.popup_input(input);
+        let input = masked.as_ref().unwrap_or(input);
         let pressed = |k| input.keys.contains(&k);
         self.elapsed += input.dt;
         // shortcut: at most 1s of script time per frame, so a stalled or
@@ -616,6 +653,8 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             _ => None,
         };
         let mut mutated = false;
+        // E101-M5: a pick in the popup.
+        mutated |= picked;
         // Pointer motion events, before the frame's button events (E82-M4).
         // shortcut: `mouseleave` / `mouseenter` fire at the old / new element
         // only: ancestors that are left / entered get none, and moving between
@@ -762,6 +801,9 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             }
             .map(|u| (u, None))
         };
+        if let Some(n) = pointer_click.filter(|_| !prevented) {
+            self.open_popup(n); // E101-M5
+        }
         // E99-M5: a link or form inside a frame navigates that frame.
         let target = target.filter(|(url, idx)| {
             let to = Submission {
@@ -848,6 +890,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 mutated |= self.doc.event_with(f, "keyup", &init).1;
             }
         }
+        mutated |= self.compose(input); // E101-M5
         let sub = entered.and_then(|f| submit(&mut self.doc, f, &mut mutated));
         // E99-M5: in a frame's text input, the frame's form.
         let sub = sub.filter(|s| !entered.is_some_and(|f| self.framed(f, s, &mut mutated)));
@@ -1063,6 +1106,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 }
             }
         }
+        self.draw_popup(w, h); // E101-M5
         Output {
             frame: &self.buf,
             title,

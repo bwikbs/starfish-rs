@@ -1241,3 +1241,287 @@ mod e99_tests {
         });
     }
 }
+
+mod e101_m5_tests {
+    use super::*;
+
+    /// A drop-down at the top left; its `input` / `change` events and the
+    /// clicks on `#d` are logged in the document title.
+    // note: `select.value` / `selectedIndex` do not exist on the script side
+    // yet, so the handlers read the `selected` attribute a pick moves.
+    const PAGE: &str = "<title>log</title><body style='margin:0'>\
+        <select id=s style='display:block;margin:0'><option>apple<option disabled>avocado\
+        <option>banana<option>cherry</select>\
+        <div id=d style='margin-top:150px;height:40px'></div><div style='height:1000px'></div>\
+        <script>var s = document.getElementById('s');\
+        function log(t) { document.title += ' ' + t; }\
+        ['input', 'change'].forEach(function (t) {\
+          s.addEventListener(t, function (e) {\
+            log(e.type + ':' + s.querySelector('[selected]').textContent); }); });\
+        document.getElementById('d').onclick = function () { log('click'); };\
+        </script>";
+
+    fn log(shell: &TestShell) -> &str {
+        shell.info.title.as_deref().unwrap_or("")
+    }
+
+    /// The index of the selected row of `#s`.
+    fn selected(shell: &TestShell) -> usize {
+        let rows = shell.doc.page.select_options(node(shell, "s")).unwrap();
+        rows.iter().position(|o| o.selected).unwrap()
+    }
+
+    /// The window-space middle of popup row `i` (the popup is below `#s`).
+    fn row(shell: &TestShell, i: usize) -> (f32, f32) {
+        let r = rect(shell, "s");
+        (r.x + r.width / 2.0, r.y + r.height + 11.0 + 20.0 * i as f32)
+    }
+
+    fn opened() -> TestShell {
+        let (mut shell, _) = open(&[("a.html", PAGE)], "a.html");
+        let at = center(&shell, "s");
+        click(&mut shell, at);
+        assert!(shell.popup_open());
+        shell
+    }
+
+    #[test]
+    fn a_click_in_the_popup_picks_and_fires_input_then_change_once() {
+        let mut shell = opened();
+        assert_eq!(selected(&shell), 0);
+        // A disabled option is not picked; the popup stays.
+        let at = row(&shell, 1);
+        click(&mut shell, at);
+        assert!(shell.popup_open());
+        // The pointer moves the highlight (not onto a disabled option).
+        let (x, y) = row(&shell, 3);
+        mouse(&mut shell, x, y, false);
+        assert_eq!(shell.popup.as_ref().unwrap().at, 3);
+        mouse(&mut shell, x, y - 40.0, false);
+        assert_eq!(shell.popup.as_ref().unwrap().at, 3);
+        let at = row(&shell, 2);
+        click(&mut shell, at);
+        assert!(!shell.popup_open());
+        assert_eq!(selected(&shell), 2);
+        assert_eq!(log(&shell), "log input:banana change:banana");
+        // Picking the selected option again changes nothing.
+        let at = center(&shell, "s");
+        click(&mut shell, at);
+        let at = row(&shell, 2);
+        click(&mut shell, at);
+        assert!(!shell.popup_open());
+        assert_eq!(log(&shell), "log input:banana change:banana");
+    }
+
+    #[test]
+    fn escape_or_a_click_outside_closes_without_a_change() {
+        let mut shell = opened();
+        key(&mut shell, Key::Down);
+        key(&mut shell, Key::Escape);
+        assert!(!shell.popup_open());
+        assert_eq!((selected(&shell), log(&shell)), (0, "log"));
+        // The click that closes the popup is not the page's; the next is.
+        let (s, d) = (center(&shell, "s"), center(&shell, "d"));
+        click(&mut shell, s);
+        assert!(shell.popup_open());
+        click(&mut shell, d);
+        assert!(!shell.popup_open());
+        assert_eq!((selected(&shell), log(&shell)), (0, "log"));
+        click(&mut shell, d);
+        assert_eq!(log(&shell), "log click");
+    }
+
+    #[test]
+    fn keys_open_move_and_pick_and_the_page_gets_none() {
+        let (mut shell, _) = open(&[("a.html", PAGE)], "a.html");
+        key(&mut shell, Key::Tab);
+        assert_eq!(shell.state.focus, Some(node(&shell, "s")));
+        type_text(&mut shell, " ");
+        assert!(shell.popup_open());
+        let at = |shell: &TestShell| shell.popup.as_ref().unwrap().at;
+        // Down skips the disabled option; End / Home; type-ahead.
+        key(&mut shell, Key::Down);
+        assert_eq!(at(&shell), 2);
+        key(&mut shell, Key::End);
+        assert_eq!(at(&shell), 3);
+        key(&mut shell, Key::Home);
+        assert_eq!(at(&shell), 0);
+        key(&mut shell, Key::Up);
+        assert_eq!(at(&shell), 0);
+        type_text(&mut shell, "c");
+        assert_eq!(at(&shell), 3);
+        // A second letter in time narrows ("ch"); after a pause a letter
+        // starts anew.
+        type_text(&mut shell, "h");
+        assert_eq!(at(&shell), 3);
+        wait(&mut shell, 1.5);
+        type_text(&mut shell, "b");
+        assert_eq!(at(&shell), 2);
+        // The wheel is the popup's too: the page did not scroll.
+        let wheel = Input {
+            wheel_y: -30.0,
+            mouse: Some((300.0, 200.0)),
+            ..input()
+        };
+        step(&mut shell, wheel);
+        assert_eq!(shell.scroll, 0.0);
+        key(&mut shell, Key::Enter);
+        assert!(!shell.popup_open());
+        assert_eq!(selected(&shell), 2);
+        assert_eq!(log(&shell), "log input:banana change:banana");
+        // Alt+Down and Enter open as well.
+        alt_key(&mut shell, Key::Down);
+        assert!(shell.popup_open());
+        key(&mut shell, Key::Down);
+        key(&mut shell, Key::Enter);
+        assert_eq!(selected(&shell), 3);
+        key(&mut shell, Key::Enter);
+        assert!(shell.popup_open());
+        assert_eq!(shell.scroll, 0.0);
+    }
+
+    #[test]
+    fn the_popup_is_drawn_over_the_page_until_it_closes() {
+        let mut shell = opened();
+        let frame = idle(&mut shell);
+        let r = rect(&shell, "s");
+        let (x, y) = (r.x as usize, (r.y + r.height).ceil() as usize);
+        let px = |frame: &[u32], x: usize, y: usize| frame[y * W + x];
+        // Its border; the selected row is highlighted, the others are not.
+        assert_eq!(px(&frame, x, y), 0x0076_7676);
+        let right = x + r.width.ceil() as usize - 3;
+        assert_eq!(px(&frame, right, y + 10), 0x0098_CBFE);
+        assert_eq!(px(&frame, right, y + 30), 0x00FF_FFFF);
+        // The labels are written in the rows.
+        let inked = |row: usize| {
+            let ys = y + 1 + 20 * row..y + 21 + 20 * row;
+            let dark = |&(px_x, px_y): &(usize, usize)| px(&frame, px_x, px_y) >> 16 < 0x60;
+            ys.flat_map(|py| (x + 1..x + 40).map(move |px| (px, py)))
+                .filter(dark)
+                .count()
+        };
+        assert!(inked(0) > 10 && inked(2) > 10, "{} {}", inked(0), inked(2));
+        // Four rows, then the page again.
+        assert_eq!(px(&frame, x, y + 81), 0x0076_7676);
+        assert_eq!(px(&frame, x, y + 82), 0x00FF_FFFF);
+        let frame = key(&mut shell, Key::Escape);
+        assert_eq!(px(&frame, x, y), 0x00FF_FFFF);
+    }
+
+    #[test]
+    fn a_long_list_scrolls_and_opens_above_when_there_is_more_room() {
+        let options: String = (0..30).map(|i| format!("<option>o{i}")).collect();
+        let page = format!(
+            "<body style='margin:0'><select id=s style='display:block;margin-top:200px'>\
+             {options}</select>"
+        );
+        let (mut shell, _) = open(&[("a.html", &page)], "a.html");
+        let at = center(&shell, "s");
+        click(&mut shell, at);
+        // 200px above the control: 9 rows of the 30, ending at its top.
+        let state = |shell: &TestShell| {
+            let p = shell.popup.as_ref().unwrap();
+            (p.at, p.top)
+        };
+        key(&mut shell, Key::End);
+        assert_eq!(state(&shell), (29, 21));
+        key(&mut shell, Key::Up);
+        assert_eq!(state(&shell), (28, 21));
+        key(&mut shell, Key::Home);
+        assert_eq!(state(&shell), (0, 0));
+        // Three wheel notches down, then a click on the last row shown.
+        let wheel = Input {
+            wheel_y: -30.0,
+            ..input()
+        };
+        let frame = step(&mut shell, wheel);
+        assert_eq!(state(&shell), (0, 3));
+        assert_eq!(frame[18 * W], 0x0076_7676); // the popup's top border
+        click(&mut shell, (20.0, 190.0));
+        assert!(!shell.popup_open());
+        let rows = shell.doc.page.select_options(node(&shell, "s")).unwrap();
+        assert_eq!(rows.iter().position(|o| o.selected), Some(11));
+    }
+
+    #[test]
+    fn list_boxes_and_disabled_controls_open_nothing_and_a_removed_one_closes() {
+        let page = "<body style='margin:0'><select id=l size=2 style='display:block'><option>a\
+            <option>b</select><select id=o disabled style='display:block'><option>a</select>\
+            <select id=s style='display:block'><option>a<option>b</select>\
+            <script>var s = document.getElementById('s');\
+            s.onchange = function () { setTimeout(function () { s.remove(); }, 500); };</script>";
+        let (mut shell, _) = open(&[("a.html", page)], "a.html");
+        for id in ["l", "o"] {
+            let at = center(&shell, id);
+            click(&mut shell, at);
+            assert!(!shell.popup_open(), "{id}");
+        }
+        // Picking "b" starts the timer; the popup opened next loses its
+        // control.
+        let at = center(&shell, "s");
+        click(&mut shell, at);
+        key(&mut shell, Key::Down);
+        key(&mut shell, Key::Enter);
+        click(&mut shell, at);
+        assert!(shell.popup_open());
+        wait(&mut shell, 0.6);
+        idle(&mut shell);
+        assert!(!shell.popup_open());
+    }
+
+    #[test]
+    fn composition_events_come_in_order_around_the_pre_edit_text() {
+        let page = "<title>log</title><body style='margin:0'>\
+            <input id=i style='display:block'><script>var i = document.getElementById('i');\
+            ['compositionstart', 'compositionupdate', 'compositionend'].forEach(function (t) {\
+              i.addEventListener(t, function (e) {\
+                document.title += ' ' + e.type.slice(11)\
+                  + (e instanceof CompositionEvent ? ':' : '?') + e.data; }); });\
+            ['beforeinput', 'input'].forEach(function (t) {\
+              i.addEventListener(t, function (e) {\
+                if (e.inputType != 'insertCompositionText') return;\
+                document.title += ' ' + e.type + ':' + e.data\
+                  + (e.isComposing === true ? '*' : '') + '=' + i.value; }); });</script>";
+        let (mut shell, _) = open(&[("a.html", page)], "a.html");
+        let mut seen = 3;
+        // What a composition step adds to the log.
+        let mut next = |shell: &mut TestShell, c: Composition| {
+            let composition = Some(c);
+            let step_in = Input {
+                composition,
+                ..input()
+            };
+            step(shell, step_in);
+            let new = log(shell)[seen..].trim().to_string();
+            seen = log(shell).len();
+            new
+        };
+        // Nothing focused: nothing fires.
+        assert_eq!(next(&mut shell, Composition::Start), "");
+        let at = center(&shell, "i");
+        click(&mut shell, at);
+        type_text(&mut shell, "a");
+        assert_eq!(next(&mut shell, Composition::Start), "start:");
+        assert_eq!(
+            next(&mut shell, Composition::Update("ㅎ".into())),
+            "update:ㅎ beforeinput:ㅎ*=a input:ㅎ*=aㅎ"
+        );
+        assert_eq!(
+            next(&mut shell, Composition::Update("하".into())),
+            "update:하 beforeinput:하*=aㅎ input:하*=a하"
+        );
+        // Committing other text replaces the pre-edit text first.
+        assert_eq!(
+            next(&mut shell, Composition::End("한".into())),
+            "update:한 beforeinput:한*=a하 input:한*=a한 end:한"
+        );
+        // A commit with no steps before it is a whole composition.
+        assert_eq!(
+            next(&mut shell, Composition::End("글".into())),
+            "start: update:글 beforeinput:글*=a한 input:글*=a한글 end:글"
+        );
+        // Committing the pre-edit text as it stands inserts nothing more.
+        next(&mut shell, Composition::Update("x".into()));
+        assert_eq!(next(&mut shell, Composition::End("x".into())), "end:x");
+    }
+}

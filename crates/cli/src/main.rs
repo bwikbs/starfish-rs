@@ -15,6 +15,7 @@ use std::time::Duration;
 use starfish_net::{
     base_url_from_input, CachingLoader, DataLoader, LoadError, ResourceLoader, RouterLoader,
 };
+use starfish_paint::SelectOption; // E101-M5
 use starfish_paint::{
     CaretMove, HostRequest, Interaction, NodeId, Page, PageInfo, Pixmap, Submission, Url,
 };
@@ -360,6 +361,16 @@ impl shell::Doc for WindowDoc {
     }
     fn navigate_frame(&mut self, node: NodeId, to: &Submission) -> bool {
         self.page.navigate_frame(node, to) // E99-M5
+    }
+    // E101-M5
+    fn select_options(&self, node: NodeId) -> Option<Vec<SelectOption>> {
+        self.page.select_options(node)
+    }
+    fn choose_option(&mut self, node: NodeId, row: usize) -> bool {
+        self.page.choose_option(node, row)
+    }
+    fn option_list(&self, rows: &[SelectOption], width: f32) -> Option<Pixmap> {
+        Some(shell::popup::render_list(rows, width))
     }
 }
 

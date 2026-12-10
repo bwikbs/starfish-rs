@@ -249,6 +249,8 @@ fn host_interface(ty: &str) -> &'static str {
         "keydown" | "keyup" | "keypress" => "KeyboardEvent",
         "focus" | "blur" | "focusin" | "focusout" => "FocusEvent",
         "input" | "beforeinput" => "InputEvent",
+        // E101-M5
+        "compositionstart" | "compositionupdate" | "compositionend" => "CompositionEvent",
         "wheel" => "WheelEvent",
         "submit" => "SubmitEvent",
         _ => "Event",
@@ -639,7 +641,10 @@ pub(crate) fn dispatch_from_host(
     // Fields the interface lacks or derives differently (`pageX` on a
     // scrolled page) become own data properties.
     for (k, v) in props {
-        if ev.get(k.clone(), ctx).ok().as_ref() != Some(&v) {
+        let got = ev.get(k.clone(), ctx).ok();
+        // E101-M5: a flag the interface took from a string (`isComposing:
+        // "true"`) stays the boolean it made of it.
+        if got.as_ref() != Some(&v) && !got.is_some_and(|g| g.is_boolean()) {
             let _ = ev.define_property_or_throw(
                 k,
                 boa_engine::property::PropertyDescriptor::builder()

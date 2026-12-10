@@ -11,7 +11,7 @@ use std::rc::Rc;
 use std::time::Instant;
 
 /// The keys the shell reads, and whether holding one repeats it.
-const KEYS: [(Key, KeyRepeat, shell::Key); 15] = [
+const KEYS: [(Key, KeyRepeat, shell::Key); 16] = [
     (Key::Tab, KeyRepeat::Yes, shell::Key::Tab),
     (Key::Enter, KeyRepeat::No, shell::Key::Enter),
     (Key::NumPadEnter, KeyRepeat::No, shell::Key::Enter),
@@ -28,6 +28,7 @@ const KEYS: [(Key, KeyRepeat, shell::Key); 15] = [
     (Key::Home, KeyRepeat::Yes, shell::Key::Home),
     (Key::End, KeyRepeat::Yes, shell::Key::End),
     (Key::F5, KeyRepeat::No, shell::Key::F5),
+    (Key::Escape, KeyRepeat::No, shell::Key::Escape), // E101-M5
 ];
 
 /// The text typed by the code points minifb reported: control characters
@@ -71,7 +72,11 @@ pub fn run<D: Doc>(
     // When the shell last got a frame.
     let mut last = Instant::now();
 
-    while window.is_open() && !window.is_key_down(Key::Escape) {
+    // E101-M5: Esc closes an open `<select>` popup (the shell gets the key),
+    // else the window.
+    while window.is_open()
+        && !(window.is_key_pressed(Key::Escape, KeyRepeat::No) && !shell.popup_open())
+    {
         let (w, h) = window.get_size();
         if w == 0 || h == 0 {
             window.update();
@@ -100,6 +105,11 @@ pub fn run<D: Doc>(
             // The characters are drained even when nothing takes them.
             text: typed_text(&std::mem::take(&mut *chars.borrow_mut())),
             dt: (now - last).as_secs_f32(),
+            // E101-M5
+            // shortcut: minifb reports committed characters only (they arrive
+            // as `text`), so no composition events fire in this window; fill
+            // this from a platform layer that reports pre-edit text (IME).
+            composition: None,
         };
         last = now;
         let out = shell.frame(&input);
