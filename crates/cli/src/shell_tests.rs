@@ -1676,3 +1676,158 @@ mod e101_m3_tests {
         assert_eq!(log(&mut shell, seen), "paste@body[x]=");
     }
 }
+
+/// E101-M2: selecting document text with the pointer.
+#[cfg(test)]
+mod e101_m2_tests {
+    use super::*;
+
+    const HIGHLIGHT: u32 = 0x00B4_D5FE;
+    const STYLE: &str = "<style>body { margin: 0; font: 16px/20px sans-serif } \
+        p, div { margin: 0 }</style>";
+    const LINES: &str = "<p id='p'>hello big world</p><p>second line</p>";
+
+    fn page(body: &str) -> TestShell {
+        let html = format!("<!doctype html>{STYLE}<body>{body}");
+        open(&[("a.html", &html), ("b.html", "<p>b</p>")], "a.html").0
+    }
+
+    fn selected(shell: &TestShell) -> String {
+        shell.doc.page.selected_text()
+    }
+
+    fn highlighted(frame: &[u32]) -> usize {
+        frame.iter().filter(|&&p| p == HIGHLIGHT).count()
+    }
+
+    /// A press at `at` with Shift held or not, then the release.
+    fn click_with(shell: &mut TestShell, at: (f32, f32), shift: bool) -> Vec<u32> {
+        let mouse = Some(at);
+        let frame = |left_down| Input {
+            mouse,
+            mouse_clamped: mouse,
+            left_down,
+            shift,
+            ..input()
+        };
+        step(shell, frame(true));
+        step(shell, frame(false))
+    }
+
+    #[test]
+    fn a_drag_selects_the_text_it_passes_and_a_click_clears_it() {
+        let mut shell = page(LINES);
+        mouse(&mut shell, 0.0, 5.0, true);
+        assert_eq!(selected(&shell), "");
+        let first = mouse(&mut shell, 399.0, 5.0, true);
+        assert_eq!(selected(&shell), "hello big world");
+        assert!(highlighted(&first) > 1000, "{}", highlighted(&first));
+        // On to the second line, with the pointer leaving the window.
+        let outside = Input {
+            mouse: None,
+            mouse_clamped: Some((399.0, 25.0)),
+            left_down: true,
+            ..input()
+        };
+        let both = step(&mut shell, outside);
+        assert_eq!(selected(&shell), "hello big worldsecond line");
+        assert!(highlighted(&both) > highlighted(&first));
+        // Releasing keeps it, and so does moving with the button up.
+        let released = mouse(&mut shell, 399.0, 25.0, false);
+        mouse(&mut shell, 10.0, 5.0, false);
+        assert_eq!(selected(&shell), "hello big worldsecond line");
+        assert_eq!(highlighted(&released), highlighted(&both));
+        // A drag back over the start: a backward selection.
+        mouse(&mut shell, 399.0, 25.0, true);
+        mouse(&mut shell, 0.0, 5.0, true);
+        mouse(&mut shell, 0.0, 5.0, false);
+        assert_eq!(selected(&shell), "hello big worldsecond line");
+        let sel = shell.doc.page.selection().unwrap();
+        assert_eq!(sel.focus.offset, 0);
+        // A click collapses it.
+        let clicked = click(&mut shell, (10.0, 25.0));
+        assert_eq!(selected(&shell), "");
+        assert_eq!(highlighted(&clicked), 0);
+        let caret = shell.doc.page.selection().unwrap();
+        assert_eq!(caret.anchor, caret.focus);
+    }
+
+    #[test]
+    fn double_click_selects_a_word_triple_the_block_shift_click_extends() {
+        let mut shell = page(LINES);
+        click(&mut shell, (55.0, 5.0));
+        assert_eq!(selected(&shell), "");
+        click(&mut shell, (55.0, 5.0));
+        assert_eq!(selected(&shell), "big");
+        click(&mut shell, (55.0, 5.0));
+        assert_eq!(selected(&shell), "hello big world");
+        // A press later, or elsewhere, starts over.
+        wait(&mut shell, 1.0);
+        click(&mut shell, (55.0, 5.0));
+        assert_eq!(selected(&shell), "");
+        click(&mut shell, (0.0, 25.0));
+        assert_eq!(selected(&shell), "");
+        // Shift+click extends from the anchor, either way.
+        wait(&mut shell, 1.0);
+        click_with(&mut shell, (399.0, 25.0), true);
+        assert_eq!(selected(&shell), "second line");
+        wait(&mut shell, 1.0);
+        click_with(&mut shell, (0.0, 5.0), true);
+        assert_eq!(selected(&shell), "hello big world");
+    }
+
+    #[test]
+    fn scripts_can_stop_the_selection() {
+        for ty in ["mousedown", "selectstart"] {
+            let script = format!(
+                "<script>document.getElementById('p').addEventListener('{ty}', \
+                 function (e) {{ e.preventDefault() }})</script>"
+            );
+            let mut shell = page(&format!("{LINES}{script}"));
+            mouse(&mut shell, 0.0, 5.0, true);
+            mouse(&mut shell, 399.0, 25.0, true);
+            mouse(&mut shell, 399.0, 25.0, false);
+            assert_eq!(shell.doc.page.selection(), None, "{ty}");
+            // Not from the other paragraph.
+            mouse(&mut shell, 0.0, 25.0, true);
+            mouse(&mut shell, 399.0, 25.0, true);
+            assert_eq!(selected(&shell), "second line", "{ty}");
+        }
+    }
+
+    #[test]
+    fn links_text_controls_and_the_thumb_keep_working() {
+        let body = "<p><a href='b.html'>link text</a> tail</p><input id='i' value='abcdef'>\
+            <p style='height: 2000px'>tall</p>";
+        // A press in a text control places its caret and selects nothing.
+        let mut shell = page(body);
+        mouse(&mut shell, 0.0, 5.0, true);
+        mouse(&mut shell, 399.0, 5.0, true);
+        assert_eq!(selected(&shell), "link text tail");
+        mouse(&mut shell, 399.0, 5.0, false);
+        click(&mut shell, (20.0, 30.0));
+        assert_eq!(shell.doc.page.selection(), None);
+        assert!(shell.info.caret.is_some());
+        // Dragging the scrollbar thumb scrolls and selects nothing.
+        mouse(&mut shell, 397.0, 5.0, true);
+        mouse(&mut shell, 397.0, 100.0, true);
+        mouse(&mut shell, 397.0, 100.0, false);
+        assert!(shell.scroll > 100.0);
+        assert_eq!(shell.doc.page.selection(), None);
+        // A click on a link still follows it.
+        let mut shell = page(body);
+        click(&mut shell, (10.0, 5.0));
+        assert!(shell.history[shell.cur].url.as_str().ends_with("b.html"));
+    }
+
+    #[test]
+    fn a_click_in_editable_content_shows_the_caret() {
+        let mut shell = page("<div contenteditable>edit me</div><p>plain</p>");
+        assert_eq!(shell.info.caret, None);
+        click(&mut shell, (30.0, 5.0));
+        let caret = shell.info.caret.expect("a caret in the editing host");
+        assert!(caret.x > 15.0 && caret.x < 45.0 && caret.y == 0.0, "{caret:?}");
+        click(&mut shell, (30.0, 25.0));
+        assert_eq!(shell.info.caret, None);
+    }
+}

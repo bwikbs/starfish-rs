@@ -6924,6 +6924,7 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
         kerning: style.font_kerning,
         variations: style.font_variations().to_vec(), // E46-M3
     });
+    crate::selection::paint(b, style, lm.ascent, out); // E101-M2: its selected part
 
     // E41-M3: text-emphasis marks — only for real text runs, never markers.
     if b.kind() == BoxKind::TextRun {

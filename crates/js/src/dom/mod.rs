@@ -48,6 +48,7 @@ pub(crate) mod parser; // E52-M3
 mod editing; // E101-M4
 pub(crate) mod range; // E57-M3
 pub(crate) mod script; // E95-M6
+pub(crate) mod selection; // E101-M2
 mod select;
 pub(crate) mod storage;
 mod style;
@@ -206,6 +207,8 @@ pub(crate) struct DomState {
     /// All live `Range`s (E57-M3). Plain boundary data; traced for registry
     /// uniformity (no GC objects are actually held).
     pub ranges: boa_gc::GcRefCell<range::RangeRegistry>, // E57-M3
+    /// E101-M2: the script side of the document's selection.
+    pub selection: boa_gc::GcRefCell<selection::SelectionState>,
 
     /// E58-M3: per-element custom validity messages set via
     /// `setCustomValidity(msg)`, keyed by `NodeId.index()`. A non-empty message
@@ -449,6 +452,7 @@ pub(crate) fn install(
         custom_elements: boa_gc::GcRefCell::new(HashMap::new()), // E33-M3
         walkers: boa_gc::GcRefCell::new(traversal::WalkerRegistry::default()), // E52-M2
         ranges: boa_gc::GcRefCell::new(range::RangeRegistry::default()), // E57-M3
+        selection: Default::default(), // E101-M2
         custom_validity: RefCell::new(HashMap::new()), // E58-M3
         event_errors: RefCell::new(Vec::new()),
         requests: RefCell::new(Vec::new()), // E81-M2
@@ -474,6 +478,9 @@ pub(crate) fn install(
     // E107-M4: interface objects; a shim bug must not take the DOM down.
     if let Err(e) = interfaces::install(ctx, &document) {
         debug_assert!(false, "interfaces shim failed: {e}");
+    }
+    if let Err(e) = selection::install(ctx, &document) {
+        debug_assert!(false, "selection shim failed: {e}"); // E101-M2
     }
     if let Err(e) = blob::install(ctx) {
         debug_assert!(false, "blob shim failed: {e}"); // E98-M4

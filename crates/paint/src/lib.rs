@@ -11,6 +11,7 @@ mod frames; // E99-M1
 mod image_store;
 mod raster;
 mod select; // E101-M5
+mod selection; // E101-M2
 mod shape;
 mod smil; // E100-M3
 mod svg_filter; // E100-M1
@@ -1210,6 +1211,8 @@ pub struct Page<'a> {
     seen: u64,
     /// E99-M5: the names of the child frames' nodes (`frames::Handles`).
     handles: std::cell::RefCell<frames::Handles>,
+    /// E101-M2: the last render's layout, for `position_at` / `position_rect`.
+    geometry: std::cell::RefCell<Option<selection::Geometry>>,
 }
 
 /// E100-M3: the SMIL animations of a frame: the values sampled at its clock
@@ -1440,6 +1443,7 @@ impl<'a> Page<'a> {
             remote: None,
             seen: 0,
             handles: Default::default(),
+            geometry: Default::default(), // E101-M2
         }
     }
 
@@ -1556,7 +1560,12 @@ impl<'a> Page<'a> {
     // shortcut: the top document only — a selection inside an `<iframe>`
     // needs the frame routing of `frames::with`, when frames are selectable.
     pub fn select(&mut self, selection: Option<DocSelection>) -> bool {
-        self.mutate(|d| d.set_selection(selection))
+        let changed = self.mutate(|d| d.set_selection(selection));
+        if changed {
+            // E101-M2: scripts hear of it.
+            self.dispatch_event(self.doc.root(), "selectionchange");
+        }
+        changed
     }
 
     /// E101-M1: the selected text (`Document::selected_text`).
@@ -1567,14 +1576,16 @@ impl<'a> Page<'a> {
     /// E101-M1: the text position nearest the page-space point, from the
     /// last `render`'s layout: a `Text` node and a UTF-16 offset in it.
     /// `None` when no text is laid out (or nothing was rendered yet).
-    pub fn position_at(&self, _page: (f32, f32)) -> Option<Position> {
-        None // E101-M2
+    // E101-M2: also `None` when the document changed since that render
+    // before anything asked for a position (the selection itself may change).
+    pub fn position_at(&self, page: (f32, f32)) -> Option<Position> {
+        selection::position_at(self, page)
     }
 
     /// E101-M1: where a caret at `position` is painted: a thin page-space
     /// rect, from the last `render`'s layout. `None` when it is not rendered.
-    pub fn position_rect(&self, _position: Position) -> Option<Rect> {
-        None // E101-M2
+    pub fn position_rect(&self, position: Position) -> Option<Rect> {
+        selection::position_rect(self, position)
     }
 
     /// The default action of a click on `node` (after its `click` event was
@@ -2371,7 +2382,11 @@ impl<'a> Page<'a> {
             frames::merge(self, focus, &mut info); // E99-M5: the frames' links and caret
         }
 
-        let cmds = build_display_list(&root, &styled, fonts, &images, doc);
+        // E101-M2: the selection's caret and highlight (nothing without one).
+        let mut selected = selection::Painted::of(doc, &root, &styled, author, fonts);
+        info.caret = info.caret.or(selected.caret);
+        let cmds = selected.paint(|| build_display_list(&root, &styled, fonts, &images, doc));
+        self.geometry.replace(Some(selected.keep(root)));
         let rows = rows.unwrap_or(0..height);
         let canvas = self.canvas(doc, &styled); // E99-M2
         let pixmap = rasterize_rows_on(canvas, &cmds, width, height, rows, fonts, &images);

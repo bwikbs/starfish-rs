@@ -5,6 +5,7 @@
 
 mod bench;
 mod clipboard; // E101-M3
+mod select; // E101-M2
 mod shell;
 mod window;
 mod wpt;
@@ -403,6 +404,22 @@ impl shell::Doc for WindowDoc {
         text: &str,
     ) -> (bool, Option<String>, bool) {
         self.page.clipboard_event(node, ty, text)
+    }
+    // E101-M2: the document selection.
+    fn position_at(&self, page: (f32, f32)) -> Option<starfish_paint::Position> {
+        self.page.position_at(page)
+    }
+    fn selection(&self) -> Option<starfish_paint::DocSelection> {
+        self.page.selection()
+    }
+    fn select(&mut self, selection: Option<starfish_paint::DocSelection>) -> bool {
+        self.page.select(selection)
+    }
+    fn word_at(&self, at: starfish_paint::Position) -> Option<starfish_paint::DocSelection> {
+        self.page.word_at(at)
+    }
+    fn block_at(&self, at: starfish_paint::Position) -> Option<starfish_paint::DocSelection> {
+        self.page.block_at(at)
     }
 }
 

@@ -54,6 +54,9 @@ pub enum PseudoElement {
     /// `::slotted(<compound-selector-list>)` (E33-M3): matches a distributed
     /// light child of the shadow host that matches one of the inner compounds.
     Slotted(Vec<Selector>),
+    /// E101-M2: `::selection` — the highlight of selected text. Not cascaded
+    /// per element: the painter reads its rules (`selection_colors`).
+    Selection,
 }
 
 /// A compound selector: all simple selectors applying to the same element,

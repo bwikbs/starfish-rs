@@ -362,6 +362,28 @@ pub trait Doc {
     ) -> (bool, Option<String>, bool) {
         (false, None, false)
     }
+
+    // --- E101-M2: the document selection ---
+    /// The text position nearest a page-space point, in the last render.
+    fn position_at(&self, _page: (f32, f32)) -> Option<starfish_paint::Position> {
+        None
+    }
+    /// The document's selection.
+    fn selection(&self) -> Option<starfish_paint::DocSelection> {
+        None
+    }
+    /// Set the document's selection. Returns whether the document changed.
+    fn select(&mut self, _selection: Option<starfish_paint::DocSelection>) -> bool {
+        false
+    }
+    /// The word around a text position / the contents of its block, as a
+    /// selection.
+    fn word_at(&self, _at: starfish_paint::Position) -> Option<starfish_paint::DocSelection> {
+        None
+    }
+    fn block_at(&self, _at: starfish_paint::Position) -> Option<starfish_paint::DocSelection> {
+        None
+    }
 }
 
 /// A key the shell reacts to. `Enter` is also the numpad Enter.
@@ -521,6 +543,8 @@ pub struct Shell<D, L> {
     /// E101-M3: what Ctrl+C / X / V copy to and paste from (in-memory until
     /// the platform sets the system's).
     pub(crate) clipboard: std::rc::Rc<dyn crate::clipboard::Clipboard>,
+    /// E101-M2: the pointer's part of the document selection.
+    select: crate::select::Select,
 }
 
 impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
@@ -564,6 +588,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             popup: None,   // E101-M5
             preedit: None, // E101-M5
             clipboard: std::rc::Rc::new(crate::clipboard::MemoryClipboard::default()), // E101-M3
+            select: Default::default(), // E101-M2
         })
     }
 
@@ -707,6 +732,8 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         let mut mutated = false;
         // E101-M5: a pick in the popup.
         mutated |= picked;
+        // E101-M2: the text under the pointer, for the selection.
+        let pointed = crate::select::pointed(&self.doc, input, self.scroll);
         // Pointer motion events, before the frame's button events (E82-M4).
         // shortcut: `mouseleave` / `mouseenter` fire at the old / new element
         // only: ancestors that are left / entered get none, and moving between
@@ -748,8 +775,12 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 self.state.focus = over.and_then(|n| self.doc.focusable_ancestor(n));
                 let text = |f: &NodeId| self.doc.text_control(*f).is_some();
                 place = self.state.focus.filter(text);
+                // E101-M2: the press starts a selection in the document's text.
+                let at = pointed.filter(|_| place.is_none());
+                mutated |= self.select.press(&mut self.doc, over, at, input);
             }
         }
+        mutated |= self.select.drag(&mut self.doc, pointed, input); // E101-M2
         let place = place.map(|n| (n, (client.0, client.1 + self.scroll)));
         let up = over.filter(|_| released && !dragged);
         if let Some(n) = up {

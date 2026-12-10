@@ -693,7 +693,7 @@ mod tests {
             "p::first-line",
             // E35-M1: `::marker` is now supported (no longer dropped).
             // E35-M3: `::first-letter` is now supported (no longer dropped).
-            "p::selection",
+            // E101-M2: `::selection` is now supported (no longer dropped).
             "p::unknown",
         ] {
             assert!(

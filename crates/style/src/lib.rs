@@ -15,6 +15,7 @@ mod matching;
 mod media;
 mod properties;
 mod rule_index; // E91-M4
+mod selection; // E101-M2
 mod supports;
 mod ua;
 
@@ -51,6 +52,7 @@ pub use computed::{
     WritingMode, CURSOR_KEYWORDS, USER_SELECT_KEYWORDS, // E107-M5
 };
 pub use matching::matches;
+pub use selection::selection_colors; // E101-M2
 pub use matching::{validity, Validity}; // E58-M3
 pub use properties::declaration_valid; // E107-M7
 pub use media::media_matches;
@@ -210,7 +212,8 @@ impl StyledTree {
             // E35-M3: `::first-letter` pseudo style for a block's first letter.
             PseudoElement::FirstLetter => self.first_letter.get(&id),
             // E33-M3: `::slotted` is not a generated-content pseudo.
-            PseudoElement::Slotted(_) => None,
+            // E101-M2: nor is `::selection`.
+            PseudoElement::Slotted(_) | PseudoElement::Selection => None,
         };
         boxed.map(|b| &**b)
     }
@@ -1116,7 +1119,8 @@ fn style_node(
                 PseudoElement::Marker => tree.marker.insert(node, entry),
                 PseudoElement::Placeholder => tree.placeholder.insert(node, entry),
                 PseudoElement::FirstLetter => tree.first_letter.insert(node, entry),
-                PseudoElement::After | PseudoElement::Slotted(_) => {
+                // E101-M2: `Selection` is not cascaded.
+                PseudoElement::After | PseudoElement::Slotted(_) | PseudoElement::Selection => {
                     unreachable!("::after resolved after the subtree; only B/M/P/F iterated")
                 }
             };

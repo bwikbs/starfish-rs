@@ -12,18 +12,20 @@
 //! `[s,e)`; a cross-container range degrades to operating on the common
 //! ancestor's child slice that fully spans the two boundaries (best effort).
 //!
-//! Mid-text-node offsets are best-effort: when a boundary container is a Text
-//! node, the offset is treated coarsely — offset `0` means "before the text",
-//! any positive offset means "after the text" (the text node is not split).
-//! `toString()` therefore yields whole-text-node payloads, never substrings.
+//! E101-M2: boundary points are real DOM boundary points — in a Text /
+//! Comment node the offset counts UTF-16 code units — for the boundary
+//! setters (validated), the ordering (`compare_points`), `toString()` and
+//! `deleteContents()`; `cloneContents` / `extractContents` still work on whole
+//! child nodes as described above.
 
 use boa_engine::class::{Class, ClassBuilder};
 use boa_engine::{
     Context, Finalize, JsData, JsNativeError, JsResult, JsString, JsValue, Trace,
 };
-use starfish_dom::{NodeId, NodeKind};
+use starfish_dom::{Document, NodeId, NodeKind}; // E101-M2: Document
+use std::cmp::Ordering; // E101-M2
 
-use super::node::text_content;
+use super::interfaces::dom_err; // E101-M2
 use super::{accessor, method, wrap_node, DomState, NodeHandle, SharedDoc};
 
 // --- registry -------------------------------------------------------------
@@ -85,6 +87,17 @@ fn set_end(ctx: &mut Context, id: u32, container: u32, offset: u32) {
 /// Apply a start and/or end update, then normalize so the start is never after
 /// the end (whichever boundary was *set* wins; the other collapses onto it).
 fn update(ctx: &mut Context, id: u32, start: Option<(u32, u32)>, end: Option<(u32, u32)>) {
+    set_points(ctx, id, start, end);
+    super::selection::range_changed(ctx, id); // E101-M2: the selection follows its range
+}
+
+/// E101-M2: `update` without telling the selection (which calls this itself).
+pub(crate) fn set_points(
+    ctx: &mut Context,
+    id: u32,
+    start: Option<(u32, u32)>,
+    end: Option<(u32, u32)>,
+) {
     let shared = match ctx.realm().host_defined().get::<DomState>() {
         Some(s) => s.doc.clone(),
         None => return,
@@ -117,41 +130,85 @@ fn update(ctx: &mut Context, id: u32, start: Option<(u32, u32)>, end: Option<(u3
     }
 }
 
-/// Is boundary point `(ac, ao)` strictly after `(bc, bo)` in document order?
-/// MVP: a full order is only computed for the common cases we exercise; for the
-/// same container it is a plain offset compare; otherwise it falls back to a
-/// document-order position compare of the two containers.
+/// Is boundary point `(ac, ao)` after `(bc, bo)` in tree order — E101-M2: or
+/// in another tree (DOM "set the start or end": the other end follows then)?
 fn boundary_after(shared: &SharedDoc, ac: u32, ao: u32, bc: u32, bo: u32) -> bool {
-    if ac == bc {
-        return ao > bo;
-    }
-    let a = NodeId::from_index(ac);
-    let b = NodeId::from_index(bc);
-    doc_order_after(shared, a, b)
+    let (a, b) = ((NodeId::from_index(ac), ao), (NodeId::from_index(bc), bo));
+    !matches!(
+        compare_points(&shared.borrow(), a, b),
+        Some(Ordering::Less | Ordering::Equal)
+    )
 }
 
-/// Is node `a` after node `b` in document order (pre-order DFS from the root)?
-fn doc_order_after(shared: &SharedDoc, a: NodeId, b: NodeId) -> bool {
-    if a == b {
-        return false;
-    }
-    let doc = shared.borrow();
-    let root = doc.root();
-    let mut order = Vec::new();
-    collect_preorder(&doc, root, &mut order);
-    let pa = order.iter().position(|&n| n == a);
-    let pb = order.iter().position(|&n| n == b);
-    match (pa, pb) {
-        (Some(pa), Some(pb)) => pa > pb,
-        _ => false,
+/// E101-M2: the position of boundary point `a` relative to `b` (DOM §5.2);
+/// `None` when their nodes are in different trees.
+pub(crate) fn compare_points(
+    doc: &Document,
+    a: (NodeId, u32),
+    b: (NodeId, u32),
+) -> Option<Ordering> {
+    // (root, child indices from the root down to the node, then the offset):
+    // boundary points order like these paths, a prefix first.
+    let path = |(node, offset): (NodeId, u32)| {
+        let (mut path, mut cur) = (vec![offset], node);
+        while let Some(parent) = doc.parent(cur) {
+            let index = doc.children(parent).iter().position(|&c| c == cur);
+            path.push(index.unwrap_or(0) as u32);
+            cur = parent;
+        }
+        path.reverse();
+        (cur, path)
+    };
+    let ((root_a, path_a), (root_b, path_b)) = (path(a), path(b));
+    (root_a == root_b).then(|| path_a.cmp(&path_b))
+}
+
+/// E101-M2: the length of a node (DOM §4.2): code units of a Text / Comment,
+/// 0 for a doctype, else the number of children.
+pub(crate) fn node_length(doc: &Document, n: NodeId) -> u32 {
+    match doc.kind(n) {
+        NodeKind::Text(t) | NodeKind::Comment(t) => t.encode_utf16().count() as u32,
+        NodeKind::Doctype(_) => 0,
+        _ => doc.children(n).len() as u32,
     }
 }
 
-fn collect_preorder(doc: &starfish_dom::Document, id: NodeId, out: &mut Vec<NodeId>) {
-    out.push(id);
-    for c in doc.children(id) {
-        collect_preorder(doc, c, out);
+/// E101-M2: the data of the Text nodes between two boundary points
+/// (`start` ≤ `end`), cut at the points — `Range.toString()`.
+pub(crate) fn text_between(doc: &Document, start: (NodeId, u32), end: (NodeId, u32)) -> String {
+    let mut root = start.0;
+    while let Some(p) = doc.parent(root) {
+        root = p;
     }
+    let after = |p, q| compare_points(doc, p, q) == Some(Ordering::Greater);
+    let (mut out, mut stack) = (String::new(), vec![root]);
+    while let Some(n) = stack.pop() {
+        stack.extend(doc.children(n).into_iter().rev());
+        let NodeKind::Text(data) = doc.kind(n) else {
+            continue;
+        };
+        let units: Vec<u16> = data.encode_utf16().collect();
+        let len = units.len() as u32;
+        let from = if n == start.0 { start.1.min(len) } else { 0 };
+        let to = if n == end.0 { end.1.min(len) } else { len };
+        let outside =
+            (n != start.0 && after(start, (n, 0))) || (n != end.0 && after((n, len), end));
+        if !outside && from < to {
+            out.push_str(&String::from_utf16_lossy(&units[from as usize..to as usize]));
+        }
+    }
+    out
+}
+
+/// E101-M2: a `Range` object's id and boundary points (start, end).
+pub(crate) fn points_of(
+    range: &JsValue,
+    ctx: &mut Context,
+) -> Option<(u32, (NodeId, u32), (NodeId, u32))> {
+    let id = range_id(range).ok()?;
+    let s = snap(ctx, id)?;
+    let node = NodeId::from_index;
+    Some((id, (node(s.start_container), s.start_offset), (node(s.end_container), s.end_offset)))
 }
 
 // --- arena helpers --------------------------------------------------------
@@ -206,10 +263,9 @@ impl Class for Range {
     const NAME: &'static str = "Range";
     const LENGTH: usize = 0;
 
-    fn data_constructor(_t: &JsValue, _a: &[JsValue], _c: &mut Context) -> JsResult<Self> {
-        Err(JsNativeError::typ()
-            .with_message("Illegal constructor")
-            .into())
+    // E101-M2: `new Range()` — collapsed at (document, 0).
+    fn data_constructor(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<Self> {
+        Ok(Range { id: register(ctx)? })
     }
 
     fn init(class: &mut ClassBuilder<'_>) -> JsResult<()> {
@@ -232,6 +288,7 @@ impl Class for Range {
         method(class, "extractContents", 0, r_extract_contents);
         method(class, "deleteContents", 0, r_delete_contents);
         method(class, "toString", 0, r_to_string);
+        method(class, "cloneRange", 0, r_clone_range); // E101-M2
         Ok(())
     }
 }
@@ -296,18 +353,35 @@ fn arg_node(ctx: &mut Context, args: &[JsValue]) -> JsResult<NodeHandle> {
     crate::frames::own(ctx, node) // E99-M3: not a node of another frame's document
 }
 
-fn r_set_start(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let id = range_id(this)?;
+/// E101-M2: the (node, offset) arguments of `setStart` / `setEnd`, validated
+/// (DOM "set the start or end").
+fn arg_point(ctx: &mut Context, args: &[JsValue]) -> JsResult<(u32, u32)> {
     let node = arg_node(ctx, args)?;
     let offset = args.get(1).map(|v| v.to_u32(ctx)).transpose()?.unwrap_or(0);
-    set_start(ctx, id, node.id.index(), offset);
+    let (doctype, len) = {
+        let doc = node.shared.borrow();
+        (matches!(doc.kind(node.id), NodeKind::Doctype(_)), node_length(&doc, node.id))
+    };
+    if doctype {
+        return Err(dom_err(ctx, "InvalidNodeTypeError", "The node is a doctype."));
+    }
+    if offset > len {
+        let message = "The offset is greater than the node's length.";
+        return Err(dom_err(ctx, "IndexSizeError", message));
+    }
+    Ok((node.id.index(), offset))
+}
+
+fn r_set_start(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let id = range_id(this)?;
+    let (node, offset) = arg_point(ctx, args)?;
+    set_start(ctx, id, node, offset);
     Ok(JsValue::undefined())
 }
 fn r_set_end(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let id = range_id(this)?;
-    let node = arg_node(ctx, args)?;
-    let offset = args.get(1).map(|v| v.to_u32(ctx)).transpose()?.unwrap_or(0);
-    set_end(ctx, id, node.id.index(), offset);
+    let (node, offset) = arg_point(ctx, args)?;
+    set_end(ctx, id, node, offset);
     Ok(JsValue::undefined())
 }
 
@@ -477,78 +551,129 @@ fn r_extract_contents(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsRe
     Ok(wrap_node(holder, ctx)?.into())
 }
 
+// E101-M2: DOM §5.4 "delete contents" — the Text nodes at the ends are cut
+// at the boundary offsets, the nodes wholly inside are removed.
 fn r_delete_contents(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let id = range_id(this)?;
-    let Some(s) = snap(ctx, id) else {
+    let (Some((id, start, end)), Some(shared)) = (points_of(this, ctx), dom_shared(ctx)) else {
         return Ok(JsValue::undefined());
     };
-    let Some(shared) = dom_shared(ctx) else {
+    if start == end {
         return Ok(JsValue::undefined());
+    }
+    // Drop the code units `from..to` of `n`'s data.
+    let cut = |ctx: &mut Context, n: NodeId, from: u32, to: u32| {
+        let data = match shared.borrow().kind(n) {
+            NodeKind::Text(t) | NodeKind::Comment(t) => t.clone(),
+            _ => return,
+        };
+        let mut units: Vec<u16> = data.encode_utf16().collect();
+        let to = (to as usize).min(units.len());
+        units.drain((from as usize).min(to)..to);
+        let h = NodeHandle { shared: shared.clone(), id: n };
+        super::members::write_data(ctx, &h, &String::from_utf16_lossy(&units));
     };
-    let (ca, nodes) = ranged_children(&shared, &s);
-    {
+    // The nodes wholly inside the range whose parent is not, and the point
+    // the range collapses to.
+    let (remove, at) = {
+        let doc = shared.borrow();
+        let inside = |n: NodeId| {
+            compare_points(&doc, (n, 0), start) == Some(Ordering::Greater)
+                && compare_points(&doc, (n, node_length(&doc, n)), end) == Some(Ordering::Less)
+        };
+        let (mut remove, mut stack) = (Vec::new(), vec![common_ancestor(&shared, start.0, end.0)]);
+        while let Some(n) = stack.pop() {
+            match inside(n) {
+                true => remove.push(n),
+                false => stack.extend(doc.children(n).into_iter().rev()),
+            }
+        }
+        let up = |n| std::iter::successors(Some(n), |&n| doc.parent(n));
+        let holds_end = |n| up(end.0).any(|a| a == n);
+        let at = match holds_end(start.0) {
+            true => start,
+            false => up(start.0)
+                .find(|&n| doc.parent(n).is_none_or(holds_end))
+                .and_then(|reference| node_index_in_parent(&shared, reference))
+                .map_or(start, |(p, i)| (p, i + 1)),
+        };
+        (remove, at)
+    };
+    if start.0 == end.0 {
+        cut(ctx, start.0, start.1, end.1);
+    } else {
+        cut(ctx, start.0, start.1, u32::MAX);
+        cut(ctx, end.0, 0, end.1);
+    }
+    for n in remove {
         let mut doc = shared.borrow_mut();
-        for &n in &nodes {
-            let _ = doc.remove_child(ca, n);
+        if let Some(p) = doc.parent(n) {
+            let _ = doc.remove_child(p, n);
         }
     }
+    update(ctx, id, Some((at.0.index(), at.1)), Some((at.0.index(), at.1)));
     Ok(JsValue::undefined())
 }
 
-/// `toString()` — concatenated text of the ranged nodes. For node-boundary
-/// ranges this is the text content of the child nodes in `[start,end)`. Mid-text
-/// offsets are not honored (whole text-node payloads only).
+/// `toString()` — E101-M2: the data of the Text nodes in the range, cut at
+/// the boundary offsets.
 fn r_to_string(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let id = range_id(this)?;
-    let Some(s) = snap(ctx, id) else {
-        return Ok(JsString::from("").into());
+    let text = match (points_of(this, ctx), dom_shared(ctx)) {
+        (Some((_, start, end)), Some(shared)) => text_between(&shared.borrow(), start, end),
+        _ => String::new(),
     };
-    let Some(shared) = dom_shared(ctx) else {
-        return Ok(JsString::from("").into());
-    };
-    // Same Text container: yield its payload (whole-text best effort).
-    if s.start_container == s.end_container {
-        let c = NodeId::from_index(s.start_container);
-        if matches!(shared.borrow().kind(c), NodeKind::Text(_)) {
-            let doc = shared.borrow();
-            return Ok(JsString::from(text_content(&doc, c)).into());
-        }
+    Ok(JsString::from(text).into())
+}
+
+/// E101-M2: `cloneRange()`.
+fn r_clone_range(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    match points_of(this, ctx) {
+        Some((_, start, end)) => Ok(new_range(ctx, start, end)?.into()),
+        None => Ok(JsValue::null()),
     }
-    let (_ca, nodes) = ranged_children(&shared, &s);
-    let doc = shared.borrow();
-    let mut out = String::new();
-    for n in nodes {
-        out.push_str(&text_content(&doc, n));
-    }
-    Ok(JsString::from(out).into())
+}
+
+/// E101-M2: a new `Range` object from `start` to `end`.
+pub(crate) fn new_range(
+    ctx: &mut Context,
+    start: (NodeId, u32),
+    end: (NodeId, u32),
+) -> JsResult<boa_engine::JsObject> {
+    let id = register(ctx)?;
+    let point = |p: (NodeId, u32)| Some((p.0.index(), p.1));
+    set_points(ctx, id, point(start), point(end));
+    Range::from_data(Range { id }, ctx)
 }
 
 // --- factory --------------------------------------------------------------
 
 /// `document.createRange()` — register a collapsed range at `(document, 0)`.
 pub(crate) fn create_range(_this: &JsValue, _args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let id = register(ctx)?;
+    Ok(Range::from_data(Range { id }, ctx)?.into())
+}
+
+/// E101-M2 (was in `create_range`): register a collapsed range at
+/// `(document, 0)`; its id.
+fn register(ctx: &mut Context) -> JsResult<u32> {
     let root = {
         let shared = dom_shared(ctx)
             .ok_or_else(|| JsNativeError::typ().with_message("DOM not initialized"))?;
         let r = shared.borrow().root();
         r.index()
     };
-    let id = {
-        let host = ctx.realm().host_defined();
-        let state = host
-            .get::<DomState>()
-            .ok_or_else(|| JsNativeError::typ().with_message("DOM not initialized"))?;
-        let mut reg = state.ranges.borrow_mut();
-        reg.next_id += 1;
-        let id = reg.next_id;
-        reg.ranges.push(RangeState {
-            id,
-            start_container: root,
-            start_offset: 0,
-            end_container: root,
-            end_offset: 0,
-        });
-        id
-    };
-    Ok(Range::from_data(Range { id }, ctx)?.into())
+    let host = ctx.realm().host_defined();
+    let state = host
+        .get::<DomState>()
+        .ok_or_else(|| JsNativeError::typ().with_message("DOM not initialized"))?;
+    let mut reg = state.ranges.borrow_mut();
+    reg.next_id += 1;
+    let id = reg.next_id;
+    reg.ranges.push(RangeState {
+        id,
+        start_container: root,
+        start_offset: 0,
+        end_container: root,
+        end_offset: 0,
+    });
+    Ok(id)
 }

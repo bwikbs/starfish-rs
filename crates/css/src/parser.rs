@@ -2227,6 +2227,8 @@ fn pseudo_element(name: &str) -> Option<PseudoElement> {
     } else if name.eq_ignore_ascii_case("first-letter") {
         // E35-M3
         Some(PseudoElement::FirstLetter)
+    } else if name.eq_ignore_ascii_case("selection") {
+        Some(PseudoElement::Selection) // E101-M2
     } else if name.eq_ignore_ascii_case("slotted") {
         // E33-M3: bare `::slotted` (no parens) → matches nothing useful.
         Some(PseudoElement::Slotted(Vec::new()))
