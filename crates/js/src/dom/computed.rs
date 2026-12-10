@@ -52,19 +52,44 @@ pub(crate) fn get_computed_style(
             *cache = Some((cur_ver, tree));
         }
     }
-    let computed = {
+    let (computed, keep_auto) = {
         let cache = state.styled_cache.borrow();
         let (_, tree) = cache.as_ref().expect("cache filled above");
-        tree.get(el.id)
+        let computed = tree
+            .get(el.id)
             .cloned()
-            .unwrap_or_else(ComputedStyle::initial)
+            .unwrap_or_else(ComputedStyle::initial);
+        // E107-M6: `min-width/height: auto` resolves to `auto` only on a
+        // generated flex / grid item or a box with an `aspect-ratio`, else 0px.
+        let doc = state.doc.borrow();
+        let parent = doc.parent(el.id).and_then(|p| tree.get(p));
+        let item = parent.is_some_and(|p| {
+            matches!(
+                p.display,
+                Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid
+            )
+        });
+        let mut anc = Some(el.id);
+        let mut rendered = true;
+        while let Some(a) = anc {
+            rendered &= tree.get(a).is_none_or(|s| s.display != Display::None);
+            anc = doc.parent(a);
+        }
+        let keep_auto = rendered && (item || computed.aspect_ratio.is_some());
+        (computed, keep_auto)
     };
     drop(host); // release the host_defined borrow before taking &mut ctx
-    build_computed_style_object(&computed, ctx)
+    build_computed_style_object(&computed, keep_auto, ctx)
 }
 
 /// Resolved value for a kebab-case CSS property name, or `""` for an unlisted one.
-fn property_value(c: &ComputedStyle, name: &str) -> String {
+fn property_value(c: &ComputedStyle, keep_auto: bool, name: &str) -> String {
+    // E107-M6: resolved `min-width` / `min-height`.
+    let min_size = |l: &Length| match l {
+        Length::Auto if keep_auto => "auto".to_string(),
+        Length::Auto => "0px".to_string(),
+        l => fmt_length(l),
+    };
     match name {
         "color" => fmt_rgba(c.color),
         "background-color" => fmt_rgba(c.background_color),
@@ -83,6 +108,9 @@ fn property_value(c: &ComputedStyle, name: &str) -> String {
         "padding-left" => fmt_length(&c.padding_left),
         "text-align" => fmt_text_align(c.text_align).to_string(),
         "opacity" => fmt_num(c.opacity),
+        "min-width" => min_size(&c.min_width),   // E107-M6
+        "min-height" => min_size(&c.min_height), // E107-M6
+        "z-index" => c.z_index.map_or("auto".into(), |z| z.to_string()), // E107-M6
         _ => String::new(),
     }
 }
@@ -106,16 +134,23 @@ const PROPS: &[(&str, &str)] = &[
     ("paddingLeft", "padding-left"),
     ("textAlign", "text-align"),
     ("opacity", "opacity"),
+    ("minWidth", "min-width"),   // E107-M6
+    ("minHeight", "min-height"), // E107-M6
+    ("zIndex", "z-index"),       // E107-M6
 ];
 
 /// Build the read-only `CSSStyleDeclaration`-like snapshot object: a read-only
 /// data property per listed camelCase name (enumerable) and per kebab name
 /// (non-enumerable, for `getPropertyValue` to read off `this`), plus a
 /// `getPropertyValue(name)` method.
-fn build_computed_style_object(c: &ComputedStyle, ctx: &mut Context) -> JsResult<JsValue> {
+fn build_computed_style_object(
+    c: &ComputedStyle,
+    keep_auto: bool,
+    ctx: &mut Context,
+) -> JsResult<JsValue> {
     let mut init = ObjectInitializer::new(ctx);
     for &(camel, kebab) in PROPS {
-        let v = property_value(c, kebab);
+        let v = property_value(c, keep_auto, kebab);
         // Read-only data property: ENUMERABLE only (writable + configurable off).
         init.property(
             js_string!(camel),
@@ -156,12 +191,9 @@ fn get_property_value(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> Js
     }
 }
 
+/// E107-M6: CSSOM colour serialisation (alpha rounded to 2–3 decimals).
 fn fmt_rgba(c: Rgba) -> String {
-    if c.a == 255 {
-        format!("rgb({}, {}, {})", c.r, c.g, c.b)
-    } else {
-        format!("rgba({}, {}, {}, {})", c.r, c.g, c.b, (c.a as f32) / 255.0)
-    }
+    starfish_css::serialize_rgba(c)
 }
 
 fn fmt_length(l: &Length) -> String {

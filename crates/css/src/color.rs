@@ -44,6 +44,11 @@ pub(crate) fn parse_hex(body: &str) -> Option<Rgba> {
 /// `starfish_style` to parse colors inside `linear-gradient(...)` raw args,
 /// whose contents the tokenizer keeps verbatim. Reuses the helpers below.
 pub fn parse_color(token: &str) -> Option<Rgba> {
+    // E107-M6: the CSS Color 4 forms the lenient parsers miss.
+    parse_color_lenient(token).or_else(|| parse_color_strict(token))
+}
+
+fn parse_color_lenient(token: &str) -> Option<Rgba> {
     let t = token.trim();
     if let Some(body) = t.strip_prefix('#') {
         return parse_hex(body);
@@ -288,6 +293,11 @@ static NAMED_COLORS: &[(&str, (u8, u8, u8))] = &[
 /// Parse `rgb()/rgba()` raw argument text into [`Rgba`]. Integer or percent
 /// channels; alpha is a 0..1 float. `None` on anything unexpected.
 pub(crate) fn parse_rgb(raw_args: &str) -> Option<Rgba> {
+    // E107-M6: the strict grammar covers modern `rgb(r g b [/ a])` and the rest.
+    parse_rgb_lenient(raw_args).or_else(|| parse_color_strict(&format!("rgb({raw_args})")))
+}
+
+fn parse_rgb_lenient(raw_args: &str) -> Option<Rgba> {
     let parts: Vec<&str> = raw_args.split(',').map(str::trim).collect();
     if parts.len() != 3 && parts.len() != 4 {
         return None;
@@ -318,6 +328,11 @@ pub(crate) fn parse_rgb(raw_args: &str) -> Option<Rgba> {
 /// the optional `a` is a 0..1 float (same rounding as `parse_rgb`'s alpha).
 /// `None` on anything unexpected (wrong arg count, non-`%` s/l, …).
 pub(crate) fn parse_hsl(raw_args: &str) -> Option<Rgba> {
+    // E107-M6: the strict grammar covers modern `hsl(h s l [/ a])` and the rest.
+    parse_hsl_lenient(raw_args).or_else(|| parse_color_strict(&format!("hsl({raw_args})")))
+}
+
+fn parse_hsl_lenient(raw_args: &str) -> Option<Rgba> {
     let parts: Vec<&str> = raw_args.split(',').map(str::trim).collect();
     if parts.len() != 3 && parts.len() != 4 {
         return None;
@@ -552,6 +567,19 @@ pub(crate) fn modern_space(name: &str) -> Option<ModernSpace> {
 /// [`Rgba`] (E26-M1). Components are space-separated with an optional `/ alpha`.
 /// `None` on the wrong component count or an unparseable token.
 pub(crate) fn parse_modern_color(space: ModernSpace, raw_args: &str) -> Option<Rgba> {
+    // E107-M6: fall back to the strict grammar (`none`, `turn`, `calc()`, …).
+    parse_modern_color_lenient(space, raw_args).or_else(|| {
+        let name = match space {
+            ModernSpace::Oklch => "oklch",
+            ModernSpace::Oklab => "oklab",
+            ModernSpace::Lab => "lab",
+            ModernSpace::Lch => "lch",
+        };
+        parse_color_strict(&format!("{name}({raw_args})"))
+    })
+}
+
+fn parse_modern_color_lenient(space: ModernSpace, raw_args: &str) -> Option<Rgba> {
     let (main, alpha_s) = match raw_args.split_once('/') {
         Some((m, a)) => (m, Some(a)),
         None => (raw_args, None),
@@ -1221,6 +1249,725 @@ fn hsl_to_rgb(h: f32, s: f32, l: f32) -> (u8, u8, u8) {
     (ch(r1), ch(g1), ch(b1))
 }
 
+// --- E107-M6: strict CSS Color 4/5 grammar for the CSSOM -------------------
+//
+// The paint-path parsers above are lenient (they take `rgb(10%, 20, 30%)`), but
+// `el.style.color = …` must drop what a browser drops and serialise what it
+// keeps. This tokenises the value, type-checks every component (number /
+// percentage / angle / `none`; `calc()` / `min()` / `max()` / `clamp()` typed),
+// and resolves absolute colours. It is also the paint fallback for the modern
+// forms the lenient parsers miss (`rgb(1 2 3 / 50%)`, `none`, `turn`, `xyz`).
+
+#[derive(Clone, Debug, PartialEq)]
+enum CTok {
+    Num(f32),
+    Pct(f32),
+    Dim(f32, String),
+    Ident(String),
+    Hash(String),
+    Func(String, Vec<CTok>),
+    Comma,
+    Slash,
+    Delim(char),
+}
+
+fn at(cs: &[char], j: usize) -> char {
+    cs.get(j).copied().unwrap_or('\0')
+}
+
+fn name_start(c: char) -> bool {
+    c.is_ascii_alphabetic() || c == '_' || !c.is_ascii()
+}
+
+fn name_char(c: char) -> bool {
+    name_start(c) || c.is_ascii_digit() || c == '-'
+}
+
+fn starts_number(cs: &[char], j: usize) -> bool {
+    let (c0, c1, c2) = (at(cs, j), at(cs, j + 1), at(cs, j + 2));
+    c0.is_ascii_digit()
+        || (c0 == '.' && c1.is_ascii_digit())
+        || ((c0 == '+' || c0 == '-') && (c1.is_ascii_digit() || (c1 == '.' && c2.is_ascii_digit())))
+}
+
+fn starts_ident(cs: &[char], j: usize) -> bool {
+    let (c0, c1) = (at(cs, j), at(cs, j + 1));
+    name_start(c0) || (c0 == '-' && (name_start(c1) || c1 == '-'))
+}
+
+fn read_name(cs: &[char], i: &mut usize) -> String {
+    let st = *i;
+    while *i < cs.len() && name_char(cs[*i]) {
+        *i += 1;
+    }
+    cs[st..*i].iter().collect::<String>().to_ascii_lowercase()
+}
+
+/// Tokenise a colour value (whitespace and comments dropped; functions and
+/// bare parentheses nest; an unclosed function closes at the end, as in CSS).
+fn ctokens(cs: &[char], i: &mut usize, nested: bool) -> Vec<CTok> {
+    let mut out = Vec::new();
+    while *i < cs.len() {
+        let c = cs[*i];
+        if c.is_whitespace() {
+            *i += 1;
+        } else if c == '/' && at(cs, *i + 1) == '*' {
+            *i += 2;
+            while *i < cs.len() && !(cs[*i] == '*' && at(cs, *i + 1) == '/') {
+                *i += 1;
+            }
+            *i = (*i + 2).min(cs.len());
+        } else if c == ')' {
+            *i += 1;
+            if nested {
+                return out;
+            }
+            out.push(CTok::Delim(')'));
+        } else if starts_number(cs, *i) {
+            let st = *i;
+            let mut j = *i;
+            if matches!(cs[j], '+' | '-') {
+                j += 1;
+            }
+            while at(cs, j).is_ascii_digit() {
+                j += 1;
+            }
+            if at(cs, j) == '.' && at(cs, j + 1).is_ascii_digit() {
+                j += 1;
+                while at(cs, j).is_ascii_digit() {
+                    j += 1;
+                }
+            }
+            if matches!(at(cs, j), 'e' | 'E') {
+                let k = if matches!(at(cs, j + 1), '+' | '-') {
+                    j + 2
+                } else {
+                    j + 1
+                };
+                if at(cs, k).is_ascii_digit() {
+                    j = k;
+                    while at(cs, j).is_ascii_digit() {
+                        j += 1;
+                    }
+                }
+            }
+            let v: f32 = cs[st..j]
+                .iter()
+                .collect::<String>()
+                .parse()
+                .unwrap_or(f32::NAN);
+            *i = j;
+            if at(cs, j) == '%' {
+                *i += 1;
+                out.push(CTok::Pct(v));
+            } else if starts_ident(cs, j) {
+                out.push(CTok::Dim(v, read_name(cs, i)));
+            } else {
+                out.push(CTok::Num(v));
+            }
+        } else if starts_ident(cs, *i) {
+            let name = read_name(cs, i);
+            if at(cs, *i) == '(' {
+                *i += 1;
+                let inner = ctokens(cs, i, true);
+                out.push(CTok::Func(name, inner));
+            } else {
+                out.push(CTok::Ident(name));
+            }
+        } else if c == '#' {
+            *i += 1;
+            let st = *i;
+            while *i < cs.len() && name_char(cs[*i]) {
+                *i += 1;
+            }
+            out.push(CTok::Hash(cs[st..*i].iter().collect()));
+        } else if c == '(' {
+            *i += 1;
+            let inner = ctokens(cs, i, true);
+            out.push(CTok::Func(String::new(), inner));
+        } else {
+            *i += 1;
+            out.push(match c {
+                ',' => CTok::Comma,
+                '/' => CTok::Slash,
+                _ => CTok::Delim(c),
+            });
+        }
+    }
+    out
+}
+
+/// A component's type, for `calc()` checking and per-channel grammar.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Ty {
+    Num,
+    Pct,
+    Angle,
+}
+
+/// A typed component value (angles in degrees); `None` is the `none` keyword.
+type Comp = Option<(Ty, f32)>;
+
+const NP: &[Ty] = &[Ty::Num, Ty::Pct];
+const NA: &[Ty] = &[Ty::Num, Ty::Angle];
+const P: &[Ty] = &[Ty::Pct];
+
+fn angle_deg(v: f32, unit: &str) -> Option<f32> {
+    match unit {
+        "deg" => Some(v),
+        "grad" => Some(v * 0.9),
+        "rad" => Some(v.to_degrees()),
+        "turn" => Some(v * 360.0),
+        _ => None,
+    }
+}
+
+/// Split on top-level commas; `None` on an empty item (`,0`, `0,,0`, `0,`).
+fn split_commas(t: &[CTok]) -> Option<Vec<&[CTok]>> {
+    let items: Vec<&[CTok]> = t.split(|x| *x == CTok::Comma).collect();
+    if items.iter().any(|it| it.is_empty()) {
+        return None;
+    }
+    Some(items)
+}
+
+/// A math expression's `(type, value)`. Channel keywords (`kw`, relative
+/// colours only) are numbers of unknown value (0).
+fn calc_sum(t: &[CTok], kw: &[&str]) -> Option<(Ty, f32)> {
+    // A leading or trailing operator has a missing operand.
+    let is_op = |x: &CTok| matches!(x, CTok::Delim('+' | '-'));
+    if t.first().is_some_and(is_op) || t.last().is_some_and(is_op) {
+        return None;
+    }
+    let mut acc: Option<(Ty, f32)> = None;
+    let mut sign = 1.0;
+    for part in t.split_inclusive(|x| matches!(x, CTok::Delim('+' | '-'))) {
+        let (body, next) = match part.split_last() {
+            Some((CTok::Delim('+'), b)) => (b, 1.0),
+            Some((CTok::Delim('-'), b)) => (b, -1.0),
+            _ => (part, 1.0),
+        };
+        let (ty, v) = calc_product(body, kw)?;
+        acc = match acc {
+            None => Some((ty, sign * v)),
+            Some((t0, a)) if t0 == ty => Some((ty, a + sign * v)),
+            _ => return None,
+        };
+        sign = next;
+    }
+    acc
+}
+
+fn calc_product(t: &[CTok], kw: &[&str]) -> Option<(Ty, f32)> {
+    let mut it = t.iter();
+    let (mut ty, mut v) = calc_unit(it.next()?, kw)?;
+    while let Some(op) = it.next() {
+        let (t2, v2) = calc_unit(it.next()?, kw)?;
+        match op {
+            CTok::Delim('*') if ty == Ty::Num => (ty, v) = (t2, v * v2),
+            CTok::Delim('*') if t2 == Ty::Num => v *= v2,
+            CTok::Slash if t2 == Ty::Num => v /= v2,
+            _ => return None,
+        }
+    }
+    Some((ty, v))
+}
+
+fn calc_unit(t: &CTok, kw: &[&str]) -> Option<(Ty, f32)> {
+    match t {
+        CTok::Num(v) => Some((Ty::Num, *v)),
+        CTok::Pct(v) => Some((Ty::Pct, *v)),
+        CTok::Dim(v, u) => Some((Ty::Angle, angle_deg(*v, u)?)),
+        CTok::Ident(k) if kw.contains(&k.as_str()) => Some((Ty::Num, 0.0)),
+        CTok::Ident(k) => Some((
+            Ty::Num,
+            match k.as_str() {
+                "e" => std::f32::consts::E,
+                "pi" => std::f32::consts::PI,
+                "infinity" => f32::INFINITY,
+                "-infinity" => f32::NEG_INFINITY,
+                "nan" => f32::NAN,
+                _ => return None,
+            },
+        )),
+        CTok::Func(n, inner) if n.is_empty() || n == "calc" => calc_sum(inner, kw),
+        CTok::Func(n, inner) if n == "min" || n == "max" || n == "clamp" => {
+            let args = split_commas(inner)?
+                .into_iter()
+                .map(|a| calc_sum(a, kw))
+                .collect::<Option<Vec<_>>>()?;
+            let ty = args.first()?.0;
+            if args.iter().any(|a| a.0 != ty) || (n == "clamp" && args.len() != 3) {
+                return None;
+            }
+            let vals = args.iter().map(|a| a.1);
+            Some((
+                ty,
+                match n.as_str() {
+                    "min" => vals.fold(f32::INFINITY, f32::min),
+                    "max" => vals.fold(f32::NEG_INFINITY, f32::max),
+                    _ => args[1].1.min(args[2].1).max(args[0].1),
+                },
+            ))
+        }
+        // shortcut: other math functions (round(), abs(), sin(), …) reject the
+        // colour, add them when a page needs one.
+        _ => None,
+    }
+}
+
+/// One colour component of an allowed type, or `none` where `none_ok`.
+fn comp(t: &CTok, kw: &[&str], allow: &[Ty], none_ok: bool) -> Option<Comp> {
+    if let CTok::Ident(k) = t {
+        if k == "none" {
+            return none_ok.then_some(None);
+        }
+        if !kw.contains(&k.as_str()) {
+            return None;
+        }
+    }
+    if matches!(t, CTok::Func(n, _) if n.is_empty()) {
+        return None;
+    }
+    let v = calc_unit(t, kw)?;
+    allow.contains(&v.0).then_some(Some(v))
+}
+
+/// A colour that passed the strict grammar.
+#[derive(Debug, PartialEq)]
+enum Strict {
+    /// `currentcolor`, `transparent`, a named or system colour (lowercase).
+    Keyword(String),
+    Hex(Rgba),
+    /// An absolute colour function: `func` is rgb/hsl/hwb/lab/lch/oklab/oklch
+    /// or `color` (then `space` is its colour space).
+    Abs {
+        func: &'static str,
+        space: String,
+        c: [Comp; 3],
+        alpha: Comp,
+    },
+    /// `color-mix()`, `light-dark()`, relative colours: valid, kept as written.
+    Other,
+}
+
+const COLOR_SPACES: &[&str] = &[
+    "srgb",
+    "srgb-linear",
+    "display-p3",
+    "a98-rgb",
+    "prophoto-rgb",
+    "rec2020",
+    "xyz",
+    "xyz-d50",
+    "xyz-d65",
+];
+
+fn strict_color(t: &CTok) -> Option<Strict> {
+    match t {
+        CTok::Ident(k) => (k == "currentcolor"
+            || k == "transparent"
+            || named(k).is_some()
+            || system_color(k).is_some())
+        .then(|| Strict::Keyword(k.clone())),
+        CTok::Hash(h) => parse_hex(h).map(Strict::Hex),
+        CTok::Func(name, args) => strict_function(name, args),
+        _ => None,
+    }
+}
+
+/// `[main, alpha]` around at most one `/`; the alpha side is one token.
+fn split_slash(t: &[CTok]) -> Option<(&[CTok], Option<&CTok>)> {
+    match t.iter().position(|x| *x == CTok::Slash) {
+        None => Some((t, None)),
+        Some(k) if t.len() == k + 2 => Some((&t[..k], Some(&t[k + 1]))),
+        _ => None,
+    }
+}
+
+/// `from <color>` prefix of a relative colour: `Some(rest)`, or `None` if
+/// there is no `from` (outer `None`: an invalid origin).
+fn strip_from(args: &[CTok]) -> Option<Option<&[CTok]>> {
+    if args.first() != Some(&CTok::Ident("from".into())) {
+        return Some(None);
+    }
+    strict_color(args.get(1)?)?;
+    Some(Some(&args[2..]))
+}
+
+fn strict_function(name: &str, args: &[CTok]) -> Option<Strict> {
+    let func: &'static str = match name {
+        "rgb" | "rgba" => "rgb",
+        "hsl" | "hsla" => "hsl",
+        "hwb" => "hwb",
+        "lab" => "lab",
+        "lch" => "lch",
+        "oklab" => "oklab",
+        "oklch" => "oklch",
+        "color" => return strict_color_fn(args),
+        "color-mix" => return strict_color_mix(args).then_some(Strict::Other),
+        "light-dark" => {
+            let items = split_commas(args)?;
+            let ok = items.len() == 2
+                && items
+                    .iter()
+                    .all(|it| it.len() == 1 && strict_color(&it[0]).is_some());
+            return ok.then_some(Strict::Other);
+        }
+        _ => return None,
+    };
+    let allow: [&[Ty]; 3] = match func {
+        "hsl" | "hwb" => [NA, NP, NP],
+        "lch" | "oklch" => [NP, NP, NA],
+        _ => [NP, NP, NP],
+    };
+    // Legacy comma syntax: rgb()/hsl() only, no `none`, no `/`.
+    if args.contains(&CTok::Comma) {
+        let items = split_commas(args)?;
+        if !matches!(func, "rgb" | "hsl")
+            || !(3..=4).contains(&items.len())
+            || items.iter().any(|it| it.len() != 1)
+        {
+            return None;
+        }
+        let allow: [&[Ty]; 3] = if func == "rgb" { allow } else { [NA, P, P] };
+        let mut c: [Comp; 3] = [None; 3];
+        for k in 0..3 {
+            c[k] = comp(&items[k][0], &[], allow[k], false)?;
+        }
+        // Legacy rgb(): all numbers or all percentages.
+        let ty = |k: usize| c[k].map(|v| v.0);
+        if func == "rgb" && (ty(0) != ty(1) || ty(1) != ty(2)) {
+            return None;
+        }
+        let alpha = match items.get(3) {
+            Some(a) => comp(&a[0], &[], NP, false)?,
+            None => Some((Ty::Num, 1.0)),
+        };
+        return Some(Strict::Abs {
+            func,
+            space: String::new(),
+            c,
+            alpha,
+        });
+    }
+    let rel = strip_from(args)?;
+    let kw: &[&str] = match (rel.is_some(), func) {
+        (false, _) => &[],
+        (true, "rgb") => &["r", "g", "b", "alpha"],
+        (true, "hsl") => &["h", "s", "l", "alpha"],
+        (true, "hwb") => &["h", "w", "b", "alpha"],
+        (true, "lab" | "oklab") => &["l", "a", "b", "alpha"],
+        _ => &["l", "c", "h", "alpha"],
+    };
+    let (main, a) = split_slash(rel.unwrap_or(args))?;
+    if main.len() != 3 {
+        return None;
+    }
+    let mut c: [Comp; 3] = [None; 3];
+    for k in 0..3 {
+        c[k] = comp(&main[k], kw, allow[k], true)?;
+    }
+    let alpha = match a {
+        Some(a) => comp(a, kw, NP, true)?,
+        None => Some((Ty::Num, 1.0)),
+    };
+    if rel.is_some() {
+        return Some(Strict::Other);
+    }
+    Some(Strict::Abs {
+        func,
+        space: String::new(),
+        c,
+        alpha,
+    })
+}
+
+fn strict_color_fn(args: &[CTok]) -> Option<Strict> {
+    let rel = strip_from(args)?;
+    let rest = rel.unwrap_or(args);
+    let space = match rest.first()? {
+        CTok::Ident(s) if COLOR_SPACES.contains(&s.as_str()) => s.clone(),
+        _ => return None,
+    };
+    let kw: &[&str] = match (rel.is_some(), space.starts_with("xyz")) {
+        (false, _) => &[],
+        (true, true) => &["x", "y", "z", "alpha"],
+        (true, false) => &["r", "g", "b", "alpha"],
+    };
+    let (main, a) = split_slash(&rest[1..])?;
+    if main.len() != 3 {
+        return None;
+    }
+    let mut c: [Comp; 3] = [None; 3];
+    for k in 0..3 {
+        c[k] = comp(&main[k], kw, NP, true)?;
+    }
+    let alpha = match a {
+        Some(a) => comp(a, kw, NP, true)?,
+        None => Some((Ty::Num, 1.0)),
+    };
+    if rel.is_some() {
+        return Some(Strict::Other);
+    }
+    Some(Strict::Abs {
+        func: "color",
+        space,
+        c,
+        alpha,
+    })
+}
+
+/// `color-mix([in <space> [<hue-method> hue]]?, <color> && <percentage [0,100]>?, …)`.
+fn strict_color_mix(args: &[CTok]) -> bool {
+    let Some(items) = split_commas(args) else {
+        return false;
+    };
+    let mut colors = &items[..];
+    if items[0].first() == Some(&CTok::Ident("in".into())) {
+        let polar = |s: &str| matches!(s, "hsl" | "hwb" | "lch" | "oklch");
+        let ok = match items[0] {
+            [_, CTok::Ident(s)] => {
+                polar(s) || COLOR_SPACES.contains(&s.as_str()) || s == "lab" || s == "oklab"
+            }
+            [_, CTok::Ident(s), CTok::Ident(m), CTok::Ident(h)] => {
+                polar(s)
+                    && matches!(
+                        m.as_str(),
+                        "shorter" | "longer" | "increasing" | "decreasing"
+                    )
+                    && h == "hue"
+            }
+            _ => false,
+        };
+        if !ok {
+            return false;
+        }
+        colors = &items[1..];
+    }
+    let pct_ok = |t: &CTok| {
+        comp(t, &[], P, false)
+            .flatten()
+            .is_some_and(|(_, v)| (0.0..=100.0).contains(&v))
+    };
+    !colors.is_empty()
+        && colors.iter().all(|it| match it {
+            [c] => strict_color(c).is_some(),
+            [a, b] => {
+                (strict_color(a).is_some() && pct_ok(b)) || (pct_ok(a) && strict_color(b).is_some())
+            }
+            _ => false,
+        })
+}
+
+fn strict_parse(text: &str) -> Option<Strict> {
+    let cs: Vec<char> = text.chars().collect();
+    let toks = ctokens(&cs, &mut 0, false);
+    match toks.as_slice() {
+        [t] => strict_color(t),
+        _ => None,
+    }
+}
+
+impl Strict {
+    /// A component as a plain number: `none` → 0, a percentage scaled so
+    /// 100% = `full`, an angle in degrees.
+    fn num(c: Comp, full: f32) -> f32 {
+        match c {
+            None => 0.0,
+            Some((Ty::Pct, v)) => v / 100.0 * full,
+            Some((_, v)) => v,
+        }
+    }
+
+    /// Alpha in 0..1 (`none` → 0).
+    fn alpha01(alpha: Comp) -> f32 {
+        Self::num(alpha, 1.0).clamp(0.0, 1.0)
+    }
+
+    /// Channels of a perceptual / `color()` function as CSS Color 4 serialises
+    /// them: percentages resolved, L clamped, chroma ≥ 0, `none` kept.
+    fn canonical(func: &str, c: &[Comp; 3]) -> [Option<f32>; 3] {
+        let (full, max_l): ([f32; 3], f32) = match func {
+            "lab" => ([100.0, 125.0, 125.0], 100.0),
+            "lch" => ([100.0, 150.0, 1.0], 100.0),
+            "oklab" => ([1.0, 0.4, 0.4], 1.0),
+            "oklch" => ([1.0, 0.4, 1.0], 1.0),
+            _ => ([1.0, 1.0, 1.0], f32::INFINITY),
+        };
+        let mut out = [None; 3];
+        for k in 0..3 {
+            out[k] = c[k].map(|v| Self::num(Some(v), full[k]));
+        }
+        if func != "color" {
+            out[0] = out[0].map(|l| l.clamp(0.0, max_l));
+            if func.ends_with("lch") {
+                out[1] = out[1].map(|c| c.max(0.0));
+            }
+        }
+        out
+    }
+
+    fn to_rgba(&self) -> Option<Rgba> {
+        let (func, space, c, alpha) = match self {
+            Strict::Hex(rgba) => return Some(*rgba),
+            Strict::Keyword(_) | Strict::Other => return None,
+            Strict::Abs {
+                func,
+                space,
+                c,
+                alpha,
+            } => (*func, space, c, *alpha),
+        };
+        let a = (Self::alpha01(alpha) * 255.0).round() as u8;
+        let n = |k: usize, full: f32| Self::num(c[k], full);
+        let ch = |v: f32| v.round().clamp(0.0, 255.0) as u8;
+        let unit = |v: f32| (v / 100.0).clamp(0.0, 1.0);
+        let (r, g, b) = match func {
+            "rgb" => (ch(n(0, 255.0)), ch(n(1, 255.0)), ch(n(2, 255.0))),
+            "hsl" => hsl_to_rgb(
+                n(0, 1.0).rem_euclid(360.0),
+                unit(n(1, 100.0)),
+                unit(n(2, 100.0)),
+            ),
+            "hwb" => hwb_to_rgb(
+                n(0, 1.0).rem_euclid(360.0),
+                unit(n(1, 100.0)),
+                unit(n(2, 100.0)),
+            ),
+            _ => {
+                let k = Self::canonical(func, c).map(|v| v.unwrap_or(0.0));
+                let rect = |k: [f32; 3]| {
+                    let h = k[2].to_radians();
+                    [k[0], k[1] * h.cos(), k[1] * h.sin()]
+                };
+                let lin = match (func, space.as_str()) {
+                    ("lab", _) => return lab_to_rgba(k[0], k[1], k[2], a),
+                    ("oklab", _) => return oklab_to_rgba(k[0], k[1], k[2], a),
+                    ("lch", _) => {
+                        let p = rect(k);
+                        return lab_to_rgba(p[0], p[1], p[2], a);
+                    }
+                    ("oklch", _) => {
+                        let p = rect(k);
+                        return oklab_to_rgba(p[0], p[1], p[2], a);
+                    }
+                    (_, "srgb") => {
+                        let s = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
+                        return Some(Rgba {
+                            r: s(k[0]),
+                            g: s(k[1]),
+                            b: s(k[2]),
+                            a,
+                        });
+                    }
+                    // color(): to linear sRGB, then gamut-clip by clamping
+                    // (encode_srgb clamps each channel to [0, 1]).
+                    (_, "srgb-linear") => k,
+                    (_, "display-p3") => p3_to_linear_srgb(k),
+                    (_, "a98-rgb") => a98_to_linear_srgb(k),
+                    (_, "prophoto-rgb") => prophoto_to_linear_srgb(k),
+                    (_, "rec2020") => rec2020_to_linear_srgb(k),
+                    // XYZ (D50) → linear sRGB, as in lab_to_rgba.
+                    (_, "xyz-d50") => [
+                        3.134_136 * k[0] - 1.617_386 * k[1] - 0.490_662 * k[2],
+                        -0.978_795 * k[0] + 1.916_142 * k[1] + 0.033_454 * k[2],
+                        0.071_959_4 * k[0] - 0.228_994 * k[1] + 1.405_248_6 * k[2],
+                    ],
+                    // XYZ (D65) → linear sRGB (CSS Color 4).
+                    _ => [
+                        3.240_97 * k[0] - 1.537_383 * k[1] - 0.498_610_8 * k[2],
+                        -0.969_243_6 * k[0] + 1.875_967_5 * k[1] + 0.041_555_06 * k[2],
+                        0.055_630_08 * k[0] - 0.203_977 * k[1] + 1.056_971_5 * k[2],
+                    ],
+                };
+                (
+                    encode_srgb(lin[0]),
+                    encode_srgb(lin[1]),
+                    encode_srgb(lin[2]),
+                )
+            }
+        };
+        Some(Rgba { r, g, b, a })
+    }
+}
+
+/// A number as CSS serialises it: at most 6 decimals, no trailing zeros.
+fn fmt_css_num(v: f32) -> String {
+    let r = (v as f64 * 1e6).round() / 1e6;
+    if r == 0.0 {
+        "0".into()
+    } else {
+        format!("{r}")
+    }
+}
+
+/// E107-M6: an sRGB colour as CSSOM serialises it: `rgb(r, g, b)`, or
+/// `rgba(r, g, b, a)` with the alpha rounded to the shortest of 2 or 3
+/// decimals that maps back to the same 8-bit value.
+pub fn serialize_rgba(c: Rgba) -> String {
+    if c.a == 255 {
+        return format!("rgb({}, {}, {})", c.r, c.g, c.b);
+    }
+    let a = c.a as f64 / 255.0;
+    let two = (a * 100.0).round() / 100.0;
+    let a = if (two * 255.0).round() as u8 == c.a {
+        two
+    } else {
+        (a * 1000.0).round() / 1000.0
+    };
+    format!("rgba({}, {}, {}, {a})", c.r, c.g, c.b)
+}
+
+/// E107-M6: the CSSOM serialisation of a specified `<color>` value, or `None`
+/// if the text is not a valid colour (so `el.style.color = …` ignores it).
+/// Keywords serialise lowercase; hex / rgb() / hsl() / hwb() as `rgb(…)` /
+/// `rgba(…)`; lab() / lch() / oklab() / oklch() / color() in their own
+/// function with resolved numbers.
+/// shortcut: color-mix(), light-dark() and relative colours keep the text as
+/// written (browsers re-serialise their parts), upgrade with a test that checks it.
+pub fn serialize_specified_color(text: &str) -> Option<String> {
+    let s = strict_parse(text)?;
+    Some(match &s {
+        Strict::Keyword(k) => k.clone(),
+        Strict::Other => text.trim().to_string(),
+        Strict::Hex(_)
+        | Strict::Abs {
+            func: "rgb" | "hsl" | "hwb",
+            ..
+        } => serialize_rgba(s.to_rgba()?),
+        Strict::Abs {
+            func,
+            space,
+            c,
+            alpha,
+        } => {
+            let parts: Vec<String> = Strict::canonical(func, c)
+                .iter()
+                .map(|v| v.map_or("none".into(), fmt_css_num))
+                .collect();
+            let head = match *func {
+                "color" if space == "xyz" => "color(xyz-d65 ".to_string(),
+                "color" => format!("color({space} "),
+                f => format!("{f}("),
+            };
+            let tail = match alpha {
+                None => " / none".to_string(),
+                Some(_) if Strict::alpha01(*alpha) == 1.0 => String::new(),
+                Some(_) => format!(" / {}", fmt_css_num(Strict::alpha01(*alpha))),
+            };
+            format!("{head}{}{tail})", parts.join(" "))
+        }
+    })
+}
+
+/// E107-M6: paint fallback — an absolute colour the lenient parsers reject
+/// but the CSS Color 4 grammar accepts (`rgb(1 2 3 / 50%)`, `hsl(10 20% 30%)`,
+/// `none`, `turn`, `calc()`, `color(xyz …)`).
+fn parse_color_strict(text: &str) -> Option<Rgba> {
+    strict_parse(text)?.to_rgba()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1555,5 +2302,187 @@ mod e44m2_tests {
         assert_eq!(parse_color("ButtonFace"), Some(Rgba { r: 240, g: 240, b: 240, a: 255 }));
         assert_eq!(parse_color("LinkText"), Some(Rgba { r: 0, g: 0, b: 238, a: 255 }));
         assert_eq!(parse_color("notasystemcolor"), None);
+    }
+}
+
+#[cfg(test)]
+mod e107_tests {
+    use super::*;
+
+    fn ser(s: &str) -> Option<String> {
+        serialize_specified_color(s)
+    }
+
+    #[test]
+    fn legacy_and_keywords_serialise_like_browsers() {
+        assert_eq!(ser("#234").as_deref(), Some("rgb(34, 51, 68)"));
+        assert_eq!(ser("#FEDCBA").as_deref(), Some("rgb(254, 220, 186)"));
+        assert_eq!(ser("rgb(100%, 0%, 0%)").as_deref(), Some("rgb(255, 0, 0)"));
+        assert_eq!(
+            ser("rgba(2, 3, 4, 50%)").as_deref(),
+            Some("rgba(2, 3, 4, 0.5)")
+        );
+        assert_eq!(
+            ser("hsla(120, 100%, 50%, 0.25)").as_deref(),
+            Some("rgba(0, 255, 0, 0.25)")
+        );
+        assert_eq!(
+            ser("rgb(20, 10, 0, -10)").as_deref(),
+            Some("rgba(20, 10, 0, 0)")
+        );
+        assert_eq!(
+            ser("rgb(100, 200, 300)").as_deref(),
+            Some("rgb(100, 200, 255)")
+        );
+        assert_eq!(ser("RED").as_deref(), Some("red"));
+        assert_eq!(ser("CurrentColor").as_deref(), Some("currentcolor"));
+        assert_eq!(
+            ser("light-dark(black, white)").as_deref(),
+            Some("light-dark(black, white)")
+        );
+        // Modern syntax (Tailwind's `rgb(59 130 246 / .5)`).
+        assert_eq!(
+            ser("rgb(59 130 246 / .5)").as_deref(),
+            Some("rgba(59, 130, 246, 0.5)")
+        );
+        assert_eq!(
+            ser("hsl(120deg 100% 50% / 25%)").as_deref(),
+            Some("rgba(0, 255, 0, 0.25)")
+        );
+        assert_eq!(ser("hwb(120 0% 0%)").as_deref(), Some("rgb(0, 255, 0)"));
+        assert_eq!(ser("rgb(none 255 0)").as_deref(), Some("rgb(0, 255, 0)"));
+        assert_eq!(
+            ser("hsl(0.5turn 100% 50%)").as_deref(),
+            Some("rgb(0, 255, 255)")
+        );
+        assert_eq!(
+            ser("rgb(calc(100 + 28) 0 0)").as_deref(),
+            Some("rgb(128, 0, 0)")
+        );
+    }
+
+    #[test]
+    fn modern_functions_serialise_in_their_own_space() {
+        assert_eq!(ser("lab(10% 20 30)").as_deref(), Some("lab(10 20 30)"));
+        assert_eq!(
+            ser("lab(110 20% 30 / 50%)").as_deref(),
+            Some("lab(100 25 30 / 0.5)")
+        );
+        assert_eq!(
+            ser("oklch(50% 0.2 120deg)").as_deref(),
+            Some("oklch(0.5 0.2 120)")
+        );
+        assert_eq!(
+            ser("oklch(0.5 -1 none)").as_deref(),
+            Some("oklch(0.5 0 none)")
+        );
+        assert_eq!(
+            ser("color(srgb 0.1 20% 0.3)").as_deref(),
+            Some("color(srgb 0.1 0.2 0.3)")
+        );
+        assert_eq!(
+            ser("color(xyz 1 1 1 / none)").as_deref(),
+            Some("color(xyz-d65 1 1 1 / none)")
+        );
+    }
+
+    #[test]
+    fn invalid_colours_are_rejected() {
+        for s in [
+            "",
+            "4",
+            "top",
+            "current-Color",
+            "blac\u{212A}",
+            "#12",
+            "#fffffg",
+            "rgb",
+            "rgb(1)",
+            "rgb(none, none, none)",
+            "rgb(10%, 50%, 0)",
+            "rgb(0, 0 0)",
+            "rgb(0 0, 0)",
+            "rgb(,0, 0, 0)",
+            "rgb(0, 0, 0,)",
+            "rgb(0, 0, 0deg)",
+            "rgb(257, 0, 5 / 0)",
+            "rgb(0 0 0 / alpha)",
+            "hsl(10, 50%, 0)",
+            "hsl(50%, 50%, 0%)",
+            "hsl(0, 50, 30%)",
+            "hsl(calc(0.56turn * -0.43turn), 47%, 4884.6%)",
+            "hwb(90, 50%, 50%)",
+            "hwba(120 30% 50%)",
+            "lab(0% 0 0deg)",
+            "lab(0% 0 0 1)",
+            "lch(20% 10 10deg 10)",
+            "color(lab 20% 0 10 / 50%)",
+            "color(srgb 0 0 0 0)",
+            "color(srgb 1 1 1 / 1 x)",
+            "color(displayp3 1 1 1)",
+            "srgb(0 0 0)",
+            "color-layers(red, blue)",
+            "alpha(from red / 0.5)",
+            "rgb(from rebeccapurple r 10deg 10)",
+            "rgb(from rebeccapurple calc(r + 1%) g b)",
+            "hsl(from rebeccapurple 10% s l)",
+            "hsl(from rebeccapurple calc(h + 1deg) s l)",
+            "lch(from lch(.7 45 30) l c 10%)",
+            "color(from color(srgb 0.7 0.5 0.3) srgb x g b)",
+            "rgb(from rebeccapurple, r, g, b)",
+            "color-mix(in hsl, red -10%, blue)",
+            "color-mix(in hsl, red 150%, blue)",
+            "color-mix(in hsl hue, red, blue)",
+            "color-mix(in lab longer hue, red, blue)",
+            "color-mix(in srgb, red blue)",
+            "color-mix(red, blue, in srgb)",
+            "color-mix(in srgb, red, blue blue)",
+            "red blue",
+        ] {
+            assert_eq!(ser(s), None, "{s:?} should be invalid");
+        }
+        for s in [
+            "rgb(from rebeccapurple r g b)",
+            "hsl(from red calc(h + 10) s l / alpha)",
+            "color(from red xyz x y z)",
+            "color-mix(in oklch longer hue, red 30%, blue)",
+            "color-mix(red, blue)",
+            "color-mix(in srgb, red)",
+        ] {
+            assert!(ser(s).is_some(), "{s:?} should be valid");
+        }
+    }
+
+    #[test]
+    fn modern_syntax_paints_and_legacy_paint_is_unchanged() {
+        let rgba = |r, g, b, a| Some(Rgba { r, g, b, a });
+        assert_eq!(parse_color("rgb(59 130 246 / .5)"), rgba(59, 130, 246, 128));
+        assert_eq!(parse_rgb("59 130 246 / 50%"), rgba(59, 130, 246, 128));
+        assert_eq!(parse_hsl("120 100% 50%"), rgba(0, 255, 0, 255));
+        assert_eq!(parse_color("color(xyz-d65 0 0 0)"), rgba(0, 0, 0, 255));
+        assert_eq!(
+            parse_modern_color(ModernSpace::Oklab, "none 0 0"),
+            rgba(0, 0, 0, 255)
+        );
+        // The lenient legacy forms keep their old results.
+        assert_eq!(parse_rgb("10%, 20, 30%"), rgba(26, 20, 77, 255));
+        assert_eq!(
+            serialize_rgba(Rgba {
+                r: 1,
+                g: 2,
+                b: 3,
+                a: 128
+            }),
+            "rgba(1, 2, 3, 0.5)"
+        );
+        assert_eq!(
+            serialize_rgba(Rgba {
+                r: 1,
+                g: 2,
+                b: 3,
+                a: 1
+            }),
+            "rgba(1, 2, 3, 0.004)"
+        );
     }
 }

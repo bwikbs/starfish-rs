@@ -9,7 +9,7 @@
 mod color;
 pub mod model;
 
-pub use color::parse_color;
+pub use color::{parse_color, serialize_rgba, serialize_specified_color}; // E107-M6
 pub mod parser;
 pub use parser::parse_media_query;
 pub mod selector;

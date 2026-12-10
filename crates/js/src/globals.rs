@@ -108,6 +108,8 @@ pub(crate) fn install(
         1,
         NativeFunction::from_fn_ptr(crate::dom::computed::get_computed_style),
     );
+    // E107-M6: the `CSS` namespace and the `CSSStyleDeclaration` interface.
+    let _ = crate::dom::cssom::install(ctx);
 
     // E8-M2: fetch(url[, init]). (XMLHttpRequest is registered in dom::install.)
     let _ = ctx.register_global_callable(
