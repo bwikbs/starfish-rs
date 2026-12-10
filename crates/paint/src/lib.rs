@@ -9,6 +9,7 @@ mod font;
 mod image_store;
 mod raster;
 mod shape;
+mod svg_filter; // E100-M1
 mod svg_path;
 
 use std::collections::HashMap;
@@ -1881,7 +1882,21 @@ impl<'a> Page<'a> {
             let from_tree = self.from_styles(viewport_width, vp);
             starfish_style::apply_transitions(doc, &from_tree, &mut styled, at_seconds, vp);
         }
+        self.apply_overrides(&mut styled, at_seconds, vp); // E100-M1
         (styled, vp)
+    }
+
+    /// E100-M1: sample the animation effects scripts (E100-M4) and SMIL
+    /// (E100-M3) put on CSS properties at `at_seconds`, after CSS animations
+    /// and transitions.
+    fn apply_overrides(&self, styled: &mut StyledTree, at_seconds: f32, vp: Viewport) {
+        let overrides = match &self.session {
+            Some(session) => session.animation_overrides(at_seconds),
+            None => return,
+        };
+        if !overrides.effects.is_empty() {
+            starfish_style::apply_overrides(&self.doc, styled, &overrides, vp);
+        }
     }
 
     /// E94-M5: `style_tree_vp(pre_doc, author, vp)`, kept across renders at
@@ -1939,6 +1954,7 @@ impl<'a> Page<'a> {
                 let from_tree = self.from_styles(viewport_width, vp);
                 starfish_style::apply_transitions(doc, &from_tree, &mut styled, at_seconds, vp);
             }
+            self.apply_overrides(&mut styled, at_seconds, vp); // E100-M1
             decode_images(doc, &styled, vp, &mut images);
             root = layout(doc, &styled, viewport_width, &FontMeasurer(fonts), &images);
         }

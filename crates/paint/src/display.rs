@@ -5269,15 +5269,13 @@ fn svg_filter_blur(doc: &Document, id: NodeId) -> Option<f32> {
     if doc.tag_name(f) != Some("filter") {
         return None;
     }
-    for c in doc.children(f) {
-        if doc.tag_name(c) == Some("feGaussianBlur") {
-            // `stdDeviation` may be "x" or "x y"; use the first component.
-            let sd = doc.get_attribute(c, "stdDeviation")?;
-            let first = sd.split_whitespace().next()?;
-            return parse_len(first).filter(|v| *v > 0.0);
-        }
-    }
-    None
+    // E100-M1: through the filter graph; the first blur, `x` deviation.
+    let graph = crate::svg_filter::FilterGraph::build(doc, f);
+    let blur = graph.primitives.iter().find_map(|p| match p.kind {
+        crate::svg_filter::PrimitiveKind::GaussianBlur { std_dev } => Some(std_dev.0),
+        _ => None,
+    });
+    blur.filter(|v| *v > 0.0)
 }
 
 /// E55-M3: if element `id` has `mask="url(#m)"` (attribute or `style="mask:..."`)

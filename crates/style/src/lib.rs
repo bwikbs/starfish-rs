@@ -1275,6 +1275,68 @@ pub fn apply_animations(
     }
 }
 
+/// E100-M1: animation effects that don't come from the cascade — Web
+/// Animations (`element.animate()`, E100-M4) and SMIL on CSS properties
+/// (E100-M3) — sampled into the styled tree after CSS animations and
+/// transitions by [`apply_overrides`]. Their owners resolve timing (delay,
+/// iterations, direction, easing, play state, the clock); the style crate
+/// interpolates their keyframes like `@keyframes`.
+#[derive(Debug, Clone, Default)]
+pub struct AnimationOverrides {
+    /// Per element, its effects in composite order (a later one wins).
+    pub effects: HashMap<NodeId, Vec<OverrideEffect>>,
+}
+
+/// One keyframe effect at the sampled moment.
+#[derive(Debug, Clone)]
+pub struct OverrideEffect {
+    /// `(offset in 0..=1, [(property, CSS value)])`, as a `@keyframes` block
+    /// holds them; an offset without the property is skipped for it.
+    pub keyframes: Vec<(f32, Vec<(String, String)>)>,
+    /// Eased iteration progress (0..=1) at the sampled moment.
+    pub progress: f32,
+}
+
+/// E100-M1: sample `overrides` onto `tree` (after `apply_animations` /
+/// `apply_transitions`): each effect's keyframes are interpolated at its
+/// progress over the same animatable properties as CSS animations.
+pub fn apply_overrides(
+    doc: &Document,
+    tree: &mut StyledTree,
+    overrides: &AnimationOverrides,
+    vp: Viewport,
+) {
+    let root_font_size = tree
+        .styles
+        .iter()
+        .find(|(id, _)| doc.tag_name(**id) == Some("html"))
+        .map(|(_, s)| s.font_size)
+        .unwrap_or_else(|| ComputedStyle::initial().font_size);
+    for (&id, effects) in &overrides.effects {
+        let Some(style) = tree.styles.get_mut(&id) else {
+            continue;
+        };
+        tree.unsampled.entry(id).or_insert_with(|| style.clone());
+        let style = Rc::make_mut(style);
+        for effect in effects {
+            // The keyframes as a `@keyframes` rule, parsed by the CSS parser.
+            let mut css = String::from("@keyframes e100 {");
+            for (offset, decls) in &effect.keyframes {
+                css += &format!("{}% {{", offset.clamp(0.0, 1.0) * 100.0);
+                for (name, value) in decls {
+                    css += &format!("{name}: {value};");
+                }
+                css += "}";
+            }
+            css += "}";
+            let sheet = starfish_css::parse_stylesheet(&css);
+            if let Some(kf) = sheet.keyframes.first() {
+                sample_keyframes_into(style, kf, effect.progress, root_font_size, vp);
+            }
+        }
+    }
+}
+
 /// name → keyframes rule (last definition wins).
 fn keyframes_by_name(author_sheets: &[Stylesheet]) -> HashMap<&str, &KeyframesRule> {
     let mut kf_by_name: HashMap<&str, &KeyframesRule> = HashMap::new();
@@ -1311,7 +1373,21 @@ fn sample_animations_into(
             Some(p) => p,
             None => continue,
         };
+        sample_keyframes_into(style, kf, p, root_font_size, vp);
+    }
+}
 
+/// E100-M1: interpolate `kf`'s animatable properties at eased progress `p`
+/// onto `style` (split out of `sample_animations_into` for
+/// [`apply_overrides`]).
+fn sample_keyframes_into(
+    style: &mut ComputedStyle,
+    kf: &KeyframesRule,
+    p: f32,
+    root_font_size: f32,
+    vp: Viewport,
+) {
+    {
         // Sorted keyframe offsets for binary-ish pair search.
         let mut order: Vec<usize> = (0..kf.keyframes.len()).collect();
         order.sort_by(|&a, &b| {
@@ -9641,5 +9717,44 @@ mod e96_tests {
         assert_eq!(t.computed(p[0]).width, Length::Px(150.0));
         assert_eq!(t.computed(p[1]).width, Length::Px(200.0));
         assert_eq!(t.unsampled[&p[0]].width, Length::Px(200.0));
+    }
+}
+
+#[cfg(test)]
+mod e100_tests {
+    use super::*;
+
+    /// A script-style effect interpolates its keyframes at its progress, and
+    /// a later effect wins on a property both set.
+    #[test]
+    fn overrides_interpolate_keyframes_in_order() {
+        let doc = starfish_html::parse("<div id=a style='opacity: 0.2; left: 0'></div>");
+        let div = (0..doc.node_count())
+            .map(NodeId::from_index)
+            .find(|&n| doc.tag_name(n) == Some("div"))
+            .unwrap();
+        let vp = Viewport::from_width(800.0);
+        let mut tree = style_tree_vp(&doc, &[], vp);
+        let kf = |a: &str, b: &str| {
+            vec![
+                (0.0, vec![("opacity".to_string(), a.to_string())]),
+                (1.0, vec![("opacity".to_string(), b.to_string())]),
+            ]
+        };
+        let effects = vec![
+            OverrideEffect {
+                keyframes: kf("0", "1"),
+                progress: 0.5,
+            },
+            OverrideEffect {
+                keyframes: kf("0", "0.5"),
+                progress: 0.5,
+            },
+        ];
+        let mut overrides = AnimationOverrides::default();
+        overrides.effects.insert(div, effects);
+        apply_overrides(&doc, &mut tree, &overrides, vp);
+        let s = tree.get(div).unwrap();
+        assert!((s.opacity - 0.25).abs() < 1e-4, "{}", s.opacity);
     }
 }

@@ -452,6 +452,13 @@ impl ScriptSession {
         }
     }
 
+    /// E100-M1: the page's script animation effects (`element.animate()`)
+    /// sampled at `at_seconds` of the render clock, for
+    /// `starfish_style::apply_overrides`. E100-M4 fills this in.
+    pub fn animation_overrides(&self, _at_seconds: f32) -> starfish_style::AnimationOverrides {
+        starfish_style::AnimationOverrides::default()
+    }
+
     /// Drain what scripts asked the embedder to do since the last call, in
     /// request order (E81).
     pub fn take_requests(&mut self) -> Vec<HostRequest> {
