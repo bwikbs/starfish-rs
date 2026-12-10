@@ -73,6 +73,13 @@ impl Csp {
         })
     }
 
+    /// E99-M5: is the document sandboxed without the `allow` token — an
+    /// `<iframe sandbox>` attribute (the frame loaders file it as a policy)
+    /// or a `sandbox` directive (HTML §7.6.5, CSP3 §6.3.2)?
+    pub fn sandboxed(&self, allow: &str) -> bool {
+        self.policies.iter().any(|p| p.sandboxed(allow))
+    }
+
     /// May `eval` / `new Function` / string timers compile code?
     pub fn allows_eval(&self) -> bool {
         self.policies.iter().all(|p| {
@@ -158,9 +165,43 @@ impl Csp {
 impl Policy {
     /// The source list governing `directive`: its own, else `default-src`.
     fn list(&self, directive: &str) -> Option<&[String]> {
+        // E99-M5: a sandbox without `allow-scripts` runs no script at all.
+        if directive == "script-src" && self.sandboxed("allow-scripts") {
+            return Some(&[]);
+        }
         let find = |name: &str| self.0.iter().find(|(n, _)| n == name).map(|(_, l)| &l[..]);
         find(directive).or_else(|| find("default-src"))
     }
+}
+
+impl Policy {
+    fn sandboxed(&self, allow: &str) -> bool {
+        let sandbox = self.0.iter().find(|(n, _)| n == "sandbox");
+        sandbox.is_some_and(|(_, l)| !l.iter().any(|t| t.eq_ignore_ascii_case(allow)))
+    }
+}
+
+/// E99-M5: the policies a frame document gets from its embedder: the
+/// `<iframe sandbox>` attribute `attr` as a `sandbox` directive, and every
+/// sandbox of the embedding document (`embedder`: its `Document::csp`) —
+/// a sandboxed document's frames are sandboxed at least as much.
+pub fn sandbox_policies(
+    embedder: Option<&(String, Vec<String>)>,
+    attr: Option<&str>,
+) -> Vec<String> {
+    let name = |d: &&str| {
+        let first = d.split_ascii_whitespace().next();
+        first.is_some_and(|n| n.eq_ignore_ascii_case("sandbox"))
+    };
+    let inherited = embedder.into_iter().flat_map(|(_, policies)| policies);
+    let inherited = inherited.filter_map(|p| p.split(';').find(name).map(str::to_string));
+    // The attribute's tokens only: it cannot smuggle in other directives.
+    let token = |t: &&str| t.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
+    let own = attr.map(|a| {
+        let tokens: Vec<&str> = a.split_ascii_whitespace().filter(token).collect();
+        format!("sandbox {}", tokens.join(" "))
+    });
+    inherited.chain(own).collect()
 }
 
 /// CSP3 §2.2.1 "parse a serialized CSP" (one policy; `;` separates
@@ -342,5 +383,40 @@ mod e102_tests {
         assert!(!csp(&["script-src 'self'"]).allows_eval());
         assert!(!csp(&["default-src *"]).allows_eval());
         assert!(csp(&["default-src 'none'; script-src 'UNSAFE-EVAL'"]).allows_eval());
+    }
+}
+
+#[cfg(test)]
+mod e99_tests {
+    use super::*;
+
+    #[test]
+    fn sandbox_blocks_scripts_unless_allowed() {
+        let csp = |p: &str| Csp::new("http://a.test/", &[p.to_string()]);
+        let url = |s: &str| Url::parse(s).unwrap();
+        let none = csp("sandbox");
+        assert!(none.sandboxed("allow-scripts") && none.sandboxed("allow-forms"));
+        assert!(!none.allows_inline("script-src", None, Some("x")));
+        assert!(!none.allows_inline("script-src", None, None));
+        assert!(!none.allows_url("script-src", &url("http://a.test/s.js"), None));
+        assert!(!none.allows_eval());
+        // Other loads are not the sandbox's business.
+        assert!(none.allows_url("img-src", &url("http://b.test/i"), None));
+        let some = csp("sandbox ALLOW-SCRIPTS allow-popups");
+        assert!(!some.sandboxed("allow-scripts") && some.sandboxed("allow-same-origin"));
+        assert!(some.allows_inline("script-src", None, Some("x")) && some.allows_eval());
+        // Not sandboxed at all.
+        assert!(!csp("img-src *").sandboxed("allow-scripts"));
+        assert!(!Csp::default().sandboxed("allow-scripts"));
+        // What a frame inherits: the embedder's sandbox and the attribute.
+        let embedder = (
+            "u".to_string(),
+            vec!["img-src *; Sandbox allow-forms".to_string()],
+        );
+        assert_eq!(
+            sandbox_policies(Some(&embedder), Some("allow-scripts x;y")),
+            [" Sandbox allow-forms", "sandbox allow-scripts"]
+        );
+        assert!(sandbox_policies(None, None).is_empty());
     }
 }

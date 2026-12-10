@@ -358,6 +358,9 @@ impl shell::Doc for WindowDoc {
     fn scroll_by(&mut self, node: NodeId, dx: f32, dy: f32) -> bool {
         self.page.scroll_by(node, dx, dy)
     }
+    fn navigate_frame(&mut self, node: NodeId, to: &Submission) -> bool {
+        self.page.navigate_frame(node, to) // E99-M5
+    }
 }
 
 #[cfg(test)]

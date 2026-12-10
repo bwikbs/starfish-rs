@@ -205,7 +205,9 @@
   defineProperty(MessageChannel.prototype, Symbol.toStringTag, { value: 'MessageChannel', configurable: true });
 
   // --- window.postMessage ---
-  const originOf = (w) => String(w.location.origin);
+  // E99-M5: the document's origin (`frames.js`), not its URL's: "null" in a
+  // sandboxed frame, the creator's in an `about:` document.
+  const originOf = (w) => w[Symbol.for('sf.origin')] || String(w.location.origin);
   function postMessage(message, a, b) {
     if (arguments.length < 1) throw new TypeError("Failed to execute 'postMessage' on 'Window': 1 argument required, but only 0 present.");
     // The target is the window the method was called on. Reached as

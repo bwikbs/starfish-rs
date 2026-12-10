@@ -294,6 +294,12 @@ pub trait Doc {
     /// Scroll the scroll container `node`, clamped. Returns whether its
     /// offset changed.
     fn scroll_by(&mut self, node: NodeId, dx: f32, dy: f32) -> bool;
+    /// E99-M5: a followed link / submitted form at `node` goes `to`. True
+    /// when `node` is inside a frame and the document dealt with it (that
+    /// frame navigated, or nothing may); false: the window navigates.
+    fn navigate_frame(&mut self, _node: NodeId, _to: &Submission) -> bool {
+        false
+    }
 }
 
 /// A key the shell reacts to. `Enter` is also the numpad Enter.
@@ -386,6 +392,10 @@ impl PartialEq<Url> for Entry {
 /// Delete deletes after it and a click in the control places it (E84-M5).
 /// `history.pushState` adds entries without loading, going back / forward
 /// inside a document tells it instead of loading, and forms can POST (E85-M5).
+/// The elements of the document's frames come to the shell like its own
+/// (`PageInfo` lists them, `Doc` routes each call to the frame), so pointer,
+/// focus, keys and wheel reach a frame with no code here; only a navigation
+/// is asked about (`Doc::navigate_frame`) (E99-M5).
 pub struct Shell<D, L> {
     load: L,
     doc: D,
@@ -548,6 +558,23 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         let fragment = self.history[self.cur].url.fragment().unwrap_or("");
         self.state.target = self.doc.fragment_target(fragment);
         !same
+    }
+
+    /// E99-M5: `Doc::navigate_frame`; a frame that navigated takes the
+    /// focus and the press with its old document.
+    // shortcut: the focus is dropped whichever frame it was in, and a frame
+    // its own scripts navigate keeps it (on whatever node has that place in
+    // the new document); ask the document when a page shows it.
+    fn framed(&mut self, node: NodeId, to: &Submission, mutated: &mut bool) -> bool {
+        let framed = self.doc.navigate_frame(node, to);
+        if framed {
+            *mutated = true;
+            self.state.focus = None;
+            self.ring = None;
+            self.press = None;
+            self.last_click = None;
+        }
+        framed
     }
 
     /// Apply one frame of input and paint the window.
@@ -735,6 +762,15 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             }
             .map(|u| (u, None))
         };
+        // E99-M5: a link or form inside a frame navigates that frame.
+        let target = target.filter(|(url, idx)| {
+            let to = Submission {
+                url: url.clone(),
+                post: post.clone(),
+            };
+            let node = clicked_node.filter(|_| idx.is_none());
+            !node.is_some_and(|n| self.framed(n, &to, &mut mutated))
+        });
         // Load time is not script time.
         if target
             .is_some_and(|(url, idx)| self.navigate(url, idx, reload, post.as_ref(), &mut mutated))
@@ -813,6 +849,8 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             }
         }
         let sub = entered.and_then(|f| submit(&mut self.doc, f, &mut mutated));
+        // E99-M5: in a frame's text input, the frame's form.
+        let sub = sub.filter(|s| !entered.is_some_and(|f| self.framed(f, s, &mut mutated)));
         if sub.is_some_and(|s| self.navigate(s.url, None, false, s.post.as_ref(), &mut mutated)) {
             tick = 0.0;
         }

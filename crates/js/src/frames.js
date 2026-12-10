@@ -115,6 +115,10 @@
   data(g, 'frameElement', parent === null || native.cross(parent) ? null : clean(native.element));
   data(g, 'name', native.name());
   data(g, 'closed', false);
+  // E99-M5: "null" for an opaque origin; `message.js` reads the hidden copy.
+  const origin = native.origin();
+  data(g, 'origin', origin);
+  Object.defineProperty(g, Symbol.for('sf.origin'), { value: origin });
   define(g, 'length', {
     get() { return native.count(g); },
     set(v) { data(g, 'length', v); },

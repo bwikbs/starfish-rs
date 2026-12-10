@@ -8,16 +8,26 @@
 //! pixels in the parent's image store under `frame_key`; `emit_embed` blits
 //! them, so the element's transform, opacity, clips and scroll apply as to
 //! an `<img>`. See `docs/design/E99-M2.md`.
+//!
+//! E99-M5: input. A page names the nodes of its frames' documents with
+//! handles (`Handles`): `NodeId`s above every real one, which the page's
+//! `PageInfo` lists (the frames' hit boxes, scrollers, links and caret in
+//! the page's own space — `hits`, `merge`) and which every `Page` entry
+//! point taking a node forwards to the frame's page (`with`, `peek`) — or,
+//! for an event in a frame the page's script context owns, to that frame's
+//! realm (`realm`). See `docs/design/E99-M5.md`.
 
-use starfish_dom::{Document, NodeId};
+use std::collections::HashMap;
+
+use starfish_dom::{Document, Interaction, NodeId};
 use starfish_layout::{BoxKind, BoxStyleRef, LayoutBox, Rect};
-use starfish_net::csp::Csp;
+use starfish_net::csp::{sandbox_policies, Csp};
 use starfish_net::{Resource, Url};
 use starfish_style::StyledTree;
 use tiny_skia::Pixmap;
 
 use crate::image_store::{DecodedImage, ImageStore};
-use crate::{Page, PageInfo};
+use crate::{Page, PageInfo, Space, Submission};
 
 /// Frames nested deeper than this stay empty.
 const MAX_DEPTH: usize = 8;
@@ -35,12 +45,21 @@ pub(crate) struct ChildFrame<'a> {
     /// Its origin, serialized (`"null"` for an opaque one: `data:`, `file:`,
     /// a refused frame) — what cross-frame script access is checked against.
     /// `about:blank` and `srcdoc` frames have their parent's.
-    // shortcut: `sandbox` does not make it opaque yet; E99-M5 does.
-    #[allow(dead_code)] // E99-M3 / M5 read it
+    /// E99-M5: opaque too for a sandbox without `allow-same-origin`.
+    #[allow(dead_code)] // the tests read it; the script side has its own
     pub origin: String,
     /// E99-M2: how far the document is scrolled inside the box (CSS px);
-    /// nothing moves it until E99-M5 routes the wheel to frames.
+    /// E99-M5: the wheel moves it (`scroll`).
     pub scroll: (f32, f32),
+    /// E99-M5: its last render's `PageInfo` (in its own page space) and
+    /// page height.
+    info: PageInfo,
+    height: f32,
+    /// E99-M5: where the parent's last render put it: the content box in
+    /// the parent's layout and the space that box is painted in.
+    place: Option<(Rect, Space)>,
+    /// E99-M5: the interaction state the parent last gave it.
+    given: Interaction,
     /// What it was made from; another source replaces the frame.
     source: Source,
     /// The (viewport, scroll) its pixels in the parent's image store were
@@ -55,8 +74,10 @@ pub(crate) struct ChildFrame<'a> {
 /// Where a child frame's document comes from.
 #[derive(PartialEq)]
 enum Source {
-    /// The script side loaded it (`FrameSnapshot`), at this URL.
-    Snapshot(Url),
+    /// The script side loaded it (`FrameSnapshot`), at this URL; E99-M5:
+    /// and which document it is (`identity`), so a reload at the same URL
+    /// is another source.
+    Snapshot(Url, usize),
     /// The render loads it from the element's `srcdoc` / `src`.
     Attrs(Option<String>, Option<String>),
 }
@@ -75,6 +96,14 @@ pub(crate) fn iframe_boxes(root: &LayoutBox, doc: &Document, out: &mut Vec<(Node
     for child in &root.children {
         iframe_boxes(child, doc, out);
     }
+}
+
+/// E99-M5: which document a snapshot is of (0: not loaded yet). The child
+/// page keeps the document alive (`Page::remote`), so the address is not
+/// reused while it is compared.
+fn identity(snap: &starfish_js::FrameSnapshot) -> usize {
+    let live = snap.live.as_ref();
+    live.map_or(0, |d| std::rc::Rc::as_ptr(d) as *const () as usize)
 }
 
 /// The name a child frame's pixels have in its parent's image store.
@@ -104,33 +133,23 @@ pub(crate) fn render_children<'a>(
         let snapshot = page.snapshots.iter().find(|s| s.element == id);
         let attr = |name| doc.get_attribute(id, name).map(str::to_string);
         let source = match snapshot {
-            Some(s) => Source::Snapshot(s.url.clone()),
+            Some(s) => Source::Snapshot(s.url.clone(), identity(s)),
             None => Source::Attrs(attr("srcdoc"), attr("src")),
         };
         if children.get(&id).is_none_or(|c| c.source != source) {
             let (child, origin) = match (snapshot, &source) {
                 (Some(s), _) => (from_snapshot(page, s), origin(&s.url, &page.chain)),
                 (None, Source::Attrs(srcdoc, src)) => {
-                    load(page, srcdoc.as_deref(), src.as_deref(), rect.width)
+                    load(page, id, srcdoc.as_deref(), src.as_deref(), rect.width)
                 }
-                (None, Source::Snapshot(_)) => unreachable!("a snapshot source has a snapshot"),
+                (None, Source::Snapshot(..)) => unreachable!("a snapshot source has a snapshot"),
             };
-            let (viewport, scroll) = ((rect.width, rect.height), (0.0, 0.0));
-            let (shown, pending, animated) = (None, None, false);
-            let frame = ChildFrame {
-                page: child,
-                viewport,
-                origin,
-                scroll,
-                source,
-                shown,
-                pending,
-                animated,
-            };
-            children.insert(id, frame);
+            let viewport = (rect.width, rect.height);
+            children.insert(id, ChildFrame::new(child, viewport, origin, source));
         }
         let child = children.get_mut(&id).expect("inserted above");
         child.viewport = (rect.width, rect.height);
+        child.place = None; // E99-M5: the hit walk says where it is painted
         if rect.width < 1.0 || rect.height < 1.0 {
             child.shown = None; // nothing to paint
             continue;
@@ -153,6 +172,7 @@ pub(crate) fn render_children<'a>(
             let image = crop(&pixmap, child.scroll, child.viewport, canvas);
             images.put(&frame_key(id), image);
             (child.shown, child.animated) = (Some(at), info.animated);
+            (child.info, child.height) = (info, pixmap.height() as f32); // E99-M5
         }
         animated |= child.animated;
     }
@@ -175,7 +195,8 @@ pub(crate) fn changed(page: &Page<'_>, at_seconds: f32) -> bool {
             let (width, rows) = (child.viewport.0, Some(child.rows()));
             child.pending = child.page.render_changed_rows(width, at_seconds, rows);
         }
-        any |= child.pending.is_some();
+        // E99-M5: or the wheel scrolled it.
+        any |= child.pending.is_some() || child.shown.is_some_and(|s| s.1 != child.scroll);
     }
     any
 }
@@ -183,7 +204,8 @@ pub(crate) fn changed(page: &Page<'_>, at_seconds: f32) -> bool {
 /// E99-M2: `Page::advance` for the child frames; whether one changed.
 pub(crate) fn advance(page: &mut Page<'_>, seconds: f32) -> bool {
     let children = page.children.get_mut().values_mut();
-    children.fold(false, |any, c| c.page.advance(seconds) | any)
+    let changed = children.fold(false, |any, c| c.page.advance(seconds) | any);
+    changed | requests(page) // E99-M5
 }
 
 /// E99-M2: take the frames of a live page from its script context again and
@@ -214,15 +236,18 @@ fn adopt(page: &mut Page<'_>) -> bool {
         let Some(child) = children.get_mut(&snap.element) else {
             continue;
         };
-        if child.source != Source::Snapshot(snap.url.clone()) {
+        if child.source != Source::Snapshot(snap.url.clone(), identity(snap)) {
             changed = true; // navigated: the next render replaces it
             continue;
         }
-        // shortcut: a frame reloaded at the same URL whose new document has
-        // the old one's mutation count is missed; compare a document identity
-        // when the script side exposes one.
-        if child.page.doc.mutation_version() != snap.doc.mutation_version() {
-            child.page.doc = snap.doc.clone();
+        // E99-M5: against the version the copy was taken at — the copy's own
+        // moves with the interaction state. `sync` copies the live document
+        // (keeping that state); a snapshot without one is the copy.
+        if child.page.seen != snap.doc.mutation_version() {
+            if child.page.remote.is_none() {
+                child.page.doc = snap.doc.clone();
+            }
+            child.page.seen = snap.doc.mutation_version();
             child.page.sync();
             changed = true;
         }
@@ -232,7 +257,35 @@ fn adopt(page: &mut Page<'_>) -> bool {
     changed
 }
 
-impl ChildFrame<'_> {
+impl<'a> ChildFrame<'a> {
+    fn new(page: Page<'a>, viewport: (f32, f32), origin: String, source: Source) -> Self {
+        ChildFrame {
+            page,
+            viewport,
+            origin,
+            scroll: (0.0, 0.0),
+            info: PageInfo::default(),
+            height: 0.0,
+            place: None,
+            given: Interaction::default(),
+            source,
+            shown: None,
+            pending: None,
+            animated: false,
+        }
+    }
+
+    /// E99-M5: the space the frame's document is painted in — its page
+    /// space mapped into the parent's: the content box's offset and clip,
+    /// the frame's scroll offset, the box's own space (transforms, the
+    /// ancestors' scroll offsets and clips). `None`: not painted.
+    fn space(&self) -> Option<Space> {
+        let (content, sp) = self.place?;
+        let clip = Some(sp.rect(content).unwrap_or_default());
+        let (x, y) = (content.x - self.scroll.0, content.y - self.scroll.1);
+        Some(Space { clip, ..sp }.then([1.0, 0.0, 0.0, 1.0, x, y]))
+    }
+
     /// The pixel rows of the document the box shows.
     fn rows(&self) -> std::ops::Range<u32> {
         let top = self.scroll.1.max(0.0) as u32;
@@ -317,61 +370,101 @@ fn from_snapshot<'a>(page: &Page<'a>, snap: &starfish_js::FrameSnapshot) -> Page
     let base = crate::document_base(&snap.doc, if about { &page.base } else { &snap.url });
     let chain = (&page.chain[..], snap.url.clone());
     let (doc, frames) = (snap.doc.clone(), snap.frames.clone());
-    Page::from_document(
-        doc.clone(),
-        doc,
-        chain,
-        base,
-        frames,
-        page.loader.clone(),
-        page.prefs,
-    )
+    let loader = page.loader.clone();
+    Page {
+        // E99-M5: default actions write to the frame's realm document.
+        remote: snap.live.clone(),
+        seen: doc.mutation_version(),
+        ..Page::from_document(doc.clone(), doc, chain, base, frames, loader, page.prefs)
+    }
 }
 
 /// Load the document of an iframe with these `srcdoc` / `src` attributes
 /// (HTML "process the iframe attributes") for a box `width` wide; an empty
 /// document when it has none, may not be loaded or fails to load. Returns
 /// it with its origin.
-// shortcut: `sandbox`, `loading=lazy` (loads at once), `referrerpolicy` and
-// `allow` are ignored; `javascript:` URLs give an empty document; a
-// `text/plain` (or other non-HTML, non-image) response is parsed as HTML; a
-// `#fragment` does not scroll the frame; what the frame's scripts ask the
-// embedder for (`Page::take_requests`: navigation) is dropped.
-// E99-M5 owns `sandbox` and navigation; do the rest when a page or list
-// needs it.
+// shortcut: `loading=lazy` (loads at once), `referrerpolicy` and `allow`
+// are ignored; `javascript:` URLs give an empty document; a `text/plain`
+// (or other non-HTML, non-image) response is parsed as HTML; a `#fragment`
+// does not scroll the frame; do them when a page or list needs it.
 fn load<'a>(
     page: &Page<'a>,
+    element: NodeId,
     srcdoc: Option<&str>,
     src: Option<&str>,
     width: f32,
 ) -> (Page<'a>, String) {
+    if let Some(html) = srcdoc.filter(|_| page.chain.len() <= MAX_DEPTH) {
+        let url = Url::parse("about:srcdoc").expect("static URL");
+        let child = open(page, element, html, ("UTF-8", &[]), &url, width);
+        return sandboxed(child, origin(&url, &page.chain));
+    }
+    let url = src
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .and_then(|s| page.base.join(s).ok());
+    let blank = Url::parse("about:blank").expect("static URL");
+    load_url(page, element, url.unwrap_or(blank), None, width)
+}
+
+/// Parse `html` as the document of the frame of `element` at `url`, with
+/// the response's (encoding, headers), and run its scripts.
+fn open<'a>(
+    page: &Page<'a>,
+    element: NodeId,
+    html: &str,
+    (encoding, headers): (&'static str, &[(String, String)]),
+    url: &Url,
+    width: f32,
+) -> Page<'a> {
+    // E99-M5: the element's `sandbox` (and the page's own) is a policy of
+    // the frame document, filed like a response header: `Csp::sandboxed`
+    // then blocks its scripts, and the script side makes its origin opaque.
+    let sandbox = sandbox_policies(page.doc.csp(), page.doc.get_attribute(element, "sandbox"));
+    let policy = |p: String| ("content-security-policy".to_string(), p);
+    let headers: Vec<_> = headers
+        .iter()
+        .cloned()
+        .chain(sandbox.into_iter().map(policy))
+        .collect();
+    // An `about:` document resolves URLs against its parent's base.
+    let about = (url.scheme() == "about").then_some(&page.base);
+    let (loader, live) = (page.loader.clone(), page.live.clone());
+    let frame = (&page.chain[..], about);
+    let doc = (encoding, &headers[..]);
+    Page::load_with(html, doc, url, width, loader, live, page.prefs, frame)
+}
+
+/// E99-M5: a frame document's origin is opaque when its sandbox lacks
+/// `allow-same-origin`.
+fn sandboxed<'a>(child: Page<'a>, origin: String) -> (Page<'a>, String) {
+    let opaque = Csp::of(child.doc.csp()).sandboxed("allow-same-origin");
+    let origin = if opaque { "null".into() } else { origin };
+    (child, origin)
+}
+
+/// Load `url` (E99-M5: a form submission's with its `post` body) as the
+/// document of the frame of `element`; `about:` and `javascript:` URLs
+/// give an empty `about:blank` document.
+fn load_url<'a>(
+    page: &Page<'a>,
+    element: NodeId,
+    url: Url,
+    post: Option<&(String, Vec<u8>)>,
+    width: f32,
+) -> (Page<'a>, String) {
     let open = |html: &str, doc: (&'static str, &[(String, String)]), url: &Url| {
-        // An `about:` document resolves URLs against its parent's base.
-        let about = (url.scheme() == "about").then_some(&page.base);
-        let (loader, live) = (page.loader.clone(), page.live.clone());
-        let frame = (&page.chain[..], about);
-        Page::load_with(html, doc, url, width, loader, live, page.prefs, frame)
+        open(page, element, html, doc, url, width)
     };
     let blank = Url::parse("about:blank").expect("static URL");
     let empty = || (open("", ("UTF-8", &[]), &blank), "null".to_string());
     if page.chain.len() > MAX_DEPTH {
         return empty();
     }
-    if let Some(html) = srcdoc {
-        let url = Url::parse("about:srcdoc").expect("static URL");
-        return (open(html, ("UTF-8", &[]), &url), origin(&url, &page.chain));
+    if matches!(url.scheme(), "about" | "javascript") {
+        let child = open("", ("UTF-8", &[]), &blank);
+        return sandboxed(child, origin(&blank, &page.chain));
     }
-    let url = src
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .and_then(|s| page.base.join(s).ok())
-        .filter(|u| !matches!(u.scheme(), "about" | "javascript"));
-    let Some(url) = url else {
-        return (
-            open("", ("UTF-8", &[]), &blank),
-            origin(&blank, &page.chain),
-        );
-    };
     // A document does not nest itself: a frame whose URL (fragment aside) is
     // an ancestor's stays empty.
     let bare = |u: &Url| {
@@ -382,7 +475,11 @@ fn load<'a>(
     if page.chain.iter().any(|a| bare(a) == bare(&url)) {
         return empty();
     }
-    let Ok(res) = page.loader.fetch(&url) else {
+    let res = match post {
+        Some((content_type, body)) => page.loader.post(&url, content_type, body),
+        None => page.loader.fetch(&url),
+    };
+    let Ok(res) = res else {
         return empty();
     };
     let url = res.final_url.clone().unwrap_or(url);
@@ -399,7 +496,392 @@ fn load<'a>(
         let (html, encoding) = starfish_net::decode_html(&res.bytes, content_type);
         open(&html, (encoding, &res.headers), &url)
     };
-    (child, origin(&url, &page.chain))
+    sandboxed(child, origin(&url, &page.chain))
+}
+
+// --- E99-M5: input ---
+
+/// Handles are `NodeId`s from here up: no document has that many nodes.
+const HANDLE: u32 = 1 << 31;
+
+/// The names a page gives the nodes of its child frames' documents: a
+/// handle stands for (the `<iframe>` element, the node as that frame's page
+/// names it — a handle again for a node of a nested frame).
+// shortcut: handles are never dropped (a table entry per frame node the
+// pointer could reach, for the page's lifetime), and one kept across the
+// frame's navigation names whatever node has that index in the new
+// document; give them a generation when a long-lived page shows either.
+#[derive(Default)]
+pub(crate) struct Handles {
+    nodes: Vec<(NodeId, NodeId)>,
+    ids: HashMap<(NodeId, NodeId), NodeId>,
+}
+
+impl Handles {
+    fn id(&mut self, frame: NodeId, node: NodeId) -> NodeId {
+        let next = NodeId::from_index(HANDLE + self.nodes.len() as u32);
+        *self.ids.entry((frame, node)).or_insert_with(|| {
+            self.nodes.push((frame, node));
+            next
+        })
+    }
+}
+
+/// What the handle `node` stands for; `None` for a node of `page`'s own
+/// document.
+pub(crate) fn node_of(page: &Page<'_>, node: NodeId) -> Option<(NodeId, NodeId)> {
+    let index = node.index().checked_sub(HANDLE)?;
+    page.handles.borrow().nodes.get(index as usize).copied()
+}
+
+/// Whether `page` can still be asked about `node`: a node of its document,
+/// or a handle it gave out.
+fn knows(page: &Page<'_>, node: NodeId) -> bool {
+    match node.index() < HANDLE {
+        true => node.index() < page.doc.node_count(),
+        false => node_of(page, node).is_some(),
+    }
+}
+
+/// Run `f` on the page of the frame the handle `node` is in, with the node
+/// as that page names it. `None`: `node` is the page's own (the caller goes
+/// on); the default when the frame or the node is gone.
+pub(crate) fn with<'a, R: Default>(
+    page: &mut Page<'a>,
+    node: NodeId,
+    f: impl FnOnce(&mut Page<'a>, NodeId) -> R,
+) -> Option<R> {
+    let (frame, inner) = node_of(page, node)?;
+    let out = match page.children.get_mut().get_mut(&frame) {
+        Some(child) if knows(&child.page, inner) => f(&mut child.page, inner),
+        _ => R::default(),
+    };
+    // What `f` wrote to a frame document of the page's script context is
+    // seen (`ScriptSession::frames`), not a change the scripts made.
+    if page.session.is_some() {
+        resync(page);
+    }
+    Some(out)
+}
+
+/// [`with`] for a question: nothing changes.
+pub(crate) fn peek<R: Default>(
+    page: &Page<'_>,
+    node: NodeId,
+    f: impl FnOnce(&Page<'_>, NodeId) -> R,
+) -> Option<R> {
+    let (frame, inner) = node_of(page, node)?;
+    let children = page.children.borrow();
+    Some(match children.get(&frame) {
+        Some(child) if knows(&child.page, inner) => f(&child.page, inner),
+        _ => R::default(),
+    })
+}
+
+/// [`peek`] for a question answered with a node of the frame's document:
+/// the answer as `page` names it.
+pub(crate) fn peek_node(
+    page: &Page<'_>,
+    node: NodeId,
+    f: impl FnOnce(&Page<'_>, NodeId) -> Option<NodeId>,
+) -> Option<Option<NodeId>> {
+    let (frame, _) = node_of(page, node)?;
+    let found = peek(page, node, f).flatten();
+    Some(found.map(|n| page.handles.borrow_mut().id(frame, n)))
+}
+
+/// The hit walk met the box of the `<iframe>` `frame` (content box
+/// `content`, painted in `sp`): add its document's hit boxes and scrollers,
+/// in the page's space and under the page's names, where the frame is in
+/// the paint order. The frame itself scrolls under the element's own id.
+pub(crate) fn hits(
+    page: &Page<'_>,
+    frame: NodeId,
+    (content, sp): (Rect, Space),
+    hit: &mut Vec<(Rect, NodeId)>,
+    scrollers: &mut Vec<(Rect, NodeId)>,
+) {
+    let mut children = page.children.borrow_mut();
+    let Some(child) = children.get_mut(&frame) else {
+        return;
+    };
+    child.place = Some((content, sp));
+    let Some(inner) = child.space() else {
+        return;
+    };
+    if child.height > child.viewport.1 {
+        scrollers.extend(sp.rect(content).map(|r| (r, frame)));
+    }
+    let mut handles = page.handles.borrow_mut();
+    let mut named = |list: &[(Rect, NodeId)], out: &mut Vec<(Rect, NodeId)>| {
+        let placed = list.iter().filter_map(|&(r, n)| Some((inner.rect(r)?, n)));
+        out.extend(placed.map(|(r, n)| (r, handles.id(frame, n))));
+    };
+    named(&child.info.hit, hit);
+    named(&child.info.scrollers, scrollers);
+}
+
+/// After the hit walk: the frames' links, and the caret of the frame that
+/// has the focus (`focus`: the page's focused element), in `info`.
+pub(crate) fn merge(page: &Page<'_>, focus: Option<NodeId>, info: &mut PageInfo) {
+    for (id, child) in page.children.borrow().iter() {
+        let Some(sp) = child.space() else {
+            continue;
+        };
+        let links = child.info.links.iter();
+        info.links
+            .extend(links.filter_map(|(r, u)| Some((sp.rect(*r)?, u.clone()))));
+        if focus == Some(*id) {
+            info.caret = child.info.caret.and_then(|r| sp.rect(r));
+        }
+    }
+}
+
+/// A viewport point of `page` (`client`, the page scrolled by `scroll_y`)
+/// as the frame the handle `node` is in sees it: (its viewport point, its
+/// own scroll offset). Unchanged for a node of the page's own.
+pub(crate) fn local(
+    page: &Page<'_>,
+    node: NodeId,
+    client: (f32, f32),
+    scroll_y: f32,
+) -> ((f32, f32), f32) {
+    let children = page.children.borrow();
+    let child = node_of(page, node).and_then(|(frame, _)| children.get(&frame));
+    let Some((child, (content, sp))) = child.and_then(|c| Some((c, c.place?))) else {
+        return (client, scroll_y);
+    };
+    // Page space → the layout space of the content box.
+    let (mut x, mut y) = (client.0, client.1 + scroll_y);
+    if let Some(t) = sp.m.and_then(|m| crate::display::to_transform(m).invert()) {
+        (x, y) = (t.sx * x + t.kx * y + t.tx, t.ky * x + t.sy * y + t.ty);
+    }
+    ((x - content.x, y - content.y), child.scroll.1)
+}
+
+/// Where an event at the handle `node` is dispatched by `page`'s script
+/// context: (the `<iframe>` elements down to the frame, the node in its
+/// document, `at` — a viewport point and scroll offset — as that frame
+/// sees it). `None`: `node` is the page's own, the page has no context, or
+/// the frame is gone.
+#[allow(clippy::type_complexity)]
+pub(crate) fn realm(
+    page: &Page<'_>,
+    node: NodeId,
+    at: ((f32, f32), f32),
+) -> Option<(Vec<NodeId>, NodeId, ((f32, f32), f32))> {
+    fn descend(
+        page: &Page<'_>,
+        node: NodeId,
+        at: ((f32, f32), f32),
+        path: &mut Vec<NodeId>,
+    ) -> Option<(NodeId, ((f32, f32), f32))> {
+        let Some((frame, inner)) = node_of(page, node) else {
+            return Some((node, at));
+        };
+        let at = local(page, node, at.0, at.1);
+        path.push(frame);
+        let children = page.children.borrow();
+        // A frame the render loaded has a context of its own.
+        let child = children.get(&frame)?;
+        let owned = matches!(child.source, Source::Snapshot(..));
+        descend(&child.page, inner, at, path).filter(|_| owned)
+    }
+    page.session.as_ref()?;
+    node_of(page, node)?;
+    let mut path = Vec::new();
+    let (node, at) = descend(page, node, at, &mut path)?;
+    Some((path, node, at))
+}
+
+/// `Page::set_interaction`: the page's own part of `i` (a handle is its
+/// `<iframe>` element — the frame is what the page sees hovered, pressed
+/// and focused) after giving each frame its part. Also returns whether a
+/// frame can look different for it.
+// shortcut: only the pointer takes the focus into a frame — Tab walks the
+// page's own document (`Page::next_focusable`) and skips frames, and the
+// `<iframe>` element gets no `focus` / `blur` event of its own; walk the
+// frames' focusables in tree order when keyboard users need framed forms.
+pub(crate) fn interact(page: &mut Page<'_>, i: Interaction) -> (Interaction, bool) {
+    if page.children.get_mut().is_empty() {
+        return (i, false);
+    }
+    let parts = [i.hover, i.active, i.focus].map(|n| n.and_then(|n| node_of(page, n)));
+    let own = |n: Option<NodeId>, part: Option<(NodeId, NodeId)>| part.map_or(n, |p| Some(p.0));
+    let (mut dynamic, mut wrote) = (false, false);
+    for (id, child) in page.children.get_mut().iter_mut() {
+        let inner = |part: Option<(NodeId, NodeId)>| {
+            let part = part.filter(|(frame, n)| frame == id && knows(&child.page, *n));
+            part.map(|(_, n)| n)
+        };
+        let given = Interaction {
+            hover: inner(parts[0]),
+            active: inner(parts[1]),
+            focus: inner(parts[2]),
+            target: None,
+        };
+        if given != child.given {
+            child.given = given;
+            dynamic |= child.page.set_interaction(given);
+            wrote = true;
+        }
+    }
+    if wrote && page.session.is_some() {
+        resync(page); // as in `with`
+    }
+    let own = Interaction {
+        hover: own(i.hover, parts[0]),
+        active: own(i.active, parts[1]),
+        focus: own(i.focus, parts[2]),
+        target: i.target,
+    };
+    (own, dynamic)
+}
+
+/// The wheel over the frame of the `<iframe>` `frame`: scroll its document
+/// by `dy`, clamped to its range. `None`: no such frame; else whether it
+/// moved.
+// shortcut: vertical only, and the frame's scripts are not told (no
+// `scroll` event, `scrollY` stays 0); dispatch one when a framed page
+// listens for it.
+pub(crate) fn scroll(page: &mut Page<'_>, frame: NodeId, dy: f32) -> Option<bool> {
+    let child = page.children.get_mut().get_mut(&frame)?;
+    let max = (child.height - child.viewport.1).max(0.0);
+    let to = (child.scroll.1.min(max) + dy).clamp(0.0, max);
+    let moved = to != child.scroll.1;
+    child.scroll.1 = to;
+    Some(moved)
+}
+
+/// What a followed link or submitted form navigates.
+pub(crate) enum Nav {
+    /// The document the node is in.
+    Own,
+    /// The document that one is framed in (`target=_parent`).
+    Parent,
+    /// The window (`target=_top`).
+    Top,
+    /// A frame the script context of an embedding page owns, by its chain
+    /// of `<iframe>` elements below that page.
+    Realm(Vec<NodeId>),
+    /// Nothing more: a frame was navigated, or nothing may be.
+    Done,
+}
+
+/// The browsing context a navigation started at `node` (a link, a submit
+/// control) targets (HTML §7.3.1.7, the valid keywords).
+// shortcut: a frame name as the target, `<base target>` and `rel` are not
+// looked at (the document itself navigates), and `_blank` goes nowhere;
+// resolve names when a page links between its frames.
+fn target(doc: &Document, node: NodeId) -> Nav {
+    let mut up = std::iter::successors(Some(node), |&n| doc.parent(n));
+    let name = up.find_map(|n| match doc.tag_name(n) {
+        Some("a" | "area" | "form") => doc.get_attribute(n, "target"),
+        Some("button" | "input") => doc.get_attribute(n, "formtarget"),
+        _ => None,
+    });
+    match name.map(str::to_ascii_lowercase).as_deref() {
+        Some("_top") => Nav::Top,
+        Some("_parent") => Nav::Parent,
+        Some("_blank") => Nav::Done,
+        _ => Nav::Own,
+    }
+}
+
+/// The user followed a link / submitted a form (`to`) at `node`: navigate
+/// the frame it is in, and say what is left for the caller — `Own`: `page`
+/// itself navigates (always so for a node of its own document, bar its
+/// `target`), `Top`: the window does.
+// shortcut: `_parent` out of a sandboxed frame is not gated (only `_top`
+// is), and neither is a script's `top.location = …`; add when a page
+// sandboxes frames it does not trust to stay put.
+pub(crate) fn navigate(page: &mut Page<'_>, node: NodeId, to: &Submission) -> Nav {
+    let Some((frame, inner)) = node_of(page, node) else {
+        return target(&page.doc, node);
+    };
+    let Some(child) = page.children.get_mut().get_mut(&frame) else {
+        return Nav::Done;
+    };
+    if !knows(&child.page, inner) {
+        return Nav::Done;
+    }
+    let snapshot = matches!(child.source, Source::Snapshot(..));
+    let stay = Csp::of(child.page.doc.csp()).sandboxed("allow-top-navigation");
+    let path = match navigate(&mut child.page, inner, to) {
+        // `javascript:` URLs are not run.
+        Nav::Own if to.url.scheme() == "javascript" => return Nav::Done,
+        Nav::Own if snapshot => vec![frame],
+        Nav::Own => {
+            reload(page, frame, to);
+            return Nav::Done;
+        }
+        Nav::Realm(mut path) => {
+            path.insert(0, frame);
+            path
+        }
+        Nav::Parent => return Nav::Own,
+        Nav::Top if stay => return Nav::Done,
+        other => return other,
+    };
+    // A frame of a script context: the page that has the context loads it.
+    if page.session.is_none() {
+        return Nav::Realm(path);
+    }
+    let (url, post) = (&to.url, to.post.clone());
+    page.dispatch(|s| s.navigate_frame(&path, url, post));
+    Nav::Done
+}
+
+/// Navigate the frame of `frame` — one the render loaded — to `to`.
+fn reload(page: &mut Page<'_>, frame: NodeId, to: &Submission) {
+    let Some(width) = page.children.get_mut().get(&frame).map(|c| c.viewport.0) else {
+        return;
+    };
+    let (child, origin) = load_url(page, frame, to.url.clone(), to.post.as_ref(), width);
+    if let Some(old) = page.children.get_mut().get_mut(&frame) {
+        let (viewport, source) = (
+            old.viewport,
+            std::mem::replace(&mut old.source, Source::Attrs(None, None)),
+        );
+        *old = ChildFrame::new(child, viewport, origin, source);
+    }
+    *page.frame.get_mut() = None; // the page paints the new document
+}
+
+/// What the scripts of the frames the render loaded asked their embedder
+/// for (`location.href = …`, `location.reload()` in a frame): the frame
+/// navigates. Returns whether one did.
+// shortcut: the rest is dropped (`focus()`, `history` — a frame has no
+// session history), and a reload goes back to the element's `src`; pass
+// them on when a framed page needs one.
+fn requests(page: &mut Page<'_>) -> bool {
+    let mut any = false;
+    let ids: Vec<NodeId> = page.children.get_mut().keys().copied().collect();
+    for id in ids {
+        let Some(child) = page.children.get_mut().get_mut(&id) else {
+            continue;
+        };
+        let to = child
+            .page
+            .take_requests()
+            .into_iter()
+            .find_map(|r| match r {
+                crate::HostRequest::Navigate(url) => Some(Some(url)),
+                crate::HostRequest::Reload => Some(None),
+                _ => None,
+            });
+        match to {
+            Some(Some(url)) => reload(page, id, &Submission { url, post: None }),
+            Some(None) => {
+                // From the attributes again, at the next render.
+                page.children.get_mut().remove(&id);
+                *page.frame.get_mut() = None;
+            }
+            None => continue,
+        }
+        any = true;
+    }
+    any
 }
 
 /// May the response `res` (from `url`) be shown in a frame nested in the
@@ -752,6 +1234,7 @@ mod e99_tests {
             url,
             doc: starfish_html::parse(html),
             frames,
+            live: None,
         }
     }
 
@@ -788,7 +1271,8 @@ mod e99_tests {
         assert_eq!(site.1.get(), 0);
         let children = page.children.borrow();
         let child = children.values().next().unwrap();
-        assert!(child.source == Source::Snapshot(Url::parse("http://a.test/frame.html").unwrap()));
+        let url = Url::parse("http://a.test/frame.html").unwrap();
+        assert!(child.source == Source::Snapshot(url, 0));
         assert_eq!(child.page.chain.len(), 2);
     }
 
@@ -873,6 +1357,34 @@ mod e99_tests {
         assert!(page.advance(0.5), "the child's timer changed its document");
         let (pm, _) = page.render_changed(200.0, 0.0).expect("the child changed");
         assert_eq!(px(&pm, 50, 25), G);
+    }
+
+    #[test]
+    fn frame_nodes_are_hit_in_the_content_box_and_a_sandbox_is_opaque() {
+        let link = "<body style='margin:0'>\
+                    <a href='x.html' style='display:block;width:40px;height:20px'>a</a>";
+        let site = site(&[("/child.html", "", link)]);
+        let frame =
+            format!("<iframe sandbox src='child.html' style='{FRAME};margin:10px 0 0 30px'>");
+        let page = top(&frame, &site);
+        let (_, info) = page.render(200.0, 0.0);
+        // E99-M5: the frame's link and its box, in the page's space.
+        let (rect, url) = info.links.last().unwrap();
+        assert_eq!(
+            (rect.x, rect.y, rect.width, rect.height),
+            (30.0, 10.0, 40.0, 20.0)
+        );
+        assert_eq!(url.as_str(), "http://a.test/x.html");
+        let (hit, node) = info.hit.last().unwrap();
+        assert_eq!((hit.x, hit.y), (30.0, 10.0));
+        let (element, inner) = node_of(&page, *node).expect("a handle");
+        assert_eq!(element, iframe_of(&page.doc));
+        // The handle answers for the frame's node.
+        assert_eq!(page.focusable_ancestor(*node), Some(*node));
+        assert!(peek(&page, *node, |p, n| p.doc.tag_name(n) == Some("a")
+            && n == inner)
+        .unwrap());
+        assert_eq!(page.children.borrow()[&element].origin, "null");
     }
 
     #[test]

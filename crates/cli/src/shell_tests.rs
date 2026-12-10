@@ -1029,3 +1029,215 @@ mod e96_tests {
         assert!(bands.iter().any(|b| b.start > 2000));
     }
 }
+
+/// E99-M5: input to `<iframe>` documents. The frame is the window's top-left
+/// 200×100; every case runs for a frame the render loads (a script-free
+/// page) and for one that is a realm of the page's script context.
+mod e99_tests {
+    use super::*;
+
+    const GREEN: u32 = 0x0000_FF00;
+    const BLUE: u32 = 0x0000_00FF;
+    const BOX: &str = "display:block;margin:0;width:100px;height:30px";
+
+    /// `top.html`: `child.html` in an iframe (with `attrs`), then `rest`;
+    /// without a script and with one.
+    fn tops(attrs: &str, rest: &str) -> [String; 2] {
+        let frame = format!(
+            "<body style='margin:0'><iframe {attrs} src='child.html' \
+             style='display:block;border:0;width:200px;height:100px'></iframe>{rest}"
+        );
+        let scripted = format!("{frame}<script>window.scripted = true</script>");
+        [frame, scripted]
+    }
+
+    /// A shell on `top.html` for each kind of frame.
+    fn each(attrs: &str, rest: &str, child: &str, mut f: impl FnMut(TestShell, Rc<Site>)) {
+        let two = "<body style='margin:0;background:#f00'>";
+        for top in tops(attrs, rest) {
+            let pages = [
+                ("top.html", &top[..]),
+                ("child.html", child),
+                ("two.html", two),
+            ];
+            let (shell, site) = open(&pages, "top.html");
+            f(shell, site);
+        }
+    }
+
+    fn px(frame: &[u32], x: usize, y: usize) -> u32 {
+        frame[y * W + x]
+    }
+
+    fn fetched(site: &Site, name: &str) -> bool {
+        let fetched = site.fetched.borrow();
+        fetched.iter().any(|u| u.contains(name))
+    }
+
+    #[test]
+    fn a_click_in_a_frame_runs_its_handler_and_repaints() {
+        let child = format!(
+            "<body style='margin:0'><button style='{BOX}' \
+             onclick=\"document.body.style.background = '#f00'\">b</button>"
+        );
+        each("", "", &child, |mut shell, _| {
+            assert_ne!(px(&idle(&mut shell), 150, 80), RED);
+            assert_eq!(px(&click(&mut shell, (50.0, 15.0)), 150, 80), RED);
+            // Outside the frame nothing changed.
+            assert_eq!(px(&idle(&mut shell), 300, 200), 0x00FF_FFFF);
+        });
+    }
+
+    #[test]
+    fn a_frame_event_stays_in_the_frame_and_focus_goes_to_the_iframe() {
+        let child = format!(
+            "<body style='margin:0'><button style='{BOX}'>b</button><script>\
+             document.querySelector('button').addEventListener('click', function (e) {{\
+               if (e.clientX === 50 && e.clientY === 15) \
+                 parent.document.getElementById('seen').style.background = '#0f0' }})</script>"
+        );
+        let rest = "<div id='seen' style='height:20px'></div><div id='probe' style='height:20px'>\
+            </div><script>document.addEventListener('click', function () { \
+              document.body.style.background = '#00f' });\
+            setInterval(function () { var a = document.activeElement;\
+              if (a && a.tagName === 'IFRAME') \
+                document.getElementById('probe').style.background = '#f00' }, 10)</script>";
+        let top = &tops("", rest)[0];
+        let (mut shell, _) = open(&[("top.html", top), ("child.html", &child)], "top.html");
+        mouse(&mut shell, 50.0, 15.0, false);
+        click(&mut shell, (50.0, 15.0));
+        let frame = wait(&mut shell, 0.05);
+        // The frame's listener ran in its realm with the frame's coordinates…
+        assert_eq!(px(&frame, 300, 110), GREEN);
+        // …the page's own `click` listener did not, and it sees the focus.
+        assert_ne!(px(&frame, 300, 250), BLUE);
+        assert_eq!(px(&frame, 300, 130), RED);
+    }
+
+    #[test]
+    fn a_link_in_a_frame_navigates_the_frame_only() {
+        let child = format!("<body style='margin:0'><a href='two.html' style='{BOX}'>go</a>");
+        each("", "", &child, |mut shell, site| {
+            let over = Some((50.0, 15.0));
+            let hover = Input {
+                mouse: over,
+                mouse_clamped: over,
+                ..input()
+            };
+            assert!(shell.frame(&hover).hand_cursor);
+            click(&mut shell, (50.0, 15.0));
+            let frame = idle(&mut shell);
+            assert_eq!(px(&frame, 150, 80), RED);
+            assert_ne!(px(&frame, 300, 200), RED);
+            assert!(current(&shell).ends_with("top.html"));
+            assert!(fetched(&site, "two.html"));
+            assert_eq!(shell.history.len(), 1);
+        });
+        // `target=_top` navigates the window, `_blank` nothing.
+        let top = child.replace("<a ", "<a target='_top' ");
+        each("", "", &top, |mut shell, _| {
+            click(&mut shell, (50.0, 15.0));
+            assert!(current(&shell).ends_with("two.html"));
+        });
+        let blank = child.replace("<a ", "<a target='_blank' ");
+        each("", "", &blank, |mut shell, site| {
+            click(&mut shell, (50.0, 15.0));
+            assert!(current(&shell).ends_with("top.html") && !fetched(&site, "two.html"));
+        });
+        // A sandbox without `allow-top-navigation` keeps the window.
+        each("sandbox", "", &top, |mut shell, site| {
+            click(&mut shell, (50.0, 15.0));
+            assert!(current(&shell).ends_with("top.html") && !fetched(&site, "two.html"));
+        });
+    }
+
+    #[test]
+    fn typing_goes_to_the_text_input_of_a_frame() {
+        let child = "<body style='margin:0'>\
+            <input id='i' style='display:block;margin:0;width:150px;height:30px'><script>\
+            document.getElementById('i').addEventListener('input', function (e) {\
+              if (e.target.value === 'ac') document.body.style.background = '#f00' })</script>";
+        each("", "", child, |mut shell, _| {
+            click(&mut shell, (50.0, 15.0));
+            let caret = shell.info.caret.expect("the frame's caret");
+            assert!(caret.x < 150.0 && caret.y < 30.0, "{caret:?}");
+            type_text(&mut shell, "ab");
+            assert!(shell.info.caret.unwrap().x > caret.x);
+            key(&mut shell, Key::Backspace);
+            assert_ne!(px(&idle(&mut shell), 150, 80), RED);
+            assert_eq!(px(&type_text(&mut shell, "c"), 150, 80), RED);
+        });
+    }
+
+    #[test]
+    fn the_wheel_scrolls_the_frame_then_the_page() {
+        let child = "<body style='margin:0'><div style='height:100px;background:#f00'></div>\
+            <div style='height:300px;background:#00f'></div>";
+        each("", TALL, child, |mut shell, _| {
+            let wheel = |shell: &mut TestShell, wheel_y| {
+                let at = Some((50.0, 50.0));
+                step(
+                    shell,
+                    Input {
+                        mouse: at,
+                        mouse_clamped: at,
+                        wheel_y,
+                        ..input()
+                    },
+                )
+            };
+            assert_eq!(px(&idle(&mut shell), 50, 50), RED);
+            assert_eq!(px(&wheel(&mut shell, -30.0), 50, 50), BLUE);
+            assert_eq!(shell.scroll, 0.0);
+            // To the frame's end (clamped), then the page takes the wheel.
+            wheel(&mut shell, -100.0);
+            assert_eq!(shell.scroll, 0.0);
+            wheel(&mut shell, -10.0);
+            assert!(shell.scroll > 0.0);
+        });
+    }
+
+    #[test]
+    fn hover_applies_inside_a_frame() {
+        let child = "<style>#h { width: 100px; height: 50px; background: #00f }
+            #h:hover { background: #f00 }</style><body style='margin:0'><div id=h></div>";
+        each("", "", child, |mut shell, _| {
+            assert_eq!(px(&idle(&mut shell), 50, 25), BLUE);
+            assert_eq!(px(&mouse(&mut shell, 50.0, 25.0, false), 50, 25), RED);
+            assert_eq!(px(&mouse(&mut shell, 300.0, 200.0, false), 50, 25), BLUE);
+        });
+    }
+
+    #[test]
+    fn a_sandbox_runs_no_script_without_allow_scripts() {
+        let child = format!(
+            "<body style='margin:0'><button style='{BOX}' \
+             onclick=\"document.body.style.background = '#f00'\">b</button>\
+             <script>document.body.style.background = '#f00'</script>"
+        );
+        each("sandbox", "", &child, |mut shell, _| {
+            assert_ne!(px(&idle(&mut shell), 150, 80), RED);
+            assert_ne!(px(&click(&mut shell, (50.0, 15.0)), 150, 80), RED);
+        });
+        each("sandbox='allow-scripts'", "", &child, |mut shell, _| {
+            assert_eq!(px(&idle(&mut shell), 150, 80), RED);
+        });
+    }
+
+    #[test]
+    fn a_sandbox_submits_no_form_without_allow_forms() {
+        let child = format!(
+            "<body style='margin:0'><form action='two.html'>\
+             <input type='submit' name='s' value='go' style='{BOX}'></form>"
+        );
+        each("sandbox='allow-scripts'", "", &child, |mut shell, site| {
+            assert_ne!(px(&click(&mut shell, (50.0, 15.0)), 150, 80), RED);
+            assert!(!fetched(&site, "two.html"));
+        });
+        each("sandbox='allow-forms'", "", &child, |mut shell, site| {
+            click(&mut shell, (50.0, 15.0));
+            assert!(fetched(&site, "two.html?s=go"));
+            assert!(current(&shell).ends_with("top.html"));
+        });
+    }
+}

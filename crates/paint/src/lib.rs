@@ -617,7 +617,14 @@ struct HitWalk<'a> {
     /// (content box, the space it is painted in) — for `PageInfo::caret`.
     focus: Option<NodeId>,
     control: Option<(Rect, Space)>,
+    /// E99-M5: `frames::hits` of the page, when it has frames.
+    frames: Option<FrameHits<'a>>,
 }
+
+/// E99-M5: (the `<iframe>` element, its content box and the space it is
+/// painted in, the hit list, the scrollers).
+type FrameHits<'a> =
+    &'a dyn Fn(NodeId, (Rect, Space), &mut Vec<(Rect, NodeId)>, &mut Vec<(Rect, NodeId)>);
 
 impl HitWalk<'_> {
     /// Record `b`; returns the space of its content, `None` when not painted.
@@ -636,6 +643,10 @@ impl HitWalk<'_> {
             || hidden;
         if let Some(r) = sp.rect(b.dimensions.border_box()).filter(|_| !inert) {
             self.hit.push((r, node));
+            // E99-M5: then what the frame in an `<iframe>` box shows.
+            if let (Some(frame), BoxKind::Embed) = (self.frames, b.kind()) {
+                frame(node, (b.dimensions.content, sp), &mut self.hit, &mut self.scrollers);
+            }
         }
         // Element boxes only: line / anonymous boxes borrow their container's style.
         if matches!(b.kind(), BoxKind::BlockContainer | BoxKind::InlineBlock) {
@@ -1174,6 +1185,14 @@ pub struct Page<'a> {
     snapshots: Vec<starfish_js::FrameSnapshot>,
     /// E99-M2: a live page's loader, so its child frames are live too.
     live: Option<std::rc::Rc<dyn ResourceLoader>>,
+    /// E99-M5: for a frame the script side owns (`FrameSnapshot::live`): the
+    /// document its realm holds, which default actions write to as a live
+    /// page's write to its session's — and the `mutation_version` of it
+    /// that `doc` is a copy of.
+    remote: Option<std::rc::Rc<std::cell::RefCell<Document>>>,
+    seen: u64,
+    /// E99-M5: the names of the child frames' nodes (`frames::Handles`).
+    handles: std::cell::RefCell<frames::Handles>,
 }
 
 /// E100-M3: the SMIL animations of a frame: the values sampled at its clock
@@ -1403,6 +1422,9 @@ impl<'a> Page<'a> {
             chain: ancestors.iter().cloned().chain([url]).collect(),
             snapshots,
             live: None,
+            remote: None,
+            seen: 0,
+            handles: Default::default(),
         }
     }
 
@@ -1422,6 +1444,16 @@ impl<'a> Page<'a> {
         event_type: &str,
         init: &[(&str, &str)],
     ) -> (bool, bool) {
+        // E99-M5: at an element of a frame — in the frame's realm when this
+        // page's script context owns it, else on the frame's own page.
+        if let Some((path, node, _)) = frames::realm(self, target, Default::default()) {
+            let init = starfish_js::EventInit { strings: init, ..Default::default() };
+            return self.dispatch(|s| s.dispatch_event_in_frame(&path, node, event_type, init));
+        }
+        let forward = |p: &mut Page<'a>, n| p.dispatch_event_with(n, event_type, init);
+        if let Some(out) = frames::with(self, target, forward) {
+            return out;
+        }
         self.dispatch(|s| s.dispatch_event_with(target, event_type, init))
     }
 
@@ -1460,6 +1492,12 @@ impl<'a> Page<'a> {
             let interaction = self.doc.interaction();
             self.doc = session.document().clone();
             self.doc.set_interaction(interaction);
+        } else if let Some(remote) = &self.remote {
+            // E99-M5: a frame of a script context: its realm's document.
+            let (interaction, live) = (self.doc.interaction(), remote.borrow());
+            self.seen = live.mutation_version();
+            self.doc = live.clone();
+            self.doc.set_interaction(interaction);
         }
         // A handler may have injected a <style>/<link>.
         self.author = collect_author_sheets(&self.doc, &self.base, &*self.loader);
@@ -1472,9 +1510,10 @@ impl<'a> Page<'a> {
     /// when there is one — and refresh the render copy. Returns whether the
     /// document changed (E79-M1).
     fn mutate(&mut self, f: impl FnOnce(&mut Document)) -> bool {
-        let changed = match &self.session {
-            Some(session) => {
-                let mut doc = session.document_mut();
+        // E99-M5: for a frame of a script context, its realm's document.
+        let remote = || self.remote.as_ref().map(|r| r.borrow_mut());
+        let changed = match self.session.as_ref().map(|s| s.document_mut()).or_else(remote) {
+            Some(mut doc) => {
                 let before = doc.mutation_version();
                 f(&mut doc);
                 doc.mutation_version() != before
@@ -1495,6 +1534,9 @@ impl<'a> Page<'a> {
     /// not cancelled): toggle a checkbox, select a radio, forward a `<label>`
     /// to its control… Returns whether the document changed (E79).
     pub fn activate(&mut self, node: NodeId) -> bool {
+        if let Some(out) = frames::with(self, node, |p, n| p.activate(n)) {
+            return out; // E99-M5
+        }
         self.mutate(|doc| activate_default(doc, node))
     }
 
@@ -1504,6 +1546,9 @@ impl<'a> Page<'a> {
     /// that is already checked is still returned, though `activate` then
     /// changes nothing (E80-M2).
     pub fn activation_target(&self, node: NodeId) -> Option<NodeId> {
+        if let Some(found) = frames::peek_node(self, node, |p, n| p.activation_target(n)) {
+            return found; // E99-M5
+        }
         activation_target(&self.doc, node)
     }
 
@@ -1512,6 +1557,9 @@ impl<'a> Page<'a> {
     /// `Some(true)` = multi-line (`<textarea>`), `None` = not a text control /
     /// disabled / readonly (E80-M2).
     pub fn text_control(&self, node: NodeId) -> Option<bool> {
+        if let Some(kind) = frames::peek(self, node, |p, n| p.text_control(n)) {
+            return kind; // E99-M5
+        }
         text_value(&self.doc, node).map(|_| self.doc.tag_name(node) == Some("textarea"))
     }
 
@@ -1519,6 +1567,9 @@ impl<'a> Page<'a> {
     /// type or a `<textarea>`), at its caret. Returns whether the document
     /// changed (E79).
     pub fn insert_text(&mut self, node: NodeId, text: &str) -> bool {
+        if let Some(out) = frames::with(self, node, |p, n| p.insert_text(n, text)) {
+            return out; // E99-M5
+        }
         let (caret, mut moved) = (self.caret, None);
         let changed = self.mutate(|doc| {
             let Some(mut value) = text_value(doc, node) else {
@@ -1551,6 +1602,9 @@ impl<'a> Page<'a> {
     /// Delete the char `back` (0 or 1) chars before the caret of `node`,
     /// leaving the caret where that char was.
     fn delete_char(&mut self, node: NodeId, back: usize) -> bool {
+        if let Some(out) = frames::with(self, node, |p, n| p.delete_char(n, back)) {
+            return out; // E99-M5
+        }
         let (caret, mut moved) = (self.caret, None);
         let changed = self.mutate(|doc| {
             let Some(mut value) = text_value(doc, node) else {
@@ -1602,6 +1656,9 @@ impl<'a> Page<'a> {
     /// Returns whether the page has rules that depend on that state, i.e.
     /// whether a re-render can look different (E77-M5) or move the caret.
     pub fn set_interaction(&mut self, i: Interaction) -> bool {
+        // E99-M5: an element of a frame is that frame's business; the page
+        // itself sees its `<iframe>` hovered / pressed / focused.
+        let (i, frames) = frames::interact(self, i);
         // Focus entering or leaving a text control moves `PageInfo::caret`.
         let old = self.doc.interaction().focus;
         let caret = old != i.focus
@@ -1620,8 +1677,13 @@ impl<'a> Page<'a> {
         // Scripts see it too (`document.activeElement`, `matches(':hover')`).
         if let Some(session) = &self.session {
             session.document_mut().set_interaction(i);
+        } else if let Some(remote) = &self.remote {
+            // E99-M5: a frame's scripts see it in their realm's document.
+            let mut live = remote.borrow_mut();
+            live.set_interaction(i);
+            self.seen = live.mutation_version();
         }
-        self.dynamic || caret
+        self.dynamic || caret || frames
     }
 
     /// Move the caret of the editable text control `node` (E84). The caret is
@@ -1629,6 +1691,9 @@ impl<'a> Page<'a> {
     /// `insert_text` / `delete_backward`, and returns to the end when the
     /// value is changed by anything else. Returns whether it moved.
     pub fn move_caret(&mut self, node: NodeId, to: CaretMove) -> bool {
+        if let Some(out) = frames::with(self, node, |p, n| p.move_caret(n, to)) {
+            return out; // E99-M5
+        }
         let Some(value) = text_value(&self.doc, node) else {
             return false;
         };
@@ -1651,6 +1716,11 @@ impl<'a> Page<'a> {
     /// Always false unless `node` was the focused control in the last
     /// `render`, whose geometry this uses.
     pub fn place_caret(&mut self, node: NodeId, page: (f32, f32)) -> bool {
+        // E99-M5: in a frame, the point in the frame's page space.
+        let ((x, y), scroll) = frames::local(self, node, page, 0.0);
+        if let Some(out) = frames::with(self, node, |p, n| p.place_caret(n, (x, y + scroll))) {
+            return out;
+        }
         let boxed = self.caret_box.borrow().clone().filter(|c| c.0 == node);
         let (Some((_, cb, sp, style)), Some(value)) = (boxed, text_value(&self.doc, node)) else {
             return false;
@@ -1695,6 +1765,19 @@ impl<'a> Page<'a> {
         client: (f32, f32),
         scroll_y: f32,
     ) -> (bool, bool) {
+        // E99-M5: at an element of a frame, with the frame's coordinates —
+        // in the frame's realm when this page's script context owns it,
+        // else on the frame's own page.
+        let framed = frames::realm(self, node, (client, scroll_y));
+        if framed.is_none() {
+            let (client, scroll_y) = frames::local(self, node, client, scroll_y);
+            let forward = |p: &mut Page<'a>, n| p.dispatch_mouse(n, event_type, client, scroll_y);
+            if let Some(out) = frames::with(self, node, forward) {
+                return out;
+            }
+        }
+        let (path, node, (client, scroll_y)) =
+            framed.unwrap_or((Vec::new(), node, (client, scroll_y)));
         let (x, y) = (client.0 as f64, client.1 as f64);
         // shortcut: only the primary button exists; `buttons` is its state.
         let buttons = matches!(event_type, "mousedown") as u16;
@@ -1703,8 +1786,10 @@ impl<'a> Page<'a> {
             "dblclick" => 2,
             _ => 0,
         };
-        let page = (x, y + scroll_y as f64);
-        self.dispatch(|s| s.dispatch_mouse_event(node, event_type, (x, y), page, 0, buttons, detail))
+        let at = ((x, y), (x, y + scroll_y as f64));
+        self.dispatch(|s| {
+            s.dispatch_mouse_event_in_frame(&path, node, event_type, at, 0, buttons, detail)
+        })
     }
 
     /// Scroll the scroll container `node` (an `overflow: auto|scroll` box
@@ -1712,6 +1797,12 @@ impl<'a> Page<'a> {
     /// scrollable range. Returns whether its offset changed (E82). The range
     /// is the last `render`'s: `false` before any render or for a non-scroller.
     pub fn scroll_by(&mut self, node: NodeId, dx: f32, dy: f32) -> bool {
+        // E99-M5: a scroller inside a frame, or (the `<iframe>` element) the
+        // frame's document itself.
+        let framed = frames::with(self, node, |p, n| p.scroll_by(n, dx, dy));
+        if let Some(moved) = framed.or_else(|| frames::scroll(self, node, dy)) {
+            return moved;
+        }
         let Some(&(max_x, max_y)) = self.scroll_max.borrow().get(&node) else {
             return false;
         };
@@ -1732,7 +1823,29 @@ impl<'a> Page<'a> {
     /// The request a form submission triggered at `node` makes: like
     /// [`Page::form_submission`] but also for `method=post` forms (E85).
     pub fn form_request(&self, node: NodeId) -> Option<Submission> {
+        if let Some(found) = frames::peek(self, node, |p, n| p.form_request(n)) {
+            return found; // E99-M5
+        }
+        // E99-M5: a sandbox without `allow-forms` submits nothing (HTML
+        // §4.10.21.3 step 3: before the `submit` event).
+        // shortcut: the host's submissions only — a script's `form.submit()`
+        // is not gated; gate it where the script side submits.
+        if self.doc.csp().is_some() && Csp::of(self.doc.csp()).sandboxed("allow-forms") {
+            return None;
+        }
         form_submission(&self.doc, &self.base, node)
+    }
+
+    /// E99-M5: the user followed a link or submitted a form (`to`) at
+    /// `node`. For an element of a frame that frame navigates — or, by the
+    /// link's / form's `target`, the frame it is nested in; `_blank` goes
+    /// nowhere — and this returns true. False when the window itself is to
+    /// navigate: `target=_top` (unless a sandbox without
+    /// `allow-top-navigation` forbids it), and always for an element of the
+    /// page's own document.
+    pub fn navigate_frame(&mut self, node: NodeId, to: &Submission) -> bool {
+        let framed = frames::node_of(self, node).is_some();
+        framed && matches!(frames::navigate(self, node, to), frames::Nav::Done | frames::Nav::Realm(_))
     }
 
     /// The user went back / forward to a same-document history entry (one
@@ -1754,6 +1867,9 @@ impl<'a> Page<'a> {
     /// The element a click on `node` focuses: the nearest self-or-ancestor
     /// link, form control or `[tabindex]` (E77-M1).
     pub fn focusable_ancestor(&self, node: NodeId) -> Option<NodeId> {
+        if let Some(found) = frames::peek_node(self, node, |p, n| p.focusable_ancestor(n)) {
+            return found; // E99-M5
+        }
         std::iter::successors(Some(node), |&n| self.doc.parent(n)).find(|&n| self.focusable(n))
     }
 
@@ -2152,7 +2268,13 @@ impl<'a> Page<'a> {
         };
         let (hit, scrollers, max) = (Vec::new(), Vec::new(), HashMap::new());
         let focus = doc.interaction().focus;
-        let mut walk = HitWalk { styled: &styled, doc, hit, scrollers, max, focus, control: None };
+        // E99-M5: the frames' boxes go into the lists where they are painted.
+        let frame_hits = |n, at, hit: &mut Vec<_>, scrollers: &mut Vec<_>| {
+            frames::hits(self, n, at, hit, scrollers)
+        };
+        let frames = framed.then_some(&frame_hits as FrameHits<'_>);
+        let mut walk =
+            HitWalk { styled: &styled, doc, hit, scrollers, max, focus, control: None, frames };
         walk.subtree(&root, Space::default(), true);
         let control = focus.zip(walk.control).and_then(|(n, (cb, sp))| {
             Some((n, cb, sp, styled.get(n)?.clone()))
@@ -2168,6 +2290,9 @@ impl<'a> Page<'a> {
         self.scroll_max.replace(walk.max);
         collect_anchors(&root, doc, &mut Default::default(), &mut info.anchors);
         collect_links(&root, Space::default(), &styled, doc, base, &mut None, &mut info.links);
+        if framed {
+            frames::merge(self, focus, &mut info); // E99-M5: the frames' links and caret
+        }
 
         let cmds = build_display_list(&root, &styled, fonts, &images, doc);
         let rows = rows.unwrap_or(0..height);

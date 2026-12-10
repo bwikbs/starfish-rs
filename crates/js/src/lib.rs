@@ -112,6 +112,11 @@ pub struct FrameSnapshot {
     pub doc: Document,
     /// Its own child frames.
     pub frames: Vec<FrameSnapshot>,
+    /// E99-M5: the document itself, as the frame's realm holds it — what the
+    /// embedder's default actions (typing, a checkbox toggle, a scroll
+    /// offset, the interaction state) write to, and its identity. `None`
+    /// while the frame has not loaded.
+    pub live: Option<Rc<RefCell<Document>>>,
 }
 
 /// Execute every `<script>` in `doc` in document order against a single shared
@@ -379,14 +384,30 @@ impl ScriptSession {
         event_type: &str,
         init: EventInit<'_>,
     ) -> EventOutcome {
+        self.dispatch_event_in_frame(&[], target, event_type, init)
+    }
+
+    /// E99-M5: [`Self::dispatch_event_init`] at `target` in the document of
+    /// the frame reached through the `<iframe>` elements `path` (outermost
+    /// first; empty: the page's own document), in that frame's realm. The
+    /// event does not leave the frame's window.
+    pub fn dispatch_event_in_frame(
+        &mut self,
+        path: &[NodeId],
+        target: NodeId,
+        event_type: &str,
+        init: EventInit<'_>,
+    ) -> EventOutcome {
         let Some(ctx) = self.ctx.as_mut() else {
             return EventOutcome::default();
         };
-        if target.index() >= self.shared.borrow().node_count() {
+        if path.is_empty() && target.index() >= self.shared.borrow().node_count() {
             return EventOutcome::default();
         }
-        let (default_prevented, thrown) =
-            dom::event::dispatch_from_host(target, event_type, init, ctx);
+        let (default_prevented, thrown) = match path {
+            [] => dom::event::dispatch_from_host(target, event_type, init, ctx),
+            _ => frames::dispatch(ctx, path, target, event_type, init),
+        };
         let mut errors: Vec<ScriptError> = thrown
             .into_iter()
             .map(|message| ScriptError { message, src: None })
@@ -416,6 +437,23 @@ impl ScriptSession {
         buttons: u16,
         detail: i32,
     ) -> EventOutcome {
+        let at = (client, page);
+        self.dispatch_mouse_event_in_frame(&[], target, event_type, at, button, buttons, detail)
+    }
+
+    /// E99-M5: [`Self::dispatch_mouse_event`] in the frame at `path` (see
+    /// [`Self::dispatch_event_in_frame`]); the coordinates are the frame's.
+    #[allow(clippy::too_many_arguments)]
+    pub fn dispatch_mouse_event_in_frame(
+        &mut self,
+        path: &[NodeId],
+        target: NodeId,
+        event_type: &str,
+        (client, page): ((f64, f64), (f64, f64)),
+        button: i16,
+        buttons: u16,
+        detail: i32,
+    ) -> EventOutcome {
         let numbers = [
             ("clientX", client.0),
             ("clientY", client.1),
@@ -434,7 +472,33 @@ impl ScriptSession {
             no_bubble: matches!(event_type, "mouseenter" | "mouseleave"),
             ..Default::default()
         };
-        self.dispatch_event_init(target, event_type, init)
+        self.dispatch_event_in_frame(path, target, event_type, init)
+    }
+
+    /// E99-M5: the user followed a link or submitted a form (`post`: its
+    /// body as (content type, bytes)) inside the frame at `path` (not
+    /// empty): load `url` there — a new realm, its scripts, `load` at the
+    /// `<iframe>` — like `location.href = …` in the frame.
+    pub fn navigate_frame(
+        &mut self,
+        path: &[NodeId],
+        url: &Url,
+        post: Option<(String, Vec<u8>)>,
+    ) -> EventOutcome {
+        let Some(ctx) = self.ctx.as_mut() else {
+            return EventOutcome::default();
+        };
+        frames::navigate_to(ctx, path, url.clone(), post);
+        let mut errors = Vec::new();
+        dom::timer::reset_budget(ctx);
+        frames::reset_budget(ctx);
+        drain_timers(ctx, &mut errors); // runs the queued load
+        self.note_frames();
+        EventOutcome {
+            default_prevented: false,
+            console: self.console.take(),
+            errors,
+        }
     }
 
     /// Let `ms` milliseconds of virtual time pass on a real-time session
@@ -510,7 +574,12 @@ impl ScriptSession {
     // build a context for a script-free page with frames when one needs it.
     pub fn frames(&self) -> Vec<FrameSnapshot> {
         match &self.ctx {
-            Some(ctx) => frames::snapshots(ctx),
+            Some(ctx) => {
+                // E99-M5: the embedder has now seen what it wrote to the
+                // frames' documents itself (`FrameSnapshot::live`).
+                self.frame_stamp.set(frames::stamp(ctx));
+                frames::snapshots(ctx)
+            }
             None => Vec::new(),
         }
     }
