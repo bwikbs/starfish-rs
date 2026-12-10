@@ -80,12 +80,38 @@ tests/wpt/baseline` must show no regression in them.
 | **E100-M3** | **SMIL**: `<animate>`, `<set>`, `<animateTransform>`, `<animateMotion>` (`path`, `mpath`, `rotate`), sampled at the `--at` clock and the window clock: `begin` (offsets, `indefinite`; event-based if cheap), `dur`, `end`, `repeatCount`, `repeatDur`, `fill`, `values`, `from` / `to` / `by`, `keyTimes`, `keySplines`, `calcMode`, `additive`, `accumulate`; `SVGAnimationElement` basics (`beginElement`, `endElement`, `getStartTime`) if cheap. | `paint/src/smil.rs` (new), `paint/src/lib.rs` (`Page::apply_overrides` + the attribute hook) | render tests at two `--at` times; your new list's pass rate recorded | ✅ |
 | **E100-M4** | **Web Animations API**: `element.animate(keyframes, options)`, `Animation` (`play`, `pause`, `finish`, `cancel`, `reverse`, `updatePlaybackRate`, `currentTime`, `startTime`, `playbackRate`, `playState`, `pending`, `finished` / `ready` promises, `onfinish` / `oncancel`), `KeyframeEffect` (`getKeyframes`, `setKeyframes`, `getTiming`, `getComputedTiming`, `updateTiming`, `target`), `document.timeline` (`DocumentTimeline.currentTime`), `document.getAnimations()` / `element.getAnimations()`, CSS animations / transitions exposed as `CSSAnimation` / `CSSTransition` (read-only is fine). Keyframe formats: array and property-indexed, `offset`, `easing`, `composite` (replace only). Timing: `delay`, `endDelay`, `fill`, `iterations`, `iterationStart`, `duration`, `direction`, `easing`. Sampled through `ScriptSession::animation_overrides`. | `js/src/dom/animation.rs` (new, + a `.js` shim if you like), `js/src/lib.rs` (`animation_overrides` body), `style/src/interpolate.rs` (public functions only if you need them) | `animate([{opacity: 0}, {opacity: 1}], 1000)` is half transparent at `--at 0.5` (test); `th:web-animations_api` (new) recorded; `css_css-animations` no regression | ✅ |
 | **E100-M5** | **Canvas 2D**: `Path2D` (constructor from SVG path data / another path, `addPath`, all path methods), `fill` / `stroke` / `clip` / `isPointInPath` with a `Path2D`, `ImageData` / `createImageData` / `getImageData` / `putImageData` (dirty rect), `createPattern` (image, canvas; repeat modes), `toDataURL` / `toBlob` (PNG), `roundRect`, `ctx.filter` (CSS filter functions), `isPointInStroke`, `getTransform` / `setTransform(DOMMatrix)`, `resetTransform`, `reset`, missing state (`lineDash`, `imageSmoothingEnabled`, `globalCompositeOperation` modes). | `js/src/dom/canvas.rs`, `paint/src/raster.rs` (canvas replay only), `dom` `CanvasOp` if a new op is needed | `th:2dcontext` up; pixel tests | ✅ |
-| **E100-M6** | **Integration**: `docs/examples/e100.html`, BENCH (filter cost), every WPT list against the baseline, `docs/WPT.md`, `docs/PARITY.md` SVG / animation / canvas rows, `docs/HANDOFF.md`. | docs | no regression | ⬜ |
+| **E100-M6** | **Integration**: `docs/examples/e100.html`, BENCH (filter cost), every WPT list against the baseline, `docs/WPT.md`, `docs/PARITY.md` SVG / animation / canvas rows, `docs/HANDOFF.md`. | docs | no regression | ✅ |
 
 Common done-when (every milestone): `cargo test --workspace` passes with no
 warnings; `tests/golden/demo.png` byte-identical; window smoke test exits
 124; no WPT regression in the lists you ran. (Release `bench` is measured
 at integration.)
+
+## Results (M6)
+
+M2–M5 integrated on `main` in the order M4, M3, M5, M2 (`8e317a5` …
+`d324ddf`); `Page::apply_overrides` merges SMIL effects below the scripts'
+ones. 2,707 tests pass. WPT was not rerun at integration (skipped by
+decision); the milestone runs and the three accepted regressions are in
+`docs/WPT.md` ("Epic 100 — milestone runs only"): `2dcontext` 36 → 589 /
+634, `web-animations_api` 36 / 64 (new), `css_filter-effects` 81 → 82 / 131,
+`svg_animations` 4 / 16 and 2 / 273 (new).
+
+Fixed at integration: a worker still booting no longer counts as idle
+(`98048e9`; debug workers on a machine at load 80 took over 3 s, more since
+the canvas shim loads in them), and the worker round-trip test's fallback
+timer is 9 s (`5d57753`).
+
+Costs measured by the milestones: a drop shadow (blur + offset + merge) on
+a 300×300 element 5.0 → 11.3 ms (a buffer per primitive, marked
+`shortcut:`); pages without filters unchanged. Not measured: the per-frame
+document clone on pages with SMIL; the release bench (deferred by the
+user).
+
+Known gaps: SMIL script API and event-based `begin` (most of
+`th:svg_animations`), `getComputedStyle` of animated values, `Image()` /
+`ImageBitmap` / `OffscreenCanvas`, CSS-only `color-interpolation-filters`.
+Example: `docs/examples/e100.html` (png rendered with `--at 0.5`).
 
 ## Non-goals (deferred)
 

@@ -38,7 +38,7 @@ Legend:
   ports).
 - **WPT lists**: a `crash:` list belongs to the row that cites the `th:` or
   `ref:` list of the same name; rows name `crash:` only when there is none.
-- **Pass**: tests passing / run per cited list, from the E98-M6 baseline (testharness lists: the E102-M6 baseline)
+- **Pass**: tests passing / run per cited list, from the E98-M6 baseline (testharness lists: the E102-M6 baseline; rows E100 touched: the milestone runs in `docs/ROADMAP-epic100.md`)
   (`docs/WPT.md`); `—` when the row cites no list.
 
 Probe caveats: `css.html` asks "does the declaration parse *and* change the
@@ -54,7 +54,7 @@ objects are plain objects with no global constructor.
 | # | Area | C++ | rs | Epic | WPT lists | Pass | Reason / notes |
 |---|------|-----|----|------|-----------|------|----------------|
 | B1 | Compile-time feature gates (canvas, multimedia, workers, IDB, WebSocket, TTS, animation, `-webkit-` aliases, obsolete spec …) | yes | none | E104 | — | — | `crates/*/Cargo.toml`: no `[features]` table; every rs feature is always built |
-| B2 | Canvas (`STARFISH_ENABLE_CANVAS`) | yes | partial | E100 | th:2dcontext | th 36/634 | see D8 |
+| B2 | Canvas (`STARFISH_ENABLE_CANVAS`) | yes | done | — | th:2dcontext | th 589/634 | always built; see D8 |
 | B3 | Multimedia `<video>`/`<audio>`/`<track>` (`MULTIMEDIA`, ffmpeg, ESPP, tcore) | yes | partial | — | th:html_media_muted | th 0/1 | non-goal (real playback/MSE); rs draws poster/placeholder only (`layout/src/boxtree.rs` Media box) |
 | B4 | WebGL (`WEBGL=1`) | flag | none | — | crash:webgl | crash 1/1 | non-goal; `member d.createElement('canvas').getContext('webgl') null` |
 | B5 | Workers (`WORKER`, `SHARED_WORKER`, `SERVICE_WORKER`) | flag | partial | — (shared/service) | th:worker, th:serviceworker | th 83/128, th 0/0 | `global Worker function` (dedicated, `js/src/worker/`, E102-M4); `global SharedWorker undefined` |
@@ -63,7 +63,7 @@ objects are plain objects with no global constructor.
 | B8 | WebSocket (`STARFISH_ENABLE_WEBSOCKET`) | yes | done | — | th:websocket | th 197/261 | always built (no feature flag); `global WebSocket function` (WS1) |
 | B9 | Web Speech TTS (`STARFISH_ENABLE_TTS`) | yes | none | later | — | — | `global speechSynthesis undefined` (T1) |
 | B10 | A11y touch exploration, legacy touch APIs | yes / flag | none | later | th:touch_events | th 1/1 | `global TouchEvent undefined`; no touch input path in `cli/src/window.rs` |
-| B11 | CSS transitions & animations (`STARFISH_ENABLE_ANIMATION`) | yes | partial | E100 | th:css_css-animations, th:css_css-transitions | th 8/19, th 4/21 | see C36–C37; Web Animations entry points none (D20) |
+| B11 | CSS transitions & animations (`STARFISH_ENABLE_ANIMATION`) | yes | partial | later | th:css_css-animations, th:css_css-transitions | th 8/19, th 4/21 | see C36–C37; Web Animations entry points none (D20) |
 | B12 | CSS `-webkit-` aliases | yes | partial | later | — | — | see C50 |
 | B13 | Obsolete spec (`STARFISH_ENABLE_OBSOLETE_SPEC`) | yes | none | later | — | — | `member window.event undefined` (O1) |
 | B14 | WebAssembly (`ENABLE_WASM`) | flag | none | — | — | — | non-goal; `global WebAssembly undefined` |
@@ -95,7 +95,7 @@ because elements are generic objects (`global HTMLDivElement undefined`).
 | H7 | `img` (`src`, `width`, `height`, `alt`; png/jpg/bmp), `map`/`area` | yes | partial | later | th:html_basic, ref:html | th 179/568, ref 355/471 | images, `srcset`/`<picture>` (`layout/src/responsive.rs`) render; `tag img.naturalWidth undefined`, `tag img.complete undefined`, `tag map.areas undefined` |
 | H8 | Tables `table`…`td`/`th`, `caption`, `col`, `colgroup` | yes | partial | later | th:css_css-tables, ref:css_css-tables | th 16/32, ref 39/82 | layout in `layout/src/table.rs`; `tag table.rows undefined`, `tag table.insertRow undefined`, `tag tr.cells undefined`, `tag td.colSpan undefined` |
 | H9 | Forms `form`, `input` (text…time, range), `button`, `select`, `option`, `optgroup`, `textarea`, `label`, `output`, `fieldset`, `legend` | yes | partial | E101 (select popup); rest later | th:html_textfieldselection, ref:html_semantics_forms_the-input-element, ref:css_css-forms | th 0/5, ref 15/16, ref 1/2 | controls render and edit (E83–E84), `tag input.value string`, `tag form.elements object`, `tag input.checkValidity function`; `tag select.options undefined`, `tag form.submit undefined`, `tag input.setSelectionRange undefined`, `tag label.control undefined`, `tag output.value undefined` |
-| H10 | `canvas` | yes | partial | E100 | th:2dcontext | th 36/634 | `tag canvas.getContext function`; see D8 |
+| H10 | `canvas` | yes | done | — | th:2dcontext | th 589/634 | `tag canvas.getContext function`, `toDataURL` / `toBlob` (E100-M5); see D8 |
 | H11 | `video`, `audio`, `source`, `track` | yes | partial | — | th:html_media_muted, ref:webvtt | th 0/1, ref 0/2 | non-goal (playback); poster/placeholder box only; `tag video.play undefined`, `tag audio.paused undefined`, `tag track.track undefined` |
 | H12 | `object`, `param`, `embed` | yes | partial | E99 | ref:html | ref 355/471 | bordered placeholder box (`layout/src/boxtree.rs` Embed); `tag object.data undefined`, `tag param.value undefined` |
 | H13 | `iframe` (`src`, `allowfullscreen`, `allow`) | yes | partial | E99 | th:html_basic, th:html_postmessage, th:frame-ancestors | th 179/568, th 0/32, th 0/11 | placeholder box only (E61-M2); `tag iframe.contentWindow undefined`, `tag iframe.contentDocument undefined` |
@@ -116,7 +116,7 @@ because elements are generic objects (`global HTMLDivElement undefined`).
 | D5 | Traversal: NodeIterator, TreeWalker, NodeFilter | yes | done | — | th:dom_basic | th 80/179 | `global NodeIterator function`, `global TreeWalker function`, `global NodeFilter object` (E52-M2) |
 | D6 | Range | yes | partial | E101 | th:dom_basic, th:selection | th 80/179, th 0/51 | `global Range function`, `member d.createRange().extractContents function`; `member d.createRange().surroundContents undefined`, `member d.createRange().getBoundingClientRect undefined`, `global StaticRange undefined` |
 | D7 | Selection | yes | none | E101 | th:selection, ref:selection, crash:selection | th 0/51, ref 2/2, crash 22/22 | `global getSelection undefined`, `member window.getSelection undefined` |
-| D8 | Canvas 2D (`CanvasRenderingContext2D` mixins, `ImageData`, `TextMetrics`, `Path2D`, `ImageBitmap`) | yes | partial | E100 | th:2dcontext | th 36/634 | paths, fills, text, gradients, transforms, line dash, `drawImage` work (E20); `member …getImageData undefined`, `…createPattern undefined`, `…isPointInPath undefined`, `…arcTo undefined`, `…ellipse undefined`, `…roundRect undefined`, `…shadowBlur undefined`, `…globalCompositeOperation undefined`, `…toDataURL undefined`, `global Path2D undefined`, `global ImageData undefined` |
+| D8 | Canvas 2D (`CanvasRenderingContext2D` mixins, `ImageData`, `TextMetrics`, `Path2D`, `ImageBitmap`) | yes | partial | later | th:2dcontext | th 36/634 | `global Path2D function`, `ImageData`, `CanvasPattern`, `DOMMatrix` (2D), `getImageData` / `putImageData`, `createPattern`, `roundRect`, `filter`, all composite modes (E100-M5); no `ImageBitmap` / `OffscreenCanvas` / `Image()`, text metrics without fonts |
 | D9 | CSSOM: `StyleSheet(List)`, `CSSStyleSheet`, `CSSRule` family, `CSSStyleDeclaration`, `MediaList` | yes | partial | later | th:css_cssom, th:css_cssom_basic, ref:css_cssom | th 17/54, th 0/3, ref 3/8 | read-only `document.styleSheets`/`cssRules` (E52-M1, `cssom.rs`: no `insertRule`, no at-rule objects); `member p.style.setProperty function`; `global CSSStyleSheet undefined`, `global CSS object`, `at-rule cssRules.length 1` (sheet with 16 rules) |
 | D10 | `MediaQueryList` / `matchMedia` | yes | partial | later | th:css_mediaqueries | th 0/0 | `global matchMedia function`; listeners are no-ops (`js/src/dom/media.rs`) |
 | D11 | Geometry: `DOMMatrix`, `DOMPoint`, `DOMRect(List)`, `DOMQuad` | yes | partial | later | th:css_cssom-view, th:css_cssom_view, ref:css_cssom-view | th 11/41, th 1/2, ref 2/9 | `member p.getBoundingClientRect function`, `member p.getClientRects function`; `global DOMMatrix undefined`, `global DOMRect undefined`, `global DOMPoint undefined` |
@@ -128,7 +128,7 @@ because elements are generic objects (`global HTMLDivElement undefined`).
 | D17 | Window, Location, History, Screen, timers | yes | partial | E99 (`parent`/`top`/`frames`/`postMessage`); rest later | th:html_basic, th:page_visibility_basic | th 179/568, th 0/3 | `location.*`, `history.pushState`, timers, `requestAnimationFrame`, `queueMicrotask`, `structuredClone` present; `global self undefined`, `global screen undefined`, `global devicePixelRatio undefined`, `global open undefined`, `global alert undefined`, `member window.dispatchEvent function`, `member d.visibilityState undefined` |
 | D18 | `FontFace` / `FontFaceSet` (`document.fonts`) | yes | none | later | th:css_css-font-loading, ref:css_css-font-loading | th 0/2, ref 2/2 | `global FontFace undefined`, `global document.fonts undefined` (`@font-face` itself works, A3) |
 | D19 | Media DOM: `HTMLMediaElement`, `TextTrack*`, `VTTCue`, `TimeRanges`, `MediaSource`, `SourceBuffer` | yes | partial | — | th:media_source, th:html_media_muted, ref:webvtt | th 1/7, th 0/1, ref 0/2 | non-goal (playback/MSE); `global HTMLMediaElement function`, `global MediaSource undefined`, `global VTTCue undefined` |
-| D20 | Web Animations (`Animation`, `Element.animate`, `getAnimations`) | yes | none | E100 | th:web-animations, ref:web-animations, crash:web-animations | th 1/1, ref 1/1, crash 16/16 | `global Animation undefined`, `member p.animate undefined`, `global document.getAnimations undefined` |
+| D20 | Web Animations (`Animation`, `Element.animate`, `getAnimations`) | yes | done | — | th:web-animations, th:web-animations_api | th 1/1, th 36/64 | `global Animation function`, `KeyframeEffect`, `DocumentTimeline`, `member p.animate function`, `document.getAnimations` (E100-M4); shortcut: `composite` replace only, `getComputedStyle` doesn't see animated values |
 | D21 | `MessageChannel` / `MessagePort` | yes | none | E99 | th:html_postmessage | th 0/32 | `global MessageChannel undefined` |
 | D22 | `Touch`, `TouchList` | yes | none | later | th:touch_events | th 1/1 | `global Touch undefined`, `global TouchList undefined` |
 | D23 | `contentEditable`, `designMode`, `execCommand` | partial | none | E101 | crash:editing | crash 119/119 | `member p.contentEditable undefined`, `member d.designMode undefined`, `member d.execCommand undefined` |
@@ -148,7 +148,7 @@ because elements are generic objects (`global HTMLDivElement undefined`).
 | V5 | `CompositionEvent` | yes | partial | E101 | — | — | `global CompositionEvent function` |
 | V6 | `ErrorEvent`, `PromiseRejectionEvent`, `ProgressEvent` | yes | partial | later | th:html_unhandled_promise_rejections, th:xhr_basic | th 0/2, th 106/141 | `global ErrorEvent function`, `global PromiseRejectionEvent function`, `global ProgressEvent function`, `member window.onerror undefined` |
 | V7 | `MessageEvent`, `StorageEvent`, `HashChangeEvent`, `PopStateEvent` | yes | partial | E99 (`MessageEvent`); rest later | th:html_postmessage, th:webstorage | th 0/32, th 4/34 | `hashchange`/`popstate` fire (`js/src/dom/navigation.rs`); all four constructors undefined |
-| V8 | `AnimationEvent`, `TransitionEvent` | yes | partial | E100 | th:css_css-animations, th:css_css-transitions | th 8/19, th 4/21 | `global AnimationEvent function`; no `animation*`/`transition*` dispatch in `js/src`, `cli/src` |
+| V8 | `AnimationEvent`, `TransitionEvent` | yes | partial | later | th:css_css-animations, th:css_css-transitions | th 8/19, th 4/21 | `global AnimationEvent function`; no `animation*`/`transition*` dispatch in `js/src`, `cli/src` |
 | V9 | `ToggleEvent`, `CloseEvent`, `MediaQueryListEvent`, `SecurityPolicyViolationEvent` | yes | partial | later | th:html_details, th:csp | th 0/8, th 44/76 | `toggle` fires on `details`; `global CloseEvent function`, `global SecurityPolicyViolationEvent function` (E102); `ToggleEvent`, `MediaQueryListEvent` undefined |
 
 ## Obsolete (§Obsolete)
@@ -194,13 +194,13 @@ probed declarations that failed.
 | C28 | UI: `cursor`, `user-select`, `caret-color`, `pointer-events`, `appearance`, `resize` | partial | done | — | th:css_css-ui, ref:css_css-ui | th 18/32, ref 347/500 | Epic 107 closed it; the reason before, with the probe lines updated: `css ui yes cursor: pointer`, `no user-select: none`, `no resize: both`, `no touch-action: none` |
 | C29 | Lists (`list-style*`) | yes | partial | later | th:css_css-lists, ref:css_css-lists | th 4/12, ref 26/43 | `css list no list-style-type: lower-roman`, `no list-style-type: "-"`, `no list-style-position: inside` (shorthand form yes) |
 | C30 | `box-shadow` | yes | done | — | th:css_css-backgrounds | th 9/36 | `css effects yes` incl. inset lists (E95) |
-| C31 | Filters, blend modes, `isolation`, `backdrop-filter` | partial | partial | E100 | th:css_filter-effects, th:css_compositing, ref:css_filter-effects, ref:css_compositing | th 0/1, th 1/3, ref 81/131, ref 10/21 | `css effects no filter: url(#f)`; `filter: blur()/drop-shadow()`, `backdrop-filter`, `isolation` yes |
-| C32 | Masking: `clip`, `clip-path`, `mask-*` | partial | partial | E100 | th:css_css-masking, ref:css_css-masking, crash:css_css-masking | th 5/11, ref 62/174, crash 2/2 | `css effects no clip: rect(…)`, `no clip-path: url(#c)`, `no mask-composite: intersect`; basic shapes and `mask` shorthand yes |
+| C31 | Filters, blend modes, `isolation`, `backdrop-filter` | partial | partial | later | th:css_filter-effects, th:css_compositing, ref:css_filter-effects, ref:css_compositing | th 0/1, th 1/3, ref 81/131, ref 10/21 | `css effects no filter: url(#f)`; `filter: blur()/drop-shadow()`, `backdrop-filter`, `isolation` yes |
+| C32 | Masking: `clip`, `clip-path`, `mask-*` | partial | partial | later | th:css_css-masking, ref:css_css-masking, crash:css_css-masking | th 5/11, ref 62/174, crash 2/2 | `css effects no clip: rect(…)`, `no clip-path: url(#c)`, `no mask-composite: intersect`; basic shapes and `mask` shorthand yes |
 | C33 | `box-decoration-break` | yes | none | later | ref:css_css-break | ref 12/34 | `css effects no box-decoration-break: clone` |
 | C34 | `will-change`, `contain`, `@container` units | partial | partial | E103 (`contain`) | th:css_css-will-change, ref:css_css-will-change, ref:css_css-contain | th 0/2, ref 7/12, ref 131/175 | `css contain no will-change: transform`; `contain`, `container-type` yes — beyond C++ |
 | C35 | Multi-column | no | done | — | ref:css_css-multicol, crash:css_css-multicol | ref 56/79, crash 154/155 | beyond C++: `css multicol yes` for all (`layout/src/multicol.rs`) |
-| C36 | CSS animations (`animation-*`, `@keyframes`) | yes | partial | E100 | th:css_css-animations, ref:css_css-animations, crash:css_css-animations | th 8/19, ref 2/6, crash 17/17 | `css anim no animation-play-state: paused`; timeline/range/composition no (C++ no too) |
-| C37 | CSS transitions | yes | partial | E100 | th:css_css-transitions, ref:css_css-transitions | th 4/21, ref 2/3 | `css transition no -webkit-transition: …`, `no transition-behavior` |
+| C36 | CSS animations (`animation-*`, `@keyframes`) | yes | partial | later | th:css_css-animations, ref:css_css-animations, crash:css_css-animations | th 8/19, ref 2/6, crash 17/17 | `css anim no animation-play-state: paused`; timeline/range/composition no (C++ no too) |
+| C37 | CSS transitions | yes | partial | later | th:css_css-transitions, ref:css_css-transitions | th 4/21, ref 2/3 | `css transition no -webkit-transition: …`, `no transition-behavior` |
 | C38 | Paged media / fragmentation (`break-*`, `orphans`, `@page`) | no | none | later | ref:css_css-break, crash:css_css-page | ref 12/34, crash 11/11 | `css break no` for all five probes (no print pipeline, same as C++) |
 | C39 | CSS Shapes | no | done | — | ref:css_css-shapes | ref 6/13 | beyond C++: `css shapes yes shape-outside: circle(50%)`, used in `layout/src/block.rs` |
 | C40 | Anchor positioning / view transitions | no | partial | later | ref:css_css-anchor-position, ref:css_css-view-transitions | ref 6/8, ref 3/5 | beyond C++: `css anchor yes anchor-name`, `position-anchor`, `position-try-fallbacks`; `no view-transition-name` |
@@ -212,7 +212,7 @@ probed declarations that failed.
 | C46 | Custom properties `var()` | yes | done | — | th:css_css-variables, th:css_css-variables-1_dev_basic, ref:css_css-variables | th 6/16, th 2/4, ref 58/86 | `style/src/properties.rs` `substitute_vars`; `--*` always supported by `@supports` |
 | C47 | `env()` | no | done | — | th:css_css-values | th 12/32 | beyond C++: `css math yes width: env(safe-area-inset-top, 1px)` (fallback honored) |
 | C48 | CSS nesting | yes | done | — | th:css_css-nesting, ref:css_css-nesting | th 5/6, ref 3/7 | `at-rule nesting applied` |
-| C49 | SVG presentation properties as CSS (`fill`, `stroke*`, `stop-*`, `marker-*` …) | yes | partial | E100 | ref:css_fill-stroke, ref:svg | ref 0/0, ref 75/177 | `css svgprops no` for all 28 probes: paint reads them from attributes / inline `style` only (`paint/src/display.rs` `SvgCtx::inherit`), so stylesheet rules do not reach SVG |
+| C49 | SVG presentation properties as CSS (`fill`, `stroke*`, `stop-*`, `marker-*` …) | yes | partial | later | ref:css_fill-stroke, ref:svg | ref 0/0, ref 75/177 | `css svgprops no` for all 28 probes: paint reads them from attributes / inline `style` only (`paint/src/display.rs` `SvgCtx::inherit`), so stylesheet rules do not reach SVG |
 | C50 | Obsolete CSS (§Obsolete CSS): `-webkit-` aliases (flex, transform, transition, `-webkit-background-clip`, `-webkit-text-fill-color`) | yes | partial | later | — | — | `css webkit no` for all 15 flex probes, `css transform no -webkit-transform`, `css transition no -webkit-transition`; `css background yes -webkit-background-clip: text`; `-webkit-line-clamp` yes |
 | C51 | Other legacy/modern (`zoom`, `text-size-adjust`, `field-sizing`, `interpolate-size`) | no | none | later | — | — | `css misc no` for all six probes |
 
@@ -279,16 +279,16 @@ probed declarations that failed.
 | # | Area | C++ | rs | Epic | WPT lists | Pass | Reason / notes |
 |---|------|-----|----|------|-----------|------|----------------|
 | G1 | Structure: `svg`, `g`, `defs`, `use`, `symbol`, `image`, `a` | yes | done | — | ref:svg, crash:svg | ref 75/177, crash 38/38 | `paint/src/display.rs` `walk_svg` arms; SVG as `<img>`/background too (E90) |
-| G2 | `switch` | yes | none | E100 | ref:svg | ref 75/177 | no `switch` arm in `paint/src/display.rs` `walk_svg`; children not drawn |
+| G2 | `switch` | yes | none | later | ref:svg | ref 75/177 | no `switch` arm in `paint/src/display.rs` `walk_svg`; children not drawn |
 | G3 | Shapes `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `path` | yes | done | — | ref:svg | ref 75/177 | `build_shape` in `paint/src/display.rs` |
 | G4 | Text `text`, `tspan` (+ `textPath`) | yes | done | — | ref:svg | ref 75/177 | `emit_svg_text`; `textPath` beyond C++ |
 | G5 | Paint servers `linearGradient`, `radialGradient`, `stop`, `pattern` | partial (no `pattern`) | done | — | ref:svg | ref 75/177 | `pattern` beyond C++ (E38-M2) |
 | G6 | `clipPath`, `mask`, `marker` | yes | done | — | ref:css_css-masking, ref:svg | ref 62/174, ref 75/177 | E38-M3, E55-M2/M3 |
-| G7 | `script`, `style` inside SVG | yes | partial | E100 | th:svg_interact | th 0/0 | `<style>` rules do not reach SVG paint (C49) |
-| G8 | Filter primitives (`feGaussianBlur` + 9 others) | yes | partial | E100 | th:css_filter-effects, ref:css_filter-effects | th 0/1, ref 81/131 | only `feGaussianBlur` (`paint/src/display.rs` `svg_filter_blur`: "other primitives are non-goals") |
-| G9 | SMIL `animate`, `animateTransform`, `animateMotion`, `mpath`, `set` | yes | none | E100 | ref:svg, th:svg_interact | ref 75/177, th 0/0 | no `animate` handling in `crates/` (code search); `member anim.beginElement undefined` |
-| G10 | `foreignObject` | partial | none | E100 | ref:svg | ref 75/177 | no `foreignObject` arm in `walk_svg` |
-| G11 | SVG DOM (`SVG*Element`, `getBBox`, `getTotalLength`, `createSVG*`, animated values) | partial | partial | E100 | th:svg_types, th:svg_interact | th 0/6, th 0/0 | `member r.getBBox undefined`, `path.getTotalLength undefined`, `svg.viewBox undefined`, `r.namespaceURI undefined`; `member d.createElementNS function` |
+| G7 | `script`, `style` inside SVG | yes | partial | later | th:svg_interact | th 0/0 | `<style>` rules do not reach SVG paint (C49) |
+| G8 | Filter primitives (`feGaussianBlur` + 9 others) | yes | done | — | th:css_filter-effects, ref:css_filter-effects | th 0/1, ref 81/131 | `paint/src/svg_filter.rs` (E100-M2): blur, offset, flood, colour matrix, component transfer, blend, composite, merge, morphology, drop shadow, turbulence, displacement map, image, tile, convolve, lighting; `css effects yes filter: url(#f)` |
+| G9 | SMIL `animate`, `animateTransform`, `animateMotion`, `mpath`, `set` | yes | partial | later | ref:svg, ref:svg_animations, th:svg_animations | ref 75/177, ref 4/16, th 2/273 | `paint/src/smil.rs` (E100-M3): `animate`, `set`, `animateTransform`, `animateMotion` / `mpath` at the render clock; no script API (`setCurrentTime`, `beginElement`, `animVal`) or event-based `begin` |
+| G10 | `foreignObject` | partial | none | later | ref:svg | ref 75/177 | no `foreignObject` arm in `walk_svg` |
+| G11 | SVG DOM (`SVG*Element`, `getBBox`, `getTotalLength`, `createSVG*`, animated values) | partial | partial | later | th:svg_types, th:svg_interact | th 0/6, th 0/0 | `member r.getBBox undefined`, `path.getTotalLength undefined`, `svg.viewBox undefined`, `r.namespaceURI undefined`; `member d.createElementNS function` |
 
 ## Additional Supported APIs (§Additional Supported APIs and its subsections)
 
@@ -307,9 +307,9 @@ probed declarations that failed.
 | X11 | WebGL 1/2 | flag | none | — | crash:webgl | crash 1/1 | non-goal; see B4 |
 | X12 | Performance | yes | partial | later | — | — | see D26 |
 | X13 | Crypto (`getRandomValues`, `randomUUID`; `subtle` flagged) | yes | partial | E106 | th:webcrypto | th 2/93 | see D27 / B15 |
-| X14 | Forms runtime, Selection/editing, Range edge cases, Canvas 2D details | yes | partial | E101, E100 | th:html_textfieldselection, th:selection, crash:editing, th:2dcontext | th 0/5, th 0/51, crash 119/119, th 36/634 | see H9, D6, D7, D8, D23 |
+| X14 | Forms runtime, Selection/editing, Range edge cases, Canvas 2D details | yes | partial | E101 | th:html_textfieldselection, th:selection, crash:editing, th:2dcontext | th 0/5, th 0/51, crash 119/119, th 36/634 | see H9, D6, D7, D8, D23 |
 | X15 | Inspector / Debugger / Profiler / memory APIs, console | partial | partial | E105 (CDP) | — | — | `console.log`/`error`/`assert`/`table` present; `member console.time undefined`, `member console.trace undefined`; no CDP |
-| X16 | Pointer / keyboard / touch / drag events, animation / transition events | yes | partial | E101, E100 | th:touch_events, th:uievents_wheel, crash:pointerevents | th 1/1, th 1/1, crash 0/0 | see V3, V4, V8; `global DragEvent function` |
+| X16 | Pointer / keyboard / touch / drag events, animation / transition events | yes | partial | E101 | th:touch_events, th:uievents_wheel, crash:pointerevents | th 1/1, th 1/1, crash 0/0 | see V3, V4, V8; `global DragEvent function` |
 | X17 | ECMAScript engine (Escargot vs Boa) | yes | partial | later | — | — | Boa: `member FinalizationRegistry throws`; modern builtins present (`Promise.withResolvers function`, `Array.prototype.findLast function`) |
 | X18 | JavaScript Intl & locale | yes | none | E106 | — | — | `global Intl undefined` (B16) |
 | X19 | Media additional details (`HTMLMediaElement` runtime) | yes | none | — | th:html_media_muted | th 0/1 | non-goal (playback); see D19 |

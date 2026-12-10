@@ -2,14 +2,14 @@
 
 이 문서는 이 저장소 작업을 이어받는 에이전트를 위한 것입니다. 맨 위부터 읽으면
 "지금 어디까지 했고, 다음에 무엇을 어떻게 하며, 무엇을 지켜야 하는지"를 알 수
-있게 정리했습니다. 최근 완료된 에픽의 계획과 통합 기록은 `docs/ROADMAP-epic102.md`(WPT 기준선은 `docs/WPT.md`)에
+있게 정리했습니다. 최근 완료된 에픽의 계획과 통합 기록은 `docs/ROADMAP-epic100.md`(WPT 기준선은 `docs/WPT.md`)에
 있습니다.
 
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 커밋: 이 문서를 갱신한 `E102-M6: integration — …` 커밋.
-- **Epic 1–98, 102, 107 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 커밋: 이 문서를 갱신한 `E100-M6: integration — …` 커밋.
+- **Epic 1–98, 100, 102, 107 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -48,8 +48,11 @@
   - Epic 102: 외부 작업 소스(`js/src/tasks.rs`, 소스가 살아 있는 동안 타이머를 실제 시간으로), WebSocket(`tungstenite`),
     EventSource, Dedicated Worker(스레드별 Boa, structured clone), CSP·nosniff·쿠키 Secure/SameSite, WPT 모드 테스트 CA 신뢰.
     testharness 33.5 %(`websocket` 0→197, `worker` 0→83, `csp` 29→44). reftest/crashtest 재측정은 건너뜀(메모리)
-- 다음 작업: **Epic 100**(그래픽: SVG 필터·SMIL·Web Animations·Canvas, 이슈 #6). M1(계획 `docs/ROADMAP-epic100.md` +
-  `AnimationOverrides`·`FilterGraph`)부터. 그다음 99 → 101, 이어서 103–106. E102의 reftest/crashtest 재측정은 남아 있음.
+  - Epic 100: SVG 필터 그래프(`paint/src/svg_filter.rs`, 프리미티브 16종, HTML 박스의 `filter: url()`), SMIL(`paint/src/smil.rs`),
+    Web Animations(`element.animate()`, `Animation`, `KeyframeEffect`, `document.timeline`), Canvas 2D(`Path2D`, `getImageData`,
+    패턴, `toDataURL`). `2dcontext` 36→589/634. 통합 후 WPT 재측정은 건너뜀(마일스톤별 수치만 `docs/WPT.md`에)
+- 다음 작업: **Epic 99**(iframe, 이슈 #5). M1(계획 `docs/ROADMAP-epic99.md` + 공용 인터페이스)부터. 그다음 101, 이어서 103–106.
+  밀린 것: E102·E100 통합 후 WPT 전체 재측정과 기준선 갱신(새 목록 3개는 기준선 없음), release bench.
   C++ 참고 저장소(`bfb7295`)와 고정 커밋 WPT는 `~/workspace/work_lwe/work1/starfish`(`third_party/wpt`)에 있습니다(읽기 전용).
 
 ## 1. 프로젝트와 빌드
@@ -176,7 +179,19 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
   `bench`를 gdb 아래에서 실행하고 `handle SIGUSR1 stop print nopass`, 밖에서 주기적으로 `SIGUSR1`을 보내
   멈출 때마다 `bt`. 스크립트: scratchpad `e91/pmp.sh <바이너리> <페이지> <샘플 수> <워밍업 초>`.
 
-## 4. Epic 102 완료 요약
+## 4. Epic 100 완료 요약
+
+상세 내용은 `docs/ROADMAP-epic100.md`("Results (M6)")와 `docs/WPT.md`("Epic 100 — milestone runs only")에 있습니다.
+
+- **새 모듈/진입점:** `style`의 `AnimationOverrides`/`apply_overrides`/`parse_easing`, `ScriptSession::animation_overrides`,
+  `Page::apply_overrides`(SMIL 아래에 스크립트 효과), `paint/src/{svg_filter,smil}.rs`, `js/src/dom/{animation.rs,animation.js,canvas.js}`,
+  `FilterFn::Url`(그래서 `FilterFn`은 `Copy`가 아님), paint가 js에 등록하는 canvas 래스터라이저 훅.
+- **동작 변화:** SMIL이 있는 페이지는 프레임마다 문서를 복제해 샘플 값을 써 넣음. 스크립트/SMIL 애니메이션이 있으면 비정적
+  (창이 매 프레임 다시 그림). `drawImage(div)`는 TypeError. 크기 0 사각형을 더는 1px로 그리지 않음. 뜨는 중인 워커는 무작업 아님.
+- **알려진 한계:** 받아들인 회귀 3건(WPT.md), SMIL 스크립트 API 없음, `getComputedStyle`이 애니메이션 값을 못 봄,
+  필터 비용(드롭 섀도 11 ms), 통합 후 WPT 미측정.
+
+## 4⁗″. Epic 102 완료 요약 (이전)
 
 상세 내용은 `docs/ROADMAP-epic102.md`("Results (M6)")와 `docs/WPT.md`("Epic 102 — testharness only")에 있습니다.
 

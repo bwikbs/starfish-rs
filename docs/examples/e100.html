@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Epic 100 - SVG filters, SMIL, Web Animations, Canvas 2D</title>
+<style>
+  body { font-family: sans-serif; margin: 20px; }
+  h2 { font-size: 12pt; margin: 18px 0 8px; }
+  .row { display: flex; gap: 16px; align-items: center; }
+  .box { width: 80px; height: 80px; background: #4a90d9; }
+  #out { font-family: monospace; font-size: 10pt; }
+  canvas { border: 1px solid #999; }
+</style>
+</head>
+<body>
+<!-- Render with `--at 0.5` to see the animations half way. -->
+<h2>SVG filters: drop shadow (blur + offset + merge), colour matrix, turbulence, morphology</h2>
+<svg width="560" height="110">
+  <defs>
+    <filter id="shadow" x="-20%" y="-20%" width="150%" height="150%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="4" result="b"/>
+      <feOffset in="b" dx="6" dy="6" result="o"/>
+      <feMerge><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="hue"><feColorMatrix type="hueRotate" values="120"/></filter>
+    <filter id="noise" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="3"/>
+    </filter>
+    <filter id="thick"><feMorphology operator="dilate" radius="3"/></filter>
+  </defs>
+  <rect x="10" y="10" width="80" height="80" fill="#e8a33d" filter="url(#shadow)"/>
+  <rect x="150" y="10" width="80" height="80" fill="#e8a33d" filter="url(#hue)"/>
+  <rect x="290" y="10" width="80" height="80" filter="url(#noise)"/>
+  <path d="M440 20 L500 80 M500 20 L440 80" stroke="#333" stroke-width="2" filter="url(#thick)"/>
+</svg>
+
+<h2>filter: url(#f) on an HTML box, SMIL, element.animate()</h2>
+<div class="row">
+  <div class="box" style="filter: url(#shadow)"></div>
+  <svg width="200" height="80">
+    <rect y="20" width="40" height="40" fill="#c0392b">
+      <animate attributeName="x" from="0" to="160" dur="1s" fill="freeze"/>
+      <animate attributeName="fill" from="#c0392b" to="#27ae60" dur="1s" fill="freeze"/>
+    </rect>
+  </svg>
+  <div class="box" id="fade"></div>
+</div>
+
+<h2>Canvas 2D: Path2D, pattern, getImageData, toDataURL</h2>
+<div class="row">
+  <canvas id="c" width="200" height="100"></canvas>
+  <div id="out"></div>
+</div>
+<script>
+  var lines = [];
+  var log = function (s) { lines.push(s); document.getElementById('out').innerHTML = lines.join('<br>'); };
+
+  var anim = document.getElementById('fade').animate(
+    [{ opacity: 0 }, { opacity: 1 }], { duration: 1000, fill: 'forwards' });
+  log('animate(): playState ' + anim.playState + ', duration ' + anim.effect.getTiming().duration);
+
+  var ctx = document.getElementById('c').getContext('2d');
+  var tile = document.createElement('canvas');
+  tile.width = tile.height = 10;
+  var t = tile.getContext('2d');
+  t.fillStyle = '#4a90d9'; t.fillRect(0, 0, 5, 5); t.fillRect(5, 5, 5, 5);
+  ctx.fillStyle = ctx.createPattern(tile, 'repeat');
+  ctx.fillRect(0, 0, 100, 100);
+  var star = new Path2D('M150 10 L162 40 L195 40 L168 60 L178 92 L150 72 L122 92 L132 60 L105 40 L138 40 Z');
+  ctx.fillStyle = '#e8a33d';
+  ctx.fill(star);
+  ctx.lineWidth = 2; ctx.stroke(star);
+  var px = ctx.getImageData(150, 50, 1, 1).data;
+  log('getImageData(150, 50): rgba(' + Array.from(px).join(', ') + ')');
+  log('isPointInPath(star, 150, 50): ' + ctx.isPointInPath(star, 150, 50));
+  log('toDataURL(): ' + document.getElementById('c').toDataURL().slice(0, 30) + '...');
+</script>
+</body>
+</html>

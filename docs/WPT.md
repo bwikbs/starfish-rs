@@ -25,6 +25,40 @@ cargo build --release
 - All lists: a loop over `tests/wpt/lists/*/*.res` (as `.github/workflows/wpt-nightly.yml`
   does); ≈ 1 h with `--jobs 6` on the development PC.
 
+## Epic 100 — milestone runs only (2026-12-10)
+
+No list was rerun at E100-M6 (skipped by decision: the machine was at load
+80 and two full runs had been stopped for low memory), so
+`tests/wpt/baseline/` is unchanged: testharness from Epic 102, reftest /
+crashtest from Epic 98, and the three new lists (`web-animations_api`,
+`svg_animations` ×2) have no baseline yet. What each milestone measured on
+its own branch (release, `--jobs 3`), before → after:
+
+| List | Before | After | Milestone |
+|------|--------|-------|-----------|
+| th `2dcontext` | 36 / 634 (61 / 815) | 589 / 634 (757 / 815) | M5 |
+| ref `html` | 355 / 471 | 358 / 471 | M5 |
+| th `web-animations_api` (new) | 0 / 64 (61 / 1,194) | 36 / 64 (1,024 / 1,201) | M4 |
+| ref `css_filter-effects` | 81 / 131 | 82 / 131 | M2 |
+| ref `css_css-backgrounds` | 123 / 321 | 130 / 321 | M2 (zero-size `fill_rect` fix) |
+| ref `svg_animations` (new) | – | 4 / 16 | M3 |
+| th `svg_animations` (new) | – | 2 / 273 (3 / 302) | M3 |
+| th `css_css-animations`, `css_css-transitions`, `web-animations` | 8 / 19, 4 / 21, 1 / 1 | same | M4 |
+
+Passed before, fails now — accepted (each passed only because the test and
+its reference were equally empty):
+
+- `css/filter-effects/filter-region-transformed-child-001` (M2): the filter
+  region is right, its edge pixels are anti-aliased differently.
+- `css/filter-effects/feImage-orientation.tentative` (M2): ~2,000 pixels
+  off by up to 21 (fuzzy allows 5 / 1,115) — the JPEG decoder's chroma
+  upsampling is not symmetric under the EXIF rotation.
+- `html/canvas/…/canvas_shadows_system_colors` (M5): the canvas now draws
+  its drop shadow; the reference's `background-color: GrayText` (a system
+  colour) is not painted.
+
+Not measured: the four milestones together on `main`.
+
 ## Epic 102 — testharness only (2026-12-10, release, `--jobs 4 --timeout 30`)
 
 The E102-M6 rerun finished every testharness list; reftest and crashtest
@@ -184,7 +218,7 @@ What the numbers mostly are:
   `2dcontext` (626), `fetch_basic` (463), `css_css-values` (433),
   `css_css-logical` (354), `xhr_basic` (327), `css_css-align` (242).
 
-## Order of the next epics (E97-M7 decision; Epics 107, 98 and 102 done)
+## Order of the next epics (E97-M7 decision; Epics 107, 98, 102 and 100 done)
 
 Rule (plan): lowest pass rate × highest real-site impact first.
 
