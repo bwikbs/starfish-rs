@@ -1,0 +1,23 @@
+# source: E101-M4
+http://web-platform.test:8000/html/editing/editing-0/contenteditable/user-interaction-editing-contenteditable.html
+http://web-platform.test:8000/html/editing/editing-0/contenteditable/contenteditable-enumerated-ascii-case-insensitive.html
+http://web-platform.test:8000/html/editing/editing-0/contenteditable/contentEditable-slotted-inherit.html
+http://web-platform.test:8000/html/editing/editing-0/contenteditable/selection-in-contentEditable-at-turning-designMode-on-off.tentative.html
+http://web-platform.test:8000/html/editing/editing-0/making-entire-documents-editable-the-designmode-idl-attribute/user-interaction-editing-designMode.html
+http://web-platform.test:8000/editing/event.html
+http://web-platform.test:8000/input-events/input-events-exec-command.html
+http://web-platform.test:8000/editing/other/non-html-document.html
+http://web-platform.test:8000/editing/other/delete-editing-host.html
+http://web-platform.test:8000/editing/other/br-tag-not-added-with-inline-root-editable-element.html
+http://web-platform.test:8000/editing/other/extra-text-nodes.html
+http://web-platform.test:8000/editing/other/body-should-not-deleted-even-if-empty.html
+http://web-platform.test:8000/editing/other/exec-command-never-throw-exceptions.tentative.html
+http://web-platform.test:8000/editing/other/selectall-without-focus.html
+http://web-platform.test:8000/editing/other/selectall-in-editinghost.html
+http://web-platform.test:8000/editing/other/delete.html
+http://web-platform.test:8000/editing/other/recursive-exec-command-calls.tentative.html
+http://web-platform.test:8000/editing/other/legacy-edit-command.html
+http://web-platform.test:8000/editing/other/exec-command-without-editable-element.tentative.html
+http://web-platform.test:8000/editing/other/link-boundaries-insertion.html
+http://web-platform.test:8000/editing/other/cefalse-boundaries-deletion.html
+http://web-platform.test:8000/editing/other/insertparagraph-in-editing-host-cannot-have-div.tentative.html

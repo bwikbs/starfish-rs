@@ -20,7 +20,8 @@ use super::{wrap_node, DomState, NativeFn, NodeHandle};
 
 type Accessor = (&'static str, NativeFn, Option<NativeFn>);
 
-fn define(
+// E101-M4: `pub(crate)` (and `attr_get` / `attr_set`), for `editing`.
+pub(crate) fn define(
     ctx: &mut Context,
     iface: &str,
     methods: &[(&str, usize, NativeFn)],
@@ -192,7 +193,8 @@ pub(crate) fn install(ctx: &mut Context) -> JsResult<()> {
             ("dir", get_dir, Some(set_dir)),
             ("accessKey", get_access_key, Some(set_access_key)),
         ],
-    )
+    )?;
+    super::editing::install(ctx) // E101-M4
 }
 
 // --- helpers ---
@@ -898,7 +900,7 @@ fn get_base_uri(_this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<
 
 // --- HTMLElement ---
 
-fn attr_get(this: &JsValue, name: &str) -> JsResult<Option<String>> {
+pub(crate) fn attr_get(this: &JsValue, name: &str) -> JsResult<Option<String>> {
     let h = NodeHandle::from_this(this)?;
     let v = h
         .shared
@@ -908,7 +910,7 @@ fn attr_get(this: &JsValue, name: &str) -> JsResult<Option<String>> {
     Ok(v)
 }
 
-fn attr_set(
+pub(crate) fn attr_set(
     this: &JsValue,
     name: &str,
     value: Option<&str>,

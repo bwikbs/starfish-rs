@@ -233,7 +233,8 @@ fn build_typed(
     construct(iface, ty, init, ctx)
 }
 
-fn construct(iface: &str, ty: &str, init: JsObject, ctx: &mut Context) -> JsObject {
+// E101-M4: `pub(crate)`, for `editing`'s `input` event.
+pub(crate) fn construct(iface: &str, ty: &str, init: JsObject, ctx: &mut Context) -> JsObject {
     let made = super::interfaces::ctor(ctx, iface).and_then(|c| {
         c.construct(&[JsString::from(ty).into(), init.into()], None, ctx)
             .ok()

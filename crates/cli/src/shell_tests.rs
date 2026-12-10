@@ -1525,3 +1525,32 @@ mod e101_m5_tests {
         assert_eq!(next(&mut shell, Composition::End("x".into())), "end:x");
     }
 }
+
+mod e101_m4_tests {
+    use super::*;
+
+    #[test]
+    fn keys_edit_a_focused_editing_host() {
+        // The marker turns red when the host's markup and the `input` events
+        // are the expected ones — and Enter was no click.
+        let html = format!(
+            "{MARK}<div id='h' contenteditable style='height:60px'>ab</div>\
+             <script>var h = document.getElementById('h'), types = [], clicks = 0;\
+             h.addEventListener('click', function () {{ clicks++ }});\
+             h.addEventListener('input', function (e) {{ types.push(e.inputType);\
+               if (h.innerHTML === '<div>x</div><div>a</div>' && clicks === 1 && types.join() ===\
+                 'insertText,insertParagraph,insertText,deleteContentBackward,deleteContentForward')\
+                 hit() }});</script>"
+        );
+        let (mut shell, _) = open(&[("a.html", &html)], "a.html");
+        let at = center(&shell, "h");
+        click(&mut shell, at);
+        assert_eq!(shell.state.focus, Some(node(&shell, "h")));
+        type_text(&mut shell, "x");
+        key(&mut shell, Key::Enter);
+        type_text(&mut shell, "y");
+        key(&mut shell, Key::Backspace);
+        assert!(!key(&mut shell, Key::Right).contains(&RED));
+        assert!(key(&mut shell, Key::Delete).contains(&RED));
+    }
+}

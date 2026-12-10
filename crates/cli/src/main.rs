@@ -338,6 +338,13 @@ impl shell::Doc for WindowDoc {
     fn move_caret(&mut self, node: NodeId, to: CaretMove) -> bool {
         self.page.move_caret(node, to)
     }
+    // E101-M4
+    fn editing_host(&self, node: NodeId) -> bool {
+        self.page.editing_host(node)
+    }
+    fn insert_paragraph(&mut self, node: NodeId, line_break: bool) -> bool {
+        self.page.insert_paragraph(node, line_break)
+    }
     fn place_caret(&mut self, node: NodeId, page: (f32, f32)) -> bool {
         self.page.place_caret(node, page)
     }

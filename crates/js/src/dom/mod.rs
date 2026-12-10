@@ -44,6 +44,7 @@ pub(crate) mod navigation;
 mod node;
 pub(crate) mod observer;
 pub(crate) mod parser; // E52-M3
+mod editing; // E101-M4
 pub(crate) mod range; // E57-M3
 pub(crate) mod script; // E95-M6
 mod select;

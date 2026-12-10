@@ -5,6 +5,7 @@
 //! `docs/design/M5-paint.md`.
 
 mod display;
+mod editing; // E101-M4
 mod font;
 mod frames; // E99-M1
 mod image_store;
@@ -1604,6 +1605,10 @@ impl<'a> Page<'a> {
         if let Some(out) = frames::with(self, node, |p, n| p.insert_text(n, text)) {
             return out; // E99-M5
         }
+        // E101-M4: in an editing host, at the document selection.
+        if let Some(out) = self.edit_host(node, starfish_dom::editing::Edit::InsertText(text)) {
+            return out;
+        }
         let (caret, mut moved) = (self.caret, None);
         let changed = self.mutate(|doc| {
             let Some(mut value) = text_value(doc, node) else {
@@ -1638,6 +1643,12 @@ impl<'a> Page<'a> {
     fn delete_char(&mut self, node: NodeId, back: usize) -> bool {
         if let Some(out) = frames::with(self, node, |p, n| p.delete_char(n, back)) {
             return out; // E99-M5
+        }
+        // E101-M4: in an editing host, the selection or a character of it.
+        use starfish_dom::editing::Edit::{DeleteBackward, DeleteForward};
+        let edit = if back == 1 { DeleteBackward } else { DeleteForward };
+        if let Some(out) = self.edit_host(node, edit) {
+            return out;
         }
         let (caret, mut moved) = (self.caret, None);
         let changed = self.mutate(|doc| {
@@ -1727,6 +1738,10 @@ impl<'a> Page<'a> {
     pub fn move_caret(&mut self, node: NodeId, to: CaretMove) -> bool {
         if let Some(out) = frames::with(self, node, |p, n| p.move_caret(n, to)) {
             return out; // E99-M5
+        }
+        // E101-M4: in an editing host, the document selection is the caret.
+        if let Some(out) = self.move_host_caret(node, to) {
+            return out;
         }
         let Some(value) = text_value(&self.doc, node) else {
             return false;
@@ -1912,7 +1927,10 @@ impl<'a> Page<'a> {
         match self.doc.tag_name(n) {
             Some("a" | "area") => has("href"),
             Some("button" | "input" | "select" | "textarea") => !has("disabled"),
-            Some(_) => has("tabindex"),
+            // E101-M4: an editing host takes the focus (and so the keys).
+            Some(_) => {
+                has("tabindex") || starfish_dom::editing::editing_host(&self.doc, n) == Some(n)
+            }
             None => false,
         }
     }

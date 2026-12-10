@@ -1,0 +1,972 @@
+//! E101-M4: the DOM edits of `contenteditable`: what typing, Backspace /
+//! Delete, Enter, the arrow keys and `document.execCommand` do to the tree
+//! and to the document selection. Pure functions on a `Document`; the window
+//! side (`starfish_paint::Page`) and the script side call the same ones and
+//! fire the `beforeinput` / `input` events around them.
+//!
+//! Positions are `Position`s (UTF-16 offset in a `Text` node, child index
+//! elsewhere). Every edit leaves a collapsed selection (the caret) where a
+//! browser would; `Format` keeps the range.
+// shortcut: blocks and atomic content are told by tag name, not by computed
+// `display`, and white space is inserted as typed (a trailing space collapses
+// until the next character); go through style when pages restyle their
+// editable markup.
+
+use crate::{DocSelection, Document, NodeId, NodeKind, Position};
+
+/// One edit at the selection of an editing host.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Edit<'a> {
+    InsertText(&'a str),
+    /// Backspace: the selected range, else the character before the caret.
+    DeleteBackward,
+    /// Delete: the selected range, else the character after the caret.
+    DeleteForward,
+    /// Enter: split the caret's block (a bare line becomes a `<div>` first).
+    InsertParagraph,
+    /// Shift+Enter: a `<br>`.
+    InsertLineBreak,
+    /// Toggle an inline element (`"b"`, `"i"`, `"u"`) around the range.
+    Format(&'static str),
+}
+
+impl<'a> Edit<'a> {
+    /// The `inputType` and `data` of the edit's `beforeinput` / `input`.
+    pub fn input_type(&self) -> (&'static str, Option<&'a str>) {
+        match *self {
+            Edit::InsertText(t) => ("insertText", Some(t)),
+            Edit::DeleteBackward => ("deleteContentBackward", None),
+            Edit::DeleteForward => ("deleteContentForward", None),
+            Edit::InsertParagraph => ("insertParagraph", None),
+            Edit::InsertLineBreak => ("insertLineBreak", None),
+            Edit::Format("b") => ("formatBold", None),
+            Edit::Format("i") => ("formatItalic", None),
+            Edit::Format(_) => ("formatUnderline", None),
+        }
+    }
+}
+
+impl Document {
+    /// `document.designMode` is "on": the whole document is editable.
+    pub fn design_mode(&self) -> bool {
+        self.design_mode
+    }
+
+    pub fn set_design_mode(&mut self, on: bool) {
+        self.design_mode = on;
+    }
+}
+
+/// What the element's own `contenteditable` attribute says: editable, not
+/// editable, or `None` (absent / invalid: inherit).
+fn own_state(doc: &Document, n: NodeId) -> Option<bool> {
+    let v = doc
+        .get_attribute(n, "contenteditable")?
+        .to_ascii_lowercase();
+    match v.as_str() {
+        "" | "true" | "plaintext-only" => Some(true),
+        "false" => Some(false),
+        _ => None,
+    }
+}
+
+/// The editing host `node` is editable in: the outermost element of the
+/// unbroken editable chain around it (the root element in design mode).
+/// `None`: `node` is not editable (e.g. inside a `contenteditable="false"`
+/// island).
+pub fn editing_host(doc: &Document, node: NodeId) -> Option<NodeId> {
+    if doc.design_mode() {
+        return doc
+            .children(doc.root())
+            .into_iter()
+            .find(|&c| doc.tag_name(c).is_some());
+    }
+    let mut host = None;
+    for n in std::iter::successors(Some(node), |&n| doc.parent(n)) {
+        match own_state(doc, n) {
+            Some(true) => host = Some(n),
+            Some(false) => break,
+            None => {}
+        }
+    }
+    host
+}
+
+fn pos(node: NodeId, offset: usize) -> Position {
+    Position {
+        node,
+        offset: offset as u32,
+    }
+}
+
+fn text(doc: &Document, n: NodeId) -> Option<&str> {
+    match doc.kind(n) {
+        NodeKind::Text(t) => Some(t),
+        _ => None,
+    }
+}
+
+fn units(doc: &Document, n: NodeId) -> Vec<u16> {
+    text(doc, n).map_or(Vec::new(), |t| t.encode_utf16().collect())
+}
+
+fn tag_is(doc: &Document, n: NodeId, tag: &str) -> bool {
+    doc.tag_name(n) == Some(tag)
+}
+
+/// Replace the UTF-16 units `from..to` of a text node.
+fn splice(doc: &mut Document, n: NodeId, from: usize, to: usize, with: &str) {
+    let mut u = units(doc, n);
+    let to = to.min(u.len());
+    u.splice(from.min(to)..to, with.encode_utf16());
+    doc.set_character_data(n, &String::from_utf16_lossy(&u));
+}
+
+fn index_of(doc: &Document, n: NodeId) -> usize {
+    let siblings = doc.parent(n).map_or(Vec::new(), |p| doc.children(p));
+    siblings.iter().position(|&c| c == n).unwrap_or(0)
+}
+
+/// `n` is `ancestor` or inside it.
+fn inside(doc: &Document, n: NodeId, ancestor: NodeId) -> bool {
+    std::iter::successors(Some(n), |&n| doc.parent(n)).any(|a| a == ancestor)
+}
+
+fn is_block(doc: &Document, n: NodeId) -> bool {
+    let blocks = [
+        "address",
+        "article",
+        "aside",
+        "blockquote",
+        "dd",
+        "div",
+        "dl",
+        "dt",
+        "figure",
+        "footer",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "header",
+        "li",
+        "main",
+        "nav",
+        "ol",
+        "p",
+        "pre",
+        "section",
+        "table",
+        "td",
+        "th",
+        "tr",
+        "ul",
+    ];
+    doc.tag_name(n).is_some_and(|t| blocks.contains(&t))
+}
+
+/// An element the caret steps over (and a deletion removes) as one unit.
+fn is_atomic(doc: &Document, n: NodeId) -> bool {
+    let atoms = [
+        "br", "img", "hr", "input", "textarea", "select", "button", "iframe", "canvas", "video",
+        "audio", "svg", "object", "embed",
+    ];
+    own_state(doc, n) == Some(false) || doc.tag_name(n).is_some_and(|t| atoms.contains(&t))
+}
+
+/// A place the caret stops at: a non-empty text node or an atomic element.
+fn is_leaf(doc: &Document, n: NodeId) -> bool {
+    is_atomic(doc, n) || text(doc, n).is_some_and(|t| !t.is_empty())
+}
+
+/// The block `n` is in: its nearest block ancestor inside `host` (itself,
+/// unless atomic), else `host`.
+fn block_of(doc: &Document, host: NodeId, n: NodeId) -> NodeId {
+    let start = if is_atomic(doc, n) {
+        doc.parent(n)
+    } else {
+        Some(n)
+    };
+    std::iter::successors(start, |&n| doc.parent(n))
+        .take_while(|&a| a != host)
+        .find(|&a| is_block(doc, a))
+        .unwrap_or(host)
+}
+
+/// The subtree of `root` in tree order; atomic elements are not entered
+/// unless `all`.
+fn preorder(doc: &Document, root: NodeId, all: bool) -> Vec<NodeId> {
+    let (mut order, mut stack) = (Vec::new(), vec![root]);
+    while let Some(n) = stack.pop() {
+        order.push(n);
+        if all || n == root || !is_atomic(doc, n) {
+            stack.extend(doc.children(n).into_iter().rev());
+        }
+    }
+    order
+}
+
+/// Where a boundary point is in `order`: the index of the node it is in (a
+/// text node) or before.
+fn key(doc: &Document, order: &[NodeId], p: Position) -> Option<usize> {
+    let at = |n: NodeId| order.iter().position(|&o| o == n);
+    if text(doc, p.node).is_some() {
+        return at(p.node);
+    }
+    match doc.children(p.node).get(p.offset as usize) {
+        Some(&child) => at(child),
+        None => {
+            // After the last child: before whatever follows the subtree.
+            let i = at(p.node)? + 1;
+            let after = order[i..].iter().position(|&n| !inside(doc, n, p.node));
+            Some(after.map_or(order.len(), |k| i + k))
+        }
+    }
+}
+
+/// The selection an edit acts on: (editing host, start, end) in tree order.
+/// It is the document selection when both its ends are in one editing host
+/// (the one of `hint`, the focused element, when given); else a caret at the
+/// start of `hint`'s host. `None`: nothing editable is selected or focused.
+// shortcut: O(nodes of the host) per edit (tree order is recomputed); keep
+// an order index when typing in huge editable documents lags.
+pub fn target(doc: &Document, hint: Option<NodeId>) -> Option<(NodeId, Position, Position)> {
+    let hinted = hint.and_then(|h| editing_host(doc, h));
+    let clamp = |p: Position| {
+        let max = match text(doc, p.node) {
+            Some(_) => units(doc, p.node).len(),
+            None => doc.children(p.node).len(),
+        };
+        pos(p.node, (p.offset as usize).min(max))
+    };
+    if let Some(sel) = doc.selection() {
+        let host = editing_host(doc, sel.focus.node);
+        let same = host.is_some() && host == editing_host(doc, sel.anchor.node);
+        if let Some(host) = host.filter(|_| same && (hinted.is_none() || hinted == host)) {
+            let order = preorder(doc, host, false);
+            let at = |p: Position| {
+                let offset = if text(doc, p.node).is_some() {
+                    p.offset
+                } else {
+                    0
+                };
+                key(doc, &order, p).map(|k| (k, offset))
+            };
+            let (a, f) = (clamp(sel.anchor), clamp(sel.focus));
+            if let (Some(ka), Some(kf)) = (at(a), at(f)) {
+                return Some(if ka <= kf { (host, a, f) } else { (host, f, a) });
+            }
+        }
+    }
+    // In design mode nothing needs the focus: the root element is the host.
+    let caret = pos(hinted.or_else(|| editing_host(doc, doc.root()))?, 0);
+    Some((caret.node, caret, caret))
+}
+
+/// The length of the character (one unit, or a surrogate pair) after
+/// (`forward`) or before the unit offset `at`.
+fn char_len(u: &[u16], at: usize, forward: bool) -> usize {
+    let high = |i: usize| u.get(i).is_some_and(|c| (0xD800..0xDC00).contains(c));
+    let low = |i: usize| u.get(i).is_some_and(|c| (0xDC00..0xE000).contains(c));
+    let pair = if forward {
+        high(at) && low(at + 1)
+    } else {
+        at >= 2 && low(at - 1) && high(at - 2)
+    };
+    1 + pair as usize
+}
+
+/// The caret position one character from `p`: inside a text node, else at
+/// the next leaf in that direction — past its first character (or past the
+/// atomic element), or just at its edge when a block boundary lies between
+/// (so deleting up to there joins the blocks).
+fn step(doc: &Document, host: NodeId, p: Position, forward: bool) -> Option<Position> {
+    let (u, at) = (units(doc, p.node), p.offset as usize);
+    let in_text = text(doc, p.node).is_some();
+    if in_text && forward && at < u.len() {
+        return Some(pos(p.node, at + char_len(&u, at, true)));
+    }
+    if in_text && !forward && at > 0 {
+        return Some(pos(p.node, at - char_len(&u, at, false)));
+    }
+    let order = preorder(doc, host, false);
+    let k = key(doc, &order, p)?;
+    let leaf = |n: &&NodeId| **n != host && is_leaf(doc, **n);
+    let found = *if forward {
+        order.get(k + in_text as usize..)?.iter().find(leaf)?
+    } else {
+        order[..k].iter().rev().find(leaf)?
+    };
+    let crossing = block_of(doc, host, p.node) != block_of(doc, host, found);
+    if text(doc, found).is_none() {
+        let i = index_of(doc, found);
+        return Some(pos(doc.parent(found)?, i + (forward != crossing) as usize));
+    }
+    let u = units(doc, found);
+    Some(match (forward, crossing) {
+        (true, true) => pos(found, 0),
+        (true, false) => pos(found, char_len(&u, 0, true)),
+        (false, true) => pos(found, u.len()),
+        (false, false) => pos(found, u.len() - char_len(&u, u.len(), false)),
+    })
+}
+
+/// Remove the content between two points (`s` before `e`) of `host`, joining
+/// the blocks they were in. Returns where the caret is left.
+fn delete_range(doc: &mut Document, host: NodeId, s: Position, e: Position) -> Position {
+    if s == e {
+        return s;
+    }
+    let (s_text, e_text) = (text(doc, s.node).is_some(), text(doc, e.node).is_some());
+    let (sb, eb) = (block_of(doc, host, s.node), block_of(doc, host, e.node));
+    if s.node == e.node && s_text {
+        splice(doc, s.node, s.offset as usize, e.offset as usize, "");
+        keep_open(doc, host, sb);
+        return s;
+    }
+    let order = preorder(doc, host, true);
+    let (Some(from), Some(to)) = (key(doc, &order, s), key(doc, &order, e)) else {
+        return s;
+    };
+    // What follows the end point in its block, at the block's child level.
+    let tail = if e.node == eb {
+        doc.children(eb).get(e.offset as usize).copied()
+    } else {
+        std::iter::successors(Some(e.node), |&n| doc.parent(n)).find(|&n| doc.parent(n) == Some(eb))
+    };
+    if s_text {
+        splice(doc, s.node, s.offset as usize, usize::MAX, "");
+    }
+    if e_text {
+        splice(doc, e.node, 0, e.offset as usize, "");
+    }
+    for &n in order.get(from + s_text as usize..to).unwrap_or(&[]) {
+        if !inside(doc, e.node, n) {
+            doc.detach(n);
+        }
+    }
+    if sb != eb && inside(doc, sb, eb) {
+        // The start's block is nested in the end's: the rest of the end's
+        // line follows the start into its block.
+        let mut next = tail;
+        while let Some(n) = next.filter(|&n| !is_block(doc, n)) {
+            next = doc.next_sibling(n);
+            if tag_is(doc, n, "br") {
+                doc.detach(n);
+                break;
+            }
+            doc.append_child(sb, n);
+        }
+    } else if sb != eb {
+        // The end's block is emptied into the start's (or, when it is nested
+        // in the start's, unwrapped in place).
+        if let Some(parent) = doc.parent(eb) {
+            let nested = inside(doc, eb, sb);
+            // A trailing `<br>` only kept the start's block open.
+            let last = doc
+                .last_child(sb)
+                .filter(|&b| !nested && tag_is(doc, b, "br"));
+            if let Some(br) =
+                last.filter(|&b| s.node != sb || index_of(doc, b) >= s.offset as usize)
+            {
+                doc.detach(br);
+            }
+            for c in doc.children(eb) {
+                if nested {
+                    let _ = doc.insert_before(parent, c, Some(eb));
+                } else {
+                    doc.append_child(sb, c);
+                }
+            }
+            doc.detach(eb);
+        }
+    }
+    keep_open(doc, host, sb);
+    s
+}
+
+/// Give an emptied block a `<br>` so that it keeps its line.
+fn keep_open(doc: &mut Document, host: NodeId, block: NodeId) {
+    if block != host
+        && !preorder(doc, block, false)[1..]
+            .iter()
+            .any(|&n| is_leaf(doc, n))
+    {
+        let br = doc.create_element("br");
+        doc.append_child(block, br);
+    }
+}
+
+/// Insert `t` at `p`. Returns the caret after it.
+fn insert_text(doc: &mut Document, p: Position, t: &str) -> Position {
+    let (node, at) = if text(doc, p.node).is_some() {
+        (p.node, p.offset as usize)
+    } else {
+        // Into the text node next to the point, else a new one.
+        let (kids, i) = (doc.children(p.node), p.offset as usize);
+        let is_text = |n: &NodeId| text(doc, *n).is_some();
+        let before = i
+            .checked_sub(1)
+            .and_then(|i| kids.get(i))
+            .copied()
+            .filter(is_text);
+        match (before, kids.get(i).copied().filter(is_text)) {
+            (Some(n), _) => (n, units(doc, n).len()),
+            (None, Some(n)) => (n, 0),
+            (None, None) => {
+                let n = doc.create_text("");
+                let _ = doc.insert_before(p.node, n, kids.get(i).copied());
+                (n, 0)
+            }
+        }
+    };
+    splice(doc, node, at, at, t);
+    // A block's trailing `<br>` only kept the (so far empty) line open.
+    let next = doc.next_sibling(node);
+    if let Some(br) = next.filter(|&b| tag_is(doc, b, "br") && doc.next_sibling(b).is_none()) {
+        doc.detach(br);
+    }
+    pos(node, at + t.encode_utf16().count())
+}
+
+/// The point `p` as (parent, child index), splitting a text node around it.
+fn split_text(doc: &mut Document, p: Position) -> (NodeId, usize) {
+    let (Some(parent), true) = (doc.parent(p.node), text(doc, p.node).is_some()) else {
+        return (p.node, p.offset as usize);
+    };
+    let (u, at, i) = (units(doc, p.node), p.offset as usize, index_of(doc, p.node));
+    if at > 0 && at < u.len() {
+        let tail = doc.create_text(&String::from_utf16_lossy(&u[at..]));
+        splice(doc, p.node, at, u.len(), "");
+        let _ = doc.insert_before(parent, tail, doc.next_sibling(p.node));
+    }
+    (parent, i + (at > 0) as usize)
+}
+
+/// Split the ancestors of the boundary (`parent`, `i`) below `stop` in two
+/// around it (an element is not split at its own edge). Returns the
+/// boundary's child index in `stop`.
+fn split_up(doc: &mut Document, (mut parent, mut i): (NodeId, usize), stop: NodeId) -> usize {
+    while parent != stop {
+        let Some(up) = doc.parent(parent) else { break };
+        let (kids, at) = (doc.children(parent), index_of(doc, parent));
+        if i > 0 && i < kids.len() {
+            let right = doc.clone_node_shallow(parent);
+            doc.remove_attribute(right, "id");
+            for &c in &kids[i..] {
+                doc.append_child(right, c);
+            }
+            let _ = doc.insert_before(up, right, doc.next_sibling(parent));
+        }
+        (parent, i) = (up, at + (i > 0) as usize);
+    }
+    i
+}
+
+/// A `<br>` at `p` (and a second one when nothing follows, so that the new
+/// line shows). Returns the caret after it.
+fn line_break(doc: &mut Document, p: Position) -> Position {
+    let (parent, i) = split_text(doc, p);
+    let next = doc.children(parent).get(i).copied();
+    for _ in 0..1 + next.is_none() as usize {
+        let br = doc.create_element("br");
+        let _ = doc.insert_before(parent, br, next);
+    }
+    pos(parent, i + 1)
+}
+
+/// Split the block of `p` in two at `p`. Returns the caret at the start of
+/// the new block.
+fn paragraph(doc: &mut Document, host: NodeId, p: Position) -> Position {
+    let mut block = block_of(doc, host, p.node);
+    if matches!(doc.tag_name(block), Some("td" | "th" | "pre")) {
+        return line_break(doc, p);
+    }
+    let at = split_text(doc, p);
+    let mut i = split_up(doc, at, block);
+    if block == host {
+        // A bare line of the host becomes a `<div>` first, as in Chrome.
+        let kids = doc.children(host);
+        let from = kids[..i]
+            .iter()
+            .rposition(|&n| is_block(doc, n))
+            .map_or(0, |k| k + 1);
+        let to = kids[i..]
+            .iter()
+            .position(|&n| is_block(doc, n))
+            .map_or(kids.len(), |k| i + k);
+        block = doc.create_element("div");
+        let _ = doc.insert_before(host, block, kids.get(from).copied());
+        for &c in &kids[from..to] {
+            doc.append_child(block, c);
+        }
+        i -= from;
+    }
+    // shortcut: the new block is a copy of the old one (Enter at the end of
+    // a heading gives another heading); give a `<div>` / `<p>` when needed.
+    let new = doc.clone_node_shallow(block);
+    doc.remove_attribute(new, "id");
+    for &c in doc.children(block).get(i..).unwrap_or(&[]) {
+        doc.append_child(new, c);
+    }
+    if let Some(parent) = doc.parent(block) {
+        let _ = doc.insert_before(parent, new, doc.next_sibling(block));
+    }
+    keep_open(doc, host, block);
+    keep_open(doc, host, new);
+    let mut n = new;
+    while let Some(c) = doc.first_child(n) {
+        if text(doc, c).is_some() {
+            return pos(c, 0);
+        }
+        if is_atomic(doc, c) {
+            break;
+        }
+        n = c;
+    }
+    pos(n, 0)
+}
+
+/// The nearest ancestor of `n` inside `host` that gives the format `tag`.
+fn wrapper(doc: &Document, host: NodeId, n: NodeId, tag: &str) -> Option<NodeId> {
+    let same = |a: &NodeId| match (tag, doc.tag_name(*a)) {
+        ("b", Some("b" | "strong")) | ("i", Some("i" | "em")) => true,
+        (t, Some(name)) => t == name,
+        _ => false,
+    };
+    std::iter::successors(doc.parent(n), |&n| doc.parent(n))
+        .take_while(|&a| a != host)
+        .find(same)
+}
+
+/// Toggle `tag` around the text between `s` and `e`: on unless all of it has
+/// it already. The selection becomes that text. False when nothing changed.
+// shortcut: a collapsed caret gets no pending style, and the new elements
+// are not merged with equal neighbours; do both when rich editors need it.
+fn format(doc: &mut Document, host: NodeId, s: Position, e: Position, tag: &str) -> bool {
+    let (sp, si) = split_text(doc, s);
+    let mut e = e;
+    if e.node == s.node && text(doc, s.node).is_some() {
+        // The text from `s` on is the node at the boundary now.
+        let Some(&rest) = doc.children(sp).get(si) else {
+            return false;
+        };
+        e = pos(rest, (e.offset - s.offset) as usize);
+    }
+    let (ep, ei) = split_text(doc, e);
+    let order = preorder(doc, host, false);
+    let (from, to) = (key(doc, &order, pos(sp, si)), key(doc, &order, pos(ep, ei)));
+    let (Some(from), Some(to)) = (from, to) else {
+        return false;
+    };
+    let is_piece = |n: &&NodeId| text(doc, **n).is_some_and(|t| !t.is_empty());
+    let pieces: Vec<NodeId> = order
+        .get(from..to)
+        .unwrap_or(&[])
+        .iter()
+        .filter(is_piece)
+        .copied()
+        .collect();
+    let (Some(&first), Some(&last)) = (pieces.first(), pieces.last()) else {
+        return false;
+    };
+    let on = !pieces.iter().all(|&t| wrapper(doc, host, t, tag).is_some());
+    for &t in &pieces {
+        let (Some(parent), found) = (doc.parent(t), wrapper(doc, host, t, tag)) else {
+            continue;
+        };
+        match found {
+            None if on => {
+                let w = doc.create_element(tag);
+                let _ = doc.insert_before(parent, w, Some(t));
+                doc.append_child(w, t);
+            }
+            Some(w) if !on => {
+                // Leave `t` alone in its own copy of the wrapper, then
+                // replace that copy by its content.
+                let Some(up) = doc.parent(w) else { continue };
+                split_up(doc, (parent, index_of(doc, t)), up);
+                if let (Some(parent), Some(w)) = (doc.parent(t), wrapper(doc, host, t, tag)) {
+                    split_up(doc, (parent, index_of(doc, t) + 1), up);
+                    for c in doc.children(w) {
+                        let _ = doc.insert_before(up, c, Some(w));
+                    }
+                    doc.detach(w);
+                }
+            }
+            _ => {}
+        }
+    }
+    let focus = pos(last, units(doc, last).len());
+    doc.set_selection(Some(DocSelection {
+        anchor: pos(first, 0),
+        focus,
+    }));
+    true
+}
+
+/// Apply `edit` at the selection [`target`] gives. Returns whether there was
+/// something to do (then the tree and / or the selection changed).
+pub fn apply(doc: &mut Document, hint: Option<NodeId>, edit: Edit<'_>) -> bool {
+    let Some((host, start, end)) = target(doc, hint) else {
+        return false;
+    };
+    let plain = doc
+        .get_attribute(host, "contenteditable")
+        .is_some_and(|v| v.eq_ignore_ascii_case("plaintext-only"));
+    let caret = match edit {
+        Edit::InsertText(t) if t.is_empty() && start == end => return false,
+        Edit::InsertText(t) => {
+            let p = delete_range(doc, host, start, end);
+            insert_text(doc, p, t)
+        }
+        Edit::DeleteBackward | Edit::DeleteForward if start != end => {
+            delete_range(doc, host, start, end)
+        }
+        Edit::DeleteBackward => match step(doc, host, start, false) {
+            Some(before) => delete_range(doc, host, before, start),
+            None => return false,
+        },
+        Edit::DeleteForward => match step(doc, host, start, true) {
+            Some(after) => delete_range(doc, host, start, after),
+            None => return false,
+        },
+        Edit::InsertLineBreak | Edit::InsertParagraph => {
+            let p = delete_range(doc, host, start, end);
+            if plain || edit == Edit::InsertLineBreak {
+                line_break(doc, p)
+            } else {
+                paragraph(doc, host, p)
+            }
+        }
+        Edit::Format(tag) => return start != end && format(doc, host, start, end, tag),
+    };
+    doc.set_selection(Some(DocSelection {
+        anchor: caret,
+        focus: caret,
+    }));
+    true
+}
+
+/// Move the caret one character (a selected range collapses to that end).
+/// Returns whether the selection changed.
+pub fn move_caret(doc: &mut Document, hint: Option<NodeId>, forward: bool) -> bool {
+    let Some((host, start, end)) = target(doc, hint) else {
+        return false;
+    };
+    let to = match (start == end, forward) {
+        (true, _) => step(doc, host, start, forward).unwrap_or(start),
+        (false, true) => end,
+        (false, false) => start,
+    };
+    let new = Some(DocSelection {
+        anchor: to,
+        focus: to,
+    });
+    let changed = doc.selection() != new;
+    doc.set_selection(new);
+    changed
+}
+
+/// Select everything in the editing host of the selection / of `hint`; in
+/// the root element when there is none.
+pub fn select_all(doc: &mut Document, hint: Option<NodeId>) -> bool {
+    let root = doc
+        .children(doc.root())
+        .into_iter()
+        .find(|&c| doc.tag_name(c).is_some());
+    let Some(node) = target(doc, hint).map(|t| t.0).or(root) else {
+        return false;
+    };
+    let focus = pos(node, doc.children(node).len());
+    doc.set_selection(Some(DocSelection {
+        anchor: pos(node, 0),
+        focus,
+    }));
+    true
+}
+
+/// Whether the selection has the format `tag` (`queryCommandState`): all of
+/// its text, or the caret's place.
+pub fn format_state(doc: &Document, hint: Option<NodeId>, tag: &str) -> bool {
+    let Some((host, start, end)) = target(doc, hint) else {
+        return false;
+    };
+    if start == end {
+        // `wrapper` looks at ancestors: start below an element point.
+        let at = doc
+            .children(start.node)
+            .first()
+            .copied()
+            .unwrap_or(start.node);
+        return wrapper(doc, host, at, tag).is_some();
+    }
+    let parts = doc.selected_ranges();
+    !parts.is_empty()
+        && parts
+            .iter()
+            .all(|&(n, ..)| wrapper(doc, host, n, tag).is_some())
+}
+
+#[cfg(test)]
+mod e101_tests {
+    use super::*;
+
+    /// A document `<html><body><div contenteditable>` + `html` (tags without
+    /// attributes, text; `[ce=false]` after a tag name sets `contenteditable`).
+    fn host(html: &str) -> (Document, NodeId) {
+        let mut doc = Document::new();
+        let mut at = doc.root();
+        for tag in ["html", "body", "div"] {
+            let e = doc.create_element(tag);
+            doc.append_child(at, e);
+            at = e;
+        }
+        doc.set_attribute(at, "contenteditable", "");
+        let host = at;
+        let mut rest = html;
+        while !rest.is_empty() {
+            if let Some(tag) = rest.strip_prefix("</") {
+                let end = tag.find('>').unwrap();
+                at = doc.parent(at).unwrap();
+                rest = &tag[end + 1..];
+            } else if let Some(tag) = rest.strip_prefix('<') {
+                let end = tag.find('>').unwrap();
+                let (name, ce) = tag[..end].split_once("[ce=").unwrap_or((&tag[..end], ""));
+                let e = doc.create_element(name);
+                if !ce.is_empty() {
+                    doc.set_attribute(e, "contenteditable", ce.trim_end_matches(']'));
+                }
+                doc.append_child(at, e);
+                if name != "br" {
+                    at = e;
+                }
+                rest = &tag[end + 1..];
+            } else {
+                let end = rest.find('<').unwrap_or(rest.len());
+                let t = doc.create_text(&rest[..end]);
+                doc.append_child(at, t);
+                rest = &rest[end..];
+            }
+        }
+        (doc, host)
+    }
+
+    /// The `n`th text node of the document.
+    fn nth_text(doc: &Document, n: usize) -> NodeId {
+        let texts = preorder(doc, doc.root(), true);
+        *texts
+            .iter()
+            .filter(|&&t| text(doc, t).is_some())
+            .nth(n)
+            .unwrap()
+    }
+
+    fn caret(doc: &mut Document, n: usize, offset: usize) {
+        let p = pos(nth_text(doc, n), offset);
+        doc.set_selection(Some(DocSelection {
+            anchor: p,
+            focus: p,
+        }));
+    }
+
+    fn range(doc: &mut Document, from: (usize, usize), to: (usize, usize)) {
+        let (anchor, focus) = (
+            pos(nth_text(doc, from.0), from.1),
+            pos(nth_text(doc, to.0), to.1),
+        );
+        doc.set_selection(Some(DocSelection { anchor, focus }));
+    }
+
+    /// The host's markup with `|` at the caret.
+    fn show(doc: &Document, host: NodeId) -> String {
+        let sel = doc.selection().expect("a selection");
+        assert_eq!(sel.anchor, sel.focus, "a caret");
+        let (mut doc, p) = (doc.clone(), sel.focus);
+        if text(&doc, p.node).is_some() {
+            splice(&mut doc, p.node, p.offset as usize, p.offset as usize, "|");
+        } else {
+            let (mark, next) = (
+                doc.create_text("|"),
+                doc.children(p.node).get(p.offset as usize).copied(),
+            );
+            doc.insert_before(p.node, mark, next).unwrap();
+        }
+        doc.inner_html(host)
+    }
+
+    #[test]
+    fn typing_inserts_at_the_caret_and_moves_it() {
+        let (mut doc, h) = host("ab<b>cd</b>");
+        caret(&mut doc, 0, 1);
+        assert!(apply(&mut doc, None, Edit::InsertText("xy")));
+        assert_eq!(show(&doc, h), "axy|b<b>cd</b>");
+        // An empty host: the caret defaults to its start (focused, no selection).
+        let (mut doc, h) = host("");
+        assert!(
+            !apply(&mut doc, None, Edit::InsertText("a")),
+            "nothing selected or focused"
+        );
+        assert!(apply(&mut doc, Some(h), Edit::InsertText("a")));
+        assert!(apply(&mut doc, Some(h), Edit::InsertText("b")));
+        assert_eq!(show(&doc, h), "ab|");
+        // Typing over a range replaces it (backward selection too).
+        let (mut doc, h) = host("ab<b>cd</b>ef");
+        range(&mut doc, (2, 1), (0, 1));
+        assert!(apply(&mut doc, None, Edit::InsertText("X")));
+        assert_eq!(show(&doc, h), "aX|f");
+    }
+
+    #[test]
+    fn delete_takes_a_character_a_surrogate_pair_or_the_range() {
+        let (mut doc, h) = host("a\u{1F600}b<i>cd</i>");
+        caret(&mut doc, 0, 3);
+        assert!(apply(&mut doc, None, Edit::DeleteBackward));
+        assert_eq!(show(&doc, h), "a|b<i>cd</i>");
+        assert!(apply(&mut doc, None, Edit::DeleteForward));
+        assert_eq!(show(&doc, h), "a|<i>cd</i>");
+        // Across an inline boundary: the next character, not the boundary.
+        assert!(apply(&mut doc, None, Edit::DeleteForward));
+        assert_eq!(show(&doc, h), "a|<i>d</i>");
+        assert!(apply(&mut doc, None, Edit::DeleteBackward));
+        assert!(
+            !apply(&mut doc, None, Edit::DeleteBackward),
+            "nothing before the caret"
+        );
+        assert_eq!(show(&doc, h), "|<i>d</i>");
+        // A range over two blocks: deleted, and the blocks are joined.
+        let (mut doc, h) = host("<p>one</p><p>two</p><p>three</p>");
+        range(&mut doc, (0, 1), (2, 2));
+        assert!(apply(&mut doc, None, Edit::DeleteBackward));
+        assert_eq!(show(&doc, h), "<p>o|ree</p>");
+    }
+
+    #[test]
+    fn delete_at_a_block_edge_joins_the_blocks_and_removes_breaks() {
+        let (mut doc, h) = host("<p>ab</p><p>cd</p>");
+        caret(&mut doc, 1, 0);
+        assert!(apply(&mut doc, None, Edit::DeleteBackward));
+        assert_eq!(show(&doc, h), "<p>ab|cd</p>");
+        let (mut doc, h) = host("ab<div>cd</div>ef");
+        caret(&mut doc, 0, 2);
+        assert!(apply(&mut doc, None, Edit::DeleteForward));
+        assert_eq!(show(&doc, h), "ab|cdef");
+        let (mut doc, h) = host("<div>ab</div>cd<br>ef");
+        caret(&mut doc, 1, 0);
+        assert!(apply(&mut doc, None, Edit::DeleteBackward));
+        assert_eq!(show(&doc, h), "<div>ab|cd</div>ef");
+        let (mut doc, h) = host("ab<br>cd");
+        caret(&mut doc, 1, 0);
+        assert!(apply(&mut doc, None, Edit::DeleteBackward));
+        assert_eq!(show(&doc, h), "ab|cd");
+        // An emptied block keeps its line; an island goes as one unit.
+        let (mut doc, h) = host("<p>a</p>");
+        caret(&mut doc, 0, 1);
+        assert!(apply(&mut doc, None, Edit::DeleteBackward));
+        assert_eq!(show(&doc, h), "<p>|<br></p>");
+        let (mut doc, h) = host("ab<span[ce=false]>isle</span>cd");
+        caret(&mut doc, 2, 0);
+        assert!(apply(&mut doc, None, Edit::DeleteBackward));
+        assert_eq!(show(&doc, h), "ab|cd");
+    }
+
+    #[test]
+    fn enter_splits_the_block_and_shift_enter_breaks_the_line() {
+        let (mut doc, h) = host("<p>a<b>bc</b></p>");
+        caret(&mut doc, 1, 1);
+        assert!(apply(&mut doc, None, Edit::InsertParagraph));
+        assert_eq!(show(&doc, h), "<p>a<b>b</b></p><p><b>|c</b></p>");
+        // A bare line becomes a <div>; empty halves keep their line.
+        let (mut doc, h) = host("ab");
+        caret(&mut doc, 0, 2);
+        assert!(apply(&mut doc, None, Edit::InsertParagraph));
+        assert_eq!(show(&doc, h), "<div>ab</div><div>|<br></div>");
+        assert!(apply(&mut doc, None, Edit::InsertText("c")));
+        assert_eq!(show(&doc, h), "<div>ab</div><div>c|</div>");
+        let (mut doc, h) = host("<ul><li>ab</li></ul>");
+        caret(&mut doc, 0, 1);
+        assert!(apply(&mut doc, None, Edit::InsertParagraph));
+        assert_eq!(show(&doc, h), "<ul><li>a</li><li>|b</li></ul>");
+        let (mut doc, h) = host("ab");
+        caret(&mut doc, 0, 1);
+        assert!(apply(&mut doc, None, Edit::InsertLineBreak));
+        assert_eq!(show(&doc, h), "a<br>|b");
+        caret(&mut doc, 1, 1);
+        assert!(apply(&mut doc, None, Edit::InsertLineBreak));
+        assert_eq!(doc.inner_html(h), "a<br>b<br><br>");
+        assert!(apply(&mut doc, None, Edit::InsertText("c")));
+        assert_eq!(show(&doc, h), "a<br>b<br>c|");
+    }
+
+    #[test]
+    fn the_caret_moves_by_character_over_inline_and_block_boundaries() {
+        let (mut doc, h) = host("a<b>\u{1F600}</b><p>c</p>");
+        caret(&mut doc, 0, 0);
+        let mut seen = Vec::new();
+        while move_caret(&mut doc, None, true) {
+            seen.push(show(&doc, h));
+        }
+        let all = [
+            "a|<b>😀</b><p>c</p>",
+            "a<b>😀|</b><p>c</p>",
+            "a<b>😀</b><p>|c</p>",
+            "a<b>😀</b><p>c|</p>",
+        ];
+        assert_eq!(seen, all);
+        while move_caret(&mut doc, None, false) {
+            seen.pop();
+            seen.push(show(&doc, h));
+        }
+        assert_eq!(seen.last().unwrap(), "|a<b>😀</b><p>c</p>");
+        // A range collapses to the end the arrow points at.
+        range(&mut doc, (0, 0), (2, 1));
+        assert!(move_caret(&mut doc, None, true));
+        assert_eq!(show(&doc, h), "a<b>😀</b><p>c|</p>");
+    }
+
+    #[test]
+    fn format_toggles_an_inline_element_around_the_range() {
+        let (mut doc, h) = host("abcdef");
+        range(&mut doc, (0, 2), (0, 4));
+        assert!(!format_state(&doc, None, "b"));
+        assert!(apply(&mut doc, None, Edit::Format("b")));
+        assert_eq!(doc.inner_html(h), "ab<b>cd</b>ef");
+        assert_eq!(doc.selected_text(), "cd");
+        assert!(format_state(&doc, None, "b"));
+        assert!(apply(&mut doc, None, Edit::Format("i")));
+        assert_eq!(doc.inner_html(h), "ab<b><i>cd</i></b>ef");
+        // Off again, for a part of it: the wrapper is split around the part.
+        range(&mut doc, (1, 1), (1, 2));
+        assert!(apply(&mut doc, None, Edit::Format("b")));
+        assert_eq!(doc.inner_html(h), "ab<b><i>c</i></b><i>d</i>ef");
+        assert_eq!(doc.selected_text(), "d");
+        // A caret has nothing to format.
+        caret(&mut doc, 0, 1);
+        assert!(!apply(&mut doc, None, Edit::Format("b")));
+    }
+
+    #[test]
+    fn islands_and_other_hosts_are_not_edited() {
+        let (mut doc, h) = host("ab<span[ce=false]>isle<b[ce=true]>in</b></span>");
+        let isle = nth_text(&doc, 1);
+        assert_eq!(editing_host(&doc, nth_text(&doc, 0)), Some(h));
+        assert_eq!(editing_host(&doc, isle), None);
+        caret(&mut doc, 1, 2);
+        assert!(!apply(&mut doc, None, Edit::InsertText("x")));
+        // A selection from the host into the island's own host: two hosts.
+        range(&mut doc, (0, 1), (1, 1));
+        assert!(!apply(&mut doc, None, Edit::DeleteBackward));
+        assert_eq!(doc.inner_html(h).matches("isle").count(), 1);
+        // Select all stays inside the host; design mode makes all editable.
+        caret(&mut doc, 0, 1);
+        assert!(select_all(&mut doc, None));
+        let sel = doc.selection().unwrap();
+        assert_eq!((sel.anchor, sel.focus), (pos(h, 0), pos(h, 2)));
+        doc.set_design_mode(true);
+        assert!(editing_host(&doc, isle).is_some_and(|r| doc.tag_name(r) == Some("html")));
+        doc.set_selection(None);
+        assert!(target(&doc, None).is_some(), "design mode needs no focus");
+    }
+}

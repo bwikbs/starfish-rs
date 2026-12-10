@@ -322,6 +322,17 @@ pub trait Doc {
     fn option_list(&self, _rows: &[SelectOption], _width: f32) -> Option<Pixmap> {
         None
     }
+    /// E101-M4: keys typed at the focused `node` edit a `contenteditable`
+    /// host: `insert_text` / `delete_*` / `move_caret` act on the document
+    /// selection there and fire `beforeinput` / `input` themselves.
+    fn editing_host(&self, _node: NodeId) -> bool {
+        false
+    }
+    /// E101-M4: Enter (Shift+Enter: `line_break`) in an editing host. Fires
+    /// its own events; returns whether the document changed.
+    fn insert_paragraph(&mut self, _node: NodeId, _line_break: bool) -> bool {
+        false
+    }
 }
 
 /// A key the shell reacts to. `Enter` is also the numpad Enter.
@@ -733,7 +744,9 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         // Enter in a `<textarea>` is a newline and in a text input submits
         // the form, not a click.
         let newline = pressed(Key::Enter) && text_kind == Some(true);
-        let enter = pressed(Key::Enter) && text_kind.is_none();
+        // E101-M4: an editing host takes Enter and the caret keys as well.
+        let host = self.state.focus.is_some_and(|f| self.doc.editing_host(f));
+        let enter = pressed(Key::Enter) && text_kind.is_none() && !host;
         let back = alt && pressed(Key::Left) && self.cur > 0;
         let forward = alt && pressed(Key::Right) && self.cur + 1 < self.history.len();
         // A click (or Enter on the focused element) goes to the page's script
@@ -839,12 +852,12 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 (Key::Home, "Home"),
                 (Key::End, "End"),
             ];
-            let caret = caret.iter().filter(|_| text_kind.is_some());
+            let caret = caret.iter().filter(|_| text_kind.is_some() || host); // E101-M4
             let down = named.iter().chain(caret).filter(|(k, _)| pressed(*k));
             keys.extend(down.map(|(_, name)| name.to_string()));
         }
-        if pressed(Key::Enter) && text_kind.is_some() {
-            keys.push("Enter".into());
+        if pressed(Key::Enter) && (text_kind.is_some() || host) {
+            keys.push("Enter".into()); // E101-M4: or in an editing host
         }
         // The text input in which an uncancelled Enter was pressed.
         let mut entered = None;
@@ -871,13 +884,15 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                             false
                         }
                         "Enter" if newline => self.doc.insert_text(f, "\n"),
+                        "Enter" if host => self.doc.insert_paragraph(f, input.shift), // E101-M4
                         "Enter" => {
                             entered = Some(f);
                             false
                         }
                         text => self.doc.insert_text(f, text),
                     };
-                    if edited {
+                    // E101-M4: an editing host fired its own `input`.
+                    if edited && !host {
                         self.doc.event(f, "input");
                     }
                     // Space activates a focused checkbox / radio.

@@ -4,6 +4,8 @@
 //! indexed by a `u32`-newtype [`NodeId`]. Sibling/parent links are plain
 //! integers, so `append_child` is O(1) and traversal needs no borrow dance.
 
+pub mod editing; // E101-M4
+
 /// Index into `Document::nodes`. 4 bytes, `Copy`. Only valid for the
 /// `Document` that produced it.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -369,6 +371,8 @@ pub struct Document {
     interaction: Interaction,
     /// E101-M1: see [`DocSelection`].
     selection: Option<DocSelection>,
+    /// E101-M4: `document.designMode` is "on" (see `editing`).
+    design_mode: bool,
     /// E90-M5: see [`DocumentMode`].
     mode: DocumentMode,
     /// E98-M2: the encoding the document was decoded from (WHATWG name,
@@ -408,6 +412,7 @@ impl Document {
             scroll_offsets: std::collections::HashMap::new(),
             interaction: Interaction::default(),
             selection: None,
+            design_mode: false, // E101-M4
             mode: DocumentMode::NoQuirks,
             encoding: "UTF-8",
             csp: None,
