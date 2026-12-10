@@ -661,6 +661,13 @@ fn settle(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
     let mut paced: Option<(Instant, u64)> = None;
     let mut gave_up = false;
     loop {
+        // Paced before the sources run: a task already waiting must not let
+        // its timer drain run the later timers in virtual time.
+        if !gave_up {
+            let (since, clock) = *paced
+                .get_or_insert_with(|| (Instant::now(), dom::timer::load_clock(ctx).unwrap_or(0)));
+            dom::timer::pace(ctx, Some(clock + since.elapsed().as_millis() as u64));
+        }
         let (ran, live) = run_external(ctx, errors);
         if ran {
             last = Instant::now();
@@ -669,9 +676,6 @@ fn settle(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
         let over = start.elapsed() >= Duration::from_millis(tasks::TOTAL_MS);
         gave_up |= idle || over;
         if live && !gave_up {
-            let (since, clock) = *paced
-                .get_or_insert_with(|| (Instant::now(), dom::timer::load_clock(ctx).unwrap_or(0)));
-            dom::timer::pace(ctx, Some(clock + since.elapsed().as_millis() as u64));
             drain_timers(ctx, errors);
             std::thread::sleep(Duration::from_millis(2));
             continue;
@@ -5612,6 +5616,29 @@ mod e102_tests {
         // in virtual time, without waiting 5 s.
         assert!(t.elapsed() < Duration::from_millis(1_000));
         // Clear the loader pointer before `loader` goes out of scope.
+        drop(ctx);
+    }
+
+    /// A task already waiting when `settle` starts doesn't let the timers
+    /// after it run in virtual time (found by E102-M4).
+    #[test]
+    fn a_task_ready_at_start_is_paced_too() {
+        let shared = Rc::new(RefCell::new(starfish_html::parse("<p>")));
+        let base = Url::parse("file:///x/index.html").unwrap();
+        let mut ctx = Context::default();
+        let loader = starfish_net::LocalLoader;
+        globals::install(&mut ctx, &shared, &base, &loader, Rc::default(), 800.0);
+        let src = "var log = []; setTimeout(() => log.push('give-up'), 5000);";
+        ctx.eval(Source::from_bytes(src)).unwrap();
+        let (tx, rx) = mpsc::channel();
+        tasks::register(&mut ctx, Box::new(Chan(rx, true)));
+        tx.send("ready".to_string()).unwrap();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(50));
+            tx.send("later".to_string()).unwrap();
+        });
+        settle(&mut ctx, &mut Vec::new());
+        assert_eq!(log(&mut ctx), "ready,micro,later,micro,give-up");
         drop(ctx);
     }
 
