@@ -1,0 +1,86 @@
+// E102-M4: the `Worker` interface (HTML §10.2.6.3) around the natives of
+// `worker/mod.rs` (`spawn`, `post`, `terminate`). Returns `deliver(id, kind,
+// …)`, through which a worker's task source fires what the worker sent.
+(function (native) {
+  'use strict';
+  const g = globalThis;
+  const defineProperty = Object.defineProperty;
+  const { EventTarget, Event, MessageEvent, ErrorEvent } = g;
+  const dispatch = EventTarget.prototype.dispatchEvent;
+  const ids = new WeakMap();
+  // Running workers stay reachable until their thread ends.
+  const running = new Map();
+  const handlers = new WeakMap();
+
+  function idOf(w) {
+    const id = ids.get(w);
+    if (id === undefined) throw new TypeError('Illegal invocation');
+    return id;
+  }
+
+  class Worker extends EventTarget {
+    constructor(url, options) {
+      super();
+      let type = 'classic';
+      let name = '';
+      if (options !== undefined && options !== null) {
+        if (typeof options !== 'object' && typeof options !== 'function') {
+          throw new TypeError("Failed to construct 'Worker': The provided value is not of type 'WorkerOptions'.");
+        }
+        if (options.type !== undefined) type = String(options.type);
+        if (options.name !== undefined) name = String(options.name);
+      }
+      if (type !== 'classic' && type !== 'module') {
+        throw new TypeError(`Failed to construct 'Worker': '${type}' is not a valid WorkerType.`);
+      }
+      const id = native.spawn(String(url), name, type);
+      ids.set(this, id);
+      handlers.set(this, {});
+      running.set(id, this);
+    }
+
+    // shortcut: the transfer list / `{ transfer }` is ignored (buffers are
+    // copied, ports unsupported), honour it with MessagePort.
+    postMessage(message) {
+      if (arguments.length < 1) {
+        throw new TypeError("Failed to execute 'postMessage' on 'Worker': 1 argument required, but only 0 present.");
+      }
+      native.post(idOf(this), message);
+    }
+
+    terminate() {
+      const id = idOf(this);
+      running.delete(id);
+      native.terminate(id);
+    }
+  }
+  defineProperty(Worker.prototype, Symbol.toStringTag, { value: 'Worker', configurable: true });
+  for (const n of ['message', 'messageerror', 'error']) {
+    defineProperty(Worker.prototype, 'on' + n, {
+      get() { return handlers.get(this)[n] || null; },
+      set(v) { handlers.get(this)[n] = typeof v === 'function' || (typeof v === 'object' && v !== null) ? v : null; },
+      enumerable: true,
+      configurable: true,
+    });
+  }
+  defineProperty(g, 'Worker', { value: Worker, writable: true, configurable: true });
+
+  return function deliver(id, kind, a, b, c, d) {
+    if (kind === 'end') {
+      running.delete(id);
+      return;
+    }
+    const w = running.get(id);
+    if (!w) return;
+    let ev;
+    if (kind === 'message') {
+      ev = new MessageEvent('message');
+      ev.__sf_data = a; // `undefined` stays undefined (the init dictionary would make it null)
+    } else if (kind === 'messageerror') {
+      ev = new MessageEvent('messageerror');
+    } else if (kind === 'error') {
+      ev = new ErrorEvent('error', { message: a, filename: b, lineno: c, colno: d, cancelable: true });
+    } else ev = new Event('error');
+    dispatch.call(w, ev);
+  };
+})

@@ -22,6 +22,7 @@ mod console;
 mod dom;
 mod globals;
 pub mod tasks; // E102-M1
+mod worker; // E102-M4
 
 /// One captured `console` call.
 #[derive(Debug, Clone, PartialEq, Eq)]

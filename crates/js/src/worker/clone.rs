@@ -1,0 +1,322 @@
+//! E102-M4: structured clone across threads (HTML §2.7). A message is
+//! serialized on the sending thread into a [`Cloned`] tree of plain Rust data
+//! (`Send`), handed over a channel and rebuilt in the receiving context.
+//! Objects get an index in visit order, so a second visit (a shared
+//! sub-object or a cycle) becomes a [`Cloned::Ref`] to it.
+
+use boa_engine::builtins::typed_array::TypedArrayKind;
+use boa_engine::object::builtins::{
+    JsArray, JsArrayBuffer, JsDataView, JsDate, JsMap, JsRegExp, JsSet, JsTypedArray,
+};
+use boa_engine::{js_string, Context, JsBigInt, JsError, JsObject, JsResult, JsString, JsValue};
+
+use crate::dom::blob::{array_buffer, blob_data, new_blob, BlobData};
+use crate::dom::interfaces::dom_err;
+
+/// A serialized value. Strings stay UTF-16 so lone surrogates survive.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum Cloned {
+    Undefined,
+    Null,
+    Bool(bool),
+    Number(f64),
+    BigInt(String),
+    String(Vec<u16>),
+    /// The object serialized `n`-th (a shared reference or a cycle).
+    Ref(usize),
+    // shortcut: an array keeps its index elements only (holes read as
+    // `undefined`, no extra named properties), keep them when a page needs it.
+    Array(Vec<Cloned>),
+    Object(Vec<(Vec<u16>, Cloned)>),
+    Date(f64),
+    RegExp(String, String),
+    Map(Vec<(Cloned, Cloned)>),
+    Set(Vec<Cloned>),
+    ArrayBuffer(Vec<u8>),
+    /// A typed array (`Some(kind)`) or `DataView` (`None`) over a buffer.
+    View {
+        kind: Option<TypedArrayKind>,
+        buffer: Box<Cloned>,
+        offset: usize,
+        len: usize,
+    },
+    Blob(Vec<u8>, String),
+    /// An `Error` object: its constructor name and message.
+    Error(String, String),
+}
+
+/// Serialize `v` (StructuredSerialize). Functions, symbols, DOM nodes and
+/// other platform objects throw a `DataCloneError`.
+pub(crate) fn write(v: &JsValue, ctx: &mut Context) -> JsResult<Cloned> {
+    write_value(v, &mut Vec::new(), ctx)
+}
+
+fn data_clone_error(what: &str, ctx: &mut Context) -> JsError {
+    dom_err(
+        ctx,
+        "DataCloneError",
+        &format!("{what} could not be cloned."),
+    )
+}
+
+fn write_value(v: &JsValue, seen: &mut Vec<JsObject>, ctx: &mut Context) -> JsResult<Cloned> {
+    if v.is_undefined() {
+        return Ok(Cloned::Undefined);
+    }
+    if v.is_null() {
+        return Ok(Cloned::Null);
+    }
+    if let Some(b) = v.as_boolean() {
+        return Ok(Cloned::Bool(b));
+    }
+    if let Some(n) = v.as_number() {
+        return Ok(Cloned::Number(n));
+    }
+    if let Some(s) = v.as_string() {
+        return Ok(Cloned::String(s.to_vec()));
+    }
+    if let Some(b) = v.as_bigint() {
+        return Ok(Cloned::BigInt(b.to_string()));
+    }
+    let Some(obj) = v.as_object() else {
+        return Err(data_clone_error("A symbol", ctx));
+    };
+    if let Some(i) = seen.iter().position(|o| o == &obj) {
+        return Ok(Cloned::Ref(i));
+    }
+    if obj.is_callable() {
+        return Err(data_clone_error("A function", ctx));
+    }
+    seen.push(obj.clone());
+    if let Some(blob) = blob_data(v) {
+        return Ok(Cloned::Blob(blob.bytes.to_vec(), blob.mime));
+    }
+    if let Ok(buf) = JsArrayBuffer::from_object(obj.clone()) {
+        let bytes = buf.data().map(|d| d.to_vec()).unwrap_or_default();
+        return Ok(Cloned::ArrayBuffer(bytes));
+    }
+    if let Ok(arr) = JsTypedArray::from_object(obj.clone()) {
+        let (buffer, offset, len) = (arr.buffer(ctx)?, arr.byte_offset(ctx)?, arr.length(ctx)?);
+        let buffer = Box::new(write_value(&buffer, seen, ctx)?);
+        return Ok(Cloned::View {
+            kind: arr.kind(),
+            buffer,
+            offset,
+            len,
+        });
+    }
+    if let Ok(view) = JsDataView::from_object(obj.clone()) {
+        let (offset, len) = (
+            view.byte_offset(ctx)? as usize,
+            view.byte_length(ctx)? as usize,
+        );
+        let buffer = Box::new(write_value(&view.buffer(ctx)?, seen, ctx)?);
+        return Ok(Cloned::View {
+            kind: None,
+            buffer,
+            offset,
+            len,
+        });
+    }
+    if let Ok(date) = JsDate::from_object(obj.clone()) {
+        return Ok(Cloned::Date(
+            date.get_time(ctx)?.as_number().unwrap_or(f64::NAN),
+        ));
+    }
+    if let Ok(re) = JsRegExp::from_object(obj.clone()) {
+        return Ok(Cloned::RegExp(re.source(ctx)?, re.flags(ctx)?));
+    }
+    if let Ok(map) = JsMap::from_object(obj.clone()) {
+        let mut raw = Vec::new();
+        map.for_each_native(|k, v| {
+            raw.push((k, v));
+            Ok(())
+        })?;
+        let mut out = Vec::with_capacity(raw.len());
+        for (k, v) in raw {
+            out.push((write_value(&k, seen, ctx)?, write_value(&v, seen, ctx)?));
+        }
+        return Ok(Cloned::Map(out));
+    }
+    if let Ok(set) = JsSet::from_object(obj.clone()) {
+        let mut raw = Vec::new();
+        set.for_each_native(|v| {
+            raw.push(v);
+            Ok(())
+        })?;
+        let mut out = Vec::with_capacity(raw.len());
+        for v in raw {
+            out.push(write_value(&v, seen, ctx)?);
+        }
+        return Ok(Cloned::Set(out));
+    }
+    if obj.is_array() {
+        let len = JsArray::from_object(obj.clone())?.length(ctx)?;
+        let mut out = Vec::with_capacity(len as usize);
+        for i in 0..len {
+            let item = obj.get(i, ctx)?;
+            out.push(write_value(&item, seen, ctx)?);
+        }
+        return Ok(Cloned::Array(out));
+    }
+    if let Ok(native) = JsError::from_opaque(v.clone()).try_native(ctx) {
+        return Ok(Cloned::Error(
+            native.kind.to_string(),
+            native.message().to_string(),
+        ));
+    }
+    if !obj.is_ordinary() {
+        // A DOM node, `URL`, `Promise`, `WeakMap`, a proxy, …
+        return Err(data_clone_error("The object", ctx));
+    }
+    // shortcut: an ordinary object made by a JS shim (`Headers`, an `Event`)
+    // clones as a plain object instead of throwing, tag the shims' instances
+    // when a page relies on the DataCloneError.
+    // Own enumerable string keys, in order (`Object.keys`).
+    let object = ctx.intrinsics().constructors().object().constructor();
+    let keys = object.get(js_string!("keys"), ctx)?;
+    let keys = keys
+        .as_callable()
+        .ok_or_else(|| crate::dom::type_err("no Object.keys"))?
+        .call(&object.into(), &[v.clone()], ctx)?;
+    let keys = JsArray::from_object(keys.as_object().unwrap_or_else(JsObject::with_null_proto))?;
+    let mut out = Vec::new();
+    for i in 0..keys.length(ctx)? {
+        let key = keys.get(i, ctx)?.to_string(ctx)?;
+        let item = obj.get(key.clone(), ctx)?;
+        out.push((key.to_vec(), write_value(&item, seen, ctx)?));
+    }
+    Ok(Cloned::Object(out))
+}
+
+/// Rebuild a value (StructuredDeserialize) in `ctx`.
+pub(crate) fn read(c: &Cloned, ctx: &mut Context) -> JsResult<JsValue> {
+    read_value(c, &mut Vec::new(), ctx)
+}
+
+/// Remember `obj` as the next object in visit order and return it.
+fn made(obj: JsObject, memory: &mut Vec<JsObject>) -> JsObject {
+    memory.push(obj.clone());
+    obj
+}
+
+fn read_value(c: &Cloned, memory: &mut Vec<JsObject>, ctx: &mut Context) -> JsResult<JsValue> {
+    Ok(match c {
+        Cloned::Undefined => JsValue::undefined(),
+        Cloned::Null => JsValue::null(),
+        Cloned::Bool(b) => (*b).into(),
+        Cloned::Number(n) => (*n).into(),
+        Cloned::BigInt(s) => JsBigInt::from_string(s).map_or(JsValue::undefined(), Into::into),
+        Cloned::String(s) => JsString::from(s.as_slice()).into(),
+        Cloned::Ref(i) => memory
+            .get(*i)
+            .cloned()
+            .map_or(JsValue::undefined(), Into::into),
+        Cloned::Array(items) => {
+            let arr = made(JsArray::new(ctx).into(), memory);
+            for (i, item) in items.iter().enumerate() {
+                let v = read_value(item, memory, ctx)?;
+                arr.set(i, v, true, ctx)?;
+            }
+            arr.into()
+        }
+        Cloned::Object(props) => {
+            let obj = made(JsObject::with_object_proto(ctx.intrinsics()), memory);
+            for (k, item) in props {
+                let v = read_value(item, memory, ctx)?;
+                obj.set(JsString::from(k.as_slice()), v, true, ctx)?;
+            }
+            obj.into()
+        }
+        Cloned::Date(t) => {
+            let date = JsDate::new(ctx);
+            date.set_time(*t, ctx)?;
+            made(date.into(), memory).into()
+        }
+        Cloned::RegExp(source, flags) => {
+            let re = JsRegExp::new(
+                JsString::from(source.as_str()),
+                JsString::from(flags.as_str()),
+                ctx,
+            )?;
+            made(re.into(), memory).into()
+        }
+        Cloned::Map(entries) => {
+            let map = JsMap::new(ctx);
+            made(map.clone().into(), memory);
+            for (k, v) in entries {
+                let (k, v) = (read_value(k, memory, ctx)?, read_value(v, memory, ctx)?);
+                map.set(k, v, ctx)?;
+            }
+            JsObject::from(map).into()
+        }
+        Cloned::Set(items) => {
+            let set = JsSet::new(ctx);
+            made(set.clone().into(), memory);
+            for item in items {
+                let v = read_value(item, memory, ctx)?;
+                set.add(v, ctx)?;
+            }
+            JsObject::from(set).into()
+        }
+        Cloned::ArrayBuffer(bytes) => made(array_buffer(bytes, ctx)?, memory).into(),
+        Cloned::View {
+            kind,
+            buffer,
+            offset,
+            len,
+        } => {
+            // The view comes before its buffer in visit order.
+            let slot = memory.len();
+            memory.push(JsObject::with_null_proto());
+            let buffer = read_value(buffer, memory, ctx)?;
+            let view = match kind {
+                Some(kind) => {
+                    let name = JsString::from(format!("{kind:?}Array"));
+                    let ctor = ctx.global_object().get(name, ctx)?;
+                    let ctor = ctor
+                        .as_constructor()
+                        .ok_or_else(|| crate::dom::type_err("no typed array constructor"))?;
+                    ctor.construct(&[buffer, (*offset).into(), (*len).into()], None, ctx)?
+                }
+                None => {
+                    let buf = buffer
+                        .as_object()
+                        .ok_or_else(|| crate::dom::type_err("no buffer"))?;
+                    let buf = JsArrayBuffer::from_object(buf)?;
+                    let view = JsDataView::from_js_array_buffer(
+                        buf,
+                        Some(*offset as u64),
+                        Some(*len as u64),
+                        ctx,
+                    )?;
+                    view.into()
+                }
+            };
+            memory[slot] = view.clone();
+            view.into()
+        }
+        Cloned::Blob(bytes, mime) => {
+            let data = BlobData {
+                bytes: bytes.as_slice().into(),
+                mime: mime.clone(),
+            };
+            made(new_blob(data, ctx)?, memory).into()
+        }
+        Cloned::Error(name, message) => {
+            let ctor = ctx
+                .global_object()
+                .get(JsString::from(name.as_str()), ctx)?;
+            let ctor = match ctor.as_constructor() {
+                Some(c) => c,
+                None => ctx
+                    .global_object()
+                    .get(js_string!("Error"), ctx)?
+                    .as_constructor()
+                    .ok_or_else(|| crate::dom::type_err("no Error constructor"))?,
+            };
+            let err = ctor.construct(&[JsString::from(message.as_str()).into()], None, ctx)?;
+            made(err, memory).into()
+        }
+    })
+}
