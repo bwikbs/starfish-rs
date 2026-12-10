@@ -29,7 +29,7 @@ pub use display::PaintCmd;
 pub use font::{FontDb, FontMeasurer, GlyphBitmap};
 pub use image_store::{DecodedImage, ImageStore};
 pub use shape::ShapedGlyph;
-pub use starfish_dom::{Interaction, NodeId};
+pub use starfish_dom::{DocSelection, Interaction, NodeId, Position};
 pub use starfish_js::HostRequest;
 pub use starfish_layout::{LayoutBox, Rect};
 pub use starfish_net::{
@@ -1528,6 +1528,38 @@ impl<'a> Page<'a> {
             self.sync();
         }
         changed
+    }
+
+    /// E101-M1: the document's selection (`Document::selection` of the
+    /// document scripts see).
+    pub fn selection(&self) -> Option<DocSelection> {
+        self.doc.selection()
+    }
+
+    /// E101-M1: set the document's selection (a drag, a double click) in the
+    /// document scripts see. Returns whether it changed.
+    // shortcut: the top document only — a selection inside an `<iframe>`
+    // needs the frame routing of `frames::with`, when frames are selectable.
+    pub fn select(&mut self, selection: Option<DocSelection>) -> bool {
+        self.mutate(|d| d.set_selection(selection))
+    }
+
+    /// E101-M1: the selected text (`Document::selected_text`).
+    pub fn selected_text(&self) -> String {
+        self.doc.selected_text()
+    }
+
+    /// E101-M1: the text position nearest the page-space point, from the
+    /// last `render`'s layout: a `Text` node and a UTF-16 offset in it.
+    /// `None` when no text is laid out (or nothing was rendered yet).
+    pub fn position_at(&self, _page: (f32, f32)) -> Option<Position> {
+        None // E101-M2
+    }
+
+    /// E101-M1: where a caret at `position` is painted: a thin page-space
+    /// rect, from the last `render`'s layout. `None` when it is not rendered.
+    pub fn position_rect(&self, _position: Position) -> Option<Rect> {
+        None // E101-M2
     }
 
     /// The default action of a click on `node` (after its `click` event was

@@ -311,6 +311,25 @@ pub struct Interaction {
     pub target: Option<NodeId>,
 }
 
+/// E101-M1: a DOM boundary point. In a `Text` node `offset` counts UTF-16
+/// code units of its data (what scripts see); in any other node it is a child
+/// index (`0..=children`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Position {
+    pub node: NodeId,
+    pub offset: u32,
+}
+
+/// E101-M1: the document's selection (one range): where it was started and
+/// where it ends now — `focus` may precede `anchor` in tree order (a backward
+/// selection); equal points are a caret. Set by a window shell (drag) or by
+/// scripts (`getSelection()`); read by the painter and the clipboard.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct DocSelection {
+    pub anchor: Position,
+    pub focus: Position,
+}
+
 /// E90-M5: the document mode (HTML §13.2.6.4.1), chosen by the parser from the
 /// doctype. Documents built in code are no-quirks.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -348,6 +367,8 @@ pub struct Document {
     scroll_offsets: std::collections::HashMap<NodeId, (f32, f32)>,
     /// E77-M1: see [`Interaction`].
     interaction: Interaction,
+    /// E101-M1: see [`DocSelection`].
+    selection: Option<DocSelection>,
     /// E90-M5: see [`DocumentMode`].
     mode: DocumentMode,
     /// E98-M2: the encoding the document was decoded from (WHATWG name,
@@ -386,6 +407,7 @@ impl Document {
             popover_open: std::collections::HashSet::new(),
             scroll_offsets: std::collections::HashMap::new(),
             interaction: Interaction::default(),
+            selection: None,
             mode: DocumentMode::NoQuirks,
             encoding: "UTF-8",
             csp: None,
@@ -432,6 +454,95 @@ impl Document {
     pub fn set_interaction(&mut self, i: Interaction) {
         self.interaction = i;
         self.mutation_version += 1;
+    }
+
+    /// E101-M1: the document's selection. Its points are not adjusted when
+    /// the tree changes: a reader must cope with a node that left the tree
+    /// or an offset past the end.
+    pub fn selection(&self) -> Option<DocSelection> {
+        self.selection
+    }
+
+    /// E101-M1: replace the selection. Bumps `mutation_version` when it
+    /// changed, so a kept frame is repainted.
+    pub fn set_selection(&mut self, selection: Option<DocSelection>) {
+        if self.selection != selection {
+            self.selection = selection;
+            self.mutation_version += 1;
+        }
+    }
+
+    /// E101-M1: where a boundary point is in tree order: (the pre-order index
+    /// of the node it is in or before, the offset inside a text node).
+    fn order_key(&self, order: &[NodeId], p: Position) -> Option<(usize, u32)> {
+        let at = |n: NodeId| order.iter().position(|&o| o == n);
+        if matches!(self.kind(p.node), NodeKind::Text(_)) {
+            return Some((at(p.node)?, p.offset));
+        }
+        match self.children(p.node).get(p.offset as usize) {
+            Some(&child) => Some((at(child)?, 0)),
+            None => {
+                // After the last child: before whatever follows the subtree.
+                let mut last = p.node;
+                while let Some(c) = self.last_child(last) {
+                    last = c;
+                }
+                Some((at(last)? + 1, 0))
+            }
+        }
+    }
+
+    /// E101-M1: the selection's points in tree order (start, end), each as
+    /// `order_key` gives it, with the pre-order list of the tree's nodes.
+    /// `None` without a selection or when a point is not in the document.
+    fn selection_span(&self) -> Option<(Vec<NodeId>, (usize, u32), (usize, u32))> {
+        let sel = self.selection?;
+        let mut order = Vec::new();
+        let mut stack = vec![self.root];
+        while let Some(n) = stack.pop() {
+            order.push(n);
+            stack.extend(self.children(n).into_iter().rev());
+        }
+        let a = self.order_key(&order, sel.anchor)?;
+        let b = self.order_key(&order, sel.focus)?;
+        Some((order, a.min(b), a.max(b)))
+    }
+
+    /// E101-M1: the selected part of every text node, in tree order: (node,
+    /// UTF-16 start, UTF-16 end), empty parts left out — what a highlight
+    /// covers and what a copy takes.
+    pub fn selected_ranges(&self) -> Vec<(NodeId, u32, u32)> {
+        let Some((order, start, end)) = self.selection_span() else {
+            return Vec::new();
+        };
+        let mut out = Vec::new();
+        for (i, &n) in order.iter().enumerate().take(end.0 + 1).skip(start.0) {
+            let NodeKind::Text(data) = self.kind(n) else {
+                continue;
+            };
+            let len = data.encode_utf16().count() as u32;
+            let from = if i == start.0 { start.1.min(len) } else { 0 };
+            let to = if i == end.0 { end.1.min(len) } else { len };
+            if from < to {
+                out.push((n, from, to));
+            }
+        }
+        out
+    }
+
+    /// E101-M1: the selected text.
+    // shortcut: the text nodes' data as it is in the DOM — no line breaks
+    // between blocks, `display: none` / `user-select` not looked at; go
+    // through layout when a copy must read like the page.
+    pub fn selected_text(&self) -> String {
+        let mut out = String::new();
+        for (n, from, to) in self.selected_ranges() {
+            if let NodeKind::Text(data) = self.kind(n) {
+                let units: Vec<u16> = data.encode_utf16().collect();
+                out.push_str(&String::from_utf16_lossy(&units[from as usize..to as usize]));
+            }
+        }
+        out
     }
 
     pub fn root(&self) -> NodeId {
@@ -1342,6 +1453,41 @@ fn is_void(name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // E101-M1
+    #[test]
+    fn selected_text_spans_nodes_in_either_direction() {
+        let mut doc = Document::new();
+        let (p, b) = (doc.create_element("p"), doc.create_element("b"));
+        let (t1, t2, t3) = (doc.create_text("he😀llo "), doc.create_text("big"), doc.create_text(" world"));
+        doc.append_child(doc.root(), p);
+        doc.append_child(p, t1);
+        doc.append_child(p, b);
+        doc.append_child(b, t2);
+        doc.append_child(p, t3);
+        let at = |node, offset| Position { node, offset };
+        assert_eq!(doc.selected_text(), "");
+        // Mid text (UTF-16 offsets: the emoji is two units) to mid text.
+        let v = doc.mutation_version();
+        doc.set_selection(Some(DocSelection { anchor: at(t1, 4), focus: at(t3, 3) }));
+        assert!(doc.mutation_version() > v);
+        assert_eq!(doc.selected_text(), "llo big wo");
+        assert_eq!(doc.selected_ranges(), [(t1, 4, 8), (t2, 0, 3), (t3, 0, 3)]);
+        // Backward, with element boundary points: after <b> … before <b>.
+        doc.set_selection(Some(DocSelection { anchor: at(p, 2), focus: at(p, 1) }));
+        assert_eq!(doc.selected_text(), "big");
+        // To the end of the element; an offset past the end is clamped.
+        doc.set_selection(Some(DocSelection { anchor: at(t2, 1), focus: at(p, 3) }));
+        assert_eq!(doc.selected_text(), "ig world");
+        doc.set_selection(Some(DocSelection { anchor: at(t3, 1), focus: at(t3, 99) }));
+        assert_eq!(doc.selected_text(), "world");
+        // A caret, and a point outside the document, select nothing.
+        doc.set_selection(Some(DocSelection { anchor: at(t1, 2), focus: at(t1, 2) }));
+        assert_eq!(doc.selected_text(), "");
+        let stray = doc.create_text("x");
+        doc.set_selection(Some(DocSelection { anchor: at(stray, 0), focus: at(t3, 2) }));
+        assert_eq!(doc.selected_text(), "");
+    }
 
     // E37-M2: scroll offset round-trip + negative clamp.
     #[test]
