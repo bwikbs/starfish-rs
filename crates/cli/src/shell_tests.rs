@@ -1554,3 +1554,125 @@ mod e101_m4_tests {
         assert!(key(&mut shell, Key::Delete).contains(&RED));
     }
 }
+
+/// E101-M3: Shift+arrows and Ctrl+A / C / X / V, on real pages. The page
+/// logs its events (with the input's value at that time) in its title.
+mod e101_m3_tests {
+    use super::*;
+
+    /// A page with an input and a paragraph; `handlers` is the body of the
+    /// function every `copy` / `cut` / `paste` event `e` runs first.
+    fn page(handlers: &str) -> String {
+        format!(
+            "<title>-</title><input id='i'><p>plain text</p><script>\
+             var log = [], i = document.getElementById('i');\
+             function note(s) {{ log.push(s); document.title = log.join(' '); }}\
+             ['copy', 'cut', 'paste'].forEach(function (t) {{\
+               document.addEventListener(t, function (e) {{ {handlers}\
+                 note(t + '@' + (e.target.id || e.target.localName) + '['\
+                   + e.clipboardData.getData('text/plain') + ']=' + i.value); }}); }});\
+             ['input', 'select'].forEach(function (t) {{\
+               i.addEventListener(t, function () {{ note(t + '=' + i.value); }}); }});\
+             </script>"
+        )
+    }
+
+    /// Open `page(handlers)` and type "hello" into its input.
+    fn typed(handlers: &str) -> TestShell {
+        let (mut shell, _) = open(&[("a.html", &page(handlers))], "a.html");
+        let at = center(&shell, "i");
+        click(&mut shell, at);
+        type_text(&mut shell, "hello");
+        shell
+    }
+
+    /// Press `key` with Ctrl held; the platform reports its letter as text.
+    fn ctrl(shell: &mut TestShell, key: Key, letter: &str) {
+        step(shell, Input { keys: vec![key], ctrl: true, text: letter.into(), ..input() });
+    }
+
+    fn shift(shell: &mut TestShell, key: Key) {
+        step(shell, Input { keys: vec![key], shift: true, ..input() });
+    }
+
+    /// The events logged since the last call.
+    fn log(shell: &mut TestShell, seen: &mut usize) -> String {
+        idle(shell);
+        let all = shell.info.title.clone().unwrap_or_default();
+        let new = all[*seen..].trim().to_string();
+        *seen = all.len();
+        new
+    }
+
+    #[test]
+    fn copy_cut_and_paste_fire_their_events_in_order() {
+        let mut shell = typed("");
+        let seen = &mut 0;
+        log(&mut shell, seen);
+        // Shift+Left twice selects "lo".
+        shift(&mut shell, Key::Left);
+        shift(&mut shell, Key::Left);
+        assert_eq!(log(&mut shell, seen), "select=hello select=hello");
+        // Copy: the event, then the selection is on the clipboard. The "c"
+        // typed with Ctrl is no text.
+        ctrl(&mut shell, Key::C, "c");
+        assert_eq!(log(&mut shell, seen), "copy@i[]=hello");
+        assert_eq!(shell.clipboard.get(), "lo");
+        // Cut: `cut` sees the old value, `input` the new one.
+        shell.clipboard.set("");
+        ctrl(&mut shell, Key::X, "x");
+        assert_eq!(log(&mut shell, seen), "cut@i[]=hello input=hel");
+        assert_eq!(shell.clipboard.get(), "lo");
+        // Paste: `paste` carries the text before it is inserted at the caret.
+        ctrl(&mut shell, Key::V, "v");
+        ctrl(&mut shell, Key::V, "v");
+        assert_eq!(log(&mut shell, seen), "paste@i[lo]=hel input=hello paste@i[lo]=hello input=hellolo");
+        // Ctrl+A selects the whole value; a paste replaces it.
+        shell.clipboard.set("new\nline");
+        ctrl(&mut shell, Key::A, "a");
+        ctrl(&mut shell, Key::V, "v");
+        assert_eq!(log(&mut shell, seen), "select=hellolo paste@i[new\nline]=hellolo input=newline");
+        // With nothing selected a copy fires but leaves the clipboard alone.
+        ctrl(&mut shell, Key::C, "c");
+        assert_eq!(log(&mut shell, seen), "copy@i[]=newline");
+        assert_eq!(shell.clipboard.get(), "new\nline");
+    }
+
+    #[test]
+    fn prevent_default_replaces_the_copy_and_stops_cut_and_paste() {
+        let mut shell = typed(
+            "e.preventDefault(); if (t === 'copy') e.clipboardData.setData('text/plain', 'custom');",
+        );
+        let seen = &mut 0;
+        ctrl(&mut shell, Key::A, "a");
+        log(&mut shell, seen);
+        // The listener's data goes to the clipboard instead of the selection.
+        ctrl(&mut shell, Key::C, "c");
+        assert_eq!(log(&mut shell, seen), "copy@i[custom]=hello");
+        assert_eq!(shell.clipboard.get(), "custom");
+        // A cancelled cut with no data: nothing is copied or deleted.
+        ctrl(&mut shell, Key::X, "x");
+        assert_eq!(log(&mut shell, seen), "cut@i[]=hello");
+        assert_eq!(shell.clipboard.get(), "custom");
+        // A cancelled paste inserts nothing.
+        ctrl(&mut shell, Key::V, "v");
+        assert_eq!(log(&mut shell, seen), "paste@i[custom]=hello");
+    }
+
+    #[test]
+    fn ctrl_a_and_c_copy_the_document_text() {
+        let (mut shell, _) = open(&[("a.html", &page(""))], "a.html");
+        let seen = &mut 0;
+        ctrl(&mut shell, Key::C, "c");
+        assert_eq!(log(&mut shell, seen), "copy@body[]=");
+        assert_eq!(shell.clipboard.get(), "", "nothing selected");
+        ctrl(&mut shell, Key::A, "a");
+        ctrl(&mut shell, Key::C, "c");
+        assert_eq!(log(&mut shell, seen), "copy@body[]=");
+        assert!(shell.clipboard.get().contains("plain text"));
+        // A paste with nothing editable focused only fires the event.
+        shell.clipboard.set("x");
+        ctrl(&mut shell, Key::V, "v");
+        assert_eq!(log(&mut shell, seen), "paste@body[x]=");
+    }
+}

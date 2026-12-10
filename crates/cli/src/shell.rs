@@ -333,6 +333,35 @@ pub trait Doc {
     fn insert_paragraph(&mut self, _node: NodeId, _line_break: bool) -> bool {
         false
     }
+
+    // --- E101-M3: text-control selection and the clipboard ---
+    /// `move_caret`, keeping the other end of the selection (Shift+arrow).
+    /// Returns whether the selection changed.
+    fn extend_caret(&mut self, _node: NodeId, _to: CaretMove) -> bool {
+        false
+    }
+    /// Select the whole value of the text control `focus`, else the
+    /// document body's contents. Returns whether the selection changed.
+    fn select_all(&mut self, _focus: Option<NodeId>) -> bool {
+        false
+    }
+    /// The text Ctrl+C takes: the selected part of the text control `focus`,
+    /// else the document selection's.
+    fn copy_text(&self, _focus: Option<NodeId>) -> String {
+        String::new()
+    }
+    /// Fire `copy` / `cut` / `paste` (`ty`) at `node` (`None`: the body)
+    /// with `text` in its `clipboardData` (for `paste`). Returns (default
+    /// prevented, the text a listener left in `clipboardData`, the document
+    /// changed).
+    fn clipboard_event(
+        &mut self,
+        _node: Option<NodeId>,
+        _ty: &str,
+        _text: &str,
+    ) -> (bool, Option<String>, bool) {
+        (false, None, false)
+    }
 }
 
 /// A key the shell reacts to. `Enter` is also the numpad Enter.
@@ -355,6 +384,11 @@ pub enum Key {
     /// E101-M5: closes an open popup (the platform closes the window
     /// otherwise, see `Shell::popup_open`).
     Escape,
+    // E101-M3: with `Input::ctrl`, the clipboard shortcuts.
+    A,
+    C,
+    X,
+    V,
 }
 
 /// One frame of user input, as the platform reports it.
@@ -381,6 +415,9 @@ pub struct Input {
     pub dt: f32,
     /// E101-M5: what the input method did this frame, if anything.
     pub composition: Option<Composition>,
+    /// E101-M3: a Ctrl key is held: `text` is not typed, and A / C / X / V
+    /// select all, copy, cut and paste.
+    pub ctrl: bool,
 }
 
 /// What the platform should show.
@@ -481,6 +518,9 @@ pub struct Shell<D, L> {
     popup: Option<popup::Popup>,
     /// E101-M5: the element being composed in and its pre-edit text.
     preedit: Option<(NodeId, String)>,
+    /// E101-M3: what Ctrl+C / X / V copy to and paste from (in-memory until
+    /// the platform sets the system's).
+    pub(crate) clipboard: std::rc::Rc<dyn crate::clipboard::Clipboard>,
 }
 
 impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
@@ -523,6 +563,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             buf: Vec::new(),
             popup: None,   // E101-M5
             preedit: None, // E101-M5
+            clipboard: std::rc::Rc::new(crate::clipboard::MemoryClipboard::default()), // E101-M3
         })
     }
 
@@ -842,8 +883,11 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         // element; send the other keys (and to the document when nothing is
         // focused) when a page needs keyboard shortcuts.
         let mut keys: Vec<String> = Vec::new();
+        // E101-M3: Ctrl+A / C / X / V; Ctrl+key is not text either.
+        mutated |= crate::clipboard::shortcuts(&mut self.doc, &*self.clipboard, self.state.focus, input);
         if !alt {
-            keys.extend(input.text.chars().map(String::from));
+            let typed = input.text.chars().filter(|_| !input.ctrl);
+            keys.extend(typed.map(String::from));
             let named = [(Key::Backspace, "Backspace"), (Key::Delete, "Delete")];
             // Alt+Left / Alt+Right stay history navigation in a text control.
             let caret = [
@@ -880,7 +924,8 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                                 "Home" => CaretMove::Home,
                                 _ => CaretMove::End,
                             };
-                            mutated |= self.doc.move_caret(f, to);
+                            // E101-M3: with Shift the selection extends.
+                            mutated |= crate::clipboard::caret_key(&mut self.doc, f, to, input.shift);
                             false
                         }
                         "Enter" if newline => self.doc.insert_text(f, "\n"),

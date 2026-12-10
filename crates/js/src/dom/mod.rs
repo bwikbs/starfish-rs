@@ -24,6 +24,7 @@ use starfish_net::{ResourceLoader, Url};
 pub(crate) mod animation; // E100-M4
 pub(crate) mod blob; // E98-M1
 pub(crate) mod canvas;
+pub(crate) mod clipboard; // E101-M3
 pub(crate) mod computed;
 pub(crate) mod cssom; // E52-M1
 pub(crate) mod csp; // E102-M5

@@ -11,7 +11,7 @@ use std::rc::Rc;
 use std::time::Instant;
 
 /// The keys the shell reads, and whether holding one repeats it.
-const KEYS: [(Key, KeyRepeat, shell::Key); 16] = [
+const KEYS: [(Key, KeyRepeat, shell::Key); 20] = [
     (Key::Tab, KeyRepeat::Yes, shell::Key::Tab),
     (Key::Enter, KeyRepeat::No, shell::Key::Enter),
     (Key::NumPadEnter, KeyRepeat::No, shell::Key::Enter),
@@ -29,6 +29,11 @@ const KEYS: [(Key, KeyRepeat, shell::Key); 16] = [
     (Key::End, KeyRepeat::Yes, shell::Key::End),
     (Key::F5, KeyRepeat::No, shell::Key::F5),
     (Key::Escape, KeyRepeat::No, shell::Key::Escape), // E101-M5
+    // E101-M3: read with Ctrl held (`Input::ctrl`).
+    (Key::A, KeyRepeat::No, shell::Key::A),
+    (Key::C, KeyRepeat::No, shell::Key::C),
+    (Key::X, KeyRepeat::No, shell::Key::X),
+    (Key::V, KeyRepeat::Yes, shell::Key::V),
 ];
 
 /// The text typed by the code points minifb reported: control characters
@@ -58,8 +63,10 @@ pub fn run<D: Doc>(
     width: usize,
     height: usize,
     load: impl FnMut(&Url, Option<&shell::Post>) -> Result<D, String>,
+    clipboard: Rc<dyn crate::clipboard::Clipboard>, // E101-M3
 ) -> Result<(), String> {
     let mut shell = Shell::new(start, load)?;
+    shell.clipboard = clipboard; // E101-M3
     let opts = WindowOptions {
         resize: true,
         ..WindowOptions::default()
@@ -110,6 +117,8 @@ pub fn run<D: Doc>(
             // as `text`), so no composition events fire in this window; fill
             // this from a platform layer that reports pre-edit text (IME).
             composition: None,
+            // E101-M3
+            ctrl: window.is_key_down(Key::LeftCtrl) || window.is_key_down(Key::RightCtrl),
         };
         last = now;
         let out = shell.frame(&input);

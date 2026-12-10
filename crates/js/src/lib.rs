@@ -26,6 +26,7 @@ pub mod tasks; // E102-M1
 pub use dom::animation::ScriptAnimations; // E100-M4
 mod worker; // E102-M4
 pub use dom::canvas::{set_canvas_rasterizer, CanvasRasterizer}; // E100-M5
+pub use dom::clipboard::{Clipboard, MemoryClipboard}; // E101-M3
 
 /// One captured `console` call.
 #[derive(Debug, Clone, PartialEq, Eq)]

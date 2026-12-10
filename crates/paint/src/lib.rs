@@ -15,12 +15,13 @@ mod shape;
 mod smil; // E100-M3
 mod svg_filter; // E100-M1
 mod svg_path;
+mod textsel; // E101-M3
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use starfish_css::{FontSrc, Stylesheet};
-use starfish_dom::{Document, NodeKind};
+use starfish_dom::{char_to_utf16, utf16_to_char, Document, NodeKind}; // E101-M3
 use starfish_layout::{form_control_kind, input_display, layout, BoxKind, FontQuery, FormControl};
 use starfish_style::{
     style_tree_containers, style_tree_vp, BgImage, ComputedStyle, ContainerType, Content,
@@ -34,6 +35,7 @@ pub use select::SelectOption; // E101-M5
 pub use shape::ShapedGlyph;
 pub use starfish_dom::{DocSelection, Interaction, NodeId, Position};
 pub use starfish_js::HostRequest;
+pub use starfish_js::{Clipboard, MemoryClipboard}; // E101-M3
 pub use starfish_layout::{LayoutBox, Rect};
 pub use starfish_net::{
     CachingLoader, DataLoader, LoadError, LocalLoader, ResourceLoader, RouterLoader, Url,
@@ -831,14 +833,29 @@ fn text_value(doc: &Document, n: NodeId) -> Option<String> {
     }
 }
 
-/// The caret offset of text control `n` (value `value`), in chars: the stored
-/// one when it is `n`'s and still inside the value, else the end (E84-M2).
-fn caret_at(caret: Option<(NodeId, usize)>, n: NodeId, value: &str) -> usize {
-    let len = value.chars().count();
-    match caret {
-        Some((c, at)) if c == n && at <= len => at,
-        _ => len,
-    }
+/// The selection of text control `n` (value `value`), in chars: (start, end,
+/// the caret — the end that moves). E101-M3: it is the document's
+/// (`Document::text_selection`, which scripts see too), clamped to the
+/// value; a control without one has its caret at the end (E84-M2).
+// shortcut: such an untouched control reports `selectionStart` 0 to scripts
+// (HTML's initial value) while the host's caret shows at the end; store the
+// end on focus when a page reads the offset before any typing.
+pub(crate) fn sel_at(doc: &Document, n: NodeId, value: &str) -> (usize, usize, usize) {
+    let Some(s) = doc.text_selection(n) else {
+        let len = value.chars().count();
+        return (len, len, len);
+    };
+    let (a, b) = (utf16_to_char(value, s.start), utf16_to_char(value, s.end));
+    (a, b, if s.backward == Some(true) { a } else { b })
+}
+
+/// E101-M3: select the chars from `anchor` to `focus` (the caret; equal: a
+/// caret alone) of text control `n`, whose value is `value`.
+fn set_sel(doc: &mut Document, n: NodeId, value: &str, anchor: usize, focus: usize) {
+    let (a, f) = (char_to_utf16(value, anchor), char_to_utf16(value, focus));
+    let backward = (a != f).then_some(f < a);
+    let sel = starfish_dom::TextSelection { start: a.min(f), end: a.max(f), backward };
+    doc.set_text_selection(n, sel);
 }
 
 /// The byte index of char offset `at` in `s`.
@@ -888,7 +905,7 @@ fn caret_font(style: &ComputedStyle) -> FontQuery<'_> {
 }
 
 /// [`PageInfo::caret`] for the editable text control `n`, whose content box
-/// `cb` is painted in `sp`: a 1px rect at the caret offset (`caret_at`),
+/// `cb` is painted in `sp`: a 1px rect at the caret offset (`sel_at`),
 /// measured and placed like `display::emit_text_control` paints the value.
 // shortcut: the caret stays inside the content box (the value is not scrolled
 // to it) and `direction: rtl` is laid out as LTR; revisit with value scrolling
@@ -900,7 +917,6 @@ fn caret_rect(
     n: NodeId,
     cb: Rect,
     sp: Space,
-    caret: Option<(NodeId, usize)>,
 ) -> Option<Rect> {
     let value = text_value(doc, n)?;
     let q = caret_font(style);
@@ -909,7 +925,7 @@ fn caret_rect(
     let lines = caret_lines(doc, n, &value, cb.width, &|s| fonts.advance_width(s, &q));
     // The last line starting at or before the caret (a caret at a soft wrap
     // shows at the start of the lower line).
-    let at = caret_at(caret, n, &value);
+    let at = sel_at(doc, n, &value).2; // E101-M3
     let row = lines.iter().rposition(|l| l.0 <= at).unwrap_or(0);
     let col = at - lines[row].0;
     let y = if doc.tag_name(n) == Some("textarea") {
@@ -1156,9 +1172,7 @@ pub struct Page<'a> {
     animations: starfish_js::ScriptAnimations,
     /// Scrollable range per scroll container, from the last `render` (E82-M3).
     scroll_max: std::cell::RefCell<HashMap<NodeId, (f32, f32)>>,
-    /// The caret: a char offset into that text control's value; any other
-    /// control's caret is at the end of its value — see `caret_at` (E84-M2).
-    caret: Option<(NodeId, usize)>,
+    // E101-M3: the caret (E84-M2) is the document's `text_selection`.
     /// The focused form control in the last `render`: its content box, the
     /// space it is painted in and its style — for `place_caret` (E84-M2).
     caret_box: std::cell::RefCell<Option<(NodeId, Rect, Space, ComputedStyle)>>,
@@ -1209,7 +1223,6 @@ struct SmilFrame {
 /// E92-M4: a rendered frame with its inputs that are not in the DOM.
 struct Frame {
     width: f32,
-    caret: Option<(NodeId, usize)>,
     /// E95-M2: the whole interaction state (was the focus alone).
     interaction: Interaction,
     /// The styles layout started from (before any container-query restyle).
@@ -1414,7 +1427,6 @@ impl<'a> Page<'a> {
             session: None,
             animations: Default::default(),
             scroll_max: Default::default(),
-            caret: None,
             caret_box: Default::default(),
             frame: Default::default(),
             full_renders: Default::default(),
@@ -1609,27 +1621,27 @@ impl<'a> Page<'a> {
         if let Some(out) = self.edit_host(node, starfish_dom::editing::Edit::InsertText(text)) {
             return out;
         }
-        let (caret, mut moved) = (self.caret, None);
-        let changed = self.mutate(|doc| {
+        self.mutate(|doc| {
             let Some(mut value) = text_value(doc, node) else {
                 return;
             };
+            // E101-M3: the typed text replaces the selection.
+            let (start, end, _) = sel_at(doc, node, &value);
             let input = doc.tag_name(node) == Some("input");
+            let kept = value.chars().count() - (end - start);
             let room = doc
                 .get_attribute(node, "maxlength")
                 .and_then(|m| m.trim().parse::<usize>().ok())
-                .map_or(usize::MAX, |m| m.saturating_sub(value.chars().count()));
+                .map_or(usize::MAX, |m| m.saturating_sub(kept));
             let typed = text.chars().filter(|&c| c != '\r' && !(input && c == '\n'));
             let typed: String = typed.take(room).collect();
             if !typed.is_empty() {
-                let at = caret_at(caret, node, &value);
-                value.insert_str(byte_at(&value, at), &typed);
+                value.replace_range(byte_at(&value, start)..byte_at(&value, end), &typed);
                 set_text_value(doc, node, &value);
-                moved = Some(at + typed.chars().count());
+                let at = start + typed.chars().count();
+                set_sel(doc, node, &value, at, at);
             }
-        });
-        self.caret_moved(node, moved);
-        changed
+        })
     }
 
     /// Delete the character before the caret of the text control `node`
@@ -1639,7 +1651,8 @@ impl<'a> Page<'a> {
     }
 
     /// Delete the char `back` (0 or 1) chars before the caret of `node`,
-    /// leaving the caret where that char was.
+    /// leaving the caret where that char was. E101-M3: with a selection,
+    /// delete the selected chars instead.
     fn delete_char(&mut self, node: NodeId, back: usize) -> bool {
         if let Some(out) = frames::with(self, node, |p, n| p.delete_char(n, back)) {
             return out; // E99-M5
@@ -1650,31 +1663,32 @@ impl<'a> Page<'a> {
         if let Some(out) = self.edit_host(node, edit) {
             return out;
         }
-        let (caret, mut moved) = (self.caret, None);
-        let changed = self.mutate(|doc| {
+        self.mutate(|doc| {
             let Some(mut value) = text_value(doc, node) else {
                 return;
             };
-            let Some(at) = caret_at(caret, node, &value).checked_sub(back) else {
+            let (start, mut end, _) = sel_at(doc, node, &value);
+            let at = if start < end { Some(start) } else { start.checked_sub(back) };
+            let Some(at) = at.filter(|&at| at < value.chars().count()) else {
                 return;
             };
-            if at < value.chars().count() {
-                value.remove(byte_at(&value, at));
-                set_text_value(doc, node, &value);
-                moved = Some(at);
-            }
-        });
-        self.caret_moved(node, moved);
-        changed
+            end = end.max(at + 1);
+            value.replace_range(byte_at(&value, at)..byte_at(&value, end), "");
+            set_text_value(doc, node, &value);
+            set_sel(doc, node, &value, at, at);
+        })
     }
 
-    /// Remember that the caret of `node` is now at `at` (`None`: it did not
-    /// move). The end of the value is the stateless default, so a caret left
-    /// there stays at the end when a script appends to the value.
-    fn caret_moved(&mut self, node: NodeId, at: Option<usize>) {
-        let Some(at) = at else { return };
-        let len = text_value(&self.doc, node).map_or(0, |v| v.chars().count());
-        self.caret = (at < len).then_some((node, at));
+    /// E101-M3: select the chars from `anchor` to `focus` (the caret) of
+    /// the text control `node` in the document scripts see. Returns whether
+    /// the selection changed.
+    // shortcut: a caret move re-syncs the render copy like an edit does
+    // (`mutate`), which re-collects the sheets; give the selection its own
+    // version when arrow keys lag on large live pages.
+    fn put_sel(&mut self, node: NodeId, value: &str, anchor: usize, focus: usize) -> bool {
+        let now = (anchor.min(focus), anchor.max(focus), focus);
+        now != sel_at(&self.doc, node, value)
+            && self.mutate(|doc| set_sel(doc, node, value, anchor, focus))
     }
 
     /// Let `seconds` of real time pass for the page's scripts: run the timers
@@ -1736,7 +1750,13 @@ impl<'a> Page<'a> {
     /// `insert_text` / `delete_backward`, and returns to the end when the
     /// value is changed by anything else. Returns whether it moved.
     pub fn move_caret(&mut self, node: NodeId, to: CaretMove) -> bool {
-        if let Some(out) = frames::with(self, node, |p, n| p.move_caret(n, to)) {
+        self.step_caret(node, to, false)
+    }
+
+    /// E101-M3: `move_caret`; `extend` (Shift) keeps the other end of the
+    /// selection where it is, else the selection collapses to the caret.
+    fn step_caret(&mut self, node: NodeId, to: CaretMove, extend: bool) -> bool {
+        if let Some(out) = frames::with(self, node, |p, n| p.step_caret(n, to, extend)) {
             return out; // E99-M5
         }
         // E101-M4: in an editing host, the document selection is the caret.
@@ -1747,17 +1767,24 @@ impl<'a> Page<'a> {
             return false;
         };
         let chars: Vec<char> = value.chars().collect();
-        let old = caret_at(self.caret, node, &value);
+        let (start, end, old) = sel_at(&self.doc, node, &value);
         // Home / End stay on a textarea's current (explicit-newline) line.
         let nl = |c: &char| *c == '\n' && self.doc.tag_name(node) == Some("textarea");
         let new = match to {
+            // E101-M3: without Shift, Left / Right leave a selection at its edge.
+            CaretMove::Left if !extend && start < end => start,
+            CaretMove::Right if !extend && start < end => end,
             CaretMove::Left => old.saturating_sub(1),
             CaretMove::Right => (old + 1).min(chars.len()),
             CaretMove::Home => chars[..old].iter().rposition(nl).map_or(0, |i| i + 1),
             CaretMove::End => chars[old..].iter().position(nl).map_or(chars.len(), |i| old + i),
         };
-        self.caret_moved(node, Some(new));
-        new != old
+        let anchor = match extend {
+            true if old == start => end,
+            true => start,
+            false => new,
+        };
+        self.put_sel(node, &value, anchor, new)
     }
 
     /// Put the caret of the text control `node` at the character boundary
@@ -1792,9 +1819,7 @@ impl<'a> Page<'a> {
         };
         let col = (0..=line.len()).map(|c| (dist(c), c)).min_by(|a, b| a.0.total_cmp(&b.0));
         let new = lines[row].0 + col.map_or(0, |c| c.1);
-        let old = caret_at(self.caret, node, &value);
-        self.caret_moved(node, Some(new));
-        new != old
+        self.put_sel(node, &value, new, new)
     }
 
     /// Delete the character after the caret (the Delete key). Returns whether
@@ -2067,11 +2092,11 @@ impl<'a> Page<'a> {
             None => {}
         }
         let (styled, vp) = self.styles(viewport_width, at_seconds);
-        let (caret, focus) = (self.caret, self.doc.interaction().focus);
+        let focus = self.doc.interaction().focus;
         if let Some(f) = &*self.frame.borrow() {
             // E100-M3: and the same SMIL values.
             let smil = |s: &Option<std::rc::Rc<SmilFrame>>| s.as_ref().map(|s| s.values.clone());
-            if (f.width, f.caret, f.interaction.focus) == (viewport_width, caret, focus)
+            if (f.width, f.interaction.focus) == (viewport_width, focus)
                 && f.styled == styled
                 && smil(&f.smil) == smil(&self.smil(at_seconds))
                 && !frames::changed(self, at_seconds) // E99-M2
@@ -2099,8 +2124,9 @@ impl<'a> Page<'a> {
             return None;
         }
         let now = self.doc.interaction();
-        // The caret (`PageInfo::caret`) follows the focus and the caret.
-        let same_caret = (f.interaction.focus, f.caret) == (now.focus, self.caret);
+        // The caret (`PageInfo::caret`) follows the focus (E101-M3: and the
+        // text selection, which is part of the document's version).
+        let same_caret = f.interaction.focus == now.focus;
         if f.interaction != now {
             // The transition starts `styles` would sample from, if computed.
             let from = self
@@ -2257,7 +2283,6 @@ impl<'a> Page<'a> {
             .unwrap_or(&self.doc);
         let (author, fonts) = (&self.author, &self.fonts);
         let (base, loader) = (&self.base, &*self.loader);
-        let caret = self.caret;
         self.full_renders.set(self.full_renders.get() + 1);
         let mut first_styled = None;
 
@@ -2332,7 +2357,7 @@ impl<'a> Page<'a> {
             Some((n, cb, sp, styled.get(n)?.clone()))
         });
         if let Some((n, cb, sp, style)) = &control {
-            info.caret = caret_rect(doc, style, fonts, *n, *cb, *sp, self.caret);
+            info.caret = caret_rect(doc, style, fonts, *n, *cb, *sp);
         }
         self.caret_box.replace(control);
         // The shell scrolls the page itself: the root is not a scroller.
@@ -2355,7 +2380,6 @@ impl<'a> Page<'a> {
         let styled = first_styled.unwrap_or(styled);
         self.frame.replace(Some(Frame {
             width: viewport_width,
-            caret,
             interaction: doc.interaction(),
             styled,
             at_seconds,
@@ -6119,7 +6143,7 @@ mod tests {
         let mut page = load_e82("<input id='i' value='abcdefg'>");
         let i = page.fragment_target("i").unwrap();
         assert!(page.move_caret(i, CaretMove::Left) && page.move_caret(i, CaretMove::Left));
-        assert_eq!(page.caret, Some((i, 5)));
+        assert_eq!(page.doc.text_selection(i).map(|s| s.end), Some(5)); // E101-M3
         assert!(page.mutate(|doc| doc.set_attribute(i, "value", "ab")));
         assert_eq!(cx(&mut page, "i"), caret_x_after("<input id='i'>", "ab"));
         assert!(!page.delete_forward(i) && !page.move_caret(i, CaretMove::Right));
@@ -6141,10 +6165,10 @@ mod tests {
         assert!(!page.place_caret(o, (0.0, y)), "not the focused control");
 
         assert!(page.place_caret(i, (hit.x, y)));
-        assert_eq!(page.caret, Some((i, 0)));
+        assert_eq!(page.doc.text_selection(i).map(|s| s.end), Some(0)); // E101-M3
         assert!(!page.place_caret(i, (hit.x, y)), "already there");
         assert!(page.place_caret(i, (ab.x, y)));
-        assert_eq!(page.caret, Some((i, 2)));
+        assert_eq!(page.doc.text_selection(i).map(|s| s.end), Some(2)); // E101-M3
         assert_eq!(cx(&mut page, "i"), ab.x);
         assert!(page.place_caret(i, (ab.x + (abc - ab.x) * 0.9, y)), "nearer the end");
         assert!(page.place_caret(i, (ab.x, y)));
@@ -6197,9 +6221,10 @@ mod tests {
         assert_eq!(cx(&mut page, "b"), end);
         assert!(page.insert_text(b, "!"));
         assert_eq!(attr(&page, "b", "value"), Some("xyz!"));
-        // The first control's caret is forgotten: back at its end.
+        // E101-M3: the first control keeps its own caret (it used to be
+        // forgotten: the selection is per control now, as scripts see it).
         assert!(page.insert_text(a, "d"));
-        assert_eq!(attr(&page, "a", "value"), Some("abcd"));
+        assert_eq!(attr(&page, "a", "value"), Some("dabc"));
     }
 
     #[test]

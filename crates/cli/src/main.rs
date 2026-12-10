@@ -4,6 +4,7 @@
 //! `starfish wpt …` to run Web Platform Tests lists (Epic 97).
 
 mod bench;
+mod clipboard; // E101-M3
 mod shell;
 mod window;
 mod wpt;
@@ -222,15 +223,21 @@ fn run(args: Vec<String>) -> Result<(), String> {
         return Ok(());
     }
     let Some(output) = output else {
-        return window::run(base, width as usize, height, |url, post| {
+        // E101-M3: one clipboard for the shell's Ctrl+C / V and for every
+        // page's `navigator.clipboard`.
+        let clip = clipboard::system();
+        let pages = clip.clone();
+        let load = |url: &Url, post: Option<&shell::Post>| {
             // A failed load is a page too: F5 retries it, Back leaves it.
-            let page = load(url, post, true).unwrap_or_else(|e| {
+            let mut page = load(url, post, true).unwrap_or_else(|e| {
                 let html = error_page(url, &e.to_string());
                 let nothing = std::rc::Rc::new(DataLoader);
                 Page::load_live(&html, url, width as f32, nothing, prefs)
             });
+            page.set_clipboard(pages.clone());
             Ok(WindowDoc { page, at_seconds })
-        });
+        };
+        return window::run(base, width as usize, height, load, clip);
     };
     let pixmap = load(&base, None, false)
         .map_err(|e| load_error(&base, e))?
@@ -378,6 +385,24 @@ impl shell::Doc for WindowDoc {
     }
     fn option_list(&self, rows: &[SelectOption], width: f32) -> Option<Pixmap> {
         Some(shell::popup::render_list(rows, width))
+    }
+    // E101-M3
+    fn extend_caret(&mut self, node: NodeId, to: CaretMove) -> bool {
+        self.page.extend_caret(node, to)
+    }
+    fn select_all(&mut self, focus: Option<NodeId>) -> bool {
+        self.page.select_all(focus)
+    }
+    fn copy_text(&self, focus: Option<NodeId>) -> String {
+        self.page.copy_text(focus)
+    }
+    fn clipboard_event(
+        &mut self,
+        node: Option<NodeId>,
+        ty: &str,
+        text: &str,
+    ) -> (bool, Option<String>, bool) {
+        self.page.clipboard_event(node, ty, text)
     }
 }
 

@@ -2749,6 +2749,16 @@ fn emit_text_control(
     // shortcut: always `pre-wrap` (`wrap="off"` / `white-space: pre` not
     // honoured) and no scrolling — lines past the box are clipped; upgrade when
     // textareas scroll.
+    // E101-M3: the selected chars of a focused control's value.
+    let selected = match (kind, is_placeholder) {
+        (FormControl::Button, _) | (_, true) => Vec::new(),
+        _ => {
+            let textarea = kind == FormControl::TextArea;
+            let heights = (line_h, if textarea { line_h } else { lm.ascent + lm.descent });
+            let measure = |s: &str| fonts.advance_width(s, &q);
+            crate::textsel::highlight(doc, id, &text, textarea, (tx, ty), cb.width, heights, &measure)
+        }
+    };
     let runs: Vec<(f32, String)> = if kind == FormControl::TextArea {
         textarea_lines(&text, cb.width, &|s| fonts.advance_width(s, &q))
             .into_iter()
@@ -2767,6 +2777,12 @@ fn emit_text_control(
         rect: cb,
         radius: [0.0; 4].into(),
     });
+    // shortcut: a fixed highlight under the text (no `::selection`, the text
+    // keeps its colour); use the pseudo style E101-M2 computes when wanted.
+    for rect in selected {
+        let color = Rgba { r: 0xB4, g: 0xD5, b: 0xFE, a: 255 };
+        out.push(PaintCmd::FillRect { rect, color, radius: [0.0; 4].into(), blend: BlendMode::Normal });
+    }
     for (ty, text) in runs {
         out.push(PaintCmd::GlyphRun {
             origin: (tx, ty),

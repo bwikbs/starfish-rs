@@ -332,6 +332,30 @@ pub struct DocSelection {
     pub focus: Position,
 }
 
+/// E101-M3: the selection of a text control (`<input>` / `<textarea>`):
+/// `start <= end`, UTF-16 offsets into its value (what scripts see); equal
+/// offsets are a caret. `backward`: `Some(true)` the caret end is `start`,
+/// `Some(false)` it is `end`, `None` no direction (`selectionDirection`).
+/// The offsets are not adjusted when the value changes: readers clamp.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct TextSelection {
+    pub start: u32,
+    pub end: u32,
+    pub backward: Option<bool>,
+}
+
+/// E101-M3: the char offset of UTF-16 offset `at` in `s` (clamped to its
+/// end; an offset inside a surrogate pair is the pair's start).
+pub fn utf16_to_char(s: &str, at: u32) -> usize {
+    let mut units = 0;
+    s.chars().take_while(|c| { units += c.len_utf16() as u32; units <= at }).count()
+}
+
+/// E101-M3: the UTF-16 offset of char offset `at` in `s` (clamped).
+pub fn char_to_utf16(s: &str, at: usize) -> u32 {
+    s.chars().take(at).map(|c| c.len_utf16() as u32).sum()
+}
+
 /// E90-M5: the document mode (HTML §13.2.6.4.1), chosen by the parser from the
 /// doctype. Documents built in code are no-quirks.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -373,6 +397,8 @@ pub struct Document {
     selection: Option<DocSelection>,
     /// E101-M4: `document.designMode` is "on" (see `editing`).
     design_mode: bool,
+    /// E101-M3: see [`TextSelection`], by text control.
+    text_selections: std::collections::HashMap<NodeId, TextSelection>,
     /// E90-M5: see [`DocumentMode`].
     mode: DocumentMode,
     /// E98-M2: the encoding the document was decoded from (WHATWG name,
@@ -413,6 +439,7 @@ impl Document {
             interaction: Interaction::default(),
             selection: None,
             design_mode: false, // E101-M4
+            text_selections: std::collections::HashMap::new(), // E101-M3
             mode: DocumentMode::NoQuirks,
             encoding: "UTF-8",
             csp: None,
@@ -473,6 +500,20 @@ impl Document {
     pub fn set_selection(&mut self, selection: Option<DocSelection>) {
         if self.selection != selection {
             self.selection = selection;
+            self.mutation_version += 1;
+        }
+    }
+
+    /// E101-M3: the selection of text control `node`; `None` until the host
+    /// or a script set one.
+    pub fn text_selection(&self, node: NodeId) -> Option<TextSelection> {
+        self.text_selections.get(&node).copied()
+    }
+
+    /// E101-M3: set the selection of text control `node`. Bumps
+    /// `mutation_version` when it changed, so a kept frame is repainted.
+    pub fn set_text_selection(&mut self, node: NodeId, selection: TextSelection) {
+        if self.text_selections.insert(node, selection) != Some(selection) {
             self.mutation_version += 1;
         }
     }
