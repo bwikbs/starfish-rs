@@ -1,0 +1,1 @@
+[{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"The computed value of a visited link should be the same than a non-visited link","pass":false}],"url":"http://web-platform.test:8000/css/css-ui/caret-color-016.html"}]

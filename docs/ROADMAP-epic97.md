@@ -71,7 +71,34 @@ at the end of a file you own. Design note per milestone:
 | **E97-M4** | **crashtest runner + lists + report**: copy C++ `.res` lists into `tests/wpt/lists/{testharness,reftest,crashtest}/` (first line: source commit); `starfish wpt report` prints per-area / per-kind pass/total (markdown) and compares with previous results (regression → exit 1). | `cli/src/wpt/crashtest.rs`, `cli/src/wpt/report.rs`, `tests/wpt/lists/` | report output and regression exit code (tested) | ✅ |
 | **E97-M5** | **CI and repo cleanup**: `.github/workflows/ci.yml` (build, `cargo test --workspace`, clippy, golden PNG), `wpt-nightly.yml` (scheduled, results as artifact); remove the committed binaries `final_test` / `test_tan` and add `.gitignore`; current golden at `tests/golden/demo.png`. | `.github/`, `.gitignore`, `tests/golden/`, root binaries | CI green on `main`; a golden mismatch fails CI (checked once) | ✅ |
 | **E97-M6** | **`docs/PARITY.md`**: one row per C++ `docs/Spec.md` section (HTML tags, DOM interfaces, CSS properties, @-rules, media features, HTTP/CORS/CSP, SVG, extra APIs): C++ support / rs state (none / partial / done) / owning epic / WPT list / pass rate. rs state from code search + small probe pages. | `docs/PARITY.md`, `tools/parity/` | every top-level `Spec.md` section present; each "none" has a one-line reason (probe result) | ✅ |
-| **E97-M7** | **Integration**: run every list for the baseline → `docs/WPT.md`; HANDOFF gets the WPT how-to; confirm the Epic 98–102 order (lowest pass rate × highest real-site impact first). | docs | baseline table committed; order decision recorded | ⬜ |
+| **E97-M7** | **Integration**: run every list for the baseline → `docs/WPT.md`; HANDOFF gets the WPT how-to; confirm the Epic 98–102 order (lowest pass rate × highest real-site impact first). | docs | baseline table committed; order decision recorded | ✅ |
+
+## Results (M7)
+
+Baseline in `docs/WPT.md` (all 315 lists, 14,266 tests): testharness 543 /
+3,879 (14.0 %; subtests 3,675 / 14,080), reftest 4,095 / 8,951 (45.7 %),
+crashtest 1,416 / 1,436 (98.6 %). Committed as `tests/wpt/baseline/`
+(compact: no failure messages) for `starfish wpt report --baseline`.
+`docs/PARITY.md` has the pass rates and no `unassigned` rows left.
+
+**Order decision:** a new **Epic 107 — core web-compat gaps** runs next (the
+13 engine panics, XML / XHTML parsing, DOM interface objects and events,
+CSSOM / colour serialisation, CSS units, `@import`, missing properties,
+media features), then Epics 98 → 102 → 100 → 99 → 101; 103–106 after them.
+Reasons in `docs/WPT.md` "Order of the next epics".
+
+### Found and fixed during integration
+
+- `python3 wpt serve` sets up a pip-enabled virtualenv first and fails where
+  pip is missing: `WptServer` runs the checkout's `tools.serve` directly.
+- Another session's `wpt serve` held port 8000 for hours: `--port-offset N`
+  moves every fixed port through `--config` and rewrites the test URLs.
+- Back-to-back lists failed with "port in use" (the per-port servers exit
+  after the parent): dropping `WptServer` waits until its port is free.
+- `ChildRun::stderr` was never read: stderr goes to `/dev/null`, and the
+  `#[allow(dead_code)]` on `mod wpt` is gone.
+- First GitHub CI run on `main` green (build, test, clippy, golden); the
+  "golden mismatch fails CI" check was done locally (M5), not with a PR.
 
 Common done-when (every milestone): `cargo test --workspace` passes with no
 warnings; `demo.html` golden PNG byte-identical; window smoke test exits 124;

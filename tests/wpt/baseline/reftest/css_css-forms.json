@@ -1,0 +1,1 @@
+[{"kind":"reftest","ms":0,"outcome":"fail","subtests":[],"url":"http://web-platform.test:8000/css/css-forms/datetime-stacking-context.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-forms/input-no-resizer.html"}]

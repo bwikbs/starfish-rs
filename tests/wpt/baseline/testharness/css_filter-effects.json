@@ -1,0 +1,1 @@
+[{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"css-filters-opacity-hit-testing","pass":false}],"url":"http://web-platform.test:8000/css/filter-effects/css-filters-opacity-hit-testing.html"}]

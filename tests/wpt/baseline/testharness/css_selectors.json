@@ -1,0 +1,1 @@
+[{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":":lang pseudo class should work in a disconnected subtree","pass":false}],"url":"http://web-platform.test:8000/css/selectors/i18n/lang-pseudo-class-disconnected.html"}]

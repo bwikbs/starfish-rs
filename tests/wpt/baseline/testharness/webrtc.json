@@ -1,0 +1,1 @@
+[{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Plan B is not supported","pass":true}],"url":"http://web-platform.test:8000/webrtc/RTCPeerConnection-plan-b-is-not-supported.html"}]

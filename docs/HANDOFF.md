@@ -2,14 +2,14 @@
 
 이 문서는 이 저장소 작업을 이어받는 에이전트를 위한 것입니다. 맨 위부터 읽으면
 "지금 어디까지 했고, 다음에 무엇을 어떻게 하며, 무엇을 지켜야 하는지"를 알 수
-있게 정리했습니다. 최근 완료된 에픽의 계획과 통합 기록은 `docs/ROADMAP-epic96.md`에
+있게 정리했습니다. 최근 완료된 에픽의 계획과 통합 기록은 `docs/ROADMAP-epic97.md`(WPT 기준선은 `docs/WPT.md`)에
 있습니다.
 
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 커밋: 이 문서를 갱신한 `E96-M7: integration — …` 커밋.
-- **Epic 1–96 완료.** (Epic 97–106 계획은 추적 이슈 #2와 `docs/ROADMAP-epic97.md`) 최근 작업:
+- 마지막 기능 커밋: 이 문서를 갱신한 `E97-M7: integration — …` 커밋.
+- **Epic 1–97 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -36,9 +36,12 @@
   - Epic 96: jQuery 3.7.1 로드(`document.implementation`, 잘못된 셀렉터의 `SyntaxError`, XHR 콜백, Annex B), 창 셸의 뷰포트
     band 래스터(Wikipedia 래스터 −85 %), 계산 스타일 공유(`Rc<ComputedStyle>`, Wikipedia 4064요소→993할당), 타원 모서리·
     `a / b`·`text-shadow` 목록·각진 spread 그림자, 레이아웃의 스타일 복제 제거(Wikipedia 렌더 65–72→48–52 ms, 부하 30–40)
-- 다음 작업: 추적 이슈 #2의 순서대로 **Epic 97**(WPT 실행기·CI·`docs/PARITY.md`, 이슈 #3). 계획 초안은 `docs/ROADMAP-epic97.md`.
-  C++ 참고 저장소(`bfb7295`)와 고정 커밋 WPT 사본은 `~/workspace/work_lwe/work1/starfish`(`third_party/wpt`)에 있습니다
-  (읽기 전용으로 `git -C … show bfb7295:<경로>`).
+  - Epic 97: WPT 실행기(`starfish wpt run|report`, testharness·reftest·crashtest, `--port-offset`), C++ 목록 315개
+    (`tests/wpt/lists/`), 기준선(`docs/WPT.md`, `tests/wpt/baseline/`: 전체 42.4 %, testharness 14.0 %, reftest 45.7 %),
+    GitHub CI(`ci.yml`)·WPT 야간(`wpt-nightly.yml`), 골든 `tests/golden/demo.png`, `docs/PARITY.md`(C++ Spec.md 대비 199행)
+- 다음 작업: **Epic 107 — core web-compat gaps**(새 에픽, `PARITY.md`의 E107 행: 엔진 panic 13건, XML/XHTML 파싱, DOM 인터페이스·
+  이벤트 생성자, CSSOM·색 직렬화, CSS 단위, `@import`, 빠진 속성, 미디어 기능), 그다음 98 → 102 → 100 → 99 → 101.
+  C++ 참고 저장소(`bfb7295`)와 고정 커밋 WPT는 `~/workspace/work_lwe/work1/starfish`(`third_party/wpt`)에 있습니다(읽기 전용).
 
 ## 1. 프로젝트와 빌드
 
@@ -58,13 +61,24 @@ HTML/CSS 파싱 → 스타일 → 레이아웃 → tiny-skia 페인트 → PNG/�
 툴체인은 rustc/cargo 1.95.0입니다.
 
 ```sh
-cargo test --workspace                       # 전체 테스트 (2,476개)
+cargo test --workspace                       # 전체 테스트 (2,500개 안팎)
 cargo build                                  # ⚠ cargo test는 target/debug/starfish를 다시 빌드하지 않는다
 ./target/debug/starfish render <파일|URL> -o out.png [--width 800]
 timeout 5 ./target/debug/starfish open <페이지>; echo $?   # 창 모드 스모크 테스트: 124면 정상
 cargo build --release
 ./target/release/starfish bench <페이지> --frames 20        # load / first render / render / interact (ms)
 ```
+
+WPT (Epic 97, 자세한 것은 `docs/WPT.md`):
+
+```sh
+WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/lists/testharness/dom_basic.res --jobs 6 [--port-offset 300]
+./target/release/starfish wpt report tests/wpt/results --baseline tests/wpt/baseline   # 회귀면 종료 코드 1
+```
+
+- 이 PC의 다른 세션(work3 `wpt-measure`)이 C++ 측정용 `wpt serve`로 8000번을 오래 쥐고 있을 수 있습니다. 절대 죽이지 말고
+  `--port-offset`(예: 300)을 쓰세요. 이 PC에는 pip가 없어서 `./wpt` 런처 대신 `tools.serve`를 직접 띄웁니다.
+- 전체 목록은 약 1시간(`--jobs 6`). `--jobs 12`는 메모리 부족으로 백그라운드 작업이 죽은 적이 있습니다.
 
 ### 검증 루틴 (모든 변경)
 
@@ -153,7 +167,19 @@ cargo build --release
   `bench`를 gdb 아래에서 실행하고 `handle SIGUSR1 stop print nopass`, 밖에서 주기적으로 `SIGUSR1`을 보내
   멈출 때마다 `bt`. 스크립트: scratchpad `e91/pmp.sh <바이너리> <페이지> <샘플 수> <워밍업 초>`.
 
-## 4. Epic 96 완료 요약
+## 4. Epic 97 완료 요약
+
+상세 내용은 `docs/ROADMAP-epic97.md`("Results (M7)")와 `docs/WPT.md`에 있습니다. 커밋: `bc76419`(M1), `2114e1b`(M5 CI),
+`0b3fc60`(M6 PARITY), `209a697`(serve 런처·`--port-offset`), `2c25807`(M4), `60ba27d`(M3), `52108c5`(M2), `606a2fb`·`ea76d1f`
+(정리·포트 대기), M7(통합).
+
+- **엔진 쪽 변경:** `net`이 WPT 테스트 호스트를 127.0.0.1로 해석(`RouterLoader::for_wpt`, 숨은 `render --wpt`),
+  `js`의 `self`/`parent`/`top` = window(M2; iframe도 최상위 window — shortcut).
+- **골든 기준:** 이제 `tests/golden/demo.png`(CI가 비교). `docs/examples/demo.png`는 여전히 Epic 1 시절 파일입니다.
+- **알려진 한계:** HTTPS(8443)·HTTP/2 테스트 URL은 Error; 끝까지 지워지지 않는 `reftest-wait`/`test-wait`는 감지 못 함;
+  reftest 참조는 2단계 체인까지; 자식이 시간 초과로 죽으면 서브테스트 결과를 잃음.
+
+## 4″. Epic 96 완료 요약 (이전)
 
 상세 내용과 남은 한계는 `docs/ROADMAP-epic96.md` "Results and leftovers"에 있습니다. 커밋: `ad6ea68`(M1),
 `54617ef`(M4 계산 스타일 공유), `f438cf1`(M5 타원 모서리·text-shadow 목록), `993cf41`(M6 레이아웃 스타일 빌림),

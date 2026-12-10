@@ -1,0 +1,1 @@
+[{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Offsets must be loosely sorted","pass":true},{"message":null,"name":"Invalid offset","pass":true},{"message":null,"name":"Offsets must be null or in the range [0,1]","pass":true}],"url":"http://web-platform.test:8000/web-animations/animation-model/keyframe-effects/keyframe-exceptions.html"}]
