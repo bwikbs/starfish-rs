@@ -1535,6 +1535,11 @@ fn reorder_line(
     if dir == Direction::Ltr && logical.chars().all(|c| c < '\u{590}') {
         return line;
     }
+    // E107-M2: a blank line (preserved line break or an empty word under
+    // `pre*`) has no text, so bidi finds no paragraph and nothing reorders.
+    if logical.is_empty() {
+        return line;
+    }
     let info = BidiInfo::new(&logical, Some(base));
     if !info.has_rtl() && dir == Direction::Ltr {
         // Pure-LTR fast path: nothing reorders.
@@ -3969,5 +3974,48 @@ mod e93_tests {
         assert_eq!((i.width, i.height), (200.0, 100.0));
         let a = by_id(&doc, &root, "a").dimensions.content;
         assert_eq!((a.width, a.height), (40.0, 20.0), "indefinite: auto");
+    }
+}
+
+#[cfg(test)]
+mod e107_tests {
+    use super::*;
+    use crate::{layout, DefaultMeasurer};
+    use starfish_html::parse;
+    use starfish_style::style_tree;
+
+    struct NoImg;
+    impl ImageSource for NoImg {
+        fn intrinsic_size(&self, _src: &str) -> Option<(f32, f32)> {
+            None
+        }
+    }
+
+    /// Lays out `html`; the E107-M2 panics fired inside `layout`.
+    fn lay(html: &str) -> LayoutBox {
+        let doc = parse(html);
+        let styled = style_tree(&doc, &[]);
+        layout(&doc, &styled, 400.0, &DefaultMeasurer, &NoImg)
+    }
+
+    // Each test below panicked in `reorder_line` (`paragraphs[0]` of an empty
+    // RTL line) before E107-M2.
+
+    /// css/CSS2/linebox/crashtests/dir-change-simplifed-crash.html
+    #[test]
+    fn rtl_pre_line_blank_first_line() {
+        lay("<body style='direction:rtl;white-space:pre-line'>&#x20;&#x20;&#xA;'123</body>");
+    }
+
+    /// css/css-text/white-space/trailing-space-rtl-001.html
+    #[test]
+    fn rtl_pre_wrap_blank_line_before_block() {
+        lay("<body style='direction:rtl;white-space:pre-wrap'>\n<div>a <span>b</span> c </div>");
+    }
+
+    /// css/CSS2/text/text-align-white-space-005.xht
+    #[test]
+    fn rtl_pre_justify_empty_last_line() {
+        lay("<div style='direction:rtl;white-space:pre;text-align:justify'>x y\n  </div>");
     }
 }

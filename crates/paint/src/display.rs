@@ -1378,8 +1378,10 @@ fn scrollbar_of(b: &LayoutBox, styled: &StyledTree, doc: &Document) -> Option<Ve
     let thumb_height = (track.height * ratio).max(width).min(track.height);
     // E37-M2: thumb top reflects the applied (clamped) scrollTop.
     let applied_y = scroll_offset_of(b, styled, doc).map_or(0.0, |(_, y)| y);
-    let thumb_top = (track.y + (applied_y / scroll_height) * track.height)
-        .clamp(track.y, track.y + track.height - thumb_height);
+    // E107-M2: clamp the offset, not `y + h - thumb`: that rounds below `y`
+    // when the thumb fills the track (min > max panic).
+    let thumb_top = track.y
+        + ((applied_y / scroll_height) * track.height).clamp(0.0, track.height - thumb_height);
     let thumb = Rect {
         x: track.x + 1.0,
         y: thumb_top,
@@ -15069,5 +15071,59 @@ mod e96_tests {
             .filter(|c| matches!(c, PaintCmd::GlyphShadow { .. }))
             .count();
         assert_eq!(n, 1);
+    }
+}
+
+#[cfg(test)]
+mod e107_tests {
+    use super::*;
+    use crate::font::FontMeasurer;
+    use starfish_css::parse_stylesheet;
+    use starfish_html::parse;
+    use starfish_layout::layout;
+    use starfish_net::{LocalLoader, Url};
+    use starfish_style::style_tree;
+
+    /// The scrollbar thumb rect of a body-level scroller at `top`, `height`.
+    fn thumb(top: f32, height: f32) -> Rect {
+        let doc = parse(&format!(
+            "<div style='margin-top:{top}px;height:{height}px;overflow:scroll'></div>"
+        ));
+        let styled = style_tree(&doc, &[parse_stylesheet("body{margin:0}")]);
+        let fonts = FontDb::load().unwrap();
+        let images = ImageStore::new(Url::parse("file:///").unwrap(), &LocalLoader);
+        let root = layout(&doc, &styled, 800.0, &FontMeasurer(&fonts), &images);
+        build_display_list(&root, &styled, &fonts, &images, &doc)
+            .iter()
+            .find_map(|c| match c {
+                PaintCmd::FillRect { rect, color, .. } if *color == SCROLLBAR_THUMB_COLOR => {
+                    Some(*rect)
+                }
+                _ => None,
+            })
+            .expect("thumb")
+    }
+
+    /// E107-M2: a scroller whose content fits has a full-height thumb, and
+    /// `y + h - h` rounds below `y` — the thumb clamp then had min > max and
+    /// panicked. One row per WPT reftest, at the track y its panic reported
+    /// (with a height that rounds the same way).
+    #[test]
+    fn full_height_thumb_at_fractional_height_does_not_panic() {
+        for (top, height) in [
+            (58.0, 6.2),    // css-contain/contain-paint-clip-003
+            (58.0, 6.2),    // css-contain/contain-paint-clip-004
+            (59.2, 4.9),    // css-flexbox/layout-algorithm_algo-cross-line-002
+            (105.4, 16.3),  // css-flexbox/overflow-area-002
+            (78.4, 16.3),   // css-flexbox/percentage-heights-004
+            (106.4, 16.3),  // css-flexbox/percentage-size-subitems-001
+            (1008.0, 16.2), // cssom-view/scrollTop-display-change
+            (59.2, 4.9),    // css-grid/grid-model/grid-container-scrollbars-sizing-001
+            (115.4, 12.8),  // css-grid/subgrid/scrollbar-gutter-001
+            (115.4, 12.8),  // css-grid/subgrid/scrollbar-gutter-002
+        ] {
+            let t = thumb(top, height);
+            assert_eq!((t.y, t.height), (top, height));
+        }
     }
 }

@@ -130,6 +130,14 @@ pub(crate) fn layout_flex(
     let mut items: Vec<FlexItem> = Vec::new();
     let children = std::mem::take(&mut b.children);
     let mut children = children;
+    // E107-M2: lay out and paint in order-modified document order (Flexbox
+    // §5.4): a stable sort by `order`; `b.children` keeps it, so paint follows.
+    let keys: Vec<i32> = children.iter().map(|c| order_key(styled, doc, c)).collect();
+    if keys.iter().any(|&k| k != 0) {
+        let mut keyed: Vec<(i32, LayoutBox)> = keys.into_iter().zip(children).collect();
+        keyed.sort_by_key(|(k, _)| *k);
+        children = keyed.into_iter().map(|(_, c)| c).collect();
+    }
     for (idx, child) in children.iter_mut().enumerate() {
         let cstyle = style_of(styled, child);
         if !is_normal_flow(&cstyle) {
@@ -471,6 +479,31 @@ pub(crate) fn layout_flex(
         }
         explicit_h.or(clamped_main).unwrap_or(max_main)
     }
+}
+
+/// E107-M2: a flex container child's `order`. Anonymous items have the initial
+/// 0; out-of-flow children paint as `order: 0` too (Flexbox §5.4).
+fn order_key(styled: &StyledTree, doc: &Document, child: &LayoutBox) -> i32 {
+    if matches!(child.style, BoxStyleRef::Anonymous(_)) {
+        return 0;
+    }
+    let s = style_of(styled, child);
+    if !is_normal_flow(&s) {
+        return 0;
+    }
+    // shortcut: tests set `order` through `data-order` until E107-M5 parses
+    // the property; switch them to `style='order:N'` and drop this then.
+    #[cfg(test)]
+    if let BoxStyleRef::Node(id) = child.style {
+        if let Some(k) = doc
+            .get_attribute(id, "data-order")
+            .and_then(|v| v.parse().ok())
+        {
+            return k;
+        }
+    }
+    let _ = doc;
+    s.order
 }
 
 /// Main-axis border+padding+margins of an item (added to its content main size
@@ -1456,5 +1489,68 @@ mod e95_tests {
         assert_eq!(content(html, "h").height, vh / 2.0);
         assert_eq!(content(html, "b").y, vh - 10.0);
         assert_eq!(content(html, "t").y, vh / 2.0);
+    }
+}
+
+#[cfg(test)]
+mod e107_tests {
+    use crate::boxtree::{BoxKind, BoxStyleRef, LayoutBox};
+    use crate::grid::e93_tests::content;
+    use starfish_css::parse_stylesheet;
+    use starfish_html::parse;
+    use starfish_style::style_tree;
+
+    // `data-order` stands in for `order` until E107-M5 parses it (`order_key`).
+    const ITEMS: &str = "<div id=a data-order=2 style='width:10px;height:5px'></div>\
+                         <div id=p data-order=-5 style='position:absolute'></div>\
+                         <div id=b style='width:20px;height:5px'></div>\
+                         <div id=d style='width:5px;height:5px'></div>\
+                         <div id=c data-order=-1 style='width:30px;height:5px'></div>";
+
+    #[test]
+    fn order_sorts_items_stably_along_the_main_axis() {
+        let html = format!("<div style='display:flex'>{ITEMS}</div>");
+        let x = |id| content(&html, id).x;
+        assert_eq!([x("c"), x("b"), x("d"), x("a")], [0.0, 30.0, 50.0, 55.0]);
+        // row-reverse: order-modified document order starts at the right edge.
+        let html = format!("<div style='display:flex;flex-direction:row-reverse'>{ITEMS}</div>");
+        let x = |id| content(&html, id).x;
+        assert_eq!(
+            [x("c"), x("b"), x("d"), x("a")],
+            [470.0, 450.0, 445.0, 435.0]
+        );
+    }
+
+    #[test]
+    fn order_sets_paint_order_and_abs_children_count_as_zero() {
+        let doc = parse(&format!("<div id=f style='display:flex'>{ITEMS}</div>"));
+        let styled = style_tree(&doc, &[parse_stylesheet("body{margin:0}")]);
+        let root = crate::layout(&doc, &styled, 500.0, &crate::DefaultMeasurer, &NoImg);
+        fn find<'a>(doc: &starfish_dom::Document, b: &'a LayoutBox) -> Option<&'a LayoutBox> {
+            if let BoxStyleRef::Node(n) = b.style {
+                if b.kind != BoxKind::LineBox && doc.get_attribute(n, "id") == Some("f") {
+                    return Some(b);
+                }
+            }
+            b.children.iter().find_map(|c| find(doc, c))
+        }
+        let ids: Vec<&str> = find(&doc, &root)
+            .unwrap()
+            .children
+            .iter()
+            .filter_map(|c| match c.style {
+                BoxStyleRef::Node(n) => doc.get_attribute(n, "id"),
+                _ => None,
+            })
+            .collect();
+        // Paint walks `children`: c (-1), then p (abs: 0) in DOM order with b, d.
+        assert_eq!(ids, ["c", "p", "b", "d", "a"]);
+    }
+
+    struct NoImg;
+    impl crate::measure::ImageSource for NoImg {
+        fn intrinsic_size(&self, _src: &str) -> Option<(f32, f32)> {
+            None
+        }
     }
 }
