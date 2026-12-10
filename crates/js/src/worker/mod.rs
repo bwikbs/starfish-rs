@@ -185,6 +185,7 @@ fn spawn(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
         rx: from_worker,
         stop,
         live: true,
+        booting: Some(std::time::Instant::now()),
     };
     tasks::register(ctx, Box::new(source));
     Ok(id.into())
@@ -224,6 +225,9 @@ struct WorkerSource {
     rx: Receiver<FromWorker>,
     stop: Arc<AtomicBool>,
     live: bool,
+    /// `None`: the worker's context is built (a message came). `Some(t)`:
+    /// still booting; `t` is when `poll` last said so.
+    booting: Option<std::time::Instant>,
 }
 
 impl TaskSource for WorkerSource {
@@ -236,7 +240,10 @@ impl TaskSource for WorkerSource {
         let id = self.id;
         loop {
             match self.rx.try_recv() {
-                Ok(msg) => tasks.push(Box::new(move |ctx: &mut Context| deliver(ctx, id, msg))),
+                Ok(msg) => {
+                    self.booting = None;
+                    tasks.push(Box::new(move |ctx: &mut Context| deliver(ctx, id, msg)));
+                }
                 Err(TryRecvError::Empty) => break,
                 Err(TryRecvError::Disconnected) => {
                     // The thread ended (`close()`, an error, or its end).
@@ -244,6 +251,17 @@ impl TaskSource for WorkerSource {
                     tasks.push(Box::new(move |ctx: &mut Context| call(ctx, id, "end", &[])));
                     break;
                 }
+            }
+        }
+        // E100-M6: a worker still building its context is not idle — a
+        // no-op task keeps render's idle limit from running out while it
+        // boots (seconds in a debug build on a loaded machine).
+        // (At most every 100 ms, so the loop's "poll until nothing is
+        // ready" still ends.)
+        if let Some(t) = self.booting.filter(|_| self.live && tasks.is_empty()) {
+            if t.elapsed() >= std::time::Duration::from_millis(100) {
+                self.booting = Some(std::time::Instant::now());
+                tasks.push(Box::new(|_: &mut Context| {}));
             }
         }
         tasks
