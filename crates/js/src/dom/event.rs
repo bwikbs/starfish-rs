@@ -1,238 +1,557 @@
-//! Events: `addEventListener` / `removeEventListener` / `dispatchEvent` on every
-//! node (+ `window` via `globals`), a minimal `Event` object, target-phase
-//! firing with an optional cheap bubble, and inline `on*` handler compilation.
-//! Listener throws are caught (non-fatal); no `GcRefCell`/`RefCell` borrow is
-//! held across a JS call (listener lists are snapshotted, then run).
+//! Events: `addEventListener` / `removeEventListener` / `dispatchEvent` on
+//! `EventTarget.prototype` (nodes, `window`, `new EventTarget()`), and inline
+//! `on*` handler compilation. Listener throws are caught (non-fatal); no
+//! `GcRefCell`/`RefCell` borrow is held across a JS call (listener lists are
+//! snapshotted, then run).
+//!
+//! E107-M4: the `Event` objects come from the `interfaces.js` shim (state in
+//! hidden `__sf_*` own properties); dispatch follows DOM §2.9: an event path
+//! (slots, shadow roots by `composed`, `document` → `window`), capture then
+//! bubble phases, `eventPhase`, retargeting across shadow boundaries,
+//! `stopImmediatePropagation`, `once` / `passive` / `signal` / `handleEvent`
+//! listeners, and `on<type>` property handlers.
 
-use boa_engine::object::ObjectInitializer;
+use std::cell::Cell;
+use std::rc::Rc;
+
+use boa_engine::object::builtins::JsArray;
+use boa_engine::object::{FunctionObjectBuilder, ObjectInitializer};
 use boa_engine::property::Attribute;
 use boa_engine::{
-    js_string, Context, JsNativeError, JsObject, JsResult, JsString, JsValue, NativeFunction,
-    Source,
+    js_string, Context, Finalize, JsObject, JsResult, JsString, JsValue, NativeFunction, Source,
+    Trace,
 };
+use starfish_dom::{Document, NodeId, NodeKind};
 
 use super::node::arg_str;
 use super::{event_target_index, wrap_node, DomState, NodeHandle, WINDOW_KEY};
 
-// Internal own-property keys carrying the Event's mutable flags.
-const PREVENTED_KEY: &str = "__sf_prevented";
-const STOPPED_KEY: &str = "__sf_stopped";
+/// E107-M4: one registered listener. `removed` is shared with dispatch
+/// snapshots so a listener removed mid-dispatch does not run (DOM §2.7).
+#[derive(Trace, Finalize, Clone)]
+pub(crate) struct Listener {
+    pub cb: JsObject,
+    #[unsafe_ignore_trace]
+    pub capture: bool,
+    #[unsafe_ignore_trace]
+    pub once: bool,
+    #[unsafe_ignore_trace]
+    pub passive: bool,
+    #[unsafe_ignore_trace]
+    pub removed: Rc<Cell<bool>>,
+}
+
+// --- hidden event state (see interfaces.js) ---
+
+fn hidden(event: &JsObject, key: &str, ctx: &mut Context) -> JsValue {
+    event
+        .get(JsString::from(format!("__sf_{key}")), ctx)
+        .unwrap_or_default()
+}
+
+fn flag(event: &JsObject, key: &str, ctx: &mut Context) -> bool {
+    hidden(event, key, ctx).to_boolean()
+}
+
+fn set_hidden(event: &JsObject, key: &str, v: impl Into<JsValue>, ctx: &mut Context) {
+    let _ = event.set(JsString::from(format!("__sf_{key}")), v.into(), false, ctx);
+}
+
+/// `event.target = target` for events the host builds before dispatching.
+pub(crate) fn set_target(event: &JsObject, target: JsValue, ctx: &mut Context) {
+    set_hidden(event, "target", target, ctx);
+}
 
 // --- registration ---
 
-fn add_for_key(key: (u32, String), cb: JsObject, ctx: &mut Context) {
-    if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
-        let mut map = state.listeners.borrow_mut();
-        let v = map.entry(key).or_default();
-        // Spec dedup: same (type, callback) registered twice → once. Identity is
-        // `JsObject` pointer equality.
-        if !v.iter().any(|c| c == &cb) {
-            v.push(cb);
-        }
+/// The listener-registry key of an `EventTarget` `this`: a node's arena index,
+/// `WINDOW_KEY` for the window (or a bare `addEventListener(…)` call), else a
+/// key minted once per object (`new EventTarget()`).
+fn target_key(this: &JsValue, ctx: &mut Context) -> JsResult<(u32, Option<NodeHandle>)> {
+    let Some(obj) = this.as_object() else {
+        return Ok((WINDOW_KEY, None));
+    };
+    if let Some(h) = obj.downcast_ref::<NodeHandle>() {
+        return Ok((event_target_index(&h), Some(h.clone())));
     }
+    if obj == ctx.global_object() {
+        return Ok((WINDOW_KEY, None));
+    }
+    let key = js_string!("__sf_etkey");
+    if let Some(n) = obj.get(key.clone(), ctx)?.as_number() {
+        return Ok((n as u32, None));
+    }
+    let next = match ctx.realm().host_defined().get::<DomState>() {
+        Some(state) => {
+            let n = state.next_target_key.get();
+            state.next_target_key.set(n + 1);
+            n
+        }
+        None => return Err(super::type_err("DOM not initialized")),
+    };
+    obj.define_property_or_throw(
+        key,
+        boa_engine::property::PropertyDescriptor::builder()
+            .value(next)
+            .writable(false)
+            .enumerable(false)
+            .configurable(false),
+        ctx,
+    )?;
+    Ok((next, None))
 }
 
-fn remove_for_key(key: &(u32, String), cb: &JsObject, ctx: &mut Context) {
-    if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
-        if let Some(v) = state.listeners.borrow_mut().get_mut(key) {
-            v.retain(|c| c != cb);
-        }
-    }
+/// `capture` from a `boolean | EventListenerOptions` argument.
+fn capture_of(opts: Option<&JsValue>, ctx: &mut Context) -> JsResult<bool> {
+    Ok(match opts {
+        Some(v) if v.is_object() => v
+            .as_object()
+            .map(|o| o.get(js_string!("capture"), ctx))
+            .transpose()?
+            .is_some_and(|c| c.to_boolean()),
+        Some(v) => v.to_boolean(),
+        None => false,
+    })
 }
 
-/// `node.addEventListener(type, handler)`. Non-callable handler → no-op (matches
-/// the spec's null-listener case; the `{handleEvent}` object form is deferred).
+/// `target.addEventListener(type, listener, options)`: a function or a
+/// `{ handleEvent }` object; `options` is `capture` or `{ capture, once,
+/// passive, signal }`. Same (type, listener, capture) twice → once.
 pub(crate) fn add_event_listener(
     this: &JsValue,
     args: &[JsValue],
     ctx: &mut Context,
 ) -> JsResult<JsValue> {
-    let h = NodeHandle::from_this(this)?;
+    let (key, _) = target_key(this, ctx)?;
     let ty = arg_str(args, 0, ctx)?;
-    let Some(cb) = callable(args, 1) else {
+    let Some(cb) = args.get(1).and_then(JsValue::as_object) else {
         return Ok(JsValue::undefined());
     };
-    add_for_key((event_target_index(&h), ty), cb, ctx);
+    let opts = args.get(2);
+    let capture = capture_of(opts, ctx)?;
+    let (mut once, mut passive, mut signal) = (false, false, None);
+    if let Some(o) = opts.and_then(JsValue::as_object) {
+        once = o.get(js_string!("once"), ctx)?.to_boolean();
+        passive = o.get(js_string!("passive"), ctx)?.to_boolean();
+        let sig = o.get(js_string!("signal"), ctx)?;
+        if !sig.is_undefined() && !sig.is_object() {
+            return Err(super::type_err(
+                "addEventListener: 'signal' is not an AbortSignal",
+            ));
+        }
+        signal = sig.as_object();
+    }
+    if let Some(s) = &signal {
+        if s.get(js_string!("aborted"), ctx)?.to_boolean() {
+            return Ok(JsValue::undefined());
+        }
+    }
+    if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
+        let mut map = state.listeners.borrow_mut();
+        let v = map.entry((key, ty.clone())).or_default();
+        if v.iter().any(|l| l.cb == cb && l.capture == capture) {
+            return Ok(JsValue::undefined());
+        }
+        v.push(Listener {
+            cb: cb.clone(),
+            capture,
+            once,
+            passive,
+            removed: Rc::new(Cell::new(false)),
+        });
+    }
+    if let Some(s) = signal {
+        // `signal` abort removes the listener (AbortSignal keeps its own list).
+        let remove = NativeFunction::from_copy_closure_with_captures(
+            |_t, _a, (key, ty, cb, capture), ctx| {
+                remove_listener(*key, ty, cb, *capture, ctx);
+                Ok(JsValue::undefined())
+            },
+            (key, ty, cb, capture),
+        );
+        let realm = ctx.realm().clone();
+        let f = FunctionObjectBuilder::new(&realm, remove).build();
+        if let Some(add) = s.get(js_string!("addEventListener"), ctx)?.as_callable() {
+            add.call(
+                &s.clone().into(),
+                &[js_string!("abort").into(), f.into()],
+                ctx,
+            )?;
+        }
+    }
     Ok(JsValue::undefined())
 }
 
-/// `node.removeEventListener(type, handler)`. Identity match; unknown → no-op.
+fn remove_listener(key: u32, ty: &str, cb: &JsObject, capture: bool, ctx: &mut Context) {
+    if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
+        if let Some(v) = state.listeners.borrow_mut().get_mut(&(key, ty.to_string())) {
+            v.retain(|l| {
+                let hit = l.cb == *cb && l.capture == capture;
+                if hit {
+                    l.removed.set(true);
+                }
+                !hit
+            });
+        }
+    }
+}
+
+/// `target.removeEventListener(type, listener, options)`. Unknown → no-op.
 pub(crate) fn remove_event_listener(
     this: &JsValue,
     args: &[JsValue],
     ctx: &mut Context,
 ) -> JsResult<JsValue> {
-    let h = NodeHandle::from_this(this)?;
+    let (key, _) = target_key(this, ctx)?;
     let ty = arg_str(args, 0, ctx)?;
-    if let Some(cb) = args.get(1).and_then(boa_engine::JsValue::as_object) {
-        remove_for_key(&(event_target_index(&h), ty), &cb, ctx);
+    let capture = capture_of(args.get(2), ctx)?;
+    if let Some(cb) = args.get(1).and_then(JsValue::as_object) {
+        remove_listener(key, &ty, &cb, capture, ctx);
     }
     Ok(JsValue::undefined())
-}
-
-/// `window.addEventListener(type, handler)` — keys under `WINDOW_KEY`.
-pub(crate) fn window_add_listener(
-    _t: &JsValue,
-    args: &[JsValue],
-    ctx: &mut Context,
-) -> JsResult<JsValue> {
-    let ty = arg_str(args, 0, ctx)?;
-    let Some(cb) = callable(args, 1) else {
-        return Ok(JsValue::undefined());
-    };
-    add_for_key((WINDOW_KEY, ty), cb, ctx);
-    Ok(JsValue::undefined())
-}
-
-/// `window.removeEventListener(type, handler)`.
-pub(crate) fn window_remove_listener(
-    _t: &JsValue,
-    args: &[JsValue],
-    ctx: &mut Context,
-) -> JsResult<JsValue> {
-    let ty = arg_str(args, 0, ctx)?;
-    if let Some(cb) = args.get(1).and_then(boa_engine::JsValue::as_object) {
-        remove_for_key(&(WINDOW_KEY, ty), &cb, ctx);
-    }
-    Ok(JsValue::undefined())
-}
-
-fn callable(args: &[JsValue], i: usize) -> Option<JsObject> {
-    args.get(i)
-        .and_then(boa_engine::JsValue::as_object)
-        .filter(boa_engine::JsObject::is_callable)
 }
 
 // --- the Event object ---
 
-/// Build a fresh `Event` object: `type`, `target`/`currentTarget` (filled at
-/// dispatch), `bubbles`, `defaultPrevented` (accessor), plus `preventDefault` /
-/// `stopPropagation`. The mutable flags live as internal own properties.
+/// A fresh `new Event(ty, { bubbles })` from the shim's constructor (the
+/// realm's own, not a page-overwritten global).
 pub(crate) fn build_event(ty: &str, bubbles: bool, ctx: &mut Context) -> JsObject {
-    let prevent = NativeFunction::from_fn_ptr(|this, _a, ctx| {
-        if let Some(o) = this.as_object() {
-            let _ = o.set(js_string!(PREVENTED_KEY), true, false, ctx);
-        }
-        Ok(JsValue::undefined())
-    });
-    let stop = NativeFunction::from_fn_ptr(|this, _a, ctx| {
-        if let Some(o) = this.as_object() {
-            let _ = o.set(js_string!(STOPPED_KEY), true, false, ctx);
-        }
-        Ok(JsValue::undefined())
-    });
-    let get_prevented = NativeFunction::from_fn_ptr(|this, _a, ctx| {
-        let prevented = this
-            .as_object()
-            .and_then(|o| o.get(js_string!(PREVENTED_KEY), ctx).ok())
-            .map(|v| v.to_boolean())
-            .unwrap_or(false);
-        Ok(JsValue::from(prevented))
-    });
-
-    let mut init = ObjectInitializer::new(ctx);
-    let realm = init.context().realm().clone();
-    let getter = boa_engine::object::FunctionObjectBuilder::new(&realm, get_prevented).build();
-    init.property(js_string!("type"), JsString::from(ty), Attribute::READONLY)
-        .property(js_string!("target"), JsValue::null(), Attribute::all())
-        .property(
-            js_string!("currentTarget"),
-            JsValue::null(),
-            Attribute::all(),
-        )
-        .property(js_string!("bubbles"), bubbles, Attribute::READONLY)
-        .property(js_string!(PREVENTED_KEY), false, Attribute::all())
-        .property(js_string!(STOPPED_KEY), false, Attribute::all())
-        .function(prevent, js_string!("preventDefault"), 0)
-        .function(stop, js_string!("stopPropagation"), 0)
-        .accessor(
-            js_string!("defaultPrevented"),
-            Some(getter),
-            None,
-            Attribute::all(),
-        );
-    let ev = init.build();
-    // `ev instanceof Event`: chain to the global constructor's prototype.
-    let proto = ctx
-        .global_object()
-        .get(js_string!("Event"), ctx)
-        .ok()
-        .and_then(|c| c.as_object()?.get(js_string!("prototype"), ctx).ok())
-        .and_then(|p| p.as_object());
-    if let Some(proto) = proto {
-        ev.set_prototype(Some(proto));
-    }
-    ev
+    build_typed("Event", ty, bubbles, false, ctx)
 }
 
-/// The global `Event` constructor: `new Event('x')` / `Event('x')`.
-pub(crate) fn event_constructor(
-    _new_target: &JsValue,
-    args: &[JsValue],
+fn build_typed(
+    iface: &str,
+    ty: &str,
+    bubbles: bool,
+    cancelable: bool,
     ctx: &mut Context,
-) -> JsResult<JsValue> {
-    let ty = arg_str(args, 0, ctx)?;
-    Ok(build_event(&ty, true, ctx).into())
+) -> JsObject {
+    let init = ObjectInitializer::new(ctx)
+        .property(js_string!("bubbles"), bubbles, Attribute::all())
+        .property(js_string!("cancelable"), cancelable, Attribute::all())
+        .build();
+    construct(iface, ty, init, ctx)
 }
 
-fn flag(event: &JsObject, key: &str, ctx: &mut Context) -> bool {
-    event
-        .get(js_string!(key), ctx)
-        .map(|v| v.to_boolean())
-        .unwrap_or(false)
+fn construct(iface: &str, ty: &str, init: JsObject, ctx: &mut Context) -> JsObject {
+    let made = super::interfaces::ctor(ctx, iface).and_then(|c| {
+        c.construct(&[JsString::from(ty).into(), init.into()], None, ctx)
+            .ok()
+    });
+    made.unwrap_or_else(|| JsObject::with_object_proto(ctx.intrinsics()))
+}
+
+/// The UI Events interface a host-fired event of `ty` gets.
+fn host_interface(ty: &str) -> &'static str {
+    match ty {
+        "click" | "dblclick" | "auxclick" | "contextmenu" | "mousedown" | "mouseup"
+        | "mousemove" | "mouseover" | "mouseout" | "mouseenter" | "mouseleave" => "MouseEvent",
+        "keydown" | "keyup" | "keypress" => "KeyboardEvent",
+        "focus" | "blur" | "focusin" | "focusout" => "FocusEvent",
+        "input" | "beforeinput" => "InputEvent",
+        "wheel" => "WheelEvent",
+        "submit" => "SubmitEvent",
+        _ => "Event",
+    }
 }
 
 // --- dispatch ---
 
-/// `node.dispatchEvent(event)`. Sets `target`, fires target-phase listeners,
-/// then optionally bubbles up the parent chain (honoring `stopPropagation`).
-/// Returns `!defaultPrevented`.
+/// `target.dispatchEvent(event)`. Throws `InvalidStateError` for an event
+/// being dispatched or never initialized (`createEvent` without `initEvent`).
 pub(crate) fn dispatch_event(
     this: &JsValue,
     args: &[JsValue],
     ctx: &mut Context,
 ) -> JsResult<JsValue> {
-    let h = NodeHandle::from_this(this)?;
-    let event = match args.first().and_then(boa_engine::JsValue::as_object) {
-        Some(o) => o,
-        None => {
-            return Err(JsNativeError::typ()
-                .with_message("dispatchEvent: argument is not an Event")
-                .into())
-        }
+    let (key, handle) = target_key(this, ctx)?;
+    let event = args
+        .first()
+        .and_then(JsValue::as_object)
+        .filter(|o| {
+            o.has_property(js_string!("__sf_init"), ctx)
+                .unwrap_or(false)
+        })
+        .ok_or_else(|| super::type_err("dispatchEvent: parameter 1 is not of type 'Event'"))?;
+    if flag(&event, "dispatch", ctx) || !flag(&event, "init", ctx) {
+        return Err(super::interfaces::dom_err(
+            ctx,
+            "InvalidStateError",
+            "The event is already being dispatched or was not initialized.",
+        ));
+    }
+    let target = if handle.is_none() && key == WINDOW_KEY {
+        ctx.global_object().into()
+    } else {
+        this.clone()
     };
-    let ty = event
-        .get(js_string!("type"), ctx)?
-        .to_string(ctx)?
-        .to_std_string_escaped();
+    Ok(dispatch(&target, key, handle, &event, ctx).into())
+}
 
-    let target = this.clone();
-    event.set(js_string!("target"), target, false, ctx)?;
+/// One entry of an event path.
+struct PathItem {
+    value: JsValue,
+    key: u32,
+    node: Option<NodeHandle>,
+    /// The (retargeted) `event.target` listeners here see.
+    target: JsValue,
+}
 
-    fire_at(&h, &ty, &event, this, ctx);
+/// The root of `id`'s tree: the first shadow root up the parent chain (a
+/// shadow root's arena parent is its host), else the topmost node.
+fn tree_root(doc: &Document, id: NodeId) -> NodeId {
+    let mut cur = id;
+    loop {
+        if matches!(doc.kind(cur), NodeKind::ShadowRoot(_)) {
+            return cur;
+        }
+        match doc.parent(cur) {
+            Some(p) => cur = p,
+            None => return cur,
+        }
+    }
+}
 
-    if flag(&event, "bubbles", ctx) {
-        let mut cur = h.shared.borrow().parent(h.id);
-        while let Some(pid) = cur {
-            if flag(&event, STOPPED_KEY, ctx) {
+/// DOM "retarget A against B": lift `a` out of shadow trees that do not
+/// contain `b` (shadow-including).
+fn retarget(doc: &Document, mut a: NodeId, b: NodeId) -> NodeId {
+    loop {
+        let root = tree_root(doc, a);
+        let shadow = matches!(doc.kind(root), NodeKind::ShadowRoot(_));
+        let mut cur = Some(b);
+        let mut contains = false;
+        while let Some(n) = cur {
+            if n == root {
+                contains = true;
                 break;
             }
-            let ph = NodeHandle {
-                shared: h.shared.clone(),
-                id: pid,
+            cur = doc.parent(n);
+        }
+        match (shadow, contains, doc.parent(root)) {
+            (true, false, Some(host)) => a = host,
+            _ => return a,
+        }
+    }
+}
+
+/// The node part of the event path from `start`: a slotted node's parent is
+/// its slot; a shadow root continues to its host unless the event is not
+/// `composed` and the root is the target's own tree root.
+fn node_path(doc: &Document, start: NodeId, composed: bool) -> Vec<NodeId> {
+    let target_root = tree_root(doc, start);
+    let mut ids = vec![start];
+    let mut cur = start;
+    loop {
+        let next = match doc.kind(cur) {
+            NodeKind::ShadowRoot(_) if !composed && cur == target_root => None,
+            NodeKind::ShadowRoot(_) | NodeKind::Document => doc.parent(cur),
+            _ => doc.assigned_slot(cur).or_else(|| doc.parent(cur)),
+        };
+        match next {
+            Some(n) if ids.len() < 4096 => {
+                ids.push(n);
+                cur = n;
+            }
+            _ => return ids,
+        }
+    }
+}
+
+/// Dispatch `event` at `target` (DOM §2.9). Returns `!defaultPrevented`.
+pub(crate) fn dispatch(
+    target: &JsValue,
+    key: u32,
+    handle: Option<NodeHandle>,
+    event: &JsObject,
+    ctx: &mut Context,
+) -> bool {
+    let ty = hidden(event, "type", ctx)
+        .to_string(ctx)
+        .map(|s| s.to_std_string_escaped())
+        .unwrap_or_default();
+    set_hidden(event, "dispatch", true, ctx);
+    let mut path: Vec<PathItem> = Vec::new();
+    match &handle {
+        Some(h) => {
+            let composed = flag(event, "composed", ctx);
+            let (ids, top_is_doc) = {
+                let doc = h.shared.borrow();
+                let ids = node_path(&doc, h.id, composed);
+                let top = *ids.last().unwrap_or(&h.id);
+                let main = top == doc.root() && matches!(doc.kind(top), NodeKind::Document);
+                let targets: Vec<NodeId> = ids.iter().map(|&n| retarget(&doc, h.id, n)).collect();
+                ((ids, targets), main)
             };
-            let pwrapper: JsValue = wrap_node(pid, ctx)?.into();
-            fire_at(&ph, &ty, &event, &pwrapper, ctx);
-            cur = h.shared.borrow().parent(pid);
+            for (&id, &t) in ids.0.iter().zip(&ids.1) {
+                let Ok(value) = wrap_node(id, ctx) else {
+                    continue;
+                };
+                let Ok(tv) = wrap_node(t, ctx) else { continue };
+                path.push(PathItem {
+                    value: value.into(),
+                    key: id.index(),
+                    node: Some(NodeHandle {
+                        shared: h.shared.clone(),
+                        id,
+                    }),
+                    target: tv.into(),
+                });
+            }
+            if top_is_doc && ty != "load" {
+                let top_target = path.last().map(|p| p.target.clone()).unwrap_or_default();
+                path.push(PathItem {
+                    value: ctx.global_object().into(),
+                    key: WINDOW_KEY,
+                    node: None,
+                    target: top_target,
+                });
+            }
+        }
+        None => path.push(PathItem {
+            value: target.clone(),
+            key,
+            node: None,
+            target: target.clone(),
+        }),
+    }
+    let values: Vec<JsValue> = path.iter().map(|p| p.value.clone()).collect();
+    let arr = JsArray::from_iter(values, ctx);
+    set_hidden(event, "path", arr, ctx);
+    let bubbles = flag(event, "bubbles", ctx);
+
+    // Capture pass (target last), then target + bubble pass.
+    for item in path.iter().rev() {
+        let at_target = item.value == item.target;
+        invoke(item, &ty, event, true, if at_target { 2 } else { 1 }, ctx);
+    }
+    for item in &path {
+        let at_target = item.value == item.target;
+        if at_target || bubbles {
+            invoke(item, &ty, event, false, if at_target { 2 } else { 3 }, ctx);
         }
     }
 
-    Ok(JsValue::from(!flag(&event, PREVENTED_KEY, ctx)))
+    set_hidden(event, "phase", 0, ctx);
+    set_hidden(event, "current", JsValue::null(), ctx);
+    set_hidden(event, "dispatch", false, ctx);
+    set_hidden(event, "stop", false, ctx);
+    set_hidden(event, "imm", false, ctx);
+    // The target left by the last invoke (DOM §2.9 step 5.13), cleared when
+    // it lies in a shadow tree (clearTargets).
+    let last = path.iter().rev().find(|p| bubbles || p.value == p.target);
+    let mut fin = last.map(|p| p.target.clone()).unwrap_or_default();
+    if let Some(n) = fin
+        .as_object()
+        .and_then(|o| o.downcast_ref::<NodeHandle>().map(|h| (*h).clone()))
+    {
+        let doc = n.shared.borrow();
+        if matches!(doc.kind(tree_root(&doc, n.id)), NodeKind::ShadowRoot(_)) {
+            fin = JsValue::null();
+        }
+    }
+    set_hidden(event, "target", fin, ctx);
+    !flag(event, "canceled", ctx)
 }
 
-/// Fire `(target, type)` listeners + the inline `on<type>` handler on a SNAPSHOT
-/// of the listener list (safe under remove-during-dispatch). `current` is the
-/// `this`/`currentTarget` for this node. Throws are caught (non-fatal).
+/// Run the listeners of one path entry for one phase; the bubble / target
+/// pass also runs the inline `on<type>` attribute or property handler.
+fn invoke(
+    item: &PathItem,
+    ty: &str,
+    event: &JsObject,
+    capture: bool,
+    phase: i32,
+    ctx: &mut Context,
+) {
+    if flag(event, "stop", ctx) {
+        return;
+    }
+    set_hidden(event, "target", item.target.clone(), ctx);
+    set_hidden(event, "phase", phase, ctx);
+    set_hidden(event, "current", item.value.clone(), ctx);
+    run_listeners(item.key, ty, event, &item.value, Some(capture), ctx);
+    if capture || flag(event, "imm", ctx) {
+        return;
+    }
+    let ran_attr = match &item.node {
+        Some(h) => run_inline_handler(h, ty, event, &item.value, ctx),
+        None => false,
+    };
+    if !ran_attr {
+        run_property_handler(ty, event, &item.value, ctx);
+    }
+}
+
+/// Call the listeners registered under `(index, ty)` on a snapshot of the
+/// list; `capture: None` runs both kinds (lifecycle events fired directly).
+fn run_listeners(
+    index: u32,
+    ty: &str,
+    event: &JsObject,
+    current: &JsValue,
+    capture: Option<bool>,
+    ctx: &mut Context,
+) {
+    let listeners: Vec<Listener> = match ctx.realm().host_defined().get::<DomState>() {
+        Some(state) => state
+            .listeners
+            .borrow()
+            .get(&(index, ty.to_string()))
+            .cloned()
+            .unwrap_or_default(),
+        None => Vec::new(),
+    };
+    for l in listeners {
+        if l.removed.get() || capture.is_some_and(|c| c != l.capture) {
+            continue;
+        }
+        if l.once {
+            remove_listener(index, ty, &l.cb, l.capture, ctx);
+        }
+        if l.passive {
+            set_hidden(event, "passive", true, ctx);
+        }
+        let result = if l.cb.is_callable() {
+            l.cb.call(current, &[event.clone().into()], ctx)
+        } else {
+            match l.cb.get(js_string!("handleEvent"), ctx) {
+                Ok(f) => match f.as_callable() {
+                    Some(f) => f.call(&l.cb.clone().into(), &[event.clone().into()], ctx),
+                    None => Err(super::type_err("listener has no handleEvent method")),
+                },
+                Err(e) => Err(e),
+            }
+        };
+        if l.passive {
+            set_hidden(event, "passive", false, ctx);
+        }
+        if let Err(e) = result {
+            record_throw(&e, ctx);
+        }
+        if flag(event, "imm", ctx) {
+            break;
+        }
+    }
+}
+
+/// `target.on<type> = fn` (an expando on a node wrapper, or a window global).
+fn run_property_handler(ty: &str, event: &JsObject, current: &JsValue, ctx: &mut Context) {
+    let handler = current
+        .as_object()
+        .and_then(|o| o.get(JsString::from(format!("on{ty}")), ctx).ok())
+        .and_then(|f| f.as_object())
+        .filter(JsObject::is_callable);
+    if let Some(f) = handler {
+        match f.call(current, &[event.clone().into()], ctx) {
+            Ok(v) if v.as_boolean() == Some(false) => set_hidden(event, "canceled", true, ctx),
+            Ok(_) => {}
+            Err(e) => record_throw(&e, ctx),
+        }
+    }
+}
+
+/// Fire `(target, type)` listeners + the inline `on<type>` attribute handler
+/// at one node only (no path). `current` is `this` / `currentTarget`.
 pub(crate) fn fire_at(
     h: &NodeHandle,
     ty: &str,
@@ -244,8 +563,8 @@ pub(crate) fn fire_at(
     run_inline_handler(h, ty, event, current, ctx);
 }
 
-/// Fire listeners registered under an explicit registry index (used for `window`
-/// lifecycle events, which have no `NodeHandle`).
+/// Fire listeners registered under an explicit registry index (lifecycle
+/// events without a path), at-target phase.
 pub(crate) fn fire_for_index(
     index: u32,
     ty: &str,
@@ -253,45 +572,21 @@ pub(crate) fn fire_for_index(
     current: &JsValue,
     ctx: &mut Context,
 ) {
-    let listeners: Vec<JsObject> = match ctx.realm().host_defined().get::<DomState>() {
-        Some(state) => state
-            .listeners
-            .borrow()
-            .get(&(index, ty.to_string()))
-            .cloned()
-            .unwrap_or_default(),
-        None => Vec::new(),
-    };
-    let _ = event.set(js_string!("currentTarget"), current.clone(), false, ctx);
-    for cb in listeners {
-        if let Err(e) = cb.call(current, &[event.clone().into()], ctx) {
-            record_throw(&e, ctx);
-        }
-    }
+    set_hidden(event, "current", current.clone(), ctx);
+    set_hidden(event, "phase", 2, ctx);
+    run_listeners(index, ty, event, current, None, ctx);
 }
 
 /// E85-M3: fire a non-bubbling event at the window (`popstate`, `hashchange`):
-/// `window.addEventListener` listeners, then the `window.on<type>` property.
-/// `props` become data properties of the event.
+/// listeners, then the `window.on<type>` property. `props` become data
+/// properties of the event.
 pub(crate) fn fire_at_window(ty: &str, props: &[(&str, JsValue)], ctx: &mut Context) {
     let win = JsValue::from(ctx.global_object());
     let ev = build_event(ty, false, ctx);
-    let _ = ev.set(js_string!("target"), win.clone(), false, ctx);
     for (k, v) in props {
         let _ = ev.set(JsString::from(*k), v.clone(), false, ctx);
     }
-    fire_for_index(WINDOW_KEY, ty, &ev, &win, ctx);
-    let handler = ctx
-        .global_object()
-        .get(JsString::from(format!("on{ty}")), ctx)
-        .ok()
-        .and_then(|f| f.as_object())
-        .filter(JsObject::is_callable);
-    if let Some(f) = handler {
-        if let Err(e) = f.call(&win, &[ev.into()], ctx) {
-            record_throw(&e, ctx);
-        }
-    }
+    dispatch(&win, WINDOW_KEY, None, &ev, ctx);
 }
 
 /// Remember a caught listener / inline-handler throw for the host dispatch.
@@ -301,13 +596,14 @@ fn record_throw(e: &boa_engine::JsError, ctx: &mut Context) {
     }
 }
 
-/// E78-M1: fire a bubbling event of type `ty` at node `target` from the host,
-/// through the very path `el.dispatchEvent(new Event(ty))` takes. Returns
-/// `(defaultPrevented, messages of the throws it caught)`. `init` entries become
-/// data properties of the event (E79-M3: `key`, `data`, …; E82-M2: numbers);
-/// `init.no_bubble` keeps it on the target.
+/// E78-M1: fire a trusted event of type `ty` at node `target` from the host,
+/// through the very path `el.dispatchEvent(…)` takes. Returns
+/// `(defaultPrevented, messages of the throws it caught)`. `init` entries
+/// initialise the event (E107-M4: a `MouseEvent` / `KeyboardEvent` / … by
+/// type); ones its interface lacks become data properties (E79-M3 `key`,
+/// `data`, …; E82-M2 numbers); `init.no_bubble` keeps it on the target.
 pub(crate) fn dispatch_from_host(
-    target: starfish_dom::NodeId,
+    target: NodeId,
     ty: &str,
     init: crate::EventInit<'_>,
     ctx: &mut Context,
@@ -317,32 +613,58 @@ pub(crate) fn dispatch_from_host(
         None => Vec::new(),
     };
     take(ctx); // drop throws left over from load / an earlier dispatch
-    let prevented = match wrap_node(target, ctx) {
-        Ok(node) => {
-            let ev = build_event(ty, !init.no_bubble, ctx);
-            for (k, v) in init.strings {
-                let _ = ev.set(JsString::from(*k), JsString::from(*v), false, ctx);
-            }
-            for (k, v) in init.numbers {
-                let _ = ev.set(JsString::from(*k), *v, false, ctx);
-            }
-            let kept = dispatch_event(&node.into(), &[ev.into()], ctx);
-            matches!(kept, Ok(v) if !v.to_boolean())
-        }
-        Err(_) => false,
+    let Ok(node) = wrap_node(target, ctx) else {
+        return (false, take(ctx));
     };
-    (prevented, take(ctx))
+    let Ok(shared) = super::doc_state_shared(ctx) else {
+        return (false, take(ctx));
+    };
+    let mut props: Vec<(JsString, JsValue)> = Vec::new();
+    for (k, v) in init.strings {
+        props.push((JsString::from(*k), JsString::from(*v).into()));
+    }
+    for (k, v) in init.numbers {
+        props.push((JsString::from(*k), (*v).into()));
+    }
+    let dict = ObjectInitializer::new(ctx)
+        .property(js_string!("bubbles"), !init.no_bubble, Attribute::all())
+        .property(js_string!("cancelable"), true, Attribute::all())
+        .property(js_string!("composed"), true, Attribute::all())
+        .build();
+    for (k, v) in &props {
+        let _ = dict.set(k.clone(), v.clone(), false, ctx);
+    }
+    let ev = construct(host_interface(ty), ty, dict, ctx);
+    set_hidden(&ev, "trusted", true, ctx);
+    // Fields the interface lacks or derives differently (`pageX` on a
+    // scrolled page) become own data properties.
+    for (k, v) in props {
+        if ev.get(k.clone(), ctx).ok().as_ref() != Some(&v) {
+            let _ = ev.define_property_or_throw(
+                k,
+                boa_engine::property::PropertyDescriptor::builder()
+                    .value(v)
+                    .writable(true)
+                    .enumerable(true)
+                    .configurable(true),
+                ctx,
+            );
+        }
+    }
+    let handle = NodeHandle { shared, id: target };
+    let kept = dispatch(&node.into(), target.index(), Some(handle), &ev, ctx);
+    (!kept, take(ctx))
 }
 
 /// Compile + run an element's `on<type>` attribute as `function(event){ … }`.
-/// Compile error / throw → caught, non-fatal.
+/// Compile error / throw → caught, non-fatal. Returns whether one existed.
 pub(crate) fn run_inline_handler(
     h: &NodeHandle,
     ty: &str,
     event: &JsObject,
     current: &JsValue,
     ctx: &mut Context,
-) {
+) -> bool {
     let attr = format!("on{ty}");
     let body = h
         .shared
@@ -350,17 +672,17 @@ pub(crate) fn run_inline_handler(
         .get_attribute(h.id, &attr)
         .map(str::to_string);
     let Some(body) = body.filter(|b| !b.trim().is_empty()) else {
-        return;
+        return false;
     };
     let src = format!("(function(event){{ {body}\n}})");
     match ctx.eval(Source::from_bytes(src.as_bytes())) {
         Ok(f) => {
             if let Some(f) = f.as_object().filter(boa_engine::JsObject::is_callable) {
-                let _ = event.set(js_string!("currentTarget"), current.clone(), false, ctx);
+                set_hidden(event, "current", current.clone(), ctx);
                 match f.call(current, &[event.clone().into()], ctx) {
                     // E78-M1: `return false` from an inline handler cancels.
                     Ok(v) if v.as_boolean() == Some(false) => {
-                        let _ = event.set(js_string!(PREVENTED_KEY), true, false, ctx);
+                        set_hidden(event, "canceled", true, ctx);
                     }
                     Ok(_) => {}
                     Err(e) => record_throw(&e, ctx),
@@ -369,4 +691,5 @@ pub(crate) fn run_inline_handler(
         }
         Err(e) => record_throw(&e, ctx),
     }
+    true
 }

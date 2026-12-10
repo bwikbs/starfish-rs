@@ -1,0 +1,1511 @@
+//! E107-M4: IDL members that live on one interface's prototype (installed by
+//! `interfaces::install` after the shim built the prototypes): `CharacterData`
+//! data methods, `Text.splitText`, `DocumentType` fields, `Element` namespace
+//! members (`*AttributeNS`, `localName`, `getElementsByTagNameNS`),
+//! `Document.createComment` / `createElementNS` / `importNode` / `adoptNode`,
+//! `Node.getRootNode` / `isEqualNode` / `isSameNode` / `normalize`, and the
+//! `HTMLElement` members `hidden`, `tabIndex`, `click()`, `innerText`, `title`,
+//! `lang`, `dir`, `accessKey`.
+
+use boa_engine::object::FunctionObjectBuilder;
+use boa_engine::property::PropertyDescriptor;
+use boa_engine::{js_string, Context, JsObject, JsResult, JsString, JsValue, NativeFunction};
+use starfish_dom::{Document, NodeId, NodeKind};
+
+use super::interfaces::{
+    dom_err, element_ns, proto, split_qname, SVG_NS, XHTML_NS, XMLNS_NS, XML_NS,
+};
+use super::node::{arg_str, nodes_to_array};
+use super::{wrap_node, DomState, NativeFn, NodeHandle};
+
+type Accessor = (&'static str, NativeFn, Option<NativeFn>);
+
+fn define(
+    ctx: &mut Context,
+    iface: &str,
+    methods: &[(&str, usize, NativeFn)],
+    accessors: &[Accessor],
+) -> JsResult<()> {
+    let Some(p) = proto(ctx, iface) else {
+        return Ok(());
+    };
+    let realm = ctx.realm().clone();
+    for &(name, len, f) in methods {
+        let func = FunctionObjectBuilder::new(&realm, NativeFunction::from_fn_ptr(f))
+            .name(JsString::from(name))
+            .length(len)
+            .build();
+        p.define_property_or_throw(
+            JsString::from(name),
+            PropertyDescriptor::builder()
+                .value(func)
+                .writable(true)
+                .enumerable(true)
+                .configurable(true),
+            ctx,
+        )?;
+    }
+    for &(name, get, set) in accessors {
+        let mut d = PropertyDescriptor::builder()
+            .get(FunctionObjectBuilder::new(&realm, NativeFunction::from_fn_ptr(get)).build())
+            .enumerable(true)
+            .configurable(true);
+        if let Some(set) = set {
+            d = d.set(FunctionObjectBuilder::new(&realm, NativeFunction::from_fn_ptr(set)).build());
+        }
+        p.define_property_or_throw(JsString::from(name), d, ctx)?;
+    }
+    Ok(())
+}
+
+pub(crate) fn install(ctx: &mut Context) -> JsResult<()> {
+    define(
+        ctx,
+        "CharacterData",
+        &[
+            ("substringData", 2, substring_data),
+            ("appendData", 1, append_data),
+            ("insertData", 2, insert_data),
+            ("deleteData", 2, delete_data),
+            ("replaceData", 3, replace_data),
+        ],
+        &[
+            ("data", get_data, Some(set_data)),
+            ("length", get_length, None),
+        ],
+    )?;
+    define(
+        ctx,
+        "Text",
+        &[("splitText", 1, split_text)],
+        &[("wholeText", get_whole_text, None)],
+    )?;
+    define(
+        ctx,
+        "DocumentType",
+        &[],
+        &[
+            ("name", get_doctype_name, None),
+            ("publicId", get_doctype_public, None),
+            ("systemId", get_doctype_system, None),
+        ],
+    )?;
+    define(
+        ctx,
+        "Element",
+        &[
+            ("getAttributeNS", 2, get_attribute_ns),
+            ("setAttributeNS", 3, set_attribute_ns),
+            ("removeAttributeNS", 2, remove_attribute_ns),
+            ("hasAttributeNS", 2, has_attribute_ns),
+            ("hasAttributes", 0, has_attributes),
+            ("getElementsByTagNameNS", 2, get_elements_by_tag_name_ns),
+        ],
+        &[
+            ("namespaceURI", get_namespace_uri, None),
+            ("prefix", get_prefix, None),
+            ("localName", get_local_name, None),
+        ],
+    )?;
+    define(
+        ctx,
+        "Document",
+        &[
+            ("createComment", 1, create_comment),
+            ("createElementNS", 2, create_element_ns),
+            ("getElementsByTagNameNS", 2, get_elements_by_tag_name_ns),
+            ("importNode", 1, import_node),
+            ("adoptNode", 1, adopt_node),
+        ],
+        &[],
+    )?;
+    define(
+        ctx,
+        "Node",
+        &[
+            ("getRootNode", 0, get_root_node),
+            ("isEqualNode", 1, is_equal_node),
+            ("isSameNode", 1, is_same_node),
+            ("normalize", 0, normalize),
+            ("hasChildNodes", 0, has_child_nodes),
+        ],
+        &[("baseURI", get_base_uri, None)],
+    )?;
+    for iface in ["HTMLElement", "SVGElement"] {
+        define(
+            ctx,
+            iface,
+            &[],
+            &[("tabIndex", get_tab_index, Some(set_tab_index))],
+        )?;
+    }
+    for iface in ["HTMLAnchorElement", "HTMLAreaElement"] {
+        define(
+            ctx,
+            iface,
+            &[("toString", 0, link_to_string)],
+            &[
+                ("protocol", get_protocol, Some(set_protocol)),
+                ("host", get_host, Some(set_host)),
+                ("hostname", get_hostname, Some(set_hostname)),
+                ("port", get_port, Some(set_port)),
+                ("pathname", get_pathname, Some(set_pathname)),
+                ("search", get_search, Some(set_search)),
+                ("hash", get_hash, Some(set_hash)),
+                ("username", get_username, Some(set_username)),
+                ("password", get_password, Some(set_password)),
+                ("origin", get_origin, None),
+            ],
+        )?;
+    }
+    define(
+        ctx,
+        "HTMLAnchorElement",
+        &[],
+        &[("text", get_text_content, Some(set_text_content))],
+    )?;
+    define(
+        ctx,
+        "HTMLOptionElement",
+        &[],
+        &[
+            ("text", get_option_text, Some(set_text_content)),
+            ("label", get_option_label, Some(set_option_label)),
+            ("value", get_option_value, Some(set_option_value)),
+            ("index", get_option_index, None),
+            (
+                "defaultSelected",
+                get_default_selected,
+                Some(set_default_selected),
+            ),
+        ],
+    )?;
+    define(
+        ctx,
+        "HTMLElement",
+        &[("click", 0, click)],
+        &[
+            ("hidden", get_hidden, Some(set_hidden)),
+            ("innerText", get_inner_text, Some(set_inner_text)),
+            ("title", get_title, Some(set_title)),
+            ("lang", get_lang, Some(set_lang)),
+            ("dir", get_dir, Some(set_dir)),
+            ("accessKey", get_access_key, Some(set_access_key)),
+        ],
+    )
+}
+
+// --- helpers ---
+
+fn need(args: &[JsValue], n: usize, what: &str) -> JsResult<()> {
+    if args.len() < n {
+        return Err(super::type_err(&format!(
+            "Failed to execute '{what}': {n} argument(s) required"
+        )));
+    }
+    Ok(())
+}
+
+/// A `DOMString?` namespace argument: `null` / `undefined` / `""` → `""`.
+fn ns_arg(args: &[JsValue], i: usize, ctx: &mut Context) -> JsResult<String> {
+    match args.get(i) {
+        Some(v) if !v.is_null_or_undefined() => Ok(v.to_string(ctx)?.to_std_string_escaped()),
+        _ => Ok(String::new()),
+    }
+}
+
+fn with_state<R>(ctx: &Context, f: impl FnOnce(&DomState) -> R) -> Option<R> {
+    let host = ctx.realm().host_defined();
+    host.get::<DomState>().map(f)
+}
+
+fn str_val(s: &str) -> JsValue {
+    JsString::from(s).into()
+}
+
+fn opt_str(s: Option<&str>) -> JsValue {
+    s.map(str_val).unwrap_or_else(JsValue::null)
+}
+
+// --- CharacterData (offsets are UTF-16 code units) ---
+
+fn char_data(h: &NodeHandle) -> Option<String> {
+    match h.shared.borrow().kind(h.id) {
+        NodeKind::Text(t) | NodeKind::Comment(t) => Some(t.clone()),
+        _ => None,
+    }
+}
+
+/// Replace the data of a text / comment node and queue a mutation record.
+pub(crate) fn write_data(ctx: &mut Context, h: &NodeHandle, data: &str) {
+    h.shared.borrow_mut().set_character_data(h.id, data);
+    super::observer::record_character_data(ctx, h.id);
+}
+
+fn units(s: &str) -> Vec<u16> {
+    s.encode_utf16().collect()
+}
+
+fn units_arg(args: &[JsValue], i: usize, ctx: &mut Context) -> JsResult<Vec<u16>> {
+    match args.get(i) {
+        Some(v) => Ok(v.to_string(ctx)?.to_vec()),
+        None => Ok(Vec::new()),
+    }
+}
+
+/// `replaceData(offset, count, data)`, the primitive of the data methods.
+fn replace(
+    h: &NodeHandle,
+    offset: u32,
+    count: u32,
+    data: &[u16],
+    ctx: &mut Context,
+) -> JsResult<()> {
+    let mut cur = units(&char_data(h).unwrap_or_default());
+    let offset = offset as usize;
+    if offset > cur.len() {
+        return Err(dom_err(
+            ctx,
+            "IndexSizeError",
+            "The offset is greater than the length.",
+        ));
+    }
+    let end = offset + (count as usize).min(cur.len() - offset);
+    cur.splice(offset..end, data.iter().copied());
+    write_data(ctx, h, &String::from_utf16_lossy(&cur));
+    Ok(())
+}
+
+fn get_data(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    Ok(str_val(&char_data(&h).unwrap_or_default()))
+}
+
+fn set_data(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    // `[LegacyNullToEmptyString]`
+    let s = match args.first() {
+        Some(v) if v.is_null() => String::new(),
+        _ => arg_str(args, 0, ctx)?,
+    };
+    write_data(ctx, &h, &s);
+    Ok(JsValue::undefined())
+}
+
+fn get_length(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    Ok(JsValue::from(
+        units(&char_data(&h).unwrap_or_default()).len() as u32,
+    ))
+}
+
+fn substring_data(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    need(args, 2, "substringData")?;
+    let h = NodeHandle::from_this(this)?;
+    let (offset, count) = (args[0].to_u32(ctx)? as usize, args[1].to_u32(ctx)? as usize);
+    let cur = units(&char_data(&h).unwrap_or_default());
+    if offset > cur.len() {
+        return Err(dom_err(
+            ctx,
+            "IndexSizeError",
+            "The offset is greater than the length.",
+        ));
+    }
+    let end = offset + count.min(cur.len() - offset);
+    Ok(JsString::from(&cur[offset..end]).into())
+}
+
+fn append_data(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    need(args, 1, "appendData")?;
+    let h = NodeHandle::from_this(this)?;
+    let data = units_arg(args, 0, ctx)?;
+    let len = units(&char_data(&h).unwrap_or_default()).len() as u32;
+    replace(&h, len, 0, &data, ctx)?;
+    Ok(JsValue::undefined())
+}
+
+fn insert_data(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    need(args, 2, "insertData")?;
+    let h = NodeHandle::from_this(this)?;
+    let offset = args[0].to_u32(ctx)?;
+    let data = units_arg(args, 1, ctx)?;
+    replace(&h, offset, 0, &data, ctx)?;
+    Ok(JsValue::undefined())
+}
+
+fn delete_data(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    need(args, 2, "deleteData")?;
+    let h = NodeHandle::from_this(this)?;
+    let (offset, count) = (args[0].to_u32(ctx)?, args[1].to_u32(ctx)?);
+    replace(&h, offset, count, &[], ctx)?;
+    Ok(JsValue::undefined())
+}
+
+fn replace_data(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    need(args, 3, "replaceData")?;
+    let h = NodeHandle::from_this(this)?;
+    let (offset, count) = (args[0].to_u32(ctx)?, args[1].to_u32(ctx)?);
+    let data = units_arg(args, 2, ctx)?;
+    replace(&h, offset, count, &data, ctx)?;
+    Ok(JsValue::undefined())
+}
+
+/// `text.splitText(offset)`: the tail moves to a new Text node inserted after.
+fn split_text(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    need(args, 1, "splitText")?;
+    let h = NodeHandle::from_this(this)?;
+    let offset = args[0].to_u32(ctx)? as usize;
+    let cur = units(&char_data(&h).unwrap_or_default());
+    if offset > cur.len() {
+        return Err(dom_err(
+            ctx,
+            "IndexSizeError",
+            "The offset is greater than the length.",
+        ));
+    }
+    let tail = String::from_utf16_lossy(&cur[offset..]);
+    let (new, parent) = {
+        let mut doc = h.shared.borrow_mut();
+        let new = doc.create_text(&tail);
+        let parent = doc.parent(h.id);
+        if let Some(p) = parent {
+            let next = doc.next_sibling(h.id);
+            let _ = doc.insert_before(p, new, next);
+        }
+        (new, parent)
+    };
+    if let Some(p) = parent {
+        super::observer::record_childlist(ctx, p, vec![new], Vec::new());
+    }
+    write_data(ctx, &h, &String::from_utf16_lossy(&cur[..offset]));
+    Ok(wrap_node(new, ctx)?.into())
+}
+
+/// The data of the contiguous Text siblings around this one, in order.
+fn get_whole_text(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let doc = h.shared.borrow();
+    let is_text = |n: NodeId| matches!(doc.kind(n), NodeKind::Text(_));
+    let mut first = h.id;
+    while let Some(p) = doc.prev_sibling(first).filter(|&p| is_text(p)) {
+        first = p;
+    }
+    let mut out = String::new();
+    let mut cur = Some(first);
+    while let Some(n) = cur.filter(|&n| is_text(n)) {
+        if let NodeKind::Text(t) = doc.kind(n) {
+            out.push_str(t);
+        }
+        cur = doc.next_sibling(n);
+    }
+    Ok(str_val(&out))
+}
+
+// --- DocumentType ---
+
+fn doctype_field(this: &JsValue, f: fn(&starfish_dom::Doctype) -> &str) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let doc = h.shared.borrow();
+    Ok(match doc.kind(h.id) {
+        NodeKind::Doctype(d) => str_val(f(d)),
+        _ => JsValue::undefined(),
+    })
+}
+
+fn get_doctype_name(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    doctype_field(this, |d| &d.name)
+}
+
+fn get_doctype_public(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    doctype_field(this, |d| &d.public_id)
+}
+
+fn get_doctype_system(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    doctype_field(this, |d| &d.system_id)
+}
+
+// --- Element namespaces ---
+
+/// `(namespace, prefix, localName)` of element `id`.
+pub(crate) fn element_names(ctx: &Context, h: &NodeHandle) -> (String, Option<String>, String) {
+    let doc = h.shared.borrow();
+    let name = doc.tag_name(h.id).unwrap_or_default().to_string();
+    with_state(ctx, |state| {
+        let ns = element_ns(state, &doc, h.id);
+        let namespaced = state.element_ns.borrow().contains_key(&h.id.index());
+        let (p, l) = split_qname(&name, namespaced);
+        (ns, p.map(str::to_string), l.to_string())
+    })
+    .unwrap_or((XHTML_NS.to_string(), None, name.clone()))
+}
+
+fn get_namespace_uri(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let (ns, _, _) = element_names(ctx, &h);
+    Ok(if ns.is_empty() {
+        JsValue::null()
+    } else {
+        str_val(&ns)
+    })
+}
+
+fn get_prefix(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let (_, p, _) = element_names(ctx, &h);
+    Ok(opt_str(p.as_deref()))
+}
+
+fn get_local_name(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let (_, _, l) = element_names(ctx, &h);
+    Ok(str_val(&l))
+}
+
+/// The attribute names of `id` with their namespace (`""` = null).
+pub(crate) fn attrs_with_ns(ctx: &Context, h: &NodeHandle) -> Vec<(String, String, String)> {
+    let doc = h.shared.borrow();
+    let names = doc.attribute_names(h.id);
+    with_state(ctx, |state| {
+        let table = state.attr_ns.borrow();
+        names
+            .iter()
+            .map(|n| {
+                let ns = table
+                    .get(&(h.id.index(), n.clone()))
+                    .cloned()
+                    .unwrap_or_default();
+                let v = doc.get_attribute(h.id, n).unwrap_or_default().to_string();
+                (n.clone(), ns, v)
+            })
+            .collect()
+    })
+    .unwrap_or_default()
+}
+
+/// The qualified name of the attribute `(ns, local)` on `h`, if present.
+fn find_attr_ns(ctx: &Context, h: &NodeHandle, ns: &str, local: &str) -> Option<String> {
+    attrs_with_ns(ctx, h)
+        .into_iter()
+        .find(|(n, a_ns, _)| a_ns == ns && split_qname(n, !a_ns.is_empty()).1 == local)
+        .map(|(n, _, _)| n)
+}
+
+fn get_attribute_ns(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let ns = ns_arg(args, 0, ctx)?;
+    let local = arg_str(args, 1, ctx)?;
+    let name = find_attr_ns(ctx, &h, &ns, &local);
+    let doc = h.shared.borrow();
+    Ok(opt_str(name.and_then(|n| doc.get_attribute(h.id, &n))))
+}
+
+fn has_attribute_ns(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let ns = ns_arg(args, 0, ctx)?;
+    let local = arg_str(args, 1, ctx)?;
+    Ok(find_attr_ns(ctx, &h, &ns, &local).is_some().into())
+}
+
+fn has_attributes(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let any = !h.shared.borrow().attribute_names(h.id).is_empty();
+    Ok(any.into())
+}
+
+/// XML `Name` production (approximate: Unicode letters / digits for the
+/// non-ASCII ranges).
+pub(crate) fn is_xml_name(s: &str) -> bool {
+    let mut chars = s.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    let start = |c: char| {
+        c == ':' || c == '_' || c.is_ascii_alphabetic() || (c as u32 >= 0xC0 && c.is_alphanumeric())
+    };
+    start(first)
+        && chars.all(|c| {
+            start(c)
+                || c.is_ascii_digit()
+                || c == '-'
+                || c == '.'
+                || c == '\u{B7}'
+                || (c as u32 >= 0x300 && !c.is_whitespace())
+        })
+}
+
+/// DOM "validate and extract": `(prefix, localName)` or the exception name.
+fn validate_and_extract<'a>(
+    ns: &str,
+    qname: &'a str,
+) -> Result<(Option<&'a str>, &'a str), &'static str> {
+    if !is_xml_name(qname)
+        || qname.starts_with(':')
+        || qname.ends_with(':')
+        || qname.matches(':').count() > 1
+    {
+        return Err("InvalidCharacterError");
+    }
+    let (prefix, local) = split_qname(qname, true);
+    if prefix.is_some() && ns.is_empty()
+        || prefix == Some("xml") && ns != XML_NS
+        || (qname == "xmlns" || prefix == Some("xmlns")) != (ns == XMLNS_NS)
+    {
+        return Err("NamespaceError");
+    }
+    Ok((prefix, local))
+}
+
+fn set_attribute_ns(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    need(args, 3, "setAttributeNS")?;
+    let h = NodeHandle::from_this(this)?;
+    let ns = ns_arg(args, 0, ctx)?;
+    let qname = arg_str(args, 1, ctx)?;
+    let value = arg_str(args, 2, ctx)?;
+    let (_, local) = validate_and_extract(&ns, &qname)
+        .map_err(|e| dom_err(ctx, e, "Invalid qualified name."))?;
+    let name = find_attr_ns(ctx, &h, &ns, local).unwrap_or_else(|| qname.clone());
+    let old = h
+        .shared
+        .borrow()
+        .get_attribute(h.id, &name)
+        .map(str::to_owned);
+    h.shared.borrow_mut().set_attribute_raw(h.id, &name, &value);
+    if !ns.is_empty() {
+        with_state(ctx, |s| {
+            s.attr_ns
+                .borrow_mut()
+                .insert((h.id.index(), name.clone()), ns)
+        });
+    }
+    super::observer::record_attribute(ctx, h.id, &name);
+    super::custom_elements::react_attribute_changed(ctx, h.id, &name, old, Some(value));
+    Ok(JsValue::undefined())
+}
+
+fn remove_attribute_ns(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let ns = ns_arg(args, 0, ctx)?;
+    let local = arg_str(args, 1, ctx)?;
+    if let Some(name) = find_attr_ns(ctx, &h, &ns, &local) {
+        let old = h
+            .shared
+            .borrow()
+            .get_attribute(h.id, &name)
+            .map(str::to_owned);
+        h.shared.borrow_mut().remove_attribute_raw(h.id, &name);
+        with_state(ctx, |s| {
+            s.attr_ns.borrow_mut().remove(&(h.id.index(), name.clone()))
+        });
+        super::observer::record_attribute(ctx, h.id, &name);
+        super::custom_elements::react_attribute_changed(ctx, h.id, &name, old, None);
+    }
+    Ok(JsValue::undefined())
+}
+
+/// Descendant elements (document order) matching `(namespace, localName)`;
+/// `"*"` matches any.
+fn get_elements_by_tag_name_ns(
+    this: &JsValue,
+    args: &[JsValue],
+    ctx: &mut Context,
+) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let ns = ns_arg(args, 0, ctx)?;
+    let local = arg_str(args, 1, ctx)?;
+    let ids: Vec<NodeId> = {
+        let doc = h.shared.borrow();
+        let mut out = Vec::new();
+        let mut stack: Vec<NodeId> = doc.children(h.id).into_iter().rev().collect();
+        while let Some(n) = stack.pop() {
+            if doc.tag_name(n).is_some() {
+                let (e_ns, _, e_local) = element_names(
+                    ctx,
+                    &NodeHandle {
+                        shared: h.shared.clone(),
+                        id: n,
+                    },
+                );
+                if (ns == "*" || ns == e_ns) && (local == "*" || local == e_local) {
+                    out.push(n);
+                }
+            }
+            stack.extend(doc.children(n).into_iter().rev());
+        }
+        out
+    };
+    nodes_to_array(&ids, ctx)
+}
+
+// --- Document ---
+
+fn create_comment(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let data = arg_str(args, 0, ctx)?;
+    let id = h.shared.borrow_mut().create_comment(&data);
+    Ok(wrap_node(id, ctx)?.into())
+}
+
+/// Record the namespace of a script-created element.
+pub(crate) fn note_element_ns(ctx: &Context, id: NodeId, ns: &str) {
+    with_state(ctx, |s| {
+        s.element_ns.borrow_mut().insert(id.index(), ns.to_string())
+    });
+}
+
+fn create_element_ns(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    need(args, 2, "createElementNS")?;
+    let h = NodeHandle::from_this(this)?;
+    let ns = ns_arg(args, 0, ctx)?;
+    let qname = arg_str(args, 1, ctx)?;
+    validate_and_extract(&ns, &qname).map_err(|e| dom_err(ctx, e, "Invalid qualified name."))?;
+    let id = h.shared.borrow_mut().create_element_ns(&qname);
+    note_element_ns(ctx, id, &ns);
+    super::script::created(ctx, &h.shared.borrow(), id);
+    Ok(wrap_node(id, ctx)?.into())
+}
+
+/// `importNode(node, deep)`: a clone (one arena serves every document).
+fn import_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let node = super::node::arg_node(args, 0)?;
+    if matches!(
+        h.shared.borrow().kind(node.id),
+        NodeKind::Document | NodeKind::ShadowRoot(_)
+    ) {
+        return Err(dom_err(
+            ctx,
+            "NotSupportedError",
+            "Cannot import a document or shadow root.",
+        ));
+    }
+    let deep = args.get(1).is_some_and(JsValue::to_boolean);
+    let id = {
+        let mut doc = h.shared.borrow_mut();
+        // `template.content` is the template itself here, so a deep import of
+        // a template is taken as importing its content: a fragment of clones.
+        // shortcut: importNode(templateElement, true) loses the <template>
+        // wrapper; drop this once templates get a real content fragment.
+        if deep && doc.tag_name(node.id) == Some("template") {
+            let frag = doc.create_document_fragment();
+            for c in doc.children(node.id) {
+                let k = doc.clone_node_deep(c);
+                doc.append_child(frag, k);
+            }
+            frag
+        } else if deep {
+            doc.clone_node_deep(node.id)
+        } else {
+            doc.clone_node_shallow(node.id)
+        }
+    };
+    copy_ns(ctx, node.id, id);
+    Ok(wrap_node(id, ctx)?.into())
+}
+
+/// Carry a cloned element's recorded namespace to its clone (root only).
+pub(crate) fn copy_ns(ctx: &Context, from: NodeId, to: NodeId) {
+    with_state(ctx, |s| {
+        let ns = s.element_ns.borrow().get(&from.index()).cloned();
+        if let Some(ns) = ns {
+            s.element_ns.borrow_mut().insert(to.index(), ns);
+        }
+    });
+}
+
+/// `adoptNode(node)`: detach it (one arena serves every document).
+fn adopt_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let _ = NodeHandle::from_this(this)?;
+    let node = super::node::arg_node(args, 0)?;
+    if matches!(node.shared.borrow().kind(node.id), NodeKind::Document) {
+        return Err(dom_err(
+            ctx,
+            "NotSupportedError",
+            "Cannot adopt a document.",
+        ));
+    }
+    let parent = {
+        let mut doc = node.shared.borrow_mut();
+        let p = doc.parent(node.id);
+        if !matches!(doc.kind(node.id), NodeKind::ShadowRoot(_)) {
+            doc.detach(node.id);
+        }
+        p
+    };
+    if let Some(p) = parent {
+        super::observer::record_childlist(ctx, p, Vec::new(), vec![node.id]);
+    }
+    Ok(args[0].clone())
+}
+
+// --- Node ---
+
+/// `getRootNode({ composed })`: the tree root, past shadow roots if composed.
+fn get_root_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let composed = match args.first().and_then(JsValue::as_object) {
+        Some(o) => o.get(js_string!("composed"), ctx)?.to_boolean(),
+        None => false,
+    };
+    let root = {
+        let doc = h.shared.borrow();
+        let mut cur = h.id;
+        loop {
+            let shadow = matches!(doc.kind(cur), NodeKind::ShadowRoot(_));
+            match doc.parent(cur) {
+                Some(p) if !shadow || composed => cur = p,
+                _ => break cur,
+            }
+        }
+    };
+    Ok(wrap_node(root, ctx)?.into())
+}
+
+fn is_same_node(this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let same = match (this.as_object(), args.first().and_then(JsValue::as_object)) {
+        (Some(a), Some(b)) => a == b,
+        _ => false,
+    };
+    Ok(same.into())
+}
+
+fn is_equal_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let a = NodeHandle::from_this(this)?;
+    let Some(b) = args
+        .first()
+        .and_then(JsValue::as_object)
+        .and_then(|o| o.downcast_ref::<NodeHandle>().map(|h| h.clone()))
+    else {
+        return Ok(false.into());
+    };
+    Ok(equal(ctx, &a, b.id).into())
+}
+
+fn equal(ctx: &Context, a: &NodeHandle, b: NodeId) -> bool {
+    let bh = NodeHandle {
+        shared: a.shared.clone(),
+        id: b,
+    };
+    let (ka, kb) = {
+        let doc = a.shared.borrow();
+        (doc.kind(a.id).clone(), doc.kind(b).clone())
+    };
+    let same = match (&ka, &kb) {
+        (NodeKind::Element(_), NodeKind::Element(_)) => {
+            let mut x = attrs_with_ns(ctx, a);
+            let mut y = attrs_with_ns(ctx, &bh);
+            x.sort();
+            y.sort();
+            element_names(ctx, a) == element_names(ctx, &bh) && x == y
+        }
+        (NodeKind::Text(x), NodeKind::Text(y)) | (NodeKind::Comment(x), NodeKind::Comment(y)) => {
+            x == y
+        }
+        (NodeKind::Doctype(x), NodeKind::Doctype(y)) => {
+            x.name == y.name && x.public_id == y.public_id && x.system_id == y.system_id
+        }
+        (NodeKind::Document, NodeKind::Document)
+        | (NodeKind::DocumentFragment, NodeKind::DocumentFragment)
+        | (NodeKind::ShadowRoot(_), NodeKind::ShadowRoot(_)) => true,
+        _ => false,
+    };
+    if !same {
+        return false;
+    }
+    let (ca, cb) = {
+        let doc = a.shared.borrow();
+        (doc.children(a.id), doc.children(b))
+    };
+    ca.len() == cb.len()
+        && ca.iter().zip(&cb).all(|(&x, &y)| {
+            equal(
+                ctx,
+                &NodeHandle {
+                    shared: a.shared.clone(),
+                    id: x,
+                },
+                y,
+            )
+        })
+}
+
+/// `normalize()`: drop empty Text nodes, merge runs of adjacent Text nodes.
+fn normalize(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let mut stack = vec![h.id];
+    while let Some(n) = stack.pop() {
+        let kids = h.shared.borrow().children(n);
+        let mut i = 0;
+        while i < kids.len() {
+            let k = kids[i];
+            let text = match h.shared.borrow().kind(k) {
+                NodeKind::Text(t) => Some(t.clone()),
+                _ => None,
+            };
+            let Some(mut data) = text else {
+                stack.push(k);
+                i += 1;
+                continue;
+            };
+            let mut removed = Vec::new();
+            let mut j = i + 1;
+            while j < kids.len() {
+                let next = match h.shared.borrow().kind(kids[j]) {
+                    NodeKind::Text(t) => Some(t.clone()),
+                    _ => None,
+                };
+                let Some(t) = next else { break };
+                data.push_str(&t);
+                removed.push(kids[j]);
+                j += 1;
+            }
+            if data.is_empty() {
+                removed.push(k);
+            } else if !removed.is_empty() {
+                write_data(
+                    ctx,
+                    &NodeHandle {
+                        shared: h.shared.clone(),
+                        id: k,
+                    },
+                    &data,
+                );
+            }
+            if !removed.is_empty() {
+                {
+                    let mut doc = h.shared.borrow_mut();
+                    for &r in &removed {
+                        doc.detach(r);
+                    }
+                }
+                super::observer::record_childlist(ctx, n, Vec::new(), removed);
+            }
+            i = j;
+        }
+    }
+    Ok(JsValue::undefined())
+}
+
+fn has_child_nodes(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let any = h.shared.borrow().first_child(h.id).is_some();
+    Ok(any.into())
+}
+
+fn get_base_uri(_this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let base = with_state(ctx, |s| s.document_base().to_string()).unwrap_or_default();
+    Ok(str_val(&base))
+}
+
+// --- HTMLElement ---
+
+fn attr_get(this: &JsValue, name: &str) -> JsResult<Option<String>> {
+    let h = NodeHandle::from_this(this)?;
+    let v = h
+        .shared
+        .borrow()
+        .get_attribute(h.id, name)
+        .map(str::to_string);
+    Ok(v)
+}
+
+fn attr_set(
+    this: &JsValue,
+    name: &str,
+    value: Option<&str>,
+    ctx: &mut Context,
+) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let old = h
+        .shared
+        .borrow()
+        .get_attribute(h.id, name)
+        .map(str::to_owned);
+    match value {
+        Some(v) => h.shared.borrow_mut().set_attribute(h.id, name, v),
+        None => {
+            h.shared.borrow_mut().remove_attribute(h.id, name);
+        }
+    }
+    super::observer::record_attribute(ctx, h.id, name);
+    super::custom_elements::react_attribute_changed(
+        ctx,
+        h.id,
+        name,
+        old,
+        value.map(str::to_string),
+    );
+    Ok(JsValue::undefined())
+}
+
+fn reflect_get(this: &JsValue, name: &str) -> JsResult<JsValue> {
+    Ok(str_val(&attr_get(this, name)?.unwrap_or_default()))
+}
+
+fn reflect_set(
+    this: &JsValue,
+    name: &str,
+    args: &[JsValue],
+    ctx: &mut Context,
+) -> JsResult<JsValue> {
+    let v = arg_str(args, 0, ctx)?;
+    attr_set(this, name, Some(&v), ctx)
+}
+
+fn get_title(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    reflect_get(this, "title")
+}
+fn set_title(this: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    reflect_set(this, "title", a, ctx)
+}
+fn get_lang(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    reflect_get(this, "lang")
+}
+fn set_lang(this: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    reflect_set(this, "lang", a, ctx)
+}
+fn get_access_key(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    reflect_get(this, "accesskey")
+}
+fn set_access_key(this: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    reflect_set(this, "accesskey", a, ctx)
+}
+
+/// `dir` is an enumerated attribute: `ltr` / `rtl` / `auto` (lowercased), else "".
+fn get_dir(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let v = attr_get(this, "dir")?
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    Ok(str_val(if matches!(v.as_str(), "ltr" | "rtl" | "auto") {
+        &v
+    } else {
+        ""
+    }))
+}
+fn set_dir(this: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    reflect_set(this, "dir", a, ctx)
+}
+
+fn get_hidden(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    Ok(attr_get(this, "hidden")?.is_some().into())
+}
+
+fn set_hidden(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let on = args.first().is_some_and(JsValue::to_boolean);
+    attr_set(this, "hidden", on.then_some(""), ctx)
+}
+
+/// HTML "rules for parsing integers".
+pub(crate) fn parse_html_int(s: &str) -> Option<i64> {
+    let s = s.trim_start_matches([' ', '\t', '\n', '\x0c', '\r']);
+    let (neg, digits) = match s.as_bytes().first() {
+        Some(b'-') => (true, &s[1..]),
+        Some(b'+') => (false, &s[1..]),
+        _ => (false, s),
+    };
+    let end = digits.bytes().take_while(u8::is_ascii_digit).count();
+    let n: i64 = digits[..end].parse().ok()?;
+    Some(if neg { -n } else { n })
+}
+
+/// `tabIndex`: the parsed `tabindex` attribute, else 0 for elements that are
+/// focusable by default (links, form controls, iframe, object, the first
+/// `<summary>` of a `<details>`), else -1.
+fn get_tab_index(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    if let Some(n) = attr_get(this, "tabindex")?
+        .as_deref()
+        .and_then(parse_html_int)
+    {
+        if let Ok(n) = i32::try_from(n) {
+            return Ok(n.into());
+        }
+    }
+    let (ns, _, local) = element_names(ctx, &h);
+    let doc = h.shared.borrow();
+    let focusable = match (ns.as_str(), local.as_str()) {
+        (XHTML_NS, "a" | "button" | "input" | "select" | "textarea" | "iframe" | "object") => true,
+        (SVG_NS, "a") => true,
+        (XHTML_NS, "summary") => doc.parent(h.id).is_some_and(|p| {
+            doc.tag_name(p) == Some("details")
+                && doc
+                    .children(p)
+                    .into_iter()
+                    .find(|&c| doc.tag_name(c) == Some("summary"))
+                    == Some(h.id)
+        }),
+        _ => false,
+    };
+    Ok(JsValue::from(if focusable { 0 } else { -1 }))
+}
+
+fn set_tab_index(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let n = args.first().cloned().unwrap_or_default().to_i32(ctx)?;
+    attr_set(this, "tabindex", Some(&n.to_string()), ctx)
+}
+
+/// `click()`: a synthetic (untrusted) bubbling `click` `MouseEvent`; a
+/// disabled form control ignores it.
+/// shortcut: no activation behaviour (checkbox toggle, link navigation),
+/// add it with the window shell's click defaults when a test needs it.
+fn click(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let disabled = {
+        let doc = h.shared.borrow();
+        matches!(
+            doc.tag_name(h.id),
+            Some("button" | "input" | "select" | "textarea")
+        ) && doc.get_attribute(h.id, "disabled").is_some()
+    };
+    if disabled {
+        return Ok(JsValue::undefined());
+    }
+    let Some(ctor) = super::interfaces::ctor(ctx, "MouseEvent") else {
+        return Ok(JsValue::undefined());
+    };
+    let init = boa_engine::object::ObjectInitializer::new(ctx)
+        .property(
+            js_string!("bubbles"),
+            true,
+            boa_engine::property::Attribute::all(),
+        )
+        .property(
+            js_string!("cancelable"),
+            true,
+            boa_engine::property::Attribute::all(),
+        )
+        .property(
+            js_string!("composed"),
+            true,
+            boa_engine::property::Attribute::all(),
+        )
+        .build();
+    let ev: JsObject = ctor.construct(&[js_string!("click").into(), init.into()], None, ctx)?;
+    super::event::dispatch(this, h.id.index(), Some(h), &ev, ctx);
+    Ok(JsValue::undefined())
+}
+
+/// `innerText` getter.
+/// shortcut: not layout-aware — rendered text approximated from the tree
+/// (`<br>` / block boundaries → line breaks, `script` / `style` / `[hidden]`
+/// skipped, white space collapsed outside `<pre>`), ask layout when a page
+/// depends on CSS `display` / `white-space`.
+fn get_inner_text(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let doc = h.shared.borrow();
+    let mut out = String::new();
+    inner_text(&doc, h.id, false, &mut out);
+    Ok(str_val(out.trim_matches(' ').trim_matches('\n')))
+}
+
+fn inner_text(doc: &Document, id: NodeId, pre: bool, out: &mut String) {
+    const BLOCK: &[&str] = &[
+        "address",
+        "article",
+        "aside",
+        "blockquote",
+        "dd",
+        "details",
+        "dialog",
+        "div",
+        "dl",
+        "dt",
+        "fieldset",
+        "figcaption",
+        "figure",
+        "footer",
+        "form",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "header",
+        "hr",
+        "li",
+        "main",
+        "nav",
+        "ol",
+        "p",
+        "pre",
+        "section",
+        "summary",
+        "table",
+        "tr",
+        "ul",
+    ];
+    for c in doc.children(id) {
+        match doc.kind(c) {
+            NodeKind::Text(t) if pre => out.push_str(t),
+            NodeKind::Text(t) => {
+                for ch in t.chars() {
+                    let ws = matches!(ch, ' ' | '\t' | '\n' | '\r' | '\x0c');
+                    if !ws {
+                        out.push(ch);
+                    } else if !out.is_empty() && !out.ends_with([' ', '\n']) {
+                        out.push(' ');
+                    }
+                }
+            }
+            NodeKind::Element(e) => {
+                let tag = e.name.as_str();
+                if matches!(tag, "script" | "style" | "template" | "head" | "noscript")
+                    || doc.get_attribute(c, "hidden").is_some()
+                {
+                    continue;
+                }
+                if tag == "br" {
+                    trim_space(out);
+                    out.push('\n');
+                    continue;
+                }
+                let block = BLOCK.contains(&tag);
+                if block && !out.is_empty() && !out.ends_with('\n') {
+                    trim_space(out);
+                    out.push('\n');
+                }
+                inner_text(doc, c, pre || tag == "pre", out);
+                if block && !out.ends_with('\n') {
+                    trim_space(out);
+                    out.push('\n');
+                }
+                if tag == "td" || tag == "th" {
+                    out.push('\t');
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+fn trim_space(out: &mut String) {
+    while out.ends_with(' ') {
+        out.pop();
+    }
+}
+
+/// `innerText` setter: the text with each line break as a `<br>`.
+fn set_inner_text(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let s = match args.first() {
+        Some(v) if v.is_null() => String::new(),
+        _ => arg_str(args, 0, ctx)?,
+    };
+    let (removed, added) = {
+        let mut doc = h.shared.borrow_mut();
+        let removed = doc.children(h.id);
+        for &c in &removed {
+            doc.detach(c);
+        }
+        let mut added = Vec::new();
+        for (i, line) in s.split('\n').enumerate() {
+            if i > 0 {
+                let br = doc.create_element("br");
+                doc.append_child(h.id, br);
+                added.push(br);
+            }
+            if !line.is_empty() {
+                let t = doc.create_text(line);
+                doc.append_child(h.id, t);
+                added.push(t);
+            }
+        }
+        (removed, added)
+    };
+    super::observer::record_childlist(ctx, h.id, added, removed);
+    Ok(JsValue::undefined())
+}
+
+// --- HTMLHyperlinkElementUtils (`<a>`, `<area>`) ---
+
+/// The element's resolved `href` as a URL (`None`: no / unparsable href).
+fn link_url(this: &JsValue, ctx: &mut Context) -> JsResult<Option<starfish_net::Url>> {
+    let o = this
+        .as_object()
+        .ok_or_else(|| super::type_err("not an element"))?;
+    let href = o
+        .get(js_string!("href"), ctx)?
+        .to_string(ctx)?
+        .to_std_string_escaped();
+    Ok(starfish_net::Url::parse(&href).ok())
+}
+
+fn link_get(
+    this: &JsValue,
+    ctx: &mut Context,
+    f: fn(&starfish_net::Url) -> String,
+) -> JsResult<JsValue> {
+    Ok(str_val(
+        &link_url(this, ctx)?.as_ref().map(f).unwrap_or_default(),
+    ))
+}
+
+/// Apply `f` to the URL and write it back to `href` (no-op without a URL).
+fn link_set(
+    this: &JsValue,
+    args: &[JsValue],
+    ctx: &mut Context,
+    f: fn(&mut starfish_net::Url, &str),
+) -> JsResult<JsValue> {
+    let v = arg_str(args, 0, ctx)?;
+    if let Some(mut url) = link_url(this, ctx)? {
+        f(&mut url, &v);
+        attr_set(this, "href", Some(url.as_str()), ctx)?;
+    }
+    Ok(JsValue::undefined())
+}
+
+fn link_to_string(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    if !matches!(h.shared.borrow().tag_name(h.id), Some("a" | "area")) {
+        return Err(super::type_err(
+            "toString: not an HTMLAnchorElement / HTMLAreaElement",
+        ));
+    }
+    let o = this
+        .as_object()
+        .ok_or_else(|| super::type_err("not an element"))?;
+    o.get(js_string!("href"), ctx)
+}
+
+fn get_protocol(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let url = link_url(this, ctx)?;
+    Ok(str_val(
+        &url.map_or(":".to_string(), |u| format!("{}:", u.scheme())),
+    ))
+}
+fn set_protocol(this: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    link_set(this, a, ctx, |u, v| {
+        let _ = u.set_scheme(v.split(':').next().unwrap_or_default());
+    })
+}
+fn get_host(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    link_get(this, ctx, |u| match (u.host_str(), u.port()) {
+        (Some(h), Some(p)) => format!("{h}:{p}"),
+        (h, _) => h.unwrap_or_default().to_string(),
+    })
+}
+fn set_host(this: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    link_set(this, a, ctx, |u, v| {
+        let (host, port) = match v.rsplit_once(':') {
+            Some((h, p)) if p.chars().all(|c| c.is_ascii_digit()) => (h, Some(p)),
+            _ => (v, None),
+        };
+        if u.set_host(Some(host)).is_ok() {
+            if let Some(p) = port.and_then(|p| p.parse::<u16>().ok()) {
+                let _ = u.set_port(Some(p));
+            }
+        }
+    })
+}
+fn get_hostname(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    link_get(this, ctx, |u| u.host_str().unwrap_or_default().to_string())
+}
+fn set_hostname(this: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    link_set(this, a, ctx, |u, v| {
+        let _ = u.set_host(Some(v));
+    })
+}
+fn get_port(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    link_get(this, ctx, |u| {
+        u.port().map(|p| p.to_string()).unwrap_or_default()
+    })
+}
+fn set_port(this: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    link_set(this, a, ctx, |u, v| {
+        let digits: String = v.chars().take_while(char::is_ascii_digit).collect();
+        let _ = u.set_port(if v.is_empty() {
+            None
+        } else {
+            digits.parse().ok()
+        });
+    })
+}
+fn get_pathname(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    link_get(this, ctx, |u| u.path().to_string())
+}
+fn set_pathname(this: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    link_set(this, a, ctx, |u, v| u.set_path(v))
+}
+fn get_search(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    link_get(this, ctx, |u| {
+        u.query()
+            .filter(|q| !q.is_empty())
+            .map(|q| format!("?{q}"))
+            .unwrap_or_default()
+    })
+}
+fn set_search(this: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    link_set(this, a, ctx, |u, v| {
+        let v = v.strip_prefix('?').unwrap_or(v);
+        u.set_query((!v.is_empty()).then_some(v));
+    })
+}
+fn get_hash(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    link_get(this, ctx, |u| {
+        u.fragment()
+            .filter(|f| !f.is_empty())
+            .map(|f| format!("#{f}"))
+            .unwrap_or_default()
+    })
+}
+fn set_hash(this: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    link_set(this, a, ctx, |u, v| {
+        let v = v.strip_prefix('#').unwrap_or(v);
+        u.set_fragment((!v.is_empty()).then_some(v));
+    })
+}
+fn get_username(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    link_get(this, ctx, |u| u.username().to_string())
+}
+fn set_username(this: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    link_set(this, a, ctx, |u, v| {
+        let _ = u.set_username(v);
+    })
+}
+fn get_password(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    link_get(this, ctx, |u| u.password().unwrap_or_default().to_string())
+}
+fn set_password(this: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    link_set(this, a, ctx, |u, v| {
+        let _ = u.set_password(Some(v));
+    })
+}
+fn get_origin(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    link_get(this, ctx, |u| u.origin().ascii_serialization())
+}
+
+// --- HTMLAnchorElement.text / HTMLOptionElement ---
+
+fn get_text_content(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let doc = h.shared.borrow();
+    Ok(str_val(&super::node::text_content(&doc, h.id)))
+}
+
+fn set_text_content(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let o = this
+        .as_object()
+        .ok_or_else(|| super::type_err("not an element"))?;
+    let v = arg_str(args, 0, ctx)?;
+    o.set(js_string!("textContent"), JsString::from(v), false, ctx)?;
+    Ok(JsValue::undefined())
+}
+
+/// ASCII white space stripped and collapsed.
+pub(crate) fn collapse_ws(s: &str) -> String {
+    s.split(['\t', '\n', '\x0c', '\r', ' '])
+        .filter(|w| !w.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// `option.text`: descendant text (not inside `<script>`), white space
+/// stripped and collapsed.
+fn option_text(doc: &Document, id: NodeId) -> String {
+    fn walk(doc: &Document, id: NodeId, out: &mut String) {
+        for c in doc.children(id) {
+            match doc.kind(c) {
+                NodeKind::Text(t) => out.push_str(t),
+                NodeKind::Element(e) if e.name != "script" => walk(doc, c, out),
+                _ => {}
+            }
+        }
+    }
+    let mut raw = String::new();
+    walk(doc, id, &mut raw);
+    collapse_ws(&raw)
+}
+
+fn get_option_text(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let doc = h.shared.borrow();
+    Ok(str_val(&option_text(&doc, h.id)))
+}
+
+fn get_option_label(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let doc = h.shared.borrow();
+    let v = doc.get_attribute(h.id, "label").map(str::to_string);
+    Ok(str_val(&v.unwrap_or_else(|| option_text(&doc, h.id))))
+}
+
+fn set_option_label(this: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    reflect_set(this, "label", a, ctx)
+}
+
+fn get_option_value(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let doc = h.shared.borrow();
+    let v = doc.get_attribute(h.id, "value").map(str::to_string);
+    Ok(str_val(&v.unwrap_or_else(|| option_text(&doc, h.id))))
+}
+
+fn set_option_value(this: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    reflect_set(this, "value", a, ctx)
+}
+
+/// The options of `select` in tree order (children and `<optgroup>` children).
+pub(crate) fn select_options(doc: &Document, select: NodeId) -> Vec<NodeId> {
+    let mut out = Vec::new();
+    for c in doc.children(select) {
+        match doc.tag_name(c) {
+            Some("option") => out.push(c),
+            Some("optgroup") => out.extend(
+                doc.children(c)
+                    .into_iter()
+                    .filter(|&o| doc.tag_name(o) == Some("option")),
+            ),
+            _ => {}
+        }
+    }
+    out
+}
+
+fn get_option_index(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let doc = h.shared.borrow();
+    let mut select = doc.parent(h.id);
+    if select.is_some_and(|p| doc.tag_name(p) == Some("optgroup")) {
+        select = select.and_then(|p| doc.parent(p));
+    }
+    let i = select
+        .filter(|&s| doc.tag_name(s) == Some("select"))
+        .and_then(|s| select_options(&doc, s).iter().position(|&o| o == h.id))
+        .unwrap_or(0);
+    Ok(JsValue::from(i as u32))
+}
+
+fn get_default_selected(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    Ok(attr_get(this, "selected")?.is_some().into())
+}
+
+fn set_default_selected(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let on = args.first().is_some_and(JsValue::to_boolean);
+    attr_set(this, "selected", on.then_some(""), ctx)
+}
+
+#[cfg(test)]
+mod e107_tests {
+    use super::*;
+
+    #[test]
+    fn html_ints_parse_like_html() {
+        assert_eq!(parse_html_int("  -3x"), Some(-3));
+        assert_eq!(parse_html_int("+7"), Some(7));
+        assert_eq!(parse_html_int("x"), None);
+    }
+
+    #[test]
+    fn qualified_names_validate() {
+        assert_eq!(validate_and_extract("", "a"), Ok((None, "a")));
+        assert_eq!(validate_and_extract("urn:x", "p:a"), Ok((Some("p"), "a")));
+        assert_eq!(validate_and_extract("", "p:a"), Err("NamespaceError"));
+        assert_eq!(
+            validate_and_extract("urn:x", "xml:a"),
+            Err("NamespaceError")
+        );
+        assert_eq!(validate_and_extract("", "1a"), Err("InvalidCharacterError"));
+        assert!(is_xml_name("ä"));
+    }
+}

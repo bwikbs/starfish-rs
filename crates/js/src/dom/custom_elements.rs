@@ -15,7 +15,7 @@
 //! `adoptedCallback`, and constructor-bound `this`.
 
 use boa_engine::object::ObjectInitializer;
-use boa_engine::{js_string, Context, JsObject, JsString, JsValue, NativeFunction};
+use boa_engine::{js_string, Context, JsObject, JsResult, JsString, JsValue, NativeFunction};
 
 use super::{wrap_node, DomState};
 use starfish_dom::NodeId;
@@ -79,6 +79,14 @@ fn read_observed_attributes(ctor: &JsObject, ctx: &mut Context) -> Vec<String> {
 /// null, value)` for each currently-present observed attribute, THEN
 /// `connectedCallback`. // E57-M1
 fn upgrade_element(id: NodeId, ctor: &JsObject, ctx: &mut Context) -> boa_engine::JsResult<()> {
+    // E107-M4: run the constructor on the existing element (`HTMLElement()`
+    // returns it); a throwing constructor leaves the element un-upgraded.
+    set_upgrading(ctx, Some(id));
+    let built = ctor.construct(&[], None, ctx);
+    set_upgrading(ctx, None);
+    if built.is_err() {
+        return Ok(());
+    }
     let observed = read_observed_attributes(ctor, ctx);
     for name in observed {
         let current = {
@@ -99,6 +107,64 @@ fn upgrade_element(id: NodeId, ctor: &JsObject, ctx: &mut Context) -> boa_engine
         }
     }
     call_proto_callback(id, ctor, "connectedCallback", &[], ctx)
+}
+
+fn set_upgrading(ctx: &Context, id: Option<NodeId>) {
+    if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
+        state.ce_upgrading.set(id);
+    }
+}
+
+/// E107-M4: the `HTMLElement` constructor body (`super()` in a custom element
+/// class): the element being upgraded, else a new element named by the
+/// definition whose constructor is `new_target`.
+pub(crate) fn construct(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let illegal = || super::type_err("Illegal constructor");
+    let nt = args
+        .first()
+        .and_then(JsValue::as_object)
+        .ok_or_else(illegal)?;
+    let (upgrading, name, shared) = {
+        let host = ctx.realm().host_defined();
+        let state = host.get::<DomState>().ok_or_else(illegal)?;
+        let name = state
+            .custom_elements
+            .borrow()
+            .iter()
+            .find(|(_, c)| **c == nt)
+            .map(|(n, _)| n.clone());
+        (state.ce_upgrading.take(), name, state.doc.clone())
+    };
+    let id = match (upgrading, name) {
+        (Some(id), _) => id,
+        (None, Some(name)) => {
+            let id = shared.borrow_mut().create_element(&name);
+            if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
+                state
+                    .element_ns
+                    .borrow_mut()
+                    .insert(id.index(), super::interfaces::XHTML_NS.to_string());
+            }
+            id
+        }
+        (None, None) => return Err(illegal()),
+    };
+    Ok(wrap_node(id, ctx)?.into())
+}
+
+/// E107-M4: `document.createElement(name)` for a defined custom element runs
+/// its constructor (`None`: not defined, or the constructor threw / returned
+/// a non-node — the caller makes a plain element).
+pub(crate) fn create_defined(name: &str, ctx: &mut Context) -> Option<JsValue> {
+    let ctor = {
+        let host = ctx.realm().host_defined();
+        let state = host.get::<DomState>()?;
+        let c = state.custom_elements.borrow().get(name).cloned();
+        c
+    }?;
+    let made = ctor.construct(&[], None, ctx).ok()?;
+    made.downcast_ref::<super::NodeHandle>()?;
+    Some(made.into())
 }
 
 /// E57-M1 reaction: after mutating `name` on element `id` via
@@ -156,6 +222,45 @@ pub(crate) fn react_disconnected(ctx: &mut Context, id: NodeId) {
         }
     };
     let _ = call_proto_callback(id, &ctor, "disconnectedCallback", &[], ctx);
+}
+
+/// E107-M4 reaction: after inserting `id`, fire `connectedCallback()` on each
+/// defined custom element in its subtree (tree order) when it is now in the
+/// document.
+/// shortcut: no reaction queue, no upgrade of not-yet-constructed elements
+/// (innerHTML-made ones) and nothing inside shadow trees; add them with a
+/// real custom element reaction stack.
+pub(crate) fn react_connected(ctx: &mut Context, id: NodeId) {
+    let todo: Vec<(NodeId, JsObject)> = {
+        let host = ctx.realm().host_defined();
+        let Some(state) = host.get::<DomState>() else {
+            return;
+        };
+        let registry = state.custom_elements.borrow();
+        if registry.is_empty() {
+            return;
+        }
+        let doc = state.doc.borrow();
+        let mut top = id;
+        while let Some(p) = doc.parent(top) {
+            top = p;
+        }
+        if !matches!(doc.kind(top), starfish_dom::NodeKind::Document) {
+            return;
+        }
+        let mut out = Vec::new();
+        let mut stack = vec![id];
+        while let Some(n) = stack.pop() {
+            if let Some(c) = doc.tag_name(n).and_then(|t| registry.get(t)) {
+                out.push((n, c.clone()));
+            }
+            stack.extend(doc.children(n).into_iter().rev());
+        }
+        out
+    };
+    for (n, ctor) in todo {
+        let _ = call_proto_callback(n, &ctor, "connectedCallback", &[], ctx);
+    }
 }
 
 /// Build the global `customElements` object: `define` / `get` / `whenDefined`.

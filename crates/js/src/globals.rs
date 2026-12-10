@@ -97,10 +97,10 @@ pub(crate) fn install(
         }
     }
 
-    // E4-M3: timers, window-level EventTarget methods, the Event constructor.
+    // E4-M3: timers, window-level EventTarget methods. (E107-M4: `Event` and
+    // the other interfaces come from `dom::interfaces`.)
     install_timers(ctx);
     install_window_events(ctx);
-    install_event_constructor(ctx);
 
     // E8-M1: window.getComputedStyle(el).
     let _ = ctx.register_global_callable(
@@ -304,34 +304,20 @@ fn random_uuid(_t: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsV
 
 /// `window === globalThis`, so a bare `addEventListener('load', …)` and
 /// `window.addEventListener('load', …)` both hit these global callables, keyed
-/// under `WINDOW_KEY`.
+/// under `WINDOW_KEY` (E107-M4: the generic `EventTarget` methods).
 fn install_window_events(ctx: &mut Context) {
-    let _ = ctx.register_global_callable(
-        js_string!("addEventListener"),
-        2,
-        NativeFunction::from_fn_ptr(event::window_add_listener),
-    );
-    let _ = ctx.register_global_callable(
-        js_string!("removeEventListener"),
-        2,
-        NativeFunction::from_fn_ptr(event::window_remove_listener),
-    );
-}
-
-/// Expose a minimal `Event` constructor: `new Event('x')` / `Event('x')`.
-fn install_event_constructor(ctx: &mut Context) {
-    let realm = ctx.realm().clone();
-    let ctor = FunctionObjectBuilder::new(
-        &realm,
-        NativeFunction::from_fn_ptr(event::event_constructor),
-    )
-    .name(js_string!("Event"))
-    .constructor(true)
-    .build();
-    // `ev instanceof Event` needs a prototype object (`build_event` chains to it).
-    let proto = boa_engine::JsObject::with_object_proto(ctx.intrinsics());
-    let _ = ctor.set(js_string!("prototype"), proto, false, ctx);
-    let _ = ctx.register_global_property(js_string!("Event"), ctor, Attribute::all());
+    for (name, len, f) in [
+        (
+            "addEventListener",
+            2,
+            event::add_event_listener as crate::dom::NativeFn,
+        ),
+        ("removeEventListener", 2, event::remove_event_listener),
+        ("dispatchEvent", 1, event::dispatch_event),
+    ] {
+        let _ =
+            ctx.register_global_callable(JsString::from(name), len, NativeFunction::from_fn_ptr(f));
+    }
 }
 
 /// Trivial read-only `document` stub: `title` (first `<title>` text) + `URL`.

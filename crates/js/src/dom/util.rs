@@ -358,8 +358,8 @@ fn controller_abort(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRe
     }
     let ev = event::build_event("abort", false, ctx);
     let signal_val = JsValue::from(signal.clone());
-    ev.set(js_string!("target"), signal_val.clone(), false, ctx)?;
-    ev.set(js_string!("currentTarget"), signal_val.clone(), false, ctx)?;
+    event::set_target(&ev, signal_val.clone(), ctx); // E107-M4
+    let _ = ev.set(js_string!("__sf_current"), signal_val.clone(), false, ctx);
     for cb in snapshot {
         let _ = cb.call(&signal_val, &[ev.clone().into()], ctx);
     }

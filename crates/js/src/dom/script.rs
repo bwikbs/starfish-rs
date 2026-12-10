@@ -18,9 +18,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::{HashSet, VecDeque};
 
-use boa_engine::{
-    js_string, Context, JsObject, JsResult, JsString, JsValue, NativeFunction, Source,
-};
+use boa_engine::{Context, JsObject, JsResult, JsString, JsValue, NativeFunction, Source};
 use starfish_dom::{Document, NodeId};
 use starfish_net::Url;
 
@@ -223,7 +221,7 @@ fn fire(ctx: &mut Context, id: NodeId, ty: &str) {
     };
     let target = JsValue::from(el.clone());
     let ev = super::event::build_event(ty, false, ctx);
-    let _ = ev.set(js_string!("target"), target.clone(), false, ctx);
+    super::event::set_target(&ev, target.clone(), ctx); // E107-M4
     super::event::fire_at(&NodeHandle { shared, id }, ty, &ev, &target, ctx);
     // Element `on*` properties are plain expandos (no IDL handler slots).
     let handler = el

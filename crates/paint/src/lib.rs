@@ -5073,9 +5073,10 @@ mod tests {
         let (i, l) = (page.fragment_target("i").unwrap(), page.fragment_target("l").unwrap());
         assert_eq!(page.dispatch_event_with(i, "keydown", &[("key", "a")]), (false, true));
         assert_eq!(attr(&page, "i", "data-k"), Some("a"));
-        // Without init the field is absent; the outcome is reported as before.
+        // Without init the field keeps its default (E107-M4: KeyboardEvent.key
+        // is ""); the outcome is reported as before.
         assert_eq!(page.dispatch_event(i, "keydown"), (false, true));
-        assert_eq!(attr(&page, "i", "data-k"), Some("undefined"));
+        assert_eq!(attr(&page, "i", "data-k"), Some(""));
         assert_eq!(page.dispatch_event(l, "click"), (true, false));
     }
 

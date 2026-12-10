@@ -673,6 +673,40 @@ impl Document {
         false
     }
 
+    /// E107-M4: set (or replace the first) attribute with exactly `name` (case
+    /// kept, for `setAttributeNS` / non-HTML elements). No-op on non-elements.
+    pub fn set_attribute_raw(&mut self, id: NodeId, name: &str, value: &str) {
+        self.mutation_version += 1;
+        if let NodeKind::Element(e) = &mut self.node_mut(id).kind {
+            match e.attrs.iter_mut().find(|a| a.name == name) {
+                Some(a) => a.value = value.to_string(),
+                None => e.attrs.push(Attr {
+                    name: name.to_string(),
+                    value: value.to_string(),
+                }),
+            }
+        }
+    }
+
+    /// E107-M4: remove the attribute with exactly `name` (case kept).
+    pub fn remove_attribute_raw(&mut self, id: NodeId, name: &str) -> bool {
+        self.mutation_version += 1;
+        if let NodeKind::Element(e) = &mut self.node_mut(id).kind {
+            let before = e.attrs.len();
+            e.attrs.retain(|a| a.name != name);
+            return e.attrs.len() != before;
+        }
+        false
+    }
+
+    /// E107-M4: replace a text / comment node's data (`CharacterData.data`).
+    pub fn set_character_data(&mut self, id: NodeId, data: &str) {
+        self.mutation_version += 1;
+        if let NodeKind::Text(t) | NodeKind::Comment(t) = &mut self.node_mut(id).kind {
+            *t = data.to_string();
+        }
+    }
+
     // --- E20-M1: canvas 2D op recording ---
 
     /// Reset (or create) the op list for a canvas. Called on the first

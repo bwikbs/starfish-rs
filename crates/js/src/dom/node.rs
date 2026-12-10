@@ -20,10 +20,10 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
     accessor(class, "nodeName", get_node_name, None);
     accessor(class, "tagName", get_tag_name, None);
     accessor(class, "nodeType", get_node_type, None);
-    accessor(class, "nodeValue", get_node_value, None); // E96-M2
+    accessor(class, "nodeValue", get_node_value, Some(set_node_value)); // E96-M2, E107-M4
     accessor(class, "attributes", get_attributes, None); // E96-M2
     accessor(class, "parentNode", get_parent, None);
-    accessor(class, "parentElement", get_parent, None);
+    accessor(class, "parentElement", get_parent_element, None); // E107-M4
     accessor(class, "firstChild", get_first_child, None);
     accessor(class, "lastChild", get_last_child, None);
     accessor(class, "nextSibling", get_next_sibling, None);
@@ -85,6 +85,7 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
     method(class, "cloneNode", 1, clone_node);
     method(class, "insertAdjacentHTML", 2, insert_adjacent_html);
     method(class, "remove", 0, remove_self);
+    method(class, "replaceChildren", 0, replace_children); // E107-M4
 
     // E57-M2: node-relationship queries + adjacent insert.
     method(class, "contains", 1, contains);
@@ -174,20 +175,8 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
     accessor(class, "scrollTop", get_scroll_top, Some(set_scroll_top));
     accessor(class, "scrollLeft", get_scroll_left, Some(set_scroll_left));
 
-    // E4-M3: every node (and `document`) is an EventTarget.
-    method(
-        class,
-        "addEventListener",
-        2,
-        super::event::add_event_listener,
-    );
-    method(
-        class,
-        "removeEventListener",
-        2,
-        super::event::remove_event_listener,
-    );
-    method(class, "dispatchEvent", 1, super::event::dispatch_event);
+    // E4-M3: every node (and `document`) is an EventTarget (E107-M4: the
+    // methods are inherited from `EventTarget.prototype`).
 
     // E20-M1: <canvas> 2D context + width/height (meaningful only on <canvas>;
     // the accessors return defaults / no-op on other elements).
@@ -594,7 +583,7 @@ pub(crate) fn arg_str(args: &[JsValue], i: usize, ctx: &mut Context) -> JsResult
 }
 
 /// Downcast a value (an argument) to a `NodeHandle`, throwing if it is not a node.
-fn arg_node(args: &[JsValue], i: usize) -> JsResult<NodeHandle> {
+pub(crate) fn arg_node(args: &[JsValue], i: usize) -> JsResult<NodeHandle> {
     args.get(i)
         .and_then(|v| v.as_object())
         .and_then(|o| o.downcast_ref::<NodeHandle>().map(|h| h.clone()))
@@ -637,8 +626,23 @@ fn is_ancestor_or_self(doc: &Document, maybe_ancestor: NodeId, node: NodeId) -> 
 
 // --- read accessors ---
 
-fn get_node_name(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+/// E107-M4: an element's `tagName`: the qualified name, uppercased for HTML
+/// elements only.
+fn element_tag_name(ctx: &Context, h: &NodeHandle) -> Option<String> {
+    let name = h.shared.borrow().tag_name(h.id)?.to_string();
+    let (ns, _, _) = super::members::element_names(ctx, h);
+    Some(if ns == super::interfaces::XHTML_NS {
+        name.to_ascii_uppercase()
+    } else {
+        name
+    })
+}
+
+fn get_node_name(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
+    if let Some(t) = element_tag_name(ctx, &h) {
+        return Ok(JsString::from(t).into());
+    }
     let doc = h.shared.borrow();
     let s = match doc.kind(h.id) {
         NodeKind::Document => "#document".to_string(),
@@ -652,18 +656,32 @@ fn get_node_name(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult
     Ok(JsString::from(s).into())
 }
 
-fn get_tag_name(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+fn get_tag_name(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let doc = h.shared.borrow();
-    match doc.tag_name(h.id) {
-        Some(t) => Ok(JsString::from(t.to_ascii_uppercase()).into()),
+    match element_tag_name(ctx, &h) {
+        Some(t) => Ok(JsString::from(t).into()),
         None => Ok(JsValue::null()),
     }
 }
 
+/// E107-M4: `nodeValue = v` on a text / comment node sets its data (`null`
+/// → ""); a no-op elsewhere.
+fn set_node_value(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    if matches!(
+        h.shared.borrow().kind(h.id),
+        NodeKind::Text(_) | NodeKind::Comment(_)
+    ) {
+        let s = match args.first() {
+            Some(v) if v.is_null() => String::new(),
+            _ => arg_str(args, 0, ctx)?,
+        };
+        super::members::write_data(ctx, &h, &s);
+    }
+    Ok(JsValue::undefined())
+}
+
 /// E96-M2: `node.nodeValue` — a text / comment node's data, else null.
-/// shortcut: read-only (the arena has no text-data mutator), add a setter
-/// with one.
 fn get_node_value(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let doc = h.shared.borrow();
@@ -673,32 +691,63 @@ fn get_node_value(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResul
     })
 }
 
-/// E96-M2: `element.attributes` — `{ name, value }` objects in attribute order
-/// (jQuery's `.data()` reads every `data-*` through it).
+/// E96-M2: `element.attributes` — `Attr`-like objects (E107-M4: with
+/// `localName` / `prefix` / `namespaceURI` / `ownerElement`, `instanceof
+/// Attr`) in attribute order (jQuery's `.data()` reads every `data-*`).
 /// shortcut: a snapshot array, not a live `NamedNodeMap` (no `getNamedItem`),
 /// make it live when a page keeps it across mutations.
 fn get_attributes(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let attrs: Vec<(String, String)> = {
-        let doc = h.shared.borrow();
-        doc.attribute_names(h.id)
-            .into_iter()
-            .map(|n| {
-                let v = doc.get_attribute(h.id, &n).unwrap_or_default().to_string();
-                (n, v)
-            })
-            .collect()
-    };
-    let items: Vec<JsValue> = attrs
-        .into_iter()
-        .map(|(n, v)| {
-            ObjectInitializer::new(ctx)
-                .property(js_string!("name"), JsString::from(n), Attribute::all())
-                .property(js_string!("value"), JsString::from(v), Attribute::all())
-                .build()
-                .into()
-        })
-        .collect();
+    let attrs = super::members::attrs_with_ns(ctx, &h);
+    let proto = super::interfaces::proto(ctx, "Attr");
+    let mut items: Vec<JsValue> = Vec::with_capacity(attrs.len());
+    for (n, ns, v) in attrs {
+        let (prefix, local) = super::interfaces::split_qname(&n, !ns.is_empty());
+        let opt = |s: Option<&str>| s.map_or(JsValue::null(), |s| JsString::from(s).into());
+        let ns_val = opt(Some(ns.as_str()).filter(|s| !s.is_empty()));
+        let o = ObjectInitializer::new(ctx)
+            .property(
+                js_string!("name"),
+                JsString::from(n.as_str()),
+                Attribute::all(),
+            )
+            .property(
+                js_string!("value"),
+                JsString::from(v.as_str()),
+                Attribute::all(),
+            )
+            // Attr is no arena node: shadow the `Node` accessors it would hit.
+            .property(js_string!("nodeType"), 2, Attribute::all())
+            .property(
+                js_string!("nodeName"),
+                JsString::from(n.as_str()),
+                Attribute::all(),
+            )
+            .property(
+                js_string!("nodeValue"),
+                JsString::from(v.as_str()),
+                Attribute::all(),
+            )
+            .property(
+                js_string!("textContent"),
+                JsString::from(v),
+                Attribute::all(),
+            )
+            .property(
+                js_string!("localName"),
+                JsString::from(local),
+                Attribute::all(),
+            )
+            .property(js_string!("prefix"), opt(prefix), Attribute::all())
+            .property(js_string!("namespaceURI"), ns_val, Attribute::all())
+            .property(js_string!("ownerElement"), this.clone(), Attribute::all())
+            .property(js_string!("specified"), true, Attribute::all())
+            .build();
+        if let Some(p) = &proto {
+            o.set_prototype(Some(p.clone()));
+        }
+        items.push(o.into());
+    }
     Ok(JsArray::from_iter(items, ctx).into())
 }
 
@@ -719,7 +768,27 @@ fn get_node_type(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult
 
 fn get_parent(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let id = h.shared.borrow().parent(h.id);
+    let id = {
+        let doc = h.shared.borrow();
+        // E107-M4: a shadow root's arena parent is its host, but it has none.
+        match doc.kind(h.id) {
+            NodeKind::ShadowRoot(_) => None,
+            _ => doc.parent(h.id),
+        }
+    };
+    wrap_opt(id, ctx)
+}
+
+/// E107-M4: the parent if it is an element.
+fn get_parent_element(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let id = {
+        let doc = h.shared.borrow();
+        match doc.kind(h.id) {
+            NodeKind::ShadowRoot(_) => None,
+            _ => doc.parent(h.id).filter(|&p| doc.tag_name(p).is_some()),
+        }
+    };
     wrap_opt(id, ctx)
 }
 
@@ -810,12 +879,31 @@ fn attr_value(this: &JsValue, name: &str) -> JsResult<JsValue> {
 fn get_text_content(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let doc = h.shared.borrow();
-    Ok(JsString::from(text_content(&doc, h.id)).into())
+    // E107-M4: data for text / comment, null for document / doctype.
+    Ok(match doc.kind(h.id) {
+        NodeKind::Comment(t) => JsString::from(t.as_str()).into(),
+        NodeKind::Document | NodeKind::Doctype(_) => JsValue::null(),
+        _ => JsString::from(text_content(&doc, h.id)).into(),
+    })
 }
 
 fn set_text_content(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let s = arg_str(args, 0, ctx)?;
+    // E107-M4: `null` → "" (LegacyNullToEmptyString); text / comment set their
+    // data; document / doctype ignore it.
+    let s = match args.first() {
+        Some(v) if v.is_null() => String::new(),
+        _ => arg_str(args, 0, ctx)?,
+    };
+    let kind = h.shared.borrow().kind(h.id).clone();
+    match kind {
+        NodeKind::Text(_) | NodeKind::Comment(_) => {
+            super::members::write_data(ctx, &h, &s);
+            return Ok(JsValue::undefined());
+        }
+        NodeKind::Document | NodeKind::Doctype(_) => return Ok(JsValue::undefined()),
+        _ => {}
+    }
     let (removed, added) = {
         let mut doc = h.shared.borrow_mut();
         // Remove all children, then append a single Text node when non-empty.
@@ -937,16 +1025,99 @@ fn record_inserted(ctx: &mut Context, parent: NodeId, added: Vec<NodeId>, remove
     super::script::inserted(ctx, parent, &added);
 }
 
+/// E107-M4: DOM "ensure pre-insertion validity" (`replacing`: the "replace"
+/// variant, where `child` leaves). Returns the `DOMException` name to throw.
+fn pre_insert_error(
+    doc: &Document,
+    parent: NodeId,
+    node: NodeId,
+    child: Option<NodeId>,
+    replacing: bool,
+) -> Option<&'static str> {
+    use NodeKind as K;
+    const HIER: Option<&str> = Some("HierarchyRequestError");
+    if !matches!(
+        doc.kind(parent),
+        K::Document | K::DocumentFragment | K::ShadowRoot(_) | K::Element(_)
+    ) {
+        return HIER;
+    }
+    if is_ancestor_or_self(doc, node, parent) {
+        return HIER;
+    }
+    if child.is_some_and(|c| doc.parent(c) != Some(parent)) {
+        return Some("NotFoundError");
+    }
+    let parent_is_doc = matches!(doc.kind(parent), K::Document);
+    match doc.kind(node) {
+        K::Document | K::ShadowRoot(_) => return HIER,
+        K::Text(_) if parent_is_doc => return HIER,
+        K::Doctype(_) if !parent_is_doc => return HIER,
+        _ => {}
+    }
+    if !parent_is_doc {
+        return None;
+    }
+    let kids = doc.children(parent);
+    let others = |f: &dyn Fn(NodeId) -> bool| {
+        kids.iter()
+            .any(|&k| Some(k) != child.filter(|_| replacing) && f(k))
+    };
+    let is_el = |k: NodeId| doc.tag_name(k).is_some();
+    let is_dt = |k: NodeId| matches!(doc.kind(k), K::Doctype(_));
+    let pos = child.and_then(|c| kids.iter().position(|&k| k == c));
+    let doctype_after = pos.is_some_and(|i| kids[i + 1..].iter().any(|&k| is_dt(k)));
+    let element_before = pos.is_some_and(|i| kids[..i].iter().any(|&k| is_el(k)));
+    let element_ok = |n_el: usize| {
+        n_el == 0
+            || n_el == 1
+                && !others(&is_el)
+                && !(child.is_some_and(is_dt) && !replacing)
+                && !doctype_after
+    };
+    let bad = match doc.kind(node) {
+        K::DocumentFragment => {
+            let fk = doc.children(node);
+            let n_el = fk.iter().filter(|&&k| is_el(k)).count();
+            fk.iter().any(|&k| matches!(doc.kind(k), K::Text(_))) || n_el > 1 || !element_ok(n_el)
+        }
+        K::Element(_) => !element_ok(1),
+        K::Doctype(_) => {
+            others(&is_dt) || element_before || (child.is_none() && kids.iter().any(|&k| is_el(k)))
+        }
+        _ => false,
+    };
+    if bad {
+        HIER
+    } else {
+        None
+    }
+}
+
+fn hierarchy_check(
+    ctx: &mut Context,
+    doc: &Document,
+    parent: NodeId,
+    node: NodeId,
+    child: Option<NodeId>,
+    replacing: bool,
+) -> JsResult<()> {
+    match pre_insert_error(doc, parent, node, child, replacing) {
+        Some(name) => Err(super::interfaces::dom_err(
+            ctx,
+            name,
+            "The operation would yield an incorrect node tree.",
+        )),
+        None => Ok(()),
+    }
+}
+
 fn append_child(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let child = arg_node(args, 0)?;
+    hierarchy_check(ctx, &h.shared.borrow(), h.id, child.id, None, false)?; // E107-M4
     let added = {
         let mut doc = h.shared.borrow_mut();
-        if is_ancestor_or_self(&doc, child.id, h.id) {
-            return Err(JsNativeError::typ()
-                .with_message("appendChild would create a cycle")
-                .into());
-        }
         // E63-M2: a DocumentFragment argument moves its children, not itself.
         append_flattening(&mut doc, h.id, child.id)
     };
@@ -1207,12 +1378,15 @@ fn get_assigned_slot(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsRes
 fn remove_child(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let child = arg_node(args, 0)?;
-    h.shared
-        .borrow_mut()
-        .remove_child(h.id, child.id)
-        .map_err(|()| {
-            JsNativeError::typ().with_message("node to remove is not a child of this node")
-        })?;
+    let removed = h.shared.borrow_mut().remove_child(h.id, child.id);
+    if removed.is_err() {
+        // E107-M4
+        return Err(super::interfaces::dom_err(
+            ctx,
+            "NotFoundError",
+            "The node to be removed is not a child of this node.",
+        ));
+    }
     super::observer::record_childlist(ctx, h.id, Vec::new(), vec![child.id]);
     super::custom_elements::react_disconnected(ctx, child.id); // E57-M1
     Ok(args[0].clone())
@@ -1220,28 +1394,23 @@ fn remove_child(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
 
 fn insert_before(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
+    if args.len() < 2 {
+        return Err(super::type_err("insertBefore: 2 arguments required")); // E107-M4
+    }
     let new = arg_node(args, 0)?;
-    // Second arg may be a node or null/undefined (→ append).
+    // Second arg may be a node or null (→ append).
     let reference = match args.get(1) {
         Some(v) if v.is_null() || v.is_undefined() => None,
         Some(_) => Some(arg_node(args, 1)?.id),
         None => None,
     };
+    hierarchy_check(ctx, &h.shared.borrow(), h.id, new.id, reference, false)?; // E107-M4
+                                                                               // Inserting before itself: the reference becomes its next sibling.
+    let reference = reference
+        .filter(|&r| r != new.id)
+        .or_else(|| reference.and_then(|_| h.shared.borrow().next_sibling(new.id)));
     let added = {
         let mut doc = h.shared.borrow_mut();
-        if is_ancestor_or_self(&doc, new.id, h.id) {
-            return Err(JsNativeError::typ()
-                .with_message("insertBefore would create a cycle")
-                .into());
-        }
-        // Validate the reference is a child of this node before mutating.
-        if let Some(r) = reference {
-            if doc.parent(r) != Some(h.id) {
-                return Err(JsNativeError::typ()
-                    .with_message("reference node is not a child of this node")
-                    .into());
-            }
-        }
         // E63-M2: a DocumentFragment argument moves its children, not itself.
         insert_flattening(&mut doc, h.id, new.id, reference)
     };
@@ -1256,21 +1425,20 @@ fn replace_child(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
     let h = NodeHandle::from_this(this)?;
     let new = arg_node(args, 0)?;
     let old = arg_node(args, 1)?;
-    {
-        let mut doc = h.shared.borrow_mut();
-        if is_ancestor_or_self(&doc, new.id, h.id) {
-            return Err(JsNativeError::typ()
-                .with_message("replaceChild would create a cycle")
-                .into());
-        }
-        doc.insert_before(h.id, new.id, Some(old.id))
-            .map_err(|()| {
-                JsNativeError::typ().with_message("old child is not a child of this node")
-            })?;
-        // old is guaranteed a child here.
-        let _ = doc.remove_child(h.id, old.id);
+    hierarchy_check(ctx, &h.shared.borrow(), h.id, new.id, Some(old.id), true)?; // E107-M4
+    if new.id == old.id {
+        return Ok(args[1].clone());
     }
-    record_inserted(ctx, h.id, vec![new.id], vec![old.id]);
+    let added = {
+        let mut doc = h.shared.borrow_mut();
+        let next = match doc.next_sibling(old.id) {
+            Some(n) if n == new.id => doc.next_sibling(new.id),
+            n => n,
+        };
+        let _ = doc.remove_child(h.id, old.id);
+        insert_flattening(&mut doc, h.id, new.id, next)
+    };
+    record_inserted(ctx, h.id, added, vec![old.id]);
     // Return the removed (old) child.
     Ok(args[1].clone())
 }
@@ -1433,6 +1601,33 @@ fn remove_self(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<Js
     Ok(JsValue::undefined())
 }
 
+/// E107-M4: `parent.replaceChildren(...nodes)`: remove every child, then
+/// append the nodes (strings become Text nodes).
+fn replace_children(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let parsed = collect_args(args, ctx)?;
+    check_args(ctx, &h, h.id, &parsed)?;
+    let (removed, added) = {
+        let mut doc = h.shared.borrow_mut();
+        let removed = doc.children(h.id);
+        for &c in &removed {
+            doc.detach(c);
+        }
+        let mut added = Vec::new();
+        for a in parsed {
+            if let Some(id) = materialize(&mut doc, a, h.id) {
+                added.extend(append_flattening(&mut doc, h.id, id));
+            }
+        }
+        (removed, added)
+    };
+    for &r in &removed {
+        super::custom_elements::react_disconnected(ctx, r);
+    }
+    record_inserted(ctx, h.id, added, removed);
+    Ok(JsValue::undefined())
+}
+
 // --- E19-M1: modern insertion (append/prepend/before/after/replaceWith) ---
 
 /// A variadic argument to the insertion methods: an existing node, or a string
@@ -1508,20 +1703,68 @@ fn insert_flattening(
     }
 }
 
+/// E107-M4: the pre-insertion checks for the variadic insertion methods (DOM
+/// "convert nodes into a node", then "ensure pre-insertion validity"): a
+/// Document parent takes no text and at most one element in total.
+fn check_args(ctx: &mut Context, h: &NodeHandle, parent: NodeId, args: &[Arg]) -> JsResult<()> {
+    let err = {
+        let doc = h.shared.borrow();
+        let mut err = None;
+        let mut elements = 0;
+        for a in args {
+            match a {
+                Arg::Text(_) if matches!(doc.kind(parent), NodeKind::Document) => {
+                    err = Some("HierarchyRequestError");
+                }
+                Arg::Text(_) => {}
+                Arg::Node(id) => {
+                    err = err.or_else(|| pre_insert_error(&doc, parent, *id, None, false));
+                    let kids = if doc.is_document_fragment(*id) {
+                        doc.children(*id)
+                    } else {
+                        vec![*id]
+                    };
+                    elements += kids.iter().filter(|&&k| doc.tag_name(k).is_some()).count();
+                }
+            }
+        }
+        if matches!(doc.kind(parent), NodeKind::Document) && elements > 1 {
+            err = Some("HierarchyRequestError");
+        }
+        err
+    };
+    match err {
+        Some(name) => Err(super::interfaces::dom_err(
+            ctx,
+            name,
+            "The operation would yield an incorrect node tree.",
+        )),
+        None => Ok(()),
+    }
+}
+
+/// E107-M4: insert `args` (in order, fragments flattened) under `parent`
+/// before `reference`; returns the ids added.
+fn insert_args(
+    doc: &mut Document,
+    parent: NodeId,
+    args: Vec<Arg>,
+    reference: Option<NodeId>,
+) -> Vec<NodeId> {
+    let mut added = Vec::new();
+    for a in args {
+        if let Some(id) = materialize(doc, a, parent) {
+            added.extend(insert_flattening(doc, parent, id, reference));
+        }
+    }
+    added
+}
+
 fn append(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let parsed = collect_args(args, ctx)?;
-    let added = {
-        let mut doc = h.shared.borrow_mut();
-        let mut added = Vec::new();
-        for a in parsed {
-            if let Some(id) = materialize(&mut doc, a, h.id) {
-                // E63-M2: flatten a DocumentFragment into its children.
-                added.extend(append_flattening(&mut doc, h.id, id));
-            }
-        }
-        added
-    };
+    check_args(ctx, &h, h.id, &parsed)?;
+    let added = insert_args(&mut h.shared.borrow_mut(), h.id, parsed, None);
     if !added.is_empty() {
         record_inserted(ctx, h.id, added, Vec::new());
     }
@@ -1531,17 +1774,17 @@ fn append(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVal
 fn prepend(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let parsed = collect_args(args, ctx)?;
+    check_args(ctx, &h, h.id, &parsed)?;
     let added = {
         let mut doc = h.shared.borrow_mut();
-        let first = doc.first_child(h.id);
-        let mut added = Vec::new();
-        for a in parsed {
-            if let Some(id) = materialize(&mut doc, a, h.id) {
-                // E63-M2: flatten a DocumentFragment into its children.
-                added.extend(insert_flattening(&mut doc, h.id, id, first));
-            }
+        // The first child that is not itself being inserted (E107-M4).
+        let mut first = doc.first_child(h.id);
+        while let Some(f) =
+            first.filter(|f| parsed.iter().any(|a| matches!(a, Arg::Node(n) if n == f)))
+        {
+            first = doc.next_sibling(f);
         }
-        added
+        insert_args(&mut doc, h.id, parsed, first)
     };
     if !added.is_empty() {
         record_inserted(ctx, h.id, added, Vec::new());
@@ -1549,80 +1792,76 @@ fn prepend(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVa
     Ok(JsValue::undefined())
 }
 
-fn before(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+/// Whether `id` is one of the node arguments.
+fn in_args(args: &[Arg], id: NodeId) -> bool {
+    args.iter().any(|a| matches!(a, Arg::Node(n) if *n == id))
+}
+
+/// E107-M4: `before` / `after` / `replaceWith` per DOM "ChildNode": the
+/// reference is the nearest sibling that is not itself an argument.
+fn child_node_insert(
+    this: &JsValue,
+    args: &[JsValue],
+    ctx: &mut Context,
+    mode: u8,
+) -> JsResult<JsValue> {
+    const BEFORE: u8 = 0;
+    const REPLACE: u8 = 2;
     let h = NodeHandle::from_this(this)?;
     let parsed = collect_args(args, ctx)?;
-    let inserted = {
-        let mut doc = h.shared.borrow_mut();
-        let Some(parent) = doc.parent(h.id) else {
-            return Ok(JsValue::undefined());
-        };
-        let mut added = Vec::new();
-        for a in parsed {
-            if let Some(id) = materialize(&mut doc, a, parent) {
-                let _ = doc.insert_before(parent, id, Some(h.id));
-                added.push(id);
-            }
-        }
-        (parent, added)
+    let Some(parent) = h.shared.borrow().parent(h.id) else {
+        return Ok(JsValue::undefined());
     };
-    if !inserted.1.is_empty() {
-        record_inserted(ctx, inserted.0, inserted.1, Vec::new());
+    check_args(ctx, &h, parent, &parsed)?;
+    let (added, removed) = {
+        let mut doc = h.shared.borrow_mut();
+        let reference = if mode == BEFORE {
+            let mut prev = doc.prev_sibling(h.id);
+            while let Some(p) = prev.filter(|&p| in_args(&parsed, p)) {
+                prev = doc.prev_sibling(p);
+            }
+            // Detach the arguments first so `prev`'s next sibling is final.
+            for a in &parsed {
+                if let Arg::Node(n) = a {
+                    if !is_ancestor_or_self(&doc, *n, parent) {
+                        doc.detach(*n);
+                    }
+                }
+            }
+            match prev {
+                Some(p) => doc.next_sibling(p),
+                None => doc.first_child(parent),
+            }
+        } else {
+            let mut next = doc.next_sibling(h.id);
+            while let Some(n) = next.filter(|&n| in_args(&parsed, n)) {
+                next = doc.next_sibling(n);
+            }
+            next
+        };
+        let mut removed = Vec::new();
+        if mode == REPLACE && doc.parent(h.id) == Some(parent) && !in_args(&parsed, h.id) {
+            doc.detach(h.id);
+            removed.push(h.id);
+        }
+        (insert_args(&mut doc, parent, parsed, reference), removed)
+    };
+    if !added.is_empty() || !removed.is_empty() {
+        record_inserted(ctx, parent, added, removed);
     }
     Ok(JsValue::undefined())
+}
+
+fn before(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    child_node_insert(this, args, ctx, 0)
 }
 
 fn after(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let h = NodeHandle::from_this(this)?;
-    let parsed = collect_args(args, ctx)?;
-    let inserted = {
-        let mut doc = h.shared.borrow_mut();
-        let Some(parent) = doc.parent(h.id) else {
-            return Ok(JsValue::undefined());
-        };
-        let reference = doc.next_sibling(h.id);
-        let mut added = Vec::new();
-        for a in parsed {
-            if let Some(id) = materialize(&mut doc, a, parent) {
-                let _ = doc.insert_before(parent, id, reference);
-                added.push(id);
-            }
-        }
-        (parent, added)
-    };
-    if !inserted.1.is_empty() {
-        record_inserted(ctx, inserted.0, inserted.1, Vec::new());
-    }
-    Ok(JsValue::undefined())
+    child_node_insert(this, args, ctx, 1)
 }
 
 fn replace_with(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let h = NodeHandle::from_this(this)?;
-    let parsed = collect_args(args, ctx)?;
-    let inserted = {
-        let mut doc = h.shared.borrow_mut();
-        let Some(parent) = doc.parent(h.id) else {
-            return Ok(JsValue::undefined());
-        };
-        let reference = doc.next_sibling(h.id);
-        // Guard against cycles BEFORE detaching self: a node arg that is an
-        // ancestor of `parent` would cycle. `self` itself is removed, so OK.
-        let ids: Vec<NodeId> = parsed
-            .into_iter()
-            .filter_map(|a| match a {
-                Arg::Node(id) if is_ancestor_or_self(&doc, id, parent) => None,
-                Arg::Node(id) => Some(id),
-                Arg::Text(s) => Some(doc.create_text(&s)),
-            })
-            .collect();
-        doc.detach(h.id);
-        for id in &ids {
-            let _ = doc.insert_before(parent, *id, reference);
-        }
-        (parent, ids)
-    };
-    record_inserted(ctx, inserted.0, inserted.1, vec![h.id]);
-    Ok(JsValue::undefined())
+    child_node_insert(this, args, ctx, 2)
 }
 
 // --- E19-M1: selector matching (matches / closest) ---

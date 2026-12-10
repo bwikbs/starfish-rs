@@ -557,15 +557,13 @@ fn run_to_quiescence(
     // (b) DOMContentLoaded on document (the arena root, index 0).
     let root = shared.borrow().root();
     if let Ok(doc_val) = dom::wrap_node(root, ctx).map(JsValue::from) {
-        let ev = event::build_event("DOMContentLoaded", false, ctx);
-        let _ = ev.set(
-            boa_engine::js_string!("target"),
-            doc_val.clone(),
-            false,
-            ctx,
-        );
-        // document has no `onDOMContentLoaded` content attribute → listeners only.
-        event::fire_for_index(root.index(), "DOMContentLoaded", &ev, &doc_val, ctx);
+        // E107-M4: dispatched like any event (it bubbles to `window`).
+        let ev = event::build_event("DOMContentLoaded", true, ctx);
+        let h = dom::NodeHandle {
+            shared: shared.clone(),
+            id: root,
+        };
+        event::dispatch(&doc_val, root.index(), Some(h), &ev, ctx);
     }
     run_microtasks(ctx, errors);
     dom::script::run_pending(ctx); // E95-M6
@@ -576,13 +574,10 @@ fn run_to_quiescence(
         let win = ctx.global_object();
         let win_val = JsValue::from(win);
         let ev = event::build_event("load", false, ctx);
-        let _ = ev.set(
-            boa_engine::js_string!("target"),
-            win_val.clone(),
-            false,
-            ctx,
-        );
-        event::fire_for_index(WINDOW_KEY, "load", &ev, &win_val, ctx);
+        // E107-M4: window listeners, then the `window.onload` property.
+        // shortcut: `target` is the window (no legacy target override to the
+        // document), add it when a page reads `load`'s target.
+        event::dispatch(&win_val, WINDOW_KEY, None, &ev, ctx);
         let body = find_body(&shared.borrow());
         if let Some(body) = body {
             let bh = dom::NodeHandle {
@@ -1262,20 +1257,19 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
 
     #[test]
     fn dom_insertion_skips_ancestor_cycle() {
-        // Appending an ancestor into a descendant must be skipped (no cycle), so
-        // serialize/layout can't infinite-loop. The text arg still lands.
+        // Appending an ancestor into a descendant must not create a cycle, so
+        // serialize/layout can't infinite-loop. E107-M4: per DOM it throws
+        // HierarchyRequestError and inserts nothing.
         let (doc, out) = run("<div id='gp'><div id='ch'></div></div>\
              <script>var gp=document.getElementById('gp');\
              var ch=document.getElementById('ch');\
-             ch.append(gp, 'ok');</script>");
+             try { ch.append(gp, 'ok'); } catch (e) { console.log(e.name); }</script>");
         assert!(out.errors.is_empty(), "{:?}", out.errors);
+        assert_eq!(out.console[0].text, "HierarchyRequestError");
         // The serialize below would hang if a cycle were created.
         let _ = doc.serialize(doc.root());
         let ch = find_id(&doc, "ch");
-        let kids = doc.children(ch);
-        // gp (ancestor) skipped; only the 'ok' text node was inserted.
-        assert_eq!(kids.len(), 1);
-        assert_eq!(text_of(&doc, kids[0]), "ok");
+        assert!(doc.children(ch).is_empty());
     }
 
     #[test]
@@ -1461,8 +1455,8 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
              e.dispatchEvent(new Event('go'));\
              e.dispatchEvent(new Event('go'));</script>",
         );
-        // first dispatch: a,b (b snapshotted); second dispatch: a only.
-        assert_eq!(lines, vec!["a", "b", "a"]);
+        // E107-M4: a listener removed mid-dispatch does not run (DOM §2.9).
+        assert_eq!(lines, vec!["a", "a"]);
     }
 
     #[test]
@@ -1471,7 +1465,7 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
             "<div id='p'><span id='c'></span></div>\
              <script>var p=document.getElementById('p'), c=document.getElementById('c');\
              p.addEventListener('go', function(ev){ console.log('p', ev.currentTarget===p, ev.target===c); });\
-             c.dispatchEvent(new Event('go'));</script>",
+             c.dispatchEvent(new Event('go', {bubbles: true}));</script>",
         );
         assert_eq!(lines, vec!["p true true"]);
 
@@ -1480,7 +1474,7 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
              <script>var p=document.getElementById('p'), c=document.getElementById('c');\
              p.addEventListener('go', function(){ console.log('p'); });\
              c.addEventListener('go', function(ev){ ev.stopPropagation(); });\
-             c.dispatchEvent(new Event('go'));\
+             c.dispatchEvent(new Event('go', {bubbles: true}));\
              console.log('end');</script>",
         );
         assert_eq!(stopped, vec!["end"]);
@@ -1490,7 +1484,7 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
     fn prevent_default_sets_flag() {
         let lines = lines_of(
             "<div id='x'></div>\
-             <script>var e=document.getElementById('x'), ev=new Event('go');\
+             <script>var e=document.getElementById('x'), ev=new Event('go', {cancelable: true});\
              e.addEventListener('go', function(ev){ ev.preventDefault(); });\
              var r=e.dispatchEvent(ev);\
              console.log(ev.defaultPrevented, r);</script>",
@@ -4447,7 +4441,7 @@ el.remove();\
         assert_eq!(texts(&out.console), ["a insertText"]);
         assert_eq!(
             texts(&s.dispatch_event(i, "keydown").console),
-            ["keydown undefined i"]
+            ["keydown  i"] // E107-M4: a KeyboardEvent's `key` defaults to
         );
     }
 

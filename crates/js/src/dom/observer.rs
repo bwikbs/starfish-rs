@@ -340,6 +340,13 @@ fn build_record(r: &RecordData, ctx: &mut Context) -> JsResult<JsValue> {
         .property(js_string!("addedNodes"), added, Attribute::all())
         .property(js_string!("removedNodes"), removed, Attribute::all())
         .property(js_string!("attributeName"), attr_name, Attribute::all())
+        // E107-M4. shortcut: always null, record it when a test observes
+        // `setAttributeNS`.
+        .property(
+            js_string!("attributeNamespace"),
+            JsValue::null(),
+            Attribute::all(),
+        )
         .property(js_string!("oldValue"), JsValue::null(), Attribute::all())
         .property(
             js_string!("previousSibling"),
@@ -867,6 +874,20 @@ pub(crate) fn record_attribute(ctx: &mut Context, target: NodeId, attr_name: &st
     );
 }
 
+/// E107-M4: record a characterData mutation on text / comment `target`.
+pub(crate) fn record_character_data(ctx: &mut Context, target: NodeId) {
+    notify(
+        ctx,
+        RecordData {
+            kind: RecordKind::CharacterData,
+            target,
+            added: Vec::new(),
+            removed: Vec::new(),
+            attribute_name: None,
+        },
+    );
+}
+
 /// Record a childList mutation on `parent` (coarse: the ids the mutator handled).
 pub(crate) fn record_childlist(
     ctx: &mut Context,
@@ -874,6 +895,10 @@ pub(crate) fn record_childlist(
     added: Vec<NodeId>,
     removed: Vec<NodeId>,
 ) {
+    // E107-M4: every DOM insertion records here, so connect reactions do too.
+    for &n in &added {
+        super::custom_elements::react_connected(ctx, n);
+    }
     notify(
         ctx,
         RecordData {

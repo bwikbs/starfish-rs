@@ -1,0 +1,521 @@
+//! E107-M4: DOM interface objects. `interfaces.js` builds the interface
+//! objects (`EventTarget` … `HTMLDivElement`, `DOMException`, the `Event`
+//! family) around the one Rust `Node` class; this module evaluates it, keeps
+//! every interface's `(constructor, prototype)` in [`DomState`] so
+//! [`set_proto`] gives each new node wrapper the prototype of its interface,
+//! and tracks element / attribute namespaces (`createElementNS`,
+//! `setAttributeNS`) in side tables, since the arena stores names only.
+
+use std::collections::HashMap;
+
+use boa_engine::object::builtins::JsArray;
+use boa_engine::object::ObjectInitializer;
+use boa_engine::{
+    js_string, Context, JsError, JsNativeError, JsObject, JsResult, JsString, JsValue,
+    NativeFunction, Source,
+};
+use starfish_dom::{Document, NodeId, NodeKind};
+
+use super::DomState;
+
+const SHIM: &str = include_str!("interfaces.js");
+
+pub(crate) const XHTML_NS: &str = "http://www.w3.org/1999/xhtml";
+pub(crate) const SVG_NS: &str = "http://www.w3.org/2000/svg";
+pub(crate) const MATHML_NS: &str = "http://www.w3.org/1998/Math/MathML";
+pub(crate) const XML_NS: &str = "http://www.w3.org/XML/1998/namespace";
+pub(crate) const XMLNS_NS: &str = "http://www.w3.org/2000/xmlns/";
+
+/// HTML element interfaces and the tags they cover (HTML §4). The shim makes
+/// each one extend `HTMLElement` (`HTMLMediaElement` for video / audio).
+const HTML_INTERFACES: &[(&str, &[&str])] = &[
+    ("HTMLMediaElement", &[]),
+    ("HTMLUnknownElement", &[]),
+    ("HTMLAnchorElement", &["a"]),
+    ("HTMLAreaElement", &["area"]),
+    ("HTMLAudioElement", &["audio"]),
+    ("HTMLBaseElement", &["base"]),
+    ("HTMLBodyElement", &["body"]),
+    ("HTMLBRElement", &["br"]),
+    ("HTMLButtonElement", &["button"]),
+    ("HTMLCanvasElement", &["canvas"]),
+    ("HTMLDataElement", &["data"]),
+    ("HTMLDataListElement", &["datalist"]),
+    ("HTMLDetailsElement", &["details"]),
+    ("HTMLDialogElement", &["dialog"]),
+    ("HTMLDirectoryElement", &["dir"]),
+    ("HTMLDivElement", &["div"]),
+    ("HTMLDListElement", &["dl"]),
+    ("HTMLEmbedElement", &["embed"]),
+    ("HTMLFieldSetElement", &["fieldset"]),
+    ("HTMLFontElement", &["font"]),
+    ("HTMLFormElement", &["form"]),
+    ("HTMLFrameElement", &["frame"]),
+    ("HTMLFrameSetElement", &["frameset"]),
+    ("HTMLHeadElement", &["head"]),
+    ("HTMLHeadingElement", &["h1", "h2", "h3", "h4", "h5", "h6"]),
+    ("HTMLHRElement", &["hr"]),
+    ("HTMLHtmlElement", &["html"]),
+    ("HTMLIFrameElement", &["iframe"]),
+    ("HTMLImageElement", &["img"]),
+    ("HTMLInputElement", &["input"]),
+    ("HTMLLabelElement", &["label"]),
+    ("HTMLLegendElement", &["legend"]),
+    ("HTMLLIElement", &["li"]),
+    ("HTMLLinkElement", &["link"]),
+    ("HTMLMapElement", &["map"]),
+    ("HTMLMarqueeElement", &["marquee"]),
+    ("HTMLMenuElement", &["menu"]),
+    ("HTMLMetaElement", &["meta"]),
+    ("HTMLMeterElement", &["meter"]),
+    ("HTMLModElement", &["ins", "del"]),
+    ("HTMLObjectElement", &["object"]),
+    ("HTMLOListElement", &["ol"]),
+    ("HTMLOptGroupElement", &["optgroup"]),
+    ("HTMLOptionElement", &["option"]),
+    ("HTMLOutputElement", &["output"]),
+    ("HTMLParagraphElement", &["p"]),
+    ("HTMLParamElement", &["param"]),
+    ("HTMLPictureElement", &["picture"]),
+    ("HTMLPreElement", &["pre", "listing", "xmp"]),
+    ("HTMLProgressElement", &["progress"]),
+    ("HTMLQuoteElement", &["q", "blockquote"]),
+    ("HTMLScriptElement", &["script"]),
+    ("HTMLSelectElement", &["select"]),
+    ("HTMLSlotElement", &["slot"]),
+    ("HTMLSourceElement", &["source"]),
+    ("HTMLSpanElement", &["span"]),
+    ("HTMLStyleElement", &["style"]),
+    ("HTMLTableCaptionElement", &["caption"]),
+    ("HTMLTableCellElement", &["td", "th"]),
+    ("HTMLTableColElement", &["col", "colgroup"]),
+    ("HTMLTableElement", &["table"]),
+    ("HTMLTableRowElement", &["tr"]),
+    ("HTMLTableSectionElement", &["thead", "tbody", "tfoot"]),
+    ("HTMLTemplateElement", &["template"]),
+    ("HTMLTextAreaElement", &["textarea"]),
+    ("HTMLTimeElement", &["time"]),
+    ("HTMLTitleElement", &["title"]),
+    ("HTMLTrackElement", &["track"]),
+    ("HTMLUListElement", &["ul"]),
+    ("HTMLVideoElement", &["video"]),
+];
+
+/// HTML elements whose interface is plain `HTMLElement`.
+const PLAIN_HTML: &[&str] = &[
+    "abbr",
+    "acronym",
+    "address",
+    "article",
+    "aside",
+    "b",
+    "basefont",
+    "bdi",
+    "bdo",
+    "big",
+    "center",
+    "cite",
+    "code",
+    "dd",
+    "dfn",
+    "dt",
+    "em",
+    "figcaption",
+    "figure",
+    "footer",
+    "header",
+    "hgroup",
+    "i",
+    "kbd",
+    "main",
+    "mark",
+    "nav",
+    "nobr",
+    "noembed",
+    "noframes",
+    "noscript",
+    "plaintext",
+    "rb",
+    "rp",
+    "rt",
+    "rtc",
+    "ruby",
+    "s",
+    "samp",
+    "search",
+    "section",
+    "small",
+    "strike",
+    "strong",
+    "sub",
+    "summary",
+    "sup",
+    "tt",
+    "u",
+    "var",
+    "wbr",
+];
+
+/// The interface of an HTML element by local name (`HTMLUnknownElement` for
+/// unknown names, `HTMLElement` for valid custom-element names).
+pub(crate) fn html_interface(tag: &str) -> &'static str {
+    for (iface, tags) in HTML_INTERFACES {
+        if tags.contains(&tag) {
+            return iface;
+        }
+    }
+    if PLAIN_HTML.contains(&tag) || tag.contains('-') {
+        "HTMLElement"
+    } else {
+        "HTMLUnknownElement"
+    }
+}
+
+/// Evaluate the shim and record the interface objects. `document` is the main
+/// document wrapper (made before the interfaces existed; re-prototyped here).
+pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
+    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = shim
+        .as_callable()
+        .ok_or_else(|| super::type_err("interfaces shim is not a function"))?;
+    let node = ctx.global_object().get(js_string!("Node"), ctx)?;
+    let names: Vec<JsValue> = HTML_INTERFACES
+        .iter()
+        .map(|(n, _)| JsString::from(*n).into())
+        .collect();
+    let names = JsArray::from_iter(names, ctx);
+    let native = ObjectInitializer::new(ctx)
+        .function(
+            NativeFunction::from_fn_ptr(super::event::add_event_listener),
+            js_string!("addEventListener"),
+            2,
+        )
+        .function(
+            NativeFunction::from_fn_ptr(super::event::remove_event_listener),
+            js_string!("removeEventListener"),
+            2,
+        )
+        .function(
+            NativeFunction::from_fn_ptr(super::event::dispatch_event),
+            js_string!("dispatchEvent"),
+            1,
+        )
+        .function(
+            NativeFunction::from_fn_ptr(super::custom_elements::construct),
+            js_string!("constructCustom"),
+            1,
+        )
+        .property(
+            js_string!("htmlInterfaces"),
+            names,
+            boa_engine::property::Attribute::all(),
+        )
+        .build();
+    let ifaces = shim.call(
+        &JsValue::undefined(),
+        &[node, document.clone().into(), native.into()],
+        ctx,
+    )?;
+    let ifaces = ifaces
+        .as_object()
+        .ok_or_else(|| super::type_err("interfaces shim returned no object"))?;
+    let mut map = HashMap::new();
+    for key in ifaces.own_property_keys(ctx)? {
+        let Some(ctor) = ifaces.get(key.clone(), ctx)?.as_object() else {
+            continue;
+        };
+        let Some(proto) = ctor.get(js_string!("prototype"), ctx)?.as_object() else {
+            continue;
+        };
+        map.insert(key.to_string(), (ctor, proto));
+    }
+    if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
+        *state.ifaces.borrow_mut() = map;
+    }
+    super::members::install(ctx)?;
+    // window → Window.prototype → EventTarget.prototype → Object.prototype.
+    if let Some(p) = proto(ctx, "Window") {
+        ctx.global_object().set_prototype(Some(p));
+    }
+    let root = super::doc_state_shared(ctx)?.borrow().root();
+    set_proto(document, root, ctx);
+    Ok(())
+}
+
+/// The interface object `name` as the shim made it (unaffected by pages
+/// overwriting the global).
+pub(crate) fn ctor(ctx: &Context, name: &str) -> Option<JsObject> {
+    let host = ctx.realm().host_defined();
+    let state = host.get::<DomState>()?;
+    let found = state.ifaces.borrow().get(name).map(|(c, _)| c.clone());
+    found
+}
+
+/// `name.prototype` as the shim made it.
+pub(crate) fn proto(ctx: &Context, name: &str) -> Option<JsObject> {
+    let host = ctx.realm().host_defined();
+    let state = host.get::<DomState>()?;
+    let found = state.ifaces.borrow().get(name).map(|(_, p)| p.clone());
+    found
+}
+
+/// A thrown `DOMException` named `name` (falls back to a `TypeError` that
+/// names it if the interfaces failed to install).
+pub(crate) fn dom_err(ctx: &mut Context, name: &str, msg: &str) -> JsError {
+    let made = ctor(ctx, "DOMException").and_then(|c| {
+        c.construct(
+            &[JsString::from(msg).into(), JsString::from(name).into()],
+            None,
+            ctx,
+        )
+        .ok()
+    });
+    match made {
+        Some(o) => JsError::from_opaque(o.into()),
+        None => JsNativeError::typ()
+            .with_message(format!("{name}: {msg}"))
+            .into(),
+    }
+}
+
+/// The namespace of element `id`: what `createElement(NS)` recorded, else
+/// inferred from the parsed tree (`<svg>` / `<math>` subtrees outside
+/// `<foreignObject>`), else XHTML. `""` is the null namespace.
+pub(crate) fn element_ns(state: &DomState, doc: &Document, id: NodeId) -> String {
+    if let Some(ns) = state.element_ns.borrow().get(&id.index()) {
+        return ns.clone();
+    }
+    let mut cur = Some(id);
+    while let Some(n) = cur {
+        match doc.tag_name(n) {
+            Some("svg") => return SVG_NS.to_string(),
+            Some("math") => return MATHML_NS.to_string(),
+            Some(t) if t.eq_ignore_ascii_case("foreignobject") && n != id => break,
+            _ => {}
+        }
+        cur = doc.parent(n);
+    }
+    XHTML_NS.to_string()
+}
+
+/// `(prefix, localName)` of a qualified name created through `createElementNS`
+/// / `setAttributeNS` (`namespaced`); others never have a prefix.
+pub(crate) fn split_qname(name: &str, namespaced: bool) -> (Option<&str>, &str) {
+    match name.split_once(':') {
+        Some((p, l)) if namespaced => (Some(p), l),
+        _ => (None, name),
+    }
+}
+
+/// The interface name of the node `id`.
+fn interface_name(state: &DomState, doc: &Document, id: NodeId) -> &'static str {
+    match doc.kind(id) {
+        NodeKind::Document => "HTMLDocument",
+        NodeKind::Doctype(_) => "DocumentType",
+        NodeKind::Text(_) => "Text",
+        NodeKind::Comment(_) => "Comment",
+        NodeKind::ShadowRoot(_) => "ShadowRoot",
+        NodeKind::DocumentFragment => "DocumentFragment",
+        NodeKind::Element(e) => {
+            let ns = element_ns(state, doc, id);
+            let namespaced = state.element_ns.borrow().contains_key(&id.index());
+            let (_, local) = split_qname(&e.name, namespaced);
+            match ns.as_str() {
+                XHTML_NS => html_interface(local),
+                SVG_NS if local == "svg" => "SVGSVGElement",
+                SVG_NS => "SVGElement",
+                MATHML_NS => "MathMLElement",
+                _ => "Element",
+            }
+        }
+    }
+}
+
+/// Give a fresh node wrapper the prototype of its interface.
+pub(crate) fn set_proto(obj: &JsObject, id: NodeId, ctx: &Context) {
+    let host = ctx.realm().host_defined();
+    let Some(state) = host.get::<DomState>() else {
+        return;
+    };
+    let proto = {
+        let doc = state.doc.borrow();
+        if id.index() >= doc.node_count() {
+            return;
+        }
+        let name = interface_name(state, &doc, id);
+        state.ifaces.borrow().get(name).map(|(_, p)| p.clone())
+    };
+    if let Some(p) = proto {
+        obj.set_prototype(Some(p));
+    }
+}
+
+#[cfg(test)]
+mod e107_tests {
+    use std::rc::Rc;
+
+    use starfish_net::{LocalLoader, Url};
+
+    /// Console output of `js` run in a small page (asserting no script errors).
+    fn one(js: &str) -> String {
+        let html = format!("<body><div id=d><p id=p>x</p></div><script>{js}</script>");
+        let mut doc = starfish_html::parse(&html);
+        let base = Url::parse("file:///x/index.html").unwrap();
+        let out = crate::run_scripts(&mut doc, &base, &LocalLoader, Rc::new(Vec::new()), 800.0);
+        assert!(out.errors.is_empty(), "script errors: {:?}", out.errors);
+        let lines: Vec<String> = out.console.iter().map(|m| m.text.clone()).collect();
+        lines.join("|")
+    }
+
+    #[test]
+    fn interface_objects_and_prototype_chain() {
+        assert_eq!(
+            one("var p=document.getElementById('p');\
+                 console.log(p instanceof HTMLParagraphElement, p instanceof HTMLElement,\
+                 p instanceof Element, p instanceof Node, p instanceof EventTarget,\
+                 document instanceof Document, document.createTextNode('') instanceof CharacterData,\
+                 window instanceof EventTarget, String(p), Node.ELEMENT_NODE)"),
+            "true true true true true true true true [object HTMLParagraphElement] 1"
+        );
+    }
+
+    #[test]
+    fn constructors_and_illegal_constructors() {
+        assert_eq!(
+            one("var r=[new Text('a').data, new Comment('c').nodeType, new DocumentFragment().nodeType];\
+                 try { new Node(); } catch (e) { r.push(e.name); }\
+                 try { HTMLElement(); } catch (e) { r.push(e.name); }\
+                 console.log(r.join())"),
+            "a,8,11,TypeError,TypeError"
+        );
+    }
+
+    #[test]
+    fn dom_exception_shape() {
+        assert_eq!(
+            one("var e=new DOMException('m','NotFoundError');\
+                 var r=[e.name,e.message,e.code,DOMException.NOT_FOUND_ERR,e instanceof Error];\
+                 try { document.body.removeChild(document.createElement('i')); } catch (x) { r.push(x.name, x.code); }\
+                 console.log(r.join())"),
+            "NotFoundError,m,8,8,true,NotFoundError,8"
+        );
+    }
+
+    #[test]
+    fn event_phases_capture_and_window() {
+        assert_eq!(
+            one("var log=[], p=document.getElementById('p'), d=document.getElementById('d');\
+                 window.addEventListener('go', function(e){log.push('wc'+e.eventPhase)}, true);\
+                 d.addEventListener('go', function(e){log.push('dc'+e.eventPhase)}, {capture:true});\
+                 p.addEventListener('go', function(e){log.push('p'+e.eventPhase)});\
+                 d.addEventListener('go', function(e){log.push('db'+e.eventPhase)});\
+                 window.addEventListener('go', function(e){log.push('wb'+e.eventPhase)});\
+                 p.dispatchEvent(new Event('go', {bubbles:true}));\
+                 p.dispatchEvent(new Event('go'));\
+                 console.log(log.join())"),
+            "wc1,dc1,p2,db3,wb3,wc1,dc1,p2"
+        );
+    }
+
+    #[test]
+    fn listener_once_signal_and_passive() {
+        assert_eq!(
+            one(
+                "var n=0, p=document.getElementById('p'), c=new AbortController();\
+                 p.addEventListener('a', function(){n++}, {once:true});\
+                 p.addEventListener('b', function(){n+=10}, {signal:c.signal});\
+                 p.addEventListener('c', function(e){e.preventDefault()}, {passive:true});\
+                 p.dispatchEvent(new Event('a')); p.dispatchEvent(new Event('a'));\
+                 p.dispatchEvent(new Event('b')); c.abort(); p.dispatchEvent(new Event('b'));\
+                 var e=new Event('c',{cancelable:true}); p.dispatchEvent(e);\
+                 console.log(n, e.defaultPrevented)"
+            ),
+            "11 false"
+        );
+    }
+
+    #[test]
+    fn create_event_and_legacy_init() {
+        assert_eq!(
+            one("var e=document.createEvent('MouseEvents');\
+                 var r=[e instanceof MouseEvent, e.type === ''];\
+                 e.initMouseEvent('click', true, true, window, 1, 0, 0, 5, 6);\
+                 r.push(e.type, e.bubbles, e.clientX, e.clientY);\
+                 var c=document.createEvent('CustomEvent'); c.initCustomEvent('x', false, false, 7);\
+                 r.push(c.detail);\
+                 try { document.createEvent('Nope'); } catch (x) { r.push(x.name); }\
+                 console.log(r.join())"),
+            "true,true,click,true,5,6,7,NotSupportedError"
+        );
+    }
+
+    #[test]
+    fn namespaced_elements_and_attributes() {
+        assert_eq!(
+            one(
+                "var s=document.createElementNS('http://www.w3.org/2000/svg','svg:rect');\
+                 s.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href','#a');\
+                 var r=[s.namespaceURI, s.prefix, s.localName, s.tagName, s instanceof SVGElement,\
+                 s.getAttributeNS('http://www.w3.org/1999/xlink','href'),\
+                 s.hasAttributeNS('http://www.w3.org/1999/xlink','href')];\
+                 s.removeAttributeNS('http://www.w3.org/1999/xlink','href');\
+                 r.push(s.hasAttributes());\
+                 try { document.createElementNS(null, 'a:b'); } catch (x) { r.push(x.name); }\
+                 console.log(r.join())"
+            ),
+            "http://www.w3.org/2000/svg,svg,rect,svg:rect,true,#a,true,false,NamespaceError"
+        );
+    }
+
+    #[test]
+    fn character_data_and_node_members() {
+        assert_eq!(
+            one("var t=new Text('hello'); t.insertData(5,' world'); t.deleteData(0,1);\
+                 var r=[t.data, t.substringData(0,3), t.length];\
+                 var d=document.getElementById('d'); d.appendChild(new Text('a')); d.appendChild(new Text('b'));\
+                 d.normalize(); r.push(d.childNodes.length, d.lastChild.data);\
+                 r.push(d.getRootNode() === document, d.isEqualNode(d.cloneNode(true)), d.isSameNode(d));\
+                 d.replaceChildren('z'); r.push(d.textContent);\
+                 try { d.appendChild(document.documentElement); } catch (x) { r.push(x.name); }\
+                 console.log(r.join())"),
+            "ello world,ell,10,2,ab,true,true,true,z,HierarchyRequestError"
+        );
+    }
+
+    #[test]
+    fn html_element_members() {
+        assert_eq!(
+            one("var p=document.getElementById('p'), a=document.createElement('a'), n=0;\
+                 p.addEventListener('click', function(e){ n += e instanceof MouseEvent ? 1 : 0; });\
+                 p.click(); p.hidden=true;\
+                 var r=[n, p.tabIndex, document.createElement('button').tabIndex, p.hasAttribute('hidden')];\
+                 a.href='http://h.test:81/p?q#f'; r.push(a.host, a.pathname, a.search, a.hash);\
+                 var o=document.createElement('option'); o.textContent=' a  b '; r.push(o.text);\
+                 document.title='  t   u '; r.push(document.title);\
+                 console.log(r.join())"),
+            "1,-1,0,true,h.test:81,/p,?q,#f,a b,t u"
+        );
+    }
+
+    #[test]
+    fn custom_element_constructor_and_connected() {
+        assert_eq!(
+            one("var log=[];\
+                 class X extends HTMLElement { constructor(){ super(); log.push('c'); }\
+                   connectedCallback(){ log.push('in'); } }\
+                 customElements.define('x-y', X);\
+                 var x=document.createElement('x-y'); log.push(x instanceof X);\
+                 document.body.appendChild(x);\
+                 console.log(log.join())"),
+            "c,true,in"
+        );
+    }
+
+    #[test]
+    fn window_named_access() {
+        assert_eq!(
+            one("console.log(window.p === document.getElementById('p'), typeof nope)"),
+            "true undefined"
+        );
+    }
+}

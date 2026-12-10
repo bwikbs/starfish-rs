@@ -31,7 +31,9 @@ pub(crate) mod event;
 pub(crate) mod fetch;
 pub(crate) mod formdata; // E58-M2
 pub(crate) mod geometry;
+pub(crate) mod interfaces; // E107-M4
 pub(crate) mod media;
+mod members; // E107-M4
 pub(crate) mod navigation;
 mod node;
 pub(crate) mod observer;
@@ -82,7 +84,7 @@ pub(crate) struct DomState {
     /// `JsObject`s are callables; GC-traced (NOT ignored) so they stay rooted
     /// across the run-to-quiescence loop (a listener registered in a script must
     /// survive until `load` fires).
-    pub listeners: boa_gc::GcRefCell<HashMap<(u32, String), Vec<JsObject>>>,
+    pub listeners: boa_gc::GcRefCell<HashMap<(u32, String), Vec<event::Listener>>>,
     /// The bounded virtual-time timer queue (§3). Holds callable `JsObject`s →
     /// traced, so a `setTimeout`'d closure isn't collected before it runs.
     pub timers: boa_gc::GcRefCell<timer::TimerQueue>,
@@ -216,6 +218,26 @@ pub(crate) struct DomState {
     /// E95-M6: scripts inserted by scripts. Plain data → ignored by the GC trace.
     #[unsafe_ignore_trace]
     pub scripts: script::ScriptState,
+
+    // --- E107-M4: interface objects + namespaces ---
+    /// Interface name → `(constructor, prototype)` from `interfaces.js`.
+    /// Traced: the objects must outlive any page overwrite of the globals.
+    pub ifaces: boa_gc::GcRefCell<HashMap<String, (JsObject, JsObject)>>,
+    /// Namespace (`""` = null) of elements made by `createElement(NS)`, by
+    /// `NodeId.index()`; parsed elements infer theirs (`interfaces::element_ns`).
+    #[unsafe_ignore_trace]
+    pub element_ns: RefCell<HashMap<u32, String>>,
+    /// `(element index, qualified name) → namespace` of attributes set by
+    /// `setAttributeNS` with a non-null namespace.
+    #[unsafe_ignore_trace]
+    pub attr_ns: RefCell<HashMap<(u32, String), String>>,
+    /// The next listener-registry key for a non-node `EventTarget`.
+    #[unsafe_ignore_trace]
+    pub next_target_key: std::cell::Cell<u32>,
+    /// The element a custom-element upgrade is constructing (`HTMLElement()`
+    /// returns it instead of a new element).
+    #[unsafe_ignore_trace]
+    pub ce_upgrading: std::cell::Cell<Option<NodeId>>,
 }
 
 /// The loader + base for a synchronous `fetch`/XHR call.
@@ -329,6 +351,7 @@ pub(crate) fn wrap_node(id: NodeId, ctx: &mut Context) -> JsResult<JsObject> {
     }
     let shared = doc_state_shared(ctx)?;
     let obj = NodeHandle::from_data(NodeHandle { shared, id }, ctx)?;
+    interfaces::set_proto(&obj, id, ctx); // E107-M4
     if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
         state.cache.borrow_mut().insert(key, obj.clone());
     }
@@ -374,18 +397,6 @@ pub(crate) fn install(
     viewport_width: f32,
 ) -> JsResult<JsObject> {
     ctx.register_global_class::<NodeHandle>()?;
-    // E86-M3: `Element` / `HTMLElement` / `Document` / `Text` name the one `Node`
-    // class, so `instanceof` and `Element.prototype.x` work.
-    // shortcut: every node passes every check (`text instanceof Element`), split
-    // into per-kind prototypes when a site branches on it.
-    let node = ctx.global_object().get(js_string!("Node"), ctx)?;
-    for name in ["Element", "HTMLElement", "Document", "Text"] {
-        ctx.register_global_property(
-            boa_engine::JsString::from(name),
-            node.clone(),
-            boa_engine::property::Attribute::all(),
-        )?;
-    }
     ctx.register_global_class::<xhr::Xhr>()?;
     ctx.register_global_class::<url::UrlClass>()?;
     ctx.register_global_class::<url::UrlSearchParams>()?;
@@ -432,6 +443,11 @@ pub(crate) fn install(
         event_errors: RefCell::new(Vec::new()),
         requests: RefCell::new(Vec::new()), // E81-M2
         scripts: script::ScriptState::default(),
+        ifaces: boa_gc::GcRefCell::new(HashMap::new()), // E107-M4
+        element_ns: RefCell::new(HashMap::new()),
+        attr_ns: RefCell::new(HashMap::new()),
+        next_target_key: std::cell::Cell::new(0x8000_0000),
+        ce_upgrading: std::cell::Cell::new(None),
     });
     ctx.register_global_class::<observer::MutationObserver>()?;
     ctx.register_global_class::<observer::ResizeObserver>()?; // E43-M1
@@ -444,7 +460,12 @@ pub(crate) fn install(
     ctx.register_global_class::<parser::DomParser>()?; // E52-M3
     ctx.register_global_class::<parser::XmlSerializer>()?; // E52-M3
     let root = shared.borrow().root();
-    wrap_node(root, ctx)
+    let document = wrap_node(root, ctx)?;
+    // E107-M4: interface objects; a shim bug must not take the DOM down.
+    if let Err(e) = interfaces::install(ctx, &document) {
+        debug_assert!(false, "interfaces shim failed: {e}");
+    }
+    Ok(document)
 }
 
 /// Helper: a native method bound by `ClassBuilder::method`.
@@ -457,7 +478,7 @@ pub(crate) fn method(
     class.method(js_string!(name), len, NativeFunction::from_fn_ptr(f));
 }
 
-type NativeFn = fn(&JsValue, &[JsValue], &mut Context) -> JsResult<JsValue>;
+pub(crate) type NativeFn = fn(&JsValue, &[JsValue], &mut Context) -> JsResult<JsValue>;
 
 /// Helper: a getter (and optional setter) accessor on the class prototype, so
 /// it re-resolves against the live (possibly mutated) tree on each access.

@@ -30,7 +30,7 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
     accessor(class, "body", get_body, None);
     accessor(class, "head", get_head, None); // E88-M6
     accessor(class, "documentElement", get_document_element, None);
-    accessor(class, "title", get_title, None);
+    accessor(class, "title", get_title, Some(set_title)); // E107-M4: setter
     accessor(class, "styleSheets", get_style_sheets, None); // E52-M1
     method(class, "createNodeIterator", 1, create_node_iterator); // E52-M2
     method(class, "createTreeWalker", 1, create_tree_walker); // E52-M2
@@ -299,9 +299,11 @@ fn get_element_by_id(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsR
     let want = arg_str(args, 0, ctx)?;
     let found = {
         let doc = h.shared.borrow();
-        dfs(&doc, h.id)
-            .into_iter()
-            .find(|&n| doc.tag_name(n).is_some() && doc.get_attribute(n, "id") == Some(&want))
+        dfs(&doc, h.id).into_iter().find(|&n| {
+            !want.is_empty() // E107-M4: `id=""` never matches
+                    && doc.tag_name(n).is_some()
+                    && doc.get_attribute(n, "id") == Some(&want)
+        })
     };
     wrap_opt(found, ctx)
 }
@@ -341,14 +343,38 @@ fn get_elements_by_tag_name(
     ctx: &mut Context,
 ) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let tag = arg_str(args, 0, ctx)?.to_ascii_lowercase();
+    let tag = arg_str(args, 0, ctx)?;
+    let lower = tag.to_ascii_lowercase();
+    // E107-M4: HTML elements match the lowercased name, others the exact
+    // qualified name.
     let ids: Vec<NodeId> = {
         let doc = h.shared.borrow();
-        dfs(&doc, h.id)
-            .into_iter()
-            .filter(|&n| match doc.tag_name(n) {
-                Some(t) => tag == "*" || t == tag,
-                None => false,
+        let all = dfs(&doc, h.id);
+        drop(doc);
+        all.into_iter()
+            .filter(|&n| {
+                let Some(t) = h.shared.borrow().tag_name(n).map(str::to_string) else {
+                    return false;
+                };
+                if n == h.id {
+                    return false;
+                }
+                if tag == "*" || t == tag && t == lower {
+                    return true;
+                }
+                if t != tag && t != lower {
+                    return false;
+                }
+                let el = NodeHandle {
+                    shared: h.shared.clone(),
+                    id: n,
+                };
+                let (ns, _, _) = super::members::element_names(ctx, &el);
+                if ns == super::interfaces::XHTML_NS {
+                    t == lower
+                } else {
+                    t == tag
+                }
             })
             .collect()
     };
@@ -397,7 +423,19 @@ fn get_elements_by_name(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> 
 fn create_element(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let tag = arg_str(args, 0, ctx)?;
+    // E107-M4: invalid names throw; a defined custom element runs its constructor.
+    if !super::members::is_xml_name(&tag) {
+        return Err(super::interfaces::dom_err(
+            ctx,
+            "InvalidCharacterError",
+            "The tag name provided is not a valid name.",
+        ));
+    }
+    if let Some(el) = super::custom_elements::create_defined(&tag.to_ascii_lowercase(), ctx) {
+        return Ok(el);
+    }
     let id = h.shared.borrow_mut().create_element(&tag);
+    super::members::note_element_ns(ctx, id, super::interfaces::XHTML_NS);
     super::script::created(ctx, &h.shared.borrow(), id); // E95-M6
     Ok(wrap_node(id, ctx)?.into())
 }
@@ -447,5 +485,47 @@ fn get_title(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsV
         .find(|&n| doc.tag_name(n) == Some("title"))
         .map(|n| text_content(&doc, n))
         .unwrap_or_default();
+    // E107-M4: strip and collapse ASCII white space.
+    let title = super::members::collapse_ws(&title);
     Ok(JsString::from(title).into())
+}
+
+/// E107-M4: `document.title = s` replaces the `<title>`'s children (adding a
+/// `<title>` to `<head>` when there is none).
+fn set_title(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let s = arg_str(args, 0, ctx)?;
+    let (title, removed, added) = {
+        let mut doc = h.shared.borrow_mut();
+        let found = dfs(&doc, h.id)
+            .into_iter()
+            .find(|&n| doc.tag_name(n) == Some("title"));
+        let title = match found {
+            Some(t) => t,
+            None => {
+                let Some(head) = dfs(&doc, h.id)
+                    .into_iter()
+                    .find(|&n| doc.tag_name(n) == Some("head"))
+                else {
+                    return Ok(JsValue::undefined());
+                };
+                let t = doc.create_element("title");
+                doc.append_child(head, t);
+                t
+            }
+        };
+        let removed = doc.children(title);
+        for &c in &removed {
+            doc.detach(c);
+        }
+        let mut added = Vec::new();
+        if !s.is_empty() {
+            let t = doc.create_text(&s);
+            doc.append_child(title, t);
+            added.push(t);
+        }
+        (title, removed, added)
+    };
+    super::observer::record_childlist(ctx, title, added, removed);
+    Ok(JsValue::undefined())
 }
