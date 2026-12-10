@@ -4793,7 +4793,7 @@ el.remove();\
             [
                 "|false|false|false|text||",
                 "||false|false|||",
-                "|submit|false|One|",
+                "|submit|false|One|One", // E101-M6: a select's value is its option's
                 "v|true|true|true|checkbox|n|ph",
                 "|false|false|false",
                 "true|true|tn|tp",

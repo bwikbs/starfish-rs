@@ -142,3 +142,25 @@ fn query_commands_and_select_all() {
     let at = |offset| Position { node: h, offset };
     assert_eq!((sel.anchor, sel.focus), (at(0), at(2)));
 }
+
+// E101-M6
+#[test]
+fn select_value_and_selected_index_follow_the_selected_option() {
+    let session = run(
+        "<body><select id=s><option value=a>A<option>B<option value=c selected>C</select>\
+         <select id=e></select><select id=n><option>x<option>y</select>\
+         <script>const s = document.getElementById('s'), o = s.options, r = [];\
+         r.push(s.value, s.selectedIndex, s.length, o[2].selected, o[0].selected);\
+         s.selectedIndex = 1; r.push(s.value, o[2].selected);\
+         s.value = 'a'; r.push(s.selectedIndex, s.selectedOptions.length);\
+         o[2].selected = true; r.push(s.value);\
+         /* no match: a drop-down falls back to its first option */ s.value = 'zz'; r.push(s.selectedIndex, s.value === '');\
+         const e = document.getElementById('e'), n = document.getElementById('n');\
+         r.push(e.value === '', e.selectedIndex, n.value, n.selectedIndex);\
+         document.body.setAttribute('data-r', r.join(','));</script>",
+    );
+    assert_eq!(
+        body_attr(&session, "data-r"),
+        "c,2,3,true,false,B,false,0,1,c,0,false,true,-1,x,0"
+    );
+}

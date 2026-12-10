@@ -348,5 +348,43 @@
     },
   });
 
+  // E101-M6: the script view of a `<select>`'s choice.
+  // shortcut: selectedness is the `selected` attribute (what paint, form
+  // submission and the popup read), so `option.selected` and
+  // `defaultSelected` are one flag; split them when a page resets a form
+  // or reads `defaultSelected` after a pick. (So a drop-down with nothing
+  // selected reports its first option, never -1.)
+  {
+    const S = ifaces.HTMLSelectElement.prototype, O = ifaces.HTMLOptionElement.prototype;
+    const opts = (s) => Array.from(s.querySelectorAll('option'));
+    const list = (s) => s.hasAttribute('multiple') || parseInt(s.getAttribute('size')) > 1;
+    const index = (s) => {
+      const o = opts(s), i = o.findIndex((x) => x.hasAttribute('selected'));
+      return i >= 0 || list(s) || !o.length ? i : 0;
+    };
+    const pick = (s, o) => {
+      for (const x of opts(s)) x === o ? x.setAttribute('selected', '') : x.removeAttribute('selected');
+    };
+    const prop = (p, k, get, set) => defineProperty(p, k, { get, set, enumerable: true, configurable: true });
+    prop(S, 'options', function () { return this.querySelectorAll('option'); });
+    prop(S, 'length', function () { return opts(this).length; });
+    prop(S, 'selectedIndex', function () { return index(this); }, function (i) { pick(this, opts(this)[i]); });
+    prop(S, 'selectedOptions', function () {
+      const i = index(this);
+      return opts(this).filter((x, j) => x.hasAttribute('selected') || j === i);
+    });
+    prop(S, 'value', function () { const o = opts(this)[index(this)]; return o ? o.value : ''; },
+      function (v) { pick(this, opts(this).find((o) => o.value === String(v))); });
+    prop(O, 'selected', function () {
+      const s = this.closest('select');
+      return this.hasAttribute('selected') || (!!s && opts(s)[index(s)] === this);
+    }, function (v) {
+      const s = this.closest('select');
+      if (v && s && !list(s)) pick(s, this);
+      else if (v) this.setAttribute('selected', '');
+      else this.removeAttribute('selected');
+    });
+  }
+
   return ifaces;
 })
