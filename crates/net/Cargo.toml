@@ -10,6 +10,7 @@ rust-version.workspace = true
 url = "2"
 ureq = "3"
 base64 = "0.22.1"
+encoding_rs = "0.8" # E98: legacy encodings (M2 / M3)
 # As ureq 3.3 would pull it; `preserve_order` keeps `a=1; b=2` in set order.
 cookie_store = { version = "0.22", default-features = false, features = ["preserve_order"] }
 

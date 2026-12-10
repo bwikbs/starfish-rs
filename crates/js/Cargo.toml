@@ -7,6 +7,7 @@ repository.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+encoding_rs = "0.8" # E98: legacy encodings (M2 / M3)
 # E96-M2: Annex B (`substr`, `escape`, …) — what every browser ships.
 boa_engine = { version = "0.21.1", features = ["annex-b"] }
 boa_gc = "0.21.1"

@@ -12,6 +12,7 @@ pub use url::Url;
 
 mod cache;
 mod data;
+mod encoding; // E98-M1
 mod http;
 mod loader;
 mod resolve;
@@ -19,6 +20,7 @@ mod router;
 
 pub use cache::CachingLoader;
 pub use data::DataLoader;
+pub use encoding::{decode_html, decode_subresource};
 pub use http::{is_wpt_host, HttpLoader};
 pub use loader::{LoadError, LocalLoader, Resource, ResourceLoader};
 pub use resolve::{base_url_from_input, file_url_from_path};
