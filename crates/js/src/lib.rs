@@ -24,6 +24,7 @@ mod globals;
 pub mod tasks; // E102-M1
 pub use dom::animation::ScriptAnimations; // E100-M4
 mod worker; // E102-M4
+pub use dom::canvas::{set_canvas_rasterizer, CanvasRasterizer}; // E100-M5
 
 /// One captured `console` call.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -4181,11 +4182,12 @@ el.remove();\
              <canvas id='c'></canvas>\
              <script>\
                var ctx = document.getElementById('c').getContext('2d');\
-               ctx.drawImage(document.getElementById('d'), 0, 0);\
+               try { ctx.drawImage(document.getElementById('d'), 0, 0); } catch (e) { console.log(e instanceof TypeError); }\
              </script>");
         assert!(out.errors.is_empty(), "script errors: {:?}", out.errors);
         let id = find_id_by_tag(&doc, "canvas");
-        // A <div> is neither <img> nor <canvas> → no op recorded.
+        // A <div> is neither <img> nor <canvas>: E100-M5 throws a TypeError (spec), no op.
+        assert_eq!(out.console[0].text, "true");
         assert!(doc.canvas_ops(id).unwrap().is_empty());
     }
 

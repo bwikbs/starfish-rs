@@ -1,71 +1,59 @@
 //! E20-M1/M2: the `<canvas>` 2D rendering context. js can't rasterize (a
 //! paint→js cycle), so the context records a `Vec<CanvasOp>` into the `dom`
 //! arena (keyed by the canvas NodeId); paint replays those ops into a backing
-//! pixmap and composites it into the canvas box. dom has no css dep, so the
-//! context resolves CSS color strings here via [`starfish_css::parse_color`] and
-//! stores already-resolved [`CanvasColor`]s in the op stream.
+//! pixmap and composites it into the canvas box. dom has no css dep, so colors
+//! and fonts are resolved here ([`starfish_css::parse_color`],
+//! [`parse_canvas_font`]) and stored already-resolved in the op stream.
 //!
-//! The context object is built fresh per `getContext("2d")` call (state lives
-//! in the arena, so ops persist across calls). `fillStyle`/`strokeStyle`/
-//! `lineWidth` getters read back the last *set* value, held in capture cells
-//! shared by that one context object's accessors.
-//!
-//! E20-M2 adds: save/restore, transforms, gradients, globalAlpha, line cap/join,
-//! line dash, quadratic/bezier curves, and clip.
+//! E100-M5: the API surface (`CanvasRenderingContext2D`, `Path2D`,
+//! `ImageData`, `DOMMatrix`, the state getters, save/restore, the path mirror
+//! for `isPointInPath`) lives in `canvas.js`; this file keeps the natives it
+//! calls: `op` (record one `CanvasOp`), `color`, `gradient` / `pattern`,
+//! `svgPath`, and `pixels` / `png`, which rasterize the op list so far through
+//! paint's [`set_canvas_rasterizer`] hook.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use boa_engine::class::{Class, ClassBuilder};
-use boa_engine::object::builtins::JsArray;
-use boa_engine::object::{FunctionObjectBuilder, ObjectInitializer};
-use boa_engine::property::Attribute;
+use boa_engine::object::builtins::{JsArray, JsArrayBuffer, JsUint8ClampedArray};
+use boa_engine::object::ObjectInitializer;
 use boa_engine::{
-    js_string, Context, Finalize, JsData, JsResult, JsString, JsValue, NativeFunction, Trace,
+    js_string, Context, Finalize, JsData, JsResult, JsValue, NativeFunction, Source, Trace,
 };
 use starfish_dom::{
     CanvasColor, CanvasGradient, CanvasGradientKind, CanvasImageSrc, CanvasLineCap, CanvasLineJoin,
-    CanvasOp, CanvasTextAlign, CanvasTextBaseline,
+    CanvasOp, CanvasPattern, CanvasTextAlign, CanvasTextBaseline, Document, NodeId,
 };
+use starfish_net::{ResourceLoader, Url};
 
-use super::NodeHandle;
+use super::{type_err, NodeHandle};
 
-/// Per-context capture shared by every accessor/method closure of one context
-/// object. Cloning it (boa requires `Clone` captures) shares the same state
-/// cells via the `Rc`s, so a `fillStyle` setter and its getter agree. Holds no
-/// GC pointers → every field is `unsafe_ignore_trace`d.
-#[derive(Trace, Finalize, Clone)]
-struct Ctx {
-    #[unsafe_ignore_trace]
-    h: NodeHandle,
-    #[unsafe_ignore_trace]
-    fill: Rc<RefCell<String>>,
-    #[unsafe_ignore_trace]
-    stroke: Rc<RefCell<String>>,
-    #[unsafe_ignore_trace]
-    line_width: Rc<RefCell<f64>>,
-    #[unsafe_ignore_trace]
-    global_alpha: Rc<RefCell<f64>>,
-    #[unsafe_ignore_trace]
-    line_cap: Rc<RefCell<String>>,
-    #[unsafe_ignore_trace]
-    line_join: Rc<RefCell<String>>,
-    #[unsafe_ignore_trace]
-    font: Rc<RefCell<String>>,
-    #[unsafe_ignore_trace]
-    text_align: Rc<RefCell<String>>,
-    #[unsafe_ignore_trace]
-    text_baseline: Rc<RefCell<String>>,
+// E100-M5: `Path2D("M…")` reuses paint's SVG path parser (paint depends on js,
+// so the file is compiled into this crate too rather than copied).
+#[allow(dead_code)]
+#[path = "../../../paint/src/svg_path.rs"]
+mod svg_path;
+
+/// E100-M5: paint's canvas rasterizer — the canvas's straight-alpha RGBA
+/// pixels (backing width × height) for its op list so far; the loader and
+/// document base fetch `<img>` sources. js can't call paint directly.
+pub type CanvasRasterizer =
+    fn(&Document, NodeId, Option<(&dyn ResourceLoader, &Url)>) -> Option<(u32, u32, Vec<u8>)>;
+
+/// The last rasterized canvas: its NodeId, the ops it was built from, and the
+/// pixels. A `getImageData` loop with no drawing in between hits this.
+type PixelCache = Option<(NodeId, Vec<CanvasOp>, Rc<(u32, u32, Vec<u8>)>)>;
+
+thread_local! {
+    static RASTERIZER: Cell<Option<CanvasRasterizer>> = const { Cell::new(None) };
+    static PIXELS: RefCell<PixelCache> = const { RefCell::new(None) };
 }
 
-/// Coerce arg `i` to `f32`, defaulting missing/NaN to `0.0` (keeps the op
-/// recording simple; the spec mostly treats these geometrically).
-fn arg_f32(args: &[JsValue], i: usize, ctx: &mut Context) -> JsResult<f32> {
-    let n = match args.get(i) {
-        Some(v) => v.to_number(ctx)?,
-        None => 0.0,
-    };
-    Ok(if n.is_finite() { n as f32 } else { 0.0 })
+/// E100-M5: install paint's rasterizer (per thread; a later call replaces
+/// it). Without one, `getImageData` reads transparent black.
+pub fn set_canvas_rasterizer(f: CanvasRasterizer) {
+    RASTERIZER.with(|r| r.set(Some(f)));
 }
 
 fn color_to_canvas(c: starfish_css::Rgba) -> CanvasColor {
@@ -77,624 +65,569 @@ fn color_to_canvas(c: starfish_css::Rgba) -> CanvasColor {
     }
 }
 
-/// `getContext`: returns the 2D context for a `<canvas>` element, or `null` for
-/// a non-canvas element or any context id other than `"2d"`. The first call
-/// resets (creates) the canvas op list.
+/// `getContext` on the `Node` class: `HTMLCanvasElement.prototype.getContext`
+/// (`canvas.js`) shadows it for canvases, so any other element gets `null`.
 pub(crate) fn get_context(
-    this: &JsValue,
-    args: &[JsValue],
-    ctx: &mut Context,
+    _this: &JsValue,
+    _args: &[JsValue],
+    _ctx: &mut Context,
 ) -> JsResult<JsValue> {
-    let h = NodeHandle::from_this(this)?;
-    {
-        let doc = h.shared.borrow();
-        if doc.tag_name(h.id) != Some("canvas") {
-            return Ok(JsValue::null());
-        }
-    }
-    let kind = match args.first() {
-        Some(v) => v.to_string(ctx)?.to_std_string_escaped(),
-        None => String::new(),
-    };
-    if kind != "2d" {
-        return Ok(JsValue::null());
-    }
-    // First call seeds the op list (idempotent reset is fine: ops persist, and a
-    // second getContext on an already-drawn canvas must NOT wipe it — so only
-    // reset when there is no entry yet).
-    {
-        let mut doc = h.shared.borrow_mut();
-        if doc.canvas_ops(h.id).is_none() {
-            doc.canvas_reset(h.id);
-        }
-    }
-    build_context(h, ctx)
+    Ok(JsValue::null())
 }
 
-/// Build the 2D context object: drawing-state accessors + path/rect/draw
-/// methods, each closing over the canvas [`NodeHandle`] and pushing ops into the
-/// arena.
-fn build_context(h: NodeHandle, ctx: &mut Context) -> JsResult<JsValue> {
-    // Per-context state read back by the getters (defaults per spec).
-    let cx = Ctx {
-        h,
-        fill: Rc::new(RefCell::new(String::from("#000000"))),
-        stroke: Rc::new(RefCell::new(String::from("#000000"))),
-        line_width: Rc::new(RefCell::new(1.0_f64)),
-        global_alpha: Rc::new(RefCell::new(1.0_f64)),
-        line_cap: Rc::new(RefCell::new(String::from("butt"))),
-        line_join: Rc::new(RefCell::new(String::from("miter"))),
-        font: Rc::new(RefCell::new(String::from("10px sans-serif"))),
-        text_align: Rc::new(RefCell::new(String::from("start"))),
-        text_baseline: Rc::new(RefCell::new(String::from("alphabetic"))),
-    };
+const SHIM: &str = include_str!("canvas.js");
 
+/// E100-M5: register `CanvasPattern` and evaluate `canvas.js` with its natives.
+/// Runs after `interfaces::install` (it extends `HTMLCanvasElement`).
+pub(crate) fn install(ctx: &mut Context) -> JsResult<()> {
+    ctx.register_global_class::<CanvasPatternObj>()?;
+    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = shim
+        .as_callable()
+        .ok_or_else(|| type_err("canvas shim is not a function"))?;
+    let natives: [(&str, super::NativeFn, usize); 10] = [
+        ("op", op, 2),
+        ("color", color, 1),
+        ("init", init, 1),
+        ("reset", reset, 1),
+        ("pixels", pixels, 5),
+        ("png", png, 1),
+        ("svgPath", svg_path_native, 1),
+        ("gradient", gradient, 6),
+        ("pattern", pattern, 2),
+        ("patternTransform", pattern_transform, 7),
+    ];
     let mut init = ObjectInitializer::new(ctx);
-
-    // fillStyle / strokeStyle: string get/set; on set, parse the color and (if
-    // valid) push the resolved CanvasColor + remember the string for the getter.
-    color_accessor(&mut init, "fillStyle", &cx, true);
-    color_accessor(&mut init, "strokeStyle", &cx, false);
-
-    // lineWidth: positive finite → SetLineWidth; getter returns stored value.
-    line_width_accessor(&mut init, &cx);
-    // globalAlpha: finite in [0,1] → SetGlobalAlpha; getter returns stored value.
-    global_alpha_accessor(&mut init, &cx);
-    // lineCap / lineJoin: keyword string accessors.
-    line_cap_accessor(&mut init, &cx);
-    line_join_accessor(&mut init, &cx);
-
-    // Rect drawing ops (4 numbers).
-    rect_method(&mut init, "fillRect", &cx, |x, y, w, h2| {
-        CanvasOp::FillRect(x, y, w, h2)
-    });
-    rect_method(&mut init, "strokeRect", &cx, |x, y, w, h2| {
-        CanvasOp::StrokeRect(x, y, w, h2)
-    });
-    rect_method(&mut init, "clearRect", &cx, |x, y, w, h2| {
-        CanvasOp::ClearRect(x, y, w, h2)
-    });
-    rect_method(&mut init, "rect", &cx, |x, y, w, h2| {
-        CanvasOp::Rect(x, y, w, h2)
-    });
-
-    // No-arg path/draw/state ops.
-    nullary_method(&mut init, "beginPath", &cx, || CanvasOp::BeginPath);
-    nullary_method(&mut init, "closePath", &cx, || CanvasOp::ClosePath);
-    nullary_method(&mut init, "fill", &cx, || CanvasOp::Fill);
-    nullary_method(&mut init, "stroke", &cx, || CanvasOp::Stroke);
-    nullary_method(&mut init, "save", &cx, || CanvasOp::Save);
-    nullary_method(&mut init, "restore", &cx, || CanvasOp::Restore);
-    nullary_method(&mut init, "clip", &cx, || CanvasOp::Clip);
-
-    // moveTo / lineTo (2 numbers).
-    point_method(&mut init, "moveTo", &cx, CanvasOp::MoveTo);
-    point_method(&mut init, "lineTo", &cx, CanvasOp::LineTo);
-
-    // arc(x, y, radius, startAngle, endAngle[, counterclockwise]).
-    arc_method(&mut init, &cx);
-
-    // E20-M2: transforms, curves, line dash, gradient factories.
-    transform_methods(&mut init, &cx);
-    curve_methods(&mut init, &cx);
-    set_line_dash_method(&mut init, &cx);
-    gradient_methods(&mut init, &cx);
-
-    // E20-M3: text + image.
-    font_accessor(&mut init, &cx);
-    text_align_accessor(&mut init, &cx);
-    text_baseline_accessor(&mut init, &cx);
-    text_method(&mut init, "fillText", &cx, true);
-    text_method(&mut init, "strokeText", &cx, false);
-    measure_text_method(&mut init, &cx);
-    draw_image_method(&mut init, &cx);
-
-    Ok(init.build().into())
+    for (name, f, len) in natives {
+        init.function(NativeFunction::from_fn_ptr(f), js_string!(name), len);
+    }
+    let native = init.build();
+    shim.call(&JsValue::undefined(), &[native.into()], ctx)?;
+    Ok(())
 }
 
-/// fillStyle / strokeStyle accessor over the shared string cell. Setter: if the
-/// argument is a `CanvasGradient` object, snapshot it and push the gradient op;
-/// otherwise parse the CSS color string (valid → push SetFill/SetStroke + store
-/// the string; invalid → ignored, per spec). The getter returns the last stored
-/// string (gradient getter fidelity is MVP-low; it keeps the prior string).
-fn color_accessor(init: &mut ObjectInitializer<'_>, name: &str, cx: &Ctx, is_fill: bool) {
-    let realm = init.context().realm().clone();
-    let getter = NativeFunction::from_copy_closure_with_captures(
-        move |_t, _a, cx: &Ctx, _ctx| {
-            let cell = if is_fill { &cx.fill } else { &cx.stroke };
-            Ok(JsString::from(cell.borrow().as_str()).into())
-        },
-        cx.clone(),
-    );
-    let setter = NativeFunction::from_copy_closure_with_captures(
-        move |_t, args, cx: &Ctx, ctx| {
-            let arg = match args.first() {
-                Some(v) => v,
-                None => return Ok(JsValue::undefined()),
+fn node(args: &[JsValue], i: usize) -> JsResult<NodeHandle> {
+    NodeHandle::from_this(args.get(i).unwrap_or(&JsValue::undefined()))
+}
+
+fn num(args: &[JsValue], i: usize, ctx: &mut Context) -> JsResult<f32> {
+    Ok(args
+        .get(i)
+        .map(|v| v.to_number(ctx))
+        .transpose()?
+        .unwrap_or(0.0) as f32)
+}
+
+fn text(args: &[JsValue], i: usize, ctx: &mut Context) -> JsResult<String> {
+    super::node::arg_str(args, i, ctx)
+}
+
+/// `init(canvas)`: seed the op list on the first `getContext("2d")` (a second
+/// call must not wipe an already-drawn canvas).
+fn init(_t: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = node(args, 0)?;
+    let mut doc = h.shared.borrow_mut();
+    if doc.canvas_ops(h.id).is_none() {
+        doc.canvas_reset(h.id);
+    }
+    Ok(JsValue::undefined())
+}
+
+/// `reset(canvas)`: `ctx.reset()` — an empty op list is a cleared bitmap in
+/// the default state.
+fn reset(_t: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = node(args, 0)?;
+    h.shared.borrow_mut().canvas_reset(h.id);
+    Ok(JsValue::undefined())
+}
+
+/// `color(css)`: `[r, g, b, a]` (0–255) or `null` when the color doesn't parse.
+fn color(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let s = text(args, 0, ctx)?;
+    let Some(c) = starfish_css::parse_color(&s) else {
+        return Ok(JsValue::null());
+    };
+    let v: Vec<JsValue> = [c.r, c.g, c.b, c.a].iter().map(|&x| x.into()).collect();
+    Ok(JsArray::from_iter(v, ctx).into())
+}
+
+/// `op(canvas, name, ...args)`: record one op. The shim has already validated
+/// the arguments (finite numbers, known keywords); `font` returns the size in
+/// px (or `null` for an invalid shorthand, recording nothing).
+fn op(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = node(args, 0)?;
+    let name = text(args, 1, ctx)?;
+    let a = args.get(2..).unwrap_or_default();
+    let mut f = [0.0f32; 8];
+    for (i, slot) in f.iter_mut().enumerate() {
+        if let Some(v) = a.get(i).filter(|v| v.is_number()) {
+            *slot = v.to_number(ctx)? as f32;
+        }
+    }
+    let flag = |i: usize| a.get(i).is_some_and(JsValue::to_boolean);
+    let op = match name.as_str() {
+        "fillRect" => CanvasOp::FillRect(f[0], f[1], f[2], f[3]),
+        "strokeRect" => CanvasOp::StrokeRect(f[0], f[1], f[2], f[3]),
+        "clearRect" => CanvasOp::ClearRect(f[0], f[1], f[2], f[3]),
+        "rect" => CanvasOp::Rect(f[0], f[1], f[2], f[3]),
+        "beginPath" => CanvasOp::BeginPath,
+        "closePath" => CanvasOp::ClosePath,
+        "fill" => CanvasOp::Fill,
+        "fillEvenOdd" => CanvasOp::FillEvenOdd,
+        "stroke" => CanvasOp::Stroke,
+        "clip" => CanvasOp::Clip,
+        "clipEvenOdd" => CanvasOp::ClipEvenOdd,
+        "save" => CanvasOp::Save,
+        "restore" => CanvasOp::Restore,
+        "moveTo" => CanvasOp::MoveTo(f[0], f[1]),
+        "lineTo" => CanvasOp::LineTo(f[0], f[1]),
+        "quadraticCurveTo" => CanvasOp::QuadTo(f[0], f[1], f[2], f[3]),
+        "bezierCurveTo" => CanvasOp::BezierTo(f[0], f[1], f[2], f[3], f[4], f[5]),
+        "arc" => CanvasOp::Arc(f[0], f[1], f[2], f[3], f[4], flag(5)),
+        "transform" => CanvasOp::Transform(f[0], f[1], f[2], f[3], f[4], f[5]),
+        "setTransform" => CanvasOp::SetTransform(f[0], f[1], f[2], f[3], f[4], f[5]),
+        "fillColor" | "strokeColor" => {
+            let c = CanvasColor {
+                r: f[0] as u8,
+                g: f[1] as u8,
+                b: f[2] as u8,
+                a: f[3] as u8,
             };
-            // Gradient object branch: snapshot kind + current stops.
-            if let Some(g) = arg
-                .as_object()
+            if name == "fillColor" {
+                CanvasOp::SetFillStyle(c)
+            } else {
+                CanvasOp::SetStrokeStyle(c)
+            }
+        }
+        "fillGradient" | "strokeGradient" => {
+            let Some(g) = a
+                .first()
+                .and_then(JsValue::as_object)
                 .and_then(|o| o.downcast_ref::<CanvasGradientObj>().map(|d| d.snapshot()))
-            {
-                let op = if is_fill {
-                    CanvasOp::SetFillStyleGradient(g)
-                } else {
-                    CanvasOp::SetStrokeStyleGradient(g)
-                };
-                cx.h.shared.borrow_mut().canvas_push(cx.h.id, op);
+            else {
                 return Ok(JsValue::undefined());
+            };
+            if name == "fillGradient" {
+                CanvasOp::SetFillStyleGradient(g)
+            } else {
+                CanvasOp::SetStrokeStyleGradient(g)
             }
-            // String color branch (identical to M1).
-            let s = arg.to_string(ctx)?.to_std_string_escaped();
-            if let Some(rgba) = starfish_css::parse_color(&s) {
-                let color = color_to_canvas(rgba);
-                let op = if is_fill {
-                    CanvasOp::SetFillStyle(color)
-                } else {
-                    CanvasOp::SetStrokeStyle(color)
-                };
-                cx.h.shared.borrow_mut().canvas_push(cx.h.id, op);
-                let cell = if is_fill { &cx.fill } else { &cx.stroke };
-                *cell.borrow_mut() = s;
+        }
+        "fillPattern" | "strokePattern" => {
+            let Some(p) = a.first().and_then(JsValue::as_object).and_then(|o| {
+                o.downcast_ref::<CanvasPatternObj>()
+                    .map(|d| d.0.borrow().clone())
+            }) else {
+                return Ok(JsValue::undefined());
+            };
+            if name == "fillPattern" {
+                CanvasOp::SetFillStylePattern(p)
+            } else {
+                CanvasOp::SetStrokeStylePattern(p)
             }
-            Ok(JsValue::undefined())
-        },
-        cx.clone(),
-    );
-    let getter = FunctionObjectBuilder::new(&realm, getter).build();
-    let setter = FunctionObjectBuilder::new(&realm, setter).build();
-    init.accessor(
-        js_string!(name),
-        Some(getter),
-        Some(setter),
-        Attribute::all(),
-    );
-}
-
-/// lineWidth accessor: get the stored number; set pushes SetLineWidth only for
-/// a positive finite value (spec ignores non-positive / non-finite).
-fn line_width_accessor(init: &mut ObjectInitializer<'_>, cx: &Ctx) {
-    let realm = init.context().realm().clone();
-    let getter = NativeFunction::from_copy_closure_with_captures(
-        move |_t, _a, cx: &Ctx, _ctx| Ok(JsValue::from(*cx.line_width.borrow())),
-        cx.clone(),
-    );
-    let setter = NativeFunction::from_copy_closure_with_captures(
-        move |_t, args, cx: &Ctx, ctx| {
-            let n = match args.first() {
-                Some(v) => v.to_number(ctx)?,
-                None => return Ok(JsValue::undefined()),
-            };
-            if n.is_finite() && n > 0.0 {
-                cx.h.shared
-                    .borrow_mut()
-                    .canvas_push(cx.h.id, CanvasOp::SetLineWidth(n as f32));
-                *cx.line_width.borrow_mut() = n;
-            }
-            Ok(JsValue::undefined())
-        },
-        cx.clone(),
-    );
-    let getter = FunctionObjectBuilder::new(&realm, getter).build();
-    let setter = FunctionObjectBuilder::new(&realm, setter).build();
-    init.accessor(
-        js_string!("lineWidth"),
-        Some(getter),
-        Some(setter),
-        Attribute::all(),
-    );
-}
-
-/// globalAlpha accessor: get the stored number; set pushes SetGlobalAlpha only
-/// for a finite value in `[0,1]` (spec ignores out-of-range / non-finite).
-fn global_alpha_accessor(init: &mut ObjectInitializer<'_>, cx: &Ctx) {
-    let realm = init.context().realm().clone();
-    let getter = NativeFunction::from_copy_closure_with_captures(
-        move |_t, _a, cx: &Ctx, _ctx| Ok(JsValue::from(*cx.global_alpha.borrow())),
-        cx.clone(),
-    );
-    let setter = NativeFunction::from_copy_closure_with_captures(
-        move |_t, args, cx: &Ctx, ctx| {
-            let n = match args.first() {
-                Some(v) => v.to_number(ctx)?,
-                None => return Ok(JsValue::undefined()),
-            };
-            if n.is_finite() && (0.0..=1.0).contains(&n) {
-                cx.h.shared
-                    .borrow_mut()
-                    .canvas_push(cx.h.id, CanvasOp::SetGlobalAlpha(n as f32));
-                *cx.global_alpha.borrow_mut() = n;
-            }
-            Ok(JsValue::undefined())
-        },
-        cx.clone(),
-    );
-    let getter = FunctionObjectBuilder::new(&realm, getter).build();
-    let setter = FunctionObjectBuilder::new(&realm, setter).build();
-    init.accessor(
-        js_string!("globalAlpha"),
-        Some(getter),
-        Some(setter),
-        Attribute::all(),
-    );
-}
-
-/// lineCap accessor: keyword string; invalid values are ignored (spec).
-fn line_cap_accessor(init: &mut ObjectInitializer<'_>, cx: &Ctx) {
-    let realm = init.context().realm().clone();
-    let getter = NativeFunction::from_copy_closure_with_captures(
-        move |_t, _a, cx: &Ctx, _ctx| Ok(JsString::from(cx.line_cap.borrow().as_str()).into()),
-        cx.clone(),
-    );
-    let setter = NativeFunction::from_copy_closure_with_captures(
-        move |_t, args, cx: &Ctx, ctx| {
-            let s = match args.first() {
-                Some(v) => v.to_string(ctx)?.to_std_string_escaped(),
-                None => return Ok(JsValue::undefined()),
-            };
-            let cap = match s.as_str() {
-                "butt" => CanvasLineCap::Butt,
-                "round" => CanvasLineCap::Round,
-                "square" => CanvasLineCap::Square,
-                _ => return Ok(JsValue::undefined()), // invalid keyword ignored
-            };
-            cx.h.shared
-                .borrow_mut()
-                .canvas_push(cx.h.id, CanvasOp::SetLineCap(cap));
-            *cx.line_cap.borrow_mut() = s;
-            Ok(JsValue::undefined())
-        },
-        cx.clone(),
-    );
-    let getter = FunctionObjectBuilder::new(&realm, getter).build();
-    let setter = FunctionObjectBuilder::new(&realm, setter).build();
-    init.accessor(
-        js_string!("lineCap"),
-        Some(getter),
-        Some(setter),
-        Attribute::all(),
-    );
-}
-
-/// lineJoin accessor: keyword string; invalid values are ignored (spec).
-fn line_join_accessor(init: &mut ObjectInitializer<'_>, cx: &Ctx) {
-    let realm = init.context().realm().clone();
-    let getter = NativeFunction::from_copy_closure_with_captures(
-        move |_t, _a, cx: &Ctx, _ctx| Ok(JsString::from(cx.line_join.borrow().as_str()).into()),
-        cx.clone(),
-    );
-    let setter = NativeFunction::from_copy_closure_with_captures(
-        move |_t, args, cx: &Ctx, ctx| {
-            let s = match args.first() {
-                Some(v) => v.to_string(ctx)?.to_std_string_escaped(),
-                None => return Ok(JsValue::undefined()),
-            };
-            let join = match s.as_str() {
-                "miter" => CanvasLineJoin::Miter,
-                "round" => CanvasLineJoin::Round,
-                "bevel" => CanvasLineJoin::Bevel,
-                _ => return Ok(JsValue::undefined()), // invalid keyword ignored
-            };
-            cx.h.shared
-                .borrow_mut()
-                .canvas_push(cx.h.id, CanvasOp::SetLineJoin(join));
-            *cx.line_join.borrow_mut() = s;
-            Ok(JsValue::undefined())
-        },
-        cx.clone(),
-    );
-    let getter = FunctionObjectBuilder::new(&realm, getter).build();
-    let setter = FunctionObjectBuilder::new(&realm, setter).build();
-    init.accessor(
-        js_string!("lineJoin"),
-        Some(getter),
-        Some(setter),
-        Attribute::all(),
-    );
-}
-
-/// A 4-number method (fillRect/strokeRect/clearRect/rect): coerce x,y,w,h and
-/// push the op built by `make`.
-fn rect_method(
-    init: &mut ObjectInitializer<'_>,
-    name: &str,
-    cx: &Ctx,
-    make: fn(f32, f32, f32, f32) -> CanvasOp,
-) {
-    init.function(
-        NativeFunction::from_copy_closure_with_captures(
-            move |_t, args, cx: &Ctx, ctx| {
-                let x = arg_f32(args, 0, ctx)?;
-                let y = arg_f32(args, 1, ctx)?;
-                let w = arg_f32(args, 2, ctx)?;
-                let h2 = arg_f32(args, 3, ctx)?;
-                cx.h.shared
-                    .borrow_mut()
-                    .canvas_push(cx.h.id, make(x, y, w, h2));
-                Ok(JsValue::undefined())
-            },
-            cx.clone(),
-        ),
-        js_string!(name),
-        4,
-    );
-}
-
-/// A no-arg method (beginPath/closePath/fill/stroke/save/restore/clip): push the
-/// op built by `make`.
-fn nullary_method(init: &mut ObjectInitializer<'_>, name: &str, cx: &Ctx, make: fn() -> CanvasOp) {
-    init.function(
-        NativeFunction::from_copy_closure_with_captures(
-            move |_t, _args, cx: &Ctx, _ctx| {
-                cx.h.shared.borrow_mut().canvas_push(cx.h.id, make());
-                Ok(JsValue::undefined())
-            },
-            cx.clone(),
-        ),
-        js_string!(name),
-        0,
-    );
-}
-
-/// A 2-number method (moveTo/lineTo): coerce x,y and push the op built by `make`.
-fn point_method(
-    init: &mut ObjectInitializer<'_>,
-    name: &str,
-    cx: &Ctx,
-    make: fn(f32, f32) -> CanvasOp,
-) {
-    init.function(
-        NativeFunction::from_copy_closure_with_captures(
-            move |_t, args, cx: &Ctx, ctx| {
-                let x = arg_f32(args, 0, ctx)?;
-                let y = arg_f32(args, 1, ctx)?;
-                cx.h.shared.borrow_mut().canvas_push(cx.h.id, make(x, y));
-                Ok(JsValue::undefined())
-            },
-            cx.clone(),
-        ),
-        js_string!(name),
-        2,
-    );
-}
-
-/// `arc(x, y, radius, startAngle, endAngle[, counterclockwise])`.
-fn arc_method(init: &mut ObjectInitializer<'_>, cx: &Ctx) {
-    init.function(
-        NativeFunction::from_copy_closure_with_captures(
-            move |_t, args, cx: &Ctx, ctx| {
-                let x = arg_f32(args, 0, ctx)?;
-                let y = arg_f32(args, 1, ctx)?;
-                let r = arg_f32(args, 2, ctx)?;
-                let a0 = arg_f32(args, 3, ctx)?;
-                let a1 = arg_f32(args, 4, ctx)?;
-                let ccw = args.get(5).map(|v| v.to_boolean()).unwrap_or(false);
-                cx.h.shared
-                    .borrow_mut()
-                    .canvas_push(cx.h.id, CanvasOp::Arc(x, y, r, a0, a1, ccw));
-                Ok(JsValue::undefined())
-            },
-            cx.clone(),
-        ),
-        js_string!("arc"),
-        5,
-    );
-}
-
-/// E20-M2 transforms: translate/scale/rotate/transform lower to a multiplicative
-/// `Transform` op; setTransform replaces the matrix.
-fn transform_methods(init: &mut ObjectInitializer<'_>, cx: &Ctx) {
-    init.function(
-        NativeFunction::from_copy_closure_with_captures(
-            move |_t, args, cx: &Ctx, ctx| {
-                let x = arg_f32(args, 0, ctx)?;
-                let y = arg_f32(args, 1, ctx)?;
-                cx.h.shared
-                    .borrow_mut()
-                    .canvas_push(cx.h.id, CanvasOp::Transform(1.0, 0.0, 0.0, 1.0, x, y));
-                Ok(JsValue::undefined())
-            },
-            cx.clone(),
-        ),
-        js_string!("translate"),
-        2,
-    );
-    init.function(
-        NativeFunction::from_copy_closure_with_captures(
-            move |_t, args, cx: &Ctx, ctx| {
-                let x = arg_f32(args, 0, ctx)?;
-                let y = arg_f32(args, 1, ctx)?;
-                cx.h.shared
-                    .borrow_mut()
-                    .canvas_push(cx.h.id, CanvasOp::Transform(x, 0.0, 0.0, y, 0.0, 0.0));
-                Ok(JsValue::undefined())
-            },
-            cx.clone(),
-        ),
-        js_string!("scale"),
-        2,
-    );
-    init.function(
-        NativeFunction::from_copy_closure_with_captures(
-            move |_t, args, cx: &Ctx, ctx| {
-                let a = arg_f32(args, 0, ctx)?;
-                let (s, c) = a.sin_cos();
-                cx.h.shared
-                    .borrow_mut()
-                    .canvas_push(cx.h.id, CanvasOp::Transform(c, s, -s, c, 0.0, 0.0));
-                Ok(JsValue::undefined())
-            },
-            cx.clone(),
-        ),
-        js_string!("rotate"),
-        1,
-    );
-    init.function(
-        NativeFunction::from_copy_closure_with_captures(
-            move |_t, args, cx: &Ctx, ctx| {
-                let m = matrix6(args, ctx)?;
-                cx.h.shared.borrow_mut().canvas_push(
-                    cx.h.id,
-                    CanvasOp::Transform(m[0], m[1], m[2], m[3], m[4], m[5]),
-                );
-                Ok(JsValue::undefined())
-            },
-            cx.clone(),
-        ),
-        js_string!("transform"),
-        6,
-    );
-    init.function(
-        NativeFunction::from_copy_closure_with_captures(
-            move |_t, args, cx: &Ctx, ctx| {
-                let m = matrix6(args, ctx)?;
-                cx.h.shared.borrow_mut().canvas_push(
-                    cx.h.id,
-                    CanvasOp::SetTransform(m[0], m[1], m[2], m[3], m[4], m[5]),
-                );
-                Ok(JsValue::undefined())
-            },
-            cx.clone(),
-        ),
-        js_string!("setTransform"),
-        6,
-    );
-}
-
-/// Coerce args[0..6] into a transform matrix `[a,b,c,d,e,f]` (missing/non-finite
-/// → 0).
-fn matrix6(args: &[JsValue], ctx: &mut Context) -> JsResult<[f32; 6]> {
-    Ok([
-        arg_f32(args, 0, ctx)?,
-        arg_f32(args, 1, ctx)?,
-        arg_f32(args, 2, ctx)?,
-        arg_f32(args, 3, ctx)?,
-        arg_f32(args, 4, ctx)?,
-        arg_f32(args, 5, ctx)?,
-    ])
-}
-
-/// E20-M2 curves: quadraticCurveTo(cx,cy,x,y) / bezierCurveTo(c1x,c1y,c2x,c2y,x,y).
-fn curve_methods(init: &mut ObjectInitializer<'_>, cx: &Ctx) {
-    init.function(
-        NativeFunction::from_copy_closure_with_captures(
-            move |_t, args, cx: &Ctx, ctx| {
-                let cx0 = arg_f32(args, 0, ctx)?;
-                let cy0 = arg_f32(args, 1, ctx)?;
-                let x = arg_f32(args, 2, ctx)?;
-                let y = arg_f32(args, 3, ctx)?;
-                cx.h.shared
-                    .borrow_mut()
-                    .canvas_push(cx.h.id, CanvasOp::QuadTo(cx0, cy0, x, y));
-                Ok(JsValue::undefined())
-            },
-            cx.clone(),
-        ),
-        js_string!("quadraticCurveTo"),
-        4,
-    );
-    init.function(
-        NativeFunction::from_copy_closure_with_captures(
-            move |_t, args, cx: &Ctx, ctx| {
-                let c1x = arg_f32(args, 0, ctx)?;
-                let c1y = arg_f32(args, 1, ctx)?;
-                let c2x = arg_f32(args, 2, ctx)?;
-                let c2y = arg_f32(args, 3, ctx)?;
-                let x = arg_f32(args, 4, ctx)?;
-                let y = arg_f32(args, 5, ctx)?;
-                cx.h.shared
-                    .borrow_mut()
-                    .canvas_push(cx.h.id, CanvasOp::BezierTo(c1x, c1y, c2x, c2y, x, y));
-                Ok(JsValue::undefined())
-            },
-            cx.clone(),
-        ),
-        js_string!("bezierCurveTo"),
-        6,
-    );
-}
-
-/// `setLineDash(segments)`: read the array into a `Vec<f32>`; if any entry is
-/// non-finite or negative the whole call is ignored (spec). Empty array clears.
-fn set_line_dash_method(init: &mut ObjectInitializer<'_>, cx: &Ctx) {
-    init.function(
-        NativeFunction::from_copy_closure_with_captures(
-            move |_t, args, cx: &Ctx, ctx| {
-                let obj = match args.first().and_then(|v| v.as_object()) {
-                    Some(o) => o.clone(),
-                    None => return Ok(JsValue::undefined()),
-                };
-                let arr = match JsArray::from_object(obj) {
-                    Ok(a) => a,
-                    Err(_) => return Ok(JsValue::undefined()),
-                };
-                let len = arr.length(ctx)?;
-                let mut dash = Vec::with_capacity(len as usize);
-                for i in 0..len {
-                    let n = arr.at(i as i64, ctx)?.to_number(ctx)?;
-                    if !n.is_finite() || n < 0.0 {
-                        return Ok(JsValue::undefined()); // ignore the whole call
-                    }
-                    dash.push(n as f32);
+        }
+        "lineWidth" => CanvasOp::SetLineWidth(f[0]),
+        "globalAlpha" => CanvasOp::SetGlobalAlpha(f[0]),
+        "miterLimit" => CanvasOp::SetMiterLimit(f[0]),
+        "lineDashOffset" => CanvasOp::SetLineDashOffset(f[0]),
+        "lineCap" => CanvasOp::SetLineCap(match text(a, 0, ctx)?.as_str() {
+            "round" => CanvasLineCap::Round,
+            "square" => CanvasLineCap::Square,
+            _ => CanvasLineCap::Butt,
+        }),
+        "lineJoin" => CanvasOp::SetLineJoin(match text(a, 0, ctx)?.as_str() {
+            "round" => CanvasLineJoin::Round,
+            "bevel" => CanvasLineJoin::Bevel,
+            _ => CanvasLineJoin::Miter,
+        }),
+        "textAlign" => CanvasOp::SetTextAlign(match text(a, 0, ctx)?.as_str() {
+            "end" => CanvasTextAlign::End,
+            "left" => CanvasTextAlign::Left,
+            "right" => CanvasTextAlign::Right,
+            "center" => CanvasTextAlign::Center,
+            _ => CanvasTextAlign::Start,
+        }),
+        // shortcut: `hanging` draws as `top` and `ideographic` as `bottom`;
+        // give them their own baselines when a test measures them.
+        "textBaseline" => CanvasOp::SetTextBaseline(match text(a, 0, ctx)?.as_str() {
+            "top" | "hanging" => CanvasTextBaseline::Top,
+            "middle" => CanvasTextBaseline::Middle,
+            "bottom" | "ideographic" => CanvasTextBaseline::Bottom,
+            _ => CanvasTextBaseline::Alphabetic,
+        }),
+        "setLineDash" => {
+            let mut dash = Vec::new();
+            if let Some(arr) = a.first().and_then(JsValue::as_object) {
+                let arr = JsArray::from_object(arr.clone())?;
+                for i in 0..arr.length(ctx)? {
+                    dash.push(arr.at(i as i64, ctx)?.to_number(ctx)? as f32);
                 }
-                cx.h.shared
-                    .borrow_mut()
-                    .canvas_push(cx.h.id, CanvasOp::SetLineDash(dash));
-                Ok(JsValue::undefined())
+            }
+            CanvasOp::SetLineDash(dash)
+        }
+        "font" => {
+            let Some(p) = parse_canvas_font(&text(a, 0, ctx)?) else {
+                return Ok(JsValue::null());
+            };
+            let size = p.size_px;
+            h.shared.borrow_mut().canvas_push(
+                h.id,
+                CanvasOp::SetFont {
+                    size_px: p.size_px,
+                    family: p.family,
+                    weight: p.weight,
+                    italic: p.italic,
+                },
+            );
+            return Ok(JsValue::from(size));
+        }
+        "fillText" | "strokeText" => {
+            let text = text(a, 0, ctx)?;
+            let (x, y) = (num(a, 1, ctx)?, num(a, 2, ctx)?);
+            let max_width = match a.get(3) {
+                Some(v) if !v.is_undefined() => Some(v.to_number(ctx)? as f32),
+                _ => None,
+            };
+            if name == "fillText" {
+                CanvasOp::FillText {
+                    text,
+                    x,
+                    y,
+                    max_width,
+                }
+            } else {
+                CanvasOp::StrokeText {
+                    text,
+                    x,
+                    y,
+                    max_width,
+                }
+            }
+        }
+        "drawImage" => {
+            let Some(source) = image_source(a.first()) else {
+                return Ok(JsValue::undefined());
+            };
+            let mut n = [0.0f32; 8];
+            for (i, slot) in n.iter_mut().enumerate() {
+                *slot = num(a, i + 1, ctx)?;
+            }
+            let (src_rect, dst) = match a.len() {
+                9.. => (
+                    Some((n[0], n[1], n[2], n[3])),
+                    (n[4], n[5], Some(n[6]), Some(n[7])),
+                ),
+                5.. => (None, (n[0], n[1], Some(n[2]), Some(n[3]))),
+                _ => (None, (n[0], n[1], None, None)),
+            };
+            CanvasOp::DrawImage {
+                source,
+                src_rect,
+                dst,
+            }
+        }
+        "putImageData" => {
+            let data = super::blob::bytes_of(a.get(4).unwrap_or(&JsValue::undefined()), ctx)?
+                .unwrap_or_default();
+            CanvasOp::PutImageData {
+                x: f[0] as i32,
+                y: f[1] as i32,
+                w: f[2] as u32,
+                h: f[3] as u32,
+                data,
+            }
+        }
+        "composite" => CanvasOp::SetComposite(text(a, 0, ctx)?),
+        "smoothing" => CanvasOp::SetImageSmoothing(flag(0)),
+        "filter" => CanvasOp::SetFilter(text(a, 0, ctx)?),
+        "shadow" => CanvasOp::SetShadow {
+            color: CanvasColor {
+                r: f[0] as u8,
+                g: f[1] as u8,
+                b: f[2] as u8,
+                a: f[3] as u8,
             },
-            cx.clone(),
-        ),
-        js_string!("setLineDash"),
-        1,
-    );
+            blur: f[4],
+            offset: (f[5], f[6]),
+        },
+        // `path(action, cmds)`: a Path2D as flat `[code, …args]` numbers.
+        "path" => {
+            let action = match text(a, 0, ctx)?.as_str() {
+                "fillEvenOdd" => CanvasOp::FillEvenOdd,
+                "stroke" => CanvasOp::Stroke,
+                "clip" => CanvasOp::Clip,
+                "clipEvenOdd" => CanvasOp::ClipEvenOdd,
+                _ => CanvasOp::Fill,
+            };
+            CanvasOp::DrawPath {
+                path: path_ops(a.get(1), ctx)?,
+                op: Box::new(action),
+            }
+        }
+        _ => return Ok(JsValue::undefined()),
+    };
+    h.shared.borrow_mut().canvas_push(h.id, op);
+    Ok(JsValue::undefined())
 }
 
-/// `createLinearGradient` / `createRadialGradient`: build and return a fresh
-/// `CanvasGradient` native object (geometry + empty stops).
-fn gradient_methods(init: &mut ObjectInitializer<'_>, cx: &Ctx) {
-    init.function(
-        NativeFunction::from_copy_closure_with_captures(
-            move |_t, args, _cx: &Ctx, ctx| {
-                let x0 = arg_f32(args, 0, ctx)?;
-                let y0 = arg_f32(args, 1, ctx)?;
-                let x1 = arg_f32(args, 2, ctx)?;
-                let y1 = arg_f32(args, 3, ctx)?;
-                let g = CanvasGradientObj::new(CanvasGradientKind::Linear { x0, y0, x1, y1 });
-                Ok(CanvasGradientObj::from_data(g, ctx)?.into())
-            },
-            cx.clone(),
-        ),
-        js_string!("createLinearGradient"),
-        4,
-    );
-    init.function(
-        NativeFunction::from_copy_closure_with_captures(
-            move |_t, args, _cx: &Ctx, ctx| {
-                let x0 = arg_f32(args, 0, ctx)?;
-                let y0 = arg_f32(args, 1, ctx)?;
-                let r0 = arg_f32(args, 2, ctx)?;
-                let x1 = arg_f32(args, 3, ctx)?;
-                let y1 = arg_f32(args, 4, ctx)?;
-                let r1 = arg_f32(args, 5, ctx)?;
-                let g = CanvasGradientObj::new(CanvasGradientKind::Radial {
-                    x0,
-                    y0,
-                    r0,
-                    x1,
-                    y1,
-                    r1,
-                });
-                Ok(CanvasGradientObj::from_data(g, ctx)?.into())
-            },
-            cx.clone(),
-        ),
-        js_string!("createRadialGradient"),
-        6,
-    );
+/// An `<img>` (its `src`) or `<canvas>` element as an image source.
+fn image_source(v: Option<&JsValue>) -> Option<CanvasImageSrc> {
+    let h = v?.as_object()?.downcast_ref::<NodeHandle>()?.clone();
+    let doc = h.shared.borrow();
+    match doc.tag_name(h.id)? {
+        "img" => Some(CanvasImageSrc::Url(
+            doc.get_attribute(h.id, "src").unwrap_or("").to_string(),
+        )),
+        "canvas" => Some(CanvasImageSrc::Canvas(h.id)),
+        _ => None,
+    }
 }
 
-// --- E20-M3: text + image ---
+/// Decode the shim's flat path commands: `0 x y` move, `1 x y` line,
+/// `2 cx cy x y` quad, `3 c1x c1y c2x c2y x y` cubic, `4` close.
+fn path_ops(v: Option<&JsValue>, ctx: &mut Context) -> JsResult<Vec<CanvasOp>> {
+    let Some(arr) = v.and_then(JsValue::as_object) else {
+        return Ok(Vec::new());
+    };
+    let arr = JsArray::from_object(arr.clone())?;
+    let len = arr.length(ctx)?;
+    let mut nums = Vec::with_capacity(len as usize);
+    for i in 0..len {
+        nums.push(arr.at(i as i64, ctx)?.to_number(ctx)? as f32);
+    }
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < nums.len() {
+        let n = |k: usize| nums.get(i + k).copied().unwrap_or(0.0);
+        let (op, used) = match nums[i] as u8 {
+            0 => (CanvasOp::MoveTo(n(1), n(2)), 3),
+            1 => (CanvasOp::LineTo(n(1), n(2)), 3),
+            2 => (CanvasOp::QuadTo(n(1), n(2), n(3), n(4)), 5),
+            3 => (CanvasOp::BezierTo(n(1), n(2), n(3), n(4), n(5), n(6)), 7),
+            _ => (CanvasOp::ClosePath, 1),
+        };
+        out.push(op);
+        i += used;
+    }
+    Ok(out)
+}
+
+/// `svgPath(d)`: SVG path data as the flat commands `path_ops` reads.
+fn svg_path_native(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    use svg_path::PathOp as P;
+    let mut out: Vec<JsValue> = Vec::new();
+    for op in svg_path::parse_path_data(&text(args, 0, ctx)?) {
+        let (code, pts): (u8, Vec<f32>) = match op {
+            P::MoveTo(x, y) => (0, vec![x, y]),
+            P::LineTo(x, y) => (1, vec![x, y]),
+            P::QuadTo(a, b, x, y) => (2, vec![a, b, x, y]),
+            P::CubicTo(a, b, c, d, x, y) => (3, vec![a, b, c, d, x, y]),
+            P::Close => (4, vec![]),
+        };
+        out.push(code.into());
+        out.extend(pts.into_iter().map(JsValue::from));
+    }
+    Ok(JsArray::from_iter(out, ctx).into())
+}
+
+/// `gradient(x0, y0, x1, y1)` → a linear `CanvasGradient`;
+/// `gradient(x0, y0, r0, x1, y1, r1)` → a radial one.
+fn gradient(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let mut f = [0.0f32; 6];
+    for (i, slot) in f.iter_mut().enumerate() {
+        *slot = num(args, i, ctx)?;
+    }
+    let kind = if args.len() >= 6 {
+        CanvasGradientKind::Radial {
+            x0: f[0],
+            y0: f[1],
+            r0: f[2],
+            x1: f[3],
+            y1: f[4],
+            r1: f[5],
+        }
+    } else {
+        CanvasGradientKind::Linear {
+            x0: f[0],
+            y0: f[1],
+            x1: f[2],
+            y1: f[3],
+        }
+    };
+    Ok(CanvasGradientObj::from_data(CanvasGradientObj::new(kind), ctx)?.into())
+}
+
+/// `pattern(image, repetition)` → a `CanvasPattern`. A `<canvas>` source is
+/// snapshotted now (its size and op list), as the spec copies its bitmap.
+// shortcut: a snapshot whose ops draw yet another canvas leaves that inner
+// draw unflattened (paint skips it); flatten here if a test nests them.
+fn pattern(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let Some(mut source) = image_source(args.first()) else {
+        return Ok(JsValue::null());
+    };
+    if let CanvasImageSrc::Canvas(id) = source {
+        let h = node(args, 0)?;
+        let doc = h.shared.borrow();
+        let dim = |k: &str, d: f32| {
+            doc.get_attribute(id, k)
+                .and_then(|s| s.trim().parse::<f32>().ok())
+                .unwrap_or(d)
+        };
+        source = CanvasImageSrc::CanvasSnapshot {
+            backing: (dim("width", 300.0), dim("height", 150.0)),
+            ops: doc
+                .canvas_ops(id)
+                .map(<[CanvasOp]>::to_vec)
+                .unwrap_or_default(),
+        };
+    }
+    let rep = text(args, 1, ctx)?;
+    let p = CanvasPattern {
+        source,
+        repeat_x: rep == "repeat" || rep == "repeat-x",
+        repeat_y: rep == "repeat" || rep == "repeat-y",
+        transform: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+    };
+    Ok(CanvasPatternObj::from_data(CanvasPatternObj(Rc::new(RefCell::new(p))), ctx)?.into())
+}
+
+/// `patternTransform(pattern, a, b, c, d, e, f)`: `CanvasPattern.setTransform`.
+fn pattern_transform(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let mut m = [0.0f32; 6];
+    for (i, slot) in m.iter_mut().enumerate() {
+        *slot = num(args, i + 1, ctx)?;
+    }
+    if let Some(p) = args
+        .first()
+        .and_then(JsValue::as_object)
+        .and_then(|o| o.downcast_ref::<CanvasPatternObj>().map(|p| p.0.clone()))
+    {
+        p.borrow_mut().transform = m;
+    }
+    Ok(JsValue::undefined())
+}
+
+/// The canvas's whole bitmap so far (width, height, straight RGBA), through
+/// paint's rasterizer, reusing the last result while the op list is unchanged.
+fn bitmap(h: &NodeHandle, ctx: &mut Context) -> Rc<(u32, u32, Vec<u8>)> {
+    let res = super::loader_and_base(ctx);
+    let doc = h.shared.borrow();
+    let ops = doc.canvas_ops(h.id).unwrap_or_default();
+    let dim = |k: &str, d: u32| {
+        doc.get_attribute(h.id, k)
+            .and_then(|s| s.trim().parse::<f64>().ok())
+            .filter(|n| n.is_finite() && *n >= 0.0)
+            .map_or(d, |n| n as u32)
+    };
+    let (w, ht) = (dim("width", 300), dim("height", 150));
+    let hit = PIXELS.with(|c| match &*c.borrow() {
+        Some((id, o, px)) if *id == h.id && o == ops && (px.0, px.1) == (w, ht) => Some(px.clone()),
+        _ => None,
+    });
+    if let Some(px) = hit {
+        return px;
+    }
+    let res = res.as_ref().map(|(l, b)| (*l, b));
+    let px = RASTERIZER
+        .with(Cell::get)
+        .and_then(|f| f(&doc, h.id, res))
+        .unwrap_or_else(|| (w, ht, vec![0; (w * ht * 4) as usize]));
+    let px = Rc::new(px);
+    PIXELS.with(|c| *c.borrow_mut() = Some((h.id, ops.to_vec(), px.clone())));
+    px
+}
+
+/// `pixels(canvas, x, y, w, h)`: a `Uint8ClampedArray` of the `w`×`h` rect at
+/// `(x, y)` (integers, `w`/`h` > 0); pixels outside the bitmap are transparent.
+fn pixels(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = node(args, 0)?;
+    let (x, y) = (num(args, 1, ctx)? as i64, num(args, 2, ctx)? as i64);
+    let (w, ht) = (num(args, 3, ctx)? as i64, num(args, 4, ctx)? as i64);
+    let bm = bitmap(&h, ctx);
+    let (bw, bh, src) = (bm.0 as i64, bm.1 as i64, &bm.2);
+    let mut out = vec![0u8; (w * ht * 4).max(0) as usize];
+    for row in 0..ht {
+        let sy = y + row;
+        let (x0, x1) = (x.max(0), (x + w).min(bw));
+        if sy < 0 || sy >= bh || x0 >= x1 {
+            continue;
+        }
+        let s = ((sy * bw + x0) * 4) as usize;
+        let d = ((row * w + x0 - x) * 4) as usize;
+        let n = ((x1 - x0) * 4) as usize;
+        out[d..d + n].copy_from_slice(&src[s..s + n]);
+    }
+    let buf = JsArrayBuffer::from_object(super::blob::array_buffer(&out, ctx)?)?;
+    Ok(JsUint8ClampedArray::from_array_buffer(buf, ctx)?.into())
+}
+
+/// `png(canvas)`: the bitmap as PNG bytes (an `ArrayBuffer`).
+fn png(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = node(args, 0)?;
+    let bm = bitmap(&h, ctx);
+    Ok(super::blob::array_buffer(&encode_png(bm.0, bm.1, &bm.2), ctx)?.into())
+}
+
+/// A minimal PNG encoder: 8-bit RGBA, no filtering, zlib "stored" blocks — any
+/// decoder reads it; size is not a goal.
+fn encode_png(w: u32, h: u32, rgba: &[u8]) -> Vec<u8> {
+    fn crc32(bytes: &[u8]) -> u32 {
+        let mut c = !0u32;
+        for &b in bytes {
+            c ^= b as u32;
+            for _ in 0..8 {
+                c = if c & 1 != 0 {
+                    0xEDB8_8320 ^ (c >> 1)
+                } else {
+                    c >> 1
+                };
+            }
+        }
+        !c
+    }
+    fn chunk(out: &mut Vec<u8>, kind: &[u8; 4], data: &[u8]) {
+        out.extend((data.len() as u32).to_be_bytes());
+        let start = out.len();
+        out.extend(kind);
+        out.extend(data);
+        let crc = crc32(&out[start..]);
+        out.extend(crc.to_be_bytes());
+    }
+    // Scanlines, each prefixed by filter type 0.
+    let mut raw = Vec::with_capacity((h * (w * 4 + 1)) as usize);
+    for row in rgba.chunks((w * 4).max(1) as usize).take(h as usize) {
+        raw.push(0);
+        raw.extend(row);
+    }
+    let mut z = vec![0x78, 0x01];
+    let blocks: Vec<&[u8]> = raw.chunks(65535).collect();
+    for (i, b) in blocks.iter().enumerate() {
+        z.push((i + 1 == blocks.len()) as u8);
+        z.extend((b.len() as u16).to_le_bytes());
+        z.extend((!(b.len() as u16)).to_le_bytes());
+        z.extend(*b);
+    }
+    if blocks.is_empty() {
+        z.extend([1, 0, 0, 0xff, 0xff]);
+    }
+    let (mut s1, mut s2) = (1u32, 0u32);
+    for &b in &raw {
+        s1 = (s1 + b as u32) % 65521;
+        s2 = (s2 + s1) % 65521;
+    }
+    z.extend(((s2 << 16) | s1).to_be_bytes());
+    let mut ihdr = Vec::with_capacity(13);
+    ihdr.extend(w.to_be_bytes());
+    ihdr.extend(h.to_be_bytes());
+    ihdr.extend([8, 6, 0, 0, 0]);
+    let mut out = b"\x89PNG\r\n\x1a\n".to_vec();
+    chunk(&mut out, b"IHDR", &ihdr);
+    chunk(&mut out, b"IDAT", &z);
+    chunk(&mut out, b"IEND", &[]);
+    out
+}
+
+// --- E20-M3: text ---
 
 /// A parsed subset of the CSS `font` shorthand. MVP scope (documented limits):
 /// recognizes leading `italic`/`oblique`, a `bold`/`normal`/numeric weight, a
@@ -791,260 +724,24 @@ fn parse_size_token(tok: &str) -> Option<f32> {
     }
 }
 
-/// `font` accessor: getter returns the stored string; setter parses the
-/// shorthand (valid → push `SetFont` + store the raw string; invalid ignored).
-fn font_accessor(init: &mut ObjectInitializer<'_>, cx: &Ctx) {
-    let realm = init.context().realm().clone();
-    let getter = NativeFunction::from_copy_closure_with_captures(
-        move |_t, _a, cx: &Ctx, _ctx| Ok(JsString::from(cx.font.borrow().as_str()).into()),
-        cx.clone(),
-    );
-    let setter = NativeFunction::from_copy_closure_with_captures(
-        move |_t, args, cx: &Ctx, ctx| {
-            let s = match args.first() {
-                Some(v) => v.to_string(ctx)?.to_std_string_escaped(),
-                None => return Ok(JsValue::undefined()),
-            };
-            if let Some(p) = parse_canvas_font(&s) {
-                cx.h.shared.borrow_mut().canvas_push(
-                    cx.h.id,
-                    CanvasOp::SetFont {
-                        size_px: p.size_px,
-                        family: p.family,
-                        weight: p.weight,
-                        italic: p.italic,
-                    },
-                );
-                *cx.font.borrow_mut() = s;
-            }
-            Ok(JsValue::undefined())
-        },
-        cx.clone(),
-    );
-    let getter = FunctionObjectBuilder::new(&realm, getter).build();
-    let setter = FunctionObjectBuilder::new(&realm, setter).build();
-    init.accessor(
-        js_string!("font"),
-        Some(getter),
-        Some(setter),
-        Attribute::all(),
-    );
-}
+// --- E100-M5: CanvasPattern native class ---
 
-/// `textAlign` accessor: keyword string; invalid values ignored (spec).
-fn text_align_accessor(init: &mut ObjectInitializer<'_>, cx: &Ctx) {
-    let realm = init.context().realm().clone();
-    let getter = NativeFunction::from_copy_closure_with_captures(
-        move |_t, _a, cx: &Ctx, _ctx| Ok(JsString::from(cx.text_align.borrow().as_str()).into()),
-        cx.clone(),
-    );
-    let setter = NativeFunction::from_copy_closure_with_captures(
-        move |_t, args, cx: &Ctx, ctx| {
-            let s = match args.first() {
-                Some(v) => v.to_string(ctx)?.to_std_string_escaped(),
-                None => return Ok(JsValue::undefined()),
-            };
-            let a = match s.as_str() {
-                "start" => CanvasTextAlign::Start,
-                "end" => CanvasTextAlign::End,
-                "left" => CanvasTextAlign::Left,
-                "right" => CanvasTextAlign::Right,
-                "center" => CanvasTextAlign::Center,
-                _ => return Ok(JsValue::undefined()),
-            };
-            cx.h.shared
-                .borrow_mut()
-                .canvas_push(cx.h.id, CanvasOp::SetTextAlign(a));
-            *cx.text_align.borrow_mut() = s;
-            Ok(JsValue::undefined())
-        },
-        cx.clone(),
-    );
-    let getter = FunctionObjectBuilder::new(&realm, getter).build();
-    let setter = FunctionObjectBuilder::new(&realm, setter).build();
-    init.accessor(
-        js_string!("textAlign"),
-        Some(getter),
-        Some(setter),
-        Attribute::all(),
-    );
-}
+/// The JS `CanvasPattern` object: a snapshot made by `createPattern`, whose
+/// transform `setTransform` (via `patternTransform`) may still change.
+#[derive(Trace, Finalize, JsData)]
+pub(crate) struct CanvasPatternObj(#[unsafe_ignore_trace] Rc<RefCell<CanvasPattern>>);
 
-/// `textBaseline` accessor: keyword string; invalid values ignored (spec).
-fn text_baseline_accessor(init: &mut ObjectInitializer<'_>, cx: &Ctx) {
-    let realm = init.context().realm().clone();
-    let getter = NativeFunction::from_copy_closure_with_captures(
-        move |_t, _a, cx: &Ctx, _ctx| Ok(JsString::from(cx.text_baseline.borrow().as_str()).into()),
-        cx.clone(),
-    );
-    let setter = NativeFunction::from_copy_closure_with_captures(
-        move |_t, args, cx: &Ctx, ctx| {
-            let s = match args.first() {
-                Some(v) => v.to_string(ctx)?.to_std_string_escaped(),
-                None => return Ok(JsValue::undefined()),
-            };
-            let b = match s.as_str() {
-                "alphabetic" => CanvasTextBaseline::Alphabetic,
-                "top" => CanvasTextBaseline::Top,
-                "middle" => CanvasTextBaseline::Middle,
-                "bottom" => CanvasTextBaseline::Bottom,
-                _ => return Ok(JsValue::undefined()),
-            };
-            cx.h.shared
-                .borrow_mut()
-                .canvas_push(cx.h.id, CanvasOp::SetTextBaseline(b));
-            *cx.text_baseline.borrow_mut() = s;
-            Ok(JsValue::undefined())
-        },
-        cx.clone(),
-    );
-    let getter = FunctionObjectBuilder::new(&realm, getter).build();
-    let setter = FunctionObjectBuilder::new(&realm, setter).build();
-    init.accessor(
-        js_string!("textBaseline"),
-        Some(getter),
-        Some(setter),
-        Attribute::all(),
-    );
-}
+impl Class for CanvasPatternObj {
+    const NAME: &'static str = "CanvasPattern";
+    const LENGTH: usize = 0;
 
-/// `fillText(text, x, y[, maxWidth])` / `strokeText(...)`: record the text run.
-/// `maxWidth` becomes `Some` only when present, finite, and `>= 0`.
-fn text_method(init: &mut ObjectInitializer<'_>, name: &str, cx: &Ctx, is_fill: bool) {
-    init.function(
-        NativeFunction::from_copy_closure_with_captures(
-            move |_t, args, cx: &Ctx, ctx| {
-                let text = match args.first() {
-                    Some(v) => v.to_string(ctx)?.to_std_string_escaped(),
-                    None => return Ok(JsValue::undefined()),
-                };
-                let x = arg_f32(args, 1, ctx)?;
-                let y = arg_f32(args, 2, ctx)?;
-                let max_width = match args.get(3) {
-                    Some(v) if !v.is_undefined() => {
-                        let n = v.to_number(ctx)?;
-                        if n.is_finite() && n >= 0.0 {
-                            Some(n as f32)
-                        } else {
-                            None
-                        }
-                    }
-                    _ => None,
-                };
-                let op = if is_fill {
-                    CanvasOp::FillText {
-                        text,
-                        x,
-                        y,
-                        max_width,
-                    }
-                } else {
-                    CanvasOp::StrokeText {
-                        text,
-                        x,
-                        y,
-                        max_width,
-                    }
-                };
-                cx.h.shared.borrow_mut().canvas_push(cx.h.id, op);
-                Ok(JsValue::undefined())
-            },
-            cx.clone(),
-        ),
-        js_string!(name),
-        4,
-    );
-}
+    fn data_constructor(_nt: &JsValue, _args: &[JsValue], _ctx: &mut Context) -> JsResult<Self> {
+        Err(type_err("Illegal constructor"))
+    }
 
-/// `measureText(text)`: returns a `TextMetrics`-like object `{ width }`. MVP:
-/// font-free width = `chars * 0.5 * size`, where `size` comes from the current
-/// `font` (default 10px). Documented limitation — no real glyph advances here.
-fn measure_text_method(init: &mut ObjectInitializer<'_>, cx: &Ctx) {
-    init.function(
-        NativeFunction::from_copy_closure_with_captures(
-            move |_t, args, cx: &Ctx, ctx| {
-                let text = match args.first() {
-                    Some(v) => v.to_string(ctx)?.to_std_string_escaped(),
-                    None => String::new(),
-                };
-                let size = parse_canvas_font(&cx.font.borrow())
-                    .map(|p| p.size_px)
-                    .unwrap_or(10.0);
-                let width = text.chars().count() as f64 * 0.5 * size as f64;
-                let obj = ObjectInitializer::new(ctx)
-                    .property(js_string!("width"), width, Attribute::all())
-                    .build();
-                Ok(obj.into())
-            },
-            cx.clone(),
-        ),
-        js_string!("measureText"),
-        1,
-    );
-}
-
-/// `drawImage(image, ...)`: 3-arg `(dx, dy)`, 5-arg `(dx, dy, dw, dh)`, 9-arg
-/// `(sx, sy, sw, sh, dx, dy, dw, dh)`. `image` must be an `<img>` (→ `Url(src)`)
-/// or `<canvas>` (→ `Canvas(id)`); any other element is ignored (undefined).
-fn draw_image_method(init: &mut ObjectInitializer<'_>, cx: &Ctx) {
-    init.function(
-        NativeFunction::from_copy_closure_with_captures(
-            move |_t, args, cx: &Ctx, ctx| {
-                let img_h = match args
-                    .first()
-                    .and_then(|v| v.as_object())
-                    .and_then(|o| o.downcast_ref::<NodeHandle>().map(|h| h.clone()))
-                {
-                    Some(h) => h,
-                    None => return Ok(JsValue::undefined()),
-                };
-                let source = {
-                    let doc = img_h.shared.borrow();
-                    match doc.tag_name(img_h.id) {
-                        Some("img") => CanvasImageSrc::Url(
-                            doc.get_attribute(img_h.id, "src").unwrap_or("").to_string(),
-                        ),
-                        Some("canvas") => CanvasImageSrc::Canvas(img_h.id),
-                        _ => return Ok(JsValue::undefined()),
-                    }
-                };
-                let n = args.len();
-                let (src_rect, dst) = if n >= 9 {
-                    let sx = arg_f32(args, 1, ctx)?;
-                    let sy = arg_f32(args, 2, ctx)?;
-                    let sw = arg_f32(args, 3, ctx)?;
-                    let sh = arg_f32(args, 4, ctx)?;
-                    let dx = arg_f32(args, 5, ctx)?;
-                    let dy = arg_f32(args, 6, ctx)?;
-                    let dw = arg_f32(args, 7, ctx)?;
-                    let dh = arg_f32(args, 8, ctx)?;
-                    (Some((sx, sy, sw, sh)), (dx, dy, Some(dw), Some(dh)))
-                } else if n >= 5 {
-                    let dx = arg_f32(args, 1, ctx)?;
-                    let dy = arg_f32(args, 2, ctx)?;
-                    let dw = arg_f32(args, 3, ctx)?;
-                    let dh = arg_f32(args, 4, ctx)?;
-                    (None, (dx, dy, Some(dw), Some(dh)))
-                } else {
-                    let dx = arg_f32(args, 1, ctx)?;
-                    let dy = arg_f32(args, 2, ctx)?;
-                    (None, (dx, dy, None, None))
-                };
-                cx.h.shared.borrow_mut().canvas_push(
-                    cx.h.id,
-                    CanvasOp::DrawImage {
-                        source,
-                        src_rect,
-                        dst,
-                    },
-                );
-                Ok(JsValue::undefined())
-            },
-            cx.clone(),
-        ),
-        js_string!("drawImage"),
-        3,
-    );
+    fn init(_class: &mut ClassBuilder<'_>) -> JsResult<()> {
+        Ok(())
+    }
 }
 
 // --- E20-M2: CanvasGradient native class ---

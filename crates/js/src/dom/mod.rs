@@ -23,7 +23,7 @@ use starfish_net::{ResourceLoader, Url};
 
 pub(crate) mod animation; // E100-M4
 pub(crate) mod blob; // E98-M1
-mod canvas;
+pub(crate) mod canvas;
 pub(crate) mod computed;
 pub(crate) mod cssom; // E52-M1
 pub(crate) mod csp; // E102-M5
@@ -474,6 +474,9 @@ pub(crate) fn install(
     }
     if let Err(e) = blob::install(ctx) {
         debug_assert!(false, "blob shim failed: {e}"); // E98-M4
+    }
+    if let Err(e) = canvas::install(ctx) {
+        debug_assert!(false, "canvas shim failed: {e}"); // E100-M5
     }
     Ok(document)
 }

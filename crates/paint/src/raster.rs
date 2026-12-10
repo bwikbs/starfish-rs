@@ -3000,6 +3000,15 @@ fn blit_image(
 enum CanvasPaintSrc {
     Color(CanvasColor),
     Gradient(CanvasGradient),
+    /// E100-M5: a `createPattern` source, materialized once when assigned.
+    Pattern(std::rc::Rc<CanvasPatternPix>),
+}
+
+/// E100-M5: a pattern's pixels, which axes repeat, and its transform.
+struct CanvasPatternPix {
+    pix: Pixmap,
+    repeat: (bool, bool),
+    transform: Transform,
 }
 
 /// The canvas drawing state subset replayed by `replay_canvas` (E20-M2). Cloned
@@ -3028,6 +3037,17 @@ struct CanvasState {
     font_italic: bool,
     text_align: CanvasTextAlign,
     text_baseline: CanvasTextBaseline,
+    // --- E100-M5 ---
+    composite: tiny_skia::BlendMode,
+    dash_offset: f32,
+    miter_limit: f32,
+    smoothing: bool,
+    /// `(color, blur, offset)`; drawn when the color isn't transparent and
+    /// the blur or offset is non-zero.
+    shadow: (CanvasColor, f32, (f32, f32)),
+    filter: Vec<FilterFn>,
+    /// Backing → drawing surface: identity, or `canvas_draw`'s layer pad.
+    device: Transform,
 }
 
 impl CanvasState {
@@ -3054,6 +3074,22 @@ impl CanvasState {
             font_italic: false,
             text_align: CanvasTextAlign::Start,
             text_baseline: CanvasTextBaseline::Alphabetic,
+            composite: tiny_skia::BlendMode::SourceOver,
+            dash_offset: 0.0,
+            miter_limit: 10.0,
+            smoothing: true,
+            shadow: (
+                CanvasColor {
+                    r: 0,
+                    g: 0,
+                    b: 0,
+                    a: 0,
+                },
+                0.0,
+                (0.0, 0.0),
+            ),
+            filter: Vec::new(),
+            device: Transform::identity(),
         }
     }
 }
@@ -3147,93 +3183,43 @@ fn replay_canvas_into_backing(
             CanvasOp::SetTransform(a, b, c, d, e, f) => {
                 st.transform = Transform::from_row(*a, *b, *c, *d, *e, *f);
             }
-            CanvasOp::FillRect(x, y, w, h) => fill_canvas_rect(back, *x, *y, *w, *h, &st),
-            CanvasOp::StrokeRect(x, y, w, h) => stroke_canvas_rect(back, *x, *y, *w, *h, &st),
+            CanvasOp::FillRect(x, y, w, h) => canvas_draw(back, &mut st, true, |b, st| {
+                fill_canvas_rect(b, *x, *y, *w, *h, st)
+            }),
+            CanvasOp::StrokeRect(x, y, w, h) => canvas_draw(back, &mut st, false, |b, st| {
+                stroke_canvas_rect(b, *x, *y, *w, *h, st)
+            }),
             CanvasOp::ClearRect(x, y, w, h) => clear_canvas_rect(back, *x, *y, *w, *h, &st),
             CanvasOp::BeginPath => {
                 pb = PathBuilder::new();
                 cur = None;
             }
-            CanvasOp::MoveTo(x, y) => {
-                pb.move_to(*x, *y);
-                cur = Some((*x, *y));
-            }
-            CanvasOp::LineTo(x, y) => {
-                if cur.is_none() {
-                    pb.move_to(*x, *y); // implicit subpath start
-                } else {
-                    pb.line_to(*x, *y);
-                }
-                cur = Some((*x, *y));
-            }
-            CanvasOp::QuadTo(cx, cy, x, y) => {
-                if cur.is_none() {
-                    pb.move_to(*cx, *cy); // no current point → start at the control
-                }
-                pb.quad_to(*cx, *cy, *x, *y);
-                cur = Some((*x, *y));
-            }
-            CanvasOp::BezierTo(c1x, c1y, c2x, c2y, x, y) => {
-                if cur.is_none() {
-                    pb.move_to(*c1x, *c1y);
-                }
-                pb.cubic_to(*c1x, *c1y, *c2x, *c2y, *x, *y);
-                cur = Some((*x, *y));
-            }
-            CanvasOp::ClosePath => {
-                pb.close();
-            }
-            CanvasOp::Rect(x, y, w, h) => {
-                pb.move_to(*x, *y);
-                pb.line_to(*x + *w, *y);
-                pb.line_to(*x + *w, *y + *h);
-                pb.line_to(*x, *y + *h);
-                pb.close();
-                cur = Some((*x, *y));
-            }
-            CanvasOp::Arc(x, y, r, a0, a1, ccw) => {
-                cur = arc_center_to_path(&mut pb, *x, *y, *r, *a0, *a1, *ccw, cur);
-            }
-            CanvasOp::Fill => {
+            CanvasOp::Fill | CanvasOp::FillEvenOdd | CanvasOp::Stroke => {
                 // fill/stroke do NOT consume the path (clone the builder).
                 if let Some(path) = pb.clone().finish() {
-                    if let Some(paint) = canvas_paint(&st.fill, st.global_alpha, bw, bh) {
-                        back.fill_path(
-                            &path,
-                            &paint,
-                            FillRule::Winding,
-                            st.transform,
-                            st.clip.as_ref(),
-                        );
-                    }
+                    canvas_path_draw(back, &mut st, &path, op, true);
                 }
             }
-            CanvasOp::Stroke => {
+            CanvasOp::Clip | CanvasOp::ClipEvenOdd => {
                 if let Some(path) = pb.clone().finish() {
-                    if let Some(paint) = canvas_paint(&st.stroke, st.global_alpha, bw, bh) {
-                        let s = canvas_stroke(&st);
-                        back.stroke_path(&path, &paint, &s, st.transform, st.clip.as_ref());
-                    }
+                    let t = std::mem::replace(&mut st.transform, Transform::identity());
+                    canvas_clip(&mut st, &path, op, bw, bh);
+                    st.transform = t;
                 }
             }
-            CanvasOp::Clip => {
-                // Intersect the clip region with the current path (winding rule),
-                // transformed by the CTM. save/restore scope it via the cloned state.
-                if let Some(path) = pb.clone().finish() {
-                    let mask = match st.clip.take() {
-                        Some(mut m) => {
-                            m.intersect_path(&path, FillRule::Winding, true, st.transform);
-                            m
+            // E100-M5: a Path2D, built aside so the current path is untouched.
+            CanvasOp::DrawPath { path, op } => {
+                let (mut pb2, mut cur2) = (PathBuilder::new(), None);
+                for o in path {
+                    canvas_path_op(&mut pb2, &mut cur2, o);
+                }
+                if let Some(path) = pb2.finish() {
+                    match **op {
+                        CanvasOp::Clip | CanvasOp::ClipEvenOdd => {
+                            canvas_clip(&mut st, &path, op, bw, bh)
                         }
-                        None => {
-                            let Some(mut m) = Mask::new(bw, bh) else {
-                                continue;
-                            };
-                            m.fill_path(&path, FillRule::Winding, true, st.transform);
-                            m
-                        }
-                    };
-                    st.clip = Some(mask);
+                        _ => canvas_path_draw(back, &mut st, &path, op, false),
+                    }
                 }
             }
             // --- E20-M3 ---
@@ -3255,24 +3241,512 @@ fn replay_canvas_into_backing(
                 x,
                 y,
                 max_width,
-            } => {
-                draw_canvas_text(back, &st, text, *x, *y, *max_width, &st.fill, fonts, false);
-            }
+            } => canvas_draw(back, &mut st, true, |b, st| {
+                draw_canvas_text(b, st, text, *x, *y, *max_width, &st.fill, fonts, false)
+            }),
             CanvasOp::StrokeText {
                 text,
                 x,
                 y,
                 max_width,
-            } => {
-                draw_canvas_text(back, &st, text, *x, *y, *max_width, &st.stroke, fonts, true);
-            }
+            } => canvas_draw(back, &mut st, false, |b, st| {
+                draw_canvas_text(b, st, text, *x, *y, *max_width, &st.stroke, fonts, true)
+            }),
             CanvasOp::DrawImage {
                 source,
                 src_rect,
                 dst,
-            } => {
-                draw_canvas_image(back, &st, source, *src_rect, *dst, images, fonts);
+            } => canvas_draw(back, &mut st, true, |b, st| {
+                draw_canvas_image(b, st, source, *src_rect, *dst, images, fonts)
+            }),
+            // --- E100-M5 ---
+            CanvasOp::PutImageData { x, y, w, h, data } => {
+                put_canvas_pixels(back, *x, *y, *w, *h, data)
             }
+            CanvasOp::SetComposite(m) => st.composite = canvas_blend(m),
+            CanvasOp::SetLineDashOffset(o) => st.dash_offset = *o,
+            CanvasOp::SetMiterLimit(m) => st.miter_limit = *m,
+            CanvasOp::SetImageSmoothing(on) => st.smoothing = *on,
+            CanvasOp::SetShadow {
+                color,
+                blur,
+                offset,
+            } => st.shadow = (*color, *blur, *offset),
+            CanvasOp::SetFilter(css) => st.filter = canvas_filter(css),
+            CanvasOp::SetFillStylePattern(p) | CanvasOp::SetStrokeStylePattern(p) => {
+                let src = canvas_pattern(p, fonts, images);
+                if matches!(op, CanvasOp::SetFillStylePattern(_)) {
+                    st.fill = src;
+                } else {
+                    st.stroke = src;
+                }
+            }
+            path_op => canvas_path_add(&mut pb, &mut cur, path_op, st.transform),
+        }
+    }
+}
+
+/// E100-M5: append a path op to the CURRENT path in device space — the spec
+/// transforms points as they are added, so a later transform change doesn't
+/// move them. `cur` is the device-space current point.
+fn canvas_path_add(
+    pb: &mut PathBuilder,
+    cur: &mut Option<(f32, f32)>,
+    op: &CanvasOp,
+    t: Transform,
+) {
+    let m = |x: f32, y: f32| {
+        let mut p = [Point::from_xy(x, y)];
+        t.map_points(&mut p);
+        (p[0].x, p[0].y)
+    };
+    // A line to `p` from the current point, else a move (a subpath start).
+    let to = |pb: &mut PathBuilder, cur: &Option<(f32, f32)>, p: (f32, f32)| {
+        if cur.is_some() {
+            pb.line_to(p.0, p.1);
+        } else {
+            pb.move_to(p.0, p.1);
+        }
+    };
+    match *op {
+        CanvasOp::MoveTo(x, y) => {
+            let p = m(x, y);
+            pb.move_to(p.0, p.1);
+            *cur = Some(p);
+        }
+        CanvasOp::LineTo(x, y) => {
+            let p = m(x, y);
+            to(pb, cur, p);
+            *cur = Some(p);
+        }
+        CanvasOp::QuadTo(cx, cy, x, y) => {
+            let (c, p) = (m(cx, cy), m(x, y));
+            if cur.is_none() {
+                pb.move_to(c.0, c.1);
+            }
+            pb.quad_to(c.0, c.1, p.0, p.1);
+            *cur = Some(p);
+        }
+        CanvasOp::BezierTo(c1x, c1y, c2x, c2y, x, y) => {
+            let (c1, c2, p) = (m(c1x, c1y), m(c2x, c2y), m(x, y));
+            if cur.is_none() {
+                pb.move_to(c1.0, c1.1);
+            }
+            pb.cubic_to(c1.0, c1.1, c2.0, c2.1, p.0, p.1);
+            *cur = Some(p);
+        }
+        CanvasOp::ClosePath => pb.close(),
+        CanvasOp::Rect(x, y, w, h) => {
+            let p = m(x, y);
+            pb.move_to(p.0, p.1);
+            for (qx, qy) in [(x + w, y), (x + w, y + h), (x, y + h)] {
+                let q = m(qx, qy);
+                pb.line_to(q.0, q.1);
+            }
+            pb.close();
+            *cur = Some(p);
+        }
+        CanvasOp::Arc(x, y, r, a0, a1, ccw) => {
+            // Built alone in user space (it starts with a move to its start),
+            // mapped, then joined to the current point by a line.
+            let mut tmp = PathBuilder::new();
+            let end = arc_center_to_path(&mut tmp, x, y, r, a0, a1, ccw, None);
+            match tmp.finish().and_then(|p| p.transform(t)) {
+                Some(path) => {
+                    use tiny_skia::PathSegment as S;
+                    for (i, seg) in path.segments().enumerate() {
+                        match seg {
+                            S::MoveTo(p) if i == 0 => to(pb, cur, (p.x, p.y)),
+                            S::MoveTo(p) => pb.move_to(p.x, p.y),
+                            S::LineTo(p) => pb.line_to(p.x, p.y),
+                            S::QuadTo(c, p) => pb.quad_to(c.x, c.y, p.x, p.y),
+                            S::CubicTo(c1, c2, p) => pb.cubic_to(c1.x, c1.y, c2.x, c2.y, p.x, p.y),
+                            S::Close => pb.close(),
+                        }
+                    }
+                }
+                None => {
+                    if let Some(e) = end {
+                        to(pb, cur, m(e.0, e.1));
+                    }
+                }
+            }
+            if let Some(e) = end {
+                *cur = Some(m(e.0, e.1));
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Apply one path-building op (`MoveTo` … `Arc`) to `pb`; other ops are
+/// ignored. `cur` is the current point (for the implicit subpath starts).
+fn canvas_path_op(pb: &mut PathBuilder, cur: &mut Option<(f32, f32)>, op: &CanvasOp) {
+    match op {
+        CanvasOp::MoveTo(x, y) => {
+            pb.move_to(*x, *y);
+            *cur = Some((*x, *y));
+        }
+        CanvasOp::LineTo(x, y) => {
+            if cur.is_none() {
+                pb.move_to(*x, *y); // implicit subpath start
+            } else {
+                pb.line_to(*x, *y);
+            }
+            *cur = Some((*x, *y));
+        }
+        CanvasOp::QuadTo(cx, cy, x, y) => {
+            if cur.is_none() {
+                pb.move_to(*cx, *cy); // no current point → start at the control
+            }
+            pb.quad_to(*cx, *cy, *x, *y);
+            *cur = Some((*x, *y));
+        }
+        CanvasOp::BezierTo(c1x, c1y, c2x, c2y, x, y) => {
+            if cur.is_none() {
+                pb.move_to(*c1x, *c1y);
+            }
+            pb.cubic_to(*c1x, *c1y, *c2x, *c2y, *x, *y);
+            *cur = Some((*x, *y));
+        }
+        CanvasOp::ClosePath => {
+            pb.close();
+        }
+        CanvasOp::Rect(x, y, w, h) => {
+            pb.move_to(*x, *y);
+            pb.line_to(*x + *w, *y);
+            pb.line_to(*x + *w, *y + *h);
+            pb.line_to(*x, *y + *h);
+            pb.close();
+            *cur = Some((*x, *y));
+        }
+        CanvasOp::Arc(x, y, r, a0, a1, ccw) => {
+            *cur = arc_center_to_path(pb, *x, *y, *r, *a0, *a1, *ccw, *cur);
+        }
+        _ => {}
+    }
+}
+
+/// Intersect the clip region with `path` (`Clip` = winding, `ClipEvenOdd`),
+/// transformed by the CTM. save/restore scope it via the cloned state.
+fn canvas_clip(st: &mut CanvasState, path: &tiny_skia::Path, op: &CanvasOp, w: u32, h: u32) {
+    let rule = if matches!(op, CanvasOp::ClipEvenOdd) {
+        FillRule::EvenOdd
+    } else {
+        FillRule::Winding
+    };
+    let mask = match st.clip.take() {
+        Some(mut m) => {
+            m.intersect_path(path, rule, true, st.transform);
+            m
+        }
+        None => {
+            let Some(mut m) = Mask::new(w, h) else {
+                return;
+            };
+            m.fill_path(path, rule, true, st.transform);
+            m
+        }
+    };
+    st.clip = Some(mask);
+}
+
+/// E100-M5: fill (`Fill` / `FillEvenOdd`) or stroke (`Stroke`) `path` in the
+/// current state. A `device` path (the current path) is already transformed:
+/// it fills as is, and strokes mapped back to user space so the line width
+/// follows the current transform.
+fn canvas_path_draw(
+    back: &mut Pixmap,
+    st: &mut CanvasState,
+    path: &tiny_skia::Path,
+    op: &CanvasOp,
+    device: bool,
+) {
+    let stroke = matches!(op, CanvasOp::Stroke);
+    let rule = if matches!(op, CanvasOp::FillEvenOdd) {
+        FillRule::EvenOdd
+    } else {
+        FillRule::Winding
+    };
+    let user;
+    let path = if device && stroke {
+        let Some(p) = st
+            .transform
+            .invert()
+            .and_then(|i| path.clone().transform(i))
+        else {
+            return;
+        };
+        user = p;
+        &user
+    } else {
+        path
+    };
+    canvas_draw(back, st, !stroke, |b, st| {
+        let src = if stroke { &st.stroke } else { &st.fill };
+        let t = if device && !stroke {
+            st.device
+        } else {
+            st.transform
+        };
+        let mut scratch = None;
+        let Some(paint) = canvas_paint(src, st, t, (b.width(), b.height()), &mut scratch) else {
+            return;
+        };
+        if stroke {
+            b.stroke_path(path, &paint, &canvas_stroke(st), t, st.clip.as_ref());
+        } else {
+            b.fill_path(path, &paint, rule, t, st.clip.as_ref());
+        }
+    });
+}
+
+/// E100-M5: run one canvas draw (`fill` says whether it paints with the fill
+/// or the stroke source). The common case (source-over, no shadow, no filter,
+/// no single-axis pattern) draws straight into `back` through the clip.
+/// Otherwise `draw` paints an unclipped transparent layer that gets the
+/// pattern's repeat band and the filter; its shadow and then the layer are
+/// composited over the WHOLE canvas with the composite mode through the clip
+/// — so modes like `copy` / `source-in` also clear what the shape doesn't
+/// cover. The layer is padded so a shape off the canvas still casts its
+/// shadow onto it.
+// shortcut: the pad is capped at 1024 px, so a shadow offset beyond that
+// loses its shape; draw the shadow from the shape's own bounds if a page
+// throws shadows that far.
+fn canvas_draw(
+    back: &mut Pixmap,
+    st: &mut CanvasState,
+    fill: bool,
+    draw: impl FnOnce(&mut Pixmap, &CanvasState),
+) {
+    let (sc, blur, (dx, dy)) = st.shadow;
+    let shadow = sc.a > 0 && (blur > 0.0 || dx != 0.0 || dy != 0.0);
+    let banded = matches!(if fill { &st.fill } else { &st.stroke },
+        CanvasPaintSrc::Pattern(p) if p.repeat != (true, true));
+    if st.composite == tiny_skia::BlendMode::SourceOver
+        && !shadow
+        && st.filter.is_empty()
+        && !banded
+    {
+        draw(back, st);
+        return;
+    }
+    let pad = if shadow {
+        (dx.abs().max(dy.abs()) + blur * 1.5 + 2.0)
+            .ceil()
+            .min(1024.0) as i32
+    } else {
+        0
+    };
+    let (w, h) = (
+        back.width() + 2 * pad as u32,
+        back.height() + 2 * pad as u32,
+    );
+    let Some(mut layer) = Pixmap::new(w, h) else {
+        return;
+    };
+    let (clip, t) = (st.clip.take(), st.transform);
+    st.transform = t.post_translate(pad as f32, pad as f32);
+    st.device = Transform::from_translate(pad as f32, pad as f32);
+    draw(&mut layer, st);
+    let band = canvas_pattern_band(if fill { &st.fill } else { &st.stroke }, st, w, h);
+    (st.clip, st.transform, st.device) = (clip, t, Transform::identity());
+    if let Some(band) = band {
+        layer.apply_mask(&band);
+    }
+    apply_filters(&mut layer, &st.filter);
+    let paint = PixmapPaint {
+        blend_mode: st.composite,
+        ..Default::default()
+    };
+    let at = Transform::from_translate(-pad as f32, -pad as f32);
+    if shadow {
+        if let Some(s) = canvas_shadow(&layer, sc, blur) {
+            back.draw_pixmap(
+                0,
+                0,
+                s.as_ref(),
+                &paint,
+                at.post_translate(dx, dy),
+                st.clip.as_ref(),
+            );
+        }
+    }
+    back.draw_pixmap(0, 0, layer.as_ref(), &paint, at, st.clip.as_ref());
+}
+
+/// The shadow of a layer: its alpha in the shadow color, blurred (σ = blur/2;
+/// a 3-pass box blur of radius σ).
+fn canvas_shadow(layer: &Pixmap, c: CanvasColor, blur: f32) -> Option<Pixmap> {
+    let mut s = Pixmap::new(layer.width(), layer.height())?;
+    for (d, p) in s.pixels_mut().iter_mut().zip(layer.pixels()) {
+        let a = (p.alpha() as u32 * c.a as u32 + 127) / 255;
+        *d = tiny_skia::ColorU8::from_rgba(c.r, c.g, c.b, a as u8).premultiply();
+    }
+    let cap = layer.width().max(layer.height()) as i32;
+    box_blur_rgba(&mut s, ((blur / 2.0).round() as i32).clamp(0, cap));
+    Some(s)
+}
+
+/// The `globalCompositeOperation` keyword as a tiny-skia blend mode.
+fn canvas_blend(m: &str) -> tiny_skia::BlendMode {
+    use tiny_skia::BlendMode as B;
+    match m {
+        "source-in" => B::SourceIn,
+        "source-out" => B::SourceOut,
+        "source-atop" => B::SourceAtop,
+        "destination-over" => B::DestinationOver,
+        "destination-in" => B::DestinationIn,
+        "destination-out" => B::DestinationOut,
+        "destination-atop" => B::DestinationAtop,
+        "lighter" => B::Plus,
+        "copy" => B::Source,
+        "xor" => B::Xor,
+        "multiply" => B::Multiply,
+        "screen" => B::Screen,
+        "overlay" => B::Overlay,
+        "darken" => B::Darken,
+        "lighten" => B::Lighten,
+        "color-dodge" => B::ColorDodge,
+        "color-burn" => B::ColorBurn,
+        "hard-light" => B::HardLight,
+        "soft-light" => B::SoftLight,
+        "difference" => B::Difference,
+        "exclusion" => B::Exclusion,
+        "hue" => B::Hue,
+        "saturation" => B::Saturation,
+        "color" => B::Color,
+        "luminosity" => B::Luminosity,
+        "clear" => B::Clear,
+        _ => B::SourceOver,
+    }
+}
+
+/// E100-M5: `ctx.filter` as CSS filter functions — the `filter` property's own
+/// parser, run through the cascade of a one-element document.
+fn canvas_filter(css: &str) -> Vec<FilterFn> {
+    let mut doc = starfish_dom::Document::new();
+    let p = doc.create_element("p");
+    doc.set_attribute(p, "style", &format!("filter:{css}"));
+    let root = doc.root();
+    doc.append_child(root, p);
+    starfish_style::style_tree(&doc, &[])
+        .get(p)
+        .map(|s| s.filter.clone())
+        .unwrap_or_default()
+}
+
+/// E100-M5: materialize a pattern's source into pixels (a broken / missing
+/// image paints nothing, like an empty gradient).
+fn canvas_pattern(
+    p: &starfish_dom::CanvasPattern,
+    fonts: &FontDb,
+    images: &ImageStore,
+) -> CanvasPaintSrc {
+    let pix = canvas_source_pixmap(&p.source, images, fonts)
+        .or_else(|| Pixmap::new(1, 1))
+        .expect("1×1 pixmap");
+    let [a, b, c, d, e, f] = p.transform;
+    CanvasPaintSrc::Pattern(std::rc::Rc::new(CanvasPatternPix {
+        pix,
+        repeat: (p.repeat_x, p.repeat_y),
+        transform: Transform::from_row(a, b, c, d, e, f),
+    }))
+}
+
+/// For a pattern that doesn't repeat on both axes: the mask of the band (or
+/// tile) it covers, in backing pixels. tiny-skia patterns spread the same way
+/// on both axes, so the shader repeats and this mask cuts it back.
+fn canvas_pattern_band(src: &CanvasPaintSrc, st: &CanvasState, w: u32, h: u32) -> Option<Mask> {
+    let CanvasPaintSrc::Pattern(p) = src else {
+        return None;
+    };
+    if p.repeat == (true, true) {
+        return None;
+    }
+    const FAR: f32 = 1.0e6;
+    let (iw, ih) = (p.pix.width() as f32, p.pix.height() as f32);
+    let (x0, x1) = if p.repeat.0 { (-FAR, FAR) } else { (0.0, iw) };
+    let (y0, y1) = if p.repeat.1 { (-FAR, FAR) } else { (0.0, ih) };
+    let rect = SkRect::from_ltrb(x0, y0, x1, y1)?;
+    let mut mask = Mask::new(w, h)?;
+    let t = st.transform.pre_concat(p.transform);
+    mask.fill_path(&PathBuilder::from_rect(rect), FillRule::Winding, false, t);
+    Some(mask)
+}
+
+/// E100-M5: `putImageData` — straight RGBA written over the backing's pixels.
+fn put_canvas_pixels(back: &mut Pixmap, x: i32, y: i32, w: u32, h: u32, data: &[u8]) {
+    let (bw, bh) = (back.width() as i32, back.height() as i32);
+    let pixels = back.pixels_mut();
+    for row in 0..h as i32 {
+        for col in 0..w as i32 {
+            let (px, py) = (x + col, y + row);
+            let i = ((row * w as i32 + col) * 4) as usize;
+            let Some(s) = data.get(i..i + 4) else {
+                return;
+            };
+            if px >= 0 && py >= 0 && px < bw && py < bh {
+                pixels[(py * bw + px) as usize] =
+                    tiny_skia::ColorU8::from_rgba(s[0], s[1], s[2], s[3]).premultiply();
+            }
+        }
+    }
+}
+
+/// E100-M5: the canvas `id`'s bitmap so far as straight RGBA (backing
+/// width × height): the js crate's rasterizer for `getImageData`,
+/// `toDataURL` and `createPattern`. `res` fetches `<img>` sources.
+// shortcut: text uses the vendored fonts only (no system or @font-face
+// faces), so text pixels can differ from the page render; pass the page's
+// FontDb in when a test compares text pixels.
+pub fn rasterize_canvas(
+    doc: &starfish_dom::Document,
+    id: starfish_dom::NodeId,
+    res: Option<(&dyn starfish_net::ResourceLoader, &starfish_net::Url)>,
+) -> Option<(u32, u32, Vec<u8>)> {
+    thread_local! {
+        static FONTS: FontDb = FontDb::vendored_only();
+    }
+    let dim = |k: &str, d: f32| {
+        doc.get_attribute(id, k)
+            .and_then(|s| s.trim().parse::<f32>().ok())
+            .filter(|n| n.is_finite() && *n >= 0.0)
+            .unwrap_or(d)
+    };
+    let (w, h) = (dim("width", 300.0) as u32, dim("height", 150.0) as u32);
+    if w == 0 || h == 0 {
+        return Some((w, h, Vec::new()));
+    }
+    let ops = crate::display::flatten_canvas_ops(doc.canvas_ops(id).unwrap_or_default(), doc, 4);
+    let file = starfish_net::Url::parse("file:///").ok()?;
+    let (loader, base) = res.unwrap_or((&starfish_net::LocalLoader, &file));
+    let mut images = ImageStore::new(base.clone(), loader);
+    load_canvas_images(&ops, &mut images);
+    let mut back = Pixmap::new(w, h)?;
+    FONTS.with(|fonts| replay_canvas_into_backing(&mut back, &ops, fonts, &images));
+    let mut out = Vec::with_capacity((w * h * 4) as usize);
+    for p in back.pixels() {
+        let c = p.demultiply();
+        out.extend([c.red(), c.green(), c.blue(), c.alpha()]);
+    }
+    Some((w, h, out))
+}
+
+/// Fetch every `<img>` an op list (or a canvas snapshot in it) draws.
+fn load_canvas_images(ops: &[CanvasOp], images: &mut ImageStore) {
+    for op in ops {
+        let src = match op {
+            CanvasOp::DrawImage { source, .. } => source,
+            CanvasOp::SetFillStylePattern(p) | CanvasOp::SetStrokeStylePattern(p) => &p.source,
+            _ => continue,
+        };
+        match src {
+            CanvasImageSrc::Url(u) => {
+                images.get(u);
+            }
+            CanvasImageSrc::CanvasSnapshot { ops, .. } => load_canvas_images(ops, images),
+            CanvasImageSrc::Canvas(_) => {}
         }
     }
 }
@@ -3302,8 +3776,9 @@ fn canvas_stroke(st: &CanvasState) -> Stroke {
         dash: if st.dash.is_empty() {
             None
         } else {
-            StrokeDash::new(st.dash.clone(), 0.0)
+            StrokeDash::new(st.dash.clone(), st.dash_offset)
         },
+        miter_limit: st.miter_limit,
         ..Default::default()
     }
 }
@@ -3312,9 +3787,35 @@ fn canvas_stroke(st: &CanvasState) -> Stroke {
 /// `global_alpha`. A solid color sets `set_color_rgba8` with the scaled alpha; a
 /// gradient builds the matching shader. `None` (skip the draw) for a gradient
 /// with no stops. M1 byte-identity: alpha 1 + solid color → `set_color_rgba8`
-/// with the unmodified alpha, exactly like M1.
-fn canvas_paint(src: &CanvasPaintSrc, global_alpha: f32, w: u32, h: u32) -> Option<Paint<'static>> {
+/// with the unmodified alpha, exactly like M1. E100-M5: a pattern repeats its
+/// pixels through its transform (`canvas_draw` cuts single-axis repeats).
+// E100-M5: `t` is the transform the draw uses and `scratch` holds the pixels a
+// two-circle radial gradient renders into (tiny-skia's radial is focal-only).
+fn canvas_paint<'a>(
+    src: &'a CanvasPaintSrc,
+    st: &CanvasState,
+    t: Transform,
+    (w, h): (u32, u32),
+    scratch: &'a mut Option<Pixmap>,
+) -> Option<Paint<'a>> {
+    let global_alpha = st.global_alpha;
     match src {
+        CanvasPaintSrc::Gradient(g) if matches!(g.kind, CanvasGradientKind::Radial { .. }) => {
+            canvas_gradient_shader(g, global_alpha, w, h)?; // the "paints nothing" cases
+            let pix: &'a Pixmap =
+                scratch.insert(canvas_radial_pixmap(g, global_alpha, st.transform, w, h)?);
+            Some(Paint {
+                anti_alias: true,
+                shader: tiny_skia::Pattern::new(
+                    pix.as_ref(),
+                    SpreadMode::Pad,
+                    FilterQuality::Nearest,
+                    1.0,
+                    t.invert()?,
+                ),
+                ..Default::default()
+            })
+        }
         CanvasPaintSrc::Color(c) => {
             let a = mul_alpha(c.a, global_alpha);
             let mut paint = Paint {
@@ -3324,8 +3825,23 @@ fn canvas_paint(src: &CanvasPaintSrc, global_alpha: f32, w: u32, h: u32) -> Opti
             paint.set_color_rgba8(c.r, c.g, c.b, a);
             Some(paint)
         }
-        CanvasPaintSrc::Gradient(g) => {
-            let shader = canvas_gradient_shader(g, global_alpha, w, h)?;
+        CanvasPaintSrc::Gradient(_) | CanvasPaintSrc::Pattern(_) => {
+            let mut shader = match src {
+                CanvasPaintSrc::Gradient(g) => canvas_gradient_shader(g, global_alpha, w, h)?,
+                CanvasPaintSrc::Pattern(p) => tiny_skia::Pattern::new(
+                    p.pix.as_ref(),
+                    SpreadMode::Repeat,
+                    canvas_quality(st),
+                    global_alpha,
+                    p.transform,
+                ),
+                CanvasPaintSrc::Color(_) => return None,
+            };
+            // The shader lives in user space: when the draw's transform isn't
+            // the CTM (the device-space current path, a text run), map it back.
+            if t != st.transform {
+                shader.transform(t.invert()?.pre_concat(st.transform));
+            }
             Some(Paint {
                 anti_alias: true,
                 shader,
@@ -3333,6 +3849,98 @@ fn canvas_paint(src: &CanvasPaintSrc, global_alpha: f32, w: u32, h: u32) -> Opti
             })
         }
     }
+}
+
+/// Image sampling for `imageSmoothingEnabled`.
+fn canvas_quality(st: &CanvasState) -> FilterQuality {
+    if st.smoothing {
+        FilterQuality::Bilinear
+    } else {
+        FilterQuality::Nearest
+    }
+}
+
+/// E100-M5: a radial gradient between two circles (HTML
+/// `createRadialGradient`): per backing pixel, the largest ω whose circle
+/// (center and radius interpolated from circle 0 to circle 1, radius ≥ 0)
+/// passes through the pixel picks the stop color at ω (clamped); pixels on
+/// no circle stay transparent. `t` maps the gradient's user space to pixels.
+fn canvas_radial_pixmap(
+    g: &CanvasGradient,
+    alpha: f32,
+    t: Transform,
+    w: u32,
+    h: u32,
+) -> Option<Pixmap> {
+    let CanvasGradientKind::Radial {
+        x0,
+        y0,
+        r0,
+        x1,
+        y1,
+        r1,
+    } = g.kind
+    else {
+        return None;
+    };
+    let inv = t.invert()?;
+    let mut last = 0.0_f32;
+    let mut stops: Vec<(f32, CanvasColor)> = Vec::new();
+    for (off, c) in &g.stops {
+        last = off.clamp(0.0, 1.0).max(last);
+        stops.push((last, *c));
+    }
+    let color_at = |o: f32| {
+        let i = stops.iter().position(|s| s.0 > o).unwrap_or(stops.len());
+        let (a, b) = (stops[i.saturating_sub(1)], stops[i.min(stops.len() - 1)]);
+        let f = if b.0 > a.0 {
+            ((o - a.0) / (b.0 - a.0)).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let mix = |p: u8, q: u8| (p as f32 + (q as f32 - p as f32) * f).round() as u8;
+        let (c, d) = (a.1, b.1);
+        tiny_skia::ColorU8::from_rgba(
+            mix(c.r, d.r),
+            mix(c.g, d.g),
+            mix(c.b, d.b),
+            mul_alpha(mix(c.a, d.a), alpha),
+        )
+        .premultiply()
+    };
+    let (cdx, cdy, dr) = (x1 - x0, y1 - y0, r1 - r0);
+    let a = cdx * cdx + cdy * cdy - dr * dr;
+    let mut pix = Pixmap::new(w, h)?;
+    for (i, out) in pix.pixels_mut().iter_mut().enumerate() {
+        let mut p = [Point::from_xy(
+            (i as u32 % w) as f32 + 0.5,
+            (i as u32 / w) as f32 + 0.5,
+        )];
+        inv.map_points(&mut p);
+        let (px, py) = (p[0].x - x0, p[0].y - y0);
+        let b = px * cdx + py * cdy + r0 * dr;
+        let c = px * px + py * py - r0 * r0;
+        let roots = if a.abs() < 1e-6 {
+            [(b.abs() > 1e-6).then(|| c / (2.0 * b)), None]
+        } else {
+            let disc = b * b - a * c;
+            if disc < 0.0 {
+                [None, None]
+            } else {
+                let q = disc.sqrt();
+                [Some((b + q) / a), Some((b - q) / a)]
+            }
+        };
+        let best = roots
+            .into_iter()
+            .flatten()
+            .filter(|o| r0 + o * dr >= 0.0)
+            .fold(None, |m: Option<f32>, o| Some(m.map_or(o, |m| m.max(o))));
+        if let Some(o) = best {
+            *out = color_at(o.clamp(0.0, 1.0));
+        }
+    }
+    Some(pix)
 }
 
 /// Multiply an 8-bit alpha by a `[0,1]` factor, rounding.
@@ -3355,6 +3963,21 @@ fn canvas_gradient_shader(
 ) -> Option<Shader<'static>> {
     if g.stops.is_empty() {
         return None;
+    }
+    // E100-M5: a zero-length linear / zero-size radial gradient paints nothing.
+    match g.kind {
+        CanvasGradientKind::Linear { x0, y0, x1, y1 } if x0 == x1 && y0 == y1 => return None,
+        CanvasGradientKind::Radial {
+            x0,
+            y0,
+            r0,
+            x1,
+            y1,
+            r1,
+        } if (x0, y0, r0) == (x1, y1, r1) => {
+            return None;
+        }
+        _ => {}
     }
     // Clamp positions to [0,1] and enforce non-decreasing (CSS clamp rule).
     let mut last = 0.0_f32;
@@ -3400,7 +4023,9 @@ fn fill_canvas_rect(back: &mut Pixmap, x: f32, y: f32, w: f32, h: f32, st: &Canv
     let Some(r) = SkRect::from_xywh(x.min(x + w), y.min(y + h), w.abs(), h.abs()) else {
         return;
     };
-    let Some(paint) = canvas_paint(&st.fill, st.global_alpha, back.width(), back.height()) else {
+    let mut scratch = None;
+    let size = (back.width(), back.height());
+    let Some(paint) = canvas_paint(&st.fill, st, st.transform, size, &mut scratch) else {
         return;
     };
     back.fill_rect(r, &paint, st.transform, st.clip.as_ref());
@@ -3408,6 +4033,9 @@ fn fill_canvas_rect(back: &mut Pixmap, x: f32, y: f32, w: f32, h: f32, st: &Canv
 
 /// Stroke an axis-aligned rect's outline on the backing through the CTM + clip.
 fn stroke_canvas_rect(back: &mut Pixmap, x: f32, y: f32, w: f32, h: f32, st: &CanvasState) {
+    if w == 0.0 && h == 0.0 {
+        return; // E100-M5: an empty rect strokes nothing
+    }
     let mut pb = PathBuilder::new();
     pb.move_to(x, y);
     pb.line_to(x + w, y);
@@ -3415,7 +4043,9 @@ fn stroke_canvas_rect(back: &mut Pixmap, x: f32, y: f32, w: f32, h: f32, st: &Ca
     pb.line_to(x, y + h);
     pb.close();
     let Some(path) = pb.finish() else { return };
-    let Some(paint) = canvas_paint(&st.stroke, st.global_alpha, back.width(), back.height()) else {
+    let mut scratch = None;
+    let size = (back.width(), back.height());
+    let Some(paint) = canvas_paint(&st.stroke, st, st.transform, size, &mut scratch) else {
         return;
     };
     let s = canvas_stroke(st);
@@ -3523,46 +4153,40 @@ fn draw_canvas_text(
     }
     // Compose with the CTM (CTM applies on the outside).
     let full = st.transform.pre_concat(t);
+    let mut scratch = None;
 
     if stroke {
-        let Some(paint) = canvas_paint(src, st.global_alpha, back.width(), back.height()) else {
+        let size = (back.width(), back.height());
+        let Some(paint) = canvas_paint(src, st, full, size, &mut scratch) else {
             return;
         };
         let s = canvas_stroke(st);
         back.stroke_path(&path, &paint, &s, full, st.clip.as_ref());
     } else {
-        let Some(paint) = canvas_paint(src, st.global_alpha, back.width(), back.height()) else {
+        let size = (back.width(), back.height());
+        let Some(paint) = canvas_paint(src, st, full, size, &mut scratch) else {
             return;
         };
         back.fill_path(&path, &paint, FillRule::Winding, full, st.clip.as_ref());
     }
 }
 
-/// E20-M3: draw an image (decoded `<img>` or a `<canvas>` snapshot) into the
-/// backing, honouring the CTM, global alpha, and clip. The image is first
-/// materialized into a source `Pixmap` (the decoded RGBA, or a fresh backing
-/// replayed from the snapshot's ops), then composited through `st.transform`:
-/// the source crop `(sx,sy,sw,sh)` maps onto the dest rect `(dx,dy,dw,dh)` (dw/dh
-/// default to the intrinsic size). Routed through a temp layer so alpha + CTM +
-/// clip apply uniformly.
-fn draw_canvas_image(
-    back: &mut Pixmap,
-    st: &CanvasState,
+/// The pixels of a `drawImage` / pattern source: the decoded `<img>`
+/// (premultiplied), or a fresh backing replayed from a canvas snapshot.
+/// `None` when the image isn't loaded (or a bare `Canvas(id)` slipped through).
+fn canvas_source_pixmap(
     source: &CanvasImageSrc,
-    src_rect: Option<(f32, f32, f32, f32)>,
-    dst: (f32, f32, Option<f32>, Option<f32>),
     images: &ImageStore,
     fonts: &FontDb,
-) {
-    // Materialize the source into a Pixmap of (iw, ih) intrinsic pixels.
-    let src_pix = match source {
+) -> Option<Pixmap> {
+    Some(match source {
         CanvasImageSrc::Url(url) => {
-            let Some(img) = images.peek(url) else { return };
+            let img = images.peek(url)?;
             if img.width == 0 || img.height == 0 {
-                return;
+                return None;
             }
             let Some(mut p) = Pixmap::new(img.width, img.height) else {
-                return;
+                return None;
             };
             // DecodedImage rgba is straight (non-premultiplied) RGBA8; tiny-skia
             // pixmap data is premultiplied RGBA8. Premultiply on copy.
@@ -3584,16 +4208,37 @@ fn draw_canvas_image(
             let iw = backing.0.ceil().max(1.0) as u32;
             let ih = backing.1.ceil().max(1.0) as u32;
             let Some(mut p) = Pixmap::new(iw, ih) else {
-                return;
+                return None;
             };
             replay_canvas_into_backing(&mut p, ops, fonts, images);
             p
         }
         // A bare Canvas(id) should have been flattened to a snapshot by emit;
         // if one reaches here, no-op (documented).
-        CanvasImageSrc::Canvas(_) => return,
-    };
+        CanvasImageSrc::Canvas(_) => return None,
+    })
+}
 
+/// E20-M3: draw an image (decoded `<img>` or a `<canvas>` snapshot) into the
+/// backing, honouring the CTM, global alpha, and clip. The image is first
+/// materialized into a source `Pixmap` (the decoded RGBA, or a fresh backing
+/// replayed from the snapshot's ops), then composited through `st.transform`:
+/// the source crop `(sx,sy,sw,sh)` maps onto the dest rect `(dx,dy,dw,dh)` (dw/dh
+/// default to the intrinsic size). Routed through a temp layer so alpha + CTM +
+/// clip apply uniformly.
+fn draw_canvas_image(
+    back: &mut Pixmap,
+    st: &CanvasState,
+    source: &CanvasImageSrc,
+    src_rect: Option<(f32, f32, f32, f32)>,
+    dst: (f32, f32, Option<f32>, Option<f32>),
+    images: &ImageStore,
+    fonts: &FontDb,
+) {
+    // Materialize the source into a Pixmap of (iw, ih) intrinsic pixels.
+    let Some(src_pix) = canvas_source_pixmap(source, images, fonts) else {
+        return;
+    };
     let iw = src_pix.width() as f32;
     let ih = src_pix.height() as f32;
     // Source crop (default = whole image), clamped to the image bounds.
@@ -3623,7 +4268,7 @@ fn draw_canvas_image(
     }
     let paint = PixmapPaint {
         opacity: st.global_alpha,
-        quality: FilterQuality::Bilinear,
+        quality: canvas_quality(st),
         ..Default::default()
     };
     // Clip the draw to the dest rect (so a source crop doesn't bleed the rest of

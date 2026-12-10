@@ -4210,7 +4210,7 @@ fn emit_canvas(b: &LayoutBox, doc: &Document, out: &mut Vec<PaintCmd>) {
 /// no-ops on a bare `Canvas` source) so cycles terminate. Returns an owned op
 /// vec (a plain `to_vec()` clone when no `DrawImage`/canvas-source ops exist —
 /// byte-identical to M1/M2).
-fn flatten_canvas_ops(ops: &[CanvasOp], doc: &Document, depth: u32) -> Vec<CanvasOp> {
+pub(crate) fn flatten_canvas_ops(ops: &[CanvasOp], doc: &Document, depth: u32) -> Vec<CanvasOp> {
     ops.iter()
         .map(|op| match op {
             CanvasOp::DrawImage {

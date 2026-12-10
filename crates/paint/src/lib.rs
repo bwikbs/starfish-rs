@@ -1303,6 +1303,7 @@ impl<'a> Page<'a> {
 
         // E4-M1/M2: run <script>s against the (mutable) document BEFORE styling, so
         // styling sees the post-script DOM.
+        starfish_js::set_canvas_rasterizer(raster::rasterize_canvas); // E100-M5
         let (session, js) = match live {
             Some(rc) => {
                 let taken = std::mem::take(&mut doc);

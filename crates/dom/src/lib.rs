@@ -146,6 +146,17 @@ pub struct CanvasGradient {
     pub stops: Vec<(f32, CanvasColor)>,
 }
 
+/// E100-M5: a `CanvasPattern` snapshot: the source image (an `<img>` URL or a
+/// `<canvas>` snapshot taken at `createPattern` time), whether it repeats along
+/// x / y, and its `setTransform` matrix `[a,b,c,d,e,f]`.
+#[derive(Clone, PartialEq, Debug)]
+pub struct CanvasPattern {
+    pub source: CanvasImageSrc,
+    pub repeat_x: bool,
+    pub repeat_y: bool,
+    pub transform: [f32; 6],
+}
+
 /// E20-M3: canvas `textAlign` mode.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum CanvasTextAlign {
@@ -252,6 +263,41 @@ pub enum CanvasOp {
         /// `(dx, dy, dw, dh)`; `dw`/`dh` `None` = intrinsic size.
         dst: (f32, f32, Option<f32>, Option<f32>),
     },
+    // --- E100-M5 (append-only) ---
+    /// `fill("evenodd")` / `clip("evenodd")` of the current path.
+    FillEvenOdd,
+    ClipEvenOdd,
+    /// Fill / stroke / clip a `Path2D`: `path` holds path-building ops only
+    /// (`MoveTo` … `Arc`); `op` is `Fill`, `FillEvenOdd`, `Stroke`, `Clip` or
+    /// `ClipEvenOdd`. The current path is untouched.
+    DrawPath {
+        path: Vec<CanvasOp>,
+        op: Box<CanvasOp>,
+    },
+    /// `putImageData`: straight-alpha RGBA `data` (`w`×`h`) written at `(x, y)`
+    /// in backing pixels, replacing them (no transform, alpha, clip or
+    /// compositing).
+    PutImageData {
+        x: i32,
+        y: i32,
+        w: u32,
+        h: u32,
+        data: Vec<u8>,
+    },
+    /// `globalCompositeOperation` keyword (validated by the context).
+    SetComposite(String),
+    SetLineDashOffset(f32),
+    SetMiterLimit(f32),
+    SetImageSmoothing(bool),
+    SetShadow {
+        color: CanvasColor,
+        blur: f32,
+        offset: (f32, f32),
+    },
+    /// `ctx.filter`: a CSS `filter` value (`none` clears).
+    SetFilter(String),
+    SetFillStylePattern(CanvasPattern),
+    SetStrokeStylePattern(CanvasPattern),
 }
 
 /// E77-M1: user-interaction state, set by a window shell and read by the
