@@ -29,7 +29,9 @@ impl<'a> Page<'a> {
                 return self.put_sel(node, &value, 0, value.chars().count());
             }
         }
-        let Some(body) = self.body() else {
+        // E101-M6: in an editing host (E101-M4), the host's contents.
+        let host = focus.and_then(|f| self.host_of(f));
+        let Some(body) = host.or_else(|| self.body()) else {
             return false;
         };
         let end = self.doc.children(body).len() as u32;

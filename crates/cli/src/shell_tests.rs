@@ -1543,8 +1543,10 @@ mod e101_m4_tests {
                  hit() }});</script>"
         );
         let (mut shell, _) = open(&[("a.html", &html)], "a.html");
-        let at = center(&shell, "h");
-        click(&mut shell, at);
+        // E101-M6: a click puts the caret at the text under it (E101-M2):
+        // before the "a".
+        let r = rect(&shell, "h");
+        click(&mut shell, (r.x + 1.0, r.y + 5.0));
         assert_eq!(shell.state.focus, Some(node(&shell, "h")));
         type_text(&mut shell, "x");
         key(&mut shell, Key::Enter);
@@ -1829,5 +1831,33 @@ mod e101_m2_tests {
         assert!(caret.x > 15.0 && caret.x < 45.0 && caret.y == 0.0, "{caret:?}");
         click(&mut shell, (30.0, 25.0));
         assert_eq!(shell.info.caret, None);
+    }
+}
+
+/// E101-M6: the milestones together — the pointer's caret (M2), the
+/// clipboard keys (M3) and the editing host (M4).
+mod e101_m6_tests {
+    use super::*;
+
+    #[test]
+    fn select_all_cut_and_paste_in_an_editing_host() {
+        let html = "<title>-</title><p>outside</p><div id='h' contenteditable>ab</div>\
+             <script>var h = document.getElementById('h');\
+             h.addEventListener('input', function () { document.title = '[' + h.innerHTML + ']' });\
+             </script>";
+        let (mut shell, _) = open(&[("a.html", html)], "a.html");
+        let ctrl = |shell: &mut TestShell, key, letter: &str| {
+            step(shell, Input { keys: vec![key], ctrl: true, text: letter.into(), ..input() });
+            idle(shell);
+            shell.info.title.clone().unwrap_or_default()
+        };
+        let r = rect(&shell, "h");
+        click(&mut shell, (r.x + 1.0, r.y + 5.0));
+        // Ctrl+A selects the host's contents, not the document's.
+        ctrl(&mut shell, Key::A, "a");
+        assert_eq!(ctrl(&mut shell, Key::X, "x"), "[]");
+        assert_eq!(shell.clipboard.get(), "ab");
+        ctrl(&mut shell, Key::V, "v");
+        assert_eq!(ctrl(&mut shell, Key::V, "v"), "[abab]");
     }
 }

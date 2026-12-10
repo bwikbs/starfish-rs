@@ -17,7 +17,7 @@ impl<'a> Page<'a> {
         self.host_of(node).is_some()
     }
 
-    fn host_of(&self, node: NodeId) -> Option<NodeId> {
+    pub(crate) fn host_of(&self, node: NodeId) -> Option<NodeId> {
         let control = ["input", "textarea", "select", "button"];
         let control = self
             .doc
