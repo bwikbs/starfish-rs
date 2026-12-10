@@ -12,7 +12,7 @@ use url::Url;
 
 use crate::data::DataLoader;
 use crate::http::HttpLoader;
-use crate::loader::{LoadError, LocalLoader, Resource, ResourceLoader};
+use crate::loader::{LoadError, LocalLoader, NetRequest, NetResponse, Resource, ResourceLoader};
 
 /// Scheme-dispatching composite loader. A clone shares the HTTP agent (and
 /// so its cookies) with the original.
@@ -76,6 +76,15 @@ impl ResourceLoader for RouterLoader {
         match url.scheme() {
             "http" | "https" => self.http.post(url, content_type, body),
             other => Err(LoadError::UnsupportedScheme(other.to_string())),
+        }
+    }
+
+    /// E98-M5: `fetch` / XHR requests: http(s) to the HTTP loader (any
+    /// method, headers, status), the rest over `fetch`.
+    fn request(&self, req: &NetRequest) -> Result<NetResponse, LoadError> {
+        match req.url.scheme() {
+            "http" | "https" => self.http.request(req),
+            _ => crate::loader::request_by_fetch(self, req),
         }
     }
 

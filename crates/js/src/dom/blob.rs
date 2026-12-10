@@ -499,7 +499,7 @@ mod e98_tests {
     fn blob_urls_fetch_xhr_revoke() {
         let js = "const u = URL.createObjectURL(new Blob(['hi'], {type: 'text/plain'}));\
                   fetch(u + '#f').then((r) => r.text()).then((t) => {\
-                    const x = new XMLHttpRequest(); x.open('GET', u); x.send();\
+                    const x = new XMLHttpRequest(); x.open('GET', u, false); x.send();\
                     URL.revokeObjectURL(u);\
                     return fetch(u).then(() => 'resolved', (e) => e.name).then((e) => console.log(\
                       /^blob:null\\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(u),\
