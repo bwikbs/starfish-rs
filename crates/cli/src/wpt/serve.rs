@@ -54,11 +54,12 @@ impl WptServer {
         std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
         let mut cmd = Command::new("python3");
         cmd.arg("-c").arg(SERVE);
-        if port_offset != 0 {
-            let file = dir.join("ports.json");
-            std::fs::write(&file, ports_config(port_offset)).map_err(|e| e.to_string())?;
-            cmd.arg("--config").arg(file);
-        }
+        // E102: always our ports, so the ws server's port is known and the
+        // start-up can wait for it as well (tests run in its first second
+        // were refused).
+        let file = dir.join("ports.json");
+        std::fs::write(&file, ports_config(port_offset)).map_err(|e| e.to_string())?;
+        cmd.arg("--config").arg(file);
         if !aliases.is_empty() {
             let mut lines = String::new();
             for (i, (url_path, contents)) in aliases.iter().enumerate() {
@@ -92,7 +93,7 @@ impl WptServer {
             if let Ok(Some(st)) = server.child.try_wait() {
                 return Err(format!("wpt serve exited ({st}):\n{}", server.log_tail()));
             }
-            if port_open(http) {
+            if port_open(http) && port_open(http + 1) {
                 return Ok(server);
             }
             if start.elapsed() > STARTUP {
@@ -123,7 +124,8 @@ impl Drop for WptServer {
         // The per-port servers exit after the parent: wait (bounded) until the
         // port is free, so the next list's server can start on it.
         let start = Instant::now();
-        while port_open(self.http) && start.elapsed() < Duration::from_secs(30) {
+        let busy = || port_open(self.http) || port_open(self.http + 1); // http, ws
+        while busy() && start.elapsed() < Duration::from_secs(30) {
             std::thread::sleep(Duration::from_millis(100));
         }
         let _ = std::fs::remove_dir_all(&self.dir);
@@ -131,16 +133,17 @@ impl Drop for WptServer {
 }
 
 /// E97: `wpt serve`'s default fixed ports, moved by `offset` (the `auto`
-/// ones are picked free by the server). Keep in step with `shift_port`.
+/// ones are picked free by the server; E102: `ws` is fixed at 8001). Keep in step with `shift_port`.
 fn ports_config(offset: u16) -> String {
     let p = |port: u16| port + offset;
     format!(
         r#"{{"ports": {{"http": [{}, "auto"], "http-local": ["auto"], "http-public": ["auto"],
- "https": [{}, {}], "https-local": ["auto"], "https-public": ["auto"], "ws": ["auto"],
+ "https": [{}, {}], "https-local": ["auto"], "https-public": ["auto"], "ws": [{}],
  "wss": ["auto"], "webtransport-h3": ["auto"], "dns": [{}], "h2": [{}]}}}}"#,
         p(8000),
         p(8443),
         p(8444),
+        p(8001),
         p(8053),
         p(9000)
     )
