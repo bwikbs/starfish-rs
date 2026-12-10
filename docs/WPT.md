@@ -25,6 +25,30 @@ cargo build --release
 - All lists: a loop over `tests/wpt/lists/*/*.res` (as `.github/workflows/wpt-nightly.yml`
   does); ≈ 1 h with `--jobs 6` on the development PC.
 
+## Epic 101 — milestone runs only (2026-12-11)
+
+As for Epics 100 and 99, no list was rerun at E101-M6 and
+`tests/wpt/baseline/` is unchanged; the new lists `selection_api`,
+`editing_basic` and `clipboard_apis` have no baseline. Measured by the
+milestones (debug build, `--jobs 3`); "before" is the tree without the
+milestone:
+
+| List | Before | After | Measured at |
+|------|--------|-------|-------------|
+| th `html_textfieldselection` (the 5 listed before) | 0 / 5 (3 / 54) | 3 / 5 (101 / 103) | M3 |
+| th `html_textfieldselection` (11: six `auto-fail` lines enabled) | — | 9 / 11 (723 / 725) | M3 |
+| th `selection` | 0 / 51 (0 / 60) | 11 / 51 (38 / 64) | M2 |
+| th `selection_api` (new) | 0 / 22 (0 / 94) | 2 / 22 (50 / 111) | M2 |
+| th `editing_basic` (new) | 0 / 22 (11 / 122) | 5 / 22 (74 / 130) | M4, without M2's `getSelection` |
+| th `clipboard_apis` (new) | 1 / 1 (9 / 9) | same | M3 |
+| th `dom_basic` | 83 / 179 (1,237 / 1,541) | 85 / 179 (1,243 / 1,545) | M2 |
+| th `html_basic` | 216 / 568 | same | M3, M4, M5 |
+
+No regression was reported. 28 `selection` tests end in a harness error:
+`selection/common.js` calls `document.createProcessingInstruction`, which
+is missing. `editing_basic` was measured before `getSelection` existed and
+should be higher on `main`.
+
 ## Epic 99 — milestone runs only (2026-12-11)
 
 As for Epic 100, no list was rerun at E99-M6 and `tests/wpt/baseline/` is

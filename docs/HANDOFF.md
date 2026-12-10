@@ -1,15 +1,15 @@
-# 인수인계 — starfish-rs (2026-12-10 기준)
+# 인수인계 — starfish-rs (2026-12-11 기준)
 
 이 문서는 이 저장소 작업을 이어받는 에이전트를 위한 것입니다. 맨 위부터 읽으면
 "지금 어디까지 했고, 다음에 무엇을 어떻게 하며, 무엇을 지켜야 하는지"를 알 수
-있게 정리했습니다. 최근 완료된 에픽의 계획과 통합 기록은 `docs/ROADMAP-epic99.md`(WPT 기준선은 `docs/WPT.md`)에
+있게 정리했습니다. 최근 완료된 에픽의 계획과 통합 기록은 `docs/ROADMAP-epic101.md`(WPT 기준선은 `docs/WPT.md`)에
 있습니다.
 
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 커밋: 이 문서를 갱신한 `E99-M6: integration — …` 커밋.
-- **Epic 1–100, 102, 107 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 커밋: 이 문서를 갱신한 `E101-M6: integration — …` 커밋.
+- **Epic 1–102, 107 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -54,8 +54,12 @@
   - Epic 99: `<iframe>`이 실제 문서를 불러와 그림(`paint/src/frames.rs`), 프레임마다 부모 컨텍스트 안의 realm(`js/src/frames.rs`),
     `postMessage`/`MessageChannel`/`BroadcastChannel`(`js/src/dom/message.rs`), 프레임 안 입력·스크롤·내비게이션, `sandbox`.
     `html_postmessage` 0→27/32. 통합 후 WPT 재측정은 건너뜀
-- 다음 작업: **Epic 101**(이슈 #7). M1(계획 `docs/ROADMAP-epic101.md` + 공용 인터페이스)부터. 이어서 103–106.
-  밀린 것: E102·E100·E99 통합 후 WPT 전체 재측정과 기준선 갱신(새 목록 5개는 기준선 없음), release bench.
+  - Epic 101: 문서 선택(`Document::selection`, `getSelection()`, 하이라이트, 드래그·더블·트리플 클릭), 입력 칸 선택 범위와
+    클립보드(Ctrl+A/C/X/V, `copy`/`cut`/`paste`, `navigator.clipboard`), `contenteditable`(`dom/src/editing.rs`, `execCommand`),
+    `<select>` 팝업(`cli/src/popup.rs`)과 `select.value`, composition 이벤트 경로. `html_textfieldselection` 0→9/11. 통합 후 WPT 재측정은 건너뜀
+- 다음 작업: **Epic 103**(추적 이슈 #2에서 이슈 번호 확인). M1(계획 `docs/ROADMAP-epic103.md` + 공용 인터페이스)부터. 이어서 104–106.
+  밀린 것: E102·E100·E99·E101 통합 후 WPT 전체 재측정과 기준선 갱신(새 목록 8개는 기준선 없음), release bench,
+  실제 창에서 E101 수동 확인(§4).
   C++ 참고 저장소(`bfb7295`)와 고정 커밋 WPT는 `~/workspace/work_lwe/work1/starfish`(`third_party/wpt`)에 있습니다(읽기 전용).
 
 ## 1. 프로젝트와 빌드
@@ -182,7 +186,27 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
   `bench`를 gdb 아래에서 실행하고 `handle SIGUSR1 stop print nopass`, 밖에서 주기적으로 `SIGUSR1`을 보내
   멈출 때마다 `bt`. 스크립트: scratchpad `e91/pmp.sh <바이너리> <페이지> <샘플 수> <워밍업 초>`.
 
-## 4. Epic 99 완료 요약
+## 4. Epic 101 완료 요약
+
+상세 내용은 `docs/ROADMAP-epic101.md`("Design", "Results (M6)")와 `docs/WPT.md`("Epic 101 — milestone runs only")에 있습니다.
+
+- **구조:** 선택은 `Document`의 상태(`DocSelection { anchor, focus }`, 입력 칸은 `TextSelection`)라서 스크립트·렌더·셸이 같은 값을 봄.
+  `Page::select`가 `selectionchange`까지 발화. 위치↔좌표는 `Page::position_at` / `position_rect`(`paint/src/selection.rs`, 마지막 렌더의
+  레이아웃을 `Page`가 보관). 편집은 `dom/src/editing.rs`의 순수 함수를 호스트(`Page::insert_text` 등)와 `execCommand`가 같이 씀.
+- **셸:** `cli/src/select.rs`(포인터 선택), `clipboard.rs`(`SystemClipboard`는 `wl-copy`/`xclip`/`xsel` 실행, 없으면 메모리),
+  `popup.rs`(`<select>` 목록 오버레이, composition). `Input`에 `ctrl`, `composition`; `Key`에 `A/C/X/V/Escape`.
+- **알려진 한계:** 라이브 Range 아님, 선택 변경마다 재동기화·재렌더(큰 페이지 비용 미측정), iframe 안 선택 없음,
+  선택 여부는 `selected` 속성 하나, 실제 IME 없음(minifb), `createProcessingInstruction` 없음, 통합 후 WPT 미측정.
+- **수동 확인 절차(아직 아무도 해 보지 않음):** `xclip`·`xsel`·`wl-clipboard` 중 하나를 설치한 뒤
+  `cargo run -- open docs/examples/e101.html`.
+  1. 문단 위를 드래그 → 파란 하이라이트(둘째 문단은 노랑). 더블클릭 = 단어, 트리플클릭 = 문단, Shift+클릭 = 확장.
+  2. Ctrl+C 후 터미널에서 `xclip -selection clipboard -o`(또는 `wl-paste`)가 선택한 글자를 출력.
+  3. 입력 칸 클릭 → Shift+Left 여러 번(선택 표시) → Ctrl+X → 다시 Ctrl+V 두 번. Ctrl+A 후 글자를 치면 전체가 바뀜.
+  4. 편집 상자 클릭 → 타이핑, Backspace, Enter(새 문단), Ctrl+A / Ctrl+X / Ctrl+V.
+  5. `<select>` 클릭 → 목록이 뜸. 위·아래 키, Enter로 선택, Esc로 닫힘(창은 닫히지 않아야 함).
+  6. Ctrl을 누른 채 글자를 쳐도 입력되지 않음. 자세한 클립보드 절차는 `docs/design/E101-M3.md` "Manual check".
+
+## 4⁗⁗. Epic 99 완료 요약 (이전)
 
 상세 내용은 `docs/ROADMAP-epic99.md`("Design", "Results (M6)")와 `docs/WPT.md`("Epic 99 — milestone runs only")에 있습니다.
 

@@ -220,3 +220,20 @@ fn scripts_hear_the_hosts_selection_and_the_host_sees_theirs() {
     let b = hit(&info, page.fragment_target("b").unwrap());
     assert!(count(&pixels, b, |c| c == HIGHLIGHT) > 100);
 }
+
+// E101-M6
+#[test]
+fn the_space_between_selected_words_is_highlighted() {
+    let mut page = load("", LINES);
+    let (_, info) = render(&page);
+    let q = hit(&info, page.fragment_target("q").unwrap());
+    let from = page.position_at((0.0, q.y + 5.0)).unwrap();
+    let to = page.position_at((299.0, q.y + 5.0)).unwrap();
+    assert_eq!(select(&mut page, from, to), "second line");
+    let (selected, _) = render(&page);
+    // Every pixel column from the first glyph to the last has highlight.
+    let col = |x: u32| Rect { x: x as f32, y: q.y, width: 1.0, height: q.height };
+    let lit: Vec<bool> = (0..WIDTH as u32).map(|x| count(&selected, col(x), |c| c == HIGHLIGHT) > 0).collect();
+    let (first, last) = (lit.iter().position(|&l| l).unwrap(), lit.iter().rposition(|&l| l).unwrap());
+    assert!(last - first > 40 && lit[first..=last].iter().all(|&l| l), "{lit:?}");
+}

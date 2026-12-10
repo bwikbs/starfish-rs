@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Epic 101 - selection, clipboard, editing</title>
+<style>
+  body { font-family: sans-serif; margin: 20px; }
+  h2 { font-size: 12pt; margin: 16px 0 8px; }
+  #own::selection { background-color: #ffd54f; color: #b00020; }
+  #host { border: 1px solid #888; padding: 6px; min-height: 40px; width: 360px; }
+  #out { font-family: monospace; font-size: 10pt; white-space: pre; }
+  input { width: 240px; }
+</style>
+</head>
+<body>
+<h2>Document selection: getSelection(), the default and a ::selection highlight</h2>
+<p id="plain">The quick brown fox jumps over the lazy dog.</p>
+<p id="own">An author <b>::selection</b> rule paints this part its own way.</p>
+
+<h2>Text control: setSelectionRange, setRangeText</h2>
+<input id="field" value="select the middle word">
+
+<h2>contenteditable: execCommand, beforeinput / input</h2>
+<div id="host" contenteditable>Editable text. </div>
+
+<h2>&lt;select&gt;: value, selectedIndex</h2>
+<select id="pick"><option value="a">Apple</option><option value="b" selected>Banana</option><option value="c">Cherry</option></select>
+
+<h2>Script log</h2>
+<div id="out"></div>
+<script>
+  var lines = [];
+  var log = function (s) { lines.push(s); document.getElementById('out').textContent = lines.join('\n'); };
+  var $ = function (id) { return document.getElementById(id); };
+
+  // contenteditable first: its edits move the document selection.
+  var host = $('host'), types = [];
+  host.addEventListener('input', function (e) { types.push(e.inputType); });
+  host.focus();
+  getSelection().collapse(host.firstChild, host.firstChild.length);
+  document.execCommand('insertText', false, 'Inserted by execCommand, ');
+  document.execCommand('insertText', false, 'bold');
+  getSelection().setBaseAndExtent(host.firstChild, host.firstChild.length - 4, host.firstChild, host.firstChild.length);
+  document.execCommand('bold');
+  log('host: ' + host.innerHTML);
+  log('input events: ' + types.join(', ') + '; isContentEditable: ' + host.isContentEditable);
+
+  var field = $('field');
+  field.focus();
+  field.setRangeText('MIDDLE', 11, 17);
+  field.setSelectionRange(11, 17);
+  log('field: "' + field.value + '" [' + field.selectionStart + ', ' + field.selectionEnd + ')');
+
+  var pick = $('pick');
+  pick.selectedIndex = 2;
+  log('select: value=' + pick.value + ' index=' + pick.selectedIndex);
+
+  // The document selection last, so the frame shows it: two ranges cannot
+  // coexist, so the picture shows the one across both paragraphs.
+  var plain = $('plain').firstChild, own = $('own');
+  getSelection().setBaseAndExtent(plain, 10, own.lastChild, 12);
+  log('selection: "' + getSelection().toString() + '"');
+  log('type=' + getSelection().type + ' direction=' + getSelection().direction);
+</script>
+</body>
+</html>

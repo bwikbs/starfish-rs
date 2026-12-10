@@ -334,7 +334,8 @@ impl Painted {
         let ranges: HashMap<_, _> =
             doc.selected_ranges().into_iter().map(|(n, from, to)| (n, (from, to))).collect();
         let mut colors = HashMap::new();
-        let mut highlights = HashMap::new();
+        let mut highlights: HashMap<usize, Highlight> = HashMap::new();
+        let mut joint: Option<(usize, f32, f32)> = None; // E101-M6
         for f in frags.iter().filter(|_| !ranges.is_empty()) {
             let Some(&(from, to)) = ranges.get(&f.node) else {
                 continue;
@@ -355,6 +356,16 @@ impl Painted {
             let x = f.x_at(first, fonts);
             let width = f.x_at(last, fonts) - x;
             let text = f.text.chars().skip(first).take(last - first).collect();
+            // E101-M6: the space between two words of a line is no fragment:
+            // the earlier word's highlight runs up to the later one.
+            if let Some((key, left, y)) = joint.filter(|_| first == 0) {
+                let gap = f.rect.x - left;
+                if let Some(h) = highlights.get_mut(&key).filter(|_| y == f.rect.y && gap > 0.0) {
+                    h.width = h.width.max(gap);
+                }
+            }
+            // Selected to its end: (its box, where its highlight starts, its line).
+            joint = (last + 1 == f.bounds.len()).then_some((f.key, f.rect.x + x, f.rect.y));
             highlights.insert(f.key, Highlight { x, width, text, color, background });
         }
         Painted { caret, highlights, frags: Some(frags) }
