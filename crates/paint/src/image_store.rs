@@ -121,6 +121,14 @@ impl<'a> ImageStore<'a> {
         self.cache.get(&key).and_then(|o| o.as_ref())
     }
 
+    /// E99-M2: file already-decoded pixels under `src` (a child frame's
+    /// render, under its `frames::frame_key`).
+    pub(crate) fn put(&mut self, src: &str, image: DecodedImage) {
+        if let Some(key) = self.resolve(src) {
+            self.cache.insert(key, Some(image));
+        }
+    }
+
     /// Read-only lookup used by paint after layout/pre-pass populated the cache.
     /// Falls back to `None` (broken image) if absent or unresolvable.
     pub fn peek(&self, src: &str) -> Option<&DecodedImage> {

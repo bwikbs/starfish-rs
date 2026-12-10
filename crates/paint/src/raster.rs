@@ -54,6 +54,20 @@ pub fn rasterize_rows(
     fonts: &FontDb,
     images: &ImageStore,
 ) -> Pixmap {
+    rasterize_rows_on(Color::WHITE, cmds, width, height, rows, fonts, images)
+}
+
+/// E99-M2: `rasterize_rows` over a `canvas` colour: white for a page,
+/// transparent for a child frame (the embedding page shows through).
+pub(crate) fn rasterize_rows_on(
+    canvas: Color,
+    cmds: &[PaintCmd],
+    width: u32,
+    height: u32,
+    rows: std::ops::Range<u32>,
+    fonts: &FontDb,
+    images: &ImageStore,
+) -> Pixmap {
     // Dimensions are clamped to a sane range by callers, so this normally
     // succeeds; fall back to a 1×1 pixmap rather than panicking on bad input.
     let mut base = Pixmap::new(width, height)
@@ -69,11 +83,11 @@ pub fn rasterize_rows(
     if (top, bottom) == (0, height) || base.height() != height || backdrop() {
         // E92-M7: not `data_mut().fill(255)` — glibc's large memset streams past
         // the cache and made later drawing slower (rust-lang.org +2.5 ms / frame).
-        base.fill(Color::WHITE);
+        base.fill(canvas);
         run_cmds(&mut base, cmds, width, height, None, fonts, images);
     } else {
         // Per-pixel stores (as `fill`), not a memset — see E92-M7 above.
-        let white = tiny_skia::PremultipliedColorU8::from_rgba(255, 255, 255, 255).unwrap();
+        let white = canvas.premultiply().to_color_u8();
         let w = width as usize;
         base.pixels_mut()[top as usize * w..bottom as usize * w].fill(white);
         let band = Some((top as f32, bottom as f32));

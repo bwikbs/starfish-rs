@@ -1982,7 +1982,7 @@ fn emit_self(
         BoxKind::Svg => emit_svg(b, styled, fonts, images, doc, out),
         BoxKind::Media => emit_media(b, images, doc, out),
         BoxKind::Canvas => emit_canvas(b, doc, out),
-        BoxKind::Embed => emit_embed(b, styled, fonts, out), // E61-M2
+        BoxKind::Embed => emit_embed(b, styled, fonts, images, doc, out), // E61-M2
         BoxKind::FormControl => emit_form_control(b, styled, fonts, images, doc, out),
         // E47-M2: `background-clip: text` brackets the box's background with a
         // glyph-coverage clip built from the element's own descendant text runs.
@@ -4409,13 +4409,38 @@ fn emit_media_placeholder(dest: Rect, is_video: bool, out: &mut Vec<PaintCmd>) {
     }
 }
 
-/// Emit an `<iframe>`/`<embed>`/`<object>` placeholder (E61-M2): a 1px grey
+/// Emit an `<embed>`/`<object>` placeholder (E61-M2): a 1px grey
 /// border around the content box plus the element's `src`/`data` URL label
 /// (carried in `b.text`) drawn centered, clipped to the box. No cross-document
 /// content is loaded. Mirrors the broken-image alt-text path for the label.
-fn emit_embed(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<PaintCmd>) {
+/// E99-M2: an `<iframe>` paints its child document instead.
+fn emit_embed(
+    b: &LayoutBox,
+    styled: &StyledTree,
+    fonts: &FontDb,
+    images: &ImageStore,
+    doc: &Document,
+    out: &mut Vec<PaintCmd>,
+) {
     let dest = b.dimensions().content;
     if dest.width <= 0.0 || dest.height <= 0.0 {
+        return;
+    }
+    // E99-M2: the child frame's pixels, rendered for this content box (so
+    // already cut to it) and filed in `images` by `frames::render_children`;
+    // nothing for a frame without a document (a bare box tree: no page).
+    if doc.tag_name(b.style.node()) == Some("iframe") {
+        let src = crate::frames::frame_key(b.style.node());
+        if let Some(img) = images.peek(&src) {
+            let (width, height) = (img.width as f32, img.height as f32);
+            out.push(PaintCmd::ImageBlit {
+                dest: Rect { x: dest.x, y: dest.y, width, height },
+                src,
+                src_crop: Rect { x: 0.0, y: 0.0, width, height },
+                smooth: false,
+                blend: BlendMode::Normal,
+            });
+        }
         return;
     }
     // 1px grey border around the box (same colour as the broken-image border).
@@ -8305,9 +8330,10 @@ mod tests {
     // --- E61-M2: <iframe>/<embed>/<object> placeholder ---
 
     #[test]
-    fn iframe_emits_border_and_src_label() {
+    fn embed_emits_border_and_src_label() {
+        // E99-M2: an `<iframe>` paints its child document (`frames.rs`).
         let cmds = list_with_fixture(
-            "<html><body><iframe src='page.html' width='200' height='100'></iframe></body></html>",
+            "<html><body><embed src='page.html' width='200' height='100'></body></html>",
             "body{margin:0}",
         );
         // No cross-document load → no blit.
@@ -14792,7 +14818,7 @@ mod e93_tests {
         }
     }
 
-    /// E93-M5: the iframe placeholder's grey outline is dropped under a CSS
+    /// E93-M5: the embed placeholder's grey outline is dropped under a CSS
     /// border (and kept without one).
     #[test]
     fn embed_outline_skipped_under_css_border() {
@@ -14804,11 +14830,11 @@ mod e93_tests {
                 })
                 .count()
         };
-        let plain = list("<iframe src='p.html' width='200' height='100'></iframe>");
+        // E99-M2: `<embed>` (an `<iframe>` paints its document, no placeholder).
+        let plain = list("<embed src='p.html' width='200' height='100'>");
         assert_eq!(grey(&plain), 4, "{plain:?}");
-        let bordered = list(
-            "<iframe src='p.html' width='200' height='100' style='border:2px solid red'></iframe>",
-        );
+        let bordered =
+            list("<embed src='p.html' width='200' height='100' style='border:2px solid red'>");
         assert_eq!(grey(&bordered), 0, "{bordered:?}");
         assert!(
             bordered

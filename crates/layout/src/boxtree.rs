@@ -399,7 +399,8 @@ fn build_node(
             // → a leaf Embed box (no children built; no cross-document loading).
             // The painter draws a bordered placeholder with the URL label. The
             // label is `src` for iframe/embed, `data` for object (carried in
-            // `text`).
+            // `text`). E99-M2: an `<iframe>` box shows its child document
+            // instead (`paint/src/frames.rs`); layout is unchanged.
             if matches!(doc.tag_name(id), Some("iframe") | Some("embed") | Some("object")) {
                 let display = styled.get(id).map(|s| s.display).unwrap_or(Display::Inline);
                 if display == Display::None {

@@ -40,7 +40,7 @@ pub use starfish_style::{ColorScheme, MediaPrefs, PointerKind};
 pub use tiny_skia::Pixmap;
 
 use display::build_display_list;
-use raster::{rasterize, rasterize_rows};
+use raster::{rasterize, rasterize_rows_on};
 use starfish_net::csp::Csp;
 
 /// Upper bound on rasterized pixmap dimensions. Caps allocation from extreme,
@@ -1165,8 +1165,15 @@ pub struct Page<'a> {
     smil: std::cell::RefCell<Option<(u64, f32, Option<std::rc::Rc<SmilFrame>>)>>,
     /// E99-M1: the nested document of each `<iframe>` element, loaded for the
     /// content box the last layout gave it (E99-M2 fills it).
-    #[allow(dead_code)]
     children: std::cell::RefCell<HashMap<NodeId, frames::ChildFrame<'a>>>,
+    /// E99-M2: the URLs of the documents this one is nested in, outermost
+    /// first, then its own (a top-level page: its own alone).
+    chain: Vec<Url>,
+    /// E99-M2: the frames the script side loaded, built into `children`
+    /// instead of loaded again (`frames::resync` refreshes a live page's).
+    snapshots: Vec<starfish_js::FrameSnapshot>,
+    /// E99-M2: a live page's loader, so its child frames are live too.
+    live: Option<std::rc::Rc<dyn ResourceLoader>>,
 }
 
 /// E100-M3: the SMIL animations of a frame: the values sampled at its clock
@@ -1224,7 +1231,7 @@ impl<'a> Page<'a> {
     ) -> Page<'a> {
         let boxed = std::rc::Rc::new(loader);
         let doc = (encoding, headers);
-        Self::load_with(html, doc, base, viewport_width, boxed, None, prefs)
+        Self::load_with(html, doc, base, viewport_width, boxed, None, prefs, (&[], None))
     }
 
     /// Like [`Page::load`], but the script context stays alive, so
@@ -1261,9 +1268,13 @@ impl<'a> Page<'a> {
             boxed,
             Some(loader),
             prefs,
+            (&[], None),
         )
     }
 
+    /// E99-M2: `frame` is (the URLs of the documents this one is nested in,
+    /// the base URL an `about:` frame document takes from its parent).
+    #[allow(clippy::too_many_arguments)]
     fn load_with(
         html: &str,
         (encoding, headers): (&'static str, &[(String, String)]),
@@ -1272,6 +1283,7 @@ impl<'a> Page<'a> {
         boxed: std::rc::Rc<dyn ResourceLoader + 'a>,
         live: Option<std::rc::Rc<dyn ResourceLoader>>,
         prefs: MediaPrefs,
+        (ancestors, about_base): (&[Url], Option<&Url>),
     ) -> Page<'a> {
         let loader: &dyn ResourceLoader = &*boxed;
         // E107-M1: XML documents (`.xht`, `.xhtml`, `.xml`) go through the XML
@@ -1294,7 +1306,7 @@ impl<'a> Page<'a> {
         // passes below read them.
         // shortcut: a `<base>` inserted by a script is ignored; re-derive the
         // base after scripts if a page relies on it.
-        let base = &document_base(&doc, url);
+        let base = &document_base(&doc, about_base.unwrap_or(url));
         let mut vp = Viewport::from_width(viewport_width);
         vp.prefs = prefs;
         loader.prefetch(&subresource_urls(&doc, base, vp));
@@ -1311,6 +1323,7 @@ impl<'a> Page<'a> {
         // E4-M1/M2: run <script>s against the (mutable) document BEFORE styling, so
         // styling sees the post-script DOM.
         starfish_js::set_canvas_rasterizer(raster::rasterize_canvas); // E100-M5
+        let live_loader = live.clone(); // E99-M2
         let (session, js) = match live {
             Some(rc) => {
                 let taken = std::mem::take(&mut doc);
@@ -1325,17 +1338,44 @@ impl<'a> Page<'a> {
                 (None, js)
             }
         };
-        report_console(&js.console, &js.errors);
+        report_console(&js.console, &js.errors, !ancestors.is_empty());
         let animations = js.animations; // E100-M4
 
+        // E99-M2: the frames the scripts loaded.
+        let frames = session.as_ref().map_or(js.frames, |s| s.frames());
+        let chain = (ancestors, url.clone());
+        let (base, none) = (base.clone(), Document::default());
+        Page {
+            pre_doc,
+            session,
+            animations,
+            live: live_loader,
+            ..Self::from_document(doc, none, chain, base, frames, boxed, prefs)
+        }
+    }
+
+    /// E99-M2: a page from a document whose scripts already ran (the tail of
+    /// `load_with`; a frame the script side loaded starts here): its sheets
+    /// and fonts are collected, nothing is parsed or executed. `chain` is
+    /// (the URLs of the documents it is nested in, its own).
+    fn from_document(
+        doc: Document,
+        pre_doc: Document,
+        (ancestors, url): (&[Url], Url),
+        base: Url,
+        snapshots: Vec<starfish_js::FrameSnapshot>,
+        boxed: std::rc::Rc<dyn ResourceLoader + 'a>,
+        prefs: MediaPrefs,
+    ) -> Page<'a> {
+        let loader: &dyn ResourceLoader = &*boxed;
         // E8-M1: re-collect author sheets AFTER scripts — a script may have injected
         // a <style>/<link> (via innerHTML/insertAdjacentHTML) that must affect the
         // final render. For a no-script page this is an identical second walk.
-        let author = collect_author_sheets(&doc, base, loader);
+        let author = collect_author_sheets(&doc, &base, loader);
         let mut fonts = FontDb::new();
         // E6-M2: fetch + register @font-face faces BEFORE layout, so layout's
         // measurer and paint both resolve them (measure == paint).
-        load_font_faces(&author, base, loader, &mut fonts);
+        load_font_faces(&author, &base, loader, &mut fonts);
 
         let dynamic = uses_interaction_state(&author);
 
@@ -1344,13 +1384,13 @@ impl<'a> Page<'a> {
             pre_doc,
             author,
             fonts,
-            base: base.clone(),
+            base,
             loader: boxed,
             prefs,
             images: Default::default(),
             dynamic,
-            session,
-            animations,
+            session: None,
+            animations: Default::default(),
             scroll_max: Default::default(),
             caret: None,
             caret_box: Default::default(),
@@ -1360,6 +1400,9 @@ impl<'a> Page<'a> {
             list: Default::default(),
             smil: Default::default(),
             children: Default::default(),
+            chain: ancestors.iter().cloned().chain([url]).collect(),
+            snapshots,
+            live: None,
         }
     }
 
@@ -1394,12 +1437,13 @@ impl<'a> Page<'a> {
         };
         let before = session.document().mutation_version();
         let out = f(session);
-        report_console(&out.console, &out.errors);
+        report_console(&out.console, &out.errors, self.chain.len() > 1);
         let changed = session.document().mutation_version() != before;
         if changed {
             self.sync();
         }
-        (out.default_prevented, changed)
+        // E99-M2: or a frame's document did.
+        (out.default_prevented, changed || frames::resync(self))
     }
 
     /// Refresh the render copy of the DOM (and the author sheets) from the
@@ -1420,6 +1464,7 @@ impl<'a> Page<'a> {
         // A handler may have injected a <style>/<link>.
         self.author = collect_author_sheets(&self.doc, &self.base, &*self.loader);
         self.dynamic = uses_interaction_state(&self.author);
+        frames::resync(self); // E99-M2
     }
 
     /// Apply a host-side DOM mutation (a default action such as toggling a
@@ -1537,17 +1582,19 @@ impl<'a> Page<'a> {
     /// and animation-frame callbacks that became due. Returns whether the
     /// document changed (E79).
     pub fn advance(&mut self, seconds: f32) -> bool {
+        let frames = frames::advance(self, seconds); // E99-M2: the frames' own clocks
         let Some(session) = &mut self.session else {
-            return false;
+            return frames;
         };
         let before = session.document().mutation_version();
         let out = session.advance(seconds as f64 * 1000.0);
-        report_console(&out.console, &out.errors);
+        report_console(&out.console, &out.errors, self.chain.len() > 1);
         let changed = session.document().mutation_version() != before;
         if changed {
             self.sync();
         }
-        changed
+        // E99-M2: or a frame's document did.
+        changed || frames::resync(self) | frames
     }
 
     /// Set the user-interaction state the next `render` styles against
@@ -1796,9 +1843,28 @@ impl<'a> Page<'a> {
         let (cmds, width, height) = list.as_ref()?;
         let (base, loader) = (&self.base, &*self.loader);
         let images = ImageStore::with_cache(base.clone(), loader, self.images.take());
-        let pixmap = rasterize_rows(cmds, *width, *height, rows, &self.fonts, &images);
+        let canvas = self.last_canvas();
+        let pixmap = rasterize_rows_on(canvas, cmds, *width, *height, rows, &self.fonts, &images);
         self.images.replace(images.into_cache());
         Some(pixmap)
+    }
+
+    /// E99-M2: what is under the document: white for a page; for a child
+    /// frame its canvas colour (`frames::canvas`), transparent — the
+    /// embedding page shows through — unless its root or body sets one.
+    fn canvas(&self, doc: &Document, styled: &StyledTree) -> tiny_skia::Color {
+        if self.chain.len() > 1 {
+            frames::canvas(doc, styled)
+        } else {
+            tiny_skia::Color::WHITE
+        }
+    }
+
+    /// E99-M2: `canvas` of the last render.
+    fn last_canvas(&self) -> tiny_skia::Color {
+        let frame = self.frame.borrow();
+        let styled = frame.as_ref().map(|f| &f.styled);
+        styled.map_or(tiny_skia::Color::WHITE, |s| self.canvas(&self.doc, s))
     }
 
     /// E92-M4: like `render`, but `None` when the last frame `render` /
@@ -1825,7 +1891,8 @@ impl<'a> Page<'a> {
         let mut vp = Viewport::from_width(viewport_width);
         vp.prefs = self.prefs;
         match self.restyle_frame(viewport_width, at_seconds, vp) {
-            Some(None) => return None,
+            Some(None) if !frames::changed(self, at_seconds) => return None,
+            Some(None) => {} // E99-M2: a child frame's pixels changed
             Some(Some(styled)) => {
                 return Some(self.render_styled(styled, vp, viewport_width, at_seconds, rows))
             }
@@ -1839,6 +1906,7 @@ impl<'a> Page<'a> {
             if (f.width, f.caret, f.interaction.focus) == (viewport_width, caret, focus)
                 && f.styled == styled
                 && smil(&f.smil) == smil(&self.smil(at_seconds))
+                && !frames::changed(self, at_seconds) // E99-M2
             {
                 return None;
             }
@@ -2057,6 +2125,14 @@ impl<'a> Page<'a> {
             root = layout(doc, &styled, viewport_width, &FontMeasurer(fonts), &images);
         }
 
+        // E99-M2: load / render the child frames for their boxes; their
+        // pixels reach the display list through `images`.
+        let mut boxes = Vec::new();
+        frames::iframe_boxes(&root, doc, &mut boxes);
+        let framed = !boxes.is_empty() || !self.children.borrow().is_empty();
+        let frames_animated =
+            framed && frames::render_children(self, doc, &boxes, at_seconds, &mut images);
+
         let width = clamp_dimension(viewport_width);
         let height = clamp_dimension(root.dimensions().margin_box().height);
 
@@ -2067,7 +2143,8 @@ impl<'a> Page<'a> {
             animated: author.iter().any(|s| !s.keyframes.is_empty())
                 || styled.has_transitions()
                 || !is_static
-                || smil.is_some(), // E100-M3
+                || smil.is_some() // E100-M3
+                || frames_animated, // E99-M2
             anchors: Vec::new(),
             hit: Vec::new(),
             scrollers: Vec::new(),
@@ -2094,7 +2171,8 @@ impl<'a> Page<'a> {
 
         let cmds = build_display_list(&root, &styled, fonts, &images, doc);
         let rows = rows.unwrap_or(0..height);
-        let pixmap = rasterize_rows(&cmds, width, height, rows, fonts, &images);
+        let canvas = self.canvas(doc, &styled); // E99-M2
+        let pixmap = rasterize_rows_on(canvas, &cmds, width, height, rows, fonts, &images);
         self.list.replace(Some((cmds, width, height)));
         self.images.replace(images.into_cache());
         let styled = first_styled.unwrap_or(styled);
@@ -2124,16 +2202,25 @@ fn uses_interaction_state(author: &[Stylesheet]) -> bool {
     ["Hover", "Active", "Focus", "Target"].iter().any(|v| dbg.contains(v))
 }
 
-fn report_console(console: &[starfish_js::ConsoleMessage], errors: &[starfish_js::ScriptError]) {
+/// E99-M2: `frame` marks the output of a child frame the render loaded
+/// (its scripts run in a context of their own), so a reader of the page's
+/// own lines — the WPT runner's `[console] WPTR …` — does not take a frame's
+/// for the page's.
+fn report_console(
+    console: &[starfish_js::ConsoleMessage],
+    errors: &[starfish_js::ScriptError],
+    frame: bool,
+) {
     use starfish_js::ConsoleLevel;
+    let frame = if frame { "[frame] " } else { "" };
     for m in console {
         match m.level {
-            ConsoleLevel::Error | ConsoleLevel::Warn => eprintln!("[console] {}", m.text),
-            _ => println!("[console] {}", m.text),
+            ConsoleLevel::Error | ConsoleLevel::Warn => eprintln!("[console] {frame}{}", m.text),
+            _ => println!("[console] {frame}{}", m.text),
         }
     }
     for e in errors {
-        eprintln!("[script error] {}", e.message);
+        eprintln!("[script error] {frame}{}", e.message);
     }
 }
 
