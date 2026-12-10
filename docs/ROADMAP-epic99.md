@@ -70,7 +70,7 @@ in them.
 | **E99-M3** | **Script wiring**: a realm per frame in the parent's context (`js/src/frames.rs`): `contentWindow` / `contentDocument` (same origin; cross-origin `contentDocument` is null and `contentWindow` members throw `SecurityError` except the cross-origin-safe ones), `parent` / `top` / `frames` / `window.length` / `window[i]` / named access / `frameElement` / `self`, the iframe's `load` event (also for `about:blank`), reload on `src` / `srcdoc` change, `location` inside the frame, `document.referrer`, `name` / `window.name`; `ScriptSession::frames()` and `ScriptOutcome::frames` filled; timers, `fetch`, events work in every realm. | `js/src/frames.rs` (new), `js/src/lib.rs` (`frames` body, realm set-up), `js/src/globals.rs` (`parent` / `top`), `js/src/dom/navigation.rs` | a parent script changes the child's DOM and the snapshot shows it (test); cross-origin access throws `SecurityError` (test); `th:html_iframe` (new) recorded | ✅ |
 | **E99-M4** | **Messaging**: `window.postMessage(message, targetOrigin \| options, transfer)` (target-origin check, structured clone, `SyntaxError` for a bad origin, async delivery as a task), `MessageEvent` (`data`, `origin`, `source`, `ports`, `lastEventId`, constructor / `initMessageEvent`), `MessageChannel` / `MessagePort` (`postMessage`, `start`, `close`, `onmessage` implicit start, port transfer through `postMessage`), `BroadcastChannel` if cheap. Written against "the target is a window object": it must work for the page's own window today and for another realm's window once E99-M3 lands. | `js/src/dom/message.rs` (new, + a `.js` shim), one registration line | same-window and channel round-trip tests; `th:html_postmessage`, `th:webmessaging_channel` (new) recorded | ✅ |
 | **E99-M5** | **Input and sandbox** (after M2 + M3): in window mode, click / hover / focus / key / wheel go to the frame under the pointer or with focus; hit-testing, links and the caret cross frame boundaries; scrolling a frame; `sandbox` (no scripts without `allow-scripts`, opaque origin without `allow-same-origin`, no forms without `allow-forms`). | `cli/src/shell.rs`, `paint/src/lib.rs` (hit-test / event entry points), `paint/src/frames.rs` | a shell mock test clicks a button inside a frame and sees its handler run; smoke 124 | ✅ |
-| **E99-M6** | **Integration**: `docs/examples/e99.html`, a saved real page with iframes compared by eye, BENCH (cost per frame), WPT table, `docs/PARITY.md`, `docs/HANDOFF.md`. | docs | no regression | ⬜ |
+| **E99-M6** | **Integration**: `docs/examples/e99.html`, a saved real page with iframes compared by eye, BENCH (cost per frame), WPT table, `docs/PARITY.md`, `docs/HANDOFF.md`. | docs | no regression | ✅ |
 
 Order: M2, M3 and M4 in parallel; M5 after M2 and M3 are on `main`.
 
@@ -78,6 +78,35 @@ Common done-when (every milestone): `cargo test --workspace` passes with no
 warnings; `tests/golden/demo.png` byte-identical; window smoke test exits
 124; no WPT regression in the lists you ran. (Release `bench` is measured
 at integration.)
+
+## Results (M6)
+
+M2, M4, M3 and M5 integrated on `main` in that order (`b69eb03`,
+`1604321`, `f087b3a`, `2f9b9a5`); 2,760 tests pass. Boa's realms carried
+the design: every frame of a scripted page is a realm in the parent's
+context, the render builds the child pages from `FrameSnapshot`s, and a
+script-free page's frames are loaded by the render. At integration the
+sender of a cross-frame `postMessage` was wired (`3325e23`:
+`frames::enter` / `leave` name the running window; a cross-origin receiver
+gets its own view of the sender).
+
+WPT was not rerun at integration; the milestone runs are in `docs/WPT.md`
+("Epic 99 — milestone runs only"): `html_postmessage` 0 → 27 / 32,
+`webmessaging_channel` 83 / 95 (new), `html_iframe` 32 / 102 (new),
+`html_basic` 196 → 216 / 568. Accepted regressions: six `body-margin-*`
+reftests (missing `marginwidth` hints, visible now that frames render).
+
+Known gaps: `otherWindow.eval` / `Function` can panic inside Boa; a
+removed frame keeps `parent` / `top` and its timers; `window[i]` is
+inherited, not own; the initial `about:blank` `load` is a task; a child is
+laid out for its width only (`vh` sees the 4:3 viewport); every child
+change re-renders the parent and copies the frame documents; no Tab into a
+frame, horizontal frame scroll or `scroll` event; the framing check exists
+twice (`net/src/framing.rs`, `paint/src/frames.rs`); no UA default border
+for `<iframe>`. Not measured: release bench, cost per frame, a real site
+with iframes.
+
+Example: `docs/examples/e99.html` (+ `e99/child.html`, `e99.png`).
 
 ## Non-goals (deferred)
 

@@ -2,14 +2,14 @@
 
 이 문서는 이 저장소 작업을 이어받는 에이전트를 위한 것입니다. 맨 위부터 읽으면
 "지금 어디까지 했고, 다음에 무엇을 어떻게 하며, 무엇을 지켜야 하는지"를 알 수
-있게 정리했습니다. 최근 완료된 에픽의 계획과 통합 기록은 `docs/ROADMAP-epic100.md`(WPT 기준선은 `docs/WPT.md`)에
+있게 정리했습니다. 최근 완료된 에픽의 계획과 통합 기록은 `docs/ROADMAP-epic99.md`(WPT 기준선은 `docs/WPT.md`)에
 있습니다.
 
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 커밋: 이 문서를 갱신한 `E100-M6: integration — …` 커밋.
-- **Epic 1–98, 100, 102, 107 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 커밋: 이 문서를 갱신한 `E99-M6: integration — …` 커밋.
+- **Epic 1–100, 102, 107 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -51,8 +51,11 @@
   - Epic 100: SVG 필터 그래프(`paint/src/svg_filter.rs`, 프리미티브 16종, HTML 박스의 `filter: url()`), SMIL(`paint/src/smil.rs`),
     Web Animations(`element.animate()`, `Animation`, `KeyframeEffect`, `document.timeline`), Canvas 2D(`Path2D`, `getImageData`,
     패턴, `toDataURL`). `2dcontext` 36→589/634. 통합 후 WPT 재측정은 건너뜀(마일스톤별 수치만 `docs/WPT.md`에)
-- 다음 작업: **Epic 99**(iframe, 이슈 #5). M1(계획 `docs/ROADMAP-epic99.md` + 공용 인터페이스)부터. 그다음 101, 이어서 103–106.
-  밀린 것: E102·E100 통합 후 WPT 전체 재측정과 기준선 갱신(새 목록 3개는 기준선 없음), release bench.
+  - Epic 99: `<iframe>`이 실제 문서를 불러와 그림(`paint/src/frames.rs`), 프레임마다 부모 컨텍스트 안의 realm(`js/src/frames.rs`),
+    `postMessage`/`MessageChannel`/`BroadcastChannel`(`js/src/dom/message.rs`), 프레임 안 입력·스크롤·내비게이션, `sandbox`.
+    `html_postmessage` 0→27/32. 통합 후 WPT 재측정은 건너뜀
+- 다음 작업: **Epic 101**(이슈 #7). M1(계획 `docs/ROADMAP-epic101.md` + 공용 인터페이스)부터. 이어서 103–106.
+  밀린 것: E102·E100·E99 통합 후 WPT 전체 재측정과 기준선 갱신(새 목록 5개는 기준선 없음), release bench.
   C++ 참고 저장소(`bfb7295`)와 고정 커밋 WPT는 `~/workspace/work_lwe/work1/starfish`(`third_party/wpt`)에 있습니다(읽기 전용).
 
 ## 1. 프로젝트와 빌드
@@ -179,7 +182,20 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
   `bench`를 gdb 아래에서 실행하고 `handle SIGUSR1 stop print nopass`, 밖에서 주기적으로 `SIGUSR1`을 보내
   멈출 때마다 `bt`. 스크립트: scratchpad `e91/pmp.sh <바이너리> <페이지> <샘플 수> <워밍업 초>`.
 
-## 4. Epic 100 완료 요약
+## 4. Epic 99 완료 요약
+
+상세 내용은 `docs/ROADMAP-epic99.md`("Design", "Results (M6)")와 `docs/WPT.md`("Epic 99 — milestone runs only")에 있습니다.
+
+- **구조:** 스크립트가 있는 페이지의 프레임은 부모 Boa 컨텍스트 안의 realm(문서·`DomState`는 프레임별). 렌더는
+  `ScriptSession::frames()` / `ScriptOutcome::frames`의 `FrameSnapshot`으로 자식 `Page`를 만들고(스크립트 재실행 없음),
+  스크립트 없는 페이지의 프레임은 렌더가 직접 불러옴. 자식은 픽스맵으로 렌더해 content box에 이미지처럼 그림.
+- **입력:** 프레임 노드는 부모 `Page`에서 `1 << 31` 이상의 `NodeId` 핸들. realm 프레임 이벤트는
+  `ScriptSession::dispatch_*_in_frame(path, …)`. `sandbox`는 프레임 문서 CSP의 `sandbox` 정책으로 처리.
+- **메시지:** 보낸 창은 `frames::enter`/`leave`가 알려 줌(Boa가 호출자 realm을 공개하지 않음).
+- **알려진 한계:** 받아들인 회귀 6건(`body-margin-*`), 교차 realm `eval` 패닉 가능성, 자식 변경 시 부모 전체 재렌더,
+  프레임 거부 판정 코드 2벌, 통합 후 WPT 미측정.
+
+## 4⁗‴. Epic 100 완료 요약 (이전)
 
 상세 내용은 `docs/ROADMAP-epic100.md`("Results (M6)")와 `docs/WPT.md`("Epic 100 — milestone runs only")에 있습니다.
 

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Epic 99 - iframes: load, paint, scripts, postMessage, sandbox</title>
+<style>
+  body { font-family: sans-serif; margin: 20px; }
+  h2 { font-size: 12pt; margin: 16px 0 8px; }
+  .row { display: flex; gap: 16px; align-items: flex-start; }
+  iframe { border: 2px solid #888; width: 165px; height: 110px; }
+  #out { font-family: monospace; font-size: 10pt; }
+</style>
+</head>
+<body>
+<h2>src, srcdoc, a nested frame, a rounded and rotated frame</h2>
+<div class="row">
+  <iframe id="a" src="e99/child.html"></iframe>
+  <iframe srcdoc="<body style='margin:8px;background:#fdf3d8;font-family:sans-serif'><b>srcdoc</b><p>inline document</p>"></iframe>
+  <iframe srcdoc="<body style='margin:6px;background:#e6f0fa;font-family:sans-serif'>outer<iframe srcdoc='<body style=&quot;margin:4px;background:#c9e4c5;font-family:sans-serif&quot;>inner' style='display:block;width:150px;height:50px;border:1px solid #333'></iframe>"></iframe>
+  <iframe src="e99/child.html" style="border-radius: 20px; transform: rotate(4deg)"></iframe>
+</div>
+
+<h2>Scripts: contentDocument, postMessage round trip, sandbox</h2>
+<div class="row">
+  <iframe id="s" sandbox srcdoc="<body style='margin:8px;font-family:sans-serif'>sandboxed<script>document.body.textContent = 'script ran'</script>"></iframe>
+  <div id="out"></div>
+</div>
+<script>
+  var lines = [];
+  var log = function (s) { lines.push(s); document.getElementById('out').innerHTML = lines.join('<br>'); };
+  var a = document.getElementById('a');
+  onmessage = function (e) {
+    log('parent got "' + e.data + '" from ' + (e.source === a.contentWindow ? 'frame a' : '?'));
+  };
+  onload = function () {
+    log('frames: ' + window.length + ', a.contentWindow.parent === window: ' + (a.contentWindow.parent === window));
+    a.contentDocument.getElementById('who').textContent = 'changed by the parent';
+    a.contentWindow.postMessage('ping', '*');
+    log('sandboxed contentDocument: ' + document.getElementById('s').contentDocument);
+  };
+</script>
+</body>
+</html>

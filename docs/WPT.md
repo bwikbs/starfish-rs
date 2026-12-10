@@ -25,6 +25,32 @@ cargo build --release
 - All lists: a loop over `tests/wpt/lists/*/*.res` (as `.github/workflows/wpt-nightly.yml`
   does); ≈ 1 h with `--jobs 6` on the development PC.
 
+## Epic 99 — milestone runs only (2026-12-11)
+
+As for Epic 100, no list was rerun at E99-M6 and `tests/wpt/baseline/` is
+unchanged; the new lists `html_iframe` and `webmessaging_channel` have no
+baseline. Measured by the milestones (release, `--jobs 3`); "before" is the
+tree without the milestone:
+
+| List | Before | After | Measured at |
+|------|--------|-------|-------------|
+| th `html_postmessage` | 0 / 32 (0 / 34) | 27 / 32 (63 / 68) | M4 (15 / 32), then M3 + sender wiring, measured by M5 |
+| th `webmessaging_channel` (new) | 1 / 95 (9 / 136) | 83 / 95 (126 / 143) | M4 (54 / 95), M5 |
+| th `html_iframe` (new) | 12 / 102 (106 / 441) | 32 / 102 (199 / 564) | M3, M5 |
+| th `html_basic` | 196 / 568 (1,822 / 3,108) | 216 / 568 (1,870 / 3,203) | M3, M5 |
+| th `dom_basic` | 80 / 179 | 83 / 179 | M3 |
+| th `worker` | 82 / 128 | 99 / 128 | M4 |
+| ref `css_css-color-adjust` | 1 / 13 | 9 / 13 | M2 |
+| ref `css_css-position` | 32 / 108 | 34 / 108 | M2 |
+| ref `html` | 358 / 471 | 357 / 471 | M2 |
+| th `x-frame-options`, `frame-ancestors` | 0 / 5, 0 / 11 | same at M2; not remeasured after M3 | M2 |
+
+Passed before, fails now — accepted for the same reason as Epic 100's
+(test and reference were the same placeholder box):
+`html/rendering/non-replaced-elements/the-page/body-margin-{1a,1c,1e,2a,2c,2e}`
+(M2) — the frames now render, and `<body marginwidth>` / `marginheight`
+presentational hints are missing in the style crate.
+
 ## Epic 100 — milestone runs only (2026-12-10)
 
 No list was rerun at E100-M6 (skipped by decision: the machine was at load
@@ -218,7 +244,7 @@ What the numbers mostly are:
   `2dcontext` (626), `fetch_basic` (463), `css_css-values` (433),
   `css_css-logical` (354), `xhr_basic` (327), `css_css-align` (242).
 
-## Order of the next epics (E97-M7 decision; Epics 107, 98, 102 and 100 done)
+## Order of the next epics (E97-M7 decision; Epics 107, 98, 102, 100 and 99 done)
 
 Rule (plan): lowest pass rate × highest real-site impact first.
 

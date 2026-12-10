@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<body style="margin:8px;background:#e8f6e8;font-family:sans-serif">
+<b>child.html</b>
+<p id="who">loaded from src</p>
+<script>
+  onmessage = function (e) { e.source.postMessage(e.data + ' → pong', '*'); };
+</script>
+</body>
