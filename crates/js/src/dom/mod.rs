@@ -30,6 +30,7 @@ mod dataset;
 mod document;
 pub(crate) mod encoding; // E98-M3
 pub(crate) mod event;
+pub(crate) mod eventsource; // E102-M3
 pub(crate) mod fetch;
 pub(crate) mod formdata; // E58-M2
 pub(crate) mod geometry;

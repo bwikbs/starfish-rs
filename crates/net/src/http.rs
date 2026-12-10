@@ -112,8 +112,9 @@ pub fn is_wpt_host(host: &str) -> bool {
 }
 
 /// E97-M1: the default resolver, except WPT's test hosts → 127.0.0.1.
+// E102-M3: `pub(crate)` for the `sse` stream agent.
 #[derive(Debug, Default)]
-struct WptHosts(ureq::unversioned::resolver::DefaultResolver);
+pub(crate) struct WptHosts(ureq::unversioned::resolver::DefaultResolver);
 
 impl ureq::unversioned::resolver::Resolver for WptHosts {
     fn resolve(

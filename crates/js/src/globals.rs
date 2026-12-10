@@ -114,6 +114,7 @@ pub(crate) fn install(
     // E98-M5: fetch, Headers / Request / Response and XMLHttpRequest (a
     // shim over `dom::interfaces`, so after `dom::install` and the timers).
     fetch::install(ctx);
+    crate::dom::eventsource::install(ctx); // E102-M3
 
     // E8-M3: localStorage / sessionStorage — two independent in-memory stores
     // (READONLY global properties; the backing Vecs live in DomState, seeded by
