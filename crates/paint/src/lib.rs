@@ -9,6 +9,7 @@ mod font;
 mod image_store;
 mod raster;
 mod shape;
+mod smil; // E100-M3
 mod svg_filter; // E100-M1
 mod svg_path;
 
@@ -1157,6 +1158,16 @@ pub struct Page<'a> {
     /// E96-M3: the last render's display list and pixmap size, for
     /// `raster_rows`.
     list: std::cell::RefCell<Option<(Vec<PaintCmd>, u32, u32)>>,
+    /// E100-M3: the last SMIL sample — see `smil`.
+    smil: std::cell::RefCell<Option<(u64, f32, Option<std::rc::Rc<SmilFrame>>)>>,
+}
+
+/// E100-M3: the SMIL animations of a frame: the values sampled at its clock
+/// and the document with them applied, which the frame styles, lays out and
+/// paints instead of `Page::doc` (`None`: nothing is animated right now).
+struct SmilFrame {
+    values: Vec<smil::Sampled>,
+    doc: Option<Document>,
 }
 
 /// E92-M4: a rendered frame with its inputs that are not in the DOM.
@@ -1174,6 +1185,8 @@ struct Frame {
     /// E95-M2: the document's `mutation_version` the frame matches;
     /// `set_interaction` carries it over its own bump.
     version: u64,
+    /// E100-M3: the SMIL sample the frame was rendered with.
+    smil: Option<std::rc::Rc<SmilFrame>>,
 }
 
 impl<'a> Page<'a> {
@@ -1337,6 +1350,7 @@ impl<'a> Page<'a> {
             full_renders: Default::default(),
             from_styles: Default::default(),
             list: Default::default(),
+            smil: Default::default(),
         }
     }
 
@@ -1388,6 +1402,7 @@ impl<'a> Page<'a> {
         // E92-M4: the DOM content (or sheets) may differ from the kept frame's.
         *self.frame.get_mut() = None;
         *self.from_styles.get_mut() = None; // E94-M5: `author` is re-collected below.
+        *self.smil.get_mut() = None; // E100-M3
         if let Some(session) = &self.session {
             let interaction = self.doc.interaction();
             self.doc = session.document().clone();
@@ -1810,8 +1825,11 @@ impl<'a> Page<'a> {
         let (styled, vp) = self.styles(viewport_width, at_seconds);
         let (caret, focus) = (self.caret, self.doc.interaction().focus);
         if let Some(f) = &*self.frame.borrow() {
+            // E100-M3: and the same SMIL values.
+            let smil = |s: &Option<std::rc::Rc<SmilFrame>>| s.as_ref().map(|s| s.values.clone());
             if (f.width, f.caret, f.interaction.focus) == (viewport_width, caret, focus)
                 && f.styled == styled
+                && smil(&f.smil) == smil(&self.smil(at_seconds))
             {
                 return None;
             }
@@ -1845,13 +1863,19 @@ impl<'a> Page<'a> {
                 .borrow()
                 .clone()
                 .filter(|(w, _)| *w == width);
-            let (doc, author, old) = (&self.doc, &self.author, f.interaction);
+            let smil = self.smil(at_seconds); // E100-M3: the frame's document
+            let doc = smil
+                .as_ref()
+                .and_then(|s| s.doc.as_ref())
+                .unwrap_or(&self.doc);
+            let (author, old) = (&self.author, f.interaction);
             let from = from.as_ref().map(|(_, t)| &**t);
             let styled = &mut f.styled;
             let changed = starfish_style::restyle_interaction(
                 doc, author, vp, styled, old, at_seconds, from,
             )?;
-            (f.interaction, f.at_seconds, f.is_static) = (now, at_seconds, styled.is_static());
+            let is_static = styled.is_static() && f.smil.is_none(); // E100-M3
+            (f.interaction, f.at_seconds, f.is_static) = (now, at_seconds, is_static);
             if changed {
                 return Some(kept.take().map(|f| f.styled));
             }
@@ -1865,7 +1889,12 @@ impl<'a> Page<'a> {
     /// The render viewport and the styled tree for it, with animations and
     /// transitions sampled at `at_seconds`.
     fn styles(&self, viewport_width: f32, at_seconds: f32) -> (StyledTree, Viewport) {
-        let (doc, author) = (&self.doc, &self.author);
+        let smil = self.smil(at_seconds); // E100-M3: the frame's document
+        let doc = smil
+            .as_ref()
+            .and_then(|s| s.doc.as_ref())
+            .unwrap_or(&self.doc);
+        let author = &self.author;
         // E13-M3: thread the real render viewport so @media + vw/vh resolve against
         // it (width = viewport_width, height via the deterministic 4:3 ratio).
         // E15-M2: build the render viewport ONCE and share it with decode_images +
@@ -1894,13 +1923,62 @@ impl<'a> Page<'a> {
     /// (E100-M3) put on CSS properties at `at_seconds`, after CSS animations
     /// and transitions.
     fn apply_overrides(&self, styled: &mut StyledTree, at_seconds: f32, vp: Viewport) {
-        let overrides = match &self.session {
+        // E100-M3: SMIL values of CSS properties, each a one-keyframe effect,
+        // below the scripts' effects (a later effect wins).
+        let mut overrides = starfish_style::AnimationOverrides::default();
+        for s in self
+            .smil(at_seconds)
+            .iter()
+            .flat_map(|f| &f.values)
+            .filter(|s| s.css)
+        {
+            let effect = starfish_style::OverrideEffect {
+                keyframes: vec![(0.0, vec![(s.name.clone(), s.value.clone())])],
+                progress: 0.0,
+            };
+            overrides.effects.entry(s.target).or_default().push(effect);
+        }
+        let scripted = match &self.session {
             Some(session) => session.animation_overrides(at_seconds),
             None => self.animations.overrides(at_seconds), // E100-M4
         };
+        for (id, mut effects) in scripted.effects {
+            overrides
+                .effects
+                .entry(id)
+                .or_default()
+                .append(&mut effects);
+        }
         if !overrides.effects.is_empty() {
             starfish_style::apply_overrides(&self.doc, styled, &overrides, vp);
         }
+    }
+
+    /// E100-M3: the SMIL sample at `at_seconds`, `None` when the document has
+    /// no animation element (then nothing is cloned or sampled again until
+    /// the document changes). Kept per document version and clock, so
+    /// `styles` and `render_styled` share one copy of the document.
+    // shortcut: a page with an animation element stays animated (repainted
+    // every window frame) after its animations end; stop at the last
+    // interval's end if idle SMIL pages show up in profiles.
+    fn smil(&self, at_seconds: f32) -> Option<std::rc::Rc<SmilFrame>> {
+        let version = self.doc.mutation_version();
+        if let Some((v, at, frame)) = &*self.smil.borrow() {
+            if *v == version && (frame.is_none() || *at == at_seconds) {
+                return frame.clone();
+            }
+        }
+        let frame = smil::sample(&self.doc, at_seconds).map(|values| {
+            let doc = (!values.is_empty()).then(|| {
+                let mut doc = self.doc.clone();
+                smil::apply(&mut doc, &values);
+                doc
+            });
+            std::rc::Rc::new(SmilFrame { values, doc })
+        });
+        self.smil
+            .replace(Some((version, at_seconds, frame.clone())));
+        frame
     }
 
     /// E94-M5: `style_tree_vp(pre_doc, author, vp)`, kept across renders at
@@ -1927,7 +2005,12 @@ impl<'a> Page<'a> {
         at_seconds: f32,
         rows: Option<std::ops::Range<u32>>,
     ) -> (Pixmap, PageInfo) {
-        let (doc, author, fonts) = (&self.doc, &self.author, &self.fonts);
+        let smil = self.smil(at_seconds); // E100-M3: the frame's document
+        let doc = smil
+            .as_ref()
+            .and_then(|s| s.doc.as_ref())
+            .unwrap_or(&self.doc);
+        let (author, fonts) = (&self.author, &self.fonts);
         let (base, loader) = (&self.base, &*self.loader);
         let caret = self.caret;
         self.full_renders.set(self.full_renders.get() + 1);
@@ -1938,7 +2021,9 @@ impl<'a> Page<'a> {
         let mut images = ImageStore::with_cache(base.clone(), loader, self.images.take());
         decode_images(doc, &styled, vp, &mut images);
 
-        let is_static = styled.is_static(); // E95-M2: of the frame's `styled`
+        // E95-M2: of the frame's `styled`; E100-M3: SMIL animates any page
+        // with an animation element.
+        let is_static = styled.is_static() && smil.is_none();
         let mut root = layout(doc, &styled, viewport_width, &FontMeasurer(fonts), &images);
 
         // E25-M1 container queries: if the first layout produced any query
@@ -1969,10 +2054,11 @@ impl<'a> Page<'a> {
         let mut info = PageInfo {
             title: document_title(doc),
             links: Vec::new(),
-            // E100-M4: `!is_static` adds script (and SMIL) animation effects.
+            // E100-M4: `!is_static` adds script animation effects.
             animated: author.iter().any(|s| !s.keyframes.is_empty())
                 || styled.has_transitions()
-                || !is_static,
+                || !is_static
+                || smil.is_some(), // E100-M3
             anchors: Vec::new(),
             hit: Vec::new(),
             scrollers: Vec::new(),
@@ -2010,7 +2096,8 @@ impl<'a> Page<'a> {
             styled,
             at_seconds,
             is_static,
-            version: doc.mutation_version(),
+            version: self.doc.mutation_version(), // E100-M3: not the SMIL copy's
+            smil,
         }));
         (pixmap, info)
     }
