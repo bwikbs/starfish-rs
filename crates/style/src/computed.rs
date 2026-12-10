@@ -1404,7 +1404,7 @@ pub struct IndividualTransform {
 
 /// One parsed `filter` function (E21-M1). Lengths are folded to px and angles to
 /// radians at parse time. Amounts are unitless fractions (`%` → /100).
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum FilterFn {
     /// Gaussian blur standard deviation in px (≥ 0).
     Blur(f32),
@@ -1431,6 +1431,9 @@ pub enum FilterFn {
         blur: f32,
         color: Rgba,
     },
+    /// E100-M2: `url(#f)` — an SVG `<filter>` reference, resolved by the
+    /// painter.
+    Url(String),
 }
 
 /// CSS blend mode (E21-M2). Drives `mix-blend-mode` (composite a box's layer with

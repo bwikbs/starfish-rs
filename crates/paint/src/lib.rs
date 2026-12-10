@@ -404,10 +404,12 @@ fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut
         // E55-M1: decode an SVG `<image href>` (or `xlink:href`) so the inline-SVG
         // painter can blit its pixels (or render a parsed `*.svg`). The href is
         // keyed by its raw value like every other image src.
-        if doc.tag_name(id) == Some("image") {
+        // E100-M2: an `<feImage href>` too (not an `#id` element reference).
+        if matches!(doc.tag_name(id), Some("image" | "feImage")) {
             if let Some(href) = doc
                 .get_attribute(id, "href")
                 .or_else(|| doc.get_attribute(id, "xlink:href"))
+                .filter(|h| !h.starts_with('#'))
             {
                 srcs.push(href.to_string());
             }

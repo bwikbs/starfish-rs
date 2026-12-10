@@ -14,6 +14,9 @@ pub struct DecodedImage {
     pub width: u32,
     pub height: u32,
     pub rgba: Vec<u8>,
+    /// E100-M2: the EXIF orientation (1–8, 1 = as stored); only `feImage`
+    /// applies it (`<img>` has no `image-orientation` support yet).
+    pub orientation: u8,
 }
 
 /// A parsed SVG file referenced by `<img src=*.svg>` (E15-M3): its own DOM, the
@@ -188,13 +191,21 @@ fn is_svg_resource(res: &starfish_net::Resource) -> bool {
 
 /// Decode fetched bytes to RGBA8; `None` on any decode error (never panics).
 fn decode(bytes: &[u8]) -> Option<DecodedImage> {
-    let img = image::load_from_memory(bytes).ok()?; // sniffs PNG/JPEG
+    use image::ImageDecoder;
+    let mut dec = image::ImageReader::new(std::io::Cursor::new(bytes))
+        .with_guessed_format() // sniffs PNG/JPEG
+        .ok()?
+        .into_decoder()
+        .ok()?;
+    let orientation = dec.orientation().map_or(1, |o| o.to_exif());
+    let img = image::DynamicImage::from_decoder(dec).ok()?;
     let rgba = img.to_rgba8();
     let (width, height) = rgba.dimensions();
     Some(DecodedImage {
         width,
         height,
         rgba: rgba.into_raw(),
+        orientation,
     })
 }
 

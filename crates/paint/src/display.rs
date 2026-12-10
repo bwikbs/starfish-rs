@@ -297,6 +297,13 @@ pub enum PaintCmd {
     /// into a scratch pixmap). A white mask shape → fully visible; black/absent →
     /// hidden. This is a TRUE luminance mask (not a clip-to-shapes approximation).
     PushSvgMask { mask_cmds: Vec<PaintCmd> },
+    /// E100-M2: begin an SVG `<filter>` region (`filter="url(#f)"` on an SVG
+    /// element, or `filter: url(#f)` on a box). The element is painted into an
+    /// offscreen layer until the matching `PopLayer`; on pop the filter graph
+    /// runs over its region and the output replaces the element's painting.
+    PushSvgFilter {
+        filter: Box<crate::svg_filter::SvgFilter>,
+    },
     /// Composite the clip layer back through its clip mask (E13-M4).
     PopClip,
     /// A single SVG shape, flattened from an `<svg>` subtree at build time
@@ -648,14 +655,10 @@ fn paint_subtree(
     // → no layer (fast path, unchanged output). A `mask` (E21-M3) likewise forces
     // a layer.
     let layer = layer_effect(b, styled);
-    if let Some((o, ref filter, blend, ref mask)) = layer {
-        out.push(PaintCmd::PushLayer {
-            opacity: o,
-            filter: filter.clone(),
-            blend,
-            mask: mask.clone(),
-        });
-    }
+    // E100-M2: `url(#f)` filters add nested layers.
+    let layers = layer
+        .as_ref()
+        .map_or(0, |l| push_layer_effect(b, l, styled, doc, images, out));
 
     // clip-path (E32-M1) clips the WHOLE box (bg/border + content), so it pushes
     // BEFORE emit_self and pops last.
@@ -749,7 +752,7 @@ fn paint_subtree(
         out.push(PaintCmd::PopClip);
     }
 
-    if layer.is_some() {
+    for _ in 0..layers {
         out.push(PaintCmd::PopLayer);
     }
     if xform.is_some() {
@@ -874,14 +877,10 @@ fn paint_positioned_noncontext(
         out.push(PaintCmd::ApplyBackdropFilter { rect, filter });
     }
     let layer = layer_effect(b, styled);
-    if let Some((o, ref filter, blend, ref mask)) = layer {
-        out.push(PaintCmd::PushLayer {
-            opacity: o,
-            filter: filter.clone(),
-            blend,
-            mask: mask.clone(),
-        });
-    }
+    // E100-M2: `url(#f)` filters add nested layers.
+    let layers = layer
+        .as_ref()
+        .map_or(0, |l| push_layer_effect(b, l, styled, doc, images, out));
     let cpath = clip_path_of(b, styled);
     if let Some((shape, bbox)) = &cpath {
         out.push(PaintCmd::PushClipPath {
@@ -932,7 +931,7 @@ fn paint_positioned_noncontext(
     if cpath.is_some() {
         out.push(PaintCmd::PopClip);
     }
-    if layer.is_some() {
+    for _ in 0..layers {
         out.push(PaintCmd::PopLayer);
     }
     if xform.is_some() {
@@ -985,14 +984,10 @@ fn collect_inflow<'a>(
             // accepted M5 edge (they are rare under opacity boxes). A `mask`
             // (E21-M3) likewise forces a layer.
             let layer = layer_effect(b, styled).filter(|_| own);
-            if let Some((o, ref filter, blend, ref mask)) = layer {
-                out.push(PaintCmd::PushLayer {
-                    opacity: o,
-                    filter: filter.clone(),
-                    blend,
-                    mask: mask.clone(),
-                });
-            }
+            // E100-M2: `url(#f)` filters add nested layers.
+            let layers = layer
+                .as_ref()
+                .map_or(0, |l| push_layer_effect(b, l, styled, doc, images, out));
             // clip-path (E32-M1) clips the whole box (bg/border + content).
             let cpath = clip_path_of(b, styled).filter(|_| own);
             if let Some((shape, bbox)) = &cpath {
@@ -1043,7 +1038,7 @@ fn collect_inflow<'a>(
             if cpath.is_some() {
                 out.push(PaintCmd::PopClip);
             }
-            if layer.is_some() {
+            for _ in 0..layers {
                 out.push(PaintCmd::PopLayer);
             }
             if xform.is_some() {
@@ -1098,6 +1093,149 @@ fn layer_effect(
     } else {
         None
     }
+}
+
+/// E100-M2: push the layer `layer_effect` asks for. A `url(#f)` in its
+/// filter list becomes a `PushSvgFilter` inside it, each CSS function its own
+/// layer, nested so the list applies first to last. A `url()` to a missing
+/// `<filter>` drops the whole list (spec). Returns how many layers were
+/// pushed (each popped by a `PopLayer`).
+#[allow(clippy::too_many_arguments)]
+fn push_layer_effect(
+    b: &LayoutBox,
+    (opacity, filter, blend, mask): &(f32, Vec<FilterFn>, BlendMode, Option<MaskBox>),
+    styled: &StyledTree,
+    doc: &Document,
+    images: &ImageStore,
+    out: &mut Vec<PaintCmd>,
+) -> usize {
+    let has_url = filter.iter().any(|f| matches!(f, FilterFn::Url(_)));
+    out.push(PaintCmd::PushLayer {
+        opacity: *opacity,
+        filter: if has_url { Vec::new() } else { filter.clone() },
+        blend: *blend,
+        mask: mask.clone(),
+    });
+    // A frame or plugin's content may be cross-origin: no `url()` filter
+    // reads it (the security rule browsers apply).
+    // shortcut: same-origin, unsandboxed frames are skipped too; check the
+    // frame's origin if pages filter their own frames.
+    let frame = matches!(
+        doc.tag_name(b.style.node()),
+        Some("iframe" | "embed" | "object")
+    );
+    if !has_url || frame {
+        return 1;
+    }
+    // The user space of a box: its border box, origin at the top left; the
+    // bounding box takes in what its descendants paint (transforms too).
+    let bb = b.dimensions().border_box();
+    let ink = box_ink_bounds(b, styled, None);
+    let target = crate::svg_filter::Target {
+        bbox: Rect {
+            x: ink.x - bb.x,
+            y: ink.y - bb.y,
+            width: ink.width,
+            height: ink.height,
+        },
+        m: [1.0, 0.0, 0.0, 1.0, bb.x, bb.y],
+        viewport: (bb.width, bb.height),
+    };
+    // A link in or around the box may paint `:visited` colors.
+    // shortcut: SVG elements' sources are never tainted; walk their links
+    // too if that matters.
+    let is_link =
+        |n: NodeId| doc.tag_name(n) == Some("a") && doc.get_attribute(n, "href").is_some();
+    let link = {
+        let mut up = Some(b.style.node());
+        let mut found = false;
+        while let Some(n) = up {
+            found |= is_link(n);
+            up = doc.parent(n);
+        }
+        let mut stack = doc.children(b.style.node());
+        while let Some(n) = stack.pop().filter(|_| !found) {
+            found |= is_link(n);
+            stack.extend(doc.children(n));
+        }
+        found
+    };
+    let mut layers = Vec::new();
+    for f in filter.iter().rev() {
+        let FilterFn::Url(u) = f else {
+            layers.push(PaintCmd::PushLayer {
+                opacity: 1.0,
+                filter: vec![f.clone()],
+                blend: BlendMode::Normal,
+                mask: None,
+            });
+            continue;
+        };
+        // shortcut: only same-document `url(#id)` filters resolve; an
+        // external `file.svg#id` counts as missing.
+        let Some(n) = u
+            .strip_prefix('#')
+            .and_then(|id| svg_find_by_id(doc, id))
+            .filter(|&n| doc.tag_name(n) == Some("filter"))
+        else {
+            return 1;
+        };
+        // shortcut: an `feImage` element reference paints nothing on a box.
+        layers.push(
+            match crate::svg_filter::resolve(doc, n, &target, images, &mut |_| Vec::new()) {
+                Some(mut sf) => {
+                    sf.tainted = link;
+                    PaintCmd::PushSvgFilter {
+                        filter: Box::new(sf),
+                    }
+                }
+                // An empty filter region: the box renders nothing.
+                None => PaintCmd::PushLayer {
+                    opacity: 1.0,
+                    filter: vec![FilterFn::Opacity(0.0)],
+                    blend: BlendMode::Normal,
+                    mask: None,
+                },
+            },
+        );
+    }
+    let n = layers.len();
+    out.extend(layers);
+    1 + n
+}
+
+/// E100-M2: the page bounds of `b`'s border box and its descendants', each
+/// through the transforms below `b` (`m`; `b`'s own is applied outside).
+// shortcut: overflow clips are not applied to the descendants; intersect
+// with the clip box if filtered scrollers get oversized regions.
+fn box_ink_bounds(b: &LayoutBox, styled: &StyledTree, m: Option<[f32; 6]>) -> Rect {
+    let bb = b.dimensions().border_box();
+    let mut r = m.map_or(bb, |m| transformed_bounds(m, bb));
+    for c in b.children() {
+        let cm = match (m, layer_transform(c, styled)) {
+            (Some(a), Some(t)) => {
+                let t = to_transform(a).pre_concat(to_transform(t));
+                Some([t.sx, t.ky, t.kx, t.sy, t.tx, t.ty])
+            }
+            (a, t) => t.or(a),
+        };
+        let cr = box_ink_bounds(c, styled, cm);
+        if cr.width <= 0.0 || cr.height <= 0.0 {
+            continue;
+        }
+        let (x0, y0) = (r.x.min(cr.x), r.y.min(cr.y));
+        let (x1, y1) = (
+            (r.x + r.width).max(cr.x + cr.width),
+            (r.y + r.height).max(cr.y + cr.height),
+        );
+        r = Rect {
+            x: x0,
+            y: y0,
+            width: x1 - x0,
+            height: y1 - y0,
+        };
+    }
+    r
 }
 
 /// The backdrop-filter region for a box (E21-M3): `Some((border_box, filter))`
@@ -4617,9 +4755,21 @@ fn walk_svg(
     // own bracket targets. Filter wraps the mask layer (filter applies first, then
     // the mask multiplies — matching the CSS layer order).
     if tag != "mask" && tag != "filter" && tag != "clipPath" {
-        let blur = svg_filter_blur(doc, id);
+        // E100-M2: the referenced `<filter>`; a lone blur keeps the E55-M3
+        // blur layer, any other graph paints the element into `inner` first
+        // (its bounding box places the filter region).
+        let filter = svg_filter_of(doc, id);
+        let blur = filter.and_then(|f| svg_filter_blur(doc, f));
         let mask_cmds = svg_mask_cmds(doc, styled, fonts, images, id, eff, ctx, grads, depth);
-        if blur.is_some() || mask_cmds.is_some() {
+        if filter.is_some() || mask_cmds.is_some() {
+            let graph = filter.filter(|_| blur.is_none());
+            let mut inner = Vec::new();
+            let out_ = &mut *out;
+            let out: &mut Vec<PaintCmd> = if graph.is_some() {
+                &mut inner
+            } else {
+                &mut *out_
+            };
             if let Some(stddev) = blur {
                 out.push(PaintCmd::PushLayer {
                     opacity: 1.0,
@@ -4640,10 +4790,129 @@ fn walk_svg(
             if blur.is_some() {
                 out.push(PaintCmd::PopLayer);
             }
+            if let Some(f) = graph {
+                let mut element = |n: NodeId| {
+                    let mut v = Vec::new();
+                    // An feImage cycle through this element stays bounded.
+                    if depth < SVG_USE_DEPTH_CAP {
+                        walk_svg(
+                            doc,
+                            styled,
+                            fonts,
+                            images,
+                            n,
+                            eff,
+                            ctx,
+                            grads,
+                            depth + 8,
+                            &mut v,
+                        );
+                    }
+                    v
+                };
+                svg_filter_bracket(doc, images, id, f, eff, inner, &mut element, out_);
+            }
             return;
         }
     }
     walk_svg_clipped(doc, styled, fonts, images, id, tag, eff, ctx, grads, depth, out);
+}
+
+/// E100-M2: bracket `inner` (an SVG element's painting, `eff` its user to
+/// device matrix) with `<filter>` `f`. An element that paints nothing, or
+/// whose filter region is empty, renders nothing.
+#[allow(clippy::too_many_arguments)]
+fn svg_filter_bracket(
+    doc: &Document,
+    images: &ImageStore,
+    id: NodeId,
+    f: NodeId,
+    eff: [f32; 6],
+    inner: Vec<PaintCmd>,
+    element: &mut dyn FnMut(NodeId) -> Vec<PaintCmd>,
+    out: &mut Vec<PaintCmd>,
+) {
+    let Some(dev) = svg_cmds_bounds(&inner) else {
+        return;
+    };
+    let bbox = match to_transform(eff).invert() {
+        Some(i) => transformed_bounds([i.sx, i.ky, i.kx, i.sy, i.tx, i.ty], dev),
+        None => return,
+    };
+    let target = crate::svg_filter::Target {
+        bbox,
+        m: eff,
+        viewport: crate::svg_filter::viewport(doc, id),
+    };
+    if let Some(sf) = crate::svg_filter::resolve(doc, f, &target, images, element) {
+        out.push(PaintCmd::PushSvgFilter {
+            filter: Box::new(sf),
+        });
+        out.extend(inner);
+        out.push(PaintCmd::PopLayer);
+    }
+}
+
+/// E100-M2: the device-space bounds of SVG paint commands (shapes, images,
+/// text); `None` when they paint nothing.
+// shortcut: a text run's box is estimated (0.6em per char, 1.2em high);
+// measure the glyphs if filtered SVG text with objectBoundingBox regions
+// looks off.
+fn svg_cmds_bounds(cmds: &[PaintCmd]) -> Option<Rect> {
+    let id = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+    let mut stack: Vec<[f32; 6]> = vec![id];
+    let mut acc: Option<Rect> = None;
+    for c in cmds {
+        let top = stack.last().copied().unwrap_or(id);
+        let cat = |m: [f32; 6]| {
+            let t = to_transform(top).pre_concat(to_transform(m));
+            [t.sx, t.ky, t.kx, t.sy, t.tx, t.ty]
+        };
+        let r = match c {
+            PaintCmd::PushTransform { matrix } => {
+                stack.push(cat(*matrix));
+                continue;
+            }
+            PaintCmd::PopTransform => {
+                stack.pop();
+                continue;
+            }
+            PaintCmd::SvgShape {
+                transform, bbox, ..
+            } => transformed_bounds(cat(*transform), *bbox),
+            PaintCmd::ImageBlit { dest, .. } => transformed_bounds(top, *dest),
+            PaintCmd::GlyphRun {
+                origin,
+                text,
+                font_size,
+                ..
+            } => transformed_bounds(
+                top,
+                Rect {
+                    x: origin.0,
+                    y: origin.1,
+                    width: text.chars().count() as f32 * font_size * 0.6,
+                    height: font_size * 1.2,
+                },
+            ),
+            _ => continue,
+        };
+        acc = Some(match acc {
+            None => r,
+            Some(a) => {
+                let (x0, y0) = (a.x.min(r.x), a.y.min(r.y));
+                let x1 = (a.x + a.width).max(r.x + r.width);
+                let y1 = (a.y + a.height).max(r.y + r.height);
+                Rect {
+                    x: x0,
+                    y: y0,
+                    width: x1 - x0,
+                    height: y1 - y0,
+                }
+            }
+        });
+    }
+    acc
 }
 
 /// E38-M3 + E55-M3: apply `clip-path` (if any), then walk the element. Factored
@@ -5253,29 +5522,48 @@ fn svg_clip_geoms(doc: &Document, id: NodeId, eff: [f32; 6]) -> Option<Vec<(SvgG
     }
 }
 
-/// E55-M3: if element `id` has `filter="url(#f)"` (attribute or
-/// `style="filter:url(#f)"`) and `#f` is a `<filter>` whose first `feGaussianBlur`
-/// child has a `stdDeviation`, return that std deviation. SVG `stdDeviation` is a
-/// gaussian std dev in user px — the SAME unit the CSS `FilterFn::Blur` carries
-/// (CSS `blur(Npx)` → `FilterFn::Blur(N)`, which maps N→box radius in raster), so
-/// we pass `stdDeviation` straight through as `FilterFn::Blur(stdDeviation)`.
-/// `None` (no layer) if there's no filter, `#f` is missing/not a `<filter>`, or it
-/// has no `feGaussianBlur` — graceful degradation (other primitives are non-goals).
-fn svg_filter_blur(doc: &Document, id: NodeId) -> Option<f32> {
+/// E55-M3 / E100-M2: the `<filter>` element `id` references with
+/// `filter="url(#f)"` (attribute or `style="filter:url(#f)"`); `None` when
+/// there is none or `#f` is missing / not a `<filter>` (no filter applies).
+fn svg_filter_of(doc: &Document, id: NodeId) -> Option<NodeId> {
     let f_v = svg_style_prop(doc.get_attribute(id, "style"), "filter")
         .or_else(|| doc.get_attribute(id, "filter").map(str::to_string))?;
     let f_id = parse_url_ref(f_v.trim())?;
     let f = svg_find_by_id(doc, f_id)?;
-    if doc.tag_name(f) != Some("filter") {
+    (doc.tag_name(f) == Some("filter")).then_some(f)
+}
+
+/// E55-M3: a `<filter>` that is one plain `feGaussianBlur` (isotropic, on the
+/// source, default region and units) paints as a CSS blur layer with
+/// `stdDeviation` passed straight through as `FilterFn::Blur(stdDeviation)`.
+/// E100-M2: any other filter runs the graph (`svg_filter_bracket`).
+// shortcut: this path keeps the CSS blur's radius convention (box radius
+// sigma/2, softer than the graph's spec blur) and skips the region clip;
+// route it through the graph once the CSS `blur()` radius follows the spec.
+fn svg_filter_blur(doc: &Document, f: NodeId) -> Option<f32> {
+    use crate::svg_filter::{Edge, FilterInput, PrimitiveKind};
+    let attrs = ["x", "y", "width", "height", "filterUnits", "primitiveUnits"];
+    if attrs.iter().any(|a| doc.get_attribute(f, a).is_some()) {
         return None;
     }
-    // E100-M1: through the filter graph; the first blur, `x` deviation.
     let graph = crate::svg_filter::FilterGraph::build(doc, f);
-    let blur = graph.primitives.iter().find_map(|p| match p.kind {
-        crate::svg_filter::PrimitiveKind::GaussianBlur { std_dev } => Some(std_dev.0),
+    match graph.primitives.as_slice() {
+        [p] if p.subregion.iter().all(Option::is_none)
+            && matches!(
+                p.inputs.as_slice(),
+                [FilterInput::Previous | FilterInput::SourceGraphic]
+            ) =>
+        {
+            match p.kind {
+                PrimitiveKind::GaussianBlur {
+                    std_dev: (x, y),
+                    edge: Edge::None,
+                } if x == y && x > 0.0 => Some(x),
+                _ => None,
+            }
+        }
         _ => None,
-    });
-    blur.filter(|v| *v > 0.0)
+    }
 }
 
 /// E55-M3: if element `id` has `mask="url(#m)"` (attribute or `style="mask:..."`)
@@ -5727,7 +6015,7 @@ fn parse_paint(s: Option<&str>, default: Option<Rgba>, current: Rgba) -> Option<
 
 /// Look up a property in an inline `style` string (`"fill:red;stroke:#00f"`).
 /// Trivial `;`/`:`-split; the last matching declaration wins.
-fn svg_style_prop(style: Option<&str>, name: &str) -> Option<String> {
+pub(crate) fn svg_style_prop(style: Option<&str>, name: &str) -> Option<String> {
     let style = style?;
     let mut found = None;
     for decl in style.split(';') {

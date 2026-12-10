@@ -181,6 +181,12 @@ fn run_cmds(
                     stack.push((layer, LayerPop::SvgMask(mask_cmds.clone()), PX_EMPTY));
                 }
             }
+            // E100-M2: an SVG filter graph runs over the layer on pop.
+            PaintCmd::PushSvgFilter { filter } => {
+                if let Some(layer) = take_layer(&mut pool, width, height) {
+                    stack.push((layer, LayerPop::SvgFilter(filter.clone()), PX_EMPTY));
+                }
+            }
             PaintCmd::PopLayer
             | PaintCmd::PopTransform
             | PaintCmd::PopBgGroup
@@ -257,6 +263,23 @@ fn run_cmds(
                             ),
                             d,
                         ),
+                        // E100-M2: the graph's output replaces the layer, over
+                        // the filter region (it may paint outside `d`).
+                        LayerPop::SvgFilter(f) => {
+                            let mut render = |cmds: &[PaintCmd]| {
+                                let mut s = Pixmap::new(width, height)?;
+                                run_cmds(&mut s, cmds, width, height, None, fonts, images);
+                                Some(s)
+                            };
+                            match crate::svg_filter::apply(&f, &layer, &mut render) {
+                                Some((pm, x, y)) => {
+                                    composite_layer(dst, &pm, x, y, 1.0, BlendMode::Normal);
+                                    let (w, h) = (pm.width() as i32, pm.height() as i32);
+                                    ([x, y, x + w, y + h], d)
+                                }
+                                None => (PX_EMPTY, d),
+                            }
+                        }
                     };
                     mark_drawn(dst_drawn, out);
                     let stride = layer.width() as usize;
@@ -297,7 +320,8 @@ fn for_band<'a>(
     let mut grow = 0.0;
     for (_, pop, _) in stack {
         match pop {
-            LayerPop::Transform(_) => return Some(Cow::Borrowed(cmd)),
+            // E100-M2: a filter graph can move pixels anywhere in its region.
+            LayerPop::Transform(_) | LayerPop::SvgFilter(_) => return Some(Cow::Borrowed(cmd)),
             LayerPop::Layer { filter, .. } => grow += filter_outset(filter) as f32,
             _ => {}
         }
@@ -552,6 +576,7 @@ fn blur_radius(blur: f32) -> i32 {
 fn filter_outset(filter: &[FilterFn]) -> i32 {
     filter.iter().fold(0i32, |acc, f| {
         let reach = match *f {
+            FilterFn::Url(_) => 0, // E100-M2: never in a PushLayer list
             FilterFn::Blur(s) => blur_radius(s).saturating_mul(3).saturating_add(1),
             FilterFn::DropShadow { dx, dy, blur, .. } => blur_radius(blur)
                 .saturating_mul(3)
@@ -594,6 +619,8 @@ enum LayerPop {
     /// E55-M3: SVG `mask` — composite the layer multiplied by the luminance ×
     /// alpha of these mask content commands (rendered into a scratch pixmap).
     SvgMask(Vec<PaintCmd>),
+    /// E100-M2: SVG `<filter>` — composite the graph's output over its region.
+    SvgFilter(Box<crate::svg_filter::SvgFilter>),
 }
 
 /// Draw a single (non-layer) command into `pixmap`. E90-M6: returns the pixel
@@ -731,6 +758,7 @@ fn draw_into(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb, images: &Image
         | PaintCmd::PushClipPath { .. }
         | PaintCmd::PushSvgClip { .. }
         | PaintCmd::PushSvgMask { .. }
+        | PaintCmd::PushSvgFilter { .. }
         | PaintCmd::PushTextClip { .. }
         | PaintCmd::PopTextClip
         | PaintCmd::PopClip => PX_EMPTY, // handled by caller
@@ -924,7 +952,12 @@ fn fill_rect(pixmap: &mut Pixmap, rect: &Rect, color: Rgba, blend: BlendMode) {
         ..Default::default()
     };
     paint.set_color_rgba8(color.r, color.g, color.b, color.a);
-    if let Some(r) = SkRect::from_xywh(rect.x, rect.y, rect.width.max(0.0), rect.height.max(0.0)) {
+    // E100-M2: an empty rect paints nothing (it filled one pixel row, which a
+    // filter on a zero-height box made visible).
+    if rect.width <= 0.0 || rect.height <= 0.0 {
+        return;
+    }
+    if let Some(r) = SkRect::from_xywh(rect.x, rect.y, rect.width, rect.height) {
         pixmap.fill_rect(r, &paint, Transform::identity(), None);
     }
 }
@@ -1956,6 +1989,7 @@ fn apply_filters(pixmap: &mut Pixmap, filter: &[FilterFn]) {
     }
     for f in filter {
         match *f {
+            FilterFn::Url(_) => {} // E100-M2: painted as `PushSvgFilter`
             FilterFn::Blur(stddev) => {
                 let cap = pixmap.width().max(pixmap.height()) as i32;
                 // Match the box-shadow radius convention (stddev → box radius).

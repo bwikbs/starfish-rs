@@ -1696,7 +1696,14 @@ pub(crate) fn apply_declaration(
             style.mask = parse_mask_shorthand(comps, em_basis, rem, vp);
         }
         "backdrop-filter" | "-webkit-backdrop-filter" => {
-            if let Some(f) = parse_filter(comps) {
+            // shortcut: `url()` backdrop filters are dropped (as before
+            // E100-M2); run the SVG filter graph on the backdrop if pages use it.
+            let no_url = |f: Vec<FilterFn>| -> Vec<FilterFn> {
+                f.into_iter()
+                    .filter(|x| !matches!(x, FilterFn::Url(_)))
+                    .collect()
+            };
+            if let Some(f) = parse_filter(comps).map(no_url).filter(|f| !f.is_empty()) {
                 style.backdrop_filter = f;
             }
         }
@@ -4456,6 +4463,7 @@ fn parse_filter_fn(name: &str, raw: &str) -> Option<FilterFn> {
             first.and_then(parse_angle_rad).unwrap_or(0.0),
         )),
         "drop-shadow" => parse_drop_shadow(raw),
+        "url" => Some(FilterFn::Url(strip_quotes(raw))), // E100-M2
         _ => None,
     }
 }
