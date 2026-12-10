@@ -195,13 +195,14 @@ fn run(args: Vec<String>) -> Result<(), String> {
             // Resolve relative sub-resources against the final (post-redirect)
             // URL so a 302 doesn't drop the page's relative CSS/images.
             let base = res.final_url.as_ref().unwrap_or(url);
-            let html = String::from_utf8_lossy(&res.bytes);
+            // E98-M2: BOM / Content-Type charset / `<meta charset>` sniffing.
+            let (html, enc) = starfish_net::decode_html(&res.bytes, res.content_type.as_deref());
             let w = width as f32;
             let start = std::time::Instant::now();
             let page = if live {
-                Page::load_live(&html, base, w, std::rc::Rc::new(loader), prefs)
+                Page::load_live_encoded(&html, enc, base, w, std::rc::Rc::new(loader), prefs)
             } else {
-                Page::load(&html, base, w, loader, prefs)
+                Page::load_encoded(&html, enc, base, w, loader, prefs)
             };
             load_time.set(start.elapsed());
             Ok(page)

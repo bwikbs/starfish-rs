@@ -40,6 +40,9 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
     accessor(class, "location", get_location, Some(set_location)); // E81-M2
     accessor(class, "cookie", get_cookie, Some(set_cookie)); // E86-M3
     accessor(class, "compatMode", get_compat_mode, None); // E91-M5
+    for name in ["characterSet", "charset", "inputEncoding"] {
+        accessor(class, name, get_character_set, None); // E98-M2
+    }
     accessor(class, "doctype", get_doctype, None); // E91-M5
     accessor(class, "publicId", get_public_id, None); // E91-M5
     accessor(class, "systemId", get_system_id, None); // E91-M5
@@ -180,6 +183,14 @@ fn create_document_type(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> Js
 fn get_compat_mode(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
     let quirks = NodeHandle::from_this(this)?.shared.borrow().mode() == DocumentMode::Quirks;
     Ok(js_str(if quirks { "BackCompat" } else { "CSS1Compat" }))
+}
+
+/// E98-M2: `document.characterSet` (and its aliases `charset`,
+/// `inputEncoding`).
+fn get_character_set(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    Ok(js_str(
+        NodeHandle::from_this(this)?.shared.borrow().encoding(),
+    ))
 }
 
 /// E91-M5: `document.doctype` — the doctype child of the document, else null.

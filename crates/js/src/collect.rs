@@ -38,7 +38,9 @@ pub(crate) fn collect_scripts(
             match doc.get_attribute(id, "src") {
                 // External: a <script src> ignores its inline text (HTML spec).
                 Some(src) if !src.trim().is_empty() => {
-                    match fetch_external(src.trim(), base, loader) {
+                    // E98-M2: `<script charset>`, else the document's encoding.
+                    let fallback = doc.get_attribute(id, "charset").unwrap_or(doc.encoding());
+                    match fetch_external(src.trim(), base, loader, fallback) {
                         External::Loaded(code) => out.push(ScriptSource { code, id }),
                         External::Failed(msg) => load_errors.push(msg),
                     }
@@ -107,15 +109,20 @@ pub(crate) fn inline_text(doc: &Document, id: NodeId) -> String {
     s
 }
 
-/// Resolve `src` against `base`, fetch via `loader`, decode UTF-8 lossy. Any
-/// resolution or fetch failure → `External::Failed("failed to load …")`.
-fn fetch_external(src: &str, base: &Url, loader: &dyn ResourceLoader) -> External {
+/// Resolve `src` against `base`, fetch via `loader`, decode (E98-M2: BOM /
+/// Content-Type charset / `fallback`). Any resolution or fetch failure →
+/// `External::Failed("failed to load …")`.
+fn fetch_external(src: &str, base: &Url, loader: &dyn ResourceLoader, fallback: &str) -> External {
     let url = match base.join(src) {
         Ok(u) => u,
         Err(_) => return External::Failed(format!("failed to load script src {src:?}: bad URL")),
     };
     match loader.fetch(&url) {
-        Ok(res) => External::Loaded(String::from_utf8_lossy(&res.bytes).into_owned()),
+        Ok(res) => External::Loaded(starfish_net::decode_subresource(
+            &res.bytes,
+            res.content_type.as_deref(),
+            fallback,
+        )),
         Err(e) => External::Failed(format!("failed to load script {url}: {e}")),
     }
 }

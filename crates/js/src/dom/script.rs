@@ -177,11 +177,20 @@ fn run_next(ctx: &mut Context) -> bool {
     let Some((id, url)) = with(ctx, |s| s.pending.borrow_mut().pop_front()).flatten() else {
         return false;
     };
+    // E98-M2: `<script charset>`, else the document's encoding.
+    let fallback = super::doc_state_shared(ctx).ok().map(|d| {
+        let d = d.borrow();
+        d.get_attribute(id, "charset")
+            .map_or(d.encoding().to_string(), str::to_string)
+    });
+    let fallback = fallback.as_deref().unwrap_or("UTF-8");
     // The loader pointer is valid whenever JS runs (`DomState::loader`).
     let loaded = match (&url, super::loader_and_base(ctx)) {
         (Some(url), Some((loader, _))) => loader
             .fetch(url)
-            .map(|r| String::from_utf8_lossy(&r.bytes).into_owned())
+            .map(|r| {
+                starfish_net::decode_subresource(&r.bytes, r.content_type.as_deref(), fallback)
+            })
             .map_err(|e| format!("failed to load script {url}: {e}")),
         (Some(url), None) => Err(format!("failed to load script {url}: no loader")),
         (None, _) => Err("failed to load script: bad src".to_string()),

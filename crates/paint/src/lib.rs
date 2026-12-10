@@ -80,11 +80,11 @@ fn collect_author_sheets(
                     }
                 }
                 let sheet = starfish_css::parse_stylesheet(&css);
-                push_with_imports(&mut sheets, sheet, base, loader, 0);
+                push_with_imports(&mut sheets, sheet, base, loader, doc.encoding(), 0);
             }
             Some("link") if rel_is_stylesheet(doc.get_attribute(id, "rel")) => {
                 if let Some((sheet, url)) = load_link_sheet(doc, id, base, loader) {
-                    push_with_imports(&mut sheets, sheet, &url, loader, 0);
+                    push_with_imports(&mut sheets, sheet, &url, loader, doc.encoding(), 0);
                 }
             }
             _ => {}
@@ -149,11 +149,15 @@ fn rel_is_stylesheet(rel: Option<&str>) -> bool {
 /// `url`, the sheet's own URL, recursively). A failed fetch is skipped.
 /// shortcut: an import's media / layer / supports conditions are not kept and
 /// import cycles stop only at the depth cap; honour them when E107-M5 parses them.
+/// E98-M2: imports without a charset decode with `encoding` (the document's).
+/// shortcut: the spec falls back to the importing sheet's encoding; pass it
+/// down if a legacy site mixes encodings across `@import`s.
 fn push_with_imports(
     sheets: &mut Vec<Stylesheet>,
     sheet: Stylesheet,
     url: &Url,
     loader: &dyn ResourceLoader,
+    encoding: &str,
     depth: usize,
 ) {
     if depth < 8 {
@@ -162,10 +166,11 @@ fn push_with_imports(
                 continue;
             };
             if let Ok(res) = loader.fetch(&import_url) {
-                let css = String::from_utf8_lossy(&res.bytes);
+                let ct = res.content_type.as_deref();
+                let css = starfish_net::decode_subresource(&res.bytes, ct, encoding); // E98-M2
                 let imported = starfish_css::parse_stylesheet(&css);
                 let at = res.final_url.unwrap_or(import_url);
-                push_with_imports(sheets, imported, &at, loader, depth + 1);
+                push_with_imports(sheets, imported, &at, loader, encoding, depth + 1);
             }
         }
     }
@@ -173,7 +178,10 @@ fn push_with_imports(
 }
 
 /// Resolve + fetch + parse one linked stylesheet, with the URL it came from.
-/// `None` on any failure (skip).
+/// `None` on any failure (skip). E98-M2: decoded with `<link charset>`, else
+/// the document's encoding, as the fallback.
+/// shortcut: an unknown `charset` label falls to UTF-8, not the document's;
+/// check the label first if a page relies on it.
 fn load_link_sheet(
     doc: &Document,
     id: NodeId,
@@ -186,7 +194,8 @@ fn load_link_sheet(
     }
     let url = base.join(href).ok()?; // BadUrl → skip
     let res = loader.fetch(&url).ok()?; // NotFound/Io/Unsupported → skip
-    let css = String::from_utf8_lossy(&res.bytes); // assume UTF-8 (§8)
+    let fallback = doc.get_attribute(id, "charset").unwrap_or(doc.encoding());
+    let css = starfish_net::decode_subresource(&res.bytes, res.content_type.as_deref(), fallback);
     let at = res.final_url.unwrap_or(url);
     Some((starfish_css::parse_stylesheet(&css), at))
 }
@@ -1104,7 +1113,22 @@ impl<'a> Page<'a> {
         loader: impl ResourceLoader + 'a,
         prefs: MediaPrefs,
     ) -> Page<'a> {
-        Self::load_with(html, base, viewport_width, Box::new(loader), None, prefs)
+        Self::load_encoded(html, "UTF-8", base, viewport_width, loader, prefs)
+    }
+
+    /// E98-M2: [`Page::load`] for a document decoded from `encoding`
+    /// (`starfish_net::decode_html`): `document.characterSet` and the
+    /// fallback encoding of its sheets and scripts.
+    pub fn load_encoded(
+        html: &str,
+        encoding: &'static str,
+        base: &Url,
+        viewport_width: f32,
+        loader: impl ResourceLoader + 'a,
+        prefs: MediaPrefs,
+    ) -> Page<'a> {
+        let boxed = Box::new(loader);
+        Self::load_with(html, encoding, base, viewport_width, boxed, None, prefs)
     }
 
     /// Like [`Page::load`], but the script context stays alive, so
@@ -1118,12 +1142,33 @@ impl<'a> Page<'a> {
         loader: std::rc::Rc<dyn ResourceLoader>,
         prefs: MediaPrefs,
     ) -> Page<'static> {
+        Page::load_live_encoded(html, "UTF-8", base, viewport_width, loader, prefs)
+    }
+
+    /// E98-M2: [`Page::load_live`] for a document decoded from `encoding`.
+    pub fn load_live_encoded(
+        html: &str,
+        encoding: &'static str,
+        base: &Url,
+        viewport_width: f32,
+        loader: std::rc::Rc<dyn ResourceLoader>,
+        prefs: MediaPrefs,
+    ) -> Page<'static> {
         let boxed = Box::new(loader.clone());
-        Page::load_with(html, base, viewport_width, boxed, Some(loader), prefs)
+        Page::load_with(
+            html,
+            encoding,
+            base,
+            viewport_width,
+            boxed,
+            Some(loader),
+            prefs,
+        )
     }
 
     fn load_with(
         html: &str,
+        encoding: &'static str,
         url: &Url,
         viewport_width: f32,
         boxed: Box<dyn ResourceLoader + 'a>,
@@ -1142,6 +1187,7 @@ impl<'a> Page<'a> {
         } else {
             starfish_html::parse(html)
         };
+        doc.set_encoding(encoding); // E98-M2
 
         // E90-M7: `<base href>` is the base for resources, links and forms;
         // scripts (so `location`) keep the document URL `url`. Then fetch the
@@ -1900,8 +1946,18 @@ fn report_console(console: &[starfish_js::ConsoleMessage], errors: &[starfish_js
 /// `LocalLoader`, reads the file, and renders it. The CLI's normal path.
 pub fn render_path(path: &Path, viewport_width: f32) -> Result<Pixmap, LoadError> {
     let base = starfish_net::file_url_from_path(path)?;
-    let html = std::fs::read_to_string(path).map_err(LoadError::Io)?;
-    Ok(render_document(&html, &base, viewport_width, &LocalLoader))
+    // E98-M2: decode by the file's BOM / `<meta charset>` (was UTF-8 only).
+    let bytes = std::fs::read(path).map_err(LoadError::Io)?;
+    let (html, encoding) = starfish_net::decode_html(&bytes, None);
+    let page = Page::load_encoded(
+        &html,
+        encoding,
+        &base,
+        viewport_width,
+        &LocalLoader,
+        MediaPrefs::default(),
+    );
+    Ok(page.render(viewport_width, 0.0).0)
 }
 
 /// Fetch and render a document by absolute `Url` (http/https/file) through a
@@ -1913,11 +1969,20 @@ pub fn render_url(url: &Url, viewport_width: f32) -> Result<Pixmap, LoadError> {
     // render (e.g. the same <link href> twice → fetched once).
     let loader = CachingLoader::new(RouterLoader::new());
     let res = loader.fetch(url)?;
-    let html = String::from_utf8_lossy(&res.bytes); // assume UTF-8 (charset → M3)
-                                                    // Resolve the page's relative sub-resources against the final (post-redirect)
-                                                    // URL, not the original input, so a 302 doesn't drop relative CSS/images.
+    // E98-M2: BOM / Content-Type charset / `<meta charset>` sniffing.
+    let (html, encoding) = starfish_net::decode_html(&res.bytes, res.content_type.as_deref());
+    // Resolve the page's relative sub-resources against the final (post-redirect)
+    // URL, not the original input, so a 302 doesn't drop relative CSS/images.
     let base = res.final_url.as_ref().unwrap_or(url);
-    Ok(render_document(&html, base, viewport_width, &loader))
+    let page = Page::load_encoded(
+        &html,
+        encoding,
+        base,
+        viewport_width,
+        &loader,
+        MediaPrefs::default(),
+    );
+    Ok(page.render(viewport_width, 0.0).0)
 }
 
 /// BACK-COMPAT shim (E2-M4 API): render an HTML string with a base *directory*.
@@ -6190,7 +6255,7 @@ mod e107_tests {
         };
         let mut sheets = Vec::new();
         let main = sheet_with("p { color: red }", &["a.css", "missing.css", "b.css"]);
-        push_with_imports(&mut sheets, main, &url, &LocalLoader, 0);
+        push_with_imports(&mut sheets, main, &url, &LocalLoader, "UTF-8", 0);
         assert_eq!(sheets.len(), 3);
         let first = |s: &Stylesheet| format!("{:?}", s.rules[0].selectors);
         assert!(first(&sheets[0]).contains("\"a\""), "{}", first(&sheets[0]));

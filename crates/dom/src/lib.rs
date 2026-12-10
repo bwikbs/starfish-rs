@@ -304,6 +304,9 @@ pub struct Document {
     interaction: Interaction,
     /// E90-M5: see [`DocumentMode`].
     mode: DocumentMode,
+    /// E98-M2: the encoding the document was decoded from (WHATWG name,
+    /// `document.characterSet`).
+    encoding: &'static str,
 }
 
 impl Default for Document {
@@ -334,6 +337,7 @@ impl Document {
             scroll_offsets: std::collections::HashMap::new(),
             interaction: Interaction::default(),
             mode: DocumentMode::NoQuirks,
+            encoding: "UTF-8",
         }
     }
 
@@ -345,6 +349,16 @@ impl Document {
     /// E90-M5: set the document mode (the HTML parser does, from the doctype).
     pub fn set_mode(&mut self, mode: DocumentMode) {
         self.mode = mode;
+    }
+
+    /// E98-M2: the document's encoding name ("UTF-8" unless set).
+    pub fn encoding(&self) -> &'static str {
+        self.encoding
+    }
+
+    /// E98-M2: set by the loader from `starfish_net::decode_html`.
+    pub fn set_encoding(&mut self, encoding: &'static str) {
+        self.encoding = encoding;
     }
 
     /// E77-M1: current user-interaction state.
