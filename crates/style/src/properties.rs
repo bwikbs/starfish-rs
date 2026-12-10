@@ -301,6 +301,23 @@ pub fn declaration_valid(name: &str, value: &str) -> Option<bool> {
     if changes(&initial) || changes(&perturbed) {
         return Some(true);
     }
+    // E98-M6: values the cascade may ignore although they are valid — math
+    // functions, strings, intrinsic sizes, flow-relative keywords — stay
+    // undecided rather than invalid (a valid value must keep working).
+    let lower = value.to_ascii_lowercase();
+    let unsure = [
+        "(",
+        "\"",
+        "'",
+        "-content",
+        "stretch",
+        "inline-",
+        "block-",
+        "wrap-reverse",
+    ];
+    if unsure.iter().any(|u| lower.contains(u)) {
+        return None;
+    }
     // Only a longhand that `PERTURBED` moves off its initial value can be
     // judged invalid: a valid value would have changed one of the probes.
     let mut moved = initial.clone();
@@ -9204,6 +9221,14 @@ mod e107_m7_tests {
             ("line-height", "red"),
         ] {
             assert_eq!(declaration_valid(p, v), Some(false), "{p}: {v}");
+        }
+        // Valid values the cascade doesn't apply stay undecided (E98-M6).
+        for (p, v) in [
+            ("width", "fit-content"),
+            ("float", "inline-end"),
+            ("letter-spacing", "calc(4% + 5px)"),
+        ] {
+            assert_eq!(declaration_valid(p, v), None, "{p}: {v}");
         }
         assert_eq!(declaration_valid("--x", "anything"), Some(true));
         assert_eq!(declaration_valid("width", "var(--w)"), None);

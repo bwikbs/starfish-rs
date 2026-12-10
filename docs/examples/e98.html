@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="euc-kr">
+<title>Epic 98 - encodings, binary data, Fetch</title>
+<style>
+  body { font-family: sans-serif; margin: 20px; }
+  h2 { font-size: 12pt; margin: 18px 0 8px; }
+  #out { font-family: monospace; font-size: 10pt; }
+  img { border: 1px solid #999; }
+</style>
+</head>
+<body>
+<h2>A blob: URL image (SVG built by script)</h2>
+<img id="pic" width="160" height="80" alt="">
+
+<h2>TextEncoder / TextDecoder, atob / btoa, Blob, Response, Headers</h2>
+<div id="out"></div>
+<script>
+  var lines = [];
+  var log = function (s) { lines.push(s); document.getElementById('out').innerHTML = lines.join('<br>'); };
+  log('document.characterSet: ' + document.characterSet);
+  // The page is declared EUC-KR, so non-ASCII text is written as escapes.
+  var word = 'h' + String.fromCharCode(0xe9) + 'llo';
+  log('TextEncoder("' + word + '"): [' + Array.from(new TextEncoder().encode(word)).join(', ') + ']');
+  log('TextDecoder("euc-kr"): ' + new TextDecoder('euc-kr').decode(new Uint8Array([0xc7, 0xd1, 0xb1, 0xdb])).length + ' chars');
+  log('btoa("starfish"): ' + btoa('starfish') + ', atob back: ' + atob(btoa('starfish')));
+  var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="80">' +
+            '<rect width="160" height="80" fill="#4a90d9"/><circle cx="80" cy="40" r="28" fill="#e8a33d"/></svg>';
+  var blob = new Blob([svg], { type: 'image/svg+xml' });
+  log('Blob: size ' + blob.size + ', type ' + blob.type + ', slice(0, 4) size ' + blob.slice(0, 4).size);
+  document.getElementById('pic').src = URL.createObjectURL(blob);
+  var h = new Headers({ 'X-B': '2', 'x-a': '1' });
+  h.append('x-a', '3');
+  log('Headers: ' + Array.from(h).map(function (e) { return e[0] + '=' + e[1]; }).join('; '));
+  new Response('{"ok": true}', { status: 201, headers: { 'content-type': 'application/json' } }).json()
+    .then(function (j) { log('Response(201).json().ok: ' + j.ok); });
+  fetch(URL.createObjectURL(new Blob(['from a blob URL']))).then(function (r) { return r.text(); })
+    .then(function (t) { log('fetch(blob:).text(): ' + t); });
+</script>
+</body>
+</html>

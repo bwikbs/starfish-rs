@@ -420,6 +420,22 @@
   function referrerUrl(u) {
     return stripFragment(u).replace(/^([a-z][a-z0-9+.-]*:\/\/)[^@/]*@/i, '$1');
   }
+  // E98-M6: the document's referrer policy from `<meta name=referrer>` (HTML
+  // §4.2.5.3; the last valid one wins), read once when this shim loads — after
+  // parsing, so removing the meta later doesn't change it.
+  // shortcut: a meta inserted by a script and the `Referrer-Policy` response
+  // header are ignored; add them when a page needs them.
+  const POLICIES = ['no-referrer', 'no-referrer-when-downgrade', 'same-origin', 'origin',
+    'strict-origin', 'origin-when-cross-origin', 'strict-origin-when-cross-origin', 'unsafe-url'];
+  const LEGACY = { never: 'no-referrer', default: 'strict-origin-when-cross-origin',
+    always: 'unsafe-url', 'origin-when-crossorigin': 'origin-when-cross-origin' };
+  let docPolicy = '';
+  for (const m of document.querySelectorAll('meta[name]')) {
+    if (m.getAttribute('name').toLowerCase() !== 'referrer') continue;
+    const v = (m.getAttribute('content') || '').trim().toLowerCase();
+    const p = LEGACY[v] || v;
+    if (POLICIES.includes(p)) docPolicy = p;
+  }
   // The `Referer` value for a request to `url` (Referrer Policy §8.3).
   function referrerFor(referrer, policy, url) {
     if (referrer === 'no-referrer') return null;
@@ -429,7 +445,7 @@
     const origin = native.origin(from) + '/';
     const same = native.origin(from) === native.origin(url);
     const downgrade = /^https:/i.test(from) && !/^https:/i.test(url);
-    switch (policy || 'strict-origin-when-cross-origin') {
+    switch (policy || docPolicy || 'strict-origin-when-cross-origin') {
       case 'no-referrer': return null;
       case 'no-referrer-when-downgrade': return downgrade ? null : full;
       case 'origin': return origin;
