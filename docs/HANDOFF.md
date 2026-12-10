@@ -2,14 +2,14 @@
 
 이 문서는 이 저장소 작업을 이어받는 에이전트를 위한 것입니다. 맨 위부터 읽으면
 "지금 어디까지 했고, 다음에 무엇을 어떻게 하며, 무엇을 지켜야 하는지"를 알 수
-있게 정리했습니다. 최근 완료된 에픽의 계획과 통합 기록은 `docs/ROADMAP-epic97.md`(WPT 기준선은 `docs/WPT.md`)에
+있게 정리했습니다. 최근 완료된 에픽의 계획과 통합 기록은 `docs/ROADMAP-epic107.md`(WPT 기준선은 `docs/WPT.md`)에
 있습니다.
 
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 커밋: 이 문서를 갱신한 `E97-M7: integration — …` 커밋.
-- **Epic 1–97 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 커밋: 이 문서를 갱신한 `E107-M7: integration — …` 커밋. (`E98-M1` 계획 커밋은 그 앞에 이미 들어가 있습니다.)
+- **Epic 1–97, 107 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -39,8 +39,11 @@
   - Epic 97: WPT 실행기(`starfish wpt run|report`, testharness·reftest·crashtest, `--port-offset`), C++ 목록 315개
     (`tests/wpt/lists/`), 기준선(`docs/WPT.md`, `tests/wpt/baseline/`: 전체 42.4 %, testharness 14.0 %, reftest 45.7 %),
     GitHub CI(`ci.yml`)·WPT 야간(`wpt-nightly.yml`), 골든 `tests/golden/demo.png`, `docs/PARITY.md`(C++ Spec.md 대비 199행)
-- 다음 작업: **Epic 107 — core web-compat gaps**(새 에픽, `PARITY.md`의 E107 행: 엔진 panic 13건, XML/XHTML 파싱, DOM 인터페이스·
-  이벤트 생성자, CSSOM·색 직렬화, CSS 단위, `@import`, 빠진 속성, 미디어 기능), 그다음 98 → 102 → 100 → 99 → 101.
+  - Epic 107: 엔진 panic 13건 0건으로, flex `order`, XML/XHTML 파서(`html/src/xml.rs`), DOM 인터페이스 객체·이벤트 생성자·
+    `DOMException`·스펙 이벤트 디스패치, CSS 단위(`pt`/`cm`/`ch`…)·`@import`·속성·미디어 기능, CSS Color 4·CSSOM 직렬화,
+    `<br>` 줄바꿈(원래 없었음), `el.style` 값 검증. WPT 전체 48.2 %(E97 42.4 %), panic 0
+- 다음 작업: **Epic 98**(인코딩·바이너리·Fetch, 이슈 #4). M1(계획 `docs/ROADMAP-epic98.md`, `BlobData`/`Blob`, `decode_*` 진입점,
+  `encoding_rs`)은 커밋됨 → M2–M5를 병렬로. 그다음 102 → 100 → 99 → 101.
   C++ 참고 저장소(`bfb7295`)와 고정 커밋 WPT는 `~/workspace/work_lwe/work1/starfish`(`third_party/wpt`)에 있습니다(읽기 전용).
 
 ## 1. 프로젝트와 빌드
@@ -167,7 +170,20 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
   `bench`를 gdb 아래에서 실행하고 `handle SIGUSR1 stop print nopass`, 밖에서 주기적으로 `SIGUSR1`을 보내
   멈출 때마다 `bt`. 스크립트: scratchpad `e91/pmp.sh <바이너리> <페이지> <샘플 수> <워밍업 초>`.
 
-## 4. Epic 97 완료 요약
+## 4. Epic 107 완료 요약
+
+상세 내용은 `docs/ROADMAP-epic107.md`("Results (M7)")와 `docs/WPT.md`("Epic 107: what moved")에 있습니다.
+
+- **새 모듈/진입점:** `html/src/xml.rs`(`parse_xml`; `Page::load*`가 확장자 `.xht`/`.xhtml`/`.xml`에 사용),
+  `js/src/dom/{interfaces.js,interfaces.rs,members.rs}`(인터페이스 객체), `Stylesheet::imports` + paint `push_with_imports`,
+  `ComputedStyle::order`, `starfish_style::declaration_valid`(값 검증 프로브).
+- **동작 변화:** `new Event()`는 기본으로 bubble 안 함, 조상 노드 `append`는 `HierarchyRequestError`, `el.style.color`는
+  `rgb(…)`로 읽힘, 잘못된 `el.style` 값은 무시, `<br>`이 줄을 바꿈, `pt` 단위 적용으로 HN 사본이 짧아짐.
+- **알려진 한계:** WPT.md의 "passed before and fails now" 목록(가짜 통과가 드러난 것 + 미분류 reftest 28건),
+  cascade가 일부 잘못된 값을 받아들임, `innerText`는 레이아웃 무관, `click()` 기본 동작 없음, `execution-timing/112`
+  (async 스크립트가 DOMContentLoaded 전에 실행).
+
+## 4‴. Epic 97 완료 요약 (이전)
 
 상세 내용은 `docs/ROADMAP-epic97.md`("Results (M7)")와 `docs/WPT.md`에 있습니다. 커밋: `bc76419`(M1), `2114e1b`(M5 CI),
 `0b3fc60`(M6 PARITY), `209a697`(serve 런처·`--port-offset`), `2c25807`(M4), `60ba27d`(M3), `52108c5`(M2), `606a2fb`·`ea76d1f`

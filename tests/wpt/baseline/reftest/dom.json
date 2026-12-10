@@ -1,1 +1,1 @@
-[{"kind":"reftest","ms":0,"outcome":"fail","subtests":[],"url":"http://web-platform.test:8000/dom/nodes/remove-from-shadow-host-and-adopt-into-iframe.html"},{"kind":"reftest","ms":0,"outcome":"fail","subtests":[],"url":"http://web-platform.test:8000/dom/slot-recalc.html"}]
+[{"kind":"reftest","ms":0,"outcome":"fail","subtests":[],"url":"http://web-platform.test:8000/dom/nodes/remove-from-shadow-host-and-adopt-into-iframe.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/dom/slot-recalc.html"}]

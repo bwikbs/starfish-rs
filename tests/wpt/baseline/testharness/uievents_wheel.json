@@ -1,1 +1,1 @@
-[{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"WheelEvent#initWheelEvent","pass":false},{"message":null,"name":"WheelEvent#initWebKitWheelEvent","pass":false}],"url":"http://web-platform.test:8000/uievents/historical.html"}]
+[{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"WheelEvent#initWheelEvent","pass":true},{"message":null,"name":"WheelEvent#initWebKitWheelEvent","pass":true}],"url":"http://web-platform.test:8000/uievents/historical.html"}]

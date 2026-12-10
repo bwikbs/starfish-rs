@@ -132,8 +132,8 @@ fn is_color_prop(p: &str) -> bool {
 
 /// E107-M6: the value a declaration keeps, as CSSOM serialises it, or `None`
 /// if the value is invalid for the property (the declaration is dropped).
-/// shortcut: only colours and `opacity` are validated; other properties keep
-/// any parseable text, upgrade with a per-property grammar.
+/// Colours and `opacity` are validated here, other properties by
+/// `starfish_style::declaration_valid` (E107-M7).
 fn normalize_value(prop: &str, raw: &str) -> Option<String> {
     let lower = raw.to_ascii_lowercase();
     if matches!(
@@ -152,6 +152,11 @@ fn normalize_value(prop: &str, raw: &str) -> Option<String> {
         let num = |s: &str| s.parse::<f32>().is_ok();
         let ok = num(raw) || raw.strip_suffix('%').is_some_and(num) || lower.starts_with("calc(");
         return ok.then(|| raw.to_string());
+    }
+    // E107-M7: other properties are checked by the style crate's probe; an
+    // undecidable one is kept.
+    if starfish_style::declaration_valid(prop, raw) == Some(false) {
+        return None;
     }
     Some(raw.to_string())
 }

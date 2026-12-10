@@ -262,6 +262,92 @@ pub(crate) fn declaration_supported(decl: &Declaration, vp: Viewport) -> bool {
     probe != before
 }
 
+/// E107-M7: whether `name: value` is a valid declaration, for `el.style` and
+/// `CSS.supports`. `None` when the engine can't tell: an unknown name, a
+/// shorthand or list longhand outside the `copy_property` table whose value
+/// changes nothing, or a `var()` value.
+///
+/// A probe applies the declaration onto the initial style and onto a
+/// perturbed one (`PERTURBED`, every listed longhand non-initial): a valid
+/// value changes at least one of them; an ignored (invalid) one neither.
+// shortcut: a value the cascade ignores because the engine doesn't support
+// it (not because it is invalid) reads as invalid; and longhands missing
+// from `PERTURBED` stay lenient (`None`) — extend the list when a test needs it.
+pub fn declaration_valid(name: &str, value: &str) -> Option<bool> {
+    let sheet = starfish_css::parse_stylesheet(&format!("*{{{name}:{value}}}"));
+    let Some(decl) = sheet.rules.into_iter().flat_map(|r| r.declarations).next() else {
+        return Some(false); // the declaration itself doesn't parse
+    };
+    if decl.name.starts_with("--") || css_wide_keyword(&decl).is_some() {
+        return Some(true);
+    }
+    if has_var(&decl.value.components) {
+        return None;
+    }
+    let initial = ComputedStyle::initial();
+    let perturbed = perturbed_style();
+    let changes = |base: &ComputedStyle| {
+        let mut probe = base.clone();
+        let no_counter_styles = HashMap::new();
+        let ctx = EmContext {
+            parent_font_size: 16.0,
+            root_font_size: 16.0,
+            viewport: Viewport::from_width(800.0),
+            counter_styles: &no_counter_styles,
+        };
+        apply_declaration(&mut probe, &decl, ctx, &HashMap::new());
+        probe != *base
+    };
+    if changes(&initial) || changes(&perturbed) {
+        return Some(true);
+    }
+    // Only a longhand that `PERTURBED` moves off its initial value can be
+    // judged invalid: a valid value would have changed one of the probes.
+    let mut moved = initial.clone();
+    let judged = copy_property(&mut moved, &perturbed, &decl.name) && moved != initial;
+    judged.then_some(false)
+}
+
+/// E107-M7: non-initial values for the longhands `declaration_valid` judges.
+const PERTURBED: &str = "display:block;position:absolute;float:left;clear:both;\
+    visibility:hidden;overflow-x:hidden;overflow-y:hidden;z-index:7;opacity:.5;\
+    width:7px;height:7px;min-width:7px;min-height:7px;max-width:7px;max-height:7px;\
+    margin-top:7px;margin-right:7px;margin-bottom:7px;margin-left:7px;\
+    padding-top:7px;padding-right:7px;padding-bottom:7px;padding-left:7px;\
+    top:7px;right:7px;bottom:7px;left:7px;box-sizing:border-box;\
+    border-top-width:7px;border-right-width:7px;border-bottom-width:7px;border-left-width:7px;\
+    border-top-style:solid;border-right-style:solid;border-bottom-style:solid;border-left-style:solid;\
+    line-height:7px;letter-spacing:7px;word-spacing:7px;white-space:pre;text-align:right;\
+    text-indent:7px;vertical-align:top;font-size:7px;font-weight:700;font-style:italic;\
+    text-transform:uppercase;text-shadow:1px 1px red;box-shadow:1px 1px red;\
+    transform:rotate(7deg);transform-origin:7px 7px;flex-grow:7;flex-shrink:7;flex-basis:7px;\
+    flex-direction:column;flex-wrap:wrap;order:7;row-gap:7px;column-gap:7px;\
+    justify-content:center;align-items:center;align-self:center;align-content:center;\
+    color:red;background-color:red;cursor:pointer;user-select:none;\
+    text-overflow:ellipsis;word-break:break-all;overflow-wrap:anywhere;tab-size:7;\
+    aspect-ratio:7;object-fit:cover;isolation:isolate;mix-blend-mode:multiply";
+
+fn perturbed_style() -> ComputedStyle {
+    thread_local! {
+        static P: ComputedStyle = {
+            let mut s = ComputedStyle::initial();
+            let sheet = starfish_css::parse_stylesheet(&format!("*{{{PERTURBED}}}"));
+            let no_counter_styles = HashMap::new();
+            for d in sheet.rules.iter().flat_map(|r| &r.declarations) {
+                let ctx = EmContext {
+                    parent_font_size: 16.0,
+                    root_font_size: 16.0,
+                    viewport: Viewport::from_width(800.0),
+                    counter_styles: &no_counter_styles,
+                };
+                apply_declaration(&mut s, d, ctx, &HashMap::new());
+            }
+            s
+        };
+    }
+    P.with(|p| p.clone())
+}
+
 /// Apply one declaration onto `style`. Returns `true` if it explicitly set the
 /// border color (so the cascade can keep currentColor otherwise). Unknown
 /// properties / unparseable values are ignored (lenient, never panics).
@@ -9088,5 +9174,39 @@ mod e107_tests {
         assert_eq!(s.max_width, Length::Auto);
         let s = apply_all(&[("max-block-size", "10px"), ("max-block-size", "auto")]);
         assert_eq!(s.max_height, Length::Px(10.0), "auto is invalid on max-*");
+    }
+}
+
+#[cfg(test)]
+mod e107_m7_tests {
+    use super::declaration_valid;
+
+    #[test]
+    fn declaration_validity_probe() {
+        // Valid, including values equal to the initial value.
+        for (p, v) in [
+            ("max-height", "none"),
+            ("max-height", "10px"),
+            ("z-index", "auto"),
+            ("float", "none"),
+            ("order", "0"),
+            ("line-height", "normal"),
+            ("margin-top", "0"),
+        ] {
+            assert_eq!(declaration_valid(p, v), Some(true), "{p}: {v}");
+        }
+        // Invalid for a judged longhand.
+        for (p, v) in [
+            ("max-height", "auto"),
+            ("z-index", "1.5"),
+            ("float", "middle"),
+            ("order", "1px"),
+            ("line-height", "red"),
+        ] {
+            assert_eq!(declaration_valid(p, v), Some(false), "{p}: {v}");
+        }
+        assert_eq!(declaration_valid("--x", "anything"), Some(true));
+        assert_eq!(declaration_valid("width", "var(--w)"), None);
+        assert_eq!(declaration_valid("no-such-property", "1"), None);
     }
 }

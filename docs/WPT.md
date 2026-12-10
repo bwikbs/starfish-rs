@@ -25,7 +25,69 @@ cargo build --release
 - All lists: a loop over `tests/wpt/lists/*/*.res` (as `.github/workflows/wpt-nightly.yml`
   does); ≈ 1 h with `--jobs 6` on the development PC.
 
-## Baseline — 2026-12-10, after Epic 97 (`ea76d1f`, release, `--jobs 6 --timeout 30`)
+## Baseline — 2026-12-10, after Epic 107 (release, `--jobs 6 --timeout 30`)
+
+| Kind | Tests passing | Rate | Subtests passing | After Epic 97 |
+|------|---------------|------|------------------|---------------|
+| testharness | 798 / 3,879 | 20.6 % | 6,820 / 15,700 | 543 (14.0 %), 3,675 / 14,080 |
+| reftest | 4,668 / 8,951 | 52.2 % | – | 4,095 (45.7 %) |
+| crashtest | 1,417 / 1,436 | 98.7 % | – | 1,416 (98.6 %) |
+| **all** | **6,883 / 14,266** | **48.2 %** | | 6,054 (42.4 %) |
+
+Outcomes: testharness 2,313 fail, 555 timeout, 213 error; reftest 4,257
+fail, 25 error, 1 timeout; crashtest 19 error (all `https`). **No engine
+panics.** More subtests run than after Epic 97 because pages that used to
+throw early (missing interface objects, `DOMException`, `CustomEvent`) now
+run to the end.
+
+Largest testharness gaps now (failing subtests): `html_basic` (1,681),
+`2dcontext` (751), `websocket` (642), `fetch_basic` (463), `css_css-logical`
+(338), `xhr_basic` (324), `css_css-values` (324), `dom_basic` (310),
+`css_css-align` (241), `css_css-backgrounds` (221).
+
+### Epic 107: what moved, and what passed before and fails now
+
+950 tests went from failing to passing and 138 the other way (before the
+`el.style` validity fix of E107-M7; after it, 122). The ones that fail now
+were almost all passing by accident:
+
+- **CSS2 / css-text `.xht` reftests (≈ 67)**: as HTML, a `<style>` wrapped in
+  `<![CDATA[`, a `&gt;` in a selector, or `<html>` attributes were lost in
+  the test *and* its reference alike; the XML parser (E107-M3) keeps them,
+  which exposes real layout gaps (abspos static position, `inline-table`
+  shrink-to-fit, root-element abspos and canvas background, `line-break`).
+- **Pages with `<br>` (≈ 28)**: `<br>` never broke a line before E107-M7, so
+  a test and a reference that both relied on it matched; now one side
+  differs where layout is still wrong.
+- **CSS `*-invalid.html` parsing tests (126 subtests)**: before E107-M6, `el.style['max-height'] = …`
+  was a plain expando, so every "should not set the property value"
+  subtest passed. `el.style` now stores values, validated by
+  `starfish_style::declaration_valid`; the cascade still accepts some invalid
+  values (negative `max-height` / `line-height` / `border-width`,
+  `text-shadow` with four lengths, `transform-origin: right left`, extra
+  `overflow` / `gap` values, `max(1%, 0)` in a length, `box-shadow` with two
+  `inset`s, gradient `at` positions).
+- **Other reftests (28)**, not triaged: `css-text/hyphens-span-001/002`,
+  `text-autospace-*` (3), `white-space-applies-to-text-001`,
+  `white-space-pre-wrap-justify-002`, `text-wrap-balance-align-001`,
+  `css-ui/transparent-accent-color-001/002`, `text-overflow-ellipsis-indent-001`,
+  `css-align/abspos/{align,justify}-self-stretch-auto-margins-aspect-ratio`,
+  `css-position/position-{absolute,fixed}-root-element-flex`,
+  `css-logical/logical-values-float-clear-reftest`, `css-images/gradient-eval-001`,
+  `css-masking/clip-path-ellipse-006`, `css-pseudo/first-letter-opacity-float-001`,
+  `marker-variable`, `css-overflow/*-scroll-into-view` (2),
+  `cssom-view/scrollingElement-quirks-dynamic-001`,
+  `css-values/viewport-units-scrollbars-dynamic-001`,
+  `css-contain/content-visibility-with-top-layer-003`,
+  `css-tables/col-change-span-bg-invalidation-001`,
+  `css-position/overlay-transition-backdrop-entry`,
+  `CSS2/normal-flow/block-in-inline-first-line-002`,
+  `html/canvas` `2d.composite.full.mode.alpha`, `text/direction-rtl`.
+- **testharness**: `html/semantics/.../execution-timing/112.html` (the window
+  now gets `DOMContentLoaded`, which shows that async scripts run before it);
+  `css-syntax/unclosed-url-at-eof` (2 subtests).
+
+### First baseline — after Epic 97 (`ea76d1f`, release, `--jobs 6 --timeout 30`)
 
 | Kind | Tests passing | Rate | Subtests passing |
 |------|---------------|------|------------------|
@@ -58,7 +120,7 @@ What the numbers mostly are:
   `2dcontext` (626), `fetch_basic` (463), `css_css-values` (433),
   `css_css-logical` (354), `xhr_basic` (327), `css_css-align` (242).
 
-## Order of the next epics (E97-M7 decision)
+## Order of the next epics (E97-M7 decision; Epic 107 done)
 
 Rule (plan): lowest pass rate × highest real-site impact first.
 
@@ -81,76 +143,76 @@ Rule (plan): lowest pass rate × highest real-site impact first.
 Epics 103–106 (performance, memory, embedding, storage) keep their plan
 order after these; they do not depend on the order above.
 
-## Per list
+## Per list (after Epic 107)
 
 | Area | Kind | Pass | Rate | Subtests |
 |---|---|---|---|---|
-| 2dcontext | testharness | 36/634 | 5.7% | 60/686 |
+| 2dcontext | testharness | 36/634 | 5.7% | 61/812 |
 | cookies | testharness | 1/4 | 25.0% | 2/3 |
 | cors | testharness | 1/13 | 7.7% | 17/226 |
-| csp | testharness | 25/76 | 32.9% | 27/95 |
+| csp | testharness | 29/76 | 38.2% | 34/96 |
 | css_compositing | testharness | 1/3 | 33.3% | 3/35 |
-| css_css-align | testharness | 6/21 | 28.6% | 26/268 |
+| css_css-align | testharness | 5/21 | 23.8% | 27/268 |
 | css_css-animations | testharness | 8/19 | 42.1% | 33/63 |
-| css_css-backgrounds | testharness | 11/36 | 30.6% | 72/306 |
+| css_css-backgrounds | testharness | 9/36 | 25.0% | 85/306 |
 | css_css-backgrounds-3_dev_basic | testharness | 0/3 | 0.0% | 2/17 |
-| css_css-box | testharness | 11/29 | 37.9% | 74/223 |
-| css_css-cascade | testharness | 1/9 | 11.1% | 8/27 |
+| css_css-box | testharness | 16/29 | 55.2% | 127/223 |
+| css_css-cascade | testharness | 3/9 | 33.3% | 14/27 |
 | css_css-color-3_dev_basic | testharness | 0/1 | 0.0% | 0/1 |
-| css_css-color-4_dev_basic | testharness | 2/24 | 8.3% | 22/872 |
+| css_css-color-4_dev_basic | testharness | 19/24 | 79.2% | 868/874 |
 | css_css-color-adjust_dev_basic | testharness | 1/1 | 100.0% | 16/16 |
-| css_css-display | testharness | 5/13 | 38.5% | 10/22 |
-| css_css-flexbox | testharness | 27/88 | 30.7% | 91/225 |
-| css_css-flexbox-1_dev_basic | testharness | 2/71 | 2.8% | 2/71 |
+| css_css-display | testharness | 8/13 | 61.5% | 16/25 |
+| css_css-flexbox | testharness | 35/88 | 39.8% | 110/229 |
+| css_css-flexbox-1_dev_basic | testharness | 5/71 | 7.0% | 5/71 |
 | css_css-font-loading | testharness | 0/2 | 0.0% | 0/2 |
-| css_css-fonts | testharness | 2/10 | 20.0% | 18/45 |
+| css_css-fonts | testharness | 4/10 | 40.0% | 36/45 |
 | css_css-grid | testharness | 5/53 | 9.4% | 37/105 |
-| css_css-images | testharness | 1/3 | 33.3% | 9/45 |
-| css_css-inline | testharness | 2/3 | 66.7% | 9/17 |
-| css_css-lists | testharness | 4/12 | 33.3% | 5/19 |
-| css_css-logical | testharness | 14/51 | 27.5% | 123/477 |
-| css_css-masking | testharness | 4/11 | 36.4% | 69/108 |
-| css_css-nesting | testharness | 2/6 | 33.3% | 2/8 |
-| css_css-overflow | testharness | 7/24 | 29.2% | 28/66 |
-| css_css-position | testharness | 19/60 | 31.7% | 45/169 |
-| css_css-pseudo | testharness | 1/2 | 50.0% | 1/2 |
-| css_css-sizing | testharness | 8/30 | 26.7% | 50/111 |
-| css_css-syntax | testharness | 4/11 | 36.4% | 41/57 |
-| css_css-tables | testharness | 15/32 | 46.9% | 30/68 |
-| css_css-text | testharness | 39/122 | 32.0% | 227/356 |
-| css_css-text-decor | testharness | 3/6 | 50.0% | 13/33 |
-| css_css-transforms | testharness | 2/15 | 13.3% | 12/72 |
+| css_css-images | testharness | 0/3 | 0.0% | 14/45 |
+| css_css-inline | testharness | 2/3 | 66.7% | 14/17 |
+| css_css-lists | testharness | 4/12 | 33.3% | 6/19 |
+| css_css-logical | testharness | 14/51 | 27.5% | 139/477 |
+| css_css-masking | testharness | 5/11 | 45.5% | 83/122 |
+| css_css-nesting | testharness | 5/6 | 83.3% | 7/8 |
+| css_css-overflow | testharness | 8/24 | 33.3% | 31/66 |
+| css_css-position | testharness | 23/60 | 38.3% | 63/169 |
+| css_css-pseudo | testharness | 2/2 | 100.0% | 2/2 |
+| css_css-sizing | testharness | 11/30 | 36.7% | 58/114 |
+| css_css-syntax | testharness | 3/11 | 27.3% | 39/57 |
+| css_css-tables | testharness | 16/32 | 50.0% | 31/98 |
+| css_css-text | testharness | 44/122 | 36.1% | 248/367 |
+| css_css-text-decor | testharness | 2/6 | 33.3% | 17/33 |
+| css_css-transforms | testharness | 1/15 | 6.7% | 7/72 |
 | css_css-transforms-1_dev_basic | testharness | 0/3 | 0.0% | 0/3 |
 | css_css-transitions | testharness | 4/21 | 19.0% | 12/86 |
-| css_css-ui | testharness | 10/32 | 31.2% | 31/97 |
-| css_css-values | testharness | 8/32 | 25.0% | 419/852 |
-| css_css-variables | testharness | 5/16 | 31.2% | 15/56 |
+| css_css-ui | testharness | 18/32 | 56.2% | 41/101 |
+| css_css-values | testharness | 11/32 | 34.4% | 528/852 |
+| css_css-variables | testharness | 6/16 | 37.5% | 27/56 |
 | css_css-variables-1_dev_basic | testharness | 2/4 | 50.0% | 5/14 |
 | css_css-will-change | testharness | 0/2 | 0.0% | 0/3 |
-| css_css-writing-modes | testharness | 1/6 | 16.7% | 2/15 |
-| css_css21_dev_basic | testharness | 17/37 | 45.9% | 17/45 |
-| css_cssom | testharness | 7/54 | 13.0% | 45/153 |
-| css_cssom-view | testharness | 9/41 | 22.0% | 204/266 |
-| css_cssom-view-1_dev_basic | testharness | 7/16 | 43.8% | 87/104 |
+| css_css-writing-modes | testharness | 2/6 | 33.3% | 9/15 |
+| css_css21_dev_basic | testharness | 20/37 | 54.1% | 20/49 |
+| css_cssom | testharness | 17/54 | 31.5% | 80/153 |
+| css_cssom-view | testharness | 11/41 | 26.8% | 206/296 |
+| css_cssom-view-1_dev_basic | testharness | 7/16 | 43.8% | 89/104 |
 | css_cssom_basic | testharness | 0/3 | 0.0% | 0/4 |
-| css_cssom_view | testharness | 1/2 | 50.0% | 4/4 |
+| css_cssom_view | testharness | 1/2 | 50.0% | 5/12 |
 | css_filter-effects | testharness | 0/1 | 0.0% | 0/1 |
-| css_selectors | testharness | 0/1 | 0.0% | 0/1 |
+| css_selectors | testharness | 1/1 | 100.0% | 1/1 |
 | css_selectors-3_dev_basic | testharness | 38/42 | 90.5% | 38/42 |
-| css_selectors-4_dev_basic | testharness | 14/27 | 51.9% | 61/90 |
-| css_shadow_basic | testharness | 1/22 | 4.5% | 1/25 |
-| custom-elements | testharness | 0/24 | 0.0% | 4/128 |
+| css_selectors-4_dev_basic | testharness | 21/27 | 77.8% | 85/107 |
+| css_shadow_basic | testharness | 14/22 | 63.6% | 15/29 |
+| custom-elements | testharness | 5/24 | 20.8% | 34/129 |
 | dom_abort | testharness | 0/5 | 0.0% | 5/19 |
-| dom_basic | testharness | 19/179 | 10.6% | 297/1335 |
-| dom_parsing_basic | testharness | 1/9 | 11.1% | 10/73 |
+| dom_basic | testharness | 77/179 | 43.0% | 1214/1524 |
+| dom_parsing_basic | testharness | 3/9 | 33.3% | 40/100 |
 | fetch_basic | testharness | 0/61 | 0.0% | 75/538 |
 | fileAPI | testharness | 0/6 | 0.0% | 0/11 |
 | frame-ancestors | testharness | 0/11 | 0.0% | 0/12 |
 | fullscreen | testharness | 0/5 | 0.0% | 0/8 |
 | geolocation | testharness | 0/1 | 0.0% | 0/4 |
 | html_allcollection | testharness | 0/2 | 0.0% | 1/43 |
-| html_basic | testharness | 91/568 | 16.0% | 320/1690 |
-| html_details | testharness | 0/8 | 0.0% | 5/74 |
+| html_basic | testharness | 172/568 | 30.3% | 1038/2719 |
+| html_details | testharness | 0/8 | 0.0% | 45/74 |
 | html_media_muted | testharness | 0/1 | 0.0% | 0/16 |
 | html_postmessage | testharness | 0/32 | 0.0% | 0/34 |
 | html_textfieldselection | testharness | 0/5 | 0.0% | 3/54 |
@@ -163,133 +225,133 @@ order after these; they do not depend on the order above.
 | mixed-content | testharness | 0/7 | 0.0% | – |
 | page_visibility_basic | testharness | 0/3 | 0.0% | 1/13 |
 | permissions | testharness | 0/1 | 0.0% | 0/1 |
-| referrer-policy | testharness | 2/17 | 11.8% | 31/143 |
-| selection | testharness | 0/51 | 0.0% | 0/52 |
-| shadow_dom_basic | testharness | 7/32 | 21.9% | 15/214 |
+| referrer-policy | testharness | 2/17 | 11.8% | 38/143 |
+| selection | testharness | 0/51 | 0.0% | 0/60 |
+| shadow_dom_basic | testharness | 8/32 | 25.0% | 50/216 |
 | streams | testharness | 0/13 | 0.0% | 0/39 |
 | svg_types | testharness | 0/6 | 0.0% | 0/6 |
-| touch_events | testharness | 0/1 | 0.0% | – |
-| uievents_wheel | testharness | 0/1 | 0.0% | 0/2 |
+| touch_events | testharness | 1/1 | 100.0% | 16/16 |
+| uievents_wheel | testharness | 1/1 | 100.0% | 2/2 |
 | url | testharness | 3/11 | 27.3% | 23/30 |
 | web-animations | testharness | 1/1 | 100.0% | 3/3 |
-| webaudio_analysernode | testharness | 0/11 | 0.0% | 14/40 |
-| webaudio_audiobuffer | testharness | 0/5 | 0.0% | 15/33 |
-| webaudio_audiobuffersourcenode | testharness | 0/25 | 0.0% | 43/98 |
-| webaudio_audiocontext | testharness | 0/17 | 0.0% | 19/71 |
+| webaudio_analysernode | testharness | 0/11 | 0.0% | 20/52 |
+| webaudio_audiobuffer | testharness | 0/5 | 0.0% | 17/46 |
+| webaudio_audiobuffersourcenode | testharness | 0/25 | 0.0% | 48/102 |
+| webaudio_audiocontext | testharness | 0/17 | 0.0% | 19/76 |
 | webaudio_audionode | testharness | 0/10 | 0.0% | 25/51 |
 | webaudio_audioparam | testharness | 0/46 | 0.0% | 124/259 |
 | webaudio_audioworklet | testharness | 0/37 | 0.0% | – |
 | webaudio_biquadfilternode | testharness | 0/16 | 0.0% | 71/106 |
 | webaudio_channelmerger | testharness | 0/6 | 0.0% | 6/20 |
 | webaudio_channelsplitter | testharness | 0/2 | 0.0% | 1/7 |
-| webaudio_constantsourcenode | testharness | 0/5 | 0.0% | 15/33 |
+| webaudio_constantsourcenode | testharness | 0/5 | 0.0% | 20/37 |
 | webaudio_convolvernode | testharness | 0/14 | 0.0% | 60/106 |
-| webaudio_delaynode | testharness | 0/11 | 0.0% | 42/64 |
+| webaudio_delaynode | testharness | 0/11 | 0.0% | 47/68 |
 | webaudio_destinationnode | testharness | 0/1 | 0.0% | 0/1 |
 | webaudio_dynamicscompressornode | testharness | 0/2 | 0.0% | 4/5 |
 | webaudio_gainnode | testharness | 0/4 | 0.0% | 4/9 |
-| webaudio_iirfilternode | testharness | 0/5 | 0.0% | 25/55 |
+| webaudio_iirfilternode | testharness | 0/5 | 0.0% | 32/70 |
 | webaudio_mediaelementaudiosourcenode | testharness | 0/3 | 0.0% | 0/1 |
 | webaudio_mediastream | testharness | 0/4 | 0.0% | 0/6 |
-| webaudio_offlineaudiocontext | testharness | 0/6 | 0.0% | 10/35 |
-| webaudio_oscillatornode | testharness | 0/4 | 0.0% | 21/40 |
-| webaudio_pannernode | testharness | 0/16 | 0.0% | 69/122 |
+| webaudio_offlineaudiocontext | testharness | 0/6 | 0.0% | 11/47 |
+| webaudio_oscillatornode | testharness | 0/4 | 0.0% | 26/44 |
+| webaudio_pannernode | testharness | 0/16 | 0.0% | 74/126 |
 | webaudio_periodicwave | testharness | 0/2 | 0.0% | – |
 | webaudio_processing_model | testharness | 0/3 | 0.0% | 0/3 |
 | webaudio_root | testharness | 0/1 | 0.0% | 3/7 |
 | webaudio_scriptprocessornode | testharness | 0/2 | 0.0% | 0/1 |
-| webaudio_stereopanner | testharness | 0/4 | 0.0% | 25/43 |
-| webaudio_waveshapernode | testharness | 0/7 | 0.0% | 12/36 |
+| webaudio_stereopanner | testharness | 0/4 | 0.0% | 30/47 |
+| webaudio_waveshapernode | testharness | 0/7 | 0.0% | 17/40 |
 | webcrypto | testharness | 0/93 | 0.0% | 27/39 |
 | webrtc | testharness | 1/1 | 100.0% | 1/1 |
-| websocket | testharness | 0/261 | 0.0% | 0/640 |
-| webstorage | testharness | 3/34 | 8.8% | 24/75 |
-| worker | testharness | 0/128 | 0.0% | 0/136 |
+| websocket | testharness | 0/261 | 0.0% | 0/642 |
+| webstorage | testharness | 4/34 | 11.8% | 30/75 |
+| worker | testharness | 0/128 | 0.0% | 2/136 |
 | x-frame-options | testharness | 0/5 | 0.0% | 0/147 |
-| xhr_basic | testharness | 20/141 | 14.2% | 89/416 |
+| xhr_basic | testharness | 20/141 | 14.2% | 92/416 |
 | FileAPI | reftest | 0/1 | 0.0% | – |
 | content-security-policy | reftest | 1/1 | 100.0% | – |
-| css_CSS2 | reftest | 1067/2936 | 36.3% | – |
+| css_CSS2 | reftest | 1344/2936 | 45.8% | – |
 | css_compositing | reftest | 10/21 | 47.6% | – |
-| css_css-align | reftest | 5/14 | 35.7% | – |
+| css_css-align | reftest | 4/14 | 28.6% | – |
 | css_css-anchor-position | reftest | 6/8 | 75.0% | – |
 | css_css-animations | reftest | 2/6 | 33.3% | – |
-| css_css-backgrounds | reftest | 111/321 | 34.6% | – |
+| css_css-backgrounds | reftest | 122/321 | 38.0% | – |
 | css_css-borders | reftest | 14/23 | 60.9% | – |
 | css_css-box | reftest | 0/2 | 0.0% | – |
-| css_css-break | reftest | 11/34 | 32.4% | – |
+| css_css-break | reftest | 12/34 | 35.3% | – |
 | css_css-cascade | reftest | 7/11 | 63.6% | – |
-| css_css-color | reftest | 54/139 | 38.8% | – |
+| css_css-color | reftest | 78/139 | 56.1% | – |
 | css_css-color-adjust | reftest | 1/13 | 7.7% | – |
-| css_css-conditional | reftest | 38/75 | 50.7% | – |
-| css_css-contain | reftest | 115/175 | 65.7% | – |
+| css_css-conditional | reftest | 36/75 | 48.0% | – |
+| css_css-contain | reftest | 131/175 | 74.9% | – |
 | css_css-content | reftest | 5/23 | 21.7% | – |
 | css_css-counter-styles | reftest | 10/34 | 29.4% | – |
-| css_css-display | reftest | 32/93 | 34.4% | – |
-| css_css-flexbox | reftest | 256/517 | 49.5% | – |
+| css_css-display | reftest | 69/93 | 74.2% | – |
+| css_css-flexbox | reftest | 274/517 | 53.0% | – |
 | css_css-font-loading | reftest | 2/2 | 100.0% | – |
 | css_css-fonts | reftest | 79/107 | 73.8% | – |
 | css_css-forms | reftest | 1/2 | 50.0% | – |
 | css_css-gaps | reftest | 9/16 | 56.2% | – |
-| css_css-grid | reftest | 118/222 | 53.2% | – |
+| css_css-grid | reftest | 123/222 | 55.4% | – |
 | css_css-highlight-api | reftest | 4/12 | 33.3% | – |
 | css_css-image-animation | reftest | 2/4 | 50.0% | – |
-| css_css-images | reftest | 71/99 | 71.7% | – |
+| css_css-images | reftest | 69/99 | 69.7% | – |
 | css_css-inline | reftest | 35/51 | 68.6% | – |
 | css_css-layout-api | reftest | 0/8 | 0.0% | – |
-| css_css-lists | reftest | 25/43 | 58.1% | – |
-| css_css-logical | reftest | 1/5 | 20.0% | – |
-| css_css-masking | reftest | 63/174 | 36.2% | – |
-| css_css-multicol | reftest | 51/79 | 64.6% | – |
+| css_css-lists | reftest | 26/43 | 60.5% | – |
+| css_css-logical | reftest | 0/5 | 0.0% | – |
+| css_css-masking | reftest | 62/174 | 35.6% | – |
+| css_css-multicol | reftest | 56/79 | 70.9% | – |
 | css_css-namespaces | reftest | 3/8 | 37.5% | – |
-| css_css-nesting | reftest | 2/7 | 28.6% | – |
-| css_css-overflow | reftest | 73/137 | 53.3% | – |
+| css_css-nesting | reftest | 3/7 | 42.9% | – |
+| css_css-overflow | reftest | 78/137 | 56.9% | – |
 | css_css-paint-api | reftest | 0/4 | 0.0% | – |
-| css_css-position | reftest | 25/108 | 23.1% | – |
+| css_css-position | reftest | 32/108 | 29.6% | – |
 | css_css-properties-values-api | reftest | 1/1 | 100.0% | – |
-| css_css-pseudo | reftest | 62/96 | 64.6% | – |
+| css_css-pseudo | reftest | 63/96 | 65.6% | – |
 | css_css-rhythm | reftest | 1/1 | 100.0% | – |
-| css_css-ruby | reftest | 19/37 | 51.4% | – |
+| css_css-ruby | reftest | 27/37 | 73.0% | – |
 | css_css-scroll-snap | reftest | 1/1 | 100.0% | – |
 | css_css-scrollbars | reftest | 9/12 | 75.0% | – |
-| css_css-shadow | reftest | 7/48 | 14.6% | – |
+| css_css-shadow | reftest | 23/48 | 47.9% | – |
 | css_css-shapes | reftest | 6/13 | 46.2% | – |
-| css_css-sizing | reftest | 33/288 | 11.5% | – |
+| css_css-sizing | reftest | 86/288 | 29.9% | – |
 | css_css-syntax | reftest | 1/1 | 100.0% | – |
-| css_css-tables | reftest | 24/82 | 29.3% | – |
-| css_css-text | reftest | 246/607 | 40.5% | – |
-| css_css-text-decor | reftest | 49/78 | 62.8% | – |
-| css_css-transforms | reftest | 181/362 | 50.0% | – |
+| css_css-tables | reftest | 39/82 | 47.6% | – |
+| css_css-text | reftest | 247/607 | 40.7% | – |
+| css_css-text-decor | reftest | 57/78 | 73.1% | – |
+| css_css-transforms | reftest | 189/362 | 52.2% | – |
 | css_css-transitions | reftest | 2/3 | 66.7% | – |
-| css_css-ui | reftest | 347/500 | 69.4% | – |
-| css_css-values | reftest | 33/69 | 47.8% | – |
+| css_css-ui | reftest | 346/500 | 69.2% | – |
+| css_css-values | reftest | 35/69 | 50.7% | – |
 | css_css-variables | reftest | 58/86 | 67.4% | – |
 | css_css-view-transitions | reftest | 3/5 | 60.0% | – |
 | css_css-viewport | reftest | 5/5 | 100.0% | – |
-| css_css-will-change | reftest | 6/12 | 50.0% | – |
-| css_css-writing-modes | reftest | 42/67 | 62.7% | – |
-| css_cssom | reftest | 1/8 | 12.5% | – |
+| css_css-will-change | reftest | 7/12 | 58.3% | – |
+| css_css-writing-modes | reftest | 39/67 | 58.2% | – |
+| css_cssom | reftest | 3/8 | 37.5% | – |
 | css_cssom-view | reftest | 2/9 | 22.2% | – |
-| css_filter-effects | reftest | 78/131 | 59.5% | – |
-| css_mediaqueries | reftest | 4/8 | 50.0% | – |
+| css_filter-effects | reftest | 81/131 | 61.8% | – |
+| css_mediaqueries | reftest | 7/8 | 87.5% | – |
 | css_motion | reftest | 1/3 | 33.3% | – |
-| css_selectors | reftest | 41/81 | 50.6% | – |
-| dom | reftest | 0/2 | 0.0% | – |
+| css_selectors | reftest | 58/81 | 71.6% | – |
+| dom | reftest | 1/2 | 50.0% | – |
 | encoding | reftest | 1/1 | 100.0% | – |
 | fetch | reftest | 7/7 | 100.0% | – |
 | focus | reftest | 1/2 | 50.0% | – |
-| html | reftest | 335/471 | 71.1% | – |
-| html_semantics_forms_the-input-element | reftest | 14/16 | 87.5% | – |
-| mathml | reftest | 85/99 | 85.9% | – |
+| html | reftest | 351/471 | 74.5% | – |
+| html_semantics_forms_the-input-element | reftest | 15/16 | 93.8% | – |
+| mathml | reftest | 91/99 | 91.9% | – |
 | resize-observer | reftest | 1/1 | 100.0% | – |
 | scroll-animations | reftest | 0/1 | 0.0% | – |
 | selection | reftest | 2/2 | 100.0% | – |
-| shadow-dom | reftest | 4/20 | 20.0% | – |
-| svg | reftest | 72/177 | 40.7% | – |
+| shadow-dom | reftest | 15/20 | 75.0% | – |
+| svg | reftest | 75/177 | 42.4% | – |
 | web-animations | reftest | 1/1 | 100.0% | – |
 | webvtt | reftest | 0/2 | 0.0% | – |
 | FileAPI | crashtest | 1/1 | 100.0% | – |
-| css_CSS2 | crashtest | 26/27 | 96.3% | – |
+| css_CSS2 | crashtest | 27/27 | 100.0% | – |
 | css_compositing | crashtest | 4/4 | 100.0% | – |
 | css_css-anchor-position | crashtest | 34/34 | 100.0% | – |
 | css_css-animations | crashtest | 17/17 | 100.0% | – |
@@ -374,7 +436,7 @@ order after these; they do not depend on the order above.
 | webaudio_oscillatornode | crashtest | 1/1 | 100.0% | – |
 | webgl | crashtest | 1/1 | 100.0% | – |
 | xml | crashtest | 7/7 | 100.0% | – |
-| **total** | testharness | 543/3879 | 14.0% | 3675/14080 |
-| **total** | reftest | 4095/8951 | 45.7% | – |
-| **total** | crashtest | 1416/1436 | 98.6% | – |
-| **total** | all | 6054/14266 | 42.4% | 3675/14080 |
+| **total** | testharness | 798/3879 | 20.6% | 6820/15700 |
+| **total** | reftest | 4668/8951 | 52.2% | – |
+| **total** | crashtest | 1417/1436 | 98.7% | – |
+| **total** | all | 6883/14266 | 48.2% | 6820/15700 |
