@@ -7,8 +7,10 @@
 //! turns what arrived into tasks. The loop (`lib.rs`, `run_external`) polls
 //! every registered source:
 //!
-//! - render / load (`run_to_quiescence`): after the timer drain, until no
-//!   source is live, or no task came for [`IDLE_MS`], or [`TOTAL_MS`] passed;
+//! - render / load (`run_to_quiescence`, `settle`): while a source is live,
+//!   timers run when due by real time (so a give-up timer doesn't beat the
+//!   socket), until no source is live, or no task came for [`IDLE_MS`], or
+//!   [`TOTAL_MS`] passed; then the rest of the timers in virtual time;
 //! - real time (`ScriptSession::advance`, once per window frame): one poll,
 //!   no waiting.
 //!

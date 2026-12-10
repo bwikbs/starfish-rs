@@ -194,6 +194,25 @@ pub(crate) fn set_realtime(ctx: &mut Context) {
     }
 }
 
+/// E102-M1: the virtual clock, or `None` in real-time mode (or without a
+/// document).
+pub(crate) fn load_clock(ctx: &Context) -> Option<u64> {
+    let hd = ctx.realm().host_defined();
+    let q = hd.get::<DomState>()?.timers.borrow();
+    q.deadline_ms.is_none().then_some(q.now_ms)
+}
+
+/// E102-M1: pace the load-time drain by real time while an external source
+/// is live — only timers (animation frames included) due by `limit` run;
+/// `None` drains to quiescence again.
+pub(crate) fn pace(ctx: &Context, limit: Option<u64>) {
+    if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
+        let mut q = state.timers.borrow_mut();
+        q.deadline_ms = limit;
+        q.raf_cutoff_id = if limit.is_some() { u64::MAX } else { 0 };
+    }
+}
+
 /// E79-M3: open an `advance(ms)` window — fresh budget, the clock limit moved
 /// `ms` ahead, and every pending animation-frame callback made due at the end
 /// of it (one call = one frame). `false` (nothing done) outside real-time mode.

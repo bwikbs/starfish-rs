@@ -414,7 +414,7 @@ impl ScriptSession {
         }
         let mut errors = Vec::new();
         drain_timers(ctx, &mut errors);
-        run_external(ctx, &mut errors, false); // E102-M1
+        run_external(ctx, &mut errors); // E102-M1
         dom::timer::end_advance(ctx);
         EventOutcome {
             default_prevented: false,
@@ -592,9 +592,14 @@ fn run_to_quiescence(
     run_microtasks(ctx, errors);
 
     // (d) bounded timer drain in virtual-time order; microtasks after each.
-    drain_timers(ctx, errors);
-    // (d2) E102-M1: tasks from external sources (sockets, workers).
-    run_external(ctx, errors, true);
+    //     E102-M1: with tasks from external sources (sockets, workers); while
+    //     one is live, timers run by real time instead.
+    if dom::timer::load_clock(ctx).is_some() {
+        settle(ctx, errors);
+    } else {
+        drain_timers(ctx, errors);
+        run_external(ctx, errors);
+    }
 
     // (e) E43-M1: one-shot ResizeObserver delivery, after layout has settled.
     dom::observer::deliver_resize(ctx);
@@ -617,31 +622,68 @@ fn drain_timers(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
     }
 }
 
-/// E102-M1: run the tasks external sources deliver ([`tasks`]); microtasks
-/// after each task, then the timers that became due. With `wait`, keep
-/// polling while a source is live, within [`tasks::IDLE_MS`] /
-/// [`tasks::TOTAL_MS`]; without it, poll until nothing is ready.
-fn run_external(ctx: &mut Context, errors: &mut Vec<ScriptError>, wait: bool) {
+/// E102-M1: run the tasks external sources deliver ([`tasks`]) until none
+/// is ready, without waiting; microtasks after each task, then the timers
+/// that became due. Real time: once per [`ScriptSession::advance`].
+/// Returns (whether a task ran, whether a source is still live).
+fn run_external(ctx: &mut Context, errors: &mut Vec<ScriptError>) -> (bool, bool) {
+    let mut ran = false;
+    loop {
+        let (ready, live) = tasks::poll_all(ctx);
+        if ready.is_empty() {
+            return (ran, live);
+        }
+        for task in ready {
+            task(ctx);
+            run_microtasks(ctx, errors);
+        }
+        drain_timers(ctx, errors);
+        ran = true;
+    }
+}
+
+/// E102-M1: the load-time drain with external sources. Without a live
+/// source, timers run in virtual-time order (as `drain_timers`). While one
+/// is live, timers run when they are due by real time, so a test's give-up
+/// timer doesn't beat the socket; that waiting ends when no source is live,
+/// no task came for [`tasks::IDLE_MS`], or after [`tasks::TOTAL_MS`] —
+/// then the rest drains in virtual time.
+fn settle(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
     use std::time::{Duration, Instant};
     let start = Instant::now();
     let mut last = start;
+    // `Some((when, clock))`: pacing since `when`, the virtual clock then.
+    let mut paced: Option<(Instant, u64)> = None;
+    let mut gave_up = false;
     loop {
-        let (ready, live) = tasks::poll_all(ctx);
-        if !ready.is_empty() {
-            for task in ready {
-                task(ctx);
-                run_microtasks(ctx, errors);
-            }
-            drain_timers(ctx, errors);
+        let (ran, live) = run_external(ctx, errors);
+        if ran {
             last = Instant::now();
-            continue;
         }
         let idle = last.elapsed() >= Duration::from_millis(tasks::IDLE_MS);
         let over = start.elapsed() >= Duration::from_millis(tasks::TOTAL_MS);
-        if !wait || !live || idle || over {
-            return;
+        gave_up |= idle || over;
+        if live && !gave_up {
+            let (since, clock) = *paced
+                .get_or_insert_with(|| (Instant::now(), dom::timer::load_clock(ctx).unwrap_or(0)));
+            dom::timer::pace(ctx, Some(clock + since.elapsed().as_millis() as u64));
+            drain_timers(ctx, errors);
+            std::thread::sleep(Duration::from_millis(2));
+            continue;
         }
-        std::thread::sleep(Duration::from_millis(2));
+        if paced.take().is_some() {
+            dom::timer::pace(ctx, None);
+        }
+        // One virtual-time timer, then look at the sources again.
+        let Some(step) = dom::timer::next_due_timer(ctx) else {
+            return;
+        };
+        let args = step
+            .timestamp
+            .map(|ts| vec![JsValue::from(ts)])
+            .unwrap_or_default();
+        let _ = step.callback.call(&JsValue::undefined(), &args, ctx);
+        run_microtasks(ctx, errors);
     }
 }
 
@@ -5533,11 +5575,39 @@ mod e102_tests {
             }
         });
         let mut errors = Vec::new();
-        run_external(&mut ctx, &mut errors, true);
+        settle(&mut ctx, &mut errors);
         assert_eq!(log(&mut ctx), "a,micro,b,micro");
         assert!(errors.is_empty());
         // The source hung up, so it was dropped: nothing is live any more.
         assert!(!tasks::poll_all(&ctx).1);
+    }
+
+    /// While a source is live, a later timer (a test's give-up timer) waits
+    /// for real time instead of firing before the source's events.
+    #[test]
+    fn timers_wait_for_real_time_while_a_source_is_live() {
+        let shared = Rc::new(RefCell::new(starfish_html::parse("<p>")));
+        let base = Url::parse("file:///x/index.html").unwrap();
+        let mut ctx = Context::default();
+        let loader = starfish_net::LocalLoader;
+        globals::install(&mut ctx, &shared, &base, &loader, Rc::default(), 800.0);
+        let src = "var log = []; setTimeout(() => log.push('give-up'), 5000);\
+                   setTimeout(() => log.push('early'), 0);";
+        ctx.eval(Source::from_bytes(src)).unwrap();
+        let (tx, rx) = mpsc::channel();
+        tasks::register(&mut ctx, Box::new(Chan(rx, true)));
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(50));
+            tx.send("a".to_string()).unwrap();
+        });
+        let t = std::time::Instant::now();
+        settle(&mut ctx, &mut Vec::new());
+        assert_eq!(log(&mut ctx), "early,a,micro,give-up");
+        // The source hung up after its message: the give-up timer then ran
+        // in virtual time, without waiting 5 s.
+        assert!(t.elapsed() < Duration::from_millis(1_000));
+        // Clear the loader pointer before `loader` goes out of scope.
+        drop(ctx);
     }
 
     #[test]
@@ -5547,10 +5617,10 @@ mod e102_tests {
         let (tx, rx) = mpsc::channel::<String>();
         tasks::register(&mut ctx, Box::new(Chan(rx, true)));
         let t = std::time::Instant::now();
-        run_external(&mut ctx, &mut Vec::new(), false);
+        run_external(&mut ctx, &mut Vec::new());
         assert!(t.elapsed() < Duration::from_millis(500));
         tx.send("x".into()).unwrap();
-        run_external(&mut ctx, &mut Vec::new(), false);
+        run_external(&mut ctx, &mut Vec::new());
         assert_eq!(log(&mut ctx), "x,micro");
     }
 }
