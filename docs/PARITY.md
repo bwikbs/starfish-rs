@@ -38,7 +38,7 @@ Legend:
   ports).
 - **WPT lists**: a `crash:` list belongs to the row that cites the `th:` or
   `ref:` list of the same name; rows name `crash:` only when there is none.
-- **Pass**: tests passing / run per cited list, from the E98-M6 baseline
+- **Pass**: tests passing / run per cited list, from the E98-M6 baseline (testharness lists: the E102-M6 baseline)
   (`docs/WPT.md`); `—` when the row cites no list.
 
 Probe caveats: `css.html` asks "does the declaration parse *and* change the
@@ -57,17 +57,17 @@ objects are plain objects with no global constructor.
 | B2 | Canvas (`STARFISH_ENABLE_CANVAS`) | yes | partial | E100 | th:2dcontext | th 36/634 | see D8 |
 | B3 | Multimedia `<video>`/`<audio>`/`<track>` (`MULTIMEDIA`, ffmpeg, ESPP, tcore) | yes | partial | — | th:html_media_muted | th 0/1 | non-goal (real playback/MSE); rs draws poster/placeholder only (`layout/src/boxtree.rs` Media box) |
 | B4 | WebGL (`WEBGL=1`) | flag | none | — | crash:webgl | crash 1/1 | non-goal; `member d.createElement('canvas').getContext('webgl') null` |
-| B5 | Workers (`WORKER`, `SHARED_WORKER`, `SERVICE_WORKER`) | flag | none | E102 (dedicated); — (shared/service) | th:worker, th:serviceworker | th 0/128, th 0/0 | `global Worker undefined`, `global SharedWorker undefined` |
+| B5 | Workers (`WORKER`, `SHARED_WORKER`, `SERVICE_WORKER`) | flag | partial | — (shared/service) | th:worker, th:serviceworker | th 83/128, th 0/0 | `global Worker function` (dedicated, `js/src/worker/`, E102-M4); `global SharedWorker undefined` |
 | B6 | IndexedDB (`IDB=1`) | flag | none | E106 | th:indexeddb | th 0/3 | `global indexedDB undefined` |
 | B7 | WebRTC / WebAudio / AudioWorklet | flag / yes / flag | none | — | th:webrtc, th:webaudio_* | th 1/1 | non-goal; `global RTCPeerConnection undefined`, `global AudioContext undefined` |
-| B8 | WebSocket (`STARFISH_ENABLE_WEBSOCKET`) | yes | none | E102 | th:websocket | th 0/261 | `global WebSocket undefined` (WS1) |
+| B8 | WebSocket (`STARFISH_ENABLE_WEBSOCKET`) | yes | done | — | th:websocket | th 197/261 | always built (no feature flag); `global WebSocket function` (WS1) |
 | B9 | Web Speech TTS (`STARFISH_ENABLE_TTS`) | yes | none | later | — | — | `global speechSynthesis undefined` (T1) |
 | B10 | A11y touch exploration, legacy touch APIs | yes / flag | none | later | th:touch_events | th 1/1 | `global TouchEvent undefined`; no touch input path in `cli/src/window.rs` |
 | B11 | CSS transitions & animations (`STARFISH_ENABLE_ANIMATION`) | yes | partial | E100 | th:css_css-animations, th:css_css-transitions | th 8/19, th 4/21 | see C36–C37; Web Animations entry points none (D20) |
 | B12 | CSS `-webkit-` aliases | yes | partial | later | — | — | see C50 |
 | B13 | Obsolete spec (`STARFISH_ENABLE_OBSOLETE_SPEC`) | yes | none | later | — | — | `member window.event undefined` (O1) |
 | B14 | WebAssembly (`ENABLE_WASM`) | flag | none | — | — | — | non-goal; `global WebAssembly undefined` |
-| B15 | WebCrypto (`WEBCRYPTO=1`) | flag | none | E106 | th:webcrypto | th 0/93 | `global crypto.subtle undefined` |
+| B15 | WebCrypto (`WEBCRYPTO=1`) | flag | none | E106 | th:webcrypto | th 2/93 | `global crypto.subtle undefined` |
 | B16 | `Intl` (`RUNTIME_ICU`) | yes | none | E106 | — | — | `global Intl undefined`; `member newDate(0).toLocaleDateString('ko-KR') throws` |
 | B17 | Web Device API `window.tizen` | flag | none | — | — | — | non-goal (Tizen port); `global tizen undefined` |
 | B18 | Headless paint / accurate headless layout | yes | done | — | — | — | `starfish render` is headless and lays out with real fonts (`cli/src/main.rs`) |
@@ -86,19 +86,19 @@ because elements are generic objects (`global HTMLDivElement undefined`).
 
 | # | Area | C++ | rs | Epic | WPT lists | Pass | Reason / notes |
 |---|------|-----|----|------|-----------|------|----------------|
-| H1 | Global attributes (`class`, `id`, `style`, `dir`, `lang`) | yes | partial | later | th:html_basic, ref:html | th 176/568, ref 355/471 | attributes work (`selector match [lang=it]`); `member p.dir string`, `member p.lang string` |
-| H2 | Document metadata: `html`, `head`, `body`, `base`, `title`, `meta` | yes | partial | later | th:html_basic | th 176/568 | `<base href>` works (E90/E93, `tag base.href string`); `tag title.text undefined`, `tag meta.content null` (should be `"b"`) |
-| H3 | `link rel=stylesheet`, `style` (with `media`) | yes | partial | later | th:html_basic | th 176/568 | sheets load and apply; `tag link.sheet undefined`, `tag style.sheet undefined` |
-| H4 | `script` (`src`, inline, script-inserted) | yes | done | — | th:html_basic | th 176/568 | `tag script.src string`; E95-M6 runs script-inserted scripts; `charset` attr ignored like C++ |
+| H1 | Global attributes (`class`, `id`, `style`, `dir`, `lang`) | yes | partial | later | th:html_basic, ref:html | th 179/568, ref 355/471 | attributes work (`selector match [lang=it]`); `member p.dir string`, `member p.lang string` |
+| H2 | Document metadata: `html`, `head`, `body`, `base`, `title`, `meta` | yes | partial | later | th:html_basic | th 179/568 | `<base href>` works (E90/E93, `tag base.href string`); `tag title.text undefined`, `tag meta.content null` (should be `"b"`) |
+| H3 | `link rel=stylesheet`, `style` (with `media`) | yes | partial | later | th:html_basic | th 179/568 | sheets load and apply; `tag link.sheet undefined`, `tag style.sheet undefined` |
+| H4 | `script` (`src`, inline, script-inserted) | yes | done | — | th:html_basic | th 179/568 | `tag script.src string`; E95-M6 runs script-inserted scripts; `charset` attr ignored like C++ |
 | H5 | Sections, grouping, text-level (`h1–h6`, `p`, `div`, `span`, `br`, `pre`, `hr`, `strong`, `b`, `i`, `u`, `s`, `mark`, `dfn`, `q`, `blockquote`, `ins`, `del`, `data`, `font`) | yes | partial | later | ref:html, ref:css_CSS2 | ref 355/471, ref 1349/2936 | all render (UA sheet `style/src/ua.rs`, `font` hints `style/src/hints.rs`); `tag h1.align undefined`, `tag font.color undefined`, `tag q.cite undefined`, `tag data.value undefined` |
 | H6 | Lists `ul`, `ol`, `li`, `dl`, `dt`, `dd` | yes | partial | later | th:css_css-lists, ref:css_css-lists | th 4/12, ref 26/43 | markers render (E91/E93); `tag ol.start undefined`, `tag li.value undefined` |
-| H7 | `img` (`src`, `width`, `height`, `alt`; png/jpg/bmp), `map`/`area` | yes | partial | later | th:html_basic, ref:html | th 176/568, ref 355/471 | images, `srcset`/`<picture>` (`layout/src/responsive.rs`) render; `tag img.naturalWidth undefined`, `tag img.complete undefined`, `tag map.areas undefined` |
+| H7 | `img` (`src`, `width`, `height`, `alt`; png/jpg/bmp), `map`/`area` | yes | partial | later | th:html_basic, ref:html | th 179/568, ref 355/471 | images, `srcset`/`<picture>` (`layout/src/responsive.rs`) render; `tag img.naturalWidth undefined`, `tag img.complete undefined`, `tag map.areas undefined` |
 | H8 | Tables `table`…`td`/`th`, `caption`, `col`, `colgroup` | yes | partial | later | th:css_css-tables, ref:css_css-tables | th 16/32, ref 39/82 | layout in `layout/src/table.rs`; `tag table.rows undefined`, `tag table.insertRow undefined`, `tag tr.cells undefined`, `tag td.colSpan undefined` |
 | H9 | Forms `form`, `input` (text…time, range), `button`, `select`, `option`, `optgroup`, `textarea`, `label`, `output`, `fieldset`, `legend` | yes | partial | E101 (select popup); rest later | th:html_textfieldselection, ref:html_semantics_forms_the-input-element, ref:css_css-forms | th 0/5, ref 15/16, ref 1/2 | controls render and edit (E83–E84), `tag input.value string`, `tag form.elements object`, `tag input.checkValidity function`; `tag select.options undefined`, `tag form.submit undefined`, `tag input.setSelectionRange undefined`, `tag label.control undefined`, `tag output.value undefined` |
 | H10 | `canvas` | yes | partial | E100 | th:2dcontext | th 36/634 | `tag canvas.getContext function`; see D8 |
 | H11 | `video`, `audio`, `source`, `track` | yes | partial | — | th:html_media_muted, ref:webvtt | th 0/1, ref 0/2 | non-goal (playback); poster/placeholder box only; `tag video.play undefined`, `tag audio.paused undefined`, `tag track.track undefined` |
 | H12 | `object`, `param`, `embed` | yes | partial | E99 | ref:html | ref 355/471 | bordered placeholder box (`layout/src/boxtree.rs` Embed); `tag object.data undefined`, `tag param.value undefined` |
-| H13 | `iframe` (`src`, `allowfullscreen`, `allow`) | yes | partial | E99 | th:html_basic, th:html_postmessage, th:frame-ancestors | th 176/568, th 0/32, th 0/11 | placeholder box only (E61-M2); `tag iframe.contentWindow undefined`, `tag iframe.contentDocument undefined` |
+| H13 | `iframe` (`src`, `allowfullscreen`, `allow`) | yes | partial | E99 | th:html_basic, th:html_postmessage, th:frame-ancestors | th 179/568, th 0/32, th 0/11 | placeholder box only (E61-M2); `tag iframe.contentWindow undefined`, `tag iframe.contentDocument undefined` |
 | H14 | `dialog` | partial | partial | later | ref:html | ref 355/471 | UA style for `dialog[open]`; `tag dialog.showModal undefined` |
 | H15 | `details` / `summary` | yes | partial | later | th:html_details | th 0/8 | disclosure rendering (`layout/src/boxtree.rs`); `tag details.open undefined` |
 | H16 | `template`, `slot` (declarative shadow DOM) | yes | partial | later | th:shadow_dom_basic, ref:shadow-dom | th 8/32, ref 15/20 | `tag template.content object`, `tag slot.assignedNodes function`; `shadowRootMode` not checked by probe |
@@ -109,12 +109,12 @@ because elements are generic objects (`global HTMLDivElement undefined`).
 
 | # | Area | C++ | rs | Epic | WPT lists | Pass | Reason / notes |
 |---|------|-----|----|------|-----------|------|----------------|
-| D1 | Interface objects on the global (`Comment`, `Attr`, `HTMLDivElement`, `DOMException`, `EventTarget` …) | yes | done | — | th:dom_basic, ref:dom | th 77/179, ref 1/2 | Epic 107 closed it; the reason before, with the probe lines updated: only `Node`, `Element`, `Document`, `Text`, `HTMLElement` are functions; `global Comment function`, `global DOMException function`, `global EventTarget function`, `global HTMLDivElement function` |
-| D2 | Node / Element / ParentNode / ChildNode core | yes | done | — | th:dom_basic, crash:dom | th 77/179, crash 20/21 | Epic 107 closed it; the reason before, with the probe lines updated: tree, `closest`, `matches`, `before/after/append`, `insertAdjacentHTML`, `toggleAttribute`, `attachShadow` are functions; `member p.getRootNode function`, `member p.isEqualNode function`, `member p.normalize function`, `member p.replaceChildren function`, `member p.getAttributeNS function`, `member p.click function`, `member p.tabIndex number`, `member p.hidden boolean`, `member p.innerText string` |
-| D3 | Document (create*, collections, state) | yes | partial | later | th:dom_basic, th:html_allcollection | th 77/179, th 0/2 | `createElement`, `createRange`, `createTreeWalker`, `implementation.createHTMLDocument`, `cookie`, `styleSheets` present; `member d.createElementNS function`, `member d.createComment function`, `member d.createEvent function`, `member d.importNode function`, `member d.forms undefined`, `member d.all undefined`, `member d.readyState undefined`, `member d.write undefined`; `member d.characterSet string` (E98), `member d.elementFromPoint undefined` |
-| D4 | DOMTokenList, DOMStringMap, NamedNodeMap, HTMLCollection, NodeList | yes | partial | later | th:dom_basic | th 77/179 | `member p.classList object`, `member p.dataset object`, `member p.attributes object`; `member p.getAttributeNode undefined`, constructors undefined |
-| D5 | Traversal: NodeIterator, TreeWalker, NodeFilter | yes | done | — | th:dom_basic | th 77/179 | `global NodeIterator function`, `global TreeWalker function`, `global NodeFilter object` (E52-M2) |
-| D6 | Range | yes | partial | E101 | th:dom_basic, th:selection | th 77/179, th 0/51 | `global Range function`, `member d.createRange().extractContents function`; `member d.createRange().surroundContents undefined`, `member d.createRange().getBoundingClientRect undefined`, `global StaticRange undefined` |
+| D1 | Interface objects on the global (`Comment`, `Attr`, `HTMLDivElement`, `DOMException`, `EventTarget` …) | yes | done | — | th:dom_basic, ref:dom | th 80/179, ref 1/2 | Epic 107 closed it; the reason before, with the probe lines updated: only `Node`, `Element`, `Document`, `Text`, `HTMLElement` are functions; `global Comment function`, `global DOMException function`, `global EventTarget function`, `global HTMLDivElement function` |
+| D2 | Node / Element / ParentNode / ChildNode core | yes | done | — | th:dom_basic, crash:dom | th 80/179, crash 20/21 | Epic 107 closed it; the reason before, with the probe lines updated: tree, `closest`, `matches`, `before/after/append`, `insertAdjacentHTML`, `toggleAttribute`, `attachShadow` are functions; `member p.getRootNode function`, `member p.isEqualNode function`, `member p.normalize function`, `member p.replaceChildren function`, `member p.getAttributeNS function`, `member p.click function`, `member p.tabIndex number`, `member p.hidden boolean`, `member p.innerText string` |
+| D3 | Document (create*, collections, state) | yes | partial | later | th:dom_basic, th:html_allcollection | th 80/179, th 0/2 | `createElement`, `createRange`, `createTreeWalker`, `implementation.createHTMLDocument`, `cookie`, `styleSheets` present; `member d.createElementNS function`, `member d.createComment function`, `member d.createEvent function`, `member d.importNode function`, `member d.forms undefined`, `member d.all undefined`, `member d.readyState undefined`, `member d.write undefined`; `member d.characterSet string` (E98), `member d.elementFromPoint undefined` |
+| D4 | DOMTokenList, DOMStringMap, NamedNodeMap, HTMLCollection, NodeList | yes | partial | later | th:dom_basic | th 80/179 | `member p.classList object`, `member p.dataset object`, `member p.attributes object`; `member p.getAttributeNode undefined`, constructors undefined |
+| D5 | Traversal: NodeIterator, TreeWalker, NodeFilter | yes | done | — | th:dom_basic | th 80/179 | `global NodeIterator function`, `global TreeWalker function`, `global NodeFilter object` (E52-M2) |
+| D6 | Range | yes | partial | E101 | th:dom_basic, th:selection | th 80/179, th 0/51 | `global Range function`, `member d.createRange().extractContents function`; `member d.createRange().surroundContents undefined`, `member d.createRange().getBoundingClientRect undefined`, `global StaticRange undefined` |
 | D7 | Selection | yes | none | E101 | th:selection, ref:selection, crash:selection | th 0/51, ref 2/2, crash 22/22 | `global getSelection undefined`, `member window.getSelection undefined` |
 | D8 | Canvas 2D (`CanvasRenderingContext2D` mixins, `ImageData`, `TextMetrics`, `Path2D`, `ImageBitmap`) | yes | partial | E100 | th:2dcontext | th 36/634 | paths, fills, text, gradients, transforms, line dash, `drawImage` work (E20); `member …getImageData undefined`, `…createPattern undefined`, `…isPointInPath undefined`, `…arcTo undefined`, `…ellipse undefined`, `…roundRect undefined`, `…shadowBlur undefined`, `…globalCompositeOperation undefined`, `…toDataURL undefined`, `global Path2D undefined`, `global ImageData undefined` |
 | D9 | CSSOM: `StyleSheet(List)`, `CSSStyleSheet`, `CSSRule` family, `CSSStyleDeclaration`, `MediaList` | yes | partial | later | th:css_cssom, th:css_cssom_basic, ref:css_cssom | th 17/54, th 0/3, ref 3/8 | read-only `document.styleSheets`/`cssRules` (E52-M1, `cssom.rs`: no `insertRule`, no at-rule objects); `member p.style.setProperty function`; `global CSSStyleSheet undefined`, `global CSS object`, `at-rule cssRules.length 1` (sheet with 16 rules) |
@@ -125,7 +125,7 @@ because elements are generic objects (`global HTMLDivElement undefined`).
 | D14 | Custom elements (`CustomElementRegistry`) | yes | partial | later | th:custom-elements | th 5/24 | `member customElements.define function`, `member customElements.whenDefined function`; `member customElements.upgrade undefined`, `member p.attachInternals undefined` |
 | D15 | Observers: Mutation / Intersection / Resize | yes | done | — | th:intersection-observer, ref:intersection-observer, ref:resize-observer, crash:resize-observer | th 0/8, ref 0/0, ref 1/1, crash 0/0 | all three constructors are functions and deliver callbacks (E19-M3, E43-M1/M2); MutationObserver records are coarse (no `oldValue`, `observer.rs`) |
 | D16 | `DOMParser`, `XMLSerializer`, `XMLDocument` | yes | partial | later | th:dom_parsing_basic, crash:domparsing | th 3/9, crash 3/3 | `global DOMParser function`, `global XMLSerializer function`; `global XMLDocument function` |
-| D17 | Window, Location, History, Screen, timers | yes | partial | E99 (`parent`/`top`/`frames`/`postMessage`); rest later | th:html_basic, th:page_visibility_basic | th 176/568, th 0/3 | `location.*`, `history.pushState`, timers, `requestAnimationFrame`, `queueMicrotask`, `structuredClone` present; `global self undefined`, `global screen undefined`, `global devicePixelRatio undefined`, `global open undefined`, `global alert undefined`, `member window.dispatchEvent function`, `member d.visibilityState undefined` |
+| D17 | Window, Location, History, Screen, timers | yes | partial | E99 (`parent`/`top`/`frames`/`postMessage`); rest later | th:html_basic, th:page_visibility_basic | th 179/568, th 0/3 | `location.*`, `history.pushState`, timers, `requestAnimationFrame`, `queueMicrotask`, `structuredClone` present; `global self undefined`, `global screen undefined`, `global devicePixelRatio undefined`, `global open undefined`, `global alert undefined`, `member window.dispatchEvent function`, `member d.visibilityState undefined` |
 | D18 | `FontFace` / `FontFaceSet` (`document.fonts`) | yes | none | later | th:css_css-font-loading, ref:css_css-font-loading | th 0/2, ref 2/2 | `global FontFace undefined`, `global document.fonts undefined` (`@font-face` itself works, A3) |
 | D19 | Media DOM: `HTMLMediaElement`, `TextTrack*`, `VTTCue`, `TimeRanges`, `MediaSource`, `SourceBuffer` | yes | partial | — | th:media_source, th:html_media_muted, ref:webvtt | th 1/7, th 0/1, ref 0/2 | non-goal (playback/MSE); `global HTMLMediaElement function`, `global MediaSource undefined`, `global VTTCue undefined` |
 | D20 | Web Animations (`Animation`, `Element.animate`, `getAnimations`) | yes | none | E100 | th:web-animations, ref:web-animations, crash:web-animations | th 1/1, ref 1/1, crash 16/16 | `global Animation undefined`, `member p.animate undefined`, `global document.getAnimations undefined` |
@@ -141,15 +141,15 @@ because elements are generic objects (`global HTMLDivElement undefined`).
 
 | # | Area | C++ | rs | Epic | WPT lists | Pass | Reason / notes |
 |---|------|-----|----|------|-----------|------|----------------|
-| V1 | `Event`, `EventTarget`, listeners, `on*` handlers | yes | partial | later | th:dom_basic, crash:dom_events | th 77/179, crash 2/2 | `global Event function`, `window.addEventListener function`; `member newEvent('x').composedPath function`, `…stopImmediatePropagation undefined`, `…timeStamp undefined`, `member d.createEvent function`; bubbling is "optional cheap bubble" (`js/src/dom/event.rs`) |
-| V2 | `CustomEvent` | yes | done | — | th:dom_basic | th 77/179 | Epic 107 closed it; the reason before, with the probe lines updated: `global CustomEvent function` |
+| V1 | `Event`, `EventTarget`, listeners, `on*` handlers | yes | partial | later | th:dom_basic, crash:dom_events | th 80/179, crash 2/2 | `global Event function`, `window.addEventListener function`; `member newEvent('x').composedPath function`, `…stopImmediatePropagation undefined`, `…timeStamp undefined`, `member d.createEvent function`; bubbling is "optional cheap bubble" (`js/src/dom/event.rs`) |
+| V2 | `CustomEvent` | yes | done | — | th:dom_basic | th 80/179 | Epic 107 closed it; the reason before, with the probe lines updated: `global CustomEvent function` |
 | V3 | UI events: `UIEvent`, `MouseEvent`, `KeyboardEvent`, `FocusEvent`, `InputEvent`, `WheelEvent` | yes | done | — | th:uievents_wheel, crash:uievents | th 1/1, crash 0/0 | Epic 107 closed it; the reason before, with the probe lines updated: the window shell fires click/dblclick/mouse*/key*/focus*/input/change/submit/scroll; constructors `global MouseEvent function`, `global KeyboardEvent function`; no `wheel` dispatch (no `"wheel"` in `js/src`, `cli/src`) |
 | V4 | `PointerEvent`, `TouchEvent` | yes | partial | later | th:touch_events, crash:pointerevents | th 1/1, crash 0/0 | `global PointerEvent function`, `global TouchEvent undefined`; no `pointer*`/`touch*` dispatch |
 | V5 | `CompositionEvent` | yes | partial | E101 | — | — | `global CompositionEvent function` |
-| V6 | `ErrorEvent`, `PromiseRejectionEvent`, `ProgressEvent` | yes | partial | later | th:html_unhandled_promise_rejections, th:xhr_basic | th 0/2, th 86/141 | `global ErrorEvent function`, `global PromiseRejectionEvent function`, `global ProgressEvent function`, `member window.onerror undefined` |
+| V6 | `ErrorEvent`, `PromiseRejectionEvent`, `ProgressEvent` | yes | partial | later | th:html_unhandled_promise_rejections, th:xhr_basic | th 0/2, th 106/141 | `global ErrorEvent function`, `global PromiseRejectionEvent function`, `global ProgressEvent function`, `member window.onerror undefined` |
 | V7 | `MessageEvent`, `StorageEvent`, `HashChangeEvent`, `PopStateEvent` | yes | partial | E99 (`MessageEvent`); rest later | th:html_postmessage, th:webstorage | th 0/32, th 4/34 | `hashchange`/`popstate` fire (`js/src/dom/navigation.rs`); all four constructors undefined |
 | V8 | `AnimationEvent`, `TransitionEvent` | yes | partial | E100 | th:css_css-animations, th:css_css-transitions | th 8/19, th 4/21 | `global AnimationEvent function`; no `animation*`/`transition*` dispatch in `js/src`, `cli/src` |
-| V9 | `ToggleEvent`, `CloseEvent`, `MediaQueryListEvent`, `SecurityPolicyViolationEvent` | yes | partial | E102 (CSP event); rest later | th:html_details, th:csp | th 0/8, th 29/76 | `toggle` fires on `details`; all four constructors undefined |
+| V9 | `ToggleEvent`, `CloseEvent`, `MediaQueryListEvent`, `SecurityPolicyViolationEvent` | yes | partial | later | th:html_details, th:csp | th 0/8, th 44/76 | `toggle` fires on `details`; `global CloseEvent function`, `global SecurityPolicyViolationEvent function` (E102); `ToggleEvent`, `MediaQueryListEvent` undefined |
 
 ## Obsolete (§Obsolete)
 
@@ -266,13 +266,13 @@ probed declarations that failed.
 
 | # | Area | C++ | rs | Epic | WPT lists | Pass | Reason / notes |
 |---|------|-----|----|------|-----------|------|----------------|
-| P1 | CORS response headers (`Access-Control-Allow-*`, `-Expose-Headers`) | yes | partial | E102 | th:cors | th 9/13 | same-origin / `Access-Control-Allow-Origin` check and preflight in `js/src/dom/fetch.js` (E98-M5); shortcut: no preflight cache |
-| P2 | CORS request headers and preflight (`OPTIONS`) | yes | partial | E102 | th:cors | th 9/13 | preflight (`OPTIONS`, `Access-Control-Request-*`) for `fetch` / XHR in `js/src/dom/fetch.js` (E98-M5); shortcut: no preflight cache |
+| P1 | CORS response headers (`Access-Control-Allow-*`, `-Expose-Headers`) | yes | partial | later | th:cors | th 10/13 | same-origin / `Access-Control-Allow-Origin` check and preflight in `js/src/dom/fetch.js` (E98-M5); shortcut: no preflight cache |
+| P2 | CORS request headers and preflight (`OPTIONS`) | yes | partial | later | th:cors | th 10/13 | preflight (`OPTIONS`, `Access-Control-Request-*`) for `fetch` / XHR in `js/src/dom/fetch.js` (E98-M5); shortcut: no preflight cache |
 | P3 | `X-Frame-Options` / `frame-ancestors` | yes | none | E99 | th:x-frame-options, th:frame-ancestors | th 0/5, th 0/11 | no `x-frame-options` in `crates/`; no nested frames (H13) |
-| P4 | `X-Content-Type-Options: nosniff` | yes | none | E102 | th:xhr_basic | th 86/141 | no `nosniff` in `crates/` |
-| P5 | CSP directives (`default-src`, `script-src`, `style-src`, `img-src` …) and sources (`'self'`, nonce, hash …) | yes | none | E102 | th:csp, ref:content-security-policy | th 29/76, ref 1/1 | `csp inline-script ran` and `csp inline-style applied` under `script-src 'none'; style-src 'none'` |
-| P6 | Cookies | yes | partial | E102 | th:cookies | th 1/4 | cookie jar in `net/src` (`http.rs`, `cache.rs`); `member d.cookie string`; `SameSite`/`HttpOnly` gating is E102 scope |
-| P7 | Mixed content, referrer policy, secure contexts | yes | partial | later | th:mixed-content, th:referrer-policy | th 0/7, th 2/17 | `member window.isSecureContext boolean`; referrer policy: request `referrerPolicy` and `<meta name=referrer>` in `js/src/dom/fetch.js` (E98), no `Referrer-Policy` header; no mixed-content blocking |
+| P4 | `X-Content-Type-Options: nosniff` | yes | done | — | th:xhr_basic | th 106/141 | scripts need a JavaScript MIME type and stylesheets `text/css` under `nosniff` (`Resource::headers`, E102-M5) |
+| P5 | CSP directives (`default-src`, `script-src`, `style-src`, `img-src` …) and sources (`'self'`, nonce, hash …) | yes | done | — | th:csp, ref:content-security-policy | th 44/76, ref 1/1 | header and `<meta>` policies (`net/src/csp.rs`, E102-M5): no `csp inline-script ran` / `csp inline-style` line under `script-src 'none'; style-src 'none'` (both blocked); shortcut: no `strict-dynamic`, `-elem`/`-attr`, reporting |
+| P6 | Cookies | yes | done | — | th:cookies | th 4/4 | cookie jar in `net/src`; `HttpOnly` hidden from `document.cookie`, `Secure` only from secure origins, `SameSite` on cross-site `fetch` / XHR (E102-M5); shortcut: no public-suffix list |
+| P7 | Mixed content, referrer policy, secure contexts | yes | partial | later | th:mixed-content, th:referrer-policy | th 2/7, th 2/17 | `member window.isSecureContext boolean`; referrer policy: request `referrerPolicy` and `<meta name=referrer>` in `js/src/dom/fetch.js` (E98), no `Referrer-Policy` header; no mixed-content blocking |
 
 ## SVG (§SVG)
 
@@ -294,19 +294,19 @@ probed declarations that failed.
 
 | # | Area | C++ | rs | Epic | WPT lists | Pass | Reason / notes |
 |---|------|-----|----|------|-----------|------|----------------|
-| X1 | XMLHttpRequest | yes | done | — | th:xhr_basic, th:xhr_single_thread | th 86/141, th 0/0 | JS shim `js/src/dom/xhr.js` (E98-M5): async and sync, `responseType`, `upload`, `timeout`, progress events; `member newXMLHttpRequest().responseType string`, `…upload object`, `…timeout number` |
-| X2 | EventSource | yes | none | E102 | — | — | `global EventSource undefined` |
-| X3 | Blob, File, FileReader, FormData | yes | done | — | th:fileAPI, ref:FileAPI, crash:FileAPI | th 3/6, ref 1/1, crash 1/1 | `global FormData function`, `global Blob function`, `global File function`, `global FileReader function`, `global URL.createObjectURL function`, `tag input.files object` (E98-M4) |
+| X1 | XMLHttpRequest | yes | done | — | th:xhr_basic, th:xhr_single_thread | th 106/141, th 0/0 | JS shim `js/src/dom/xhr.js` (E98-M5): async and sync, `responseType`, `upload`, `timeout`, progress events; `member newXMLHttpRequest().responseType string`, `…upload object`, `…timeout number` |
+| X2 | EventSource | yes | done | — | th:eventsource | th 41/46 | `global EventSource function` (`net/src/sse.rs`, E102-M3) |
+| X3 | Blob, File, FileReader, FormData | yes | done | — | th:fileAPI, ref:FileAPI, crash:FileAPI | th 5/6, ref 1/1, crash 1/1 | `global FormData function`, `global Blob function`, `global File function`, `global FileReader function`, `global URL.createObjectURL function`, `tag input.files object` (E98-M4) |
 | X4 | Geolocation | yes | none | later | th:geolocation | th 0/1 | `global navigator.geolocation undefined` |
-| X5 | AbortController & AbortSignal | yes | done | — | th:dom_abort | th 1/5 | `member AbortSignal.abort function`, `AbortSignal.timeout function`, `AbortSignal.any function`, `newAbortController().signal.throwIfAborted function` (E98-M5) |
-| X6 | Fetch API (`fetch`, `Headers`, `Request`, `Response`, Body) | yes | done | — | th:fetch_basic, ref:fetch, crash:fetch | th 22/61, ref 7/7, crash 2/3 | `global Headers function`, `global Request function`, `global Response function` (`js/src/dom/fetch.js`, E98-M5); `Response.body` is a minimal lockable object, not a `ReadableStream` (X9) |
-| X7 | URL & URLSearchParams | partial | partial | later | th:url | th 3/11 | `global URL function`, `.searchParams`/`.origin` work; `global URL.canParse undefined`, `member newURLSearchParams('a=1').sort undefined`, `.size undefined` |
+| X5 | AbortController & AbortSignal | yes | done | — | th:dom_abort | th 2/5 | `member AbortSignal.abort function`, `AbortSignal.timeout function`, `AbortSignal.any function`, `newAbortController().signal.throwIfAborted function` (E98-M5) |
+| X6 | Fetch API (`fetch`, `Headers`, `Request`, `Response`, Body) | yes | done | — | th:fetch_basic, ref:fetch, crash:fetch | th 44/61, ref 7/7, crash 2/3 | `global Headers function`, `global Request function`, `global Response function` (`js/src/dom/fetch.js`, E98-M5); `Response.body` is a minimal lockable object, not a `ReadableStream` (X9) |
+| X7 | URL & URLSearchParams | partial | partial | later | th:url | th 6/11 | `global URL function`, `.searchParams`/`.origin` work; `global URL.canParse undefined`, `member newURLSearchParams('a=1').sort undefined`, `.size undefined` |
 | X8 | Encoding: TextEncoder / TextDecoder | yes | done | — | ref:encoding, crash:encoding | ref 1/1, crash 0/0 | `global TextEncoder function`, `global TextDecoder function` (`js/src/dom/encoding.rs`, E98-M3) |
 | X9 | Streams (`ReadableStream`, readers, strategies) | partial | none | later | th:streams, crash:streams | th 0/13, crash 2/3 | `global ReadableStream undefined`, `global CountQueuingStrategy undefined` |
-| X10 | CSP API surface (`SecurityPolicyViolationEvent`, enforcement) | yes | none | E102 | th:csp | th 29/76 | see P5; `global SecurityPolicyViolationEvent undefined` |
+| X10 | CSP API surface (`SecurityPolicyViolationEvent`, enforcement) | yes | done | — | th:csp | th 44/76 | see P5; `global SecurityPolicyViolationEvent function` |
 | X11 | WebGL 1/2 | flag | none | — | crash:webgl | crash 1/1 | non-goal; see B4 |
 | X12 | Performance | yes | partial | later | — | — | see D26 |
-| X13 | Crypto (`getRandomValues`, `randomUUID`; `subtle` flagged) | yes | partial | E106 | th:webcrypto | th 0/93 | see D27 / B15 |
+| X13 | Crypto (`getRandomValues`, `randomUUID`; `subtle` flagged) | yes | partial | E106 | th:webcrypto | th 2/93 | see D27 / B15 |
 | X14 | Forms runtime, Selection/editing, Range edge cases, Canvas 2D details | yes | partial | E101, E100 | th:html_textfieldselection, th:selection, crash:editing, th:2dcontext | th 0/5, th 0/51, crash 119/119, th 36/634 | see H9, D6, D7, D8, D23 |
 | X15 | Inspector / Debugger / Profiler / memory APIs, console | partial | partial | E105 (CDP) | — | — | `console.log`/`error`/`assert`/`table` present; `member console.time undefined`, `member console.trace undefined`; no CDP |
 | X16 | Pointer / keyboard / touch / drag events, animation / transition events | yes | partial | E101, E100 | th:touch_events, th:uievents_wheel, crash:pointerevents | th 1/1, th 1/1, crash 0/0 | see V3, V4, V8; `global DragEvent function` |
@@ -314,7 +314,7 @@ probed declarations that failed.
 | X18 | JavaScript Intl & locale | yes | none | E106 | — | — | `global Intl undefined` (B16) |
 | X19 | Media additional details (`HTMLMediaElement` runtime) | yes | none | — | th:html_media_muted | th 0/1 | non-goal (playback); see D19 |
 | X20 | Clipboard (`navigator.clipboard`, `ClipboardEvent`) | partial | partial | E101 | — | — | `global navigator.clipboard undefined`, `global ClipboardEvent function` |
-| X21 | `requestIdleCallback`, `atob`/`btoa`, `reportError`, `structuredClone` | yes | partial | later | th:html_basic | th 176/568 | `global requestIdleCallback undefined`; `global structuredClone function`, `global atob function`, `global btoa function` (E98) |
+| X21 | `requestIdleCallback`, `atob`/`btoa`, `reportError`, `structuredClone` | yes | partial | later | th:html_basic | th 179/568 | `global requestIdleCallback undefined`; `global structuredClone function`, `global atob function`, `global btoa function` (E98) |
 
 ## Web Device API (§Web Device API)
 
@@ -338,7 +338,7 @@ probed declarations that failed.
 
 | # | Area | C++ | rs | Epic | WPT lists | Pass | Reason / notes |
 |---|------|-----|----|------|-----------|------|----------------|
-| RT1 | `RTCPeerConnection` etc., `getUserMedia` | flag | none | — | th:webrtc, th:mediacapture-streams, th:mediacapture-fromelement | th 1/1, th 0/4, th 0/2 | non-goal; `global RTCPeerConnection undefined`, `global navigator.mediaDevices undefined` |
+| RT1 | `RTCPeerConnection` etc., `getUserMedia` | flag | none | — | th:webrtc, th:mediacapture-streams, th:mediacapture-fromelement | th 1/1, th 1/4, th 0/2 | non-goal; `global RTCPeerConnection undefined`, `global navigator.mediaDevices undefined` |
 
 ## WebAudio (§WebAudio)
 
@@ -350,9 +350,9 @@ probed declarations that failed.
 
 | # | Area | C++ | rs | Epic | WPT lists | Pass | Reason / notes |
 |---|------|-----|----|------|-----------|------|----------------|
-| WS1 | `WebSocket` | yes | none | E102 | th:websocket | th 0/261 | `global WebSocket undefined` |
+| WS1 | `WebSocket` | yes | done | — | th:websocket | th 197/261 | `global WebSocket function` (`net/src/websocket.rs`, E102-M2); `wss:` to the WPT server needs its CA (`STARFISH_WPT_CA`) |
 | WS2 | Final-cleanup gaps (`BroadcastChannel`, `URLPattern`, `Compression/DecompressionStream`, File System Access, `navigator.storage`, `Notification`, `caches`) | no | none | — (C++ none too) | crash:web-locks, th:permissions | crash 0/1, th 0/1 | all `global … undefined`: `BroadcastChannel`, `URLPattern`, `CompressionStream`, `showOpenFilePicker`, `navigator.storage`, `Notification`, `caches` |
-| WS3 | Final-cleanup member gaps (`Event.composedPath`, `composed`, `HTMLFormElement.requestSubmit`, `Node.getRootNode`) | partial | partial | later | th:dom_basic | th 77/179 | `member newEvent('x').composedPath function`, `member newEvent('x').composed boolean`, `tag form.requestSubmit undefined`, `member p.getRootNode function` |
+| WS3 | Final-cleanup member gaps (`Event.composedPath`, `composed`, `HTMLFormElement.requestSubmit`, `Node.getRootNode`) | partial | partial | later | th:dom_basic | th 80/179 | `member newEvent('x').composedPath function`, `member newEvent('x').composed boolean`, `tag form.requestSubmit undefined`, `member p.getRootNode function` |
 
 ## Lists not covered by a Spec.md row
 

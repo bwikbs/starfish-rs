@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'nonce-e102' blob:; style-src 'nonce-e102'; connect-src ws://127.0.0.1:28765">
+<title>Epic 102 - network and workers</title>
+<style nonce="e102">
+  body { font-family: sans-serif; margin: 20px; }
+  h2 { font-size: 12pt; margin: 18px 0 8px; }
+  .out { font-family: monospace; font-size: 10pt; }
+</style>
+<style>
+  /* Blocked by style-src (no nonce): the page would be red. */
+  body { background: #f33; }
+</style>
+</head>
+<body>
+<h2>A dedicated worker (blob: script)</h2>
+<div id="worker" class="out"></div>
+
+<h2>Content Security Policy</h2>
+<div id="csp" class="out"></div>
+
+<h2>WebSocket (an echo server on ws://127.0.0.1:28765 shows the round trip)</h2>
+<div id="ws" class="out"></div>
+
+<script>
+  // No nonce: blocked by script-src.
+  document.getElementById('csp').textContent = 'FAIL: a script without the nonce ran';
+</script>
+<script nonce="e102">
+  function log(id, s) {
+    var el = document.getElementById(id);
+    el.innerHTML += (el.innerHTML ? '<br>' : '') + s;
+  }
+
+  // A worker that sums what it is sent and echoes a cloned structure back.
+  var src = 'onmessage = function (e) {' +
+    '  var d = e.data;' +
+    '  postMessage({ sum: d.nums.reduce(function (a, b) { return a + b; }, 0),' +
+    '    when: d.when instanceof Date, bytes: d.bytes.length, from: self.name });' +
+    '};';
+  var w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), { name: 'adder' });
+  w.onmessage = function (e) {
+    log('worker', 'reply from "' + e.data.from + '": sum ' + e.data.sum +
+        ', Date cloned: ' + e.data.when + ', bytes: ' + e.data.bytes);
+    w.terminate();
+  };
+  w.postMessage({ nums: [1, 2, 3, 4], when: new Date(0), bytes: new Uint8Array([7, 8, 9]) });
+  try {
+    w.postMessage(function () {});
+  } catch (e) {
+    log('worker', 'postMessage(function): ' + e.name);
+  }
+
+  log('csp', 'inline script without the nonce: blocked');
+  try {
+    eval('1');
+    log('csp', 'eval: allowed');
+  } catch (e) {
+    log('csp', 'eval: ' + e.name + ' (no \'unsafe-eval\')');
+  }
+  document.addEventListener('securitypolicyviolation', function (e) {
+    log('csp', 'violation: ' + e.violatedDirective + ' ' + e.blockedURI);
+  });
+  fetch('http://127.0.0.1:9/x').catch(function (e) { log('csp', 'fetch to another origin: ' + e.name); });
+
+  var ws = new WebSocket('ws://127.0.0.1:28765/');
+  log('ws', 'readyState ' + ws.readyState + ', url ' + ws.url);
+  ws.onopen = function () { ws.send('hello from starfish'); };
+  ws.onmessage = function (e) { log('ws', 'echo: ' + e.data); ws.close(1000, 'done'); };
+  ws.onclose = function (e) { log('ws', 'close ' + e.code + ', clean ' + e.wasClean); };
+</script>
+</body>
+</html>

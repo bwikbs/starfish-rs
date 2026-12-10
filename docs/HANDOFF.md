@@ -2,14 +2,14 @@
 
 이 문서는 이 저장소 작업을 이어받는 에이전트를 위한 것입니다. 맨 위부터 읽으면
 "지금 어디까지 했고, 다음에 무엇을 어떻게 하며, 무엇을 지켜야 하는지"를 알 수
-있게 정리했습니다. 최근 완료된 에픽의 계획과 통합 기록은 `docs/ROADMAP-epic98.md`(WPT 기준선은 `docs/WPT.md`)에
+있게 정리했습니다. 최근 완료된 에픽의 계획과 통합 기록은 `docs/ROADMAP-epic102.md`(WPT 기준선은 `docs/WPT.md`)에
 있습니다.
 
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 커밋: 이 문서를 갱신한 `E98-M6: integration — …` 커밋.
-- **Epic 1–98, 107 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 커밋: 이 문서를 갱신한 `E102-M6: integration — …` 커밋.
+- **Epic 1–98, 102, 107 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -45,8 +45,11 @@
   - Epic 98: 문서 인코딩 판별(BOM→Content-Type→`<meta charset>`→windows-1252, `encoding_rs`), `TextEncoder`/`TextDecoder`·
     `atob`/`btoa`, Blob/File/FileReader·`blob:` URL, Fetch(`Headers`/`Request`/`Response`/Body, `AbortSignal`)·XHR JS shim·CORS
     단순 검사와 preflight, `<meta name=referrer>`. WPT 전체 49.2 %(`xhr_basic` 20→86, `fetch_basic` 0→22, `cors` 1→9)
-- 다음 작업: **Epic 102**(네트워크·워커, 이슈 #8). 먼저 M1(계획 `docs/ROADMAP-epic102.md` + 공유 인터페이스)을 쓰고
-  M2…를 병렬로. 그다음 100 → 99 → 101, 이어서 103–106.
+  - Epic 102: 외부 작업 소스(`js/src/tasks.rs`, 소스가 살아 있는 동안 타이머를 실제 시간으로), WebSocket(`tungstenite`),
+    EventSource, Dedicated Worker(스레드별 Boa, structured clone), CSP·nosniff·쿠키 Secure/SameSite, WPT 모드 테스트 CA 신뢰.
+    testharness 33.5 %(`websocket` 0→197, `worker` 0→83, `csp` 29→44). reftest/crashtest 재측정은 건너뜀(메모리)
+- 다음 작업: **Epic 100**(그래픽: SVG 필터·SMIL·Web Animations·Canvas, 이슈 #6). M1(계획 `docs/ROADMAP-epic100.md` +
+  `AnimationOverrides`·`FilterGraph`)부터. 그다음 99 → 101, 이어서 103–106. E102의 reftest/crashtest 재측정은 남아 있음.
   C++ 참고 저장소(`bfb7295`)와 고정 커밋 WPT는 `~/workspace/work_lwe/work1/starfish`(`third_party/wpt`)에 있습니다(읽기 전용).
 
 ## 1. 프로젝트와 빌드
@@ -173,7 +176,19 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
   `bench`를 gdb 아래에서 실행하고 `handle SIGUSR1 stop print nopass`, 밖에서 주기적으로 `SIGUSR1`을 보내
   멈출 때마다 `bt`. 스크립트: scratchpad `e91/pmp.sh <바이너리> <페이지> <샘플 수> <워밍업 초>`.
 
-## 4. Epic 98 완료 요약
+## 4. Epic 102 완료 요약
+
+상세 내용은 `docs/ROADMAP-epic102.md`("Results (M6)")와 `docs/WPT.md`("Epic 102 — testharness only")에 있습니다.
+
+- **새 모듈/진입점:** `js/src/tasks.rs`(`TaskSource`, `register`; `lib.rs` `settle`/`run_external`), `net/src/{websocket,sse,csp}.rs`,
+  `js/src/dom/{websocket,eventsource,csp}.rs`(+ `.js` shim), `js/src/worker/`, `Resource::headers`, `NetRequest::site`,
+  `Document`의 CSP 정책, WPT 러너의 ws 포트 고정(8001+offset)과 `STARFISH_WPT_CA`.
+- **동작 변화:** 소켓·워커가 살아 있으면 렌더가 기다림(무작업 3 s, 전체 10 s), 그동안 타이머는 실제 시간으로 실행.
+  문자열 `setTimeout("code")`가 실행됨(전에는 무시). CSP에 막힌 `style=""`은 DOM에서 제거됨.
+- **알려진 한계:** reftest/crashtest 미재측정, `wss:` WPT 변형, `onopen` 등 핸들러 순서, MessageChannel·SharedWorker 없음,
+  EventSource `close()`가 막힌 read를 못 끊음, CSP 리포팅·`strict-dynamic` 없음, 창 모드 수동 확인 안 함.
+
+## 4⁗′. Epic 98 완료 요약 (이전)
 
 상세 내용은 `docs/ROADMAP-epic98.md`("Results (M6)")와 `docs/WPT.md`("Epic 98: what moved")에 있습니다.
 

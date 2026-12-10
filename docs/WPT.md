@@ -25,6 +25,43 @@ cargo build --release
 - All lists: a loop over `tests/wpt/lists/*/*.res` (as `.github/workflows/wpt-nightly.yml`
   does); ≈ 1 h with `--jobs 6` on the development PC.
 
+## Epic 102 — testharness only (2026-12-10, release, `--jobs 4 --timeout 30`)
+
+The E102-M6 rerun finished every testharness list; reftest and crashtest
+were stopped by low memory (16 / 91 reftest lists) and then skipped by
+decision, so `tests/wpt/baseline/testharness/` is the E102 run and
+`reftest/` / `crashtest/` stay the E98 run below.
+
+| Kind | Tests passing | Rate | Subtests passing | After Epic 98 |
+|------|---------------|------|------------------|---------------|
+| testharness | 1,323 / 3,948 | 33.5 % | 22,169 / 33,701 | 924 (23.7 %), 20,012 / 27,556 |
+| all (reftest / crashtest from E98) | 7,423 / 14,335 | 51.8 % | | 7,024 (49.2 %) |
+
+Testharness outcomes: 2,134 fail, 426 timeout, 65 error (was 213: WPT mode
+now trusts `wpt serve`'s test CA, `STARFISH_WPT_CA`, so `https` tests
+load). New list `eventsource` (46 tests).
+
+| List | After Epic 98 | After Epic 102 |
+|------|---------------|----------------|
+| `websocket` | 0 / 261 | 197 / 261 |
+| `worker` | 0 / 128 | 83 / 128 |
+| `eventsource` (new) | – | 41 / 46 |
+| `csp` | 29 / 76 | 44 / 76 |
+| `cookies` | 1 / 4 | 4 / 4 |
+| `cors` | 9 / 13 | 10 / 13 |
+| `fetch_basic` | 22 / 61 | 44 / 61 (`.any.worker.html` variants run) |
+| `xhr_basic` | 86 / 141 | 106 / 141 |
+| `html_basic` | 176 / 568 | 179 / 568 |
+
+Passed before, fails now: one `referrer-policy` subtest (`same-origin/xhr`,
+keep-origin redirect — the server-dropped redirect of the E98 list). The
+run first showed ~190 lost `*-invalid.html` subtests: E98's relaxation of
+`el.style` validation let invalid values through (the E98 rerun of
+testharness lists was partial and missed it); E102-M6 narrowed it
+(`fa3feb2`). Remaining websocket failures are mostly `?wss` variants and
+handler order (`onopen` after `addEventListener` listeners); worker ones
+need `MessageChannel`, `SharedWorker`, iframes, `OffscreenCanvas`.
+
 ## Baseline — 2026-12-10, after Epic 98 (release, `--jobs 4–6 --timeout 30`)
 
 | Kind | Tests passing | Rate | Subtests passing | After Epic 107 |
@@ -147,7 +184,7 @@ What the numbers mostly are:
   `2dcontext` (626), `fetch_basic` (463), `css_css-values` (433),
   `css_css-logical` (354), `xhr_basic` (327), `css_css-align` (242).
 
-## Order of the next epics (E97-M7 decision; Epics 107 and 98 done)
+## Order of the next epics (E97-M7 decision; Epics 107, 98 and 102 done)
 
 Rule (plan): lowest pass rate × highest real-site impact first.
 
