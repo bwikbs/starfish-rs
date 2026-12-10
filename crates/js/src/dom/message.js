@@ -237,7 +237,9 @@
     task(() => {
       // An opaque origin ("null") matches no target origin but `*`.
       if (targetOrigin !== '*' && (targetOrigin === 'null' || targetOrigin !== originOf(g))) return;
-      fire(g, 'message', m.data, origin, source, m.ports);
+      // E99-M6: a cross-origin sender arrives as this realm's view of it (`frames.js`).
+      const view = g[Symbol.for('sf.view')];
+      fire(g, 'message', m.data, origin, view ? view(source) : source, m.ports);
     });
     return undefined;
   }

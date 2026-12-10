@@ -148,6 +148,24 @@ fn blank_url() -> Url {
     Url::parse("about:blank").expect("a valid URL")
 }
 
+/// E99-M6: enter `realm` to run its scripts, telling `message.rs` whose
+/// window that is (the sender of a `postMessage` made meanwhile).
+fn enter(ctx: &mut Context, realm: Realm) -> (Realm, Option<JsObject>) {
+    let old = ctx.enter_realm(realm);
+    (old, dom::message::enter_window(Some(ctx.global_object())))
+}
+
+fn leave(ctx: &mut Context, (realm, window): (Realm, Option<JsObject>)) {
+    ctx.enter_realm(realm);
+    dom::message::enter_window(window);
+}
+
+/// E99-M6: the page's top window, as seen from any of its realms: the
+/// sender while no frame's realm is entered.
+pub(crate) fn top_window(ctx: &Context) -> JsValue {
+    window_of(&top_of(ctx.realm()))
+}
+
 fn top_of(realm: &Realm) -> Realm {
     let mut top = realm.clone();
     while let Some(parent) = host(&top, |fs, _| fs.parent.clone()).flatten() {
@@ -199,9 +217,9 @@ fn in_frames(ctx: &mut Context, mut f: impl FnMut(&mut Context)) {
         return; // the common case: a page without frames
     }
     for realm in subtree(&root).into_iter().skip(1) {
-        let old = ctx.enter_realm(realm);
+        let old = enter(ctx, realm);
         f(ctx);
-        ctx.enter_realm(old);
+        leave(ctx, old);
     }
 }
 
@@ -751,10 +769,10 @@ fn next_pending(root: &Realm) -> Option<(Realm, NodeId, Load)> {
 pub(crate) fn run_loads(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
     let root = ctx.realm().clone();
     while let Some((parent, element, load)) = next_pending(&root) {
-        let old = ctx.enter_realm(parent.clone());
+        let old = enter(ctx, parent.clone());
         load_frame(ctx, &parent, element, load, errors);
         crate::run_microtasks(ctx, errors);
-        ctx.enter_realm(old);
+        leave(ctx, old);
     }
 }
 
@@ -895,7 +913,7 @@ fn load_frame(
             c.realm = Some(realm.clone());
             c.initial = false;
         });
-        let old = ctx.enter_realm(realm);
+        let old = enter(ctx, realm);
         if let (Ok(shared), Some((loader, _))) =
             (dom::doc_state_shared(ctx), dom::loader_and_base(ctx))
         {
@@ -906,7 +924,7 @@ fn load_frame(
             crate::load_events(ctx, &shared, errors);
             crate::deliver_observers(ctx, errors);
         }
-        ctx.enter_realm(old);
+        leave(ctx, old);
     }
     // A script of the frame may have removed its own element.
     sync(parent);
@@ -987,9 +1005,9 @@ pub(crate) fn poll_tasks(ctx: &mut Context) -> (Vec<Task>, bool) {
         for task in tasks {
             let realm = ctx.realm().clone();
             ready.push(Box::new(move |ctx: &mut Context| {
-                let old = ctx.enter_realm(realm);
+                let old = enter(ctx, realm);
                 task(ctx);
-                ctx.enter_realm(old);
+                leave(ctx, old);
             }));
         }
     });

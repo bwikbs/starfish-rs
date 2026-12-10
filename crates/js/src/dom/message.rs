@@ -38,9 +38,7 @@ thread_local! {
 /// Say whose script runs from now on (the window object of the realm being
 /// entered, `None` on the way out); returns the previous one to restore,
 /// like `Context::enter_realm`.
-// E99-M4: the seam for E99-M3's realm entry; nothing calls it while a page
-// has a single window.
-#[allow(dead_code)]
+// E99-M4: the seam for E99-M3's realm entry (`frames::enter`).
 pub(crate) fn enter_window(window: Option<JsObject>) -> Option<JsObject> {
     ENTRY.with(|e| e.replace(window))
 }
@@ -77,11 +75,12 @@ fn clone_value(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<Js
     clone::read(&cloned, ctx)
 }
 
-/// `sender()`: the window whose script is running, or null (this one).
-fn sender(_t: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+/// `sender()`: the window whose script is running — the entered frame's,
+/// else the page's top one (E99-M6: the receiving realm may be a frame's).
+fn sender(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     Ok(ENTRY
         .with(|e| e.borrow().clone())
-        .map_or(JsValue::null(), Into::into))
+        .map_or_else(|| crate::frames::top_window(ctx), Into::into))
 }
 
 #[cfg(test)]

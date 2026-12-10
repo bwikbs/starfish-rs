@@ -100,6 +100,8 @@
     return p;
   }
   const view = (w) => (w !== null && native.cross(w) ? crossWindow(w) : w);
+  // E99-M6: `message.js` hands a cross-origin sender over as this realm sees it.
+  Object.defineProperty(g, Symbol.for('sf.view'), { value: view });
 
   // --- window ---
   // shortcut: `parent`, `top`, `frameElement` and `name` are fixed when the

@@ -451,3 +451,40 @@ fn script_free_page_leaves_its_frames_to_the_render() {
     let (session, _) = ScriptSession::start(doc, &base(), files, Rc::new(Vec::new()), 800.0);
     assert!(session.frames().is_empty());
 }
+
+/// E99-M6: `postMessage` between frames — the sender is the window whose
+/// script made the call (`event.source`, `event.origin`), same origin and
+/// cross origin, and a wrong target origin drops the message.
+#[test]
+fn post_message_round_trip_between_frames() {
+    const CHILD: &str = "<script>
+        onmessage = (e) => {
+            console.log('child got ' + e.data + ' from ' + e.origin + ' ' + (e.source === parent));
+            e.source.postMessage(e.data + '!', e.origin);
+            e.source.postMessage('dropped', 'http://nobody');
+        };
+    </script>";
+    static FILES: Files = Files(&[
+        ("http://h/d/c.html", CHILD, &[]),
+        ("http://other/c.html", CHILD, &[]),
+    ]);
+    let html = "<iframe id=a src=c.html></iframe><iframe id=b src=http://other/c.html></iframe>
+        <script>
+        onmessage = (e) => console.log('parent got ' + e.data + ' from ' + e.origin + ' '
+            + (e.source === document.getElementById(e.data[0]).contentWindow));
+        onload = () => {
+            a.contentWindow.postMessage('a', '*');
+            b.contentWindow.postMessage('b', 'http://other');
+        };
+        </script>";
+    let out = run(html, &FILES);
+    assert_eq!(
+        lines(&out),
+        [
+            "child got a from http://h true",
+            "child got b from http://h true",
+            "parent got a! from http://h true",
+            "parent got b! from http://other true",
+        ]
+    );
+}
