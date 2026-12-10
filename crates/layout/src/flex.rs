@@ -132,7 +132,7 @@ pub(crate) fn layout_flex(
     let mut children = children;
     // E107-M2: lay out and paint in order-modified document order (Flexbox
     // §5.4): a stable sort by `order`; `b.children` keeps it, so paint follows.
-    let keys: Vec<i32> = children.iter().map(|c| order_key(styled, doc, c)).collect();
+    let keys: Vec<i32> = children.iter().map(|c| order_key(styled, c)).collect();
     if keys.iter().any(|&k| k != 0) {
         let mut keyed: Vec<(i32, LayoutBox)> = keys.into_iter().zip(children).collect();
         keyed.sort_by_key(|(k, _)| *k);
@@ -483,7 +483,7 @@ pub(crate) fn layout_flex(
 
 /// E107-M2: a flex container child's `order`. Anonymous items have the initial
 /// 0; out-of-flow children paint as `order: 0` too (Flexbox §5.4).
-fn order_key(styled: &StyledTree, doc: &Document, child: &LayoutBox) -> i32 {
+fn order_key(styled: &StyledTree, child: &LayoutBox) -> i32 {
     if matches!(child.style, BoxStyleRef::Anonymous(_)) {
         return 0;
     }
@@ -491,18 +491,6 @@ fn order_key(styled: &StyledTree, doc: &Document, child: &LayoutBox) -> i32 {
     if !is_normal_flow(&s) {
         return 0;
     }
-    // shortcut: tests set `order` through `data-order` until E107-M5 parses
-    // the property; switch them to `style='order:N'` and drop this then.
-    #[cfg(test)]
-    if let BoxStyleRef::Node(id) = child.style {
-        if let Some(k) = doc
-            .get_attribute(id, "data-order")
-            .and_then(|v| v.parse().ok())
-        {
-            return k;
-        }
-    }
-    let _ = doc;
     s.order
 }
 
@@ -1500,12 +1488,11 @@ mod e107_tests {
     use starfish_html::parse;
     use starfish_style::style_tree;
 
-    // `data-order` stands in for `order` until E107-M5 parses it (`order_key`).
-    const ITEMS: &str = "<div id=a data-order=2 style='width:10px;height:5px'></div>\
-                         <div id=p data-order=-5 style='position:absolute'></div>\
+    const ITEMS: &str = "<div id=a style='order:2;width:10px;height:5px'></div>\
+                         <div id=p style='order:-5;position:absolute'></div>\
                          <div id=b style='width:20px;height:5px'></div>\
                          <div id=d style='width:5px;height:5px'></div>\
-                         <div id=c data-order=-1 style='width:30px;height:5px'></div>";
+                         <div id=c style='order:-1;width:30px;height:5px'></div>";
 
     #[test]
     fn order_sorts_items_stably_along_the_main_axis() {
