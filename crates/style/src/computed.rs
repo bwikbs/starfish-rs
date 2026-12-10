@@ -2054,6 +2054,9 @@ pub struct ComputedStyle {
     // flex container (M3)
     pub flex_direction: FlexDirection,
     pub flex_wrap: FlexWrap,
+    /// E107-M1: `order` (flex / grid items; parsed by E107-M5, used by
+    /// E107-M2 in flex layout). Initial 0.
+    pub order: i32,
     pub justify_content: JustifyContent,
     pub align_items: AlignItems,
 
@@ -2461,6 +2464,7 @@ impl ComputedStyle {
             left: Length::Auto,
             flex_direction: FlexDirection::Row,
             flex_wrap: FlexWrap::Nowrap,
+            order: 0,
             justify_content: JustifyContent::FlexStart,
             align_items: AlignItems::Normal,
             align_self: AlignSelf::Auto,

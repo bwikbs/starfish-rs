@@ -79,11 +79,12 @@ fn collect_author_sheets(
                         css.push('\n');
                     }
                 }
-                sheets.push(starfish_css::parse_stylesheet(&css));
+                let sheet = starfish_css::parse_stylesheet(&css);
+                push_with_imports(&mut sheets, sheet, base, loader, 0);
             }
             Some("link") if rel_is_stylesheet(doc.get_attribute(id, "rel")) => {
-                if let Some(sheet) = load_link_sheet(doc, id, base, loader) {
-                    sheets.push(sheet);
+                if let Some((sheet, url)) = load_link_sheet(doc, id, base, loader) {
+                    push_with_imports(&mut sheets, sheet, &url, loader, 0);
                 }
             }
             _ => {}
@@ -144,13 +145,41 @@ fn rel_is_stylesheet(rel: Option<&str>) -> bool {
     })
 }
 
-/// Resolve + fetch + parse one linked stylesheet. `None` on any failure (skip).
+/// E107-M1: push `sheet` after the sheets it `@import`s (fetched against
+/// `url`, the sheet's own URL, recursively). A failed fetch is skipped.
+/// shortcut: an import's media / layer / supports conditions are not kept and
+/// import cycles stop only at the depth cap; honour them when E107-M5 parses them.
+fn push_with_imports(
+    sheets: &mut Vec<Stylesheet>,
+    sheet: Stylesheet,
+    url: &Url,
+    loader: &dyn ResourceLoader,
+    depth: usize,
+) {
+    if depth < 8 {
+        for href in &sheet.imports {
+            let Some(import_url) = url.join(href.trim()).ok() else {
+                continue;
+            };
+            if let Ok(res) = loader.fetch(&import_url) {
+                let css = String::from_utf8_lossy(&res.bytes);
+                let imported = starfish_css::parse_stylesheet(&css);
+                let at = res.final_url.unwrap_or(import_url);
+                push_with_imports(sheets, imported, &at, loader, depth + 1);
+            }
+        }
+    }
+    sheets.push(sheet);
+}
+
+/// Resolve + fetch + parse one linked stylesheet, with the URL it came from.
+/// `None` on any failure (skip).
 fn load_link_sheet(
     doc: &Document,
     id: NodeId,
     base: &Url,
     loader: &dyn ResourceLoader,
-) -> Option<Stylesheet> {
+) -> Option<(Stylesheet, Url)> {
     let href = doc.get_attribute(id, "href")?.trim();
     if href.is_empty() {
         return None;
@@ -158,7 +187,8 @@ fn load_link_sheet(
     let url = base.join(href).ok()?; // BadUrl → skip
     let res = loader.fetch(&url).ok()?; // NotFound/Io/Unsupported → skip
     let css = String::from_utf8_lossy(&res.bytes); // assume UTF-8 (§8)
-    Some(starfish_css::parse_stylesheet(&css))
+    let at = res.final_url.unwrap_or(url);
+    Some((starfish_css::parse_stylesheet(&css), at))
 }
 
 /// E6-M2: load every captured `@font-face` and register it into `fonts`. For
@@ -1101,7 +1131,17 @@ impl<'a> Page<'a> {
         prefs: MediaPrefs,
     ) -> Page<'a> {
         let loader: &dyn ResourceLoader = &*boxed;
-        let mut doc = starfish_html::parse(html);
+        // E107-M1: XML documents (`.xht`, `.xhtml`, `.xml`) go through the XML
+        // parser (E107-M3).
+        // shortcut: chosen by the URL's extension, not by Content-Type; pass
+        // the type through `Page::load` when a served XML page needs it.
+        let ext = url.path().rsplit('.').next().map(str::to_ascii_lowercase);
+        let xml = ext.is_some_and(|e| ["xht", "xhtml", "xml"].contains(&e.as_str()));
+        let mut doc = if xml {
+            starfish_html::parse_xml(html)
+        } else {
+            starfish_html::parse(html)
+        };
 
         // E90-M7: `<base href>` is the base for resources, links and forms;
         // scripts (so `location`) keep the document URL `url`. Then fetch the
@@ -6125,5 +6165,36 @@ mod e96_tests {
         // All rows: the full render.
         let all = banded.raster_rows(0..u32::MAX).unwrap();
         assert_eq!(all.data(), full.data());
+    }
+}
+
+#[cfg(test)]
+mod e107_tests {
+    use super::*;
+    use starfish_net::{file_url_from_path, LocalLoader};
+
+    // E107-M1: imported sheets come before the importing sheet, resolved
+    // against the importing sheet's URL, recursively; a missing one is skipped.
+    #[test]
+    fn imports_cascade_before_their_sheet() {
+        let dir = std::env::temp_dir().join(format!("starfish-e107m1-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("css")).unwrap();
+        std::fs::write(dir.join("css/a.css"), "a { color: red }").unwrap();
+        std::fs::write(dir.join("css/b.css"), "b { color: red }").unwrap();
+        let url = file_url_from_path(&dir.join("css/main.css")).unwrap();
+        let sheet_with = |css: &str, imports: &[&str]| {
+            let mut s = starfish_css::parse_stylesheet(css);
+            s.imports = imports.iter().map(|s| s.to_string()).collect();
+            s
+        };
+        let mut sheets = Vec::new();
+        let main = sheet_with("p { color: red }", &["a.css", "missing.css", "b.css"]);
+        push_with_imports(&mut sheets, main, &url, &LocalLoader, 0);
+        assert_eq!(sheets.len(), 3);
+        let first = |s: &Stylesheet| format!("{:?}", s.rules[0].selectors);
+        assert!(first(&sheets[0]).contains("\"a\""), "{}", first(&sheets[0]));
+        assert!(first(&sheets[1]).contains("\"b\""));
+        assert!(first(&sheets[2]).contains("\"p\""));
+        std::fs::remove_dir_all(&dir).ok();
     }
 }

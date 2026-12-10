@@ -90,6 +90,7 @@ pub(crate) fn parse(css: &str) -> Stylesheet {
     );
     Stylesheet {
         rules,
+        imports: Vec::new(),
         font_faces,
         media_blocks,
         keyframes,

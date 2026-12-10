@@ -5,9 +5,11 @@
 mod entities;
 pub mod tokenizer;
 mod tree_builder;
+mod xml;
 
 pub use starfish_dom::{Document, NodeId};
 pub use tree_builder::{parse, parse_in_mode};
+pub use xml::parse_xml;
 
 #[cfg(test)]
 mod tests {

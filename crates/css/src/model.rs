@@ -6,6 +6,10 @@
 #[derive(Debug)]
 pub struct Stylesheet {
     pub rules: Vec<Rule>,
+    /// E107-M1: `@import` URLs in source order, unresolved (filled by
+    /// E107-M5). The page loader fetches each against the sheet's URL and
+    /// cascades it before this sheet.
+    pub imports: Vec<String>,
     /// Captured `@font-face` rules in source order. Other at-rules are skipped.
     pub font_faces: Vec<FontFaceRule>,
     /// Captured `@media` blocks in source order (E13-M3). Each records the
