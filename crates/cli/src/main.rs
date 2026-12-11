@@ -307,6 +307,17 @@ impl shell::Doc for WindowDoc {
         let at = self.at_seconds + seconds;
         self.page.render_changed_rows(width, at, Some(rows))
     }
+    // E103-M5
+    fn render_changed_into(
+        &self,
+        width: f32,
+        seconds: f32,
+        rows: Range<u32>,
+        have: &mut Pixmap,
+    ) -> Option<PageInfo> {
+        let at = self.at_seconds + seconds;
+        self.page.render_changed_into(width, at, Some(rows), have)
+    }
     fn raster(&self, rows: Range<u32>) -> Option<Pixmap> {
         self.page.raster_rows(rows)
     }

@@ -372,6 +372,13 @@ fn for_band<'a>(
 /// E96-M3: whether `cmd` can change a pixel in the rows `[top, bottom)`
 /// (conservative: `true` when unsure).
 fn reaches_band(cmd: &PaintCmd, band: (f32, f32)) -> bool {
+    // NaN geometry compares false: kept.
+    cmd_rows(cmd).map_or(true, |(y0, y1)| !(y1 < band.0 || y0 > band.1))
+}
+
+/// E103-M5 (was the body of `reaches_band`): the rows `cmd` can change a
+/// pixel in, as `(first, last)` y (conservative); `None` when not known.
+fn cmd_rows(cmd: &PaintCmd) -> Option<(f32, f32)> {
     let span = |y: f32, h: f32, m: f32| (y - m, y + h + m);
     // shortcut: a glyph is assumed within 2em of its baseline (true of
     // ordinary fonts); bound runs by their glyph boxes if tall stacks of marks
@@ -424,7 +431,7 @@ fn reaches_band(cmd: &PaintCmd, band: (f32, f32)) -> bool {
             ..
         } => {
             let Some(b) = svg_path(geom).map(|p| p.bounds()) else {
-                return false; // nothing to draw
+                return Some((f32::INFINITY, f32::NEG_INFINITY)); // nothing to draw
             };
             let scale = (m[0].abs() + m[1].abs() + m[2].abs() + m[3].abs()).max(1.0);
             let reach = stroke_width.max(0.0) * stroke_style.miter_limit.max(2.0) * scale + 2.0;
@@ -435,10 +442,96 @@ fn reaches_band(cmd: &PaintCmd, band: (f32, f32)) -> bool {
         PaintCmd::Canvas { rect, backing, .. } => {
             span(rect.y, rect.height, (rect.height / backing.1).abs() + 2.0)
         }
-        _ => return true,
+        _ => return None,
     };
-    // NaN geometry compares false: kept.
-    !(y1 < band.0 || y0 > band.1)
+    Some((y0, y1))
+}
+
+/// E103-M5: the pixel rows in which the raster of `new` can differ from the
+/// raster of `old` (same canvas, size, fonts and images) — an empty range
+/// when the lists are equal; `None`: any row. The lists are compared from
+/// both ends; the commands between must be plain draws whose rows are known
+/// (`cmd_rows`, as the band raster trusts them), grown by the filters of
+/// the layers around them — as `for_band` does.
+// shortcut: a difference in a group command (an opacity / transform / clip
+// push), inside a transform or an SVG filter, or on a page with a backdrop
+// filter dirties every row; bound those by the group's drawn area when
+// opacity or transform animations show up in profiles.
+pub(crate) fn changed_rows(
+    old: &[PaintCmd],
+    new: &[PaintCmd],
+    height: u32,
+) -> Option<std::ops::Range<u32>> {
+    let head = old.iter().zip(new).take_while(|(a, b)| a == b).count();
+    if head == old.len() && head == new.len() {
+        return Some(0..0);
+    }
+    let (old_rest, new_rest) = (&old[head..], &new[head..]);
+    let ends = old_rest.iter().rev().zip(new_rest.iter().rev());
+    let tail = ends.take_while(|(a, b)| a == b).count();
+    let backdrop = |c: &PaintCmd| matches!(c, PaintCmd::ApplyBackdropFilter { .. });
+    if old.iter().chain(new).any(backdrop) {
+        return None; // it reads the rows around it
+    }
+    let push = |c: &PaintCmd| {
+        matches!(
+            c,
+            PaintCmd::PushLayer { .. }
+                | PaintCmd::PushBgGroup
+                | PaintCmd::PushTextClip { .. }
+                | PaintCmd::PushTransform { .. }
+                | PaintCmd::PushClip { .. }
+                | PaintCmd::PushClipPath { .. }
+                | PaintCmd::PushSvgClip { .. }
+                | PaintCmd::PushSvgMask { .. }
+                | PaintCmd::PushSvgFilter { .. }
+        )
+    };
+    let pop = |c: &PaintCmd| {
+        matches!(
+            c,
+            PaintCmd::PopLayer
+                | PaintCmd::PopTransform
+                | PaintCmd::PopBgGroup
+                | PaintCmd::PopTextClip
+                | PaintCmd::PopClip
+        )
+    };
+    // The groups open where the lists part.
+    let mut open: Vec<&PaintCmd> = Vec::new();
+    for c in &old[..head] {
+        if push(c) {
+            open.push(c);
+        } else if pop(c) {
+            open.pop();
+        }
+    }
+    let mut grow = 0.0;
+    for c in open {
+        match c {
+            PaintCmd::PushTransform { .. } | PaintCmd::PushSvgFilter { .. } => return None,
+            PaintCmd::PushLayer { filter, .. } => grow += filter_outset(filter) as f32,
+            _ => {}
+        }
+    }
+    let (mut y0, mut y1) = (f32::INFINITY, f32::NEG_INFINITY);
+    let (was, now) = (&old_rest[..old_rest.len() - tail], &new_rest[..new_rest.len() - tail]);
+    for c in was.iter().chain(now) {
+        if push(c) || pop(c) {
+            return None;
+        }
+        let (a, b) = cmd_rows(c)?;
+        if a.is_nan() || b.is_nan() {
+            return None;
+        }
+        (y0, y1) = (y0.min(a), y1.max(b));
+    }
+    if y0 > y1 {
+        return Some(0..0); // nothing drawn
+    }
+    // Row r is out of reach when `y1 < r` or `y0 > r + 1` (`reaches_band`).
+    let row = |y: f32| (y.floor().max(0.0) as u32).min(height);
+    Some(row(y0 - 1.0 - grow)..row(y1 + grow + 1.0))
 }
 
 // --- E90-M6: bounded layers ---

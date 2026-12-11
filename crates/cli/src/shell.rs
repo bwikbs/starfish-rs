@@ -244,6 +244,19 @@ pub trait Doc {
     ) -> Option<(Pixmap, PageInfo)> {
         Some(self.render(width, seconds, rows))
     }
+    /// E103-M5: `render_changed` onto `have`, the pixmap the document
+    /// returned last (untouched): it may repaint only the rows that differ.
+    fn render_changed_into(
+        &self,
+        width: f32,
+        seconds: f32,
+        rows: Range<u32>,
+        have: &mut Pixmap,
+    ) -> Option<PageInfo> {
+        let (page, info) = self.render_changed(width, seconds, rows)?;
+        *have = page;
+        Some(info)
+    }
     /// E96-M3: the last render with other `rows` right, without restyling;
     /// `None` when that render's pixmap has every row right already.
     fn raster(&self, _rows: Range<u32>) -> Option<Pixmap> {
@@ -1094,11 +1107,11 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         let loaded = self.rendered_w == 0;
         if w != self.rendered_w || self.info.animated || restyle {
             let rows = band_around(self.scroll, h);
-            if let Some(frame) = self
-                .doc
-                .render_changed(w as f32, self.elapsed, rows.clone())
-            {
-                (self.page, self.info) = frame;
+            // E103-M5: onto the pixmap shown (the document checks that it
+            // is the frame before with these rows; else it replaces it).
+            let (width, at, have) = (w as f32, self.elapsed, &mut self.page);
+            if let Some(info) = self.doc.render_changed_into(width, at, rows.clone(), have) {
+                self.info = info;
                 self.band = rows;
             }
             self.rendered_w = w;

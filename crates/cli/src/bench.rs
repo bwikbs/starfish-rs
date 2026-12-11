@@ -62,6 +62,8 @@ pub fn run(
         .collect();
     // A state-driven re-render: hover toggling on the first hit box.
     let hover = info.hit.first().map(|&(_, node)| node);
+    // E103-M5: onto the pixmap of the frame before, as the window does.
+    let mut shown = page.render(width, seconds).0;
     let mut interact: Vec<f64> = (1..frames)
         .filter(|_| hover.is_some())
         .map(|i| {
@@ -72,7 +74,7 @@ pub fn run(
                     ..Interaction::default()
                 });
                 // E92-M4: as the window shell renders (a reuse keeps its frame).
-                drop(page.render_changed(width, seconds));
+                drop(page.render_changed_into(width, seconds, None, &mut shown));
             })
         })
         .collect();
@@ -90,12 +92,13 @@ pub fn run(
         let plain = page.attribute(node, "style");
         let changed = format!("{}; {extra}", plain.as_deref().unwrap_or(""));
         let rows = Some(band_around(0.0, height));
+        let mut shown = page.render_rows(width, seconds, rows.clone()).0; // E103-M5
         (1..frames)
             .map(|i| {
                 let value = if i % 2 == 1 { Some(changed.clone()) } else { plain.clone() };
                 ms(|| {
                     page.apply(&Mutation::SetAttribute(node, "style".into(), value));
-                    drop(page.render_changed_rows(width, seconds, rows.clone()));
+                    drop(page.render_changed_into(width, seconds, rows.clone(), &mut shown));
                 })
             })
             .collect()

@@ -41,7 +41,12 @@ impl Page<'_> {
 
 /// What two frames must agree on.
 fn same(a: &(Pixmap, PageInfo), b: &(Pixmap, PageInfo)) -> Result<(), String> {
-    let (pa, pb) = (&a.0, &b.0);
+    same_pixels(&a.0, &b.0)?;
+    same_info(&a.1, &b.1)
+}
+
+// E103-M5: the two halves of `same`, for `paint_only::check`.
+pub(crate) fn same_pixels(pa: &Pixmap, pb: &Pixmap) -> Result<(), String> {
     if (pa.width(), pa.height()) != (pb.width(), pb.height()) {
         return Err(format!("size {}x{} != {}x{}", pa.width(), pa.height(), pb.width(), pb.height()));
     }
@@ -49,7 +54,10 @@ fn same(a: &(Pixmap, PageInfo), b: &(Pixmap, PageInfo)) -> Result<(), String> {
         let (x, y) = ((i / 4) as u32 % pa.width(), (i / 4) as u32 / pa.width());
         return Err(format!("pixel ({x}, {y}) differs"));
     }
-    let (ia, ib) = (&a.1, &b.1);
+    Ok(())
+}
+
+pub(crate) fn same_info(ia: &PageInfo, ib: &PageInfo) -> Result<(), String> {
     let lists = [
         ("hit", format!("{:?}", ia.hit) == format!("{:?}", ib.hit)),
         ("scrollers", format!("{:?}", ia.scrollers) == format!("{:?}", ib.scrollers)),
@@ -83,9 +91,10 @@ pub fn assert_incremental_eq(
     for (i, m) in mutations.iter().enumerate() {
         inc.apply(m);
         full.apply(m);
-        // `None`: the window keeps the frame it shows.
-        if let Some(frame) = inc.render_changed(width, 0.0) {
-            shown = frame;
+        // `None`: the window keeps the frame it shows. E103-M5: as the
+        // window does, onto the pixmap it holds (dirty rows).
+        if let Some(info) = inc.render_changed_into(width, 0.0, None, &mut shown.0) {
+            shown.1 = info;
         }
         if let Err(e) = same(&shown, &full.render(width, 0.0)) {
             panic!("after mutation {i} ({m:?}): {e}");

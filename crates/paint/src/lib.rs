@@ -11,6 +11,7 @@ mod frames; // E99-M1
 mod image_store;
 mod raster;
 mod incremental; // E103-M1
+mod paint_only; // E103-M5
 mod select; // E101-M5
 mod selection; // E101-M2
 mod shape;
@@ -1217,6 +1218,8 @@ pub struct Page<'a> {
     handles: std::cell::RefCell<frames::Handles>,
     /// E101-M2: the last render's layout, for `position_at` / `position_rect`.
     geometry: std::cell::RefCell<Option<selection::Geometry>>,
+    /// E103-M5: the rest of the last frame a paint-only frame builds on.
+    kept: std::cell::RefCell<paint_only::Kept>,
 }
 
 /// E100-M3: the SMIL animations of a frame: the values sampled at its clock
@@ -1465,6 +1468,7 @@ impl<'a> Page<'a> {
             seen: 0,
             handles: Default::default(),
             geometry: Default::default(), // E101-M2
+            kept: Default::default(), // E103-M5
         }
     }
 
@@ -1572,6 +1576,8 @@ impl<'a> Page<'a> {
             tag(n) || doc.parent(n).is_some_and(tag) || was
         };
         stale.sheets |= changed.iter().any(|&n| sheet(n));
+        // E103-M5: whether a node changed in more than its `style` / `class`.
+        self.kept.get_mut().boxes |= changed.iter().any(|&n| !paint_only::style_only(doc, old, n));
         stale.nodes.extend(changed);
         stale.nodes.sort_unstable_by_key(|n| n.index());
         stale.nodes.dedup();
@@ -2104,7 +2110,9 @@ impl<'a> Page<'a> {
         // E103-M1: from scratch — only `render_changed*` builds on a frame.
         self.stale.take();
         let (styled, vp) = self.styles(viewport_width, at_seconds);
-        self.render_styled(styled, vp, viewport_width, at_seconds, rows)
+        let none = paint_only::Reuse::default(); // E103-M5
+        let (pixmap, info) = self.render_styled(styled, vp, viewport_width, at_seconds, rows, none);
+        (pixmap.expect("no pixmap to patch"), info)
     }
 
     /// E96-M3: other `rows` of the last render, from its kept display list
@@ -2115,6 +2123,7 @@ impl<'a> Page<'a> {
         let (base, loader) = (&self.base, &*self.loader);
         let images = ImageStore::with_cache(base.clone(), loader, self.images.take());
         let canvas = self.last_canvas();
+        self.kept.borrow_mut().band = rows.clone(); // E103-M5: the caller's pixmap now
         let pixmap = rasterize_rows_on(canvas, cmds, *width, *height, rows, &self.fonts, &images);
         self.images.replace(images.into_cache());
         Some(pixmap)
@@ -2158,14 +2167,50 @@ impl<'a> Page<'a> {
         at_seconds: f32,
         rows: Option<std::ops::Range<u32>>,
     ) -> Option<(Pixmap, PageInfo)> {
+        let (pixmap, info) = self.render_changed_from(viewport_width, at_seconds, rows, None)?;
+        Some((pixmap.expect("no pixmap to patch"), info))
+    }
+
+    /// E103-M5: `render_changed_rows` for a caller that still holds, as
+    /// `have`, the pixmap this page returned last (from a render with the
+    /// same `rows`, from `raster_rows(rows)` or from this call) untouched:
+    /// when the frame differs from it only in some rows, only those are
+    /// rastered, into `have`; otherwise `have` is replaced. `None`: the
+    /// frame is the one `have` shows.
+    pub fn render_changed_into(
+        &self,
+        viewport_width: f32,
+        at_seconds: f32,
+        rows: Option<std::ops::Range<u32>>,
+        have: &mut Pixmap,
+    ) -> Option<PageInfo> {
+        let (pixmap, info) =
+            self.render_changed_from(viewport_width, at_seconds, rows, Some(&mut *have))?;
+        if let Some(pixmap) = pixmap {
+            *have = pixmap;
+        }
+        Some(info)
+    }
+
+    /// E103-M5: the body of `render_changed_rows`; the pixmap is `None` when
+    /// the frame was painted into `have`.
+    fn render_changed_from(
+        &self,
+        viewport_width: f32,
+        at_seconds: f32,
+        rows: Option<std::ops::Range<u32>>,
+        have: Option<&mut Pixmap>,
+    ) -> Option<(Option<Pixmap>, PageInfo)> {
         // E95-M2: only the interaction state changed → restyle what it reaches.
         let mut vp = Viewport::from_width(viewport_width);
         vp.prefs = self.prefs;
         match self.restyle_frame(viewport_width, at_seconds, vp) {
             Some(None) if !frames::changed(self, at_seconds) => return None,
             Some(None) => {} // E99-M2: a child frame's pixels changed
-            Some(Some(styled)) => {
-                return Some(self.render_styled(styled, vp, viewport_width, at_seconds, rows))
+            Some(Some((styled, damage))) => {
+                let reuse = paint_only::Reuse { damage, have }; // E103-M5
+                let (width, at) = (viewport_width, at_seconds);
+                return Some(self.render_styled(styled, vp, width, at, rows, reuse));
             }
             None => {}
         }
@@ -2182,19 +2227,24 @@ impl<'a> Page<'a> {
                 return None;
             }
         }
-        Some(self.render_styled(styled, vp, viewport_width, at_seconds, rows))
+        // E103-M5: the damage is worked out from the stale frame (E103-M2:
+        // pass `restyle_mutation`'s list here, as a `paint_only::Damage`).
+        let reuse = paint_only::Reuse { damage: None, have };
+        Some(self.render_styled(styled, vp, viewport_width, at_seconds, rows, reuse))
     }
 
     /// E95-M2: when the kept frame differs from this render's inputs only in
     /// the interaction state, update its styles with `restyle_interaction`:
     /// `Some(None)` — the frame is still current; `Some(Some(styles))` — they
     /// changed (the frame is taken: render them); `None` — style in full.
+    /// E103-M5: with the styles, what changed in them — `None` when the
+    /// frame's layout is not the layout of its styles.
     fn restyle_frame(
         &self,
         width: f32,
         at_seconds: f32,
         vp: Viewport,
-    ) -> Option<Option<StyledTree>> {
+    ) -> Option<Option<(StyledTree, Option<paint_only::Damage>)>> {
         let mut kept = self.frame.borrow_mut();
         let f = kept.as_mut()?;
         let clock = f.is_static || f.at_seconds == at_seconds;
@@ -2205,6 +2255,7 @@ impl<'a> Page<'a> {
         // The caret (`PageInfo::caret`) follows the focus (E101-M3: and the
         // text selection, which is part of the document's version).
         let same_caret = f.interaction.focus == now.focus;
+        let plain = !f.containers && f.smil.is_none(); // E103-M5
         if f.interaction != now {
             // The transition starts `styles` would sample from, if computed.
             let from = self
@@ -2225,14 +2276,26 @@ impl<'a> Page<'a> {
             )?;
             let is_static = styled.is_static() && f.smil.is_none(); // E100-M3
             (f.interaction, f.at_seconds, f.is_static) = (now, at_seconds, is_static);
-            if changed {
-                return Some(kept.take().map(|f| f.styled));
+            if !changed.is_empty() {
+                // E103-M5: the damage of the elements it cascaded again.
+                let damage = plain.then(|| {
+                    let mut damage = paint_only::Damage::none();
+                    for was in &changed {
+                        damage.add(Some(&was.style), f.styled.get(was.node));
+                        for (side, old) in &was.pseudos {
+                            let now = f.styled.pseudo(was.node, side.clone());
+                            damage.add_pseudo(old.as_deref(), now);
+                        }
+                    }
+                    damage
+                });
+                return Some(kept.take().map(|f| (f.styled, damage)));
             }
         }
         if same_caret {
             return Some(None);
         }
-        Some(kept.take().map(|f| f.styled))
+        Some(kept.take().map(|f| (f.styled, plain.then(paint_only::Damage::none))))
     }
 
     /// The render viewport and the styled tree for it, with animations and
@@ -2355,7 +2418,8 @@ impl<'a> Page<'a> {
         viewport_width: f32,
         at_seconds: f32,
         rows: Option<std::ops::Range<u32>>,
-    ) -> (Pixmap, PageInfo) {
+        reuse: paint_only::Reuse<'_>, // E103-M5
+    ) -> (Option<Pixmap>, PageInfo) {
         let smil = self.smil(at_seconds); // E100-M3: the frame's document
         let doc = smil
             .as_ref()
@@ -2370,8 +2434,6 @@ impl<'a> Page<'a> {
         // E77-M4: it starts from (and hands back) the page's decoded images.
         let mut clock = frame_clock(); // E103-M1
         let mut images = ImageStore::with_cache(base.clone(), loader, self.images.take());
-        decode_images(doc, &styled, vp, &mut images);
-        lap(&mut clock, "images");
 
         // E95-M2: of the frame's `styled`; E100-M3: SMIL animates any page
         // with an animation element.
@@ -2382,8 +2444,38 @@ impl<'a> Page<'a> {
         // (whose layout is not the one of the kept styles).
         let stale = self.stale.take().filter(|s| {
             let plain = smil.is_none() && s.frame.smil.is_none() && !s.frame.containers;
-            starfish_layout::INCREMENTAL && plain && !s.sheets && s.frame.width == viewport_width
+            plain && !s.sheets && s.frame.width == viewport_width
         });
+        // E103-M5: a paint-only frame — no changed node touches a box and no
+        // style changed by more than `Repaint` — keeps the frame's layout.
+        let paint_only::Reuse { damage, mut have } = reuse;
+        let mut kept = self.kept.take();
+        // shortcut: until E103-M2 hands over the damage of its incremental
+        // restyle, a mutation frame compares the whole trees (6 ms on
+        // Wikipedia) only when no node changed; the tests of this crate also
+        // when the changed nodes are style-only.
+        let paint = damage.or_else(|| {
+            let diff = |s: &&Stale| !kept.boxes && (s.nodes.is_empty() || cfg!(test));
+            let s = stale.as_ref().filter(diff)?;
+            let nodes = styled.damage_since(&s.frame.styled).into_iter().map(|d| d.0);
+            Some(paint_only::Damage::of(&styled, &s.frame.styled, nodes))
+        });
+        let paint = paint.filter(|d| {
+            d.worst <= starfish_style::RestyleDamage::Repaint
+                && smil.is_none()
+                && kept.info.is_some()
+                && self.geometry.borrow().is_some()
+        });
+        let stale = stale.filter(|_| starfish_layout::INCREMENTAL && paint.is_none());
+        let root = if let Some(paint) = &paint {
+            if paint.images {
+                decode_images(doc, &styled, vp, &mut images);
+            }
+            lap(&mut clock, "images (paint-only)");
+            self.geometry.take().expect("checked above").into_root()
+        } else {
+        decode_images(doc, &styled, vp, &mut images);
+        lap(&mut clock, "images");
         let damage = stale.as_ref().map(|s| styled.damage_since(&s.frame.styled));
         let prev = stale.as_ref().and_then(|_| self.geometry.take());
         let damage = stale.as_ref().zip(damage.as_ref()).map(|(s, styles)| {
@@ -2416,11 +2508,16 @@ impl<'a> Page<'a> {
             decode_images(doc, &styled, vp, &mut images);
             root = layout(doc, &styled, viewport_width, &FontMeasurer(fonts), &images);
         }
+        root
+        }; // E103-M5: the end of the layout a paint-only frame skips
 
         // E99-M2: load / render the child frames for their boxes; their
         // pixels reach the display list through `images`.
         let mut boxes = Vec::new();
-        frames::iframe_boxes(&root, doc, &mut boxes);
+        // E103-M5: the kept layout has the boxes the frame before found.
+        if paint.is_none() || kept.framed {
+            frames::iframe_boxes(&root, doc, &mut boxes);
+        }
         let framed = !boxes.is_empty() || !self.children.borrow().is_empty();
         let frames_animated =
             framed && frames::render_children(self, doc, &boxes, at_seconds, &mut images);
@@ -2442,8 +2539,27 @@ impl<'a> Page<'a> {
             scrollers: Vec::new(),
             caret: None,
         };
-        let (hit, scrollers, max) = (Vec::new(), Vec::new(), HashMap::new());
         let focus = doc.interaction().focus;
+        // E103-M5: the lists hold when nothing they are read from changed
+        // (see `paint_only`); the caret follows the control's text selection.
+        let lists = paint.as_ref().is_some_and(|d| d.lists)
+            && !framed
+            && kept.focus == focus
+            && kept.scrolls == *doc.scroll_offsets();
+        if lists {
+            let was = kept.info.take().expect("a paint-only frame has one");
+            (info.links, info.anchors) = (was.links, was.anchors);
+            (info.hit, info.scrollers) = (was.hit, was.scrollers);
+            let mut control = self.caret_box.take();
+            if let Some((n, cb, sp, style)) = &mut control {
+                if let Some(now) = styled.get(*n) {
+                    *style = now.clone();
+                }
+                info.caret = caret_rect(doc, style, fonts, *n, *cb, *sp);
+            }
+            self.caret_box.replace(control);
+        } else {
+        let (hit, scrollers, max) = (Vec::new(), Vec::new(), HashMap::new());
         // E99-M5: the frames' boxes go into the lists where they are painted.
         let frame_hits = |n, at, hit: &mut Vec<_>, scrollers: &mut Vec<_>| {
             frames::hits(self, n, at, hit, scrollers)
@@ -2469,6 +2585,8 @@ impl<'a> Page<'a> {
         if framed {
             frames::merge(self, focus, &mut info); // E99-M5: the frames' links and caret
         }
+        kept.scrolls.clone_from(doc.scroll_offsets());
+        } // E103-M5: the end of the lists a paint-only frame may keep
 
         lap(&mut clock, "frames + hit lists");
         // E101-M2: the selection's caret and highlight (nothing without one).
@@ -2479,10 +2597,60 @@ impl<'a> Page<'a> {
         lap(&mut clock, "display list");
         let rows = rows.unwrap_or(0..height);
         let canvas = self.canvas(doc, &styled); // E99-M2
-        let pixmap = rasterize_rows_on(canvas, &cmds, width, height, rows, fonts, &images);
+        // E103-M5: dirty rows — when the caller holds the pixels of the
+        // frame before, with the same rows right, over the same canvas, only
+        // the rows where the display lists differ are rastered again. A
+        // child frame's pixels change without a command changing.
+        let dirty = match (&*self.list.borrow(), &have) {
+            (Some((was, w, h)), Some(p))
+                if (*w, *h, p.width(), p.height()) == (width, height, width, height)
+                    && kept.band == rows
+                    && kept.canvas == Some(canvas)
+                    && !framed
+                    && !kept.framed =>
+            {
+                raster::changed_rows(was, &cmds, height)
+            }
+            _ => None,
+        };
+        lap(&mut clock, "display list comparison");
+        let mut patched = None;
+        let pixmap = match (dirty, have.as_deref_mut()) {
+            (Some(dirty), Some(have)) => {
+                let dirty = dirty.start.max(rows.start)..dirty.end.min(rows.end);
+                if dirty.start < dirty.end {
+                    let (w, h, rows) = (width, height, dirty.clone());
+                    let part = rasterize_rows_on(canvas, &cmds, w, h, rows, fonts, &images);
+                    let at = |row: u32| row as usize * width as usize * 4;
+                    let bytes = at(dirty.start)..at(dirty.end);
+                    have.data_mut()[bytes.clone()].copy_from_slice(&part.data()[bytes]);
+                }
+                patched = Some(dirty);
+                None
+            }
+            _ => {
+                let rows = rows.clone();
+                Some(rasterize_rows_on(canvas, &cmds, width, height, rows, fonts, &images))
+            }
+        };
         lap(&mut clock, "raster");
+        let reused = paint_only::Reused { layout: paint.is_some(), lists, rows: patched };
+        if clock.is_some() && reused != Default::default() {
+            eprintln!("[frame] {reused:?}");
+        }
         self.list.replace(Some((cmds, width, height)));
         self.images.replace(images.into_cache());
+        self.kept.replace(paint_only::Kept {
+            info: Some(info.clone()),
+            focus,
+            scrolls: kept.scrolls,
+            framed,
+            canvas: Some(canvas),
+            band: rows.clone(),
+            boxes: false,
+            #[cfg(test)]
+            reused: reused.clone(),
+        });
         let containers = first_styled.is_some(); // E103-M1
         let styled = first_styled.unwrap_or(styled);
         self.frame.replace(Some(Frame {
@@ -2495,6 +2663,21 @@ impl<'a> Page<'a> {
             version: self.doc.mutation_version(), // E100-M3: not the SMIL copy's
             smil,
         }));
+        // E103-M5: `STARFISH_CHECK_INCREMENTAL` — the same frame in full.
+        if paint_only::checking() && reused != Default::default() {
+            let frame = self.frame.take().expect("stored above");
+            let mine = self.list.take().expect("stored above").0;
+            let none = paint_only::Reuse::default();
+            let (full, full_info) =
+                self.render_styled(frame.styled, vp, viewport_width, at_seconds, Some(rows), none);
+            let list = self.list.borrow();
+            let list = &list.as_ref().expect("a render keeps its list").0;
+            let shown = pixmap.as_ref().or(have.as_deref()).expect("painted somewhere");
+            let full = full.expect("no pixmap to patch");
+            paint_only::check(&reused, (&mine, shown, &info), (list, &full, &full_info));
+            #[cfg(test)]
+            self.kept.borrow_mut().reused.clone_from(&reused); // not the full render's
+        }
         (pixmap, info)
     }
 }

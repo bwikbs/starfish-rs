@@ -451,6 +451,14 @@ fn style_tree_impl(
     tree
 }
 
+/// E103-M5: an element `restyle_interaction` changed: its style from before
+/// and the pseudo-element entries of it that changed, as they were.
+pub struct Restyled {
+    pub node: NodeId,
+    pub style: Rc<ComputedStyle>,
+    pub pseudos: Vec<(PseudoElement, Option<Box<(ComputedStyle, String)>>)>,
+}
+
 /// E95-M2: update `tree` — `style_tree_vp(doc, author_sheets, vp)` from when
 /// `doc`'s interaction state was `old`, then (as `Page` renders) sampled by
 /// `apply_animations` and `apply_transitions` (from `from_tree`, when it has
@@ -469,7 +477,9 @@ pub fn restyle_interaction(
     old: Interaction,
     at_seconds: f32,
     from_tree: Option<&StyledTree>,
-) -> Option<bool> {
+) -> Option<Vec<Restyled>> {
+    // E103-M5: was `Option<bool>` (any change) — now the changed elements
+    // with what they were; empty = no style changed.
     use matching::{ACTIVE, FOCUS, FOCUS_WITHIN, HOVER, TARGET};
     let ua = ua::ua_stylesheet(doc.mode() == starfish_dom::DocumentMode::Quirks);
     // Shadow scopes and `@scope` roots: matched against other trees / roots.
@@ -586,9 +596,12 @@ pub fn restyle_interaction(
     if walk.counters.touched {
         return None; // counters / quotes run in document order: not reusable.
     }
-    let (out, changed) = (walk.out, walk.changed);
+    let (out, any) = (walk.out, walk.changed);
+    let mut changed = Vec::new(); // E103-M5
     for (node, style, unsampled, pseudos) in out {
-        tree.styles.insert(node, style);
+        let differs = tree.styles.get(&node).is_some_and(|old| **old != *style);
+        let old = tree.styles.insert(node, style);
+        let mut was = Vec::new(); // E103-M5
         match unsampled {
             Some(u) => tree.unsampled.insert(node, u),
             None => tree.unsampled.remove(&node),
@@ -601,12 +614,19 @@ pub fn restyle_interaction(
                 PseudoElement::FirstLetter => &mut tree.first_letter,
                 _ => &mut tree.after,
             };
-            match p {
+            let old = match p {
                 Some(p) => map.insert(node, p),
                 None => map.remove(&node),
             };
+            if old.as_deref() != map.get(&node).map(|e| &**e) {
+                was.push((side, old));
+            }
+        }
+        if let Some(style) = old.filter(|_| differs || !was.is_empty()) {
+            changed.push(Restyled { node, style, pseudos: was });
         }
     }
+    debug_assert_eq!(any, !changed.is_empty());
     Some(changed)
 }
 
@@ -9619,7 +9639,7 @@ mod e95_tests {
             match restyle_interaction(&doc, &sheets, vp, &mut tree, old, at, Some(&from)) {
                 Some(c) => {
                     assert!(tree == want, "{now:?}");
-                    assert_eq!(c, changed, "{now:?}");
+                    assert_eq!(!c.is_empty(), changed, "{now:?}"); // E103-M5
                     incremental += 1;
                 }
                 None => tree = want,

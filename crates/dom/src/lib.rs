@@ -644,6 +644,12 @@ impl Document {
         self.popover_open.contains(&id)
     }
 
+    /// E103-M5: every stored scroll offset (a frame's hit lists hold while
+    /// these do).
+    pub fn scroll_offsets(&self) -> &std::collections::HashMap<NodeId, (f32, f32)> {
+        &self.scroll_offsets
+    }
+
     /// E37-M2: `id`'s scroll offset `(scrollLeft, scrollTop)`, default `(0, 0)`.
     #[inline]
     pub fn scroll_offset(&self, id: NodeId) -> (f32, f32) {
