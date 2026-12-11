@@ -21,7 +21,7 @@ pub(crate) enum ClearSides {
 }
 
 #[derive(Debug, Clone)]
-struct PlacedFloat {
+pub(crate) struct PlacedFloat {
     side: FloatSide,
     /// The float's margin-box rect in absolute page space.
     rect: Rect,
@@ -304,6 +304,21 @@ impl FloatContext {
     /// `shape-margin` (px) that inflates the shape's exclusion outward.
     pub(crate) fn add(&mut self, side: FloatSide, rect: Rect, shape: Option<ClipShape>, shape_margin: f32) {
         self.floats.push(PlacedFloat { side, rect, shape, shape_margin });
+    }
+
+    /// E103-M4: how many floats were placed (floats are never removed).
+    pub(crate) fn len(&self) -> usize {
+        self.floats.len()
+    }
+
+    /// E103-M4: the floats placed after the first `n`.
+    pub(crate) fn since(&self, n: usize) -> Box<[PlacedFloat]> {
+        self.floats[n..].into()
+    }
+
+    /// E103-M4: place again the floats a reused box placed.
+    pub(crate) fn extend(&mut self, placed: &[PlacedFloat]) {
+        self.floats.extend_from_slice(placed);
     }
 }
 

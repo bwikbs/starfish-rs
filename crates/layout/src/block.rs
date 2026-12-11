@@ -10,7 +10,7 @@ use starfish_style::{
 };
 
 use crate::boxtree::{is_normal_flow, is_out_of_flow, style_of, BoxKind, BoxStyleRef, LayoutBox};
-use crate::cache::LayoutCache;
+use crate::cache::{same_bits, LayoutCache};
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::{ClearSides, FloatContext, FloatSide};
 use crate::inline::{layout_inline, translate_box};
@@ -680,10 +680,16 @@ pub(crate) fn layout_block_children(
     }
 
     d.content.height = 0.0;
+    // E103-M4: the boxes these children were in the frame before, to take
+    // in place of a layout where no damage reaches (docs/design/E103-M4.md).
+    let reuse = cache.reuse.as_ref();
+    let mut prevs = reuse.and_then(|r| r.children_of(b, self_style));
     // Take the children out so we can index `styled`/`floats` mutably alongside.
     let mut children = std::mem::take(&mut b.children);
     for child in &mut children {
         let cstyle = style_of(styled, child);
+        let prev = reuse.zip(prevs.as_mut().and_then(Iterator::next)); // E103-M4
+        let holds_damage = reuse.is_some_and(|r| r.dirty.contains(&child.style.node()));
 
         // position:absolute / fixed — skip entirely in normal flow (phase 1).
         if matches!(cstyle.position, Position::Absolute | Position::Fixed) {
@@ -692,6 +698,28 @@ pub(crate) fn layout_block_children(
 
         // float — place out of flow; does not advance the y-cursor (§3.3).
         if cstyle.float != Float::None {
+            // E103-M4: a float no damage reaches lands where it did (its
+            // content has a float context of its own); one that holds damage
+            // may land anywhere.
+            // shortcut: after a float that holds damage nothing is taken
+            // until a box around it comes out as it was; upgrade by
+            // comparing the float placed with the one before.
+            match prev {
+                Some((r, _)) if holds_damage => r.sync.set(false),
+                Some((r, p)) if r.sync.get() && p.settled && p.cb_height == child.cb_height => {
+                    *child = p;
+                    #[cfg(test)]
+                    crate::cache::REUSED_BOXES.with(|c| c.set(c.get() + 1));
+                    let side = match cstyle.float {
+                        Float::Right => FloatSide::Right,
+                        _ => FloatSide::Left,
+                    };
+                    let mb = child.dimensions.margin_box();
+                    child_floats.add(side, mb, shape_outside_of(&cstyle), cstyle.shape_margin);
+                    continue;
+                }
+                _ => {}
+            }
             // E89-M7: pass `d` (this box's content area), not `containing` (its parent).
             place_float(
                 child,
@@ -725,7 +753,42 @@ pub(crate) fn layout_block_children(
             }
         }
 
-        layout_block(child, d, styled, doc, m, images, child_floats, cache);
+        // E103-M4: in step with the frame before (same cursor, same floats),
+        // a box no damage reaches is the box it was, and places the floats
+        // it placed. One that holds damage is laid out again, and keeps the
+        // flow in step when it comes out with the same dimensions and the
+        // same floats placed.
+        let placed = child_floats.len();
+        match prev {
+            Some((r, p))
+                if !holds_damage
+                    && r.sync.get()
+                    && p.flow.is_some()
+                    && p.settled
+                    && p.cb_height == child.cb_height =>
+            {
+                *child = p;
+                #[cfg(test)]
+                crate::cache::REUSED_BOXES.with(|c| c.set(c.get() + 1));
+                child_floats.extend(child.flow.as_deref().unwrap_or_default());
+            }
+            Some((r, mut p)) => {
+                let (was, before, flow) = (r.sync.get(), p.dimensions, p.flow.take().map(Some));
+                if holds_damage {
+                    *r.pending.borrow_mut() = Some((&*child as *const LayoutBox, p));
+                }
+                layout_block(child, d, styled, doc, m, images, child_floats, cache);
+                r.pending.take();
+                child.flow = Some(child_floats.since(placed));
+                let same = same_bits(&before, &child.dimensions)
+                    && flow.is_some_and(|f| format!("{f:?}") == format!("{:?}", child.flow));
+                r.sync.set(was && (!holds_damage || same));
+            }
+            None => {
+                layout_block(child, d, styled, doc, m, images, child_floats, cache);
+                child.flow = Some(child_floats.since(placed));
+            }
+        }
         d.content.height += child.dimensions.margin_box().height;
     }
     b.children = children;
@@ -932,11 +995,20 @@ pub(crate) fn layout_absolutes(
     images: &dyn ImageSource,
     cache: &LayoutCache,
     anchors: &HashMap<String, Rect>,
-) {
+) -> (bool, bool) {
+    // E103-M4: returns whether an abs box in this subtree is placed against
+    // `abs_cb`, and whether a box in it names or reads an anchor. A box with
+    // neither is `settled`: in a subtree taken from the frame before, every
+    // abs / fixed box is where this pass would put it.
+    if b.settled {
+        return (false, false);
+    }
     let style = style_of(styled, b);
     // Only genuine element boxes carry positioning; line/anonymous/text boxes
     // borrow the container's style ref and must be ignored here.
     let positionable = is_positionable_kind(b);
+    let is_abs = positionable && style.position == Position::Absolute;
+    let (mut reads_cb, mut reads_anchors) = (false, false);
 
     match style.position {
         Position::Absolute if positionable => {
@@ -956,8 +1028,17 @@ pub(crate) fn layout_absolutes(
         abs_cb
     };
     for c in &mut b.children {
-        layout_absolutes(c, child_abs_cb, viewport, styled, doc, m, images, cache, anchors);
+        let (cb, anchor) =
+            layout_absolutes(c, child_abs_cb, viewport, styled, doc, m, images, cache, anchors);
+        reads_cb |= cb;
+        reads_anchors |= anchor;
     }
+    // A positioned box is the containing block of the abs boxes inside it.
+    let positioned = positionable && style.position != Position::Static;
+    let reads_cb = is_abs || (reads_cb && !positioned);
+    reads_anchors |= positionable && style.anchor.is_some();
+    b.settled = !reads_cb && !reads_anchors;
+    (reads_cb, reads_anchors)
 }
 
 /// Size + position one absolutely/fixed box against containing-block rect `cb`.

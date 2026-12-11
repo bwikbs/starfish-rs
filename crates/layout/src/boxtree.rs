@@ -166,6 +166,16 @@ pub struct LayoutBox {
     /// E103-M3: on the root [`crate::relayout`] returns, the box tree as it
     /// was before layout, for the next `relayout` to patch.
     pub(crate) unlaid: Option<Box<crate::cache::Unlaid>>,
+    /// E103-M4: on a box laid out as an in-flow child by a block's children
+    /// loop, the floats its layout placed in the float context it was given.
+    pub(crate) flow: Option<Box<[crate::float::PlacedFloat]>>,
+    /// E103-M4: no absolutely / fixed positioned box in this subtree reads
+    /// anything outside it (set by `layout_absolutes`, which then has
+    /// nothing to do in it the next time).
+    pub(crate) settled: bool,
+    /// E103-M4: what `overflow_bottom` found below this box's children,
+    /// before the abs / fixed boxes were placed.
+    pub(crate) below: f32,
 }
 
 impl LayoutBox {
@@ -185,6 +195,9 @@ impl LayoutBox {
             deco_trail: 0.0,    // E94-M2
             deco_trail_boxes: 0, // E95-M5
             unlaid: None,        // E103-M3
+            flow: None,          // E103-M4
+            settled: false,      // E103-M4
+            below: 0.0,          // E103-M4
         }
     }
 
@@ -1112,8 +1125,9 @@ pub(crate) fn build_box_tree(
 
 /// E103-M3: bring `root` — what `build_box_tree` returned for an earlier
 /// state of `doc` / `styled` — up to date, building again only the block
-/// boxes that hold the damage. False when the whole tree must be built
-/// (`root` is then left partly patched).
+/// boxes that hold the damage. `None` when the whole tree must be built
+/// (`root` is then left partly patched). E103-M4: else the elements whose
+/// block box was built again (or a superset of them).
 ///
 /// A changed node, or an element with `Rebuild` damage, makes its parent's
 /// child list stale. The box built again is the nearest ancestor-or-self of
@@ -1132,23 +1146,26 @@ pub(crate) fn patch_box_tree(
     root_element: NodeId,
     vp: Viewport,
     images: &dyn crate::ImageSource,
-) -> bool {
+) -> Option<std::collections::HashSet<NodeId>> {
     use std::collections::HashSet;
     // shortcut: a document with shadow trees is built whole (a shadow root
     // has no parent link to climb); follow the hosts when a page needs it.
     if !doc.shadow_hosts().is_empty() || damage.nodes.contains(&doc.root()) {
-        return false;
+        return None;
     }
     let hidden = |n: NodeId| styled.get(n).is_some_and(|s| s.display == Display::None);
-    // The elements whose child boxes are stale. A changed element that is
-    // `display: none` has no box now, and had one before only if its style
-    // changed — then it is in `styles` (as every new element is).
-    let nodes = damage.nodes.iter().filter(|&&n| !hidden(n));
+    // The elements whose child boxes are stale.
+    // E103-M4: a changed node that is `display: none` counts too. It has no
+    // box, but it can be listed for its sibling links alone: the one sign
+    // that a node between hidden siblings left its parent (found by longer
+    // random runs; the stale box stayed in the tree).
+    let nodes = damage.nodes.iter();
     let rebuilt = damage.styles.iter().filter(|d| d.1 == starfish_style::RestyleDamage::Rebuild);
     let starts: HashSet<NodeId> =
         nodes.chain(rebuilt.map(|d| &d.0)).filter_map(|&n| doc.parent(n)).collect();
+    let mut built = HashSet::new(); // E103-M4
     if starts.is_empty() {
-        return true;
+        return Some(built);
     }
     // The elements with a block box of their own.
     let mut blocks = vec![false; doc.node_count() as usize];
@@ -1188,11 +1205,13 @@ pub(crate) fn patch_box_tree(
             match found {
                 // The root element's box is `build_box_tree`'s own.
                 Some(b) if b != root_element => roots.insert(b),
-                _ => return false,
+                _ => return None,
             };
         }
+        // E103-M4: a round that fails below has replaced some boxes already.
+        built.extend(&roots);
         match patch_blocks(root, &roots, doc, styled, vp, images) {
-            Ok(()) => return true,
+            Ok(()) => return Some(built),
             // Not a block as `build_node` makes it (a blockified flex / grid
             // item, a box that is gone): the rebuild moves up.
             Err(id) => blocks[id.index() as usize] = false,

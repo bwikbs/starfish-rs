@@ -35,6 +35,92 @@ struct MeasureKey {
 #[derive(Default)]
 pub(crate) struct LayoutCache {
     measures: RefCell<HashMap<MeasureKey, f32>>,
+    /// E103-M4: the layout of the frame before, for `layout_block_children`
+    /// to take the boxes no damage reaches from.
+    pub(crate) reuse: Option<Reuse>,
+}
+
+/// E103-M4: what partial layout knows about the frame before
+/// (`docs/design/E103-M4.md`).
+// shortcut: boxes are taken only along a chain of plain block-flow boxes
+// from the root (a table, flex / grid container, multicol, float or abs box
+// holding the damage is laid out whole) and only at the place they had (a
+// box that would only move down is laid out again: positions are absolute
+// page coordinates, and a translated box is not guaranteed bit-equal to one
+// laid out there); upgrade when a page that is one table / flex container
+// needs it, with positions relative to the parent.
+pub(crate) struct Reuse {
+    /// The elements whose boxes must be laid out again: their box was built
+    /// again, or their style has `Reflow` damage.
+    pub(crate) damaged: std::collections::HashSet<NodeId>,
+    /// `damaged` and their ancestors: a box of any other element holds no
+    /// damage.
+    pub(crate) dirty: std::collections::HashSet<NodeId>,
+    /// Whether layout has been, so far, what it was in the frame before: the
+    /// next box in the flow starts at the same place, beside the same floats.
+    pub(crate) sync: std::cell::Cell<bool>,
+    /// The box about to be laid out and its laid-out box of the frame before,
+    /// for that box's children loop to hand out to its children.
+    pub(crate) pending: RefCell<Option<(*const crate::LayoutBox, crate::LayoutBox)>>,
+}
+
+impl Reuse {
+    /// The children `b` had in the frame before, when they pair up with its
+    /// children now and nothing moves `b`'s subtree after its layout.
+    pub(crate) fn children_of(
+        &self,
+        b: &crate::LayoutBox,
+        style: &starfish_style::ComputedStyle,
+    ) -> Option<std::vec::IntoIter<crate::LayoutBox>> {
+        use starfish_style::{Display, Length, Position};
+        let (to, prev) = self.pending.take()?;
+        let node = b.style.node();
+        let auto = |l: &Length| matches!(l, Length::Auto);
+        // Not a float / abs box (placed after its layout), not the table
+        // fallback, no `position: relative` offset.
+        let stays = !crate::boxtree::is_out_of_flow(style)
+            && !matches!(style.display, Display::Table | Display::InlineTable)
+            && (style.position != Position::Relative
+                || [&style.top, &style.right, &style.bottom, &style.left].into_iter().all(auto));
+        let same = |(a, p): (&crate::LayoutBox, &crate::LayoutBox)| {
+            a.kind == p.kind && a.style == p.style && a.replaced_block == p.replaced_block
+        };
+        let pairs = std::ptr::eq(to, b)
+            && stays
+            && self.dirty.contains(&node)
+            && !self.damaged.contains(&node)
+            && b.children.len() == prev.children.len()
+            && b.children.iter().zip(&prev.children).all(same);
+        // The box itself starts where it did (its height is not known yet).
+        let mut at = prev.dimensions;
+        at.content.height = b.dimensions.content.height;
+        if !pairs || !same_bits(&at, &b.dimensions) {
+            return None;
+        }
+        Some(prev.children.into_iter())
+    }
+}
+
+/// E103-M4: equal as `first_difference` compares them (`-0.0` is not `0.0`).
+pub(crate) fn same_bits(a: &crate::Dimensions, b: &crate::Dimensions) -> bool {
+    format!("{a:?}") == format!("{b:?}")
+}
+
+/// E103-M4: an `ImageSource` that keeps the answers layout got: a kept
+/// layout is reused only while they stand (an image can load with no damage).
+pub(crate) struct SeenImages<'a> {
+    pub(crate) inner: &'a dyn crate::ImageSource,
+    pub(crate) seen: RefCell<HashMap<String, Option<(f32, f32)>>>,
+}
+
+impl crate::ImageSource for SeenImages<'_> {
+    fn intrinsic_size(&self, src: &str) -> Option<(f32, f32)> {
+        let size = self.inner.intrinsic_size(src);
+        if !self.seen.borrow().contains_key(src) {
+            self.seen.borrow_mut().insert(src.to_string(), size);
+        }
+        size
+    }
 }
 
 impl LayoutCache {
@@ -68,6 +154,9 @@ impl LayoutCache {
 
 #[cfg(test)]
 thread_local! {
+    /// E103-M4: the children (subtree roots) partial layout took from the
+    /// frame before.
+    pub(crate) static REUSED_BOXES: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
     pub(crate) static MEASURE_UNCACHED_CALLS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
@@ -83,6 +172,8 @@ pub(crate) struct Unlaid {
     /// (`list-style-image`): the answer can change with no damage, so such
     /// a tree is not patched.
     pub(crate) asked_images: bool,
+    /// E103-M4: the image sizes layout was given.
+    pub(crate) images: HashMap<String, Option<(f32, f32)>>,
 }
 
 /// E103-M3: an `ImageSource` that notes whether box building asked it.

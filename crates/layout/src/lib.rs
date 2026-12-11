@@ -115,11 +115,14 @@ pub fn layout(
     // (srcset/sizes/`<picture>`) resolves against it inside `build_box_tree`.
     let vp = Viewport::from_width(viewport_width);
     let root = build_box_tree(doc, styled, root_el, vp, images);
-    lay_out(root, doc, styled, viewport_width, measurer, images)
+    lay_out(root, doc, styled, viewport_width, measurer, images, None)
 }
 
 /// E103-M3: the layout of `root`, a tree `build_box_tree` made (the part of
-/// [`layout`] after box building).
+/// [`layout`] after box building). E103-M4: `prev` is the layout of the frame
+/// before and the elements whose boxes must be laid out again; the boxes no
+/// damage reaches are taken from it (`block::layout_block_children`).
+#[allow(clippy::too_many_arguments)]
 fn lay_out(
     mut root: LayoutBox,
     doc: &Document,
@@ -127,6 +130,7 @@ fn lay_out(
     viewport_width: f32,
     measurer: &dyn TextMeasurer,
     images: &dyn ImageSource,
+    prev: Option<(LayoutBox, std::collections::HashSet<NodeId>)>,
 ) -> LayoutBox {
     let vp = Viewport::from_width(viewport_width);
     // E92-M2: the initial containing block is as high as the viewport `vh`
@@ -144,7 +148,23 @@ fn lay_out(
     };
 
     // E12-M1: one cache shared across this whole layout() pass (stack-local).
-    let cache = LayoutCache::default();
+    let mut cache = LayoutCache::default();
+    if let Some((prev, damaged)) = prev {
+        // E103-M4
+        let mut dirty = std::collections::HashSet::new();
+        for &n in &damaged {
+            let mut cur = Some(n);
+            while let Some(c) = cur.filter(|&c| dirty.insert(c)) {
+                cur = doc.parent(c);
+            }
+        }
+        cache.reuse = Some(cache::Reuse {
+            damaged,
+            dirty,
+            sync: std::cell::Cell::new(true),
+            pending: std::cell::RefCell::new(Some((&root as *const LayoutBox, prev))),
+        });
+    }
     let mut floats = FloatContext::default();
     layout_block(
         &mut root,
@@ -161,7 +181,7 @@ fn lay_out(
     // shortcut: in-flow and float boxes only (abs / fixed boxes and transforms
     // are not counted); upgrade when paint measures scrollable overflow itself.
     let mb = root.dimensions.margin_box();
-    let below = overflow_bottom(&root, styled, 0) - (mb.y + mb.height);
+    let below = overflow_bottom(&mut root, styled, 0) - (mb.y + mb.height);
     if below > 0.0 {
         root.dimensions.content.height += below;
     }
@@ -182,7 +202,7 @@ fn lay_out(
         width: viewport_width,
         height: vp.height,
     };
-    layout_absolutes(
+    let _ = layout_absolutes(
         &mut root, icb, icb, styled, doc, measurer, images, &cache, &anchors,
     );
     root
@@ -191,16 +211,24 @@ fn lay_out(
 /// E92-M2: the lowest margin-box bottom among `b`'s non-empty descendants, not
 /// looking inside boxes that clip their overflow (except at `depth` < 2: the
 /// root and `<body>`, whose `overflow` applies to the viewport).
-fn overflow_bottom(b: &LayoutBox, styled: &StyledTree, depth: u32) -> f32 {
+fn overflow_bottom(b: &mut LayoutBox, styled: &StyledTree, depth: u32) -> f32 {
+    // E103-M4: a subtree taken from the frame before (only those are
+    // `settled` before `layout_absolutes`) keeps what was found in it then,
+    // with its abs / fixed boxes not yet placed, as here.
+    if b.settled {
+        return b.below;
+    }
     let clips = depth >= 2
         && block::is_positionable_kind(b)
         && b.style(styled)
             .is_some_and(|s| s.overflow != starfish_style::Overflow::Visible);
     if clips {
+        b.below = f32::MIN;
         return f32::MIN;
     }
-    b.children
-        .iter()
+    b.below = b
+        .children
+        .iter_mut()
         .map(|c| {
             let mb = c.dimensions.margin_box();
             let own = if mb.width > 0.0 && mb.height > 0.0 {
@@ -210,7 +238,8 @@ fn overflow_bottom(b: &LayoutBox, styled: &StyledTree, depth: u32) -> f32 {
             };
             own.max(overflow_bottom(c, styled, depth + 1))
         })
-        .fold(f32::MIN, f32::max)
+        .fold(f32::MIN, f32::max);
+    b.below
 }
 
 /// E71-M1: recursively record each box whose style has an `anchor-name`,
@@ -220,6 +249,10 @@ fn collect_anchors(
     styled: &StyledTree,
     out: &mut std::collections::HashMap<String, Rect>,
 ) {
+    // E103-M4: a subtree taken from the frame before has no anchor.
+    if b.settled {
+        return;
+    }
     // Only genuine element boxes carry an `anchor-name`; line/anonymous/text
     // boxes borrow the container's style ref and must be skipped (same filter
     // `layout_absolutes` uses for positioning).
@@ -252,7 +285,9 @@ pub struct LayoutDamage<'a> {
 /// whole tree). E103-M3: `relayout` uses them, but saves 0.3 ms on the
 /// Wikipedia copy where `StyledTree::damage_since` costs 6 ms, so this stays
 /// false until E103-M2 hands the damage over for free
-/// (`docs/design/E103-M3.md`).
+/// (`docs/design/E103-M3.md`). E103-M4: partial layout saves about 4 ms
+/// there (5.9 → 1.6 ms) and nothing on a page that is one table or one flex
+/// container — still less than the 6 ms (`docs/design/E103-M4.md`).
 pub const INCREMENTAL: bool = false;
 
 /// E103-M1: [`layout`], given the tree an earlier call returned for the same
@@ -261,8 +296,10 @@ pub const INCREMENTAL: bool = false;
 /// it cheaper. With no `damage` (the change is not known) it is `layout`.
 /// E103-M3: otherwise the root it returns keeps its box tree as it was
 /// before layout, and the next call builds again only the blocks holding
-/// the damage (`boxtree::patch_box_tree`); layout then runs on the whole
-/// tree (E103-M4 lays out the dirty part).
+/// the damage (`boxtree::patch_box_tree`). E103-M4: layout then runs on the
+/// boxes that hold damage and on those it moves; the others are taken from
+/// `prev` (`docs/design/E103-M4.md`). The caller passes a `prev` only when
+/// `measurer` answers as it did for it (the same fonts).
 pub fn relayout(
     prev: Option<LayoutBox>,
     damage: Option<LayoutDamage<'_>>,
@@ -277,16 +314,42 @@ pub fn relayout(
     };
     let vp = Viewport::from_width(viewport_width);
     let asked = cache::AskedImages { inner: images, asked: Default::default() };
+    let mut prev = prev;
     let kept = prev
-        .and_then(|p| p.unlaid)
+        .as_mut()
+        .and_then(|p| p.unlaid.take())
         .filter(|k| k.width == viewport_width && !k.asked_images)
-        .map(|k| k.root)
-        .and_then(|mut tree| {
-            boxtree::patch_box_tree(&mut tree, damage, doc, styled, root_el, vp, &asked)
-                .then_some(tree)
+        .and_then(|mut k| {
+            let built =
+                boxtree::patch_box_tree(&mut k.root, damage, doc, styled, root_el, vp, &asked)?;
+            Some((k, built))
         });
-    let tree = kept.unwrap_or_else(|| build_box_tree(doc, styled, root_el, vp, &asked));
-    let mut root = lay_out(tree.clone(), doc, styled, viewport_width, measurer, images);
+    // E103-M4: the frame before is laid out again only where the damage is
+    // (and where that moves things), while the images are what they were.
+    let reflow = |d: &&(NodeId, starfish_style::RestyleDamage)| {
+        d.1 == starfish_style::RestyleDamage::Reflow
+    };
+    let seen = cache::SeenImages { inner: images, seen: Default::default() };
+    let (tree, from) = match kept {
+        Some((k, mut damaged)) => {
+            let same = k.images.iter().all(|(src, size)| images.intrinsic_size(src) == *size);
+            damaged.extend(damage.styles.iter().filter(reflow).map(|d| d.0));
+            if same {
+                seen.seen.replace(k.images);
+            }
+            (k.root, prev.filter(|_| same).map(|p| (p, damaged)))
+        }
+        None => (build_box_tree(doc, styled, root_el, vp, &asked), None),
+    };
+    let mut root = match from {
+        // Nothing to lay out again.
+        Some((prev, damaged)) if damaged.is_empty() => prev,
+        // shortcut: the whole kept tree is cloned and the clones of the
+        // boxes taken from `prev` are dropped (the clone alone is 0.3 ms of
+        // a 1.6 ms partial layout on the Wikipedia copy); upgrade by cloning
+        // a block when it is laid out.
+        from => lay_out(tree.clone(), doc, styled, viewport_width, measurer, &seen, from),
+    };
     static CHECK: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     if *CHECK.get_or_init(|| std::env::var_os("STARFISH_CHECK_INCREMENTAL").is_some()) {
         let full = layout(doc, styled, viewport_width, measurer, images);
@@ -298,6 +361,7 @@ pub fn relayout(
         root: tree,
         width: viewport_width,
         asked_images: asked.asked.get(),
+        images: seen.seen.into_inner(), // E103-M4
     }));
     root
 }
