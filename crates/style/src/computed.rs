@@ -2265,15 +2265,203 @@ pub enum RestyleDamage {
     Rebuild,
 }
 
+/// E103-M2: the properties only painting reads: layout (`starfish_layout`)
+/// reads none of them. `background-color` is one too while it stays (or
+/// stays not) transparent — see `ComputedStyle::damage`.
+// Hit testing reads some (`transform`, `visibility`, `pointer-events`,
+// `z-index`, `clip-path`): a paint-only frame must rebuild its hit lists.
+pub const REPAINT_FIELDS: &[&str] = &[
+    "color", "background_color_clip", "border_color", "border_radius", "border_radius_pct",
+    "border_radius_v", "box_shadow", "text_shadow", "outline", "opacity", "transform",
+    "transform_origin", "individual_transform", "backface_visibility_hidden",
+    "transform_style_preserve3d", "filter", "mix_blend_mode", "isolation", "z_index",
+    "background_blend_mode", "backdrop_filter", "image_rendering", "text_decoration_color",
+    "text_decoration_style", "text_decoration_thickness", "text_underline_offset",
+    "text_emphasis_color", "accent_color", "scrollbar_color", "caret_color", "pointer_events",
+    "visibility", "cursor", "user_select", "column_rule_color", "clip_path",
+    "clip_geometry_box",
+];
+
+/// E103-M2: the properties a box's size, position or line breaking reads,
+/// and that `build_box_tree` does not: the box tree stays, the boxes are
+/// laid out again. `background-image` is here for its images (decoded
+/// before layout); the box tree's own inputs (`display`, `position`,
+/// `float`, `clear`, `content`, `white-space`, `text-transform`, the list
+/// styles, `initial-letter`) and everything not listed are a `Rebuild`.
+pub const REFLOW_FIELDS: &[&str] = &[
+    "width", "height", "aspect_ratio", "box_sizing", "vertical_align", "min_width",
+    "min_height", "max_width", "max_height", "margin_top", "margin_right", "margin_bottom",
+    "margin_left", "padding_top", "padding_right", "padding_bottom", "padding_left",
+    "border_top_width", "border_right_width", "border_bottom_width", "border_left_width",
+    "border_style", "background_color", "background_layers", "object_fit", "object_position",
+    "font_size", "font_weight", "font_style", "line_height", "text_align", "text_indent",
+    "text_justify", "font_family", "font_feature_settings", "font_kerning", "font_variant_caps",
+    "font_variant_ligatures", "font_variant_numeric", "font_variation_settings",
+    "letter_spacing", "word_spacing", "word_break", "overflow_wrap", "tab_size", "hyphens",
+    "hanging_punctuation_first", "text_wrap", "text_decoration_line",
+    "text_decoration_propagated", "text_emphasis", "text_emphasis_over", "text_overflow",
+    "scrollbar_width", "scrollbar_gutter", "line_clamp", "top", "right", "bottom", "left",
+    "order", "justify_content", "align_items", "align_self", "flex_grow", "flex_shrink",
+    "flex_basis", "row_gap", "column_gap", "column_rule_width", "justify_items", "justify_self",
+    "align_content", "border_spacing",
+];
+
+impl ComputedStyle {
+    /// E103-M2: copy the named fields (of `REPAINT_FIELDS` / `REFLOW_FIELDS`)
+    /// from `old`.
+    fn take(&mut self, old: &ComputedStyle, fields: &[&str]) {
+        for &f in fields {
+            match f {
+                "color" => self.color.clone_from(&old.color),
+                "background_color_clip" => self.background_color_clip.clone_from(&old.background_color_clip),
+                "border_color" => self.border_color.clone_from(&old.border_color),
+                "border_radius" => self.border_radius.clone_from(&old.border_radius),
+                "border_radius_pct" => self.border_radius_pct.clone_from(&old.border_radius_pct),
+                "border_radius_v" => self.border_radius_v.clone_from(&old.border_radius_v),
+                "box_shadow" => self.box_shadow.clone_from(&old.box_shadow),
+                "text_shadow" => self.text_shadow.clone_from(&old.text_shadow),
+                "outline" => self.outline.clone_from(&old.outline),
+                "opacity" => self.opacity.clone_from(&old.opacity),
+                "transform" => self.transform.clone_from(&old.transform),
+                "transform_origin" => self.transform_origin.clone_from(&old.transform_origin),
+                "individual_transform" => self.individual_transform.clone_from(&old.individual_transform),
+                "backface_visibility_hidden" => self.backface_visibility_hidden.clone_from(&old.backface_visibility_hidden),
+                "transform_style_preserve3d" => self.transform_style_preserve3d.clone_from(&old.transform_style_preserve3d),
+                "filter" => self.filter.clone_from(&old.filter),
+                "mix_blend_mode" => self.mix_blend_mode.clone_from(&old.mix_blend_mode),
+                "isolation" => self.isolation.clone_from(&old.isolation),
+                "z_index" => self.z_index.clone_from(&old.z_index),
+                "background_blend_mode" => self.background_blend_mode.clone_from(&old.background_blend_mode),
+                "backdrop_filter" => self.backdrop_filter.clone_from(&old.backdrop_filter),
+                "image_rendering" => self.image_rendering.clone_from(&old.image_rendering),
+                "text_decoration_color" => self.text_decoration_color.clone_from(&old.text_decoration_color),
+                "text_decoration_style" => self.text_decoration_style.clone_from(&old.text_decoration_style),
+                "text_decoration_thickness" => self.text_decoration_thickness.clone_from(&old.text_decoration_thickness),
+                "text_underline_offset" => self.text_underline_offset.clone_from(&old.text_underline_offset),
+                "text_emphasis_color" => self.text_emphasis_color.clone_from(&old.text_emphasis_color),
+                "accent_color" => self.accent_color.clone_from(&old.accent_color),
+                "scrollbar_color" => self.scrollbar_color.clone_from(&old.scrollbar_color),
+                "caret_color" => self.caret_color.clone_from(&old.caret_color),
+                "pointer_events" => self.pointer_events.clone_from(&old.pointer_events),
+                "visibility" => self.visibility.clone_from(&old.visibility),
+                "cursor" => self.cursor.clone_from(&old.cursor),
+                "user_select" => self.user_select.clone_from(&old.user_select),
+                "column_rule_color" => self.column_rule_color.clone_from(&old.column_rule_color),
+                "clip_path" => self.clip_path.clone_from(&old.clip_path),
+                "clip_geometry_box" => self.clip_geometry_box.clone_from(&old.clip_geometry_box),
+                "width" => self.width.clone_from(&old.width),
+                "height" => self.height.clone_from(&old.height),
+                "aspect_ratio" => self.aspect_ratio.clone_from(&old.aspect_ratio),
+                "box_sizing" => self.box_sizing.clone_from(&old.box_sizing),
+                "vertical_align" => self.vertical_align.clone_from(&old.vertical_align),
+                "min_width" => self.min_width.clone_from(&old.min_width),
+                "min_height" => self.min_height.clone_from(&old.min_height),
+                "max_width" => self.max_width.clone_from(&old.max_width),
+                "max_height" => self.max_height.clone_from(&old.max_height),
+                "margin_top" => self.margin_top.clone_from(&old.margin_top),
+                "margin_right" => self.margin_right.clone_from(&old.margin_right),
+                "margin_bottom" => self.margin_bottom.clone_from(&old.margin_bottom),
+                "margin_left" => self.margin_left.clone_from(&old.margin_left),
+                "padding_top" => self.padding_top.clone_from(&old.padding_top),
+                "padding_right" => self.padding_right.clone_from(&old.padding_right),
+                "padding_bottom" => self.padding_bottom.clone_from(&old.padding_bottom),
+                "padding_left" => self.padding_left.clone_from(&old.padding_left),
+                "border_top_width" => self.border_top_width.clone_from(&old.border_top_width),
+                "border_right_width" => self.border_right_width.clone_from(&old.border_right_width),
+                "border_bottom_width" => self.border_bottom_width.clone_from(&old.border_bottom_width),
+                "border_left_width" => self.border_left_width.clone_from(&old.border_left_width),
+                "border_style" => self.border_style.clone_from(&old.border_style),
+                "background_color" => self.background_color.clone_from(&old.background_color),
+                "background_layers" => self.background_layers.clone_from(&old.background_layers),
+                "object_fit" => self.object_fit.clone_from(&old.object_fit),
+                "object_position" => self.object_position.clone_from(&old.object_position),
+                "font_size" => self.font_size.clone_from(&old.font_size),
+                "font_weight" => self.font_weight.clone_from(&old.font_weight),
+                "font_style" => self.font_style.clone_from(&old.font_style),
+                "line_height" => self.line_height.clone_from(&old.line_height),
+                "text_align" => self.text_align.clone_from(&old.text_align),
+                "text_indent" => self.text_indent.clone_from(&old.text_indent),
+                "text_justify" => self.text_justify.clone_from(&old.text_justify),
+                "font_family" => self.font_family.clone_from(&old.font_family),
+                "font_feature_settings" => self.font_feature_settings.clone_from(&old.font_feature_settings),
+                "font_kerning" => self.font_kerning.clone_from(&old.font_kerning),
+                "font_variant_caps" => self.font_variant_caps.clone_from(&old.font_variant_caps),
+                "font_variant_ligatures" => self.font_variant_ligatures.clone_from(&old.font_variant_ligatures),
+                "font_variant_numeric" => self.font_variant_numeric.clone_from(&old.font_variant_numeric),
+                "font_variation_settings" => self.font_variation_settings.clone_from(&old.font_variation_settings),
+                "letter_spacing" => self.letter_spacing.clone_from(&old.letter_spacing),
+                "word_spacing" => self.word_spacing.clone_from(&old.word_spacing),
+                "word_break" => self.word_break.clone_from(&old.word_break),
+                "overflow_wrap" => self.overflow_wrap.clone_from(&old.overflow_wrap),
+                "tab_size" => self.tab_size.clone_from(&old.tab_size),
+                "hyphens" => self.hyphens.clone_from(&old.hyphens),
+                "hanging_punctuation_first" => self.hanging_punctuation_first.clone_from(&old.hanging_punctuation_first),
+                "text_wrap" => self.text_wrap.clone_from(&old.text_wrap),
+                "text_decoration_line" => self.text_decoration_line.clone_from(&old.text_decoration_line),
+                "text_decoration_propagated" => self.text_decoration_propagated.clone_from(&old.text_decoration_propagated),
+                "text_emphasis" => self.text_emphasis.clone_from(&old.text_emphasis),
+                "text_emphasis_over" => self.text_emphasis_over.clone_from(&old.text_emphasis_over),
+                "text_overflow" => self.text_overflow.clone_from(&old.text_overflow),
+                "scrollbar_width" => self.scrollbar_width.clone_from(&old.scrollbar_width),
+                "scrollbar_gutter" => self.scrollbar_gutter.clone_from(&old.scrollbar_gutter),
+                "line_clamp" => self.line_clamp.clone_from(&old.line_clamp),
+                "top" => self.top.clone_from(&old.top),
+                "right" => self.right.clone_from(&old.right),
+                "bottom" => self.bottom.clone_from(&old.bottom),
+                "left" => self.left.clone_from(&old.left),
+                "order" => self.order.clone_from(&old.order),
+                "justify_content" => self.justify_content.clone_from(&old.justify_content),
+                "align_items" => self.align_items.clone_from(&old.align_items),
+                "align_self" => self.align_self.clone_from(&old.align_self),
+                "flex_grow" => self.flex_grow.clone_from(&old.flex_grow),
+                "flex_shrink" => self.flex_shrink.clone_from(&old.flex_shrink),
+                "flex_basis" => self.flex_basis.clone_from(&old.flex_basis),
+                "row_gap" => self.row_gap.clone_from(&old.row_gap),
+                "column_gap" => self.column_gap.clone_from(&old.column_gap),
+                "column_rule_width" => self.column_rule_width.clone_from(&old.column_rule_width),
+                "justify_items" => self.justify_items.clone_from(&old.justify_items),
+                "justify_self" => self.justify_self.clone_from(&old.justify_self),
+                "align_content" => self.align_content.clone_from(&old.align_content),
+                "border_spacing" => self.border_spacing.clone_from(&old.border_spacing),
+                _ => unreachable!("unclassified field {f}"),
+            }
+        }
+    }
+}
+
 impl ComputedStyle {
     /// E103-M1: the damage of going from `old` to this style.
+    // E103-M2: by property. A copy of this style with the paint-only fields
+    // taken from `old` equals `old` when nothing else differs (`Repaint`);
+    // with the layout-only fields taken too, `Reflow`; whatever is left — a
+    // field in neither list, so every field added later — is a `Rebuild`.
     pub fn damage(&self, old: &ComputedStyle) -> RestyleDamage {
-        // E103-M2 classifies by property; until then any difference rebuilds.
         if self == old {
-            RestyleDamage::None
-        } else {
-            RestyleDamage::Rebuild
+            return RestyleDamage::None;
         }
+        let mut s = self.clone();
+        s.take(old, REPAINT_FIELDS);
+        // The inline pass asks whether an inline box has a background at all.
+        if (self.background_color.a != 0) == (old.background_color.a != 0) {
+            s.background_color = old.background_color;
+        }
+        // E103-M6: of the decorations it reads whether the element draws a
+        // line and how many boxes decorate it (the trails), not which.
+        if self.text_decoration_line.is_none() == old.text_decoration_line.is_none() {
+            s.text_decoration_line = old.text_decoration_line;
+        }
+        let trails = |s: &ComputedStyle| s.text_decoration_propagated.as_slice().len();
+        if trails(self) == trails(old) {
+            s.text_decoration_propagated.clone_from(&old.text_decoration_propagated);
+        }
+        if s == *old {
+            return RestyleDamage::Repaint;
+        }
+        s.take(old, REFLOW_FIELDS);
+        if s == *old {
+            return RestyleDamage::Reflow;
+        }
+        RestyleDamage::Rebuild
     }
 
     /// E93-M4: the decoration lines drawn on this element's own text: its

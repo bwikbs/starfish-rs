@@ -44,6 +44,15 @@ pub struct Node {
     next_sibling: Option<NodeId>,
 }
 
+impl Node {
+    /// E103-M2: the node's tree links — parent, first child, last child,
+    /// previous sibling, next sibling — for a reader of a node that is no
+    /// longer in a document (`Document::copy_from`).
+    pub fn links(&self) -> [Option<NodeId>; 5] {
+        [self.parent, self.first_child, self.last_child, self.prev_sibling, self.next_sibling]
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum NodeKind {
     Document,
@@ -503,6 +512,60 @@ impl Document {
             .map(|(i, _)| NodeId(i as u32))
             .collect();
         out.extend((old.nodes.len()..self.nodes.len()).map(|i| NodeId(i as u32)));
+        out
+    }
+
+    /// E103-M2: make this document — an earlier state of `src` (a clone of
+    /// it taken before some mutations) — equal to `src`, copying only what
+    /// differs: what `*self = src.clone()` does without the allocations of
+    /// the nodes that are the same. Returns the nodes of
+    /// `self.changed_since(&before)` with what each was (`None`: created
+    /// since).
+    pub fn copy_from(&mut self, src: &Document) -> Vec<(NodeId, Option<Node>)> {
+        fn set<T: PartialEq + Clone>(to: &mut T, from: &T) {
+            if to != from {
+                to.clone_from(from);
+            }
+        }
+        self.nodes.truncate(src.nodes.len());
+        let mut out = Vec::new();
+        for (i, (to, from)) in self.nodes.iter_mut().zip(&src.nodes).enumerate() {
+            if to != from {
+                out.push((NodeId(i as u32), Some(std::mem::replace(to, from.clone()))));
+            }
+        }
+        for i in self.nodes.len()..src.nodes.len() {
+            out.push((NodeId(i as u32), None));
+        }
+        let kept = self.nodes.len();
+        self.nodes.extend_from_slice(&src.nodes[kept..]);
+        // Every other field (a new field must be added here: the pattern is
+        // exhaustive).
+        let Document {
+            nodes: _,
+            root,
+            mutation_version,
+            canvas_ops,
+            shadow_roots,
+            popover_open,
+            scroll_offsets,
+            interaction,
+            selection,
+            design_mode,
+            text_selections,
+            mode,
+            encoding,
+            csp,
+        } = self;
+        (*root, *mutation_version) = (src.root, src.mutation_version);
+        set(canvas_ops, &src.canvas_ops);
+        set(shadow_roots, &src.shadow_roots);
+        set(popover_open, &src.popover_open);
+        set(scroll_offsets, &src.scroll_offsets);
+        (*interaction, *selection, *design_mode) = (src.interaction, src.selection, src.design_mode);
+        set(text_selections, &src.text_selections);
+        (*mode, *encoding) = (src.mode, src.encoding);
+        set(csp, &src.csp);
         out
     }
 
@@ -1551,6 +1614,39 @@ mod tests {
         let old = doc.clone();
         doc.detach(t);
         assert_eq!(doc.changed_since(&old), [a, t]);
+    }
+
+    // E103-M2
+    #[test]
+    fn copy_from_equals_a_clone_and_lists_what_changed() {
+        let mut live = Document::new();
+        let (a, b) = (live.create_element("p"), live.create_element("p"));
+        let t = live.create_text("x");
+        live.append_child(live.root(), a);
+        live.append_child(live.root(), b);
+        live.append_child(a, t);
+        let mut copy = live.clone();
+        assert!(copy.copy_from(&live).is_empty());
+        live.set_attribute(b, "class", "c");
+        live.set_character_data(t, "y");
+        let n = live.create_element("i");
+        live.append_child(b, n);
+        live.detach(a);
+        live.set_scroll_offset(b, 1.0, 2.0);
+        live.set_popover_open(b, true);
+        let before = copy.clone();
+        let changed = copy.copy_from(&live);
+        let ids: Vec<NodeId> = changed.iter().map(|c| c.0).collect();
+        assert_eq!(ids, live.changed_since(&before));
+        for (id, was) in &changed {
+            let old = (id.index() < before.node_count()).then(|| before.node(*id));
+            assert_eq!(was.as_ref(), old);
+        }
+        assert_eq!(copy.nodes, live.nodes);
+        assert_eq!(copy.mutation_version(), live.mutation_version());
+        assert_eq!(copy.scroll_offset(b), (1.0, 2.0));
+        assert!(copy.is_popover_open(b));
+        assert_eq!(copy.serialize(copy.root()), live.serialize(live.root()));
     }
 
     // E101-M1

@@ -14,6 +14,7 @@ mod interpolate;
 mod matching;
 mod media;
 mod properties;
+mod restyle_mutation; // E103-M2
 mod rule_index; // E91-M4
 mod selection; // E101-M2
 mod supports;
@@ -52,6 +53,8 @@ pub use computed::{
     WritingMode, CURSOR_KEYWORDS, USER_SELECT_KEYWORDS, // E107-M5
 };
 pub use computed::RestyleDamage; // E103-M1
+pub use computed::{REFLOW_FIELDS, REPAINT_FIELDS}; // E103-M2
+pub use restyle_mutation::restyle_mutation; // E103-M2
 pub use matching::matches;
 pub use selection::selection_colors; // E101-M2
 pub use matching::{validity, Validity}; // E58-M3
@@ -173,6 +176,10 @@ pub struct StyledTree {
     /// `apply_transitions` sampled into it — what its children inherit from
     /// and `restyle_interaction` restarts from. Not part of `==`.
     unsampled: HashMap<NodeId, Rc<ComputedStyle>>,
+    /// E103-M2: the elements with a pseudo-element whose `content` reads the
+    /// counter / quote state (`CounterState::touched`): cascading one again
+    /// alone cannot reproduce it. Not part of `==`.
+    counted: HashSet<NodeId>,
 }
 
 // E95-M2: equal when they render the same (`unsampled` aside).
@@ -200,25 +207,22 @@ impl StyledTree {
         let mut seen: HashMap<(*const ComputedStyle, *const ComputedStyle), RestyleDamage> =
             HashMap::new();
         for (&id, style) in &self.styles {
-            let pseudo = |new: &HashMap<NodeId, Box<(ComputedStyle, String)>>,
-                          old: &HashMap<NodeId, Box<(ComputedStyle, String)>>| {
-                new.get(&id) != old.get(&id)
-            };
+            // E103-M6: a pseudo-element entry with the same text is damaged
+            // as its style is; one that comes, goes or changes its text is
+            // other boxes.
+            let pseudos = PSEUDO_SIDES
+                .into_iter()
+                .map(|side| pseudo_damage(old.pseudo(id, side.clone()), self.pseudo(id, side)))
+                .max()
+                .unwrap_or_default();
             let damage = match old.styles.get(&id) {
                 None => RestyleDamage::Rebuild,
-                _ if pseudo(&self.before, &old.before)
-                    || pseudo(&self.after, &old.after)
-                    || pseudo(&self.marker, &old.marker)
-                    || pseudo(&self.placeholder, &old.placeholder)
-                    || pseudo(&self.first_letter, &old.first_letter) =>
-                {
-                    RestyleDamage::Rebuild
-                }
                 Some(was) if Rc::ptr_eq(was, style) => RestyleDamage::None,
                 Some(was) => *seen
                     .entry((Rc::as_ptr(was), Rc::as_ptr(style)))
                     .or_insert_with(|| style.damage(was)),
             };
+            let damage = damage.max(pseudos);
             if damage != RestyleDamage::None {
                 out.push((id, damage));
             }
@@ -554,6 +558,30 @@ pub fn restyle_interaction(
             }
         }
     }
+    // E103-M2: the walk is shared with `restyle_mutation`.
+    let run = restyle_marked(
+        doc, author_sheets, &active, vp, tree, dirty, forced, at_seconds, from_tree,
+    );
+    run.map(|r| r.1) // E103-M5: the changed elements
+}
+
+/// E95-M2 / E103-M2: cascade the `dirty` elements and the subtrees under the
+/// `forced` ones (and under every style that changed) again and put the
+/// results in `tree`. Returns whether a sampled style changed and the damage
+/// of each element whose did (as `StyledTree::damage_since` lists it);
+/// `None` (tree untouched) when the walk cannot tell.
+#[allow(clippy::too_many_arguments)]
+fn restyle_marked(
+    doc: &Document,
+    author_sheets: &[Stylesheet],
+    active: &ActiveSheets,
+    vp: Viewport,
+    tree: &mut StyledTree,
+    dirty: HashSet<NodeId>,
+    forced: HashSet<NodeId>,
+    at_seconds: f32,
+    from_tree: Option<&StyledTree>,
+) -> Option<(bool, Vec<Restyled>, Vec<(NodeId, RestyleDamage)>)> {
     let mut marks: HashSet<NodeId> = HashSet::new();
     for &n in dirty.iter().chain(&forced) {
         let mut cur = Some(n);
@@ -573,14 +601,14 @@ pub fn restyle_interaction(
         .map_or_else(|| ComputedStyle::initial().font_size, |s| s.font_size);
     let mut walk = Restyle {
         doc,
-        sheets: &active,
+        sheets: active,
         vp,
         tree,
         keyframes: keyframes_by_name(author_sheets),
         at_seconds,
         anim_rfs,
         from_tree,
-        cache: CascadeCache::new(&active),
+        cache: CascadeCache::new(active),
         counter_styles: &counter_styles,
         dirty,
         forced,
@@ -598,7 +626,22 @@ pub fn restyle_interaction(
     }
     let (out, any) = (walk.out, walk.changed);
     let mut changed = Vec::new(); // E103-M5
+    let mut damage = Vec::new(); // E103-M2
     for (node, style, unsampled, pseudos) in out {
+        // E103-M6: as `StyledTree::damage_since` — see `pseudo_damage`.
+        let pseudo = PSEUDO_SIDES
+            .into_iter()
+            .zip(&pseudos)
+            .map(|(side, p)| pseudo_damage(tree.pseudo(node, side), p.as_deref()))
+            .max()
+            .unwrap_or_default();
+        let d = match tree.styles.get(&node) {
+            Some(was) => style.damage(was).max(pseudo),
+            None => RestyleDamage::Rebuild,
+        };
+        if d != RestyleDamage::None {
+            damage.push((node, d));
+        }
         let differs = tree.styles.get(&node).is_some_and(|old| **old != *style);
         let old = tree.styles.insert(node, style);
         let mut was = Vec::new(); // E103-M5
@@ -626,8 +669,21 @@ pub fn restyle_interaction(
             changed.push(Restyled { node, style, pseudos: was });
         }
     }
-    debug_assert_eq!(any, !changed.is_empty());
-    Some(changed)
+    damage.sort_by_key(|d| d.0.index());
+    Some((any, changed, damage))
+}
+
+/// E103-M6: the damage of a pseudo-element entry (style, content text)
+/// going from `old` to `new`.
+fn pseudo_damage(
+    old: Option<&(ComputedStyle, String)>,
+    new: Option<&(ComputedStyle, String)>,
+) -> RestyleDamage {
+    match (old, new) {
+        (None, None) => RestyleDamage::None,
+        (Some(old), Some(new)) if old.1 == new.1 => new.0.damage(&old.0),
+        _ => RestyleDamage::Rebuild,
+    }
 }
 
 /// E95-M2: the pseudo-elements `style_node` cascades per element.
@@ -693,12 +749,15 @@ impl Restyle<'_> {
             return Ok(());
         }
         let tree = self.tree;
-        let old = tree.styles.get(&node).ok_or(())?;
-        let old_raw = tree.unsampled.get(&node).unwrap_or(old);
+        // E103-M2: an element new to the tree has no style yet (it is
+        // cascaded: its parent's children are forced).
+        let old = tree.styles.get(&node);
+        let old_raw = tree.unsampled.get(&node).or(old);
         // shortcut: `rem` follows the `<html>` ancestors only (as `style_node`
         // does for the root element); an `<html>` elsewhere in the tree would
         // need the pre-order value — track it if such documents show up.
         if !forced && !self.dirty.contains(&node) {
+            let old_raw = old_raw.ok_or(())?;
             let rfs = if tag == "html" {
                 old_raw.font_size
             } else {
@@ -708,6 +767,11 @@ impl Restyle<'_> {
                 self.node(child, old_raw, rfs, false)?;
             }
             return Ok(());
+        }
+        // E103-M2: its pseudo content read the counters / quotes, which a
+        // cascade of this element alone does not have.
+        if tree.counted.contains(&node) {
+            return Err(());
         }
         let ctx = EmContext {
             parent_font_size: parent.font_size,
@@ -728,18 +792,21 @@ impl Restyle<'_> {
             &[],
             &[],
         );
-        let restyled = !Rc::ptr_eq(&style, old_raw) && style != *old_raw;
+        // E103-M2: a new element (no old style) counts as restyled / changed.
+        let restyled = old_raw.is_none_or(|o| !Rc::ptr_eq(&style, o) && style != *o);
         // Counters run in document order: a changed reset / increment shifts
         // later elements' counters; the root font size is `apply_animations`'.
+        let was = old_raw.map(|o| (&o.counter_reset[..], &o.counter_increment[..], o.font_size));
+        let (reset, increment, font_size) = was.unwrap_or((&[], &[], f32::NAN));
         if restyled
-            && (style.counter_reset != old_raw.counter_reset
-                || style.counter_increment != old_raw.counter_increment
-                || tag == "html" && style.font_size != old_raw.font_size)
+            && (style.counter_reset != reset
+                || style.counter_increment != increment
+                || tag == "html" && style.font_size != font_size)
         {
             return Err(());
         }
         let sampled = self.sample(&style, |t| t.get(node))?;
-        let changed = sampled.as_ref().unwrap_or(&*style) != &**old;
+        let changed = old.is_none_or(|o| sampled.as_ref().unwrap_or(&*style) != &**o);
         let (index, anc) = (self.cache.index.clone(), self.cache.anc.clone());
         let mut pseudos = Vec::with_capacity(PSEUDO_SIDES.len());
         let mut pseudo_changed = false;
@@ -1156,6 +1223,7 @@ fn style_node(
     // an `open-quote` in `::before` raises the quote depth seen by descendants and
     // a `close-quote` in `::after` lowers it once the subtree is done (correct
     // nesting for `<q><q></q></q>`).
+    counters.touched = false; // E103-M2: by this element's pseudos (`counted`)
     for side in [
         PseudoElement::Before,
         PseudoElement::Marker,
@@ -1191,6 +1259,7 @@ fn style_node(
     // size becomes the scope for descendants (block extent only for `size`
     // containers; `inline-size` containers leave the block axis unqueryable).
     // Otherwise descendants inherit the current nearest container.
+    let mut counted = counters.touched; // E103-M2
     let (child_inline, child_block, child_name) = if style.container_type != ContainerType::Normal {
         match sizes.and_then(|m| m.get(&node)) {
             Some(&(w, h)) => {
@@ -1238,6 +1307,7 @@ fn style_node(
     // E53-M3: `::after` is resolved AFTER the subtree so a `close-quote` lowers the
     // quote depth only once all descendants (which may themselves open/close
     // quotes) have been processed. Other pseudos are resolved before the subtree.
+    counters.touched = false; // E103-M2
     if let Some(entry) = cascade_pseudo(
         doc,
         node,
@@ -1250,6 +1320,10 @@ fn style_node(
         counters,
     ) {
         tree.after.insert(node, entry);
+    }
+    counted |= counters.touched; // E103-M2
+    if counted {
+        tree.counted.insert(node);
     }
 
     // Close this element's reset scope (siblings keep accumulated increments).

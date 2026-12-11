@@ -12,6 +12,7 @@ mod image_store;
 mod raster;
 mod incremental; // E103-M1
 mod paint_only; // E103-M5
+mod mutation; // E103-M2
 mod select; // E101-M5
 mod selection; // E101-M2
 mod shape;
@@ -1186,6 +1187,12 @@ pub struct Page<'a> {
     frame: std::cell::RefCell<Option<Frame>>,
     /// E103-M1: the frame `sync` retired and what changed since — see `Stale`.
     stale: std::cell::RefCell<Option<Stale>>,
+    /// E103-M2: what `author` was collected from; `sync` collects again only
+    /// when it differs.
+    sheet_sources: mutation::SheetSources,
+    /// E103-M2: the last `styles` sampled a script / SMIL effect into its
+    /// tree (which `restyle_mutation` does not sample again).
+    overridden: std::cell::Cell<bool>,
     /// E92-M4: renders that ran layout + paint (tests count reuses with it).
     full_renders: std::cell::Cell<usize>,
     /// E94-M5: the pre-script (transition `from`) styles at a viewport width:
@@ -1241,6 +1248,22 @@ struct Stale {
     /// The author sheets may differ from the frame's: a changed node is (in)
     /// a `<style>` or a `<link>`. Nothing of the frame can be trusted then.
     sheets: bool,
+    /// E103-M2: each of `nodes` as it was in the frame's document (`None`:
+    /// created since) — what `restyle_mutation` reads the change from.
+    was: HashMap<NodeId, Option<starfish_dom::Node>>,
+    /// E103-M2: `restyle_mutation` made this render's styles from the
+    /// frame's: the damage it found, in place of `damage_since` (the frame's
+    /// tree moved into the render — `frame.styled` is empty then).
+    damage: Option<Vec<(NodeId, starfish_style::RestyleDamage)>>,
+    /// E103-M6: the same changes as a paint-only frame asks about them.
+    paint: Option<paint_only::Damage>,
+}
+
+impl Stale {
+    /// E103-M2: the frame, nothing changed yet.
+    fn of(frame: Frame) -> Stale {
+        Stale { frame, nodes: Vec::new(), sheets: false, was: HashMap::new(), damage: None, paint: None }
+    }
 }
 
 /// E92-M4: a rendered frame with its inputs that are not in the DOM.
@@ -1433,6 +1456,7 @@ impl<'a> Page<'a> {
         // a <style>/<link> (via innerHTML/insertAdjacentHTML) that must affect the
         // final render. For a no-script page this is an identical second walk.
         let author = collect_author_sheets(&doc, &base, loader);
+        let sheet_sources = mutation::sheet_sources(&doc); // E103-M2
         let mut fonts = FontDb::new();
         // E6-M2: fetch + register @font-face faces BEFORE layout, so layout's
         // measurer and paint both resolve them (measure == paint).
@@ -1456,6 +1480,8 @@ impl<'a> Page<'a> {
             caret_box: Default::default(),
             frame: Default::default(),
             stale: Default::default(), // E103-M1
+            sheet_sources,             // E103-M2
+            overridden: Default::default(), // E103-M2
             full_renders: Default::default(),
             from_styles: Default::default(),
             list: Default::default(),
@@ -1528,35 +1554,61 @@ impl<'a> Page<'a> {
     // @font-face faces are not re-collected); share the session's document
     // when event-heavy pages lag.
     fn sync(&mut self) {
+        self.sync_noted(false)
+    }
+
+    /// E103-M2: `sync`; `noted`: a page without a live document had its
+    /// changes recorded on the stale frame (`mutate`). Otherwise its
+    /// document was replaced by unknown means (a frame's snapshot): nothing
+    /// of the frame is reused.
+    fn sync_noted(&mut self, noted: bool) {
         // E92-M4: the DOM content (or sheets) may differ from the kept frame's.
         let mut clock = frame_clock(); // E103-M1
         // E103-M1: the frame is kept aside with what changed (`mutate` /
         // the copy below note the nodes).
         if let Some(frame) = self.frame.get_mut().take() {
-            *self.stale.get_mut() = Some(Stale { frame, nodes: Vec::new(), sheets: false });
+            *self.stale.get_mut() = Some(Stale::of(frame)); // E103-M2
         }
-        *self.from_styles.get_mut() = None; // E94-M5: `author` is re-collected below.
         *self.smil.get_mut() = None; // E100-M3
-        if let Some(session) = &self.session {
-            let interaction = self.doc.interaction();
-            let old = std::mem::replace(&mut self.doc, session.document().clone());
-            self.doc.set_interaction(interaction);
-            self.note_changes(&old); // E103-M1
+        // E103-M2: only the nodes that differ are copied (was a clone).
+        let interaction = self.doc.interaction();
+        let changes = if let Some(session) = &self.session {
+            Some(self.doc.copy_from(&session.document()))
         } else if let Some(remote) = &self.remote {
             // E99-M5: a frame of a script context: its realm's document.
-            let (interaction, live) = (self.doc.interaction(), remote.borrow());
+            let live = remote.borrow();
             self.seen = live.mutation_version();
-            let old = std::mem::replace(&mut self.doc, live.clone());
+            Some(self.doc.copy_from(&live))
+        } else {
+            if let Some(stale) = self.stale.get_mut().as_mut().filter(|_| !noted) {
+                stale.sheets = true;
+            }
+            None
+        };
+        if let Some(changes) = changes {
             self.doc.set_interaction(interaction);
-            drop(live);
-            self.note_changes(&old); // E103-M1
+            self.note(changes); // E103-M1
         }
         lap(&mut clock, "sync: document copy");
-        // A handler may have injected a <style>/<link>.
-        self.author = collect_author_sheets(&self.doc, &self.base, &*self.loader);
-        lap(&mut clock, "sync: author sheets");
-        self.dynamic = uses_interaction_state(&self.author);
-        lap(&mut clock, "sync: interaction-state scan");
+        // A handler may have injected a <style>/<link>. E103-M2: the sheets
+        // (so the cascade's rule index, and the pre-script styles made with
+        // them) are kept while what they were collected from is the same.
+        let sources = mutation::sheet_sources(&self.doc);
+        if sources != self.sheet_sources {
+            self.sheet_sources = sources;
+            if let Some(stale) = self.stale.get_mut() {
+                stale.sheets = true;
+            }
+            *self.from_styles.get_mut() = None; // E94-M5
+            self.author = collect_author_sheets(&self.doc, &self.base, &*self.loader);
+            lap(&mut clock, "sync: author sheets");
+            self.dynamic = uses_interaction_state(&self.author);
+            lap(&mut clock, "sync: interaction-state scan");
+        } else if mutation::check() {
+            let again = collect_author_sheets(&self.doc, &self.base, &*self.loader);
+            let same = format!("{again:?}") == format!("{:?}", self.author);
+            assert!(same, "STARFISH_CHECK_INCREMENTAL: the kept author sheets are stale");
+        }
         frames::resync(self); // E99-M2
         lap(&mut clock, "sync: frames");
     }
@@ -1568,6 +1620,11 @@ impl<'a> Page<'a> {
             return;
         };
         let changed = self.doc.changed_since(old);
+        // E103-M2: with what each was.
+        let was = |n: NodeId| (n.index() < old.node_count()).then(|| old.node(n).clone());
+        for &n in &changed {
+            stale.was.entry(n).or_insert_with(|| was(n));
+        }
         let doc = &self.doc;
         // A sheet's node, or the text of a `<style>`.
         let sheet = |n: NodeId| {
@@ -1583,6 +1640,29 @@ impl<'a> Page<'a> {
         stale.nodes.dedup();
     }
 
+    /// E103-M2: `note_changes` for the nodes `Document::copy_from` replaced.
+    fn note(&mut self, changes: Vec<(NodeId, Option<starfish_dom::Node>)>) {
+        let Some(stale) = self.stale.get_mut() else {
+            return;
+        };
+        // A sheet's node, or the text of a `<style>` (`sync` compares the
+        // sheets' sources besides).
+        let doc = &self.doc;
+        let tag = |n| matches!(doc.tag_name(n), Some("style" | "link"));
+        for (n, was) in changes {
+            let old = matches!(was.as_ref().map(|o| &o.kind),
+                Some(NodeKind::Element(e)) if matches!(&*e.name, "style" | "link"));
+            stale.sheets |= old || tag(n) || doc.parent(n).is_some_and(tag);
+            // E103-M6: as `note_changes` — a node changed in more than its
+            // `style` / `class` (E103-M5).
+            self.kept.get_mut().boxes |= !paint_only::style_only_node(doc.node(n), was.as_ref());
+            stale.nodes.push(n);
+            stale.was.entry(n).or_insert(was);
+        }
+        stale.nodes.sort_unstable_by_key(|n| n.index());
+        stale.nodes.dedup();
+    }
+
     /// Apply a host-side DOM mutation (a default action such as toggling a
     /// checkbox or typing) to the document scripts see — the live session's
     /// when there is one — and refresh the render copy. Returns whether the
@@ -1590,6 +1670,7 @@ impl<'a> Page<'a> {
     fn mutate(&mut self, f: impl FnOnce(&mut Document)) -> bool {
         // E99-M5: for a frame of a script context, its realm's document.
         let mut edited = None; // E103-M1: the document before an edit in place
+        let mut in_place = false; // E103-M2
         let remote = || self.remote.as_ref().map(|r| r.borrow_mut());
         let changed = match self.session.as_ref().map(|s| s.document_mut()).or_else(remote) {
             Some(mut doc) => {
@@ -1601,6 +1682,7 @@ impl<'a> Page<'a> {
                 // E103-M1: the document is edited in place; keep what it was
                 // while a frame of it could be reused.
                 let kept = self.frame.borrow().is_some() || self.stale.borrow().is_some();
+                in_place = true;
                 edited = kept.then(|| self.doc.clone());
                 let before = self.doc.mutation_version();
                 f(&mut self.doc);
@@ -1610,12 +1692,12 @@ impl<'a> Page<'a> {
         if let Some(old) = edited.filter(|_| changed) {
             // As `sync` (below) retires the frame, with what changed.
             if let Some(frame) = self.frame.get_mut().take() {
-                *self.stale.get_mut() = Some(Stale { frame, nodes: Vec::new(), sheets: false });
+                *self.stale.get_mut() = Some(Stale::of(frame)); // E103-M2
             }
             self.note_changes(&old);
         }
         if changed {
-            self.sync();
+            self.sync_noted(in_place); // E103-M2
         }
         changed
     }
@@ -2214,7 +2296,11 @@ impl<'a> Page<'a> {
             }
             None => {}
         }
-        let (styled, vp) = self.styles(viewport_width, at_seconds);
+        // E103-M2: after a mutation, from the styles of the frame before.
+        let (styled, vp) = match self.restyle_stale(viewport_width, at_seconds, vp) {
+            Some(styled) => (styled, vp),
+            None => self.styles(viewport_width, at_seconds),
+        };
         let focus = self.doc.interaction().focus;
         if let Some(f) = &*self.frame.borrow() {
             // E100-M3: and the same SMIL values.
@@ -2227,9 +2313,12 @@ impl<'a> Page<'a> {
                 return None;
             }
         }
-        // E103-M5: the damage is worked out from the stale frame (E103-M2:
-        // pass `restyle_mutation`'s list here, as a `paint_only::Damage`).
-        let reuse = paint_only::Reuse { damage: None, have };
+        // E103-M6: `restyle_mutation`'s changes (`restyle_stale`), when no
+        // changed node touches a box; else the damage is worked out from
+        // the stale frame.
+        let paint = self.stale.borrow_mut().as_mut().and_then(|s| s.paint.take());
+        let damage = paint.filter(|_| !self.kept.borrow().boxes);
+        let reuse = paint_only::Reuse { damage, have };
         Some(self.render_styled(styled, vp, viewport_width, at_seconds, rows, reuse))
     }
 
@@ -2328,7 +2417,8 @@ impl<'a> Page<'a> {
             let from_tree = self.from_styles(viewport_width, vp);
             starfish_style::apply_transitions(doc, &from_tree, &mut styled, at_seconds, vp);
         }
-        self.apply_overrides(&mut styled, at_seconds, vp); // E100-M1
+        // E100-M1; E103-M2: whether any was sampled.
+        self.overridden.set(self.apply_overrides(&mut styled, at_seconds, vp));
         lap(&mut clock, "style");
         (styled, vp)
     }
@@ -2336,7 +2426,8 @@ impl<'a> Page<'a> {
     /// E100-M1: sample the animation effects scripts (E100-M4) and SMIL
     /// (E100-M3) put on CSS properties at `at_seconds`, after CSS animations
     /// and transitions.
-    fn apply_overrides(&self, styled: &mut StyledTree, at_seconds: f32, vp: Viewport) {
+    // E103-M2: returns whether there was any.
+    fn apply_overrides(&self, styled: &mut StyledTree, at_seconds: f32, vp: Viewport) -> bool {
         // E100-M3: SMIL values of CSS properties, each a one-keyframe effect,
         // below the scripts' effects (a later effect wins).
         let mut overrides = starfish_style::AnimationOverrides::default();
@@ -2366,6 +2457,7 @@ impl<'a> Page<'a> {
         if !overrides.effects.is_empty() {
             starfish_style::apply_overrides(&self.doc, styled, &overrides, vp);
         }
+        !overrides.effects.is_empty()
     }
 
     /// E100-M3: the SMIL sample at `at_seconds`, `None` when the document has
@@ -2455,7 +2547,10 @@ impl<'a> Page<'a> {
         // Wikipedia) only when no node changed; the tests of this crate also
         // when the changed nodes are style-only.
         let paint = damage.or_else(|| {
-            let diff = |s: &&Stale| !kept.boxes && (s.nodes.is_empty() || cfg!(test));
+            // E103-M6: not when `restyle_mutation` took the frame's tree.
+            let diff = |s: &&Stale| {
+                !kept.boxes && s.damage.is_none() && (s.nodes.is_empty() || cfg!(test))
+            };
             let s = stale.as_ref().filter(diff)?;
             let nodes = styled.damage_since(&s.frame.styled).into_iter().map(|d| d.0);
             Some(paint_only::Damage::of(&styled, &s.frame.styled, nodes))
@@ -2466,7 +2561,7 @@ impl<'a> Page<'a> {
                 && kept.info.is_some()
                 && self.geometry.borrow().is_some()
         });
-        let stale = stale.filter(|_| starfish_layout::INCREMENTAL && paint.is_none());
+        let mut stale = stale.filter(|_| starfish_layout::INCREMENTAL && paint.is_none());
         let root = if let Some(paint) = &paint {
             if paint.images {
                 decode_images(doc, &styled, vp, &mut images);
@@ -2476,7 +2571,11 @@ impl<'a> Page<'a> {
         } else {
         decode_images(doc, &styled, vp, &mut images);
         lap(&mut clock, "images");
-        let damage = stale.as_ref().map(|s| styled.damage_since(&s.frame.styled));
+        // E103-M2: `restyle_mutation`'s damage, when it made `styled`.
+        let damage = stale.as_mut().map(|s| {
+            let found = s.damage.take();
+            found.unwrap_or_else(|| styled.damage_since(&s.frame.styled))
+        });
         let prev = stale.as_ref().and_then(|_| self.geometry.take());
         let damage = stale.as_ref().zip(damage.as_ref()).map(|(s, styles)| {
             starfish_layout::LayoutDamage { nodes: &s.nodes, styles }

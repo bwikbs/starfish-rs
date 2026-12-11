@@ -106,14 +106,7 @@ impl Damage {
             self.worst = RestyleDamage::Rebuild;
             return;
         };
-        #[allow(unused_mut)]
-        let mut damage = new.damage(old);
-        // Until E103-M2 classifies `ComputedStyle::damage` by property, the
-        // tests of this crate do it for the properties they change.
-        #[cfg(test)]
-        if damage == RestyleDamage::Rebuild && same_but(old, new, &[LISTS_IGNORE, TEST_REPAINT]) {
-            damage = RestyleDamage::Repaint;
-        }
+        let damage = new.damage(old);
         self.worst = self.worst.max(damage);
         self.count += 1;
         // shortcut: each element costs a style clone, so a change of many
@@ -185,15 +178,6 @@ const LISTS_IGNORE: Copy = |to, from| {
     to.accent_color = from.accent_color;
 };
 
-/// Test scaffolding: more properties a test may change in a paint-only
-/// frame (their boxes stay as they are in the documents of these tests).
-#[cfg(test)]
-const TEST_REPAINT: Copy = |to, from| {
-    to.opacity = from.opacity;
-    to.visibility = from.visibility;
-    to.transform.clone_from(&from.transform);
-};
-
 /// Whether `old` and `new` differ in nothing but what `ignore` copies.
 fn same_but(old: &ComputedStyle, new: &ComputedStyle, ignore: &[Copy]) -> bool {
     let mut old = old.clone();
@@ -207,20 +191,23 @@ fn same_but(old: &ComputedStyle, new: &ComputedStyle, ignore: &[Copy]) -> bool {
 /// but its `style` / `class` attribute — which layout and paint read only
 /// through the cascade (SVG reads `style` when the display list is built).
 pub(crate) fn style_only(doc: &Document, old: &Document, n: NodeId) -> bool {
-    if n.index() >= old.node_count() {
-        return false;
-    }
-    let (NodeKind::Element(now), NodeKind::Element(was)) = (doc.kind(n), old.kind(n)) else {
-        return false;
+    n.index() < old.node_count() && style_only_node(doc.node(n), Some(old.node(n)))
+}
+
+/// E103-M6: `style_only` for a node and what it was (`None`: it is new).
+pub(crate) fn style_only_node(now: &starfish_dom::Node, was: Option<&starfish_dom::Node>) -> bool {
+    // The node without those two attributes: its kind and its tree links.
+    let rest = |n: &starfish_dom::Node| {
+        let mut n = n.clone();
+        match &mut n.kind {
+            NodeKind::Element(e) => {
+                e.attrs.retain(|a| !matches!(a.name.as_str(), "style" | "class"));
+                Some(n)
+            }
+            _ => None,
+        }
     };
-    let rest = |e: &starfish_dom::Element| {
-        let other = |a: &&starfish_dom::Attr| !matches!(a.name.as_str(), "style" | "class");
-        e.attrs.iter().filter(other).cloned().collect::<Vec<_>>()
-    };
-    let links = |d: &Document| {
-        (d.parent(n), d.first_child(n), d.last_child(n), d.prev_sibling(n), d.next_sibling(n))
-    };
-    now.name == was.name && links(doc) == links(old) && rest(now) == rest(was)
+    was.and_then(rest).is_some_and(|was| Some(was) == rest(now))
 }
 
 /// Whether `STARFISH_CHECK_INCREMENTAL` is set (read once).
@@ -409,19 +396,23 @@ mod e103_tests {
         assert!(reused.layout && !reused.lists, "{reused:?}");
         let p1 = pair.id("p1");
         assert!(pair.shown.1.hit.iter().any(|h| h.1 == p1));
+        // E103-M6: a hidden link's `::after` loses the link's underline (one
+        // decoration trail fewer): a reflow.
         let reused = pair.style("p1", "visibility: hidden");
+        assert!(!reused.lists, "{reused:?}");
+        let reused = pair.style("p0", "visibility: hidden");
         assert!(reused.layout && !reused.lists, "{reused:?}");
         assert!(!pair.shown.1.hit.iter().any(|h| h.1 == p1));
         assert!(pair.shown.1.links.is_empty());
-        let reused = pair.style("p1", "");
-        assert!(reused.layout, "{reused:?}");
+        pair.style("p1", "");
         assert_eq!(pair.shown.1.links.len(), 1);
     }
 
     #[test]
     fn changes_inside_a_scrolled_box() {
         let mut pair = Pair::new(
-            "<style>body { margin: 0 } p { margin: 0; height: 30px } a:hover { color: red }</style>
+            "<style>body { margin: 0 } p { margin: 0; height: 30px; background: white }
+             a:hover { color: red }</style>
              <div id=s style='overflow: auto; height: 50px'><p id=a>one</p><p id=b>two
              <a id=l href='x'>link</a></p><p>three</p><p>four</p></div><p id=out>out</p>",
         );
