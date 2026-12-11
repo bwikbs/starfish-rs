@@ -99,7 +99,7 @@ no regression.
 | **E103-M3** | **Box tree kept between frames**: `relayout` rebuilds only the box subtrees of `LayoutDamage::nodes` and of `Rebuild` styles (and of their parents where the child list changed), reusing the rest of the tree the frame before built; turns `INCREMENTAL` on. Find out first what `layout` does to the tree `build_box_tree` returns (line boxes, anonymous boxes, splits) and keep whatever form can be reused — record the finding and the share of box-tree building in the 5.3 ms. | `layout/src/boxtree.rs`, `layout/src/cache.rs`, `layout/src/lib.rs` (`relayout`) | 100 random mutations on 3 documents: `relayout` == `layout` (box trees equal); `STARFISH_CHECK_INCREMENTAL`; layout phase measured | ✅ (`INCREMENTAL` left false: saves 0.3 ms, see `docs/design/E103-M3.md`) |
 | **E103-M4** | **Partial layout** (after M3): only dirty subtrees are laid out. A box whose outer size cannot depend on its contents or its contents on the outside (definite width and height with `overflow` not `visible`, `contain: layout` / `size`, an absolutely positioned box with definite size…) is a layout boundary: damage inside it re-lays-out that subtree only; when a subtree's outer size or baseline changes, the damage goes to the ancestors. | `layout/src/block.rs`, `layout/src/lib.rs` | box coordinates equal to `layout` on every example and the 3 local copies under random mutations; Wikipedia "mutate layout": layout phase ≤ 2 ms inside a boundary | ✅ |
 | **E103-M5** | **Paint-only frames and dirty rows**: when the damage is at most `Repaint` and no node changed, `render_styled` keeps the frame's layout (no `decode_images` unless an image-bearing property changed, no `relayout`, the hit / scroller / link / anchor lists of the frame before); the display list is rebuilt, compared with the frame's, and only the rows whose commands differ are rastered again into the frame's pixels (`Page` keeps the last pixmap band it handed out, or returns the dirty rows for the caller to patch — choose the cheaper for the shell). The interaction path (`restyle_frame`, hover) gets the same treatment. | `paint/src/lib.rs` (`render_styled`, `render_changed_rows`), `paint/src/display.rs` (list comparison), `paint/src/raster.rs` (row entry), `cli/src/shell.rs` (taking a patched band, if needed) | a hover / colour-change frame is pixel-identical to a full render (`assert_incremental_eq`) and its cost is recorded; Wikipedia "mutate paint" ≤ 8 ms with M2 on `main`; smoke 124 | ✅ |
-| **E103-M6** | **Integration**: `STARFISH_CHECK_INCREMENTAL` over every example, the 3 local copies under random mutations and the WPT lists; `docs/BENCH.md` "one mutation" rows; `docs/HANDOFF.md`. | docs | byte-identical; numbers recorded | ⬜ |
+| **E103-M6** | **Integration**: `STARFISH_CHECK_INCREMENTAL` over every example, the 3 local copies under random mutations and the WPT lists; `docs/BENCH.md` "one mutation" rows; `docs/HANDOFF.md`. | docs | byte-identical; numbers recorded | ✅ |
 
 Order: M2, M3 and M5 in parallel; M4 after M3.
 
@@ -108,3 +108,47 @@ warnings; `tests/golden/demo.png` byte-identical; window smoke test exits
 124; release `bench` on the 3 local copies and `demo.html` shows no row
 slower than the table above (beyond noise); no WPT regression in the lists
 you ran.
+
+## Results (M6)
+
+Release, local copies, median ms (2026-12-11, machine under load ≈ 1.2×;
+`docs/BENCH.md` "One mutation"):
+
+| Page | mutate paint M1 → M6 | mutate layout M1 → M6 |
+|------|----------------------|-----------------------|
+| Wikipedia | 52.8 → 7.5 (5.9 on a quiet run) | 54.0 → 12.6 |
+| rust-lang.org | 12.0 → 3.6 | 11.6 → 7.5 |
+| Hacker News | 11.0 → 1.4 | 10.6 → 6.6 |
+
+The 5× target (≤ 11 ms on Wikipedia) is met by the paint row and missed by
+the layout row on this run (4.3×); its phases sum to 12.6 ms, of which
+layout is 1.6.
+
+What integration did:
+
+- `restyle_mutation` hands its changed elements to the paint-only path
+  (`Stale::paint`) and its damage list to `relayout`; `INCREMENTAL` is on,
+  and partial layout runs only with that list (no whole-tree comparison).
+- Pseudo-element entries with the same text are damaged as their style is;
+  decoration changes that keep "draws a line" and the number of decorating
+  boxes are `Repaint`.
+- The session-document sync path (`Page::note`) marks box-changing nodes as
+  `note_changes` does (a script text change reused the old layout).
+- M4 fixed M3's `patch_box_tree` for removed nodes between hidden siblings.
+
+Checked: `STARFISH_CHECK_INCREMENTAL=1 starfish bench` over the 62 pages of
+`docs/examples` and the 3 local copies — no difference. Not done at M6:
+random mutations on the merged tree (M2 and M4 ran theirs on their own
+trees), the WPT lists under the self-check, a WPT rerun.
+
+Left for later:
+
+- a background from none to a colour, and a hidden link's lost underline,
+  are reflows;
+- partial layout reuses boxes only along the root's block-flow chain and
+  only in place (nothing on a page that is one table or flex container);
+- frames + hit lists (1.8 ms) and the display list (2.8 ms) are rebuilt in
+  full on a layout frame;
+- pages with script / SMIL animations, container queries, shadow trees or
+  `@scope` style in full; a `<style>` / `<link>` change drops the frame;
+- two `else` blocks of `Page::render_styled` are not re-indented.

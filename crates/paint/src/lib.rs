@@ -2561,7 +2561,10 @@ impl<'a> Page<'a> {
                 && kept.info.is_some()
                 && self.geometry.borrow().is_some()
         });
-        let mut stale = stale.filter(|_| starfish_layout::INCREMENTAL && paint.is_none());
+        // E103-M6: only with `restyle_mutation`'s damage — comparing the
+        // trees costs more than the layout it saves.
+        let partial = |s: &Stale| starfish_layout::INCREMENTAL && paint.is_none() && s.damage.is_some();
+        let mut stale = stale.filter(partial);
         let root = if let Some(paint) = &paint {
             if paint.images {
                 decode_images(doc, &styled, vp, &mut images);

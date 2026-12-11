@@ -1,7 +1,8 @@
 # Frame-time measurements
 
 `starfish bench <url|path> [--frames N] [--width N]` — one full
-style → layout → paint pass per `render` (nothing is incremental yet).
+style → layout → paint pass per `render`; the `mutate` rows (Epic 103) are
+incremental frames — see "One mutation" at the end.
 
 2026-12-09 (after Epic 92), release build, `--frames 20`, width 800, times in ms.
 `interact` = toggle hover on the first hit box + re-render as the window shell
@@ -123,3 +124,32 @@ numbers are high; rounds 2–3 shown):
 Wikipedia's rasterisation alone is ≈85 % cheaper in the window (≈30 → 4.5 ms
 per frame, E96-M3's own measurement); style, layout and display-list building
 are now most of a frame. Peak RSS on Wikipedia fell 272 → 239 MB (E96-M4).
+
+## One mutation (Epic 103)
+
+`mutate paint` sets a colour on one element's `style` and renders as the
+window shell does (`Page::render_changed_into`); `mutate layout` changes the
+height of one block. Release build, local copies, `--frames 20`, median ms.
+"Before" is E103-M1 (every mutation frame was a full frame); "after" is
+E103-M6, measured 2026-12-11 with other builds running on the machine (load
+average 11–15: the unchanged `render` row read ≈ 1.2× its M1 value).
+
+| Page (local copy) | mutate paint before → after | mutate layout before → after |
+|-------------------|-----------------------------|------------------------------|
+| Wikipedia "Web browser" (800×8925, 4,064 elements) | 52.8 → 7.5 | 54.0 → 12.6 |
+| rust-lang.org | 12.0 → 3.6 | 11.6 → 7.5 |
+| Hacker News | 11.0 → 1.4 | 10.6 → 6.6 |
+
+An earlier, quieter run of the same paint path read 5.9 / 2.9 / 1.2 ms. The
+phases of a Wikipedia `mutate layout` frame (`STARFISH_FRAME_TIMES=1`): sync
+0.8, style 2.6 (was 13 + 27), images 1.5, layout 1.6 (was 5.3), hit lists
+1.8, display list 2.8, comparison 0.3, raster of the changed rows 1.2.
+
+Hacker News and rust-lang.org are one table / one flex container: partial
+layout reuses nothing there, so their `mutate layout` frames lay the page
+out again. A background going from none to a colour is a reflow (the inline
+pass asks whether an inline box has one), not a paint-only frame.
+
+`STARFISH_CHECK_INCREMENTAL=1` renders every incremental step again from
+scratch and panics on the first difference (styles, boxes, display list,
+pixels, page info).

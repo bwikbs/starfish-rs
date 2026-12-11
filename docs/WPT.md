@@ -25,6 +25,17 @@ cargo build --release
 - All lists: a loop over `tests/wpt/lists/*/*.res` (as `.github/workflows/wpt-nightly.yml`
   does); ≈ 1 h with `--jobs 6` on the development PC.
 
+## Epic 103 — milestone runs only (2026-12-11)
+
+Epic 103 changes frame times, not results: no list was rerun at E103-M6 and
+`tests/wpt/baseline/` is unchanged. The milestones reran these lists on
+their own trees (debug, `--jobs 3`) and found no per-test change:
+`css_css-display` 69/93, `css_css-tables` 39/82, `css_CSS2` 1601/2936 (M3,
+M4), `css_css-backgrounds` 130/321, `css_css-transforms` 193/362,
+`css_filter-effects` 83/131 (M5), `css_selectors` 1/1, `css_cssom` 18/54,
+`dom_basic` 85/179, `html_basic` 218/568 (M2). The WPT runner renders each
+page from scratch, so these cover the refactored full path only.
+
 ## Epic 101 — milestone runs only (2026-12-11)
 
 As for Epics 100 and 99, no list was rerun at E101-M6 and

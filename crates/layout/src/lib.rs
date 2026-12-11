@@ -288,7 +288,8 @@ pub struct LayoutDamage<'a> {
 /// (`docs/design/E103-M3.md`). E103-M4: partial layout saves about 4 ms
 /// there (5.9 → 1.6 ms) and nothing on a page that is one table or one flex
 /// container — still less than the 6 ms (`docs/design/E103-M4.md`).
-pub const INCREMENTAL: bool = false;
+/// E103-M6: on — `restyle_mutation` hands the damage over.
+pub const INCREMENTAL: bool = true;
 
 /// E103-M1: [`layout`], given the tree an earlier call returned for the same
 /// viewport width and what changed since. The result must equal what

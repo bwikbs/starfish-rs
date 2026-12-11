@@ -57,8 +57,11 @@
   - Epic 101: 문서 선택(`Document::selection`, `getSelection()`, 하이라이트, 드래그·더블·트리플 클릭), 입력 칸 선택 범위와
     클립보드(Ctrl+A/C/X/V, `copy`/`cut`/`paste`, `navigator.clipboard`), `contenteditable`(`dom/src/editing.rs`, `execCommand`),
     `<select>` 팝업(`cli/src/popup.rs`)과 `select.value`, composition 이벤트 경로. `html_textfieldselection` 0→9/11. 통합 후 WPT 재측정은 건너뜀
-- 다음 작업: **Epic 103**(추적 이슈 #2에서 이슈 번호 확인). M1(계획 `docs/ROADMAP-epic103.md` + 공용 인터페이스)부터. 이어서 104–106.
-  밀린 것: E102·E100·E99·E101 통합 후 WPT 전체 재측정과 기준선 갱신(새 목록 8개는 기준선 없음), release bench,
+  - Epic 103: 변이 프레임 증분화 — `restyle_mutation`(바뀐 노드가 닿는 요소만 다시 cascade), 박스 트리 유지와 부분 레이아웃
+    (`starfish_layout::relayout`, `INCREMENTAL = true`), paint-only 프레임과 바뀐 행만 래스터(`paint/src/paint_only.rs`).
+    Wikipedia 사본 변이 프레임 53 → 6~13 ms. `STARFISH_CHECK_INCREMENTAL=1`이 자체 검증. 통합 후 WPT 재측정은 건너뜀
+- 다음 작업: **Epic 104**(추적 이슈 #2에서 이슈 번호 확인). M1(계획 `docs/ROADMAP-epic104.md` + 공용 인터페이스)부터. 이어서 105–106.
+  밀린 것: E102·E100·E99·E101·E103 통합 후 WPT 전체 재측정과 기준선 갱신(새 목록 8개는 기준선 없음), release bench,
   실제 창에서 E101 수동 확인(§4).
   C++ 참고 저장소(`bfb7295`)와 고정 커밋 WPT는 `~/workspace/work_lwe/work1/starfish`(`third_party/wpt`)에 있습니다(읽기 전용).
 
@@ -186,7 +189,23 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
   `bench`를 gdb 아래에서 실행하고 `handle SIGUSR1 stop print nopass`, 밖에서 주기적으로 `SIGUSR1`을 보내
   멈출 때마다 `bt`. 스크립트: scratchpad `e91/pmp.sh <바이너리> <페이지> <샘플 수> <워밍업 초>`.
 
-## 4. Epic 101 완료 요약
+## 4. Epic 103 완료 요약
+
+상세 내용은 `docs/ROADMAP-epic103.md`("Design", "Results (M6)"), `docs/design/E103-M{2,3,4}.md`, `docs/BENCH.md`("One mutation")에 있습니다.
+
+- **프레임 경로:** `sync`가 이전 프레임을 `Page::stale`로 물리고 바뀐 노드를 기록 → `restyle_stale`(`paint/src/mutation.rs`)이
+  그 프레임의 스타일을 `restyle_mutation`으로 고침 → 손상이 `Repaint` 이하이고 상자를 건드린 노드가 없으면 레이아웃·목록을 유지하고
+  바뀐 행만 래스터(`paint_only.rs`), 아니면 `relayout`이 박스 트리를 패치하고 손상이 닿지 않는 블록은 이전 박스를 가져옴.
+- **손상 분류:** `ComputedStyle::damage`는 `REPAINT_FIELDS` / `REFLOW_FIELDS` 표로 판정, 표에 없는 필드(나중에 추가되는 것 포함)는 `Rebuild`.
+  레이아웃이 새 필드를 읽게 되면 표를 같이 고쳐야 함.
+- **자체 검증:** `STARFISH_CHECK_INCREMENTAL=1`이면 증분 단계마다 처음부터 다시 계산해 다르면 panic. 증분 경로를 고치면
+  `for p in docs/examples/*.html; do STARFISH_CHECK_INCREMENTAL=1 ./target/release/starfish bench $p --frames 3; done`.
+  단계별 시간은 `STARFISH_FRAME_TIMES=1`.
+- **전체 렌더는 그대로:** `Page::render` / `render_rows`는 항상 처음부터 계산(WPT·golden은 증분 경로를 지나지 않음).
+- **알려진 한계:** 투명 → 유색 배경은 reflow, 테이블·flex 하나로 된 페이지는 부분 레이아웃 이득 없음, 애니메이션(스크립트·SMIL)·
+  컨테이너 쿼리·shadow tree·`@scope` 페이지는 전체 스타일, 병합된 트리에서 무작위 변이 검증과 WPT 재측정은 하지 않음.
+
+## 4⁗⁗′. Epic 101 완료 요약 (이전)
 
 상세 내용은 `docs/ROADMAP-epic101.md`("Design", "Results (M6)")와 `docs/WPT.md`("Epic 101 — milestone runs only")에 있습니다.
 
