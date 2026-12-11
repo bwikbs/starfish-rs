@@ -70,3 +70,30 @@ impl LayoutCache {
 thread_local! {
     pub(crate) static MEASURE_UNCACHED_CALLS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
+
+/// E103-M3: what [`crate::relayout`] keeps in the root it returns: the box
+/// tree before layout (layout cannot start again from its own result: text
+/// runs are cut into per-line fragments and inline boxes into line parts).
+#[derive(Debug, Clone)]
+pub(crate) struct Unlaid {
+    pub(crate) root: crate::LayoutBox,
+    /// The viewport width the tree was built for (`<img srcset>` reads it).
+    pub(crate) width: f32,
+    /// Whether building it asked whether an image is decoded
+    /// (`list-style-image`): the answer can change with no damage, so such
+    /// a tree is not patched.
+    pub(crate) asked_images: bool,
+}
+
+/// E103-M3: an `ImageSource` that notes whether box building asked it.
+pub(crate) struct AskedImages<'a> {
+    pub(crate) inner: &'a dyn crate::ImageSource,
+    pub(crate) asked: std::cell::Cell<bool>,
+}
+
+impl crate::ImageSource for AskedImages<'_> {
+    fn intrinsic_size(&self, src: &str) -> Option<(f32, f32)> {
+        self.asked.set(true);
+        self.inner.intrinsic_size(src)
+    }
+}

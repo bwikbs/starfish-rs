@@ -163,6 +163,9 @@ pub struct LayoutBox {
     /// E95-M5: how many of the run's decorating boxes (outermost first, as in
     /// `ComputedStyle::decoration_boxes`) draw over `deco_trail`.
     pub deco_trail_boxes: u8,
+    /// E103-M3: on the root [`crate::relayout`] returns, the box tree as it
+    /// was before layout, for the next `relayout` to patch.
+    pub(crate) unlaid: Option<Box<crate::cache::Unlaid>>,
 }
 
 impl LayoutBox {
@@ -181,6 +184,7 @@ impl LayoutBox {
             cb_height: None,    // E92-M2
             deco_trail: 0.0,    // E94-M2
             deco_trail_boxes: 0, // E95-M5
+            unlaid: None,        // E103-M3
         }
     }
 
@@ -1104,6 +1108,124 @@ pub(crate) fn build_box_tree(
     let mut root = LayoutBox::new(BoxKind::BlockContainer, BoxStyleRef::Node(root_element));
     root.children = build_children(doc, styled, root_element, vp, images);
     root
+}
+
+/// E103-M3: bring `root` — what `build_box_tree` returned for an earlier
+/// state of `doc` / `styled` — up to date, building again only the block
+/// boxes that hold the damage. False when the whole tree must be built
+/// (`root` is then left partly patched).
+///
+/// A changed node, or an element with `Rebuild` damage, makes its parent's
+/// child list stale. The box built again is the nearest ancestor-or-self of
+/// that parent that has a `BlockContainer` of its own: its box is exactly
+/// what `build_node` returns, and its parent treats a block box the same
+/// whatever is inside (whitespace dropping, anonymous wrapping, inline
+/// splitting, flex / grid items). Two cases put an ancestor's boxes inside
+/// a block's and move the rebuild up: a list item's marker (it goes into
+/// the first block of the item, however deep) and the disclosure triangle
+/// of a `<details>` (into its `<summary>`).
+pub(crate) fn patch_box_tree(
+    root: &mut LayoutBox,
+    damage: crate::LayoutDamage<'_>,
+    doc: &Document,
+    styled: &StyledTree,
+    root_element: NodeId,
+    vp: Viewport,
+    images: &dyn crate::ImageSource,
+) -> bool {
+    use std::collections::HashSet;
+    // shortcut: a document with shadow trees is built whole (a shadow root
+    // has no parent link to climb); follow the hosts when a page needs it.
+    if !doc.shadow_hosts().is_empty() || damage.nodes.contains(&doc.root()) {
+        return false;
+    }
+    let hidden = |n: NodeId| styled.get(n).is_some_and(|s| s.display == Display::None);
+    // The elements whose child boxes are stale. A changed element that is
+    // `display: none` has no box now, and had one before only if its style
+    // changed — then it is in `styles` (as every new element is).
+    let nodes = damage.nodes.iter().filter(|&&n| !hidden(n));
+    let rebuilt = damage.styles.iter().filter(|d| d.1 == starfish_style::RestyleDamage::Rebuild);
+    let starts: HashSet<NodeId> =
+        nodes.chain(rebuilt.map(|d| &d.0)).filter_map(|&n| doc.parent(n)).collect();
+    if starts.is_empty() {
+        return true;
+    }
+    // The elements with a block box of their own.
+    let mut blocks = vec![false; doc.node_count() as usize];
+    root.walk(&mut |b| {
+        if let (BoxKind::BlockContainer, BoxStyleRef::Node(id)) = (b.kind, &b.style) {
+            blocks[id.index() as usize] = true;
+        }
+    });
+    loop {
+        let (mut roots, mut seen) = (HashSet::new(), HashSet::new());
+        'start: for &start in &starts {
+            let (mut cur, mut found) = (start, None);
+            while cur != doc.root() {
+                // Nothing under a `display: none` element has a box.
+                if hidden(cur) {
+                    continue 'start;
+                }
+                // Above a node an earlier climb passed, that climb's block
+                // (or the list item above both) covers this one's.
+                if !seen.insert(cur) && found.is_some() {
+                    break;
+                }
+                if is_list_item(doc, cur) {
+                    found = None;
+                }
+                if found.is_none()
+                    && blocks[cur.index() as usize]
+                    && doc.tag_name(cur) != Some("summary")
+                {
+                    found = Some(cur);
+                }
+                match doc.parent(cur) {
+                    Some(p) => cur = p,
+                    None => continue 'start, // not in the document: no box
+                }
+            }
+            match found {
+                // The root element's box is `build_box_tree`'s own.
+                Some(b) if b != root_element => roots.insert(b),
+                _ => return false,
+            };
+        }
+        match patch_blocks(root, &roots, doc, styled, vp, images) {
+            Ok(()) => return true,
+            // Not a block as `build_node` makes it (a blockified flex / grid
+            // item, a box that is gone): the rebuild moves up.
+            Err(id) => blocks[id.index() as usize] = false,
+        }
+    }
+}
+
+/// Replace the block boxes of `roots` under `b` (outermost first) with new
+/// ones; `Err` names an element whose new box is not the same kind of box.
+fn patch_blocks(
+    b: &mut LayoutBox,
+    roots: &std::collections::HashSet<NodeId>,
+    doc: &Document,
+    styled: &StyledTree,
+    vp: Viewport,
+    images: &dyn crate::ImageSource,
+) -> Result<(), NodeId> {
+    for c in &mut b.children {
+        match c.style {
+            BoxStyleRef::Node(id) if c.kind == BoxKind::BlockContainer && roots.contains(&id) => {
+                match build_node(doc, styled, id, id, vp, images) {
+                    Some(new)
+                        if new.kind == c.kind && new.style == c.style && !new.replaced_block =>
+                    {
+                        *c = new
+                    }
+                    _ => return Err(id),
+                }
+            }
+            _ => patch_blocks(c, roots, doc, styled, vp, images)?,
+        }
+    }
+    Ok(())
 }
 
 /// Resolve a box's `ComputedStyle` for layout, falling back to `initial()` for

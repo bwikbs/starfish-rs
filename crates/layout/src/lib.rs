@@ -9,6 +9,8 @@ mod block;
 mod boxtree;
 mod cache;
 mod dimensions;
+#[cfg(test)]
+mod e103_tests; // E103-M3
 mod flex;
 mod float;
 mod form;
@@ -112,7 +114,21 @@ pub fn layout(
     // E15-M2: thread the render viewport so responsive `<img>` source selection
     // (srcset/sizes/`<picture>`) resolves against it inside `build_box_tree`.
     let vp = Viewport::from_width(viewport_width);
-    let mut root = build_box_tree(doc, styled, root_el, vp, images);
+    let root = build_box_tree(doc, styled, root_el, vp, images);
+    lay_out(root, doc, styled, viewport_width, measurer, images)
+}
+
+/// E103-M3: the layout of `root`, a tree `build_box_tree` made (the part of
+/// [`layout`] after box building).
+fn lay_out(
+    mut root: LayoutBox,
+    doc: &Document,
+    styled: &StyledTree,
+    viewport_width: f32,
+    measurer: &dyn TextMeasurer,
+    images: &dyn ImageSource,
+) -> LayoutBox {
+    let vp = Viewport::from_width(viewport_width);
     // E92-M2: the initial containing block is as high as the viewport `vh`
     // resolves against, so `html { height: 100% }` is `100vh`.
     root.cb_height = Some(vp.height);
@@ -231,17 +247,22 @@ pub struct LayoutDamage<'a> {
     pub styles: &'a [(NodeId, starfish_style::RestyleDamage)],
 }
 
-/// E103-M1: whether [`relayout`] makes use of `prev` / `damage` yet. While
+/// E103-M1: whether [`relayout`] makes use of `prev` / `damage`. While
 /// false a caller need not work the damage out (a style comparison of the
-/// whole tree); E103-M3 turns it on.
+/// whole tree). E103-M3: `relayout` uses them, but saves 0.3 ms on the
+/// Wikipedia copy where `StyledTree::damage_since` costs 6 ms, so this stays
+/// false until E103-M2 hands the damage over for free
+/// (`docs/design/E103-M3.md`).
 pub const INCREMENTAL: bool = false;
 
 /// E103-M1: [`layout`], given the tree an earlier call returned for the same
 /// viewport width and what changed since. The result must equal what
 /// `layout` returns for the current document and styles — `prev` only makes
-/// it cheaper (E103-M3 rebuilds the damaged box subtrees, E103-M4 lays out
-/// the dirty ones). With no `prev` or no `damage` (the change is not known)
-/// it is `layout`.
+/// it cheaper. With no `damage` (the change is not known) it is `layout`.
+/// E103-M3: otherwise the root it returns keeps its box tree as it was
+/// before layout, and the next call builds again only the blocks holding
+/// the damage (`boxtree::patch_box_tree`); layout then runs on the whole
+/// tree (E103-M4 lays out the dirty part).
 pub fn relayout(
     prev: Option<LayoutBox>,
     damage: Option<LayoutDamage<'_>>,
@@ -251,8 +272,70 @@ pub fn relayout(
     measurer: &dyn TextMeasurer,
     images: &dyn ImageSource,
 ) -> LayoutBox {
-    let _ = (prev, damage);
-    layout(doc, styled, viewport_width, measurer, images)
+    let (Some(damage), Some(root_el)) = (damage, root_element(doc)) else {
+        return layout(doc, styled, viewport_width, measurer, images);
+    };
+    let vp = Viewport::from_width(viewport_width);
+    let asked = cache::AskedImages { inner: images, asked: Default::default() };
+    let kept = prev
+        .and_then(|p| p.unlaid)
+        .filter(|k| k.width == viewport_width && !k.asked_images)
+        .map(|k| k.root)
+        .and_then(|mut tree| {
+            boxtree::patch_box_tree(&mut tree, damage, doc, styled, root_el, vp, &asked)
+                .then_some(tree)
+        });
+    let tree = kept.unwrap_or_else(|| build_box_tree(doc, styled, root_el, vp, &asked));
+    let mut root = lay_out(tree.clone(), doc, styled, viewport_width, measurer, images);
+    static CHECK: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *CHECK.get_or_init(|| std::env::var_os("STARFISH_CHECK_INCREMENTAL").is_some()) {
+        let full = layout(doc, styled, viewport_width, measurer, images);
+        if let Some(d) = first_difference(&root, &full) {
+            panic!("STARFISH_CHECK_INCREMENTAL: relayout != layout: {d}");
+        }
+    }
+    root.unlaid = Some(Box::new(cache::Unlaid {
+        root: tree,
+        width: viewport_width,
+        asked_images: asked.asked.get(),
+    }));
+    root
+}
+
+/// E103-M3: the first box (pre-order) in which two layouts differ — kind,
+/// style ref, text, dimensions, the other layout results, child count — as
+/// `path: a != b`; `None` when they are equal.
+pub fn first_difference(a: &LayoutBox, b: &LayoutBox) -> Option<String> {
+    fn own(b: &LayoutBox) -> String {
+        format!(
+            "{:?} {:?} {:?} {:?} {:?} {:?} {:?} {:?} {:?} {:?} {:?} {} children",
+            b.kind,
+            b.style,
+            b.text,
+            b.dimensions,
+            b.subgrid_cols,
+            b.initial_letter_scale,
+            b.replaced_block,
+            b.split_edges,
+            b.oof_on_line,
+            b.cb_height,
+            (b.deco_trail, b.deco_trail_boxes),
+            b.children.len(),
+        )
+    }
+    fn walk(a: &LayoutBox, b: &LayoutBox, path: &mut Vec<usize>) -> Option<String> {
+        let (x, y) = (own(a), own(b));
+        if x != y {
+            return Some(format!("box {path:?}: {x} != {y}"));
+        }
+        a.children.iter().zip(&b.children).enumerate().find_map(|(i, (ca, cb))| {
+            path.push(i);
+            let d = walk(ca, cb, path);
+            path.pop();
+            d
+        })
+    }
+    walk(a, b, &mut Vec::new())
 }
 
 pub fn layout_default(doc: &Document, styled: &StyledTree, viewport_width: f32) -> LayoutBox {
