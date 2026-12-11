@@ -6,6 +6,14 @@
 
 pub mod editing; // E101-M4
 
+/// E104-M1: what a subsystem holds, for `starfish bench --memory`: named
+/// byte counts (heap bytes it owns, estimated where the allocator's are not
+/// known — capacities × element sizes). Here because every crate that holds
+/// page state depends on this one.
+pub trait MemoryReport {
+    fn bytes(&self) -> Vec<(&'static str, usize)>;
+}
+
 /// Index into `Document::nodes`. 4 bytes, `Copy`. Only valid for the
 /// `Document` that produced it.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]

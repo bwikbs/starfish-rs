@@ -38,6 +38,7 @@ pub use image_store::{DecodedImage, ImageStore};
 pub use select::SelectOption; // E101-M5
 pub use shape::ShapedGlyph;
 pub use starfish_dom::{DocSelection, Interaction, NodeId, Position};
+pub use starfish_dom::MemoryReport; // E104-M1
 pub use incremental::{assert_incremental_eq, Mutation}; // E103-M1
 pub use starfish_js::HostRequest;
 pub use starfish_js::{Clipboard, MemoryClipboard}; // E101-M3
