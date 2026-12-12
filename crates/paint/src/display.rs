@@ -4020,23 +4020,25 @@ fn radius_is_zero(r: Radii) -> bool {
 }
 
 /// Reduce each corner radius by the adjacent border widths (clamped ≥0) for the
-/// inset padding-box rounded fill. TL,TR,BR,BL each shrink by their min border.
-// shortcut: E96-M5 shrinks both x and y radii by the min border (spec: x by the
-// left / right width, y by the top / bottom); split them if an elliptical corner
-// with unequal borders shows a wrong inner curve.
+/// inset padding-box rounded fill. Circular corners shrink by their smaller
+/// adjacent border (E2-M5, kept byte-identical); elliptical ones shrink per
+/// axis — `x` by the left / right border, `y` by the top / bottom one (CSS
+/// Backgrounds §5.3).
 fn inset_radius(r: Radii, border: &starfish_layout::EdgeSizes) -> Radii {
-    let inset = |radius: f32, a: f32, b: f32| (radius - a.min(b)).max(0.0);
-    let one = |r: [f32; 4]| {
-        [
-            inset(r[0], border.top, border.left),
-            inset(r[1], border.top, border.right),
-            inset(r[2], border.bottom, border.right),
-            inset(r[3], border.bottom, border.left),
-        ]
-    };
+    // Per corner (TL, TR, BR, BL): its left/right border, then its top/bottom one.
+    let sides = [
+        (border.left, border.top),
+        (border.right, border.top),
+        (border.right, border.bottom),
+        (border.left, border.bottom),
+    ];
+    if r.x == r.y {
+        let x = std::array::from_fn(|i| (r.x[i] - sides[i].0.min(sides[i].1)).max(0.0));
+        return Radii { x, y: x };
+    }
     Radii {
-        x: one(r.x),
-        y: one(r.y),
+        x: std::array::from_fn(|i| (r.x[i] - sides[i].0).max(0.0)),
+        y: std::array::from_fn(|i| (r.y[i] - sides[i].1).max(0.0)),
     }
 }
 
@@ -15400,6 +15402,37 @@ mod e96_tests {
             .filter(|c| matches!(c, PaintCmd::GlyphShadow { .. }))
             .count();
         assert_eq!(n, 1);
+    }
+
+    fn clip_radius(html: &str) -> Radii {
+        list(html)
+            .iter()
+            .find_map(|c| match c {
+                PaintCmd::PushClip { radius, .. } => Some(*radius),
+                _ => None,
+            })
+            .expect("overflow clip")
+    }
+
+    /// An elliptical corner's padding-box radii shrink per axis: `x` by the
+    /// left / right border, `y` by the top / bottom one (CSS Backgrounds §5.3).
+    #[test]
+    fn elliptical_inner_radius_shrinks_per_axis() {
+        let r = clip_radius(
+            "<div style='width:200px;height:100px;border-style:solid;\
+             border-width:4px 20px;border-radius:60px / 30px;overflow:hidden'></div>",
+        );
+        assert_eq!((r.x, r.y), ([40.0; 4], [26.0; 4]));
+    }
+
+    /// Circular corners keep shrinking by the smaller adjacent border.
+    #[test]
+    fn circular_inner_radius_unchanged() {
+        let r = clip_radius(
+            "<div style='width:200px;height:100px;border-style:solid;\
+             border-width:4px 20px;border-radius:30px;overflow:hidden'></div>",
+        );
+        assert_eq!((r.x, r.y), ([26.0; 4], [26.0; 4]));
     }
 }
 
