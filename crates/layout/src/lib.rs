@@ -18,6 +18,7 @@ mod grid;
 mod inline;
 mod intrinsic;
 mod measure;
+mod memory; // E104-M2
 mod multicol;
 mod responsive;
 mod table;

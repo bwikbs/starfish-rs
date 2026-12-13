@@ -13,6 +13,7 @@ mod hints;
 mod interpolate;
 mod matching;
 mod media;
+mod memory; // E104-M2
 mod properties;
 mod restyle_mutation; // E103-M2
 mod rule_index; // E91-M4

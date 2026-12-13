@@ -12,6 +12,7 @@ mod image_store;
 mod raster;
 mod incremental; // E103-M1
 mod paint_only; // E103-M5
+mod memory; // E104-M2
 mod mutation; // E103-M2
 mod select; // E101-M5
 mod selection; // E101-M2
@@ -39,6 +40,7 @@ pub use select::SelectOption; // E101-M5
 pub use shape::ShapedGlyph;
 pub use starfish_dom::{DocSelection, Interaction, NodeId, Position};
 pub use starfish_dom::MemoryReport; // E104-M1
+pub use starfish_dom::memory::heap_in_use; // E104-M2
 pub use incremental::{assert_incremental_eq, Mutation}; // E103-M1
 pub use starfish_js::HostRequest;
 pub use starfish_js::{Clipboard, MemoryClipboard}; // E101-M3

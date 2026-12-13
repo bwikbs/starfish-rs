@@ -49,6 +49,36 @@ pub struct ImageStore<'a> {
     svgs: HashMap<Url, Option<ParsedSvg>>,
 }
 
+impl ImageCache {
+    /// E104-M2: (decoded raster images, parsed SVG images) heap bytes, for
+    /// `Page::memory`: the RGBA buffers by capacity, an SVG by its
+    /// document's report.
+    pub(crate) fn memory(&self) -> (usize, usize) {
+        use starfish_dom::memory::map_bytes;
+        use starfish_dom::MemoryReport;
+        let raster = map_bytes(&self.raster)
+            + self
+                .raster
+                .iter()
+                .map(|(url, img)| {
+                    url.as_str().len() + img.as_ref().map_or(0, |i| i.rgba.capacity())
+                })
+                .sum::<usize>();
+        let svgs = map_bytes(&self.svgs)
+            + self
+                .svgs
+                .iter()
+                .map(|(url, svg)| {
+                    url.as_str().len()
+                        + svg
+                            .as_ref()
+                            .map_or(0, |s| s.doc.bytes().iter().map(|e| e.1).sum())
+                })
+                .sum::<usize>();
+        (raster, svgs)
+    }
+}
+
 impl<'a> ImageStore<'a> {
     /// Create a store resolving relative `src` against `base` (the document's
     /// URL) and fetching through `loader`.

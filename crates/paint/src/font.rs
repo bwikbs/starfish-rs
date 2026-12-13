@@ -217,9 +217,59 @@ pub struct FontDb {
     /// `is_lazy` per face: asking fontdb for a file-backed face's bytes
     /// reads the file, and the answer is needed per glyph and text run.
     lazy: RefCell<HashMap<ID, bool>>,
+    /// E104-M2: heap bytes the parses in `faces` took (`heap_in_use` before
+    /// and after each), for `memory` — fontdue keeps every glyph's outline,
+    /// many times the face file. 0 where the allocator cannot say.
+    parsed_bytes: std::cell::Cell<usize>,
 }
 
 impl FontDb {
+    /// E104-M2: what the database holds, for `Page::memory` (estimates: see
+    /// `memory.rs`). Parsed faces count the heap their parses took where the
+    /// allocator says (`heap_in_use`), else the face files' bytes; installed
+    /// faces fontdb reads from disk on demand are not counted.
+    pub(crate) fn memory(&self) -> Vec<(&'static str, usize)> {
+        use starfish_dom::memory::{map_bytes, vec_bytes};
+        use std::mem::size_of;
+        let in_memory: usize = self
+            .db
+            .faces()
+            .filter(|f| matches!(f.source, Source::Binary(_)))
+            .map(|f| match &f.source {
+                Source::Binary(data) => data.as_ref().as_ref().len(),
+                _ => 0,
+            })
+            .sum();
+        let faces = self.faces.borrow();
+        let parsed: usize = match self.parsed_bytes.get() {
+            0 => faces
+                .keys()
+                .filter_map(|&id| self.db.with_face_data(id, |bytes, _| bytes.len()))
+                .sum(),
+            measured => measured,
+        };
+        let glyphs = self.glyphs.borrow();
+        let shapes = self.shape_cache.borrow();
+        let shaped = map_bytes(&shapes)
+            + shapes
+                .iter()
+                .map(|(text, runs)| {
+                    text.capacity()
+                        + vec_bytes(runs)
+                        + runs
+                            .iter()
+                            .map(|r| r.1.len() * size_of::<ShapedGlyph>())
+                            .sum::<usize>()
+                })
+                .sum::<usize>();
+        vec![
+            ("font data in memory", in_memory),
+            ("parsed faces", parsed + map_bytes(&faces)),
+            ("glyph cache", glyphs.1 + map_bytes(&glyphs.0)),
+            ("shape cache", shaped),
+        ]
+    }
+
     /// Runtime DB: system fonts + the vendored fallback faces, generics mapped
     /// to vendored families.
     pub fn new() -> FontDb {
@@ -315,6 +365,7 @@ impl FontDb {
             glyphs: RefCell::new((HashMap::new(), 0)),
             resolved: RefCell::new(HashMap::new()),
             lazy: RefCell::new(HashMap::new()),
+            parsed_bytes: std::cell::Cell::new(0), // E104-M2
         }
     }
 
@@ -474,6 +525,7 @@ impl FontDb {
         if let Some(f) = self.faces.borrow().get(&id) {
             return f.clone();
         }
+        let heap = starfish_dom::memory::heap_in_use(); // E104-M2
         let parsed = self
             .db
             .with_face_data(id, |bytes, index| {
@@ -487,6 +539,10 @@ impl FontDb {
                 .ok()
             })
             .flatten();
+        if let (Some(before), Some(after)) = (heap, starfish_dom::memory::heap_in_use()) {
+            self.parsed_bytes
+                .set(self.parsed_bytes.get() + after.saturating_sub(before));
+        }
         let face = match parsed {
             Some(f) => Rc::new(f),
             None if id != self.default_id => return self.face_by_id(self.default_id),

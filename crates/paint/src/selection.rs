@@ -449,6 +449,11 @@ pub(crate) struct Geometry {
 }
 
 impl Geometry {
+    /// E104-M2: the layout, for `Page::memory`.
+    pub(crate) fn root(&self) -> &LayoutBox {
+        &self.root
+    }
+
     /// E103-M1: the layout, for the next frame to start from.
     pub(crate) fn into_root(self) -> LayoutBox {
         self.root

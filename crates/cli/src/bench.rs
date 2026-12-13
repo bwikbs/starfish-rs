@@ -41,6 +41,7 @@ pub fn run(
     height: usize,
     seconds: f32,
     frames: usize,
+    memory: bool,
 ) {
     let mut first = None;
     let first_ms = ms(|| first = Some(page.render(width, seconds)));
@@ -127,6 +128,54 @@ pub fn run(
             let (min, median, max) = stats(samples);
             println!("{name:<14}{min:8.1} {median:8.1} {max:8.1} ms");
         }
+    }
+    if memory {
+        // The pixmaps `bench` itself still holds: the first render's and the
+        // one the interaction frames drew onto (each mutation run's is gone).
+        let held = pixmap.data().len() + shown.data().len();
+        print_memory(&page, held);
+    }
+}
+
+/// E104-M2: a `kB` line of `/proc/self/status` (`VmHWM`, `VmRSS`) in bytes;
+/// `None` off Linux.
+fn proc_status_bytes(key: &str) -> Option<usize> {
+    let status = std::fs::read_to_string("/proc/self/status").ok()?;
+    let line = status.lines().find(|l| l.starts_with(key))?;
+    let kb: usize = line[key.len()..]
+        .trim_start_matches(':')
+        .trim()
+        .trim_end_matches("kB")
+        .trim()
+        .parse()
+        .ok()?;
+    Some(kb * 1024)
+}
+
+fn mb(bytes: usize) -> String {
+    format!("{:9.2} MB", bytes as f64 / (1 << 20) as f64)
+}
+
+/// E104-M2: `bench --memory` — peak and current RSS, the allocator's heap in
+/// use, then what the page holds after the last frame (`Page::memory`) and
+/// the pixmaps `bench` holds, largest first.
+fn print_memory(page: &Page, pixmaps: usize) {
+    let rss = |key| proc_status_bytes(key).map_or_else(|| "      n/a".to_string(), mb);
+    println!("memory");
+    println!("peak RSS      {}", rss("VmHWM"));
+    println!("RSS now       {}", rss("VmRSS"));
+    let heap = starfish_paint::heap_in_use();
+    println!(
+        "heap in use   {}",
+        heap.map_or_else(|| "      n/a".to_string(), mb)
+    );
+    let mut entries = page.memory();
+    entries.push(("bench: pixmaps held".into(), pixmaps));
+    let total: usize = entries.iter().map(|e| e.1).sum();
+    entries.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    println!("named total   {}", mb(total));
+    for (name, bytes) in entries {
+        println!("  {name:<34}{}", mb(bytes));
     }
 }
 

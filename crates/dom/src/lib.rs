@@ -5,6 +5,7 @@
 //! integers, so `append_child` is O(1) and traversal needs no borrow dance.
 
 pub mod editing; // E101-M4
+pub mod memory; // E104-M2
 
 /// E104-M1: what a subsystem holds, for `starfish bench --memory`: named
 /// byte counts (heap bytes it owns, estimated where the allocator's are not

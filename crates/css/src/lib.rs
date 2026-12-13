@@ -7,6 +7,7 @@
 //! Parsing is infallible/lenient — malformed input recovers, never panics.
 
 mod color;
+mod memory; // E104-M2
 pub mod model;
 
 pub use color::{parse_color, serialize_rgba, serialize_specified_color}; // E107-M6

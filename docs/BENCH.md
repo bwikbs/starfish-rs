@@ -153,3 +153,22 @@ pass asks whether an inline box has one), not a paint-only frame.
 `STARFISH_CHECK_INCREMENTAL=1` renders every incremental step again from
 scratch and panics on the first difference (styles, boxes, display list,
 pixels, page info).
+
+## Memory (Epic 104)
+
+`starfish bench <page> --memory` adds peak / current RSS, the heap in use
+(glibc `mallinfo2`) and what the page holds by subsystem (`Page::memory`)
+after the timing rows. Release build, 2026-12-13, `--frames 3`, width 800;
+what each entry counts and leaves out is in `docs/design/E104-M2.md`.
+
+| Page | peak RSS | heap in use | named | largest |
+|------|----------|-------------|-------|---------|
+| empty `<body>` | 21.0 MB | 5.1 MB | 4.8 MB | vendored font data 4.7 |
+| `docs/examples/demo.html` | 44.2 | 25.5 | 25.1 | fontdue parsed faces 18.4 |
+| `docs/examples/e92.html` | 77.2 | 54.0 | 53.6 | fontdue parsed faces 45.4 |
+| synthetic `big.html` (6,781 elements, 800×20000) | 270.9 | 218.8 | 204.6 | pixmaps `bench` holds 122.1, parsed faces 55.7, boxes 8.2 |
+
+The M1 baseline of the local copies (Wikipedia 286 MB, rust-lang.org 215,
+Hacker News 101, `demo.html` 45) was taken on another machine; their
+per-subsystem tables are still to be measured.
+
