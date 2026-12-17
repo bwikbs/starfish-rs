@@ -5434,6 +5434,15 @@ mod tests {
 
     /// E108-M4
     #[test]
+    fn gradient_stops_may_have_spaces() {
+        let css = "p { background: linear-gradient(rgb(255, 0, 0), rgb(0 0 255 / 100%) 50% 60%) }";
+        let (doc, t) = style("<p>x</p>", css);
+        let layers = format!("{:?}", t.computed(find(&doc, "p")).background_layers);
+        assert_eq!(layers.matches("GradientStop {").count(), 3, "{layers}");
+    }
+
+    /// E108-M4
+    #[test]
     fn current_color_is_the_color_of_the_element() {
         let css = "div { color: #00f; --c: currentColor }
             p { background-color: CurrentColor; border: 1px solid #f00; border-left-color: currentcolor;

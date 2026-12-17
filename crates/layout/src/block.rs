@@ -934,12 +934,14 @@ pub(crate) fn place_float(
     let fh = child.dimensions.margin_box().height;
 
     // Drop-down search for a y-band where the float fits beside existing floats.
-    let mut y = containing.content.y + cur_rel_y;
+    // E108-M4: no float is above an earlier one.
+    let mut y = floats.lowest_top(containing.content.y + cur_rel_y);
     loop {
         let left_inset = floats.left_offset(y, fh, cb_left);
         let right_inset = floats.right_offset(y, fh, cb_right);
         let avail = (cb_right - right_inset) - (cb_left + left_inset);
-        if fw <= avail {
+        // Parts of a whole (3 × 33.3333%) may add up to a bit more.
+        if fw <= avail + 0.01 {
             // Fits beside existing floats on this band.
             let x = match side {
                 FloatSide::Left => cb_left + left_inset,
@@ -951,8 +953,8 @@ pub(crate) fn place_float(
             return;
         }
         // Drop below the nearest float bottom and retry.
-        let next = floats.clearance_y(ClearSides::Both, y);
-        if next <= y {
+        let next = floats.next_bottom(y);
+        if next.is_none() {
             // No lower band — place at current y overflowing.
             let x = match side {
                 FloatSide::Left => cb_left + left_inset,
@@ -963,7 +965,7 @@ pub(crate) fn place_float(
             floats.add(side, child.dimensions.margin_box(), shape_outside_of(cstyle), cstyle.shape_margin);
             return;
         }
-        y = next;
+        y = next.unwrap_or(y);
     }
 }
 

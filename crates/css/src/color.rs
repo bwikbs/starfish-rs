@@ -484,7 +484,7 @@ pub(crate) fn parse_relative_color(func: &str, raw_args: &str) -> Option<Rgba> {
 
 /// Split on top-level whitespace, keeping parenthesized groups (`calc(l * 0.5)`)
 /// as one token.
-fn split_ws_top(s: &str) -> Vec<&str> {
+pub fn split_ws_top(s: &str) -> Vec<&str> {
     let mut out = Vec::new();
     let mut depth = 0i32;
     let mut last = 0usize;

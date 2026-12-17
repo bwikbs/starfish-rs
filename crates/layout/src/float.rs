@@ -299,6 +299,17 @@ impl FloatContext {
         floor
     }
 
+    /// The lowest top edge of a float, at least `y`.
+    pub(crate) fn lowest_top(&self, y: f32) -> f32 {
+        self.floats.iter().fold(y, |y, f| y.max(f.rect.y))
+    }
+
+    /// The nearest bottom edge of a float below `y`.
+    pub(crate) fn next_bottom(&self, y: f32) -> Option<f32> {
+        let bottoms = self.floats.iter().map(|f| f.rect.y + f.rect.height);
+        bottoms.filter(|b| *b > y).min_by(f32::total_cmp)
+    }
+
     /// Record a placed float (margin-box rect in absolute coords) with an
     /// optional `shape-outside` shape resolved against that rect and a
     /// `shape-margin` (px) that inflates the shape's exclusion outward.

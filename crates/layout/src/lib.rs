@@ -2256,6 +2256,22 @@ mod tests {
         );
     }
 
+    /// E108-M4: a float fills the next row, and goes below the nearest float
+    /// that is in the way, not below all of them.
+    #[test]
+    fn floats_wrap_in_rows() {
+        let (doc, t) = build(
+            "<html><body><i id='a'></i><i id='b'></i><i id='c'></i><i id='d'></i><i id='e'></i></body></html>",
+            "body{margin:0} i{float:left;width:100px;height:30px} #a{height:80px}",
+        );
+        let root = layout(&doc, &t, 250.0, &DefaultMeasurer, &NoImages);
+        let at = |id| {
+            let c = box_for(&root, find_id(&doc, id)).unwrap().dimensions.content;
+            (c.x, c.y)
+        };
+        assert_eq!(["a", "b", "c", "d", "e"].map(at), [(0.0, 0.0), (100.0, 0.0), (100.0, 30.0), (100.0, 60.0), (0.0, 90.0)]);
+    }
+
     #[test]
     fn two_wide_left_floats_second_drops_below() {
         // Two left floats each 400px wide in a 300px CB → neither fits beside the

@@ -4906,7 +4906,8 @@ fn parse_stop_pos(tok: &str) -> Option<GradientStopPos> {
 /// `color p1 p2` emits two stops at `p1` and `p2` with the same color. Returns an
 /// empty vec if the segment is not a valid stop (e.g. a gradient prefix).
 fn parse_color_stop(seg: &str) -> Vec<GradientStop> {
-    let mut parts = seg.split_ascii_whitespace();
+    // E108-M4: the spaces in `rgb(1, 2, 3)` don't separate.
+    let mut parts = starfish_css::split_ws_top(seg).into_iter();
     let Some(color) = parts.next().and_then(starfish_css::parse_color) else {
         return Vec::new();
     };
