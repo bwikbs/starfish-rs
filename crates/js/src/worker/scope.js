@@ -24,6 +24,7 @@
     'XMLSerializer', 'CSS', 'Image', 'Option', 'Audio', 'UIEvent', 'MouseEvent',
     'KeyboardEvent', 'FocusEvent', 'InputEvent', 'CompositionEvent', 'WheelEvent',
     'PointerEvent', 'DragEvent', 'HashChangeEvent', 'PopStateEvent', 'PageTransitionEvent',
+    'getSelection', 'Selection', 'CanvasRenderingContext2D',
     'StorageEvent', 'SubmitEvent', 'ToggleEvent', 'BeforeUnloadEvent', 'ClipboardEvent',
     'AnimationEvent', 'TransitionEvent',
     'postMessage', 'onmessage', 'onmessageerror', // E99-M4: the window's (`message.js`)

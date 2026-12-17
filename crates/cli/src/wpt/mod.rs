@@ -362,6 +362,9 @@ fn run_list(args: Vec<String>) -> Result<(), String> {
             WptKind::Crashtest => crashtest::run_one(&at, &opts),
         };
         r.url = url.to_string();
+        for t in &mut r.subtests {
+            t.name = serve::unshift_ports(&t.name, port_offset);
+        }
         r
     });
     write_results(&out, &results)?;
@@ -502,6 +505,10 @@ mod e97_tests {
         assert_eq!(
             serve::shift_port("http://web-platform.test:8000/a", 0),
             "http://web-platform.test:8000/a"
+        );
+        assert_eq!(
+            serve::unshift_ports("Allow .test:8100, https://a:8543/x, :1", 100),
+            "Allow .test:8000, https://a:8443/x, :1"
         );
     }
 

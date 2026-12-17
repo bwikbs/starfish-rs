@@ -154,13 +154,24 @@ fn ports_config(offset: u16) -> String {
 pub fn shift_port(url: &str, offset: u16) -> String {
     match starfish_net::Url::parse(url) {
         Ok(mut u) if offset != 0 => {
-            if let Some(port @ (8000 | 8443 | 8444 | 9000)) = u.port() {
+            if let Some(port) = u.port().filter(|p| FIXED_PORTS.contains(p)) {
                 let _ = u.set_port(Some(port + offset));
             }
             u.to_string()
         }
         _ => url.to_string(),
     }
+}
+
+/// The ports a test URL can have and `shift_port` moves.
+const FIXED_PORTS: [u16; 4] = [8000, 8443, 8444, 9000];
+
+/// Undo `shift_port` in the name of a subtest that mentions its server, so
+/// that a run compares with one on other ports.
+pub fn unshift_ports(name: &str, offset: u16) -> String {
+    FIXED_PORTS.iter().fold(name.to_string(), |name, port| {
+        name.replace(&format!(":{}", port + offset), &format!(":{port}"))
+    })
 }
 
 fn port_open(port: u16) -> bool {
