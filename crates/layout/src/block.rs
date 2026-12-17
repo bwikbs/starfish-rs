@@ -1879,6 +1879,23 @@ mod e92_tests {
         assert_eq!((dims(&doc, &root, "p").content.x, dims(&doc, &root, "p").content.y), (20.0, 0.0));
     }
 
+    /// E108-M4: `::before` / `::after` make boxes of their own `display`.
+    #[test]
+    fn pseudo_elements_are_laid_out_by_their_display() {
+        let css = "body{margin:0} div,li{font-size:10px;line-height:10px} i{float:left;height:30px} \
+                   .fix::after{content:'';display:block;clear:both} \
+                   .bar::before{content:'';display:block;height:7px} \
+                   #li::before{content:'';position:absolute;width:5px;height:5px}";
+        let (doc, root) = run(
+            "<div id=f class=fix><i>a</i></div><div id=t class=fix>a<i>b</i></div>\
+             <div id=b class=bar>a<span id=s>b</span></div><ul><li id=li>a</li></ul>",
+            css,
+        );
+        let height = |id| dims(&doc, &root, id).content.height;
+        assert_eq!([height("f"), height("t"), height("b"), height("li")], [30.0, 30.0, 17.0, 10.0]);
+        assert_eq!(dims(&doc, &root, "s").content.y, 67.0);
+    }
+
     /// E108-M4: an abs box among blocks, in or out of its containing block.
     #[test]
     fn abs_box_among_blocks_keeps_its_static_position() {

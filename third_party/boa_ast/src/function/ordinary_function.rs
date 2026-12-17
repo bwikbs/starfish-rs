@@ -12,6 +12,7 @@ use crate::{
 };
 use boa_interner::{Interner, ToIndentedString};
 use core::{fmt::Write as _, ops::ControlFlow};
+use std::rc::Rc;
 
 /// A function declaration.
 ///
@@ -27,7 +28,8 @@ use core::{fmt::Write as _, ops::ControlFlow};
 pub struct FunctionDeclaration {
     name: Identifier,
     pub(crate) parameters: FormalParameterList,
-    pub(crate) body: FunctionBody,
+    /// starfish: shared, as `VarScopedDeclaration` holds a clone of the node.
+    pub(crate) body: Rc<FunctionBody>,
     pub(crate) contains_direct_eval: bool,
 
     #[cfg_attr(feature = "serde", serde(skip))]
@@ -50,7 +52,7 @@ impl FunctionDeclaration {
         Self {
             name,
             parameters,
-            body,
+            body: Rc::new(body),
             contains_direct_eval,
             scopes: FunctionScopes::default(),
             linear_span: linear_span.into(),
@@ -74,7 +76,7 @@ impl FunctionDeclaration {
     /// Gets the body of the function declaration.
     #[inline]
     #[must_use]
-    pub const fn body(&self) -> &FunctionBody {
+    pub fn body(&self) -> &FunctionBody {
         &self.body
     }
 
@@ -127,7 +129,7 @@ impl VisitWith for FunctionDeclaration {
     {
         visitor.visit_identifier_mut(&mut self.name)?;
         visitor.visit_formal_parameter_list_mut(&mut self.parameters)?;
-        visitor.visit_function_body_mut(&mut self.body)
+        visitor.visit_function_body_mut(Rc::make_mut(&mut self.body))
     }
 }
 

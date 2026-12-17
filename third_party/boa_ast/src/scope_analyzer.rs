@@ -32,6 +32,7 @@ use crate::{
 use boa_interner::{Interner, Sym};
 use rustc_hash::FxHashMap;
 use std::ops::ControlFlow;
+use std::rc::Rc;
 
 /// Collect bindings and fill the scopes with them.
 ///
@@ -272,7 +273,7 @@ impl<'ast> VisitorMut<'ast> for BindingEscapeAnalyzer<'_> {
     ) -> ControlFlow<Self::BreakTy> {
         self.visit_function_like(
             &mut node.parameters,
-            &mut node.body,
+            Rc::make_mut(&mut node.body),
             &mut node.scopes,
             node.contains_direct_eval,
         )
@@ -602,7 +603,7 @@ impl<'ast> VisitorMut<'ast> for BindingCollectorVisitor<'_> {
     ) -> ControlFlow<Self::BreakTy> {
         let strict = node.body.strict();
         self.visit_function_like(
-            &mut node.body,
+            Rc::make_mut(&mut node.body),
             &mut node.parameters,
             &mut node.scopes,
             None,
@@ -1273,7 +1274,7 @@ impl<'ast> VisitorMut<'ast> for ScopeIndexVisitor {
     ) -> ControlFlow<Self::BreakTy> {
         let contains_direct_eval = node.contains_direct_eval();
         self.visit_function_like(
-            &mut node.body,
+            Rc::make_mut(&mut node.body),
             &mut node.parameters,
             &mut node.scopes,
             &mut None,

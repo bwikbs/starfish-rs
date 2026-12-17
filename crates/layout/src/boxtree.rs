@@ -385,10 +385,11 @@ fn build_node(
             }
             // E107-M7: `<br>` is a forced line break: a text run holding one
             // preserved `\n`, which inline collection turns into a ForcedBreak.
-            // shortcut: `br { clear }` and a styled (non-inline) `<br>` aren't
-            // special-cased; add them when a page needs them.
+            // E108-M4: whatever its `display`, as in browsers.
+            // shortcut: `br { clear }` isn't special-cased; add it when a page
+            // needs it.
             if doc.tag_name(id) == Some("br")
-                && styled.get(id).is_some_and(|s| s.display == Display::Inline)
+                && styled.get(id).is_some_and(|s| s.display != Display::None)
             {
                 let mut b = LayoutBox::new(BoxKind::TextRun, BoxStyleRef::Node(id));
                 b.text = Some("\n".to_string());
@@ -478,45 +479,7 @@ fn build_node(
             }
             let style = styled.get(id);
             let display = style.map(|s| s.display).unwrap_or(Display::Inline);
-            let out_of_flow = style.map(is_out_of_flow).unwrap_or(false);
-            let kind = match display {
-                Display::None => return None,
-                // float/abs/fixed blockify to a block-level container (§2).
-                _ if out_of_flow => BoxKind::BlockContainer,
-                Display::Block => BoxKind::BlockContainer,
-                // A block-level flex container is a BlockContainer laid out by
-                // the flex algorithm (dispatched on display in block.rs, §2).
-                Display::Flex => BoxKind::BlockContainer,
-                // A block-level grid container is a BlockContainer laid out by
-                // the grid algorithm (dispatched on display in block.rs).
-                Display::Grid => BoxKind::BlockContainer,
-                Display::Inline => BoxKind::InlineBox,
-                Display::InlineBlock => BoxKind::InlineBlock,
-                // An inline-flex container is an atomic inline (inline-block)
-                // laid out internally by the flex algorithm (§2).
-                Display::InlineFlex => BoxKind::InlineBlock,
-                // An inline-grid container is likewise an atomic inline laid out
-                // internally by the grid algorithm.
-                Display::InlineGrid => BoxKind::InlineBlock,
-                // A block-level table container is a BlockContainer laid out by
-                // the table algorithm (dispatched on display in block.rs, E7-M3).
-                Display::Table => BoxKind::BlockContainer,
-                // An inline-table is an atomic inline laid out by the table algo.
-                Display::InlineTable => BoxKind::InlineBlock,
-                // Internal table structure boxes are block containers; the table
-                // algorithm walks them and positions their cells directly.
-                Display::TableRowGroup => BoxKind::BlockContainer,
-                Display::TableRow => BoxKind::BlockContainer,
-                Display::TableCell => BoxKind::BlockContainer,
-                // E34-M1: `display:contents` is spliced away in build_children;
-                // reaching here means it slipped through (e.g. the root element
-                // is contents) — fall back to a block container, not a broken box.
-                Display::Contents => BoxKind::BlockContainer,
-                // E34-M2: `display:flow-root` is a block-level container laid
-                // out by the block algorithm; it always establishes a new BFC
-                // (handled in block.rs::layout_block_children).
-                Display::FlowRoot => BoxKind::BlockContainer,
-            };
+            let kind = style.map_or(Some(BoxKind::InlineBox), box_kind)?;
             let mut b = LayoutBox::new(kind, BoxStyleRef::Node(id));
             b.children = build_children(doc, styled, id, vp, images);
             // E35-M3: `::first-letter` splits the first typographic letter of this
@@ -547,17 +510,52 @@ fn build_node(
                     insert_marker(&mut b.children, marker, styled);
                 }
             }
-            // E7-M2: ::before / ::after generated boxes (after children + marker).
-            if let Some(before) = make_pseudo(styled, id, PseudoElement::Before) {
-                b.children.insert(0, before);
-            }
-            if let Some(after) = make_pseudo(styled, id, PseudoElement::After) {
-                b.children.push(after);
-            }
             Some(b)
         }
         _ => None,
     }
+}
+
+/// The box an element or a pseudo-element with style `s` generates.
+fn box_kind(s: &ComputedStyle) -> Option<BoxKind> {
+    Some(match s.display {
+        Display::None => return None,
+        // float/abs/fixed blockify to a block-level container (§2).
+        _ if is_out_of_flow(s) => BoxKind::BlockContainer,
+        Display::Block => BoxKind::BlockContainer,
+        // A block-level flex container is a BlockContainer laid out by
+        // the flex algorithm (dispatched on display in block.rs, §2).
+        Display::Flex => BoxKind::BlockContainer,
+        // A block-level grid container is a BlockContainer laid out by
+        // the grid algorithm (dispatched on display in block.rs).
+        Display::Grid => BoxKind::BlockContainer,
+        Display::Inline => BoxKind::InlineBox,
+        Display::InlineBlock => BoxKind::InlineBlock,
+        // An inline-flex container is an atomic inline (inline-block)
+        // laid out internally by the flex algorithm (§2).
+        Display::InlineFlex => BoxKind::InlineBlock,
+        // An inline-grid container is likewise an atomic inline laid out
+        // internally by the grid algorithm.
+        Display::InlineGrid => BoxKind::InlineBlock,
+        // A block-level table container is a BlockContainer laid out by
+        // the table algorithm (dispatched on display in block.rs, E7-M3).
+        Display::Table => BoxKind::BlockContainer,
+        // An inline-table is an atomic inline laid out by the table algo.
+        Display::InlineTable => BoxKind::InlineBlock,
+        // Internal table structure boxes are block containers; the table
+        // algorithm walks them and positions their cells directly.
+        Display::TableRowGroup => BoxKind::BlockContainer,
+        Display::TableRow => BoxKind::BlockContainer,
+        Display::TableCell => BoxKind::BlockContainer,
+        // E34-M1: `display:contents` is spliced away in build_children;
+        // reaching here means it slipped through (e.g. the root element
+        // is contents) — fall back to a block container, not a broken box.
+        Display::Contents => BoxKind::BlockContainer,
+        // E34-M2: `display:flow-root` is a block-level container laid
+        // out by the block algorithm; it always establishes a new BFC
+        // (handled in block.rs::layout_block_children).
+        Display::FlowRoot => BoxKind::BlockContainer,
+    })
 }
 
 /// E88-M5: a leaf replaced box for element `id`, block-level when its
@@ -698,17 +696,14 @@ fn build_ruby(
     b
 }
 
-/// Build the generated inline box for `id`'s `::before`/`::after`, or `None` if
+/// Build the generated box for `id`'s `::before`/`::after`, or `None` if
 /// no pseudo was generated (no side-table entry) or the pseudo is `display:none`
-/// (E7-M2). The box is an `InlineBox` carrying a single `TextRun` with the
-/// content string; an empty string still yields a box (for bg/border).
+/// (E7-M2). The box is of its `display` (E108-M4) and carries a single `TextRun`
+/// with the content string; an empty string still yields a box (for bg/border).
 fn make_pseudo(styled: &StyledTree, id: NodeId, side: PseudoElement) -> Option<LayoutBox> {
     let (pstyle, text) = styled.pseudo(id, side.clone())?;
-    if pstyle.display == Display::None {
-        return None;
-    }
     let mut gen = LayoutBox::new(
-        BoxKind::InlineBox,
+        box_kind(pstyle)?,
         BoxStyleRef::Generated {
             origin: id,
             side: side.clone(),
@@ -831,7 +826,7 @@ pub(crate) fn is_list_item(doc: &Document, id: NodeId) -> bool {
 /// are all inline-level, else into its first block — one split out of an
 /// inline child (E91-M3, `<li><a><div>`) or E93-M4 its own (`<li><div>`) —
 /// down to the first plain block running inline layout.
-// shortcut: a first block that is not a plain block (flex, table, float, a
+// shortcut: a first block that is not a plain block (flex, table, a
 // nested list item) gets no marker; hang it beside that box when pages need it.
 fn insert_marker(children: &mut Vec<LayoutBox>, marker: LayoutBox, styled: &StyledTree) {
     let mut children = children;
@@ -843,11 +838,10 @@ fn insert_marker(children: &mut Vec<LayoutBox>, marker: LayoutBox, styled: &Styl
         let plain_block = |c: &&mut LayoutBox| {
             c.kind == BoxKind::AnonymousBlock
                 || (c.kind == BoxKind::BlockContainer
-                    && styled
-                        .get(c.style.node())
-                        .is_some_and(|s| s.display == Display::Block && is_normal_flow(s)))
+                    && style_of(styled, c).display == Display::Block)
         };
-        match children.first_mut().filter(plain_block) {
+        let first = children.iter_mut().find(|c| !rides_line(c, styled));
+        match first.filter(plain_block) {
             Some(first) => children = &mut first.children,
             None => return,
         }
@@ -939,7 +933,8 @@ fn build_children(
     vp: Viewport,
     images: &dyn crate::ImageSource, // E53-M1
 ) -> Vec<LayoutBox> {
-    let mut raw: Vec<LayoutBox> = Vec::new();
+    // E7-M2 / E108-M4: the pseudo-elements are the first and the last child.
+    let mut raw = Vec::from_iter(make_pseudo(styled, elem, PseudoElement::Before));
     // E90-M3: flex / grid items are blockified (`flexify_children`), not split.
     let split = !matches!(
         styled.get(elem).map(|s| s.display),
@@ -995,13 +990,13 @@ fn build_children(
         }
     }
 
+    raw.extend(make_pseudo(styled, elem, PseudoElement::After));
     wrap_anonymous_blocks(raw, elem, styled)
 }
 
 /// E108-M4: a float or an abs / fixed box, which an inline run may hold.
 pub(crate) fn rides_line(c: &LayoutBox, styled: &StyledTree) -> bool {
-    !c.is_inline_level() && styled.get(c.style.node()).is_some_and(is_out_of_flow)
-        && matches!(c.style, BoxStyleRef::Node(_) | BoxStyleRef::Generated { .. })
+    !c.is_inline_level() && is_out_of_flow(&style_of(styled, c))
 }
 
 /// E90-M3: block-in-inline (CSS 2.1 §9.2.1.1). An inline box holding in-flow
@@ -1020,7 +1015,7 @@ fn push_split(out: &mut Vec<LayoutBox>, b: LayoutBox, styled: &StyledTree) {
         return;
     }
     let in_flow_block = |c: &LayoutBox| {
-        !c.is_inline_level() && styled.get(c.style.node()).is_some_and(is_normal_flow)
+        !c.is_inline_level() && is_normal_flow(&style_of(styled, c))
     };
     let mut part = LayoutBox::new(BoxKind::InlineBox, b.style.clone());
     part.split_edges = (false, true);
