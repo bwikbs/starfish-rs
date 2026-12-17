@@ -25,7 +25,9 @@ use starfish_dom::{
     CanvasColor, CanvasGradient, CanvasGradientKind, CanvasImageSrc, CanvasLineCap, CanvasLineJoin,
     CanvasOp, CanvasPattern, CanvasTextAlign, CanvasTextBaseline, Document, NodeId,
 };
+use starfish_layout::FontQuery;
 use starfish_net::{ResourceLoader, Url};
+use starfish_style::{FontKerning, FontStyle, FontWeight};
 
 use super::{type_err, NodeHandle};
 
@@ -85,7 +87,8 @@ pub(crate) fn install(ctx: &mut Context) -> JsResult<()> {
     let shim = shim
         .as_callable()
         .ok_or_else(|| type_err("canvas shim is not a function"))?;
-    let natives: [(&str, super::NativeFn, usize); 10] = [
+    let natives: [(&str, super::NativeFn, usize); 11] = [
+        ("measure", measure, 2), // E105-M3c
         ("op", op, 2),
         ("color", color, 1),
         ("init", init, 1),
@@ -149,6 +152,29 @@ fn color(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
     };
     let v: Vec<JsValue> = [c.r, c.g, c.b, c.a].iter().map(|&x| x.into()).collect();
     Ok(JsArray::from_iter(v, ctx).into())
+}
+
+/// `measure(text, font)`: `[width, ascent, descent]` in px.
+fn measure(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let (text, font) = (text(args, 0, ctx)?, text(args, 1, ctx)?);
+    let font = parse_canvas_font(&font).ok_or_else(|| type_err("not a font"))?;
+    let q = FontQuery {
+        family: &font.family,
+        style: if font.italic { FontStyle::Italic } else { FontStyle::Normal },
+        weight: FontWeight(font.weight),
+        size: font.size_px,
+        letter_spacing: 0.0,
+        word_spacing: 0.0,
+        features: &[],
+        kerning: FontKerning::Auto,
+        variations: &[],
+    };
+    // A worker has no document: the default measurer.
+    let m = ctx.realm().host_defined().get::<super::DomState>().map(|s| s.measurer.borrow().clone());
+    let m = m.unwrap_or_else(super::geometry::text_measurer);
+    let line = m.line_metrics(&q);
+    let all = [m.measure(&text, &q), line.ascent, line.descent].map(JsValue::from);
+    Ok(JsArray::from_iter(all, ctx).into())
 }
 
 /// `op(canvas, name, ...args)`: record one op. The shim has already validated

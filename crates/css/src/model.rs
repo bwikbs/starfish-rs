@@ -329,7 +329,7 @@ pub struct CounterStyleRule {
 /// A captured `@font-face` rule (E6-M2). Only the descriptors used for loading
 /// and matching are kept; unknown descriptors (unicode-range, font-display, …)
 /// are ignored.
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub struct FontFaceRule {
     /// The author-chosen family name (the `font-family` descriptor), unquoted.
     pub family: String,

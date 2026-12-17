@@ -40,6 +40,7 @@ mod worker {
 #[cfg(feature = "canvas")] // E104-M5
 pub use dom::canvas::{set_canvas_rasterizer, CanvasRasterizer}; // E100-M5
 pub use dom::clipboard::{Clipboard, MemoryClipboard}; // E101-M3
+pub use dom::geometry::set_text_measurer; // E105-M3c
 
 /// One captured `console` call.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -211,6 +212,9 @@ pub struct EventInit<'a> {
     pub numbers: &'a [(&'a str, f64)],
     /// `false`: run listeners / inline handlers on the target only (`mouseenter`, `mouseleave`, `focus`, `blur`).
     pub no_bubble: bool,
+    /// E105-M4: the Ctrl, Shift and Alt keys held, for a mouse or key event.
+    /// A session fills them in ([`ScriptSession::set_modifiers`]).
+    pub modifiers: [bool; 3],
 }
 
 /// A script context that outlives loading: page listeners stay registered, so
@@ -221,6 +225,7 @@ pub struct ScriptSession {
     inspector: Option<inspect::Inspector>,
     /// E105-M2: what scripts sent through `Setup::bindings`.
     messages: inspect::Messages,
+    modifiers: [bool; 3], // E105-M4
     // Field order is load-bearing: `ctx` (whose `DomState` holds a raw pointer
     // to the loader) drops before `_loader`.
     /// `None` for a script-free, handler-free page (no context is ever built).
@@ -296,6 +301,7 @@ impl ScriptSession {
                 messages: Default::default(),
                 late: Some(Box::new(Late { base, loader, sheets, viewport, realtime })),
                 ctx: None,
+                modifiers: [false; 3],
                 shared: Rc::new(RefCell::new(doc)),
                 console: Rc::default(),
                 _loader: None,
@@ -403,6 +409,7 @@ impl ScriptSession {
             messages,
             late: None,
             ctx: Some(ctx),
+            modifiers: [false; 3],
             shared,
             console: console_sink,
             _loader: None,
@@ -467,8 +474,9 @@ impl ScriptSession {
         path: &[NodeId],
         target: NodeId,
         event_type: &str,
-        init: EventInit<'_>,
+        mut init: EventInit<'_>,
     ) -> EventOutcome {
+        init.modifiers = self.modifiers;
         let Some(ctx) = self.ctx.as_mut() else {
             return EventOutcome::default();
         };
@@ -598,6 +606,22 @@ impl ScriptSession {
             default_prevented: false,
             console: self.console.take(),
             errors,
+        }
+    }
+
+    /// E105-M4: the Ctrl, Shift and Alt keys are held, or not, from now on.
+    pub fn set_modifiers(&mut self, held: [bool; 3]) {
+        self.modifiers = held;
+    }
+
+    /// E105-M3c: measure text with `m` from now on (the page's fonts changed).
+    pub fn set_text_measurer(&mut self, m: std::rc::Rc<dyn starfish_layout::TextMeasurer>) {
+        let Some(ctx) = &self.ctx else { return };
+        let host = ctx.realm().host_defined();
+        let Some(state) = host.get::<dom::DomState>() else { return };
+        if !std::rc::Rc::ptr_eq(&state.measurer.borrow(), &m) {
+            state.measurer.replace(m);
+            state.layout_cache.take();
         }
     }
 

@@ -294,6 +294,18 @@ fn load_link_sheet(
     Some((starfish_css::parse_stylesheet(&css), at))
 }
 
+/// The fonts of a document with these sheets.
+fn page_fonts(sheets: &[Stylesheet], base: &Url, loader: &dyn ResourceLoader) -> FontDb {
+    let mut fonts = FontDb::new();
+    // E6-M2: fetch + register @font-face faces BEFORE layout, so layout's
+    // measurer and paint both resolve them (measure == paint).
+    // E104-M5: without `web-fonts` a family falls back to the next one.
+    if cfg!(feature = "web-fonts") {
+        load_font_faces(sheets, base, loader, &mut fonts);
+    }
+    fonts
+}
+
 /// E6-M2: load every captured `@font-face` and register it into `fonts`. For
 /// each rule, the `src` entries are tried in source order until one yields valid
 /// font bytes (fetched + parsed); the first that registers wins, the rest are
@@ -1188,7 +1200,7 @@ pub struct Page<'a> {
     /// Pre-script DOM: the `from` side of CSS transitions.
     pre_doc: Document,
     author: Vec<Stylesheet>,
-    fonts: FontDb,
+    fonts: std::rc::Rc<FontDb>, // E105-M3c: shared with the scripts
     base: Url,
     /// Owned or borrowed (`&L` is a loader too): an owning page is `'static`,
     /// so a window shell can keep it without a self-referential struct (E76-M4).
@@ -1434,6 +1446,11 @@ impl<'a> Page<'a> {
         // styling sees the post-script DOM.
         #[cfg(all(feature = "js", feature = "canvas"))] // E104-M5
         starfish_js::set_canvas_rasterizer(raster::rasterize_canvas); // E100-M5
+        // E105-M3c: scripts measure text with the page's fonts.
+        let fonts = std::rc::Rc::new(page_fonts(&pre_sheets, base, loader));
+        #[cfg(feature = "js")]
+        starfish_js::set_text_measurer(fonts.clone());
+        let loaded = Some((fonts, pre_sheets.clone()));
         let live_loader = live.clone(); // E99-M2
         #[cfg(not(feature = "js"))] // E104-M5: no script runs
         let (session, js) = {
@@ -1462,22 +1479,25 @@ impl<'a> Page<'a> {
         let frames = session.as_ref().map_or(js.frames, |s| s.frames());
         let chain = (ancestors, url.clone());
         let (base, none) = (base.clone(), Document::default());
-        Page {
-            pre_doc,
-            session,
-            animations,
-            live: live_loader,
-            ..Self::from_document(doc, none, chain, base, frames, boxed, prefs)
-        }
+        let page = Self::from_document(doc, none, loaded, chain, base, frames, boxed, prefs);
+        #[cfg(feature = "js")]
+        let session = session.map(|mut s| {
+            s.set_text_measurer(page.fonts.clone());
+            s
+        });
+        Page { pre_doc, session, animations, live: live_loader, ..page }
     }
 
     /// E99-M2: a page from a document whose scripts already ran (the tail of
     /// `load_with`; a frame the script side loaded starts here): its sheets
     /// and fonts are collected, nothing is parsed or executed. `chain` is
-    /// (the URLs of the documents it is nested in, its own).
+    /// (the URLs of the documents it is nested in, its own); `loaded` the
+    /// fonts of the sheets it had before its scripts ran, and these.
+    #[allow(clippy::too_many_arguments)]
     fn from_document(
         doc: Document,
         pre_doc: Document,
+        loaded: Option<(std::rc::Rc<FontDb>, std::rc::Rc<Vec<Stylesheet>>)>,
         (ancestors, url): (&[Url], Url),
         base: Url,
         snapshots: Vec<starfish_js::FrameSnapshot>,
@@ -1490,13 +1510,10 @@ impl<'a> Page<'a> {
         // final render. For a no-script page this is an identical second walk.
         let author = collect_author_sheets(&doc, &base, loader);
         let sheet_sources = mutation::sheet_sources(&doc); // E103-M2
-        let mut fonts = FontDb::new();
-        // E6-M2: fetch + register @font-face faces BEFORE layout, so layout's
-        // measurer and paint both resolve them (measure == paint).
-        // E104-M5: without `web-fonts` a family falls back to the next one.
-        if cfg!(feature = "web-fonts") {
-            load_font_faces(&author, &base, loader, &mut fonts);
-        }
+        let faces = || author.iter().flat_map(|s| &s.font_faces);
+        let fonts = loaded
+            .filter(|(_, sheets)| sheets.iter().flat_map(|s| &s.font_faces).eq(faces()))
+            .map_or_else(|| std::rc::Rc::new(page_fonts(&author, &base, loader)), |(f, _)| f);
 
         let dynamic = uses_interaction_state(&author);
 
@@ -1561,6 +1578,13 @@ impl<'a> Page<'a> {
             return out;
         }
         self.dispatch(|s| s.dispatch_event_with(target, event_type, init))
+    }
+
+    /// E105-M4: the Ctrl, Shift and Alt keys are held, or not, from now on.
+    pub fn set_modifiers(&mut self, held: [bool; 3]) {
+        if let Some(session) = &mut self.session {
+            session.set_modifiers(held);
+        }
     }
 
     /// Run one host dispatch on the live session: report its console output
@@ -2615,7 +2639,7 @@ impl<'a> Page<'a> {
             .as_ref()
             .and_then(|s| s.doc.as_ref())
             .unwrap_or(&self.doc);
-        let (author, fonts) = (&self.author, &self.fonts);
+        let (author, fonts) = (&self.author, &*self.fonts);
         let (base, loader) = (&self.base, &*self.loader);
         self.full_renders.set(self.full_renders.get() + 1);
         let mut first_styled = None;

@@ -162,6 +162,9 @@ pub(crate) struct DomState {
     #[unsafe_ignore_trace]
     pub layout_cache:
         RefCell<Option<(u64, starfish_style::StyledTree, starfish_layout::LayoutBox)>>,
+    /// E105-M3c: what measures text in `layout_cache`'s layout.
+    #[unsafe_ignore_trace]
+    pub measurer: RefCell<Rc<dyn starfish_layout::TextMeasurer>>,
 
     // --- E19-M3: MutationObserver registry ---
     /// All live `MutationObserver`s. Each holds a traced callback `JsObject`, so
@@ -442,6 +445,7 @@ pub(crate) fn install(
         styled_cache: RefCell::new(None),
         viewport: std::cell::Cell::new(viewport),
         layout_cache: RefCell::new(None),
+        measurer: RefCell::new(geometry::text_measurer()), // E105-M3c
         observers: boa_gc::GcRefCell::new(observer::ObserverRegistry::default()),
         mutation_pending: std::cell::Cell::new(false),
         view: Default::default(), // E105-M3b

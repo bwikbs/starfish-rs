@@ -263,6 +263,8 @@ impl Browser {
                 self.closed = true;
                 return Some(Ok(json!({})));
             }
+            // E105-M3b: there are no downloads.
+            "Browser.setDownloadBehavior" => return Some(Ok(json!({}))),
             _ => {}
         }
         let unknown = || Some(Err((NO_METHOD, format!("'{method}' wasn't found"))));

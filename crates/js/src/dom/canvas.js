@@ -365,7 +365,7 @@
   const DEFAULTS = {
     fillStyle: '#000000', strokeStyle: '#000000', lineWidth: 1, globalAlpha: 1,
     lineCap: 'butt', lineJoin: 'miter', miterLimit: 10, lineDashOffset: 0,
-    font: '10px sans-serif', fontSize: 10, textAlign: 'start', textBaseline: 'alphabetic',
+    font: '10px sans-serif', textAlign: 'start', textBaseline: 'alphabetic',
     direction: 'inherit', letterSpacing: '0px', wordSpacing: '0px', fontKerning: 'auto',
     globalCompositeOperation: 'source-over', imageSmoothingEnabled: true,
     imageSmoothingQuality: 'low', shadowColor: 'rgba(0, 0, 0, 0)', shadowBlur: 0,
@@ -458,8 +458,7 @@
   });
   attr('font', function (s, v) {
     v = String(v);
-    const size = rec(this, 'font', v);
-    if (size) Object.assign(s, { font: v, fontSize: size });
+    if (rec(this, 'font', v)) s.font = v;
   });
   attr('shadowColor', function (s, v) {
     const c = colorOf(this, v);
@@ -584,11 +583,20 @@
     },
     fillText(text, x, y, maxWidth) { drawText(this, 'fillText', arguments); },
     strokeText(text, x, y, maxWidth) { drawText(this, 'strokeText', arguments); },
-    // shortcut: font-free width (0.5 × font size per char), as before E100;
-    // measure with paint's shaper when a test checks real advances.
+    // shortcut: the boxes are the font's, not the glyphs'; ask paint for the
+    // outlines when a page aligns text by `actualBoundingBox*`.
     measureText(text) {
-      const width = String(text).length * 0.5 * this.__sf.s.fontSize;
-      return { width, actualBoundingBoxLeft: 0, actualBoundingBoxRight: width };
+      // E105-M3c: with the page's fonts. White space is drawn as spaces.
+      text = String(text).replace(/[\t\n\f\r]/g, ' ');
+      const s = this.__sf.s;
+      const [width, ascent, descent] = n.measure(text, s.font);
+      const left = s.textAlign === 'center' ? width / 2
+        : s.textAlign === 'right' || s.textAlign === 'end' ? width : 0;
+      return {
+        width, actualBoundingBoxLeft: left, actualBoundingBoxRight: width - left,
+        fontBoundingBoxAscent: ascent, fontBoundingBoxDescent: descent,
+        actualBoundingBoxAscent: ascent, actualBoundingBoxDescent: descent,
+      };
     },
     drawImage(image) {
       const k = arguments.length;

@@ -609,6 +609,31 @@ mod tests {
         assert_eq!(v.title(), Some("t"));
     }
 
+    // E105-M3c
+    #[cfg(feature = "js")]
+    #[test]
+    fn scripts_measure_text_with_the_fonts_it_is_drawn_with() {
+        let mut v = view(
+            "<body style='margin:0'><span id='i' style='font:20px DejaVu Sans'>iiiiiiiiii</span>\
+             <div></div><span id='w' style='font:20px DejaVu Sans;visibility:hidden'>WWWWWWWWWW</span>",
+        );
+        let mut width = |id: &str| {
+            let code = format!("{id}.getBoundingClientRect().width");
+            v.evaluate(&code).unwrap().and_then(|w| w.as_f64()).unwrap()
+        };
+        let (i, w) = (width("i"), width("w"));
+        assert!(i < 60.0 && w > 180.0, "{i} {w}: not 100 each");
+        let seen = v.evaluate("getComputedStyle(w).visibility").unwrap();
+        assert_eq!(seen, Some("hidden".into()));
+        #[cfg(feature = "canvas")]
+        {
+            let code = "(() => { const c = document.createElement('canvas').getContext('2d');\
+                        c.font = '20px DejaVu Sans'; return c.measureText('WWWWWWWWWW').width })()";
+            let canvas = v.evaluate(code).unwrap().and_then(|w| w.as_f64()).unwrap();
+            assert!((canvas - w).abs() < 0.01, "{canvas} {w}");
+        }
+    }
+
     #[test]
     fn it_navigates_and_keeps_the_page_when_a_load_fails() {
         let mut view = WebView::new(Settings::default());

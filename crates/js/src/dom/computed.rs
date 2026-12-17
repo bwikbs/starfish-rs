@@ -7,7 +7,10 @@
 use boa_engine::object::ObjectInitializer;
 use boa_engine::property::Attribute;
 use boa_engine::{js_string, Context, JsNativeError, JsResult, JsString, JsValue, NativeFunction};
-use starfish_style::{ComputedStyle, Display, Length, Rgba, TextAlign};
+use starfish_style::{
+    ComputedStyle, Display, Length, Overflow, PointerEvents, Position, Rgba, TextAlign, Visibility,
+    CURSOR_KEYWORDS,
+};
 
 use super::{DomState, NodeHandle};
 
@@ -111,7 +114,40 @@ fn property_value(c: &ComputedStyle, keep_auto: bool, name: &str) -> String {
         "min-width" => min_size(&c.min_width),   // E107-M6
         "min-height" => min_size(&c.min_height), // E107-M6
         "z-index" => c.z_index.map_or("auto".into(), |z| z.to_string()), // E107-M6
+        // E105-M3c: what automation tools ask.
+        "visibility" => match c.visibility {
+            Visibility::Visible => "visible",
+            Visibility::Hidden => "hidden",
+            Visibility::Collapse => "collapse",
+        }
+        .into(),
+        "cursor" => CURSOR_KEYWORDS[c.cursor as usize].into(),
+        "pointer-events" => match c.pointer_events {
+            PointerEvents::Auto => "auto",
+            PointerEvents::None => "none",
+        }
+        .into(),
+        "position" => match c.position {
+            Position::Static => "static",
+            Position::Relative => "relative",
+            Position::Absolute => "absolute",
+            Position::Fixed => "fixed",
+            Position::Sticky => "sticky",
+        }
+        .into(),
+        // The engine keeps one value for both axes.
+        "overflow" | "overflow-x" | "overflow-y" => fmt_overflow(c.overflow).into(),
         _ => String::new(),
+    }
+}
+
+fn fmt_overflow(o: Overflow) -> &'static str {
+    match o {
+        Overflow::Visible => "visible",
+        Overflow::Hidden => "hidden",
+        Overflow::Clip => "clip",
+        Overflow::Scroll => "scroll",
+        Overflow::Auto => "auto",
     }
 }
 
@@ -137,6 +173,13 @@ const PROPS: &[(&str, &str)] = &[
     ("minWidth", "min-width"),   // E107-M6
     ("minHeight", "min-height"), // E107-M6
     ("zIndex", "z-index"),       // E107-M6
+    ("visibility", "visibility"), // E105-M3c
+    ("cursor", "cursor"),
+    ("pointerEvents", "pointer-events"),
+    ("position", "position"),
+    ("overflow", "overflow"),
+    ("overflowX", "overflow-x"),
+    ("overflowY", "overflow-y"),
 ];
 
 /// Build the read-only `CSSStyleDeclaration`-like snapshot object: a read-only

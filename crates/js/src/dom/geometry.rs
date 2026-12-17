@@ -5,19 +5,37 @@
 //! styled-tree cache) and reads the queried element's box geometry off the
 //! result.
 //!
-//! The `js` crate cannot reach paint's font database (paint depends on `js`), so
-//! layout runs through the font-free path: [`DefaultMeasurer`] + [`NoImages`]
-//! (the same pair `layout_default` uses). Geometry is EXACT for block/explicit-
-//! sized boxes, padding, border, margins, and y-stacking; only intrinsic TEXT/
-//! auto widths approximate (0.5×font_size per char) and `<img>` uses broken-
-//! image sizing. This is the documented MVP fidelity trade.
+//! The `js` crate cannot reach paint's font database (paint depends on `js`):
+//! paint hands it over with [`set_text_measurer`]. Without one, text is
+//! 0.5×font_size per char ([`DefaultMeasurer`]).
+// shortcut: `<img>` without a size uses broken-image sizing (`NoImages`); hand
+// over paint's image sizes the same way (Epic 108).
+
+use std::cell::RefCell;
+use std::rc::Rc;
 
 use boa_engine::{Context, JsNativeError, JsResult, JsValue};
 use starfish_dom::{Document, NodeId};
-use starfish_layout::{layout, BoxKind, BoxStyleRef, DefaultMeasurer, LayoutBox, NoImages, Rect};
+use starfish_layout::{
+    layout, BoxKind, BoxStyleRef, DefaultMeasurer, LayoutBox, NoImages, Rect, TextMeasurer,
+};
 use starfish_style::{style_tree_vp, Overflow, Position, StyledTree, Visibility};
 
 use super::{wrap_opt, DomState, NodeHandle};
+
+thread_local! {
+    static MEASURER: RefCell<Option<Rc<dyn TextMeasurer>>> = const { RefCell::new(None) };
+}
+
+/// E105-M3c: what documents whose scripts start from now on measure text with
+/// (per thread; a later call replaces it).
+pub fn set_text_measurer(m: Rc<dyn TextMeasurer>) {
+    MEASURER.with(|c| c.replace(Some(m)));
+}
+
+pub(super) fn text_measurer() -> Rc<dyn TextMeasurer> {
+    MEASURER.with(|c| c.borrow().clone()).unwrap_or_else(|| Rc::new(DefaultMeasurer))
+}
 
 // Test-only: counts full layout rebuilds; a cache hit does not bump it. Mirrors
 // `computed::STYLE_TREE_REBUILDS`.
@@ -53,7 +71,7 @@ fn with_tree<R>(ctx: &mut Context, f: impl FnOnce(&LayoutBox, &StyledTree) -> R)
                     &doc,
                     &styled,
                     vp.width,
-                    &DefaultMeasurer,
+                    &**state.measurer.borrow(),
                     &NoImages,
                 );
                 (styled, root)

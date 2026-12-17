@@ -385,7 +385,7 @@ fn from_snapshot<'a>(page: &Page<'a>, snap: &starfish_js::FrameSnapshot) -> Page
         // E99-M5: default actions write to the frame's realm document.
         remote: snap.live.clone(),
         seen: doc.mutation_version(),
-        ..Page::from_document(doc.clone(), doc, chain, base, frames, loader, prefs)
+        ..Page::from_document(doc.clone(), doc, None, chain, base, frames, loader, prefs)
     }
 }
 

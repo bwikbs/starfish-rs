@@ -1168,6 +1168,17 @@ impl Default for FontDb {
 /// during layout uses the same advances the painter draws.
 pub struct FontMeasurer<'a>(pub &'a FontDb);
 
+/// E105-M3c: for scripts (`starfish_js::set_text_measurer`), which outlive a
+/// borrow of the page's fonts.
+impl TextMeasurer for FontDb {
+    fn measure(&self, text: &str, font: &FontQuery) -> f32 {
+        self.advance_width(text, font)
+    }
+    fn line_metrics(&self, font: &FontQuery) -> LineMetrics {
+        FontDb::line_metrics(self, font)
+    }
+}
+
 impl TextMeasurer for FontMeasurer<'_> {
     fn measure(&self, text: &str, font: &FontQuery) -> f32 {
         self.0.advance_width(text, font)
