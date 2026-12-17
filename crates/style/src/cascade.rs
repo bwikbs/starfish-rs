@@ -1073,6 +1073,7 @@ fn apply_rules(
     }
 
     finish_borders(style, border_color_set);
+    style.overflow = style.overflow.computed();
     finish_images(style, parent);
     uses_attr
 }
@@ -1209,6 +1210,7 @@ pub(crate) fn cascade_pseudo(
         }
     }
     finish_borders(&mut style, border_color_set);
+    style.overflow = style.overflow.computed();
     finish_images(&mut style, element_style);
 
     // E105-M5: a pseudo-element that is generated changes counters itself,

@@ -13,7 +13,7 @@ use std::borrow::Cow;
 use starfish_dom::Document;
 use starfish_style::{
     AlignItems, AlignSelf, ComputedStyle, ContentSize, Direction, Display, FlexWrap, JustifyContent,
-    Length, Overflow, StyledTree,
+    Length, StyledTree,
 };
 
 use crate::block::{
@@ -450,7 +450,7 @@ fn flex_item<'a>(
         l => main_len(l).unwrap_or_else(|| content(child, ContentSize::Max)),
     };
     let min = min_size.unwrap_or_else(|| {
-        if !matches!(s.overflow, Overflow::Visible | Overflow::Clip) {
+        if s.overflow.scrolls() {
             return 0.0;
         }
         content(child, ContentSize::Min).min(size.unwrap_or(f32::INFINITY)).min(max)

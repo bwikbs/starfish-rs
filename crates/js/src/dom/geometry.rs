@@ -19,7 +19,7 @@ use starfish_layout::{
     transform_of, untransform, BoxKind, BoxStyleRef, DefaultMeasurer, Dimensions, LayoutBox, Rect, Rects,
     TextMeasurer,
 };
-use starfish_style::{Overflow, Position, StyledTree, Visibility};
+use starfish_style::{Position, StyledTree, Visibility};
 
 use super::{wrap_opt, DomState, NodeHandle};
 
@@ -254,11 +254,11 @@ pub(crate) fn is_scroller(ctx: &mut Context, id: NodeId, clips: bool) -> JsResul
         };
         let overflow = b.overflow(styled);
         if clips {
-            return overflow != Overflow::Visible;
+            return !overflow.visible();
         }
         let pad = b.dimensions().padding_box();
         let (w, h) = b.scroll_extent(styled);
-        !matches!(overflow, Overflow::Visible | Overflow::Clip) && (w > pad.width || h > pad.height)
+        overflow.scrolls() && (w > pad.width || h > pad.height)
     })
 }
 
@@ -269,7 +269,7 @@ pub(crate) fn scroll_to(ctx: &mut Context, id: NodeId, to: (f32, f32)) -> JsResu
         let b = box_for(root, id)?;
         let pad = b.dimensions().padding_box();
         let (w, h) = b.scroll_extent(styled);
-        let scrolls = !matches!(b.overflow(styled), Overflow::Visible | Overflow::Clip);
+        let scrolls = b.overflow(styled).scrolls();
         scrolls.then_some((w - pad.width, h - pad.height))
     })?;
     let Some(max) = max else {
@@ -351,7 +351,7 @@ pub(crate) fn elements_at(ctx: &mut Context, at: (f32, f32)) -> JsResult<Vec<Nod
             out.push(id);
         }
         let mut at = at;
-        if b.overflow(styled) != Overflow::Visible && b.kind() != BoxKind::LineBox {
+        if !b.overflow(styled).visible() && b.kind() != BoxKind::LineBox {
             let (x, y) = doc.scroll_offset(id);
             // Nothing in it is out there, but what is not held by it.
             let cut = !inside(b.dimensions().padding_box());

@@ -375,6 +375,39 @@ pub enum Overflow {
     Auto,
 }
 
+/// E108-M8: `overflow-x` and `overflow-y`. When one of them scrolls both do: a
+/// computed style has no `visible` or `clip` next to another value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Overflows {
+    pub x: Overflow,
+    pub y: Overflow,
+}
+
+impl Overflows {
+    pub const VISIBLE: Overflows = Overflows { x: Overflow::Visible, y: Overflow::Visible };
+
+    /// Whether nothing is cut off.
+    pub fn visible(self) -> bool {
+        self == Overflows::VISIBLE
+    }
+
+    /// Whether it is a scroll container, also one just scripts scroll.
+    pub fn scrolls(self) -> bool {
+        let scrolls = |o| !matches!(o, Overflow::Visible | Overflow::Clip);
+        scrolls(self.x) || scrolls(self.y)
+    }
+
+    /// What it computes to.
+    pub(crate) fn computed(self) -> Overflows {
+        let next_to = |o| match o {
+            Overflow::Visible => Overflow::Auto,
+            Overflow::Clip => Overflow::Hidden,
+            o => o,
+        };
+        if self.scrolls() { Overflows { x: next_to(self.x), y: next_to(self.y) } } else { self }
+    }
+}
+
 /// `scrollbar-width` (E37-M3). Initial `Auto`; NOT inherited. `Thin` paints a
 /// narrower overlay scrollbar; `None` hides it (no paint).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -2235,7 +2268,7 @@ pub struct ComputedStyle {
     pub float: Float,
     pub clear: Clear,
     /// `overflow` (E13-M4). NOT inherited; initial `Visible`.
-    pub overflow: Overflow,
+    pub overflow: Overflows,
     /// `text-overflow` (E16-M4). NOT inherited; initial `Clip`.
     pub text_overflow: TextOverflow,
     /// `scrollbar-width` (E37-M3). NOT inherited; initial `Auto`.
@@ -2964,7 +2997,7 @@ impl ComputedStyle {
             position: Position::Static,
             float: Float::None,
             clear: Clear::None,
-            overflow: Overflow::Visible,
+            overflow: Overflows::VISIBLE,
             text_overflow: TextOverflow::Clip,
             // E37-M3
             scrollbar_width: ScrollbarWidth::Auto,

@@ -4,7 +4,7 @@
 //! and what scripts read need not know. The next layout starts from the tree as
 //! it was ([`unpin`]).
 
-use starfish_style::{ComputedStyle, Display, Length, Overflow, Position, StyledTree};
+use starfish_style::{ComputedStyle, Display, Length, Position, StyledTree};
 
 use crate::block::{resolve, resolve_or_zero};
 use crate::boxtree::{BoxKind, LayoutBox};
@@ -111,7 +111,7 @@ impl Pin<'_> {
             }
         }
         let mut inner = scroller;
-        if !inline && !matches!(b.overflow(self.styled), Overflow::Visible | Overflow::Clip) {
+        if !inline && b.overflow(self.styled).scrolls() {
             let (pad, by) = (b.dimensions.padding_box(), (self.scrolled)(b));
             // As in browsers, its padding is not in view.
             inner = Some(Rect { x: content.x + by.0, y: content.y + by.1, ..content });

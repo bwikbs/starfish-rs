@@ -1337,13 +1337,19 @@ pub(crate) fn apply_declaration(
                 style.clear = c;
             }
         }
-        // overflow / overflow-x / overflow-y all take the first keyword (E13-M4).
+        // E108-M8
         "overflow" | "overflow-x" | "overflow-y" | "overflow-block" | "overflow-inline" => {
-            if decl.name != "overflow" && comps.len() != 1 {
-                return false;
-            }
-            if let Some(o) = overflow_of(comps) {
-                style.overflow = o;
+            let Some((first, second)) = overflow_of(comps) else { return false };
+            let across = style.writing_mode.is_vertical();
+            let o = &mut style.overflow;
+            match decl.name.as_str() {
+                "overflow" => (o.x, o.y) = (first, second.unwrap_or(first)),
+                _ if second.is_some() => return false,
+                "overflow-x" => o.x = first,
+                "overflow-y" => o.y = first,
+                "overflow-inline" if !across => o.x = first,
+                "overflow-block" if across => o.x = first,
+                _ => o.y = first,
             }
         }
         "text-overflow" => {
@@ -2239,7 +2245,14 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "position" => c!(position),
         "float" => c!(float),
         "clear" => c!(clear),
-        "overflow" | "overflow-x" | "overflow-y" | "overflow-block" | "overflow-inline" => c!(overflow),
+        "overflow" => c!(overflow),
+        "overflow-x" => c!(overflow.x),
+        "overflow-y" => c!(overflow.y),
+        "overflow-block" | "overflow-inline" => {
+            let x = (name == "overflow-inline") != dst.writing_mode.is_vertical();
+            let o = &mut dst.overflow;
+            if x { o.x = src.overflow.x } else { o.y = src.overflow.y }
+        }
         "text-overflow" => c!(text_overflow),
         "scrollbar-width" => c!(scrollbar_width),
         "scrollbar-gutter" => c!(scrollbar_gutter),
@@ -5125,24 +5138,24 @@ fn clear_of(comps: &[Component]) -> Option<Clear> {
     }
 }
 
-/// `overflow` value → an `Overflow` from the first keyword. `scroll`/`auto`
-/// clip their content like `hidden`/`clip` and paint an overlay scrollbar
-/// (E37-M1). Unknown → None (leaves the property unchanged).
-fn overflow_of(comps: &[Component]) -> Option<Overflow> {
-    for c in comps {
-        if let Component::Keyword(k) = c {
-            return match k.to_ascii_lowercase().as_str() {
-                "visible" => Some(Overflow::Visible),
-                "hidden" => Some(Overflow::Hidden),
-                "clip" => Some(Overflow::Clip),
-                // E37-M1
-                "scroll" => Some(Overflow::Scroll),
-                "auto" => Some(Overflow::Auto),
-                _ => None,
-            };
-        }
+/// The one or two keywords of `overflow`.
+fn overflow_of(comps: &[Component]) -> Option<(Overflow, Option<Overflow>)> {
+    let of = |c: &Component| match c {
+        Component::Keyword(k) => Some(match k.to_ascii_lowercase().as_str() {
+            "visible" => Overflow::Visible,
+            "hidden" => Overflow::Hidden,
+            "clip" => Overflow::Clip,
+            "scroll" => Overflow::Scroll,
+            "auto" | "overlay" => Overflow::Auto,
+            _ => return None,
+        }),
+        _ => None,
+    };
+    match comps {
+        [one] => Some((of(one)?, None)),
+        [x, y] => Some((of(x)?, Some(of(y)?))),
+        _ => None,
     }
-    None
 }
 
 fn text_overflow_of(comps: &[Component]) -> Option<TextOverflow> {

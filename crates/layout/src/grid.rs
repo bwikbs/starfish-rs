@@ -14,7 +14,7 @@ use starfish_dom::Document;
 use starfish_style::{
     AlignItems, AlignSelf, AutoRepeatKind, ComputedStyle, ContentSize, GridAutoRepeat, GridLine, GridPlacement,
     LineName, ListPart, NamedLine,
-    JustifyContent, Length, MinMaxSize, Overflow, StyledTree, TrackSize,
+    JustifyContent, Length, MinMaxSize, StyledTree, TrackSize,
 };
 
 use crate::block::{
@@ -869,7 +869,7 @@ fn item_widths(
 }
 
 fn scrolls(s: &ComputedStyle) -> bool {
-    !matches!(s.overflow, Overflow::Visible | Overflow::Clip)
+    s.overflow.scrolls()
 }
 
 /// E108-M7: for an item over the tracks `list`, the size its automatic minimum

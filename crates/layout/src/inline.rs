@@ -2778,7 +2778,7 @@ pub(crate) fn layout_inline(
     if !vertical
         && container_style.text_overflow == TextOverflow::Ellipsis
         && !container_style.white_space.wraps()
-        && matches!(container_style.overflow, Overflow::Hidden | Overflow::Clip)
+        && container_style.overflow.x != Overflow::Visible // E108-M8
     {
         if let Some(first) = line_boxes.first_mut() {
             let feats = container_style.effective_font_features(); // E46-M2
@@ -3365,7 +3365,7 @@ fn atomic_baseline_from_top(
     let last = matches!(style.display, Display::InlineBlock | Display::Inline | Display::Block);
     let found = match sub.kind {
         BoxKind::FormControl => control_baseline(sub, style, doc, m),
-        BoxKind::InlineBlock if last && style.overflow != Overflow::Visible => None,
+        BoxKind::InlineBlock if last && !style.overflow.visible() => None,
         BoxKind::InlineBlock => line_baseline(sub, last, doc, styled, m),
         _ => None,
     };
@@ -3414,12 +3414,9 @@ fn line_baseline(b: &LayoutBox, last: bool, doc: &Document, styled: &StyledTree,
     };
     let style = style_of(styled, b);
     // A scroll container's is in its border box (CSS Align 3 §9.1).
-    let clamp = |y: f32| match b.overflow(styled) {
-        Overflow::Visible | Overflow::Clip => y,
-        _ => {
-            let edge = b.dimensions.border_box();
-            y.clamp(edge.y, edge.y + edge.height)
-        }
+    let clamp = |y: f32| {
+        let edge = b.dimensions.border_box();
+        if b.overflow(styled).scrolls() { y.clamp(edge.y, edge.y + edge.height) } else { y }
     };
     if matches!(style.display, Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid) {
         // E108-M7: that of the item on the first line which is aligned by it, or

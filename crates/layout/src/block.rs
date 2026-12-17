@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use starfish_dom::Document;
 use starfish_style::{
     AnchorSideKw, BorderCollapse, BoxSizing, Clear, ComputedStyle, ContentSize, ContentVisibility, Direction, Display, Length,
-    Overflow, Position, ScrollbarGutter, WritingMode,
+    Position, ScrollbarGutter, WritingMode,
 };
 
 use crate::boxtree::{is_normal_flow, rides_line, style_of, BoxKind, BoxStyleRef, LayoutBox};
@@ -437,10 +437,7 @@ fn reserve_scrollbar_gutter(b: &mut LayoutBox, style: &ComputedStyle) {
     if style.scrollbar_gutter == ScrollbarGutter::Auto {
         return;
     }
-    if !matches!(
-        style.overflow,
-        Overflow::Scroll | Overflow::Auto | Overflow::Hidden
-    ) {
+    if !style.overflow.scrolls() {
         return;
     }
     let both = style.scrollbar_gutter == ScrollbarGutter::StableBothEdges;

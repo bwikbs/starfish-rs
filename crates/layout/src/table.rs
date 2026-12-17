@@ -15,7 +15,7 @@
 
 use starfish_dom::{Document, NodeId};
 use starfish_style::{
-    BorderCollapse, BorderStyle, BoxSizing, CaptionSide, ComputedStyle, Display, Length, Overflow, Position,
+    BorderCollapse, BorderStyle, BoxSizing, CaptionSide, ComputedStyle, Display, Length, Position,
     Rgba, StyledTree, TableLayout, VerticalAlign, Visibility,
 };
 
@@ -487,7 +487,7 @@ impl Cx<'_> {
                 let scrolls = |c: &&LayoutBox| {
                     let s = style_of(self.styled, c);
                     matches!(s.height, Length::Percent(_))
-                        && !matches!(c.overflow(self.styled), Overflow::Visible | Overflow::Clip)
+                        && c.overflow(self.styled).scrolls()
                 };
                 let scrolled = probe.children.iter().filter(scrolls).map(|c| c.dimensions.margin_box().height);
                 (probe.dimensions.content.height - scrolled.sum::<f32>()).max(0.0)

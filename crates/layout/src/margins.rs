@@ -5,7 +5,7 @@
 
 use starfish_dom::Document;
 use starfish_style::{Clear, ComputedStyle, ContainerType, ContentVisibility, Display, Float};
-use starfish_style::{Length, Overflow, Position, StyledTree};
+use starfish_style::{Length, Position, StyledTree};
 
 use crate::block::{content_from_specified, resolve, resolve_or_zero};
 use crate::boxtree::{is_out_of_flow, style_of, BoxKind, LayoutBox};
@@ -61,7 +61,7 @@ pub(crate) fn independent(b: &LayoutBox, s: &ComputedStyle, styled: &StyledTree,
     b.replaced_block
         || b.kind != BoxKind::AnonymousBlock
             && (!matches!(s.display, Display::Block | Display::Inline)
-                || !matches!(b.overflow(styled), Overflow::Visible | Overflow::Clip)
+                || b.overflow(styled).scrolls()
                 || is_out_of_flow(s)
                 || matches!(doc.tag_name(b.style.node()), Some("button" | "fieldset"))
                 || s.column_count.is_some()

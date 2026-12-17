@@ -144,7 +144,11 @@ fn property_value(c: &ComputedStyle, keep_auto: bool, name: &str) -> String {
         }
         .into(),
         // The engine keeps one value for both axes.
-        "overflow" | "overflow-x" | "overflow-y" => fmt_overflow(c.overflow).into(),
+        "overflow" if c.overflow.x != c.overflow.y => {
+            format!("{} {}", fmt_overflow(c.overflow.x), fmt_overflow(c.overflow.y))
+        }
+        "overflow" | "overflow-x" => fmt_overflow(c.overflow.x).into(),
+        "overflow-y" => fmt_overflow(c.overflow.y).into(),
         _ => String::new(),
     }
 }

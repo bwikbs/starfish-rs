@@ -31,7 +31,7 @@ pub use table::BorderLine; // E108-M7
 mod tracks;
 
 use starfish_dom::{Document, NodeKind};
-use starfish_style::{Overflow, StyledTree};
+use starfish_style::{Overflow, Overflows, StyledTree};
 #[cfg(test)]
 use starfish_style::Viewport;
 
@@ -96,11 +96,11 @@ impl LayoutBox {
 
     /// The `overflow` in effect on the box: the root's, or the `<body>`'s when
     /// the root has none, is the window's instead.
-    pub fn overflow(&self, styled: &StyledTree) -> Overflow {
-        let of = |s: Option<&ComputedStyle>| s.map_or(Overflow::Visible, |s| s.overflow);
+    pub fn overflow(&self, styled: &StyledTree) -> Overflows {
+        let of = |s: Option<&ComputedStyle>| s.map_or(Overflows::VISIBLE, |s| s.overflow);
         match self.window {
-            Some(root) if root == self.style.node() => Overflow::Visible,
-            Some(root) if of(styled.get(root)) == Overflow::Visible => Overflow::Visible,
+            Some(root) if root == self.style.node() => Overflows::VISIBLE,
+            Some(root) if of(styled.get(root)).visible() => Overflows::VISIBLE,
             _ => of(self.own_style(styled)),
         }
     }
@@ -112,7 +112,7 @@ impl LayoutBox {
         let mut to = (pad.x + pad.width, pad.y + pad.height);
         self.reach(styled, self.holds(styled), &mut to);
         // A scroll container's end padding comes after what flows in it.
-        if !matches!(self.overflow(styled), Overflow::Visible | Overflow::Clip) {
+        if self.overflow(styled).scrolls() {
             let flows = |c: &&LayoutBox| c.style(styled).is_some_and(boxtree::is_normal_flow);
             for c in self.children.iter().filter(flows) {
                 let (m, p) = (c.dimensions.margin_box(), self.dimensions.padding);
@@ -167,9 +167,13 @@ impl LayoutBox {
             if b.width > 0.0 && b.height > 0.0 {
                 *to = (to.0.max(b.x + b.width), to.1.max(b.y + b.height));
             }
-            if !own || c.overflow(styled) == Overflow::Visible {
+            let overflow = if own { c.overflow(styled) } else { Overflows::VISIBLE };
+            let (x, y) = (overflow.x == Overflow::Visible, overflow.y == Overflow::Visible);
+            if x || y {
                 let holds = c.holds(styled);
-                c.reach(styled, (held.0 || holds.0, held.1 || holds.1), to);
+                let mut inner = *to;
+                c.reach(styled, (held.0 || holds.0, held.1 || holds.1), &mut inner);
+                *to = (if x { inner.0 } else { to.0 }, if y { inner.1 } else { to.1 });
             }
         }
     }

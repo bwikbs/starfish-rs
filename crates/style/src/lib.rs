@@ -48,7 +48,7 @@ pub use computed::{
     GridPlacement, Hyphens, ImageRendering, IndividualTransform, Isolation, JumpTerm,
     JustifyContent, Length, LengthPct,
     LineHeight, LinearGradient, ListStylePosition, ListStyleType, MaskComposite,
-    MaskMode, MaskSpec, MinMaxSize, ObjectFit, OffsetAnchor, OffsetPath, OffsetPathValue, OffsetRotate, Outline, Overflow, OverflowWrap, PointerEvents, Position,
+    MaskMode, MaskSpec, MinMaxSize, ObjectFit, OffsetAnchor, OffsetPath, OffsetPathValue, OffsetRotate, Outline, Overflow, Overflows, OverflowWrap, PointerEvents, Position,
     RadialGradient, RadialSize,
     ScrollbarGutter, ScrollbarWidth, TabSize, TableLayout, TextAlign,
     TextDecorationLine, UnderlinePosition, DecorationPaint, TextDecorationStyle, TextJustify, TextOrientation, TextOverflow, TextShadow,
@@ -4542,9 +4542,9 @@ mod tests {
     #[test]
     fn overflow_scroll_auto_values() {
         let (doc, t) = style("<p>x</p>", "p { overflow: scroll }");
-        assert_eq!(t.computed(find(&doc, "p")).overflow, Overflow::Scroll);
+        assert_eq!(t.computed(find(&doc, "p")).overflow.y, Overflow::Scroll);
         let (doc2, t2) = style("<p>x</p>", "p { overflow: auto }");
-        assert_eq!(t2.computed(find(&doc2, "p")).overflow, Overflow::Auto);
+        assert_eq!(t2.computed(find(&doc2, "p")).overflow.x, Overflow::Auto);
     }
 
     #[test]

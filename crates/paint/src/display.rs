@@ -997,7 +997,8 @@ fn backdrop_of(b: &LayoutBox, styled: &StyledTree) -> Option<(Rect, Vec<FilterFn
 pub(crate) fn clip_of(b: &LayoutBox, styled: &StyledTree) -> Option<(Rect, Radii)> {
     let s = b.style(styled)?;
     // (An `<svg>` clips what it paints itself.)
-    if b.overflow(styled) == Overflow::Visible || b.kind() == BoxKind::Svg {
+    let overflow = b.overflow(styled);
+    if overflow.visible() || b.kind() == BoxKind::Svg {
         return None;
     }
     let d = b.dimensions();
@@ -1007,10 +1008,16 @@ pub(crate) fn clip_of(b: &LayoutBox, styled: &StyledTree) -> Option<(Rect, Radii
         rect.y -= d.border.top;
         rect.height += d.border.top;
     }
-    Some((
-        rect,
-        inset_radius(used_radius(s, d.border_box()), &d.border),
-    ))
+    // E108-M8: `clip` one way leaves what reaches out the other way, around no corner.
+    const FAR: f32 = 100_000.0;
+    if overflow.x == Overflow::Visible {
+        rect = Rect { x: rect.x - FAR, width: rect.width + 2.0 * FAR, ..rect };
+    } else if overflow.y == Overflow::Visible {
+        rect = Rect { y: rect.y - FAR, height: rect.height + 2.0 * FAR, ..rect };
+    } else {
+        return Some((rect, inset_radius(used_radius(s, d.border_box()), &d.border)));
+    }
+    Some((rect, Radii::default()))
 }
 
 // E37-M1: overlay vertical scrollbar geometry.
@@ -1031,45 +1038,25 @@ const SCROLLBAR_THUMB_COLOR: Rgba = Rgba {
 };
 const SCROLLBAR_THUMB_RADIUS: f32 = 6.0;
 
-/// E37-M1/M2: a scroll box's geometry — `(padding_box, scroll_width,
-/// scroll_height)` — for a box with `overflow: scroll` (always) or `auto` (only
-/// when content overflows vertically). `Visible`/`Hidden`/`Clip` → `None` (the
-/// fast path). `scrollWidth`/`scrollHeight` are the max right/bottom edges of the
-/// box's children border boxes (relative to the padding box), never less than the
-/// padding-box extent (= `clientWidth`/`clientHeight`).
+/// A scroll container's padding box and how wide and high what is in it is
+/// (E37-M1), at least that box.
 pub(crate) fn scroll_geometry(b: &LayoutBox, styled: &StyledTree) -> Option<(Rect, f32, f32)> {
-    let always = match b.overflow(styled) {
-        Overflow::Scroll => true,
-        Overflow::Auto => false,
-        _ => return None,
-    };
     let pad = b.dimensions().padding_box();
-    if pad.height <= 0.0 {
+    if !b.overflow(styled).scrolls() || pad.height <= 0.0 {
         return None;
     }
     let (scroll_width, scroll_height) = b.scroll_extent(styled);
-    // overflow: auto only shows when content overflows (epsilon for float noise).
-    if !always && scroll_height <= pad.height + 0.5 {
-        return None;
-    }
     Some((pad, scroll_width, scroll_height))
 }
 
-/// E37-M2: a scroll box's APPLIED scroll offset `(x, y)` — the stored
-/// `scrollLeft`/`scrollTop` clamped to `[0, max(0, scrollExtent - clientExtent)]`
-/// (the stored value can exceed the content; the painter clamps here since it has
-/// layout). `None` for non-scroll boxes or a zero offset (so no transform is
-/// emitted, keeping the no-scroll path byte-identical to M1).
+/// E37-M2: how far a scroll box is scrolled: the stored offset, which can be more
+/// than its content allows, clamped. `None`: not at all.
 pub(crate) fn scroll_offset_of(b: &LayoutBox, styled: &StyledTree, doc: &Document) -> Option<(f32, f32)> {
     let (sx, sy) = doc.scroll_offset(b.style.node());
-    let (pad, scroll_width, scroll_height) = match b.overflow(styled) {
-        // E105-M3b: no scrollbar, but scripts scroll it.
-        Overflow::Hidden if (sx, sy) != (0.0, 0.0) => {
-            let (w, h) = b.scroll_extent(styled);
-            (b.dimensions().padding_box(), w, h)
-        }
-        _ => scroll_geometry(b, styled)?,
-    };
+    if (sx, sy) == (0.0, 0.0) && snap_axes(b, styled).is_none() {
+        return None;
+    }
+    let (pad, scroll_width, scroll_height) = scroll_geometry(b, styled)?;
     let max_x = (scroll_width - pad.width).max(0.0);
     let max_y = (scroll_height - pad.height).max(0.0);
     let mut x = sx.clamp(0.0, max_x);
@@ -1235,6 +1222,13 @@ fn scrollbar_of(b: &LayoutBox, styled: &StyledTree, doc: &Document) -> Option<Ve
         return None;
     }
     let (pad, _scroll_width, scroll_height) = scroll_geometry(b, styled)?;
+    // E108-M8: `auto` has one just when there is more to see (half a pixel of noise).
+    // shortcut: none is drawn at the bottom.
+    match b.overflow(styled).y {
+        Overflow::Scroll => {}
+        Overflow::Auto if scroll_height > pad.height + 0.5 => {}
+        _ => return None,
+    }
     // E37-M3: `scrollbar-width`/`scrollbar-color` style the overlay scrollbar.
     let (sb_width_kind, sb_color) = b
         .style(styled)
@@ -3543,7 +3537,7 @@ fn emit_svg(
 ) {
     let dest = b.dimensions().content;
     let drawn = paint_svg(doc, styled, fonts, images, b.style.node(), dest, out);
-    if b.overflow(styled) != Overflow::Visible {
+    if !b.overflow(styled).visible() {
         clip_svg(out, drawn, dest, [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
     }
 }

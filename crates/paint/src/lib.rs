@@ -95,8 +95,10 @@ fn page_extent(root: &LayoutBox, styled: &StyledTree, doc: &Document, min: (f32,
     let html = root.style.node();
     let body = doc.children(html).into_iter().find(|&n| doc.tag_name(n) == Some("body"));
     let overflow = [Some(html), body].into_iter().flatten().filter_map(|n| styled.get(n));
-    let overflow = overflow.map(|s| s.overflow).find(|o| *o != starfish_style::Overflow::Visible);
-    if matches!(overflow, Some(starfish_style::Overflow::Hidden | starfish_style::Overflow::Clip)) {
+    let overflow = overflow.map(|s| s.overflow).find(|o| !o.visible());
+    let cut = |o| matches!(o, starfish_style::Overflow::Hidden | starfish_style::Overflow::Clip);
+    // shortcut: the width of the page is not scrolled to, so just `overflow-y` counts.
+    if overflow.is_some_and(|o| cut(o.y)) {
         return (min.0, min.1.max(root.dimensions().margin_box().height));
     }
     root.page_extent(styled, min)
@@ -733,7 +735,10 @@ impl<'b> order::Visit<'b> for HitWalk<'_> {
         // Element boxes only: line / anonymous boxes borrow their container's style.
         if matches!(b.kind(), BoxKind::BlockContainer | BoxKind::InlineBlock) {
             if let Some((pad, w, h)) = display::scroll_geometry(b, self.styled) {
-                let max = ((w - pad.width).max(0.0), (h - pad.height).max(0.0));
+                // E108-M8: not the way that is `hidden`.
+                let o = b.overflow(self.styled);
+                let most = |o, over: f32| if o == starfish_style::Overflow::Hidden { 0.0 } else { over.max(0.0) };
+                let max = (most(o.x, w - pad.width), most(o.y, h - pad.height));
                 if max.0 > 0.0 || max.1 > 0.0 {
                     self.max.insert(node, max);
                     self.scrollers.extend(sp.rect(pad).map(|r| (r, node)));
