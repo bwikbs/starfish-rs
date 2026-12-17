@@ -984,8 +984,10 @@ impl FontDb {
         let facts = self.facts(self.resolve_id(q));
         let scale = sane_size(q.size) / facts.units_per_em;
         LineMetrics {
-            ascent: facts.ascender * scale,
-            descent: -(facts.descender * scale), // font descent is negative
+            // E108-M4: whole pixels, as browsers do: lines of `line-height:
+            // normal` then start on whole pixels.
+            ascent: (facts.ascender * scale).round(),
+            descent: (-facts.descender * scale).round(), // font descent is negative
         }
     }
 
