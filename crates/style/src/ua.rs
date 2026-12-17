@@ -6,7 +6,7 @@ use starfish_css::{parse_stylesheet, Stylesheet};
 
 const UA_CSS: &str = r#"
 html, body, div, p, section, article, header, footer, nav, main, aside,
-h1, h2, h3, h4, h5, h6, ul, ol, li, dl, dt, dd, blockquote, pre,
+h1, h2, h3, h4, h5, h6, ul, ol, dl, dt, dd, blockquote, pre,
 figure, figcaption, address, hr, form, center, listing, xmp, plaintext { display: block }
 
 table   { display: table; border-collapse: separate; border-spacing: 2px; box-sizing: border-box }
@@ -18,6 +18,7 @@ tfoot   { display: table-footer-group }
 th      { font-weight: bold; text-align: center }
 caption { display: table-caption }
 /* E40-M3: they generate no boxes; the table layout reads them from the DOM. */
+li       { display: list-item }
 col      { display: table-column }
 colgroup { display: table-column-group }
 
@@ -77,7 +78,7 @@ h4     { margin: 1.33em 0; font-weight: bold }
 h5     { margin: 1.67em 0; font-size: .83em; font-weight: bold }
 h6     { margin: 2.33em 0; font-size: .67em; font-weight: bold }
 /* A list in a list has no margins (and another marker): `hints.rs`. */
-ul, ol { margin: 1em 0; padding-left: 40px }
+ul, ol { margin: 1em 0; padding-inline-start: 40px }
 ul     { list-style-type: disc }
 ol     { list-style-type: decimal }
 b, strong { font-weight: bold }
@@ -101,7 +102,7 @@ code, kbd, samp, tt, pre, listing, xmp, plaintext { font-family: monospace }
 pre, listing, xmp, plaintext { white-space: pre; margin: 1em 0 }
 blockquote, figure { margin: 1em 40px }
 dl     { margin: 1em 0 }
-dd     { margin-left: 40px }
+dd     { margin-inline-start: 40px }
 center { text-align: center }
 hr     { margin: .5em auto; border: 1px inset; color: gray }
 

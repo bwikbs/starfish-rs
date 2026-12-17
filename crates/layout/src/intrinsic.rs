@@ -180,14 +180,17 @@ fn contribution(c: &LayoutBox, styled: &StyledTree, at_min: bool) -> Option<f32>
 /// Span of a line's fragments: rightmost margin edge − leftmost, so the
 /// line's alignment offset cancels.
 fn line_span(line: &LayoutBox) -> Option<f32> {
-    fn walk(b: &LayoutBox, lo: &mut f32, hi: &mut f32) {
-        // E91-M3: an out-of-flow box carried on a line takes no inline space.
-        if b.oof_on_line {
+    fn walk(b: &LayoutBox, lo: &mut f32, hi: &mut f32, start: f32) {
+        // E91-M3: an out-of-flow box carried on a line takes no inline space,
+        // nor does a list marker outside of it.
+        let outside = b.kind == BoxKind::Marker && b.dimensions.content.x < start;
+        if b.oof_on_line || outside {
             return;
         }
         if matches!(
             b.kind,
             BoxKind::TextRun
+                | BoxKind::Marker
                 | BoxKind::Image
                 | BoxKind::Svg
                 | BoxKind::InlineBlock
@@ -203,12 +206,12 @@ fn line_span(line: &LayoutBox) -> Option<f32> {
             return;
         }
         for c in &b.children {
-            walk(c, lo, hi);
+            walk(c, lo, hi, start);
         }
     }
     let (mut lo, mut hi) = (f32::INFINITY, f32::NEG_INFINITY);
     for c in &line.children {
-        walk(c, &mut lo, &mut hi);
+        walk(c, &mut lo, &mut hi, line.dimensions.content.x);
     }
     (hi >= lo).then_some(hi - lo + line.lead)
 }

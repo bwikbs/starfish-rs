@@ -506,9 +506,10 @@ fn set_custom(
 
 /// Whether `decl` belongs to the cascade's first pass, for what other values
 /// depend on: the font size (E85-M2: the `font` shorthand sets it as well; the
-/// family can change it) and, E108-M4, the colour (`currentColor`).
+/// family can change it), E108-M4: the colour (`currentColor`), E108-M7: which
+/// sides the logical properties are.
 fn goes_first(decl: &Declaration) -> bool {
-    matches!(decl.name.as_str(), "font-size" | "font" | "font-family" | "color")
+    matches!(decl.name.as_str(), "font-size" | "font" | "font-family" | "color" | "direction" | "writing-mode")
 }
 
 /// E108-M7: as in browsers, whose default font sizes are 16px and, for

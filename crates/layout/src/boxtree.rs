@@ -5,7 +5,7 @@ use std::borrow::Cow;
 
 use starfish_dom::{Document, NodeKind};
 use starfish_style::{
-    ComputedStyle, Content, Direction, Display, Float, ListStyleType, NodeId, Position, PseudoElement,
+    ComputedStyle, Content, Direction, Display, Float, ListStylePosition, ListStyleType, NodeId, Position, PseudoElement,
     StyledTree, TextTransform, Viewport, WhiteSpace,
 };
 
@@ -551,14 +551,10 @@ fn build_node(
             ) {
                 b.children = flexify_children(std::mem::take(&mut b.children), id);
             }
-            // List-item marker: prepend a synthetic Marker as the first child of
-            // an <li> whose parent is <ul>/<ol> (§3.2). Only when the item runs
-            // the inline-layout path — i.e. it has no block-level children;
-            // otherwise the marker would be wrapped into an anonymous block and
-            // eat a line, pushing content down (§3.2/§6 — no marker on block li).
-            if is_list_item(doc, id) {
+            // List-item marker: a synthetic Marker box on its first line.
+            if is_list_item(styled, id) {
                 if let Some(marker) = make_marker(doc, styled, id, images) {
-                    insert_marker(&mut b.children, marker, styled);
+                    insert_marker(id, &mut b.children, marker, styled);
                 }
             }
             Some(b)
@@ -867,38 +863,57 @@ fn first_letter_walk(
     false
 }
 
-/// A node is a list item iff it's `<li>` whose parent is `<ul>`/`<ol>` (§3.2).
-pub(crate) fn is_list_item(doc: &Document, id: NodeId) -> bool {
-    doc.tag_name(id) == Some("li")
-        && matches!(
-            doc.parent(id).and_then(|p| doc.tag_name(p)),
-            Some("ul") | Some("ol")
-        )
+/// Whether an element has a list marker.
+pub(crate) fn is_list_item(styled: &StyledTree, id: NodeId) -> bool {
+    styled.get(id).is_some_and(|s| s.list_item)
 }
 
-/// Put `li`'s marker first on its first line: before its children when they
-/// are all inline-level, else into its first block — one split out of an
+/// Put list item `li`'s marker first on its first line: before its children when
+/// they are all inline-level, else into its first block — one split out of an
 /// inline child (E91-M3, `<li><a><div>`) or E93-M4 its own (`<li><div>`) —
-/// down to the first plain block running inline layout.
+/// down to the first plain block running inline layout. E108-M7: an inside
+/// marker before a block has a line of its own.
 // shortcut: a first block that is not a plain block (flex, table, a
 // nested list item) gets no marker; hang it beside that box when pages need it.
-fn insert_marker(children: &mut Vec<LayoutBox>, marker: LayoutBox, styled: &StyledTree) {
+fn insert_marker(li: NodeId, children: &mut Vec<LayoutBox>, marker: LayoutBox, styled: &StyledTree) {
+    let inside = style_of(styled, &marker).list_style_position == ListStylePosition::Inside;
     let mut children = children;
     loop {
         if children.iter().all(LayoutBox::is_inline_level) {
             children.insert(0, marker);
             return;
         }
-        let plain_block = |c: &&mut LayoutBox| {
-            c.kind == BoxKind::AnonymousBlock
-                || (c.kind == BoxKind::BlockContainer
-                    && style_of(styled, c).display == Display::Block)
+        let first = children.iter().position(|c| !(rides_line(c, styled) || !inside && blank(c)));
+        let Some(at) = first else { return };
+        let first = &children[at];
+        let plain_block = match first.kind {
+            BoxKind::AnonymousBlock => first.part.is_none(),
+            BoxKind::BlockContainer if !inside => {
+                let s = style_of(styled, first);
+                s.display == Display::Block && !s.list_item
+            }
+            _ => false,
         };
-        let first = children.iter_mut().find(|c| !rides_line(c, styled));
-        match first.filter(plain_block) {
-            Some(first) => children = &mut first.children,
-            None => return,
+        if plain_block {
+            children = &mut children[at].children;
+        } else if inside {
+            let mut line = LayoutBox::new(BoxKind::AnonymousBlock, BoxStyleRef::Anonymous(li));
+            line.children.push(marker);
+            children.insert(0, line);
+            return;
+        } else {
+            return;
         }
+    }
+}
+
+/// E108-M7: an anonymous block of nothing but white space and empty inline boxes.
+// shortcut: one with an edge to show (a border) counts, too.
+fn blank(b: &LayoutBox) -> bool {
+    match b.kind {
+        BoxKind::AnonymousBlock | BoxKind::InlineBox => b.children.iter().all(blank),
+        BoxKind::TextRun => b.text.as_deref().is_none_or(|t| t.trim().is_empty()),
+        _ => false,
     }
 }
 
@@ -925,14 +940,16 @@ fn make_marker(
     // E42-M3: a custom `@counter-style` named by `list-style-type` formats the
     // ordinal with its symbols + prefix/suffix, overriding the built-in keyword.
     let label = if let Some(cs) = &st.list_style_custom {
-        cs.format_marker(ordinal_of(doc, li) as i32)
+        cs.format_marker(ordinal_of(doc, styled, li))
     } else {
         match st.list_style_type {
             ListStyleType::None => return None,
             ListStyleType::Disc => "\u{2022}".to_string(), // •
             ListStyleType::Circle => "\u{25E6}".to_string(), // ◦
             ListStyleType::Square => "\u{25AA}".to_string(), // ▪
-            ListStyleType::Decimal => format!("{}.", ordinal_of(doc, li)),
+            ListStyleType::Counter(kind) => {
+                format!("{}.", starfish_style::format_counter(ordinal_of(doc, styled, li), kind))
+            }
         }
     };
     // E35-M1: a `::marker` rule on this list item styles the marker box (read via
@@ -960,19 +977,27 @@ fn make_marker(
     Some(m)
 }
 
-/// 1-based position of `li` among its `<li>` element siblings (for `<ol>`).
-/// No `start`/`value`/`counter-reset` support (M1).
-fn ordinal_of(doc: &Document, li: NodeId) -> usize {
+/// The number of list item `li` among its siblings (HTML §4.4.5: `start` and
+/// `reversed` of an `<ol>`, `value` of an `<li>`).
+// shortcut: items counted among their siblings, not through `counter-increment:
+// list-item` and friends.
+fn ordinal_of(doc: &Document, styled: &StyledTree, li: NodeId) -> i32 {
     let Some(parent) = doc.parent(li) else {
         return 1;
     };
-    let mut n = 0;
-    for c in doc.children(parent) {
-        if doc.tag_name(c) == Some("li") {
-            n += 1;
-            if c == li {
-                break;
-            }
+    let number = |n, name| doc.get_attribute(n, name).and_then(|v| v.trim().parse::<i32>().ok());
+    let ol = doc.tag_name(parent) == Some("ol");
+    let reversed = ol && doc.get_attribute(parent, "reversed").is_some();
+    let items = || doc.children(parent).into_iter().filter(|&c| is_list_item(styled, c));
+    let step = if reversed { -1 } else { 1 };
+    let first = number(parent, "start").filter(|_| ol);
+    let first = first.unwrap_or_else(|| if reversed { items().count() as i32 } else { 1 });
+    let mut n = first.saturating_sub(step);
+    for c in items() {
+        let value = number(c, "value").filter(|_| doc.tag_name(c) == Some("li"));
+        n = value.unwrap_or(n.saturating_add(step));
+        if c == li {
+            break;
         }
     }
     n
@@ -1356,7 +1381,7 @@ pub(crate) fn patch_box_tree(
                 if !seen.insert(cur) && found.is_some() {
                     break;
                 }
-                if is_list_item(doc, cur) {
+                if is_list_item(styled, cur) {
                     found = None;
                 }
                 if found.is_none()

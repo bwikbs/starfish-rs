@@ -28,6 +28,19 @@ pub(crate) fn hint_css(doc: &Document, el: NodeId) -> Option<String> {
         let marker = if lists == 1 { "circle" } else { "square" };
         d.push(("list-style-type", (tag == "ul" && lists > 0).then(|| marker.into())));
     }
+    if matches!(tag, "ul" | "ol" | "li") {
+        d.push(("list-style-type", attr("type").and_then(|t| {
+            let kind = match t {
+                "1" => "decimal",
+                "a" => "lower-alpha",
+                "A" => "upper-alpha",
+                "i" => "lower-roman",
+                "I" => "upper-roman",
+                t => ["none", "disc", "circle", "square"].into_iter().find(|k| t.eq_ignore_ascii_case(k))?,
+            };
+            Some(kind.into())
+        })));
+    }
     if tag == "body" {
         d.push(("color", attr("text").and_then(legacy_color)));
     }

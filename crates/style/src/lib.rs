@@ -30,7 +30,7 @@ use starfish_dom::{Document, Interaction};
 
 pub use calc::MathExpr;
 // E42-M3: custom `@counter-style` data, consumed by the layout marker formatter.
-pub use counters::{CounterStyleData, CounterSystem};
+pub use counters::{format_counter, CounterStyleData, CounterStyleKind, CounterSystem};
 pub use grid::{LineName, ListPart, NamedLine}; // E108-M7
 pub use computed::{
     ContentSize, AlignItems, AlignSelf, AnchorData, AnchorDim, AnchorSide, AnchorSideKw, AnchorSizeRef, AreaBand, PositionArea, AnimDirection, AnimFillMode, Animation, BackgroundLayer, BgAttachment,
@@ -4425,7 +4425,7 @@ mod tests {
         );
         assert_eq!(
             t.computed(find(&doc, "ol")).list_style_type,
-            ListStyleType::Decimal
+            ListStyleType::Counter(CounterStyleKind::Decimal)
         );
     }
 
@@ -6599,6 +6599,15 @@ mod tests {
     }
 
     // --- E64-M1: HTML `dir` attribute → CSS `direction` via UA stylesheet ---
+
+    /// E108-M7: whatever the order of the declarations.
+    #[test]
+    fn logical_sides_follow_the_direction() {
+        let (doc, t) = style("<ul dir=rtl><li>x</ul><p>y", "p { padding-inline-start: 3px; direction: rtl }");
+        let ul = t.computed(find(&doc, "ul"));
+        assert_eq!((&ul.padding_left, &ul.padding_right), (&Length::Px(0.0), &Length::Px(40.0)));
+        assert_eq!(t.computed(find(&doc, "p")).padding_right, Length::Px(3.0));
+    }
 
     #[test]
     fn dir_attr_rtl_sets_direction() {

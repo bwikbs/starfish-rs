@@ -3,8 +3,8 @@
 
 use starfish_dom::{Document, NodeId, NodeKind};
 use starfish_style::{
-    ComputedStyle, Direction, Display, Hyphens, Length, LineHeight, Overflow, OverflowWrap, Position, StyledTree, TabSize,
-    TextAlign, TextJustify, TextOverflow, TextWrap, UnicodeBidi, VerticalAlign, WhiteSpace,
+    ComputedStyle, Direction, Display, Hyphens, Length, LineHeight, ListStylePosition, Overflow, OverflowWrap, Position,
+    StyledTree, TabSize, TextAlign, TextJustify, TextOverflow, TextWrap, UnicodeBidi, VerticalAlign, WhiteSpace,
     WordBreak, WritingMode,
 };
 use unicode_bidi::{BidiInfo, Level};
@@ -136,6 +136,14 @@ enum CollectedItem {
     },
 }
 
+/// E108-M7: for the text of a disc, circle or square marker in a font of this
+/// ascent: how far it starts before an outside marker's item (less 7px) and its
+/// size, both those of Chrome.
+pub fn marker_symbol(text: &str, ascent: f32) -> Option<(f32, f32)> {
+    let offset = (ascent.round() * 2.0 / 3.0).floor();
+    matches!(text, "\u{2022}" | "\u{25E6}" | "\u{25AA}").then_some((offset, ((offset + 1.0) / 2.0).floor()))
+}
+
 /// A marker pulled out of the word stream, to be hung in the gutter (§3.2).
 struct PulledMarker {
     text: String,
@@ -161,6 +169,8 @@ struct Collector<'a> {
     pending_space: Option<BoxStyleRef>,
     /// A leading `Marker` child, pulled out of the flow.
     marker: Option<PulledMarker>,
+    /// E108-M7: where in `out` the marker is, with `list-style-position: inside`.
+    inside_marker: Option<usize>,
     /// E88-M3: the decorated inline boxes met (see `collect_inline_box`).
     decos: Vec<BoxStyleRef>,
 }
@@ -203,6 +213,32 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
             continue;
         }
         match child.kind {
+            // E108-M7: an inside marker is a word. The room of a symbol is that
+            // which browsers give it, the others have a space after them.
+            // shortcut: an image marker hangs outside all the same.
+            BoxKind::Marker
+                if style_of(c.styled, child).list_style_position == ListStylePosition::Inside
+                    && style_of(c.styled, child).list_style_image.is_none() =>
+            {
+                let style = style_of(c.styled, child);
+                let mut text = child.text.clone().unwrap_or_default();
+                let mut letter_spacing = style.letter_spacing;
+                if let Some((_, size)) = marker_symbol(&text, style_line_metrics(&style, c.m).ascent) {
+                    letter_spacing += size + 1.0 + style.font_size - c.m.measure(&text, &font_query(&style, &[]));
+                } else if text.ends_with('.') {
+                    text.push('\u{a0}');
+                }
+                c.inside_marker = Some(c.out.len());
+                c.out.push(CollectedItem::Word {
+                    text,
+                    style_ref: child.style.clone(),
+                    font_size: style.font_size,
+                    spaces_before: 0,
+                    letter_spacing,
+                    word_spacing: style.word_spacing,
+                    space_from: None,
+                });
+            }
             // Pull the marker aside (only the first one matters in practice).
             BoxKind::Marker if c.marker.is_none() => {
                 let text = child.text.clone().unwrap_or_default();
@@ -729,11 +765,12 @@ fn collect_segment(
 
     if ws.collapses() {
         // Collapsing: a leading space sets a pending collapsed space, except at
-        // the start of a line (nothing but edges of inline boxes collected yet,
-        // or since a forced break) and after a space one of those edges took.
+        // the start of a line (nothing but edges of inline boxes and the marker
+        // collected yet, or since a forced break) and after a space one of those edges took.
         let no_space = |c: &Collector| {
-            for i in c.out.iter().rev() {
+            for (at, i) in c.out.iter().enumerate().rev() {
                 match i {
+                    _ if c.inside_marker == Some(at) => {}
                     CollectedItem::ForcedBreak => return true,
                     CollectedItem::Atomic { atom, space_before, .. } if is_edge(&c.atomics[*atom]) => {
                         if space_before.is_some() {
@@ -1675,12 +1712,17 @@ pub(crate) fn layout_inline(
         atomics: Vec::new(),
         pending_space: None,
         marker: None,
+        inside_marker: None,
         decos: Vec::new(),
     };
     collect_items(&mut collector, b);
     let items = std::mem::take(&mut collector.out);
     let mut atomics = std::mem::take(&mut collector.atomics);
     let marker = collector.marker.take();
+    let mut inside_marker = collector.inside_marker.and_then(|i| match &items[i] {
+        CollectedItem::Word { text, .. } => Some(text.clone()),
+        _ => None,
+    });
     let atomics_relative = atomics.iter().any(|a| style_of(styled, a).position == Position::Relative);
     let decos = std::mem::take(&mut collector.decos);
     // Provisional band height for float queries (§3.4): the container's used
@@ -1822,6 +1864,7 @@ pub(crate) fn layout_inline(
             *line_avail = a;
         };
 
+        let items_empty = items.is_empty();
         for (item_i, item) in items.into_iter().enumerate() {
         // ForcedBreak: commit the current line unconditionally (even if empty).
         if matches!(item, CollectedItem::ForcedBreak) {
@@ -2272,7 +2315,8 @@ pub(crate) fn layout_inline(
             CollectedItem::ForcedBreak | CollectedItem::Tab { .. } => unreachable!(),
         }
     }
-        if !cur.is_empty() {
+        // (E108-M7: a marker makes a line, too.)
+        if !cur.is_empty() || items_empty && marker.is_some() && !vertical {
             commit_line(&mut cur, &mut line_start, &mut line_avail, &mut line_y, false);
         }
         (lines, line_y)
@@ -2560,7 +2604,9 @@ pub(crate) fn layout_inline(
                     let pos = aligner.pos(&style_ref);
                     // (A vertical line is as wide as the highest line-height.)
                     let cross = if vertical { pos.line_height } else { pos.ascent + pos.descent };
-                    let mut frag = LayoutBox::new(BoxKind::TextRun, style_ref);
+                    let marker = inside_marker.take_if(|m| *m == text).is_some();
+                    let kind = if marker { BoxKind::Marker } else { BoxKind::TextRun };
+                    let mut frag = LayoutBox::new(kind, style_ref);
                     frag.text = Some(text);
                     let mut rect = phys(x, width, cross);
                     rect.y += y;
@@ -2657,11 +2703,19 @@ pub(crate) fn layout_inline(
                 };
                 f
             } else {
-                let mw = m.measure(&pm.text, &q);
+                let symbol = marker_symbol(&pm.text, lm.ascent);
+                let mw = symbol.map_or_else(|| m.measure(&pm.text, &q), |s| s.1);
+                let gap = match symbol {
+                    Some((offset, size)) => offset + 7.0 - size,
+                    // A number has a space after it.
+                    None if pm.text.ends_with('.') => m.measure(" ", &q),
+                    None => 0.0,
+                };
                 let mut f = LayoutBox::new(BoxKind::Marker, pm.style_ref);
                 f.text = Some(pm.text);
+                let rtl = container_style.direction == Direction::Rtl;
                 f.dimensions.content = Rect {
-                    x: origin.x - mw - gap,
+                    x: if rtl { origin.x + origin.width + gap } else { origin.x - mw - gap },
                     y: baseline - lm.ascent,
                     width: mw,
                     height: lm.ascent + lm.descent,

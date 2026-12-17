@@ -103,6 +103,7 @@ fn property_value(c: &ComputedStyle, keep_auto: bool, name: &str) -> String {
     match name {
         "color" => fmt_rgba(c.color),
         "background-color" => fmt_rgba(c.background_color),
+        "display" if c.list_item && c.display == Display::Block => "list-item".to_string(),
         "display" => fmt_display(c.display).to_string(),
         "font-size" => format!("{}px", fmt_num(c.font_size)),
         "font-weight" => c.font_weight.0.to_string(),

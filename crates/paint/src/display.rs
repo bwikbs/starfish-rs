@@ -7000,6 +7000,26 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
         variations: style.font_variations(), // E46-M3
     };
     let lm = fonts.line_metrics(&q);
+    let symbol = || starfish_layout::marker_symbol(text, lm.ascent);
+    if let Some((offset, size)) = (b.kind() == BoxKind::Marker).then(symbol).flatten() {
+        // E108-M7: drawn, as fonts have them in any size.
+        let top = (3.0 * (lm.ascent.round() - offset) / 2.0).floor();
+        let rect = Rect { x: c.x.round(), y: (c.y + top).round(), width: size, height: size };
+        let color = style.color;
+        let round = |r: f32| Radii::from([r; 4]);
+        out.push(match text {
+            "\u{25AA}" => PaintCmd::FillRect { rect, color, radius: round(0.0), blend: BlendMode::Normal },
+            "\u{25E6}" => PaintCmd::FillRing {
+                outer: rect,
+                outer_radius: round(size / 2.0),
+                inner: Rect { x: rect.x + 1.0, y: rect.y + 1.0, width: size - 2.0, height: size - 2.0 },
+                inner_radius: round(size / 2.0 - 1.0),
+                color,
+            },
+            _ => PaintCmd::FillRect { rect, color, radius: round(size / 2.0), blend: BlendMode::Normal },
+        });
+        return;
+    }
     // text-shadow (E16-M3): paint the same shaped run, offset + in the shadow
     // color, just BEHIND the glyph run. A None shadow / fully transparent color
     // emits nothing (keeps shadowless pages byte-identical).
@@ -7822,15 +7842,15 @@ mod tests {
     }
 
     #[test]
-    fn marker_emits_bullet_glyph() {
+    fn marker_emits_bullet() {
         let cmds = list(
             "<html><body><ul><li>a</li></ul></body></html>",
             "body{margin:0}",
         );
         assert!(
             cmds.iter()
-                .any(|c| matches!(c, PaintCmd::GlyphRun { text, .. } if text == "\u{2022}")),
-            "expected a bullet glyph run: {cmds:?}"
+                .any(|c| matches!(c, PaintCmd::FillRect { rect, .. } if rect.width == 5.0)),
+            "expected a bullet: {cmds:?}"
         );
     }
 
@@ -7855,7 +7875,7 @@ mod tests {
             "body{margin:0} li::marker { color: #ff0000 }",
         );
         let bullet = cmds.iter().find_map(|c| match c {
-            PaintCmd::GlyphRun { color, text, .. } if text == "\u{2022}" => Some(*color),
+            PaintCmd::FillRect { color, rect, .. } if rect.width == 5.0 => Some(*color),
             _ => None,
         });
         assert_eq!(
@@ -8149,23 +8169,18 @@ mod tests {
 
     #[test]
     fn marker_is_not_decorated() {
-        // <ul> with underline; the bullet glyph must have no decoration rect.
+        // <ul> with underline; the bullet must have no decoration rect.
         let cmds = list(
             "<html><body><ul><li>a</li></ul></body></html>",
             "body{margin:0} ul{text-decoration:underline} li{text-decoration:underline}",
         );
-        // the bullet glyph exists...
-        assert!(cmds
-            .iter()
-            .any(|c| matches!(c, PaintCmd::GlyphRun { text, .. } if text == "\u{2022}")));
-        // ...but only the "a" TextRun produces an underline rect, not the marker.
-        // There's exactly one decoration FillRect (for "a").
+        // The bullet, and an underline of the "a" TextRun only.
         let fills = cmds
             .iter()
             .filter(|c| matches!(c, PaintCmd::FillRect { .. }))
             .count();
         assert_eq!(
-            fills, 1,
+            fills, 2,
             "only the text run is decorated, not the marker: {cmds:?}"
         );
     }

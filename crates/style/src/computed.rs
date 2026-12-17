@@ -1159,14 +1159,15 @@ pub enum ListStyleType {
     Disc,
     Circle,
     Square,
-    Decimal,
+    /// E108-M7: numbered.
+    Counter(crate::CounterStyleKind),
     None,
 }
 
-/// Only `Outside` is supported in M1 but the enum is modelled for forward use.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ListStylePosition {
     Outside,
+    Inside,
 }
 
 /// One background image source (E16-M2). A `url(...)` raster/SVG image, or a
@@ -2092,6 +2093,8 @@ pub struct ComputedStyle {
     pub appearance_none: bool, // E51-M2
 
     // list (M1)
+    /// E108-M7: `display: list-item` (`display` is `Block`): the box has a marker.
+    pub list_item: bool,
     pub list_style_type: ListStyleType,
     pub list_style_position: ListStylePosition,
 
@@ -2768,6 +2771,7 @@ impl ComputedStyle {
             visibility: Visibility::Visible,     // E83-M3
             cursor: 0,                           // E107-M5: auto
             user_select: 0,                      // E107-M5: auto
+            list_item: false,
             list_style_type: ListStyleType::Disc, // CSS initial is `disc`
             list_style_position: ListStylePosition::Outside,
             position: Position::Static,

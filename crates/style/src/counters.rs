@@ -159,10 +159,12 @@ pub(crate) enum QuoteOp {
     NoClose,
 }
 
-/// A `counter()`/`counters()` style argument.
-#[derive(Clone, Copy)]
-pub(crate) enum CounterStyleKind {
+/// A `counter()`/`counters()` style argument, and that of a list marker.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CounterStyleKind {
     Decimal,
+    DecimalLeadingZero,
+    LowerGreek,
     LowerRoman,
     UpperRoman,
     LowerAlpha,
@@ -175,21 +177,34 @@ impl CounterStyleKind {
     /// Map a `<counter-style>` keyword to a kind, defaulting to `Decimal` for
     /// unknown / unsupported styles.
     fn from_keyword(k: &str) -> CounterStyleKind {
-        match k.trim().to_ascii_lowercase().as_str() {
+        match k.trim() {
+            k if k.eq_ignore_ascii_case("none") => CounterStyleKind::None,
+            k => CounterStyleKind::numbering(k).unwrap_or(CounterStyleKind::Decimal),
+        }
+    }
+
+    /// The numbering system `k` names.
+    pub(crate) fn numbering(k: &str) -> Option<CounterStyleKind> {
+        Some(match k.to_ascii_lowercase().as_str() {
+            "decimal" => CounterStyleKind::Decimal,
+            "decimal-leading-zero" => CounterStyleKind::DecimalLeadingZero,
             "lower-roman" => CounterStyleKind::LowerRoman,
             "upper-roman" => CounterStyleKind::UpperRoman,
             "lower-alpha" | "lower-latin" => CounterStyleKind::LowerAlpha,
             "upper-alpha" | "upper-latin" => CounterStyleKind::UpperAlpha,
-            "none" => CounterStyleKind::None,
-            _ => CounterStyleKind::Decimal,
-        }
+            "lower-greek" => CounterStyleKind::LowerGreek,
+            _ => return None,
+        })
     }
 }
 
 /// Format a counter value `v` with `style`.
-pub(crate) fn format_counter(v: i32, style: CounterStyleKind) -> String {
+pub fn format_counter(v: i32, style: CounterStyleKind) -> String {
     match style {
         CounterStyleKind::Decimal => v.to_string(),
+        CounterStyleKind::DecimalLeadingZero if v < 0 => format!("-{:02}", v.unsigned_abs()),
+        CounterStyleKind::DecimalLeadingZero => format!("{v:02}"),
+        CounterStyleKind::LowerGreek => alphabetic(v, "αβγδεζηθικλμνξοπρστυφχψω"),
         CounterStyleKind::LowerRoman => to_roman(v, false),
         CounterStyleKind::UpperRoman => to_roman(v, true),
         CounterStyleKind::LowerAlpha => to_alpha(v, false),
@@ -233,20 +248,25 @@ fn to_roman(v: i32, upper: bool) -> String {
     }
 }
 
-/// Bijective base-26 alphabetic numbering (1→a, 26→z, 27→aa). Values ≤ 0 fall
-/// back to decimal.
-fn to_alpha(v: i32, upper: bool) -> String {
-    if v <= 0 {
-        return v.to_string();
-    }
-    let mut n = v;
-    let mut buf = Vec::new();
+/// Bijective numbering in the letters of `alphabet` (1→a, 26→z, 27→aa). Values
+/// ≤ 0 fall back to decimal.
+fn alphabetic(v: i32, alphabet: &str) -> String {
+    let letters: Vec<char> = alphabet.chars().collect();
+    let mut n = match usize::try_from(v) {
+        Ok(n) if n > 0 => n,
+        _ => return v.to_string(),
+    };
+    let mut out = Vec::new();
     while n > 0 {
         n -= 1;
-        buf.push((b'a' + (n % 26) as u8) as char);
-        n /= 26;
+        out.push(letters[n % letters.len()]);
+        n /= letters.len();
     }
-    let out: String = buf.into_iter().rev().collect();
+    out.into_iter().rev().collect()
+}
+
+fn to_alpha(v: i32, upper: bool) -> String {
+    let out = alphabetic(v, "abcdefghijklmnopqrstuvwxyz");
     if upper {
         out.to_ascii_uppercase()
     } else {

@@ -42,7 +42,7 @@ pub use form::{
     select_listbox_rows_list, select_option_label, selected_option_text, textarea_lines, textarea_value,
     FormControl, SelectRow, TextFlavor, FILE_BUTTON_LABEL, FILE_BUTTON_PAD_H, FILE_BUTTON_PAD_V,
 };
-pub use inline::used_line_height;
+pub use inline::{marker_symbol, used_line_height};
 pub use measure::{
     extra_spacing, DefaultMeasurer, FontQuery, ImageSource, LineMetrics, NoImages, TextMeasurer,
 };
@@ -424,7 +424,7 @@ pub fn relayout(
             // and are in a box further in.
             let styles = damage.styles.iter().map(|d| d.0);
             let mut marked: Vec<_> = styles
-                .filter(|&n| boxtree::is_list_item(doc, n) || doc.tag_name(n) == Some("details"))
+                .filter(|&n| boxtree::is_list_item(styled, n) || doc.tag_name(n) == Some("details"))
                 .collect();
             while let Some(n) = marked.pop() {
                 touched.insert(n);

@@ -449,8 +449,10 @@ pub(crate) fn apply_declaration(
 
     match webkit_alias(&decl.name) {
         "display" => {
-            if let Some(d) = as_display(comps) {
+            let item = matches!(comps, [Component::Keyword(k)] if k.eq_ignore_ascii_case("list-item"));
+            if let Some(d) = item.then_some(Display::Block).or_else(|| as_display(comps)) {
                 style.display = d;
+                style.list_item = item;
             }
         }
         "width" => set_size(comps, em_basis, rem, vp, style, false),
@@ -1228,6 +1230,11 @@ pub(crate) fn apply_declaration(
                 style.list_style_image = img;
             }
         }
+        "list-style-position" => {
+            if let [Component::Keyword(k)] = comps {
+                style.list_style_position = list_style_position_of(k).unwrap_or(style.list_style_position);
+            }
+        }
         "list-style" => apply_list_style_shorthand(style, comps),
 
         "position" => {
@@ -1907,7 +1914,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
                 dst.text_decoration_propagated,
             ) = keep;
         }
-        "display" => c!(display),
+        "display" => c!(display, list_item),
         "width" => {
             c!(width);
             b!(anchor: size_w);
@@ -2095,6 +2102,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "pointer-events" => c!(pointer_events),
         "visibility" => c!(visibility),
         "list-style-type" => c!(list_style_type, list_style_custom),
+        "list-style-position" => c!(list_style_position),
         "list-style-image" => c!(list_style_image),
         "list-style" => {
             c!(
@@ -7378,15 +7386,22 @@ fn text_emphasis_position_of(comps: &[Component]) -> Option<bool> {
     None
 }
 
+fn list_style_position_of(k: &str) -> Option<ListStylePosition> {
+    match k.to_ascii_lowercase().as_str() {
+        "inside" => Some(ListStylePosition::Inside),
+        "outside" => Some(ListStylePosition::Outside),
+        _ => None,
+    }
+}
+
 fn list_style_type_of(comps: &[Component]) -> Option<ListStyleType> {
     match comps {
         [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
             "disc" => Some(ListStyleType::Disc),
             "circle" => Some(ListStyleType::Circle),
             "square" => Some(ListStyleType::Square),
-            "decimal" => Some(ListStyleType::Decimal),
             "none" => Some(ListStyleType::None),
-            _ => None,
+            k => crate::CounterStyleKind::numbering(k).map(ListStyleType::Counter),
         },
         _ => None,
     }
@@ -8014,22 +8029,31 @@ fn resolve_custom_counter_style(
 ) -> Option<crate::CounterStyleData> {
     let name = match comps {
         [Component::Keyword(k)] => k.to_ascii_lowercase(),
+        // E108-M7: a string is the marker of every item.
+        [Component::Str(s)] => {
+            return Some(crate::CounterStyleData {
+                system: crate::CounterSystem::Cyclic,
+                symbols: vec![s.clone()],
+                prefix: String::new(),
+                suffix: Some(String::new()),
+            })
+        }
         _ => return None,
     };
     counter_styles.get(&name).cloned()
 }
 
 /// `list-style` shorthand subset: the `<list-style-type>` keyword and (E53-M1)
-/// a `<list-style-image>` `url(...)` component are honored; `position` is
-/// recognized but only `outside` is modelled. A bare `none` sets the type to
-/// `None` (we don't distinguish type-none vs image-none).
+/// a `<list-style-image>` `url(...)` component, and (E108-M7) the position. A
+/// bare `none` sets the type to `None` (we don't distinguish type-none vs
+/// image-none).
 fn apply_list_style_shorthand(style: &mut ComputedStyle, comps: &[Component]) {
     for c in comps {
         if let Component::Keyword(k) = c {
             if let Some(t) = list_style_type_of(std::slice::from_ref(c)) {
                 style.list_style_type = t;
-            } else if k.eq_ignore_ascii_case("outside") || k.eq_ignore_ascii_case("inside") {
-                style.list_style_position = ListStylePosition::Outside; // only outside modelled
+            } else if let Some(p) = list_style_position_of(k) {
+                style.list_style_position = p;
             }
         }
     }
