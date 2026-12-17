@@ -300,6 +300,8 @@ fn fmt_display(d: Display) -> &'static str {
 
 fn fmt_text_align(a: TextAlign) -> &'static str {
     match a {
+        TextAlign::Start => "start",
+        TextAlign::End => "end",
         TextAlign::Left => "left",
         TextAlign::Right => "right",
         TextAlign::Center => "center",

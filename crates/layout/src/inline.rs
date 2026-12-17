@@ -1694,13 +1694,9 @@ pub(crate) fn layout_inline(
     };
     let dir = container_style.direction;
     let bidi_override = container_style.unicode_bidi == UnicodeBidi::BidiOverride;
-    // RTL base remaps the default (initial `Left`) text-align to the right start
-    // edge (§5.5). Explicit center/right/justify are honored verbatim. In vertical
-    // mode, text-align MVP is treated as start (slack distribution skipped below).
-    let align = match (container_style.text_align, dir) {
-        (TextAlign::Left, Direction::Rtl) => TextAlign::Right,
-        (other, _) => other,
-    };
+    // In vertical mode, text-align MVP is treated as start (slack distribution
+    // skipped below).
+    let align = container_style.text_align;
 
     let mut collector = Collector {
         doc,
@@ -2534,9 +2530,14 @@ pub(crate) fn layout_inline(
                 .fold(0.0f32, f32::max);
             let slack = (l_avail - used_width).max(0.0);
             match align {
+                TextAlign::Left => 0.0,
                 TextAlign::Right => slack,
                 TextAlign::Center => slack / 2.0,
-                TextAlign::Left | TextAlign::Justify => 0.0,
+                // A line that is not justified stays at its start.
+                TextAlign::Start | TextAlign::Justify if dir == Direction::Rtl => slack,
+                TextAlign::Start | TextAlign::Justify => 0.0,
+                TextAlign::End if dir == Direction::Rtl => 0.0,
+                TextAlign::End => slack,
             }
         };
 
@@ -3394,28 +3395,44 @@ fn line_baseline(b: &LayoutBox, last: bool, doc: &Document, styled: &StyledTree,
         _ => line_baseline(child, last, doc, styled, m),
     };
     let style = style_of(styled, b);
+    // A scroll container's is in its border box (CSS Align 3 §9.1).
+    let clamp = |y: f32| match b.overflow(styled) {
+        Overflow::Visible | Overflow::Clip => y,
+        _ => {
+            let edge = b.dimensions.border_box();
+            y.clamp(edge.y, edge.y + edge.height)
+        }
+    };
     if matches!(style.display, Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid) {
-        // E108-M7: that of the item which is aligned by it, or the first one; the
-        // bottom of its border box if it has none.
+        // E108-M7: that of the item on the first line which is aligned by it, or
+        // the first one; the bottom of its border box if it has none.
         // shortcut: the first in the source is taken for the one in the first
         // row; look at the placement when a grid puts another there.
-        let items = || b.children.iter().filter(|c| is_normal_flow(&style_of(styled, c)));
-        let by_baseline = |c: &&LayoutBox| match style_of(styled, c).align_self {
+        let mut items: Vec<&LayoutBox> =
+            b.children.iter().filter(|c| is_normal_flow(&style_of(styled, c))).collect();
+        items.sort_by_key(|c| style_of(styled, c).order);
+        // Those on one line are side by side.
+        let beside = |a: &LayoutBox, c: &LayoutBox| {
+            let (a, c) = (a.dimensions.margin_box(), c.dimensions.margin_box());
+            c.x >= a.x + a.width || a.x >= c.x + c.width
+        };
+        let line = (1..items.len()).find(|&i| !items[..i].iter().all(|a| beside(a, items[i])));
+        let line = &items[..line.unwrap_or(items.len())];
+        let by_baseline = |c: &&&LayoutBox| match style_of(styled, c).align_self {
             AlignSelf::Auto => style.align_items == AlignItems::Baseline,
             own => own == AlignSelf::Baseline,
         };
-        let order = |c: &&LayoutBox| style_of(styled, c).order;
         let item = match last {
-            true => items().max_by_key(order)?,
-            false => items().filter(by_baseline).min_by_key(order).or_else(|| items().min_by_key(order))?,
+            true => items.last()?,
+            false => line.iter().find(by_baseline).or(line.first())?,
         };
         let edge = item.dimensions.border_box();
-        return of(item).or(Some(edge.y + edge.height));
+        return of(item).or(Some(edge.y + edge.height)).map(clamp);
     }
     if last {
-        b.children.iter().rev().find_map(of)
+        b.children.iter().rev().find_map(of).map(clamp)
     } else {
-        b.children.iter().find_map(of)
+        b.children.iter().find_map(of).map(clamp)
     }
 }
 
@@ -3729,6 +3746,26 @@ mod e91_tests {
 
     const P: &str = "position:relative;margin:20px 0";
     const SQ: &str = "width:20px;height:20px";
+
+    // E108-M7
+    #[test]
+    fn text_align_start_and_left_differ_in_rtl() {
+        let x = |style: &str| {
+            let (_, root) = run(&format!("<body style='margin:0'><div style='width:200px;{style}'>x</div>"));
+            find(&root, &|b| b.kind == BoxKind::TextRun).unwrap().dimensions.content.x
+        };
+        let right = x("text-align:right");
+        assert!(right > 100.0);
+        for (ltr, rtl) in [("start", "end"), ("left", "left"), ("justify", "end")] {
+            assert_eq!(x(&format!("text-align:{ltr}")), 0.0, "{ltr}");
+            assert_eq!(x(&format!("direction:rtl;text-align:{rtl}")), 0.0, "rtl {rtl}");
+        }
+        for rtl in ["start", "right", "justify"] {
+            assert_eq!(x(&format!("direction:rtl;text-align:{rtl}")), right, "rtl {rtl}");
+        }
+        assert_eq!(x("text-align:end"), right);
+        assert_eq!(x("direction:rtl"), right);
+    }
 
     #[test]
     fn abs_child_of_inline_box_sits_at_its_static_y() {

@@ -428,6 +428,8 @@ pub enum BorderStyle {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TextAlign {
+    Start,
+    End,
     Left,
     Right,
     Center,
@@ -2265,6 +2267,8 @@ pub struct ComputedStyle {
     // E40-M3: `caption-side`. INHERITED — read on the caption's own style.
     /// `Top` (default) places the caption above the grid, `Bottom` below it.
     pub caption_side: CaptionSide,
+    /// `empty-cells: hide`. INHERITED (E108-M7).
+    pub hide_empty_cells: bool,
 
     // custom properties (E13-M2) — INHERITED. `--name` → its raw component
     // values. Shared via `Rc` so inheritance is a cheap pointer clone; an empty
@@ -2745,7 +2749,7 @@ impl ComputedStyle {
             font_weight: FontWeight(400),
             font_style: FontStyle::Normal,
             line_height: LineHeight::Normal,
-            text_align: TextAlign::Left,
+            text_align: TextAlign::Start,
             text_indent: LengthPct::Px(0.0),
             text_justify: TextJustify::Auto,
             font_family: Vec::new(),
@@ -2852,6 +2856,7 @@ impl ComputedStyle {
             border_collapse: BorderCollapse::Separate,
             table_layout: TableLayout::Auto, // E40-M2
             caption_side: CaptionSide::Top,  // E40-M3
+            hide_empty_cells: false,
             custom_props: std::rc::Rc::new(std::collections::HashMap::new()),
             // E42-M3
             list_style_custom: None,
@@ -2950,6 +2955,7 @@ impl ComputedStyle {
         child.border_collapse = self.border_collapse;
         // E40-M3 caption-side is inherited.
         child.caption_side = self.caption_side;
+        child.hide_empty_cells = self.hide_empty_cells;
         // E13-M2 custom properties are inherited (cheap Rc clone).
         child.custom_props = self.custom_props.clone();
         // E15-M1 image-rendering is inherited; object-fit/position are NOT.

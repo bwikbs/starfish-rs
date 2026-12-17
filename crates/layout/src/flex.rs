@@ -401,7 +401,9 @@ fn flex_item<'a>(
     };
     let (size, min, max) =
         if row { (&s.width, &s.min_width, &s.max_width) } else { (&s.height, &s.min_height, &s.max_height) };
-    let (size, min_size, max_size) = (main_len(size), main_len(min), main_len(max));
+    // E108-M7: a minimum is 0 then, not the automatic one.
+    let min_size = main_len(min).or(matches!(min, Length::Percent(_)).then_some(0.0));
+    let (size, max_size) = (main_len(size), main_len(max));
     let max = max_size.unwrap_or(f32::INFINITY);
 
     // A ratio and a cross size give the main size.
@@ -899,6 +901,29 @@ mod e90_tests {
                     .content
             })
             .collect()
+    }
+
+    // E108-M7
+    #[test]
+    fn a_percentage_minimum_of_an_unknown_height_is_zero() {
+        let html = "<div style='display:flex;flex-direction:column;max-height:20px'>\
+                    <div id=a style='min-height:50%'><p style='margin:0;height:30px'></p></div>\
+                    <div id=b style='flex:none'>b</div></div>";
+        let r = rects(html, &["a", "b"]);
+        assert_eq!((r[0].height, r[1].y), (0.0, 0.0));
+    }
+
+    #[test]
+    fn the_first_line_has_the_baseline_and_a_scroll_container_keeps_it_inside() {
+        // The item of 20 px on the first line is aligned with the text after it.
+        let html = |style: &str, of_first: &str| format!("<div style='display:flex;align-items:baseline'>\
+            <div style='display:flex;flex-wrap:wrap;width:20px;height:40px;align-items:flex-start;{style}'>\
+            <p style='margin:0;width:20px;{of_first}'>a</p><p style='margin:0;width:20px;align-self:baseline'>b</p></div>\
+            <div id=x>x</div></div>");
+        let y = |style, of_first| rects(&html(style, of_first), &["x"])[0].y;
+        assert_eq!(y("", ""), 0.0);
+        assert_eq!(y("", "margin-top:90px"), 90.0);
+        assert!(y("overflow:hidden", "margin-top:90px") < 40.0);
     }
 
     #[test]

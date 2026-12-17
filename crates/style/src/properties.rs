@@ -338,7 +338,8 @@ pub fn declaration_valid(name: &str, value: &str) -> Option<bool> {
         "inline-start" | "inline-end" => name == "float" || name == "clear",
         _ => false,
     };
-    let quoted = |q: char| v.len() >= 2 && v.starts_with(q) && v.ends_with(q);
+    let strings = name != "grid-template-areas"; // which reads them all
+    let quoted = |q: char| strings && v.len() >= 2 && v.starts_with(q) && v.ends_with(q);
     let math = v.find('(').is_some_and(|i| {
         let name = &v[..i];
         v.ends_with(')')
@@ -379,7 +380,8 @@ const PERTURBED: &str = "display:block;position:absolute;float:left;clear:both;\
     justify-content:center;align-items:center;align-self:center;align-content:center;\
     color:red;background-color:red;cursor:pointer;user-select:none;\
     text-overflow:ellipsis;word-break:break-all;overflow-wrap:anywhere;tab-size:7;\
-    aspect-ratio:7;object-fit:cover;isolation:isolate;mix-blend-mode:multiply";
+    border-collapse:collapse;table-layout:fixed;caption-side:bottom;empty-cells:hide;\
+    grid-template-areas:\"a\";aspect-ratio:7;object-fit:cover;isolation:isolate;mix-blend-mode:multiply";
 
 fn perturbed_style() -> ComputedStyle {
     thread_local! {
@@ -729,28 +731,6 @@ pub(crate) fn apply_declaration(
             }
         }
         "text-align" => {
-            // E25-M2: logical `start`/`end` resolve by direction.
-            if let Some(Component::Keyword(k)) = comps.first() {
-                match k.to_ascii_lowercase().as_str() {
-                    "start" => {
-                        style.text_align = if style.direction == Direction::Rtl {
-                            TextAlign::Right
-                        } else {
-                            TextAlign::Left
-                        };
-                        return false;
-                    }
-                    "end" => {
-                        style.text_align = if style.direction == Direction::Rtl {
-                            TextAlign::Left
-                        } else {
-                            TextAlign::Right
-                        };
-                        return false;
-                    }
-                    _ => {}
-                }
-            }
             if let Some(a) = text_align_of(comps) {
                 style.text_align = a;
             }
@@ -1253,7 +1233,10 @@ pub(crate) fn apply_declaration(
             }
         }
         // overflow / overflow-x / overflow-y all take the first keyword (E13-M4).
-        "overflow" | "overflow-x" | "overflow-y" => {
+        "overflow" | "overflow-x" | "overflow-y" | "overflow-block" | "overflow-inline" => {
+            if decl.name != "overflow" && comps.len() != 1 {
+                return false;
+            }
             if let Some(o) = overflow_of(comps) {
                 style.overflow = o;
             }
@@ -1528,6 +1511,13 @@ pub(crate) fn apply_declaration(
                 }
             }
         }
+
+        // E108-M7
+        "empty-cells" => match comps {
+            [Component::Keyword(k)] if k.eq_ignore_ascii_case("show") => style.hide_empty_cells = false,
+            [Component::Keyword(k)] if k.eq_ignore_ascii_case("hide") => style.hide_empty_cells = true,
+            _ => {}
+        },
 
         "grid-template-columns" => {
             // E31-M3: `subgrid` adopts the parent grid's column tracks.
@@ -2115,7 +2105,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "position" => c!(position),
         "float" => c!(float),
         "clear" => c!(clear),
-        "overflow" | "overflow-x" | "overflow-y" => c!(overflow),
+        "overflow" | "overflow-x" | "overflow-y" | "overflow-block" | "overflow-inline" => c!(overflow),
         "text-overflow" => c!(text_overflow),
         "scrollbar-width" => c!(scrollbar_width),
         "scrollbar-gutter" => c!(scrollbar_gutter),
@@ -2183,6 +2173,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "border-collapse" => c!(border_collapse),
         "table-layout" => c!(table_layout),
         "caption-side" => c!(caption_side),
+        "empty-cells" => c!(hide_empty_cells), // E108-M7
         "grid-template-columns" => {
             c!(
                 grid_template_columns,
@@ -3150,12 +3141,19 @@ fn set_len(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport, slot: &mu
 /// `auto <ratio>` fallback, whose ratio we ignore for the MVP) ⇒ `None`. A
 /// non-positive or malformed ratio leaves the slot unchanged (set_len policy).
 fn set_aspect_ratio(comps: &[Component], slot: &mut Option<f32>) {
-    // Any `auto` keyword present → ratio fallback not modeled → None.
-    if comps
-        .iter()
-        .any(|c| matches!(c, Component::Keyword(k) if k.eq_ignore_ascii_case("auto")))
-    {
-        *slot = None;
+    let auto = |c: &Component| matches!(c, Component::Keyword(k) if k.eq_ignore_ascii_case("auto"));
+    let ratio = match comps {
+        [first, rest @ ..] if auto(first) => rest,
+        [rest @ .., last] if auto(last) => rest,
+        all => all,
+    };
+    // shortcut: with `auto`, the ratio is not modeled.
+    let mut given = ratio.is_empty().then_some(0.0);
+    if ratio.len() < comps.len() {
+        set_aspect_ratio(ratio, &mut given);
+        if given.is_some() {
+            *slot = None;
+        }
         return;
     }
     match comps {
@@ -5751,6 +5749,8 @@ fn line_height_of(
 fn text_align_of(comps: &[Component]) -> Option<TextAlign> {
     match comps {
         [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
+            "start" => Some(TextAlign::Start),
+            "end" => Some(TextAlign::End),
             "left" => Some(TextAlign::Left),
             "right" => Some(TextAlign::Right),
             "center" => Some(TextAlign::Center),
@@ -8916,6 +8916,8 @@ mod e107_m7_tests {
             ("width", "fit-content"), // E108-M4
             ("grid-auto-flow", "column dense"),
             ("grid-auto-columns", "1fr 20px"),
+            ("aspect-ratio", "auto 1 / 2"), // E108-M7
+            ("empty-cells", "show"),
         ] {
             assert_eq!(declaration_valid(p, v), Some(true), "{p}: {v}");
         }
@@ -8932,6 +8934,13 @@ mod e107_m7_tests {
             ("margin-left", "min()"),
             ("margin-left", "min(1px, 0s)"),
             ("top", "min-content"),
+            // E108-M7
+            ("aspect-ratio", "auto 1 / 1 auto"),
+            ("aspect-ratio", "16 / auto"),
+            ("grid-template-areas", "\"a b\" \"c\""),
+            ("grid-template-areas", "\"a\" none"),
+            ("empty-cells", "none"),
+            ("overflow-block", "hidden scroll"),
         ] {
             assert_eq!(declaration_valid(p, v), Some(false), "{p}: {v}");
         }

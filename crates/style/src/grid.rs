@@ -261,7 +261,8 @@ pub(crate) fn apply_template(style: &mut ComputedStyle, comps: &[Component], u: 
     let none = matches!(comps, [Component::Keyword(k)] if k.eq_ignore_ascii_case("none"));
     let mut areas = Vec::new();
     let rows = if rows.iter().any(|c| matches!(c, Component::Str(_))) {
-        areas = template_areas(rows)?;
+        let strings = rows.iter().filter(|c| matches!(c, Component::Str(_)));
+        areas = template_areas(&strings.cloned().collect::<Vec<_>>())?;
         let mut list = TrackList::default();
         for (strings, part) in rows.split(|c| matches!(c, Component::Str(_))).enumerate() {
             // What follows a string: the size of its row, then line names.
@@ -354,14 +355,14 @@ pub(crate) fn template_areas(comps: &[Component]) -> Option<Vec<Vec<String>>> {
         true => ".".to_string(),
         false => tok.to_ascii_lowercase(),
     };
-    let rows: Vec<Vec<String>> = comps
-        .iter()
-        .filter_map(|c| match c {
-            Component::Str(s) => Some(s.split_ascii_whitespace().map(cell).collect()),
-            _ => None,
-        })
-        .collect();
-    (!rows.is_empty()).then_some(rows)
+    let row = |c: &Component| match c {
+        Component::Str(s) => Some(s.split_ascii_whitespace().map(cell).collect()),
+        _ => None,
+    };
+    let rows: Vec<Vec<String>> = comps.iter().map(row).collect::<Option<_>>()?;
+    // Each row is as long as the first, with at least a cell.
+    let cells = rows.first()?.len();
+    (cells > 0 && rows.iter().all(|r| r.len() == cells)).then_some(rows)
 }
 
 /// One `<grid-line>`: `auto`, or `span` and a number and a name in any order.

@@ -215,11 +215,13 @@ impl Cx<'_> {
         let grid_y = content.y + caption_h.0;
 
         // --- Rows (§4.4). ---
-        let (mut row_h, baselines) = self.rows(&cells, &rows, &col_w, h_space, v_space, height, &mut children);
+        let (mut row_h, baselines) = self.rows(&cells, &rows, &col_w, h_space, v_space, &mut children);
         let v_spacing = if rows.is_empty() { 0.0 } else { v_space * (rows.len() as f32 + 1.0) };
         let natural = row_h.iter().sum::<f32>() + v_spacing;
         let used_h = clamp_height(height.map_or(natural, |h| h.max(natural)), style, cb_height, pb_v).max(natural);
-        grow_rows(&mut row_h, &rows, used_h - natural);
+        let extra = used_h - natural;
+        let left = grow_percent_rows(&mut row_h, &rows, &cells, used_h - v_spacing, extra);
+        grow_rows(&mut row_h, &rows, left);
         let y_off = offsets(&row_h, v_space);
 
         // --- Place the cells. ---
@@ -428,15 +430,10 @@ impl Cx<'_> {
         col_w: &[f32],
         h_space: f32,
         v_space: f32,
-        table_h: Option<f32>,
         children: &mut [LayoutBox],
     ) -> (Vec<f32>, Vec<f32>) {
-        // E93-M2: a percentage resolves against a definite table height, else
-        // (like `auto`) sets no floor.
-        let floor = |l: &Length| match l {
-            Length::Px(v) => Some(*v),
-            l => table_h.and_then(|h| resolve(l, h)),
-        };
+        // E108-M7: a percentage sets no floor: `grow_percent_rows`.
+        let floor = |l: &Length| resolve(l, 0.0).filter(|h| *h > 0.0);
         let mut row_h: Vec<f32> = rows.iter().map(|r| floor(&r.height).unwrap_or(0.0)).collect();
         let (mut ascent, mut descent) = (vec![0.0_f32; rows.len()], vec![0.0_f32; rows.len()]);
         let mut spanning = Vec::new();
@@ -502,8 +499,15 @@ impl Cx<'_> {
 /// The height `h` its container gives `b`, which is laid out: a table stays as high
 /// as its rows need.
 pub(crate) fn at_least_rows(b: &LayoutBox, style: &ComputedStyle, h: f32) -> f32 {
+    let rows = b.dimensions.content.height;
+    // shortcut: rows that are as high as the table's own `height` count as
+    // less than `h`; lay the table out without it when such a page matters.
+    let own = match style.height {
+        Length::Px(v) => content_from_specified(v, style.box_sizing, v_edges(style)),
+        _ => 0.0,
+    };
     let table = matches!(style.display, Display::Table | Display::InlineTable);
-    if table { h.max(b.dimensions.content.height) } else { h }
+    if table && rows > own { h.max(rows) } else { h }
 }
 
 /// E40-M3: the side of a caption box, `None` for any other child of a table.
@@ -709,6 +713,32 @@ fn fixed_widths(columns: &mut [Column], width: f32) -> Vec<f32> {
     let used: f32 = columns.iter().map(size).sum();
     let share = (width - used).max(0.0) / open as f32;
     columns.iter().map(|c| if c.fixed || c.percent.is_some() { size(c) } else { share }).collect()
+}
+
+/// E108-M7: of `extra` height, give the rows what their percentages of `table`
+/// ask for; returns what is left.
+fn grow_percent_rows(row_h: &mut [f32], rows: &[Row], cells: &[Cell], table: f32, extra: f32) -> f32 {
+    if extra <= 0.0 {
+        return 0.0;
+    }
+    let mut want: Vec<f32> = rows.iter().map(|r| percent_of(&r.height)).collect();
+    for c in cells.iter().filter(|c| c.row_end == c.row_start + 1) {
+        want[c.row_start] = want[c.row_start].max(percent_of(&c.style.height));
+    }
+    for (want, h) in want.iter_mut().zip(&*row_h) {
+        *want = (*want / 100.0 * table - h).max(0.0);
+    }
+    let sum: f32 = want.iter().sum();
+    if sum <= 0.0 {
+        return extra;
+    }
+    let given = extra.min(sum);
+    row_h.iter_mut().zip(want).for_each(|(h, want)| *h += want * given / sum);
+    extra - given
+}
+
+fn percent_of(l: &Length) -> f32 {
+    if let Length::Percent(p) = l { *p } else { 0.0 }
 }
 
 /// Give the rows `extra` height (CSS 2.1 §17.5.3): those without a height of
@@ -1210,6 +1240,16 @@ mod e93_tests {
         // An auto cell in an auto row: the percentage is auto.
         let html = "<table><tr><td id=td><div id=c style='height:100%'>x</div></td></tr></table>";
         assert_eq!(content(html, "c").height, content(html, "td").height);
+    }
+
+    // E108-M7
+    #[test]
+    fn a_cell_of_all_the_height_leaves_room_for_the_other_rows() {
+        let html = "<table id=t style='height:100px;border-spacing:0'>\
+                    <tr><td id=a style='height:20px;padding:1px'></td></tr>\
+                    <tr><td id=b style='height:100%;padding:1px'><div id=c style='height:100%'></div></td></tr></table>";
+        let heights = ["t", "a", "b", "c"].map(|id| content(html, id).height);
+        assert_eq!(heights, [100.0, 20.0, 76.0, 76.0]);
     }
 
     #[test]

@@ -981,8 +981,14 @@ pub(crate) fn clip_of(b: &LayoutBox, styled: &StyledTree) -> Option<(Rect, Radii
         return None;
     }
     let d = b.dimensions();
+    let mut rect = d.padding_box();
+    // E108-M7: the legend of a fieldset is on its border.
+    if b.legend.is_some() {
+        rect.y -= d.border.top;
+        rect.height += d.border.top;
+    }
     Some((
-        d.padding_box(),
+        rect,
         inset_radius(used_radius(s, d.border_box()), &d.border),
     ))
 }
@@ -2713,6 +2719,17 @@ fn emit_box(
         return;
     }
     let Some(style) = b.style(styled) else { return };
+    // E108-M7: CSS 2.1 §17.6.1.1.
+    if style.hide_empty_cells
+        && style.display == starfish_style::Display::TableCell
+        && style.border_collapse == starfish_style::BorderCollapse::Separate
+        && b.children().iter().all(|c| {
+            let position = c.own_style(styled).map(|s| s.position);
+            matches!(position, Some(Position::Absolute | Position::Fixed))
+        })
+    {
+        return;
+    }
     let d = b.painted_dimensions();
     let bb = d.border_box();
     let radius = used_radius(style, bb); // E92-M3

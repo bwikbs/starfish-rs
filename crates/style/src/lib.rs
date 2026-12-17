@@ -3025,14 +3025,6 @@ mod tests {
     }
 
     #[test]
-    fn text_align_start_end_by_direction() {
-        let (doc, t) = style("<p>x</p>", "p { text-align: start }");
-        assert_eq!(t.computed(find(&doc, "p")).text_align, TextAlign::Left);
-        let (doc2, t2) = style("<p>x</p>", "p { direction: rtl; text-align: start }");
-        assert_eq!(t2.computed(find(&doc2, "p")).text_align, TextAlign::Right);
-    }
-
-    #[test]
     fn inset_block_maps_top_bottom() {
         let (doc, t) = style("<p>x</p>", "p { inset-block: 3px 7px }");
         let p = t.computed(find(&doc, "p"));
@@ -5921,10 +5913,10 @@ mod tests {
     fn grid_template_areas_dot_and_none() {
         let (doc, t) = style(
             "<div>x</div>",
-            "div { grid-template-areas: \"h h\" \".\" \"f f\" }",
+            "div { grid-template-areas: \"h h\" \". ..\" \"f f\" }",
         );
         let c = t.computed(find(&doc, "div"));
-        assert_eq!(c.grid_template_areas[1], vec![".".to_string()]);
+        assert_eq!(c.grid_template_areas[1], [".", "."]);
         let (doc2, t2) = style("<div>x</div>", "div { grid-template-areas: none }");
         assert!(t2
             .computed(find(&doc2, "div"))
