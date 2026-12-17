@@ -2922,8 +2922,10 @@ fn emit_image(
     // ref never has a raster cache entry).
     if let Some(parsed) = images.peek_svg(src) {
         // E108-M9: on whole pixels, as the pixels of other images.
-        let (x, y) = (dest.x.round(), dest.y.round());
-        let dest = Rect { x, y, width: (dest.x + dest.width).round() - x, height: (dest.y + dest.height).round() - y };
+        // (Browsers lay out in 64ths, so 99.99999 is 100.)
+        let snap = |v: f32| ((v * 64.0).round() / 64.0).round();
+        let (x, y) = (snap(dest.x), snap(dest.y));
+        let dest = Rect { x, y, width: snap(dest.x + dest.width) - x, height: snap(dest.y + dest.height) - y };
         let initial = ComputedStyle::initial();
         let s = b.style(styled).unwrap_or(&initial);
         let size = |size| background::tile_size(size, parsed.natural, (dest.width, dest.height));
@@ -3668,6 +3670,13 @@ impl SvgCtx {
         }
     }
 
+    /// E108-M9: what the children of `id` inherit: the content of a pattern,
+    /// mask or marker has it from there, not from what refers to it.
+    fn of(doc: &Document, id: NodeId) -> Self {
+        let outer = doc.parent(id).map_or_else(SvgCtx::root, |p| SvgCtx::of(doc, p));
+        outer.inherit(doc, id)
+    }
+
     /// The inherited value of one of `SVG_INHERITED_STROKE` (E74-M2).
     fn inherited_stroke(&self, name: &str) -> Option<String> {
         let i = SVG_INHERITED_STROKE.iter().position(|n| *n == name)?;
@@ -3724,7 +3733,7 @@ fn walk_svg(
         // E104-M5: without `svg-filters` the element paints unfiltered.
         let filter = svg_filter_of(doc, id).filter(|_| cfg!(feature = "svg-filters"));
         let blur = filter.and_then(|f| svg_filter_blur(doc, f));
-        let mask_cmds = svg_mask_cmds(doc, styled, fonts, images, id, eff, ctx, grads, depth);
+        let mask_cmds = svg_mask_cmds(doc, styled, fonts, images, id, eff, grads, depth);
         if filter.is_some() || mask_cmds.is_some() {
             let graph = filter.filter(|_| blur.is_none());
             let mut inner = Vec::new();
@@ -4133,7 +4142,7 @@ fn walk_svg_pattern_fill(
         false => Transform::identity(),
     };
     out.push(PaintCmd::PushSvgClip { geoms: vec![(geom, eff)] });
-    let child_ctx = ctx.inherit(doc, id);
+    let child_ctx = SvgCtx::of(doc, pat);
     let space = to_transform(eff).pre_concat(to_transform(own));
     for y in range(over.y, over.height, tile.y, tile.height) {
         for x in range(over.x, over.width, tile.x, tile.width) {
@@ -4479,7 +4488,6 @@ fn svg_mask_cmds(
     images: &ImageStore,
     id: NodeId,
     eff: [f32; 6],
-    ctx: &SvgCtx,
     grads: &GradientRegistry,
     depth: usize,
 ) -> Option<Vec<PaintCmd>> {
@@ -4491,7 +4499,7 @@ fn svg_mask_cmds(
         return None;
     }
     let mut cmds = Vec::new();
-    let child_ctx = ctx.inherit(doc, m);
+    let child_ctx = SvgCtx::of(doc, m);
     for c in doc.children(m) {
         walk_svg(doc, styled, fonts, images, c, eff, &child_ctx, grads, depth, &mut cmds);
     }
@@ -4686,7 +4694,7 @@ fn paint_one_marker(
         .pre_concat(Transform::from_translate(v.x, v.y))
         .pre_concat(Transform::from_rotate(angle_deg));
     let marker_t = [base.sx, base.ky, base.kx, base.sy, base.tx, base.ty];
-    let ctx = SvgCtx::root();
+    let ctx = SvgCtx::of(doc, m);
     for c in doc.children(m) {
         walk_svg(
             doc, styled, fonts, images, c, marker_t, &ctx, grads, depth + 1, out,

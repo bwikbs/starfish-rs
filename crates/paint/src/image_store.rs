@@ -361,10 +361,12 @@ fn parse_svg(bytes: &[u8]) -> Option<ParsedSvg> {
         && svg_attr_px(&doc, svg_id, "height").is_some();
     if sized && doc.get_attribute(svg_id, "viewBox").is_none() {
         if let starfish_dom::NodeKind::Element(e) = &mut doc.node_mut(svg_id).kind {
-            e.attrs.push(starfish_dom::Attr {
-                name: "viewBox".to_string(),
-                value: format!("0 0 {} {}", intrinsic.0, intrinsic.1),
-            });
+            // E108-M9: and it is stretched to a box of another ratio.
+            e.attrs.retain(|a| a.name != "preserveAspectRatio");
+            let view_box = format!("0 0 {} {}", intrinsic.0, intrinsic.1);
+            for (name, value) in [("viewBox", view_box), ("preserveAspectRatio", "none".into())] {
+                e.attrs.push(starfish_dom::Attr { name: name.to_string(), value });
+            }
         }
     }
     Some(ParsedSvg {

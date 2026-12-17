@@ -2439,23 +2439,27 @@ fn composite_masked(
     fill: impl FnOnce(&mut Mask),
 ) -> Px {
     let s = px_meet(clip, d);
-    let Some(sub) = px_sub(layer, s) else {
+    let (Some(sub), Some(old)) = (px_sub(layer, s), px_sub(dst, s)) else {
         return PX_EMPTY;
     };
     let (w, h) = (dst.width(), dst.height());
-    let mask = clip_mask(slot, w, h, clip).map(|m| {
-        fill(m);
-        &*m
-    });
-    let paint = PixmapPaint::default();
-    dst.draw_pixmap(
-        s[0],
-        s[1],
-        sub.as_ref(),
-        &paint,
-        Transform::identity(),
-        mask,
-    );
+    dst.draw_pixmap(s[0], s[1], sub.as_ref(), &PixmapPaint::default(), Transform::identity(), None);
+    let Some(mask) = clip_mask(slot, w, h, clip) else { return s };
+    fill(mask);
+    // E108-M9: where the clip covers a part of a pixel, that much of what was
+    // there goes; rounded as when tiny-skia fills the shape with a colour, so a
+    // clipped box has the edges of a round one.
+    let len = old.width() as usize;
+    for (y, old) in old.data().chunks_exact(4 * len).enumerate() {
+        let from = (s[1] as usize + y) * w as usize + s[0] as usize;
+        let new = &mut dst.data_mut()[4 * from..4 * (from + len)];
+        for ((new, old), &c) in new.chunks_exact_mut(4).zip(old.chunks_exact(4)).zip(&mask.data()[from..]) {
+            if c < 255 {
+                let mix = |n: u8, o: u8| (n as u32 * c as u32 + o as u32 * (255 - c as u32) + 255) >> 8;
+                new.iter_mut().zip(old).for_each(|(n, o)| *n = mix(*n, *o) as u8);
+            }
+        }
+    }
     s
 }
 
@@ -2552,6 +2556,11 @@ fn composite_svg_clip_layer(
 /// Build a `tiny-skia` path for a `clip-path` shape against the border box.
 fn clip_shape_path(shape: &ClipShape, rect: &Rect) -> Option<tiny_skia::Path> {
     let (x, y, w, h) = (rect.x, rect.y, rect.width, rect.height);
+    // E108-M9: the same curve as of round corners.
+    let round = |cx: f32, cy: f32, rx: f32, ry: f32| {
+        let r = Rect { x: x + cx - rx, y: y + cy - ry, width: 2.0 * rx, height: 2.0 * ry };
+        rounded_rect_path(&r, &Radii { x: [rx; 4], y: [ry; 4] })
+    };
     match shape {
         ClipShape::EvenOdd(shape) => clip_shape_path(shape, rect),
         ClipShape::Inset {
@@ -2576,18 +2585,11 @@ fn clip_shape_path(shape: &ClipShape, rect: &Rect) -> Option<tiny_skia::Path> {
         ClipShape::Circle { r, cx, cy } => {
             let (clx, cly) = (cx.resolve(w), cy.resolve(h));
             let rad = r.circle((w, h), (clx, cly));
-            let mut pb = PathBuilder::new();
-            pb.push_circle(x + clx, y + cly, rad);
-            pb.finish()
+            round(clx, cly, rad, rad)
         }
         ClipShape::Ellipse { rx, ry, cx, cy } => {
             let (clx, cly) = (cx.resolve(w), cy.resolve(h));
-            let rrx = rx.axis(w, clx);
-            let rry = ry.axis(h, cly);
-            let oval = SkRect::from_xywh(x + clx - rrx, y + cly - rry, 2.0 * rrx, 2.0 * rry)?;
-            let mut pb = PathBuilder::new();
-            pb.push_oval(oval);
-            pb.finish()
+            round(clx, cly, rx.axis(w, clx), ry.axis(h, cly))
         }
         ClipShape::Polygon(pts) => {
             let mut pb = PathBuilder::new();
@@ -6096,19 +6098,12 @@ mod e90_tests {
         };
         // Content overflowing the clip on every side.
         let content = [fill(0.0, 0.0, 140.0, 100.0, rgba(30, 160, 60, 255), 25.0)];
-        assert_matches_full_page(push, &content, |page, layer| {
+        // E108-M9: as if the shape was filled with the colour.
+        assert_matches_full_page(push, &content, |page, _| {
             let path = rounded_rect_path(&rect, &[12.0, 3.0, 20.0, 0.0].into()).unwrap();
-            let mut mask = Mask::new(W, H).unwrap();
-            mask.fill_path(&path, FillRule::Winding, true, Transform::identity());
-            let paint = PixmapPaint::default();
-            page.draw_pixmap(
-                0,
-                0,
-                layer.as_ref(),
-                &paint,
-                Transform::identity(),
-                Some(&mask),
-            );
+            let mut paint = Paint { anti_alias: true, ..Paint::default() };
+            paint.set_color_rgba8(30, 160, 60, 255);
+            page.fill_path(&path, &paint, FillRule::Winding, Transform::identity(), None);
         });
     }
 
