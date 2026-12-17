@@ -2423,7 +2423,8 @@ pub(crate) fn layout_inline(
 
     match container_style.text_wrap {
         // Balance always re-breaks multi-line blocks (when guards hold).
-        TextWrap::Balance if guards_ok => {
+        // E108-M4: but for those `line-clamp` cuts, where just the first ones count.
+        TextWrap::Balance if guards_ok && container_style.line_clamp.is_none_or(|n| l <= n as usize) => {
             if let Some((cand_lines, cand_y)) = search_min_width(l) {
                 lines = cand_lines;
                 line_y = cand_y;
