@@ -188,14 +188,14 @@ fn inline(
     });
     let mut w = old.flatten().unwrap_or_else(|| Writer::new(running));
     w.html += text;
-    let (mode, body) = {
+    let ((parsed, mut roots), body) = {
         let doc = h.shared.borrow();
         let parent = w.after.and_then(|a| doc.parent(a));
         let head = parent.filter(|&p| doc.tag_name(p) == Some("head"));
         let body = head.and_then(|h| doc.next_sibling(h));
-        (doc.mode(), body.filter(|&b| doc.tag_name(b) == Some("body")))
+        let parsed = super::node::parse_fragment(&w.html, &doc, parent.unwrap_or(doc.root()));
+        (parsed, body.filter(|&b| doc.tag_name(b) == Some("body")))
     };
-    let (parsed, mut roots) = super::node::parse_fragment(&w.html, mode);
     // E108-M7: the first text that cannot be in the head starts the body.
     let in_head = |n: NodeId| match parsed.kind(n) {
         NodeKind::Element(e) => {

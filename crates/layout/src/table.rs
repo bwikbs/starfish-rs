@@ -1,76 +1,74 @@
 //! Table layout (E7-M3): a parallel layout mode dispatched from `layout_block`
 //! when a box's `display` is `table` / `inline-table`. See `docs/design/E7-M3.md`.
+//! E108-M7: the algorithms of CSS Tables 3 as browsers have them.
 //!
 //! The container's width/position is already resolved by `layout_block` before
 //! `layout_table` is called. This module walks the table's box subtree to collect
 //! rows×cells (with `colspan`/`rowspan`), places the cells into an occupancy grid
-//! (mirroring `grid::place_items`), sizes columns by a pragmatic preferred-width
-//! algorithm, sizes rows from cell content, positions each cell absolutely via
-//! `translate_box` honouring `border-spacing`, sizes the row boxes (for row
-//! background paint), and returns the table's content-box height.
+//! (mirroring `grid::place_items`), sizes the columns from what their cells ask
+//! for and the rows from cell content, positions each cell absolutely via
+//! `translate_box` honouring `border-spacing`, sizes the row and row group boxes
+//! (for their backgrounds), and returns the table's content-box height.
+//!
+//! The box tree has only proper children here (`boxtree::fix_tables`): captions,
+//! rows and row groups in a table, rows in a group, cells in a row.
 
-use starfish_dom::Document;
+use starfish_dom::{Document, NodeId};
 use starfish_style::{
-    BorderCollapse, BoxSizing, CaptionSide, ComputedStyle, Display, Length, Position, StyledTree,
-    VerticalAlign,
+    BorderCollapse, BorderStyle, BoxSizing, CaptionSide, ComputedStyle, Display, Length, Position,
+    Rgba, StyledTree, TableLayout, VerticalAlign,
 };
 
-use crate::block::{layout_block, layout_block_at_used_width, resolve};
+use crate::block::{
+    clamp_height, content_from_specified, definite_height, layout_block, layout_block_sized,
+    resolve, resolve_or_zero,
+};
 use crate::boxtree::{is_normal_flow, style_of, BoxKind, BoxStyleRef, LayoutBox};
 use crate::cache::{LayoutCache, MeasureKey, MeasureKind};
 use crate::dimensions::{Dimensions, EdgeSizes, Rect};
 use crate::float::FloatContext;
-use crate::inline::translate_box;
-use crate::intrinsic::{content_widths, ContentWidths};
+use crate::inline::{first_baseline, translate_box};
+use crate::intrinsic::content_widths;
 use crate::measure::{ImageSource, TextMeasurer};
 
-/// Access route to a cell box nested under the table tree. `group` is the index
-/// of the owning row-group child of the table (None = directly under the table),
-/// `row` the index of the row within that container (None = a synthetic row of
-/// direct cells), `cell` the index of the cell within its row container.
-#[derive(Clone, Copy)]
-struct CellPath {
-    group: Option<usize>,
-    row: Option<usize>,
-    cell: usize,
-}
-
-/// Access route to a row's own box (for sizing it, §3.7). `None` for synthetic
-/// (anonymous) rows that have no box to size.
+/// Where a row's box is: in the row group `group` of the table or (None) the
+/// table itself.
 #[derive(Clone, Copy)]
 struct RowPath {
     group: Option<usize>,
-    row: Option<usize>,
+    row: usize,
 }
 
-/// One placed cell: its grid position (0-based, end-exclusive) + its access path
-/// and resolved style.
+/// One placed cell: its grid position (0-based, end-exclusive) + where its box
+/// is and its resolved style.
 struct Cell {
-    path: CellPath,
+    row: RowPath,
+    index: usize,
     col_start: usize,
     col_end: usize,
     row_start: usize,
     row_end: usize,
     style: ComputedStyle,
-    /// E40-M2: backing node, for reading the HTML `width` attr in fixed layout.
-    node: starfish_style::NodeId,
 }
 
-/// A collected row: the access path to its box and the indices (into the cell
-/// list) of the cells declared in it, in document order.
+/// A collected row: where its box is, its `height` and its cells, in document
+/// order, with their column and row spans.
 struct Row {
-    box_path: RowPath,
-    cells: Vec<RawCell>,
+    path: RowPath,
+    height: Length,
+    /// It or a cell of this row alone has a height.
+    sized: bool,
+    cells: Vec<(usize, ComputedStyle, usize, usize)>,
 }
 
-/// A cell before placement: its path + style + spans.
-struct RawCell {
-    path: CellPath,
-    style: ComputedStyle,
-    colspan: usize,
-    rowspan: usize,
-    /// E40-M2: backing node, for reading the HTML `width` attr in fixed layout.
-    node: starfish_style::NodeId,
+/// What the cells of a column ask for (border-box widths).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+struct Column {
+    min: f32,
+    max: f32,
+    percent: Option<f32>,
+    /// A cell or `<col>` gave it a width.
+    fixed: bool,
 }
 
 /// Maximum nesting depth for the table algorithm. Each cell is laid out via
@@ -87,12 +85,14 @@ thread_local! {
 }
 
 /// Lay out a table container's rows/cells. The container's width/position are
-/// already resolved by `layout_block`. Returns the table's content-box height.
+/// already resolved by `layout_block`; `def_h` is a height its own container has
+/// given it. Returns the table's content-box height, captions included.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn layout_table(
     b: &mut LayoutBox,
     containing: Dimensions,
     self_style: &ComputedStyle,
+    def_h: Option<f32>,
     styled: &StyledTree,
     doc: &Document,
     m: &dyn TextMeasurer,
@@ -118,983 +118,612 @@ pub(crate) fn layout_table(
         return b.dimensions.content.height;
     }
     TABLE_DEPTH.with(|d| d.set(depth + 1));
-    let result = layout_table_inner(b, containing, self_style, styled, doc, m, images, cache);
+    let cx = Cx { styled, doc, m, images, cache };
+    let result = cx.layout(b, containing.content.width, self_style, def_h);
     TABLE_DEPTH.with(|d| d.set(depth));
     result
 }
 
-#[allow(clippy::too_many_arguments)]
-fn layout_table_inner(
-    b: &mut LayoutBox,
-    _containing: Dimensions,
-    self_style: &ComputedStyle,
-    styled: &StyledTree,
-    doc: &Document,
-    m: &dyn TextMeasurer,
-    images: &dyn ImageSource,
-    cache: &LayoutCache,
-) -> f32 {
-    let content_x = b.dimensions.content.x;
-    let content_y = b.dimensions.content.y;
-    let table_content_w = b.dimensions.content.width;
-    // E40-M1: in the collapsed border model cells abut directly — there is no
-    // border-spacing (the table's own border-spacing is ignored). Substituting
-    // (0,0) for the effective spacing here zeroes every gap downstream (column
-    // x-offsets, row y-offsets, content width/height accumulation, and the
-    // leading/trailing edge spacing) without touching the table algorithm.
-    let (h_space, v_space) = if self_style.border_collapse == BorderCollapse::Collapse {
-        (0.0, 0.0)
-    } else {
-        self_style.border_spacing
-    };
-    let definite_width = !matches!(self_style.width, Length::Auto);
-    // E93-M2: a percentage height resolves against the definite containing
-    // block height (`cb_height`), else acts as `auto` — not against
-    // `containing.content.height`, the parent's running y cursor.
-    let explicit_h = match &self_style.height {
-        Length::Px(v) => Some(*v),
-        Length::Auto => None,
-        h => b.cb_height.and_then(|ch| resolve(h, ch)),
-    };
+/// What laying out a cell needs besides it.
+struct Cx<'a> {
+    styled: &'a StyledTree,
+    doc: &'a Document,
+    m: &'a dyn TextMeasurer,
+    images: &'a dyn ImageSource,
+    cache: &'a LayoutCache,
+}
 
-    let mut children = std::mem::take(&mut b.children);
-
-    // E40-M3: a `<caption>` is the first child box whose element is a <caption>
-    // (UA `display:block`). It is NOT part of the grid — it lays out as a block
-    // spanning the table's content width and stacks above the grid (or below for
-    // `caption-side:bottom`). Lay it out now (top offset needs its height).
-    let caption_idx = children.iter().position(|c| {
-        matches!(c.style, BoxStyleRef::Node(id) if doc.tag_name(id) == Some("caption"))
-    });
-    let mut caption_h = 0.0f32;
-    let mut caption_side = CaptionSide::Top;
-    if let Some(ci) = caption_idx {
-        let cap = &mut children[ci];
-        caption_side = style_of(styled, cap).caption_side;
-        let cb = Dimensions {
-            content: Rect {
-                x: content_x,
-                y: content_y,
-                width: table_content_w,
-                height: 0.0,
-            },
-            ..Dimensions::default()
+impl Cx<'_> {
+    fn layout(&self, b: &mut LayoutBox, cbw: f32, style: &ComputedStyle, def_h: Option<f32>) -> f32 {
+        let Cx { styled, doc, m, images, cache } = *self;
+        // E40-M1: in the collapsed border model cells abut directly.
+        let (h_space, v_space) = match style.border_collapse {
+            BorderCollapse::Collapse => (0.0, 0.0),
+            _ => style.border_spacing,
         };
-        let mut floats = FloatContext::default();
-        layout_block(cap, cb, styled, doc, m, images, &mut floats, cache);
-        caption_h = cap.dimensions.margin_box().height;
-    }
-    // The grid (rows/cells) starts below a top caption; a bottom caption goes
-    // after the grid (positioned once the grid height is known).
-    let grid_y = if matches!(caption_side, CaptionSide::Top) {
-        content_y + caption_h
-    } else {
-        content_y
-    };
+        // E93-M2: a percentage height resolves against the definite containing
+        // block height (`cb_height`), else acts as `auto`.
+        let d = b.dimensions;
+        let pb_v = d.padding.top + d.padding.bottom + d.border.top + d.border.bottom;
+        let cb_height = b.cb_height;
+        let height = def_h.or_else(|| definite_height(style, cb_height, pb_v));
+        let mut children = std::mem::take(&mut b.children);
+        let rows = collect_rows(&children, styled, doc);
+        let (cells, cols) = place_cells(&rows);
 
-    // --- (A) walk → rows of raw cells (§3.1). ---
-    let rows = collect_rows(&children, styled, doc);
-
-    // --- (B) occupancy-grid placement → per-cell ranges + column count (§3.2). ---
-    let (cells, cols, n_rows) = place_cells(&rows);
-
-    // E40-M3: per-column explicit widths from `<col>`/`<colgroup>` (document
-    // order, `span` expanded). Read directly from the table's DOM children — the
-    // UA sheet sets `col`/`colgroup` to `display:none` so they generate no boxes.
-    let col_widths = collect_col_widths(b.style.node(), cols, doc);
-
-    // --- (C) size columns (§3.3). ---
-    // E40-M2: `table-layout: fixed` takes column widths from the first row's
-    // explicit cell widths instead of measuring content; the rest of the table
-    // algorithm (rows/cells/placement) is unchanged.
-    let col_w = if self_style.table_layout == starfish_style::TableLayout::Fixed {
-        size_columns_fixed(&cells, cols, table_content_w, h_space, &col_widths, doc)
-    } else {
-        size_columns(
-            &cells,
-            cols,
-            table_content_w,
-            h_space,
-            definite_width,
-            &col_widths,
-            &mut children,
-            styled,
-            doc,
-            m,
-            images,
-            cache,
-        )
-    };
-
-    // Re-pin auto table width to shrink-to-fit (§3.3); in auto layout a
-    // definite-width table also expands if its column minimums exceed its width
-    // (E89-M4, CSS 2.1 §17.5.2.2).
-    let total_col_w: f32 = col_w.iter().sum();
-    let used_table_w = total_col_w + h_space * (cols as f32 + 1.0);
-    if !definite_width {
-        b.dimensions.content.width = used_table_w;
-    } else if self_style.table_layout != starfish_style::TableLayout::Fixed
-        && used_table_w > b.dimensions.content.width
-    {
-        b.dimensions.content.width = used_table_w;
-    }
-
-    // Column x-offsets (content-relative): outer spacing + interior spacing.
-    let x_off = col_offsets(&col_w, h_space);
-
-    // --- (D) size rows (§3.5). ---
-    let row_h = size_rows(
-        &cells,
-        &rows,
-        cols,
-        n_rows,
-        &col_w,
-        &x_off,
-        h_space,
-        v_space,
-        explicit_h,
-        &mut children,
-        styled,
-        doc,
-        m,
-        images,
-        cache,
-    );
-
-    // Row y-offsets (content-relative).
-    let y_off = row_offsets(&row_h, v_space);
-
-    // --- (E) lay out + position cells; size row boxes (§3.7). ---
-    for c in &cells {
-        let cell_x = content_x + x_off[c.col_start];
-        let cell_y = grid_y + y_off[c.row_start]; // E40-M3: below a top caption
-        let cell_w = span_extent(&col_w, c.col_start, c.col_end, h_space);
-        let cell_h = span_extent(&row_h, c.row_start, c.row_end, v_space);
-
-        // E93-M2: a cell with a specified height, or in a row with one, gives its
-        // children its final (row-stretched) content height as a definite
-        // containing block height, as browsers do (CSS 2.1 §17.5.3 leaves it
-        // undefined); it is laid out at its slot's content size.
-        let fixed_h = !matches!(c.style.height, Length::Auto)
-            || rows.iter().take(c.row_end).skip(c.row_start).any(|r| {
-                row_ref(&children, &r.box_path)
-                    .is_some_and(|rb| !matches!(style_of(styled, rb).height, Length::Auto))
-            });
-        let Some(cell) = cell_mut(&mut children, &c.path) else {
-            continue;
-        };
-        let cb = Dimensions {
-            content: Rect {
-                x: cell_x,
-                y: cell_y,
-                width: cell_w,
-                height: 0.0,
-            },
-            ..Dimensions::default()
-        };
-        let mut floats = FloatContext::default();
-        if fixed_h {
-            let s = &c.style;
-            let rz = |l: &Length| resolve(l, cell_w).unwrap_or(0.0);
-            let w = cell_w
-                - rz(&s.padding_left)
-                - rz(&s.padding_right)
-                - s.border_left_width
-                - s.border_right_width;
-            let h = cell_h
-                - rz(&s.padding_top)
-                - rz(&s.padding_bottom)
-                - s.border_top_width
-                - s.border_bottom_width;
-            layout_block_at_used_width(
-                cell,
-                cb,
-                w.max(0.0),
-                Some(h.max(0.0)),
-                styled,
-                doc,
-                m,
-                images,
-                &mut floats,
-                cache,
-            );
-        } else {
-            layout_block(cell, cb, styled, doc, m, images, &mut floats, cache);
+        // --- Columns (CSS Tables 3 §4). ---
+        let auto_width = matches!(style.width, Length::Auto);
+        let room = d.content.width;
+        let spacing = if cols > 0 { h_space * (cols as f32 + 1.0) } else { 0.0 };
+        let fixed = style.table_layout == TableLayout::Fixed && !auto_width;
+        let mut columns = self.columns(&cells, cols, h_space, fixed, b.style.node(), &mut children);
+        let min = columns.iter().map(|c| c.min).sum::<f32>() + spacing;
+        let pb_h = d.padding.left + d.padding.right + d.border.left + d.border.right;
+        let is_caption = |c: &LayoutBox| caption_side(c, styled, doc);
+        let mut captions_min = 0.0_f32;
+        for c in children.iter_mut().filter(|c| is_caption(c).is_some()) {
+            let s = style_of(styled, c);
+            let edges = h_edges(&s) + resolve_or_zero(&s.margin_left, 0.0) + resolve_or_zero(&s.margin_right, 0.0);
+            let w = content_widths(c, styled, doc, m, images, cache).min;
+            captions_min = captions_min.max(w + edges - pb_h);
         }
-
-        // Cells ignore margins; pin content so the border box fills the slot.
-        let hbp = cell.dimensions.border.left
-            + cell.dimensions.border.right
-            + cell.dimensions.padding.left
-            + cell.dimensions.padding.right;
-        let vbp = cell.dimensions.border.top
-            + cell.dimensions.border.bottom
-            + cell.dimensions.padding.top
-            + cell.dimensions.padding.bottom;
-        cell.dimensions.margin = EdgeSizes::default();
-        cell.dimensions.content.width = (cell_w - hbp).max(0.0);
-        cell.dimensions.content.height = (cell_h - vbp).max(0.0);
-        let cur = cell.dimensions.border_box();
-        translate_box(cell, cell_x - cur.x, cell_y - cur.y);
-
-        // E89-M4: align cell contents within the cell's content box height.
-        // shortcut: `baseline` (and inline-only variants) act as `top`; real
-        // row-wide cell baseline alignment is deferred (see ROADMAP-epic89).
-        let target_h = cell.dimensions.content.height;
-        let inner_h = cell_content_height(cell, styled);
-        let slack = (target_h - inner_h).max(0.0);
-        let dy = match c.style.vertical_align {
-            VerticalAlign::Middle => slack * 0.5,
-            VerticalAlign::Bottom => slack,
-            VerticalAlign::Top
-            | VerticalAlign::Baseline
-            | VerticalAlign::Sub
-            | VerticalAlign::Super
-            | VerticalAlign::TextTop
-            | VerticalAlign::TextBottom
-            | VerticalAlign::Length(_) => 0.0,
+        let mut width = room;
+        if auto_width {
+            let least = resolve(&style.min_width, cbw)
+                .map_or(0.0, |w| content_from_specified(w, style.box_sizing, pb_h));
+            width = room.min(preferred(&columns) + spacing).max(least);
+        }
+        let width = width.max(min).max(captions_min);
+        let col_w = if fixed {
+            fixed_widths(&mut columns, width - spacing)
+        } else {
+            distribute(&columns, width - spacing)
         };
-        if dy > 0.0 {
-            for ch in &mut cell.children {
+        // A fixed layout does not shrink its columns.
+        b.dimensions.content.width = width.max(col_w.iter().sum::<f32>() + spacing);
+        if auto_width && is_normal_flow(style) {
+            // `margin: auto` centres it now that its width is known (§10.3.3).
+            let margin = |l: &Length| resolve(l, cbw);
+            let (left, right) = (margin(&style.margin_left), margin(&style.margin_right));
+            let used = b.dimensions.content.width + pb_h + left.unwrap_or(0.0) + right.unwrap_or(0.0);
+            let free = (cbw - used).max(0.0);
+            let lead = match (left, right) {
+                (None, None) => free / 2.0,
+                (None, Some(_)) => free,
+                _ => 0.0,
+            };
+            b.dimensions.margin.left = left.unwrap_or(lead);
+            b.dimensions.margin.right = right.unwrap_or(0.0) + free - lead;
+            b.dimensions.content.x += lead;
+        }
+        let content = b.dimensions.content;
+        let x_off = offsets(&col_w, h_space);
+
+        // --- Captions: outside of the borders, as wide as the table. ---
+        let border_box = b.dimensions.border_box();
+        let mut caption_h = (0.0, 0.0);
+        for c in &mut children {
+            let Some(side) = is_caption(c) else { continue };
+            let at = if side == CaptionSide::Bottom { &mut caption_h.1 } else { &mut caption_h.0 };
+            let cb = Rect { x: border_box.x, y: border_box.y + *at, width: border_box.width, height: 0.0 };
+            let cb = Dimensions { content: cb, ..Dimensions::default() };
+            let mut floats = FloatContext::default();
+            layout_block(c, cb, styled, doc, m, images, &mut floats, cache);
+            *at += c.dimensions.margin_box().height;
+        }
+        b.captions = caption_h;
+        let grid_y = content.y + caption_h.0;
+
+        // --- Rows (§4.4). ---
+        let (mut row_h, baselines) = self.rows(&cells, &rows, &col_w, h_space, v_space, height, &mut children);
+        let v_spacing = if rows.is_empty() { 0.0 } else { v_space * (rows.len() as f32 + 1.0) };
+        let natural = row_h.iter().sum::<f32>() + v_spacing;
+        let used_h = clamp_height(height.map_or(natural, |h| h.max(natural)), style, cb_height, pb_v).max(natural);
+        grow_rows(&mut row_h, &rows, used_h - natural);
+        let y_off = offsets(&row_h, v_space);
+
+        // --- Place the cells. ---
+        for c in &cells {
+            let cell_w = span_extent(&col_w, c.col_start, c.col_end, h_space);
+            let cell_h = span_extent(&row_h, c.row_start, c.row_end, v_space);
+            // E93-M2: a cell with a specified height, or in a row with one, gives its
+            // children its final (row-stretched) content height as a definite
+            // containing block height, as browsers do (CSS 2.1 §17.5.3 leaves it
+            // undefined); it is laid out at its slot's content size.
+            let sized = !matches!(c.style.height, Length::Auto)
+                || rows[c.row_start..c.row_end].iter().any(|r| !matches!(r.height, Length::Auto));
+            let Some(cell) = cell_mut(&mut children, c) else { continue };
+            let (w, h) = ((cell_w - h_edges(&c.style)).max(0.0), (cell_h - v_edges(&c.style)).max(0.0));
+            self.layout_cell(cell, w, sized.then_some(h));
+            let natural = cell_content_height(cell, styled);
+            let slack = h - natural;
+            let dy = match c.style.vertical_align {
+                VerticalAlign::Middle => slack / 2.0,
+                VerticalAlign::Bottom => slack,
+                VerticalAlign::Top => 0.0,
+                _ => baselines[c.row_start] - first_baseline(cell, &c.style, doc, styled, m),
+            };
+            cell.dimensions.content.height = h;
+            let cur = cell.dimensions.border_box();
+            translate_box(cell, content.x + x_off[c.col_start] - cur.x, grid_y + y_off[c.row_start] - cur.y);
+            for ch in cell.children.iter_mut().filter(|_| dy > 0.0) {
                 if is_cell_flow_child(ch, styled) {
                     translate_box(ch, 0.0, dy);
                 }
             }
         }
-    }
 
-    // Size the row boxes so their backgrounds/borders paint at the right extent.
-    let total_columns_width = if cols > 0 {
-        total_col_w + h_space * (cols.saturating_sub(1) as f32)
-    } else {
-        0.0
-    };
-    for (r, row) in rows.iter().enumerate() {
-        if let Some(rb) = row_mut(&mut children, &row.box_path) {
-            let h = row_h.get(r).copied().unwrap_or(0.0);
-            rb.dimensions.margin = EdgeSizes::default();
-            rb.dimensions.padding = EdgeSizes::default();
-            rb.dimensions.border = EdgeSizes::default();
-            rb.dimensions.content = Rect {
-                x: content_x + x_off.first().copied().unwrap_or(h_space),
-                y: grid_y + y_off[r], // E40-M3: below a top caption
-                width: total_columns_width,
-                height: h,
-            };
-        }
-    }
-
-    // E40-M3: a bottom caption is placed after the grid; its border-spacing/grid
-    // height define its y. (A top caption was already positioned at content_y.)
-    let rows_h = row_h.iter().sum::<f32>() + v_space * (n_rows as f32 + 1.0);
-    let grid_h = explicit_h.unwrap_or(rows_h);
-    if let Some(ci) = caption_idx {
-        if matches!(caption_side, CaptionSide::Bottom) {
-            let cap = &mut children[ci];
-            let cur = cap.dimensions.margin_box();
-            translate_box(cap, content_x - cur.x, (grid_y + grid_h) - cur.y);
-        }
-    }
-
-    b.children = children;
-
-    // The table box height includes the caption (above or below the grid).
-    grid_h + caption_h
-}
-
-/// Walk the table's children collecting rows. A `table-row-group` is descended
-/// into for its `table-row` children; a direct `table-row` is collected as its
-/// own row; direct `table-cell`s (no row) are gathered into one synthetic row
-/// (§2.3). Non-cell/row content is skipped.
-fn collect_rows(children: &[LayoutBox], styled: &StyledTree, doc: &Document) -> Vec<Row> {
-    let mut rows: Vec<Row> = Vec::new();
-    let mut pending_direct_cells: Vec<RawCell> = Vec::new();
-
-    for (gi, child) in children.iter().enumerate() {
-        let cstyle = style_of(styled, child);
-        if !is_normal_flow(&cstyle) {
-            continue;
-        }
-        match cstyle.display {
-            Display::TableRowGroup => {
-                let mut group_rows = collect_group_rows(child, Some(gi), styled, doc);
-                if group_rows.is_empty() {
-                    // Row-group with direct cells and no rows → one synthetic row.
-                    let cells = collect_row_cells(
-                        child,
-                        CellPath {
-                            group: Some(gi),
-                            row: None,
-                            cell: 0,
-                        },
-                        styled,
-                        doc,
-                    );
-                    if !cells.is_empty() {
-                        rows.push(Row {
-                            box_path: RowPath {
-                                group: Some(gi),
-                                row: None,
-                            },
-                            cells,
-                        });
-                    }
-                } else {
-                    rows.append(&mut group_rows);
+        // --- The rows and row groups, for their backgrounds. ---
+        let row_rect = |from: usize, to: usize| Rect {
+            x: content.x + if cols > 0 { h_space } else { 0.0 },
+            y: grid_y + y_off[from],
+            width: (content.width - 2.0 * if cols > 0 { h_space } else { 0.0 }).max(0.0),
+            height: span_extent(&row_h, from, to, v_space),
+        };
+        for (r, row) in rows.iter().enumerate() {
+            if let Some(g) = row.path.group {
+                let to = r + rows[r..].iter().take_while(|o| o.path.group == Some(g)).count();
+                if r == 0 || rows[r - 1].path.group != Some(g) {
+                    children[g].dimensions = Dimensions { content: row_rect(r, to), ..Dimensions::default() };
                 }
             }
-            Display::TableRow => {
-                let cells = collect_row_cells(
-                    child,
-                    CellPath {
-                        group: None,
-                        row: Some(gi),
-                        cell: 0,
-                    },
-                    styled,
-                    doc,
-                );
-                rows.push(Row {
-                    box_path: RowPath {
-                        group: None,
-                        row: Some(gi),
-                    },
-                    cells,
-                });
+            if let Some(rb) = row_mut(&mut children, row.path) {
+                rb.dimensions = Dimensions { content: row_rect(r, r + 1), ..Dimensions::default() };
             }
-            Display::TableCell => {
-                let path = CellPath {
-                    group: None,
-                    row: None,
-                    cell: gi,
-                };
-                pending_direct_cells.push(make_raw_cell(child, path, &cstyle, doc));
+        }
+        if let Some(lines) = &mut b.border_lines {
+            place_lines(lines, &x_off, &y_off, &col_w, &row_h);
+        }
+        for c in &mut children {
+            if is_caption(c) == Some(CaptionSide::Bottom) {
+                translate_box(c, 0.0, caption_h.0 + used_h + pb_v);
+            }
+        }
+        b.children = children;
+        caption_h.0 + used_h + caption_h.1
+    }
+
+    /// Lay out `cell` at a content width `w` and a height `h` for what is in it.
+    fn layout_cell(&self, cell: &mut LayoutBox, w: f32, h: Option<f32>) {
+        let Cx { styled, doc, m, images, cache } = *self;
+        let mut floats = FloatContext::default();
+        let cb = Dimensions::default();
+        layout_block_sized(cell, cb, None, Some(w), h, styled, doc, m, images, &mut floats, cache);
+        // Cells ignore margins.
+        cell.dimensions.margin = EdgeSizes::default();
+    }
+
+    /// What each column's cells and `<col>` ask for. In a `fixed` layout (§3.4)
+    /// only the first row counts, and no content.
+    fn columns(
+        &self,
+        cells: &[Cell],
+        cols: usize,
+        h_space: f32,
+        fixed: bool,
+        table: NodeId,
+        children: &mut [LayoutBox],
+    ) -> Vec<Column> {
+        let mut columns = vec![Column::default(); cols];
+        for (column, width) in columns.iter_mut().zip(col_widths(table, self.styled, self.doc)) {
+            match width {
+                Length::Px(w) => (column.max, column.fixed) = (w, true),
+                Length::Percent(p) => column.percent = Some(p),
+                _ => {}
+            }
+        }
+        if fixed {
+            for c in cells.iter().filter(|c| c.row_start == 0) {
+                let (asks, n) = (cell_width(&c.style), (c.col_end - c.col_start) as f32);
+                for column in &mut columns[c.col_start..c.col_end] {
+                    if column.fixed || column.percent.is_some() {
+                        continue;
+                    }
+                    column.percent = asks.percent.map(|p| p / n);
+                    if asks.percent.is_some() && c.style.box_sizing == BoxSizing::ContentBox {
+                        column.max = h_edges(&c.style) / n; // as browsers do
+                    }
+                    if asks.fixed {
+                        column.max = ((asks.max - h_space * (n - 1.0)) / n).max(0.0);
+                        column.fixed = true;
+                    }
+                }
+            }
+            return columns;
+        }
+        // Narrower spans settle before wider ones.
+        let mut by_span: Vec<&Cell> = cells.iter().collect();
+        by_span.sort_by_key(|c| c.col_end - c.col_start);
+        for c in by_span {
+            let Some(cell) = cell_mut(children, c) else { continue };
+            let own = content_widths(cell, self.styled, self.doc, self.m, self.images, self.cache);
+            let asks = cell_width(&c.style);
+            let (s, edges) = (&c.style, h_edges(&c.style));
+            let px = |l: &Length| match l {
+                Length::Px(v) => Some(content_from_specified(*v, s.box_sizing, edges) + edges),
+                _ => None,
+            };
+            let mut min = (own.min + edges).max(px(&s.min_width).unwrap_or(0.0));
+            let mut max = if asks.fixed { asks.max } else { own.max + edges };
+            if let Some(most) = px(&s.max_width) {
+                (min, max) = (min.min(most), max.min(most));
+            }
+            let asks = Column { min, max: max.max(min), ..asks };
+            let span = &mut columns[c.col_start..c.col_end];
+            if let [column] = span {
+                column.min = column.min.max(asks.min);
+                column.max = column.max.max(asks.max);
+                column.fixed |= asks.fixed;
+                column.percent = [column.percent, asks.percent].into_iter().flatten().reduce(f32::max);
+                continue;
+            }
+            let inner = h_space * (span.len() - 1) as f32;
+            let (mins, maxes) = (distribute(span, asks.min - inner), distribute(span, asks.max - inner));
+            if let Some(p) = asks.percent {
+                // What the columns do not ask for goes to those without one.
+                let rest = p - span.iter().filter_map(|c| c.percent).sum::<f32>();
+                let open = |c: &Column| c.percent.is_none();
+                let (n, sum) = (
+                    span.iter().filter(|c| open(c)).count() as f32,
+                    span.iter().filter(|c| open(c)).map(|c| c.max).sum::<f32>(),
+                );
+                for c in span.iter_mut().filter(|c| open(c) && rest > 0.0) {
+                    c.percent = Some(if sum > 0.0 { rest * c.max / sum } else { rest / n });
+                }
+            }
+            for (column, (min, max)) in span.iter_mut().zip(mins.into_iter().zip(maxes)) {
+                column.min = column.min.max(min);
+                column.max = column.max.max(max).max(column.min);
+            }
+        }
+        // Percentages over 100 in all do not count.
+        let mut left = 100.0;
+        for c in &mut columns {
+            c.max = c.max.max(c.min);
+            c.percent = c.percent.map(|p| p.min(left));
+            left -= c.percent.unwrap_or(0.0);
+        }
+        columns
+    }
+
+    /// The rows' heights from their cells and their own `height`, and the
+    /// baselines from their tops. `table_h`: the definite height of the table.
+    #[allow(clippy::too_many_arguments)]
+    fn rows(
+        &self,
+        cells: &[Cell],
+        rows: &[Row],
+        col_w: &[f32],
+        h_space: f32,
+        v_space: f32,
+        table_h: Option<f32>,
+        children: &mut [LayoutBox],
+    ) -> (Vec<f32>, Vec<f32>) {
+        // E93-M2: a percentage resolves against a definite table height, else
+        // (like `auto`) sets no floor.
+        let floor = |l: &Length| match l {
+            Length::Px(v) => Some(*v),
+            l => table_h.and_then(|h| resolve(l, h)),
+        };
+        let mut row_h: Vec<f32> = rows.iter().map(|r| floor(&r.height).unwrap_or(0.0)).collect();
+        let (mut ascent, mut descent) = (vec![0.0_f32; rows.len()], vec![0.0_f32; rows.len()]);
+        let mut spanning = Vec::new();
+        for c in cells {
+            let Some(cell) = cell_mut(children, c) else { continue };
+            let w = span_extent(col_w, c.col_start, c.col_end, h_space);
+            let (w, edges) = ((w - h_edges(&c.style)).max(0.0), v_edges(&c.style));
+            let own = floor(&c.style.height)
+                .map_or(0.0, |h| content_from_specified(h, c.style.box_sizing, edges));
+            let h = self.cell_height(cell, w, false).max(own) + edges;
+            let r = c.row_start;
+            let by_baseline =
+                !matches!(c.style.vertical_align, VerticalAlign::Top | VerticalAlign::Middle | VerticalAlign::Bottom);
+            if by_baseline {
+                let above = self.cell_height(cell, w, true);
+                ascent[r] = ascent[r].max(above);
+                if c.row_end == r + 1 {
+                    descent[r] = descent[r].max(h - above);
+                }
+            }
+            if c.row_end == r + 1 {
+                row_h[r] = row_h[r].max(h);
+            } else {
+                spanning.push((c, h));
+            }
+        }
+        for r in 0..rows.len() {
+            row_h[r] = row_h[r].max(ascent[r] + descent[r]);
+        }
+        spanning.sort_by_key(|(c, _)| c.row_end - c.row_start);
+        for (c, h) in spanning {
+            let span = c.row_start..c.row_end;
+            let extra = h - span_extent(&row_h, c.row_start, c.row_end, v_space);
+            grow_rows(&mut row_h[span.clone()], &rows[span], extra);
+        }
+        (row_h, ascent)
+    }
+
+    /// The height of a cell's content at the content width `w`, or its first
+    /// baseline from the top of its border box.
+    fn cell_height(&self, cell: &LayoutBox, w: f32, baseline: bool) -> f32 {
+        let kind = if baseline { MeasureKind::TableCellBaseline } else { MeasureKind::TableCellHeight };
+        self.cache.measure(MeasureKey::of(cell, kind, w), || {
+            let mut probe = LayoutBox { auto_height: true, ..cell.fresh() };
+            self.layout_cell(&mut probe, w, None);
+            if baseline {
+                let style = style_of(self.styled, cell);
+                first_baseline(&probe, &style, self.doc, self.styled, self.m)
+            } else {
+                probe.dimensions.content.height
+            }
+        })
+    }
+}
+
+/// E40-M3: the side of a caption box, `None` for any other child of a table.
+// shortcut: a `<caption>` element only, not `display: table-caption`.
+fn caption_side(b: &LayoutBox, styled: &StyledTree, doc: &Document) -> Option<CaptionSide> {
+    let BoxStyleRef::Node(id) = b.style else { return None };
+    if doc.tag_name(id) != Some("caption") {
+        return None;
+    }
+    let s = style_of(styled, b);
+    is_normal_flow(&s).then_some(s.caption_side)
+}
+
+/// Horizontal border and padding of a cell (a percentage padding counts as 0).
+fn h_edges(s: &ComputedStyle) -> f32 {
+    let px = |l: &Length| resolve_or_zero(l, 0.0);
+    px(&s.padding_left) + px(&s.padding_right) + s.border_left_width + s.border_right_width
+}
+
+fn v_edges(s: &ComputedStyle) -> f32 {
+    let px = |l: &Length| resolve_or_zero(l, 0.0);
+    px(&s.padding_top) + px(&s.padding_bottom) + s.border_top_width + s.border_bottom_width
+}
+
+/// What a cell's `width` asks for.
+fn cell_width(s: &ComputedStyle) -> Column {
+    let edges = h_edges(s);
+    match s.width {
+        Length::Px(v) => Column {
+            max: content_from_specified(v, s.box_sizing, edges) + edges,
+            fixed: true,
+            ..Column::default()
+        },
+        Length::Percent(p) if p > 0.0 => Column { percent: Some(p), ..Column::default() },
+        _ => Column::default(),
+    }
+}
+
+/// The rows of a table in the order they are laid out: the first `<thead>`
+/// before the others, the first `<tfoot>` after them.
+// shortcut: `display: table-header-group` / `table-footer-group` on other
+// elements stay where they are.
+fn collect_rows(children: &[LayoutBox], styled: &StyledTree, doc: &Document) -> Vec<Row> {
+    let display = |b: &LayoutBox| {
+        let s = style_of(styled, b);
+        is_normal_flow(&s).then_some(s.display)
+    };
+    let first = |tag: &str| {
+        children.iter().position(|c| {
+            matches!(c.style, BoxStyleRef::Node(n) if doc.tag_name(n) == Some(tag))
+                && display(c) == Some(Display::TableRowGroup)
+        })
+    };
+    let (head, foot) = (first("thead"), first("tfoot"));
+    let between = (0..children.len()).filter(|i| Some(*i) != head && Some(*i) != foot);
+    let mut rows = Vec::new();
+    for i in head.into_iter().chain(between).chain(foot) {
+        match display(&children[i]) {
+            Some(Display::TableRow) => rows.push(row_of(&children[i], RowPath { group: None, row: i }, styled, doc)),
+            Some(Display::TableRowGroup) => {
+                for (row, rb) in children[i].children.iter().enumerate() {
+                    if display(rb) == Some(Display::TableRow) {
+                        rows.push(row_of(rb, RowPath { group: Some(i), row }, styled, doc));
+                    }
+                }
             }
             _ => {}
         }
     }
-
-    if !pending_direct_cells.is_empty() {
-        rows.push(Row {
-            box_path: RowPath {
-                group: None,
-                row: None,
-            },
-            cells: pending_direct_cells,
-        });
-    }
     rows
 }
 
-/// Collect the `table-row` rows inside a row-group box.
-fn collect_group_rows(
-    group: &LayoutBox,
-    gi: Option<usize>,
-    styled: &StyledTree,
-    doc: &Document,
-) -> Vec<Row> {
-    let mut rows = Vec::new();
-    for (ri, rchild) in group.children.iter().enumerate() {
-        let rstyle = style_of(styled, rchild);
-        if rstyle.display == Display::TableRow && is_normal_flow(&rstyle) {
-            let cells = collect_row_cells(
-                rchild,
-                CellPath {
-                    group: gi,
-                    row: Some(ri),
-                    cell: 0,
-                },
-                styled,
-                doc,
-            );
-            rows.push(Row {
-                box_path: RowPath {
-                    group: gi,
-                    row: Some(ri),
-                },
-                cells,
-            });
+fn row_of(row: &LayoutBox, path: RowPath, styled: &StyledTree, doc: &Document) -> Row {
+    let mut cells = Vec::new();
+    for (i, cell) in row.children.iter().enumerate() {
+        let mut s = style_of(styled, cell);
+        if s.display != Display::TableCell || !is_normal_flow(&s) {
+            continue;
         }
-    }
-    rows
-}
-
-/// Collect the `table-cell` cells directly inside a row (or row-group treated as
-/// a synthetic row). `proto` carries the group/row part of the path; the cell
-/// index is filled per cell.
-fn collect_row_cells(
-    container: &LayoutBox,
-    proto: CellPath,
-    styled: &StyledTree,
-    doc: &Document,
-) -> Vec<RawCell> {
-    let mut out = Vec::new();
-    for (ci, cell) in container.children.iter().enumerate() {
-        let cstyle = style_of(styled, cell);
-        if cstyle.display == Display::TableCell && is_normal_flow(&cstyle) {
-            let path = CellPath {
-                group: proto.group,
-                row: proto.row,
-                cell: ci,
-            };
-            out.push(make_raw_cell(cell, path, &cstyle, doc));
+        if let Some(e) = cell.borders {
+            set_borders(s.to_mut(), e);
         }
+        let span = |name, or| match cell.style {
+            BoxStyleRef::Node(n) => doc.get_attribute(n, name).and_then(|s| s.trim().parse().ok()).unwrap_or(or),
+            _ => or,
+        };
+        // `rowspan=0` is all the rows left in the group.
+        let rowspan = match span("rowspan", 1_usize) {
+            0 => usize::MAX / 2,
+            n => n,
+        };
+        cells.push((i, s.into_owned(), span("colspan", 1_usize).clamp(1, 1000), rowspan));
     }
-    out
-}
-
-/// Build a `RawCell` reading `colspan`/`rowspan` from the cell element.
-fn make_raw_cell(
-    cell: &LayoutBox,
-    path: CellPath,
-    style: &ComputedStyle,
-    doc: &Document,
-) -> RawCell {
-    let node = cell.style.node();
-    let colspan = span_attr(doc, node, "colspan");
-    let rowspan = span_attr(doc, node, "rowspan");
-    RawCell {
-        path,
-        style: style.clone(),
-        colspan,
-        rowspan,
-        node, // E40-M2
-    }
-}
-
-/// Parse a `colspan`/`rowspan` attribute (default 1, clamp to `1..=1000`).
-fn span_attr(doc: &Document, node: starfish_style::NodeId, name: &str) -> usize {
-    doc.get_attribute(node, name)
-        .and_then(|s| s.trim().parse::<usize>().ok())
-        .unwrap_or(1)
-        .clamp(1, 1000)
+    let height = style_of(styled, row).height.clone();
+    let has = |h: &Length| !matches!(h, Length::Auto);
+    let sized = has(&height) || cells.iter().any(|(_, s, _, rows)| *rows == 1 && has(&s.height));
+    Row { path, height, sized, cells }
 }
 
 /// Place cells into an occupancy grid, row by row left-to-right, honouring
-/// colspan/rowspan (§3.2). Returns (placed cells, column count, row count).
-fn place_cells(rows: &[Row]) -> (Vec<Cell>, usize, usize) {
-    let n_rows = rows.len();
-    let mut occupied: Vec<Vec<bool>> = Vec::new();
-    let ensure = |occ: &mut Vec<Vec<bool>>, r: usize, want_cols: usize| {
-        while occ.len() <= r {
-            occ.push(Vec::new());
-        }
-        if occ[r].len() < want_cols {
-            occ[r].resize(want_cols, false);
-        }
-    };
-    let is_occ = |occ: &[Vec<bool>], r: usize, c: usize| -> bool {
-        occ.get(r)
-            .and_then(|row| row.get(c).copied())
-            .unwrap_or(false)
-    };
-
+/// colspan/rowspan (§3.2); a cell does not leave its row group. Returns the
+/// cells and the number of columns.
+fn place_cells(rows: &[Row]) -> (Vec<Cell>, usize) {
+    // For each column, the row up to which a cell from above reaches.
+    let mut taken: Vec<usize> = Vec::new();
     let mut placed: Vec<Cell> = Vec::new();
     for (r, row) in rows.iter().enumerate() {
-        let mut c = 0usize;
-        for raw in &row.cells {
-            // Skip slots already occupied by a rowspan from an earlier row.
-            while is_occ(&occupied, r, c) {
-                c += 1;
+        let group_end = r + rows[r..].iter().take_while(|o| o.path.group == row.path.group).count();
+        let mut col = 0;
+        for (index, style, colspan, rowspan) in &row.cells {
+            while taken.get(col).is_some_and(|&to| to > r) {
+                col += 1;
             }
-            let col_start = c;
-            let col_end = c + raw.colspan;
-            let row_start = r;
-            // Clamp the bottom of a rowspan to the table's actual row count: a
-            // cell may declare more rows than exist (e.g. rowspan in the last
-            // row). The occupancy grid below may grow past n_rows, but `row_h`
-            // (sized to n_rows) is sliced with this `row_end`, so it must not
-            // exceed the real row count.
-            let row_end = (r + raw.rowspan).min(n_rows);
-            for rr in row_start..row_end {
-                ensure(&mut occupied, rr, col_end);
-                for slot in occupied[rr].iter_mut().take(col_end).skip(col_start) {
-                    *slot = true;
-                }
-            }
+            let (col_end, row_end) = (col + colspan, (r + rowspan).min(group_end));
+            taken.resize(taken.len().max(col_end), 0);
+            // An overlapped cell from above keeps reaching as far as it did.
+            taken[col..col_end].iter_mut().for_each(|t| *t = (*t).max(row_end));
             placed.push(Cell {
-                path: raw.path,
-                col_start,
+                row: row.path,
+                index: *index,
+                col_start: col,
                 col_end,
-                row_start,
+                row_start: r,
                 row_end,
-                style: raw.style.clone(),
-                node: raw.node, // E40-M2
+                style: style.clone(),
             });
-            c = col_end;
+            col = col_end;
         }
     }
-
-    let cols = placed.iter().map(|p| p.col_end).max().unwrap_or(0);
-    (placed, cols, n_rows)
+    (placed, taken.len())
 }
 
-/// Column x-offsets (content-relative): `x_off[j]` = left edge of column j.
-fn col_offsets(col_w: &[f32], h_space: f32) -> Vec<f32> {
-    let mut offs = Vec::with_capacity(col_w.len());
-    let mut x = h_space;
-    for w in col_w {
-        offs.push(x);
-        x += w + h_space;
-    }
-    offs
-}
-
-/// Row y-offsets (content-relative).
-fn row_offsets(row_h: &[f32], v_space: f32) -> Vec<f32> {
-    let mut offs = Vec::with_capacity(row_h.len());
-    let mut y = v_space;
-    for h in row_h {
-        offs.push(y);
-        y += h + v_space;
-    }
-    offs
+/// Start of each track after the spacing before it.
+fn offsets(sizes: &[f32], space: f32) -> Vec<f32> {
+    let mut at = space;
+    let start = |size: &f32| {
+        let start = at;
+        at += size + space;
+        start
+    };
+    sizes.iter().map(start).collect()
 }
 
 /// Sum of track sizes [start..end) + interior spacing (not the outer edges).
 fn span_extent(sizes: &[f32], start: usize, end: usize, space: f32) -> f32 {
-    let mut e = 0.0;
-    for s in sizes.iter().take(end).skip(start) {
-        e += *s;
-    }
-    if end > start + 1 {
-        e += space * (end - start - 1) as f32;
-    }
-    e
+    sizes[start..end].iter().sum::<f32>() + space * (end - start).saturating_sub(1) as f32
 }
 
-/// Size columns using per-column min/max content widths (E89-M4, CSS 2.1
-/// §17.5.2.2). Single-column cells establish per-column min/max bounds,
-/// spanning cells widen the columns they cover, and the table width is
-/// distributed so every column gets at least its min and grows toward its max.
-#[allow(clippy::too_many_arguments)]
-fn size_columns(
-    cells: &[Cell],
-    cols: usize,
-    table_content_w: f32,
-    h_space: f32,
-    definite_width: bool,
-    col_widths: &[Option<f32>],
-    children: &mut [LayoutBox],
-    styled: &StyledTree,
-    doc: &Document,
-    m: &dyn TextMeasurer,
-    images: &dyn ImageSource,
-    cache: &LayoutCache,
-) -> Vec<f32> {
-    if cols == 0 {
-        return Vec::new();
-    }
-    let avail = (table_content_w - h_space * (cols as f32 + 1.0)).max(0.0);
-
-    // Per-column min/max border-box widths from single-column cells.
-    let mut col_min = vec![0.0f32; cols];
-    let mut col_max = vec![0.0f32; cols];
-    for c in cells {
-        if c.col_end == c.col_start + 1 {
-            let cw = measure_cell_widths(c, children, avail, styled, doc, m, images, cache);
-            col_min[c.col_start] = col_min[c.col_start].max(cw.min);
-            col_max[c.col_start] = col_max[c.col_start].max(cw.max);
-        }
-    }
-
-    // E40-M3: a `<col width>` is a per-column preferred width in auto layout —
-    // the column prefers at least its declared width (content may still widen it).
-    for (j, w) in col_widths.iter().enumerate().take(cols) {
-        if let Some(w) = w {
-            col_max[j] = col_max[j].max(*w);
-        }
-    }
-
-    // Spanning cells widen the columns they cover (shorter spans first so
-    // narrower spans settle before wider ones).
-    let mut spanning: Vec<&Cell> = cells
+/// The width the columns would take with all the room there is (§4.1).
+fn preferred(columns: &[Column]) -> f32 {
+    let sum = columns.iter().map(|c| c.max).sum::<f32>();
+    let percents: f32 = columns.iter().filter_map(|c| c.percent).sum();
+    let others: f32 = columns.iter().filter(|c| c.percent.is_none()).map(|c| c.max).sum();
+    // So wide that each percentage is as much as its column wants.
+    let by_percent = columns
         .iter()
-        .filter(|c| c.col_end > c.col_start + 1)
-        .collect();
-    spanning.sort_by_key(|c| c.col_end - c.col_start);
-    for c in spanning {
-        let span = c.col_end - c.col_start;
-        let interior = h_space * (span - 1) as f32;
-        let cw = measure_cell_widths(c, children, avail, styled, doc, m, images, cache);
-
-        let cur_min: f32 = col_min[c.col_start..c.col_end].iter().sum::<f32>() + interior;
-        if cw.min > cur_min {
-            let extra = (cw.min - cur_min) / span as f32;
-            for j in c.col_start..c.col_end {
-                col_min[j] += extra;
-                col_max[j] = col_max[j].max(col_min[j]);
-            }
-        }
-
-        let cur_max: f32 = col_max[c.col_start..c.col_end].iter().sum::<f32>() + interior;
-        if cw.max > cur_max {
-            let extra = (cw.max - cur_max) / span as f32;
-            for j in c.col_start..c.col_end {
-                col_max[j] += extra;
-            }
-        }
-    }
-
-    let sum_min: f32 = col_min.iter().sum();
-    let sum_max: f32 = col_max.iter().sum();
-
-    if sum_min >= avail {
-        // Table cannot shrink below the sum of column minimums.
-        col_min
-    } else if sum_max <= avail {
-        if definite_width {
-            // Specified width exceeds sum_max: distribute the extra space.
-            if sum_max <= 0.0 {
-                vec![avail / cols as f32; cols]
-            } else {
-                let scale = avail / sum_max;
-                col_max.iter().map(|w| (w * scale).max(0.0)).collect()
-            }
-        } else {
-            // Auto table shrinks to fit its max-content column widths.
-            col_max
-        }
-    } else {
-        // sum_min < avail < sum_max: every column gets its min, and the
-        // remainder is distributed proportionally toward each column's max.
-        let rem = avail - sum_min;
-        let diff = sum_max - sum_min;
-        col_min
-            .iter()
-            .zip(col_max.iter())
-            .map(|(&mn, &mx)| mn + rem * ((mx - mn) / diff))
-            .collect()
+        .filter_map(|c| c.percent.filter(|p| *p > 0.0).map(|p| c.max * 100.0 / p))
+        .fold(sum, f32::max);
+    match others > 0.0 && percents > 0.0 {
+        true if percents >= 100.0 => f32::INFINITY,
+        true => by_percent.max(others * 100.0 / (100.0 - percents)),
+        false => by_percent,
     }
 }
 
-// E40-M2: size columns for `table-layout: fixed`. Column widths come from the
-// FIRST ROW's cells — each definite explicit width (CSS `width:Npx` or the HTML
-// `width` attribute) pins its column; columns with no definite width are Auto.
-// The table's content width (minus border-spacing) is the budget: definite
-// columns keep their width, the remainder splits equally among the auto columns.
-// Cell CONTENT never widens a column. Colspan: a spanning cell's explicit width
-// is split equally across its columns; it does not widen them beyond that.
-fn size_columns_fixed(
-    cells: &[Cell],
-    cols: usize,
-    table_content_w: f32,
-    h_space: f32,
-    col_widths: &[Option<f32>],
-    doc: &Document,
-) -> Vec<f32> {
-    if cols == 0 {
-        return Vec::new();
+/// Share `width` out to the columns (§4.3): between the two of these widths it
+/// is between — each column's minimum; percentages; fixed widths; all they
+/// want — and what is over that to the columns that can grow best.
+fn distribute(columns: &[Column], width: f32) -> Vec<f32> {
+    let percent = |c: &Column| c.percent.map(|p| (p / 100.0 * width).max(c.min));
+    let guesses: [&dyn Fn(&Column) -> f32; 4] = [
+        &|c| c.min,
+        &|c| percent(c).unwrap_or(c.min),
+        &|c| percent(c).unwrap_or(if c.fixed { c.max } else { c.min }),
+        &|c| percent(c).unwrap_or(c.max),
+    ];
+    let mut sizes: Vec<f32> = columns.iter().map(guesses[0]).collect();
+    let mut sum: f32 = sizes.iter().sum();
+    if width <= sum {
+        return sizes;
     }
-    let avail = (table_content_w - h_space * (cols as f32 + 1.0)).max(0.0);
-
-    // E40-M3: `<col width>` pins its column first (it precedes cell widths in the
-    // CSS fixed-layout column-source order). Cells then fill columns left unset.
-    let mut definite: Vec<Option<f32>> = vec![None; cols];
-    for (j, w) in col_widths.iter().enumerate().take(cols) {
-        if let Some(w) = w {
-            definite[j] = Some(*w);
+    for guess in &guesses[1..] {
+        let next: Vec<f32> = columns.iter().map(guess).collect();
+        let next_sum: f32 = next.iter().sum();
+        if width <= next_sum {
+            let part = (width - sum) / (next_sum - sum).max(f32::EPSILON);
+            return sizes.iter().zip(next).map(|(a, b)| a + (b - a) * part).collect();
+        }
+        (sizes, sum) = (next, next_sum);
+    }
+    let weights: [&dyn Fn(&Column) -> f32; 4] = [
+        &|c| if c.percent.is_none() && !c.fixed { c.max } else { 0.0 },
+        &|c| if c.percent.is_none() { c.max } else { 0.0 },
+        &|c| c.percent.unwrap_or(0.0),
+        &|_| 1.0,
+    ];
+    for weight in weights {
+        let all: f32 = columns.iter().map(weight).sum();
+        if all > 0.0 {
+            let grown = sizes.iter().zip(columns).map(|(s, c)| s + (width - sum) * weight(c) / all);
+            return grown.collect();
         }
     }
-    // Definite per-column widths sourced from the first row only.
-    for c in cells.iter().filter(|c| c.row_start == 0) {
-        let Some(w) = cell_explicit_width(c, doc) else {
+    sizes
+}
+
+/// The columns of a fixed layout (CSS 2.1 §17.5.2.1): those without a width
+/// share what the others leave of `width`.
+fn fixed_widths(columns: &mut [Column], width: f32) -> Vec<f32> {
+    let open = columns.iter().filter(|c| !c.fixed && c.percent.is_none()).count();
+    if open == 0 {
+        return distribute(columns, width);
+    }
+    let size = |c: &Column| c.percent.map_or(0.0, |p| p / 100.0 * width) + c.max;
+    let used: f32 = columns.iter().map(size).sum();
+    let share = (width - used).max(0.0) / open as f32;
+    columns.iter().map(|c| if c.fixed || c.percent.is_some() { size(c) } else { share }).collect()
+}
+
+/// Give the rows `extra` height (CSS 2.1 §17.5.3): those without a height of
+/// their own (all if none) in proportion to what they have, or equally when
+/// they are all empty.
+fn grow_rows(row_h: &mut [f32], rows: &[Row], extra: f32) {
+    if extra <= 0.0 || rows.is_empty() {
+        return;
+    }
+    let any_auto = rows.iter().any(|r| !r.sized);
+    let grows = |r: usize| !any_auto || !rows[r].sized;
+    let of = |r: usize, h: f32| if grows(r) { h } else { 0.0 };
+    let sum: f32 = row_h.iter().enumerate().map(|(r, h)| of(r, *h)).sum();
+    let count = (0..rows.len()).filter(|r| grows(*r)).count() as f32;
+    for (_, h) in row_h.iter_mut().enumerate().filter(|(r, _)| grows(*r)) {
+        *h += if sum > 0.0 { extra * *h / sum } else { extra / count };
+    }
+}
+
+/// E40-M3: the widths of the table's `<col>`s in document order, a `span`
+/// repeated; one in a `<colgroup>` falls back to the group's.
+fn col_widths(table: NodeId, styled: &StyledTree, doc: &Document) -> Vec<Length> {
+    let width = |n: NodeId| styled.get(n).map_or(Length::Auto, |s| s.width.clone());
+    let span = |n: NodeId| {
+        let span = doc.get_attribute(n, "span").and_then(|s| s.trim().parse().ok());
+        span.unwrap_or(1_usize).clamp(1, 1000)
+    };
+    let is_col = |n: &NodeId| doc.tag_name(*n) == Some("col");
+    let mut out = Vec::new();
+    for child in doc.children(table) {
+        let cols: Vec<NodeId> = match doc.tag_name(child) {
+            Some("col") => vec![child],
+            Some("colgroup") => doc.children(child).into_iter().filter(is_col).collect(),
+            _ => continue,
+        };
+        let group = width(child);
+        if cols.is_empty() {
+            out.extend(std::iter::repeat_n(group, span(child)));
             continue;
-        };
-        let span = c.col_end - c.col_start;
-        // Split a spanning cell's width across its columns; don't override a
-        // column already pinned by a narrower single-column cell.
-        let per = w / span as f32;
-        for slot in definite.iter_mut().take(c.col_end).skip(c.col_start) {
-            if slot.is_none() {
-                *slot = Some(per);
-            }
         }
-    }
-
-    let sum_definite: f32 = definite.iter().flatten().sum();
-    let n_auto = definite.iter().filter(|d| d.is_none()).count();
-    // Remainder splits equally among auto columns. If definite widths exceed the
-    // budget the auto share clamps to 0 (definite columns keep their width and
-    // the table may overflow — MVP: don't shrink below specified).
-    let auto_w = if n_auto > 0 {
-        ((avail - sum_definite) / n_auto as f32).max(0.0)
-    } else {
-        0.0
-    };
-    definite.iter().map(|d| d.unwrap_or(auto_w)).collect()
-}
-
-// E40-M2: a fixed-table cell's definite border-box width, or None if indefinite.
-// Reads the CSS `width` (px, box-sizing aware) first, then the HTML `width`
-// attribute (`<td width="200">` / `"200px"`) as a presentational fallback.
-fn cell_explicit_width(c: &Cell, doc: &Document) -> Option<f32> {
-    let bp = c.style.border_left_width + c.style.border_right_width;
-    let css = match c.style.width {
-        Length::Px(v) => Some(v.max(0.0)),
-        _ => None,
-    };
-    if let Some(w) = css {
-        return Some(match c.style.box_sizing {
-            BoxSizing::ContentBox => w + bp,
-            BoxSizing::BorderBox => w,
-        });
-    }
-    // HTML `width` attribute → content-box px (border/padding added like CSS).
-    let raw = doc.get_attribute(c.node, "width")?.trim();
-    let raw = raw.strip_suffix("px").unwrap_or(raw);
-    raw.parse::<f32>().ok().map(|v| v.max(0.0) + bp)
-}
-
-// E40-M3: collect per-column explicit widths from the table's `<col>` /
-// `<colgroup>` DOM children, in document order, expanding `span`. A `<colgroup>`
-// with `<col>` children contributes those cols; one with a `width` and no `<col>`
-// children applies its width to `span` columns. A bare `<col>` covers `span`
-// columns. Returns `widths[j]` = the explicit border-box width for column `j`, or
-// `None`. Columns beyond `cols` are ignored. `node` is the table element.
-fn collect_col_widths(node: starfish_style::NodeId, cols: usize, doc: &Document) -> Vec<Option<f32>> {
-    let mut widths: Vec<Option<f32>> = vec![None; cols];
-    if cols == 0 {
-        return widths;
-    }
-    // Flatten the `<col>`/`<colgroup>` tree to a list of (span, width) entries in
-    // document order, then assign them across the columns left to right.
-    let mut entries: Vec<(usize, Option<f32>)> = Vec::new();
-    for child in doc.children(node) {
-        match doc.tag_name(child) {
-            Some("col") => entries.push((attr_span(doc, child), col_attr_width(doc, child))),
-            Some("colgroup") => {
-                let group_w = col_attr_width(doc, child);
-                let inner_cols: Vec<starfish_style::NodeId> = doc
-                    .children(child)
-                    .into_iter()
-                    .filter(|&c| doc.tag_name(c) == Some("col"))
-                    .collect();
-                if inner_cols.is_empty() {
-                    // No <col> children: the group's own width/span apply.
-                    entries.push((attr_span(doc, child), group_w));
-                } else {
-                    for inner in inner_cols {
-                        // A <col> inside a group falls back to the group's width.
-                        entries.push((attr_span(doc, inner), col_attr_width(doc, inner).or(group_w)));
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-    let mut col = 0usize;
-    for (span, w) in entries {
-        for _ in 0..span {
-            if col >= cols {
-                break;
-            }
-            if let (Some(w), None) = (w, widths[col]) {
-                widths[col] = Some(w);
-            }
-            col += 1;
-        }
-    }
-    widths
-}
-
-/// E40-M3: a `<col>`/`<colgroup>` `span` attribute (default 1, clamp 1..=1000).
-fn attr_span(doc: &Document, node: starfish_style::NodeId) -> usize {
-    doc.get_attribute(node, "span")
-        .and_then(|s| s.trim().parse::<usize>().ok())
-        .unwrap_or(1)
-        .clamp(1, 1000)
-}
-
-/// E40-M3: a `<col>`/`<colgroup>` explicit border-box width, from the CSS `width`
-/// (px) or the HTML `width` attribute (`"120"`/`"120px"`). `None` if indefinite.
-fn col_attr_width(doc: &Document, node: starfish_style::NodeId) -> Option<f32> {
-    let raw = doc.get_attribute(node, "width")?.trim();
-    let raw = raw.strip_suffix("px").unwrap_or(raw);
-    raw.parse::<f32>().ok().map(|v| v.max(0.0))
-}
-
-/// E89-M4: measure a cell's min- and max-content border-box widths via
-/// `crate::intrinsic::content_widths`, adding horizontal border+padding and
-/// applying any explicit CSS `width: Npx` to the preferred (max) width.
-#[allow(clippy::too_many_arguments)]
-fn measure_cell_widths(
-    c: &Cell,
-    children: &mut [LayoutBox],
-    avail: f32,
-    styled: &StyledTree,
-    doc: &Document,
-    m: &dyn TextMeasurer,
-    images: &dyn ImageSource,
-    cache: &LayoutCache,
-) -> ContentWidths {
-    let s = &c.style;
-    let border_h = s.border_left_width + s.border_right_width;
-    // padding resolved against avail; auto/px only (percent → against avail).
-    let pl = resolve(&s.padding_left, avail).unwrap_or(0.0);
-    let pr = resolve(&s.padding_right, avail).unwrap_or(0.0);
-    let bp = border_h + pl + pr;
-
-    let explicit_bb = match s.width {
-        Length::Px(v) => {
-            let w = v.max(0.0);
-            Some(match s.box_sizing {
-                BoxSizing::ContentBox => w + bp,
-                BoxSizing::BorderBox => w.max(bp),
-            })
-        }
-        _ => None,
-    };
-
-    let Some(cell) = cell_mut(children, &c.path) else {
-        let max = explicit_bb.unwrap_or(bp).max(bp);
-        return ContentWidths { min: bp, max };
-    };
-
-    // E96-M6: `content_widths` probes its own lazy clone (E89-M7), only on a
-    // cache miss, so the live cell is never left laid out at a probe width.
-    let cw = content_widths(cell, styled, doc, m, images, cache);
-    let min = cw.min + bp;
-    let mut max = (cw.max + bp).max(min);
-    if let Some(w) = explicit_bb {
-        max = max.max(w);
-    }
-    ContentWidths { min, max }
-}
-
-/// Size rows (§3.5). Each single-row cell's outer height contributes; rowspan
-/// cells push their last spanned row to fit. Explicit row height is a floor.
-#[allow(clippy::too_many_arguments)]
-fn size_rows(
-    cells: &[Cell],
-    rows: &[Row],
-    _cols: usize,
-    n_rows: usize,
-    col_w: &[f32],
-    _x_off: &[f32],
-    h_space: f32,
-    v_space: f32,
-    table_h: Option<f32>,
-    children: &mut [LayoutBox],
-    styled: &StyledTree,
-    doc: &Document,
-    m: &dyn TextMeasurer,
-    images: &dyn ImageSource,
-    cache: &LayoutCache,
-) -> Vec<f32> {
-    let mut row_h = vec![0.0f32; n_rows];
-
-    // Single-row cells.
-    for c in cells {
-        if c.row_end == c.row_start + 1 {
-            let cell_w = span_extent(col_w, c.col_start, c.col_end, h_space);
-            let oh = measure_cell_outer_height(c, children, cell_w, styled, doc, m, images, cache);
-            row_h[c.row_start] = row_h[c.row_start].max(oh);
-        }
-    }
-
-    // Explicit row height floors.
-    for (r, row) in rows.iter().enumerate() {
-        if let Some(rb) = row_ref(children, &row.box_path) {
-            let rs = style_of(styled, rb);
-            // E93-M2: a percentage resolves against a definite table height,
-            // else (like `auto`) sets no floor.
-            let h = match &rs.height {
-                Length::Px(v) => Some(*v),
-                h => table_h.and_then(|th| resolve(h, th)),
+        for col in cols {
+            let own = match width(col) {
+                Length::Auto => group.clone(),
+                w => w,
             };
-            if let Some(h) = h {
-                row_h[r] = row_h[r].max(h);
-            }
+            out.extend(std::iter::repeat_n(own, span(col)));
         }
     }
-
-    // Rowspan cells push their last spanned row to fit.
-    for c in cells {
-        if c.row_end > c.row_start + 1 {
-            let span = c.row_end - c.row_start;
-            let interior = v_space * (span - 1) as f32;
-            let cur: f32 = row_h[c.row_start..c.row_end].iter().sum::<f32>() + interior;
-            let cell_w = span_extent(col_w, c.col_start, c.col_end, h_space);
-            let oh = measure_cell_outer_height(c, children, cell_w, styled, doc, m, images, cache);
-            if oh > cur {
-                row_h[c.row_end - 1] += oh - cur;
-            }
-        }
-    }
-
-    // E94-M6: a table height taller than its rows shares the excess out to the
-    // auto-height rows (all rows if none) in proportion to their heights, or
-    // equally when they are all empty, as Chrome does (CSS 2.1 §17.5.3).
-    let extra = table_h.map_or(0.0, |th| {
-        th - row_h.iter().sum::<f32>() - v_space * (n_rows as f32 + 1.0)
-    });
-    if extra > 0.0 && n_rows > 0 {
-        let auto: Vec<bool> = (0..n_rows)
-            .map(|r| {
-                rows.get(r)
-                    .and_then(|row| row_ref(children, &row.box_path))
-                    .is_none_or(|rb| matches!(style_of(styled, rb).height, Length::Auto))
-            })
-            .collect();
-        let any_auto = auto.contains(&true);
-        let target = |r: usize| auto[r] || !any_auto;
-        let n = (0..n_rows).filter(|&r| target(r)).count() as f32;
-        let sum: f32 = (0..n_rows).filter(|&r| target(r)).map(|r| row_h[r]).sum();
-        for r in (0..n_rows).filter(|&r| target(r)) {
-            row_h[r] += if sum > 0.0 {
-                extra * row_h[r] / sum
-            } else {
-                extra / n
-            };
-        }
-    }
-
-    row_h
-}
-
-/// A cell's outer height = content height (laid out at `cell_w`) + vertical
-/// border+padding.
-#[allow(clippy::too_many_arguments)]
-fn measure_cell_outer_height(
-    c: &Cell,
-    children: &mut [LayoutBox],
-    cell_w: f32,
-    styled: &StyledTree,
-    doc: &Document,
-    m: &dyn TextMeasurer,
-    images: &dyn ImageSource,
-    cache: &LayoutCache,
-) -> f32 {
-    let Some(cell) = cell_mut(children, &c.path) else {
-        return 0.0;
-    };
-    // E12-M1: memoize the layout pass per (cell node, TableCellHeight, cell_w);
-    // anonymous cell boxes (NodeId is a shared parent ref) bypass the cache. The
-    // cached scalar is the full outer height (content height + vertical bp), so a
-    // hit needs no access to the stale `cell.dimensions`.
-    let key = MeasureKey::of(cell, MeasureKind::TableCellHeight, cell_w);
-    let compute = || {
-        let cell = &mut cell.fresh();
-        let cb = Dimensions {
-            content: Rect {
-                x: 0.0,
-                y: 0.0,
-                width: cell_w,
-                height: 0.0,
-            },
-            ..Dimensions::default()
-        };
-        let mut floats = FloatContext::default();
-        layout_block(cell, cb, styled, doc, m, images, &mut floats, cache);
-        let vbp = cell.dimensions.border.top
-            + cell.dimensions.border.bottom
-            + cell.dimensions.padding.top
-            + cell.dimensions.padding.bottom;
-        // Note: layout_block already applied any explicit cell height.
-        cell.dimensions.content.height + vbp
-    };
-    cache.measure(key, compute)
+    out
 }
 
 /// E89-M4: whether a child of a table cell participates in cell vertical
@@ -1125,37 +754,172 @@ fn cell_content_height(cell: &LayoutBox, styled: &StyledTree) -> f32 {
     (bottom - origin_y).max(0.0)
 }
 
-/// Resolve a cell path to a mutable cell box in the taken children tree.
-fn cell_mut<'a>(children: &'a mut [LayoutBox], path: &CellPath) -> Option<&'a mut LayoutBox> {
-    match (path.group, path.row) {
-        (Some(gi), Some(ri)) => children
-            .get_mut(gi)?
-            .children
-            .get_mut(ri)?
-            .children
-            .get_mut(path.cell),
-        (Some(gi), None) => children.get_mut(gi)?.children.get_mut(path.cell),
-        (None, Some(ri)) => children.get_mut(ri)?.children.get_mut(path.cell),
-        (None, None) => children.get_mut(path.cell),
+fn cell_mut<'a>(children: &'a mut [LayoutBox], cell: &Cell) -> Option<&'a mut LayoutBox> {
+    row_mut(children, cell.row)?.children.get_mut(cell.index)
+}
+
+fn row_mut(children: &mut [LayoutBox], path: RowPath) -> Option<&mut LayoutBox> {
+    match path.group {
+        Some(g) => children.get_mut(g)?.children.get_mut(path.row),
+        None => children.get_mut(path.row),
     }
 }
 
-/// Resolve a row path to a mutable row box (None for synthetic rows).
-fn row_mut<'a>(children: &'a mut [LayoutBox], path: &RowPath) -> Option<&'a mut LayoutBox> {
-    match (path.group, path.row) {
-        (Some(gi), Some(ri)) => children.get_mut(gi)?.children.get_mut(ri),
-        (None, Some(ri)) => children.get_mut(ri),
-        // Synthetic row (direct cells / direct cells under a group) → no box.
-        _ => None,
+/// E108-M7: a piece of the borders of a table with `border-collapse: collapse`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BorderLine {
+    /// Relative to the table's grid box (its content box without captions).
+    pub rect: Rect,
+    pub vertical: bool,
+    pub color: Rgba,
+    pub style: BorderStyle,
+    /// The grid line it is on, and the tracks along it.
+    line: usize,
+    from: usize,
+    to: usize,
+    width: f32,
+}
+
+/// The border that won at an edge of a cell slot (CSS 2.1 §17.6.2.1).
+type Edge = Option<(f32, BorderStyle, Rgba)>;
+
+/// E108-M7: resolve the collapsed borders of the table `b` (§17.6.2): each of
+/// its cells and the table itself get half of those at their edges
+/// (`LayoutBox::borders`), and the table the lines to paint.
+// shortcut: `hidden` is read as `none`, and the borders of columns are not seen.
+pub(crate) fn collapse_borders(b: &mut LayoutBox, style: &ComputedStyle, styled: &StyledTree, doc: &Document) -> EdgeSizes {
+    let rows = collect_rows_uncollapsed(b, styled, doc);
+    let (cells, cols) = place_cells(&rows);
+    let n = rows.len();
+    // The edges above row `r` (below the last one) and before column `c`.
+    let mut above: Vec<Vec<Edge>> = vec![vec![None; cols]; n + 1];
+    let mut before: Vec<Vec<Edge>> = vec![vec![None; cols + 1]; n];
+    let rank = |s: BorderStyle| match s {
+        BorderStyle::None => 0,
+        BorderStyle::Dotted => 1,
+        BorderStyle::Dashed => 2,
+        BorderStyle::Solid => 3,
+        BorderStyle::Double => 4,
+    };
+    let offer = |edge: &mut Edge, s: &ComputedStyle, side: usize| {
+        let width = [s.border_top_width, s.border_right_width, s.border_bottom_width, s.border_left_width][side];
+        let style = s.border_style[side];
+        let better = match edge {
+            Some((w, b, _)) => width > *w || width == *w && rank(style) > rank(*b),
+            None => width > 0.0 && style != BorderStyle::None,
+        };
+        if better {
+            *edge = Some((width, style, s.border_color[side]));
+        }
+    };
+    // In the order of precedence at equal borders: cells, rows, groups, table.
+    let mut around = |s: &ComputedStyle, (top, bottom): (usize, usize), (left, right): (usize, usize)| {
+        for c in left..right {
+            offer(&mut above[top][c], s, 0);
+            offer(&mut above[bottom][c], s, 2);
+        }
+        for row in &mut before[top..bottom] {
+            offer(&mut row[left], s, 3);
+            offer(&mut row[right], s, 1);
+        }
+    };
+    for c in &cells {
+        around(&c.style, (c.row_start, c.row_end), (c.col_start, c.col_end));
+    }
+    if n > 0 && cols > 0 {
+        for (r, row) in rows.iter().enumerate() {
+            let rb = match row.path.group {
+                Some(g) => &b.children[g].children[row.path.row],
+                None => &b.children[row.path.row],
+            };
+            around(&style_of(styled, rb), (r, r + 1), (0, cols));
+        }
+        for (r, row) in rows.iter().enumerate() {
+            let Some(g) = row.path.group.filter(|g| r == 0 || rows[r - 1].path.group != Some(*g)) else { continue };
+            let to = r + rows[r..].iter().take_while(|o| o.path.group == Some(g)).count();
+            around(&style_of(styled, &b.children[g]), (r, to), (0, cols));
+        }
+        around(style, (0, n), (0, cols));
+    }
+
+    let width = |e: &Edge| e.map_or(0.0, |e| e.0);
+    let widest = |edges: &mut dyn Iterator<Item = &Edge>| edges.map(width).fold(0.0, f32::max) / 2.0;
+    for c in &cells {
+        let (rows, cols) = (c.row_start..c.row_end, c.col_start..c.col_end);
+        let halves = EdgeSizes {
+            top: widest(&mut above[c.row_start][cols.clone()].iter()),
+            bottom: widest(&mut above[c.row_end][cols].iter()),
+            left: widest(&mut before[rows.clone()].iter().map(|r| &r[c.col_start])),
+            right: widest(&mut before[rows].iter().map(|r| &r[c.col_end])),
+        };
+        if let Some(cell) = cell_mut(&mut b.children, c) {
+            cell.borders = Some(halves);
+            cell.border_lines = Some(Vec::new());
+        }
+    }
+    let mut lines: Vec<BorderLine> = Vec::new();
+    let mut add = |edge: &Edge, vertical: bool, line: usize, at: usize| {
+        let Some((width, style, color)) = *edge else { return };
+        if let Some(l) = lines.last_mut() {
+            let same = (l.vertical, l.line, l.to, l.width, l.style, l.color);
+            if same == (vertical, line, at, width, style, color) {
+                l.to = at + 1;
+                return;
+            }
+        }
+        let rect = Rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 };
+        lines.push(BorderLine { rect, vertical, color, style, line, from: at, to: at + 1, width });
+    };
+    for c in 0..=cols {
+        before.iter().enumerate().for_each(|(r, row)| add(&row[c], true, c, r));
+    }
+    for (r, row) in above.iter().enumerate() {
+        row.iter().enumerate().for_each(|(c, e)| add(e, false, r, c));
+    }
+    b.border_lines = Some(lines);
+    EdgeSizes {
+        top: widest(&mut above[0].iter()),
+        bottom: widest(&mut above[n].iter()),
+        left: widest(&mut before.iter().map(|r| &r[0])),
+        right: widest(&mut before.iter().map(|r| &r[cols])),
     }
 }
 
-/// Immutable variant of `row_mut`.
-fn row_ref<'a>(children: &'a [LayoutBox], path: &RowPath) -> Option<&'a LayoutBox> {
-    match (path.group, path.row) {
-        (Some(gi), Some(ri)) => children.get(gi)?.children.get(ri),
-        (None, Some(ri)) => children.get(ri),
-        _ => None,
+/// The rows of `b` with the borders its cells' styles give them.
+fn collect_rows_uncollapsed(b: &mut LayoutBox, styled: &StyledTree, doc: &Document) -> Vec<Row> {
+    let clear = |rows: &mut [LayoutBox]| rows.iter_mut().flat_map(|r| &mut r.children).for_each(|c| c.borders = None);
+    clear(&mut b.children);
+    b.children.iter_mut().for_each(|g| clear(&mut g.children));
+    collect_rows(&b.children, styled, doc)
+}
+
+/// `s` with the border widths `e`.
+pub(crate) fn set_borders(s: &mut ComputedStyle, e: EdgeSizes) {
+    (s.border_top_width, s.border_right_width) = (e.top, e.right);
+    (s.border_bottom_width, s.border_left_width) = (e.bottom, e.left);
+}
+
+/// Put the lines where the rows and columns came to be. The horizontal ones
+/// also cover where they meet the vertical ones.
+fn place_lines(lines: &mut [BorderLine], x_off: &[f32], y_off: &[f32], col_w: &[f32], row_h: &[f32]) {
+    let at = |off: &[f32], sizes: &[f32], i: usize| match off.get(i) {
+        Some(v) => *v,
+        None => off.last().zip(sizes.last()).map_or(0.0, |(o, s)| o + s),
+    };
+    let (x, y) = (|i| at(x_off, col_w, i), |i| at(y_off, row_h, i));
+    let verticals: Vec<(usize, usize, usize, f32)> =
+        lines.iter().filter(|l| l.vertical).map(|l| (l.line, l.from, l.to, l.width)).collect();
+    let crossing = |col: usize, row: usize| {
+        let meets = |v: &&(usize, usize, usize, f32)| v.0 == col && v.1 <= row && row <= v.2;
+        verticals.iter().filter(meets).map(|v| v.3).fold(0.0, f32::max) / 2.0
+    };
+    for l in lines {
+        l.rect = if l.vertical {
+            Rect { x: x(l.line) - l.width / 2.0, y: y(l.from), width: l.width, height: y(l.to) - y(l.from) }
+        } else {
+            let (from, to) = (x(l.from) - crossing(l.from, l.line), x(l.to) + crossing(l.to, l.line));
+            Rect { x: from, y: y(l.line) - l.width / 2.0, width: to - from, height: l.width }
+        };
     }
 }
 

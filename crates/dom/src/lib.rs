@@ -1186,6 +1186,49 @@ impl Document {
 
     // --- E7-M1: element-only sibling / index / structural helpers ---
 
+    /// E108-M7: the form a control belongs to (HTML §4.10.17.3): the one its
+    /// `form` attribute names, else the nearest around it. The parser leaves a
+    /// `<form>` right in a table empty: what comes after it there is its own.
+    pub fn form_owner(&self, control: NodeId) -> Option<NodeId> {
+        let is_form = |n: &NodeId| self.tag_name(*n) == Some("form");
+        let up = || std::iter::successors(Some(control), |&n| self.parent(n));
+        if let Some(id) = self.get_attribute(control, "form") {
+            let top = up().last()?;
+            return self.subtree(top).into_iter().find(|&n| self.get_attribute(n, "id") == Some(id)).filter(is_form);
+        }
+        up().find_map(|n| {
+            let parent = self.parent(n).filter(|p| {
+                matches!(self.tag_name(*p), Some("table" | "tbody" | "thead" | "tfoot" | "tr"))
+            });
+            let before = parent.and_then(|_| {
+                let before = std::iter::successors(self.prev_sibling(n), |&n| self.prev_sibling(n));
+                before.filter(is_form).find(|f| self.first_child(*f).is_none())
+            });
+            before.or(Some(n).filter(is_form))
+        })
+    }
+
+    /// E108-M7: the controls that belong to `form`, in tree order.
+    pub fn form_controls(&self, form: NodeId) -> Vec<NodeId> {
+        let top = std::iter::successors(Some(form), |&n| self.parent(n)).last().unwrap_or(form);
+        let control = |n: &NodeId| matches!(self.tag_name(*n), Some("input" | "select" | "textarea" | "button"));
+        let mut all = self.subtree(top);
+        all.retain(|n| control(n) && self.form_owner(*n) == Some(form));
+        all
+    }
+
+    /// `top` and what is in it, in tree order.
+    fn subtree(&self, top: NodeId) -> Vec<NodeId> {
+        let (mut out, mut stack) = (Vec::new(), vec![top]);
+        while let Some(n) = stack.pop() {
+            out.push(n);
+            let from = stack.len();
+            stack.extend(self.children(n));
+            stack[from..].reverse();
+        }
+        out
+    }
+
     /// Nearest previous sibling that is an Element (skips text/comment).
     pub fn prev_element_sibling(&self, id: NodeId) -> Option<NodeId> {
         let mut cur = self.prev_sibling(id);

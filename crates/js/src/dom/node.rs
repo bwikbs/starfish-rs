@@ -1222,23 +1222,9 @@ fn get_form_elements(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsRes
     let h = NodeHandle::from_this(this)?;
     let ids: Vec<NodeId> = {
         let doc = h.shared.borrow();
-        if doc.tag_name(h.id) != Some("form") {
-            Vec::new()
-        } else {
-            let mut out = Vec::new();
-            let mut stack: Vec<NodeId> = doc.children(h.id).into_iter().rev().collect();
-            while let Some(n) = stack.pop() {
-                if matches!(
-                    doc.tag_name(n),
-                    Some("input" | "select" | "textarea" | "button")
-                ) {
-                    out.push(n);
-                }
-                for c in doc.children(n).into_iter().rev() {
-                    stack.push(c);
-                }
-            }
-            out
+        match doc.tag_name(h.id) {
+            Some("form") => doc.form_controls(h.id),
+            _ => Vec::new(),
         }
     };
     nodes_to_array(&ids, ctx)
@@ -1421,17 +1407,15 @@ fn find_body(doc: &Document) -> Option<NodeId> {
 }
 
 /// Parse `html` as a throwaway document and return its `<body>`'s child ids.
-// E91-M5: in the owner document's `mode` (a no-quirks `<p><table>` closes the p).
-pub(crate) fn parse_fragment(html: &str, mode: starfish_dom::DocumentMode) -> (Document, Vec<NodeId>) {
+/// It is for the node `context` of `doc`.
+// E91-M5: in the document's mode (a no-quirks `<p><table>` closes the p).
+pub(crate) fn parse_fragment(html: &str, doc: &Document, context: NodeId) -> (Document, Vec<NodeId>) {
     // Parsed in body context: a leading `<style>` / `<link>` / `<meta>` would
     // otherwise land in the fragment document's head and be lost.
-    // E93-M6: the body context is enough for `<tr>` into a `<tbody>`, `<td>`
-    // into a `<tr>`, `<option>` into a `<select>`: the tree builder has no
-    // table / select insertion modes, so they keep their structure anywhere.
-    // shortcut: no context element (HTML §13.4) — context-dependent cases
-    // (`<td>` into a `<td>`, text into a `<table>`) parse as in a body; add it
-    // when the tree builder gets table / select insertion modes.
-    let frag = starfish_html::parse_in_mode(&format!("<body>{html}"), mode);
+    // shortcut: the context element (HTML §13.4) counts only for the parts of
+    // tables (E108-M7).
+    let context = doc.tag_name(context).unwrap_or("template");
+    let frag = starfish_html::parse_in_mode(&format!("<body>{html}"), Some(context), doc.mode());
     let roots = find_body(&frag)
         .map(|b| frag.children(b))
         .unwrap_or_default();
@@ -1453,7 +1437,7 @@ fn get_outer_html(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResul
 fn set_inner_html(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let html = arg_str(args, 0, ctx)?;
-    let (frag, roots) = parse_fragment(&html, h.shared.borrow().mode());
+    let (frag, roots) = parse_fragment(&html, &h.shared.borrow(), h.id);
 
     let (removed, added) = {
         let mut doc = h.shared.borrow_mut();
@@ -1478,7 +1462,12 @@ fn insert_adjacent_html(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> 
     let h = NodeHandle::from_this(this)?;
     let pos = arg_str(args, 0, ctx)?.to_ascii_lowercase();
     let html = arg_str(args, 1, ctx)?;
-    let (frag, roots) = parse_fragment(&html, h.shared.borrow().mode());
+    let (frag, roots) = {
+        let doc = h.shared.borrow();
+        let outside = matches!(pos.as_str(), "beforebegin" | "afterend");
+        let context = doc.parent(h.id).filter(|_| outside).unwrap_or(h.id);
+        parse_fragment(&html, &doc, context)
+    };
 
     // (target_parent, added ids) so we can record one childList mutation.
     let inserted: Option<(NodeId, Vec<NodeId>)> = {

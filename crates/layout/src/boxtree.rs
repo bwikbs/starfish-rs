@@ -9,7 +9,7 @@ use starfish_style::{
     StyledTree, TextTransform, Viewport, WhiteSpace,
 };
 
-use crate::dimensions::Dimensions;
+use crate::dimensions::{Dimensions, EdgeSizes};
 
 /// A box is out of flow if it floats or is absolutely/fixed positioned.
 pub(crate) fn is_out_of_flow(s: &ComputedStyle) -> bool {
@@ -164,6 +164,17 @@ pub struct LayoutBox {
     /// E108-M7: laid out only for the height of its content: its `height`,
     /// `min-height` and `max-height` are `auto`.
     pub(crate) auto_height: bool,
+    /// E108-M7: the `display` of an anonymous part of a table.
+    pub(crate) part: Option<Display>,
+    /// E108-M7: in a table with collapsed borders, the half of them this table
+    /// or cell lays out with, in place of its style's.
+    pub(crate) borders: Option<EdgeSizes>,
+    /// E108-M7: the borders to paint in place of the box's own: those of a
+    /// table with collapsed borders (its cells have none), relative to its grid.
+    pub border_lines: Option<Vec<crate::BorderLine>>,
+    /// E108-M7: the heights of a table's captions above and below its grid,
+    /// which its backgrounds and borders leave out.
+    pub(crate) captions: (f32, f32),
     /// E92-M2: the definite height of this box's containing block (CSS 2.1
     /// §10.5), set by the box laying it out; `None` = indefinite (percentage
     /// heights act as `auto`).
@@ -198,6 +209,15 @@ pub struct LayoutBox {
 }
 
 impl LayoutBox {
+    /// E108-M7: the box its background and borders are painted on: without the
+    /// captions of a table.
+    pub fn painted_dimensions(&self) -> Dimensions {
+        let mut d = self.dimensions;
+        d.content.y += self.captions.0;
+        d.content.height -= self.captions.0 + self.captions.1;
+        d
+    }
+
     pub fn new(kind: BoxKind, style: BoxStyleRef) -> LayoutBox {
         LayoutBox {
             kind,
@@ -220,6 +240,10 @@ impl LayoutBox {
             unlaid: None,        // E103-M3
             probe: false,        // E108-M4
             auto_height: false,
+            part: None,
+            borders: None,
+            border_lines: None,
+            captions: (0.0, 0.0),
             grid_cols: None,     // E108-M4
             window: None,        // E108-M4
             flow: None,          // E103-M4
@@ -241,6 +265,8 @@ impl LayoutBox {
             replaced_block: self.replaced_block,
             split_edges: self.split_edges,
             cb_height: self.cb_height,
+            part: self.part,
+            borders: self.borders,
             ..LayoutBox::new(self.kind, self.style.clone())
         }
     }
@@ -1007,7 +1033,80 @@ fn build_children(
     }
 
     raw.extend(make_pseudo(styled, elem, PseudoElement::After));
+    if split && doc.tag_name(elem) != Some("ruby") {
+        let display = styled.get(elem).map_or(Display::Inline, |s| s.display);
+        raw = fix_tables(raw, display, elem, doc, styled);
+    }
     wrap_anonymous_blocks(raw, elem, styled)
+}
+
+/// E108-M7: the anonymous boxes around the parts of a table (CSS 2.1 §17.2.1)
+/// among the children of `elem`, a box of `display`: a table has rows, row
+/// groups and captions, a group rows, a row cells; elsewhere parts without a
+/// table get one.
+fn fix_tables(
+    children: Vec<LayoutBox>,
+    display: Display,
+    elem: NodeId,
+    doc: &Document,
+    styled: &StyledTree,
+) -> Vec<LayoutBox> {
+    use Display::{InlineTable, Table, TableCell, TableRow, TableRowGroup};
+    let is_part = |d: Display| matches!(d, TableRowGroup | TableRow | TableCell);
+    let display_of = |c: &LayoutBox| match c.kind {
+        BoxKind::BlockContainer => style_of(styled, c).display,
+        _ => Display::Inline,
+    };
+    let in_table = matches!(display, Table | InlineTable) || is_part(display) && display != TableCell;
+    if !in_table && !children.iter().any(|c| is_part(display_of(c))) {
+        return children;
+    }
+    let wrapper = match display {
+        Table | InlineTable | TableRowGroup => TableRow,
+        TableRow => TableCell,
+        _ => Table,
+    };
+    let proper = |c: &LayoutBox| {
+        let d = display_of(c);
+        let out = !c.is_inline_level() && is_out_of_flow(&style_of(styled, c));
+        out || match display {
+            Table | InlineTable => {
+                let tag = matches!(c.style, BoxStyleRef::Node(n) if doc.tag_name(n) == Some("caption"));
+                tag || matches!(d, TableRowGroup | TableRow)
+            }
+            TableRowGroup => d == TableRow,
+            TableRow => d == TableCell,
+            _ => !is_part(d),
+        }
+    };
+    let blank = |c: &LayoutBox| c.kind == BoxKind::TextRun && c.text.as_deref().is_none_or(|t| t.trim().is_empty());
+    let wrap = |run: &mut Vec<LayoutBox>, out: &mut Vec<LayoutBox>| {
+        let end = run.iter().rposition(|c| !blank(c)).map_or(0, |i| i + 1);
+        let rest = run.split_off(end);
+        if !run.is_empty() {
+            let mut b = LayoutBox::new(BoxKind::BlockContainer, BoxStyleRef::Anonymous(elem));
+            b.part = Some(wrapper);
+            let inner = fix_tables(std::mem::take(run), wrapper, elem, doc, styled);
+            b.children = wrap_anonymous_blocks(inner, elem, styled);
+            out.push(b);
+        }
+        if !in_table {
+            out.extend(rest);
+        }
+    };
+    let (mut out, mut run) = (Vec::new(), Vec::new());
+    for c in children {
+        // White space between two parts is in neither.
+        let joins = if run.is_empty() { !proper(&c) && !(in_table && blank(&c)) } else { !proper(&c) || blank(&c) };
+        if joins {
+            run.push(c);
+        } else if !(in_table && blank(&c)) {
+            wrap(&mut run, &mut out);
+            out.push(c);
+        }
+    }
+    wrap(&mut run, &mut out);
+    out
 }
 
 /// E108-M4: a float or an abs / fixed box, which an inline run may hold.
@@ -1317,6 +1416,7 @@ fn shape(b: &LayoutBox, out: &mut std::collections::HashMap<NodeId, u64>) -> u64
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
     (b.kind as u8, b.style.node(), &b.text, b.replaced_block, b.split_edges).hash(&mut h);
+    b.part.map(|d| d as u8).hash(&mut h);
     std::mem::discriminant(&b.style).hash(&mut h);
     if let BoxStyleRef::Generated { side, .. } = &b.style {
         std::mem::discriminant(side).hash(&mut h);
@@ -1349,7 +1449,11 @@ pub(crate) fn style_of<'a>(styled: &'a StyledTree, b: &LayoutBox) -> Cow<'a, Com
         BoxStyleRef::Anonymous(id) => Cow::Owned(
             styled
                 .get(*id)
-                .map_or_else(ComputedStyle::initial, ComputedStyle::inherit_from),
+                .map_or_else(ComputedStyle::initial, |s| {
+                    let mut s = ComputedStyle::inherit_from(s);
+                    s.display = b.part.unwrap_or(s.display); // E108-M7
+                    s
+                }),
         ),
         BoxStyleRef::Generated { origin, side } => styled
             .pseudo_style(*origin, side.clone())

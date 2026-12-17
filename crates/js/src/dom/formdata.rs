@@ -62,23 +62,12 @@ impl Class for FormData {
     }
 }
 
-/// Collect the form's successful named controls (E58-M2). Pre-order DFS over the
-/// form's descendants; each `<input>`/`<select>`/`<textarea>` with a non-empty
-/// `name` and no `disabled` attribute contributes one (or zero) entry.
+/// Collect the form's successful named controls (E58-M2): each
+/// `<input>`/`<select>`/`<textarea>` with a non-empty `name` and no `disabled`
+/// attribute contributes one (or zero) entry.
 fn collect_form_entries(doc: &Document, form: NodeId) -> Vec<(String, String)> {
     let mut out = Vec::new();
-    let mut stack = vec![form];
-    let mut order = Vec::new();
-    // DFS, recording document order (skip the form node itself).
-    while let Some(id) = stack.pop() {
-        if id != form {
-            order.push(id);
-        }
-        for c in doc.children(id).into_iter().rev() {
-            stack.push(c);
-        }
-    }
-    for id in order {
+    for id in doc.form_controls(form) {
         let name = match doc.get_attribute(id, "name") {
             Some(n) if !n.is_empty() => n.to_string(),
             _ => continue,

@@ -20,6 +20,7 @@ pub(crate) enum MeasureKind {
     FlexRowHeight,
     GridHeight,
     TableCellHeight,
+    TableCellBaseline, // E108-M7
     MaxContent, // E89-M1
     MinContent, // E89-M1
 }

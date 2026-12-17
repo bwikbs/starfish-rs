@@ -786,6 +786,7 @@ fn paint_subtree(
             &mut positioned,
         );
     }
+    emit_border_lines(b, &mut inflow);
     for f in floats {
         paint_subtree(f, styled, fonts, images, doc, &mut inflow);
     }
@@ -993,6 +994,7 @@ fn paint_positioned_noncontext(
             &mut positioned,
         );
     }
+    emit_border_lines(b, out);
     for f in floats {
         paint_subtree(f, styled, fonts, images, doc, out);
     }
@@ -1097,6 +1099,7 @@ fn collect_inflow<'a>(
                         child, b, styled, fonts, images, doc, out, floats, positioned,
                     );
                 }
+                emit_border_lines(b, out);
             }
             if scroll.is_some() {
                 out.push(PaintCmd::PopTransform);
@@ -3105,7 +3108,8 @@ fn emit_box(
         return;
     }
     let Some(style) = b.style(styled) else { return };
-    let bb = b.dimensions().border_box();
+    let d = b.painted_dimensions();
+    let bb = d.border_box();
     let radius = used_radius(style, bb); // E92-M3
 
     // 1. box-shadow (behind everything). E95-M3: outer layers back to front
@@ -3115,7 +3119,6 @@ fn emit_box(
     }
 
     let rounded = !radius_is_zero(radius);
-    let d = b.dimensions();
     // The rounded ring needs every visible side (width > 0) solid.
     // shortcut: the ring takes the first visible side's color; split it at the
     // corners when pages with differing rounded side colors need it.
@@ -6821,7 +6824,10 @@ fn default_family(css: Option<&ComputedStyle>, inherit: Option<&SvgFont>) -> Vec
 /// left, right, so a uniform border paints exactly as before.
 fn emit_borders(b: &LayoutBox, styled: &StyledTree, out: &mut Vec<PaintCmd>) {
     let Some(style) = b.style(styled) else { return };
-    let d = b.dimensions();
+    if b.border_lines.is_some() {
+        return; // E108-M7: `emit_border_lines` of the table
+    }
+    let d = b.painted_dimensions();
     let bb = d.border_box();
     let (l, t, r, bot) = (bb.x, bb.y, bb.x + bb.width, bb.y + bb.height);
     let (bt, br, bbot, bl) = (d.border.top, d.border.right, d.border.bottom, d.border.left);
@@ -6892,6 +6898,26 @@ fn emit_borders(b: &LayoutBox, styled: &StyledTree, out: &mut Vec<PaintCmd>) {
                 }),
             }
         }
+    }
+}
+
+/// E108-M7: the collapsed borders of a table, over the backgrounds of its cells.
+fn emit_border_lines(b: &LayoutBox, out: &mut Vec<PaintCmd>) {
+    let at = b.painted_dimensions().content;
+    for l in b.border_lines.iter().flatten().filter(|l| l.color.a != 0) {
+        let r = Rect { x: at.x + l.rect.x, y: at.y + l.rect.y, ..l.rect };
+        if l.style == BorderStyle::Solid {
+            out.push(fill(r, l.color));
+            continue;
+        }
+        let (from, to, width) = if l.vertical {
+            let x = r.x + r.width / 2.0;
+            ((x, r.y), (x, r.y + r.height), r.width)
+        } else {
+            let y = r.y + r.height / 2.0;
+            ((r.x, y), (r.x + r.width, y), r.height)
+        };
+        out.push(PaintCmd::StrokeLine { from, to, width, color: l.color, style: l.style });
     }
 }
 

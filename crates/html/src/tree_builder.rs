@@ -1,8 +1,8 @@
 //! Simplified HTML tree builder: a stack of open elements driven by a small
 //! set of insertion modes. Synthesizes the `html`/`head`/`body` skeleton,
 //! handles void elements, minimal `p`/`li`/`dt`/`dd`/`option` auto-closing, and
-//! coalesces text. The full mode lattice, adoption agency, and table foster
-//! parenting are out of scope (see the M1 design note).
+//! coalesces text. The full mode lattice and the adoption agency are out of
+//! scope (see the M1 design note).
 
 use crate::tokenizer::{Token, Tokenizer};
 use starfish_dom::{Attr, Document, DocumentMode, NodeId, ShadowMode};
@@ -148,6 +148,10 @@ struct TreeBuilder {
     head_reopened: bool,
     /// E91-M5: the document mode when there is no doctype.
     no_doctype_mode: DocumentMode,
+    /// E108-M7: of a fragment: the name of the element its content is for.
+    context: Option<String>,
+    /// E108-M7: the last character went before a table.
+    fostering: bool,
 }
 
 impl TreeBuilder {
@@ -159,6 +163,8 @@ impl TreeBuilder {
             head: None,
             head_reopened: false,
             no_doctype_mode: DocumentMode::Quirks,
+            context: None,
+            fostering: false,
         }
     }
 
@@ -184,8 +190,15 @@ impl TreeBuilder {
         if let starfish_dom::NodeKind::Element(e) = &mut self.doc.node_mut(el).kind {
             e.attrs = attrs;
         }
-        let parent = self.current();
-        self.doc.append_child(parent, el);
+        // E108-M7: what is not a part of a table goes before it.
+        let part = matches!(
+            name,
+            "caption" | "colgroup" | "tbody" | "thead" | "tfoot" | "tr" | "td" | "th" | "style" | "script" | "template"
+                | "form"
+        );
+        let hidden = |a: &str| a.eq_ignore_ascii_case("hidden");
+        let part = part || name == "input" && self.doc.get_attribute(el, "type").is_some_and(hidden);
+        self.insert(el, !part && self.in_table());
         el
     }
 
@@ -196,8 +209,7 @@ impl TreeBuilder {
         if let starfish_dom::NodeKind::Element(e) = &mut self.doc.node_mut(el).kind {
             e.attrs = attrs;
         }
-        let parent = self.current();
-        self.doc.append_child(parent, el);
+        self.insert(el, self.in_table());
         el
     }
 
@@ -205,6 +217,20 @@ impl TreeBuilder {
         let parent = self.current();
         let mut buf = [0u8; 4];
         let s = c.encode_utf8(&mut buf);
+        // E108-M7: text in a table goes before it.
+        // shortcut: not the white space it starts with.
+        self.fostering = self.in_table() && (self.fostering || !c.is_ascii_whitespace());
+        if self.fostering {
+            let table = self.innermost(&["table"]).map(|i| self.open[i]);
+            let before = table.and_then(|t| self.doc.prev_sibling(t));
+            if let Some(starfish_dom::NodeKind::Text(t)) = before.map(|b| &mut self.doc.node_mut(b).kind) {
+                t.push(c);
+            } else {
+                let t = self.doc.create_text(s);
+                self.insert(t, true);
+            }
+            return;
+        }
         if !self.doc.append_text(parent, s) {
             let t = self.doc.create_text(s);
             self.doc.append_child(parent, t);
@@ -507,7 +533,20 @@ impl TreeBuilder {
                     }
                 } else {
                     self.auto_close_for(&name);
-                    if is_void(&name) {
+                    let part = matches!(
+                        name.as_str(),
+                        "caption" | "colgroup" | "col" | "tbody" | "thead" | "tfoot" | "tr" | "td" | "th"
+                    );
+                    if part && !self.open_table_part(&name) {
+                        return; // E108-M7: not in a table
+                    }
+                    if !part && self.innermost(&["colgroup"]) == Some(self.open.len() - 1) {
+                        self.open.pop(); // E108-M7: holds nothing but `<col>`
+                    }
+                    if name == "table" && self.in_table() {
+                        self.close_element("table"); // E108-M7
+                    }
+                    if is_void(&name) || name == "form" && self.in_table() {
                         self.insert_element(&name, attrs);
                     } else {
                         let el = self.insert_element(&name, attrs);
@@ -649,34 +688,6 @@ impl TreeBuilder {
                 self.close_element("optgroup");
             }
         }
-        // table implied end tags (MVP: pop matching open cell/row/section), but
-        // only within the current (innermost) table so a nested table's cells
-        // don't auto-close the outer table's cell (table scope boundary).
-        if matches!(
-            name,
-            "td" | "th" | "tr" | "thead" | "tbody" | "tfoot" | "colgroup"
-        ) {
-            let floor = self
-                .open
-                .iter()
-                .rposition(|&n| self.doc.tag_name(n) == Some("table"))
-                .map(|i| i + 1)
-                .unwrap_or(0);
-            match name {
-                "td" | "th" => self.close_one_of_from(&["td", "th"], floor),
-                "tr" => {
-                    self.close_one_of_from(&["td", "th"], floor);
-                    self.close_one_of_from(&["tr"], floor);
-                }
-                "thead" | "tbody" | "tfoot" => {
-                    self.close_one_of_from(&["td", "th"], floor);
-                    self.close_one_of_from(&["tr"], floor);
-                    self.close_one_of_from(&["thead", "tbody", "tfoot"], floor);
-                }
-                "colgroup" => self.close_one_of_from(&["colgroup"], floor),
-                _ => {}
-            }
-        }
     }
 
     /// Whether an open `<p>` is in button scope (HTML §13.2.4.2): on the stack
@@ -709,33 +720,86 @@ impl TreeBuilder {
             .any(|&n| self.doc.tag_name(n) == Some(name))
     }
 
-    /// Pop the open stack down through the topmost element whose tag is in
-    /// `names` (inclusive), but only considers stack entries at or above
-    /// `floor` (the start of the current table's contents) — so a nested
-    /// table's cell/row close never pops the enclosing table's cell.
-    fn close_one_of_from(&mut self, names: &[&str], floor: usize) {
-        if let Some(idx) = self
-            .open
-            .iter()
-            .rposition(|&n| matches!(self.doc.tag_name(n), Some(t) if names.contains(&t)))
-        {
-            if idx >= floor {
-                self.open.truncate(idx);
+    /// E108-M7: the name of an open element; the body of a fragment has that of
+    /// its context element (HTML §13.4).
+    fn context_name(&self, n: NodeId) -> Option<&str> {
+        match &self.context {
+            Some(c) if self.open.get(1) == Some(&n) => Some(c),
+            _ => self.doc.tag_name(n),
+        }
+    }
+
+    /// The index on the open stack of the innermost element that is one of `names`.
+    fn innermost(&self, names: &[&str]) -> Option<usize> {
+        self.open.iter().rposition(|&n| self.context_name(n).is_some_and(|t| names.contains(&t)))
+    }
+
+    /// E108-M7: make the current element one the part `name` of a table can be
+    /// in (HTML §13.2.6.4.9 and on): close what is open in the table and add the
+    /// `<tbody>` / `<tr>` / `<colgroup>` left out. False if there is no table.
+    fn open_table_part(&mut self, name: &str) -> bool {
+        let parents: &[&str] = match name {
+            "td" | "th" => &["tr", "tbody", "thead", "tfoot", "table", "template"],
+            "tr" => &["tbody", "thead", "tfoot", "table", "template"],
+            "col" => &["colgroup", "table", "template"],
+            _ => &["table", "template"],
+        };
+        let scope = self.innermost(&["table", "template"]).unwrap_or(0);
+        let Some(parent) = self.innermost(parents).filter(|i| *i >= scope) else {
+            return false;
+        };
+        self.open.truncate(parent + 1);
+        let implied: &[&str] = match (name, self.context_name(self.open[parent])) {
+            ("td" | "th", Some("table")) => &["tbody", "tr"],
+            ("td" | "th", Some("tbody" | "thead" | "tfoot")) => &["tr"],
+            ("tr", Some("table")) => &["tbody"],
+            ("col", Some("table")) => &["colgroup"],
+            _ => &[],
+        };
+        for name in implied {
+            let el = self.insert_element(name, Vec::new());
+            self.open.push(el);
+        }
+        true
+    }
+
+    /// Whether the current element is a table, row group or row, which hold
+    /// nothing but their parts.
+    fn in_table(&self) -> bool {
+        self.open
+            .last()
+            .and_then(|&n| self.context_name(n))
+            .is_some_and(|t| matches!(t, "table" | "tbody" | "thead" | "tfoot" | "tr"))
+    }
+
+    /// E108-M7: put `node` where the next content goes: in the current element,
+    /// or before the table when `foster` (HTML §13.2.6.1).
+    fn insert(&mut self, node: NodeId, foster: bool) {
+        let table = self.innermost(&["table"]).map(|i| self.open[i]).filter(|_| foster);
+        match table.and_then(|t| Some((t, self.doc.parent(t)?))) {
+            Some((table, parent)) => {
+                let _ = self.doc.insert_before(parent, node, Some(table));
             }
+            None => self.doc.append_child(self.current(), node),
         }
     }
 
     /// Search the open stack top-down for `name`; if found, pop through it.
     /// Void elements are never on the stack, so their end tags are ignored.
     fn close_element(&mut self, name: &str) {
-        if let Some(idx) = self
-            .open
-            .iter()
-            .rposition(|&n| self.doc.tag_name(n) == Some(name))
-        {
+        let Some(idx) = self.open.iter().rposition(|&n| self.doc.tag_name(n) == Some(name)) else {
+            return; // not found: stray end tag, ignore
+        };
+        // E108-M7: not out of the table (or the cell) it is in.
+        let scope = match name {
+            "table" | "caption" | "tbody" | "thead" | "tfoot" | "tr" | "td" | "th" => {
+                self.innermost(&["table", "template"])
+            }
+            _ => self.innermost(&["table", "template", "td", "th", "caption"]),
+        };
+        if idx >= scope.unwrap_or(0) {
             self.open.truncate(idx);
         }
-        // not found: stray end tag, ignore
     }
 }
 
@@ -788,9 +852,12 @@ pub fn parse(html: &str) -> Document {
 }
 
 /// E91-M5: parse a doctype-less string in document mode `mode` — fragment
-/// parsing (`innerHTML` etc.) follows the owner document's mode.
-pub fn parse_in_mode(html: &str, mode: DocumentMode) -> Document {
+/// parsing (`innerHTML` etc.) follows the owner document's mode. E108-M7:
+/// `context`: the name of the element that a fragment is for, which is then the
+/// `<body>` (`html` starts with one).
+pub fn parse_in_mode(html: &str, context: Option<&str>, mode: DocumentMode) -> Document {
     let mut tb = TreeBuilder::new();
+    tb.context = context.map(str::to_string);
     tb.no_doctype_mode = mode;
     let mut doc = tb.build(html);
     attach_declarative_shadow_roots(&mut doc);

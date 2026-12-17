@@ -827,8 +827,6 @@ fn activate_default(doc: &mut Document, node: NodeId) {
         return;
     }
     // The rest of the radio group: same non-empty name, same form (or none).
-    let up = |n| std::iter::successors(Some(n), |&n| doc.parent(n));
-    let form = |n| up(n).find(|&f| doc.tag_name(f) == Some("form"));
     let name = doc.get_attribute(target, "name").filter(|n| !n.is_empty());
     let group: Vec<NodeId> = subtree(doc, doc.root())
         .into_iter()
@@ -837,7 +835,7 @@ fn activate_default(doc: &mut Document, node: NodeId) {
                 && name.is_some()
                 && doc.get_attribute(n, "name") == name
                 && has(n, "checked")
-                && form(n) == form(target)
+                && doc.form_owner(n) == doc.form_owner(target)
         })
         .collect();
     for n in group {
@@ -1016,8 +1014,7 @@ fn set_text_value(doc: &mut Document, n: NodeId, value: &str) {
 }
 
 /// [`Page::form_request`] on the document.
-// shortcut: the `form=` attribute and `<fieldset disabled>` are not supported,
-// and `enctype` / `formenctype` are ignored (`multipart/form-data` and
+// shortcut: `<fieldset disabled>` is not supported, and `enctype` / `formenctype` are ignored (`multipart/form-data` and
 // `text/plain` are sent urlencoded); add them when a page relies on one.
 fn form_submission(doc: &Document, base: &Url, node: NodeId) -> Option<Submission> {
     let attr = |n, a| doc.get_attribute(n, a);
@@ -1036,7 +1033,7 @@ fn form_submission(doc: &Document, base: &Url, node: NodeId) -> Option<Submissio
     if !(by_form || implicit || submit && attr(submitter, "disabled").is_none()) {
         return None;
     }
-    let form = up(submitter).find(|&n| doc.tag_name(n) == Some("form"))?;
+    let form = if by_form { submitter } else { doc.form_owner(submitter)? };
     // A submit button's `formmethod` / `formaction` win over the form's.
     let over = |a, b| attr(submitter, a).filter(|_| submit).or(attr(form, b)).unwrap_or("");
     let method = over("formmethod", "method").trim().to_ascii_lowercase();
@@ -1046,7 +1043,7 @@ fn form_submission(doc: &Document, base: &Url, node: NodeId) -> Option<Submissio
     let url = base.join(over("formaction", "action")).ok()?;
 
     let mut data: Vec<(&str, String)> = Vec::new();
-    for n in subtree(doc, form) {
+    for n in doc.form_controls(form) {
         let named = attr(n, "name").filter(|s| !s.is_empty() && attr(n, "disabled").is_none());
         let Some(name) = named else {
             continue;

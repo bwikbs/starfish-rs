@@ -9,7 +9,7 @@ html, body, div, p, section, article, header, footer, nav, main, aside,
 h1, h2, h3, h4, h5, h6, ul, ol, li, dl, dt, dd, blockquote, pre,
 figure, figcaption, address, hr, form, center, listing, xmp, plaintext { display: block }
 
-table   { display: table; border-collapse: separate; border-spacing: 2px }
+table   { display: table; border-collapse: separate; border-spacing: 2px; box-sizing: border-box }
 tr      { display: table-row }
 td, th  { display: table-cell }
 thead, tbody, tfoot { display: table-row-group }

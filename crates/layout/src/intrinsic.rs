@@ -94,6 +94,9 @@ fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
         return b.dimensions.content.width;
     }
     let s = style_of(styled, b);
+    if matches!(s.display, Display::Table | Display::InlineTable) {
+        return b.dimensions.content.width; // E108-M7
+    }
     if matches!(s.display, Display::Grid | Display::InlineGrid) && !s.grid_masonry_rows {
         return grid_extent(b, &s, styled, at_min);
     }

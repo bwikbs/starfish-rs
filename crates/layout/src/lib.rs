@@ -23,6 +23,7 @@ mod memory; // E104-M2
 mod multicol;
 mod responsive;
 mod table;
+pub use table::BorderLine; // E108-M7
 mod tracks;
 
 use starfish_dom::{Document, NodeKind};
@@ -5341,14 +5342,14 @@ mod tests {
 
     #[test]
     fn table_deeply_nested_no_stack_overflow() {
-        // 40 levels of table-in-cell-in-table-... must not overflow the stack;
+        // 30 levels of table-in-cell-in-table-... (120 boxes) must not overflow the stack;
         // beyond MAX_TABLE_NESTING it degrades to plain block layout.
         let mut html = String::from("<html><body>");
-        for _ in 0..40 {
+        for _ in 0..30 {
             html.push_str("<table><tr><td>");
         }
         html.push('x');
-        for _ in 0..40 {
+        for _ in 0..30 {
             html.push_str("</td></tr></table>");
         }
         html.push_str("</body></html>");

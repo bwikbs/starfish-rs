@@ -244,11 +244,12 @@ mod tests {
     (element head)
     (element body
       (element table
-        (element tr
-          (element td
-            \"a\")
-          (element td
-            \"b\"))))))"
+        (element tbody
+          (element tr
+            (element td
+              \"a\")
+            (element td
+              \"b\")))))))"
         );
     }
 
@@ -263,12 +264,13 @@ mod tests {
     (element head)
     (element body
       (element table
-        (element tr
-          (element td
-            \"a\"))
-        (element tr
-          (element td
-            \"b\"))))))"
+        (element tbody
+          (element tr
+            (element td
+              \"a\"))
+          (element tr
+            (element td
+              \"b\")))))))"
         );
     }
 
@@ -292,6 +294,42 @@ mod tests {
             (element td
               \"b\")))))))"
         );
+    }
+
+    /// E108-M7: what is no part of a table goes before it, parts without a table
+    /// and end tags of what is around it do nothing, and a fragment is read as
+    /// content of its context element.
+    #[test]
+    fn table_contents() {
+        let body = |html: &str| {
+            let doc = parse(html);
+            let body = doc.last_child(doc.first_child(doc.root()).unwrap()).unwrap();
+            tree_of(&doc, body)
+        };
+        assert_eq!(body("<table>a b<b>c</b><tr>d<td>e"), "body('a b'+b('c')+'d'+table(tbody(tr(td('e')))))");
+        assert_eq!(body("<div><table><tr><td>a</div>b</table>c"), "body(div(table(tbody(tr(td('ab'))))+'c'))");
+        assert_eq!(body("<tr><td>a</td></tr>b"), "body('ab')");
+        assert_eq!(body("<table><col><form><input type=hidden><input><tr>"), "body(input+table(colgroup(col)+form+input+tbody(tr)))");
+        let fragment = |html: &str, context| {
+            let doc = crate::parse_in_mode(&format!("<body>{html}"), Some(context), starfish_dom::DocumentMode::NoQuirks);
+            let body = doc.last_child(doc.first_child(doc.root()).unwrap()).unwrap();
+            tree_of(&doc, body)
+        };
+        assert_eq!(fragment("<tr><td>a", "table"), "body(tbody(tr(td('a'))))");
+        assert_eq!(fragment("<tr><td>a", "tbody"), "body(tr(td('a')))");
+        assert_eq!(fragment("<td>a<td>b", "tr"), "body(td('a')+td('b'))");
+        assert_eq!(fragment("<td>a", "div"), "body('a')");
+        assert_eq!(fragment("<td>a", "template"), "body(td('a'))");
+    }
+
+    /// `name(children)` of elements and `'text'`.
+    fn tree_of(doc: &Document, n: NodeId) -> String {
+        if let starfish_dom::NodeKind::Text(t) = doc.kind(n) {
+            return format!("'{t}'");
+        }
+        let kids = doc.children(n).into_iter().map(|c| tree_of(doc, c)).collect::<Vec<_>>().join("+");
+        let name = doc.tag_name(n).unwrap_or("?");
+        if kids.is_empty() { name.to_string() } else { format!("{name}({kids})") }
     }
 
     #[test]
@@ -892,7 +930,7 @@ mod e91_tests {
     /// E91-M5: `parse_in_mode` uses the given mode for a doctype-less string.
     #[test]
     fn parse_in_mode_sets_mode() {
-        let doc = parse_in_mode("<p>a<table></table>", DocumentMode::NoQuirks);
+        let doc = parse_in_mode("<p>a<table></table>", None, DocumentMode::NoQuirks);
         assert_eq!(doc.mode(), DocumentMode::NoQuirks);
         let table = (0..doc.node_count())
             .map(NodeId::from_index)
@@ -900,7 +938,7 @@ mod e91_tests {
             .unwrap();
         assert_eq!(doc.tag_name(doc.parent(table).unwrap()), Some("body"));
         assert_eq!(
-            parse_in_mode("<p>", DocumentMode::Quirks).mode(),
+            parse_in_mode("<p>", None, DocumentMode::Quirks).mode(),
             DocumentMode::Quirks
         );
     }

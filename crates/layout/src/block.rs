@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use starfish_dom::Document;
 use starfish_style::{
-    AnchorSideKw, BoxSizing, Clear, ComputedStyle, ContentSize, ContentVisibility, Direction, Display, Length,
+    AnchorSideKw, BorderCollapse, BoxSizing, Clear, ComputedStyle, ContentSize, ContentVisibility, Direction, Display, Length,
     Overflow, Position, ScrollbarGutter, WritingMode,
 };
 
@@ -123,39 +123,6 @@ fn layout_block_at_width(
     );
 }
 
-/// E91-M2: `layout_block` at a used content width `w` (a flex item's used
-/// size): the content width is `w` with no `min-width` / `max-width`, while
-/// margins and padding still resolve against `containing`. E92-M2: `def_h`
-/// (a stretched item's height, Flexbox §9.8) is the definite height its
-/// children resolve percentages against.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn layout_block_at_used_width(
-    b: &mut LayoutBox,
-    containing: Dimensions,
-    w: f32,
-    def_h: Option<f32>,
-    styled: &StyledTree,
-    doc: &Document,
-    m: &dyn TextMeasurer,
-    images: &dyn ImageSource,
-    floats: &mut FloatContext,
-    cache: &LayoutCache,
-) {
-    layout_block_sized(
-        b,
-        containing,
-        None,
-        Some(w),
-        def_h,
-        styled,
-        doc,
-        m,
-        images,
-        floats,
-        cache,
-    );
-}
-
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn layout_block_sized(
     b: &mut LayoutBox,
@@ -179,6 +146,17 @@ pub(crate) fn layout_block_sized(
     // E108-M4: the shrink-to-fit width the caller found is the fit-content one.
     if fit.is_some() && style.width == Length::Content(ContentSize::Fit) {
         style.to_mut().width = Length::Auto;
+    }
+    // E108-M7: the collapsed borders of a table are on its cells by halves.
+    let table = matches!(style.display, Display::Table | Display::InlineTable);
+    if table && style.border_collapse == BorderCollapse::Collapse {
+        b.borders = Some(crate::table::collapse_borders(b, &style, styled, doc));
+        let s = style.to_mut();
+        (s.padding_top, s.padding_right) = (Length::Px(0.0), Length::Px(0.0));
+        (s.padding_bottom, s.padding_left) = (Length::Px(0.0), Length::Px(0.0));
+    }
+    if let Some(e) = b.borders {
+        crate::table::set_borders(style.to_mut(), e);
     }
     // E108-M7: a button is as wide as its content, also as a block.
     let button = doc.tag_name(b.style.node()) == Some("button") && matches!(b.style, BoxStyleRef::Node(_));
@@ -286,7 +264,7 @@ pub(crate) fn layout_block_sized(
         b.dimensions.content.height = h;
     } else if matches!(style.display, Display::Table | Display::InlineTable) {
         // Table container: the table algorithm replaces the children+height phase.
-        let h = crate::table::layout_table(b, containing, &style, styled, doc, m, images, cache);
+        let h = crate::table::layout_table(b, containing, &style, def_h, styled, doc, m, images, cache);
         b.dimensions.content.height = h;
     } else if (style.column_count.is_some() || style.column_width.is_some())
         && b.children
@@ -1108,7 +1086,7 @@ fn specified_height(style: &ComputedStyle, cb_h: Option<f32>) -> Option<f32> {
 
 /// E92-M2: the definite content height of a box (one that does not depend on
 /// its content), min/max-height applied; `None` when it depends on content.
-fn definite_height(style: &ComputedStyle, cb_h: Option<f32>, pb_v: f32) -> Option<f32> {
+pub(crate) fn definite_height(style: &ComputedStyle, cb_h: Option<f32>, pb_v: f32) -> Option<f32> {
     let h = content_from_specified(specified_height(style, cb_h)?, style.box_sizing, pb_v);
     Some(clamp_height(h, style, cb_h, pb_v))
 }
