@@ -2687,6 +2687,9 @@ pub(crate) fn layout_inline(
                 variations: style.font_variations(), // E46-M3
             };
             let gap = 0.5 * font_size;
+            // E108-M7: at the ends of the line, which a float can have moved.
+            let line = first.dimensions.content;
+            let (left, right) = (line.x, line.x + line.width);
             let lm = m.line_metrics(&q);
             let baseline = first.dimensions.content.y + first.baseline;
             // E53-M1: an image marker hangs an `Image` fragment sized to the
@@ -2697,7 +2700,7 @@ pub(crate) fn layout_inline(
                 let mut f = LayoutBox::new(BoxKind::Image, pm.style_ref);
                 f.text = Some(pm.text);
                 f.dimensions.content = Rect {
-                    x: origin.x - mw - gap,
+                    x: left - mw - gap,
                     y: baseline - mh,
                     width: mw,
                     height: mh,
@@ -2716,7 +2719,7 @@ pub(crate) fn layout_inline(
                 f.text = Some(pm.text);
                 let rtl = container_style.direction == Direction::Rtl;
                 f.dimensions.content = Rect {
-                    x: if rtl { origin.x + origin.width + gap } else { origin.x - mw - gap },
+                    x: if rtl { right + gap } else { left - mw - gap },
                     y: baseline - lm.ascent,
                     width: mw,
                     height: lm.ascent + lm.descent,

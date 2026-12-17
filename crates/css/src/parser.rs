@@ -821,6 +821,16 @@ impl<'a> Parser<'a> {
                 _ => {}
             }
         }
+        // E108-M7: one without the symbols its system needs defines nothing.
+        let (need, have) = match system.split_whitespace().next() {
+            Some("additive") => (1, additive_symbols.len()),
+            Some("alphabetic" | "numeric") => (2, symbols.len()),
+            Some("extends") => (0, 0),
+            _ => (1, symbols.len()),
+        };
+        if have < need {
+            return None;
+        }
         Some(CounterStyleRule {
             name,
             system,

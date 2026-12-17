@@ -625,10 +625,9 @@ fn replaced_box(kind: BoxKind, id: NodeId, styled: &StyledTree) -> LayoutBox {
     b
 }
 
-// E36-M1: build the box for a `<details>` disclosure widget. The summary (the
-// first `<summary>` element child, or a synthesized "Details" label) is always
-// shown with a disclosure-triangle marker (▸ closed, ▾ open) prepended. The
-// remaining children are built only when the `open` attribute is present.
+// E36-M1: build the box for a `<details>` disclosure widget: its summary (the
+// first `<summary>` element child — E108-M7: a list item — or a synthesized
+// "Details" label) and, when the `open` attribute is present, the rest.
 fn build_details(
     doc: &Document,
     styled: &StyledTree,
@@ -641,34 +640,17 @@ fn build_details(
         .composed_children(id)
         .into_iter()
         .find(|&c| doc.tag_name(c) == Some("summary"));
-
-    // The disclosure triangle marker (▼ open, ▶ closed). A Marker box carrying
-    // the triangle char + a trailing space, styled by the details element. Use
-    // the BLACK *-POINTING TRIANGLE glyphs (U+25BC/U+25B6), which the vendored
-    // DejaVu fonts cover, rather than the small U+25BE/U+25B8 (no glyph).
-    let mut marker = LayoutBox::new(BoxKind::TextRun, BoxStyleRef::Node(id));
-    marker.text = Some(if is_open {
-        "\u{25BC} ".to_string() // ▼
-    } else {
-        "\u{25B6} ".to_string() // ▶
-    });
-
-    // Build the summary box, or synthesize a default "Details" one.
-    let mut summary = match summary_child {
-        Some(s) => build_node(doc, styled, s, id, vp, images)
-            .unwrap_or_else(|| LayoutBox::new(BoxKind::BlockContainer, BoxStyleRef::Anonymous(id))),
+    let mut b = LayoutBox::new(BoxKind::BlockContainer, BoxStyleRef::Node(id));
+    match summary_child {
+        Some(s) => b.children.extend(build_node(doc, styled, s, id, vp, images)),
         None => {
             let mut anon = LayoutBox::new(BoxKind::BlockContainer, BoxStyleRef::Anonymous(id));
             let mut label = LayoutBox::new(BoxKind::TextRun, BoxStyleRef::Anonymous(id));
-            label.text = Some("Details".to_string());
+            label.text = Some(if is_open { "\u{25BC} Details" } else { "\u{25B6} Details" }.to_string());
             anon.children.push(label);
-            anon
+            b.children.push(anon);
         }
-    };
-    summary.children.insert(0, marker);
-
-    let mut b = LayoutBox::new(BoxKind::BlockContainer, BoxStyleRef::Node(id));
-    b.children.push(summary);
+    }
 
     // The remaining (non-summary) children render only when `open`.
     if is_open {
@@ -950,6 +932,10 @@ fn make_marker(
             ListStyleType::Disc => "\u{2022}".to_string(), // •
             ListStyleType::Circle => "\u{25E6}".to_string(), // ◦
             ListStyleType::Square => "\u{25AA}".to_string(), // ▪
+            // Of those the fonts have the black ones.
+            ListStyleType::DisclosureOpen => "\u{25BC} ".to_string(), // ▼
+            ListStyleType::DisclosureClosed if st.direction == Direction::Rtl => " \u{25C0}".to_string(),
+            ListStyleType::DisclosureClosed => "\u{25B6} ".to_string(), // ▶
             ListStyleType::Counter(kind) => {
                 format!("{}.", starfish_style::format_counter(ordinal_of(doc, styled, li), kind))
             }
@@ -980,10 +966,11 @@ fn make_marker(
     Some(m)
 }
 
-/// The number of list item `li` among its siblings (HTML §4.4.5: `start` and
-/// `reversed` of an `<ol>`, `value` of an `<li>`).
-// shortcut: items counted among their siblings, not through `counter-increment:
-// list-item` and friends.
+/// The number of list item `li` among its siblings: the counter `list-item`, which
+/// every item changes by 1 (HTML §4.4.5: `start` and `reversed` of an `<ol>`,
+/// `value` of an `<li>`; CSS Lists 3 §4.6).
+// shortcut: only the markers know that counter, `content: counter(list-item)` does
+// not; and an item somewhere inside a sibling is not counted.
 fn ordinal_of(doc: &Document, styled: &StyledTree, li: NodeId) -> i32 {
     let Some(parent) = doc.parent(li) else {
         return 1;
@@ -992,13 +979,37 @@ fn ordinal_of(doc: &Document, styled: &StyledTree, li: NodeId) -> i32 {
     let ol = doc.tag_name(parent) == Some("ol");
     let reversed = ol && doc.get_attribute(parent, "reversed").is_some();
     let items = || doc.children(parent).into_iter().filter(|&c| is_list_item(styled, c));
-    let step = if reversed { -1 } else { 1 };
-    let first = number(parent, "start").filter(|_| ol);
-    let first = first.unwrap_or_else(|| if reversed { items().count() as i32 } else { 1 });
-    let mut n = first.saturating_sub(step);
+    let own = |of: &[(String, i32)]| {
+        let own = of.iter().filter(|c| c.0 == "list-item").map(|c| c.1);
+        own.reduce(i32::saturating_add)
+    };
+    let step = |n| {
+        let set = styled.get(n).and_then(|s| own(&s.counter_increment));
+        set.unwrap_or(if reversed { -1 } else { 1 })
+    };
+    let value = |n| {
+        let attribute = number(n, "value").filter(|_| doc.tag_name(n) == Some("li"));
+        styled.get(n).and_then(|s| own(&s.counter_set)).or(attribute)
+    };
+    // What a reversed list starts with, to end at its last step.
+    let from_end = || {
+        let (mut sum, mut last) = (0_i32, 0);
+        for c in items() {
+            last = if step(c) != 0 { -step(c) } else { last };
+            if let Some(v) = value(c) {
+                sum = sum.saturating_add(v);
+                break;
+            }
+            sum = sum.saturating_add(-step(c));
+        }
+        sum.saturating_add(last)
+    };
+    let start = number(parent, "start").filter(|_| ol);
+    let start = start.map(|v| v.saturating_sub(if reversed { -1 } else { 1 }));
+    let reset = styled.get(parent).and_then(|s| own(&s.counter_reset));
+    let mut n = reset.or(start).unwrap_or_else(|| if reversed { from_end() } else { 0 });
     for c in items() {
-        let value = number(c, "value").filter(|_| doc.tag_name(c) == Some("li"));
-        n = value.unwrap_or(n.saturating_add(step));
+        n = value(c).unwrap_or_else(|| n.saturating_add(step(c)));
         if c == li {
             break;
         }
@@ -1334,8 +1345,8 @@ pub(crate) fn build_box_tree(
 /// whatever is inside (whitespace dropping, anonymous wrapping, inline
 /// splitting, flex / grid items). Two cases put an ancestor's boxes inside
 /// a block's and move the rebuild up: a list item's marker (it goes into
-/// the first block of the item, however deep) and the disclosure triangle
-/// of a `<details>` (into its `<summary>`).
+/// the first block of the item, however deep) and a `<summary>`, whose place
+/// its `<details>` decides.
 pub(crate) fn patch_box_tree(
     root: &mut LayoutBox,
     damage: crate::LayoutDamage<'_>,

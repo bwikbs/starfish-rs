@@ -7048,7 +7048,7 @@ mod tests {
         assert_eq!(details.children.len(), 1, "closed: summary only");
         let summary = &details.children[0];
         // Marker is the summary's first child, carrying the closed triangle.
-        assert_eq!(summary.children[0].kind, BoxKind::TextRun);
+        assert_eq!(summary.children[0].kind, BoxKind::Marker);
         assert_eq!(summary.children[0].text(), Some("\u{25B6} "));
         // The <p> content must NOT be present.
         let texts = all_text(details);
@@ -7068,7 +7068,7 @@ mod tests {
         let root = build_box_tree(&doc, &t, find(&doc, "body"), Viewport::from_width(800.0), &NoImages);
         let details = box_for(&root, find(&doc, "details")).unwrap();
         let summary = &details.children[0];
-        assert_eq!(summary.children[0].kind, BoxKind::TextRun);
+        assert_eq!(summary.children[0].kind, BoxKind::Marker);
         assert_eq!(
             summary.children[0].text(),
             Some("\u{25BC} "),
@@ -7084,6 +7084,16 @@ mod tests {
     }
 
     #[test]
+    fn summary_marker_can_be_styled_away() {
+        let html = "<body><details><summary>S</summary></details></body>";
+        for css in ["summary { list-style: none }", "summary { display: flex }"] {
+            let (doc, t) = build(html, css);
+            let root = build_box_tree(&doc, &t, find(&doc, "body"), Viewport::from_width(800.0), &NoImages);
+            assert_eq!(all_text(&root), ["S"], "{css}");
+        }
+    }
+
+    #[test]
     fn details_without_summary_synthesizes_default() {
         let (doc, t) = build("<body><details><p>hidden</p></details></body>", "");
         let root = build_box_tree(&doc, &t, find(&doc, "body"), Viewport::from_width(800.0), &NoImages);
@@ -7091,12 +7101,8 @@ mod tests {
         assert_eq!(details.children.len(), 1, "synthesized summary only");
         let summary = &details.children[0];
         assert_eq!(summary.children[0].kind, BoxKind::TextRun);
-        assert_eq!(summary.children[0].text(), Some("\u{25B6} "));
+        assert_eq!(summary.children[0].text(), Some("\u{25B6} Details"));
         let texts = all_text(details);
-        assert!(
-            texts.iter().any(|s| s == "Details"),
-            "synthesized 'Details' label: {texts:?}"
-        );
         assert!(
             !texts.iter().any(|s| s.contains("hidden")),
             "closed synthesized details hides content"

@@ -28,14 +28,27 @@ pub(crate) fn hint_css(doc: &Document, el: NodeId) -> Option<String> {
         let marker = if lists == 1 { "circle" } else { "square" };
         d.push(("list-style-type", (tag == "ul" && lists > 0).then(|| marker.into())));
     }
+    if tag == "summary" {
+        // E108-M7: as the rules `details > summary:first-of-type { … }` would.
+        let details = doc.parent(el).filter(|&p| doc.tag_name(p) == Some("details"));
+        let is_summary = |&c: &NodeId| doc.tag_name(c) == Some("summary");
+        if let Some(p) = details.filter(|&p| doc.children(p).into_iter().find(is_summary) == Some(el)) {
+            let open = doc.get_attribute(p, "open").is_some();
+            let kind = if open { "disclosure-open inside" } else { "disclosure-closed inside" };
+            d.push(("display", Some("list-item".into())));
+            d.push(("list-style", Some(kind.into())));
+        }
+    }
     if matches!(tag, "ul" | "ol" | "li") {
         d.push(("list-style-type", attr("type").and_then(|t| {
             let kind = match t {
+                _ if tag == "ul" && t.len() == 1 => return None,
                 "1" => "decimal",
                 "a" => "lower-alpha",
                 "A" => "upper-alpha",
                 "i" => "lower-roman",
                 "I" => "upper-roman",
+                _ if tag == "ol" => return None,
                 t => ["none", "disc", "circle", "square"].into_iter().find(|k| t.eq_ignore_ascii_case(k))?,
             };
             Some(kind.into())

@@ -1159,6 +1159,9 @@ pub enum ListStyleType {
     Disc,
     Circle,
     Square,
+    /// E108-M7: the triangles of a `<summary>`.
+    DisclosureClosed,
+    DisclosureOpen,
     /// E108-M7: numbered.
     Counter(crate::CounterStyleKind),
     None,

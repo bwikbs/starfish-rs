@@ -315,7 +315,8 @@ pub enum CounterSystem {
 impl CounterSystem {
     /// Map a `system` descriptor keyword to a system, defaulting to `Symbolic`.
     pub(crate) fn from_keyword(k: &str) -> CounterSystem {
-        match k.trim().to_ascii_lowercase().as_str() {
+        // shortcut: the first value of a `fixed` one is taken for 1.
+        match k.split_whitespace().next().unwrap_or("").to_ascii_lowercase().as_str() {
             "cyclic" => CounterSystem::Cyclic,
             "fixed" => CounterSystem::Fixed,
             "alphabetic" => CounterSystem::Alphabetic,

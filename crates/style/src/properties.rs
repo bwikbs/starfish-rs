@@ -7345,6 +7345,8 @@ fn list_style_type_of(comps: &[Component]) -> Option<ListStyleType> {
             "disc" => Some(ListStyleType::Disc),
             "circle" => Some(ListStyleType::Circle),
             "square" => Some(ListStyleType::Square),
+            "disclosure-closed" => Some(ListStyleType::DisclosureClosed),
+            "disclosure-open" => Some(ListStyleType::DisclosureOpen),
             "none" => Some(ListStyleType::None),
             k => crate::CounterStyleKind::numbering(k).map(ListStyleType::Counter),
         },
@@ -8847,7 +8849,7 @@ mod e107_tests {
         );
         assert_eq!(kw(&apply("cursor", "bogus")), "auto");
         assert_eq!(kw(&apply("cursor", "pointer").inherit_from()), "pointer");
-        let s = apply("-webkit-user-select", "none");
+        let s = apply("user-select", "none");
         assert_eq!(USER_SELECT_KEYWORDS[s.user_select as usize], "none");
         assert_eq!(s.inherit_from().user_select, 0, "not inherited");
         // `@supports (cursor: pointer)` now holds.
