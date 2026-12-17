@@ -332,6 +332,17 @@ impl ScriptSession {
         //     Every callback mutates the same `shared` arena; all throws are caught.
         run_to_quiescence(&mut ctx, &shared, &mut errors);
 
+        // E104-M4: what the load's `getComputedStyle` / geometry calls left
+        // behind is a second styled tree and box tree of the page, held while
+        // it is rendered; a later call builds them again.
+        // shortcut: kept after a call made by an event or a timer, so that a
+        // handler reading on every event stays fast; drop those too (after
+        // some idle time) if a long-lived page is found holding them unused.
+        if let Some(state) = ctx.realm().host_defined().get::<dom::DomState>() {
+            state.styled_cache.take();
+            state.layout_cache.take();
+        }
+
         let outcome = ScriptOutcome {
             console: console_sink.take(),
             errors,

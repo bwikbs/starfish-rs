@@ -142,9 +142,13 @@ mod tests {
     #[cfg(feature = "js")] // E104-M5
     #[test]
     fn a_page_reports_the_memos_its_scripts_filled() {
-        let plain = memory("<p id=p>x</p><script>1</script>");
-        assert_eq!(of(&plain, "js: geometry memo boxes"), 0);
-        let asked = memory("<p id=p>x</p><script>document.getElementById('p').offsetWidth</script>");
-        assert!(of(&asked, "js: geometry memo boxes") > 0);
+        let html = "<p id=p onclick='this.offsetWidth'>x</p><script>1</script>";
+        let base = Url::parse("http://example.com/").unwrap();
+        let loader = std::rc::Rc::new(LocalLoader);
+        let mut page = Page::load_live(html, &base, 200.0, loader, MediaPrefs::default());
+        assert_eq!(of(&page.memory(), "js: geometry memo boxes"), 0);
+        let p = page.fragment_target("p").unwrap();
+        page.dispatch_event(p, "click");
+        assert!(of(&page.memory(), "js: geometry memo boxes") > 0);
     }
 }

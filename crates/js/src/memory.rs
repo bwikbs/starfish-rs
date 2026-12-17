@@ -61,7 +61,18 @@ mod tests {
         let plain = session("<p>x</p>");
         assert!(of(&plain, "document").unwrap() > 0);
         assert_eq!(of(&plain, "geometry memo boxes"), None); // no script: no context
-        let asked = session("<p id=p>x</p><script>document.getElementById('p').offsetWidth</script>");
+        let html = "<p id=p onclick='this.offsetWidth'>x</p>\
+                    <script>p.offsetWidth; getComputedStyle(p).color</script>";
+        let mut asked = session(html);
+        // E104-M4: what the load's calls filled is dropped when it has ended.
+        for name in ["geometry memo boxes", "geometry memo styles", "getComputedStyle memo"] {
+            assert_eq!(of(&asked, name), Some(0), "{name}");
+        }
+        let p = (0..asked.document().node_count())
+            .map(starfish_dom::NodeId::from_index)
+            .find(|&n| asked.document().tag_name(n) == Some("p"))
+            .unwrap();
+        asked.dispatch_event(p, "click");
         assert!(of(&asked, "geometry memo boxes").unwrap() > 0);
         assert!(of(&asked, "geometry memo styles").unwrap() > 0);
         assert_eq!(of(&asked, "getComputedStyle memo"), Some(0));

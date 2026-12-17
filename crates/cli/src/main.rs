@@ -23,7 +23,29 @@ use starfish_paint::{
     CaretMove, HostRequest, Interaction, NodeId, Page, PageInfo, Pixmap, Submission, Url,
 };
 
+/// E104-M4: hand out every block of 4 MB or more as its own mapping. A page's
+/// pixmaps and its raster layers are that large, all the size of the page;
+/// mapped, only the rows drawn into take memory, and all of it goes back
+/// when the pixmap is dropped. By default glibc raises this limit to the
+/// largest block freed so far and then serves them, zeroed by hand, from a heap
+/// that keeps its size (rust-lang.org: peak 156 MB instead of 96).
+// shortcut: glibc only, and only this program: an embedder of `starfish-paint`
+// sets its own allocator up; make the layers the size of what is drawn if
+// one cannot (it changes the rounding of coordinates, so the pixels too).
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+fn map_large_blocks() {
+    extern "C" {
+        fn mallopt(param: std::ffi::c_int, value: std::ffi::c_int) -> std::ffi::c_int;
+    }
+    const M_MMAP_THRESHOLD: std::ffi::c_int = -3; // <malloc.h>
+    // SAFETY: the C signature; called before any other thread exists. A
+    // refusal (0) leaves the default behaviour.
+    unsafe { mallopt(M_MMAP_THRESHOLD, 4 << 20) };
+}
+
 fn main() -> ExitCode {
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    map_large_blocks();
     match run(std::env::args().skip(1).collect()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
