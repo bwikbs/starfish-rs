@@ -8,30 +8,25 @@ use super::{run_child, ChildRun, RunOptions, Subtest, TestResult, WptKind, WptOu
 /// Our bridge, served in place of the checkout's `testharnessreport.js`.
 const BRIDGE: &str = include_str!("../../../../tools/wpt/testharnessreport.js");
 
+/// E105-M4: our side of testdriver.js, in place of the checkout's empty file.
+pub const VENDOR: &str = include_str!("../../../../tools/wpt/testdriver-vendor.js");
+
 /// The exit code of a Rust panic.
 const PANIC_EXIT: i32 = 101;
 
-/// Run one testharness URL.
-pub fn run_one(url: &str, opts: &RunOptions) -> TestResult {
+/// Run one testharness URL; `kind` says whether with user input.
+pub fn run_one(url: &str, kind: WptKind, opts: &RunOptions) -> TestResult {
     // The network timeout is whole seconds; the child is killed at
     // `opts.timeout` either way. Only the console output is judged.
     let secs = opts.timeout.as_secs().max(1).to_string();
-    let run = run_child(
-        &[
-            "render",
-            url,
-            "-o",
-            "/dev/null",
-            "--wpt",
-            "--timeout",
-            &secs,
-        ],
-        opts.timeout,
-    );
+    let render = ["render", url, "-o", "/dev/null", "--wpt", "--timeout", &secs];
+    let drive = ["wpt", "drive", url]; // E105-M4
+    let args = if kind == WptKind::Testdriver { &drive[..] } else { &render[..] };
+    let run = run_child(args, opts.timeout);
     let (outcome, subtests) = judge(&run);
     TestResult {
         url: url.to_string(),
-        kind: WptKind::Testharness,
+        kind,
         outcome,
         subtests,
         ms: run.ms,
@@ -91,10 +86,12 @@ fn judge(run: &ChildRun) -> (WptOutcome, Vec<Subtest>) {
     (outcome, subtests)
 }
 
-/// Files `wpt serve` serves in place of the checkout's own: our
-/// `/resources/testharnessreport.js` bridge.
+/// Files `wpt serve` serves in place of the checkout's own: our bridges.
 pub fn aliases() -> Vec<(&'static str, &'static str)> {
-    vec![("/resources/testharnessreport.js", BRIDGE)]
+    vec![
+        ("/resources/testharnessreport.js", BRIDGE),
+        ("/resources/testdriver-vendor.js", VENDOR), // E105-M4
+    ]
 }
 
 #[cfg(test)]

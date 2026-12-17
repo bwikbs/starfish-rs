@@ -295,6 +295,8 @@ pub trait Doc {
     /// nearest a page-space point. Only works for the control that was
     /// focused in the last render. Returns whether it moved.
     fn place_caret(&mut self, node: NodeId, page: (f32, f32)) -> bool;
+    /// E105-M4: the Ctrl, Shift and Alt keys held during the events to come.
+    fn set_modifiers(&mut self, _held: [bool; 3]) {}
     /// E105-M3b: the window is `size` big and scrolled by `scroll_y` over a
     /// page `page_height` high (`None`: not painted yet). Returns whether a
     /// re-render can look different.
@@ -814,6 +816,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         let (masked, picked) = self.popup_input(input);
         let input = masked.as_ref().unwrap_or(input);
         let pressed = |k| input.keys.contains(&k);
+        self.doc.set_modifiers([input.ctrl, input.shift, input.alt]); // E105-M4
         self.elapsed += input.dt;
         // shortcut: at most 1s of script time per frame, so a stalled or
         // suspended window does not replay minutes of timers at once; drop

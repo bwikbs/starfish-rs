@@ -179,3 +179,74 @@ fn a_loaded_document_is_replaced() {
     let html = doc.inner_html(doc.root());
     assert!(html.ends_with("<body><p id=\"p\">xy</p></body></html>") && !html.contains("old"), "{html}");
 }
+
+// E105-M4
+fn id(s: &ScriptSession, id: &str) -> starfish_dom::NodeId {
+    let doc = s.document();
+    (0..doc.node_count())
+        .map(starfish_dom::NodeId::from_index)
+        .find(|&n| doc.get_attribute(n, "id") == Some(id))
+        .unwrap()
+}
+
+fn eval(s: &mut ScriptSession, code: &str) {
+    s.evaluate(code, Default::default());
+}
+
+#[test]
+fn the_mouse_is_a_pointer() {
+    let (mut s, _) = start(
+        "<div id=a>a</div><div id=b>b</div><script>\
+         const log = (e) => console.log(e.type, e.currentTarget.id, e.pointerType, e.button, e.buttons, e.shiftKey);\
+         for (const t of ['pointerdown', 'mousedown', 'pointermove', 'mousemove', 'gotpointercapture', \
+                          'lostpointercapture', 'pointerup', 'mouseup']) {\
+           a.addEventListener(t, log); b.addEventListener(t, log);\
+         }</script>",
+    );
+    let (a, b) = (id(&s, "a"), id(&s, "b"));
+    let mouse = |s: &mut ScriptSession, n, ty: &str| {
+        let out = s.dispatch_mouse_event(n, ty, (1.0, 1.0), (1.0, 1.0), 0, 0, 1);
+        (out.console.into_iter().map(|c| c.text).collect::<Vec<_>>(), out.default_prevented)
+    };
+    s.set_modifiers([false, true, false]);
+    assert_eq!(
+        mouse(&mut s, a, "mousedown"),
+        (vec!["pointerdown a mouse 0 1 true".into(), "mousedown a undefined 0 1 true".into()], false)
+    );
+    s.set_modifiers([false; 3]);
+    assert_eq!(
+        mouse(&mut s, b, "mousemove").0,
+        ["pointermove b mouse -1 1 false", "mousemove b undefined 0 1 false"]
+    );
+    eval(&mut s, "a.setPointerCapture(1)");
+    assert_eq!(mouse(&mut s, b, "mousemove").0[0], "pointermove a mouse -1 1 false");
+    assert_eq!(
+        mouse(&mut s, b, "mouseup").0,
+        [
+            "pointerup a mouse 0 0 false",
+            "mouseup a undefined 0 0 false",
+            "lostpointercapture a mouse 0 0 false"
+        ]
+    );
+    assert_eq!(mouse(&mut s, b, "mousemove").0[0], "pointermove b mouse -1 0 false");
+    // A cancelled `pointerdown` has no mouse events, and cancels no focus.
+    eval(&mut s, "b.addEventListener('pointerdown', (e) => e.preventDefault())");
+    assert_eq!(mouse(&mut s, b, "mousedown"), (vec!["pointerdown b mouse 0 1 false".into()], false));
+    assert_eq!(mouse(&mut s, b, "mouseup").0, ["pointerup b mouse 0 0 false"]);
+}
+
+#[test]
+fn keys_have_codes() {
+    let (mut s, _) = start(
+        "<input id=i><script>i.onkeydown = (e) => console.log(e.key, e.code, e.keyCode, e.which)</script>",
+    );
+    let i = id(&s, "i");
+    let mut key = |key: &str| {
+        let out = s.dispatch_event_with(i, "keydown", &[("key", key)]);
+        out.console.into_iter().map(|c| c.text).next().unwrap()
+    };
+    assert_eq!(key("a"), "a KeyA 65 65");
+    assert_eq!(key("?"), "? Slash 191 191");
+    assert_eq!(key("Enter"), "Enter Enter 13 13");
+    assert_eq!(key("Shift"), "Shift ShiftLeft 16 16");
+}

@@ -32,6 +32,34 @@
     dispatch.call(target, ev);
   };
 
+  // --- The pointer (E105-M4) ---
+  // shortcut: the capture starts at once, not with the next pointer event.
+  let captor = null;
+  const notFound = (id) => {
+    if (id !== 1) throw new DOMException('No active pointer with the given id is found.', 'NotFoundError');
+  };
+  function capture(el) {
+    const old = captor;
+    if (old === el) return;
+    captor = el;
+    native.capture(el);
+    const init = { bubbles: true, composed: true, pointerId: 1, pointerType: 'mouse', isPrimary: true };
+    if (old) fire(old, new g.PointerEvent('lostpointercapture', init));
+    if (el) fire(el, new g.PointerEvent('gotpointercapture', init));
+  }
+  methods(Element.prototype, {
+    setPointerCapture(pointerId) {
+      notFound(+pointerId);
+      if (!this.isConnected) throw new DOMException('The element is not in a document.', 'InvalidStateError');
+      if (native.pressed()) capture(this);
+    },
+    releasePointerCapture(pointerId) {
+      notFound(+pointerId);
+      if (captor === this) capture(null);
+    },
+    hasPointerCapture(pointerId) { return +pointerId === 1 && captor === this; },
+  });
+
   // --- DOMRect ---
   class DOMRectReadOnly {
     #r;
@@ -504,6 +532,7 @@
       }
       if (moved) tellScrolled(document);
     },
+    released() { capture(null); },
     // HTML "update the rendering": sizes first, then what is in sight.
     update() {
       for (const C of [ResizeObserver, IntersectionObserver]) {

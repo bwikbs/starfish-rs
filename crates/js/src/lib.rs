@@ -226,6 +226,10 @@ pub struct ScriptSession {
     /// E105-M2: what scripts sent through `Setup::bindings`.
     messages: inspect::Messages,
     modifiers: [bool; 3], // E105-M4
+    /// The main button is down.
+    pressed: bool,
+    /// `pointerdown` was cancelled: no mouse events until `pointerup`.
+    pointer_only: bool,
     // Field order is load-bearing: `ctx` (whose `DomState` holds a raw pointer
     // to the loader) drops before `_loader`.
     /// `None` for a script-free, handler-free page (no context is ever built).
@@ -302,6 +306,8 @@ impl ScriptSession {
                 late: Some(Box::new(Late { base, loader, sheets, viewport, realtime })),
                 ctx: None,
                 modifiers: [false; 3],
+                pressed: false,
+                pointer_only: false,
                 shared: Rc::new(RefCell::new(doc)),
                 console: Rc::default(),
                 _loader: None,
@@ -410,6 +416,8 @@ impl ScriptSession {
             late: None,
             ctx: Some(ctx),
             modifiers: [false; 3],
+            pressed: false,
+            pointer_only: false,
             shared,
             console: console_sink,
             _loader: None,
@@ -533,6 +541,16 @@ impl ScriptSession {
         buttons: u16,
         detail: i32,
     ) -> EventOutcome {
+        // E105-M4: a drag keeps the button down.
+        match event_type {
+            "mousedown" => self.pressed = true,
+            "mouseup" => self.pressed = false,
+            _ => {}
+        }
+        if let Some(ctx) = &self.ctx {
+            dom::view::set_pressed(ctx, self.pressed);
+        }
+        let buttons = buttons | u16::from(self.pressed);
         let numbers = [
             ("clientX", client.0),
             ("clientY", client.1),
@@ -551,7 +569,43 @@ impl ScriptSession {
             no_bubble: matches!(event_type, "mouseenter" | "mouseleave"),
             ..Default::default()
         };
-        self.dispatch_event_in_frame(path, target, event_type, init)
+        // E105-M4: the pointer event, then the mouse event that goes with it.
+        let Some(what) = event_type.strip_prefix("mouse") else {
+            return self.dispatch_event_in_frame(path, target, event_type, init);
+        };
+        let captured = self.ctx.as_ref().and_then(dom::view::captured);
+        let target = captured.filter(|_| path.is_empty()).unwrap_or(target);
+        let pointer: Vec<(&str, f64)> = numbers
+            .into_iter()
+            .filter(|(k, _)| *k != "detail")
+            .chain([
+                ("pointerId", 1.0),
+                // Nothing changed about the buttons.
+                ("button", if matches!(what, "down" | "up") { f64::from(button) } else { -1.0 }),
+                ("pressure", if self.pressed { 0.5 } else { 0.0 }),
+            ])
+            .collect();
+        let strings = [("pointerType", "mouse"), ("isPrimary", "true")];
+        let first = EventInit { strings: &strings, numbers: &pointer, ..init };
+        let mut out = self.dispatch_event_in_frame(path, target, &format!("pointer{what}"), first);
+        if what == "down" {
+            self.pointer_only = out.default_prevented;
+        }
+        out.default_prevented = false;
+        if !self.pointer_only || !matches!(what, "down" | "up" | "move") {
+            let mouse = self.dispatch_event_in_frame(path, target, event_type, init);
+            out.default_prevented = mouse.default_prevented;
+            out.console.extend(mouse.console);
+            out.errors.extend(mouse.errors);
+        }
+        if what == "up" {
+            self.pointer_only = false;
+            if let Some(ctx) = self.ctx.as_mut() {
+                dom::view::release_capture(ctx);
+                out.console.extend(self.console.take());
+            }
+        }
+        out
     }
 
     /// E99-M5: the user followed a link or submitted a form (`post`: its

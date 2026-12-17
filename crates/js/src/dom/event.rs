@@ -247,6 +247,9 @@ fn host_interface(ty: &str) -> &'static str {
     match ty {
         "click" | "dblclick" | "auxclick" | "contextmenu" | "mousedown" | "mouseup"
         | "mousemove" | "mouseover" | "mouseout" | "mouseenter" | "mouseleave" => "MouseEvent",
+        // E105-M4
+        "pointerdown" | "pointerup" | "pointermove" | "pointerover" | "pointerout"
+        | "pointerenter" | "pointerleave" | "pointercancel" => "PointerEvent",
         "keydown" | "keyup" | "keypress" => "KeyboardEvent",
         "focus" | "blur" | "focusin" | "focusout" => "FocusEvent",
         "input" | "beforeinput" => "InputEvent",
@@ -629,6 +632,19 @@ pub(crate) fn dispatch_from_host(
     for (k, v) in init.numbers {
         props.push((JsString::from(*k), (*v).into()));
     }
+    // E105-M4
+    let interface = host_interface(ty);
+    if matches!(interface, "MouseEvent" | "PointerEvent" | "KeyboardEvent") {
+        for (k, held) in ["ctrlKey", "shiftKey", "altKey"].into_iter().zip(init.modifiers) {
+            props.push((JsString::from(k), held.into()));
+        }
+    }
+    if let Some((_, key)) = init.strings.iter().find(|(k, _)| interface == "KeyboardEvent" && *k == "key") {
+        let (code, number) = key_codes(key, ty == "keypress");
+        props.push((js_string!("code"), JsString::from(code).into()));
+        props.push((js_string!("keyCode"), number.into()));
+        props.push((js_string!("which"), number.into()));
+    }
     let dict = ObjectInitializer::new(ctx)
         .property(js_string!("bubbles"), !init.no_bubble, Attribute::all())
         .property(js_string!("cancelable"), true, Attribute::all())
@@ -637,7 +653,7 @@ pub(crate) fn dispatch_from_host(
     for (k, v) in &props {
         let _ = dict.set(k.clone(), v.clone(), false, ctx);
     }
-    let ev = construct(host_interface(ty), ty, dict, ctx);
+    let ev = construct(interface, ty, dict, ctx);
     set_hidden(&ev, "trusted", true, ctx);
     // Fields the interface lacks or derives differently (`pageX` on a
     // scrolled page) become own data properties.
@@ -660,6 +676,58 @@ pub(crate) fn dispatch_from_host(
     let handle = NodeHandle { shared, id: target };
     let kept = dispatch(&node.into(), target.index(), Some(handle), &ev, ctx);
     (!kept, take(ctx))
+}
+
+/// `code` and `keyCode` of a key on a US keyboard.
+fn key_codes(key: &str, press: bool) -> (String, u32) {
+    let mut chars = key.chars();
+    if let (Some(c), None) = (chars.next(), chars.next()) {
+        const SIGNS: [(&str, &str, u32); 11] = [
+            (";:", "Semicolon", 186), ("=+", "Equal", 187), (",<", "Comma", 188),
+            ("-_", "Minus", 189), (".>", "Period", 190), ("/?", "Slash", 191),
+            ("`~", "Backquote", 192), ("[{", "BracketLeft", 219), ("\\|", "Backslash", 220),
+            ("]}", "BracketRight", 221), ("'\"", "Quote", 222),
+        ];
+        let (code, number) = match c {
+            'a'..='z' | 'A'..='Z' => {
+                let c = c.to_ascii_uppercase();
+                (format!("Key{c}"), c as u32)
+            }
+            ' ' => ("Space".into(), 32),
+            _ => {
+                let digit = c.to_digit(10).or_else(|| ")!@#$%^&*(".find(c).map(|i| i as u32));
+                let sign = SIGNS.iter().find(|(chars, ..)| chars.contains(c));
+                match (digit, sign) {
+                    (Some(d), _) => (format!("Digit{d}"), 48 + d),
+                    (_, Some((_, code, number))) => (code.to_string(), *number),
+                    // Not on the keyboard: an input method's.
+                    _ => (String::new(), 229),
+                }
+            }
+        };
+        return (code, if press { c as u32 } else { number });
+    }
+    let number = match key {
+        "Backspace" => 8,
+        "Tab" => 9,
+        "Enter" => 13,
+        "Shift" => 16,
+        "Control" => 17,
+        "Alt" => 18,
+        "Escape" => 27,
+        "PageUp" => 33,
+        "PageDown" => 34,
+        "End" => 35,
+        "Home" => 36,
+        "ArrowLeft" => 37,
+        "ArrowUp" => 38,
+        "ArrowRight" => 39,
+        "ArrowDown" => 40,
+        "Delete" => 46,
+        _ => 0,
+    };
+    let side = if matches!(key, "Shift" | "Control" | "Alt") { "Left" } else { "" };
+    (format!("{key}{side}"), number)
 }
 
 /// Compile + run an element's `on<type>` attribute as `function(event){ … }`.

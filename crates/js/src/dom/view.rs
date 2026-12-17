@@ -12,6 +12,7 @@ use boa_engine::{
     Trace,
 };
 use starfish_css::parse_media_query;
+use starfish_dom::NodeId;
 use starfish_style::{media_matches, Viewport};
 
 use super::{geometry, type_err, wrap_node, DomState, NativeFn, NodeHandle};
@@ -47,6 +48,12 @@ pub(crate) struct View {
     seen: Cell<Option<Seen>>,
     #[unsafe_ignore_trace]
     rounds: Cell<u32>,
+    /// E105-M4: the main button is down.
+    #[unsafe_ignore_trace]
+    pressed: Cell<bool>,
+    /// The element that took the pointer (`setPointerCapture`).
+    #[unsafe_ignore_trace]
+    capture: Cell<Option<NodeId>>,
 }
 
 fn with<R>(ctx: &Context, f: impl FnOnce(&DomState) -> R) -> Option<R> {
@@ -64,7 +71,7 @@ pub(crate) fn install(ctx: &mut Context) {
 fn try_install(ctx: &mut Context) -> JsResult<()> {
     let shim = ctx.eval(Source::from_bytes(SHIM))?;
     let shim = shim.as_callable().ok_or_else(|| type_err("view shim is not a function"))?;
-    let natives: [(&str, NativeFn); 15] = [
+    let natives: [(&str, NativeFn); 17] = [
         ("size", size),
         ("offset", offset),
         ("scrollWindow", scroll_window),
@@ -75,6 +82,8 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         ("matches", matches),
         ("watch", watch),
         ("report", report),
+        ("capture", capture), // E105-M4
+        ("pressed", pressed),
         ("open", super::write::open),
         ("write", super::write::write),
         ("writeln", super::write::writeln),
@@ -89,6 +98,32 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
     let hooks = shim.call(&JsValue::undefined(), &[native.into()], ctx)?;
     with(ctx, |s| *s.view.hooks.borrow_mut() = hooks.as_object());
     Ok(())
+}
+
+/// `capture(element | null)`: the pointer's events go there (E105-M4).
+fn capture(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let node = args.first().and_then(|v| v.as_object()).and_then(|o| o.downcast_ref::<NodeHandle>().map(|h| h.id));
+    with(ctx, |s| s.view.capture.set(node));
+    Ok(JsValue::undefined())
+}
+
+fn pressed(_t: &JsValue, _args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    Ok(with(ctx, |s| s.view.pressed.get()).unwrap_or(false).into())
+}
+
+pub(crate) fn set_pressed(ctx: &Context, down: bool) {
+    with(ctx, |s| s.view.pressed.set(down));
+}
+
+pub(crate) fn captured(ctx: &Context) -> Option<NodeId> {
+    with(ctx, |s| s.view.capture.get()).flatten()
+}
+
+/// The button was let go of.
+pub(crate) fn release_capture(ctx: &mut Context) {
+    if captured(ctx).is_some() {
+        hook(ctx, "released", &[]);
+    }
 }
 
 fn hook(ctx: &mut Context, name: &str, args: &[JsValue]) {

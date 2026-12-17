@@ -1,0 +1,27 @@
+# WPT 1c48107720: the tests of selection that use testdriver.js, without *.tentative.*
+http://web-platform.test:8000/selection/anchor-removal.html
+http://web-platform.test:8000/selection/anonymous/details-ancestor.html
+http://web-platform.test:8000/selection/anonymous/details-mutate.html
+http://web-platform.test:8000/selection/canvas-click.html
+http://web-platform.test:8000/selection/canvas-drag.html
+http://web-platform.test:8000/selection/caret/move-around-contenteditable-false.html
+http://web-platform.test:8000/selection/caret/move-around-generated-content.html
+http://web-platform.test:8000/selection/contenteditable/initial-selection-during-focus-event-propagation.html
+http://web-platform.test:8000/selection/drag-disabled-textarea-shadow-dom.html
+http://web-platform.test:8000/selection/drag-out-of-floated-content.html
+http://web-platform.test:8000/selection/drag-selection-extend-to-user-select-none.html
+http://web-platform.test:8000/selection/extend-selection-in-shadow-tree.html
+http://web-platform.test:8000/selection/fire-selectionchange-event-on-deleting-single-character-inside-inline-element.html
+http://web-platform.test:8000/selection/fire-selectionchange-event-on-pressing-backspace.html
+http://web-platform.test:8000/selection/fire-selectionchange-event-on-textcontrol-element-on-pressing-backspace.html
+http://web-platform.test:8000/selection/move-by-word-korean.html
+http://web-platform.test:8000/selection/move-by-word-with-symbol.html
+http://web-platform.test:8000/selection/onselectstart-on-key-in-contenteditable.html?preventDefault=no
+http://web-platform.test:8000/selection/onselectstart-on-key-in-contenteditable.html?preventDefault=yes
+http://web-platform.test:8000/selection/selection-direction-on-single-click.html
+http://web-platform.test:8000/selection/selection-focused-element-becomes-nonfocusable.html
+http://web-platform.test:8000/selection/textcontrols/focus.html
+http://web-platform.test:8000/selection/textcontrols/initial-selection-during-focus-event-propagation.html?element=password
+http://web-platform.test:8000/selection/textcontrols/initial-selection-during-focus-event-propagation.html?element=text
+http://web-platform.test:8000/selection/textcontrols/initial-selection-during-focus-event-propagation.html?element=textarea
+http://web-platform.test:8000/selection/user-select-on-input-and-contenteditable.html

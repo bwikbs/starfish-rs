@@ -82,8 +82,10 @@ impl LayoutBox {
     /// reach right and down from its padding box, at least that box.
     pub fn scroll_extent(&self) -> (f32, f32) {
         let pad = self.dimensions.padding_box();
-        self.children.iter().fold((pad.width, pad.height), |(w, h), child| {
-            let b = child.dimensions.border_box();
+        let boxes = self.children.iter().map(|child| child.dimensions.border_box());
+        // An empty box overflows nothing.
+        let boxes = boxes.filter(|b| b.width > 0.0 && b.height > 0.0);
+        boxes.fold((pad.width, pad.height), |(w, h), b| {
             (w.max(b.x + b.width - pad.x), h.max(b.y + b.height - pad.y))
         })
     }

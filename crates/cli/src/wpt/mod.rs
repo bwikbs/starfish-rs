@@ -11,6 +11,8 @@ pub mod harness;
 pub mod reftest;
 pub mod report;
 pub mod serve;
+#[cfg(feature = "js")]
+pub mod testdriver; // E105-M4
 
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -22,13 +24,13 @@ use std::time::{Duration, Instant};
 use serde_json::{json, Value};
 
 pub const USAGE: &str =
-    "usage: starfish wpt run <list.res> [--kind testharness|reftest|crashtest] \
+    "usage: starfish wpt run <list.res> [--kind testharness|testdriver|reftest|crashtest] \
      [--out results.json] [--jobs N] [--timeout S] [--wpt-dir DIR] [--no-serve] [--port-offset N]\n\
      \x20      starfish wpt report <results.json|dir>... [--baseline <results.json|dir>]\n\
      \n\
      run     runs every URL of a WPT list (`#` lines are skipped) and writes the\n\
      \x20       result JSON (default tests/wpt/results/<list>.json). The kind comes\n\
-     \x20       from the list's directory (testharness / reftest / crashtest) unless\n\
+     \x20       from the list's directory (testharness / testdriver / …) unless\n\
      \x20       --kind is given. `wpt serve` is started from --wpt-dir (default\n\
      \x20       $WPT_DIR, else target/wpt) unless --no-serve.\n\
      report  prints pass rates per area and kind; with --baseline, lists\n\
@@ -39,6 +41,8 @@ pub const USAGE: &str =
 pub enum WptKind {
     /// testharness.js assertions (`WPTR` console lines).
     Testharness,
+    /// The same, with user input (`testdriver.js`) (E105-M4).
+    Testdriver,
     /// `<link rel=match|mismatch>` pixel comparison.
     Reftest,
     /// The page loads without crashing.
@@ -82,13 +86,14 @@ impl WptKind {
     pub fn as_str(self) -> &'static str {
         match self {
             WptKind::Testharness => "testharness",
+            WptKind::Testdriver => "testdriver",
             WptKind::Reftest => "reftest",
             WptKind::Crashtest => "crashtest",
         }
     }
 
     pub fn parse(s: &str) -> Option<Self> {
-        [WptKind::Testharness, WptKind::Reftest, WptKind::Crashtest]
+        [WptKind::Testharness, WptKind::Testdriver, WptKind::Reftest, WptKind::Crashtest]
             .into_iter()
             .find(|k| k.as_str() == s)
     }
@@ -281,6 +286,8 @@ pub fn run(args: Vec<String>) -> Result<(), String> {
     match it.next().as_deref() {
         Some("run") => run_list(it.collect()),
         Some("report") => report::run(it.collect()),
+        #[cfg(feature = "js")]
+        Some("drive") => testdriver::drive(it.collect()), // a child of `run`
         Some("--help" | "-h" | "help") => {
             println!("{USAGE}");
             Ok(())
@@ -357,7 +364,7 @@ fn run_list(args: Vec<String>) -> Result<(), String> {
         // Run against the moved ports; record the list's URL.
         let at = serve::shift_port(url, port_offset);
         let mut r = match kind {
-            WptKind::Testharness => harness::run_one(&at, &opts),
+            WptKind::Testharness | WptKind::Testdriver => harness::run_one(&at, kind, &opts),
             WptKind::Reftest => reftest::run_one(&at, &opts),
             WptKind::Crashtest => crashtest::run_one(&at, &opts),
         };
