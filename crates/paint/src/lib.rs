@@ -8,9 +8,11 @@ mod display;
 mod editing; // E101-M4
 mod font;
 mod frames; // E99-M1
+mod glyph; // E104-M3
 mod image_store;
 mod raster;
 mod incremental; // E103-M1
+mod lru; // E104-M3
 mod memory; // E104-M2
 mod paint_only; // E103-M5
 mod mutation; // E103-M2
@@ -306,7 +308,7 @@ fn load_font_faces(
                 let bytes = match src {
                     FontSrc::Url { url, format } => {
                         if !format_supported(format.as_deref()) {
-                            continue; // skip woff/woff2/… fontdue can't read.
+                            continue; // skip woff/woff2/… ttf-parser can't read.
                         }
                         let Ok(u) = base.join(url) else { continue };
                         let Ok(res) = loader.fetch(&u) else { continue };
@@ -326,8 +328,8 @@ fn load_font_faces(
     }
 }
 
-/// Whether a `format()` hint names a raw TTF/OTF fontdue can parse. `None` (no
-/// hint) ⇒ attempt it (fontdue's `Err` is the catch-all). WOFF/WOFF2/EOT/SVG are
+/// Whether a `format()` hint names a raw TTF/OTF ttf-parser can parse. `None` (no
+/// hint) ⇒ attempt it (`add_face` refuses what does not parse). WOFF/WOFF2/EOT/SVG are
 /// deferred and skipped early.
 fn format_supported(format: Option<&str>) -> bool {
     match format {
@@ -363,8 +365,10 @@ fn collect_container_sizes(
 
 fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut ImageStore<'_>) {
     let mut srcs: Vec<String> = Vec::new();
+    let mut canvas = false; // E104-M3
     let mut stack = vec![doc.root()];
     while let Some(id) = stack.pop() {
+        canvas |= doc.canvas_ops(id).is_some();
         // E16-M2: decode each element's `background-image: url(...)` layers (and
         // the same for ::before/::after pseudo backgrounds) so the painter can
         // peek their pixels.
@@ -440,8 +444,15 @@ fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut
     });
     // E90-M7: fetch the not-yet-decoded images together, then decode in order.
     images.prefetch(&srcs);
+    images.next_pass(); // E104-M3
     for src in &srcs {
         images.get(src);
+    }
+    // E104-M3. shortcut: a canvas may still draw an image no element shows any
+    // more, so a page with a drawn-on canvas keeps them all; count what its
+    // ops name as used when such a page runs out of memory.
+    if !canvas {
+        images.evict(image_store::IMAGE_CACHE_BYTES);
     }
 }
 
@@ -3101,7 +3112,7 @@ mod tests {
     #[test]
     fn render_document_infinite_font_size_no_panic() {
         // CSS `1e999px` tokenizes to f32::INFINITY; the size must be sanitized
-        // before reaching fontdue so the render does not panic.
+        // before reaching the rasteriser so the render does not panic.
         let dir = e3_dir();
         let html = "<html><head><style>p{font-size:1e999px}</style></head>\
             <body><p>hi</p></body></html>";
@@ -4463,7 +4474,7 @@ mod tests {
 
     #[test]
     fn font_face_unsupported_format_skipped() {
-        // A woff2-only src is skipped (fontdue can't read it) → family falls back;
+        // A woff2-only src is skipped (ttf-parser can't read it) → family falls back;
         // no panic.
         let dir = e3_dir();
         std::fs::write(dir.join("x.woff2"), WEBFONT_TTF).unwrap(); // bytes irrelevant

@@ -1,6 +1,6 @@
 //! Rasterization (M5 §4 + E2-M5): a white canvas, fill-rects / gradients /
 //! rounded rects / box-shadows via tiny-skia, opacity layers, and manual
-//! src-over blitting of fontdue glyph coverage masks.
+//! src-over blitting of glyph coverage masks.
 
 use std::borrow::Cow;
 

@@ -129,11 +129,11 @@ mod tests {
             assert!(of(&small, name) > 0, "{name}");
             assert!(of(&big, name) > of(&small, name), "{name}");
         }
-        for name in ["style: computed styles", "style: node tables", "fonts: face data", "fonts: parsed faces", "fonts: glyph cache"] {
+        for name in ["style: computed styles", "style: node tables", "fonts: glyph cache"] {
             assert!(of(&small, name) > 0, "{name}");
         }
         // Nothing here has an image, an animation or a frame.
-        for name in ["images: decoded", "dom: animated copy", "frames: child pages"] {
+        for name in ["fonts: web fonts", "images: decoded", "dom: animated copy", "frames: child pages"] {
             assert_eq!(of(&small, name), 0, "{name}");
         }
     }

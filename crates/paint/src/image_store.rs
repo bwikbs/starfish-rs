@@ -28,13 +28,29 @@ pub struct ParsedSvg {
     pub intrinsic: (f32, f32),
 }
 
+/// E104-M3: how many bytes of decoded pixels a page keeps beyond those its
+/// current frame shows (`ImageStore::evict`).
+// shortcut: a constant; make it a setting of the embedder when one runs on a
+// device where 32 MB is too much.
+pub(crate) const IMAGE_CACHE_BYTES: usize = 32 << 20;
+
+/// An image and the pass that last asked for it (E104-M3).
+struct Entry {
+    image: Option<DecodedImage>,
+    used: u64,
+    /// Can come back through `get`: not a child frame's pixels, and not a
+    /// `blob:` URL, which a script may have revoked.
+    again: bool,
+}
+
 /// The decoded images of one document, keyed by **resolved URL**: a retained
 /// `Page` moves it into each render's `ImageStore` and takes it back afterwards,
 /// so later renders neither re-fetch nor re-decode (E77-M4).
 #[derive(Default)]
 pub(crate) struct ImageCache {
-    raster: HashMap<Url, Option<DecodedImage>>,
+    raster: HashMap<Url, Entry>,
     svgs: HashMap<Url, Option<ParsedSvg>>,
+    pass: u64,
 }
 
 /// E104-M2: the decoded pixels and the parsed SVG documents.
@@ -43,7 +59,7 @@ impl crate::MemoryReport for ImageCache {
     fn bytes(&self) -> Vec<(&'static str, usize)> {
         let total = |doc: &starfish_dom::Document| doc.bytes().iter().map(|e| e.1).sum::<usize>();
         vec![
-            ("decoded", self.raster.values().flatten().map(|i| i.rgba.capacity()).sum()),
+            ("decoded", self.raster.values().flat_map(|e| &e.image).map(|i| i.rgba.capacity()).sum()),
             ("svg documents", self.svgs.values().flatten().map(|s| total(&s.doc)).sum()),
         ]
     }
@@ -55,10 +71,12 @@ impl crate::MemoryReport for ImageCache {
 pub struct ImageStore<'a> {
     base: Url,
     loader: &'a dyn ResourceLoader,
-    cache: HashMap<Url, Option<DecodedImage>>,
+    cache: HashMap<Url, Entry>,
     /// E15-M3: parsed `<img src=*.svg>` files, keyed by resolved URL (the raster
     /// `cache` never gets an entry for these — they render via the SVG painter).
     svgs: HashMap<Url, Option<ParsedSvg>>,
+    /// E104-M3: counts the calls of `next_pass`.
+    pass: u64,
 }
 
 impl<'a> ImageStore<'a> {
@@ -79,6 +97,7 @@ impl<'a> ImageStore<'a> {
             loader,
             cache: cache.raster,
             svgs: cache.svgs,
+            pass: cache.pass,
         }
     }
 
@@ -87,6 +106,7 @@ impl<'a> ImageStore<'a> {
         ImageCache {
             raster: self.cache,
             svgs: self.svgs,
+            pass: self.pass,
         }
     }
 
@@ -127,17 +147,51 @@ impl<'a> ImageStore<'a> {
                 self.svgs.insert(key, res.and_then(|r| parse_svg(&r.bytes)));
                 return None;
             }
-            self.cache
-                .insert(key.clone(), res.and_then(|r| decode(&r.bytes)));
+            let image = res.and_then(|r| decode(&r.bytes));
+            let again = key.scheme() != "blob";
+            self.cache.insert(key.clone(), Entry { image, used: 0, again });
         }
-        self.cache.get(&key).and_then(|o| o.as_ref())
+        let entry = self.cache.get_mut(&key)?;
+        entry.used = self.pass;
+        entry.image.as_ref()
+    }
+
+    /// E104-M3: what `get` hands out from here on is what the page shows now.
+    pub(crate) fn next_pass(&mut self) {
+        self.pass += 1;
+    }
+
+    /// E104-M3: while the images nobody asked for since `next_pass` take more
+    /// than `budget` bytes, drop the one unused for longest. A later `get`
+    /// fetches and decodes it again.
+    // shortcut: parsed SVG documents are not counted; add them when a page is
+    // found that keeps many it no longer shows.
+    pub(crate) fn evict(&mut self, budget: usize) {
+        let bytes = |e: &Entry| e.image.as_ref().map_or(0, |i| i.rgba.len());
+        let unused = |e: &Entry| e.again && e.image.is_some() && e.used < self.pass;
+        let mut old: Vec<(u64, usize, Url)> = self
+            .cache
+            .iter()
+            .filter(|(_, e)| unused(e))
+            .map(|(url, e)| (e.used, bytes(e), url.clone()))
+            .collect();
+        let mut held: usize = old.iter().map(|o| o.1).sum();
+        old.sort();
+        for (_, size, url) in old {
+            if held <= budget {
+                break;
+            }
+            self.cache.remove(&url);
+            held -= size;
+        }
     }
 
     /// E99-M2: file already-decoded pixels under `src` (a child frame's
     /// render, under its `frames::frame_key`).
     pub(crate) fn put(&mut self, src: &str, image: DecodedImage) {
         if let Some(key) = self.resolve(src) {
-            self.cache.insert(key, Some(image));
+            let entry = Entry { image: Some(image), used: self.pass, again: false };
+            self.cache.insert(key, entry);
         }
     }
 
@@ -146,7 +200,7 @@ impl<'a> ImageStore<'a> {
     pub fn peek(&self, src: &str) -> Option<&DecodedImage> {
         self.resolve(src)
             .and_then(|k| self.cache.get(&k))
-            .and_then(|o| o.as_ref())
+            .and_then(|e| e.image.as_ref())
     }
 
     /// Read-only lookup of a parsed `<img src=*.svg>` (E15-M3), populated by the
@@ -341,6 +395,32 @@ mod tests {
         assert_eq!(img.height, 2);
         assert_eq!(img.rgba.len(), 16);
         assert_eq!(&img.rgba[0..4], &[255, 0, 0, 255]); // pixel (0,0) red
+    }
+
+    #[test]
+    fn unused_images_above_the_budget_go_oldest_first_and_come_back() {
+        let dir = temp_dir();
+        write_2x2_png(&dir);
+        for name in ["a.png", "b.png", "c.png"] {
+            std::fs::copy(dir.join("px.png"), dir.join(name)).unwrap();
+        }
+        let mut store = ImageStore::new(base_for(&dir), &LocalLoader);
+        for name in ["b.png", "a.png", "c.png"] {
+            store.next_pass();
+            store.get(name);
+        }
+        let shown = store.get("c.png").unwrap().clone();
+        store.put("starfish-frame:1", shown); // a child frame's pixels stay
+        store.next_pass();
+        store.get("c.png");
+        store.evict(32); // a and b: 16 bytes each
+        assert!(store.peek("a.png").is_some() && store.peek("b.png").is_some());
+        store.evict(16);
+        assert!(store.peek("a.png").is_some() && store.peek("b.png").is_none());
+        store.evict(0);
+        assert!(store.peek("a.png").is_none());
+        assert!(store.peek("c.png").is_some() && store.peek("starfish-frame:1").is_some());
+        assert_eq!(store.get("b.png").expect("decoded again").width, 2);
     }
 
     #[test]

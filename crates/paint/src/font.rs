@@ -1,9 +1,10 @@
 //! Font matching + per-face metrics + rasterization (E6-M1). A `fontdb::Database`
 //! does the CSS font matching (family-list walk, generic mapping, weight/style
-//! ladder); parsed `fontdue` faces are cached by the resolved `fontdb::ID` and
+//! ladder); faces are read through ttf-parser by the resolved `fontdb::ID` and
 //! back both layout's `TextMeasurer` (so measuring matches painting) and the
-//! glyph blitting in `raster.rs`. Large faces and synthetic oblique are
-//! rasterised per glyph from ttf-parser outlines with tiny-skia (E88-M4).
+//! glyph blitting in `raster.rs`. Each glyph is rasterised when it is first
+//! drawn (`glyph.rs`, E104-M3); those of large faces and of synthetic oblique
+//! with tiny-skia (E88-M4).
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -13,10 +14,11 @@ use fontdb::{
     Database, FaceInfo, Family, Language, Query, Source, Stretch, Style as FdbStyle,
     Weight as FdbWeight, ID,
 };
-use fontdue::{Font as FontdueFont, FontSettings};
+use rustybuzz::ttf_parser::{Face, GlyphId};
 use starfish_css::FontFaceStyle;
 use starfish_layout::{FontKerning, FontQuery, FontStyle, LineMetrics, TextMeasurer};
 
+use crate::lru::Lru;
 use crate::shape::ShapedGlyph;
 
 // Vendored faces, embedded for determinism (no I/O for these). DejaVu covers
@@ -37,6 +39,22 @@ const NOTO_ARABIC: &[u8] = include_bytes!("../assets/NotoSansArabic-Regular.ttf"
 // E10-M3: Devanagari coverage so the per-cluster fallback has a real complex
 // script to recover to (conjuncts + reordering). Family "Noto Sans Devanagari".
 const NOTO_DEVANAGARI: &[u8] = include_bytes!("../assets/NotoSansDevanagari-Regular.ttf");
+
+/// Every vendored face; borrowed from the binary, never copied (E104-M3).
+pub(crate) static VENDORED: [&[u8]; 12] = [
+    DEJAVU_SANS,
+    DEJAVU_SANS_BOLD,
+    DEJAVU_SERIF,
+    DEJAVU_SERIF_BOLD,
+    DEJAVU_MONO,
+    DEJAVU_MONO_BOLD,
+    LIB_SERIF,
+    LIB_SERIF_IT,
+    LIB_SERIF_BD,
+    LIB_SERIF_BDIT,
+    NOTO_ARABIC,
+    NOTO_DEVANAGARI,
+];
 
 // E87-M3: installed families tried first for a char no vendored face has
 // (CJK, which nothing vendored covers); every other installed face follows.
@@ -103,72 +121,66 @@ thread_local! {
     pub(crate) static SHAPE_UNCACHED_CALLS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
-/// Upper bound on the font size (px) handed to fontdue. Sizes are clamped to
+/// Upper bound on the font size (px) glyphs are rasterised at. Sizes are clamped to
 /// this to bound rasterization cost; far above any plausible real glyph size.
 const MAX_FONT_PX: f32 = 4096.0;
 
-/// E88-M4: faces larger than this (installed CJK fallback, big web fonts) are
-/// never fontdue-parsed — fontdue parses every glyph up front (~0.5 s and
-/// ~340 MB for a Noto CJK face); their glyphs are read from ttf-parser
-/// outlines on demand. Every vendored face is well below it.
-const LAZY_FACE_BYTES: usize = 4 << 20;
+/// E88-M4: the glyphs of faces larger than this (installed CJK fallback, big
+/// web fonts) are filled by tiny-skia (`outline_bitmap`), those of the others
+/// by `glyph::rasterize`. Every vendored face is well below it.
+// shortcut: two rasterisers with slightly different edges, from when the
+// other one had to parse a whole face up front; drop this one (and the limit)
+// when the pixels of CJK text may change.
+const LARGE_FACE_BYTES: usize = 4 << 20;
 
 /// E94-M4: budget of the glyph cache: coverage bytes plus a per-entry
 /// overhead (key, `Rc`, `GlyphBitmap`, table slot).
 const GLYPH_CACHE_BYTES: usize = 16 << 20;
 const GLYPH_ENTRY_BYTES: usize = 96;
 
-/// E94-M7: distinct texts kept by the shape cache before it is cleared.
-// shortcut: clear-all, not LRU; upgrade if a page's working set exceeds it.
+/// E94-M7: distinct texts kept by the shape cache (E104-M3: the ones not used
+/// lately go first).
 const SHAPE_CACHE_TEXTS: usize = if cfg!(test) { 64 } else { 50_000 };
 
 /// E88-M4: synthetic-oblique shear, tan(14°) ≈ 0.25, as browsers slant an
 /// upright face for `font-style: italic | oblique`.
 const OBLIQUE_SKEW: f32 = 0.25;
 
-/// E104-M2: a parsed fontdue face over the bytes of its file: fontdue keeps
-/// every glyph's outline as line segments ready to rasterise. Measured with
-/// a counting allocator on the vendored faces (25–29×).
-const PARSED_FACE_PER_FILE_BYTE: usize = 27;
-
 /// E104-M2: what a font database holds besides the installed faces.
-// shortcut: fontdue does not say what a parsed face takes, so it is
-// estimated from the file size (`PARSED_FACE_PER_FILE_BYTE`); count the
-// glyph tables when fontdue exposes them.
-// Leaves out: the files of installed faces (read or mapped per use, not
-// held), fontdb's face list, and the small lookup tables (`resolved`,
-// `system_fallback_cache`, `lazy`).
+// Leaves out: the files of installed faces (mapped per use, not held) and the
+// vendored ones (part of the binary), fontdb's face list, and the small
+// lookup tables (`resolved`, `system_fallback_cache`, `facts`).
 impl crate::MemoryReport for FontDb {
     fn bytes(&self) -> Vec<(&'static str, usize)> {
         use std::mem::size_of;
-        let data = |f: &FaceInfo| match &f.source {
-            Source::Binary(bytes) => (**bytes).as_ref().len(),
-            _ => 0,
-        };
-        let file = |id: &ID| self.db.with_face_data(*id, |bytes, _| bytes.len()).unwrap_or(0);
+        fn web(f: &FaceInfo) -> Option<&[u8]> {
+            match &f.source {
+                Source::Binary(b) => Some((**b).as_ref()),
+                _ => None,
+            }
+        }
+        let vendored = |b: &&[u8]| VENDORED.iter().any(|v| v.as_ptr() == b.as_ptr());
+        let web = self.db.faces().filter_map(web).filter(|b| !vendored(b));
         let shaped = |(key, glyphs): &(ShapeKey, Rc<[ShapedGlyph]>)| {
             size_of::<(ShapeKey, Rc<[ShapedGlyph]>)>()
                 + key.family.iter().map(|f| size_of::<String>() + f.capacity()).sum::<usize>()
                 + 2 * size_of::<usize>()
                 + glyphs.len() * size_of::<ShapedGlyph>()
         };
-        let shapes = self.shape_cache.borrow();
-        let text = |(text, runs): (&String, &Vec<_>)| text.capacity() + runs.iter().map(shaped).sum::<usize>();
+        let slot = size_of::<(String, (ShapedRuns, usize))>();
+        let text = |(text, runs): (&String, &ShapedRuns)| {
+            slot + text.capacity() + runs.iter().map(shaped).sum::<usize>()
+        };
         vec![
-            ("face data", self.db.faces().map(data).sum()),
-            ("parsed faces", self.faces.borrow().keys().map(file).sum::<usize>() * PARSED_FACE_PER_FILE_BYTE),
-            ("glyph cache", self.glyphs.borrow().1),
-            (
-                "shape cache",
-                shapes.capacity() * size_of::<(String, Vec<(ShapeKey, Rc<[ShapedGlyph]>)>)>()
-                    + shapes.iter().map(text).sum::<usize>(),
-            ),
+            ("web fonts", web.map(<[u8]>::len).sum()),
+            ("glyph cache", self.glyphs.borrow().cost()),
+            ("shape cache", self.shape_cache.borrow().iter().map(text).sum()),
         ]
     }
 }
-/// Sanitize a font size before passing it to fontdue. Non-finite (inf/NaN) or
-/// non-positive sizes would make fontdue panic, so they collapse to 0 (which
-/// fontdue handles gracefully, yielding empty metrics/raster). Finite sizes are
+
+/// Sanitize a font size before rasterising. Non-finite (inf/NaN) or
+/// non-positive sizes collapse to 0 (an empty mask). Finite sizes are
 /// clamped to `MAX_FONT_PX`; normal sizes pass through unchanged.
 fn sane_size(px: f32) -> f32 {
     if px.is_finite() && px > 0.0 {
@@ -220,14 +232,29 @@ pub struct GlyphBitmap {
     pub coverage: Vec<u8>,
 }
 
-/// The font database: a `fontdb::Database` for matching + a lazily-populated
-/// cache of parsed fontdue faces keyed by the resolved fontdb face id.
+/// What text layout asks of a face for every line and glyph (E104-M3), kept
+/// so that it does not open the face again: `fontdb` maps an installed face's
+/// file per use.
+#[derive(Clone, Copy)]
+struct FaceFacts {
+    units_per_em: f32,
+    ascender: f32,
+    descender: f32,
+    /// Above `LARGE_FACE_BYTES`.
+    large: bool,
+}
+
+/// The shaped runs of one text, by the font it was asked for.
+type ShapedRuns = Vec<(ShapeKey, Rc<[ShapedGlyph]>)>;
+
+/// The font database: a `fontdb::Database` for matching, and caches of what
+/// was read, shaped and rasterised from its faces.
 pub struct FontDb {
     db: Database,
-    /// Resolved-face cache. RefCell because resolution happens behind the shared
-    /// `&FontDb` that layout + paint both hold; interior mutability keeps the
-    /// public API `&self`. Single-threaded render, so RefCell is enough.
-    faces: RefCell<HashMap<ID, Rc<FontdueFont>>>,
+    /// Per face read so far. RefCell because resolution happens behind the
+    /// shared `&FontDb` that layout + paint both hold; interior mutability keeps
+    /// the public API `&self`. Single-threaded render, so RefCell is enough.
+    facts: RefCell<HashMap<ID, FaceFacts>>,
     /// The id of the vendored DejaVu Sans regular — the guaranteed default when
     /// a query yields None or a face fails to parse.
     default_id: ID,
@@ -236,10 +263,10 @@ pub struct FontDb {
     /// first; this is the last-resort tail). Broadest face (DejaVu Sans) first.
     fallback_chain: Vec<ID>,
     /// E11-M1: shape cache — identical (text, q) runs are shaped once and shared
-    /// as an `Rc<[ShapedGlyph]>`. RefCell mirrors the `faces` cache pattern
+    /// as an `Rc<[ShapedGlyph]>`. RefCell mirrors the `facts` cache pattern
     /// (single-threaded render, &self API). E94-M7: a `Page` keeps its `FontDb`
     /// across frames, so the cache is capped at `SHAPE_CACHE_TEXTS` texts.
-    shape_cache: RefCell<HashMap<String, Vec<(ShapeKey, Rc<[ShapedGlyph]>)>>>,
+    shape_cache: RefCell<Lru<String, ShapedRuns>>,
     /// E87-M3: every installed face, regular faces first then by PostScript
     /// name (machine-independent order) — the tail after the vendored chain.
     /// Empty for `vendored_only()`, which therefore never falls back to them.
@@ -249,14 +276,11 @@ pub struct FontDb {
     system_fallback_cache: RefCell<HashMap<(char, u16, FontStyle), Option<ID>>>,
     /// E88-M4 / E94-M4: every rasterised glyph, kept across frames (the
     /// `Page` owns this FontDb), per (face, glyph, size bits, synthetic
-    /// oblique) — all `rasterize_indexed_glyph` reads — plus the cached bytes.
-    glyphs: RefCell<(HashMap<(ID, u16, u32, bool), Rc<GlyphBitmap>>, usize)>,
+    /// oblique) — all `rasterize_indexed_glyph` reads.
+    glyphs: RefCell<Lru<(ID, u16, u32, bool), Rc<GlyphBitmap>>>,
     /// E94-M4: `resolve_id` per (weight, style) then family list — a fontdb
     /// query scans every installed face. Only `add_face` changes the answer.
     resolved: RefCell<HashMap<(u16, FontStyle), HashMap<Vec<String>, ID>>>,
-    /// `is_lazy` per face: asking fontdb for a file-backed face's bytes
-    /// reads the file, and the answer is needed per glyph and text run.
-    lazy: RefCell<HashMap<ID, bool>>,
 }
 
 impl FontDb {
@@ -291,22 +315,9 @@ impl FontDb {
     }
 
     fn finish(mut db: Database, system_faces: Vec<ID>) -> FontDb {
-        // Always register the vendored faces (load_font_data owns the Vec).
-        for bytes in [
-            DEJAVU_SANS,
-            DEJAVU_SANS_BOLD,
-            DEJAVU_SERIF,
-            DEJAVU_SERIF_BOLD,
-            DEJAVU_MONO,
-            DEJAVU_MONO_BOLD,
-            LIB_SERIF,
-            LIB_SERIF_IT,
-            LIB_SERIF_BD,
-            LIB_SERIF_BDIT,
-            NOTO_ARABIC,
-            NOTO_DEVANAGARI,
-        ] {
-            db.load_font_data(bytes.to_vec());
+        // Always register the vendored faces.
+        for bytes in VENDORED {
+            db.load_font_source(Source::Binary(std::sync::Arc::new(bytes)));
         }
         // Map generics deterministically to vendored families.
         db.set_sans_serif_family("DejaVu Sans");
@@ -346,15 +357,14 @@ impl FontDb {
         .collect();
         FontDb {
             db,
-            faces: RefCell::new(HashMap::new()),
+            facts: RefCell::new(HashMap::new()),
             default_id,
             fallback_chain,
-            shape_cache: RefCell::new(HashMap::new()),
+            shape_cache: RefCell::new(Lru::new(SHAPE_CACHE_TEXTS)),
             system_faces,
             system_fallback_cache: RefCell::new(HashMap::new()),
-            glyphs: RefCell::new((HashMap::new(), 0)),
+            glyphs: RefCell::new(Lru::new(GLYPH_CACHE_BYTES)),
             resolved: RefCell::new(HashMap::new()),
-            lazy: RefCell::new(HashMap::new()),
         }
     }
 
@@ -371,7 +381,7 @@ impl FontDb {
         self.db.with_face_data(id, |bytes, _index| bytes.to_vec())
     }
 
-    /// Register an `@font-face` (E6-M2): validate `bytes` with fontdue, then add
+    /// Register an `@font-face` (E6-M2): validate `bytes` with ttf-parser, then add
     /// a face to the fontdb under the author `family` name + weight/style, so a
     /// `font-family: <family>` query resolves to it via the existing matcher
     /// (measure == paint preserved). Returns `false` (and registers nothing) if
@@ -383,21 +393,8 @@ impl FontDb {
         style: Option<FontFaceStyle>,
         bytes: Vec<u8>,
     ) -> bool {
-        // Validate up front so a bad face never shadows a good fallback. A
-        // large face is only ever read through ttf-parser (E88-M4).
-        let valid = if bytes.len() > LAZY_FACE_BYTES {
-            rustybuzz::ttf_parser::Face::parse(&bytes, 0).is_ok()
-        } else {
-            FontdueFont::from_bytes(
-                bytes.as_slice(),
-                FontSettings {
-                    collection_index: 0,
-                    ..Default::default()
-                },
-            )
-            .is_ok()
-        };
-        if !valid {
+        // Validate up front so a bad face never shadows a good fallback.
+        if Face::parse(&bytes, 0).is_err() {
             return false;
         }
         let fdb_style = match style {
@@ -503,63 +500,35 @@ impl FontDb {
             .unwrap_or(self.default_id)
     }
 
-    /// Resolve a font query to a parsed fontdue face (always usable).
-    fn resolve(&self, q: &FontQuery) -> Rc<FontdueFont> {
-        self.face_by_id(self.resolve_id(q))
-    }
-
-    /// Parse-and-cache the fontdue face for a resolved id. On a parse failure or
-    /// a missing-data id, fall back to the default face (and cache that).
-    fn face_by_id(&self, id: ID) -> Rc<FontdueFont> {
-        if let Some(f) = self.faces.borrow().get(&id) {
-            return f.clone();
-        }
-        let parsed = self
-            .db
-            .with_face_data(id, |bytes, index| {
-                FontdueFont::from_bytes(
-                    bytes,
-                    FontSettings {
-                        collection_index: index,
-                        ..Default::default()
-                    },
-                )
-                .ok()
-            })
-            .flatten();
-        let face = match parsed {
-            Some(f) => Rc::new(f),
-            None if id != self.default_id => return self.face_by_id(self.default_id),
-            None => panic!("default face must parse"), // unreachable: vendored asset
+    /// Run `read` on face `id`, or on the default face when `id` cannot be
+    /// read (E104-M3).
+    fn with_face<R>(&self, id: ID, read: impl Fn(&Face) -> R) -> R {
+        let on = |id| {
+            let face = |bytes: &[u8], index| Face::parse(bytes, index).ok().map(|f| read(&f));
+            self.db.with_face_data(id, face).flatten()
         };
-        self.faces.borrow_mut().insert(id, face.clone());
-        face
+        on(id)
+            .or_else(|| on(self.default_id))
+            .expect("the vendored default face parses")
     }
 
-    /// E88-M4: whether face `id` is too large to fontdue-parse (its glyphs
-    /// are then read on demand through ttf-parser).
-    fn is_lazy(&self, id: ID) -> bool {
-        if let Some(&lazy) = self.lazy.borrow().get(&id) {
-            return lazy;
+    fn facts(&self, id: ID) -> FaceFacts {
+        if let Some(&facts) = self.facts.borrow().get(&id) {
+            return facts;
         }
-        let lazy = self
-            .db
-            .with_face_data(id, |bytes, _| bytes.len() > LAZY_FACE_BYTES)
-            == Some(true);
-        self.lazy.borrow_mut().insert(id, lazy);
-        lazy
+        let facts = self.with_face(id, |f| FaceFacts {
+            units_per_em: f.units_per_em() as f32,
+            ascender: f.ascender() as f32,
+            descender: f.descender() as f32,
+            large: f.raw_face().data.len() > LARGE_FACE_BYTES,
+        });
+        self.facts.borrow_mut().insert(id, facts);
+        facts
     }
 
-    /// Whether face `id` maps `c` to a glyph: the cmap for a large face,
-    /// else the parsed fontdue face.
+    /// Whether face `id` maps `c` to a glyph.
     fn has_glyph(&self, id: ID, c: char) -> bool {
-        if !self.is_lazy(id) {
-            return self.face_by_id(id).has_glyph(c);
-        }
-        self.db.with_face_data(id, |bytes, index| {
-            rustybuzz::ttf_parser::Face::parse(bytes, index)
-                .is_ok_and(|f| f.glyph_index(c).is_some())
-        }) == Some(true)
+        self.with_face(id, |f| f.glyph_index(c).is_some())
     }
 
     /// Shape `text` with the resolved face via rustybuzz (E10-M1): runs the
@@ -576,7 +545,7 @@ impl FontDb {
     /// cluster. The per-cluster byte extent is computed direction-aware (LTR
     /// clusters increase, RTL decrease) so each cluster's spacing lands once.
     ///
-    /// Falls back to a per-char fontdue path if the face data is missing or
+    /// Falls back to a per-char path if the face data is missing or
     /// rustybuzz can't parse it, so shaping never panics.
     fn shape_uncached(&self, text: &str, q: &FontQuery) -> Vec<ShapedGlyph> {
         #[cfg(test)]
@@ -611,10 +580,9 @@ impl FontDb {
     /// once. Byte-identical to the uncached result — only timing differs.
     pub fn shape(&self, text: &str, q: &FontQuery) -> Rc<[ShapedGlyph]> {
         // E94-M4: a hit allocates nothing (a measured run is looked up per layout).
-        if let Some(runs) = self.shape_cache.borrow().get(text) {
-            if let Some((_, hit)) = runs.iter().find(|(k, _)| k.is(q)) {
-                return hit.clone();
-            }
+        let find = |runs: &ShapedRuns| runs.iter().find(|(k, _)| k.is(q)).map(|r| r.1.clone());
+        if let Some(Some(hit)) = self.shape_cache.borrow_mut().get(text, find) {
+            return hit;
         }
         let key = ShapeKey {
             family: q.family.to_vec(),
@@ -635,13 +603,9 @@ impl FontDb {
         debug_assert!(key.is(q), "E94-M4: ShapeKey::is matches the key it built");
         let glyphs: Rc<[ShapedGlyph]> = self.shape_uncached(text, q).into();
         let mut cache = self.shape_cache.borrow_mut();
-        if cache.len() >= SHAPE_CACHE_TEXTS && !cache.contains_key(text) {
-            cache.clear();
-        }
-        cache
-            .entry(text.to_string())
-            .or_default()
-            .push((key, glyphs.clone()));
+        let mut runs = cache.remove(text).unwrap_or_default();
+        runs.push((key, glyphs.clone()));
+        cache.insert(text.to_string(), runs, 1);
         glyphs
     }
 
@@ -735,21 +699,18 @@ impl FontDb {
     }
 
     /// E87-M3: whether installed face `id` can draw `c`. A cheap ttf-parser
-    /// cmap check first so scanning every installed face never fontdue-parses
-    /// them all; faces without glyf/CFF outlines (colour-bitmap emoji) can't be
-    /// rasterized, so they don't count. `has_glyph` confirms the face parses
-    /// for painting (a failed fontdue parse yields the default face, which
-    /// lacks `c`), keeping measure == paint.
+    /// cmap check; faces without glyf/CFF outlines (colour-bitmap emoji) can't be
+    /// rasterized, so they don't count.
     /// shortcut: CFF2-only (variable CFF) faces are skipped; upgrade if one is
     /// the only face covering a script.
     fn system_face_covers(&self, id: ID, c: char) -> bool {
         let cmap_hit = self.db.with_face_data(id, |bytes, index| {
-            rustybuzz::ttf_parser::Face::parse(bytes, index).is_ok_and(|f| {
+            Face::parse(bytes, index).is_ok_and(|f| {
                 (f.tables().glyf.is_some() || f.tables().cff.is_some())
                     && f.glyph_index(c).is_some()
             })
         });
-        cmap_hit == Some(true) && self.has_glyph(id, c)
+        cmap_hit == Some(true)
     }
 
     /// E10-M3: reshape `text[start..end]` with face `id`, rebasing each glyph's
@@ -984,28 +945,29 @@ impl FontDb {
         Some(out)
     }
 
-    /// Per-char fontdue fallback used when rustybuzz can't read the face: one
-    /// glyph per char (no kerning/ligatures), with the fontdue glyph index from
-    /// `lookup_glyph_index` so the rasterizer's `rasterize_indexed_glyph` draws
-    /// the right glyph. Keeps the same advance formula + per-char spacing so
-    /// measure == paint still holds.
+    /// Per-char fallback used when rustybuzz can't read the face: one glyph per
+    /// char (no kerning/ligatures) of the face painting will use instead. Keeps
+    /// the same advance formula + per-char spacing so measure == paint still
+    /// holds.
     fn shape_fallback(&self, text: &str, q: &FontQuery, size: f32) -> Vec<ShapedGlyph> {
         let id = self.resolve_id(q);
-        let f = self.face_by_id(id);
-        let mut out = Vec::new();
-        for (byte, c) in text.char_indices() {
-            let m = f.metrics(c, size);
-            let spacing = q.letter_spacing + if c == ' ' { q.word_spacing } else { 0.0 };
-            out.push(ShapedGlyph {
-                face: id,
-                glyph_id: f.lookup_glyph_index(c),
-                x_advance: m.advance_width + spacing,
-                x_offset: 0.0,
-                y_offset: 0.0,
-                cluster: byte,
-            });
-        }
-        out
+        self.with_face(id, |f| {
+            let scale = size / f.units_per_em() as f32;
+            let glyph = |(byte, c): (usize, char)| {
+                let glyph = f.glyph_index(c).unwrap_or_default();
+                let advance = f.glyph_hor_advance(glyph).unwrap_or(0) as f32;
+                let spacing = q.letter_spacing + if c == ' ' { q.word_spacing } else { 0.0 };
+                ShapedGlyph {
+                    face: id,
+                    glyph_id: glyph.0,
+                    x_advance: scale * advance + spacing,
+                    x_offset: 0.0,
+                    y_offset: 0.0,
+                    cluster: byte,
+                }
+            };
+            text.char_indices().map(glyph).collect()
+        })
     }
 
     /// Total advance width of `text` for the resolved face at `q.size` px,
@@ -1017,50 +979,23 @@ impl FontDb {
     }
 
     /// Ascent/descent (both positive, pointing away from the baseline) for one
-    /// line of the resolved face, from fontdue's horizontal line metrics (for
-    /// a large face, the same ascender / descender read by ttf-parser).
+    /// line of the resolved face, from its horizontal line metrics.
     pub fn line_metrics(&self, q: &FontQuery) -> LineMetrics {
-        let size = sane_size(q.size);
-        let id = self.resolve_id(q);
-        let lm = if self.is_lazy(id) {
-            self.db
-                .with_face_data(id, |bytes, index| {
-                    let f = rustybuzz::ttf_parser::Face::parse(bytes, index).ok()?;
-                    let scale = size / f.units_per_em() as f32;
-                    Some((f.ascender() as f32 * scale, f.descender() as f32 * scale))
-                })
-                .flatten()
-        } else {
-            self.face_by_id(id)
-                .horizontal_line_metrics(size)
-                .map(|lm| (lm.ascent, lm.descent))
-        };
-        match lm {
-            Some((ascent, descent)) => LineMetrics {
-                ascent,
-                descent: -descent, // font descent is negative
-            },
-            None => LineMetrics {
-                ascent: size * 0.8,
-                descent: size * 0.2,
-            },
+        let facts = self.facts(self.resolve_id(q));
+        let scale = sane_size(q.size) / facts.units_per_em;
+        LineMetrics {
+            ascent: facts.ascender * scale,
+            descent: -(facts.descender * scale), // font descent is negative
         }
     }
 
     /// Rasterize one char with the resolved face. Whitespace yields an empty mask
     /// (width == 0) but a real advance.
     pub fn rasterize_glyph(&self, ch: char, q: &FontQuery) -> GlyphBitmap {
-        let (m, coverage) = self.resolve(q).rasterize(ch, sane_size(q.size));
-        GlyphBitmap {
-            width: m.width,
-            height: m.height,
-            left: m.xmin,
-            // fontdue ymin = offset of the mask bottom from the baseline (up +);
-            // the mask top sits ymin + height above the baseline.
-            top: m.ymin + m.height as i32,
-            advance: m.advance_width,
-            coverage,
-        }
+        self.with_face(self.resolve_id(q), |f| {
+            let glyph = f.glyph_index(ch).unwrap_or_default();
+            crate::glyph::rasterize(f, glyph.0, sane_size(q.size))
+        })
     }
 
     /// Rasterize one glyph by its font glyph index (E10-M1), so the painter can
@@ -1088,41 +1023,21 @@ impl FontDb {
                 .face(face)
                 .is_some_and(|f| f.style == FdbStyle::Normal);
         let key = (face, glyph_id, sane_size(q.size).to_bits(), oblique);
-        if let Some(hit) = self.glyphs.borrow().0.get(&key) {
-            return hit.clone();
+        if let Some(hit) = self.glyphs.borrow_mut().get(&key, Rc::clone) {
+            return hit;
         }
-        let bm = Rc::new(if oblique || self.is_lazy(face) {
+        let bm = Rc::new(if oblique || self.facts(face).large {
             self.outline_bitmap(face, glyph_id, q, oblique)
         } else {
-            let (m, coverage) = self
-                .face_by_id(face)
-                .rasterize_indexed(glyph_id, sane_size(q.size));
-            GlyphBitmap {
-                width: m.width,
-                height: m.height,
-                left: m.xmin,
-                top: m.ymin + m.height as i32,
-                advance: m.advance_width,
-                coverage,
-            }
+            self.with_face(face, |f| crate::glyph::rasterize(f, glyph_id, sane_size(q.size)))
         });
         let cost = bm.coverage.len() + GLYPH_ENTRY_BYTES;
-        let mut cache = self.glyphs.borrow_mut();
-        if cost <= GLYPH_CACHE_BYTES {
-            if cache.1 + cost > GLYPH_CACHE_BYTES {
-                // shortcut: drops everything at the cap (no LRU); a working set
-                // above it re-rasterises per frame as before — LRU if that shows up.
-                cache.0.clear();
-                cache.1 = 0;
-            }
-            cache.0.insert(key, bm.clone());
-            cache.1 += cost;
-        }
+        self.glyphs.borrow_mut().insert(key, bm.clone(), cost);
         bm
     }
 
     /// E88-M4: fill glyph `glyph_id`'s ttf-parser outline with tiny-skia into
-    /// the same mask layout fontdue produces, sheared right by `OBLIQUE_SKEW`
+    /// the same mask layout `glyph::rasterize` produces, sheared right by `OBLIQUE_SKEW`
     /// per px above the baseline when `oblique`. A glyph without an outline
     /// (space) yields an empty mask with its advance.
     fn outline_bitmap(&self, face: ID, glyph_id: u16, q: &FontQuery, oblique: bool) -> GlyphBitmap {
@@ -1130,8 +1045,8 @@ impl FontDb {
         let advance = self
             .db
             .with_face_data(face, |bytes, index| {
-                let f = rustybuzz::ttf_parser::Face::parse(bytes, index).ok()?;
-                let adv = f.glyph_hor_advance(rustybuzz::ttf_parser::GlyphId(glyph_id))?;
+                let f = Face::parse(bytes, index).ok()?;
+                let adv = f.glyph_hor_advance(GlyphId(glyph_id))?;
                 Some(adv as f32 * size / f.units_per_em() as f32)
             })
             .flatten()
@@ -1186,7 +1101,7 @@ impl FontDb {
         let size = sane_size(q.size);
         self.db
             .with_face_data(face, |bytes, face_index| {
-                let f = rustybuzz::ttf_parser::Face::parse(bytes, face_index).ok()?;
+                let f = Face::parse(bytes, face_index).ok()?;
                 let upem = f.units_per_em();
                 if upem == 0 {
                     return None;
@@ -1196,7 +1111,7 @@ impl FontDb {
                     pb: PathBuilder::new(),
                     scale,
                 };
-                f.outline_glyph(rustybuzz::ttf_parser::GlyphId(glyph_id), &mut builder)?;
+                f.outline_glyph(GlyphId(glyph_id), &mut builder)?;
                 builder.pb.finish()
             })
             .flatten()
@@ -1259,6 +1174,18 @@ impl TextMeasurer for FontMeasurer<'_> {
     }
     fn line_metrics(&self, font: &FontQuery) -> LineMetrics {
         self.0.line_metrics(font)
+    }
+}
+
+#[cfg(test)]
+impl FontDb {
+    /// What `fontdue` makes of face `id`, to compare with.
+    fn face_by_id(&self, id: ID) -> fontdue::Font {
+        let parse = |bytes: &[u8], index| {
+            let settings = fontdue::FontSettings { collection_index: index, ..Default::default() };
+            fontdue::Font::from_bytes(bytes, settings).unwrap()
+        };
+        self.db.with_face_data(id, parse).unwrap()
     }
 }
 
@@ -1751,7 +1678,7 @@ mod tests {
         let f = db();
         let sans = fam(&["DejaVu Sans"]);
         let query = q(&sans, FontStyle::Normal, 400, 32.0);
-        let face = f.resolve(&query);
+        let face = f.face_by_id(f.resolve_id(&query));
         let mut any_kerned = false;
         for t in ["AVAW", "To", "Wave", "Vo"] {
             let shaped = f.advance_width(t, &query);
@@ -2303,7 +2230,7 @@ mod tests {
         // without the code under test).
         let installed = f.db.faces().any(|fi| {
             f.db.with_face_data(fi.id, |b, i| {
-                rustybuzz::ttf_parser::Face::parse(b, i)
+                Face::parse(b, i)
                     .is_ok_and(|p| "한日中".chars().all(|c| p.glyph_index(c).is_some()))
             }) == Some(true)
         });
@@ -2433,7 +2360,7 @@ mod tests {
         let sans = fam(&["sans-serif"]);
         let query = q(&sans, FontStyle::Normal, 400, 16.0);
         let shaped = f.shape("中文한국", &query);
-        if shaped.iter().any(|g| g.glyph_id == 0) || !f.is_lazy(shaped[0].face) {
+        if shaped.iter().any(|g| g.glyph_id == 0) || !f.facts(shaped[0].face).large {
             eprintln!(
                 "note: no large installed CJK face; skipping large_face_rasterises_on_demand"
             );
@@ -2444,19 +2371,13 @@ mod tests {
             assert!(bm.width > 0 && bm.coverage.iter().any(|&c| c > 0));
             // The glyph's own advance agrees with the shaped (measured) one.
             assert!((bm.advance - g.x_advance).abs() < 1e-3);
-            assert!(f.glyphs.borrow().0.contains_key(&(
-                g.face,
-                g.glyph_id,
-                16f32.to_bits(),
-                false
-            )));
+            let key = (g.face, g.glyph_id, 16f32.to_bits(), false);
+            assert!(f.glyphs.borrow_mut().get(&key, |_| ()).is_some());
         }
         // As the primary family too, its line metrics come without a parse.
         let family = vec![f.db.face(shaped[0].face).unwrap().families[0].0.clone()];
         let lm = f.line_metrics(&q(&family, FontStyle::Normal, 400, 16.0));
         assert!(lm.ascent > 0.0 && lm.descent > 0.0);
-        // Covered, shaped, measured and painted: no large face fontdue-parsed.
-        assert!(f.faces.borrow().keys().all(|&id| !f.is_lazy(id)));
     }
 }
 
@@ -2523,7 +2444,7 @@ mod e94_tests {
             );
             let (n, bytes) = {
                 let c = f.glyphs.borrow();
-                (c.0.len(), c.1)
+                (c.iter().count(), c.cost())
             };
             assert!(bytes <= GLYPH_CACHE_BYTES);
             assert_eq!(bytes, c_bytes(&f));
@@ -2537,9 +2458,8 @@ mod e94_tests {
     fn c_bytes(f: &FontDb) -> usize {
         f.glyphs
             .borrow()
-            .0
-            .values()
-            .map(|b| b.coverage.len() + GLYPH_ENTRY_BYTES)
+            .iter()
+            .map(|(_, b)| b.coverage.len() + GLYPH_ENTRY_BYTES)
             .sum()
     }
 
@@ -2563,8 +2483,8 @@ mod e94_tests {
         );
     }
 
-    /// E94-M7: the shape cache is cleared once it holds `SHAPE_CACHE_TEXTS`
-    /// distinct texts, so a long-lived page's cache stays bounded.
+    /// E94-M7: the shape cache holds at most `SHAPE_CACHE_TEXTS` distinct
+    /// texts (E104-M3: one in use stays), so a long-lived page's cache stays bounded.
     #[test]
     fn shape_cache_is_bounded() {
         let f = FontDb::vendored_only();
@@ -2572,11 +2492,10 @@ mod e94_tests {
         let q16 = q(&sans, FontStyle::Normal, 16.0);
         for i in 0..SHAPE_CACHE_TEXTS + 10 {
             f.shape(&i.to_string(), &q16);
+            SHAPE_UNCACHED_CALLS.with(|c| c.set(0));
+            f.shape("0", &q16);
+            assert_eq!(SHAPE_UNCACHED_CALLS.with(|c| c.get()), 0, "after {i}");
         }
-        assert_eq!(
-            f.shape_cache.borrow().len(),
-            10,
-            "cleared once, then refilled"
-        );
+        assert!(f.shape_cache.borrow().iter().count() <= SHAPE_CACHE_TEXTS);
     }
 }

@@ -16,7 +16,6 @@ starfish-net = { workspace = true }
 starfish-js = { workspace = true }
 
 tiny-skia = "0.11"
-fontdue = "0.9"
 fontdb = "0.23"
 rustybuzz = "0.20"
 
@@ -26,5 +25,6 @@ default-features = false
 features = ["png", "jpeg", "gif", "webp", "bmp"]
 
 [dev-dependencies]
+fontdue = "0.9" # E104-M3: what `glyph.rs` is compared with
 tiny_http = "0.12"
 base64 = "0.22.1"
