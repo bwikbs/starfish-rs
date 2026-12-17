@@ -12,7 +12,7 @@ use tiny_skia::{
 
 use starfish_layout::{FontKerning, FontQuery, FontStyle, Rect};
 use starfish_style::{
-    BgImage, BlendMode, ClipRadius, ClipShape, FilterFn, FontWeight,
+    BgImage, BlendMode, ClipShape, FilterFn, FontWeight,
     Rgba,
 };
 
@@ -2504,14 +2504,11 @@ fn composite_clip_path_layer(
     d: Px,
     slot: &mut Option<Mask>,
 ) -> Px {
-    let Some(path) = clip_shape_path(shape, rect) else {
-        if let Some(sub) = px_sub(layer, d) {
-            composite_layer(dst, &sub, d[0], d[1], 1.0, BlendMode::Normal);
-        }
-        return d;
-    };
+    // Nothing is in a shape without an area.
+    let Some(path) = clip_shape_path(shape, rect) else { return PX_EMPTY };
+    let rule = if matches!(shape, ClipShape::EvenOdd(_)) { FillRule::EvenOdd } else { FillRule::Winding };
     composite_masked(dst, layer, path_px(&path), d, slot, |mask| {
-        mask.fill_path(&path, FillRule::Winding, true, Transform::identity())
+        mask.fill_path(&path, rule, true, Transform::identity())
     })
 }
 
@@ -2556,6 +2553,7 @@ fn composite_svg_clip_layer(
 fn clip_shape_path(shape: &ClipShape, rect: &Rect) -> Option<tiny_skia::Path> {
     let (x, y, w, h) = (rect.x, rect.y, rect.width, rect.height);
     match shape {
+        ClipShape::EvenOdd(shape) => clip_shape_path(shape, rect),
         ClipShape::Inset {
             top,
             right,
@@ -2577,15 +2575,15 @@ fn clip_shape_path(shape: &ClipShape, rect: &Rect) -> Option<tiny_skia::Path> {
         }
         ClipShape::Circle { r, cx, cy } => {
             let (clx, cly) = (cx.resolve(w), cy.resolve(h));
-            let rad = resolve_circle_radius(*r, w, h, clx, cly);
+            let rad = r.circle((w, h), (clx, cly));
             let mut pb = PathBuilder::new();
             pb.push_circle(x + clx, y + cly, rad);
             pb.finish()
         }
         ClipShape::Ellipse { rx, ry, cx, cy } => {
             let (clx, cly) = (cx.resolve(w), cy.resolve(h));
-            let rrx = resolve_axis_radius(*rx, w, clx);
-            let rry = resolve_axis_radius(*ry, h, cly);
+            let rrx = rx.axis(w, clx);
+            let rry = ry.axis(h, cly);
             let oval = SkRect::from_xywh(x + clx - rrx, y + cly - rry, 2.0 * rrx, 2.0 * rry)?;
             let mut pb = PathBuilder::new();
             pb.push_oval(oval);
@@ -2624,23 +2622,6 @@ fn clip_shape_path(shape: &ClipShape, rect: &Rect) -> Option<tiny_skia::Path> {
             }
             pb.finish()
         }
-    }
-}
-
-fn resolve_circle_radius(r: ClipRadius, w: f32, h: f32, cx: f32, cy: f32) -> f32 {
-    match r {
-        // A percentage is relative to sqrt(w²+h²)/√2 (CSS Shapes).
-        ClipRadius::Length(l) => l.resolve((w * w + h * h).sqrt() / std::f32::consts::SQRT_2),
-        ClipRadius::ClosestSide => cx.min(w - cx).min(cy).min(h - cy).max(0.0),
-        ClipRadius::FarthestSide => cx.max(w - cx).max(cy).max(h - cy),
-    }
-}
-
-fn resolve_axis_radius(r: ClipRadius, dim: f32, c: f32) -> f32 {
-    match r {
-        ClipRadius::Length(lp) => lp.resolve(dim),
-        ClipRadius::ClosestSide => c.min(dim - c).max(0.0),
-        ClipRadius::FarthestSide => c.max(dim - c),
     }
 }
 
@@ -5990,7 +5971,7 @@ mod tests {
     fn clip_shape_path_circle_still_works() {
         let rect = Rect { x: 0.0, y: 0.0, width: 100.0, height: 100.0 };
         let shape = ClipShape::Circle {
-            r: ClipRadius::Length(LengthPct::Percent(50.0)),
+            r: starfish_style::ClipRadius::Length(LengthPct::Percent(50.0)),
             cx: LengthPct::Percent(50.0),
             cy: LengthPct::Percent(50.0),
         };

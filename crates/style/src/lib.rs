@@ -2609,7 +2609,7 @@ mod tests {
         // Leading fill-rule keyword (+ comma) is stripped.
         let (d2, t2) = style("<p>x</p>", "p { clip-path: path(evenodd, 'M0 0 Z') }");
         match &t2.computed(find(&d2, "p")).clip_path {
-            Some(ClipShape::Path(data)) => assert_eq!(data, "M0 0 Z"),
+            Some(ClipShape::EvenOdd(shape)) => assert_eq!(**shape, ClipShape::Path("M0 0 Z".into())),
             other => panic!("got {other:?}"),
         }
     }

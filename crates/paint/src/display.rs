@@ -13,7 +13,7 @@ use starfish_layout::{
 use starfish_style::{
     BgGeometryBox, BgImage, BlendMode,
     BorderStyle, BoxShadow,
-    ClipGeometryBox, ClipRadius, ClipShape,
+    BgSize, ClipGeometryBox, ClipShape,
     ComputedStyle, ConicGradient, EmphasisMark, EmphasisShape, FilterFn, Float, FontKerning,
     FontStyle, FontWeight,
     Isolation, Length,
@@ -748,6 +748,10 @@ impl<'a> crate::order::Visit<'a> for Painter<'_> {
             out.push(PaintCmd::PushClipPath { shape, border_box });
             ends.push(PaintCmd::PopClip);
         }
+        if let Some(rect) = clip_rect_of(b, styled) {
+            out.push(PaintCmd::PushClip { rect, radius: [0.0; 4].into() });
+            ends.push(PaintCmd::PopClip);
+        }
         ends.reverse();
         self.ends.push(ends);
     }
@@ -794,6 +798,7 @@ pub(crate) fn has_effects(b: &LayoutBox, styled: &StyledTree) -> bool {
     needs_layer(b, styled)
         || layer_transform(b, styled).is_some()
         || clip_path_of(b, styled).is_some()
+        || clip_rect_of(b, styled).is_some()
         || b.own_style(styled).is_some_and(|s| !s.backdrop_filter.is_empty())
 }
 
@@ -1299,16 +1304,50 @@ fn clip_path_of(b: &LayoutBox, styled: &StyledTree) -> Option<(ClipShape, Rect)>
     let shape = match &s.clip_path {
         Some(shape) => shape.clone(),
         // Box-only `clip-path: <geometry-box>` → clip exactly to that rect via
-        // an `inset(0)` (which against `rect` yields `rect` itself).
+        // an `inset(0)` (which against `rect` yields `rect` itself), with the
+        // corners of the box (E108-M9).
         None => ClipShape::Inset {
             top: LengthPct::Px(0.0),
             right: LengthPct::Px(0.0),
             bottom: LengthPct::Px(0.0),
             left: LengthPct::Px(0.0),
-            round: None,
+            round: {
+                let (bb, r) = (d.border_box(), used_radius(s, d.border_box()));
+                let side = |b: f32, p: f32, m: f32| match s.clip_geometry_box {
+                    Some(ClipGeometryBox::PaddingBox) => b,
+                    Some(ClipGeometryBox::ContentBox) => b + p,
+                    Some(ClipGeometryBox::MarginBox) => -m,
+                    _ => 0.0,
+                };
+                let edges = EdgeSizes {
+                    top: side(d.border.top, d.padding.top, d.margin.top),
+                    right: side(d.border.right, d.padding.right, d.margin.right),
+                    bottom: side(d.border.bottom, d.padding.bottom, d.margin.bottom),
+                    left: side(d.border.left, d.padding.left, d.margin.left),
+                };
+                let square = r.is_zero() || bb.width <= 0.0;
+                let Radii { x, y } = inset_radius(r, &edges);
+                (!square).then(|| Box::new(starfish_style::Corners { px: x, pct: [0.0; 4], v: Some(Box::new([y, [0.0; 4]])) }))
+            },
         },
     };
     Some((shape, rect))
+}
+
+/// E108-M9: what `clip` leaves of the positioned box `b`.
+// shortcut: such a box is a stacking context; give it a clip of its own in
+// `order.rs` if the `z-index` of what is in one matters.
+pub(crate) fn clip_rect_of(b: &LayoutBox, styled: &StyledTree) -> Option<Rect> {
+    let s = b.own_style(styled)?;
+    let [top, right, bottom, left] = *s.clip.as_deref()?;
+    if !matches!(s.position, Position::Absolute | Position::Fixed) {
+        return None;
+    }
+    let bb = b.dimensions().border_box();
+    let (x, y) = (left.unwrap_or(0.0), top.unwrap_or(0.0));
+    let width = (right.unwrap_or(bb.width) - x).max(0.0);
+    let height = (bottom.unwrap_or(bb.height) - y).max(0.0);
+    Some(Rect { x: bb.x + x, y: bb.y + y, width, height })
 }
 
 /// The composed transform matrix for a box with a non-empty `transform`, else
@@ -1497,24 +1536,10 @@ fn sample_polyline(
 fn shape_perimeter(shape: &ClipShape, bb: &Rect) -> Vec<(f32, f32)> {
     const N: usize = 96; // samples around a full ellipse/circle
     let (w, h) = (bb.width, bb.height);
-    let resolve_circle_r = |r: ClipRadius, cx: f32, cy: f32| -> f32 {
-        match r {
-            ClipRadius::Length(l) => l.resolve((w * w + h * h).sqrt() / std::f32::consts::SQRT_2),
-            ClipRadius::ClosestSide => cx.min(w - cx).min(cy).min(h - cy).max(0.0),
-            ClipRadius::FarthestSide => cx.max(w - cx).max(cy).max(h - cy),
-        }
-    };
-    let resolve_axis_r = |r: ClipRadius, dim: f32, c: f32| -> f32 {
-        match r {
-            ClipRadius::Length(lp) => lp.resolve(dim),
-            ClipRadius::ClosestSide => c.min(dim - c).max(0.0),
-            ClipRadius::FarthestSide => c.max(dim - c),
-        }
-    };
     match shape {
         ClipShape::Circle { r, cx, cy } => {
             let (clx, cly) = (cx.resolve(w), cy.resolve(h));
-            let rad = resolve_circle_r(*r, clx, cly);
+            let rad = r.circle((w, h), (clx, cly));
             (0..=N)
                 .map(|i| {
                     let a = i as f32 / N as f32 * std::f32::consts::TAU;
@@ -1524,8 +1549,8 @@ fn shape_perimeter(shape: &ClipShape, bb: &Rect) -> Vec<(f32, f32)> {
         }
         ClipShape::Ellipse { rx, ry, cx, cy } => {
             let (clx, cly) = (cx.resolve(w), cy.resolve(h));
-            let rrx = resolve_axis_r(*rx, w, clx);
-            let rry = resolve_axis_r(*ry, h, cly);
+            let rrx = rx.axis(w, clx);
+            let rry = ry.axis(h, cly);
             (0..=N)
                 .map(|i| {
                     let a = i as f32 / N as f32 * std::f32::consts::TAU;
@@ -1560,6 +1585,7 @@ fn shape_perimeter(shape: &ClipShape, bb: &Rect) -> Vec<(f32, f32)> {
         }
         // E70-M1: path() — flatten the SVG path data (already path-local).
         ClipShape::Path(data) => flatten_path(data),
+        ClipShape::EvenOdd(shape) => shape_perimeter(shape, bb),
     }
 }
 
@@ -2895,7 +2921,28 @@ fn emit_image(
     // img content box (vector, crisp). Checked before the raster peek (an SVG
     // ref never has a raster cache entry).
     if let Some(parsed) = images.peek_svg(src) {
-        emit_svg_into(&parsed.doc, styled, fonts, images, parsed.svg_id, dest, out);
+        // E108-M9: on whole pixels, as the pixels of other images.
+        let (x, y) = (dest.x.round(), dest.y.round());
+        let dest = Rect { x, y, width: (dest.x + dest.width).round() - x, height: (dest.y + dest.height).round() - y };
+        let initial = ComputedStyle::initial();
+        let s = b.style(styled).unwrap_or(&initial);
+        let size = |size| background::tile_size(size, parsed.natural, (dest.width, dest.height));
+        let (w, h) = match s.object_fit {
+            ObjectFit::Fill => (dest.width, dest.height),
+            ObjectFit::Contain => size(BgSize::Contain),
+            ObjectFit::Cover => size(BgSize::Cover),
+            ObjectFit::None => size(BgSize::Auto),
+            ObjectFit::ScaleDown => {
+                let (a, b) = (size(BgSize::Auto), size(BgSize::Contain));
+                if a.0 < b.0 { a } else { b }
+            }
+        };
+        let (px, py) = s.object_position;
+        let at = Rect { x: x + px.resolve(dest.width - w), y: y + py.resolve(dest.height - h), width: w, height: h };
+        let clips = w > dest.width + 0.01 || h > dest.height + 0.01;
+        out.extend(clips.then_some(PaintCmd::PushClip { rect: dest, radius: [0.0; 4].into() }));
+        emit_svg_into(&parsed.doc, styled, fonts, images, parsed.svg_id, at, out);
+        out.extend(clips.then_some(PaintCmd::PopClip));
         return;
     }
     if let Some(img) = images.peek(src) {
@@ -4016,9 +4063,9 @@ const SVG_PATTERN_MAX_TILES_PER_AXIS: usize = 4096;
 /// (rect/circle/ellipse — MVP), tile the pattern's children across the bbox
 /// clipped to it, returning `true` (the caller then skips `build_shape`). Any
 /// other case returns `false` so the normal solid/gradient/none path runs
-/// unchanged (byte-identical). Limitations: clip is the bbox RECT (not the
-/// exact shape outline), pattern content coords are treated tile-local, and
-/// `patternTransform`/`patternContentUnits` are ignored (roadmap non-goals).
+/// unchanged (byte-identical).
+// shortcut: a pattern has no `href` to another one; follow it when a page
+// shares tiles that way.
 #[allow(clippy::too_many_arguments)]
 fn walk_svg_pattern_fill(
     doc: &Document,
@@ -4050,121 +4097,71 @@ fn walk_svg_pattern_fill(
     if doc.tag_name(pat) != Some("pattern") {
         return false; // url(#…) to a gradient/etc. → normal path resolves it
     }
-    // User-space bbox of the filled shape (MVP shapes only).
-    let Some(bbox) = shape_user_bbox(doc, id) else {
-        return false; // path/polygon/line/… → fall back to the normal path
-    };
-    if bbox.width <= 0.0 || bbox.height <= 0.0 {
+    let Some(geom) = build_geom(doc, id) else { return false };
+    let bbox = geom_bbox(&geom);
+    if matches!(geom, SvgGeom::Line { .. }) || bbox.width <= 0.0 || bbox.height <= 0.0 {
         return false;
     }
-
     // patternUnits: objectBoundingBox (default) → x/y/w/h are fractions of the
     // bbox; userSpaceOnUse → absolute user-space lengths.
-    let obb = doc.get_attribute(pat, "patternUnits") != Some("userSpaceOnUse");
-    let (px, py) = (attr_f(doc, pat, "x"), attr_f(doc, pat, "y"));
-    let pw = attr_f(doc, pat, "width");
-    let ph = attr_f(doc, pat, "height");
-    let (tw, th, ox, oy) = if obb {
-        (
-            pw * bbox.width,
-            ph * bbox.height,
-            px * bbox.width,
-            py * bbox.height,
-        )
-    } else {
-        (pw, ph, px, py)
+    let units = |name: &str, or: &str| doc.get_attribute(pat, name).unwrap_or(or) != "userSpaceOnUse";
+    let side = |name: &str, of: f32| match units("patternUnits", "objectBoundingBox") {
+        true => grad_coord(doc.get_attribute(pat, name), 0.0) * of,
+        false => attr_f(doc, pat, name),
     };
-    if tw <= 0.0 || th <= 0.0 {
+    let obb = units("patternUnits", "objectBoundingBox");
+    let tile = Rect {
+        x: side("x", bbox.width) + if obb { bbox.x } else { 0.0 },
+        y: side("y", bbox.height) + if obb { bbox.y } else { 0.0 },
+        width: side("width", bbox.width),
+        height: side("height", bbox.height),
+    };
+    if tile.width <= 0.0 || tile.height <= 0.0 {
         return false; // degenerate tile → paint nothing for this fill
     }
-
-    // Tile origins step by (tw,th) from (bbox.x+ox, bbox.y+oy), covering bbox.
-    let nx = ((bbox.width / tw).ceil() as usize + 1).min(SVG_PATTERN_MAX_TILES_PER_AXIS);
-    let ny = ((bbox.height / th).ceil() as usize + 1).min(SVG_PATTERN_MAX_TILES_PER_AXIS);
-
-    // Clip to the shape's bbox in DEVICE space (axis-aligned bounds of the
-    // transformed bbox corners — exact for axis-aligned transforms, MVP approx
-    // for rotation/skew).
-    let clip = transformed_bounds(eff, bbox);
-    out.push(PaintCmd::PushClip {
-        rect: clip,
-        radius: [0.0; 4].into(),
-    });
+    // E108-M9: the tiles that reach the shape in the space they are laid out in.
+    let own = effective_transform([1.0, 0.0, 0.0, 1.0, 0.0, 0.0], doc.get_attribute(pat, "patternTransform"));
+    let Some(back) = to_transform(own).invert() else { return false };
+    let over = transformed_bounds([back.sx, back.ky, back.kx, back.sy, back.tx, back.ty], bbox);
+    let range = |from: f32, len: f32, at: f32, step: f32| {
+        let first = ((from - at) / step + 1e-3).floor();
+        let count = ((from + len - at) / step - first - 1e-3).ceil().max(1.0) as usize;
+        (0..count.min(SVG_PATTERN_MAX_TILES_PER_AXIS)).map(move |i| at + (first + i as f32) * step)
+    };
+    let content = match units("patternContentUnits", "userSpaceOnUse") {
+        true => Transform::from_scale(bbox.width, bbox.height),
+        false => Transform::identity(),
+    };
+    out.push(PaintCmd::PushSvgClip { geoms: vec![(geom, eff)] });
     let child_ctx = ctx.inherit(doc, id);
-    for j in 0..ny {
-        for i in 0..nx {
-            let tx = bbox.x + ox + (i as f32) * tw;
-            let ty = bbox.y + oy + (j as f32) * th;
-            let tile_t = to_transform(eff).pre_concat(Transform::from_translate(tx, ty));
-            let tile_t = [
-                tile_t.sx, tile_t.ky, tile_t.kx, tile_t.sy, tile_t.tx, tile_t.ty,
-            ];
+    let space = to_transform(eff).pre_concat(to_transform(own));
+    for y in range(over.y, over.height, tile.y, tile.height) {
+        for x in range(over.x, over.width, tile.x, tile.width) {
+            let at = Rect { x, y, ..tile };
+            let has_view_box = doc.get_attribute(pat, "viewBox").is_some();
+            let inside = has_view_box.then(|| svg_viewport::enter(doc, pat, at)).flatten();
+            let m = match &inside {
+                Some((m, _)) => to_transform(*m),
+                None => Transform::from_translate(x, y).pre_concat(content),
+            };
+            let t = space.pre_concat(m);
+            let from = out.len();
             for c in doc.children(pat) {
-                walk_svg(
-                    doc,
-                    styled,
-                    fonts,
-                    images,
-                    c,
-                    tile_t,
-                    &child_ctx,
-                    grads,
-                    depth + 1,
-                    out,
-                );
+                let t = [t.sx, t.ky, t.kx, t.sy, t.tx, t.ty];
+                walk_svg(doc, styled, fonts, images, c, t, &child_ctx, grads, depth + 1, out);
             }
+            clip_svg(out, from, at, [space.sx, space.ky, space.kx, space.sy, space.tx, space.ty]);
         }
     }
     out.push(PaintCmd::PopClip);
-    true
-}
-
-/// E38-M2: the user-space bounding box of a shape from its attributes, for the
-/// MVP-supported tags only (`rect`/`circle`/`ellipse`). `None` for shapes whose
-/// bbox isn't cheaply attribute-derivable (`path`/`polygon`/`line`/…) so the
-/// caller falls back to the non-pattern fill path.
-fn shape_user_bbox(doc: &Document, id: NodeId) -> Option<Rect> {
-    match doc.tag_name(id)? {
-        "rect" => {
-            let w = attr_f(doc, id, "width");
-            let h = attr_f(doc, id, "height");
-            if w <= 0.0 || h <= 0.0 {
-                return None;
-            }
-            Some(Rect {
-                x: attr_f(doc, id, "x"),
-                y: attr_f(doc, id, "y"),
-                width: w,
-                height: h,
-            })
-        }
-        "circle" => {
-            let r = attr_f(doc, id, "r");
-            if r <= 0.0 {
-                return None;
-            }
-            Some(Rect {
-                x: attr_f(doc, id, "cx") - r,
-                y: attr_f(doc, id, "cy") - r,
-                width: 2.0 * r,
-                height: 2.0 * r,
-            })
-        }
-        "ellipse" => {
-            let rx = attr_f(doc, id, "rx");
-            let ry = attr_f(doc, id, "ry");
-            if rx <= 0.0 || ry <= 0.0 {
-                return None;
-            }
-            Some(Rect {
-                x: attr_f(doc, id, "cx") - rx,
-                y: attr_f(doc, id, "cy") - ry,
-                width: 2.0 * rx,
-                height: 2.0 * ry,
-            })
-        }
-        _ => None,
+    // The stroke is over it.
+    if let Some(PaintCmd::SvgShape { geom, transform, fill_rule, stroke: Some(stroke), stroke_width, stroke_cap, stroke_join, stroke_style, bbox, .. }) =
+        build_shape(doc, styled, id, eff, ctx, grads)
+    {
+        let stroke = Some(stroke);
+        out.push(PaintCmd::SvgShape { geom, transform, fill: None, fill_rule, stroke, stroke_width, stroke_cap, stroke_join, stroke_style, bbox });
     }
+    true
 }
 
 /// E38-M2: device-space axis-aligned bounds of `rect` mapped through `m`
@@ -4935,6 +4932,13 @@ fn attr_f(doc: &Document, id: NodeId, name: &str) -> f32 {
 
 /// Parse a numeric shape attribute, `None` if absent/invalid.
 fn attr_opt_f(doc: &Document, id: NodeId, name: &str) -> Option<f32> {
+    // E108-M9: these are properties too. shortcut: just of a `style` attribute.
+    if matches!(name, "x" | "y" | "width" | "height" | "cx" | "cy" | "r" | "rx" | "ry") {
+        let own = svg_style_prop(doc.get_attribute(id, "style"), name);
+        if let Some(v) = own.and_then(|v| svg_viewport::length(doc, id, name, &v)) {
+            return Some(v);
+        }
+    }
     svg_viewport::length(doc, id, name, doc.get_attribute(id, name)?)
 }
 
@@ -9368,30 +9372,20 @@ mod tests {
              <rect x='0' y='0' width='40' height='40' fill='url(#p)'/></svg></body></html>",
             "body{margin:0}",
         );
-        // Bracketed by exactly one PushClip + PopClip.
+        // Bracketed by exactly one PushSvgClip + PopClip.
         let pushes = cmds
             .iter()
-            .filter(|c| matches!(c, PaintCmd::PushClip { .. }))
+            .filter(|c| matches!(c, PaintCmd::PushSvgClip { .. }))
             .count();
         let pops = cmds
             .iter()
             .filter(|c| matches!(c, PaintCmd::PopClip))
             .count();
-        assert_eq!(pushes, 1, "one PushClip: {cmds:?}");
+        assert_eq!(pushes, 1, "one PushSvgClip: {cmds:?}");
         assert_eq!(pops, 1, "one PopClip: {cmds:?}");
-        // The clip rect is the 40x40 rect (body margin 0 → device origin 0,0).
-        let clip = cmds.iter().find_map(|c| match c {
-            PaintCmd::PushClip { rect, .. } => Some(*rect),
-            _ => None,
-        });
-        let clip = clip.unwrap();
-        assert!(
-            (clip.width - 40.0).abs() < 1e-3 && (clip.height - 40.0).abs() < 1e-3,
-            "clip is the 40x40 bbox: {clip:?}"
-        );
-        // 5 starts per axis (i in 0..=ceil(40/10)=0..4 → 5) → 25 tiles, each a circle.
+        // The clip is the 40x40 rect: 4x4 tiles, each a circle.
         let shapes = svg_shapes(&cmds);
-        assert_eq!(shapes.len(), 25, "5x5 circle tiles: {}", shapes.len());
+        assert_eq!(shapes.len(), 16, "4x4 circle tiles: {}", shapes.len());
         assert!(shapes.iter().all(|c| matches!(c,
             PaintCmd::SvgShape { geom: SvgGeom::Ellipse { rx, ry, .. }, fill: Some(SvgPaint::Color(col)), .. }
             if *rx == 3.0 && *ry == 3.0 && *col == red())));
@@ -9415,10 +9409,7 @@ mod tests {
                 _ => None,
             })
             .collect();
-        // ceil(20/10)+1 = 3 starts on x, 1 row on y → 3 tiles at tx 0,10,20.
-        assert!(txs.contains(&0.0), "{txs:?}");
-        assert!(txs.contains(&10.0), "{txs:?}");
-        assert!(txs.contains(&20.0), "{txs:?}");
+        assert_eq!(txs, [0.0, 10.0]);
     }
 
     #[test]
@@ -9438,7 +9429,6 @@ mod tests {
                 _ => None,
             })
             .collect();
-        // tile = 20px → starts at 0,20,40 (ceil(40/20)+1=3) → contains a 20-step.
         assert!(txs.contains(&20.0), "obb tile is 20px wide: {txs:?}");
         assert!(!txs.contains(&10.0), "not 10px: {txs:?}");
     }
@@ -9478,20 +9468,21 @@ mod tests {
     }
 
     #[test]
-    fn svg_pattern_fill_on_unsupported_shape_falls_back() {
-        // A <path> filled by a pattern has no cheap bbox → falls back to the
-        // normal fill path: no clip, the path paints as a single solid shape.
+    fn svg_pattern_transform_view_box_and_stroke() {
+        // Tiles of 10x10 twice as large: 2x2 of them fill the path, the content
+        // is 5 units wide in each, and the stroke is on top.
         let cmds = list(
             "<html><body><svg width='100' height='100'>\
-             <defs><pattern id='p' width='10' height='10' patternUnits='userSpaceOnUse'>\
-             <circle cx='5' cy='5' r='3' fill='red'/></pattern></defs>\
-             <path d='M0 0 L10 0 L10 10 Z' fill='url(#p)'/></svg></body></html>",
+             <defs><pattern id='p' width='10' height='10' patternUnits='userSpaceOnUse'\
+              patternTransform='scale(2)' viewBox='0 0 5 5'>\
+             <rect width='5' height='5' fill='red'/></pattern></defs>\
+             <path d='M0 0 L40 0 L40 40 Z' fill='url(#p)' stroke='blue'/></svg></body></html>",
             "body{margin:0}",
         );
-        assert!(
-            !cmds.iter().any(|c| matches!(c, PaintCmd::PushClip { .. })),
-            "no pattern tiling for a path bbox we can't cheaply derive: {cmds:?}"
-        );
+        let shapes = svg_shapes(&cmds);
+        assert_eq!(shapes.len(), 5, "{cmds:?}");
+        assert!(shapes[..4].iter().all(|c| matches!(c, PaintCmd::SvgShape { transform, .. } if transform[0] == 4.0)));
+        assert!(matches!(shapes[4], PaintCmd::SvgShape { fill: None, stroke: Some(_), .. }));
     }
 
     // --- E38-M3: <clipPath> + clip-path ---

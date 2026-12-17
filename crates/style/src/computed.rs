@@ -534,6 +534,8 @@ pub enum ClipShape {
     /// the paint crate parses it (the style crate must not depend on `PathOp`).
     /// Coordinates are path-local: (0,0) maps to the box's border-box top-left.
     Path(String),
+    /// E108-M9: a `polygon()` or `path()` filled by the even-odd rule.
+    EvenOdd(Box<ClipShape>),
 }
 
 /// E108-M9: `round …` of a basic shape, as `border-radius` (px, percent, and
@@ -551,6 +553,35 @@ pub enum ClipRadius {
     Length(LengthPct),
     ClosestSide,
     FarthestSide,
+    ClosestCorner,
+    FarthestCorner,
+}
+
+impl ClipRadius {
+    /// Of a circle around `(cx, cy)` in a box of this size (CSS Shapes 1 §3.1).
+    pub fn circle(self, (w, h): (f32, f32), (cx, cy): (f32, f32)) -> f32 {
+        let (x, y) = (cx.abs().min((w - cx).abs()), cy.abs().min((h - cy).abs()));
+        let (far_x, far_y) = (cx.abs().max((w - cx).abs()), cy.abs().max((h - cy).abs()));
+        match self {
+            ClipRadius::Length(l) => l.resolve(w.hypot(h) / std::f32::consts::SQRT_2),
+            ClipRadius::ClosestSide => x.min(y),
+            ClipRadius::FarthestSide => far_x.max(far_y),
+            ClipRadius::ClosestCorner => x.hypot(y),
+            ClipRadius::FarthestCorner => far_x.hypot(far_y),
+        }
+    }
+
+    /// Of an ellipse on the axis `len` long, its centre at `c`.
+    pub fn axis(self, len: f32, c: f32) -> f32 {
+        let (near, far) = (c.abs().min((len - c).abs()), c.abs().max((len - c).abs()));
+        match self {
+            ClipRadius::Length(l) => l.resolve(len),
+            ClipRadius::ClosestSide => near,
+            ClipRadius::FarthestSide => far,
+            ClipRadius::ClosestCorner => near * std::f32::consts::SQRT_2,
+            ClipRadius::FarthestCorner => far * std::f32::consts::SQRT_2,
+        }
+    }
 }
 
 /// `content-visibility` (E31-M1). `Auto` is treated as `Visible` (no
@@ -2091,6 +2122,9 @@ pub struct ComputedStyle {
 
     /// clip-path (E32-M1) — NOT inherited.
     pub clip_path: Option<ClipShape>,
+    /// E108-M9: `clip: rect()` in px from the top left of the border box (top,
+    /// right, bottom, left; `None`: `auto`), of absolutely positioned boxes.
+    pub clip: Option<Box<[Option<f32>; 4]>>,
 
     /// clip-path `<geometry-box>` reference (E70-M2) — NOT inherited.
     /// `None` = CSS default `border-box`.
@@ -2433,7 +2467,7 @@ pub const REPAINT_FIELDS: &[&str] = &[
     "text_decoration_style", "text_decoration_thickness", "text_underline_offset",
     "text_underline_position", "text_decoration_skip_ink",
     "text_emphasis_color", "accent_color", "scrollbar_color", "caret_color", "pointer_events",
-    "visibility", "cursor", "user_select", "column_rule_color", "clip_path",
+    "visibility", "cursor", "user_select", "column_rule_color", "clip_path", "clip",
     "clip_geometry_box",
 ];
 
@@ -2520,6 +2554,7 @@ impl ComputedStyle {
                 "user_select" => self.user_select.clone_from(&old.user_select),
                 "column_rule_color" => self.column_rule_color.clone_from(&old.column_rule_color),
                 "clip_path" => self.clip_path.clone_from(&old.clip_path),
+                "clip" => self.clip.clone_from(&old.clip),
                 "clip_geometry_box" => self.clip_geometry_box.clone_from(&old.clip_geometry_box),
                 "width" => self.width.clone_from(&old.width),
                 "height" => self.height.clone_from(&old.height),
@@ -2998,6 +3033,7 @@ impl ComputedStyle {
             container_type: ContainerType::Normal,
             container_name: None,
             clip_path: None,
+            clip: None,
             clip_geometry_box: None,
             shape_outside: None,
             shape_margin: 0.0,

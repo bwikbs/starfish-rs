@@ -1010,6 +1010,17 @@ pub(crate) fn apply_declaration(
             style.clip_path = parse_clip_path(&rest, u);
         }
 
+        // E108-M9
+        "clip" => match comps {
+            [Component::Keyword(k)] if k.eq_ignore_ascii_case("auto") => style.clip = None,
+            [Component::Function { name, raw_args }] if name.eq_ignore_ascii_case("rect") => {
+                if let Some(sides) = clip_rect(raw_args, u) {
+                    style.clip = Some(Box::new(sides));
+                }
+            }
+            _ => {}
+        },
+
         // shape-outside (E65-M1) — reuses the basic-shape parser.
         "shape-outside" => {
             if let [Component::Keyword(k)] = comps {
@@ -1019,6 +1030,8 @@ pub(crate) fn apply_declaration(
                 }
             }
             if let Some(shape) = parse_clip_path(comps, u) {
+                // The rule makes no difference to the sides of it.
+                let shape = if let ClipShape::EvenOdd(s) = shape { *s } else { shape };
                 style.shape_outside = Some(Box::new(shape));
             }
         }
@@ -2109,6 +2122,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "content-visibility" => c!(content_visibility),
         "contain" => c!(contain_size, contain_layout, contain_paint),
         "clip-path" => c!(clip_path, clip_geometry_box),
+        "clip" => c!(clip),
         "shape-outside" => c!(shape_outside),
         "shape-margin" => c!(shape_margin),
         "margin-inline-start" => side!(Margin, true, true),
@@ -3847,7 +3861,7 @@ fn parse_bg_box_list(comps: &[Component]) -> Vec<BgGeometryBox> {
         let b = if let [Component::Keyword(k)] = group {
             match k.to_ascii_lowercase().as_str() {
                 "padding-box" => BgGeometryBox::PaddingBox,
-                "content-box" => BgGeometryBox::ContentBox,
+                "content-box" | "fill-box" => BgGeometryBox::ContentBox,
                 "text" => BgGeometryBox::Text, // E47-M2 (background-clip:text)
                 "no-clip" => BgGeometryBox::NoClip,
                 _ => BgGeometryBox::BorderBox,
@@ -3970,8 +3984,8 @@ fn apply_bg_shorthand_layer(
             "fixed" => l.attachment = BgAttachment::Fixed,
             "local" => l.attachment = BgAttachment::Local,
             "padding-box" => boxes.push(BgGeometryBox::PaddingBox),
-            "content-box" => boxes.push(BgGeometryBox::ContentBox),
-            "border-box" => boxes.push(BgGeometryBox::BorderBox),
+            "content-box" | "fill-box" => boxes.push(BgGeometryBox::ContentBox),
+            "border-box" | "stroke-box" | "view-box" => boxes.push(BgGeometryBox::BorderBox),
             "no-clip" => l.clip = BgGeometryBox::NoClip,
             _ => {}
         }
@@ -5857,14 +5871,44 @@ fn clip_geometry_box(k: &str) -> Option<ClipGeometryBox> {
         _ if k.eq_ignore_ascii_case("border-box") => Some(ClipGeometryBox::BorderBox),
         _ if k.eq_ignore_ascii_case("padding-box") => Some(ClipGeometryBox::PaddingBox),
         _ if k.eq_ignore_ascii_case("content-box") => Some(ClipGeometryBox::ContentBox),
+        // E108-M9: what the boxes of SVG are of other elements.
+        _ if k.eq_ignore_ascii_case("fill-box") => Some(ClipGeometryBox::ContentBox),
+        _ if k.eq_ignore_ascii_case("stroke-box") => Some(ClipGeometryBox::BorderBox),
+        _ if k.eq_ignore_ascii_case("view-box") => Some(ClipGeometryBox::BorderBox),
         _ if k.eq_ignore_ascii_case("margin-box") => Some(ClipGeometryBox::MarginBox),
         _ => None,
     }
 }
 
+/// E108-M9: whether `k`, a `<fill-rule>`, is `evenodd`.
+fn fill_rule(k: &str) -> Option<bool> {
+    match () {
+        _ if k.eq_ignore_ascii_case("evenodd") => Some(true),
+        _ if k.eq_ignore_ascii_case("nonzero") => Some(false),
+        _ => None,
+    }
+}
+
+fn filled(shape: ClipShape, evenodd: Option<bool>) -> ClipShape {
+    if evenodd == Some(true) { ClipShape::EvenOdd(Box::new(shape)) } else { shape }
+}
+
+/// E108-M9: `clip: rect(<top>, <right>, <bottom>, <left>)`, with or without the
+/// commas.
+fn clip_rect(raw_args: &str, u: grid::Units) -> Option<[Option<f32>; 4]> {
+    let args = starfish_css::parse_component_values(raw_args);
+    let sides: Vec<&[Component]> = match split_layers(&args)[..] {
+        [all] => all.chunks(1).collect(),
+        ref sides => sides.to_vec(),
+    };
+    let side = |c: &[Component]| match c {
+        [Component::Keyword(k)] if k.eq_ignore_ascii_case("auto") => Some(None),
+        c => as_px_with(c, u.em, u.rem, u.vp).map(Some),
+    };
+    sides.into_iter().map(side).collect::<Option<Vec<_>>>()?.try_into().ok()
+}
+
 /// A basic shape (CSS Shapes 1 §3).
-// shortcut: the fill rule of `polygon()` and `path()` is ignored; keep it when
-// a page cuts a hole with `evenodd`.
 fn parse_clip_path(comps: &[Component], u: grid::Units) -> Option<ClipShape> {
     let [Component::Function { name, raw_args }] = comps else {
         return None;
@@ -5879,6 +5923,8 @@ fn parse_clip_path(comps: &[Component], u: grid::Units) -> Option<ClipShape> {
     let radius = |c: &Component| match c {
         Component::Keyword(k) if k.eq_ignore_ascii_case("closest-side") => Some(ClipRadius::ClosestSide),
         Component::Keyword(k) if k.eq_ignore_ascii_case("farthest-side") => Some(ClipRadius::FarthestSide),
+        Component::Keyword(k) if k.eq_ignore_ascii_case("closest-corner") => Some(ClipRadius::ClosestCorner),
+        Component::Keyword(k) if k.eq_ignore_ascii_case("farthest-corner") => Some(ClipRadius::FarthestCorner),
         c => len(c).map(ClipRadius::Length),
     };
     let center = |at: Option<&[Component]>| match at {
@@ -5942,41 +5988,29 @@ fn parse_clip_path(comps: &[Component], u: grid::Units) -> Option<ClipShape> {
         }
         "polygon" => {
             let mut groups = split_layers(&args);
-            if let Some([Component::Keyword(k)]) = groups.first() {
-                if matches!(k.to_ascii_lowercase().as_str(), "nonzero" | "evenodd") {
-                    groups.remove(0);
-                }
+            let evenodd = match groups.first() {
+                Some([Component::Keyword(k)]) => Some(fill_rule(k)?),
+                _ => None,
+            };
+            if evenodd.is_some() {
+                groups.remove(0);
             }
             let point = |g: &&[Component]| match g {
                 [x, y] => Some((len(x)?, len(y)?)),
                 _ => None,
             };
             let points: Vec<_> = groups.iter().map(point).collect::<Option<_>>()?;
-            (!points.is_empty()).then_some(ClipShape::Polygon(points))
+            (!points.is_empty()).then_some(filled(ClipShape::Polygon(points), evenodd))
         }
         "path" => {
-            // `path([<fill-rule>,] <string>)` — strip an optional leading
-            // fill-rule keyword (+ comma), then surrounding quotes (E70-M1).
-            // MVP: the fill-rule's winding effect is ignored.
-            let mut s = raw_args.trim();
-            for kw in ["nonzero", "evenodd"] {
-                if let Some(rest) = s.strip_prefix(kw) {
-                    let rest = rest.trim_start();
-                    if let Some(rest) = rest.strip_prefix(',') {
-                        s = rest.trim();
-                        break;
-                    }
-                }
-            }
-            let data = s
-                .strip_prefix('"')
-                .and_then(|t| t.strip_suffix('"'))
-                .or_else(|| s.strip_prefix('\'').and_then(|t| t.strip_suffix('\'')))
-                .unwrap_or(s);
-            if data.is_empty() {
-                return None;
-            }
-            Some(ClipShape::Path(data.to_string()))
+            // `path([<fill-rule>,] <string>)`
+            let (rule, data) = match raw_args.trim().split_once(',') {
+                Some((k, rest)) if fill_rule(k.trim()).is_some() => (fill_rule(k.trim()), rest.trim()),
+                _ => (None, raw_args.trim()),
+            };
+            let quoted = |q: char| data.strip_prefix(q).and_then(|t| t.strip_suffix(q));
+            let data = quoted('"').or_else(|| quoted('\'')).unwrap_or(data);
+            (!data.is_empty()).then(|| filled(ClipShape::Path(data.to_string()), rule))
         }
         _ => None,
     }

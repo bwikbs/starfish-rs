@@ -651,7 +651,11 @@ impl Space {
 
     /// The space `b` itself is painted in (its own `transform` applied).
     fn of(self, b: &LayoutBox, styled: &StyledTree) -> Space {
-        display::layer_transform(b, styled).map_or(self, |m| self.then(m))
+        let mut to = display::layer_transform(b, styled).map_or(self, |m| self.then(m));
+        if let Some(r) = display::clip_rect_of(b, styled) {
+            to.clip = Some(to.rect(r).unwrap_or_default());
+        }
+        to
     }
 
     /// The space of `b`'s content: its `overflow` clip and scroll offset.

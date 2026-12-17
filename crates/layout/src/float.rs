@@ -49,18 +49,6 @@ fn overlaps(r: &Rect, y: f32, height: f32) -> bool {
     }
 }
 
-/// Resolve a circle radius in a `w`×`h` reference box with center `(cx, cy)`
-/// (matches the paint crate's `resolve_circle_radius`; percentage radius uses
-/// the CSS Shapes formula `p · sqrt(w²+h²)/√2`).
-fn resolve_circle_radius(r: ClipRadius, w: f32, h: f32, cx: f32, cy: f32) -> f32 {
-    match r {
-        // A percentage is relative to sqrt(w²+h²)/√2 (CSS Shapes).
-        ClipRadius::Length(l) => l.resolve((w * w + h * h).sqrt() / std::f32::consts::SQRT_2),
-        ClipRadius::ClosestSide => cx.min(w - cx).min(cy).min(h - cy).max(0.0),
-        ClipRadius::FarthestSide => cx.max(w - cx).max(cy).max(h - cy),
-    }
-}
-
 /// The circle's horizontal extent at band `[y, y+height)`, resolved in the
 /// float's margin box `rect`. Returns `Some((left_edge, right_edge))` in
 /// absolute coords when the band overlaps the circle's vertical span, else
@@ -68,7 +56,7 @@ fn resolve_circle_radius(r: ClipRadius, w: f32, h: f32, cx: f32, cy: f32) -> f32
 fn circle_extent_at(rect: &Rect, r: ClipRadius, cx: LengthPct, cy: LengthPct, y: f32, height: f32) -> Option<(f32, f32)> {
     let clx = cx.resolve(rect.width);
     let cly = cy.resolve(rect.height);
-    let rad = resolve_circle_radius(r, rect.width, rect.height, clx, cly);
+    let rad = r.circle((rect.width, rect.height), (clx, cly));
     let cx_abs = rect.x + clx;
     let cy_abs = rect.y + cly;
     let (top, bottom) = (cy_abs - rad, cy_abs + rad);
@@ -85,17 +73,6 @@ fn circle_extent_at(rect: &Rect, r: ClipRadius, cx: LengthPct, cy: LengthPct, y:
     Some((cx_abs - dx, cx_abs + dx))
 }
 
-/// Resolve an ellipse axis radius (`rx`/`ry`) against a single dimension `dim`
-/// with axis center `c` (`ClosestSide`/`FarthestSide` measure along that axis
-/// only, unlike the diagonal circle formula).
-fn resolve_ellipse_radius(r: ClipRadius, dim: f32, c: f32) -> f32 {
-    match r {
-        ClipRadius::Length(lp) => lp.resolve(dim),
-        ClipRadius::ClosestSide => c.min(dim - c).max(0.0),
-        ClipRadius::FarthestSide => c.max(dim - c),
-    }
-}
-
 /// The ellipse's horizontal extent at band `[y, y+height)`, resolved in the
 /// float's margin box `rect`. `rx` resolves against width, `ry` against height.
 /// Returns `Some((left_edge, right_edge))` in absolute coords when the band
@@ -103,8 +80,8 @@ fn resolve_ellipse_radius(r: ClipRadius, dim: f32, c: f32) -> f32 {
 fn ellipse_extent_at(rect: &Rect, rx: ClipRadius, ry: ClipRadius, cx: LengthPct, cy: LengthPct, y: f32, height: f32) -> Option<(f32, f32)> {
     let clx = cx.resolve(rect.width);
     let cly = cy.resolve(rect.height);
-    let radx = resolve_ellipse_radius(rx, rect.width, clx);
-    let rady = resolve_ellipse_radius(ry, rect.height, cly);
+    let radx = rx.axis(rect.width, clx);
+    let rady = ry.axis(rect.height, cly);
     let cx_abs = rect.x + clx;
     let cy_abs = rect.y + cly;
     let (top, bottom) = (cy_abs - rady, cy_abs + rady);
