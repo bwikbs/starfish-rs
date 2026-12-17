@@ -54,6 +54,7 @@ dialog:not([open]) { display: none }
 [popover]:popover-open { display: block; border: 1px solid #767676; padding: 8px; background: #fff }
 
 /* E39-M2: fieldset groups with a border + legend; datalist is not rendered. */
+svg    { overflow: clip }
 iframe { border: 2px inset }
 fieldset { display: block; border: 2px groove #efefef; padding: .35em .75em .625em; margin: 0 2px }
 legend { display: block; padding: 0 2px }

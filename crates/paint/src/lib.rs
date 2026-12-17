@@ -8,6 +8,7 @@ mod background; // E108-M9
 mod border; // E108-M9
 mod border_image;
 mod decoration;
+mod svg_viewport;
 mod display;
 mod editing; // E101-M4
 mod font;

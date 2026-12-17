@@ -60,6 +60,8 @@ pub struct ParsedSvg {
     pub doc: starfish_dom::Document,
     pub svg_id: starfish_dom::NodeId,
     pub intrinsic: (f32, f32),
+    /// E108-M9: what it says of its size (backgrounds have no default one).
+    pub natural: crate::svg_viewport::Natural,
 }
 
 /// E104-M3: how many bytes of decoded pixels a page keeps beyond those its
@@ -334,6 +336,7 @@ fn parse_svg(bytes: &[u8]) -> Option<ParsedSvg> {
     let mut doc = starfish_html::parse(&text);
     let svg_id = find_svg_root(&doc)?;
     let intrinsic = svg_intrinsic(&doc, svg_id);
+    let natural = crate::svg_viewport::natural(&doc, svg_id);
     // E91-M6: SVG-as-image with `width`+`height` but no `viewBox` scales to its
     // box as if it had `viewBox="0 0 width height"` (as browsers synthesise).
     // Pushed directly: `set_attribute` would lowercase the name to `viewbox`.
@@ -351,6 +354,7 @@ fn parse_svg(bytes: &[u8]) -> Option<ParsedSvg> {
         doc,
         svg_id,
         intrinsic,
+        natural,
     })
 }
 

@@ -9,6 +9,7 @@ use starfish_style::{
 use crate::display::{emit_svg_into, inset_radius, used_radius, MaskLayer, PaintCmd, Radii};
 use crate::font::FontDb;
 use crate::image_store::ImageStore;
+use crate::svg_viewport::Natural;
 
 /// What draws the images.
 #[derive(Clone, Copy)]
@@ -147,14 +148,16 @@ impl Tiling<'_> {
             BgImage::Url(url) => src.images.peek_svg(url),
             _ => None,
         };
-        // A gradient has no size of its own.
-        let natural = match image {
-            BgImage::Url(url) => match (src.images.peek(url), svg) {
-                (Some(img), _) => Some((img.width as f32, img.height as f32)),
-                (None, Some(p)) => Some(p.intrinsic),
-                (None, None) => return,
-            },
+        let raster = match image {
+            BgImage::Url(url) => src.images.peek(url),
             _ => None,
+        };
+        let natural = match (image, raster, svg) {
+            (BgImage::Url(_), None, None) => return,
+            (_, Some(img), _) => Natural::of(img.width as f32, img.height as f32),
+            (_, _, Some(p)) => p.natural,
+            // A gradient has no size of its own.
+            _ => Natural::default(),
         };
         let (origin, (clip, radius)) = (self.origin, self.clip);
         let (mut w, mut h) = tile_size(self.layer.size, natural, (origin.width, origin.height));
@@ -192,7 +195,8 @@ impl Tiling<'_> {
         again.0 &= !covers(x, w, clip.x, clip.width);
         again.1 &= !covers(y, h, clip.y, clip.height);
         let tile = Rect { x, y, width: w, height: h };
-        let one = |tile: Rect, radius, blend| self.image(image, natural, tile, radius, blend);
+        let pixels = raster.map_or((0, 0), |i| (i.width, i.height));
+        let one = |tile: Rect, radius, blend| self.image(image, pixels, tile, radius, blend);
         if svg.is_none() && again == (false, false) {
             if tile == clip {
                 let drawn = one(tile, radius, self.blend);
@@ -243,12 +247,11 @@ impl Tiling<'_> {
     fn image(
         &self,
         image: &BgImage,
-        natural: Option<(f32, f32)>,
+        (width, height): (u32, u32),
         rect: Rect,
         radius: Radii,
         blend: BlendMode,
     ) -> PaintCmd {
-        let (width, height) = natural.unwrap_or_default();
         match image {
             BgImage::Gradient(g) => PaintCmd::GradientRect { rect, gradient: g.clone(), radius, blend },
             BgImage::Radial(g) => PaintCmd::RadialRect { rect, gradient: g.clone(), radius, blend },
@@ -256,7 +259,7 @@ impl Tiling<'_> {
             BgImage::Url(src) => PaintCmd::ImageBlit {
                 dest: rect,
                 src: src.clone(),
-                src_crop: Rect { x: 0.0, y: 0.0, width, height },
+                src_crop: Rect { x: 0.0, y: 0.0, width: width as f32, height: height as f32 },
                 smooth: self.smooth,
                 blend,
             },
@@ -275,29 +278,35 @@ fn space_axis(tile: f32, start: f32, len: f32) -> Option<(f32, f32)> {
 }
 
 /// `background-size` of an image of `natural` size in a box of `(bw, bh)`.
-fn tile_size(size: BgSize, natural: Option<(f32, f32)>, (bw, bh): (f32, f32)) -> (f32, f32) {
+pub(crate) fn tile_size(size: BgSize, natural: Natural, (bw, bh): (f32, f32)) -> (f32, f32) {
     let length = |a: BgSizeAxis, basis: f32| match a {
         BgSizeAxis::Auto => None,
         BgSizeAxis::Length(l) => Some(LengthPct::resolve(l, basis).max(0.0)),
     };
+    let Natural { width, height, ratio } = natural;
+    let across = |w: f32| ratio.map(|r| w / r).or(height).unwrap_or(bh);
+    let along = |h: f32| ratio.map(|r| h * r).or(width).unwrap_or(bw);
+    let fit = |cover: bool| match ratio {
+        None => (bw, bh),
+        Some(r) if (bw / r < bh) == cover => (bh * r, bh),
+        Some(r) => (bw, bw / r),
+    };
     let axes = match size {
+        BgSize::Cover => return fit(true),
+        BgSize::Contain => return fit(false),
         BgSize::Explicit(x, y) => (length(x, bw), length(y, bh)),
         _ => (None, None),
     };
-    let Some((iw, ih)) = natural.filter(|&(w, h)| w > 0.0 && h > 0.0) else {
-        return match natural {
-            Some(_) => (0.0, 0.0),
-            None => (axes.0.unwrap_or(bw), axes.1.unwrap_or(bh)),
-        };
-    };
-    let scaled = |s: f32| (iw * s, ih * s);
-    match (size, axes) {
-        (BgSize::Cover, _) => scaled((bw / iw).max(bh / ih)),
-        (BgSize::Contain, _) => scaled((bw / iw).min(bh / ih)),
-        (_, (Some(w), Some(h))) => (w, h),
-        (_, (Some(w), None)) => (w, w / iw * ih),
-        (_, (None, Some(h))) => (h / ih * iw, h),
-        (_, (None, None)) => (iw, ih),
+    match axes {
+        (Some(w), Some(h)) => (w, h),
+        (Some(w), None) => (w, across(w)),
+        (None, Some(h)) => (along(h), h),
+        (None, None) => match (width, height) {
+            (Some(w), Some(h)) => (w, h),
+            (Some(w), None) => (w, across(w)),
+            (None, Some(h)) => (along(h), h),
+            (None, None) => fit(false),
+        },
     }
 }
 

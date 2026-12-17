@@ -5,9 +5,9 @@
 use starfish_dom::{CanvasImageSrc, CanvasOp, Document, NodeId};
 use starfish_layout::{
     control_label, file_input_label, form_control_kind, input_display,
-    parse_view_box, range_fraction, range_values, select_listbox_rows, select_listbox_rows_list,
+    range_fraction, range_values, select_listbox_rows, select_listbox_rows_list,
     select_option_label, selected_option_text, textarea_lines, textarea_value, BoxKind, BoxStyleRef, EdgeSizes, FontQuery,
-    FormControl, LayoutBox, Rect, SelectRow, TextFlavor, ViewBox, FILE_BUTTON_LABEL,
+    FormControl, LayoutBox, Rect, SelectRow, TextFlavor, FILE_BUTTON_LABEL,
     FILE_BUTTON_PAD_H,
 };
 use starfish_style::{
@@ -28,6 +28,7 @@ use crate::background::{self, Boxes, Sources}; // E108-M9
 use crate::border::Side; // E108-M9
 use crate::border_image;
 use crate::decoration;
+use crate::svg_viewport;
 use crate::font::FontDb;
 use crate::image_store::ImageStore;
 
@@ -990,7 +991,8 @@ fn backdrop_of(b: &LayoutBox, styled: &StyledTree) -> Option<(Rect, Vec<FilterFn
 /// `overflow: hidden|clip`, else `None` for `visible` (the fast path, E13-M4).
 pub(crate) fn clip_of(b: &LayoutBox, styled: &StyledTree) -> Option<(Rect, Radii)> {
     let s = b.style(styled)?;
-    if b.overflow(styled) == Overflow::Visible {
+    // (An `<svg>` clips what it paints itself.)
+    if b.overflow(styled) == Overflow::Visible || b.kind() == BoxKind::Svg {
         return None;
     }
     let d = b.dimensions();
@@ -3490,15 +3492,11 @@ fn emit_svg(
     doc: &Document,
     out: &mut Vec<PaintCmd>,
 ) {
-    emit_svg_into(
-        doc,
-        styled,
-        fonts,
-        images,
-        b.style.node(),
-        b.dimensions().content,
-        out,
-    );
+    let dest = b.dimensions().content;
+    let drawn = paint_svg(doc, styled, fonts, images, b.style.node(), dest, out);
+    if b.overflow(styled) != Overflow::Visible {
+        clip_svg(out, drawn, dest, [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
+    }
 }
 
 /// Flatten the `<svg>` element `svg_id` of `doc` into `out`, mapping its viewBox
@@ -3515,15 +3513,76 @@ pub(crate) fn emit_svg_into(
     dest: Rect,
     out: &mut Vec<PaintCmd>,
 ) {
-    if dest.width <= 0.0 || dest.height <= 0.0 {
-        return;
-    }
-    let vb = parse_view_box(doc.get_attribute(svg_id, "viewBox"));
-    let root_t = svg_transform(dest, vb);
+    let drawn = paint_svg(doc, styled, fonts, images, svg_id, dest, out);
+    clip_svg(out, drawn, dest, [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
+}
+
+/// The same, not clipped to `dest`: where in `out` it starts.
+fn paint_svg(
+    doc: &Document,
+    styled: &StyledTree,
+    fonts: &FontDb,
+    images: &ImageStore,
+    svg_id: NodeId,
+    dest: Rect,
+    out: &mut Vec<PaintCmd>,
+) -> usize {
+    let from = out.len();
+    let Some((root_t, _inside)) = svg_viewport::enter(doc, svg_id, dest) else { return from };
     let grads = collect_gradients(doc, svg_id);
-    let ctx = SvgCtx::root();
+    let ctx = SvgCtx::root().inherit(doc, svg_id);
     for child in doc.children(svg_id) {
         walk_svg(doc, styled, fonts, images, child, root_t, &ctx, &grads, 0, out); // E38-M1
+    }
+    from
+}
+
+/// E108-M9: clip what `out` has from `from` on to the viewport `rect` under the
+/// matrix `m`, if it reaches out of it.
+fn clip_svg(out: &mut Vec<PaintCmd>, from: usize, rect: Rect, m: [f32; 6]) {
+    let Some(b) = svg_cmds_bounds(&out[from..]) else { return };
+    let to = transformed_bounds(m, rect);
+    let e = 0.01;
+    let within = b.x >= to.x - e
+        && b.y >= to.y - e
+        && b.x + b.width <= to.x + to.width + e
+        && b.y + b.height <= to.y + to.height + e;
+    if !within {
+        let geom = SvgGeom::Rect { x: rect.x, y: rect.y, w: rect.width, h: rect.height, rx: 0.0, ry: 0.0 };
+        out.insert(from, PaintCmd::PushSvgClip { geoms: vec![(geom, m)] });
+        out.push(PaintCmd::PopClip);
+    }
+}
+
+/// E108-M9: the children of the `<svg>` or `<symbol>` `id` in the viewport `rect`
+/// it makes in the user space `eff`.
+#[allow(clippy::too_many_arguments)]
+fn walk_svg_viewport(
+    doc: &Document,
+    styled: &StyledTree,
+    fonts: &FontDb,
+    images: &ImageStore,
+    id: NodeId,
+    rect: Rect,
+    eff: [f32; 6],
+    ctx: &SvgCtx,
+    grads: &GradientRegistry,
+    depth: usize,
+    out: &mut Vec<PaintCmd>,
+) {
+    let Some((m, _inside)) = svg_viewport::enter(doc, id, rect) else { return };
+    let t = to_transform(eff).pre_concat(to_transform(m));
+    let t = [t.sx, t.ky, t.kx, t.sy, t.tx, t.ty];
+    let child_ctx = ctx.inherit(doc, id);
+    let from = out.len();
+    for c in doc.children(id) {
+        walk_svg(doc, styled, fonts, images, c, t, &child_ctx, grads, depth, out);
+    }
+    let visible = svg_style_prop(doc.get_attribute(id, "style"), "overflow")
+        .or_else(|| doc.get_attribute(id, "overflow").map(str::to_string))
+        .is_some_and(|v| v == "visible");
+    if !visible {
+        clip_svg(out, from, rect, eff);
     }
 }
 
@@ -3821,7 +3880,12 @@ fn walk_svg_unclipped(
     out: &mut Vec<PaintCmd>,
 ) {
     match tag {
-        "g" | "svg" | "a" => {
+        "svg" => {
+            let size = |name| attr_opt_f(doc, id, name).unwrap_or_else(|| percent(doc, id, name, "100%"));
+            let rect = Rect { x: attr_f(doc, id, "x"), y: attr_f(doc, id, "y"), width: size("width"), height: size("height") };
+            walk_svg_viewport(doc, styled, fonts, images, id, rect, eff, ctx, grads, depth, out);
+        }
+        "g" | "a" => {
             let child_ctx = ctx.inherit(doc, id);
             for c in doc.children(id) {
                 walk_svg(doc, styled, fonts, images, c, eff, &child_ctx, grads, depth, out);
@@ -3899,22 +3963,14 @@ fn walk_svg_use(
     // fill/stroke set on the <use> cascade into the instance.
     let child_ctx = ctx.inherit(doc, id);
     match doc.tag_name(target) {
-        Some("symbol") | Some("svg") => {
-            // Template: render its children (the symbol/svg itself paints nothing).
-            for c in doc.children(target) {
-                walk_svg(
-                    doc,
-                    styled,
-                    fonts,
-                    images,
-                    c,
-                    inst_t,
-                    &child_ctx,
-                    grads,
-                    depth + 1,
-                    out,
-                );
-            }
+        Some("symbol" | "svg") => {
+            // As large as the `<use>` says, else the template.
+            let size = |name| {
+                let own = attr_opt_f(doc, id, name).or_else(|| attr_opt_f(doc, target, name));
+                own.unwrap_or_else(|| percent(doc, id, name, "100%"))
+            };
+            let rect = Rect { x: 0.0, y: 0.0, width: size("width"), height: size("height") };
+            walk_svg_viewport(doc, styled, fonts, images, target, rect, inst_t, &child_ctx, grads, depth + 1, out);
         }
         Some(_) => {
             walk_svg(
@@ -4246,19 +4302,6 @@ fn parse_number_list(s: &str) -> Vec<f32> {
         .filter_map(|t| t.trim().parse::<f32>().ok())
         .filter(|v| v.is_finite())
         .collect()
-}
-
-/// The user→canvas transform for the svg content rect under the default
-/// `preserveAspectRatio: xMidYMid meet` (uniform fit + centering, E9-M1 §4). No
-/// viewBox ⇒ user units are px, origin at the dest top-left.
-fn svg_transform(dest: Rect, vb: Option<ViewBox>) -> [f32; 6] {
-    let Some(vb) = vb else {
-        return [1.0, 0.0, 0.0, 1.0, dest.x, dest.y];
-    };
-    let s = (dest.width / vb.w).min(dest.height / vb.h);
-    let tx = dest.x + (dest.width - vb.w * s) / 2.0 - vb.x * s;
-    let ty = dest.y + (dest.height - vb.h * s) / 2.0 - vb.y * s;
-    [s, 0.0, 0.0, s, tx, ty]
 }
 
 /// Resolved paints for a shape (E9-M1 §5.4, extended E9-M2 §5, E9-M3 §4.3).
@@ -4744,7 +4787,7 @@ fn resolve_paints(
     let stroke = parse_svg_paint(stroke_v.as_deref(), None, current, grads);
     let sw = own("stroke-width")
         .or_else(|| ctx.stroke_width.clone())
-        .and_then(|s| parse_len(&s))
+        .and_then(|s| svg_viewport::length(doc, id, "stroke-width", &s))
         .unwrap_or(1.0)
         .max(0.0);
 
@@ -4892,7 +4935,12 @@ fn attr_f(doc: &Document, id: NodeId, name: &str) -> f32 {
 
 /// Parse a numeric shape attribute, `None` if absent/invalid.
 fn attr_opt_f(doc: &Document, id: NodeId, name: &str) -> Option<f32> {
-    doc.get_attribute(id, name).and_then(parse_len)
+    svg_viewport::length(doc, id, name, doc.get_attribute(id, name)?)
+}
+
+/// The percentage `v` of the viewport, for attribute `name`.
+fn percent(doc: &Document, id: NodeId, name: &str, v: &str) -> f32 {
+    svg_viewport::length(doc, id, name, v).unwrap_or(0.0)
 }
 
 /// Parse a length value (px/unitless) to f32. `None` if non-finite/unparseable.

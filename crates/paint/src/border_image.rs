@@ -2,9 +2,9 @@
 //! middle of each side repeated as `border-image-repeat` says.
 
 use starfish_layout::{BoxKind, BoxStyleRef, LayoutBox, Rect};
-use starfish_style::{BgImage, BlendMode, BorderImageRepeat, BorderImageWidth, ComputedStyle};
+use starfish_style::{BgImage, BgSize, BlendMode, BorderImageRepeat, BorderImageWidth, ComputedStyle};
 
-use crate::background::{is_smooth, Sources};
+use crate::background::{is_smooth, tile_size, Sources};
 use crate::display::{emit_svg_into, PaintCmd};
 
 /// Draw the border image of `b`, which its border isn't drawn with then. False:
@@ -37,7 +37,7 @@ pub(crate) fn emit(b: &LayoutBox, style: &ComputedStyle, src: Sources<'_>, out: 
     let natural = match image {
         BgImage::Url(url) => match (src.images.peek(url), src.images.peek_svg(url)) {
             (Some(img), _) => (img.width as f32, img.height as f32),
-            (None, Some(svg)) => svg.intrinsic,
+            (None, Some(svg)) => tile_size(BgSize::Auto, svg.natural, (area.width, area.height)),
             (None, None) => return false,
         },
         // shortcut: no `cross-fade()`; draw it in two layers when a page has one.
