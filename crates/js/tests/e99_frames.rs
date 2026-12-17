@@ -130,7 +130,7 @@ fn load_fires_for_src_and_about_blank_in_order() {
     );
     assert_eq!(
         lines(&out),
-        ["a load a", "a attr", "b about:blank", "window"]
+        ["a attr", "a load a", "b about:blank", "window"]
     );
 }
 

@@ -32,10 +32,15 @@
     'StorageEvent', 'SubmitEvent', 'ToggleEvent', 'BeforeUnloadEvent', 'ClipboardEvent',
     'AnimationEvent', 'TransitionEvent',
     'postMessage', 'onmessage', 'onmessageerror', // E99-M4: the window's (`message.js`)
+    'alert', 'confirm', 'prompt', 'print', 'open', 'close', 'stop', 'focus', 'blur', 'find', 'moveTo', 'moveBy', 'resizeTo', 'resizeBy',
+    'captureEvents', 'releaseEvents', 'BarProp', 'locationbar', 'menubar', 'personalbar', 'scrollbars', 'statusbar', 'toolbar',
+    'status', 'opener', 'originAgentCluster', 'clientInformation', 'event', 'IdleDeadline', 'requestIdleCallback', 'cancelIdleCallback',
+    'Navigator', 'PluginArray', 'MimeTypeArray', 'ScreenOrientation', 'PerformanceTiming', 'PerformanceNavigation',
+    'PerformanceNavigationTiming', 'CustomElementRegistry', 'History', 'Location', // E108-M2: `window.js`
     'frameElement', 'name', 'length', 'closed']; // E99-M3: the window's own (`frames.js`)
   for (const k of WINDOW_ONLY) Reflect.deleteProperty(g, k);
   for (const k of Object.getOwnPropertyNames(g)) {
-    if (/^(HTML|SVG)/.test(k)) Reflect.deleteProperty(g, k);
+    if (/^(HTML|SVG|on)/.test(k)) Reflect.deleteProperty(g, k);
   }
 
   // Interface objects: not constructible, with the usual prototype chain.
@@ -73,9 +78,9 @@
   getter(WGS, 'location', () => location);
 
   // `navigator`: the members the window's has, as a WorkerNavigator.
-  // shortcut: no `appName` / `onLine` / `hardwareConcurrency` (the window's
-  // navigator lacks them too), add them to both together.
   const navigator = g.navigator;
+  for (const k of ['cookieEnabled', 'doNotTrack', 'javaEnabled', 'maxTouchPoints', 'mimeTypes', 'pdfViewerEnabled', 'plugins',
+    'productSub', 'sendBeacon', 'userActivation', 'vendor', 'vendorSub', 'webdriver']) Reflect.deleteProperty(navigator, k);
   Reflect.deleteProperty(g, 'navigator');
   Object.setPrototypeOf(navigator, WorkerNavigator.prototype);
   getter(WGS, 'navigator', () => navigator);

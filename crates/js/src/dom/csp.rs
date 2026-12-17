@@ -7,6 +7,7 @@
 // carries no `originalPolicy` / `sample` / source position; add them when a
 // page reads them.
 
+use boa_engine::builtins::promise::{OperationType, Promise};
 use boa_engine::context::HostHooks;
 use boa_engine::object::ObjectInitializer;
 use boa_engine::property::Attribute;
@@ -40,6 +41,11 @@ impl HostHooks for Hooks {
         Err(JsNativeError::eval()
             .with_message("Refused to evaluate a string as JavaScript: 'unsafe-eval' is not allowed by the Content Security Policy")
             .into())
+    }
+
+    /// E108-M2
+    fn promise_rejection_tracker(&self, promise: &JsObject<Promise>, operation: OperationType, ctx: &mut Context) {
+        super::report::track(promise.clone().upcast(), operation, ctx);
     }
 }
 

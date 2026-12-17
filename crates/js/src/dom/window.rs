@@ -1,0 +1,36 @@
+//! E108-M2: the members of `window`, `navigator`, `performance` and `document`
+//! that need nothing of the engine, in `window.js`.
+
+use boa_engine::object::ObjectInitializer;
+use boa_engine::property::Attribute;
+use boa_engine::{js_string, Context, JsResult, JsValue, NativeFunction, Source};
+
+use super::DomState;
+
+const SHIM: &str = include_str!("window.js");
+
+/// Evaluate `window.js`. Runs after `view::install`.
+pub(crate) fn install(ctx: &mut Context) {
+    if let Err(e) = try_install(ctx) {
+        debug_assert!(false, "window shim failed: {e}");
+    }
+}
+
+fn try_install(ctx: &mut Context) -> JsResult<()> {
+    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = shim.as_callable().ok_or_else(|| super::type_err("window shim is not a function"))?;
+    let cores = std::thread::available_parallelism().map_or(1, |n| n.get() as u32);
+    let native = ObjectInitializer::new(ctx)
+        .function(NativeFunction::from_fn_ptr(super::report::report_error), js_string!("report"), 1)
+        .function(NativeFunction::from_fn_ptr(event), js_string!("event"), 0)
+        .property(js_string!("cores"), cores, Attribute::all())
+        .build();
+    shim.call(&JsValue::undefined(), &[native.into()], ctx).map(drop)
+}
+
+/// `window.event`.
+fn event(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let host = ctx.realm().host_defined();
+    let event = host.get::<DomState>().and_then(|s| s.event.borrow().clone());
+    Ok(event.map_or(JsValue::undefined(), JsValue::from))
+}

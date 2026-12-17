@@ -357,6 +357,9 @@ fn build_record(r: &RecordData, ctx: &mut Context) -> JsResult<JsValue> {
         )
         .property(js_string!("nextSibling"), JsValue::null(), Attribute::all())
         .build();
+    if let Some(proto) = super::interfaces::proto(ctx, "MutationRecord") {
+        obj.set_prototype(Some(proto)); // E108-M2
+    }
     Ok(obj.into())
 }
 

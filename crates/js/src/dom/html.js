@@ -5,7 +5,7 @@
   'use strict';
   const g = globalThis;
   const define = Object.defineProperty;
-  const { getAttribute, setAttribute } = g.Node.prototype;
+  const { getAttribute, setAttribute } = g.Element.prototype;
   const methods = (proto, obj) => {
     for (const k of Object.keys(obj)) define(proto, k, { value: obj[k], writable: true, enumerable: true, configurable: true });
   };
@@ -92,8 +92,23 @@
   // Per interface: `name` or `name:attribute` words, after the kind they have.
   // `str`, `bool`, `url`, `int` (`name=default`), `count` (the same, not below
   // 0), and enumerated `name=missing|invalid|value|…` (`-` for the empty string).
-  const { removeAttribute, hasAttribute } = g.Node.prototype;
+  const { removeAttribute, hasAttribute } = g.Element.prototype;
   const accessor = (proto, name, get, set) => define(proto, name, { get, set, enumerable: true, configurable: true });
+
+  // --- Event handler attributes (HTML §8.1.8.1, E108-M2) ---
+  const [forAll, forWindow, forDocument] = native.handlers;
+  const handlers = (types, ...on) => {
+    for (const type of types) {
+      const get = function () { return native.handler(this, type); };
+      const set = function (v) { native.setHandler(this, type, v); };
+      for (const o of on) accessor(o, 'on' + type, get, set);
+    }
+  };
+  const protos = (...names) => names.map((n) => g[n].prototype);
+  handlers(forAll, g, ...protos('HTMLElement', 'SVGElement', 'MathMLElement', 'Document'));
+  handlers(forWindow, g, ...protos('HTMLBodyElement', 'HTMLFrameSetElement'));
+  handlers(forDocument, g.Document.prototype);
+
   const integer = (v) => { const m = /^[\t\n\f\r ]*([+-]?\d+)/.exec(v || ''); return m && Math.abs(m[1]) < 2 ** 31 ? Number(m[1]) : null; };
   const kinds = {
     str: (attr) => [function () { return getAttribute.call(this, attr) || ''; }, function (v) { setAttribute.call(this, attr, String(v)); }],
@@ -305,6 +320,9 @@
   };
   const kids = (e, ...tags) => [...e.children].filter((c) => tags.includes(c.localName));
   const within = (e, sel) => [...e.querySelectorAll(sel)];
+  for (const [k, sel] of [['forms', 'form'], ['images', 'img'], ['links', 'a[href],area[href]'], ['scripts', 'script'], ['anchors', 'a[name]'], ['embeds', 'embed'], ['plugins', 'embed']]) {
+    live('Document', k, (d) => within(d, sel)); // E108-M2
+  }
 
   // --- Forms (HTML §4.10) ---
   const LISTED = 'button,fieldset,input,object,output,select,textarea';
@@ -471,7 +489,7 @@
       (at ? at.parentNode : this).insertBefore(e, at || null);
     },
     remove(i) {
-      if (arguments.length === 0) return g.Node.prototype.remove.call(this);
+      if (arguments.length === 0) return g.Element.prototype.remove.call(this);
       const o = this.options[i];
       if (o) o.remove();
     },

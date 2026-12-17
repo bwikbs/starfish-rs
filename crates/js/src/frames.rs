@@ -782,9 +782,13 @@ pub(crate) fn adopt(ctx: &mut Context, value: Option<&JsValue>) {
                 .into_iter()
                 .filter_map(|k| Some((k.1.clone(), listeners.remove(&k)?)))
                 .collect();
-            (ds.cache.borrow_mut().remove(&old.index()), ns, listeners)
+            // E108-M2: and the `on<type>` handlers.
+            let mut handlers = ds.handlers.borrow_mut();
+            let keys: Vec<_> = handlers.keys().filter(|k| k.0 == old.index()).cloned().collect();
+            let handlers: Vec<_> = keys.into_iter().filter_map(|k| Some((k.1.clone(), handlers.remove(&k)?))).collect();
+            (ds.cache.borrow_mut().remove(&old.index()), ns, listeners, handlers)
         });
-        let Some((wrapper, ns, listeners)) = moved else {
+        let Some((wrapper, ns, listeners, handlers)) = moved else {
             continue;
         };
         host(&here, |_, ds| {
@@ -794,6 +798,10 @@ pub(crate) fn adopt(ctx: &mut Context, value: Option<&JsValue>) {
             let mut all = ds.listeners.borrow_mut();
             for (ty, list) in listeners {
                 all.insert((new.index(), ty), list);
+            }
+            let mut all = ds.handlers.borrow_mut();
+            for (ty, slot) in handlers {
+                all.insert((new.index(), ty), slot);
             }
         });
         let Some(wrapper) = wrapper else {

@@ -915,6 +915,9 @@ fn set_attribute(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
     // E57-M1: capture old value before mutating for attributeChangedCallback.
     let old = h.shared.borrow().get_attribute(h.id, &name).map(str::to_owned);
     h.shared.borrow_mut().set_attribute_raw(h.id, &name, &value);
+    if old.is_none() {
+        super::handler::attribute_added(&h, &name, ctx); // E108-M2
+    }
     super::observer::record_attribute(ctx, h.id, &name);
     super::custom_elements::react_attribute_changed(ctx, h.id, &name, old, Some(value)); // E57-M1
     Ok(JsValue::undefined())

@@ -38,6 +38,8 @@ pub(crate) mod eventsource; // E102-M3
 pub(crate) mod fetch;
 pub(crate) mod formdata; // E58-M2
 pub(crate) mod geometry;
+mod handler; // E108-M2
+pub(crate) mod report;
 pub(crate) mod html;
 pub(crate) mod interfaces; // E107-M4
 pub(crate) mod message; // E99-M4
@@ -60,6 +62,7 @@ pub(crate) mod traversal; // E52-M2
 pub(crate) mod url;
 pub(crate) mod util; // E43-M3
 pub(crate) mod view; // E105-M3b
+pub(crate) mod window; // E108-M2
 pub(crate) mod write; // E105-M3b
 #[cfg(feature = "websocket")] // E104-M5
 pub(crate) mod websocket; // E102-M2
@@ -101,6 +104,17 @@ pub(crate) struct DomState {
     /// across the run-to-quiescence loop (a listener registered in a script must
     /// survive until `load` fires).
     pub listeners: boa_gc::GcRefCell<HashMap<(u32, String), Vec<event::Listener>>>,
+    /// E108-M2: what the `on<type>` handlers call, under the same keys.
+    pub handlers: boa_gc::GcRefCell<HashMap<(u32, String), handler::Slot>>,
+    /// E108-M2: this is the realm of a window, not a worker's.
+    #[unsafe_ignore_trace]
+    pub window: std::cell::Cell<bool>,
+    /// E108-M2: `window.event`.
+    pub event: boa_gc::GcRefCell<Option<JsObject>>,
+    /// E108-M2: rejected promises, and whether an exception is being reported.
+    pub rejections: boa_gc::GcRefCell<Vec<report::Rejection>>,
+    #[unsafe_ignore_trace]
+    pub reporting: std::cell::Cell<bool>,
     /// The bounded virtual-time timer queue (§3). Holds callable `JsObject`s →
     /// traced, so a `setTimeout`'d closure isn't collected before it runs.
     pub timers: boa_gc::GcRefCell<timer::TimerQueue>,
@@ -463,6 +477,11 @@ pub(crate) fn install(
         doc: shared.clone(),
         cache: boa_gc::GcRefCell::new(HashMap::new()),
         listeners: boa_gc::GcRefCell::new(HashMap::new()),
+        handlers: Default::default(), // E108-M2
+        window: Default::default(),
+        event: Default::default(),
+        rejections: Default::default(),
+        reporting: Default::default(),
         timers: boa_gc::GcRefCell::new(timer::TimerQueue::default()),
         sheets_of: std::cell::Cell::new(match &sheets {
             Some(_) => {

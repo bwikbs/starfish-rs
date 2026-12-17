@@ -111,12 +111,52 @@ fn make_assert(sink: &Rc<RefCell<Vec<ConsoleMessage>>>) -> NativeFunction {
 /// Stringify each argument via primitive `to_string` coercion and join with a
 /// single space (M1's "capture what scripts log"). A value that fails to coerce
 /// (a thrown `toString`) renders as `<unprintable>` rather than aborting.
+/// E108-M2: the first one may have `%s` and the like for those after it.
 fn stringify_args(args: &[JsValue], ctx: &mut Context) -> String {
-    args.iter()
-        .map(|a| match a.to_string(ctx) {
-            Ok(s) => s.to_std_string_escaped(),
-            Err(_) => "<unprintable>".to_string(),
-        })
-        .collect::<Vec<_>>()
-        .join(" ")
+    let mut text = |a: &JsValue| match a.to_string(ctx) {
+        Ok(s) => s.to_std_string_escaped(),
+        Err(_) => "<unprintable>".to_string(),
+    };
+    let mut out = String::new();
+    let mut rest = args;
+    if let [first, others @ ..] = args {
+        if first.is_string() && !others.is_empty() {
+            let format = text(first);
+            rest = others;
+            let mut parts = format.split('%');
+            out += parts.next().unwrap_or_default();
+            while let Some(part) = parts.next() {
+                let mut chars = part.chars();
+                match (chars.next(), rest) {
+                    // `%%`
+                    (None, _) if parts.clone().next().is_some() => {
+                        out += "%";
+                        out += parts.next().unwrap_or_default();
+                        continue;
+                    }
+                    (Some(kind @ ('s' | 'd' | 'i' | 'f' | 'o' | 'O' | 'c')), [arg, others @ ..]) => {
+                        rest = others;
+                        match kind {
+                            'c' => {}
+                            'd' | 'i' => {
+                                out += &text(arg).trim().parse::<f64>().map_or("NaN".into(), |n| n.trunc().to_string());
+                            }
+                            'f' => out += &text(arg).trim().parse::<f64>().map_or("NaN".into(), |n| n.to_string()),
+                            _ => out += &text(arg),
+                        }
+                        out += chars.as_str();
+                    }
+                    _ => {
+                        out.push('%');
+                        out += part;
+                    }
+                }
+            }
+        }
+    }
+    let rest = rest.iter().map(text).collect::<Vec<_>>().join(" ");
+    if !out.is_empty() && !rest.is_empty() {
+        out.push(' ');
+    }
+    out + &rest
 }

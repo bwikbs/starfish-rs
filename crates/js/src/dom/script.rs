@@ -17,7 +17,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::{HashSet, VecDeque};
 
-use boa_engine::{Context, JsObject, JsResult, JsString, JsValue, NativeFunction};
+use boa_engine::{Context, JsObject, JsResult, JsValue, NativeFunction};
 use starfish_dom::{Document, NodeId};
 use starfish_net::Url;
 
@@ -57,6 +57,13 @@ fn with<R>(ctx: &Context, f: impl FnOnce(&ScriptState) -> R) -> Option<R> {
 
 pub(crate) fn record(ctx: &Context, msg: String) {
     with(ctx, |s| s.errors.borrow_mut().push(msg));
+}
+
+/// E108-M2: unless the page handles it.
+pub(crate) fn record_throw(ctx: &mut Context, e: &boa_engine::JsError) {
+    if let Some(msg) = super::report::exception(ctx, e) {
+        record(ctx, msg);
+    }
 }
 
 /// `document.createElement` made `id`: a `<script>` is not started yet.
@@ -208,7 +215,7 @@ fn execute(ctx: &mut Context, id: NodeId, code: &str) {
     }
     with(ctx, |s| s.depth.set(depth + 1));
     if let Err(e) = eval_as(ctx, Some(id), code) {
-        record(ctx, format!("{e}"));
+        record_throw(ctx, &e);
     }
     with(ctx, |s| s.depth.set(depth));
 }
@@ -269,33 +276,21 @@ pub(crate) fn run_pending(ctx: &mut Context) {
             break;
         }
         if let Err(e) = ctx.run_jobs() {
-            record(ctx, format!("{e}"));
+            record_throw(ctx, &e);
         }
     }
 }
 
-/// Fire a non-bubbling `ty` event at script `id`: listeners, the `on<ty>`
-/// attribute, then an `on<ty>` property (`s.onload = fn`). E99-M3: also an
+/// Fire a non-bubbling `ty` event at script `id`. E99-M3: also an
 /// `<iframe>`'s `load`.
 pub(crate) fn fire(ctx: &mut Context, id: NodeId, ty: &str) {
     let (Ok(el), Ok(shared)) = (wrap_node(id, ctx), super::doc_state_shared(ctx)) else {
         return;
     };
-    let target = JsValue::from(el.clone());
+    let target = JsValue::from(el);
     let ev = super::event::build_event(ty, false, ctx);
     super::event::set_target(&ev, target.clone(), ctx); // E107-M4
     super::event::fire_at(&NodeHandle { shared, id }, ty, &ev, &target, ctx);
-    // Element `on*` properties are plain expandos (no IDL handler slots).
-    let handler = el
-        .get(JsString::from(format!("on{ty}")), ctx)
-        .ok()
-        .and_then(|f| f.as_object())
-        .filter(JsObject::is_callable);
-    if let Some(f) = handler {
-        if let Err(e) = f.call(&target, &[ev.into()], ctx) {
-            record(ctx, format!("{e}"));
-        }
-    }
 }
 
 /// `document.currentScript`: the script element running now, else null.

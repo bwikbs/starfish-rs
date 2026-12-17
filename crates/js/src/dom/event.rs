@@ -30,7 +30,8 @@ use super::{event_target_index, wrap_node, DomState, NodeHandle, WINDOW_KEY};
 /// snapshots so a listener removed mid-dispatch does not run (DOM §2.7).
 #[derive(Trace, Finalize, Clone)]
 pub(crate) struct Listener {
-    pub cb: JsObject,
+    /// `None`: the `on<type>` handler (`handler.rs`, E108-M2).
+    pub cb: Option<JsObject>,
     #[unsafe_ignore_trace]
     pub capture: bool,
     #[unsafe_ignore_trace]
@@ -41,9 +42,15 @@ pub(crate) struct Listener {
     pub removed: Rc<Cell<bool>>,
 }
 
+impl Listener {
+    pub fn handler() -> Listener {
+        Listener { cb: None, capture: false, once: false, passive: false, removed: Default::default() }
+    }
+}
+
 // --- hidden event state (see interfaces.js) ---
 
-fn hidden(event: &JsObject, key: &str, ctx: &mut Context) -> JsValue {
+pub(crate) fn hidden(event: &JsObject, key: &str, ctx: &mut Context) -> JsValue {
     event
         .get(JsString::from(format!("__sf_{key}")), ctx)
         .unwrap_or_default()
@@ -53,7 +60,7 @@ fn flag(event: &JsObject, key: &str, ctx: &mut Context) -> bool {
     hidden(event, key, ctx).to_boolean()
 }
 
-fn set_hidden(event: &JsObject, key: &str, v: impl Into<JsValue>, ctx: &mut Context) {
+pub(crate) fn set_hidden(event: &JsObject, key: &str, v: impl Into<JsValue>, ctx: &mut Context) {
     let _ = event.set(JsString::from(format!("__sf_{key}")), v.into(), false, ctx);
 }
 
@@ -67,7 +74,7 @@ pub(crate) fn set_target(event: &JsObject, target: JsValue, ctx: &mut Context) {
 /// The listener-registry key of an `EventTarget` `this`: a node's arena index,
 /// `WINDOW_KEY` for the window (or a bare `addEventListener(…)` call), else a
 /// key minted once per object (`new EventTarget()`).
-fn target_key(this: &JsValue, ctx: &mut Context) -> JsResult<(u32, Option<NodeHandle>)> {
+pub(crate) fn target_key(this: &JsValue, ctx: &mut Context) -> JsResult<(u32, Option<NodeHandle>)> {
     let Some(obj) = this.as_object() else {
         return Ok((WINDOW_KEY, None));
     };
@@ -149,11 +156,11 @@ pub(crate) fn add_event_listener(
     if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
         let mut map = state.listeners.borrow_mut();
         let v = map.entry((key, ty.clone())).or_default();
-        if v.iter().any(|l| l.cb == cb && l.capture == capture) {
+        if v.iter().any(|l| l.cb.as_ref() == Some(&cb) && l.capture == capture) {
             return Ok(JsValue::undefined());
         }
         v.push(Listener {
-            cb: cb.clone(),
+            cb: Some(cb.clone()),
             capture,
             once,
             passive,
@@ -186,7 +193,7 @@ fn remove_listener(key: u32, ty: &str, cb: &JsObject, capture: bool, ctx: &mut C
     if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
         if let Some(v) = state.listeners.borrow_mut().get_mut(&(key, ty.to_string())) {
             v.retain(|l| {
-                let hit = l.cb == *cb && l.capture == capture;
+                let hit = l.cb.as_ref() == Some(cb) && l.capture == capture;
                 if hit {
                     l.removed.set(true);
                 }
@@ -459,8 +466,7 @@ pub(crate) fn dispatch(
     !flag(event, "canceled", ctx)
 }
 
-/// Run the listeners of one path entry for one phase; the bubble / target
-/// pass also runs the inline `on<type>` attribute or property handler.
+/// Run the listeners of one path entry for one phase.
 fn invoke(
     item: &PathItem,
     ty: &str,
@@ -475,30 +481,36 @@ fn invoke(
     set_hidden(event, "target", item.target.clone(), ctx);
     set_hidden(event, "phase", phase, ctx);
     set_hidden(event, "current", item.value.clone(), ctx);
-    run_listeners(item.key, ty, event, &item.value, Some(capture), ctx);
-    if capture || flag(event, "imm", ctx) {
+    run_listeners(item.key, item.node.as_ref(), ty, event, &item.value, Some(capture), ctx);
+    // E108-M2: an `XMLHttpRequest`, a worker, …: `target.on<type>` is a plain property.
+    let plain = item.node.is_none() && (item.key != WINDOW_KEY || !in_window(ctx));
+    if !plain || capture || flag(event, "imm", ctx) {
         return;
     }
-    let ran_attr = match &item.node {
-        Some(h) => run_inline_handler(h, ty, event, &item.value, ctx),
-        None => false,
-    };
-    if !ran_attr {
-        run_property_handler(ty, event, &item.value, ctx);
+    let handler = item.value.as_object().and_then(|o| o.get(JsString::from(format!("on{ty}")), ctx).ok());
+    if let Some(f) = handler.and_then(|f| f.as_object()) {
+        if let Err(e) = super::handler::call(&f, false, ty, event, &item.value, ctx) {
+            record_throw(&e, ctx);
+        }
     }
+}
+
+fn in_window(ctx: &Context) -> bool {
+    ctx.realm().host_defined().get::<DomState>().is_some_and(|s| s.window.get())
 }
 
 /// Call the listeners registered under `(index, ty)` on a snapshot of the
 /// list; `capture: None` runs both kinds (lifecycle events fired directly).
 fn run_listeners(
     index: u32,
+    node: Option<&NodeHandle>,
     ty: &str,
     event: &JsObject,
     current: &JsValue,
     capture: Option<bool>,
     ctx: &mut Context,
 ) {
-    let listeners: Vec<Listener> = match ctx.realm().host_defined().get::<DomState>() {
+    let mut listeners: Vec<Listener> = match ctx.realm().host_defined().get::<DomState>() {
         Some(state) => state
             .listeners
             .borrow()
@@ -507,22 +519,39 @@ fn run_listeners(
             .unwrap_or_default(),
         None => Vec::new(),
     };
+    if capture != Some(true) && super::handler::appeared(index, node, ty, &listeners, ctx) {
+        listeners.insert(0, Listener::handler());
+    }
+    let now = |e: Option<JsObject>, ctx: &Context| {
+        let host = ctx.realm().host_defined();
+        host.get::<DomState>().and_then(|s| std::mem::replace(&mut *s.event.borrow_mut(), e))
+    };
+    let outer = (!listeners.is_empty()).then(|| now(Some(event.clone()), ctx));
     for l in listeners {
         if l.removed.get() || capture.is_some_and(|c| c != l.capture) {
             continue;
         }
+        let Some(cb) = &l.cb else {
+            if let Err(e) = super::handler::run(index, node, ty, event, current, ctx) {
+                record_throw(&e, ctx);
+            }
+            if flag(event, "imm", ctx) {
+                break;
+            }
+            continue;
+        };
         if l.once {
-            remove_listener(index, ty, &l.cb, l.capture, ctx);
+            remove_listener(index, ty, cb, l.capture, ctx);
         }
         if l.passive {
             set_hidden(event, "passive", true, ctx);
         }
-        let result = if l.cb.is_callable() {
-            l.cb.call(current, &[event.clone().into()], ctx)
+        let result = if cb.is_callable() {
+            cb.call(current, &[event.clone().into()], ctx)
         } else {
-            match l.cb.get(js_string!("handleEvent"), ctx) {
+            match cb.get(js_string!("handleEvent"), ctx) {
                 Ok(f) => match f.as_callable() {
-                    Some(f) => f.call(&l.cb.clone().into(), &[event.clone().into()], ctx),
+                    Some(f) => f.call(&cb.clone().into(), &[event.clone().into()], ctx),
                     None => Err(super::type_err("listener has no handleEvent method")),
                 },
                 Err(e) => Err(e),
@@ -538,26 +567,13 @@ fn run_listeners(
             break;
         }
     }
-}
-
-/// `target.on<type> = fn` (an expando on a node wrapper, or a window global).
-fn run_property_handler(ty: &str, event: &JsObject, current: &JsValue, ctx: &mut Context) {
-    let handler = current
-        .as_object()
-        .and_then(|o| o.get(JsString::from(format!("on{ty}")), ctx).ok())
-        .and_then(|f| f.as_object())
-        .filter(JsObject::is_callable);
-    if let Some(f) = handler {
-        match f.call(current, &[event.clone().into()], ctx) {
-            Ok(v) if v.as_boolean() == Some(false) => set_hidden(event, "canceled", true, ctx),
-            Ok(_) => {}
-            Err(e) => record_throw(&e, ctx),
-        }
+    if let Some(outer) = outer {
+        now(outer, ctx);
     }
 }
 
-/// Fire `(target, type)` listeners + the inline `on<type>` attribute handler
-/// at one node only (no path). `current` is `this` / `currentTarget`.
+/// Fire the `(target, type)` listeners at one node only (no path). `current` is
+/// `this` / `currentTarget`.
 pub(crate) fn fire_at(
     h: &NodeHandle,
     ty: &str,
@@ -565,22 +581,9 @@ pub(crate) fn fire_at(
     current: &JsValue,
     ctx: &mut Context,
 ) {
-    fire_for_index(event_target_index(h), ty, event, current, ctx);
-    run_inline_handler(h, ty, event, current, ctx);
-}
-
-/// Fire listeners registered under an explicit registry index (lifecycle
-/// events without a path), at-target phase.
-pub(crate) fn fire_for_index(
-    index: u32,
-    ty: &str,
-    event: &JsObject,
-    current: &JsValue,
-    ctx: &mut Context,
-) {
     set_hidden(event, "current", current.clone(), ctx);
     set_hidden(event, "phase", 2, ctx);
-    run_listeners(index, ty, event, current, None, ctx);
+    run_listeners(event_target_index(h), Some(h), ty, event, current, None, ctx);
 }
 
 /// E85-M3: fire a non-bubbling event at the window (`popstate`, `hashchange`):
@@ -596,9 +599,10 @@ pub(crate) fn fire_at_window(ty: &str, props: &[(&str, JsValue)], ctx: &mut Cont
 }
 
 /// Remember a caught listener / inline-handler throw for the host dispatch.
-fn record_throw(e: &boa_engine::JsError, ctx: &mut Context) {
+pub(crate) fn record_throw(e: &boa_engine::JsError, ctx: &mut Context) {
+    let Some(message) = super::report::exception(ctx, e) else { return }; // E108-M2
     if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
-        state.event_errors.borrow_mut().push(format!("{e}"));
+        state.event_errors.borrow_mut().push(message);
     }
 }
 
@@ -728,46 +732,4 @@ fn key_codes(key: &str, press: bool) -> (String, u32) {
     };
     let side = if matches!(key, "Shift" | "Control" | "Alt") { "Left" } else { "" };
     (format!("{key}{side}"), number)
-}
-
-/// Compile + run an element's `on<type>` attribute as `function(event){ … }`.
-/// Compile error / throw → caught, non-fatal. Returns whether one existed.
-pub(crate) fn run_inline_handler(
-    h: &NodeHandle,
-    ty: &str,
-    event: &JsObject,
-    current: &JsValue,
-    ctx: &mut Context,
-) -> bool {
-    let attr = format!("on{ty}");
-    let body = h
-        .shared
-        .borrow()
-        .get_attribute(h.id, &attr)
-        .map(str::to_string);
-    let Some(body) = body.filter(|b| !b.trim().is_empty()) else {
-        return false;
-    };
-    if !super::csp::allows_inline(ctx, "script-src", Some(h.id), None) {
-        return false; // E102-M5
-    }
-    let src = format!("(function(event){{ {body}\n}})");
-    // E99-M3: compiled on an empty environment stack, in this realm.
-    match crate::frames::eval(ctx, &src) {
-        Ok(f) => {
-            if let Some(f) = f.as_object().filter(boa_engine::JsObject::is_callable) {
-                set_hidden(event, "current", current.clone(), ctx);
-                match f.call(current, &[event.clone().into()], ctx) {
-                    // E78-M1: `return false` from an inline handler cancels.
-                    Ok(v) if v.as_boolean() == Some(false) => {
-                        set_hidden(event, "canceled", true, ctx);
-                    }
-                    Ok(_) => {}
-                    Err(e) => record_throw(&e, ctx),
-                }
-            }
-        }
-        Err(e) => record_throw(&e, ctx),
-    }
-    true
 }

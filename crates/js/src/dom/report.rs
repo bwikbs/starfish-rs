@@ -1,0 +1,142 @@
+//! E108-M2: what nothing caught: exceptions go to `window.onerror` (HTML §8.1.4.6),
+//! rejected promises to `unhandledrejection` (§8.1.6.3). What those do not cancel
+//! is an error of the page for the embedder.
+
+use boa_engine::builtins::promise::{OperationType, PromiseState};
+use boa_engine::object::builtins::JsPromise;
+use boa_engine::object::ObjectInitializer;
+use boa_engine::property::Attribute;
+use boa_engine::{js_string, Context, Finalize, JsError, JsObject, JsString, JsValue, Trace};
+
+use super::{event, DomState, WINDOW_KEY};
+
+/// A rejected promise without a handler.
+#[derive(Trace, Finalize, Clone)]
+pub(crate) struct Rejection {
+    promise: JsObject,
+    /// Scripts were told of it.
+    #[unsafe_ignore_trace]
+    told: bool,
+    /// It got a handler after that.
+    #[unsafe_ignore_trace]
+    handled: bool,
+}
+
+/// `(message, filename, lineno, colno)` of an uncaught exception: an
+/// `Error`'s kind, message and the position Boa recorded where it was made.
+/// `url`: the file when that is not known.
+pub(crate) fn describe(err: &JsError, url: String, ctx: &mut Context) -> (String, String, u32, u32) {
+    let Ok(native) = err.try_native(ctx) else {
+        let shown = crate::inspect::error(err, ctx).display().to_string();
+        return (format!("Uncaught {shown}"), url, 0, 0);
+    };
+    let head = match native.message() {
+        "" => native.kind().to_string(),
+        m => format!("{}: {m}", native.kind()),
+    };
+    let full = native.to_string();
+    let at = full.strip_prefix(head.as_str()).and_then(position);
+    // Code run by `eval` (an imported script) has no URL of its own.
+    let at = at.filter(|(file, _, _)| file.contains(':'));
+    let (file, line, col) = at.unwrap_or((url, 0, 0));
+    (format!("Uncaught {head}"), file, line, col)
+}
+
+/// Boa's ` (file:line:col)` position suffix, split.
+fn position(s: &str) -> Option<(String, u32, u32)> {
+    let inner = s.trim().strip_prefix('(')?.strip_suffix(')')?;
+    let mut parts = inner.rsplitn(3, ':');
+    let col = parts.next()?.parse().ok()?;
+    let line = parts.next()?.parse().ok()?;
+    Some((parts.next()?.to_string(), line, col))
+}
+
+fn state<R>(ctx: &Context, f: impl FnOnce(&DomState) -> R) -> Option<R> {
+    ctx.realm().host_defined().get::<DomState>().filter(|s| s.window.get()).map(f)
+}
+
+/// Fire a cancelable event with the fields `init` at the window: whether it was
+/// canceled.
+fn fire(interface: &str, ty: &str, init: &[(&str, JsValue)], ctx: &mut Context) -> bool {
+    let mut dict = ObjectInitializer::new(ctx);
+    dict.property(js_string!("cancelable"), ty != "rejectionhandled", Attribute::all());
+    for (k, v) in init {
+        dict.property(JsString::from(*k), v.clone(), Attribute::all());
+    }
+    let dict = dict.build();
+    let ev = event::construct(interface, ty, dict, ctx);
+    event::set_hidden(&ev, "trusted", true, ctx);
+    let window = ctx.global_object().into();
+    !event::dispatch(&window, WINDOW_KEY, None, &ev, ctx)
+}
+
+/// An exception nothing caught: tell the window's `error` listeners. Returns what
+/// is left to say about it.
+pub(crate) fn exception(ctx: &mut Context, err: &JsError) -> Option<String> {
+    let text = format!("{err}");
+    // What such a listener throws is not reported to them again.
+    if state(ctx, |s| s.reporting.replace(true)) != Some(false) {
+        return Some(text);
+    }
+    let url = state(ctx, |s| s.current_url.borrow().to_string()).unwrap_or_default();
+    let (message, filename, lineno, colno) = describe(err, url, ctx);
+    let error = crate::inspect::error(err, ctx);
+    let init = [
+        ("message", JsString::from(message).into()),
+        ("filename", JsString::from(filename).into()),
+        ("lineno", lineno.into()),
+        ("colno", colno.into()),
+        ("error", error),
+    ];
+    let canceled = fire("ErrorEvent", "error", &init, ctx);
+    state(ctx, |s| s.reporting.set(false));
+    (!canceled).then_some(text)
+}
+
+/// `reportError(e)`.
+pub(crate) fn report_error(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> boa_engine::JsResult<JsValue> {
+    let err = JsError::from_opaque(args.first().cloned().unwrap_or_default());
+    event::record_throw(&err, ctx);
+    Ok(JsValue::undefined())
+}
+
+/// The engine's note that `promise` was rejected, or got a handler after that.
+pub(crate) fn track(promise: JsObject, operation: OperationType, ctx: &Context) {
+    state(ctx, |s| {
+        let mut list = s.rejections.borrow_mut();
+        match operation {
+            OperationType::Reject => list.push(Rejection { promise, told: false, handled: false }),
+            OperationType::Handle => {
+                list.retain(|r| r.told || r.promise != promise);
+                list.iter_mut().filter(|r| r.promise == promise).for_each(|r| r.handled = true);
+            }
+        }
+    });
+}
+
+/// After the microtasks: tell the window of the promises that are still without a
+/// handler, and of those that have one by now. Returns what is left to say.
+pub(crate) fn rejections(ctx: &mut Context) -> Vec<String> {
+    /// How many the page knows of are kept, to say that they got a handler.
+    const KEPT: usize = 100;
+    let due = state(ctx, |s| {
+        let mut list = s.rejections.borrow_mut();
+        let due: Vec<Rejection> = list.iter().filter(|r| !r.told || r.handled).cloned().collect();
+        list.retain(|r| !r.handled);
+        list.iter_mut().for_each(|r| r.told = true);
+        let old = list.len().saturating_sub(KEPT);
+        list.drain(..old);
+        due
+    });
+    let mut left = Vec::new();
+    for r in due.unwrap_or_default() {
+        let Ok(promise) = JsPromise::from_object(r.promise.clone()) else { continue };
+        let PromiseState::Rejected(reason) = promise.state() else { continue };
+        let ty = if r.handled { "rejectionhandled" } else { "unhandledrejection" };
+        let init = [("promise", r.promise.clone().into()), ("reason", reason.clone())];
+        if !fire("PromiseRejectionEvent", ty, &init, ctx) && !r.handled {
+            left.push(format!("Uncaught (in promise) {}", JsError::from_opaque(reason)));
+        }
+    }
+    left
+}

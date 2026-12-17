@@ -846,15 +846,26 @@ fn has_inline_handler(doc: &Document, any: bool) -> bool {
     false
 }
 
+/// E108-M2: an exception nothing caught is an error unless the page handles it.
+fn thrown(ctx: &mut Context, e: &boa_engine::JsError, errors: &mut Vec<ScriptError>) {
+    let left = dom::report::exception(ctx, e);
+    errors.extend(left.map(|message| ScriptError { message, src: None }));
+}
+
 /// Drain Boa's promise-reaction microtask queue; a throwing job is captured.
 /// E95-M6: also collects what scripts inserted by scripts threw (or failed to
 /// load) since the last call.
 fn run_microtasks(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
-    if let Err(e) = ctx.run_jobs() {
-        errors.push(ScriptError {
-            message: format!("{e}"),
-            src: None,
-        });
+    // E108-M2: listeners for what was not caught make more of them.
+    for _ in 0..10 {
+        if let Err(e) = ctx.run_jobs() {
+            thrown(ctx, &e, errors);
+        }
+        let left = dom::report::rejections(ctx);
+        if left.is_empty() {
+            break;
+        }
+        errors.extend(left.into_iter().map(|message| ScriptError { message, src: None }));
     }
     if let Some(state) = ctx.realm().host_defined().get::<dom::DomState>() {
         let thrown = state.scripts.errors.take();
@@ -883,10 +894,7 @@ fn run_collected(
         // E95-M6: `document.currentScript` is the element while it runs.
         match dom::script::eval_as(ctx, Some(src.id), &src.code) {
             Ok(_) => executed += 1,
-            Err(e) => errors.push(ScriptError {
-                message: format!("{e}"),
-                src: None,
-            }),
+            Err(e) => thrown(ctx, &e, errors),
         }
         // E105-M3b: the parser waits for scripts `document.write()` made.
         if dom::write::wrote(ctx) {
@@ -895,20 +903,6 @@ fn run_collected(
     }
     dom::write::set_loading(ctx, false);
     executed
-}
-
-/// First `<body>` element id (for the `<body onload>` → window `load` mapping).
-fn find_body(doc: &Document) -> Option<NodeId> {
-    let mut stack = vec![doc.root()];
-    while let Some(id) = stack.pop() {
-        if doc.tag_name(id) == Some("body") {
-            return Some(id);
-        }
-        for c in doc.children(id) {
-            stack.push(c);
-        }
-    }
-    None
 }
 
 /// The run-to-quiescence sequence (design §4.4): microtasks → DOMContentLoaded
@@ -991,14 +985,6 @@ fn load_events(
         // shortcut: `target` is the window (no legacy target override to the
         // document), add it when a page reads `load`'s target.
         event::dispatch(&win_val, WINDOW_KEY, None, &ev, ctx);
-        let body = find_body(&shared.borrow());
-        if let Some(body) = body {
-            let bh = dom::NodeHandle {
-                shared: shared.clone(),
-                id: body,
-            };
-            event::run_inline_handler(&bh, "load", &ev, &win_val, ctx);
-        }
     }
     run_microtasks(ctx, errors);
 }
@@ -1020,7 +1006,7 @@ fn deliver_observers(ctx: &mut Context, errors: &mut Vec<ScriptError>) -> bool {
 /// the observers (E105-M3b).
 fn run_step(ctx: &mut Context, step: &dom::timer::TimerStep, errors: &mut Vec<ScriptError>) {
     if let Err(e) = step.callback.call(&JsValue::undefined(), &step.args, ctx) {
-        errors.push(ScriptError { message: format!("{e}"), src: None });
+        thrown(ctx, &e, errors);
     }
     run_microtasks(ctx, errors);
     if step.is_raf && dom::view::update(ctx, true) {
@@ -2876,13 +2862,15 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
 
     #[test]
     fn custom_elements_invalid_name_ignored() {
-        // No dash -> not a valid custom element name -> not registered.
+        // No dash -> not a valid custom element name -> refused, not registered.
+        // E108-M2: and `whenDefined` returns a promise.
         assert_eq!(
             log_of(
-                "<script>customElements.define('nodash', class{});\
-                 console.log(customElements.get('nodash')===undefined)</script>"
+                "<script>var e; try { customElements.define('nodash', class{}) } catch (x) { e = x.name }\
+                 console.log(e, customElements.get('nodash')===undefined,\
+                   customElements.whenDefined('x-y') instanceof Promise)</script>"
             ),
-            "true"
+            "SyntaxError true true"
         );
     }
 
@@ -4737,7 +4725,7 @@ el.remove();\
     fn validity_non_candidate_is_valid_and_wont_validate() {
         assert_eq!(
             log_of(
-                "<div id='d'>x</div>\
+                "<output id='d'>x</output>\
                  <script>var d=document.getElementById('d');\
                    console.log(d.validity.valid, d.willValidate, d.checkValidity())</script>"
             ),
@@ -5167,6 +5155,47 @@ el.remove();\
     }
     // --- E81-M2: script -> shell requests ---
 
+/// E108-M2: `on<type>` handlers keep their place among the listeners, follow
+    /// their attribute, and `<body>` has the window's.
+    #[test]
+    fn event_handlers_are_listeners_with_a_place() {
+        let (_, out) = session(
+            "<body onload=\"console.log('load', this === window)\"><form><input id=i onclick=\"console.log(typeof elements)\"></form><script>\
+             var o = [], d = document.createElement('div');\
+             d.addEventListener('click', function () { o.push('a') });\
+             d.onclick = function () { o.push('h') };\
+             d.addEventListener('click', function () { o.push('b') });\
+             d.click(); d.onclick = function () { o.push('h2') }; d.click();\
+             d.onclick = null; d.click(); d.setAttribute('onclick', 'o.push(\\'attr\\')'); d.click();\
+             console.log(o.join(), document.body.onload === onload, 'onclick' in d, 'ontouchstart' in d);\
+             document.getElementById('i').click();</script>",
+        );
+        assert_eq!(texts(&out.console), ["a,h,b,a,h2,b,a,b,a,b,attr true true false", "object", "load true"]);
+    }
+
+    /// E108-M2: what nothing caught goes to `onerror` and `unhandledrejection`
+    /// first; what they cancel is no error of the page.
+    #[test]
+    fn uncaught_errors_reach_the_window_first() {
+        let (_, out) = session(
+            "<script>onerror = function (m, s, l, c, e) { console.log(arguments.length, m, e.message); return true };\
+             addEventListener('unhandledrejection', function (e) { console.log('unhandled', e.reason); e.preventDefault() });\
+             setTimeout(function () { throw new Error('boom') }, 1);\
+             Promise.reject('r1'); Promise.reject('r2').catch(function () {});\
+             performance.mark('a', { startTime: 1 }); performance.measure('m', 'a');\
+             console.log(performance.getEntriesByType('measure')[0].startTime);</script>\
+             <script>throw new TypeError('late')</script>",
+        );
+        assert_eq!(
+            texts(&out.console),
+            ["1", "5 Uncaught TypeError: late late", "unhandled r1", "5 Uncaught Error: boom boom"]
+        );
+        assert!(out.errors.is_empty(), "{:?}", out.errors);
+        let (_, out) = session("<script>Promise.reject(new Error('lost'))</script>");
+        assert_eq!(out.errors.len(), 1, "{:?}", out.errors);
+        assert!(out.errors[0].message.starts_with("Uncaught (in promise) Error: lost"));
+    }
+
     fn http_session(html: &str) -> (ScriptSession, ScriptOutcome) {
         let base = Url::parse("http://example.com/dir/a.html").unwrap();
         let doc = starfish_html::parse(html);
@@ -5410,8 +5439,8 @@ el.remove();\
             texts(&out.console),
             [
                 "pop",
-                "hashchange #x",
                 "on http://example.com/dir/a.html http://example.com/dir/a.html#x",
+                "hashchange #x",
             ]
         );
         assert_eq!(out.errors.len(), 1, "{:?}", out.errors);
@@ -5496,7 +5525,7 @@ el.remove();\
         let out = s.dispatch_mouse_event(c, "mouseenter", at, at, 0, 0, 0);
         assert_eq!(
             texts(&out.console),
-            ["c listener false c", "c inline false"]
+            ["c inline false", "c listener false c"]
         );
     }
 

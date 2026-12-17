@@ -248,9 +248,6 @@
   for (const [k, v] of [['postMessage', postMessage], ['MessageChannel', MessageChannel], ['MessagePort', MessagePort]]) {
     defineProperty(g, k, { value: v, writable: true, configurable: true });
   }
-  for (const k of ['onmessage', 'onmessageerror']) {
-    if (!(k in g)) defineProperty(g, k, { value: null, writable: true, enumerable: true, configurable: true });
-  }
 
   // `structuredClone(value, { transfer })`.
   // shortcut: without a transfer list the older lenient clone (`util.rs`)

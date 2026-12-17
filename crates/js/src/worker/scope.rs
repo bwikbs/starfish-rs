@@ -198,6 +198,9 @@ fn install_scope(
         ("importScripts", import_scripts, 0),
         ("report", report_value, 1),
     ];
+    if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
+        state.window.set(false); // E108-M2
+    }
     let mut init = ObjectInitializer::new(ctx);
     for (n, f, len) in natives {
         init.function(NativeFunction::from_fn_ptr(f), JsString::from(n), len);
@@ -307,7 +310,8 @@ fn scope_url(ctx: &Context) -> String {
 
 /// Report an uncaught exception (HTML §8.1.4.6 "report the exception").
 fn report(ctx: &mut Context, err: JsError) {
-    let (message, filename, lineno, colno) = describe(&err, ctx);
+    let url = scope_url(ctx);
+    let (message, filename, lineno, colno) = dom::report::describe(&err, url, ctx);
     let value = crate::inspect::error(&err, ctx);
     report_parts(ctx, message, filename, lineno, colno, value);
 }
@@ -362,35 +366,6 @@ fn report_parts(
             colno,
         });
     }
-}
-
-/// `(message, filename, lineno, colno)` of an uncaught exception: an
-/// `Error`'s kind, message and the position Boa recorded where it was made.
-fn describe(err: &JsError, ctx: &mut Context) -> (String, String, u32, u32) {
-    let url = scope_url(ctx);
-    let Ok(native) = err.try_native(ctx) else {
-        let shown = crate::inspect::error(err, ctx).display().to_string();
-        return (format!("Uncaught {shown}"), url, 0, 0);
-    };
-    let head = match native.message() {
-        "" => native.kind().to_string(),
-        m => format!("{}: {m}", native.kind()),
-    };
-    let full = native.to_string();
-    let at = full.strip_prefix(head.as_str()).and_then(position);
-    // Code run by `eval` (an imported script) has no URL of its own.
-    let at = at.filter(|(file, _, _)| file.contains(':'));
-    let (file, line, col) = at.unwrap_or((url, 0, 0));
-    (format!("Uncaught {head}"), file, line, col)
-}
-
-/// Boa's ` (file:line:col)` position suffix, split.
-fn position(s: &str) -> Option<(String, u32, u32)> {
-    let inner = s.trim().strip_prefix('(')?.strip_suffix(')')?;
-    let mut parts = inner.rsplitn(3, ':');
-    let col = parts.next()?.parse().ok()?;
-    let line = parts.next()?.parse().ok()?;
-    Some((parts.next()?.to_string(), line, col))
 }
 
 // --- natives ---

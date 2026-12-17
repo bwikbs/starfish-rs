@@ -79,17 +79,19 @@
   });
 
   const P = Node.prototype;
+  const { createDocumentFragment, createTextNode } = P;
   const Document = iface('Document', Node);
   iface('HTMLDocument', Document);
   iface('XMLDocument', Document);
   const DocumentFragment = iface('DocumentFragment', Node,
-    (nt) => protoOf(P.createDocumentFragment.call(doc), nt), 0);
+    (nt) => protoOf(createDocumentFragment.call(doc), nt), 0);
   iface('ShadowRoot', DocumentFragment);
   iface('DocumentType', Node);
   iface('Attr', Node);
+  iface('MutationRecord'); // E108-M2
   const CharacterData = iface('CharacterData', Node);
   const Text = iface('Text', CharacterData,
-    (nt, a) => protoOf(P.createTextNode.call(doc, a[0] === undefined ? '' : str(a[0])), nt), 0);
+    (nt, a) => protoOf(createTextNode.call(doc, a[0] === undefined ? '' : str(a[0])), nt), 0);
   iface('CDATASection', Text);
   iface('ProcessingInstruction', CharacterData);
   iface('Comment', CharacterData,
@@ -383,6 +385,69 @@
       else if (v) this.setAttribute('selected', '');
       else this.removeAttribute('selected');
     });
+  }
+
+  // E108-M2: the members the Rust `Node` class has for some nodes only go to the
+  // interfaces that have them, so that `'value' in div` is false and an inline
+  // handler finds `action` on its form.
+  {
+    const parent = ['Document', 'DocumentFragment', 'Element'];
+    const child = ['Element', 'CharacterData', 'DocumentType'];
+    const html = (...tags) => tags.map((t) => 'HTML' + t + 'Element');
+    const validated = html('Button', 'FieldSet', 'Input', 'Object', 'Output', 'Select', 'TextArea');
+    const homes = {
+      Document: ['activeElement', 'body', 'characterSet', 'charset', 'compatMode', 'cookie', 'createDocumentFragment',
+        'createElement', 'createNodeIterator', 'createRange', 'createTextNode', 'createTreeWalker', 'currentScript',
+        'defaultView', 'doctype', 'documentElement', 'getElementsByName', 'hasFocus', 'head', 'implementation',
+        'inputEncoding', 'location'],
+      'Document DocumentFragment': ['getElementById'],
+      'Document ShadowRoot': ['styleSheets'],
+      [parent.join(' ')]: ['append', 'prepend', 'replaceChildren', 'children', 'childElementCount', 'firstElementChild',
+        'lastElementChild', 'querySelector', 'querySelectorAll'],
+      'Document Element': ['getElementsByClassName', 'getElementsByTagName'],
+      [child.join(' ')]: ['after', 'before', 'remove', 'replaceWith'],
+      'Element CharacterData': ['nextElementSibling', 'previousElementSibling'],
+      'Element Text': ['assignedSlot'],
+      'Element ShadowRoot': ['innerHTML'],
+      DocumentType: ['publicId', 'systemId'],
+      Element: ['attributes', 'attachShadow', 'className', 'clientHeight', 'clientWidth', 'closest', 'getAttribute',
+        'getAttributeNames', 'hasAttribute', 'id', 'insertAdjacentElement', 'insertAdjacentHTML', 'insertAdjacentText',
+        'matches', 'outerHTML', 'removeAttribute', 'scrollHeight', 'scrollWidth', 'setAttribute', 'shadowRoot', 'tagName',
+        'toggleAttribute'],
+      'HTMLElement SVGElement MathMLElement': ['dataset', 'style', 'blur', 'focus'],
+      'Document HTMLElement': ['title'],
+      HTMLElement: ['offsetHeight', 'offsetLeft', 'offsetParent', 'offsetTop', 'offsetWidth', 'showPopover', 'hidePopover',
+        'togglePopover'],
+      HTMLSlotElement: ['assignedElements', 'assignedNodes'],
+      HTMLTemplateElement: ['content'],
+      HTMLCanvasElement: ['getContext'],
+      HTMLFormElement: ['action', 'elements'],
+      HTMLInputElement: ['checked'],
+      [html('Button', 'FieldSet', 'Input', 'OptGroup', 'Option', 'Select', 'TextArea', 'Link').join(' ')]: ['disabled'],
+      [html('Image', 'Canvas', 'Video', 'IFrame', 'Embed', 'Object', 'Input', 'Source').join(' ')]: ['height', 'width'],
+      [html('Anchor', 'Area', 'Link', 'Base').join(' ')]: ['href'],
+      [html('Button', 'Form', 'FieldSet', 'IFrame', 'Image', 'Input', 'Map', 'Meta', 'Object', 'Output', 'Param', 'Select',
+        'Slot', 'TextArea', 'Embed', 'Frame', 'Anchor').concat('DocumentType').join(' ')]: ['name'],
+      [html('Input', 'TextArea').join(' ')]: ['placeholder', 'readOnly'],
+      [html('Image', 'Script', 'IFrame', 'Input', 'Embed', 'Video', 'Audio', 'Source', 'Track', 'Frame').join(' ')]: ['src'],
+      [html('Anchor', 'Script', 'Option', 'Title').join(' ')]: ['text'],
+      [html('Button', 'Input', 'Select', 'TextArea', 'Script', 'Link', 'Source', 'Style', 'OList', 'Embed', 'Object', 'Anchor', 'Output', 'FieldSet').join(' ')]: ['type'],
+      [html('Button', 'Input', 'Option', 'Select', 'TextArea', 'Output', 'LI', 'Data', 'Param', 'Meter', 'Progress').join(' ')]: ['value'],
+      [validated.join(' ')]: ['validity', 'validationMessage', 'willValidate', 'setCustomValidity'],
+      [validated.concat('HTMLFormElement').join(' ')]: ['checkValidity', 'reportValidity'],
+    };
+    const P = Node.prototype;
+    for (const [where, names] of Object.entries(homes)) {
+      for (const k of names) {
+        const d = Object.getOwnPropertyDescriptor(P, k);
+        if (!d) continue;
+        for (const n of where.split(' ')) {
+          const proto = ifaces[n] && ifaces[n].prototype;
+          if (proto && !Object.getOwnPropertyDescriptor(proto, k)) defineProperty(proto, k, d);
+        }
+      }
+    }
+    for (const names of Object.values(homes)) for (const k of names) delete P[k];
   }
 
   return ifaces;
