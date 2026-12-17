@@ -4301,8 +4301,8 @@ mod tests {
             .as_deref()
             .expect("border_image set");
         // `4 8` → V H: top/bottom = 4, left/right = 8 → [t, r, b, l].
-        let px = crate::BorderImageWidth::Length;
-        assert_eq!(bi.outset, [px(4.0), px(8.0), px(4.0), px(8.0)]);
+        let n = crate::BorderImageWidth::Number;
+        assert_eq!(bi.outset, [n(4.0), n(8.0), n(4.0), n(8.0)]);
     }
 
     #[test]
@@ -4323,7 +4323,7 @@ mod tests {
             (16.0, 16.0, 16.0, 16.0)
         );
         assert_eq!(bi.width, [BorderImageWidth::Number(8.0); 4]);
-        assert_eq!(bi.outset, [BorderImageWidth::Length(4.0); 4]);
+        assert_eq!(bi.outset, [BorderImageWidth::Number(4.0); 4]);
         assert_eq!(bi.repeat, [BorderImageRepeat::Round; 2]);
     }
 

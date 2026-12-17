@@ -15,6 +15,7 @@ td, th  { display: table-cell }
 thead   { display: table-header-group }
 tbody   { display: table-row-group }
 tfoot   { display: table-footer-group }
+tr, thead, tbody, tfoot { border-color: inherit }
 th      { font-weight: bold; text-align: center }
 caption { display: table-caption }
 /* E40-M3: they generate no boxes; the table layout reads them from the DOM. */
@@ -53,7 +54,8 @@ dialog:not([open]) { display: none }
 [popover]:popover-open { display: block; border: 1px solid #767676; padding: 8px; background: #fff }
 
 /* E39-M2: fieldset groups with a border + legend; datalist is not rendered. */
-fieldset { display: block; border: 2px solid #c0c0c0; padding: .35em .75em .625em; margin: 0 2px }
+iframe { border: 2px inset }
+fieldset { display: block; border: 2px groove #efefef; padding: .35em .75em .625em; margin: 0 2px }
 legend { display: block; padding: 0 2px }
 datalist { display: none }
 

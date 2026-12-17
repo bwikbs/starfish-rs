@@ -88,8 +88,7 @@ pub(crate) fn hint_css(doc: &Document, el: NodeId) -> Option<String> {
             }
             side => d.push(("float", side)),
         }
-        let border = attr("border").map(table_border).filter(|&n| n > 0);
-        d.push(("border", border.map(|n| format!("{n}px outset gray"))));
+        d.extend(table_borders(&attr));
         d.push((
             "border-spacing",
             attr("cellspacing").and_then(integer).map(px),
@@ -113,11 +112,20 @@ pub(crate) fn hint_css(doc: &Document, el: NodeId) -> Option<String> {
         let table = std::iter::successors(doc.parent(el), |&p| doc.parent(p))
             .find(|&p| doc.tag_name(p) == Some("table"));
         if let Some(t) = table {
-            let bordered = doc
-                .get_attribute(t, "border")
-                .map(table_border)
-                .is_some_and(|n| n > 0);
-            d.push(("border", bordered.then(|| "1px inset gray".into())));
+            let of = |name| doc.get_attribute(t, name);
+            let solid = if of("bordercolor").is_some() { "solid" } else { "inset" };
+            let (width, style) = match rules(&of).as_deref() {
+                Some("all") => ("1px", "solid"),
+                Some("rows") => ("1px 0", "solid none"),
+                Some("cols") => ("0 1px", "none solid"),
+                None if of("border").is_some_and(|b| table_border(b) > 0) => ("1px", solid),
+                _ => ("", ""),
+            };
+            if !style.is_empty() {
+                d.push(("border-width", Some(width.into())));
+                d.push(("border-style", Some(style.into())));
+                d.push(("border-color", Some("inherit".into())));
+            }
             d.push((
                 "padding",
                 doc.get_attribute(t, "cellpadding")
@@ -125,6 +133,39 @@ pub(crate) fn hint_css(doc: &Document, el: NodeId) -> Option<String> {
                     .map(px),
             ));
         }
+    }
+    // E108-M9
+    if matches!(tag, "thead" | "tbody" | "tfoot" | "colgroup") {
+        let table = doc.parent(el).filter(|&p| doc.tag_name(p) == Some("table"));
+        if table.is_some_and(|t| rules(&|name| doc.get_attribute(t, name)).as_deref() == Some("groups")) {
+            let columns = tag == "colgroup";
+            d.push(("border-width", Some(if columns { "0 1px" } else { "1px 0" }.into())));
+            d.push(("border-style", Some(if columns { "none solid" } else { "solid none" }.into())));
+        }
+    }
+    if tag == "hr" {
+        let side = attr("align").and_then(|v| keyword(v, &["left", "right"]));
+        d.push(("margin-left", (side.as_deref() == Some("left")).then(|| "0".into())));
+        d.push(("margin-right", (side.as_deref() == Some("right")).then(|| "0".into())));
+        let color = attr("color").and_then(legacy_color);
+        let gray = || attr("noshade").map(|_| "gray".to_string());
+        if let Some(c) = color.or_else(gray) {
+            d.push(("border-style", Some("solid".into())));
+            d.push(("border-color", Some(c.clone())));
+            d.push(("background-color", Some(c)));
+        }
+        match attr("size").and_then(integer) {
+            Some(0 | 1) => d.push(("border-bottom-width", Some("0".into()))),
+            n => d.push(("height", n.map(|n| px(n - 2)))),
+        }
+    }
+    if tag == "img" {
+        let width = attr("border").and_then(integer);
+        d.push(("border", width.map(|n| format!("{n}px solid"))));
+    }
+    if tag == "iframe" {
+        let none = attr("frameborder").is_some_and(|v| integer(v).unwrap_or(0) == 0);
+        d.push(("border-width", none.then(|| "0".into())));
     }
     if tag == "font" {
         d.push(("color", attr("color").and_then(legacy_color)));
@@ -139,6 +180,43 @@ pub(crate) fn hint_css(doc: &Document, el: NodeId) -> Option<String> {
         .filter_map(|(p, v)| Some(format!("{p}:{};", v?)))
         .collect();
     (!css.is_empty()).then_some(css)
+}
+
+/// E108-M9: the borders of a `<table>` of the attributes `attr`.
+fn table_borders<'a>(attr: &dyn Fn(&'static str) -> Option<&'a str>) -> Vec<(&'static str, Option<String>)> {
+    let width = attr("border").map(table_border);
+    let color = attr("bordercolor").and_then(legacy_color);
+    let frame = attr("frame").and_then(|v| {
+        let v = v.trim().to_ascii_lowercase();
+        // Top, right, bottom, left.
+        let sides = match v.as_str() {
+            "void" => [false; 4],
+            "above" => [true, false, false, false],
+            "below" => [false, false, true, false],
+            "hsides" => [true, false, true, false],
+            "vsides" => [false, true, false, true],
+            "lhs" => [false, false, false, true],
+            "rhs" => [false, true, false, false],
+            "box" | "border" => [true; 4],
+            _ => return None,
+        };
+        Some(sides.map(|on| if on { "solid" } else { "hidden" }).join(" "))
+    });
+    let rules = rules(attr);
+    let style = match (&frame, width) {
+        (Some(sides), _) => Some(sides.clone()),
+        (_, Some(_)) => Some(if color.is_some() { "solid" } else { "outset" }.into()),
+        // Over those of the cells, where they meet.
+        _ => rules.as_ref().map(|_| "hidden".to_string()),
+    };
+    let width = width.or(frame.map(|_| 1)).map(px);
+    let collapse = rules.map(|_| "collapse".to_string());
+    vec![("border-width", width), ("border-style", style), ("border-color", color), ("border-collapse", collapse)]
+}
+
+/// A `<table>`'s `rules`.
+fn rules<'a>(attr: &dyn Fn(&'static str) -> Option<&'a str>) -> Option<String> {
+    attr("rules").and_then(|v| keyword(v, &["none", "groups", "rows", "cols", "all"]))
 }
 
 /// A number of 0, which `dimension` takes for nothing.
@@ -271,6 +349,19 @@ mod tests {
         assert_eq!(c("#f6f6ef0").as_deref(), Some("#f66e00"));
         assert_eq!(c("transparent"), None);
         assert_eq!(c(" "), None);
+    }
+
+    #[test]
+    fn borders_of_tables() {
+        let css = |attrs: &'static [(&'static str, &'static str)]| {
+            let attr = |name: &'static str| attrs.iter().find(|a| a.0 == name).map(|a| a.1);
+            let d = table_borders(&attr).into_iter().filter_map(|(p, v)| Some(format!("{p}:{}", v?)));
+            d.collect::<Vec<_>>().join(";")
+        };
+        assert_eq!(css(&[("border", "")]), "border-width:1px;border-style:outset");
+        assert_eq!(css(&[("border", "3"), ("bordercolor", "red")]), "border-width:3px;border-style:solid;border-color:red");
+        assert_eq!(css(&[("rules", "all")]), "border-style:hidden;border-collapse:collapse");
+        assert_eq!(css(&[("frame", "above")]), "border-width:1px;border-style:solid hidden hidden hidden");
     }
 
     #[test]

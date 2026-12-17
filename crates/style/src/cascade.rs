@@ -589,12 +589,19 @@ fn line_width(px: f32) -> f32 {
 /// End of the cascade (E87-M2): a border color not set explicitly is
 /// currentColor (§1.3); a side whose style is `none` / `hidden` has a computed
 /// width of 0.
+// shortcut: the colour that isn't set is what a border with a light and a dark
+// side is drawn in (E108-M9), also in `getComputedStyle`; keep both when a page
+// reads it.
 fn finish_borders(style: &mut ComputedStyle, border_color_set: [bool; 4]) {
     for (i, set) in border_color_set.into_iter().enumerate() {
         if !set {
-            style.border_color[i] = style.color;
+            let kind = style.border_style[i];
+            let shaded = matches!(kind, BorderStyle::Groove | BorderStyle::Ridge | BorderStyle::Inset | BorderStyle::Outset);
+            let table = matches!(style.display, crate::Display::Table | crate::Display::InlineTable | crate::Display::TableCell);
+            // As browsers do, or black would have no light side.
+            style.border_color[i] = if shaded && !table { starfish_css::Rgba { r: 238, g: 238, b: 238, a: 255 } } else { style.color };
         }
-        let shown = style.border_style[i] != BorderStyle::None;
+        let shown = !style.border_style[i].is_none();
         let width = border_width_mut(style, i);
         *width = if shown { line_width(*width) } else { 0.0 };
     }

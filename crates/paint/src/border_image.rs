@@ -1,7 +1,7 @@
 //! `border-image` (E68-M1, CSS Backgrounds 3 §5): the image cut into nine, the
 //! middle of each side repeated as `border-image-repeat` says.
 
-use starfish_layout::{LayoutBox, Rect};
+use starfish_layout::{BoxKind, BoxStyleRef, LayoutBox, Rect};
 use starfish_style::{BgImage, BlendMode, BorderImageRepeat, BorderImageWidth, ComputedStyle};
 
 use crate::background::{is_smooth, Sources};
@@ -13,6 +13,10 @@ pub(crate) fn emit(b: &LayoutBox, style: &ComputedStyle, src: Sources<'_>, out: 
     let Some((bi, image)) = style.border_image.as_deref().and_then(|bi| Some((bi, bi.source.as_ref()?))) else {
         return false;
     };
+    // Those have the style of the box around them.
+    if matches!(b.style, BoxStyleRef::Anonymous(_)) || matches!(b.kind(), BoxKind::LineBox | BoxKind::AnonymousBlock) {
+        return false;
+    }
     let d = b.painted_dimensions();
     let (bb, e) = (d.border_box(), d.border);
     let widths = [e.top, e.right, e.bottom, e.left];
@@ -40,7 +44,7 @@ pub(crate) fn emit(b: &LayoutBox, style: &ComputedStyle, src: Sources<'_>, out: 
         BgImage::CrossFade { .. } => return false,
         _ => (area.width, area.height),
     };
-    let side = |i: usize, (w, h): (f32, f32)| if i % 2 == 0 { h } else { w };
+    let side = |i: usize, (w, h): (f32, f32)| if i == 0 || i == 2 { h } else { w };
     let s = &bi.slice;
     let slices = [s.top, s.right, s.bottom, s.left];
     let slices: [f32; 4] = std::array::from_fn(|i| {

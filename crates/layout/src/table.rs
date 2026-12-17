@@ -758,10 +758,9 @@ fn grow_rows(row_h: &mut [f32], rows: &[Row], extra: f32) {
     }
 }
 
-/// E40-M3: the widths of the table's columns in document order, a `span`
-/// repeated; one in a column group falls back to the group's.
-fn col_widths(table: NodeId, styled: &StyledTree, doc: &Document) -> Vec<Length> {
-    let width = |n: NodeId| styled.get(n).map_or(Length::Auto, |s| s.width.clone());
+/// E40-M3: the columns of the table in document order, a `span` repeated: the
+/// child of the table and the column in it, if it is a group with columns.
+fn col_nodes(table: NodeId, styled: &StyledTree, doc: &Document) -> Vec<(NodeId, Option<NodeId>)> {
     let span = |n: NodeId| {
         let span = doc.get_attribute(n, "span").and_then(|s| s.trim().parse().ok());
         span.unwrap_or(1_usize).clamp(1, 1000)
@@ -771,24 +770,25 @@ fn col_widths(table: NodeId, styled: &StyledTree, doc: &Document) -> Vec<Length>
     let mut out = Vec::new();
     for child in doc.children(table) {
         let cols: Vec<NodeId> = match display(child) {
-            Some(Display::TableColumn) => vec![child],
+            Some(Display::TableColumn) => Vec::new(),
             Some(Display::TableColumnGroup) => doc.children(child).into_iter().filter(is_col).collect(),
             _ => continue,
         };
-        let group = width(child);
         if cols.is_empty() {
-            out.extend(std::iter::repeat_n(group, span(child)));
-            continue;
+            out.extend(std::iter::repeat_n((child, None), span(child)));
         }
         for col in cols {
-            let own = match width(col) {
-                Length::Auto => group.clone(),
-                w => w,
-            };
-            out.extend(std::iter::repeat_n(own, span(col)));
+            out.extend(std::iter::repeat_n((child, Some(col)), span(col)));
         }
     }
     out
+}
+
+/// The widths of those; a column falls back to its group's.
+fn col_widths(table: NodeId, styled: &StyledTree, doc: &Document) -> Vec<Length> {
+    let width = |n: NodeId| styled.get(n).map(|s| s.width.clone()).filter(|w| *w != Length::Auto);
+    let of = |(group, col): (NodeId, Option<NodeId>)| col.and_then(width).or_else(|| width(group));
+    col_nodes(table, styled, doc).into_iter().map(|c| of(c).unwrap_or(Length::Auto)).collect()
 }
 
 /// E89-M4: whether a child of a table cell participates in cell vertical
@@ -851,7 +851,6 @@ type Edge = Option<(f32, BorderStyle, Rgba)>;
 /// E108-M7: resolve the collapsed borders of the table `b` (§17.6.2): each of
 /// its cells and the table itself get half of those at their edges
 /// (`LayoutBox::borders`), and the table the lines to paint.
-// shortcut: `hidden` is read as `none`, and the borders of columns are not seen.
 pub(crate) fn collapse_borders(b: &mut LayoutBox, style: &ComputedStyle, styled: &StyledTree, doc: &Document) -> EdgeSizes {
     let rows = collect_rows_uncollapsed(b, styled, doc);
     let (cells, cols) = place_cells(&rows);
@@ -860,7 +859,7 @@ pub(crate) fn collapse_borders(b: &mut LayoutBox, style: &ComputedStyle, styled:
     let mut above: Vec<Vec<Edge>> = vec![vec![None; cols]; n + 1];
     let mut before: Vec<Vec<Edge>> = vec![vec![None; cols + 1]; n];
     let rank = |s: BorderStyle| match s {
-        BorderStyle::None => 0,
+        BorderStyle::None | BorderStyle::Hidden => 0,
         BorderStyle::Inset => 1,
         BorderStyle::Groove => 2,
         BorderStyle::Outset => 3,
@@ -875,15 +874,18 @@ pub(crate) fn collapse_borders(b: &mut LayoutBox, style: &ComputedStyle, styled:
         let width = [s.border_top_width, s.border_right_width, s.border_bottom_width, s.border_left_width][side];
         let style = s.border_style[side];
         let better = match edge {
+            Some((_, BorderStyle::Hidden, _)) => false,
+            _ if style == BorderStyle::Hidden => true,
             Some((w, b, _)) => width > *w || width == *w && rank(style) > rank(*b),
-            None => width > 0.0 && style != BorderStyle::None,
+            None => width > 0.0 && !style.is_none(),
         };
         if better {
             let color = if seen { s.border_color[side] } else { Rgba { a: 0, ..s.border_color[side] } };
             *edge = Some((width, style, color));
         }
     };
-    // In the order of precedence at equal borders: cells, rows, groups, table.
+    // In the order of precedence at equal borders: cells, rows, groups, columns,
+    // their groups, table.
     let mut around = |s: &ComputedStyle, (top, bottom): (usize, usize), (left, right): (usize, usize)| {
         for c in left..right {
             offer(&mut above[top][c], s, 0);
@@ -910,7 +912,22 @@ pub(crate) fn collapse_borders(b: &mut LayoutBox, style: &ComputedStyle, styled:
             let to = r + rows[r..].iter().take_while(|o| o.path.group == Some(g)).count();
             around(&style_of(styled, &b.children[g]), (r, to), (0, cols));
         }
+        // E108-M9
+        let columns = col_nodes(b.style.node(), styled, doc);
+        for of in [|c: &(NodeId, Option<NodeId>)| c.1, |c: &(NodeId, Option<NodeId>)| Some(c.0)] {
+            let mut from = 0;
+            for span in columns.chunk_by(|a, b| of(a).is_some() && of(a) == of(b)) {
+                let to = (from + span.len()).min(cols);
+                if let Some(s) = of(&span[0]).and_then(|n| styled.get(n)).filter(|_| from < to) {
+                    around(s, (0, n), (from, to));
+                }
+                from = to;
+            }
+        }
         around(style, (0, n), (0, cols));
+    }
+    for e in above.iter_mut().chain(&mut before).flatten() {
+        e.take_if(|e| e.1 == BorderStyle::Hidden);
     }
 
     let width = |e: &Edge| e.map_or(0.0, |e| e.0);

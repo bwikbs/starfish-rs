@@ -23,7 +23,7 @@ pub(crate) fn draw(pixmap: &mut Pixmap, rect: &Rect, radius: &Radii, sides: &[Si
     let (w, h) = (seen[2] - seen[0], seen[3] - seen[1]);
     let Some(mut mask) = Mask::new(w.max(0) as u32, h.max(0) as u32) else { return };
     let to_mask = Transform::from_translate(-seen[0] as f32, -seen[1] as f32);
-    let shown = |s: &Side| s.width > 0.0 && s.color.a > 0 && s.style != BorderStyle::None;
+    let shown = |s: &Side| s.width > 0.0 && s.color.a > 0 && !s.style.is_none();
     let mut done = [false; 4];
     for i in 0..4 {
         if done[i] || !shown(&sides[i]) {

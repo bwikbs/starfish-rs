@@ -5187,7 +5187,8 @@ fn keywords_string(comps: &[Component]) -> Option<String> {
 
 fn style_keyword(k: &str) -> BorderStyle {
     match k.to_ascii_lowercase().as_str() {
-        "none" | "hidden" => BorderStyle::None,
+        "none" => BorderStyle::None,
+        "hidden" => BorderStyle::Hidden,
         "dashed" => BorderStyle::Dashed,
         "dotted" => BorderStyle::Dotted,
         "double" => BorderStyle::Double,
@@ -7528,8 +7529,7 @@ fn parse_border_image_shorthand(
         }
     }
 
-    let mut bi = BorderImage::default();
-    bi.source = source;
+    let mut bi = BorderImage { source, ..Default::default() };
     if !slice_toks.is_empty() {
         if let Some(s) = parse_border_image_slice(&slice_toks) {
             bi.slice = s;

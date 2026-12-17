@@ -2752,7 +2752,7 @@ fn emit_box(
     // Skipped entirely for non-multicol boxes and invisible rules (byte-identical).
     if (style.column_count.is_some() || style.column_width.is_some())
         && style.column_rule_width > 0.0
-        && style.column_rule_style != BorderStyle::None
+        && !style.column_rule_style.is_none()
         && style.column_rule_color.a != 0
     {
         emit_column_rules(b, style, out);
@@ -2761,7 +2761,7 @@ fn emit_box(
     // outline (E16-M3): drawn AFTER bg + border, OUTSIDE the border box. Skipped
     // for the common no-outline case (byte-identical).
     let o = style.outline;
-    if o.style != BorderStyle::None && o.width > 0.0 && o.color.a != 0 {
+    if !o.style.is_none() && o.width > 0.0 && o.color.a != 0 {
         emit_outline(bb, radius, o, out);
     }
 }
@@ -5549,7 +5549,7 @@ fn sides_of(b: &LayoutBox, style: &ComputedStyle) -> [Side; 4] {
 /// E108-M9: a border with the outer box `bb` and corners `radius`.
 fn emit_sides(bb: Rect, radius: Radii, sides: [Side; 4], out: &mut Vec<PaintCmd>) {
     let mut wide = sides.iter().filter(|s| s.width > 0.0);
-    if wide.clone().all(|s| s.color.a == 0 || s.style == BorderStyle::None) {
+    if wide.clone().all(|s| s.color.a == 0 || s.style.is_none()) {
         return;
     }
     // E108-M7: on whole pixels, as the raster draws it: the sides then meet.
@@ -6159,7 +6159,7 @@ mod tests {
         };
         assert_eq!(rect.x, gx);
         assert!(rect.width > 0.0);
-        assert_eq!(rect.height, (20.0f32 / 16.0).max(1.0));
+        assert_eq!(rect.height, 2.0); // a tenth of the font size
         assert_eq!(
             color,
             Rgba {
@@ -6319,7 +6319,8 @@ mod tests {
             "body{margin:0} p{margin:0;font-size:20px;\
              text-decoration:underline;text-underline-offset:6px}",
         );
-        assert_eq!(offset, base + 6.0, "offset:6px → underline 6px lower");
+        // From the baseline, not from below the gap there is without one.
+        assert_eq!(offset, base - 1.0 + 6.0, "offset:6px → underline 6px lower");
     }
 
     // --- E41-M3: text-emphasis marks ---
@@ -11563,8 +11564,8 @@ mod tests {
         assert_eq!(runs.len(), 2, "per-char runs: {runs:?}");
         assert_eq!(runs[0].2, "A");
         assert_eq!(runs[1].2, "B");
-        // same x column, advancing y.
-        assert_eq!(runs[0].0, runs[1].0, "upright chars share the column x");
+        // Each in the middle of the column, advancing y.
+        assert!((runs[0].0 - runs[1].0).abs() < 1.0, "{runs:?}");
         assert!(
             runs[1].1 > runs[0].1,
             "upright chars advance down Y: {} then {}",
@@ -12911,7 +12912,8 @@ mod tests {
             .iter()
             .filter(|c| matches!(c, PaintCmd::GradientPart { .. }))
             .count();
-        assert!(grads >= 8, "gradient border-image should emit a gradient frame: {grads} fills");
+        // Slices of 100%, the initial ones, leave nothing for the sides.
+        assert_eq!(grads, 4, "{cmds:?}");
         assert!(
             !cmds.iter().any(|c| matches!(c, PaintCmd::ImageBlit { .. })),
             "gradient source must not emit ImageBlits: {cmds:?}"

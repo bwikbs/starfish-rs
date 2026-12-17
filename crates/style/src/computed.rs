@@ -417,8 +417,9 @@ pub enum Hyphens {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BorderStyle {
-    /// Also covers `hidden`.
     None,
+    /// E108-M9: none, nor another border where those of a table meet.
+    Hidden,
     Solid,
     Dashed,
     Dotted,
@@ -428,6 +429,13 @@ pub enum BorderStyle {
     Ridge,
     Inset,
     Outset,
+}
+
+impl BorderStyle {
+    /// `none` or `hidden`.
+    pub fn is_none(self) -> bool {
+        matches!(self, BorderStyle::None | BorderStyle::Hidden)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1127,7 +1135,14 @@ impl Default for BorderImage {
     fn default() -> BorderImage {
         BorderImage {
             source: None,
-            slice: BorderImageSlice::default(),
+            slice: BorderImageSlice {
+                top: 1.0,
+                right: 1.0,
+                bottom: 1.0,
+                left: 1.0,
+                percent: [true; 4],
+                fill: false,
+            },
             repeat: [BorderImageRepeat::Stretch; 2],
             width: [BorderImageWidth::Number(1.0); 4],
             outset: [BorderImageWidth::Number(0.0); 4],
