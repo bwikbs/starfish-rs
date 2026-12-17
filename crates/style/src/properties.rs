@@ -5143,8 +5143,11 @@ fn as_display(comps: &[Component]) -> Option<Display> {
             "table" => Some(Display::Table),
             "inline-table" => Some(Display::InlineTable),
             "table-row-group" => Some(Display::TableRowGroup),
-            "table-header-group" => Some(Display::TableRowGroup),
-            "table-footer-group" => Some(Display::TableRowGroup),
+            "table-header-group" => Some(Display::TableHeaderGroup),
+            "table-footer-group" => Some(Display::TableFooterGroup),
+            "table-caption" => Some(Display::TableCaption),
+            "table-column" => Some(Display::TableColumn),
+            "table-column-group" => Some(Display::TableColumnGroup),
             "table-row" => Some(Display::TableRow),
             "table-cell" => Some(Display::TableCell),
             "contents" => Some(Display::Contents), // E34-M1

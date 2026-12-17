@@ -5,7 +5,7 @@ use std::borrow::Cow;
 
 use starfish_dom::{Document, NodeKind};
 use starfish_style::{
-    ComputedStyle, Content, Display, Float, ListStyleType, NodeId, Position, PseudoElement,
+    ComputedStyle, Content, Direction, Display, Float, ListStyleType, NodeId, Position, PseudoElement,
     StyledTree, TextTransform, Viewport, WhiteSpace,
 };
 
@@ -145,7 +145,7 @@ pub struct LayoutBox {
     /// block-level — laid out as a block box in normal flow, not on a line.
     pub replaced_block: bool,
     /// E90-M3: whether this part of an inline box split around a block
-    /// (`push_split`) drops its (start, end) edge — only the first part keeps
+    /// (`push_split`) drops its (left, right) edge — only the first part keeps
     /// the start edge and only the last the end edge.
     pub split_edges: (bool, bool),
     /// E91-M3: an out-of-flow box carried on a line by the inline pass (it was
@@ -595,7 +595,10 @@ fn box_kind(s: &ComputedStyle) -> Option<BoxKind> {
         Display::InlineTable => BoxKind::InlineBlock,
         // Internal table structure boxes are block containers; the table
         // algorithm walks them and positions their cells directly.
-        Display::TableRowGroup => BoxKind::BlockContainer,
+        Display::TableRowGroup | Display::TableHeaderGroup | Display::TableFooterGroup => BoxKind::BlockContainer,
+        Display::TableCaption => BoxKind::BlockContainer,
+        // E108-M7: only their widths are used.
+        Display::TableColumn | Display::TableColumnGroup => return None,
         Display::TableRow => BoxKind::BlockContainer,
         Display::TableCell => BoxKind::BlockContainer,
         // E34-M1: `display:contents` is spliced away in build_children;
@@ -1060,30 +1063,29 @@ fn fix_tables(
     doc: &Document,
     styled: &StyledTree,
 ) -> Vec<LayoutBox> {
-    use Display::{InlineTable, Table, TableCell, TableRow, TableRowGroup};
-    let is_part = |d: Display| matches!(d, TableRowGroup | TableRow | TableCell);
+    use Display::{InlineTable, Table, TableCaption, TableCell, TableRow};
+    let is_part = |d: Display| d.is_row_group() || matches!(d, TableRow | TableCell | TableCaption);
     let display_of = |c: &LayoutBox| match c.kind {
         BoxKind::BlockContainer => style_of(styled, c).display,
         _ => Display::Inline,
     };
-    let in_table = matches!(display, Table | InlineTable) || is_part(display) && display != TableCell;
+    let in_table = matches!(display, Table | InlineTable) || display == TableRow || display.is_row_group();
     if !in_table && !children.iter().any(|c| is_part(display_of(c))) {
         return children;
     }
     let wrapper = match display {
-        Table | InlineTable | TableRowGroup => TableRow,
+        Table | InlineTable => TableRow,
+        d if d.is_row_group() => TableRow,
         TableRow => TableCell,
         _ => Table,
     };
     let proper = |c: &LayoutBox| {
         let d = display_of(c);
-        let out = !c.is_inline_level() && is_out_of_flow(&style_of(styled, c));
+        let position = || style_of(styled, c).position;
+        let out = !c.is_inline_level() && matches!(position(), Position::Absolute | Position::Fixed);
         out || match display {
-            Table | InlineTable => {
-                let tag = matches!(c.style, BoxStyleRef::Node(n) if doc.tag_name(n) == Some("caption"));
-                tag || matches!(d, TableRowGroup | TableRow)
-            }
-            TableRowGroup => d == TableRow,
+            Table | InlineTable => d.is_row_group() || matches!(d, TableRow | TableCaption),
+            g if g.is_row_group() => d == TableRow,
             TableRow => d == TableCell,
             _ => !is_part(d),
         }
@@ -1130,9 +1132,8 @@ pub(crate) fn rides_line(c: &LayoutBox, styled: &StyledTree) -> bool {
 /// their own `build_children`, so their blocks are `b`'s children. The
 /// anonymous blocks `wrap_anonymous_blocks` put around `b`'s inline runs are
 /// unwrapped — also when only out-of-flow boxes caused them, whose inline
-/// content the inline pass would otherwise drop.
-// shortcut: empty parts are dropped, so a decorated inline box around only
-// blocks paints no edges; keep them when a page needs it.
+/// content the inline pass would otherwise drop. E108-M7: the first and the
+/// last part are there even when empty, as they may have an edge to show.
 fn push_split(out: &mut Vec<LayoutBox>, b: LayoutBox, styled: &StyledTree) {
     if b.kind != BoxKind::InlineBox || b.children.iter().all(LayoutBox::is_inline_level) {
         out.push(b);
@@ -1141,8 +1142,11 @@ fn push_split(out: &mut Vec<LayoutBox>, b: LayoutBox, styled: &StyledTree) {
     let in_flow_block = |c: &LayoutBox| {
         !c.is_inline_level() && is_normal_flow(&style_of(styled, c))
     };
+    let rtl = style_of(styled, &b).direction == Direction::Rtl;
+    let edges = |(start, end): (bool, bool)| if rtl { (end, start) } else { (start, end) };
     let mut part = LayoutBox::new(BoxKind::InlineBox, b.style.clone());
-    part.split_edges = (false, true);
+    part.split_edges = edges((false, true));
+    let mut first = true;
     for c in b.children {
         if c.kind == BoxKind::AnonymousBlock {
             part.children.extend(c.children);
@@ -1150,7 +1154,7 @@ fn push_split(out: &mut Vec<LayoutBox>, b: LayoutBox, styled: &StyledTree) {
             let mut next = LayoutBox::new(BoxKind::InlineBox, b.style.clone());
             next.split_edges = (true, true);
             let done = std::mem::replace(&mut part, next);
-            if !done.children.is_empty() {
+            if std::mem::take(&mut first) || !done.children.is_empty() {
                 out.push(done);
             }
             out.push(c);
@@ -1158,10 +1162,8 @@ fn push_split(out: &mut Vec<LayoutBox>, b: LayoutBox, styled: &StyledTree) {
             part.children.push(c);
         }
     }
-    part.split_edges.1 = false;
-    if !part.children.is_empty() {
-        out.push(part);
-    }
+    part.split_edges = edges((!first, false));
+    out.push(part);
 }
 
 /// Apply §2.3: if children mix block- and inline-level boxes, wrap each maximal

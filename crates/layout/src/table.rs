@@ -159,7 +159,7 @@ impl Cx<'_> {
         let mut columns = self.columns(&cells, cols, h_space, fixed, b.style.node(), &mut children);
         let min = columns.iter().map(|c| c.min).sum::<f32>() + spacing;
         let pb_h = d.padding.left + d.padding.right + d.border.left + d.border.right;
-        let is_caption = |c: &LayoutBox| caption_side(c, styled, doc);
+        let is_caption = |c: &LayoutBox| caption_side(c, styled);
         let mut captions_min = 0.0_f32;
         for c in children.iter_mut().filter(|c| is_caption(c).is_some()) {
             let s = style_of(styled, c);
@@ -252,6 +252,27 @@ impl Cx<'_> {
                 }
             }
         }
+
+        // The rows and groups, and an absolutely positioned box among them (its
+        // static position), start at the table's corner.
+        fn place_parts(children: &mut [LayoutBox], (x, y): (f32, f32), styled: &StyledTree) {
+            for c in children {
+                let s = style_of(styled, c);
+                let out = matches!(s.position, Position::Absolute | Position::Fixed);
+                let part = c.part.unwrap_or(s.display);
+                let rows = part == Display::TableRow || part.is_row_group();
+                if out || rows {
+                    c.dimensions = Dimensions::default();
+                    (c.dimensions.content.x, c.dimensions.content.y) = (x, y);
+                }
+                if out {
+                    c.oof_on_line = true;
+                } else if rows {
+                    place_parts(&mut c.children, (x, y), styled);
+                }
+            }
+        }
+        place_parts(&mut children, (content.x, grid_y), styled);
 
         // --- The rows and row groups, for their backgrounds. ---
         let row_rect = |from: usize, to: usize| Rect {
@@ -461,14 +482,9 @@ impl Cx<'_> {
 }
 
 /// E40-M3: the side of a caption box, `None` for any other child of a table.
-// shortcut: a `<caption>` element only, not `display: table-caption`.
-fn caption_side(b: &LayoutBox, styled: &StyledTree, doc: &Document) -> Option<CaptionSide> {
-    let BoxStyleRef::Node(id) = b.style else { return None };
-    if doc.tag_name(id) != Some("caption") {
-        return None;
-    }
+fn caption_side(b: &LayoutBox, styled: &StyledTree) -> Option<CaptionSide> {
     let s = style_of(styled, b);
-    is_normal_flow(&s).then_some(s.caption_side)
+    (b.part.is_none() && s.display == Display::TableCaption && is_normal_flow(&s)).then_some(s.caption_side)
 }
 
 /// Horizontal border and padding of a cell (a percentage padding counts as 0).
@@ -496,28 +512,21 @@ fn cell_width(s: &ComputedStyle) -> Column {
     }
 }
 
-/// The rows of a table in the order they are laid out: the first `<thead>`
-/// before the others, the first `<tfoot>` after them.
-// shortcut: `display: table-header-group` / `table-footer-group` on other
-// elements stay where they are.
+/// The rows of a table in the order they are laid out: the first header group
+/// before the others, the first footer group after them.
 fn collect_rows(children: &[LayoutBox], styled: &StyledTree, doc: &Document) -> Vec<Row> {
     let display = |b: &LayoutBox| {
         let s = style_of(styled, b);
         is_normal_flow(&s).then_some(s.display)
     };
-    let first = |tag: &str| {
-        children.iter().position(|c| {
-            matches!(c.style, BoxStyleRef::Node(n) if doc.tag_name(n) == Some(tag))
-                && display(c) == Some(Display::TableRowGroup)
-        })
-    };
-    let (head, foot) = (first("thead"), first("tfoot"));
+    let first = |d| children.iter().position(|c| display(c) == Some(d));
+    let (head, foot) = (first(Display::TableHeaderGroup), first(Display::TableFooterGroup));
     let between = (0..children.len()).filter(|i| Some(*i) != head && Some(*i) != foot);
     let mut rows = Vec::new();
     for i in head.into_iter().chain(between).chain(foot) {
         match display(&children[i]) {
             Some(Display::TableRow) => rows.push(row_of(&children[i], RowPath { group: None, row: i }, styled, doc)),
-            Some(Display::TableRowGroup) => {
+            Some(d) if d.is_row_group() => {
                 for (row, rb) in children[i].children.iter().enumerate() {
                     if display(rb) == Some(Display::TableRow) {
                         rows.push(row_of(rb, RowPath { group: Some(i), row }, styled, doc));
@@ -694,20 +703,21 @@ fn grow_rows(row_h: &mut [f32], rows: &[Row], extra: f32) {
     }
 }
 
-/// E40-M3: the widths of the table's `<col>`s in document order, a `span`
-/// repeated; one in a `<colgroup>` falls back to the group's.
+/// E40-M3: the widths of the table's columns in document order, a `span`
+/// repeated; one in a column group falls back to the group's.
 fn col_widths(table: NodeId, styled: &StyledTree, doc: &Document) -> Vec<Length> {
     let width = |n: NodeId| styled.get(n).map_or(Length::Auto, |s| s.width.clone());
     let span = |n: NodeId| {
         let span = doc.get_attribute(n, "span").and_then(|s| s.trim().parse().ok());
         span.unwrap_or(1_usize).clamp(1, 1000)
     };
-    let is_col = |n: &NodeId| doc.tag_name(*n) == Some("col");
+    let display = |n: NodeId| styled.get(n).map(|s| s.display);
+    let is_col = |n: &NodeId| display(*n) == Some(Display::TableColumn);
     let mut out = Vec::new();
     for child in doc.children(table) {
-        let cols: Vec<NodeId> = match doc.tag_name(child) {
-            Some("col") => vec![child],
-            Some("colgroup") => doc.children(child).into_iter().filter(is_col).collect(),
+        let cols: Vec<NodeId> = match display(child) {
+            Some(Display::TableColumn) => vec![child],
+            Some(Display::TableColumnGroup) => doc.children(child).into_iter().filter(is_col).collect(),
             _ => continue,
         };
         let group = width(child);

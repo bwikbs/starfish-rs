@@ -41,6 +41,8 @@ pub(crate) struct Collapse {
     pub(crate) top: Strut,
     /// Those that meet at its bottom edge, set by its layout.
     pub(crate) bottom: Strut,
+    /// [`Leading::through`], which decides where the next block goes.
+    pub(crate) through: bool,
 }
 
 /// The margins that meet at the top edge of a block.
@@ -143,9 +145,10 @@ fn takes_a_line(c: &LayoutBox, styled: &StyledTree) -> bool {
         BoxKind::InlineBox => {
             let s = style_of(styled, c);
             let edge = |l: &Length| !matches!(l, Length::Auto) && *l != Length::Px(0.0);
-            let edges = [&s.margin_left, &s.margin_right, &s.padding_left, &s.padding_right];
-            edges.into_iter().any(edge)
-                || s.border_left_width + s.border_right_width > 0.0
+            let left = edge(&s.margin_left) || edge(&s.padding_left) || s.border_left_width > 0.0;
+            let right = edge(&s.margin_right) || edge(&s.padding_right) || s.border_right_width > 0.0;
+            left && !c.split_edges.0
+                || right && !c.split_edges.1
                 || c.children.iter().any(|c| {
                     (c.is_inline_level() || !is_out_of_flow(&style_of(styled, c)))
                         && takes_a_line(c, styled)
@@ -222,5 +225,18 @@ mod tests {
             tops("<div id=a><div class=f></div></div><div id=b class=h><div class=f></div></div>"),
             [(8.0, 0.0), (8.0, 60.0)]
         );
+    }
+
+    /// The way down past a float ends, however its edge is rounded.
+    #[test]
+    fn a_wide_box_goes_below_a_float() {
+        for i in 0..200 {
+            let (pad, h) = (i as f32 * 0.1, 200.0 + i as f32 * 0.3);
+            let t = tops(&format!(
+                "<div class=f style='height:{h}px'></div><div style='padding-top:{pad}px'>\
+                 <div id=a class=h style='width:780px'>x</div></div>"
+            ));
+            assert!((t[0].0 - (8.0 + h)).abs() < 0.01, "{i}: {t:?}");
+        }
     }
 }

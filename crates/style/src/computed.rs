@@ -94,8 +94,14 @@ pub enum Display {
     Table,
     /// atomic-inline table container (E7-M3).
     InlineTable,
-    /// thead / tbody / tfoot (E7-M3).
+    /// tbody (E7-M3).
     TableRowGroup,
+    /// thead, tfoot, caption, col, colgroup (E108-M7).
+    TableHeaderGroup,
+    TableFooterGroup,
+    TableCaption,
+    TableColumn,
+    TableColumnGroup,
     /// tr (E7-M3).
     TableRow,
     /// td / th (E7-M3).
@@ -106,6 +112,13 @@ pub enum Display {
     /// (contains its floats) (E34-M2).
     FlowRoot,
     None,
+}
+
+impl Display {
+    /// E108-M7: a group of table rows.
+    pub fn is_row_group(self) -> bool {
+        matches!(self, Display::TableRowGroup | Display::TableHeaderGroup | Display::TableFooterGroup)
+    }
 }
 
 /// `border-collapse`. Initial `Separate`; INHERITED. M3 implements only

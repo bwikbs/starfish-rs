@@ -933,7 +933,7 @@ pub(crate) fn layout_block_children(
             at = beside_floats(&mut cb, at, &cstyle, child_floats);
         }
         cb.content.height = at - resolve_or_zero(&cstyle.margin_top, cbw);
-        child.collapse = (!alone).then(|| Collapse { top: above, ..Default::default() });
+        child.collapse = (!alone).then(|| Collapse { top: above, through: lead.through, ..Default::default() });
 
         // E103-M4: in step with the frame before (same cursor, same floats),
         // a box no damage reaches is the box it was, and places the floats
@@ -1004,14 +1004,18 @@ pub(crate) fn layout_block_children(
 /// return the top border edge, `at` or below the floats it does not fit beside.
 // shortcut: an auto width fits beside floats whatever its content needs, and
 // only the floats at its top edge are looked at.
-fn beside_floats(cb: &mut Dimensions, mut at: f32, s: &ComputedStyle, floats: &FloatContext) -> f32 {
+fn beside_floats(cb: &mut Dimensions, at: f32, s: &ComputedStyle, floats: &FloatContext) -> f32 {
     let (left, width) = (cb.content.x, cb.content.width);
     let margin = |l: &Length| resolve_or_zero(l, width);
     let (ml, mr) = (margin(&s.margin_left), margin(&s.margin_right));
     let pb = s.border_left_width + s.border_right_width + margin(&s.padding_left) + margin(&s.padding_right);
     let own = resolve(&s.width, width).map(|w| content_from_specified(w, s.box_sizing, pb) + pb);
+    // Down the page in its own coordinates: in others, rounding can lead back
+    // to the same float for ever.
+    let top = cb.content.y + at;
+    let mut y = top;
     loop {
-        let y = cb.content.y + at;
+        let at = if y == top { at } else { y - cb.content.y };
         let (l, r) = (floats.left_offset(y, 1.0, left), floats.right_offset(y, 1.0, left + width));
         if l == 0.0 && r == 0.0 {
             return at;
@@ -1026,7 +1030,7 @@ fn beside_floats(cb: &mut Dimensions, mut at: f32, s: &ComputedStyle, floats: &F
             return at;
         }
         match floats.next_bottom(y) {
-            Some(next) => at = next - cb.content.y,
+            Some(next) => y = next,
             None => return at,
         }
     }

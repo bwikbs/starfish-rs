@@ -12,12 +12,14 @@ figure, figcaption, address, hr, form, center, listing, xmp, plaintext { display
 table   { display: table; border-collapse: separate; border-spacing: 2px; box-sizing: border-box }
 tr      { display: table-row }
 td, th  { display: table-cell }
-thead, tbody, tfoot { display: table-row-group }
+thead   { display: table-header-group }
+tbody   { display: table-row-group }
+tfoot   { display: table-footer-group }
 th      { font-weight: bold; text-align: center }
-caption { display: block }
-/* E40-M3: <col>/<colgroup> carry only column metadata (read directly from the
-   DOM by the table layout); they generate no boxes. */
-col, colgroup { display: none }
+caption { display: table-caption }
+/* E40-M3: they generate no boxes; the table layout reads them from the DOM. */
+col      { display: table-column }
+colgroup { display: table-column-group }
 
 span, a, b, i, em, strong, small, code, label, abbr, cite, q, sub, sup,
 u, s, mark, br { display: inline }

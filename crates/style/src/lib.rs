@@ -7573,8 +7573,11 @@ mod tests {
             ("table-row", TableRow),
             ("table-cell", TableCell),
             ("table-row-group", TableRowGroup),
-            ("table-header-group", TableRowGroup),
-            ("table-footer-group", TableRowGroup),
+            ("table-header-group", TableHeaderGroup),
+            ("table-footer-group", TableFooterGroup),
+            ("table-caption", TableCaption),
+            ("table-column", TableColumn),
+            ("table-column-group", TableColumnGroup),
         ] {
             let (doc, t) = style("<div>x</div>", &format!("div {{ display: {kw} }}"));
             assert_eq!(t.computed(find(&doc, "div")).display, want, "{kw}");
@@ -7636,7 +7639,7 @@ mod tests {
         );
         assert_eq!(
             t.computed(find(&doc, "thead")).display,
-            Display::TableRowGroup
+            Display::TableHeaderGroup
         );
     }
 

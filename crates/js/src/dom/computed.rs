@@ -66,6 +66,11 @@ pub(crate) fn get_computed_style(
                 Display::Inline
                 | Display::InlineBlock
                 | Display::TableRowGroup
+                | Display::TableHeaderGroup
+                | Display::TableFooterGroup
+                | Display::TableCaption
+                | Display::TableColumn
+                | Display::TableColumnGroup
                 | Display::TableRow
                 | Display::TableCell => Display::Block,
                 Display::InlineFlex => Display::Flex,
@@ -279,6 +284,11 @@ fn fmt_display(d: Display) -> &'static str {
         Display::Table => "table",
         Display::InlineTable => "inline-table",
         Display::TableRowGroup => "table-row-group",
+        Display::TableHeaderGroup => "table-header-group",
+        Display::TableFooterGroup => "table-footer-group",
+        Display::TableCaption => "table-caption",
+        Display::TableColumn => "table-column",
+        Display::TableColumnGroup => "table-column-group",
         Display::TableRow => "table-row",
         Display::TableCell => "table-cell",
         Display::Contents => "contents", // E34-M1

@@ -1,0 +1,193 @@
+//! E108-M7: where an element is on the page (CSSOM View §7): a rectangle for
+//! its box, or for each line an inline element is on, as scrolled and
+//! transformed. And the matrices of `transform`.
+
+use starfish_dom::{Document, NodeId};
+use starfish_style::{ComputedStyle, Display, Float, LengthPct, StyledTree, TransformFn};
+
+use crate::boxtree::{is_out_of_flow, style_of, BoxKind, BoxStyleRef, LayoutBox};
+use crate::dimensions::{Dimensions, Rect};
+use crate::inline::style_line_metrics;
+use crate::measure::TextMeasurer;
+
+/// `[a, b, c, d, e, f]`: the point (x, y) goes to (ax + cy + e, bx + dy + f).
+type Matrix = [f32; 6];
+
+const IDENTITY: Matrix = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+
+/// First `n`, then `m`.
+fn concat(m: Matrix, n: Matrix) -> Matrix {
+    let dot = |a: f32, b: f32, c: f32, d: f32| a as f64 * b as f64 + c as f64 * d as f64;
+    [
+        dot(m[0], n[0], m[2], n[1]) as f32,
+        dot(m[1], n[0], m[3], n[1]) as f32,
+        dot(m[0], n[2], m[2], n[3]) as f32,
+        dot(m[1], n[2], m[3], n[3]) as f32,
+        (dot(m[0], n[4], m[2], n[5]) + m[4] as f64) as f32,
+        (dot(m[1], n[4], m[3], n[5]) + m[5] as f64) as f32,
+    ]
+}
+
+fn resolve(v: LengthPct, basis: f32) -> f32 {
+    match v {
+        LengthPct::Px(p) => p,
+        LengthPct::Percent(p) => p / 100.0 * basis,
+    }
+}
+
+/// One `TransformFn` (E5-M3 §2.2).
+fn fn_matrix(f: &TransformFn, bb: &Rect) -> Matrix {
+    match *f {
+        TransformFn::Translate(x, y) => [1.0, 0.0, 0.0, 1.0, resolve(x, bb.width), resolve(y, bb.height)],
+        TransformFn::Scale(sx, sy) => [sx, 0.0, 0.0, sy, 0.0, 0.0],
+        TransformFn::Rotate(t) => [t.cos(), t.sin(), -t.sin(), t.cos(), 0.0, 0.0],
+        TransformFn::Skew(ax, ay) => [1.0, ay.tan(), ax.tan(), 1.0, 0.0, 0.0],
+        TransformFn::Matrix(m) => m,
+    }
+}
+
+/// Compose the function list left-to-right about the resolved origin (E5-M3 §2.3):
+/// `M = Translate(o) · f1·f2·…·fn · Translate(-o)`. `bb`: the border box.
+pub fn transform_matrix(style: &ComputedStyle, bb: &Rect) -> Matrix {
+    let ox = bb.x + resolve(style.transform_origin.0, bb.width);
+    let oy = bb.y + resolve(style.transform_origin.1, bb.height);
+    // E45-M1: the effective list is the individual props (translate, rotate,
+    // scale — in that spec order) followed by the `transform` functions.
+    let own = style.individual_transform.as_ref();
+    let own = own.map(|it| {
+        let translate = it.translate.map(|(x, y)| TransformFn::Translate(x, y));
+        let scale = it.scale.map(|(x, y)| TransformFn::Scale(x, y));
+        [translate, it.rotate.map(TransformFn::Rotate), scale]
+    });
+    let own = own.into_iter().flatten().flatten();
+    let m = own.chain(style.transform.iter().cloned()).fold(IDENTITY, |m, f| concat(m, fn_matrix(&f, bb)));
+    let origin = |x, y| [1.0, 0.0, 0.0, 1.0, x, y];
+    concat(concat(origin(ox, oy), m), origin(-ox, -oy))
+}
+
+/// The transform of a box, if it has one.
+// shortcut: without `offset-path`, which only paint knows; move its path code
+// here when a script measures an element on one.
+pub fn transform_of(b: &LayoutBox, styled: &StyledTree) -> Option<Matrix> {
+    let BoxStyleRef::Node(n) = b.style else { return None };
+    if matches!(b.kind, BoxKind::LineBox | BoxKind::TextRun | BoxKind::InlineBox) {
+        return None;
+    }
+    let s = styled.get(n)?;
+    let any = !s.transform.is_empty() || s.individual_transform.is_some();
+    any.then(|| transform_matrix(s, &b.dimensions.border_box()))
+}
+
+/// The point that `m` takes to `at`; none for a matrix that flattens all.
+pub fn untransform(m: Matrix, at: (f32, f32)) -> Option<(f32, f32)> {
+    let det = m[0] * m[3] - m[1] * m[2];
+    let (x, y) = (at.0 - m[4], at.1 - m[5]);
+    (det != 0.0).then(|| ((m[3] * x - m[2] * y) / det, (m[0] * y - m[1] * x) / det))
+}
+
+/// The box around `r` transformed.
+fn transformed(m: Matrix, r: Rect) -> Rect {
+    let corners = [(r.x, r.y), (r.x + r.width, r.y), (r.x, r.y + r.height), (r.x + r.width, r.y + r.height)]
+        .map(|(x, y)| (m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]));
+    let (xs, ys) = (corners.map(|c| c.0), corners.map(|c| c.1));
+    let least = |v: [f32; 4]| v.into_iter().fold(f32::INFINITY, f32::min);
+    let most = |v: [f32; 4]| v.into_iter().fold(f32::NEG_INFINITY, f32::max);
+    let (x, y) = (least(xs), least(ys));
+    Rect { x, y, width: most(xs) - x, height: most(ys) - y }
+}
+
+/// Finds the boxes of an element.
+pub struct Rects<'a> {
+    pub doc: &'a Document,
+    pub styled: &'a StyledTree,
+    pub measurer: &'a dyn TextMeasurer,
+    /// What of a box counts: its border box, padding box or content box.
+    pub area: fn(&Dimensions) -> Rect,
+    /// Where it is seen: after the scrolling and transforms in the page.
+    pub seen: bool,
+}
+
+impl Rects<'_> {
+    /// The rectangles of the element `id`, in the order of the lines.
+    // shortcut: none for an inline element without content.
+    pub fn of(&self, root: &LayoutBox, id: NodeId) -> Vec<Rect> {
+        let mut out = Vec::new();
+        let inline = self.styled.get(id).is_some_and(|s| s.display == Display::Inline);
+        self.walk(root, id, inline, &mut out);
+        out
+    }
+
+    /// Add the rectangles of `id` in `b`. True: there are no others.
+    fn walk(&self, b: &LayoutBox, id: NodeId, inline: bool, out: &mut Vec<Rect>) -> bool {
+        let from = out.len();
+        let element = matches!(b.style, BoxStyleRef::Node(_))
+            && !matches!(b.kind, BoxKind::LineBox | BoxKind::TextRun | BoxKind::InlineBox);
+        if element && b.style.node() == id {
+            out.push((self.area)(&b.dimensions));
+        } else if inline && b.kind == BoxKind::LineBox {
+            self.line(b, id, out);
+        } else {
+            for c in &b.children {
+                let block = c.kind == BoxKind::BlockContainer && matches!(c.style, BoxStyleRef::Node(_));
+                if inline && block && self.is_in(c, id) && !is_out_of_flow(&style_of(self.styled, c)) {
+                    out.push(c.dimensions.border_box()); // a block in an inline element
+                } else if self.walk(c, id, inline, out) {
+                    break;
+                }
+            }
+            if self.seen && element && out.len() > from {
+                let (x, y) = self.doc.scroll_offset(b.style.node());
+                out[from..].iter_mut().for_each(|r| (r.x, r.y) = (r.x - x, r.y - y));
+            }
+        }
+        if let Some(m) = transform_of(b, self.styled).filter(|_| self.seen && out.len() > from) {
+            out[from..].iter_mut().for_each(|r| *r = transformed(m, *r));
+        }
+        element && out.len() > from
+    }
+
+    /// Whether `b` is of the element `id` or something in it.
+    fn is_in(&self, b: &LayoutBox, id: NodeId) -> bool {
+        std::iter::successors(Some(b.style.node()), |&n| self.doc.parent(n)).any(|n| n == id)
+    }
+
+    /// The part of the inline element `id` on a line.
+    fn line(&self, line: &LayoutBox, id: NodeId, out: &mut Vec<Rect>) {
+        let mut extent: Option<(f32, f32)> = None;
+        let mut height: Option<(f32, f32)> = None;
+        let mut baseline = line.dimensions.content.y + line.baseline;
+        let mut stack: Vec<&LayoutBox> = line.children.iter().rev().collect();
+        while let Some(b) = stack.pop() {
+            let style = style_of(self.styled, b);
+            let flows = b.kind == BoxKind::TextRun || !is_out_of_flow(&style) && style.float == Float::None;
+            if !flows || !self.is_in(b, id) {
+                match b.kind {
+                    BoxKind::InlineBox => stack.extend(b.children.iter().rev()),
+                    BoxKind::TextRun => {}
+                    _ => {
+                        self.walk(b, id, true, out);
+                    }
+                }
+                continue;
+            }
+            let own = matches!(b.style, BoxStyleRef::Node(n) if n == id);
+            let r = b.dimensions.border_box();
+            if own && b.kind == BoxKind::InlineBox {
+                out.push((self.area)(&b.dimensions));
+                continue;
+            }
+            if own {
+                height = Some((r.y, r.height));
+            } else if b.kind == BoxKind::TextRun {
+                baseline = r.y + style_line_metrics(&style, self.measurer).ascent;
+            }
+            let m = b.dimensions.margin_box();
+            let (lo, hi) = extent.unwrap_or((m.x, m.x + m.width));
+            extent = Some((lo.min(m.x), hi.max(m.x + m.width)));
+        }
+        let (Some((x, right)), Some(style)) = (extent, self.styled.get(id)) else { return };
+        let lm = style_line_metrics(style, self.measurer);
+        let (y, height) = height.unwrap_or((baseline - lm.ascent, lm.ascent + lm.descent));
+        out.push(Rect { x, y, width: right - x, height });
+    }
+}
