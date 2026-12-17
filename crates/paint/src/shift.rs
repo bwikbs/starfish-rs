@@ -207,6 +207,7 @@ fn place(cmd: &mut PaintCmd, (s, dx, dy): Place) {
             point(origin);
             [font_size, ascent, letter_spacing, word_spacing, blur].into_iter().for_each(len);
         }
+        PaintCmd::GradientPart { rect: r, .. } => rect(r),
         PaintCmd::Border { rect: r, radius, sides } => {
             rect(r);
             *radius = radius.map(|v| v * s);

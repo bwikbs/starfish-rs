@@ -12,7 +12,7 @@ use starfish_layout::{
 };
 use starfish_style::{
     BgGeometryBox, BgImage, BlendMode,
-    BorderImageRepeat, BorderImageSource, BorderImageWidth, BorderStyle, BoxShadow,
+    BorderStyle, BoxShadow,
     ClipGeometryBox, ClipRadius, ClipShape,
     ComputedStyle, ConicGradient, EmphasisMark, EmphasisShape, FilterFn, Float, FontKerning,
     FontStyle, FontWeight,
@@ -26,6 +26,8 @@ use tiny_skia::Transform;
 
 use crate::background::{self, Boxes, Sources}; // E108-M9
 use crate::border::Side; // E108-M9
+use crate::border_image;
+use crate::decoration;
 use crate::font::FontDb;
 use crate::image_store::ImageStore;
 
@@ -122,15 +124,14 @@ pub enum PaintCmd {
         /// every emit site except a `background-blend-mode` group) → source-over.
         blend: BlendMode,
     },
-    /// A stroked border edge for a non-solid sharp border (`dashed`/`dotted`/
-    /// `double`, E13-M4). `from`/`to` is the edge's center line; `width` is the
-    /// border width; `style` selects the dash/double pattern in raster.
+    /// A dotted, dashed or wavy line of a text decoration, `width` thick, whose
+    /// middle goes from `from` to `to`.
     StrokeLine {
         from: (f32, f32),
         to: (f32, f32),
         width: f32,
         color: Rgba,
-        style: BorderStyle,
+        style: TextDecorationStyle,
     },
     /// A run of text. `origin` is the content rect's top-left; the baseline is
     /// `origin.1 + ascent`.
@@ -202,6 +203,8 @@ pub enum PaintCmd {
     },
     /// E108-M9: the border (top, right, bottom, left) with the outer box `rect`.
     Border { rect: Rect, radius: Radii, sides: [Side; 4] },
+    /// E108-M9: the part `crop` of a gradient of the size `size`, over `rect`.
+    GradientPart { rect: Rect, crop: Rect, size: (f32, f32), image: BgImage },
     /// E108-M9: `image`, drawn over `tile`'s size at the origin, at `tile` and
     /// again beside it along the `repeat` axes, where that is in `rect`.
     Tiles {
@@ -2737,10 +2740,12 @@ fn emit_box(
         background::emit(&boxes, covered.then_some(boxes.padding), style, src, out);
     }
     emit_insets(out); // E95-M3: above the background, below the border
-    let gap = push_legend_gap(b, out);
-    emit_borders(b, style, out);
-    if gap {
-        out.push(PaintCmd::PopClip);
+    if !border_image::emit(b, style, src, out) {
+        let gap = push_legend_gap(b, out);
+        emit_borders(b, style, out);
+        if gap {
+            out.push(PaintCmd::PopClip);
+        }
     }
 
     // column rules (E18-M2): a vertical stroke centered in each inter-column gap.
@@ -2758,361 +2763,6 @@ fn emit_box(
     let o = style.outline;
     if o.style != BorderStyle::None && o.width > 0.0 && o.color.a != 0 {
         emit_outline(bb, radius, o, out);
-    }
-
-    // E68-M1: border-image (9-slice). Painted OVER the solid border in the
-    // border region. Early-returns for the no-border-image case (byte-identical).
-    emit_border_image(b, styled, images, out);
-}
-
-/// E68-M1: paint a `border-image` as 8 nearest-neighbour blits (4 corners + 4
-/// edges) of the source image's 9-slice regions into the box's border region.
-/// Center fill (`slice.fill`) is not painted yet (M2). Returns early when there
-/// is no border-image, an empty source, or the source image isn't decoded yet
-/// (the already-painted solid border then remains).
-fn emit_border_image(
-    b: &LayoutBox,
-    styled: &StyledTree,
-    images: &ImageStore,
-    out: &mut Vec<PaintCmd>,
-) {
-    // Border-image is painted once, on the element's PRINCIPAL box. Anonymous
-    // boxes borrow the element's style ref, and a `LineBox` clones it (see
-    // `inline.rs`); both must be skipped or they would re-paint a second,
-    // offset 9-slice. (M1 was a no-op on them only because the default
-    // `1×border` thickness is 0 on a 0-border line/anonymous box; E68-M2's
-    // `border-image-width` can give a non-zero thickness, exposing the dup.)
-    if matches!(b.style, BoxStyleRef::Anonymous(_))
-        || matches!(b.kind(), BoxKind::LineBox | BoxKind::AnonymousBlock)
-    {
-        return;
-    }
-    let Some(style) = b.style(styled) else { return };
-    let Some(bi) = style.border_image.as_deref() else {
-        return;
-    };
-    // E68-M3: a `<gradient>` source is painted as a gradient frame (not 9-sliced).
-    match &bi.source {
-        BorderImageSource::None => return,
-        BorderImageSource::Gradient(_) => {
-            emit_border_image_gradient(b, bi, out);
-            return;
-        }
-        BorderImageSource::Url(_) => {}
-    }
-    let BorderImageSource::Url(src_name) = &bi.source else {
-        return;
-    };
-    if src_name.is_empty() {
-        return;
-    }
-    let Some(img) = images.peek(src_name) else {
-        return;
-    };
-    let (iw, ih) = (img.width as f32, img.height as f32);
-    let sl = &bi.slice;
-    // Resolve each side's slice into source px, clamped to its image dimension.
-    let resolve = |v: f32, pct: bool, dim: f32| -> f32 {
-        (if pct { v * dim } else { v }).clamp(0.0, dim)
-    };
-    let st = resolve(sl.top, sl.percent[0], ih);
-    let sr = resolve(sl.right, sl.percent[1], iw);
-    let sb = resolve(sl.bottom, sl.percent[2], ih);
-    let sslf = resolve(sl.left, sl.percent[3], iw);
-
-    let d = b.dimensions();
-    let bb = d.border_box();
-    // E68-M3: the border-image is laid out relative to the border box EXPANDED
-    // outward by `border-image-outset` on each side. Thickness (below) is still
-    // resolved against the original border-box size.
-    let (ot, or_, ob, ol) = (bi.outset[0], bi.outset[1], bi.outset[2], bi.outset[3]);
-    let (x, y, w, h) = (
-        bb.x - ol,
-        bb.y - ot,
-        bb.width + ol + or_,
-        bb.height + ot + ob,
-    );
-    let (abt, abr, abbm, abl) = (d.border.top, d.border.right, d.border.bottom, d.border.left);
-
-    // E68-M2: the DEST border thickness per side comes from `border-image-width`
-    // (initial `1` = 1× the used border width, so M1 output is unchanged). The
-    // natural slice px (`Auto`) and the actual border widths feed the resolution.
-    let nat = [st, sr, sb, sslf]; // top, right, bottom, left natural slice px
-    let act = [abt, abr, abbm, abl];
-    let bw_of = |bw: BorderImageWidth, side: usize| -> f32 {
-        match bw {
-            BorderImageWidth::Number(n) => (n * act[side]).max(0.0),
-            BorderImageWidth::Length(px) => px.max(0.0),
-            // top/bottom % of box height; left/right % of box width (border-box,
-            // unaffected by outset).
-            BorderImageWidth::Percent(f) => {
-                (f * if side == 0 || side == 2 { bb.height } else { bb.width }).max(0.0)
-            }
-            BorderImageWidth::Auto => nat[side].max(0.0),
-        }
-    };
-    let mut bt = bw_of(bi.width[0], 0);
-    let mut br = bw_of(bi.width[1], 1);
-    let mut bbm = bw_of(bi.width[2], 2);
-    let mut bl = bw_of(bi.width[3], 3);
-    // Proportional clamp so opposing widths don't exceed the box on either axis.
-    if bl + br > w && bl + br > 0.0 {
-        let s = w / (bl + br);
-        bl *= s;
-        br *= s;
-    }
-    if bt + bbm > h && bt + bbm > 0.0 {
-        let s = h / (bt + bbm);
-        bt *= s;
-        bbm *= s;
-    }
-
-    let blit = |dx: f32, dy: f32, dw: f32, dh: f32, cx: f32, cy: f32, cw: f32, ch: f32,
-                out: &mut Vec<PaintCmd>| {
-        if dw <= 0.0 || dh <= 0.0 || cw <= 0.0 || ch <= 0.0 {
-            return;
-        }
-        out.push(PaintCmd::ImageBlit {
-            dest: Rect { x: dx, y: dy, width: dw, height: dh },
-            src: src_name.clone(),
-            src_crop: Rect { x: cx, y: cy, width: cw, height: ch },
-            smooth: false,
-            blend: BlendMode::Normal,
-        });
-    };
-
-    // E68-M2 `fill`: paint the center slice into the inner (content+padding) box
-    // before the corners/edges (the border tiles overpaint any seam).
-    if bi.slice.fill {
-        blit(
-            x + bl, y + bt, w - bl - br, h - bt - bbm,
-            sslf, st, iw - sslf - sr, ih - st - sb,
-            out,
-        );
-    }
-
-    // Corners (always stretched).
-    blit(x, y, bl, bt, 0.0, 0.0, sslf, st, out); // TL
-    blit(x + w - br, y, br, bt, iw - sr, 0.0, sr, st, out); // TR
-    blit(x, y + h - bbm, bl, bbm, 0.0, ih - sb, sslf, sb, out); // BL
-    blit(x + w - br, y + h - bbm, br, bbm, iw - sr, ih - sb, sr, sb, out); // BR
-
-    // Edges (tiled per `border-image-repeat`). repeat[0] = horizontal axis →
-    // top/bottom edges (tile along x); repeat[1] = vertical → left/right (along y).
-    let src = src_name.clone();
-    // top
-    emit_edge(
-        Rect { x: x + bl, y, width: w - bl - br, height: bt },
-        Rect { x: sslf, y: 0.0, width: iw - sslf - sr, height: st },
-        bi.repeat[0], true, &src, out,
-    );
-    // bottom
-    emit_edge(
-        Rect { x: x + bl, y: y + h - bbm, width: w - bl - br, height: bbm },
-        Rect { x: sslf, y: ih - sb, width: iw - sslf - sr, height: sb },
-        bi.repeat[0], true, &src, out,
-    );
-    // left
-    emit_edge(
-        Rect { x, y: y + bt, width: bl, height: h - bt - bbm },
-        Rect { x: 0.0, y: st, width: sslf, height: ih - st - sb },
-        bi.repeat[1], false, &src, out,
-    );
-    // right
-    emit_edge(
-        Rect { x: x + w - br, y: y + bt, width: br, height: h - bt - bbm },
-        Rect { x: iw - sr, y: st, width: sr, height: ih - st - sb },
-        bi.repeat[1], false, &src, out,
-    );
-}
-
-/// E68-M3: paint a `<gradient>` border-image source. MVP: rather than truly
-/// 9-slicing the gradient, we paint the gradient as a FRAME — the 8 regions of
-/// the border ring (4 corners + 4 edges) are each filled with the SAME gradient
-/// (each fill clipped to its region). For the common linear case this is
-/// visually indistinguishable from a sliced + stretched gradient. The ring is
-/// the border-box expanded by `border-image-outset`, minus the inner box; with
-/// `slice ... fill` the inner box is filled too. Dest thickness comes from
-/// `border-image-width` (same resolution as the url path).
-fn emit_border_image_gradient(b: &LayoutBox, bi: &starfish_style::BorderImage, out: &mut Vec<PaintCmd>) {
-    let BorderImageSource::Gradient(g) = &bi.source else {
-        return;
-    };
-    let d = b.dimensions();
-    let bb = d.border_box();
-    let (ot, or_, ob, ol) = (bi.outset[0], bi.outset[1], bi.outset[2], bi.outset[3]);
-    let (x, y, w, h) = (bb.x - ol, bb.y - ot, bb.width + ol + or_, bb.height + ot + ob);
-    let (abt, abr, abbm, abl) = (d.border.top, d.border.right, d.border.bottom, d.border.left);
-    let act = [abt, abr, abbm, abl];
-    let bw_of = |bw: BorderImageWidth, side: usize| -> f32 {
-        match bw {
-            BorderImageWidth::Number(n) => (n * act[side]).max(0.0),
-            BorderImageWidth::Length(px) => px.max(0.0),
-            BorderImageWidth::Percent(f) => {
-                (f * if side == 0 || side == 2 { bb.height } else { bb.width }).max(0.0)
-            }
-            // Gradients have no natural slice size; `auto` falls back to the
-            // border width.
-            BorderImageWidth::Auto => act[side].max(0.0),
-        }
-    };
-    let mut bt = bw_of(bi.width[0], 0);
-    let mut br = bw_of(bi.width[1], 1);
-    let mut bbm = bw_of(bi.width[2], 2);
-    let mut bl = bw_of(bi.width[3], 3);
-    if bl + br > w && bl + br > 0.0 {
-        let s = w / (bl + br);
-        bl *= s;
-        br *= s;
-    }
-    if bt + bbm > h && bt + bbm > 0.0 {
-        let s = h / (bt + bbm);
-        bt *= s;
-        bbm *= s;
-    }
-
-    let fill = |rect: Rect, out: &mut Vec<PaintCmd>| {
-        if rect.width <= 0.0 || rect.height <= 0.0 {
-            return;
-        }
-        match g {
-            BgImage::Gradient(lg) => out.push(PaintCmd::GradientRect {
-                rect,
-                gradient: lg.clone(),
-                radius: [0.0; 4].into(),
-                blend: BlendMode::Normal,
-            }),
-            BgImage::Radial(rg) => out.push(PaintCmd::RadialRect {
-                rect,
-                gradient: rg.clone(),
-                radius: [0.0; 4].into(),
-                blend: BlendMode::Normal,
-            }),
-            BgImage::Conic(cg) => out.push(PaintCmd::ConicRect {
-                rect,
-                gradient: cg.clone(),
-                radius: [0.0; 4].into(),
-                blend: BlendMode::Normal,
-            }),
-            _ => {}
-        }
-    };
-
-    let r = |rx: f32, ry: f32, rw: f32, rh: f32| Rect { x: rx, y: ry, width: rw, height: rh };
-    // `fill`: paint the center too.
-    if bi.slice.fill {
-        fill(r(x + bl, y + bt, w - bl - br, h - bt - bbm), out);
-    }
-    // Corners.
-    fill(r(x, y, bl, bt), out); // TL
-    fill(r(x + w - br, y, br, bt), out); // TR
-    fill(r(x, y + h - bbm, bl, bbm), out); // BL
-    fill(r(x + w - br, y + h - bbm, br, bbm), out); // BR
-    // Edges.
-    fill(r(x + bl, y, w - bl - br, bt), out); // top
-    fill(r(x + bl, y + h - bbm, w - bl - br, bbm), out); // bottom
-    fill(r(x, y + bt, bl, h - bt - bbm), out); // left
-    fill(r(x + w - br, y + bt, br, h - bt - bbm), out); // right
-}
-
-/// E68-M2: emit the blits for ONE border-image edge into `dest`, tiling the
-/// source slice `src` per `mode`. `axis_is_horizontal` selects the tiling axis
-/// (x for top/bottom, y for left/right). `Stretch` is the M1 single-blit path
-/// (kept byte-identical); `Repeat` tiles the slice at its corner-matched natural
-/// size, centered, clipping the end tiles; `Round` adjusts the tile size so a
-/// whole number fit exactly; `Space` is treated as `Repeat` (MVP).
-fn emit_edge(
-    dest: Rect,
-    src: Rect,
-    mode: BorderImageRepeat,
-    axis_is_horizontal: bool,
-    src_name: &str,
-    out: &mut Vec<PaintCmd>,
-) {
-    if dest.width <= 0.0 || dest.height <= 0.0 || src.width <= 0.0 || src.height <= 0.0 {
-        return;
-    }
-    let push = |dest: Rect, crop: Rect, out: &mut Vec<PaintCmd>| {
-        if dest.width <= 0.0 || dest.height <= 0.0 || crop.width <= 0.0 || crop.height <= 0.0 {
-            return;
-        }
-        out.push(PaintCmd::ImageBlit {
-            dest,
-            src: src_name.to_string(),
-            src_crop: crop,
-            smooth: false,
-            blend: BlendMode::Normal,
-        });
-    };
-
-    if matches!(mode, BorderImageRepeat::Stretch) {
-        push(dest, src, out);
-        return;
-    }
-
-    // Length along the tiling axis and the fixed thickness across it.
-    let edge_len = if axis_is_horizontal { dest.width } else { dest.height };
-    // Corner scale = dest thickness / slice thickness (across-axis), so a tile
-    // matches the corner scale; this scales the slice's along-axis source size.
-    let (slice_thick, slice_along) = if axis_is_horizontal {
-        (src.height, src.width)
-    } else {
-        (src.width, src.height)
-    };
-    if slice_thick <= 0.0 {
-        push(dest, src, out);
-        return;
-    }
-    let dest_thick = if axis_is_horizontal { dest.height } else { dest.width };
-    let scale = dest_thick / slice_thick;
-    let mut tile_len = (slice_along * scale).max(0.01);
-
-    // `Round` (and an exact-fit refinement) snaps to a whole tile count.
-    if matches!(mode, BorderImageRepeat::Round) {
-        let count = (edge_len / tile_len).round().max(1.0);
-        tile_len = edge_len / count;
-    }
-
-    // Tile centered along the edge: start so the run is centered, then clip the
-    // (partial) end tiles' dest + src_crop proportionally.
-    let n = (edge_len / tile_len).ceil().max(1.0) as i32;
-    let total = n as f32 * tile_len;
-    let start = -(total - edge_len) / 2.0; // ≤ 0 (overhang split both ends)
-    for i in 0..n {
-        let t0 = start + i as f32 * tile_len; // tile start along edge (may be < 0)
-        let t1 = t0 + tile_len;
-        // Clip to [0, edge_len].
-        let c0 = t0.max(0.0);
-        let c1 = t1.min(edge_len);
-        let vis = c1 - c0;
-        if vis <= 0.0 {
-            continue;
-        }
-        // Fraction of the tile cut at the leading/trailing edge → crop the source.
-        let lead = (c0 - t0) / tile_len; // 0..1 cut from the tile's start
-        let frac = vis / tile_len; // 0..1 visible fraction of the tile
-        let (dest_r, crop_r) = if axis_is_horizontal {
-            (
-                Rect { x: dest.x + c0, y: dest.y, width: vis, height: dest.height },
-                Rect {
-                    x: src.x + lead * src.width,
-                    y: src.y,
-                    width: frac * src.width,
-                    height: src.height,
-                },
-            )
-        } else {
-            (
-                Rect { x: dest.x, y: dest.y + c0, width: dest.width, height: vis },
-                Rect {
-                    x: src.x,
-                    y: src.y + lead * src.height,
-                    width: src.width,
-                    height: frac * src.height,
-                },
-            )
-        };
-        push(dest_r, crop_r, out);
     }
 }
 
@@ -5979,6 +5629,12 @@ fn emit_line(rect: Rect, vertical: bool, color: Rgba, style: BorderStyle, out: &
     emit_sides(rect, [0.0; 4].into(), sides, out);
 }
 
+/// E108-M9: where the top of vertical text (its right) is, in the middle of its
+/// part `c` of the line.
+fn vertical_top(c: &Rect, lm: &starfish_layout::LineMetrics) -> f32 {
+    c.x + ((c.width + lm.ascent + lm.descent) / 2.0).round()
+}
+
 /// Emit a vertical-writing-mode text run (E18-M3). The layout slot is tall and
 /// narrow (`content.width` = line-height, `content.height` = inline advance).
 ///
@@ -5992,10 +5648,13 @@ fn emit_text_vertical(
     b: &LayoutBox,
     style: &ComputedStyle,
     text: &str,
-    ascent: f32,
+    q: &FontQuery<'_>,
+    fonts: &FontDb,
     out: &mut Vec<PaintCmd>,
 ) {
     let c = b.dimensions().content;
+    let lm = fonts.line_metrics(q);
+    let ascent = lm.ascent;
     match style.text_orientation {
         TextOrientation::Upright => {
             // Stack one glyph per char down the column. Center each on the column
@@ -6006,7 +5665,7 @@ fn emit_text_vertical(
                 let mut s = String::new();
                 s.push(ch);
                 out.push(PaintCmd::GlyphRun {
-                    origin: (c.x, y),
+                    origin: (c.x + (c.width - fonts.advance_width(&s, q)) / 2.0, y),
                     text: s,
                     font_size: style.font_size,
                     weight: style.font_weight,
@@ -6025,10 +5684,10 @@ fn emit_text_vertical(
         }
         // Mixed ≈ Sideways: a single CW90-rotated horizontal run.
         TextOrientation::Mixed | TextOrientation::Sideways => {
-            // Pivot the +90° clockwise rotation about the slot's top-left `(ox,oy)`:
+            // Pivot the +90° clockwise rotation about `(ox,oy)`, the text's top:
             // M = T(o)·RotateCW90·T(-o). The row matrix for CW90 is
             // [0, 1, -1, 0, tx, ty] (x'=-y, y'=x, then re-translate to the pivot).
-            let (ox, oy) = (c.x, c.y);
+            let (ox, oy) = (vertical_top(&c, &lm), c.y);
             let m = Transform::from_translate(ox, oy)
                 .pre_concat(Transform::from_row(0.0, 1.0, -1.0, 0.0, 0.0, 0.0))
                 .pre_concat(Transform::from_translate(-ox, -oy));
@@ -6036,7 +5695,7 @@ fn emit_text_vertical(
                 matrix: [m.sx, m.ky, m.kx, m.sy, m.tx, m.ty],
             });
             out.push(PaintCmd::GlyphRun {
-                origin: (c.x, c.y),
+                origin: (ox, oy),
                 text: text.to_string(),
                 font_size: style.font_size,
                 weight: style.font_weight,
@@ -6095,6 +5754,22 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
         });
         return;
     }
+    // E108-M9: the lines of vertical text are drawn turned, as the text is.
+    let vertical = style.writing_mode.is_vertical();
+    let run = decoration::Run {
+        b,
+        style,
+        text: if vertical { "" } else { text },
+        q: &q,
+        fonts,
+        x: c.x,
+        y: c.y,
+        len: if vertical { c.height } else { c.width },
+        ascent: lm.ascent,
+        descent: lm.descent,
+        vertical,
+    };
+    let has_lines = b.kind() == BoxKind::TextRun && !style.decoration_boxes().as_slice().is_empty();
     // text-shadow (E16-M3): paint the same shaped run, offset + in the shadow
     // color, just BEHIND the glyph run. A None shadow / fully transparent color
     // emits nothing (keeps shadowless pages byte-identical).
@@ -6102,13 +5777,15 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
     for s in style.text_shadow.iter().rev() {
         if s.color.a != 0 {
             // E108-M4: the lines of the text have the shadow, too.
-            if b.kind() == BoxKind::TextRun && !style.writing_mode.is_vertical() {
+            if b.kind() == BoxKind::TextRun && !vertical {
                 let blur = s.blur > 0.0 && !style.decoration_boxes().as_slice().is_empty();
                 if blur {
                     let filter = vec![FilterFn::Blur(s.blur / 2.0)];
                     out.push(PaintCmd::PushLayer { opacity: 1.0, filter, blend: BlendMode::Normal, mask: None });
                 }
-                emit_decorations(b, style, lm.ascent, Some(s), out);
+                let moved = decoration::Run { x: run.x + s.offset_x, y: run.y + s.offset_y, ..run };
+                moved.draw(&decoration::UNDER_TEXT, Some(s.color), out);
+                moved.draw(&decoration::OVER_TEXT, Some(s.color), out);
                 if blur {
                     out.push(PaintCmd::PopLayer);
                 }
@@ -6134,9 +5811,22 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
     // E18-M3 vertical writing modes: the layout slot is a tall narrow box
     // (w = line-height, h = inline advance). Emit a rotated/stacked glyph run.
     // Default (horizontal-tb) keeps the verbatim path below (byte-identical).
-    if style.writing_mode.is_vertical() {
-        emit_text_vertical(b, style, text, lm.ascent, out);
+    if vertical {
+        let lines = |of: &[TextDecorationLine], out: &mut Vec<PaintCmd>| {
+            if has_lines {
+                let (x, y) = (vertical_top(&c, &lm), c.y);
+                out.push(PaintCmd::PushTransform { matrix: [0.0, 1.0, -1.0, 0.0, x + y, y - x] });
+                decoration::Run { x, ..run }.draw(of, None, out);
+                out.push(PaintCmd::PopTransform);
+            }
+        };
+        lines(&decoration::UNDER_TEXT, out);
+        emit_text_vertical(b, style, text, &q, fonts, out);
+        lines(&decoration::OVER_TEXT, out);
         return;
+    }
+    if has_lines {
+        run.draw(&decoration::UNDER_TEXT, None, out);
     }
 
     out.push(PaintCmd::GlyphRun {
@@ -6164,77 +5854,8 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
     }
 
     // text-decoration lines — only for real text runs, never markers (§4.1).
-    if b.kind() == BoxKind::TextRun {
-        emit_decorations(b, style, lm.ascent, None, out);
-    }
-}
-
-/// The text decoration lines of text run `b`, or the `shadow` of them.
-fn emit_decorations(
-    b: &LayoutBox,
-    style: &ComputedStyle,
-    ascent: f32,
-    shadow: Option<&starfish_style::TextShadow>,
-    out: &mut Vec<PaintCmd>,
-) {
-    let mut c = b.dimensions().content;
-    if let Some(s) = shadow {
-        c.x += s.offset_x;
-        c.y += s.offset_y;
-    }
-    // E95-M5: each decorating box (E93-M4: propagated ones too) draws its own
-    // lines in its own color / style / thickness (E41-M1/M2), outermost first.
-    let boxes = style.decoration_boxes();
-    let boxes = boxes.as_slice();
-    // E94-M2: up to the next run on the line the box covers too (layout).
-    let width_of = |i: usize| {
-        if i < b.deco_trail_boxes as usize {
-            c.width + b.deco_trail
-        } else {
-            c.width
-        }
-    };
-    let baseline = c.y + ascent;
-    for (i, p) in boxes.iter().enumerate() {
-        let width = width_of(i);
-        let mut line = |which: TextDecorationLine, y: f32| {
-            // An inner box drawing the same line over it hides it: one rect.
-            let hidden = || {
-                boxes.iter().enumerate().skip(i + 1).any(|(j, q)| {
-                    q.line.contains(which)
-                        && (q.color, q.style, q.thickness) == (p.color, p.style, p.thickness)
-                        && width_of(j) == width
-                })
-            };
-            if !p.line.contains(which) || hidden() {
-                return;
-            }
-            let color = shadow.map_or(p.color, |s| s.color);
-            // E41-M1: `Solid` keeps the single-rect path (byte-identical to the
-            // pre-E41 output when the color also defaults). Other styles draw a
-            // variant of the line; gate them so the common case is unchanged.
-            match p.style {
-                TextDecorationStyle::Solid => out.push(fill(
-                    Rect {
-                        x: c.x,
-                        y,
-                        width,
-                        height: p.thickness,
-                    },
-                    color,
-                )),
-                _ => draw_decoration_styled(out, c.x, y, width, p.thickness, color, p.style),
-            }
-        };
-        // E41-M2: text-underline-offset moves the underline down (default 0).
-        // shortcut: offset and line positions come from the text's own style, not
-        // the decorating box's; use the box's when a page mixes font sizes.
-        line(
-            TextDecorationLine::UNDERLINE,
-            baseline + 1.0 + style.text_underline_offset, // just below baseline
-        );
-        line(TextDecorationLine::LINE_THROUGH, baseline - ascent * 0.3); // ~middle / x-height
-        line(TextDecorationLine::OVERLINE, c.y); // top of the content box
+    if has_lines {
+        run.draw(&decoration::OVER_TEXT, None, out);
     }
 }
 
@@ -6398,123 +6019,6 @@ fn emit_one_mark(
                 kerning: q.kerning,
                 variations: q.variations.to_vec(), // E46-M3
             });
-        }
-    }
-}
-
-/// E41-M1: draw a non-`Solid` decoration line at `(x,y)` over `width`.
-/// `y` is the top of the (solid) line rect; `thickness` its height.
-///
-/// - `Double`: two thinner rects with a gap (top + bottom of a 3×-thickness band).
-/// - `Dotted`/`Dashed`: a `StrokeLine` reusing the E13-M4 dashed/dotted border
-///   mechanism, centered vertically on the solid line.
-/// - `Wavy`: a zigzag approximated by short `StrokeLine` segments alternating
-///   up/down by ~`thickness` over a one-period width of ~`6*thickness`.
-///
-/// E95-M5: dotted / dashed / wavy patterns are anchored at x = 0, not at the
-/// run's start, so the runs of one line (each drawing its own piece) join into
-/// one continuous pattern.
-fn draw_decoration_styled(
-    out: &mut Vec<PaintCmd>,
-    x: f32,
-    y: f32,
-    width: f32,
-    thickness: f32,
-    color: Rgba,
-    style: TextDecorationStyle,
-) {
-    match style {
-        TextDecorationStyle::Solid => unreachable!("Solid handled by the fast path"),
-        TextDecorationStyle::Double => {
-            // Two thin rects separated by a `thickness` gap (total band 3×).
-            let thin = (thickness * 0.5).max(1.0);
-            out.push(fill(
-                Rect { x, y, width, height: thin },
-                color,
-            ));
-            out.push(fill(
-                Rect {
-                    x,
-                    y: y + thickness * 2.0,
-                    width,
-                    height: thin,
-                },
-                color,
-            ));
-        }
-        TextDecorationStyle::Dotted | TextDecorationStyle::Dashed => {
-            let bs = if matches!(style, TextDecorationStyle::Dotted) {
-                BorderStyle::Dotted
-            } else {
-                BorderStyle::Dashed
-            };
-            let cy = y + thickness / 2.0;
-            // E95-M5: raster's dash pattern (on, period) — it starts at `from`,
-            // so a dash cut by `x` is drawn alone, the rest from a period start.
-            let (on, period) = if bs == BorderStyle::Dotted {
-                (thickness, thickness * 3.0)
-            } else {
-                (thickness * 3.0, thickness * 6.0)
-            };
-            let end = x + width;
-            let phase = x.rem_euclid(period);
-            let mut from = x;
-            if phase > 0.0 {
-                if phase < on {
-                    out.push(PaintCmd::StrokeLine {
-                        from: (x, cy),
-                        to: ((x + on - phase).min(end), cy),
-                        width: thickness,
-                        color,
-                        style: bs,
-                    });
-                }
-                from = x + period - phase;
-            }
-            if from < end {
-                out.push(PaintCmd::StrokeLine {
-                    from: (from, cy),
-                    to: (end, cy),
-                    width: thickness,
-                    color,
-                    style: bs,
-                });
-            }
-        }
-        TextDecorationStyle::Wavy => {
-            // Zigzag: alternate up/down by `amp` each half-period. The line stays
-            // within a band of height ~`2*amp` centered on the solid line.
-            let amp = thickness.max(1.5);
-            let period = (thickness * 6.0).max(6.0);
-            let half = period / 2.0;
-            let cy = y + thickness / 2.0;
-            // E95-M5: vertex `k` (at x = k·half) is low for even `k`, high for
-            // odd; a run's ends fall between vertices.
-            let at = |px: f32| {
-                let k = (px / half).floor();
-                let t = px / half - k;
-                let low = k.rem_euclid(2.0) == 0.0;
-                let d = if low { amp } else { -amp };
-                cy + d - 2.0 * d * t
-            };
-            let end = x + width;
-            let mut px = x;
-            while px < end {
-                let k = (px / half).floor() + 1.0;
-                let mut nx = k * half;
-                if nx <= px {
-                    nx += half; // `px` on a vertex, rounded below it
-                }
-                let nx = nx.min(end);
-                out.push(PaintCmd::StrokeLine {
-                    from: (px, at(px)),
-                    to: (nx, at(nx)),
-                    width: thickness,
-                    color,
-                    style: BorderStyle::Solid,
-                });
-                px = nx;
-            }
         }
     }
 }
@@ -6729,7 +6233,7 @@ mod tests {
         assert!(
             cmds.iter().any(|c| matches!(
                 c,
-                PaintCmd::StrokeLine { style: BorderStyle::Dotted, .. }
+                PaintCmd::StrokeLine { style: TextDecorationStyle::Dotted, .. }
             )),
             "dotted underline → a dotted StrokeLine: {cmds:?}"
         );
@@ -6749,11 +6253,8 @@ mod tests {
             "body{margin:0} p{margin:0;font-size:20px;\
              text-decoration:underline wavy}",
         );
-        let segs = cmds
-            .iter()
-            .filter(|c| matches!(c, PaintCmd::StrokeLine { style: BorderStyle::Solid, .. }))
-            .count();
-        assert!(segs >= 2, "wavy underline → >=2 zigzag segments: {cmds:?}");
+        let wave = |c: &PaintCmd| matches!(c, PaintCmd::StrokeLine { style: TextDecorationStyle::Wavy, .. });
+        assert!(cmds.iter().any(wave), "{cmds:?}");
     }
 
     #[test]
@@ -13408,7 +12909,7 @@ mod tests {
         );
         let grads = cmds
             .iter()
-            .filter(|c| matches!(c, PaintCmd::GradientRect { .. }))
+            .filter(|c| matches!(c, PaintCmd::GradientPart { .. }))
             .count();
         assert!(grads >= 8, "gradient border-image should emit a gradient frame: {grads} fills");
         assert!(
@@ -14238,8 +13739,6 @@ mod e95_tests {
     use starfish_net::{LocalLoader, Url};
     use starfish_style::style_tree;
 
-    type Seg = ((f32, f32), (f32, f32));
-
     fn list(html: &str) -> Vec<PaintCmd> {
         let doc = parse(html);
         let styled = style_tree(&doc, &[parse_stylesheet("body{margin:0;font-size:20px}")]);
@@ -14247,32 +13746,6 @@ mod e95_tests {
         let images = ImageStore::new(Url::parse("file:///").unwrap(), &LocalLoader);
         let root = layout(&doc, &styled, 800.0, &FontMeasurer(&fonts), &images);
         build_display_list(&root, &styled, &fonts, &images, &doc, root.page_extent(&styled, (0.0, 0.0)))
-    }
-
-    /// The wave's polyline: its `StrokeLine` pieces in x order, collinear
-    /// pieces (split at run boundaries) merged.
-    fn wave(cmds: &[PaintCmd]) -> Vec<Seg> {
-        let mut segs: Vec<Seg> = cmds
-            .iter()
-            .filter_map(|c| match c {
-                PaintCmd::StrokeLine { from, to, .. } => Some((*from, *to)),
-                _ => None,
-            })
-            .collect();
-        segs.sort_by(|a, b| a.0 .0.total_cmp(&b.0 .0));
-        let slope = |s: &Seg| (s.1 .1 - s.0 .1) / (s.1 .0 - s.0 .0);
-        let mut out: Vec<Seg> = Vec::new();
-        for s in segs {
-            match out.last_mut() {
-                Some(l)
-                    if (l.1 .0 - s.0 .0).abs() < 1e-3 && (slope(l) - slope(&s)).abs() < 1e-3 =>
-                {
-                    l.1 = s.1
-                }
-                _ => out.push(s),
-            }
-        }
-        out
     }
 
     fn rects(cmds: &[PaintCmd]) -> Vec<(Rect, Rgba)> {
@@ -14305,70 +13778,6 @@ mod e95_tests {
         b: 255,
         a: 255,
     };
-
-    #[test]
-    fn wavy_underline_over_words_is_one_wave() {
-        let p = "<p style='text-decoration:underline wavy red'>";
-        let words = wave(&list(&format!("{p}one two three</p>")));
-        let one = wave(&list(&format!("{p}one&nbsp;two&nbsp;three</p>")));
-        assert!(words.len() > 6, "{words:?}");
-        assert_eq!(words.len(), one.len(), "{words:?}\n{one:?}");
-        let near =
-            |a: (f32, f32), b: (f32, f32)| (a.0 - b.0).abs() < 0.01 && (a.1 - b.1).abs() < 0.01;
-        for (i, (w, o)) in words.iter().zip(&one).enumerate() {
-            assert!(near(w.0, o.0), "piece {i} starts apart: {w:?} vs {o:?}");
-            // The last piece ends at the text's end, which shaping may move.
-            if i + 1 < one.len() {
-                assert!(near(w.1, o.1), "piece {i} ends apart: {w:?} vs {o:?}");
-            }
-        }
-    }
-
-    #[test]
-    fn dashed_and_dotted_pattern_continue_across_a_split() {
-        // The on-intervals of a dashed / dotted line drawn whole or in two
-        // abutting pieces are the same (raster dashes from each `from`).
-        for (style, on, period) in [
-            (TextDecorationStyle::Dashed, 6.0, 12.0),
-            (TextDecorationStyle::Dotted, 2.0, 6.0),
-        ] {
-            let dashes = |pieces: &[(f32, f32)]| {
-                let mut out = Vec::new();
-                for &(x, w) in pieces {
-                    draw_decoration_styled(&mut out, x, 10.0, w, 2.0, RED, style);
-                }
-                let mut ivs: Vec<(f32, f32)> = Vec::new();
-                for c in &out {
-                    let PaintCmd::StrokeLine { from, to, .. } = c else {
-                        panic!("{c:?}")
-                    };
-                    let mut s = from.0;
-                    while s < to.0 {
-                        let e = (s + on).min(to.0);
-                        match ivs.last_mut() {
-                            Some(l) if (l.1 - s).abs() < 1e-3 => l.1 = e,
-                            _ => ivs.push((s, e)),
-                        }
-                        s += period;
-                    }
-                }
-                ivs
-            };
-            let whole = dashes(&[(13.5, 60.0)]);
-            let split = dashes(&[(13.5, 21.25), (34.75, 38.75)]);
-            assert_eq!(
-                whole.len(),
-                split.len(),
-                "{style:?}: {whole:?} vs {split:?}"
-            );
-            for (a, b) in whole.iter().zip(&split) {
-                assert!(
-                    (a.0 - b.0).abs() < 1e-3 && (a.1 - b.1).abs() < 1e-3,
-                    "{style:?}: {whole:?} vs {split:?}"
-                );
-            }
-        }
-    }
 
     #[test]
     fn each_decorating_box_draws_in_its_own_values() {

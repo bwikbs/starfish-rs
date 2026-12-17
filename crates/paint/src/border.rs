@@ -179,6 +179,33 @@ fn dashes(b: &Rect, radius: &Radii, sides: &[Side; 4], width: f32, dotted: bool)
     all.finish()
 }
 
+/// The dashes or dots of a line of text `len` long; `t` thick.
+pub(crate) fn dashed_line(from: (f32, f32), to: (f32, f32), len: f32, t: f32, dotted: bool) -> Option<Path> {
+    let width = t.round().max(1.0);
+    let round = dotted && width > 3.0;
+    let (on, gap) = match dotted && !round {
+        true => (width, width),
+        false => dash(len, width, dotted, false),
+    };
+    // Round dots end where the line does.
+    let by = if round { t / 2.0 / len } else { 0.0 };
+    let (dx, dy) = ((to.0 - from.0) * by, (to.1 - from.1) * by);
+    let mut pb = PathBuilder::new();
+    pb.move_to(from.0 + dx, from.1 + dy);
+    pb.line_to(to.0 - dx, to.1 - dy);
+    let stroke = Stroke {
+        width: t,
+        line_cap: if round { LineCap::Round } else { LineCap::Butt },
+        ..Default::default()
+    };
+    let dashes = if round { vec![0.01, on + gap - 0.02] } else { vec![on, gap] };
+    let line = pb.finish()?;
+    match StrokeDash::new(dashes, 0.0) {
+        Some(d) => line.dash(&d, 1.0)?.stroke(&stroke, 1.0),
+        None => line.stroke(&stroke, 1.0),
+    }
+}
+
 /// Where the dots of a thin line are, and how long: on whole pixels, one at each
 /// end and the others as far from both.
 fn squares(len: f32, width: f32) -> Vec<(f32, f32)> {

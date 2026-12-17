@@ -190,6 +190,12 @@ pub struct LayoutBox {
     /// E95-M5: how many of the run's decorating boxes (outermost first, as in
     /// `ComputedStyle::decoration_boxes`) draw over `deco_trail`.
     pub deco_trail_boxes: u8,
+    /// E108-M9: how far before and after the run (and its `deco_trail`) the text
+    /// of the same element goes on: one line of dashes or waves is under all of it.
+    pub deco_span: (f32, f32),
+    /// How far before the run its outermost decorating box starts on the line:
+    /// waves go on from there.
+    pub deco_start: f32,
     /// E108-M4: on a `LineBox`, the width of the preserved spaces it starts with.
     pub(crate) lead: f32,
     /// E108-M7: on a `LineBox`, the baseline from its top.
@@ -245,6 +251,8 @@ impl LayoutBox {
             baseline: 0.0,
             collapse: None,
             deco_trail_boxes: 0, // E95-M5
+            deco_span: (0.0, 0.0),
+            deco_start: 0.0,
             unlaid: None,        // E103-M3
             probe: false,        // E108-M4
             auto_height: false,

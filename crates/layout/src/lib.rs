@@ -504,7 +504,7 @@ pub fn first_difference(a: &LayoutBox, b: &LayoutBox) -> Option<String> {
             b.split_edges,
             b.oof_on_line,
             b.cb_height,
-            (b.deco_trail, b.deco_trail_boxes),
+            (b.deco_trail, b.deco_trail_boxes, b.deco_span, b.deco_start),
             b.children.len(),
         )
     }

@@ -12,7 +12,7 @@ use tiny_skia::{
 
 use starfish_layout::{FontKerning, FontQuery, FontStyle, Rect};
 use starfish_style::{
-    BlendMode, BorderStyle, ClipRadius, ClipShape, FilterFn, FontWeight,
+    BgImage, BlendMode, ClipRadius, ClipShape, FilterFn, FontWeight,
     Rgba,
 };
 
@@ -421,6 +421,7 @@ fn cmd_box(cmd: &PaintCmd) -> Option<[f32; 4]> {
         | PaintCmd::ConicRect { rect, .. }
         | PaintCmd::Tiles { rect, .. }
         | PaintCmd::Border { rect, .. }
+        | PaintCmd::GradientPart { rect, .. }
         | PaintCmd::BoxShadow {
             rect, inset: true, ..
         }
@@ -441,7 +442,7 @@ fn cmd_box(cmd: &PaintCmd) -> Option<[f32; 4]> {
         PaintCmd::StrokeLine {
             from, to, width, ..
         } => {
-            let m = width.abs() + 2.0;
+            let m = 2.0 * width.abs() + 2.0;
             [
                 from.0.min(to.0) - m,
                 from.1.min(to.1) - m,
@@ -859,9 +860,13 @@ fn draw_into(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb, images: &Image
             color,
             style,
         } => {
-            draw_stroke_line(pixmap, *from, *to, *width, *color, *style);
+            if let Some(path) = crate::decoration::path(*from, *to, *width, *style) {
+                let mut paint = Paint { anti_alias: true, ..Default::default() };
+                paint.set_color_rgba8(color.r, color.g, color.b, color.a);
+                pixmap.fill_path(&path, &paint, FillRule::Winding, Transform::identity(), None);
+            }
             // Strokes / dots / double lines reach ≤ width/2 past the line.
-            let m = width + 1.0;
+            let m = 2.0 * width + 2.0;
             px_of(
                 from.0.min(to.0) - m,
                 from.1.min(to.1) - m,
@@ -910,6 +915,24 @@ fn draw_into(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb, images: &Image
                 crate::border::draw(pixmap, rect, radius, sides, seen);
             }
             seen
+        }
+        PaintCmd::GradientPart { rect, crop, size, image } => {
+            let all = Rect { x: 0.0, y: 0.0, width: size.0, height: size.1 };
+            let conic = match image {
+                BgImage::Conic(g) => crate::gradient::conic(g, &all, [0, 0, size.0.ceil() as i32, size.1.ceil() as i32]),
+                _ => None,
+            };
+            let shader = match image {
+                BgImage::Gradient(g) => crate::gradient::linear(g, &all),
+                BgImage::Radial(g) => crate::gradient::radial(g, &all),
+                _ => conic.as_ref().map(|p| pixmap_shader(p, (0.0, 0.0), SpreadMode::Pad)),
+            };
+            if let Some(mut shader) = shader {
+                let (sx, sy) = (rect.width / crop.width, rect.height / crop.height);
+                shader.transform(Transform::from_row(sx, 0.0, 0.0, sy, rect.x - crop.x * sx, rect.y - crop.y * sy));
+                fill_shader(pixmap, rect, &[0.0; 4].into(), shader, BlendMode::Normal);
+            }
+            rect_px(rect)
         }
         PaintCmd::Tiles { .. } => draw_tiles(pixmap, cmd, fonts, images),
         PaintCmd::GlyphShadow { .. } => draw_glyph_shadow(pixmap, cmd, fonts),
@@ -1088,68 +1111,6 @@ fn fill_ring(
         Transform::identity(),
         None,
     );
-}
-
-/// Draw a piece of a text decoration from `from` to `to`.
-fn draw_stroke_line(
-    pixmap: &mut Pixmap,
-    from: (f32, f32),
-    to: (f32, f32),
-    width: f32,
-    color: Rgba,
-    style: BorderStyle,
-) {
-    if width <= 0.0 || color.a == 0 {
-        return;
-    }
-    let mut paint = Paint {
-        anti_alias: true,
-        ..Default::default()
-    };
-    paint.set_color_rgba8(color.r, color.g, color.b, color.a);
-
-    match style {
-        BorderStyle::Dashed | BorderStyle::Dotted => {
-            let (dash, cap) = if style == BorderStyle::Dotted {
-                (
-                    StrokeDash::new(vec![width, width * 2.0], 0.0),
-                    LineCap::Round,
-                )
-            } else {
-                (
-                    StrokeDash::new(vec![width * 3.0, width * 3.0], 0.0),
-                    LineCap::Butt,
-                )
-            };
-            let Some(dash) = dash else { return };
-            let stroke = Stroke {
-                width,
-                line_cap: cap,
-                dash: Some(dash),
-                ..Default::default()
-            };
-            let mut pb = PathBuilder::new();
-            pb.move_to(from.0, from.1);
-            pb.line_to(to.0, to.1);
-            if let Some(path) = pb.finish() {
-                pixmap.stroke_path(&path, &paint, &stroke, Transform::identity(), None);
-            }
-        }
-        // E41-M1: a segment of a wavy line.
-        _ => {
-            let stroke = Stroke {
-                width,
-                line_cap: LineCap::Round,
-                ..Default::default()
-            };
-            let mut pb = PathBuilder::new();
-            pb.move_to(from.0, from.1);
-            pb.line_to(to.0, to.1);
-            if let Some(path) = pb.finish() {
-                pixmap.stroke_path(&path, &paint, &stroke, Transform::identity(), None);
-            }
-        }
-    }
 }
 
 fn fill_rect(pixmap: &mut Pixmap, rect: &Rect, color: Rgba, blend: BlendMode) {
@@ -2823,7 +2784,7 @@ fn blit_image(
             let (r, g, b, a) = if smooth {
                 let fx = (rx as f32 + 0.5) / dw as f32 * crop[2] + crop[0] - 0.5;
                 let fy = (ry as f32 + 0.5) / dh as f32 * crop[3] + crop[1] - 0.5;
-                sample_bilinear(img, fx, fy)
+                sample_bilinear(img, &crop, fx, fy)
             } else {
                 let sx = (cx_u + rx as u32 * cw_u / dw as u32).min(img.width - 1);
                 let sy = (cy_u + ry as u32 * ch_u / dh as u32).min(img.height - 1);
@@ -4220,11 +4181,14 @@ fn arc_center_to_path(
 }
 
 /// The colour of `img` at (`fx`, `fy`), where pixel centres are whole numbers,
-/// from the four pixels around it, each by its alpha.
-fn sample_bilinear(img: &crate::image_store::DecodedImage, fx: f32, fy: f32) -> (u8, u8, u8, u8) {
+/// from the four pixels around it that are in `crop`, each by its alpha.
+fn sample_bilinear(img: &crate::image_store::DecodedImage, crop: &[f32; 4], fx: f32, fy: f32) -> (u8, u8, u8, u8) {
     let (x0, y0) = (fx.floor(), fy.floor());
     let (tx, ty) = (fx - x0, fy - y0);
-    let clamp = |v: f32, max: u32| (v as i32).clamp(0, max as i32 - 1) as u32;
+    let clamp = |v: f32, i: usize, max: u32| {
+        let first = crop[i].floor().min(max as f32 - 1.0);
+        v.clamp(first, (crop[i] + crop[i + 2]).ceil().min(max as f32) - 1.0) as u32
+    };
     let mut sum = [0.0f32; 4];
     for (x, y, w) in [
         (x0, y0, (1.0 - tx) * (1.0 - ty)),
@@ -4232,7 +4196,7 @@ fn sample_bilinear(img: &crate::image_store::DecodedImage, fx: f32, fy: f32) -> 
         (x0, y0 + 1.0, (1.0 - tx) * ty),
         (x0 + 1.0, y0 + 1.0, tx * ty),
     ] {
-        let at = (clamp(y, img.height) * img.width + clamp(x, img.width)) as usize * 4;
+        let at = (clamp(y, 1, img.height) * img.width + clamp(x, 0, img.width)) as usize * 4;
         let p = &img.rgba[at..at + 4];
         let a = w * p[3] as f32;
         (0..3).for_each(|i| sum[i] += a * p[i] as f32);
@@ -4951,7 +4915,7 @@ mod tests {
                 b: 255,
                 a: 255,
             },
-            style: BorderStyle::Dashed,
+            style: starfish_style::TextDecorationStyle::Dashed,
         }];
         let pm = rasterize(&cmds, 100, 20, &fonts, &empty_store());
         // Scan the center row: some pixels blue (dash), some white (gap).

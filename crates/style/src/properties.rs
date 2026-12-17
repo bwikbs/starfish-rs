@@ -11,7 +11,7 @@ use crate::computed::{
     BgGeometryBox,
     BgImage,
     BgRepeat, BgSize, BgSizeAxis, BlendMode, BorderCollapse, BorderImage, BorderImageRepeat,
-    BorderImageSlice, BorderImageSource, BorderImageWidth,
+    BorderImageSlice, BorderImageWidth,
     BorderStyle, BoxShadow, BoxSizing, VerticalAlign,
     CaptionSide, Corners,
     Clear, ClipGeometryBox, ClipRadius, ClipShape, ComputedStyle, ContainerType, Content,
@@ -22,7 +22,7 @@ use crate::computed::{
     ListStylePosition, ListStyleType, MaskComposite, MaskLists, MaskMode,
     MaskSpec, ObjectFit, OffsetAnchor, OffsetPath, OffsetPathValue, OffsetRotate,
     Overflow, OverflowWrap, PointerEvents, Position, ScrollbarGutter, ScrollbarWidth, TabSize, TextAlign,
-    TextDecorationLine, TextDecorationStyle,
+    TextDecorationLine, TextDecorationStyle, UnderlinePosition,
     TableLayout, TextJustify, TextOrientation, TextOverflow, TextShadow, TextTransform,     TextWrap, TransformFn, Transition, TransitionProp, UnicodeBidi, Visibility, WhiteSpace, WordBreak,
     WritingMode, CURSOR_KEYWORDS, USER_SELECT_KEYWORDS, // E107-M5
 };
@@ -609,12 +609,12 @@ pub(crate) fn apply_declaration(
         "border-image-source" => match comps {
             [Component::Keyword(k)] if k.eq_ignore_ascii_case("none") => {
                 if let Some(bi) = style.border_image.as_mut() {
-                    bi.source = BorderImageSource::None;
+                    bi.source = None;
                 }
             }
             _ => {
                 if let Some(src) = parse_border_image_source(comps, u) {
-                    border_image_mut(style).source = src;
+                    border_image_mut(style).source = Some(src);
                 }
             }
         },
@@ -1135,16 +1135,20 @@ pub(crate) fn apply_declaration(
                 style.text_decoration_line = line;
             }
         }
-        // E41-M1: the shorthand parses line + color + style in any order.
+        // E41-M1: the shorthand parses its parts in any order; those left out are
+        // initial (E108-M9).
         "text-decoration" => {
-            if let Some(line) = text_decoration_of(comps) {
-                style.text_decoration_line = line;
-            }
-            if let Some(c) = first_color(comps) {
-                style.text_decoration_color = Some(c);
-            }
-            if let Some(s) = text_decoration_style_of(comps) {
-                style.text_decoration_style = s;
+            let line = text_decoration_of(comps);
+            let color = first_color(comps);
+            let kind = text_decoration_style_of(comps);
+            let thickness = comps
+                .iter()
+                .find_map(|c| text_decoration_thickness_of(std::slice::from_ref(c), em_basis, rem, vp));
+            if line.is_some() || color.is_some() || kind.is_some() || thickness.is_some() {
+                style.text_decoration_line = line.unwrap_or(TextDecorationLine::NONE);
+                style.text_decoration_color = color;
+                style.text_decoration_style = kind.unwrap_or(TextDecorationStyle::Solid);
+                style.text_decoration_thickness = thickness.flatten();
             }
         }
         "text-decoration-color" => {
@@ -1163,7 +1167,28 @@ pub(crate) fn apply_declaration(
                 style.text_decoration_thickness = t;
             }
         }
-        // E41-M2: vertical underline offset; `auto` → 0.0 (current behavior).
+        // E108-M9
+        "text-decoration-skip-ink" => match comps {
+            [Component::Keyword(k)] if k.eq_ignore_ascii_case("none") => style.text_decoration_skip_ink = false,
+            [Component::Keyword(k)] if k.eq_ignore_ascii_case("auto") || k.eq_ignore_ascii_case("all") => {
+                style.text_decoration_skip_ink = true
+            }
+            _ => {}
+        },
+        "text-underline-position" => {
+            let has = |w: &str| comps.iter().any(|c| matches!(c, Component::Keyword(k) if k.eq_ignore_ascii_case(w)));
+            let of = [
+                ("left", UnderlinePosition::Left),
+                ("right", UnderlinePosition::Right),
+                ("under", UnderlinePosition::Under),
+                ("auto", UnderlinePosition::Auto),
+                ("from-font", UnderlinePosition::Auto),
+            ];
+            if let Some((_, p)) = of.into_iter().find(|(w, _)| has(w)) {
+                style.text_underline_position = p;
+            }
+        }
+        // E41-M2: vertical underline offset.
         "text-underline-offset" => {
             if let Some(o) = text_underline_offset_of(comps, em_basis, rem, vp) {
                 style.text_underline_offset = o;
@@ -2142,13 +2167,16 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
             c!(
                 text_decoration_line,
                 text_decoration_color,
-                text_decoration_style
+                text_decoration_style,
+                text_decoration_thickness
             )
         }
         "text-decoration-color" => c!(text_decoration_color),
         "text-decoration-style" => c!(text_decoration_style),
         "text-decoration-thickness" => c!(text_decoration_thickness),
         "text-underline-offset" => c!(text_underline_offset),
+        "text-underline-position" => c!(text_underline_position),
+        "text-decoration-skip-ink" => c!(text_decoration_skip_ink),
         "text-emphasis-style" => c!(text_emphasis),
         "text-emphasis-color" => c!(text_emphasis_color),
         "text-emphasis-position" => c!(text_emphasis_over),
@@ -6810,9 +6838,9 @@ fn text_decoration_style_of(comps: &[Component]) -> Option<TextDecorationStyle> 
     None
 }
 
-/// E41-M2: `text-decoration-thickness: auto | <length>`. `auto` → `Some(None)`
-/// (use the derived default); a length → `Some(Some(px))`. Unparsable → `None`
-/// (ignored). `from-font` folds to `auto`.
+/// E41-M2: `text-decoration-thickness: auto | <length> | <percentage>` (of the
+/// font size): `auto` is `Some(None)`.
+// shortcut: `from-font` is `auto`; the font's own when a page needs it.
 fn text_decoration_thickness_of(
     comps: &[Component],
     em: f32,
@@ -6824,18 +6852,24 @@ fn text_decoration_thickness_of(
             return Some(None);
         }
     }
-    as_px_with(comps, em, rem, vp).map(Some)
+    text_line_length(comps, em, rem, vp).map(Some)
 }
 
-/// E41-M2: `text-underline-offset: auto | <length>`. `auto` → `0.0` (current
-/// behavior); a length → its px value. Unparsable → `None` (ignored).
-fn text_underline_offset_of(comps: &[Component], em: f32, rem: f32, vp: Viewport) -> Option<f32> {
+/// E41-M2: `text-underline-offset: auto | <length> | <percentage>`, as above.
+fn text_underline_offset_of(comps: &[Component], em: f32, rem: f32, vp: Viewport) -> Option<Option<f32>> {
     if let [Component::Keyword(k)] = comps {
         if k.eq_ignore_ascii_case("auto") {
-            return Some(0.0);
+            return Some(None);
         }
     }
-    as_px_with(comps, em, rem, vp)
+    text_line_length(comps, em, rem, vp).map(Some)
+}
+
+fn text_line_length(comps: &[Component], em: f32, rem: f32, vp: Viewport) -> Option<f32> {
+    match comps {
+        [Component::Dimension { value, unit }] if unit == "%" => Some(value / 100.0 * em),
+        _ => as_px_with(comps, em, rem, vp),
+    }
 }
 
 /// E41-M3: `text-emphasis-style: none | [filled|open] || <shape> | <string>`.
@@ -7408,48 +7442,22 @@ fn parse_border_image_width(
     }
 }
 
-/// E68-M3: parse `border-image-outset`: 1–4 values in CSS edge order. Each is a
-/// `<length>` (px) or a bare `<number>` — both stored as px (MVP: a number is
-/// NOT multiplied by the border width). Returns [top, right, bottom, left].
+/// E68-M3: parse `border-image-outset`: 1–4 `<length>`s or `<number>`s (of border
+/// widths) in CSS edge order.
 fn parse_border_image_outset(
     comps: &[Component],
     em_basis: f32,
     rem: f32,
     vp: Viewport,
-) -> Option<[f32; 4]> {
-    let one = |c: &Component| -> Option<f32> {
-        match c {
-            Component::Number(n) => Some(*n),
-            Component::Dimension { .. } => as_px_with(std::slice::from_ref(c), em_basis, rem, vp),
-            _ => None,
-        }
-    };
-    let mut vals: Vec<f32> = Vec::with_capacity(4);
-    for c in comps {
-        vals.push(one(c)?);
-    }
-    match vals.as_slice() {
-        [a] => Some([*a, *a, *a, *a]),
-        [v, h] => Some([*v, *h, *v, *h]),
-        [t, h, b] => Some([*t, *h, *b, *h]),
-        [t, r, b, l] => Some([*t, *r, *b, *l]),
-        _ => None,
-    }
+) -> Option<[BorderImageWidth; 4]> {
+    let of = |w: &BorderImageWidth| matches!(w, BorderImageWidth::Number(_) | BorderImageWidth::Length(_));
+    parse_border_image_width(comps, em_basis, rem, vp).filter(|v| v.iter().all(of))
 }
 
-/// E68-M3: parse a `border-image-source` value — a `url(...)` or a CSS
-/// `<gradient>` (reusing `bg_image_from_function`, restricted to gradients).
-fn parse_border_image_source(comps: &[Component], u: grid::Units) -> Option<BorderImageSource> {
+/// E68-M3: parse a `border-image-source` value.
+fn parse_border_image_source(comps: &[Component], u: grid::Units) -> Option<BgImage> {
     comps.iter().find_map(|c| match c {
-        Component::Function { name, raw_args } if name.eq_ignore_ascii_case("url") => {
-            Some(BorderImageSource::Url(strip_quotes(raw_args)))
-        }
-        Component::Function { name, raw_args } => match bg_image_from_function(name, raw_args, u) {
-            Some(g @ (BgImage::Gradient(_) | BgImage::Radial(_) | BgImage::Conic(_))) => {
-                Some(BorderImageSource::Gradient(g))
-            }
-            _ => None,
-        },
+        Component::Function { name, raw_args } => bg_image_from_function(name, raw_args, u),
         _ => None,
     })
 }
@@ -7506,7 +7514,7 @@ fn parse_border_image_shorthand(
     }
 
     // Bucket group 0 into source + slice tokens.
-    let mut source: Option<BorderImageSource> = None;
+    let mut source = None;
     let mut slice_toks: Vec<Component> = Vec::new();
     for c in &groups[0] {
         match c {
@@ -7515,17 +7523,13 @@ fn parse_border_image_shorthand(
                     source = parse_border_image_source(std::slice::from_ref(c), u);
                 }
             }
-            Component::Keyword(k) if k.eq_ignore_ascii_case("none") => {
-                source = Some(BorderImageSource::None);
-            }
+            Component::Keyword(k) if k.eq_ignore_ascii_case("none") => {}
             _ => slice_toks.push(c.clone()),
         }
     }
 
     let mut bi = BorderImage::default();
-    if let Some(src) = source {
-        bi.source = src;
-    }
+    bi.source = source;
     if !slice_toks.is_empty() {
         if let Some(s) = parse_border_image_slice(&slice_toks) {
             bi.slice = s;

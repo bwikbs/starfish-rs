@@ -6,6 +6,8 @@
 
 mod background; // E108-M9
 mod border; // E108-M9
+mod border_image;
+mod decoration;
 mod display;
 mod editing; // E101-M4
 mod font;
@@ -428,18 +430,6 @@ fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut
         if let Some(src) = styled.get(id).and_then(|s| s.list_style_image.as_deref()) {
             srcs.push(src.to_string());
         }
-        // E68-M1: decode a `border-image-source: url(...)` so the 9-slice painter
-        // can blit it. Gradient sources need no decode (E68-M3); empty → nothing.
-        if let Some(src) = styled
-            .get(id)
-            .and_then(|s| s.border_image.as_deref())
-            .and_then(|bi| match &bi.source {
-                starfish_style::BorderImageSource::Url(u) if !u.is_empty() => Some(u.as_str()),
-                _ => None,
-            })
-        {
-            srcs.push(src.to_string());
-        }
         // E53-M2: decode a `content: url(...)` on a `::before`/`::after` pseudo so
         // the generated image replaced box can be blitted.
         for side in [PseudoElement::Before, PseudoElement::After] {
@@ -501,13 +491,17 @@ fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut
     }
 }
 
-/// The `url(...)` images of a style's backgrounds (E16-M2) and masks. `None`
+/// The `url(...)` images of a style's backgrounds (E16-M2), masks and border. `None`
 /// style → empty.
 fn bg_url_srcs(style: Option<&ComputedStyle>) -> impl Iterator<Item = String> + '_ {
     style
         .into_iter()
-        .flat_map(|s| s.background_layers.iter().chain(s.mask.iter().map(|m| &m.layer)))
-        .flat_map(|l| bg_image_url_srcs(&l.image))
+        .flat_map(|s| {
+            let layers = s.background_layers.iter().chain(s.mask.iter().map(|m| &m.layer));
+            let border = s.border_image.as_ref().and_then(|b| b.source.as_ref());
+            layers.map(|l| &l.image).chain(border)
+        })
+        .flat_map(bg_image_url_srcs)
 }
 
 /// E48-M3: the `url(...)` sources reachable from a `BgImage`, recursing into

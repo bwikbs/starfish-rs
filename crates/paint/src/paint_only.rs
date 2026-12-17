@@ -176,6 +176,8 @@ const LISTS_IGNORE: Copy = |to, from| {
     to.text_decoration_style = from.text_decoration_style;
     to.text_decoration_thickness = from.text_decoration_thickness;
     to.text_underline_offset = from.text_underline_offset;
+    to.text_underline_position = from.text_underline_position;
+    to.text_decoration_skip_ink = from.text_decoration_skip_ink;
     to.caret_color = from.caret_color;
     to.accent_color = from.accent_color;
 };

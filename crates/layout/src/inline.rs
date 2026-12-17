@@ -2840,6 +2840,7 @@ pub(crate) fn layout_inline(
         for lb in &mut line_boxes {
             // The previous fragment's decorating boxes, if it is a `TextRun`.
             let mut prev: Vec<NodeId> = Vec::new();
+            let mut start = 0.0;
             for i in 0..lb.children.len() {
                 let k = &lb.children[i];
                 if k.kind != BoxKind::TextRun {
@@ -2867,7 +2868,25 @@ pub(crate) fn layout_inline(
                         lb.children[i - 1].deco_trail_boxes = covered as u8;
                     }
                 }
-                prev = decorating_boxes(&lb.children[i].style, styled, doc);
+                let now = decorating_boxes(&lb.children[i].style, styled, doc);
+                let x = lb.children[i].dimensions.content.x;
+                if prev.is_empty() || now.first() != prev.first() {
+                    start = x;
+                }
+                lb.children[i].deco_start = x - start;
+                prev = now;
+            }
+            // E108-M9: the runs of one element, with nothing else between them.
+            let end = |k: &LayoutBox| k.dimensions.content.x + k.dimensions.content.width + k.deco_trail;
+            let same = |a: &LayoutBox, b: &LayoutBox| {
+                let text = a.kind == BoxKind::TextRun && b.kind == BoxKind::TextRun;
+                text && a.style == b.style && (b.dimensions.content.x - end(a)).abs() < 0.01
+            };
+            for runs in lb.children.chunk_by_mut(same).filter(|r| r.len() > 1) {
+                let (from, to) = (runs[0].dimensions.content.x, end(&runs[runs.len() - 1]));
+                for k in runs {
+                    k.deco_span = (k.dimensions.content.x - from, to - end(k));
+                }
             }
         }
     }

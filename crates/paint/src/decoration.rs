@@ -1,0 +1,288 @@
+//! Text decoration lines (E41), where and as thick as Chrome draws them.
+
+use starfish_css::Rgba;
+use starfish_layout::{FontQuery, LayoutBox, Rect};
+use starfish_style::{BlendMode, ComputedStyle, DecorationPaint, TextDecorationLine, TextDecorationStyle, UnderlinePosition};
+use tiny_skia::{Path, PathBuilder, PathSegment, Point};
+
+use crate::display::PaintCmd;
+use crate::font::FontDb;
+
+/// The lines drawn before the text, and the one drawn over it.
+pub(crate) const UNDER_TEXT: [TextDecorationLine; 2] = [TextDecorationLine::UNDERLINE, TextDecorationLine::OVERLINE];
+pub(crate) const OVER_TEXT: [TextDecorationLine; 1] = [TextDecorationLine::LINE_THROUGH];
+
+/// A run of text and where its lines go: from `x`, for `len`, with the text's
+/// top at `y`. In vertical text, before it is turned.
+pub(crate) struct Run<'a> {
+    pub b: &'a LayoutBox,
+    pub style: &'a ComputedStyle,
+    pub text: &'a str,
+    pub q: &'a FontQuery<'a>,
+    pub fonts: &'a FontDb,
+    pub x: f32,
+    pub y: f32,
+    pub len: f32,
+    pub ascent: f32,
+    pub descent: f32,
+    pub vertical: bool,
+}
+
+impl Run<'_> {
+    /// Draw `lines` of every box that decorates the text; `color`: of their shadow.
+    pub fn draw(&self, lines: &[TextDecorationLine], color: Option<Rgba>, out: &mut Vec<PaintCmd>) {
+        // E95-M5: each decorating box (E93-M4: propagated ones too) draws its own
+        // lines in its own color / style / thickness (E41-M1/M2), outermost first.
+        let boxes = self.style.decoration_boxes();
+        let boxes = boxes.as_slice();
+        // E94-M2: up to the next run on the line the box covers too (layout).
+        let trail = |i: usize| if i < self.b.deco_trail_boxes as usize { self.b.deco_trail } else { 0.0 };
+        for (i, p) in boxes.iter().enumerate() {
+            for &which in lines {
+                // An inner box drawing the same line over it hides it.
+                let hidden = boxes.iter().enumerate().skip(i + 1).any(|(j, q)| {
+                    let inner = DecorationPaint { line: p.line, ..*q };
+                    q.line.contains(which) && inner == *p && trail(j) == trail(i)
+                });
+                if !p.line.contains(which) || hidden {
+                    continue;
+                }
+                let t = p.thickness;
+                let under = self.vertical || p.position == UnderlinePosition::Under;
+                // `second`: how far another line is, for `double` and `wavy`.
+                let (y, second) = match which {
+                    TextDecorationLine::UNDERLINE if self.vertical && p.position == UnderlinePosition::Right => {
+                        (-t.floor() - p.offset.unwrap_or(0.0).round(), -(t + 1.0))
+                    }
+                    TextDecorationLine::UNDERLINE => {
+                        let gap = if p.offset.is_some() { 0.0 } else { (t / 2.0).ceil().max(1.0) };
+                        let below = if under { self.descent } else { gap };
+                        (self.ascent + p.shift + below + p.offset.unwrap_or(0.0).round(), t + 1.0)
+                    }
+                    TextDecorationLine::OVERLINE => (-t.floor(), -(t + 1.0)),
+                    // shortcut: as if the box had the text's font family.
+                    _ if p.font_size != self.q.size => {
+                        let ascent = self.fonts.line_metrics(&FontQuery { size: p.font_size, ..*self.q }).ascent;
+                        (2.0 * ascent / 3.0 - t / 2.0, (t + 1.0).floor())
+                    }
+                    _ => (2.0 * self.ascent / 3.0 - t / 2.0, (t + 1.0).floor()),
+                };
+                let color = color.unwrap_or(p.color);
+                let len = self.len + trail(i);
+                let line = Line { run: self, y: self.y + y, t, len, color, ink: which != TextDecorationLine::LINE_THROUGH && self.style.text_decoration_skip_ink };
+                match p.style {
+                    TextDecorationStyle::Solid => line.solid(&[0.0], out),
+                    TextDecorationStyle::Double => line.solid(&[0.0, second], out),
+                    TextDecorationStyle::Wavy if which == TextDecorationLine::LINE_THROUGH => line.patterned(0.0, p.style, out),
+                    style => line.patterned(second, style, out),
+                }
+            }
+        }
+    }
+
+    /// From where to where the glyphs reach between the heights `top` and
+    /// `bottom` (from the baseline), with `by` more at both sides.
+    fn ink(&self, top: f32, bottom: f32, by: f32) -> Vec<(f32, f32)> {
+        let mut x = self.x;
+        let mut out: Vec<(f32, f32)> = Vec::new();
+        for g in self.fonts.shape(self.text, self.q).iter() {
+            let at = x + g.x_offset;
+            x += g.x_advance;
+            // Ideographs stand on the line.
+            let ideograph = self.text.get(g.cluster..).and_then(|t| t.chars().next());
+            if ideograph.is_some_and(|c| matches!(c, '\u{2E80}'..='\u{9FFF}' | '\u{AC00}'..='\u{D7AF}' | '\u{F900}'..='\u{FAFF}' | '\u{FF00}'..='\u{FFEF}' | '\u{20000}'..='\u{3FFFF}')) {
+                continue;
+            }
+            let Some(path) = self.fonts.glyph_outline(g.face, g.glyph_id, self.q) else { continue };
+            if let Some((l, r)) = crossing(&path, top + g.y_offset, bottom + g.y_offset) {
+                out.push((at + l - by, at + r + by));
+            }
+        }
+        out.sort_by(|a, b| a.0.total_cmp(&b.0));
+        out
+    }
+}
+
+struct Line<'a> {
+    run: &'a Run<'a>,
+    y: f32,
+    t: f32,
+    len: f32,
+    color: Rgba,
+    ink: bool,
+}
+
+impl Line<'_> {
+    /// The parts of the line the glyphs between `top` and `bottom` leave.
+    fn pieces(&self, top: f32, bottom: f32) -> Vec<(f32, f32)> {
+        let (mut from, mut end) = (self.run.x, self.run.x + self.len);
+        // Words of one text meet on a whole pixel: no seam.
+        let (before, after) = self.run.b.deco_span;
+        if before > 0.0 {
+            from = from.round();
+        }
+        if after > 0.0 {
+            end = end.round();
+        }
+        let baseline = self.run.y + self.run.ascent;
+        let ink = match self.ink {
+            true => self.run.ink(top - baseline, bottom - baseline, self.t.min(13.0)),
+            false => Vec::new(),
+        };
+        let mut out = Vec::new();
+        for (l, r) in ink {
+            if l > from {
+                out.push((from, l.min(end)));
+            }
+            from = from.max(r);
+        }
+        if from < end {
+            out.push((from, end));
+        }
+        out
+    }
+
+    /// Whole lines, each so far below the first.
+    fn solid(&self, below: &[f32], out: &mut Vec<PaintCmd>) {
+        let height = self.t.floor().max(1.0);
+        let ys = || below.iter().map(|d| (self.y + d + 0.5).floor());
+        let (top, bottom) = (ys().fold(f32::INFINITY, f32::min), ys().fold(f32::NEG_INFINITY, f32::max) + height);
+        let pieces = self.pieces(top, bottom);
+        for y in ys() {
+            for &(l, r) in &pieces {
+                let rect = Rect { x: l, y, width: r - l, height };
+                out.push(PaintCmd::FillRect { rect, color: self.color, radius: [0.0; 4].into(), blend: BlendMode::Normal });
+            }
+        }
+    }
+
+    fn patterned(&self, second: f32, style: TextDecorationStyle, out: &mut Vec<PaintCmd>) {
+        let (mut before, after) = self.run.b.deco_span;
+        if style == TextDecorationStyle::Wavy {
+            before = self.run.b.deco_start;
+        }
+        let (x, len, t) = (self.run.x - before, before + self.len + after, self.t);
+        let (from, to, reach) = if style == TextDecorationStyle::Wavy {
+            let y = (self.y + second + 0.5).floor() + 0.5;
+            ((x, y), (x + len, y), wave(t).1 * 0.29 + t / 2.0 + 1.0)
+        } else {
+            let odd = t.round() as i32 % 2 == 1;
+            let y = (self.y + t / 2.0).floor() + if odd { 0.5 } else { 0.0 };
+            ((x.floor(), y), ((x + len).floor(), y), t / 2.0 + 1.0)
+        };
+        let (top, bottom) = (from.1 - reach, from.1 + reach);
+        for (l, r) in self.pieces(top, bottom) {
+            let rect = Rect { x: l, y: top, width: r - l, height: bottom - top };
+            out.push(PaintCmd::PushClip { rect, radius: [0.0; 4].into() });
+            out.push(PaintCmd::StrokeLine { from, to, width: t, color: self.color, style });
+            out.push(PaintCmd::PopClip);
+        }
+    }
+}
+
+/// How long a wave of a line of `thickness` is, and how far its curves bend.
+fn wave(thickness: f32) -> (f32, f32) {
+    (1.0 + 2.0 * (2.0 * thickness + 0.5).round(), 0.5 + (3.0 * thickness + 0.5).round())
+}
+
+/// What a `StrokeLine` is made of; a wave goes on past its ends.
+pub(crate) fn path(from: (f32, f32), to: (f32, f32), thickness: f32, style: TextDecorationStyle) -> Option<Path> {
+    let (dx, dy) = (to.0 - from.0, to.1 - from.1);
+    let len = (dx * dx + dy * dy).sqrt();
+    if style != TextDecorationStyle::Wavy {
+        let dotted = style == TextDecorationStyle::Dotted;
+        return crate::border::dashed_line(from, to, len, thickness, dotted);
+    }
+    let (length, bend) = wave(thickness);
+    // Across the line: below it, for one to the right.
+    let (ux, uy) = (dx / len, dy / len);
+    let at = |along: f32, across: f32| (from.0 + ux * along - uy * across, from.1 + uy * along + ux * across);
+    let mut pb = PathBuilder::new();
+    let start = at(-length, 0.0);
+    pb.move_to(start.0, start.1);
+    // Never more than this many, for a line of any length.
+    for i in -1..((len / length).ceil().min(65536.0) as i32) {
+        let x = i as f32 * length;
+        let (a, b, end) = (at(x + length / 2.0, bend), at(x + length / 2.0, -bend), at(x + length, 0.0));
+        pb.cubic_to(a.0, a.1, b.0, b.1, end.0, end.1);
+    }
+    let stroke = tiny_skia::Stroke { width: thickness, ..Default::default() };
+    pb.finish()?.stroke(&stroke, 1.0)
+}
+
+/// From where to where `path` is between the heights `top` and `bottom`.
+fn crossing(path: &Path, top: f32, bottom: f32) -> Option<(f32, f32)> {
+    let b = path.bounds();
+    if b.bottom() <= top || b.top() >= bottom {
+        return None;
+    }
+    let mut reach: Option<(f32, f32)> = None;
+    let mut line = |a: Point, b: Point| {
+        let (a, b) = if a.y <= b.y { (a, b) } else { (b, a) };
+        if b.y <= top || a.y >= bottom {
+            return;
+        }
+        let at = |y: f32| if b.y > a.y { a.x + (b.x - a.x) * ((y.clamp(a.y, b.y) - a.y) / (b.y - a.y)) } else { a.x };
+        for x in if b.y > a.y { [at(top), at(bottom)] } else { [a.x, b.x] } {
+            let (l, r) = reach.unwrap_or((x, x));
+            reach = Some((l.min(x), r.max(x)));
+        }
+    };
+    let (mut first, mut last) = (Point::zero(), Point::zero());
+    // A curve as this many lines.
+    const N: i32 = 8;
+    let mix = |points: &[Point], t: f32| {
+        let mut p = points.to_vec();
+        while p.len() > 1 {
+            p = p.windows(2).map(|w| Point::from_xy(w[0].x + (w[1].x - w[0].x) * t, w[0].y + (w[1].y - w[0].y) * t)).collect();
+        }
+        p[0]
+    };
+    for s in path.segments() {
+        let curve = match s {
+            PathSegment::MoveTo(p) => {
+                (first, last) = (p, p);
+                continue;
+            }
+            PathSegment::Close => vec![last, first],
+            PathSegment::LineTo(p) => vec![last, p],
+            PathSegment::QuadTo(a, p) => vec![last, a, p],
+            PathSegment::CubicTo(a, b, p) => vec![last, a, b, p],
+        };
+        let n = if curve.len() == 2 { 1 } else { N };
+        for i in 0..n {
+            let next = mix(&curve, (i + 1) as f32 / n as f32);
+            line(last, next);
+            last = next;
+        }
+    }
+    reach
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn where_a_glyph_crosses() {
+        let mut pb = PathBuilder::new();
+        pb.move_to(10.0, 0.0);
+        pb.line_to(20.0, 10.0);
+        pb.quad_to(30.0, 20.0, 20.0, 20.0);
+        pb.line_to(10.0, 20.0);
+        pb.close();
+        let p = pb.finish().unwrap();
+        assert_eq!(crossing(&p, 4.0, 8.0), Some((10.0, 18.0)));
+        assert_eq!(crossing(&p, 21.0, 25.0), None);
+        let (l, r) = crossing(&p, 12.0, 18.0).unwrap();
+        assert!(l == 10.0 && (23.0..26.0).contains(&r), "{l} {r}");
+    }
+
+    #[test]
+    fn waves_are_whole_pixels_long() {
+        assert_eq!([1.0, 1.5, 2.0, 2.5, 3.2, 4.0, 6.0].map(|t| wave(t).0), [7.0, 9.0, 11.0, 13.0, 15.0, 19.0, 27.0]);
+        let p = path((5.0, 10.0), (105.0, 10.0), 4.0, TextDecorationStyle::Wavy).unwrap();
+        let b = p.bounds();
+        assert!(b.left() <= 5.0 && b.right() >= 105.0 && b.top() > 3.0 && b.bottom() < 17.0, "{b:?}");
+    }
+}

@@ -38,7 +38,7 @@ pub use computed::{
     BgGeometryBox,
     BgImage,
     BgRepeat, BgSize, BgSizeAxis, BlendMode, BorderCollapse, BorderImage, BorderImageRepeat,
-    BorderImageSlice, BorderImageSource, BorderImageWidth,
+    BorderImageSlice, BorderImageWidth,
     BorderStyle, BoxShadow, BoxSizing, VerticalAlign,
     CaptionSide, Clear, ClipGeometryBox, ClipRadius, ClipShape, ColumnFill, ColumnSpan, ComputedStyle, ConicGradient, ContainerType, Content, Corners,
     ContentVisibility, Direction, Display, Easing, EmphasisMark, EmphasisShape,
@@ -51,7 +51,7 @@ pub use computed::{
     MaskMode, MaskSpec, MinMaxSize, ObjectFit, OffsetAnchor, OffsetPath, OffsetPathValue, OffsetRotate, Outline, Overflow, OverflowWrap, PointerEvents, Position,
     RadialGradient, RadialSize,
     ScrollbarGutter, ScrollbarWidth, TabSize, TableLayout, TextAlign,
-    TextDecorationLine, TextDecorationStyle, TextJustify, TextOrientation, TextOverflow, TextShadow,
+    TextDecorationLine, UnderlinePosition, DecorationPaint, TextDecorationStyle, TextJustify, TextOrientation, TextOverflow, TextShadow,
     TextTransform, TextWrap,
     TrackSize, TransformFn, Transition, TransitionProp, UnicodeBidi, Visibility, WhiteSpace, WordBreak,
     WritingMode, CURSOR_KEYWORDS, USER_SELECT_KEYWORDS, // E107-M5
@@ -3568,13 +3568,13 @@ mod tests {
     #[test]
     fn text_underline_offset_length() {
         let (doc, t) = style("<p>x</p>", "p { text-underline-offset: 6px }");
-        assert_eq!(t.computed(find(&doc, "p")).text_underline_offset, 6.0);
+        assert_eq!(t.computed(find(&doc, "p")).text_underline_offset, Some(6.0));
     }
 
     #[test]
     fn text_underline_offset_auto() {
         let (doc, t) = style("<p>x</p>", "p { text-underline-offset: auto }");
-        assert_eq!(t.computed(find(&doc, "p")).text_underline_offset, 0.0);
+        assert_eq!(t.computed(find(&doc, "p")).text_underline_offset, None);
     }
 
     #[test]
@@ -3582,7 +3582,7 @@ mod tests {
         let (doc, t) = style("<p>x</p>", "p { text-decoration: underline }");
         let s = t.computed(find(&doc, "p"));
         assert_eq!(s.text_decoration_thickness, None); // auto = derived default
-        assert_eq!(s.text_underline_offset, 0.0); // auto = current behavior
+        assert_eq!(s.text_underline_offset, None); // auto = current behavior
     }
 
     // --- E41-M3: text-emphasis ---
@@ -4199,7 +4199,7 @@ mod tests {
             .border_image
             .as_deref()
             .expect("border_image set");
-        assert_eq!(bi.source, crate::BorderImageSource::Url("x.png".into()));
+        assert_eq!(bi.source, Some(crate::BgImage::Url("x.png".into())));
         // NOT inherited: a child element keeps None.
     }
 
@@ -4301,12 +4301,13 @@ mod tests {
             .as_deref()
             .expect("border_image set");
         // `4 8` → V H: top/bottom = 4, left/right = 8 → [t, r, b, l].
-        assert_eq!(bi.outset, [4.0, 8.0, 4.0, 8.0]);
+        let px = crate::BorderImageWidth::Length;
+        assert_eq!(bi.outset, [px(4.0), px(8.0), px(4.0), px(8.0)]);
     }
 
     #[test]
     fn border_image_shorthand_full() {
-        use crate::{BorderImageRepeat, BorderImageSource, BorderImageWidth};
+        use crate::{BgImage, BorderImageRepeat, BorderImageWidth};
         let (doc, t) = style(
             "<div>x</div>",
             "div { border-image: url(x.png) 16 / 8 / 4 round }",
@@ -4316,33 +4317,33 @@ mod tests {
             .border_image
             .as_deref()
             .expect("border_image set");
-        assert_eq!(bi.source, BorderImageSource::Url("x.png".into()));
+        assert_eq!(bi.source, Some(BgImage::Url("x.png".into())));
         assert_eq!(
             (bi.slice.top, bi.slice.right, bi.slice.bottom, bi.slice.left),
             (16.0, 16.0, 16.0, 16.0)
         );
         assert_eq!(bi.width, [BorderImageWidth::Number(8.0); 4]);
-        assert_eq!(bi.outset, [4.0; 4]);
+        assert_eq!(bi.outset, [BorderImageWidth::Length(4.0); 4]);
         assert_eq!(bi.repeat, [BorderImageRepeat::Round; 2]);
     }
 
     #[test]
     fn border_image_shorthand_source_slice_fill() {
-        use crate::BorderImageSource;
+        use crate::BgImage;
         let (doc, t) = style("<div>x</div>", "div { border-image: url(x.png) 30 fill }");
         let bi = t
             .computed(find(&doc, "div"))
             .border_image
             .as_deref()
             .expect("border_image set");
-        assert_eq!(bi.source, BorderImageSource::Url("x.png".into()));
+        assert_eq!(bi.source, Some(BgImage::Url("x.png".into())));
         assert_eq!(bi.slice.top, 30.0);
         assert!(bi.slice.fill);
     }
 
     #[test]
     fn border_image_gradient_source() {
-        use crate::{BgImage, BorderImageSource};
+        use crate::BgImage;
         let (doc, t) = style(
             "<div>x</div>",
             "div { border-image-source: linear-gradient(45deg, red, blue) }",
@@ -4354,7 +4355,7 @@ mod tests {
             .expect("border_image set");
         assert!(matches!(
             bi.source,
-            BorderImageSource::Gradient(BgImage::Gradient(_))
+            Some(BgImage::Gradient(_))
         ));
     }
 

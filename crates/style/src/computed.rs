@@ -832,6 +832,23 @@ pub struct DecorationPaint {
     pub color: Rgba,
     pub style: TextDecorationStyle,
     pub thickness: f32,
+    /// E108-M9: `text-underline-offset` and `-position` of that box.
+    pub offset: Option<f32>,
+    pub position: UnderlinePosition,
+    /// How far its baseline is below that of the text, which is raised.
+    pub shift: f32,
+    pub font_size: f32,
+}
+
+/// `text-underline-position` (E108-M9). `Left`, `Right`: of vertical text.
+// shortcut: `under` with a side is that side; a pair when a page needs it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum UnderlinePosition {
+    #[default]
+    Auto,
+    Under,
+    Left,
+    Right,
 }
 
 impl DecorationPaint {
@@ -840,6 +857,10 @@ impl DecorationPaint {
         color: BLACK,
         style: TextDecorationStyle::Solid,
         thickness: 1.0,
+        offset: None,
+        position: UnderlinePosition::Auto,
+        shift: 0.0,
+        font_size: 0.0,
     };
 }
 
@@ -851,6 +872,8 @@ impl DecorationPaint {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DecorationBoxes {
     len: u8,
+    /// E108-M9: the font size of the box they are propagated from.
+    font_size: f32,
     // Slots past `len` stay `NONE`, so the derived `PartialEq` is exact.
     boxes: [DecorationPaint; 4],
 }
@@ -858,6 +881,7 @@ pub struct DecorationBoxes {
 impl DecorationBoxes {
     pub const NONE: DecorationBoxes = DecorationBoxes {
         len: 0,
+        font_size: 0.0,
         boxes: [DecorationPaint::NONE; 4],
     };
 
@@ -927,20 +951,6 @@ pub enum BorderImageWidth {
     Percent(f32),
 }
 
-/// `border-image-source` (E68-M3). Either a `url(...)` raster image keyed into
-/// the `ImageStore` (M1/M2 path), or a CSS `<gradient>` reusing the
-/// `BgImage` gradient variants (painted as a gradient frame, see paint). `None`
-/// = no source (won't paint).
-#[derive(Debug, Clone, PartialEq, Default)]
-pub enum BorderImageSource {
-    #[default]
-    None,
-    Url(String),
-    /// A `<gradient>` source — only the gradient variants of `BgImage`
-    /// (`Gradient`/`Radial`/`Conic`) are stored here.
-    Gradient(BgImage),
-}
-
 /// `border-image` (E68-M1; E68-M2 adds `repeat`/`width`; E68-M3 adds `outset`
 /// + gradient source). Boxed on `ComputedStyle`. Carries the
 /// `border-image-source`, the `border-image-slice`, the `border-image-repeat`
@@ -949,16 +959,15 @@ pub enum BorderImageSource {
 /// and the `border-image-outset` (`[top, right, bottom, left]`, px).
 #[derive(Debug, Clone, PartialEq)]
 pub struct BorderImage {
-    pub source: BorderImageSource,
+    /// `None`: `none`.
+    pub source: Option<BgImage>,
     pub slice: BorderImageSlice,
     /// [horizontal, vertical]. Initial `[Stretch, Stretch]`.
     pub repeat: [BorderImageRepeat; 2],
     /// top/right/bottom/left. Initial `[Number(1.0); 4]`.
     pub width: [BorderImageWidth; 4],
-    /// top/right/bottom/left, in px (E68-M3). MVP: `<length>` stored as px; a
-    /// bare `<number>` is also stored as px (documented simplification — CSS
-    /// would multiply it by the border-width). Initial `[0.0; 4]`.
-    pub outset: [f32; 4],
+    /// top/right/bottom/left (E68-M3): `Number`s and `Length`s.
+    pub outset: [BorderImageWidth; 4],
 }
 
 /// CSS Motion Path `offset-path` value (E69-M1). M3 adds `Ray{..}`/`Shape(..)`.
@@ -1117,11 +1126,11 @@ pub struct AnchorData {
 impl Default for BorderImage {
     fn default() -> BorderImage {
         BorderImage {
-            source: BorderImageSource::None,
+            source: None,
             slice: BorderImageSlice::default(),
             repeat: [BorderImageRepeat::Stretch; 2],
             width: [BorderImageWidth::Number(1.0); 4],
-            outset: [0.0; 4],
+            outset: [BorderImageWidth::Number(0.0); 4],
         }
     }
 }
@@ -2134,11 +2143,14 @@ pub struct ComputedStyle {
     /// `text-decoration-style` (E41-M1). NOT inherited; initial `Solid`.
     pub text_decoration_style: TextDecorationStyle,
     /// `text-decoration-thickness` (E41-M2). NOT inherited; `None` = `auto` =
-    /// the painter's derived default `(font_size/16).max(1.0)`.
+    /// a tenth of the font size; whole pixels else, at least one.
     pub text_decoration_thickness: Option<f32>,
-    /// `text-underline-offset` (E41-M2). NOT inherited; initial `auto` → `0.0`
-    /// (current behavior). Positive moves the underline down.
-    pub text_underline_offset: f32,
+    /// `text-underline-offset` (E41-M2). Inherited; `None` = `auto`. Positive moves
+    /// the underline down.
+    pub text_underline_offset: Option<f32>,
+    /// E108-M9: inherited, like `text-decoration-skip-ink` (not `none`).
+    pub text_underline_position: UnderlinePosition,
+    pub text_decoration_skip_ink: bool,
     /// `text-emphasis-style` (E41-M3). INHERITED; initial `None` (no marks).
     /// Boxed so the (rare) emphasis spec doesn't grow `ComputedStyle` — the
     /// struct is cloned per node and held on the stack by the recursive layout,
@@ -2401,6 +2413,7 @@ pub const REPAINT_FIELDS: &[&str] = &[
     "transform_style_preserve3d", "filter", "mix_blend_mode", "isolation", "z_index",
     "background_blend_mode", "backdrop_filter", "image_rendering", "text_decoration_color",
     "text_decoration_style", "text_decoration_thickness", "text_underline_offset",
+    "text_underline_position", "text_decoration_skip_ink",
     "text_emphasis_color", "accent_color", "scrollbar_color", "caret_color", "pointer_events",
     "visibility", "cursor", "user_select", "column_rule_color", "clip_path",
     "clip_geometry_box",
@@ -2464,6 +2477,8 @@ impl ComputedStyle {
                 "text_decoration_style" => self.text_decoration_style.clone_from(&old.text_decoration_style),
                 "text_decoration_thickness" => self.text_decoration_thickness.clone_from(&old.text_decoration_thickness),
                 "text_underline_offset" => self.text_underline_offset.clone_from(&old.text_underline_offset),
+                "text_underline_position" => self.text_underline_position = old.text_underline_position,
+                "text_decoration_skip_ink" => self.text_decoration_skip_ink = old.text_decoration_skip_ink,
                 "text_emphasis_color" => self.text_emphasis_color.clone_from(&old.text_emphasis_color),
                 "accent_color" => self.accent_color.clone_from(&old.accent_color),
                 "scrollbar_color" => self.scrollbar_color.clone_from(&old.scrollbar_color),
@@ -2628,6 +2643,18 @@ impl ComputedStyle {
         } else {
             self.text_decoration_propagated
         };
+        // E108-M9: raised text stays above the line of the box around it.
+        // shortcut: not by a percentage, nor to the top or bottom of the line,
+        // which layout knows; from there when a page underlines such text.
+        let shift = match (self.display, &self.vertical_align) {
+            (Display::Inline, VerticalAlign::Sub) => -(boxes.font_size / 5.0).floor() - 1.0,
+            (Display::Inline, VerticalAlign::Super) => (boxes.font_size / 3.0).floor() + 1.0,
+            (Display::Inline, VerticalAlign::Length(Length::Px(px))) => *px,
+            _ => 0.0,
+        };
+        for b in &mut boxes.boxes[..boxes.len as usize] {
+            b.shift += shift;
+        }
         if !self.text_decoration_line.is_none() {
             boxes.push(self.own_decoration());
         }
@@ -2636,7 +2663,7 @@ impl ComputedStyle {
 
     /// E94-M2: this element's own decoration lines and the values they are
     /// drawn in (E41-M1/M2: color defaults to `color`, thickness `auto` to
-    /// `font_size / 16`, at least 1px).
+    /// a tenth of the font size, at least 1px).
     pub fn own_decoration(&self) -> DecorationPaint {
         DecorationPaint {
             line: self.text_decoration_line,
@@ -2644,7 +2671,12 @@ impl ComputedStyle {
             style: self.text_decoration_style,
             thickness: self
                 .text_decoration_thickness
-                .unwrap_or((self.font_size / 16.0).max(1.0)),
+                .map_or(self.font_size / 10.0, f32::round)
+                .max(1.0),
+            offset: self.text_underline_offset,
+            position: self.text_underline_position,
+            shift: 0.0,
+            font_size: self.font_size,
         }
     }
 
@@ -2846,7 +2878,9 @@ impl ComputedStyle {
             text_decoration_color: None, // E41-M1: default = element's `color`
             text_decoration_style: TextDecorationStyle::Solid, // E41-M1
             text_decoration_thickness: None, // E41-M2: auto = derived default
-            text_underline_offset: 0.0,      // E41-M2: auto = current behavior
+            text_underline_offset: None,     // E41-M2: auto
+            text_underline_position: UnderlinePosition::Auto,
+            text_decoration_skip_ink: true,
             text_emphasis: None,             // E41-M3: no marks
             text_emphasis_color: None,       // E41-M3: default = element's color
             text_emphasis_over: true,        // E41-M3: initial position over
@@ -2996,7 +3030,13 @@ impl ComputedStyle {
         if self.visibility == Visibility::Visible {
             // E95-M5: each decorating box in its own values.
             child.text_decoration_propagated = self.decoration_boxes();
+            if child.text_decoration_propagated.len > 0 {
+                child.text_decoration_propagated.font_size = self.font_size;
+            }
         }
+        child.text_underline_offset = self.text_underline_offset;
+        child.text_underline_position = self.text_underline_position;
+        child.text_decoration_skip_ink = self.text_decoration_skip_ink;
         child.text_emphasis = self.text_emphasis.clone();
         child.text_emphasis_color = self.text_emphasis_color;
         child.text_emphasis_over = self.text_emphasis_over;
