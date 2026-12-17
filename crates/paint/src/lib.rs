@@ -2375,6 +2375,7 @@ impl<'a> Page<'a> {
     ) -> Option<(Option<Pixmap>, PageInfo)> {
         // E95-M2: only the interaction state changed → restyle what it reaches.
         let vp = Viewport::new(viewport_width, self.prefs);
+        starfish_layout::set_font_units(self.fonts.clone()); // E108-M4
         match self.restyle_frame(viewport_width, at_seconds, vp) {
             Some(None) if !frames::changed(self, at_seconds) => return None,
             Some(None) => {} // E99-M2: a child frame's pixels changed
@@ -2502,6 +2503,7 @@ impl<'a> Page<'a> {
             .unwrap_or(&self.doc);
         let author = &self.author;
         let mut clock = frame_clock(); // E103-M1
+        starfish_layout::set_font_units(self.fonts.clone()); // E108-M4
         // E13-M3: thread the real render viewport so @media + vw/vh resolve against
         // it (width = viewport_width, height via the deterministic 4:3 ratio).
         // E15-M2: build the render viewport ONCE and share it with decode_images +
@@ -4495,6 +4497,33 @@ mod tests {
             }
         }
         assert!(found, "expected glyph pixels in an ordinary page");
+    }
+
+    /// E108-M4: `ch` and `ex` are those of the element's own font.
+    #[test]
+    fn ch_and_ex_are_of_the_font() {
+        let html = "<style>p{width:10ch;height:10ex}#m{font-family:monospace}#b{font-weight:bold}\
+            #c{width:calc(5ch + 5ch)}</style><p id=a><p id=m><p id=b><p id=c><div style='font-size:2ch'>x</div>";
+        let base = Url::parse("about:blank").unwrap();
+        let page = Page::load(html, &base, 800.0, &LocalLoader, Default::default());
+        let styled = page.styles(800.0, 0.0).0;
+        let size = |id: &str| {
+            let s = styled.get(svg_filter::find_by_id(page.document(), id).unwrap()).unwrap();
+            let px = |l: &starfish_style::Length| match l {
+                starfish_style::Length::Px(v) => *v,
+                _ => panic!("{l:?}"),
+            };
+            (px(&s.width), px(&s.height))
+        };
+        let (a, m, b) = (size("a"), size("m"), size("b"));
+        assert_eq!(size("c").0, a.0);
+        for (id, (w, h)) in [("a", a), ("m", m), ("b", b)] {
+            let s = styled.get(svg_filter::find_by_id(page.document(), id).unwrap()).unwrap();
+            let q = caret_font(s);
+            assert!((w - 10.0 * page.fonts.advance_width("0", &q)).abs() < 0.01, "{id}");
+            assert!((h - 10.0 * page.fonts.line_metrics(&q).x_height).abs() < 0.01, "{id}");
+        }
+        assert!(b.0 > a.0, "bold digits are wider");
     }
 
     // --- E6-M2: @font-face end-to-end (vendored-only, deterministic) ---

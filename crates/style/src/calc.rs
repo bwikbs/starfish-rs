@@ -146,8 +146,7 @@ impl Term {
 /// list (callers fall back to this after px/em/rem/v*/cq*): the absolute units
 /// (1in = 96px = 2.54cm = 25.4mm = 101.6Q = 72pt = 6pc), `ex` / `ch` / `ic`,
 /// the logical `vi` / `vb` and the small / large / dynamic viewport units.
-// shortcut: ex = ch = 0.5em and ic = 1em (`style` has no font metrics), use the
-// font's x-height / "0" advance when paint exposes them to the cascade.
+// shortcut: ic = 1em, use the advance of "水" when a font has another.
 // shortcut: vi / vb are vw / vh (horizontal writing mode) and sv* / lv* / dv*
 // equal v* (no collapsing browser UI); `lh` / `rlh` stay unsupported (they need
 // the element's line-height at every length site).
@@ -160,7 +159,8 @@ pub(crate) fn extra_unit_px(unit: &str, em: f32, vp: Viewport) -> Option<f32> {
         "q" => 96.0 / 101.6,
         "pt" => 96.0 / 72.0,
         "pc" => 16.0,
-        "ex" | "ch" => em * 0.5,
+        "ex" => em * vp.font.ex, // E108-M4
+        "ch" => em * vp.font.ch,
         "ic" => em,
         "vi" | "svw" | "lvw" | "dvw" | "svi" | "lvi" | "dvi" => w,
         "vb" | "svh" | "lvh" | "dvh" | "svb" | "lvb" | "dvb" => h,

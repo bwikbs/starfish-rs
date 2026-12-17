@@ -93,6 +93,25 @@ pub trait TextMeasurer {
     }
 }
 
+/// E108-M4: `ch` and `ex` are those of the fonts `m` measures.
+pub fn set_font_units(m: std::rc::Rc<dyn TextMeasurer>) {
+    starfish_style::set_font_units(std::rc::Rc::new(move |s| {
+        let size = if s.font_size > 0.0 { s.font_size } else { 100.0 };
+        let q = FontQuery {
+            family: &s.font_family,
+            style: s.font_style,
+            weight: s.font_weight,
+            size,
+            letter_spacing: 0.0,
+            word_spacing: 0.0,
+            features: s.font_features(),
+            kerning: s.font_kerning,
+            variations: s.font_variations(),
+        };
+        starfish_style::FontUnits { ch: m.measure("0", &q) / size, ex: m.line_metrics(&q).x_height / size }
+    }));
+}
+
 /// E108-M9: what an image says of its own size (CSS Images 3 §5.1): an SVG file
 /// may have just a width, a height or a ratio (width / height).
 #[derive(Debug, Clone, Copy, PartialEq, Default)]

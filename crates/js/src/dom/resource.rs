@@ -203,7 +203,7 @@ fn run_next(ctx: &mut Context) -> bool {
                     with(ctx, |s| {
                         s.resources.sizes.borrow_mut().insert(url, size);
                         if let Some(s) = s.shown.borrow_mut().as_mut() {
-                            s.resized(false);
+                            s.resized();
                         }
                     });
                     true

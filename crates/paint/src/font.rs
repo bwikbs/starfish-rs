@@ -254,6 +254,9 @@ struct FaceFacts {
     descender: f32,
     line_gap: f32,
     x_height: Option<f32>,
+    /// E108-M4: the top of the glyph of "x".
+    x_top: Option<f32>,
+    upright: bool,
     avg_char_width: f32,
     max_char_width: f32,
     /// Above `LARGE_FACE_BYTES`.
@@ -534,6 +537,8 @@ impl FontDb {
             descender: f.descender() as f32,
             line_gap: f.line_gap() as f32,
             x_height: f.x_height().map(|v| v as f32).filter(|v| *v > 0.0),
+            x_top: f.glyph_index('x').and_then(|g| f.glyph_bounding_box(g)).map(|b| f32::from(b.y_max)),
+            upright: !f.is_italic() && !f.is_oblique(),
             avg_char_width: {
                 let os2 = f.raw_face().table(rustybuzz::ttf_parser::Tag::from_bytes(b"OS/2"));
                 let avg = os2.and_then(|t| Some(i16::from_be_bytes([*t.get(2)?, *t.get(3)?])));
@@ -1027,7 +1032,16 @@ impl FontDb {
             ascent: (facts.ascender * scale).round(),
             descent: (-facts.descender * scale).round(), // font descent is negative
             line_gap: (facts.line_gap * scale).round().max(0.0),
-            x_height: facts.x_height.map_or(0.5 * sane_size(q.size), |v| v * scale),
+            // E108-M4: a font that does not say has its "x" measured, which hinting
+            // makes whole pixels high in browsers.
+            // shortcut: where it rounds up is that of DejaVu Sans; read the font's
+            // hints when another such font matters.
+            x_height: match (facts.x_height, facts.x_top) {
+                (Some(v), _) => v * scale,
+                (None, Some(v)) if facts.upright => (v * scale - 0.125).ceil(),
+                (None, Some(v)) => v * scale,
+                (None, None) => 0.5 * sane_size(q.size),
+            },
             avg_char_width: (facts.avg_char_width * scale).round(),
             max_char_width: (facts.max_char_width * scale).round(),
         }

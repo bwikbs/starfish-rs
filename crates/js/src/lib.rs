@@ -678,9 +678,7 @@ impl ScriptSession {
         let Some(state) = host.get::<dom::DomState>() else { return };
         if !std::rc::Rc::ptr_eq(&state.measurer.borrow(), &m) {
             state.measurer.replace(m);
-            if let Some(s) = state.shown.borrow_mut().as_mut() {
-                s.resized(true);
-            }
+            state.shown.replace(None); // E108-M4: `ch` is another length
         }
     }
 

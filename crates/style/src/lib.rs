@@ -98,6 +98,39 @@ pub struct Viewport {
     pub container_block: f32,
     /// User-preference + interaction features for `@media` (E27-M2).
     pub prefs: MediaPrefs,
+    /// E108-M4: of the font the value at hand is for.
+    pub font: FontUnits,
+}
+
+/// E108-M4: the lengths a font gives, for a size of 1.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FontUnits {
+    /// The advance of "0".
+    pub ch: f32,
+    /// The height of "x".
+    pub ex: f32,
+}
+
+impl Default for FontUnits {
+    fn default() -> Self {
+        FontUnits { ch: 0.5, ex: 0.5 }
+    }
+}
+
+type FontMeasure = Rc<dyn Fn(&ComputedStyle) -> FontUnits>;
+
+thread_local! {
+    static FONT_MEASURE: std::cell::RefCell<Option<FontMeasure>> = const { std::cell::RefCell::new(None) };
+}
+
+/// E108-M4: what `ch` and `ex` are in the styles computed from now on (per
+/// thread): `f` gives them for the font of a style.
+pub fn set_font_units(f: FontMeasure) {
+    FONT_MEASURE.set(Some(f));
+}
+
+pub(crate) fn font_units(style: &ComputedStyle) -> FontUnits {
+    FONT_MEASURE.with_borrow(|f| f.as_ref().map(|f| f(style))).unwrap_or_default()
 }
 
 /// The user-preference + interaction state `@media` queries read (E27-M2).
@@ -158,6 +191,7 @@ impl Viewport {
             container_inline: 0.0,
             container_block: 0.0,
             prefs: MediaPrefs::default(),
+            font: FontUnits::default(),
         }
     }
 

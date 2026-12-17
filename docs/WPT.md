@@ -45,8 +45,6 @@ after Epic 104). Four tests that need testdriver left the testharness list
 
 Passed after Epic 104 and not now, all for E108 (`docs/ROADMAP-epic108.md`):
 
-- `line-break-ch-unit.html` (98 subtests): scripts measure text with the fonts
-  now, and `ch` is still 0.5em (M4).
 - `overflow-abpos-transform.html`, `visibility-collapse-row-005.html`,
   `scrollWidthHeight-overflow-visible-margin-collapsing.html`: the scroll
   extent leaves out transforms, collapsed rows and inline flex boxes (M4).

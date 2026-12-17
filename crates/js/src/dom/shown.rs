@@ -34,12 +34,9 @@ impl Shown {
         }
     }
 
-    /// An image has another size, or text is measured otherwise (`fonts`).
-    pub fn resized(&mut self, fonts: bool) {
+    /// An image has another size.
+    pub fn resized(&mut self) {
         self.stale.get_or_insert_with(Default::default);
-        if fonts {
-            self.root = None;
-        }
     }
 
     /// The styles of `doc` from those of its earlier state. False: it takes a
@@ -112,6 +109,7 @@ impl DomState {
             return;
         }
         let sheets = self.sheets();
+        starfish_layout::set_font_units(self.measurer.borrow().clone()); // E108-M4
         let doc = self.doc.borrow();
         let mut shown = self.shown.borrow_mut();
         let kept = shown.as_mut().filter(|s| Rc::ptr_eq(&s.sheets, &sheets));

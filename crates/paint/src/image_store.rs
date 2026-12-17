@@ -363,7 +363,7 @@ fn parse_svg(bytes: &[u8]) -> Option<ParsedSvg> {
     // E91-M6: SVG-as-image with `width`+`height` but no `viewBox` scales to its
     // box as if it had `viewBox="0 0 width height"` (as browsers synthesise).
     // Pushed directly: `set_attribute` would lowercase the name to `viewbox`.
-    let sized = natural.width.is_some() && natural.height.is_some();
+    let sized = natural.width > Some(0.0) && natural.height > Some(0.0);
     if sized && doc.get_attribute(svg_id, "viewBox").is_none() {
         if let starfish_dom::NodeKind::Element(e) = &mut doc.node_mut(svg_id).kind {
             // E108-M9: and it is stretched to a box of another ratio.

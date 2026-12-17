@@ -403,6 +403,18 @@ fn perturbed_style() -> ComputedStyle {
     P.with(|p| p.clone())
 }
 
+/// Whether `c` may have a length in `ch` or `ex`.
+fn in_font_units(c: &Component) -> bool {
+    let within = |s: &str| {
+        s.as_bytes().windows(2).any(|w| w.eq_ignore_ascii_case(b"ch") || w.eq_ignore_ascii_case(b"ex"))
+    };
+    match c {
+        Component::Dimension { unit, .. } => unit.len() == 2 && within(unit),
+        Component::Function { raw_args: s, .. } | Component::Raw(s) => within(s),
+        _ => false,
+    }
+}
+
 /// Apply one declaration onto `style`. Returns `true` if it explicitly set the
 /// border color (so the cascade can keep currentColor otherwise). Unknown
 /// properties / unparseable values are ignored (lenient, never panics).
@@ -453,6 +465,13 @@ pub(crate) fn apply_declaration(
     // already-applied font-size (font-size is applied first; see cascade).
     let em_basis = style.font_size;
     let rem = ctx.root_font_size;
+    // E108-M4
+    // shortcut: those of a `font-size` are the parent's, not of a family set
+    // before it; tell the two apart when a page sets both like that.
+    let mut ctx = ctx;
+    if comps.iter().any(in_font_units) {
+        ctx.viewport.font = crate::font_units(style);
+    }
     let vp = ctx.viewport;
     let u = grid::Units { em: em_basis, rem, vp }; // E108-M7
 
