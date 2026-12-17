@@ -106,9 +106,8 @@ impl LayoutBox {
     /// reaches right and down from its padding box, at least that box.
     pub fn scroll_extent(&self, styled: &StyledTree) -> (f32, f32) {
         let pad = self.dimensions.padding_box();
-        let style = self.style(styled);
         let mut to = (pad.x + pad.width, pad.y + pad.height);
-        self.reach(styled, style.is_some_and(holds_absolute), &mut to);
+        self.reach(styled, self.holds(styled), &mut to);
         // A scroll container's end padding comes after what flows in it.
         if !matches!(self.overflow(styled), Overflow::Visible | Overflow::Clip) {
             let flows = |c: &&LayoutBox| c.style(styled).is_some_and(boxtree::is_normal_flow);
@@ -129,23 +128,35 @@ impl LayoutBox {
         let margin = self.dimensions.margin_box();
         let mut to = (min.0, min.1.max(margin.y + margin.height));
         // The root's own `overflow` is the window's.
-        self.reach(styled, true, &mut to);
+        self.reach(styled, (true, false), &mut to);
         to
     }
 
+    /// E108-M7: whether the box is the containing block of the absolutely
+    /// positioned ones in it, and of the fixed ones.
+    pub fn holds(&self, styled: &StyledTree) -> (bool, bool) {
+        if matches!(self.kind, BoxKind::LineBox | BoxKind::AnonymousBlock | BoxKind::TextRun) {
+            return (false, false);
+        }
+        self.own_style(styled).map_or((false, false), |s| {
+            let fixed = self.kind != BoxKind::InlineBox && s.holds_fixed();
+            (fixed || s.position != starfish_style::Position::Static, fixed)
+        })
+    }
+
     /// Grow `to` to the right and bottom of everything in the box that it
-    /// would scroll to; `absolute`: an ancestor up to it is the containing
-    /// block of absolutely positioned boxes.
+    /// would scroll to; `held`: an ancestor up to it is the containing
+    /// block of absolutely positioned boxes, of fixed ones.
     // shortcut: transforms are not looked at; map the boxes when a page
     // scrolls to what only a transform moved.
-    fn reach(&self, styled: &StyledTree, absolute: bool, to: &mut (f32, f32)) {
+    fn reach(&self, styled: &StyledTree, held: (bool, bool), to: &mut (f32, f32)) {
         for c in &self.children {
             // A line, a text or an anonymous box borrows its element's style.
             let own = !matches!(c.kind, BoxKind::LineBox | BoxKind::AnonymousBlock | BoxKind::TextRun);
             let style = c.style(styled).filter(|_| own);
             match style.map(|s| s.position) {
-                Some(starfish_style::Position::Fixed) => continue,
-                Some(starfish_style::Position::Absolute) if !absolute => continue,
+                Some(starfish_style::Position::Fixed) if !held.1 => continue,
+                Some(starfish_style::Position::Absolute) if !held.0 => continue,
                 _ => {}
             }
             let b = c.dimensions.border_box();
@@ -154,7 +165,8 @@ impl LayoutBox {
                 *to = (to.0.max(b.x + b.width), to.1.max(b.y + b.height));
             }
             if !own || c.overflow(styled) == Overflow::Visible {
-                c.reach(styled, absolute || style.is_some_and(holds_absolute), to);
+                let holds = c.holds(styled);
+                c.reach(styled, (held.0 || holds.0, held.1 || holds.1), to);
             }
         }
     }
@@ -166,11 +178,6 @@ impl LayoutBox {
             child.walk(f);
         }
     }
-}
-
-/// The box is the containing block of the absolutely positioned ones in it.
-fn holds_absolute(s: &ComputedStyle) -> bool {
-    s.position != starfish_style::Position::Static || !s.transform.is_empty()
 }
 
 /// First element child of the document root (typically `<html>`).
@@ -283,7 +290,7 @@ fn lay_out(
         height: vp.height,
     };
     let _ = layout_absolutes(
-        &mut root, icb, icb, styled, doc, measurer, images, &cache, &anchors,
+        &mut root, icb, icb, None, styled, doc, measurer, images, &cache, &anchors,
     );
     fn drop_sources(b: &mut LayoutBox) {
         b.source = None;

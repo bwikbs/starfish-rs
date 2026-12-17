@@ -2488,6 +2488,14 @@ impl ComputedStyle {
 }
 
 impl ComputedStyle {
+    /// E108-M7: the box of this style, unless an inline one, is the containing
+    /// block of the `position: fixed` boxes in it, and of the absolute ones.
+    pub fn holds_fixed(&self) -> bool {
+        let moved = !self.transform.is_empty() || self.individual_transform.is_some() || self.offset.is_some();
+        let filtered = !self.filter.is_empty() || !self.backdrop_filter.is_empty();
+        moved || filtered || self.contain_layout || self.contain_paint
+    }
+
     /// E103-M1: the damage of going from `old` to this style.
     // E103-M2: by property. A copy of this style with the paint-only fields
     // taken from `old` equals `old` when nothing else differs (`Repaint`);
@@ -2496,6 +2504,10 @@ impl ComputedStyle {
     pub fn damage(&self, old: &ComputedStyle) -> RestyleDamage {
         if self == old {
             return RestyleDamage::None;
+        }
+        // E108-M7: out-of-flow boxes in it get another containing block.
+        if self.holds_fixed() != old.holds_fixed() {
+            return RestyleDamage::Rebuild;
         }
         let mut s = self.clone();
         s.take(old, REPAINT_FIELDS);

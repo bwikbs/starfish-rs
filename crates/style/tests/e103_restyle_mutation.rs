@@ -211,8 +211,8 @@ const DAMAGE: &[(&str, RestyleDamage)] = {
         ("text-shadow: 1px 1px red", Repaint),
         ("outline: 1px solid red", Repaint),
         ("opacity: 0.5", Repaint),
-        ("transform: scale(2)", Repaint),
-        ("filter: blur(1px)", Repaint),
+        ("transform: scale(2)", Rebuild),
+        ("filter: blur(1px)", Rebuild),
         ("mix-blend-mode: multiply", Repaint),
         ("z-index: 2", Repaint),
         ("visibility: hidden", Repaint),
@@ -280,6 +280,9 @@ fn damage_by_property() {
         assert_eq!(changed.damage(&plain), expected, "adding `{decl}`");
         assert_eq!(plain.damage(&changed), expected, "removing `{decl}`");
     }
+    // E108-M7: without a transform, the box holds no fixed boxes.
+    let turned = |v: &str| style(&format!("transform: {v}"));
+    assert_eq!(turned("scale(2)").damage(&turned("scale(1)")), RestyleDamage::Repaint);
     // A background colour that stays opaque is paint only.
     assert_eq!(
         style("background-color: red").damage(&style("background-color: blue")),

@@ -6,7 +6,7 @@ use std::collections::HashMap;
 
 use starfish_dom::Document;
 use starfish_layout::{BoxKind, LayoutBox};
-use starfish_style::{ComputedStyle, Display, Position, StyledTree};
+use starfish_style::{Display, Position, StyledTree};
 
 use crate::{display, Space};
 
@@ -47,24 +47,13 @@ impl<T: Copy> ByPosition<T> {
 
     /// In `b`, which adds to its own to make it `inner`.
     fn inside(self, b: &LayoutBox, styled: &StyledTree, inner: T) -> ByPosition<T> {
-        let style = b.own_style(styled).filter(|_| !matches!(b.kind(), BoxKind::LineBox | BoxKind::TextRun));
-        let (absolute, fixed) = style.map_or((false, false), |s| (holds_absolute(s), holds_fixed(s)));
+        let (absolute, fixed) = b.holds(styled);
         ByPosition {
             flow: inner,
             absolute: if absolute { inner } else { self.absolute },
             fixed: if fixed { inner } else { self.fixed },
         }
     }
-}
-
-/// A containing block of its `position: fixed` descendants.
-fn holds_fixed(s: &ComputedStyle) -> bool {
-    let moved = !s.transform.is_empty() || s.individual_transform.is_some() || s.offset.is_some();
-    moved || !s.filter.is_empty() || !s.backdrop_filter.is_empty()
-}
-
-fn holds_absolute(s: &ComputedStyle) -> bool {
-    s.position != Position::Static || holds_fixed(s)
 }
 
 enum Class {

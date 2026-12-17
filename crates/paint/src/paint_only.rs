@@ -381,14 +381,33 @@ mod e103_tests {
         let d = pair.id("d");
         let rect = |pair: &Pair| pair.shown.1.hit.iter().find(|h| h.1 == d).unwrap().0;
         let before = rect(&pair);
+        // E108-M7: the first one lays out again: the box now holds fixed ones.
         let reused = pair.style("d", "height: 40px; background: teal; transform: translateX(20px)");
-        assert!(reused.layout && !reused.lists, "{reused:?}");
-        assert_eq!(rect(&pair).x, before.x + 20.0);
-        // E108-M4: a translation is drawn in place: its own rows are rastered.
-        // E108-M7: the first one also moves the box behind the text in the list.
+        assert!(!reused.layout, "{reused:?}");
         let reused = pair.style("d", "height: 40px; background: teal; transform: translateX(25px)");
+        assert!(reused.layout && !reused.lists, "{reused:?}");
+        assert_eq!(rect(&pair).x, before.x + 25.0);
+        // E108-M4: a translation is drawn in place: its own rows are rastered.
         let rows = reused.rows.expect("rows");
         assert!(rows.len() < 50, "{rows:?}");
+    }
+
+    // E108-M7: `Pair` compares each frame with a full render.
+    #[test]
+    fn a_first_transform_moves_the_fixed_box_in_it() {
+        let mut pair = Pair::new(
+            "<div id='d' style='margin:30px'><p id='f' style='position:fixed;left:0;top:0'>f</p></div>",
+        );
+        let f = pair.id("f");
+        let x = |pair: &Pair| pair.shown.1.hit.iter().find(|h| h.1 == f).unwrap().0.x;
+        assert_eq!(x(&pair), 0.0);
+        let reused = pair.style("d", "margin:30px; transform: scale(1)");
+        assert!(!reused.layout, "{reused:?}");
+        assert!(x(&pair) >= 30.0);
+        pair.style("d", "margin:40px; transform: scale(1)");
+        assert!(x(&pair) >= 40.0);
+        pair.style("d", "margin:40px");
+        assert_eq!(x(&pair), 0.0);
     }
 
     #[test]

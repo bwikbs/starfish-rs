@@ -385,7 +385,7 @@ fn offsets(ctx: &mut Context, id: NodeId) -> JsResult<(f32, f32)> {
     Ok((rect.x - from.x, rect.y - from.y))
 }
 
-/// CSSOM View: the nearest ancestor that is positioned, the `<body>` or — for a
+/// CSSOM View: the nearest ancestor that is positioned or transformed, the `<body>` or — for a
 /// static element — a table or table cell; none for `<body>`, the root, a
 /// `position: fixed` element or one without a box.
 fn offset_parent(ctx: &mut Context, id: NodeId) -> JsResult<Option<NodeId>> {
@@ -400,7 +400,9 @@ fn offset_parent(ctx: &mut Context, id: NodeId) -> JsResult<Option<NodeId>> {
         let mut up = doc.parent(id);
         while let Some(n) = up {
             let table = matches!(doc.tag_name(n), Some("td" | "th" | "table"));
+            let transformed = || box_for(root, n).is_some_and(|b| b.holds(styled).0);
             if position(n) != Position::Static
+                || transformed()
                 || doc.tag_name(n) == Some("body")
                 || table && position(id) == Position::Static
             {

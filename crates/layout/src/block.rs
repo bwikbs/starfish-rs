@@ -1217,63 +1217,63 @@ pub(crate) fn is_positionable_kind(b: &LayoutBox) -> bool {
 }
 
 /// Phase 2 (§4.2): re-walk the tree positioning abs/fixed boxes against the
-/// nearest positioned ancestor's padding box (`abs_cb`) or the viewport
-/// (`viewport`, used for `fixed`).
+/// nearest positioned ancestor's padding box (`abs_cb`) or, for `fixed`, the
+/// nearest transformed one's (`fixed_cb`) or the viewport.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn layout_absolutes(
     b: &mut LayoutBox,
     abs_cb: Rect,
     viewport: Rect,
+    fixed_cb: Option<Rect>,
     styled: &StyledTree,
     doc: &Document,
     m: &dyn TextMeasurer,
     images: &dyn ImageSource,
     cache: &LayoutCache,
     anchors: &HashMap<String, Rect>,
-) -> (bool, bool) {
+) -> [bool; 3] {
     // E103-M4: returns whether an abs box in this subtree is placed against
-    // `abs_cb`, and whether a box in it names or reads an anchor. A box with
-    // neither is `settled`: in a subtree taken from the frame before, every
+    // `abs_cb`, a fixed one against `fixed_cb` (E108-M7), and whether a box in
+    // it names or reads an anchor. A box with none of these is `settled`: in a subtree taken from the frame before, every
     // abs / fixed box is where this pass would put it.
     if b.settled {
-        return (false, false);
+        return [false; 3];
     }
     let style = style_of(styled, b);
     // Only genuine element boxes carry positioning; line/anonymous/text boxes
     // borrow the container's style ref and must be ignored here.
     let positionable = is_positionable_kind(b);
     let is_abs = positionable && style.position == Position::Absolute;
-    let (mut reads_cb, mut reads_anchors) = (false, false);
+    let is_fixed = positionable && style.position == Position::Fixed;
+    let mut reads = [false; 3];
 
     match style.position {
         Position::Absolute if positionable => {
             layout_abs_box(b, abs_cb, &style, styled, doc, m, images, cache, anchors)
         }
         Position::Fixed if positionable => {
-            layout_abs_box(b, viewport, &style, styled, doc, m, images, cache, anchors)
+            layout_abs_box(b, fixed_cb.unwrap_or(viewport), &style, styled, doc, m, images, cache, anchors)
         }
         _ => {}
     }
 
     // The CB this box provides to its abs descendants: its own padding box iff
-    // it is positioned, else inherit the incoming one.
-    let child_abs_cb = if positionable && style.position != Position::Static {
-        b.dimensions.padding_box()
-    } else {
-        abs_cb
-    };
+    // it is positioned or transformed, else inherit the incoming one.
+    let (holds_abs, holds_fixed) = b.holds(styled);
+    let pad = b.dimensions.padding_box();
+    let child_abs_cb = if holds_abs { pad } else { abs_cb };
+    let child_fixed_cb = if holds_fixed { Some(pad) } else { fixed_cb };
     for c in &mut b.children {
-        let (cb, anchor) =
-            layout_absolutes(c, child_abs_cb, viewport, styled, doc, m, images, cache, anchors);
-        reads_cb |= cb;
-        reads_anchors |= anchor;
+        let inner = layout_absolutes(
+            c, child_abs_cb, viewport, child_fixed_cb, styled, doc, m, images, cache, anchors,
+        );
+        (0..3).for_each(|i| reads[i] |= inner[i]);
     }
-    // A positioned box is the containing block of the abs boxes inside it.
-    let positioned = positionable && style.position != Position::Static;
-    let reads_cb = is_abs || (reads_cb && !positioned);
-    reads_anchors |= positionable && style.anchor.is_some();
-    b.settled = !reads_cb && !reads_anchors;
-    (reads_cb, reads_anchors)
+    reads[0] = is_abs || (reads[0] && !holds_abs);
+    reads[1] = (is_fixed && fixed_cb.is_some()) || (reads[1] && !holds_fixed);
+    reads[2] |= positionable && style.anchor.is_some();
+    b.settled = reads == [false; 3];
+    reads
 }
 
 /// Size + position one absolutely/fixed box against containing-block rect `cb`.
@@ -1834,6 +1834,30 @@ mod e90_tests {
         assert!(p.content.height > 0.0 && p.content.height < 30.0, "{p:?}");
         assert_eq!(c, p.padding_box());
         assert_eq!(dims(&doc, &root, "n").margin_box().y, p.margin_box().height);
+    }
+
+    // E108-M7
+    #[test]
+    fn a_transformed_box_holds_absolute_and_fixed_boxes() {
+        for (style, holds) in [
+            ("", false),
+            ("transform: scale(1)", true),
+            ("translate: 1px", true),
+            ("filter: blur(1px)", true),
+            ("contain: paint", true),
+            ("opacity: .5", false),
+        ] {
+            let css = format!(
+                "body{{margin:0}} #h{{margin:30px;{style}}} #a,#f{{left:5px;top:5px}} \
+                 #a{{position:absolute}} #f{{position:fixed}}"
+            );
+            let (doc, root) = run("<div id=h><p><b id=a></b><b id=f></b></p></div>", &css);
+            let at = if holds { 35.0 } else { 5.0 };
+            for id in ["a", "f"] {
+                let c = dims(&doc, &root, id).content;
+                assert_eq!((c.x, c.y), (at, at), "{id}: {style}");
+            }
+        }
     }
 
     #[test]
