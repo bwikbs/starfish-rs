@@ -17,7 +17,7 @@ use starfish_style::{
 };
 
 use crate::display::{
-    align, bg_tile_size, tile_starts, GradKind, GradUnits, MaskBox, MaskGeometryBox, MaskImage,
+    align, bg_tile_size, tile_starts, GradKind, GradSpread, GradUnits, MaskBox, MaskGeometryBox, MaskImage,
     MaskMode, MaskSpec, PaintCmd, Radii, SvgFillRule, SvgGeom, SvgGradient, SvgLineCap,
     SvgLineJoin, SvgPaint, SvgStrokeStyle, TextClipGlyph,
 };
@@ -1733,39 +1733,32 @@ fn svg_fill_paint(paint: Option<&SvgPaint>, bbox: &Rect) -> Option<Paint<'static
     }
 }
 
-/// Build the tiny-skia gradient shader for an `SvgGradient`, mapping
-/// objectBoundingBox coords through the shape's bbox (E9-M3 §4.4). The shader
-/// transform is identity; the caller's effective transform composes on top.
+/// Build the tiny-skia gradient shader for an `SvgGradient` (E9-M3 §4.4). The
+/// gradient's own transform applies in its units; objectBoundingBox ones are
+/// then mapped onto the shape's bbox (E108-M4), and the caller's effective
+/// transform composes on top.
 fn svg_gradient_shader(g: &SvgGradient, bbox: &Rect) -> Option<Shader<'static>> {
     let stops = resolve_stops(&g.stops, 1.0); // E49-M2: SVG stops are Frac-only; extent unused
-    let map = |ux: f32, uy: f32| -> (f32, f32) {
-        match g.units {
-            GradUnits::ObjectBoundingBox => (bbox.x + ux * bbox.width, bbox.y + uy * bbox.height),
-            GradUnits::UserSpaceOnUse => (ux, uy),
+    let [a, b, c, d, e, f] = g.transform;
+    let own = Transform::from_row(a, b, c, d, e, f);
+    let t = match g.units {
+        GradUnits::ObjectBoundingBox => {
+            own.post_concat(Transform::from_row(bbox.width, 0.0, 0.0, bbox.height, bbox.x, bbox.y))
         }
+        GradUnits::UserSpaceOnUse => own,
+    };
+    let spread = match g.spread {
+        GradSpread::Pad => SpreadMode::Pad,
+        GradSpread::Reflect => SpreadMode::Reflect,
+        GradSpread::Repeat => SpreadMode::Repeat,
     };
     match g.kind {
         GradKind::Linear { x1, y1, x2, y2 } => {
-            let (sx, sy) = map(x1, y1);
-            let (ex, ey) = map(x2, y2);
-            SkGradient::new(
-                Point::from_xy(sx, sy),
-                Point::from_xy(ex, ey),
-                stops,
-                SpreadMode::Pad,
-                Transform::identity(),
-            )
+            SkGradient::new(Point::from_xy(x1, y1), Point::from_xy(x2, y2), stops, spread, t)
         }
         GradKind::Radial { cx, cy, r } => {
-            let (ccx, ccy) = map(cx, cy);
-            // objBox radius: scale by the averaged bbox extent (a true objBox
-            // radial is elliptical — M3 approximates, §6).
-            let rr = match g.units {
-                GradUnits::ObjectBoundingBox => r * (bbox.width + bbox.height) / 2.0,
-                GradUnits::UserSpaceOnUse => r,
-            };
-            let c = Point::from_xy(ccx, ccy);
-            SkRadial::new(c, c, rr, stops, SpreadMode::Pad, Transform::identity())
+            let c = Point::from_xy(cx, cy);
+            SkRadial::new(c, c, r, stops, spread, t)
         }
     }
 }

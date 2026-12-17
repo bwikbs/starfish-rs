@@ -461,6 +461,25 @@ mod tests {
         assert_eq!(doc.get_attribute(svg, "viewbox"), None);
     }
 
+    /// E108-M4: SVG names get their capitals back; HTML inside and after.
+    #[test]
+    fn svg_names_and_integration_points() {
+        let doc = parse(
+            "<svg viewbox='0 0 1 1'><lineargradient GRADIENTUNITS=x></lineargradient><rect/>\
+             <foreignobject><DIV TabIndex=1>a<br></div></foreignobject><circle/><p>b",
+        );
+        let svg = svg_of(&doc);
+        assert_eq!(doc.get_attribute(svg, "viewBox"), Some("0 0 1 1"));
+        assert_eq!(
+            doc.serialize(svg),
+            "(element svg viewBox=\"0 0 1 1\"\n  (element linearGradient gradientUnits=\"x\")\n  \
+             (element rect)\n  (element foreignObject\n    (element div tabindex=\"1\"\n      \"a\"\n      \
+             (element br)))\n  (element circle))"
+        );
+        let p = doc.next_sibling(svg).unwrap();
+        assert_eq!(doc.serialize(p), "(element p\n  \"b\")");
+    }
+
     #[test]
     fn svg_exits_and_html_resumes() {
         // </svg> exits SVG mode; the following <p> is a normal HTML sibling.

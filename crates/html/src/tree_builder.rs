@@ -162,14 +162,14 @@ impl TreeBuilder {
         }
     }
 
-    /// Whether an `<svg>` element is currently on the open-elements stack, i.e.
-    /// we are inside SVG foreign content. Replaces the old `svg_depth` counter
-    /// so SVG mode clears automatically when the `<svg>` is popped by ANY
-    /// mechanism — explicit `</svg>`, `</div>` truncation, etc. (E9-M1 §1.3).
+    /// Whether we are inside SVG foreign content: an `<svg>` is on the
+    /// open-elements stack (so SVG mode clears when it is popped by ANY
+    /// mechanism — explicit `</svg>`, `</div>` truncation, etc., E9-M1 §1.3) and
+    /// E108-M4: no element whose content is HTML again is open in it.
     fn in_svg(&self) -> bool {
-        self.open
-            .iter()
-            .any(|&n| self.doc.tag_name(n) == Some("svg"))
+        let names = self.open.iter().rev().filter_map(|&n| self.doc.tag_name(n));
+        let mut ends = names.filter(|n| matches!(*n, "svg" | "foreignObject" | "desc" | "title"));
+        ends.next() == Some("svg")
     }
 
     fn current(&self) -> NodeId {
@@ -484,18 +484,24 @@ impl TreeBuilder {
             Token::Doctype { .. } => {} // stray doctype in body: ignore
             Token::StartTag {
                 name,
-                name_raw,
-                attrs,
-                attrs_raw,
+                mut attrs,
                 self_closing,
             } => {
                 // SVG foreign content: in SVG mode (or entering it via <svg>),
-                // store the element case-preserved, honor self-closing, and skip
+                // E108-M4: give the names SVG's case, honor self-closing, and skip
                 // HTML auto-close/void logic (E9-M1 §1.3). The `<svg>` element
                 // itself isn't on `open` yet, so gate on `name == "svg"` too.
+                if LEAVES_SVG.contains(&name.as_str()) {
+                    while self.in_svg() {
+                        self.open.pop();
+                    }
+                }
                 let svg = name == "svg" || self.in_svg();
                 if svg {
-                    let el = self.insert_element_ns(&name_raw, attrs_raw);
+                    for a in &mut attrs {
+                        a.name = svg_name(&a.name, SVG_ATTRS).to_string();
+                    }
+                    let el = self.insert_element_ns(svg_name(&name, SVG_TAGS), attrs);
                     if !self_closing {
                         self.open.push(el);
                     }
@@ -509,14 +515,9 @@ impl TreeBuilder {
                     }
                 }
             }
-            Token::EndTag { name, name_raw } => {
-                if self.in_svg() {
-                    if name == "svg" {
-                        self.close_element("svg");
-                    } else {
-                        // Case-sensitive match against the case-preserved stack.
-                        self.close_element(&name_raw);
-                    }
+            Token::EndTag { name } => {
+                if self.in_svg() || name == "foreignobject" {
+                    self.close_element(svg_name(&name, SVG_TAGS));
                     return;
                 }
                 if name == "body" || name == "html" {
@@ -737,6 +738,47 @@ impl TreeBuilder {
         // not found: stray end tag, ignore
     }
 }
+
+/// E108-M4: `name` (lowercase, as every name in HTML source) with the capitals
+/// the element or attribute has in SVG (HTML §13.2.6.5).
+fn svg_name<'a>(name: &'a str, table: &[&'static str]) -> &'a str {
+    table.iter().find(|n| n.eq_ignore_ascii_case(name)).copied().unwrap_or(name)
+}
+
+#[rustfmt::skip]
+const SVG_TAGS: &[&str] = &[
+    "altGlyph", "altGlyphDef", "altGlyphItem", "animateColor", "animateMotion",
+    "animateTransform", "clipPath", "feBlend", "feColorMatrix", "feComponentTransfer",
+    "feComposite", "feConvolveMatrix", "feDiffuseLighting", "feDisplacementMap",
+    "feDistantLight", "feDropShadow", "feFlood", "feFuncA", "feFuncB", "feFuncG", "feFuncR",
+    "feGaussianBlur", "feImage", "feMerge", "feMergeNode", "feMorphology", "feOffset",
+    "fePointLight", "feSpecularLighting", "feSpotLight", "feTile", "feTurbulence",
+    "foreignObject", "glyphRef", "linearGradient", "radialGradient", "textPath",
+];
+
+#[rustfmt::skip]
+const SVG_ATTRS: &[&str] = &[
+    "attributeName", "attributeType", "baseFrequency", "baseProfile", "calcMode",
+    "clipPathUnits", "diffuseConstant", "edgeMode", "filterUnits", "glyphRef",
+    "gradientTransform", "gradientUnits", "kernelMatrix", "kernelUnitLength", "keyPoints",
+    "keySplines", "keyTimes", "lengthAdjust", "limitingConeAngle", "markerHeight",
+    "markerUnits", "markerWidth", "maskContentUnits", "maskUnits", "numOctaves", "pathLength",
+    "patternContentUnits", "patternTransform", "patternUnits", "pointsAtX", "pointsAtY",
+    "pointsAtZ", "preserveAlpha", "preserveAspectRatio", "primitiveUnits", "refX", "refY",
+    "repeatCount", "repeatDur", "requiredExtensions", "requiredFeatures", "specularConstant",
+    "specularExponent", "spreadMethod", "startOffset", "stdDeviation", "stitchTiles",
+    "surfaceScale", "systemLanguage", "tableValues", "targetX", "targetY", "textLength",
+    "viewBox", "viewTarget", "xChannelSelector", "yChannelSelector", "zoomAndPan",
+];
+
+/// E108-M4: HTML start tags that end SVG content (HTML §13.2.6.5).
+#[rustfmt::skip]
+const LEAVES_SVG: &[&str] = &[
+    "b", "big", "blockquote", "body", "br", "center", "code", "dd", "div", "dl", "dt", "em",
+    "embed", "h1", "h2", "h3", "h4", "h5", "h6", "head", "hr", "i", "img", "li", "listing",
+    "menu", "meta", "nobr", "ol", "p", "pre", "ruby", "s", "small", "span", "strong", "strike",
+    "sub", "sup", "table", "tt", "u", "ul", "var",
+];
 
 /// Parse an HTML document string into a DOM `Document`. Infallible/lenient.
 pub fn parse(html: &str) -> Document {

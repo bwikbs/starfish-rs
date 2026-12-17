@@ -5672,6 +5672,24 @@ mod tests {
         assert!(rb > 200 && rr < 60, "right is blue: {:?}", rgb(&pm, 190, 50));
     }
 
+    /// E108-M4: `gradientTransform`, `href` to another gradient, `spreadMethod`
+    /// and the lowercase names a script or template may write.
+    #[test]
+    fn svg_gradient_transform_reference_and_spread() {
+        let html = "<body style='margin:0'><svg width='200' height='100'><defs>\
+             <lineargradient id='s'><stop offset='.5' stop-color='#f00'/>\
+             <stop offset='.5' stop-color='#00f'/></lineargradient>\
+             <lineargradient id='down' xlink:href='#s' gradienttransform='rotate(90)'></lineargradient>\
+             <lineargradient id='twice' href='#s' x2='.5' spreadmethod='repeat'></lineargradient></defs>\
+             <rect width='100' height='100' fill='url(#down)'/>\
+             <rect x='100' width='100' height='100' fill='url(#twice)'/></svg>";
+        let pm = render_html_cwd(html, 400.0);
+        let (red, blue) = ((255, 0, 0), (0, 0, 255));
+        assert_eq!([rgb(&pm, 10, 20), rgb(&pm, 90, 20), rgb(&pm, 10, 80)], [red, red, blue]);
+        let stripes = [110, 140, 160, 190].map(|x| rgb(&pm, x, 50));
+        assert_eq!(stripes, [red, blue, red, blue]);
+    }
+
     // --- E75-M2: page info for the window shell ---
 
     fn page_info(html: &str) -> (Pixmap, PageInfo) {

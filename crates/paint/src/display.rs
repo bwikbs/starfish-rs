@@ -355,6 +355,18 @@ pub struct SvgGradient {
     /// Reuses `{color, pos}` (resolve_stops-compatible, E9-M3 §4.2).
     pub stops: Vec<starfish_style::GradientStop>,
     pub units: GradUnits,
+    /// E108-M4: `gradientTransform`.
+    pub transform: [f32; 6],
+    /// E108-M4: `spreadMethod`.
+    pub spread: GradSpread,
+}
+
+/// E108-M4: `spreadMethod`: what is painted past the last stop.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GradSpread {
+    Pad,
+    Reflect,
+    Repeat,
 }
 
 /// The gradient geometry: linear endpoints or a radial center+radius (§4.1).
@@ -6195,7 +6207,7 @@ fn collect_gradients_rec(doc: &Document, id: NodeId, reg: &mut GradientRegistry)
             match tag {
                 "linearGradient" | "radialGradient" => {
                     if let Some(gid) = doc.get_attribute(child, "id") {
-                        if let Some(g) = parse_gradient(doc, child, tag) {
+                        if let Some(g) = parse_gradient(doc, child) {
                             reg.insert(gid.to_string(), g);
                         }
                     }
@@ -6209,51 +6221,59 @@ fn collect_gradients_rec(doc: &Document, id: NodeId, reg: &mut GradientRegistry)
 
 /// Parse one `<linearGradient>`/`<radialGradient>` element into an `SvgGradient`
 /// (§4.2). `None` if it has no usable stops.
-fn parse_gradient(doc: &Document, id: NodeId, tag: &str) -> Option<SvgGradient> {
-    let units = match doc.get_attribute(id, "gradientUnits").map(str::trim) {
-        Some("userSpaceOnUse") => GradUnits::UserSpaceOnUse,
-        _ => GradUnits::ObjectBoundingBox,
-    };
-    let obj = units == GradUnits::ObjectBoundingBox;
-    let stops = parse_stops(doc, id);
-    if stops.is_empty() {
-        return None;
+fn parse_gradient(doc: &Document, id: NodeId) -> Option<SvgGradient> {
+    // E108-M4: the gradients it refers to (`href="#other"`) give the stops and
+    // attributes it does not have itself; a loop of references is cut.
+    let mut chain = vec![id];
+    while let Some(next) = chain.last().and_then(|&n| {
+        let href = doc.get_attribute(n, "href").or_else(|| doc.get_attribute(n, "xlink:href"))?;
+        let target = svg_find_by_id(doc, href.trim().strip_prefix("#")?)?;
+        let gradient = matches!(doc.tag_name(target), Some("linearGradient" | "radialGradient"));
+        (gradient && !chain.contains(&target)).then_some(target)
+    }) {
+        chain.push(next);
     }
-    let kind = if tag == "linearGradient" {
+    let attr = |name: &str| chain.iter().find_map(|&n| doc.get_attribute(n, name)).map(str::trim);
+    let stops = chain.iter().map(|&n| parse_stops(doc, n)).find(|s| !s.is_empty())?;
+    let coord = |name: &str, default: f32| grad_coord(attr(name), default);
+    let kind = if doc.tag_name(id) == Some("linearGradient") {
         GradKind::Linear {
-            x1: grad_coord(doc, id, "x1", 0.0, obj),
-            y1: grad_coord(doc, id, "y1", 0.0, obj),
-            x2: grad_coord(doc, id, "x2", 1.0, obj),
-            y2: grad_coord(doc, id, "y2", 0.0, obj),
+            x1: coord("x1", 0.0),
+            y1: coord("y1", 0.0),
+            x2: coord("x2", 1.0),
+            y2: coord("y2", 0.0),
         }
     } else {
         GradKind::Radial {
-            cx: grad_coord(doc, id, "cx", 0.5, obj),
-            cy: grad_coord(doc, id, "cy", 0.5, obj),
-            r: grad_coord(doc, id, "r", 0.5, obj),
+            cx: coord("cx", 0.5),
+            cy: coord("cy", 0.5),
+            r: coord("r", 0.5),
         }
     };
-    Some(SvgGradient { kind, stops, units })
+    Some(SvgGradient {
+        kind,
+        stops,
+        units: match attr("gradientUnits") {
+            Some("userSpaceOnUse") => GradUnits::UserSpaceOnUse,
+            _ => GradUnits::ObjectBoundingBox,
+        },
+        transform: parse_transform_attr(attr("gradientTransform").unwrap_or_default()),
+        spread: match attr("spreadMethod") {
+            Some("reflect") => GradSpread::Reflect,
+            Some("repeat") => GradSpread::Repeat,
+            _ => GradSpread::Pad,
+        },
+    })
 }
 
 /// A gradient geometry coordinate: `%` → fraction; under objectBoundingBox a
 /// plain number is already a 0..1 fraction (§4.2).
-fn grad_coord(doc: &Document, id: NodeId, name: &str, default: f32, _obj: bool) -> f32 {
-    match doc.get_attribute(id, name) {
-        None => default,
-        Some(s) => {
-            let s = s.trim();
-            if let Some(p) = s.strip_suffix('%') {
-                p.trim()
-                    .parse::<f32>()
-                    .ok()
-                    .map(|v| v / 100.0)
-                    .unwrap_or(default)
-            } else {
-                parse_len(s).unwrap_or(default)
-            }
-        }
-    }
+fn grad_coord(value: Option<&str>, default: f32) -> f32 {
+    let parsed = value.and_then(|s| match s.strip_suffix('%') {
+        Some(p) => p.trim().parse::<f32>().ok().map(|v| v / 100.0),
+        None => parse_len(s),
+    });
+    parsed.unwrap_or(default)
 }
 
 /// Parse the `<stop>` children of a gradient → `{color, pos}` in document order.
