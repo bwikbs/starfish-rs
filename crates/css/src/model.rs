@@ -390,21 +390,21 @@ pub struct Rule {
 /// means just the same.
 // shortcut: the old `-webkit-box-*` flexbox is not among them.
 pub const PREFIXED: &[&str] = &[
-    "align-content", "align-items", "align-self", "animation", "animation-delay", "animation-
-    direction", "animation-duration", "animation-fill-mode", "animation-iteration-count",
-    "animation-name", "animation-play-state", "animation-timing-function", "appearance",
-    "backdrop-filter", "backface-visibility", "background-clip", "background-origin",
-    "background-size", "border-bottom-left-radius", "border-bottom-right-radius", "border-
-    radius", "border-top-left-radius", "border-top-right-radius", "box-shadow", "box-sizing",
-    "clip-path", "column-count", "column-gap", "column-rule", "column-rule-color", "column-rule-
-    style", "column-rule-width", "column-span", "column-width", "columns", "filter", "flex",
-    "flex-basis", "flex-direction", "flex-flow", "flex-grow", "flex-shrink", "flex-wrap",
-    "hyphens", "justify-content", "mask", "mask-clip", "mask-image", "mask-mode", "mask-origin",
-    "mask-position", "mask-repeat", "mask-size", "order", "perspective", "perspective-origin",
-    "shape-outside", "text-emphasis", "text-emphasis-color", "text-emphasis-position", "text-
-    emphasis-style", "transform", "transform-origin", "transform-style", "transition",
-    "transition-delay", "transition-duration", "transition-property", "transition-timing-
-    function", "user-select",
+    "align-content", "align-items", "align-self", "animation", "animation-delay",
+    "animation-direction", "animation-duration", "animation-fill-mode",
+    "animation-iteration-count", "animation-name", "animation-play-state",
+    "animation-timing-function", "appearance", "backdrop-filter", "backface-visibility",
+    "background-clip", "background-origin", "background-size", "border-bottom-left-radius",
+    "border-bottom-right-radius", "border-radius", "border-top-left-radius",
+    "border-top-right-radius", "box-shadow", "box-sizing", "clip-path", "column-count",
+    "column-gap", "column-rule", "column-rule-color", "column-rule-style", "column-rule-width",
+    "column-span", "column-width", "columns", "filter", "flex", "flex-basis", "flex-direction",
+    "flex-flow", "flex-grow", "flex-shrink", "flex-wrap", "hyphens", "justify-content", "mask",
+    "mask-clip", "mask-composite", "mask-image", "mask-mode", "mask-origin", "mask-position",
+    "mask-repeat", "mask-size", "order", "perspective", "perspective-origin", "shape-outside",
+    "text-emphasis", "text-emphasis-color", "text-emphasis-position", "text-emphasis-style",
+    "transform", "transform-origin", "transform-style", "transition", "transition-delay",
+    "transition-duration", "transition-property", "transition-timing-function", "user-select",
 ];
 
 /// The name of the property written as `name`: a custom one as it is, else in lower

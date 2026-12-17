@@ -621,13 +621,14 @@ fn own_replaced_box(b: &LayoutBox, s: &ComputedStyle) -> bool {
 /// stays circular, as before: a `%` over 50 is clamped in the painter); the
 /// `a / b` vertical radii come from `border_radius_v`.
 pub(crate) fn used_radius(s: &ComputedStyle, bb: Rect) -> Radii {
-    let (r, p) = (s.border_radius, s.border_radius_pct);
-    let (vr, vp) = s
-        .border_radius_v
-        .as_deref()
-        .map_or((r, p), |v| (v[0], v[1]));
-    let radii = Radii { x: resolve_radius(r, p, bb.width), y: resolve_radius(vr, vp, bb.height) };
-    radii.fit(bb.width, bb.height)
+    let v = s.border_radius_v.as_deref();
+    corners(s.border_radius, s.border_radius_pct, v, (bb.width, bb.height))
+}
+
+/// The radii (`v`: the vertical ones) in a box of this size.
+pub(crate) fn corners(px: [f32; 4], pct: [f32; 4], v: Option<&[[f32; 4]; 2]>, (w, h): (f32, f32)) -> Radii {
+    let (vpx, vpct) = v.map_or((px, pct), |v| (v[0], v[1]));
+    Radii { x: resolve_radius(px, pct, w), y: resolve_radius(vpx, vpct, h) }.fit(w, h)
 }
 
 /// E96-M5: px radii plus `%` radii of the side length `len`.
@@ -1299,6 +1300,7 @@ fn clip_path_of(b: &LayoutBox, styled: &StyledTree) -> Option<(ClipShape, Rect)>
             right: LengthPct::Px(0.0),
             bottom: LengthPct::Px(0.0),
             left: LengthPct::Px(0.0),
+            round: None,
         },
     };
     Some((shape, rect))
@@ -1531,6 +1533,7 @@ fn shape_perimeter(shape: &ClipShape, bb: &Rect) -> Vec<(f32, f32)> {
             right,
             bottom,
             left,
+            ..
         } => {
             let t = top.resolve(h);
             let r = right.resolve(w);
@@ -1552,22 +1555,6 @@ fn shape_perimeter(shape: &ClipShape, bb: &Rect) -> Vec<(f32, f32)> {
         }
         // E70-M1: path() — flatten the SVG path data (already path-local).
         ClipShape::Path(data) => flatten_path(data),
-        // E70-M3: rect()/xywh() — rectangle perimeter (path-local coords).
-        ClipShape::Rect(rc) => {
-            let t = rc.top.map(|v| v.resolve(h)).unwrap_or(0.0);
-            let l = rc.left.map(|v| v.resolve(w)).unwrap_or(0.0);
-            let b = rc.bottom.map(|v| v.resolve(h)).unwrap_or(h);
-            let r = rc.right.map(|v| v.resolve(w)).unwrap_or(w);
-            let (x1, y1) = (r.max(l), b.max(t));
-            vec![(l, t), (x1, t), (x1, y1), (l, y1), (l, t)]
-        }
-        ClipShape::Xywh { x, y, w: rw, h: rh } => {
-            let x0 = x.resolve(w);
-            let y0 = y.resolve(h);
-            let x1 = x0 + rw.resolve(w).max(0.0);
-            let y1 = y0 + rh.resolve(h).max(0.0);
-            vec![(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]
-        }
     }
 }
 

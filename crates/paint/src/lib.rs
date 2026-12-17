@@ -501,12 +501,12 @@ fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut
     }
 }
 
-/// The `background-image: url(...)` sources of a style's layers (E16-M2). `None`
+/// The `url(...)` images of a style's backgrounds (E16-M2) and masks. `None`
 /// style → empty.
 fn bg_url_srcs(style: Option<&ComputedStyle>) -> impl Iterator<Item = String> + '_ {
     style
         .into_iter()
-        .flat_map(|s| s.background_layers.iter())
+        .flat_map(|s| s.background_layers.iter().chain(s.mask.iter().map(|m| &m.layer)))
         .flat_map(|l| bg_image_url_srcs(&l.image))
 }
 

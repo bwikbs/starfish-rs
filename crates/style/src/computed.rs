@@ -498,12 +498,14 @@ pub enum ClipGeometryBox {
 /// box at paint time; percentages are relative to the border-box size.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ClipShape {
-    /// `inset(top right bottom left)` (margins inward from each edge).
+    /// `inset(top right bottom left [round …])` (margins inward from each edge),
+    /// and what `rect()` and `xywh()` stand for (CSS Shapes 1 §3.1).
     Inset {
         top: LengthPct,
         right: LengthPct,
         bottom: LengthPct,
         left: LengthPct,
+        round: Option<Box<Corners>>,
     },
     /// `circle(r at cx cy)`; `r` default closest-side.
     Circle {
@@ -524,29 +526,15 @@ pub enum ClipShape {
     /// the paint crate parses it (the style crate must not depend on `PathOp`).
     /// Coordinates are path-local: (0,0) maps to the box's border-box top-left.
     Path(String),
-    /// `rect(<top> <right> <bottom> <left>)` (E70-M3). Each edge is a DISTANCE
-    /// FROM THE REFERENCE BOX TOP-LEFT (top/bottom from the top edge; left/right
-    /// from the left edge), not an inset. `None` = `auto` (top/left → 0;
-    /// right/bottom → box width/height). Boxed to keep `ClipShape` small.
-    Rect(Box<RectClip>),
-    /// `xywh(<x> <y> <w> <h>)` (E70-M3): a rectangle at offset (x, y) from the
-    /// reference top-left, of size (w × h).
-    Xywh {
-        x: LengthPct,
-        y: LengthPct,
-        w: LengthPct,
-        h: LengthPct,
-    },
 }
 
-/// Payload for [`ClipShape::Rect`] (`rect()`). Edges are distances from the
-/// reference box top-left; `None` means `auto`.
+/// E108-M9: `round …` of a basic shape, as `border-radius` (px, percent, and
+/// both again for the vertical radii if those differ).
 #[derive(Debug, Clone, PartialEq)]
-pub struct RectClip {
-    pub top: Option<LengthPct>,
-    pub right: Option<LengthPct>,
-    pub bottom: Option<LengthPct>,
-    pub left: Option<LengthPct>,
+pub struct Corners {
+    pub px: [f32; 4],
+    pub pct: [f32; 4],
+    pub v: Option<Box<[[f32; 4]; 2]>>,
 }
 
 /// A `circle`/`ellipse` radius (E32-M1).

@@ -114,6 +114,7 @@ impl Damage {
         // each pair of shared allocations once if such frames matter.
         self.lists = self.lists && self.count <= 64 && same_but(old, new, &[LISTS_IGNORE]);
         self.images |= old.background_layers != new.background_layers
+            || old.mask != new.mask
             || old.list_style_image != new.list_style_image
             || old.border_image != new.border_image;
     }

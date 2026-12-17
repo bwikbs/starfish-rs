@@ -2600,13 +2600,19 @@ fn clip_shape_path(shape: &ClipShape, rect: &Rect) -> Option<tiny_skia::Path> {
             right,
             bottom,
             left,
+            round,
         } => {
             let t = top.resolve(h);
             let r = right.resolve(w);
             let b = bottom.resolve(h);
             let l = left.resolve(w);
-            let ir = SkRect::from_xywh(x + l, y + t, (w - l - r).max(0.0), (h - t - b).max(0.0))?;
-            Some(PathBuilder::from_rect(ir))
+            let (iw, ih) = ((w - l - r).max(0.0), (h - t - b).max(0.0));
+            if let Some(c) = round.as_ref().filter(|_| iw > 0.0 && ih > 0.0) {
+                // The percentages are of the whole box.
+                let radii = crate::display::corners(c.px, c.pct, c.v.as_deref(), (w, h));
+                return rounded_rect_path(&Rect { x: x + l, y: y + t, width: iw, height: ih }, &radii);
+            }
+            Some(PathBuilder::from_rect(SkRect::from_xywh(x + l, y + t, iw, ih)?))
         }
         ClipShape::Circle { r, cx, cy } => {
             let (clx, cly) = (cx.resolve(w), cy.resolve(h));
@@ -2656,26 +2662,6 @@ fn clip_shape_path(shape: &ClipShape, rect: &Rect) -> Option<tiny_skia::Path> {
                 }
             }
             pb.finish()
-        }
-        ClipShape::Rect(rc) => {
-            // E70-M3: edges are distances from the reference top-left; `auto`
-            // (None) uses the box extent default (top/left → 0; right/bottom →
-            // full extent).
-            let t = rc.top.map(|v| v.resolve(h)).unwrap_or(0.0);
-            let l = rc.left.map(|v| v.resolve(w)).unwrap_or(0.0);
-            let b = rc.bottom.map(|v| v.resolve(h)).unwrap_or(h);
-            let r = rc.right.map(|v| v.resolve(w)).unwrap_or(w);
-            // Empty clip if degenerate.
-            let ir = SkRect::from_xywh(x + l, y + t, (r - l).max(0.0), (b - t).max(0.0))?;
-            Some(PathBuilder::from_rect(ir))
-        }
-        ClipShape::Xywh { x: rx, y: ry, w: rw, h: rh } => {
-            let x0 = x + rx.resolve(w);
-            let y0 = y + ry.resolve(h);
-            let rwid = rw.resolve(w).max(0.0);
-            let rhei = rh.resolve(h).max(0.0);
-            let ir = SkRect::from_xywh(x0, y0, rwid, rhei)?;
-            Some(PathBuilder::from_rect(ir))
         }
     }
 }
@@ -6023,59 +6009,16 @@ mod tests {
         assert!((b.bottom() - 130.0).abs() < 0.5, "bottom {}", b.bottom());
     }
 
-    // E70-M3: xywh() builds a rectangle at (x,y) of size (w,h), offset by the
-    // reference rect origin.
     #[test]
-    fn clip_shape_path_xywh_builds_rect() {
+    fn clip_shape_path_inset() {
         let rect = Rect { x: 0.0, y: 0.0, width: 100.0, height: 100.0 };
-        let shape = ClipShape::Xywh {
-            x: LengthPct::Px(10.0),
-            y: LengthPct::Px(10.0),
-            w: LengthPct::Px(80.0),
-            h: LengthPct::Px(40.0),
-        };
-        let b = clip_shape_path(&shape, &rect).expect("xywh yields Some").bounds();
-        assert!((b.left() - 10.0).abs() < 0.5, "left {}", b.left());
-        assert!((b.top() - 10.0).abs() < 0.5, "top {}", b.top());
-        assert!((b.right() - 90.0).abs() < 0.5, "right {}", b.right());
-        assert!((b.bottom() - 50.0).abs() < 0.5, "bottom {}", b.bottom());
-    }
-
-    // E70-M3: rect() edges are distances from the reference top-left.
-    #[test]
-    fn clip_shape_path_rect_builds_rect() {
-        use starfish_style::RectClip;
-        let rect = Rect { x: 0.0, y: 0.0, width: 100.0, height: 100.0 };
-        let shape = ClipShape::Rect(Box::new(RectClip {
-            top: Some(LengthPct::Px(10.0)),
-            right: Some(LengthPct::Px(90.0)),
-            bottom: Some(LengthPct::Px(90.0)),
-            left: Some(LengthPct::Px(10.0)),
-        }));
-        let b = clip_shape_path(&shape, &rect).expect("rect yields Some").bounds();
-        assert!((b.left() - 10.0).abs() < 0.5, "left {}", b.left());
-        assert!((b.top() - 10.0).abs() < 0.5, "top {}", b.top());
-        assert!((b.right() - 90.0).abs() < 0.5, "right {}", b.right());
-        assert!((b.bottom() - 90.0).abs() < 0.5, "bottom {}", b.bottom());
-    }
-
-    // E70-M3: rect() `auto` edges default to the box extent (top/left → 0;
-    // right/bottom → full extent).
-    #[test]
-    fn clip_shape_path_rect_auto_uses_box_extent() {
-        use starfish_style::RectClip;
-        let rect = Rect { x: 0.0, y: 0.0, width: 100.0, height: 100.0 };
-        let shape = ClipShape::Rect(Box::new(RectClip {
-            top: None,
-            right: Some(LengthPct::Px(90.0)),
-            bottom: None,
-            left: Some(LengthPct::Px(10.0)),
-        }));
-        let b = clip_shape_path(&shape, &rect).expect("rect yields Some").bounds();
-        assert!((b.left() - 10.0).abs() < 0.5, "left {}", b.left());
-        assert!((b.top() - 0.0).abs() < 0.5, "top {}", b.top());
-        assert!((b.right() - 90.0).abs() < 0.5, "right {}", b.right());
-        assert!((b.bottom() - 100.0).abs() < 0.5, "bottom {}", b.bottom());
+        for round in [None, Some(Box::new(starfish_style::Corners { px: [8.0; 4], pct: [0.0; 4], v: None }))] {
+            let far = |px| LengthPct::Calc { px, percent: 100.0 };
+            let (top, left) = (LengthPct::Px(10.0), LengthPct::Px(10.0));
+            let shape = ClipShape::Inset { top, right: far(-90.0), bottom: far(-50.0), left, round };
+            let b = clip_shape_path(&shape, &rect).unwrap().bounds();
+            assert_eq!((b.left(), b.top(), b.right(), b.bottom()), (10.0, 10.0, 90.0, 50.0));
+        }
     }
 
     // Regression: circle() still resolves against the border box.

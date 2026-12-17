@@ -46,6 +46,13 @@ pub fn parse_component_values(s: &str) -> Vec<Component> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn prefixed_names() {
+        // E108-M9: a line break in one of them went unseen.
+        assert!(PREFIXED.iter().all(|n| n.bytes().all(|b| b == b'-' || b.is_ascii_lowercase())));
+        assert_eq!(property_name("-webkit-border-radius"), "border-radius");
+    }
+
     // --- helpers ---
 
     /// Format a selector back to a canonical-ish string for readable asserts.

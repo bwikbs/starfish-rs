@@ -209,7 +209,7 @@ fn shape_extent_at(f: &PlacedFloat, y: f32, height: f32) -> Option<(f32, f32)> {
     let extent = match &f.shape {
         Some(ClipShape::Circle { r, cx, cy }) => circle_extent_at(&f.rect, *r, *cx, *cy, gy, gh),
         Some(ClipShape::Ellipse { rx, ry, cx, cy }) => ellipse_extent_at(&f.rect, *rx, *ry, *cx, *cy, gy, gh),
-        Some(ClipShape::Inset { top, right, bottom, left }) => {
+        Some(ClipShape::Inset { top, right, bottom, left, .. }) => {
             inset_extent_at(&f.rect, *top, *right, *bottom, *left, gy, gh)
         }
         Some(ClipShape::Polygon(verts)) => polygon_extent_at(verts, &f.rect, gy, gh),
@@ -435,6 +435,7 @@ mod tests {
             right: LengthPct::Px(20.0),
             bottom: LengthPct::Px(20.0),
             left: LengthPct::Px(20.0),
+            round: None,
         };
         fc.add(FloatSide::Left, rect(0.0, 0.0, 100.0, 100.0), Some(shape), 0.0);
         // Band within [20,80]: right edge = 0 + 100 - 20 = 80; cb_left=0.
@@ -488,6 +489,7 @@ mod tests {
             right: LengthPct::Px(20.0),
             bottom: LengthPct::Px(20.0),
             left: LengthPct::Px(20.0),
+            round: None,
         };
         let mut fc0 = FloatContext::default();
         fc0.add(FloatSide::Left, rect(0.0, 0.0, 100.0, 100.0), Some(inset()), 0.0);

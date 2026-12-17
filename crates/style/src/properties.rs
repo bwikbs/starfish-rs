@@ -13,9 +13,8 @@ use crate::computed::{
     BgRepeat, BgSize, BgSizeAxis, BlendMode, BorderCollapse, BorderImage, BorderImageRepeat,
     BorderImageSlice, BorderImageSource, BorderImageWidth,
     BorderStyle, BoxShadow, BoxSizing, VerticalAlign,
-    CaptionSide,
+    CaptionSide, Corners,
     Clear, ClipGeometryBox, ClipRadius, ClipShape, ComputedStyle, ContainerType, Content,
-    RectClip,
     ContentVisibility, Direction, Display, Easing, EmphasisMark, EmphasisShape,
     FilterFn, FlexDirection, FlexWrap, Float, FontKerning, FontStyle, FontVariantCaps,
     FontVariantLigatures, FontVariantNumeric, Hyphens, ImageRendering, IndividualTransform, Isolation, JumpTerm, JustifyContent, Length,
@@ -653,7 +652,7 @@ pub(crate) fn apply_declaration(
         // E69-M1: CSS Motion Path. `offset-path` + `offset-distance` compose
         // into one boxed `OffsetPath` (lazily created via `offset_mut`).
         "offset-path" => {
-            if let Some(v) = parse_offset_path_value(comps) {
+            if let Some(v) = parse_offset_path_value(comps, u) {
                 match v {
                     OffsetPathValue::None if style.offset.is_none() => {}
                     _ => offset_mut(style).path = v,
@@ -1008,7 +1007,7 @@ pub(crate) fn apply_declaration(
                 .cloned()
                 .collect();
             style.clip_geometry_box = gbox;
-            style.clip_path = parse_clip_path(&rest);
+            style.clip_path = parse_clip_path(&rest, u);
         }
 
         // shape-outside (E65-M1) — reuses the basic-shape parser.
@@ -1019,7 +1018,7 @@ pub(crate) fn apply_declaration(
                     return false;
                 }
             }
-            if let Some(shape) = parse_clip_path(comps) {
+            if let Some(shape) = parse_clip_path(comps, u) {
                 style.shape_outside = Some(Box::new(shape));
             }
         }
@@ -5816,29 +5815,6 @@ fn flex_flow_of(comps: &[Component]) -> Option<(FlexDirection, FlexWrap)> {
 
 // --- E32-M1: clip-path basic shapes ---
 
-/// Parse a `<length>`/`<percentage>` token to [`LengthPct`].
-fn clip_lp(s: &str) -> Option<LengthPct> {
-    let s = s.trim();
-    if let Some(p) = s.strip_suffix('%') {
-        p.trim().parse().ok().map(LengthPct::Percent)
-    } else if let Some(px) = s.strip_suffix("px") {
-        px.trim().parse().ok().map(LengthPct::Px)
-    } else if s == "0" {
-        Some(LengthPct::Px(0.0))
-    } else {
-        None
-    }
-}
-
-/// Parse a `circle`/`ellipse` radius token.
-fn clip_radius(s: &str) -> Option<ClipRadius> {
-    match s.trim() {
-        "closest-side" => Some(ClipRadius::ClosestSide),
-        "farthest-side" => Some(ClipRadius::FarthestSide),
-        other => clip_lp(other).map(ClipRadius::Length),
-    }
-}
-
 /// Map a `<geometry-box>` keyword to [`ClipGeometryBox`] (E70-M2).
 fn clip_geometry_box(k: &str) -> Option<ClipGeometryBox> {
     match () {
@@ -5850,58 +5826,97 @@ fn clip_geometry_box(k: &str) -> Option<ClipGeometryBox> {
     }
 }
 
-fn parse_clip_path(comps: &[Component]) -> Option<ClipShape> {
+/// A basic shape (CSS Shapes 1 §3).
+// shortcut: the fill rule of `polygon()` and `path()` is ignored; keep it when
+// a page cuts a hole with `evenodd`.
+fn parse_clip_path(comps: &[Component], u: grid::Units) -> Option<ClipShape> {
     let [Component::Function { name, raw_args }] = comps else {
         return None;
     };
-    match name.as_str() {
-        "inset" => {
-            let v: Vec<LengthPct> = raw_args.split_whitespace().map_while(clip_lp).collect();
-            // 1-4 values, CSS edge shorthand (T R B L).
-            let (t, r, b, l) = match v.as_slice() {
-                [a] => (*a, *a, *a, *a),
-                [a, b] => (*a, *b, *a, *b),
-                [a, b, c] => (*a, *b, *c, *b),
-                [a, b, c, d] => (*a, *b, *c, *d),
+    let args = starfish_css::parse_component_values(raw_args);
+    let len = |c: &Component| comp_length_pct(c, u.em, u.rem, u.vp);
+    let all = |g: &[Component]| g.iter().map(len).collect::<Option<Vec<_>>>();
+    let split = |word: &str| {
+        let at = args.iter().position(|c| matches!(c, Component::Keyword(k) if k.eq_ignore_ascii_case(word)));
+        at.map_or((&args[..], None), |i| (&args[..i], Some(&args[i + 1..])))
+    };
+    let radius = |c: &Component| match c {
+        Component::Keyword(k) if k.eq_ignore_ascii_case("closest-side") => Some(ClipRadius::ClosestSide),
+        Component::Keyword(k) if k.eq_ignore_ascii_case("farthest-side") => Some(ClipRadius::FarthestSide),
+        c => len(c).map(ClipRadius::Length),
+    };
+    let center = |at: Option<&[Component]>| match at {
+        Some(at) => parse_position(at, u.em, u.rem, u.vp),
+        None => Some((LengthPct::Percent(50.0), LengthPct::Percent(50.0))),
+    };
+    let zero = LengthPct::Px(0.0);
+    let inset = |[top, right, bottom, left]: [LengthPct; 4]| {
+        let round = match split("round").1 {
+            Some(r) => {
+                let (px, pct, v) = border_radius_shorthand(r, u.em, u.rem, u.vp)?;
+                Some(Box::new(Corners { px, pct, v }))
+            }
+            None => None,
+        };
+        Some(ClipShape::Inset { top, right, bottom, left, round })
+    };
+    // From the other side: what is left of 100% without these.
+    let from_end = |used: &[LengthPct]| {
+        let (px, pct) = used.iter().map(|l| l.parts()).fold((0.0, 0.0), |a, b| (a.0 + b.0, a.1 + b.1));
+        LengthPct::Calc { px: -px, percent: 100.0 - pct }
+    };
+    match name.to_ascii_lowercase().as_str() {
+        "inset" => inset(match all(split("round").0)?[..] {
+            [a] => [a; 4],
+            [a, b] => [a, b, a, b],
+            [a, b, c] => [a, b, c, b],
+            [a, b, c, d] => [a, b, c, d],
+            _ => return None,
+        }),
+        "rect" => {
+            let [t, r, b, l] = split("round").0 else { return None };
+            let auto = |c: &Component| matches!(c, Component::Keyword(k) if k.eq_ignore_ascii_case("auto"));
+            let near = |c| if auto(c) { Some(zero) } else { len(c) };
+            let far = |c| if auto(c) { Some(zero) } else { len(c).map(|v| from_end(&[v])) };
+            inset([near(t)?, far(r)?, far(b)?, near(l)?])
+        }
+        "xywh" => match all(split("round").0)?[..] {
+            [x, y, w, h] => inset([y, from_end(&[x, w]), from_end(&[y, h]), x]),
+            _ => None,
+        },
+        "circle" => {
+            let (shape, at) = split("at");
+            let (cx, cy) = center(at)?;
+            let r = match shape {
+                [] => ClipRadius::ClosestSide,
+                [r] => radius(r)?,
                 _ => return None,
             };
-            Some(ClipShape::Inset {
-                top: t,
-                right: r,
-                bottom: b,
-                left: l,
-            })
-        }
-        "circle" => {
-            let (shape, pos) = split_at_kw(raw_args);
-            let r = if shape.trim().is_empty() {
-                ClipRadius::ClosestSide
-            } else {
-                clip_radius(shape.trim())?
-            };
-            let (cx, cy) = parse_position_pair(pos);
             Some(ClipShape::Circle { r, cx, cy })
         }
         "ellipse" => {
-            let (shape, pos) = split_at_kw(raw_args);
-            let mut it = shape.split_whitespace();
-            let rx = clip_radius(it.next()?)?;
-            let ry = clip_radius(it.next()?)?;
-            let (cx, cy) = parse_position_pair(pos);
+            let (shape, at) = split("at");
+            let (cx, cy) = center(at)?;
+            let (rx, ry) = match shape {
+                [] => (ClipRadius::ClosestSide, ClipRadius::ClosestSide),
+                [x, y] => (radius(x)?, radius(y)?),
+                _ => return None,
+            };
             Some(ClipShape::Ellipse { rx, ry, cx, cy })
         }
         "polygon" => {
-            let mut pts = Vec::new();
-            for seg in raw_args.split(',') {
-                let mut it = seg.split_whitespace();
-                let x = clip_lp(it.next()?)?;
-                let y = clip_lp(it.next()?)?;
-                pts.push((x, y));
+            let mut groups = split_layers(&args);
+            if let Some([Component::Keyword(k)]) = groups.first() {
+                if matches!(k.to_ascii_lowercase().as_str(), "nonzero" | "evenodd") {
+                    groups.remove(0);
+                }
             }
-            if pts.len() < 3 {
-                return None;
-            }
-            Some(ClipShape::Polygon(pts))
+            let point = |g: &&[Component]| match g {
+                [x, y] => Some((len(x)?, len(y)?)),
+                _ => None,
+            };
+            let points: Vec<_> = groups.iter().map(point).collect::<Option<_>>()?;
+            (!points.is_empty()).then_some(ClipShape::Polygon(points))
         }
         "path" => {
             // `path([<fill-rule>,] <string>)` — strip an optional leading
@@ -5927,68 +5942,7 @@ fn parse_clip_path(comps: &[Component]) -> Option<ClipShape> {
             }
             Some(ClipShape::Path(data.to_string()))
         }
-        "rect" => {
-            // `rect(<top> <right> <bottom> <left> [round <r>...])` (E70-M3).
-            // Edges are distances from the reference top-left; `auto` → None.
-            // A trailing `round …` clause is parsed but discarded (MVP).
-            let body = raw_args.split(" round ").next().unwrap_or(raw_args);
-            let toks: Vec<&str> = body.split_whitespace().collect();
-            if toks.len() != 4 {
-                return None;
-            }
-            let edge = |s: &str| -> Option<Option<LengthPct>> {
-                if s.eq_ignore_ascii_case("auto") {
-                    Some(None)
-                } else {
-                    clip_lp(s).map(Some)
-                }
-            };
-            Some(ClipShape::Rect(Box::new(RectClip {
-                top: edge(toks[0])?,
-                right: edge(toks[1])?,
-                bottom: edge(toks[2])?,
-                left: edge(toks[3])?,
-            })))
-        }
-        "xywh" => {
-            // `xywh(<x> <y> <w> <h> [round <r>...])` (E70-M3); trailing `round`
-            // discarded (MVP).
-            let body = raw_args.split(" round ").next().unwrap_or(raw_args);
-            let toks: Vec<&str> = body.split_whitespace().collect();
-            if toks.len() != 4 {
-                return None;
-            }
-            Some(ClipShape::Xywh {
-                x: clip_lp(toks[0])?,
-                y: clip_lp(toks[1])?,
-                w: clip_lp(toks[2])?,
-                h: clip_lp(toks[3])?,
-            })
-        }
         _ => None,
-    }
-}
-
-/// Split a shape arg on the ` at ` keyword into (shape-part, position-part).
-fn split_at_kw(raw: &str) -> (&str, Option<&str>) {
-    if let Some(i) = raw.find(" at ") {
-        (&raw[..i], Some(&raw[i + 4..]))
-    } else {
-        (raw, None)
-    }
-}
-
-/// Parse the optional `at <x> <y>` position; default center (50% 50%).
-fn parse_position_pair(pos: Option<&str>) -> (LengthPct, LengthPct) {
-    let center = LengthPct::Percent(50.0);
-    match pos {
-        Some(p) => {
-            let mut it = p.split_whitespace();
-            let cx = it.next().and_then(clip_lp).unwrap_or(center);
-            let cy = it.next().and_then(clip_lp).unwrap_or(center);
-            (cx, cy)
-        }
-        None => (center, center),
     }
 }
 
@@ -7250,7 +7204,7 @@ fn set_inset(
 /// E69-M1/M3: parse an `<offset-path>` value: `none` | `path(...)` |
 /// `ray(<angle>)` | `circle()/ellipse()/inset()/polygon()`. Returns `None` if
 /// nothing matched (so a malformed value leaves the current value untouched).
-fn parse_offset_path_value(comps: &[Component]) -> Option<OffsetPathValue> {
+fn parse_offset_path_value(comps: &[Component], u: grid::Units) -> Option<OffsetPathValue> {
     match comps {
         [Component::Keyword(k)] if k.eq_ignore_ascii_case("none") => Some(OffsetPathValue::None),
         [Component::Function { name, raw_args }] if name.eq_ignore_ascii_case("path") => {
@@ -7263,7 +7217,7 @@ fn parse_offset_path_value(comps: &[Component]) -> Option<OffsetPathValue> {
             Some(OffsetPathValue::Ray { angle })
         }
         // basic shapes reuse the clip-path parser.
-        _ => parse_clip_path(comps).map(OffsetPathValue::Shape),
+        _ => parse_clip_path(comps, u).map(OffsetPathValue::Shape),
     }
 }
 
@@ -7277,6 +7231,7 @@ fn apply_offset_shorthand(
     vp: Viewport,
 ) {
     use std::f32::consts::PI;
+    let u = grid::Units { em, rem, vp };
     let mut sides = comps.split(|c| matches!(c, Component::Raw(s) if s == "/"));
     let before = sides.next().unwrap_or(&[]);
     let after = sides.next();
@@ -7294,7 +7249,7 @@ fn apply_offset_shorthand(
         let c = &before[i];
         match c {
             Component::Function { .. } => {
-                if let Some(p) = parse_offset_path_value(std::slice::from_ref(c)) {
+                if let Some(p) = parse_offset_path_value(std::slice::from_ref(c), u) {
                     path = p;
                 }
                 i += 1;
