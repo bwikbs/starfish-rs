@@ -199,6 +199,7 @@ impl Browser {
                 self.committed(tab, url.as_str());
                 self.target_changed(tab);
             }
+            Event::Written => self.loaded(tab),
             Event::UrlChanged(url) => {
                 let params = json!({
                     "frameId": id, "url": url.as_str(), "navigationType": "other",

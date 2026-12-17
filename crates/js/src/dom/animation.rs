@@ -635,7 +635,7 @@ fn css_anims(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValu
             if !matches!(&*cache, Some((v, _)) if *v == version) {
                 *cache = Some((
                     version,
-                    starfish_style::style_tree(&doc, &state.author_sheets),
+                    starfish_style::style_tree_vp(&doc, &state.author_sheets, state.viewport.get()),
                 ));
             }
             let (_, tree) = cache.as_ref().expect("filled above");

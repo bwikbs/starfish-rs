@@ -31,7 +31,7 @@ pub(crate) fn install(
     base: &Url,
     loader: &dyn ResourceLoader,
     sheets: Rc<Vec<starfish_css::Stylesheet>>,
-    viewport_width: f32,
+    viewport: starfish_style::Viewport,
 ) {
     // window === globalThis: register `window` as the realm's global object so
     // `window.foo` and a bare `foo` reference the same global.
@@ -41,12 +41,6 @@ pub(crate) fn install(
     // `parent`). E99-M3: `parent`, `top` and `frames` come from
     // `frames::install` below (a frame's are its embedder's).
     let _ = ctx.register_global_property(js_string!("self"), global.clone(), Attribute::all());
-    // E96-M2: the window scroll position jQuery's `.offset()` adds.
-    // shortcut: always 0 (scripts see the unscrolled page), wire the shell's
-    // scroll offset in when a page reads it after scrolling.
-    for name in ["pageXOffset", "pageYOffset", "scrollX", "scrollY"] {
-        let _ = ctx.register_global_property(JsString::from(name), 0, Attribute::all());
-    }
 
     // navigator.userAgent (read-only); E86-M3: language / languages / cookieEnabled.
     let languages = JsArray::from_iter([js_string!("en-US").into(), js_string!("en").into()], ctx);
@@ -79,7 +73,7 @@ pub(crate) fn install(
     // document: the real DOM binding (E4-M2) — a `Node` host object over the
     // arena root, plus a read-only `URL` own-property (the base href, which the
     // class can't carry). `install` registers the `Node` class + the cache.
-    match crate::dom::install(ctx, shared, base, loader, sheets, viewport_width) {
+    match crate::dom::install(ctx, shared, base, loader, sheets, viewport) {
         Ok(document) => {
             let _ = document.set(js_string!("URL"), JsString::from(base.as_str()), false, ctx);
             let _ =
@@ -166,17 +160,13 @@ pub(crate) fn install(
     );
     let history = crate::dom::navigation::build_history(ctx);
     let _ = ctx.register_global_property(js_string!("history"), history, Attribute::all());
-    let _ = ctx.register_global_callable(
-        js_string!("matchMedia"),
-        1,
-        NativeFunction::from_fn_ptr(crate::dom::media::match_media),
-    );
 
     // E43-M3: structuredClone + queueMicrotask (AbortController/AbortSignal are
     // registered as classes in dom::install above).
     crate::dom::util::install_globals(ctx);
     crate::dom::message::install(ctx); // E99-M4
     crate::dom::clipboard::install(ctx); // E101-M3
+    crate::dom::view::install(ctx); // E105-M3b
 
     // E52-M2: NodeFilter (SHOW_*/FILTER_* constants). NodeIterator/TreeWalker are
     // registered as classes in dom::install above; minted by document factories.

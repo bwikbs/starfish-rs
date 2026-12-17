@@ -41,6 +41,8 @@ pub(crate) struct ScriptState {
     pending: RefCell<VecDeque<(NodeId, Option<Url>)>>,
     /// `document.currentScript`.
     current: Cell<Option<NodeId>>,
+    /// E105-M3b: `document.readyState` (`None`: "loading").
+    ready: Cell<Option<&'static str>>,
     /// Inline-script nesting depth.
     depth: Cell<u32>,
     /// Throws and load failures of dynamic scripts, drained by `lib.rs`.
@@ -54,7 +56,7 @@ fn with<R>(ctx: &Context, f: impl FnOnce(&ScriptState) -> R) -> Option<R> {
         .map(|s| f(&s.scripts))
 }
 
-fn record(ctx: &Context, msg: String) {
+pub(crate) fn record(ctx: &Context, msg: String) {
     with(ctx, |s| s.errors.borrow_mut().push(msg));
 }
 
@@ -109,6 +111,31 @@ pub(crate) fn inserted(ctx: &mut Context, parent: NodeId, added: &[NodeId]) {
     for id in found {
         prepare(ctx, id);
     }
+}
+
+/// E105-M3b: scripts `document.write()` made start as inserted ones do.
+pub(crate) fn start(ctx: &mut Context, scripts: Vec<NodeId>) {
+    for &id in &scripts {
+        with(ctx, |s| s.fresh.borrow_mut().insert(id.index()));
+    }
+    for id in scripts {
+        prepare(ctx, id);
+    }
+}
+
+/// The script element running now.
+pub(crate) fn running(ctx: &Context) -> Option<NodeId> {
+    with(ctx, |s| s.current.get()).flatten()
+}
+
+pub(crate) fn ready(ctx: &Context) -> &'static str {
+    with(ctx, |s| s.ready.get()).flatten().unwrap_or("loading")
+}
+
+/// Returns the state before.
+pub(crate) fn set_ready(ctx: &Context, state: &'static str) -> &'static str {
+    let old = with(ctx, |s| s.ready.replace(Some(state))).flatten();
+    old.unwrap_or("loading")
 }
 
 fn connected(doc: &Document, mut id: NodeId) -> bool {

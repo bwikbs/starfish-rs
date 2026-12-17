@@ -20,7 +20,11 @@
     'Text', 'CDATASection', 'ProcessingInstruction', 'Comment', 'Element', 'Node', 'NodeList',
     'NamedNodeMap', 'DOMTokenList', 'DOMStringMap', 'CSSStyleDeclaration', 'DOMImplementation',
     'RadioNodeList', 'MathMLElement', 'MutationObserver', 'ResizeObserver',
-    'IntersectionObserver', 'NodeIterator', 'TreeWalker', 'Range', 'DOMParser',
+    'DOMRectList', 'ResizeObserverEntry', 'ResizeObserverSize', 'IntersectionObserver', 'IntersectionObserverEntry',
+    'innerWidth', 'innerHeight', 'outerWidth', 'outerHeight', 'devicePixelRatio', 'screenX', 'screenY',
+    'screenLeft', 'screenTop', 'screen', 'Screen', 'visualViewport', 'VisualViewport', 'scroll', 'scrollTo',
+    'scrollBy', 'MediaQueryList', 'MediaQueryListEvent', // E105-M3b: `view.js`
+    'NodeIterator', 'TreeWalker', 'Range', 'DOMParser',
     'XMLSerializer', 'CSS', 'Image', 'Option', 'Audio', 'UIEvent', 'MouseEvent',
     'KeyboardEvent', 'FocusEvent', 'InputEvent', 'CompositionEvent', 'WheelEvent',
     'PointerEvent', 'DragEvent', 'HashChangeEvent', 'PopStateEvent', 'PageTransitionEvent',

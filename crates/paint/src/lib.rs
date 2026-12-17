@@ -1418,8 +1418,7 @@ impl<'a> Page<'a> {
         // shortcut: a `<base>` inserted by a script is ignored; re-derive the
         // base after scripts if a page relies on it.
         let base = &document_base(&doc, about_base.unwrap_or(url));
-        let mut vp = Viewport::from_width(viewport_width);
-        vp.prefs = prefs;
+        let vp = Viewport::new(viewport_width, prefs);
         loader.prefetch(&subresource_urls(&doc, base, vp));
 
         // E17-M3: snapshot the pre-script DOM so CSS transitions have a `from` style
@@ -1446,13 +1445,13 @@ impl<'a> Page<'a> {
             Some(rc) => {
                 let taken = std::mem::take(&mut doc);
                 let (s, js) =
-                    starfish_js::ScriptSession::start_realtime(taken, url, rc, pre_sheets, viewport_width);
+                    starfish_js::ScriptSession::start_realtime(taken, url, rc, pre_sheets, vp);
                 doc = s.document().clone();
                 (Some(s), js)
             }
             None => {
                 let js =
-                    starfish_js::run_scripts(&mut doc, url, loader, pre_sheets, viewport_width);
+                    starfish_js::run_scripts(&mut doc, url, loader, pre_sheets, vp);
                 (None, js)
             }
         };
@@ -1927,13 +1926,27 @@ impl<'a> Page<'a> {
     }
 
     /// E105-M3: change what `@media` is told; the next `render` shows it.
-    // shortcut: the page only, and its scripts keep the `matchMedia` answers of
-    // the load; tell frames and scripts when an embedder switches mid-page.
+    // shortcut: the page only (its scripts learn of it from `set_view`); tell
+    // frames when an embedder switches mid-page.
     pub fn set_prefs(&mut self, prefs: MediaPrefs) {
         self.prefs = prefs;
         self.frame.take();
         self.stale.take();
         self.from_styles.take();
+    }
+
+    /// E105-M3b: the window showing the page is `size` big and scrolled by
+    /// `scroll_y` in a page `page_height` high (`None`: not painted yet).
+    /// Scripts hear of what changed. Returns whether the document changed or
+    /// looks different.
+    pub fn set_view(&mut self, size: (f32, f32), scroll_y: f32, page_height: Option<f32>) -> bool {
+        let prefs = MediaPrefs { height: Some(size.1), ..self.prefs };
+        let taller = prefs != self.prefs;
+        if taller {
+            self.set_prefs(prefs);
+        }
+        let viewport = Viewport::new(size.0, prefs);
+        self.dispatch(|s| s.set_view(viewport, (0.0, scroll_y), page_height)).1 || taller
     }
 
     /// Let `seconds` of real time pass for the page's scripts: run the timers
@@ -2130,7 +2143,13 @@ impl<'a> Page<'a> {
         let from = (x.min(max_x), y.min(max_y));
         let to = ((from.0 + dx).clamp(0.0, max_x), (from.1 + dy).clamp(0.0, max_y));
         // `set_scroll_offset` bumps `mutation_version`, so `mutate` re-syncs.
-        to != from && self.mutate(|doc| doc.set_scroll_offset(node, to.0, to.1))
+        let moved = to != from && self.mutate(|doc| doc.set_scroll_offset(node, to.0, to.1));
+        if moved {
+            // E105-M3b
+            let init = starfish_js::EventInit { no_bubble: true, ..Default::default() };
+            self.dispatch(|s| s.dispatch_event_init(node, "scroll", init));
+        }
+        moved
     }
 
     /// Drain what the page's scripts asked the shell to do (navigate, reload,
@@ -2365,8 +2384,7 @@ impl<'a> Page<'a> {
         have: Option<&mut Pixmap>,
     ) -> Option<(Option<Pixmap>, PageInfo)> {
         // E95-M2: only the interaction state changed → restyle what it reaches.
-        let mut vp = Viewport::from_width(viewport_width);
-        vp.prefs = self.prefs;
+        let vp = Viewport::new(viewport_width, self.prefs);
         match self.restyle_frame(viewport_width, at_seconds, vp) {
             Some(None) if !frames::changed(self, at_seconds) => return None,
             Some(None) => {} // E99-M2: a child frame's pixels changed
@@ -2483,8 +2501,7 @@ impl<'a> Page<'a> {
         // E15-M2: build the render viewport ONCE and share it with decode_images +
         // layout, so responsive <img> selection picks the same url in both (decode ==
         // blit). Styling already used this same viewport for @media + vw/vh.
-        let mut vp = Viewport::from_width(viewport_width);
-        vp.prefs = self.prefs;
+        let vp = Viewport::new(viewport_width, self.prefs);
         let mut styled = style_tree_vp(doc, author, vp);
         // E17-M1: sample CSS animations onto a static frame. Gated so a non-animated
         // page at the default clock skips the pass entirely (byte-identical render).

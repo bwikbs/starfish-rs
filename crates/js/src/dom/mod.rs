@@ -39,7 +39,6 @@ pub(crate) mod fetch;
 pub(crate) mod formdata; // E58-M2
 pub(crate) mod geometry;
 pub(crate) mod interfaces; // E107-M4
-pub(crate) mod media;
 pub(crate) mod message; // E99-M4
 mod members; // E107-M4
 pub(crate) mod navigation;
@@ -57,6 +56,8 @@ pub(crate) mod timer;
 pub(crate) mod traversal; // E52-M2
 pub(crate) mod url;
 pub(crate) mod util; // E43-M3
+pub(crate) mod view; // E105-M3b
+pub(crate) mod write; // E105-M3b
 #[cfg(feature = "websocket")] // E104-M5
 pub(crate) mod websocket; // E102-M2
 pub(crate) mod xhr;
@@ -147,12 +148,13 @@ pub(crate) struct DomState {
     #[unsafe_ignore_trace]
     pub styled_cache: RefCell<Option<(u64, starfish_style::StyledTree)>>,
 
-    /// E19-M2: the render viewport width (px), for the on-demand geometry layout
-    /// (`getBoundingClientRect`/`offsetWidth`/etc). Plain data → ignored by GC.
+    /// E19-M2: the viewport, for the on-demand geometry layout
+    /// (`getBoundingClientRect`/`offsetWidth`/etc) and `matchMedia`.
+    /// E105-M3b: the host moves and resizes it. Plain data → ignored by GC.
     #[unsafe_ignore_trace]
-    pub viewport_width: f32,
+    pub viewport: std::cell::Cell<starfish_style::Viewport>,
     /// E19-M2: on-demand layout memoization, mirroring `styled_cache`. layout is a
-    /// pure (read-only) function of (doc, author_sheets, viewport_width); keyed by
+    /// pure (read-only) function of (doc, author_sheets, viewport); keyed by
     /// the DOM mutation version so an unchanged DOM reuses the cached box tree. The
     /// styled tree is held alongside the box tree because `LayoutBox::style`
     /// resolves through it. All queries are read-only → never bumps the version,
@@ -170,15 +172,11 @@ pub(crate) struct DomState {
     #[unsafe_ignore_trace]
     pub mutation_pending: std::cell::Cell<bool>,
 
-    // --- E43-M1: ResizeObserver registry ---
-    /// All live `ResizeObserver`s. Like `observers`, traced to keep callbacks
-    /// rooted. Delivered once during run-to-quiescence (one-shot model).
-    pub resize_observers: boa_gc::GcRefCell<observer::ResizeRegistry>,
-
-    // --- E43-M2: IntersectionObserver registry ---
-    /// All live `IntersectionObserver`s. Like `resize_observers`, traced to keep
-    /// callbacks rooted. Delivered once during run-to-quiescence (one-shot model).
-    pub intersection_observers: boa_gc::GcRefCell<observer::IntersectionRegistry>,
+    /// E105-M3b: the window around the document (`view.rs`).
+    pub view: view::View,
+    /// E105-M3b: `document.write()`.
+    #[unsafe_ignore_trace]
+    pub write: write::WriteState,
 
     // --- E19-M3: history / location navigation state (per-render, no network) ---
     /// The current navigation `Url`; seeded from the document base. Mutated by
@@ -408,7 +406,7 @@ pub(crate) fn install(
     base: &Url,
     loader: &dyn ResourceLoader,
     sheets: Rc<Vec<starfish_css::Stylesheet>>,
-    viewport_width: f32,
+    viewport: starfish_style::Viewport,
 ) -> JsResult<JsObject> {
     ctx.register_global_class::<NodeHandle>()?;
     ctx.register_global_class::<url::UrlClass>()?;
@@ -442,12 +440,12 @@ pub(crate) fn install(
         local_storage: Rc::new(RefCell::new(Vec::new())),
         session_storage: Rc::new(RefCell::new(Vec::new())),
         styled_cache: RefCell::new(None),
-        viewport_width,
+        viewport: std::cell::Cell::new(viewport),
         layout_cache: RefCell::new(None),
         observers: boa_gc::GcRefCell::new(observer::ObserverRegistry::default()),
         mutation_pending: std::cell::Cell::new(false),
-        resize_observers: boa_gc::GcRefCell::new(observer::ResizeRegistry::default()), // E43-M1
-        intersection_observers: boa_gc::GcRefCell::new(observer::IntersectionRegistry::default()), // E43-M2
+        view: Default::default(), // E105-M3b
+        write: Default::default(),
         current_url: RefCell::new(base.clone()),
         history_state: boa_gc::GcRefCell::new(JsValue::null()),
         history_states: boa_gc::GcRefCell::new(Vec::new()), // E85-M3
@@ -467,8 +465,6 @@ pub(crate) fn install(
         ce_upgrading: std::cell::Cell::new(None),
     });
     ctx.register_global_class::<observer::MutationObserver>()?;
-    ctx.register_global_class::<observer::ResizeObserver>()?; // E43-M1
-    ctx.register_global_class::<observer::IntersectionObserver>()?; // E43-M2
     ctx.register_global_class::<util::AbortController>()?; // E43-M3
     ctx.register_global_class::<util::AbortSignal>()?; // E43-M3
     ctx.register_global_class::<traversal::NodeIterator>()?; // E52-M2

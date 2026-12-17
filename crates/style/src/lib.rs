@@ -99,7 +99,7 @@ pub struct Viewport {
 /// The user-preference + interaction state `@media` queries read (E27-M2).
 /// Defaults model a typical desktop: light scheme, no motion/contrast
 /// preference, a fine pointer that can hover.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MediaPrefs {
     pub color_scheme: ColorScheme,
     pub reduced_motion: bool,
@@ -108,6 +108,9 @@ pub struct MediaPrefs {
     pub hover: bool,
     /// Device pixel ratio in dppx, for `resolution` queries (E27-M3).
     pub dpr: f32,
+    /// E105-M3b: the height of the window the page is shown in; `None` (a
+    /// page rendered whole, without a window): 3/4 of the width.
+    pub height: Option<f32>,
 }
 
 impl Default for MediaPrefs {
@@ -119,11 +122,28 @@ impl Default for MediaPrefs {
             pointer: PointerKind::Fine,
             hover: true,
             dpr: 1.0,
+            height: None,
         }
     }
 }
 
+// E105-M3b
+impl From<f32> for Viewport {
+    fn from(width: f32) -> Viewport {
+        Viewport::from_width(width)
+    }
+}
+
 impl Viewport {
+    /// E105-M3b: the viewport `width` wide that `prefs` describe.
+    pub fn new(width: f32, prefs: MediaPrefs) -> Viewport {
+        let mut vp = Viewport { prefs, ..Viewport::from_width(width) };
+        if let Some(height) = prefs.height {
+            vp.height = height;
+        }
+        vp
+    }
+
     /// Build a viewport from a width, assuming a deterministic 4:3 aspect ratio
     /// (height = width × 0.75; 800 → 600). Layout sizes the page off the width;
     /// this gives `vh`/orientation a stable height without a real layout pass.
@@ -182,6 +202,9 @@ pub struct StyledTree {
     /// counter / quote state (`CounterState::touched`): cascading one again
     /// alone cannot reproduce it. Not part of `==`.
     counted: HashSet<NodeId>,
+    /// E105-M3b: the viewport the styles are for, which layout uses as well.
+    /// Not part of `==`: a change of it starts over anyway.
+    viewport: Option<Viewport>,
 }
 
 // E95-M2: equal when they render the same (`unsampled` aside).
@@ -197,6 +220,11 @@ impl PartialEq for StyledTree {
 }
 
 impl StyledTree {
+    /// E105-M3b: the viewport to lay the tree out in, `width` wide.
+    pub fn viewport(&self, width: f32) -> Viewport {
+        self.viewport.filter(|vp| vp.width == width).unwrap_or(Viewport::from_width(width))
+    }
+
     /// E103-M1: the elements whose style differs from `old` (the tree of an
     /// earlier frame of the same document), each with its damage — an
     /// element that is new, or whose `::before` / `::after` / `::marker` /
@@ -415,7 +443,7 @@ fn style_tree_impl(
         shadow_rules.insert(*sr, rules);
     }
 
-    let mut tree = StyledTree::default();
+    let mut tree = StyledTree { viewport: Some(vp), ..StyledTree::default() };
     tree.styles.reserve(doc.node_count() as usize); // E94-M5: no rehash while styling
     let parent_initial = Rc::new(root_parent_style(author_sheets));
     let counter_styles = counter_style_map(author_sheets);

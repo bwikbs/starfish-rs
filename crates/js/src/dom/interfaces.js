@@ -135,8 +135,7 @@
   unscopables(Document.prototype, parentNode);
   unscopables(DocumentFragment.prototype, parentNode);
   // Class names for the Rust-side interfaces (`Object.prototype.toString`).
-  for (const n of ['TreeWalker', 'NodeIterator', 'Range', 'MutationObserver', 'ResizeObserver',
-    'IntersectionObserver', 'XMLHttpRequest', 'URL', 'URLSearchParams', 'FormData',
+  for (const n of ['TreeWalker', 'NodeIterator', 'Range', 'MutationObserver', 'XMLHttpRequest', 'URL', 'URLSearchParams', 'FormData',
     'AbortController', 'AbortSignal', 'DOMParser', 'XMLSerializer']) {
     const C = g[n];
     if (typeof C === 'function' && C.prototype) {

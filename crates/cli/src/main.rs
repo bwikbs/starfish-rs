@@ -215,17 +215,19 @@ fn run(args: Vec<String>) -> Result<(), String> {
     // then re-renders the `Page` per resize/animation frame without redoing
     // them). The document fetch is a cache miss, so its original error variant
     // (e.g. UnsupportedScheme) is preserved for the friendly-message mapping.
-    // shortcut: scripts see the initial `--width`, not later window sizes;
-    // re-run/notify them when `resize` events exist.
+    // shortcut: a document loaded after the window was resized starts with the
+    // initial size and gets `resize` events at its first frame; pass the window's
+    // size when a page only looks once.
     // `live` keeps the script context for the window's DOM events; the PNG
     // path stays on the one-shot (byte-identical) script run.
     // How long the last `into_page` took, without the document fetch.
     let load_time = std::cell::Cell::new(Duration::ZERO);
+    let window_prefs = starfish_paint::MediaPrefs { height: Some(height as f32), ..prefs }; // E105-M3b
     let load =
         |url: &Url, post: Option<&shell::Post>, live: bool| -> Result<Page<'static>, LoadError> {
             let fetched = doc::fetch(&router, url, post)?;
             let start = std::time::Instant::now();
-            let page = fetched.into_page(live, width as f32, prefs);
+            let page = fetched.into_page(live, width as f32, if open { window_prefs } else { prefs });
             load_time.set(start.elapsed());
             Ok(page)
         };
@@ -252,7 +254,7 @@ fn run(args: Vec<String>) -> Result<(), String> {
             let mut page = load(url, post, true).unwrap_or_else(|e| {
                 let html = error_page(url, &e.to_string());
                 let nothing = std::rc::Rc::new(DataLoader);
-                Page::load_live(&html, url, width as f32, nothing, prefs)
+                Page::load_live(&html, url, width as f32, nothing, window_prefs)
             });
             page.set_clipboard(pages.clone());
             Ok(PageDoc { page, at_seconds })

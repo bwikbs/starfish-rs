@@ -25,7 +25,7 @@ use starfish_dom::{Document, Interaction, NodeId};
 use starfish_layout::{BoxKind, BoxStyleRef, LayoutBox, Rect};
 use starfish_net::csp::{sandbox_policies, Csp};
 use starfish_net::{Resource, Url};
-use starfish_style::StyledTree;
+use starfish_style::{MediaPrefs, StyledTree};
 use tiny_skia::Pixmap;
 
 use crate::image_store::{DecodedImage, ImageStore};
@@ -39,10 +39,6 @@ pub(crate) struct ChildFrame<'a> {
     /// The nested document as a page of its own.
     pub page: Page<'a>,
     /// The size it was last rendered for: the iframe's content box (CSS px).
-    // shortcut: only the width reaches the child's layout — its `vh`, `@media
-    // (height)` and `html { height: 100% }` see the engine-wide 4:3 viewport
-    // (`Viewport::from_width`); thread a viewport height through style and
-    // layout when framed pages depend on it.
     pub viewport: (f32, f32),
     /// Its origin, serialized (`"null"` for an opaque one: `data:`, `file:`,
     /// a refused frame) — what cross-frame script access is checked against.
@@ -150,7 +146,7 @@ pub(crate) fn render_children<'a>(
             children.insert(id, ChildFrame::new(child, viewport, origin, source));
         }
         let child = children.get_mut(&id).expect("inserted above");
-        child.viewport = (rect.width, rect.height);
+        child.resize((rect.width, rect.height));
         child.place = None; // E99-M5: the hit walk says where it is painted
         if rect.width < 1.0 || rect.height < 1.0 {
             child.shown = None; // nothing to paint
@@ -261,9 +257,9 @@ fn adopt(page: &mut Page<'_>) -> bool {
 
 impl<'a> ChildFrame<'a> {
     fn new(page: Page<'a>, viewport: (f32, f32), origin: String, source: Source) -> Self {
-        ChildFrame {
+        let mut frame = ChildFrame {
             page,
-            viewport,
+            viewport: (0.0, 0.0),
             origin,
             scroll: (0.0, 0.0),
             info: PageInfo::default(),
@@ -274,6 +270,17 @@ impl<'a> ChildFrame<'a> {
             shown: None,
             pending: None,
             animated: false,
+        };
+        frame.resize(viewport);
+        frame
+    }
+
+    /// E105-M3b: the content box of the `<iframe>` is the frame's viewport.
+    fn resize(&mut self, viewport: (f32, f32)) {
+        if self.viewport != viewport {
+            self.viewport = viewport;
+            let prefs = MediaPrefs { height: Some(viewport.1), ..self.page.prefs };
+            self.page.set_prefs(prefs);
         }
     }
 
@@ -373,11 +380,12 @@ fn from_snapshot<'a>(page: &Page<'a>, snap: &starfish_js::FrameSnapshot) -> Page
     let chain = (&page.chain[..], snap.url.clone());
     let (doc, frames) = (snap.doc.clone(), snap.frames.clone());
     let loader = page.loader.clone();
+    let prefs = MediaPrefs { height: None, ..page.prefs }; // `ChildFrame::new` sets it
     Page {
         // E99-M5: default actions write to the frame's realm document.
         remote: snap.live.clone(),
         seen: doc.mutation_version(),
-        ..Page::from_document(doc.clone(), doc, chain, base, frames, loader, page.prefs)
+        ..Page::from_document(doc.clone(), doc, chain, base, frames, loader, prefs)
     }
 }
 
@@ -434,7 +442,8 @@ fn open<'a>(
     let (loader, live) = (page.loader.clone(), page.live.clone());
     let frame = (&page.chain[..], about);
     let doc = (encoding, &headers[..]);
-    Page::load_with(html, doc, url, width, loader, live, page.prefs, frame)
+    let prefs = MediaPrefs { height: None, ..page.prefs }; // `ChildFrame::new` sets it
+    Page::load_with(html, doc, url, width, loader, live, prefs, frame)
 }
 
 /// E99-M5: a frame document's origin is opaque when its sandbox lacks

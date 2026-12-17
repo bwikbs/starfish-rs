@@ -163,6 +163,9 @@ impl Doc for PageDoc {
     fn place_caret(&mut self, node: NodeId, page: (f32, f32)) -> bool {
         self.page.place_caret(node, page)
     }
+    fn set_view(&mut self, size: (f32, f32), scroll_y: f32, page_height: Option<f32>) -> bool {
+        self.page.set_view(size, scroll_y, page_height) // E105-M3b
+    }
     fn advance(&mut self, seconds: f32) -> bool {
         self.page.advance(seconds)
     }

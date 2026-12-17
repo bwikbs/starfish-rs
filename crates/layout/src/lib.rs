@@ -24,7 +24,9 @@ mod responsive;
 mod table;
 
 use starfish_dom::{Document, NodeKind};
-use starfish_style::{StyledTree, Viewport};
+use starfish_style::StyledTree;
+#[cfg(test)]
+use starfish_style::Viewport;
 
 pub use boxtree::{parse_view_box, BoxKind, BoxStyleRef, LayoutBox, ViewBox};
 pub use dimensions::{Dimensions, EdgeSizes, Rect};
@@ -76,6 +78,16 @@ impl LayoutBox {
         }
     }
 
+    /// The `scrollWidth` and `scrollHeight` of the box: how far its children
+    /// reach right and down from its padding box, at least that box.
+    pub fn scroll_extent(&self) -> (f32, f32) {
+        let pad = self.dimensions.padding_box();
+        self.children.iter().fold((pad.width, pad.height), |(w, h), child| {
+            let b = child.dimensions.border_box();
+            (w.max(b.x + b.width - pad.x), h.max(b.y + b.height - pad.y))
+        })
+    }
+
     /// Pre-order walk over this box and its descendants.
     pub fn walk(&self, f: &mut dyn FnMut(&LayoutBox)) {
         f(self);
@@ -114,7 +126,7 @@ pub fn layout(
 
     // E15-M2: thread the render viewport so responsive `<img>` source selection
     // (srcset/sizes/`<picture>`) resolves against it inside `build_box_tree`.
-    let vp = Viewport::from_width(viewport_width);
+    let vp = styled.viewport(viewport_width);
     let root = build_box_tree(doc, styled, root_el, vp, images);
     lay_out(root, doc, styled, viewport_width, measurer, images, None)
 }
@@ -133,7 +145,7 @@ fn lay_out(
     images: &dyn ImageSource,
     prev: Option<(LayoutBox, std::collections::HashSet<NodeId>)>,
 ) -> LayoutBox {
-    let vp = Viewport::from_width(viewport_width);
+    let vp = styled.viewport(viewport_width);
     // E92-M2: the initial containing block is as high as the viewport `vh`
     // resolves against, so `html { height: 100% }` is `100vh`.
     root.cb_height = Some(vp.height);
@@ -314,7 +326,7 @@ pub fn relayout(
     let (Some(damage), Some(root_el)) = (damage, root_element(doc)) else {
         return layout(doc, styled, viewport_width, measurer, images);
     };
-    let vp = Viewport::from_width(viewport_width);
+    let vp = styled.viewport(viewport_width);
     let asked = cache::AskedImages { inner: images, asked: Default::default() };
     let mut prev = prev;
     let kept = prev

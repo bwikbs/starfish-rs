@@ -52,6 +52,9 @@ pub enum Event {
     /// A document was loaded (its scripts ran and `load` fired), whoever
     /// asked for it: the embedder, a link, a script.
     Loaded(Url),
+    /// Scripts wrote a new document in place of the one shown
+    /// (`document.open()` … `close()`) and its `load` fired.
+    Written,
     /// The URL changed inside the document: a fragment, `history.pushState`.
     UrlChanged(Url),
     /// The window title changed.
@@ -139,8 +142,8 @@ pub struct WebView {
     /// The size, the pointer and the buttons and modifiers held.
     input: Input,
     events: Vec<Event>,
-    /// `Shell::loads` and the URL `events` has told about.
-    told: (u32, Url),
+    /// `Shell::loads`, the URL and `Shell::written` `events` has told about.
+    told: (u32, Url, u32),
 }
 
 impl WebView {
@@ -150,7 +153,7 @@ impl WebView {
         let loading = Rc::new(Loading {
             router,
             width: Cell::new(width.max(1) as f32),
-            prefs: Cell::new(prefs),
+            prefs: Cell::new(MediaPrefs { height: Some(height.max(1) as f32), ..prefs }),
             clipboard: clipboard.clone(),
             html: RefCell::default(),
             #[cfg(feature = "js")]
@@ -166,7 +169,7 @@ impl WebView {
         shell.clipboard = clipboard;
         let size = (width.max(1) as usize, height.max(1) as usize);
         let input = Input { size, ..Input::default() };
-        let mut view = WebView { shell, loading, input, events: Vec::new(), told: (0, blank) };
+        let mut view = WebView { shell, loading, input, events: Vec::new(), told: (0, blank, 0) };
         view.step(0.0);
         view.events.clear();
         view
@@ -276,6 +279,8 @@ impl WebView {
     /// view's. The other input methods are short for this one.
     pub fn frame(&mut self, input: &Input) -> Output<'_> {
         self.loading.width.set(input.size.0 as f32);
+        let height = Some(input.size.1 as f32);
+        self.loading.prefs.set(MediaPrefs { height, ..self.loading.prefs.get() });
         self.input.size = input.size;
         let (title, hand_cursor) = self.told(|shell| {
             let out = shell.frame(input);
@@ -307,7 +312,10 @@ impl WebView {
         } else if *url != self.told.1 {
             self.events.push(Event::UrlChanged(url.clone()));
         }
-        self.told = (loads, url.clone());
+        if self.shell.written() != self.told.2 {
+            self.events.push(Event::Written);
+        }
+        self.told = (loads, url.clone(), self.shell.written());
         #[cfg(feature = "js")]
         if let Some(session) = self.shell.doc_unchanged().page.script_session() {
             let sent = session.take_messages();
@@ -373,6 +381,7 @@ impl WebView {
 
     /// Change what `@media` is told, for this document and the next ones.
     pub fn set_prefs(&mut self, prefs: MediaPrefs) {
+        let prefs = MediaPrefs { height: self.prefs().height, ..prefs };
         self.loading.prefs.set(prefs);
         self.page_mut().set_prefs(prefs);
         self.step(0.0);
@@ -560,6 +569,44 @@ mod tests {
         assert_eq!(pixel(&shot, 49, 150), [0, 0, 255]);
         assert_eq!(pixel(&shot, 51, 150), [255, 255, 255]);
         assert_eq!(pixel(&shot, 10, 250), [255, 255, 255], "below the page");
+    }
+
+    // E105-M3b
+    #[cfg(feature = "js")]
+    #[test]
+    fn scripts_and_the_host_share_the_window() {
+        let lines = |v: &mut WebView| -> Vec<String> {
+            let said = v.take_events().into_iter();
+            said.filter_map(|e| match e {
+                Event::Console(_, line) => Some(line),
+                Event::Written => Some("written".into()),
+                _ => None,
+            })
+            .collect()
+        };
+        let mut v = view(
+            "<body style='margin:0'><div style='height:100vh;background:red'></div>\
+             <div style='height:500px'></div><script>\
+             const log = (e) => console.log(e, innerWidth + 'x' + innerHeight, scrollY);\
+             log('load'); onresize = onscroll = (e) => log(e.type);</script>",
+        );
+        assert_eq!(lines(&mut v), ["load 200x100 0"]);
+        assert_eq!((pixel(&v.screenshot_page(), 1, 99), pixel(&v.screenshot_page(), 1, 100)), ([255, 0, 0], [255; 3]));
+        v.scroll_to(30.0);
+        v.advance(Duration::from_millis(17));
+        assert_eq!(lines(&mut v), ["scroll 200x100 30"]);
+        v.resize(200, 150);
+        v.advance(Duration::from_millis(17));
+        assert_eq!(lines(&mut v), ["resize 200x150 30"]);
+        assert_eq!(pixel(&v.screenshot_page(), 1, 149), [255, 0, 0], "vh follows");
+        v.evaluate("scrollTo(0, 1e9)").unwrap();
+        v.advance(Duration::from_millis(17));
+        assert_eq!((v.scroll(), lines(&mut v)), (500.0, vec!["scroll 200x150 500".into()]));
+        v.evaluate("document.write('<title>t</title>'), document.close()").unwrap();
+        v.advance(Duration::from_millis(17));
+        // The new document is shorter than the window.
+        assert_eq!(lines(&mut v), ["written", "scroll 200x150 0"]);
+        assert_eq!(v.title(), Some("t"));
     }
 
     #[test]

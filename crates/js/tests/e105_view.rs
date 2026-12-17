@@ -1,0 +1,181 @@
+//! E105-M3b: the window as scripts see it, while a host moves and resizes it.
+
+use std::rc::Rc;
+
+use starfish_js::{HostRequest, ScriptSession};
+use starfish_net::{LocalLoader, Url};
+use starfish_style::{ColorScheme, MediaPrefs, Viewport};
+
+fn window(width: f32, height: f32) -> Viewport {
+    Viewport::new(width, MediaPrefs { height: Some(height), ..MediaPrefs::default() })
+}
+
+/// A live page in a window of 400 × 300, and what its scripts logged.
+fn start(html: &str) -> (ScriptSession, Vec<String>) {
+    let base = Url::parse("file:///x/index.html").unwrap();
+    let doc = starfish_html::parse(&format!("<!DOCTYPE html><body style='margin:0'>{html}"));
+    let sheets = Rc::new(Vec::new());
+    let (session, out) =
+        ScriptSession::start_realtime(doc, &base, Rc::new(LocalLoader), sheets, window(400.0, 300.0));
+    assert!(out.errors.is_empty(), "{:?}", out.errors);
+    (session, out.console.into_iter().map(|m| m.text).collect())
+}
+
+/// The host's next frame.
+fn frame(s: &mut ScriptSession, vp: Viewport, scroll: f32, page: f32) -> Vec<String> {
+    let mut out = s.set_view(vp, (0.0, scroll), Some(page));
+    let next = s.advance(16.0);
+    out.console.extend(next.console);
+    out.errors.extend(next.errors);
+    assert!(out.errors.is_empty(), "{:?}", out.errors);
+    out.console.into_iter().map(|m| m.text).collect()
+}
+
+#[test]
+fn the_window_has_a_size_and_tells_when_it_changes() {
+    let (mut s, log) = start(
+        "<div id=d style='height:50vh'></div><script>\
+         const show = (why) => console.log(why, innerWidth, innerHeight, d.offsetHeight,\
+           document.documentElement.clientHeight, visualViewport.width, screen.height);\
+         show('load');\
+         addEventListener('resize', () => show('resize'));\
+         const wide = matchMedia('(min-width: 500px)');\
+         wide.onchange = (e) => console.log(e.media, e.matches, wide.matches);\
+         matchMedia('(prefers-color-scheme: dark)').addListener((e) => console.log('dark', e.matches));\
+         </script>",
+    );
+    assert_eq!(log, ["load 400 300 150 300 400 300"]);
+    let vp = window(600.0, 200.0);
+    let log = frame(&mut s, vp, 0.0, 200.0);
+    assert_eq!(log, ["resize 600 200 100 200 600 200", "(min-width: 500px) true true"]);
+    assert!(frame(&mut s, vp, 0.0, 200.0).is_empty(), "nothing changed");
+    let dark = MediaPrefs { color_scheme: ColorScheme::Dark, ..vp.prefs };
+    assert_eq!(frame(&mut s, Viewport::new(600.0, dark), 0.0, 200.0), ["dark true"]);
+}
+
+#[test]
+fn the_window_scrolls_for_the_user_and_for_scripts() {
+    let (mut s, log) = start(
+        "<div style='height:1000px'></div><div id=d style='height:40px'></div><script>\
+         const show = (why) => console.log(why, scrollY, d.getBoundingClientRect().top);\
+         show('load');\
+         addEventListener('scroll', (e) => show(e.target === document ? 'scroll' : 'other'));\
+         </script>",
+    );
+    assert_eq!(log, ["load 0 1000"]);
+    let vp = window(400.0, 300.0);
+    assert!(frame(&mut s, vp, 0.0, 1040.0).is_empty());
+    assert_eq!(frame(&mut s, vp, 100.0, 1040.0), ["scroll 100 900"], "the user");
+
+    let run = |s: &mut ScriptSession, code: &str| {
+        let (_, out) = s.evaluate(code, Default::default());
+        let asked = s.take_requests();
+        assert!(frame(s, vp, s_scroll(&asked), 1040.0).is_empty(), "told already");
+        (asked, out.console.into_iter().map(|m| m.text).collect::<Vec<_>>())
+    };
+    fn s_scroll(asked: &[HostRequest]) -> f32 {
+        match asked {
+            [HostRequest::Scroll(y)] => *y,
+            _ => panic!("{asked:?}"),
+        }
+    }
+    let to = |y| vec![HostRequest::Scroll(y)];
+    assert_eq!(run(&mut s, "scrollTo(0, 50)"), (to(50.0), vec!["scroll 50 950".into()]));
+    assert_eq!(run(&mut s, "scrollBy({ top: 10 })"), (to(60.0), vec!["scroll 60 940".into()]));
+    assert_eq!(run(&mut s, "scrollTo(0, 1e6)"), (to(740.0), vec!["scroll 740 260".into()]));
+    let code = "document.documentElement.scrollTop = 0; d.scrollIntoView({ block: 'center' })";
+    s.evaluate(code, Default::default());
+    assert_eq!(s.take_requests(), [HostRequest::Scroll(0.0), HostRequest::Scroll(740.0)]);
+    frame(&mut s, vp, 740.0, 1040.0);
+
+    // The host does not know of the scroll yet: the script's stands.
+    s.evaluate("scrollTo(0, 5)", Default::default());
+    assert!(frame(&mut s, vp, 740.0, 1040.0).is_empty());
+    assert_eq!(s.take_requests(), [HostRequest::Scroll(5.0)]);
+}
+
+#[test]
+fn observers_follow_the_page() {
+    let (mut s, log) = start(
+        "<div style='height:290px'></div><div id=d style='width:100px;height:20px'></div>\
+         <div style='height:1000px'></div><script>\
+         const io = new IntersectionObserver((es, o) => {\
+           for (const e of es) console.log('io', e.isIntersecting, e.intersectionRatio, o === io);\
+         }, { threshold: [0, 1] });\
+         io.observe(d);\
+         new ResizeObserver((es) => console.log('ro', es[0].contentRect.width)).observe(d);\
+         setTimeout(() => { d.style.width = '60px'; }, 100);\
+         </script>",
+    );
+    assert_eq!(log, ["ro 100", "io true 0.5 true"]);
+    let vp = window(400.0, 300.0);
+    let mut at = |scroll| frame(&mut s, vp, scroll, 1310.0);
+    assert!(at(0.0).is_empty());
+    assert_eq!(at(10.0), ["io true 1 true"]);
+    assert_eq!(at(400.0), ["io false 0 true"]);
+    let later: Vec<String> = (0..6).flat_map(|_| at(400.0)).collect();
+    assert_eq!(later, ["ro 60"]);
+}
+
+#[test]
+fn a_scroller_cuts_off_what_it_scrolls_away() {
+    let (_, log) = start(
+        "<div id=s style='height:100px;width:100px;overflow:hidden'><div style='height:150px'></div>\
+         <p id=d style='margin:0;height:50px'></p></div><script>\
+         const log = () => { const r = d.getBoundingClientRect(); console.log(s.scrollTop, r.y,\
+           document.elementFromPoint(5, 60).id, document.elementFromPoint(5, 120).tagName); };\
+         new IntersectionObserver((es) => console.log(es[0].isIntersecting)).observe(d);\
+         log(); d.scrollIntoView(); log();\
+         s.onscroll = () => console.log('scroll');</script>",
+    );
+    assert_eq!(log, ["0 150  HTML", "100 50 d HTML", "scroll", "true"]);
+}
+
+#[test]
+fn a_timer_that_throws_is_reported() {
+    let base = Url::parse("file:///x/index.html").unwrap();
+    let doc = starfish_html::parse("<script>setTimeout(() => { throw new Error('late') })</script>");
+    let (_, out) = ScriptSession::start(doc, &base, Rc::new(LocalLoader), Default::default(), 800.0);
+    assert!(out.errors[0].message.contains("late"), "{:?}", out.errors);
+}
+
+fn logged(html: &str) -> (starfish_dom::Document, Vec<String>) {
+    let base = Url::parse("file:///x/index.html").unwrap();
+    let mut doc = starfish_html::parse(html);
+    let out =
+        starfish_js::run_scripts(&mut doc, &base, &LocalLoader, Default::default(), 800.0);
+    assert!(out.errors.is_empty(), "{:?}", out.errors);
+    (doc, out.console.into_iter().map(|m| m.text).collect())
+}
+
+#[test]
+fn a_loading_document_is_written_after_the_script() {
+    let (doc, log) = logged(
+        "<body><p>a</p><script>document.write('<b id=b>', 1, '</b>');\
+         console.log(document.readyState, b.textContent);\
+         document.write('<ul>'); for (const x of 'xy') document.write('<li>' + x);\
+         document.write('</ul><script>console.log(\"in\");document.write(\"<i>2</i>\")</scr' + 'ipt><u>3</u>');\
+         document.writeln('<s></s>');\
+         </script><p>z</p><script>console.log(document.body.children.length);\
+         document.onreadystatechange = () => console.log(document.readyState);</script>",
+    );
+    assert_eq!(log, ["loading 1", "in", "10", "interactive", "complete"]);
+    let html = doc.inner_html(doc.root()).replace('\n', "");
+    let html = html[html.find("<b id").unwrap()..].split("<script>").collect::<Vec<_>>();
+    assert_eq!(html[0], "<b id=\"b\">1</b><ul><li>x</li><li>y</li></ul>");
+    assert!(html[1].ends_with("</script><i>2</i><u>3</u><s></s><p>z</p>"), "{html:?}");
+}
+
+#[test]
+fn a_loaded_document_is_replaced() {
+    let (doc, log) = logged(
+        "<p>old</p><script>onload = () => {\
+         onload = () => console.log(document.readyState, document.title, n);\
+         document.open(); document.write('<!DOCTYPE html><title>new</title><script>n = 1;</scr');\
+         document.write('ipt><p id=p>x'); console.log(document.readyState, p.textContent);\
+         document.write('y'); document.close(); };</script>",
+    );
+    assert_eq!(log, ["loading x", "complete new 1"]);
+    let html = doc.inner_html(doc.root());
+    assert!(html.ends_with("<body><p id=\"p\">xy</p></body></html>") && !html.contains("old"), "{html}");
+}

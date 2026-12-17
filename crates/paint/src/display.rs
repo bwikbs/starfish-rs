@@ -1299,19 +1299,7 @@ pub(crate) fn scroll_geometry(b: &LayoutBox, styled: &StyledTree) -> Option<(Rec
     if pad.height <= 0.0 {
         return None;
     }
-    let mut scroll_width = pad.width;
-    let mut scroll_height = pad.height;
-    for child in b.children() {
-        let cb = child.dimensions().border_box();
-        let right = (cb.x + cb.width) - pad.x;
-        if right > scroll_width {
-            scroll_width = right;
-        }
-        let bottom = (cb.y + cb.height) - pad.y;
-        if bottom > scroll_height {
-            scroll_height = bottom;
-        }
-    }
+    let (scroll_width, scroll_height) = b.scroll_extent();
     // overflow: auto only shows when content overflows (epsilon for float noise).
     if !always && scroll_height <= pad.height + 0.5 {
         return None;
@@ -1325,8 +1313,15 @@ pub(crate) fn scroll_geometry(b: &LayoutBox, styled: &StyledTree) -> Option<(Rec
 /// layout). `None` for non-scroll boxes or a zero offset (so no transform is
 /// emitted, keeping the no-scroll path byte-identical to M1).
 pub(crate) fn scroll_offset_of(b: &LayoutBox, styled: &StyledTree, doc: &Document) -> Option<(f32, f32)> {
-    let (pad, scroll_width, scroll_height) = scroll_geometry(b, styled)?;
     let (sx, sy) = doc.scroll_offset(b.style.node());
+    let (pad, scroll_width, scroll_height) = match b.style(styled)?.overflow {
+        // E105-M3b: no scrollbar, but scripts scroll it.
+        Overflow::Hidden if (sx, sy) != (0.0, 0.0) => {
+            let (w, h) = b.scroll_extent();
+            (b.dimensions().padding_box(), w, h)
+        }
+        _ => scroll_geometry(b, styled)?,
+    };
     let max_x = (scroll_width - pad.width).max(0.0);
     let max_y = (scroll_height - pad.height).max(0.0);
     let mut x = sx.clamp(0.0, max_x);

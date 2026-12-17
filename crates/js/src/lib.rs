@@ -16,6 +16,7 @@ use std::rc::Rc;
 use boa_engine::{Context, JsValue};
 use starfish_dom::{Document, NodeId};
 use starfish_net::{ResourceLoader, Url};
+use starfish_style::Viewport;
 
 mod collect;
 mod console;
@@ -86,6 +87,11 @@ pub enum HostRequest {
     /// session; the shell hands it back through `ScriptSession::traverse`
     /// when the user returns to the entry (E85).
     PushState { url: Url, replace: bool, id: u32 },
+    /// E105-M3b: `scrollTo()` and its like: scroll the window to this `y`.
+    Scroll(f32),
+    /// E105-M3b: `document.close()` ended a document scripts wrote, and its
+    /// `load` event fired.
+    Written,
 }
 
 /// What [`run_scripts`] produces. Purely observational in M1.
@@ -140,7 +146,7 @@ pub struct FrameSnapshot {
 /// to load is captured into the returned [`ScriptOutcome`] and execution
 /// proceeds with the next script.
 ///
-/// `viewport_width` is the render viewport width (px); E19-M2 lays out on demand
+/// `viewport` is the render viewport width (px); E19-M2 lays out on demand
 /// against it to answer `getBoundingClientRect`/`offsetWidth`/etc.
 ///
 /// Ownership seam (M2): the `Document` is moved into an internal
@@ -153,7 +159,7 @@ pub fn run_scripts(
     base: &Url,
     loader: &dyn ResourceLoader,
     sheets: Rc<Vec<starfish_css::Stylesheet>>,
-    viewport_width: f32,
+    viewport: impl Into<Viewport>,
 ) -> ScriptOutcome {
     // 1. Collect script sources up front (immutable walk), so document order is
     //    fixed before any script could mutate the tree (M2).
@@ -174,7 +180,7 @@ pub fn run_scripts(
         base,
         loader,
         sheets,
-        viewport_width,
+        viewport.into(),
         false,
     );
     if let Some(ctx) = &session.ctx {
@@ -235,7 +241,7 @@ struct Late {
     base: Url,
     loader: Rc<dyn ResourceLoader>,
     sheets: Rc<Vec<starfish_css::Stylesheet>>,
-    viewport_width: f32,
+    viewport: Viewport,
     realtime: bool,
 }
 
@@ -253,9 +259,9 @@ impl ScriptSession {
         base: &Url,
         loader: Rc<dyn ResourceLoader>,
         sheets: Rc<Vec<starfish_css::Stylesheet>>,
-        viewport_width: f32,
+        viewport: impl Into<Viewport>,
     ) -> (ScriptSession, ScriptOutcome) {
-        Self::start_with(doc, base, loader, sheets, viewport_width, false)
+        Self::start_with(doc, base, loader, sheets, viewport.into(), false)
     }
 
     /// Like [`Self::start`], but in real-time mode: scripts, microtasks and
@@ -268,9 +274,9 @@ impl ScriptSession {
         base: &Url,
         loader: Rc<dyn ResourceLoader>,
         sheets: Rc<Vec<starfish_css::Stylesheet>>,
-        viewport_width: f32,
+        viewport: impl Into<Viewport>,
     ) -> (ScriptSession, ScriptOutcome) {
-        Self::start_with(doc, base, loader, sheets, viewport_width, true)
+        Self::start_with(doc, base, loader, sheets, viewport.into(), true)
     }
 
     fn start_with(
@@ -278,7 +284,7 @@ impl ScriptSession {
         base: &Url,
         loader: Rc<dyn ResourceLoader>,
         sheets: Rc<Vec<starfish_css::Stylesheet>>,
-        viewport_width: f32,
+        viewport: Viewport,
         realtime: bool,
     ) -> (ScriptSession, ScriptOutcome) {
         let (scripts, load_errors) = collect::collect_scripts(&doc, base, &*loader);
@@ -288,7 +294,7 @@ impl ScriptSession {
             let session = ScriptSession {
                 inspector: None,
                 messages: Default::default(),
-                late: Some(Box::new(Late { base, loader, sheets, viewport_width, realtime })),
+                late: Some(Box::new(Late { base, loader, sheets, viewport, realtime })),
                 ctx: None,
                 shared: Rc::new(RefCell::new(doc)),
                 console: Rc::default(),
@@ -303,7 +309,7 @@ impl ScriptSession {
             base,
             &*loader,
             sheets,
-            viewport_width,
+            viewport,
             realtime,
         );
         session._loader = Some(loader);
@@ -315,11 +321,11 @@ impl ScriptSession {
         let Some(late) = self.late.take() else {
             return;
         };
-        let Late { base, loader, sheets, viewport_width, realtime } = *late;
+        let Late { base, loader, sheets, viewport, realtime } = *late;
         let doc = self.shared.take();
         let none = (Vec::new(), Vec::new());
         let (mut session, _) =
-            Self::begin(doc, none, &base, &*loader, sheets, viewport_width, realtime);
+            Self::begin(doc, none, &base, &*loader, sheets, viewport, realtime);
         session._loader = Some(loader);
         *self = session;
     }
@@ -334,7 +340,7 @@ impl ScriptSession {
         base: &Url,
         loader: &dyn ResourceLoader,
         sheets: Rc<Vec<starfish_css::Stylesheet>>,
-        viewport_width: f32,
+        viewport: Viewport,
         realtime: bool,
     ) -> (ScriptSession, ScriptOutcome) {
         // 2. Move the Document into a shared cell for the duration of scripting.
@@ -349,7 +355,7 @@ impl ScriptSession {
             .build()
             .unwrap_or_default();
         let console_sink = console::install(&mut ctx);
-        globals::install(&mut ctx, &shared, base, loader, sheets, viewport_width);
+        globals::install(&mut ctx, &shared, base, loader, sheets, viewport);
         if realtime {
             dom::timer::set_realtime(&mut ctx);
         }
@@ -582,8 +588,10 @@ impl ScriptSession {
         }
         let mut errors = Vec::new();
         frames::reset_budget(ctx); // E99-M3
+        dom::view::reset_budget(ctx); // E105-M3b
         drain_timers(ctx, &mut errors);
         run_external(ctx, &mut errors); // E102-M1
+        deliver_observers(ctx, &mut errors); // E105-M3b
         dom::timer::end_advance(ctx);
         self.note_frames();
         EventOutcome {
@@ -591,6 +599,28 @@ impl ScriptSession {
             console: self.console.take(),
             errors,
         }
+    }
+
+    /// E105-M3b: the window shows the page in this viewport, scrolled by
+    /// `scroll`; the page is `page_height` high (`None`: not painted yet).
+    /// Fires `resize`, `scroll` and `matchMedia` changes; what follows from
+    /// them (timers, observers) runs in the next [`Self::advance`].
+    pub fn set_view(
+        &mut self,
+        viewport: Viewport,
+        scroll: (f32, f32),
+        page_height: Option<f32>,
+    ) -> EventOutcome {
+        let Some(ctx) = self.ctx.as_mut() else {
+            if let Some(late) = &mut self.late {
+                late.viewport = viewport;
+            }
+            return EventOutcome::default();
+        };
+        let mut errors = Vec::new();
+        dom::view::set(ctx, viewport, scroll, page_height);
+        run_microtasks(ctx, &mut errors);
+        EventOutcome { default_prevented: false, console: self.console.take(), errors }
     }
 
     /// The user traversed session history to a same-document entry: set the
@@ -759,6 +789,7 @@ fn run_collected(
     errors: &mut Vec<ScriptError>,
 ) -> usize {
     let mut executed = 0;
+    dom::write::set_loading(ctx, true); // E105-M3b
     for src in scripts {
         // E95-M6: `document.currentScript` is the element while it runs.
         match dom::script::eval_as(ctx, Some(src.id), &src.code) {
@@ -768,7 +799,12 @@ fn run_collected(
                 src: None,
             }),
         }
+        // E105-M3b: the parser waits for scripts `document.write()` made.
+        if dom::write::wrote(ctx) {
+            dom::script::run_pending(ctx);
+        }
     }
+    dom::write::set_loading(ctx, false);
     executed
 }
 
@@ -796,17 +832,22 @@ fn run_to_quiescence(
 ) {
     load_events(ctx, shared, errors);
 
-    // (d) bounded timer drain in virtual-time order; microtasks after each.
-    //     E102-M1: with tasks from external sources (sockets, workers); while
-    //     one is live, timers run by real time instead.
-    if dom::timer::load_clock(ctx).is_some() {
-        settle(ctx, errors);
-    } else {
-        drain_timers(ctx, errors);
-        run_external(ctx, errors);
+    // (e) E43: the observers, after layout has settled; E105-M3b: and again
+    //     while their callbacks change what they look at.
+    for _ in 0..10 {
+        // (d) bounded timer drain in virtual-time order; microtasks after each.
+        //     E102-M1: with tasks from external sources (sockets, workers);
+        //     while one is live, timers run by real time instead.
+        if dom::timer::load_clock(ctx).is_some() {
+            settle(ctx, errors);
+        } else {
+            drain_timers(ctx, errors);
+            run_external(ctx, errors);
+        }
+        if !deliver_observers(ctx, errors) {
+            break;
+        }
     }
-
-    deliver_observers(ctx, errors);
 }
 
 /// Steps (a)–(c) of [`run_to_quiescence`] for the current realm's document
@@ -825,6 +866,8 @@ fn load_events(
     dom::script::run_pending(ctx);
     run_microtasks(ctx, errors);
 
+    dom::write::become_ready(ctx, "interactive"); // E105-M3b
+
     // (b) DOMContentLoaded on document (the arena root, index 0).
     let root = shared.borrow().root();
     if let Ok(doc_val) = dom::wrap_node(root, ctx).map(JsValue::from) {
@@ -842,6 +885,8 @@ fn load_events(
 
     // E99-M3: the `load` event waits for the document's frames.
     frames::run_loads(ctx, errors);
+
+    dom::write::become_ready(ctx, "complete"); // E105-M3b
 
     // (c) load on window. `<body onload>` maps here (HTML spec).
     {
@@ -864,15 +909,28 @@ fn load_events(
     run_microtasks(ctx, errors);
 }
 
-/// Steps (e)–(f) of [`run_to_quiescence`] for the current realm.
-fn deliver_observers(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
-    // (e) E43-M1: one-shot ResizeObserver delivery, after layout has settled.
-    dom::observer::deliver_resize(ctx);
-    run_microtasks(ctx, errors);
+/// E105-M3b: the end of a frame, in every realm: the `ResizeObserver`s and
+/// `IntersectionObserver`s, if what they look at changed. Returns whether
+/// callbacks may have run.
+fn deliver_observers(ctx: &mut Context, errors: &mut Vec<ScriptError>) -> bool {
+    let mut ran = dom::view::update(ctx, false);
+    frames::in_frames(ctx, |ctx| ran |= dom::view::update(ctx, false));
+    if ran {
+        run_microtasks(ctx, errors);
+    }
+    ran
+}
 
-    // (f) E43-M2: one-shot IntersectionObserver delivery (vs viewport root).
-    dom::observer::deliver_intersection(ctx);
+/// One timer or animation-frame callback and its microtasks; after a frame,
+/// the observers (E105-M3b).
+fn run_step(ctx: &mut Context, step: &dom::timer::TimerStep, errors: &mut Vec<ScriptError>) {
+    if let Err(e) = step.callback.call(&JsValue::undefined(), &step.args, ctx) {
+        errors.push(ScriptError { message: format!("{e}"), src: None });
+    }
     run_microtasks(ctx, errors);
+    if step.is_raf && dom::view::update(ctx, true) {
+        run_microtasks(ctx, errors);
+    }
 }
 
 /// Bounded timer drain in virtual-time order; microtasks after each callback.
@@ -881,8 +939,7 @@ fn deliver_observers(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
 fn drain_timers(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
     frames::run_tasks(ctx, errors);
     while let Some(step) = dom::timer::next_due_timer(ctx) {
-        let _ = step.callback.call(&JsValue::undefined(), &step.args, ctx);
-        run_microtasks(ctx, errors);
+        run_step(ctx, &step, errors);
         frames::run_tasks(ctx, errors);
     }
 }
@@ -948,8 +1005,7 @@ fn settle(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
         let Some(step) = dom::timer::next_due_timer(ctx) else {
             return;
         };
-        let _ = step.callback.call(&JsValue::undefined(), &step.args, ctx);
-        run_microtasks(ctx, errors);
+        run_step(ctx, &step, errors);
         frames::run_tasks(ctx, errors); // E99-M3
     }
 }
@@ -3648,23 +3704,22 @@ el.remove();\
         assert_eq!(lines[1], "50 50");
     }
 
-    // E37-M2: scrollTop/scrollLeft store a per-element scroll offset.
+    // E37-M2: scrollTop/scrollLeft store a per-element scroll offset, clamped
+    // to what there is to scroll (E105-M3b).
     #[test]
     fn scroll_top_left_round_trip() {
         let lines = css_lines(
-            "<div id='d' style='width:100px;height:50px;overflow:scroll'></div>\
+            "<div id='d' style='width:100px;height:50px;overflow:scroll'>\
+             <div style='width:120px;height:100px'></div></div>\
              <script>var d=document.getElementById('d');\
              console.log(d.scrollTop, d.scrollLeft);\
              d.scrollTop = 40; d.scrollLeft = 15;\
              console.log(d.scrollTop, d.scrollLeft);\
-             d.scrollTop = -5;\
-             console.log(d.scrollTop)</script>",
+             d.scrollTop = -5; d.scrollLeft = 999;\
+             console.log(d.scrollTop, d.scrollLeft, d.scrollWidth, d.scrollHeight)</script>",
             "",
         );
-        // default offset is 0; setter reads back verbatim; negatives clamp to 0.
-        assert_eq!(lines[0], "0 0");
-        assert_eq!(lines[1], "40 15");
-        assert_eq!(lines[2], "0");
+        assert_eq!(lines, ["0 0", "40 15", "0 20 120 100"]);
     }
 
     #[test]
@@ -5916,7 +5971,7 @@ mod e102_tests {
         let base = Url::parse("file:///x/index.html").unwrap();
         let mut ctx = Context::default();
         let loader = starfish_net::LocalLoader;
-        globals::install(&mut ctx, &shared, &base, &loader, Rc::default(), 800.0);
+        globals::install(&mut ctx, &shared, &base, &loader, Rc::default(), 800.0.into());
         let src = "var log = []; setTimeout(() => log.push('give-up'), 5000);\
                    setTimeout(() => log.push('early'), 0);";
         ctx.eval(Source::from_bytes(src)).unwrap();
@@ -5944,7 +5999,7 @@ mod e102_tests {
         let base = Url::parse("file:///x/index.html").unwrap();
         let mut ctx = Context::default();
         let loader = starfish_net::LocalLoader;
-        globals::install(&mut ctx, &shared, &base, &loader, Rc::default(), 800.0);
+        globals::install(&mut ctx, &shared, &base, &loader, Rc::default(), 800.0.into());
         let src = "var log = []; setTimeout(() => log.push('give-up'), 5000);";
         ctx.eval(Source::from_bytes(src)).unwrap();
         let (tx, rx) = mpsc::channel();

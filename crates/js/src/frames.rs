@@ -221,7 +221,7 @@ fn subtree(root: &Realm) -> Vec<Realm> {
 }
 
 /// Run `f` in every loaded frame's realm (not in the current one).
-fn in_frames(ctx: &mut Context, mut f: impl FnMut(&mut Context)) {
+pub(crate) fn in_frames(ctx: &mut Context, mut f: impl FnMut(&mut Context)) {
     let root = ctx.realm().clone();
     if host(&root, |fs, _| fs.children.borrow().is_empty()).unwrap_or(true) {
         return; // the common case: a page without frames
@@ -343,16 +343,21 @@ fn create(
     url: &Url,
     mut origin: Option<String>,
 ) -> Option<Realm> {
-    let (depth, inherited, width, sandbox) = host(parent, |fs, ds| {
+    let (depth, inherited, viewport, sandbox) = host(parent, |fs, ds| {
         let doc = ds.doc.borrow();
-        let width = doc.get_attribute(element, "width");
-        let width = width.and_then(|w| w.trim().parse::<f32>().ok());
+        let size = |name| doc.get_attribute(element, name)?.trim().parse::<f32>().ok();
+        let height = Some(size("height").unwrap_or(150.0));
+        let prefs = starfish_style::MediaPrefs { height, ..ds.viewport.get().prefs };
+        // shortcut: the `width` / `height` attributes, not the box CSS gives
+        // the frame, and for good; tell it as the shell tells the page
+        // (`view::set`) when framed pages depend on their size.
+        let viewport = starfish_style::Viewport::new(size("width").unwrap_or(300.0), prefs);
         // E99-M5: the element's `sandbox` and the embedder's own.
         let sandbox = sandbox_policies(doc.csp(), doc.get_attribute(element, "sandbox"));
         (
             fs.depth + 1,
             fs.origin.clone(),
-            width.unwrap_or(300.0),
+            viewport,
             sandbox,
         )
     })?;
@@ -393,7 +398,7 @@ fn create(
         clean: Default::default(),
         code: RefCell::new(None),
     });
-    crate::globals::install(ctx, &shared, url, loader, sheets, width);
+    crate::globals::install(ctx, &shared, url, loader, sheets, viewport);
     ctx.enter_realm(old);
     Some(realm)
 }
@@ -996,7 +1001,6 @@ fn load_frame(
             errors.extend(failed.map(|message| ScriptError { message, src: None }));
             crate::run_collected(ctx, scripts, errors);
             crate::load_events(ctx, &shared, errors);
-            crate::deliver_observers(ctx, errors);
         }
         leave(ctx, old);
     }
@@ -1121,8 +1125,7 @@ pub(crate) fn take_errors(ctx: &mut Context) -> Vec<String> {
 fn drain_timers(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
     in_frames(ctx, |ctx| {
         while let Some(step) = dom::timer::next_due_timer(ctx) {
-            let _ = step.callback.call(&JsValue::undefined(), &step.args, ctx);
-            crate::run_microtasks(ctx, errors);
+            crate::run_step(ctx, &step, errors);
         }
     });
 }

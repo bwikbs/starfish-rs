@@ -1,4 +1,4 @@
-//! E19-M2 layout-geometry JS APIs: `getBoundingClientRect`, `offsetWidth`/
+//! E19-M2 layout-geometry JS APIs: `getBoundingClientRect` (`view.js`), `offsetWidth`/
 //! `offsetHeight`/`offsetTop`/`offsetLeft`/`offsetParent`, `clientWidth`/
 //! `clientHeight`, `scrollWidth`/`scrollHeight`. Each lays out the CURRENT DOM
 //! on demand (memoized by the DOM mutation version, like `getComputedStyle`'s
@@ -12,10 +12,10 @@
 //! auto widths approximate (0.5×font_size per char) and `<img>` uses broken-
 //! image sizing. This is the documented MVP fidelity trade.
 
-use boa_engine::object::ObjectInitializer;
-use boa_engine::{js_string, Context, JsNativeError, JsResult, JsValue};
-use starfish_layout::{layout, BoxKind, DefaultMeasurer, LayoutBox, NoImages, Rect};
-use starfish_style::{style_tree_vp, Viewport};
+use boa_engine::{Context, JsNativeError, JsResult, JsValue};
+use starfish_dom::{Document, NodeId};
+use starfish_layout::{layout, BoxKind, BoxStyleRef, DefaultMeasurer, LayoutBox, NoImages, Rect};
+use starfish_style::{style_tree_vp, Overflow, Position, StyledTree, Visibility};
 
 use super::{wrap_opt, DomState, NodeHandle};
 
@@ -31,6 +31,11 @@ thread_local! {
 /// (no `Document` mutator) so it never bumps `mutation_version`; the post-script
 /// render therefore sees the identical DOM (byte-identical output).
 fn with_layout<R>(ctx: &mut Context, f: impl FnOnce(&LayoutBox) -> R) -> JsResult<R> {
+    with_tree(ctx, |root, _| f(root))
+}
+
+/// `with_layout`, with the styles of the boxes.
+fn with_tree<R>(ctx: &mut Context, f: impl FnOnce(&LayoutBox, &StyledTree) -> R) -> JsResult<R> {
     let host = ctx.realm().host_defined();
     let state = host
         .get::<DomState>()
@@ -40,14 +45,14 @@ fn with_layout<R>(ctx: &mut Context, f: impl FnOnce(&LayoutBox) -> R) -> JsResul
         let mut cache = state.layout_cache.borrow_mut();
         let stale = !matches!(&*cache, Some((v, _, _)) if *v == cur_ver);
         if stale {
-            let vp = Viewport::from_width(state.viewport_width);
+            let vp = state.viewport.get();
             let (styled, root) = {
                 let doc = state.doc.borrow();
                 let styled = style_tree_vp(&doc, &state.author_sheets, vp);
                 let root = layout(
                     &doc,
                     &styled,
-                    state.viewport_width,
+                    vp.width,
                     &DefaultMeasurer,
                     &NoImages,
                 );
@@ -59,8 +64,8 @@ fn with_layout<R>(ctx: &mut Context, f: impl FnOnce(&LayoutBox) -> R) -> JsResul
         }
     }
     let cache = state.layout_cache.borrow();
-    let (_, _, root) = cache.as_ref().expect("cache filled above");
-    Ok(f(root))
+    let (_, styled, root) = cache.as_ref().expect("cache filled above");
+    Ok(f(root, styled))
 }
 
 /// First box (pre-order, excluding `LineBox` wrappers, which borrow the
@@ -72,26 +77,6 @@ fn border_rect_of(root: &LayoutBox, id: starfish_dom::NodeId) -> Option<Rect> {
 /// As [`border_rect_of`] but returns the padding box (content + padding).
 fn padding_rect_of(root: &LayoutBox, id: starfish_dom::NodeId) -> Option<Rect> {
     box_for(root, id).map(|b| b.dimensions().padding_box())
-}
-
-/// As [`border_rect_of`] but returns the content box (border-box minus border +
-/// padding) — the geometry ResizeObserver reports. E43-M1.
-fn content_rect_of(root: &LayoutBox, id: starfish_dom::NodeId) -> Option<Rect> {
-    box_for(root, id).map(|b| b.dimensions().content_box())
-}
-
-/// E43-M1: the content box of `id` against the on-demand layout (the same
-/// memoized layout `getBoundingClientRect` uses). `None` when the element has no
-/// box (detached / `display:none`). Reused by `ResizeObserver` delivery.
-pub(crate) fn content_box_for(ctx: &mut Context, id: starfish_dom::NodeId) -> JsResult<Option<Rect>> {
-    with_layout(ctx, |root| content_rect_of(root, id))
-}
-
-// E43-M2: the border box of `id` against the same on-demand layout
-// `getBoundingClientRect` uses (the element's `boundingClientRect`). `None` when
-// the element has no box (detached / `display:none`). Used by `IntersectionObserver`.
-pub(crate) fn border_box_for(ctx: &mut Context, id: starfish_dom::NodeId) -> JsResult<Option<Rect>> {
-    with_layout(ctx, |root| border_rect_of(root, id))
 }
 
 /// First layout box whose style ref is `id` (pre-order, excluding `LineBox`).
@@ -110,73 +95,6 @@ fn box_for(b: &LayoutBox, id: starfish_dom::NodeId) -> Option<&LayoutBox> {
 /// The `NodeHandle` of `this`, or a `TypeError`.
 fn this_node(this: &JsValue) -> JsResult<NodeHandle> {
     NodeHandle::from_this(this)
-}
-
-/// `element.getBoundingClientRect()` → a `DOMRect`-like object with the 8 number
-/// props (`x`/`y`/`width`/`height`/`top`/`left`/`right`/`bottom`). All-zero when
-/// the element has no box (detached / `display:none`). Document-relative (MVP: no
-/// scroll offset).
-pub(crate) fn get_bounding_client_rect(
-    this: &JsValue,
-    _args: &[JsValue],
-    ctx: &mut Context,
-) -> JsResult<JsValue> {
-    let h = this_node(this)?;
-    let id = h.id;
-    let r = with_layout(ctx, |root| border_rect_of(root, id).unwrap_or_default())?;
-    let obj = ObjectInitializer::new(ctx)
-        .property(js_string!("x"), r.x, boa_engine::property::Attribute::all())
-        .property(js_string!("y"), r.y, boa_engine::property::Attribute::all())
-        .property(
-            js_string!("width"),
-            r.width,
-            boa_engine::property::Attribute::all(),
-        )
-        .property(
-            js_string!("height"),
-            r.height,
-            boa_engine::property::Attribute::all(),
-        )
-        .property(
-            js_string!("top"),
-            r.y,
-            boa_engine::property::Attribute::all(),
-        )
-        .property(
-            js_string!("left"),
-            r.x,
-            boa_engine::property::Attribute::all(),
-        )
-        .property(
-            js_string!("right"),
-            r.x + r.width,
-            boa_engine::property::Attribute::all(),
-        )
-        .property(
-            js_string!("bottom"),
-            r.y + r.height,
-            boa_engine::property::Attribute::all(),
-        )
-        .build();
-    Ok(obj.into())
-}
-
-/// E96-M2: `element.getClientRects()` — `[getBoundingClientRect()]` when the
-/// element has a box, else `[]` (jQuery's `:visible` / `.offset()` test).
-/// shortcut: one rect per element, not one per line fragment, split them if a
-/// page measures wrapped inline text.
-pub(crate) fn get_client_rects(
-    this: &JsValue,
-    args: &[JsValue],
-    ctx: &mut Context,
-) -> JsResult<JsValue> {
-    let id = this_node(this)?.id;
-    let rects = if with_layout(ctx, |root| box_for(root, id).is_some())? {
-        vec![get_bounding_client_rect(this, args, ctx)?]
-    } else {
-        Vec::new()
-    };
-    Ok(boa_engine::object::builtins::JsArray::from_iter(rects, ctx).into())
 }
 
 /// Round a layout f32 to the integer pixel value the layout-geometry props
@@ -215,10 +133,7 @@ pub(crate) fn get_offset_top(
     ctx: &mut Context,
 ) -> JsResult<JsValue> {
     let id = this_node(this)?.id;
-    let v = with_layout(ctx, |root| {
-        border_rect_of(root, id).map_or(0, |r| round_px(r.y))
-    })?;
-    Ok(JsValue::from(v))
+    Ok(round_px(offsets(ctx, id)?.1).into())
 }
 
 pub(crate) fn get_offset_left(
@@ -227,10 +142,7 @@ pub(crate) fn get_offset_left(
     ctx: &mut Context,
 ) -> JsResult<JsValue> {
     let id = this_node(this)?.id;
-    let v = with_layout(ctx, |root| {
-        border_rect_of(root, id).map_or(0, |r| round_px(r.x))
-    })?;
-    Ok(JsValue::from(v))
+    Ok(round_px(offsets(ctx, id)?.0).into())
 }
 
 pub(crate) fn get_client_width(
@@ -239,6 +151,9 @@ pub(crate) fn get_client_width(
     ctx: &mut Context,
 ) -> JsResult<JsValue> {
     let id = this_node(this)?.id;
+    if let Some(window) = window_of(ctx, id) {
+        return Ok(round_px(window.0).into());
+    }
     let v = with_layout(ctx, |root| {
         padding_rect_of(root, id).map_or(0, |r| round_px(r.width))
     })?;
@@ -251,53 +166,263 @@ pub(crate) fn get_client_height(
     ctx: &mut Context,
 ) -> JsResult<JsValue> {
     let id = this_node(this)?.id;
+    if let Some(window) = window_of(ctx, id) {
+        return Ok(round_px(window.1).into());
+    }
     let v = with_layout(ctx, |root| {
         padding_rect_of(root, id).map_or(0, |r| round_px(r.height))
     })?;
     Ok(JsValue::from(v))
 }
 
-// scrollWidth/scrollHeight ≈ clientWidth/clientHeight (MVP: no overflowing
-// content tracking), so they share the padding-box readout.
 pub(crate) fn get_scroll_width(
     this: &JsValue,
-    args: &[JsValue],
+    _args: &[JsValue],
     ctx: &mut Context,
 ) -> JsResult<JsValue> {
-    get_client_width(this, args, ctx)
+    let id = this_node(this)?.id;
+    Ok(round_px(scroll_size(ctx, id)?.0).into())
 }
 
 pub(crate) fn get_scroll_height(
     this: &JsValue,
-    args: &[JsValue],
+    _args: &[JsValue],
     ctx: &mut Context,
 ) -> JsResult<JsValue> {
-    get_client_height(this, args, ctx)
+    let id = this_node(this)?.id;
+    Ok(round_px(scroll_size(ctx, id)?.1).into())
 }
 
-/// `element.offsetParent` — MVP: `document.body` for any laid-out element other
-/// than body itself; `null` for body / detached / no-box elements.
+// --- E105-M3b: the geometry behind `view.js` ---
+
+/// `scrollWidth` / `scrollHeight`; the root element's are the page's.
+fn scroll_size(ctx: &mut Context, id: NodeId) -> JsResult<(f32, f32)> {
+    if is_root(ctx, id) {
+        return page_extent(ctx);
+    }
+    with_layout(ctx, |root| box_for(root, id).map_or((0.0, 0.0), LayoutBox::scroll_extent))
+}
+
+/// The size of the window, `id` being the root element (whose `client*` and
+/// `scroll*` are the window's).
+fn window_of(ctx: &Context, id: NodeId) -> Option<(f32, f32)> {
+    let vp = ctx.realm().host_defined().get::<DomState>()?.viewport.get();
+    is_root(ctx, id).then_some((vp.width, vp.height))
+}
+
+fn is_root(ctx: &Context, id: NodeId) -> bool {
+    let host = ctx.realm().host_defined();
+    let Some(state) = host.get::<DomState>() else {
+        return false;
+    };
+    let doc = state.doc.borrow();
+    doc.parent(id) == Some(doc.root()) && doc.tag_name(id).is_some()
+}
+
+/// The size of what the window scrolls over: the page, at least the window.
+pub(crate) fn page_extent(ctx: &mut Context) -> JsResult<(f32, f32)> {
+    fn reach(b: &LayoutBox, styled: &StyledTree, out: &mut (f32, f32)) {
+        let r = b.dimensions().border_box();
+        *out = (out.0.max(r.x + r.width), out.1.max(r.y + r.height));
+        if b.style(styled).is_none_or(|s| s.overflow == Overflow::Visible) {
+            b.children().iter().for_each(|c| reach(c, styled, out));
+        }
+    }
+    let vp = ctx.realm().host_defined().get::<DomState>().map(|s| s.viewport.get());
+    let vp = vp.unwrap_or(800.0.into());
+    with_tree(ctx, |root, styled| {
+        let margin = root.dimensions().margin_box();
+        let mut out = (vp.width, vp.height.max(margin.y + margin.height));
+        // The root's `overflow` is the window's.
+        root.children().iter().for_each(|c| reach(c, styled, &mut out));
+        out
+    })
+}
+
+/// Can scripts scroll `id`? With `clips`: does it cut off what is outside?
+pub(crate) fn is_scroller(ctx: &mut Context, id: NodeId, clips: bool) -> JsResult<bool> {
+    with_tree(ctx, |root, styled| {
+        let Some(b) = box_for(root, id) else {
+            return false;
+        };
+        let overflow = b.style(styled).map_or(Overflow::Visible, |s| s.overflow);
+        if clips {
+            return overflow != Overflow::Visible;
+        }
+        let pad = b.dimensions().padding_box();
+        let (w, h) = b.scroll_extent();
+        !matches!(overflow, Overflow::Visible | Overflow::Clip) && (w > pad.width || h > pad.height)
+    })
+}
+
+/// Scroll the element `id` to `to`, as far as it goes. Returns whether that
+/// moved it.
+pub(crate) fn scroll_to(ctx: &mut Context, id: NodeId, to: (f32, f32)) -> JsResult<bool> {
+    let max = with_tree(ctx, |root, styled| {
+        let b = box_for(root, id)?;
+        let pad = b.dimensions().padding_box();
+        let (w, h) = b.scroll_extent();
+        let scrolls = !matches!(b.style(styled)?.overflow, Overflow::Visible | Overflow::Clip);
+        scrolls.then_some((w - pad.width, h - pad.height))
+    })?;
+    let Some(max) = max else {
+        return Ok(false);
+    };
+    let to = (to.0.min(max.0).max(0.0), to.1.min(max.1).max(0.0));
+    let host = ctx.realm().host_defined();
+    let Some(state) = host.get::<DomState>() else {
+        return Ok(false);
+    };
+    let mut doc = state.doc.borrow_mut();
+    if doc.scroll_offset(id) == to {
+        return Ok(false);
+    }
+    let old = doc.mutation_version();
+    doc.set_scroll_offset(id, to.0, to.1);
+    // Styles and boxes do not depend on it.
+    let now = doc.mutation_version();
+    if let Some(c) = state.styled_cache.borrow_mut().as_mut().filter(|c| c.0 == old) {
+        c.0 = now;
+    }
+    if let Some(c) = state.layout_cache.borrow_mut().as_mut().filter(|c| c.0 == old) {
+        c.0 = now;
+    }
+    Ok(true)
+}
+
+/// The "border" / "padding" / "content" box of `id` in the window: where the
+/// window and the scrollers around it have moved it.
+// shortcut: no transforms, and `position: fixed` boxes move with the page (as
+// the shell paints them); apply them when scripts measure such elements.
+pub(crate) fn client_box(ctx: &mut Context, id: NodeId, which: &str) -> JsResult<Option<Rect>> {
+    let rect = with_layout(ctx, |root| {
+        let d = box_for(root, id)?.dimensions();
+        Some(match which {
+            "content" => d.content_box(),
+            "padding" => d.padding_box(),
+            _ => d.border_box(),
+        })
+    })?;
+    let host = ctx.realm().host_defined();
+    let (Some(mut rect), Some(state)) = (rect, host.get::<DomState>()) else {
+        return Ok(None);
+    };
+    let (x, y) = state.view.scroll.get();
+    (rect.x, rect.y) = (rect.x - x, rect.y - y);
+    let doc = state.doc.borrow();
+    let mut up = doc.parent(id);
+    while let Some(n) = up {
+        let (x, y) = doc.scroll_offset(n);
+        (rect.x, rect.y) = (rect.x - x, rect.y - y);
+        up = doc.parent(n);
+    }
+    Ok(Some(rect))
+}
+
+/// The elements with a box at the point `at` of the window, the last painted
+/// first; the root element is everywhere.
+// shortcut: painted in tree order — no `z-index`, transforms, rounded corners
+// or `pointer-events: none`; take them from the display list when a page
+// misses its target.
+pub(crate) fn elements_at(ctx: &mut Context, at: (f32, f32)) -> JsResult<Vec<NodeId>> {
+    let shared = super::doc_state_shared(ctx)?;
+    let window = |s: &DomState| (s.viewport.get(), s.view.scroll.get());
+    let Some((vp, scroll)) = ctx.realm().host_defined().get::<DomState>().map(window) else {
+        return Ok(Vec::new());
+    };
+    if at.0 < 0.0 || at.1 < 0.0 || at.0 >= vp.width || at.1 >= vp.height {
+        return Ok(Vec::new());
+    }
+    fn walk(
+        b: &LayoutBox,
+        at: (f32, f32),
+        doc: &Document,
+        styled: &StyledTree,
+        out: &mut Vec<NodeId>,
+    ) {
+        let inside = |r: Rect| at.0 >= r.x && at.0 < r.x + r.width && at.1 >= r.y && at.1 < r.y + r.height;
+        let id = b.style.node();
+        let own = matches!(b.style, BoxStyleRef::Node(_)) && doc.tag_name(id).is_some();
+        let seen = b.style(styled).is_some_and(|s| s.visibility == Visibility::Visible);
+        if own && seen && inside(b.dimensions().border_box()) {
+            out.push(id);
+        }
+        let mut at = at;
+        if b.style(styled).is_some_and(|s| s.overflow != Overflow::Visible) && b.kind() != BoxKind::LineBox {
+            if !inside(b.dimensions().padding_box()) {
+                return;
+            }
+            let (x, y) = doc.scroll_offset(id);
+            at = (at.0 + x, at.1 + y);
+        }
+        b.children().iter().for_each(|c| walk(c, at, doc, styled, out));
+    }
+    let at = (at.0 + scroll.0, at.1 + scroll.1);
+    let mut out = with_tree(ctx, |root, styled| {
+        let mut out = vec![root.style.node()];
+        walk(root, at, &shared.borrow(), styled, &mut out);
+        out
+    })?;
+    out.reverse();
+    let mut seen = std::collections::HashSet::new();
+    out.retain(|n| seen.insert(*n));
+    Ok(out)
+}
+
+/// `offsetLeft` / `offsetTop`: the border box from the padding edge of the
+/// `offsetParent` (E105-M3b; from the page's corner without one, or when that
+/// is a static `<body>`).
+fn offsets(ctx: &mut Context, id: NodeId) -> JsResult<(f32, f32)> {
+    let Some(rect) = with_layout(ctx, |root| border_rect_of(root, id))? else {
+        return Ok((0.0, 0.0));
+    };
+    let parent = offset_parent(ctx, id)?;
+    let body = body_id(&super::doc_state_shared(ctx)?.borrow());
+    let from = with_tree(ctx, |root, styled| {
+        let b = box_for(root, parent?)?;
+        let page = parent == body && b.style(styled)?.position == Position::Static;
+        (!page).then(|| b.dimensions().padding_box())
+    })?;
+    let from = from.unwrap_or_default();
+    Ok((rect.x - from.x, rect.y - from.y))
+}
+
+/// CSSOM View: the nearest ancestor that is positioned, the `<body>` or — for a
+/// static element — a table or table cell; none for `<body>`, the root, a
+/// `position: fixed` element or one without a box.
+fn offset_parent(ctx: &mut Context, id: NodeId) -> JsResult<Option<NodeId>> {
+    let shared = super::doc_state_shared(ctx)?;
+    if is_root(ctx, id) || body_id(&shared.borrow()) == Some(id) {
+        return Ok(None);
+    }
+    with_tree(ctx, |root, styled| {
+        let position = |n| styled.get(n).map_or(Position::Static, |s| s.position);
+        box_for(root, id).filter(|_| position(id) != Position::Fixed)?;
+        let doc = shared.borrow();
+        let mut up = doc.parent(id);
+        while let Some(n) = up {
+            let table = matches!(doc.tag_name(n), Some("td" | "th" | "table"));
+            if position(n) != Position::Static
+                || doc.tag_name(n) == Some("body")
+                || table && position(id) == Position::Static
+            {
+                return Some(n);
+            }
+            up = doc.parent(n);
+        }
+        None
+    })
+}
+
+/// `element.offsetParent`.
 pub(crate) fn get_offset_parent(
     this: &JsValue,
     _args: &[JsValue],
     ctx: &mut Context,
 ) -> JsResult<JsValue> {
     let id = this_node(this)?.id;
-    // No box (detached / display:none) → null.
-    let has_box = with_layout(ctx, |root| box_for(root, id).is_some())?;
-    if !has_box {
-        return Ok(JsValue::null());
-    }
-    let body = {
-        let shared = super::doc_state_shared(ctx)?;
-        let doc = shared.borrow();
-        body_id(&doc)
-    };
-    match body {
-        // body's own offsetParent is null (MVP); otherwise wrap <body>.
-        Some(b) if b != id => wrap_opt(Some(b), ctx),
-        _ => Ok(JsValue::null()),
-    }
+    let parent = offset_parent(ctx, id)?;
+    wrap_opt(parent, ctx)
 }
 
 /// The first `<body>` element in document order, if any.

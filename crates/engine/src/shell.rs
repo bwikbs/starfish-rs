@@ -295,6 +295,12 @@ pub trait Doc {
     /// nearest a page-space point. Only works for the control that was
     /// focused in the last render. Returns whether it moved.
     fn place_caret(&mut self, node: NodeId, page: (f32, f32)) -> bool;
+    /// E105-M3b: the window is `size` big and scrolled by `scroll_y` over a
+    /// page `page_height` high (`None`: not painted yet). Returns whether a
+    /// re-render can look different.
+    fn set_view(&mut self, _size: (f32, f32), _scroll_y: f32, _page_height: Option<f32>) -> bool {
+        false
+    }
     /// Let `seconds` of real time pass for the page's scripts. Returns
     /// whether the document changed.
     fn advance(&mut self, seconds: f32) -> bool;
@@ -521,6 +527,7 @@ pub struct Shell<D, L> {
     cur: usize,
     /// The number of documents loaded after the first: the current one's id.
     docs: u32,
+    written: u32, // E105-M3b
     /// The URL changed without a load: an untitled page's title shows it.
     retitle: bool,
     /// 0 forces the next frame to render (and set the title).
@@ -583,6 +590,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             }],
             cur: 0,
             docs: 0,
+            written: 0,
             retitle: false,
             rendered_w: 0,
             elapsed: 0.0,
@@ -645,6 +653,11 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
     /// The URLs of the session history and the index of the current one.
     pub fn history(&self) -> (Vec<&Url>, usize) {
         (self.history.iter().map(|e| &e.url).collect(), self.cur)
+    }
+
+    /// E105-M3b: how many documents scripts wrote (`document.close()`).
+    pub fn written(&self) -> u32 {
+        self.written
     }
 
     /// How many documents were loaded after the first.
@@ -1094,6 +1107,9 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         if sub.is_some_and(|s| self.navigate(s.url, None, false, s.post.as_ref(), &mut mutated)) {
             tick = 0.0;
         }
+        // E105-M3b: `rendered_w` 0: a document not painted yet.
+        let painted = (self.rendered_w != 0).then(|| self.page.height() as f32);
+        mutated |= self.doc.set_view((w as f32, h as f32), self.scroll.floor(), painted);
         mutated |= self.doc.advance(tick);
 
         // What the scripts asked for, in order (E81-M4). The first navigation
@@ -1107,6 +1123,16 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                     if let Some(r) = f.and_then(|n| box_of(&self.info.hit, n)) {
                         self.scroll = scroll_into_view(self.scroll, r.y, r.height, h);
                     }
+                    continue;
+                }
+                // E105-M3b: clamped below, once the page is painted.
+                HostRequest::Scroll(y) => {
+                    self.scroll = y;
+                    continue;
+                }
+                HostRequest::Written => {
+                    self.written += 1;
+                    self.retitle = true;
                     continue;
                 }
                 // The script changed its own URL: an entry, but no load, no

@@ -69,6 +69,7 @@ pub(crate) struct TimerStep {
     pub callback: JsObject,
     /// A `requestAnimationFrame` callback's timestamp, or a timer's own.
     pub args: Vec<JsValue>,
+    pub is_raf: bool,
 }
 
 fn callable_arg(args: &[JsValue], i: usize) -> Option<JsObject> {
@@ -292,7 +293,8 @@ pub(crate) fn next_due_timer(ctx: &mut Context) -> Option<TimerStep> {
         return None;
     }
     let cb = q.timers[idx].callback.clone();
-    let args = if q.timers[idx].is_raf {
+    let is_raf = q.timers[idx].is_raf;
+    let args = if is_raf {
         vec![JsValue::from(q.timers[idx].due_ms as f64)]
     } else {
         q.timers[idx].args.clone()
@@ -315,5 +317,6 @@ pub(crate) fn next_due_timer(ctx: &mut Context) -> Option<TimerStep> {
     Some(TimerStep {
         callback: cb,
         args,
+        is_raf,
     })
 }

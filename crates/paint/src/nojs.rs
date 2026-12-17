@@ -46,6 +46,8 @@ pub enum HostRequest {
     HistoryGo(i32),
     Focus(Option<NodeId>),
     PushState { url: Url, replace: bool, id: u32 },
+    Scroll(f32),
+    Written,
 }
 
 /// No script loads a frame in this build: a page's list of these is empty
@@ -140,6 +142,14 @@ impl ScriptSession {
     }
 
     pub fn take_requests(&mut self) -> Vec<HostRequest> {
+        match *self {}
+    }
+
+    pub fn set_view(&mut self, _: starfish_style::Viewport, _: (f32, f32), _: Option<f32>) -> EventOutcome {
+        match *self {}
+    }
+
+    pub fn dispatch_event_init(&mut self, _: NodeId, _: &str, _: EventInit<'_>) -> EventOutcome {
         match *self {}
     }
 

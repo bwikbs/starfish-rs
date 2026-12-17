@@ -45,7 +45,7 @@ pub(crate) fn get_computed_style(
         if stale {
             let tree = {
                 let doc = state.doc.borrow();
-                starfish_style::style_tree(&doc, &state.author_sheets)
+                starfish_style::style_tree_vp(&doc, &state.author_sheets, state.viewport.get())
             };
             #[cfg(test)]
             STYLE_TREE_REBUILDS.with(|c| c.set(c.get() + 1));
