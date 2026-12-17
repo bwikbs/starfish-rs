@@ -3108,6 +3108,7 @@ fn emit_box(
             // padding-box on top of the (empty) interior.
             let pb = d.padding_box();
             let irad = inset_radius(radius, &d.border);
+            let gap = push_legend_gap(b, out);
             out.push(PaintCmd::FillRing {
                 outer: bb,
                 outer_radius: radius,
@@ -3115,6 +3116,9 @@ fn emit_box(
                 inner_radius: irad,
                 color: ring_color,
             });
+            if gap {
+                out.push(PaintCmd::PopClip);
+            }
             if background {
                 emit_background_at(
                     pb, irad, pad_box, cont_box, style, styled, fonts, images, out,
@@ -3135,7 +3139,11 @@ fn emit_box(
             );
         }
         emit_insets(out); // E95-M3: above the background, below the border
+        let gap = push_legend_gap(b, out);
         emit_borders(b, styled, out);
+        if gap {
+            out.push(PaintCmd::PopClip);
+        }
     }
 
     // column rules (E18-M2): a vertical stroke centered in each inter-column gap.
@@ -6785,7 +6793,10 @@ fn emit_borders(b: &LayoutBox, styled: &StyledTree, out: &mut Vec<PaintCmd>) {
     }
     let d = b.painted_dimensions();
     let bb = d.border_box();
-    let (l, t, r, bot) = (bb.x, bb.y, bb.x + bb.width, bb.y + bb.height);
+    // E108-M7: on whole pixels, as the raster draws it: the sides then meet.
+    let (l, t) = (bb.x.round(), bb.y.round());
+    let (r, bot) = ((bb.x + bb.width).round(), (bb.y + bb.height).round());
+    let bb = Rect { x: l, y: t, width: r - l, height: bot - t };
     let (bt, br, bbot, bl) = (d.border.top, d.border.right, d.border.bottom, d.border.left);
     let side_h = bb.height - bt - bbot;
     // (side index, width, solid rect, stroke center line)
@@ -6855,6 +6866,22 @@ fn emit_borders(b: &LayoutBox, styled: &StyledTree, out: &mut Vec<PaintCmd>) {
             }
         }
     }
+}
+
+/// E108-M7: leave out the part of the border behind the legend of a fieldset.
+fn push_legend_gap(b: &LayoutBox, out: &mut Vec<PaintCmd>) -> bool {
+    let Some((_, x, width)) = b.legend.filter(|l| l.2 > 0.0) else {
+        return false;
+    };
+    let d = b.painted_dimensions();
+    let (bb, right) = (d.border_box(), x + width);
+    // A hole: round the other way.
+    let path = format!(
+        "M0 0H{}V{}H0ZM{x} 0V{}H{right}V0Z",
+        bb.width, bb.height, d.border.top
+    );
+    out.push(PaintCmd::PushClipPath { shape: ClipShape::Path(path), border_box: bb });
+    true
 }
 
 /// E108-M7: the collapsed borders of a table, over the backgrounds of its cells.
@@ -9813,7 +9840,7 @@ mod tests {
         let (i_after, o_after) = glyph_of(&cmds, "after");
         assert!(fill[0].0 < border[0].0 && border[3].0 < i_a);
         let left = border.iter().map(|b| b.1.x).fold(f32::MAX, f32::min);
-        assert_eq!(left, o_a.0 - 7.0);
+        assert_eq!(left, (o_a.0 - 7.0).round());
         assert_eq!(fill[0].1.x, o_a.0 - 7.0, "bg covers the border box");
         // The right padding + border take space before the next word.
         let right = fill[0].1.x + fill[0].1.width;

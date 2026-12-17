@@ -505,10 +505,25 @@ fn set_custom(
 }
 
 /// Whether `decl` belongs to the cascade's first pass, for what other values
-/// depend on: the font size (E85-M2: the `font` shorthand sets it as well) and,
-/// E108-M4, the colour (`currentColor`).
+/// depend on: the font size (E85-M2: the `font` shorthand sets it as well; the
+/// family can change it) and, E108-M4, the colour (`currentColor`).
 fn goes_first(decl: &Declaration) -> bool {
-    matches!(decl.name.as_str(), "font-size" | "font" | "color")
+    matches!(decl.name.as_str(), "font-size" | "font" | "font-family" | "color")
+}
+
+/// E108-M7: as in browsers, whose default font sizes are 16px and, for
+/// `monospace` alone, 13px: a size that is not an absolute length changes with
+/// the family.
+fn monospace_size(style: &mut ComputedStyle, parent: &ComputedStyle) {
+    let mono = |s: &ComputedStyle| matches!(&s.font_family[..], [f] if f.eq_ignore_ascii_case("monospace"));
+    if style.font_size_absolute {
+        return;
+    }
+    match (mono(parent), mono(style)) {
+        (false, true) => style.font_size *= 13.0 / 16.0,
+        (true, false) => style.font_size *= 16.0 / 13.0,
+        _ => {}
+    }
 }
 
 /// Apply one cascaded declaration onto `style`, noting in `border_color_set`
@@ -976,6 +991,9 @@ fn apply_rules(
     // applies it again in its place for the other longhands, keeping this size.
     let mut border_color_set = [false; 4];
     for m in matched.iter().filter(|m| goes_first(m.declaration)) {
+        if matches!(m.declaration.name.as_str(), "font-size" | "font") {
+            style.font_size_absolute = parent.font_size_absolute;
+        }
         apply_cascaded(
             style,
             m.declaration,
@@ -985,12 +1003,13 @@ fn apply_rules(
             &mut border_color_set,
         );
     }
+    monospace_size(style, parent);
     for m in matched
         .iter()
         .filter(|m| m.declaration.name != "font-size" && !m.declaration.name.starts_with("--"))
     {
         // E24-M3: expand `attr()` against this element before applying.
-        let font_size = style.font_size;
+        let font_size = (style.font_size, style.font_size_absolute);
         let sub = substitute_attr_decl(m.declaration, doc, element);
         uses_attr |= sub.is_some();
         let decl = sub.as_ref().unwrap_or(m.declaration);
@@ -1003,7 +1022,7 @@ fn apply_rules(
             &mut border_color_set,
         );
         if decl.name == "font" {
-            style.font_size = font_size;
+            (style.font_size, style.font_size_absolute) = font_size;
         }
     }
 
@@ -1105,6 +1124,9 @@ pub(crate) fn cascade_pseudo(
     let mut content_decl = None;
     let mut border_color_set = [false; 4];
     for m in matched.iter().filter(|m| goes_first(m.declaration)) {
+        if matches!(m.declaration.name.as_str(), "font-size" | "font") {
+            style.font_size_absolute = element_style.font_size_absolute;
+        }
         apply_cascaded(
             &mut style,
             m.declaration,
@@ -1114,6 +1136,7 @@ pub(crate) fn cascade_pseudo(
             &mut border_color_set,
         );
     }
+    monospace_size(&mut style, element_style);
     for m in matched
         .iter()
         .filter(|m| m.declaration.name != "font-size" && !m.declaration.name.starts_with("--"))
@@ -1122,7 +1145,7 @@ pub(crate) fn cascade_pseudo(
             counters.touched |= content_uses_counters(m.declaration); // E95-M2
             content_decl = Some(m.declaration); // E105-M5: the last one, below
         } else {
-            let font_size = style.font_size;
+            let font_size = (style.font_size, style.font_size_absolute);
             let sub = substitute_attr_decl(m.declaration, doc, element);
             let decl = sub.as_ref().unwrap_or(m.declaration);
             apply_cascaded(
@@ -1134,7 +1157,7 @@ pub(crate) fn cascade_pseudo(
                 &mut border_color_set,
             );
             if decl.name == "font" {
-                style.font_size = font_size;
+                (style.font_size, style.font_size_absolute) = font_size;
             }
         }
     }

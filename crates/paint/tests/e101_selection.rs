@@ -122,6 +122,9 @@ fn the_selected_text_is_highlighted() {
     let to = page.position_at((b.x + b.width - 1.0, 5.0)).unwrap();
     assert_eq!(select(&mut page, from, to), "big");
     let (selected, _) = render(&page);
+    // (The highlight is on whole pixels.)
+    let left = b.x.round();
+    let b = Rect { x: left, width: (b.x + b.width).round() - left, ..b };
     // The word's box is filled with the highlight, its glyphs on top…
     let filled = count(&selected, b, |c| c == HIGHLIGHT);
     let inked = count(&plain, b, |c| c != (255, 255, 255));

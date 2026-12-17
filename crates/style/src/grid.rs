@@ -263,8 +263,7 @@ pub(crate) fn apply_template(style: &mut ComputedStyle, comps: &[Component], u: 
     let rows = if rows.iter().any(|c| matches!(c, Component::Str(_))) {
         areas = template_areas(rows)?;
         let mut list = TrackList::default();
-        let mut strings = 0;
-        for part in rows.split(|c| matches!(c, Component::Str(_))) {
+        for (strings, part) in rows.split(|c| matches!(c, Component::Str(_))).enumerate() {
             // What follows a string: the size of its row, then line names.
             if matches!(part.first(), None | Some(Component::Raw(_))) {
                 list.sizes.resize(strings, TrackSize::Auto);
@@ -273,7 +272,6 @@ pub(crate) fn apply_template(style: &mut ComputedStyle, comps: &[Component], u: 
             if list.sizes.len() != strings {
                 return None;
             }
-            strings += 1;
         }
         list
     } else if none || slash.is_some() {

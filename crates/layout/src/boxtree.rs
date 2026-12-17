@@ -175,6 +175,10 @@ pub struct LayoutBox {
     /// E108-M7: the heights of a table's captions above and below its grid,
     /// which its backgrounds and borders leave out.
     pub(crate) captions: (f32, f32),
+    /// E108-M7: on a `<fieldset>`, its `<legend>`: how much higher that is than
+    /// the border it stands on, and where the gap in the border is from the
+    /// left border edge (start, width).
+    pub legend: Option<(f32, f32, f32)>,
     /// E92-M2: the definite height of this box's containing block (CSS 2.1
     /// §10.5), set by the box laying it out; `None` = indefinite (percentage
     /// heights act as `auto`).
@@ -210,9 +214,13 @@ pub struct LayoutBox {
 
 impl LayoutBox {
     /// E108-M7: the box its background and borders are painted on: without the
-    /// captions of a table.
+    /// captions of a table, from the middle of the legend of a fieldset.
     pub fn painted_dimensions(&self) -> Dimensions {
         let mut d = self.dimensions;
+        if let Some((extra, ..)) = self.legend {
+            d.border.top -= extra;
+            d.padding.top += extra / 2.0;
+        }
         d.content.y += self.captions.0;
         d.content.height -= self.captions.0 + self.captions.1;
         d
@@ -244,6 +252,7 @@ impl LayoutBox {
             borders: None,
             border_lines: None,
             captions: (0.0, 0.0),
+            legend: None,
             grid_cols: None,     // E108-M4
             window: None,        // E108-M4
             flow: None,          // E103-M4
@@ -1097,7 +1106,7 @@ fn fix_tables(
     let (mut out, mut run) = (Vec::new(), Vec::new());
     for c in children {
         // White space between two parts is in neither.
-        let joins = if run.is_empty() { !proper(&c) && !(in_table && blank(&c)) } else { !proper(&c) || blank(&c) };
+        let joins = if run.is_empty() { !(proper(&c) || in_table && blank(&c)) } else { !proper(&c) || blank(&c) };
         if joins {
             run.push(c);
         } else if !(in_table && blank(&c)) {

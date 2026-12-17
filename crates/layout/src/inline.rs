@@ -489,6 +489,9 @@ fn is_start_edge(atomic: &LayoutBox) -> bool {
     is_edge(atomic) && atomic.dimensions.margin.left != 0.0
 }
 
+/// E108-M7: how far over the end of a line counts as rounding.
+const FITS: f32 = 1.0 / 64.0;
+
 /// E108-M7: after which of `items` a line may break (CSS Text §5): at a space,
 /// around an atomic inline and between CJK characters, whatever inline boxes
 /// start or end there; their edges stay with what is in them.
@@ -2222,7 +2225,7 @@ pub(crate) fn layout_inline(
         let needed = if force_break && with_stuck > line_avail { width } else { with_stuck };
         let x = if cur.is_empty() {
             line_start + space_w
-        } else if !wraps || !breaks || cursor_x + space_w + needed <= line_start + line_avail {
+        } else if !wraps || !breaks || cursor_x + space_w + needed <= line_start + line_avail + FITS {
             cursor_x + space_w
         } else {
             // Wrap: commit the current line, advance y, recompute the band.
@@ -2966,6 +2969,12 @@ fn include(extents: &mut Vec<(AlignSubtree, f32, f32)>, subtree: &AlignSubtree, 
     }
 }
 
+/// What a line of `line_height` takes above its baseline: the ascent and half
+/// the leading, in whole pixels as browsers do.
+fn above_baseline(lm: &LineMetrics, line_height: f32) -> f32 {
+    lm.ascent + ((line_height - lm.ascent - lm.descent) / 2.0).floor()
+}
+
 impl<'a> Aligner<'a> {
     fn new(
         container: NodeId,
@@ -2987,8 +2996,7 @@ impl<'a> Aligner<'a> {
     ) -> InlinePos {
         let lm = style_line_metrics(style, m);
         let line_height = used_line_height(style, &lm);
-        // Half the leading above, whole pixels as browsers do.
-        let above = lm.ascent + ((line_height - lm.ascent - lm.descent) / 2.0).floor();
+        let above = above_baseline(&lm, line_height);
         let below = line_height - above;
         let (subtree, baseline) = match parent.zip(r) {
             Some((p, r)) => Self::align(p, r, style, line_height, above, below),
@@ -3114,9 +3122,19 @@ impl<'a> Aligner<'a> {
         let mut local: Vec<Option<(AlignSubtree, f32)>> = Vec::with_capacity(items.len());
         for item in items.iter() {
             local.push(match item {
-                PlacedItem::Word { style_ref, .. } => {
+                PlacedItem::Word { style_ref, text, .. } => {
                     let p = self.pos(style_ref);
                     let at = (p.subtree.clone(), p.baseline - p.ascent);
+                    let style = lookup_style(style_ref, self.styled, self.style);
+                    if !text.is_ascii() && style.line_height == LineHeight::Normal {
+                        // Each font of the text counts (CSS 2.1 §10.6.1).
+                        let features = style.effective_font_features();
+                        for lm in self.m.fallback_metrics(text, &font_query(style, &features)) {
+                            let height = used_line_height(style, &lm);
+                            let top = p.baseline - above_baseline(&lm, height);
+                            include(&mut extents, &p.subtree, top, top + height);
+                        }
+                    }
                     join(p, &mut extents);
                     Some(at)
                 }

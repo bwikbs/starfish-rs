@@ -4017,6 +4017,20 @@ mod tests {
         t.computed(find(&doc, "p")).clone()
     }
 
+    /// E108-M7: the default size of `monospace` text is 13px, not 16.
+    #[test]
+    fn monospace_default_size() {
+        let size = |css: &str| font_p(css).font_size;
+        assert_eq!(size("p { font-family: monospace }"), 13.0);
+        assert_eq!(size("p { font-family: monospace, monospace }"), 16.0);
+        assert_eq!(size("div { font-family: monospace }"), 13.0);
+        assert_eq!(size("div { font-family: monospace } p { font-family: serif }"), 16.0);
+        assert_eq!(size("p { font-family: monospace; font-size: 2em; color: red }"), 26.0);
+        assert_eq!(size("p { font-size: 20px; font-family: monospace }"), 20.0);
+        assert_eq!(size("div { font-size: 20px } p { font-size: 1em; font-family: monospace }"), 20.0);
+        assert_eq!(size("div { font: 20px serif } p { font-family: monospace }"), 20.0);
+    }
+
     #[test]
     fn font_shorthand_sets_every_longhand() {
         let p = font_p("p { font: italic bold 12px/2 monospace }");

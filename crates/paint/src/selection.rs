@@ -416,8 +416,10 @@ pub(crate) fn paint(b: &LayoutBox, style: &ComputedStyle, ascent: f32, out: &mut
         };
         let c = b.dimensions().content;
         if h.background.a != 0 {
+            // E108-M7: on whole pixels: two runs side by side leave no seam.
+            let (left, right) = ((c.x + h.x).round(), (c.x + h.x + h.width).round());
             out.push(PaintCmd::FillRect {
-                rect: Rect { x: c.x + h.x, y: c.y, width: h.width, height: c.height },
+                rect: Rect { x: left, y: c.y, width: right - left, height: c.height },
                 color: h.background,
                 radius: [0.0; 4].into(),
                 blend: BlendMode::Normal,

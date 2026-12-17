@@ -1935,6 +1935,9 @@ pub struct ComputedStyle {
 
     // text / font
     pub font_size: f32,
+    /// E108-M7: the font size comes from an absolute length, so that a change
+    /// to or from `monospace` leaves it (see `cascade::monospace_size`).
+    pub(crate) font_size_absolute: bool,
     pub font_weight: FontWeight,
     pub font_style: FontStyle,
     pub line_height: LineHeight,
@@ -2329,7 +2332,7 @@ pub const REFLOW_FIELDS: &[&str] = &[
     "margin_left", "padding_top", "padding_right", "padding_bottom", "padding_left",
     "border_top_width", "border_right_width", "border_bottom_width", "border_left_width",
     "border_style", "background_color", "background_layers", "object_fit", "object_position",
-    "font_size", "font_weight", "font_style", "line_height", "text_align", "text_indent",
+    "font_size", "font_size_absolute", "font_weight", "font_style", "line_height", "text_align", "text_indent",
     "text_justify", "font_family", "font_feature_settings", "font_kerning", "font_variant_caps",
     "font_variant_ligatures", "font_variant_numeric", "font_variation_settings",
     "letter_spacing", "word_spacing", "word_break", "overflow_wrap", "tab_size", "hyphens",
@@ -2411,6 +2414,7 @@ impl ComputedStyle {
                 "object_fit" => self.object_fit.clone_from(&old.object_fit),
                 "object_position" => self.object_position.clone_from(&old.object_position),
                 "font_size" => self.font_size.clone_from(&old.font_size),
+                "font_size_absolute" => self.font_size_absolute = old.font_size_absolute,
                 "font_weight" => self.font_weight.clone_from(&old.font_weight),
                 "font_style" => self.font_style.clone_from(&old.font_style),
                 "line_height" => self.line_height.clone_from(&old.line_height),
@@ -2706,6 +2710,7 @@ impl ComputedStyle {
             object_position: (LengthPct::Percent(50.0), LengthPct::Percent(50.0)),
             image_rendering: ImageRendering::Auto,
             font_size: 16.0,
+            font_size_absolute: false,
             font_weight: FontWeight(400),
             font_style: FontStyle::Normal,
             line_height: LineHeight::Normal,
@@ -2844,6 +2849,7 @@ impl ComputedStyle {
         // text_align, font_family.
         child.color = self.color;
         child.font_size = self.font_size;
+        child.font_size_absolute = self.font_size_absolute;
         child.font_weight = self.font_weight;
         child.font_style = self.font_style;
         child.line_height = self.line_height;

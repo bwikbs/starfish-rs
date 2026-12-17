@@ -138,7 +138,7 @@ fn takes_a_line(c: &LayoutBox, styled: &StyledTree) -> bool {
         _ if c.oof_on_line => false,
         BoxKind::TextRun => {
             let text = c.text.as_deref().unwrap_or_default();
-            !text.is_empty() && !(text == " " && style_of(styled, c).white_space.collapses())
+            !(text.is_empty() || text == " " && style_of(styled, c).white_space.collapses())
         }
         BoxKind::InlineBox => {
             let s = style_of(styled, c);

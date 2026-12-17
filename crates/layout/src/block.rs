@@ -213,6 +213,7 @@ pub(crate) fn layout_block_sized(
         style.max_width = Length::Auto;
     }
     calculate_block_width(b, &style, containing, fit);
+    let legend = take_legend(b, style.to_mut(), styled, doc, m, images, cache);
     if b.replaced_block {
         // The right margin does not absorb the underflow, so this leaf's margin
         // box stays tight for intrinsic measures (`max_content_right`).
@@ -280,6 +281,9 @@ pub(crate) fn layout_block_sized(
         b.dimensions.content.height = h;
     } else {
         layout_block_children(b, &style, containing, styled, doc, m, images, floats, cache);
+    }
+    if let Some((at, legend)) = legend {
+        put_legend(b, at, legend);
     }
     let natural = b.dimensions.content.height;
     calculate_block_height(b, &style, containing.content.width);
@@ -653,6 +657,46 @@ fn calculate_block_width(
 }
 
 /// §3.3 position. `containing.content.height` is the running y-cursor.
+/// E108-M7: take the `<legend>` (the first child that is one) out of the
+/// `<fieldset>` `b`, laid out: it stands on the top border, which makes room for
+/// it (HTML §15.3.13). Returns its index, too.
+fn take_legend(
+    b: &mut LayoutBox,
+    style: &mut ComputedStyle,
+    styled: &StyledTree,
+    doc: &Document,
+    m: &dyn TextMeasurer,
+    images: &dyn ImageSource,
+    cache: &LayoutCache,
+) -> Option<(usize, Box<LayoutBox>)> {
+    b.legend = None;
+    let tag = |b: &LayoutBox| match b.style {
+        BoxStyleRef::Node(n) => doc.tag_name(n),
+        _ => None,
+    };
+    if tag(b) != Some("fieldset") {
+        return None;
+    }
+    let is_legend = |c: &LayoutBox| tag(c) == Some("legend") && is_normal_flow(&style_of(styled, c));
+    let at = b.children.iter().position(is_legend)?;
+    let mut legend = Box::new(b.children.remove(at)); // (a smaller stack frame for all blocks)
+    layout_inline_block(&mut legend, b.dimensions, styled, doc, m, images, cache);
+    let size = legend.dimensions.margin_box();
+    let extra = (size.height - style.border_top_width).max(0.0);
+    style.border_top_width += extra;
+    b.legend = Some((extra, b.dimensions.border.left + b.dimensions.padding.left, size.width));
+    Some((at, legend))
+}
+
+#[inline(never)]
+fn put_legend(b: &mut LayoutBox, at: usize, mut legend: Box<LayoutBox>) {
+    let (d, mb) = (b.dimensions.border_box(), legend.dimensions.margin_box());
+    // In the middle of a border higher than it.
+    let free = (b.dimensions.border.top - mb.height) / 2.0;
+    translate_box(&mut legend, b.dimensions.content.x - mb.x, d.y + free - mb.y);
+    b.children.insert(at, *legend);
+}
+
 fn calculate_block_position(b: &mut LayoutBox, style: &ComputedStyle, containing: Dimensions) {
     let cb = containing.content.width;
     let d = &mut b.dimensions;

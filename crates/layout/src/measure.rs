@@ -85,6 +85,12 @@ pub trait TextMeasurer {
             max_char_width: font.size * 0.5,
         }
     }
+
+    /// E108-M7: the metrics of the other faces that draw characters of `text`
+    /// which the queried one does not have.
+    fn fallback_metrics(&self, _text: &str, _font: &FontQuery) -> Vec<LineMetrics> {
+        Vec::new()
+    }
 }
 
 /// Supplies intrinsic image sizes to layout (§3.2). paint's `ImageStore`

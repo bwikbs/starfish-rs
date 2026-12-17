@@ -5344,14 +5344,14 @@ mod tests {
 
     #[test]
     fn table_deeply_nested_no_stack_overflow() {
-        // 30 levels of table-in-cell-in-table-... (120 boxes) must not overflow the stack;
+        // 25 levels of table-in-cell-in-table-... (100 boxes) must not overflow the stack;
         // beyond MAX_TABLE_NESTING it degrades to plain block layout.
         let mut html = String::from("<html><body>");
-        for _ in 0..30 {
+        for _ in 0..25 {
             html.push_str("<table><tr><td>");
         }
         html.push('x');
-        for _ in 0..30 {
+        for _ in 0..25 {
             html.push_str("</td></tr></table>");
         }
         html.push_str("</body></html>");

@@ -706,6 +706,7 @@ pub(crate) fn apply_declaration(
         "font-size" => {
             if let Some(px) = font_size_of(comps, ctx) {
                 style.font_size = px;
+                style.font_size_absolute = size_is_absolute(comps).unwrap_or(style.font_size_absolute);
             }
         }
         // E85-M2
@@ -1956,9 +1957,10 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "outline-offset" => c!(outline.offset),
         "outline" => c!(outline.width, outline.style, outline.color),
         "opacity" => c!(opacity),
-        "font-size" => c!(font_size),
+        "font-size" => c!(font_size, font_size_absolute),
         "font" => c!(
             font_size,
+            font_size_absolute,
             font_weight,
             font_style,
             line_height,
@@ -5612,6 +5614,21 @@ fn font_size_of(comps: &[Component], ctx: EmContext<'_>) -> Option<f32> {
     as_px_with(comps, parent, rem, vp).or_else(|| single_percent(comps).map(|p| parent * p / 100.0))
 }
 
+/// E108-M7: whether a `font-size` is an absolute length; `None`: as the parent's
+/// is, which it is relative to.
+fn size_is_absolute(comps: &[Component]) -> Option<bool> {
+    match comps {
+        [Component::Keyword(k)] if matches!(k.to_ascii_lowercase().as_str(), "larger" | "smaller") => None,
+        [Component::Keyword(_)] => Some(false),
+        [Component::Dimension { unit, .. }]
+            if matches!(unit.to_ascii_lowercase().as_str(), "em" | "rem" | "ex" | "ch" | "%") =>
+        {
+            None
+        }
+        _ => Some(true),
+    }
+}
+
 /// E85-M2 `font: [<style> || small-caps || <weight> || <stretch>]? <size>
 /// [/ <line-height>]? <family>#`, or one system font keyword. A valid value
 /// resets every font longhand it does not mention; an invalid one (no size, no
@@ -5670,6 +5687,7 @@ fn apply_font_shorthand(style: &mut ComputedStyle, comps: &[Component], ctx: EmC
             None => return,
         },
     };
+    let size_of = &comps[i..=i];
     i += 1;
     if matches!(comps.get(i), Some(Component::Raw(s)) if s == "/") {
         let lh = comps.get(i + 1).and_then(|c| {
@@ -5691,6 +5709,7 @@ fn apply_font_shorthand(style: &mut ComputedStyle, comps: &[Component], ctx: EmC
         return;
     }
     f.font_size = size;
+    f.font_size_absolute = size_is_absolute(size_of).unwrap_or(style.font_size_absolute);
     copy_property(style, &f, "font");
 }
 

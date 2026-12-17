@@ -213,7 +213,8 @@ fn is_rtl_run(text: &str) -> bool {
 fn is_generic(name: &str) -> bool {
     matches!(
         name.to_ascii_lowercase().as_str(),
-        "serif" | "sans-serif" | "monospace" | "cursive" | "fantasy"
+        "serif" | "sans-serif" | "monospace" | "cursive" | "fantasy" | "system-ui" | "ui-sans-serif"
+            | "ui-rounded" | "ui-serif" | "ui-monospace"
     )
 }
 
@@ -478,9 +479,9 @@ impl FontDb {
         let mut families: Vec<Family> = Vec::with_capacity(q.family.len() * 2);
         for name in q.family {
             match name.to_ascii_lowercase().as_str() {
-                "serif" => families.push(Family::Serif),
-                "sans-serif" => families.push(Family::SansSerif),
-                "monospace" => families.push(Family::Monospace),
+                "serif" | "ui-serif" => families.push(Family::Serif),
+                "sans-serif" | "system-ui" | "ui-sans-serif" | "ui-rounded" => families.push(Family::SansSerif),
+                "monospace" | "ui-monospace" => families.push(Family::Monospace),
                 "cursive" => families.push(Family::Cursive),
                 "fantasy" => families.push(Family::Fantasy),
                 _ => {
@@ -494,17 +495,12 @@ impl FontDb {
                 }
             }
         }
-        // Empty list (no font-family) → UA default sans.
-        let fallback = [Family::SansSerif];
-        let fam_slice = if families.is_empty() {
-            &fallback[..]
-        } else {
-            &families[..]
-        };
+        // None of them (or no font-family) → UA default sans.
+        families.push(Family::SansSerif);
 
         self.db
             .query(&Query {
-                families: fam_slice,
+                families: &families,
                 weight: FdbWeight(q.weight.0),
                 stretch: Default::default(),
                 style: match q.style {
@@ -1008,7 +1004,22 @@ impl FontDb {
     /// Ascent/descent (both positive, pointing away from the baseline) for one
     /// line of the resolved face, from its horizontal line metrics.
     pub fn line_metrics(&self, q: &FontQuery) -> LineMetrics {
-        let facts = self.facts(self.resolve_id(q));
+        self.face_metrics(self.resolve_id(q), q)
+    }
+
+    /// E108-M7: see `TextMeasurer::fallback_metrics`.
+    fn fallback_metrics(&self, text: &str, q: &FontQuery) -> Vec<LineMetrics> {
+        let mut seen = vec![self.resolve_id(q)];
+        for g in self.shape(text, q).iter() {
+            if !seen.contains(&g.face) {
+                seen.push(g.face);
+            }
+        }
+        seen[1..].iter().map(|&id| self.face_metrics(id, q)).collect()
+    }
+
+    fn face_metrics(&self, id: ID, q: &FontQuery) -> LineMetrics {
+        let facts = self.facts(id);
         let scale = sane_size(q.size) / facts.units_per_em;
         LineMetrics {
             // E108-M4: whole pixels, as browsers do: lines of `line-height:
@@ -1210,6 +1221,9 @@ impl TextMeasurer for FontDb {
     fn line_metrics(&self, font: &FontQuery) -> LineMetrics {
         FontDb::line_metrics(self, font)
     }
+    fn fallback_metrics(&self, text: &str, font: &FontQuery) -> Vec<LineMetrics> {
+        FontDb::fallback_metrics(self, text, font)
+    }
 }
 
 impl TextMeasurer for FontMeasurer<'_> {
@@ -1218,6 +1232,9 @@ impl TextMeasurer for FontMeasurer<'_> {
     }
     fn line_metrics(&self, font: &FontQuery) -> LineMetrics {
         self.0.line_metrics(font)
+    }
+    fn fallback_metrics(&self, text: &str, font: &FontQuery) -> Vec<LineMetrics> {
+        self.0.fallback_metrics(text, font)
     }
 }
 
