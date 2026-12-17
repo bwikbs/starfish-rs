@@ -207,6 +207,11 @@ fn place(cmd: &mut PaintCmd, (s, dx, dy): Place) {
             point(origin);
             [font_size, ascent, letter_spacing, word_spacing, blur].into_iter().for_each(len);
         }
+        PaintCmd::Border { rect: r, radius, sides } => {
+            rect(r);
+            *radius = radius.map(|v| v * s);
+            sides.iter_mut().for_each(|side| len(&mut side.width));
+        }
         PaintCmd::FillRing {
             outer,
             outer_radius,

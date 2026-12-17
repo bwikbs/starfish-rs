@@ -5,6 +5,7 @@
 //! `docs/design/M5-paint.md`.
 
 mod background; // E108-M9
+mod border; // E108-M9
 mod display;
 mod editing; // E101-M4
 mod font;

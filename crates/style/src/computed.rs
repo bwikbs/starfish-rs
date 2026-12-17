@@ -423,7 +423,11 @@ pub enum BorderStyle {
     Dashed,
     Dotted,
     Double,
-    // groove/ridge/inset/outset still fold to `Solid` (in `style_keyword`).
+    // E108-M9
+    Groove,
+    Ridge,
+    Inset,
+    Outset,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

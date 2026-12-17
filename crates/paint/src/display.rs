@@ -6,7 +6,7 @@ use starfish_dom::{CanvasImageSrc, CanvasOp, Document, NodeId};
 use starfish_layout::{
     control_label, file_input_label, form_control_kind, input_display,
     parse_view_box, range_fraction, range_values, select_listbox_rows, select_listbox_rows_list,
-    select_option_label, selected_option_text, textarea_lines, textarea_value, BoxKind, BoxStyleRef, FontQuery,
+    select_option_label, selected_option_text, textarea_lines, textarea_value, BoxKind, BoxStyleRef, EdgeSizes, FontQuery,
     FormControl, LayoutBox, Rect, SelectRow, TextFlavor, ViewBox, FILE_BUTTON_LABEL,
     FILE_BUTTON_PAD_H,
 };
@@ -25,6 +25,7 @@ use starfish_style::{
 use tiny_skia::Transform;
 
 use crate::background::{self, Boxes, Sources}; // E108-M9
+use crate::border::Side; // E108-M9
 use crate::font::FontDb;
 use crate::image_store::ImageStore;
 
@@ -47,6 +48,17 @@ impl From<[f32; 4]> for Radii {
 }
 
 impl Radii {
+    /// E108-M9: scaled down together until adjacent radii fit each side of a box
+    /// (CSS Backgrounds §5.5); a corner with a zero radius is square.
+    pub(crate) fn fit(self, w: f32, h: f32) -> Radii {
+        let square = |i: usize| self.x[i] <= 0.0 || self.y[i] <= 0.0;
+        let x: [f32; 4] = std::array::from_fn(|i| if square(i) { 0.0 } else { self.x[i] });
+        let y: [f32; 4] = std::array::from_fn(|i| if square(i) { 0.0 } else { self.y[i] });
+        let fit = |len: f32, a: f32, b: f32| if a + b > len { len.max(0.0) / (a + b) } else { 1.0 };
+        let f = fit(w, x[0], x[1]).min(fit(w, x[3], x[2])).min(fit(h, y[0], y[3])).min(fit(h, y[1], y[2]));
+        Radii { x: x.map(|v| v * f), y: y.map(|v| v * f) }
+    }
+
     /// Every corner square (a corner is square when either radius is ≤ 0).
     pub fn is_zero(&self) -> bool {
         (0..4).all(|i| self.x[i] <= 0.0 || self.y[i] <= 0.0)
@@ -181,6 +193,8 @@ pub enum PaintCmd {
         /// `background-blend-mode` group → source-over.
         blend: BlendMode,
     },
+    /// E108-M9: the border (top, right, bottom, left) with the outer box `rect`.
+    Border { rect: Rect, radius: Radii, sides: [Side; 4] },
     /// E108-M9: `image`, drawn over `tile`'s size at the origin, at `tile` and
     /// again beside it along the `repeat` axes, where that is in `rect`.
     Tiles {
@@ -605,10 +619,8 @@ pub(crate) fn used_radius(s: &ComputedStyle, bb: Rect) -> Radii {
         .border_radius_v
         .as_deref()
         .map_or((r, p), |v| (v[0], v[1]));
-    Radii {
-        x: resolve_radius(r, p, bb.width),
-        y: resolve_radius(vr, vp, bb.height),
-    }
+    let radii = Radii { x: resolve_radius(r, p, bb.width), y: resolve_radius(vr, vp, bb.height) };
+    radii.fit(bb.width, bb.height)
 }
 
 /// E96-M5: px radii plus `%` radii of the side length `len`.
@@ -2712,19 +2724,6 @@ fn emit_box(
         emit_shadow(bb, radius, *s, out);
     }
 
-    let rounded = !radius_is_zero(radius);
-    // The rounded ring needs every visible side (width > 0) solid.
-    // shortcut: the ring takes the first visible side's color; split it at the
-    // corners when pages with differing rounded side colors need it.
-    let widths = [d.border.top, d.border.right, d.border.bottom, d.border.left];
-    let visible: Vec<usize> = (0..4).filter(|&i| widths[i] > 0.0).collect();
-    let ring_color = style.border_color[*visible.first().unwrap_or(&0)];
-    let has_border = !visible.is_empty()
-        && ring_color.a != 0
-        && visible
-            .iter()
-            .all(|&i| style.border_style[i] == BorderStyle::Solid);
-
     let pad_box = d.padding_box();
     let src = Sources { styled, fonts, images };
     let boxes = Boxes::of(&d, style);
@@ -2734,35 +2733,20 @@ fn emit_box(
             emit_shadow(pad_box, irad, *s, out);
         }
     };
-    if rounded && has_border {
+    if background {
         // Under an opaque border the background would show along its edge.
-        let opaque = ring_color.a == 255;
-        if background {
-            background::emit(&boxes, opaque.then_some(boxes.padding), style, src, out);
-        }
-        emit_insets(out); // E95-M3: clipped to the padding box, inside the ring
-        // The border is a ring: the outer rounded path minus the padding box's.
-        let gap = push_legend_gap(b, out);
-        out.push(PaintCmd::FillRing {
-            outer: bb,
-            outer_radius: radius,
-            inner: pad_box,
-            inner_radius: boxes.padding.1,
-            color: ring_color,
-        });
-        if gap {
-            out.push(PaintCmd::PopClip);
-        }
-    } else {
-        if background {
-            background::emit(&boxes, None, style, src, out);
-        }
-        emit_insets(out); // E95-M3: above the background, below the border
-        let gap = push_legend_gap(b, out);
-        emit_borders(b, styled, out);
-        if gap {
-            out.push(PaintCmd::PopClip);
-        }
+        let covered = !radius.is_zero()
+            && b.border_lines.is_none()
+            && sides_of(b, style).iter().all(|s| {
+                s.color.a == 255 && !matches!(s.style, BorderStyle::Dashed | BorderStyle::Dotted | BorderStyle::Double)
+            });
+        background::emit(&boxes, covered.then_some(boxes.padding), style, src, out);
+    }
+    emit_insets(out); // E95-M3: above the background, below the border
+    let gap = push_legend_gap(b, out);
+    emit_borders(b, style, out);
+    if gap {
+        out.push(PaintCmd::PopClip);
     }
 
     // column rules (E18-M2): a vertical stroke centered in each inter-column gap.
@@ -2779,7 +2763,7 @@ fn emit_box(
     // for the common no-outline case (byte-identical).
     let o = style.outline;
     if o.style != BorderStyle::None && o.width > 0.0 && o.color.a != 0 {
-        emit_outline(bb, o, out);
+        emit_outline(bb, radius, o, out);
     }
 
     // E68-M1: border-image (9-slice). Painted OVER the solid border in the
@@ -3161,13 +3145,9 @@ fn emit_column_rules(b: &LayoutBox, style: &ComputedStyle, out: &mut Vec<PaintCm
     let (used_count, col_w) = resolve_columns(content.width, gap, style.column_count, col_width_px);
     for i in 1..used_count {
         let gap_center_x = content.x + i as f32 * col_w + (i as f32 - 0.5) * gap;
-        out.push(PaintCmd::StrokeLine {
-            from: (gap_center_x, content.y),
-            to: (gap_center_x, content.y + content.height),
-            width: style.column_rule_width,
-            color: style.column_rule_color,
-            style: style.column_rule_style,
-        });
+        let width = style.column_rule_width;
+        let rect = Rect { x: gap_center_x - width / 2.0, y: content.y, width, height: content.height };
+        emit_line(rect, true, style.column_rule_color, style.column_rule_style, out);
     }
 }
 
@@ -3193,101 +3173,20 @@ fn resolve_columns(u: f32, gap: f32, count: Option<u32>, width: Option<f32>) -> 
     (used, col_w)
 }
 
-/// Emit an outline (E16-M3): a frame whose inner edge is the border box inflated
-/// by `o.offset`, with the stroke growing OUTWARD by `o.width`. `Solid` → four
-/// `FillRect`s forming the frame; `dashed`/`dotted`/`double` → four `StrokeLine`s
-/// centered on the frame's edges (reusing the border-stroke geometry). Sharp
-/// corners only (border-radius ignored, MVP).
-fn emit_outline(border_box: Rect, o: Outline, out: &mut Vec<PaintCmd>) {
-    // Inner edge of the outline = border box inflated by the offset.
-    let inner = Rect {
-        x: border_box.x - o.offset,
-        y: border_box.y - o.offset,
-        width: border_box.width + 2.0 * o.offset,
-        height: border_box.height + 2.0 * o.offset,
+/// The outline (E16-M3), `outline-offset` away from the border box with the
+/// corners `radius`.
+fn emit_outline(border_box: Rect, radius: Radii, o: Outline, out: &mut Vec<PaintCmd>) {
+    let by = o.offset + o.width;
+    let rect = Rect {
+        x: border_box.x - by,
+        y: border_box.y - by,
+        width: border_box.width + 2.0 * by,
+        height: border_box.height + 2.0 * by,
     };
-    let w = o.width;
-    // Outer edge = inner inflated by the width (stroke sits outside `inner`).
-    let outer = Rect {
-        x: inner.x - w,
-        y: inner.y - w,
-        width: inner.width + 2.0 * w,
-        height: inner.height + 2.0 * w,
-    };
-    if outer.width <= 0.0 || outer.height <= 0.0 {
-        return;
-    }
-    match o.style {
-        BorderStyle::Solid | BorderStyle::None => {
-            // Four fill rects forming the frame between `outer` and `inner`.
-            let (l, t, r, bot) = (
-                outer.x,
-                outer.y,
-                outer.x + outer.width,
-                outer.y + outer.height,
-            );
-            // top + bottom span the full outer width; left + right fill the gap.
-            out.push(fill(
-                Rect {
-                    x: l,
-                    y: t,
-                    width: outer.width,
-                    height: w,
-                },
-                o.color,
-            ));
-            out.push(fill(
-                Rect {
-                    x: l,
-                    y: bot - w,
-                    width: outer.width,
-                    height: w,
-                },
-                o.color,
-            ));
-            let mid_h = (outer.height - 2.0 * w).max(0.0);
-            out.push(fill(
-                Rect {
-                    x: l,
-                    y: t + w,
-                    width: w,
-                    height: mid_h,
-                },
-                o.color,
-            ));
-            out.push(fill(
-                Rect {
-                    x: r - w,
-                    y: t + w,
-                    width: w,
-                    height: mid_h,
-                },
-                o.color,
-            ));
-        }
-        bs @ (BorderStyle::Dashed | BorderStyle::Dotted | BorderStyle::Double) => {
-            // Center lines of the stroke ring (inner edge + w/2 outward), spanning
-            // the outer extent on each axis — same pattern as emit_borders.
-            let (l, t, r, bot) = (
-                outer.x,
-                outer.y,
-                outer.x + outer.width,
-                outer.y + outer.height,
-            );
-            let mut edge = |from: (f32, f32), to: (f32, f32)| {
-                out.push(PaintCmd::StrokeLine {
-                    from,
-                    to,
-                    width: w,
-                    color: o.color,
-                    style: bs,
-                });
-            };
-            edge((l, t + w / 2.0), (r, t + w / 2.0)); // top
-            edge((l, bot - w / 2.0), (r, bot - w / 2.0)); // bottom
-            edge((l + w / 2.0, t), (l + w / 2.0, bot)); // left
-            edge((r - w / 2.0, t), (r - w / 2.0, bot)); // right
-        }
+    if rect.width > 0.0 && rect.height > 0.0 {
+        let radius = radius.map(|r| if r > 0.0 { (r + by).max(0.0) } else { 0.0 });
+        let side = Side { width: o.width, color: o.color, style: o.style };
+        emit_sides(rect, radius, [side; 4], out);
     }
 }
 
@@ -3314,7 +3213,7 @@ fn radius_is_zero(r: Radii) -> bool {
 
 /// The corners of a box inside the one with the corners `r` (CSS Backgrounds
 /// §5.3): `x` is less by the left / right edge, `y` by the top / bottom one.
-pub(crate) fn inset_radius(r: Radii, border: &starfish_layout::EdgeSizes) -> Radii {
+pub(crate) fn inset_radius(r: Radii, border: &EdgeSizes) -> Radii {
     // Per corner (TL, TR, BR, BL): its left/right border, then its top/bottom one.
     let sides = [
         (border.left, border.top),
@@ -5983,90 +5882,65 @@ fn default_family(css: Option<&ComputedStyle>, inherit: Option<&SvgFont>) -> Vec
     }
 }
 
-/// Sharp (non-rounded) borders, each side in its own color and style (E87-M2):
-/// `Solid` is an edge fill-rect (top/bottom span the border-box, left/right sit
-/// between them); `Dashed`/`Dotted`/`Double` a `StrokeLine` on the edge's center
-/// line spanning the border-box (E13-M4); `None` nothing. Sides go top, bottom,
-/// left, right, so a uniform border paints exactly as before.
-fn emit_borders(b: &LayoutBox, styled: &StyledTree, out: &mut Vec<PaintCmd>) {
-    let Some(style) = b.own_style(styled) else { return };
+/// The border of a box (E87-M2, E108-M9).
+fn emit_borders(b: &LayoutBox, style: &ComputedStyle, out: &mut Vec<PaintCmd>) {
     if b.border_lines.is_some() {
         return; // E108-M7: `emit_border_lines` of the table
     }
     let d = b.painted_dimensions();
-    let bb = d.border_box();
+    emit_sides(d.border_box(), used_radius(style, d.border_box()), sides_of(b, style), out);
+}
+
+/// The top, right, bottom and left border of a box.
+fn sides_of(b: &LayoutBox, style: &ComputedStyle) -> [Side; 4] {
+    let d = b.painted_dimensions().border;
+    let widths = [d.top, d.right, d.bottom, d.left];
+    std::array::from_fn(|i| Side {
+        width: widths[i],
+        color: style.border_color[i],
+        style: style.border_style[i],
+    })
+}
+
+/// E108-M9: a border with the outer box `bb` and corners `radius`.
+fn emit_sides(bb: Rect, radius: Radii, sides: [Side; 4], out: &mut Vec<PaintCmd>) {
+    let mut wide = sides.iter().filter(|s| s.width > 0.0);
+    if wide.clone().all(|s| s.color.a == 0 || s.style == BorderStyle::None) {
+        return;
+    }
     // E108-M7: on whole pixels, as the raster draws it: the sides then meet.
     let (l, t) = (bb.x.round(), bb.y.round());
     let (r, bot) = ((bb.x + bb.width).round(), (bb.y + bb.height).round());
     let bb = Rect { x: l, y: t, width: r - l, height: bot - t };
-    let (bt, br, bbot, bl) = (d.border.top, d.border.right, d.border.bottom, d.border.left);
-    let side_h = bb.height - bt - bbot;
-    // (side index, width, solid rect, stroke center line)
-    let sides = [
-        (
-            0,
-            bt,
-            Rect {
-                x: l,
-                y: t,
-                width: bb.width,
-                height: bt,
-            },
-            (l, t + bt / 2.0),
-            (r, t + bt / 2.0),
-        ),
-        (
-            2,
-            bbot,
-            Rect {
-                x: l,
-                y: bot - bbot,
-                width: bb.width,
-                height: bbot,
-            },
-            (l, bot - bbot / 2.0),
-            (r, bot - bbot / 2.0),
-        ),
-        (
-            3,
-            bl,
-            Rect {
-                x: l,
-                y: t + bt,
-                width: bl,
-                height: side_h,
-            },
-            (l + bl / 2.0, t),
-            (l + bl / 2.0, bot),
-        ),
-        (
-            1,
-            br,
-            Rect {
-                x: r - br,
-                y: t + bt,
-                width: br,
-                height: side_h,
-            },
-            (r - br / 2.0, t),
-            (r - br / 2.0, bot),
-        ),
-    ];
-    for (i, width, rect, from, to) in sides {
-        let (color, bs) = (style.border_color[i], style.border_style[i]);
-        if width > 0.0 && color.a != 0 {
-            match bs {
-                BorderStyle::None => {}
-                BorderStyle::Solid => out.push(fill(rect, color)),
-                _ => out.push(PaintCmd::StrokeLine {
-                    from,
-                    to,
-                    width,
-                    color,
-                    style: bs,
-                }),
-            }
-        }
+    let widths = sides.map(|s| s.width);
+    let edges = EdgeSizes { top: widths[0], right: widths[1], bottom: widths[2], left: widths[3] };
+    // Two that meet look the same, or there is nothing to divide.
+    let plain = wide.all(|s| s.style == BorderStyle::Solid)
+        && (0..4).all(|i| {
+            let (a, b) = (&sides[i], &sides[(i + 1) % 4]);
+            a.width <= 0.0 || b.width <= 0.0 || a.color == b.color
+        });
+    if radius.is_zero() && plain {
+        let side_h = bb.height - edges.top - edges.bottom;
+        let rects = [
+            (0, Rect { height: edges.top, ..bb }),
+            (2, Rect { y: bot - edges.bottom, height: edges.bottom, ..bb }),
+            (3, Rect { y: t + edges.top, width: edges.left, height: side_h, ..bb }),
+            (1, Rect { x: r - edges.right, y: t + edges.top, width: edges.right, height: side_h }),
+        ];
+        let shown = rects.into_iter().filter(|(i, _)| widths[*i] > 0.0 && sides[*i].color.a != 0);
+        out.extend(shown.map(|(i, rect)| fill(rect, sides[i].color)));
+    } else if plain && widths.iter().all(|w| *w > 0.0) {
+        let (width, height) = (bb.width - edges.left - edges.right, bb.height - edges.top - edges.bottom);
+        out.push(PaintCmd::FillRing {
+            outer: bb,
+            outer_radius: radius,
+            inner: Rect { x: l + edges.left, y: t + edges.top, width, height },
+            inner_radius: inset_radius(radius, &edges),
+            color: sides[0].color,
+        });
+    } else {
+        out.push(PaintCmd::Border { rect: bb, radius, sides });
     }
 }
 
@@ -6092,19 +5966,23 @@ fn emit_border_lines(b: &LayoutBox, out: &mut Vec<PaintCmd>) {
     let at = b.painted_dimensions().content;
     for l in b.border_lines.iter().flatten().filter(|l| l.color.a != 0) {
         let r = Rect { x: at.x + l.rect.x, y: at.y + l.rect.y, ..l.rect };
-        if l.style == BorderStyle::Solid {
-            out.push(fill(r, l.color));
-            continue;
-        }
-        let (from, to, width) = if l.vertical {
-            let x = r.x + r.width / 2.0;
-            ((x, r.y), (x, r.y + r.height), r.width)
-        } else {
-            let y = r.y + r.height / 2.0;
-            ((r.x, y), (r.x + r.width, y), r.height)
-        };
-        out.push(PaintCmd::StrokeLine { from, to, width, color: l.color, style: l.style });
+        emit_line(r, l.vertical, l.color, l.style, out);
     }
+}
+
+/// E108-M9: a line that fills `rect`, like the left or top side of a border.
+fn emit_line(rect: Rect, vertical: bool, color: Rgba, style: BorderStyle, out: &mut Vec<PaintCmd>) {
+    let style = match style {
+        BorderStyle::Inset => BorderStyle::Ridge,
+        BorderStyle::Outset => BorderStyle::Groove,
+        s => s,
+    };
+    let mut sides = [Side { width: 0.0, color, style }; 4];
+    match vertical {
+        true => sides[3].width = rect.width,
+        false => sides[0].width = rect.height,
+    }
+    emit_sides(rect, [0.0; 4].into(), sides, out);
 }
 
 /// Emit a vertical-writing-mode text run (E18-M3). The layout slot is tall and

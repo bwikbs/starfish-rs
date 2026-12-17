@@ -5274,7 +5274,10 @@ fn style_keyword(k: &str) -> BorderStyle {
         "dashed" => BorderStyle::Dashed,
         "dotted" => BorderStyle::Dotted,
         "double" => BorderStyle::Double,
-        // solid + groove/ridge/inset/outset all fold to Solid.
+        "groove" => BorderStyle::Groove,
+        "ridge" => BorderStyle::Ridge,
+        "inset" => BorderStyle::Inset,
+        "outset" => BorderStyle::Outset,
         _ => BorderStyle::Solid,
     }
 }

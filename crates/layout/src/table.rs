@@ -861,10 +861,14 @@ pub(crate) fn collapse_borders(b: &mut LayoutBox, style: &ComputedStyle, styled:
     let mut before: Vec<Vec<Edge>> = vec![vec![None; cols + 1]; n];
     let rank = |s: BorderStyle| match s {
         BorderStyle::None => 0,
-        BorderStyle::Dotted => 1,
-        BorderStyle::Dashed => 2,
-        BorderStyle::Solid => 3,
-        BorderStyle::Double => 4,
+        BorderStyle::Inset => 1,
+        BorderStyle::Groove => 2,
+        BorderStyle::Outset => 3,
+        BorderStyle::Ridge => 4,
+        BorderStyle::Dotted => 5,
+        BorderStyle::Dashed => 6,
+        BorderStyle::Solid => 7,
+        BorderStyle::Double => 8,
     };
     let offer = |edge: &mut Edge, s: &ComputedStyle, side: usize| {
         let seen = s.visibility == Visibility::Visible;

@@ -420,6 +420,7 @@ fn cmd_box(cmd: &PaintCmd) -> Option<[f32; 4]> {
         | PaintCmd::RadialRect { rect, .. }
         | PaintCmd::ConicRect { rect, .. }
         | PaintCmd::Tiles { rect, .. }
+        | PaintCmd::Border { rect, .. }
         | PaintCmd::BoxShadow {
             rect, inset: true, ..
         }
@@ -903,6 +904,13 @@ fn draw_into(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb, images: &Image
             }
             rect_px(rect)
         }
+        PaintCmd::Border { rect, radius, sides } => {
+            let seen = px_meet(rect_px(rect), [0, 0, pixmap.width() as i32, pixmap.height() as i32]);
+            if !px_empty(seen) {
+                crate::border::draw(pixmap, rect, radius, sides, seen);
+            }
+            seen
+        }
         PaintCmd::Tiles { .. } => draw_tiles(pixmap, cmd, fonts, images),
         PaintCmd::GlyphShadow { .. } => draw_glyph_shadow(pixmap, cmd, fonts),
         PaintCmd::FillRing {
@@ -1082,9 +1090,7 @@ fn fill_ring(
     );
 }
 
-/// Draw a non-solid border edge (`dashed`/`dotted`/`double`, E13-M4). `from`/`to`
-/// is the edge center line; `width` is the border width. Axis-aligned edges only
-/// (the only producer is `emit_borders_stroke`).
+/// Draw a piece of a text decoration from `from` to `to`.
 fn draw_stroke_line(
     pixmap: &mut Pixmap,
     from: (f32, f32),
@@ -1103,28 +1109,6 @@ fn draw_stroke_line(
     paint.set_color_rgba8(color.r, color.g, color.b, color.a);
 
     match style {
-        BorderStyle::Double => {
-            // Two parallel solid strokes, each width/3, offset ±width/3 along the
-            // edge normal (horizontal edge → normal (0,±1); vertical → (±1,0)).
-            let stroke = Stroke {
-                width: (width / 3.0).max(0.5),
-                ..Default::default()
-            };
-            let off = width / 3.0;
-            let (nx, ny) = if (from.1 - to.1).abs() <= f32::EPSILON {
-                (0.0, off) // horizontal edge
-            } else {
-                (off, 0.0) // vertical edge
-            };
-            for s in [-1.0_f32, 1.0] {
-                let mut pb = PathBuilder::new();
-                pb.move_to(from.0 + s * nx, from.1 + s * ny);
-                pb.line_to(to.0 + s * nx, to.1 + s * ny);
-                if let Some(path) = pb.finish() {
-                    pixmap.stroke_path(&path, &paint, &stroke, Transform::identity(), None);
-                }
-            }
-        }
         BorderStyle::Dashed | BorderStyle::Dotted => {
             let (dash, cap) = if style == BorderStyle::Dotted {
                 (
@@ -1151,10 +1135,8 @@ fn draw_stroke_line(
                 pixmap.stroke_path(&path, &paint, &stroke, Transform::identity(), None);
             }
         }
-        // E41-M1: a plain solid stroke (used for wavy text-decoration segments,
-        // which are diagonal so a FillRect won't do). Borders never emit a Solid
-        // StrokeLine (they use FillRects), so this arm is decoration-only.
-        BorderStyle::Solid => {
+        // E41-M1: a segment of a wavy line.
+        _ => {
             let stroke = Stroke {
                 width,
                 line_cap: LineCap::Round,
@@ -1167,7 +1149,6 @@ fn draw_stroke_line(
                 pixmap.stroke_path(&path, &paint, &stroke, Transform::identity(), None);
             }
         }
-        BorderStyle::None => {}
     }
 }
 
@@ -1395,19 +1376,10 @@ fn rounded_rect_pathbuilder(rect: &Rect, radius: &Radii) -> Option<PathBuilder> 
 }
 
 /// Append a closed rounded-rect subpath (corner arcs as cubics, κ≈0.5523) to
-/// `pb`. The radii are scaled down together until adjacent ones fit each side
-/// (CSS Backgrounds §5.5), and a corner with a zero radius is square.
-fn append_rounded_rect(pb: &mut PathBuilder, rect: &Rect, radius: &Radii) {
+/// `pb`.
+pub(crate) fn append_rounded_rect(pb: &mut PathBuilder, rect: &Rect, radius: &Radii) {
     let (x, y, w, h) = (rect.x, rect.y, rect.width, rect.height);
-    let square = |i: usize| radius.x[i] <= 0.0 || radius.y[i] <= 0.0;
-    let rx: [f32; 4] = std::array::from_fn(|i| if square(i) { 0.0 } else { radius.x[i] });
-    let ry: [f32; 4] = std::array::from_fn(|i| if square(i) { 0.0 } else { radius.y[i] });
-    let fit = |len: f32, a: f32, b: f32| if a + b > len { len / (a + b) } else { 1.0 };
-    let f = fit(w, rx[0], rx[1])
-        .min(fit(w, rx[3], rx[2]))
-        .min(fit(h, ry[0], ry[3]))
-        .min(fit(h, ry[1], ry[2]));
-    let (rx, ry) = (rx.map(|v| v * f), ry.map(|v| v * f));
+    let Radii { x: rx, y: ry } = radius.fit(w, h);
     let [tl, tr, br, bl] = rx;
     let [tl_y, tr_y, br_y, bl_y] = ry;
     const K: f32 = 0.552_284_8;
