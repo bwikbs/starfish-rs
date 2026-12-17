@@ -1,10 +1,30 @@
 //! Stylesheet data model: the flat owned tree produced by the parser.
 
+/// E108-M3: see `Stylesheet::id`. Its `Debug` is always the same, so sheets
+/// parsed from one text still print the same.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub struct SheetId(u64);
+
+impl SheetId {
+    pub(crate) fn new() -> SheetId {
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        SheetId(NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
+    }
+}
+
+impl std::fmt::Debug for SheetId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("SheetId")
+    }
+}
+
 /// A parsed stylesheet: a flat list of qualified rules in source order, plus
 /// the captured `@font-face` rules (E6-M2). `rules` keeps its M2 semantics so
 /// the cascade is unaffected; `font_faces` is consumed only by font loading.
 #[derive(Debug)]
 pub struct Stylesheet {
+    /// E108-M3: tells this sheet from every other one parsed by the program.
+    pub id: SheetId,
     pub rules: Vec<Rule>,
     /// E107-M1: `@import` URLs in source order, unresolved (filled by
     /// E107-M5). The page loader fetches each against the sheet's URL and

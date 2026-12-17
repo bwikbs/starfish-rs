@@ -488,3 +488,26 @@ fn post_message_round_trip_between_frames() {
         ]
     );
 }
+
+/// E108-M3: the frames are reported again only after one of them changed.
+#[test]
+fn frames_since_reports_changes_only() {
+    let files: Rc<Files> = Rc::new(Files(&[]));
+    let doc = starfish_html::parse(
+        "<iframe srcdoc='<p>a'></iframe><iframe></iframe>\
+         <button onclick=\"frames[0].document.body.textContent='b'\">",
+    );
+    let (mut session, _) =
+        ScriptSession::start_realtime(doc, &base(), files, Rc::new(Vec::new()), 800.0);
+    let (seen, frames) = session.frames_since(0).expect("never seen");
+    assert_eq!(frames.len(), 2);
+    assert!(session.frames_since(seen).is_none());
+    let button = (0..session.document().node_count())
+        .map(NodeId::from_index)
+        .find(|n| session.document().tag_name(*n) == Some("button"))
+        .unwrap();
+    session.dispatch_event(button, "click");
+    let (now, frames) = session.frames_since(seen).expect("a frame changed");
+    assert_ne!(now, seen);
+    assert_eq!(text(&frames[0].doc), "b");
+}

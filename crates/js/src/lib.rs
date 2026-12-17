@@ -761,6 +761,14 @@ impl ScriptSession {
         }
     }
 
+    /// E108-M3: `frames`, unless they are as they were when this returned
+    /// `seen` (0: never); the number to pass next time with them.
+    pub fn frames_since(&self, seen: u64) -> Option<(u64, Vec<FrameSnapshot>)> {
+        let stamp = self.ctx.as_ref().map_or(0, frames::state);
+        self.frame_stamp.set(self.ctx.as_ref().map_or(0, frames::stamp));
+        (stamp != seen).then(|| (stamp, self.frames()))
+    }
+
     /// E99-M3: a change in a frame's document is a change of the page. The
     /// embedder compares the main document's `mutation_version` around a
     /// call to decide whether to re-sync (`starfish_paint::Page::dispatch`

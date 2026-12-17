@@ -209,17 +209,16 @@ pub(crate) fn advance(page: &mut Page<'_>, seconds: f32) -> bool {
 /// E99-M2: take the frames of a live page from its script context again and
 /// refresh the child pages built from them; whether a frame changed (the
 /// page needs a render).
-// shortcut: every snapshot is a copy of its frame's document, taken after
-// each event and timer tick of a page with script-side frames; have the
-// script side report per-frame versions if such pages lag.
+// shortcut: when one frame changed, the documents of all of them are copied;
+// have the script side report per-frame versions if such pages lag.
 pub(crate) fn resync(page: &mut Page<'_>) -> bool {
     let Some(session) = &page.session else {
         return false;
     };
-    let snapshots = session.frames();
-    if snapshots.is_empty() && page.snapshots.is_empty() {
-        return false;
-    }
+    let Some((seen, snapshots)) = session.frames_since(page.frames_seen) else {
+        return false; // E108-M3
+    };
+    page.frames_seen = seen;
     page.snapshots = snapshots;
     adopt(page)
 }

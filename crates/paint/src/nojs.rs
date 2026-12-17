@@ -134,6 +134,10 @@ impl ScriptSession {
         match *self {}
     }
 
+    pub fn frames_since(&self, _seen: u64) -> Option<(u64, Vec<FrameSnapshot>)> {
+        match *self {}
+    }
+
     pub fn animation_overrides(&self, _at: f32) -> starfish_style::AnimationOverrides {
         match *self {}
     }

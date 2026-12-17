@@ -19,7 +19,7 @@ pub use model::{
     ColorScheme, Component, ContainerBlock, ContainerCondition, Contrast, CounterStyleRule, Declaration,
     FontFaceRule, FontFaceStyle, FontSrc, Keyframe, KeyframesRule, LayerBlock, MediaBlock,
     MediaCondition, MediaFeature, MediaQuery, MediaType, Orientation, PointerKind, PropertyRule, RangeAxis,
-    RangeBound, RangeFeature, Rgba, Rule, ScopeBlock, SizeAxis, SizeFeature, SizeOp, Stylesheet,
+    RangeBound, RangeFeature, Rgba, Rule, ScopeBlock, SheetId, SizeAxis, SizeFeature, SizeOp, Stylesheet,
     SupportsBlock, SupportsCondition, Value,
 };
 pub use selector::{

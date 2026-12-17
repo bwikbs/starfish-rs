@@ -1240,3 +1240,28 @@ pub(crate) fn stamp(ctx: &Context) -> u64 {
     }
     hasher.finish()
 }
+
+/// E108-M3: `stamp`, and which frames there are and what they show: all that
+/// `snapshots` reads (0: no frames).
+pub(crate) fn state(ctx: &Context) -> u64 {
+    let mut realms = vec![ctx.realm().clone()];
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    let mut i = 0;
+    while let Some(realm) = realms.get(i).cloned() {
+        sync(&realm);
+        host(&realm, |fs, ds| {
+            if i > 0 {
+                let doc = Rc::as_ptr(&ds.doc) as usize;
+                (doc, ds.doc.borrow().mutation_version()).hash(&mut hasher);
+                ds.current_url.borrow().hash(&mut hasher);
+            }
+            for c in fs.children.borrow().iter() {
+                (i, c.element.index(), c.realm.is_some()).hash(&mut hasher);
+                realms.extend(c.realm.clone());
+            }
+        });
+        i += 1;
+    }
+    let none = host(ctx.realm(), |fs, _| fs.children.borrow().is_empty());
+    if none.unwrap_or(true) { 0 } else { hasher.finish() }
+}

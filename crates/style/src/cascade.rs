@@ -326,16 +326,38 @@ fn sheets_use_popover_open(sheets: &[(Origin, Vec<(&Rule, u32)>)]) -> bool {
         .any(|(_, rules)| rules.iter().any(|(r, _)| r.selectors.iter().any(selector_has)))
 }
 
-/// Per-`style_tree`-call memo: maps an `ElementKey` to the shared per-rule
-/// match result (each rule's max matching specificity, or `None`). Stack-local
-/// to one `style_tree` call, so it stays correct across getComputedStyle's
-/// repeated calls and across multiple documents.
-pub(crate) struct CascadeCache {
+/// What the cascade works out from the sheets alone (E108-M3: kept from call
+/// to call, see `SheetFacts::of`).
+struct SheetFacts {
     enabled: bool,
     /// Attr NAMES referenced by any attribute selector, sorted+deduped.
     attr_names: Vec<String>,
     /// E36-M3: whether any sheet references `:popover-open` (gates the key flag).
     uses_popover_open: bool,
+    index: Rc<RuleIndex>,
+}
+
+/// The active rules the facts are of: the addresses of the rules, in order,
+/// and the sheets they are in. A sheet never changes after it is parsed, and
+/// with its id the address of a freed rule is not taken for a new one.
+type FactsKey = (Vec<starfish_css::SheetId>, Vec<usize>);
+
+thread_local! {
+    /// The facts last used come last.
+    static FACTS: std::cell::RefCell<Vec<(FactsKey, Rc<SheetFacts>)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// How many sets of sheets are remembered: a page, its frames and scopes.
+// shortcut: those of closed pages stay until others push them out (some
+// 100 KB each); clear them with the page if that shows in the memory budget.
+const FACTS_KEPT: usize = 8;
+
+/// Per-`style_tree`-call memo: maps an `ElementKey` to the shared per-rule
+/// match result (each rule's max matching specificity, or `None`). Stack-local
+/// to one `style_tree` call, so it stays correct across getComputedStyle's
+/// repeated calls and across multiple documents.
+pub(crate) struct CascadeCache {
+    facts: Rc<SheetFacts>,
     map: HashMap<ElementKey, Rc<Vec<RuleMatch>>>,
     /// E91-M4: candidate-rule index over the same sheets (shared with the
     /// pseudo-element cascades via `Rc`).
@@ -360,9 +382,33 @@ struct ShareKey {
     cq: (u32, u32),
 }
 
-impl CascadeCache {
-    pub(crate) fn new(sheets: &[(Origin, Vec<(&Rule, u32)>)]) -> Self {
-        let enabled = sheets_are_position_independent(sheets);
+impl SheetFacts {
+    fn of(sheets: &[(Origin, Vec<(&Rule, u32)>)], ids: Vec<starfish_css::SheetId>) -> Rc<Self> {
+        if ids.is_empty() {
+            return Rc::new(SheetFacts::new(sheets));
+        }
+        // The end of each list, too: which sheet a rule is in is in the index.
+        let rules = sheets.iter().flat_map(|(_, rules)| {
+            let each = rules.iter().map(|(r, _)| std::ptr::from_ref::<Rule>(r) as usize);
+            each.chain([0])
+        });
+        let key = (ids, rules.collect());
+        FACTS.with_borrow_mut(|kept| {
+            let found = kept.iter().position(|(k, _)| *k == key);
+            let entry = match found {
+                Some(i) => kept.remove(i),
+                None => (key, Rc::new(SheetFacts::new(sheets))),
+            };
+            let facts = entry.1.clone();
+            if kept.len() == FACTS_KEPT {
+                kept.remove(0);
+            }
+            kept.push(entry);
+            facts
+        })
+    }
+
+    fn new(sheets: &[(Origin, Vec<(&Rule, u32)>)]) -> Self {
         let mut attr_names: Vec<String> = Vec::new();
         for (_, rules) in sheets {
             for (rule, _) in rules {
@@ -377,12 +423,27 @@ impl CascadeCache {
         }
         attr_names.sort();
         attr_names.dedup();
-        CascadeCache {
-            enabled,
+        SheetFacts {
+            enabled: sheets_are_position_independent(sheets),
             attr_names,
             uses_popover_open: sheets_use_popover_open(sheets),
-            map: HashMap::new(),
             index: Rc::new(RuleIndex::new(sheets)),
+        }
+    }
+}
+
+impl CascadeCache {
+    /// `ids`: the sheets the rules of `sheets` are in; empty: not worth
+    /// remembering (parsed for this call only).
+    pub(crate) fn new(
+        sheets: &[(Origin, Vec<(&Rule, u32)>)],
+        ids: Vec<starfish_css::SheetId>,
+    ) -> Self {
+        let facts = SheetFacts::of(sheets, ids);
+        CascadeCache {
+            index: facts.index.clone(),
+            facts,
+            map: HashMap::new(),
             anc: Rc::default(),
             shared: HashMap::new(),
         }
@@ -395,11 +456,12 @@ impl CascadeCache {
             id: doc.get_attribute(element, "id").map(str::to_string),
             class: doc.get_attribute(element, "class").map(str::to_string),
             attrs: self
+                .facts
                 .attr_names
                 .iter()
                 .map(|n| (n.clone(), doc.get_attribute(element, n).map(str::to_string)))
                 .collect(),
-            popover_open: self.uses_popover_open && doc.is_popover_open(element),
+            popover_open: self.facts.uses_popover_open && doc.is_popover_open(element),
         }
     }
 }
@@ -633,7 +695,7 @@ fn match_rules(
     // Per-rule match set (one entry per rule, in the same fixed (sheet, rule)
     // order `compute_matches` walks). Shared across elements with equal keys
     // when caching is enabled.
-    if cache.enabled {
+    if cache.facts.enabled {
         let key = cache.key_for(doc, element);
         if let Some(hit) = cache.map.get(&key) {
             hit.clone()
@@ -1334,7 +1396,7 @@ mod tests {
         };
 
         let mut style = ComputedStyle::initial();
-        let mut cache = CascadeCache::new(&sheets);
+        let mut cache = CascadeCache::new(&sheets, Vec::new());
         cascade(
             &doc,
             p,
@@ -1361,6 +1423,22 @@ mod tests {
 
     /// A `::before` rule's declarations apply to the pseudo, NOT the element —
     /// the general cascade must skip pseudo-element selectors.
+    /// E108-M3: the facts of the same rules are kept; other rules, or the
+    /// rules of a sheet parsed from the same text, have their own.
+    #[test]
+    fn sheet_facts_are_kept_for_the_same_rules() {
+        let css = "a { color: red } .b { color: blue }";
+        let (one, two) = (parse_stylesheet(css), parse_stylesheet(css));
+        let of = |s: &starfish_css::Stylesheet, n: usize| {
+            let rules = pairs(&s.rules).into_iter().take(n).collect();
+            SheetFacts::of(&[(Origin::Author, rules)], vec![s.id])
+        };
+        let first = of(&one, 2);
+        assert!(!Rc::ptr_eq(&first, &of(&two, 2)));
+        assert!(!Rc::ptr_eq(&first, &of(&one, 1)));
+        assert!(Rc::ptr_eq(&first, &of(&one, 2)));
+    }
+
     #[test]
     fn pseudo_element_rule_does_not_leak_to_element() {
         let doc = parse("<p>x</p>");
@@ -1375,7 +1453,7 @@ mod tests {
             counter_styles: no_counter_styles(),
         };
         let mut style = ComputedStyle::initial();
-        let mut cache = CascadeCache::new(&sheets);
+        let mut cache = CascadeCache::new(&sheets, Vec::new());
         cascade(
             &doc,
             p,
@@ -1426,7 +1504,7 @@ mod tests {
             counter_styles: no_counter_styles(),
         };
         let mut style = ComputedStyle::initial();
-        let mut cache = CascadeCache::new(&sheets);
+        let mut cache = CascadeCache::new(&sheets, Vec::new());
         cascade(
             &doc,
             p,
@@ -1465,7 +1543,7 @@ mod tests {
             counter_styles: no_counter_styles(),
         };
         let mut style = ComputedStyle::initial();
-        let mut cache = CascadeCache::new(&sheets);
+        let mut cache = CascadeCache::new(&sheets, Vec::new());
         cascade(
             &doc,
             p,
@@ -1514,7 +1592,7 @@ mod tests {
             viewport: crate::Viewport::from_width(800.0),
             counter_styles: no_counter_styles(),
         };
-        let mut cache = CascadeCache::new(&sheets);
+        let mut cache = CascadeCache::new(&sheets, Vec::new());
         let run = |el, cache: &mut CascadeCache| {
             let mut style = ComputedStyle::initial();
             cascade(

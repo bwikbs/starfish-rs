@@ -169,7 +169,7 @@ impl Viewport {
 
 /// Side table mapping each styled element to its computed style.
 // E92-M4: `PartialEq` lets `Page::render` reuse a frame whose styles are unchanged.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct StyledTree {
     // E96-M4: shared — elements whose cascade read the same inputs hold one
     // allocation (`cascade_shared`); sampling copies on write.
@@ -210,7 +210,12 @@ pub struct StyledTree {
 // E95-M2: equal when they render the same (`unsampled` aside).
 impl PartialEq for StyledTree {
     fn eq(&self, other: &Self) -> bool {
-        self.styles == other.styles
+        // E108-M3: most styles are the same allocation from frame to frame.
+        let same = |(n, a): (&NodeId, &Rc<ComputedStyle>)| {
+            other.styles.get(n).is_some_and(|b| Rc::ptr_eq(a, b) || a == b)
+        };
+        self.styles.len() == other.styles.len()
+            && self.styles.iter().all(same)
             && self.before == other.before
             && self.after == other.after
             && self.marker == other.marker
@@ -406,7 +411,7 @@ fn style_tree_impl(
     }
 
     // E11-M2: memoize per-element selector matches across the whole walk.
-    let mut cache = CascadeCache::new(&active);
+    let mut cache = CascadeCache::new(&active, sheet_ids(doc, author_sheets));
 
     // E33-M3: per-shadow-root scoped stylesheets. For each host with a shadow
     // root, parse every `<style>` element's text within that root's subtree
@@ -438,7 +443,7 @@ fn style_tree_impl(
             sa.push((Origin::Author, active_rules(s, vp)));
             rules.extend(s.rules.iter());
         }
-        scoped_caches.insert(*sr, CascadeCache::new(&sa));
+        scoped_caches.insert(*sr, CascadeCache::new(&sa, Vec::new()));
         scoped_active.insert(*sr, sa);
         shadow_rules.insert(*sr, rules);
     }
@@ -483,6 +488,12 @@ fn style_tree_impl(
         );
     }
     tree
+}
+
+/// E108-M3: the sheets `doc` is styled with, for `CascadeCache::new`.
+fn sheet_ids(doc: &Document, author_sheets: &[Stylesheet]) -> Vec<starfish_css::SheetId> {
+    let ua = ua::ua_stylesheet(doc.mode() == starfish_dom::DocumentMode::Quirks);
+    std::iter::once(ua.id).chain(author_sheets.iter().map(|s| s.id)).collect()
 }
 
 /// E103-M5: an element `restyle_interaction` changed: its style from before
@@ -643,7 +654,7 @@ fn restyle_marked(
         at_seconds,
         anim_rfs,
         from_tree,
-        cache: CascadeCache::new(active),
+        cache: CascadeCache::new(active, sheet_ids(doc, author_sheets)),
         counter_styles: &counter_styles,
         dirty,
         forced,

@@ -2,6 +2,7 @@
 //! from malformed input the way CSS error handling does.
 
 use crate::color;
+use crate::model::SheetId;
 use crate::model::{
     ColorScheme, Component, ContainerBlock, ContainerCondition, Contrast, CounterStyleRule, Declaration,
     FontFaceRule, FontFaceStyle, FontSrc, Keyframe, KeyframesRule, LayerBlock, MediaBlock,
@@ -91,6 +92,7 @@ pub(crate) fn parse(css: &str) -> Stylesheet {
         &mut counter_style_rules,
     );
     Stylesheet {
+        id: SheetId::new(),
         rules,
         imports,
         font_faces,

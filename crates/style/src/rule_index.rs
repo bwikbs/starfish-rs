@@ -200,7 +200,6 @@ pub(crate) struct RuleIndex {
 }
 
 impl RuleIndex {
-    // shortcut: rebuilt on every `style_tree` call (cheap next to matching), cache it with the sheets if it shows in profiles.
     pub(crate) fn new(sheets: &[(Origin, Vec<(&Rule, u32)>)]) -> Self {
         let mut index = RuleIndex {
             element: Buckets::default(),

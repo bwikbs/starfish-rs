@@ -514,6 +514,15 @@ impl PartialEq<Url> for Entry {
 /// (`PageInfo` lists them, `Doc` routes each call to the frame), so pointer,
 /// focus, keys and wheel reach a frame with no code here; only a navigation
 /// is asked about (`Doc::navigate_frame`) (E99-M5).
+/// E108-M3: what decides how the window looks besides the page's pixels.
+#[derive(PartialEq)]
+struct Composed {
+    scroll: f32,
+    size: (usize, usize),
+    ring: Option<Rect>,
+    caret: Option<Rect>,
+}
+
 pub struct Shell<D, L> {
     load: L,
     doc: D,
@@ -558,6 +567,8 @@ pub struct Shell<D, L> {
     caret: Option<Rect>,
     caret_time: f32,
     buf: Vec<u32>,
+    /// E108-M3: what `buf` was composed of; `None`: `page` is new since.
+    composed: Option<Composed>,
     /// E101-M5: the open `<select>` popup.
     popup: Option<popup::Popup>,
     /// E101-M5: the element being composed in and its pre-edit text.
@@ -610,6 +621,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             caret: None,
             caret_time: 0.0,
             buf: Vec::new(),
+            composed: None,
             popup: None,   // E101-M5
             preedit: None, // E101-M5
             clipboard: std::rc::Rc::new(crate::clipboard::MemoryClipboard::default()), // E101-M3
@@ -1245,6 +1257,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             if let Some(info) = self.doc.render_changed_into(width, at, rows.clone(), have) {
                 self.info = info;
                 self.band = rows;
+                self.composed = None;
             }
             self.rendered_w = w;
         }
@@ -1261,6 +1274,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         if place.is_some_and(|(n, at)| self.doc.place_caret(n, at)) {
             self.band = band_around(self.scroll, h);
             (self.page, self.info) = self.doc.render(w as f32, self.elapsed, self.band.clone());
+            self.composed = None;
         }
         // After the render: the anchors come from the page just rendered.
         if let Some(y) = self
@@ -1305,32 +1319,47 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             self.band = band_around(self.scroll, h);
             if let Some(page) = self.doc.raster(self.band.clone()) {
                 self.page = page;
+                self.composed = None;
             }
         }
 
-        blit(&self.page, self.scroll as usize, w, h, &mut self.buf);
         // Keyboard focus gets a ring from the shell (there is no UA focus
         // style); a click moves `state.focus` away from `ring` and hides it.
-        if let Some(mut r) = self
+        let ring = self
             .ring
             .filter(|_| self.ring == self.state.focus)
-            .and_then(|n| box_of(&self.info.hit, n))
-        {
-            r.y -= self.scroll.floor();
-            draw_ring(&mut self.buf, w, h, r);
-        }
+            .and_then(|n| box_of(&self.info.hit, n));
         // The caret blinks on the frame clock and is solid right after it
         // moved (typing, deletion, focus entering a text control).
-        // note: the blink relies on every frame being presented; if the
-        // platform adapter ever skips identical frames, this overlay must
-        // count as a change.
         if self.info.caret != self.caret {
             self.caret = self.info.caret;
             self.caret_time = 0.0;
         } else if self.caret.is_some() {
             self.caret_time = (self.caret_time + input.dt) % 1.0;
         }
-        if let Some(mut r) = self.caret.filter(|_| caret_on(self.caret_time)) {
+        let caret = self.caret.filter(|_| caret_on(self.caret_time));
+        // E108-M3: the same as the last frame → the buffer stays. An open
+        // popup is drawn over it, so what is under it comes back afterwards.
+        let now = Some(Composed { scroll: self.scroll.floor(), size: (w, h), ring, caret });
+        if self.composed != now || self.popup.is_some() {
+            self.composed = now.filter(|_| self.popup.is_none());
+            self.compose_window(w, h, ring, caret);
+        }
+        Output {
+            frame: &self.buf,
+            title,
+            hand_cursor,
+        }
+    }
+
+    /// The window: the page with the overlays the shell draws itself.
+    fn compose_window(&mut self, w: usize, h: usize, ring: Option<Rect>, caret: Option<Rect>) {
+        blit(&self.page, self.scroll as usize, w, h, &mut self.buf);
+        if let Some(mut r) = ring {
+            r.y -= self.scroll.floor();
+            draw_ring(&mut self.buf, w, h, r);
+        }
+        if let Some(mut r) = caret {
             r.y -= self.scroll.floor();
             draw_caret(&mut self.buf, w, h, r);
         }
@@ -1343,11 +1372,6 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             }
         }
         self.draw_popup(w, h); // E101-M5
-        Output {
-            frame: &self.buf,
-            title,
-            hand_cursor,
-        }
     }
 }
 

@@ -1240,6 +1240,12 @@ pub struct Page<'a> {
     /// `pre_doc` never changes and `sync` (the only place `author` changes)
     /// clears it.
     from_styles: std::cell::RefCell<Option<(f32, std::rc::Rc<StyledTree>)>>,
+    /// E108-M3: `ScriptSession::frames_since` of `snapshots`.
+    frames_seen: u64,
+    /// E108-M3: the last styles with something animated in them, before it
+    /// was sampled, and what they were made from besides `author` and
+    /// `prefs`: the width, the document's version and interaction state.
+    base_styles: std::cell::RefCell<Option<((f32, u64, Interaction), StyledTree)>>,
     /// E96-M3: the last render's display list and pixmap size, for
     /// `raster_rows`.
     list: std::cell::RefCell<Option<(Vec<PaintCmd>, u32, u32)>>,
@@ -1550,6 +1556,8 @@ impl<'a> Page<'a> {
             overridden: Default::default(), // E103-M2
             full_renders: Default::default(),
             from_styles: Default::default(),
+            base_styles: Default::default(), // E108-M3
+            frames_seen: 0,
             list: Default::default(),
             smil: Default::default(),
             children: Default::default(),
@@ -1677,6 +1685,7 @@ impl<'a> Page<'a> {
             *self.stale.get_mut() = Some(Stale::of(frame)); // E103-M2
         }
         *self.smil.get_mut() = None; // E100-M3
+        *self.base_styles.get_mut() = None; // E108-M3
         // E103-M2: only the nodes that differ are copied (was a clone).
         let interaction = self.doc.interaction();
         let changes = if let Some(session) = &self.session {
@@ -1970,6 +1979,7 @@ impl<'a> Page<'a> {
         self.frame.take();
         self.stale.take();
         self.from_styles.take();
+        self.base_styles.take();
     }
 
     /// E105-M3b: the window showing the page is `size` big and scrolled by
@@ -2555,7 +2565,20 @@ impl<'a> Page<'a> {
         // layout, so responsive <img> selection picks the same url in both (decode ==
         // blit). Styling already used this same viewport for @media + vw/vh.
         let vp = Viewport::new(viewport_width, self.prefs);
-        let mut styled = style_tree_vp(doc, author, vp);
+        // E108-M3: only the clock moved → sample the same styles again.
+        let key = (viewport_width, doc.mutation_version(), doc.interaction());
+        let own = std::ptr::eq(doc, &self.doc);
+        let kept = self.base_styles.borrow();
+        let mut styled = match &*kept {
+            Some((k, tree)) if own && *k == key => tree.clone(),
+            _ => {
+                drop(kept);
+                let tree = style_tree_vp(doc, author, vp);
+                let animated = own && (!tree.is_static() || self.overridden.get());
+                *self.base_styles.borrow_mut() = animated.then(|| (key, tree.clone()));
+                tree
+            }
+        };
         // E17-M1: sample CSS animations onto a static frame. Gated so a non-animated
         // page at the default clock skips the pass entirely (byte-identical render).
         if at_seconds != 0.0 || author.iter().any(|s| !s.keyframes.is_empty()) {
