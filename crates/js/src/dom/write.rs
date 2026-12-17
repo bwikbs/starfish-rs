@@ -9,7 +9,7 @@
 use std::cell::{Cell, RefCell};
 
 use boa_engine::{Context, JsObject, JsResult, JsValue, NativeFunction};
-use starfish_dom::{Document, NodeId};
+use starfish_dom::{Document, NodeId, NodeKind};
 use starfish_html::tokenizer::{Token, Tokenizer};
 
 use super::{script, type_err, wrap_node, DomState, NodeHandle};
@@ -188,8 +188,27 @@ fn inline(
     });
     let mut w = old.flatten().unwrap_or_else(|| Writer::new(running));
     w.html += text;
-    let mode = h.shared.borrow().mode();
-    let (parsed, roots) = super::node::parse_fragment(&w.html, mode);
+    let (mode, body) = {
+        let doc = h.shared.borrow();
+        let parent = w.after.and_then(|a| doc.parent(a));
+        let head = parent.filter(|&p| doc.tag_name(p) == Some("head"));
+        let body = head.and_then(|h| doc.next_sibling(h));
+        (doc.mode(), body.filter(|&b| doc.tag_name(b) == Some("body")))
+    };
+    let (parsed, mut roots) = super::node::parse_fragment(&w.html, mode);
+    // E108-M7: the first text that cannot be in the head starts the body.
+    let in_head = |n: NodeId| match parsed.kind(n) {
+        NodeKind::Element(e) => {
+            let tags = ["script", "style", "link", "meta", "title", "base", "template", "noscript"];
+            tags.contains(&&*e.name)
+        }
+        NodeKind::Text(t) => t.trim().is_empty(),
+        _ => !w.html.to_ascii_lowercase().contains("<body"),
+    };
+    let for_body = match body {
+        Some(_) => roots.split_off(roots.iter().position(|&n| !in_head(n)).unwrap_or(roots.len())),
+        None => Vec::new(),
+    };
     let (parent, added, removed) = {
         let mut doc = h.shared.borrow_mut();
         let Some((after, parent)) = w.after.and_then(|a| Some((a, doc.parent(a)?))) else {
@@ -202,6 +221,14 @@ fn inline(
             let new = doc.import_subtree(&parsed, r);
             let _ = doc.insert_before(parent, new, next);
             w.nodes.push(new);
+        }
+        if let Some(body) = body {
+            let first = doc.first_child(body);
+            for r in for_body {
+                let new = doc.import_subtree(&parsed, r);
+                let _ = doc.insert_before(body, new, first);
+                w.nodes.push(new);
+            }
         }
         (parent, w.nodes.clone(), removed)
     };

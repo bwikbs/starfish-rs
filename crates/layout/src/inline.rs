@@ -3,11 +3,15 @@
 
 use starfish_dom::{Document, NodeId, NodeKind};
 use starfish_style::{
-    Direction, Display, Hyphens, Length, LineHeight, Overflow, OverflowWrap, StyledTree, TabSize,
+    ComputedStyle, Direction, Display, Hyphens, Length, LineHeight, Overflow, OverflowWrap, StyledTree, TabSize,
     TextAlign, TextJustify, TextOverflow, TextWrap, UnicodeBidi, VerticalAlign, WhiteSpace,
     WordBreak, WritingMode,
 };
 use unicode_bidi::{BidiInfo, Level};
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::Rc;
 
 use crate::block::{
     clamp_size, content_from_specified, layout_inline_block, place_float, resolve, resolve_or_zero,
@@ -18,12 +22,12 @@ use crate::dimensions::{Dimensions, Rect};
 use crate::float::FloatContext;
 use crate::measure::{FontQuery, ImageSource, LineMetrics, TextMeasurer};
 
-/// Used line-height in px for a style (§4.3).
-fn used_line_height(font_size: f32, lh: LineHeight) -> f32 {
-    match lh {
+/// Used line-height in px for a style in a font (§4.3).
+fn used_line_height(style: &ComputedStyle, lm: &LineMetrics) -> f32 {
+    match style.line_height {
         LineHeight::Px(v) => v,
-        LineHeight::Number(n) => n * font_size,
-        LineHeight::Normal => 1.2 * font_size,
+        LineHeight::Number(n) => n * style.font_size,
+        LineHeight::Normal => lm.normal_line_height(),
     }
 }
 
@@ -42,7 +46,8 @@ enum PlacedItem {
     Word {
         text: String,
         style_ref: BoxStyleRef,
-        line_height: f32,
+        /// The top of its content area from the line's (`Aligner::line`).
+        y: f32,
         /// x relative to the inline container's content origin.
         x: f32,
         width: f32,
@@ -54,7 +59,10 @@ enum PlacedItem {
     /// A pre-laid-out inline-block sub-box (its index into `atomics`).
     Atomic {
         atom: usize,
-        line_height: f32,
+        /// Its margin-box height.
+        height: f32,
+        /// The top of its margin box from the line's.
+        y: f32,
         /// x of the atom's margin-box left, relative to the content origin.
         x: f32,
         /// margin-box width (advance on the line).
@@ -63,18 +71,27 @@ enum PlacedItem {
 }
 
 impl PlacedItem {
-    fn line_height(&self) -> f32 {
-        match self {
-            PlacedItem::Word { line_height, .. } | PlacedItem::Atomic { line_height, .. } => {
-                *line_height
-            }
-        }
-    }
     fn right_edge(&self) -> f32 {
         match self {
             PlacedItem::Word { x, width, .. } | PlacedItem::Atomic { x, width, .. } => x + width,
         }
     }
+}
+
+/// One line of an inline formatting context, its items placed.
+struct Line {
+    items: Vec<PlacedItem>,
+    /// The band between the floats, from the container's content edge.
+    start: f32,
+    avail: f32,
+    y: f32,
+    height: f32,
+    /// The root inline box's baseline from the line's top.
+    baseline: f32,
+    /// Ended by a forced break.
+    forced: bool,
+    /// The top of each decorated inline box's content area from the line's top.
+    deco_ys: Vec<f32>,
 }
 
 /// A measurable inline item collected from the flattened inline subtree.
@@ -87,7 +104,6 @@ enum CollectedItem {
         text: String,
         style_ref: BoxStyleRef,
         font_size: f32,
-        line_height: LineHeight,
         /// Count of spaces immediately before this word (E6-M3 §2.3).
         spaces_before: u16,
         /// letter-spacing px for this run (E6-M3 §4).
@@ -103,7 +119,6 @@ enum CollectedItem {
     Tab {
         style_ref: BoxStyleRef,
         font_size: f32,
-        line_height: LineHeight,
         letter_spacing: f32,
         word_spacing: f32,
     },
@@ -525,7 +540,7 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                     variations: style.font_variations(), // E46-M3
                 };
                 let ch = c.m.measure("0", &q).max(1.0);
-                let line_h = style.font_size * 1.2;
+                let line_h = c.m.line_metrics(&q).normal_line_height();
                 let (content_w, content_h) = match crate::form::form_control_kind(c.doc, id) {
                     Some(crate::form::FormControl::TextInput { .. }) => {
                         let cols = attr_count(c.doc, id, "size")
@@ -556,7 +571,7 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                         let arrow_w = style.font_size;
                         match crate::form::select_listbox_rows(c.doc, id) {
                             Some(rows) => {
-                                let row_h = used_line_height(style.font_size, style.line_height);
+                                let row_h = used_line_height(&style, &c.m.line_metrics(&q));
                                 (text_w + arrow_w + ch, rows as f32 * row_h)
                             }
                             None => (text_w + arrow_w + ch, line_h),
@@ -803,7 +818,7 @@ fn nest_inline_decos(
     depth: usize,
     decos: &[BoxStyleRef],
     line_y: f32,
-    deco_ys: Option<&[Option<f32>]>,
+    deco_ys: &[f32],
     styled: &StyledTree,
     m: &dyn TextMeasurer,
     cbw: f32,
@@ -860,10 +875,7 @@ fn nest_inline_decos(
             variations: st.font_variations(),
         });
         // E89-M6: move decorated inline box together with its vertical-align shift.
-        let frag_y = deco_ys
-            .and_then(|ys| ys.get(s).copied().flatten())
-            .map(|dy| line_y + dy)
-            .unwrap_or(line_y);
+        let frag_y = line_y + deco_ys.get(s).copied().unwrap_or(0.0);
         let d = &mut f.dimensions;
         d.content = Rect {
             x: lo,
@@ -911,7 +923,6 @@ fn collect_segment(
                 text: unit,
                 style_ref: child.style.clone(),
                 font_size: style.font_size,
-                line_height: style.line_height,
                 spaces_before: spaces,
                 letter_spacing: style.letter_spacing,
                 word_spacing: style.word_spacing,
@@ -968,8 +979,7 @@ fn collect_segment(
                 c.out.push(CollectedItem::Tab {
                     style_ref: child.style.clone(),
                     font_size: style.font_size,
-                    line_height: style.line_height,
-                    letter_spacing: style.letter_spacing,
+                        letter_spacing: style.letter_spacing,
                     word_spacing: style.word_spacing,
                 });
                 emitted = true;
@@ -1551,7 +1561,7 @@ fn relay_in_order(words: Vec<PlacedItem>, order: &[usize], l_start: f32) -> Vec<
         if let PlacedItem::Word {
             text,
             style_ref,
-            line_height,
+            y,
             width,
             spaces_before,
             space_w,
@@ -1572,7 +1582,7 @@ fn relay_in_order(words: Vec<PlacedItem>, order: &[usize], l_start: f32) -> Vec<
             out.push(PlacedItem::Word {
                 text,
                 style_ref,
-                line_height,
+                y,
                 x,
                 width,
                 spaces_before,
@@ -1774,7 +1784,9 @@ pub(crate) fn layout_inline(
     let decos = std::mem::take(&mut collector.decos);
     // Provisional band height for float queries (§3.4): the container's used
     // line-height. Lines below a float return to full width.
-    let band_h = used_line_height(container_style.font_size, container_style.line_height);
+    let aligner = Aligner::new(b.style.node(), &container_style, doc, styled, m);
+    let band_h = aligner.root.line_height;
+    let root_space = aligner.space_width();
 
     // E22-M2 text-indent: applies to the first line only. `%` resolves against
     // the containing block's content inline-extent (`avail`). When non-zero, push
@@ -1814,13 +1826,14 @@ pub(crate) fn layout_inline(
     // float insets (`band`) apply relative to it — but balance only runs when there
     // are no insets, so it simply caps the width. Returns `(lines, line_y_end)`.
     let break_lines = |floats: &FloatContext,
+                       atomics: &[LayoutBox],
                        wrap_avail: f32,
                        items: Vec<CollectedItem>|
-     -> (Vec<(Vec<PlacedItem>, f32, f32, f32, bool)>, f32) {
+     -> (Vec<Line>, f32) {
         // Greedy line breaking, float-aware. The available band `(start, avail)` is
         // recomputed from `floats` at each line's y. `start`/`cursor_x` are relative
         // to `origin.x`.
-        let mut lines: Vec<(Vec<PlacedItem>, f32, f32, f32, bool)> = Vec::new(); // (items, line_start, line_avail, line_y, forced_end)
+        let mut lines: Vec<Line> = Vec::new();
         let mut cur: Vec<PlacedItem> = Vec::new();
         let mut cursor_x = 0.0f32;
         let mut line_y = 0.0f32;
@@ -1852,17 +1865,23 @@ pub(crate) fn layout_inline(
                                line_avail: &mut f32,
                                line_y: &mut f32,
                                forced_end: bool| {
-            let line_height = cur.iter().map(|w| w.line_height()).fold(0.0f32, f32::max);
-            // an empty forced-break line still advances by the container LH.
-            let lh = if cur.is_empty() { band_h } else { line_height };
-            lines.push((
-                std::mem::take(cur),
-                *line_start,
-                *line_avail,
-                *line_y,
-                forced_end,
-            ));
-            *line_y += lh;
+            let mut items = std::mem::take(cur);
+            let (height, baseline, deco_ys) = if vertical {
+                (aligner.vertical_line(&items), 0.0, Vec::new())
+            } else {
+                aligner.line(&mut items, atomics, &decos)
+            };
+            lines.push(Line {
+                items,
+                start: *line_start,
+                avail: *line_avail,
+                y: *line_y,
+                height,
+                baseline,
+                forced: forced_end,
+                deco_ys,
+            });
+            *line_y += height;
             let (s, a) = band(*line_y);
             *line_start = s;
             *line_avail = a;
@@ -1888,7 +1907,6 @@ pub(crate) fn layout_inline(
         if let CollectedItem::Tab {
             style_ref,
             font_size,
-            line_height: lh,
             letter_spacing,
             word_spacing,
         } = &item
@@ -1924,7 +1942,7 @@ pub(crate) fn layout_inline(
             cur.push(PlacedItem::Word {
                 text: String::new(),
                 style_ref: style_ref.clone(),
-                line_height: used_line_height(*font_size, *lh),
+                y: 0.0,
                 x: from,
                 width,
                 spaces_before: 0,
@@ -1934,13 +1952,12 @@ pub(crate) fn layout_inline(
             continue;
         }
 
-        let (width, line_h, space_w, sp_before, per_space): (f32, f32, f32, u16, f32) = match &item
+        let (width, space_w, sp_before, per_space): (f32, f32, u16, f32) = match &item
         {
             CollectedItem::Word {
                 text: word,
                 style_ref,
                 font_size,
-                line_height: lh,
                 spaces_before,
                 letter_spacing,
                 word_spacing,
@@ -1969,27 +1986,11 @@ pub(crate) fn layout_inline(
                     0.0
                 };
                 let space_w = per_space * (*spaces_before as f32);
-                let line_h = used_line_height(*font_size, *lh);
-                (w, line_h, space_w, *spaces_before, per_space)
+                (w, space_w, *spaces_before, per_space)
             }
-            CollectedItem::Atomic {
-                width,
-                height,
-                space_before,
-                ..
-            } => {
-                let space_w = if *space_before {
-                    0.5 * container_style.font_size
-                } else {
-                    0.0
-                };
-                (
-                    *width,
-                    *height,
-                    space_w,
-                    *space_before as u16,
-                    0.5 * container_style.font_size,
-                )
+            CollectedItem::Atomic { width, space_before, .. } => {
+                let space_w = if *space_before { root_space } else { 0.0 };
+                (*width, space_w, *space_before as u16, root_space)
             }
             CollectedItem::ForcedBreak | CollectedItem::Tab { .. } => unreachable!(),
         };
@@ -2068,7 +2069,7 @@ pub(crate) fn layout_inline(
                             cur.push(PlacedItem::Word {
                                 text: piece,
                                 style_ref: style_ref.clone(),
-                                line_height: line_h,
+                                y: 0.0,
                                 x,
                                 width: pw,
                                 spaces_before: spc,
@@ -2098,7 +2099,7 @@ pub(crate) fn layout_inline(
                         cur.push(PlacedItem::Word {
                             text: tail,
                             style_ref: style_ref.clone(),
-                            line_height: line_h,
+                            y: 0.0,
                             x,
                             width: tail_w,
                             spaces_before: spc,
@@ -2126,7 +2127,7 @@ pub(crate) fn layout_inline(
                     cur.push(PlacedItem::Word {
                         text: tail,
                         style_ref: style_ref.clone(),
-                        line_height: line_h,
+                        y: 0.0,
                         x,
                         width: tail_w,
                         spaces_before: spc,
@@ -2146,7 +2147,6 @@ pub(crate) fn layout_inline(
                 text: word,
                 style_ref,
                 font_size,
-                line_height: lh,
                 spaces_before: _,
                 letter_spacing,
                 word_spacing,
@@ -2169,7 +2169,6 @@ pub(crate) fn layout_inline(
                     kerning: style.font_kerning,
                     variations: style.font_variations(), // E46-M3
                 };
-                let line_h = used_line_height(*font_size, *lh);
                 // overflow-wrap:break-word (word-break normal) only breaks as a
                 // last resort: the word fits on no line by itself. break-all and
                 // anywhere break eagerly to fill the remaining space.
@@ -2260,7 +2259,7 @@ pub(crate) fn layout_inline(
                         cur.push(PlacedItem::Word {
                             text: piece,
                             style_ref: style_ref.clone(),
-                            line_height: line_h,
+                            y: 0.0,
                             x,
                             width: piece_w,
                             spaces_before: spc,
@@ -2313,17 +2312,18 @@ pub(crate) fn layout_inline(
                 cur.push(PlacedItem::Word {
                     text: word,
                     style_ref,
-                    line_height: line_h,
+                    y: 0.0,
                     x,
                     width,
                     spaces_before: sp_before,
                     space_w: per_space,
                 });
             }
-            CollectedItem::Atomic { atom, .. } => {
+            CollectedItem::Atomic { atom, height, .. } => {
                 cur.push(PlacedItem::Atomic {
                     atom,
-                    line_height: line_h,
+                    height,
+                    y: 0.0,
                     x,
                     width,
                 });
@@ -2332,9 +2332,7 @@ pub(crate) fn layout_inline(
         }
     }
         if !cur.is_empty() {
-            let line_height = cur.iter().map(|w| w.line_height()).fold(0.0f32, f32::max);
-            lines.push((cur, line_start, line_avail, line_y, false));
-            line_y += line_height;
+            commit_line(&mut cur, &mut line_start, &mut line_avail, &mut line_y, false);
         }
         (lines, line_y)
     };
@@ -2358,11 +2356,11 @@ pub(crate) fn layout_inline(
             0.0
         } else {
             let on = |it: &PlacedItem| matches!(it, PlacedItem::Atomic { atom, .. } if *atom == i);
-            let (lines, _) = break_lines(floats, avail, items.clone());
+            let (lines, _) = break_lines(floats, &atomics, avail, items.clone());
             lines
                 .iter()
-                .find(|l| l.0.iter().any(on))
-                .map_or(0.0, |l| l.3)
+                .find(|l| l.items.iter().any(on))
+                .map_or(0.0, |l| l.y)
         };
         place_float(
             &mut atomics[i],
@@ -2377,7 +2375,7 @@ pub(crate) fn layout_inline(
             cache,
         );
     }
-    let (mut lines, mut line_y) = break_lines(floats, avail, items.clone());
+    let (mut lines, mut line_y) = break_lines(floats, &atomics, avail, items.clone());
 
     // E67-M1/M2 text-wrap: balance & pretty share the same machinery: re-break a
     // small multi-line block by finding the smallest effective wrap width that
@@ -2391,7 +2389,7 @@ pub(crate) fn layout_inline(
     let has_early_forced = lines
         .iter()
         .take(l.saturating_sub(1))
-        .any(|(_, _, _, _, forced)| *forced);
+        .any(|l| l.forced);
     let guards_ok =
         !vertical && first_band && text_indent == 0.0 && (2..=BALANCE_LINE_CAP).contains(&l) && !has_early_forced;
 
@@ -2399,7 +2397,7 @@ pub(crate) fn layout_inline(
     // exactly `l` lines, then re-break at it. Returns the re-broken `(lines, y)`
     // only when the line count is unchanged (never MORE lines than greedy);
     // otherwise `None`, so the caller keeps the greedy result.
-    let search_min_width = |l: usize| -> Option<(Vec<(Vec<PlacedItem>, f32, f32, f32, bool)>, f32)> {
+    let search_min_width = |l: usize| -> Option<(Vec<Line>, f32)> {
         // The narrowest the block can wrap to is the widest single unbreakable
         // item; below that, words overflow and the line count can only grow.
         let w_lo = widest_item_width(&items, m, styled, &container_style);
@@ -2414,14 +2412,14 @@ pub(crate) fn layout_inline(
                 break;
             }
             let mid = 0.5 * (lo + hi);
-            let (cand, _) = break_lines(floats, mid, items.clone());
+            let (cand, _) = break_lines(floats, &atomics, mid, items.clone());
             if cand.len() <= l {
                 hi = mid;
             } else {
                 lo = mid;
             }
         }
-        let (cand_lines, cand_y) = break_lines(floats, hi, items.clone());
+        let (cand_lines, cand_y) = break_lines(floats, &atomics, hi, items.clone());
         (cand_lines.len() == l).then_some((cand_lines, cand_y))
     };
 
@@ -2456,11 +2454,11 @@ pub(crate) fn layout_inline(
         // the re-broken result only if it still has `l` lines AND the orphan is
         // actually fixed (last line now carries >= 2 word items); otherwise it
         // keeps greedy so it never regresses.
-        TextWrap::Pretty if guards_ok && lines.last().is_some_and(|(line, ..)| is_orphan_last(line)) => {
+        TextWrap::Pretty if guards_ok && lines.last().is_some_and(|l| is_orphan_last(&l.items)) => {
             if let Some((cand_lines, cand_y)) = search_min_width(l) {
                 let fixed = cand_lines
                     .last()
-                    .is_some_and(|(line, ..)| word_bearing_count(line) >= 2);
+                    .is_some_and(|l| word_bearing_count(&l.items) >= 2);
                 if fixed {
                     lines = cand_lines;
                     line_y = cand_y;
@@ -2480,13 +2478,7 @@ pub(crate) fn layout_inline(
             let keep = n as usize;
             lines.truncate(keep);
             // Recompute the block height: top of the nth line + its own height.
-            let (line, _, _, l_y, _) = &lines[keep - 1];
-            let lh = if line.is_empty() {
-                band_h
-            } else {
-                line.iter().map(|w| w.line_height()).fold(0.0f32, f32::max)
-            };
-            line_y = l_y + lh;
+            line_y = lines[keep - 1].y + lines[keep - 1].height;
             Some(keep - 1)
         }
         _ => None,
@@ -2494,13 +2486,8 @@ pub(crate) fn layout_inline(
 
     // Build LineBox children with absolute geometry.
     let mut line_boxes: Vec<LayoutBox> = Vec::new();
-    // E89-M6: per-line vertical-align y-offsets for decorated inline boxes
-    // (`None` on the baseline-only fast path).
-    let mut line_deco_ys: Vec<Option<Vec<Option<f32>>>> = Vec::new();
-    // E89-M6: cumulative y delta from lines that grew/shrank due to vertical-align.
-    // Stays 0.0 on baseline-only blocks so `l_y + y_delta == l_y` bit-for-bit.
-    let mut y_delta = 0.0f32;
-    let container_node = b.style.node();
+    // Where the decorated inline boxes are on each line.
+    let mut line_deco_ys: Vec<Vec<f32>> = Vec::new();
 
     // vertical-rl mirror reference: the right edge of the block-axis extent. Use
     // the larger of the container's content width and the total line stack so it
@@ -2510,7 +2497,9 @@ pub(crate) fn layout_inline(
 
     let n_lines = lines.len();
     let text_justify = container_style.text_justify;
-    for (idx, (line, l_start, l_avail, l_y, forced_end)) in lines.into_iter().enumerate() {
+    for (idx, line) in lines.into_iter().enumerate() {
+        let (l_start, l_avail, l_y, line_height) = (line.start, line.avail, line.y, line.height);
+        let (forced_end, baseline, deco_ys, line) = (line.forced, line.baseline, line.deco_ys, line.items);
         // E108-M4: preserved spaces before its first word; no fragment has them.
         let lead = match line.first() {
             // (A soft wrap drops the spaces: the word is at the line's start.)
@@ -2548,40 +2537,6 @@ pub(crate) fn layout_inline(
                 justify_line(&mut line, slack);
             }
         }
-        let orig_line_height = line.iter().map(|w| w.line_height()).fold(0.0f32, f32::max);
-
-        // E89-M6: CSS 2.1 §10.8.1 vertical-align. Baseline-only lines return
-        // `None` (fast path → byte-identical).
-        // shortcut: horizontal writing modes only; add vertical when a page needs it.
-        // shortcut: float bands are queried in break_lines before vertical-align line-height growth.
-        let valign = if vertical {
-            None
-        } else {
-            align_line_vertical(
-                &line,
-                &atomics,
-                container_node,
-                &container_style,
-                &decos,
-                doc,
-                styled,
-                m,
-            )
-        };
-        let eff_l_y = l_y + y_delta;
-        let (item_ys, line_height, deco_ys) = match valign {
-            Some((ys, h, dys)) => {
-                let orig_adv = if line.is_empty() {
-                    band_h
-                } else {
-                    orig_line_height
-                };
-                y_delta += h - orig_adv;
-                (Some(ys), h, (!decos.is_empty()).then_some(dys))
-            }
-            None => (None, orig_line_height, None),
-        };
-
         // text-align offset uses the line's used width relative to the line band.
         // Vertical mode treats align as start (skip slack distribution, MVP §3).
         let offset = if vertical {
@@ -2620,7 +2575,7 @@ pub(crate) fn layout_inline(
             } else {
                 Rect {
                     x: origin.x + offset + ip,
-                    y: origin.y + eff_l_y,
+                    y: origin.y + l_y,
                     width: adv,
                     height: cross,
                 }
@@ -2629,6 +2584,7 @@ pub(crate) fn layout_inline(
 
         let mut lb = LayoutBox::new(BoxKind::LineBox, b.style.clone());
         lb.lead = lead;
+        lb.baseline = baseline;
         lb.dimensions.content = if vertical {
             let lx = if vrl {
                 block_right - (l_y + line_height)
@@ -2644,30 +2600,29 @@ pub(crate) fn layout_inline(
         } else {
             Rect {
                 x: origin.x + l_start,
-                y: origin.y + eff_l_y,
+                y: origin.y + l_y,
                 width: l_avail,
                 height: line_height,
             }
         };
 
         for (item_i, item) in line.into_iter().enumerate() {
-            let dy = item_ys
-                .as_ref()
-                .and_then(|ys| ys.get(item_i).copied())
-                .unwrap_or(0.0);
             match item {
                 PlacedItem::Word {
                     text,
                     style_ref,
-                    line_height: lh,
+                    y,
                     x,
                     width,
                     ..
                 } => {
+                    let pos = aligner.pos(&style_ref);
+                    // (A vertical line is as wide as the highest line-height.)
+                    let cross = if vertical { pos.line_height } else { pos.ascent + pos.descent };
                     let mut frag = LayoutBox::new(BoxKind::TextRun, style_ref);
                     frag.text = Some(text);
-                    let mut rect = phys(x, width, lh);
-                    rect.y += dy;
+                    let mut rect = phys(x, width, cross);
+                    rect.y += y;
                     frag.dimensions.content = rect;
                     lb.children.push(frag);
                 }
@@ -2675,7 +2630,8 @@ pub(crate) fn layout_inline(
                     atom,
                     x,
                     width,
-                    line_height: lh,
+                    height,
+                    y,
                 } => {
                     // Translate the pre-laid-out sub-box so its margin-box's
                     // top-left sits at the committed line position. The sub-box
@@ -2686,7 +2642,7 @@ pub(crate) fn layout_inline(
                         LayoutBox::new(BoxKind::InlineBlock, b.style.clone()),
                     );
                     let cur_mb = sub.dimensions.margin_box();
-                    let mut target = phys(x, width, lh);
+                    let mut target = phys(x, width, height);
                     if sub.oof_on_line {
                         // E91-M3: a float is already placed. An abs box's static
                         // position is its spot at the line top; a block-level
@@ -2709,7 +2665,7 @@ pub(crate) fn layout_inline(
                             target.y += line_height;
                         }
                     } else {
-                        target.y += dy;
+                        target.y += y;
                     }
                     translate_box(&mut sub, target.x - cur_mb.x, target.y - cur_mb.y);
                     lb.children.push(sub);
@@ -2720,8 +2676,6 @@ pub(crate) fn layout_inline(
         line_boxes.push(lb);
         line_deco_ys.push(deco_ys);
     }
-    line_y += y_delta;
-
     // Hang the marker into the left gutter of the first line (§3.2). Vertical mode
     // keeps this horizontal-only (skipped — documented MVP limit).
     if let (false, Some(pm)) = (vertical, marker) {
@@ -2745,6 +2699,8 @@ pub(crate) fn layout_inline(
                 variations: style.font_variations(), // E46-M3
             };
             let gap = 0.5 * font_size;
+            let lm = m.line_metrics(&q);
+            let baseline = first.dimensions.content.y + first.baseline;
             // E53-M1: an image marker hangs an `Image` fragment sized to the
             // image's intrinsic size (default ~1em square if intrinsic size is
             // unknown), placed in the gutter like the text marker.
@@ -2754,7 +2710,7 @@ pub(crate) fn layout_inline(
                 f.text = Some(pm.text);
                 f.dimensions.content = Rect {
                     x: origin.x - mw - gap,
-                    y: first.dimensions.content.y,
+                    y: baseline - mh,
                     width: mw,
                     height: mh,
                 };
@@ -2765,9 +2721,9 @@ pub(crate) fn layout_inline(
                 f.text = Some(pm.text);
                 f.dimensions.content = Rect {
                     x: origin.x - mw - gap,
-                    y: first.dimensions.content.y,
+                    y: baseline - lm.ascent,
                     width: mw,
-                    height: first.dimensions.content.height,
+                    height: lm.ascent + lm.descent,
                 };
                 f
             };
@@ -2938,8 +2894,7 @@ pub(crate) fn layout_inline(
                 })
                 .collect();
             let y = lb.dimensions.content.y;
-            let dys = line_deco_ys.get(li).and_then(|o| o.as_deref());
-            lb.children = nest_inline_decos(kids, 0, &decos, y, dys, styled, m, origin.width);
+            lb.children = nest_inline_decos(kids, 0, &decos, y, &line_deco_ys[li], styled, m, origin.width);
         }
     }
 
@@ -3026,13 +2981,259 @@ enum AlignSubtree {
     Bottom(BoxStyleRef),
 }
 
+/// E108-M7: an inline box; every `y` is relative to the baseline its aligned
+/// subtree is measured from.
+struct InlinePos {
+    subtree: AlignSubtree,
+    baseline: f32,
+    ascent: f32,
+    descent: f32,
+    x_height: f32,
+    font_size: f32,
+    line_height: f32,
+    /// What it and the inline boxes around it take, per subtree (top, bottom).
+    // shortcut: also in quirks mode, where a box without text takes nothing;
+    // check for text when a page without a doctype needs it.
+    extents: Vec<(AlignSubtree, f32, f32)>,
+}
+
+/// E89-M6, E108-M7: the vertical alignment of one inline formatting context
+/// (CSS 2.1 §10.8).
+struct Aligner<'a> {
+    container: NodeId,
+    style: &'a ComputedStyle,
+    doc: &'a Document,
+    styled: &'a StyledTree,
+    m: &'a dyn TextMeasurer,
+    root: Rc<InlinePos>,
+    /// The inline boxes met so far, by node (pseudo-elements share theirs).
+    known: RefCell<HashMap<NodeId, Vec<(BoxStyleRef, Rc<InlinePos>)>>>,
+}
+
+fn include(extents: &mut Vec<(AlignSubtree, f32, f32)>, subtree: &AlignSubtree, top: f32, bottom: f32) {
+    match extents.iter_mut().find(|e| e.0 == *subtree) {
+        Some(e) => (e.1, e.2) = (e.1.min(top), e.2.max(bottom)),
+        None => extents.push((subtree.clone(), top, bottom)),
+    }
+}
+
+impl<'a> Aligner<'a> {
+    fn new(
+        container: NodeId,
+        style: &'a ComputedStyle,
+        doc: &'a Document,
+        styled: &'a StyledTree,
+        m: &'a dyn TextMeasurer,
+    ) -> Self {
+        let root = Rc::new(Self::inline_box(None, None, style, m));
+        Aligner { container, style, doc, styled, m, root, known: RefCell::default() }
+    }
+
+    fn space_width(&self) -> f32 {
+        let feats = self.style.effective_font_features();
+        self.m.measure(" ", &font_query(self.style, &feats))
+    }
+
+    /// The inline box styled `style`: `r` in `parent`, or the root.
+    fn inline_box(
+        r: Option<&BoxStyleRef>,
+        parent: Option<&InlinePos>,
+        style: &ComputedStyle,
+        m: &dyn TextMeasurer,
+    ) -> InlinePos {
+        let lm = style_line_metrics(style, m);
+        let line_height = used_line_height(style, &lm);
+        // Half the leading above, whole pixels as browsers do.
+        let above = lm.ascent + ((line_height - lm.ascent - lm.descent) / 2.0).floor();
+        let below = line_height - above;
+        let (subtree, baseline) = match parent.zip(r) {
+            Some((p, r)) => Self::align(p, r, style, line_height, above, below),
+            None => (AlignSubtree::Root, 0.0),
+        };
+        let mut extents = parent.map_or(Vec::new(), |p| p.extents.clone());
+        include(&mut extents, &subtree, baseline - above, baseline + below);
+        InlinePos {
+            subtree,
+            baseline,
+            ascent: lm.ascent,
+            descent: lm.descent,
+            x_height: lm.x_height,
+            font_size: style.font_size,
+            line_height,
+            extents,
+        }
+    }
+
+    /// The subtree and baseline of box `r` in `p`: it takes `above` and `below`
+    /// its baseline.
+    fn align(
+        p: &InlinePos,
+        r: &BoxStyleRef,
+        style: &ComputedStyle,
+        line_height: f32,
+        above: f32,
+        below: f32,
+    ) -> (AlignSubtree, f32) {
+        let base = match &style.vertical_align {
+            VerticalAlign::Top => return (AlignSubtree::Top(r.clone()), 0.0),
+            VerticalAlign::Bottom => return (AlignSubtree::Bottom(r.clone()), 0.0),
+            VerticalAlign::Baseline => p.baseline,
+            VerticalAlign::Sub => p.baseline + (p.font_size / 5.0).floor() + 1.0,
+            VerticalAlign::Super => p.baseline - (p.font_size / 3.0).floor() - 1.0,
+            VerticalAlign::TextTop => p.baseline - p.ascent + above,
+            VerticalAlign::TextBottom => p.baseline + p.descent - below,
+            VerticalAlign::Middle => p.baseline - p.x_height / 2.0 + (above - below) / 2.0,
+            VerticalAlign::Length(len) => p.baseline - resolve_or_zero(len, line_height),
+        };
+        (p.subtree.clone(), base)
+    }
+
+    /// The inline box of `r`, an element in this context or a pseudo-element.
+    fn pos(&self, r: &BoxStyleRef) -> Rc<InlinePos> {
+        let find = |r: &BoxStyleRef| {
+            let known = self.known.borrow();
+            known.get(&r.node())?.iter().find(|k| k.0 == *r).map(|k| k.1.clone())
+        };
+        if let Some(p) = find(r) {
+            return p;
+        }
+        let chain = inline_ancestor_chain(r, self.container, self.styled, self.doc);
+        let keep = |r: &BoxStyleRef, p: &Rc<InlinePos>| {
+            self.known.borrow_mut().entry(r.node()).or_default().push((r.clone(), p.clone()));
+        };
+        let mut at = self.root.clone();
+        for c in &chain {
+            at = find(c).unwrap_or_else(|| {
+                let style = lookup_style(c, self.styled, self.style);
+                // E56-M2: a drop cap is in a bigger font than its style says.
+                let big = style.initial_letter.filter(|_| matches!(c, BoxStyleRef::Generated { .. }));
+                let big = big.map(|n| {
+                    let mut big = style.clone();
+                    big.font_size *= n;
+                    big
+                });
+                let p = Rc::new(Self::inline_box(Some(c), Some(&at), big.as_ref().unwrap_or(style), self.m));
+                keep(c, &p);
+                p
+            });
+        }
+        if chain.last() != Some(r) {
+            keep(r, &at);
+        }
+        at
+    }
+
+    /// The inline box around the atomic inline `r`.
+    fn parent_of(&self, r: &BoxStyleRef) -> Rc<InlinePos> {
+        let chain = inline_ancestor_chain(r, self.container, self.styled, self.doc);
+        match chain.len() {
+            0 | 1 => self.root.clone(),
+            n => self.pos(&chain[n - 2]),
+        }
+    }
+
+    /// The width of a vertical line.
+    // shortcut: its items are not aligned, all start at one edge; align them on
+    // the central baseline when a page needs it.
+    fn vertical_line(&self, items: &[PlacedItem]) -> f32 {
+        let width = |i: &PlacedItem| match i {
+            PlacedItem::Word { style_ref, .. } => self.pos(style_ref).line_height,
+            PlacedItem::Atomic { height, .. } => *height,
+        };
+        match items {
+            [] => self.root.line_height,
+            _ => items.iter().map(width).fold(0.0, f32::max),
+        }
+    }
+
+    /// Set the `y` of each item. Returns the line's height, its baseline and
+    /// the top of each inline box of `decos`.
+    fn line(
+        &self,
+        items: &mut [PlacedItem],
+        atomics: &[LayoutBox],
+        decos: &[BoxStyleRef],
+    ) -> (f32, f32, Vec<f32>) {
+        let mut extents = Vec::new();
+        let out_of_flow = |i: &PlacedItem| matches!(i, PlacedItem::Atomic { atom, .. } if atomics[*atom].oof_on_line);
+        if items.is_empty() || !items.iter().all(out_of_flow) {
+            extents.clone_from(&self.root.extents);
+        }
+        // Where each item is in its subtree; `None`: not aligned.
+        let mut last: Option<Rc<InlinePos>> = None;
+        let mut join = |p: Rc<InlinePos>, extents: &mut Vec<_>| {
+            if !last.as_ref().is_some_and(|l| Rc::ptr_eq(l, &p)) {
+                p.extents.iter().for_each(|(s, top, bottom)| include(extents, s, *top, *bottom));
+                last = Some(p);
+            }
+        };
+        let mut local: Vec<Option<(AlignSubtree, f32)>> = Vec::with_capacity(items.len());
+        for item in items.iter() {
+            local.push(match item {
+                PlacedItem::Word { style_ref, .. } => {
+                    let p = self.pos(style_ref);
+                    let at = (p.subtree.clone(), p.baseline - p.ascent);
+                    join(p, &mut extents);
+                    Some(at)
+                }
+                PlacedItem::Atomic { .. } if out_of_flow(item) => None,
+                PlacedItem::Atomic { atom, height, .. } => {
+                    let sub = &atomics[*atom];
+                    if sub.kind == BoxKind::InlineBox {
+                        join(self.pos(&sub.style), &mut extents); // an edge of it
+                        None
+                    } else {
+                        let p = self.parent_of(&sub.style);
+                        let style = lookup_style(&sub.style, self.styled, self.style);
+                        let lh = used_line_height(style, &style_line_metrics(style, self.m));
+                        let above = atomic_baseline_from_top(sub, style, self.doc, self.styled, self.m);
+                        let (subtree, base) = Self::align(&p, &sub.style, style, lh, above, height - above);
+                        join(p, &mut extents);
+                        include(&mut extents, &subtree, base - above, base - above + height);
+                        Some((subtree, base - above))
+                    }
+                }
+            });
+        }
+        // The line holds the boxes aligned with the root, then grows for higher
+        // `top` / `bottom` ones.
+        let root = extents.iter().find(|e| e.0 == AlignSubtree::Root);
+        let (mut line_top, mut line_bottom) = root.map_or((0.0, 0.0), |e| (e.1, e.2));
+        for (subtree, top, bottom) in &extents {
+            match subtree {
+                AlignSubtree::Top(_) => line_bottom = line_bottom.max(line_top + bottom - top),
+                AlignSubtree::Bottom(_) => line_top = line_top.min(line_bottom - (bottom - top)),
+                AlignSubtree::Root => {}
+            }
+        }
+        let height = line_bottom - line_top;
+        let resolve = |subtree: &AlignSubtree, y: f32| {
+            let (top, bottom) = extents.iter().find(|e| e.0 == *subtree).map_or((0.0, 0.0), |e| (e.1, e.2));
+            match subtree {
+                AlignSubtree::Root => y - line_top,
+                AlignSubtree::Top(_) => y - top,
+                AlignSubtree::Bottom(_) => y + height - bottom,
+            }
+        };
+        for (item, at) in items.iter_mut().zip(&local) {
+            let (PlacedItem::Word { y, .. } | PlacedItem::Atomic { y, .. }) = item;
+            *y = at.as_ref().map_or(0.0, |(subtree, top)| resolve(subtree, *top));
+        }
+        let tops = decos.iter().map(|d| {
+            let p = self.pos(d);
+            resolve(&p.subtree, p.baseline - p.ascent)
+        });
+        (height, -line_top, tops.collect())
+    }
+}
+
 /// E89-M6: resolve a `BoxStyleRef` to its `ComputedStyle`, falling back to the
 /// container style.
 fn lookup_style<'a>(
     style_ref: &BoxStyleRef,
     styled: &'a StyledTree,
-    fallback: &'a starfish_style::ComputedStyle,
-) -> &'a starfish_style::ComputedStyle {
+    fallback: &'a ComputedStyle,
+) -> &'a ComputedStyle {
     match style_ref {
         BoxStyleRef::Node(id) | BoxStyleRef::Anonymous(id) => styled.get(*id),
         BoxStyleRef::Generated { origin, side } => styled.pseudo_style(*origin, side.clone()),
@@ -3040,20 +3241,26 @@ fn lookup_style<'a>(
     .unwrap_or(fallback)
 }
 
-/// E89-M6: query `LineMetrics` for a `ComputedStyle`.
-fn style_line_metrics(style: &starfish_style::ComputedStyle, m: &dyn TextMeasurer) -> LineMetrics {
-    let feats = style.effective_font_features();
-    m.line_metrics(&FontQuery {
+fn font_query<'a>(
+    style: &'a ComputedStyle,
+    features: &'a [([u8; 4], u32)],
+) -> FontQuery<'a> {
+    FontQuery {
         family: &style.font_family,
         style: style.font_style,
         weight: style.font_weight,
         size: style.font_size,
         letter_spacing: style.letter_spacing,
         word_spacing: style.word_spacing,
-        features: &feats,
+        features,
         kerning: style.font_kerning,
         variations: style.font_variations(),
-    })
+    }
+}
+
+/// E89-M6: query `LineMetrics` for a `ComputedStyle`.
+fn style_line_metrics(style: &ComputedStyle, m: &dyn TextMeasurer) -> LineMetrics {
+    m.line_metrics(&font_query(style, &style.effective_font_features()))
 }
 
 /// E89-M6: inline-level ancestor chain (outermost first) from `container_node`
@@ -3103,302 +3310,53 @@ fn inline_ancestor_chain(
 }
 
 /// E89-M6: baseline offset of an atomic inline from its margin-box top
-/// (CSS 2.1 §10.8.1). Replaced elements and overflow-clipped or line-less
-/// inline-blocks use their bottom margin edge; an inline-block with
-/// `overflow: visible` and in-flow line boxes uses the baseline of its last
-/// line box.
+/// (CSS 2.1 §10.8.1): that of its last line (the first one in a flex box, a
+/// grid or a table), else its bottom margin edge.
 fn atomic_baseline_from_top(
     sub: &LayoutBox,
-    style: &starfish_style::ComputedStyle,
+    style: &ComputedStyle,
+    doc: &Document,
     styled: &StyledTree,
     m: &dyn TextMeasurer,
 ) -> f32 {
     let mb = sub.dimensions.margin_box();
-    if sub.kind != BoxKind::InlineBlock || style.overflow != Overflow::Visible {
-        return mb.height;
-    }
-    last_line_baseline_y(sub, styled, m)
-        .map(|by| by - mb.y)
-        .unwrap_or(mb.height)
-}
-
-fn last_line_baseline_y(b: &LayoutBox, styled: &StyledTree, m: &dyn TextMeasurer) -> Option<f32> {
-    for child in b.children.iter().rev() {
-        match child.kind {
-            BoxKind::LineBox => {
-                if let Some(tr) = first_text_run(child) {
-                    let st = style_of(styled, tr);
-                    let lm = style_line_metrics(&st, m);
-                    return Some(tr.dimensions.content.y + lm.ascent);
-                }
-                let st = style_of(styled, child);
-                let lm = style_line_metrics(&st, m);
-                return Some(child.dimensions.content.y + lm.ascent);
-            }
-            BoxKind::BlockContainer | BoxKind::AnonymousBlock => {
-                if let Some(y) = last_line_baseline_y(child, styled, m) {
-                    return Some(y);
-                }
-            }
-            _ => {}
-        }
-    }
-    None
-}
-
-fn first_text_run(b: &LayoutBox) -> Option<&LayoutBox> {
-    for child in &b.children {
-        if child.kind == BoxKind::TextRun {
-            return Some(child);
-        }
-        if child.kind == BoxKind::InlineBox {
-            if let Some(tr) = first_text_run(child) {
-                return Some(tr);
-            }
-        }
-    }
-    None
-}
-
-/// E89-M6: CSS 2.1 §10.8.1 vertical alignment for one horizontal line.
-///
-/// Returns `None` when every item (and every inline ancestor) on the line has
-/// `vertical-align: baseline` so baseline-only lines stay byte-identical.
-/// Otherwise returns `(item_ys, line_height, deco_ys)` where every `y` is
-/// relative to the line box top.
-#[allow(clippy::too_many_arguments)]
-fn align_line_vertical(
-    line: &[PlacedItem],
-    atomics: &[LayoutBox],
-    container_node: NodeId,
-    container_style: &starfish_style::ComputedStyle,
-    decos: &[BoxStyleRef],
-    doc: &Document,
-    styled: &StyledTree,
-    m: &dyn TextMeasurer,
-) -> Option<(Vec<f32>, f32, Vec<Option<f32>>)> {
-    if line.is_empty() {
-        return None;
-    }
-
-    // Build each item's inline ancestor chain and detect the baseline-only fast path.
-    let mut chains: Vec<(Vec<BoxStyleRef>, bool)> = Vec::with_capacity(line.len());
-    let mut any_non_baseline = false;
-    for item in line {
-        let (style_ref, is_real_atomic) = match item {
-            PlacedItem::Word { style_ref, .. } => (style_ref, false),
-            PlacedItem::Atomic { atom, .. } => {
-                let sub = &atomics[*atom];
-                // E91-M3: an out-of-flow box is not aligned (0×0 on the baseline).
-                if sub.oof_on_line {
-                    chains.push((Vec::new(), false));
-                    continue;
-                }
-                (&sub.style, sub.kind != BoxKind::InlineBox)
-            }
-        };
-        let chain = inline_ancestor_chain(style_ref, container_node, styled, doc);
-        if !any_non_baseline {
-            any_non_baseline = chain.iter().any(|r| {
-                lookup_style(r, styled, container_style).vertical_align != VerticalAlign::Baseline
-            });
-        }
-        chains.push((chain, is_real_atomic));
-    }
-    if !any_non_baseline {
-        return None;
-    }
-
-    let root_lm = style_line_metrics(container_style, m);
-    let root_lh = used_line_height(container_style.font_size, container_style.line_height);
-    let mut deco_local: Vec<Option<(AlignSubtree, f32)>> = vec![None; decos.len()];
-    let mut item_local: Vec<(AlignSubtree, f32, f32)> = Vec::with_capacity(line.len());
-
-    for (item, (chain, is_real_atomic)) in line.iter().zip(chains.iter()) {
-        if chain.is_empty() {
-            let (top, bot) = match item {
-                PlacedItem::Word { line_height, .. } => {
-                    (-root_lm.ascent, -root_lm.ascent + *line_height)
-                }
-                PlacedItem::Atomic { line_height, .. } => (-*line_height, 0.0),
-            };
-            item_local.push((AlignSubtree::Root, top, bot));
-            continue;
-        }
-
-        let mut subtree = AlignSubtree::Root;
-        let mut p_base = 0.0f32;
-        let mut p_fs = container_style.font_size;
-        let mut p_asc = root_lm.ascent;
-        let mut p_desc = root_lm.descent;
-
-        for (idx, r) in chain.iter().enumerate() {
-            let is_last = idx + 1 == chain.len();
-            let st = lookup_style(r, styled, container_style);
-            let own_lh = used_line_height(st.font_size, st.line_height);
-
-            if is_last && *is_real_atomic {
-                let PlacedItem::Atomic { atom, .. } = item else {
-                    unreachable!();
-                };
-                let sub = &atomics[*atom];
-                let h = item.line_height();
-                let base_from_top = atomic_baseline_from_top(sub, st, styled, m);
-                let top = match &st.vertical_align {
-                    VerticalAlign::Baseline => p_base - base_from_top,
-                    VerticalAlign::Sub => (p_base + 0.2 * p_fs) - base_from_top,
-                    VerticalAlign::Super => (p_base - 0.34 * p_fs) - base_from_top,
-                    VerticalAlign::TextTop => p_base - p_asc,
-                    VerticalAlign::TextBottom => p_base + p_desc - h,
-                    VerticalAlign::Middle => (p_base - 0.25 * p_fs) - 0.5 * h,
-                    VerticalAlign::Length(len) => {
-                        let delta = resolve_or_zero(len, own_lh);
-                        (p_base - delta) - base_from_top
-                    }
-                    VerticalAlign::Top => {
-                        subtree = AlignSubtree::Top(r.clone());
-                        -base_from_top
-                    }
-                    VerticalAlign::Bottom => {
-                        subtree = AlignSubtree::Bottom(r.clone());
-                        -base_from_top
-                    }
-                };
-                item_local.push((subtree.clone(), top, top + h));
-            } else {
-                let lm = style_line_metrics(st, m);
-                let content_h = lm.ascent + lm.descent;
-                let (base, top) = match &st.vertical_align {
-                    VerticalAlign::Baseline => (p_base, p_base - lm.ascent),
-                    VerticalAlign::Sub => {
-                        let b = p_base + 0.2 * p_fs;
-                        (b, b - lm.ascent)
-                    }
-                    VerticalAlign::Super => {
-                        let b = p_base - 0.34 * p_fs;
-                        (b, b - lm.ascent)
-                    }
-                    VerticalAlign::TextTop => {
-                        let t = p_base - p_asc;
-                        (t + lm.ascent, t)
-                    }
-                    VerticalAlign::TextBottom => {
-                        let t = p_base + p_desc - content_h;
-                        (t + lm.ascent, t)
-                    }
-                    VerticalAlign::Middle => {
-                        let t = (p_base - 0.25 * p_fs) - 0.5 * content_h;
-                        (t + lm.ascent, t)
-                    }
-                    VerticalAlign::Length(len) => {
-                        let delta = resolve_or_zero(len, own_lh);
-                        let b = p_base - delta;
-                        (b, b - lm.ascent)
-                    }
-                    VerticalAlign::Top => {
-                        subtree = AlignSubtree::Top(r.clone());
-                        (0.0, -lm.ascent)
-                    }
-                    VerticalAlign::Bottom => {
-                        subtree = AlignSubtree::Bottom(r.clone());
-                        (0.0, -lm.ascent)
-                    }
-                };
-
-                if !decos.is_empty() {
-                    if let Some(di) = decos.iter().position(|d| d == r) {
-                        deco_local[di] = Some((subtree.clone(), top));
-                    }
-                }
-
-                p_base = base;
-                p_fs = st.font_size;
-                p_asc = lm.ascent;
-                p_desc = lm.descent;
-
-                if is_last {
-                    let box_lh = match item {
-                        PlacedItem::Word { line_height, .. } => *line_height,
-                        PlacedItem::Atomic { .. } => own_lh,
-                    };
-                    item_local.push((subtree.clone(), top, top + box_lh));
-                }
-            }
-        }
-    }
-
-    // Aggregate per-subtree vertical extents.
-    let mut root_bounds: Option<(f32, f32)> = None;
-    let mut subtrees: Vec<(AlignSubtree, f32, f32)> = Vec::new();
-    for (st, top, bot) in &item_local {
-        if *st == AlignSubtree::Root {
-            root_bounds = Some(match root_bounds {
-                None => (*top, *bot),
-                Some((lo, hi)) => (lo.min(*top), hi.max(*bot)),
-            });
-        } else if let Some((_, lo, hi)) = subtrees.iter_mut().find(|(s, _, _)| s == st) {
-            *lo = lo.min(*top);
-            *hi = hi.max(*bot);
-        } else {
-            subtrees.push((st.clone(), *top, *bot));
-        }
-    }
-
-    // Include the root strut whenever any root-aligned box is on the line
-    // (CSS 2.1 §10.8.1), so a lone raised/lowered inline box still grows the line.
-    if let Some((lo, hi)) = root_bounds.as_mut() {
-        let strut_top = -root_lm.ascent;
-        let strut_bot = strut_top + root_lh;
-        *lo = lo.min(strut_top);
-        *hi = hi.max(strut_bot);
-    }
-
-    // Expand the line box to accommodate any taller `top` / `bottom` subtrees.
-    let (mut line_top, mut line_bot) = root_bounds.unwrap_or((0.0, 0.0));
-    for (st, lo, hi) in &subtrees {
-        let sub_h = hi - lo;
-        if sub_h > line_bot - line_top {
-            match st {
-                AlignSubtree::Top(_) => line_bot = line_top + sub_h,
-                AlignSubtree::Bottom(_) => line_top = line_bot - sub_h,
-                AlignSubtree::Root => {}
-            }
-        }
-    }
-    let line_height = (line_bot - line_top).max(0.0);
-
-    let resolve_y = |st: &AlignSubtree, local_top: f32| -> f32 {
-        match st {
-            AlignSubtree::Root => local_top - line_top,
-            AlignSubtree::Top(_) => {
-                let lo = subtrees
-                    .iter()
-                    .find(|(s, _, _)| s == st)
-                    .map(|(_, lo, _)| *lo)
-                    .unwrap_or(0.0);
-                local_top - lo
-            }
-            AlignSubtree::Bottom(_) => {
-                let hi = subtrees
-                    .iter()
-                    .find(|(s, _, _)| s == st)
-                    .map(|(_, _, hi)| *hi)
-                    .unwrap_or(0.0);
-                local_top + (line_height - hi)
-            }
-        }
+    let last = matches!(style.display, Display::InlineBlock | Display::Inline | Display::Block);
+    let found = match sub.kind {
+        BoxKind::FormControl => control_baseline(sub, style, doc, m),
+        BoxKind::InlineBlock if last && style.overflow != Overflow::Visible => None,
+        BoxKind::InlineBlock => line_baseline(sub, last, doc, styled, m),
+        _ => None,
     };
+    found.map_or(mb.height, |y| y - mb.y)
+}
 
-    let item_ys = item_local
-        .iter()
-        .map(|(st, top, _)| resolve_y(st, *top))
-        .collect();
-    let deco_ys = deco_local
-        .iter()
-        .map(|entry| entry.as_ref().map(|(st, top)| resolve_y(st, *top)))
-        .collect();
+/// Where the text of a form control stands, or its bottom edge.
+fn control_baseline(b: &LayoutBox, style: &ComputedStyle, doc: &Document, m: &dyn TextMeasurer) -> Option<f32> {
+    use crate::form::FormControl as F;
+    let c = b.dimensions.content;
+    match crate::form::form_control_kind(doc, b.style.node())? {
+        F::TextInput { .. } | F::Button | F::Select | F::File => {
+            let lm = style_line_metrics(style, m);
+            Some(c.y + (c.height - lm.ascent - lm.descent) / 2.0 + lm.ascent)
+        }
+        F::Checkbox { .. } | F::Radio { .. } => Some(c.y + c.height),
+        _ => None,
+    }
+}
 
-    Some((item_ys, line_height, deco_ys))
+/// The page y of the baseline of the first or `last` line in `b`.
+fn line_baseline(b: &LayoutBox, last: bool, doc: &Document, styled: &StyledTree, m: &dyn TextMeasurer) -> Option<f32> {
+    let of = |child: &LayoutBox| match child.kind {
+        BoxKind::LineBox => Some(child.dimensions.content.y + child.baseline),
+        BoxKind::FormControl => control_baseline(child, &style_of(styled, child), doc, m),
+        _ if is_out_of_flow(&style_of(styled, child)) => None,
+        _ => line_baseline(child, last, doc, styled, m),
+    };
+    if last {
+        b.children.iter().rev().find_map(of)
+    } else {
+        b.children.iter().find_map(of)
+    }
 }
 
 #[cfg(test)]
@@ -3490,13 +3448,13 @@ mod e89_tests {
         let up_bl = up.dimensions.content.y + 0.8 * sup_fs;
         let down_bl = down.dimensions.content.y + 0.8 * sup_fs;
         assert!(
-            ((base_bl - up_bl) - 0.34 * 20.0).abs() < 0.2,
-            "sup baseline raise expected ~6.8, got {}",
+            ((base_bl - up_bl) - 7.0).abs() < 0.2,
+            "sup baseline raise expected 20 / 3 + 1, got {}",
             base_bl - up_bl
         );
         assert!(
-            ((down_bl - base_bl) - 0.2 * 20.0).abs() < 0.2,
-            "sub baseline lower expected ~4.0, got {}",
+            ((down_bl - base_bl) - 5.0).abs() < 0.2,
+            "sub baseline lower expected 20 / 5 + 1, got {}",
             down_bl - base_bl
         );
     }
@@ -3600,12 +3558,13 @@ mod e89_tests {
         let bot = find_text(&tree, "bot").expect("bot");
 
         assert!(
-            (top.dimensions.content.y - base.dimensions.content.y).abs() < 0.01,
+            // (1: half its leading.)
+            (top.dimensions.content.y - 1.0 - base.dimensions.content.y).abs() < 0.01,
             "text-top y={} should match parent font top {}",
             top.dimensions.content.y,
             base.dimensions.content.y
         );
-        let parent_bottom = base.dimensions.content.y + 24.0;
+        let parent_bottom = base.dimensions.content.y + 24.0 - 1.4; // the rest of its leading
         let bot_bottom = bot.dimensions.content.y + 12.0;
         assert!(
             (bot_bottom - parent_bottom).abs() < 0.01,

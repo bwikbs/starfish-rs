@@ -174,6 +174,8 @@ pub struct LayoutBox {
     pub deco_trail_boxes: u8,
     /// E108-M4: on a `LineBox`, the width of the preserved spaces it starts with.
     pub(crate) lead: f32,
+    /// E108-M7: on a `LineBox`, the baseline from its top.
+    pub(crate) baseline: f32,
     /// E108-M4: on the root box and the `<body>`'s: the root element (see
     /// [`LayoutBox::overflow`]).
     pub(crate) window: Option<NodeId>,
@@ -206,6 +208,7 @@ impl LayoutBox {
             cb_height: None,    // E92-M2
             deco_trail: 0.0,    // E94-M2
             lead: 0.0,          // E108-M4
+            baseline: 0.0,
             deco_trail_boxes: 0, // E95-M5
             unlaid: None,        // E103-M3
             probe: false,        // E108-M4

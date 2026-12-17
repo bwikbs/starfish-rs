@@ -8882,7 +8882,7 @@ mod tests {
         img.save(dir.join("obj.png")).unwrap();
 
         let doc = parse(html);
-        let sheet = parse_stylesheet(css);
+        let sheet = parse_stylesheet(&format!("{css} img{{vertical-align:top}}"));
         let styled = style_tree(&doc, &[sheet]);
         let fonts = FontDb::load().unwrap();
         let mut images = ImageStore::new(
@@ -12066,7 +12066,7 @@ mod tests {
         // Single-line inputs are untouched: one run, never wrapped.
         let value = "a b c d e f g h i j k l m n o p q r s t u v w x y z a b c d e f";
         let cmds = list(
-            &format!("<html><body><input value='{value}'></body></html>"),
+            &format!("<html><body><input value='{value}' style='height:40px'></body></html>"),
             "body{margin:0}",
         );
         let (clip, runs) = clipped_runs(&cmds);

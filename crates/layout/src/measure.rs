@@ -10,6 +10,16 @@ use starfish_style::{FontKerning, FontStyle, FontWeight};
 pub struct LineMetrics {
     pub ascent: f32,
     pub descent: f32,
+    /// E108-M7: the space the font asks for between lines.
+    pub line_gap: f32,
+    pub x_height: f32,
+}
+
+impl LineMetrics {
+    /// The used `line-height: normal`.
+    pub fn normal_line_height(&self) -> f32 {
+        self.ascent + self.descent + self.line_gap
+    }
 }
 
 /// Everything needed to resolve + measure with the right face (E6-M1 §2.1).
@@ -65,6 +75,8 @@ pub trait TextMeasurer {
         LineMetrics {
             ascent: font.size * 0.8,
             descent: font.size * 0.2,
+            line_gap: font.size * 0.2,
+            x_height: font.size * 0.5,
         }
     }
 }

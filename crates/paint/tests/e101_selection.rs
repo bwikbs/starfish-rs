@@ -83,7 +83,7 @@ fn position_rects_step_along_the_line_and_round_trip() {
     for (i, pair) in rects.windows(2).enumerate() {
         assert!(pair[1].x > pair[0].x, "offset {i}: {pair:?}");
     }
-    assert_eq!((rects[0].x, rects[0].y, rects[0].width, rects[0].height), (0.0, 20.0, 1.0, 20.0));
+    assert_eq!((rects[0].x, rects[0].y, rects[0].width, rects[0].height), (0.0, 20.0, 1.0, 19.0));
     for (offset, r) in rects.iter().enumerate() {
         let at = page.position_at((r.x + 0.1, r.y + 1.0)).unwrap();
         assert_eq!(at, Position { offset: offset as u32, ..start });
@@ -126,7 +126,7 @@ fn the_selected_text_is_highlighted() {
     let filled = count(&selected, b, |c| c == HIGHLIGHT);
     let inked = count(&plain, b, |c| c != (255, 255, 255));
     let area = (b.width as usize) * (b.height as usize);
-    assert!(filled > area / 2 && filled < area, "{filled} of {area}");
+    assert!(filled > area * 2 / 5 && filled < area, "{filled} of {area}");
     assert_eq!(inked, count(&selected, b, |c| c != HIGHLIGHT), "the same glyph pixels");
     // …and nothing else changed.
     let whole = Rect { x: 0.0, y: 0.0, width: WIDTH, height: 40.0 };

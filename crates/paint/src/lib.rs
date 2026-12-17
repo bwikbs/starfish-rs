@@ -3293,7 +3293,7 @@ mod tests {
     #[test]
     fn render_document_broken_img_no_panic() {
         let dir = e3_dir();
-        let html = "<html><head><style>body{margin:0}</style></head>\
+        let html = "<html><head><style>body{margin:0} img{display:block}</style></head>\
             <body><img src='nope.png' width='10' height='10'></body></html>";
         let pm = render_document(html, &base_in(&dir), 50.0, &LocalLoader);
         // interior of the placeholder box stays white; grey border on top edge.
@@ -3308,7 +3308,7 @@ mod tests {
         let dir = e3_dir();
         write_e3_png(&dir.join("px.png"));
         let html = "<html><head><style>body{margin:0} p{margin:0} \
-            p::before{content:url(px.png)}</style></head>\
+            p::before{content:url(px.png);vertical-align:top}</style></head>\
             <body><p>hi</p></body></html>";
         let pm = render_document(html, &base_in(&dir), 50.0, &LocalLoader);
         // The 2×2 image sits at the top-left (before the text): TL red.
@@ -3488,7 +3488,7 @@ mod tests {
     #[test]
     fn broken_img_render_does_not_panic() {
         let dir = fixture_dir_with_png();
-        let html = "<html><head><style>body{margin:0}</style></head>\
+        let html = "<html><head><style>body{margin:0} img{display:block}</style></head>\
             <body><img src='nope.png' width='10' height='10'></body></html>";
         let pm = render_html(html, 50.0, &dir);
         // no blit; interior of the placeholder box stays white.
@@ -6205,7 +6205,7 @@ mod tests {
             .decode(png_2x2_base64())
             .unwrap();
         let base = Url::parse("file:///x/index.html").unwrap();
-        let html = "<html><body style='margin:0'><img src='a.png' width='8' height='8'>\
+        let html = "<html><body style='margin:0'><img src='a.png' width='8' height='8' style='display:block'>\
              <div style='height:8px;background-image:url(b.png)'></div></body></html>";
         let loader = Counting(png, Default::default());
         let page = Page::load(html, &base, 300.0, &loader, MediaPrefs::default());

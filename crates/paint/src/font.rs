@@ -240,6 +240,8 @@ struct FaceFacts {
     units_per_em: f32,
     ascender: f32,
     descender: f32,
+    line_gap: f32,
+    x_height: Option<f32>,
     /// Above `LARGE_FACE_BYTES`.
     large: bool,
 }
@@ -520,6 +522,8 @@ impl FontDb {
             units_per_em: f.units_per_em() as f32,
             ascender: f.ascender() as f32,
             descender: f.descender() as f32,
+            line_gap: f.line_gap() as f32,
+            x_height: f.x_height().map(|v| v as f32).filter(|v| *v > 0.0),
             large: f.raw_face().data.len() > LARGE_FACE_BYTES,
         });
         self.facts.borrow_mut().insert(id, facts);
@@ -988,6 +992,8 @@ impl FontDb {
             // normal` then start on whole pixels.
             ascent: (facts.ascender * scale).round(),
             descent: (-facts.descender * scale).round(), // font descent is negative
+            line_gap: (facts.line_gap * scale).round().max(0.0),
+            x_height: facts.x_height.map_or(0.5 * sane_size(q.size), |v| v * scale),
         }
     }
 

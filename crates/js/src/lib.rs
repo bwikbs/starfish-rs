@@ -1591,6 +1591,20 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
         assert_eq!(log_of(html), "2 1 a 1 1");
     }
 
+    /// E108-M7: text written from a script in the head goes to the body from
+    /// the first piece that cannot be in the head; a parsed document is one.
+    #[test]
+    fn written_from_the_head_and_parsed_documents() {
+        let js = log_of(
+            "<!DOCTYPE html><head><script>document.write('<meta name=a><p>one'); document.write(' two</p><i>x</i>');\
+             const body = document.body.innerHTML;\
+             const d = new DOMParser().parseFromString('<p>a', 'text/html');\
+             const x = new DOMParser().parseFromString('<r><Q/></r>', 'text/xml');\
+             console.log(document.head.children.length, body, d.nodeType, d.documentElement.tagName, d.body.innerHTML, x.documentElement.localName)</script></head><body><b></b>",
+        );
+        assert_eq!(js, "2 <p>one two</p><i>x</i><b></b> 9 HTML <p>a</p> r");
+    }
+
     /// E108-M4: a query is about what is below its element, which is `:scope`.
     #[test]
     fn dom_query_is_about_descendants() {

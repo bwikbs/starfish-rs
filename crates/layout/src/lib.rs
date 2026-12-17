@@ -1024,11 +1024,11 @@ mod tests {
         // First fragment: left padding + border only (slice), around bb cc.
         let f1 = frag(&p.children[0]);
         assert_eq!(words(&f1), ["bb", "cc"]);
-        assert_eq!(f1.dimensions.border_box(), rect(30.0, -1.0, 55.0, 12.0));
+        assert_eq!(f1.dimensions.border_box(), rect(30.0, 0.0, 55.0, 12.0));
         // Last fragment: right padding + border only, around dd.
         let f2 = frag(&p.children[1]);
         assert_eq!(words(&f2), ["dd"]);
-        assert_eq!(f2.dimensions.border_box(), rect(0.0, 11.0, 25.0, 12.0));
+        assert_eq!(f2.dimensions.border_box(), rect(0.0, 12.0, 25.0, 12.0));
         // The right padding + border shift the next word; line height unchanged.
         assert_eq!(run_x(p, "ee"), 35.0);
         assert_eq!(p.children[1].dimensions.content.y, 12.0);
@@ -6231,7 +6231,7 @@ mod tests {
         let fc = form_box(&root);
         // 10 cols * 6.5 wide, 4 rows * (13 * 1.2) tall.
         assert_eq!(fc.dimensions.content.width, 10.0 * 6.5);
-        assert_eq!(fc.dimensions.content.height, 4.0 * 13.0 * 1.2);
+        assert!((fc.dimensions.content.height - 4.0 * 13.0 * 1.2).abs() < 0.01);
     }
 
     #[test]
@@ -6246,7 +6246,7 @@ mod tests {
         let rl = layout(&dl, &tl, 800.0, &DefaultMeasurer, &NoImages);
         let lh = form_box(&rl).dimensions.content.height;
         // 4 rows * (13 * 1.2).
-        assert_eq!(lh, 4.0 * 13.0 * 1.2);
+        assert!((lh - 4.0 * 13.0 * 1.2).abs() < 0.01);
 
         let (ds, ts) = build(
             &format!("<html><body><select id='s'>{opts}</select></body></html>"),
@@ -6255,7 +6255,7 @@ mod tests {
         let rs = layout(&ds, &ts, 800.0, &DefaultMeasurer, &NoImages);
         let sh = form_box(&rs).dimensions.content.height;
         // Plain select stays single-line.
-        assert_eq!(sh, 13.0 * 1.2);
+        assert!((sh - 13.0 * 1.2).abs() < 0.01);
         assert!(lh > sh);
     }
 

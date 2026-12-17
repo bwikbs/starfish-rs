@@ -109,7 +109,7 @@ fn get_implementation(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResu
 /// Import `src`'s root into the main arena as a detached `Document` node, so
 /// `body` / `head` / `createElement` / `querySelector` work scoped to it and
 /// nothing renders.
-fn detached_document(src: &Document, ctx: &mut Context) -> JsResult<NodeId> {
+pub(crate) fn detached_document(src: &Document, ctx: &mut Context) -> JsResult<NodeId> {
     let shared = super::doc_state_shared(ctx)?;
     let id = shared.borrow_mut().import_subtree(src, src.root());
     Ok(id)
@@ -465,7 +465,13 @@ fn get_head(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsVal
 }
 
 fn get_document_element(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    first_tag(this, "html", ctx)
+    let h = NodeHandle::from_this(this)?;
+    let root = {
+        let doc = h.shared.borrow();
+        let root = doc.children(h.id).into_iter().find(|&n| doc.tag_name(n).is_some());
+        root
+    };
+    wrap_opt(root, ctx)
 }
 
 fn first_tag(this: &JsValue, tag: &str, ctx: &mut Context) -> JsResult<JsValue> {
