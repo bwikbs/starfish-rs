@@ -315,7 +315,12 @@ impl FloatContext {
         self.floats.push(PlacedFloat { side, rect, shape, shape_margin });
     }
 
-    /// E103-M4: how many floats were placed (floats are never removed).
+    /// E108-M7: take the floats after the first `n` away again.
+    pub(crate) fn truncate(&mut self, n: usize) {
+        self.floats.truncate(n);
+    }
+
+    /// E103-M4: how many floats were placed.
     pub(crate) fn len(&self) -> usize {
         self.floats.len()
     }

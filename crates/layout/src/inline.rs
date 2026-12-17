@@ -773,6 +773,7 @@ fn collect_segment(
                 match i {
                     _ if c.inside_marker == Some(at) => {}
                     CollectedItem::ForcedBreak => return true,
+                    CollectedItem::Atomic { atom, .. } if c.atomics[*atom].oof_on_line => {}
                     CollectedItem::Atomic { atom, space_before, .. } if is_edge(&c.atomics[*atom]) => {
                         if space_before.is_some() {
                             return true;
@@ -2325,37 +2326,36 @@ pub(crate) fn layout_inline(
     // before the lines are broken around them. E93-M4: each at the top of the
     // line it occurs on (CSS 2.1 §9.5.1 rule 6) — found by breaking the lines
     // around the floats placed so far; the lines after it wrap around it.
-    // shortcut: a float is placed after its line is broken, so it narrows that
-    // line instead of dropping below when it does not fit beside the content
-    // before it; break and place in one pass when a page needs it.
+    // E108-M7: one too wide for what is left beside the content before it goes
+    // below that line.
     for i in 0..atomics.len() {
         let st = style_of(styled, &atomics[i]);
         if !atomics[i].oof_on_line || st.float == starfish_style::Float::None {
             continue;
         }
         let first = matches!(items.first(), Some(CollectedItem::Atomic { atom, .. }) if *atom == i);
-        let y = if vertical || first {
-            0.0
+        // The top of its line, what is left there, the line's bottom.
+        let (y, room, below) = if vertical || first {
+            (0.0, f32::INFINITY, 0.0)
         } else {
             let on = |it: &PlacedItem| matches!(it, PlacedItem::Atomic { atom, .. } if *atom == i);
             let (lines, _) = break_lines(floats, &atomics, avail, items.clone());
-            lines
-                .iter()
-                .find(|l| l.items.iter().any(on))
-                .map_or(0.0, |l| l.y)
+            let found = lines.iter().find_map(|l| Some((l, l.items.iter().position(on)?)));
+            found.map_or((0.0, f32::INFINITY, 0.0), |(l, at)| {
+                let used = l.items[..at].iter().map(|i| i.right_edge() - l.start).fold(0.0, f32::max);
+                let room = if used > 0.0 { l.avail - used } else { f32::INFINITY };
+                (l.y, room, l.y + l.height)
+            })
         };
-        place_float(
-            &mut atomics[i],
-            &st,
-            b.dimensions,
-            y,
-            styled,
-            doc,
-            m,
-            images,
-            floats,
-            cache,
-        );
+        let before = floats.len();
+        for y in [y, below] {
+            place_float(&mut atomics[i], &st, b.dimensions, y, styled, doc, m, images, floats, cache);
+            let fits = atomics[i].dimensions.margin_box().width <= room + 0.01;
+            if fits || y == below {
+                break;
+            }
+            floats.truncate(before);
+        }
     }
     let (mut lines, mut line_y) = break_lines(floats, &atomics, avail, items.clone());
 
@@ -3746,6 +3746,26 @@ mod e91_tests {
 
     const P: &str = "position:relative;margin:20px 0";
     const SQ: &str = "width:20px;height:20px";
+
+    // E108-M7
+    #[test]
+    fn a_float_that_does_not_fit_goes_below_its_line() {
+        let y = |text: &str| {
+            let html = format!("<body style='margin:0'><div style='width:200px;font:20px/20px x;white-space:nowrap'>\
+                {text}<b id=f style='float:right;width:60px;height:10px'></b></div>");
+            let (_, root) = run(&html);
+            find(&root, &|b| b.dimensions.content.width == 60.0).unwrap().dimensions.content.y
+        };
+        assert_eq!(y("ab"), 0.0);
+        assert_eq!(y("abcdefghijklmnopqrst"), 20.0);
+    }
+
+    #[test]
+    fn a_space_after_a_float_at_the_start_of_a_line_collapses() {
+        let html = "<body style='margin:0'><div><i></i> <b style='float:left;width:80px;height:9px'></b> x</div>";
+        let (_, root) = run(html);
+        assert_eq!(find(&root, &|b| b.text.as_deref() == Some("x")).unwrap().dimensions.content.x, 80.0);
+    }
 
     // E108-M7
     #[test]
