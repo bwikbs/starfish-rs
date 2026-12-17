@@ -11,6 +11,7 @@ mod frames; // E99-M1
 mod glyph; // E104-M3
 mod image_store;
 mod raster;
+mod shift;
 mod incremental; // E103-M1
 mod lru; // E104-M3
 mod memory; // E104-M2
@@ -2878,7 +2879,9 @@ impl<'a> Page<'a> {
         let canvas_size = (width as f32, height as f32);
         let mut selected = selection::Painted::of(doc, &root, &styled, author, fonts);
         info.caret = info.caret.or(selected.caret);
-        let cmds = selected.paint(|| build_display_list(&root, &styled, fonts, &images, doc, canvas_size));
+        let mut cmds =
+            selected.paint(|| build_display_list(&root, &styled, fonts, &images, doc, canvas_size));
+        shift::bake_transforms(&mut cmds);
         self.geometry.replace(Some(selected.keep(root)));
         lap(&mut clock, "display list");
         let rows = rows.unwrap_or(0..height);
@@ -3128,7 +3131,9 @@ pub fn paint(
     width: u32,
     height: u32,
 ) -> Pixmap {
-    let cmds = build_display_list(layout_root, styled, fonts, images, doc, (width as f32, height as f32));
+    let canvas = (width as f32, height as f32);
+    let mut cmds = build_display_list(layout_root, styled, fonts, images, doc, canvas);
+    shift::bake_transforms(&mut cmds);
     rasterize(&cmds, width, height, fonts, images)
 }
 
@@ -5670,6 +5675,24 @@ mod tests {
         let (rr, _, rb) = rgb(&pm, 190, 50);
         assert!(lr > 200 && lb < 60, "left is red: {:?}", rgb(&pm, 10, 50));
         assert!(rb > 200 && rr < 60, "right is blue: {:?}", rgb(&pm, 190, 50));
+    }
+
+    /// E108-M4: a box outside the page that its transform brings into view.
+    #[test]
+    fn transforms_bring_content_from_outside_the_page() {
+        let html = "<style>body{margin:0;height:200px} div{position:absolute;width:60px;height:40px}
+             </style><div style='left:-60px;top:0;transform:translateX(60px);background:#f00'></div>
+             <div style='left:-60px;top:60px;transform-origin:100% 50%;transform:rotate(180deg);
+             background:#0f0'></div>
+             <div style='left:0;top:1000px;width:400px;height:400px;transform-origin:0 -900px;
+             transform:scale(.1);background:#00f'></div>
+             <div style='left:100px;top:100px;overflow:hidden'><div style='transform:translateY(-3000px)'>
+             <div style='top:3000px;background:#f0f'></div></div></div>";
+        let pm = render_html_cwd(html, 400.0);
+        assert_eq!(rgb(&pm, 30, 20), (255, 0, 0));
+        assert_eq!([rgb(&pm, 30, 80), rgb(&pm, 70, 80)], [(0, 255, 0), (255, 255, 255)]);
+        assert_eq!([rgb(&pm, 20, 210), rgb(&pm, 50, 210)], [(0, 0, 255), (255, 255, 255)]);
+        assert_eq!(rgb(&pm, 130, 120), (255, 0, 255));
     }
 
     /// E108-M4: `gradientTransform`, `href` to another gradient, `spreadMethod`

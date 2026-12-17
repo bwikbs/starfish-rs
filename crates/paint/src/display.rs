@@ -720,9 +720,7 @@ fn paint_subtree(
     // layer composited back through the matrix (E5-M3 §3.2). Empty → no bracket
     // (fast path). The transform layer nests OUTSIDE the opacity layer.
     let xform = layer_transform(b, styled);
-    if let Some(m) = xform {
-        out.push(PaintCmd::PushTransform { matrix: m });
-    }
+    let xforms = xform.map_or(0, |m| push_transform(b, m, styled, out));
 
     // backdrop-filter (E21-M3): filter the parent backdrop UNDER this box, so it
     // must be emitted BEFORE the box's own PushLayer (which opens a fresh, empty
@@ -836,7 +834,7 @@ fn paint_subtree(
     for _ in 0..layers {
         out.push(PaintCmd::PopLayer);
     }
-    if xform.is_some() {
+    for _ in 0..xforms {
         out.push(PaintCmd::PopTransform);
     }
 }
@@ -951,9 +949,7 @@ fn paint_positioned_noncontext(
         return;
     }
     let xform = layer_transform(b, styled);
-    if let Some(m) = xform {
-        out.push(PaintCmd::PushTransform { matrix: m });
-    }
+    let xforms = xform.map_or(0, |m| push_transform(b, m, styled, out));
     if let Some((rect, filter)) = backdrop_of(b, styled) {
         out.push(PaintCmd::ApplyBackdropFilter { rect, filter });
     }
@@ -1015,7 +1011,7 @@ fn paint_positioned_noncontext(
     for _ in 0..layers {
         out.push(PaintCmd::PopLayer);
     }
-    if xform.is_some() {
+    for _ in 0..xforms {
         out.push(PaintCmd::PopTransform);
     }
 }
@@ -1051,9 +1047,7 @@ fn collect_inflow<'a>(
             // transform wraps this in-flow box + its in-flow descendants
             // (E5-M3 §3.2), outside any opacity layer. Empty → no bracket.
             let xform = layer_transform(b, styled).filter(|_| own);
-            if let Some(m) = xform {
-                out.push(PaintCmd::PushTransform { matrix: m });
-            }
+            let xforms = xform.map_or(0, |m| push_transform(b, m, styled, out));
             // backdrop-filter (E21-M3): filter the parent backdrop UNDER this box,
             // so it must be emitted BEFORE the box's own PushLayer. Empty → no cmd.
             if let Some((rect, filter)) = backdrop_of(b, styled).filter(|_| own) {
@@ -1122,7 +1116,7 @@ fn collect_inflow<'a>(
             for _ in 0..layers {
                 out.push(PaintCmd::PopLayer);
             }
-            if xform.is_some() {
+            for _ in 0..xforms {
                 out.push(PaintCmd::PopTransform);
             }
             if inline_frag {
@@ -1657,6 +1651,23 @@ pub(crate) fn layer_transform(b: &LayoutBox, styled: &StyledTree) -> Option<[f32
         return None;
     }
     Some(compose_transform(s, &b.dimensions().border_box()))
+}
+
+/// E108-M4: open `b`'s transform `m`; returns how many to close. A box is
+/// drawn on whole pixels, so anything but a translation turns and scales the
+/// box as drawn: one between two pixels would come out blurred.
+fn push_transform(b: &LayoutBox, m: [f32; 6], styled: &StyledTree, out: &mut Vec<PaintCmd>) -> usize {
+    let at = b.dimensions().border_box();
+    let snapped = Rect { x: at.x.round(), y: at.y.round(), ..at };
+    let Some(s) = b.style(styled).filter(|_| m[..4] != [1.0, 0.0, 0.0, 1.0] && snapped != at)
+    else {
+        out.push(PaintCmd::PushTransform { matrix: m });
+        return 1;
+    };
+    let by = [1.0, 0.0, 0.0, 1.0, snapped.x - at.x, snapped.y - at.y];
+    out.push(PaintCmd::PushTransform { matrix: compose_transform(s, &snapped) });
+    out.push(PaintCmd::PushTransform { matrix: by });
+    2
 }
 
 /// E45-M3: `backface-visibility: hidden` culls a box whose effective transform

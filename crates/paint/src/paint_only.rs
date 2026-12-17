@@ -384,9 +384,9 @@ mod e103_tests {
         let reused = pair.style("d", "height: 40px; background: teal; transform: translateX(20px)");
         assert!(reused.layout && !reused.lists, "{reused:?}");
         assert_eq!(rect(&pair).x, before.x + 20.0);
-        // A group command differs: every row is rastered.
-        let all = Some(0..pair.shown.0.height());
-        assert!(reused.rows.is_none() || reused.rows == all, "{reused:?}");
+        // E108-M4: a translation is drawn in place: its own rows are rastered.
+        let rows = reused.rows.expect("rows");
+        assert!(rows.len() < 50, "{rows:?}");
     }
 
     #[test]

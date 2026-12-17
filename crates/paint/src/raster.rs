@@ -124,7 +124,9 @@ fn run_cmds(
     let mut mask_slot: Option<Mask> = None;
     let canvas: Px = [0, 0, width as i32, height as i32];
 
-    for cmd in cmds {
+    let mut next = 0;
+    while let Some(cmd) = cmds.get(next) {
+        next += 1;
         match cmd {
             PaintCmd::PushLayer {
                 opacity,
@@ -151,6 +153,25 @@ fn run_cmds(
                 mark_drawn(drawn, rect_px(rect));
             }
             PaintCmd::PushTransform { matrix } => {
+                // E108-M4: content a page-size layer would cut off gets a layer
+                // of its own place and size.
+                let group = &cmds[next..next + group_len(&cmds[next..])];
+                if let Some(at) = beyond_canvas(group, matrix, canvas) {
+                    let (w, h) = ((at[2] - at[0]) as u32, (at[3] - at[1]) as u32);
+                    if let Some(mut layer) = Pixmap::new(w, h) {
+                        let (x, y) = (at[0] as f32, at[1] as f32);
+                        let mut group = group.to_vec();
+                        crate::shift::shift_all(&mut group, (-x, -y));
+                        run_cmds(&mut layer, &group, w, h, None, fonts, images);
+                        let [a, b, c, d, e, f] = *matrix;
+                        let m = [a, b, c, d, a * x + c * y + e, b * x + d * y + f];
+                        let (dst, drawn) = draw_target(&mut stack, base);
+                        let all = [0, 0, w as i32, h as i32];
+                        mark_drawn(drawn, composite_transform_layer(dst, &layer, m, all));
+                        next += group.len() + 1;
+                        continue;
+                    }
+                }
                 if let Some(layer) = take_layer(&mut pool, width, height) {
                     stack.push((layer, LayerPop::Transform(*matrix), PX_EMPTY));
                 }
@@ -379,14 +400,22 @@ fn reaches_band(cmd: &PaintCmd, band: (f32, f32)) -> bool {
 /// E103-M5 (was the body of `reaches_band`): the rows `cmd` can change a
 /// pixel in, as `(first, last)` y (conservative); `None` when not known.
 fn cmd_rows(cmd: &PaintCmd) -> Option<(f32, f32)> {
-    let span = |y: f32, h: f32, m: f32| (y - m, y + h + m);
+    cmd_box(cmd).map(|b| (b[1], b[3]))
+}
+
+/// E108-M4 (was `cmd_rows`): the box `[left, top, right, bottom]` `cmd` can
+/// change a pixel in (conservative); `None` when not known.
+fn cmd_box(cmd: &PaintCmd) -> Option<[f32; 4]> {
+    let grow = |r: &Rect, m: f32| [r.x - m, r.y - m, r.x + r.width + m, r.y + r.height + m];
     // shortcut: a glyph is assumed within 2em of its baseline (true of
     // ordinary fonts); bound runs by their glyph boxes if tall stacks of marks
     // or odd fonts show up cut at a band edge.
-    let glyphs = |origin: &(f32, f32), ascent: f32, size: f32, m: f32| {
-        span(origin.1 + ascent, 0.0, 2.0 * size.abs() + 2.0 + m)
+    let glyphs = |origin: &(f32, f32), ascent: f32, size: f32, text: &str, spacing: f32, m: f32| {
+        let (em, y) = (2.0 * size.abs() + 2.0, origin.1 + ascent);
+        let width = text.chars().count() as f32 * (em + spacing);
+        [origin.0 - em - m - spacing, y - em - m, origin.0 + em + width + m, y + em + m]
     };
-    let (y0, y1) = match cmd {
+    Some(match cmd {
         PaintCmd::FillRect { rect, .. }
         | PaintCmd::GradientRect { rect, .. }
         | PaintCmd::RadialRect { rect, .. }
@@ -395,7 +424,7 @@ fn cmd_rows(cmd: &PaintCmd) -> Option<(f32, f32)> {
             rect, inset: true, ..
         }
         | PaintCmd::FillRing { outer: rect, .. }
-        | PaintCmd::ImageBlit { dest: rect, .. } => span(rect.y, rect.height, 1.0),
+        | PaintCmd::ImageBlit { dest: rect, .. } => grow(rect, 1.0),
         PaintCmd::BoxShadow {
             rect,
             blur,
@@ -403,25 +432,44 @@ fn cmd_rows(cmd: &PaintCmd) -> Option<(f32, f32)> {
             offset,
             ..
         } => {
-            let m = spread.abs() + offset.1.abs() + 2.0 * blur.abs() + 2.0;
-            span(rect.y, rect.height, m)
+            let m = spread.abs() + 2.0 * blur.abs() + 2.0;
+            let [l, t, r, b] = grow(rect, m);
+            let (x, y) = (offset.0.abs(), offset.1.abs());
+            [l - x, t - y, r + x, b + y]
         }
         PaintCmd::StrokeLine {
             from, to, width, ..
-        } => span(from.1.min(to.1), (from.1 - to.1).abs(), width.abs() + 2.0),
+        } => {
+            let m = width.abs() + 2.0;
+            [
+                from.0.min(to.0) - m,
+                from.1.min(to.1) - m,
+                from.0.max(to.0) + m,
+                from.1.max(to.1) + m,
+            ]
+        }
         PaintCmd::GlyphRun {
             origin,
             ascent,
             font_size,
+            text,
+            letter_spacing: l,
+            word_spacing: w,
             ..
-        } => glyphs(origin, *ascent, *font_size, 0.0),
+        } => glyphs(origin, *ascent, *font_size, text, l.abs() + w.abs(), 0.0),
         PaintCmd::GlyphShadow {
             origin,
             ascent,
             font_size,
+            text,
+            letter_spacing: l,
+            word_spacing: w,
             blur,
             ..
-        } => glyphs(origin, *ascent, *font_size, 2.0 * blur.abs() + 2.0),
+        } => {
+            let m = 2.0 * blur.abs() + 2.0;
+            glyphs(origin, *ascent, *font_size, text, l.abs() + w.abs(), m)
+        }
         // The area `draw_svg_shape` reports (E90-M6).
         PaintCmd::SvgShape {
             geom,
@@ -431,20 +479,80 @@ fn cmd_rows(cmd: &PaintCmd) -> Option<(f32, f32)> {
             ..
         } => {
             let Some(b) = svg_path(geom).map(|p| p.bounds()) else {
-                return Some((f32::INFINITY, f32::NEG_INFINITY)); // nothing to draw
+                let none = (f32::INFINITY, f32::NEG_INFINITY);
+                return Some([none.0, none.0, none.1, none.1]); // nothing to draw
             };
             let scale = (m[0].abs() + m[1].abs() + m[2].abs() + m[3].abs()).max(1.0);
             let reach = stroke_width.max(0.0) * stroke_style.miter_limit.max(2.0) * scale + 2.0;
-            let a = map_px(m, b.left(), b.top(), b.right(), b.bottom());
-            span(a[1] as f32, (a[3] - a[1]) as f32, reach)
+            let a = map_px(m, b.left(), b.top(), b.right(), b.bottom()).map(|v| v as f32);
+            [a[0] - reach, a[1] - reach, a[2] + reach, a[3] + reach]
         }
         // The backing's whole pixels can overhang `rect` by one backing pixel.
         PaintCmd::Canvas { rect, backing, .. } => {
-            span(rect.y, rect.height, (rect.height / backing.1).abs() + 2.0)
+            let m = (rect.width / backing.0).abs().max((rect.height / backing.1).abs());
+            grow(rect, m + 2.0)
         }
         _ => return None,
-    };
-    Some((y0, y1))
+    })
+}
+
+/// E108-M4: the commands of the transform group that starts `cmds`.
+fn group_len(cmds: &[PaintCmd]) -> usize {
+    let mut depth = 1;
+    let end = cmds.iter().position(|c| {
+        match c {
+            PaintCmd::PushTransform { .. } => depth += 1,
+            PaintCmd::PopTransform => depth -= 1,
+            _ => {}
+        }
+        depth == 0
+    });
+    end.unwrap_or(cmds.len())
+}
+
+/// E108-M4: the area of `group`'s own pixels that `m` brings onto `canvas`,
+/// when a part of it is outside `canvas`.
+fn beyond_canvas(group: &[PaintCmd], m: &[f32; 6], canvas: Px) -> Option<Px> {
+    let invert = Transform::from_row(m[0], m[1], m[2], m[3], m[4], m[5]).invert()?;
+    let invert = [invert.sx, invert.ky, invert.kx, invert.sy, invert.tx, invert.ty];
+    let [l, t, r, b] = canvas.map(|v| v as f32);
+    let seen = map_px(&invert, l, t, r, b);
+    // What the group draws: nested transforms and filters move it.
+    let (mut drawn, mut reach, mut at) = (PX_EMPTY, 0, vec![Transform::identity()]);
+    for c in group {
+        let top = at.last().copied().unwrap_or_default();
+        let b = match c {
+            PaintCmd::PushTransform { matrix: [a, b, c, d, e, f] } => {
+                at.push(top.pre_concat(Transform::from_row(*a, *b, *c, *d, *e, *f)));
+                continue;
+            }
+            PaintCmd::PopTransform => {
+                at.pop();
+                continue;
+            }
+            PaintCmd::PushLayer { filter, .. } => {
+                reach = filter_outset(filter).saturating_add(reach);
+                continue;
+            }
+            PaintCmd::PushSvgFilter { filter } => {
+                let r = filter.region;
+                Some([r.x, r.y, r.x + r.width, r.y + r.height])
+            }
+            other => cmd_box(other),
+        };
+        let Some([l, t, r, b]) = b.filter(|b| b[0] <= b[2]) else { continue };
+        let m = [top.sx, top.ky, top.kx, top.sy, top.tx, top.ty];
+        drawn = px_union(drawn, map_px(&m, l, t, r, b));
+    }
+    // 3px around, transparent: the layer's edge pixels are repeated.
+    let need = px_grow(px_meet(px_grow(drawn, reach), seen), 3);
+    // 5: those and the slack of `cmd_box` and `map_px`.
+    let cut = need[0] < -5 || need[1] < -5 || need[2] > canvas[2] + 5 || need[3] > canvas[3] + 5;
+    // shortcut: a layer of over 64M pixels (a huge box scaled down) falls back
+    // to the part inside the page; draw through the matrix when a page needs it.
+    let size = |a: i32, b: i32| (b as i64 - a as i64).max(0);
+    let fits = size(need[0], need[2]) * size(need[1], need[3]) <= 1 << 26;
+    (!px_empty(need) && cut && fits).then_some(need)
 }
 
 /// E103-M5: the pixel rows in which the raster of `new` can differ from the
@@ -2704,6 +2812,16 @@ fn composite_transform_layer(dst: &mut Pixmap, layer: &Pixmap, m: [f32; 6], d: P
     if !t.is_finite() || px_empty(d) {
         return PX_EMPTY;
     }
+    // E108-M4: a quarter turn or a flip that brings pixels onto pixels copies them.
+    let whole = |v: f32| (v - v.round()).abs() < 1e-3;
+    let exact = m.iter().all(|&v| whole(v)) && m[..4].iter().all(|v| v.abs() < 1.5);
+    let t = match exact {
+        true => {
+            let m = m.map(f32::round);
+            Transform::from_row(m[0], m[1], m[2], m[3], m[4], m[5])
+        }
+        false => t,
+    };
     let (w, h) = (layer.width() as i32, layer.height() as i32);
     let mut r = px_grow(d, 2);
     if r[0] < 0 || r[1] < 0 || r[2] > w || r[3] > h {
@@ -2713,7 +2831,7 @@ fn composite_transform_layer(dst: &mut Pixmap, layer: &Pixmap, m: [f32; 6], d: P
         shader: tiny_skia::Pattern::new(
             layer.as_ref(),
             SpreadMode::Pad,
-            FilterQuality::Bilinear,
+            if exact { FilterQuality::Nearest } else { FilterQuality::Bilinear },
             1.0,
             Transform::identity(),
         ),
