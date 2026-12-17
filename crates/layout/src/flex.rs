@@ -540,7 +540,7 @@ fn main_bp(s: &ComputedStyle, axis: &Axis, cbw: f32) -> f32 {
 /// boxes (`replaced_block`), which have no children so `content_widths` would
 /// return 0.
 #[allow(clippy::too_many_arguments)]
-fn item_content_widths(
+pub(crate) fn item_content_widths(
     child: &mut LayoutBox,
     cbw: f32,
     styled: &StyledTree,

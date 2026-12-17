@@ -14,7 +14,6 @@
 use starfish_dom::Document;
 use starfish_style::{
     ComputedStyle, ContentSize, Display, FlexDirection, FlexWrap, Length, Position, StyledTree,
-    TrackSize,
 };
 
 use crate::block::{layout_block, resolve_or_zero};
@@ -22,7 +21,9 @@ use crate::boxtree::{style_of, BoxKind, LayoutBox};
 use crate::cache::{LayoutCache, MeasureKey, MeasureKind};
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::FloatContext;
+use crate::grid::with_implicit;
 use crate::measure::{ImageSource, TextMeasurer};
+use crate::tracks::{size_tracks, Room};
 
 /// The probe width for max-content.
 // shortcut: a line wider than this is measured as this wide; harmless while
@@ -115,35 +116,25 @@ fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
     }
 }
 
-/// E108-M4: the width the columns of grid container `b` need: each one its
-/// `px` size or its widest item, and the gaps.
-// shortcut: an item over several columns only counts as a whole, a minmax()
-// or percentage column as its items, and `repeat(auto-fill)` as one column;
-// upgrade by asking `size_columns` with an indefinite width.
+/// E108-M4: the width the columns of grid container `b` need, and the gaps.
+// shortcut: `repeat(auto-fill)` is one column, the widest item's.
 fn grid_extent(b: &LayoutBox, s: &ComputedStyle, styled: &StyledTree, at_min: bool) -> f32 {
-    let sizes = &s.grid_template_columns;
-    let mut widths: Vec<f32> = Vec::new();
-    let mut widest = 0.0_f32;
+    let (mut spans, mut widths) = (Vec::new(), Vec::new());
     for c in &b.children {
-        let Some(w) = contribution(c, styled, at_min) else { continue };
-        widest = widest.max(w);
-        let (start, end) = c.grid_cols.unwrap_or((0, 1));
-        widths.resize(widths.len().max(end), 0.0);
-        if end == start + 1 {
-            widths[start] = widths[start].max(w);
+        if let Some(w) = contribution(c, styled, at_min) {
+            spans.push(c.grid_cols.unwrap_or((0, 1)));
+            widths.push(w);
         }
     }
     if s.grid_template_columns_autorepeat.is_some() {
-        return widest;
+        return widths.into_iter().fold(0.0, f32::max);
     }
-    widths.resize(widths.len().max(sizes.len()), 0.0);
-    for (w, t) in widths.iter_mut().zip(sizes) {
-        if let TrackSize::Px(v) = t {
-            *w = *v;
-        }
-    }
-    let gaps = resolve_or_zero(&s.column_gap, 0.0) * widths.len().saturating_sub(1) as f32;
-    widest.max(widths.iter().sum::<f32>() + gaps)
+    let cols = spans.iter().map(|s| s.1).fold(s.grid_template_columns.len(), usize::max);
+    let list = with_implicit(&s.grid_template_columns, &s.grid_auto_columns, cols);
+    let room = if at_min { Room::MinContent } else { Room::MaxContent(0.0) };
+    let gap = resolve_or_zero(&s.column_gap, 0.0);
+    let sizes = size_tracks(&list, room, gap, &spans, &mut |i, _| widths[i], false);
+    sizes.iter().sum::<f32>() + gap * cols.saturating_sub(1) as f32
 }
 
 /// The outer width one child adds, or `None` if it takes no part.

@@ -5,9 +5,9 @@ use std::collections::HashMap;
 use starfish_css::{parse_component_values, Component, Declaration, Rgba};
 use starfish_dom::{Document, NodeId};
 
+use crate::grid;
 use crate::computed::{
-    ContentSize, AutoRepeatKind, GridAutoRepeat,
-    AlignItems, AlignSelf, AnchorData, AnchorDim, AnchorSide, AnchorSideKw, AnchorSizeRef, AreaBand, PositionArea, AnimDirection, AnimFillMode, Animation, BackgroundLayer, BgAttachment,
+    ContentSize,     AlignItems, AlignSelf, AnchorData, AnchorDim, AnchorSide, AnchorSideKw, AnchorSizeRef, AreaBand, PositionArea, AnimDirection, AnimFillMode, Animation, BackgroundLayer, BgAttachment,
     BgGeometryBox,
     BgImage,
     BgRepeat, BgSize, BgSizeAxis, BlendMode, BorderCollapse, BorderImage, BorderImageRepeat,
@@ -18,15 +18,13 @@ use crate::computed::{
     RectClip,
     ContentVisibility, Direction, Display, Easing, EmphasisMark, EmphasisShape,
     FilterFn, FlexDirection, FlexWrap, Float, FontKerning, FontStyle, FontVariantCaps,
-    FontVariantLigatures, FontVariantNumeric, GradientStop, GradientStopPos, GridLine, GridPlacement,
-    Hyphens, ImageRendering, IndividualTransform, Isolation, JumpTerm, JustifyContent, Length,
+    FontVariantLigatures, FontVariantNumeric, GradientStop, GradientStopPos,     Hyphens, ImageRendering, IndividualTransform, Isolation, JumpTerm, JustifyContent, Length,
     LengthPct, LineHeight,
     LinearGradient, ListStylePosition, ListStyleType, MaskGeometryBox, MaskImage, MaskMode,
-    MaskSpec, MinMaxSize, ObjectFit, OffsetAnchor, OffsetPath, OffsetPathValue, OffsetRotate,
+    MaskSpec, ObjectFit, OffsetAnchor, OffsetPath, OffsetPathValue, OffsetRotate,
     Overflow, OverflowWrap, PointerEvents, Position, RadialGradient, ScrollbarGutter, ScrollbarWidth, TabSize, TextAlign,
     TextDecorationLine, TextDecorationStyle,
-    TableLayout, TextJustify, TextOrientation, TextOverflow, TextShadow, TextTransform, TrackSize,
-    TextWrap, TransformFn, Transition, TransitionProp, UnicodeBidi, Visibility, WhiteSpace, WordBreak,
+    TableLayout, TextJustify, TextOrientation, TextOverflow, TextShadow, TextTransform,     TextWrap, TransformFn, Transition, TransitionProp, UnicodeBidi, Visibility, WhiteSpace, WordBreak,
     WritingMode, CURSOR_KEYWORDS, USER_SELECT_KEYWORDS, // E107-M5
 };
 use crate::counters::{format_counter, parse_counter_args, parse_counters_args, CounterState};
@@ -443,6 +441,7 @@ pub(crate) fn apply_declaration(
     let em_basis = style.font_size;
     let rem = ctx.root_font_size;
     let vp = ctx.viewport;
+    let units = grid::Units { em: em_basis, rem, vp }; // E108-M7
 
     // E87-M2: every `border[-side][-width|-style|-color]` property.
     if let Some((sides, part)) = border_sides(style, &decl.name) {
@@ -1531,10 +1530,8 @@ pub(crate) fn apply_declaration(
                     return false;
                 }
             }
-            if let Some((t, ar)) = track_list_of(comps, em_basis, rem, vp) {
-                style.grid_template_columns = t;
-                style.grid_template_columns_autorepeat = ar; // E50-M3
-                style.subgrid_columns = false;
+            if let Some(list) = grid::track_list(comps, units) {
+                grid::set_columns(style, list);
             }
         }
         "grid-template-rows" => {
@@ -1545,26 +1542,40 @@ pub(crate) fn apply_declaration(
                     return false;
                 }
             }
-            if let Some((t, ar)) = track_list_of(comps, em_basis, rem, vp) {
-                style.grid_template_rows = t;
-                style.grid_template_rows_autorepeat = ar; // E50-M3
-                style.grid_masonry_rows = false;
+            if let Some(list) = grid::track_list(comps, units) {
+                grid::set_rows(style, list);
             }
         }
         "grid-column" => {
-            if let Some(g) = grid_line_shorthand(comps) {
+            if let Some(g) = grid::lines(comps) {
                 style.grid_column = g;
             }
         }
         "grid-row" => {
-            if let Some(g) = grid_line_shorthand(comps) {
+            if let Some(g) = grid::lines(comps) {
                 style.grid_row = g;
             }
         }
-        "grid-column-start" => style.grid_column.start = placement_of(comps),
-        "grid-column-end" => style.grid_column.end = placement_of(comps),
-        "grid-row-start" => style.grid_row.start = placement_of(comps),
-        "grid-row-end" => style.grid_row.end = placement_of(comps),
+        "grid-column-start" => {
+            if let Some(line) = grid::placement(comps) {
+                style.grid_column.start = line;
+            }
+        }
+        "grid-column-end" => {
+            if let Some(line) = grid::placement(comps) {
+                style.grid_column.end = line;
+            }
+        }
+        "grid-row-start" => {
+            if let Some(line) = grid::placement(comps) {
+                style.grid_row.start = line;
+            }
+        }
+        "grid-row-end" => {
+            if let Some(line) = grid::placement(comps) {
+                style.grid_row.end = line;
+            }
+        }
 
         // grid alignment + areas (E5-M2)
         "justify-items" => {
@@ -1587,12 +1598,14 @@ pub(crate) fn apply_declaration(
         "place-items" => apply_place_items(style, comps),
         "place-self" => apply_place_self(style, comps),
         "grid-template-areas" => {
-            if let Some(a) = grid_template_areas_of(comps) {
+            if let Some(a) = grid::template_areas(comps) {
                 style.grid_template_areas = a;
             }
         }
-        "grid-area" => apply_grid_area(style, comps),
-        "grid-template" => apply_grid_template(style, comps, em_basis, rem, vp), // E107-M5
+        // An invalid value changes nothing.
+        "grid-area" => drop(grid::apply_area(style, comps)),
+        "grid-template" => drop(grid::apply_template(style, comps, units)), // E107-M5
+        "grid" => drop(grid::apply_grid(style, comps, units)),
         // `[ row | column ] || dense` (E50-M3, E108-M4).
         "grid-auto-flow" => {
             let has = |kw: &str| {
@@ -1608,11 +1621,8 @@ pub(crate) fn apply_declaration(
         }
         // E108-M4
         "grid-auto-columns" | "grid-auto-rows" => {
-            if let Some((t, None)) = track_list_of(comps, em_basis, rem, vp) {
-                let repeat = |c: &Component| matches!(c, Component::Function { name, .. } if name.eq_ignore_ascii_case("repeat"));
-                if t.is_empty() || comps.iter().any(repeat) {
-                    return false; // `none` and `repeat()` are for the template
-                }
+            let sizes = grid::auto_tracks(comps, units);
+            if let Some(t) = sizes.filter(|t| !t.is_empty()) {
                 match decl.name.as_str() {
                     "grid-auto-rows" => style.grid_auto_rows = t,
                     _ => style.grid_auto_columns = t,
@@ -2168,6 +2178,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
             c!(
                 grid_template_columns,
                 grid_template_columns_autorepeat,
+                grid_column_names,
                 subgrid_columns
             )
         }
@@ -2175,6 +2186,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
             c!(
                 grid_template_rows,
                 grid_template_rows_autorepeat,
+                grid_row_names,
                 grid_masonry_rows
             )
         }
@@ -2191,16 +2203,34 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "place-items" => c!(align_items, justify_items),
         "place-self" => c!(align_self, justify_self),
         "grid-template-areas" => c!(grid_template_areas),
-        "grid-area" => c!(grid_area_name, grid_column, grid_row),
+        "grid-area" => c!(grid_column, grid_row),
         // E107-M5
         "grid-template" => c!(
             grid_template_rows,
             grid_template_rows_autorepeat,
+            grid_row_names,
             grid_template_columns,
             grid_template_columns_autorepeat,
+            grid_column_names,
             grid_template_areas,
             subgrid_columns,
             grid_masonry_rows
+        ),
+        // E108-M7
+        "grid" => c!(
+            grid_template_rows,
+            grid_template_rows_autorepeat,
+            grid_row_names,
+            grid_template_columns,
+            grid_template_columns_autorepeat,
+            grid_column_names,
+            grid_template_areas,
+            subgrid_columns,
+            grid_masonry_rows,
+            grid_auto_rows,
+            grid_auto_columns,
+            grid_auto_flow_dense,
+            grid_auto_flow_column
         ),
         "grid-auto-flow" => c!(grid_auto_flow_dense, grid_auto_flow_column),
         "grid-auto-columns" => c!(grid_auto_columns),
@@ -6125,79 +6155,6 @@ fn flex_flow_of(comps: &[Component]) -> Option<(FlexDirection, FlexWrap)> {
     ))
 }
 
-/// E107-M5: `grid-template: none | <rows> / <columns> | [<string>
-/// <track-size>?]+ [/ <columns>]?` → the rows / columns / areas longhands
-/// (an invalid value changes nothing).
-// shortcut: `[line-names]` are not accepted (as in `grid-template-*`).
-fn apply_grid_template(
-    style: &mut ComputedStyle,
-    comps: &[Component],
-    em: f32,
-    rem: f32,
-    vp: Viewport,
-) {
-    let none = matches!(comps, [Component::Keyword(k)] if k.eq_ignore_ascii_case("none"));
-    let slash = comps
-        .iter()
-        .position(|c| matches!(c, Component::Raw(t) if t == "/"));
-    let (rows, cols) = match slash {
-        Some(i) => (&comps[..i], &comps[i + 1..]),
-        None => (comps, &comps[..0]),
-    };
-    let ((rows, rows_ar), areas) = if none {
-        ((Vec::new(), None), Vec::new())
-    } else if rows.iter().any(|c| matches!(c, Component::Str(_))) {
-        // Each string is a row of areas; a track size after it sizes that row.
-        let Some(areas) = grid_template_areas_of(rows) else {
-            return;
-        };
-        let mut sizes: Vec<TrackSize> = Vec::new();
-        let mut sized = false;
-        for c in rows {
-            if let Component::Str(_) = c {
-                sizes.push(TrackSize::Auto);
-                sized = false;
-                continue;
-            }
-            let (Some(last), false, Some(t)) = (
-                sizes.last_mut(),
-                sized,
-                track_size_of_component(c, em, rem, vp),
-            ) else {
-                return;
-            };
-            *last = t;
-            sized = true;
-        }
-        ((sizes, None), areas)
-    } else if slash.is_some() {
-        let Some(r) = track_list_of(rows, em, rem, vp) else {
-            return;
-        };
-        (r, Vec::new())
-    } else {
-        return;
-    };
-    let (cols, cols_ar) = if cols.is_empty() {
-        if slash.is_some() {
-            return;
-        }
-        (Vec::new(), None)
-    } else {
-        match track_list_of(cols, em, rem, vp) {
-            Some(c) => c,
-            None => return,
-        }
-    };
-    style.grid_template_rows = rows;
-    style.grid_template_rows_autorepeat = rows_ar;
-    style.grid_template_columns = cols;
-    style.grid_template_columns_autorepeat = cols_ar;
-    style.grid_template_areas = areas;
-    style.subgrid_columns = false;
-    style.grid_masonry_rows = false;
-}
-
 /// E107-M5: the legacy `-webkit-` aliases (Compat spec) of the flex,
 /// transform, transition, animation and a few box properties → the standard
 /// name; any other name is returned unchanged.
@@ -7241,359 +7198,6 @@ fn apply_column_rule_shorthand(
             _ => {}
         }
     }
-}
-
-// --- E5-M1: grid track lists + line placement ---
-
-/// Parse a `grid-template-columns`/`-rows` track list. `None` (declaration
-/// ignored) on an empty / `none` / unsupported value. The second tuple element
-/// is the `repeat(auto-fill|auto-fit, <track>)` pattern (E50-M3) if present;
-/// `None` for the common fixed-track case.
-fn track_list_of(
-    comps: &[Component],
-    em_basis: f32,
-    rem: f32,
-    vp: Viewport,
-) -> Option<(Vec<TrackSize>, Option<GridAutoRepeat>)> {
-    // `none` → empty list (no explicit tracks).
-    if let [Component::Keyword(k)] = comps {
-        if k.eq_ignore_ascii_case("none") {
-            return Some((Vec::new(), None));
-        }
-    }
-    let mut out: Vec<TrackSize> = Vec::new();
-    let mut autorepeat: Option<GridAutoRepeat> = None; // E50-M3
-    for c in comps {
-        match c {
-            Component::Function { name, raw_args } if name.eq_ignore_ascii_case("repeat") => {
-                // E50-M3: `repeat(auto-fill|auto-fit, <track>)` defers expansion
-                // to layout; a fixed `repeat(N, ...)` expands inline as before.
-                if let Some(ar) = auto_repeat_of(raw_args, em_basis, rem, vp) {
-                    if autorepeat.is_some() {
-                        return None; // at most one auto-repeat per track list
-                    }
-                    autorepeat = Some(ar);
-                } else {
-                    expand_repeat(raw_args, em_basis, rem, vp, &mut out)?;
-                }
-            }
-            // E50-M1: `minmax(<min>, <max>)` → one MinMax track.
-            Component::Function { name, raw_args } if name.eq_ignore_ascii_case("minmax") => {
-                out.push(minmax_track_of(raw_args, em_basis, rem, vp)?);
-            }
-            // E50-M2: `fit-content(<length>)` → FitContent(px limit).
-            Component::Function { name, raw_args } if name.eq_ignore_ascii_case("fit-content") => {
-                out.push(fit_content_track_of(raw_args, em_basis, rem, vp)?);
-            }
-            _ => {
-                let t = track_size_of_component(c, em_basis, rem, vp)?; // unknown → whole list fails
-                out.push(t);
-            }
-        }
-    }
-    if out.is_empty() && autorepeat.is_none() {
-        None
-    } else {
-        Some((out, autorepeat))
-    }
-}
-
-/// One track component → `TrackSize`. Recognizes px/em/rem (→Px), %, fr, auto.
-fn track_size_of_component(
-    c: &Component,
-    em_basis: f32,
-    rem: f32,
-    vp: Viewport,
-) -> Option<TrackSize> {
-    match c {
-        Component::Dimension { value, unit } => match unit.as_str() {
-            "px" => Some(TrackSize::Px(*value)),
-            "em" => Some(TrackSize::Px(*value * em_basis)),
-            "rem" => Some(TrackSize::Px(*value * rem)),
-            "%" => Some(TrackSize::Percent(*value)),
-            "fr" => Some(TrackSize::Fr(value.max(0.0))),
-            "vw" => Some(TrackSize::Px(*value / 100.0 * vp.width)),
-            "vh" => Some(TrackSize::Px(*value / 100.0 * vp.height)),
-            "vmin" => Some(TrackSize::Px(*value / 100.0 * vp.width.min(vp.height))),
-            "vmax" => Some(TrackSize::Px(*value / 100.0 * vp.width.max(vp.height))),
-            u => crate::calc::extra_unit_px(u, em_basis, vp).map(|f| TrackSize::Px(*value * f)), // E107-M5
-        },
-        // `0` (a bare Number) is a valid `0px` track.
-        Component::Number(n) if *n == 0.0 => Some(TrackSize::Px(0.0)),
-        Component::Keyword(k) if k.eq_ignore_ascii_case("auto") => Some(TrackSize::Auto),
-        // E50-M2: intrinsic track keywords.
-        Component::Keyword(k) if k.eq_ignore_ascii_case("min-content") => {
-            Some(TrackSize::MinContent)
-        }
-        Component::Keyword(k) if k.eq_ignore_ascii_case("max-content") => {
-            Some(TrackSize::MaxContent)
-        }
-        _ => None,
-    }
-}
-
-/// One raw track token (`100px`, `1fr`, `auto`, `50%`, `0`) → `TrackSize`.
-fn track_size_of_token(tok: &str, em_basis: f32, rem: f32, vp: Viewport) -> Option<TrackSize> {
-    let t = tok.trim();
-    if t.eq_ignore_ascii_case("auto") {
-        return Some(TrackSize::Auto);
-    }
-    // E50-M2: intrinsic track keywords.
-    if t.eq_ignore_ascii_case("min-content") {
-        return Some(TrackSize::MinContent);
-    }
-    if t.eq_ignore_ascii_case("max-content") {
-        return Some(TrackSize::MaxContent);
-    }
-    if t == "0" {
-        return Some(TrackSize::Px(0.0));
-    }
-    if let Some(n) = t.strip_suffix("px") {
-        return n.trim().parse::<f32>().ok().map(TrackSize::Px);
-    }
-    if let Some(n) = t.strip_suffix("fr") {
-        return n
-            .trim()
-            .parse::<f32>()
-            .ok()
-            .map(|v| TrackSize::Fr(v.max(0.0)));
-    }
-    if let Some(n) = t.strip_suffix('%') {
-        return n.trim().parse::<f32>().ok().map(TrackSize::Percent);
-    }
-    if let Some(n) = t.strip_suffix("rem") {
-        return n.trim().parse::<f32>().ok().map(|v| TrackSize::Px(v * rem));
-    }
-    // viewport units before the shorter "em" suffix wouldn't collide, but check
-    // them explicitly (vw/vh/vmin/vmax) before falling through to "em".
-    if let Some(n) = t.strip_suffix("vmin") {
-        return n
-            .trim()
-            .parse::<f32>()
-            .ok()
-            .map(|v| TrackSize::Px(v / 100.0 * vp.width.min(vp.height)));
-    }
-    if let Some(n) = t.strip_suffix("vmax") {
-        return n
-            .trim()
-            .parse::<f32>()
-            .ok()
-            .map(|v| TrackSize::Px(v / 100.0 * vp.width.max(vp.height)));
-    }
-    if let Some(n) = t.strip_suffix("vw") {
-        return n
-            .trim()
-            .parse::<f32>()
-            .ok()
-            .map(|v| TrackSize::Px(v / 100.0 * vp.width));
-    }
-    if let Some(n) = t.strip_suffix("vh") {
-        return n
-            .trim()
-            .parse::<f32>()
-            .ok()
-            .map(|v| TrackSize::Px(v / 100.0 * vp.height));
-    }
-    if let Some(n) = t.strip_suffix("em") {
-        return n
-            .trim()
-            .parse::<f32>()
-            .ok()
-            .map(|v| TrackSize::Px(v * em_basis));
-    }
-    crate::calc::extra_dim_px(t, em_basis, vp).map(TrackSize::Px) // E107-M5
-}
-
-/// E50-M1: parse `minmax(<min>, <max>)` from its verbatim inner text (e.g.
-/// `"100px, 1fr"`) into a `TrackSize::MinMax`. Each bound is a single track
-/// token reusing `track_size_of_token`; px/%/fr/auto fold to `MinMaxSize`.
-/// `None` (drop the whole list) on a malformed/unsupported bound.
-fn minmax_track_of(raw_args: &str, em_basis: f32, rem: f32, vp: Viewport) -> Option<TrackSize> {
-    let (min_s, max_s) = raw_args.split_once(',')?;
-    let min = minmax_bound_of(min_s.trim(), em_basis, rem, vp)?;
-    let max = minmax_bound_of(max_s.trim(), em_basis, rem, vp)?;
-    Some(TrackSize::MinMax(min, max))
-}
-
-/// One `minmax()` bound token → `MinMaxSize` (E50-M1). Reuses
-/// `track_size_of_token`; the only `TrackSize` variants it can yield are the
-/// flat px/%/fr/auto ones (no nested minmax), which fold 1:1 to `MinMaxSize`.
-fn minmax_bound_of(tok: &str, em_basis: f32, rem: f32, vp: Viewport) -> Option<MinMaxSize> {
-    match track_size_of_token(tok, em_basis, rem, vp)? {
-        TrackSize::Px(v) => Some(MinMaxSize::Px(v)),
-        TrackSize::Percent(p) => Some(MinMaxSize::Percent(p)),
-        TrackSize::Fr(f) => Some(MinMaxSize::Fr(f)),
-        TrackSize::Auto => Some(MinMaxSize::Auto),
-        // E50-M2: intrinsic keywords as minmax bounds.
-        TrackSize::MinContent => Some(MinMaxSize::MinContent),
-        TrackSize::MaxContent => Some(MinMaxSize::MaxContent),
-        // nested minmax()/fit-content() is invalid
-        TrackSize::MinMax(..) | TrackSize::FitContent(_) => None,
-    }
-}
-
-/// E50-M2: parse `fit-content(<length>)` from its verbatim inner text (e.g.
-/// `"60px"`) into a `TrackSize::FitContent(px)`. Only a fixed length is valid;
-/// percentages/fr/keywords drop the whole list (`None`).
-fn fit_content_track_of(
-    raw_args: &str,
-    em_basis: f32,
-    rem: f32,
-    vp: Viewport,
-) -> Option<TrackSize> {
-    match track_size_of_token(raw_args.trim(), em_basis, rem, vp)? {
-        TrackSize::Px(v) => Some(TrackSize::FitContent(v)),
-        _ => None,
-    }
-}
-
-/// Expand `repeat(<int>, <tracklist>)`. `raw_args` is the verbatim inner text,
-/// e.g. `"3, 1fr"` or `"2, 100px 1fr"`. We split on the first comma (the count),
-/// then split the rest on whitespace and parse each token. `auto-fill`/`auto-fit`
-/// (non-integer count) → `None` (drop the declaration).
-fn expand_repeat(
-    raw_args: &str,
-    em_basis: f32,
-    rem: f32,
-    vp: Viewport,
-    out: &mut Vec<TrackSize>,
-) -> Option<()> {
-    let (count_str, rest) = raw_args.split_once(',')?;
-    let n: usize = count_str.trim().parse().ok()?; // non-integer (auto-fill) → None
-    if n == 0 || n > 1000 {
-        return None; // guard absurd counts
-    }
-    let mut one: Vec<TrackSize> = Vec::new();
-    for tok in rest.split_ascii_whitespace() {
-        one.push(track_size_of_token(tok, em_basis, rem, vp)?);
-    }
-    if one.is_empty() {
-        return None;
-    }
-    for _ in 0..n {
-        out.extend(one.iter().copied());
-    }
-    Some(())
-}
-
-/// E50-M3: parse `repeat(auto-fill|auto-fit, <track>)` from its verbatim inner
-/// text (e.g. `"auto-fill, 100px"`). The count is deferred to layout, so we only
-/// capture the kind + single track pattern. `None` if the first token is not
-/// `auto-fill`/`auto-fit` (a fixed `repeat(N, ...)`), or the track is malformed.
-fn auto_repeat_of(
-    raw_args: &str,
-    em_basis: f32,
-    rem: f32,
-    vp: Viewport,
-) -> Option<GridAutoRepeat> {
-    let (count_str, rest) = raw_args.split_once(',')?;
-    let kind = match count_str.trim() {
-        s if s.eq_ignore_ascii_case("auto-fill") => AutoRepeatKind::AutoFill,
-        s if s.eq_ignore_ascii_case("auto-fit") => AutoRepeatKind::AutoFit,
-        _ => return None, // integer count → not an auto-repeat
-    };
-    // MVP: a single track pattern only.
-    let mut toks = rest.split_ascii_whitespace();
-    let first = toks.next()?;
-    if toks.next().is_some() {
-        return None; // multi-track auto-repeat deferred (non-goal)
-    }
-    let track = track_size_of_token(first, em_basis, rem, vp)?;
-    Some(GridAutoRepeat { kind, track })
-}
-
-/// `grid-column`/`grid-row` shorthand → a `{start, end}` pair. Splits the
-/// component list on the `/` Raw token; each side parsed as a placement. A
-/// missing end side → `Auto`. Returns None if a non-empty value parses to no
-/// placement at all.
-fn grid_line_shorthand(comps: &[Component]) -> Option<GridLine> {
-    let mut sides = comps.split(|c| matches!(c, Component::Raw(s) if s == "/"));
-    let start = placement_of(sides.next().unwrap_or(&[]));
-    let end = placement_of(sides.next().unwrap_or(&[]));
-    if start == GridPlacement::Auto && end == GridPlacement::Auto && !comps.is_empty() {
-        return None; // value present but unrecognized → ignore declaration
-    }
-    Some(GridLine { start, end })
-}
-
-/// One side: `auto` | `<integer>` | `span <integer>`. Defaults to `Auto`.
-fn placement_of(comps: &[Component]) -> GridPlacement {
-    match comps {
-        [Component::Keyword(k)] if k.eq_ignore_ascii_case("auto") => GridPlacement::Auto,
-        // bare line number (parser yields `Number` for an unitless integer)
-        [Component::Number(n)] => {
-            let i = *n as i32;
-            if i == 0 {
-                GridPlacement::Auto
-            } else {
-                GridPlacement::Line(i)
-            }
-        }
-        // `span N`
-        [Component::Keyword(k), Component::Number(n)] if k.eq_ignore_ascii_case("span") => {
-            GridPlacement::Span((*n as i32).max(1) as u32)
-        }
-        _ => GridPlacement::Auto,
-    }
-}
-
-/// Parse `grid-template-areas`: a list of quoted row strings → a 2D name grid.
-/// `none` → `Some(Vec::new())` (clears the grid). Each name lowercased; a run of
-/// `.` becomes the empty marker `"."`. Returns `None` when no row strings are
-/// present (declaration has no effect).
-fn grid_template_areas_of(comps: &[Component]) -> Option<Vec<Vec<String>>> {
-    if let [Component::Keyword(k)] = comps {
-        if k.eq_ignore_ascii_case("none") {
-            return Some(Vec::new());
-        }
-    }
-    let mut rows: Vec<Vec<String>> = Vec::new();
-    for c in comps {
-        if let Component::Str(s) = c {
-            let row: Vec<String> = s
-                .split_ascii_whitespace()
-                .map(|tok| {
-                    if tok.chars().all(|ch| ch == '.') {
-                        ".".to_string()
-                    } else {
-                        tok.to_ascii_lowercase()
-                    }
-                })
-                .collect();
-            rows.push(row);
-        }
-    }
-    if rows.is_empty() {
-        return None;
-    }
-    Some(rows)
-}
-
-/// `grid-area` shorthand. Either `<name>` (a named-area ref → `grid_area_name`)
-/// or `r-start / c-start / r-end / c-end` (→ grid_row + grid_column). A bare
-/// single ident that is not `auto`/`span` is treated as the name form.
-fn apply_grid_area(style: &mut ComputedStyle, comps: &[Component]) {
-    let has_slash = comps
-        .iter()
-        .any(|c| matches!(c, Component::Raw(s) if s == "/"));
-    if !has_slash {
-        if let [Component::Keyword(k)] = comps {
-            let lk = k.to_ascii_lowercase();
-            if lk != "auto" && lk != "span" {
-                style.grid_area_name = Some(lk);
-            }
-        }
-        return;
-    }
-    // 4-line form: split on `/` into up to four sides.
-    let mut sides = comps.split(|c| matches!(c, Component::Raw(s) if s == "/"));
-    let rs = placement_of(sides.next().unwrap_or(&[]));
-    let cs = placement_of(sides.next().unwrap_or(&[]));
-    let re = placement_of(sides.next().unwrap_or(&[]));
-    let ce = placement_of(sides.next().unwrap_or(&[]));
-    style.grid_row = GridLine { start: rs, end: re };
-    style.grid_column = GridLine { start: cs, end: ce };
-    style.grid_area_name = None;
 }
 
 // --- M1: text-decoration / list-style ---
@@ -9091,6 +8695,7 @@ mod e95_tests {
 #[cfg(test)]
 mod e107_tests {
     use super::*;
+    use crate::computed::TrackSize;
     use std::collections::HashMap;
 
     /// Apply `decls` (`name: value` pairs, in order) onto the initial style.

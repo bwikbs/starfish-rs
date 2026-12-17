@@ -9,6 +9,7 @@ mod cascade;
 mod computed;
 mod container;
 mod counters;
+mod grid;
 mod hints;
 mod interpolate;
 mod matching;
@@ -30,6 +31,7 @@ use starfish_dom::{Document, Interaction};
 pub use calc::MathExpr;
 // E42-M3: custom `@counter-style` data, consumed by the layout marker formatter.
 pub use counters::{CounterStyleData, CounterSystem};
+pub use grid::{LineName, ListPart, NamedLine}; // E108-M7
 pub use computed::{
     ContentSize, AlignItems, AlignSelf, AnchorData, AnchorDim, AnchorSide, AnchorSideKw, AnchorSizeRef, AreaBand, PositionArea, AnimDirection, AnimFillMode, Animation, BackgroundLayer, BgAttachment,
     BgGeometryBox,
@@ -5714,7 +5716,8 @@ mod tests {
             c.grid_template_columns_autorepeat,
             Some(GridAutoRepeat {
                 kind: AutoRepeatKind::AutoFill,
-                track: TrackSize::Px(100.0)
+                tracks: vec![TrackSize::Px(100.0)],
+                at: 0
             })
         );
     }
@@ -5728,10 +5731,11 @@ mod tests {
         );
         assert_eq!(
             t.computed(find(&doc, "div"))
-                .grid_template_columns_autorepeat,
+                .grid_template_columns_autorepeat.clone(),
             Some(GridAutoRepeat {
                 kind: AutoRepeatKind::AutoFit,
-                track: TrackSize::Px(80.0)
+                tracks: vec![TrackSize::Px(80.0)],
+                at: 0
             })
         );
     }
@@ -5919,9 +5923,9 @@ mod tests {
     fn grid_area_name_form() {
         let (doc, t) = style("<div>x</div>", "div { grid-area: header }");
         let c = t.computed(find(&doc, "div"));
-        assert_eq!(c.grid_area_name, Some("header".to_string()));
-        assert_eq!(c.grid_row, GridLine::AUTO);
-        assert_eq!(c.grid_column, GridLine::AUTO);
+        let side = GridPlacement::Named { name: LineName::new("header"), nth: 1, span: false };
+        assert_eq!(c.grid_row, GridLine { start: side, end: side });
+        assert_eq!(c.grid_column, c.grid_row);
     }
 
     #[test]
@@ -5943,7 +5947,6 @@ mod tests {
                 end: Line(4)
             }
         );
-        assert_eq!(c.grid_area_name, None);
     }
 
     #[test]
@@ -5955,7 +5958,7 @@ mod tests {
         );
         let p = t.computed(find(&doc, "p"));
         assert_eq!(p.justify_items, AlignItems::Normal);
-        assert_eq!(p.grid_area_name, None);
+        assert_eq!(p.grid_row, GridLine::AUTO);
         assert!(p.grid_template_areas.is_empty());
     }
 

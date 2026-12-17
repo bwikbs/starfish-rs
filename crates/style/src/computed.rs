@@ -140,6 +140,8 @@ pub enum TrackSize {
     Px(f32),
     /// `<percentage>` of the grid container's content size on that axis.
     Percent(f32),
+    /// E108-M7: a `calc()` of both.
+    Calc { px: f32, percent: f32 },
     /// Flexible `<flex>` track, e.g. `1fr`.
     Fr(f32),
     /// `auto` — sized to the max content size of items in the track.
@@ -161,12 +163,14 @@ pub enum TrackSize {
 
 /// `repeat(auto-fill|auto-fit, <track>)` (E50-M3). The repeat count depends on
 /// the container size, so it can't be expanded at parse time; we store the
-/// single-track pattern + kind and expand it at layout time. `Copy`.
-#[derive(Debug, Clone, Copy, PartialEq)]
+/// repeated tracks + kind and expand it at layout time.
+#[derive(Debug, Clone, PartialEq)]
 pub struct GridAutoRepeat {
     // E50-M3
     pub kind: AutoRepeatKind,
-    pub track: TrackSize,
+    pub tracks: Vec<TrackSize>,
+    /// E108-M7: how many tracks of the list come before it.
+    pub at: usize,
 }
 
 /// `auto-fill` vs `auto-fit` (E50-M3). Both generate as many tracks as fit;
@@ -187,6 +191,7 @@ pub enum MinMaxSize {
     Px(f32),
     /// `<percentage>` of the grid container's content size on that axis.
     Percent(f32),
+    Calc { px: f32, percent: f32 }, // E108-M7
     /// Flexible `<flex>`, e.g. `1fr`.
     Fr(f32),
     /// `auto`.
@@ -207,6 +212,8 @@ pub enum GridPlacement {
     Line(i32),
     /// `span N` — spans N tracks from the opposite, resolved edge (N ≥ 1).
     Span(u32),
+    /// E108-M7: the `nth` line called `name`, or over `nth` of them (`span`).
+    Named { name: crate::grid::LineName, nth: i32, span: bool },
 }
 
 /// A resolved placement for one axis: the `start` and `end` lines (E5-M1).
@@ -2160,11 +2167,14 @@ pub struct ComputedStyle {
     pub grid_template_columns: Vec<TrackSize>,
     pub grid_template_rows: Vec<TrackSize>,
     /// `repeat(auto-fill|auto-fit, <track>)` for columns/rows (E50-M3). When
-    /// present, the auto-repeat track is expanded to fill the container at
-    /// layout time and appended after the fixed `grid_template_*` tracks.
+    /// present, the auto-repeat tracks are expanded to fill the container at
+    /// layout time, in their place among the `grid_template_*` tracks.
     /// `None` for the common (non-auto-repeat) case, keeping pages identical.
     pub grid_template_columns_autorepeat: Option<GridAutoRepeat>, // E50-M3
     pub grid_template_rows_autorepeat: Option<GridAutoRepeat>,    // E50-M3
+    /// E108-M7: the `[name]`s in `grid-template-columns` / `-rows`.
+    pub grid_column_names: Vec<crate::grid::NamedLine>,
+    pub grid_row_names: Vec<crate::grid::NamedLine>,
     /// `grid-auto-flow: ... dense` (E50-M3): auto-placement backfills earlier
     /// holes instead of only advancing a cursor. Initial `false` (sparse).
     pub grid_auto_flow_dense: bool, // E50-M3
@@ -2195,8 +2205,6 @@ pub struct ComputedStyle {
     pub align_content: JustifyContent,
     /// rows of cell names; `"."` = empty cell. Empty = none.
     pub grid_template_areas: Vec<Vec<String>>,
-    /// `grid-area: <name>` (else `None`). Lowercased ident.
-    pub grid_area_name: Option<String>,
 
     // generated content (E7-M2) — NOT inherited; only consumed on ::before/::after.
     pub content: Content,
@@ -2781,6 +2789,8 @@ impl ComputedStyle {
             grid_template_rows: Vec::new(),
             grid_template_columns_autorepeat: None, // E50-M3
             grid_template_rows_autorepeat: None,    // E50-M3
+            grid_column_names: Vec::new(),
+            grid_row_names: Vec::new(),
             grid_auto_flow_dense: false,            // E50-M3
             grid_auto_flow_column: false,           // E108-M4
             grid_auto_columns: Vec::new(),
@@ -2793,7 +2803,6 @@ impl ComputedStyle {
             justify_self: AlignSelf::Auto,
             align_content: JustifyContent::Normal,
             grid_template_areas: Vec::new(),
-            grid_area_name: None,
             content: Content::Normal,
             content_alt: None,
             animation: Vec::new(), // E59-M1
