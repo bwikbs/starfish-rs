@@ -1074,7 +1074,10 @@ pub(crate) fn cascade_pseudo(
     let mut pushed = Vec::new();
     if let Some(decl) = content_decl {
         content = resolve_content(doc, element, decl, counters);
-        if crate::counters::counts(&style) && !matches!(content, Content::None | Content::Normal) {
+        if crate::counters::counts(&style)
+            && style.display != crate::Display::None
+            && !matches!(content, Content::None | Content::Normal)
+        {
             counters.touched = true;
             pushed = counters.apply(&style);
             content = resolve_content(doc, element, decl, counters);

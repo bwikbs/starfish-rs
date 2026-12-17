@@ -167,6 +167,8 @@ pub(crate) enum CounterStyleKind {
     UpperRoman,
     LowerAlpha,
     UpperAlpha,
+    /// `none`: no text at all.
+    None,
 }
 
 impl CounterStyleKind {
@@ -178,6 +180,7 @@ impl CounterStyleKind {
             "upper-roman" => CounterStyleKind::UpperRoman,
             "lower-alpha" | "lower-latin" => CounterStyleKind::LowerAlpha,
             "upper-alpha" | "upper-latin" => CounterStyleKind::UpperAlpha,
+            "none" => CounterStyleKind::None,
             _ => CounterStyleKind::Decimal,
         }
     }
@@ -191,6 +194,7 @@ pub(crate) fn format_counter(v: i32, style: CounterStyleKind) -> String {
         CounterStyleKind::UpperRoman => to_roman(v, true),
         CounterStyleKind::LowerAlpha => to_alpha(v, false),
         CounterStyleKind::UpperAlpha => to_alpha(v, true),
+        CounterStyleKind::None => String::new(),
     }
 }
 

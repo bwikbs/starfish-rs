@@ -7938,6 +7938,11 @@ mod tests {
         let (doc, t) = style(html, css);
         let h2 = find(&doc, "h2");
         assert_eq!(t.pseudo(h2, PseudoElement::After).unwrap().1, "0");
+        let css = "h2::before { counter-increment: n; content: 'x'; display: none }
+                   h2::after { content: counter(n) counter(n, none) '.' }";
+        let (doc, t) = style(html, css);
+        let h2 = find(&doc, "h2");
+        assert_eq!(t.pseudo(h2, PseudoElement::After).unwrap().1, "0.");
     }
 
     #[test]
