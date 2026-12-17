@@ -240,13 +240,9 @@ fn set_prop(doc: &mut Document, h: &NodeHandle, prop: &str, value: &str, importa
     true
 }
 
-/// A property name argument: ASCII-lowercased unless it is a custom property.
+/// A property name argument.
 fn prop_name(s: String) -> String {
-    if s.starts_with("--") {
-        s
-    } else {
-        s.to_ascii_lowercase()
-    }
+    starfish_css::property_name(&s)
 }
 
 fn arg_str(args: &[JsValue], i: usize, ctx: &mut Context) -> JsResult<String> {

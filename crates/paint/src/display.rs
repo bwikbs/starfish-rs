@@ -1137,7 +1137,9 @@ fn collect_inflow<'a>(
 /// clips, scroll): not when it borrows `parent`'s style ref (line / anonymous /
 /// text boxes of a block), except under an inline box fragment (E88-M3).
 pub(crate) fn owns_effects(b: &LayoutBox, parent: &LayoutBox) -> bool {
-    parent.kind() == BoxKind::InlineBox || b.style != parent.style
+    // E108-M7: those in an anonymous box borrow the ref of the element around it.
+    let borrowed = matches!(parent.style, BoxStyleRef::Anonymous(n) if b.style == BoxStyleRef::Node(n));
+    parent.kind() == BoxKind::InlineBox || b.style != parent.style && !borrowed
 }
 
 /// The (opacity, filter, blend, mask) for a box that needs an offscreen layer —

@@ -7116,6 +7116,19 @@ mod tests {
     }
 
     #[test]
+    fn legacy_property_names() {
+        let css = "p { grid-gap: 3px 5px; -WebKit-Transform: scale(2); -webkit-transition: -webkit-transform 1s;
+            -webkit-text-size-adjust: none; --Webkit: 1 }";
+        let (doc, t) = style("<p>x</p>", css);
+        let s = t.computed(find(&doc, "p"));
+        assert_eq!((&s.row_gap, &s.column_gap), (&Length::Px(3.0), &Length::Px(5.0)));
+        assert_eq!(s.transform.len(), 1);
+        assert_eq!(s.transitions[0].property, TransitionProp::Name("transform".into()));
+        assert_eq!(starfish_css::property_name("-webkit-line-clamp"), "-webkit-line-clamp");
+        assert_eq!(starfish_css::property_name("--Grid-Gap"), "--Grid-Gap");
+    }
+
+    #[test]
     fn overflow_wrap_values_alias_and_inherit() {
         for (kw, want) in [
             ("normal", OverflowWrap::Normal),

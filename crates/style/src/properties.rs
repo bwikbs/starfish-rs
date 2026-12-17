@@ -2757,7 +2757,7 @@ fn apply_transition_property(style: &mut ComputedStyle, comps: &[Component]) {
             if k.eq_ignore_ascii_case("all") {
                 props.push(TransitionProp::All);
             } else if !k.eq_ignore_ascii_case("none") {
-                props.push(TransitionProp::Name(k.to_ascii_lowercase()));
+                props.push(TransitionProp::Name(starfish_css::property_name(k)));
             }
         }
     }
@@ -2886,7 +2886,7 @@ fn apply_transition_shorthand(style: &mut ComputedStyle, comps: &[Component]) {
                     } else if k.eq_ignore_ascii_case("none") {
                         // skip
                     } else if !prop_seen {
-                        tr.property = TransitionProp::Name(k.to_ascii_lowercase());
+                        tr.property = TransitionProp::Name(starfish_css::property_name(k));
                         prop_seen = true;
                     }
                 }

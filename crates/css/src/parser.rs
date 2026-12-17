@@ -2,7 +2,7 @@
 //! from malformed input the way CSS error handling does.
 
 use crate::color;
-use crate::model::SheetId;
+use crate::model::{property_name, SheetId};
 use crate::model::{
     ColorScheme, Component, ContainerBlock, ContainerCondition, Contrast, CounterStyleRule, Declaration,
     FontFaceRule, FontFaceStyle, FontSrc, Keyframe, KeyframesRule, LayerBlock, MediaBlock,
@@ -182,7 +182,7 @@ impl<'a> Parser<'a> {
                             media_blocks.push(mb);
                             at_ordinal += 1;
                         }
-                    } else if name.eq_ignore_ascii_case("keyframes") {
+                    } else if matches!(name.to_ascii_lowercase().as_str(), "keyframes" | "-webkit-keyframes") {
                         if let Some(kf) = self.parse_keyframes() {
                             keyframes.push(kf);
                         }
@@ -706,11 +706,7 @@ impl<'a> Parser<'a> {
             let (j, _) = self.trim_ws_range(lo + 1, ihi);
             if j < ihi && matches!(self.toks[j].tok, Token::Colon) {
                 // Custom properties keep case; others lowercased (like decls).
-                let name = if name.starts_with("--") {
-                    name.clone()
-                } else {
-                    name.to_ascii_lowercase()
-                };
+                let name = property_name(name);
                 // build_value strips a trailing `!important` into the flag.
                 let (value, important) = self.build_value(j + 1, ihi);
                 if value.raw.is_empty() && value.components.is_empty() {
@@ -1935,8 +1931,7 @@ impl<'a> Parser<'a> {
         // 1. name. Custom properties (`--name`) are case-sensitive; everything
         // else is lowercased.
         let name = match self.peek() {
-            Token::Ident(n) if n.starts_with("--") => n.clone(),
-            Token::Ident(n) => n.to_ascii_lowercase(),
+            Token::Ident(n) => property_name(n),
             _ => {
                 self.recover_declaration();
                 return None;
