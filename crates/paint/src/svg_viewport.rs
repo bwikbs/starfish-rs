@@ -4,7 +4,7 @@
 use std::cell::Cell;
 
 use starfish_dom::{Document, NodeId};
-use starfish_layout::{parse_view_box, Rect, ViewBox};
+use starfish_layout::{parse_view_box, NaturalSize, Rect, ViewBox};
 
 thread_local! {
     /// The size of the viewport the painter is in, in its user units.
@@ -96,7 +96,7 @@ pub(crate) fn length(doc: &Document, el: NodeId, name: &str, v: &str) -> Option<
 
 /// The natural width, height and ratio of the document `svg`, as an image (CSS
 /// Images 3 §5.1): a percentage is no width.
-pub(crate) fn natural(doc: &Document, svg: NodeId) -> Natural {
+pub(crate) fn natural(doc: &Document, svg: NodeId) -> NaturalSize {
     let side = |name| {
         let v = doc.get_attribute(svg, name).filter(|v| !v.contains('%'))?;
         length(doc, svg, name, v).filter(|v| *v >= 0.0)
@@ -106,20 +106,7 @@ pub(crate) fn natural(doc: &Document, svg: NodeId) -> Natural {
         (Some(w), Some(h)) if w > 0.0 && h > 0.0 => Some(w / h),
         _ => parse_view_box(doc.get_attribute(svg, "viewBox")).map(|v| v.w / v.h),
     };
-    Natural { width, height, ratio }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub struct Natural {
-    pub width: Option<f32>,
-    pub height: Option<f32>,
-    pub ratio: Option<f32>,
-}
-
-impl Natural {
-    pub fn of(w: f32, h: f32) -> Natural {
-        Natural { width: Some(w), height: Some(h), ratio: (w > 0.0 && h > 0.0).then_some(w / h) }
-    }
+    NaturalSize { width, height, ratio }
 }
 
 #[cfg(test)]

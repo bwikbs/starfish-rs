@@ -14,13 +14,13 @@ use std::collections::{HashMap, VecDeque};
 
 use boa_engine::{Context, JsObject, JsResult, JsValue, NativeFunction};
 use starfish_dom::{Document, NodeId};
-use starfish_layout::ImageSource;
+use starfish_layout::{ImageSource, NaturalSize};
 use starfish_net::{ResourceLoader, Url};
 
 use super::{DomState, NodeHandle};
 
 /// How the paint crate reads the size of an image: `None` if it is broken.
-pub type ImageSizer = fn(&Url, &dyn ResourceLoader) -> Option<(f32, f32)>;
+pub type ImageSizer = fn(&Url, &dyn ResourceLoader) -> Option<NaturalSize>;
 
 thread_local! {
     static SIZER: Cell<Option<ImageSizer>> = const { Cell::new(None) };
@@ -49,7 +49,7 @@ pub(crate) struct Resources {
     loads: RefCell<HashMap<u32, Load>>,
     pending: RefCell<VecDeque<(NodeId, u32)>>,
     /// The sizes of the images loaded so far, by URL.
-    sizes: RefCell<HashMap<Url, (f32, f32)>>,
+    sizes: RefCell<HashMap<Url, NaturalSize>>,
 }
 
 /// The images scripts loaded, for the scripts' layout: as in a browser, one
@@ -58,6 +58,10 @@ pub(crate) struct Images<'a>(pub &'a DomState);
 
 impl ImageSource for Images<'_> {
     fn intrinsic_size(&self, src: &str) -> Option<(f32, f32)> {
+        self.natural_size(src).map(NaturalSize::concrete)
+    }
+
+    fn natural_size(&self, src: &str) -> Option<NaturalSize> {
         let sizes = self.0.resources.sizes.borrow();
         if sizes.is_empty() {
             return None;

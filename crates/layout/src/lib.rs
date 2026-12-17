@@ -44,7 +44,7 @@ pub use form::{
 };
 pub use inline::{marker_symbol, used_line_height};
 pub use measure::{
-    extra_spacing, DefaultMeasurer, FontQuery, ImageSource, LineMetrics, NoImages, TextMeasurer,
+    extra_spacing, DefaultMeasurer, FontQuery, ImageSource, NaturalSize, LineMetrics, NoImages, TextMeasurer,
 };
 pub use responsive::{resolve_img_src, DEVICE_PIXEL_RATIO};
 pub use starfish_dom::{Document as DomDocument, NodeId};

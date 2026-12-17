@@ -588,8 +588,7 @@ pub(crate) fn layout_grid(
         // item aligned to start keeps its replaced used size (ratio, max-width)
         // as `layout_block` sizes it against the area. E108-M7: an item is laid
         // out at its used size, which is definite for what is in it.
-        // shortcut: an explicit `stretch` on one axis of a replaced item does not
-        // rescale the other by its ratio; upgrade when a page needs it.
+        // E108-M9: one stretched on one axis keeps its ratio on the other.
         let rz = |l: &Length| resolve_or_zero(l, area_w);
         let (margins_h, margins_v) =
             (rz(&s.margin_left) + rz(&s.margin_right), rz(&s.margin_top) + rz(&s.margin_bottom));
@@ -609,6 +608,12 @@ pub(crate) fn layout_grid(
             let h = (area_h - vbpm).max(0.0);
             clamp_size(h, &s.min_height, &s.max_height, area_h, s.box_sizing, vbpm - margins_v)
         });
+        let ratio = if replaced { crate::inline::replaced_ratio(item, s, doc, images) } else { None };
+        let (width, height) = match (width, height, ratio) {
+            (None, Some(h), Some(r)) if matches!(s.width, Length::Auto) => (Some(h * r), height),
+            (Some(w), None, Some(r)) if matches!(s.height, Length::Auto) => (width, Some(w / r)),
+            _ => (width, height),
+        };
         layout_block_sized(
             item, cb, None, width, height, styled, doc, m, images, &mut floats, cache,
         );

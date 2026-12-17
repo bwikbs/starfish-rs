@@ -59,7 +59,7 @@ pub struct ParsedSvg {
     pub svg_id: starfish_dom::NodeId,
     pub intrinsic: (f32, f32),
     /// E108-M9: what it says of its size (backgrounds have no default one).
-    pub natural: crate::svg_viewport::Natural,
+    pub natural: starfish_layout::NaturalSize,
 }
 
 /// E104-M3: how many bytes of decoded pixels a page keeps beyond those its
@@ -269,6 +269,11 @@ impl starfish_layout::ImageSource for ImageStore<'_> {
         }
         self.peek(src).map(|d| (d.width as f32, d.height as f32))
     }
+
+    fn natural_size(&self, src: &str) -> Option<starfish_layout::NaturalSize> {
+        let svg = self.peek_svg(src).map(|p| p.natural);
+        svg.or_else(|| self.intrinsic_size(src).map(|(w, h)| starfish_layout::NaturalSize::of(w, h)))
+    }
 }
 
 /// True if `url`'s last path segment ends with `.svg` (case-insensitive), or it
@@ -314,15 +319,16 @@ fn is_svg_resource(res: &starfish_net::Resource) -> bool {
 /// E108-M1: the size of the image at `url`, without decoding its pixels;
 /// `None` if it is missing or not an image.
 #[cfg(feature = "js")]
-pub(crate) fn size(url: &Url, loader: &dyn ResourceLoader) -> Option<(f32, f32)> {
+pub(crate) fn size(url: &Url, loader: &dyn ResourceLoader) -> Option<starfish_layout::NaturalSize> {
     let res = loader.fetch(url).ok()?;
     if is_svg_url(url) || is_svg_resource(&res) {
-        return parse_svg(&res.bytes).map(|s| s.intrinsic);
+        return parse_svg(&res.bytes).map(|s| s.natural);
     }
     let mut dec = decoder(&res.bytes)?;
     let (w, h) = dec.dimensions();
     let turned = dec.orientation().is_ok_and(|o| o.to_exif() >= 5);
-    Some(if turned { (h as f32, w as f32) } else { (w as f32, h as f32) })
+    let (w, h) = if turned { (h, w) } else { (w, h) };
+    Some(starfish_layout::NaturalSize::of(w as f32, h as f32))
 }
 
 fn decoder(bytes: &[u8]) -> Option<impl ImageDecoder + '_> {
@@ -352,13 +358,12 @@ fn parse_svg(bytes: &[u8]) -> Option<ParsedSvg> {
     let text = String::from_utf8_lossy(bytes);
     let mut doc = starfish_html::parse(&text);
     let svg_id = find_svg_root(&doc)?;
-    let intrinsic = svg_intrinsic(&doc, svg_id);
     let natural = crate::svg_viewport::natural(&doc, svg_id);
+    let intrinsic = natural.concrete();
     // E91-M6: SVG-as-image with `width`+`height` but no `viewBox` scales to its
     // box as if it had `viewBox="0 0 width height"` (as browsers synthesise).
     // Pushed directly: `set_attribute` would lowercase the name to `viewbox`.
-    let sized = svg_attr_px(&doc, svg_id, "width").is_some()
-        && svg_attr_px(&doc, svg_id, "height").is_some();
+    let sized = natural.width.is_some() && natural.height.is_some();
     if sized && doc.get_attribute(svg_id, "viewBox").is_none() {
         if let starfish_dom::NodeKind::Element(e) = &mut doc.node_mut(svg_id).kind {
             // E108-M9: and it is stretched to a box of another ratio.
@@ -391,29 +396,6 @@ fn find_svg_root(doc: &starfish_dom::Document) -> Option<starfish_dom::NodeId> {
         }
     }
     None
-}
-
-/// The `<svg>` intrinsic content size, mirroring layout's `svg_intrinsic_size`
-/// (E9-M1 §3.2): `width`/`height` attrs (px) win; a missing dimension derives
-/// from the `viewBox` aspect ratio; with neither, the CSS replaced default
-/// 300×150 applies.
-fn svg_intrinsic(doc: &starfish_dom::Document, id: starfish_dom::NodeId) -> (f32, f32) {
-    let w = svg_attr_px(doc, id, "width");
-    let h = svg_attr_px(doc, id, "height");
-    let vb = starfish_layout::parse_view_box(doc.get_attribute(id, "viewBox"));
-    match (w, h) {
-        (Some(w), Some(h)) => (w, h),
-        (Some(w), None) => (w, vb.map(|v| w * v.h / v.w).unwrap_or(150.0)),
-        (None, Some(h)) => (vb.map(|v| h * v.w / v.h).unwrap_or(300.0), h),
-        (None, None) => vb.map(|v| (v.w, v.h)).unwrap_or((300.0, 150.0)),
-    }
-}
-
-/// Parse a non-negative px `width`/`height` attribute (`"100"` / `"100px"`).
-fn svg_attr_px(doc: &starfish_dom::Document, id: starfish_dom::NodeId, name: &str) -> Option<f32> {
-    doc.get_attribute(id, name)
-        .and_then(|v| v.trim().trim_end_matches("px").parse::<f32>().ok())
-        .filter(|v| v.is_finite() && *v >= 0.0)
 }
 
 #[cfg(test)]
@@ -477,7 +459,7 @@ mod tests {
         assert_eq!(size("p.jpg"), Some((2, 3)));
         assert_eq!(size(&format!("p.jpg{}", starfish_style::AS_STORED)), Some((3, 2)));
         #[cfg(feature = "js")]
-        assert_eq!(super::size(&base.join("p.jpg").unwrap(), &LocalLoader), Some((2.0, 3.0)));
+        assert_eq!(super::size(&base.join("p.jpg").unwrap(), &LocalLoader).map(|s| s.concrete()), Some((2.0, 3.0)));
     }
 
     #[test]
@@ -615,10 +597,11 @@ mod tests {
             "<svg viewBox='0 0 40 30'><circle cx='20' cy='15' r='10' fill='red'/></svg>",
         );
         let p = store.peek_svg("c.svg").expect("parsed svg");
-        // Intrinsic comes from the viewBox when no width/height attr.
-        assert_eq!(p.intrinsic, (40.0, 30.0));
+        // E108-M9: a viewBox gives just the ratio, as large as 300×150 allows.
+        assert_eq!(p.intrinsic, (200.0, 150.0));
+        assert_eq!(store.natural_size("c.svg").map(|n| (n.width, n.ratio)), Some((None, Some(40.0 / 30.0))));
         // The trait routes SVG `<img>` sizing to the parsed intrinsic, not raster.
-        assert_eq!(store.intrinsic_size("c.svg"), Some((40.0, 30.0)));
+        assert_eq!(store.intrinsic_size("c.svg"), Some((200.0, 150.0)));
         // The raster cache never gets an entry for an SVG ref.
         assert!(store.peek("c.svg").is_none());
     }
@@ -696,7 +679,7 @@ mod e92_tests {
         }
         assert_eq!(loader.hits.get(), 2); // each URL fetched once
         assert_eq!(store.intrinsic_size("logo"), Some((40.0, 30.0)));
-        assert_eq!(store.intrinsic_size("icon"), Some((16.0, 8.0)));
+        assert_eq!(store.intrinsic_size("icon"), Some((300.0, 150.0)));
         assert!(store.peek_svg("/logo").is_some());
     }
 }

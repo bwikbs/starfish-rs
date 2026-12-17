@@ -21,7 +21,7 @@ use crate::boxtree::{is_normal_flow, is_out_of_flow, style_of, BoxKind, BoxStyle
 use crate::cache::LayoutCache;
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::FloatContext;
-use crate::measure::{FontQuery, ImageSource, LineMetrics, TextMeasurer};
+use crate::measure::{FontQuery, ImageSource, NaturalSize, LineMetrics, TextMeasurer};
 
 /// Used line-height in px for a style in a font (§4.3).
 pub fn used_line_height(style: &ComputedStyle, lm: &LineMetrics) -> f32 {
@@ -939,8 +939,7 @@ fn attr_px(doc: &Document, id: NodeId, name: &str) -> Option<f32> {
 /// E108-M7: what a replaced element is without CSS: its natural size, ratio
 /// (width / height), and the size used when there is neither.
 struct Natural {
-    size: Option<(f32, f32)>,
-    ratio: Option<f32>,
+    size: NaturalSize,
     default: (f32, f32),
 }
 
@@ -951,32 +950,34 @@ fn natural_size(b: &LayoutBox, doc: &Document, images: &dyn ImageSource) -> Natu
         (w > 0.0 && h > 0.0).then_some(w / h)
     };
     let ratio = |(w, h): (f32, f32)| (w > 0.0 && h > 0.0).then_some(w / h);
-    let image = || images.intrinsic_size(b.text.as_deref()?);
-    match b.kind {
+    let image = || images.natural_size(b.text.as_deref()?);
+    let none = NaturalSize::default();
+    let (size, default) = match b.kind {
         BoxKind::Image => {
-            let size = image();
+            let size = image().unwrap_or(none);
             // A `content: url()` image or a marker has no attributes of its own.
             let own = matches!(b.style, BoxStyleRef::Node(_));
-            let ratio = size.and_then(ratio).or_else(|| of_attrs().filter(|_| own));
-            Natural { size, ratio, default: (0.0, 0.0) }
+            let ratio = size.ratio.or_else(|| of_attrs().filter(|_| own));
+            let default = if image().is_some() { (300.0, 150.0) } else { (0.0, 0.0) };
+            (NaturalSize { ratio, ..size }, default)
         }
         BoxKind::Svg => {
             let view_box = crate::boxtree::parse_view_box(doc.get_attribute(id, "viewBox"));
             let ratio = view_box.and_then(|v| ratio((v.w, v.h))).or_else(of_attrs);
-            Natural { size: None, ratio, default: (300.0, 150.0) }
+            (NaturalSize { ratio, ..none }, (300.0, 150.0))
         }
         BoxKind::Media if doc.tag_name(id) == Some("video") => {
-            let size = image().unwrap_or((300.0, 150.0));
-            Natural { size: Some(size), ratio: of_attrs().or(ratio(size)), default: size }
+            let size = image().unwrap_or(NaturalSize::of(300.0, 150.0));
+            (NaturalSize { ratio: of_attrs().or(size.ratio), ..size }, (300.0, 150.0))
         }
-        BoxKind::Media => Natural { size: Some((300.0, 54.0)), ratio: None, default: (300.0, 54.0) },
+        BoxKind::Media => (NaturalSize { width: Some(300.0), height: Some(54.0), ratio: None }, (300.0, 54.0)),
         BoxKind::Canvas => {
             let size = |name, or| attr_px(doc, id, name).unwrap_or(or);
-            let size = (size("width", 300.0), size("height", 150.0));
-            Natural { size: Some(size), ratio: ratio(size), default: size }
+            (NaturalSize::of(size("width", 300.0), size("height", 150.0)), (300.0, 150.0))
         }
-        _ => Natural { size: Some((300.0, 150.0)), ratio: None, default: (300.0, 150.0) },
-    }
+        _ => (none, (300.0, 150.0)),
+    };
+    Natural { size, default }
 }
 
 /// E108-M7: the ratio of width and height a replaced element keeps.
@@ -986,7 +987,7 @@ pub(crate) fn replaced_ratio(
     doc: &Document,
     images: &dyn ImageSource,
 ) -> Option<f32> {
-    style.aspect_ratio.filter(|r| *r > 0.0).or(natural_size(b, doc, images).ratio)
+    style.aspect_ratio.filter(|r| *r > 0.0).or(natural_size(b, doc, images).size.ratio)
 }
 
 /// E108-M7: the content size of a replaced element (CSS 2.1 §10.3.2, §10.4,
@@ -998,7 +999,7 @@ pub(crate) fn replaced_size(
     doc: &Document,
     images: &dyn ImageSource,
 ) -> (f32, f32) {
-    let Natural { size, default, .. } = natural_size(b, doc, images);
+    let Natural { size, default } = natural_size(b, doc, images);
     let ratio = replaced_ratio(b, style, doc, images);
     let (pb_h, pb_v) = replaced_pb(style, cbw);
     let sizing = style.box_sizing;
@@ -1012,24 +1013,24 @@ pub(crate) fn replaced_size(
     match (w.map(|w| clamp_w(w.max(0.0))), h.map(|h| clamp_h(h.max(0.0))), ratio) {
         (Some(w), Some(h), _) => (w, h),
         (Some(w), None, Some(r)) => (w, clamp_h(w / r)),
-        (Some(w), None, None) => (w, clamp_h(size.unwrap_or(default).1)),
+        (Some(w), None, None) => (w, clamp_h(size.height.unwrap_or(default.1))),
         (None, Some(h), Some(r)) => (clamp_w(h * r), h),
-        (None, Some(h), None) => (clamp_w(size.unwrap_or(default).0), h),
+        (None, Some(h), None) => (clamp_w(size.width.unwrap_or(default.0)), h),
         (None, None, None) => {
-            let (w, h) = size.unwrap_or(default);
+            let (w, h) = (size.width.unwrap_or(default.0), size.height.unwrap_or(default.1));
             (clamp_w(w), clamp_h(h))
         }
         (None, None, Some(r)) => {
             let w = match size {
-                Some((w, _)) => w,
-                // A ratio alone (`<svg viewBox>`) fills the line.
-                // shortcut: 300 px in a box measured for its content; a browser
-                // takes 0 in some of these cases.
-                None if b.kind == BoxKind::Svg && cbw > 0.0 && cbw < 50_000.0 => {
+                NaturalSize { width: Some(w), .. } => w,
+                NaturalSize { height: Some(h), .. } => h * r,
+                // E108-M9: a ratio alone (`<svg viewBox>`) fills the line, and adds
+                // nothing to the width of a box that is as wide as its content.
+                _ if default.0 > 0.0 && cbw < 50_000.0 => {
                     let margins = [&style.margin_left, &style.margin_right].map(|m| resolve_or_zero(m, cbw));
                     (cbw - margins[0] - margins[1] - pb_h).max(0.0)
                 }
-                None => default.0,
+                _ => 0.0,
             };
             // Both limits at the ratio, as far as they allow.
             let (min_w, max_w) = (clamp_w(0.0), clamp_w(f32::INFINITY));

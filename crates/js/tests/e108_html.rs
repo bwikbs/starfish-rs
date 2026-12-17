@@ -23,7 +23,7 @@ fn base() -> Url {
 }
 
 fn lines(html: &str) -> Vec<String> {
-    starfish_js::set_image_sizer(|url, loader| loader.fetch(url).ok().map(|_| (60.0, 20.0)));
+    starfish_js::set_image_sizer(|url, loader| loader.fetch(url).ok().map(|_| starfish_layout::NaturalSize::of(60.0, 20.0)));
     let mut doc = starfish_html::parse(html);
     let out = run_scripts(&mut doc, &base(), &Files, Rc::new(Vec::new()), 800.0);
     assert!(out.errors.is_empty(), "{:?}", out.errors);

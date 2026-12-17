@@ -1,6 +1,6 @@
 //! Backgrounds (CSS Backgrounds 3 §3) and mask layers: where the images go.
 
-use starfish_layout::{Dimensions, EdgeSizes, Rect};
+use starfish_layout::{Dimensions, EdgeSizes, NaturalSize, Rect};
 use starfish_style::{
     BackgroundLayer, BgAttachment, BgGeometryBox, BgImage, BgRepeat, BgSize, BgSizeAxis, BlendMode,
     ComputedStyle, ImageRendering, LengthPct, StyledTree,
@@ -9,7 +9,6 @@ use starfish_style::{
 use crate::display::{emit_svg_into, inset_radius, used_radius, MaskLayer, PaintCmd, Radii};
 use crate::font::FontDb;
 use crate::image_store::ImageStore;
-use crate::svg_viewport::Natural;
 
 /// What draws the images.
 #[derive(Clone, Copy)]
@@ -154,10 +153,10 @@ impl Tiling<'_> {
         };
         let natural = match (image, raster, svg) {
             (BgImage::Url(_), None, None) => return,
-            (_, Some(img), _) => Natural::of(img.width as f32, img.height as f32),
+            (_, Some(img), _) => NaturalSize::of(img.width as f32, img.height as f32),
             (_, _, Some(p)) => p.natural,
             // A gradient has no size of its own.
-            _ => Natural::default(),
+            _ => NaturalSize::default(),
         };
         let (origin, (clip, radius)) = (self.origin, self.clip);
         let (mut w, mut h) = tile_size(self.layer.size, natural, (origin.width, origin.height));
@@ -278,12 +277,12 @@ fn space_axis(tile: f32, start: f32, len: f32) -> Option<(f32, f32)> {
 }
 
 /// `background-size` of an image of `natural` size in a box of `(bw, bh)`.
-pub(crate) fn tile_size(size: BgSize, natural: Natural, (bw, bh): (f32, f32)) -> (f32, f32) {
+pub(crate) fn tile_size(size: BgSize, natural: NaturalSize, (bw, bh): (f32, f32)) -> (f32, f32) {
     let length = |a: BgSizeAxis, basis: f32| match a {
         BgSizeAxis::Auto => None,
         BgSizeAxis::Length(l) => Some(LengthPct::resolve(l, basis).max(0.0)),
     };
-    let Natural { width, height, ratio } = natural;
+    let NaturalSize { width, height, ratio } = natural;
     let across = |w: f32| ratio.map(|r| w / r).or(height).unwrap_or(bh);
     let along = |h: f32| ratio.map(|r| h * r).or(width).unwrap_or(bw);
     let fit = |cover: bool| match ratio {

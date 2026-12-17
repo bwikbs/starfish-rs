@@ -148,6 +148,11 @@ impl crate::ImageSource for SeenImages<'_> {
         }
         size
     }
+
+    fn natural_size(&self, src: &str) -> Option<crate::NaturalSize> {
+        self.intrinsic_size(src)?;
+        self.inner.natural_size(src)
+    }
 }
 
 impl LayoutCache {
@@ -211,5 +216,10 @@ impl crate::ImageSource for AskedImages<'_> {
     fn intrinsic_size(&self, src: &str) -> Option<(f32, f32)> {
         self.asked.set(true);
         self.inner.intrinsic_size(src)
+    }
+
+    fn natural_size(&self, src: &str) -> Option<crate::NaturalSize> {
+        self.asked.set(true);
+        self.inner.natural_size(src)
     }
 }

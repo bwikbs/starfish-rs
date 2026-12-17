@@ -93,12 +93,44 @@ pub trait TextMeasurer {
     }
 }
 
+/// E108-M9: what an image says of its own size (CSS Images 3 §5.1): an SVG file
+/// may have just a width, a height or a ratio (width / height).
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct NaturalSize {
+    pub width: Option<f32>,
+    pub height: Option<f32>,
+    pub ratio: Option<f32>,
+}
+
+impl NaturalSize {
+    pub fn of(w: f32, h: f32) -> NaturalSize {
+        NaturalSize { width: Some(w), height: Some(h), ratio: (w > 0.0 && h > 0.0).then_some(w / h) }
+    }
+
+    /// Its size where there is no box to fit it in: at most 300×150 for what it
+    /// does not say.
+    pub fn concrete(self) -> (f32, f32) {
+        match (self.width, self.height, self.ratio) {
+            (Some(w), Some(h), _) => (w, h),
+            (Some(w), None, r) => (w, r.map_or(150.0, |r| w / r)),
+            (None, Some(h), r) => (r.map_or(300.0, |r| h * r), h),
+            (None, None, Some(r)) if r < 2.0 => (150.0 * r, 150.0),
+            (None, None, r) => (300.0, 300.0 / r.unwrap_or(2.0)),
+        }
+    }
+}
+
 /// Supplies intrinsic image sizes to layout (§3.2). paint's `ImageStore`
 /// implements it; tests use a stub. Mirrors the `TextMeasurer` injection pattern.
 pub trait ImageSource {
     /// Intrinsic `(width, height)` in px of the image at `src`, or `None` for a
     /// missing / undecodable image (→ broken-image sizing).
     fn intrinsic_size(&self, src: &str) -> Option<(f32, f32)>;
+
+    /// E108-M9: what it says of that itself.
+    fn natural_size(&self, src: &str) -> Option<NaturalSize> {
+        self.intrinsic_size(src).map(|(w, h)| NaturalSize::of(w, h))
+    }
 }
 
 /// No-op source: every image is broken. Used by `layout_default` and tests that
