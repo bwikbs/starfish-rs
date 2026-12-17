@@ -202,8 +202,14 @@
   // `async` is on for a script made by `createElement` until it is set.
   // shortcut: such a script answers `false`; it loads the same either way.
   accessor(g.HTMLScriptElement.prototype, 'async', ...kinds.bool('async'));
-  accessor(g.HTMLImageElement.prototype, 'x', function () { return Math.round(this.getBoundingClientRect().x); });
-  accessor(g.HTMLImageElement.prototype, 'y', function () { return Math.round(this.getBoundingClientRect().y); });
+  // From the page's corner, without transforms.
+  const fromPage = (el, side) => {
+    let v = el['offset' + side];
+    while ((el = el.offsetParent)) v += el['offset' + side] + el['client' + side];
+    return v;
+  };
+  accessor(g.HTMLImageElement.prototype, 'x', function () { return fromPage(this, 'Left'); });
+  accessor(g.HTMLImageElement.prototype, 'y', function () { return fromPage(this, 'Top'); });
   accessor(g.HTMLElement.prototype, 'draggable', function () {
     const v = (getAttribute.call(this, 'draggable') || '').toLowerCase();
     return v === 'true' || (v !== 'false' && (this.localName === 'img' || (this.localName === 'a' && hasAttribute.call(this, 'href'))));

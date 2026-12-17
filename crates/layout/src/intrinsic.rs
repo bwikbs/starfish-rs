@@ -16,7 +16,7 @@ use starfish_style::{
     ComputedStyle, ContentSize, Display, FlexDirection, FlexWrap, Length, Position, StyledTree,
 };
 
-use crate::block::{layout_block, resolve_or_zero};
+use crate::block::{clamp_size, content_from_specified, layout_block, resolve_or_zero};
 use crate::boxtree::{style_of, BoxKind, LayoutBox};
 use crate::cache::{LayoutCache, MeasureKey, MeasureKind};
 use crate::dimensions::{Dimensions, Rect};
@@ -169,7 +169,13 @@ fn contribution(c: &LayoutBox, styled: &StyledTree, at_min: bool) -> Option<f32>
         || matches!(s.display, Display::Table | Display::InlineTable)
         || c.replaced_block
         || !matches!(c.kind, BoxKind::BlockContainer | BoxKind::AnonymousBlock);
-    let inner = if fixed {
+    let inner = if let (Length::Px(w), BoxKind::BlockContainer, false) = (&s.width, c.kind, matches!(s.display, Display::Table | Display::InlineTable)) {
+        // E108-M7: not what a flex container without room shrank it to.
+        let edges = d.padding.left + d.padding.right + d.border.left + d.border.right;
+        let limit = |l: &Length| if let Length::Percent(_) = l { Length::Auto } else { l.clone() };
+        let w = content_from_specified(*w, s.box_sizing, edges);
+        clamp_size(w, &limit(&s.min_width), &limit(&s.max_width), 0.0, s.box_sizing, edges)
+    } else if fixed {
         d.content.width
     } else {
         content_extent(c, styled, at_min)
@@ -313,6 +319,9 @@ mod tests {
             "#t{display:flex;flex-wrap:wrap}",
         );
         assert_eq!(w, ContentWidths { min: 30.0, max: 50.0 });
+        // An item with a width does not shrink (E108-M7).
+        let w = widths("<div id=t><div></div></div>", "#t{display:flex} #t div{width:20px;max-width:15px}");
+        assert_eq!(w, ContentWidths { min: 15.0, max: 15.0 });
     }
 
     #[test]

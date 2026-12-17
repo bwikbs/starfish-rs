@@ -91,7 +91,9 @@ fn around(a: Rect, b: Rect) -> Rect {
 /// for an inline element.
 fn padding_rect_of(root: &LayoutBox, id: starfish_dom::NodeId) -> Option<Rect> {
     let b = box_for(root, id).filter(|b| !matches!(b.kind(), BoxKind::InlineBox | BoxKind::TextRun))?;
-    Some(b.dimensions().padding_box())
+    // E108-M7: collapsed borders are in the table.
+    let collapsed = b.border_lines.is_some();
+    Some(if collapsed { b.dimensions().border_box() } else { b.dimensions().padding_box() })
 }
 
 /// First layout box whose style ref is `id` (pre-order, excluding `LineBox`).

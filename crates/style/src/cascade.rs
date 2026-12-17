@@ -581,6 +581,11 @@ fn apply_cascaded(
     }
 }
 
+/// E108-M7: whole pixels, at least one (CSS Values 4 §6.2, "snap as a border width").
+fn line_width(px: f32) -> f32 {
+    if px > 0.0 { px.floor().max(1.0) } else { px }
+}
+
 /// End of the cascade (E87-M2): a border color not set explicitly is
 /// currentColor (§1.3); a side whose style is `none` / `hidden` has a computed
 /// width of 0.
@@ -589,10 +594,11 @@ fn finish_borders(style: &mut ComputedStyle, border_color_set: [bool; 4]) {
         if !set {
             style.border_color[i] = style.color;
         }
-        if style.border_style[i] == BorderStyle::None {
-            *border_width_mut(style, i) = 0.0;
-        }
+        let shown = style.border_style[i] != BorderStyle::None;
+        let width = border_width_mut(style, i);
+        *width = if shown { line_width(*width) } else { 0.0 };
     }
+    style.outline.width = line_width(style.outline.width);
 }
 
 /// Cascade matching declarations from `sheets` (each tagged with an origin, in
