@@ -4,6 +4,7 @@
 //! `starfish wpt …` to run Web Platform Tests lists (Epic 97).
 
 mod bench;
+mod memory; // E104-M2
 mod clipboard; // E101-M3
 mod select; // E101-M2
 mod shell;
@@ -36,7 +37,7 @@ const USAGE: &str =
     "usage: starfish render <url|path> -o <out.png> [--width N] [--timeout S] [--at SECONDS] \
      [--color-scheme light|dark] [--reduced-motion] [--pointer fine|coarse|none]\n\
      \x20      starfish open <url|path> [--width N] [--height N] [same flags as render]\n\
-     \x20      starfish bench <url|path> [--frames N] [--width N] [--height N] [same flags as render]\n\
+     \x20      starfish bench <url|path> [--frames N] [--memory] [--width N] [--height N] [same flags as render]\n\
      \x20      starfish wpt <run|report> … (starfish wpt --help)";
 
 fn run(args: Vec<String>) -> Result<(), String> {
@@ -56,6 +57,7 @@ fn run(args: Vec<String>) -> Result<(), String> {
     let mut width: u32 = 800;
     let mut height: usize = 600;
     let mut frames: usize = 20;
+    let mut memory = false; // E104-M2
     let mut timeout: Option<Duration> = None;
     let mut wpt_hosts = false;
     let mut at_seconds: f32 = 0.0;
@@ -81,6 +83,7 @@ fn run(args: Vec<String>) -> Result<(), String> {
                     .ok_or_else(|| format!("--height needs a value\n{USAGE}"))?;
                 height = v.parse().map_err(|_| format!("invalid --height '{v}'"))?;
             }
+            "--memory" if bench => memory = true, // E104-M2
             "--frames" if bench => {
                 let v = iter
                     .next()
@@ -220,6 +223,7 @@ fn run(args: Vec<String>) -> Result<(), String> {
             height,
             at_seconds,
             frames,
+            memory, // E104-M2
         );
         return Ok(());
     }

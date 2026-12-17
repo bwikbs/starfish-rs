@@ -453,6 +453,13 @@ impl Geometry {
     pub(crate) fn into_root(self) -> LayoutBox {
         self.root
     }
+
+    /// E104-M2: the layout, and the bytes of the text fragments made from it
+    /// (each fragment, its text and its character offsets).
+    pub(crate) fn memory(&self) -> (&LayoutBox, usize) {
+        let frag = |f: &Frag| std::mem::size_of::<Frag>() + f.bounds.capacity() * 4 + f.text.capacity();
+        (&self.root, self.frags.as_ref().map_or(0, |v| v.iter().map(frag).sum()))
+    }
 }
 
 /// `f` over the text fragments of the page's last render. They are built on

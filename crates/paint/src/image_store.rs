@@ -37,6 +37,18 @@ pub(crate) struct ImageCache {
     svgs: HashMap<Url, Option<ParsedSvg>>,
 }
 
+/// E104-M2: the decoded pixels and the parsed SVG documents.
+// Leaves out: the URL keys and the entries of failed loads.
+impl crate::MemoryReport for ImageCache {
+    fn bytes(&self) -> Vec<(&'static str, usize)> {
+        let total = |doc: &starfish_dom::Document| doc.bytes().iter().map(|e| e.1).sum::<usize>();
+        vec![
+            ("decoded", self.raster.values().flatten().map(|i| i.rgba.capacity()).sum()),
+            ("svg documents", self.svgs.values().flatten().map(|s| total(&s.doc)).sum()),
+        ]
+    }
+}
+
 /// Cache of decoded images keyed by **resolved URL**. Each `src` is decoded at
 /// most once; both layout (intrinsic size) and paint (pixels) read from here. A
 /// failed resolve / fetch / decode is cached as `None` so we don't retry.

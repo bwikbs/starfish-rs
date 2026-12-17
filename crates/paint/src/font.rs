@@ -126,6 +126,46 @@ const SHAPE_CACHE_TEXTS: usize = if cfg!(test) { 64 } else { 50_000 };
 /// upright face for `font-style: italic | oblique`.
 const OBLIQUE_SKEW: f32 = 0.25;
 
+/// E104-M2: a parsed fontdue face over the bytes of its file: fontdue keeps
+/// every glyph's outline as line segments ready to rasterise. Measured with
+/// a counting allocator on the vendored faces (25–29×).
+const PARSED_FACE_PER_FILE_BYTE: usize = 27;
+
+/// E104-M2: what a font database holds besides the installed faces.
+// shortcut: fontdue does not say what a parsed face takes, so it is
+// estimated from the file size (`PARSED_FACE_PER_FILE_BYTE`); count the
+// glyph tables when fontdue exposes them.
+// Leaves out: the files of installed faces (read or mapped per use, not
+// held), fontdb's face list, and the small lookup tables (`resolved`,
+// `system_fallback_cache`, `lazy`).
+impl crate::MemoryReport for FontDb {
+    fn bytes(&self) -> Vec<(&'static str, usize)> {
+        use std::mem::size_of;
+        let data = |f: &FaceInfo| match &f.source {
+            Source::Binary(bytes) => (**bytes).as_ref().len(),
+            _ => 0,
+        };
+        let file = |id: &ID| self.db.with_face_data(*id, |bytes, _| bytes.len()).unwrap_or(0);
+        let shaped = |(key, glyphs): &(ShapeKey, Rc<[ShapedGlyph]>)| {
+            size_of::<(ShapeKey, Rc<[ShapedGlyph]>)>()
+                + key.family.iter().map(|f| size_of::<String>() + f.capacity()).sum::<usize>()
+                + 2 * size_of::<usize>()
+                + glyphs.len() * size_of::<ShapedGlyph>()
+        };
+        let shapes = self.shape_cache.borrow();
+        let text = |(text, runs): (&String, &Vec<_>)| text.capacity() + runs.iter().map(shaped).sum::<usize>();
+        vec![
+            ("face data", self.db.faces().map(data).sum()),
+            ("parsed faces", self.faces.borrow().keys().map(file).sum::<usize>() * PARSED_FACE_PER_FILE_BYTE),
+            ("glyph cache", self.glyphs.borrow().1),
+            (
+                "shape cache",
+                shapes.capacity() * size_of::<(String, Vec<(ShapeKey, Rc<[ShapedGlyph]>)>)>()
+                    + shapes.iter().map(text).sum::<usize>(),
+            ),
+        ]
+    }
+}
 /// Sanitize a font size before passing it to fontdue. Non-finite (inf/NaN) or
 /// non-positive sizes would make fontdue panic, so they collapse to 0 (which
 /// fontdue handles gracefully, yielding empty metrics/raster). Finite sizes are

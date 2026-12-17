@@ -22,6 +22,7 @@ mod console;
 mod dom;
 mod frames; // E99-M3
 mod globals;
+mod memory; // E104-M2
 pub mod tasks; // E102-M1
 pub use dom::animation::ScriptAnimations; // E100-M4
 mod worker; // E102-M4

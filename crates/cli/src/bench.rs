@@ -41,10 +41,15 @@ pub fn run(
     height: usize,
     seconds: f32,
     frames: usize,
+    memory: bool, // E104-M2
 ) {
+    // E104-M2: the resident memory at each phase, for `--memory`.
+    let rss = |name| (name, memory.then(|| crate::memory::status("VmRSS:")).flatten());
+    let mut phases = vec![rss("after load")];
     let mut first = None;
     let first_ms = ms(|| first = Some(page.render(width, seconds)));
     let (pixmap, info) = first.unwrap();
+    phases.push(rss("after the first render")); // E104-M2
     let mut render: Vec<f64> = (1..frames)
         .map(|_| ms(|| drop(page.render(width, seconds))))
         .collect();
@@ -127,6 +132,10 @@ pub fn run(
             let (min, median, max) = stats(samples);
             println!("{name:<14}{min:8.1} {median:8.1} {max:8.1} ms");
         }
+    }
+    if memory {
+        // E104-M2: `pixmap` and `shown` are the frames this function holds.
+        crate::memory::print(&page, phases, pixmap.data().len() + shown.data().len());
     }
 }
 

@@ -153,3 +153,26 @@ pass asks whether an inline box has one), not a paint-only frame.
 `STARFISH_CHECK_INCREMENTAL=1` renders every incremental step again from
 scratch and panics on the first difference (styles, boxes, display list,
 pixels, page info).
+
+## Memory (Epic 104)
+
+`bench <page> --frames 3 --memory`, release, width 800, MB. E104-M2,
+2026-12-17. The first block is resident memory; the second is the largest
+of what is held after the last frame (estimates of `Page::memory()`; what
+they leave out, and the Boa heap they cannot see, in `docs/design/E104-M2.md`).
+
+| | Wikipedia | rust-lang.org | Hacker News | `demo.html` | empty page |
+|---|---:|---:|---:|---:|---:|
+| after load | 116.5 | 51.1 | 37.1 | 18.8 | 18.4 |
+| after the first render | 214.3 | 123.5 | 82.9 | 40.9 | 39.9 |
+| **peak** | **280.2** | **210.3** | **97.8** | **43.5** | **40.5** |
+| | | | | | |
+| fonts: parsed faces | 54.1 | 47.6 | 37.8 | 19.6 | 19.6 |
+| bench: frames it holds | 54.5 | 43.4 | 7.5 | 1.9 | 0.4 |
+| js: memos, sheets, document | 13.9 | 3.7 | 0.6 | 0.0 | 0.0 |
+| sheets | 3.7 | 3.5 | 0.2 | 0.0 | 0.0 |
+| fonts: face data | 4.6 | 4.6 | 4.6 | 4.6 | 4.6 |
+| style | 6.6 | 0.2 | 1.0 | 0.0 | 0.0 |
+| layout | 3.2 | 0.5 | 1.0 | 0.0 | 0.0 |
+| dom | 3.2 | 0.2 | 0.4 | 0.0 | 0.0 |
+| total of all entries | 147.7 | 104.1 | 53.6 | 26.2 | 24.6 |

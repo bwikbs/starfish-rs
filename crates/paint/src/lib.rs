@@ -11,6 +11,7 @@ mod frames; // E99-M1
 mod image_store;
 mod raster;
 mod incremental; // E103-M1
+mod memory; // E104-M2
 mod paint_only; // E103-M5
 mod mutation; // E103-M2
 mod select; // E101-M5

@@ -15,6 +15,7 @@ mod matching;
 mod media;
 mod properties;
 mod restyle_mutation; // E103-M2
+mod memory; // E104-M2
 mod rule_index; // E91-M4
 mod selection; // E101-M2
 mod supports;
@@ -56,6 +57,7 @@ pub use computed::RestyleDamage; // E103-M1
 pub use computed::{REFLOW_FIELDS, REPAINT_FIELDS}; // E103-M2
 pub use restyle_mutation::restyle_mutation; // E103-M2
 pub use matching::matches;
+pub use memory::sheets_memory; // E104-M2
 pub use selection::selection_colors; // E101-M2
 pub use matching::{validity, Validity}; // E58-M3
 pub use properties::declaration_valid; // E107-M7
