@@ -4,11 +4,13 @@
 //! by the embedded DejaVu metrics) → display list → tiny-skia raster. See
 //! `docs/design/M5-paint.md`.
 
+mod background; // E108-M9
 mod display;
 mod editing; // E101-M4
 mod font;
 mod frames; // E99-M1
 mod glyph; // E104-M3
+mod gradient; // E108-M9
 mod image_store;
 mod raster;
 mod shift;

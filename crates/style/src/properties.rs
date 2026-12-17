@@ -14,15 +14,15 @@ use crate::computed::{
     BorderImageSlice, BorderImageSource, BorderImageWidth,
     BorderStyle, BoxShadow, BoxSizing, VerticalAlign,
     CaptionSide,
-    Clear, ClipGeometryBox, ClipRadius, ClipShape, ComputedStyle, ConicGradient, ContainerType, Content,
+    Clear, ClipGeometryBox, ClipRadius, ClipShape, ComputedStyle, ContainerType, Content,
     RectClip,
     ContentVisibility, Direction, Display, Easing, EmphasisMark, EmphasisShape,
     FilterFn, FlexDirection, FlexWrap, Float, FontKerning, FontStyle, FontVariantCaps,
-    FontVariantLigatures, FontVariantNumeric, GradientStop, GradientStopPos,     Hyphens, ImageRendering, IndividualTransform, Isolation, JumpTerm, JustifyContent, Length,
+    FontVariantLigatures, FontVariantNumeric, Hyphens, ImageRendering, IndividualTransform, Isolation, JumpTerm, JustifyContent, Length,
     LengthPct, LineHeight,
-    LinearGradient, ListStylePosition, ListStyleType, MaskGeometryBox, MaskImage, MaskMode,
+    ListStylePosition, ListStyleType, MaskGeometryBox, MaskImage, MaskMode,
     MaskSpec, ObjectFit, OffsetAnchor, OffsetPath, OffsetPathValue, OffsetRotate,
-    Overflow, OverflowWrap, PointerEvents, Position, RadialGradient, ScrollbarGutter, ScrollbarWidth, TabSize, TextAlign,
+    Overflow, OverflowWrap, PointerEvents, Position, ScrollbarGutter, ScrollbarWidth, TabSize, TextAlign,
     TextDecorationLine, TextDecorationStyle,
     TableLayout, TextJustify, TextOrientation, TextOverflow, TextShadow, TextTransform,     TextWrap, TransformFn, Transition, TransitionProp, UnicodeBidi, Visibility, WhiteSpace, WordBreak,
     WritingMode, CURSOR_KEYWORDS, USER_SELECT_KEYWORDS, // E107-M5
@@ -455,7 +455,7 @@ pub(crate) fn apply_declaration(
     let em_basis = style.font_size;
     let rem = ctx.root_font_size;
     let vp = ctx.viewport;
-    let units = grid::Units { em: em_basis, rem, vp }; // E108-M7
+    let u = grid::Units { em: em_basis, rem, vp }; // E108-M7
 
     // E87-M2: every `border[-side][-width|-style|-color]` property.
     if let Some((sides, part)) = border_sides(style, &decl.name) {
@@ -527,8 +527,18 @@ pub(crate) fn apply_declaration(
             }
         }
         "background-image" => {
-            style.background_layers = parse_bg_image_list(comps);
-            lay_background(style);
+            // E108-M9: one unusable image makes the declaration invalid.
+            let usable = |g: &&[Component]| match g {
+                [Component::Keyword(k)] => k.eq_ignore_ascii_case("none"),
+                [Component::Function { name, raw_args }] => {
+                    bg_image_from_function(name, raw_args, u).is_some()
+                }
+                _ => false,
+            };
+            if split_layers(comps).iter().all(usable) {
+                style.background_layers = parse_bg_image_list(comps, u);
+                lay_background(style);
+            }
         }
         // E108-M7: kept, as the images may be declared after them.
         "background-size" => {
@@ -538,6 +548,34 @@ pub(crate) fn apply_declaration(
         "background-position" => {
             let vals = parse_bg_position_list(comps, em_basis, rem, vp);
             set_background_list(style, |l| &mut l.position, vals);
+        }
+        // E108-M9
+        "background-position-x" | "background-position-y" => {
+            let y = decl.name.ends_with('y');
+            let one = |g: &&[Component]| {
+                let sides = if y { ["top", "bottom"] } else { ["left", "right"] };
+                let usable = |c: &Component| match c {
+                    Component::Keyword(k) => sides.contains(&&*k.to_ascii_lowercase()) || k.eq_ignore_ascii_case("center"),
+                    _ => comp_length_pct(c, em_basis, rem, vp).is_some(),
+                };
+                // `center`, so that an offset from a side has the place of three values.
+                let mut all = g.to_vec();
+                all.extend((g.len() == 2).then(|| Component::Keyword("center".into())));
+                let (a, b) = parse_position(&all, em_basis, rem, vp).filter(|_| g.iter().all(usable))?;
+                Some(if y && matches!(g, [Component::Keyword(_), ..]) { b } else { a })
+            };
+            let axes: Option<Vec<LengthPct>> = split_layers(comps).iter().map(one).collect();
+            if let Some(axes) = axes {
+                let initial = [(LengthPct::Percent(0.0), LengthPct::Percent(0.0))];
+                let was = style.background_lists.as_ref().map_or(&[][..], |l| &l.position);
+                let was = if was.is_empty() { &initial } else { was };
+                let place = |i: usize| {
+                    let (now, was) = (axes[i % axes.len()], was[i % was.len()]);
+                    if y { (was.0, now) } else { (now, was.1) }
+                };
+                let vals = (0..axes.len().max(was.len())).map(place).collect();
+                set_background_list(style, |l| &mut l.position, vals);
+            }
         }
         "background-repeat" => {
             set_background_list(style, |l| &mut l.repeat, parse_bg_repeat_list(comps));
@@ -576,7 +614,7 @@ pub(crate) fn apply_declaration(
                 }
             }
             _ => {
-                if let Some(src) = parse_border_image_source(comps) {
+                if let Some(src) = parse_border_image_source(comps, u) {
                     border_image_mut(style).source = src;
                 }
             }
@@ -1538,7 +1576,7 @@ pub(crate) fn apply_declaration(
                     return false;
                 }
             }
-            if let Some(list) = grid::track_list(comps, units) {
+            if let Some(list) = grid::track_list(comps, u) {
                 grid::set_columns(style, list);
             }
         }
@@ -1550,7 +1588,7 @@ pub(crate) fn apply_declaration(
                     return false;
                 }
             }
-            if let Some(list) = grid::track_list(comps, units) {
+            if let Some(list) = grid::track_list(comps, u) {
                 grid::set_rows(style, list);
             }
         }
@@ -1612,8 +1650,8 @@ pub(crate) fn apply_declaration(
         }
         // An invalid value changes nothing.
         "grid-area" => drop(grid::apply_area(style, comps)),
-        "grid-template" => drop(grid::apply_template(style, comps, units)), // E107-M5
-        "grid" => drop(grid::apply_grid(style, comps, units)),
+        "grid-template" => drop(grid::apply_template(style, comps, u)), // E107-M5
+        "grid" => drop(grid::apply_grid(style, comps, u)),
         // `[ row | column ] || dense` (E50-M3, E108-M4).
         "grid-auto-flow" => {
             let has = |kw: &str| {
@@ -1629,7 +1667,7 @@ pub(crate) fn apply_declaration(
         }
         // E108-M4
         "grid-auto-columns" | "grid-auto-rows" => {
-            let sizes = grid::auto_tracks(comps, units);
+            let sizes = grid::auto_tracks(comps, u);
             if let Some(t) = sizes.filter(|t| !t.is_empty()) {
                 match decl.name.as_str() {
                     "grid-auto-rows" => style.grid_auto_rows = t,
@@ -1744,7 +1782,7 @@ pub(crate) fn apply_declaration(
 
         // masking + backdrop-filter (E21-M3; E47-M3 multi-layer)
         "mask-image" => {
-            style.mask = parse_mask_image(comps);
+            style.mask = parse_mask_image(comps, u);
         }
         "mask-mode" => {
             apply_mask_modes(&mut style.mask, parse_mask_mode_list(comps));
@@ -3386,7 +3424,7 @@ fn strip_quotes(raw: &str) -> String {
 /// Split `comps` into top-level comma-separated groups (one per background
 /// layer). A `linear-gradient(...)` keeps its inner commas (it's one
 /// `Component::Function`), so only `Component::Comma` separators split layers.
-fn split_layers(comps: &[Component]) -> Vec<&[Component]> {
+pub(crate) fn split_layers(comps: &[Component]) -> Vec<&[Component]> {
     let mut out = Vec::new();
     let mut start = 0;
     for (i, c) in comps.iter().enumerate() {
@@ -3403,39 +3441,30 @@ fn split_layers(comps: &[Component]) -> Vec<&[Component]> {
 /// Handles `url(...)`, the gradient flavours (with `repeating-` prefix), and
 /// `image-set(...)` / `-webkit-image-set(...)`. Returns `None` for anything
 /// else (e.g. `none`, an unparseable gradient).
-fn bg_image_from_function(name: &str, raw_args: &str) -> Option<BgImage> {
+fn bg_image_from_function(name: &str, raw_args: &str, u: grid::Units) -> Option<BgImage> {
     if name.eq_ignore_ascii_case("url") {
         return Some(BgImage::Url(strip_quotes(raw_args)));
     }
     // E48-M2: `image-set()` picks the dpr=1 candidate, then recurses on its
     // image. `-webkit-image-set()` is an accepted alias.
     if name.eq_ignore_ascii_case("image-set") || name.eq_ignore_ascii_case("-webkit-image-set") {
-        return image_set_pick(raw_args);
+        return image_set_pick(raw_args, u);
     }
     // E48-M3: `cross-fade()` / `-webkit-cross-fade()` blends two image operands.
     if name.eq_ignore_ascii_case("cross-fade") || name.eq_ignore_ascii_case("-webkit-cross-fade") {
         let webkit = name.eq_ignore_ascii_case("-webkit-cross-fade");
-        return cross_fade_parse(raw_args, webkit);
+        return cross_fade_parse(raw_args, webkit, u);
     }
     // E48-M1: `repeating-` prefix selects the repeating flavour.
     let (gname, rep) = strip_repeating(name);
     if gname.eq_ignore_ascii_case("linear-gradient") {
-        return parse_linear_gradient(raw_args).map(|mut g| {
-            g.repeating = rep;
-            BgImage::Gradient(g)
-        });
+        return crate::gradient::linear(raw_args, rep, u).map(BgImage::Gradient);
     }
     if gname.eq_ignore_ascii_case("radial-gradient") {
-        return parse_radial_gradient(raw_args).map(|mut g| {
-            g.repeating = rep;
-            BgImage::Radial(g)
-        });
+        return crate::gradient::radial(raw_args, rep, u).map(BgImage::Radial);
     }
     if gname.eq_ignore_ascii_case("conic-gradient") {
-        return parse_conic_gradient(raw_args).map(|mut g| {
-            g.repeating = rep;
-            BgImage::Conic(g)
-        });
+        return crate::gradient::conic(raw_args, rep, u).map(BgImage::Conic);
     }
     None
 }
@@ -3445,14 +3474,14 @@ fn bg_image_from_function(name: &str, raw_args: &str) -> Option<BgImage> {
 /// 1x), falling back to the lowest available — then parse that candidate's
 /// image as a normal background image. A trailing `type("image/...")` per
 /// candidate is ignored (MVP).
-fn image_set_pick(raw_args: &str) -> Option<BgImage> {
+fn image_set_pick(raw_args: &str, u: grid::Units) -> Option<BgImage> {
     let comps = parse_component_values(raw_args);
     let mut best: Option<(f32, BgImage)> = None;
     for cand in split_layers(&comps) {
         // The candidate image is the first url/gradient function.
         let image = cand.iter().find_map(|c| match c {
             Component::Function { name, raw_args } if !name.eq_ignore_ascii_case("type") => {
-                bg_image_from_function(name, raw_args)
+                bg_image_from_function(name, raw_args, u)
             }
             _ => None,
         })?;
@@ -3497,7 +3526,7 @@ fn image_set_pick(raw_args: &str) -> Option<BgImage> {
 /// third argument `(a, b, <p>)`. Missing percentage → 0.5. Each operand's image
 /// recurses through `bg_image_from_function`. Returns `None` if either operand
 /// has no parseable image.
-fn cross_fade_parse(raw_args: &str, webkit: bool) -> Option<BgImage> {
+fn cross_fade_parse(raw_args: &str, webkit: bool, u: grid::Units) -> Option<BgImage> {
     let parts = split_top_level_commas(raw_args);
     // Standard: 2 operands (pct on the first). -webkit-: 2 operands + a pct arg.
     let (a_raw, b_raw, p_arg): (&str, &str, Option<&str>) = match parts.as_slice() {
@@ -3506,8 +3535,8 @@ fn cross_fade_parse(raw_args: &str, webkit: bool) -> Option<BgImage> {
         _ => return None,
     };
     // Parse the first operand: image + optional trailing percentage/number.
-    let (a_img, a_pct) = cross_fade_operand(a_raw)?;
-    let (b_img, _) = cross_fade_operand(b_raw)?;
+    let (a_img, a_pct) = cross_fade_operand(a_raw, u)?;
+    let (b_img, _) = cross_fade_operand(b_raw, u)?;
     // Percentage precedence: -webkit- third arg, else the first operand's pct,
     // else default 0.5. Clamp to 0..1.
     let p = p_arg
@@ -3525,10 +3554,10 @@ fn cross_fade_parse(raw_args: &str, webkit: bool) -> Option<BgImage> {
 /// E48-M3: parse one cross-fade operand string (`<image>` with an optional
 /// trailing `<percentage>`/`<number>`) into its `BgImage` plus the percentage
 /// (0..1) if present.
-fn cross_fade_operand(raw: &str) -> Option<(BgImage, Option<f32>)> {
+fn cross_fade_operand(raw: &str, u: grid::Units) -> Option<(BgImage, Option<f32>)> {
     let comps = parse_component_values(raw);
     let img = comps.iter().find_map(|c| match c {
-        Component::Function { name, raw_args } => bg_image_from_function(name, raw_args),
+        Component::Function { name, raw_args } => bg_image_from_function(name, raw_args, u),
         _ => None,
     })?;
     let pct = comps.iter().find_map(cross_fade_percent_comp);
@@ -3586,13 +3615,13 @@ fn lay_background(style: &mut ComputedStyle) {
 /// `background-image` → one layer per comma group. A group yields a layer only
 /// if it holds a `url(...)` or `linear-gradient(...)`; `none`/unknown groups are
 /// skipped. Each layer defaults to size=Auto, position=(0%,0%), repeat=Repeat.
-fn parse_bg_image_list(comps: &[Component]) -> Vec<BackgroundLayer> {
+fn parse_bg_image_list(comps: &[Component], u: grid::Units) -> Vec<BackgroundLayer> {
     let mut layers = Vec::new();
     for group in split_layers(comps) {
         let mut image = None;
         for c in group {
             if let Component::Function { name, raw_args } = c {
-                if let Some(img) = bg_image_from_function(name, raw_args) {
+                if let Some(img) = bg_image_from_function(name, raw_args, u) {
                     image = Some(img);
                     break;
                 }
@@ -3603,35 +3632,12 @@ fn parse_bg_image_list(comps: &[Component]) -> Vec<BackgroundLayer> {
     layers
 }
 
-/// One `MaskImage` from a single comma group (the first usable
-/// `url(...)`/`linear-gradient(...)`/`radial-gradient(...)`). Conic masks are not
-/// modelled. `none`/unparseable → `None`. (E21-M3 / E47-M3)
-fn parse_one_mask_image(group: &[Component]) -> Option<MaskImage> {
-    for c in group {
-        if let Component::Function { name, raw_args } = c {
-            // E48-M1: `repeating-` prefix selects the repeating flavour.
-            let (gname, rep) = strip_repeating(name);
-            let image = if name.eq_ignore_ascii_case("url") {
-                Some(MaskImage::Url(strip_quotes(raw_args)))
-            } else if gname.eq_ignore_ascii_case("linear-gradient") {
-                parse_linear_gradient(raw_args).map(|mut g| {
-                    g.repeating = rep;
-                    MaskImage::Gradient(g)
-                })
-            } else if gname.eq_ignore_ascii_case("radial-gradient") {
-                parse_radial_gradient(raw_args).map(|mut g| {
-                    g.repeating = rep;
-                    MaskImage::Radial(g)
-                })
-            } else {
-                None
-            };
-            if image.is_some() {
-                return image;
-            }
-        }
-    }
-    None
+/// The first image of a comma group; `none` or an unusable one → `None`.
+fn parse_one_mask_image(group: &[Component], u: grid::Units) -> Option<MaskImage> {
+    group.iter().find_map(|c| match c {
+        Component::Function { name, raw_args } => bg_image_from_function(name, raw_args, u),
+        _ => None,
+    })
 }
 
 /// A default-valued `MaskSpec` (mode Alpha, size Auto, position 0%/0%, repeat
@@ -3652,10 +3658,10 @@ fn mask_spec_for(image: MaskImage) -> MaskSpec {
 /// `none`/unparseable comma groups are SKIPPED (they do not occupy a layer slot),
 /// so a single image stays byte-identical to the E21-M3 single-layer path. Empty
 /// result = no mask.
-fn parse_mask_image(comps: &[Component]) -> Vec<MaskSpec> {
+fn parse_mask_image(comps: &[Component], u: grid::Units) -> Vec<MaskSpec> {
     split_layers(comps)
         .into_iter()
-        .filter_map(parse_one_mask_image)
+        .filter_map(|g| parse_one_mask_image(g, u))
         .map(mask_spec_for)
         .collect()
 }
@@ -3758,9 +3764,10 @@ fn apply_mask_clips(layers: &mut [MaskSpec], vals: Vec<MaskGeometryBox>) {
 /// override the defaults. Layers without a usable image are skipped. Resets all
 /// mask longhands (rebuilds the Vec). `mode`/`origin`/`clip` are not parsed here.
 fn parse_mask_shorthand(comps: &[Component], em: f32, rem: f32, vp: Viewport) -> Vec<MaskSpec> {
+    let u = grid::Units { em, rem, vp };
     let mut layers = Vec::new();
     for group in split_layers(comps) {
-        let Some(image) = parse_one_mask_image(group) else {
+        let Some(image) = parse_one_mask_image(group, u) else {
             continue;
         };
         let mut spec = mask_spec_for(image);
@@ -3808,14 +3815,7 @@ fn parse_mask_shorthand(comps: &[Component], em: f32, rem: f32, vp: Viewport) ->
 fn parse_bg_size_axis(c: &Component, em: f32, rem: f32, vp: Viewport) -> Option<BgSizeAxis> {
     match c {
         Component::Keyword(k) if k.eq_ignore_ascii_case("auto") => Some(BgSizeAxis::Auto),
-        Component::Number(n) if *n == 0.0 => Some(BgSizeAxis::Px(0.0)),
-        Component::Dimension { value, unit } => {
-            match parse_length_pct(&format!("{value}{unit}"), em, rem, vp)? {
-                LengthPct::Px(v) => Some(BgSizeAxis::Px(v)),
-                LengthPct::Percent(p) => Some(BgSizeAxis::Percent(p)),
-            }
-        }
-        _ => None,
+        _ => comp_length_pct(c, em, rem, vp).map(BgSizeAxis::Length),
     }
 }
 
@@ -3971,8 +3971,9 @@ fn apply_background_shorthand(
     rem: f32,
     vp: Viewport,
 ) {
+    let u = grid::Units { em, rem, vp };
     style.background_color = first_color(comps).unwrap_or(TRANSPARENT);
-    style.background_layers = parse_bg_image_list(comps);
+    style.background_layers = parse_bg_image_list(comps, u);
     // E108-M7: what the layer of each group has; without any image the lists
     // are for those of a later `background-image`.
     let initial = || BackgroundLayer::new(BgImage::Url(String::new()));
@@ -3980,7 +3981,7 @@ fn apply_background_shorthand(
     for g in split_layers(comps) {
         let has_image = g.iter().any(|c| {
             matches!(c, Component::Function { name, raw_args }
-                if bg_image_from_function(name, raw_args).is_some())
+                if bg_image_from_function(name, raw_args, u).is_some())
         });
         if has_image || style.background_layers.is_empty() {
             let mut l = initial();
@@ -4072,116 +4073,6 @@ fn strip_repeating(name: &str) -> (&str, bool) {
     } else {
         (name, false)
     }
-}
-
-/// Parse the verbatim inner args of `linear-gradient(...)`. Splits on top-level
-/// commas; the first segment is an optional `<angle>`/`to <side>`, the rest are
-/// color stops. Needs ≥ 2 valid stops. (E2-M5 §1.3)
-fn parse_linear_gradient(raw_args: &str) -> Option<LinearGradient> {
-    let segs = split_top_level_commas(raw_args);
-    let mut iter = segs.iter().peekable();
-    let mut angle_deg = 180.0; // default: to bottom
-
-    if let Some(first) = iter.peek() {
-        if let Some(a) = parse_angle_or_side(first) {
-            angle_deg = a;
-            iter.next();
-        }
-    }
-    let mut stops = Vec::new();
-    for seg in iter {
-        stops.extend(parse_color_stop(seg)); // E49-M2: one seg may yield two stops
-    }
-    if stops.len() < 2 {
-        return None;
-    }
-    Some(LinearGradient {
-        angle_deg,
-        stops,
-        repeating: false, // E48-M1
-    })
-}
-
-/// Parse `radial-gradient(...)` inner args (E16-M3 MVP). Splits on top-level
-/// commas; a leading shape/size/position prefix (e.g. `circle`, `ellipse at
-/// center`) that does NOT parse as a color stop is skipped (the prefix is
-/// otherwise ignored — ellipse-as-circle, farthest-corner). Needs ≥ 2 stops.
-fn parse_radial_gradient(raw_args: &str) -> Option<RadialGradient> {
-    let mut stops = Vec::new();
-    for seg in split_top_level_commas(raw_args) {
-        // E49-M2: one seg may yield two stops; a non-stop leading segment
-        // (shape/size/position) yields none and is dropped.
-        stops.extend(parse_color_stop(&seg));
-    }
-    if stops.len() < 2 {
-        return None;
-    }
-    Some(RadialGradient {
-        stops,
-        repeating: false, // E48-M1
-    })
-}
-
-/// Parse `conic-gradient(...)` inner args (E16-M3 MVP). An optional leading
-/// `from <angle>` segment sets `from_deg` (default 0); an `at ...` part is
-/// ignored. Remaining segments are color stops (pos `%`/auto). Needs ≥ 2 stops.
-fn parse_conic_gradient(raw_args: &str) -> Option<ConicGradient> {
-    let segs = split_top_level_commas(raw_args);
-    let mut iter = segs.iter().peekable();
-    let mut from_deg = 0.0;
-
-    if let Some(first) = iter.peek() {
-        let lower = first.to_ascii_lowercase();
-        if lower.starts_with("from") || lower.starts_with("at") {
-            // `from <angle> [at <pos>]` / `at <pos>` — consume the prefix segment.
-            // Pull the angle following `from` if present (default 0).
-            if let Some(rest) = lower.strip_prefix("from") {
-                let angle = rest.split("at").next().unwrap_or("").trim();
-                if let Some(a) = parse_conic_angle(angle) {
-                    from_deg = a;
-                }
-            }
-            iter.next();
-        }
-    }
-    let mut stops = Vec::new();
-    for seg in iter {
-        stops.extend(parse_color_stop(seg)); // E49-M2: one seg may yield two stops
-    }
-    if stops.len() < 2 {
-        return None;
-    }
-    Some(ConicGradient {
-        from_deg,
-        stops,
-        repeating: false, // E48-M1
-    })
-}
-
-/// `<angle>` in degrees for `conic-gradient(from ...)`. deg/turn/grad/rad → deg;
-/// bare `0` → 0. `None` if not an angle.
-fn parse_conic_angle(s: &str) -> Option<f32> {
-    let t = s.trim().to_ascii_lowercase();
-    let pick = |suf: &str| {
-        t.strip_suffix(suf)
-            .and_then(|n| n.trim().parse::<f32>().ok())
-    };
-    if let Some(v) = pick("grad") {
-        return Some(v * 0.9);
-    }
-    if let Some(v) = pick("turn") {
-        return Some(v * 360.0);
-    }
-    if let Some(v) = pick("rad") {
-        return Some(v.to_degrees());
-    }
-    if let Some(v) = pick("deg") {
-        return Some(v);
-    }
-    if t == "0" {
-        return Some(0.0);
-    }
-    None
 }
 
 /// Split a string on commas that are not nested inside parentheses (so an
@@ -4419,7 +4310,7 @@ fn individual_transform_mut(style: &mut ComputedStyle) -> &mut IndividualTransfo
 }
 
 /// One `Component` → [`LengthPct`] (lengths/percentages, `0` allowed).
-fn comp_length_pct(c: &Component, em: f32, rem: f32, vp: Viewport) -> Option<LengthPct> {
+pub(crate) fn comp_length_pct(c: &Component, em: f32, rem: f32, vp: Viewport) -> Option<LengthPct> {
     match c {
         Component::Dimension { value, unit } => match unit.as_str() {
             "px" => Some(LengthPct::Px(*value)),
@@ -4432,6 +4323,17 @@ fn comp_length_pct(c: &Component, em: f32, rem: f32, vp: Viewport) -> Option<Len
             "vmax" => Some(LengthPct::Px(*value / 100.0 * vp.width.max(vp.height))),
             u => crate::calc::extra_unit_px(u, em, vp).map(|f| LengthPct::Px(*value * f)), // E107-M5
         },
+        // E108-M9
+        // shortcut: not `min(50%, 10px)`, which needs the box; keep the
+        // `MathExpr` when a page places something with it.
+        Component::Function { name, raw_args } if crate::calc::is_math_fn(name) => {
+            match crate::calc::eval_math_fn(name, raw_args, em, rem, vp)? {
+                Length::Px(v) => Some(LengthPct::Px(v)),
+                Length::Percent(p) => Some(LengthPct::Percent(p)),
+                Length::Calc { px, percent } => Some(LengthPct::Calc { px, percent }),
+                _ => None,
+            }
+        }
         Component::Number(n) if *n == 0.0 => Some(LengthPct::Px(0.0)),
         _ => None,
     }
@@ -4656,55 +4558,14 @@ fn parse_drop_shadow(raw: &str, mut color: Rgba) -> Option<FilterFn> {
 
 /// `<length-percentage>`: "20px"|"%"|"em"|"rem"; a bare "0" → Px(0).
 fn parse_length_pct(s: &str, em: f32, rem: f32, vp: Viewport) -> Option<LengthPct> {
-    let t = s.trim();
-    if let Some(p) = t.strip_suffix('%') {
-        return p.trim().parse().ok().map(LengthPct::Percent);
+    match parse_component_values(s.trim()).as_slice() {
+        [c] => comp_length_pct(c, em, rem, vp),
+        _ => None,
     }
-    if let Some(p) = t.strip_suffix("px") {
-        return p.trim().parse().ok().map(LengthPct::Px);
-    }
-    if let Some(p) = t.strip_suffix("rem") {
-        return p.trim().parse().ok().map(|v: f32| LengthPct::Px(v * rem));
-    }
-    if let Some(p) = t.strip_suffix("vmin") {
-        return p
-            .trim()
-            .parse()
-            .ok()
-            .map(|v: f32| LengthPct::Px(v / 100.0 * vp.width.min(vp.height)));
-    }
-    if let Some(p) = t.strip_suffix("vmax") {
-        return p
-            .trim()
-            .parse()
-            .ok()
-            .map(|v: f32| LengthPct::Px(v / 100.0 * vp.width.max(vp.height)));
-    }
-    if let Some(p) = t.strip_suffix("vw") {
-        return p
-            .trim()
-            .parse()
-            .ok()
-            .map(|v: f32| LengthPct::Px(v / 100.0 * vp.width));
-    }
-    if let Some(p) = t.strip_suffix("vh") {
-        return p
-            .trim()
-            .parse()
-            .ok()
-            .map(|v: f32| LengthPct::Px(v / 100.0 * vp.height));
-    }
-    if let Some(p) = t.strip_suffix("em") {
-        return p.trim().parse().ok().map(|v: f32| LengthPct::Px(v * em));
-    }
-    if t == "0" {
-        return Some(LengthPct::Px(0.0));
-    }
-    crate::calc::extra_dim_px(t, em, vp).map(LengthPct::Px) // E107-M5
 }
 
 /// `<angle>` → RADIANS. deg/rad/turn/grad. (`grad`/`turn` tested before `rad`.)
-fn parse_angle_rad(s: &str) -> Option<f32> {
+pub(crate) fn parse_angle_rad(s: &str) -> Option<f32> {
     let t = s.trim().to_ascii_lowercase();
     let pick = |suf: &str| {
         t.strip_suffix(suf)
@@ -4747,7 +4608,7 @@ fn parse_transform_origin(
 /// land on their axis (so `bottom right` == `right bottom`); axis-free values
 /// fill the remaining slots in source order (first → x, second → y). Defaults:
 /// a single value pairs with `center`; two free values map positionally.
-fn parse_position(
+pub(crate) fn parse_position(
     comps: &[Component],
     em: f32,
     rem: f32,
@@ -4755,21 +4616,7 @@ fn parse_position(
 ) -> Option<(LengthPct, LengthPct)> {
     // Each slot: (value, axis) where axis is Some(false)=x, Some(true)=y, None=free.
     let mut slots: Vec<(LengthPct, Option<bool>)> = Vec::new();
-    let length = |c: &Component| match c {
-        Component::Dimension { value, unit } => match unit.as_str() {
-            "px" => Some(LengthPct::Px(*value)),
-            "%" => Some(LengthPct::Percent(*value)),
-            "em" => Some(LengthPct::Px(*value * em)),
-            "rem" => Some(LengthPct::Px(*value * rem)),
-            "vw" => Some(LengthPct::Px(*value / 100.0 * vp.width)),
-            "vh" => Some(LengthPct::Px(*value / 100.0 * vp.height)),
-            "vmin" => Some(LengthPct::Px(*value / 100.0 * vp.width.min(vp.height))),
-            "vmax" => Some(LengthPct::Px(*value / 100.0 * vp.width.max(vp.height))),
-            u => crate::calc::extra_unit_px(u, em, vp).map(|f| LengthPct::Px(*value * f)), // E107-M5
-        },
-        Component::Number(n) if *n == 0.0 => Some(LengthPct::Px(0.0)),
-        _ => None,
-    };
+    let length = |c: &Component| comp_length_pct(c, em, rem, vp);
     let is_edge = |c: &Component| {
         matches!(c, Component::Keyword(k) if ["left", "right", "top", "bottom", "center"]
             .iter()
@@ -4804,13 +4651,11 @@ fn parse_position(
                 if off.is_some() {
                     it.next();
                 }
-                let v = match (far, off) {
-                    (false, Some(o)) => o,
-                    (true, Some(LengthPct::Percent(p))) => LengthPct::Percent(100.0 - p),
-                    // shortcut: a length offset from the right / bottom edge is
-                    // dropped (no calc in `LengthPct`); add one if a page needs it.
-                    (true, _) => LengthPct::Percent(100.0),
-                    (false, None) => LengthPct::Percent(0.0),
+                let v = match (far, off.map(LengthPct::parts)) {
+                    (false, _) => off.unwrap_or(LengthPct::Percent(0.0)),
+                    (true, None) => LengthPct::Percent(100.0),
+                    (true, Some((0.0, p))) => LengthPct::Percent(100.0 - p),
+                    (true, Some((px, p))) => LengthPct::Calc { px: -px, percent: 100.0 - p },
                 };
                 slots.push((v, Some(axis)));
             }
@@ -4850,91 +4695,6 @@ fn parse_position(
         }
     }
     Some((x.unwrap_or(center), y.unwrap_or(center)))
-}
-
-/// `"<n>deg"` → `n`; `"to <side(s)>"` → the fixed CSS angle. `None` if the
-/// segment is actually a color stop (so the caller treats it as the first stop).
-/// `rad`/`turn`/`grad` fold to 0 (M5 deviation). (E2-M5 §1.2)
-fn parse_angle_or_side(seg: &str) -> Option<f32> {
-    let lower = seg.trim().to_ascii_lowercase();
-    if let Some(rest) = lower.strip_suffix("deg") {
-        return rest.trim().parse::<f32>().ok();
-    }
-    if lower.ends_with("rad") || lower.ends_with("turn") || lower.ends_with("grad") {
-        // unsupported angle unit → fold to 0deg (to top), per §6.
-        let head = lower
-            .trim_end_matches("grad")
-            .trim_end_matches("turn")
-            .trim_end_matches("rad");
-        if head.trim().parse::<f32>().is_ok() {
-            return Some(0.0);
-        }
-    }
-    let mut words = lower.split_ascii_whitespace();
-    if words.next() != Some("to") {
-        return None;
-    }
-    let sides: Vec<&str> = words.collect();
-    let has = |w: &str| sides.contains(&w);
-    let (top, bottom, left, right) = (has("top"), has("bottom"), has("left"), has("right"));
-    match (top, right, bottom, left) {
-        (true, false, false, false) => Some(0.0),
-        (false, true, false, false) => Some(90.0),
-        (false, false, true, false) => Some(180.0),
-        (false, false, false, true) => Some(270.0),
-        (true, true, false, false) => Some(45.0),
-        (false, true, true, false) => Some(135.0),
-        (false, false, true, true) => Some(225.0),
-        (true, false, false, true) => Some(315.0),
-        _ => None,
-    }
-}
-
-/// E49-M2: a single color-stop position token. `%` → `Frac(p/100)`; a
-/// `<length>` (`px`/`em`/`rem`, em/rem against a default 16px root) → `Px(px)`.
-/// `None` if the token is neither.
-fn parse_stop_pos(tok: &str) -> Option<GradientStopPos> {
-    let t = tok.trim();
-    if let Some(p) = t.strip_suffix('%') {
-        return p.trim().parse::<f32>().ok().map(|n| GradientStopPos::Frac(n / 100.0));
-    }
-    if let Some(p) = t.strip_suffix("px") {
-        return p.trim().parse::<f32>().ok().map(GradientStopPos::Px);
-    }
-    // em/rem resolve against a default 16px root font (no font context here, §6).
-    if let Some(p) = t.strip_suffix("rem") {
-        return p.trim().parse::<f32>().ok().map(|v| GradientStopPos::Px(v * 16.0));
-    }
-    if let Some(p) = t.strip_suffix("em") {
-        return p.trim().parse::<f32>().ok().map(|v| GradientStopPos::Px(v * 16.0));
-    }
-    // A unitless `0` is a valid zero length/percentage → fraction 0.
-    if t.parse::<f32>().is_ok_and(|v| v == 0.0) {
-        return Some(GradientStopPos::Frac(0.0));
-    }
-    // E107-M5: absolute / font-relative units (viewport units stay unknown here).
-    crate::calc::extra_dim_px(t, 16.0, Viewport::default()).map(GradientStopPos::Px)
-}
-
-/// E49-M2: `<color> <position>{0,2}` → 1 or 2 stops. A position is a `<percentage>`
-/// (`Frac`) or a `<length>` (`px`/`em`/`rem` → `Px`). The double-position form
-/// `color p1 p2` emits two stops at `p1` and `p2` with the same color. Returns an
-/// empty vec if the segment is not a valid stop (e.g. a gradient prefix).
-fn parse_color_stop(seg: &str) -> Vec<GradientStop> {
-    // E108-M4: the spaces in `rgb(1, 2, 3)` don't separate.
-    let mut parts = starfish_css::split_ws_top(seg).into_iter();
-    let Some(color) = parts.next().and_then(starfish_css::parse_color) else {
-        return Vec::new();
-    };
-    let p1 = parts.next().and_then(parse_stop_pos);
-    let p2 = parts.next().and_then(parse_stop_pos);
-    match (p1, p2) {
-        (Some(a), Some(b)) => vec![
-            GradientStop { color, pos: Some(a) },
-            GradientStop { color, pos: Some(b) },
-        ],
-        (a, _) => vec![GradientStop { color, pos: a }],
-    }
 }
 
 /// 1–4 values → `[TL, TR, BR, BL]` via CSS corner expansion, as (px, percent)
@@ -5753,18 +5513,7 @@ fn text_align_of(comps: &[Component]) -> Option<TextAlign> {
 /// `inter-character`/`distribute` are not valid here (handled by text-justify).
 fn text_indent_of(comps: &[Component], em: f32, rem: f32, vp: Viewport) -> Option<LengthPct> {
     match comps {
-        [Component::Number(n)] if *n == 0.0 => Some(LengthPct::Px(0.0)),
-        [Component::Dimension { value, unit }] => match unit.as_str() {
-            "px" => Some(LengthPct::Px(*value)),
-            "%" => Some(LengthPct::Percent(*value)),
-            "em" => Some(LengthPct::Px(*value * em)),
-            "rem" => Some(LengthPct::Px(*value * rem)),
-            "vw" => Some(LengthPct::Px(*value / 100.0 * vp.width)),
-            "vh" => Some(LengthPct::Px(*value / 100.0 * vp.height)),
-            "vmin" => Some(LengthPct::Px(*value / 100.0 * vp.width.min(vp.height))),
-            "vmax" => Some(LengthPct::Px(*value / 100.0 * vp.width.max(vp.height))),
-            u => crate::calc::extra_unit_px(u, em, vp).map(|f| LengthPct::Px(*value * f)), // E107-M5
-        },
+        [c] => comp_length_pct(c, em, rem, vp),
         _ => None,
     }
 }
@@ -7842,12 +7591,12 @@ fn parse_border_image_outset(
 
 /// E68-M3: parse a `border-image-source` value — a `url(...)` or a CSS
 /// `<gradient>` (reusing `bg_image_from_function`, restricted to gradients).
-fn parse_border_image_source(comps: &[Component]) -> Option<BorderImageSource> {
+fn parse_border_image_source(comps: &[Component], u: grid::Units) -> Option<BorderImageSource> {
     comps.iter().find_map(|c| match c {
         Component::Function { name, raw_args } if name.eq_ignore_ascii_case("url") => {
             Some(BorderImageSource::Url(strip_quotes(raw_args)))
         }
-        Component::Function { name, raw_args } => match bg_image_from_function(name, raw_args) {
+        Component::Function { name, raw_args } => match bg_image_from_function(name, raw_args, u) {
             Some(g @ (BgImage::Gradient(_) | BgImage::Radial(_) | BgImage::Conic(_))) => {
                 Some(BorderImageSource::Gradient(g))
             }
@@ -7872,6 +7621,7 @@ fn parse_border_image_shorthand(
     rem: f32,
     vp: Viewport,
 ) -> Option<BorderImage> {
+    let u = grid::Units { em: em_basis, rem, vp };
     // The `<repeat>` keywords (`stretch|repeat|round|space`) can appear anywhere
     // but follow the slice/width/outset; pull them out first so they don't leak
     // into the slice/width/outset `/`-groups.
@@ -7914,7 +7664,7 @@ fn parse_border_image_shorthand(
         match c {
             Component::Function { .. } => {
                 if source.is_none() {
-                    source = parse_border_image_source(std::slice::from_ref(c));
+                    source = parse_border_image_source(std::slice::from_ref(c), u);
                 }
             }
             Component::Keyword(k) if k.eq_ignore_ascii_case("none") => {
@@ -8039,7 +7789,8 @@ mod e48m2_tests {
     use super::*;
 
     fn bg_image(value: &str) -> BgImage {
-        let layers = parse_bg_image_list(&parse_component_values(value));
+        let u = grid::Units { em: 16.0, rem: 16.0, vp: Viewport::default() };
+        let layers = parse_bg_image_list(&parse_component_values(value), u);
         assert_eq!(layers.len(), 1, "expected exactly one layer for {value:?}");
         layers.into_iter().next().unwrap().image
     }
@@ -8575,7 +8326,7 @@ mod e92_tests {
         assert_eq!(l.position, (Px(0.0), Px(-20.0)));
         assert_eq!(
             l.size,
-            BgSize::Explicit(BgSizeAxis::Px(10.0), BgSizeAxis::Px(5.0))
+            BgSize::Explicit(BgSizeAxis::Length(LengthPct::Px(10.0)), BgSizeAxis::Length(LengthPct::Px(5.0)))
         );
         assert_eq!(l.attachment, BgAttachment::Fixed);
         assert_eq!(
@@ -8717,7 +8468,7 @@ mod e107_tests {
     }
 
     /// E107-M5: absolute units at 96px/in, ex/ch ≈ 0.5em, logical / dynamic
-    /// viewport units, also inside calc() and at the other length sites.
+    /// viewport u, also inside calc() and at the other length sites.
     #[test]
     fn length_units() {
         let near = |a: f32, b: f32| (a - b).abs() < 1e-3;

@@ -3,7 +3,7 @@
 //! is sharp, and there even when it starts outside the page.
 
 use starfish_layout::Rect;
-use starfish_style::{GradientStop, GradientStopPos};
+use starfish_style::{GradientStop, GradientStopPos, LengthPct, RadialSize};
 
 use crate::display::PaintCmd;
 use crate::svg_filter::{Light, PrimitiveKind};
@@ -128,15 +128,21 @@ fn place(cmd: &mut PaintCmd, (s, dx, dy): Place) {
         (m[4], m[5]) = (m[4] + dx, m[5] + dy);
     };
     let stops = |stops: &mut [GradientStop]| {
-        for stop in stops {
-            if let Some(GradientStopPos::Px(v)) = &mut stop.pos {
+        for p in stops.iter_mut().flat_map(|s| [&mut s.pos, &mut s.hint]).flatten() {
+            if let GradientStopPos::Px(v) | GradientStopPos::Calc { px: v, .. } = p {
+                *v *= s;
+            }
+        }
+    };
+    let pair = |(x, y): &mut (LengthPct, LengthPct)| {
+        for l in [x, y] {
+            if let LengthPct::Px(v) | LengthPct::Calc { px: v, .. } = l {
                 *v *= s;
             }
         }
     };
     match cmd {
         PaintCmd::FillRect { rect: r, radius, .. }
-        | PaintCmd::ConicRect { rect: r, radius, .. }
         | PaintCmd::PushClip { rect: r, radius } => {
             rect(r);
             *radius = radius.map(|v| v * s);
@@ -146,10 +152,21 @@ fn place(cmd: &mut PaintCmd, (s, dx, dy): Place) {
             *radius = radius.map(|v| v * s);
             stops(&mut gradient.stops);
         }
+        PaintCmd::ConicRect { rect: r, radius, gradient, .. } => {
+            rect(r);
+            *radius = radius.map(|v| v * s);
+            pair(&mut gradient.position);
+        }
         PaintCmd::RadialRect { rect: r, radius, gradient, .. } => {
             rect(r);
             *radius = radius.map(|v| v * s);
             stops(&mut gradient.stops);
+            pair(&mut gradient.position);
+            if let RadialSize::Radii(x, y) = &mut gradient.size {
+                let mut radii = (*x, *y);
+                pair(&mut radii);
+                (*x, *y) = radii;
+            }
         }
         PaintCmd::BoxShadow { rect: r, radius, blur, spread, offset, .. } => {
             rect(r);
@@ -203,11 +220,14 @@ fn place(cmd: &mut PaintCmd, (s, dx, dy): Place) {
             *inner_radius = inner_radius.map(|v| v * s);
         }
         PaintCmd::PushLayer { mask, .. } => {
-            if let Some(m) = mask {
-                rect(&mut m.rect);
-                rect(&mut m.padding_box);
-                rect(&mut m.content_box);
-            }
+            let layers = mask.iter_mut().flat_map(|m| &mut m.layers);
+            layers.for_each(|(_, cmds)| shift_all(cmds, (dx, dy)));
+        }
+        PaintCmd::Tiles { rect: r, radius, tile, image, .. } => {
+            rect(r);
+            rect(tile);
+            *radius = radius.map(|v| v * s);
+            place(image, (s, 0.0, 0.0));
         }
         PaintCmd::PushTextClip { glyphs } => glyphs.iter_mut().for_each(|g| point(&mut g.origin)),
         PaintCmd::PushTransform { matrix: m } | PaintCmd::SvgShape { transform: m, .. } => matrix(m),

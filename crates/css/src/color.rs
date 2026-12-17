@@ -937,7 +937,7 @@ fn rgba_to_hsl(c: Rgba) -> [f32; 3] {
 }
 
 /// A `color-mix` interpolation space (E26-M2).
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 enum MixSpace {
     Srgb,
     Oklab,
@@ -948,12 +948,35 @@ enum MixSpace {
 }
 
 /// A hue-interpolation method for polar spaces (E26-M2).
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 enum HueMethod {
     Shorter,
     Longer,
     Increasing,
     Decreasing,
+}
+
+/// E108-M9: how a gradient mixes the colours of its stops: `in <space>
+/// [<hue> hue]`, by default sRGB.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ColorMix(MixSpace, HueMethod);
+
+impl ColorMix {
+    pub const SRGB: ColorMix = ColorMix(MixSpace::Srgb, HueMethod::Shorter);
+
+    /// From `in oklch longer hue`.
+    pub fn parse(s: &str) -> Option<ColorMix> {
+        parse_mix_prelude(s.trim()).map(|(space, hue)| ColorMix(space, hue))
+    }
+
+    /// The colour `t` (0 to 1) of the way from `a` to `b`.
+    pub fn at(self, a: Rgba, b: Rgba, t: f32) -> Rgba {
+        let (p, q) = (Some(100.0 * (1.0 - t)), Some(100.0 * t));
+        match self.0 {
+            MixSpace::Srgb => mix_srgb(a, p, b, q),
+            space => mix_in_space(space, self.1, a, p, b, q),
+        }
+    }
 }
 
 /// Parse `color-mix(in <space> [<hue> hue], A [p%], B [q%])` to the mixed

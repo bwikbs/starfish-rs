@@ -24,19 +24,30 @@ pub(crate) fn lerp_rgba(a: Rgba, b: Rgba, t: f32) -> Rgba {
     }
 }
 
-/// Interpolate two [`Length`]s. `Px`↔`Px` and `Percent`↔`Percent` lerp; any
-/// mixed / `Auto` / `Calc` pair falls back to discrete (`b` if `t>=0.5`, else `a`).
+/// The px and the percentage `l` adds up, if that is what it is.
+fn parts(l: &Length) -> Option<(f32, f32)> {
+    match *l {
+        Length::Px(v) => Some((v, 0.0)),
+        Length::Percent(p) => Some((0.0, p)),
+        Length::Calc { px, percent } => Some((px, percent)),
+        _ => None,
+    }
+}
+
+/// Interpolate two [`Length`]s; a pair with `auto`, a content size or a
+/// `min()` falls back to discrete (`b` if `t>=0.5`, else `a`).
 pub(crate) fn lerp_length(a: &Length, b: &Length, t: f32) -> Length {
     match (a, b) {
         (Length::Px(x), Length::Px(y)) => Length::Px(lerp_f32(*x, *y, t)),
         (Length::Percent(x), Length::Percent(y)) => Length::Percent(lerp_f32(*x, *y, t)),
-        _ => {
-            if t >= 0.5 {
-                b.clone()
-            } else {
-                a.clone()
+        _ => match (parts(a), parts(b)) {
+            // E108-M9: as `0` to `100%`
+            (Some((ax, ap)), Some((bx, bp))) => {
+                Length::Calc { px: lerp_f32(ax, bx, t), percent: lerp_f32(ap, bp, t) }
             }
-        }
+            _ if t >= 0.5 => b.clone(),
+            _ => a.clone(),
+        },
     }
 }
 
@@ -46,12 +57,10 @@ pub(crate) fn lerp_lengthpct(a: LengthPct, b: LengthPct, t: f32) -> LengthPct {
     match (a, b) {
         (LengthPct::Px(x), LengthPct::Px(y)) => LengthPct::Px(lerp_f32(x, y, t)),
         (LengthPct::Percent(x), LengthPct::Percent(y)) => LengthPct::Percent(lerp_f32(x, y, t)),
+        // E108-M9
         _ => {
-            if t >= 0.5 {
-                b
-            } else {
-                a
-            }
+            let ((ax, ap), (bx, bp)) = (a.parts(), b.parts());
+            LengthPct::Calc { px: lerp_f32(ax, bx, t), percent: lerp_f32(ap, bp, t) }
         }
     }
 }
@@ -144,10 +153,7 @@ fn mat_mul(x: [f32; 6], y: [f32; 6]) -> [f32; 6] {
 /// (interpolation is origin-independent) and `Percent` translates fold to `0.0`
 /// — style has no box dimensions (documented MVP limitation).
 fn fn_affine(f: &TransformFn) -> [f32; 6] {
-    let lp = |v: LengthPct| match v {
-        LengthPct::Px(p) => p,
-        LengthPct::Percent(_) => 0.0,
-    };
+    let lp = |v: LengthPct| v.parts().0;
     match *f {
         TransformFn::Translate(x, y) => [1.0, 0.0, 0.0, 1.0, lp(x), lp(y)],
         TransformFn::Scale(sx, sy) => [sx, 0.0, 0.0, sy, 0.0, 0.0],

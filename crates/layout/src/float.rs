@@ -49,24 +49,13 @@ fn overlaps(r: &Rect, y: f32, height: f32) -> bool {
     }
 }
 
-/// Resolve a `<length-percentage>` against `basis` (matches the paint crate's
-/// `resolve_lp`).
-fn resolve_lp(v: LengthPct, basis: f32) -> f32 {
-    match v {
-        LengthPct::Px(p) => p,
-        LengthPct::Percent(p) => p / 100.0 * basis,
-    }
-}
-
 /// Resolve a circle radius in a `w`×`h` reference box with center `(cx, cy)`
 /// (matches the paint crate's `resolve_circle_radius`; percentage radius uses
 /// the CSS Shapes formula `p · sqrt(w²+h²)/√2`).
 fn resolve_circle_radius(r: ClipRadius, w: f32, h: f32, cx: f32, cy: f32) -> f32 {
     match r {
-        ClipRadius::Length(LengthPct::Px(v)) => v,
-        ClipRadius::Length(LengthPct::Percent(p)) => {
-            p / 100.0 * (w * w + h * h).sqrt() / std::f32::consts::SQRT_2
-        }
+        // A percentage is relative to sqrt(w²+h²)/√2 (CSS Shapes).
+        ClipRadius::Length(l) => l.resolve((w * w + h * h).sqrt() / std::f32::consts::SQRT_2),
         ClipRadius::ClosestSide => cx.min(w - cx).min(cy).min(h - cy).max(0.0),
         ClipRadius::FarthestSide => cx.max(w - cx).max(cy).max(h - cy),
     }
@@ -77,8 +66,8 @@ fn resolve_circle_radius(r: ClipRadius, w: f32, h: f32, cx: f32, cy: f32) -> f32
 /// absolute coords when the band overlaps the circle's vertical span, else
 /// `None` (the circle excludes nothing for that band).
 fn circle_extent_at(rect: &Rect, r: ClipRadius, cx: LengthPct, cy: LengthPct, y: f32, height: f32) -> Option<(f32, f32)> {
-    let clx = resolve_lp(cx, rect.width);
-    let cly = resolve_lp(cy, rect.height);
+    let clx = cx.resolve(rect.width);
+    let cly = cy.resolve(rect.height);
     let rad = resolve_circle_radius(r, rect.width, rect.height, clx, cly);
     let cx_abs = rect.x + clx;
     let cy_abs = rect.y + cly;
@@ -101,7 +90,7 @@ fn circle_extent_at(rect: &Rect, r: ClipRadius, cx: LengthPct, cy: LengthPct, y:
 /// only, unlike the diagonal circle formula).
 fn resolve_ellipse_radius(r: ClipRadius, dim: f32, c: f32) -> f32 {
     match r {
-        ClipRadius::Length(lp) => resolve_lp(lp, dim),
+        ClipRadius::Length(lp) => lp.resolve(dim),
         ClipRadius::ClosestSide => c.min(dim - c).max(0.0),
         ClipRadius::FarthestSide => c.max(dim - c),
     }
@@ -112,8 +101,8 @@ fn resolve_ellipse_radius(r: ClipRadius, dim: f32, c: f32) -> f32 {
 /// Returns `Some((left_edge, right_edge))` in absolute coords when the band
 /// overlaps the ellipse's vertical span, else `None`.
 fn ellipse_extent_at(rect: &Rect, rx: ClipRadius, ry: ClipRadius, cx: LengthPct, cy: LengthPct, y: f32, height: f32) -> Option<(f32, f32)> {
-    let clx = resolve_lp(cx, rect.width);
-    let cly = resolve_lp(cy, rect.height);
+    let clx = cx.resolve(rect.width);
+    let cly = cy.resolve(rect.height);
     let radx = resolve_ellipse_radius(rx, rect.width, clx);
     let rady = resolve_ellipse_radius(ry, rect.height, cly);
     let cx_abs = rect.x + clx;
@@ -140,10 +129,10 @@ fn ellipse_extent_at(rect: &Rect, rx: ClipRadius, ry: ClipRadius, cx: LengthPct,
 /// (documented MVP). Returns `None` when the band does not overlap the inset
 /// rect's vertical span (so the margin above/below the inset excludes nothing).
 fn inset_extent_at(rect: &Rect, top: LengthPct, right: LengthPct, bottom: LengthPct, left: LengthPct, y: f32, height: f32) -> Option<(f32, f32)> {
-    let inset_left_x = rect.x + resolve_lp(left, rect.width);
-    let inset_right_x = rect.x + rect.width - resolve_lp(right, rect.width);
-    let inset_top_y = rect.y + resolve_lp(top, rect.height);
-    let inset_bottom_y = rect.y + rect.height - resolve_lp(bottom, rect.height);
+    let inset_left_x = rect.x + left.resolve(rect.width);
+    let inset_right_x = rect.x + rect.width - right.resolve(rect.width);
+    let inset_top_y = rect.y + top.resolve(rect.height);
+    let inset_bottom_y = rect.y + rect.height - bottom.resolve(rect.height);
     let band_bottom = if height <= 0.0 { y } else { y + height };
     if band_bottom < inset_top_y || y > inset_bottom_y {
         return None;
@@ -153,8 +142,7 @@ fn inset_extent_at(rect: &Rect, top: LengthPct, right: LengthPct, bottom: Length
 
 /// The polygon's conservative horizontal extent at band `[y, y+height)`,
 /// resolved in the float's margin box `rect`. Each vertex `(lx, ly)` resolves
-/// to absolute `(rect.x + resolve_lp(lx, width), rect.y + resolve_lp(ly,
-/// height))`. The extent is the polygon's min/max x over every edge crossing
+/// to absolute `(rect.x + lx.resolve(width), rect.y + ly.resolve(/// height))`. The extent is the polygon's min/max x over every edge crossing
 /// (or vertex inside) the horizontal strip — the conservative bound so inline
 /// text never overlaps the polygon. Returns `None` when no edge/vertex touches
 /// the strip (the polygon covers nothing for that band).
@@ -164,7 +152,7 @@ fn polygon_extent_at(verts: &[(LengthPct, LengthPct)], rect: &Rect, y: f32, heig
     }
     let pts: Vec<(f32, f32)> = verts
         .iter()
-        .map(|(lx, ly)| (rect.x + resolve_lp(*lx, rect.width), rect.y + resolve_lp(*ly, rect.height)))
+        .map(|(lx, ly)| (rect.x + lx.resolve(rect.width), rect.y + ly.resolve(rect.height)))
         .collect();
     let band_bottom = if height <= 0.0 { y } else { y + height };
     let mut min_x = f32::INFINITY;

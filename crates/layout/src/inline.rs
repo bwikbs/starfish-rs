@@ -1737,10 +1737,7 @@ pub(crate) fn layout_inline(
     // the containing block's content inline-extent (`avail`). When non-zero, push
     // the first line's start in (and shrink its available width) by the indent;
     // every subsequent line is re-banded by `commit_line` without the indent.
-    let text_indent = match container_style.text_indent {
-        starfish_style::LengthPct::Px(v) => v,
-        starfish_style::LengthPct::Percent(p) => p / 100.0 * avail,
-    };
+    let text_indent = container_style.text_indent.resolve(avail);
 
     // Soft-wrap is allowed only when the container's white-space wraps (§2.3)
     // and `text-wrap-mode` is not `nowrap` (E67-M3: text_wrap == Nowrap).

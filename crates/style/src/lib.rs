@@ -9,6 +9,7 @@ mod cascade;
 mod computed;
 mod container;
 mod counters;
+mod gradient; // E108-M9
 mod grid;
 mod hints;
 mod interpolate;
@@ -48,7 +49,7 @@ pub use computed::{
     JustifyContent, Length, LengthPct,
     LineHeight, LinearGradient, ListStylePosition, ListStyleType, MaskGeometryBox, MaskImage,
     MaskMode, MaskSpec, MinMaxSize, ObjectFit, OffsetAnchor, OffsetPath, OffsetPathValue, OffsetRotate, Outline, Overflow, OverflowWrap, PointerEvents, Position,
-    RadialGradient, RectClip,
+    RadialGradient, RadialSize, RectClip,
     ScrollbarGutter, ScrollbarWidth, TabSize, TableLayout, TextAlign,
     TextDecorationLine, TextDecorationStyle, TextJustify, TextOrientation, TextOverflow, TextShadow,
     TextTransform, TextWrap,
@@ -5170,7 +5171,7 @@ mod tests {
         assert_eq!(l[0].size, BgSize::Cover);
         assert_eq!(
             l[1].size,
-            BgSize::Explicit(BgSizeAxis::Percent(50.0), BgSizeAxis::Auto)
+            BgSize::Explicit(BgSizeAxis::Length(LengthPct::Percent(50.0)), BgSizeAxis::Auto)
         );
         assert_eq!(l[0].repeat, BgRepeat::NoRepeat);
         assert_eq!(l[1].repeat, BgRepeat::RepeatX);
@@ -9373,8 +9374,8 @@ mod tests {
         assert_eq!(
             mask[0].size,
             computed::BgSize::Explicit(
-                computed::BgSizeAxis::Px(50.0),
-                computed::BgSizeAxis::Px(60.0)
+                computed::BgSizeAxis::Length(LengthPct::Px(50.0)),
+                computed::BgSizeAxis::Length(LengthPct::Px(60.0))
             )
         );
     }

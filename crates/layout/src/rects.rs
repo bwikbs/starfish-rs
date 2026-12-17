@@ -3,7 +3,7 @@
 //! transformed. And the matrices of `transform`.
 
 use starfish_dom::{Document, NodeId};
-use starfish_style::{ComputedStyle, Display, Float, LengthPct, StyledTree, TransformFn};
+use starfish_style::{ComputedStyle, Display, Float, StyledTree, TransformFn};
 
 use crate::boxtree::{is_out_of_flow, style_of, BoxKind, BoxStyleRef, LayoutBox};
 use crate::dimensions::{Dimensions, Rect};
@@ -28,17 +28,10 @@ fn concat(m: Matrix, n: Matrix) -> Matrix {
     ]
 }
 
-fn resolve(v: LengthPct, basis: f32) -> f32 {
-    match v {
-        LengthPct::Px(p) => p,
-        LengthPct::Percent(p) => p / 100.0 * basis,
-    }
-}
-
 /// One `TransformFn` (E5-M3 §2.2).
 fn fn_matrix(f: &TransformFn, bb: &Rect) -> Matrix {
     match *f {
-        TransformFn::Translate(x, y) => [1.0, 0.0, 0.0, 1.0, resolve(x, bb.width), resolve(y, bb.height)],
+        TransformFn::Translate(x, y) => [1.0, 0.0, 0.0, 1.0, x.resolve(bb.width), y.resolve(bb.height)],
         TransformFn::Scale(sx, sy) => [sx, 0.0, 0.0, sy, 0.0, 0.0],
         TransformFn::Rotate(t) => [t.cos(), t.sin(), -t.sin(), t.cos(), 0.0, 0.0],
         TransformFn::Skew(ax, ay) => [1.0, ay.tan(), ax.tan(), 1.0, 0.0, 0.0],
@@ -49,8 +42,8 @@ fn fn_matrix(f: &TransformFn, bb: &Rect) -> Matrix {
 /// Compose the function list left-to-right about the resolved origin (E5-M3 §2.3):
 /// `M = Translate(o) · f1·f2·…·fn · Translate(-o)`. `bb`: the border box.
 pub fn transform_matrix(style: &ComputedStyle, bb: &Rect) -> Matrix {
-    let ox = bb.x + resolve(style.transform_origin.0, bb.width);
-    let oy = bb.y + resolve(style.transform_origin.1, bb.height);
+    let ox = bb.x + style.transform_origin.0.resolve(bb.width);
+    let oy = bb.y + style.transform_origin.1.resolve(bb.height);
     // E45-M1: the effective list is the individual props (translate, rotate,
     // scale — in that spec order) followed by the `transform` functions.
     let own = style.individual_transform.as_ref();

@@ -1210,8 +1210,7 @@ pub enum BgSize {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum BgSizeAxis {
     Auto,
-    Px(f32),
-    Percent(f32),
+    Length(LengthPct),
 }
 
 /// `background-repeat` (E16-M2). The two-keyword form folds to these.
@@ -1255,10 +1254,7 @@ pub enum BgAttachment {
 ///
 /// E47-M1: `origin` (background-origin) is the box the image's position +
 /// percentage size resolve against; `clip` (background-clip) bounds the painted
-/// area. To stay byte-identical with pre-E47 output (which positioned/clipped to
-/// the box passed to `emit_background_at` — the border box in the common case),
-/// BOTH default to `BorderBox`. This deviates from the CSS initial
-/// `background-origin: padding-box`; the painter only honours non-default boxes.
+/// area.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BackgroundLayer {
     pub image: BgImage,
@@ -1280,8 +1276,7 @@ impl BackgroundLayer {
             size: BgSize::Auto,
             position: (LengthPct::Percent(0.0), LengthPct::Percent(0.0)),
             repeat: BgRepeat::Repeat,
-            // E47-M1: border-box for byte-identity (see above).
-            origin: BgGeometryBox::BorderBox,
+            origin: BgGeometryBox::PaddingBox,
             clip: BgGeometryBox::BorderBox,
             attachment: BgAttachment::Scroll,
         }
@@ -1311,15 +1306,8 @@ impl BackgroundLists {
     }
 }
 
-/// One `mask-image` source (E21-M3). A `url(...)` raster/SVG image, or a CSS
-/// `linear-gradient(...)`/`radial-gradient(...)`. (`none`/unknown sources clear
-/// the mask.) `conic` is not modelled (rare for masks).
-#[derive(Debug, Clone, PartialEq)]
-pub enum MaskImage {
-    Url(String),
-    Gradient(LinearGradient),
-    Radial(RadialGradient),
-}
+/// One `mask-image` source (E21-M3): the same images as a background's.
+pub type MaskImage = BgImage;
 
 /// `mask-mode` (E21-M3). `Alpha` uses the source's alpha channel as coverage;
 /// `Luminance` uses its luminance (× alpha). Initial `Alpha`.
@@ -1356,16 +1344,19 @@ pub struct MaskSpec {
     pub clip: MaskGeometryBox,
 }
 
-/// A parsed `linear-gradient(...)` — the M5 subset. `angle_deg` is in CSS
-/// degrees (0deg = to top, 90deg = to right, growing clockwise). `stops` has
-/// ≥ 2 entries; `pos` is a 0..1 fraction along the gradient line, or `None`
-/// (auto — spread evenly by the painter). (E2-M5 §1.1)
+/// A parsed `linear-gradient(...)`. `angle_deg` is in CSS degrees (0deg = to
+/// top, 90deg = to right, growing clockwise). `stops` has ≥ 2 entries. (E2-M5
+/// §1.1)
 #[derive(Debug, Clone, PartialEq)]
 pub struct LinearGradient {
     pub angle_deg: f32,
+    /// E108-M9: `to top right` as (1, -1): the angle depends on the box.
+    pub corner: Option<(f32, f32)>,
     pub stops: Vec<GradientStop>,
     /// E48-M1: `repeating-linear-gradient(...)` tiles the stop pattern.
     pub repeating: bool,
+    /// E108-M9: `in oklab`
+    pub mix: starfish_css::ColorMix,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -1373,40 +1364,55 @@ pub struct GradientStop {
     pub color: Rgba,
     /// Stop position; `None` = auto-spaced.
     pub pos: Option<GradientStopPos>,
+    /// E108-M9: where, between the stop before and this one, their colours are
+    /// mixed half and half.
+    pub hint: Option<GradientStopPos>,
 }
 
-/// E49-M2: a gradient color-stop position. `Frac` is a 0..1 fraction (a `%`
-/// stop, or an SVG offset) resolved at parse; `Px` is an absolute px length
-/// (`px`/`em`/`rem` resolved to px at parse) normalized against the gradient
-/// extent (line length / radius) at paint time.
+/// E49-M2: a gradient color-stop position. `Frac` is a fraction (a `%` stop, a
+/// part of the turn, or an SVG offset) resolved at parse; `Px` is an absolute
+/// px length normalized against the gradient extent (line length / radius) at
+/// paint time.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum GradientStopPos {
     /// 0..1 fraction along the gradient line / radius / turn.
     Frac(f32),
     /// Absolute px, divided by the gradient extent at paint time.
     Px(f32),
+    /// E108-M9: the sum of both.
+    Calc { px: f32, frac: f32 },
 }
 
-/// A parsed `radial-gradient(...)` — the M3 MVP: an `ellipse`-as-circle sized
-/// `farthest-corner` from the box center, ignoring any shape/size/position
-/// prefix (E16-M3). `stops` has ≥ 2 entries (same `pos` semantics as linear).
+/// A parsed `radial-gradient(...)`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RadialGradient {
+    pub size: RadialSize,
+    pub position: (LengthPct, LengthPct),
     pub stops: Vec<GradientStop>,
     /// E48-M1: `repeating-radial-gradient(...)` tiles the stop pattern.
     pub repeating: bool,
+    pub mix: starfish_css::ColorMix,
 }
 
-/// A parsed `conic-gradient(...)` — the M3 MVP: `from <angle>` (default 0deg =
-/// up, growing clockwise), `at ...` ignored (E16-M3). `stops` has ≥ 2 entries;
-/// `pos` is a 0..1 turn-fraction (only `%`/auto parsed).
+/// E108-M9: how far a radial gradient reaches from its centre.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum RadialSize {
+    /// To a side or a corner, the farthest or the closest one.
+    To { circle: bool, far: bool, corner: bool },
+    Radii(LengthPct, LengthPct),
+}
+
+/// A parsed `conic-gradient(...)`: `from_deg` 0 = up, growing clockwise; the
+/// positions of the stops are parts of the turn.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ConicGradient {
     pub from_deg: f32,
+    pub position: (LengthPct, LengthPct),
     pub stops: Vec<GradientStop>,
     /// E48-M1: `repeating-conic-gradient(...)` repeats the wedge fan over the
     /// last stop's turn-fraction period.
     pub repeating: bool,
+    pub mix: starfish_css::ColorMix,
 }
 
 /// One `box-shadow` layer (E2-M5 §3.1; E95-M3 adds `inset`).
@@ -1451,6 +1457,25 @@ pub enum LengthPct {
     Px(f32),
     /// `50%` → `Percent(50.0)`.
     Percent(f32),
+    /// E108-M9: `calc(50% + 10px)`, or a length from the right or bottom edge.
+    Calc { px: f32, percent: f32 },
+}
+
+impl LengthPct {
+    /// In px, where 100% is `basis`.
+    pub fn resolve(self, basis: f32) -> f32 {
+        let (px, percent) = self.parts();
+        px + percent / 100.0 * basis
+    }
+
+    /// The px and the percentage it adds up.
+    pub fn parts(self) -> (f32, f32) {
+        match self {
+            LengthPct::Px(v) => (v, 0.0),
+            LengthPct::Percent(p) => (0.0, p),
+            LengthPct::Calc { px, percent } => (px, percent),
+        }
+    }
 }
 
 /// One parsed 2D transform function (E5-M3). Angles are normalized to RADIANS

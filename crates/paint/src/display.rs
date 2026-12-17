@@ -11,11 +11,11 @@ use starfish_layout::{
     FILE_BUTTON_PAD_H,
 };
 use starfish_style::{
-    BackgroundLayer, BgAttachment, BgGeometryBox, BgImage, BgSize, BgSizeAxis, BlendMode,
+    BgGeometryBox, BgImage, BlendMode,
     BorderImageRepeat, BorderImageSource, BorderImageWidth, BorderStyle, BoxShadow,
     ClipGeometryBox, ClipRadius, ClipShape,
     ComputedStyle, ConicGradient, EmphasisMark, EmphasisShape, FilterFn, Float, FontKerning,
-    FontStyle, FontWeight, ImageRendering,
+    FontStyle, FontWeight,
     Isolation, Length,
     LengthPct,
     LinearGradient, ObjectFit, OffsetAnchor, OffsetPath, OffsetPathValue, OffsetRotate, Outline, Overflow, Position, PseudoElement, RadialGradient, Rgba,
@@ -24,11 +24,12 @@ use starfish_style::{
 };
 use tiny_skia::Transform;
 
+use crate::background::{self, Boxes, Sources}; // E108-M9
 use crate::font::FontDb;
 use crate::image_store::ImageStore;
 
 // Re-export the mask types so the rasterizer can refer to them via `crate::display`.
-pub use starfish_style::{MaskGeometryBox, MaskImage, MaskMode, MaskSpec};
+pub use starfish_style::MaskMode;
 
 /// E96-M5: corner radii TL, TR, BR, BL — horizontal `x`, vertical `y` (equal
 /// for circular corners, built with `[r; 4].into()`). A corner with either
@@ -60,18 +61,12 @@ impl Radii {
     }
 }
 
-/// A resolved mask box (E21-M3; E47-M3 multi-layer): the computed `mask` layers
-/// plus the box geometry the mask sources are rendered against (the border box +
-/// its corner radii). The layers' combined coverage (E47-M3: union/MAX) multiplies
-/// the offscreen layer's alpha on pop. `padding_box` and `content_box` (E32-M2)
-/// let the rasterizer resolve `mask-origin`/`mask-clip` per layer.
+/// A resolved `mask` (E21-M3): what each of its layers draws, and whether its
+/// alpha or its luminance counts. Their combined coverage (E47-M3: union/MAX)
+/// multiplies the offscreen layer's alpha on pop.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MaskBox {
-    pub specs: Vec<MaskSpec>,
-    pub rect: Rect, // border box
-    pub padding_box: Rect,
-    pub content_box: Rect,
-    pub radius: Radii,
+    pub layers: Vec<(MaskMode, Vec<PaintCmd>)>,
 }
 
 /// E47-M2: one text run's glyph parameters, used to build a glyph coverage mask
@@ -184,6 +179,16 @@ pub enum PaintCmd {
         radius: Radii,
         /// Blend mode against the backdrop (E21-M2). `Normal` everywhere except a
         /// `background-blend-mode` group → source-over.
+        blend: BlendMode,
+    },
+    /// E108-M9: `image`, drawn over `tile`'s size at the origin, at `tile` and
+    /// again beside it along the `repeat` axes, where that is in `rect`.
+    Tiles {
+        rect: Rect,
+        radius: Radii,
+        tile: Rect,
+        repeat: (bool, bool),
+        image: Box<PaintCmd>,
         blend: BlendMode,
     },
     /// A text-shadow glyph layer (E16-M3): the same shaped run as a `GlyphRun`,
@@ -594,7 +599,7 @@ fn own_replaced_box(b: &LayoutBox, s: &ComputedStyle) -> bool {
 /// height (vertical), so a non-square box gets elliptical corners (a square one
 /// stays circular, as before: a `%` over 50 is clamped in the painter); the
 /// `a / b` vertical radii come from `border_radius_v`.
-fn used_radius(s: &ComputedStyle, bb: Rect) -> Radii {
+pub(crate) fn used_radius(s: &ComputedStyle, bb: Rect) -> Radii {
     let (r, p) = (s.border_radius, s.border_radius_pct);
     let (vr, vp) = s
         .border_radius_v
@@ -621,11 +626,12 @@ pub fn build_display_list(
     canvas: (f32, f32),
 ) -> Vec<PaintCmd> {
     let mut out = Vec::new();
-    emit_canvas_background(root, styled, fonts, images, doc, canvas, &mut out);
+    let src = Sources { styled, fonts, images };
+    emit_canvas_background(root, doc, canvas, src, &mut out);
     let canvas = out.len();
     let mut painter = Painter { styled, fonts, images, doc, out: &mut out, ends: Vec::new() };
     crate::order::walk(root, styled, &mut painter);
-    if layer_effect(root, styled).is_some() {
+    if needs_layer(root, styled) {
         // The root's filter and opacity apply to the canvas background too.
         let layer = |c: &PaintCmd| matches!(c, PaintCmd::PushLayer { .. });
         if let Some(at) = out.iter().position(layer) {
@@ -666,32 +672,23 @@ fn gives_canvas(b: &LayoutBox, styled: &StyledTree, doc: &Document) -> bool {
 }
 
 /// E108-M4: the background of the canvas, positioned as the root box's own.
-// shortcut: a gradient is stretched over the canvas instead of repeating in
-// tiles of the root box's size (gradient layers have no tiles yet).
 fn emit_canvas_background(
     root: &LayoutBox,
-    styled: &StyledTree,
-    fonts: &FontDb,
-    images: &ImageStore,
     doc: &Document,
     (width, height): (f32, f32),
+    src: Sources<'_>,
     out: &mut Vec<PaintCmd>,
 ) {
-    let source = canvas_source(doc, styled, root.style.node());
-    let Some(style) = source.and_then(|n| styled.get(n)) else { return };
-    let canvas = Rect { x: 0.0, y: 0.0, width, height };
-    let d = root.dimensions();
-    let (pad, content) = (d.padding_box(), d.content_box());
+    let source = canvas_source(doc, src.styled, root.style.node());
+    let Some(style) = source.and_then(|n| src.styled.get(n)) else { return };
     let mut style = style.clone();
     style.background_color_clip = BgGeometryBox::BorderBox;
     for layer in &mut style.background_layers {
         layer.clip = BgGeometryBox::BorderBox;
-        if layer.origin == BgGeometryBox::BorderBox {
-            // `emit_background_at` takes its first box for the border box.
-            layer.origin = BgGeometryBox::PaddingBox;
-        }
     }
-    emit_background_at(canvas, [0.0; 4].into(), pad, content, &style, styled, fonts, images, out);
+    let canvas = (Rect { x: 0.0, y: 0.0, width, height }, [0.0; 4].into());
+    let boxes = Boxes::of(root.dimensions(), &style);
+    background::emit(&boxes, Some(canvas), &style, src, out);
 }
 
 /// `order::Visit` for the display list.
@@ -707,7 +704,7 @@ struct Painter<'a> {
 
 impl<'a> crate::order::Visit<'a> for Painter<'_> {
     fn open(&mut self, b: &'a LayoutBox) {
-        let Painter { styled, images, doc, .. } = *self;
+        let Painter { styled, fonts, images, doc, .. } = *self;
         let out = &mut *self.out;
         let mut ends = Vec::new();
         // The transform is outside of the opacity layer (E5-M3 §3.2).
@@ -719,7 +716,7 @@ impl<'a> crate::order::Visit<'a> for Painter<'_> {
             out.push(PaintCmd::ApplyBackdropFilter { rect, filter });
         }
         // E100-M2: `url(#f)` filters add nested layers.
-        if let Some(l) = layer_effect(b, styled) {
+        if let Some(l) = layer_effect(b, Sources { styled, fonts, images }) {
             ends.extend(vec![PaintCmd::PopLayer; push_layer_effect(b, &l, styled, doc, images, out)]);
         }
         // E32-M1: of the whole box, background and border too.
@@ -770,7 +767,7 @@ impl<'a> crate::order::Visit<'a> for Painter<'_> {
 /// Whether `b` has an effect on all that is in it at once, which makes it a
 /// stacking context (E54-M2).
 pub(crate) fn has_effects(b: &LayoutBox, styled: &StyledTree) -> bool {
-    layer_effect(b, styled).is_some()
+    needs_layer(b, styled)
         || layer_transform(b, styled).is_some()
         || clip_path_of(b, styled).is_some()
         || b.own_style(styled).is_some_and(|s| !s.backdrop_filter.is_empty())
@@ -785,37 +782,30 @@ pub(crate) fn owns_effects(b: &LayoutBox, parent: &LayoutBox) -> bool {
     b.style != parent.style && !borrowed
 }
 
-/// The (opacity, filter, blend, mask) for a box that needs an offscreen layer —
+/// Whether a box needs an offscreen layer —
 /// when `opacity < 1.0` OR a non-empty `filter` OR `mix-blend-mode != Normal` OR
 /// a `mask` OR `isolation: isolate` (which forces a group so descendant blending
 /// is confined to this subtree), else `None` (the fast path, byte-identical to no
 /// layer). (E2-M5 §4.2, E21-M1/M2/M3, E32-M3)
+fn needs_layer(b: &LayoutBox, styled: &StyledTree) -> bool {
+    b.own_style(styled).is_some_and(|s| {
+        s.opacity < 1.0
+            || !s.filter.is_empty()
+            || s.mix_blend_mode != BlendMode::Normal
+            || !s.mask.is_empty()
+            || s.isolation == Isolation::Isolate
+    })
+}
+
+/// The (opacity, filter, blend, mask) of that layer.
 fn layer_effect(
     b: &LayoutBox,
-    styled: &StyledTree,
+    src: Sources<'_>,
 ) -> Option<(f32, Vec<FilterFn>, BlendMode, Option<MaskBox>)> {
-    let s = b.own_style(styled)?;
-    if s.opacity < 1.0
-        || !s.filter.is_empty()
-        || s.mix_blend_mode != BlendMode::Normal
-        || !s.mask.is_empty()
-        || s.isolation == Isolation::Isolate
-    {
-        let mask = if s.mask.is_empty() {
-            None
-        } else {
-            Some(MaskBox {
-                specs: s.mask.clone(),
-                rect: b.dimensions().border_box(),
-                padding_box: b.dimensions().padding_box(),
-                content_box: b.dimensions().content_box(),
-                radius: used_radius(s, b.dimensions().border_box()), // E92-M3
-            })
-        };
-        Some((s.opacity, s.filter.clone(), s.mix_blend_mode, mask))
-    } else {
-        None
-    }
+    let s = b.own_style(src.styled).filter(|_| needs_layer(b, src.styled))?;
+    let layers = background::masks(b.dimensions(), s, src);
+    let mask = (!layers.is_empty()).then_some(MaskBox { layers });
+    Some((s.opacity, s.filter.clone(), s.mix_blend_mode, mask))
 }
 
 /// E100-M2: push the layer `layer_effect` asks for. A `url(#f)` in its
@@ -1121,15 +1111,15 @@ fn nearest_snap_offset(
     let sp = b.style(styled).map(|s| s.scroll_padding()).unwrap_or([LengthPct::Px(0.0); 4]);
     let (pad_start, pad_end, port_extent, port_origin) = if vertical {
         (
-            resolve_lp(sp[0], pad.height),
-            resolve_lp(sp[2], pad.height),
+            sp[0].resolve(pad.height),
+            sp[2].resolve(pad.height),
             pad.height,
             pad.y,
         )
     } else {
         (
-            resolve_lp(sp[3], pad.width),
-            resolve_lp(sp[1], pad.width),
+            sp[3].resolve(pad.width),
+            sp[1].resolve(pad.width),
             pad.width,
             pad.x,
         )
@@ -1354,14 +1344,6 @@ pub(crate) fn hidden(b: &LayoutBox, styled: &StyledTree) -> bool {
     b.style(styled).is_some_and(|s| s.visibility != Visibility::Visible)
 }
 
-/// Resolve a `<length-percentage>` against `basis` (the relevant box extent).
-fn resolve_lp(v: LengthPct, basis: f32) -> f32 {
-    match v {
-        LengthPct::Px(p) => p,
-        LengthPct::Percent(p) => p / 100.0 * basis,
-    }
-}
-
 /// The transform of a box with the border box `bb`, returned as a,b,c,d,e,f.
 fn compose_transform(style: &ComputedStyle, bb: &Rect) -> [f32; 6] {
     let m = starfish_layout::transform_matrix(style, bb);
@@ -1382,7 +1364,7 @@ fn compose_transform(style: &ComputedStyle, bb: &Rect) -> [f32; 6] {
             let (ax, ay) = match o.anchor {
                 OffsetAnchor::Auto => (bb.x + bb.width / 2.0, bb.y + bb.height / 2.0),
                 OffsetAnchor::Position(x, y) => {
-                    (bb.x + resolve_lp(x, bb.width), bb.y + resolve_lp(y, bb.height))
+                    (bb.x + x.resolve(bb.width), bb.y + y.resolve(bb.height))
                 }
             };
             // Rotate the box about its anchor, then move that anchor onto the path
@@ -1417,10 +1399,7 @@ fn offset_path_place(o: &OffsetPath, bb: &Rect) -> Option<(f32, f32, f32)> {
         // ray(): point = center + d·(sinθ, -cosθ); tangent = ray direction.
         OffsetPathValue::Ray { angle } => {
             // `%` on a ray is treated as 0 (MVP — see computed.rs note).
-            let d = match o.distance {
-                LengthPct::Px(p) => p,
-                LengthPct::Percent(_) => 0.0,
-            };
+            let d = o.distance.parts().0;
             let (dx, dy) = (angle.sin(), -angle.cos());
             let cx = bb.x + bb.width / 2.0;
             let cy = bb.y + bb.height / 2.0;
@@ -1457,11 +1436,7 @@ fn sample_polyline(
         seg_len.push(l);
         total += l;
     }
-    let dist = match distance {
-        LengthPct::Px(p) => p,
-        LengthPct::Percent(p) => p / 100.0 * total,
-    }
-    .clamp(0.0, total);
+    let dist = distance.resolve(total).clamp(0.0, total);
 
     let (px, py, tangent) = if total == 0.0 {
         (pts[0].0, pts[0].1, 0.0)
@@ -1498,24 +1473,21 @@ fn shape_perimeter(shape: &ClipShape, bb: &Rect) -> Vec<(f32, f32)> {
     let (w, h) = (bb.width, bb.height);
     let resolve_circle_r = |r: ClipRadius, cx: f32, cy: f32| -> f32 {
         match r {
-            ClipRadius::Length(LengthPct::Px(v)) => v,
-            ClipRadius::Length(LengthPct::Percent(p)) => {
-                p / 100.0 * (w * w + h * h).sqrt() / std::f32::consts::SQRT_2
-            }
+            ClipRadius::Length(l) => l.resolve((w * w + h * h).sqrt() / std::f32::consts::SQRT_2),
             ClipRadius::ClosestSide => cx.min(w - cx).min(cy).min(h - cy).max(0.0),
             ClipRadius::FarthestSide => cx.max(w - cx).max(cy).max(h - cy),
         }
     };
     let resolve_axis_r = |r: ClipRadius, dim: f32, c: f32| -> f32 {
         match r {
-            ClipRadius::Length(lp) => resolve_lp(lp, dim),
+            ClipRadius::Length(lp) => lp.resolve(dim),
             ClipRadius::ClosestSide => c.min(dim - c).max(0.0),
             ClipRadius::FarthestSide => c.max(dim - c),
         }
     };
     match shape {
         ClipShape::Circle { r, cx, cy } => {
-            let (clx, cly) = (resolve_lp(*cx, w), resolve_lp(*cy, h));
+            let (clx, cly) = (cx.resolve(w), cy.resolve(h));
             let rad = resolve_circle_r(*r, clx, cly);
             (0..=N)
                 .map(|i| {
@@ -1525,7 +1497,7 @@ fn shape_perimeter(shape: &ClipShape, bb: &Rect) -> Vec<(f32, f32)> {
                 .collect()
         }
         ClipShape::Ellipse { rx, ry, cx, cy } => {
-            let (clx, cly) = (resolve_lp(*cx, w), resolve_lp(*cy, h));
+            let (clx, cly) = (cx.resolve(w), cy.resolve(h));
             let rrx = resolve_axis_r(*rx, w, clx);
             let rry = resolve_axis_r(*ry, h, cly);
             (0..=N)
@@ -1541,10 +1513,10 @@ fn shape_perimeter(shape: &ClipShape, bb: &Rect) -> Vec<(f32, f32)> {
             bottom,
             left,
         } => {
-            let t = resolve_lp(*top, h);
-            let r = resolve_lp(*right, w);
-            let b = resolve_lp(*bottom, h);
-            let l = resolve_lp(*left, w);
+            let t = top.resolve(h);
+            let r = right.resolve(w);
+            let b = bottom.resolve(h);
+            let l = left.resolve(w);
             let (x0, y0) = (l, t);
             let (x1, y1) = ((w - r).max(l), (h - b).max(t));
             vec![(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]
@@ -1552,7 +1524,7 @@ fn shape_perimeter(shape: &ClipShape, bb: &Rect) -> Vec<(f32, f32)> {
         ClipShape::Polygon(pts) => {
             let mut v: Vec<(f32, f32)> = pts
                 .iter()
-                .map(|(px, py)| (resolve_lp(*px, w), resolve_lp(*py, h)))
+                .map(|(px, py)| (px.resolve(w), py.resolve(h)))
                 .collect();
             if let Some(&first) = v.first() {
                 v.push(first); // close the loop
@@ -1563,18 +1535,18 @@ fn shape_perimeter(shape: &ClipShape, bb: &Rect) -> Vec<(f32, f32)> {
         ClipShape::Path(data) => flatten_path(data),
         // E70-M3: rect()/xywh() — rectangle perimeter (path-local coords).
         ClipShape::Rect(rc) => {
-            let t = rc.top.map(|v| resolve_lp(v, h)).unwrap_or(0.0);
-            let l = rc.left.map(|v| resolve_lp(v, w)).unwrap_or(0.0);
-            let b = rc.bottom.map(|v| resolve_lp(v, h)).unwrap_or(h);
-            let r = rc.right.map(|v| resolve_lp(v, w)).unwrap_or(w);
+            let t = rc.top.map(|v| v.resolve(h)).unwrap_or(0.0);
+            let l = rc.left.map(|v| v.resolve(w)).unwrap_or(0.0);
+            let b = rc.bottom.map(|v| v.resolve(h)).unwrap_or(h);
+            let r = rc.right.map(|v| v.resolve(w)).unwrap_or(w);
             let (x1, y1) = (r.max(l), b.max(t));
             vec![(l, t), (x1, t), (x1, y1), (l, y1), (l, t)]
         }
         ClipShape::Xywh { x, y, w: rw, h: rh } => {
-            let x0 = resolve_lp(*x, w);
-            let y0 = resolve_lp(*y, h);
-            let x1 = x0 + resolve_lp(*rw, w).max(0.0);
-            let y1 = y0 + resolve_lp(*rh, h).max(0.0);
+            let x0 = x.resolve(w);
+            let y0 = y.resolve(h);
+            let x1 = x0 + rw.resolve(w).max(0.0);
+            let y1 = y0 + rh.resolve(h).max(0.0);
             vec![(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]
         }
     }
@@ -2753,56 +2725,37 @@ fn emit_box(
             .iter()
             .all(|&i| style.border_style[i] == BorderStyle::Solid);
 
-    // E47-M1: the padding/content boxes for `background-origin`/`-clip`. The
-    // box passed as `rect` stays the byte-identical default (border-box, or the
-    // padding-box in the rounded+border case); non-default boxes use these.
     let pad_box = d.padding_box();
-    let cont_box = d.content_box();
+    let src = Sources { styled, fonts, images };
+    let boxes = Boxes::of(&d, style);
     let emit_insets = |out: &mut Vec<PaintCmd>| {
         let irad = inset_radius(radius, &d.border);
         for s in style.box_shadow.iter().rev().filter(|s| s.inset) {
             emit_shadow(pad_box, irad, *s, out);
         }
     };
-    if rounded {
-        // Rounded uniform border: outer rounded fill in the border color, then
-        // the background fills the padding-box (inset) with reduced corners.
-        if has_border {
-            // Draw the border as a ring (outer rounded path minus inner
-            // padding-box path) so a transparent background never shows the
-            // border color through the interior. The background then fills the
-            // padding-box on top of the (empty) interior.
-            let pb = d.padding_box();
-            let irad = inset_radius(radius, &d.border);
-            let gap = push_legend_gap(b, out);
-            out.push(PaintCmd::FillRing {
-                outer: bb,
-                outer_radius: radius,
-                inner: pb,
-                inner_radius: irad,
-                color: ring_color,
-            });
-            if gap {
-                out.push(PaintCmd::PopClip);
-            }
-            if background {
-                emit_background_at(
-                    pb, irad, pad_box, cont_box, style, styled, fonts, images, out,
-                );
-            }
-        } else {
-            if background {
-                emit_background_at(
-                    bb, radius, pad_box, cont_box, style, styled, fonts, images, out,
-                );
-            }
+    if rounded && has_border {
+        // Under an opaque border the background would show along its edge.
+        let opaque = ring_color.a == 255;
+        if background {
+            background::emit(&boxes, opaque.then_some(boxes.padding), style, src, out);
         }
         emit_insets(out); // E95-M3: clipped to the padding box, inside the ring
+        // The border is a ring: the outer rounded path minus the padding box's.
+        let gap = push_legend_gap(b, out);
+        out.push(PaintCmd::FillRing {
+            outer: bb,
+            outer_radius: radius,
+            inner: pad_box,
+            inner_radius: boxes.padding.1,
+            color: ring_color,
+        });
+        if gap {
+            out.push(PaintCmd::PopClip);
+        }
     } else {
         if background {
-            emit_background_at(
-                bb, radius, pad_box, cont_box, style, styled, fonts, images, out,
-            );
+            background::emit(&boxes, None, style, src, out);
         }
         emit_insets(out); // E95-M3: above the background, below the border
         let gap = push_legend_gap(b, out);
@@ -3338,402 +3291,6 @@ fn emit_outline(border_box: Rect, o: Outline, out: &mut Vec<PaintCmd>) {
     }
 }
 
-/// Emit the background for `rect` with `radius` (E16-M2): the solid color at the
-/// bottom, then the image layers back-to-front (last layer = bottom). For a page
-/// with no image layers and a transparent/opaque color this is byte-identical to
-/// the pre-M2 painter: an opaque color → one `FillRect`, a transparent color →
-/// nothing. A single gradient layer + transparent color → one `GradientRect`,
-/// also byte-identical (size/position are ignored on gradient layers, §M2).
-/// E47-M1: resolve a layer's `background-origin`/`background-clip` box.
-/// `BorderBox` maps to the painter's default `rect` (the border box, or the
-/// padding box in the rounded+border case) so default layers stay byte-identical;
-/// `PaddingBox`/`ContentBox` use the element's actual geometry boxes.
-fn bg_geometry_box(b: BgGeometryBox, rect: Rect, pad_box: Rect, cont_box: Rect) -> Rect {
-    match b {
-        BgGeometryBox::BorderBox => rect,
-        BgGeometryBox::PaddingBox => pad_box,
-        BgGeometryBox::ContentBox => cont_box,
-        // E47-M2: `text` is not a rect — the glyph clip is applied by the
-        // `PushTextClip`/`PopTextClip` bracket in `emit_self`. For the rect-based
-        // fill/position fall back to the border box (the paint area is the box;
-        // the glyph mask then carves it).
-        BgGeometryBox::Text => rect,
-    }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn emit_background_at(
-    rect: Rect,
-    radius: Radii,
-    pad_box: Rect,
-    cont_box: Rect,
-    style: &ComputedStyle,
-    styled: &StyledTree,
-    fonts: &FontDb,
-    images: &ImageStore,
-    out: &mut Vec<PaintCmd>,
-) {
-    // E21-M2: `background-blend-mode` with at least one non-Normal mode blends the
-    // layers within an isolated sub-layer. Empty / all-Normal → the fast path
-    // (no group, every cmd blend:Normal → byte-identical to pre-M2).
-    let blends = &style.background_blend_mode;
-    let blended = blends.iter().any(|m| *m != BlendMode::Normal);
-    if blended {
-        out.push(PaintCmd::PushBgGroup);
-    }
-
-    // 1. The solid color (bottom of the stack; always source-over).
-    // E47-M1: per spec the color uses `background_color_clip` (the last clip
-    // value; applies even with no image layers). Default (BorderBox) keeps
-    // `rect`/`radius` byte-identical; a non-border clip shrinks the fill to that
-    // box (sharp corners, MVP).
-    if style.background_color.a != 0 {
-        let (crect, crad) = if style.background_color_clip != BgGeometryBox::BorderBox {
-            (
-                bg_geometry_box(style.background_color_clip, rect, pad_box, cont_box),
-                [0.0; 4].into(),
-            )
-        } else {
-            (rect, radius)
-        };
-        out.push(PaintCmd::FillRect {
-            rect: crect,
-            color: style.background_color,
-            radius: crad,
-            blend: BlendMode::Normal,
-        });
-    }
-    // 2. Image layers, back-to-front (source index 0 paints last / on top). The
-    // blend for source index `i` is `blends[i % len]` (or Normal outside a group).
-    let n = style.background_layers.len();
-    for (rev_i, layer) in style.background_layers.iter().rev().enumerate() {
-        let i = n - 1 - rev_i; // source index
-        let blend = if blended {
-            pick_blend(blends, i)
-        } else {
-            BlendMode::Normal
-        };
-        // E47-M1: the box gradients fill / images clip to. Default (BorderBox)
-        // = `rect`, so default layers keep `rect`/`radius` byte-identically.
-        let clip_box = bg_geometry_box(layer.clip, rect, pad_box, cont_box);
-        let layer_default = layer.clip == BgGeometryBox::BorderBox;
-        let (mut lrect, lrad) = if layer_default {
-            (rect, radius)
-        } else {
-            // A non-border clip box drops the (border-box) corner rounding — the
-            // padding/content box has its own (inset) geometry; MVP uses sharp.
-            (clip_box, [0.0; 4].into())
-        };
-        // E47-M2: `background-attachment: fixed` — best-effort. One-shot render
-        // has no scroll, so a fixed layer is anchored against the viewport origin
-        // (0,0): keep the painted size but move its top-left to the page origin so
-        // the gradient/image positions against the viewport rather than the box.
-        // `scroll`/`local` keep the element-relative `lrect` (byte-identical).
-        if layer.attachment == BgAttachment::Fixed {
-            lrect.x = 0.0;
-            lrect.y = 0.0;
-        }
-        emit_one_bg_image(
-            &layer.image,
-            lrect,
-            lrad,
-            rect,
-            pad_box,
-            cont_box,
-            layer,
-            blend,
-            styled,
-            fonts,
-            images,
-            out,
-        );
-    }
-
-    if blended {
-        out.push(PaintCmd::PopBgGroup);
-    }
-}
-
-/// The blend mode for background layer `i` (E21-M2): `blends[i % len]`, or
-/// `Normal` for an empty list.
-fn pick_blend(blends: &[BlendMode], i: usize) -> BlendMode {
-    if blends.is_empty() {
-        BlendMode::Normal
-    } else {
-        blends[i % blends.len()]
-    }
-}
-
-/// Emit one background `BgImage` into the resolved layer geometry (`lrect`/
-/// `lrad` are the clip rect + radius; `rect`/`pad_box`/`cont_box` are the
-/// origin-box candidates). Factored out of `emit_background_at` so
-/// `cross-fade()` can recurse on its two operands. (E48-M3)
-#[allow(clippy::too_many_arguments)]
-fn emit_one_bg_image(
-    image: &BgImage,
-    lrect: Rect,
-    lrad: Radii,
-    rect: Rect,
-    pad_box: Rect,
-    cont_box: Rect,
-    layer: &BackgroundLayer,
-    blend: BlendMode,
-    styled: &StyledTree,
-    fonts: &FontDb,
-    images: &ImageStore,
-    out: &mut Vec<PaintCmd>,
-) {
-    match image {
-        BgImage::Gradient(g) => {
-            out.push(PaintCmd::GradientRect {
-                rect: lrect,
-                gradient: g.clone(),
-                radius: lrad,
-                blend,
-            });
-        }
-        BgImage::Radial(g) => {
-            out.push(PaintCmd::RadialRect {
-                rect: lrect,
-                gradient: g.clone(),
-                radius: lrad,
-                blend,
-            });
-        }
-        BgImage::Conic(g) => {
-            out.push(PaintCmd::ConicRect {
-                rect: lrect,
-                gradient: g.clone(),
-                radius: lrad,
-                blend,
-            });
-        }
-        // E47-M1: origin box positions/sizes the image; clip box bounds it.
-        BgImage::Url(src) => {
-            let mut origin_box = bg_geometry_box(layer.origin, rect, pad_box, cont_box);
-            // E47-M2: a fixed layer positions the tile against the viewport.
-            if layer.attachment == BgAttachment::Fixed {
-                origin_box.x = 0.0;
-                origin_box.y = 0.0;
-            }
-            emit_bg_image(
-                lrect, lrad, origin_box, src, layer, blend, styled, fonts, images, out,
-            )
-        }
-        // E48-M3: `cross-fade(a p, b)` = visually `a*p + b*(1-p)`. MVP "a over b
-        // at alpha p": emit `b` at full opacity, then emit `a` wrapped in a
-        // PushLayer of opacity `p`. For two opaque operands (the common case —
-        // two opaque gradients) `a` source-over `b` at alpha `p` equals
-        // `a*p + b*(1-p)` exactly. Both operands recurse through this same emit.
-        BgImage::CrossFade { a, b, p } => {
-            emit_one_bg_image(
-                b, lrect, lrad, rect, pad_box, cont_box, layer, blend, styled, fonts, images, out,
-            );
-            out.push(PaintCmd::PushLayer {
-                opacity: p.clamp(0.0, 1.0),
-                filter: Vec::new(),
-                blend: BlendMode::Normal,
-                mask: None,
-            });
-            emit_one_bg_image(
-                a,
-                lrect,
-                lrad,
-                rect,
-                pad_box,
-                cont_box,
-                layer,
-                BlendMode::Normal,
-                styled,
-                fonts,
-                images,
-                out,
-            );
-            out.push(PaintCmd::PopLayer);
-        }
-    }
-}
-
-/// Painter cap: never emit more than this many tiles per axis for a repeating
-/// background, so a 1px image in a huge box can't blow up the display list.
-const MAX_BG_TILES_PER_AXIS: usize = 4096;
-
-/// Emit one `url(...)` background layer (E16-M2): resolve the tile size from
-/// `background-size`, the origin from `background-position`, then blit the tile
-/// once (no-repeat) or across the box (repeat), clipped to `rect`. A missing /
-/// zero-size image emits nothing.
-/// E47-M1: `rect`/`radius` is the clip box (border-box default); `origin_box` is
-/// the `background-origin` box the tile size-percent + position resolve against.
-/// When both default to border-box, `origin_box == rect` → byte-identical.
-#[allow(clippy::too_many_arguments)]
-fn emit_bg_image(
-    rect: Rect,
-    radius: Radii,
-    origin_box: Rect,
-    src: &str,
-    layer: &BackgroundLayer,
-    blend: BlendMode,
-    styled: &StyledTree,
-    fonts: &FontDb,
-    images: &ImageStore,
-    out: &mut Vec<PaintCmd>,
-) {
-    // E90-M8: an SVG image (`url(x.svg)`) tiles through the inline-SVG painter.
-    let svg = images.peek_svg(src);
-    let (iw, ih) = match (images.peek(src), svg) {
-        (Some(img), _) => (img.width as f32, img.height as f32),
-        (None, Some(p)) => p.intrinsic,
-        (None, None) => return,
-    };
-    if iw <= 0.0 || ih <= 0.0 {
-        return;
-    }
-    let (mut tw, mut th) = bg_tile_size(layer.size, iw, ih, origin_box.width, origin_box.height);
-    if tw <= 0.0 || th <= 0.0 {
-        return;
-    }
-    // E93-M5: `round` rescales the tile to fit the area a whole number of times.
-    if layer.repeat == starfish_style::BgRepeat::Round {
-        let fit = |t: f32, len: f32| match len > 0.0 {
-            true => len / (len / t).round().max(1.0),
-            false => t,
-        };
-        (tw, th) = (fit(tw, origin_box.width), fit(th, origin_box.height));
-    }
-    let mut ox = origin_box.x + align(layer.position.0, origin_box.width - tw);
-    let mut oy = origin_box.y + align(layer.position.1, origin_box.height - th);
-    let (mut rep_x, mut rep_y) = match layer.repeat {
-        starfish_style::BgRepeat::Repeat
-        | starfish_style::BgRepeat::Space
-        | starfish_style::BgRepeat::Round => (true, true),
-        starfish_style::BgRepeat::NoRepeat => (false, false),
-        starfish_style::BgRepeat::RepeatX => (true, false),
-        starfish_style::BgRepeat::RepeatY => (false, true),
-    };
-    let (mut step_x, mut step_y) = (tw, th);
-    if layer.repeat == starfish_style::BgRepeat::Space {
-        match space_axis(tw, origin_box.x, origin_box.width) {
-            Some((o, step)) => (ox, step_x) = (o, step),
-            None => rep_x = false,
-        }
-        match space_axis(th, origin_box.y, origin_box.height) {
-            Some((o, step)) => (oy, step_y) = (o, step),
-            None => rep_y = false,
-        }
-    }
-    let src_crop = Rect {
-        x: 0.0,
-        y: 0.0,
-        width: iw,
-        height: ih,
-    };
-    out.push(PaintCmd::PushClip { rect, radius });
-    let ys = tile_starts(oy, step_y, rect.y, rect.height, rep_y);
-    let xs = tile_starts(ox, step_x, rect.x, rect.width, rep_x);
-    for ty in ys {
-        for &tx in &xs {
-            let dest = Rect {
-                x: tx,
-                y: ty,
-                width: tw,
-                height: th,
-            };
-            // shortcut: an SVG tile ignores `background-blend-mode` and is
-            // re-emitted per tile; cache a raster tile if a page repeats many.
-            if let Some(p) = svg {
-                emit_svg_into(&p.doc, styled, fonts, images, p.svg_id, dest, out);
-                continue;
-            }
-            out.push(PaintCmd::ImageBlit {
-                dest,
-                src: src.to_string(),
-                src_crop,
-                smooth: false,
-                blend,
-            });
-        }
-    }
-    out.push(PaintCmd::PopClip);
-}
-
-/// E93-M5: `background-repeat: space` on one axis — the tiles that fit whole
-/// spread over `[start, start + len)`, the first and last touching its edges:
-/// `(first tile start, step)`. `None` when fewer than two fit (one tile is
-/// placed by `background-position` instead).
-fn space_axis(tile: f32, start: f32, len: f32) -> Option<(f32, f32)> {
-    let n = (len / tile).floor();
-    (n >= 2.0).then(|| (start, tile + (len - n * tile) / (n - 1.0)))
-}
-
-/// Resolve `background-size` to a tile size in px. `Auto` = intrinsic; `Cover` /
-/// `Contain` reuse the object-fit max/min scale; `Explicit` resolves each axis
-/// (an `auto` axis derives from the other by the intrinsic aspect, both auto =
-/// intrinsic).
-pub(crate) fn bg_tile_size(size: BgSize, iw: f32, ih: f32, bw: f32, bh: f32) -> (f32, f32) {
-    match size {
-        BgSize::Auto => (iw, ih),
-        BgSize::Cover => {
-            let s = (bw / iw).max(bh / ih);
-            (iw * s, ih * s)
-        }
-        BgSize::Contain => {
-            let s = (bw / iw).min(bh / ih);
-            (iw * s, ih * s)
-        }
-        BgSize::Explicit(ax, ay) => {
-            let rx = resolve_axis(ax, bw);
-            let ry = resolve_axis(ay, bh);
-            match (rx, ry) {
-                (Some(w), Some(h)) => (w, h),
-                (Some(w), None) => (w, w / iw * ih),
-                (None, Some(h)) => (h / ih * iw, h),
-                (None, None) => (iw, ih),
-            }
-        }
-    }
-}
-
-/// One explicit `background-size` axis → px, or `None` for `auto`.
-fn resolve_axis(a: BgSizeAxis, basis: f32) -> Option<f32> {
-    match a {
-        BgSizeAxis::Auto => None,
-        BgSizeAxis::Px(v) => Some(v),
-        BgSizeAxis::Percent(p) => Some(p / 100.0 * basis),
-    }
-}
-
-/// Tile origin positions on one axis. `!repeat` → just `[origin]`. Otherwise step
-/// back from `origin` to the first tile start ≤ `box_start`, then forward to the
-/// box end, capped at `MAX_BG_TILES_PER_AXIS` (always ≥ 1 tile).
-pub(crate) fn tile_starts(
-    origin: f32,
-    tile: f32,
-    box_start: f32,
-    box_len: f32,
-    repeat: bool,
-) -> Vec<f32> {
-    if !repeat || tile <= 0.0 {
-        return vec![origin];
-    }
-    // First tile start ≤ box_start.
-    let mut first = origin;
-    if first > box_start {
-        let steps = ((first - box_start) / tile).ceil();
-        first -= steps * tile;
-    }
-    let box_end = box_start + box_len;
-    let mut out = Vec::new();
-    let mut t = first;
-    while t < box_end && out.len() < MAX_BG_TILES_PER_AXIS {
-        out.push(t);
-        t += tile;
-    }
-    if out.is_empty() {
-        out.push(origin);
-    }
-    out
-}
-
 /// E95-M3: `bb`/`radius` are the border box and outer radii for an outer
 /// shadow, the padding box and inner radii for an inset one.
 fn emit_shadow(bb: Rect, radius: Radii, s: BoxShadow, out: &mut Vec<PaintCmd>) {
@@ -3755,12 +3312,9 @@ fn radius_is_zero(r: Radii) -> bool {
     r.is_zero()
 }
 
-/// Reduce each corner radius by the adjacent border widths (clamped ≥0) for the
-/// inset padding-box rounded fill. Circular corners shrink by their smaller
-/// adjacent border (E2-M5, kept byte-identical); elliptical ones shrink per
-/// axis — `x` by the left / right border, `y` by the top / bottom one (CSS
-/// Backgrounds §5.3).
-fn inset_radius(r: Radii, border: &starfish_layout::EdgeSizes) -> Radii {
+/// The corners of a box inside the one with the corners `r` (CSS Backgrounds
+/// §5.3): `x` is less by the left / right edge, `y` by the top / bottom one.
+pub(crate) fn inset_radius(r: Radii, border: &starfish_layout::EdgeSizes) -> Radii {
     // Per corner (TL, TR, BR, BL): its left/right border, then its top/bottom one.
     let sides = [
         (border.left, border.top),
@@ -3768,10 +3322,6 @@ fn inset_radius(r: Radii, border: &starfish_layout::EdgeSizes) -> Radii {
         (border.right, border.bottom),
         (border.left, border.bottom),
     ];
-    if r.x == r.y {
-        let x = std::array::from_fn(|i| (r.x[i] - sides[i].0.min(sides[i].1)).max(0.0));
-        return Radii { x, y: x };
-    }
     Radii {
         x: std::array::from_fn(|i| (r.x[i] - sides[i].0).max(0.0)),
         y: std::array::from_fn(|i| (r.y[i] - sides[i].1).max(0.0)),
@@ -3916,9 +3466,7 @@ fn emit_image_blit(
     } else {
         fit_image(dest, iw, ih, s.object_fit, s.object_position)
     };
-    // Auto/Pixelated/CrispEdges → nearest (false); only Smooth → bilinear.
-    // Keeping `auto` = nearest preserves byte-identity of every existing page.
-    let smooth = matches!(s.image_rendering, ImageRendering::Smooth);
+    let smooth = background::is_smooth(s);
     out.push(PaintCmd::ImageBlit {
         dest: drect,
         src: src.to_string(),
@@ -4279,19 +3827,6 @@ fn emit_embed(
     out.push(PaintCmd::PopClip);
 }
 
-/// Resolve an `object-position` axis component to a px OFFSET within `free` px
-/// of free space (E15-M1). `Percent(p)` → `p/100 * free` (so 50% centers, 0%
-/// hugs the start, 100% hugs the end). `Px(v)` → `v` directly (may be negative
-/// or exceed `free`; the source/dest math then clips). `free` can be negative
-/// (cover/none, where the image is larger than the box) — the same formula
-/// gives the correct negative offset for percent.
-pub(crate) fn align(lp: LengthPct, free: f32) -> f32 {
-    match lp {
-        LengthPct::Percent(p) => p / 100.0 * free,
-        LengthPct::Px(v) => v,
-    }
-}
-
 /// Map a decoded `iw`×`ih` image into the content box `cb` per `object-fit` +
 /// `object-position`, returning `(dest_rect, src_crop)` where `src_crop` is in
 /// SOURCE pixels (E15-M1). `Fill` is handled on the fast path by the caller but
@@ -4314,8 +3849,8 @@ fn fit_image(
         ObjectFit::Contain => {
             let s = (cb.width / iw).min(cb.height / ih);
             let (dw, dh) = (iw * s, ih * s);
-            let dx = cb.x + align(pos.0, cb.width - dw);
-            let dy = cb.y + align(pos.1, cb.height - dh);
+            let dx = cb.x + pos.0.resolve(cb.width - dw);
+            let dy = cb.y + pos.1.resolve(cb.height - dh);
             (
                 Rect {
                     x: dx,
@@ -4330,8 +3865,8 @@ fn fit_image(
             let s = (cb.width / iw).max(cb.height / ih);
             let sw = (cb.width / s).min(iw);
             let sh = (cb.height / s).min(ih);
-            let sx = align(pos.0, iw - sw);
-            let sy = align(pos.1, ih - sh);
+            let sx = pos.0.resolve(iw - sw);
+            let sy = pos.1.resolve(ih - sh);
             (
                 cb,
                 Rect {
@@ -4362,8 +3897,8 @@ fn fit_image(
 /// dest sub-rect). A fully off-box image yields a zero-area dest.
 fn fit_none(cb: Rect, iw: f32, ih: f32, pos: (LengthPct, LengthPct)) -> (Rect, Rect) {
     // Top-left of the intrinsic-size image inside the box.
-    let off_x = align(pos.0, cb.width - iw);
-    let off_y = align(pos.1, cb.height - ih);
+    let off_x = pos.0.resolve(cb.width - iw);
+    let off_y = pos.1.resolve(cb.height - ih);
     let (dx, sx, dw) = intersect_axis(cb.x, cb.width, off_x, iw);
     let (dy, sy, dh) = intersect_axis(cb.y, cb.height, off_y, ih);
     (
@@ -4428,7 +3963,7 @@ fn emit_svg(
 /// (`emit_svg`) and `<img src=*.svg>` (E15-M3, where `doc`/`svg_id` come from a
 /// separately-parsed SVG file and `dest` is the `<img>` content box). `styled`
 /// is used only for `currentColor`; a foreign SVG `NodeId` simply misses → black.
-fn emit_svg_into(
+pub(crate) fn emit_svg_into(
     doc: &Document,
     styled: &StyledTree,
     fonts: &FontDb,
@@ -5948,6 +5483,7 @@ fn parse_stops(doc: &Document, id: NodeId) -> Vec<starfish_style::GradientStop> 
         out.push(starfish_style::GradientStop {
             color: with_alpha(color, so),
             pos,
+            hint: None,
         });
     }
     out

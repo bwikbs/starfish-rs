@@ -326,12 +326,7 @@ fn crop(
             out.copy_from_slice(&[c.red(), c.green(), c.blue(), c.alpha()]);
         }
     }
-    DecodedImage {
-        width,
-        height,
-        rgba,
-        orientation: 1,
-    }
+    DecodedImage::new(width, height, rgba, 1)
 }
 
 /// The serialized origin of a frame document at `url` nested in the

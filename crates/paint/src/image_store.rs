@@ -17,6 +17,40 @@ pub struct DecodedImage {
     /// E100-M2: the EXIF orientation (1–8, 1 = as stored); only `feImage`
     /// applies it (`<img>` has no `image-orientation` support yet).
     pub orientation: u8,
+    /// E108-M9: see `half`.
+    half: std::cell::OnceCell<Box<DecodedImage>>,
+}
+
+impl DecodedImage {
+    pub fn new(width: u32, height: u32, rgba: Vec<u8>, orientation: u8) -> DecodedImage {
+        DecodedImage { width, height, rgba, orientation, half: Default::default() }
+    }
+
+    /// The image at half its size, made once: drawing a large one much smaller
+    /// from a few of its pixels would be jagged.
+    pub(crate) fn half(&self) -> &DecodedImage {
+        self.half.get_or_init(|| {
+            let (w, h) = ((self.width / 2).max(1), (self.height / 2).max(1));
+            let mut rgba = Vec::with_capacity((w * h * 4) as usize);
+            for y in 0..h {
+                let rows = y * self.height / h..(y + 1) * self.height / h;
+                for x in 0..w {
+                    let (mut sum, mut n) = ([0u32; 4], 0);
+                    for at in rows.clone().flat_map(|r| {
+                        (x * self.width / w..(x + 1) * self.width / w).map(move |c| r * self.width + c)
+                    }) {
+                        let p = &self.rgba[at as usize * 4..][..4];
+                        (0..3).for_each(|i| sum[i] += p[i] as u32 * p[3] as u32);
+                        sum[3] += p[3] as u32;
+                        n += 1;
+                    }
+                    let a = sum[3].max(1);
+                    rgba.extend([sum[0] / a, sum[1] / a, sum[2] / a, sum[3] / n].map(|v| v as u8));
+                }
+            }
+            Box::new(DecodedImage::new(w, h, rgba, 1))
+        })
+    }
 }
 
 /// A parsed SVG file referenced by `<img src=*.svg>` (E15-M3): its own DOM, the
@@ -288,12 +322,7 @@ fn decode(bytes: &[u8]) -> Option<DecodedImage> {
     let img = image::DynamicImage::from_decoder(dec).ok()?;
     let rgba = img.to_rgba8();
     let (width, height) = rgba.dimensions();
-    Some(DecodedImage {
-        width,
-        height,
-        rgba: rgba.into_raw(),
-        orientation,
-    })
+    Some(DecodedImage::new(width, height, rgba.into_raw(), orientation))
 }
 
 /// Parse a fetched SVG image into a `ParsedSvg` (E15-M3): parse the bytes as

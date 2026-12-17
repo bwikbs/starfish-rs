@@ -12,13 +12,12 @@ use tiny_skia::{
 
 use starfish_layout::{FontKerning, FontQuery, FontStyle, Rect};
 use starfish_style::{
-    BlendMode, BorderStyle, ClipRadius, ClipShape, ConicGradient, FilterFn, FontWeight, LengthPct,
-    LinearGradient, RadialGradient, Rgba,
+    BlendMode, BorderStyle, ClipRadius, ClipShape, FilterFn, FontWeight,
+    Rgba,
 };
 
 use crate::display::{
-    align, bg_tile_size, tile_starts, GradKind, GradSpread, GradUnits, MaskBox, MaskGeometryBox, MaskImage,
-    MaskMode, MaskSpec, PaintCmd, Radii, SvgFillRule, SvgGeom, SvgGradient, SvgLineCap,
+    GradKind, GradSpread, GradUnits, MaskBox, MaskMode, PaintCmd, Radii, SvgFillRule, SvgGeom, SvgGradient, SvgLineCap,
     SvgLineJoin, SvgPaint, SvgStrokeStyle, TextClipGlyph,
 };
 use crate::font::{FontDb, GlyphBitmap};
@@ -253,7 +252,7 @@ fn run_cmds(
                                 // layer is transparent outside `fr`).
                                 if let Some(mb) = &mask {
                                     if let Some(mut msrc) = take_layer(&mut pool, width, height) {
-                                        apply_mask(&mut sub, fr[0], fr[1], &mut msrc, mb, images);
+                                        apply_mask(&mut sub, fr[0], fr[1], &mut msrc, mb, fonts, images);
                                         pool.push(msrc);
                                     }
                                 }
@@ -420,6 +419,7 @@ fn cmd_box(cmd: &PaintCmd) -> Option<[f32; 4]> {
         | PaintCmd::GradientRect { rect, .. }
         | PaintCmd::RadialRect { rect, .. }
         | PaintCmd::ConicRect { rect, .. }
+        | PaintCmd::Tiles { rect, .. }
         | PaintCmd::BoxShadow {
             rect, inset: true, ..
         }
@@ -874,7 +874,9 @@ fn draw_into(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb, images: &Image
             radius,
             blend,
         } => {
-            fill_gradient(pixmap, rect, gradient, radius, *blend);
+            if let Some(shader) = crate::gradient::linear(gradient, rect) {
+                fill_shader(pixmap, rect, radius, shader, *blend);
+            }
             rect_px(rect)
         }
         PaintCmd::RadialRect {
@@ -883,7 +885,9 @@ fn draw_into(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb, images: &Image
             radius,
             blend,
         } => {
-            fill_radial(pixmap, rect, gradient, radius, *blend);
+            if let Some(shader) = crate::gradient::radial(gradient, rect) {
+                fill_shader(pixmap, rect, radius, shader, *blend);
+            }
             rect_px(rect)
         }
         PaintCmd::ConicRect {
@@ -892,9 +896,14 @@ fn draw_into(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb, images: &Image
             radius,
             blend,
         } => {
-            fill_conic(pixmap, rect, gradient, radius, *blend);
+            let seen = px_meet(rect_px(rect), [0, 0, pixmap.width() as i32, pixmap.height() as i32]);
+            if let Some(part) = crate::gradient::conic(gradient, rect, seen) {
+                let at = (seen[0] as f32, seen[1] as f32);
+                fill_shader(pixmap, rect, radius, pixmap_shader(&part, at, SpreadMode::Pad), *blend);
+            }
             rect_px(rect)
         }
+        PaintCmd::Tiles { .. } => draw_tiles(pixmap, cmd, fonts, images),
         PaintCmd::GlyphShadow { .. } => draw_glyph_shadow(pixmap, cmd, fonts),
         PaintCmd::FillRing {
             outer,
@@ -1182,257 +1191,63 @@ fn fill_rect(pixmap: &mut Pixmap, rect: &Rect, color: Rgba, blend: BlendMode) {
     }
 }
 
-/// Fill `rect` (sharp or rounded) with a linear-gradient shader.
-fn fill_gradient(
-    pixmap: &mut Pixmap,
-    rect: &Rect,
-    gradient: &LinearGradient,
-    radius: &Radii,
-    blend: BlendMode,
-) {
-    let Some(shader) = gradient_shader(gradient, rect) else {
-        return;
-    };
-    let paint = Paint {
-        anti_alias: true,
-        shader,
-        blend_mode: to_sk_blend(blend),
-        ..Default::default()
-    };
-    if radius_is_zero(radius) {
-        if let Some(r) =
-            SkRect::from_xywh(rect.x, rect.y, rect.width.max(0.0), rect.height.max(0.0))
-        {
-            pixmap.fill_rect(r, &paint, Transform::identity(), None);
+/// Fill `rect` (sharp or rounded) with `shader`.
+fn fill_shader(pixmap: &mut Pixmap, rect: &Rect, radius: &Radii, shader: Shader<'_>, blend: BlendMode) {
+    let paint = Paint { anti_alias: true, shader, blend_mode: to_sk_blend(blend), ..Default::default() };
+    if !radius_is_zero(radius) {
+        if let Some(path) = rounded_rect_path(rect, radius) {
+            pixmap.fill_path(&path, &paint, FillRule::Winding, Transform::identity(), None);
         }
-    } else if let Some(path) = rounded_rect_path(rect, radius) {
-        pixmap.fill_path(
-            &path,
-            &paint,
-            FillRule::Winding,
-            Transform::identity(),
-            None,
-        );
+    } else if let Some(r) = SkRect::from_ltrb(
+        // E108-M9: whole pixels, as `fill_rect`.
+        rect.x.round(),
+        rect.y.round(),
+        (rect.x + rect.width).round(),
+        (rect.y + rect.height).round(),
+    ) {
+        pixmap.fill_rect(r, &paint, Transform::identity(), None);
     }
 }
 
-/// Map the CSS gradient angle to start/end points across `rect` and build a
-/// tiny-skia linear-gradient shader. (E2-M5 §1.5)
-fn gradient_shader(g: &LinearGradient, rect: &Rect) -> Option<Shader<'static>> {
-    let (w, h) = (rect.width, rect.height);
-    if w <= 0.0 || h <= 0.0 {
-        return None;
-    }
-    // CSS: 0deg = "to top". In device space y grows downward, so dir for angle θ
-    // (clockwise) is (sin θ, -cos θ).
-    let theta = g.angle_deg.to_radians();
-    let (dx, dy) = (theta.sin(), -theta.cos());
-    // CSS "magic corners": gradient-line length = |w·sinθ| + |h·cosθ|.
-    let len = (w * theta.sin().abs()) + (h * theta.cos().abs());
-    let (cx, cy) = (rect.x + w / 2.0, rect.y + h / 2.0);
-
-    // E48-M1: repeating tiles the stop pattern. The stops define ONE PERIOD
-    // (0..last-stop-offset); rescale them to fill 0..1 and shrink the gradient
-    // line to the period so `SpreadMode::Repeat` tiles it across the full line.
-    let (stops, spread, period) = stops_for(&g.stops, g.repeating, len); // E49-M2: extent = line length
-    // Anchor the (possibly shrunk) period at the gradient-line start, not the
-    // centre, so the first period lands at the box edge like a non-repeating one.
-    let half = len / 2.0;
-    let plen = len * period;
-    let start = Point::from_xy(cx - dx * half, cy - dy * half);
-    let end = Point::from_xy(cx - dx * half + dx * plen, cy - dy * half + dy * plen);
-    SkGradient::new(start, end, stops, spread, Transform::identity())
+/// A pixmap as a shader, its top left at (`x`, `y`).
+fn pixmap_shader(pixmap: &Pixmap, (x, y): (f32, f32), spread: SpreadMode) -> Shader<'_> {
+    let at = Transform::from_translate(x, y);
+    tiny_skia::Pattern::new(pixmap.as_ref(), spread, FilterQuality::Nearest, 1.0, at)
 }
 
-/// Fill `rect` with a radial gradient (E16-M3 MVP): a circle centered on the
-/// rect, radius = half the diagonal (farthest-corner). Mirrors `fill_gradient`.
-fn fill_radial(
-    pixmap: &mut Pixmap,
-    rect: &Rect,
-    gradient: &RadialGradient,
-    radius: &Radii,
-    blend: BlendMode,
-) {
-    let (w, h) = (rect.width, rect.height);
-    if w <= 0.0 || h <= 0.0 {
-        return;
-    }
-    let center = Point::from_xy(rect.x + w / 2.0, rect.y + h / 2.0);
-    let r_full = 0.5 * (w * w + h * h).sqrt(); // farthest-corner distance
-    // E48-M1: for repeating, shrink the radius to one period (last stop's
-    // offset) so `SpreadMode::Repeat` tiles the ring pattern outward.
-    let (stops, spread, period) = stops_for(&gradient.stops, gradient.repeating, r_full); // E49-M2: extent = radius
-    let r = r_full * period;
-    let Some(shader) = SkRadial::new(
-        center,
-        center,
-        r,
-        stops,
-        spread,
-        Transform::identity(),
-    ) else {
-        return;
+/// E108-M9: `PaintCmd::Tiles`.
+fn draw_tiles(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb, images: &ImageStore) -> Px {
+    let PaintCmd::Tiles { rect, radius, tile, repeat, image, blend } = cmd else { return PX_EMPTY };
+    let seen = px_meet(rect_px(rect), [0, 0, pixmap.width() as i32, pixmap.height() as i32]);
+    let size = |v: f32| v.round().max(1.0) as u32; // a scale can leave parts of pixels
+    let Some(mut one) = Pixmap::new(size(tile.width), size(tile.height)).filter(|_| !px_empty(seen)) else {
+        return PX_EMPTY;
     };
-    let paint = Paint {
-        anti_alias: true,
-        shader,
-        blend_mode: to_sk_blend(blend),
-        ..Default::default()
+    draw_into(&mut one, image, fonts, images);
+    let shader = pixmap_shader(&one, (tile.x, tile.y), SpreadMode::Repeat);
+    // Only as far as the tile on an axis without repetition.
+    let part = |at: f32, len: f32, from: f32, size: f32, again: bool| match again {
+        true => (at, len),
+        false => (at.max(from), (at + len).min(from + size) - at.max(from)),
     };
-    if radius_is_zero(radius) {
-        if let Some(rr) = SkRect::from_xywh(rect.x, rect.y, w.max(0.0), h.max(0.0)) {
-            pixmap.fill_rect(rr, &paint, Transform::identity(), None);
-        }
-    } else if let Some(path) = rounded_rect_path(rect, radius) {
-        pixmap.fill_path(
-            &path,
-            &paint,
-            FillRule::Winding,
-            Transform::identity(),
-            None,
-        );
+    let (x, width) = part(rect.x, rect.width, tile.x, tile.width, repeat.0);
+    let (y, height) = part(rect.y, rect.height, tile.y, tile.height, repeat.1);
+    let area = Rect { x, y, width, height };
+    if width <= 0.0 || height <= 0.0 {
+        return PX_EMPTY;
     }
-}
-
-/// Number of angular wedges for the conic-gradient triangle fan (E16-M3 MVP).
-const CONIC_WEDGES: usize = 180;
-
-/// Fill `rect` with a conic gradient (E16-M3 MVP): a triangle fan of flat-colored
-/// wedges around the rect center, clipped to the (rounded) rect via a mask. Each
-/// wedge is colored by sampling the resolved stop ramp at its turn-fraction
-/// (0deg = up, clockwise, offset by `from_deg`).
-fn fill_conic(
-    pixmap: &mut Pixmap,
-    rect: &Rect,
-    gradient: &ConicGradient,
-    radius: &Radii,
-    blend: BlendMode,
-) {
-    let (w, h) = (rect.width, rect.height);
-    if w <= 0.0 || h <= 0.0 {
-        return;
+    if area == *rect || radius_is_zero(radius) {
+        fill_shader(pixmap, &area, radius, shader, *blend);
+    } else if let (Some(mut mask), Some(path), Some(r)) = (
+        Mask::new(pixmap.width(), pixmap.height()),
+        rounded_rect_path(rect, radius),
+        SkRect::from_xywh(x, y, width, height),
+    ) {
+        mask.fill_path(&path, FillRule::Winding, true, Transform::identity());
+        let paint = Paint { shader, blend_mode: to_sk_blend(*blend), ..Default::default() };
+        pixmap.fill_rect(r, &paint, Transform::identity(), Some(&mask));
     }
-    // Clip mask = the (rounded) rect path.
-    let path = if radius_is_zero(radius) {
-        let Some(r) = SkRect::from_xywh(rect.x, rect.y, w.max(0.0), h.max(0.0)) else {
-            return;
-        };
-        PathBuilder::from_rect(r)
-    } else {
-        match rounded_rect_path(rect, radius) {
-            Some(p) => p,
-            None => return,
-        }
-    };
-    let Some(mut mask) = Mask::new(pixmap.width(), pixmap.height()) else {
-        return;
-    };
-    mask.fill_path(&path, FillRule::Winding, true, Transform::identity());
-
-    let stops = resolve_stop_ramp(&gradient.stops);
-    // E48-M1: for repeating, the last stop's turn-fraction is the period; sample
-    // the ramp modulo it so the wedge fan tiles around the circle.
-    let period = if gradient.repeating {
-        let p = stops.last().map(|&(p, _)| p).unwrap_or(1.0);
-        if p > f32::EPSILON { p } else { 1.0 }
-    } else {
-        1.0
-    };
-    let cx = rect.x + w / 2.0;
-    let cy = rect.y + h / 2.0;
-    let outer = (w * w + h * h).sqrt(); // reach every corner
-    let from_turn = gradient.from_deg / 360.0;
-
-    for i in 0..CONIC_WEDGES {
-        let t0 = i as f32 / CONIC_WEDGES as f32;
-        let t1 = (i + 1) as f32 / CONIC_WEDGES as f32;
-        // Wedge turn-fraction, offset by `from`, then wrapped into one period.
-        let turn = ((t0 + t1) / 2.0 + from_turn).rem_euclid(period);
-        let color = conic_color_at(&stops, turn);
-        // CSS conic: 0 turn = up (-y), growing clockwise. Map turn → device angle.
-        let a0 = t0 * std::f32::consts::TAU - std::f32::consts::FRAC_PI_2;
-        let a1 = t1 * std::f32::consts::TAU - std::f32::consts::FRAC_PI_2;
-        let mut pb = PathBuilder::new();
-        pb.move_to(cx, cy);
-        pb.line_to(cx + outer * a0.cos(), cy + outer * a0.sin());
-        pb.line_to(cx + outer * a1.cos(), cy + outer * a1.sin());
-        pb.close();
-        let Some(wedge) = pb.finish() else { continue };
-        let paint = Paint {
-            anti_alias: false,
-            shader: Shader::SolidColor(color),
-            blend_mode: to_sk_blend(blend),
-            ..Default::default()
-        };
-        pixmap.fill_path(
-            &wedge,
-            &paint,
-            FillRule::Winding,
-            Transform::identity(),
-            Some(&mask),
-        );
-    }
-}
-
-/// Resolve our stops to `(position, Color)` pairs with monotonic 0..1 positions —
-/// the same spacing rule as `resolve_stops`, but keeping our own typed positions
-/// so a turn-fraction can be sampled (E16-M3).
-fn resolve_stop_ramp(stops: &[starfish_style::GradientStop]) -> Vec<(f32, Color)> {
-    let n = stops.len();
-    let denom = (n.saturating_sub(1)).max(1) as f32;
-    // E49-M2: conic positions are turn-fractions; a px stop on a conic gradient
-    // is unusual and unsupported (MVP) — `extent = +inf` makes `Px(v)/inf → 0`
-    // so px stops collapse to the start rather than being misread as turns.
-    let mut pos: Vec<f32> = (0..n)
-        .map(|i| stop_frac(stops[i].pos, i, denom, f32::INFINITY))
-        .collect();
-    for i in 1..n {
-        if pos[i] < pos[i - 1] {
-            pos[i] = pos[i - 1];
-        }
-    }
-    stops
-        .iter()
-        .zip(pos)
-        .map(|(s, p)| {
-            (
-                p.clamp(0.0, 1.0),
-                Color::from_rgba8(s.color.r, s.color.g, s.color.b, s.color.a),
-            )
-        })
-        .collect()
-}
-
-/// Sample the resolved `(position, Color)` ramp at turn-fraction `turn` (wrapped
-/// to 0..1), linearly interpolating between adjacent stops (E16-M3).
-fn conic_color_at(stops: &[(f32, Color)], turn: f32) -> Color {
-    let t = turn.rem_euclid(1.0);
-    let Some(&(first_pos, first_col)) = stops.first() else {
-        return Color::TRANSPARENT;
-    };
-    let &(last_pos, last_col) = stops.last().unwrap();
-    if t <= first_pos {
-        return first_col;
-    }
-    if t >= last_pos {
-        return last_col;
-    }
-    for pair in stops.windows(2) {
-        let (pa, ca) = pair[0];
-        let (pb, cb) = pair[1];
-        if t >= pa && t <= pb {
-            let span = pb - pa;
-            let f = if span > 0.0 { (t - pa) / span } else { 0.0 };
-            return Color::from_rgba(
-                ca.red() + (cb.red() - ca.red()) * f,
-                ca.green() + (cb.green() - ca.green()) * f,
-                ca.blue() + (cb.blue() - ca.blue()) * f,
-                ca.alpha() + (cb.alpha() - ca.alpha()) * f,
-            )
-            .unwrap_or(ca);
-        }
-    }
-    last_col
+    rect_px(&area)
 }
 
 /// Render a text-shadow glyph layer (E16-M3): shape the run identically to
@@ -1562,100 +1377,6 @@ fn accumulate_coverage(mask: &mut [u8], pw: u32, ph: u32, g: &GlyphBitmap, gx: i
 /// Resolve our stops (with optional positions) to tiny-skia stops with
 /// monotonic 0..1 positions: `None` positions are spread evenly; positions are
 /// clamped non-decreasing (CSS rule). (E2-M5 §1.5)
-/// E48-M1: resolve stops for a linear/radial gradient, applying the repeating
-/// flag. Returns `(stops, spread_mode, period)` where `period` is the fraction
-/// of the gradient line / radius that one tile occupies (1.0 when not
-/// repeating). For repeating, the last stop's offset defines the period; stop
-/// offsets are rescaled to fill 0..1 so `SpreadMode::Repeat` tiles them. A
-/// non-repeating gradient is byte-identical to the old path (Pad, period=1).
-fn stops_for(
-    stops: &[starfish_style::GradientStop],
-    repeating: bool,
-    extent: f32, // E49-M2: line length (linear) / radius (radial) for Px stops
-) -> (Vec<SkStop>, SpreadMode, f32) {
-    if !repeating {
-        return (resolve_stops(stops, extent), SpreadMode::Pad, 1.0);
-    }
-    // Recompute the monotonic 0..1 positions exactly as `resolve_stops` does,
-    // then use the last one as the period and rescale all positions to fill
-    // 0..1 so `SpreadMode::Repeat` tiles the period across the gradient line.
-    let n = stops.len();
-    let denom = (n.saturating_sub(1)).max(1) as f32;
-    let mut pos: Vec<f32> = (0..n)
-        .map(|i| stop_frac(stops[i].pos, i, denom, extent))
-        .collect();
-    for i in 1..n {
-        if pos[i] < pos[i - 1] {
-            pos[i] = pos[i - 1];
-        }
-    }
-    for p in &mut pos {
-        *p = p.clamp(0.0, 1.0);
-    }
-    let period = pos.last().copied().unwrap_or(1.0);
-    if period <= f32::EPSILON {
-        // Degenerate (all stops at 0) — nothing to tile; fall back to Pad.
-        return (resolve_stops(stops, extent), SpreadMode::Pad, 1.0);
-    }
-    let rescaled = stops
-        .iter()
-        .zip(pos)
-        .map(|(s, p)| {
-            SkStop::new(
-                (p / period).clamp(0.0, 1.0),
-                Color::from_rgba8(s.color.r, s.color.g, s.color.b, s.color.a),
-            )
-        })
-        .collect();
-    (rescaled, SpreadMode::Repeat, period)
-}
-
-/// E49-M2: resolve one stop's typed position to a 0..1 fraction against the
-/// gradient `extent` (line length for linear, radius for radial, 1.0 for conic).
-/// `Frac(f)` → `f`; `Px(v)` → `v / extent`; auto → even spacing `i / denom`.
-fn stop_frac(
-    pos: Option<starfish_style::GradientStopPos>,
-    i: usize,
-    denom: f32,
-    extent: f32,
-) -> f32 {
-    use starfish_style::GradientStopPos::{Frac, Px};
-    match pos {
-        Some(Frac(f)) => f,
-        Some(Px(v)) => {
-            if extent > 0.0 {
-                v / extent
-            } else {
-                0.0
-            }
-        }
-        None => i as f32 / denom,
-    }
-}
-
-fn resolve_stops(stops: &[starfish_style::GradientStop], extent: f32) -> Vec<SkStop> {
-    let n = stops.len();
-    let denom = (n.saturating_sub(1)).max(1) as f32;
-    let mut pos: Vec<f32> = (0..n)
-        .map(|i| stop_frac(stops[i].pos, i, denom, extent))
-        .collect();
-    for i in 1..n {
-        if pos[i] < pos[i - 1] {
-            pos[i] = pos[i - 1];
-        }
-    }
-    stops
-        .iter()
-        .zip(pos)
-        .map(|(s, p)| {
-            SkStop::new(
-                p.clamp(0.0, 1.0),
-                Color::from_rgba8(s.color.r, s.color.g, s.color.b, s.color.a),
-            )
-        })
-        .collect()
-}
-
 /// Build a rounded-rect path with circular corner arcs (cubic Béziers, κ≈0.5523).
 /// Radii are clamped so opposite radii on a side don't exceed it. (E2-M5 §2.4)
 fn rounded_rect_path(rect: &Rect, radius: &Radii) -> Option<tiny_skia::Path> {
@@ -1674,26 +1395,19 @@ fn rounded_rect_pathbuilder(rect: &Rect, radius: &Radii) -> Option<PathBuilder> 
 }
 
 /// Append a closed rounded-rect subpath (corner arcs as cubics, κ≈0.5523) to
-/// `pb`. Circular radii are clamped to half the shorter side (as before E96);
-/// E96-M5: elliptical ones are scaled down together until adjacent radii fit
-/// each side (CSS Backgrounds §5.5), and a corner with a zero radius is square.
+/// `pb`. The radii are scaled down together until adjacent ones fit each side
+/// (CSS Backgrounds §5.5), and a corner with a zero radius is square.
 fn append_rounded_rect(pb: &mut PathBuilder, rect: &Rect, radius: &Radii) {
     let (x, y, w, h) = (rect.x, rect.y, rect.width, rect.height);
-    let (rx, ry) = if radius.x == radius.y {
-        let m = (w.min(h)) / 2.0;
-        let r = radius.x.map(|v| v.clamp(0.0, m));
-        (r, r)
-    } else {
-        let square = |i: usize| radius.x[i] <= 0.0 || radius.y[i] <= 0.0;
-        let rx: [f32; 4] = std::array::from_fn(|i| if square(i) { 0.0 } else { radius.x[i] });
-        let ry: [f32; 4] = std::array::from_fn(|i| if square(i) { 0.0 } else { radius.y[i] });
-        let fit = |len: f32, a: f32, b: f32| if a + b > len { len / (a + b) } else { 1.0 };
-        let f = fit(w, rx[0], rx[1])
-            .min(fit(w, rx[3], rx[2]))
-            .min(fit(h, ry[0], ry[3]))
-            .min(fit(h, ry[1], ry[2]));
-        (rx.map(|v| v * f), ry.map(|v| v * f))
-    };
+    let square = |i: usize| radius.x[i] <= 0.0 || radius.y[i] <= 0.0;
+    let rx: [f32; 4] = std::array::from_fn(|i| if square(i) { 0.0 } else { radius.x[i] });
+    let ry: [f32; 4] = std::array::from_fn(|i| if square(i) { 0.0 } else { radius.y[i] });
+    let fit = |len: f32, a: f32, b: f32| if a + b > len { len / (a + b) } else { 1.0 };
+    let f = fit(w, rx[0], rx[1])
+        .min(fit(w, rx[3], rx[2]))
+        .min(fit(h, ry[0], ry[3]))
+        .min(fit(h, ry[1], ry[2]));
+    let (rx, ry) = (rx.map(|v| v * f), ry.map(|v| v * f));
     let [tl, tr, br, bl] = rx;
     let [tl_y, tr_y, br_y, bl_y] = ry;
     const K: f32 = 0.552_284_8;
@@ -1849,7 +1563,9 @@ fn svg_fill_paint(paint: Option<&SvgPaint>, bbox: &Rect) -> Option<Paint<'static
 /// then mapped onto the shape's bbox (E108-M4), and the caller's effective
 /// transform composes on top.
 fn svg_gradient_shader(g: &SvgGradient, bbox: &Rect) -> Option<Shader<'static>> {
-    let stops = resolve_stops(&g.stops, 1.0); // E49-M2: SVG stops are Frac-only; extent unused
+    let at = crate::gradient::positions(&g.stops, 1.0);
+    let color = |c: Rgba| Color::from_rgba8(c.r, c.g, c.b, c.a);
+    let stops = g.stops.iter().zip(at).map(|(s, p)| SkStop::new(p.clamp(0.0, 1.0), color(s.color))).collect();
     let [a, b, c, d, e, f] = g.transform;
     let own = Transform::from_row(a, b, c, d, e, f);
     let t = match g.units {
@@ -2382,6 +2098,7 @@ fn apply_mask(
     y: i32,
     msrc: &mut Pixmap,
     mb: &MaskBox,
+    fonts: &FontDb,
     images: &ImageStore,
 ) {
     let lw = layer.width() as usize;
@@ -2390,12 +2107,12 @@ fn apply_mask(
     // Combined per-pixel coverage, MAX across layers (union). 0 = fully masked out.
     let mut cov = vec![0u8; n];
     let mut any = false;
-    for spec in &mb.specs {
-        let drawn = render_mask_source(msrc, mb, spec, images);
+    for (mode, cmds) in &mb.layers {
+        let drawn = draw_mask(msrc, cmds, fonts, images);
         let mdata = msrc.data();
         let at = |i: usize| ((y as usize + i / lw) * pw + x as usize + i % lw) * 4;
         for (i, m) in (0..n).map(|i| (i, &mdata[at(i)..at(i) + 4])) {
-            let c = match spec.mode {
+            let c = match mode {
                 MaskMode::Alpha => m[3] as u32,
                 // Luminance over the PREMULTIPLIED bytes (so a transparent source
                 // contributes 0). Rec.601-ish integer weights.
@@ -2432,86 +2149,15 @@ fn apply_mask(
     }
 }
 
-/// Render one mask layer's source into the full-size `msrc` (E21-M3). `mask-origin`
-/// (E32-M2) selects the box that `mask-size`-percent and `mask-position` resolve
-/// against; `mask-clip` selects the box the paint is clipped to (`no-clip` =
-/// the border box). Gradients box-fill the clip box (ignoring mask-size/repeat —
-/// MVP); `url` sources tile per background-size/position/repeat, clipped to it.
-/// E92-M6: returns the pixel area it can have drawn (as `draw_into` does).
-fn render_mask_source(msrc: &mut Pixmap, mb: &MaskBox, spec: &MaskSpec, images: &ImageStore) -> Px {
-    let origin_box = match spec.origin {
-        MaskGeometryBox::PaddingBox => &mb.padding_box,
-        MaskGeometryBox::ContentBox => &mb.content_box,
-        _ => &mb.rect,
-    };
-    let clip_box = match spec.clip {
-        MaskGeometryBox::PaddingBox => &mb.padding_box,
-        MaskGeometryBox::ContentBox => &mb.content_box,
-        MaskGeometryBox::BorderBox | MaskGeometryBox::NoClip => &mb.rect,
-    };
-    match &spec.image {
-        MaskImage::Gradient(g) => {
-            fill_gradient(msrc, clip_box, g, &mb.radius, BlendMode::Normal);
-            rect_px(clip_box)
-        }
-        MaskImage::Radial(g) => {
-            fill_radial(msrc, clip_box, g, &mb.radius, BlendMode::Normal);
-            rect_px(clip_box)
-        }
-        MaskImage::Url(src) => {
-            let Some(img) = images.peek(src) else {
-                return PX_EMPTY;
-            };
-            let (iw, ih) = (img.width as f32, img.height as f32);
-            if iw <= 0.0 || ih <= 0.0 {
-                return PX_EMPTY;
-            }
-            // Size-percent and position resolve against the origin box; tiling and
-            // painting are clipped to the clip box.
-            let (tw, th) = bg_tile_size(spec.size, iw, ih, origin_box.width, origin_box.height);
-            if tw <= 0.0 || th <= 0.0 {
-                return PX_EMPTY;
-            }
-            let ox = origin_box.x + align(spec.position.0, origin_box.width - tw);
-            let oy = origin_box.y + align(spec.position.1, origin_box.height - th);
-            let (rep_x, rep_y) = match spec.repeat {
-                // shortcut: `mask-repeat` does not parse `space` / `round`;
-                // tile them like `repeat` if it ever does.
-                starfish_style::BgRepeat::Repeat
-                | starfish_style::BgRepeat::Space
-                | starfish_style::BgRepeat::Round => (true, true),
-                starfish_style::BgRepeat::NoRepeat => (false, false),
-                starfish_style::BgRepeat::RepeatX => (true, false),
-                starfish_style::BgRepeat::RepeatY => (false, true),
-            };
-            let src_crop = Rect {
-                x: 0.0,
-                y: 0.0,
-                width: iw,
-                height: ih,
-            };
-            let mut area = PX_EMPTY;
-            for ty in tile_starts(oy, th, clip_box.y, clip_box.height, rep_y) {
-                for tx in tile_starts(ox, tw, clip_box.x, clip_box.width, rep_x) {
-                    let dest = Rect {
-                        x: tx,
-                        y: ty,
-                        width: tw,
-                        height: th,
-                    };
-                    blit_image(
-                        msrc,
-                        &dest,
-                        src,
-                        &src_crop,
-                        false,
-                        BlendMode::Normal,
-                        images,
-                    );
-                    area = px_union(area, rect_px(&dest));
-                }
-            }
-            area
+/// Draw one mask layer's source into the full-size `msrc` (E21-M3). E92-M6:
+/// returns the pixel area it can have drawn (as `draw_into` does).
+fn draw_mask(msrc: &mut Pixmap, cmds: &[PaintCmd], fonts: &FontDb, images: &ImageStore) -> Px {
+    let (w, h) = (msrc.width(), msrc.height());
+    match cmds {
+        [one] => draw_into(msrc, one, fonts, images),
+        _ => {
+            run_cmds(msrc, cmds, w, h, None, fonts, images);
+            [0, 0, w as i32, h as i32]
         }
     }
 }
@@ -2974,13 +2620,6 @@ fn composite_svg_clip_layer(
     })
 }
 
-fn lp_resolve(lp: LengthPct, dim: f32) -> f32 {
-    match lp {
-        LengthPct::Px(v) => v,
-        LengthPct::Percent(p) => p / 100.0 * dim,
-    }
-}
-
 /// Build a `tiny-skia` path for a `clip-path` shape against the border box.
 fn clip_shape_path(shape: &ClipShape, rect: &Rect) -> Option<tiny_skia::Path> {
     let (x, y, w, h) = (rect.x, rect.y, rect.width, rect.height);
@@ -2991,22 +2630,22 @@ fn clip_shape_path(shape: &ClipShape, rect: &Rect) -> Option<tiny_skia::Path> {
             bottom,
             left,
         } => {
-            let t = lp_resolve(*top, h);
-            let r = lp_resolve(*right, w);
-            let b = lp_resolve(*bottom, h);
-            let l = lp_resolve(*left, w);
+            let t = top.resolve(h);
+            let r = right.resolve(w);
+            let b = bottom.resolve(h);
+            let l = left.resolve(w);
             let ir = SkRect::from_xywh(x + l, y + t, (w - l - r).max(0.0), (h - t - b).max(0.0))?;
             Some(PathBuilder::from_rect(ir))
         }
         ClipShape::Circle { r, cx, cy } => {
-            let (clx, cly) = (lp_resolve(*cx, w), lp_resolve(*cy, h));
+            let (clx, cly) = (cx.resolve(w), cy.resolve(h));
             let rad = resolve_circle_radius(*r, w, h, clx, cly);
             let mut pb = PathBuilder::new();
             pb.push_circle(x + clx, y + cly, rad);
             pb.finish()
         }
         ClipShape::Ellipse { rx, ry, cx, cy } => {
-            let (clx, cly) = (lp_resolve(*cx, w), lp_resolve(*cy, h));
+            let (clx, cly) = (cx.resolve(w), cy.resolve(h));
             let rrx = resolve_axis_radius(*rx, w, clx);
             let rry = resolve_axis_radius(*ry, h, cly);
             let oval = SkRect::from_xywh(x + clx - rrx, y + cly - rry, 2.0 * rrx, 2.0 * rry)?;
@@ -3017,7 +2656,7 @@ fn clip_shape_path(shape: &ClipShape, rect: &Rect) -> Option<tiny_skia::Path> {
         ClipShape::Polygon(pts) => {
             let mut pb = PathBuilder::new();
             for (i, (px, py)) in pts.iter().enumerate() {
-                let (ax, ay) = (x + lp_resolve(*px, w), y + lp_resolve(*py, h));
+                let (ax, ay) = (x + px.resolve(w), y + py.resolve(h));
                 if i == 0 {
                     pb.move_to(ax, ay);
                 } else {
@@ -3051,19 +2690,19 @@ fn clip_shape_path(shape: &ClipShape, rect: &Rect) -> Option<tiny_skia::Path> {
             // E70-M3: edges are distances from the reference top-left; `auto`
             // (None) uses the box extent default (top/left → 0; right/bottom →
             // full extent).
-            let t = rc.top.map(|v| lp_resolve(v, h)).unwrap_or(0.0);
-            let l = rc.left.map(|v| lp_resolve(v, w)).unwrap_or(0.0);
-            let b = rc.bottom.map(|v| lp_resolve(v, h)).unwrap_or(h);
-            let r = rc.right.map(|v| lp_resolve(v, w)).unwrap_or(w);
+            let t = rc.top.map(|v| v.resolve(h)).unwrap_or(0.0);
+            let l = rc.left.map(|v| v.resolve(w)).unwrap_or(0.0);
+            let b = rc.bottom.map(|v| v.resolve(h)).unwrap_or(h);
+            let r = rc.right.map(|v| v.resolve(w)).unwrap_or(w);
             // Empty clip if degenerate.
             let ir = SkRect::from_xywh(x + l, y + t, (r - l).max(0.0), (b - t).max(0.0))?;
             Some(PathBuilder::from_rect(ir))
         }
         ClipShape::Xywh { x: rx, y: ry, w: rw, h: rh } => {
-            let x0 = x + lp_resolve(*rx, w);
-            let y0 = y + lp_resolve(*ry, h);
-            let rwid = lp_resolve(*rw, w).max(0.0);
-            let rhei = lp_resolve(*rh, h).max(0.0);
+            let x0 = x + rx.resolve(w);
+            let y0 = y + ry.resolve(h);
+            let rwid = rw.resolve(w).max(0.0);
+            let rhei = rh.resolve(h).max(0.0);
             let ir = SkRect::from_xywh(x0, y0, rwid, rhei)?;
             Some(PathBuilder::from_rect(ir))
         }
@@ -3072,11 +2711,8 @@ fn clip_shape_path(shape: &ClipShape, rect: &Rect) -> Option<tiny_skia::Path> {
 
 fn resolve_circle_radius(r: ClipRadius, w: f32, h: f32, cx: f32, cy: f32) -> f32 {
     match r {
-        ClipRadius::Length(LengthPct::Px(v)) => v,
-        // Percentage radius is relative to sqrt(w²+h²)/√2 (CSS Shapes).
-        ClipRadius::Length(LengthPct::Percent(p)) => {
-            p / 100.0 * (w * w + h * h).sqrt() / std::f32::consts::SQRT_2
-        }
+        // A percentage is relative to sqrt(w²+h²)/√2 (CSS Shapes).
+        ClipRadius::Length(l) => l.resolve((w * w + h * h).sqrt() / std::f32::consts::SQRT_2),
         ClipRadius::ClosestSide => cx.min(w - cx).min(cy).min(h - cy).max(0.0),
         ClipRadius::FarthestSide => cx.max(w - cx).max(cy).max(h - cy),
     }
@@ -3084,7 +2720,7 @@ fn resolve_circle_radius(r: ClipRadius, w: f32, h: f32, cx: f32, cy: f32) -> f32
 
 fn resolve_axis_radius(r: ClipRadius, dim: f32, c: f32) -> f32 {
     match r {
-        ClipRadius::Length(lp) => lp_resolve(lp, dim),
+        ClipRadius::Length(lp) => lp.resolve(dim),
         ClipRadius::ClosestSide => c.min(dim - c).max(0.0),
         ClipRadius::FarthestSide => c.max(dim - c),
     }
@@ -3213,23 +2849,24 @@ fn blit_image(
     if x_start >= x_end || y_start >= y_end {
         return; // fully offscreen
     }
+    // E108-M9: from the smallest half that still has a pixel for each one drawn.
+    let smooth = smooth && (dw, dh) != (cw_u as i32, ch_u as i32);
+    let (mut img, mut crop) = (img, [cx_u, cy_u, cw_u, ch_u].map(|v| v as f32));
+    while smooth && crop[2] >= 2.0 * dw as f32 && crop[3] >= 2.0 * dh as f32 {
+        let next = img.half();
+        let by = (next.width as f32 / img.width as f32, next.height as f32 / img.height as f32);
+        crop = [crop[0] * by.0, crop[1] * by.1, crop[2] * by.0, crop[3] * by.1];
+        img = next;
+    }
     let buf = pixmap.data_mut();
     for py in y_start..y_end {
         let ry = py - dy0;
         for px in x_start..x_end {
             let rx = px - dx0;
             let (r, g, b, a) = if smooth {
-                sample_bilinear(
-                    img,
-                    cx_u as f32,
-                    cy_u as f32,
-                    cw_u as f32,
-                    ch_u as f32,
-                    rx,
-                    dw,
-                    ry,
-                    dh,
-                )
+                let fx = (rx as f32 + 0.5) / dw as f32 * crop[2] + crop[0] - 0.5;
+                let fy = (ry as f32 + 0.5) / dh as f32 * crop[3] + crop[1] - 0.5;
+                sample_bilinear(img, fx, fy)
             } else {
                 let sx = (cx_u + rx as u32 * cw_u / dw as u32).min(img.width - 1);
                 let sy = (cy_u + ry as u32 * ch_u / dh as u32).min(img.height - 1);
@@ -4625,59 +4262,27 @@ fn arc_center_to_path(
     Some((cx + r * a1.cos(), cy + r * a1.sin()))
 }
 
-/// 4-neighbour bilinear sample of a decoded image (E15-M1). `(cx,cy,cw,ch)` is
-/// the source crop in source pixels; `(rx,dw)` / `(ry,dh)` are the dest pixel
-/// index + dest span on each axis. The dest pixel CENTER maps to a continuous
-/// source coordinate inside the crop; neighbours are floor/ceil clamped to the
-/// crop and lerped in straight (non-premultiplied) RGBA.
-#[allow(clippy::too_many_arguments)]
-fn sample_bilinear(
-    img: &crate::image_store::DecodedImage,
-    cx: f32,
-    cy: f32,
-    cw: f32,
-    ch: f32,
-    rx: i32,
-    dw: i32,
-    ry: i32,
-    dh: i32,
-) -> (u8, u8, u8, u8) {
-    // Dest pixel center → fractional source coord within the crop, minus 0.5 so
-    // the sample falls between texel centers.
-    let fx = (rx as f32 + 0.5) / dw as f32 * cw + cx - 0.5;
-    let fy = (ry as f32 + 0.5) / dh as f32 * ch + cy - 0.5;
-    let x0 = fx.floor();
-    let y0 = fy.floor();
-    let tx = fx - x0;
-    let ty = fy - y0;
-    let max_x = (img.width - 1) as i32;
-    let max_y = (img.height - 1) as i32;
-    let clamp = |v: f32, max: i32| (v as i32).clamp(0, max);
-    let x0i = clamp(x0, max_x);
-    let x1i = clamp(x0 + 1.0, max_x);
-    let y0i = clamp(y0, max_y);
-    let y1i = clamp(y0 + 1.0, max_y);
-    let texel = |x: i32, y: i32| {
-        let i = ((y as u32 * img.width + x as u32) * 4) as usize;
-        [
-            img.rgba[i],
-            img.rgba[i + 1],
-            img.rgba[i + 2],
-            img.rgba[i + 3],
-        ]
-    };
-    let p00 = texel(x0i, y0i);
-    let p10 = texel(x1i, y0i);
-    let p01 = texel(x0i, y1i);
-    let p11 = texel(x1i, y1i);
-    let lerp = |a: u8, b: u8, t: f32| a as f32 + (b as f32 - a as f32) * t;
-    let mut out = [0u8; 4];
-    for c in 0..4 {
-        let top = lerp(p00[c], p10[c], tx);
-        let bot = lerp(p01[c], p11[c], tx);
-        out[c] = (top + (bot - top) * ty).round().clamp(0.0, 255.0) as u8;
+/// The colour of `img` at (`fx`, `fy`), where pixel centres are whole numbers,
+/// from the four pixels around it, each by its alpha.
+fn sample_bilinear(img: &crate::image_store::DecodedImage, fx: f32, fy: f32) -> (u8, u8, u8, u8) {
+    let (x0, y0) = (fx.floor(), fy.floor());
+    let (tx, ty) = (fx - x0, fy - y0);
+    let clamp = |v: f32, max: u32| (v as i32).clamp(0, max as i32 - 1) as u32;
+    let mut sum = [0.0f32; 4];
+    for (x, y, w) in [
+        (x0, y0, (1.0 - tx) * (1.0 - ty)),
+        (x0 + 1.0, y0, tx * (1.0 - ty)),
+        (x0, y0 + 1.0, (1.0 - tx) * ty),
+        (x0 + 1.0, y0 + 1.0, tx * ty),
+    ] {
+        let at = (clamp(y, img.height) * img.width + clamp(x, img.width)) as usize * 4;
+        let p = &img.rgba[at..at + 4];
+        let a = w * p[3] as f32;
+        (0..3).for_each(|i| sum[i] += a * p[i] as f32);
+        sum[3] += a;
     }
-    (out[0], out[1], out[2], out[3])
+    let of = |v: f32| (v / sum[3].max(1e-3)).round() as u8;
+    (of(sum[0]), of(sum[1]), of(sum[2]), sum[3].round() as u8)
 }
 
 /// Per-pixel src-over of `color` weighted by glyph coverage, clipped to bounds.
@@ -6858,7 +6463,7 @@ mod e92_tests {
             let mut layer = Pixmap::new(w, h).unwrap();
             draw_into(&mut layer, fill, &fonts, &images);
             let mut msrc = Pixmap::new(w, h).unwrap();
-            apply_mask(&mut layer, 0, 0, &mut msrc, mask, &images);
+            apply_mask(&mut layer, 0, 0, &mut msrc, mask, &fonts, &images);
             composite_layer(&mut want, &layer, 0, 0, 0.8, BlendMode::Normal);
         }
         assert!(
