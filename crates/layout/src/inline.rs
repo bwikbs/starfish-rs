@@ -451,7 +451,7 @@ fn collect_inline_box(c: &mut Collector, ib: &LayoutBox) {
     // The edge placeholder is an `InlineBox` leaf; margin.left marks a start.
     let edge = |c: &mut Collector, w: f32, start: bool| {
         // E108-M7: a space the box ends with is in it, too.
-        if w == 0.0 && (start || c.pending_space.is_none()) {
+        if w == 0.0 && (start || ib.split_edges.1 || c.pending_space.is_none()) {
             return;
         }
         let mut e = LayoutBox::new(BoxKind::InlineBox, ib.style.clone());
@@ -468,16 +468,8 @@ fn collect_inline_box(c: &mut Collector, ib: &LayoutBox) {
             space_before: c.pending_space.take(),
         });
     };
-    let at = c.out.len();
-    let line_start = matches!(c.out.last(), None | Some(CollectedItem::ForcedBreak));
     edge(c, left, true);
     collect_items(c, ib);
-    // A collapsible space after a start edge at a line start is removed too.
-    if line_start && left != 0.0 && style.white_space.collapses() {
-        if let Some(CollectedItem::Word { spaces_before, .. }) = c.out.get_mut(at + 1) {
-            *spaces_before = 0;
-        }
-    }
     edge(c, right, false);
 }
 
@@ -656,8 +648,8 @@ fn nest_inline_decos(
                 let (lo, hi) = acc.unwrap_or((r.x, r.x + r.width));
                 Some((lo.min(r.x), hi.max(r.x + r.width)))
             });
-        // An empty box still paints between its two edges.
-        let Some((lo, hi)) = extent.or(start.zip(end)) else {
+        // An empty box still paints between its edges, or the one it has here.
+        let Some((lo, hi)) = extent.or(start.or(end).zip(end.or(start))) else {
             continue;
         };
         let hi = end.map_or(hi, |end| hi.max(end));
@@ -737,11 +729,23 @@ fn collect_segment(
 
     if ws.collapses() {
         // Collapsing: a leading space sets a pending collapsed space, except at
-        // the start of a line (nothing collected yet, or right after a forced
-        // break), where a collapsible space is removed.
-        let line_start =
-            |c: &Collector| matches!(c.out.last(), None | Some(CollectedItem::ForcedBreak));
-        if seg.starts_with(' ') && !line_start(c) {
+        // the start of a line (nothing but edges of inline boxes collected yet,
+        // or since a forced break) and after a space one of those edges took.
+        let no_space = |c: &Collector| {
+            for i in c.out.iter().rev() {
+                match i {
+                    CollectedItem::ForcedBreak => return true,
+                    CollectedItem::Atomic { atom, space_before, .. } if is_edge(&c.atomics[*atom]) => {
+                        if space_before.is_some() {
+                            return true;
+                        }
+                    }
+                    _ => return false,
+                }
+            }
+            true
+        };
+        if seg.starts_with(' ') && !no_space(c) {
             c.pending_space.get_or_insert_with(|| child.style.clone());
         }
         for word in seg.split(' ') {
@@ -751,7 +755,7 @@ fn collect_segment(
             let from = c.pending_space.replace(child.style.clone());
             mk_word(c, word.to_string(), from.is_some() as u16, from);
         }
-        c.pending_space = c.pending_space.take().filter(|_| seg.ends_with(' ') && !line_start(c));
+        c.pending_space = c.pending_space.take().filter(|_| seg.ends_with(' ') && !no_space(c));
     } else {
         // Preserving (pre / pre-wrap): keep every space; count leading spaces as
         // the gap before the next word; a trailing all-space segment produces a
