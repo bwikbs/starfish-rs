@@ -11,11 +11,11 @@ use std::borrow::Cow;
 
 use starfish_dom::Document;
 use starfish_style::{
-    AlignItems, AlignSelf, ComputedStyle, FlexWrap, JustifyContent, Length, Overflow, StyledTree,
+    AlignItems, AlignSelf, ComputedStyle, ContentSize, FlexWrap, JustifyContent, Length, Overflow, StyledTree,
 };
 
 use crate::block::{
-    clamp_size, content_from_specified, layout_block, layout_block_at_used_width,
+    clamp_size, content_from_specified, content_sizes, layout_block, layout_block_at_used_width,
     layout_block_sized, resolve, resolve_or_zero, specified_content_height,
 };
 use crate::boxtree::{is_normal_flow, style_of, BoxStyleRef, LayoutBox};
@@ -134,6 +134,7 @@ pub(crate) fn layout_flex(
     }
     for (idx, child) in children.iter_mut().enumerate() {
         let cstyle = style_of(styled, child);
+        let cstyle = content_sizes(child, cstyle, content_w, styled, doc, m, images, cache);
         if !is_normal_flow(&cstyle) {
             continue; // float/abs/fixed are not flex items (M3 §6).
         }
@@ -156,6 +157,11 @@ pub(crate) fn layout_flex(
         } else {
             None
         };
+        // E108-M4: a content size as the basis, whatever the width.
+        let basis_size = match cstyle.flex_basis {
+            Length::Content(k) => Some(k),
+            _ => None,
+        };
         let definite_main = main_len(if axis.row {
             &cstyle.width
         } else {
@@ -177,7 +183,8 @@ pub(crate) fn layout_flex(
                     && definite_main.is_none()
             };
         let row_cw = if axis.row
-            && ((definite_basis.is_none() && definite_main.is_none()) || needs_auto_min)
+            && (definite_basis.is_none() && (definite_main.is_none() || basis_size.is_some())
+                || needs_auto_min)
         {
             Some(item_content_widths(
                 child, content_w, styled, doc, m, images, cache,
@@ -189,11 +196,15 @@ pub(crate) fn layout_flex(
         // Flex base size along the main axis.
         let base_main = if let Some(v) = definite_basis {
             v
-        } else if let Some(v) = definite_main {
+        } else if let Some(v) = definite_main.filter(|_| basis_size.is_none()) {
             v
         } else if let Some(cw) = row_cw {
             // E89-M3: row `flex-basis: auto` with no definite width → max-content.
-            cw.max
+            match basis_size {
+                Some(ContentSize::Min) => cw.min,
+                Some(ContentSize::Fit) => cw.fit(main_size - pb),
+                _ => cw.max,
+            }
         } else {
             flex_base_main_column(child, content_w, styled, doc, m, images, cache)
         };

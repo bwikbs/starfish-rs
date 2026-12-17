@@ -6,7 +6,7 @@ use starfish_css::{parse_component_values, Component, Declaration, Rgba};
 use starfish_dom::{Document, NodeId};
 
 use crate::computed::{
-    AutoRepeatKind, GridAutoRepeat,
+    ContentSize, AutoRepeatKind, GridAutoRepeat,
     AlignItems, AlignSelf, AnchorData, AnchorDim, AnchorSide, AnchorSideKw, AnchorSizeRef, AreaBand, PositionArea, AnimDirection, AnimFillMode, Animation, BackgroundLayer, BgAttachment,
     BgGeometryBox,
     BgImage,
@@ -330,13 +330,13 @@ pub fn declaration_valid(name: &str, value: &str) -> Option<bool> {
         return Some(true);
     }
     // E98-M6: a valid value the cascade doesn't apply stays undecided rather
-    // than invalid: an intrinsic-size / flow-relative keyword, a string, or a
+    // than invalid: a sizing / flow-relative keyword, a string, or a
     // single length math function (`calc(40% + 5px)`). Anything else — extra
     // components, a malformed or mistyped function — is still probed.
     let v = value.trim().to_ascii_lowercase();
     let sizing = name.ends_with("width") || name.ends_with("height") || name == "flex-basis";
     let keyword = match v.as_str() {
-        "min-content" | "max-content" | "fit-content" | "stretch" => sizing,
+        "stretch" => sizing,
         "inline-start" | "inline-end" => name == "float" || name == "clear",
         "wrap-reverse" => name == "flex-wrap",
         _ => false,
@@ -462,8 +462,8 @@ pub(crate) fn apply_declaration(
                 style.vertical_align = v;
             }
         }
-        "min-width" => set_len(comps, em_basis, rem, vp, &mut style.min_width),
-        "min-height" => set_len(comps, em_basis, rem, vp, &mut style.min_height),
+        "min-width" => set_sizing(comps, em_basis, rem, vp, &mut style.min_width),
+        "min-height" => set_sizing(comps, em_basis, rem, vp, &mut style.min_height),
         "max-width" => set_max_len(comps, em_basis, rem, vp, &mut style.max_width),
         "max-height" => set_max_len(comps, em_basis, rem, vp, &mut style.max_height),
 
@@ -1416,7 +1416,11 @@ pub(crate) fn apply_declaration(
                 style.flex_shrink = s.max(0.0);
             }
         }
-        "flex-basis" => set_len(comps, em_basis, rem, vp, &mut style.flex_basis),
+        "flex-basis" => {
+            if let Some(l) = as_basis(comps, em_basis, rem, vp) {
+                style.flex_basis = l;
+            }
+        }
         "flex" => apply_flex_shorthand(style, comps, em_basis, rem, vp),
 
         "row-gap" => set_len_no_auto(comps, em_basis, rem, vp, &mut style.row_gap),
@@ -1581,12 +1585,31 @@ pub(crate) fn apply_declaration(
         }
         "grid-area" => apply_grid_area(style, comps),
         "grid-template" => apply_grid_template(style, comps, em_basis, rem, vp), // E107-M5
-        // E50-M3: only the `dense` packing flag is consumed (row/column axis is
-        // implicit in our row-major placement). `row`/`column`/`row dense`/`dense`.
+        // `[ row | column ] || dense` (E50-M3, E108-M4).
         "grid-auto-flow" => {
-            style.grid_auto_flow_dense = comps
-                .iter()
-                .any(|c| matches!(c, Component::Keyword(k) if k.eq_ignore_ascii_case("dense")));
+            let has = |kw: &str| {
+                comps.iter().any(|c| matches!(c, Component::Keyword(k) if k.eq_ignore_ascii_case(kw)))
+            };
+            let (row, column, dense) = (has("row"), has("column"), has("dense"));
+            if !comps.is_empty() && comps.len() == [row, column, dense].iter().filter(|b| **b).count()
+                && !(row && column)
+            {
+                style.grid_auto_flow_dense = dense;
+                style.grid_auto_flow_column = column;
+            }
+        }
+        // E108-M4
+        "grid-auto-columns" | "grid-auto-rows" => {
+            if let Some((t, None)) = track_list_of(comps, em_basis, rem, vp) {
+                let repeat = |c: &Component| matches!(c, Component::Function { name, .. } if name.eq_ignore_ascii_case("repeat"));
+                if t.is_empty() || comps.iter().any(repeat) {
+                    return false; // `none` and `repeat()` are for the template
+                }
+                match decl.name.as_str() {
+                    "grid-auto-rows" => style.grid_auto_rows = t,
+                    _ => style.grid_auto_columns = t,
+                }
+            }
         }
 
         // transforms (E5-M3)
@@ -2167,7 +2190,9 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
             subgrid_columns,
             grid_masonry_rows
         ),
-        "grid-auto-flow" => c!(grid_auto_flow_dense),
+        "grid-auto-flow" => c!(grid_auto_flow_dense, grid_auto_flow_column),
+        "grid-auto-columns" => c!(grid_auto_columns),
+        "grid-auto-rows" => c!(grid_auto_rows),
         "transform" => c!(transform),
         "transform-origin" => c!(transform_origin),
         "translate" => b!(individual_transform: translate),
@@ -3144,9 +3169,40 @@ fn set_max_len(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport, slot:
             return; // invalid on max-* → ignore
         }
     }
-    match as_length(comps, em_basis, rem, vp) {
+    match as_sizing(comps, em_basis, rem, vp) {
         Some(Length::Auto) | None => {}
         Some(l) => *slot = l,
+    }
+}
+
+/// E108-M4: a length or a content sizing keyword.
+fn as_sizing(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport) -> Option<Length> {
+    let [Component::Keyword(k)] = comps else {
+        return as_length(comps, em_basis, rem, vp);
+    };
+    let k = k.to_ascii_lowercase();
+    let size = match k.trim_start_matches("-webkit-").trim_start_matches("-moz-") {
+        "min-content" => ContentSize::Min,
+        "max-content" => ContentSize::Max,
+        "fit-content" => ContentSize::Fit,
+        _ => return as_length(comps, em_basis, rem, vp),
+    };
+    Some(Length::Content(size))
+}
+
+/// E108-M4: a `flex-basis`.
+fn as_basis(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport) -> Option<Length> {
+    match comps {
+        [Component::Keyword(k)] if k.eq_ignore_ascii_case("content") => {
+            Some(Length::Content(ContentSize::Max))
+        }
+        _ => as_sizing(comps, em_basis, rem, vp),
+    }
+}
+
+fn set_sizing(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport, slot: &mut Length) {
+    if let Some(l) = as_sizing(comps, em_basis, rem, vp) {
+        *slot = l;
     }
 }
 
@@ -5197,15 +5253,7 @@ fn apply_flex_shorthand(
                     shrink = Some(*n);
                 }
             }
-            Component::Dimension { .. } => {
-                if let Some(l) = as_length(std::slice::from_ref(c), em_basis, rem, vp) {
-                    basis = Some(l);
-                }
-            }
-            Component::Keyword(k) if k.eq_ignore_ascii_case("auto") => {
-                basis = Some(Length::Auto);
-            }
-            _ => {}
+            c => basis = as_basis(std::slice::from_ref(c), em_basis, rem, vp).or(basis),
         }
     }
     if grow.is_some() || shrink.is_some() || basis.is_some() {
@@ -5500,7 +5548,7 @@ fn font_size_of(comps: &[Component], ctx: EmContext<'_>) -> Option<f32> {
                 Length::Percent(p) => Some(p / 100.0 * parent),
                 Length::Calc { px, percent } => Some(px + percent / 100.0 * parent),
                 Length::Math(m) => Some(m.resolve(parent)),
-                Length::Auto => None,
+                Length::Auto | Length::Content(_) => None,
             };
         }
     }
@@ -5937,7 +5985,7 @@ fn set_logical_size(
         };
         return set_max_len(comps, em, rem, vp, slot);
     }
-    let Some(l) = as_length(comps, em, rem, vp) else {
+    let Some(l) = as_sizing(comps, em, rem, vp) else {
         return;
     };
     match kind {
@@ -7903,7 +7951,7 @@ fn set_size(
     } else {
         &mut style.width
     };
-    set_len(comps, em_basis, rem, vp, slot);
+    set_sizing(comps, em_basis, rem, vp, slot);
     if let Some(a) = style.anchor.as_mut() {
         if is_height {
             a.size_h = None;
@@ -9263,6 +9311,9 @@ mod e107_m7_tests {
             ("order", "0"),
             ("line-height", "normal"),
             ("margin-top", "0"),
+            ("width", "fit-content"), // E108-M4
+            ("grid-auto-flow", "column dense"),
+            ("grid-auto-columns", "1fr 20px"),
         ] {
             assert_eq!(declaration_valid(p, v), Some(true), "{p}: {v}");
         }
@@ -9284,7 +9335,7 @@ mod e107_m7_tests {
         }
         // Valid values the cascade doesn't apply stay undecided (E98-M6).
         for (p, v) in [
-            ("width", "fit-content"),
+            ("width", "stretch"),
             ("float", "inline-end"),
             ("letter-spacing", "calc(4% + 5px)"),
         ] {

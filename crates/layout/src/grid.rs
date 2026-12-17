@@ -507,18 +507,11 @@ pub(crate) fn layout_grid(
         }
         _ => None,
     };
-    // E108-M4: the columns of `grid-template-areas` the template does not size
-    // are implicit `auto` tracks (Grid §7.3).
-    let area_cols = self_style.grid_template_areas.first().map_or(0, Vec::len);
-    let sized = eff_cols.as_ref().unwrap_or(&self_style.grid_template_columns).len();
     let mut eff_style_owned = None;
-    if eff_cols.is_some() || eff_rows.is_some() || area_cols > sized {
+    if eff_cols.is_some() || eff_rows.is_some() {
         let mut s = self_style.clone();
         if let Some(c) = eff_cols {
             s.grid_template_columns = c;
-        }
-        if area_cols > sized {
-            s.grid_template_columns.resize(area_cols, TrackSize::Auto);
         }
         if let Some(r) = eff_rows {
             s.grid_template_rows = r;
@@ -531,17 +524,23 @@ pub(crate) fn layout_grid(
     // the parent into `subgrid_cols`) instead of sizing its own columns.
     let subgrid_w = b.subgrid_cols.take();
 
-    // Column count: subgrid → adopted track count; else explicit columns, or
-    // one implicit full-width column.
-    let cols = match &subgrid_w {
-        Some(w) if !w.is_empty() => w.len(),
-        _ => self_style.grid_template_columns.len().max(1),
+    // Column count: subgrid → adopted track count; else the explicit columns:
+    // those of the template or of `grid-template-areas` (Grid §7.3), E108-M4.
+    let subgrid_w = subgrid_w.filter(|w| !w.is_empty());
+    let area_cols = self_style.grid_template_areas.first().map_or(0, Vec::len);
+    let explicit_cols = match &subgrid_w {
+        Some(w) => w.len(),
+        None => self_style.grid_template_columns.len().max(area_cols),
     };
 
     let mut children = std::mem::take(&mut b.children);
 
     // --- Place items (§4). ---
-    let placed = place_items(&children, styled, self_style, cols);
+    let (placed, cols) =
+        place_items(&children, styled, self_style, explicit_cols, subgrid_w.is_some());
+    for p in &placed {
+        children[p.idx].grid_cols = Some((p.col_start, p.col_end)); // E108-M4
+    }
 
     // Total row count (explicit + implicit), at least the explicit rows.
     let implicit_rows = placed.iter().map(|p| p.row_end).max().unwrap_or(0);
@@ -549,7 +548,7 @@ pub(crate) fn layout_grid(
 
     // --- Size columns (§3.3). ---
     let mut cols_tracks = match subgrid_w {
-        Some(w) if !w.is_empty() => {
+        Some(w) => {
             let mut t = Tracks {
                 sizes: w,
                 offsets: Vec::new(),
@@ -721,8 +720,8 @@ pub(crate) fn layout_grid(
         let content_w = if justify == AlignItems::Stretch {
             let w = (area_w - hbpm).max(0.0);
             clamp_size(w, &s.min_width, &s.max_width, area_w, s.box_sizing, pb_h)
-        } else if item.replaced_block {
-            item.dimensions.content.width
+        } else if item.replaced_block || !matches!(s.width, Length::Auto) {
+            item.dimensions.content.width // E108-M4: its own width, not cut to the area
         } else {
             let intrinsic = measure_item_width(item, area_w, styled, doc, m, images, cache);
             intrinsic.min((area_w - hbpm).max(0.0))
@@ -740,7 +739,7 @@ pub(crate) fn layout_grid(
         } else {
             // E93-M2: a percentage height already resolved against the area
             // above; the cached measure may predate it (rows sized with `auto`).
-            let natural_h = if matches!(s.height, Length::Px(_) | Length::Auto) {
+            let natural_h = if matches!(s.height, Length::Px(_) | Length::Auto | Length::Content(_)) {
                 measure_item_height(item, content_w + hbpm, styled, doc, m, images, cache)
             } else {
                 item.dimensions.content.height
@@ -766,6 +765,9 @@ pub(crate) fn layout_grid(
         + row_gap * (rows_tracks.count().saturating_sub(1) as f32);
     explicit_h.unwrap_or(total_rows_h)
 }
+
+/// E108-M4: the last track an item can start in, for `grid-column: 100000000`.
+const MAX_TRACKS: i32 = 1000;
 
 /// Resolve one axis's `GridLine` to a concrete `(start, end)` track range.
 /// `n` is the explicit track count on that axis. `clamp_to_n` clamps results
@@ -812,9 +814,9 @@ fn resolve_axis(line: GridLine, n: usize, clamp_to_n: bool) -> Option<(usize, us
         (GridPlacement::Span(_), GridPlacement::Span(_)) => return None,
     };
 
-    if s < 0 {
-        s = 0;
-    }
+    // E108-M4: far-off lines are brought in (Grid §5.4), also from below.
+    s = s.clamp(0, MAX_TRACKS);
+    e = e.min(MAX_TRACKS + 1);
     if e <= s {
         e = s + 1;
     }
@@ -842,38 +844,32 @@ fn axis_span(line: GridLine) -> usize {
         }
         _ => 1,
     }
+    .min(MAX_TRACKS as usize)
 }
 
-/// Place items into a 2D occupancy grid (§4). Two passes: definitely-placed
-/// (both axes resolved) first, then row-major auto-placement of the rest.
+/// E108-M4: place the items (Grid §8.5) in a grid with `n_cols` explicit
+/// columns; `fixed` (a subgrid) adds no more. Returns them with the number of
+/// columns they need. With `grid-auto-flow: column` the two axes trade roles:
+/// the "cross" axis below is the one an auto-placed item moves along first.
 fn place_items<'a>(
     children: &[LayoutBox],
     styled: &'a StyledTree,
     self_style: &ComputedStyle,
-    cols: usize,
-) -> Vec<PlacedItem<'a>> {
-    let n_cols_explicit = self_style.grid_template_columns.len();
-    let n_rows_explicit = self_style.grid_template_rows.len();
+    n_cols: usize,
+    fixed: bool,
+) -> (Vec<PlacedItem<'a>>, usize) {
+    let areas = &self_style.grid_template_areas;
+    let n_rows = self_style.grid_template_rows.len().max(areas.len());
     let dense = self_style.grid_auto_flow_dense; // E50-M3
+    let by_column = self_style.grid_auto_flow_column;
 
-    // Occupancy grid: occupied[row] is a row of `cols` booleans, grown on demand.
-    let mut occupied: Vec<Vec<bool>> = Vec::new();
-    let ensure_row = |occ: &mut Vec<Vec<bool>>, r: usize| {
-        while occ.len() <= r {
-            occ.push(vec![false; cols]);
-        }
-    };
-    let cell_free = |occ: &[Vec<bool>], r: usize, c: usize| -> bool {
-        occ.get(r).map(|row| !row[c]).unwrap_or(true)
-    };
-
-    let mut placed: Vec<PlacedItem> = Vec::new();
-    // Collect grid items (skip out-of-flow children) with their resolved axes.
     struct Pending<'a> {
         idx: usize,
         style: Cow<'a, ComputedStyle>,
-        col: Option<(usize, usize)>,
-        row: Option<(usize, usize)>,
+        cross: Option<(usize, usize)>,
+        main: Option<(usize, usize)>,
+        cross_span: usize,
+        main_span: usize,
     }
     let mut pendings: Vec<Pending> = Vec::new();
     for (idx, child) in children.iter().enumerate() {
@@ -881,175 +877,117 @@ fn place_items<'a>(
         if !is_normal_flow(&cstyle) {
             continue; // float/abs/fixed are not grid items.
         }
-        let mut col = resolve_axis(cstyle.grid_column, n_cols_explicit, true);
-        let mut row = resolve_axis(cstyle.grid_row, n_rows_explicit, false);
-
+        let mut col = resolve_axis(cstyle.grid_column, n_cols, fixed);
+        let mut row = resolve_axis(cstyle.grid_row, n_rows, false);
         // Named area wins (E5-M2): a name found in the area grid sets BOTH axes
-        // to its bounding rectangle (columns clamped to the explicit count).
+        // to its bounding rectangle.
+        // name absent / no areas → leave col/row as-is (auto-place, no panic).
         if let Some(name) = &cstyle.grid_area_name {
-            if let Some((mut cs, mut ce, rs, re)) =
-                named_area_rect(&self_style.grid_template_areas, name)
-            {
-                cs = cs.min(cols.saturating_sub(1));
-                ce = ce.min(cols).max(cs + 1);
-                col = Some((cs, ce));
-                row = Some((rs, re));
+            if let Some((cs, ce, rs, re)) = named_area_rect(areas, name) {
+                (col, row) = (Some((cs, ce)), Some((rs, re)));
             }
-            // name absent / no areas → leave col/row as-is (auto-place, no panic).
         }
-
-        pendings.push(Pending {
-            idx,
-            style: cstyle,
-            col,
-            row,
-        });
+        let span = |at: Option<(usize, usize)>, line| at.map_or(axis_span(line), |(s, e)| e - s);
+        let mut col_span = span(col, cstyle.grid_column);
+        if fixed {
+            col_span = col_span.min(n_cols);
+        }
+        let row_span = span(row, cstyle.grid_row);
+        let (cross, main, cross_span, main_span) = match by_column {
+            true => (row, col, row_span, col_span),
+            false => (col, row, col_span, row_span),
+        };
+        pendings.push(Pending { idx, style: cstyle, cross, main, cross_span, main_span });
     }
 
-    // Pass 1: items with BOTH axes definite.
-    for p in &pendings {
-        if let (Some((cs, ce)), Some((rs, re))) = (p.col, p.row) {
-            for r in rs..re {
-                ensure_row(&mut occupied, r);
-                for slot in occupied[r].iter_mut().take(ce.min(cols)).skip(cs) {
-                    *slot = true;
-                }
-            }
-            placed.push(PlacedItem {
-                idx: p.idx,
-                col_start: cs,
-                col_end: ce.min(cols),
-                row_start: rs,
-                row_end: re,
-                style: p.style.clone(),
-            });
+    // taken[main][cross], grown as items are placed.
+    let mut taken: Vec<Vec<bool>> = Vec::new();
+    let free = |taken: &[Vec<bool>], main: usize, cross: usize, p: &Pending| {
+        let line = |l: &Vec<bool>| l.iter().skip(cross).take(p.cross_span).all(|t| !t);
+        taken.iter().skip(main).take(p.main_span).all(line)
+    };
+    let mut placed: Vec<PlacedItem> = Vec::new();
+    let mut place = |taken: &mut Vec<Vec<bool>>, main: usize, cross: usize, p: &Pending<'a>| {
+        let (main_end, cross_end) = (main + p.main_span, cross + p.cross_span);
+        taken.resize(taken.len().max(main_end), Vec::new());
+        for line in &mut taken[main..main_end] {
+            line.resize(line.len().max(cross_end), false);
+            line[cross..cross_end].fill(true);
         }
-    }
-
-    // Pass 2: auto-place the rest, row-major.
-    let mut cur_row = 0usize;
-    let mut cur_col = 0usize;
-    for p in &pendings {
-        if p.col.is_some() && p.row.is_some() {
-            continue; // already placed in pass 1
-        }
-
-        let cspan = match p.col {
-            Some((cs, ce)) => ce - cs,
-            None => axis_span(p.style.grid_column).min(cols),
-        };
-        let rspan = match p.row {
-            Some((rs, re)) => re - rs,
-            None => axis_span(p.style.grid_row),
-        };
-
-        let (cs, ce, rs, re);
-        if let Some((fcs, fce)) = p.col {
-            // Fixed column, auto row: scan rows downward for a free band.
-            let mut r = cur_row;
-            loop {
-                ensure_row(&mut occupied, r + rspan.saturating_sub(1));
-                let fits = (r..r + rspan)
-                    .all(|rr| (fcs..fce).all(|cc| cc >= cols || cell_free(&occupied, rr, cc)));
-                if fits {
-                    break;
-                }
-                r += 1;
-            }
-            cs = fcs;
-            ce = fce;
-            rs = r;
-            re = r + rspan;
-        } else if let Some((frs, fre)) = p.row {
-            // Fixed row, auto column: scan columns in the band; if no free
-            // `cspan`-wide band exists, advance the whole band downward (into
-            // implicit rows) and retry — never overlap at col 0 (E5-M2 fix).
-            let rspan = fre - frs;
-            let mut band = frs;
-            let mut found_c = 0usize;
-            loop {
-                let be = band + rspan;
-                ensure_row(&mut occupied, be.saturating_sub(1));
-                let mut c = 0usize;
-                let mut hit = false;
-                while c + cspan <= cols {
-                    let fits =
-                        (band..be).all(|rr| (c..c + cspan).all(|cc| cell_free(&occupied, rr, cc)));
-                    if fits {
-                        found_c = c;
-                        hit = true;
-                        break;
-                    }
-                    c += 1;
-                }
-                if hit {
-                    break;
-                }
-                band += 1;
-                // Safety bound: advancing into fresh implicit rows always finds
-                // an empty band, so this only guards a pathological grid.
-                if band > occupied.len() + cols + 1 {
-                    found_c = 0;
-                    band = frs;
-                    break;
-                }
-            }
-            cs = found_c;
-            ce = (found_c + cspan).min(cols);
-            rs = band;
-            re = band + rspan;
-        } else {
-            // Fully auto: row-major scan. Sparse (default) starts from the
-            // running cursor; `dense` (E50-M3) restarts each item from the
-            // origin so a small later item backfills an earlier hole.
-            let (mut r, mut c) = if dense { (0, 0) } else { (cur_row, cur_col) };
-            loop {
-                if c + cspan > cols {
-                    r += 1;
-                    c = 0;
-                    continue;
-                }
-                ensure_row(&mut occupied, r + rspan.saturating_sub(1));
-                let fits =
-                    (r..r + rspan).all(|rr| (c..c + cspan).all(|cc| cell_free(&occupied, rr, cc)));
-                if fits {
-                    break;
-                }
-                c += 1;
-            }
-            cs = c;
-            ce = c + cspan;
-            rs = r;
-            re = r + rspan;
-            // Sparse mode advances the cursor past the placed item; dense leaves
-            // the cursor untouched (each item re-scans from the origin).
-            if !dense {
-                cur_row = r;
-                cur_col = ce;
-                if cur_col >= cols {
-                    cur_row += 1;
-                    cur_col = 0;
-                }
-            }
-        }
-
-        for r in rs..re {
-            ensure_row(&mut occupied, r);
-            for slot in occupied[r].iter_mut().take(ce.min(cols)).skip(cs) {
-                *slot = true;
-            }
-        }
+        let (main, cross) = ((main, main_end), (cross, cross_end));
+        let (col, row) = if by_column { (main, cross) } else { (cross, main) };
         placed.push(PlacedItem {
             idx: p.idx,
-            col_start: cs,
-            col_end: ce.min(cols),
-            row_start: rs,
-            row_end: re,
+            col_start: col.0,
+            col_end: col.1,
+            row_start: row.0,
+            row_end: row.1,
             style: p.style.clone(),
         });
+    };
+
+    // Items with both positions, then those locked to a line of the main axis.
+    for p in &pendings {
+        if let (Some((main, _)), Some((cross, _))) = (p.main, p.cross) {
+            place(&mut taken, main, cross, p);
+        }
+    }
+    let mut after = std::collections::HashMap::new();
+    for p in &pendings {
+        let (Some((main, _)), None) = (p.main, p.cross) else { continue };
+        let mut cross = if dense { 0 } else { *after.get(&main).unwrap_or(&0) };
+        while !free(&taken, main, cross, p) {
+            cross += 1;
+        }
+        if fixed && !by_column {
+            cross = cross.min(n_cols - p.cross_span);
+        }
+        place(&mut taken, main, cross, p);
+        after.insert(main, cross + p.cross_span);
     }
 
-    placed
+    // The size of the cross axis, then the rest of the items in order.
+    let explicit = if by_column { n_rows } else { n_cols };
+    let ends = taken.iter().map(Vec::len);
+    let wanted = pendings.iter().map(|p| p.cross.map_or(p.cross_span, |(_, e)| e));
+    let cross_n = ends.chain(wanted).fold(explicit.max(1), usize::max);
+    let (mut main, mut cross) = (0, 0);
+    for p in pendings.iter().filter(|p| p.main.is_none()) {
+        if dense {
+            (main, cross) = (0, 0);
+        }
+        if let Some((at, _)) = p.cross {
+            if at < cross {
+                main += 1;
+            }
+            cross = at;
+            while !free(&taken, main, cross, p) {
+                main += 1;
+            }
+        } else {
+            while cross + p.cross_span > cross_n || !free(&taken, main, cross, p) {
+                cross += 1;
+                if cross + p.cross_span > cross_n {
+                    (main, cross) = (main + 1, 0);
+                }
+            }
+        }
+        if fixed && by_column {
+            main = main.min(n_cols - p.main_span);
+        }
+        place(&mut taken, main, cross, p);
+    }
+
+    let cols = placed.iter().map(|p| p.col_end).fold(n_cols.max(1), usize::max);
+    (placed, cols)
+}
+
+/// E108-M4: the explicit tracks of an axis with implicit ones up to `n`, which
+/// take the sizes `auto` (`grid-auto-rows` / `-columns`) in turn.
+fn with_implicit(explicit: &[TrackSize], auto: &[TrackSize], n: usize) -> Vec<TrackSize> {
+    let auto = if auto.is_empty() { &[TrackSize::Auto] } else { auto };
+    let implicit = auto.iter().cycle().take(n.saturating_sub(explicit.len()));
+    explicit.iter().chain(implicit).copied().collect()
 }
 
 /// Rightmost edge (absolute x) of any leaf content (text / image / inline-block)
@@ -1253,23 +1191,15 @@ fn size_columns(
     images: &dyn ImageSource,
     cache: &LayoutCache,
 ) -> Tracks {
-    let list = &self_style.grid_template_columns;
+    let list = &with_implicit(
+        &self_style.grid_template_columns,
+        &self_style.grid_auto_columns,
+        cols,
+    );
     let total_gap = gap * (cols.saturating_sub(1) as f32);
     let avail = (container_w - total_gap).max(0.0);
 
     let mut sizes = vec![0.0f32; cols];
-
-    // Empty template → single implicit auto column filling the width.
-    if list.is_empty() {
-        sizes[0] = avail;
-        let mut t = Tracks {
-            sizes,
-            offsets: Vec::new(),
-            gap,
-        };
-        t.build_offsets();
-        return t;
-    }
 
     // E50-M2: max over single-column items in column `i` of their max-content
     // width. Multi-span items contribute to no column's intrinsic size (MVP).
@@ -1442,11 +1372,7 @@ fn size_rows(
     images: &dyn ImageSource,
     cache: &LayoutCache,
 ) -> Tracks {
-    // Build the row track-size list: explicit list extended with Auto.
-    let mut list: Vec<TrackSize> = self_style.grid_template_rows.clone();
-    while list.len() < rows {
-        list.push(TrackSize::Auto);
-    }
+    let list = with_implicit(&self_style.grid_template_rows, &self_style.grid_auto_rows, rows);
 
     let mut sizes = vec![0.0f32; rows];
     if rows == 0 {
@@ -1600,6 +1526,32 @@ pub(crate) mod e93_tests {
             b.children.iter().find_map(|c| walk(c, n))
         }
         walk(&root, node).unwrap().dimensions.content
+    }
+
+    /// E108-M4: implicit tracks and `grid-auto-flow`.
+    #[test]
+    fn implicit_tracks() {
+        let at = |grid: &str, items: &str, id: &str| {
+            let r = content(&format!("<div style='display:grid;width:200px;{grid}'>{items}</div>"), id);
+            (r.x, r.y, r.width, r.height)
+        };
+        let three = "<p id=a style='margin:0'></p><p id=b style='margin:0'></p><p id=c style='margin:0'></p>";
+        let flow = "grid-auto-flow:column;grid-auto-columns:30px 50px;grid-template-rows:20px";
+        assert_eq!(at(flow, three, "c"), (80.0, 0.0, 30.0, 20.0));
+        let two_rows = "grid-auto-flow:column;grid-auto-columns:30px;grid-template-rows:20px 20px";
+        assert_eq!(at(two_rows, three, "c"), (30.0, 0.0, 30.0, 20.0));
+        assert_eq!(at("grid-auto-rows:10px 25px", three, "c"), (0.0, 35.0, 200.0, 10.0));
+        // A position past the template adds columns; sparse packing moves on.
+        let far = "<p style='grid-column:3;margin:0'></p><p id=b style='margin:0'></p>";
+        let cols = "grid-template-columns:40px;grid-auto-columns:10px;grid-auto-rows:5px";
+        assert_eq!(at(cols, far, "b"), (0.0, 5.0, 40.0, 5.0));
+        assert_eq!(at(&format!("{cols};grid-auto-flow:dense"), far, "b").1, 0.0);
+        let huge = "<p id=a style='grid-column:100000000;grid-row:100000000'></p>";
+        at(cols, huge, "a");
+        // A float around a grid is as wide as its columns.
+        let float = "<div id=f style='float:left;display:grid;grid-auto-flow:column;column-gap:5px'>\
+                     <p>ab</p><p>cde</p></div>";
+        assert_eq!(content(float, "f").width, 55.0);
     }
 
     #[test]

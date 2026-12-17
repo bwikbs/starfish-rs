@@ -12,7 +12,10 @@
 //! box with a fixed width counts that width.
 
 use starfish_dom::Document;
-use starfish_style::{Display, FlexDirection, FlexWrap, Length, Position, StyledTree};
+use starfish_style::{
+    ComputedStyle, ContentSize, Display, FlexDirection, FlexWrap, Length, Position, StyledTree,
+    TrackSize,
+};
 
 use crate::block::{layout_block, resolve_or_zero};
 use crate::boxtree::{style_of, BoxKind, LayoutBox};
@@ -56,7 +59,7 @@ pub(crate) fn content_widths(
     let mut probe = |width: f32, kind: MeasureKind, at_min: bool| {
         let key = MeasureKey::of(b, kind, 0.0);
         let compute = || {
-            let target = probe_box.get_or_insert_with(|| b.fresh());
+            let target = probe_box.get_or_insert_with(|| LayoutBox { probe: true, ..b.fresh() });
             let cb = Dimensions {
                 content: Rect {
                     x: 0.0,
@@ -90,6 +93,9 @@ fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
         return b.dimensions.content.width;
     }
     let s = style_of(styled, b);
+    if matches!(s.display, Display::Grid | Display::InlineGrid) && !s.grid_masonry_rows {
+        return grid_extent(b, &s, styled, at_min);
+    }
     let row_flex = matches!(s.display, Display::Flex | Display::InlineFlex)
         && matches!(s.flex_direction, FlexDirection::Row | FlexDirection::RowReverse);
     // At min-content a wrapping row flex container has one item per line.
@@ -109,9 +115,38 @@ fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
     }
 }
 
+/// E108-M4: the width the columns of grid container `b` need: each one its
+/// `px` size or its widest item, and the gaps.
+// shortcut: an item over several columns only counts as a whole, a minmax()
+// or percentage column as its items, and `repeat(auto-fill)` as one column;
+// upgrade by asking `size_columns` with an indefinite width.
+fn grid_extent(b: &LayoutBox, s: &ComputedStyle, styled: &StyledTree, at_min: bool) -> f32 {
+    let sizes = &s.grid_template_columns;
+    let mut widths: Vec<f32> = Vec::new();
+    let mut widest = 0.0_f32;
+    for c in &b.children {
+        let Some(w) = contribution(c, styled, at_min) else { continue };
+        widest = widest.max(w);
+        let (start, end) = c.grid_cols.unwrap_or((0, 1));
+        widths.resize(widths.len().max(end), 0.0);
+        if end == start + 1 {
+            widths[start] = widths[start].max(w);
+        }
+    }
+    if s.grid_template_columns_autorepeat.is_some() {
+        return widest;
+    }
+    widths.resize(widths.len().max(sizes.len()), 0.0);
+    for (w, t) in widths.iter_mut().zip(sizes) {
+        if let TrackSize::Px(v) = t {
+            *w = *v;
+        }
+    }
+    let gaps = resolve_or_zero(&s.column_gap, 0.0) * widths.len().saturating_sub(1) as f32;
+    widest.max(widths.iter().sum::<f32>() + gaps)
+}
+
 /// The outer width one child adds, or `None` if it takes no part.
-// shortcut: a grid container counts its widest item, not the sum of a row's
-// tracks; upgrade when grids inside shrink-to-fit boxes show up too narrow.
 fn contribution(c: &LayoutBox, styled: &StyledTree, at_min: bool) -> Option<f32> {
     match c.kind {
         BoxKind::LineBox => return line_span(c),
@@ -136,6 +171,7 @@ fn contribution(c: &LayoutBox, styled: &StyledTree, at_min: bool) -> Option<f32>
         + px(&s.margin_left)
         + px(&s.margin_right);
     let fixed = matches!(s.width, Length::Px(_))
+        || matches!(s.width, Length::Content(ContentSize::Min | ContentSize::Max)) // E108-M4
         || matches!(s.display, Display::Table | Display::InlineTable)
         || c.replaced_block
         || !matches!(c.kind, BoxKind::BlockContainer | BoxKind::AnonymousBlock);

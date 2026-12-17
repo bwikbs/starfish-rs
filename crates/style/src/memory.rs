@@ -48,6 +48,8 @@ fn heap(s: &ComputedStyle) -> usize {
         + boxed(&s.scroll_inset)
         + vec(&s.grid_template_columns)
         + vec(&s.grid_template_rows)
+        + vec(&s.grid_auto_columns)
+        + vec(&s.grid_auto_rows)
         + vec(&s.grid_template_areas)
         + s.grid_area_name.as_ref().map_or(0, String::capacity)
         + vec(&s.animation)

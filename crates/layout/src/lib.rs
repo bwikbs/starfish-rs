@@ -278,12 +278,18 @@ fn lay_out(
         b.children.iter_mut().for_each(drop_sources);
     }
     drop_sources(&mut root); // E108-M4
+    // Whose `overflow` is the window's (CSS Overflow 3 §3.3).
     let html = root.style.node();
+    let contained = |n| {
+        styled.get(n).is_none_or(|s: &ComputedStyle| {
+            s.contain_size || s.contain_layout || s.contain_paint || s.display == starfish_style::Display::None
+        })
+    };
     root.window = Some(html);
-    for c in &mut root.children {
-        if c.style == BoxStyleRef::Node(c.style.node()) && doc.tag_name(c.style.node()) == Some("body") {
-            c.window = Some(html);
-        }
+    let body = doc.children(html).into_iter().find(|&n| doc.tag_name(n) == Some("body"));
+    if let Some(n) = body.filter(|&n| !contained(html) && !contained(n)) {
+        let body = root.children.iter_mut().find(|c| c.style == BoxStyleRef::Node(n));
+        body.into_iter().for_each(|c| c.window = Some(html));
     }
     (root, cache.measures.into_inner())
 }
@@ -4157,10 +4163,9 @@ mod tests {
     }
 
     #[test]
-    fn grid_fixed_row_no_room_advances() {
+    fn grid_fixed_row_no_room_adds_a_column() {
         // a occupies whole row 0 (cols 0..2); b is locked to row 1 (grid-row:1)
-        // with auto column → no free col → must advance to implicit row 1, not
-        // overlap a at (0,0). Assert b.y == 30 (row 1).
+        // with auto column → an implicit column (Grid §8.5 step 2, E108-M4).
         let (doc, t) = build(
             "<html><body><div id='g'>\
              <div id='a'>a</div><div id='b'>b</div></div></body></html>",
@@ -4170,7 +4175,7 @@ mod tests {
         );
         let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
         assert_eq!(item_xy(&root, &doc, "a"), (0.0, 0.0));
-        assert_eq!(item_xy(&root, &doc, "b").1, 30.0);
+        assert_eq!(item_xy(&root, &doc, "b"), (200.0, 0.0));
     }
 
     // --- E6-M3: white-space wrapping + bidi + spacing ---

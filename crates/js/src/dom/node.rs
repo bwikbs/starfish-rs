@@ -38,7 +38,7 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
         get_text_content,
         Some(set_text_content),
     );
-    accessor(class, "style", get_style, None);
+    accessor(class, "style", get_style, Some(set_style));
     accessor(class, "dataset", get_dataset, None);
 
     // E8-M1: HTML surface + element navigation.
@@ -864,6 +864,16 @@ fn set_text_content(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRe
         (removed, added)
     };
     record_inserted(ctx, h.id, added, removed);
+    Ok(JsValue::undefined())
+}
+
+/// E108-M4: `el.style = text` sets `el.style.cssText` (`[PutForwards]`).
+fn set_style(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let style = get_style(this, &[], ctx)?;
+    if let Some(style) = style.as_object() {
+        let text = args.first().cloned().unwrap_or_default();
+        style.set(js_string!("cssText"), text, true, ctx)?;
+    }
     Ok(JsValue::undefined())
 }
 

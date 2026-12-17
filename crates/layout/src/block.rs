@@ -5,11 +5,11 @@ use std::collections::HashMap;
 
 use starfish_dom::Document;
 use starfish_style::{
-    AnchorSideKw, BoxSizing, Clear, ComputedStyle, ContentVisibility, Direction, Display, Length,
+    AnchorSideKw, BoxSizing, Clear, ComputedStyle, ContentSize, ContentVisibility, Direction, Display, Length,
     Overflow, Position, ScrollbarGutter, WritingMode,
 };
 
-use crate::boxtree::{is_normal_flow, is_out_of_flow, style_of, BoxKind, BoxStyleRef, LayoutBox};
+use crate::boxtree::{is_normal_flow, is_out_of_flow, rides_line, style_of, BoxKind, BoxStyleRef, LayoutBox};
 use crate::cache::{same_bits, LayoutCache};
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::{ClearSides, FloatContext, FloatSide};
@@ -17,13 +17,14 @@ use crate::inline::{layout_inline, translate_box};
 use crate::intrinsic::content_widths;
 use crate::measure::{ImageSource, TextMeasurer};
 use starfish_style::{Float, StyledTree};
+use std::borrow::Cow;
 
 /// Resolve a `Length` against the containing-block width. `Auto` → `None`.
 pub(crate) fn resolve(len: &Length, cb_width: f32) -> Option<f32> {
     match len {
         Length::Px(v) => Some(*v),
         Length::Percent(p) => Some(p / 100.0 * cb_width),
-        Length::Auto => None,
+        Length::Auto | Length::Content(_) => None,
         // calc() linear form (E13-M2): px + percent% of the containing block.
         Length::Calc { px, percent } => Some(px + percent / 100.0 * cb_width),
         // Math-function tree (E24-M1): resolved against the same basis.
@@ -51,7 +52,7 @@ pub(crate) fn content_from_specified(spec: f32, bs: BoxSizing, pb: f32) -> f32 {
 pub(crate) fn specified_content_height(b: &LayoutBox, style: &ComputedStyle) -> Option<f32> {
     let h = match &style.height {
         Length::Px(v) => *v,
-        Length::Auto => return None,
+        Length::Auto | Length::Content(_) => return None,
         h => resolve(h, b.cb_height?)?,
     };
     let d = &b.dimensions;
@@ -174,6 +175,25 @@ pub(crate) fn layout_block_sized(
     }
     b.dimensions = Dimensions::default();
     let mut style = style_of(styled, b);
+    // E108-M4: the shrink-to-fit width the caller found is the fit-content one.
+    if fit.is_some() && style.width == Length::Content(ContentSize::Fit) {
+        style.to_mut().width = Length::Auto;
+    }
+    if used_w.is_none() {
+        let cbw = containing.content.width;
+        style = content_sizes(b, style, cbw, styled, doc, m, images, cache);
+    }
+    // shortcut: in the block axis the content's size is what `auto` gives; a
+    // `min-height: min-content` over a smaller `height` is not seen.
+    let keyword = |l: &Length| matches!(l, Length::Content(_));
+    if [&style.height, &style.min_height, &style.max_height].into_iter().any(keyword) {
+        let s = style.to_mut();
+        for l in [&mut s.height, &mut s.min_height, &mut s.max_height] {
+            if keyword(l) {
+                *l = Length::Auto;
+            }
+        }
+    }
     // E88-M5: a block-level replaced box keeps its replaced used size as a fixed
     // content width / height; the block rules then place it (auto margins
     // centre, vertical margins apply) with no line box around it.
@@ -300,6 +320,56 @@ pub(crate) fn layout_block_sized(
     }
 }
 
+/// E108-M4: `b`'s `style` with lengths in place of `min-content`,
+/// `max-content` and `fit-content` in its width properties, in a containing
+/// block `cbw` wide. They act as `auto` on a replaced box or a table (both
+/// size themselves) and in a vertical writing mode.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn content_sizes<'a>(
+    b: &mut LayoutBox,
+    mut style: Cow<'a, ComputedStyle>,
+    cbw: f32,
+    styled: &StyledTree,
+    doc: &Document,
+    m: &dyn TextMeasurer,
+    images: &dyn ImageSource,
+    cache: &LayoutCache,
+) -> Cow<'a, ComputedStyle> {
+    let auto = b.replaced_block
+        || matches!(style.display, Display::Table | Display::InlineTable)
+        || style.writing_mode.is_vertical();
+    if b.probe && !auto {
+        let s = style.to_mut();
+        (s.width, s.min_width, s.max_width) = (Length::Auto, Length::Auto, Length::Auto);
+        return style;
+    }
+    let keyword = |l: &Length| matches!(l, Length::Content(_));
+    if ![&style.width, &style.min_width, &style.max_width].into_iter().any(keyword) {
+        return style;
+    }
+    let pb = style.border_left_width
+        + style.border_right_width
+        + resolve_or_zero(&style.padding_left, cbw)
+        + resolve_or_zero(&style.padding_right, cbw);
+    let margins =
+        resolve_or_zero(&style.margin_left, cbw) + resolve_or_zero(&style.margin_right, cbw);
+    let outer = if style.box_sizing == BoxSizing::BorderBox { pb } else { 0.0 };
+    let widths = (!auto).then(|| content_widths(b, styled, doc, m, images, cache));
+    let s = style.to_mut();
+    for l in [&mut s.width, &mut s.min_width, &mut s.max_width] {
+        let Length::Content(k) = l else { continue };
+        *l = widths.map_or(Length::Auto, |w| {
+            let w = match k {
+                ContentSize::Min => w.min,
+                ContentSize::Max => w.max,
+                ContentSize::Fit => w.fit(cbw - margins - pb),
+            };
+            Length::Px(w + outer)
+        });
+    }
+    style
+}
+
 /// E88-M5: the used content size of a replaced box — laid out alone by the
 /// inline pass (the same replaced sizing as on a line) and read back.
 fn replaced_used_size(
@@ -423,7 +493,7 @@ fn shrink_to_fit(
 ) -> Option<f32> {
     // shortcut: a vertical writing mode keeps the fill width; upgrade when
     // shrink-to-fit is measured along the vertical inline axis.
-    if !matches!(s.width, Length::Auto)
+    if !matches!(s.width, Length::Auto | Length::Content(ContentSize::Fit))
         || b.replaced_block
         || matches!(s.display, Display::Table | Display::InlineTable)
         || s.writing_mode.is_vertical()
@@ -609,7 +679,9 @@ pub(crate) fn layout_block_children(
             floats
         };
 
-    let has_block_child = b.children.iter().any(|c| !c.is_inline_level());
+    // E108-M4: out-of-flow boxes next to inline-level ones are part of the lines.
+    let has_block_child = !b.children.iter().any(LayoutBox::is_inline_level)
+        || b.children.iter().any(|c| !c.is_inline_level() && !rides_line(c, styled));
 
     let vertical = self_style.writing_mode.is_vertical();
 
@@ -912,7 +984,7 @@ fn pb_v(b: &LayoutBox) -> f32 {
 fn specified_height(style: &ComputedStyle, cb_h: Option<f32>) -> Option<f32> {
     match &style.height {
         Length::Px(v) => Some(*v),
-        Length::Auto => None,
+        Length::Auto | Length::Content(_) => None,
         h => resolve(h, cb_h?),
     }
 }
@@ -1105,6 +1177,10 @@ fn layout_abs_box(
             a_left.or(resolve(&s.left, cbw)),
             a_right.or(resolve(&s.right, cbw)),
         ) {
+            // E108-M4: only an auto width fills.
+            (Some(l), Some(r)) if s.width != Length::Auto => {
+                shrink_to_fit(b, s, cbw, l + r, styled, doc, m, images, cache)
+            }
             (Some(l), Some(r)) => {
                 let bpm = s.border_left_width
                     + s.border_right_width
@@ -1228,6 +1304,21 @@ fn layout_abs_box(
         (x, y)
     };
     let (mut x, mut y) = place(a_top, a_right, a_bottom, a_left);
+    // E108-M4: between two insets `auto` margins share what the box leaves
+    // (§10.3.7, §10.6.4); it keeps its start edge when it is wider than that.
+    let shift = |inset: (Option<f32>, Option<f32>), margin: (&Length, &Length), free: f32| {
+        let auto = |l: &Length| matches!(l, Length::Auto);
+        let (Some(a), Some(b)) = inset else { return 0.0 };
+        match (auto(margin.0), auto(margin.1)) {
+            (true, true) => (free - a - b) / 2.0,
+            (true, false) => free - a - b,
+            _ => 0.0,
+        }
+    };
+    let inset_x = (a_left.or(resolve(&s.left, cbw)), a_right.or(resolve(&s.right, cbw)));
+    let inset_y = (a_top.or(resolve(&s.top, cbh)), a_bottom.or(resolve(&s.bottom, cbh)));
+    x += shift(inset_x, (&s.margin_left, &s.margin_right), cbw - mb.width).max(0.0);
+    y += shift(inset_y, (&s.margin_top, &s.margin_bottom), cbh - mb.height);
 
     // E71-M3: position-try flip-on-overflow (MVP). When flipping is enabled and
     // the first placement overflows the containing block on an axis, recompute
@@ -1734,6 +1825,58 @@ mod e92_tests {
         let (doc, root) = run("<body><div style='height:2000px'></div></body>", css);
         let styled = style_tree(&doc, &[parse_stylesheet(css)]);
         assert_eq!(root.page_extent(&styled, (0.0, 0.0)).1, 2000.0);
+    }
+
+    /// E108-M4: `min-content`, `max-content` and `fit-content` widths.
+    #[test]
+    fn content_sizing_keywords() {
+        // "ab cdef": min-content 40, max-content 70.
+        let css = "body{margin:0} div{font-size:10px}";
+        let at = |body: &str| {
+            let (doc, root) = run(body, css);
+            let c = dims(&doc, &root, "c").content;
+            (c.x, c.width)
+        };
+        let block = |style: &str, w: f32| {
+            at(&format!("<div style='width:{w}px'><div id=c style='{style}'>ab cdef</div></div>"))
+        };
+        assert_eq!(block("width:min-content", 300.0).1, 40.0);
+        assert_eq!(block("width:max-content", 50.0).1, 70.0);
+        assert_eq!(block("width:fit-content", 300.0).1, 70.0);
+        assert_eq!(block("width:fit-content", 50.0).1, 50.0);
+        assert_eq!(block("width:fit-content", 20.0).1, 40.0);
+        assert_eq!(block("width:10px;min-width:min-content", 300.0).1, 40.0);
+        assert_eq!(block("max-width:max-content", 300.0).1, 70.0);
+        assert_eq!(block("width:max-content;box-sizing:border-box;padding:5px", 300.0).1, 70.0);
+        assert_eq!(block("width:fit-content;margin:0 auto", 170.0), (50.0, 70.0));
+        let flex = |style: &str| {
+            at(&format!("<div style='display:flex'><div id=c style='{style}'>ab cdef</div></div>"))
+        };
+        assert_eq!(flex("width:min-content").1, 40.0);
+        assert_eq!(flex("width:200px;flex-basis:max-content").1, 70.0);
+        let grid = "<div style='display:grid;grid-template-columns:50px'>\
+                    <div id=c style='width:max-content'>ab cdef</div></div>";
+        assert_eq!(at(grid).1, 70.0);
+        // A modal dialog's box: centred at its content's size.
+        let (doc, root) = run(
+            "<div id=c style='position:absolute;inset:0;margin:auto;width:fit-content;\
+             height:fit-content'>ab cdef<p style='margin:0;height:20px'></p></div>",
+            css,
+        );
+        let c = dims(&doc, &root, "c").content;
+        assert_eq!((c.x, c.width), (215.0, 70.0));
+        assert_eq!(c.y, (Viewport::from_width(500.0).height - c.height) / 2.0);
+    }
+
+    /// E108-M4: a float or an abs box between words does not end their line.
+    #[test]
+    fn out_of_flow_boxes_do_not_end_the_line() {
+        let css = "body{margin:0} div{font-size:10px;line-height:10px} \
+                   i{float:right;width:20px;height:5px} b{position:absolute;width:5px;height:5px}";
+        let (doc, root) = run("<div id=c>ab<i id=f></i><b id=p></b> cd</div>", css);
+        assert_eq!(dims(&doc, &root, "c").content.height, 10.0);
+        assert_eq!((dims(&doc, &root, "f").content.x, dims(&doc, &root, "f").content.y), (480.0, 0.0));
+        assert_eq!((dims(&doc, &root, "p").content.x, dims(&doc, &root, "p").content.y), (20.0, 0.0));
     }
 
     /// E108-M4: an abs box among blocks, in or out of its containing block.

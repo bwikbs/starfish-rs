@@ -613,7 +613,15 @@ pub fn build_display_list(
 ) -> Vec<PaintCmd> {
     let mut out = Vec::new();
     emit_canvas_background(root, styled, fonts, images, doc, canvas, &mut out);
+    let canvas = out.len();
     paint_subtree(root, styled, fonts, images, doc, &mut out);
+    if layer_effect(root, styled).is_some() {
+        // The root's filter and opacity apply to the canvas background too.
+        let layer = |c: &PaintCmd| matches!(c, PaintCmd::PushLayer { .. });
+        if let Some(at) = out.iter().position(layer) {
+            out[..=at].rotate_left(canvas);
+        }
+    }
     out
 }
 
@@ -3530,7 +3538,7 @@ fn emit_column_rules(b: &LayoutBox, style: &ComputedStyle, out: &mut Vec<PaintCm
         Length::Calc { px, percent } => px + percent / 100.0 * content.width,
         // Math-function tree (E24-M1): resolved against the content width.
         Length::Math(m) => m.resolve(content.width),
-        Length::Auto => 0.0,
+        Length::Auto | Length::Content(_) => 0.0,
     };
     let col_width_px = style.column_width.as_ref().and_then(|l| match l {
         Length::Px(p) => Some(*p),

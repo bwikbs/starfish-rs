@@ -156,6 +156,11 @@ pub struct LayoutBox {
     /// E108-M4: the inline-level children its `LineBox`es were made from, for
     /// laying the box out again; only while a layout runs.
     pub(crate) source: Option<Vec<LayoutBox>>,
+    /// E108-M4: on a grid item, the columns `start..end` it is in.
+    pub(crate) grid_cols: Option<(usize, usize)>,
+    /// E108-M4: laid out only to measure its content (`content_widths`): its
+    /// own width properties act as `auto` / none.
+    pub(crate) probe: bool,
     /// E92-M2: the definite height of this box's containing block (CSS 2.1
     /// §10.5), set by the box laying it out; `None` = indefinite (percentage
     /// heights act as `auto`).
@@ -203,6 +208,8 @@ impl LayoutBox {
             lead: 0.0,          // E108-M4
             deco_trail_boxes: 0, // E95-M5
             unlaid: None,        // E103-M3
+            probe: false,        // E108-M4
+            grid_cols: None,     // E108-M4
             window: None,        // E108-M4
             flow: None,          // E103-M4
             settled: false,      // E103-M4
@@ -643,7 +650,7 @@ fn build_details(
                 b.children.push(cb);
             }
         }
-        b.children = wrap_anonymous_blocks(std::mem::take(&mut b.children), id);
+        b.children = wrap_anonymous_blocks(std::mem::take(&mut b.children), id, styled);
     }
     b
 }
@@ -970,7 +977,8 @@ fn build_children(
                     continue;
                 }
                 if collapsed == " " {
-                    let prev_inline = raw.last().map(|b| b.is_inline_level()).unwrap_or(false);
+                    let mut before = raw.iter().rev().filter(|b| !rides_line(b, styled));
+                    let prev_inline = before.next().is_some_and(LayoutBox::is_inline_level);
                     if !prev_inline {
                         // whitespace-only text between/around block siblings → drop
                         continue;
@@ -987,7 +995,13 @@ fn build_children(
         }
     }
 
-    wrap_anonymous_blocks(raw, elem)
+    wrap_anonymous_blocks(raw, elem, styled)
+}
+
+/// E108-M4: a float or an abs / fixed box, which an inline run may hold.
+pub(crate) fn rides_line(c: &LayoutBox, styled: &StyledTree) -> bool {
+    !c.is_inline_level() && styled.get(c.style.node()).is_some_and(is_out_of_flow)
+        && matches!(c.style, BoxStyleRef::Node(_) | BoxStyleRef::Generated { .. })
 }
 
 /// E90-M3: block-in-inline (CSS 2.1 §9.2.1.1). An inline box holding in-flow
@@ -1033,8 +1047,13 @@ fn push_split(out: &mut Vec<LayoutBox>, b: LayoutBox, styled: &StyledTree) {
 
 /// Apply §2.3: if children mix block- and inline-level boxes, wrap each maximal
 /// run of inline-level children in an `AnonymousBlock`. If all inline or all
-/// block, return unchanged.
-fn wrap_anonymous_blocks(children: Vec<LayoutBox>, elem: NodeId) -> Vec<LayoutBox> {
+/// block, return unchanged. E108-M4: an out-of-flow box after inline content
+/// belongs to its run (it does not end the line).
+fn wrap_anonymous_blocks(
+    children: Vec<LayoutBox>,
+    elem: NodeId,
+    styled: &StyledTree,
+) -> Vec<LayoutBox> {
     let has_block = children.iter().any(|c| !c.is_inline_level());
     let has_inline = children.iter().any(|c| c.is_inline_level());
     if !(has_block && has_inline) {
@@ -1044,7 +1063,7 @@ fn wrap_anonymous_blocks(children: Vec<LayoutBox>, elem: NodeId) -> Vec<LayoutBo
     let mut out: Vec<LayoutBox> = Vec::new();
     let mut run: Vec<LayoutBox> = Vec::new();
     for c in children {
-        if c.is_inline_level() {
+        if c.is_inline_level() || (!run.is_empty() && rides_line(&c, styled)) {
             run.push(c);
         } else {
             flush_run(&mut run, &mut out, elem);

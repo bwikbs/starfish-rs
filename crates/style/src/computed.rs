@@ -22,6 +22,17 @@ pub enum Length {
     /// pure-% math folds to `Px`/`Percent` at parse, so this variant only
     /// survives when the comparison depends on the basis.
     Math(std::rc::Rc<crate::calc::MathExpr>),
+    /// E108-M4: the size of the box's content; only in `width`, `height`,
+    /// their `min-` / `max-` forms and `flex-basis`.
+    Content(ContentSize),
+}
+
+/// E108-M4: `min-content`, `max-content`, `fit-content`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ContentSize {
+    Min,
+    Max,
+    Fit,
 }
 
 /// `vertical-align` (E89-M1). Initial `Baseline`; NOT inherited. Applies to
@@ -2157,6 +2168,13 @@ pub struct ComputedStyle {
     /// `grid-auto-flow: ... dense` (E50-M3): auto-placement backfills earlier
     /// holes instead of only advancing a cursor. Initial `false` (sparse).
     pub grid_auto_flow_dense: bool, // E50-M3
+    /// E108-M4: `grid-auto-flow: column`: auto-placement fills columns, adding
+    /// new ones as needed.
+    pub grid_auto_flow_column: bool,
+    /// E108-M4: `grid-auto-columns` / `grid-auto-rows`: the sizes the implicit
+    /// tracks take in turn; empty = `auto`.
+    pub grid_auto_columns: Vec<TrackSize>,
+    pub grid_auto_rows: Vec<TrackSize>,
     /// `grid-template-rows: masonry` (E31-M2): items pack into the columns by
     /// shortest-column-first instead of forming explicit rows.
     pub grid_masonry_rows: bool,
@@ -2764,6 +2782,9 @@ impl ComputedStyle {
             grid_template_columns_autorepeat: None, // E50-M3
             grid_template_rows_autorepeat: None,    // E50-M3
             grid_auto_flow_dense: false,            // E50-M3
+            grid_auto_flow_column: false,           // E108-M4
+            grid_auto_columns: Vec::new(),
+            grid_auto_rows: Vec::new(),
             grid_masonry_rows: false,
             subgrid_columns: false,
             grid_column: GridLine::AUTO,

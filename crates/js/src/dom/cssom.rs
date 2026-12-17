@@ -316,10 +316,11 @@ mod e107_tests {
              s.cssText = 'left: 10px; right: 20px'; o.push(s.cssText);
              s.cssText = 'color: black ! important'; o.push(s.cssText);
              s.color = ''; o.push(e.hasAttribute('style') + ':' + e.getAttribute('style'));
+             e.style = 'top: 1px'; o.push(e.getAttribute('style'));
              console.log(o.join('|'))</script>",
             "",
         );
-        assert_eq!(r, "left: 10px; right: 20px;|color: black !important;|true:");
+        assert_eq!(r, "left: 10px; right: 20px;|color: black !important;|true:|top: 1px;");
     }
 
     #[test]

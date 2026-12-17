@@ -8,7 +8,7 @@ use boa_engine::object::ObjectInitializer;
 use boa_engine::property::Attribute;
 use boa_engine::{js_string, Context, JsNativeError, JsResult, JsString, JsValue, NativeFunction};
 use starfish_style::{
-    ComputedStyle, Display, Float, Length, Overflow, PointerEvents, Position, Rgba, TextAlign,
+    ComputedStyle, ContentSize, Display, Float, Length, Overflow, PointerEvents, Position, Rgba, TextAlign,
     Visibility, CURSOR_KEYWORDS,
 };
 
@@ -246,6 +246,9 @@ fn fmt_length(l: &Length) -> String {
         Length::Px(n) => format!("{}px", fmt_num(*n)),
         Length::Percent(n) => format!("{}%", fmt_num(*n)),
         Length::Auto => "auto".to_string(),
+        Length::Content(ContentSize::Min) => "min-content".to_string(), // E108-M4
+        Length::Content(ContentSize::Max) => "max-content".to_string(),
+        Length::Content(ContentSize::Fit) => "fit-content".to_string(),
         // calc() linear form (E13-M2): `calc(<percent>% + <px>px)`.
         Length::Calc { px, percent } => {
             format!("calc({}% + {}px)", fmt_num(*percent), fmt_num(*px))
