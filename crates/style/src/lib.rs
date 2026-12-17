@@ -5312,6 +5312,32 @@ mod tests {
         assert_eq!(c.background_layers[0].clip, computed::BgGeometryBox::Text);
     }
 
+    /// E108-M7: an image declared after the lists, as in a `style` attribute.
+    #[test]
+    fn a_later_background_image_keeps_the_lists() {
+        let css = "i { background-size: cover; background-repeat: no-repeat }
+            b { background: no-repeat center / contain }
+            u { background-size: cover; background: red }";
+        let tags = ["i", "b", "u"].map(|t| format!("<{t} style='background-image: url(a.png)'>x</{t}>"));
+        let (doc, t) = style(&tags.concat(), css);
+        let layer = |tag| t.computed(find(&doc, tag)).background_layers[0].clone();
+        assert_eq!((layer("i").size, layer("i").repeat), (BgSize::Cover, BgRepeat::NoRepeat));
+        assert_eq!((layer("b").size, layer("b").repeat), (BgSize::Contain, BgRepeat::NoRepeat));
+        assert_eq!(layer("b").position, (LengthPct::Percent(50.0), LengthPct::Percent(50.0)));
+        assert_eq!((layer("u").size, layer("u").repeat), (BgSize::Auto, BgRepeat::Repeat));
+    }
+
+    /// E108-M7
+    #[test]
+    fn calc_gives_numbers() {
+        let css = "p { line-height: calc(1 + .3); flex-grow: calc(6 / 2); z-index: calc(1 + 1) }
+            b { line-height: calc(100% + 4px); font-size: 10px }";
+        let (doc, t) = style("<p>x</p><b>x</b>", css);
+        let p = t.computed(find(&doc, "p"));
+        assert_eq!((p.line_height, p.flex_grow, p.z_index), (LineHeight::Number(1.3), 3.0, Some(2)));
+        assert_eq!(t.computed(find(&doc, "b")).line_height, LineHeight::Px(14.0));
+    }
+
     #[test]
     fn bg_size_value_cycles_across_layers() {
         // One size value applies to all layers (`i % len`).

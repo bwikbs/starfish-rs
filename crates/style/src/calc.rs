@@ -203,6 +203,22 @@ pub(crate) fn eval_math_fn(
     rem: f32,
     vp: Viewport,
 ) -> Option<Length> {
+    Some(match eval_term(name, raw_args, em_basis, rem, vp)? {
+        Term::Lin { px, percent, .. } => make_length(CalcVal { px, percent }),
+        Term::Tree(e) => Length::Math(Rc::new(e)),
+    })
+}
+
+/// E108-M7: the value of a math function without units, as in
+/// `line-height: calc(1.3)`.
+pub(crate) fn eval_number(name: &str, raw_args: &str) -> Option<f32> {
+    match eval_term(name, raw_args, 16.0, 16.0, Viewport::default())? {
+        Term::Lin { px, pure: true, .. } => Some(px),
+        _ => None,
+    }
+}
+
+fn eval_term(name: &str, raw_args: &str, em_basis: f32, rem: f32, vp: Viewport) -> Option<Term> {
     let toks = lex(raw_args);
     let mut p = Eval {
         toks: &toks,
@@ -211,21 +227,14 @@ pub(crate) fn eval_math_fn(
         rem,
         vp,
     };
-    let t = if name.eq_ignore_ascii_case("calc") {
+    if name.eq_ignore_ascii_case("calc") {
         let t = p.sum(0)?;
         // Trailing tokens (other than whitespace) → malformed.
         p.skip_ws();
-        if p.pos != p.toks.len() {
-            return None;
-        }
-        t
+        (p.pos == p.toks.len()).then_some(t)
     } else {
-        p.math_fn_args(name, 0, true)?
-    };
-    Some(match t {
-        Term::Lin { px, percent, .. } => make_length(CalcVal { px, percent }),
-        Term::Tree(e) => Length::Math(Rc::new(e)),
-    })
+        p.math_fn_args(name, 0, true)
+    }
 }
 
 /// Tokenize a string fully (dropping the trailing Eof).
@@ -774,13 +783,13 @@ fn pure_of(t: &Term) -> Option<f32> {
 }
 
 /// Scale a term's px+percent (or wrap a tree in `Scale`) by a pure factor;
-/// the result is no longer pure.
+/// a number stays one.
 fn scale(t: Term, k: f32) -> Term {
     match t {
-        Term::Lin { px, percent, .. } => Term::Lin {
+        Term::Lin { px, percent, pure } => Term::Lin {
             px: px * k,
             percent: percent * k,
-            pure: false,
+            pure,
         },
         Term::Tree(e) => Term::Tree(MathExpr::Scale(k, Box::new(e))),
     }

@@ -7,7 +7,7 @@ use starfish_dom::{Document, NodeId};
 
 use crate::grid;
 use crate::computed::{
-    ContentSize,     AlignItems, AlignSelf, AnchorData, AnchorDim, AnchorSide, AnchorSideKw, AnchorSizeRef, AreaBand, PositionArea, AnimDirection, AnimFillMode, Animation, BackgroundLayer, BgAttachment,
+    ContentSize,     AlignItems, AlignSelf, AnchorData, AnchorDim, AnchorSide, AnchorSideKw, AnchorSizeRef, AreaBand, PositionArea, AnimDirection, AnimFillMode, Animation, BackgroundLayer, BackgroundLists, BgAttachment,
     BgGeometryBox,
     BgImage,
     BgRepeat, BgSize, BgSizeAxis, BlendMode, BorderCollapse, BorderImage, BorderImageRepeat,
@@ -437,6 +437,19 @@ pub(crate) fn apply_declaration(
         }
         None => comps,
     };
+    let with_numbers; // E108-M7
+    let number = |c: &Component| match c {
+        Component::Function { name, raw_args } if crate::calc::is_math_fn(name) => {
+            crate::calc::eval_number(name, raw_args).map(Component::Number)
+        }
+        _ => None,
+    };
+    let comps = if comps.iter().any(|c| number(c).is_some()) {
+        with_numbers = comps.iter().map(|c| number(c).unwrap_or_else(|| c.clone())).collect::<Vec<_>>();
+        &with_numbers
+    } else {
+        comps
+    };
     // `em` on non-font-size lengths resolves against this element's own,
     // already-applied font-size (font-size is applied first; see cascade).
     let em_basis = style.font_size;
@@ -515,25 +528,23 @@ pub(crate) fn apply_declaration(
         }
         "background-image" => {
             style.background_layers = parse_bg_image_list(comps);
+            lay_background(style);
         }
+        // E108-M7: kept, as the images may be declared after them.
         "background-size" => {
-            apply_bg_sizes(
-                &mut style.background_layers,
-                parse_bg_size_list(comps, em_basis, rem, vp),
-            );
+            let vals = parse_bg_size_list(comps, em_basis, rem, vp);
+            set_background_list(style, |l| &mut l.size, vals);
         }
         "background-position" => {
-            apply_bg_positions(
-                &mut style.background_layers,
-                parse_bg_position_list(comps, em_basis, rem, vp),
-            );
+            let vals = parse_bg_position_list(comps, em_basis, rem, vp);
+            set_background_list(style, |l| &mut l.position, vals);
         }
         "background-repeat" => {
-            apply_bg_repeats(&mut style.background_layers, parse_bg_repeat_list(comps));
+            set_background_list(style, |l| &mut l.repeat, parse_bg_repeat_list(comps));
         }
         // E47-M1
         "background-origin" => {
-            apply_bg_origins(&mut style.background_layers, parse_bg_box_list(comps));
+            set_background_list(style, |l| &mut l.origin, parse_bg_box_list(comps));
         }
         // E47-M1 / E47-M2 (`-webkit-background-clip` alias, accepts `text`)
         "background-clip" => {
@@ -542,11 +553,11 @@ pub(crate) fn apply_declaration(
             if let Some(last) = vals.last() {
                 style.background_color_clip = *last;
             }
-            apply_bg_clips(&mut style.background_layers, vals);
+            set_background_list(style, |l| &mut l.clip, vals);
         }
         // E47-M2
         "background-attachment" => {
-            apply_bg_attachments(&mut style.background_layers, parse_bg_attachment_list(comps));
+            set_background_list(style, |l| &mut l.attachment, parse_bg_attachment_list(comps));
         }
         "background" => apply_background_shorthand(style, comps, em_basis, rem, vp),
         "border-radius" => {
@@ -1932,8 +1943,8 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "padding" => c!(padding_top, padding_right, padding_bottom, padding_left),
         "color" => c!(color),
         "background-color" => c!(background_color),
-        "background-image" => c!(background_layers),
-        "background" => c!(background_color, background_layers, background_color_clip),
+        "background-image" => c!(background_layers, background_lists),
+        "background" => c!(background_color, background_layers, background_lists, background_color_clip),
         "border-radius" => c!(border_radius, border_radius_pct, border_radius_v),
         "border-image-source" => b!(border_image: source),
         "border-image-slice" => b!(border_image: slice),
@@ -3541,6 +3552,37 @@ fn cross_fade_percent_comp(c: &Component) -> Option<f32> {
     }
 }
 
+/// E108-M7: keep the list one of the `background-*` longhands declares (not an
+/// empty one: nothing usable was parsed) and give it to the layers.
+fn set_background_list<T>(
+    style: &mut ComputedStyle,
+    list: fn(&mut BackgroundLists) -> &mut Vec<T>,
+    vals: Vec<T>,
+) {
+    if !vals.is_empty() {
+        *list(style.background_lists.get_or_insert_default()) = vals;
+        lay_background(style);
+    }
+}
+
+/// The declared lists onto the layers, each repeated as needed.
+fn lay_background(style: &mut ComputedStyle) {
+    let Some(lists) = &style.background_lists else { return };
+    fn at<T: Copy>(list: &[T], i: usize, to: &mut T) {
+        if !list.is_empty() {
+            *to = list[i % list.len()];
+        }
+    }
+    for (i, l) in style.background_layers.iter_mut().enumerate() {
+        at(&lists.size, i, &mut l.size);
+        at(&lists.position, i, &mut l.position);
+        at(&lists.repeat, i, &mut l.repeat);
+        at(&lists.origin, i, &mut l.origin);
+        at(&lists.clip, i, &mut l.clip);
+        at(&lists.attachment, i, &mut l.attachment);
+    }
+}
+
 /// `background-image` → one layer per comma group. A group yields a layer only
 /// if it holds a `url(...)` or `linear-gradient(...)`; `none`/unknown groups are
 /// skipped. Each layer defaults to size=Auto, position=(0%,0%), repeat=Repeat.
@@ -3556,19 +3598,7 @@ fn parse_bg_image_list(comps: &[Component]) -> Vec<BackgroundLayer> {
                 }
             }
         }
-        if let Some(image) = image {
-            layers.push(BackgroundLayer {
-                image,
-                size: BgSize::Auto,
-                position: (LengthPct::Percent(0.0), LengthPct::Percent(0.0)),
-                repeat: BgRepeat::Repeat,
-                // E47-M1: border-box for byte-identity (see BackgroundLayer doc).
-                origin: BgGeometryBox::BorderBox,
-                clip: BgGeometryBox::BorderBox,
-                // E47-M2
-                attachment: BgAttachment::Scroll,
-            });
-        }
+        layers.extend(image.map(BackgroundLayer::new));
     }
     layers
 }
@@ -3886,35 +3916,6 @@ fn bg_repeat_of(kws: &[String]) -> Option<BgRepeat> {
     })
 }
 
-/// Apply a per-layer value list (cycling with `i % len`) onto the existing
-/// layers; a no-op when the list is empty (parse produced nothing usable).
-fn apply_bg_sizes(layers: &mut [BackgroundLayer], vals: Vec<BgSize>) {
-    if vals.is_empty() {
-        return;
-    }
-    for (i, l) in layers.iter_mut().enumerate() {
-        l.size = vals[i % vals.len()];
-    }
-}
-
-fn apply_bg_positions(layers: &mut [BackgroundLayer], vals: Vec<(LengthPct, LengthPct)>) {
-    if vals.is_empty() {
-        return;
-    }
-    for (i, l) in layers.iter_mut().enumerate() {
-        l.position = vals[i % vals.len()];
-    }
-}
-
-fn apply_bg_repeats(layers: &mut [BackgroundLayer], vals: Vec<BgRepeat>) {
-    if vals.is_empty() {
-        return;
-    }
-    for (i, l) in layers.iter_mut().enumerate() {
-        l.repeat = vals[i % vals.len()];
-    }
-}
-
 /// `background-origin`/`background-clip` per comma group → one `BgGeometryBox`
 /// each (E47-M1). Unknown / multi-token group → `BorderBox` (the byte-identical
 /// default; `background-clip` initial). `no-clip` is mask-only, not accepted.
@@ -3934,26 +3935,6 @@ fn parse_bg_box_list(comps: &[Component]) -> Vec<BgGeometryBox> {
         out.push(b);
     }
     out
-}
-
-// E47-M1
-fn apply_bg_origins(layers: &mut [BackgroundLayer], vals: Vec<BgGeometryBox>) {
-    if vals.is_empty() {
-        return;
-    }
-    for (i, l) in layers.iter_mut().enumerate() {
-        l.origin = vals[i % vals.len()];
-    }
-}
-
-// E47-M1
-fn apply_bg_clips(layers: &mut [BackgroundLayer], vals: Vec<BgGeometryBox>) {
-    if vals.is_empty() {
-        return;
-    }
-    for (i, l) in layers.iter_mut().enumerate() {
-        l.clip = vals[i % vals.len()];
-    }
 }
 
 /// `background-attachment` per comma group → one `BgAttachment` each (E47-M2).
@@ -3976,16 +3957,6 @@ fn parse_bg_attachment_list(comps: &[Component]) -> Vec<BgAttachment> {
     out
 }
 
-// E47-M2
-fn apply_bg_attachments(layers: &mut [BackgroundLayer], vals: Vec<BgAttachment>) {
-    if vals.is_empty() {
-        return;
-    }
-    for (i, l) in layers.iter_mut().enumerate() {
-        l.attachment = vals[i % vals.len()];
-    }
-}
-
 /// `background` shorthand (MVP): the first color → `background_color`; any
 /// `url(...)`/`linear-gradient(...)` groups → `background_layers`. This keeps the
 /// common forms byte-identical with the old single-`Background` model:
@@ -4002,18 +3973,25 @@ fn apply_background_shorthand(
 ) {
     style.background_color = first_color(comps).unwrap_or(TRANSPARENT);
     style.background_layers = parse_bg_image_list(comps);
-    // E92-M7: the groups `parse_bg_image_list` made a layer from, in order.
-    let mut layers = style.background_layers.iter_mut();
+    // E108-M7: what the layer of each group has; without any image the lists
+    // are for those of a later `background-image`.
+    let initial = || BackgroundLayer::new(BgImage::Url(String::new()));
+    let mut lists = BackgroundLists::default();
     for g in split_layers(comps) {
         let has_image = g.iter().any(|c| {
             matches!(c, Component::Function { name, raw_args }
                 if bg_image_from_function(name, raw_args).is_some())
         });
-        if has_image {
-            let Some(l) = layers.next() else { break };
-            apply_bg_shorthand_layer(l, g, em, rem, vp);
+        if has_image || style.background_layers.is_empty() {
+            let mut l = initial();
+            apply_bg_shorthand_layer(&mut l, g, em, rem, vp);
+            lists.push(&l);
         }
     }
+    let mut unset = BackgroundLists::default();
+    unset.push(&initial());
+    style.background_lists = (lists != unset).then(|| Box::new(lists));
+    lay_background(style);
 }
 
 /// E92-M7: one `background` comma group's `<position> [/ <size>]`, repeat,
@@ -5742,6 +5720,16 @@ fn line_height_of(
             "vmax" => Some(LineHeight::Px(*value / 100.0 * vp.width.max(vp.height))),
             u => crate::calc::extra_unit_px(u, em_basis, vp).map(|f| LineHeight::Px(*value * f)), // E107-M5
         },
+        // E108-M7
+        [Component::Function { name, raw_args }] if crate::calc::is_math_fn(name) => {
+            match crate::calc::eval_math_fn(name, raw_args, em_basis, rem, vp)? {
+                Length::Px(v) => Some(LineHeight::Px(v)),
+                Length::Percent(p) => Some(LineHeight::Px(p / 100.0 * em_basis)),
+                Length::Calc { px, percent } => Some(LineHeight::Px(px + percent / 100.0 * em_basis)),
+                Length::Math(m) => Some(LineHeight::Px(m.resolve(em_basis))),
+                Length::Auto | Length::Content(_) => None,
+            }
+        }
         _ => None,
     }
 }

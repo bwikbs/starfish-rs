@@ -1089,7 +1089,7 @@ fn build_children(
         return raw; // E108-M7: they are among the parent's
     }
     if split && doc.tag_name(elem) != Some("ruby") {
-        raw = fix_tables(raw, display, elem, doc, styled);
+        raw = fix_tables(raw, display, elem, styled);
     }
     wrap_anonymous_blocks(raw, elem, styled)
 }
@@ -1102,7 +1102,6 @@ fn fix_tables(
     children: Vec<LayoutBox>,
     display: Display,
     elem: NodeId,
-    doc: &Document,
     styled: &StyledTree,
 ) -> Vec<LayoutBox> {
     use Display::{InlineTable, Table, TableCaption, TableCell, TableRow};
@@ -1139,7 +1138,7 @@ fn fix_tables(
         if !run.is_empty() {
             let mut b = LayoutBox::new(BoxKind::BlockContainer, BoxStyleRef::Anonymous(elem));
             b.part = Some(wrapper);
-            let inner = fix_tables(std::mem::take(run), wrapper, elem, doc, styled);
+            let inner = fix_tables(std::mem::take(run), wrapper, elem, styled);
             b.children = wrap_anonymous_blocks(inner, elem, styled);
             out.push(b);
         }

@@ -1272,6 +1272,45 @@ pub struct BackgroundLayer {
     pub attachment: BgAttachment,
 }
 
+impl BackgroundLayer {
+    /// A layer with the initial values.
+    pub(crate) fn new(image: BgImage) -> BackgroundLayer {
+        BackgroundLayer {
+            image,
+            size: BgSize::Auto,
+            position: (LengthPct::Percent(0.0), LengthPct::Percent(0.0)),
+            repeat: BgRepeat::Repeat,
+            // E47-M1: border-box for byte-identity (see above).
+            origin: BgGeometryBox::BorderBox,
+            clip: BgGeometryBox::BorderBox,
+            attachment: BgAttachment::Scroll,
+        }
+    }
+}
+
+/// E108-M7: the `background-*` lists as declared, which the layers of
+/// whatever `background-image` wins take their values from.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct BackgroundLists {
+    pub size: Vec<BgSize>,
+    pub position: Vec<(LengthPct, LengthPct)>,
+    pub repeat: Vec<BgRepeat>,
+    pub origin: Vec<BgGeometryBox>,
+    pub clip: Vec<BgGeometryBox>,
+    pub attachment: Vec<BgAttachment>,
+}
+
+impl BackgroundLists {
+    pub(crate) fn push(&mut self, l: &BackgroundLayer) {
+        self.size.push(l.size);
+        self.position.push(l.position);
+        self.repeat.push(l.repeat);
+        self.origin.push(l.origin);
+        self.clip.push(l.clip);
+        self.attachment.push(l.attachment);
+    }
+}
+
 /// One `mask-image` source (E21-M3). A `url(...)` raster/SVG image, or a CSS
 /// `linear-gradient(...)`/`radial-gradient(...)`. (`none`/unknown sources clear
 /// the mask.) `conic` is not modelled (rare for masks).
@@ -1869,6 +1908,8 @@ pub struct ComputedStyle {
     /// `background-image` layers, source order (index 0 = top-most). Empty in
     /// the common no-image case. NOT inherited.
     pub background_layers: Vec<BackgroundLayer>,
+    /// E108-M7: what the layers are made with; `None`: the initial values.
+    pub background_lists: Option<Box<BackgroundLists>>,
     /// E47-M1: the `background-clip` the solid `background_color` is clipped to
     /// (per spec the last clip value; applies even with no image layers). NOT
     /// inherited; initial `BorderBox` (byte-identical with pre-E47).
@@ -2332,7 +2373,7 @@ pub enum RestyleDamage {
 // Hit testing reads some (`transform`, `visibility`, `pointer-events`,
 // `z-index`, `clip-path`): a paint-only frame must rebuild its hit lists.
 pub const REPAINT_FIELDS: &[&str] = &[
-    "color", "background_color_clip", "border_color", "border_radius", "border_radius_pct",
+    "color", "background_color_clip", "background_lists", "border_color", "border_radius", "border_radius_pct",
     "border_radius_v", "box_shadow", "text_shadow", "outline", "opacity", "transform",
     "transform_origin", "individual_transform", "backface_visibility_hidden",
     "transform_style_preserve3d", "filter", "mix_blend_mode", "isolation", "z_index",
@@ -2374,6 +2415,7 @@ impl ComputedStyle {
         for &f in fields {
             match f {
                 "color" => self.color.clone_from(&old.color),
+                "background_lists" => self.background_lists.clone_from(&old.background_lists),
                 "background_color_clip" => self.background_color_clip.clone_from(&old.background_color_clip),
                 "border_color" => self.border_color.clone_from(&old.border_color),
                 "border_radius" => self.border_radius.clone_from(&old.border_radius),
@@ -2715,6 +2757,7 @@ impl ComputedStyle {
             color: BLACK,
             background_color: TRANSPARENT,
             background_layers: Vec::new(),
+            background_lists: None,
             background_color_clip: BgGeometryBox::BorderBox, // E47-M1
 
             border_radius: [0.0; 4],

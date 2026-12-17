@@ -165,6 +165,7 @@ const LISTS_IGNORE: Copy = |to, from| {
     to.background_color = from.background_color;
     to.border_color = from.border_color;
     to.background_layers.clone_from(&from.background_layers);
+    to.background_lists.clone_from(&from.background_lists);
     to.box_shadow.clone_from(&from.box_shadow);
     to.text_shadow.clone_from(&from.text_shadow);
     to.outline = from.outline;

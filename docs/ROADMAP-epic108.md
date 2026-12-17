@@ -63,8 +63,8 @@ found more; fixed at once: `currentColor` (only `border-color` knew it), floats
 after the first full row took one row each, gradient stops written
 `rgb(1, 2, 3)`, `::before` / `::after` that are not inline, scaled content drawn
 blurred or cut at the page's edge, `el.querySelector()` finding `el` itself,
-`:scope`. Open (M7): margins do not collapse, `line-height: normal` is 1.2 em
-whatever the font, borders and backgrounds at fractional positions leave seams.
+`:scope`. Then (M7) margins that collapse, `line-height: normal` from the font,
+borders on whole pixels, the table, grid and flex algorithms, the painting order.
 
 ## Milestones
 
@@ -75,7 +75,9 @@ whatever the font, borders and backgrounds at fractional positions leave seams.
 | **E108-M3** | Styles as scripts see them: live author sheets, `style.sheet`, `CSSStyleSheet`; every property in `getComputedStyle`, pseudo-elements. | `js/src/dom/{computed,cssom}.rs`, `style/src/serialize.rs` (new) | a property the engine computes is answered | ⬜ |
 | **E108-M4** | Geometry as painted: image sizes, transforms, recursive scroll extent, page height, root background, `ch` from the font. | `layout/src/`, `paint/src/lib.rs`, `js/src/dom/geometry.rs` | reftests and `css_cssom-view` up | ⬜ |
 | **E108-M5** | Input leftovers: `wheel` events, modal dialogs (top layer, position, focus, backdrop, inert: WPT `modal-dialog-in-table-column`, `inert-node-is-not-highlighted`), form state apart from the attributes (`reset()`, dirty values, `<option>` selectedness, `:indeterminate`), what `click()` activates, `focus()` at once, `Range` geometry, `document.evaluate`, `:dir()`. | `engine/src/shell.rs`, `js/src/dom/` | testdriver lists up | ⬜ |
-| **E108-M7** | Everyday layout as in Chrome: margin collapsing, `line-height: normal`, whole-pixel boxes, then whatever else a comparison of element rectangles shows. Before M2. | `layout/src/` | the comparison pages have the same rectangles | ⬜ |
+| **E108-M7** | Everyday layout as in Chrome: margin collapsing, `line-height: normal`, whole-pixel boxes, then whatever else a comparison of element rectangles shows. Before M2. | `layout/src/` | the comparison pages have the same rectangles | ✅ (`docs/design/E108-M7.md`) |
+| **E108-M8** | Scrolling as in Chrome: `position: fixed` stays in the window, `position: sticky`, `overflow-x` and `overflow-y` apart. After M7. | `paint/src/{lib,order,display}.rs`, `engine/src/shell.rs`, `js/src/dom/geometry.rs` | a fixed header stays, a sticky one sticks, in the window and in a scroller; WPT `css_css-position` up | ⬜ |
+| **E108-M9** | Backgrounds as in Chrome: `background-size`, `-position`, `-repeat` and `-origin` of gradients, `padding-box` as the initial origin, rounded `background-clip`, `-position-x/-y`. | `style/src/properties.rs`, `paint/src/{display,raster}.rs` | the comparison pages look the same; WPT `css_css-backgrounds` up | ⬜ |
 | **E108-M6** | Integration: full WPT run, baselines, PARITY, HANDOFF. | docs | no regression | ⬜ |
 
 ## Non-goals

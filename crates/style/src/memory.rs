@@ -25,6 +25,7 @@ fn boxed<T>(b: &Option<Box<T>>) -> usize {
 // (`custom_props`, counted once per map in `StyledTree::bytes`).
 fn heap(s: &ComputedStyle) -> usize {
     vec(&s.background_layers)
+        + boxed(&s.background_lists)
         + boxed(&s.border_radius_v)
         + vec(&s.box_shadow)
         + vec(&s.text_shadow)
