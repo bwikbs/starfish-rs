@@ -1591,6 +1591,19 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
         assert_eq!(log_of(html), "2 1 a 1 1");
     }
 
+    /// E108-M4: a query is about what is below its element, which is `:scope`.
+    #[test]
+    fn dom_query_is_about_descendants() {
+        let js = log_of(
+            "<div id='a' class='x y'><p><i></i></p><p><b class='y x'></b></p></div>\
+             <script>const a = document.getElementById('a'), n = (s) => a.querySelectorAll(s).length;\
+             console.log(n('*'), n('.x'), n('div b'), n(':scope > p'), n(':scope'), a.querySelector('div'),\
+              document.getElementsByClassName('y x').length, a.getElementsByClassName('x').length,\
+              a.matches(':scope'), a.querySelector('i').closest(':scope').tagName)</script>",
+        );
+        assert_eq!(js, "4 1 1 2 0 null 2 1 true I");
+    }
+
     #[test]
     fn dom_query_selector_cascade_parity() {
         // Run querySelectorAll(sel) in JS (which uses the shared matcher), then

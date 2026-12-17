@@ -130,8 +130,7 @@ fn create_html_document(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> Js
     if let Some(title) = title.filter(|t| !t.is_empty()) {
         let shared = super::doc_state_shared(ctx)?;
         let mut doc = shared.borrow_mut();
-        let el = dfs(&doc, id)
-            .into_iter()
+        let el = descendants(&doc, id)
             .find(|&n| doc.tag_name(n) == Some("title"));
         if let Some(el) = el {
             let text = doc.create_text(&title);
@@ -292,17 +291,30 @@ fn get_style_sheets(_this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsRes
     Ok(super::cssom::build_style_sheets(&sheets, ctx))
 }
 
-/// Pre-order DFS over the arena from `root`, visiting every node.
-fn dfs(doc: &Document, root: NodeId) -> Vec<NodeId> {
-    let mut out = Vec::new();
-    let mut stack = vec![root];
-    while let Some(id) = stack.pop() {
-        out.push(id);
-        for c in doc.children(id).into_iter().rev() {
-            stack.push(c);
-        }
-    }
-    out
+/// The nodes below `root` in document order.
+fn descendants(doc: &Document, root: NodeId) -> impl Iterator<Item = NodeId> + '_ {
+    let reversed = |id| doc.children(id).into_iter().rev();
+    let mut stack: Vec<NodeId> = reversed(root).collect();
+    std::iter::from_fn(move || {
+        let id = stack.pop()?;
+        stack.extend(reversed(id));
+        Some(id)
+    })
+}
+
+/// The first element below `h` that matches `sel`, or all of them. `:scope`
+/// is `h`, or the root element for a document.
+fn select(h: &NodeHandle, sel: &str, all: bool) -> JsResult<Vec<NodeId>> {
+    let selectors = selectors_or_throw(sel)?; // E96-M2
+    let doc = h.shared.borrow();
+    let found = descendants(&doc, h.id).filter(|&n| {
+        doc.tag_name(n).is_some() && selectors.iter().any(|s| matches_selector(&doc, n, s))
+    });
+    let found = || found.take(if all { usize::MAX } else { 1 }).collect();
+    Ok(match doc.tag_name(h.id) {
+        Some(_) => starfish_style::with_scope(h.id, found),
+        None => found(),
+    })
 }
 
 fn get_element_by_id(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
@@ -310,11 +322,12 @@ fn get_element_by_id(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsR
     let want = arg_str(args, 0, ctx)?;
     let found = {
         let doc = h.shared.borrow();
-        dfs(&doc, h.id).into_iter().find(|&n| {
+        let found = descendants(&doc, h.id).find(|&n| {
             !want.is_empty() // E107-M4: `id=""` never matches
                     && doc.tag_name(n).is_some()
                     && doc.get_attribute(n, "id") == Some(&want)
-        })
+        });
+        found
     };
     wrap_opt(found, ctx)
 }
@@ -322,30 +335,13 @@ fn get_element_by_id(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsR
 fn query_selector(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let sel = arg_str(args, 0, ctx)?;
-    let selectors = selectors_or_throw(&sel)?; // E96-M2
-    let found = {
-        let doc = h.shared.borrow();
-        dfs(&doc, h.id).into_iter().find(|&n| {
-            doc.tag_name(n).is_some() && selectors.iter().any(|s| matches_selector(&doc, n, s))
-        })
-    };
-    wrap_opt(found, ctx)
+    wrap_opt(select(&h, &sel, false)?.pop(), ctx)
 }
 
 fn query_selector_all(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let sel = arg_str(args, 0, ctx)?;
-    let selectors = selectors_or_throw(&sel)?; // E96-M2
-    let ids: Vec<NodeId> = {
-        let doc = h.shared.borrow();
-        dfs(&doc, h.id)
-            .into_iter()
-            .filter(|&n| {
-                doc.tag_name(n).is_some() && selectors.iter().any(|s| matches_selector(&doc, n, s))
-            })
-            .collect()
-    };
-    nodes_to_array(&ids, ctx)
+    nodes_to_array(&select(&h, &sel, true)?, ctx)
 }
 
 fn get_elements_by_tag_name(
@@ -360,16 +356,13 @@ fn get_elements_by_tag_name(
     // qualified name.
     let ids: Vec<NodeId> = {
         let doc = h.shared.borrow();
-        let all = dfs(&doc, h.id);
+        let all: Vec<NodeId> = descendants(&doc, h.id).collect();
         drop(doc);
         all.into_iter()
             .filter(|&n| {
                 let Some(t) = h.shared.borrow().tag_name(n).map(str::to_string) else {
                     return false;
                 };
-                if n == h.id {
-                    return false;
-                }
                 if tag == "*" || t == tag && t == lower {
                     return true;
                 }
@@ -401,15 +394,14 @@ fn get_elements_by_class_name(
     let want = arg_str(args, 0, ctx)?;
     let ids: Vec<NodeId> = {
         let doc = h.shared.borrow();
-        dfs(&doc, h.id)
-            .into_iter()
+        descendants(&doc, h.id)
             .filter(|&n| {
                 doc.tag_name(n).is_some()
-                    && doc
-                        .get_attribute(n, "class")
-                        .unwrap_or("")
-                        .split_ascii_whitespace()
-                        .any(|c| c == want)
+                    && want.split_ascii_whitespace().next().is_some()
+                    && want.split_ascii_whitespace().all(|w| {
+                        let class = doc.get_attribute(n, "class").unwrap_or("");
+                        class.split_ascii_whitespace().any(|c| c == w)
+                    })
             })
             .collect()
     };
@@ -423,8 +415,7 @@ fn get_elements_by_name(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> 
     let want = arg_str(args, 0, ctx)?;
     let ids: Vec<NodeId> = {
         let doc = h.shared.borrow();
-        dfs(&doc, h.id)
-            .into_iter()
+        descendants(&doc, h.id)
             .filter(|&n| doc.tag_name(n).is_some() && doc.get_attribute(n, "name") == Some(&want))
             .collect()
     };
@@ -481,9 +472,8 @@ fn first_tag(this: &JsValue, tag: &str, ctx: &mut Context) -> JsResult<JsValue> 
     let h = NodeHandle::from_this(this)?;
     let found = {
         let doc = h.shared.borrow();
-        dfs(&doc, h.id)
-            .into_iter()
-            .find(|&n| doc.tag_name(n) == Some(tag))
+        let found = descendants(&doc, h.id).find(|&n| doc.tag_name(n) == Some(tag));
+        found
     };
     wrap_opt(found, ctx)
 }
@@ -491,8 +481,7 @@ fn first_tag(this: &JsValue, tag: &str, ctx: &mut Context) -> JsResult<JsValue> 
 fn get_title(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let doc = h.shared.borrow();
-    let title = dfs(&doc, h.id)
-        .into_iter()
+    let title = descendants(&doc, h.id)
         .find(|&n| doc.tag_name(n) == Some("title"))
         .map(|n| text_content(&doc, n))
         .unwrap_or_default();
@@ -508,14 +497,12 @@ fn set_title(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<Js
     let s = arg_str(args, 0, ctx)?;
     let (title, removed, added) = {
         let mut doc = h.shared.borrow_mut();
-        let found = dfs(&doc, h.id)
-            .into_iter()
+        let found = descendants(&doc, h.id)
             .find(|&n| doc.tag_name(n) == Some("title"));
         let title = match found {
             Some(t) => t,
             None => {
-                let Some(head) = dfs(&doc, h.id)
-                    .into_iter()
+                let Some(head) = descendants(&doc, h.id)
                     .find(|&n| doc.tag_name(n) == Some("head"))
                 else {
                     return Ok(JsValue::undefined());

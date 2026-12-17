@@ -1837,7 +1837,7 @@ fn matches(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVa
         return Ok(JsValue::from(false));
     }
     Ok(JsValue::from(
-        sels.iter().any(|s| matches_selector(&doc, h.id, s)),
+        starfish_style::with_scope(h.id, || sels.iter().any(|s| matches_selector(&doc, h.id, s))),
     ))
 }
 
@@ -1850,7 +1850,8 @@ fn closest(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVa
         let mut cur = Some(h.id);
         let mut found = None;
         while let Some(n) = cur {
-            if doc.tag_name(n).is_some() && sels.iter().any(|s| matches_selector(&doc, n, s)) {
+            let matched = || sels.iter().any(|s| matches_selector(&doc, n, s));
+            if doc.tag_name(n).is_some() && starfish_style::with_scope(h.id, matched) {
                 found = Some(n);
                 break;
             }

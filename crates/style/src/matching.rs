@@ -6,13 +6,25 @@ use starfish_css::{
 };
 use starfish_dom::{Document, NodeId, NodeKind};
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 
 /// E94-M5: `:has()` results of one `style_tree` scope, by (anchor element,
 /// relative selector address). Only for selectors owned by that call's sheets,
 /// which stay borrowed — so unmoved and unchanged — for the whole call.
 pub(crate) type HasMemo = RefCell<HashMap<(NodeId, *const RelativeSelector), bool>>;
+
+thread_local! {
+    static SCOPE: Cell<Option<NodeId>> = const { Cell::new(None) };
+}
+
+/// E108-M4: `f` with `:scope` being `scope`, the element a query starts from.
+pub fn with_scope<T>(scope: NodeId, f: impl FnOnce() -> T) -> T {
+    let outer = SCOPE.replace(Some(scope));
+    let out = f();
+    SCOPE.set(outer);
+    out
+}
 
 /// Whether `element` (guaranteed an Element node) matches `selector`.
 pub fn matches(doc: &Document, element: NodeId, selector: &Selector) -> bool {
@@ -521,7 +533,8 @@ fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass, hm: Option<&HasMe
                 && doc.get_attribute(el, "value").unwrap_or("").is_empty()
                 && doc.is_empty_element(el)
         }
-        PseudoClass::Scope => doc.is_root_element(el),
+        // E108-M4: the element a query started from, else the root.
+        PseudoClass::Scope => SCOPE.get().map_or_else(|| doc.is_root_element(el), |s| s == el),
         PseudoClass::Lang(want) => lang_matches(doc, el, want),
         PseudoClass::Not(inner) => !compound_matches(doc, el, inner, hm),
         // E14-M3 form-state pseudo-classes (own-attribute based).
