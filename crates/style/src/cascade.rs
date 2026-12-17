@@ -608,6 +608,35 @@ fn finish_borders(style: &mut ComputedStyle, border_color_set: [bool; 4]) {
     style.outline.width = line_width(style.outline.width);
 }
 
+/// E108-M9: name the images as `image-orientation` wants them.
+fn finish_images(style: &mut ComputedStyle, parent: &ComputedStyle) {
+    if !style.image_orientation_none && !parent.image_orientation_none {
+        return;
+    }
+    let none = ComputedStyle { image_orientation_none: style.image_orientation_none, ..ComputedStyle::initial() };
+    fn name(image: &mut crate::BgImage, of: &ComputedStyle) {
+        match image {
+            crate::BgImage::Url(src) => *src = of.image_src(std::mem::take(src)),
+            crate::BgImage::CrossFade { a, b, .. } => {
+                name(a, of);
+                name(b, of);
+            }
+            _ => {}
+        }
+    }
+    let layers = style.background_layers.iter_mut().chain(style.mask.iter_mut().map(|m| &mut m.layer));
+    let border = style.border_image.as_mut().and_then(|b| b.source.as_mut());
+    for image in layers.map(|l| &mut l.image).chain(border) {
+        name(image, &none);
+    }
+    if let Some(src) = style.list_style_image.take() {
+        style.list_style_image = Some(none.image_src(src.into()).into());
+    }
+    if let crate::Content::Url(src) = &mut style.content {
+        *src = none.image_src(std::mem::take(src));
+    }
+}
+
 /// Cascade matching declarations from `sheets` (each tagged with an origin, in
 /// precedence-base order) onto `style`, seeded by inheritance/initial.
 // E33-M3: `host_rules`/`slotted_rules` are extra Author rules injected on top
@@ -1041,6 +1070,7 @@ fn apply_rules(
     }
 
     finish_borders(style, border_color_set);
+    finish_images(style, parent);
     uses_attr
 }
 
@@ -1176,6 +1206,7 @@ pub(crate) fn cascade_pseudo(
         }
     }
     finish_borders(&mut style, border_color_set);
+    finish_images(&mut style, element_style);
 
     // E105-M5: a pseudo-element that is generated changes counters itself,
     // before its own `content` reads them.

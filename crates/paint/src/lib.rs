@@ -417,6 +417,7 @@ fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut
     let mut stack = vec![doc.root()];
     while let Some(id) = stack.pop() {
         canvas |= doc.canvas_ops(id).is_some();
+        let named = |src: String| styled.get(id).map_or(src.clone(), |s| s.image_src(src)); // E108-M9
         // E16-M2: decode each element's `background-image: url(...)` layers (and
         // the same for ::before/::after pseudo backgrounds) so the painter can
         // peek their pixels.
@@ -445,7 +446,7 @@ fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut
             if let Some(src) =
                 starfish_layout::resolve_img_src(doc, id, vp, starfish_layout::DEVICE_PIXEL_RATIO)
             {
-                srcs.push(src);
+                srcs.push(named(src));
             }
         }
         // E15-M3: decode a `<video poster>` so the poster can be blitted.
@@ -464,7 +465,7 @@ fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut
                 .or_else(|| doc.get_attribute(id, "xlink:href"))
                 .filter(|h| !h.starts_with('#'))
             {
-                srcs.push(href.to_string());
+                srcs.push(named(href.to_string()));
             }
         }
         for c in doc.children(id) {

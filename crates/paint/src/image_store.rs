@@ -6,6 +6,7 @@
 
 use std::collections::HashMap;
 
+use image::ImageDecoder;
 use starfish_net::{ResourceLoader, Url};
 
 /// One decoded image: tightly-packed RGBA8, row-major, `width*height*4` bytes.
@@ -14,16 +15,13 @@ pub struct DecodedImage {
     pub width: u32,
     pub height: u32,
     pub rgba: Vec<u8>,
-    /// E100-M2: the EXIF orientation (1–8, 1 = as stored); only `feImage`
-    /// applies it (`<img>` has no `image-orientation` support yet).
-    pub orientation: u8,
     /// E108-M9: see `half`.
     half: std::cell::OnceCell<Box<DecodedImage>>,
 }
 
 impl DecodedImage {
-    pub fn new(width: u32, height: u32, rgba: Vec<u8>, orientation: u8) -> DecodedImage {
-        DecodedImage { width, height, rgba, orientation, half: Default::default() }
+    pub fn new(width: u32, height: u32, rgba: Vec<u8>) -> DecodedImage {
+        DecodedImage { width, height, rgba, half: Default::default() }
     }
 
     /// The image at half its size, made once: drawing a large one much smaller
@@ -48,7 +46,7 @@ impl DecodedImage {
                     rgba.extend([sum[0] / a, sum[1] / a, sum[2] / a, sum[3] / n].map(|v| v as u8));
                 }
             }
-            Box::new(DecodedImage::new(w, h, rgba, 1))
+            Box::new(DecodedImage::new(w, h, rgba))
         })
     }
 }
@@ -152,6 +150,18 @@ impl<'a> ImageStore<'a> {
         self.base.join(src).ok()
     }
 
+    /// E108-M9: the file of an image, and if it is drawn as it is stored. (Not one
+    /// of another origin: the page could tell its orientation.)
+    fn file_of(&self, key: &Url) -> (Url, bool) {
+        match key.as_str().strip_suffix(starfish_style::AS_STORED).map(Url::parse) {
+            Some(Ok(url)) => {
+                let same = url.origin() == self.base.origin() || matches!(url.scheme(), "file" | "data" | "blob");
+                (url, same)
+            }
+            _ => (key.clone(), false),
+        }
+    }
+
     /// E90-M7: hand the not-yet-decoded `srcs` to the loader's `prefetch`, so
     /// the `get`s that follow find their bytes already fetched.
     pub(crate) fn prefetch(&self, srcs: &[String]) {
@@ -160,6 +170,7 @@ impl<'a> ImageStore<'a> {
             .iter()
             .filter_map(|s| self.resolve(s))
             .filter(new)
+            .map(|u| self.file_of(&u).0)
             .collect();
         self.loader.prefetch(&urls);
     }
@@ -178,12 +189,13 @@ impl<'a> ImageStore<'a> {
         if !self.cache.contains_key(&key) {
             // E92-M5: fetch once; the URL, else the response's type / leading
             // bytes, decide which cache the result is filed in.
-            let res = self.loader.fetch(&key).ok(); // error → broken image
+            let (url, as_stored) = self.file_of(&key);
+            let res = self.loader.fetch(&url).ok(); // error → broken image
             if is_svg_url(&key) || res.as_ref().is_some_and(is_svg_resource) {
                 self.svgs.insert(key, res.and_then(|r| parse_svg(&r.bytes)));
                 return None;
             }
-            let image = res.and_then(|r| decode(&r.bytes));
+            let image = res.and_then(|r| decode(&r.bytes, !as_stored));
             let again = key.scheme() != "blob";
             self.cache.insert(key.clone(), Entry { image, used: 0, again });
         }
@@ -307,24 +319,29 @@ pub(crate) fn size(url: &Url, loader: &dyn ResourceLoader) -> Option<(f32, f32)>
     if is_svg_url(url) || is_svg_resource(&res) {
         return parse_svg(&res.bytes).map(|s| s.intrinsic);
     }
-    let reader = image::ImageReader::new(std::io::Cursor::new(&res.bytes));
-    let (w, h) = reader.with_guessed_format().ok()?.into_dimensions().ok()?;
-    Some((w as f32, h as f32))
+    let mut dec = decoder(&res.bytes)?;
+    let (w, h) = dec.dimensions();
+    let turned = dec.orientation().is_ok_and(|o| o.to_exif() >= 5);
+    Some(if turned { (h as f32, w as f32) } else { (w as f32, h as f32) })
 }
 
-/// Decode fetched bytes to RGBA8; `None` on any decode error (never panics).
-fn decode(bytes: &[u8]) -> Option<DecodedImage> {
-    use image::ImageDecoder;
-    let mut dec = image::ImageReader::new(std::io::Cursor::new(bytes))
-        .with_guessed_format() // sniffs PNG/JPEG
-        .ok()?
-        .into_decoder()
-        .ok()?;
-    let orientation = dec.orientation().map_or(1, |o| o.to_exif());
-    let img = image::DynamicImage::from_decoder(dec).ok()?;
+fn decoder(bytes: &[u8]) -> Option<impl ImageDecoder + '_> {
+    let reader = image::ImageReader::new(std::io::Cursor::new(bytes));
+    reader.with_guessed_format().ok()?.into_decoder().ok()
+}
+
+/// Decode fetched bytes to RGBA8, upright (E108-M9) if `turn`; `None` on any
+/// decode error (never panics).
+fn decode(bytes: &[u8], turn: bool) -> Option<DecodedImage> {
+    let mut dec = decoder(bytes)?;
+    let orientation = dec.orientation();
+    let mut img = image::DynamicImage::from_decoder(dec).ok()?;
+    if let (true, Ok(o)) = (turn, orientation) {
+        img.apply_orientation(o);
+    }
     let rgba = img.to_rgba8();
     let (width, height) = rgba.dimensions();
-    Some(DecodedImage::new(width, height, rgba.into_raw(), orientation))
+    Some(DecodedImage::new(width, height, rgba.into_raw()))
 }
 
 /// Parse a fetched SVG image into a `ParsedSvg` (E15-M3): parse the bytes as
@@ -441,6 +458,24 @@ mod tests {
         assert_eq!(img.height, 2);
         assert_eq!(img.rgba.len(), 16);
         assert_eq!(&img.rgba[0..4], &[255, 0, 0, 255]); // pixel (0,0) red
+    }
+
+    #[test]
+    fn photos_are_turned_upright() {
+        let dir = temp_dir();
+        image::RgbImage::new(3, 2).save(dir.join("p.jpg")).unwrap();
+        // EXIF 6, "turn it by 90°", after the start-of-image marker.
+        let exif = b"\xFF\xE1\0\x22Exif\0\0II*\0\x08\0\0\0\x01\0\x12\x01\x03\0\x01\0\0\0\x06\0\0\0\0\0\0\0";
+        let mut bytes = std::fs::read(dir.join("p.jpg")).unwrap();
+        bytes.splice(2..2, exif.iter().copied());
+        std::fs::write(dir.join("p.jpg"), bytes).unwrap();
+        let base = base_for(&dir);
+        let mut store = ImageStore::new(base.clone(), &LocalLoader);
+        let mut size = |src: &str| store.get(src).map(|i| (i.width, i.height));
+        assert_eq!(size("p.jpg"), Some((2, 3)));
+        assert_eq!(size(&format!("p.jpg{}", starfish_style::AS_STORED)), Some((3, 2)));
+        #[cfg(feature = "js")]
+        assert_eq!(super::size(&base.join("p.jpg").unwrap(), &LocalLoader), Some((2.0, 3.0)));
     }
 
     #[test]

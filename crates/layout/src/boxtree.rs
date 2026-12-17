@@ -465,7 +465,8 @@ fn build_node(
                     crate::responsive::DEVICE_PIXEL_RATIO,
                 );
                 let mut b = replaced_box(BoxKind::Image, id, styled);
-                b.text = src;
+                // E108-M9
+                b.text = src.map(|s| styled.get(id).map_or(s.clone(), |st| st.image_src(s)));
                 return Some(b);
             }
             // Replaced element: <svg> → a leaf Svg box (no children built; the

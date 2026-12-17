@@ -70,7 +70,7 @@ const STYLE_PROPS: &[&str] = &[
     "grid-column-gap", "grid-column-start", "grid-gap", "grid-row", "grid-row-end",
     "grid-row-gap", "grid-row-start", "grid-template", "grid-template-areas",
     "grid-template-columns", "grid-template-rows", "hanging-punctuation", "height",
-    "hyphenate-character", "hyphens", "image-rendering", "initial-letter", "inline-size",
+    "hyphenate-character", "hyphens", "image-orientation", "image-rendering", "initial-letter", "inline-size",
     "inset", "inset-block", "inset-block-end", "inset-block-start", "inset-inline",
     "inset-inline-end", "inset-inline-start", "interpolate-size", "isolation",
     "justify-content", "justify-items", "justify-self", "left", "letter-spacing", "line-break",

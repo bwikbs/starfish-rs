@@ -5416,6 +5416,7 @@ fn emit_svg_image(
     else {
         return;
     };
+    let href = &styled.get(id).map_or(href.to_string(), |s| s.image_src(href.to_string())); // E108-M9
     let (x, y) = (attr_f(doc, id, "x"), attr_f(doc, id, "y"));
     let (w, h) = (attr_f(doc, id, "width"), attr_f(doc, id, "height"));
     if w <= 0.0 || h <= 0.0 {

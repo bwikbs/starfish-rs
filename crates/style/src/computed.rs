@@ -2038,6 +2038,9 @@ pub struct ComputedStyle {
     pub object_position: (LengthPct, LengthPct),
     /// `image-rendering`; initial `Auto`, INHERITED. Drives the blit sampler.
     pub image_rendering: ImageRendering,
+    /// E108-M9: `image-orientation: none`, INHERITED. The URLs of the style's
+    /// images then end in [`AS_STORED`].
+    pub image_orientation_none: bool,
 
     // text / font
     pub font_size: f32,
@@ -2458,7 +2461,20 @@ pub const REFLOW_FIELDS: &[&str] = &[
     "align_content", "border_spacing",
 ];
 
+/// E108-M9: at the end of the URL of an image that is drawn as it is stored, not
+/// turned as its EXIF data says.
+pub const AS_STORED: &str = "#starfish-as-stored";
+
 impl ComputedStyle {
+    /// E108-M9: `src` as an image of this style.
+    pub fn image_src(&self, src: String) -> String {
+        match (self.image_orientation_none, src.strip_suffix(AS_STORED)) {
+            (true, None) => src + AS_STORED,
+            (false, Some(s)) => s.to_string(),
+            _ => src,
+        }
+    }
+
     /// E103-M2: copy the named fields (of `REPAINT_FIELDS` / `REFLOW_FIELDS`)
     /// from `old`.
     fn take(&mut self, old: &ComputedStyle, fields: &[&str]) {
@@ -2858,6 +2874,7 @@ impl ComputedStyle {
             object_fit: ObjectFit::Fill,
             object_position: (LengthPct::Percent(50.0), LengthPct::Percent(50.0)),
             image_rendering: ImageRendering::Auto,
+            image_orientation_none: false,
             font_size: 16.0,
             font_size_absolute: false,
             font_weight: FontWeight(400),
@@ -3082,6 +3099,7 @@ impl ComputedStyle {
         child.custom_props = self.custom_props.clone();
         // E15-M1 image-rendering is inherited; object-fit/position are NOT.
         child.image_rendering = self.image_rendering;
+        child.image_orientation_none = self.image_orientation_none;
         child
     }
 }

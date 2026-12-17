@@ -1882,6 +1882,12 @@ pub(crate) fn apply_declaration(
                 style.image_rendering = r;
             }
         }
+        // E108-M9
+        "image-orientation" => match comps {
+            [Component::Keyword(k)] if k.eq_ignore_ascii_case("none") => style.image_orientation_none = true,
+            [Component::Keyword(k)] if k.eq_ignore_ascii_case("from-image") => style.image_orientation_none = false,
+            _ => {}
+        },
 
         // E53-M3: `quotes: <string> <string> [<string> <string>]* | none | auto`.
         "quotes" => {
@@ -2347,6 +2353,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "object-fit" => c!(object_fit),
         "object-position" => c!(object_position),
         "image-rendering" => c!(image_rendering),
+        "image-orientation" => c!(image_orientation_none),
         "quotes" => c!(quotes),
         "counter-reset" => c!(counter_reset),
         "counter-increment" => c!(counter_increment),

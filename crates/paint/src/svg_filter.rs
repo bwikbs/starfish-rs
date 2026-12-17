@@ -879,7 +879,6 @@ pub(crate) fn resolve(
                         href,
                         img.width as f32,
                         img.height as f32,
-                        img.orientation,
                         sub,
                         m,
                     );
@@ -900,49 +899,19 @@ pub(crate) fn resolve(
     })
 }
 
-/// `feImage href` (a `iw × ih` raster, EXIF `orientation`) fitted
-/// `xMidYMid meet` into the user-space subregion `sub`, painted through `m`.
+/// `feImage href` (an `iw × ih` raster) fitted `xMidYMid meet` into the
+/// user-space subregion `sub`, painted through `m`.
 // shortcut: `preserveAspectRatio` is always `xMidYMid meet`; parse it if pages
 // use another value.
-fn image_cmds(
-    href: &str,
-    iw: f32,
-    ih: f32,
-    orientation: u8,
-    sub: [f32; 4],
-    m: [f32; 6],
-) -> Vec<PaintCmd> {
+fn image_cmds(href: &str, iw: f32, ih: f32, sub: [f32; 4], m: [f32; 6]) -> Vec<PaintCmd> {
     if iw <= 0.0 || ih <= 0.0 {
         return Vec::new();
     }
-    // Stored pixels → upright pixels (EXIF 2–8 flip and / or rotate).
-    let (w, h) = (iw, ih);
-    let orient = match orientation {
-        2 => [-1.0, 0.0, 0.0, 1.0, w, 0.0],
-        3 => [-1.0, 0.0, 0.0, -1.0, w, h],
-        4 => [1.0, 0.0, 0.0, -1.0, 0.0, h],
-        5 => [0.0, 1.0, 1.0, 0.0, 0.0, 0.0],
-        6 => [0.0, 1.0, -1.0, 0.0, h, 0.0],
-        7 => [0.0, -1.0, -1.0, 0.0, h, w],
-        8 => [0.0, -1.0, 1.0, 0.0, 0.0, w],
-        _ => [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
-    };
-    let (uw, uh) = if orientation >= 5 { (ih, iw) } else { (iw, ih) };
-    let s = (sub[2] / uw).min(sub[3] / uh);
-    let (dw, dh) = (uw * s, uh * s);
-    let fit = [
-        s,
-        0.0,
-        0.0,
-        s,
-        sub[0] + (sub[2] - dw) / 2.0,
-        sub[1] + (sub[3] - dh) / 2.0,
-    ];
-    let t = [m, fit, orient]
-        .iter()
-        .map(|a| tiny_skia::Transform::from_row(a[0], a[1], a[2], a[3], a[4], a[5]))
-        .reduce(|a, b| a.pre_concat(b))
-        .unwrap_or_default();
+    let s = (sub[2] / iw).min(sub[3] / ih);
+    let x = sub[0] + (sub[2] - iw * s) / 2.0;
+    let y = sub[1] + (sub[3] - ih * s) / 2.0;
+    let t = tiny_skia::Transform::from_row(m[0], m[1], m[2], m[3], m[4], m[5])
+        .pre_concat(tiny_skia::Transform::from_row(s, 0.0, 0.0, s, x, y));
     vec![
         PaintCmd::PushTransform {
             matrix: [t.sx, t.ky, t.kx, t.sy, t.tx, t.ty],
@@ -2529,28 +2498,5 @@ mod e100_tests {
             "<a href='x' style='display:block;width:40px;height:40px;background:blue;             filter:url(#d)'></a><svg width='0' height='0'><filter id='d'              color-interpolation-filters='sRGB'><feDisplacementMap in='SourceGraphic'              in2='SourceGraphic' xChannelSelector='R' scale='200'/></filter></svg>",
         );
         near(&p, 20, 20, BLUE);
-    }
-
-    #[test]
-    fn image_orientation_maps_stored_pixels_upright() {
-        // EXIF 6 (rotated 90° clockwise): a 20×10 stored image stands 10×20.
-        let cmds = image_cmds(
-            "i.jpg",
-            20.0,
-            10.0,
-            6,
-            [0.0, 0.0, 10.0, 20.0],
-            [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
-        );
-        let PaintCmd::PushTransform { matrix: m } = cmds[0] else {
-            panic!("{cmds:?}")
-        };
-        let at = |x: f32, y: f32| (m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]);
-        assert_eq!(at(0.0, 0.0), (10.0, 0.0), "stored top-left goes top-right");
-        assert_eq!(
-            at(20.0, 10.0),
-            (0.0, 20.0),
-            "stored bottom-right goes bottom-left"
-        );
     }
 }
