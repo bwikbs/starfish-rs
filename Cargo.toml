@@ -21,7 +21,7 @@ version = "0.0.0"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/bwikbs/starfish-rs"
-rust-version = "1.85"
+rust-version = "1.91" # Boa's
 
 [workspace.dependencies]
 starfish-dom = { path = "crates/dom" }

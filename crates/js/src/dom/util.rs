@@ -71,7 +71,7 @@ fn clone_value(value: &JsValue, ctx: &mut Context) -> JsResult<JsValue> {
 fn clone_array(obj: &JsObject, ctx: &mut Context) -> JsResult<JsValue> {
     let src = JsArray::from_object(obj.clone())?;
     let len = src.length(ctx)?;
-    let out = JsArray::new(ctx);
+    let out = JsArray::new(ctx)?;
     for i in 0..len {
         let elem = src.get(i, ctx)?;
         let cloned = clone_value(&elem, ctx)?;
@@ -198,7 +198,7 @@ fn build_signal(ctx: &mut Context) -> JsResult<JsObject> {
     let signal = AbortSignal::from_data(AbortSignal, ctx)?;
     signal.set(js_string!("aborted"), false, false, ctx)?;
     signal.set(js_string!("reason"), JsValue::undefined(), false, ctx)?;
-    let listeners = JsArray::new(ctx);
+    let listeners = JsArray::new(ctx)?;
     signal.set(
         js_string!(ABORT_LISTENERS_KEY),
         listeners,
@@ -288,7 +288,7 @@ fn signal_listeners(signal: &JsObject, ctx: &mut Context) -> JsResult<JsArray> {
             return Ok(arr);
         }
     }
-    let arr = JsArray::new(ctx);
+    let arr = JsArray::new(ctx)?;
     signal.set(js_string!(ABORT_LISTENERS_KEY), arr.clone(), false, ctx)?;
     Ok(arr)
 }
@@ -311,13 +311,13 @@ impl Class for AbortController {
     }
 
     fn object_constructor(
-        instance: &JsObject,
+        instance: &JsObject<Self>,
         _args: &[JsValue],
         ctx: &mut Context,
     ) -> JsResult<()> {
         // Attach the controller's `signal` own-property at construction.
         let signal = build_signal(ctx)?;
-        instance.set(js_string!("signal"), signal, false, ctx)?;
+        instance.clone().upcast().set(js_string!("signal"), signal, false, ctx)?;
         Ok(())
     }
 }
@@ -340,7 +340,7 @@ fn controller_abort(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRe
         Some(r) if !r.is_undefined() => r.clone(),
         // E98-M5: the default reason is an `AbortError` DOMException.
         _ => super::interfaces::dom_err(ctx, "AbortError", "signal is aborted without reason")
-            .to_opaque(ctx),
+            .into_opaque(ctx)?,
     };
     signal.set(js_string!("aborted"), true, false, ctx)?;
     signal.set(js_string!("reason"), reason, false, ctx)?;

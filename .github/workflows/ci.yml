@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
 
       # Pinned to the local toolchain (docs/HANDOFF.md §1) so clippy's lint set
-      # matches what developers see; `rust-version` (1.85) is only the MSRV.
+      # matches what developers see; `rust-version` (1.91) is only the MSRV.
       - uses: dtolnay/rust-toolchain@1.95.0
         with:
           components: clippy

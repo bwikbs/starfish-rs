@@ -283,7 +283,7 @@ fn box_of(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue
 /// first.
 fn elements_at(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let found = geometry::elements_at(ctx, (num(args, 0), num(args, 1)))?;
-    let out = JsArray::new(ctx);
+    let out = JsArray::new(ctx)?;
     for id in found {
         let el = wrap_node(id, ctx)?;
         out.push(el, ctx)?;

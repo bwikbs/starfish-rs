@@ -221,7 +221,7 @@ fn blob_promise(
     Ok(match result {
         Ok(v) => JsPromise::resolve(v, ctx),
         Err(e) => JsPromise::reject(e, ctx),
-    }
+    }?
     .into())
 }
 

@@ -155,7 +155,7 @@ fn legacy_color(v: &str) -> Option<String> {
     if v.starts_with('#') {
         s.remove(0);
     }
-    while s.is_empty() || s.len() % 3 != 0 {
+    while s.is_empty() || !s.len().is_multiple_of(3) {
         s.push(b'0');
     }
     let len = s.len() / 3;

@@ -161,7 +161,7 @@ fn write_value(v: &JsValue, seen: &mut Vec<JsObject>, ctx: &mut Context) -> JsRe
     }
     if let Ok(native) = JsError::from_opaque(v.clone()).try_native(ctx) {
         return Ok(Cloned::Error(
-            native.kind.to_string(),
+            native.kind().to_string(),
             native.message().to_string(),
         ));
     }
@@ -220,7 +220,7 @@ fn read_value(c: &Cloned, memory: &mut Vec<JsObject>, ctx: &mut Context) -> JsRe
             .cloned()
             .map_or(JsValue::undefined(), Into::into),
         Cloned::Array(items) => {
-            let arr = made(JsArray::new(ctx).into(), memory);
+            let arr = made(JsArray::new(ctx)?.into(), memory);
             for (i, item) in items.iter().enumerate() {
                 let v = read_value(item, memory, ctx)?;
                 arr.set(i, v, true, ctx)?;

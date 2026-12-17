@@ -310,7 +310,7 @@ fn deliver(ctx: &mut Context) -> JsResult<JsValue> {
 
 /// Build a `JsArray` of `MutationRecord` objects from drained record data.
 fn records_array(recs: &[RecordData], ctx: &mut Context) -> JsResult<JsArray> {
-    let arr = JsArray::new(ctx);
+    let arr = JsArray::new(ctx)?;
     for r in recs {
         let obj = build_record(r, ctx)?;
         arr.push(obj, ctx)?;
@@ -361,7 +361,7 @@ fn build_record(r: &RecordData, ctx: &mut Context) -> JsResult<JsValue> {
 }
 
 fn node_array(ids: &[NodeId], ctx: &mut Context) -> JsResult<JsValue> {
-    let arr = JsArray::new(ctx);
+    let arr = JsArray::new(ctx)?;
     for &id in ids {
         let w = wrap_node(id, ctx)?;
         arr.push(w, ctx)?;

@@ -308,7 +308,7 @@ fn scope_url(ctx: &Context) -> String {
 /// Report an uncaught exception (HTML §8.1.4.6 "report the exception").
 fn report(ctx: &mut Context, err: JsError) {
     let (message, filename, lineno, colno) = describe(&err, ctx);
-    let value = err.to_opaque(ctx);
+    let value = crate::inspect::error(&err, ctx);
     report_parts(ctx, message, filename, lineno, colno, value);
 }
 
@@ -369,12 +369,12 @@ fn report_parts(
 fn describe(err: &JsError, ctx: &mut Context) -> (String, String, u32, u32) {
     let url = scope_url(ctx);
     let Ok(native) = err.try_native(ctx) else {
-        let shown = err.to_opaque(ctx).display().to_string();
+        let shown = crate::inspect::error(err, ctx).display().to_string();
         return (format!("Uncaught {shown}"), url, 0, 0);
     };
     let head = match native.message() {
-        "" => native.kind.to_string(),
-        m => format!("{}: {m}", native.kind),
+        "" => native.kind().to_string(),
+        m => format!("{}: {m}", native.kind()),
     };
     let full = native.to_string();
     let at = full.strip_prefix(head.as_str()).and_then(position);

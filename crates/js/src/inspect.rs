@@ -440,13 +440,10 @@ impl Inspector {
     }
 }
 
-/// The value a script would catch. Boa cannot make one of a runtime limit
-/// it ran into (`to_opaque` panics): its message then.
-fn error(e: &boa_engine::JsError, ctx: &mut Context) -> JsValue {
-    match e.as_native() {
-        Some(native) if native.is_runtime_limit() => js_string!(format!("{e}")).into(),
-        _ => e.to_opaque(ctx),
-    }
+/// The value a script would catch. There is none for a runtime limit it ran
+/// into: the message then.
+pub(crate) fn error(e: &boa_engine::JsError, ctx: &mut Context) -> JsValue {
+    e.clone().into_opaque(ctx).unwrap_or_else(|e| js_string!(format!("{e}")).into())
 }
 
 #[cfg(test)]

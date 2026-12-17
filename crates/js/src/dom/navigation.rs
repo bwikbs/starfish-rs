@@ -297,7 +297,7 @@ fn push_state(ctx: &mut Context, args: &[JsValue], replace: bool) -> JsResult<Js
                 _ => {
                     let e = JsNativeError::error()
                         .with_message(format!("cannot push a cross-origin URL: {rel}"))
-                        .to_opaque(ctx);
+                        .into_opaque(ctx);
                     e.set(js_string!("name"), js_string!("SecurityError"), false, ctx)?;
                     return Err(boa_engine::JsError::from_opaque(e.into()));
                 }

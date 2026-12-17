@@ -11,9 +11,9 @@
 
 [package]
 edition = "2024"
-rust-version = "1.88.0"
+rust-version = "1.91.0"
 name = "boa_ast"
-version = "0.21.1"
+version = "0.22.0"
 authors = ["boa-dev"]
 build = false
 autolib = false
@@ -64,33 +64,37 @@ features = ["derive"]
 optional = true
 
 [dependencies.bitflags]
-version = "2.9.3"
+version = "2.13.1"
 
 [dependencies.boa_interner]
-version = "~0.21.1"
+version = "~0.22.0"
 
 [dependencies.boa_macros]
-version = "~0.21.1"
+version = "~0.22.0"
 
 [dependencies.boa_string]
-version = "~0.21.1"
+version = "~0.22.0"
 
 [dependencies.indexmap]
-version = "2.11.4"
+version = "2.14.0"
 default-features = false
 
 [dependencies.num-bigint]
-version = "0.4.6"
+version = "0.5.1"
 
 [dependencies.rustc-hash]
-version = "2.1.1"
+version = "2.1.3"
 features = ["std"]
 default-features = false
 
 [dependencies.serde]
-version = "1.0.219"
+version = "1.0.229"
 features = ["derive"]
 optional = true
+
+[dependencies.strum]
+version = "0.28"
+features = ["derive"]
 
 [lints.clippy]
 dbg_macro = "warn"

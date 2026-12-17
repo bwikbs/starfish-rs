@@ -1,4 +1,4 @@
-//! What `third_party/boa_ast` fixes in Boa.
+//! Bugs of Boa we ran into: what `third_party/boa_ast` fixes, what an update did.
 
 use boa_engine::{Context, Source};
 
@@ -19,4 +19,15 @@ fn nested_arrow_functions_keep_this() {
         [c.two(), c.later(), c.four(), c.field()(), c.own(), new F().two(), o.two()].join()";
     let out = Context::default().eval(Source::from_bytes(code)).unwrap();
     assert_eq!(out.as_string().unwrap().to_std_string_escaped(), "7,7,7,7,5,7,7");
+}
+
+/// Boa 0.21 panicked when the garbage collector ran while a script went over a
+/// `Set` that had left iterators behind.
+#[test]
+fn abandoned_set_iterators_are_collected() {
+    let code = "const s = new Set([1, 2, 3]); let n = 0;
+        for (let i = 0; i < 3000; i++) { for (const x of s) { n += x; break; } for (const x of s) n += [x].length; }
+        n";
+    let out = Context::default().eval(Source::from_bytes(code)).unwrap();
+    assert_eq!(out.as_number(), Some(12000.0));
 }

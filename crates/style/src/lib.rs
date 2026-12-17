@@ -1694,7 +1694,7 @@ fn resolve_progress(anim: &Animation, at_seconds: f32) -> Option<f32> {
 /// for iteration index `iter` (E17-M2).
 fn dir_progress(iter: u32, local: f32, dir: AnimDirection) -> f32 {
     use AnimDirection::*;
-    let even = iter % 2 == 0;
+    let even = iter.is_multiple_of(2);
     match dir {
         Normal => local,
         Reverse => 1.0 - local,

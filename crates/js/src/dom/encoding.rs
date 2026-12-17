@@ -331,7 +331,7 @@ fn forgiving_base64_decode(units: &[u16]) -> Option<Vec<u8>> {
         .copied()
         .filter(|u| !matches!(u, 0x09 | 0x0A | 0x0C | 0x0D | 0x20))
         .collect();
-    if data.len() % 4 == 0 {
+    if data.len().is_multiple_of(4) {
         for _ in 0..2 {
             if data.last() == Some(&u16::from(b'=')) {
                 data.pop();
