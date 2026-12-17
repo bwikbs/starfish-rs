@@ -16,7 +16,8 @@ use std::rc::Rc;
 use boa_engine::{Context, JsNativeError, JsResult, JsValue};
 use starfish_dom::{Document, NodeId};
 use starfish_layout::{
-    BoxKind, BoxStyleRef, DefaultMeasurer, LayoutBox, Rect, TextMeasurer,
+    transform_of, untransform, BoxKind, BoxStyleRef, DefaultMeasurer, Dimensions, LayoutBox, Rect, Rects,
+    TextMeasurer,
 };
 use starfish_style::{Overflow, Position, StyledTree, Visibility};
 
@@ -62,15 +63,35 @@ fn with_tree<R>(ctx: &mut Context, f: impl FnOnce(&LayoutBox, &StyledTree) -> R)
     Ok(f(root, &shown.styled))
 }
 
-/// First box (pre-order, excluding `LineBox` wrappers, which borrow the
-/// container's style ref) backing DOM node `id`, returning its border box.
-fn border_rect_of(root: &LayoutBox, id: starfish_dom::NodeId) -> Option<Rect> {
-    box_for(root, id).map(|b| b.dimensions().border_box())
+/// E108-M7: the rectangles of `id` (one per line for an inline element) on the
+/// page; `seen`: as scrolled and transformed there.
+fn rects_of(ctx: &mut Context, id: NodeId, area: fn(&Dimensions) -> Rect, seen: bool) -> JsResult<Vec<Rect>> {
+    let host = ctx.realm().host_defined();
+    let state = host
+        .get::<DomState>()
+        .ok_or_else(|| JsNativeError::typ().with_message("DOM not initialized"))?;
+    let shown = state.laid_out();
+    let root = shown.root.as_ref().expect("laid out");
+    let (doc, measurer) = (state.doc.borrow(), state.measurer.borrow());
+    Ok(Rects { doc: &doc, styled: &shown.styled, measurer: &**measurer, area, seen }.of(root, id))
 }
 
-/// As [`border_rect_of`] but returns the padding box (content + padding).
+/// The border box of `id`, around all its lines.
+fn border_rect_of(ctx: &mut Context, id: NodeId) -> JsResult<Option<Rect>> {
+    Ok(rects_of(ctx, id, Dimensions::border_box, false)?.into_iter().reduce(around))
+}
+
+fn around(a: Rect, b: Rect) -> Rect {
+    let (x, y) = (a.x.min(b.x), a.y.min(b.y));
+    let (right, bottom) = ((a.x + a.width).max(b.x + b.width), (a.y + a.height).max(b.y + b.height));
+    Rect { x, y, width: right - x, height: bottom - y }
+}
+
+/// As [`border_rect_of`] but returns the padding box (content + padding); none
+/// for an inline element.
 fn padding_rect_of(root: &LayoutBox, id: starfish_dom::NodeId) -> Option<Rect> {
-    box_for(root, id).map(|b| b.dimensions().padding_box())
+    let b = box_for(root, id).filter(|b| !matches!(b.kind(), BoxKind::InlineBox | BoxKind::TextRun))?;
+    Some(b.dimensions().padding_box())
 }
 
 /// First layout box whose style ref is `id` (pre-order, excluding `LineBox`).
@@ -110,9 +131,7 @@ pub(crate) fn get_offset_width(
     ctx: &mut Context,
 ) -> JsResult<JsValue> {
     let id = this_node(this)?.id;
-    let v = with_layout(ctx, |root| {
-        border_rect_of(root, id).map_or(0, |r| round_px(r.width))
-    })?;
+    let v = border_rect_of(ctx, id)?.map_or(0, |r| round_px(r.width));
     Ok(JsValue::from(v))
 }
 
@@ -122,9 +141,7 @@ pub(crate) fn get_offset_height(
     ctx: &mut Context,
 ) -> JsResult<JsValue> {
     let id = this_node(this)?.id;
-    let v = with_layout(ctx, |root| {
-        border_rect_of(root, id).map_or(0, |r| round_px(r.height))
-    })?;
+    let v = border_rect_of(ctx, id)?.map_or(0, |r| round_px(r.height));
     Ok(JsValue::from(v))
 }
 
@@ -275,38 +292,30 @@ pub(crate) fn scroll_to(ctx: &mut Context, id: NodeId, to: (f32, f32)) -> JsResu
     Ok(true)
 }
 
-/// The "border" / "padding" / "content" box of `id` in the window: where the
-/// window and the scrollers around it have moved it.
-// shortcut: no transforms, and `position: fixed` boxes move with the page (as
-// the shell paints them); apply them when scripts measure such elements.
-pub(crate) fn client_box(ctx: &mut Context, id: NodeId, which: &str) -> JsResult<Option<Rect>> {
-    let rect = with_layout(ctx, |root| {
-        let d = box_for(root, id)?.dimensions();
-        Some(match which {
-            "content" => d.content_box(),
-            "padding" => d.padding_box(),
-            _ => d.border_box(),
-        })
-    })?;
-    let host = ctx.realm().host_defined();
-    let (Some(mut rect), Some(state)) = (rect, host.get::<DomState>()) else {
-        return Ok(None);
+/// The "border" / "padding" / "content" boxes of `id` in the window: where the
+/// window and the scrollers around it have moved them.
+// shortcut: `position: fixed` boxes move with the page (as the shell paints
+// them).
+pub(crate) fn client_boxes(ctx: &mut Context, id: NodeId, which: &str) -> JsResult<Vec<Rect>> {
+    let area = match which {
+        "content" => Dimensions::content_box,
+        "padding" => Dimensions::padding_box,
+        _ => Dimensions::border_box,
     };
-    let (x, y) = state.view.scroll.get();
-    (rect.x, rect.y) = (rect.x - x, rect.y - y);
-    let doc = state.doc.borrow();
-    let mut up = doc.parent(id);
-    while let Some(n) = up {
-        let (x, y) = doc.scroll_offset(n);
-        (rect.x, rect.y) = (rect.x - x, rect.y - y);
-        up = doc.parent(n);
-    }
-    Ok(Some(rect))
+    let rects = rects_of(ctx, id, area, true)?;
+    let scroll = ctx.realm().host_defined().get::<DomState>().map(|s| s.view.scroll.get());
+    let (x, y) = scroll.unwrap_or_default();
+    Ok(rects.into_iter().map(|r| Rect { x: r.x - x, y: r.y - y, ..r }).collect())
+}
+
+/// The box around them.
+pub(crate) fn client_box(ctx: &mut Context, id: NodeId, which: &str) -> JsResult<Option<Rect>> {
+    Ok(client_boxes(ctx, id, which)?.into_iter().reduce(around))
 }
 
 /// The elements with a box at the point `at` of the window, the last painted
 /// first; the root element is everywhere.
-// shortcut: painted in tree order — no `z-index`, transforms, rounded corners
+// shortcut: painted in tree order — no `z-index`, rounded corners
 // or `pointer-events: none`; take them from the display list when a page
 // misses its target.
 pub(crate) fn elements_at(ctx: &mut Context, at: (f32, f32)) -> JsResult<Vec<NodeId>> {
@@ -325,6 +334,9 @@ pub(crate) fn elements_at(ctx: &mut Context, at: (f32, f32)) -> JsResult<Vec<Nod
         styled: &StyledTree,
         out: &mut Vec<NodeId>,
     ) {
+        let Some(at) = transform_of(b, styled).map_or(Some(at), |m| untransform(m, at)) else {
+            return;
+        };
         let inside = |r: Rect| at.0 >= r.x && at.0 < r.x + r.width && at.1 >= r.y && at.1 < r.y + r.height;
         let id = b.style.node();
         let own = matches!(b.style, BoxStyleRef::Node(_)) && doc.tag_name(id).is_some();
@@ -358,7 +370,8 @@ pub(crate) fn elements_at(ctx: &mut Context, at: (f32, f32)) -> JsResult<Vec<Nod
 /// `offsetParent` (E105-M3b; from the page's corner without one, or when that
 /// is a static `<body>`).
 fn offsets(ctx: &mut Context, id: NodeId) -> JsResult<(f32, f32)> {
-    let Some(rect) = with_layout(ctx, |root| border_rect_of(root, id))? else {
+    let rects = rects_of(ctx, id, Dimensions::border_box, false)?;
+    let Some(&rect) = rects.first() else {
         return Ok((0.0, 0.0));
     };
     let parent = offset_parent(ctx, id)?;

@@ -3,7 +3,7 @@
 
 use starfish_dom::{Document, NodeId, NodeKind};
 use starfish_style::{
-    ComputedStyle, Direction, Display, Hyphens, Length, LineHeight, Overflow, OverflowWrap, StyledTree, TabSize,
+    ComputedStyle, Direction, Display, Hyphens, Length, LineHeight, Overflow, OverflowWrap, Position, StyledTree, TabSize,
     TextAlign, TextJustify, TextOverflow, TextWrap, UnicodeBidi, VerticalAlign, WhiteSpace,
     WordBreak, WritingMode,
 };
@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::block::{
-    clamp_size, content_from_specified, layout_inline_block, place_float, resolve, resolve_or_zero,
+    clamp_size, content_from_specified, layout_inline_block, place_float, relative_offset, resolve, resolve_or_zero,
 };
 use crate::boxtree::{is_out_of_flow, style_of, BoxKind, BoxStyleRef, LayoutBox};
 use crate::cache::LayoutCache;
@@ -110,6 +110,9 @@ enum CollectedItem {
         letter_spacing: f32,
         /// word-spacing px for this run (E6-M3 §4).
         word_spacing: f32,
+        /// E108-M7: the run a collapsed space before this word is from, when
+        /// not the word's own.
+        space_from: Option<BoxStyleRef>,
     },
     /// A preserved hard line break (`\n` in pre/pre-wrap/pre-line, E6-M3 §2.3).
     ForcedBreak,
@@ -128,7 +131,8 @@ enum CollectedItem {
         atom: usize,
         width: f32,
         height: f32,
-        space_before: bool,
+        /// The run the space before it is from.
+        space_before: Option<BoxStyleRef>,
     },
 }
 
@@ -153,7 +157,8 @@ struct Collector<'a> {
     out: Vec<CollectedItem>,
     /// Pre-laid-out inline-block sub-boxes, indexed by `CollectedItem::Atomic`.
     atomics: Vec<LayoutBox>,
-    pending_space: bool,
+    /// A collapsible space after the last item: the run it is from.
+    pending_space: Option<BoxStyleRef>,
     /// A leading `Marker` child, pulled out of the flow.
     marker: Option<PulledMarker>,
     /// E88-M3: the decorated inline boxes met (see `collect_inline_box`).
@@ -193,7 +198,7 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 atom: c.atomics.len() - 1,
                 width: 0.0,
                 height: 0.0,
-                space_before: false,
+                space_before: None,
             });
             continue;
         }
@@ -230,7 +235,7 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 for (i, seg) in segments.iter().enumerate() {
                     if i > 0 {
                         c.out.push(CollectedItem::ForcedBreak);
-                        c.pending_space = false;
+                        c.pending_space = None;
                     }
                     collect_segment(c, child, &style, ws, seg);
                 }
@@ -414,9 +419,8 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
 /// `c.decos` (`nest_inline_decos` builds its fragment on each line), and its
 /// start / end edge (margin + border + padding) becomes a zero-height `Atomic`
 /// so it takes space on the line (`box-decoration-break: slice`).
-// shortcut: as between any two items, a line may break between an edge and its
-// word, and a line holding an edge is not bidi-reordered or justified; glue
-// edges to their words once the breaker has no-break items.
+// shortcut: a line holding an edge is not bidi-reordered, and a box without a
+// left edge does not cover a space it starts with.
 fn collect_inline_box(c: &mut Collector, ib: &LayoutBox) {
     let style = style_of(c.styled, ib);
     let cbw = c.cb.content.width;
@@ -433,7 +437,9 @@ fn collect_inline_box(c: &mut Collector, ib: &LayoutBox) {
     let visible = style.background_color.a != 0
         || !style.background_layers.is_empty()
         || style.border_top_width > 0.0
-        || style.border_bottom_width > 0.0;
+        || style.border_bottom_width > 0.0
+        // E108-M7: the boxes in it are placed against it.
+        || style.position == Position::Relative;
     // shortcut: horizontal writing modes only; add vertical when a page needs it.
     if style.writing_mode.is_vertical() || !(visible || left != 0.0 || right != 0.0) {
         collect_items(c, ib);
@@ -444,7 +450,8 @@ fn collect_inline_box(c: &mut Collector, ib: &LayoutBox) {
     }
     // The edge placeholder is an `InlineBox` leaf; margin.left marks a start.
     let edge = |c: &mut Collector, w: f32, start: bool| {
-        if w == 0.0 {
+        // E108-M7: a space the box ends with is in it, too.
+        if w == 0.0 && (start || c.pending_space.is_none()) {
             return;
         }
         let mut e = LayoutBox::new(BoxKind::InlineBox, ib.style.clone());
@@ -458,7 +465,7 @@ fn collect_inline_box(c: &mut Collector, ib: &LayoutBox) {
             atom: c.atomics.len() - 1,
             width: w,
             height: 0.0,
-            space_before: false,
+            space_before: c.pending_space.take(),
         });
     };
     let at = c.out.len();
@@ -472,6 +479,56 @@ fn collect_inline_box(c: &mut Collector, ib: &LayoutBox) {
         }
     }
     edge(c, right, false);
+}
+
+fn is_edge(atomic: &LayoutBox) -> bool {
+    atomic.kind == BoxKind::InlineBox
+}
+
+fn is_start_edge(atomic: &LayoutBox) -> bool {
+    is_edge(atomic) && atomic.dimensions.margin.left != 0.0
+}
+
+/// E108-M7: after which of `items` a line may break (CSS Text §5): at a space,
+/// around an atomic inline and between CJK characters, whatever inline boxes
+/// start or end there; their edges stay with what is in them.
+// shortcut: also before and after a soft hyphen's word.
+fn break_opportunities(items: &[CollectedItem], atomics: &[LayoutBox], word_break: WordBreak) -> Vec<bool> {
+    let edge = |i: &CollectedItem| matches!(i, CollectedItem::Atomic { atom, .. } if is_edge(&atomics[*atom]));
+    // Takes no part, as a float.
+    let clear = |i: &CollectedItem| {
+        edge(i) || matches!(i, CollectedItem::Atomic { atom, .. } if atomics[*atom].oof_on_line)
+    };
+    let start = |i: &CollectedItem| {
+        matches!(i, CollectedItem::Atomic { atom, .. } if is_start_edge(&atomics[*atom]))
+    };
+    let spaced = |i: &CollectedItem| match i {
+        CollectedItem::Word { spaces_before, .. } => *spaces_before > 0,
+        CollectedItem::Atomic { space_before, .. } => space_before.is_some(),
+        _ => true,
+    };
+    let between = |a: &CollectedItem, b: &CollectedItem| match (a, b) {
+        (CollectedItem::Word { text: a, .. }, CollectedItem::Word { text: b, .. }) => {
+            let (Some(p), Some(c)) = (a.chars().next_back(), b.chars().next()) else { return true };
+            word_break != WordBreak::KeepAll && cjk_break(p, c) || a.contains('\u{ad}') || b.contains('\u{ad}')
+        }
+        _ => true,
+    };
+    let mut out = vec![false; items.len()];
+    let (mut last, mut space) = (None, false);
+    for (i, item) in items.iter().enumerate() {
+        space |= spaced(item);
+        if clear(item) {
+            continue;
+        }
+        if let Some(l) = last.filter(|l| space || between(&items[*l], item)) {
+            // After the edges that end there and before those that start.
+            let first_start = (l + 1..i).find(|k| start(&items[*k]));
+            out[first_start.unwrap_or(i) - 1] = true;
+        }
+        (last, space) = (Some(i), false);
+    }
+    out
 }
 
 /// E95-M5: the decorating boxes drawing on a run styled by `r`, outermost
@@ -580,7 +637,7 @@ fn nest_inline_decos(
             let own_edge = ch.len() == depth + 1 && k.kind == BoxKind::InlineBox;
             if own_edge {
                 let mb = k.dimensions.margin_box();
-                if k.dimensions.margin.left != 0.0 {
+                if is_start_edge(k) {
                     start = Some(mb.x + mb.width);
                 } else {
                     end = Some(mb.x);
@@ -600,6 +657,7 @@ fn nest_inline_decos(
         let Some((lo, hi)) = extent.or(start.zip(end)) else {
             continue;
         };
+        let hi = end.map_or(hi, |end| hi.max(end));
         let mut f = LayoutBox::new(BoxKind::InlineBox, decos[s].clone());
         let st = style_of(styled, &f);
         let px = |l: &Length| resolve_or_zero(l, cbw);
@@ -658,7 +716,8 @@ fn collect_segment(
 ) {
     // E88-M2: a word is pushed as its CJK break units, so the greedy breaker
     // can wrap between them (zero-width: only the first unit carries spaces).
-    let mk_word = |c: &mut Collector, text: String, mut spaces: u16| {
+    let mk_word = |c: &mut Collector, text: String, mut spaces: u16, from: Option<BoxStyleRef>| {
+        let mut from = from.filter(|f| *f != child.style);
         for unit in cjk_units(text, style.word_break) {
             c.out.push(CollectedItem::Word {
                 text: unit,
@@ -667,6 +726,7 @@ fn collect_segment(
                 spaces_before: spaces,
                 letter_spacing: style.letter_spacing,
                 word_spacing: style.word_spacing,
+                space_from: from.take(),
             });
             spaces = 0;
         }
@@ -679,30 +739,29 @@ fn collect_segment(
         let line_start =
             |c: &Collector| matches!(c.out.last(), None | Some(CollectedItem::ForcedBreak));
         if seg.starts_with(' ') && !line_start(c) {
-            c.pending_space = true;
+            c.pending_space.get_or_insert_with(|| child.style.clone());
         }
         for word in seg.split(' ') {
             if word.is_empty() {
                 continue;
             }
-            let spaces = if c.pending_space { 1 } else { 0 };
-            mk_word(c, word.to_string(), spaces);
-            c.pending_space = true;
+            let from = c.pending_space.replace(child.style.clone());
+            mk_word(c, word.to_string(), from.is_some() as u16, from);
         }
-        c.pending_space = seg.ends_with(' ') && !line_start(c);
+        c.pending_space = c.pending_space.take().filter(|_| seg.ends_with(' ') && !line_start(c));
     } else {
         // Preserving (pre / pre-wrap): keep every space; count leading spaces as
         // the gap before the next word; a trailing all-space segment produces a
         // word with empty text carrying the spaces (keeps the run visible).
-        let pending = if c.pending_space { 1u16 } else { 0 };
-        c.pending_space = false;
+        let pending = c.pending_space.is_some() as u16;
+        c.pending_space = None;
         let mut spaces: u16 = pending;
         let mut buf = String::new();
         let mut emitted = false;
         for ch in seg.chars() {
             if ch == ' ' {
                 if !buf.is_empty() {
-                    mk_word(c, std::mem::take(&mut buf), spaces);
+                    mk_word(c, std::mem::take(&mut buf), spaces, None);
                     emitted = true;
                     spaces = 0;
                 }
@@ -711,10 +770,10 @@ fn collect_segment(
                 // Flush any pending word + spaces, then emit a tab stop. The tab
                 // advance is resolved against the cursor in the greedy loop.
                 if !buf.is_empty() {
-                    mk_word(c, std::mem::take(&mut buf), spaces);
+                    mk_word(c, std::mem::take(&mut buf), spaces, None);
                     spaces = 0;
                 } else if spaces > 0 {
-                    mk_word(c, String::new(), spaces);
+                    mk_word(c, String::new(), spaces, None);
                     spaces = 0;
                 }
                 c.out.push(CollectedItem::Tab {
@@ -729,14 +788,14 @@ fn collect_segment(
             }
         }
         if !buf.is_empty() {
-            mk_word(c, buf, spaces);
+            mk_word(c, buf, spaces, None);
         } else if spaces > 0 && !emitted {
             // segment of only spaces (e.g. leading spaces before a \n): keep
             // them as an empty-text word so their advance shows.
-            mk_word(c, String::new(), spaces);
+            mk_word(c, String::new(), spaces, None);
         } else if spaces > 0 {
             // trailing spaces after the last word: attach to a final empty word.
-            mk_word(c, String::new(), spaces);
+            mk_word(c, String::new(), spaces, None);
         }
     }
 }
@@ -1542,6 +1601,18 @@ fn widest_item_width(
     max_w
 }
 
+/// E108-M7: move a fragment of a line by its `offset`, its own and that of the
+/// inline boxes around it; `moved`: how far it was moved with those.
+fn move_relative(b: &mut LayoutBox, moved: (f32, f32), offset: &dyn Fn(&LayoutBox) -> (f32, f32)) {
+    let to = offset(b);
+    if to != moved {
+        translate_box(b, to.0 - moved.0, to.1 - moved.1);
+    }
+    if b.kind == BoxKind::InlineBox {
+        b.children.iter_mut().for_each(|c| move_relative(c, to, offset));
+    }
+}
+
 /// Recursively translate a box subtree's absolute content origins by `(dx,dy)`.
 pub(crate) fn translate_box(b: &mut LayoutBox, dx: f32, dy: f32) {
     b.dimensions.content.x += dx;
@@ -1595,7 +1666,7 @@ pub(crate) fn layout_inline(
         cb: b.dimensions,
         out: Vec::new(),
         atomics: Vec::new(),
-        pending_space: false,
+        pending_space: None,
         marker: None,
         decos: Vec::new(),
     };
@@ -1603,12 +1674,17 @@ pub(crate) fn layout_inline(
     let items = std::mem::take(&mut collector.out);
     let mut atomics = std::mem::take(&mut collector.atomics);
     let marker = collector.marker.take();
+    let atomics_relative = atomics.iter().any(|a| style_of(styled, a).position == Position::Relative);
     let decos = std::mem::take(&mut collector.decos);
     // Provisional band height for float queries (§3.4): the container's used
     // line-height. Lines below a float return to full width.
     let aligner = Aligner::new(b.style.node(), &container_style, doc, styled, m);
     let band_h = aligner.root.line_height;
-    let root_space = aligner.space_width();
+    // The width of a space of the run `r`.
+    let space_of = |r: &BoxStyleRef| {
+        let style = lookup_style(r, styled, &container_style);
+        m.measure(" ", &font_query(style, &style.effective_font_features()))
+    };
 
     // E22-M2 text-indent: applies to the first line only. `%` resolves against
     // the containing block's content inline-extent (`avail`). When non-zero, push
@@ -1638,6 +1714,24 @@ pub(crate) fn layout_inline(
                 overflow_wrap,
                 OverflowWrap::BreakWord | OverflowWrap::Anywhere
             ));
+
+    // E108-M7: where a line may break, and the width of what is stuck to the end
+    // of each item.
+    let may_break = break_opportunities(&items, &atomics, word_break);
+    let mut stuck = vec![0.0_f32; items.len()];
+    for i in (1..items.len()).rev().filter(|i| wraps && !may_break[*i - 1]) {
+        let width = match &items[i] {
+            CollectedItem::Word { text, style_ref, spaces_before, .. } => {
+                let style = lookup_style(style_ref, styled, &container_style);
+                let space = if *spaces_before > 0 { space_of(style_ref) } else { 0.0 };
+                m.measure(text, &font_query(style, &style.effective_font_features())) + space
+            }
+            // (The space a box ends with hangs.)
+            CollectedItem::Atomic { width, .. } => *width,
+            _ => 0.0,
+        };
+        stuck[i - 1] = width + stuck[i];
+    }
 
     // E67-M1 text-wrap: balance. The greedy line breaker is factored into this
     // closure so it can be re-run against a narrower effective wrap width
@@ -1688,6 +1782,18 @@ pub(crate) fn layout_inline(
                                line_y: &mut f32,
                                forced_end: bool| {
             let mut items = std::mem::take(cur);
+            // E108-M7: the space at the end of the line hangs also in a box that
+            // ends there.
+            let is_end = |i: &PlacedItem| {
+                matches!(i, PlacedItem::Atomic { atom, .. } if is_edge(&atomics[*atom]) && !is_start_edge(&atomics[*atom]))
+            };
+            let ends = items.iter().rev().take_while(|i| is_end(i)).count();
+            for i in (items.len() - ends).max(1)..items.len() {
+                let right = items[i - 1].right_edge();
+                if let PlacedItem::Atomic { x, .. } = &mut items[i] {
+                    *x = right;
+                }
+            }
             let (height, baseline, deco_ys) = if vertical {
                 (aligner.vertical_line(&items), 0.0, Vec::new())
             } else {
@@ -1709,7 +1815,7 @@ pub(crate) fn layout_inline(
             *line_avail = a;
         };
 
-        for item in items {
+        for (item_i, item) in items.into_iter().enumerate() {
         // ForcedBreak: commit the current line unconditionally (even if empty).
         if matches!(item, CollectedItem::ForcedBreak) {
             commit_line(
@@ -1783,6 +1889,7 @@ pub(crate) fn layout_inline(
                 spaces_before,
                 letter_spacing,
                 word_spacing,
+                space_from,
             } => {
                 let style = match style_ref {
                     BoxStyleRef::Node(id) | BoxStyleRef::Anonymous(id) => styled.get(*id),
@@ -1802,17 +1909,17 @@ pub(crate) fn layout_inline(
                     variations: style.font_variations(), // E46-M3
                 };
                 let w = m.measure(word, &q);
-                let per_space = if *spaces_before > 0 {
-                    m.measure(" ", &q)
-                } else {
-                    0.0
+                let per_space = match space_from {
+                    _ if *spaces_before == 0 => 0.0,
+                    Some(r) => space_of(r),
+                    None => m.measure(" ", &q),
                 };
                 let space_w = per_space * (*spaces_before as f32);
                 (w, space_w, *spaces_before, per_space)
             }
             CollectedItem::Atomic { width, space_before, .. } => {
-                let space_w = if *space_before { root_space } else { 0.0 };
-                (*width, space_w, *space_before as u16, root_space)
+                let space_w = space_before.as_ref().map_or(0.0, space_of);
+                (*width, space_w, space_before.is_some() as u16, space_w)
             }
             CollectedItem::ForcedBreak | CollectedItem::Tab { .. } => unreachable!(),
         };
@@ -1972,6 +2079,7 @@ pub(crate) fn layout_inline(
                 spaces_before: _,
                 letter_spacing,
                 word_spacing,
+                ..
             } = &item
             {
                 let style = match style_ref {
@@ -2108,9 +2216,13 @@ pub(crate) fn layout_inline(
         }
 
         // Decide placement x (relative to origin.x).
+        let breaks = item_i == 0 || may_break[item_i - 1] || force_break;
+        // E108-M7: with what cannot be on another line.
+        let with_stuck = width + stuck[item_i];
+        let needed = if force_break && with_stuck > line_avail { width } else { with_stuck };
         let x = if cur.is_empty() {
             line_start + space_w
-        } else if !wraps || cursor_x + space_w + width <= line_start + line_avail {
+        } else if !wraps || !breaks || cursor_x + space_w + needed <= line_start + line_avail {
             cursor_x + space_w
         } else {
             // Wrap: commit the current line, advance y, recompute the band.
@@ -2348,7 +2460,7 @@ pub(crate) fn layout_inline(
             let is_last_line = idx + 1 == n_lines || forced_end;
             // E91-M3: an out-of-flow box on the line does not stop justification.
             let has_atomic = line.iter().any(
-                |i| matches!(i, PlacedItem::Atomic { atom, .. } if !atomics[*atom].oof_on_line),
+                |i| matches!(i, PlacedItem::Atomic { atom, .. } if !atomics[*atom].oof_on_line && !is_edge(&atomics[*atom])),
             );
             if !is_last_line && !has_atomic {
                 let used_width = line
@@ -2720,6 +2832,21 @@ pub(crate) fn layout_inline(
         }
     }
 
+    // E108-M7: `position: relative` moves the atomic inlines and inline boxes.
+    let relative = |r: &BoxStyleRef| lookup_style(r, styled, &container_style).position == Position::Relative;
+    if decos.iter().any(relative) || atomics_relative {
+        let offset = |k: &LayoutBox| {
+            let up = std::iter::successors(Some(k.style.node()), |&n| doc.parent(n));
+            let inside = up.take_while(|&n| n != b.style.node()).filter_map(|n| styled.get(n));
+            inside
+                .map(|s| relative_offset(s, origin.width, k.cb_height))
+                .fold((0.0, 0.0), |a, d| (a.0 + d.0, a.1 + d.1))
+        };
+        for k in line_boxes.iter_mut().flat_map(|l| &mut l.children) {
+            move_relative(k, (0.0, 0.0), &offset);
+        }
+    }
+
     b.source = Some(std::mem::replace(&mut b.children, line_boxes));
     line_y
 }
@@ -2849,11 +2976,6 @@ impl<'a> Aligner<'a> {
     ) -> Self {
         let root = Rc::new(Self::inline_box(None, None, style, m));
         Aligner { container, style, doc, styled, m, root, known: RefCell::default() }
-    }
-
-    fn space_width(&self) -> f32 {
-        let feats = self.style.effective_font_features();
-        self.m.measure(" ", &font_query(self.style, &feats))
     }
 
     /// The inline box styled `style`: `r` in `parent`, or the root.
@@ -3081,7 +3203,7 @@ fn font_query<'a>(
 }
 
 /// E89-M6: query `LineMetrics` for a `ComputedStyle`.
-fn style_line_metrics(style: &ComputedStyle, m: &dyn TextMeasurer) -> LineMetrics {
+pub(crate) fn style_line_metrics(style: &ComputedStyle, m: &dyn TextMeasurer) -> LineMetrics {
     m.line_metrics(&font_query(style, &style.effective_font_features()))
 }
 

@@ -20,7 +20,7 @@ use starfish_style::{
     LengthPct,
     LinearGradient, ObjectFit, OffsetAnchor, OffsetPath, OffsetPathValue, OffsetRotate, Outline, Overflow, Position, PseudoElement, RadialGradient, Rgba,
     ScrollbarWidth, StyledTree, TextDecorationLine, TextDecorationStyle, TextOrientation,
-    TransformFn, Visibility,
+    Visibility,
 };
 use tiny_skia::Transform;
 
@@ -1707,54 +1707,9 @@ fn resolve_lp(v: LengthPct, basis: f32) -> f32 {
     }
 }
 
-/// One `TransformFn` → a tiny-skia `Transform` (E5-M3 §2.2). `from_row` order is
-/// `sx, ky, kx, sy, tx, ty` (point maps `x'=x·sx+y·kx+tx`, `y'=x·ky+y·sy+ty`).
-fn fn_matrix(f: &TransformFn, bb: &Rect) -> Transform {
-    match *f {
-        TransformFn::Translate(x, y) => Transform::from_row(
-            1.0,
-            0.0,
-            0.0,
-            1.0,
-            resolve_lp(x, bb.width),
-            resolve_lp(y, bb.height),
-        ),
-        TransformFn::Scale(sx, sy) => Transform::from_row(sx, 0.0, 0.0, sy, 0.0, 0.0),
-        TransformFn::Rotate(t) => {
-            Transform::from_row(t.cos(), t.sin(), -t.sin(), t.cos(), 0.0, 0.0)
-        }
-        TransformFn::Skew(ax, ay) => Transform::from_row(1.0, ay.tan(), ax.tan(), 1.0, 0.0, 0.0),
-        TransformFn::Matrix(m) => Transform::from_row(m[0], m[1], m[2], m[3], m[4], m[5]),
-    }
-}
-
-/// Compose the function list left-to-right about the resolved origin (E5-M3 §2.3):
-/// `M = Translate(o) · f1·f2·…·fn · Translate(-o)`, returned as a,b,c,d,e,f.
+/// The transform of a box with the border box `bb`, returned as a,b,c,d,e,f.
 fn compose_transform(style: &ComputedStyle, bb: &Rect) -> [f32; 6] {
-    let ox = bb.x + resolve_lp(style.transform_origin.0, bb.width);
-    let oy = bb.y + resolve_lp(style.transform_origin.1, bb.height);
-
-    // E45-M1: the effective list is the individual props (translate, rotate,
-    // scale — in that spec order) followed by the `transform` functions.
-    let mut acc = Transform::identity();
-    if let Some(it) = &style.individual_transform {
-        if let Some((x, y)) = it.translate {
-            acc = acc.pre_concat(fn_matrix(&TransformFn::Translate(x, y), bb));
-        }
-        if let Some(r) = it.rotate {
-            acc = acc.pre_concat(fn_matrix(&TransformFn::Rotate(r), bb));
-        }
-        if let Some((sx, sy)) = it.scale {
-            acc = acc.pre_concat(fn_matrix(&TransformFn::Scale(sx, sy), bb));
-        }
-    }
-    // f1·f2·…·fn (pre_concat applies the next factor to points first).
-    for f in &style.transform {
-        acc = acc.pre_concat(fn_matrix(f, bb));
-    }
-    let m = Transform::from_translate(ox, oy)
-        .pre_concat(acc)
-        .pre_concat(Transform::from_translate(-ox, -oy));
+    let m = starfish_layout::transform_matrix(style, bb);
     // E69-M1/M2: a motion `offset` moves the WHOLE transformed box onto the path
     // point and (M2) rotates it about its center by the path tangent + offset-rotate.
     // It applies outside (after) the element's own transform → pre_concat the
@@ -1782,11 +1737,12 @@ fn compose_transform(style: &ComputedStyle, bb: &Rect) -> [f32; 6] {
             let motion = Transform::from_translate(tgt_x, tgt_y)
                 .pre_concat(Transform::from_rotate(angle.to_degrees()))
                 .pre_concat(Transform::from_translate(-ax, -ay));
+            let m = Transform::from_row(m[0], m[1], m[2], m[3], m[4], m[5]);
             let f = motion.pre_concat(m);
             return [f.sx, f.ky, f.kx, f.sy, f.tx, f.ty];
         }
     }
-    [m.sx, m.ky, m.kx, m.sy, m.tx, m.ty]
+    m
 }
 
 /// E69-M1/M2/M3: the ABSOLUTE device point where the box's anchor rides
@@ -14514,7 +14470,7 @@ mod tests {
         // No offset → compose_transform with only `transform` is unchanged.
         let bb = Rect { x: 0.0, y: 0.0, width: 40.0, height: 20.0 };
         let mut style = ComputedStyle::initial();
-        style.transform = vec![TransformFn::Translate(LengthPct::Px(5.0), LengthPct::Px(7.0))];
+        style.transform = vec![starfish_style::TransformFn::Translate(LengthPct::Px(5.0), LengthPct::Px(7.0))];
         let baseline = compose_transform(&style, &bb);
         // Adding offset:None must not change anything.
         assert!(style.offset.is_none());

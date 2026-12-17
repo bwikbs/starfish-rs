@@ -22,7 +22,9 @@ mod measure;
 mod memory; // E104-M2
 mod multicol;
 mod responsive;
+mod rects;
 mod table;
+pub use rects::{transform_matrix, transform_of, untransform, Rects}; // E108-M7
 pub use table::BorderLine; // E108-M7
 mod tracks;
 

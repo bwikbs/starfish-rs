@@ -272,9 +272,7 @@
     },
     getBoundingClientRect() { return boundingRect(this); },
     // E96-M2: jQuery's `:visible` / `.offset()` test.
-    // shortcut: one rect per element, not one per line fragment, split them if
-    // a page measures wrapped inline text.
-    getClientRects() { return rectList(box(this, 'border') ? [boundingRect(this)] : []); },
+    getClientRects() { return rectList(native.boxes(this).map((r) => new DOMRect(...r))); },
   });
   for (const [k, i] of [['clientLeft', 0], ['clientTop', 1]]) {
     getter(Element.prototype, k, function () {

@@ -71,13 +71,14 @@ pub(crate) fn install(ctx: &mut Context) {
 fn try_install(ctx: &mut Context) -> JsResult<()> {
     let shim = ctx.eval(Source::from_bytes(SHIM))?;
     let shim = shim.as_callable().ok_or_else(|| type_err("view shim is not a function"))?;
-    let natives: [(&str, NativeFn); 17] = [
+    let natives: [(&str, NativeFn); 18] = [
         ("size", size),
         ("offset", offset),
         ("scrollWindow", scroll_window),
         ("scrollElement", scroll_element),
         ("scrollable", scrollable),
         ("box", box_of),
+        ("boxes", boxes_of),
         ("elementsAt", elements_at),
         ("matches", matches),
         ("watch", watch),
@@ -269,13 +270,19 @@ fn box_of(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue
     let id = node_arg(args)?.id;
     let which = args.get(1).and_then(JsValue::as_string).map(|s| s.to_std_string_escaped());
     let rect = geometry::client_box(ctx, id, which.as_deref().unwrap_or("border"))?;
-    Ok(match rect {
-        Some(r) => {
-            let parts = [r.x, r.y, r.width, r.height].map(JsValue::from);
-            JsArray::from_iter(parts, ctx).into()
-        }
-        None => JsValue::null(),
-    })
+    Ok(rect.map_or(JsValue::null(), |r| rect_array(r, ctx)))
+}
+
+fn rect_array(r: starfish_layout::Rect, ctx: &mut Context) -> JsValue {
+    let parts = [r.x, r.y, r.width, r.height].map(JsValue::from);
+    JsArray::from_iter(parts, ctx).into()
+}
+
+/// `boxes(element)`: the border box of each of its lines, as `box`.
+fn boxes_of(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let rects = geometry::client_boxes(ctx, node_arg(args)?.id, "border")?;
+    let rects: Vec<_> = rects.into_iter().map(|r| rect_array(r, ctx)).collect();
+    Ok(JsArray::from_iter(rects, ctx).into())
 }
 
 /// `elementsAt(x, y)`: the elements at a point of the window, the topmost
