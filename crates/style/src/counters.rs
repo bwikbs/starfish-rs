@@ -9,6 +9,8 @@
 
 use std::collections::HashMap;
 
+use crate::computed::ComputedStyle;
+
 /// A live counter set: each counter name maps to a stack of values, innermost
 /// (current scope) last. Empty stack ⇒ the counter is not yet instantiated.
 #[derive(Default)]
@@ -26,7 +28,25 @@ pub(crate) struct CounterState {
     pub(crate) touched: bool,
 }
 
+/// E105-M5: the counters an element or a pseudo-element changes.
+pub(crate) fn counts(s: &ComputedStyle) -> bool {
+    !(s.counter_reset.is_empty() && s.counter_increment.is_empty() && s.counter_set.is_empty())
+}
+
 impl CounterState {
+    /// E105-M5: do what `style` says, in the order of css-lists-3: reset,
+    /// increment, set. `undo_reset` what this returns where its scope ends.
+    pub(crate) fn apply(&mut self, style: &ComputedStyle) -> Vec<String> {
+        let pushed = self.apply_reset(&style.counter_reset);
+        self.apply_increment(&style.counter_increment);
+        for (name, value) in &style.counter_set {
+            let stack = self.map.entry(name.clone()).or_default();
+            stack.pop();
+            stack.push(*value);
+        }
+        pushed
+    }
+
     /// Apply `counter-reset`: push each name's reset value as a new innermost
     /// scope. Returns the names pushed, so the caller can pop them after the
     /// subtree is processed (`undo_reset`).

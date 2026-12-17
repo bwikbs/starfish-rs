@@ -70,7 +70,7 @@ WPT's testdriver and an accessibility tree on top of those.
 | **E105-M3b** | The live viewport (found with Puppeteer: scripts of a live page know nothing of the window). `innerWidth`/`innerHeight`, `screen`, `visualViewport`, scroll position, `scrollTo`, `scrollIntoView`, `resize` / `scroll` events, live `matchMedia`, observers after the load, `vh` of the real height; `document.open/write/close`; exceptions in timers are reported. | `js/src/dom/view.{rs,js}` (new), `js/src/dom/{observer,geometry,media}.rs`, `engine/src/shell.rs`, `paint/src/lib.rs` | Puppeteer script passes whole; `render` output unchanged for pages that ask for none of it | ✅ |
 | **E105-M3c** | Playwright (found by trying it): `Browser.setDownloadBehavior`; scripts measure text with the page's fonts (it was half the font size per character, so clicks could miss); `visibility`, `cursor`, `position`, … in `getComputedStyle`; `measureText`. | `cdp/src/browser.rs`, `paint/src/lib.rs`, `js/src/dom/{geometry,computed,canvas}.rs` | Playwright connects, fills, clicks, follows a link, takes a screenshot | ✅ |
 | **E105-M4** | WPT testdriver: `click`, `send_keys`, `action_sequence`, … | `cli/src/wpt/testdriver.rs`, `tools/wpt/testdriver-vendor.js`, `tests/wpt/lists/testdriver/` | pass count recorded (185 / 1,317) | ✅ |
-| **E105-M5** | Accessibility tree. | `engine/src/a11y.rs`, `cdp`, `cli/src/main.rs` | name computation tests | ⬜ |
+| **E105-M5** | Accessibility tree. | `engine/src/a11y.rs`, `cdp`, `cli/src/main.rs` | name computation tests (WPT 40 / 42) | ✅ |
 | **E105-M6** | Integration: README "Embedding", `docs/PARITY.md`, `docs/WPT.md`, `docs/HANDOFF.md`. | docs | no regression | ⬜ |
 
 Order: one after the other (M2's `evaluate` is under M3 and M4).

@@ -183,6 +183,7 @@ const CSS: [&str; 3] = [
      section.b > p:nth-child(odd) { color: red } .c p + p { margin-top: 1em }
      :where(.a, .c) em { font-weight: bold } section:first-child h1 { font-size: 2em }
      .b .c .d { color: navy } p:empty + section p { color: olive } [data-k] p { color: gray }
+     h1::before { counter-increment: h 2; content: counter(h) }
      .e > * { display: inline-block } .a.b { width: 50% } h1 ~ p { line-height: 2 }",
 ];
 

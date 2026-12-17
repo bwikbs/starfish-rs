@@ -54,6 +54,7 @@ fn heap(s: &ComputedStyle) -> usize {
         + vec(&s.transitions)
         + vec(&s.counter_reset)
         + vec(&s.counter_increment)
+        + vec(&s.counter_set)
         + boxed(&s.list_style_custom)
         + s.list_style_image.as_ref().map_or(0, |u| u.len())
         + boxed(&s.quotes)

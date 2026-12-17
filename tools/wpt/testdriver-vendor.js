@@ -4,7 +4,8 @@
 // (crates/cli/src/wpt/testdriver.rs) runs one at a time:
 //
 //   __sfDriver('{"id": 1, "do": "move" | "down" | "up" | "wheel" | "keydown"
-//               | "keyup" | "wait" | "resize", ...}')  →  __sfDriverDone(1, error)
+//               | "keyup" | "wait" | "resize" | "role" | "label", ...}')
+//     →  __sfDriverDone(1, error, value)
 //
 // Outside `starfish wpt drive` there is no host: testdriver.js keeps its own
 // behaviour (it waits for a person).
@@ -18,14 +19,14 @@
   function step(what, args) {
     return new Promise((resolve, reject) => {
       const id = ++last;
-      waiting.set(id, (error) => (error ? reject(new Error(error)) : resolve()));
+      waiting.set(id, (error, value) => (error ? reject(new Error(error)) : resolve(value)));
       send(JSON.stringify(Object.assign({ id, do: what }, args)));
     });
   }
-  window.__sfDriverDone = (id, error) => {
+  window.__sfDriverDone = (id, error, value) => {
     const done = waiting.get(id);
     waiting.delete(id);
-    done(error);
+    done(error, value);
   };
 
   // Where `win`'s viewport is in the window.
@@ -113,6 +114,19 @@
       if (ms) await step('wait', { ms });
     }
   };
+
+  // How the host finds an element: see `element` in testdriver.rs.
+  // shortcut: of the top document only, the engine's tree ends at frames.
+  function path(element) {
+    const out = [];
+    for (let n = element; n !== document; n = n.parentNode || n.host) {
+      if (!n) throw new Error('not in the document');
+      out.unshift(n.parentNode ? Array.prototype.indexOf.call(n.parentNode.childNodes, n) : -1);
+    }
+    return out;
+  }
+  driver.get_computed_role = (element) => step('role', { path: path(element) });
+  driver.get_computed_label = (element) => step('label', { path: path(element) });
 
   driver.get_window_rect = async () =>
     ({ x: 0, y: 0, width: window.outerWidth, height: window.outerHeight });

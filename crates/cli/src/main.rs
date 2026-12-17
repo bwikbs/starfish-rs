@@ -2,6 +2,7 @@
 //! `starfish open <input.html>` to show the page in a window, or
 //! `starfish bench <input.html>` to time its load and renders, or
 //! `starfish serve --cdp PORT` to be driven by DevTools clients (E105-M3), or
+//! `starfish ax-tree <input.html>` to print its accessibility tree (E105-M5), or
 //! `starfish wpt …` to run Web Platform Tests lists (Epic 97).
 
 mod bench;
@@ -55,18 +56,24 @@ const USAGE: &str =
      \x20      starfish open <url|path> [--width N] [--height N] [same flags as render]\n\
      \x20      starfish bench <url|path> [--frames N] [--memory] [--width N] [--height N] [same flags as render]\n\
      \x20      starfish serve --cdp PORT [<url|path>] [--width N] [--height N] [same flags as render]\n\
+     \x20      starfish ax-tree <url|path> [--width N] [--height N] [same flags as render]\n\
      \x20      starfish wpt <run|report> … (starfish wpt --help)";
 
 fn run(args: Vec<String>) -> Result<(), String> {
     let mut iter = args.into_iter();
 
     let mut serve = false; // E105-M3
+    let mut ax_tree = false; // E105-M5
     let (open, bench) = match iter.next().as_deref() {
         Some("render") => (false, false),
         Some("open") => (true, false),
         Some("bench") => (false, true),
         Some("serve") => {
             serve = true;
+            (false, false)
+        }
+        Some("ax-tree") => {
+            ax_tree = true;
             (false, false)
         }
         Some("wpt") => return wpt::run(iter.collect()),
@@ -88,7 +95,7 @@ fn run(args: Vec<String>) -> Result<(), String> {
 
     while let Some(arg) = iter.next() {
         match arg.as_str() {
-            "-o" | "--output" if !bench && !serve => {
+            "-o" | "--output" if !bench && !serve && !ax_tree => {
                 output = Some(
                     iter.next()
                         .ok_or_else(|| format!("{arg} needs a value\n{USAGE}"))?,
@@ -100,7 +107,7 @@ fn run(args: Vec<String>) -> Result<(), String> {
                     .ok_or_else(|| format!("--width needs a value\n{USAGE}"))?;
                 width = v.parse().map_err(|_| format!("invalid --width '{v}'"))?;
             }
-            "--height" if open || bench || serve => {
+            "--height" if open || bench || serve || ax_tree => {
                 let v = iter
                     .next()
                     .ok_or_else(|| format!("--height needs a value\n{USAGE}"))?;
@@ -194,7 +201,7 @@ fn run(args: Vec<String>) -> Result<(), String> {
     }
 
     let input = input.ok_or_else(|| format!("missing <input.html>\n{USAGE}"))?;
-    if !open && !bench && output.is_none() {
+    if !open && !bench && !ax_tree && output.is_none() {
         return Err(format!("missing -o <out.png>\n{USAGE}"));
     }
 
@@ -242,6 +249,15 @@ fn run(args: Vec<String>) -> Result<(), String> {
             frames,
             memory, // E104-M2
         );
+        return Ok(());
+    }
+    if ax_tree {
+        // Like a PNG: the page as its scripts leave it.
+        let page = load(&base, None, false).map_err(|e| load_error(&base, e))?;
+        let tree = page.with_styles(width as f32, |doc, styled| {
+            starfish::a11y::Accessibility::new(doc, styled).tree()
+        });
+        print!("{}", tree.outline());
         return Ok(());
     }
     let Some(output) = output else {

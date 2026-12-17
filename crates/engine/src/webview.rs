@@ -12,6 +12,7 @@ use starfish_paint::{
 #[cfg(feature = "js")]
 use starfish_paint::{with_setup, EvalOptions, Evaluated, Json, Setup};
 
+use crate::a11y::Accessibility;
 use crate::clipboard::{Clipboard, MemoryClipboard};
 use crate::doc::{self, PageDoc};
 use crate::shell::{Input, Key, Output, Post, Shell};
@@ -488,6 +489,13 @@ impl WebView {
         }
         let doc = self.page().document();
         of(&|n| std::iter::successors(Some(n), |&n| doc.parent(n)).any(|n| n == node))
+    }
+
+    /// Ask about the roles and names in the document, or for the whole
+    /// accessibility tree (E105-M5).
+    pub fn accessibility<R>(&self, f: impl FnOnce(&Accessibility) -> R) -> R {
+        let width = self.size().0 as f32;
+        self.page().with_styles(width, |doc, styled| f(&Accessibility::new(doc, styled)))
     }
 
     /// The loaded document.

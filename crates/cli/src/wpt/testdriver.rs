@@ -5,7 +5,7 @@
 use std::time::Duration;
 
 use serde_json::Value;
-use starfish::{Event, Key, Settings, WebView};
+use starfish::{Document, Event, Key, NodeId, Settings, WebView};
 
 const BINDING: &str = "__sfDriver";
 /// One frame.
@@ -59,14 +59,17 @@ impl Driver {
     /// Take one step and tell the page that it is done.
     fn run(&mut self, view: &mut WebView, command: &str) -> Result<(), String> {
         let command: Value = serde_json::from_str(command).map_err(|e| e.to_string())?;
-        let error = self.step(view, &command).err();
-        let done = format!("__sfDriverDone({}, {})", command["id"], Value::from(error));
+        let (value, error) = match self.step(view, &command) {
+            Ok(value) => (value, None),
+            Err(error) => (Value::Null, Some(error)),
+        };
+        let done = format!("__sfDriverDone({}, {}, {value})", command["id"], Value::from(error));
         // The step may have left the page.
         let _ = view.evaluate(&done);
         Ok(())
     }
 
-    fn step(&mut self, view: &mut WebView, command: &Value) -> Result<(), String> {
+    fn step(&mut self, view: &mut WebView, command: &Value) -> Result<Value, String> {
         let number = |name: &str| command[name].as_f64().unwrap_or(0.0) as f32;
         match command["do"].as_str().unwrap_or_default() {
             "move" => view.mouse_move(Some((number("x"), number("y")))),
@@ -79,10 +82,18 @@ impl Driver {
             what @ ("keydown" | "keyup") => {
                 self.key(view, command["key"].as_str().unwrap_or_default(), what == "keydown")
             }
+            what @ ("role" | "label") => {
+                let node = element(view.page().document(), &command["path"]).ok_or("no such element")?;
+                // E105-M5
+                return Ok(view.accessibility(|ax| match what {
+                    "role" => ax.role(node).into(),
+                    _ => ax.name(node).into(),
+                }));
+            }
             other => return Err(format!("no '{other}' step")),
         }
         view.advance(TICK);
-        Ok(())
+        Ok(Value::Null)
     }
 
     /// A key by its WebDriver value: a character, or a code point of the
@@ -125,6 +136,15 @@ impl Driver {
         };
         view.key_with_text(Some(named), if named == Key::Space { " " } else { "" });
     }
+}
+
+/// The element at the end of a path from the document: indices of children,
+/// and -1 for the shadow root.
+fn element(doc: &Document, path: &Value) -> Option<NodeId> {
+    path.as_array()?.iter().try_fold(doc.root(), |n, at| match at.as_u64() {
+        Some(i) => doc.children(n).get(i as usize).copied(),
+        None => doc.shadow_root(n),
+    })
 }
 
 #[cfg(test)]

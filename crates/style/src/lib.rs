@@ -540,7 +540,12 @@ pub fn restyle_interaction(
                 && rule
                     .declarations
                     .iter()
-                    .any(|d| d.name == "content" && cascade::content_uses_counters(d))
+                    .any(|d| {
+                        d.name == "content" && cascade::content_uses_counters(d)
+                            // E105-M5: an element's own are compared below.
+                            || d.name.starts_with("counter-")
+                                && rule.selectors.iter().any(|s| s.pseudo_element().is_some())
+                    })
             {
                 return None;
             }
@@ -826,11 +831,12 @@ impl Restyle<'_> {
         let restyled = old_raw.is_none_or(|o| !Rc::ptr_eq(&style, o) && style != *o);
         // Counters run in document order: a changed reset / increment shifts
         // later elements' counters; the root font size is `apply_animations`'.
-        let was = old_raw.map(|o| (&o.counter_reset[..], &o.counter_increment[..], o.font_size));
-        let (reset, increment, font_size) = was.unwrap_or((&[], &[], f32::NAN));
+        let ops = |s: &ComputedStyle| {
+            [s.counter_reset.clone(), s.counter_increment.clone(), s.counter_set.clone()]
+        };
+        let font_size = old_raw.map_or(f32::NAN, |o| o.font_size);
         if restyled
-            && (style.counter_reset != reset
-                || style.counter_increment != increment
+            && (ops(&style) != old_raw.map(|o| ops(o)).unwrap_or_default()
                 || tag == "html" && style.font_size != font_size)
         {
             return Err(());
@@ -1241,8 +1247,7 @@ fn style_node(
     // E16-M1: apply this element's counter operations. `counter-reset` opens a
     // scope (pushed values popped after the subtree); `counter-increment`
     // accumulates and persists for later siblings.
-    let pushed = counters.apply_reset(&style.counter_reset);
-    counters.apply_increment(&style.counter_increment);
+    let pushed = counters.apply(&style);
 
     // E7-M2: ::before / ::after generated-content pseudos. `counter()`/
     // `counters()` in their content read the now-updated counter state.
@@ -7918,6 +7923,20 @@ mod tests {
              li::before { content: counter(item) \". \" }",
         );
         assert_eq!(before_texts(&doc, &t, "li"), ["1. ", "2. ", "3. "]);
+    }
+
+    #[test]
+    fn a_pseudo_element_changes_counters_itself() {
+        let html = "<body><h2>a</h2><h2>b</h2><h2 class=s>c</h2><h2>d</h2></body>";
+        let css = "body { counter-reset: n } h2::before { counter-increment: n; content: counter(n) }
+                   .s::before { counter-set: n 8 }";
+        let (doc, t) = style(html, css);
+        assert_eq!(before_texts(&doc, &t, "h2"), ["1", "2", "8", "9"]);
+        // Without a box there is nothing to count.
+        let css = "h2::before { counter-increment: n; content: none } h2::after { content: counter(n) }";
+        let (doc, t) = style(html, css);
+        let h2 = find(&doc, "h2");
+        assert_eq!(t.pseudo(h2, PseudoElement::After).unwrap().1, "0");
     }
 
     #[test]

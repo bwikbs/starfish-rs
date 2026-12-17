@@ -21,5 +21,8 @@ websocket = ["starfish-paint/websocket", "starfish-net/websocket"]
 web-fonts = ["starfish-paint/web-fonts"]
 
 [dependencies]
+starfish-css = { workspace = true } # E105-M5: a11y reads the styles
+starfish-layout = { workspace = true }
 starfish-net = { workspace = true }
 starfish-paint = { workspace = true }
+starfish-style = { workspace = true }

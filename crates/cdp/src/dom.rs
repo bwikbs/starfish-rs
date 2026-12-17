@@ -1,8 +1,9 @@
-//! The `DOM` domain. A node id is the node's place in the document's arena plus
+//! The `DOM` and `Accessibility` domains. A node id is the node's place in the document's arena plus
 //! one: the same for every client, for as long as the document lives, so
 //! `nodeId` and `backendNodeId` are one number.
 
 use serde_json::{json, Value as Json};
+use starfish::a11y::AxNode;
 use starfish::{Argument, EvalOptions, Evaluated, NodeId, NodeKind, Rect};
 
 use crate::browser::{failed, text, Answer};
@@ -38,6 +39,13 @@ impl Tab {
             "DOM.getBoxModel" => self.box_model(params),
             "DOM.getContentQuads" => self.quads(params),
             "DOM.scrollIntoViewIfNeeded" => self.scroll_to_node(params),
+            "Accessibility.enable" | "Accessibility.disable" => Ok(json!({})),
+            "Accessibility.getFullAXTree" => {
+                let mut nodes = Vec::new();
+                list(&self.view.accessibility(|ax| ax.tree()), None, &mut nodes);
+                Ok(json!({ "nodes": nodes }))
+            }
+            "Accessibility.queryAXTree" => self.query_ax(params),
             "DOM.focus" => self.call(params, "function () { this.focus(); }").map(|_| json!({})),
             _ => return None,
         };
@@ -133,6 +141,24 @@ impl Tab {
         })
     }
 
+    /// The exposed elements in a node, by role and name (`aria/…` selectors).
+    fn query_ax(&mut self, params: &Json) -> Answer {
+        let within = self.node(params)?;
+        let mut nodes = Vec::new();
+        list(&self.view.accessibility(|ax| ax.tree()), None, &mut nodes);
+        let doc = self.view.page().document();
+        let same = |node: &Json, field: &str, param: &str| {
+            params[param].as_str().is_none_or(|wanted| node[field]["value"] == wanted)
+        };
+        nodes.retain(|n| {
+            let id = NodeId::from_index(n["backendDOMNodeId"].as_u64().unwrap_or(1) as u32 - 1);
+            same(n, "role", "role")
+                && same(n, "name", "accessibleName")
+                && std::iter::successors(Some(id), |&n| doc.parent(n)).any(|a| a == within)
+        });
+        Ok(json!({ "nodes": nodes }))
+    }
+
     /// The boxes of the node, or of what is in it, in view coordinates.
     fn rects(&mut self, params: &Json) -> Result<Vec<Rect>, (i64, String)> {
         let node = self.node(params)?;
@@ -178,6 +204,41 @@ impl Tab {
         }
         Ok(json!({}))
     }
+}
+
+/// An accessibility tree as the protocol's flat list, parents first.
+fn list(ax: &AxNode, parent: Option<usize>, out: &mut Vec<Json>) {
+    let id = out.len();
+    let text = |s: &str| json!({ "type": "computedString", "value": s });
+    let states = ax.states.iter().map(|(name, value)| {
+        let value = match (*name, value.as_str()) {
+            ("level", v) => json!({ "type": "integer", "value": v.parse::<i64>().unwrap_or(0) }),
+            ("checked" | "pressed", v) => json!({ "type": "tristate", "value": v }),
+            (_, v) => json!({ "type": "boolean", "value": v == "true" }),
+        };
+        json!({ "name": name, "value": value })
+    });
+    let mut node = json!({
+        "nodeId": id.to_string(), "ignored": false, "backendDOMNodeId": number_of(ax.node),
+        "role": { "type": "role", "value": ax.role }, "name": text(&ax.name),
+        "properties": states.collect::<Vec<_>>(),
+    });
+    if !ax.value.is_empty() {
+        node["value"] = text(&ax.value);
+    }
+    if !ax.description.is_empty() {
+        node["description"] = text(&ax.description);
+    }
+    if let Some(parent) = parent {
+        node["parentId"] = parent.to_string().into();
+    }
+    out.push(node);
+    let mut children = Vec::new();
+    for child in &ax.children {
+        children.push(out.len().to_string());
+        list(child, Some(id), out);
+    }
+    out[id]["childIds"] = children.into();
 }
 
 /// `depth` of `getDocument` and `describeNode`; -1 is everything.

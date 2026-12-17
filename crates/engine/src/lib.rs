@@ -20,6 +20,7 @@
 //! document, which `starfish open` feeds from a real window — and
 //! [`Page`], one loaded document.
 
+pub mod a11y; // E105-M5
 pub mod clipboard; // E101-M3
 pub mod doc;
 mod select; // E101-M2
@@ -31,7 +32,7 @@ pub use starfish_net::{LoadError, RouterLoader};
 #[cfg(feature = "js")] // E105-M2
 pub use starfish_paint::{Argument, EvalOptions, Evaluated, Json, Property, RemoteValue, Setup};
 pub use starfish_paint::{
-    ColorScheme, ConsoleLevel, MediaPrefs, NodeId, NodeKind, Page, PageInfo, Pixmap, PointerKind, Rect, Url,
+    ColorScheme, ConsoleLevel, Document, MediaPrefs, NodeId, NodeKind, Page, PageInfo, Pixmap, PointerKind, Rect, Url,
 };
 #[cfg(feature = "js")]
 pub use starfish_paint::USER_AGENT;

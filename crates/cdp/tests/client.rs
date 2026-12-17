@@ -180,6 +180,12 @@ fn a_client_drives_a_page() {
     assert_eq!(find(&mut c, "#nothing"), 0);
     let node = c.call("DOM.describeNode", json!({ "nodeId": button }))["node"].take();
     assert_eq!((&node["localName"], &node["attributes"][1]), (&json!("button"), &json!("b")));
+    let ax = c.call("Accessibility.getFullAXTree", json!({}))["nodes"].take();
+    let found = ax.as_array().unwrap().iter().find(|n| n["backendDOMNodeId"] == button).unwrap();
+    assert_eq!((&ax[0]["role"]["value"], &found["role"]["value"]), (&json!("RootWebArea"), &json!("button")));
+    let by_name = json!({ "nodeId": root, "role": "button", "accessibleName": found["name"]["value"] });
+    let by_name = c.call("Accessibility.queryAXTree", by_name)["nodes"].take();
+    assert_eq!(by_name[0]["backendDOMNodeId"], button);
     c.call("DOM.focus", json!({ "nodeId": input }));
     for key in ["H", "i"] {
         c.call("Input.dispatchKeyEvent", json!({ "type": "keyDown", "key": key, "text": key }));

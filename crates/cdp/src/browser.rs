@@ -276,7 +276,7 @@ impl Browser {
         let tab = self.tab(&target)?;
         let answer = match domain {
             "Runtime" => self.runtime_method(key, tab, id, method, params),
-            "DOM" => self.tabs[tab].dom_method(method, params).map(Some),
+            "DOM" | "Accessibility" => self.tabs[tab].dom_method(method, params).map(Some),
             _ => self.page_method(key, tab, method, params).map(Some),
         };
         answer.unwrap_or_else(unknown)

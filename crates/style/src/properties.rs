@@ -65,6 +65,34 @@ pub(crate) fn resolve_content(
     counters: &CounterState,
 ) -> Content {
     let comps = &decl.value.components;
+    content_of(doc, element, &comps[..alt_at(comps).unwrap_or(comps.len())], counters)
+}
+
+/// E105-M5: the alternative text of `content: <what is shown> / <alternative>`
+/// (css-content-3), which is what the accessibility tree has instead.
+pub(crate) fn resolve_content_alt(
+    doc: &Document,
+    element: NodeId,
+    decl: &Declaration,
+    counters: &CounterState,
+) -> Option<Box<str>> {
+    let comps = &decl.value.components;
+    match content_of(doc, element, &comps[alt_at(comps)? + 1..], counters) {
+        Content::Text(s) => Some(s.into()),
+        _ => None,
+    }
+}
+
+fn alt_at(comps: &[Component]) -> Option<usize> {
+    comps.iter().position(|c| matches!(c, Component::Raw(r) if r == "/"))
+}
+
+fn content_of(
+    doc: &Document,
+    element: NodeId,
+    comps: &[Component],
+    counters: &CounterState,
+) -> Content {
     if comps.len() == 1 {
         if let Component::Keyword(k) = &comps[0] {
             if k.eq_ignore_ascii_case("none") {
@@ -1738,6 +1766,9 @@ pub(crate) fn apply_declaration(
         "counter-increment" => {
             style.counter_increment = parse_counter_list(comps, 1);
         }
+        "counter-set" => {
+            style.counter_set = parse_counter_list(comps, 0); // E105-M5
+        }
 
         // animation (E17-M1; E59-M1 comma-lists). Each longhand is a comma-list
         // applied per-index, cyclically (like background/transition longhands).
@@ -2157,6 +2188,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "quotes" => c!(quotes),
         "counter-reset" => c!(counter_reset),
         "counter-increment" => c!(counter_increment),
+        "counter-set" => c!(counter_set),
         "animation" => c!(animation),
         "transition" => c!(transitions),
         _ => return copy_border(dst, src, name),

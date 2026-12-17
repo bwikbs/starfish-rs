@@ -276,7 +276,7 @@ fn collapse_ws_keep_newlines(raw: &str) -> String {
 }
 
 /// Apply `text-transform` to a whole string (Unicode-correct; length may change).
-fn transform_text(s: &str, tt: TextTransform) -> String {
+pub fn transform_text(s: &str, tt: TextTransform) -> String {
     match tt {
         TextTransform::None => s.to_string(),
         TextTransform::Uppercase => s.to_uppercase(),

@@ -1787,8 +1787,11 @@ version = "0.0.0"
 name = "starfish-engine"
 version = "0.0.0"
 dependencies = [
+ "starfish-css",
+ "starfish-layout",
  "starfish-net",
  "starfish-paint",
+ "starfish-style",
 ]
 
 [[package]]

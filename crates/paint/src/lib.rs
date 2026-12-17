@@ -2510,6 +2510,22 @@ impl<'a> Page<'a> {
         Some(kept.take().map(|f| (f.styled, plain.then(paint_only::Damage::none))))
     }
 
+    /// E105-M5: the document and its computed styles, as of the last frame
+    /// when nothing changed since; `width` is for a page without one.
+    pub fn with_styles<R>(&self, width: f32, f: impl FnOnce(&Document, &StyledTree) -> R) -> R {
+        let (mut width, mut at_seconds) = (width, 0.0);
+        if let Some(frame) = &*self.frame.borrow() {
+            if frame.version == self.doc.mutation_version() {
+                return f(&self.doc, &frame.styled);
+            }
+            (width, at_seconds) = (frame.width, frame.at_seconds);
+        }
+        let overridden = self.overridden.get();
+        let (styled, _) = self.styles(width, at_seconds);
+        self.overridden.set(overridden); // about the last frame
+        f(&self.doc, &styled)
+    }
+
     /// The render viewport and the styled tree for it, with animations and
     /// transitions sampled at `at_seconds`.
     fn styles(&self, viewport_width: f32, at_seconds: f32) -> (StyledTree, Viewport) {

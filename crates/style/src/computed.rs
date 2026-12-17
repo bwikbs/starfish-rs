@@ -2177,6 +2177,8 @@ pub struct ComputedStyle {
 
     // generated content (E7-M2) — NOT inherited; only consumed on ::before/::after.
     pub content: Content,
+    /// E105-M5: `content: … / <alternative text>`.
+    pub content_alt: Option<Box<str>>,
 
     // animation (E17-M1) — NOT inherited; initial empty (no animation). Only
     // populated when an `animation-*` property is set, so non-animated pages keep
@@ -2194,6 +2196,7 @@ pub struct ComputedStyle {
     // order; applied to the live counter stack during the style walk.
     pub counter_reset: Vec<(String, i32)>,
     pub counter_increment: Vec<(String, i32)>,
+    pub counter_set: Vec<(String, i32)>, // E105-M5
 
     // table (E7-M3) — INHERITED.
     /// Horizontal + vertical spacing between/around cell borders, in px. Only
@@ -2766,10 +2769,12 @@ impl ComputedStyle {
             grid_template_areas: Vec::new(),
             grid_area_name: None,
             content: Content::Normal,
+            content_alt: None,
             animation: Vec::new(), // E59-M1
             transitions: Vec::new(),
             counter_reset: Vec::new(),
             counter_increment: Vec::new(),
+            counter_set: Vec::new(),
             border_spacing: (0.0, 0.0),
             border_collapse: BorderCollapse::Separate,
             table_layout: TableLayout::Auto, // E40-M2

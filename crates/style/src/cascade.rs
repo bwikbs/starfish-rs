@@ -13,7 +13,7 @@ use crate::computed::{BorderStyle, ComputedStyle, Content};
 use crate::matching::matches;
 use crate::properties::{
     apply_declaration, border_sides, border_width_mut, copy_property, css_wide_keyword,
-    resolve_content, substitute_attr_decl, EmContext,
+    resolve_content, resolve_content_alt, substitute_attr_decl, EmContext,
 };
 use crate::rule_index::{AncestorMemo, RuleIndex, RuleMatch};
 
@@ -1031,6 +1031,7 @@ pub(crate) fn cascade_pseudo(
     // font-size first (so `em` resolves), then the rest; `content` resolved from
     // the winning (last) `content` declaration.
     let mut content = Content::Normal;
+    let mut content_decl = None;
     let mut border_color_set = [false; 4];
     for m in matched.iter().filter(|m| sets_font_size(m.declaration)) {
         apply_cascaded(
@@ -1048,7 +1049,7 @@ pub(crate) fn cascade_pseudo(
     {
         if m.declaration.name == "content" {
             counters.touched |= content_uses_counters(m.declaration); // E95-M2
-            content = resolve_content(doc, element, m.declaration, counters);
+            content_decl = Some(m.declaration); // E105-M5: the last one, below
         } else {
             let font_size = style.font_size;
             let sub = substitute_attr_decl(m.declaration, doc, element);
@@ -1067,6 +1068,20 @@ pub(crate) fn cascade_pseudo(
         }
     }
     finish_borders(&mut style, border_color_set);
+
+    // E105-M5: a pseudo-element that is generated changes counters itself,
+    // before its own `content` reads them.
+    let mut pushed = Vec::new();
+    if let Some(decl) = content_decl {
+        content = resolve_content(doc, element, decl, counters);
+        if crate::counters::counts(&style) && !matches!(content, Content::None | Content::Normal) {
+            counters.touched = true;
+            pushed = counters.apply(&style);
+            content = resolve_content(doc, element, decl, counters);
+        }
+        style.content_alt = resolve_content_alt(doc, element, decl, counters);
+    }
+    counters.undo_reset(pushed);
 
     // E53-M3: a quote `content` keyword resolves to its mark here, using + updating
     // the live quote depth. The pair set is the originating element's `quotes`

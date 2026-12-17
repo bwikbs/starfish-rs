@@ -342,7 +342,7 @@ pub fn restyle_mutation(
         let mut stack = now.clone();
         while let Some(n) = stack.pop() {
             let style = tree.unsampled.get(&n).or(tree.styles.get(&n));
-            if style.is_some_and(|s| !s.counter_reset.is_empty() || !s.counter_increment.is_empty()) {
+            if style.is_some_and(|s| crate::counters::counts(s)) {
                 return None;
             }
             stack.extend(doc.children(n).into_iter().filter(is_el));
@@ -396,10 +396,7 @@ pub fn restyle_mutation(
     let mut removed = Vec::new();
     while let Some(n) = gone.pop() {
         if let Some(style) = tree.unsampled.get(&n).or(tree.styles.get(&n)) {
-            if !style.counter_reset.is_empty()
-                || !style.counter_increment.is_empty()
-                || tree.counted.contains(&n)
-            {
+            if crate::counters::counts(style) || tree.counted.contains(&n) {
                 return None;
             }
             removed.push(n);
