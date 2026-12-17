@@ -110,7 +110,8 @@ impl<'a, V: Visit<'a>> Walk<'a, '_, V> {
         if let Some(s) = style.filter(|_| !matches!(b.kind(), BoxKind::LineBox | BoxKind::AnonymousBlock)) {
             let role = display::role(b, self.styled);
             let leveled = s.z_index.filter(|_| role == display::Role::Positioned || item(parent));
-            if leveled.is_some() || display::has_effects(b, self.styled) {
+            let pinned = matches!(s.position, Position::Fixed | Position::Sticky); // E108-M8
+            if leveled.is_some() || pinned || display::has_effects(b, self.styled) {
                 return Class::Context(leveled.unwrap_or(0));
             }
             match role {

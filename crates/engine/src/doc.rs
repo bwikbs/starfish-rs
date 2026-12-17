@@ -169,6 +169,9 @@ impl Doc for PageDoc {
     fn set_view(&mut self, size: (f32, f32), scroll_y: f32, page_height: Option<f32>) -> bool {
         self.page.set_view(size, scroll_y, page_height) // E105-M3b
     }
+    fn scroll_to(&mut self, y: f32) -> bool {
+        self.page.scroll_to(y) // E108-M8
+    }
     fn advance(&mut self, seconds: f32) -> bool {
         self.page.advance(seconds)
     }

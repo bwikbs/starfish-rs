@@ -727,6 +727,7 @@ pub(crate) fn scroll(page: &mut Page<'_>, frame: NodeId, dy: f32) -> Option<bool
     let to = (child.scroll.1.min(max) + dy).clamp(0.0, max);
     let moved = to != child.scroll.1;
     child.scroll.1 = to;
+    child.page.scroll_to(to); // E108-M8
     Some(moved)
 }
 

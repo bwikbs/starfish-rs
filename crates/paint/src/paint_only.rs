@@ -39,6 +39,10 @@ pub(crate) struct Kept {
     pub focus: Option<NodeId>,
     pub scrolls: HashMap<NodeId, (f32, f32)>,
     pub framed: bool,
+    /// E108-M8: how far the window had scrolled, and whether it has boxes that
+    /// stay in the window.
+    pub scroll: f32,
+    pub follows: bool,
     /// The canvas colour under it.
     pub canvas: Option<tiny_skia::Color>,
     /// The rows that are right in the pixmap handed out last (by a render

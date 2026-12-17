@@ -1020,8 +1020,12 @@ mod e96_tests {
                  background:linear-gradient(white,teal)'></div>\
             </div></body>";
         let (mut shell, _) = open(&[("a.html", page)], "a.html");
-        let (full, _) = shell.doc.page.render(W as f32, 0.0);
-        assert_eq!(shell.page.height(), full.height());
+        let (mut other, _) = open(&[("a.html", page)], "a.html");
+        let mut full = |scroll: f32| {
+            other.doc.page.scroll_to(scroll.floor()); // E108-M8: for the fixed box
+            other.doc.page.render(W as f32, 0.0).0
+        };
+        assert_eq!(shell.page.height(), full(0.0).height());
         // Only the rows around the view were rasterised.
         assert_eq!(shell.band, 0..(H + H / 2) as u32);
         assert!(view(&shell.page, 2000.0).iter().all(|&b| b == 0));
@@ -1036,7 +1040,7 @@ mod e96_tests {
         ] {
             key(&mut shell, k);
             assert!(
-                view(&shell.page, shell.scroll) == view(&full, shell.scroll),
+                view(&shell.page, shell.scroll) == view(&full(shell.scroll), shell.scroll),
                 "{k:?}"
             );
             bands.push(shell.band.clone());
@@ -1050,7 +1054,7 @@ mod e96_tests {
                 },
             );
             assert!(
-                view(&shell.page, shell.scroll) == view(&full, shell.scroll),
+                view(&shell.page, shell.scroll) == view(&full(shell.scroll), shell.scroll),
                 "{notches}"
             );
         }

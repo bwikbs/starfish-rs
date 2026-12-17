@@ -1,0 +1,162 @@
+//! E108-M8: where scrolling leaves `position: fixed` and `sticky` boxes (CSS
+//! Positioned Layout 3 §3.4, §3.5). Layout puts them where they are with nothing
+//! scrolled; [`pin`] moves them in the finished tree, so painting, hit testing
+//! and what scripts read need not know. The next layout starts from the tree as
+//! it was ([`unpin`]).
+
+use starfish_style::{ComputedStyle, Display, Length, Overflow, Position, StyledTree};
+
+use crate::block::{resolve, resolve_or_zero};
+use crate::boxtree::{BoxKind, LayoutBox};
+use crate::dimensions::{EdgeSizes, Rect};
+use crate::inline::translate_box;
+
+/// The boxes `pin` moved, as they were, by their place in the tree.
+pub(crate) type Pins = Vec<(Vec<usize>, LayoutBox)>;
+
+struct Pin<'a> {
+    styled: &'a StyledTree,
+    /// What the window shows of the page.
+    window: Rect,
+    scrolled: &'a dyn Fn(&LayoutBox) -> (f32, f32),
+    pins: Pins,
+    path: Vec<usize>,
+    follows: bool,
+}
+
+/// What is around a box.
+#[derive(Clone, Copy)]
+struct Around {
+    /// The content boxes of the nearest block and the nearest table.
+    block: Rect,
+    table: Rect,
+    /// What the nearest scroll container shows, for boxes in the flow, absolutely
+    /// positioned and fixed ones; `None`: the window.
+    scroller: [Option<Rect>; 3],
+    /// Whether a transformed box holds the fixed ones.
+    held: bool,
+    /// How far the boxes around it were moved; `None`: no box was.
+    moved: Option<(f32, f32)>,
+}
+
+/// Move the fixed and sticky boxes in `root` to where they are while the window
+/// shows `window` of the page and the scroll containers are `scrolled`. Returns
+/// whether some of them follow the window.
+pub fn pin(
+    root: &mut LayoutBox,
+    styled: &StyledTree,
+    window: Rect,
+    scrolled: &dyn Fn(&LayoutBox) -> (f32, f32),
+) -> bool {
+    unpin(root);
+    let mut p = Pin { styled, window, scrolled, pins: Vec::new(), path: Vec::new(), follows: false };
+    let content = root.dimensions.content;
+    let at = Around { block: content, table: content, scroller: [None; 3], held: false, moved: None };
+    p.walk(root, at);
+    root.pins = (!p.pins.is_empty()).then(|| Box::new(p.pins));
+    p.follows
+}
+
+/// Undo `pin`.
+pub fn unpin(root: &mut LayoutBox) {
+    for (path, was) in root.pins.take().into_iter().flat_map(|p| *p) {
+        *path.iter().fold(&mut *root, |b, &i| &mut b.children[i]) = was;
+    }
+}
+
+impl Pin<'_> {
+    fn walk(&mut self, b: &mut LayoutBox, mut at: Around) {
+        let inline = matches!(b.kind, BoxKind::LineBox | BoxKind::TextRun | BoxKind::InlineBox);
+        let own = b.own_style(self.styled).filter(|_| !matches!(b.kind, BoxKind::LineBox | BoxKind::TextRun));
+        let position = own.map_or(Position::Static, |s| s.position);
+        let scroller = match position {
+            Position::Absolute => at.scroller[1],
+            Position::Fixed => at.scroller[2],
+            _ => at.scroller[0],
+        };
+        let by = match (position, own) {
+            (Position::Fixed, _) if !at.held => {
+                self.follows = true;
+                let moved = at.moved.unwrap_or_default();
+                (self.window.x - moved.0, self.window.y - moved.1)
+            }
+            (Position::Sticky, Some(s)) => {
+                self.follows |= scroller.is_none();
+                // shortcut: the containing block of a grid item is its area, not
+                // the grid; keep the area when a page has sticky ones in rows.
+                let part = matches!(
+                    s.display,
+                    Display::TableCell | Display::TableRow | Display::TableHeaderGroup | Display::TableRowGroup
+                        | Display::TableFooterGroup
+                );
+                let within = if part { at.table } else { at.block };
+                stick(b, s, scroller.unwrap_or(self.window), within)
+            }
+            _ => (0.0, 0.0),
+        };
+        if by != (0.0, 0.0) {
+            if at.moved.is_none() {
+                self.pins.push((self.path.clone(), b.clone()));
+            }
+            translate_box(b, by.0, by.1);
+            let moved = at.moved.unwrap_or_default();
+            at.moved = Some((moved.0 + by.0, moved.1 + by.1));
+        }
+
+        let content = b.dimensions.content;
+        if !inline {
+            at.block = content;
+            if own.is_some_and(|s| matches!(s.display, Display::Table | Display::InlineTable)) {
+                at.table = content;
+            }
+        }
+        let mut inner = scroller;
+        if !inline && !matches!(b.overflow(self.styled), Overflow::Visible | Overflow::Clip) {
+            let (pad, by) = (b.dimensions.padding_box(), (self.scrolled)(b));
+            // As in browsers, its padding is not in view.
+            inner = Some(Rect { x: content.x + by.0, y: content.y + by.1, ..content });
+            // What is straight in a scroll container has all of its content to go.
+            let (w, h) = b.scroll_extent(self.styled);
+            at.block.width += w - pad.width;
+            at.block.height += h - pad.height;
+        }
+        let (absolute, fixed) = b.holds(self.styled);
+        at.held |= fixed;
+        at.scroller =
+            [inner, if absolute { inner } else { at.scroller[1] }, if fixed { inner } else { at.scroller[2] }];
+        for (i, c) in b.children.iter_mut().enumerate() {
+            self.path.push(i);
+            self.walk(c, at);
+            self.path.pop();
+        }
+    }
+}
+
+/// How far `b` goes to stay in what is `seen`, within its containing block.
+fn stick(b: &LayoutBox, s: &ComputedStyle, seen: Rect, within: Rect) -> (f32, f32) {
+    let (border, d) = (b.dimensions.border_box(), &b.dimensions);
+    let EdgeSizes { top, right, bottom, left } = d.margin;
+    let axis = |from: &Length, to: &Length, view: (f32, f32), b: (f32, f32), margins: (f32, f32), cb: (f32, f32)| {
+        // How far it can go each way.
+        let (back, on) = ((cb.0 - (b.0 - margins.0)).min(0.0), (cb.0 + cb.1 - (b.0 + b.1 + margins.1)).max(0.0));
+        let mut by = 0.0;
+        // A page shown whole has no end to stick to.
+        let base = if view.1.is_finite() { view.1 } else { 0.0 };
+        if resolve(to, base).is_some() {
+            let end = view.0 + view.1 - resolve_or_zero(to, base);
+            by = (end - (b.0 + b.1)).min(0.0).max(back);
+        }
+        if resolve(from, base).is_some() {
+            let start = view.0 + resolve_or_zero(from, base);
+            by = f32::max(by, (start - b.0).min(on));
+        }
+        by
+    };
+    let x = axis(
+        &s.left, &s.right, (seen.x, seen.width), (border.x, border.width), (left, right), (within.x, within.width),
+    );
+    let y = axis(
+        &s.top, &s.bottom, (seen.y, seen.height), (border.y, border.height), (top, bottom), (within.y, within.height),
+    );
+    (x, y)
+}

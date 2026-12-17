@@ -21,9 +21,11 @@ mod intrinsic;
 mod measure;
 mod memory; // E104-M2
 mod multicol;
+mod pin;
 mod responsive;
 mod rects;
 mod table;
+pub use pin::{pin, unpin}; // E108-M8
 pub use rects::{transform_matrix, transform_of, untransform, Rects}; // E108-M7
 pub use table::BorderLine; // E108-M7
 mod tracks;
@@ -388,6 +390,7 @@ pub fn relayout(
     let vp = styled.viewport(viewport_width);
     let asked = cache::AskedImages { inner: images, asked: Default::default() };
     let mut prev = prev;
+    prev.iter_mut().for_each(unpin); // E108-M8
     let kept = prev
         .as_mut()
         .and_then(|p| p.unlaid.take())

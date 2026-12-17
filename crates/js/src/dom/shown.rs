@@ -9,7 +9,7 @@ use std::cell::Ref;
 use std::rc::Rc;
 
 use starfish_dom::{Document, NodeId};
-use starfish_layout::{relayout, LayoutBox, LayoutDamage};
+use starfish_layout::{relayout, LayoutBox, LayoutDamage, Rect};
 use starfish_style::{restyle_mutation, style_tree_vp, RestyleDamage, StyledTree};
 
 use super::DomState;
@@ -24,6 +24,9 @@ pub(crate) struct Shown {
     /// Since `root` was laid out: the nodes that changed and the damage of the
     /// styles that did; `None`: `root` is up to date.
     stale: Option<(Vec<NodeId>, Vec<(NodeId, RestyleDamage)>)>,
+    /// E108-M8: the version and the scroll position of the window `root` is
+    /// pinned for; `None`: it is not yet.
+    pinned: Option<(u64, (f32, f32))>,
 }
 
 impl Shown {
@@ -96,9 +99,19 @@ impl DomState {
                     &**self.measurer.borrow(),
                     &super::resource::Images(self),
                 ));
+                s.pinned = None;
                 #[cfg(test)]
                 super::geometry::LAYOUT_REBUILDS.with(|c| c.set(c.get() + 1));
             }
+        }
+        // E108-M8
+        let now = Some((self.doc.borrow().mutation_version(), self.view.scroll.get()));
+        if let Some(s) = self.shown.borrow_mut().as_mut().filter(|s| s.pinned != now) {
+            let (vp, (x, y), doc) = (self.viewport.get(), self.view.scroll.get(), self.doc.borrow());
+            let window = Rect { x, y, width: vp.width, height: vp.height };
+            let root = s.root.as_mut().expect("laid out above");
+            starfish_layout::pin(root, &s.styled, window, &|b| doc.scroll_offset(b.style.node()));
+            s.pinned = now;
         }
         Ref::map(self.shown.borrow(), |s| s.as_ref().expect("filled above"))
     }
@@ -121,6 +134,7 @@ impl DomState {
                 sheets,
                 root: None,
                 stale: None,
+                pinned: None,
             });
         }
         #[cfg(test)]

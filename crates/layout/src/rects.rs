@@ -3,7 +3,7 @@
 //! transformed. And the matrices of `transform`.
 
 use starfish_dom::{Document, NodeId};
-use starfish_style::{ComputedStyle, Display, Float, StyledTree, TransformFn};
+use starfish_style::{ComputedStyle, Display, Float, Position, StyledTree, TransformFn};
 
 use crate::boxtree::{is_out_of_flow, style_of, BoxKind, BoxStyleRef, LayoutBox};
 use crate::dimensions::{Dimensions, Rect};
@@ -106,12 +106,19 @@ impl Rects<'_> {
     pub fn of(&self, root: &LayoutBox, id: NodeId) -> Vec<Rect> {
         let mut out = Vec::new();
         let inline = self.styled.get(id).is_some_and(|s| s.display == Display::Inline);
-        self.walk(root, id, inline, &mut out);
+        self.walk(root, id, inline, (&mut out, &mut Position::Static));
         out
     }
 
-    /// Add the rectangles of `id` in `b`. True: there are no others.
-    fn walk(&self, b: &LayoutBox, id: NodeId, inline: bool, out: &mut Vec<Rect>) -> bool {
+    /// Add the rectangles of `id` in `b`. True: there are no others. `position`:
+    /// of the last box on the way up whose containing block is further up.
+    fn walk(
+        &self,
+        b: &LayoutBox,
+        id: NodeId,
+        inline: bool,
+        (out, position): (&mut Vec<Rect>, &mut Position),
+    ) -> bool {
         let from = out.len();
         let element = matches!(b.style, BoxStyleRef::Node(_))
             && !matches!(b.kind, BoxKind::LineBox | BoxKind::TextRun | BoxKind::InlineBox);
@@ -124,17 +131,27 @@ impl Rects<'_> {
                 let block = c.kind == BoxKind::BlockContainer && matches!(c.style, BoxStyleRef::Node(_));
                 if inline && block && self.is_in(c, id) && !is_out_of_flow(&style_of(self.styled, c)) {
                     out.push(c.dimensions.border_box()); // a block in an inline element
-                } else if self.walk(c, id, inline, out) {
+                } else if self.walk(c, id, inline, (&mut *out, &mut *position)) {
                     break;
                 }
             }
-            if self.seen && element && out.len() > from {
+            // E108-M8: a box scrolls with what its containing block is in.
+            let (absolute, fixed) = b.holds(self.styled);
+            if *position == Position::Absolute && absolute || *position == Position::Fixed && fixed {
+                *position = Position::Static;
+            }
+            if self.seen && element && out.len() > from && *position == Position::Static {
                 let (x, y) = self.doc.scroll_offset(b.style.node());
                 out[from..].iter_mut().for_each(|r| (r.x, r.y) = (r.x - x, r.y - y));
             }
         }
         if let Some(m) = transform_of(b, self.styled).filter(|_| self.seen && out.len() > from) {
             out[from..].iter_mut().for_each(|r| *r = transformed(m, *r));
+        }
+        if let Some(s) = b.own_style(self.styled).filter(|_| element && out.len() > from) {
+            if *position == Position::Static && matches!(s.position, Position::Absolute | Position::Fixed) {
+                *position = s.position;
+            }
         }
         element && out.len() > from
     }
@@ -158,7 +175,7 @@ impl Rects<'_> {
                     BoxKind::InlineBox => stack.extend(b.children.iter().rev()),
                     BoxKind::TextRun => {}
                     _ => {
-                        self.walk(b, id, true, out);
+                        self.walk(b, id, true, (out, &mut Position::Static));
                     }
                 }
                 continue;

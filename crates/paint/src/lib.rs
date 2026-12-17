@@ -1225,6 +1225,8 @@ pub struct Page<'a> {
     geometry: std::cell::RefCell<Option<selection::Geometry>>,
     /// E103-M5: the rest of the last frame a paint-only frame builds on.
     kept: std::cell::RefCell<paint_only::Kept>,
+    /// E108-M8: how far down the window shows the page.
+    scroll: f32,
 }
 
 /// E100-M3: the SMIL animations of a frame: the values sampled at its clock
@@ -1520,6 +1522,7 @@ impl<'a> Page<'a> {
             handles: Default::default(),
             geometry: Default::default(), // E101-M2
             kept: Default::default(), // E103-M5
+            scroll: 0.0,
         }
     }
 
@@ -1945,6 +1948,18 @@ impl<'a> Page<'a> {
         }
         let viewport = Viewport::new(size.0, prefs);
         self.dispatch(|s| s.set_view(viewport, (0.0, scroll_y), page_height)).1 || taller
+    }
+
+    /// E108-M8: the window shows the page from `y` on. Returns whether it has to
+    /// be painted again: it has boxes that stay in the window.
+    pub fn scroll_to(&mut self, y: f32) -> bool {
+        self.scroll = y;
+        self.scrolled()
+    }
+
+    fn scrolled(&self) -> bool {
+        let kept = self.kept.borrow();
+        kept.follows && kept.scroll != self.scroll
     }
 
     /// Let `seconds` of real time pass for the page's scripts: run the timers
@@ -2377,6 +2392,13 @@ impl<'a> Page<'a> {
         let vp = Viewport::new(viewport_width, self.prefs);
         starfish_layout::set_font_units(self.fonts.clone()); // E108-M4
         match self.restyle_frame(viewport_width, at_seconds, vp) {
+            // E108-M8: the same styles and layout, in a window further down.
+            Some(None) if self.scrolled() => {
+                let f = self.frame.take().expect("it is current");
+                let damage = (!f.containers && f.smil.is_none()).then(paint_only::Damage::none);
+                let reuse = paint_only::Reuse { damage, have };
+                return Some(self.render_styled(f.styled, vp, viewport_width, at_seconds, rows, reuse));
+            }
             Some(None) if !frames::changed(self, at_seconds) => return None,
             Some(None) => {} // E99-M2: a child frame's pixels changed
             Some(Some((styled, damage))) => {
@@ -2398,6 +2420,7 @@ impl<'a> Page<'a> {
             if (f.width, f.interaction.focus) == (viewport_width, focus)
                 && f.styled == styled
                 && smil(&f.smil) == smil(&self.smil(at_seconds))
+                && !self.scrolled() // E108-M8
                 && !frames::changed(self, at_seconds) // E99-M2
             {
                 return None;
@@ -2732,6 +2755,13 @@ impl<'a> Page<'a> {
         root
         }; // E103-M5: the end of the layout a paint-only frame skips
 
+        // E108-M8
+        let mut root = root;
+        let shown = self.prefs.height.unwrap_or(f32::INFINITY);
+        let window = Rect { x: 0.0, y: self.scroll, width: viewport_width, height: shown };
+        let scrolled = |b: &LayoutBox| display::scroll_offset_of(b, &styled, doc).unwrap_or_default();
+        let follows = starfish_layout::pin(&mut root, &styled, window, &scrolled);
+
         // E99-M2: load / render the child frames for their boxes; their
         // pixels reach the display list through `images`.
         let mut boxes = Vec::new();
@@ -2769,7 +2799,8 @@ impl<'a> Page<'a> {
         let lists = paint.as_ref().is_some_and(|d| d.lists)
             && !framed
             && kept.focus == focus
-            && kept.scrolls == *doc.scroll_offsets();
+            && kept.scrolls == *doc.scroll_offsets()
+            && (kept.scroll == self.scroll || !follows);
         if lists {
             let was = kept.info.take().expect("a paint-only frame has one");
             (info.links, info.anchors) = (was.links, was.anchors);
@@ -2871,6 +2902,8 @@ impl<'a> Page<'a> {
             info: Some(info.clone()),
             focus,
             scrolls: kept.scrolls,
+            scroll: self.scroll,
+            follows,
             framed,
             canvas: Some(canvas),
             band: rows.clone(),
@@ -4497,6 +4530,51 @@ mod tests {
             }
         }
         assert!(found, "expected glyph pixels in an ordinary page");
+    }
+
+    /// E108-M8: fixed boxes stay in the window, sticky ones in it and in their
+    /// containing block; `render_changed_into` repaints just what that changes.
+    #[test]
+    fn fixed_and_sticky_boxes_stay_in_the_window() {
+        let html = "<style>*{margin:0}div{height:20px;width:10px}#f{position:fixed;top:0;background:red}\
+            #s{position:sticky;top:30px;margin-left:20px;background:lime}section{height:200px}\
+            #b{position:sticky;bottom:0;margin-left:40px;background:blue}#o{overflow:auto;height:60px}\
+            #i{position:sticky;top:0;margin-left:60px;background:aqua}</style>\
+            <div id=f></div><section><div id=s></div></section>\
+            <section id=o><div id=i></div><p style='height:300px'></p></section>\
+            <section></section><section><p style='height:150px'></p><div id=b></div></section>";
+        let base = Url::parse("about:blank").unwrap();
+        let prefs = MediaPrefs { height: Some(100.0), ..Default::default() };
+        let mut page = Page::load(html, &base, 100.0, &LocalLoader, prefs);
+        let (mut shown, info) = page.render(100.0, 0.0);
+        assert_eq!(shown.height(), 660);
+        // The first and last row of each colour, at the x of its box.
+        let rows = |p: &Pixmap, x: u32| {
+            let is = |y: &u32| p.pixel(x, *y).unwrap().demultiply() != p.pixel(80, *y).unwrap().demultiply();
+            let mut on = (0..p.height()).filter(is);
+            on.next().map(|first| (first, on.last().unwrap_or(first)))
+        };
+        let all = |p: &Pixmap| [5, 25, 45, 65].map(|x| rows(p, x));
+        assert_eq!(all(&shown), [Some((0, 19)), Some((30, 49)), Some((460, 479)), Some((200, 219))]);
+        let hit = |info: &PageInfo, n: &str| {
+            let n = svg_filter::find_by_id(page.document(), n).unwrap();
+            info.hit.iter().find(|h| h.1 == n).unwrap().0.y
+        };
+        assert_eq!(hit(&info, "f"), 0.0);
+        for (y, want) in [(50.0, [50, 80, 460, 200]), (190.0, [190, 180, 460, 200]), (470.0, [470, 180, 550, 200])] {
+            assert!(page.scroll_to(y));
+            let info = page.render_changed_into(100.0, 0.0, Some(0..660), &mut shown).expect("it changed");
+            assert_eq!(all(&shown), want.map(|y| Some((y, y + 19))), "at {y}");
+            assert_eq!(all(&page.render(100.0, 0.0).0), all(&shown));
+            let n = svg_filter::find_by_id(page.document(), "f").unwrap();
+            assert_eq!(info.hit.iter().find(|h| h.1 == n).unwrap().0.y, y);
+        }
+        assert!(!page.scroll_to(470.0));
+        let o = svg_filter::find_by_id(page.document(), "o").unwrap();
+        assert!(page.scroll_by(o, 0.0, 100.0));
+        assert_eq!(rows(&page.render(100.0, 0.0).0, 65), Some((200, 219)), "it stays in its scroller");
+        page.scroll_to(0.0);
+        assert_eq!(rows(&page.render(100.0, 0.0).0, 25), Some((30, 49)), "and the layout is as it was");
     }
 
     /// E108-M4: `ch` and `ex` are those of the element's own font.

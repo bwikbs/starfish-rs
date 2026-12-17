@@ -297,6 +297,11 @@ pub trait Doc {
     fn place_caret(&mut self, node: NodeId, page: (f32, f32)) -> bool;
     /// E105-M4: the Ctrl, Shift and Alt keys held during the events to come.
     fn set_modifiers(&mut self, _held: [bool; 3]) {}
+    /// E108-M8: the window shows the page from `y` on. Returns whether the page
+    /// has to be rendered again for that.
+    fn scroll_to(&mut self, _y: f32) -> bool {
+        false
+    }
     /// E105-M3b: the window is `size` big and scrolled by `scroll_y` over a
     /// page `page_height` high (`None`: not painted yet). Returns whether a
     /// re-render can look different.
@@ -1315,8 +1320,18 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         }
         self.scroll = clamp_scroll(self.scroll, self.page.height(), h);
         // E96-M3: the view left the rasterised rows → rasterise around it.
-        if !band_covers(&self.band, self.scroll, h, self.page.height()) {
+        let covered = band_covers(&self.band, self.scroll, h, self.page.height());
+        if !covered {
             self.band = band_around(self.scroll, h);
+        }
+        // E108-M8: and what stays in the window is painted where it is now.
+        if self.doc.scroll_to(self.scroll.floor()) {
+            let rows = self.band.clone();
+            if let Some(info) = self.doc.render_changed_into(w as f32, self.elapsed, rows, &mut self.page) {
+                self.info = info;
+                self.composed = None;
+            }
+        } else if !covered {
             if let Some(page) = self.doc.raster(self.band.clone()) {
                 self.page = page;
                 self.composed = None;

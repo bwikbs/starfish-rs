@@ -296,8 +296,6 @@ pub(crate) fn scroll_to(ctx: &mut Context, id: NodeId, to: (f32, f32)) -> JsResu
 
 /// The "border" / "padding" / "content" boxes of `id` in the window: where the
 /// window and the scrollers around it have moved them.
-// shortcut: `position: fixed` boxes move with the page (as the shell paints
-// them).
 pub(crate) fn client_boxes(ctx: &mut Context, id: NodeId, which: &str) -> JsResult<Vec<Rect>> {
     let area = match which {
         "content" => Dimensions::content_box,
@@ -331,12 +329,18 @@ pub(crate) fn elements_at(ctx: &mut Context, at: (f32, f32)) -> JsResult<Vec<Nod
     }
     fn walk(
         b: &LayoutBox,
-        at: (f32, f32),
+        at: [(f32, f32); 3], // for boxes in the flow, absolute and fixed ones (E108-M8)
         doc: &Document,
         styled: &StyledTree,
         out: &mut Vec<NodeId>,
     ) {
-        let Some(at) = transform_of(b, styled).map_or(Some(at), |m| untransform(m, at)) else {
+        let own = match b.own_style(styled).map(|s| s.position) {
+            Some(Position::Absolute) => at[1],
+            Some(Position::Fixed) => at[2],
+            _ => at[0],
+        };
+        let mut outer = at;
+        let Some(at) = transform_of(b, styled).map_or(Some(own), |m| untransform(m, own)) else {
             return;
         };
         let inside = |r: Rect| at.0 >= r.x && at.0 < r.x + r.width && at.1 >= r.y && at.1 < r.y + r.height;
@@ -348,18 +352,25 @@ pub(crate) fn elements_at(ctx: &mut Context, at: (f32, f32)) -> JsResult<Vec<Nod
         }
         let mut at = at;
         if b.overflow(styled) != Overflow::Visible && b.kind() != BoxKind::LineBox {
-            if !inside(b.dimensions().padding_box()) {
-                return;
-            }
             let (x, y) = doc.scroll_offset(id);
-            at = (at.0 + x, at.1 + y);
+            // Nothing in it is out there, but what is not held by it.
+            let cut = !inside(b.dimensions().padding_box());
+            at = if cut { (f32::NAN, f32::NAN) } else { (at.0 + x, at.1 + y) };
         }
-        b.children().iter().for_each(|c| walk(c, at, doc, styled, out));
+        outer[0] = at;
+        let (absolute, fixed) = b.holds(styled);
+        if absolute {
+            outer[1] = at;
+        }
+        if fixed {
+            outer[2] = at;
+        }
+        b.children().iter().for_each(|c| walk(c, outer, doc, styled, out));
     }
     let at = (at.0 + scroll.0, at.1 + scroll.1);
     let mut out = with_tree(ctx, |root, styled| {
         let mut out = vec![root.style.node()];
-        walk(root, at, &shared.borrow(), styled, &mut out);
+        walk(root, [at; 3], &shared.borrow(), styled, &mut out);
         out
     })?;
     out.reverse();
@@ -383,7 +394,13 @@ fn offsets(ctx: &mut Context, id: NodeId) -> JsResult<(f32, f32)> {
         let page = parent == body && b.style(styled)?.position == Position::Static;
         (!page).then(|| b.dimensions().padding_box())
     })?;
-    let from = from.unwrap_or_default();
+    // E108-M8: a fixed box is where it is in the window.
+    let pinned = with_tree(ctx, |_, styled| {
+        parent.is_none() && styled.get(id).is_some_and(|s| s.position == Position::Fixed)
+    })?;
+    let scroll = ctx.realm().host_defined().get::<DomState>().map(|s| s.view.scroll.get());
+    let scroll = scroll.filter(|_| pinned).unwrap_or_default();
+    let from = from.unwrap_or(Rect { x: scroll.0, y: scroll.1, ..Rect::default() });
     Ok((rect.x - from.x, rect.y - from.y))
 }
 

@@ -209,6 +209,8 @@ pub struct LayoutBox {
     /// E103-M3: on the root [`crate::relayout`] returns, the box tree as it
     /// was before layout, for the next `relayout` to patch.
     pub(crate) unlaid: Option<Box<crate::cache::Unlaid>>,
+    /// E108-M8: on the root, the boxes [`crate::pin`] moved, as they were.
+    pub(crate) pins: Option<Box<crate::pin::Pins>>,
     /// E103-M4: on a box laid out as an in-flow child by a block's children
     /// loop, the floats its layout placed in the float context it was given.
     pub(crate) flow: Option<Box<[crate::float::PlacedFloat]>>,
@@ -254,6 +256,7 @@ impl LayoutBox {
             deco_span: (0.0, 0.0),
             deco_start: 0.0,
             unlaid: None,        // E103-M3
+            pins: None,
             probe: false,        // E108-M4
             auto_height: false,
             part: None,
