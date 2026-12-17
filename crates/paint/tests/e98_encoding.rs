@@ -4,6 +4,7 @@
 //! `document.characterSet`, so a render equals an ASCII reference page
 //! regardless of the CJK fonts installed.
 
+#![cfg_attr(not(feature = "js"), allow(dead_code, unused_imports))] // E104-M5: helpers of the gated tests
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::thread;
@@ -102,6 +103,7 @@ fn render(s: &Server, path: &str) -> Pixmap {
     render_url(&s.base.join(path).unwrap(), 300.0).unwrap()
 }
 
+#[cfg(feature = "js")] // E104-M5
 #[test]
 fn euc_kr_meta_file_document_and_its_script() {
     let dir = std::env::temp_dir().join(format!("starfish-e98m2-{}", std::process::id()));
@@ -126,6 +128,7 @@ fn euc_kr_meta_file_document_and_its_script() {
     );
 }
 
+#[cfg(feature = "js")] // E104-M5
 #[test]
 fn content_type_charset_and_fallbacks_over_http() {
     let sjis_scripts = "<script src=/s.js></script><script src=/e.js charset=euc-kr></script>";

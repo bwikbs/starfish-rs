@@ -1,6 +1,7 @@
 //! End-to-end tests of `Shell` (E80-M3): real `Page`s from an in-memory site,
 //! driven by synthetic `Input` frames. No window is opened.
 
+#![cfg_attr(not(feature = "js"), allow(dead_code, unused_imports))] // E104-M5: helpers of the gated tests
 use super::*;
 use crate::WindowDoc;
 use starfish_net::{LoadError, Resource, ResourceLoader};
@@ -410,6 +411,7 @@ fn crop(frame: &[u32], r: Rect) -> Vec<u32> {
         .collect()
 }
 
+#[cfg(feature = "js")] // E104-M5
 #[test]
 fn clicking_a_checkbox_toggles_it_and_fires_change() {
     let (mut shell, _) = open(&[("a.html", CHECKBOX)], "a.html");
@@ -425,6 +427,7 @@ fn clicking_a_checkbox_toggles_it_and_fires_change() {
     assert_eq!(click(&mut shell, at), before);
 }
 
+#[cfg(feature = "js")] // E104-M5
 #[test]
 fn space_toggles_a_focused_checkbox_instead_of_scrolling() {
     let html = format!("{CHECKBOX}{TALL}");
@@ -435,6 +438,7 @@ fn space_toggles_a_focused_checkbox_instead_of_scrolling() {
     assert_eq!(shell.scroll, 0.0);
 }
 
+#[cfg(feature = "js")] // E104-M5
 #[test]
 fn typing_edits_the_focused_text_input() {
     let html = format!(
@@ -498,6 +502,7 @@ fn typing_edits_the_focused_text_input() {
     assert_eq!(shell.scroll, H as f32 * 0.9);
 }
 
+#[cfg(feature = "js")] // E104-M5
 #[test]
 fn prevented_click_does_not_follow_the_link() {
     let a = "<a id=l href=b.html>b</a>
@@ -534,6 +539,7 @@ fn hover_rule_follows_the_pointer() {
     assert_eq!(idle(&mut shell), away);
 }
 
+#[cfg(feature = "js")] // E104-M5
 #[test]
 fn timers_run_on_the_frame_clock() {
     let html = |ms| {
@@ -566,6 +572,7 @@ fn timers_run_on_the_frame_clock() {
 const MARK: &str = "<div id='m' style='width:20px;height:20px'></div>\
     <script>function hit(){ document.getElementById('m').style.background = 'rgb(255,0,0)'; }</script>";
 
+#[cfg(feature = "js")] // E104-M5
 #[test]
 fn keys_reach_scripts_with_their_key_and_the_control_value() {
     let html = format!(
@@ -581,6 +588,7 @@ fn keys_reach_scripts_with_their_key_and_the_control_value() {
     assert!(type_text(&mut shell, "b").contains(&RED));
 }
 
+#[cfg(feature = "js")] // E104-M5
 #[test]
 fn enter_inserts_a_newline_in_a_textarea() {
     let html = format!(
@@ -629,6 +637,7 @@ fn a_mouse_click_hides_the_focus_ring() {
     assert_eq!(shell.ring, None);
 }
 
+#[cfg(feature = "js")] // E104-M5
 #[test]
 fn a_label_click_fires_change_at_its_control() {
     let html = format!(
@@ -645,6 +654,7 @@ fn a_label_click_fires_change_at_its_control() {
 
 const B: &str = "<title>B</title><p>b</p>";
 
+#[cfg(feature = "js")] // E104-M5
 #[test]
 fn a_script_navigates_reloads_and_goes_back() {
     let a = "<title>A</title><button id='go' onclick=\"location.href = 'b.html'\">go</button>";
@@ -664,6 +674,7 @@ fn a_script_navigates_reloads_and_goes_back() {
     assert_eq!(site.fetched.borrow().len(), 3);
 }
 
+#[cfg(feature = "js")] // E104-M5
 #[test]
 fn a_script_moves_the_focus() {
     let html = format!(
@@ -716,6 +727,7 @@ fn a_form_submits_by_button_and_by_enter() {
     assert_eq!(current(&shell), url("b.html?q=hi&c=on").as_str());
 }
 
+#[cfg(feature = "js")] // E104-M5
 #[test]
 fn a_prevented_submit_stays_on_the_page() {
     let a = "<form action='b.html' onsubmit='event.preventDefault()'>\
@@ -730,6 +742,7 @@ fn a_prevented_submit_stays_on_the_page() {
 
 // --- E82-M5: the pointer path with a real Page ---
 
+#[cfg(feature = "js")] // E104-M5
 #[test]
 fn mouse_events_reach_scripts_with_coordinates() {
     let html = format!(
@@ -813,6 +826,7 @@ fn value_page(want: &str) -> String {
     )
 }
 
+#[cfg(feature = "js")] // E104-M5
 #[test]
 fn caret_keys_edit_in_the_middle_of_a_value() {
     let html = value_page("aXc");
@@ -833,6 +847,7 @@ fn caret_keys_edit_in_the_middle_of_a_value() {
     assert!(shell.info.caret.unwrap().x > mid);
 }
 
+#[cfg(feature = "js")] // E104-M5
 #[test]
 fn a_click_places_the_caret() {
     let html = value_page("Xabc");
@@ -861,6 +876,7 @@ fn tab_skips_invisible_elements() {
 
 // --- E85-M6: History API and POST with a real Page ---
 
+#[cfg(feature = "js")] // E104-M5
 #[test]
 fn push_state_and_back_fire_popstate_without_loading() {
     let html = format!(
@@ -945,6 +961,7 @@ fn a_failed_load_shows_an_error_page_entry() {
     assert_eq!(shell.info.title.as_deref(), Some("A"));
 }
 
+#[cfg(feature = "js")] // E104-M5
 #[test]
 fn a_cookie_set_by_a_script_is_read_on_the_next_page() {
     let a = "<script>document.cookie = 'seen=1; path=/'</script><a id=go href=b.html>go</a>";
@@ -1074,6 +1091,7 @@ mod e99_tests {
         fetched.iter().any(|u| u.contains(name))
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn a_click_in_a_frame_runs_its_handler_and_repaints() {
         let child = format!(
@@ -1088,6 +1106,7 @@ mod e99_tests {
         });
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn a_frame_event_stays_in_the_frame_and_focus_goes_to_the_iframe() {
         let child = format!(
@@ -1151,6 +1170,7 @@ mod e99_tests {
         });
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn typing_goes_to_the_text_input_of_a_frame() {
         let child = "<body style='margin:0'>\
@@ -1208,6 +1228,7 @@ mod e99_tests {
         });
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn a_sandbox_runs_no_script_without_allow_scripts() {
         let child = format!(
@@ -1285,6 +1306,7 @@ mod e101_m5_tests {
         shell
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn a_click_in_the_popup_picks_and_fires_input_then_change_once() {
         let mut shell = opened();
@@ -1313,6 +1335,7 @@ mod e101_m5_tests {
         assert_eq!(log(&shell), "log input:banana change:banana");
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn escape_or_a_click_outside_closes_without_a_change() {
         let mut shell = opened();
@@ -1331,6 +1354,7 @@ mod e101_m5_tests {
         assert_eq!(log(&shell), "log click");
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn keys_open_move_and_pick_and_the_page_gets_none() {
         let (mut shell, _) = open(&[("a.html", PAGE)], "a.html");
@@ -1443,6 +1467,7 @@ mod e101_m5_tests {
         assert_eq!(rows.iter().position(|o| o.selected), Some(11));
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn list_boxes_and_disabled_controls_open_nothing_and_a_removed_one_closes() {
         let page = "<body style='margin:0'><select id=l size=2 style='display:block'><option>a\
@@ -1469,6 +1494,7 @@ mod e101_m5_tests {
         assert!(!shell.popup_open());
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn composition_events_come_in_order_around_the_pre_edit_text() {
         let page = "<title>log</title><body style='margin:0'>\
@@ -1529,6 +1555,7 @@ mod e101_m5_tests {
 mod e101_m4_tests {
     use super::*;
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn keys_edit_a_focused_editing_host() {
         // The marker turns red when the host's markup and the `input` events
@@ -1606,6 +1633,7 @@ mod e101_m3_tests {
         new
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn copy_cut_and_paste_fire_their_events_in_order() {
         let mut shell = typed("");
@@ -1640,6 +1668,7 @@ mod e101_m3_tests {
         assert_eq!(shell.clipboard.get(), "new\nline");
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn prevent_default_replaces_the_copy_and_stops_cut_and_paste() {
         let mut shell = typed(
@@ -1661,6 +1690,7 @@ mod e101_m3_tests {
         assert_eq!(log(&mut shell, seen), "paste@i[custom]=hello");
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn ctrl_a_and_c_copy_the_document_text() {
         let (mut shell, _) = open(&[("a.html", &page(""))], "a.html");
@@ -1778,6 +1808,7 @@ mod e101_m2_tests {
         assert_eq!(selected(&shell), "hello big world");
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn scripts_can_stop_the_selection() {
         for ty in ["mousedown", "selectstart"] {
@@ -1839,6 +1870,7 @@ mod e101_m2_tests {
 mod e101_m6_tests {
     use super::*;
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn select_all_cut_and_paste_in_an_editing_host() {
         let html = "<title>-</title><p>outside</p><div id='h' contenteditable>ab</div>\

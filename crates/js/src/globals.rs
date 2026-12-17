@@ -111,8 +111,10 @@ pub(crate) fn install(
     // shim over `dom::interfaces`, so after `dom::install` and the timers).
     fetch::install(ctx);
     crate::dom::eventsource::install(ctx); // E102-M3
+    #[cfg(feature = "websocket")] // E104-M5
     crate::dom::websocket::install(ctx); // E102-M2
     crate::dom::animation::install(ctx); // E100-M4
+    #[cfg(feature = "workers")] // E104-M5
     crate::worker::install(ctx); // E102-M4
 
     // E8-M3: localStorage / sessionStorage — two independent in-memory stores

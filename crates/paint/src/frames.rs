@@ -17,6 +17,8 @@
 //! for an event in a frame the page's script context owns, to that frame's
 //! realm (`realm`). See `docs/design/E99-M5.md`.
 
+#[cfg(not(feature = "js"))] // E104-M5
+use crate::nojs as starfish_js;
 use std::collections::HashMap;
 
 use starfish_dom::{Document, Interaction, NodeId};
@@ -1339,6 +1341,7 @@ mod e99_tests {
         assert!(page.render_changed(200.0, 1.0).is_none());
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn live_child_timers_advance_with_the_parent() {
         let timer = "<body style='margin:0;background:#ff0000'><script>setTimeout(() => \

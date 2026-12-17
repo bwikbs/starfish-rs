@@ -14,6 +14,7 @@ const TYPE_AHEAD: f32 = 1.0;
 // Only a platform layer that reports pre-edit text builds one (minifb's
 // does not, see `window.rs`).
 #[cfg_attr(not(test), allow(dead_code))]
+#[cfg_attr(not(feature = "js"), allow(dead_code))] // E104-M5: built by gated tests only
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Composition {
     /// A composition began (no text yet).

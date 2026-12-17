@@ -78,6 +78,7 @@ impl<'a> Page<'a> {
 }
 
 #[cfg(test)]
+#[cfg_attr(not(feature = "js"), allow(dead_code, unused_imports))] // E104-M5: helpers of the gated tests
 mod e101_tests {
     use crate::{CaretMove, DocSelection, LocalLoader, MediaPrefs, NodeId, Page, Position, Url};
 
@@ -128,6 +129,7 @@ mod e101_tests {
         page.select(Some(DocSelection { anchor, focus }));
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn typing_in_a_host_edits_the_dom_between_beforeinput_and_input() {
         let (mut page, h) = live("ab");
@@ -159,6 +161,7 @@ mod e101_tests {
         assert_eq!(html(&page, h), "a");
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn a_cancelled_beforeinput_leaves_the_dom_alone() {
         let (mut page, h) = live("ab");
@@ -169,6 +172,7 @@ mod e101_tests {
         assert_eq!(page.selection().unwrap().focus.offset, 2);
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn delete_over_a_range_enter_and_arrows() {
         let (mut page, h) = live("abcdef");

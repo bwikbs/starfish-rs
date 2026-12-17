@@ -125,7 +125,8 @@ mod tests {
             "fonts: shape cache",
             "js: document",
         ];
-        for name in grows {
+        // E104-M5: no session, no entry.
+        for name in grows.into_iter().filter(|n| cfg!(feature = "js") || !n.starts_with("js")) {
             assert!(of(&small, name) > 0, "{name}");
             assert!(of(&big, name) > of(&small, name), "{name}");
         }
@@ -138,6 +139,7 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn a_page_reports_the_memos_its_scripts_filled() {
         let plain = memory("<p id=p>x</p><script>1</script>");

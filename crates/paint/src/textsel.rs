@@ -211,6 +211,7 @@ mod e101_tests {
         assert_eq!(value(&page, i), "abXY");
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn scripts_and_the_host_share_the_selection() {
         let mut page = live(
@@ -307,6 +308,7 @@ mod e101_tests {
         assert!(!highlighted(&page, area));
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn clipboard_events_carry_data_and_can_be_cancelled() {
         let mut page = live(
@@ -332,6 +334,7 @@ mod e101_tests {
         );
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn navigator_clipboard_talks_to_the_host_clipboard() {
         let mut page = live(

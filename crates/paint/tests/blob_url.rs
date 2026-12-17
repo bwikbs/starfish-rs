@@ -1,6 +1,7 @@
 //! E98-M4: a `blob:` URL a script assigns to `img.src` is fetched by the
 //! page loader (through the `starfish_net` blob-URL store) and painted.
 
+#![cfg(feature = "js")] // E104-M5: every test here runs a script
 use starfish_paint::{render_document, Pixmap, RouterLoader, Url};
 
 fn px(pm: &Pixmap, x: u32, y: u32) -> (u8, u8, u8, u8) {

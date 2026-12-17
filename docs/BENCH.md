@@ -176,3 +176,19 @@ they leave out, and the Boa heap they cannot see, in `docs/design/E104-M2.md`).
 | layout | 3.2 | 0.5 | 1.0 | 0.0 | 0.0 |
 | dom | 3.2 | 0.2 | 0.4 | 0.0 | 0.0 |
 | total of all entries | 147.7 | 104.1 | 53.6 | 26.2 | 24.6 |
+
+## Build sizes (Epic 104)
+
+`cargo build --release -p starfish-cli`, x86-64 Linux, rustc 1.95, MB (10⁶
+bytes). E104-M5, 2026-12-17. What each feature leaves out: `docs/design/E104-M5.md`.
+
+| Build | as built | stripped | against default |
+|---|---:|---:|---:|
+| default | 32.76 | 27.55 |  |
+| minimal (`--no-default-features`) | 17.06 | 15.03 | -12.52 |
+| without `js` | 17.28 | 15.22 | -12.34 |
+| without `websocket` | 32.17 | 27.06 | -0.49 |
+| without `workers` | 32.49 | 27.31 | -0.25 |
+| without `canvas` | 32.54 | 27.36 | -0.20 |
+| without `svg-filters` | 32.65 | 27.45 | -0.11 |
+| without `web-fonts` | 32.75 | 27.55 | -0.01 |

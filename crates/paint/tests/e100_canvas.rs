@@ -2,6 +2,7 @@
 //! `getImageData` / `putImageData`, `createPattern`, `toDataURL`, composite
 //! modes. A script's own checks paint a marker box lime (pass) or red.
 
+#![cfg(all(feature = "js", feature = "canvas"))] // E104-M5: every test here draws on a canvas by script
 use starfish_paint::{render_document, Pixmap, RouterLoader, Url};
 
 fn px(pm: &Pixmap, x: u32, y: u32) -> (u8, u8, u8, u8) {

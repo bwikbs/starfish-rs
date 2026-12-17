@@ -200,6 +200,7 @@ fn a_collapsed_selection_in_an_editing_host_is_the_caret() {
     assert_eq!((empty.x, empty.y, empty.width), (0.0, 40.0, 1.0));
 }
 
+#[cfg(feature = "js")] // E104-M5
 #[test]
 fn scripts_hear_the_hosts_selection_and_the_host_sees_theirs() {
     let script = "<script>document.addEventListener('selectionchange', function () {\

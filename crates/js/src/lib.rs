@@ -25,7 +25,15 @@ mod globals;
 mod memory; // E104-M2
 pub mod tasks; // E102-M1
 pub use dom::animation::ScriptAnimations; // E100-M4
+#[cfg(feature = "workers")] // E104-M5
 mod worker; // E102-M4
+// E104-M5: without workers, only the structured clone `postMessage` uses.
+#[cfg(not(feature = "workers"))]
+mod worker {
+    #[path = "clone.rs"]
+    pub(crate) mod clone;
+}
+#[cfg(feature = "canvas")] // E104-M5
 pub use dom::canvas::{set_canvas_rasterizer, CanvasRasterizer}; // E100-M5
 pub use dom::clipboard::{Clipboard, MemoryClipboard}; // E101-M3
 
@@ -4003,8 +4011,26 @@ el.remove();\
         assert_eq!(s1, s2);
     }
 
+    // E104-M5: what a build has not looks unsupported to a script.
+    #[test]
+    fn gated_apis_are_absent_without_their_feature() {
+        let line = log_of(
+            "<canvas id='c'></canvas><script>console.log(typeof Worker, typeof WebSocket, \
+             document.getElementById('c').getContext('2d') === null)</script>",
+        );
+        let ty = |on| if on { "function" } else { "undefined" };
+        let want = format!(
+            "{} {} {}",
+            ty(cfg!(feature = "workers")),
+            ty(cfg!(feature = "websocket")),
+            cfg!(not(feature = "canvas"))
+        );
+        assert_eq!(line, want);
+    }
+
     // --- E20-M1: <canvas> 2D context op recording ---
 
+    #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_records_ops_in_order() {
         use starfish_dom::{CanvasColor, CanvasOp};
@@ -4048,6 +4074,7 @@ el.remove();\
         assert_eq!(out.console[0].text, "true");
     }
 
+    #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_getcontext_twice_accumulates() {
         let (doc, out) = run("<canvas id='c'></canvas>\
@@ -4061,6 +4088,7 @@ el.remove();\
         assert_eq!(doc.canvas_ops(id).unwrap().len(), 2);
     }
 
+    #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_invalid_fillstyle_ignored() {
         let (doc, out) = run("<canvas id='c'></canvas>\
@@ -4076,6 +4104,7 @@ el.remove();\
         assert_eq!(out.console[0].text, "#000000");
     }
 
+    #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_width_setter_resets_ops() {
         let (doc, out) = run("<canvas id='c'></canvas>\
@@ -4095,6 +4124,7 @@ el.remove();\
 
     // --- E20-M2: state / transforms / gradients / dash / curves / clip ---
 
+    #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_gradient_records_kind_and_stops() {
         use starfish_dom::{CanvasColor, CanvasGradient, CanvasGradientKind, CanvasOp};
@@ -4137,6 +4167,7 @@ el.remove();\
         assert_eq!(ops[1], CanvasOp::FillRect(0.0, 0.0, 100.0, 80.0));
     }
 
+    #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_radial_gradient_records_geometry() {
         use starfish_dom::{CanvasGradientKind, CanvasOp};
@@ -4165,6 +4196,7 @@ el.remove();\
         }
     }
 
+    #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_m2_state_ops_in_order() {
         use starfish_dom::{CanvasLineCap, CanvasLineJoin, CanvasOp};
@@ -4214,6 +4246,7 @@ el.remove();\
         );
     }
 
+    #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_invalid_dash_and_keywords_ignored() {
         use starfish_dom::CanvasOp;
@@ -4235,6 +4268,7 @@ el.remove();\
 
     // --- E20-M3: text + image ---
 
+    #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_font_text_accessors_push_ops() {
         use starfish_dom::{CanvasOp, CanvasTextAlign, CanvasTextBaseline};
@@ -4265,6 +4299,7 @@ el.remove();\
         );
     }
 
+    #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_fill_stroke_text_push_ops() {
         use starfish_dom::CanvasOp;
@@ -4296,6 +4331,7 @@ el.remove();\
         );
     }
 
+    #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_measure_text_width_is_half_size_times_len() {
         let (_doc, out) = run("<canvas id='c'></canvas>\
@@ -4309,6 +4345,7 @@ el.remove();\
         assert_eq!(out.console[0].text, "50");
     }
 
+    #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_draw_image_img_and_canvas_arg_forms() {
         use starfish_dom::{CanvasImageSrc, CanvasOp};
@@ -4357,6 +4394,7 @@ el.remove();\
         }
     }
 
+    #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_draw_image_non_image_element_ignored() {
         let (doc, out) = run("<div id='d'></div>\

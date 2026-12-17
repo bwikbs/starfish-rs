@@ -6,6 +6,16 @@ license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 
+# E104-M5: feature gates (docs/design/E104-M5.md); `default` is the full build.
+[features]
+default = ["js", "canvas", "svg-filters", "workers", "websocket", "web-fonts"]
+js = ["dep:starfish-js"]
+canvas = ["starfish-js?/canvas"]
+svg-filters = []
+workers = ["starfish-js?/workers"]
+websocket = ["starfish-js?/websocket", "starfish-net/websocket"]
+web-fonts = []
+
 [dependencies]
 starfish-dom = { workspace = true }
 starfish-html = { workspace = true }
@@ -13,7 +23,7 @@ starfish-css = { workspace = true }
 starfish-style = { workspace = true }
 starfish-layout = { workspace = true }
 starfish-net = { workspace = true }
-starfish-js = { workspace = true }
+starfish-js = { workspace = true, optional = true }
 
 tiny-skia = "0.11"
 fontdb = "0.23"

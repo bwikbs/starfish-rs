@@ -2,6 +2,7 @@
 //! HTTP server. Script pages write what they saw into `#o`, so each render is
 //! compared with a page that just shows the expected text.
 
+#![cfg_attr(not(feature = "js"), allow(dead_code, unused_imports))] // E104-M5: helpers of the gated tests
 use std::sync::Arc;
 use std::thread;
 
@@ -79,6 +80,7 @@ fn shows(text: &str) -> Pixmap {
     )
 }
 
+#[cfg(feature = "js")] // E104-M5
 #[test]
 fn inline_script_blocked_by_self_and_allowed_by_its_nonce() {
     let meta = "<meta http-equiv=Content-Security-Policy content=\"script-src 'self' 'nonce-n1'\">";
@@ -98,6 +100,7 @@ fn inline_script_blocked_by_self_and_allowed_by_its_nonce() {
     assert_eq!(render(&s, "/wrong"), shows("blocked"));
 }
 
+#[cfg(feature = "js")] // E104-M5
 #[test]
 fn header_policy_blocks_an_external_script_from_another_origin() {
     // `localhost` is another origin than `127.0.0.1` (the same server).
@@ -160,6 +163,7 @@ fn img_src_none_blocks_an_image() {
     assert_ne!(blocked, render(&s, "/shown"));
 }
 
+#[cfg(feature = "js")] // E104-M5
 #[test]
 fn nosniff_blocks_a_text_plain_script() {
     let nosniff = [("X-Content-Type-Options", "nosniff")];
@@ -190,6 +194,7 @@ fn nosniff_blocks_a_text_plain_script() {
     assert_eq!(render(&s, "/p"), shows("real+sniffed"));
 }
 
+#[cfg(feature = "js")] // E104-M5
 #[test]
 fn eval_and_connect_src_are_enforced_with_violation_events() {
     let csp = [(
@@ -213,6 +218,7 @@ fn eval_and_connect_src_are_enforced_with_violation_events() {
     assert_eq!(render(&s, "/p"), shows(want));
 }
 
+#[cfg(feature = "js")] // E104-M5
 #[test]
 fn http_only_cookie_is_hidden_from_document_cookie() {
     let cookies = [

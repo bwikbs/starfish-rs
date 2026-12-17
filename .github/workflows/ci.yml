@@ -64,3 +64,33 @@ jobs:
           name: golden-demo
           path: demo-ci.png
           if-no-files-found: ignore
+
+  # E104-M5: the build without the optional features (docs/design/E104-M5.md):
+  # no script engine, canvas, SVG filters, workers, WebSocket or web fonts.
+  minimal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@1.95.0
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: minimal
+
+      - name: Build (no default features)
+        run: cargo build -p starfish-cli --no-default-features
+        env:
+          RUSTFLAGS: -D warnings
+
+      - name: Test (no default features)
+        run: cargo test --workspace --no-default-features
+        env:
+          RUSTFLAGS: -D warnings
+
+      # demo.html has no script, canvas, filter or web font: same golden.
+      - name: Golden PNG
+        run: |
+          ./target/debug/starfish render docs/examples/demo.html --width 800 -o demo-minimal.png
+          cmp demo-minimal.png tests/golden/demo.png

@@ -6,6 +6,11 @@ license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 
+# E104-M5: feature gates (docs/design/E104-M5.md); `default` is the full build.
+[features]
+default = ["websocket"]
+websocket = ["dep:tungstenite"]
+
 [dependencies]
 url = "2"
 ureq = "3"
@@ -16,7 +21,7 @@ cookie_store = { version = "0.22", default-features = false, features = ["preser
 # E102-M5: CSP hash sources (already in the tree through rustls).
 ring = "0.17"
 # E102: WebSocket client (M2); rustls + webpki roots, as ureq uses.
-tungstenite = { version = "0.28", default-features = false, features = ["handshake", "rustls-tls-webpki-roots"] }
+tungstenite = { version = "0.28", default-features = false, features = ["handshake", "rustls-tls-webpki-roots"], optional = true }
 
 [dev-dependencies]
 tiny_http = "0.12"

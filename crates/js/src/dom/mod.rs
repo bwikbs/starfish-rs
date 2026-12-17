@@ -23,6 +23,7 @@ use starfish_net::{ResourceLoader, Url};
 
 pub(crate) mod animation; // E100-M4
 pub(crate) mod blob; // E98-M1
+#[cfg(feature = "canvas")] // E104-M5
 pub(crate) mod canvas;
 pub(crate) mod clipboard; // E101-M3
 pub(crate) mod computed;
@@ -56,6 +57,7 @@ pub(crate) mod timer;
 pub(crate) mod traversal; // E52-M2
 pub(crate) mod url;
 pub(crate) mod util; // E43-M3
+#[cfg(feature = "websocket")] // E104-M5
 pub(crate) mod websocket; // E102-M2
 pub(crate) mod xhr;
 
@@ -411,6 +413,7 @@ pub(crate) fn install(
     ctx.register_global_class::<NodeHandle>()?;
     ctx.register_global_class::<url::UrlClass>()?;
     ctx.register_global_class::<url::UrlSearchParams>()?;
+    #[cfg(feature = "canvas")] // E104-M5
     ctx.register_global_class::<canvas::CanvasGradientObj>()?;
     ctx.register_global_class::<formdata::FormData>()?; // E58-M2
     ctx.register_global_class::<blob::Blob>()?; // E98-M1
@@ -485,6 +488,7 @@ pub(crate) fn install(
     if let Err(e) = blob::install(ctx) {
         debug_assert!(false, "blob shim failed: {e}"); // E98-M4
     }
+    #[cfg(feature = "canvas")] // E104-M5
     if let Err(e) = canvas::install(ctx) {
         debug_assert!(false, "canvas shim failed: {e}"); // E100-M5
     }

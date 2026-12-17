@@ -6,6 +6,13 @@ license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 
+# E104-M5: feature gates (docs/design/E104-M5.md); `default` is the full build.
+[features]
+default = ["canvas", "workers", "websocket"]
+canvas = []
+workers = []
+websocket = ["starfish-net/websocket"]
+
 [dependencies]
 encoding_rs = "0.8" # E98: legacy encodings (M2 / M3)
 # E96-M2: Annex B (`substr`, `escape`, …) — what every browser ships.

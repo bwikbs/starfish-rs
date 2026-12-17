@@ -16,6 +16,10 @@ mod lru; // E104-M3
 mod memory; // E104-M2
 mod paint_only; // E103-M5
 mod mutation; // E103-M2
+#[cfg(not(feature = "js"))] // E104-M5: `starfish_js` without the `js` feature
+mod nojs;
+#[cfg(not(feature = "js"))]
+use nojs as starfish_js;
 mod select; // E101-M5
 mod selection; // E101-M2
 mod shape;
@@ -106,6 +110,11 @@ fn collect_author_sheets(
                 }
                 let sheet = starfish_css::parse_stylesheet(&css);
                 push_with_imports(&mut sheets, sheet, base, loader, doc.encoding(), csp, 0);
+            }
+            // E104-M5: no script runs in this build, so the fallback shows (the
+            // UA sheet hides it); first, for the page's own rules to win.
+            Some("noscript") if cfg!(not(feature = "js")) => {
+                sheets.insert(0, starfish_css::parse_stylesheet("noscript { display: inline }"));
             }
             Some("link") if rel_is_stylesheet(doc.get_attribute(id, "rel")) => {
                 if let Some((sheet, url)) = load_link_sheet(doc, id, base, loader, csp) {
@@ -1419,8 +1428,15 @@ impl<'a> Page<'a> {
 
         // E4-M1/M2: run <script>s against the (mutable) document BEFORE styling, so
         // styling sees the post-script DOM.
+        #[cfg(all(feature = "js", feature = "canvas"))] // E104-M5
         starfish_js::set_canvas_rasterizer(raster::rasterize_canvas); // E100-M5
         let live_loader = live.clone(); // E99-M2
+        #[cfg(not(feature = "js"))] // E104-M5: no script runs
+        let (session, js) = {
+            let _ = (live, pre_sheets, &mut doc);
+            (None::<starfish_js::ScriptSession>, starfish_js::ScriptOutcome::default())
+        };
+        #[cfg(feature = "js")]
         let (session, js) = match live {
             Some(rc) => {
                 let taken = std::mem::take(&mut doc);
@@ -1473,7 +1489,10 @@ impl<'a> Page<'a> {
         let mut fonts = FontDb::new();
         // E6-M2: fetch + register @font-face faces BEFORE layout, so layout's
         // measurer and paint both resolve them (measure == paint).
-        load_font_faces(&author, &base, loader, &mut fonts);
+        // E104-M5: without `web-fonts` a family falls back to the next one.
+        if cfg!(feature = "web-fonts") {
+            load_font_faces(&author, &base, loader, &mut fonts);
+        }
 
         let dynamic = uses_interaction_state(&author);
 
@@ -2932,6 +2951,7 @@ pub fn paint(
 }
 
 #[cfg(test)]
+#[cfg_attr(not(feature = "js"), allow(dead_code, unused_imports))] // E104-M5: helpers of the gated tests
 mod tests {
     use super::*;
 
@@ -3748,6 +3768,7 @@ mod tests {
         false
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn script_inline_style_recolors_box() {
         // A script sets style.background to green; the box must paint green.
@@ -3766,6 +3787,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn script_set_class_triggers_author_rule() {
         // setAttribute('class','hot') makes the author `.hot{background}` apply.
@@ -3780,6 +3802,7 @@ mod tests {
         assert_eq!(px(&pm, 5, 5), (0, 0, 255, 255));
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn script_creates_visible_box() {
         // createElement + appendChild a styled block → it appears in the render.
@@ -3822,6 +3845,7 @@ mod tests {
 
     // --- E4-M3: timer / event-driven mutations are visible in the render ---
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn set_timeout_recolors_box_before_paint() {
         // A setTimeout(5ms) callback recolors the box; the bounded virtual-time
@@ -3842,6 +3866,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn window_load_listener_appends_box() {
         // A `load` listener appends a styled box → it appears in the render.
@@ -3864,6 +3889,7 @@ mod tests {
     //     in the render. Markup goes in JS strings as `\x3c`/`\x3e` because the
     //     M1 parser has no <script> rawtext mode (a literal `<` truncates source).
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn script_inner_html_renders_new_content() {
         let dir = e3_dir();
@@ -3879,6 +3905,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn script_insert_adjacent_html_adds_box() {
         let dir = e3_dir();
@@ -3894,6 +3921,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn script_injected_style_affects_render() {
         // A script builds a <style> node and appends it; the post-script
@@ -5071,6 +5099,7 @@ mod tests {
             </body></html>"
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn transition_background_color_samples_at_clock() {
         let dir = e3_dir();
@@ -5088,6 +5117,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn transition_endpoints_from_and_to() {
         let dir = e3_dir();
@@ -5130,6 +5160,8 @@ mod tests {
 
     // --- E20-M1: <canvas> 2D op replay into the page ---
 
+    #[cfg(feature = "js")] // E104-M5
+    #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_fill_rect_paints_red() {
         // 100×80 canvas at the page origin (margin:0); backing == box (sx=sy=1).
@@ -5155,6 +5187,8 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "js")] // E104-M5
+    #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_clear_rect_erases() {
         // Fill the whole canvas red, then clearRect a hole back to transparent.
@@ -5175,6 +5209,8 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "js")] // E104-M5
+    #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_stroke_path_renders() {
         // A thick blue stroked horizontal line across the canvas.
@@ -5677,6 +5713,7 @@ mod tests {
         assert_eq!(info.scrollers[1].0, rect(0.0, 80.0));
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn page_live_scroll_by_is_visible_to_scripts() {
         let html = "<html><body><div id='c' style='height:100px;overflow:auto' \
@@ -5721,6 +5758,7 @@ mod tests {
     }
 
     // E78-M3: a click handler registered at load runs later and repaints.
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn page_live_click_handler_repaints() {
         let html = "<html><body><div id='b' style='width:50px;height:50px;background:blue' \
@@ -5744,6 +5782,7 @@ mod tests {
     }
 
     // E79-M5: timers run in real time through Page::advance.
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn page_advance_runs_timers_in_real_time() {
         let html = "<html><body><div id='b' style='height:20px;background:blue'></div><script>\
@@ -5765,6 +5804,7 @@ mod tests {
     }
 
     // E82-M5: mouse events reach scripts with coordinates.
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn page_dispatch_mouse_carries_coordinates() {
         let html = "<html><body><div id='b' style='height:20px;background:blue'></div><script>\
@@ -5827,6 +5867,7 @@ mod tests {
         assert_eq!(info.links, info2.links);
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn page_render_does_not_refetch_script_or_css() {
         /// Serves a script / a stylesheet by extension, recording every URL.
@@ -5867,6 +5908,7 @@ mod tests {
         assert_eq!(*loader.0.borrow(), loaded, "render fetched nothing more");
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn page_render_does_not_rerun_scripts() {
         let html = "<html><body><p>one</p><script>\
@@ -5953,6 +5995,7 @@ mod tests {
         page.doc.get_attribute(page.fragment_target(id).unwrap(), name)
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn activate_toggles_checkbox_for_pixels_and_scripts() {
         // The JS bindings have no `.checked` IDL property: scripts read the
@@ -6037,6 +6080,7 @@ mod tests {
     }
 
     // E80-M2: event fields reach the listener through Page.
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn dispatch_event_with_passes_event_fields() {
         let mut page = live(
@@ -6107,6 +6151,7 @@ mod tests {
         assert_eq!(attr(&page, "c", "checked"), Some(""));
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn insert_text_edits_inputs_and_textareas() {
         let html = "<html><body><input id='i' value='a'><input id='m' maxlength='3' value='ab'>\
@@ -6687,6 +6732,7 @@ mod e90_tests {
         Url::parse("http://site.test/dir/page.html").unwrap()
     }
 
+    #[cfg(feature = "web-fonts")] // E104-M5
     #[test]
     fn load_prefetches_sheets_scripts_images_then_fonts_and_backgrounds() {
         let html = r#"<link rel=stylesheet href="s.css"><script src="x.js"></script>
@@ -6707,6 +6753,7 @@ mod e90_tests {
         assert!(bg.is_some() && bg < fetch_bg, "{log:#?}");
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn base_href_moves_resources_and_links_not_location() {
         let html = r#"<base href="/assets/"><base href="http://ignored.test/">
@@ -6891,6 +6938,7 @@ mod e92_tests {
         assert!(ran && back == idle);
     }
 
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn script_dom_change_re_renders() {
         let mut page = live();
@@ -6928,6 +6976,7 @@ mod e92_tests {
 }
 
 #[cfg(test)]
+#[cfg_attr(not(feature = "js"), allow(dead_code, unused_imports))] // E104-M5: helpers of the gated tests
 mod e94_tests {
     use super::*;
 
@@ -6956,6 +7005,7 @@ mod e94_tests {
     }
 
     // E94-M5: the cached transition start styles follow replaced sheets.
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn replaced_sheets_restyle_the_transition_start() {
         let mut page = live(PAGE);

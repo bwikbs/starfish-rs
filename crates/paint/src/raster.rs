@@ -851,9 +851,11 @@ fn draw_into(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb, images: &Image
             stroke_style,
             bbox,
         ),
-        PaintCmd::Canvas { rect, backing, ops } => {
+        // E104-M5
+        PaintCmd::Canvas { rect, backing, ops } if cfg!(feature = "canvas") => {
             replay_canvas(pixmap, rect, *backing, ops, fonts, images)
         }
+        PaintCmd::Canvas { .. } => PX_EMPTY,
         PaintCmd::PushLayer { .. }
         | PaintCmd::PopLayer
         | PaintCmd::ApplyBackdropFilter { .. }
@@ -3841,6 +3843,7 @@ fn put_canvas_pixels(back: &mut Pixmap, x: i32, y: i32, w: u32, h: u32, data: &[
 // shortcut: text uses the vendored fonts only (no system or @font-face
 // faces), so text pixels can differ from the page render; pass the page's
 // FontDb in when a test compares text pixels.
+#[cfg(all(feature = "js", feature = "canvas"))] // E104-M5
 pub fn rasterize_canvas(
     doc: &starfish_dom::Document,
     id: starfish_dom::NodeId,
@@ -3875,6 +3878,7 @@ pub fn rasterize_canvas(
 }
 
 /// Fetch every `<img>` an op list (or a canvas snapshot in it) draws.
+#[cfg(all(feature = "js", feature = "canvas"))] // E104-M5
 fn load_canvas_images(ops: &[CanvasOp], images: &mut ImageStore) {
     for op in ops {
         let src = match op {
@@ -5341,6 +5345,7 @@ mod tests {
 
     // --- E20-M2: canvas state / transform / gradient / clip / alpha replay ---
 
+    #[cfg_attr(not(feature = "canvas"), allow(unused_imports))] // E104-M5
     use starfish_dom::{CanvasColor, CanvasGradient, CanvasGradientKind, CanvasOp};
 
     /// Rasterize a single `PaintCmd::Canvas` covering the whole `s×s` pixmap
@@ -5360,6 +5365,7 @@ mod tests {
         rasterize(&cmds, s, s, &fonts, &empty_store())
     }
 
+    #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_linear_gradient_fill_is_a_ramp() {
         // Left red, right blue across a 40-wide fill. The left edge is reddish, the
@@ -5398,6 +5404,7 @@ mod tests {
         assert!(right.blue() > right.red(), "right edge bluish: {right:?}");
     }
 
+    #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_translate_moves_fill() {
         // Without translate a 10×10 fill at (0,0) covers the top-left; with
@@ -5423,6 +5430,7 @@ mod tests {
         assert_eq!((moved.red(), moved.green(), moved.blue()), (255, 0, 0));
     }
 
+    #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_global_alpha_halves_fill() {
         // Red fill at alpha 0.5 over the (transparent backing over) white page →
@@ -5448,6 +5456,7 @@ mod tests {
         assert!(p.blue() > 100 && p.blue() < 160, "halved blue: {p:?}");
     }
 
+    #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_clip_limits_later_fill() {
         // Clip to a 10×10 rect, then fill 40×40 red. Only inside the clip is red.
@@ -5477,6 +5486,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_save_restore_isolates_transform() {
         // save → translate → fill (lands at 25,25); restore → fill at (0,0) lands
@@ -5505,6 +5515,7 @@ mod tests {
         assert_eq!((origin.red(), origin.green(), origin.blue()), (255, 0, 0));
     }
 
+    #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_m1_only_ops_replay_unchanged() {
         // BYTE-IDENTITY: an M1-only op stream (fillRect + arc fill, no M2 ops)
@@ -5542,6 +5553,7 @@ mod tests {
 
     // --- E20-M3: text + image ---
 
+    #[cfg_attr(not(feature = "canvas"), allow(unused_imports))] // E104-M5
     use starfish_dom::{CanvasImageSrc, CanvasTextBaseline};
 
     /// Count non-white (i.e. drawn) pixels in a region of the pixmap.
@@ -5567,6 +5579,7 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_fill_text_draws_pixels() {
         // A black "H" at a large size leaves drawn (non-white) pixels near the
@@ -5596,6 +5609,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_text_baseline_shifts_y() {
         // Same text/x; `top` baseline draws the glyph BELOW y, `alphabetic` draws
@@ -5667,6 +5681,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_draw_image_composites_known_color() {
         // A 2×2 all-green decoded image drawn at (5,5) size 10×10 → green pixels.
@@ -5711,6 +5726,7 @@ mod tests {
         assert!(outside.red() > 240 && outside.green() > 240 && outside.blue() > 240);
     }
 
+    #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_draw_image_canvas_snapshot_composites() {
         // A CanvasSnapshot (a red fillRect over its whole 10×10 backing) drawn into

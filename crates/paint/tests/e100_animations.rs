@@ -1,6 +1,7 @@
 //! E100-M4: `element.animate()` effects sampled at the render clock — the
 //! `--at` clock of a loaded page and the window clock of a live one.
 
+#![cfg(feature = "js")] // E104-M5: every test here runs a script
 use std::rc::Rc;
 
 use starfish_paint::{render_document_at, LocalLoader, MediaPrefs, Page, Pixmap, Url};

@@ -180,7 +180,12 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
 
     // E20-M1: <canvas> 2D context + width/height (meaningful only on <canvas>;
     // the accessors return defaults / no-op on other elements).
+    #[cfg(feature = "canvas")] // E104-M5
     method(class, "getContext", 1, super::canvas::get_context);
+    // E104-M5: no canvas in this build — `getContext()` is `null`, as for a
+    // context type the engine does not have.
+    #[cfg(not(feature = "canvas"))]
+    method(class, "getContext", 1, |_, _, _| Ok(JsValue::null()));
     accessor(class, "width", get_canvas_width, Some(set_canvas_width));
     accessor(class, "height", get_canvas_height, Some(set_canvas_height));
 

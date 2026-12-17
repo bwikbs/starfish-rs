@@ -25,6 +25,7 @@ starfish-html = { path = "crates/html" }
 starfish-css = { path = "crates/css" }
 starfish-style = { path = "crates/style" }
 starfish-layout = { path = "crates/layout" }
-starfish-net = { path = "crates/net" }
-starfish-js = { path = "crates/js" }
-starfish-paint = { path = "crates/paint" }
+# E104-M5: no default features — each crate forwards the gates it has.
+starfish-net = { path = "crates/net", default-features = false }
+starfish-js = { path = "crates/js", default-features = false }
+starfish-paint = { path = "crates/paint", default-features = false }

@@ -1124,7 +1124,8 @@ fn push_layer_effect(
         doc.tag_name(b.style.node()),
         Some("iframe" | "embed" | "object")
     );
-    if !has_url || frame {
+    // E104-M5: without `svg-filters` a `url()` is a missing filter (below).
+    if !has_url || frame || cfg!(not(feature = "svg-filters")) {
         return 1;
     }
     // The user space of a box: its border box, origin at the top left; the
@@ -1981,7 +1982,9 @@ fn emit_self(
         BoxKind::Image => emit_image(b, styled, fonts, images, doc, out),
         BoxKind::Svg => emit_svg(b, styled, fonts, images, doc, out),
         BoxKind::Media => emit_media(b, images, doc, out),
-        BoxKind::Canvas => emit_canvas(b, doc, out),
+        // E104-M5: without `canvas` the box keeps its background and border.
+        BoxKind::Canvas if cfg!(feature = "canvas") => emit_canvas(b, doc, out),
+        BoxKind::Canvas => {}
         BoxKind::Embed => emit_embed(b, styled, fonts, images, doc, out), // E61-M2
         BoxKind::FormControl => emit_form_control(b, styled, fonts, images, doc, out),
         // E47-M2: `background-clip: text` brackets the box's background with a
@@ -4801,7 +4804,8 @@ fn walk_svg(
         // E100-M2: the referenced `<filter>`; a lone blur keeps the E55-M3
         // blur layer, any other graph paints the element into `inner` first
         // (its bounding box places the filter region).
-        let filter = svg_filter_of(doc, id);
+        // E104-M5: without `svg-filters` the element paints unfiltered.
+        let filter = svg_filter_of(doc, id).filter(|_| cfg!(feature = "svg-filters"));
         let blur = filter.and_then(|f| svg_filter_blur(doc, f));
         let mask_cmds = svg_mask_cmds(doc, styled, fonts, images, id, eff, ctx, grads, depth);
         if filter.is_some() || mask_cmds.is_some() {
@@ -10816,6 +10820,7 @@ mod tests {
 
     // --- E55-M3: <mask> + basic <filter> feGaussianBlur ---
 
+    #[cfg(feature = "svg-filters")] // E104-M5
     #[test]
     fn svg_filter_blur_brackets_shape_with_blur_layer() {
         // A rect with filter="url(#b)" where #b is a feGaussianBlur(stdDeviation=3)

@@ -10,6 +10,16 @@ rust-version.workspace = true
 name = "starfish"
 path = "src/main.rs"
 
+# E104-M5: feature gates (docs/design/E104-M5.md); `default` is the full build.
+[features]
+default = ["js", "canvas", "svg-filters", "workers", "websocket", "web-fonts"]
+js = ["starfish-paint/js"]
+canvas = ["starfish-paint/canvas"]
+svg-filters = ["starfish-paint/svg-filters"]
+workers = ["starfish-paint/workers"]
+websocket = ["starfish-paint/websocket", "starfish-net/websocket"]
+web-fonts = ["starfish-paint/web-fonts"]
+
 [dependencies]
 minifb = { version = "0.29.0", default-features = false, features = ["x11"] }
 starfish-net = { workspace = true }

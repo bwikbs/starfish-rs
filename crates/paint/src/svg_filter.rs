@@ -1000,6 +1000,11 @@ pub(crate) fn apply(
     layer: &Pixmap,
     render: &mut dyn FnMut(&[PaintCmd]) -> Option<Pixmap>,
 ) -> Option<(Pixmap, i32, i32)> {
+    // E104-M5: a build without `svg-filters` makes no filter layer (the
+    // display list gates it); this keeps the graph code out of that binary.
+    if cfg!(not(feature = "svg-filters")) {
+        return None;
+    }
     let (lw, lh) = (layer.width() as i32, layer.height() as i32);
     let r = f.region;
     let to_px = |v: f32, lim: i32| (v as i64).clamp(0, lim as i64) as i32;
@@ -2066,7 +2071,7 @@ struct Stitch {
     wrap_y: i64,
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "svg-filters"))] // E104-M5
 mod e100_tests {
     use super::*;
 
