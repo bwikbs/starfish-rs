@@ -874,6 +874,16 @@ fn natural_size(b: &LayoutBox, doc: &Document, images: &dyn ImageSource) -> Natu
     }
 }
 
+/// E108-M7: the ratio of width and height a replaced element keeps.
+pub(crate) fn replaced_ratio(
+    b: &LayoutBox,
+    style: &ComputedStyle,
+    doc: &Document,
+    images: &dyn ImageSource,
+) -> Option<f32> {
+    style.aspect_ratio.filter(|r| *r > 0.0).or(natural_size(b, doc, images).ratio)
+}
+
 /// E108-M7: the content size of a replaced element (CSS 2.1 §10.3.2, §10.4,
 /// §10.6.2) styled `style` in a containing block `cbw` wide.
 pub(crate) fn replaced_size(
@@ -883,8 +893,8 @@ pub(crate) fn replaced_size(
     doc: &Document,
     images: &dyn ImageSource,
 ) -> (f32, f32) {
-    let Natural { size, ratio, default } = natural_size(b, doc, images);
-    let ratio = style.aspect_ratio.filter(|r| *r > 0.0).or(ratio);
+    let Natural { size, default, .. } = natural_size(b, doc, images);
+    let ratio = replaced_ratio(b, style, doc, images);
     let (pb_h, pb_v) = replaced_pb(style, cbw);
     let sizing = style.box_sizing;
     let on_height = |l: &Length| drop_percent(l, b.cb_height);
@@ -993,7 +1003,7 @@ fn clamp_replaced(
 /// containing block's HEIGHT: E93-M4: `cbh` (the box's `cb_height`) when it is
 /// definite, else it acts as `Auto` (ignored). Percent `min/max-width` keeps
 /// resolving against `cbw`, so this is only applied on the height axis.
-fn drop_percent(l: &Length, cbh: Option<f32>) -> Length {
+pub(crate) fn drop_percent(l: &Length, cbh: Option<f32>) -> Length {
     match (l, cbh) {
         (Length::Percent(p), Some(h)) => Length::Px(p / 100.0 * h),
         (Length::Percent(_), None) => Length::Auto,
@@ -3140,6 +3150,23 @@ fn atomic_baseline_from_top(
         _ => None,
     };
     found.map_or(mb.height, |y| y - mb.y)
+}
+
+/// E108-M7: the first baseline of `b` from the top of its margin box, the
+/// bottom of its border box if it has none.
+pub(crate) fn first_baseline(
+    b: &LayoutBox,
+    style: &ComputedStyle,
+    doc: &Document,
+    styled: &StyledTree,
+    m: &dyn TextMeasurer,
+) -> f32 {
+    let mb = b.dimensions.margin_box();
+    let found = match b.kind {
+        BoxKind::FormControl => control_baseline(b, style, doc, m),
+        _ => line_baseline(b, false, doc, styled, m),
+    };
+    found.map_or(mb.height - b.dimensions.margin.bottom, |y| y - mb.y)
 }
 
 /// Where the text of a form control stands, or its bottom edge.

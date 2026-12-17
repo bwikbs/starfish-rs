@@ -4164,8 +4164,8 @@ mod tests {
     }
 
     #[test]
-    fn grid_named_area_missing_auto_places() {
-        // grid-area:nope is unknown → auto-placement; layout completes, valid cell.
+    fn grid_named_area_missing_takes_the_first_implicit_lines() {
+        // grid-area:nope is unknown.
         let (doc, t) = build(
             "<html><body><div id='g'>\
              <div id='a'>a</div></div></body></html>",
@@ -4175,8 +4175,8 @@ mod tests {
              #a{margin:0;grid-area:nope}",
         );
         let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
-        // falls to first free cell (0,0).
-        assert_eq!(item_xy(&root, &doc, "a"), (0.0, 0.0));
+        // Every implicit line has the name: the first one (E108-M7).
+        assert_eq!(item_xy(&root, &doc, "a"), (200.0, 30.0));
     }
 
     #[test]
@@ -5998,9 +5998,8 @@ mod tests {
         let _root = layout(&doc, &t, 1000.0, &m, &NoImages);
         let uncached = MEASURE_UNCACHED_CALLS.with(|c| c.get());
 
-        // Observed-and-locked count: less than the naive per-call total.
-        assert_eq!(uncached, 8);
-        assert!(uncached < 4 * 3);
+        // Max-content, min-content and height once per cell (E108-M7).
+        assert_eq!(uncached, 4 * 3);
     }
 
     // --- E13-M1: box-sizing + min/max sizing ---

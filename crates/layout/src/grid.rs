@@ -18,7 +18,7 @@ use starfish_style::{
 };
 
 use crate::block::{
-    clamp_size, content_from_specified, layout_block, layout_block_at_used_width, resolve,
+    clamp_size, content_from_specified, layout_block, layout_block_sized, relative_offset, resolve,
     resolve_or_zero, specified_content_height,
 };
 use crate::boxtree::{is_normal_flow, style_of, BoxKind, LayoutBox};
@@ -102,7 +102,7 @@ impl Tracks {
 /// Content distribution → (leading offset, extra between-track gap). Shared math
 /// with flex's `justify_offsets`. `stretch`/`baseline` are not representable in
 /// `JustifyContent`; for grid M2 the `space-*` set + start/end/center suffice.
-fn content_offsets(dist: JustifyContent, extra: f32, n: usize) -> (f32, f32) {
+pub(crate) fn content_offsets(dist: JustifyContent, extra: f32, n: usize) -> (f32, f32) {
     let nf = n as f32;
     match dist {
         JustifyContent::Normal | JustifyContent::FlexStart => (0.0, 0.0),
@@ -179,7 +179,7 @@ fn item_alignment(
 
 /// Position offset of an item of outer size `outer` within an `area` extent.
 fn axis_offset(align: AlignItems, area: f32, outer: f32) -> f32 {
-    let free = (area - outer).max(0.0);
+    let free = area - outer;
     match align {
         AlignItems::Normal | AlignItems::Stretch | AlignItems::FlexStart | AlignItems::Baseline => {
             0.0
@@ -417,8 +417,8 @@ fn named_areas(areas: &[Vec<String>]) -> Vec<(LineName, (usize, usize), (usize, 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn layout_grid(
     b: &mut LayoutBox,
-    _containing: Dimensions,
     self_style: &ComputedStyle,
+    def_h: Option<f32>,
     styled: &StyledTree,
     doc: &Document,
     m: &dyn TextMeasurer,
@@ -447,7 +447,8 @@ pub(crate) fn layout_grid(
     // E93-M2: a percentage height resolves against the definite containing
     // block height (`cb_height`), else acts as `auto` — not against
     // `containing.content.height` (a running y cursor, or 0 in a grid area).
-    let explicit_h = specified_content_height(b, self_style);
+    // E108-M7: `def_h`: a size the container's own container has given it.
+    let explicit_h = def_h.or_else(|| specified_content_height(b, self_style));
 
     let mut rows = Axis::new(
         &self_style.grid_template_rows,
@@ -583,108 +584,39 @@ pub(crate) fn layout_grid(
         // E93-M2: the grid area is the item's containing block, and its height
         // is definite once the rows are sized (Grid §6.1).
         item.cb_height = Some(area_h);
-        // An auto-height item stretched in both axes is laid out at its stretched
-        // size, so its own children see a definite height (Grid §6.2).
-        // shortcut: only auto width / min / max-width items (their used width is
-        // known up front); upgrade when an item's width is resolved before layout.
-        let fill = |l: &Length| matches!(l, Length::Auto);
-        let stretch = justify == AlignItems::Stretch
-            && align == AlignItems::Stretch
-            && !item.replaced_block
-            && fill(&s.height)
-            && fill(&s.width)
-            && fill(&s.min_width)
-            && fill(&s.max_width);
-        if stretch {
-            let rz = |l: &Length| resolve_or_zero(l, area_w);
-            let w = area_w
-                - rz(&s.margin_left)
-                - rz(&s.margin_right)
-                - rz(&s.padding_left)
-                - rz(&s.padding_right)
-                - s.border_left_width
-                - s.border_right_width;
-            let pbv = rz(&s.padding_top)
-                + rz(&s.padding_bottom)
-                + s.border_top_width
-                + s.border_bottom_width;
-            let h = (area_h - rz(&s.margin_top) - rz(&s.margin_bottom) - pbv).max(0.0);
-            // E95-M4: the stretched height respects min / max-height.
-            let h = clamp_size(h, &s.min_height, &s.max_height, area_h, s.box_sizing, pbv);
-            layout_block_at_used_width(
-                item,
-                cb,
-                w.max(0.0),
-                Some(h),
-                styled,
-                doc,
-                m,
-                images,
-                &mut floats,
-                cache,
-            );
-        } else {
-            layout_block(item, cb, styled, doc, m, images, &mut floats, cache);
-        }
-
-        // Pin margins tight (auto → 0).
-        item.dimensions.margin.left = resolve_or_zero(&s.margin_left, area_w);
-        item.dimensions.margin.right = resolve_or_zero(&s.margin_right, area_w);
-        let hbpm = item.dimensions.border.left
-            + item.dimensions.border.right
-            + item.dimensions.padding.left
-            + item.dimensions.padding.right
-            + item.dimensions.margin.left
-            + item.dimensions.margin.right;
-        let vbpm = item.dimensions.border.top
-            + item.dimensions.border.bottom
-            + item.dimensions.padding.top
-            + item.dimensions.padding.bottom
-            + item.dimensions.margin.top
-            + item.dimensions.margin.bottom;
-
         // E95-M4: stretching respects min / max-width / -height; a replaced
         // item aligned to start keeps its replaced used size (ratio, max-width)
-        // as `layout_block` sized it against the area.
+        // as `layout_block` sizes it against the area. E108-M7: an item is laid
+        // out at its used size, which is definite for what is in it.
         // shortcut: an explicit `stretch` on one axis of a replaced item does not
         // rescale the other by its ratio; upgrade when a page needs it.
-        let pb_h = hbpm - item.dimensions.margin.left - item.dimensions.margin.right;
-        let pb_v = vbpm - item.dimensions.margin.top - item.dimensions.margin.bottom;
-        // Inline axis (width): stretch fills the cell (default, cheap); else the
-        // item's intrinsic/explicit width clamped to the cell.
-        let content_w = if justify == AlignItems::Stretch {
-            let w = (area_w - hbpm).max(0.0);
-            clamp_size(w, &s.min_width, &s.max_width, area_w, s.box_sizing, pb_h)
+        let rz = |l: &Length| resolve_or_zero(l, area_w);
+        let (margins_h, margins_v) =
+            (rz(&s.margin_left) + rz(&s.margin_right), rz(&s.margin_top) + rz(&s.margin_bottom));
+        let (hbpm, vbpm) = item_extras(s, area_w);
+        let width = if justify == AlignItems::Stretch {
+            Some((area_w - hbpm).max(0.0))
         } else if item.replaced_block || !matches!(s.width, Length::Auto) {
-            item.dimensions.content.width // E108-M4: its own width, not cut to the area
+            None // E108-M4: its own width, not cut to the area
         } else {
-            let w = item_content_widths(item, area_w, styled, doc, m, images, cache).fit(area_w - hbpm);
-            clamp_size(w, &s.min_width, &s.max_width, area_w, s.box_sizing, pb_h)
+            let w = item_content_widths(item, area_w, styled, doc, m, images, cache);
+            Some(w.fit((area_w - hbpm).max(0.0)))
         };
-
-        // Block axis (height): stretch fills the cell; else the natural height at
-        // the chosen width (measured lazily, keeping the stretch path cheap).
-        let content_h = if align == AlignItems::Stretch {
+        let width = width.map(|w| {
+            clamp_size(w, &s.min_width, &s.max_width, area_w, s.box_sizing, hbpm - margins_h)
+        });
+        let height = (align == AlignItems::Stretch).then(|| {
             let h = (area_h - vbpm).max(0.0);
-            clamp_size(h, &s.min_height, &s.max_height, area_h, s.box_sizing, pb_v)
-        } else if item.replaced_block {
-            item.dimensions.content.height
-        } else if let (Some(r), Length::Auto) = (s.aspect_ratio.filter(|r| *r > 0.0), &s.height) {
-            content_w / r // E95-M4: as `calculate_block_height`'s aspect-ratio
-        } else {
-            // E93-M2: a percentage height already resolved against the area
-            // above; the cached measure may predate it (rows sized with `auto`).
-            let natural_h = if matches!(s.height, Length::Px(_) | Length::Auto | Length::Content(_)) {
-                measure_item_height(item, content_w + hbpm, styled, doc, m, images, cache)
-            } else {
-                item.dimensions.content.height
-            };
-            natural_h.min((area_h - vbpm).max(0.0))
-        };
-        // `measure_item_height` re-runs `layout_block`, which clobbers
-        // `content.width` with the bare auto-layout width. Re-pin both axes to
-        // their alignment-resolved values so they survive that side effect.
-        item.dimensions.content.width = content_w;
+            clamp_size(h, &s.min_height, &s.max_height, area_h, s.box_sizing, vbpm - margins_v)
+        });
+        layout_block_sized(
+            item, cb, None, width, height, styled, doc, m, images, &mut floats, cache,
+        );
+        // Pin margins tight (auto → 0).
+        item.dimensions.margin.left = rz(&s.margin_left);
+        item.dimensions.margin.right = rz(&s.margin_right);
+        let (content_w, content_h) =
+            (item.dimensions.content.width, height.unwrap_or(item.dimensions.content.height));
         item.dimensions.content.height = content_h;
 
         // E108-M7: `auto` margins take the space left in the area (Grid §10.2).
@@ -704,7 +636,8 @@ pub(crate) fn layout_grid(
         let off_x = axis_offset(justify, area_w, content_w + hbpm);
         let off_y = axis_offset(align, area_h, content_h + vbpm);
         let cur = item.dimensions.margin_box();
-        translate_box(item, (abs_x + off_x) - cur.x, (abs_y + off_y) - cur.y);
+        let (dx, dy) = relative_offset(s, area_w, item.cb_height); // E108-M7
+        translate_box(item, (abs_x + off_x) - (cur.x - dx), (abs_y + off_y) - (cur.y - dy));
     }
 
     b.children = children;

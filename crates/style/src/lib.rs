@@ -4753,12 +4753,11 @@ mod tests {
     }
 
     #[test]
-    fn flex_wrap_wrap_and_wrap_reverse_deferred() {
+    fn flex_wrap_wrap_and_wrap_reverse() {
         let (doc, t) = style("<div>x</div>", "div { flex-wrap: wrap }");
         assert_eq!(t.computed(find(&doc, "div")).flex_wrap, FlexWrap::Wrap);
-        // wrap-reverse deferred → ignored, stays Nowrap.
         let (doc2, t2) = style("<div>x</div>", "div { flex-wrap: wrap-reverse }");
-        assert_eq!(t2.computed(find(&doc2, "div")).flex_wrap, FlexWrap::Nowrap);
+        assert_eq!(t2.computed(find(&doc2, "div")).flex_wrap, FlexWrap::WrapReverse);
     }
 
     #[test]

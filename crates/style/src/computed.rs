@@ -253,11 +253,12 @@ impl FlexDirection {
     }
 }
 
-/// `flex-wrap`. Initial `Nowrap`; NOT inherited. (`wrap-reverse` deferred.)
+/// `flex-wrap`. Initial `Nowrap`; NOT inherited.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FlexWrap {
     Nowrap,
     Wrap,
+    WrapReverse, // E108-M7
 }
 
 /// `justify-content` (main-axis distribution). Initial `FlexStart`; NOT inherited.

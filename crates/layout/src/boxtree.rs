@@ -161,6 +161,9 @@ pub struct LayoutBox {
     /// E108-M4: laid out only to measure its content (`content_widths`): its
     /// own width properties act as `auto` / none.
     pub(crate) probe: bool,
+    /// E108-M7: laid out only for the height of its content: its `height`,
+    /// `min-height` and `max-height` are `auto`.
+    pub(crate) auto_height: bool,
     /// E92-M2: the definite height of this box's containing block (CSS 2.1
     /// §10.5), set by the box laying it out; `None` = indefinite (percentage
     /// heights act as `auto`).
@@ -216,6 +219,7 @@ impl LayoutBox {
             deco_trail_boxes: 0, // E95-M5
             unlaid: None,        // E103-M3
             probe: false,        // E108-M4
+            auto_height: false,
             grid_cols: None,     // E108-M4
             window: None,        // E108-M4
             flow: None,          // E103-M4

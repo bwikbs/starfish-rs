@@ -191,7 +191,8 @@ pub(crate) fn layout_block_sized(
     }
     // shortcut: in the block axis the content's size is what `auto` gives; a
     // `min-height: min-content` over a smaller `height` is not seen.
-    let keyword = |l: &Length| matches!(l, Length::Content(_));
+    // E108-M7: `auto_height` is a measure of the content.
+    let keyword = |l: &Length| matches!(l, Length::Content(_)) || b.auto_height;
     if [&style.height, &style.min_height, &style.max_height].into_iter().any(keyword) {
         let s = style.to_mut();
         for l in [&mut s.height, &mut s.min_height, &mut s.max_height] {
@@ -281,7 +282,7 @@ pub(crate) fn layout_block_sized(
         b.dimensions.content.height = h;
     } else if matches!(style.display, Display::Grid | Display::InlineGrid) {
         // Grid container: the grid algorithm replaces the children+height phase.
-        let h = crate::grid::layout_grid(b, containing, &style, styled, doc, m, images, cache);
+        let h = crate::grid::layout_grid(b, &style, def_h, styled, doc, m, images, cache);
         b.dimensions.content.height = h;
     } else if matches!(style.display, Display::Table | Display::InlineTable) {
         // Table container: the table algorithm replaces the children+height phase.
@@ -328,17 +329,20 @@ pub(crate) fn layout_block_sized(
     // match here: a one-shot render has scroll offset 0, so a sticky box is never
     // scrolled past and stays at its in-flow (static) position with insets ignored
     // (E16-M4).
-    if style.position == Position::Relative {
-        let cbw = containing.content.width;
-        let dx = rel_offset(&style.left, &style.right, Some(cbw));
-        // E93-M2: `top` / `bottom` percentages resolve against the containing
-        // block's definite height, else act as `auto` (CSS 2.1 §9.4.3) — not
-        // against `containing.content.height`, the parent's running y cursor.
-        let dy = rel_offset(&style.top, &style.bottom, b.cb_height);
-        if dx != 0.0 || dy != 0.0 {
-            translate_box(b, dx, dy);
-        }
+    let (dx, dy) = relative_offset(&style, containing.content.width, b.cb_height);
+    if dx != 0.0 || dy != 0.0 {
+        translate_box(b, dx, dy);
     }
+}
+
+/// How far `position: relative` moves a box in a containing block `cbw` wide.
+/// E93-M2: `top` / `bottom` percentages resolve against its definite height,
+/// else act as `auto` (CSS 2.1 §9.4.3) — not against the running y cursor.
+pub(crate) fn relative_offset(style: &ComputedStyle, cbw: f32, cb_h: Option<f32>) -> (f32, f32) {
+    if style.position != Position::Relative {
+        return (0.0, 0.0);
+    }
+    (rel_offset(&style.left, &style.right, Some(cbw)), rel_offset(&style.top, &style.bottom, cb_h))
 }
 
 /// E108-M4: `b`'s `style` with lengths in place of `min-content`,
@@ -1113,7 +1117,7 @@ fn definite_height(style: &ComputedStyle, cb_h: Option<f32>, pb_v: f32) -> Optio
 /// constraint is set, so default pages stay byte-identical. E92-M2: a
 /// percentage resolves against a definite `cb_h`, else acts as `0` / `none`;
 /// with no `cb_h` a calc() resolves its percentage against 0.
-fn clamp_height(h: f32, style: &ComputedStyle, cb_h: Option<f32>, pb_v: f32) -> f32 {
+pub(crate) fn clamp_height(h: f32, style: &ComputedStyle, cb_h: Option<f32>, pb_v: f32) -> f32 {
     if matches!(style.max_height, Length::Auto) && matches!(style.min_height, Length::Auto) {
         return h;
     }

@@ -336,7 +336,6 @@ pub fn declaration_valid(name: &str, value: &str) -> Option<bool> {
     let keyword = match v.as_str() {
         "stretch" => sizing,
         "inline-start" | "inline-end" => name == "float" || name == "clear",
-        "wrap-reverse" => name == "flex-wrap",
         _ => false,
     };
     let quoted = |q: char| v.len() >= 2 && v.starts_with(q) && v.ends_with(q);
@@ -5196,7 +5195,7 @@ fn flex_wrap_of(comps: &[Component]) -> Option<FlexWrap> {
         [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
             "nowrap" => Some(FlexWrap::Nowrap),
             "wrap" => Some(FlexWrap::Wrap),
-            // `wrap-reverse` deferred → None (ignored).
+            "wrap-reverse" => Some(FlexWrap::WrapReverse),
             _ => None,
         },
         _ => None,
