@@ -1200,8 +1200,9 @@ impl<'a> Parser<'a> {
             .parse_selector_list(prelude_start, prelude_end)
             .filter(|s| !s.is_empty())
         else {
+            let text = &self.css[self.toks[prelude_start].start..self.toks[prelude_end].start];
             return ParsedRules {
-                rules: Vec::new(),
+                rules: hidden_scrollbar_rule(text, &declarations).into_iter().collect(),
                 media: Vec::new(),
             };
         };
@@ -2461,6 +2462,32 @@ fn compose_selector(parent: &str, child: &str) -> String {
     } else {
         format!("{parent} {child}")
     }
+}
+
+/// E108-M3: `sel::-webkit-scrollbar { display: none }` (or `width: 0`) hides the
+/// scrollbar of `sel`, as `scrollbar-width: none` does.
+// shortcut: the pseudo-element's other properties and parts are ignored; add
+// them when a page styles its scrollbar with more than this.
+fn hidden_scrollbar_rule(prelude: &str, declarations: &[Declaration]) -> Option<Rule> {
+    let hidden = declarations.iter().find(|d| {
+        matches!(
+            (d.name.as_str(), d.value.raw.as_str()),
+            ("display", "none") | ("width", "0" | "0px")
+        )
+    })?;
+    let bases: Vec<&str> = prelude
+        .split(',')
+        .map(|s| s.trim().strip_suffix("::-webkit-scrollbar"))
+        .collect::<Option<_>>()?;
+    let list = bases.iter().map(|s| if s.is_empty() { "*" } else { s });
+    let mut rules = crate::parse_stylesheet(&format!(
+        "{}{{scrollbar-width:none}}",
+        list.collect::<Vec<_>>().join(",")
+    ))
+    .rules;
+    let mut rule = rules.pop()?;
+    rule.declarations[0].important = hidden.important;
+    Some(rule)
 }
 
 /// Parse a selector-list string into [`Selector`]s (E28 flattening). Tokenizes

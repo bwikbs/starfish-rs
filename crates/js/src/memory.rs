@@ -27,7 +27,7 @@ impl MemoryReport for ScriptSession {
             let styled = state.styled_cache.borrow();
             let layout = state.layout_cache.borrow();
             out.extend([
-                ("sheets", total(starfish_style::sheets_memory(&state.author_sheets))),
+                ("sheets", total(starfish_style::sheets_memory(&state.sheets()))),
                 ("getComputedStyle memo", styled.as_ref().map_or(0, |c| total(c.1.bytes()))),
                 ("geometry memo styles", layout.as_ref().map_or(0, |c| total(c.1.bytes()))),
                 ("geometry memo boxes", layout.as_ref().map_or(0, |c| total(c.2.bytes()))),

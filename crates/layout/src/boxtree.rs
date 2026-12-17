@@ -152,6 +152,9 @@ pub struct LayoutBox {
     /// a child of an inline box): a float it placed, or an abs / fixed box whose
     /// margin-box origin is its static position.
     pub oof_on_line: bool,
+    /// E108-M4: a `LineBox` that starts after a collapsed space the wrap ate;
+    /// laying the lines out again puts it back.
+    pub after_space: bool,
     /// E92-M2: the definite height of this box's containing block (CSS 2.1
     /// §10.5), set by the box laying it out; `None` = indefinite (percentage
     /// heights act as `auto`).
@@ -191,6 +194,7 @@ impl LayoutBox {
             replaced_block: false,      // E88-M5
             split_edges: (false, false),
             oof_on_line: false, // E91-M3
+            after_space: false,
             cb_height: None,    // E92-M2
             deco_trail: 0.0,    // E94-M2
             deco_trail_boxes: 0, // E95-M5

@@ -16,7 +16,7 @@ use starfish_style::{
 
 use crate::block::{
     clamp_size, content_from_specified, layout_block, layout_block_at_used_width,
-    layout_block_sized, resolve, resolve_or_zero,
+    layout_block_sized, resolve, resolve_or_zero, specified_content_height,
 };
 use crate::boxtree::{is_normal_flow, style_of, BoxStyleRef, LayoutBox};
 use crate::cache::{LayoutCache, MeasureKind};
@@ -107,15 +107,9 @@ pub(crate) fn layout_flex(
     let content_y = b.dimensions.content.y;
     let content_w = b.dimensions.content.width; // definite (block width algo)
                                                 // Definite container height, if any (explicit `height`).
-    let explicit_h = def_h.or(match &self_style.height {
-        // E95-M4: `def_h` (this container's flexed / stretched size as a flex
-        // item, Flexbox §9.8) is definite too, so nested flex app shells resolve.
-        Length::Px(v) => Some(*v),
-        Length::Auto => None,
-        // E91-M2 / E92-M2: a percentage height resolves against the definite
-        // containing block height layout passed down, else acts as `auto`.
-        h => b.cb_height.and_then(|ph| resolve(h, ph)),
-    });
+    // E95-M4: `def_h` (this container's flexed / stretched size as a flex
+    // item, Flexbox §9.8) is definite too, so nested flex app shells resolve.
+    let explicit_h = def_h.or_else(|| specified_content_height(b, self_style));
 
     let (main_size, cross_size_def): (f32, Option<f32>) = if axis.row {
         (content_w, explicit_h)
@@ -934,7 +928,7 @@ fn position_line(
 fn justify_offsets(justify: JustifyContent, leftover: f32, n: usize) -> (f32, f32) {
     let nf = n as f32;
     match justify {
-        JustifyContent::FlexStart => (0.0, 0.0),
+        JustifyContent::Normal | JustifyContent::FlexStart => (0.0, 0.0),
         JustifyContent::FlexEnd => (leftover, 0.0),
         JustifyContent::Center => (leftover / 2.0, 0.0),
         JustifyContent::SpaceBetween => {

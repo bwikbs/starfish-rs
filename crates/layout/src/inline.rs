@@ -923,6 +923,7 @@ fn nest_inline_decos(
 /// edge (after the first fragment, spacing is intrinsic to the gap, so the
 /// running `pending_space` is reset and recomputed per fragment).
 fn collect_stale_line(c: &mut Collector, line: &LayoutBox) {
+    c.pending_space |= line.after_space;
     let mut prev_right: Option<f32> = None;
     for frag in &line.children {
         // E91-M3: an out-of-flow box is no gap and no edge for the next word.
@@ -1076,7 +1077,7 @@ fn collect_segment(
 // these units; add inter-character gaps (kept out of `collect_stale_line`'s
 // space recovery) when justified CJK text is needed.
 fn cjk_units(word: String, word_break: WordBreak) -> Vec<String> {
-    if word_break != WordBreak::Normal || !word.chars().any(is_cjk) {
+    if !matches!(word_break, WordBreak::Normal | WordBreak::BreakWord) || !word.chars().any(is_cjk) {
         return vec![word];
     }
     let mut units = Vec::new();
@@ -1879,7 +1880,7 @@ pub(crate) fn layout_inline(
     // Force mid-word breaking when the word doesn't fit (word-break:break-all or
     // overflow-wrap:break-word|anywhere). Normal/Normal keeps the old behaviour.
     let force_break = wraps
-        && (word_break == WordBreak::BreakAll
+        && (matches!(word_break, WordBreak::BreakAll | WordBreak::BreakWord)
             || matches!(
                 overflow_wrap,
                 OverflowWrap::BreakWord | OverflowWrap::Anywhere
@@ -2274,6 +2275,25 @@ pub(crate) fn layout_inline(
                 };
                 if need_split {
                     let chars: Vec<char> = word.chars().collect();
+                    // E108-M4: the break before the word comes first: a last
+                    // resort split (or one that fits no character here) starts
+                    // on a fresh line.
+                    let mut space_w = space_w;
+                    let fits_one = || {
+                        let w = m.measure(&chars[0].to_string(), &q);
+                        cursor_x + space_w + w <= line_start + line_avail
+                    };
+                    if !cur.is_empty() && (!eager || !fits_one()) {
+                        commit_line(
+                            &mut cur,
+                            &mut line_start,
+                            &mut line_avail,
+                            &mut line_y,
+                            false,
+                        );
+                        cursor_x = line_start;
+                        space_w = 0.0;
+                    }
                     let mut idx = 0;
                     let mut first_piece = true;
                     while idx < chars.len() {
@@ -2569,6 +2589,8 @@ pub(crate) fn layout_inline(
     let n_lines = lines.len();
     let text_justify = container_style.text_justify;
     for (idx, (line, l_start, l_avail, l_y, forced_end)) in lines.into_iter().enumerate() {
+        let after_space = idx > 0
+            && matches!(line.first(), Some(PlacedItem::Word { spaces_before, .. }) if *spaces_before > 0);
         // bidi: reorder this line's words into visual L→R order when it has any
         // strong-RTL content or an RTL base/override (§5). Pure-LTR lines are a
         // no-op (positions unchanged). Disabled in vertical mode (no-op).
@@ -2678,6 +2700,7 @@ pub(crate) fn layout_inline(
         };
 
         let mut lb = LayoutBox::new(BoxKind::LineBox, b.style.clone());
+        lb.after_space = after_space;
         lb.dimensions.content = if vertical {
             let lx = if vrl {
                 block_right - (l_y + line_height)

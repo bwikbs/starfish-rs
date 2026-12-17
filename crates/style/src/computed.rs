@@ -245,6 +245,9 @@ pub enum FlexWrap {
 /// `justify-content` (main-axis distribution). Initial `FlexStart`; NOT inherited.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum JustifyContent {
+    /// E108-M4: also `stretch`: in grid the `auto` tracks share the free space;
+    /// `FlexStart` elsewhere.
+    Normal,
     FlexStart,
     FlexEnd,
     Center,
@@ -679,6 +682,8 @@ pub enum WordBreak {
     Normal,
     BreakAll,
     KeepAll,
+    /// Legacy: `normal` with `overflow-wrap: anywhere` (Text 3 §5.2).
+    BreakWord,
 }
 
 /// `overflow-wrap` (alias `word-wrap`). Initial `Normal`; INHERITED (E22-M1).
@@ -2739,7 +2744,7 @@ impl ComputedStyle {
             flex_direction: FlexDirection::Row,
             flex_wrap: FlexWrap::Nowrap,
             order: 0,
-            justify_content: JustifyContent::FlexStart,
+            justify_content: JustifyContent::Normal,
             align_items: AlignItems::Normal,
             align_self: AlignSelf::Auto,
             flex_grow: 0.0,
@@ -2765,7 +2770,7 @@ impl ComputedStyle {
             grid_row: GridLine::AUTO,
             justify_items: AlignItems::Normal,
             justify_self: AlignSelf::Auto,
-            align_content: JustifyContent::FlexStart,
+            align_content: JustifyContent::Normal,
             grid_template_areas: Vec::new(),
             grid_area_name: None,
             content: Content::Normal,

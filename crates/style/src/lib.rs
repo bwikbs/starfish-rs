@@ -7037,6 +7037,7 @@ mod tests {
             ("normal", WordBreak::Normal),
             ("break-all", WordBreak::BreakAll),
             ("keep-all", WordBreak::KeepAll),
+            ("break-word", WordBreak::BreakWord),
         ] {
             let (doc, t) = style("<p>x</p>", &format!("p {{ word-break: {kw} }}"));
             assert_eq!(t.computed(find(&doc, "p")).word_break, want);

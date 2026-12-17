@@ -176,6 +176,16 @@ pub(crate) fn top_window(ctx: &Context) -> JsValue {
     window_of(&top_of(ctx.realm()))
 }
 
+/// E108-M1: the base URL of the document whose script is running (HTML's
+/// "entry settings object").
+pub(crate) fn entry_base(ctx: &Context) -> Option<Url> {
+    let realm = match dom::message::entry_window() {
+        Some(w) => realm_of(ctx, Some(&w.into()))?,
+        None => top_of(ctx.realm()),
+    };
+    host(&realm, |_, ds| ds.document_base())
+}
+
 fn top_of(realm: &Realm) -> Realm {
     let mut top = realm.clone();
     while let Some(parent) = host(&top, |fs, _| fs.parent.clone()).flatten() {
@@ -230,6 +240,41 @@ pub(crate) fn in_frames(ctx: &mut Context, mut f: impl FnMut(&mut Context)) {
         let old = enter(ctx, realm);
         f(ctx);
         leave(ctx, old);
+    }
+}
+
+/// E108-M4: tell the frame `realm` of `element` the size its box in
+/// `parent`'s document has now.
+fn resize(ctx: &mut Context, parent: &Realm, element: NodeId, realm: &Realm) {
+    let old = enter(ctx, parent.clone());
+    let rect = dom::geometry::client_box(ctx, element, "content");
+    leave(ctx, old);
+    let Ok(Some(rect)) = rect else {
+        return; // not rendered: as it was
+    };
+    let Some((vp, scroll)) = host(realm, |_, ds| (ds.viewport.get(), ds.view.scroll.get())) else {
+        return;
+    };
+    if (rect.width, rect.height) == (vp.width, vp.height) {
+        return;
+    }
+    let prefs = starfish_style::MediaPrefs { height: Some(rect.height), ..vp.prefs };
+    let old = enter(ctx, realm.clone());
+    dom::view::set(ctx, starfish_style::Viewport::new(rect.width, prefs), scroll, None);
+    leave(ctx, old);
+}
+
+/// E108-M4: [`resize`] every loaded frame, outer ones first.
+pub(crate) fn resize_all(ctx: &mut Context) {
+    let root = ctx.realm().clone();
+    for parent in subtree(&root) {
+        let children = host(&parent, |fs, _| {
+            let children = fs.children.borrow();
+            children.iter().filter_map(|c| Some((c.element, c.realm.clone()?))).collect::<Vec<_>>()
+        });
+        for (element, realm) in children.unwrap_or_default() {
+            resize(ctx, &parent, element, &realm);
+        }
     }
 }
 
@@ -289,23 +334,6 @@ fn with_child<R>(parent: &Realm, element: NodeId, f: impl FnOnce(&mut Child) -> 
     .flatten()
 }
 
-/// The author sheets of a frame document, for its `getComputedStyle`.
-// shortcut: inline `<style>` only (`<link>` sheets and `@import` are
-// collected by the paint crate, which this crate cannot call); pass a sheet
-// collector in when a frame script measures linked styles.
-fn inline_sheets(doc: &Document) -> Vec<starfish_css::Stylesheet> {
-    let mut sheets = Vec::new();
-    let mut stack = vec![doc.root()];
-    while let Some(id) = stack.pop() {
-        if doc.tag_name(id) == Some("style") {
-            let css = crate::collect::inline_text(doc, id);
-            sheets.push(starfish_css::parse_stylesheet(&css));
-        }
-        stack.extend(doc.children(id).into_iter().rev());
-    }
-    sheets
-}
-
 /// The policies a fetched frame document enforces: its
 /// `Content-Security-Policy` headers and `<meta http-equiv>`s (as the paint
 /// crate's `apply_csp`).
@@ -348,9 +376,7 @@ fn create(
         let size = |name| doc.get_attribute(element, name)?.trim().parse::<f32>().ok();
         let height = Some(size("height").unwrap_or(150.0));
         let prefs = starfish_style::MediaPrefs { height, ..ds.viewport.get().prefs };
-        // shortcut: the `width` / `height` attributes, not the box CSS gives
-        // the frame, and for good; tell it as the shell tells the page
-        // (`view::set`) when framed pages depend on their size.
+        // E108-M4: until `resize` measures it, right below.
         let viewport = starfish_style::Viewport::new(size("width").unwrap_or(300.0), prefs);
         // E99-M5: the element's `sandbox` and the embedder's own.
         let sandbox = sandbox_policies(doc.csp(), doc.get_attribute(element, "sandbox"));
@@ -383,7 +409,6 @@ fn create(
     ctx.enter_realm(old);
     let loader = loader?;
     let realm = ctx.create_realm().ok()?;
-    let sheets = Rc::new(inline_sheets(&doc));
     let shared = Rc::new(RefCell::new(doc));
     let old = ctx.enter_realm(realm.clone());
     realm.host_defined_mut().insert(FrameState {
@@ -398,8 +423,9 @@ fn create(
         clean: Default::default(),
         code: RefCell::new(None),
     });
-    crate::globals::install(ctx, &shared, url, loader, sheets, viewport);
+    crate::globals::install(ctx, &shared, url, loader, None, viewport);
     ctx.enter_realm(old);
+    resize(ctx, parent, element, &realm);
     Some(realm)
 }
 

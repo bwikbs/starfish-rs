@@ -1003,6 +1003,35 @@ mod e99_tests {
     const G: (u8, u8, u8) = (0, 128, 0);
     const W: (u8, u8, u8) = (255, 255, 255);
 
+    /// E108: `location` of another window resolves against the caller, a script
+    /// inserted before its `src` runs, and a frame's scripts see the size of its
+    /// box and its linked sheets.
+    #[cfg(feature = "js")]
+    #[test]
+    fn frame_scripts_see_their_window_and_sheets() {
+        let child = "<link rel=stylesheet href=/s.css><div class=a id=a></div><script>\
+                     var s=document.createElement('script');document.head.append(s);\
+                     s.src='/late.js'</script>";
+        let late = "if (a.offsetWidth === 70 && innerWidth === 100 && innerHeight === 50) \
+                    document.body.style.background = '#008000'";
+        let site = site(&[
+            ("/child.html", "", child),
+            ("/s.css", "", ".a{width:70px}"),
+            ("/late.js", "", late),
+        ]);
+        let mut page = top(
+            &format!(
+                "<iframe id=f style='{FRAME}'></iframe>\
+                 <script>f.contentWindow.location.replace('child.html')</script>"
+            ),
+            &site,
+        );
+        for i in 1..6 {
+            page.advance(i as f32 * 0.05);
+        }
+        assert_eq!(px(&page.render(200.0, 0.0).0, 50, 25), G);
+    }
+
     #[test]
     fn src_frame_is_loaded_and_painted_in_the_content_box() {
         let site = site(&[("/child.html", "", GREEN)]);

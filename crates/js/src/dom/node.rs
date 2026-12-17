@@ -38,7 +38,6 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
         get_text_content,
         Some(set_text_content),
     );
-    accessor(class, "classList", get_class_list, None);
     accessor(class, "style", get_style, None);
     accessor(class, "dataset", get_dataset, None);
 
@@ -868,11 +867,6 @@ fn set_text_content(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRe
     Ok(JsValue::undefined())
 }
 
-fn get_class_list(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let h = NodeHandle::from_this(this)?;
-    super::style::class_list_object(h, ctx)
-}
-
 fn get_style(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     super::style::style_object(h, ctx)
@@ -885,9 +879,18 @@ fn get_dataset(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<Js
 
 // --- attribute methods ---
 
+/// E108-M1: the attribute name argument: lowercased on HTML elements, as given
+/// on others (`viewBox`).
+fn attr_name(h: &NodeHandle, args: &[JsValue], ctx: &mut Context) -> JsResult<String> {
+    let name = arg_str(args, 0, ctx)?;
+    let html = !name.bytes().any(|b| b.is_ascii_uppercase())
+        || super::members::element_names(ctx, h).0 == super::interfaces::XHTML_NS;
+    Ok(if html { name.to_ascii_lowercase() } else { name })
+}
+
 fn get_attribute(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let name = arg_str(args, 0, ctx)?.to_ascii_lowercase();
+    let name = attr_name(&h, args, ctx)?;
     let doc = h.shared.borrow();
     match doc.get_attribute(h.id, &name) {
         Some(v) => Ok(JsString::from(v).into()),
@@ -897,11 +900,11 @@ fn get_attribute(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
 
 fn set_attribute(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let name = arg_str(args, 0, ctx)?;
+    let name = attr_name(&h, args, ctx)?;
     let value = arg_str(args, 1, ctx)?;
     // E57-M1: capture old value before mutating for attributeChangedCallback.
     let old = h.shared.borrow().get_attribute(h.id, &name).map(str::to_owned);
-    h.shared.borrow_mut().set_attribute(h.id, &name, &value);
+    h.shared.borrow_mut().set_attribute_raw(h.id, &name, &value);
     super::observer::record_attribute(ctx, h.id, &name);
     super::custom_elements::react_attribute_changed(ctx, h.id, &name, old, Some(value)); // E57-M1
     Ok(JsValue::undefined())
@@ -909,10 +912,10 @@ fn set_attribute(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
 
 fn remove_attribute(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let name = arg_str(args, 0, ctx)?;
+    let name = attr_name(&h, args, ctx)?;
     // E57-M1: capture old value before mutating for attributeChangedCallback.
     let old = h.shared.borrow().get_attribute(h.id, &name).map(str::to_owned);
-    h.shared.borrow_mut().remove_attribute(h.id, &name);
+    h.shared.borrow_mut().remove_attribute_raw(h.id, &name);
     super::observer::record_attribute(ctx, h.id, &name);
     super::custom_elements::react_attribute_changed(ctx, h.id, &name, old, None); // E57-M1
     Ok(JsValue::undefined())
@@ -920,7 +923,7 @@ fn remove_attribute(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRe
 
 fn has_attribute(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let name = arg_str(args, 0, ctx)?.to_ascii_lowercase();
+    let name = attr_name(&h, args, ctx)?;
     let doc = h.shared.borrow();
     Ok(JsValue::from(doc.get_attribute(h.id, &name).is_some()))
 }
@@ -937,7 +940,7 @@ fn get_attribute_names(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsR
 
 fn toggle_attribute(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let name = arg_str(args, 0, ctx)?.to_ascii_lowercase();
+    let name = attr_name(&h, args, ctx)?;
     let force = args.get(1).map(|v| v.to_boolean());
     let changed;
     let add;
@@ -946,10 +949,10 @@ fn toggle_attribute(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRe
         let present = doc.get_attribute(h.id, &name).is_some();
         add = force.unwrap_or(!present);
         if add && !present {
-            doc.set_attribute(h.id, &name, "");
+            doc.set_attribute_raw(h.id, &name, "");
             changed = true;
         } else if !add && present {
-            doc.remove_attribute(h.id, &name);
+            doc.remove_attribute_raw(h.id, &name);
             changed = true;
         } else {
             changed = false;

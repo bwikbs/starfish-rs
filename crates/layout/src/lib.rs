@@ -3724,7 +3724,7 @@ mod tests {
     #[test]
     fn grid_minmax_fixed_max_clamps() {
         // minmax(50px,80px) auto in 300 → col0 clamped to its fixed max 80;
-        // col1 auto sizes to its content ("b" → 10 at per=10) starting at x=80.
+        // E108-M4: col1 auto is stretched to the rest, starting at x=80.
         let m = FixedMeasurer { per: 10.0 };
         let (doc, t) = build(
             "<html><body><div id='g'>\
@@ -3736,7 +3736,7 @@ mod tests {
         let root = layout(&doc, &t, 800.0, &m, &NoImages);
         assert_eq!(item_wh(&root, &doc, "a").0, 80.0);
         assert_eq!(item_xy(&root, &doc, "b").0, 80.0);
-        assert_eq!(item_wh(&root, &doc, "b").0, 10.0);
+        assert_eq!(item_wh(&root, &doc, "b").0, 220.0);
     }
 
     // E50-M2

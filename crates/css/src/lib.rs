@@ -106,6 +106,21 @@ mod tests {
 
     // --- E30-M1: @property capture ---
 
+    /// E108-M3.
+    #[test]
+    fn webkit_scrollbar_rules_hide_the_scrollbar() {
+        let rules = |css: &str| {
+            let sheet = parse_stylesheet(css);
+            let rule = |r: &Rule| (r.selectors.len(), r.declarations[0].name.clone());
+            sheet.rules.iter().map(rule).collect::<Vec<_>>()
+        };
+        let hidden = |n| vec![(n, "scrollbar-width".to_string())];
+        assert_eq!(rules("::-webkit-scrollbar{height:0;width:0}"), hidden(1));
+        assert_eq!(rules(".a::-webkit-scrollbar,b::-webkit-scrollbar{display:none}"), hidden(2));
+        assert_eq!(rules("::-webkit-scrollbar{width:8px}"), []);
+        assert_eq!(rules("::-webkit-scrollbar-thumb{width:0}"), []);
+    }
+
     #[test]
     fn property_rule_captured_and_dropped() {
         let s = parse_stylesheet(

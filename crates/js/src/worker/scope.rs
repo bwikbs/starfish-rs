@@ -88,7 +88,7 @@ pub(super) fn run(job: Job) {
     let mut ctx = Context::default();
     let sink = crate::console::install(&mut ctx);
     let doc = Rc::new(RefCell::new(Document::new()));
-    crate::globals::install(&mut ctx, &doc, &url, &loader, Rc::default(), VIEWPORT_WIDTH.into());
+    crate::globals::install(&mut ctx, &doc, &url, &loader, None, VIEWPORT_WIDTH.into());
     if let Err(e) = install_scope(&mut ctx, &url, &name, &tx) {
         debug_assert!(false, "worker scope shim failed: {e}");
         return;

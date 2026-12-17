@@ -17,8 +17,8 @@ use starfish_style::{
 };
 
 use crate::block::{
-    clamp_size, content_from_specified, layout_block, layout_block_at_used_width, resolve,
-    resolve_or_zero,
+    clamp_size, content_from_specified, layout_block, layout_block_at_used_width,
+    resolve_or_zero, specified_content_height,
 };
 use crate::boxtree::{is_normal_flow, style_of, BoxKind, BoxStyleRef, LayoutBox};
 use crate::cache::{LayoutCache, MeasureKind};
@@ -101,7 +101,7 @@ impl Tracks {
 fn content_offsets(dist: JustifyContent, extra: f32, n: usize) -> (f32, f32) {
     let nf = n as f32;
     match dist {
-        JustifyContent::FlexStart => (0.0, 0.0),
+        JustifyContent::Normal | JustifyContent::FlexStart => (0.0, 0.0),
         JustifyContent::FlexEnd => (extra, 0.0),
         JustifyContent::Center => (extra / 2.0, 0.0),
         JustifyContent::SpaceBetween => {
@@ -481,11 +481,7 @@ pub(crate) fn layout_grid(
     // E93-M2: a percentage height resolves against the definite containing
     // block height (`cb_height`), else acts as `auto` — not against
     // `containing.content.height` (a running y cursor, or 0 in a grid area).
-    let explicit_h = match &self_style.height {
-        Length::Px(v) => Some(*v),
-        Length::Auto => None,
-        h => b.cb_height.and_then(|ch| resolve(h, ch)),
-    };
+    let explicit_h = specified_content_height(b, self_style);
 
     // E50-M3: expand `repeat(auto-fill|auto-fit, <track>)` against the container
     // size into a concrete track list. Only allocates a style clone when an
@@ -511,11 +507,18 @@ pub(crate) fn layout_grid(
         }
         _ => None,
     };
+    // E108-M4: the columns of `grid-template-areas` the template does not size
+    // are implicit `auto` tracks (Grid §7.3).
+    let area_cols = self_style.grid_template_areas.first().map_or(0, Vec::len);
+    let sized = eff_cols.as_ref().unwrap_or(&self_style.grid_template_columns).len();
     let mut eff_style_owned = None;
-    if eff_cols.is_some() || eff_rows.is_some() {
+    if eff_cols.is_some() || eff_rows.is_some() || area_cols > sized {
         let mut s = self_style.clone();
         if let Some(c) = eff_cols {
             s.grid_template_columns = c;
+        }
+        if area_cols > sized {
+            s.grid_template_columns.resize(area_cols, TrackSize::Auto);
         }
         if let Some(r) = eff_rows {
             s.grid_template_rows = r;
@@ -738,7 +741,7 @@ pub(crate) fn layout_grid(
             // E93-M2: a percentage height already resolved against the area
             // above; the cached measure may predate it (rows sized with `auto`).
             let natural_h = if matches!(s.height, Length::Px(_) | Length::Auto) {
-                measure_item_height(item, content_w, styled, doc, m, images, cache)
+                measure_item_height(item, content_w + hbpm, styled, doc, m, images, cache)
             } else {
                 item.dimensions.content.height
             };
@@ -1086,6 +1089,18 @@ fn intrinsic_width(item: &LayoutBox, origin_x: f32) -> f32 {
     }
 }
 
+/// E108-M4: the (horizontal, vertical) margin + border + padding a track sized
+/// by an item holds besides its content.
+fn item_extras(s: &ComputedStyle, cbw: f32) -> (f32, f32) {
+    let px = |l: &Length| resolve_or_zero(l, cbw);
+    let h = px(&s.margin_left) + px(&s.margin_right) + px(&s.padding_left) + px(&s.padding_right);
+    let v = px(&s.margin_top) + px(&s.margin_bottom) + px(&s.padding_top) + px(&s.padding_bottom);
+    (
+        h + s.border_left_width + s.border_right_width,
+        v + s.border_top_width + s.border_bottom_width,
+    )
+}
+
 /// Measure an item's intrinsic content width (pragmatic max-content). If the
 /// item has an explicit width, use it; otherwise lay it out at `avail` and take
 /// the widest inline content (LineBox/inline-block) it produced.
@@ -1219,6 +1234,26 @@ fn measure_item_height(
     }
 }
 
+/// E108-M4: content distribution `normal` / `stretch` shares the leftover
+/// `extra` among the `auto` tracks (Grid §12.8); returns what is left of it.
+fn stretch_autos(
+    sizes: &mut [f32],
+    list: &[TrackSize],
+    dist: JustifyContent,
+    extra: f32,
+) -> f32 {
+    let autos = list.iter().filter(|t| matches!(t, TrackSize::Auto)).count();
+    if dist != JustifyContent::Normal || autos == 0 || extra <= 0.0 {
+        return extra;
+    }
+    for (size, t) in sizes.iter_mut().zip(list) {
+        if matches!(t, TrackSize::Auto) {
+            *size += extra / autos as f32;
+        }
+    }
+    0.0
+}
+
 /// Size the column tracks against the definite container content width (§3.3).
 #[allow(clippy::too_many_arguments)]
 fn size_columns(
@@ -1258,15 +1293,19 @@ fn size_columns(
         let mut w = 0.0f32;
         for p in placed {
             if p.col_start == i && p.col_end == i + 1 {
-                w = w.max(measure_item_width(
-                    &mut children[p.idx],
-                    avail,
-                    styled,
-                    doc,
-                    m,
-                    images,
-                    cache,
-                ));
+                let extra = item_extras(&style_of(styled, &children[p.idx]), avail).0;
+                w = w.max(
+                    extra
+                        + measure_item_width(
+                            &mut children[p.idx],
+                            avail,
+                            styled,
+                            doc,
+                            m,
+                            images,
+                            cache,
+                        ),
+                );
             }
         }
         w
@@ -1276,15 +1315,19 @@ fn size_columns(
         let mut w = 0.0f32;
         for p in placed {
             if p.col_start == i && p.col_end == i + 1 {
-                w = w.max(measure_item_min_content(
-                    &mut children[p.idx],
-                    avail,
-                    styled,
-                    doc,
-                    m,
-                    images,
-                    cache,
-                ));
+                let extra = item_extras(&style_of(styled, &children[p.idx]), avail).0;
+                w = w.max(
+                    extra
+                        + measure_item_min_content(
+                            &mut children[p.idx],
+                            avail,
+                            styled,
+                            doc,
+                            m,
+                            images,
+                            cache,
+                        ),
+                );
             }
         }
         w
@@ -1350,22 +1393,34 @@ fn size_columns(
         }
     }
 
-    // Auto columns: max content width of single-column items placed in them.
-    for i in 0..cols {
-        if !matches!(list[i], TrackSize::Auto) {
-            continue;
-        }
-        let mut max_w = 0.0f32;
-        for p in placed {
-            if p.col_start == i && p.col_end == i + 1 {
-                let w =
-                    measure_item_width(&mut children[p.idx], avail, styled, doc, m, images, cache);
-                max_w = max_w.max(w);
-            }
-        }
-        sizes[i] = max_w;
-        remaining -= max_w;
+    // Auto columns: the max-content width of their single-column items; E108-M4:
+    // when that does not fit, the min-content widths grown evenly up to it
+    // (Grid §12.5, §12.6).
+    let autos: Vec<usize> = (0..cols)
+        .filter(|&i| matches!(list[i], TrackSize::Auto))
+        .collect();
+    for &i in &autos {
+        sizes[i] = col_max_content(i, children);
     }
+    if autos.iter().map(|&i| sizes[i]).sum::<f32>() > remaining.max(0.0) + 0.01 {
+        let mut grow: Vec<(usize, f32)> = Vec::new();
+        let mut free = remaining;
+        for &i in &autos {
+            let max = sizes[i];
+            sizes[i] = col_min_content(i, children).min(max);
+            free -= sizes[i];
+            grow.push((i, max - sizes[i]));
+        }
+        grow.sort_by(|a, b| a.1.total_cmp(&b.1));
+        let mut left = grow.len() as f32;
+        for (i, room) in grow {
+            let d = room.min(free.max(0.0) / left);
+            sizes[i] += d;
+            free -= d;
+            left -= 1.0;
+        }
+    }
+    remaining -= autos.iter().map(|&i| sizes[i]).sum::<f32>();
 
     // Fr (and fr-max minmax) columns distribute the remainder, honouring floors.
     if sum_fr > 0.0 {
@@ -1376,6 +1431,7 @@ fn size_columns(
     // fr tracks present `extra ≈ 0`, so this is a natural no-op.
     let used = sizes.iter().sum::<f32>() + gap * (cols.saturating_sub(1) as f32);
     let extra = container_w - used;
+    let extra = stretch_autos(&mut sizes, list, self_style.justify_content, extra);
     let mut t = Tracks {
         sizes,
         offsets: Vec::new(),
@@ -1434,8 +1490,9 @@ fn size_rows(
         for p in placed {
             if p.row_start == r && p.row_end == r + 1 {
                 let w = cols_tracks.span_extent(p.col_start, p.col_end);
+                let extra = item_extras(&style_of(styled, &children[p.idx]), w).1;
                 let h = measure_item_height(&mut children[p.idx], w, styled, doc, m, images, cache);
-                max_h = max_h.max(h);
+                max_h = max_h.max(h + extra);
             }
         }
         max_h
@@ -1513,6 +1570,7 @@ fn size_rows(
     // container height is definite (else rows exactly fill, extra == 0) (§2.3).
     let used = sizes.iter().sum::<f32>() + gap * (rows.saturating_sub(1) as f32);
     let extra = explicit_h.map(|h| h - used).unwrap_or(0.0);
+    let extra = stretch_autos(&mut sizes, &list, self_style.align_content, extra);
     let mut t = Tracks {
         sizes,
         offsets: Vec::new(),
@@ -1679,5 +1737,63 @@ mod e95_tests {
         let html = "<div style='display:grid;grid-template-rows:200px'>\
                     <div style='max-height:50px'><div id=c style='height:100%'></div></div></div>";
         assert_eq!(content(html, "c").height, 50.0);
+    }
+
+    /// E108-M4: what a track holds besides the items' content, the columns of
+    /// `grid-template-areas`, free space for `auto` tracks, and tracks between
+    /// min- and max-content.
+    #[test]
+    fn auto_tracks_hold_the_items_boxes() {
+        let html = "<div id=g style='display:grid;width:100px'>\
+                    <p style='margin:10px 0;padding:20px;border:3px solid;height:10px'></p></div>";
+        assert_eq!(content(html, "g").height, 76.0);
+        let areas = |g: &str, item: &str| {
+            content(
+                &format!(
+                    "<div style='display:grid;width:248px;grid-template-areas:\"i t a\";{g}'>\
+                     <i style='grid-area:i;width:80px'></i><p id=t style='margin:0;grid-area:t'>\
+                     {item}</p><b style='grid-area:a;width:50px'></b></div>"
+                ),
+                "t",
+            )
+        };
+        // 248 - 80 - 10 - 50 = 108 left, 36 for each column.
+        let r = areas("", "x");
+        assert_eq!((r.x, r.width), (116.0, 46.0));
+        let r = areas("justify-content:start", "x");
+        assert_eq!((r.x, r.width), (80.0, 10.0));
+        // Max-content (230) does not fit: the text gets what is left.
+        let r = areas("", "aaaaaaaaaaa bbbbbbbbbbb");
+        assert_eq!((r.x, r.width), (80.0, 118.0));
+    }
+
+    /// E108-M4: `height` of a `border-box` container holds its padding.
+    #[test]
+    fn border_box_container_height_holds_the_padding() {
+        for display in ["flex;flex-direction:column", "grid;grid-template-rows:1fr"] {
+            let html = format!(
+                "<div style='display:{display};box-sizing:border-box;height:200px;\
+                 padding-top:150px'><div id=c style='flex:1 1 0'></div></div>"
+            );
+            assert_eq!(content(&html, "c").height, 50.0, "{display}");
+        }
+    }
+
+    /// E108-M4: `word-break: break-word` breaks between words first, and a space
+    /// eaten by a wrap is back when the lines are laid out again.
+    #[test]
+    fn break_word_wraps_before_it_splits() {
+        let html = |text: &str| {
+            format!(
+                "<div style='display:flex;width:60px'><p id=c style='margin:0;line-height:20px;\
+                 word-break:break-word'>{text}</p></div>"
+            )
+        };
+        let r = content(&html("ab cdefghij"), "c");
+        assert_eq!((r.width, r.height), (60.0, 60.0)); // ab | cdefgh | ij
+        // One pass at 0 px puts each syllable on a line; the next one needs
+        // 가나 다라 (5 characters) on one line.
+        let r = content(&html("\u{AC00}\u{B098} \u{B2E4}\u{B77C}"), "c");
+        assert_eq!((r.width, r.height), (50.0, 20.0));
     }
 }

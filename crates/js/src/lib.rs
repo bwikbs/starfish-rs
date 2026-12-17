@@ -41,6 +41,7 @@ mod worker {
 pub use dom::canvas::{set_canvas_rasterizer, CanvasRasterizer}; // E100-M5
 pub use dom::clipboard::{Clipboard, MemoryClipboard}; // E101-M3
 pub use dom::geometry::set_text_measurer; // E105-M3c
+pub use dom::{set_sheet_collector, SheetCollector}; // E108-M3
 
 /// One captured `console` call.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -367,7 +368,7 @@ impl ScriptSession {
             .build()
             .unwrap_or_default();
         let console_sink = console::install(&mut ctx);
-        globals::install(&mut ctx, &shared, base, loader, sheets, viewport);
+        globals::install(&mut ctx, &shared, base, loader, Some(sheets), viewport);
         if realtime {
             dom::timer::set_realtime(&mut ctx);
         }
@@ -991,6 +992,7 @@ fn load_events(
 /// `IntersectionObserver`s, if what they look at changed. Returns whether
 /// callbacks may have run.
 fn deliver_observers(ctx: &mut Context, errors: &mut Vec<ScriptError>) -> bool {
+    frames::resize_all(ctx); // E108-M4
     let mut ran = dom::view::update(ctx, false);
     frames::in_frames(ctx, |ctx| ran |= dom::view::update(ctx, false));
     if ran {
@@ -6049,7 +6051,7 @@ mod e102_tests {
         let base = Url::parse("file:///x/index.html").unwrap();
         let mut ctx = Context::default();
         let loader = starfish_net::LocalLoader;
-        globals::install(&mut ctx, &shared, &base, &loader, Rc::default(), 800.0.into());
+        globals::install(&mut ctx, &shared, &base, &loader, None, 800.0.into());
         let src = "var log = []; setTimeout(() => log.push('give-up'), 5000);\
                    setTimeout(() => log.push('early'), 0);";
         ctx.eval(Source::from_bytes(src)).unwrap();
@@ -6077,7 +6079,7 @@ mod e102_tests {
         let base = Url::parse("file:///x/index.html").unwrap();
         let mut ctx = Context::default();
         let loader = starfish_net::LocalLoader;
-        globals::install(&mut ctx, &shared, &base, &loader, Rc::default(), 800.0.into());
+        globals::install(&mut ctx, &shared, &base, &loader, None, 800.0.into());
         let src = "var log = []; setTimeout(() => log.push('give-up'), 5000);";
         ctx.eval(Source::from_bytes(src)).unwrap();
         let (tx, rx) = mpsc::channel();

@@ -635,12 +635,13 @@ fn css_anims(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValu
             if !matches!(&*cache, Some((v, _)) if *v == version) {
                 *cache = Some((
                     version,
-                    starfish_style::style_tree_vp(&doc, &state.author_sheets, state.viewport.get()),
+                    starfish_style::style_tree_vp(&doc, &state.sheets(), state.viewport.get()),
                 ));
             }
             let (_, tree) = cache.as_ref().expect("filled above");
-            let sheets = state.author_sheets.iter();
+            let sheets = state.sheets();
             let names: Vec<&str> = sheets
+                .iter()
                 .flat_map(|s| s.keyframes.iter().map(|k| k.name.as_str()))
                 .collect();
             for id in (0..doc.node_count()).map(NodeId::from_index) {

@@ -1450,6 +1450,15 @@ impl<'a> Page<'a> {
         let fonts = std::rc::Rc::new(page_fonts(&pre_sheets, base, loader));
         #[cfg(feature = "js")]
         starfish_js::set_text_measurer(fonts.clone());
+        #[cfg(feature = "js")] // E108-M3: and see the sheets they add
+        starfish_js::set_sheet_collector(starfish_js::SheetCollector {
+            sources: |doc| {
+                let mut h = std::hash::DefaultHasher::new();
+                std::hash::Hash::hash(&format!("{:?}", mutation::sheet_sources(doc)), &mut h);
+                std::hash::Hasher::finish(&h)
+            },
+            collect: collect_author_sheets,
+        });
         let loaded = Some((fonts, pre_sheets.clone()));
         let live_loader = live.clone(); // E99-M2
         #[cfg(not(feature = "js"))] // E104-M5: no script runs

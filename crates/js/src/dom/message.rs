@@ -43,6 +43,11 @@ pub(crate) fn enter_window(window: Option<JsObject>) -> Option<JsObject> {
     ENTRY.with(|e| e.replace(window))
 }
 
+/// The window [`enter_window`] told last.
+pub(crate) fn entry_window() -> Option<JsObject> {
+    ENTRY.with(|e| e.borrow().clone())
+}
+
 /// Evaluate `message.js` with its natives. Runs after the interface objects,
 /// the timers and `structuredClone` exist.
 pub(crate) fn install(ctx: &mut Context) {

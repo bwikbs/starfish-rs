@@ -45,6 +45,20 @@ pub(crate) fn content_from_specified(spec: f32, bs: BoxSizing, pb: f32) -> f32 {
     }
 }
 
+/// E108-M4: the definite content height `b`'s `height` gives, if any. A
+/// percentage resolves against the containing block height layout passed down
+/// (E91-M2 / E92-M2), else acts as `auto`.
+pub(crate) fn specified_content_height(b: &LayoutBox, style: &ComputedStyle) -> Option<f32> {
+    let h = match &style.height {
+        Length::Px(v) => *v,
+        Length::Auto => return None,
+        h => resolve(h, b.cb_height?)?,
+    };
+    let d = &b.dimensions;
+    let pb = d.padding.top + d.padding.bottom + d.border.top + d.border.bottom;
+    Some(content_from_specified(h, style.box_sizing, pb))
+}
+
 /// Clamp a CONTENT size to `[min, max]`. `min=Auto` → 0 (no lower bound);
 /// `max=Auto` → no upper bound (+∞). `min`/`max` resolve against `cb_basis` like
 /// width; both are box-sizing values so they are converted to content first.

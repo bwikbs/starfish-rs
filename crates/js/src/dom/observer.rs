@@ -383,6 +383,9 @@ pub(crate) fn record_attribute(ctx: &mut Context, target: NodeId, attr_name: &st
             attribute_name: Some(attr_name.to_string()),
         },
     );
+    if attr_name == "src" {
+        super::script::src_set(ctx, target); // E108-M1
+    }
 }
 
 /// E107-M4: record a characterData mutation on text / comment `target`.

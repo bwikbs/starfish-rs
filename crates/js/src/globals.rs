@@ -30,7 +30,7 @@ pub(crate) fn install(
     shared: &Rc<RefCell<Document>>,
     base: &Url,
     loader: &dyn ResourceLoader,
-    sheets: Rc<Vec<starfish_css::Stylesheet>>,
+    sheets: Option<Rc<Vec<starfish_css::Stylesheet>>>,
     viewport: starfish_style::Viewport,
 ) {
     // window === globalThis: register `window` as the realm's global object so

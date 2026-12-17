@@ -38,6 +38,7 @@ pub(crate) mod eventsource; // E102-M3
 pub(crate) mod fetch;
 pub(crate) mod formdata; // E58-M2
 pub(crate) mod geometry;
+pub(crate) mod html;
 pub(crate) mod interfaces; // E107-M4
 pub(crate) mod message; // E99-M4
 mod members; // E107-M4
@@ -105,7 +106,11 @@ pub(crate) struct DomState {
     /// E8-M1: author stylesheets collected BEFORE scripts, for the on-demand
     /// `getComputedStyle` cascade. Plain data → ignored by the GC trace.
     #[unsafe_ignore_trace]
-    pub author_sheets: Rc<Vec<starfish_css::Stylesheet>>,
+    author_sheets: RefCell<Rc<Vec<starfish_css::Stylesheet>>>,
+    /// E108-M3: (the document version, what the collector read of it) when
+    /// `author_sheets` was made.
+    #[unsafe_ignore_trace]
+    sheets_of: std::cell::Cell<(u64, Option<u64>)>,
 
     // --- E8-M2: fetch / XMLHttpRequest networking ---
     /// E93-M6: the last document base URL as `(mutation version, document
@@ -279,7 +284,48 @@ pub(crate) fn loader_and_base(ctx: &mut Context) -> Option<(&'static dyn Resourc
     Some((loader, state.document_base()))
 }
 
+/// E108-M3: how the paint crate finds a document's author sheets.
+#[derive(Clone, Copy)]
+pub struct SheetCollector {
+    /// A hash of all `collect` reads of the document.
+    pub sources: fn(&Document) -> u64,
+    /// The sheets in cascade order, given the document's base URL.
+    pub collect: fn(&Document, &Url, &dyn ResourceLoader) -> Vec<starfish_css::Stylesheet>,
+}
+
+thread_local! {
+    static SHEETS: std::cell::Cell<Option<SheetCollector>> = const { std::cell::Cell::new(None) };
+}
+
+/// What scripts see of style sheets they add, change or remove from now on
+/// (per thread). Without one they see the sheets the document started with.
+pub fn set_sheet_collector(c: SheetCollector) {
+    SHEETS.set(Some(c));
+}
+
+fn sheet_collector() -> Option<SheetCollector> {
+    SHEETS.get()
+}
+
 impl DomState {
+    /// E108-M3: the document's author sheets as they are now.
+    pub(crate) fn sheets(&self) -> Rc<Vec<starfish_css::Stylesheet>> {
+        let doc = self.doc.borrow();
+        let (version, read) = self.sheets_of.get();
+        let loader = self.loader.get();
+        if let Some(c) = sheet_collector().filter(|_| version != doc.mutation_version()) {
+            let now = Some((c.sources)(&doc));
+            // SAFETY: as `loader_and_base`: non-null only while the loader lives.
+            if now != read && !loader.is_null() {
+                let base = crate::collect::document_base(&doc, &self.current_url.borrow());
+                let sheets = (c.collect)(&doc, &base, unsafe { &*loader });
+                *self.author_sheets.borrow_mut() = Rc::new(sheets);
+            }
+            self.sheets_of.set((doc.mutation_version(), now));
+        }
+        self.author_sheets.borrow().clone()
+    }
+
     /// E93-M6: the document base URL (`collect::document_base` against the
     /// current document URL), cached until the DOM or the URL changes.
     pub(crate) fn document_base(&self) -> Url {
@@ -408,7 +454,7 @@ pub(crate) fn install(
     shared: &SharedDoc,
     base: &Url,
     loader: &dyn ResourceLoader,
-    sheets: Rc<Vec<starfish_css::Stylesheet>>,
+    sheets: Option<Rc<Vec<starfish_css::Stylesheet>>>,
     viewport: starfish_style::Viewport,
 ) -> JsResult<JsObject> {
     ctx.register_global_class::<NodeHandle>()?;
@@ -424,7 +470,15 @@ pub(crate) fn install(
         cache: boa_gc::GcRefCell::new(HashMap::new()),
         listeners: boa_gc::GcRefCell::new(HashMap::new()),
         timers: boa_gc::GcRefCell::new(timer::TimerQueue::default()),
-        author_sheets: sheets,
+        sheets_of: std::cell::Cell::new(match &sheets {
+            Some(_) => {
+                let doc = shared.borrow();
+                let read = sheet_collector().map(|c| (c.sources)(&doc));
+                (doc.mutation_version(), read)
+            }
+            None => (u64::MAX, None),
+        }),
+        author_sheets: RefCell::new(sheets.unwrap_or_default()),
         base_cache: RefCell::new(None), // E93-M6
         // The `&dyn ResourceLoader` borrow becomes a raw pointer with its borrow
         // lifetime erased to `'static`. Newer rustc forbids extending a trait-
@@ -481,6 +535,9 @@ pub(crate) fn install(
     // E107-M4: interface objects; a shim bug must not take the DOM down.
     if let Err(e) = interfaces::install(ctx, &document) {
         debug_assert!(false, "interfaces shim failed: {e}");
+    }
+    if let Err(e) = html::install(ctx) {
+        debug_assert!(false, "html shim failed: {e}"); // E108-M1
     }
     if let Err(e) = selection::install(ctx, &document) {
         debug_assert!(false, "selection shim failed: {e}"); // E101-M2

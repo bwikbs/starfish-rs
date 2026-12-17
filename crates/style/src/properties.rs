@@ -5092,6 +5092,7 @@ fn flex_wrap_of(comps: &[Component]) -> Option<FlexWrap> {
 fn justify_content_of(comps: &[Component]) -> Option<JustifyContent> {
     match comps {
         [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
+            "normal" | "stretch" => Some(JustifyContent::Normal),
             "flex-start" | "start" | "left" => Some(JustifyContent::FlexStart),
             "flex-end" | "end" | "right" => Some(JustifyContent::FlexEnd),
             "center" => Some(JustifyContent::Center),
@@ -6470,6 +6471,7 @@ fn word_break_of(comps: &[Component]) -> Option<WordBreak> {
             "normal" => Some(WordBreak::Normal),
             "break-all" => Some(WordBreak::BreakAll),
             "keep-all" => Some(WordBreak::KeepAll),
+            "break-word" => Some(WordBreak::BreakWord),
             _ => None,
         },
         _ => None,

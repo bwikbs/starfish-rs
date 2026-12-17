@@ -8,8 +8,8 @@ use boa_engine::object::ObjectInitializer;
 use boa_engine::property::Attribute;
 use boa_engine::{js_string, Context, JsNativeError, JsResult, JsString, JsValue, NativeFunction};
 use starfish_style::{
-    ComputedStyle, Display, Length, Overflow, PointerEvents, Position, Rgba, TextAlign, Visibility,
-    CURSOR_KEYWORDS,
+    ComputedStyle, Display, Float, Length, Overflow, PointerEvents, Position, Rgba, TextAlign,
+    Visibility, CURSOR_KEYWORDS,
 };
 
 use super::{DomState, NodeHandle};
@@ -48,7 +48,7 @@ pub(crate) fn get_computed_style(
         if stale {
             let tree = {
                 let doc = state.doc.borrow();
-                starfish_style::style_tree_vp(&doc, &state.author_sheets, state.viewport.get())
+                starfish_style::style_tree_vp(&doc, &state.sheets(), state.viewport.get())
             };
             #[cfg(test)]
             STYLE_TREE_REBUILDS.with(|c| c.set(c.get() + 1));
@@ -58,7 +58,7 @@ pub(crate) fn get_computed_style(
     let (computed, keep_auto) = {
         let cache = state.styled_cache.borrow();
         let (_, tree) = cache.as_ref().expect("cache filled above");
-        let computed = tree
+        let mut computed = tree
             .get(el.id)
             .cloned()
             .unwrap_or_else(ComputedStyle::initial);
@@ -72,6 +72,24 @@ pub(crate) fn get_computed_style(
                 Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid
             )
         });
+        // E108-M3: a float, an absolutely positioned box and a flex / grid item
+        // are blockified (CSS Display §2.7).
+        if item
+            || computed.float != Float::None
+            || matches!(computed.position, Position::Absolute | Position::Fixed)
+        {
+            computed.display = match computed.display {
+                Display::Inline
+                | Display::InlineBlock
+                | Display::TableRowGroup
+                | Display::TableRow
+                | Display::TableCell => Display::Block,
+                Display::InlineFlex => Display::Flex,
+                Display::InlineGrid => Display::Grid,
+                Display::InlineTable => Display::Table,
+                d => d,
+            };
+        }
         let mut anc = Some(el.id);
         let mut rendered = true;
         while let Some(a) = anc {

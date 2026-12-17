@@ -36,7 +36,10 @@ pub(crate) fn navigate(ctx: &mut Context, args: &[JsValue]) -> JsResult<JsValue>
         Some(v) => v.to_string(ctx)?.to_std_string_escaped(),
         None => String::new(),
     };
-    let url = current_url(ctx)
+    // E108-M1: against the document of the script that asks, which may be
+    // another than the one that navigates (`frame.contentWindow.location`).
+    let url = crate::frames::entry_base(ctx)
+        .unwrap_or_else(|| current_url(ctx))
         .join(&rel)
         .map_err(|e| JsNativeError::typ().with_message(format!("Invalid URL: {e}")))?;
     request(ctx, HostRequest::Navigate(url));

@@ -449,6 +449,21 @@ mod e107_tests {
         );
     }
 
+    /// E108-M1.
+    #[test]
+    fn token_lists_and_attribute_case() {
+        assert_eq!(
+            one("var d=document.createElement('div'), l=d.classList;\
+                 l.add('a','b','c'); l.remove('a','c'); l.replace('b','z'); l.toggle('y', true);\
+                 var s=document.createElementNS('http://www.w3.org/2000/svg','svg');\
+                 s.setAttribute('viewBox','0 0 1 1'); d.setAttribute('viewBox','1');\
+                 console.log([[...l].join('+'), l.length, l === d.classList, l.contains('z'),\
+                 [...new URLSearchParams('a=1&b=2')].join(';'), s.outerHTML, s.getAttribute('viewBox'),\
+                 s.hasAttribute('viewbox'), d.getAttributeNames()].join())"),
+            "z+y,2,true,true,a,1;b,2,<svg viewBox=\"0 0 1 1\"></svg>,0 0 1 1,false,class,viewbox"
+        );
+    }
+
     #[test]
     fn namespaced_elements_and_attributes() {
         assert_eq!(

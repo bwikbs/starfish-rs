@@ -10,8 +10,7 @@
 //! at load, and `innerHTML` / `insertAdjacentHTML` / `DOMParser` scripts are
 //! "already started" per spec.
 // shortcut: a script cloned (`cloneNode`, `importNode`, template content) or
-// made by `createContextualFragment` never runs, and setting `src` on an
-// already inserted empty script does not start it; add when a site needs it.
+// made by `createContextualFragment` never runs; add when a site needs it.
 // shortcut: every dynamic external script runs in insertion order (`async`
 // is ignored), fine while fetches are synchronous.
 
@@ -111,6 +110,11 @@ pub(crate) fn inserted(ctx: &mut Context, parent: NodeId, added: &[NodeId]) {
     for id in found {
         prepare(ctx, id);
     }
+}
+
+/// E108-M1: `id` got a `src`: an inserted script that had none starts.
+pub(crate) fn src_set(ctx: &mut Context, id: NodeId) {
+    inserted(ctx, id, &[]);
 }
 
 /// E105-M3b: scripts `document.write()` made start as inserted ones do.

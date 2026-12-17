@@ -66,7 +66,7 @@ fn with_tree<R>(ctx: &mut Context, f: impl FnOnce(&LayoutBox, &StyledTree) -> R)
             let vp = state.viewport.get();
             let (styled, root) = {
                 let doc = state.doc.borrow();
-                let styled = style_tree_vp(&doc, &state.author_sheets, vp);
+                let styled = style_tree_vp(&doc, &state.sheets(), vp);
                 let root = layout(
                     &doc,
                     &styled,
