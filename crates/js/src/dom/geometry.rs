@@ -201,7 +201,7 @@ fn scroll_size(ctx: &mut Context, id: NodeId) -> JsResult<(f32, f32)> {
     if is_root(ctx, id) {
         return page_extent(ctx);
     }
-    with_layout(ctx, |root| box_for(root, id).map_or((0.0, 0.0), LayoutBox::scroll_extent))
+    with_tree(ctx, |root, styled| box_for(root, id).map_or((0.0, 0.0), |b| b.scroll_extent(styled)))
 }
 
 /// The size of the window, `id` being the root element (whose `client*` and
@@ -222,22 +222,9 @@ fn is_root(ctx: &Context, id: NodeId) -> bool {
 
 /// The size of what the window scrolls over: the page, at least the window.
 pub(crate) fn page_extent(ctx: &mut Context) -> JsResult<(f32, f32)> {
-    fn reach(b: &LayoutBox, styled: &StyledTree, out: &mut (f32, f32)) {
-        let r = b.dimensions().border_box();
-        *out = (out.0.max(r.x + r.width), out.1.max(r.y + r.height));
-        if b.style(styled).is_none_or(|s| s.overflow == Overflow::Visible) {
-            b.children().iter().for_each(|c| reach(c, styled, out));
-        }
-    }
     let vp = ctx.realm().host_defined().get::<DomState>().map(|s| s.viewport.get());
     let vp = vp.unwrap_or(800.0.into());
-    with_tree(ctx, |root, styled| {
-        let margin = root.dimensions().margin_box();
-        let mut out = (vp.width, vp.height.max(margin.y + margin.height));
-        // The root's `overflow` is the window's.
-        root.children().iter().for_each(|c| reach(c, styled, &mut out));
-        out
-    })
+    with_tree(ctx, |root, styled| root.page_extent(styled, (vp.width, vp.height)))
 }
 
 /// Can scripts scroll `id`? With `clips`: does it cut off what is outside?
@@ -246,12 +233,12 @@ pub(crate) fn is_scroller(ctx: &mut Context, id: NodeId, clips: bool) -> JsResul
         let Some(b) = box_for(root, id) else {
             return false;
         };
-        let overflow = b.style(styled).map_or(Overflow::Visible, |s| s.overflow);
+        let overflow = b.overflow(styled);
         if clips {
             return overflow != Overflow::Visible;
         }
         let pad = b.dimensions().padding_box();
-        let (w, h) = b.scroll_extent();
+        let (w, h) = b.scroll_extent(styled);
         !matches!(overflow, Overflow::Visible | Overflow::Clip) && (w > pad.width || h > pad.height)
     })
 }
@@ -262,8 +249,8 @@ pub(crate) fn scroll_to(ctx: &mut Context, id: NodeId, to: (f32, f32)) -> JsResu
     let max = with_tree(ctx, |root, styled| {
         let b = box_for(root, id)?;
         let pad = b.dimensions().padding_box();
-        let (w, h) = b.scroll_extent();
-        let scrolls = !matches!(b.style(styled)?.overflow, Overflow::Visible | Overflow::Clip);
+        let (w, h) = b.scroll_extent(styled);
+        let scrolls = !matches!(b.overflow(styled), Overflow::Visible | Overflow::Clip);
         scrolls.then_some((w - pad.width, h - pad.height))
     })?;
     let Some(max) = max else {
@@ -346,7 +333,7 @@ pub(crate) fn elements_at(ctx: &mut Context, at: (f32, f32)) -> JsResult<Vec<Nod
             out.push(id);
         }
         let mut at = at;
-        if b.style(styled).is_some_and(|s| s.overflow != Overflow::Visible) && b.kind() != BoxKind::LineBox {
+        if b.overflow(styled) != Overflow::Visible && b.kind() != BoxKind::LineBox {
             if !inside(b.dimensions().padding_box()) {
                 return;
             }

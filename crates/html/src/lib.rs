@@ -114,6 +114,24 @@ mod tests {
         }
     }
 
+    /// E108-M4: `<html>` and `<head>` keep their attributes; another `<html>`
+    /// or `<body>` adds what is missing.
+    #[test]
+    fn html_and_body_attributes() {
+        let html = "<!doctype html><html lang=ko class=a><head id=h></head><body class=b>x\
+                    <html class=z style='color:red'><p>y<body id=i class=z>z</html>";
+        let doc = parse(html);
+        let root = doc.children(doc.root())[1]; // after the doctype
+        let kids = doc.children(root);
+        assert_eq!(kids.len(), 2);
+        let all = [(root, "lang=ko class=a style=color:red"), (kids[0], "id=h"), (kids[1], "class=b id=i")];
+        for (n, expected) in all {
+            let starfish_dom::NodeKind::Element(e) = doc.kind(n) else { panic!() };
+            let attrs: Vec<_> = e.attrs.iter().map(|a| format!("{}={}", a.name, a.value)).collect();
+            assert_eq!(attrs.join(" "), expected);
+        }
+    }
+
     #[test]
     fn auto_close_li() {
         assert_eq!(

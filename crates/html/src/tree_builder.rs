@@ -216,6 +216,18 @@ impl TreeBuilder {
         self.doc.append_child(parent, c);
     }
 
+    /// E108-M4: give `el` the attributes it does not have yet (a second
+    /// `<html>` / `<body>` start tag adds to the element there is).
+    fn add_missing_attrs(&mut self, el: NodeId, attrs: Vec<Attr>) {
+        if let starfish_dom::NodeKind::Element(e) = &mut self.doc.node_mut(el).kind {
+            for a in attrs {
+                if !e.attrs.iter().any(|b| b.name == a.name) {
+                    e.attrs.push(a);
+                }
+            }
+        }
+    }
+
     /// Synthesize `<html>` under the document, push it, → BeforeHead.
     fn synthesize_html(&mut self) {
         let root = self.doc.root();
@@ -256,6 +268,20 @@ impl TreeBuilder {
     /// Process one token in the current mode. Some branches re-enter `process`
     /// to "reprocess" the token after switching modes (the spec's reprocess).
     fn process(&mut self, token: Token) {
+        // E108-M4: another `<html>` / `<body>` is not an element of its own.
+        if let Token::StartTag { name, attrs, .. } = &token {
+            let at = match name.as_str() {
+                "html" => Some(0),
+                "body" => Some(1),
+                _ => None,
+            };
+            let el = at.and_then(|i| self.open.get(i).copied());
+            let el = el.filter(|&n| self.doc.tag_name(n) == Some(name) && !self.in_svg());
+            if let Some(el) = el {
+                let attrs = attrs.clone();
+                return self.add_missing_attrs(el, attrs);
+            }
+        }
         match self.mode {
             Mode::Initial => self.in_initial(token),
             Mode::BeforeHtml => self.in_before_html(token),
@@ -314,12 +340,9 @@ impl TreeBuilder {
                 self.insert_comment_under(root, &data);
             }
             Token::Character(c) if c.is_ascii_whitespace() => {}
-            Token::StartTag { ref name, .. } if name == "html" => {
-                let root = self.doc.root();
-                let html = self.doc.create_element("html");
-                self.doc.append_child(root, html);
-                self.open.push(html);
-                self.mode = Mode::BeforeHead;
+            Token::StartTag { name, attrs, .. } if name == "html" => {
+                self.synthesize_html();
+                self.add_missing_attrs(self.current(), attrs);
             }
             Token::EndTag { ref name, .. }
                 if !matches!(name.as_str(), "html" | "head" | "body") =>
@@ -340,8 +363,8 @@ impl TreeBuilder {
                 self.insert_comment_under(parent, &data);
             }
             Token::Character(c) if c.is_ascii_whitespace() => {}
-            Token::StartTag { ref name, .. } if name == "head" => {
-                let head = self.insert_element("head", Vec::new());
+            Token::StartTag { name, attrs, .. } if name == "head" => {
+                let head = self.insert_element("head", attrs);
                 self.head = Some(head);
                 self.open.push(head);
                 self.mode = Mode::InHead;

@@ -234,7 +234,7 @@ fn run(args: Vec<String>) -> Result<(), String> {
         |url: &Url, post: Option<&shell::Post>, live: bool| -> Result<Page<'static>, LoadError> {
             let fetched = doc::fetch(&router, url, post)?;
             let start = std::time::Instant::now();
-            let page = fetched.into_page(live, width as f32, if open { window_prefs } else { prefs });
+            let page = fetched.into_page(live, width as f32, if open || wpt_hosts { window_prefs } else { prefs });
             load_time.set(start.elapsed());
             Ok(page)
         };

@@ -468,7 +468,7 @@ impl WebView {
         self.shell.rendered().1
     }
 
-    /// The size of the whole page as last rendered.
+    /// The size of the whole page as last rendered, at least the view.
     pub fn page_size(&self) -> (u32, u32) {
         let page = self.shell.rendered().0;
         (page.width(), page.height())
@@ -509,7 +509,7 @@ impl WebView {
     }
 
     /// The page as the view shows it, without the scrollbar, focus ring and
-    /// caret a window draws over it. Below a short page it is white.
+    /// caret a window draws over it.
     pub fn screenshot(&self) -> Pixmap {
         let (page, _, scroll) = self.shell.rendered();
         let (w, h) = self.size();
@@ -573,7 +573,7 @@ mod tests {
         assert_eq!(pixel(&view.screenshot(), 101, 0), [255, 255, 255]);
         view.resize(100, 300);
         let (shot, page) = (view.screenshot(), view.screenshot_page());
-        assert_eq!((shot.width(), shot.height(), page.height()), (100, 300, 200));
+        assert_eq!((shot.width(), shot.height(), page.height()), (100, 300, 300)); // E108-M4: the window
         assert_eq!(pixel(&shot, 49, 150), [0, 0, 255]);
         assert_eq!(pixel(&shot, 51, 150), [255, 255, 255]);
         assert_eq!(pixel(&shot, 10, 250), [255, 255, 255], "below the page");

@@ -24,7 +24,7 @@ mod responsive;
 mod table;
 
 use starfish_dom::{Document, NodeKind};
-use starfish_style::StyledTree;
+use starfish_style::{Overflow, StyledTree};
 #[cfg(test)]
 use starfish_style::Viewport;
 
@@ -79,16 +79,72 @@ impl LayoutBox {
         }
     }
 
-    /// The `scrollWidth` and `scrollHeight` of the box: how far its children
-    /// reach right and down from its padding box, at least that box.
-    pub fn scroll_extent(&self) -> (f32, f32) {
+    /// The `overflow` in effect on the box: the root's, or the `<body>`'s when
+    /// the root has none, is the window's instead.
+    pub fn overflow(&self, styled: &StyledTree) -> Overflow {
+        let of = |s: Option<&ComputedStyle>| s.map_or(Overflow::Visible, |s| s.overflow);
+        match self.window {
+            Some(root) if root == self.style.node() => Overflow::Visible,
+            Some(root) if of(styled.get(root)) == Overflow::Visible => Overflow::Visible,
+            _ => of(self.style(styled)),
+        }
+    }
+
+    /// The `scrollWidth` and `scrollHeight` of the box: how far what is in it
+    /// reaches right and down from its padding box, at least that box.
+    pub fn scroll_extent(&self, styled: &StyledTree) -> (f32, f32) {
         let pad = self.dimensions.padding_box();
-        let boxes = self.children.iter().map(|child| child.dimensions.border_box());
-        // An empty box overflows nothing.
-        let boxes = boxes.filter(|b| b.width > 0.0 && b.height > 0.0);
-        boxes.fold((pad.width, pad.height), |(w, h), b| {
-            (w.max(b.x + b.width - pad.x), h.max(b.y + b.height - pad.y))
-        })
+        let style = self.style(styled);
+        let mut to = (pad.x + pad.width, pad.y + pad.height);
+        self.reach(styled, style.is_some_and(holds_absolute), &mut to);
+        // A scroll container's end padding comes after what flows in it.
+        if !matches!(self.overflow(styled), Overflow::Visible | Overflow::Clip) {
+            let flows = |c: &&LayoutBox| c.style(styled).is_some_and(boxtree::is_normal_flow);
+            for c in self.children.iter().filter(flows) {
+                let (m, p) = (c.dimensions.margin_box(), self.dimensions.padding);
+                if m.width > 0.0 && m.height > 0.0 {
+                    to.0 = to.0.max(m.x + m.width + p.right);
+                    to.1 = to.1.max(m.y + m.height + p.bottom);
+                }
+            }
+        }
+        (to.0 - pad.x, to.1 - pad.y)
+    }
+
+    /// E108-M4: the size of the page this root box lays out, at least the
+    /// window `min`: what the window scrolls over.
+    pub fn page_extent(&self, styled: &StyledTree, min: (f32, f32)) -> (f32, f32) {
+        let margin = self.dimensions.margin_box();
+        let mut to = (min.0, min.1.max(margin.y + margin.height));
+        // The root's own `overflow` is the window's.
+        self.reach(styled, true, &mut to);
+        to
+    }
+
+    /// Grow `to` to the right and bottom of everything in the box that it
+    /// would scroll to; `absolute`: an ancestor up to it is the containing
+    /// block of absolutely positioned boxes.
+    // shortcut: transforms are not looked at; map the boxes when a page
+    // scrolls to what only a transform moved.
+    fn reach(&self, styled: &StyledTree, absolute: bool, to: &mut (f32, f32)) {
+        for c in &self.children {
+            // A line, a text or an anonymous box borrows its element's style.
+            let own = !matches!(c.kind, BoxKind::LineBox | BoxKind::AnonymousBlock | BoxKind::TextRun);
+            let style = c.style(styled).filter(|_| own);
+            match style.map(|s| s.position) {
+                Some(starfish_style::Position::Fixed) => continue,
+                Some(starfish_style::Position::Absolute) if !absolute => continue,
+                _ => {}
+            }
+            let b = c.dimensions.border_box();
+            // An empty box overflows nothing.
+            if b.width > 0.0 && b.height > 0.0 {
+                *to = (to.0.max(b.x + b.width), to.1.max(b.y + b.height));
+            }
+            if !own || c.overflow(styled) == Overflow::Visible {
+                c.reach(styled, absolute || style.is_some_and(holds_absolute), to);
+            }
+        }
     }
 
     /// Pre-order walk over this box and its descendants.
@@ -98,6 +154,11 @@ impl LayoutBox {
             child.walk(f);
         }
     }
+}
+
+/// The box is the containing block of the absolutely positioned ones in it.
+fn holds_absolute(s: &ComputedStyle) -> bool {
+    s.position != starfish_style::Position::Static || !s.transform.is_empty()
 }
 
 /// First element child of the document root (typically `<html>`).
@@ -193,16 +254,6 @@ fn lay_out(
         &mut floats,
         &cache,
     );
-    // E92-M2: a definite height (`html, body { height: 100% }`) can leave
-    // content below the root box; the page grows to cover it.
-    // shortcut: in-flow and float boxes only (abs / fixed boxes and transforms
-    // are not counted); upgrade when paint measures scrollable overflow itself.
-    let mb = root.dimensions.margin_box();
-    let below = overflow_bottom(&mut root, styled, 0) - (mb.y + mb.height);
-    if below > 0.0 {
-        root.dimensions.content.height += below;
-    }
-
     // E71-M1: collect anchor-name → border-box rects (page space) before phase 2,
     // so anchor()-positioned abs boxes can reference them. Empty map ⇒ no anchors.
     let mut anchors = std::collections::HashMap::new();
@@ -227,41 +278,14 @@ fn lay_out(
         b.children.iter_mut().for_each(drop_sources);
     }
     drop_sources(&mut root); // E108-M4
+    let html = root.style.node();
+    root.window = Some(html);
+    for c in &mut root.children {
+        if c.style == BoxStyleRef::Node(c.style.node()) && doc.tag_name(c.style.node()) == Some("body") {
+            c.window = Some(html);
+        }
+    }
     (root, cache.measures.into_inner())
-}
-
-/// E92-M2: the lowest margin-box bottom among `b`'s non-empty descendants, not
-/// looking inside boxes that clip their overflow (except at `depth` < 2: the
-/// root and `<body>`, whose `overflow` applies to the viewport).
-fn overflow_bottom(b: &mut LayoutBox, styled: &StyledTree, depth: u32) -> f32 {
-    // E103-M4: a subtree taken from the frame before (only those are
-    // `settled` before `layout_absolutes`) keeps what was found in it then,
-    // with its abs / fixed boxes not yet placed, as here.
-    if b.settled {
-        return b.below;
-    }
-    let clips = depth >= 2
-        && block::is_positionable_kind(b)
-        && b.style(styled)
-            .is_some_and(|s| s.overflow != starfish_style::Overflow::Visible);
-    if clips {
-        b.below = f32::MIN;
-        return f32::MIN;
-    }
-    b.below = b
-        .children
-        .iter_mut()
-        .map(|c| {
-            let mb = c.dimensions.margin_box();
-            let own = if mb.width > 0.0 && mb.height > 0.0 {
-                mb.y + mb.height
-            } else {
-                f32::MIN
-            };
-            own.max(overflow_bottom(c, styled, depth + 1))
-        })
-        .fold(f32::MIN, f32::max);
-    b.below
 }
 
 /// E71-M1: recursively record each box whose style has an `anchor-name`,

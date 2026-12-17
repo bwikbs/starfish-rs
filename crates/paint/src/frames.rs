@@ -25,7 +25,7 @@ use starfish_dom::{Document, Interaction, NodeId};
 use starfish_layout::{BoxKind, BoxStyleRef, LayoutBox, Rect};
 use starfish_net::csp::{sandbox_policies, Csp};
 use starfish_net::{Resource, Url};
-use starfish_style::{MediaPrefs, StyledTree};
+use starfish_style::MediaPrefs;
 use tiny_skia::Pixmap;
 
 use crate::image_store::{DecodedImage, ImageStore};
@@ -166,8 +166,7 @@ pub(crate) fn render_children<'a>(
             _ => Some(child.page.render_rows(rect.width, at_seconds, rows)),
         };
         if let Some((pixmap, info)) = fresh {
-            let canvas = child.page.last_canvas().to_color_u8();
-            let image = crop(&pixmap, child.scroll, child.viewport, canvas);
+            let image = crop(&pixmap, child.scroll, child.viewport);
             images.put(&frame_key(id), image);
             (child.shown, child.animated) = (Some(at), info.animated);
             (child.info, child.height) = (info, pixmap.height() as f32); // E99-M5
@@ -301,38 +300,12 @@ impl<'a> ChildFrame<'a> {
     }
 }
 
-/// The colour of a frame document's canvas (CSS Backgrounds 3 §2.11.2): the
-/// root element's background colour, else `<body>`'s; transparent with
-/// neither, so the embedding page shows through.
-// shortcut: the colour only — a root / body background image covers its own
-// box, not the canvas (top-level pages have no canvas propagation at all),
-// and a translucent colour is painted twice where that box is; propagate the
-// whole background in the display list when a framed page shows the gap.
-pub(crate) fn canvas(doc: &Document, styled: &StyledTree) -> tiny_skia::Color {
-    let children = |n: Option<NodeId>| n.map(|n| doc.children(n)).unwrap_or_default();
-    let root = children(Some(doc.root()))
-        .into_iter()
-        .find(|n| doc.is_root_element(*n));
-    let body = children(root)
-        .into_iter()
-        .find(|n| doc.tag_name(*n) == Some("body"));
-    let colors = [root, body]
-        .into_iter()
-        .flatten()
-        .filter_map(|n| styled.get(n));
-    let color = colors.map(|s| s.background_color).find(|c| c.a != 0);
-    color.map_or(tiny_skia::Color::TRANSPARENT, |c| {
-        tiny_skia::Color::from_rgba8(c.r, c.g, c.b, c.a)
-    })
-}
-
 /// The part of a child's render its box shows, as an image the size of the
-/// box: where the document ends, its `canvas` colour goes on.
+/// box (the document is at least that high).
 fn crop(
     pixmap: &Pixmap,
     scroll: (f32, f32),
     viewport: (f32, f32),
-    canvas: tiny_skia::ColorU8,
 ) -> DecodedImage {
     let (width, height) = (viewport.0.round() as u32, viewport.1.round() as u32);
     let x = (scroll.0.max(0.0) as u32).min(pixmap.width());
@@ -341,8 +314,7 @@ fn crop(
         width.min(pixmap.width() - x),
         height.min(pixmap.height() - y),
     );
-    let canvas = [canvas.red(), canvas.green(), canvas.blue(), canvas.alpha()];
-    let mut rgba = canvas.repeat((width * height) as usize);
+    let mut rgba = vec![0; (width * height * 4) as usize];
     for row in 0..h {
         let from = ((y + row) * pixmap.width() + x) as usize;
         let to = &mut rgba[(row * width * 4) as usize..][..w as usize * 4];
@@ -1438,6 +1410,6 @@ mod e99_tests {
             (0x80, 0x80, 0x80),
             "<embed> keeps its placeholder"
         );
-        assert_eq!(page.last_canvas(), tiny_skia::Color::WHITE);
+        assert_eq!(page.canvas(), tiny_skia::Color::WHITE);
     }
 }

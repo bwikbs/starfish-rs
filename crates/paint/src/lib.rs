@@ -80,6 +80,20 @@ fn clamp_dimension(px: f32) -> u32 {
     (px.round() as i64).clamp(1, MAX_DIMENSION as i64) as u32
 }
 
+/// E108-M4: the size of the page `root` lays out, at least the window `min`.
+/// `overflow: hidden` on the root, or on the body when the root has none, is
+/// the window's: what is outside the root box is not scrolled to.
+fn page_extent(root: &LayoutBox, styled: &StyledTree, doc: &Document, min: (f32, f32)) -> (f32, f32) {
+    let html = root.style.node();
+    let body = doc.children(html).into_iter().find(|&n| doc.tag_name(n) == Some("body"));
+    let overflow = [Some(html), body].into_iter().flatten().filter_map(|n| styled.get(n));
+    let overflow = overflow.map(|s| s.overflow).find(|o| *o != starfish_style::Overflow::Visible);
+    if matches!(overflow, Some(starfish_style::Overflow::Hidden | starfish_style::Overflow::Clip)) {
+        return (min.0, min.1.max(root.dimensions().margin_box().height));
+    }
+    root.page_extent(styled, min)
+}
+
 /// Walk the DOM in document order, building the author `Vec<Stylesheet>`: for
 /// each `<style>` parse its text, for each `<link rel="stylesheet" href>`
 /// resolve `href` against `base`, fetch via `loader`, and parse the bytes as
@@ -2351,29 +2365,21 @@ impl<'a> Page<'a> {
         let (cmds, width, height) = list.as_ref()?;
         let (base, loader) = (&self.base, &*self.loader);
         let images = ImageStore::with_cache(base.clone(), loader, self.images.take());
-        let canvas = self.last_canvas();
+        let canvas = self.canvas();
         self.kept.borrow_mut().band = rows.clone(); // E103-M5: the caller's pixmap now
         let pixmap = rasterize_rows_on(canvas, cmds, *width, *height, rows, &self.fonts, &images);
         self.images.replace(images.into_cache());
         Some(pixmap)
     }
 
-    /// E99-M2: what is under the document: white for a page; for a child
-    /// frame its canvas colour (`frames::canvas`), transparent — the
-    /// embedding page shows through — unless its root or body sets one.
-    fn canvas(&self, doc: &Document, styled: &StyledTree) -> tiny_skia::Color {
-        if self.chain.len() > 1 {
-            frames::canvas(doc, styled)
-        } else {
-            tiny_skia::Color::WHITE
+    /// E99-M2: what is under the document: white for a page, transparent for a
+    /// child frame — the embedding page shows through — unless its canvas has
+    /// a background (E108-M4: in the display list).
+    fn canvas(&self) -> tiny_skia::Color {
+        match self.chain.len() > 1 {
+            true => tiny_skia::Color::TRANSPARENT,
+            false => tiny_skia::Color::WHITE,
         }
-    }
-
-    /// E99-M2: `canvas` of the last render.
-    fn last_canvas(&self) -> tiny_skia::Color {
-        let frame = self.frame.borrow();
-        let styled = frame.as_ref().map(|f| &f.styled);
-        styled.map_or(tiny_skia::Color::WHITE, |s| self.canvas(&self.doc, s))
     }
 
     /// E92-M4: like `render`, but `None` when the last frame `render` /
@@ -2799,7 +2805,10 @@ impl<'a> Page<'a> {
             framed && frames::render_children(self, doc, &boxes, at_seconds, &mut images);
 
         let width = clamp_dimension(viewport_width);
-        let height = clamp_dimension(root.dimensions().margin_box().height);
+        // E108-M4: the canvas covers the page and the window (`prefs.height`).
+        let window = self.prefs.height.unwrap_or(0.0);
+        let extent = page_extent(&root, &styled, doc, (viewport_width, window));
+        let height = clamp_dimension(extent.1);
 
         let mut info = PageInfo {
             title: document_title(doc),
@@ -2866,13 +2875,14 @@ impl<'a> Page<'a> {
 
         lap(&mut clock, "frames + hit lists");
         // E101-M2: the selection's caret and highlight (nothing without one).
+        let canvas_size = (width as f32, height as f32);
         let mut selected = selection::Painted::of(doc, &root, &styled, author, fonts);
         info.caret = info.caret.or(selected.caret);
-        let cmds = selected.paint(|| build_display_list(&root, &styled, fonts, &images, doc));
+        let cmds = selected.paint(|| build_display_list(&root, &styled, fonts, &images, doc, canvas_size));
         self.geometry.replace(Some(selected.keep(root)));
         lap(&mut clock, "display list");
         let rows = rows.unwrap_or(0..height);
-        let canvas = self.canvas(doc, &styled); // E99-M2
+        let canvas = self.canvas(); // E99-M2
         // E103-M5: dirty rows — when the caller holds the pixels of the
         // frame before, with the same rows right, over the same canvas, only
         // the rows where the display lists differ are rastered again. A
@@ -3118,7 +3128,7 @@ pub fn paint(
     width: u32,
     height: u32,
 ) -> Pixmap {
-    let cmds = build_display_list(layout_root, styled, fonts, images, doc);
+    let cmds = build_display_list(layout_root, styled, fonts, images, doc, (width as f32, height as f32));
     rasterize(&cmds, width, height, fonts, images)
 }
 
@@ -3320,6 +3330,31 @@ mod tests {
         img.put_pixel(0, 1, image::Rgba([0, 0, 255, 255]));
         img.put_pixel(1, 1, image::Rgba([255, 255, 255, 255]));
         img.save(path).unwrap();
+    }
+
+    /// E108-M4: the body's background is the canvas's, and the page reaches to
+    /// what is positioned or overflows below the body — in a window, at least
+    /// to its end — unless the window hides its overflow.
+    #[test]
+    fn the_canvas_covers_the_page() {
+        let page = |style: &str, height: Option<f32>| {
+            let html = format!(
+                "<body style='margin:10px;height:20px;background:#00f;{style}'>\
+                 <div style='position:absolute;top:60px;width:10px;height:40px;background:#f00'>"
+            );
+            let prefs = MediaPrefs { height, ..Default::default() };
+            let base = Url::parse("about:blank").unwrap();
+            Page::load(&html, &base, 100.0, LocalLoader, prefs).render(100.0, 0.0).0
+        };
+        let shown = page("", None);
+        assert_eq!(shown.height(), 100);
+        assert_eq!(px(&shown, 0, 0), (0, 0, 255, 255));
+        assert_eq!(px(&shown, 15, 99), (255, 0, 0, 255));
+        assert_eq!(px(&shown, 99, 99), (0, 0, 255, 255));
+        let window = page("background:rgba(0,0,255,0.5)", Some(150.0));
+        assert_eq!(window.height(), 150);
+        assert_eq!(px(&window, 15, 15), px(&window, 99, 149), "painted once");
+        assert_eq!(page("overflow:hidden", None).height(), 40);
     }
 
     #[test]

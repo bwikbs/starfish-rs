@@ -702,8 +702,14 @@ pub(crate) fn layout_block_children(
         let prev = reuse.zip(prevs.as_mut().and_then(Iterator::next)); // E103-M4
         let holds_damage = reuse.is_some_and(|r| r.dirty.contains(&child.style.node()));
 
-        // position:absolute / fixed — skip entirely in normal flow (phase 1).
+        // position:absolute / fixed — skip entirely in normal flow (phase 1);
+        // E108-M4: only leave it at its static position.
+        // shortcut: the left edge, also in `direction: rtl`; upgrade with rtl blocks.
         if matches!(cstyle.position, Position::Absolute | Position::Fixed) {
+            child.oof_on_line = true;
+            child.dimensions = Dimensions::default();
+            child.dimensions.content.x = d.content.x;
+            child.dimensions.content.y = d.content.y + d.content.height;
             continue;
         }
 
@@ -1067,7 +1073,7 @@ fn layout_abs_box(
 ) {
     let cbw = cb.width;
     let cbh = cb.height;
-    // E91-M3: a box the inline pass carried on a line sits at its static
+    // E91-M3: a box on a line or among blocks (E108-M4) sits at its static
     // position (its margin-box origin there) when an axis has no inset.
     let static_pos = b.oof_on_line.then(|| {
         let mb = b.dimensions.margin_box();
@@ -1109,9 +1115,9 @@ fn layout_abs_box(
                 Some((cbw - l - r - bpm).max(0.0))
             }
             // E89-M2: shrink-to-fit (§10.3.7), less the inset that is set.
-            // shortcut: with neither inset set, a box in block flow takes the
-            // containing block's left edge as its static position (E91-M3: one
-            // carried on a line has its real one); upgrade for block flow too.
+            // shortcut: with neither inset set, a child of a flex / grid
+            // container or a table takes the containing block's left edge as
+            // its static position; upgrade by leaving it where they would.
             (l, r) => shrink_to_fit(
                 b,
                 s,
@@ -1724,11 +1730,23 @@ mod e92_tests {
         assert_eq!(dims(&doc, &root, "c").content.height, vh / 2.0);
         assert_eq!(root.dimensions.content.height, vh);
         // Content taller than the definite root still extends the page.
-        let (_, root) = run(
-            "<body><div style='height:2000px'></div></body>",
-            "html,body{height:100%;margin:0}",
+        let css = "html,body{height:100%;margin:0}";
+        let (doc, root) = run("<body><div style='height:2000px'></div></body>", css);
+        let styled = style_tree(&doc, &[parse_stylesheet(css)]);
+        assert_eq!(root.page_extent(&styled, (0.0, 0.0)).1, 2000.0);
+    }
+
+    /// E108-M4: an abs box among blocks, in or out of its containing block.
+    #[test]
+    fn abs_box_among_blocks_keeps_its_static_position() {
+        let (doc, root) = run(
+            "<body><div style='height:30px'></div><div id=a></div><div id=b></div>\
+             <div style='position:relative;padding:5px'><p></p><div id=c></div></div></body>",
+            "body{margin:10px} p{margin:0;height:7px} \
+             div[id]{position:absolute;width:4px;height:4px} #b{top:3px}",
         );
-        assert_eq!(root.dimensions.margin_box().height, 2000.0);
+        let at = |id| (dims(&doc, &root, id).content.x, dims(&doc, &root, id).content.y);
+        assert_eq!([at("a"), at("b"), at("c")], [(10.0, 40.0), (10.0, 3.0), (15.0, 52.0)]);
     }
 
     #[test]

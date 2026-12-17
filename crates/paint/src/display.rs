@@ -609,10 +609,71 @@ pub fn build_display_list(
     fonts: &FontDb,
     images: &ImageStore,
     doc: &Document,
+    canvas: (f32, f32),
 ) -> Vec<PaintCmd> {
     let mut out = Vec::new();
+    emit_canvas_background(root, styled, fonts, images, doc, canvas, &mut out);
     paint_subtree(root, styled, fonts, images, doc, &mut out);
     out
+}
+
+/// The element whose background is the canvas's (CSS Backgrounds 3 §2.11.2):
+/// the root, or the `<body>` of an HTML root that has none.
+fn canvas_source(doc: &Document, styled: &StyledTree, root: NodeId) -> Option<NodeId> {
+    let paints = |n: &NodeId| {
+        styled.get(*n).is_some_and(|s| {
+            s.display != starfish_style::Display::None
+                && (s.background_color.a != 0 || !s.background_layers.is_empty())
+        })
+    };
+    let mut body = std::iter::successors(doc.first_child(root), |&c| doc.next_sibling(c));
+    let body = || {
+        let found = body.find(|&n| doc.tag_name(n) == Some("body"));
+        found.filter(|_| doc.tag_name(root) == Some("html"))
+    };
+    styled.get(root).filter(|s| s.display != starfish_style::Display::None)?;
+    Some(root).filter(paints).or_else(body).filter(paints)
+}
+
+/// `b` is the box of `canvas_source`, whose background is painted already.
+fn gives_canvas(b: &LayoutBox, styled: &StyledTree, doc: &Document) -> bool {
+    let BoxStyleRef::Node(n) = b.style else { return false };
+    let root = match doc.tag_name(n) {
+        Some("body") => doc.parent(n),
+        _ => Some(n).filter(|&n| doc.parent(n) == Some(doc.root())),
+    };
+    root.is_some_and(|r| {
+        doc.parent(r) == Some(doc.root()) && canvas_source(doc, styled, r) == Some(n)
+    })
+}
+
+/// E108-M4: the background of the canvas, positioned as the root box's own.
+// shortcut: a gradient is stretched over the canvas instead of repeating in
+// tiles of the root box's size (gradient layers have no tiles yet).
+fn emit_canvas_background(
+    root: &LayoutBox,
+    styled: &StyledTree,
+    fonts: &FontDb,
+    images: &ImageStore,
+    doc: &Document,
+    (width, height): (f32, f32),
+    out: &mut Vec<PaintCmd>,
+) {
+    let source = canvas_source(doc, styled, root.style.node());
+    let Some(style) = source.and_then(|n| styled.get(n)) else { return };
+    let canvas = Rect { x: 0.0, y: 0.0, width, height };
+    let d = root.dimensions();
+    let (pad, content) = (d.padding_box(), d.content_box());
+    let mut style = style.clone();
+    style.background_color_clip = BgGeometryBox::BorderBox;
+    for layer in &mut style.background_layers {
+        layer.clip = BgGeometryBox::BorderBox;
+        if layer.origin == BgGeometryBox::BorderBox {
+            // `emit_background_at` takes its first box for the border box.
+            layer.origin = BgGeometryBox::PaddingBox;
+        }
+    }
+    emit_background_at(canvas, [0.0; 4].into(), pad, content, &style, styled, fonts, images, out);
 }
 
 /// Paint one subtree rooted at `b` (whose own role is fixed by its caller): emit
@@ -1254,7 +1315,7 @@ fn backdrop_of(b: &LayoutBox, styled: &StyledTree) -> Option<(Rect, Vec<FilterFn
 /// `overflow: hidden|clip`, else `None` for `visible` (the fast path, E13-M4).
 pub(crate) fn clip_of(b: &LayoutBox, styled: &StyledTree) -> Option<(Rect, Radii)> {
     let s = b.style(styled)?;
-    if s.overflow == Overflow::Visible {
+    if b.overflow(styled) == Overflow::Visible {
         return None;
     }
     let d = b.dimensions();
@@ -1289,8 +1350,7 @@ const SCROLLBAR_THUMB_RADIUS: f32 = 6.0;
 /// box's children border boxes (relative to the padding box), never less than the
 /// padding-box extent (= `clientWidth`/`clientHeight`).
 pub(crate) fn scroll_geometry(b: &LayoutBox, styled: &StyledTree) -> Option<(Rect, f32, f32)> {
-    let s = b.style(styled)?;
-    let always = match s.overflow {
+    let always = match b.overflow(styled) {
         Overflow::Scroll => true,
         Overflow::Auto => false,
         _ => return None,
@@ -1299,7 +1359,7 @@ pub(crate) fn scroll_geometry(b: &LayoutBox, styled: &StyledTree) -> Option<(Rec
     if pad.height <= 0.0 {
         return None;
     }
-    let (scroll_width, scroll_height) = b.scroll_extent();
+    let (scroll_width, scroll_height) = b.scroll_extent(styled);
     // overflow: auto only shows when content overflows (epsilon for float noise).
     if !always && scroll_height <= pad.height + 0.5 {
         return None;
@@ -1314,10 +1374,10 @@ pub(crate) fn scroll_geometry(b: &LayoutBox, styled: &StyledTree) -> Option<(Rec
 /// emitted, keeping the no-scroll path byte-identical to M1).
 pub(crate) fn scroll_offset_of(b: &LayoutBox, styled: &StyledTree, doc: &Document) -> Option<(f32, f32)> {
     let (sx, sy) = doc.scroll_offset(b.style.node());
-    let (pad, scroll_width, scroll_height) = match b.style(styled)?.overflow {
+    let (pad, scroll_width, scroll_height) = match b.overflow(styled) {
         // E105-M3b: no scrollbar, but scripts scroll it.
         Overflow::Hidden if (sx, sy) != (0.0, 0.0) => {
-            let (w, h) = b.scroll_extent();
+            let (w, h) = b.scroll_extent(styled);
             (b.dimensions().padding_box(), w, h)
         }
         _ => scroll_geometry(b, styled)?,
@@ -1955,7 +2015,7 @@ fn emit_self(
         .style(styled)
         .filter(|s| replaced && own_replaced_box(b, s))
     {
-        emit_box(b, styled, fonts, images, out);
+        emit_box(b, styled, fonts, images, true, out);
         let d = b.dimensions();
         let radius = used_radius(s, d.border_box());
         if !radius_is_zero(radius) {
@@ -1987,10 +2047,11 @@ fn emit_self(
         _ if bg_clip_is_text(b.style(styled).unwrap_or(&ComputedStyle::initial())) => {
             let glyphs = collect_text_clip_glyphs(b, styled, fonts);
             out.push(PaintCmd::PushTextClip { glyphs });
-            emit_box(b, styled, fonts, images, out);
+            emit_box(b, styled, fonts, images, true, out);
             out.push(PaintCmd::PopTextClip);
         }
-        _ => emit_box(b, styled, fonts, images, out),
+        _ if gives_canvas(b, styled, doc) => emit_box(b, styled, fonts, images, false, out),
+        _ => emit_box(b, styled, fonts, images, true, out),
     }
     if clipped {
         out.push(PaintCmd::PopClip);
@@ -2139,7 +2200,7 @@ fn emit_form_control(
 ) {
     let id = b.style.node();
     let Some(kind) = form_control_kind(doc, id) else {
-        emit_box(b, styled, fonts, images, out);
+        emit_box(b, styled, fonts, images, true, out);
         return;
     };
     // E51-M2: `appearance: none` strips the UA control chrome (tick/dot/dropdown
@@ -2163,7 +2224,7 @@ fn emit_form_control(
                 | FormControl::File
         )
     {
-        emit_box(b, styled, fonts, images, out);
+        emit_box(b, styled, fonts, images, true, out);
         return;
     }
     // E51-M1: `accent-color` (inherited). `None` = `auto` → keep the UA colors.
@@ -2430,7 +2491,7 @@ fn emit_select(
     doc: &Document,
     out: &mut Vec<PaintCmd>,
 ) {
-    emit_box(b, styled, fonts, images, out);
+    emit_box(b, styled, fonts, images, true, out);
 
     let initial = ComputedStyle::initial();
     let style = b.style(styled).unwrap_or(&initial);
@@ -2657,7 +2718,7 @@ fn emit_text_control(
     out: &mut Vec<PaintCmd>,
 ) {
     // Background + border come for free from the box's ComputedStyle.
-    emit_box(b, styled, fonts, images, out);
+    emit_box(b, styled, fonts, images, true, out);
 
     let initial = ComputedStyle::initial();
     let style = b.style(styled).unwrap_or(&initial);
@@ -2989,12 +3050,14 @@ fn emit_input_chrome(b: &LayoutBox, font_size: f32, flavor: TextFlavor, out: &mu
 
 /// Emit shadow + background + border for an element box. Routes between the
 /// sharp fast path (no rounding → existing 4-edge borders) and the rounded
-/// uniform-border approximation (E2-M5 §5.2).
+/// uniform-border approximation (E2-M5 §5.2). E108-M4: `background`: not the
+/// canvas's (`gives_canvas`).
 fn emit_box(
     b: &LayoutBox,
     styled: &StyledTree,
     fonts: &FontDb,
     images: &ImageStore,
+    background: bool,
     out: &mut Vec<PaintCmd>,
 ) {
     // E93-M7: line boxes and anonymous boxes borrow the element's style ref;
@@ -3057,19 +3120,25 @@ fn emit_box(
                 inner_radius: irad,
                 color: ring_color,
             });
-            emit_background_at(
-                pb, irad, pad_box, cont_box, style, styled, fonts, images, out,
-            );
+            if background {
+                emit_background_at(
+                    pb, irad, pad_box, cont_box, style, styled, fonts, images, out,
+                );
+            }
         } else {
+            if background {
+                emit_background_at(
+                    bb, radius, pad_box, cont_box, style, styled, fonts, images, out,
+                );
+            }
+        }
+        emit_insets(out); // E95-M3: clipped to the padding box, inside the ring
+    } else {
+        if background {
             emit_background_at(
                 bb, radius, pad_box, cont_box, style, styled, fonts, images, out,
             );
         }
-        emit_insets(out); // E95-M3: clipped to the padding box, inside the ring
-    } else {
-        emit_background_at(
-            bb, radius, pad_box, cont_box, style, styled, fonts, images, out,
-        );
         emit_insets(out); // E95-M3: above the background, below the border
         emit_borders(b, styled, out);
     }
@@ -7292,7 +7361,7 @@ mod tests {
         let fonts = FontDb::load().unwrap();
         let images = ImageStore::new(Url::parse("file:///").unwrap(), &LocalLoader);
         let root = layout(&doc, &styled, 800.0, &FontMeasurer(&fonts), &images);
-        build_display_list(&root, &styled, &fonts, &images, &doc)
+        build_display_list(&root, &styled, &fonts, &images, &doc, root.page_extent(&styled, (0.0, 0.0)))
     }
 
     #[test]
@@ -8047,7 +8116,7 @@ mod tests {
         // Pre-pass decode (mirror render_html).
         images.get("px.png");
         let root = layout(&doc, &styled, 800.0, &FontMeasurer(&fonts), &images);
-        build_display_list(&root, &styled, &fonts, &images, &doc)
+        build_display_list(&root, &styled, &fonts, &images, &doc, root.page_extent(&styled, (0.0, 0.0)))
     }
 
     #[test]
@@ -8340,7 +8409,7 @@ mod tests {
         // Pre-pass decode the chosen (1x) candidate, mirroring render_document.
         images.get("a.png");
         let root = layout(&doc, &styled, 800.0, &FontMeasurer(&fonts), &images);
-        let cmds = build_display_list(&root, &styled, &fonts, &images, &doc);
+        let cmds = build_display_list(&root, &styled, &fonts, &images, &doc, root.page_extent(&styled, (0.0, 0.0)));
 
         let src = cmds.iter().find_map(|c| match c {
             PaintCmd::ImageBlit { src, .. } => Some(src.clone()),
@@ -8445,7 +8514,7 @@ mod tests {
             images.get(src);
         }
         let root = layout(&doc, &styled, 800.0, &FontMeasurer(&fonts), &images);
-        build_display_list(&root, &styled, &fonts, &images, &doc)
+        build_display_list(&root, &styled, &fonts, &images, &doc, root.page_extent(&styled, (0.0, 0.0)))
     }
 
     #[test]
@@ -8494,7 +8563,7 @@ mod tests {
         );
         images.get("px.png"); // mirror the <video poster> pre-pass decode.
         let root = layout(&doc, &styled, 800.0, &FontMeasurer(&fonts), &images);
-        let cmds = build_display_list(&root, &styled, &fonts, &images, &doc);
+        let cmds = build_display_list(&root, &styled, &fonts, &images, &doc, root.page_extent(&styled, (0.0, 0.0)));
 
         let blit = cmds.iter().find_map(|c| match c {
             PaintCmd::ImageBlit { dest, src, .. } => Some((*dest, src.clone())),
@@ -8673,7 +8742,7 @@ mod tests {
         );
         images.get("wide.png");
         let root = layout(&doc, &styled, 800.0, &FontMeasurer(&fonts), &images);
-        let cmds = build_display_list(&root, &styled, &fonts, &images, &doc);
+        let cmds = build_display_list(&root, &styled, &fonts, &images, &doc, root.page_extent(&styled, (0.0, 0.0)));
 
         let dest = cmds
             .iter()
@@ -8755,7 +8824,7 @@ mod tests {
         );
         images.get("obj.png");
         let root = layout(&doc, &styled, 800.0, &FontMeasurer(&fonts), &images);
-        build_display_list(&root, &styled, &fonts, &images, &doc)
+        build_display_list(&root, &styled, &fonts, &images, &doc, root.page_extent(&styled, (0.0, 0.0)))
     }
 
     /// Pull the (dest, src_crop, smooth) of the single `ImageBlit` in `cmds`.
@@ -12440,7 +12509,7 @@ mod tests {
             }
         }
         let root = layout(&doc, &styled, 800.0, &FontMeasurer(&fonts), &images);
-        build_display_list(&root, &styled, &fonts, &images, &doc)
+        build_display_list(&root, &styled, &fonts, &images, &doc, root.page_extent(&styled, (0.0, 0.0)))
     }
 
     fn blits(cmds: &[PaintCmd]) -> Vec<Rect> {
@@ -13281,7 +13350,7 @@ mod tests {
         let fonts = FontDb::load().unwrap();
         let images = ImageStore::new(Url::parse("file:///").unwrap(), &LocalLoader);
         let root = layout(&doc, &styled, 800.0, &FontMeasurer(&fonts), &images);
-        build_display_list(&root, &styled, &fonts, &images, &doc)
+        build_display_list(&root, &styled, &fonts, &images, &doc, root.page_extent(&styled, (0.0, 0.0)))
     }
 
     #[test]
@@ -14066,7 +14135,7 @@ mod tests {
         );
         images.get("frame.png");
         let root = layout(&doc, &styled, 800.0, &FontMeasurer(&fonts), &images);
-        build_display_list(&root, &styled, &fonts, &images, &doc)
+        build_display_list(&root, &styled, &fonts, &images, &doc, root.page_extent(&styled, (0.0, 0.0)))
     }
 
     #[test]
@@ -14529,7 +14598,7 @@ mod e91_tests {
             images.get(name);
         }
         let root = layout(&doc, &styled, 800.0, &FontMeasurer(&fonts), &images);
-        build_display_list(&root, &styled, &fonts, &images, &doc)
+        build_display_list(&root, &styled, &fonts, &images, &doc, root.page_extent(&styled, (0.0, 0.0)))
     }
 
     fn pos(cmds: &[PaintCmd], f: impl Fn(&PaintCmd) -> bool) -> usize {
@@ -14654,7 +14723,7 @@ mod e92_tests {
         images.get("px.png");
         images.get("c.svg");
         let root = layout(&doc, &styled, 800.0, &FontMeasurer(&fonts), &images);
-        build_display_list(&root, &styled, &fonts, &images, &doc)
+        build_display_list(&root, &styled, &fonts, &images, &doc, root.page_extent(&styled, (0.0, 0.0)))
     }
 
     fn pos(cmds: &[PaintCmd], f: impl Fn(&PaintCmd) -> bool) -> usize {
@@ -14794,7 +14863,7 @@ mod e93_tests {
         let mut images = ImageStore::new(base, &LocalLoader);
         images.get("t.png");
         let root = layout(&doc, &styled, 800.0, &FontMeasurer(&fonts), &images);
-        build_display_list(&root, &styled, &fonts, &images, &doc)
+        build_display_list(&root, &styled, &fonts, &images, &doc, root.page_extent(&styled, (0.0, 0.0)))
     }
 
     fn blits(cmds: &[PaintCmd]) -> Vec<Rect> {
@@ -14923,7 +14992,7 @@ mod e94_tests {
         let fonts = FontDb::load().unwrap();
         let images = ImageStore::new(Url::parse("file:///").unwrap(), &LocalLoader);
         let root = layout(&doc, &styled, width, &FontMeasurer(&fonts), &images);
-        build_display_list(&root, &styled, &fonts, &images, &doc)
+        build_display_list(&root, &styled, &fonts, &images, &doc, root.page_extent(&styled, (0.0, 0.0)))
     }
 
     /// (x, right edge, color) of each decoration rect, grouped by y.
@@ -15072,7 +15141,7 @@ mod e95_tests {
         let fonts = FontDb::load().unwrap();
         let images = ImageStore::new(Url::parse("file:///").unwrap(), &LocalLoader);
         let root = layout(&doc, &styled, 800.0, &FontMeasurer(&fonts), &images);
-        build_display_list(&root, &styled, &fonts, &images, &doc)
+        build_display_list(&root, &styled, &fonts, &images, &doc, root.page_extent(&styled, (0.0, 0.0)))
     }
 
     /// The wave's polyline: its `StrokeLine` pieces in x order, collinear
@@ -15274,7 +15343,7 @@ mod e96_tests {
         let fonts = FontDb::load().unwrap();
         let images = ImageStore::new(Url::parse("file:///").unwrap(), &LocalLoader);
         let root = layout(&doc, &styled, 800.0, &FontMeasurer(&fonts), &images);
-        build_display_list(&root, &styled, &fonts, &images, &doc)
+        build_display_list(&root, &styled, &fonts, &images, &doc, root.page_extent(&styled, (0.0, 0.0)))
     }
 
     fn fill_radius(html: &str) -> Radii {
@@ -15479,7 +15548,7 @@ mod e107_tests {
         let fonts = FontDb::load().unwrap();
         let images = ImageStore::new(Url::parse("file:///").unwrap(), &LocalLoader);
         let root = layout(&doc, &styled, 800.0, &FontMeasurer(&fonts), &images);
-        build_display_list(&root, &styled, &fonts, &images, &doc)
+        build_display_list(&root, &styled, &fonts, &images, &doc, root.page_extent(&styled, (0.0, 0.0)))
             .iter()
             .find_map(|c| match c {
                 PaintCmd::FillRect { rect, color, .. } if *color == SCROLLBAR_THUMB_COLOR => {

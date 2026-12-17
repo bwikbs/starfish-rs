@@ -150,7 +150,8 @@ pub struct LayoutBox {
     pub split_edges: (bool, bool),
     /// E91-M3: an out-of-flow box carried on a line by the inline pass (it was
     /// a child of an inline box): a float it placed, or an abs / fixed box whose
-    /// margin-box origin is its static position.
+    /// margin-box origin is its static position (E108-M4: that one also among
+    /// the children of a block).
     pub oof_on_line: bool,
     /// E108-M4: the inline-level children its `LineBox`es were made from, for
     /// laying the box out again; only while a layout runs.
@@ -168,6 +169,9 @@ pub struct LayoutBox {
     pub deco_trail_boxes: u8,
     /// E108-M4: on a `LineBox`, the width of the preserved spaces it starts with.
     pub(crate) lead: f32,
+    /// E108-M4: on the root box and the `<body>`'s: the root element (see
+    /// [`LayoutBox::overflow`]).
+    pub(crate) window: Option<NodeId>,
     /// E103-M3: on the root [`crate::relayout`] returns, the box tree as it
     /// was before layout, for the next `relayout` to patch.
     pub(crate) unlaid: Option<Box<crate::cache::Unlaid>>,
@@ -178,9 +182,6 @@ pub struct LayoutBox {
     /// anything outside it (set by `layout_absolutes`, which then has
     /// nothing to do in it the next time).
     pub(crate) settled: bool,
-    /// E103-M4: what `overflow_bottom` found below this box's children,
-    /// before the abs / fixed boxes were placed.
-    pub(crate) below: f32,
 }
 
 impl LayoutBox {
@@ -202,9 +203,9 @@ impl LayoutBox {
             lead: 0.0,          // E108-M4
             deco_trail_boxes: 0, // E95-M5
             unlaid: None,        // E103-M3
+            window: None,        // E108-M4
             flow: None,          // E103-M4
             settled: false,      // E103-M4
-            below: 0.0,          // E103-M4
         }
     }
 
