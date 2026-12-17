@@ -228,23 +228,36 @@ impl HttpLoader {
         let (mut method, mut body) = (req.method.clone(), req.body.as_deref());
         let mut headers = req.headers.clone();
         for hop in 0..=MAX_REDIRECTS {
-            let mut b = ureq::http::Request::builder()
-                .method(method.as_str())
-                .uri(target.as_str());
-            for (n, v) in &headers {
-                // Header values are byte strings (one char per byte).
-                b = b.header(n.as_str(), v.chars().map(|c| c as u8).collect::<Vec<u8>>());
-            }
-            if req.credentials {
-                b = self.with_cookies(b, &target, req.site.as_ref());
-            }
-            let bad = |e: ureq::http::Error| LoadError::Network(format!("bad request: {e}"));
-            // A POST / PUT / PATCH without a body still sends `Content-Length: 0`.
-            let empty = matches!(method.as_str(), "POST" | "PUT" | "PATCH").then_some(&[][..]);
-            let resp = match body.or(empty) {
-                Some(bytes) => self.agent.run(b.body(bytes).map_err(bad)?),
-                None => self.agent.run(b.body(ureq::SendBody::none()).map_err(bad)?),
+            let run = || {
+                let mut b = ureq::http::Request::builder()
+                    .method(method.as_str())
+                    .uri(target.as_str());
+                for (n, v) in &headers {
+                    // Header values are byte strings (one char per byte).
+                    b = b.header(n.as_str(), v.chars().map(|c| c as u8).collect::<Vec<u8>>());
+                }
+                if req.credentials {
+                    b = self.with_cookies(b, &target, req.site.as_ref());
+                }
+                let bad = |e: ureq::http::Error| LoadError::Network(format!("bad request: {e}"));
+                // A POST / PUT / PATCH without a body still sends `Content-Length: 0`.
+                let empty = matches!(method.as_str(), "POST" | "PUT" | "PATCH").then_some(&[][..]);
+                Ok(match body.or(empty) {
+                    Some(bytes) => self.agent.run(b.body(bytes).map_err(bad)?),
+                    None => self.agent.run(b.body(ureq::SendBody::none()).map_err(bad)?),
+                })
             };
+            let mut resp = run()?;
+            // E108-M4: a kept-alive connection may be closed by the server just
+            // as it is used again. Such a request, if it is safe to repeat
+            // (RFC 9112 §9.3.1), is sent again: once for each connection the
+            // agent may have kept, and on a new one.
+            let repeat = matches!(method.as_str(), "GET" | "HEAD" | "OPTIONS" | "PUT" | "DELETE");
+            let mut kept = self.agent.config().max_idle_connections_per_host();
+            while repeat && kept > 0 && resp.as_ref().is_err_and(connection_lost) {
+                kept -= 1;
+                resp = run()?;
+            }
             if let (Ok(r), true) = (&resp, req.credentials) {
                 let set = r.headers().get_all("set-cookie").iter();
                 let set = set.filter_map(|v| RawCookie::parse(v.to_str().ok()?.to_owned()).ok());
@@ -380,6 +393,13 @@ fn same_site(a: &Url, b: &Url) -> bool {
     secure(a) == secure(b) && reg(a) == reg(b)
 }
 
+/// E108-M4: whether the server hung up instead of answering.
+fn connection_lost(e: &ureq::Error) -> bool {
+    use std::io::ErrorKind::{BrokenPipe, ConnectionAborted, ConnectionReset, UnexpectedEof};
+    let ureq::Error::Io(e) = e else { return false };
+    matches!(e.kind(), BrokenPipe | ConnectionAborted | ConnectionReset | UnexpectedEof)
+}
+
 /// Map a ureq transport error to a `LoadError`. Timeouts → `Timeout`;
 /// everything else (DNS, connect refused, TLS, I/O) →
 /// `Network` with the cause.
@@ -422,6 +442,36 @@ mod tests {
         Redirect(&'static str),
         /// Sleep this long before replying 200 (timeout testing).
         Slow(Duration),
+    }
+
+    /// E108-M4: a server that hangs up when a kept-alive connection is used
+    /// again: a GET is sent on a new connection, a POST is an error.
+    #[test]
+    fn a_lost_kept_alive_connection_is_replaced() {
+        use std::io::{BufRead, BufReader, Write};
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = Url::parse(&format!("http://{}/", server.local_addr().unwrap())).unwrap();
+        thread::spawn(move || {
+            for (n, stream) in server.incoming().enumerate() {
+                let mut stream = BufReader::new(stream.unwrap());
+                let mut request = |answer: bool| {
+                    let mut line = String::new();
+                    while stream.read_line(&mut line).unwrap() > 2 {
+                        line.clear();
+                    }
+                    if answer {
+                        write!(stream.get_mut(), "HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\n{n}").unwrap();
+                    }
+                };
+                request(true);
+                request(false);
+            }
+        });
+        let loader = HttpLoader::new();
+        let body = |r: Result<Resource, LoadError>| r.map(|r| r.bytes);
+        assert_eq!(body(loader.fetch(&url)).unwrap(), b"0");
+        assert_eq!(body(loader.fetch(&url)).unwrap(), b"1");
+        assert!(matches!(loader.post(&url, "text/plain", b""), Err(LoadError::Network(_))));
     }
 
     /// Guard that unblocks the fixture server's `recv` loop and joins its thread
