@@ -85,6 +85,12 @@ impl LayoutBox {
         }
     }
 
+    /// E108-M7: [`style`](Self::style) for what is not inherited (a transform, an
+    /// opacity, …), which an anonymous box does not have.
+    pub fn own_style<'a>(&self, styled: &'a StyledTree) -> Option<&'a ComputedStyle> {
+        self.style(styled).filter(|_| !matches!(self.style, BoxStyleRef::Anonymous(_)))
+    }
+
     /// The `overflow` in effect on the box: the root's, or the `<body>`'s when
     /// the root has none, is the window's instead.
     pub fn overflow(&self, styled: &StyledTree) -> Overflow {
@@ -92,7 +98,7 @@ impl LayoutBox {
         match self.window {
             Some(root) if root == self.style.node() => Overflow::Visible,
             Some(root) if of(styled.get(root)) == Overflow::Visible => Overflow::Visible,
-            _ => of(self.style(styled)),
+            _ => of(self.own_style(styled)),
         }
     }
 

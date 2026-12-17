@@ -559,7 +559,7 @@ pub(crate) fn role(b: &LayoutBox, styled: &StyledTree) -> Role {
     {
         return Role::InFlow;
     }
-    let Some(s) = b.style(styled) else {
+    let Some(s) = b.own_style(styled) else {
         return Role::InFlow;
     };
     // E91-M6: a replaced box has its own role only when it is its element's box
@@ -868,7 +868,7 @@ fn paint_entry(
 // positioned sorting too. A positioned box with `z-index: auto` and no compositing
 // trigger does NOT establish a context (its positioned descendants bubble up).
 fn establishes_stacking_context(b: &LayoutBox, styled: &StyledTree) -> bool {
-    let Some(s) = b.style(styled) else {
+    let Some(s) = b.own_style(styled) else {
         return false;
     };
     if s.position != Position::Static && s.z_index.is_some() {
@@ -1149,7 +1149,7 @@ fn layer_effect(
     b: &LayoutBox,
     styled: &StyledTree,
 ) -> Option<(f32, Vec<FilterFn>, BlendMode, Option<MaskBox>)> {
-    let s = b.style(styled)?;
+    let s = b.own_style(styled)?;
     if s.opacity < 1.0
         || !s.filter.is_empty()
         || s.mix_blend_mode != BlendMode::Normal
@@ -1320,7 +1320,7 @@ fn box_ink_bounds(b: &LayoutBox, styled: &StyledTree, m: Option<[f32; 6]>) -> Re
 /// The backdrop-filter region for a box (E21-M3): `Some((border_box, filter))`
 /// when `backdrop-filter` is non-empty, else `None` (no backdrop snapshot).
 fn backdrop_of(b: &LayoutBox, styled: &StyledTree) -> Option<(Rect, Vec<FilterFn>)> {
-    let s = b.style(styled)?;
+    let s = b.own_style(styled)?;
     if s.backdrop_filter.is_empty() || hidden(b, styled) {
         None
     } else {
@@ -1617,7 +1617,7 @@ fn scrollbar_of(b: &LayoutBox, styled: &StyledTree, doc: &Document) -> Option<Ve
 
 /// The box's `clip-path` shape + border box, if set (E32-M1).
 fn clip_path_of(b: &LayoutBox, styled: &StyledTree) -> Option<(ClipShape, Rect)> {
-    let s = b.style(styled)?;
+    let s = b.own_style(styled)?;
     if s.clip_path.is_none() && s.clip_geometry_box.is_none() {
         return None;
     }
@@ -1647,7 +1647,7 @@ fn clip_path_of(b: &LayoutBox, styled: &StyledTree) -> Option<(ClipShape, Rect)>
 /// The composed transform matrix for a box with a non-empty `transform`, else
 /// `None`. Computed against the box's border-box + origin (E5-M3 §2).
 pub(crate) fn layer_transform(b: &LayoutBox, styled: &StyledTree) -> Option<[f32; 6]> {
-    let s = b.style(styled)?;
+    let s = b.own_style(styled)?;
     // E45-M1: an individual translate/rotate/scale also triggers a layer.
     // E69-M1: a motion `offset` (offset-path) also triggers a layer.
     if s.transform.is_empty() && s.individual_transform.is_none() && s.offset.is_none() {
@@ -6787,7 +6787,7 @@ fn default_family(css: Option<&ComputedStyle>, inherit: Option<&SvgFont>) -> Vec
 /// line spanning the border-box (E13-M4); `None` nothing. Sides go top, bottom,
 /// left, right, so a uniform border paints exactly as before.
 fn emit_borders(b: &LayoutBox, styled: &StyledTree, out: &mut Vec<PaintCmd>) {
-    let Some(style) = b.style(styled) else { return };
+    let Some(style) = b.own_style(styled) else { return };
     if b.border_lines.is_some() {
         return; // E108-M7: `emit_border_lines` of the table
     }
@@ -6884,7 +6884,8 @@ fn push_legend_gap(b: &LayoutBox, out: &mut Vec<PaintCmd>) -> bool {
     true
 }
 
-/// E108-M7: the collapsed borders of a table, over the backgrounds of its cells.
+/// E108-M7: the collapsed borders of a table, over the backgrounds of its cells;
+/// of a positioned part of one, over its own.
 fn emit_border_lines(b: &LayoutBox, out: &mut Vec<PaintCmd>) {
     let at = b.painted_dimensions().content;
     for l in b.border_lines.iter().flatten().filter(|l| l.color.a != 0) {

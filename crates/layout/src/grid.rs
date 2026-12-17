@@ -617,6 +617,7 @@ pub(crate) fn layout_grid(
         item.dimensions.margin.right = rz(&s.margin_right);
         let (content_w, content_h) =
             (item.dimensions.content.width, height.unwrap_or(item.dimensions.content.height));
+        let content_h = crate::table::at_least_rows(item, s, content_h);
         item.dimensions.content.height = content_h;
 
         // E108-M7: `auto` margins take the space left in the area (Grid §10.2).

@@ -286,7 +286,10 @@ pub(crate) fn layout_block_sized(
         put_legend(b, at, legend);
     }
     let natural = b.dimensions.content.height;
-    calculate_block_height(b, &style, containing.content.width);
+    // (A table has seen to its height, which is at least what its rows need.)
+    if !matches!(style.display, Display::Table | Display::InlineTable) {
+        calculate_block_height(b, &style, containing.content.width);
+    }
     if b.dimensions.content.height != natural {
         // E108-M7: a height of its own keeps the children's margins inside.
         let own = Strut::of(b.dimensions.margin.bottom);

@@ -3306,10 +3306,9 @@ fn inline_ancestor_chain(
         if id == container_node {
             break;
         }
-        if styled
-            .get(id)
-            .is_none_or(|s| s.display != Display::Contents)
-        {
+        // E108-M7: the text of a `display: contents` element has its font.
+        let contents = |s: &ComputedStyle| s.display == Display::Contents;
+        if *r == BoxStyleRef::Node(id) || !styled.get(id).is_some_and(contents) {
             chain.push(BoxStyleRef::Node(id));
         }
         cur = doc.parent(id);

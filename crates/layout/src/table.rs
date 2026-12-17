@@ -15,8 +15,8 @@
 
 use starfish_dom::{Document, NodeId};
 use starfish_style::{
-    BorderCollapse, BorderStyle, BoxSizing, CaptionSide, ComputedStyle, Display, Length, Position,
-    Rgba, StyledTree, TableLayout, VerticalAlign,
+    BorderCollapse, BorderStyle, BoxSizing, CaptionSide, ComputedStyle, Display, Length, Overflow, Position,
+    Rgba, StyledTree, TableLayout, VerticalAlign, Visibility,
 };
 
 use crate::block::{
@@ -171,7 +171,7 @@ impl Cx<'_> {
         if auto_width {
             let least = resolve(&style.min_width, cbw)
                 .map_or(0.0, |w| content_from_specified(w, style.box_sizing, pb_h));
-            width = room.min(preferred(&columns) + spacing).max(least);
+            width = room.min(preferred(&columns, self.in_item(b.style.node())) + spacing).max(least);
         }
         let width = width.max(min).max(captions_min);
         let col_w = if fixed {
@@ -294,6 +294,7 @@ impl Cx<'_> {
         }
         if let Some(lines) = &mut b.border_lines {
             place_lines(lines, &x_off, &y_off, &col_w, &row_h);
+            give_lines(lines, (content.x, grid_y), &mut children, styled);
         }
         for c in &mut children {
             if is_caption(c) == Some(CaptionSide::Bottom) {
@@ -302,6 +303,16 @@ impl Cx<'_> {
         }
         b.children = children;
         caption_h.0 + used_h + caption_h.1
+    }
+
+    /// Whether the width of a flex or grid item or a cell follows from that of the
+    /// `table`: percentages of 100% in all do not make it endlessly wide then.
+    fn in_item(&self, table: NodeId) -> bool {
+        use Display::{Flex, Grid, InlineFlex, InlineGrid, TableCell};
+        let style = |n: NodeId| self.styled.get(n).filter(|s| is_normal_flow(s) && s.width == Length::Auto);
+        let ups = std::iter::successors(Some(table), |&n| style(n).and_then(|_| self.doc.parent(n)));
+        let display = |n: NodeId| self.styled.get(n).map(|s| s.display);
+        ups.skip(1).any(|n| matches!(display(n), Some(Flex | InlineFlex | Grid | InlineGrid | TableCell)))
     }
 
     /// Lay out `cell` at a content width `w` and a height `h` for what is in it.
@@ -440,7 +451,7 @@ impl Cx<'_> {
             let by_baseline =
                 !matches!(c.style.vertical_align, VerticalAlign::Top | VerticalAlign::Middle | VerticalAlign::Bottom);
             if by_baseline {
-                let above = self.cell_height(cell, w, true);
+                let above = self.cell_height(cell, w, true).min(h);
                 ascent[r] = ascent[r].max(above);
                 if c.row_end == r + 1 {
                     descent[r] = descent[r].max(h - above);
@@ -475,10 +486,24 @@ impl Cx<'_> {
                 let style = style_of(self.styled, cell);
                 first_baseline(&probe, &style, self.doc, self.styled, self.m)
             } else {
-                probe.dimensions.content.height
+                // A scroll container as high as a part of the cell needs nothing.
+                let scrolls = |c: &&LayoutBox| {
+                    let s = style_of(self.styled, c);
+                    matches!(s.height, Length::Percent(_))
+                        && !matches!(c.overflow(self.styled), Overflow::Visible | Overflow::Clip)
+                };
+                let scrolled = probe.children.iter().filter(scrolls).map(|c| c.dimensions.margin_box().height);
+                (probe.dimensions.content.height - scrolled.sum::<f32>()).max(0.0)
             }
         })
     }
+}
+
+/// The height `h` its container gives `b`, which is laid out: a table stays as high
+/// as its rows need.
+pub(crate) fn at_least_rows(b: &LayoutBox, style: &ComputedStyle, h: f32) -> f32 {
+    let table = matches!(style.display, Display::Table | Display::InlineTable);
+    if table { h.max(b.dimensions.content.height) } else { h }
 }
 
 /// E40-M3: the side of a caption box, `None` for any other child of a table.
@@ -616,7 +641,7 @@ fn span_extent(sizes: &[f32], start: usize, end: usize, space: f32) -> f32 {
 }
 
 /// The width the columns would take with all the room there is (§4.1).
-fn preferred(columns: &[Column]) -> f32 {
+fn preferred(columns: &[Column], item: bool) -> f32 {
     let sum = columns.iter().map(|c| c.max).sum::<f32>();
     let percents: f32 = columns.iter().filter_map(|c| c.percent).sum();
     let others: f32 = columns.iter().filter(|c| c.percent.is_none()).map(|c| c.max).sum();
@@ -626,7 +651,7 @@ fn preferred(columns: &[Column]) -> f32 {
         .filter_map(|c| c.percent.filter(|p| *p > 0.0).map(|p| c.max * 100.0 / p))
         .fold(sum, f32::max);
     match others > 0.0 && percents > 0.0 {
-        true if percents >= 100.0 => f32::INFINITY,
+        true if percents >= 100.0 => if item { by_percent } else { f32::INFINITY },
         true => by_percent.max(others * 100.0 / (100.0 - percents)),
         false => by_percent,
     }
@@ -812,6 +837,7 @@ pub(crate) fn collapse_borders(b: &mut LayoutBox, style: &ComputedStyle, styled:
         BorderStyle::Double => 4,
     };
     let offer = |edge: &mut Edge, s: &ComputedStyle, side: usize| {
+        let seen = s.visibility == Visibility::Visible;
         let width = [s.border_top_width, s.border_right_width, s.border_bottom_width, s.border_left_width][side];
         let style = s.border_style[side];
         let better = match edge {
@@ -819,7 +845,8 @@ pub(crate) fn collapse_borders(b: &mut LayoutBox, style: &ComputedStyle, styled:
             None => width > 0.0 && style != BorderStyle::None,
         };
         if better {
-            *edge = Some((width, style, s.border_color[side]));
+            let color = if seen { s.border_color[side] } else { Rgba { a: 0, ..s.border_color[side] } };
+            *edge = Some((width, style, color));
         }
     };
     // In the order of precedence at equal borders: cells, rows, groups, table.
@@ -930,6 +957,35 @@ fn place_lines(lines: &mut [BorderLine], x_off: &[f32], y_off: &[f32], col_w: &[
             let (from, to) = (x(l.from) - crossing(l.from, l.line), x(l.to) + crossing(l.to, l.line));
             Rect { x: from, y: y(l.line) - l.width / 2.0, width: to - from, height: l.width }
         };
+    }
+}
+
+/// A positioned row or cell is painted after the table: it gets its share of the
+/// `lines` (from `at`) to have them over its background.
+fn give_lines(lines: &[BorderLine], at: (f32, f32), children: &mut [LayoutBox], styled: &StyledTree) {
+    for c in children {
+        let s = style_of(styled, c);
+        let part = c.part.unwrap_or(s.display);
+        if part != Display::TableCell && part != Display::TableRow && !part.is_row_group() {
+            continue;
+        }
+        if matches!(s.position, Position::Relative | Position::Sticky) {
+            let (area, from) = (c.painted_dimensions().border_box(), c.painted_dimensions().content);
+            let share = |l: &BorderLine| {
+                let half = l.width / 2.0;
+                let (x, y) = (at.0 + l.rect.x, at.1 + l.rect.y);
+                let left = x.max(area.x - half);
+                let top = y.max(area.y - half);
+                let width = (x + l.rect.width).min(area.x + area.width + half) - left;
+                let height = (y + l.rect.height).min(area.y + area.height + half) - top;
+                let rect = Rect { x: left - from.x, y: top - from.y, width, height };
+                (width > 0.0 && height > 0.0).then(|| BorderLine { rect, ..l.clone() })
+            };
+            c.border_lines = Some(lines.iter().filter_map(share).collect());
+        }
+        if part != Display::TableCell {
+            give_lines(lines, at, &mut c.children, styled);
+        }
     }
 }
 

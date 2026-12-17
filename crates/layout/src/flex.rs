@@ -274,7 +274,7 @@ pub(crate) fn layout_flex(
                     cx.layout(child, Some(it.used), Some(h));
                     child.dimensions.content.width = it.used;
                 }
-                child.dimensions.content.height = h;
+                child.dimensions.content.height = crate::table::at_least_rows(child, &it.style, h);
                 it.cross = child.dimensions.margin_box().height;
             } else if !single {
                 layout_in_column(child, it, Some(line.cross), height.is_some(), &cx);
@@ -604,7 +604,7 @@ fn layout_in_column(child: &mut LayoutBox, it: &mut FlexItem, line: Option<f32>,
     let sees = definite || (it.used - it.base).abs() > EPSILON && cx.fills_height(child);
     let height = sees.then_some(it.used);
     cx.layout(child, width, height);
-    child.dimensions.content.height = it.used;
+    child.dimensions.content.height = crate::table::at_least_rows(child, &it.style, it.used);
     it.cross = child.dimensions.margin_box().width;
 }
 

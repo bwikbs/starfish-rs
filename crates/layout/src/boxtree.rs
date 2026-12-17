@@ -781,6 +781,9 @@ fn make_pseudo(styled: &StyledTree, id: NodeId, side: PseudoElement) -> Option<L
         run.text = Some(text.clone());
         gen.children.push(run);
     }
+    if matches!(pstyle.display, Display::Flex | Display::Grid | Display::InlineFlex | Display::InlineGrid) {
+        gen.children = flexify_children(gen.children, id);
+    }
     Some(gen)
 }
 
@@ -1070,8 +1073,11 @@ fn build_children(
     }
 
     raw.extend(make_pseudo(styled, elem, PseudoElement::After));
+    let display = styled.get(elem).map_or(Display::Inline, |s| s.display);
+    if display == Display::Contents {
+        return raw; // E108-M7: they are among the parent's
+    }
     if split && doc.tag_name(elem) != Some("ruby") {
-        let display = styled.get(elem).map_or(Display::Inline, |s| s.display);
         raw = fix_tables(raw, display, elem, doc, styled);
     }
     wrap_anonymous_blocks(raw, elem, styled)
