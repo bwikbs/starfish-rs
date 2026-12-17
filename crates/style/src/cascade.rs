@@ -504,10 +504,11 @@ fn set_custom(
     };
 }
 
-/// Whether `decl` belongs to the cascade's font-size pass (E85-M2: the `font`
-/// shorthand sets the size as well).
-fn sets_font_size(decl: &Declaration) -> bool {
-    matches!(decl.name.as_str(), "font-size" | "font")
+/// Whether `decl` belongs to the cascade's first pass, for what other values
+/// depend on: the font size (E85-M2: the `font` shorthand sets it as well) and,
+/// E108-M4, the colour (`currentColor`).
+fn goes_first(decl: &Declaration) -> bool {
+    matches!(decl.name.as_str(), "font-size" | "font" | "color")
 }
 
 /// Apply one cascaded declaration onto `style`, noting in `border_color_set`
@@ -974,7 +975,7 @@ fn apply_rules(
     // is applied here in cascade order with the `font-size` declarations; pass 2
     // applies it again in its place for the other longhands, keeping this size.
     let mut border_color_set = [false; 4];
-    for m in matched.iter().filter(|m| sets_font_size(m.declaration)) {
+    for m in matched.iter().filter(|m| goes_first(m.declaration)) {
         apply_cascaded(
             style,
             m.declaration,
@@ -1103,7 +1104,7 @@ pub(crate) fn cascade_pseudo(
     let mut content = Content::Normal;
     let mut content_decl = None;
     let mut border_color_set = [false; 4];
-    for m in matched.iter().filter(|m| sets_font_size(m.declaration)) {
+    for m in matched.iter().filter(|m| goes_first(m.declaration)) {
         apply_cascaded(
             &mut style,
             m.declaration,

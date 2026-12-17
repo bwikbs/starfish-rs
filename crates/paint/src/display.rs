@@ -6992,6 +6992,18 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
     // E96-M5: every layer, back to front (the first listed is on top).
     for s in style.text_shadow.iter().rev() {
         if s.color.a != 0 {
+            // E108-M4: the lines of the text have the shadow, too.
+            if b.kind() == BoxKind::TextRun && !style.writing_mode.is_vertical() {
+                let blur = s.blur > 0.0 && !style.decoration_boxes().as_slice().is_empty();
+                if blur {
+                    let filter = vec![FilterFn::Blur(s.blur / 2.0)];
+                    out.push(PaintCmd::PushLayer { opacity: 1.0, filter, blend: BlendMode::Normal, mask: None });
+                }
+                emit_decorations(b, style, lm.ascent, Some(s), out);
+                if blur {
+                    out.push(PaintCmd::PopLayer);
+                }
+            }
             out.push(PaintCmd::GlyphShadow {
                 origin: (c.x + s.offset_x, c.y + s.offset_y),
                 text: text.to_string(),
@@ -7043,8 +7055,23 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
     }
 
     // text-decoration lines — only for real text runs, never markers (§4.1).
-    if b.kind() != BoxKind::TextRun {
-        return;
+    if b.kind() == BoxKind::TextRun {
+        emit_decorations(b, style, lm.ascent, None, out);
+    }
+}
+
+/// The text decoration lines of text run `b`, or the `shadow` of them.
+fn emit_decorations(
+    b: &LayoutBox,
+    style: &ComputedStyle,
+    ascent: f32,
+    shadow: Option<&starfish_style::TextShadow>,
+    out: &mut Vec<PaintCmd>,
+) {
+    let mut c = b.dimensions().content;
+    if let Some(s) = shadow {
+        c.x += s.offset_x;
+        c.y += s.offset_y;
     }
     // E95-M5: each decorating box (E93-M4: propagated ones too) draws its own
     // lines in its own color / style / thickness (E41-M1/M2), outermost first.
@@ -7058,7 +7085,7 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
             c.width
         }
     };
-    let baseline = c.y + lm.ascent;
+    let baseline = c.y + ascent;
     for (i, p) in boxes.iter().enumerate() {
         let width = width_of(i);
         let mut line = |which: TextDecorationLine, y: f32| {
@@ -7073,6 +7100,7 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
             if !p.line.contains(which) || hidden() {
                 return;
             }
+            let color = shadow.map_or(p.color, |s| s.color);
             // E41-M1: `Solid` keeps the single-rect path (byte-identical to the
             // pre-E41 output when the color also defaults). Other styles draw a
             // variant of the line; gate them so the common case is unchanged.
@@ -7084,9 +7112,9 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
                         width,
                         height: p.thickness,
                     },
-                    p.color,
+                    color,
                 )),
-                _ => draw_decoration_styled(out, c.x, y, width, p.thickness, p.color, p.style),
+                _ => draw_decoration_styled(out, c.x, y, width, p.thickness, color, p.style),
             }
         };
         // E41-M2: text-underline-offset moves the underline down (default 0).
@@ -7096,7 +7124,7 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
             TextDecorationLine::UNDERLINE,
             baseline + 1.0 + style.text_underline_offset, // just below baseline
         );
-        line(TextDecorationLine::LINE_THROUGH, baseline - lm.ascent * 0.3); // ~middle / x-height
+        line(TextDecorationLine::LINE_THROUGH, baseline - ascent * 0.3); // ~middle / x-height
         line(TextDecorationLine::OVERLINE, c.y); // top of the content box
     }
 }
@@ -15491,6 +15519,26 @@ mod e96_tests {
         // A rounded box's shadow corners still grow by the spread.
         let html = html.replace("background:#fff;", "background:#fff;border-radius:8px;");
         assert_eq!(page(&html)(10, 10), WHITE);
+    }
+
+    /// E108-M4: the underline has the shadow; without a colour it is the text's.
+    #[test]
+    fn text_shadow_of_a_decoration() {
+        let html = "<body style='margin:0'><u style='font-size:20px;color:#00f;\
+                    text-shadow:5px 3px, 1px 1px 2px red'>I</u>";
+        let cmds = list(html);
+        let lines: Vec<(f32, Rgba)> = cmds
+            .iter()
+            .filter_map(|c| match c {
+                PaintCmd::FillRect { rect, color, .. } => Some((rect.x, *color)),
+                _ => None,
+            })
+            .collect();
+        let rgb = |r, g, b| Rgba { r, g, b, a: 255 };
+        let want = vec![(1.0, rgb(255, 0, 0)), (5.0, rgb(0, 0, 255)), (0.0, rgb(0, 0, 255))];
+        assert_eq!(lines, want);
+        let blurred = |c: &&PaintCmd| matches!(c, PaintCmd::PushLayer { .. });
+        assert_eq!(cmds.iter().filter(blurred).count(), 1);
     }
 
     #[test]

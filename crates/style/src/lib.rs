@@ -5432,6 +5432,25 @@ mod tests {
         }
     }
 
+    /// E108-M4
+    #[test]
+    fn current_color_is_the_color_of_the_element() {
+        let css = "div { color: #00f; --c: currentColor }
+            p { background-color: CurrentColor; border: 1px solid #f00; border-left-color: currentcolor;
+                box-shadow: 1px 1px; outline: 1px solid; text-shadow: 1px 1px; color: #0f0 }
+            b { color: #f00; color: currentColor; background: var(--c);
+                border-color: color-mix(in srgb, currentColor 50%, #000) }";
+        let (doc, t) = style("<div><p>x</p><b>x</b></div>", css);
+        let rgb = |r, g, b| Rgba { r, g, b, a: 255 };
+        let (p, green) = (t.computed(find(&doc, "p")), rgb(0, 255, 0));
+        assert_eq!(p.background_color, green);
+        assert_eq!(p.border_color, [rgb(255, 0, 0), rgb(255, 0, 0), rgb(255, 0, 0), green]);
+        assert_eq!((p.box_shadow[0].color, p.text_shadow[0].color, p.outline.color), (green, green, green));
+        let b = t.computed(find(&doc, "b"));
+        assert_eq!((b.color, b.background_color), (blue(), blue()));
+        assert_eq!(b.border_color[0], rgb(0, 0, 128));
+    }
+
     #[test]
     fn text_shadow_parses_and_is_inherited() {
         let (doc, t) = style(

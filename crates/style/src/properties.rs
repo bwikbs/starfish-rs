@@ -430,6 +430,14 @@ pub(crate) fn apply_declaration(
     } else {
         &decl.value.components
     };
+    let with_color;
+    let comps = match resolve_current_color(comps, style.color) {
+        Some(v) => {
+            with_color = v;
+            &with_color
+        }
+        None => comps,
+    };
     // `em` on non-font-size lengths resolves against this element's own,
     // already-applied font-size (font-size is applied first; see cascade).
     let em_basis = style.font_size;
@@ -649,14 +657,14 @@ pub(crate) fn apply_declaration(
             }
         }
         "box-shadow" => {
-            if let Some(s) = parse_box_shadow(comps, em_basis, rem, vp) {
+            if let Some(s) = parse_box_shadow(comps, em_basis, rem, vp, style.color) {
                 style.box_shadow = s;
             }
         }
         "text-shadow" => {
             // `none` → clear; parsed shadows → set. An unparseable value leaves
             // the inherited/current value (lenient).
-            if let Some(s) = parse_text_shadow(comps, em_basis, rem, vp) {
+            if let Some(s) = parse_text_shadow(comps, em_basis, rem, vp, style.color) {
                 style.text_shadow = s;
             }
         }
@@ -1671,7 +1679,7 @@ pub(crate) fn apply_declaration(
         }
         // filter (E21-M1)
         "filter" => {
-            if let Some(f) = parse_filter(comps) {
+            if let Some(f) = parse_filter(comps, style.color) {
                 style.filter = f;
             }
         }
@@ -1754,7 +1762,7 @@ pub(crate) fn apply_declaration(
                     .filter(|x| !matches!(x, FilterFn::Url(_)))
                     .collect()
             };
-            if let Some(f) = parse_filter(comps).map(no_url).filter(|f| !f.is_empty()) {
+            if let Some(f) = parse_filter(comps, style.color).map(no_url).filter(|f| !f.is_empty()) {
                 style.backdrop_filter = f;
             }
         }
@@ -1825,6 +1833,10 @@ pub(crate) fn css_wide_keyword(decl: &Declaration) -> Option<&'static str> {
     let [Component::Keyword(k)] = decl.value.components.as_slice() else {
         return None;
     };
+    // E108-M4: `color: currentColor` is the inherited colour.
+    if k.eq_ignore_ascii_case("currentcolor") && decl.name == "color" {
+        return Some("inherit");
+    }
     ["inherit", "initial", "unset", "revert", "revert-layer"]
         .into_iter()
         .find(|w| k.eq_ignore_ascii_case(w))
@@ -2922,6 +2934,36 @@ fn has_var(comps: &[Component]) -> bool {
     comps
         .iter()
         .any(|c| matches!(c, Component::Function { name, .. } if name == "var" || name == "env"))
+}
+
+/// E108-M4: `comps` with each `currentColor`, also inside a function, replaced
+/// by `color` (the cascade applies `color` first); `None`: there is none.
+fn resolve_current_color(comps: &[Component], color: Rgba) -> Option<Vec<Component>> {
+    const NAME: &str = "currentcolor";
+    let find = |s: &str| s.as_bytes().windows(NAME.len()).position(|w| w.eq_ignore_ascii_case(NAME.as_bytes()));
+    let uses = |c: &Component| match c {
+        Component::Keyword(k) => k.eq_ignore_ascii_case(NAME),
+        Component::Function { name, raw_args } => name != "url" && find(raw_args).is_some(),
+        _ => false,
+    };
+    if !comps.iter().any(uses) {
+        return None;
+    }
+    let mut out = Vec::with_capacity(comps.len());
+    for c in comps {
+        match c {
+            Component::Function { name, raw_args } if uses(c) => {
+                let mut args = raw_args.clone();
+                while let Some(i) = find(&args) {
+                    args.replace_range(i..i + NAME.len(), &starfish_css::serialize_rgba(color));
+                }
+                out.extend(starfish_css::parse_component_values(&format!("{name}({args})")));
+            }
+            Component::Keyword(_) if uses(c) => out.push(Component::Color(color)),
+            _ => out.push(c.clone()),
+        }
+    }
+    Some(out)
 }
 
 /// Replace every `var(--name[, fallback])` in `comps` with the custom property's
@@ -4494,7 +4536,7 @@ fn blend_mode_kw(k: &str) -> Option<BlendMode> {
 /// unrecognized / malformed function is skipped (lenient). Returns `None` (leave
 /// unchanged) only when nothing parseable is present and it isn't `none`.
 /// Mirrors `parse_transform`.
-fn parse_filter(comps: &[Component]) -> Option<Vec<FilterFn>> {
+fn parse_filter(comps: &[Component], color: Rgba) -> Option<Vec<FilterFn>> {
     if let [Component::Keyword(k)] = comps {
         if k.eq_ignore_ascii_case("none") {
             return Some(Vec::new());
@@ -4503,7 +4545,7 @@ fn parse_filter(comps: &[Component]) -> Option<Vec<FilterFn>> {
     let mut out = Vec::new();
     for c in comps {
         if let Component::Function { name, raw_args } = c {
-            if let Some(f) = parse_filter_fn(name, raw_args) {
+            if let Some(f) = parse_filter_fn(name, raw_args, color) {
                 out.push(f);
             }
         }
@@ -4516,7 +4558,7 @@ fn parse_filter(comps: &[Component]) -> Option<Vec<FilterFn>> {
 }
 
 /// One `name(raw_args)` → a `FilterFn`. Args split on top-level commas.
-fn parse_filter_fn(name: &str, raw: &str) -> Option<FilterFn> {
+fn parse_filter_fn(name: &str, raw: &str, color: Rgba) -> Option<FilterFn> {
     let args = split_top_level_commas(raw);
     let first = args.first().map(|s| s.trim());
     match name.to_ascii_lowercase().as_str() {
@@ -4550,7 +4592,7 @@ fn parse_filter_fn(name: &str, raw: &str) -> Option<FilterFn> {
         "hue-rotate" => Some(FilterFn::HueRotate(
             first.and_then(parse_angle_rad).unwrap_or(0.0),
         )),
-        "drop-shadow" => parse_drop_shadow(raw),
+        "drop-shadow" => parse_drop_shadow(raw, color),
         "url" => Some(FilterFn::Url(strip_quotes(raw))), // E100-M2
         _ => None,
     }
@@ -4567,17 +4609,11 @@ fn parse_amount(s: Option<&str>) -> Option<f32> {
 }
 
 /// `drop-shadow(<dx> <dy> <blur>? <color>?)`. Collects 2–3 px lengths and the
-/// first color (default black). Mirrors `parse_box_shadow` but on the re-parsed
+/// first color (default `color`). Mirrors `parse_box_shadow` but on the re-parsed
 /// function args (so colors resolve). `None` if fewer than 2 lengths.
-fn parse_drop_shadow(raw: &str) -> Option<FilterFn> {
+fn parse_drop_shadow(raw: &str, mut color: Rgba) -> Option<FilterFn> {
     let comps = parse_component_values(raw);
     let mut lengths: Vec<f32> = Vec::new();
-    let mut color = Rgba {
-        r: 0,
-        g: 0,
-        b: 0,
-        a: 255,
-    }; // default ≈ currentColor → black
     for c in &comps {
         match c {
             Component::Dimension { value, unit } if unit == "px" => lengths.push(*value),
@@ -4948,6 +4984,7 @@ fn parse_box_shadow(
     em_basis: f32,
     rem: f32,
     vp: Viewport,
+    color: Rgba,
 ) -> Option<Vec<BoxShadow>> {
     if let [Component::Keyword(k)] = comps {
         if k.eq_ignore_ascii_case("none") {
@@ -4956,7 +4993,7 @@ fn parse_box_shadow(
     }
     split_layers(comps)
         .into_iter()
-        .map(|layer| parse_one_box_shadow(layer, em_basis, rem, vp))
+        .map(|layer| parse_one_box_shadow(layer, em_basis, rem, vp, color))
         .collect()
 }
 
@@ -4965,14 +5002,9 @@ fn parse_one_box_shadow(
     em_basis: f32,
     rem: f32,
     vp: Viewport,
+    mut color: Rgba, // used if the layer names none
 ) -> Option<BoxShadow> {
     let mut lengths = Vec::new();
-    let mut color = Rgba {
-        r: 0,
-        g: 0,
-        b: 0,
-        a: 255,
-    }; // default ≈ currentColor → black
     let mut inset = false;
     for c in comps {
         match c {
@@ -5005,13 +5037,13 @@ fn parse_one_box_shadow(
 
 /// `text-shadow: none | [<offset-x> <offset-y> <blur>? || <color>]#` — no
 /// spread (E16-M3). `none` → empty; E96-M5 keeps every layer in source order,
-/// `None` (declaration ignored) if any layer is invalid. Default color = black
-/// (≈ currentColor).
+/// `None` (declaration ignored) if any layer is invalid. Default color: `color`.
 fn parse_text_shadow(
     comps: &[Component],
     em_basis: f32,
     rem: f32,
     vp: Viewport,
+    color: Rgba,
 ) -> Option<Vec<TextShadow>> {
     if let [Component::Keyword(k)] = comps {
         if k.eq_ignore_ascii_case("none") {
@@ -5020,7 +5052,7 @@ fn parse_text_shadow(
     }
     split_layers(comps)
         .into_iter()
-        .map(|layer| parse_one_text_shadow(layer, em_basis, rem, vp))
+        .map(|layer| parse_one_text_shadow(layer, em_basis, rem, vp, color))
         .collect()
 }
 
@@ -5029,14 +5061,9 @@ fn parse_one_text_shadow(
     em_basis: f32,
     rem: f32,
     vp: Viewport,
+    mut color: Rgba, // used if the layer names none
 ) -> Option<TextShadow> {
     let mut lengths = Vec::new();
-    let mut color = Rgba {
-        r: 0,
-        g: 0,
-        b: 0,
-        a: 255,
-    };
     let mut color_set = false;
     for c in layer {
         match c {
@@ -7115,6 +7142,7 @@ fn apply_outline_shorthand(
     rem: f32,
     vp: Viewport,
 ) {
+    style.outline.color = style.color;
     for c in comps {
         match c {
             Component::Dimension { .. } | Component::Number(_) => {
