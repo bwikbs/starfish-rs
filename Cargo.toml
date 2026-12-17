@@ -9,6 +9,7 @@ members = [
     "crates/net",
     "crates/js",
     "crates/paint",
+    "crates/engine",
     "crates/cli",
 ]
 
@@ -29,3 +30,4 @@ starfish-layout = { path = "crates/layout" }
 starfish-net = { path = "crates/net", default-features = false }
 starfish-js = { path = "crates/js", default-features = false }
 starfish-paint = { path = "crates/paint", default-features = false }
+starfish-engine = { path = "crates/engine", default-features = false } # E105-M1

@@ -555,9 +555,11 @@ pub struct Shell<D, L> {
     preedit: Option<(NodeId, String)>,
     /// E101-M3: what Ctrl+C / X / V copy to and paste from (in-memory until
     /// the platform sets the system's).
-    pub(crate) clipboard: std::rc::Rc<dyn crate::clipboard::Clipboard>,
+    pub clipboard: std::rc::Rc<dyn crate::clipboard::Clipboard>,
     /// E101-M2: the pointer's part of the document selection.
     select: crate::select::Select,
+    /// E105-M1: the document was changed from outside (`doc_mut`): render it.
+    dirty: bool,
 }
 
 impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
@@ -602,7 +604,94 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             preedit: None, // E101-M5
             clipboard: std::rc::Rc::new(crate::clipboard::MemoryClipboard::default()), // E101-M3
             select: Default::default(), // E101-M2
+            dirty: false,               // E105-M1
         })
+    }
+
+    // E105-M1: what `WebView` does besides feeding input.
+
+    /// Go to `url` as a clicked link does. Returns whether a document was
+    /// loaded (`false`: the same document scrolled, or the load failed).
+    pub fn go(&mut self, url: Url) -> bool {
+        self.navigate_now(url, None, false)
+    }
+
+    /// Load the current entry again.
+    pub fn reload(&mut self) -> bool {
+        self.navigate_now(self.url().clone(), Some(self.cur), true)
+    }
+
+    /// Go `delta` entries through the history; `false` when there is no such
+    /// entry.
+    pub fn go_by(&mut self, delta: isize) -> bool {
+        let to = self.cur.checked_add_signed(delta).filter(|&i| i < self.history.len());
+        if let Some(i) = to.filter(|_| delta != 0) {
+            self.navigate_now(self.history[i].url.clone(), Some(i), false);
+        }
+        to.is_some()
+    }
+
+    fn navigate_now(&mut self, url: Url, idx: Option<usize>, reload: bool) -> bool {
+        let mut mutated = false;
+        let loaded = self.navigate(url, idx, reload, None, &mut mutated);
+        self.dirty |= mutated;
+        loaded
+    }
+
+    pub fn url(&self) -> &Url {
+        &self.history[self.cur].url
+    }
+
+    /// The URLs of the session history and the index of the current one.
+    pub fn history(&self) -> (Vec<&Url>, usize) {
+        (self.history.iter().map(|e| &e.url).collect(), self.cur)
+    }
+
+    /// How many documents were loaded after the first.
+    pub fn loads(&self) -> u32 {
+        self.docs
+    }
+
+    pub fn doc(&self) -> &D {
+        &self.doc
+    }
+
+    /// The document, to change it: the next frame renders it.
+    pub fn doc_mut(&mut self) -> &mut D {
+        self.dirty = true;
+        &mut self.doc
+    }
+
+    /// The last render: its pixels (only the rows around the view are drawn),
+    /// what is where in it, and the view's top edge.
+    pub fn rendered(&self) -> (&Pixmap, &PageInfo, f32) {
+        (&self.page, &self.info, self.scroll)
+    }
+
+    /// `Output::frame` of the last frame.
+    pub fn pixels(&self) -> &[u32] {
+        &self.buf
+    }
+
+    /// Scroll the page so that `y` is at the top of the view; the next frame
+    /// shows it and keeps it inside the page.
+    pub fn scroll_to(&mut self, y: f32) {
+        self.scroll = y;
+        self.jump = None;
+    }
+
+    /// Seconds since the document was loaded.
+    pub fn elapsed(&self) -> f32 {
+        self.elapsed
+    }
+
+    pub fn focused(&self) -> Option<NodeId> {
+        self.state.focus
+    }
+
+    /// Move the focus as a script's `element.focus()` does.
+    pub fn focus(&mut self, node: Option<NodeId>) {
+        self.state.focus = node;
     }
 
     /// Go to `url`, which lives at history index `idx` (`None` = a new
@@ -628,11 +717,9 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         if !same {
             match (self.load)(&url, post) {
                 Ok(d) => self.doc = d,
-                // A broken link keeps the current page.
-                Err(e) => {
-                    eprintln!("starfish: {e}");
-                    return false;
-                }
+                // A broken link keeps the current page. E105-M1: `load`
+                // reports the error itself where somebody wants it.
+                Err(_) => return false,
             }
             self.docs += 1;
             self.elapsed = 0.0;
@@ -742,7 +829,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             (None, Some((x, y))) => node_at(&self.info.hit, x, y + self.scroll),
             _ => None,
         };
-        let mut mutated = false;
+        let mut mutated = std::mem::take(&mut self.dirty); // E105-M1
         // E101-M5: a pick in the popup.
         mutated |= picked;
         // E101-M2: the text under the pointer, for the selection.

@@ -1,0 +1,25 @@
+# E105-M1: the engine as a library — what an embedder depends on.
+[package]
+name = "starfish-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "starfish"
+
+# E104-M5: feature gates (docs/design/E104-M5.md); `default` is the full build.
+[features]
+default = ["js", "canvas", "svg-filters", "workers", "websocket", "web-fonts"]
+js = ["starfish-paint/js"]
+canvas = ["starfish-paint/canvas"]
+svg-filters = ["starfish-paint/svg-filters"]
+workers = ["starfish-paint/workers"]
+websocket = ["starfish-paint/websocket", "starfish-net/websocket"]
+web-fonts = ["starfish-paint/web-fonts"]
+
+[dependencies]
+starfish-net = { workspace = true }
+starfish-paint = { workspace = true }

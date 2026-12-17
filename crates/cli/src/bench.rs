@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use starfish_paint::{Interaction, Mutation, Page};
 
-use crate::shell::band_around;
+use starfish::shell::band_around;
 
 /// (min, median, max) of `samples`, which it sorts; the median of an even
 /// number of samples is the mean of the two middle ones. Panics when empty.

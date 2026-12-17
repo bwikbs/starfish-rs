@@ -3,7 +3,7 @@
 
 #![cfg_attr(not(feature = "js"), allow(dead_code, unused_imports))] // E104-M5: helpers of the gated tests
 use super::*;
-use crate::WindowDoc;
+use crate::doc::{error_page, PageDoc};
 use starfish_net::{LoadError, Resource, ResourceLoader};
 use starfish_paint::{MediaPrefs, Page};
 use std::cell::RefCell;
@@ -54,8 +54,8 @@ impl ResourceLoader for Site {
     }
 }
 
-type Load = Box<dyn FnMut(&Url, Option<&Post>) -> Result<WindowDoc, String>>;
-type TestShell = Shell<WindowDoc, Load>;
+type Load = Box<dyn FnMut(&Url, Option<&Post>) -> Result<PageDoc, String>>;
+type TestShell = Shell<PageDoc, Load>;
 
 fn url(name: &str) -> Url {
     Url::parse(&format!("http://site.test/{name}")).unwrap()
@@ -84,7 +84,7 @@ fn open(pages: &[(&str, &str)], start: &str) -> (TestShell, Rc<Site>) {
         let html = String::from_utf8_lossy(&res.bytes);
         let shared: Rc<dyn ResourceLoader> = loader.clone();
         let page = Page::load_live(&html, u, W as f32, shared, MediaPrefs::default());
-        Ok(WindowDoc {
+        Ok(PageDoc {
             page,
             at_seconds: 0.0,
         })
@@ -929,11 +929,11 @@ fn a_failed_load_shows_an_error_page_entry() {
     let load: Load = Box::new(move |u: &Url, _: Option<&Post>| {
         let html = match loader.fetch(u) {
             Ok(res) => String::from_utf8_lossy(&res.bytes).into_owned(),
-            Err(e) => crate::error_page(u, &e.to_string()),
+            Err(e) => error_page(u, &e.to_string()),
         };
         let shared: Rc<dyn ResourceLoader> = loader.clone();
         let page = Page::load_live(&html, u, W as f32, shared, MediaPrefs::default());
-        Ok(WindowDoc {
+        Ok(PageDoc {
             page,
             at_seconds: 0.0,
         })

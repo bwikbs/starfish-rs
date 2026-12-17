@@ -1,7 +1,7 @@
 //! `starfish open` — show the rendered page in a real window (E75-M1): the
 //! minifb side of [`Shell`].
 
-use crate::shell::{self, Doc, Input, Shell};
+use starfish::shell::{self, Doc, Input, Shell};
 use minifb::{
     CursorStyle, InputCallback, Key, KeyRepeat, MouseButton, MouseMode, Window, WindowOptions,
 };
@@ -63,7 +63,7 @@ pub fn run<D: Doc>(
     width: usize,
     height: usize,
     load: impl FnMut(&Url, Option<&shell::Post>) -> Result<D, String>,
-    clipboard: Rc<dyn crate::clipboard::Clipboard>, // E101-M3
+    clipboard: Rc<dyn starfish::clipboard::Clipboard>, // E101-M3
 ) -> Result<(), String> {
     let mut shell = Shell::new(start, load)?;
     shell.clipboard = clipboard; // E101-M3

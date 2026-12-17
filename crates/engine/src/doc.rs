@@ -1,0 +1,250 @@
+//! A loaded [`Page`] as the [`Shell`](crate::shell::Shell) sees it (E105-M1: was in
+//! the `starfish` program), and how one is fetched.
+
+use std::ops::Range;
+
+use starfish_net::{CachingLoader, LoadError, ResourceLoader, RouterLoader};
+use starfish_paint::{
+    CaretMove, HostRequest, Interaction, MediaPrefs, NodeId, Page, PageInfo, Pixmap, SelectOption,
+    Submission, Url,
+};
+
+use crate::shell::{Doc, Post};
+
+/// A fetched document, not parsed yet.
+pub struct Fetched {
+    loader: CachingLoader<RouterLoader>,
+    url: Url,
+    resource: starfish_net::Resource,
+}
+
+/// Fetch a document. One `router` serves a whole session, so its HTTP agent
+/// (and the cookies it keeps) survives navigation; each document gets its own
+/// cache, which dedupes fetches by URL across re-renders, and a reload really
+/// re-fetches.
+pub fn fetch(router: &RouterLoader, url: &Url, post: Option<&Post>) -> Result<Fetched, LoadError> {
+    let loader = CachingLoader::new(router.clone());
+    let resource = match post {
+        Some((content_type, body)) => loader.post(url, content_type, body),
+        None => loader.fetch(url),
+    }?;
+    Ok(Fetched { loader, url: url.clone(), resource })
+}
+
+impl Fetched {
+    /// Parse the document, load what it refers to and run its scripts. `live`
+    /// keeps the script context for events; without it the scripts run once,
+    /// to the end.
+    pub fn into_page(self, live: bool, width: f32, prefs: MediaPrefs) -> Page<'static> {
+        let Fetched { loader, url, resource } = self;
+        // Resolve relative sub-resources against the final (post-redirect)
+        // URL so a 302 doesn't drop the page's relative CSS/images.
+        let base = resource.final_url.as_ref().unwrap_or(&url);
+        // E98-M2: BOM / Content-Type charset / `<meta charset>` sniffing.
+        let (html, enc) =
+            starfish_net::decode_html(&resource.bytes, resource.content_type.as_deref());
+        let headers = &resource.headers;
+        if live {
+            let loader = std::rc::Rc::new(loader);
+            Page::load_live_encoded(&html, enc, headers, base, width, loader, prefs)
+        } else {
+            Page::load_encoded(&html, enc, headers, base, width, loader, prefs)
+        }
+    }
+}
+
+/// The page a view shows for `url` when it failed to load: the URL and
+/// the `reason`, an untrusted certificate called out as such.
+pub fn error_page(url: &Url, reason: &str) -> String {
+    let esc = |s: &str| {
+        s.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+    };
+    let host = esc(url.host_str().unwrap_or(url.as_str()));
+    // rustls words every certificate it refuses this way.
+    let cert = if reason.contains("invalid peer certificate") {
+        "<p><b>The site's certificate is not trusted.</b>"
+    } else {
+        ""
+    };
+    format!(
+        "<!DOCTYPE html><title>Can't open {host}</title><h1>Can't open {host}</h1>{cert}\
+         <p>{}<p>{}",
+        esc(url.as_str()),
+        esc(reason)
+    )
+}
+
+/// A loaded page as the window shell sees it; `at_seconds` (`--at`) offsets
+/// its animation clock.
+pub struct PageDoc {
+    pub page: Page<'static>,
+    pub at_seconds: f32,
+}
+
+impl Doc for PageDoc {
+    // E96-M3: the window rasterises only the rows it shows (and a margin).
+    fn render(&self, width: f32, seconds: f32, rows: Range<u32>) -> (Pixmap, PageInfo) {
+        self.page
+            .render_rows(width, self.at_seconds + seconds, Some(rows))
+    }
+    fn render_changed(
+        &self,
+        width: f32,
+        seconds: f32,
+        rows: Range<u32>,
+    ) -> Option<(Pixmap, PageInfo)> {
+        let at = self.at_seconds + seconds;
+        self.page.render_changed_rows(width, at, Some(rows))
+    }
+    // E103-M5
+    fn render_changed_into(
+        &self,
+        width: f32,
+        seconds: f32,
+        rows: Range<u32>,
+        have: &mut Pixmap,
+    ) -> Option<PageInfo> {
+        let at = self.at_seconds + seconds;
+        self.page.render_changed_into(width, at, Some(rows), have)
+    }
+    fn raster(&self, rows: Range<u32>) -> Option<Pixmap> {
+        self.page.raster_rows(rows)
+    }
+    fn set_interaction(&mut self, i: Interaction) -> bool {
+        self.page.set_interaction(i)
+    }
+    fn focusable_ancestor(&self, node: NodeId) -> Option<NodeId> {
+        self.page.focusable_ancestor(node)
+    }
+    fn fragment_target(&self, fragment: &str) -> Option<NodeId> {
+        self.page.fragment_target(fragment)
+    }
+    fn next_focusable(&self, current: Option<NodeId>, reverse: bool) -> Option<NodeId> {
+        self.page.next_focusable(current, reverse)
+    }
+    fn event_with(&mut self, node: NodeId, ty: &str, init: &[(&str, &str)]) -> (bool, bool) {
+        self.page.dispatch_event_with(node, ty, init)
+    }
+    fn activation_target(&self, node: NodeId) -> Option<NodeId> {
+        self.page.activation_target(node)
+    }
+    fn text_control(&self, node: NodeId) -> Option<bool> {
+        self.page.text_control(node)
+    }
+    fn activate(&mut self, node: NodeId) -> bool {
+        self.page.activate(node)
+    }
+    fn insert_text(&mut self, node: NodeId, text: &str) -> bool {
+        self.page.insert_text(node, text)
+    }
+    fn delete_backward(&mut self, node: NodeId) -> bool {
+        self.page.delete_backward(node)
+    }
+    fn delete_forward(&mut self, node: NodeId) -> bool {
+        self.page.delete_forward(node)
+    }
+    fn move_caret(&mut self, node: NodeId, to: CaretMove) -> bool {
+        self.page.move_caret(node, to)
+    }
+    // E101-M4
+    fn editing_host(&self, node: NodeId) -> bool {
+        self.page.editing_host(node)
+    }
+    fn insert_paragraph(&mut self, node: NodeId, line_break: bool) -> bool {
+        self.page.insert_paragraph(node, line_break)
+    }
+    fn place_caret(&mut self, node: NodeId, page: (f32, f32)) -> bool {
+        self.page.place_caret(node, page)
+    }
+    fn advance(&mut self, seconds: f32) -> bool {
+        self.page.advance(seconds)
+    }
+    fn take_requests(&mut self) -> Vec<HostRequest> {
+        self.page.take_requests()
+    }
+    fn form_request(&self, node: NodeId) -> Option<Submission> {
+        self.page.form_request(node)
+    }
+    fn traverse(&mut self, url: &Url, id: Option<u32>) -> (bool, bool) {
+        self.page.traverse(url, id)
+    }
+    fn mouse(&mut self, node: NodeId, ty: &str, client: (f32, f32), scroll_y: f32) -> (bool, bool) {
+        self.page.dispatch_mouse(node, ty, client, scroll_y)
+    }
+    fn scroll_by(&mut self, node: NodeId, dx: f32, dy: f32) -> bool {
+        self.page.scroll_by(node, dx, dy)
+    }
+    fn navigate_frame(&mut self, node: NodeId, to: &Submission) -> bool {
+        self.page.navigate_frame(node, to) // E99-M5
+    }
+    // E101-M5
+    fn select_options(&self, node: NodeId) -> Option<Vec<SelectOption>> {
+        self.page.select_options(node)
+    }
+    fn choose_option(&mut self, node: NodeId, row: usize) -> bool {
+        self.page.choose_option(node, row)
+    }
+    fn option_list(&self, rows: &[SelectOption], width: f32) -> Option<Pixmap> {
+        Some(crate::shell::popup::render_list(rows, width))
+    }
+    // E101-M3
+    fn extend_caret(&mut self, node: NodeId, to: CaretMove) -> bool {
+        self.page.extend_caret(node, to)
+    }
+    fn select_all(&mut self, focus: Option<NodeId>) -> bool {
+        self.page.select_all(focus)
+    }
+    fn copy_text(&self, focus: Option<NodeId>) -> String {
+        self.page.copy_text(focus)
+    }
+    fn clipboard_event(
+        &mut self,
+        node: Option<NodeId>,
+        ty: &str,
+        text: &str,
+    ) -> (bool, Option<String>, bool) {
+        self.page.clipboard_event(node, ty, text)
+    }
+    // E101-M2: the document selection.
+    fn position_at(&self, page: (f32, f32)) -> Option<starfish_paint::Position> {
+        self.page.position_at(page)
+    }
+    fn selection(&self) -> Option<starfish_paint::DocSelection> {
+        self.page.selection()
+    }
+    fn select(&mut self, selection: Option<starfish_paint::DocSelection>) -> bool {
+        self.page.select(selection)
+    }
+    fn word_at(&self, at: starfish_paint::Position) -> Option<starfish_paint::DocSelection> {
+        self.page.word_at(at)
+    }
+    fn block_at(&self, at: starfish_paint::Position) -> Option<starfish_paint::DocSelection> {
+        self.page.block_at(at)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn error_page_names_the_url_and_reason_escaped() {
+        let url = Url::parse("https://a.test/x?q=1&r=<b>").unwrap();
+        let html = error_page(&url, "HTTP 404 for <x> & y");
+        assert!(html.contains("<title>Can't open a.test</title>"));
+        assert!(html.contains("<p>https://a.test/x?q=1&amp;r=%3Cb%3E<p>"));
+        assert!(html.contains("HTTP 404 for &lt;x&gt; &amp; y"));
+        assert!(!html.contains("certificate"));
+        // A file has no host: its URL is the title.
+        let file = Url::parse("file:///tmp/a&b.html").unwrap();
+        assert!(
+            error_page(&file, "x").contains("<title>Can't open file:///tmp/a&amp;b.html</title>")
+        );
+        let reason = "network error: io: invalid peer certificate: certificate expired";
+        let html = error_page(&url, reason);
+        assert!(html.contains("certificate is not trusted"));
+        assert!(html.contains(reason));
+    }
+}

@@ -1752,6 +1752,7 @@ version = "0.0.0"
 dependencies = [
  "minifb",
  "serde_json",
+ "starfish-engine",
  "starfish-html",
  "starfish-js",
  "starfish-net",
@@ -1765,6 +1766,14 @@ version = "0.0.0"
 [[package]]
 name = "starfish-dom"
 version = "0.0.0"
+
+[[package]]
+name = "starfish-engine"
+version = "0.0.0"
+dependencies = [
+ "starfish-net",
+ "starfish-paint",
+]
 
 [[package]]
 name = "starfish-html"

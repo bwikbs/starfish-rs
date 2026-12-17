@@ -1,0 +1,453 @@
+//! E105-M1: one browser tab without a window.
+
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+use std::time::Duration;
+
+use starfish_net::{base_url_from_input, LoadError, RouterLoader};
+use starfish_paint::{MediaPrefs, Page, PageInfo, Pixmap, Url};
+
+use crate::clipboard::{Clipboard, MemoryClipboard};
+use crate::doc::{self, PageDoc};
+use crate::shell::{Input, Key, Output, Post, Shell};
+
+/// How a [`WebView`] is made.
+#[derive(Clone)]
+pub struct Settings {
+    /// The size of the view in pixels; a zero counts as 1.
+    pub width: u32,
+    pub height: u32,
+    /// What `@media` is told about the user and the device.
+    pub prefs: MediaPrefs,
+    /// How long one network request may take (`None`: the loader's default).
+    pub timeout: Option<Duration>,
+    /// What Ctrl+C / X / V and `navigator.clipboard` use. The default is in
+    /// memory and the view's own; [`crate::clipboard::system`] is the desktop's.
+    pub clipboard: Rc<dyn Clipboard>,
+}
+
+impl Default for Settings {
+    fn default() -> Settings {
+        Settings {
+            width: 800,
+            height: 600,
+            prefs: MediaPrefs::default(),
+            timeout: None,
+            clipboard: Rc::new(MemoryClipboard::default()),
+        }
+    }
+}
+
+/// Something that happened in a view, in order; see [`WebView::take_events`].
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
+pub enum Event {
+    /// A document was loaded (its scripts ran and `load` fired), whoever
+    /// asked for it: the embedder, a link, a script.
+    Loaded(Url),
+    /// The URL changed inside the document: a fragment, `history.pushState`.
+    UrlChanged(Url),
+    /// The window title changed.
+    Title(String),
+    /// A link, form or script asked for a document that could not be loaded:
+    /// its URL and why. The page shown stays.
+    LoadFailed(Url, String),
+}
+
+/// What the load function of the view's shell needs, shared with the view.
+struct Loading {
+    router: RouterLoader,
+    width: Cell<f32>,
+    prefs: Cell<MediaPrefs>,
+    clipboard: Rc<dyn Clipboard>,
+    /// `load_html`: the document to take instead of fetching the next URL.
+    html: RefCell<Option<String>>,
+    /// Why the last load failed.
+    failed: RefCell<Option<(Url, LoadError)>>,
+}
+
+impl Loading {
+    fn load(&self, url: &Url, post: Option<&Post>) -> Result<PageDoc, String> {
+        let (width, prefs) = (self.width.get(), self.prefs.get());
+        let live = |html: &str| {
+            Page::load_live(html, url, width, Rc::new(self.router.clone()), prefs)
+        };
+        let mut page = match self.html.take() {
+            Some(html) => live(&html),
+            None if url.as_str() == "about:blank" => live(""),
+            None => match doc::fetch(&self.router, url, post) {
+                Ok(fetched) => fetched.into_page(true, width, prefs),
+                Err(e) => {
+                    let text = e.to_string();
+                    *self.failed.borrow_mut() = Some((url.clone(), e));
+                    return Err(text);
+                }
+            },
+        };
+        page.set_clipboard(self.clipboard.clone());
+        Ok(PageDoc { page, at_seconds: 0.0 })
+    }
+}
+
+type Load = Box<dyn FnMut(&Url, Option<&Post>) -> Result<PageDoc, String>>;
+
+/// One browser tab without a window.
+///
+/// Every method that gives the page input or time runs one or more *frames*:
+/// the input is handled as in a window, the page's scripts run, and the page is
+/// laid out and painted again if it changed.
+pub struct WebView {
+    shell: Shell<PageDoc, Load>,
+    loading: Rc<Loading>,
+    /// The size, the pointer and the buttons and modifiers held.
+    input: Input,
+    events: Vec<Event>,
+    /// `Shell::loads` and the URL `events` has told about.
+    told: (u32, Url),
+}
+
+impl WebView {
+    /// A view showing an empty page.
+    pub fn new(settings: Settings) -> WebView {
+        let Settings { width, height, prefs, timeout, clipboard } = settings;
+        let loading = Rc::new(Loading {
+            router: timeout.map_or_else(RouterLoader::new, RouterLoader::with_timeout),
+            width: Cell::new(width.max(1) as f32),
+            prefs: Cell::new(prefs),
+            clipboard: clipboard.clone(),
+            html: RefCell::default(),
+            failed: RefCell::default(),
+        });
+        let shared = loading.clone();
+        let load: Load = Box::new(move |url, post| shared.load(url, post));
+        let blank = Url::parse("about:blank").expect("a valid URL");
+        let mut shell = Shell::new(blank.clone(), load).expect("the empty page loads");
+        shell.clipboard = clipboard;
+        let size = (width.max(1) as usize, height.max(1) as usize);
+        let input = Input { size, ..Input::default() };
+        let mut view = WebView { shell, loading, input, events: Vec::new(), told: (0, blank) };
+        view.step(0.0);
+        view.events.clear();
+        view
+    }
+
+    // --- Navigation ---
+
+    /// Load a URL or the path of a file. When that fails the page shown stays.
+    pub fn load_url(&mut self, url: &str) -> Result<(), LoadError> {
+        let url = match Url::parse(url) {
+            Ok(url) if !url.cannot_be_a_base() || matches!(url.scheme(), "data" | "about") => url,
+            _ => base_url_from_input(url)?,
+        };
+        self.go(url)
+    }
+
+    /// Show `html` as the document of `base` (`None`: `about:blank`), which
+    /// relative URLs in it resolve against.
+    pub fn load_html(&mut self, html: &str, base: Option<&Url>) {
+        let url = base.unwrap_or(&Url::parse("about:blank").expect("a valid URL")).clone();
+        *self.loading.html.borrow_mut() = Some(html.to_string());
+        // The same URL again is a new document all the same.
+        if *self.shell.url() == url {
+            self.shell.reload();
+        } else {
+            let mut plain = url.clone();
+            plain.set_fragment(None);
+            self.shell.go(plain);
+        }
+        self.loading.html.take();
+        self.step(0.0);
+    }
+
+    fn go(&mut self, url: Url) -> Result<(), LoadError> {
+        self.loading.failed.take();
+        self.shell.go(url);
+        self.loaded()
+    }
+
+    /// After a navigation: the error, or the first frame of the document.
+    fn loaded(&mut self) -> Result<(), LoadError> {
+        if let Some((_, e)) = self.loading.failed.take() {
+            return Err(e);
+        }
+        self.step(0.0);
+        Ok(())
+    }
+
+    /// Fetch the current document again.
+    pub fn reload(&mut self) -> Result<(), LoadError> {
+        self.loading.failed.take();
+        self.shell.reload();
+        self.loaded()
+    }
+
+    /// Go `delta` entries through the session history (-1: back). `Ok(false)`
+    /// when there is no such entry.
+    pub fn go_by(&mut self, delta: isize) -> Result<bool, LoadError> {
+        self.loading.failed.take();
+        let moved = self.shell.go_by(delta);
+        self.loaded().map(|()| moved)
+    }
+
+    pub fn url(&self) -> &Url {
+        self.shell.url()
+    }
+
+    /// The URLs of the session history and the index of the current one.
+    pub fn history(&self) -> (Vec<&Url>, usize) {
+        self.shell.history()
+    }
+
+    /// The document's `<title>`.
+    pub fn title(&self) -> Option<&str> {
+        self.info().title.as_deref()
+    }
+
+    // --- Time and events ---
+
+    /// Let `time` pass for the page in frames of at most 1/60 s: timers,
+    /// animation frames and animations run. Nothing waits: an embedder that
+    /// follows the clock passes the time since its last call.
+    pub fn advance(&mut self, time: Duration) {
+        let mut left = time.as_secs_f32();
+        loop {
+            let dt = left.min(1.0 / 60.0);
+            self.step(dt);
+            left -= dt;
+            if left <= 0.0 {
+                return;
+            }
+        }
+    }
+
+    /// What happened since the last call.
+    pub fn take_events(&mut self) -> Vec<Event> {
+        std::mem::take(&mut self.events)
+    }
+
+    /// Run one frame with this input, as a window does; its `size` becomes the
+    /// view's. The other input methods are short for this one.
+    pub fn frame(&mut self, input: &Input) -> Output<'_> {
+        self.loading.width.set(input.size.0 as f32);
+        self.input.size = input.size;
+        let out = self.shell.frame(input);
+        let (title, hand_cursor) = (out.title, out.hand_cursor);
+        let (loads, url) = (self.shell.loads(), self.shell.url());
+        if loads != self.told.0 {
+            self.events.push(Event::Loaded(url.clone()));
+        } else if *url != self.told.1 {
+            self.events.push(Event::UrlChanged(url.clone()));
+        }
+        self.told = (loads, url.clone());
+        if let Some(title) = &title {
+            let title = title.strip_suffix(" — starfish").unwrap_or(title);
+            self.events.push(Event::Title(title.to_string()));
+        }
+        if let Some((url, e)) = self.loading.failed.take() {
+            self.events.push(Event::LoadFailed(url, e.to_string()));
+        }
+        Output { frame: self.shell.pixels(), title, hand_cursor }
+    }
+
+    /// One frame with the buttons and modifiers as they are.
+    fn step(&mut self, dt: f32) {
+        let input = Input { dt, ..self.input.clone() };
+        self.frame(&input);
+    }
+
+    // --- Input ---
+
+    /// Change the size of the view.
+    pub fn resize(&mut self, width: u32, height: u32) {
+        self.input.size = (width.max(1) as usize, height.max(1) as usize);
+        self.step(0.0);
+    }
+
+    pub fn size(&self) -> (u32, u32) {
+        (self.input.size.0 as u32, self.input.size.1 as u32)
+    }
+
+    /// Move the pointer to a point of the view; `None`: out of it.
+    pub fn mouse_move(&mut self, to: Option<(f32, f32)>) {
+        self.input.mouse = to;
+        self.input.mouse_clamped = to.or(self.input.mouse_clamped);
+        self.step(0.0);
+    }
+
+    /// Press (`true`) or release the main button where the pointer is.
+    pub fn mouse_button(&mut self, down: bool) {
+        self.input.left_down = down;
+        self.step(0.0);
+    }
+
+    /// Move the pointer to `(x, y)`, press and release the main button.
+    pub fn click(&mut self, x: f32, y: f32) {
+        self.mouse_move(Some((x, y)));
+        self.mouse_button(true);
+        self.mouse_button(false);
+    }
+
+    /// Turn the wheel by `dy` pixels (positive: towards the page's end) at the
+    /// pointer.
+    pub fn wheel(&mut self, dy: f32) {
+        let wheel_y = -dy / 4.0; // the shell scrolls 40 px per notch of 10
+        let input = Input { wheel_y, ..self.input.clone() };
+        self.frame(&input);
+    }
+
+    /// Hold (or let go of) Alt, Ctrl and Shift for the input that follows.
+    pub fn modifiers(&mut self, alt: bool, ctrl: bool, shift: bool) {
+        (self.input.alt, self.input.ctrl, self.input.shift) = (alt, ctrl, shift);
+    }
+
+    /// Press and release a key that types nothing.
+    pub fn key(&mut self, key: Key) {
+        let input = Input { keys: vec![key], ..self.input.clone() };
+        self.frame(&input);
+    }
+
+    /// Type `text` into the focused element.
+    pub fn type_text(&mut self, text: &str) {
+        let input = Input { text: text.to_string(), ..self.input.clone() };
+        self.frame(&input);
+    }
+
+    /// Scroll the page so that its row `y` is at the top of the view, as far
+    /// as the page goes.
+    pub fn scroll_to(&mut self, y: f32) {
+        self.shell.scroll_to(y);
+        self.step(0.0);
+    }
+
+    /// The row of the page at the top of the view.
+    pub fn scroll(&self) -> f32 {
+        self.shell.rendered().2
+    }
+
+    // --- What it shows ---
+
+    /// The page's title, links, hit boxes… as last rendered, in page
+    /// coordinates.
+    pub fn info(&self) -> &PageInfo {
+        self.shell.rendered().1
+    }
+
+    /// The loaded document.
+    pub fn page(&self) -> &Page<'static> {
+        &self.shell.doc().page
+    }
+
+    /// The loaded document, to change it; the next frame shows the change.
+    pub fn page_mut(&mut self) -> &mut Page<'static> {
+        &mut self.shell.doc_mut().page
+    }
+
+    /// The page as the view shows it, without the scrollbar, focus ring and
+    /// caret a window draws over it. Below a short page it is white.
+    pub fn screenshot(&self) -> Pixmap {
+        let (page, _, scroll) = self.shell.rendered();
+        let (w, h) = self.size();
+        let mut out = Pixmap::new(w, h).expect("a view is at least 1×1");
+        out.data_mut().fill(255);
+        let (from, row) = (page.width() as usize * 4, w as usize * 4);
+        let rows = page.data().chunks_exact(from).skip(scroll as usize);
+        for (to, line) in out.data_mut().chunks_exact_mut(row).zip(rows) {
+            let n = row.min(from);
+            to[..n].copy_from_slice(&line[..n]);
+        }
+        out
+    }
+
+    /// The whole page, at the view's width.
+    pub fn screenshot_page(&self) -> Pixmap {
+        let (w, _) = self.size();
+        self.page().render(w as f32, self.shell.elapsed()).0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn view(html: &str) -> WebView {
+        let mut view = WebView::new(Settings { width: 200, height: 100, ..Default::default() });
+        view.load_html(html, None);
+        view
+    }
+
+    fn pixel(p: &Pixmap, x: u32, y: u32) -> [u8; 3] {
+        let c = p.pixel(x, y).unwrap();
+        [c.red(), c.green(), c.blue()]
+    }
+
+    #[test]
+    fn a_new_view_is_an_empty_white_page() {
+        let mut view = WebView::new(Settings::default());
+        assert_eq!(view.url().as_str(), "about:blank");
+        assert_eq!((view.size(), view.title()), ((800, 600), None));
+        assert!(view.screenshot().data().iter().all(|&b| b == 255));
+        assert_eq!(view.take_events(), []);
+    }
+
+    #[test]
+    fn it_shows_scrolls_and_resizes_a_page() {
+        let mut view = view(
+            "<title>T</title><body style='margin:0'><div style='height:100px;background:#f00'></div>\
+             <div style='height:100px;width:50vw;background:#00f'></div>",
+        );
+        assert_eq!(view.title(), Some("T"));
+        let blank = Url::parse("about:blank").unwrap();
+        assert_eq!(view.take_events(), [Event::Loaded(blank), Event::Title("T".into())]);
+        let shot = view.screenshot();
+        assert_eq!((shot.width(), shot.height()), (200, 100));
+        assert_eq!(pixel(&shot, 10, 99), [255, 0, 0]);
+        view.scroll_to(1e9); // as far as it goes
+        assert_eq!(view.scroll(), 100.0);
+        assert_eq!(pixel(&view.screenshot(), 99, 0), [0, 0, 255]);
+        assert_eq!(pixel(&view.screenshot(), 101, 0), [255, 255, 255]);
+        view.resize(100, 300);
+        let (shot, page) = (view.screenshot(), view.screenshot_page());
+        assert_eq!((shot.width(), shot.height(), page.height()), (100, 300, 200));
+        assert_eq!(pixel(&shot, 49, 150), [0, 0, 255]);
+        assert_eq!(pixel(&shot, 51, 150), [255, 255, 255]);
+        assert_eq!(pixel(&shot, 10, 250), [255, 255, 255], "below the page");
+    }
+
+    #[test]
+    fn it_navigates_and_keeps_the_page_when_a_load_fails() {
+        let mut view = WebView::new(Settings::default());
+        view.load_url("data:text/html,<title>one</title><p id=x>1").unwrap();
+        view.load_url("data:text/html,<title>two</title><a href='nope:x'>go").unwrap();
+        assert_eq!(view.title(), Some("two"));
+        let (entries, at) = view.history();
+        assert_eq!((entries.len(), at), (3, 2));
+        assert!(view.go_by(-1).unwrap() && !view.go_by(-5).unwrap());
+        assert_eq!(view.title(), Some("one"));
+        assert!(view.go_by(1).unwrap());
+        assert!(view.load_url("/nonexistent/page.html").is_err());
+        assert_eq!(view.title(), Some("two"));
+        view.take_events();
+        view.click(12.0, 16.0);
+        let failed = view.take_events();
+        assert!(matches!(&failed[..], [Event::LoadFailed(u, _)] if u.as_str() == "nope:x"), "{failed:?}");
+    }
+
+    #[cfg(feature = "js")]
+    #[test]
+    fn input_and_time_reach_the_scripts() {
+        let mut view = view(
+            "<body style='margin:0'><input id=i style='display:block;height:20px'>\
+             <button style='height:30px' onclick='document.title = i.value'>b</button>\
+             <script>setTimeout(() => { document.title = 'later' }, 500)</script>",
+        );
+        view.click(20.0, 10.0);
+        view.type_text("한a");
+        view.key(Key::Backspace);
+        view.click(5.0, 35.0);
+        assert_eq!(view.title(), Some("한"));
+        view.advance(Duration::from_millis(400));
+        assert_eq!(view.title(), Some("한"));
+        view.advance(Duration::from_millis(200));
+        assert_eq!(view.title(), Some("later"));
+    }
+}
