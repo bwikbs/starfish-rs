@@ -2280,8 +2280,11 @@ pub(crate) fn layout_inline(
                     // on a fresh line.
                     let mut space_w = space_w;
                     let fits_one = || {
-                        let w = m.measure(&chars[0].to_string(), &q);
-                        cursor_x + space_w + w <= line_start + line_avail
+                        // Preserved spaces alone (an empty word) hang here.
+                        chars.first().is_none_or(|c| {
+                            let w = m.measure(&c.to_string(), &q);
+                            cursor_x + space_w + w <= line_start + line_avail
+                        })
                     };
                     if !cur.is_empty() && (!eager || !fits_one()) {
                         commit_line(
@@ -4040,6 +4043,13 @@ mod e107_tests {
     #[test]
     fn rtl_pre_justify_empty_last_line() {
         lay("<div style='direction:rtl;white-space:pre;text-align:justify'>x y\n  </div>");
+    }
+
+    /// css/css-text/overflow-wrap/overflow-wrap-anywhere-004.html: a preserved
+    /// space after a word that fills the line is an empty word to split.
+    #[test]
+    fn anywhere_with_a_trailing_preserved_space() {
+        lay("<div style='width:40px;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere'> XXXXX </div>");
     }
 
     // E107-M7: `<br>` breaks the line; a trailing one adds no empty line.
