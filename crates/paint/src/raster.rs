@@ -373,7 +373,7 @@ fn for_band<'a>(
 /// (conservative: `true` when unsure).
 fn reaches_band(cmd: &PaintCmd, band: (f32, f32)) -> bool {
     // NaN geometry compares false: kept.
-    cmd_rows(cmd).map_or(true, |(y0, y1)| !(y1 < band.0 || y0 > band.1))
+    cmd_rows(cmd).is_none_or(|(y0, y1)| !(y1 < band.0 || y0 > band.1))
 }
 
 /// E103-M5 (was the body of `reaches_band`): the rows `cmd` can change a
@@ -3924,7 +3924,6 @@ fn canvas_stroke(st: &CanvasState) -> Stroke {
             StrokeDash::new(st.dash.clone(), st.dash_offset)
         },
         miter_limit: st.miter_limit,
-        ..Default::default()
     }
 }
 
@@ -4330,9 +4329,7 @@ fn canvas_source_pixmap(
             if img.width == 0 || img.height == 0 {
                 return None;
             }
-            let Some(mut p) = Pixmap::new(img.width, img.height) else {
-                return None;
-            };
+            let mut p = Pixmap::new(img.width, img.height)?;
             // DecodedImage rgba is straight (non-premultiplied) RGBA8; tiny-skia
             // pixmap data is premultiplied RGBA8. Premultiply on copy.
             let data = p.data_mut();
@@ -4352,9 +4349,7 @@ fn canvas_source_pixmap(
         CanvasImageSrc::CanvasSnapshot { backing, ops } => {
             let iw = backing.0.ceil().max(1.0) as u32;
             let ih = backing.1.ceil().max(1.0) as u32;
-            let Some(mut p) = Pixmap::new(iw, ih) else {
-                return None;
-            };
+            let mut p = Pixmap::new(iw, ih)?;
             replay_canvas_into_backing(&mut p, ops, fonts, images);
             p
         }

@@ -1077,7 +1077,7 @@ fn pre_insert_error(
         n_el == 0
             || n_el == 1
                 && !others(&is_el)
-                && !(child.is_some_and(is_dt) && !replacing)
+                && (!child.is_some_and(is_dt) || replacing)
                 && !doctype_after
     };
     let bad = match doc.kind(node) {

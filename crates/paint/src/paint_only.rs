@@ -167,9 +167,9 @@ const LISTS_IGNORE: Copy = |to, from| {
     to.background_layers.clone_from(&from.background_layers);
     to.box_shadow.clone_from(&from.box_shadow);
     to.text_shadow.clone_from(&from.text_shadow);
-    to.outline = from.outline.clone();
+    to.outline = from.outline;
     to.text_decoration_line = from.text_decoration_line;
-    to.text_decoration_propagated = from.text_decoration_propagated.clone();
+    to.text_decoration_propagated = from.text_decoration_propagated;
     to.text_decoration_color = from.text_decoration_color;
     to.text_decoration_style = from.text_decoration_style;
     to.text_decoration_thickness = from.text_decoration_thickness;

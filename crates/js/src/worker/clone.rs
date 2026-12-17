@@ -185,7 +185,7 @@ fn write_value(v: &JsValue, seen: &mut Vec<JsObject>, ctx: &mut Context) -> JsRe
     let keys = keys
         .as_callable()
         .ok_or_else(|| crate::dom::type_err("no Object.keys"))?
-        .call(&object.into(), &[v.clone()], ctx)?;
+        .call(&object.into(), std::slice::from_ref(v), ctx)?;
     let keys = JsArray::from_object(keys.as_object().unwrap_or_else(JsObject::with_null_proto))?;
     let mut out = Vec::new();
     for i in 0..keys.length(ctx)? {

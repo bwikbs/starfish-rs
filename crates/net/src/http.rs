@@ -252,7 +252,7 @@ impl HttpLoader {
                 // SameSite=Strict / Lax one from a cross-site response.
                 let cross = req.site.as_ref().is_some_and(|s| !same_site(s, &target));
                 let set = set.filter(|c| c.secure() != Some(true) || secure_origin(&target));
-                let set = set.filter(|c| !cross || !c.same_site().is_some_and(|s| !s.is_none()));
+                let set = set.filter(|c| !cross || c.same_site().is_none_or(|s| s.is_none()));
                 self.jar().store_response_cookies(set, &target);
             }
             let status = resp.as_ref().map_or(0, |r| r.status().as_u16());
@@ -307,7 +307,7 @@ impl HttpLoader {
         let cookies = jar.matches(url).into_iter();
         let cookies = cookies.filter(|c| with_http_only || c.http_only() != Some(true));
         let cross = site.is_some_and(|s| !same_site(s, url));
-        let cookies = cookies.filter(|c| !cross || !c.same_site().is_some_and(|s| !s.is_none()));
+        let cookies = cookies.filter(|c| !cross || c.same_site().is_none_or(|s| s.is_none()));
         let pairs: Vec<String> = cookies
             .map(|c| format!("{}={}", c.name(), c.value()))
             .collect();

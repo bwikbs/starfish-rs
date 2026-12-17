@@ -82,7 +82,7 @@ pub fn run<D: Doc>(
     // E101-M5: Esc closes an open `<select>` popup (the shell gets the key),
     // else the window.
     while window.is_open()
-        && !(window.is_key_pressed(Key::Escape, KeyRepeat::No) && !shell.popup_open())
+        && (!window.is_key_pressed(Key::Escape, KeyRepeat::No) || shell.popup_open())
     {
         let (w, h) = window.get_size();
         if w == 0 || h == 0 {

@@ -58,7 +58,7 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
 }
 
 fn with_state<R>(ctx: &Context, f: impl FnOnce(&DomState) -> R) -> Option<R> {
-    ctx.realm().host_defined().get::<DomState>().map(|s| f(s))
+    ctx.realm().host_defined().get::<DomState>().map(f)
 }
 
 fn in_document(doc: &Document, n: NodeId) -> bool {

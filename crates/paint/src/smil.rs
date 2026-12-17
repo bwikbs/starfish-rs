@@ -1213,7 +1213,7 @@ impl Anim {
             if y == 0.0 { 0.0 } else { y },
         );
         match angle {
-            a if a == 0.0 => format!("translate({}, {})", fmt(x), fmt(y)),
+            0.0 => format!("translate({}, {})", fmt(x), fmt(y)),
             a => format!("translate({}, {}) rotate({})", fmt(x), fmt(y), fmt(a)),
         }
     }
@@ -1249,8 +1249,7 @@ fn style_prop(style: &str, name: &str) -> Option<String> {
     style
         .split(';')
         .filter_map(|d| d.split_once(':'))
-        .filter(|(k, _)| k.trim().eq_ignore_ascii_case(name))
-        .last()
+        .rfind(|(k, _)| k.trim().eq_ignore_ascii_case(name))
         .map(|(_, v)| v.trim().to_string())
 }
 

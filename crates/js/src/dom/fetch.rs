@@ -50,7 +50,7 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
     let shim = shim
         .as_callable()
         .ok_or_else(|| type_err("fetch shim is not a function"))?;
-    let internals = shim.call(&JsValue::undefined(), &[native.clone()], ctx)?;
+    let internals = shim.call(&JsValue::undefined(), std::slice::from_ref(&native), ctx)?;
     super::xhr::install(ctx, native, internals)
 }
 

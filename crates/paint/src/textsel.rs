@@ -129,7 +129,7 @@ pub(crate) fn highlight(
     let chars: Vec<char> = text.chars().collect();
     let lines = match textarea {
         true => starfish_layout::textarea_lines(text, width, measure),
-        false => vec![0..chars.len()],
+        false => std::iter::once(0..chars.len()).collect(),
     };
     let mut rects = Vec::new();
     for (row, line) in lines.into_iter().enumerate() {
