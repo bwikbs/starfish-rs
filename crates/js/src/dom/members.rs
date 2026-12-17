@@ -75,6 +75,22 @@ pub(crate) fn install(ctx: &mut Context) -> JsResult<()> {
             ("length", get_length, None),
         ],
     )?;
+    {
+        use super::resource as img; // E108-M1
+        define(
+            ctx,
+            "HTMLImageElement",
+            &[],
+            &[
+                ("complete", img::get_complete, None),
+                ("naturalWidth", img::get_natural_width, None),
+                ("naturalHeight", img::get_natural_height, None),
+                ("currentSrc", img::get_current_src, None),
+                ("width", img::get_width, Some(img::set_width)),
+                ("height", img::get_height, Some(img::set_height)),
+            ],
+        )?;
+    }
     define(
         ctx,
         "Text",

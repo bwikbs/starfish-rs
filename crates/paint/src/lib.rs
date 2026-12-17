@@ -1007,7 +1007,9 @@ fn form_submission(doc: &Document, base: &Url, node: NodeId) -> Option<Submissio
     let attr = |n, a| doc.get_attribute(n, a);
     let ty = |n| attr(n, "type").unwrap_or("").trim().to_ascii_lowercase();
     let up = |n| std::iter::successors(Some(n), |&n| doc.parent(n));
-    let submitter = up(node).find(|&n| matches!(doc.tag_name(n), Some("button" | "input")))?;
+    // E108-M1: `form.submit()` has no submitter.
+    let by_form = doc.tag_name(node) == Some("form");
+    let submitter = up(node).find(|&n| by_form || matches!(doc.tag_name(n), Some("button" | "input")))?;
     let button = doc.tag_name(submitter) == Some("button");
     let submit = match button {
         true => !matches!(ty(submitter).as_str(), "button" | "reset"),
@@ -1015,7 +1017,7 @@ fn form_submission(doc: &Document, base: &Url, node: NodeId) -> Option<Submissio
     };
     // Enter in a single-line text control submits implicitly.
     let implicit = !button && text_value(doc, submitter).is_some();
-    if !(implicit || submit && attr(submitter, "disabled").is_none()) {
+    if !(by_form || implicit || submit && attr(submitter, "disabled").is_none()) {
         return None;
     }
     let form = up(submitter).find(|&n| doc.tag_name(n) == Some("form"))?;
@@ -1459,6 +1461,8 @@ impl<'a> Page<'a> {
             },
             collect: collect_author_sheets,
         });
+        #[cfg(feature = "js")] // E108-M1: and the images that load
+        starfish_js::set_image_sizer(image_store::size);
         let loaded = Some((fonts, pre_sheets.clone()));
         let live_loader = live.clone(); // E99-M2
         #[cfg(not(feature = "js"))] // E104-M5: no script runs
@@ -6399,6 +6403,9 @@ mod tests {
                     &f=first&empty=";
         // Only the clicked submit button contributes its name/value.
         assert_eq!(submission(html, "b1"), Some(format!("{data}&go=1")));
+        // E108-M1: `form.submit()`.
+        let plain = "<form id=f action=/s><input name=q value=h><button name=go>b</button></form>";
+        assert_eq!(submission(plain, "f").as_deref(), Some("http://example.com/s?q=h"));
         assert_eq!(submission(html, "sp"), Some(format!("{data}&go=1")));
         assert_eq!(submission(html, "b2"), Some(format!("{data}&go=2")));
         assert_eq!(submission(html, "b4"), Some(format!("{data}&img=")));

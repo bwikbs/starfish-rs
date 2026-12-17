@@ -1163,6 +1163,16 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 }
                 _ if navigated || self.redirects >= REDIRECTS => continue,
                 HostRequest::Navigate(url) => (url, None, false),
+                // E108-M1: a POST carries its data, so it navigates here.
+                HostRequest::Submit(node) => {
+                    let Some(sub) = self.doc.form_request(node) else { continue };
+                    navigated = true;
+                    if self.navigate(sub.url, None, false, sub.post.as_ref(), &mut mutated) {
+                        self.redirects += 1;
+                        break;
+                    }
+                    continue;
+                }
                 HostRequest::Reload => (self.history[self.cur].url.clone(), Some(self.cur), true),
                 HostRequest::HistoryGo(n) => {
                     let i = self.cur.checked_add_signed(n as isize);

@@ -386,6 +386,7 @@ pub(crate) fn record_attribute(ctx: &mut Context, target: NodeId, attr_name: &st
     if attr_name == "src" {
         super::script::src_set(ctx, target); // E108-M1
     }
+    super::resource::attribute_set(ctx, target, attr_name);
 }
 
 /// E107-M4: record a characterData mutation on text / comment `target`.
@@ -413,6 +414,7 @@ pub(crate) fn record_childlist(
     for &n in &added {
         super::custom_elements::react_connected(ctx, n);
     }
+    super::resource::inserted(ctx, &added); // E108-M1
     notify(
         ctx,
         RecordData {

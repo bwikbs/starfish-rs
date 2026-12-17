@@ -1,0 +1,301 @@
+//! E108-M1: what `<img>` and `<link>` load, as scripts see it: the `load` /
+//! `error` events, `img.complete`, `naturalWidth`, `decode()`, and the image
+//! sizes the scripts' layout uses. The pixels and the rules themselves are the
+//! paint crate's, which fetches through the same caching loader.
+//!
+//! An element's load is queued when it gets its URL: by the parser
+//! ([`scan`]), by an attribute ([`attribute_set`]) or by insertion
+//! ([`inserted`]). It runs as a task, before the window's `load` event while
+//! the document loads.
+// shortcut: `loading=lazy` loads like any other image.
+
+use std::cell::{Cell, RefCell};
+use std::collections::{HashMap, VecDeque};
+
+use boa_engine::{Context, JsObject, JsResult, JsValue, NativeFunction};
+use starfish_dom::{Document, NodeId};
+use starfish_layout::ImageSource;
+use starfish_net::{ResourceLoader, Url};
+
+use super::{DomState, NodeHandle};
+
+/// How the paint crate reads the size of an image: `None` if it is broken.
+pub type ImageSizer = fn(&Url, &dyn ResourceLoader) -> Option<(f32, f32)>;
+
+thread_local! {
+    static SIZER: Cell<Option<ImageSizer>> = const { Cell::new(None) };
+}
+
+/// What measures images for the scripts that start from now on (per thread).
+/// Without one, an image that was fetched has no size.
+pub fn set_image_sizer(f: ImageSizer) {
+    SIZER.set(Some(f));
+}
+
+/// One element's current load.
+#[derive(Default, Clone)]
+struct Load {
+    /// What it loads, as written in the document.
+    source: String,
+    /// The load a queued task belongs to; an older one is dropped.
+    turn: u32,
+    /// `None` while it runs, then whether it worked.
+    done: Option<bool>,
+}
+
+/// Per-context state (in `DomState`). Plain data.
+#[derive(Default)]
+pub(crate) struct Resources {
+    loads: RefCell<HashMap<u32, Load>>,
+    pending: RefCell<VecDeque<(NodeId, u32)>>,
+    /// The sizes of the images loaded so far, by URL.
+    sizes: RefCell<HashMap<Url, (f32, f32)>>,
+}
+
+/// The images scripts loaded, for the scripts' layout: as in a browser, one
+/// that has not loaded yet has no size.
+pub(crate) struct Images<'a>(pub &'a DomState);
+
+impl ImageSource for Images<'_> {
+    fn intrinsic_size(&self, src: &str) -> Option<(f32, f32)> {
+        let sizes = self.0.resources.sizes.borrow();
+        if sizes.is_empty() {
+            return None;
+        }
+        sizes.get(&self.0.document_base().join(src).ok()?).copied()
+    }
+}
+
+fn with<R>(ctx: &Context, f: impl FnOnce(&DomState) -> R) -> Option<R> {
+    ctx.realm().host_defined().get::<DomState>().map(f)
+}
+
+/// What the element `id` loads: the image of an `<img>` (with `srcset` and
+/// `<picture>`), the `href` of a `<link>` in the document.
+fn source(state: &DomState, id: NodeId) -> Option<String> {
+    let doc = state.doc.borrow();
+    match doc.tag_name(id)? {
+        "img" => starfish_layout::resolve_img_src(
+            &doc,
+            id,
+            state.viewport.get(),
+            starfish_layout::DEVICE_PIXEL_RATIO,
+        )
+        .or_else(|| doc.get_attribute(id, "src").map(str::to_string)),
+        "link" => {
+            let rel = doc.get_attribute(id, "rel")?.to_ascii_lowercase();
+            let loads = |r: &str| matches!(r, "stylesheet" | "preload" | "modulepreload");
+            if !rel.split_ascii_whitespace().any(loads)
+                || doc.get_attribute(id, "disabled").is_some()
+                || !super::script::connected(&doc, id)
+            {
+                return None;
+            }
+            doc.get_attribute(id, "href").map(str::to_string)
+        }
+        _ => None,
+    }
+}
+
+/// `id` may have something new to load. With `again`, also what it has.
+fn start(ctx: &mut Context, id: NodeId, again: bool, task: bool) {
+    let queued = with(ctx, |state| {
+        let source = source(state, id);
+        let mut loads = state.resources.loads.borrow_mut();
+        let Some(source) = source else {
+            loads.remove(&id.index());
+            return false;
+        };
+        let load = loads.entry(id.index()).or_default();
+        if load.turn > 0 && !again && load.source == source {
+            return false;
+        }
+        static TURNS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1);
+        let turn = TURNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        *load = Load { source, turn, done: None };
+        state.resources.pending.borrow_mut().push_back((id, turn));
+        true
+    });
+    if task && queued == Some(true) {
+        // As `script::prepare`: one task per load, each runs the oldest one.
+        let task = NativeFunction::from_fn_ptr(|_, _, ctx| {
+            run_next(ctx);
+            Ok(JsValue::undefined())
+        })
+        .to_js_function(ctx.realm());
+        super::timer::enqueue(ctx, JsObject::from(task), 0, None, false, &[]);
+    }
+}
+
+/// The elements of the subtrees of `roots` that load something.
+fn loading(doc: &Document, roots: &[NodeId]) -> Vec<NodeId> {
+    let mut found = Vec::new();
+    let mut stack: Vec<NodeId> = roots.iter().rev().copied().collect();
+    while let Some(n) = stack.pop() {
+        if matches!(doc.tag_name(n), Some("img" | "link")) {
+            found.push(n);
+        }
+        stack.extend(doc.children(n).into_iter().rev());
+    }
+    found
+}
+
+/// The document was parsed: queue what its elements load. [`run_pending`]
+/// runs the loads before the window's `load` event.
+pub(crate) fn scan(ctx: &mut Context) {
+    let found = with(ctx, |s| {
+        let doc = s.doc.borrow();
+        loading(&doc, &[doc.root()])
+    });
+    for id in found.unwrap_or_default() {
+        start(ctx, id, false, false);
+    }
+}
+
+/// `added` were put into the tree by a DOM or a markup insertion API.
+pub(crate) fn inserted(ctx: &mut Context, added: &[NodeId]) {
+    let found = with(ctx, |s| loading(&s.doc.borrow(), added));
+    for id in found.unwrap_or_default() {
+        start(ctx, id, false, true);
+    }
+}
+
+/// An attribute of `id` was set or removed.
+pub(crate) fn attribute_set(ctx: &mut Context, id: NodeId, name: &str) {
+    let tag = with(ctx, |s| match (s.doc.borrow().tag_name(id), name) {
+        (Some("img"), "src") => Some(true), // also the same one again
+        (Some("img"), "srcset" | "sizes") | (Some("link"), "href" | "rel" | "disabled") => {
+            Some(false)
+        }
+        _ => None,
+    });
+    if let Some(again) = tag.flatten() {
+        start(ctx, id, again, true);
+    }
+}
+
+/// Run the oldest queued load and fire its event. `false`: nothing queued.
+fn run_next(ctx: &mut Context) -> bool {
+    let next = with(ctx, |s| s.resources.pending.borrow_mut().pop_front()).flatten();
+    let Some((id, turn)) = next else {
+        return false;
+    };
+    let current = with(ctx, |s| {
+        let loads = s.resources.loads.borrow();
+        let load = loads.get(&id.index()).filter(|l| l.turn == turn)?;
+        let image = s.doc.borrow().tag_name(id) == Some("img");
+        let source = Some(load.source.trim()).filter(|s| !s.is_empty());
+        Some((image, source.and_then(|src| s.document_base().join(src).ok())))
+    });
+    let Some((image, url)) = current.flatten() else {
+        return true; // another URL was set, or the element left
+    };
+    let directive = if image { "img-src" } else { "style-src" };
+    let url = url.filter(|u| super::csp::allows_url(ctx, directive, u, Some(id)));
+    let ok = match (url, super::loader_and_base(ctx)) {
+        (Some(url), Some((loader, _))) => match (image, SIZER.get()) {
+            (true, Some(sizer)) => match sizer(&url, loader) {
+                Some(size) => {
+                    with(ctx, |s| {
+                        s.resources.sizes.borrow_mut().insert(url, size);
+                        s.layout_cache.take(); // laid out without it
+                    });
+                    true
+                }
+                None => false,
+            },
+            _ => loader.fetch(&url).is_ok(),
+        },
+        _ => false,
+    };
+    with(ctx, |s| {
+        if let Some(load) = s.resources.loads.borrow_mut().get_mut(&id.index()) {
+            load.done = Some(ok);
+        }
+    });
+    super::script::fire(ctx, id, if ok { "load" } else { "error" });
+    true
+}
+
+/// Run every queued load (bounded, as `script::run_pending`).
+pub(crate) fn run_pending(ctx: &mut Context) {
+    for _ in 0..10_000 {
+        if !run_next(ctx) {
+            break;
+        }
+        if let Err(e) = ctx.run_jobs() {
+            super::script::record(ctx, format!("{e}"));
+        }
+    }
+}
+
+// --- HTMLImageElement ---
+
+/// The load of `this` and, once it is there, the image's size.
+fn state_of(this: &JsValue, ctx: &Context) -> JsResult<(Option<Load>, Option<(f32, f32)>)> {
+    let id = NodeHandle::from_this(this)?.id;
+    let found = with(ctx, |s| {
+        let load = s.resources.loads.borrow().get(&id.index()).cloned();
+        let size = load.as_ref().filter(|l| l.done == Some(true));
+        let size = size.and_then(|l| Images(s).intrinsic_size(l.source.trim()));
+        (load, size)
+    });
+    Ok(found.unwrap_or_default())
+}
+
+/// `complete`: nothing to load, or the load is over.
+pub(crate) fn get_complete(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let (load, _) = state_of(this, ctx)?;
+    if let Some(load) = load {
+        return Ok((load.done.is_some() || load.source.is_empty()).into());
+    }
+    // Not seen yet: the parser's, while the first scripts run.
+    let id = NodeHandle::from_this(this)?.id;
+    Ok(with(ctx, |s| source(s, id).is_none()).unwrap_or(true).into())
+}
+
+pub(crate) fn get_natural_width(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    Ok(state_of(this, ctx)?.1.map_or(0, |s| s.0.round() as i32).into())
+}
+
+pub(crate) fn get_natural_height(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    Ok(state_of(this, ctx)?.1.map_or(0, |s| s.1.round() as i32).into())
+}
+
+pub(crate) fn get_current_src(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let (load, _) = state_of(this, ctx)?;
+    let url = load.and_then(|l| {
+        let base = with(ctx, DomState::document_base)?;
+        base.join(l.source.trim()).ok().filter(|_| !l.source.is_empty())
+    });
+    Ok(boa_engine::JsString::from(url.as_ref().map_or("", |u| u.as_str())).into())
+}
+
+/// `width` / `height`: as rendered, else the image's own.
+fn used_size(this: &JsValue, ctx: &mut Context) -> JsResult<(f32, f32)> {
+    let id = NodeHandle::from_this(this)?.id;
+    let connected = with(ctx, |s| super::script::connected(&s.doc.borrow(), id)) == Some(true);
+    let rendered = if connected { super::geometry::content_size(ctx, id)? } else { None };
+    Ok(rendered.or(state_of(this, ctx)?.1).unwrap_or_default())
+}
+
+pub(crate) fn get_width(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    Ok((used_size(this, ctx)?.0.round() as i32).into())
+}
+
+pub(crate) fn get_height(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    Ok((used_size(this, ctx)?.1.round() as i32).into())
+}
+
+fn set_dim(this: &JsValue, a: &[JsValue], ctx: &mut Context, name: &str) -> JsResult<JsValue> {
+    let n = a.first().cloned().unwrap_or_default().to_u32(ctx)?;
+    super::members::attr_set(this, name, Some(&n.to_string()), ctx)
+}
+
+pub(crate) fn set_width(this: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    set_dim(this, a, ctx, "width")
+}
+
+pub(crate) fn set_height(this: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    set_dim(this, a, ctx, "height")
+}

@@ -44,6 +44,7 @@ pub enum HostRequest {
     Navigate(Url),
     Reload,
     HistoryGo(i32),
+    Submit(NodeId),
     Focus(Option<NodeId>),
     PushState { url: Url, replace: bool, id: u32 },
     Scroll(f32),

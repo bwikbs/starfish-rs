@@ -41,6 +41,7 @@ mod worker {
 pub use dom::canvas::{set_canvas_rasterizer, CanvasRasterizer}; // E100-M5
 pub use dom::clipboard::{Clipboard, MemoryClipboard}; // E101-M3
 pub use dom::geometry::set_text_measurer; // E105-M3c
+pub use dom::resource::{set_image_sizer, ImageSizer}; // E108-M1
 pub use dom::{set_sheet_collector, SheetCollector}; // E108-M3
 
 /// One captured `console` call.
@@ -83,6 +84,8 @@ pub enum HostRequest {
     /// `element.focus()` (`Some`) / `element.blur()` on the focused element
     /// (`None`).
     Focus(Option<NodeId>),
+    /// E108-M1: `form.submit()` (the `<form>`) / `form.requestSubmit(button)`.
+    Submit(NodeId),
     /// `history.pushState()` / `replaceState()` (and a `location.hash`
     /// assignment): add (or replace) a session-history entry for `url`
     /// WITHOUT loading it. `id` names the entry's state object, kept by the
@@ -962,8 +965,13 @@ fn load_events(
     dom::script::run_pending(ctx); // E95-M6
     run_microtasks(ctx, errors);
 
-    // E99-M3: the `load` event waits for the document's frames.
+    // E99-M3: the `load` event waits for the document's frames; E108-M1: and
+    // its images and style sheets, whose handlers may insert scripts.
     frames::run_loads(ctx, errors);
+    dom::resource::scan(ctx);
+    dom::resource::run_pending(ctx);
+    dom::script::run_pending(ctx);
+    run_microtasks(ctx, errors);
 
     dom::write::become_ready(ctx, "complete"); // E105-M3b
 

@@ -1,6 +1,7 @@
 // E108-M1: what the HTML element interfaces have on top of the one Rust
-// `Node` class. Evaluated once per script context, after `interfaces.js`.
-(function () {
+// `Node` class. Evaluated once per script context, after `interfaces.js`,
+// with the realm's document and the natives of `html.rs`.
+(function (doc, native) {
   'use strict';
   const g = globalThis;
   const define = Object.defineProperty;
@@ -86,6 +87,516 @@
   tokenList(g.HTMLLinkElement.prototype, 'sizes', 'sizes');
   tokenList(g.HTMLIFrameElement.prototype, 'sandbox', 'sandbox');
   tokenList(g.HTMLOutputElement.prototype, 'htmlFor', 'for');
+
+  // --- Reflected attributes (HTML §2.6.1) ---
+  // Per interface: `name` or `name:attribute` words, after the kind they have.
+  // `str`, `bool`, `url`, `int` (`name=default`), `count` (the same, not below
+  // 0), and enumerated `name=missing|invalid|value|…` (`-` for the empty string).
+  const { removeAttribute, hasAttribute } = g.Node.prototype;
+  const accessor = (proto, name, get, set) => define(proto, name, { get, set, enumerable: true, configurable: true });
+  const integer = (v) => { const m = /^[\t\n\f\r ]*([+-]?\d+)/.exec(v || ''); return m && Math.abs(m[1]) < 2 ** 31 ? Number(m[1]) : null; };
+  const kinds = {
+    str: (attr) => [function () { return getAttribute.call(this, attr) || ''; }, function (v) { setAttribute.call(this, attr, String(v)); }],
+    bool: (attr) => [function () { return hasAttribute.call(this, attr); },
+      function (v) { if (v) setAttribute.call(this, attr, ''); else removeAttribute.call(this, attr); }],
+    url: (attr) => [function () {
+      const v = getAttribute.call(this, attr);
+      if (v === null) return '';
+      try { return new g.URL(v, doc.baseURI).href; } catch (e) { return v; }
+    }, function (v) { setAttribute.call(this, attr, String(v)); }],
+    int: (attr, d) => [function () { const n = integer(getAttribute.call(this, attr)); return n === null ? Number(d || 0) : n; },
+      function (v) { setAttribute.call(this, attr, String(v | 0)); }],
+    count: (attr, d) => [function () { const n = integer(getAttribute.call(this, attr)); return n === null || n < 0 ? Number(d || 0) : n; },
+      function (v) { setAttribute.call(this, attr, String(v >>> 0)); }],
+    enumerated: (attr, d) => {
+      const [missing, invalid, ...values] = d.split('|').map((v) => (v === '-' ? '' : v));
+      return [function () {
+        const v = getAttribute.call(this, attr);
+        if (v === null) return missing;
+        const low = v.toLowerCase();
+        return values.includes(low) ? low : invalid;
+      }, function (v) { setAttribute.call(this, attr, String(v)); }];
+    },
+  };
+  const reflect = (iface, table) => {
+    if (!g[iface]) return;
+    for (const kind of Object.keys(table)) {
+      for (const word of table[kind].split(' ')) {
+        const [, name, attr, d] = /^(\w+)(?::([\w-]+))?(?:=(.*))?$/.exec(word);
+        accessor(g[iface].prototype, name, ...kinds[kind](attr || name.toLowerCase(), d));
+      }
+    }
+  };
+  const METHOD = 'get|get|get|post|dialog', ENCTYPE = 'application/x-www-form-urlencoded|multipart/form-data|text/plain';
+  const CORS = (iface) => accessor(g[iface].prototype, 'crossOrigin', function () {
+    const v = getAttribute.call(this, 'crossorigin');
+    return v === null ? null : v.toLowerCase() === 'use-credentials' ? 'use-credentials' : 'anonymous';
+  }, function (v) { if (v === null) removeAttribute.call(this, 'crossorigin'); else setAttribute.call(this, 'crossorigin', String(v)); });
+  ['HTMLImageElement', 'HTMLLinkElement', 'HTMLScriptElement', 'HTMLMediaElement'].forEach(CORS);
+  const REFERRER = 'referrerPolicy=-|-|no-referrer|no-referrer-when-downgrade|same-origin|origin|strict-origin|origin-when-cross-origin|strict-origin-when-cross-origin|unsafe-url';
+  const PRIORITY = 'fetchPriority=auto|auto|high|low|auto';
+  const ALIGN = 'align';
+  const tables = {
+    HTMLElement: { bool: 'inert autofocus', enumerated: 'enterKeyHint=-|-|enter|done|go|next|previous|search|send inputMode=-|-|none|text|tel|url|email|numeric|decimal|search', str: 'nonce' },
+    HTMLImageElement: { str: 'alt srcset sizes useMap lowsrc border ' + ALIGN + ' name', bool: 'isMap', url: 'longDesc', count: 'hspace vspace',
+      enumerated: 'loading=eager|eager|lazy|eager decoding=auto|auto|sync|async|auto ' + REFERRER + ' ' + PRIORITY },
+    HTMLLinkElement: { str: 'rel media hreflang integrity type imageSrcset imageSizes charset rev target', bool: 'disabled', enumerated: 'as=-|-|audio|document|embed|fetch|font|image|manifest|object|report|script|sharedworker|style|track|video|worker|xslt|json ' + REFERRER + ' ' + PRIORITY },
+    HTMLAnchorElement: { str: 'target download ping rel hreflang type name charset coords rev shape', enumerated: REFERRER },
+    HTMLAreaElement: { str: 'alt coords shape target download ping rel', bool: 'noHref', enumerated: REFERRER },
+    HTMLScriptElement: { str: 'integrity charset event htmlFor:for', bool: 'defer noModule', enumerated: REFERRER + ' ' + PRIORITY },
+    HTMLStyleElement: { str: 'media type' },
+    HTMLMetaElement: { str: 'content httpEquiv:http-equiv media scheme' },
+    HTMLBaseElement: { str: 'target' },
+    HTMLIFrameElement: { str: 'allow align scrolling frameBorder', url: 'longDesc', bool: 'allowFullscreen', enumerated: 'loading=eager|eager|lazy|eager ' + REFERRER },
+    HTMLFormElement: { str: 'acceptCharset:accept-charset target', bool: 'noValidate', enumerated: 'method=' + METHOD + ' enctype=' + ENCTYPE.split('|')[0] + '|' + ENCTYPE.split('|')[0] + '|' + ENCTYPE + ' encoding:enctype=' + ENCTYPE.split('|')[0] + '|' + ENCTYPE.split('|')[0] + '|' + ENCTYPE + ' autocomplete=on|on|on|off' },
+    HTMLInputElement: { str: 'accept alt autocomplete dirName max min pattern step formTarget align useMap', bool: 'multiple required formNoValidate',
+      enumerated: 'formMethod=-|' + METHOD + ' formEnctype=-|' + ENCTYPE.split('|')[0] + '|' + ENCTYPE },
+    HTMLButtonElement: { str: 'formTarget', bool: 'formNoValidate', enumerated: 'formMethod=-|' + METHOD + ' formEnctype=-|' + ENCTYPE.split('|')[0] + '|' + ENCTYPE },
+    HTMLSelectElement: { str: 'autocomplete', bool: 'multiple required' },
+    HTMLOptionElement: {},
+    HTMLOptGroupElement: { str: 'label', bool: 'disabled' },
+    HTMLFieldSetElement: { str: 'name', bool: 'disabled' },
+    HTMLTextAreaElement: { str: 'autocomplete dirName wrap', bool: 'required', count: 'rows=2 cols=20' },
+    HTMLLabelElement: { str: 'htmlFor:for' },
+    HTMLDetailsElement: { str: 'name', bool: 'open' },
+    HTMLDialogElement: { bool: 'open' },
+    HTMLMediaElement: { bool: 'autoplay controls loop defaultMuted:muted', enumerated: 'preload=auto|auto|none|metadata|auto' },
+    HTMLVideoElement: { url: 'poster', bool: 'playsInline' },
+    HTMLSourceElement: { str: 'type srcset sizes media', count: 'width height' },
+    HTMLTrackElement: { str: 'srclang label', bool: 'default', enumerated: 'kind=subtitles|metadata|subtitles|captions|descriptions|chapters|metadata' },
+    HTMLTableElement: { str: 'align border frame rules summary width bgColor cellPadding cellSpacing' },
+    HTMLTableSectionElement: { str: 'align ch:char chOff:charoff vAlign' },
+    HTMLTableRowElement: { str: 'align ch:char chOff:charoff vAlign bgColor' },
+    HTMLTableCellElement: { str: 'headers abbr align axis height width ch:char chOff:charoff vAlign bgColor', bool: 'noWrap', enumerated: 'scope=-|-|row|col|rowgroup|colgroup' },
+    HTMLTableColElement: { str: 'align ch:char chOff:charoff vAlign width' },
+    HTMLTableCaptionElement: { str: 'align' },
+    HTMLOListElement: { bool: 'reversed compact', int: 'start=1', str: 'type' },
+    HTMLUListElement: { bool: 'compact', str: 'type' },
+    HTMLLIElement: { int: 'value', str: 'type' },
+    HTMLQuoteElement: { url: 'cite' },
+    HTMLModElement: { url: 'cite', str: 'dateTime' },
+    HTMLTimeElement: { str: 'dateTime' },
+    HTMLDataElement: { str: 'value' },
+    HTMLMapElement: { str: 'name' },
+    HTMLObjectElement: { str: 'type useMap align archive border code codeType standby', url: 'data codeBase', bool: 'declare', count: 'hspace vspace' },
+    HTMLEmbedElement: { str: 'type width height align' },
+    HTMLParamElement: { str: 'value valueType' },
+    HTMLHRElement: { str: 'align color size width', bool: 'noShade' },
+    HTMLDivElement: { str: 'align' },
+    HTMLParagraphElement: { str: 'align' },
+    HTMLHeadingElement: { str: 'align' },
+    HTMLBRElement: { str: 'clear' },
+    HTMLBodyElement: { str: 'text link vLink aLink bgColor background' },
+    HTMLFontElement: { str: 'color face size' },
+    HTMLSlotElement: { str: 'name' },
+    HTMLOutputElement: { str: 'name' },
+  };
+  for (const k of Object.keys(tables)) reflect(k, tables[k]);
+  for (const [k, names] of [['HTMLTableCellElement', ['colSpan', 'rowSpan']], ['HTMLTableColElement', ['span']]]) {
+    for (const n of names) {
+      const [get, set] = kinds.count(n.toLowerCase(), 1);
+      const max = n === 'rowSpan' ? 65534 : 1000, min = n === 'rowSpan' ? 0 : 1;
+      accessor(g[k].prototype, n, function () { const v = get.call(this); return v < min ? 1 : Math.min(v, max); }, set);
+    }
+  }
+  // `async` is on for a script made by `createElement` until it is set.
+  // shortcut: such a script answers `false`; it loads the same either way.
+  accessor(g.HTMLScriptElement.prototype, 'async', ...kinds.bool('async'));
+  accessor(g.HTMLImageElement.prototype, 'x', function () { return Math.round(this.getBoundingClientRect().x); });
+  accessor(g.HTMLImageElement.prototype, 'y', function () { return Math.round(this.getBoundingClientRect().y); });
+  accessor(g.HTMLElement.prototype, 'draggable', function () {
+    const v = (getAttribute.call(this, 'draggable') || '').toLowerCase();
+    return v === 'true' || (v !== 'false' && (this.localName === 'img' || (this.localName === 'a' && hasAttribute.call(this, 'href'))));
+  }, function (v) { setAttribute.call(this, 'draggable', String(!!v)); });
+  // ARIA (`element.ariaLabel`): null without the attribute.
+  for (const n of ('role ariaAtomic ariaAutoComplete ariaBusy ariaChecked ariaColCount ariaColIndex ariaColSpan ariaCurrent ariaDescription ariaDisabled '
+    + 'ariaExpanded ariaHasPopup ariaHidden ariaInvalid ariaKeyShortcuts ariaLabel ariaLevel ariaLive ariaModal ariaMultiLine ariaMultiSelectable '
+    + 'ariaOrientation ariaPlaceholder ariaPosInSet ariaPressed ariaReadOnly ariaRequired ariaRoleDescription ariaRowCount ariaRowIndex ariaRowSpan '
+    + 'ariaSelected ariaSetSize ariaSort ariaValueMax ariaValueMin ariaValueNow ariaValueText').split(' ')) {
+    const attr = n === 'role' ? n : 'aria-' + n.slice(4).toLowerCase();
+    accessor(g.Element.prototype, n, function () { return getAttribute.call(this, attr); },
+      function (v) { if (v === null || v === undefined) removeAttribute.call(this, attr); else setAttribute.call(this, attr, String(v)); });
+  }
+
+  // --- Named constructors ---
+  const create = (n) => doc.createElement(n);
+  const named = (name, tag, length, build) => {
+    const f = function () {
+      if (new.target === undefined) throw new TypeError('Please use the \'new\' operator, this DOM object constructor cannot be called as a function.');
+      const e = create(tag);
+      build(e, ...arguments);
+      return e;
+    };
+    define(f, 'name', { value: name, configurable: true });
+    define(f, 'length', { value: length, configurable: true });
+    define(f, 'prototype', { value: g['HTML' + (tag === 'img' ? 'Image' : name) + 'Element'].prototype, writable: false });
+    define(g, name, { value: f, writable: true, configurable: true });
+  };
+  named('Image', 'img', 0, (e, w, h) => {
+    if (w !== undefined) e.width = w;
+    if (h !== undefined) e.height = h;
+  });
+  named('Audio', 'audio', 0, (e, src) => {
+    e.setAttribute('preload', 'auto');
+    if (src !== undefined) e.setAttribute('src', String(src));
+  });
+  named('Option', 'option', 0, (e, text, value, defaultSelected, selected) => {
+    if (text !== undefined && String(text) !== '') e.textContent = String(text);
+    if (value !== undefined) e.setAttribute('value', String(value));
+    if (defaultSelected || selected) e.setAttribute('selected', '');
+  });
+  // `img.decode()`: the image is decoded when it is painted; wait for its load.
+  methods(g.HTMLImageElement.prototype, {
+    decode() {
+      const broken = () => new g.DOMException('The source image cannot be decoded.', 'EncodingError');
+      const settled = () => (this.naturalWidth || (this.complete && this.currentSrc && this.naturalHeight) ? Promise.resolve() : Promise.reject(broken()));
+      if (this.complete) return settled();
+      return new Promise((ok, no) => {
+        this.addEventListener('load', () => ok(), { once: true });
+        this.addEventListener('error', () => no(broken()), { once: true });
+      });
+    },
+  });
+
+  // --- Live collections (DOM §4.2.10) ---
+  const index = (k) => (typeof k === 'string' && /^(0|[1-9]\d*)$/.test(k) && k < 2 ** 32 - 1 ? Number(k) : -1);
+  const nameOf = (list, k) => (k === '' ? null : list.find((e) => e.id === k || getAttribute.call(e, 'name') === k) || null);
+  const lists = new WeakMap();
+  const items = (c) => lists.get(c)();
+  methods(g.HTMLCollection.prototype, {
+    item(i) { return items(this)[i >>> 0] || null; },
+    namedItem(k) { return nameOf(items(this), String(k)); },
+  });
+  accessor(g.HTMLCollection.prototype, 'length', function () { return items(this).length; });
+  define(g.HTMLCollection.prototype, Symbol.iterator, { value: function () { return items(this)[Symbol.iterator](); }, writable: true, configurable: true });
+  // `list()` gives the elements now.
+  const collection = (list, iface) => {
+    const get = (t, k) => {
+      const i = index(k);
+      if (i >= 0) return list()[i];
+      return typeof k === 'string' && !(k in t) ? nameOf(list(), k) || undefined : undefined;
+    };
+    const c = new Proxy(Object.create(g[iface || 'HTMLCollection'].prototype), {
+      get(t, k, r) { const e = get(t, k); return e === undefined ? Reflect.get(t, k, r) : e; },
+      has(t, k) { return get(t, k) !== undefined || k in t; },
+      ownKeys(t) { return [...list().keys()].map(String).concat(Reflect.ownKeys(t)); },
+      getOwnPropertyDescriptor(t, k) {
+        const e = get(t, k);
+        return e === undefined ? Reflect.getOwnPropertyDescriptor(t, k) : { value: e, enumerable: index(k) >= 0, configurable: true, writable: false };
+      },
+      set(t, k, v, r) { return index(k) < 0 && Reflect.set(t, k, v, r); },
+    });
+    lists.set(c, list);
+    return c;
+  };
+  // A getter that gives an element the same collection each time.
+  const live = (iface, name, list, kind) => {
+    const own = Symbol(name);
+    accessor(g[iface].prototype, name, function () {
+      if (!this[own]) define(this, own, { value: collection(() => list(this), kind) });
+      return this[own];
+    });
+  };
+  const kids = (e, ...tags) => [...e.children].filter((c) => tags.includes(c.localName));
+  const within = (e, sel) => [...e.querySelectorAll(sel)];
+
+  // --- Forms (HTML §4.10) ---
+  const LISTED = 'button,fieldset,input,object,output,select,textarea';
+  const owner = (e) => {
+    const id = getAttribute.call(e, 'form');
+    if (id === null || !e.isConnected) return e.parentNode && e.parentNode.closest ? e.parentNode.closest('form') : null;
+    const f = id && e.getRootNode().getElementById ? e.getRootNode().getElementById(id) : null;
+    return f && f.localName === 'form' ? f : null;
+  };
+  const formOwner = { HTMLButtonElement: 0, HTMLFieldSetElement: 0, HTMLInputElement: 0, HTMLObjectElement: 0, HTMLOutputElement: 0, HTMLSelectElement: 0, HTMLTextAreaElement: 0 };
+  for (const k of Object.keys(formOwner)) accessor(g[k].prototype, 'form', function () { return owner(this); });
+  accessor(g.HTMLOptionElement.prototype, 'form', function () { const s = this.closest('select'); return s ? owner(s) : null; });
+  accessor(g.HTMLLegendElement.prototype, 'form', function () { const f = this.parentNode; return f && f.localName === 'fieldset' ? owner(f) : null; });
+  live('HTMLFormElement', 'elements', (f) => within(f.getRootNode(), LISTED).filter((e) => owner(e) === f && e.type !== 'image'), 'HTMLFormControlsCollection');
+  live('HTMLFieldSetElement', 'elements', (f) => within(f, LISTED));
+  live('HTMLDataListElement', 'options', (d) => within(d, 'option'));
+  live('HTMLMapElement', 'areas', (m) => within(m, 'area'));
+  accessor(g.HTMLFormElement.prototype, 'length', function () { return this.elements.length; });
+  // shortcut: `reset()` is not there: controls have no state besides their
+  // attributes, so there is nothing to go back to (E108-M5).
+  methods(g.HTMLFormElement.prototype, {
+    submit() { if (this.isConnected) native.submit(this); },
+    requestSubmit(by) {
+      if (by !== undefined && by !== null) {
+        if (!(by instanceof g.HTMLElement) || !/^(submit|image)$/.test(by.type)) throw new TypeError('The submitter is not a submit button.');
+        if (owner(by) !== this) throw new g.DOMException('The submitter is not owned by this form.', 'NotFoundError');
+      } else by = null;
+      if (!this.isConnected) return;
+      if (!this.noValidate && !(by && by.formNoValidate) && !this.reportValidity()) return;
+      const go = this.dispatchEvent(new g.SubmitEvent('submit', { bubbles: true, cancelable: true, submitter: by }));
+      if (!go) return;
+      const method = by && hasAttribute.call(by, 'formmethod') ? by.formMethod : this.method;
+      const box = method === 'dialog' && this.closest('dialog');
+      if (box) box.close(by && hasAttribute.call(by, 'value') ? by.value : undefined);
+      else native.submit(by || this);
+    },
+  });
+  const LABELABLE = 'button,input:not([type=hidden i]),meter,output,progress,select,textarea';
+  accessor(g.HTMLLabelElement.prototype, 'control', function () {
+    const id = getAttribute.call(this, 'for');
+    if (id === null) return this.querySelector(LABELABLE);
+    const root = this.getRootNode(), e = root.getElementById ? root.getElementById(id) : null;
+    return e && e.matches(LABELABLE) ? e : null;
+  });
+  accessor(g.HTMLLabelElement.prototype, 'form', function () { const c = this.control; return c && c.localName in { meter: 0, progress: 0 } ? null : c && owner(c); });
+  // shortcut: a static list, not a live NodeList.
+  const labels = function () {
+    if (this.type === 'hidden' && this.localName === 'input') return null;
+    return within(this.getRootNode(), 'label').filter((l) => l.control === this);
+  };
+  for (const k of ['Button', 'Input', 'Meter', 'Output', 'Progress', 'Select', 'TextArea']) {
+    if (g['HTML' + k + 'Element']) accessor(g['HTML' + k + 'Element'].prototype, 'labels', labels);
+  }
+  // `size`, `minLength`, `maxLength`: numbers with rules of their own.
+  const limited = (iface, name, missing, min) => accessor(g[iface].prototype, name, function () {
+    const n = integer(getAttribute.call(this, name.toLowerCase()));
+    return n === null || n < min ? missing : n;
+  }, function (v) {
+    v |= 0;
+    if (v < min) throw new g.DOMException('The value provided (' + v + ') is not allowed.', 'IndexSizeError');
+    setAttribute.call(this, name.toLowerCase(), String(v));
+  });
+  limited('HTMLInputElement', 'size', 20, 1);
+  limited('HTMLSelectElement', 'size', 0, 0);
+  for (const k of ['HTMLInputElement', 'HTMLTextAreaElement']) { limited(k, 'minLength', -1, 0); limited(k, 'maxLength', -1, 0); }
+  for (const k of ['HTMLInputElement', 'HTMLButtonElement']) {
+    accessor(g[k].prototype, 'formAction', function () {
+      const v = getAttribute.call(this, 'formaction');
+      return new g.URL(v || '', v ? doc.baseURI : doc.URL).href;
+    }, function (v) { setAttribute.call(this, 'formaction', String(v)); });
+  }
+
+  const Input = g.HTMLInputElement.prototype;
+  accessor(Input, 'defaultValue', ...kinds.str('value'));
+  accessor(Input, 'defaultChecked', ...kinds.bool('checked'));
+  accessor(g.HTMLOptionElement.prototype, 'defaultSelected', ...kinds.bool('selected'));
+  accessor(g.HTMLTextAreaElement.prototype, 'defaultValue', function () { return this.textContent; }, function (v) { this.textContent = v; });
+  accessor(g.HTMLTextAreaElement.prototype, 'textLength', function () { return this.value.length; });
+  accessor(g.HTMLOutputElement.prototype, 'value', function () { return this.textContent; }, function (v) { this.textContent = v; });
+  accessor(Input, 'list', function () {
+    const id = getAttribute.call(this, 'list'), root = this.getRootNode();
+    const l = id && root.getElementById ? root.getElementById(id) : null;
+    return l && l.localName === 'datalist' ? l : null;
+  });
+  // shortcut: scripts see the flag; the box is painted unchecked and
+  // `:indeterminate` does not match it (E108-M5).
+  const MIXED = Symbol('indeterminate');
+  accessor(Input, 'indeterminate', function () { return !!this[MIXED]; }, function (v) { define(this, MIXED, { value: !!v, writable: true, configurable: true }); });
+
+  // Values as numbers (HTML §4.10.5.1): [to number, from number, step unit, default step, step base].
+  const DAY = 864e5, two = (n, w) => String(n).padStart(w || 2, '0');
+  const date = (n) => { const d = new Date(n); return two(d.getUTCFullYear(), 4) + '-' + two(d.getUTCMonth() + 1) + '-' + two(d.getUTCDate()); };
+  const time = (n) => {
+    const s = Math.floor(n / 1e3) % 60, ms = n % 1e3;
+    return two(Math.floor(n / 36e5)) + ':' + two(Math.floor(n / 6e4) % 60) + (s || ms ? ':' + two(s) + (ms ? '.' + two(ms, 3) : '') : '');
+  };
+  const utc = (v) => {
+    const m = /^(\d{4,})-(\d\d)-(\d\d)$/.exec(v);
+    const n = m ? Date.UTC(m[1], m[2] - 1, m[3]) : NaN;
+    return m && date(n) === v ? n : NaN;
+  };
+  const clock = (v) => {
+    const m = /^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d)(?:\.(\d{1,3}))?)?$/.exec(v);
+    return m ? m[1] * 36e5 + m[2] * 6e4 + (m[3] || 0) * 1e3 + Number((m[4] || '0').padEnd(3, '0')) : NaN;
+  };
+  const weekStart = (y) => { const j = Date.UTC(y, 0, 4); return j - ((new Date(j).getUTCDay() + 6) % 7) * DAY; };
+  const float = (v) => (/^-?(\d+(\.\d+)?|\.\d+)(e[+-]?\d+)?$/i.test(v) ? Number(v) : NaN);
+  const numeric = {
+    number: [float, String, 1, 1, 0],
+    range: [float, String, 1, 1, 0],
+    date: [utc, date, DAY, 1, 0],
+    month: [(v) => { const m = /^(\d{4,})-(0[1-9]|1[0-2])$/.exec(v); return m ? (m[1] - 1970) * 12 + (m[2] - 1) : NaN; },
+      (n) => two(1970 + Math.floor(n / 12), 4) + '-' + two(((n % 12) + 12) % 12 + 1), 1, 1, 0],
+    week: [(v) => { const m = /^(\d{4,})-W(0[1-9]|[1-4]\d|5[0-3])$/.exec(v); if (!m) return NaN; const n = weekStart(m[1]) + (m[2] - 1) * 7 * DAY; return n < weekStart(Number(m[1]) + 1) ? n : NaN; },
+      (n) => { const y = new Date(n + 3 * DAY - ((new Date(n).getUTCDay() + 6) % 7) * DAY).getUTCFullYear(); return two(y, 4) + '-W' + two(Math.floor((n - weekStart(y)) / (7 * DAY)) + 1); }, 7 * DAY, 1, -2592e5],
+    time: [clock, (n) => time(((n % DAY) + DAY) % DAY), 1e3, 60, 0],
+    'datetime-local': [(v) => { const [d, t] = v.split(/[T ]/); return utc(d) + clock(t || ''); }, (n) => date(n) + 'T' + time(((n % DAY) + DAY) % DAY), 1e3, 60, 0],
+  };
+  const invalid = (m) => new g.DOMException(m, 'InvalidStateError');
+  accessor(Input, 'valueAsNumber', function () { const t = numeric[this.type]; return t ? t[0](this.value) : NaN; }, function (v) {
+    const t = numeric[this.type];
+    v = Number(v);
+    if (Math.abs(v) === Infinity) throw new TypeError('The value provided is infinite.');
+    if (!t) throw invalid('This input element does not support Number values.');
+    this.value = Number.isNaN(v) ? '' : t[1](v);
+  });
+  accessor(Input, 'valueAsDate', function () {
+    const t = numeric[this.type], n = t && !/^(number|range|datetime-local)$/.test(this.type) ? t[0](this.value) : NaN;
+    if (Number.isNaN(n)) return null;
+    return new Date(this.type === 'month' ? Date.UTC(1970 + Math.floor(n / 12), ((n % 12) + 12) % 12) : n);
+  }, function (v) {
+    if (!numeric[this.type] || /^(number|range|datetime-local)$/.test(this.type)) throw invalid('This input element does not support Date values.');
+    if (v !== null && !(v instanceof Date)) throw new TypeError('The provided value is not a Date.');
+    if (v === null || Number.isNaN(v.getTime())) this.value = '';
+    else this.value = numeric[this.type][1](this.type === 'month' ? (v.getUTCFullYear() - 1970) * 12 + v.getUTCMonth() : v.getTime());
+  });
+  const stepBy = (e, by) => {
+    const t = numeric[e.type];
+    if (!t) throw invalid('This form element is not steppable.');
+    const raw = getAttribute.call(e, 'step');
+    if (raw !== null && raw.toLowerCase() === 'any') throw invalid('This form element does not have an allowed value step.');
+    const step = (float(raw || '') > 0 ? float(raw) : t[3]) * t[2];
+    const min = t[0](e.min), max = t[0](e.max), dflt = t[0](getAttribute.call(e, 'value') || '');
+    const base = !Number.isNaN(min) ? min : !Number.isNaN(dflt) && e.defaultValue !== e.value ? dflt : t[4];
+    if (min > max) return;
+    const n = Number((((v) => (Number.isNaN(v) ? 0 : v))(t[0](e.value))).toPrecision(15));
+    const on = (n - base) / step, whole = Math.abs(on - Math.round(on)) < 1e-9;
+    let to = whole ? Math.round(on) + by : by > 0 ? Math.floor(on) + by : Math.ceil(on) + by;
+    to = base + to * step;
+    if (to < min) to = min;
+    if (to > max) to = base + Math.floor((max - base) / step + 1e-9) * step;
+    if ((by > 0 && to < n) || (by < 0 && to > n)) return;
+    e.value = t[1](Number(to.toPrecision(15)));
+  };
+  methods(Input, {
+    stepUp(n) { stepBy(this, n === undefined ? 1 : n | 0); },
+    stepDown(n) { stepBy(this, -(n === undefined ? 1 : n | 0)); },
+  });
+  methods(g.HTMLSelectElement.prototype, {
+    item(i) { return this.options[i >>> 0] || null; },
+    namedItem(k) { return nameOf([...this.options], String(k)); },
+    add(e, before) {
+      const at = typeof before === 'number' ? this.options[before] : before;
+      (at ? at.parentNode : this).insertBefore(e, at || null);
+    },
+    remove(i) {
+      if (arguments.length === 0) return g.Node.prototype.remove.call(this);
+      const o = this.options[i];
+      if (o) o.remove();
+    },
+  });
+
+  // --- Tables (HTML §4.9) ---
+  const Table = g.HTMLTableElement.prototype;
+  const SECTIONS = ['thead', 'tbody', 'tfoot'];
+  const rowsOf = (t) => [...kids(t, 'thead').flatMap((s) => kids(s, 'tr')),
+    ...kids(t, 'tr', 'tbody').flatMap((s) => (s.localName === 'tr' ? [s] : kids(s, 'tr'))), ...kids(t, 'tfoot').flatMap((s) => kids(s, 'tr'))];
+  live('HTMLTableElement', 'rows', rowsOf);
+  live('HTMLTableElement', 'tBodies', (t) => kids(t, 'tbody'));
+  live('HTMLTableSectionElement', 'rows', (s) => kids(s, 'tr'));
+  live('HTMLTableRowElement', 'cells', (r) => kids(r, 'td', 'th'));
+  const single = (name, tag, place) => {
+    accessor(Table, name, function () { return kids(this, tag)[0] || null; }, function (e) {
+      if (e !== null && !(e instanceof g.HTMLElement)) throw new TypeError('Not an element.');
+      if (e && e.localName !== tag) throw new g.DOMException('Not a <' + tag + '> element.', 'HierarchyRequestError');
+      const old = this[name];
+      if (old && old !== e) old.remove();
+      if (e) place(this, e);
+    });
+    const Name = name[0].toUpperCase() + name.slice(1);
+    methods(Table, {
+      ['create' + Name]() { if (!this[name]) place(this, create(tag)); return this[name]; },
+      ['delete' + Name]() { if (this[name]) this[name].remove(); },
+    });
+  };
+  single('caption', 'caption', (t, e) => t.insertBefore(e, t.firstChild));
+  single('tHead', 'thead', (t, e) => t.insertBefore(e, [...t.children].find((c) => !['caption', 'colgroup'].includes(c.localName) && c !== e) || null));
+  single('tFoot', 'tfoot', (t, e) => t.appendChild(e));
+  const range = () => new g.DOMException('The index is out of range.', 'IndexSizeError');
+  const insertAt = (list, i, parent, tag) => {
+    i = i === undefined ? -1 : i | 0;
+    if (i < -1 || i > list.length) throw range();
+    const e = create(tag), at = i < 0 ? undefined : list[i];
+    (at ? at.parentNode : parent()).insertBefore(e, at || null);
+    return e;
+  };
+  const deleteAt = (list, i) => {
+    i |= 0;
+    if (i < -1 || i >= list.length) throw range();
+    const e = i < 0 ? list[list.length - 1] : list[i];
+    if (e) e.remove();
+  };
+  methods(Table, {
+    createTBody() { const b = create('tbody'), last = kids(this, 'tbody').pop(); this.insertBefore(b, last ? last.nextSibling : null); return b; },
+    insertRow(i) {
+      const rows = rowsOf(this);
+      return insertAt(rows, i, () => (rows.length ? rows[rows.length - 1].parentNode : kids(this, 'tbody').pop() || this.createTBody()), 'tr');
+    },
+    deleteRow(i) { deleteAt(rowsOf(this), i); },
+  });
+  methods(g.HTMLTableSectionElement.prototype, {
+    insertRow(i) { return insertAt(kids(this, 'tr'), i, () => this, 'tr'); },
+    deleteRow(i) { deleteAt(kids(this, 'tr'), i); },
+  });
+  methods(g.HTMLTableRowElement.prototype, {
+    insertCell(i) { return insertAt(kids(this, 'td', 'th'), i, () => this, 'td'); },
+    deleteCell(i) { deleteAt(kids(this, 'td', 'th'), i); },
+  });
+  accessor(g.HTMLTableRowElement.prototype, 'rowIndex', function () { const t = this.closest('table'); return t ? rowsOf(t).indexOf(this) : -1; });
+  accessor(g.HTMLTableRowElement.prototype, 'sectionRowIndex', function () {
+    const p = this.parentNode;
+    return p && (SECTIONS.includes(p.localName) || p.localName === 'table') ? kids(p, 'tr').indexOf(this) : -1;
+  });
+  accessor(g.HTMLTableCellElement.prototype, 'cellIndex', function () { const r = this.parentNode; return r && r.localName === 'tr' ? kids(r, 'td', 'th').indexOf(this) : -1; });
+
+  // --- <dialog> (HTML §4.11.4) ---
+  // shortcut: `showModal()` opens it and moves the focus; it has no backdrop,
+  // is not in the top layer and the page behind stays active (E108-M5).
+  const RETURN = Symbol('returnValue'), MODAL = Symbol('modal');
+  const task = (f) => g.setTimeout(f, 0);
+  const open = (d, modal) => {
+    if (hasAttribute.call(d, 'open')) {
+      if (!!d[MODAL] === modal) return;
+      throw invalid('The dialog is already open.');
+    }
+    if (modal && !d.isConnected) throw invalid('The element is not in a Document.');
+    define(d, MODAL, { value: modal, writable: true, configurable: true });
+    setAttribute.call(d, 'open', '');
+    const f = d.querySelector('[autofocus]') || d.querySelector('button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]');
+    if (f) f.focus();
+  };
+  methods(g.HTMLDialogElement.prototype, {
+    show() { open(this, false); },
+    showModal() { open(this, true); },
+    close(v) {
+      if (!hasAttribute.call(this, 'open')) return;
+      removeAttribute.call(this, 'open');
+      define(this, MODAL, { value: false, writable: true, configurable: true });
+      if (v !== undefined) this.returnValue = v;
+      task(() => this.dispatchEvent(new g.Event('close')));
+    },
+    requestClose(v) {
+      if (hasAttribute.call(this, 'open') && this.dispatchEvent(new g.Event('cancel', { cancelable: true }))) this.close(v);
+    },
+  });
+  accessor(g.HTMLDialogElement.prototype, 'returnValue', function () { return this[RETURN] || ''; },
+    function (v) { define(this, RETURN, { value: String(v), writable: true, configurable: true }); });
+
+  // --- Element leftovers ---
+  accessor(g.HTMLElement.prototype, 'outerText', function () { return this.innerText; }, function (v) {
+    if (!this.parentNode) throw new g.DOMException('The element has no parent.', 'NoModificationAllowedError');
+    this.replaceWith(String(v));
+  });
+  accessor(g.HTMLElement.prototype, 'translate', function () {
+    for (let e = this; e && e.nodeType === 1; e = e.parentNode) {
+      const v = getAttribute.call(e, 'translate');
+      if (v === '' || /^yes$/i.test(v)) return true;
+      if (/^no$/i.test(v)) return false;
+    }
+    return true;
+  }, function (v) { setAttribute.call(this, 'translate', v ? 'yes' : 'no'); });
+  accessor(g.HTMLElement.prototype, 'spellcheck', function () {
+    const v = this.closest('[spellcheck]');
+    return !v || !/^false$/i.test(getAttribute.call(v, 'spellcheck'));
+  }, function (v) { setAttribute.call(this, 'spellcheck', String(!!v)); });
+  accessor(g.Element.prototype, 'slot', ...kinds.str('slot'));
+  tokenList(g.Element.prototype, 'part', 'part');
+  methods(g.Element.prototype, {
+    getAttributeNode(n) { n = String(n); return [...this.attributes].find((a) => a.name === n || (this instanceof g.HTMLElement && a.name === n.toLowerCase())) || null; },
+    checkVisibility(o) {
+      o = o || {};
+      if (!this.isConnected || !this.getClientRects().length) return false;
+      const s = g.getComputedStyle(this);
+      if ((o.visibilityProperty || o.checkVisibilityCSS) && s.visibility !== 'visible') return false;
+      for (let e = this; (o.opacityProperty || o.checkOpacity) && e; e = e.parentElement) if (g.getComputedStyle(e).opacity === '0') return false;
+      return true;
+    },
+  });
 
   // --- Iteration of the Rust-side pair lists ---
   const Params = g.URLSearchParams.prototype;

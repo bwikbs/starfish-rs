@@ -48,6 +48,7 @@ pub(crate) mod observer;
 pub(crate) mod parser; // E52-M3
 mod editing; // E101-M4
 pub(crate) mod range; // E57-M3
+pub(crate) mod resource; // E108-M1
 pub(crate) mod script; // E95-M6
 pub(crate) mod selection; // E101-M2
 mod select;
@@ -238,6 +239,9 @@ pub(crate) struct DomState {
     /// E95-M6: scripts inserted by scripts. Plain data → ignored by the GC trace.
     #[unsafe_ignore_trace]
     pub scripts: script::ScriptState,
+    /// E108-M1: what images and links load.
+    #[unsafe_ignore_trace]
+    pub resources: resource::Resources,
 
     // --- E107-M4: interface objects + namespaces ---
     /// Interface name → `(constructor, prototype)` from `interfaces.js`.
@@ -516,6 +520,7 @@ pub(crate) fn install(
         event_errors: RefCell::new(Vec::new()),
         requests: RefCell::new(Vec::new()), // E81-M2
         scripts: script::ScriptState::default(),
+        resources: resource::Resources::default(),
         ifaces: boa_gc::GcRefCell::new(HashMap::new()), // E107-M4
         element_ns: RefCell::new(HashMap::new()),
         attr_ns: RefCell::new(HashMap::new()),
@@ -536,7 +541,7 @@ pub(crate) fn install(
     if let Err(e) = interfaces::install(ctx, &document) {
         debug_assert!(false, "interfaces shim failed: {e}");
     }
-    if let Err(e) = html::install(ctx) {
+    if let Err(e) = html::install(ctx, &document) {
         debug_assert!(false, "html shim failed: {e}"); // E108-M1
     }
     if let Err(e) = selection::install(ctx, &document) {

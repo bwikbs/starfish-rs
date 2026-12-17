@@ -142,7 +142,7 @@ pub(crate) fn set_ready(ctx: &Context, state: &'static str) -> &'static str {
     old.unwrap_or("loading")
 }
 
-fn connected(doc: &Document, mut id: NodeId) -> bool {
+pub(crate) fn connected(doc: &Document, mut id: NodeId) -> bool {
     while let Some(p) = doc.parent(id) {
         id = p;
     }

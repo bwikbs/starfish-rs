@@ -674,6 +674,19 @@ fn a_script_navigates_reloads_and_goes_back() {
     assert_eq!(site.fetched.borrow().len(), 3);
 }
 
+/// E108-M1: `form.submit()` navigates with the form's data.
+#[cfg(feature = "js")] // E104-M5
+#[test]
+fn a_script_submits_a_form() {
+    let a = "<form id=f action='b.html'><input name='q' value='1'></form>\
+             <button id='go' onclick=\"f.submit()\">go</button>";
+    let (mut shell, _) = open(&[("a.html", a), ("b.html?q=1", "b")], "a.html");
+    let at = center(&shell, "go");
+    click(&mut shell, at);
+    idle(&mut shell);
+    assert_eq!(current(&shell), url("b.html?q=1").as_str());
+}
+
 #[cfg(feature = "js")] // E104-M5
 #[test]
 fn a_script_moves_the_focus() {

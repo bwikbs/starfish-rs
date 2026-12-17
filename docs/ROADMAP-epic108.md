@@ -53,15 +53,18 @@ the order the application needs them:
 7. A kept-alive connection the server closed is an error instead of a new
    request (M2).
 
+8. Setting up a window (a page or an `<iframe>`) takes 75 ms: every shim is
+   parsed and compiled again for each realm (M3 or later).
+
 ## Milestones
 
 | Milestone | Scope | Files | Done-when | Status |
 |-----------|-------|-------|-----------|--------|
-| **E108-M1** | Element interfaces: reflected attributes and the members of forms, controls, tables, images, links, scripts, `<dialog>`, `<details>`, labels; `Image` / `Option` / `Audio`. | `js/src/dom/html.{rs,js}` (new) | the probe's element lists are empty; WPT `html_*` up | ⬜ |
+| **E108-M1** | Element interfaces: reflected attributes and the members of forms, controls, tables, images, links, scripts, `<dialog>`, `<details>`, labels; `Image` / `Option` / `Audio`. | `js/src/dom/html.{rs,js}` (new) | the probe's element lists are empty; WPT `html_*` up | ✅ |
 | **E108-M2** | Window and document: event handler attributes on `window`, `ErrorEvent`, `unhandledrejection`, dialogs, collections, `performance`, idle callbacks, `console`, `navigator`. | `js/src/dom/window.{rs,js}` (new), `js/src/console.rs` | the probe's window list holds only non-goals | ⬜ |
 | **E108-M3** | Styles as scripts see them: live author sheets, `style.sheet`, `CSSStyleSheet`; every property in `getComputedStyle`, pseudo-elements. | `js/src/dom/{computed,cssom}.rs`, `style/src/serialize.rs` (new) | a property the engine computes is answered | ⬜ |
 | **E108-M4** | Geometry as painted: image sizes, transforms, recursive scroll extent, page height, root background, `ch` from the font. | `layout/src/`, `paint/src/lib.rs`, `js/src/dom/geometry.rs` | reftests and `css_cssom-view` up | ⬜ |
-| **E108-M5** | Input leftovers: `wheel` events, modal dialogs (focus, backdrop, inert), `<option>` selectedness, `Range` geometry, `document.evaluate`, `:dir()`. | `engine/src/shell.rs`, `js/src/dom/` | testdriver lists up | ⬜ |
+| **E108-M5** | Input leftovers: `wheel` events, modal dialogs (focus, backdrop, inert), form state apart from the attributes (`reset()`, dirty values, `<option>` selectedness, `:indeterminate`), what `click()` activates, `focus()` at once, `Range` geometry, `document.evaluate`, `:dir()`. | `engine/src/shell.rs`, `js/src/dom/` | testdriver lists up | ⬜ |
 | **E108-M6** | Integration: full WPT run, baselines, PARITY, HANDOFF. | docs | no regression | ⬜ |
 
 ## Non-goals

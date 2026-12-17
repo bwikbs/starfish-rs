@@ -263,6 +263,19 @@ fn is_svg_resource(res: &starfish_net::Resource) -> bool {
     b.starts_with(b"<svg") || b.starts_with(b"<?xml")
 }
 
+/// E108-M1: the size of the image at `url`, without decoding its pixels;
+/// `None` if it is missing or not an image.
+#[cfg(feature = "js")]
+pub(crate) fn size(url: &Url, loader: &dyn ResourceLoader) -> Option<(f32, f32)> {
+    let res = loader.fetch(url).ok()?;
+    if is_svg_url(url) || is_svg_resource(&res) {
+        return parse_svg(&res.bytes).map(|s| s.intrinsic);
+    }
+    let reader = image::ImageReader::new(std::io::Cursor::new(&res.bytes));
+    let (w, h) = reader.with_guessed_format().ok()?.into_dimensions().ok()?;
+    Some((w as f32, h as f32))
+}
+
 /// Decode fetched bytes to RGBA8; `None` on any decode error (never panics).
 fn decode(bytes: &[u8]) -> Option<DecodedImage> {
     use image::ImageDecoder;

@@ -8,8 +8,7 @@
 //! The `js` crate cannot reach paint's font database (paint depends on `js`):
 //! paint hands it over with [`set_text_measurer`]. Without one, text is
 //! 0.5×font_size per char ([`DefaultMeasurer`]).
-// shortcut: `<img>` without a size uses broken-image sizing (`NoImages`); hand
-// over paint's image sizes the same way (Epic 108).
+//! Images have the size `resource.rs` found when they loaded.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -17,7 +16,7 @@ use std::rc::Rc;
 use boa_engine::{Context, JsNativeError, JsResult, JsValue};
 use starfish_dom::{Document, NodeId};
 use starfish_layout::{
-    layout, BoxKind, BoxStyleRef, DefaultMeasurer, LayoutBox, NoImages, Rect, TextMeasurer,
+    layout, BoxKind, BoxStyleRef, DefaultMeasurer, LayoutBox, Rect, TextMeasurer,
 };
 use starfish_style::{style_tree_vp, Overflow, Position, StyledTree, Visibility};
 
@@ -72,7 +71,7 @@ fn with_tree<R>(ctx: &mut Context, f: impl FnOnce(&LayoutBox, &StyledTree) -> R)
                     &styled,
                     vp.width,
                     &**state.measurer.borrow(),
-                    &NoImages,
+                    &super::resource::Images(state), // E108-M4
                 );
                 (styled, root)
             };
@@ -113,6 +112,13 @@ fn box_for(b: &LayoutBox, id: starfish_dom::NodeId) -> Option<&LayoutBox> {
 /// The `NodeHandle` of `this`, or a `TypeError`.
 fn this_node(this: &JsValue) -> JsResult<NodeHandle> {
     NodeHandle::from_this(this)
+}
+
+/// E108-M1: the rendered size of an `<img>`'s content, if it has a box.
+pub(crate) fn content_size(ctx: &mut Context, id: NodeId) -> JsResult<Option<(f32, f32)>> {
+    with_layout(ctx, |root| {
+        box_for(root, id).map(|b| (b.dimensions().content.width, b.dimensions().content.height))
+    })
 }
 
 /// Round a layout f32 to the integer pixel value the layout-geometry props
