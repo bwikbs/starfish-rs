@@ -26,7 +26,7 @@ use starfish_layout::{BoxKind, BoxStyleRef, LayoutBox, Rect};
 use starfish_style::{BlendMode, ComputedStyle, Display, Rgba, StyledTree, WhiteSpace};
 
 use crate::display::{self, PaintCmd};
-use crate::{caret_font, FontDb, Page, Space};
+use crate::{caret_font, order, FontDb, Page, Space};
 
 /// The highlight behind selected text when no `::selection` rule gives one.
 const HIGHLIGHT: Rgba = Rgba { r: 0xb4, g: 0xd5, b: 0xfe, a: 0xff };
@@ -155,30 +155,6 @@ impl Cursor {
     }
 }
 
-/// Call `f` with every box of the tree and the space it is painted in, in
-/// tree order — the spaces `HitWalk` gives the hit list.
-fn each(
-    b: &LayoutBox,
-    parent: Option<&LayoutBox>,
-    sp: Space,
-    styled: &StyledTree,
-    doc: &Document,
-    f: &mut dyn FnMut(&LayoutBox, Space),
-) {
-    let own = parent.is_none_or(|p| {
-        display::role(b, styled) != display::Role::InFlow || display::owns_effects(b, p)
-    });
-    if own && display::backface_culled(b, styled) {
-        return;
-    }
-    let sp = if own { sp.of(b, styled) } else { sp };
-    f(b, sp);
-    let inner = if own { sp.inside(b, styled, doc) } else { sp };
-    for c in b.children() {
-        each(c, Some(b), inner, styled, doc, f);
-    }
-}
-
 /// The selectable text fragments of a layout, in tree order.
 pub(crate) fn frags(root: &LayoutBox, styled: &StyledTree, doc: &Document) -> Vec<Frag> {
     let mut out = Vec::new();
@@ -193,13 +169,13 @@ pub(crate) fn frags(root: &LayoutBox, styled: &StyledTree, doc: &Document) -> Ve
             .find(|s| s.user_select != 0);
         set.is_none_or(|s| s.user_select != 2)
     };
-    each(root, None, Space::default(), styled, doc, &mut |b, sp| {
+    order::each(root, styled, doc, &mut |b, sp| {
         let (BoxKind::TextRun, BoxStyleRef::Node(elem), Some(text)) = (b.kind(), &b.style, b.text())
         else {
-            return;
+            return true;
         };
         let Some(style) = styled.get(*elem) else {
-            return;
+            return true;
         };
         let preserve = matches!(
             style.white_space,
@@ -207,7 +183,7 @@ pub(crate) fn frags(root: &LayoutBox, styled: &StyledTree, doc: &Document) -> Ve
         );
         let cursor = cursors.entry(*elem).or_insert_with(|| Cursor::new(doc, *elem));
         let Some((node, bounds)) = cursor.read(doc, text, preserve) else {
-            return;
+            return true;
         };
         let shown = !display::hidden(b, styled) && !style.writing_mode.is_vertical();
         let style = styles
@@ -218,6 +194,7 @@ pub(crate) fn frags(root: &LayoutBox, styled: &StyledTree, doc: &Document) -> Ve
             let (text, rect) = (text.to_string(), b.dimensions().content);
             out.push(Frag { key, node, elem: *elem, bounds, text, rect, sp, style });
         }
+        true
     });
     out
 }
@@ -398,11 +375,12 @@ fn empty_caret(
 ) -> Option<Rect> {
     let height = styled.get(node)?.font_size * 1.2;
     let mut found = None;
-    each(root, None, Space::default(), styled, doc, &mut |b, sp| {
+    order::each(root, styled, doc, &mut |b, sp| {
         if found.is_none() && b.style == BoxStyleRef::Node(node) && b.kind() != BoxKind::TextRun {
             let c = b.dimensions().content;
             found = sp.rect(Rect { x: c.x, y: c.y, width: 1.0, height });
         }
+        found.is_none()
     });
     found
 }

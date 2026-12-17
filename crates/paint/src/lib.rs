@@ -14,6 +14,7 @@ mod raster;
 mod shift;
 mod incremental; // E103-M1
 mod lru; // E104-M3
+mod order; // E108-M7
 mod memory; // E104-M2
 mod paint_only; // E103-M5
 mod mutation; // E103-M2
@@ -666,10 +667,8 @@ impl Space {
     }
 }
 
-/// Collects `PageInfo::hit` / `scrollers` by walking the box tree the way
-/// `display::paint_subtree` does — same roles, same positioned flattening and
-/// z-index sort, same transform / clip / scroll helpers — so the lists share
-/// the painter's order, geometry and approximations (E82-M3).
+/// Collects `PageInfo::hit` / `scrollers` in the order the boxes are painted in
+/// (`order::walk`), with the same transform / clip / scroll helpers (E82-M3).
 struct HitWalk<'a> {
     styled: &'a StyledTree,
     doc: &'a Document,
@@ -683,6 +682,9 @@ struct HitWalk<'a> {
     control: Option<(Rect, Space)>,
     /// E99-M5: `frames::hits` of the page, when it has frames.
     frames: Option<FrameHits<'a>>,
+    /// Where the next box is painted, and what that was outside of each open one.
+    sp: Space,
+    outer: Vec<Space>,
 }
 
 /// E99-M5: (the `<iframe>` element, its content box and the space it is
@@ -690,14 +692,27 @@ struct HitWalk<'a> {
 type FrameHits<'a> =
     &'a dyn Fn(NodeId, (Rect, Space), &mut Vec<(Rect, NodeId)>, &mut Vec<(Rect, NodeId)>);
 
-impl HitWalk<'_> {
-    /// Record `b`; returns the space of its content, `None` when not painted.
-    /// `own`: `b` applies its element's effects (`display::owns_effects`).
-    fn enter(&mut self, b: &LayoutBox, sp: Space, own: bool) -> Option<Space> {
-        if own && display::backface_culled(b, self.styled) {
-            return None;
-        }
-        let sp = if own { sp.of(b, self.styled) } else { sp };
+impl<'b> order::Visit<'b> for HitWalk<'_> {
+    fn open(&mut self, b: &'b LayoutBox) {
+        self.outer.push(self.sp);
+        self.sp = self.sp.of(b, self.styled);
+    }
+
+    fn close(&mut self) {
+        self.sp = self.outer.pop().unwrap_or_default();
+    }
+
+    fn enter(&mut self, b: &'b LayoutBox) {
+        self.outer.push(self.sp);
+        self.sp = self.sp.inside(b, self.styled, self.doc);
+    }
+
+    fn leave(&mut self) {
+        self.close();
+    }
+
+    fn paint(&mut self, b: &'b LayoutBox) {
+        let sp = self.sp;
         let node = b.style.node();
         let hidden = display::hidden(b, self.styled); // E83-M3
         if Some(node) == self.focus && matches!(b.kind(), BoxKind::FormControl) && !hidden {
@@ -719,68 +734,6 @@ impl HitWalk<'_> {
                 if max.0 > 0.0 || max.1 > 0.0 {
                     self.max.insert(node, max);
                     self.scrollers.extend(sp.rect(pad).map(|r| (r, node)));
-                }
-            }
-        }
-        Some(if own {
-            sp.inside(b, self.styled, self.doc)
-        } else {
-            sp
-        })
-    }
-
-    /// `display::paint_subtree` (`confined`) / `paint_positioned_noncontext`
-    /// (not: its positioned descendants are entries of the enclosing context).
-    fn subtree(&mut self, b: &LayoutBox, sp: Space, confined: bool) {
-        let Some(inner) = self.enter(b, sp, true) else {
-            return;
-        };
-        let start = self.hit.len();
-        let (mut floats, mut positioned) = (Vec::new(), Vec::new());
-        for c in &b.children {
-            self.inflow(c, b, inner, &mut floats, &mut positioned);
-        }
-        for f in floats {
-            self.subtree(f, inner, true);
-        }
-        if !confined {
-            return;
-        }
-        let mut entries = Vec::new();
-        for p in positioned {
-            display::flatten_positioned(p, self.styled, &mut entries);
-        }
-        entries.sort_by_key(|e| e.z);
-        let (negative, non_negative) = entries.split_at(entries.partition_point(|e| e.z < 0));
-        // Negative z-index paints behind the in-flow content collected above.
-        let inflow = self.hit.split_off(start);
-        for e in negative {
-            self.subtree(e.b, inner, e.confined);
-        }
-        self.hit.extend(inflow);
-        for e in non_negative {
-            self.subtree(e.b, inner, e.confined);
-        }
-    }
-
-    /// `display::collect_inflow`: out-of-flow roots are deferred to the buckets.
-    fn inflow<'b>(
-        &mut self,
-        b: &'b LayoutBox,
-        parent: &LayoutBox,
-        sp: Space,
-        floats: &mut Vec<&'b LayoutBox>,
-        positioned: &mut Vec<&'b LayoutBox>,
-    ) {
-        match display::role(b, self.styled) {
-            display::Role::Float => floats.push(b),
-            display::Role::Positioned => positioned.push(b),
-            display::Role::InFlow => {
-                let Some(inner) = self.enter(b, sp, display::owns_effects(b, parent)) else {
-                    return;
-                };
-                for c in &b.children {
-                    self.inflow(c, b, inner, floats, positioned);
                 }
             }
         }
@@ -1148,51 +1101,33 @@ fn document_title(doc: &Document) -> Option<String> {
 /// Collect link rects from the laid-out tree. A box belongs to a link when its
 /// node or an ancestor is an `<a href>`; its subtree is then not descended.
 /// Inline link text is laid out as per-word fragments, so consecutive fragments
-/// of the same `<a>` on the same line are merged into one rect (`last` carries
-/// the previous fragment's anchor).
-// shortcut: rects follow TREE ancestors' transforms / scroll / clips, while the
-// painter lets out-of-flow descendants escape an in-flow ancestor's; collect
-// links in `HitWalk` if such pages matter.
-fn collect_links(
-    b: &LayoutBox,
-    sp: Space,
-    styled: &StyledTree,
-    doc: &Document,
-    base: &Url,
-    last: &mut Option<NodeId>,
-    out: &mut Vec<(Rect, Url)>,
-) {
-    let mut anchor = Some(b.style.node());
-    while let Some(id) = anchor {
-        if doc.tag_name(id) == Some("a") && doc.get_attribute(id, "href").is_some() {
-            break;
+/// of the same `<a>` on the same line are merged into one rect.
+fn collect_links(root: &LayoutBox, styled: &StyledTree, doc: &Document, base: &Url, out: &mut Vec<(Rect, Url)>) {
+    // The anchor of the previous fragment.
+    let mut last = None;
+    order::each(root, styled, doc, &mut |b, sp| {
+        let is_link = |&id: &NodeId| doc.tag_name(id) == Some("a") && doc.get_attribute(id, "href").is_some();
+        let anchor = std::iter::successors(Some(b.style.node()), |&id| doc.parent(id)).find(is_link);
+        // E83-M3: a hidden box is no link target; its visible descendants still are.
+        let Some(a) = anchor.filter(|_| !display::hidden(b, styled)) else {
+            return true;
+        };
+        let url = doc.get_attribute(a, "href").and_then(|h| base.join(h).ok());
+        // None: a bad URL, or clipped away.
+        let (Some(url), Some(r)) = (url, sp.rect(b.dimensions.border_box())) else {
+            return false;
+        };
+        match out.last_mut() {
+            Some((p, _)) if last == Some(a) && p.y == r.y && p.height == r.height => {
+                let right = (p.x + p.width).max(r.x + r.width);
+                p.x = p.x.min(r.x);
+                p.width = right - p.x;
+            }
+            _ => out.push((r, url)),
         }
-        anchor = doc.parent(id);
-    }
-    let sp = sp.of(b, styled);
-    // E83-M3: a hidden box is no link target; its visible descendants still are.
-    let Some(a) = anchor.filter(|_| !display::hidden(b, styled)) else {
-        let inner = sp.inside(b, styled, doc);
-        for c in &b.children {
-            collect_links(c, inner, styled, doc, base, last, out);
-        }
-        return;
-    };
-    let Some(url) = doc.get_attribute(a, "href").and_then(|h| base.join(h).ok()) else {
-        return; // BadUrl → skip
-    };
-    let Some(r) = sp.rect(b.dimensions.border_box()) else {
-        return; // clipped away
-    };
-    match out.last_mut() {
-        Some((p, _)) if *last == Some(a) && p.y == r.y && p.height == r.height => {
-            let right = (p.x + p.width).max(r.x + r.width);
-            p.x = p.x.min(r.x);
-            p.width = right - p.x;
-        }
-        _ => out.push((r, url)),
-    }
-    *last = Some(a);
+        last = Some(a);
+        false
+    });
 }
 
 /// Like [`render_document_at_prefs`], but also returns the [`PageInfo`] a window
@@ -2850,8 +2785,8 @@ impl<'a> Page<'a> {
         };
         let frames = framed.then_some(&frame_hits as FrameHits<'_>);
         let mut walk =
-            HitWalk { styled: &styled, doc, hit, scrollers, max, focus, control: None, frames };
-        walk.subtree(&root, Space::default(), true);
+            HitWalk { styled: &styled, doc, hit, scrollers, max, focus, control: None, frames, sp: Space::default(), outer: Vec::new() };
+        order::walk(&root, &styled, &mut walk);
         let control = focus.zip(walk.control).and_then(|(n, (cb, sp))| {
             Some((n, cb, sp, styled.get(n)?.clone()))
         });
@@ -2865,7 +2800,7 @@ impl<'a> Page<'a> {
         (info.hit, info.scrollers) = (walk.hit, walk.scrollers);
         self.scroll_max.replace(walk.max);
         collect_anchors(&root, doc, &mut Default::default(), &mut info.anchors);
-        collect_links(&root, Space::default(), &styled, doc, base, &mut None, &mut info.links);
+        collect_links(&root, &styled, doc, base, &mut info.links);
         if framed {
             frames::merge(self, focus, &mut info); // E99-M5: the frames' links and caret
         }

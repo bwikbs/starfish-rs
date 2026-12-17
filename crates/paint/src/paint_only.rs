@@ -385,6 +385,8 @@ mod e103_tests {
         assert!(reused.layout && !reused.lists, "{reused:?}");
         assert_eq!(rect(&pair).x, before.x + 20.0);
         // E108-M4: a translation is drawn in place: its own rows are rastered.
+        // E108-M7: the first one also moves the box behind the text in the list.
+        let reused = pair.style("d", "height: 40px; background: teal; transform: translateX(25px)");
         let rows = reused.rows.expect("rows");
         assert!(rows.len() < 50, "{rows:?}");
     }

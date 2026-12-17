@@ -611,10 +611,7 @@ fn resolve_radius(px: [f32; 4], pct: [f32; 4], len: f32) -> [f32; 4] {
     std::array::from_fn(|i| px[i] + pct[i] / 100.0 * len.max(0.0))
 }
 
-/// Walk the laid-out box tree and produce the ordered display list, in three
-/// passes (§5): in-flow content, then floats, then positioned boxes — each in
-/// tree order, so floats/positioned paint on top. Floats/positioned subtrees
-/// recursively re-run the three-pass ordering, so nesting layers correctly.
+/// The display list of the laid-out box tree, in the order of `order::walk`.
 pub fn build_display_list(
     root: &LayoutBox,
     styled: &StyledTree,
@@ -626,7 +623,8 @@ pub fn build_display_list(
     let mut out = Vec::new();
     emit_canvas_background(root, styled, fonts, images, doc, canvas, &mut out);
     let canvas = out.len();
-    paint_subtree(root, styled, fonts, images, doc, &mut out);
+    let mut painter = Painter { styled, fonts, images, doc, out: &mut out, ends: Vec::new() };
+    crate::order::walk(root, styled, &mut painter);
     if layer_effect(root, styled).is_some() {
         // The root's filter and opacity apply to the canvas background too.
         let layer = |c: &PaintCmd| matches!(c, PaintCmd::PushLayer { .. });
@@ -696,450 +694,95 @@ fn emit_canvas_background(
     emit_background_at(canvas, [0.0; 4].into(), pad, content, &style, styled, fonts, images, out);
 }
 
-/// Paint one subtree rooted at `b` (whose own role is fixed by its caller): emit
-/// `b` itself + its in-flow descendants, then its float descendants (tree
-/// order), then its positioned descendants (tree order). Each deferred subtree
-/// recurses through `paint_subtree`, so nested out-of-flow content layers right.
-fn paint_subtree(
-    b: &LayoutBox,
-    styled: &StyledTree,
-    fonts: &FontDb,
-    images: &ImageStore,
-    doc: &Document,
-    out: &mut Vec<PaintCmd>,
-) {
-    // E45-M3: a backface-visibility:hidden box whose effective transform flips it
-    // away from the viewer (det < 0) is not painted — skip the box + its subtree.
-    if backface_culled(b, styled) {
-        return;
-    }
-    let mut floats: Vec<&LayoutBox> = Vec::new();
-    let mut positioned: Vec<&LayoutBox> = Vec::new();
-
-    // A non-empty `transform` wraps the box + its whole subtree in an offscreen
-    // layer composited back through the matrix (E5-M3 §3.2). Empty → no bracket
-    // (fast path). The transform layer nests OUTSIDE the opacity layer.
-    let xform = layer_transform(b, styled);
-    let xforms = xform.map_or(0, |m| push_transform(b, m, styled, out));
-
-    // backdrop-filter (E21-M3): filter the parent backdrop UNDER this box, so it
-    // must be emitted BEFORE the box's own PushLayer (which opens a fresh, empty
-    // layer). Empty backdrop-filter → no command (fast path).
-    if let Some((rect, filter)) = backdrop_of(b, styled) {
-        out.push(PaintCmd::ApplyBackdropFilter { rect, filter });
-    }
-
-    // Opacity < 1 wraps the box AND its whole subtree in an offscreen layer so
-    // overlapping descendants composite as a group (E2-M5 §4.2). opacity == 1.0
-    // → no layer (fast path, unchanged output). A `mask` (E21-M3) likewise forces
-    // a layer.
-    let layer = layer_effect(b, styled);
-    // E100-M2: `url(#f)` filters add nested layers.
-    let layers = layer
-        .as_ref()
-        .map_or(0, |l| push_layer_effect(b, l, styled, doc, images, out));
-
-    // clip-path (E32-M1) clips the WHOLE box (bg/border + content), so it pushes
-    // BEFORE emit_self and pops last.
-    let cpath = clip_path_of(b, styled);
-    if let Some((shape, bbox)) = &cpath {
-        out.push(PaintCmd::PushClipPath {
-            shape: shape.clone(),
-            border_box: *bbox,
-        });
-    }
-    emit_self(b, styled, fonts, images, doc, out);
-    // overflow: hidden|clip clips this box's descendants (in-flow + out-of-flow)
-    // to its padding box. The box's own bg/border (emit_self above) are NOT
-    // clipped. Visible → no clip (fast path, identical output).
-    let clip = clip_of(b, styled);
-    if let Some((rect, radius)) = clip {
-        out.push(PaintCmd::PushClip { rect, radius });
-    }
-    // E37-M2: a scroll box's clipped content is translated by (-scrollLeft,
-    // -scrollTop) INSIDE the content clip (so scrolled content shifts up/left and
-    // is clipped to the box). Zero offset → no transform (byte-identical to M1).
-    let scroll = scroll_offset_of(b, styled, doc);
-    if let Some((sx, sy)) = scroll {
-        out.push(PaintCmd::PushTransform {
-            matrix: [1.0, 0.0, 0.0, 1.0, -sx, -sy],
-        });
-    }
-    // E54-M3: CSS 2.1 stacking order. The in-flow + float content must paint
-    // BETWEEN the negative-z positioned descendants (behind) and the
-    // zero/auto/positive-z ones (in front). `collect_inflow` both paints in-flow
-    // content and fills the float/positioned buckets in one traversal, so paint
-    // in-flow + floats into a scratch buffer; that lets the negative-z entries
-    // (known only after the buckets are filled + flattened + sorted) be emitted
-    // into `out` FIRST, then the scratch, then the non-negative entries.
-    let mut inflow: Vec<PaintCmd> = Vec::new();
-    for child in b.children() {
-        collect_inflow(
-            child,
-            b,
-            styled,
-            fonts,
-            images,
-            doc,
-            &mut inflow,
-            &mut floats,
-            &mut positioned,
-        );
-    }
-    emit_border_lines(b, &mut inflow);
-    for f in floats {
-        paint_subtree(f, styled, fonts, images, doc, &mut inflow);
-    }
-    // E54-M1: paint the positioned bucket in z-index order (auto/0 sort as 0).
-    // E54-M2: a positioned box with `z-index: auto` and no other context trigger
-    // does NOT establish a stacking context — its positioned descendants bubble up
-    // into THIS context's bucket (so they interleave by z-index with this level's
-    // positioned boxes), rather than being confined. Flatten through such boxes
-    // first, recording tree order, then sort once.
-    let mut entries: Vec<PositionedEntry> = Vec::new();
-    for p in positioned {
-        flatten_positioned(p, styled, &mut entries);
-    }
-    // Stable sort by z-index → ties + autos keep tree (collection) order, so a
-    // default page (no nested positioned-in-positioned) is byte-identical to M1.
-    entries.sort_by_key(|e| e.z);
-    // E54-M3: partition the sorted entries by sign. Negatives paint behind the
-    // box's in-flow content; non-negatives in front. With no negative-z boxes the
-    // partition point is 0 → `negative` is empty and the output is byte-identical
-    // to E54-M2 (negatives emitted, then in-flow scratch, then non-negatives).
-    let split = entries.partition_point(|e| e.z < 0);
-    let (negative, non_negative) = entries.split_at(split);
-    for e in negative {
-        paint_entry(e, styled, fonts, images, doc, out);
-    }
-    out.extend(inflow);
-    for e in non_negative {
-        paint_entry(e, styled, fonts, images, doc, out);
-    }
-    if scroll.is_some() {
-        out.push(PaintCmd::PopTransform);
-    }
-    if clip.is_some() {
-        out.push(PaintCmd::PopClip);
-    }
-    // E37-M1: overlay scrollbar (overflow:scroll/auto) — painted ON TOP of the
-    // box's content (after PopClip so it is NOT clipped, and outside the M2
-    // content transform), still inside any clip-path/layer/transform bracket.
-    if let Some(cmds) = scrollbar_of(b, styled, doc) {
-        out.extend(cmds);
-    }
-    if cpath.is_some() {
-        out.push(PaintCmd::PopClip);
-    }
-
-    for _ in 0..layers {
-        out.push(PaintCmd::PopLayer);
-    }
-    for _ in 0..xforms {
-        out.push(PaintCmd::PopTransform);
-    }
+/// `order::Visit` for the display list.
+struct Painter<'a> {
+    styled: &'a StyledTree,
+    fonts: &'a FontDb,
+    images: &'a ImageStore<'a>,
+    doc: &'a Document,
+    out: &'a mut Vec<PaintCmd>,
+    /// What ends each open box and clip.
+    ends: Vec<Vec<PaintCmd>>,
 }
 
-// E54-M3: paint one sorted positioned entry within the current stacking context.
-// A confined entry establishes its own context (paint the whole subtree); an
-// auto-positioned one paints only its own content here (its positioned
-// descendants were already flattened into the entry list).
-fn paint_entry(
-    e: &PositionedEntry,
-    styled: &StyledTree,
-    fonts: &FontDb,
-    images: &ImageStore,
-    doc: &Document,
-    out: &mut Vec<PaintCmd>,
-) {
-    if e.confined {
-        paint_subtree(e.b, styled, fonts, images, doc, out);
-    } else {
-        paint_positioned_noncontext(e.b, styled, fonts, images, doc, out);
-    }
-}
-
-// E54-M2: a box establishes a stacking context when it is positioned with an
-// explicit `z-index` (not `auto`), OR it has any compositing trigger that already
-// forces an offscreen group: opacity < 1, a non-empty filter / transform, a mask,
-// `isolation: isolate`, or `mix-blend-mode != normal`. The compositing triggers
-// reuse the exact predicates `layer_effect`/`layer_transform` use, so a box that
-// already pushes a layer is treated as context-establishing for descendant
-// positioned sorting too. A positioned box with `z-index: auto` and no compositing
-// trigger does NOT establish a context (its positioned descendants bubble up).
-fn establishes_stacking_context(b: &LayoutBox, styled: &StyledTree) -> bool {
-    let Some(s) = b.own_style(styled) else {
-        return false;
-    };
-    if s.position != Position::Static && s.z_index.is_some() {
-        return true;
-    }
-    layer_effect(b, styled).is_some() || layer_transform(b, styled).is_some()
-}
-
-// E54-M2: one positioned box to paint within the current stacking context, with
-// its z-index (auto/0 → 0) and whether it is confined (establishes a context).
-pub(crate) struct PositionedEntry<'a> {
-    pub(crate) b: &'a LayoutBox,
-    pub(crate) z: i32,
-    pub(crate) confined: bool,
-}
-
-// E54-M2: flatten a positioned subtree root `p` into paint entries for the CURRENT
-// stacking context. If `p` establishes a context it is opaque (one confined entry;
-// its positioned descendants stay inside it). Otherwise (z-index:auto, no trigger)
-// `p` is one non-confined entry AND its own positioned descendants bubble up into
-// the same `entries` list (recursively through further auto-positioned boxes), so
-// they interleave by z-index with this context's positioned boxes. Pre-order DFS
-// preserves tree order, which the stable sort uses as the tie-break.
-pub(crate) fn flatten_positioned<'a>(
-    p: &'a LayoutBox,
-    styled: &StyledTree,
-    entries: &mut Vec<PositionedEntry<'a>>,
-) {
-    let z = p.style(styled).and_then(|s| s.z_index).unwrap_or(0);
-    if establishes_stacking_context(p, styled) {
-        entries.push(PositionedEntry { b: p, z, confined: true });
-        return;
-    }
-    entries.push(PositionedEntry { b: p, z, confined: false });
-    // Bubble this auto-positioned box's positioned descendants into the current
-    // context. Walk only its in-flow content (not floats/other positioned roots'
-    // confined subtrees) to find the positioned descendants it would defer.
-    let mut bubbled: Vec<&LayoutBox> = Vec::new();
-    for child in p.children() {
-        collect_positioned_descendants(child, styled, &mut bubbled);
-    }
-    for d in bubbled {
-        flatten_positioned(d, styled, entries);
-    }
-}
-
-// E54-M2: collect the positioned subtree roots reachable from `b` through in-flow
-// content only (mirroring `collect_inflow`'s deferral: a positioned box is a root
-// we stop at; an in-flow box we descend into; a float we ignore for stacking).
-fn collect_positioned_descendants<'a>(
-    b: &'a LayoutBox,
-    styled: &StyledTree,
-    out: &mut Vec<&'a LayoutBox>,
-) {
-    match role(b, styled) {
-        Role::Positioned => out.push(b),
-        Role::Float => {}
-        Role::InFlow => {
-            for child in b.children() {
-                collect_positioned_descendants(child, styled, out);
-            }
+impl<'a> crate::order::Visit<'a> for Painter<'_> {
+    fn open(&mut self, b: &'a LayoutBox) {
+        let Painter { styled, images, doc, .. } = *self;
+        let out = &mut *self.out;
+        let mut ends = Vec::new();
+        // The transform is outside of the opacity layer (E5-M3 §3.2).
+        if let Some(m) = layer_transform(b, styled) {
+            ends.extend(vec![PaintCmd::PopTransform; push_transform(b, m, styled, out)]);
         }
-    }
-}
-
-// E54-M2: paint a positioned box that does NOT establish a stacking context, at the
-// current context level. Mirrors `paint_subtree`'s brackets + in-flow + float
-// passes, but its positioned descendants were already flattened into the parent's
-// entry list (so the positioned bucket here is discarded, not re-confined).
-fn paint_positioned_noncontext(
-    b: &LayoutBox,
-    styled: &StyledTree,
-    fonts: &FontDb,
-    images: &ImageStore,
-    doc: &Document,
-    out: &mut Vec<PaintCmd>,
-) {
-    if backface_culled(b, styled) {
-        return;
-    }
-    let xform = layer_transform(b, styled);
-    let xforms = xform.map_or(0, |m| push_transform(b, m, styled, out));
-    if let Some((rect, filter)) = backdrop_of(b, styled) {
-        out.push(PaintCmd::ApplyBackdropFilter { rect, filter });
-    }
-    let layer = layer_effect(b, styled);
-    // E100-M2: `url(#f)` filters add nested layers.
-    let layers = layer
-        .as_ref()
-        .map_or(0, |l| push_layer_effect(b, l, styled, doc, images, out));
-    let cpath = clip_path_of(b, styled);
-    if let Some((shape, bbox)) = &cpath {
-        out.push(PaintCmd::PushClipPath {
-            shape: shape.clone(),
-            border_box: *bbox,
-        });
-    }
-    emit_self(b, styled, fonts, images, doc, out);
-    let clip = clip_of(b, styled);
-    if let Some((rect, radius)) = clip {
-        out.push(PaintCmd::PushClip { rect, radius });
-    }
-    let scroll = scroll_offset_of(b, styled, doc);
-    if let Some((sx, sy)) = scroll {
-        out.push(PaintCmd::PushTransform {
-            matrix: [1.0, 0.0, 0.0, 1.0, -sx, -sy],
-        });
-    }
-    let mut floats: Vec<&LayoutBox> = Vec::new();
-    // The positioned descendants here were already flattened into the parent's
-    // entry list, so this bucket is intentionally discarded after the walk.
-    let mut positioned: Vec<&LayoutBox> = Vec::new();
-    for child in b.children() {
-        collect_inflow(
-            child,
-            b,
-            styled,
-            fonts,
-            images,
-            doc,
-            out,
-            &mut floats,
-            &mut positioned,
-        );
-    }
-    emit_border_lines(b, out);
-    for f in floats {
-        paint_subtree(f, styled, fonts, images, doc, out);
-    }
-    if scroll.is_some() {
-        out.push(PaintCmd::PopTransform);
-    }
-    if clip.is_some() {
-        out.push(PaintCmd::PopClip);
-    }
-    if let Some(cmds) = scrollbar_of(b, styled, doc) {
-        out.extend(cmds);
-    }
-    if cpath.is_some() {
-        out.push(PaintCmd::PopClip);
-    }
-    for _ in 0..layers {
-        out.push(PaintCmd::PopLayer);
-    }
-    for _ in 0..xforms {
-        out.push(PaintCmd::PopTransform);
-    }
-}
-
-/// Pre-order over the in-flow content of a subtree, emitting in-flow boxes and
-/// deferring out-of-flow subtree roots into the float / positioned buckets.
-#[allow(clippy::too_many_arguments)]
-fn collect_inflow<'a>(
-    b: &'a LayoutBox,
-    parent: &LayoutBox,
-    styled: &StyledTree,
-    fonts: &FontDb,
-    images: &ImageStore,
-    doc: &Document,
-    out: &mut Vec<PaintCmd>,
-    floats: &mut Vec<&'a LayoutBox>,
-    positioned: &mut Vec<&'a LayoutBox>,
-) {
-    match role(b, styled) {
-        Role::Float => floats.push(b),
-        Role::Positioned => positioned.push(b),
-        Role::InFlow => {
-            // E90-M8: a line / anonymous / text box borrowing its container's
-            // style ref is inside the container's effects already — applying
-            // them again tripled a block's transform / opacity. Under an inline
-            // box fragment the content applies them itself (E88-M3).
-            let own = owns_effects(b, parent);
-            // E45-M3: skip a backface-visibility:hidden box flipped away from the
-            // viewer (det < 0) — the box + its in-flow descendants paint nothing.
-            if own && backface_culled(b, styled) {
-                return;
-            }
-            // transform wraps this in-flow box + its in-flow descendants
-            // (E5-M3 §3.2), outside any opacity layer. Empty → no bracket.
-            let xform = layer_transform(b, styled).filter(|_| own);
-            let xforms = xform.map_or(0, |m| push_transform(b, m, styled, out));
-            // backdrop-filter (E21-M3): filter the parent backdrop UNDER this box,
-            // so it must be emitted BEFORE the box's own PushLayer. Empty → no cmd.
-            if let Some((rect, filter)) = backdrop_of(b, styled).filter(|_| own) {
-                out.push(PaintCmd::ApplyBackdropFilter { rect, filter });
-            }
-            // opacity < 1 wraps this in-flow box + its in-flow descendants in an
-            // offscreen layer (E2-M5 §4.2). Out-of-flow descendants re-ordered
-            // into the float/positioned buckets paint outside the bracket — an
-            // accepted M5 edge (they are rare under opacity boxes). A `mask`
-            // (E21-M3) likewise forces a layer.
-            let layer = layer_effect(b, styled).filter(|_| own);
-            // E100-M2: `url(#f)` filters add nested layers.
-            let layers = layer
-                .as_ref()
-                .map_or(0, |l| push_layer_effect(b, l, styled, doc, images, out));
-            // clip-path (E32-M1) clips the whole box (bg/border + content).
-            let cpath = clip_path_of(b, styled).filter(|_| own);
-            if let Some((shape, bbox)) = &cpath {
-                out.push(PaintCmd::PushClipPath {
-                    shape: shape.clone(),
-                    border_box: *bbox,
-                });
-            }
-            emit_self(b, styled, fonts, images, doc, out);
-            // overflow clip wraps this box's in-flow descendants (E13-M4); the
-            // box's own bg/border (emit_self) stay unclipped. Out-of-flow
-            // descendants re-ordered into the buckets paint outside this clip —
-            // the same accepted edge as the opacity bracket above.
-            let clip = clip_of(b, styled).filter(|_| own);
-            if let Some((rect, radius)) = clip {
-                out.push(PaintCmd::PushClip { rect, radius });
-            }
-            // E37-M2: translate the clipped content by (-scrollLeft, -scrollTop)
-            // inside the content clip. Zero offset → no transform (M1-identical).
-            let scroll = scroll_offset_of(b, styled, doc).filter(|_| own);
-            if let Some((sx, sy)) = scroll {
-                out.push(PaintCmd::PushTransform {
-                    matrix: [1.0, 0.0, 0.0, 1.0, -sx, -sy],
-                });
-            }
-            // E88-M3: an inline box fragment holds its line content, which
-            // applies the element's effects itself — paint it after the brackets.
-            let inline_frag = b.kind() == BoxKind::InlineBox;
-            if !inline_frag {
-                for child in b.children() {
-                    collect_inflow(
-                        child, b, styled, fonts, images, doc, out, floats, positioned,
-                    );
-                }
-                emit_border_lines(b, out);
-            }
-            if scroll.is_some() {
-                out.push(PaintCmd::PopTransform);
-            }
-            if clip.is_some() {
-                out.push(PaintCmd::PopClip);
-            }
-            // E37-M1: overlay scrollbar painted on top of (and outside) the
-            // content clip + M2 content transform, but inside any
-            // clip-path/layer/transform bracket.
-            if let Some(cmds) = scrollbar_of(b, styled, doc).filter(|_| own) {
-                out.extend(cmds);
-            }
-            if cpath.is_some() {
-                out.push(PaintCmd::PopClip);
-            }
-            for _ in 0..layers {
-                out.push(PaintCmd::PopLayer);
-            }
-            for _ in 0..xforms {
-                out.push(PaintCmd::PopTransform);
-            }
-            if inline_frag {
-                for child in b.children() {
-                    collect_inflow(
-                        child, b, styled, fonts, images, doc, out, floats, positioned,
-                    );
-                }
-            }
+        // E21-M3: filters what is under this box, so it comes before its layer.
+        if let Some((rect, filter)) = backdrop_of(b, styled) {
+            out.push(PaintCmd::ApplyBackdropFilter { rect, filter });
         }
+        // E100-M2: `url(#f)` filters add nested layers.
+        if let Some(l) = layer_effect(b, styled) {
+            ends.extend(vec![PaintCmd::PopLayer; push_layer_effect(b, &l, styled, doc, images, out)]);
+        }
+        // E32-M1: of the whole box, background and border too.
+        if let Some((shape, border_box)) = clip_path_of(b, styled) {
+            out.push(PaintCmd::PushClipPath { shape, border_box });
+            ends.push(PaintCmd::PopClip);
+        }
+        ends.reverse();
+        self.ends.push(ends);
+    }
+
+    fn close(&mut self) {
+        self.out.extend(self.ends.pop().unwrap_or_default());
+    }
+
+    fn enter(&mut self, b: &'a LayoutBox) {
+        let mut ends = Vec::new();
+        if let Some((rect, radius)) = clip_of(b, self.styled) {
+            self.out.push(PaintCmd::PushClip { rect, radius });
+            ends.push(PaintCmd::PopClip);
+        }
+        // E37-M2: the content moves by the scroll offset inside the clip.
+        if let Some((x, y)) = scroll_offset_of(b, self.styled, self.doc) {
+            self.out.push(PaintCmd::PushTransform { matrix: [1.0, 0.0, 0.0, 1.0, -x, -y] });
+            ends.push(PaintCmd::PopTransform);
+        }
+        ends.reverse();
+        self.ends.push(ends);
+    }
+
+    fn leave(&mut self) {
+        self.close();
+    }
+
+    fn paint(&mut self, b: &'a LayoutBox) {
+        emit_self(b, self.styled, self.fonts, self.images, self.doc, self.out);
+    }
+
+    fn lines(&mut self, b: &'a LayoutBox) {
+        emit_border_lines(b, self.out);
+    }
+
+    fn bars(&mut self, b: &'a LayoutBox) {
+        self.out.extend(scrollbar_of(b, self.styled, self.doc).into_iter().flatten());
     }
 }
 
-/// E90-M8: whether in-flow `b` applies its element's effects (transform, layer,
-/// clips, scroll): not when it borrows `parent`'s style ref (line / anonymous /
-/// text boxes of a block), except under an inline box fragment (E88-M3).
+/// Whether `b` has an effect on all that is in it at once, which makes it a
+/// stacking context (E54-M2).
+pub(crate) fn has_effects(b: &LayoutBox, styled: &StyledTree) -> bool {
+    layer_effect(b, styled).is_some()
+        || layer_transform(b, styled).is_some()
+        || clip_path_of(b, styled).is_some()
+        || b.own_style(styled).is_some_and(|s| !s.backdrop_filter.is_empty())
+}
+
+/// E90-M8: whether `b` applies its element's effects (transform, layer, clips,
+/// scroll): not when it borrows `parent`'s style ref (line / anonymous / text
+/// boxes of a block).
 pub(crate) fn owns_effects(b: &LayoutBox, parent: &LayoutBox) -> bool {
     // E108-M7: those in an anonymous box borrow the ref of the element around it.
     let borrowed = matches!(parent.style, BoxStyleRef::Anonymous(n) if b.style == BoxStyleRef::Node(n));
-    parent.kind() == BoxKind::InlineBox || b.style != parent.style && !borrowed
+    b.style != parent.style && !borrowed
 }
 
 /// The (opacity, filter, blend, mask) for a box that needs an offscreen layer —
@@ -1649,6 +1292,10 @@ fn clip_path_of(b: &LayoutBox, styled: &StyledTree) -> Option<(ClipShape, Rect)>
 /// The composed transform matrix for a box with a non-empty `transform`, else
 /// `None`. Computed against the box's border-box + origin (E5-M3 §2).
 pub(crate) fn layer_transform(b: &LayoutBox, styled: &StyledTree) -> Option<[f32; 6]> {
+    // An inline box is not transformable (CSS Transforms 1 §2).
+    if matches!(b.kind(), BoxKind::LineBox | BoxKind::InlineBox | BoxKind::TextRun | BoxKind::Marker) {
+        return None;
+    }
     let s = b.own_style(styled)?;
     // E45-M1: an individual translate/rotate/scale also triggers a layer.
     // E69-M1: a motion `offset` (offset-path) also triggers a layer.
@@ -15633,7 +15280,7 @@ mod e96_tests {
     fn elliptical_inner_radius_shrinks_per_axis() {
         let r = clip_radius(
             "<div style='width:200px;height:100px;border-style:solid;\
-             border-width:4px 20px;border-radius:60px / 30px;overflow:hidden'></div>",
+             border-width:4px 20px;border-radius:60px / 30px;overflow:hidden'>x</div>",
         );
         assert_eq!((r.x, r.y), ([40.0; 4], [26.0; 4]));
     }
@@ -15643,7 +15290,7 @@ mod e96_tests {
     fn circular_inner_radius_unchanged() {
         let r = clip_radius(
             "<div style='width:200px;height:100px;border-style:solid;\
-             border-width:4px 20px;border-radius:30px;overflow:hidden'></div>",
+             border-width:4px 20px;border-radius:30px;overflow:hidden'>x</div>",
         );
         assert_eq!((r.x, r.y), ([26.0; 4], [26.0; 4]));
     }
