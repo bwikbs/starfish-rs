@@ -20,7 +20,37 @@ CSS   ──parse──▶  CSSOM ─┘
 | `starfish-style`  | Cascade, specificity, computed values → styled tree |
 | `starfish-layout` | Box tree, block/inline layout |
 | `starfish-paint`  | Rasterize via `tiny-skia` → PNG |
-| `starfish-cli`    | `starfish` binary: drives the pipeline |
+| `starfish-net`    | Loading: `file:`, `http(s):`, `data:`, cookies, WebSocket |
+| `starfish-js`     | Boa and the DOM / web APIs |
+| `starfish-engine` | The library (`starfish`): `WebView`, one tab without a window |
+| `starfish-capi`   | The same for C and C++ (`libstarfish_c`, `starfish.h`) |
+| `starfish-cdp`    | Chrome DevTools Protocol server over `WebView`s |
+| `starfish-cli`    | `starfish` binary: command line, window, `bench`, WPT runner |
+
+`third_party/boa_ast` and `third_party/boa_parser` are Boa's crates with one
+fix each (see their READMEs).
+
+## Embedding and automation
+
+The engine is a library; the `starfish` program is one user of it:
+
+```rust
+let mut view = starfish::WebView::new(starfish::Settings::default());
+view.load_url("https://example.com/")?;
+view.click(120.0, 80.0);
+view.screenshot().save_png("shot.png")?;
+```
+
+C and C++ programs use `crates/capi/include/starfish.h`. Tools that speak the
+Chrome DevTools Protocol drive it from outside, and its accessibility tree can
+be read:
+
+```sh
+starfish serve --cdp 9222          # puppeteer.connect({ browserURL: 'http://127.0.0.1:9222' })
+starfish ax-tree https://example.com/
+```
+
+[docs/EMBEDDING.md](docs/EMBEDDING.md) has the rest.
 
 ## Status
 

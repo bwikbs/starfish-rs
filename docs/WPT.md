@@ -25,33 +25,34 @@ cargo build --release
 - All lists: a loop over `tests/wpt/lists/*/*.res` (as `.github/workflows/wpt-nightly.yml`
   does); ≈ 1 h with `--jobs 6` on the development PC.
 
-## Full run — after Epic 104 (2026-12-17)
+## Full run — after Epic 105 (2026-12-17)
 
-Every list, release, `--jobs 3 --timeout 30`, the tree of E104-M4; it is the
-committed `tests/wpt/baseline/` (the eight lists of Epics 99–101 have one now).
+Every list, release, `--jobs 3 --timeout 30`; it is the committed
+`tests/wpt/baseline/`. The run took the tree of `114adb281`; the `html_*`,
+`dom_*`, `css_cssom*` and `css_css-text` lists were run again with E108-M1.
 
 | Kind | Tests | Rate | Subtests |
 |------|------:|-----:|---------:|
-| testharness | 2,186 / 4,533 | 48.2 % | 25,664 / 37,208 |
-| reftest | 5,010 / 8,967 | 55.9 % | – |
-| crashtest | 1,430 / 1,436 | 99.6 % | – |
-| **all** | **8,626 / 14,936** | **57.8 %** | |
+| testharness | 2,325 / 4,529 | 51.3 % | 25,973 / 37,225 |
+| reftest | 5,050 / 8,967 | 56.3 % | – |
+| crashtest | 1,435 / 1,436 | 99.9 % | – |
+| **all** | **8,810 / 14,932** | **59.0 %** | |
+| testdriver (new, E105-M4) | 230 / 1,324 | 17.4 % | 2,590 / 13,002 |
 
-Against the earlier baseline (testharness from E102, the rest from E98) 33
-tests or subtests passed then and do not now:
+testdriver is not in "all", so the rate compares with earlier runs (57.8 %
+after Epic 104). Four tests that need testdriver left the testharness list
+`selection`.
 
-- 11 `::selection` / highlight tests and 6 `body-margin-*`: passed because
-  neither side of the comparison was drawn (no selection, no `data:` frame).
-  Now both are, and the difference shows: `::selection` cascade of custom
-  properties and `:visited`, `marginwidth` of a framed `<body>`.
-- 3 crash tests: `importNode` with a node of another frame's document panics.
-  Two worker tests: `getSelection` and `CanvasRenderingContext2D` are exposed.
-  Both fixed right after this run (E105).
-- `<option>` / `<select>`: "dirtiness" of `selected`, the identity of
-  `selectedOptions`, the rendering after a form reset. Open.
-- The rest one by one: `feImage` orientation, a filter region on a transformed
-  child, system colors in a canvas shadow, `calc()` in `text-shadow`, and
-  `timeout-close.html` (a synchronous XHR in a frame). Open.
+Passed after Epic 104 and not now, all for E108 (`docs/ROADMAP-epic108.md`):
+
+- `line-break-ch-unit.html` (98 subtests): scripts measure text with the fonts
+  now, and `ch` is still 0.5em (M4).
+- `overflow-abpos-transform.html`, `visibility-collapse-row-005.html`,
+  `scrollWidthHeight-overflow-visible-margin-collapsing.html`: the scroll
+  extent leaves out transforms, collapsed rows and inline flex boxes (M4).
+- `css-grid/subgrid/abs-pos-001.html`: needs `grid-auto-columns` (M4).
+- `document-color-02.html`, `-04.html`, one subtest each: compared
+  `document.fgColor` with `body.text` while both were `undefined` (M2).
 
 ## Epic 103 — milestone runs only (2026-12-11)
 

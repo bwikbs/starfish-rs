@@ -71,7 +71,7 @@ objects are plain objects with no global constructor.
 | B16 | `Intl` (`RUNTIME_ICU`) | yes | none | E106 | — | — | `global Intl undefined`; `member newDate(0).toLocaleDateString('ko-KR') throws` |
 | B17 | Web Device API `window.tizen` | flag | none | — | — | — | non-goal (Tizen port); `global tizen undefined` |
 | B18 | Headless paint / accurate headless layout | yes | done | — | — | — | `starfish render` is headless and lays out with real fonts (`cli/src/main.rs`) |
-| B19 | CDP server (`STARFISH_ENABLE_CDP`) | flag | none | E105 | — | — | no CDP code in `crates/`; see X15 |
+| B19 | CDP server (`STARFISH_ENABLE_CDP`) | flag | done | — | — | — | `starfish serve --cdp PORT` (`crates/cdp`): Target, Page, Runtime, DOM, Input, Emulation, Network (part), Accessibility; Puppeteer and Playwright connect |
 
 ## Encoding Scheme (§Encoding Scheme)
 
@@ -308,7 +308,7 @@ probed declarations that failed.
 | X12 | Performance | yes | partial | later | — | — | see D26 |
 | X13 | Crypto (`getRandomValues`, `randomUUID`; `subtle` flagged) | yes | partial | E106 | th:webcrypto | th 2/93 | see D27 / B15 |
 | X14 | Forms runtime, Selection/editing, Range edge cases, Canvas 2D details | yes | partial | later | th:html_textfieldselection, th:selection, crash:editing, th:2dcontext | th 9/11, th 11/51, crash 119/119, th 589/634 | see H9, D6, D7, D8, D23 |
-| X15 | Inspector / Debugger / Profiler / memory APIs, console | partial | partial | E105 (CDP) | — | — | `console.log`/`error`/`assert`/`table` present; `member console.time undefined`, `member console.trace undefined`; no CDP |
+| X15 | Inspector / Debugger / Profiler / memory APIs, console | partial | partial | — | — | — | `console.log`/`error`/`assert`/`table` present; `member console.time undefined`, `member console.trace undefined`; CDP without Debugger / Profiler (B19) |
 | X16 | Pointer / keyboard / touch / drag events, animation / transition events | yes | partial | E101 | th:touch_events, th:uievents_wheel, crash:pointerevents | th 1/1, th 1/1, crash 0/0 | see V3, V4, V8; `global DragEvent function` |
 | X17 | ECMAScript engine (Escargot vs Boa) | yes | partial | later | — | — | Boa: `member FinalizationRegistry throws`; modern builtins present (`Promise.withResolvers function`, `Array.prototype.findLast function`) |
 | X18 | JavaScript Intl & locale | yes | none | E106 | — | — | `global Intl undefined` (B16) |
@@ -326,7 +326,7 @@ probed declarations that failed.
 
 | # | Area | C++ | rs | Epic | WPT lists | Pass | Reason / notes |
 |---|------|-----|----|------|-----------|------|----------------|
-| R1 | `aria-label`, `aria-labelledby`, `aria-describedby`, `aria-hidden` (attribute level, feeds TTS name) | yes | partial | later | — | — | attributes round-trip as plain attributes; no TTS consumer; `member p.role undefined`, `member p.ariaLabel undefined` (same as C++) |
+| R1 | `aria-label`, `aria-labelledby`, `aria-describedby`, `aria-hidden` (attribute level, feeds TTS name) | yes | partial | later | — | — | read by the accessibility tree (E105-M5: roles, names, states; `starfish ax-tree`); no TTS consumer; `member p.role undefined`, `member p.ariaLabel undefined` (same as C++) |
 
 ## Web Speech APIs (§Web Speech APIs)
 

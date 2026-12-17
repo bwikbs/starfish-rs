@@ -23,7 +23,6 @@ http://web-platform.test:8000/selection/addRange.tentative.html
 http://web-platform.test:8000/selection/anonymous/setBaseAndExtent-start-or-end-in-anonymous-shadow-container.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/bidi/modify.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/bidi/move-by-character.html
-http://web-platform.test:8000/selection/canvas-click.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/canvas-drag.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/caret-position-should-be-correct-while-moveup-movedown.html
 http://web-platform.test:8000/selection/caret/empty-elements.html
@@ -121,6 +120,3 @@ http://web-platform.test:8000/selection/selection-range-after-textcontrol-remove
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/selection-range-in-shadow-after-the-shadow-removed.tentative.html?mode=open
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/shadow-dom/tentative/Selection-getComposedRanges-dom-mutations-removal.html?mode=closed
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/shadow-dom/tentative/Selection-getComposedRanges-dom-mutations-removal.html?mode=open
-http://web-platform.test:8000/selection/textcontrols/initial-selection-during-focus-event-propagation.html?element=password
-http://web-platform.test:8000/selection/textcontrols/initial-selection-during-focus-event-propagation.html?element=text
-http://web-platform.test:8000/selection/textcontrols/initial-selection-during-focus-event-propagation.html?element=textarea

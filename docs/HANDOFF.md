@@ -2,14 +2,14 @@
 
 이 문서는 이 저장소 작업을 이어받는 에이전트를 위한 것입니다. 맨 위부터 읽으면
 "지금 어디까지 했고, 다음에 무엇을 어떻게 하며, 무엇을 지켜야 하는지"를 알 수
-있게 정리했습니다. 최근 완료된 에픽의 계획과 통합 기록은 `docs/ROADMAP-epic104.md`(WPT 기준선은 `docs/WPT.md`)에
+있게 정리했습니다. 최근 완료된 에픽의 계획과 통합 기록은 `docs/ROADMAP-epic105.md`(WPT 기준선은 `docs/WPT.md`)에
 있습니다.
 
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 커밋: 이 문서를 갱신한 `E104-M6: integration — …` 커밋.
-- **Epic 1–104, 107 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 커밋: 이 문서를 갱신한 `E105-M6: integration — …` 커밋.
+- **Epic 1–105, 107 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -63,8 +63,11 @@
   - Epic 104: 메모리 예산과 경량 빌드 — `bench --memory`(`MemoryReport`, `Page::memory()`), 글리프를 그릴 때 하나씩 래스터
     (`paint/src/glyph.rs`, fontdue는 dev-dependency), 퇴출하는 캐시(`paint/src/lru.rs`, 이미지 32 MB), 그린 만큼만 메모리를 쓰는
     레이어(`mallopt`), Cargo feature 6개와 최소 빌드. 최대 RSS Wikipedia 280→188 MB, rust-lang.org 210→96, HN 98→50
-- 다음 작업: **Epic 105**(이슈 #11), 이어서 106(#12). M1(계획 `docs/ROADMAP-epic105.md` + 공용 인터페이스)부터.
-  WPT 전체 재측정(2026-12-17): 57.8 %, `tests/wpt/baseline/`이 전 목록의 기준선. 밀린 것: 실제 창에서 E101 수동 확인.
+  - Epic 105: 임베딩과 자동화 — 라이브러리 `starfish`(`crates/engine`, `WebView`), C ABI(`crates/capi`), CDP 서버
+    (`crates/cdp`, `starfish serve --cdp`; Puppeteer·Playwright 연결), 살아 있는 뷰포트(스크롤·resize·관찰자), WPT testdriver,
+    접근성 트리(`starfish ax-tree`), Boa 0.22
+- 다음 작업: **Epic 108**(계획 `docs/ROADMAP-epic108.md`), 이어서 106(이슈 #12).
+  WPT 전체 재측정(2026-12-17): 59.0 %(testdriver 제외; testdriver 17.4 %), `tests/wpt/baseline/`이 전 목록의 기준선. 밀린 것: 실제 창에서 E101 수동 확인.
   C++ 참고 저장소(`bfb7295`)와 고정 커밋 WPT는 `~/workspace/work_lwe/work1/starfish`(`third_party/wpt`)에 있습니다(읽기 전용).
 
 ## 1. 프로젝트와 빌드
@@ -79,8 +82,11 @@ HTML/CSS 파싱 → 스타일 → 레이아웃 → tiny-skia 페인트 → PNG/�
 | `layout` | 박스 트리(`boxtree.rs`), 블록(`block.rs`), 인라인(`inline.rs`), flex/grid/table, `intrinsic.rs` |
 | `paint` | 디스플레이 리스트(`display.rs`), 래스터(`raster.rs`), 글꼴(`font.rs`) |
 | `net` | file/data/http(s) 로더 (ureq 3 + rustls, 쿠키) |
-| `js` | Boa 기반 DOM 바인딩 |
-| `cli` | `starfish` 바이너리 |
+| `js` | Boa 기반 DOM 바인딩. `third_party/boa_ast`(화살표 함수의 `this`), `third_party/boa_parser`(`let a = 1` 다음 줄이 `, b = 2`로 시작하는 선언)는 고친 사본(각 README) |
+| `engine` | 라이브러리 `starfish`: 창 없는 탭(`webview.rs`), 셸 상태 기계(`shell.rs`), 접근성 트리(`a11y.rs`) |
+| `capi` | C ABI(`include/starfish.h`, 손으로 씀; `tests/embed.c`가 확인) |
+| `cdp` | CDP 서버 |
+| `cli` | `starfish` 바이너리: 창, 명령행, `bench`, WPT 실행기 |
 
 툴체인은 rustc/cargo 1.95.0입니다.
 
@@ -191,7 +197,19 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
   `bench`를 gdb 아래에서 실행하고 `handle SIGUSR1 stop print nopass`, 밖에서 주기적으로 `SIGUSR1`을 보내
   멈출 때마다 `bt`. 스크립트: scratchpad `e91/pmp.sh <바이너리> <페이지> <샘플 수> <워밍업 초>`.
 
-## 4. Epic 104 완료 요약
+## 4. Epic 105 완료 요약
+
+상세 내용은 `docs/ROADMAP-epic105.md`, `docs/design/E105-M{2,3,3b,3c,4,5}.md`, 사용법은 `docs/EMBEDDING.md`에 있습니다.
+
+- **구조:** `Shell`(입력 → 출력, 창 없음)을 `WebView`가 감싸고 창(`cli/src/window.rs`)·CDP·testdriver·C ABI가 그 위에 있습니다. 한 스레드.
+- **스크립트 접근:** `js/src/inspect.rs`(`evaluate`, `call_function_on`, 원격 객체 표). 자동화가 넣는 함수는 `Setup::bindings`.
+- **살아 있는 뷰포트:** `js/src/dom/view.{rs,js}`. 스크립트의 레이아웃은 페이지의 글꼴로 잽니다.
+- **자동화 확인:** Puppeteer / Playwright 스크립트는 저장소에 없습니다(의존성). CDP는 `crates/cdp/tests`의 WebSocket 클라이언트가 확인.
+- **testdriver:** 목록 종류가 하나 늘었습니다(`tests/wpt/lists/testdriver/`). 실제 시간으로 돌아 느립니다. 없는 것: 터치·펜, 끌어다 놓기, `wheel` 이벤트.
+- **Boa:** 0.21은 `Set` 순회 중 GC가 돌면 panic해 0.22로 올렸습니다. 올릴 때마다 `third_party/boa_ast`, `boa_parser`도 같은 판으로 바꾸고
+  `crates/js/tests/boa_patches.rs`를 돌릴 것. 기본 기능 `temporal`은 4 MB라 껐습니다.
+
+## 4⁗⁗‴. Epic 104 완료 요약 (이전)
 
 상세 내용은 `docs/ROADMAP-epic104.md`("Results (M6)"), `docs/design/E104-M{2,3,4,5}.md`, `docs/BENCH.md`("Memory", "Build sizes")에 있습니다.
 
@@ -389,13 +407,13 @@ Wikipedia 사본은 `docs/ROADMAP-epic90.md` "Test pages"에 있습니다. 요�
 
 ## 5. Epic 96+ 백로그 (조사된 것)
 
-- **스크립트 / DOM:** Wikipedia 남은 오류: `PerformanceObserver` 없음, `document.title` setter 없음, MediaWiki 로더 콜백의
-  "not a callable function"(미추적); `createHTMLDocument`로 만든 노드의 `ownerDocument`가 붙기 전엔 주 문서; XHR `addEventListener` 없음; 복제(`cloneNode`)·`createContextualFragment` 스크립트 미실행; 이미 삽입된
+- **스크립트 / DOM:** Wikipedia 남은 오류: `PerformanceObserver` 없음, MediaWiki 로더 콜백의
+  "not a callable function"(미추적); `createHTMLDocument`로 만든 노드의 `ownerDocument`가 붙기 전엔 주 문서; 복제(`cloneNode`)·`createContextualFragment` 스크립트 미실행; 이미 삽입된
   빈 script에 `src`를 넣어도 시작 안 함; `async` 무시(삽입 순서); `Range.insertNode` 미처리; fragment 파싱 context element 없음;
   `annotation-xml` scope 경계 아님.
 - **성능:** 렌더(Wikipedia 51 ms)는 선택자 매칭(`RuleIndex::matches` 약 20 %), 요소마다 의사 요소 검사, 이전 프레임
   `ComputedStyle` 해제, 래스터가 대부분. hover는 0.7 ms(대부분 매 호출 cascade 캐시·규칙 인덱스 재구성). 넓은 규칙
-  (`:not(:hover) > x`)은 문서 대부분을 재스타일; 상태를 쓰는 `@container` 규칙은 감지 안 됨(이전과 같음). 증분 레이아웃 없음.
+  (`:not(:hover) > x`)은 문서 대부분을 재스타일; 상태를 쓰는 `@container` 규칙은 감지 안 됨(이전과 같음).
 - **페인트:**
   - 둥근 inset 구멍 반지름이 선형 축소; 타원 반지름은 전환/애니메이션에서 가로만 보간; 안쪽 반지름은 얇은 테두리 기준.
   - 둥근/소수 좌표 border box의 AA 가장자리 픽셀에는 바깥 그림자가 남음(E94-M3 shortcut).
@@ -417,7 +435,7 @@ Wikipedia 사본은 `docs/ROADMAP-epic90.md` "Test pages"에 있습니다. 요�
   bidi/justify가 적용되지 않습니다.
 - **그 밖의 렌더링 결함:** 한중일 문자만 있는 양쪽 정렬 줄이 한 글자 정도 모자람; canvas 기울임체에 shear 없음;
   `pre-line`이 인라인 요소를 가로질러 공백을 잘라냄; `background` 위치의 오른쪽/아래 기준 길이 오프셋은 버림.
-- **기능 후보:** 텍스트 선택/클립보드, `<select>` 드롭다운 UI, 기록 항목별 스크롤 복원, 증분 레이아웃.
+- **기능 후보:** 기록 항목별 스크롤 복원, 터치·펜 입력, 끌어다 놓기, CDP의 네트워크 가로채기.
 
 ## 6. 이 PC에만 있는 것
 

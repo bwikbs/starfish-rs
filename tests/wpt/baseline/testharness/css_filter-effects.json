@@ -1,1 +1,1 @@
-[{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Elements with 'opacity: 0' should respond to hit testing.","pass":false}],"url":"http://web-platform.test:8000/css/filter-effects/css-filters-opacity-hit-testing.html"}]
+[{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Elements with 'opacity: 0' should respond to hit testing.","pass":true}],"url":"http://web-platform.test:8000/css/filter-effects/css-filters-opacity-hit-testing.html"}]

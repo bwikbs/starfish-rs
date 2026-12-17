@@ -39,12 +39,42 @@ cc app.c -Icrates/capi/include -Ltarget/release -lstarfish_c
 `crates/capi/include/starfish.h` documents every function;
 `crates/capi/tests/embed.c` uses each of them.
 
+C has no name for every event of the Rust API: a document written by scripts
+(`Event::Written`) arrives as `STARFISH_EVENT_OTHER`.
+
+## From a tool: the Chrome DevTools Protocol
+
+```sh
+starfish serve --cdp 9222 [<url|path>] [--width N] [--height N]
+```
+
+Puppeteer and Playwright connect to it:
+
+```js
+const browser = await puppeteer.connect({ browserURL: 'http://127.0.0.1:9222' });
+const browser = await chromium.connectOverCDP('http://127.0.0.1:9222');
+```
+
+It listens on the loopback address only and refuses a WebSocket that a web
+page opens, but any program of this computer can drive it. Domains: Target,
+Page, Runtime, DOM, Input, Emulation, Network (what clients need to connect),
+Accessibility. Anything else is answered with an error (`-32601`).
+`docs/design/E105-M3.md` lists the methods.
+
+## The accessibility tree
+
+`WebView::accessibility` gives roles, names and states (HTML-AAM, accname
+1.2); `starfish ax-tree <page>` prints them, `Accessibility.getFullAXTree`
+sends them.
+
 ## What to know
 
 - A view belongs to the thread that made it, and it does nothing on its own.
   Time passes for the page — timers, animation frames, animations, finished
   downloads — only in `advance`; a program with a display calls it with the
   time since its last call, then draws `screenshot`.
+- Scripts can replace the document without a load (`document.open()` …
+  `close()`): `Event::Written`, not `Event::Loaded`.
 - `load_url` returns when the document, its style sheets and scripts are
   loaded and the scripts ran. Frames and images load with it.
 - Evaluating code gives a JSON value. `WebView::with_script` reaches the rest:
