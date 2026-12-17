@@ -13,16 +13,18 @@ doc = false # the library is called `starfish` too (E105-M1)
 
 # E104-M5: feature gates (docs/design/E104-M5.md); `default` is the full build.
 [features]
-default = ["js", "canvas", "svg-filters", "workers", "websocket", "web-fonts"]
+default = ["js", "canvas", "svg-filters", "workers", "websocket", "web-fonts", "cdp"]
 js = ["starfish-engine/js"]
 canvas = ["starfish-engine/canvas"]
 svg-filters = ["starfish-engine/svg-filters"]
 workers = ["starfish-engine/workers"]
 websocket = ["starfish-engine/websocket"]
 web-fonts = ["starfish-engine/web-fonts"]
+cdp = ["dep:starfish-cdp", "js"] # E105-M3: `starfish serve`
 
 [dependencies]
 minifb = { version = "0.29.0", default-features = false, features = ["x11"] }
+starfish-cdp = { workspace = true, optional = true }
 starfish-engine = { workspace = true }
 starfish-net = { workspace = true }
 starfish-paint = { workspace = true }

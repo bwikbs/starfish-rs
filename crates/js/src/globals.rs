@@ -19,7 +19,8 @@ use starfish_dom::{Document, NodeKind};
 use starfish_net::{ResourceLoader, Url};
 
 /// The single UA literal the project standardizes on (placeholder).
-pub(crate) const USER_AGENT: &str = "Mozilla/5.0 (compatible; starfish-rs/0.0)";
+/// What `navigator.userAgent` says.
+pub const USER_AGENT: &str = "Mozilla/5.0 (compatible; starfish-rs/0.0)";
 
 /// Register `window`/`navigator`/`location`/`document` on the global object.
 /// `shared` is the in-flight `Rc<RefCell<Document>>` (read here for the

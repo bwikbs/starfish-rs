@@ -1,6 +1,7 @@
 //! starfish CLI — `starfish render <input.html> -o <out.png> [--width N]`,
 //! `starfish open <input.html>` to show the page in a window, or
 //! `starfish bench <input.html>` to time its load and renders, or
+//! `starfish serve --cdp PORT` to be driven by DevTools clients (E105-M3), or
 //! `starfish wpt …` to run Web Platform Tests lists (Epic 97).
 
 mod bench;
@@ -53,15 +54,21 @@ const USAGE: &str =
      [--color-scheme light|dark] [--reduced-motion] [--pointer fine|coarse|none]\n\
      \x20      starfish open <url|path> [--width N] [--height N] [same flags as render]\n\
      \x20      starfish bench <url|path> [--frames N] [--memory] [--width N] [--height N] [same flags as render]\n\
+     \x20      starfish serve --cdp PORT [<url|path>] [--width N] [--height N] [same flags as render]\n\
      \x20      starfish wpt <run|report> … (starfish wpt --help)";
 
 fn run(args: Vec<String>) -> Result<(), String> {
     let mut iter = args.into_iter();
 
+    let mut serve = false; // E105-M3
     let (open, bench) = match iter.next().as_deref() {
         Some("render") => (false, false),
         Some("open") => (true, false),
         Some("bench") => (false, true),
+        Some("serve") => {
+            serve = true;
+            (false, false)
+        }
         Some("wpt") => return wpt::run(iter.collect()),
         Some(other) => return Err(format!("unknown command '{other}'\n{USAGE}")),
         None => return Err(format!("missing command\n{USAGE}")),
@@ -75,12 +82,13 @@ fn run(args: Vec<String>) -> Result<(), String> {
     let mut memory = false; // E104-M2
     let mut timeout: Option<Duration> = None;
     let mut wpt_hosts = false;
+    let mut cdp: Option<u16> = None; // E105-M3
     let mut at_seconds: f32 = 0.0;
     let mut prefs = starfish_paint::MediaPrefs::default();
 
     while let Some(arg) = iter.next() {
         match arg.as_str() {
-            "-o" | "--output" if !bench => {
+            "-o" | "--output" if !bench && !serve => {
                 output = Some(
                     iter.next()
                         .ok_or_else(|| format!("{arg} needs a value\n{USAGE}"))?,
@@ -92,11 +100,15 @@ fn run(args: Vec<String>) -> Result<(), String> {
                     .ok_or_else(|| format!("--width needs a value\n{USAGE}"))?;
                 width = v.parse().map_err(|_| format!("invalid --width '{v}'"))?;
             }
-            "--height" if open || bench => {
+            "--height" if open || bench || serve => {
                 let v = iter
                     .next()
                     .ok_or_else(|| format!("--height needs a value\n{USAGE}"))?;
                 height = v.parse().map_err(|_| format!("invalid --height '{v}'"))?;
+            }
+            "--cdp" if serve => {
+                let v = iter.next().unwrap_or_default();
+                cdp = Some(v.parse().map_err(|_| format!("invalid --cdp '{v}' (a port)"))?);
             }
             "--memory" if bench => memory = true, // E104-M2
             "--frames" if bench => {
@@ -168,6 +180,19 @@ fn run(args: Vec<String>) -> Result<(), String> {
         }
     }
 
+    let router = match timeout {
+        _ if wpt_hosts => RouterLoader::for_wpt(timeout.unwrap_or(Duration::from_secs(30))),
+        Some(t) => RouterLoader::with_timeout(t),
+        None => RouterLoader::new(),
+    };
+    if serve {
+        let port = cdp.ok_or_else(|| format!("serve needs --cdp PORT\n{USAGE}"))?;
+        #[cfg(not(feature = "cdp"))]
+        return Err(format!("no server on port {port}: built without the 'cdp' feature"));
+        #[cfg(feature = "cdp")]
+        return serve_cdp(port, width, height as u32, prefs, router, input.as_deref());
+    }
+
     let input = input.ok_or_else(|| format!("missing <input.html>\n{USAGE}"))?;
     if !open && !bench && output.is_none() {
         return Err(format!("missing -o <out.png>\n{USAGE}"));
@@ -196,11 +221,6 @@ fn run(args: Vec<String>) -> Result<(), String> {
     // path stays on the one-shot (byte-identical) script run.
     // How long the last `into_page` took, without the document fetch.
     let load_time = std::cell::Cell::new(Duration::ZERO);
-    let router = match timeout {
-        _ if wpt_hosts => RouterLoader::for_wpt(timeout.unwrap_or(Duration::from_secs(30))),
-        Some(t) => RouterLoader::with_timeout(t),
-        None => RouterLoader::new(),
-    };
     let load =
         |url: &Url, post: Option<&shell::Post>, live: bool| -> Result<Page<'static>, LoadError> {
             let fetched = doc::fetch(&router, url, post)?;
@@ -248,6 +268,24 @@ fn run(args: Vec<String>) -> Result<(), String> {
         .map_err(|e| format!("writing {output}: {e}"))?;
 
     println!("wrote {output} ({}x{})", pixmap.width(), pixmap.height());
+    Ok(())
+}
+
+/// E105-M3: `starfish serve`.
+#[cfg(feature = "cdp")]
+fn serve_cdp(
+    port: u16,
+    width: u32,
+    height: u32,
+    prefs: starfish_paint::MediaPrefs,
+    loader: RouterLoader,
+    page: Option<&str>,
+) -> Result<(), String> {
+    let server = starfish_cdp::Server::bind(port).map_err(|e| format!("port {port}: {e}"))?;
+    // What launchers look for on the standard error of a browser.
+    eprintln!("DevTools listening on {}", server.endpoint());
+    let settings = starfish::Settings { width, height, prefs, loader, ..Default::default() };
+    server.run(settings, page.unwrap_or("about:blank"));
     Ok(())
 }
 

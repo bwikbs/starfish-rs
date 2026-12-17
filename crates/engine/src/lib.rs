@@ -27,10 +27,12 @@ pub mod shell;
 mod webview;
 
 pub use shell::{Input, Key, Output};
-pub use starfish_net::LoadError;
+pub use starfish_net::{LoadError, RouterLoader};
 #[cfg(feature = "js")] // E105-M2
 pub use starfish_paint::{Argument, EvalOptions, Evaluated, Json, Property, RemoteValue, Setup};
 pub use starfish_paint::{
-    ColorScheme, ConsoleLevel, MediaPrefs, NodeId, Page, PageInfo, Pixmap, PointerKind, Rect, Url,
+    ColorScheme, ConsoleLevel, MediaPrefs, NodeId, NodeKind, Page, PageInfo, Pixmap, PointerKind, Rect, Url,
 };
+#[cfg(feature = "js")]
+pub use starfish_paint::USER_AGENT;
 pub use webview::{Event, Settings, WebView};

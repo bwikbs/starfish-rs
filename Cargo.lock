@@ -1754,11 +1754,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "starfish-cdp"
+version = "0.0.0"
+dependencies = [
+ "base64",
+ "serde_json",
+ "starfish-engine",
+ "tungstenite",
+]
+
+[[package]]
 name = "starfish-cli"
 version = "0.0.0"
 dependencies = [
  "minifb",
  "serde_json",
+ "starfish-cdp",
  "starfish-engine",
  "starfish-html",
  "starfish-js",

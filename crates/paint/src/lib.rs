@@ -32,7 +32,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use starfish_css::{FontSrc, Stylesheet};
-use starfish_dom::{char_to_utf16, utf16_to_char, Document, NodeKind}; // E101-M3
+use starfish_dom::{char_to_utf16, utf16_to_char}; // E101-M3
 use starfish_layout::{form_control_kind, input_display, layout, BoxKind, FontQuery, FormControl};
 use starfish_style::{
     style_tree_containers, style_tree_vp, BgImage, ComputedStyle, ContainerType, Content,
@@ -44,7 +44,7 @@ pub use font::{FontDb, FontMeasurer, GlyphBitmap};
 pub use image_store::{DecodedImage, ImageStore};
 pub use select::SelectOption; // E101-M5
 pub use shape::ShapedGlyph;
-pub use starfish_dom::{DocSelection, Interaction, NodeId, Position};
+pub use starfish_dom::{DocSelection, Document, Interaction, NodeId, NodeKind, Position};
 pub use starfish_dom::MemoryReport; // E104-M1
 pub use incremental::{assert_incremental_eq, Mutation}; // E103-M1
 pub use starfish_js::{ConsoleLevel, HostRequest};
@@ -52,7 +52,7 @@ pub use starfish_js::{Clipboard, MemoryClipboard}; // E101-M3
 #[cfg(feature = "js")] // E105-M2
 pub use starfish_js::{
     with_setup, Argument, EvalOptions, Evaluated, EventOutcome, Json, Property, RemoteValue,
-    ScriptSession, Setup,
+    ScriptSession, Setup, USER_AGENT,
 };
 pub use starfish_layout::{LayoutBox, Rect};
 pub use starfish_net::{
@@ -1585,6 +1585,16 @@ impl<'a> Page<'a> {
         (out.default_prevented, changed || frames::resync(self))
     }
 
+    /// E105-M3: the document as it is after the scripts so far.
+    pub fn document(&self) -> &Document {
+        &self.doc
+    }
+
+    /// E105-M3: the document node.
+    pub fn root(&self) -> NodeId {
+        self.doc.root()
+    }
+
     /// E105-M2: do something in the script context of a page from `load_live`
     /// (`ScriptSession::evaluate`…) and take over what it did to the document.
     /// `None` for another page.
@@ -1914,6 +1924,16 @@ impl<'a> Page<'a> {
         let now = (anchor.min(focus), anchor.max(focus), focus);
         now != sel_at(&self.doc, node, value)
             && self.mutate(|doc| set_sel(doc, node, value, anchor, focus))
+    }
+
+    /// E105-M3: change what `@media` is told; the next `render` shows it.
+    // shortcut: the page only, and its scripts keep the `matchMedia` answers of
+    // the load; tell frames and scripts when an embedder switches mid-page.
+    pub fn set_prefs(&mut self, prefs: MediaPrefs) {
+        self.prefs = prefs;
+        self.frame.take();
+        self.stale.take();
+        self.from_styles.take();
     }
 
     /// Let `seconds` of real time pass for the page's scripts: run the timers

@@ -85,7 +85,7 @@ jobs:
           RUSTFLAGS: -D warnings
 
       - name: Test (no default features)
-        run: cargo test --workspace --no-default-features
+        run: cargo test --workspace --exclude starfish-cdp --no-default-features
         env:
           RUSTFLAGS: -D warnings
 

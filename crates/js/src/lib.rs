@@ -26,6 +26,7 @@ mod inspect; // E105-M2
 mod memory; // E104-M2
 pub mod tasks; // E102-M1
 pub use dom::animation::ScriptAnimations; // E100-M4
+pub use globals::USER_AGENT; // E105-M3
 pub use inspect::{with_setup, Argument, EvalOptions, Evaluated, Json, Property, RemoteValue, Setup}; // E105-M2
 #[cfg(feature = "workers")] // E104-M5
 mod worker; // E102-M4

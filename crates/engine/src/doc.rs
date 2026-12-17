@@ -32,6 +32,11 @@ pub fn fetch(router: &RouterLoader, url: &Url, post: Option<&Post>) -> Result<Fe
 }
 
 impl Fetched {
+    /// The response's headers, names in lower case; none for a file.
+    pub fn headers(&self) -> &[(String, String)] {
+        &self.resource.headers
+    }
+
     /// Parse the document, load what it refers to and run its scripts. `live`
     /// keeps the script context for events; without it the scripts run once,
     /// to the end.

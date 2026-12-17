@@ -6,7 +6,8 @@ use std::time::Duration;
 
 use starfish_net::{base_url_from_input, LoadError, RouterLoader};
 use starfish_paint::{
-    capture_console, ConsoleLevel, MediaPrefs, Page, PageInfo, PageMessage, Pixmap, Url,
+    capture_console, ConsoleLevel, MediaPrefs, NodeId, Page, PageInfo, PageMessage, Pixmap, Rect,
+    Url,
 };
 #[cfg(feature = "js")]
 use starfish_paint::{with_setup, EvalOptions, Evaluated, Json, Setup};
@@ -23,8 +24,10 @@ pub struct Settings {
     pub height: u32,
     /// What `@media` is told about the user and the device.
     pub prefs: MediaPrefs,
-    /// How long one network request may take (`None`: the loader's default).
-    pub timeout: Option<Duration>,
+    /// What fetches. Clones share their cookies and connections, so give the
+    /// views of one user the same one. `RouterLoader::with_timeout` limits how
+    /// long one request may take.
+    pub loader: RouterLoader,
     /// What Ctrl+C / X / V and `navigator.clipboard` use. The default is in
     /// memory and the view's own; [`crate::clipboard::system`] is the desktop's.
     pub clipboard: Rc<dyn Clipboard>,
@@ -36,7 +39,7 @@ impl Default for Settings {
             width: 800,
             height: 600,
             prefs: MediaPrefs::default(),
-            timeout: None,
+            loader: RouterLoader::new(),
             clipboard: Rc::new(MemoryClipboard::default()),
         }
     }
@@ -78,26 +81,39 @@ struct Loading {
     setup: RefCell<Setup>,
     /// Why the last load failed.
     failed: RefCell<Option<(Url, LoadError)>>,
+    /// What the scripts of the last document said while it loaded.
+    said: RefCell<Vec<PageMessage>>,
+    /// `WebView::headers`.
+    headers: RefCell<Vec<(String, String)>>,
 }
 
 impl Loading {
     fn load(&self, url: &Url, post: Option<&Post>) -> Result<PageDoc, String> {
         #[cfg(feature = "js")]
-        return with_setup(&self.setup.borrow(), || self.load_page(url, post));
+        let load = || with_setup(&self.setup.borrow(), || self.load_page(url, post));
         #[cfg(not(feature = "js"))]
-        self.load_page(url, post)
+        let load = || self.load_page(url, post);
+        let (page, said) = capture_console(load);
+        if page.is_ok() {
+            *self.said.borrow_mut() = said;
+        }
+        page
     }
 
     fn load_page(&self, url: &Url, post: Option<&Post>) -> Result<PageDoc, String> {
         let (width, prefs) = (self.width.get(), self.prefs.get());
         let live = |html: &str| {
+            self.headers.take();
             Page::load_live(html, url, width, Rc::new(self.router.clone()), prefs)
         };
         let mut page = match self.html.take() {
             Some(html) => live(&html),
             None if url.as_str() == "about:blank" => live(""),
             None => match doc::fetch(&self.router, url, post) {
-                Ok(fetched) => fetched.into_page(true, width, prefs),
+                Ok(fetched) => {
+                    *self.headers.borrow_mut() = fetched.headers().to_vec();
+                    fetched.into_page(true, width, prefs)
+                }
                 Err(e) => {
                     let text = e.to_string();
                     *self.failed.borrow_mut() = Some((url.clone(), e));
@@ -130,9 +146,9 @@ pub struct WebView {
 impl WebView {
     /// A view showing an empty page.
     pub fn new(settings: Settings) -> WebView {
-        let Settings { width, height, prefs, timeout, clipboard } = settings;
+        let Settings { width, height, prefs, loader: router, clipboard } = settings;
         let loading = Rc::new(Loading {
-            router: timeout.map_or_else(RouterLoader::new, RouterLoader::with_timeout),
+            router,
             width: Cell::new(width.max(1) as f32),
             prefs: Cell::new(prefs),
             clipboard: clipboard.clone(),
@@ -140,6 +156,8 @@ impl WebView {
             #[cfg(feature = "js")]
             setup: RefCell::default(),
             failed: RefCell::default(),
+            said: RefCell::default(),
+            headers: RefCell::default(),
         });
         let shared = loading.clone();
         let load: Load = Box::new(move |url, post| shared.load(url, post));
@@ -216,6 +234,12 @@ impl WebView {
         self.shell.url()
     }
 
+    /// The headers the document came with, names in lower case; none for a
+    /// file or HTML of the embedder's.
+    pub fn headers(&self) -> Vec<(String, String)> {
+        self.loading.headers.borrow().clone()
+    }
+
     /// The URLs of the session history and the index of the current one.
     pub fn history(&self) -> (Vec<&Url>, usize) {
         self.shell.history()
@@ -257,13 +281,6 @@ impl WebView {
             let out = shell.frame(input);
             (out.title, out.hand_cursor)
         });
-        let (loads, url) = (self.shell.loads(), self.shell.url());
-        if loads != self.told.0 {
-            self.events.push(Event::Loaded(url.clone()));
-        } else if *url != self.told.1 {
-            self.events.push(Event::UrlChanged(url.clone()));
-        }
-        self.told = (loads, url.clone());
         if let Some(title) = &title {
             let title = title.strip_suffix(" — starfish").unwrap_or(title);
             self.events.push(Event::Title(title.to_string()));
@@ -274,13 +291,23 @@ impl WebView {
         Output { frame: self.shell.pixels(), title, hand_cursor }
     }
 
-    /// Do something with the shell and note what the page's scripts say.
+    /// Do something with the shell and note what that did: what the page's
+    /// scripts said, then a navigation, then what the new document said.
     fn told<R>(&mut self, f: impl FnOnce(&mut Shell<PageDoc, Load>) -> R) -> R {
         let (out, said) = capture_console(|| f(&mut self.shell));
-        self.events.extend(said.into_iter().map(|m| match m {
+        let event = |m| match m {
             PageMessage::Console(level, text) => Event::Console(level, text),
             PageMessage::Error(text) => Event::ScriptError(text),
-        }));
+        };
+        self.events.extend(said.into_iter().map(event));
+        let (loads, url) = (self.shell.loads(), self.shell.url());
+        if loads != self.told.0 {
+            self.events.push(Event::Loaded(url.clone()));
+            self.events.extend(self.loading.said.take().into_iter().map(event));
+        } else if *url != self.told.1 {
+            self.events.push(Event::UrlChanged(url.clone()));
+        }
+        self.told = (loads, url.clone());
         #[cfg(feature = "js")]
         if let Some(session) = self.shell.doc_unchanged().page.script_session() {
             let sent = session.take_messages();
@@ -329,12 +356,30 @@ impl WebView {
             .expect("a view's pages are live")
     }
 
+    /// The page's script context, for what changes nothing in the page:
+    /// releasing handles, asking for settled promises.
+    #[cfg(feature = "js")]
+    pub fn script_session(&mut self) -> &mut starfish_paint::ScriptSession {
+        self.shell.doc_unchanged().page.script_session().expect("a view's pages are live")
+    }
+
     // --- Input ---
 
     /// Change the size of the view.
     pub fn resize(&mut self, width: u32, height: u32) {
         self.input.size = (width.max(1) as usize, height.max(1) as usize);
         self.step(0.0);
+    }
+
+    /// Change what `@media` is told, for this document and the next ones.
+    pub fn set_prefs(&mut self, prefs: MediaPrefs) {
+        self.loading.prefs.set(prefs);
+        self.page_mut().set_prefs(prefs);
+        self.step(0.0);
+    }
+
+    pub fn prefs(&self) -> MediaPrefs {
+        self.loading.prefs.get()
     }
 
     pub fn size(&self) -> (u32, u32) {
@@ -380,6 +425,13 @@ impl WebView {
         self.frame(&input);
     }
 
+    /// Press a key, or none, that types `text`, in one frame.
+    pub fn key_with_text(&mut self, key: Option<Key>, text: &str) {
+        let keys = key.into_iter().collect();
+        let input = Input { keys, text: text.to_string(), ..self.input.clone() };
+        self.frame(&input);
+    }
+
     /// Type `text` into the focused element.
     pub fn type_text(&mut self, text: &str) {
         let input = Input { text: text.to_string(), ..self.input.clone() };
@@ -404,6 +456,29 @@ impl WebView {
     /// coordinates.
     pub fn info(&self) -> &PageInfo {
         self.shell.rendered().1
+    }
+
+    /// The size of the whole page as last rendered.
+    pub fn page_size(&self) -> (u32, u32) {
+        let page = self.shell.rendered().0;
+        (page.width(), page.height())
+    }
+
+    /// Where the boxes of `node` are on the page, as last rendered: its border
+    /// boxes, or those of its descendants when it has none (an inline element
+    /// around a block). Parts an ancestor clips are missing; empty for a
+    /// node that is not rendered.
+    pub fn rects_of(&self, node: NodeId) -> Vec<Rect> {
+        let hit = &self.info().hit;
+        let of = |wanted: &dyn Fn(NodeId) -> bool| -> Vec<Rect> {
+            hit.iter().filter(|(_, n)| wanted(*n)).map(|(r, _)| *r).collect()
+        };
+        let own = of(&|n| n == node);
+        if !own.is_empty() {
+            return own;
+        }
+        let doc = self.page().document();
+        of(&|n| std::iter::successors(Some(n), |&n| doc.parent(n)).any(|n| n == node))
     }
 
     /// The loaded document.
@@ -498,6 +573,12 @@ mod tests {
         assert!(view.go_by(-1).unwrap() && !view.go_by(-5).unwrap());
         assert_eq!(view.title(), Some("one"));
         assert!(view.go_by(1).unwrap());
+        let dark = MediaPrefs { color_scheme: starfish_paint::ColorScheme::Dark, ..view.prefs() };
+        view.load_html("<style>@media (prefers-color-scheme: dark) { p { background: #0f0 } }</style><p style='margin:0'>x", None);
+        assert_eq!(pixel(&view.screenshot(), 50, 12), [255, 255, 255]);
+        view.set_prefs(dark);
+        assert_eq!(pixel(&view.screenshot(), 50, 12), [0, 255, 0]);
+        view.go_by(-1).unwrap();
         assert!(view.load_url("/nonexistent/page.html").is_err());
         assert_eq!(view.title(), Some("two"));
         view.take_events();
