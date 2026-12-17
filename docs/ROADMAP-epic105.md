@@ -65,7 +65,7 @@ WPT's testdriver and an accessibility tree on top of those.
 | Milestone | Scope | Files | Done-when | Status |
 |-----------|-------|-------|-----------|--------|
 | **E105-M1** | Plan; the `starfish` library crate with the shell moved into it; `WebView` skeleton (`load_url`, `load_html`, `frame`, `screenshot`). | `crates/engine/`, `cli/src/{main,window}.rs` | `examples/embed.rs` builds and runs; `starfish open` unchanged | ✅ |
-| **E105-M2** | The embedding API: events, input helpers, history, `evaluate`; rustdoc; C ABI. | `engine/src/webview.rs`, `js/src/inspect.rs`, `paint/src/lib.rs`, `crates/capi/` | three examples run as tests; a C program compiled against the header passes | ⬜ |
+| **E105-M2** | The embedding API: events, input helpers, history, `evaluate`; rustdoc; C ABI. | `engine/src/webview.rs`, `js/src/inspect.rs`, `paint/src/lib.rs`, `crates/capi/` | three examples run as tests; a C program compiled against the header passes | ✅ |
 | **E105-M3** | CDP server: Target, Page, Runtime, DOM, Input, Emulation, Network (the part clients need to connect). | `crates/cdp/`, `cli/src/main.rs` | round-trip test with a WebSocket client; Puppeteer connects, navigates, evaluates, clicks, takes a screenshot | ⬜ |
 | **E105-M4** | WPT testdriver: `click`, `send_keys`, `action_sequence`, … | `cli/src/wpt/testdriver.rs`, `tools/wpt/testdriver-vendor.js`, `tests/wpt/lists/testdriver/` | pass count recorded | ⬜ |
 | **E105-M5** | Accessibility tree. | `engine/src/a11y.rs`, `cdp`, `cli/src/main.rs` | name computation tests | ⬜ |

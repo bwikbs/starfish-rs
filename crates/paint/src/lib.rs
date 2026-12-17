@@ -47,8 +47,13 @@ pub use shape::ShapedGlyph;
 pub use starfish_dom::{DocSelection, Interaction, NodeId, Position};
 pub use starfish_dom::MemoryReport; // E104-M1
 pub use incremental::{assert_incremental_eq, Mutation}; // E103-M1
-pub use starfish_js::HostRequest;
+pub use starfish_js::{ConsoleLevel, HostRequest};
 pub use starfish_js::{Clipboard, MemoryClipboard}; // E101-M3
+#[cfg(feature = "js")] // E105-M2
+pub use starfish_js::{
+    with_setup, Argument, EvalOptions, Evaluated, EventOutcome, Json, Property, RemoteValue,
+    ScriptSession, Setup,
+};
 pub use starfish_layout::{LayoutBox, Rect};
 pub use starfish_net::{
     CachingLoader, DataLoader, LoadError, LocalLoader, ResourceLoader, RouterLoader, Url,
@@ -1580,6 +1585,30 @@ impl<'a> Page<'a> {
         (out.default_prevented, changed || frames::resync(self))
     }
 
+    /// E105-M2: do something in the script context of a page from `load_live`
+    /// (`ScriptSession::evaluate`…) and take over what it did to the document.
+    /// `None` for another page.
+    #[cfg(feature = "js")]
+    pub fn with_script<R>(
+        &mut self,
+        f: impl FnOnce(&mut starfish_js::ScriptSession) -> (R, starfish_js::EventOutcome),
+    ) -> Option<R> {
+        let mut result = None;
+        self.dispatch(|session| {
+            let (value, outcome) = f(session);
+            result = Some(value);
+            outcome
+        });
+        result
+    }
+
+    /// E105-M2: the script context, for what does not touch the document
+    /// (released handles, messages); the rest goes through `with_script`.
+    #[cfg(feature = "js")]
+    pub fn script_session(&mut self) -> Option<&mut starfish_js::ScriptSession> {
+        self.session.as_mut()
+    }
+
     /// Refresh the render copy of the DOM (and the author sheets) from the
     /// live session document after it changed. No-op for a non-live page.
     // shortcut: the render copy is re-cloned per mutating event (and
@@ -2844,6 +2873,27 @@ fn uses_interaction_state(author: &[Stylesheet]) -> bool {
     ["Hover", "Active", "Focus", "Target"].iter().any(|v| dbg.contains(v))
 }
 
+/// E105-M2: something a page's scripts said.
+#[derive(Debug, Clone, PartialEq)]
+pub enum PageMessage {
+    /// A `console` call.
+    Console(ConsoleLevel, String),
+    /// What an uncaught exception says.
+    Error(String),
+}
+
+thread_local! {
+    static CAPTURED: std::cell::RefCell<Option<Vec<PageMessage>>> = const { std::cell::RefCell::new(None) };
+}
+
+/// E105-M2: run `f`; what the scripts it runs say is given back instead of
+/// printed.
+pub fn capture_console<R>(f: impl FnOnce() -> R) -> (R, Vec<PageMessage>) {
+    let before = CAPTURED.replace(Some(Vec::new()));
+    let out = f();
+    (out, CAPTURED.replace(before).unwrap_or_default())
+}
+
 /// E99-M2: `frame` marks the output of a child frame the render loaded
 /// (its scripts run in a context of their own), so a reader of the page's
 /// own lines — the WPT runner's `[console] WPTR …` — does not take a frame's
@@ -2853,7 +2903,16 @@ fn report_console(
     errors: &[starfish_js::ScriptError],
     frame: bool,
 ) {
-    use starfish_js::ConsoleLevel;
+    // E105-M2: an embedder takes it.
+    let captured = CAPTURED.with_borrow_mut(|sink| {
+        let Some(sink) = sink else { return false };
+        sink.extend(console.iter().map(|m| PageMessage::Console(m.level, m.text.clone())));
+        sink.extend(errors.iter().map(|e| PageMessage::Error(e.message.clone())));
+        true
+    });
+    if captured {
+        return;
+    }
     let frame = if frame { "[frame] " } else { "" };
     for m in console {
         match m.level {

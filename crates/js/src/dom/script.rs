@@ -157,7 +157,7 @@ fn prepare(ctx: &mut Context, id: NodeId) {
         Ok(JsValue::undefined())
     })
     .to_js_function(ctx.realm());
-    super::timer::enqueue(ctx, JsObject::from(task), 0, None, false);
+    super::timer::enqueue(ctx, JsObject::from(task), 0, None, false, &[]);
 }
 
 /// Evaluate `code` with `document.currentScript` = `id`.

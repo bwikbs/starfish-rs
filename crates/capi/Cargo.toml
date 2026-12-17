@@ -1,0 +1,25 @@
+# E105-M2: the engine for C and C++ embedders — `include/starfish.h`.
+[package]
+name = "starfish-capi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "starfish_c"
+crate-type = ["cdylib", "rlib"] # rlib: so that `cargo test` builds the crate
+
+# E104-M5: feature gates (docs/design/E104-M5.md); `default` is the full build.
+[features]
+default = ["js", "canvas", "svg-filters", "workers", "websocket", "web-fonts"]
+js = ["starfish-engine/js"]
+canvas = ["starfish-engine/canvas"]
+svg-filters = ["starfish-engine/svg-filters"]
+workers = ["starfish-engine/workers"]
+websocket = ["starfish-engine/websocket"]
+web-fonts = ["starfish-engine/web-fonts"]
+
+[dependencies]
+starfish-engine = { workspace = true }

@@ -656,6 +656,12 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         &self.doc
     }
 
+    /// The document, for what does not change it.
+    #[cfg(feature = "js")]
+    pub(crate) fn doc_unchanged(&mut self) -> &mut D {
+        &mut self.doc
+    }
+
     /// The document, to change it: the next frame renders it.
     pub fn doc_mut(&mut self) -> &mut D {
         self.dirty = true;

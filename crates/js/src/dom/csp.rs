@@ -132,5 +132,5 @@ fn violation(ctx: &mut Context, el: Option<NodeId>, directive: &str, blocked: &s
     };
     let task = NativeFunction::from_copy_closure_with_captures(fire, (target, ev, id.index()));
     let task = task.to_js_function(ctx.realm());
-    super::timer::enqueue(ctx, JsObject::from(task), 0, None, false);
+    super::timer::enqueue(ctx, JsObject::from(task), 0, None, false, &[]);
 }

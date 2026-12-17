@@ -304,7 +304,7 @@ fn read(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> 
 fn queue(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     if let Some(cb) = args.first().and_then(JsValue::as_object) {
         if cb.is_callable() {
-            super::timer::enqueue(ctx, cb.clone(), 0, None, false);
+            super::timer::enqueue(ctx, cb.clone(), 0, None, false, &[]);
         }
     }
     Ok(JsValue::undefined())

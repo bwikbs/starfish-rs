@@ -666,12 +666,13 @@ fn create_element_ns(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsR
     Ok(wrap_node(id, ctx)?.into())
 }
 
-/// `importNode(node, deep)`: a clone (one arena serves every document).
+/// `importNode(node, deep)`: a clone (one arena serves every document but
+/// those of frames, whose nodes are copied over).
 fn import_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let node = super::node::arg_node(args, 0)?;
     if matches!(
-        h.shared.borrow().kind(node.id),
+        node.shared.borrow().kind(node.id),
         NodeKind::Document | NodeKind::ShadowRoot(_)
     ) {
         return Err(dom_err(
@@ -681,6 +682,17 @@ fn import_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<
         ));
     }
     let deep = args.get(1).is_some_and(JsValue::to_boolean);
+    if !std::rc::Rc::ptr_eq(&h.shared, &node.shared) {
+        let mut doc = h.shared.borrow_mut();
+        let id = doc.import_subtree(&node.shared.borrow(), node.id);
+        for child in doc.children(id) {
+            if !deep {
+                doc.detach(child);
+            }
+        }
+        drop(doc);
+        return Ok(wrap_node(id, ctx)?.into());
+    }
     let id = {
         let mut doc = h.shared.borrow_mut();
         // `template.content` is the template itself here, so a deep import of
@@ -714,9 +726,14 @@ pub(crate) fn copy_ns(ctx: &Context, from: NodeId, to: NodeId) {
     });
 }
 
-/// `adoptNode(node)`: detach it (one arena serves every document).
+/// `adoptNode(node)`: detach it (one arena serves every document but those
+/// of frames, whose nodes move over).
 fn adopt_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let _ = NodeHandle::from_this(this)?;
+    let root = super::node::arg_node(args, 0)?;
+    if !matches!(root.shared.borrow().kind(root.id), NodeKind::Document) {
+        crate::frames::adopt(ctx, args.first());
+    }
     let node = super::node::arg_node(args, 0)?;
     if matches!(node.shared.borrow().kind(node.id), NodeKind::Document) {
         return Err(dom_err(

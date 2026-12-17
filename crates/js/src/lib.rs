@@ -22,9 +22,11 @@ mod console;
 mod dom;
 mod frames; // E99-M3
 mod globals;
+mod inspect; // E105-M2
 mod memory; // E104-M2
 pub mod tasks; // E102-M1
 pub use dom::animation::ScriptAnimations; // E100-M4
+pub use inspect::{with_setup, Argument, EvalOptions, Evaluated, Json, Property, RemoteValue, Setup}; // E105-M2
 #[cfg(feature = "workers")] // E104-M5
 mod worker; // E102-M4
 // E104-M5: without workers, only the structured clone `postMessage` uses.
@@ -207,6 +209,11 @@ pub struct EventInit<'a> {
 /// A script context that outlives loading: page listeners stay registered, so
 /// the host can fire events at the document later ([`Self::dispatch_event`]).
 pub struct ScriptSession {
+    /// E105-M2: the values the host holds; made on first use. Before `ctx`:
+    /// they are values of it.
+    inspector: Option<inspect::Inspector>,
+    /// E105-M2: what scripts sent through `Setup::bindings`.
+    messages: inspect::Messages,
     // Field order is load-bearing: `ctx` (whose `DomState` holds a raw pointer
     // to the loader) drops before `_loader`.
     /// `None` for a script-free, handler-free page (no context is ever built).
@@ -218,6 +225,17 @@ pub struct ScriptSession {
     _loader: Option<Rc<dyn ResourceLoader>>,
     /// E99-M3: `frames::stamp` when the frames were last looked at.
     frame_stamp: std::cell::Cell<u64>,
+    /// E105-M2: what a page without scripts needs to get a context after all.
+    late: Option<Box<Late>>,
+}
+
+/// E105-M2: the arguments `ScriptSession::begin` was not called with.
+struct Late {
+    base: Url,
+    loader: Rc<dyn ResourceLoader>,
+    sheets: Rc<Vec<starfish_css::Stylesheet>>,
+    viewport_width: f32,
+    realtime: bool,
 }
 
 impl ScriptSession {
@@ -263,8 +281,13 @@ impl ScriptSession {
         realtime: bool,
     ) -> (ScriptSession, ScriptOutcome) {
         let (scripts, load_errors) = collect::collect_scripts(&doc, base, &*loader);
-        if scripts.is_empty() && load_errors.is_empty() && !has_inline_handler(&doc, true) {
+        let idle = scripts.is_empty() && load_errors.is_empty() && !inspect::has_setup(); // E105-M2
+        if idle && !has_inline_handler(&doc, true) {
+            let base = base.clone();
             let session = ScriptSession {
+                inspector: None,
+                messages: Default::default(),
+                late: Some(Box::new(Late { base, loader, sheets, viewport_width, realtime })),
                 ctx: None,
                 shared: Rc::new(RefCell::new(doc)),
                 console: Rc::default(),
@@ -284,6 +307,20 @@ impl ScriptSession {
         );
         session._loader = Some(loader);
         (session, outcome)
+    }
+
+    /// E105-M2: give a page without scripts its context.
+    fn ensure_context(&mut self) {
+        let Some(late) = self.late.take() else {
+            return;
+        };
+        let Late { base, loader, sheets, viewport_width, realtime } = *late;
+        let doc = self.shared.take();
+        let none = (Vec::new(), Vec::new());
+        let (mut session, _) =
+            Self::begin(doc, none, &base, &*loader, sheets, viewport_width, realtime);
+        session._loader = Some(loader);
+        *self = session;
     }
 
     /// Build the context and run the load sequence. The returned session's
@@ -316,6 +353,8 @@ impl ScriptSession {
             dom::timer::set_realtime(&mut ctx);
         }
 
+        let messages = inspect::Messages::default(); // E105-M2
+
         // 4. Execute each script in order in the SHARED context. A throw is captured,
         //    not propagated; the next script still runs.
         let mut errors: Vec<ScriptError> = load_errors
@@ -325,6 +364,7 @@ impl ScriptSession {
                 src: None,
             })
             .collect();
+        inspect::install(&mut ctx, &messages, &mut errors); // E105-M2
         let executed = run_collected(&mut ctx, scripts, &mut errors);
 
         // 4b. Run to quiescence (E4-M3): drain microtasks, fire DOMContentLoaded +
@@ -352,6 +392,9 @@ impl ScriptSession {
         };
         let frame_stamp = frames::stamp(&ctx).into(); // E99-M3
         let session = ScriptSession {
+            inspector: None,
+            messages,
+            late: None,
             ctx: Some(ctx),
             shared,
             console: console_sink,
@@ -636,7 +679,8 @@ impl ScriptSession {
     /// Tear down: clear the loader pointer, drop the context, return the final
     /// Document.
     pub fn finish(self) -> Document {
-        let ScriptSession { ctx, shared, .. } = self;
+        let ScriptSession { ctx, shared, inspector, .. } = self;
+        drop(inspector); // E105-M2: values of `ctx`
         // 5. Reclaim the Document. Drop the context first so most/all GC objects
         //    holding a clone of `shared` (the DOM host objects + wrapper cache) are
         //    released. The fast path (sole owner) moves the arena out; if Boa's GC
@@ -836,11 +880,7 @@ fn deliver_observers(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
 fn drain_timers(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
     frames::run_tasks(ctx, errors);
     while let Some(step) = dom::timer::next_due_timer(ctx) {
-        let args = step
-            .timestamp
-            .map(|ts| vec![JsValue::from(ts)])
-            .unwrap_or_default();
-        let _ = step.callback.call(&JsValue::undefined(), &args, ctx);
+        let _ = step.callback.call(&JsValue::undefined(), &step.args, ctx);
         run_microtasks(ctx, errors);
         frames::run_tasks(ctx, errors);
     }
@@ -907,11 +947,7 @@ fn settle(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
         let Some(step) = dom::timer::next_due_timer(ctx) else {
             return;
         };
-        let args = step
-            .timestamp
-            .map(|ts| vec![JsValue::from(ts)])
-            .unwrap_or_default();
-        let _ = step.callback.call(&JsValue::undefined(), &args, ctx);
+        let _ = step.callback.call(&JsValue::undefined(), &step.args, ctx);
         run_microtasks(ctx, errors);
         frames::run_tasks(ctx, errors); // E99-M3
     }
@@ -1871,6 +1907,34 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
              setTimeout(function(){ console.log('yes'); }, 0);</script>",
         );
         assert_eq!(lines, vec!["yes"]);
+    }
+
+    #[test]
+    fn nodes_are_imported_and_adopted_across_frames() {
+        let lines = lines_of(
+            "<p id=p>a<b>c</b></p><iframe id=f></iframe><iframe id=g></iframe>\
+             <script>var p = document.getElementById('p'), d = f.contentDocument, e = g.contentDocument; g.remove();\
+             var deep = d.importNode(p, true), flat = e.importNode(p);\
+             console.log(deep.outerHTML, deep.ownerDocument === d, flat.outerHTML, p.isConnected);\
+             var q = d.adoptNode(p); console.log(q === p, p.isConnected, p.outerHTML);\
+             d.body.appendChild(p); console.log(p.ownerDocument === d, p.parentNode === d.body);</script>",
+        );
+        assert_eq!(lines, [
+            "<p id=\"p\">a<b>c</b></p> true <p id=\"p\"></p> true",
+            "true false <p id=\"p\">a<b>c</b></p>",
+            "true true",
+        ]);
+    }
+
+    // E105-M2
+    #[test]
+    fn timers_pass_their_extra_arguments() {
+        let lines = lines_of(
+            "<script>setTimeout(function(a, b){ console.log(a, b, arguments.length); }, 1, 'x', 2);\
+             setTimeout(function(){ console.log(arguments.length); }, 2);\
+             var id = setInterval(function(a){ console.log(a); clearInterval(id); }, 3, 'i');</script>",
+        );
+        assert_eq!(lines, vec!["x 2 2", "0", "i"]);
     }
 
     #[test]

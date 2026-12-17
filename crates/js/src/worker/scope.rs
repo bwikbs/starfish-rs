@@ -262,8 +262,7 @@ fn settle(ctx: &mut Context) -> bool {
         }
         // Bounded like the page's timers (`dom::timer` budgets).
         if let Some(step) = dom::timer::next_due_timer(ctx) {
-            let args = step.timestamp.map(|ts| vec![ts.into()]).unwrap_or_default();
-            if let Err(e) = step.callback.call(&JsValue::undefined(), &args, ctx) {
+            if let Err(e) = step.callback.call(&JsValue::undefined(), &step.args, ctx) {
                 report(ctx, e);
             }
             continue;

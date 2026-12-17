@@ -5,7 +5,11 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use starfish_net::{base_url_from_input, LoadError, RouterLoader};
-use starfish_paint::{MediaPrefs, Page, PageInfo, Pixmap, Url};
+use starfish_paint::{
+    capture_console, ConsoleLevel, MediaPrefs, Page, PageInfo, PageMessage, Pixmap, Url,
+};
+#[cfg(feature = "js")]
+use starfish_paint::{with_setup, EvalOptions, Evaluated, Json, Setup};
 
 use crate::clipboard::{Clipboard, MemoryClipboard};
 use crate::doc::{self, PageDoc};
@@ -52,6 +56,13 @@ pub enum Event {
     /// A link, form or script asked for a document that could not be loaded:
     /// its URL and why. The page shown stays.
     LoadFailed(Url, String),
+    /// A script called `console.log` or a friend of it.
+    Console(ConsoleLevel, String),
+    /// A script threw this and nothing caught it.
+    ScriptError(String),
+    /// A script called the binding of this name (`Setup::bindings`) with
+    /// this text.
+    Message(String, String),
 }
 
 /// What the load function of the view's shell needs, shared with the view.
@@ -62,12 +73,22 @@ struct Loading {
     clipboard: Rc<dyn Clipboard>,
     /// `load_html`: the document to take instead of fetching the next URL.
     html: RefCell<Option<String>>,
+    /// What a document's scripts find in place.
+    #[cfg(feature = "js")]
+    setup: RefCell<Setup>,
     /// Why the last load failed.
     failed: RefCell<Option<(Url, LoadError)>>,
 }
 
 impl Loading {
     fn load(&self, url: &Url, post: Option<&Post>) -> Result<PageDoc, String> {
+        #[cfg(feature = "js")]
+        return with_setup(&self.setup.borrow(), || self.load_page(url, post));
+        #[cfg(not(feature = "js"))]
+        self.load_page(url, post)
+    }
+
+    fn load_page(&self, url: &Url, post: Option<&Post>) -> Result<PageDoc, String> {
         let (width, prefs) = (self.width.get(), self.prefs.get());
         let live = |html: &str| {
             Page::load_live(html, url, width, Rc::new(self.router.clone()), prefs)
@@ -116,6 +137,8 @@ impl WebView {
             prefs: Cell::new(prefs),
             clipboard: clipboard.clone(),
             html: RefCell::default(),
+            #[cfg(feature = "js")]
+            setup: RefCell::default(),
             failed: RefCell::default(),
         });
         let shared = loading.clone();
@@ -149,11 +172,11 @@ impl WebView {
         *self.loading.html.borrow_mut() = Some(html.to_string());
         // The same URL again is a new document all the same.
         if *self.shell.url() == url {
-            self.shell.reload();
+            self.told(|shell| shell.reload());
         } else {
             let mut plain = url.clone();
             plain.set_fragment(None);
-            self.shell.go(plain);
+            self.told(|shell| shell.go(plain));
         }
         self.loading.html.take();
         self.step(0.0);
@@ -161,7 +184,7 @@ impl WebView {
 
     fn go(&mut self, url: Url) -> Result<(), LoadError> {
         self.loading.failed.take();
-        self.shell.go(url);
+        self.told(|shell| shell.go(url));
         self.loaded()
     }
 
@@ -177,7 +200,7 @@ impl WebView {
     /// Fetch the current document again.
     pub fn reload(&mut self) -> Result<(), LoadError> {
         self.loading.failed.take();
-        self.shell.reload();
+        self.told(|shell| shell.reload());
         self.loaded()
     }
 
@@ -185,7 +208,7 @@ impl WebView {
     /// when there is no such entry.
     pub fn go_by(&mut self, delta: isize) -> Result<bool, LoadError> {
         self.loading.failed.take();
-        let moved = self.shell.go_by(delta);
+        let moved = self.told(|shell| shell.go_by(delta));
         self.loaded().map(|()| moved)
     }
 
@@ -230,8 +253,10 @@ impl WebView {
     pub fn frame(&mut self, input: &Input) -> Output<'_> {
         self.loading.width.set(input.size.0 as f32);
         self.input.size = input.size;
-        let out = self.shell.frame(input);
-        let (title, hand_cursor) = (out.title, out.hand_cursor);
+        let (title, hand_cursor) = self.told(|shell| {
+            let out = shell.frame(input);
+            (out.title, out.hand_cursor)
+        });
         let (loads, url) = (self.shell.loads(), self.shell.url());
         if loads != self.told.0 {
             self.events.push(Event::Loaded(url.clone()));
@@ -249,10 +274,59 @@ impl WebView {
         Output { frame: self.shell.pixels(), title, hand_cursor }
     }
 
+    /// Do something with the shell and note what the page's scripts say.
+    fn told<R>(&mut self, f: impl FnOnce(&mut Shell<PageDoc, Load>) -> R) -> R {
+        let (out, said) = capture_console(|| f(&mut self.shell));
+        self.events.extend(said.into_iter().map(|m| match m {
+            PageMessage::Console(level, text) => Event::Console(level, text),
+            PageMessage::Error(text) => Event::ScriptError(text),
+        }));
+        #[cfg(feature = "js")]
+        if let Some(session) = self.shell.doc_unchanged().page.script_session() {
+            let sent = session.take_messages();
+            self.events.extend(sent.into_iter().map(|(name, text)| Event::Message(name, text)));
+        }
+        out
+    }
+
     /// One frame with the buttons and modifiers as they are.
     fn step(&mut self, dt: f32) {
         let input = Input { dt, ..self.input.clone() };
         self.frame(&input);
+    }
+
+    // --- Scripts ---
+
+    /// What the scripts of the documents loaded from now on find in place.
+    #[cfg(feature = "js")]
+    pub fn set_setup(&mut self, setup: Setup) {
+        *self.loading.setup.borrow_mut() = setup;
+    }
+
+    /// Evaluate `code` in the page as a script of its own. The value comes as
+    /// JSON (`None`: `undefined`, a function, …); `Err` says what it threw. The
+    /// next frame shows what it changed.
+    #[cfg(feature = "js")]
+    pub fn evaluate(&mut self, code: &str) -> Result<Option<Json>, String> {
+        let how = EvalOptions { by_value: true, await_promise: false };
+        match self.with_script(|s| s.evaluate(code, how)) {
+            Evaluated::Value(v) => Ok(v.value),
+            Evaluated::Thrown(v) => {
+                Err(v.description.or(v.value.map(|v| v.to_string())).unwrap_or(v.kind))
+            }
+            Evaluated::Pending(_) => unreachable!("not asked to wait"),
+        }
+    }
+
+    /// Use the page's script context (`ScriptSession::evaluate`,
+    /// `call_function`…).
+    #[cfg(feature = "js")]
+    pub fn with_script<R>(
+        &mut self,
+        f: impl FnOnce(&mut starfish_paint::ScriptSession) -> (R, starfish_paint::EventOutcome),
+    ) -> R {
+        self.told(|shell| shell.doc_mut().page.with_script(f))
+            .expect("a view's pages are live")
     }
 
     // --- Input ---
@@ -449,5 +523,27 @@ mod tests {
         assert_eq!(view.title(), Some("한"));
         view.advance(Duration::from_millis(200));
         assert_eq!(view.title(), Some("later"));
+    }
+
+    #[cfg(feature = "js")]
+    #[test]
+    fn the_host_and_the_page_talk() {
+        let mut view = view("<body style='margin:0'><div style='height:9px'></div><iframe srcdoc=f></iframe>");
+        assert_eq!(view.evaluate("document.querySelector('div').offsetHeight"), Ok(Some(9.into())));
+        assert!(view.evaluate("nope()").unwrap_err().starts_with("ReferenceError"));
+        // A change from outside shows in the next frame.
+        view.evaluate("document.body.style.background = '#00f'; document.title = 'set'").unwrap();
+        view.advance(Duration::ZERO);
+        assert_eq!((pixel(&view.screenshot(), 5, 5), view.title()), ([0, 0, 255], Some("set")));
+
+        view.take_events();
+        view.set_setup(Setup { bindings: vec!["host".into()], preludes: vec!["host('early')".into()] });
+        view.load_html("<script>host(1); console.warn('w', 2); throw new Error('x')</script>", None);
+        let events = view.take_events();
+        let (message, warn) = (|t: &str| Event::Message("host".into(), t.into()), ConsoleLevel::Warn);
+        for e in [message("early"), message("1"), Event::Console(warn, "w 2".into())] {
+            assert!(events.contains(&e), "{e:?} in {events:?}");
+        }
+        assert!(events.iter().any(|e| matches!(e, Event::ScriptError(t) if t.contains("x"))));
     }
 }

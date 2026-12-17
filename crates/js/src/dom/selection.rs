@@ -100,7 +100,7 @@ fn write(ctx: &mut Context, selection: Option<((NodeId, u32), (NodeId, u32))>) {
     });
     if queue == Some(true) {
         let fire = NativeFunction::from_fn_ptr(fire).to_js_function(ctx.realm());
-        super::timer::enqueue(ctx, fire.into(), 0, None, false);
+        super::timer::enqueue(ctx, fire.into(), 0, None, false, &[]);
     }
 }
 

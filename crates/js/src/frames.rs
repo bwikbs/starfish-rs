@@ -1121,10 +1121,7 @@ pub(crate) fn take_errors(ctx: &mut Context) -> Vec<String> {
 fn drain_timers(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
     in_frames(ctx, |ctx| {
         while let Some(step) = dom::timer::next_due_timer(ctx) {
-            let args = step.timestamp.map(JsValue::from);
-            let _ = step
-                .callback
-                .call(&JsValue::undefined(), args.as_slice(), ctx);
+            let _ = step.callback.call(&JsValue::undefined(), &step.args, ctx);
             crate::run_microtasks(ctx, errors);
         }
     });

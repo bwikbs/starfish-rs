@@ -30,6 +30,8 @@ pub(crate) struct Timer {
     #[unsafe_ignore_trace]
     pub is_raf: bool,
     pub callback: JsObject,
+    /// E105-M2: what the callback is called with (`setTimeout(f, ms, ...args)`).
+    pub args: Vec<JsValue>,
 }
 
 /// The bounded virtual-time timer queue (lives inside `DomState`).
@@ -65,8 +67,8 @@ pub(crate) struct TimerQueue {
 /// dropped, so the caller may freely re-enter JS).
 pub(crate) struct TimerStep {
     pub callback: JsObject,
-    /// `Some(ts)` for a `requestAnimationFrame` callback (the timestamp arg).
-    pub timestamp: Option<f64>,
+    /// A `requestAnimationFrame` callback's timestamp, or a timer's own.
+    pub args: Vec<JsValue>,
 }
 
 fn callable_arg(args: &[JsValue], i: usize) -> Option<JsObject> {
@@ -100,6 +102,7 @@ pub(crate) fn enqueue(
     delay_ms: u64,
     interval: Option<u64>,
     is_raf: bool,
+    args: &[JsValue],
 ) -> u64 {
     let hd = ctx.realm().host_defined();
     let Some(state) = hd.get::<DomState>() else {
@@ -115,6 +118,7 @@ pub(crate) fn enqueue(
         interval,
         is_raf,
         callback: cb,
+        args: args.to_vec(),
     });
     id
 }
@@ -126,7 +130,7 @@ pub(crate) fn set_timeout(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> 
         return Ok(JsValue::from(0));
     };
     let ms = num_arg(args, 1, ctx);
-    let id = enqueue(ctx, cb, ms, None, false);
+    let id = enqueue(ctx, cb, ms, None, false, args.get(2..).unwrap_or_default());
     Ok(JsValue::from(id as f64))
 }
 
@@ -136,7 +140,7 @@ pub(crate) fn set_interval(_t: &JsValue, args: &[JsValue], ctx: &mut Context) ->
         return Ok(JsValue::from(0));
     };
     let ms = num_arg(args, 1, ctx);
-    let id = enqueue(ctx, cb, ms, Some(ms), false);
+    let id = enqueue(ctx, cb, ms, Some(ms), false, args.get(2..).unwrap_or_default());
     Ok(JsValue::from(id as f64))
 }
 
@@ -150,7 +154,7 @@ pub(crate) fn request_animation_frame(
     let Some(cb) = callable_arg(args, 0) else {
         return Ok(JsValue::from(0));
     };
-    let id = enqueue(ctx, cb, RAF_FRAME_MS, None, true);
+    let id = enqueue(ctx, cb, RAF_FRAME_MS, None, true, &[]);
     Ok(JsValue::from(id as f64))
 }
 
@@ -288,10 +292,10 @@ pub(crate) fn next_due_timer(ctx: &mut Context) -> Option<TimerStep> {
         return None;
     }
     let cb = q.timers[idx].callback.clone();
-    let timestamp = if q.timers[idx].is_raf {
-        Some(q.timers[idx].due_ms as f64)
+    let args = if q.timers[idx].is_raf {
+        vec![JsValue::from(q.timers[idx].due_ms as f64)]
     } else {
-        None
+        q.timers[idx].args.clone()
     };
     // `max`: a timer left overdue by a budget-capped `advance` must not move the
     // clock back (a no-op outside real-time mode, where due >= now).
@@ -310,6 +314,6 @@ pub(crate) fn next_due_timer(ctx: &mut Context) -> Option<TimerStep> {
     }
     Some(TimerStep {
         callback: cb,
-        timestamp,
+        args,
     })
 }
