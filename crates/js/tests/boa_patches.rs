@@ -31,3 +31,11 @@ fn abandoned_set_iterators_are_collected() {
     let out = Context::default().eval(Source::from_bytes(code)).unwrap();
     assert_eq!(out.as_number(), Some(12000.0));
 }
+
+/// `third_party/boa_parser`: a line break before `,` goes on with the list.
+#[test]
+fn lexical_declarations_go_on_after_a_line_break() {
+    let code = "let a = 1\n , b = 2\n const c = 3\n , d = 4\n let e\n [a, b, c, d].join()";
+    let out = Context::default().eval(Source::from_bytes(code)).unwrap();
+    assert_eq!(out.as_string().unwrap().to_std_string_escaped(), "1,2,3,4");
+}
