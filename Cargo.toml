@@ -14,6 +14,7 @@ members = [
     "crates/cdp",
     "crates/cli",
 ]
+exclude = ["third_party"]
 
 [workspace.package]
 version = "0.0.0"
@@ -34,3 +35,7 @@ starfish-js = { path = "crates/js", default-features = false }
 starfish-paint = { path = "crates/paint", default-features = false }
 starfish-engine = { path = "crates/engine", default-features = false } # E105-M1
 starfish-cdp = { path = "crates/cdp" } # E105-M3
+
+# One fix on top of the published crate: third_party/boa_ast/README.md.
+[patch.crates-io]
+boa_ast = { path = "third_party/boa_ast" }

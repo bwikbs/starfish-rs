@@ -1,0 +1,22 @@
+//! What `third_party/boa_ast` fixes in Boa.
+
+use boa_engine::{Context, Source};
+
+#[test]
+fn nested_arrow_functions_keep_this() {
+    let code = "
+        class C {
+          constructor() { this.x = 7; }
+          two() { return (() => (() => this.x)())(); }
+          later() { return [1].map(() => [1].map((n) => { return this.x; })[0])[0]; }
+          four() { return (() => () => () => () => this.x)()()()(); }
+          field = () => () => this.x;
+          own() { return (() => (function () { return (() => (() => this)())(); }).call(5) + 0)(); }
+        }
+        function F() { this.x = 7; }
+        F.prototype.two = function () { return (() => (() => this.x)())(); };
+        const c = new C(), o = { x: 7, two() { return (() => (() => this.x)())(); } };
+        [c.two(), c.later(), c.four(), c.field()(), c.own(), new F().two(), o.two()].join()";
+    let out = Context::default().eval(Source::from_bytes(code)).unwrap();
+    assert_eq!(out.as_string().unwrap().to_std_string_escaped(), "7,7,7,7,5,7,7");
+}
