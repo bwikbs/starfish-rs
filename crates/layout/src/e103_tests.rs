@@ -30,16 +30,19 @@ const CSS: &str = "body { margin: 0 } .hide { display: none } .inl { display: in
     .rel { position: relative; top: 5px } .relc { position: relative } .clr { clear: both } \
     .root { display: flow-root } .ovh { overflow: hidden; height: 60px } .fr { float: right } \
     .fix { position: fixed; top: 3px } .neg { margin-top: -12px } .tbl { display: table } \
-    .cols { column-count: 2 } .vert { writing-mode: vertical-rl } .size { contain: size }";
+    .cols { column-count: 2 } .vert { writing-mode: vertical-rl } .size { contain: size } \
+    .col { display: flex; flex-direction: column } \
+    .sub { display: grid; grid-template-columns: subgrid; grid-column: 1 / 3 }";
 
 // E103-M4: the classes after "m".
-const CLASSES: [&str; 34] = [
+const CLASSES: [&str; 37] = [
     "", "hide", "inl", "blk", "ib", "flex", "grid", "cont", "flt", "abs", "pre", "upper", "big",
     "red", "cell", "nolist", "q fl", "m", "pad", "tall", "half", "pct", "rel", "relc", "clr",
     "root", "ovh", "fr", "fix", "neg", "tbl", "cols", "vert", "size",
+    "col", "sub", "col tall", // E108-M4
 ];
 
-const DOCS: [&str; 7] = [
+const DOCS: [&str; 8] = [
     // Blocks, inline content, lists.
     "<body><div id=a>one <b>two <i>three</i></b> four<p>para <span>s1 <span>s2</span></span></p>\
      tail</div><ul><li>i1</li><li><p>i2</p><ul><li><div>deep</div></li><li>n2</li></ul></li>\
@@ -87,6 +90,12 @@ const DOCS: [&str; 7] = [
      class=flt>fl</span> second <a href=x>link <div>block in a link</div> after</a></p><p>third \
      <span>s1 <span>s2 <span>s3</span></span></span></p></div><div>bare text <b>b</b><p>p in \
      mixed</p>more bare text</div><p>the last one</p></body>",
+    // E108-M4: flex and grid containers in each other.
+    "<body><div class=col><div class=flex><div class=col><div><p>a1</p><p>a2</p></div><div \
+     class='col tall'><div class=pct>half</div><p>a3</p></div></div><div class=grid><div>g1\
+     </div><div class=flex><p>g2</p><img src=a.png></div><div class=sub><p>s1 wide text</p>\
+     <div class=col><p>s2</p><img src=b.png></div></div></div></div><table><tr><td><div \
+     class=flex><p>t1</p><p>t2</p></div></td><td>t3</td></tr></table></div></body>",
 ];
 
 struct Rng(u64);
@@ -419,4 +428,48 @@ fn only_the_damaged_block_is_built_again() {
     assert_eq!(fresh.len(), 4, "{fresh:?}");
     assert!(fresh.iter().any(|f| f.1.as_deref() == Some("BOLD")));
     assert_eq!(kept, 7); // html, body, div, p, "one", div, "other"
+}
+
+/// E108-M4: nested containers keep what they measured: after a change in one
+/// item only it and the items around it are measured again. An image that
+/// got its size damages its element (no other damage is given).
+#[test]
+fn measurements_and_image_sizes_carry_over() {
+    struct Sized(std::cell::Cell<f32>);
+    impl crate::ImageSource for Sized {
+        fn intrinsic_size(&self, src: &str) -> Option<(f32, f32)> {
+            let w = self.0.get();
+            (src == "a.png" && w > 0.0).then_some((w, w))
+        }
+    }
+    let sheets = [parse_stylesheet("body { margin: 0 } .c { display: flex; flex-direction: column }")];
+    let item = |i: usize| format!("<div class=c><div class=c><p>{i}</p><p>x</p></div></div>");
+    let items: String = (0..20).map(item).collect();
+    let html = format!("<body><p>top</p><div class=c>{items}<div><img src=a.png></div></div><p>end</p></body>");
+    let mut doc = parse(&html);
+    let styled = style_tree(&doc, &sheets);
+    let images = Sized(Default::default());
+    let measured = || crate::cache::MEASURE_UNCACHED_CALLS.with(|c| c.replace(0));
+    let none = LayoutDamage { nodes: &[], styles: &[] };
+    let prev = relayout(None, Some(none), &doc, &styled, 400.0, &Fixed, &images);
+    let all = measured();
+
+    let old = doc.clone();
+    let text = nodes(&doc).1.into_iter().find(|&t| matches!(doc.kind(t), NodeKind::Text(s) if s == "7"));
+    doc.set_character_data(text.unwrap(), "seven");
+    let changed = doc.changed_since(&old);
+    let damage = LayoutDamage { nodes: &changed, styles: &[] };
+    let prev = relayout(Some(prev), Some(damage), &doc, &styled, 400.0, &Fixed, &images);
+    let again = measured();
+    // `STARFISH_CHECK_INCREMENTAL` lays out in full besides.
+    let few = |again: u64| again * 10 < all || crate::check_incremental();
+    assert!(few(again), "{again} of {all} measured again");
+    assert_eq!(first_difference(&prev, &layout(&doc, &styled, 400.0, &Fixed, &images)), None);
+
+    images.0.set(50.0);
+    measured();
+    let root = relayout(Some(prev), Some(none), &doc, &styled, 400.0, &Fixed, &images);
+    let again = measured();
+    assert!(few(again), "{again} of {all} measured again for the image");
+    assert_eq!(first_difference(&root, &layout(&doc, &styled, 400.0, &Fixed, &images)), None);
 }

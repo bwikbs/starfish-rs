@@ -629,16 +629,8 @@ fn css_anims(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValu
     {
         let host = ctx.realm().host_defined();
         if let Some(state) = host.get::<DomState>() {
+            let tree = state.styled();
             let doc = state.doc.borrow();
-            let version = doc.mutation_version();
-            let mut cache = state.styled_cache.borrow_mut();
-            if !matches!(&*cache, Some((v, _)) if *v == version) {
-                *cache = Some((
-                    version,
-                    starfish_style::style_tree_vp(&doc, &state.sheets(), state.viewport.get()),
-                ));
-            }
-            let (_, tree) = cache.as_ref().expect("filled above");
             let sheets = state.sheets();
             let names: Vec<&str> = sheets
                 .iter()

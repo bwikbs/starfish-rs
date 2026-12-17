@@ -24,13 +24,13 @@ impl MemoryReport for ScriptSession {
         let mut out = vec![("document", total(self.shared.borrow().bytes()))];
         let host = self.ctx.as_ref().map(|ctx| ctx.realm().host_defined());
         if let Some(state) = host.as_ref().and_then(|h| h.get::<DomState>()) {
-            let styled = state.styled_cache.borrow();
-            let layout = state.layout_cache.borrow();
+            let shown = state.shown.borrow();
+            let boxes = shown.as_ref().and_then(|s| s.root.as_ref());
             out.extend([
                 ("sheets", total(starfish_style::sheets_memory(&state.sheets()))),
-                ("getComputedStyle memo", styled.as_ref().map_or(0, |c| total(c.1.bytes()))),
-                ("geometry memo styles", layout.as_ref().map_or(0, |c| total(c.1.bytes()))),
-                ("geometry memo boxes", layout.as_ref().map_or(0, |c| total(c.2.bytes()))),
+                ("getComputedStyle memo", shown.as_ref().map_or(0, |s| total(s.styled.bytes()))),
+                ("geometry memo boxes", boxes.map_or(0, |b| total(b.bytes()))),
+                ("their document", shown.as_ref().map_or(0, |s| total(s.doc.bytes()))),
             ]);
         }
         out
@@ -65,7 +65,7 @@ mod tests {
                     <script>p.offsetWidth; getComputedStyle(p).color</script>";
         let mut asked = session(html);
         // E104-M4: what the load's calls filled is dropped when it has ended.
-        for name in ["geometry memo boxes", "geometry memo styles", "getComputedStyle memo"] {
+        for name in ["geometry memo boxes", "their document", "getComputedStyle memo"] {
             assert_eq!(of(&asked, name), Some(0), "{name}");
         }
         let p = (0..asked.document().node_count())
@@ -74,7 +74,6 @@ mod tests {
             .unwrap();
         asked.dispatch_event(p, "click");
         assert!(of(&asked, "geometry memo boxes").unwrap() > 0);
-        assert!(of(&asked, "geometry memo styles").unwrap() > 0);
-        assert_eq!(of(&asked, "getComputedStyle memo"), Some(0));
+        assert!(of(&asked, "getComputedStyle memo").unwrap() > 0); // E108-M4: one for both
     }
 }

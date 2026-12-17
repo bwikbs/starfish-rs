@@ -19,7 +19,7 @@ use crate::block::{
     layout_block_sized, resolve, resolve_or_zero, specified_content_height,
 };
 use crate::boxtree::{is_normal_flow, style_of, BoxStyleRef, LayoutBox};
-use crate::cache::{LayoutCache, MeasureKind};
+use crate::cache::{LayoutCache, MeasureKey, MeasureKind};
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::FloatContext;
 use crate::inline::translate_box;
@@ -574,11 +574,9 @@ fn flex_base_main_column(
     images: &dyn ImageSource,
     cache: &LayoutCache,
 ) -> f32 {
-    let node = match child.style {
-        BoxStyleRef::Node(id) => Some(id),
-        _ => None,
-    };
-    let mut compute = || {
+    let key = MeasureKey::of(child, MeasureKind::FlexBaseMain, cbw);
+    let compute = || {
+        let child = &mut child.fresh();
         let cb = Dimensions {
             content: Rect {
                 x: 0.0,
@@ -592,10 +590,7 @@ fn flex_base_main_column(
         layout_block(child, cb, styled, doc, m, images, &mut floats, cache);
         child.dimensions.content.height
     };
-    match node {
-        Some(node) => cache.measure(node, MeasureKind::FlexBaseMain, cbw, compute),
-        None => compute(),
-    }
+    cache.measure(key, compute)
 }
 
 /// Greedy line collection (§3.4).
@@ -1113,6 +1108,27 @@ mod e89_tests {
         );
         let a = box_for(&root, find_id(&doc, "a")).unwrap();
         assert_eq!(a.dimensions.content.width, 50.0);
+    }
+
+    /// E108-M4: `float` has no effect on a flex or grid item.
+    #[test]
+    fn a_floated_item_is_an_item() {
+        for display in ["flex", "grid;grid-template-columns:1fr 1fr"] {
+            let html = format!(
+                "<div style='display:{display}'><p id=a style='float:left;width:50px;height:20px'>\
+                 </p><p id=f>b</p></div>"
+            );
+            let doc = parse(&html);
+            let styled = style_tree(&doc, &[]);
+            let root = crate::layout_default(&doc, &styled, 400.0);
+            let mut widths = Vec::new();
+            root.walk(&mut |b| {
+                if doc.get_attribute(b.style.node(), "id") == Some("a") {
+                    widths.push((b.dimensions.content.width, b.dimensions.content.height));
+                }
+            });
+            assert_eq!(widths, [(50.0, 20.0)], "{display}");
+        }
     }
 
     #[test]

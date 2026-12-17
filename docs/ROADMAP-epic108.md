@@ -36,12 +36,12 @@ attribute case, `border-box` flex / grid heights, grid track sizing,
 `word-break: break-word`, `::-webkit-scrollbar`, a Boa parser bug). Open, in
 the order the application needs them:
 
-1. **`load` / `error` events** of `<link>` and `<img>`, `new Image()`,
+1. ✅ **`load` / `error` events** of `<link>` and `<img>`, `new Image()`,
    `img.complete` / `naturalWidth` (M1): webpack waits for them.
-2. **Frames that change are styled from nothing**: each animation frame in an
+2. ✅ **Frames that change are styled from nothing**: each animation frame in an
    `<iframe>` builds the rule index again (`CascadeCache::new`, 73 % of the idle
    CPU) — keep it with the sheets (M3).
-3. **Layout from scratch** for each `scrollHeight` / `offsetWidth` read and each
+3. ✅ (`docs/design/E108-M4.md`) **Layout from scratch** for each `scrollHeight` / `offsetWidth` read and each
    change: 93 % of the time of a 2,700-node list, and nested grid / flex boxes
    are measured again at every level (M4).
 4. **Canvas background**: the root / body background does not cover the canvas,
@@ -64,7 +64,7 @@ the order the application needs them:
 | **E108-M2** | Window and document: event handler attributes on `window`, `ErrorEvent`, `unhandledrejection`, dialogs, collections, `performance`, idle callbacks, `console`, `navigator`. | `js/src/dom/window.{rs,js}` (new), `js/src/console.rs` | the probe's window list holds only non-goals | ⬜ |
 | **E108-M3** | Styles as scripts see them: live author sheets, `style.sheet`, `CSSStyleSheet`; every property in `getComputedStyle`, pseudo-elements. | `js/src/dom/{computed,cssom}.rs`, `style/src/serialize.rs` (new) | a property the engine computes is answered | ⬜ |
 | **E108-M4** | Geometry as painted: image sizes, transforms, recursive scroll extent, page height, root background, `ch` from the font. | `layout/src/`, `paint/src/lib.rs`, `js/src/dom/geometry.rs` | reftests and `css_cssom-view` up | ⬜ |
-| **E108-M5** | Input leftovers: `wheel` events, modal dialogs (focus, backdrop, inert), form state apart from the attributes (`reset()`, dirty values, `<option>` selectedness, `:indeterminate`), what `click()` activates, `focus()` at once, `Range` geometry, `document.evaluate`, `:dir()`. | `engine/src/shell.rs`, `js/src/dom/` | testdriver lists up | ⬜ |
+| **E108-M5** | Input leftovers: `wheel` events, modal dialogs (top layer, position, focus, backdrop, inert: WPT `modal-dialog-in-table-column`, `inert-node-is-not-highlighted`), form state apart from the attributes (`reset()`, dirty values, `<option>` selectedness, `:indeterminate`), what `click()` activates, `focus()` at once, `Range` geometry, `document.evaluate`, `:dir()`. | `engine/src/shell.rs`, `js/src/dom/` | testdriver lists up | ⬜ |
 | **E108-M6** | Integration: full WPT run, baselines, PARITY, HANDOFF. | docs | no regression | ⬜ |
 
 ## Non-goals

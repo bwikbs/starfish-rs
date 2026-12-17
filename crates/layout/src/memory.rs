@@ -32,7 +32,8 @@ impl MemoryReport for LayoutBox {
         let (boxes, text, extra) = tree(self, true);
         let unlaid = self.unlaid.as_ref().map_or(0, |u| {
             let (boxes, text, extra) = tree(&u.root, true);
-            size_of::<crate::cache::Unlaid>() + boxes + text + extra
+            let measures = u.measures.capacity() * size_of::<(crate::cache::MeasureKey, f32)>();
+            size_of::<crate::cache::Unlaid>() + boxes + text + extra + measures
         });
         vec![
             ("boxes", boxes),

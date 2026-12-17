@@ -104,6 +104,16 @@ mod tests {
         );
     }
 
+    /// E108-M4: every tag HTML §13.2.6.4.7 lists, `<dialog>` and all.
+    #[test]
+    fn block_tags_close_a_paragraph() {
+        for tag in ["dialog", "details", "menu", "hgroup", "center", "li", "dd"] {
+            let shape = shape(&format!("<p>one<{tag}>two</{tag}>"));
+            let after = format!("        \"one\")\n      (element {tag}\n");
+            assert!(shape.contains(&after), "{shape}");
+        }
+    }
+
     #[test]
     fn auto_close_li() {
         assert_eq!(

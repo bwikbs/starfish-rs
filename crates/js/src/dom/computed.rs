@@ -14,7 +14,7 @@ use starfish_style::{
 
 use super::{DomState, NodeHandle};
 
-// Test-only: counts full style_tree rebuilds; a cache hit does not bump it (E11-M3).
+// Test-only: counts the (re)stylings; a cache hit does not bump it (E11-M3).
 #[cfg(test)]
 thread_local! {
     pub(crate) static STYLE_TREE_REBUILDS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
@@ -40,24 +40,8 @@ pub(crate) fn get_computed_style(
     let state = host
         .get::<DomState>()
         .ok_or_else(|| JsNativeError::typ().with_message("DOM not initialized"))?;
-    let cur_ver = state.doc.borrow().mutation_version();
-    // Rebuild only when the DOM changed since the cached build (or no cache yet).
-    {
-        let mut cache = state.styled_cache.borrow_mut();
-        let stale = !matches!(&*cache, Some((v, _)) if *v == cur_ver);
-        if stale {
-            let tree = {
-                let doc = state.doc.borrow();
-                starfish_style::style_tree_vp(&doc, &state.sheets(), state.viewport.get())
-            };
-            #[cfg(test)]
-            STYLE_TREE_REBUILDS.with(|c| c.set(c.get() + 1));
-            *cache = Some((cur_ver, tree));
-        }
-    }
     let (computed, keep_auto) = {
-        let cache = state.styled_cache.borrow();
-        let (_, tree) = cache.as_ref().expect("cache filled above");
+        let tree = state.styled();
         let mut computed = tree
             .get(el.id)
             .cloned()

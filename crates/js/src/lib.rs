@@ -402,8 +402,7 @@ impl ScriptSession {
         // handler reading on every event stays fast; drop those too (after
         // some idle time) if a long-lived page is found holding them unused.
         if let Some(state) = ctx.realm().host_defined().get::<dom::DomState>() {
-            state.styled_cache.take();
-            state.layout_cache.take();
+            state.shown.take();
         }
 
         let outcome = ScriptOutcome {
@@ -679,7 +678,9 @@ impl ScriptSession {
         let Some(state) = host.get::<dom::DomState>() else { return };
         if !std::rc::Rc::ptr_eq(&state.measurer.borrow(), &m) {
             state.measurer.replace(m);
-            state.layout_cache.take();
+            if let Some(s) = state.shown.borrow_mut().as_mut() {
+                s.resized(true);
+            }
         }
     }
 

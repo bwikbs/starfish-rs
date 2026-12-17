@@ -206,7 +206,7 @@ fn attr<'n>(node: &'n Node, name: &str) -> Option<&'n str> {
 /// of `changed` changed (each with what it was; `None`: created since), as
 /// `Page` makes them: `style_tree_vp(doc, author_sheets, vp)`, then
 /// `apply_animations` and `apply_transitions` (from `from_tree`) at
-/// `at_seconds` — to `doc` as it is now, cascading again only what the
+/// `at_seconds` (`None`: neither is applied) — to `doc` as it is now, cascading again only what the
 /// changes can reach. The sheets, the viewport, the interaction state and
 /// the clock (unless nothing in the tree animates) must be those of `tree`.
 /// Returns the damage of each element whose style changed, as
@@ -218,7 +218,7 @@ pub fn restyle_mutation(
     vp: Viewport,
     tree: &mut StyledTree,
     changed: &HashMap<NodeId, Option<Node>>,
-    at_seconds: f32,
+    at_seconds: Option<f32>,
     from_tree: Option<&StyledTree>,
 ) -> Option<(Vec<(NodeId, RestyleDamage)>, Vec<crate::Restyled>)> {
     let ua = ua::ua_stylesheet(doc.mode() == starfish_dom::DocumentMode::Quirks);

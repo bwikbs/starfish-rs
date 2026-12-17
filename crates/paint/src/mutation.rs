@@ -7,12 +7,7 @@ use starfish_style::{StyledTree, Viewport};
 
 use crate::{frame_clock, lap, rel_is_stylesheet, Page};
 
-/// Whether `STARFISH_CHECK_INCREMENTAL` is set: every incremental step also
-/// computes the full result and panics when they differ.
-pub(crate) fn check() -> bool {
-    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| std::env::var_os("STARFISH_CHECK_INCREMENTAL").is_some())
-}
+pub(crate) use starfish_layout::check_incremental as check;
 
 /// What `collect_author_sheets` reads of the document: each `<style>` /
 /// `<link rel=stylesheet>` in tree order with its attributes and text. While
@@ -80,7 +75,7 @@ impl Page<'_> {
         let (doc, author) = (&self.doc, &self.author);
         let tree = &mut s.frame.styled;
         let (damage, restyled) =
-            starfish_style::restyle_mutation(doc, author, vp, tree, &s.was, at_seconds, from)?;
+            starfish_style::restyle_mutation(doc, author, vp, tree, &s.was, Some(at_seconds), from)?;
         // E103-M6: what a paint-only frame asks of the changes. An element
         // with no style before (a new one) is in `damage` alone.
         let mut paint = crate::paint_only::Damage::none();

@@ -678,6 +678,14 @@ pub(crate) fn cascade_shared(
         slotted_rules,
         scope_blocks,
     );
+    // E108-M4: a flex / grid item does not float (Flexbox §3).
+    // shortcut: not for a child of a `display: contents` box in between, nor
+    // a pseudo-element, and `getComputedStyle` says `none` too; pass the
+    // container down when a page floats one.
+    use crate::{Display, Float};
+    if matches!(parent.display, Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid) {
+        style.float = Float::None;
+    }
     let style = Rc::new(style);
     if let Some(key) = key.filter(|_| !uses_attr) {
         cache.shared.insert(key, (parent.clone(), style.clone()));

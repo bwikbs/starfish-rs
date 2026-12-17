@@ -198,7 +198,9 @@ fn run_next(ctx: &mut Context) -> bool {
                 Some(size) => {
                     with(ctx, |s| {
                         s.resources.sizes.borrow_mut().insert(url, size);
-                        s.layout_cache.take(); // laid out without it
+                        if let Some(s) = s.shown.borrow_mut().as_mut() {
+                            s.resized(false);
+                        }
                     });
                     true
                 }

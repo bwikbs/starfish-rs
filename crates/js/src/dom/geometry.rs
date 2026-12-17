@@ -16,9 +16,9 @@ use std::rc::Rc;
 use boa_engine::{Context, JsNativeError, JsResult, JsValue};
 use starfish_dom::{Document, NodeId};
 use starfish_layout::{
-    layout, BoxKind, BoxStyleRef, DefaultMeasurer, LayoutBox, Rect, TextMeasurer,
+    BoxKind, BoxStyleRef, DefaultMeasurer, LayoutBox, Rect, TextMeasurer,
 };
-use starfish_style::{style_tree_vp, Overflow, Position, StyledTree, Visibility};
+use starfish_style::{Overflow, Position, StyledTree, Visibility};
 
 use super::{wrap_opt, DomState, NodeHandle};
 
@@ -57,32 +57,9 @@ fn with_tree<R>(ctx: &mut Context, f: impl FnOnce(&LayoutBox, &StyledTree) -> R)
     let state = host
         .get::<DomState>()
         .ok_or_else(|| JsNativeError::typ().with_message("DOM not initialized"))?;
-    let cur_ver = state.doc.borrow().mutation_version();
-    {
-        let mut cache = state.layout_cache.borrow_mut();
-        let stale = !matches!(&*cache, Some((v, _, _)) if *v == cur_ver);
-        if stale {
-            let vp = state.viewport.get();
-            let (styled, root) = {
-                let doc = state.doc.borrow();
-                let styled = style_tree_vp(&doc, &state.sheets(), vp);
-                let root = layout(
-                    &doc,
-                    &styled,
-                    vp.width,
-                    &**state.measurer.borrow(),
-                    &super::resource::Images(state), // E108-M4
-                );
-                (styled, root)
-            };
-            #[cfg(test)]
-            LAYOUT_REBUILDS.with(|c| c.set(c.get() + 1));
-            *cache = Some((cur_ver, styled, root));
-        }
-    }
-    let cache = state.layout_cache.borrow();
-    let (_, styled, root) = cache.as_ref().expect("cache filled above");
-    Ok(f(root, styled))
+    let shown = state.laid_out();
+    let root = shown.root.as_ref().expect("laid out");
+    Ok(f(root, &shown.styled))
 }
 
 /// First box (pre-order, excluding `LineBox` wrappers, which borrow the
@@ -305,11 +282,8 @@ pub(crate) fn scroll_to(ctx: &mut Context, id: NodeId, to: (f32, f32)) -> JsResu
     doc.set_scroll_offset(id, to.0, to.1);
     // Styles and boxes do not depend on it.
     let now = doc.mutation_version();
-    if let Some(c) = state.styled_cache.borrow_mut().as_mut().filter(|c| c.0 == old) {
-        c.0 = now;
-    }
-    if let Some(c) = state.layout_cache.borrow_mut().as_mut().filter(|c| c.0 == old) {
-        c.0 = now;
+    if let Some(s) = state.shown.borrow_mut().as_mut() {
+        s.scrolled(old, now);
     }
     Ok(true)
 }

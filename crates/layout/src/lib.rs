@@ -131,7 +131,7 @@ pub fn layout(
     // (srcset/sizes/`<picture>`) resolves against it inside `build_box_tree`.
     let vp = styled.viewport(viewport_width);
     let root = build_box_tree(doc, styled, root_el, vp, images);
-    lay_out(root, doc, styled, viewport_width, measurer, images, None)
+    lay_out(root, doc, styled, viewport_width, measurer, images, None, Default::default()).0
 }
 
 /// E103-M3: the layout of `root`, a tree `build_box_tree` made (the part of
@@ -147,7 +147,8 @@ fn lay_out(
     measurer: &dyn TextMeasurer,
     images: &dyn ImageSource,
     prev: Option<(LayoutBox, std::collections::HashSet<NodeId>)>,
-) -> LayoutBox {
+    measures: cache::Measures,
+) -> (LayoutBox, cache::Measures) {
     let vp = styled.viewport(viewport_width);
     // E92-M2: the initial containing block is as high as the viewport `vh`
     // resolves against, so `html { height: 100% }` is `100vh`.
@@ -164,7 +165,7 @@ fn lay_out(
     };
 
     // E12-M1: one cache shared across this whole layout() pass (stack-local).
-    let mut cache = LayoutCache::default();
+    let mut cache = LayoutCache { measures: measures.into(), reuse: None };
     if let Some((prev, damaged)) = prev {
         // E103-M4
         let mut dirty = std::collections::HashSet::new();
@@ -221,7 +222,12 @@ fn lay_out(
     let _ = layout_absolutes(
         &mut root, icb, icb, styled, doc, measurer, images, &cache, &anchors,
     );
-    root
+    fn drop_sources(b: &mut LayoutBox) {
+        b.source = None;
+        b.children.iter_mut().for_each(drop_sources);
+    }
+    drop_sources(&mut root); // E108-M4
+    (root, cache.measures.into_inner())
 }
 
 /// E92-M2: the lowest margin-box bottom among `b`'s non-empty descendants, not
@@ -347,28 +353,69 @@ pub fn relayout(
         d.1 == starfish_style::RestyleDamage::Reflow
     };
     let seen = cache::SeenImages { inner: images, seen: Default::default() };
+    let mut measures = cache::Measures::default();
     let (tree, from) = match kept {
-        Some((k, mut damaged)) => {
-            let same = k.images.iter().all(|(src, size)| images.intrinsic_size(src) == *size);
+        Some((k, (mut damaged, reshaped))) => {
+            // E108-M4: an image with another size now damages the elements
+            // that show it.
+            let resized = |(src, size): (&String, &Option<(f32, f32)>)| {
+                (images.intrinsic_size(src) != *size).then(|| src.clone())
+            };
+            let resized: std::collections::HashSet<String> = k.images.iter().filter_map(resized).collect();
             damaged.extend(damage.styles.iter().filter(reflow).map(|d| d.0));
-            if same {
-                seen.seen.replace(k.images);
+            if !resized.is_empty() {
+                k.root.walk(&mut |b| {
+                    if b.text.as_ref().is_some_and(|src| resized.contains(src)) {
+                        damaged.insert(b.style.node());
+                    }
+                });
             }
-            (k.root, prev.filter(|_| same).map(|p| (p, damaged)))
+            let mut known = k.images;
+            known.retain(|src, _| !resized.contains(src));
+            seen.seen.replace(known);
+            // What was measured stands for an element with no change inside.
+            let styles = damage.styles.iter().filter(|d| d.1 >= starfish_style::RestyleDamage::Reflow);
+            let changed = damaged.iter().chain(damage.nodes).chain(styles.map(|d| &d.0));
+            let mut touched = std::collections::HashSet::new();
+            for &n in changed {
+                let mut cur = Some(n);
+                while let Some(c) = cur.filter(|&c| touched.insert(c)) {
+                    cur = doc.parent(c);
+                }
+            }
+            touched.extend(reshaped);
+            // A list marker and the triangle of a `<details>` have its style
+            // and are in a box further in.
+            let styles = damage.styles.iter().map(|d| d.0);
+            let mut marked: Vec<_> = styles
+                .filter(|&n| boxtree::is_list_item(doc, n) || doc.tag_name(n) == Some("details"))
+                .collect();
+            while let Some(n) = marked.pop() {
+                touched.insert(n);
+                marked.extend(doc.children(n));
+            }
+            measures = k.measures;
+            measures.retain(|key, _| !key.subgrid && !touched.contains(&key.node));
+            // shortcut: widths no longer in use stay (a box animating its
+            // width adds some each frame) until there are far too many; note
+            // which were used if such a page measures everything again often.
+            if measures.len() > 1000 + 8 * doc.node_count() as usize {
+                measures.clear();
+            }
+            (k.root, prev.map(|p| (p, damaged)))
         }
         None => (build_box_tree(doc, styled, root_el, vp, &asked), None),
     };
-    let mut root = match from {
+    let (mut root, measures) = match from {
         // Nothing to lay out again.
-        Some((prev, damaged)) if damaged.is_empty() => prev,
+        Some((prev, damaged)) if damaged.is_empty() => (prev, measures),
         // shortcut: the whole kept tree is cloned and the clones of the
         // boxes taken from `prev` are dropped (the clone alone is 0.3 ms of
         // a 1.6 ms partial layout on the Wikipedia copy); upgrade by cloning
         // a block when it is laid out.
-        from => lay_out(tree.clone(), doc, styled, viewport_width, measurer, &seen, from),
+        from => lay_out(tree.clone(), doc, styled, viewport_width, measurer, &seen, from, measures),
     };
-    static CHECK: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    if *CHECK.get_or_init(|| std::env::var_os("STARFISH_CHECK_INCREMENTAL").is_some()) {
+    if check_incremental() {
         let full = layout(doc, styled, viewport_width, measurer, images);
         if let Some(d) = first_difference(&root, &full) {
             panic!("STARFISH_CHECK_INCREMENTAL: relayout != layout: {d}");
@@ -379,8 +426,16 @@ pub fn relayout(
         width: viewport_width,
         asked_images: asked.asked.get(),
         images: seen.seen.into_inner(), // E103-M4
+        measures,
     }));
     root
+}
+
+/// Whether `STARFISH_CHECK_INCREMENTAL` is set: every incremental step also
+/// computes the full result and panics when they differ.
+pub fn check_incremental() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("STARFISH_CHECK_INCREMENTAL").is_some())
 }
 
 /// E103-M3: the first box (pre-order) in which two layouts differ — kind,

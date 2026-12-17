@@ -17,7 +17,7 @@ use starfish_style::{
 
 use crate::block::{layout_block, layout_block_at_used_width, resolve};
 use crate::boxtree::{is_normal_flow, style_of, BoxKind, BoxStyleRef, LayoutBox};
-use crate::cache::{LayoutCache, MeasureKind};
+use crate::cache::{LayoutCache, MeasureKey, MeasureKind};
 use crate::dimensions::{Dimensions, EdgeSizes, Rect};
 use crate::float::FloatContext;
 use crate::inline::translate_box;
@@ -1073,11 +1073,9 @@ fn measure_cell_outer_height(
     // anonymous cell boxes (NodeId is a shared parent ref) bypass the cache. The
     // cached scalar is the full outer height (content height + vertical bp), so a
     // hit needs no access to the stale `cell.dimensions`.
-    let node = match cell.style {
-        BoxStyleRef::Node(id) => Some(id),
-        _ => None,
-    };
-    let mut compute = || {
+    let key = MeasureKey::of(cell, MeasureKind::TableCellHeight, cell_w);
+    let compute = || {
+        let cell = &mut cell.fresh();
         let cb = Dimensions {
             content: Rect {
                 x: 0.0,
@@ -1096,10 +1094,7 @@ fn measure_cell_outer_height(
         // Note: layout_block already applied any explicit cell height.
         cell.dimensions.content.height + vbp
     };
-    match node {
-        Some(node) => cache.measure(node, MeasureKind::TableCellHeight, cell_w, compute),
-        None => compute(),
-    }
+    cache.measure(key, compute)
 }
 
 /// E89-M4: whether a child of a table cell participates in cell vertical

@@ -5,16 +5,16 @@
 //! the returned scalar depends only on (the frozen styled subtree, the available
 //! width). `NodeId` is a stable proxy for that frozen subtree and `width.to_bits()`
 //! captures the one width-conditioned input, so we cache the scalar per
-//! `(NodeId, MeasureKind, width)` and skip the re-layout on a repeat. The cache is
-//! stack-local to one `layout()` call → it never leaks across renders and needs no
-//! invalidation.
+//! `(NodeId, MeasureKind, width)` and skip the re-layout on a repeat. E108-M4:
+//! `relayout` hands the scalars of the elements the change did not touch on to
+//! the next call; hence the percentage base for heights is in the key, too.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
 
 use starfish_dom::NodeId;
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum MeasureKind {
     FlexBaseMain,
     GridWidth,
@@ -25,16 +25,42 @@ pub(crate) enum MeasureKind {
     MinContent, // E89-M1
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-struct MeasureKey {
-    node: NodeId,
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) struct MeasureKey {
+    pub(crate) node: NodeId,
     kind: MeasureKind,
     width_bits: u32,
+    cb_height: Option<u32>,
+    /// The parent grid gave it the column sizes, which are not in the key:
+    /// good for one layout only.
+    pub(crate) subgrid: bool,
 }
+
+impl MeasureKey {
+    /// `None`: not the only box of its `NodeId` (anonymous, a part of a split
+    /// inline box, the triangle of a `<details>`).
+    pub(crate) fn of(b: &crate::LayoutBox, kind: MeasureKind, width: f32) -> Option<MeasureKey> {
+        let crate::BoxStyleRef::Node(node) = b.style else {
+            return None;
+        };
+        if b.split_edges != (false, false) || b.kind == crate::BoxKind::TextRun {
+            return None;
+        }
+        Some(MeasureKey {
+            node,
+            kind,
+            width_bits: width.to_bits(),
+            cb_height: b.cb_height.map(f32::to_bits),
+            subgrid: b.subgrid_cols.is_some(),
+        })
+    }
+}
+
+pub(crate) type Measures = HashMap<MeasureKey, f32>;
 
 #[derive(Default)]
 pub(crate) struct LayoutCache {
-    measures: RefCell<HashMap<MeasureKey, f32>>,
+    pub(crate) measures: RefCell<Measures>,
     /// E103-M4: the layout of the frame before, for `layout_block_children`
     /// to take the boxes no damage reaches from.
     pub(crate) reuse: Option<Reuse>,
@@ -129,15 +155,11 @@ impl LayoutCache {
     /// `compute` runs so a nested (recursive) measure can't double-borrow.
     pub(crate) fn measure(
         &self,
-        node: NodeId,
-        kind: MeasureKind,
-        width: f32,
+        key: Option<MeasureKey>,
         compute: impl FnOnce() -> f32,
     ) -> f32 {
-        let key = MeasureKey {
-            node,
-            kind,
-            width_bits: width.to_bits(),
+        let Some(key) = key else {
+            return compute();
         };
         // The `Ref` from `borrow()` lives only for this `if let`; it is dropped at
         // the closing brace, so `compute()` below never runs while a borrow is held.
@@ -174,6 +196,8 @@ pub(crate) struct Unlaid {
     pub(crate) asked_images: bool,
     /// E103-M4: the image sizes layout was given.
     pub(crate) images: HashMap<String, Option<(f32, f32)>>,
+    /// E108-M4: what layout measured.
+    pub(crate) measures: Measures,
 }
 
 /// E103-M3: an `ImageSource` that notes whether box building asked it.

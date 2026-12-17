@@ -129,7 +129,7 @@ fn run(html: &str, css: &str, seed: u64) -> usize {
             doc.changed_since(&old).into_iter().map(|n| (n, was(n))).collect();
         let expected = full(&doc, &sheets, vp);
         let before = full(&old, &sheets, vp);
-        match restyle_mutation(&doc, &sheets, vp, &mut tree, &changed, AT, None).map(|r| r.0) {
+        match restyle_mutation(&doc, &sheets, vp, &mut tree, &changed, Some(AT), None).map(|r| r.0) {
             Some(damage) => {
                 answered += 1;
                 if let Some(d) = tree.first_difference(&expected) {

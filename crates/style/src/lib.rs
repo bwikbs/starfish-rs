@@ -606,7 +606,7 @@ pub fn restyle_interaction(
     }
     // E103-M2: the walk is shared with `restyle_mutation`.
     let run = restyle_marked(
-        doc, author_sheets, &active, vp, tree, dirty, forced, at_seconds, from_tree,
+        doc, author_sheets, &active, vp, tree, dirty, forced, Some(at_seconds), from_tree,
     );
     run.map(|r| r.1) // E103-M5: the changed elements
 }
@@ -625,7 +625,7 @@ fn restyle_marked(
     tree: &mut StyledTree,
     dirty: HashSet<NodeId>,
     forced: HashSet<NodeId>,
-    at_seconds: f32,
+    at_seconds: Option<f32>,
     from_tree: Option<&StyledTree>,
 ) -> Option<(bool, Vec<Restyled>, Vec<(NodeId, RestyleDamage)>)> {
     let mut marks: HashSet<NodeId> = HashSet::new();
@@ -750,7 +750,7 @@ struct Restyle<'a> {
     vp: Viewport,
     tree: &'a StyledTree,
     keyframes: HashMap<&'a str, &'a KeyframesRule>,
-    at_seconds: f32,
+    at_seconds: Option<f32>,
     anim_rfs: f32,
     from_tree: Option<&'a StyledTree>,
     cache: CascadeCache,
@@ -908,19 +908,21 @@ impl Restyle<'_> {
     where
         Self: 't,
     {
+        let Some(t) = self.at_seconds else {
+            return Ok(None); // E108-M4
+        };
         if style.animation.is_empty() && style.transitions.is_empty() {
             return Ok(None);
         }
         let mut s = style.clone();
         if !s.animation.is_empty() {
             let anims = s.animation.clone();
-            let (kf, t) = (&self.keyframes, self.at_seconds);
-            sample_animations_into(&mut s, &anims, kf, t, self.anim_rfs, self.vp);
+            sample_animations_into(&mut s, &anims, &self.keyframes, t, self.anim_rfs, self.vp);
         }
         if !s.transitions.is_empty() {
             if let Some(from) = from(self.from_tree.ok_or(())?) {
                 let transitions = s.transitions.clone();
-                sample_transitions_into(&mut s, &transitions, from, self.at_seconds);
+                sample_transitions_into(&mut s, &transitions, from, t);
             }
         }
         Ok(Some(s))

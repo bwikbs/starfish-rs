@@ -52,6 +52,7 @@ pub(crate) mod resource; // E108-M1
 pub(crate) mod script; // E95-M6
 pub(crate) mod selection; // E101-M2
 mod select;
+pub(crate) mod shown; // E108-M4
 pub(crate) mod storage;
 mod style;
 pub(crate) mod timer;
@@ -147,28 +148,17 @@ pub(crate) struct DomState {
     #[unsafe_ignore_trace]
     pub session_storage: Rc<RefCell<Vec<(String, String)>>>,
 
-    /// E11-M3: getComputedStyle styled-tree memoization. style_tree is a pure
-    /// function of (doc, author_sheets); author_sheets is frozen during script
-    /// execution, so a cache keyed by the DOM mutation version is valid — when the
-    /// version is unchanged the cached tree equals a fresh rebuild (byte-identical).
+    /// E11-M3 / E19-M2 / E108-M4: what `styled` and `laid_out` keep. All
+    /// queries are read-only → never bump the mutation version.
     #[unsafe_ignore_trace]
-    pub styled_cache: RefCell<Option<(u64, starfish_style::StyledTree)>>,
+    pub shown: RefCell<Option<shown::Shown>>,
 
     /// E19-M2: the viewport, for the on-demand geometry layout
     /// (`getBoundingClientRect`/`offsetWidth`/etc) and `matchMedia`.
     /// E105-M3b: the host moves and resizes it. Plain data → ignored by GC.
     #[unsafe_ignore_trace]
     pub viewport: std::cell::Cell<starfish_style::Viewport>,
-    /// E19-M2: on-demand layout memoization, mirroring `styled_cache`. layout is a
-    /// pure (read-only) function of (doc, author_sheets, viewport); keyed by
-    /// the DOM mutation version so an unchanged DOM reuses the cached box tree. The
-    /// styled tree is held alongside the box tree because `LayoutBox::style`
-    /// resolves through it. All queries are read-only → never bumps the version,
-    /// so the post-script render is byte-identical.
-    #[unsafe_ignore_trace]
-    pub layout_cache:
-        RefCell<Option<(u64, starfish_style::StyledTree, starfish_layout::LayoutBox)>>,
-    /// E105-M3c: what measures text in `layout_cache`'s layout.
+    /// E105-M3c: what measures text in `laid_out`.
     #[unsafe_ignore_trace]
     pub measurer: RefCell<Rc<dyn starfish_layout::TextMeasurer>>,
 
@@ -500,9 +490,8 @@ pub(crate) fn install(
         }),
         local_storage: Rc::new(RefCell::new(Vec::new())),
         session_storage: Rc::new(RefCell::new(Vec::new())),
-        styled_cache: RefCell::new(None),
+        shown: RefCell::new(None),
         viewport: std::cell::Cell::new(viewport),
-        layout_cache: RefCell::new(None),
         measurer: RefCell::new(geometry::text_measurer()), // E105-M3c
         observers: boa_gc::GcRefCell::new(observer::ObserverRegistry::default()),
         mutation_pending: std::cell::Cell::new(false),

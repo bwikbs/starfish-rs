@@ -20,8 +20,8 @@ use crate::block::{
     clamp_size, content_from_specified, layout_block, layout_block_at_used_width,
     resolve_or_zero, specified_content_height,
 };
-use crate::boxtree::{is_normal_flow, style_of, BoxKind, BoxStyleRef, LayoutBox};
-use crate::cache::{LayoutCache, MeasureKind};
+use crate::boxtree::{is_normal_flow, style_of, BoxKind, LayoutBox};
+use crate::cache::{LayoutCache, MeasureKey, MeasureKind};
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::FloatContext;
 use crate::inline::translate_box;
@@ -1127,11 +1127,9 @@ fn measure_item_width(
     }
     // E12-M1: memoize the layout-pass per (node, GridWidth, avail). Anonymous
     // boxes (NodeId is a shared parent ref) bypass the cache.
-    let node = match item.style {
-        BoxStyleRef::Node(id) => Some(id),
-        _ => None,
-    };
-    let mut compute = || {
+    let key = MeasureKey::of(item, MeasureKind::GridWidth, avail);
+    let compute = || {
+        let item = &mut item.fresh();
         let cb = Dimensions {
             content: Rect {
                 x: 0.0,
@@ -1145,10 +1143,7 @@ fn measure_item_width(
         layout_block(item, cb, styled, doc, m, images, &mut floats, cache);
         intrinsic_width(item, item.dimensions.content.x)
     };
-    match node {
-        Some(node) => cache.measure(node, MeasureKind::GridWidth, avail, compute),
-        None => compute(),
-    }
+    cache.measure(key, compute)
 }
 
 /// E50-M2: measure an item's min-content width — the widest unbreakable
@@ -1173,11 +1168,9 @@ fn measure_item_min_content(
             + resolve_or_zero(&s.padding_right, avail);
         return content_from_specified(v.max(0.0), s.box_sizing, pb);
     }
-    let node = match item.style {
-        BoxStyleRef::Node(id) => Some(id),
-        _ => None,
-    };
-    let mut compute = || {
+    let key = MeasureKey::of(item, MeasureKind::GridMinContent, avail);
+    let compute = || {
+        let item = &mut item.fresh();
         let cb = Dimensions {
             content: Rect {
                 x: 0.0,
@@ -1191,11 +1184,7 @@ fn measure_item_min_content(
         layout_block(item, cb, styled, doc, m, images, &mut floats, cache);
         intrinsic_width(item, item.dimensions.content.x)
     };
-    match node {
-        // Cache key folds avail in (its only effect here is padding %).
-        Some(node) => cache.measure(node, MeasureKind::GridMinContent, avail, compute),
-        None => compute(),
-    }
+    cache.measure(key, compute)
 }
 
 /// Measure an item's content height by laying it out at `width`.
@@ -1210,11 +1199,9 @@ fn measure_item_height(
     cache: &LayoutCache,
 ) -> f32 {
     // E12-M1: memoize per (node, GridHeight, width); anonymous boxes bypass.
-    let node = match item.style {
-        BoxStyleRef::Node(id) => Some(id),
-        _ => None,
-    };
-    let mut compute = || {
+    let key = MeasureKey::of(item, MeasureKind::GridHeight, width);
+    let compute = || {
+        let item = &mut item.fresh();
         let cb = Dimensions {
             content: Rect {
                 x: 0.0,
@@ -1228,10 +1215,7 @@ fn measure_item_height(
         layout_block(item, cb, styled, doc, m, images, &mut floats, cache);
         item.dimensions.content.height
     };
-    match node {
-        Some(node) => cache.measure(node, MeasureKind::GridHeight, width, compute),
-        None => compute(),
-    }
+    cache.measure(key, compute)
 }
 
 /// E108-M4: content distribution `normal` / `stretch` shares the leftover

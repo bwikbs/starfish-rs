@@ -156,8 +156,7 @@ pub(crate) fn set(
         let resized = (old.width, old.height) != (viewport.width, viewport.height);
         let media = resized || old.prefs != viewport.prefs;
         if media {
-            s.styled_cache.take();
-            s.layout_cache.take();
+            s.shown.take();
         }
         (resized, media, s.view.scroll.replace(scroll) != scroll)
     });

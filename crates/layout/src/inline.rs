@@ -169,15 +169,6 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
             continue;
         }
         match child.kind {
-            // A `LineBox` here is the artifact of a PRIOR inline pass over this
-            // same box (e.g. a table cell / flex|grid item re-laid-out by its
-            // container's measure → final passes). Inline layout would otherwise
-            // be non-idempotent: the original `TextRun "a b"` was already split
-            // into word fragments whose inter-word space lives only as the x-gap
-            // between them, so naively re-collecting them would drop the space.
-            // Re-flatten the stale line back into its words, recovering each
-            // word's leading space from that positional gap (§4 idempotence).
-            BoxKind::LineBox => collect_stale_line(c, child),
             // Pull the marker aside (only the first one matters in practice).
             BoxKind::Marker if c.marker.is_none() => {
                 let text = child.text.clone().unwrap_or_default();
@@ -692,14 +683,6 @@ fn collect_inline_box(c: &mut Collector, ib: &LayoutBox) {
         collect_items(c, ib);
         return;
     }
-    // A fragment from a prior pass over this box (`collect_stale_line`) has
-    // geometry and only its own line's edges; a fresh inline box has none.
-    let stale = ib.dimensions != Dimensions::default();
-    if stale {
-        let d = ib.dimensions;
-        left = d.margin.left + d.border.left + d.padding.left;
-        right = d.margin.right + d.border.right + d.padding.right;
-    }
     if !c.decos.contains(&ib.style) {
         c.decos.push(ib.style.clone());
     }
@@ -725,11 +708,7 @@ fn collect_inline_box(c: &mut Collector, ib: &LayoutBox) {
     let at = c.out.len();
     let line_start = matches!(c.out.last(), None | Some(CollectedItem::ForcedBreak));
     edge(c, left, true);
-    if stale {
-        collect_stale_line(c, ib);
-    } else {
-        collect_items(c, ib);
-    }
+    collect_items(c, ib);
     // A collapsible space after a start edge at a line start is removed too.
     if line_start && left != 0.0 && style.white_space.collapses() {
         if let Some(CollectedItem::Word { spaces_before, .. }) = c.out.get_mut(at + 1) {
@@ -912,65 +891,6 @@ fn nest_inline_decos(
     out
 }
 
-/// Re-flatten a stale `LineBox` (produced by a previous inline pass over this
-/// box) back into the item stream so that re-running inline layout is
-/// idempotent. Each fragment becomes a fresh `CollectedItem`; the inter-word
-/// space that the prior pass encoded only as the x-gap between two fragments is
-/// recovered as a `spaces_before` of 1 whenever a positive gap is present.
-///
-/// `pending_space` from a preceding sibling carries onto the first fragment.
-/// Within the line, the gap is measured against the previous fragment's right
-/// edge (after the first fragment, spacing is intrinsic to the gap, so the
-/// running `pending_space` is reset and recomputed per fragment).
-fn collect_stale_line(c: &mut Collector, line: &LayoutBox) {
-    c.pending_space |= line.after_space;
-    let mut prev_right: Option<f32> = None;
-    for frag in &line.children {
-        // E91-M3: an out-of-flow box is no gap and no edge for the next word.
-        if frag.oof_on_line {
-            collect_items(c, &one_child(frag));
-            continue;
-        }
-        // Leading gap: from a preceding sibling (pending_space) for the first
-        // fragment, else from the positional gap to the previous fragment.
-        let has_gap = match prev_right {
-            None => c.pending_space,
-            // E88-M3: an inline box fragment's own edges are not a gap.
-            Some(r) if frag.kind == BoxKind::InlineBox => frag.dimensions.margin_box().x - r > 0.01,
-            Some(r) => frag.dimensions.content.x - r > 0.01,
-        };
-        c.pending_space = has_gap;
-        match frag.kind {
-            BoxKind::TextRun => {
-                let style = style_of(c.styled, frag);
-                let text = frag.text.clone().unwrap_or_default();
-                let ws = style.white_space;
-                let segments: Vec<&str> = text.split('\n').collect();
-                for (i, seg) in segments.iter().enumerate() {
-                    if i > 0 {
-                        c.out.push(CollectedItem::ForcedBreak);
-                        c.pending_space = false;
-                    }
-                    collect_segment(c, frag, &style, ws, seg);
-                }
-            }
-            // Atomics / markers nested in a stale line re-collect via the normal
-            // path (a one-element borrow keeps the existing handling).
-            _ => collect_items(c, &one_child(frag)),
-        }
-        let mb = frag.dimensions.margin_box();
-        prev_right = Some(mb.x + mb.width);
-    }
-}
-
-/// Wrap a single box so it can be fed back through `collect_items` (which
-/// iterates `b.children`). Avoids duplicating the atomic/inline-block handling.
-fn one_child(child: &LayoutBox) -> LayoutBox {
-    let mut holder = LayoutBox::new(BoxKind::InlineBox, child.style.clone());
-    holder.children.push(child.clone());
-    holder
-}
-
 /// Collect the words of one text segment (no internal `\n`) under `ws`.
 /// Collapsing modes (`normal`/`nowrap`/`pre-line`) split on `' '` and skip
 /// empties (a collapsed space ⇒ `spaces_before = 1`). Preserving modes
@@ -1074,8 +994,7 @@ fn collect_segment(
 /// normal` splits: `keep-all` keeps CJK runs whole (breaks at spaces only) and
 /// `break-all` is split char by char by the breaker. Non-CJK words stay whole.
 // shortcut: `text-align: justify` stretches only spaces, not the gaps between
-// these units; add inter-character gaps (kept out of `collect_stale_line`'s
-// space recovery) when justified CJK text is needed.
+// these units; add inter-character gaps when justified CJK text is needed.
 fn cjk_units(word: String, word_break: WordBreak) -> Vec<String> {
     if !matches!(word_break, WordBreak::Normal | WordBreak::BreakWord) || !word.chars().any(is_cjk) {
         return vec![word];
@@ -2592,8 +2511,14 @@ pub(crate) fn layout_inline(
     let n_lines = lines.len();
     let text_justify = container_style.text_justify;
     for (idx, (line, l_start, l_avail, l_y, forced_end)) in lines.into_iter().enumerate() {
-        let after_space = idx > 0
-            && matches!(line.first(), Some(PlacedItem::Word { spaces_before, .. }) if *spaces_before > 0);
+        // E108-M4: preserved spaces before its first word; no fragment has them.
+        let lead = match line.first() {
+            // (A soft wrap drops the spaces: the word is at the line's start.)
+            Some(PlacedItem::Word { spaces_before, space_w, x, .. }) => {
+                (x - l_start).clamp(0.0, *spaces_before as f32 * space_w)
+            }
+            _ => 0.0,
+        };
         // bidi: reorder this line's words into visual L→R order when it has any
         // strong-RTL content or an RTL base/override (§5). Pure-LTR lines are a
         // no-op (positions unchanged). Disabled in vertical mode (no-op).
@@ -2703,7 +2628,7 @@ pub(crate) fn layout_inline(
         };
 
         let mut lb = LayoutBox::new(BoxKind::LineBox, b.style.clone());
-        lb.after_space = after_space;
+        lb.lead = lead;
         lb.dimensions.content = if vertical {
             let lx = if vrl {
                 block_right - (l_y + line_height)
@@ -3018,7 +2943,7 @@ pub(crate) fn layout_inline(
         }
     }
 
-    b.children = line_boxes;
+    b.source = Some(std::mem::replace(&mut b.children, line_boxes));
     line_y
 }
 
@@ -3161,6 +3086,17 @@ fn inline_ancestor_chain(
             chain.push(BoxStyleRef::Node(id));
         }
         cur = doc.parent(id);
+    }
+    // E108-M4: a list marker or `<details>` triangle is styled by an element
+    // around the container: nothing between the two aligns it.
+    if cur.is_none() {
+        let mut up = doc.parent(container_node);
+        while let Some(id) = up {
+            if id == r.node() {
+                return Vec::new();
+            }
+            up = doc.parent(id);
+        }
     }
     chain.reverse();
     chain

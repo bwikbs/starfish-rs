@@ -15,8 +15,8 @@ use starfish_dom::Document;
 use starfish_style::{Display, FlexDirection, FlexWrap, Length, Position, StyledTree};
 
 use crate::block::{layout_block, resolve_or_zero};
-use crate::boxtree::{style_of, BoxKind, BoxStyleRef, LayoutBox};
-use crate::cache::{LayoutCache, MeasureKind};
+use crate::boxtree::{style_of, BoxKind, LayoutBox};
+use crate::cache::{LayoutCache, MeasureKey, MeasureKind};
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::FloatContext;
 use crate::measure::{ImageSource, TextMeasurer};
@@ -52,17 +52,11 @@ pub(crate) fn content_widths(
     images: &dyn ImageSource,
     cache: &LayoutCache,
 ) -> ContentWidths {
-    let node = match b.style {
-        BoxStyleRef::Node(id) => Some(id),
-        _ => None,
-    };
-    // E89-M7: probe on a lazy clone so the width-0 pass does not leave stale
-    // per-word LineBoxes on the live box (which drops inter-word spaces and
-    // InlineBox edges on subsequent relayout).
     let mut probe_box: Option<LayoutBox> = None;
     let mut probe = |width: f32, kind: MeasureKind, at_min: bool| {
-        let mut compute = || {
-            let target = probe_box.get_or_insert_with(|| b.clone());
+        let key = MeasureKey::of(b, kind, 0.0);
+        let compute = || {
+            let target = probe_box.get_or_insert_with(|| b.fresh());
             let cb = Dimensions {
                 content: Rect {
                     x: 0.0,
@@ -76,10 +70,7 @@ pub(crate) fn content_widths(
             layout_block(target, cb, styled, doc, m, images, &mut floats, cache);
             content_extent(target, styled, at_min)
         };
-        match node {
-            Some(node) => cache.measure(node, kind, 0.0, compute),
-            None => compute(),
-        }
+        cache.measure(key, compute)
     };
     let max = probe(MAX_PROBE, MeasureKind::MaxContent, false);
     let min = probe(0.0, MeasureKind::MinContent, true);
@@ -189,13 +180,13 @@ fn line_span(line: &LayoutBox) -> Option<f32> {
     for c in &line.children {
         walk(c, &mut lo, &mut hi);
     }
-    (hi >= lo).then_some(hi - lo)
+    (hi >= lo).then_some(hi - lo + line.lead)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::boxtree::build_box_tree;
+    use crate::boxtree::{build_box_tree, BoxStyleRef};
     use crate::measure::NoImages;
     use starfish_css::parse_stylesheet;
     use starfish_dom::NodeId;
@@ -244,6 +235,16 @@ mod tests {
         let w = widths("<div id=t>ab cdef g</div>", "");
         assert_eq!(w.max, 90.0);
         assert_eq!(w.min, 40.0);
+    }
+
+    /// E108-M4: no fragment has the preserved spaces a line starts with.
+    #[test]
+    fn preserved_leading_spaces_count() {
+        let pre = "#t{white-space:pre;text-align:center}";
+        assert_eq!(widths("<div id=t>    </div>", pre).max, 40.0);
+        assert_eq!(widths("<div id=t>a\n  bc</div>", pre).max, 40.0);
+        let w = widths("<div id=t>ab cde</div>", "#t{white-space:pre-wrap}");
+        assert_eq!((w.max, w.min), (60.0, 30.0));
     }
 
     #[test]

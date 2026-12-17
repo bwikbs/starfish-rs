@@ -168,6 +168,11 @@ pub(crate) fn layout_block_sized(
     floats: &mut FloatContext,
     cache: &LayoutCache,
 ) {
+    // E108-M4: a box laid out before starts as a new one does.
+    if let Some(source) = b.source.take() {
+        b.children = source;
+    }
+    b.dimensions = Dimensions::default();
     let mut style = style_of(styled, b);
     // E88-M5: a block-level replaced box keeps its replaced used size as a fixed
     // content width / height; the block rules then place it (auto margins
@@ -259,7 +264,7 @@ pub(crate) fn layout_block_sized(
     } else if (style.column_count.is_some() || style.column_width.is_some())
         && b.children
             .iter()
-            .any(|c| !c.is_inline_level() && c.kind != BoxKind::LineBox)
+            .any(|c| !c.is_inline_level())
     {
         // Multi-column container with block children (E18-M2): distribute the
         // block children across N columns. A pure-inline multicol container has
@@ -604,15 +609,7 @@ pub(crate) fn layout_block_children(
             floats
         };
 
-    // A `LineBox` child is the artifact of a PRIOR inline pass over this box
-    // (this box is re-laid-out by a container that measures then finally places
-    // it — table cell / flex|grid item). It is NOT a real block child: re-running
-    // inline layout (which re-flattens stale lines, restoring inter-word spaces)
-    // keeps that re-layout idempotent. So treat LineBox children as inline.
-    let has_block_child = b
-        .children
-        .iter()
-        .any(|c| !c.is_inline_level() && c.kind != BoxKind::LineBox);
+    let has_block_child = b.children.iter().any(|c| !c.is_inline_level());
 
     let vertical = self_style.writing_mode.is_vertical();
 
@@ -949,7 +946,7 @@ fn clamp_height(h: f32, style: &ComputedStyle, cb_h: Option<f32>, pb_v: f32) -> 
 fn pass_cb_height(children: &mut [LayoutBox], h: Option<f32>) {
     for c in children {
         c.cb_height = h;
-        if matches!(c.kind, BoxKind::InlineBox | BoxKind::LineBox) {
+        if c.kind == BoxKind::InlineBox {
             pass_cb_height(&mut c.children, h);
         }
     }

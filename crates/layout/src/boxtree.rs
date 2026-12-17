@@ -152,9 +152,9 @@ pub struct LayoutBox {
     /// a child of an inline box): a float it placed, or an abs / fixed box whose
     /// margin-box origin is its static position.
     pub oof_on_line: bool,
-    /// E108-M4: a `LineBox` that starts after a collapsed space the wrap ate;
-    /// laying the lines out again puts it back.
-    pub after_space: bool,
+    /// E108-M4: the inline-level children its `LineBox`es were made from, for
+    /// laying the box out again; only while a layout runs.
+    pub(crate) source: Option<Vec<LayoutBox>>,
     /// E92-M2: the definite height of this box's containing block (CSS 2.1
     /// §10.5), set by the box laying it out; `None` = indefinite (percentage
     /// heights act as `auto`).
@@ -166,6 +166,8 @@ pub struct LayoutBox {
     /// E95-M5: how many of the run's decorating boxes (outermost first, as in
     /// `ComputedStyle::decoration_boxes`) draw over `deco_trail`.
     pub deco_trail_boxes: u8,
+    /// E108-M4: on a `LineBox`, the width of the preserved spaces it starts with.
+    pub(crate) lead: f32,
     /// E103-M3: on the root [`crate::relayout`] returns, the box tree as it
     /// was before layout, for the next `relayout` to patch.
     pub(crate) unlaid: Option<Box<crate::cache::Unlaid>>,
@@ -194,14 +196,33 @@ impl LayoutBox {
             replaced_block: false,      // E88-M5
             split_edges: (false, false),
             oof_on_line: false, // E91-M3
-            after_space: false,
+            source: None,
             cb_height: None,    // E92-M2
             deco_trail: 0.0,    // E94-M2
+            lead: 0.0,          // E108-M4
             deco_trail_boxes: 0, // E95-M5
             unlaid: None,        // E103-M3
             flow: None,          // E103-M4
             settled: false,      // E103-M4
             below: 0.0,          // E103-M4
+        }
+    }
+
+    /// E108-M4: the box as it was built, to measure: what its layout gives is
+    /// then the same however often the box was laid out (a box no layout
+    /// reaches, like the text in a table without cells, stays where it was
+    /// moved to).
+    pub(crate) fn fresh(&self) -> LayoutBox {
+        let children = self.source.as_ref().unwrap_or(&self.children);
+        LayoutBox {
+            text: self.text.clone(),
+            children: children.iter().map(LayoutBox::fresh).collect(),
+            subgrid_cols: self.subgrid_cols.clone(),
+            initial_letter_scale: self.initial_letter_scale,
+            replaced_block: self.replaced_block,
+            split_edges: self.split_edges,
+            cb_height: self.cb_height,
+            ..LayoutBox::new(self.kind, self.style.clone())
         }
     }
 
@@ -579,7 +600,7 @@ fn build_details(
     // Build the summary box, or synthesize a default "Details" one.
     let mut summary = match summary_child {
         Some(s) => build_node(doc, styled, s, id, vp, images)
-            .unwrap_or_else(|| LayoutBox::new(BoxKind::BlockContainer, BoxStyleRef::Node(id))),
+            .unwrap_or_else(|| LayoutBox::new(BoxKind::BlockContainer, BoxStyleRef::Anonymous(id))),
         None => {
             let mut anon = LayoutBox::new(BoxKind::BlockContainer, BoxStyleRef::Anonymous(id));
             let mut label = LayoutBox::new(BoxKind::TextRun, BoxStyleRef::Anonymous(id));
@@ -790,7 +811,7 @@ fn first_letter_walk(
 }
 
 /// A node is a list item iff it's `<li>` whose parent is `<ul>`/`<ol>` (§3.2).
-fn is_list_item(doc: &Document, id: NodeId) -> bool {
+pub(crate) fn is_list_item(doc: &Document, id: NodeId) -> bool {
     doc.tag_name(id) == Some("li")
         && matches!(
             doc.parent(id).and_then(|p| doc.tag_name(p)),
@@ -1131,7 +1152,8 @@ pub(crate) fn build_box_tree(
 /// state of `doc` / `styled` — up to date, building again only the block
 /// boxes that hold the damage. `None` when the whole tree must be built
 /// (`root` is then left partly patched). E103-M4: else the elements whose
-/// block box was built again (or a superset of them).
+/// block box was built again (or a superset of them). E108-M4: and those
+/// with other boxes than before, themselves or in them.
 ///
 /// A changed node, or an element with `Rebuild` damage, makes its parent's
 /// child list stale. The box built again is the nearest ancestor-or-self of
@@ -1150,7 +1172,7 @@ pub(crate) fn patch_box_tree(
     root_element: NodeId,
     vp: Viewport,
     images: &dyn crate::ImageSource,
-) -> Option<std::collections::HashSet<NodeId>> {
+) -> Option<(std::collections::HashSet<NodeId>, std::collections::HashSet<NodeId>)> {
     use std::collections::HashSet;
     // shortcut: a document with shadow trees is built whole (a shadow root
     // has no parent link to climb); follow the hosts when a page needs it.
@@ -1168,8 +1190,9 @@ pub(crate) fn patch_box_tree(
     let starts: HashSet<NodeId> =
         nodes.chain(rebuilt.map(|d| &d.0)).filter_map(|&n| doc.parent(n)).collect();
     let mut built = HashSet::new(); // E103-M4
+    let mut reshaped = HashSet::new();
     if starts.is_empty() {
-        return Some(built);
+        return Some((built, reshaped));
     }
     // The elements with a block box of their own.
     let mut blocks = vec![false; doc.node_count() as usize];
@@ -1214,8 +1237,8 @@ pub(crate) fn patch_box_tree(
         }
         // E103-M4: a round that fails below has replaced some boxes already.
         built.extend(&roots);
-        match patch_blocks(root, &roots, doc, styled, vp, images) {
-            Ok(()) => return Some(built),
+        match patch_blocks(root, &roots, doc, styled, vp, images, &mut reshaped) {
+            Ok(()) => return Some((built, reshaped)),
             // Not a block as `build_node` makes it (a blockified flex / grid
             // item, a box that is gone): the rebuild moves up.
             Err(id) => blocks[id.index() as usize] = false,
@@ -1225,6 +1248,7 @@ pub(crate) fn patch_box_tree(
 
 /// Replace the block boxes of `roots` under `b` (outermost first) with new
 /// ones; `Err` names an element whose new box is not the same kind of box.
+/// The elements in them with other boxes than before go to `reshaped`.
 fn patch_blocks(
     b: &mut LayoutBox,
     roots: &std::collections::HashSet<NodeId>,
@@ -1232,6 +1256,7 @@ fn patch_blocks(
     styled: &StyledTree,
     vp: Viewport,
     images: &dyn crate::ImageSource,
+    reshaped: &mut std::collections::HashSet<NodeId>,
 ) -> Result<(), NodeId> {
     for c in &mut b.children {
         match c.style {
@@ -1240,15 +1265,43 @@ fn patch_blocks(
                     Some(new)
                         if new.kind == c.kind && new.style == c.style && !new.replaced_block =>
                     {
+                        let (mut was, mut now) = Default::default();
+                        shape(c, &mut was);
+                        shape(&new, &mut now);
+                        reshaped.extend(now.iter().filter(|(n, s)| was.get(n) != Some(s)).map(|e| *e.0));
                         *c = new
                     }
                     _ => return Err(id),
                 }
             }
-            _ => patch_blocks(c, roots, doc, styled, vp, images)?,
+            _ => patch_blocks(c, roots, doc, styled, vp, images, reshaped)?,
         }
     }
     Ok(())
+}
+
+/// E108-M4: a hash of the boxes of `b`, as built; `out` gets those of the
+/// elements in it.
+fn shape(b: &LayoutBox, out: &mut std::collections::HashMap<NodeId, u64>) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    (b.kind as u8, b.style.node(), &b.text, b.replaced_block, b.split_edges).hash(&mut h);
+    std::mem::discriminant(&b.style).hash(&mut h);
+    if let BoxStyleRef::Generated { side, .. } = &b.style {
+        std::mem::discriminant(side).hash(&mut h);
+    }
+    b.initial_letter_scale.map(f32::to_bits).hash(&mut h);
+    b.children.len().hash(&mut h);
+    for c in &b.children {
+        shape(c, out).hash(&mut h);
+    }
+    let own = h.finish();
+    if let BoxStyleRef::Node(id) = b.style {
+        // The parts of a split inline box together.
+        let all = out.entry(id).or_default();
+        *all = all.rotate_left(1) ^ own;
+    }
+    own
 }
 
 /// Resolve a box's `ComputedStyle` for layout, falling back to `initial()` for
