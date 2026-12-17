@@ -4545,6 +4545,21 @@ mod tests {
         assert_eq!(t.computed(find(&doc, "p")).overflow.y, Overflow::Scroll);
         let (doc2, t2) = style("<p>x</p>", "p { overflow: auto }");
         assert_eq!(t2.computed(find(&doc2, "p")).overflow.x, Overflow::Auto);
+        // E108-M8: each axis has its own, and one that scrolls makes the other.
+        use Overflow::*;
+        for (css, x, y) in [
+            ("overflow-x: hidden", Hidden, Auto),
+            ("overflow: clip visible", Clip, Visible),
+            ("overflow: scroll clip", Scroll, Hidden),
+            ("overflow: hidden; overflow-y: visible", Hidden, Auto),
+            ("overflow-block: clip", Visible, Clip),
+            ("writing-mode: vertical-rl; overflow-block: clip", Clip, Visible),
+            ("overflow: clip; overflow: hidden foo; overflow-x: auto auto", Clip, Clip),
+            ("overflow: clip; overflow-y: initial", Clip, Visible),
+        ] {
+            let (doc, t) = style("<p>x</p>", &format!("p {{ {css} }}"));
+            assert_eq!(t.computed(find(&doc, "p")).overflow, Overflows { x, y }, "{css}");
+        }
     }
 
     #[test]

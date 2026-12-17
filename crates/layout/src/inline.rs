@@ -2778,7 +2778,9 @@ pub(crate) fn layout_inline(
     if !vertical
         && container_style.text_overflow == TextOverflow::Ellipsis
         && !container_style.white_space.wraps()
-        && container_style.overflow.x != Overflow::Visible // E108-M8
+        // shortcut: not in a box with a scrollbar: scrolling there has to show the
+        // text, and does not lay out again.
+        && matches!(container_style.overflow.x, Overflow::Hidden | Overflow::Clip)
     {
         if let Some(first) = line_boxes.first_mut() {
             let feats = container_style.effective_font_features(); // E46-M2

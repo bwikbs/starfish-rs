@@ -3925,7 +3925,7 @@ fn draw_canvas_text(
         if let Some(path) = fonts.glyph_outline(g.face, g.glyph_id, &q) {
             // Translate the glyph outline (baseline at 0) to its pen x + y_offset.
             let t = Transform::from_translate(pen + g.x_offset, -g.y_offset);
-            if let Some(path) = path.transform(t) {
+            if let Some(path) = (*path).clone().transform(t) {
                 combined.push_path(&path);
             }
         }

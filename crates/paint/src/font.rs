@@ -136,6 +136,8 @@ const LARGE_FACE_BYTES: usize = 4 << 20;
 /// E94-M4: budget of the glyph cache: coverage bytes plus a per-entry
 /// overhead (key, `Rc`, `GlyphBitmap`, table slot).
 const GLYPH_CACHE_BYTES: usize = 16 << 20;
+/// E108-M8: the budget of the outline cache.
+const OUTLINE_CACHE_BYTES: usize = 1 << 20;
 const GLYPH_ENTRY_BYTES: usize = 96;
 
 /// E94-M7: distinct texts kept by the shape cache (E104-M3: the ones not used
@@ -174,6 +176,7 @@ impl crate::MemoryReport for FontDb {
         vec![
             ("web fonts", web.map(<[u8]>::len).sum()),
             ("glyph cache", self.glyphs.borrow().cost()),
+            ("outline cache", self.outlines.borrow().cost()),
             ("shape cache", self.shape_cache.borrow().iter().map(text).sum()),
         ]
     }
@@ -297,6 +300,9 @@ pub struct FontDb {
     /// `Page` owns this FontDb), per (face, glyph, size bits, synthetic
     /// oblique) — all `rasterize_indexed_glyph` reads.
     glyphs: RefCell<Lru<(ID, u16, u32, bool), Rc<GlyphBitmap>>>,
+    /// E108-M8: `glyph_outline` per (face, glyph, size bits): each one reads the
+    /// font file, and underlines ask for those of their text in every frame.
+    outlines: RefCell<Lru<(ID, u16, u32), Option<Rc<tiny_skia::Path>>>>,
     /// E94-M4: `resolve_id` per (weight, style) then family list — a fontdb
     /// query scans every installed face. Only `add_face` changes the answer.
     resolved: RefCell<HashMap<(u16, FontStyle), HashMap<Vec<String>, ID>>>,
@@ -383,6 +389,7 @@ impl FontDb {
             system_faces,
             system_fallback_cache: RefCell::new(HashMap::new()),
             glyphs: RefCell::new(Lru::new(GLYPH_CACHE_BYTES)),
+            outlines: RefCell::new(Lru::new(OUTLINE_CACHE_BYTES)),
             resolved: RefCell::new(HashMap::new()),
         }
     }
@@ -1114,7 +1121,7 @@ impl FontDb {
         let shear = tiny_skia::Transform::from_row(1.0, 0.0, -skew, 1.0, 0.0, 0.0);
         let mask = self
             .glyph_outline(face, glyph_id, q)
-            .and_then(|p| p.transform(shear))
+            .and_then(|p| (*p).clone().transform(shear))
             .and_then(|path| {
                 let b = path.bounds();
                 let (left, top) = (b.left().floor(), b.top().floor());
@@ -1155,9 +1162,14 @@ impl FontDb {
     /// y-flipped (font y-up → screen y-down). `None` if the glyph has no outline
     /// (e.g. space) or the face can't be parsed as a ttf-parser face. Used by the
     /// canvas text path so glyph runs honour the CTM/clip/gradient uniformly.
-    pub fn glyph_outline(&self, face: ID, glyph_id: u16, q: &FontQuery) -> Option<tiny_skia::Path> {
+    pub fn glyph_outline(&self, face: ID, glyph_id: u16, q: &FontQuery) -> Option<Rc<tiny_skia::Path>> {
         let size = sane_size(q.size);
-        self.db
+        let key = (face, glyph_id, size.to_bits());
+        if let Some(hit) = self.outlines.borrow_mut().get(&key, Clone::clone) {
+            return hit;
+        }
+        let path = self
+            .db
             .with_face_data(face, |bytes, face_index| {
                 let f = Face::parse(bytes, face_index).ok()?;
                 let upem = f.units_per_em();
@@ -1173,6 +1185,10 @@ impl FontDb {
                 builder.pb.finish()
             })
             .flatten()
+            .map(Rc::new);
+        let bytes = path.as_ref().map_or(0, |p| p.points().len() * 8 + p.verbs().len());
+        self.outlines.borrow_mut().insert(key, path.clone(), bytes + GLYPH_ENTRY_BYTES);
+        path
     }
 }
 
@@ -2501,6 +2517,9 @@ mod e94_tests {
         let c = f.rasterize_indexed_glyph(g.face, g.glyph_id, &q(&sans, FontStyle::Normal, 17.0));
         let d = f.rasterize_indexed_glyph(g.face, g.glyph_id, &q(&sans, FontStyle::Italic, 16.0));
         assert!(!Rc::ptr_eq(&a, &c) && !Rc::ptr_eq(&a, &d) && a.coverage != d.coverage);
+        // E108-M8: and the outlines.
+        let outline = |px| f.glyph_outline(g.face, g.glyph_id, &q(&sans, FontStyle::Normal, px)).unwrap();
+        assert!(Rc::ptr_eq(&outline(16.0), &outline(16.0)) && outline(16.0) != outline(17.0));
     }
 
     /// E94-M4: the cached bytes never exceed the budget; reaching it evicts.

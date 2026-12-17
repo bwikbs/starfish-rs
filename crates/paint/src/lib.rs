@@ -2763,9 +2763,9 @@ impl<'a> Page<'a> {
         // E108-M8
         let mut root = root;
         let shown = self.prefs.height.unwrap_or(f32::INFINITY);
-        let window = Rect { x: 0.0, y: self.scroll, width: viewport_width, height: shown };
+        let view = Rect { x: 0.0, y: self.scroll, width: viewport_width, height: shown };
         let scrolled = |b: &LayoutBox| display::scroll_offset_of(b, &styled, doc).unwrap_or_default();
-        let follows = starfish_layout::pin(&mut root, &styled, window, &scrolled);
+        let follows = starfish_layout::pin(&mut root, &styled, view, &scrolled);
 
         // E99-M2: load / render the child frames for their boxes; their
         // pixels reach the display list through `images`.
@@ -2853,8 +2853,12 @@ impl<'a> Page<'a> {
         let canvas_size = (width as f32, height as f32);
         let mut selected = selection::Painted::of(doc, &root, &styled, author, fonts);
         info.caret = info.caret.or(selected.caret);
-        let mut cmds =
-            selected.paint(|| build_display_list(&root, &styled, fonts, &images, doc, canvas_size));
+        // E108-M8: on a page shown whole, an image fixed to the window covers it.
+        let view = Rect { height: view.height.min(canvas_size.1), ..view };
+        let (mut cmds, attached) = background::in_window(view, || {
+            selected.paint(|| build_display_list(&root, &styled, fonts, &images, doc, canvas_size))
+        });
+        let follows = follows || attached;
         shift::bake_transforms(&mut cmds);
         self.geometry.replace(Some(selected.keep(root)));
         lap(&mut clock, "display list");
@@ -4556,8 +4560,8 @@ mod tests {
         // The first and last row of each colour, at the x of its box.
         let rows = |p: &Pixmap, x: u32| {
             let is = |y: &u32| p.pixel(x, *y).unwrap().demultiply() != p.pixel(80, *y).unwrap().demultiply();
-            let mut on = (0..p.height()).filter(is);
-            on.next().map(|first| (first, on.last().unwrap_or(first)))
+            let on = (0..p.height()).filter(is).collect::<Vec<u32>>();
+            Some((*on.first()?, *on.last()?))
         };
         let all = |p: &Pixmap| [5, 25, 45, 65].map(|x| rows(p, x));
         assert_eq!(all(&shown), [Some((0, 19)), Some((30, 49)), Some((460, 479)), Some((200, 219))]);
@@ -4580,6 +4584,37 @@ mod tests {
         assert_eq!(rows(&page.render(100.0, 0.0).0, 65), Some((200, 219)), "it stays in its scroller");
         page.scroll_to(0.0);
         assert_eq!(rows(&page.render(100.0, 0.0).0, 25), Some((30, 49)), "and the layout is as it was");
+    }
+
+    /// E108-M8: `overflow` cuts off and scrolls each way on its own.
+    #[test]
+    fn overflow_goes_by_the_axis() {
+        let html = "<style>*{margin:0}div{width:20px;height:20px}p{width:60px;height:60px;background:red}</style>\
+            <div id=a style='overflow:clip visible'><p></p></div><div style='height:60px'></div>\
+            <div id=b style='overflow-x:auto;overflow-y:hidden'><p></p></div><div></div>";
+        let base = Url::parse("about:blank").unwrap();
+        let mut page = Page::load(html, &base, 100.0, &LocalLoader, MediaPrefs::default());
+        let (shown, _) = page.render(100.0, 0.0);
+        let red = |p: &Pixmap, x, y| p.pixel(x, y).unwrap().green() == 0;
+        assert_eq!([(19, 59), (20, 5), (5, 99), (5, 101)].map(|(x, y)| red(&shown, x, y)), [true, false, true, false]);
+        let b = svg_filter::find_by_id(page.document(), "b").unwrap();
+        assert!(!page.scroll_by(b, 0.0, 10.0), "the wheel does not move what is hidden");
+        assert!(page.scroll_by(b, 50.0, 0.0));
+        assert_eq!(page.document().scroll_offset(b), (40.0, 0.0));
+    }
+
+    /// E108-M8: `background-attachment: fixed` is in the window.
+    #[test]
+    fn fixed_backgrounds_stay_in_the_window() {
+        let html = "<style>body{margin:0}div{height:300px;\
+            background:linear-gradient(red,red) fixed 0 10px/100% 10px no-repeat}</style><div></div>";
+        let base = Url::parse("about:blank").unwrap();
+        let prefs = MediaPrefs { height: Some(100.0), ..Default::default() };
+        let mut page = Page::load(html, &base, 50.0, &LocalLoader, prefs);
+        let rows = |p: &Pixmap| (0..300).filter(|y| p.pixel(5, *y).unwrap().green() == 0).collect::<Vec<u32>>();
+        assert_eq!(rows(&page.render(50.0, 0.0).0), (10..20).collect::<Vec<_>>());
+        assert!(page.scroll_to(40.0));
+        assert_eq!(rows(&page.render(50.0, 0.0).0), (50..60).collect::<Vec<_>>());
     }
 
     /// E108-M4: `ch` and `ex` are those of the element's own font.

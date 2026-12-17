@@ -11778,11 +11778,11 @@ mod tests {
     fn bg_attachment_fixed_anchors_gradient_to_viewport() {
         // A box offset from the origin with `background-attachment:fixed` paints
         // its gradient from the viewport top-left (0,0), not the box origin.
-        let cmds = list(
-            "<html><body><div id='d'>x</div></body></html>",
-            "body{margin:0} #d{background:linear-gradient(#f00,#00f);\
-             background-attachment:fixed;margin-top:30px;width:50px;height:50px}",
-        );
+        let html = "<html><body><div id='d'>x</div></body></html>";
+        let css = "body{margin:0} #d{background:linear-gradient(#f00,#00f);\
+             background-attachment:fixed;margin-top:30px;width:50px;height:50px}";
+        let window = Rect { x: 0.0, y: 0.0, width: 100.0, height: 100.0 };
+        let cmds = background::in_window(window, || list(html, css)).0;
         let r = cmds
             .iter()
             .find_map(|c| match c {

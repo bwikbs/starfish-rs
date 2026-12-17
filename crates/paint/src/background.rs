@@ -1,5 +1,7 @@
 //! Backgrounds (CSS Backgrounds 3 §3) and mask layers: where the images go.
 
+use std::cell::Cell;
+
 use starfish_layout::{Dimensions, EdgeSizes, NaturalSize, Rect};
 use starfish_style::{
     BackgroundLayer, BgAttachment, BgGeometryBox, BgImage, BgRepeat, BgSize, BgSizeAxis, BlendMode,
@@ -9,6 +11,19 @@ use starfish_style::{
 use crate::display::{emit_svg_into, inset_radius, used_radius, MaskLayer, PaintCmd, Radii};
 use crate::font::FontDb;
 use crate::image_store::ImageStore;
+
+thread_local! {
+    /// What the window shows of the page, and whether an image was put there.
+    static WINDOW: Cell<(Rect, bool)> = const { Cell::new((Rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }, false)) };
+}
+
+/// E108-M8: `f` with `background-attachment: fixed` being in `window`. Also
+/// returns whether something was.
+pub(crate) fn in_window<T>(window: Rect, f: impl FnOnce() -> T) -> (T, bool) {
+    WINDOW.set((window, false));
+    let out = f();
+    (out, WINDOW.get().1)
+}
 
 /// What draws the images.
 #[derive(Clone, Copy)]
@@ -81,9 +96,10 @@ pub(crate) fn emit(
     for (i, layer) in style.background_layers.iter().enumerate().rev() {
         let mut origin = boxes.get(layer.origin).0;
         if layer.attachment == BgAttachment::Fixed {
-            // shortcut: from the top left of the page, sized by the box; take
-            // the window when the painter knows it (E108-M8).
-            (origin.x, origin.y) = (0.0, 0.0);
+            // shortcut: it moves with a scroller or a transformed box around it;
+            // map the window into that when a page has one there.
+            origin = WINDOW.get().0;
+            WINDOW.set((origin, true));
         }
         let blend = if blended { blends[i % blends.len()] } else { BlendMode::Normal };
         let smooth = is_smooth(style);
