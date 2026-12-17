@@ -217,6 +217,17 @@ fn is_generic(name: &str) -> bool {
     )
 }
 
+/// E108-M7: the free family with the widths of a common one (lowercased) that
+/// may not be installed, as fontconfig's `30-metric-aliases.conf` has it.
+fn metric_twin(name: &str) -> Option<&'static str> {
+    match name {
+        "arial" | "helvetica" => Some("Liberation Sans"),
+        "times new roman" | "times" => Some("Liberation Serif"),
+        "courier new" | "courier" => Some("Liberation Mono"),
+        _ => None,
+    }
+}
+
 /// One rasterized glyph: an 8-bit coverage mask + its placement relative to the
 /// pen origin (baseline), in device pixels.
 #[derive(Clone)]
@@ -242,6 +253,8 @@ struct FaceFacts {
     descender: f32,
     line_gap: f32,
     x_height: Option<f32>,
+    avg_char_width: f32,
+    max_char_width: f32,
     /// Above `LARGE_FACE_BYTES`.
     large: bool,
 }
@@ -477,6 +490,7 @@ impl FontDb {
                     if low.as_str() != name.as_str() {
                         families.push(Family::Name(low.as_str()));
                     }
+                    families.extend(metric_twin(low).map(Family::Name));
                 }
             }
         }
@@ -524,6 +538,15 @@ impl FontDb {
             descender: f.descender() as f32,
             line_gap: f.line_gap() as f32,
             x_height: f.x_height().map(|v| v as f32).filter(|v| *v > 0.0),
+            avg_char_width: {
+                let os2 = f.raw_face().table(rustybuzz::ttf_parser::Tag::from_bytes(b"OS/2"));
+                let avg = os2.and_then(|t| Some(i16::from_be_bytes([*t.get(2)?, *t.get(3)?])));
+                f32::from(avg.filter(|&w| w > 0).unwrap_or(f.units_per_em() as i16 / 2))
+            },
+            max_char_width: {
+                let all = f.global_bounding_box();
+                f32::from(all.x_max) - f32::from(all.x_min)
+            },
             large: f.raw_face().data.len() > LARGE_FACE_BYTES,
         });
         self.facts.borrow_mut().insert(id, facts);
@@ -994,6 +1017,8 @@ impl FontDb {
             descent: (-facts.descender * scale).round(), // font descent is negative
             line_gap: (facts.line_gap * scale).round().max(0.0),
             x_height: facts.x_height.map_or(0.5 * sane_size(q.size), |v| v * scale),
+            avg_char_width: (facts.avg_char_width * scale).round(),
+            max_char_width: (facts.max_char_width * scale).round(),
         }
     }
 

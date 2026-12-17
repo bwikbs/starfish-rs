@@ -23,7 +23,7 @@ use crate::float::FloatContext;
 use crate::measure::{FontQuery, ImageSource, LineMetrics, TextMeasurer};
 
 /// Used line-height in px for a style in a font (§4.3).
-fn used_line_height(style: &ComputedStyle, lm: &LineMetrics) -> f32 {
+pub fn used_line_height(style: &ComputedStyle, lm: &LineMetrics) -> f32 {
     match style.line_height {
         LineHeight::Px(v) => v,
         LineHeight::Number(n) => n * style.font_size,
@@ -160,6 +160,20 @@ struct Collector<'a> {
     decos: Vec<BoxStyleRef>,
 }
 
+impl Collector<'_> {
+    /// Add the laid out atomic inline `sub`.
+    fn push_atomic(&mut self, sub: LayoutBox) {
+        let mb = sub.dimensions.margin_box();
+        self.out.push(CollectedItem::Atomic {
+            atom: self.atomics.len(),
+            width: mb.width,
+            height: mb.height,
+            space_before: std::mem::take(&mut self.pending_space),
+        });
+        self.atomics.push(sub);
+    }
+}
+
 /// Flatten the inline subtree into a flat list of items in document order,
 /// carrying a per-item `space_before` flag. Plain inline boxes are flattened
 /// into the flow (decorated ones add edge items, `collect_inline_box`);
@@ -225,298 +239,10 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 // Lay out the inline-block's own block to get its used size.
                 let mut sub = child.clone();
                 layout_inline_block(&mut sub, c.cb, c.styled, c.doc, c.m, c.images, c.cache);
-                let mb = sub.dimensions.margin_box();
-                let atom = c.atomics.len();
-                c.atomics.push(sub);
-                c.out.push(CollectedItem::Atomic {
-                    atom,
-                    width: mb.width,
-                    height: mb.height,
-                    space_before: c.pending_space,
-                });
-                c.pending_space = false;
+                c.push_atomic(sub);
             }
-            BoxKind::Image => {
-                // Replaced element: a leaf box sized from intrinsic/attrs, placed
-                // on the line like an atomic inline (§5/§6.1). No child layout.
-                let id = child.style.node();
-                let style = style_of(c.styled, child);
-                let cbw = c.cb.content.width;
-                let src = child.text.clone().unwrap_or_default();
-                let intrinsic = c.images.intrinsic_size(&src);
-                // box-sizing folds padding+border into a CSS width/height; the
-                // HTML width/height attr fallback is always content-box (E13-M1).
-                let (pb_h, pb_v) = replaced_pb(&style, cbw);
-                // CSS width/height (definite) override the HTML attrs.
-                let attr_w = resolve(&style.width, cbw)
-                    .map(|w| content_from_specified(w, style.box_sizing, pb_h))
-                    .or_else(|| attr_px(c.doc, id, "width"));
-                let attr_h = match drop_percent(&style.height, child.cb_height) {
-                    Length::Auto => attr_px(c.doc, id, "height"),
-                    h => {
-                        resolve(&h, cbw).map(|v| content_from_specified(v, style.box_sizing, pb_v))
-                    }
-                };
-                let (w, h) = replaced_size(intrinsic, attr_w, attr_h);
-                // min/max clamp each axis independently (aspect ratio NOT
-                // preserved — documented). Guarded so default images are
-                // unchanged (max=Auto→∞, min=Auto→0).
-                let w = clamp_replaced(
-                    w,
-                    &style.min_width,
-                    &style.max_width,
-                    cbw,
-                    style.box_sizing,
-                    pb_h,
-                );
-                let h = clamp_replaced(
-                    h,
-                    &drop_percent(&style.min_height, child.cb_height),
-                    &drop_percent(&style.max_height, child.cb_height),
-                    cbw,
-                    style.box_sizing,
-                    pb_v,
-                );
-
-                let mut sub = child.clone();
-                sub.dimensions = Dimensions::default();
-                sub.dimensions.content.width = w;
-                sub.dimensions.content.height = h;
-                sub.dimensions.margin.left = resolve_or_zero(&style.margin_left, cbw);
-                sub.dimensions.margin.right = resolve_or_zero(&style.margin_right, cbw);
-                sub.dimensions.margin.top = resolve_or_zero(&style.margin_top, cbw);
-                sub.dimensions.margin.bottom = resolve_or_zero(&style.margin_bottom, cbw);
-                set_replaced_pb(&mut sub, &style, cbw); // E92-M3
-
-                let mb = sub.dimensions.margin_box();
-                let atom = c.atomics.len();
-                c.atomics.push(sub);
-                c.out.push(CollectedItem::Atomic {
-                    atom,
-                    width: mb.width,
-                    height: mb.height,
-                    space_before: c.pending_space,
-                });
-                c.pending_space = false;
-            }
-            BoxKind::Svg => {
-                // Inline replaced <svg>: sized from width/height attrs, else the
-                // viewBox, else the CSS replaced default (E9-M1 §3.2). No child
-                // layout — the painter walks the DOM subtree.
-                let id = child.style.node();
-                let style = style_of(c.styled, child);
-                let cbw = c.cb.content.width;
-                let (iw, ih) = svg_intrinsic_size(c.doc, id);
-                let (pb_h, pb_v) = replaced_pb(&style, cbw);
-                // CSS width/height (definite) override the attrs, like <img>.
-                let w = resolve(&style.width, cbw)
-                    .map(|v| content_from_specified(v, style.box_sizing, pb_h))
-                    .unwrap_or(iw);
-                let h = match drop_percent(&style.height, child.cb_height) {
-                    Length::Auto => ih,
-                    hh => resolve(&hh, cbw)
-                        .map(|v| content_from_specified(v, style.box_sizing, pb_v))
-                        .unwrap_or(ih),
-                };
-                // min/max clamp each axis (guarded; default svgs unchanged).
-                let w = clamp_replaced(
-                    w.max(0.0),
-                    &style.min_width,
-                    &style.max_width,
-                    cbw,
-                    style.box_sizing,
-                    pb_h,
-                );
-                let h = clamp_replaced(
-                    h.max(0.0),
-                    &drop_percent(&style.min_height, child.cb_height),
-                    &drop_percent(&style.max_height, child.cb_height),
-                    cbw,
-                    style.box_sizing,
-                    pb_v,
-                );
-
-                let mut sub = child.clone();
-                sub.dimensions = Dimensions::default();
-                sub.dimensions.content.width = w.max(0.0);
-                sub.dimensions.content.height = h.max(0.0);
-                sub.dimensions.margin.left = resolve_or_zero(&style.margin_left, cbw);
-                sub.dimensions.margin.right = resolve_or_zero(&style.margin_right, cbw);
-                sub.dimensions.margin.top = resolve_or_zero(&style.margin_top, cbw);
-                sub.dimensions.margin.bottom = resolve_or_zero(&style.margin_bottom, cbw);
-                set_replaced_pb(&mut sub, &style, cbw); // E92-M3
-
-                let mb = sub.dimensions.margin_box();
-                let atom = c.atomics.len();
-                c.atomics.push(sub);
-                c.out.push(CollectedItem::Atomic {
-                    atom,
-                    width: mb.width,
-                    height: mb.height,
-                    space_before: c.pending_space,
-                });
-                c.pending_space = false;
-            }
-            BoxKind::Media => {
-                // <video>/<audio> (E15-M3): an atomic replaced-style box. The
-                // intrinsic size is the poster's (if present), else a replaced
-                // default (video 300×150, audio 300×54). CSS width/height + HTML
-                // width/height attrs override, like <img>. Always produces a box
-                // (the placeholder is shown — it never collapses).
-                let id = child.style.node();
-                let style = style_of(c.styled, child);
-                let cbw = c.cb.content.width;
-                let is_video = c.doc.tag_name(id) == Some("video");
-                let default = if is_video {
-                    (300.0, 150.0)
-                } else {
-                    (300.0, 54.0)
-                };
-                // E61-M3: a <video> with BOTH width+height attrs has an
-                // intrinsic aspect-ratio; that ratio takes priority over the
-                // poster/default so a CSS-sized single axis derives the other.
-                // CSS `aspect-ratio` (E18) wins over the attr ratio. With only
-                // one (or no) attr we keep the poster/default intrinsic.
-                let attr_dims = match (attr_px(c.doc, id, "width"), attr_px(c.doc, id, "height")) {
-                    (Some(w), Some(h)) if w > 0.0 && h > 0.0 => Some((w, h)),
-                    _ => None,
-                };
-                let ratio_dims = style.aspect_ratio.map(|r| (r, 1.0)).or(attr_dims);
-                let intrinsic = ratio_dims.or_else(|| {
-                    child
-                        .text
-                        .as_deref()
-                        .and_then(|poster| c.images.intrinsic_size(poster))
-                });
-                let intrinsic = intrinsic.or(Some(default));
-                let (pb_h, pb_v) = replaced_pb(&style, cbw);
-                // E61-M3: when a CSS axis is auto but the intrinsic ratio is
-                // known from attrs/CSS aspect-ratio, let that axis derive from
-                // the ratio instead of being pinned by the HTML attr.
-                let derive = ratio_dims.is_some();
-                let attr_w = match resolve(&style.width, cbw) {
-                    Some(w) => Some(content_from_specified(w, style.box_sizing, pb_h)),
-                    None if derive
-                        && !matches!(
-                            drop_percent(&style.height, child.cb_height),
-                            Length::Auto
-                        ) =>
-                    {
-                        None
-                    }
-                    None => attr_px(c.doc, id, "width"),
-                };
-                let attr_h = match drop_percent(&style.height, child.cb_height) {
-                    Length::Auto if derive && attr_w.is_some() && resolve(&style.width, cbw).is_some() => {
-                        None
-                    }
-                    Length::Auto => attr_px(c.doc, id, "height"),
-                    h => {
-                        resolve(&h, cbw).map(|v| content_from_specified(v, style.box_sizing, pb_v))
-                    }
-                };
-                let (w, h) = replaced_size(intrinsic, attr_w, attr_h);
-                let w = clamp_replaced(
-                    w,
-                    &style.min_width,
-                    &style.max_width,
-                    cbw,
-                    style.box_sizing,
-                    pb_h,
-                );
-                let h = clamp_replaced(
-                    h,
-                    &drop_percent(&style.min_height, child.cb_height),
-                    &drop_percent(&style.max_height, child.cb_height),
-                    cbw,
-                    style.box_sizing,
-                    pb_v,
-                );
-
-                let mut sub = child.clone();
-                sub.dimensions = Dimensions::default();
-                sub.dimensions.content.width = w.max(0.0);
-                sub.dimensions.content.height = h.max(0.0);
-                sub.dimensions.margin.left = resolve_or_zero(&style.margin_left, cbw);
-                sub.dimensions.margin.right = resolve_or_zero(&style.margin_right, cbw);
-                sub.dimensions.margin.top = resolve_or_zero(&style.margin_top, cbw);
-                sub.dimensions.margin.bottom = resolve_or_zero(&style.margin_bottom, cbw);
-                set_replaced_pb(&mut sub, &style, cbw); // E92-M3
-
-                let mb = sub.dimensions.margin_box();
-                let atom = c.atomics.len();
-                c.atomics.push(sub);
-                c.out.push(CollectedItem::Atomic {
-                    atom,
-                    width: mb.width,
-                    height: mb.height,
-                    space_before: c.pending_space,
-                });
-                c.pending_space = false;
-            }
-            // E61-M2: <iframe>/<embed>/<object> (Embed) size exactly like
-            // <canvas> — a replaced box defaulting to 300×150, with width/height
-            // attrs and CSS overriding. No child layout.
-            BoxKind::Canvas | BoxKind::Embed => {
-                // <canvas> (E20-M1): an atomic replaced-style box. The intrinsic
-                // size is the width/height attrs, else the replaced default
-                // 300×150. CSS width/height + HTML width/height attrs override,
-                // like <img>/<video>. No child layout.
-                let id = child.style.node();
-                let style = style_of(c.styled, child);
-                let cbw = c.cb.content.width;
-                let intrinsic = Some((
-                    attr_px(c.doc, id, "width").unwrap_or(300.0),
-                    attr_px(c.doc, id, "height").unwrap_or(150.0),
-                ));
-                let (pb_h, pb_v) = replaced_pb(&style, cbw);
-                let attr_w = resolve(&style.width, cbw)
-                    .map(|w| content_from_specified(w, style.box_sizing, pb_h))
-                    .or_else(|| attr_px(c.doc, id, "width"));
-                let attr_h = match drop_percent(&style.height, child.cb_height) {
-                    Length::Auto => attr_px(c.doc, id, "height"),
-                    h => {
-                        resolve(&h, cbw).map(|v| content_from_specified(v, style.box_sizing, pb_v))
-                    }
-                };
-                let (w, h) = replaced_size(intrinsic, attr_w, attr_h);
-                let w = clamp_replaced(
-                    w,
-                    &style.min_width,
-                    &style.max_width,
-                    cbw,
-                    style.box_sizing,
-                    pb_h,
-                );
-                let h = clamp_replaced(
-                    h,
-                    &drop_percent(&style.min_height, child.cb_height),
-                    &drop_percent(&style.max_height, child.cb_height),
-                    cbw,
-                    style.box_sizing,
-                    pb_v,
-                );
-
-                let mut sub = child.clone();
-                sub.dimensions = Dimensions::default();
-                sub.dimensions.content.width = w.max(0.0);
-                sub.dimensions.content.height = h.max(0.0);
-                sub.dimensions.margin.left = resolve_or_zero(&style.margin_left, cbw);
-                sub.dimensions.margin.right = resolve_or_zero(&style.margin_right, cbw);
-                sub.dimensions.margin.top = resolve_or_zero(&style.margin_top, cbw);
-                sub.dimensions.margin.bottom = resolve_or_zero(&style.margin_bottom, cbw);
-                set_replaced_pb(&mut sub, &style, cbw); // E92-M3
-
-                let mb = sub.dimensions.margin_box();
-                let atom = c.atomics.len();
-                c.atomics.push(sub);
-                c.out.push(CollectedItem::Atomic {
-                    atom,
-                    width: mb.width,
-                    height: mb.height,
-                    space_before: c.pending_space,
-                });
-                c.pending_space = false;
+            BoxKind::Image | BoxKind::Svg | BoxKind::Media | BoxKind::Canvas | BoxKind::Embed => {
+                collect_replaced(c, child);
             }
             BoxKind::FormControl => {
                 // Native text form control: an atomic replaced-style box sized
@@ -539,19 +265,36 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                     kerning: style.font_kerning,
                     variations: style.font_variations(), // E46-M3
                 };
-                let ch = c.m.measure("0", &q).max(1.0);
-                let line_h = c.m.line_metrics(&q).normal_line_height();
+                let lm = c.m.line_metrics(&q);
+                let ch = lm.avg_char_width;
+                let line_h = used_line_height(&style, &lm);
+                let em = style.font_size;
                 let (content_w, content_h) = match crate::form::form_control_kind(c.doc, id) {
+                    // E108-M7: as wide as Chrome's fields of a date.
+                    Some(crate::form::FormControl::TextInput {
+                        flavor: crate::form::TextFlavor::DateLike, ..
+                    }) => {
+                        let ty = c.doc.get_attribute(id, "type").unwrap_or_default();
+                        let ems = match ty.to_ascii_lowercase().as_str() {
+                            "time" => 7.2,
+                            "month" => 11.05,
+                            "week" => 10.45,
+                            "datetime-local" => 15.25,
+                            _ => 8.8,
+                        };
+                        (ems * em, line_h)
+                    }
                     Some(crate::form::FormControl::TextInput { .. }) => {
                         let cols = attr_count(c.doc, id, "size")
                             .filter(|&n| n >= 1)
                             .unwrap_or(20);
-                        (cols as f32 * ch, line_h)
+                        (cols as f32 * ch + lm.max_char_width - ch, line_h)
                     }
                     Some(crate::form::FormControl::TextArea) => {
                         let cols = attr_count(c.doc, id, "cols").unwrap_or(20);
                         let rows = attr_count(c.doc, id, "rows").unwrap_or(2);
-                        (cols as f32 * ch, rows as f32 * line_h)
+                        // The room of a scroll bar.
+                        (cols as f32 * ch + 16.0, rows as f32 * line_h)
                     }
                     Some(crate::form::FormControl::Button) => {
                         let label = crate::form::control_label(c.doc, id);
@@ -561,30 +304,37 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                     // CSS width/height still overrides via the common path below).
                     Some(crate::form::FormControl::Checkbox { .. })
                     | Some(crate::form::FormControl::Radio { .. }) => (13.0, 13.0),
-                    // E14-M2: select fits its selected option's text + a dropdown
-                    // arrow (font-size wide) + a `ch` gap between them. E72-M1: a
-                    // listbox (`size`>1 / `multiple`) is `rows` lines tall; the
-                    // closed single-line dropdown keeps its `line_h` height.
+                    // E14-M2: select fits its widest option's text + a dropdown
+                    // arrow. E72-M1: a listbox (`size`>1 / `multiple`) is `rows`
+                    // lines tall.
                     Some(crate::form::FormControl::Select) => {
-                        let text = crate::form::selected_option_text(c.doc, id);
-                        let text_w = c.m.measure(&text, &q);
-                        let arrow_w = style.font_size;
+                        let mut text_w = 0.0f32;
+                        for row in crate::form::select_listbox_rows_list(c.doc, id) {
+                            let (text, pad) = match row {
+                                crate::form::SelectRow::Group(label) => (label, 0.0),
+                                crate::form::SelectRow::Option { id, indented, .. } => {
+                                    let pad = if indented { em } else { 0.0 };
+                                    (crate::form::select_option_label(c.doc, id), pad)
+                                }
+                            };
+                            text_w = text_w.max(c.m.measure(&text, &q) + pad);
+                        }
                         match crate::form::select_listbox_rows(c.doc, id) {
                             Some(rows) => {
-                                let row_h = used_line_height(&style, &c.m.line_metrics(&q));
-                                (text_w + arrow_w + ch, rows as f32 * row_h)
+                                let row_h = line_h.max(1.2 * em) + 1.0;
+                                (text_w + 4.0, rows as f32 * row_h)
                             }
-                            None => (text_w + arrow_w + ch, line_h),
+                            None => (text_w.ceil() + 20.0, line_h + 2.0),
                         }
                     }
                     // E14-M3: color swatch / range slider (CSS width/height still
                     // overrides via the common path below).
-                    Some(crate::form::FormControl::Color) => (style.font_size * 2.0, 13.0),
-                    Some(crate::form::FormControl::Range) => (style.font_size * 12.0, 13.0),
+                    Some(crate::form::FormControl::Color) => (50.0, 27.0),
+                    Some(crate::form::FormControl::Range) => (129.0, 16.0),
                     // E39-M1: <progress>/<meter> default to the UA ~160×16 bar
                     // (CSS width/height still overrides via the common path below).
-                    Some(crate::form::FormControl::Progress { .. })
-                    | Some(crate::form::FormControl::Meter { .. }) => (160.0, 16.0),
+                    Some(crate::form::FormControl::Progress { .. }) => (10.0 * em, em),
+                    Some(crate::form::FormControl::Meter { .. }) => (5.0 * em, em),
                     // E72-M3: file input = a "Choose File" button (label + UA
                     // button padding+border, baked in here since the file input
                     // has no UA box chrome of its own) + a `ch` gap + the
@@ -651,16 +401,7 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 sub.dimensions.margin.top = resolve_or_zero(&style.margin_top, cbw);
                 sub.dimensions.margin.bottom = resolve_or_zero(&style.margin_bottom, cbw);
 
-                let mb = sub.dimensions.margin_box();
-                let atom = c.atomics.len();
-                c.atomics.push(sub);
-                c.out.push(CollectedItem::Atomic {
-                    atom,
-                    width: mb.width,
-                    height: mb.height,
-                    space_before: c.pending_space,
-                });
-                c.pending_space = false;
+                c.push_atomic(sub);
             }
             BoxKind::InlineBox => collect_inline_box(c, child),
             _ => {}
@@ -1074,21 +815,6 @@ fn cjk_no_break_after(c: char) -> bool {
     )
 }
 
-/// The `<svg>` intrinsic content size (E9-M1 §3.2): `width`/`height` attrs
-/// (px/unitless) win; a missing dimension is derived from the `viewBox` aspect
-/// ratio; with neither, the CSS replaced-element default 300×150 applies.
-fn svg_intrinsic_size(doc: &Document, id: NodeId) -> (f32, f32) {
-    let w = attr_px(doc, id, "width");
-    let h = attr_px(doc, id, "height");
-    let vb = crate::boxtree::parse_view_box(doc.get_attribute(id, "viewBox"));
-    match (w, h) {
-        (Some(w), Some(h)) => (w, h),
-        (Some(w), None) => (w, vb.map(|v| w * v.h / v.w).unwrap_or(150.0)),
-        (None, Some(h)) => (vb.map(|v| h * v.w / v.h).unwrap_or(300.0), h),
-        (None, None) => vb.map(|v| (v.w, v.h)).unwrap_or((300.0, 150.0)),
-    }
-}
-
 /// Parse a positive-integer HTML attribute (`size`/`cols`/`rows`, E14-M1).
 /// `None` if absent / invalid / non-positive.
 fn attr_count(doc: &Document, id: NodeId, name: &str) -> Option<u32> {
@@ -1105,28 +831,114 @@ fn attr_px(doc: &Document, id: NodeId, name: &str) -> Option<f32> {
         .filter(|v| v.is_finite() && *v >= 0.0)
 }
 
-/// Resolve an `<img>`'s used content size (CSS replaced-element sizing, M4
-/// subset, §5). `intrinsic` is the decoded `(w,h)` or `None` for a broken image.
-/// `attr_w`/`attr_h` are the resolved width/height (CSS or HTML attr), each in px.
-fn replaced_size(
-    intrinsic: Option<(f32, f32)>,
-    attr_w: Option<f32>,
-    attr_h: Option<f32>,
-) -> (f32, f32) {
-    match (attr_w, attr_h, intrinsic) {
-        // both given → use them verbatim
-        (Some(w), Some(h), _) => (w.max(0.0), h.max(0.0)),
-        // one given + usable intrinsic → scale preserving aspect ratio
-        (Some(w), None, Some((iw, ih))) if iw > 0.0 => (w.max(0.0), (w * ih / iw).max(0.0)),
-        (None, Some(h), Some((iw, ih))) if ih > 0.0 => ((h * iw / ih).max(0.0), h.max(0.0)),
-        // one given, no usable intrinsic → square placeholder
-        (Some(w), None, _) => (w.max(0.0), w.max(0.0)),
-        (None, Some(h), _) => (h.max(0.0), h.max(0.0)),
-        // neither given + decoded → intrinsic size
-        (None, None, Some((iw, ih))) => (iw, ih),
-        // neither given + broken → zero box (collapses)
-        (None, None, None) => (0.0, 0.0),
+/// E108-M7: what a replaced element is without CSS: its natural size, ratio
+/// (width / height), and the size used when there is neither.
+struct Natural {
+    size: Option<(f32, f32)>,
+    ratio: Option<f32>,
+    default: (f32, f32),
+}
+
+fn natural_size(b: &LayoutBox, doc: &Document, images: &dyn ImageSource) -> Natural {
+    let id = b.style.node();
+    let of_attrs = || {
+        let (w, h) = (attr_px(doc, id, "width")?, attr_px(doc, id, "height")?);
+        (w > 0.0 && h > 0.0).then_some(w / h)
+    };
+    let ratio = |(w, h): (f32, f32)| (w > 0.0 && h > 0.0).then_some(w / h);
+    let image = || images.intrinsic_size(b.text.as_deref()?);
+    match b.kind {
+        BoxKind::Image => {
+            let size = image();
+            // A `content: url()` image or a marker has no attributes of its own.
+            let own = matches!(b.style, BoxStyleRef::Node(_));
+            let ratio = size.and_then(ratio).or_else(|| of_attrs().filter(|_| own));
+            Natural { size, ratio, default: (0.0, 0.0) }
+        }
+        BoxKind::Svg => {
+            let view_box = crate::boxtree::parse_view_box(doc.get_attribute(id, "viewBox"));
+            let ratio = view_box.and_then(|v| ratio((v.w, v.h))).or_else(of_attrs);
+            Natural { size: None, ratio, default: (300.0, 150.0) }
+        }
+        BoxKind::Media if doc.tag_name(id) == Some("video") => {
+            let size = image().unwrap_or((300.0, 150.0));
+            Natural { size: Some(size), ratio: of_attrs().or(ratio(size)), default: size }
+        }
+        BoxKind::Media => Natural { size: Some((300.0, 54.0)), ratio: None, default: (300.0, 54.0) },
+        BoxKind::Canvas => {
+            let size = |name, or| attr_px(doc, id, name).unwrap_or(or);
+            let size = (size("width", 300.0), size("height", 150.0));
+            Natural { size: Some(size), ratio: ratio(size), default: size }
+        }
+        _ => Natural { size: Some((300.0, 150.0)), ratio: None, default: (300.0, 150.0) },
     }
+}
+
+/// E108-M7: the content size of a replaced element (CSS 2.1 §10.3.2, §10.4,
+/// §10.6.2) styled `style` in a containing block `cbw` wide.
+pub(crate) fn replaced_size(
+    b: &LayoutBox,
+    style: &ComputedStyle,
+    cbw: f32,
+    doc: &Document,
+    images: &dyn ImageSource,
+) -> (f32, f32) {
+    let Natural { size, ratio, default } = natural_size(b, doc, images);
+    let ratio = style.aspect_ratio.filter(|r| *r > 0.0).or(ratio);
+    let (pb_h, pb_v) = replaced_pb(style, cbw);
+    let sizing = style.box_sizing;
+    let on_height = |l: &Length| drop_percent(l, b.cb_height);
+    let (min_h, max_h) = (on_height(&style.min_height), on_height(&style.max_height));
+    let clamp_w = |v| clamp_size(v, &style.min_width, &style.max_width, cbw, sizing, pb_h);
+    let clamp_h = |v| clamp_size(v, &min_h, &max_h, cbw, sizing, pb_v);
+    let w = resolve(&style.width, cbw).map(|w| content_from_specified(w, sizing, pb_h));
+    let h = on_height(&style.height);
+    let h = resolve(&h, cbw).map(|h| content_from_specified(h, sizing, pb_v));
+    match (w.map(|w| clamp_w(w.max(0.0))), h.map(|h| clamp_h(h.max(0.0))), ratio) {
+        (Some(w), Some(h), _) => (w, h),
+        (Some(w), None, Some(r)) => (w, clamp_h(w / r)),
+        (Some(w), None, None) => (w, clamp_h(size.unwrap_or(default).1)),
+        (None, Some(h), Some(r)) => (clamp_w(h * r), h),
+        (None, Some(h), None) => (clamp_w(size.unwrap_or(default).0), h),
+        (None, None, None) => {
+            let (w, h) = size.unwrap_or(default);
+            (clamp_w(w), clamp_h(h))
+        }
+        (None, None, Some(r)) => {
+            let w = match size {
+                Some((w, _)) => w,
+                // A ratio alone (`<svg viewBox>`) fills the line.
+                // shortcut: 300 px in a box measured for its content; a browser
+                // takes 0 in some of these cases.
+                None if b.kind == BoxKind::Svg && cbw > 0.0 && cbw < 50_000.0 => {
+                    let margins = [&style.margin_left, &style.margin_right].map(|m| resolve_or_zero(m, cbw));
+                    (cbw - margins[0] - margins[1] - pb_h).max(0.0)
+                }
+                None => default.0,
+            };
+            // Both limits at the ratio, as far as they allow.
+            let (min_w, max_w) = (clamp_w(0.0), clamp_w(f32::INFINITY));
+            let (min_h, max_h) = (clamp_h(0.0), clamp_h(f32::INFINITY));
+            let w = w.min(max_w).min(max_h * r).max(min_w).max(min_h * r);
+            (w.min(max_w.max(min_w)), clamp_h(w / r))
+        }
+    }
+}
+
+/// Lay out the replaced element `child` as an atomic inline.
+fn collect_replaced(c: &mut Collector, child: &LayoutBox) {
+    let style = style_of(c.styled, child);
+    let cbw = c.cb.content.width;
+    let mut sub = child.clone();
+    sub.dimensions = Dimensions::default();
+    let d = &mut sub.dimensions;
+    (d.content.width, d.content.height) = replaced_size(child, &style, cbw, c.doc, c.images);
+    d.margin.left = resolve_or_zero(&style.margin_left, cbw);
+    d.margin.right = resolve_or_zero(&style.margin_right, cbw);
+    d.margin.top = resolve_or_zero(&style.margin_top, cbw);
+    d.margin.bottom = resolve_or_zero(&style.margin_bottom, cbw);
+    set_replaced_pb(&mut sub, &style, cbw); // E92-M3
+    c.push_atomic(sub);
 }
 
 /// Horizontal + vertical padding+border of a replaced element, used as the `pb`
@@ -3339,7 +3151,8 @@ fn control_baseline(b: &LayoutBox, style: &ComputedStyle, doc: &Document, m: &dy
             let lm = style_line_metrics(style, m);
             Some(c.y + (c.height - lm.ascent - lm.descent) / 2.0 + lm.ascent)
         }
-        F::Checkbox { .. } | F::Radio { .. } => Some(c.y + c.height),
+        F::Checkbox { .. } | F::Radio { .. } | F::Range => Some(c.y + c.height),
+        F::Color => Some(c.y + c.height - 6.0), // the padding around its swatch
         _ => None,
     }
 }
@@ -3951,7 +3764,7 @@ mod e107_tests {
     #[test]
     fn br_is_a_forced_break() {
         // Root height minus the body margins: the div's line count × one line.
-        let base = lay("<div></div>").dimensions.content.height;
+        let base = lay("<div style='height:1px'></div>").dimensions.content.height - 1.0;
         let h = |html: &str| lay(html).dimensions.content.height - base;
         let one = h("<div>a</div>");
         let lines = |html: &str| (h(html) / one).round();

@@ -2537,7 +2537,7 @@ fn emit_select(
         return;
     }
 
-    let arrow_w = style.font_size;
+    let arrow_w = style.font_size.min(16.0);
     let text_w = (cb.width - arrow_w).max(0.0);
 
     let text = selected_option_text(doc, id);
@@ -2566,7 +2566,7 @@ fn emit_select(
             radius: [0.0; 4].into(),
         });
         out.push(PaintCmd::GlyphRun {
-            origin: (cb.x, ty),
+            origin: (cb.x + 4.0, ty),
             text,
             font_size: style.font_size,
             weight: style.font_weight,
@@ -2645,7 +2645,7 @@ fn emit_select_listbox(
     };
     let lm = fonts.line_metrics(&q);
     let row_h = cb.height / rows as f32;
-    let pad_x = 0.25 * style.font_size;
+    let pad_x = 2.0;
     // E72-M2: nested options sit one extra `font_size` step to the right of the
     // base padding; group labels and direct options use the base padding.
     let indent = style.font_size;
@@ -2736,6 +2736,11 @@ fn emit_select_listbox(
     out.push(PaintCmd::PopClip);
 }
 
+/// E108-M7: the height of one line of text in the form control styled `s`.
+pub(crate) fn control_row_height(s: &ComputedStyle, fonts: &FontDb) -> f32 {
+    starfish_layout::used_line_height(s, &fonts.line_metrics(&crate::caret_font(s)))
+}
+
 /// Emit a native text form control (E14-M1): its UA bg+border (via `emit_box`),
 /// then the displayed text clipped to the content box. `<input>` text masks to
 /// the left + vertically centered; `<button>` centers; `<textarea>` is top-left.
@@ -2804,9 +2809,9 @@ fn emit_text_control(
     } else {
         style.color
     };
-    // E84-M4: a textarea row is as tall as layout sizes `rows` with — the
-    // control's own (not the placeholder pseudo's) `font_size * 1.2`.
-    let line_h = style.font_size * 1.2;
+    // E84-M4: a textarea row is as tall as layout sizes `rows` with: the
+    // control's own (not the placeholder pseudo's) line height.
+    let line_h = control_row_height(style, fonts);
     let style = text_style;
 
     let q = FontQuery {
@@ -2832,7 +2837,7 @@ fn emit_text_control(
         FormControl::TextInput { .. } => {
             (cb.x, cb.y + (cb.height - (lm.ascent + lm.descent)) / 2.0)
         }
-        FormControl::TextArea => (cb.x, cb.y),
+        FormControl::TextArea => (cb.x, cb.y + (line_h - lm.ascent - lm.descent) / 2.0),
         _ => unreachable!("non-text control in emit_text_control"),
     };
     // E84-M4: a textarea paints one run per wrapped line, top-left.
@@ -11999,9 +12004,10 @@ mod tests {
         let ((x0, y0), ref t0, size) = runs[0];
         let ((x1, y1), ref t1, _) = runs[1];
         assert_eq!((t0.as_str(), t1.as_str()), ("a", "b"));
-        // Top-left of the content box, one row (`font_size * 1.2`) apart.
+        // Top-left of the content box, one row apart.
         assert_eq!((x0, y0), (clip.x, clip.y));
-        assert_eq!((x1, y1), (clip.x, clip.y + size * 1.2));
+        assert_eq!(x1, clip.x);
+        assert!((y1 - clip.y - size * 1.2).abs() < 1.1, "{y1}");
     }
 
     #[test]

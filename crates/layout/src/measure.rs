@@ -13,6 +13,10 @@ pub struct LineMetrics {
     /// E108-M7: the space the font asks for between lines.
     pub line_gap: f32,
     pub x_height: f32,
+    /// What `cols` and `size` of a text control count in, and the width of the
+    /// widest character.
+    pub avg_char_width: f32,
+    pub max_char_width: f32,
 }
 
 impl LineMetrics {
@@ -77,6 +81,8 @@ pub trait TextMeasurer {
             descent: font.size * 0.2,
             line_gap: font.size * 0.2,
             x_height: font.size * 0.5,
+            avg_char_width: font.size * 0.5,
+            max_char_width: font.size * 0.5,
         }
     }
 }

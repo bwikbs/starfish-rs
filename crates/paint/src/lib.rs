@@ -988,7 +988,8 @@ fn caret_rect(
     let row = lines.iter().rposition(|l| l.0 <= at).unwrap_or(0);
     let col = at - lines[row].0;
     let y = if doc.tag_name(n) == Some("textarea") {
-        cb.y + row as f32 * style.font_size * 1.2
+        let row_h = display::control_row_height(style, fonts);
+        cb.y + row as f32 * row_h + (row_h - height) / 2.0
     } else {
         cb.y + (cb.height - height) / 2.0
     };
@@ -2129,7 +2130,7 @@ impl<'a> Page<'a> {
         let q = caret_font(&style);
         let width = |s: &str| self.fonts.advance_width(s, &q);
         let lines = caret_lines(&self.doc, node, &value, cb.width, &width);
-        let row = (((y - cb.y) / (style.font_size * 1.2)) as usize).min(lines.len() - 1);
+        let row = (((y - cb.y) / display::control_row_height(&style, &self.fonts)) as usize).min(lines.len() - 1);
         let line = lines[row].1.chars().collect::<Vec<_>>();
         // shortcut: O(n²) — every prefix is measured from scratch; measure
         // incrementally when clicks in long values lag.

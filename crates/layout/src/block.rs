@@ -1,4 +1,4 @@
-//! Block layout (§3): width, position, children, height. No margin collapsing.
+//! Block layout (§3): width, position, children, height. Margins: `margins.rs`.
 //! Extended for M2 with float placement, `clear`, and `position:relative`.
 
 use std::collections::HashMap;
@@ -9,12 +9,13 @@ use starfish_style::{
     Overflow, Position, ScrollbarGutter, WritingMode,
 };
 
-use crate::boxtree::{is_normal_flow, is_out_of_flow, rides_line, style_of, BoxKind, BoxStyleRef, LayoutBox};
+use crate::boxtree::{is_normal_flow, rides_line, style_of, BoxKind, BoxStyleRef, LayoutBox};
 use crate::cache::{same_bits, LayoutCache};
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::{ClearSides, FloatContext, FloatSide};
 use crate::inline::{layout_inline, translate_box};
 use crate::intrinsic::content_widths;
+use crate::margins::{independent, leading, Collapse, Strut};
 use crate::measure::{ImageSource, TextMeasurer};
 use starfish_style::{Float, StyledTree};
 use std::borrow::Cow;
@@ -179,6 +180,11 @@ pub(crate) fn layout_block_sized(
     if fit.is_some() && style.width == Length::Content(ContentSize::Fit) {
         style.to_mut().width = Length::Auto;
     }
+    // E108-M7: a button is as wide as its content, also as a block.
+    let button = doc.tag_name(b.style.node()) == Some("button") && matches!(b.style, BoxStyleRef::Node(_));
+    if button && fit.is_none() && used_w.is_none() && style.width == Length::Auto {
+        style.to_mut().width = Length::Content(ContentSize::Fit);
+    }
     if used_w.is_none() {
         let cbw = containing.content.width;
         style = content_sizes(b, style, cbw, styled, doc, m, images, cache);
@@ -198,7 +204,7 @@ pub(crate) fn layout_block_sized(
     // content width / height; the block rules then place it (auto margins
     // centre, vertical margins apply) with no line box around it.
     if b.replaced_block {
-        let (w, h) = replaced_used_size(b, containing, styled, doc, m, images, cache);
+        let (w, h) = replaced_used_size(b, &style, used_w, containing, styled, doc, m, images, cache);
         let style = style.to_mut(); // E96-M6
         style.display = Display::Block;
         style.width = Length::Px(w);
@@ -296,7 +302,22 @@ pub(crate) fn layout_block_sized(
     } else {
         layout_block_children(b, &style, containing, styled, doc, m, images, floats, cache);
     }
+    let natural = b.dimensions.content.height;
     calculate_block_height(b, &style, containing.content.width);
+    if b.dimensions.content.height != natural {
+        // E108-M7: a height of its own keeps the children's margins inside.
+        let own = Strut::of(b.dimensions.margin.bottom);
+        if let Some(c) = &mut b.collapse {
+            c.bottom = own;
+        }
+    }
+    if button && matches!(style.display, Display::Block | Display::Inline | Display::InlineBlock | Display::FlowRoot) {
+        // Its content is in the middle of it.
+        let free = def_h.unwrap_or(b.dimensions.content.height) - natural;
+        for child in b.children.iter_mut().filter(|_| free > 0.0) {
+            translate_box(child, 0.0, free / 2.0);
+        }
+    }
     // Size containment / hidden: the used height doesn't depend on contents.
     if hidden || style.contain_size {
         b.dimensions.content.height = resolve(&style.height, containing.content.height).unwrap_or(0.0);
@@ -370,10 +391,15 @@ pub(crate) fn content_sizes<'a>(
     style
 }
 
-/// E88-M5: the used content size of a replaced box — laid out alone by the
-/// inline pass (the same replaced sizing as on a line) and read back.
+/// E88-M5: the used content size of a replaced box. E108-M7: `used_w` is a
+/// width the container has set, which the height follows.
+// A frame of its own: boxes nest deeply, and a style is large.
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
 fn replaced_used_size(
     b: &LayoutBox,
+    style: &ComputedStyle,
+    used_w: Option<f32>,
     containing: Dimensions,
     styled: &StyledTree,
     doc: &Document,
@@ -381,6 +407,20 @@ fn replaced_used_size(
     images: &dyn ImageSource,
     cache: &LayoutCache,
 ) -> (f32, f32) {
+    let cbw = containing.content.width;
+    if b.kind != BoxKind::FormControl {
+        let Some(w) = used_w else {
+            return crate::inline::replaced_size(b, style, cbw, doc, images);
+        };
+        let mut s = style.clone();
+        let pad = [&s.padding_left, &s.padding_right].map(|l| resolve_or_zero(l, cbw));
+        let edges = pad[0] + pad[1] + s.border_left_width + s.border_right_width;
+        let outer = if s.box_sizing == BoxSizing::BorderBox { edges } else { 0.0 };
+        (s.width, s.min_width, s.max_width) = (Length::Px(w + outer), Length::Auto, Length::Auto);
+        return crate::inline::replaced_size(b, &s, cbw, doc, images);
+    }
+    // A form control: laid out alone by the inline pass (the same sizing as
+    // on a line) and read back.
     let node = b.style.node();
     let mut host = LayoutBox::new(BoxKind::AnonymousBlock, BoxStyleRef::Anonymous(node));
     host.dimensions.content.width = containing.content.width;
@@ -665,19 +705,26 @@ pub(crate) fn layout_block_children(
     floats: &mut FloatContext,
     cache: &LayoutCache,
 ) {
-    // A float / abs / fixed box establishes its OWN BFC for its descendants
-    // (its float context is isolated from the surrounding flow, §3.2).
-    // E34-M2: `display:flow-root` ALSO establishes its own BFC (it contains its
-    // floats), so it gets a fresh, isolated float context just like an
-    // out-of-flow box.
+    // A box that lays its content out on its own has a float context of its
+    // own (§3.2). E108-M7: only the children loop below says one does not.
+    let own_bottom = Strut::of(b.dimensions.margin.bottom);
+    if let Some(c) = &mut b.collapse {
+        c.bottom = own_bottom;
+    }
     let mut local_floats;
-    let child_floats: &mut FloatContext =
-        if is_out_of_flow(self_style) || self_style.display == Display::FlowRoot {
-            local_floats = FloatContext::default();
-            &mut local_floats
-        } else {
-            floats
-        };
+    let child_floats: &mut FloatContext = if b.collapse.is_none() {
+        local_floats = FloatContext::default();
+        &mut local_floats
+    } else {
+        floats
+    };
+    // E34-M2: such a box is as high as its floats reach.
+    let encloses = b.collapse.is_none();
+    let top = b.dimensions.content.y;
+    let enclosed = move |floats: &FloatContext, h: f32| match encloses {
+        true => h.max(floats.clearance_y(ClearSides::Both, top) - top),
+        false => h,
+    };
 
     // E108-M4: out-of-flow boxes next to inline-level ones are part of the lines.
     let has_block_child = !b.children.iter().any(LayoutBox::is_inline_level)
@@ -709,7 +756,7 @@ pub(crate) fn layout_block_children(
                 b.dimensions.content.width = ext;
             }
         } else {
-            b.dimensions.content.height = ext;
+            b.dimensions.content.height = enclosed(child_floats, ext);
         }
         return;
     }
@@ -762,7 +809,12 @@ pub(crate) fn layout_block_children(
         return;
     }
 
-    d.content.height = 0.0;
+    // E108-M7: the margins not yet passed, and where they start. Those at the
+    // top edge are above it already: it was placed below them.
+    let edges = (b.dimensions.border, b.dimensions.padding);
+    let open_top = edges.0.top == 0.0 && edges.1.top == 0.0;
+    let mut pending = b.collapse.filter(|_| open_top).map_or(Strut::default(), |c| c.top);
+    let mut y = -pending.sum();
     // E103-M4: the boxes these children were in the frame before, to take
     // in place of a layout where no damage reaches (docs/design/E103-M4.md).
     let reuse = cache.reuse.as_ref();
@@ -781,7 +833,7 @@ pub(crate) fn layout_block_children(
             child.oof_on_line = true;
             child.dimensions = Dimensions::default();
             child.dimensions.content.x = d.content.x;
-            child.dimensions.content.y = d.content.y + d.content.height;
+            child.dimensions.content.y = d.content.y + y + pending.sum();
             continue;
         }
 
@@ -814,7 +866,7 @@ pub(crate) fn layout_block_children(
                 child,
                 &cstyle,
                 d,
-                d.content.height,
+                y + pending.sum(),
                 styled,
                 doc,
                 m,
@@ -827,20 +879,35 @@ pub(crate) fn layout_block_children(
 
         debug_assert!(is_normal_flow(&cstyle));
 
-        // clear — drop the running cursor below the relevant floats (§3.5).
-        if cstyle.clear != Clear::None {
-            let sides = match cstyle.clear {
+        // E108-M7: the top border edge, below the margins that meet there.
+        let cbw = d.content.width;
+        let alone = independent(child, &cstyle, styled, doc);
+        let below = |clear: Clear, at: f32| {
+            let sides = match clear {
                 Clear::Left => ClearSides::Left,
                 Clear::Right => ClearSides::Right,
                 Clear::Both => ClearSides::Both,
-                Clear::None => ClearSides::None,
+                Clear::None => return at,
             };
-            let cur_abs_y = d.content.y + d.content.height;
-            let floor = child_floats.clearance_y(sides, cur_abs_y);
-            if floor > cur_abs_y {
-                d.content.height += floor - cur_abs_y;
-            }
+            child_floats.clearance_y(sides, d.content.y + at) - d.content.y
+        };
+        let here = y + pending.sum();
+        let lead = leading(child, &cstyle, cbw, styled, doc, &|c| below(c, here) > here);
+        let mut above = pending.join(lead.top);
+        let mut at = y + above.sum();
+        // clear — down below the relevant floats (§9.5.2), which parts the
+        // margins.
+        let floor = below(cstyle.clear, at);
+        if floor > at {
+            (at, above) = (floor, lead.top);
+            (y, pending) = (at - above.sum(), Strut::default());
         }
+        let mut cb = d;
+        if alone {
+            at = beside_floats(&mut cb, at, &cstyle, child_floats);
+        }
+        cb.content.height = at - resolve_or_zero(&cstyle.margin_top, cbw);
+        child.collapse = (!alone).then(|| Collapse { top: above, ..Default::default() });
 
         // E103-M4: in step with the frame before (same cursor, same floats),
         // a box no damage reaches is the box it was, and places the floats
@@ -854,7 +921,8 @@ pub(crate) fn layout_block_children(
                     && r.sync.get()
                     && p.flow.is_some()
                     && p.settled
-                    && p.cb_height == child.cb_height =>
+                    && p.cb_height == child.cb_height
+                    && p.collapse.map(|c| c.top) == child.collapse.map(|c| c.top) =>
             {
                 *child = p;
                 #[cfg(test)]
@@ -863,36 +931,79 @@ pub(crate) fn layout_block_children(
             }
             Some((r, mut p)) => {
                 let (was, before, flow) = (r.sync.get(), p.dimensions, p.flow.take().map(Some));
+                let margins = p.collapse; // E108-M7
                 if holds_damage {
                     *r.pending.borrow_mut() = Some((&*child as *const LayoutBox, p));
                 }
-                layout_block(child, d, styled, doc, m, images, child_floats, cache);
+                layout_block(child, cb, styled, doc, m, images, child_floats, cache);
                 r.pending.take();
                 child.flow = Some(child_floats.since(placed));
                 let same = same_bits(&before, &child.dimensions)
+                    && margins == child.collapse
                     && flow.is_some_and(|f| format!("{f:?}") == format!("{:?}", child.flow));
                 r.sync.set(was && (!holds_damage || same));
             }
             None => {
-                layout_block(child, d, styled, doc, m, images, child_floats, cache);
+                layout_block(child, cb, styled, doc, m, images, child_floats, cache);
                 child.flow = Some(child_floats.since(placed));
             }
         }
-        d.content.height += child.dimensions.margin_box().height;
+        let height = child.dimensions.border_box().height;
+        if lead.through && height == 0.0 {
+            pending = pending.join(lead.all);
+        } else {
+            y = at + height;
+            let own = Strut::of(child.dimensions.margin.bottom);
+            pending = child.collapse.map_or(own, |c| c.bottom);
+        }
     }
     b.children = children;
-    // E34-M2: a `display:flow-root` with AUTO height grows to enclose its own
-    // floats (it contains them — the defining BFC behaviour). `child_floats` is
-    // the LOCAL, isolated context this box established, so `clearance_y` only
-    // sees this box's own floats. Explicit (Px) heights are governed by
-    // `calculate_block_height`, so gate on auto to stay byte-identical there.
-    if self_style.display == Display::FlowRoot && matches!(self_style.height, Length::Auto) {
-        let enclosed =
-            child_floats.clearance_y(ClearSides::Both, d.content.y) - d.content.y;
-        d.content.height = d.content.height.max(enclosed.max(0.0));
+    // E108-M7: the margins still open at the bottom edge leave the box when
+    // nothing parts them from its own.
+    let open_bottom = edges.0.bottom == 0.0
+        && edges.1.bottom == 0.0
+        && specified_height(self_style, b.cb_height).is_none();
+    let height = match &mut b.collapse {
+        Some(c) if open_bottom => {
+            c.bottom = pending.join(own_bottom);
+            y
+        }
+        _ => y + pending.sum(),
+    };
+    b.dimensions.content.height = enclosed(child_floats, height.max(0.0));
+}
+
+/// E108-M7: a box that lays its content out on its own stays clear of the
+/// floats (§9.5): make the containing block `cb` what is left beside them and
+/// return the top border edge, `at` or below the floats it does not fit beside.
+// shortcut: an auto width fits beside floats whatever its content needs, and
+// only the floats at its top edge are looked at.
+fn beside_floats(cb: &mut Dimensions, mut at: f32, s: &ComputedStyle, floats: &FloatContext) -> f32 {
+    let (left, width) = (cb.content.x, cb.content.width);
+    let margin = |l: &Length| resolve_or_zero(l, width);
+    let (ml, mr) = (margin(&s.margin_left), margin(&s.margin_right));
+    let pb = s.border_left_width + s.border_right_width + margin(&s.padding_left) + margin(&s.padding_right);
+    let own = resolve(&s.width, width).map(|w| content_from_specified(w, s.box_sizing, pb) + pb);
+    loop {
+        let y = cb.content.y + at;
+        let (l, r) = (floats.left_offset(y, 1.0, left), floats.right_offset(y, 1.0, left + width));
+        if l == 0.0 && r == 0.0 {
+            return at;
+        }
+        let room = width - l.max(ml) - r.max(mr);
+        if room > 0.0 && own.is_none_or(|w| w <= room + 0.01) {
+            let shift = (l - ml).max(0.0);
+            cb.content.x += shift;
+            if own.is_none() {
+                cb.content.width -= shift + (r - mr).max(0.0);
+            }
+            return at;
+        }
+        match floats.next_bottom(y) {
+            Some(next) => at = next - cb.content.y,
+            None => return at,
+        }
     }
-    // Store accumulated child height in content.height (used when height auto).
-    b.dimensions.content.height = d.content.height;
 }
 
 /// Place a floated box against its containing block's left/right float stack at

@@ -9563,7 +9563,7 @@ mod e89_tests {
         assert_eq!(s("b").border_spacing, (3.0, 3.0));
         assert_eq!(s("b").float, Float::Right);
         assert_eq!(s("c").border_left_width, 1.0);
-        assert_eq!(s("c").padding_left, Length::Px(0.0));
+        assert_eq!(s("c").padding_left, Length::Px(1.0));
         assert_eq!(s("c").text_align, TextAlign::Center);
     }
 
@@ -9655,10 +9655,10 @@ mod e89_tests {
         let inner = t.computed(id(&doc, "inner"));
         assert_eq!(inner.border_top_width, 0.0);
         assert_eq!(inner.padding_left, Length::Px(1.0));
-        // Plain table (border=0, no cellpadding) gets neither.
+        // Plain table (border=0, no cellpadding) gets neither: the default 1px.
         let plain = t.computed(id(&doc, "plain"));
         assert_eq!(plain.border_top_width, 0.0);
-        assert_eq!(plain.padding_left, Length::Px(0.0));
+        assert_eq!(plain.padding_left, Length::Px(1.0));
     }
 
     /// E89-M5: Additional element-specific hints (`hr`/`col` width,

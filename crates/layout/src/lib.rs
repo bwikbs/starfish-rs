@@ -16,6 +16,7 @@ mod float;
 mod form;
 mod grid;
 mod inline;
+mod margins;
 mod intrinsic;
 mod measure;
 mod memory; // E104-M2
@@ -37,6 +38,7 @@ pub use form::{
     select_listbox_rows_list, select_option_label, selected_option_text, textarea_lines, textarea_value,
     FormControl, SelectRow, TextFlavor, FILE_BUTTON_LABEL, FILE_BUTTON_PAD_H, FILE_BUTTON_PAD_V,
 };
+pub use inline::used_line_height;
 pub use measure::{
     extra_spacing, DefaultMeasurer, FontQuery, ImageSource, LineMetrics, NoImages, TextMeasurer,
 };
@@ -700,7 +702,7 @@ mod tests {
     }
 
     #[test]
-    fn stacking_adds_margins() {
+    fn stacking_collapses_margins() {
         let (doc, t) = build(
             "<html><body><div id='a'>x</div><div id='b'>y</div></body></html>",
             "body{margin:0} div{margin:10px 0}",
@@ -708,8 +710,7 @@ mod tests {
         let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
         let a = box_for(&root, find_id(&doc, "a")).unwrap();
         let b = box_for(&root, find_id(&doc, "b")).unwrap();
-        // b's content.y = a.margin_box bottom + b.margin.top
-        let expected = a.dimensions.margin_box().y + a.dimensions.margin_box().height + 10.0;
+        let expected = a.dimensions.margin_box().y + a.dimensions.margin_box().height;
         assert_eq!(b.dimensions.content.y, expected);
     }
 
@@ -3395,15 +3396,14 @@ mod tests {
     }
 
     #[test]
-    fn img_without_src_produces_no_box() {
+    fn img_without_src_is_an_empty_box() {
         let (doc, t) = build(
             "<html><body><p><img></p></body></html>",
             "body{margin:0} p{margin:0}",
         );
         let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &StubImages);
-        let mut v = Vec::new();
-        collect_kind(&root, BoxKind::Image, &mut v);
-        assert!(v.is_empty(), "img without src should produce no Image box");
+        let size = image_box(&root).dimensions.content;
+        assert_eq!((size.width, size.height), (0.0, 0.0));
     }
 
     // --- E61-M3: <video> intrinsic aspect-ratio + <track> ---
@@ -5927,8 +5927,9 @@ mod tests {
         );
         let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
         let svg = box_for(&root, find(&doc, "svg")).unwrap();
-        assert_eq!(svg.dimensions.content.width, 40.0);
-        assert_eq!(svg.dimensions.content.height, 20.0);
+        // E108-M7: as in browsers, a ratio alone fills the width.
+        assert_eq!(svg.dimensions.content.width, 800.0);
+        assert_eq!(svg.dimensions.content.height, 400.0);
     }
 
     // --- E12-M1: intrinsic-measurement memoization ---
@@ -6204,9 +6205,9 @@ mod tests {
         let r10 = layout(&d10, &t10, 800.0, &DefaultMeasurer, &NoImages);
         let w10 = form_box(&r10).dimensions.content.width;
 
-        // ch = 0.5 * 13 = 6.5; 30 cols vs 10 cols.
-        assert_eq!(w30, 30.0 * 6.5);
-        assert_eq!(w10, 10.0 * 6.5);
+        // A character is 0.5 * 13.3333 wide; 30 cols vs 10 cols.
+        assert!((w30 - 200.0).abs() < 0.01);
+        assert!((w10 - 200.0 / 3.0).abs() < 0.01);
         assert!(w30 > w10);
     }
 
@@ -6215,7 +6216,7 @@ mod tests {
         let (doc, t) = build("<html><body><input id='i'></body></html>", "");
         let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
         let fc = form_box(&root);
-        assert_eq!(fc.dimensions.content.width, 20.0 * 6.5);
+        assert!((fc.dimensions.content.width - 400.0 / 3.0).abs() < 0.01);
         // UA border 2px each side + padding 1px/2px are reflected in the dims.
         assert_eq!(fc.dimensions.border.left, 2.0);
         assert_eq!(fc.dimensions.padding.left, 2.0);
@@ -6229,9 +6230,9 @@ mod tests {
         );
         let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
         let fc = form_box(&root);
-        // 10 cols * 6.5 wide, 4 rows * (13 * 1.2) tall.
-        assert_eq!(fc.dimensions.content.width, 10.0 * 6.5);
-        assert!((fc.dimensions.content.height - 4.0 * 13.0 * 1.2).abs() < 0.01);
+        // 10 cols and a scroll bar wide, 4 rows * (13.3333 * 1.2) tall.
+        assert!((fc.dimensions.content.width - 200.0 / 3.0 - 16.0).abs() < 0.01);
+        assert!((fc.dimensions.content.height - 64.0).abs() < 0.01);
     }
 
     #[test]
@@ -6245,8 +6246,8 @@ mod tests {
         );
         let rl = layout(&dl, &tl, 800.0, &DefaultMeasurer, &NoImages);
         let lh = form_box(&rl).dimensions.content.height;
-        // 4 rows * (13 * 1.2).
-        assert!((lh - 4.0 * 13.0 * 1.2).abs() < 0.01);
+        // 4 rows * (13.3333 * 1.2 + 1).
+        assert!((lh - 4.0 * 17.0).abs() < 0.01);
 
         let (ds, ts) = build(
             &format!("<html><body><select id='s'>{opts}</select></body></html>"),
@@ -6255,27 +6256,22 @@ mod tests {
         let rs = layout(&ds, &ts, 800.0, &DefaultMeasurer, &NoImages);
         let sh = form_box(&rs).dimensions.content.height;
         // Plain select stays single-line.
-        assert!((sh - 13.0 * 1.2).abs() < 0.01);
+        assert!((sh - 18.0).abs() < 0.01);
         assert!(lh > sh);
     }
 
     #[test]
-    fn button_shrinks_to_label() {
-        let (short_d, short_t) = build("<html><body><button id='b'>Go</button></body></html>", "");
-        let short_r = layout(&short_d, &short_t, 800.0, &DefaultMeasurer, &NoImages);
-        let short_w = form_box(&short_r).dimensions.content.width;
-
-        let (long_d, long_t) = build(
-            "<html><body><button id='b'>A much longer label</button></body></html>",
-            "",
-        );
-        let long_r = layout(&long_d, &long_t, 800.0, &DefaultMeasurer, &NoImages);
-        let long_w = form_box(&long_r).dimensions.content.width;
-
-        // shrink-to-fit: the longer label produces a wider button.
-        assert!(long_w > short_w, "{long_w} should exceed {short_w}");
-        // "Go" = 2 chars * 6.5.
-        assert_eq!(short_w, 2.0 * 6.5);
+    fn button_lays_out_its_content() {
+        // E108-M7: content in the middle, as wide as it (2px border, 6px padding).
+        let html = "<html><body><button id='b'>Go <b id='c'>on</b></button>\
+            <button id='t' style='display:block;height:60px'><div id='d'>x</div></button></body></html>";
+        let (doc, t) = build(html, "body{margin:0} button{font:10px x}");
+        let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+        let rect = |id| box_for(&root, find_id(&doc, id)).unwrap().dimensions.border_box();
+        assert_eq!(rect("b").width, 5.0 * 5.0 + 16.0);
+        let (t, d) = (rect("t"), rect("d"));
+        assert_eq!((t.width, t.height), (21.0, 60.0));
+        assert_eq!((d.x - t.x, d.y - t.y), (8.0, 24.0));
     }
 
     #[test]

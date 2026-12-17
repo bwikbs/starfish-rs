@@ -116,6 +116,7 @@ impl Reuse {
             && self.dirty.contains(&node)
             && !self.damaged.contains(&node)
             && b.children.len() == prev.children.len()
+            && b.collapse.map(|c| c.top) == prev.collapse.map(|c| c.top) // E108-M7
             && b.children.iter().zip(&prev.children).all(same);
         // The box itself starts where it did (its height is not known yet).
         let mut at = prev.dimensions;

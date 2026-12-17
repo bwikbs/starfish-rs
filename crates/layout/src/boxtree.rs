@@ -176,6 +176,9 @@ pub struct LayoutBox {
     pub(crate) lead: f32,
     /// E108-M7: on a `LineBox`, the baseline from its top.
     pub(crate) baseline: f32,
+    /// E108-M7: on a block whose margins collapse with its children's, the
+    /// margins at its edges; `None` when it lays its content out on its own.
+    pub(crate) collapse: Option<crate::margins::Collapse>,
     /// E108-M4: on the root box and the `<body>`'s: the root element (see
     /// [`LayoutBox::overflow`]).
     pub(crate) window: Option<NodeId>,
@@ -209,6 +212,7 @@ impl LayoutBox {
             deco_trail: 0.0,    // E94-M2
             lead: 0.0,          // E108-M4
             baseline: 0.0,
+            collapse: None,
             deco_trail_boxes: 0, // E95-M5
             unlaid: None,        // E103-M3
             probe: false,        // E108-M4
@@ -406,15 +410,15 @@ fn build_node(
                 }
                 // E15-M2: responsive source selection (srcset/sizes/<picture>);
                 // a plain `<img src=x>` resolves to `x` exactly as the raw
-                // `get_attribute("src")` did. <img> with no resolvable src → no box.
+                // `get_attribute("src")` did. E108-M7: without one, an empty box.
                 let src = crate::responsive::resolve_img_src(
                     doc,
                     id,
                     vp,
                     crate::responsive::DEVICE_PIXEL_RATIO,
-                )?;
+                );
                 let mut b = replaced_box(BoxKind::Image, id, styled);
-                b.text = Some(src);
+                b.text = src;
                 return Some(b);
             }
             // Replaced element: <svg> → a leaf Svg box (no children built; the
@@ -473,7 +477,9 @@ fn build_node(
             // `<select>` / …): a leaf atomic replaced-style box, no children
             // built (E14-M1). hidden/image inputs return None from
             // form_control_kind, so they keep their default inline-block path.
-            if crate::form::form_control_kind(doc, id).is_some() {
+            // E108-M7: a `<button>` lays its content out, like any other box.
+            let button = doc.tag_name(id) == Some("button");
+            if !button && crate::form::form_control_kind(doc, id).is_some() {
                 let display = styled.get(id).map(|s| s.display).unwrap_or(Display::Inline);
                 if display == Display::None {
                     return None;
@@ -482,7 +488,10 @@ fn build_node(
             }
             let style = styled.get(id);
             let display = style.map(|s| s.display).unwrap_or(Display::Inline);
-            let kind = style.map_or(Some(BoxKind::InlineBox), box_kind)?;
+            let mut kind = style.map_or(Some(BoxKind::InlineBox), box_kind)?;
+            if button && kind == BoxKind::InlineBox {
+                kind = BoxKind::InlineBlock;
+            }
             let mut b = LayoutBox::new(kind, BoxStyleRef::Node(id));
             b.children = build_children(doc, styled, id, vp, images);
             // E35-M3: `::first-letter` splits the first typographic letter of this

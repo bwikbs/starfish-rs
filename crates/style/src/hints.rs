@@ -16,6 +16,18 @@ pub(crate) fn hint_css(doc: &Document, el: NodeId) -> Option<String> {
     if cell || row || matches!(tag, "body" | "table") {
         d.push(("background-color", attr("bgcolor").and_then(legacy_color)));
     }
+    if matches!(tag, "ul" | "ol" | "dl" | "menu" | "dir") {
+        // E108-M7: as the rules `ul ul { … }` would, which turn the cascade
+        // cache off.
+        let lists = std::iter::successors(doc.parent(el), |&p| doc.parent(p))
+            .filter(|&p| matches!(doc.tag_name(p), Some("ul" | "ol" | "dl" | "menu" | "dir")))
+            .filter(|&p| tag != "dl" || doc.tag_name(p) != Some("dl"))
+            .count();
+        d.push(("margin-top", (lists > 0).then(|| "0".into())));
+        d.push(("margin-bottom", (lists > 0).then(|| "0".into())));
+        let marker = if lists == 1 { "circle" } else { "square" };
+        d.push(("list-style-type", (tag == "ul" && lists > 0).then(|| marker.into())));
+    }
     if tag == "body" {
         d.push(("color", attr("text").and_then(legacy_color)));
     }
@@ -24,6 +36,16 @@ pub(crate) fn hint_css(doc: &Document, el: NodeId) -> Option<String> {
     }
     if cell || matches!(tag, "table" | "tr") {
         d.push(("height", attr("height").and_then(dimension)));
+    }
+    // E108-M7: replaced elements (a canvas draws at the size its attributes say).
+    if matches!(tag, "img" | "iframe" | "embed" | "object" | "video" | "svg") {
+        let length = |v: &str| match tag {
+            "svg" => svg_length(v),
+            _ => zero(v).or_else(|| dimension(v)),
+        };
+        let size = |name| attr(name).and_then(length);
+        d.push(("width", size("width")));
+        d.push(("height", size("height")));
     }
     if cell || row {
         let va = attr("valign").and_then(|v| keyword(v, &["top", "middle", "bottom", "baseline"]));
@@ -91,6 +113,20 @@ pub(crate) fn hint_css(doc: &Document, el: NodeId) -> Option<String> {
         .filter_map(|(p, v)| Some(format!("{p}:{};", v?)))
         .collect();
     (!css.is_empty()).then_some(css)
+}
+
+/// A number of 0, which `dimension` takes for nothing.
+fn zero(v: &str) -> Option<String> {
+    let v = v.trim();
+    (v.trim_end_matches("px").parse::<f32>() == Ok(0.0)).then(|| "0".into())
+}
+
+/// An SVG length: a number is pixels, else a CSS length.
+fn svg_length(v: &str) -> Option<String> {
+    let v = v.trim();
+    let number = v.bytes().all(|b| b.is_ascii_digit() || b == b'.');
+    let safe = !v.is_empty() && v.bytes().all(|b| b.is_ascii_alphanumeric() || b".%".contains(&b));
+    safe.then(|| if number { format!("{v}px") } else { v.to_string() })
 }
 
 fn px(n: u32) -> String {

@@ -24,7 +24,7 @@ u, s, mark, br { display: inline }
 
 img, button, input, select, textarea { display: inline-block }
 
-progress, meter { display: inline-block } /* E39-M1: gauges get a replaced box */
+progress, meter { display: inline-block; vertical-align: -.2em } /* E39-M1: gauges get a replaced box */
 
 slot { display: contents } /* E34-M1: slotted content lays out in the parent flow */
 
@@ -50,7 +50,7 @@ dialog:not([open]) { display: none }
 [popover]:popover-open { display: block; border: 1px solid #767676; padding: 8px; background: #fff }
 
 /* E39-M2: fieldset groups with a border + legend; datalist is not rendered. */
-fieldset { display: block; border: 2px solid #c0c0c0; padding: 8px; margin: 0 2px }
+fieldset { display: block; border: 2px solid #c0c0c0; padding: .35em .75em .625em; margin: 0 2px }
 legend { display: block; padding: 0 2px }
 datalist { display: none }
 
@@ -67,14 +67,15 @@ template { display: none } /* E63-M1: <template> content is inert, never rendere
 noscript { display: none } /* E63-M3: scripts run, so <noscript> content is not rendered */
 
 body   { margin: 8px }
-p      { margin: 16px 0 }
-h1     { margin: 21px 0; font-size: 32px; font-weight: bold }
-h2     { margin: 19px 0; font-size: 24px; font-weight: bold }
-h3     { margin: 18px 0; font-size: 18px; font-weight: bold }
-h4     { margin: 21px 0; font-weight: bold }
-h5     { margin: 22px 0; font-size: 13px; font-weight: bold }
-h6     { margin: 24px 0; font-size: 11px; font-weight: bold }
-ul, ol { margin: 16px 0; padding-left: 40px }
+p      { margin: 1em 0 }
+h1     { margin: .67em 0; font-size: 2em; font-weight: bold }
+h2     { margin: .83em 0; font-size: 1.5em; font-weight: bold }
+h3     { margin: 1em 0; font-size: 1.17em; font-weight: bold }
+h4     { margin: 1.33em 0; font-weight: bold }
+h5     { margin: 1.67em 0; font-size: .83em; font-weight: bold }
+h6     { margin: 2.33em 0; font-size: .67em; font-weight: bold }
+/* A list in a list has no margins (and another marker): `hints.rs`. */
+ul, ol { margin: 1em 0; padding-left: 40px }
 ul     { list-style-type: disc }
 ol     { list-style-type: decimal }
 b, strong { font-weight: bold }
@@ -87,30 +88,42 @@ s, strike, del { text-decoration: line-through }
    cache off for every page. */
 a[href] { color: #0000ee; text-decoration: underline }
 mark { background: yellow; color: black }
-small, sub, sup { font-size: 83.33% }
+small, sub, sup { font-size: smaller }
+big { font-size: larger }
 /* E89-M1: vertical alignment (HTML §15.3.3, §15.3.8). */
 sub { vertical-align: sub }
 sup { vertical-align: super }
 thead, tbody, tfoot, tr { vertical-align: middle }
-td, th { vertical-align: inherit }
+td, th { vertical-align: inherit; padding: 1px }
 code, kbd, samp, tt, pre, listing, xmp, plaintext { font-family: monospace }
-pre, listing, xmp, plaintext { white-space: pre; margin: 16px 0 }
-blockquote, figure { margin: 16px 40px }
-dl     { margin: 16px 0 }
+pre, listing, xmp, plaintext { white-space: pre; margin: 1em 0 }
+blockquote, figure { margin: 1em 40px }
+dl     { margin: 1em 0 }
 dd     { margin-left: 40px }
 center { text-align: center }
-hr     { margin: 8px auto; border: 1px inset; color: gray }
+hr     { margin: .5em auto; border: 1px inset; color: gray }
 
+/* E108-M7: controls have a font of their own, at its own line height. */
+input, textarea, select, button {
+  font: 13.3333px Arial; letter-spacing: normal; word-spacing: normal; text-transform: none;
+  text-indent: 0; text-align: start;
+}
+input[type=checkbox] { margin: 3px 3px 3px 4px; box-sizing: border-box }
+input[type=radio] { margin: 3px 3px 0 5px; box-sizing: border-box }
+input[type=range] { margin: 2px; box-sizing: border-box }
+input[type=color] { box-sizing: border-box }
 input:not([type]), input[type=text], input[type=search], input[type=email],
 input[type=url], input[type=tel], input[type=password], input[type=number],
 input[type=date], input[type=time], input[type=month], input[type=week],
 input[type=datetime-local], textarea {
-  border: 2px solid #767676; padding: 1px 2px; background: white; color: black; font-size: 13px;
+  border: 2px solid #767676; padding: 1px 2px; background: white; color: black;
 }
+textarea { border-width: 1px; padding: 2px }
 button, input[type=button], input[type=submit], input[type=reset] {
-  border: 2px solid #767676; padding: 1px 6px; background: #e9e9ed; color: black; text-align: center; font-size: 13px;
+  border: 2px solid #767676; padding: 1px 6px; background: #e9e9ed; color: black; text-align: center; box-sizing: border-box;
 }
-select { border: 2px solid #767676; padding: 1px 2px; background: white; color: black; font-size: 13px; }
+select { border: 1px solid #767676; background: white; color: black; box-sizing: border-box }
+select[multiple], select[size]:not([size="1"]) { vertical-align: text-bottom }
 option, optgroup { display: none }
 
 /* E64-M1: the HTML `dir` attribute is a presentational hint mapping to the CSS

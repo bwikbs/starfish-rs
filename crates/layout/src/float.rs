@@ -14,7 +14,6 @@ pub(crate) enum FloatSide {
 /// Which float side(s) a `clear` (or a float drop-down) considers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ClearSides {
-    None,
     Left,
     Right,
     Both,
@@ -287,7 +286,6 @@ impl FloatContext {
         let mut floor = y_floor;
         for f in &self.floats {
             let considered = match sides {
-                ClearSides::None => false,
                 ClearSides::Left => f.side == FloatSide::Left,
                 ClearSides::Right => f.side == FloatSide::Right,
                 ClearSides::Both => true,
