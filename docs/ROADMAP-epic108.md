@@ -44,17 +44,27 @@ the order the application needs them:
 3. ✅ (`docs/design/E108-M4.md`) **Layout from scratch** for each `scrollHeight` / `offsetWidth` read and each
    change: 93 % of the time of a 2,700-node list, and nested grid / flex boxes
    are measured again at every level (M4).
-4. **Canvas background**: the root / body background does not cover the canvas,
+4. ✅ **Canvas background**: the root / body background does not cover the canvas,
    and positioned content below the body's end is cut off (M4).
-5. `width` / `height: fit-content | min-content | max-content` (parsed, not used),
+5. ✅ `width` / `height: fit-content | min-content | max-content` (parsed, not used),
    `grid-auto-columns` (M4).
-6. SVG: `gradientTransform` on gradients, lowercase SVG tag names in HTML
+6. ✅ SVG: `gradientTransform` on gradients, lowercase SVG tag names in HTML
    (`<lineargradient>`) (M4).
-7. A kept-alive connection the server closed is an error instead of a new
+7. ✅ A kept-alive connection the server closed is an error instead of a new
    request (M2).
 
-8. Setting up a window (a page or an `<iframe>`) takes 75 ms: every shim is
-   parsed and compiled again for each realm (M3 or later).
+8. ✅ Setting up a window (a page or an `<iframe>`) takes 75 ms: every shim is
+   parsed and compiled again for each realm (M3 or later). Now 55 ms: parsing
+   copied parenthesised expressions once per nesting level. What is left is
+   parsing 250 KB; installing big shims on first use is the next step.
+
+Comparing the place of every element of small everyday pages with Chrome
+found more; fixed at once: `currentColor` (only `border-color` knew it), floats
+after the first full row took one row each, gradient stops written
+`rgb(1, 2, 3)`, `::before` / `::after` that are not inline, scaled content drawn
+blurred or cut at the page's edge, `el.querySelector()` finding `el` itself,
+`:scope`. Open (M7): margins do not collapse, `line-height: normal` is 1.2 em
+whatever the font, borders and backgrounds at fractional positions leave seams.
 
 ## Milestones
 
@@ -65,6 +75,7 @@ the order the application needs them:
 | **E108-M3** | Styles as scripts see them: live author sheets, `style.sheet`, `CSSStyleSheet`; every property in `getComputedStyle`, pseudo-elements. | `js/src/dom/{computed,cssom}.rs`, `style/src/serialize.rs` (new) | a property the engine computes is answered | ⬜ |
 | **E108-M4** | Geometry as painted: image sizes, transforms, recursive scroll extent, page height, root background, `ch` from the font. | `layout/src/`, `paint/src/lib.rs`, `js/src/dom/geometry.rs` | reftests and `css_cssom-view` up | ⬜ |
 | **E108-M5** | Input leftovers: `wheel` events, modal dialogs (top layer, position, focus, backdrop, inert: WPT `modal-dialog-in-table-column`, `inert-node-is-not-highlighted`), form state apart from the attributes (`reset()`, dirty values, `<option>` selectedness, `:indeterminate`), what `click()` activates, `focus()` at once, `Range` geometry, `document.evaluate`, `:dir()`. | `engine/src/shell.rs`, `js/src/dom/` | testdriver lists up | ⬜ |
+| **E108-M7** | Everyday layout as in Chrome: margin collapsing, `line-height: normal`, whole-pixel boxes, then whatever else a comparison of element rectangles shows. Before M2. | `layout/src/` | the comparison pages have the same rectangles | ⬜ |
 | **E108-M6** | Integration: full WPT run, baselines, PARITY, HANDOFF. | docs | no regression | ⬜ |
 
 ## Non-goals
