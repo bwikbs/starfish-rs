@@ -53,14 +53,14 @@ objects are plain objects with no global constructor.
 
 | # | Area | C++ | rs | Epic | WPT lists | Pass | Reason / notes |
 |---|------|-----|----|------|-----------|------|----------------|
-| B1 | Compile-time feature gates (canvas, multimedia, workers, IDB, WebSocket, TTS, animation, `-webkit-` aliases, obsolete spec …) | yes | none | E104 | — | — | `crates/*/Cargo.toml`: no `[features]` table; every rs feature is always built |
-| B2 | Canvas (`STARFISH_ENABLE_CANVAS`) | yes | done | — | th:2dcontext | th 589/634 | always built; see D8 |
+| B1 | Compile-time feature gates (canvas, multimedia, workers, IDB, WebSocket, TTS, animation, `-webkit-` aliases, obsolete spec …) | yes | partial | — | — | — | Cargo features `js`, `canvas`, `svg-filters`, `workers`, `websocket`, `web-fonts`, all in `default` (E104-M5, `docs/design/E104-M5.md`; rows B2, B5 and B8). `js`, `svg-filters`, `web-fonts` have no C++ switch; animations and aliases are always built |
+| B2 | Canvas (`STARFISH_ENABLE_CANVAS`) | yes | done | — | th:2dcontext | th 589/634 | feature `canvas` (off: `getContext()` is null, as in C++); see D8 |
 | B3 | Multimedia `<video>`/`<audio>`/`<track>` (`MULTIMEDIA`, ffmpeg, ESPP, tcore) | yes | partial | — | th:html_media_muted | th 0/1 | non-goal (real playback/MSE); rs draws poster/placeholder only (`layout/src/boxtree.rs` Media box) |
 | B4 | WebGL (`WEBGL=1`) | flag | none | — | crash:webgl | crash 1/1 | non-goal; `member d.createElement('canvas').getContext('webgl') null` |
-| B5 | Workers (`WORKER`, `SHARED_WORKER`, `SERVICE_WORKER`) | flag | partial | — (shared/service) | th:worker, th:serviceworker | th 83/128, th 0/0 | `global Worker function` (dedicated, `js/src/worker/`, E102-M4); `global SharedWorker undefined` |
+| B5 | Workers (`WORKER`, `SHARED_WORKER`, `SERVICE_WORKER`) | flag | partial | — (shared/service) | th:worker, th:serviceworker | th 83/128, th 0/0 | feature `workers` (off: `Worker` undefined); `global Worker function` (dedicated, `js/src/worker/`, E102-M4); `global SharedWorker undefined` |
 | B6 | IndexedDB (`IDB=1`) | flag | none | E106 | th:indexeddb | th 0/3 | `global indexedDB undefined` |
 | B7 | WebRTC / WebAudio / AudioWorklet | flag / yes / flag | none | — | th:webrtc, th:webaudio_* | th 1/1 | non-goal; `global RTCPeerConnection undefined`, `global AudioContext undefined` |
-| B8 | WebSocket (`STARFISH_ENABLE_WEBSOCKET`) | yes | done | — | th:websocket | th 197/261 | always built (no feature flag); `global WebSocket function` (WS1) |
+| B8 | WebSocket (`STARFISH_ENABLE_WEBSOCKET`) | yes | done | — | th:websocket | th 197/261 | feature `websocket` (off: `WebSocket` undefined, as in C++); `global WebSocket function` (WS1) |
 | B9 | Web Speech TTS (`STARFISH_ENABLE_TTS`) | yes | none | later | — | — | `global speechSynthesis undefined` (T1) |
 | B10 | A11y touch exploration, legacy touch APIs | yes / flag | none | later | th:touch_events | th 1/1 | `global TouchEvent undefined`; no touch input path in `cli/src/window.rs` |
 | B11 | CSS transitions & animations (`STARFISH_ENABLE_ANIMATION`) | yes | partial | later | th:css_css-animations, th:css_css-transitions | th 8/19, th 4/21 | see C36–C37; Web Animations entry points none (D20) |

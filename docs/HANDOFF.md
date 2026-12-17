@@ -1,15 +1,15 @@
-# 인수인계 — starfish-rs (2026-12-11 기준)
+# 인수인계 — starfish-rs (2026-12-17 기준)
 
 이 문서는 이 저장소 작업을 이어받는 에이전트를 위한 것입니다. 맨 위부터 읽으면
 "지금 어디까지 했고, 다음에 무엇을 어떻게 하며, 무엇을 지켜야 하는지"를 알 수
-있게 정리했습니다. 최근 완료된 에픽의 계획과 통합 기록은 `docs/ROADMAP-epic101.md`(WPT 기준선은 `docs/WPT.md`)에
+있게 정리했습니다. 최근 완료된 에픽의 계획과 통합 기록은 `docs/ROADMAP-epic104.md`(WPT 기준선은 `docs/WPT.md`)에
 있습니다.
 
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 커밋: 이 문서를 갱신한 `E101-M6: integration — …` 커밋.
-- **Epic 1–102, 107 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 커밋: 이 문서를 갱신한 `E104-M6: integration — …` 커밋.
+- **Epic 1–104, 107 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -59,10 +59,12 @@
     `<select>` 팝업(`cli/src/popup.rs`)과 `select.value`, composition 이벤트 경로. `html_textfieldselection` 0→9/11. 통합 후 WPT 재측정은 건너뜀
   - Epic 103: 변이 프레임 증분화 — `restyle_mutation`(바뀐 노드가 닿는 요소만 다시 cascade), 박스 트리 유지와 부분 레이아웃
     (`starfish_layout::relayout`, `INCREMENTAL = true`), paint-only 프레임과 바뀐 행만 래스터(`paint/src/paint_only.rs`).
-    Wikipedia 사본 변이 프레임 53 → 6~13 ms. `STARFISH_CHECK_INCREMENTAL=1`이 자체 검증. 통합 후 WPT 재측정은 건너뜀
-- 다음 작업: **Epic 104**(추적 이슈 #2에서 이슈 번호 확인). M1(계획 `docs/ROADMAP-epic104.md` + 공용 인터페이스)부터. 이어서 105–106.
-  밀린 것: E102·E100·E99·E101·E103 통합 후 WPT 전체 재측정과 기준선 갱신(새 목록 8개는 기준선 없음), release bench,
-  실제 창에서 E101 수동 확인(§4).
+    Wikipedia 사본 변이 프레임 53 → 6~13 ms. `STARFISH_CHECK_INCREMENTAL=1`이 자체 검증. 통합 후 WPT 재측정은 건너뜀(E104에서 전체 측정)
+  - Epic 104: 메모리 예산과 경량 빌드 — `bench --memory`(`MemoryReport`, `Page::memory()`), 글리프를 그릴 때 하나씩 래스터
+    (`paint/src/glyph.rs`, fontdue는 dev-dependency), 퇴출하는 캐시(`paint/src/lru.rs`, 이미지 32 MB), 그린 만큼만 메모리를 쓰는
+    레이어(`mallopt`), Cargo feature 6개와 최소 빌드. 최대 RSS Wikipedia 280→188 MB, rust-lang.org 210→96, HN 98→50
+- 다음 작업: **Epic 105**(이슈 #11), 이어서 106(#12). M1(계획 `docs/ROADMAP-epic105.md` + 공용 인터페이스)부터.
+  WPT 전체 재측정(2026-12-17): 57.8 %, `tests/wpt/baseline/`이 전 목록의 기준선. 밀린 것: 실제 창에서 E101 수동 확인.
   C++ 참고 저장소(`bfb7295`)와 고정 커밋 WPT는 `~/workspace/work_lwe/work1/starfish`(`third_party/wpt`)에 있습니다(읽기 전용).
 
 ## 1. 프로젝트와 빌드
@@ -189,7 +191,23 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
   `bench`를 gdb 아래에서 실행하고 `handle SIGUSR1 stop print nopass`, 밖에서 주기적으로 `SIGUSR1`을 보내
   멈출 때마다 `bt`. 스크립트: scratchpad `e91/pmp.sh <바이너리> <페이지> <샘플 수> <워밍업 초>`.
 
-## 4. Epic 103 완료 요약
+## 4. Epic 104 완료 요약
+
+상세 내용은 `docs/ROADMAP-epic104.md`("Results (M6)"), `docs/design/E104-M{2,3,4,5}.md`, `docs/BENCH.md`("Memory", "Build sizes")에 있습니다.
+
+- **측정:** `bench <페이지> --frames 3 --memory`가 최대 RSS와 하위 시스템별 추정치를 출력. 새 캐시나 큰 필드를 추가하면 그 crate의
+  `memory.rs`에도 넣어야 합니다. Boa 힙은 잡히지 않음(Wikipedia 약 52 MB, 프레임 다음으로 큼).
+- **글리프:** `glyph::rasterize`는 fontdue 0.9.3과 바이트가 같아야 합니다(테스트가 내장 글꼴 전체를 비교). 4 MB 넘는 글꼴과 합성
+  기울임은 예전처럼 tiny-skia. 설치된 글꼴까지 비교: `cargo test --release -p starfish-paint --lib installed_faces -- --ignored`.
+- **캐시:** 글리프·shape는 `Lru`(두 세대), 디코딩된 이미지는 화면에 없는 것만 32 MB 초과 시 오래된 순으로 버리고 다시 받음.
+- **레이어:** `cli/src/main.rs`의 `map_large_blocks`(glibc 전용)가 페이지 크기 pixmap을 매번 새 매핑으로 받게 함. 대가로 Wikipedia
+  전체 페이지 `render`가 40→47 ms.
+- **feature:** `js`, `canvas`, `svg-filters`, `workers`, `websocket`, `web-fonts`(모두 기본 켜짐). 최소 빌드는
+  `cargo build -p starfish-cli --no-default-features`(15.0 MB, 기본 27.6 MB). `js`가 없으면 `paint/src/nojs.rs`가 `starfish_js`를 대신하므로
+  세션의 공개 타입을 바꾸면 거기도 고쳐야 하고, 그 기능의 테스트에는 `#[cfg(feature = …)]`를 붙입니다. CI `minimal` 잡이 확인.
+- **CI:** Epic 98부터 Clippy 단계가 계속 실패해 골든 검사가 건너뛰어지고 있었음. 고쳤으니 푸시 전에 `ci.yml`의 Clippy 명령을 돌릴 것.
+
+## 4⁗⁗″. Epic 103 완료 요약 (이전)
 
 상세 내용은 `docs/ROADMAP-epic103.md`("Design", "Results (M6)"), `docs/design/E103-M{2,3,4}.md`, `docs/BENCH.md`("One mutation")에 있습니다.
 
@@ -385,7 +403,6 @@ Wikipedia 사본은 `docs/ROADMAP-epic90.md` "Test pages"에 있습니다. 요�
     `raster.rs`와 중복.
   - SVG mask 내용은 전체 크기 스크래치에 그림; SVG 배경 타일은 `background-blend-mode` 무시·타일마다 재생성;
     `space`/`round`와 다른 키워드의 쌍(`space no-repeat`), `mask-repeat`의 `space/round` 미지원.
-  - 글리프 캐시·shape 캐시는 상한에서 전부 비움(LRU 아님).
 - **레이아웃:**
   - 퍼센트 높이의 남은 경우: 여러 줄 flex·높이가 auto인 컨테이너의 stretch 항목은 불확정(§9.4 11단계 재배치 없음, 내용으로
     정해진 줄 높이 포함); grid 대체 요소에 한 축만 명시 `stretch`면 다른 축 비율 미조정; grid `aspect-ratio` 높이가 min/max

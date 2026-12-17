@@ -25,6 +25,34 @@ cargo build --release
 - All lists: a loop over `tests/wpt/lists/*/*.res` (as `.github/workflows/wpt-nightly.yml`
   does); ≈ 1 h with `--jobs 6` on the development PC.
 
+## Full run — after Epic 104 (2026-12-17)
+
+Every list, release, `--jobs 3 --timeout 30`, the tree of E104-M4; it is the
+committed `tests/wpt/baseline/` (the eight lists of Epics 99–101 have one now).
+
+| Kind | Tests | Rate | Subtests |
+|------|------:|-----:|---------:|
+| testharness | 2,186 / 4,533 | 48.2 % | 25,664 / 37,208 |
+| reftest | 5,010 / 8,967 | 55.9 % | – |
+| crashtest | 1,430 / 1,436 | 99.6 % | – |
+| **all** | **8,626 / 14,936** | **57.8 %** | |
+
+Against the earlier baseline (testharness from E102, the rest from E98) 33
+tests or subtests passed then and do not now:
+
+- 11 `::selection` / highlight tests and 6 `body-margin-*`: passed because
+  neither side of the comparison was drawn (no selection, no `data:` frame).
+  Now both are, and the difference shows: `::selection` cascade of custom
+  properties and `:visited`, `marginwidth` of a framed `<body>`.
+- 3 crash tests: `importNode` with a node of another frame's document panics.
+  Two worker tests: `getSelection` and `CanvasRenderingContext2D` are exposed.
+  Both fixed right after this run (E105).
+- `<option>` / `<select>`: "dirtiness" of `selected`, the identity of
+  `selectedOptions`, the rendering after a form reset. Open.
+- The rest one by one: `feImage` orientation, a filter region on a transformed
+  child, system colors in a canvas shadow, `calc()` in `text-shadow`, and
+  `timeout-close.html` (a synchronous XHR in a frame). Open.
+
 ## Epic 103 — milestone runs only (2026-12-11)
 
 Epic 103 changes frame times, not results: no list was rerun at E103-M6 and

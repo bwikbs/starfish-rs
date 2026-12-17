@@ -177,6 +177,30 @@ they leave out, and the Boa heap they cannot see, in `docs/design/E104-M2.md`).
 | dom | 3.2 | 0.2 | 0.4 | 0.0 | 0.0 |
 | total of all entries | 147.7 | 104.1 | 53.6 | 26.2 | 24.6 |
 
+After the epic (E104-M6, 2026-12-17, same machine, pages and command; M3:
+glyphs on demand, caches that evict; M4: layers that take only what is drawn):
+
+| | Wikipedia | rust-lang.org | Hacker News | `demo.html` | empty page |
+|---|---:|---:|---:|---:|---:|
+| after load | 103.4 | 42.9 | 29.6 | 11.1 | 10.7 |
+| after the first render | 142.7 | 67.9 | 39.2 | 14.8 | 12.7 |
+| **peak** | **188.3** | **95.9** | **50.2** | **17.2** | **13.0** |
+| peak, before → after | −33 % | −54 % | −49 % | −60 % | −68 % |
+| | | | | | |
+| bench: frames it holds | 54.5 | 43.4 | 7.5 | 1.9 | 0.1 |
+| js: sheets, document | 5.6 | 3.7 | 0.6 | 0.0 | 0.0 |
+| sheets | 3.7 | 3.5 | 0.2 | 0.0 | 0.0 |
+| fonts | 0.8 | 0.3 | 0.2 | 0.0 | 0.0 |
+| style | 6.6 | 0.2 | 1.0 | 0.0 | 0.0 |
+| layout | 3.2 | 0.5 | 1.0 | 0.0 | 0.0 |
+| dom | 3.2 | 0.2 | 0.4 | 0.0 | 0.0 |
+| total of all entries | 80.6 | 51.9 | 11.1 | 2.0 | 0.1 |
+
+Time against E104-M2, `bench` medians: the first render is 35–45 ms shorter on
+the three sites (no face is parsed whole); mutation frames on rust-lang.org 9.5
+→ 2.2 (paint) and 12.2 → 5.5 ms (layout); `render` of the whole Wikipedia page
+40 → 47 ms (page faults, `docs/design/E104-M4.md`); the rest is within noise.
+
 ## Build sizes (Epic 104)
 
 `cargo build --release -p starfish-cli`, x86-64 Linux, rustc 1.95, MB (10⁶
