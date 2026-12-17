@@ -17,7 +17,7 @@ use starfish_style::{
 };
 
 use crate::display::{
-    GradKind, GradSpread, GradUnits, MaskBox, MaskMode, PaintCmd, Radii, SvgFillRule, SvgGeom, SvgGradient, SvgLineCap,
+    GradKind, GradSpread, GradUnits, MaskBox, MaskComposite, MaskMode, PaintCmd, Radii, SvgFillRule, SvgGeom, SvgGradient, SvgLineCap,
     SvgLineJoin, SvgPaint, SvgStrokeStyle, TextClipGlyph,
 };
 use crate::font::{FontDb, GlyphBitmap};
@@ -2053,12 +2053,9 @@ fn composite_svg_mask_layer(
 
 /// Apply a `mask-image` to a popped layer: render each mask layer's source into a
 /// full-size scratch pixmap, derive its per-pixel coverage (alpha or luminance),
-/// combine all layers' coverage by MAX (E47-M3: union — the default `add`
-/// composite approximated), then multiply all four premultiplied bytes of `layer`
-/// by `cov/255`. Applied AFTER the layer's `filter`, BEFORE compositing.
-///
-/// A single mask layer is byte-identical to the E21-M3 single-mask path: the
-/// combined coverage equals that one layer's coverage.
+/// combine all layers' coverage by their `mask-composite`, then multiply all four
+/// premultiplied bytes of `layer` by `cov/255`. Applied AFTER the layer's
+/// `filter`, BEFORE compositing.
 ///
 /// E92-M6: `layer` may be a sub-rect of the page placed at `(x, y)`. Each mask
 /// source renders in page coordinates (identical pixels) into `msrc`, a
@@ -2076,25 +2073,31 @@ fn apply_mask(
     let lw = layer.width() as usize;
     let n = lw * (layer.height() as usize);
     let (pw, ph) = (msrc.width() as usize, msrc.height() as i32);
-    // Combined per-pixel coverage, MAX across layers (union). 0 = fully masked out.
+    // Combined per-pixel coverage, from the bottom up. 0 = fully masked out.
     let mut cov = vec![0u8; n];
-    let mut any = false;
-    for (mode, cmds) in &mb.layers {
-        let drawn = draw_mask(msrc, cmds, fonts, images);
+    for (k, mask) in mb.layers.iter().enumerate().rev() {
+        let drawn = draw_mask(msrc, &mask.cmds, fonts, images);
+        let composite = if k + 1 == mb.layers.len() { MaskComposite::Add } else { mask.composite };
         let mdata = msrc.data();
         let at = |i: usize| ((y as usize + i / lw) * pw + x as usize + i % lw) * 4;
         for (i, m) in (0..n).map(|i| (i, &mdata[at(i)..at(i) + 4])) {
-            let c = match mode {
+            let c = match mask.mode {
                 MaskMode::Alpha => m[3] as u32,
                 // Luminance over the PREMULTIPLIED bytes (so a transparent source
                 // contributes 0). Rec.601-ish integer weights.
                 MaskMode::Luminance => {
                     (299 * m[0] as u32 + 587 * m[1] as u32 + 114 * m[2] as u32) / 1000
                 }
+            };
+            let below = cov[i] as u32;
+            // E108-M9
+            let out = |a: u32, b: u32| (a * (255 - b) + 127) / 255;
+            cov[i] = match composite {
+                MaskComposite::Add => c + out(below, c),
+                MaskComposite::Subtract => out(c, below),
+                MaskComposite::Intersect => c - out(c, below),
+                MaskComposite::Exclude => out(c, below) + out(below, c),
             } as u8;
-            if c > cov[i] {
-                cov[i] = c;
-            }
         }
         clear_px(
             msrc.data_mut(),
@@ -2107,10 +2110,6 @@ fn apply_mask(
             msrc.data().iter().all(|&b| b == 0),
             "E92-M6: a mask source was drawn outside its reported area"
         );
-        any = true;
-    }
-    if !any {
-        return;
     }
     let buf = layer.data_mut();
     for (px, c) in buf.chunks_exact_mut(4).zip(cov.iter()) {
@@ -4303,6 +4302,7 @@ fn src_over_pixel(buf: &mut [u8], idx: usize, color: Rgba, a: u8) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use starfish_css::ColorMix;
     use starfish_layout::Rect;
     use starfish_net::{file_url_from_path, LocalLoader, Url};
     use std::path::Path;
@@ -5445,7 +5445,8 @@ mod tests {
 
     // --- E21-M3: mask-image + backdrop-filter rasterization ---
 
-    use starfish_style::{BgRepeat, BgSize, GradientStop, LengthPct, LinearGradient, MaskSpec};
+    use crate::display::MaskLayer;
+    use starfish_style::{GradientStop, LengthPct, LinearGradient};
 
     // E48-M1: a repeating-linear-gradient tiles its stop period across the box.
     #[test]
@@ -5481,6 +5482,8 @@ mod tests {
                 stop(white, 0.2),
             ],
             repeating: true,
+            corner: None,
+            mix: ColorMix::SRGB,
         };
         let cmds = vec![PaintCmd::GradientRect {
             rect,
@@ -5534,6 +5537,8 @@ mod tests {
                 stop(white, 0.2),
             ],
             repeating: false,
+            corner: None,
+            mix: ColorMix::SRGB,
         };
         let cmds = vec![PaintCmd::GradientRect {
             rect,
@@ -5584,6 +5589,8 @@ mod tests {
                 stop_px(white, 20.0),
             ],
             repeating: false,
+            corner: None,
+            mix: ColorMix::SRGB,
         };
         let cmds = vec![PaintCmd::GradientRect {
             rect,
@@ -5604,6 +5611,7 @@ mod tests {
         GradientStop {
             color,
             pos: Some(starfish_style::GradientStopPos::Frac(pos)),
+            hint: None,
         }
     }
 
@@ -5612,6 +5620,7 @@ mod tests {
         GradientStop {
             color,
             pos: Some(starfish_style::GradientStopPos::Px(px)),
+            hint: None,
         }
     }
 
@@ -5642,45 +5651,11 @@ mod tests {
         rasterize(&cmds, w, h, &fonts, &empty_store())
     }
 
-    fn mask_box(image: MaskImage, mode: MaskMode, w: f32, h: f32) -> MaskBox {
-        let rect = Rect {
-            x: 0.0,
-            y: 0.0,
-            width: w,
-            height: h,
-        };
-        MaskBox {
-            specs: vec![MaskSpec {
-                image,
-                mode,
-                size: BgSize::Auto,
-                position: (LengthPct::Px(0.0), LengthPct::Px(0.0)),
-                repeat: BgRepeat::Repeat,
-                origin: MaskGeometryBox::BorderBox,
-                clip: MaskGeometryBox::BorderBox,
-            }],
-            rect,
-            padding_box: rect,
-            content_box: rect,
-            radius: [0.0; 4].into(),
-        }
-    }
-
-    // E47-M3: build a multi-layer `MaskBox` from several specs (same geometry).
-    fn mask_box_multi(specs: Vec<MaskSpec>, w: f32, h: f32) -> MaskBox {
-        let rect = Rect {
-            x: 0.0,
-            y: 0.0,
-            width: w,
-            height: h,
-        };
-        MaskBox {
-            specs,
-            rect,
-            padding_box: rect,
-            content_box: rect,
-            radius: [0.0; 4].into(),
-        }
+    fn mask_box(gradient: LinearGradient, mode: MaskMode, w: f32, h: f32) -> MaskBox {
+        let rect = Rect { x: 0.0, y: 0.0, width: w, height: h };
+        let (radius, blend) = ([0.0; 4].into(), BlendMode::Normal);
+        let cmds = vec![PaintCmd::GradientRect { rect, gradient, radius, blend }];
+        MaskBox { layers: vec![MaskLayer { mode, composite: MaskComposite::Add, cmds }] }
     }
 
     fn pure_red() -> Rgba {
@@ -5713,10 +5688,12 @@ mod tests {
             angle_deg: 90.0,
             stops: vec![stop(opaque, 0.0), stop(clear, 1.0)],
             repeating: false,
+            corner: None,
+            mix: ColorMix::SRGB,
         };
         let pm = render_masked(
             pure_red(),
-            mask_box(MaskImage::Gradient(g), MaskMode::Alpha, 40.0, 10.0),
+            mask_box(g, MaskMode::Alpha, 40.0, 10.0),
             40,
             10,
         );
@@ -5751,10 +5728,12 @@ mod tests {
             angle_deg: 90.0,
             stops: vec![stop(white, 0.0), stop(black, 1.0)],
             repeating: false,
+            corner: None,
+            mix: ColorMix::SRGB,
         };
         let pm = render_masked(
             pure_red(),
-            mask_box(MaskImage::Gradient(g), MaskMode::Luminance, 40.0, 10.0),
+            mask_box(g, MaskMode::Luminance, 40.0, 10.0),
             40,
             10,
         );
@@ -5771,99 +5750,27 @@ mod tests {
     // LEFT (transparent right); layer B is opaque on the RIGHT (transparent left).
     // Either layer alone would mask away the opposite end; their union keeps BOTH
     // ends, so neither end is masked to white.
-    fn alpha_grad_spec(angle: f32) -> MaskSpec {
-        let opaque = Rgba {
-            r: 0,
-            g: 0,
-            b: 0,
-            a: 255,
-        };
-        let clear = Rgba {
-            r: 0,
-            g: 0,
-            b: 0,
-            a: 0,
-        };
-        MaskSpec {
-            image: MaskImage::Gradient(LinearGradient {
-                angle_deg: angle,
-                stops: vec![stop(opaque, 0.0), stop(clear, 1.0)],
-                repeating: false,
-            }),
-            mode: MaskMode::Alpha,
-            size: BgSize::Auto,
-            position: (LengthPct::Px(0.0), LengthPct::Px(0.0)),
-            repeat: BgRepeat::Repeat,
-            origin: MaskGeometryBox::BorderBox,
-            clip: MaskGeometryBox::BorderBox,
-        }
-    }
-
     #[test]
     fn two_mask_layers_union_coverage() {
         // angle 90 = opaque-left→clear-right; angle 270 = opaque-right→clear-left.
-        let mb = mask_box_multi(vec![alpha_grad_spec(90.0), alpha_grad_spec(270.0)], 40.0, 10.0);
-        assert_eq!(mb.specs.len(), 2, "MaskBox carries 2 specs");
+        let black = |a| Rgba { r: 0, g: 0, b: 0, a };
+        let layer = |angle_deg| {
+            let g = LinearGradient {
+                angle_deg,
+                corner: None,
+                stops: vec![stop(black(255), 0.0), stop(black(0), 1.0)],
+                repeating: false,
+                mix: ColorMix::SRGB,
+            };
+            mask_box(g, MaskMode::Alpha, 40.0, 10.0).layers
+        };
+        let mb = MaskBox { layers: [layer(90.0), layer(270.0)].concat() };
         let pm = render_masked(pure_red(), mb, 40, 10);
         let left = pm.pixel(1, 5).unwrap();
         let right = pm.pixel(38, 5).unwrap();
         // Union keeps red at BOTH ends (single-layer would mask one end to white).
         assert!(left.red() > 200, "left kept by layer A: {left:?}");
         assert!(right.red() > 200, "right kept by layer B: {right:?}");
-    }
-
-    #[test]
-    fn single_layer_via_multi_matches_single() {
-        // A 1-element specs Vec must render identically to the legacy single mask.
-        let g = LinearGradient {
-            angle_deg: 90.0,
-            stops: vec![
-                stop(
-                    Rgba {
-                        r: 0,
-                        g: 0,
-                        b: 0,
-                        a: 255,
-                    },
-                    0.0,
-                ),
-                stop(
-                    Rgba {
-                        r: 0,
-                        g: 0,
-                        b: 0,
-                        a: 0,
-                    },
-                    1.0,
-                ),
-            ],
-            repeating: false,
-        };
-        let single = render_masked(
-            pure_red(),
-            mask_box(MaskImage::Gradient(g.clone()), MaskMode::Alpha, 40.0, 10.0),
-            40,
-            10,
-        );
-        let multi = render_masked(
-            pure_red(),
-            mask_box_multi(
-                vec![MaskSpec {
-                    image: MaskImage::Gradient(g),
-                    mode: MaskMode::Alpha,
-                    size: BgSize::Auto,
-                    position: (LengthPct::Px(0.0), LengthPct::Px(0.0)),
-                    repeat: BgRepeat::Repeat,
-                    origin: MaskGeometryBox::BorderBox,
-                    clip: MaskGeometryBox::BorderBox,
-                }],
-                40.0,
-                10.0,
-            ),
-            40,
-            10,
-        );
-        assert_eq!(single.data(), multi.data(), "single layer byte-identical");
     }
 
     #[test]
@@ -6356,7 +6263,9 @@ mod e90_tests {
 mod e92_tests {
     use super::*;
     use starfish_net::{LocalLoader, Url};
-    use starfish_style::{BgRepeat, BgSize, GradientStop, GradientStopPos, MaskSpec};
+    use starfish_css::ColorMix;
+    use crate::display::MaskLayer;
+    use starfish_style::{GradientStop, GradientStopPos, LinearGradient};
 
     /// E92-M6: two masked boxes (the mask source pixmap is reused between
     /// them) render byte-identical to the full-page mask + composite path.
@@ -6373,6 +6282,7 @@ mod e92_tests {
                 a,
             },
             pos: Some(GradientStopPos::Frac(f)),
+            hint: None,
         };
         let masked = |x: f32, y: f32, bw: f32, bh: f32| {
             let rect = Rect {
@@ -6381,24 +6291,17 @@ mod e92_tests {
                 width: bw,
                 height: bh,
             };
+            let gradient = LinearGradient {
+                angle_deg: 90.0,
+                corner: None,
+                stops: vec![stop(255, 0.0), stop(0, 1.0)],
+                repeating: false,
+                mix: ColorMix::SRGB,
+            };
+            let (radius, blend) = ([0.0; 4].into(), BlendMode::Normal);
+            let cmd = PaintCmd::GradientRect { rect, gradient, radius, blend };
             let mask = MaskBox {
-                specs: vec![MaskSpec {
-                    image: MaskImage::Gradient(LinearGradient {
-                        angle_deg: 90.0,
-                        stops: vec![stop(255, 0.0), stop(0, 1.0)],
-                        repeating: false,
-                    }),
-                    mode: MaskMode::Alpha,
-                    size: BgSize::Auto,
-                    position: (LengthPct::Px(0.0), LengthPct::Px(0.0)),
-                    repeat: BgRepeat::Repeat,
-                    origin: MaskGeometryBox::BorderBox,
-                    clip: MaskGeometryBox::BorderBox,
-                }],
-                rect,
-                padding_box: rect,
-                content_box: rect,
-                radius: [0.0; 4].into(),
+                layers: vec![MaskLayer { mode: MaskMode::Alpha, composite: MaskComposite::Add, cmds: vec![cmd] }],
             };
             let fill = PaintCmd::FillRect {
                 rect,

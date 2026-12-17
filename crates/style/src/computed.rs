@@ -1229,9 +1229,8 @@ pub enum BgRepeat {
     Round,
 }
 
-/// Geometry box for `background-origin`/`background-clip` (E47-M1). The
-/// background analog of `MaskGeometryBox` (mask has an extra `NoClip`; background
-/// does not). `origin` resolves position/percent-size; `clip` bounds the paint.
+/// Geometry box for `background-origin`/`background-clip` (E47-M1) and those of
+/// masks. `origin` resolves position/percent-size; `clip` bounds the paint.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BgGeometryBox {
     BorderBox,
@@ -1240,6 +1239,8 @@ pub enum BgGeometryBox {
     // E47-M2: `background-clip: text` (also `-webkit-background-clip: text`).
     // Not a rect — the background is clipped to the element's text glyphs.
     Text,
+    /// Of a mask only.
+    NoClip,
 }
 
 /// `background-attachment` (E47-M2). Per-layer. `Scroll`/`Local` position the
@@ -1310,9 +1311,6 @@ impl BackgroundLists {
     }
 }
 
-/// One `mask-image` source (E21-M3): the same images as a background's.
-pub type MaskImage = BgImage;
-
 /// `mask-mode` (E21-M3). `Alpha` uses the source's alpha channel as coverage;
 /// `Luminance` uses its luminance (× alpha). Initial `Alpha`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1321,31 +1319,37 @@ pub enum MaskMode {
     Luminance,
 }
 
-/// Geometry box for `mask-origin`/`mask-clip` (E32-M2). `mask-clip` also allows
-/// `NoClip`. Initial (for mask) `BorderBox`.
+/// `mask-composite`: how a layer is put together with those below it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MaskGeometryBox {
-    BorderBox,
-    PaddingBox,
-    ContentBox,
-    NoClip,
+pub enum MaskComposite {
+    Add,
+    Subtract,
+    Intersect,
+    Exclude,
 }
 
-/// A computed `mask` layer (E21-M3; E47-M3 makes `mask` a `Vec` of these).
-/// Reuses `BgSize`/`BgRepeat`
-/// for sizing/tiling of `url` sources (gradient masks box-fill, ignoring
-/// size/repeat). `origin`/`clip` (E32-M2) pick the geometry box the position is
-/// resolved against / the painted area is clipped to. NOT inherited; initial
-/// `None`. Forces an offscreen layer.
+/// A computed `mask` layer (E21-M3): placed as a background's (E108-M9).
 #[derive(Debug, Clone, PartialEq)]
 pub struct MaskSpec {
-    pub image: MaskImage,
+    pub layer: BackgroundLayer,
     pub mode: MaskMode,
-    pub size: BgSize,
-    pub position: (LengthPct, LengthPct),
-    pub repeat: BgRepeat,
-    pub origin: MaskGeometryBox,
-    pub clip: MaskGeometryBox,
+    pub composite: MaskComposite,
+}
+
+impl MaskSpec {
+    /// A layer with the initial values.
+    pub(crate) fn new(image: BgImage) -> MaskSpec {
+        let layer = BackgroundLayer { origin: BgGeometryBox::BorderBox, ..BackgroundLayer::new(image) };
+        MaskSpec { layer, mode: MaskMode::Alpha, composite: MaskComposite::Add }
+    }
+}
+
+/// E108-M9: the `mask-*` lists as declared (see `BackgroundLists`).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct MaskLists {
+    pub layer: BackgroundLists,
+    pub mode: Vec<MaskMode>,
+    pub composite: Vec<MaskComposite>,
 }
 
 /// A parsed `linear-gradient(...)`. `angle_deg` is in CSS degrees (0deg = to
@@ -2009,6 +2013,7 @@ pub struct ComputedStyle {
     /// layer; the layers' coverage is composited (E47-M3: multi-layer, union/MAX).
     /// On the heap to keep `ComputedStyle` small (helps the stack limit).
     pub mask: Vec<MaskSpec>,
+    pub mask_lists: Option<Box<MaskLists>>,
     /// `backdrop-filter` (E21-M3) — paint-time only, NOT inherited. Empty = none
     /// (no backdrop snapshot). Functions apply in source order to the backdrop.
     pub backdrop_filter: Vec<FilterFn>,
@@ -2402,7 +2407,7 @@ pub enum RestyleDamage {
 // Hit testing reads some (`transform`, `visibility`, `pointer-events`,
 // `z-index`, `clip-path`): a paint-only frame must rebuild its hit lists.
 pub const REPAINT_FIELDS: &[&str] = &[
-    "color", "background_color_clip", "background_lists", "border_color", "border_radius", "border_radius_pct",
+    "color", "background_color_clip", "background_lists", "mask_lists", "border_color", "border_radius", "border_radius_pct",
     "border_radius_v", "box_shadow", "text_shadow", "outline", "opacity", "transform",
     "transform_origin", "individual_transform", "backface_visibility_hidden",
     "transform_style_preserve3d", "filter", "mix_blend_mode", "isolation", "z_index",
@@ -2445,6 +2450,7 @@ impl ComputedStyle {
             match f {
                 "color" => self.color.clone_from(&old.color),
                 "background_lists" => self.background_lists.clone_from(&old.background_lists),
+                "mask_lists" => self.mask_lists.clone_from(&old.mask_lists),
                 "background_color_clip" => self.background_color_clip.clone_from(&old.background_color_clip),
                 "border_color" => self.border_color.clone_from(&old.border_color),
                 "border_radius" => self.border_radius.clone_from(&old.border_radius),
@@ -2787,6 +2793,7 @@ impl ComputedStyle {
             background_color: TRANSPARENT,
             background_layers: Vec::new(),
             background_lists: None,
+            mask_lists: None,
             background_color_clip: BgGeometryBox::BorderBox, // E47-M1
 
             border_radius: [0.0; 4],

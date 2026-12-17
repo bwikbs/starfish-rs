@@ -3,10 +3,10 @@
 use starfish_layout::{Dimensions, EdgeSizes, Rect};
 use starfish_style::{
     BackgroundLayer, BgAttachment, BgGeometryBox, BgImage, BgRepeat, BgSize, BgSizeAxis, BlendMode,
-    ComputedStyle, ImageRendering, LengthPct, MaskGeometryBox, MaskMode, StyledTree,
+    ComputedStyle, ImageRendering, LengthPct, StyledTree,
 };
 
-use crate::display::{emit_svg_into, inset_radius, used_radius, PaintCmd, Radii};
+use crate::display::{emit_svg_into, inset_radius, used_radius, MaskLayer, PaintCmd, Radii};
 use crate::font::FontDb;
 use crate::image_store::ImageStore;
 
@@ -46,7 +46,9 @@ impl Boxes {
     fn get(&self, b: BgGeometryBox) -> (Rect, Radii) {
         match b {
             // `text`: the glyphs are cut out of it (`PushTextClip`).
-            BgGeometryBox::BorderBox | BgGeometryBox::Text => self.border,
+            // shortcut: `no-clip` (of a mask) clips to the border box; leave it
+            // out when a masked box's shadow has to show.
+            BgGeometryBox::BorderBox | BgGeometryBox::Text | BgGeometryBox::NoClip => self.border,
             BgGeometryBox::PaddingBox => self.padding,
             BgGeometryBox::ContentBox => self.content,
         }
@@ -97,30 +99,15 @@ pub(crate) fn is_smooth(style: &ComputedStyle) -> bool {
 }
 
 /// What to draw for each `mask` layer of `style`, in the boxes of `d`.
-pub(crate) fn masks(d: &Dimensions, style: &ComputedStyle, src: Sources<'_>) -> Vec<(MaskMode, Vec<PaintCmd>)> {
+pub(crate) fn masks(d: &Dimensions, style: &ComputedStyle, src: Sources<'_>) -> Vec<MaskLayer> {
     let boxes = Boxes::of(d, style);
-    let of = |b| match b {
-        MaskGeometryBox::PaddingBox => boxes.padding,
-        MaskGeometryBox::ContentBox => boxes.content,
-        // shortcut: `no-clip` clips to the border box; leave it out when a
-        // masked box's shadow has to show.
-        MaskGeometryBox::BorderBox | MaskGeometryBox::NoClip => boxes.border,
-    };
     let layer = |m: &starfish_style::MaskSpec| {
-        let layer = BackgroundLayer {
-            image: m.image.clone(),
-            size: m.size,
-            position: m.position,
-            repeat: m.repeat,
-            origin: BgGeometryBox::BorderBox,
-            clip: BgGeometryBox::BorderBox,
-            attachment: BgAttachment::Scroll,
-        };
-        let mut out = Vec::new();
-        let (origin, clip) = (of(m.origin).0, of(m.clip));
-        let tiling = Tiling { layer: &layer, origin, clip, blend: BlendMode::Normal, smooth: is_smooth(style) };
-        tiling.emit(&layer.image, src, &mut out);
-        (m.mode, out)
+        let layer = &m.layer;
+        let mut cmds = Vec::new();
+        let (origin, clip) = (boxes.get(layer.origin).0, boxes.get(layer.clip));
+        Tiling { layer, origin, clip, blend: BlendMode::Normal, smooth: is_smooth(style) }
+            .emit(&layer.image, src, &mut cmds);
+        MaskLayer { mode: m.mode, composite: m.composite, cmds }
     };
     style.mask.iter().map(layer).collect()
 }

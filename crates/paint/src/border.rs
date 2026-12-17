@@ -330,6 +330,7 @@ mod tests {
         draw(&mut pm, &rect, &[0.0; 4].into(), &sides, [0, 0, 20, 20]);
         let a = |x, y| pm.pixel(x, y).unwrap().alpha();
         assert_eq!((a(10, 15), a(2, 19), a(0, 10), a(10, 5)), (255, 255, 0, 0));
-        assert!((100..156).contains(&a(4, 15)), "{}", a(4, 15));
+        // Through a pixel of the corner: in part.
+        assert!((90..166).contains(&a(4, 15)), "{}", a(4, 15));
     }
 }

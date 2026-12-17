@@ -226,7 +226,7 @@ fn place(cmd: &mut PaintCmd, (s, dx, dy): Place) {
         }
         PaintCmd::PushLayer { mask, .. } => {
             let layers = mask.iter_mut().flat_map(|m| &mut m.layers);
-            layers.for_each(|(_, cmds)| shift_all(cmds, (dx, dy)));
+            layers.for_each(|l| shift_all(&mut l.cmds, (dx, dy)));
         }
         PaintCmd::Tiles { rect: r, radius, tile, image, .. } => {
             rect(r);

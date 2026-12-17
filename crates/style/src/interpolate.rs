@@ -411,10 +411,9 @@ mod tests {
             lerp_lengthpct(LengthPct::Px(0.0), LengthPct::Px(10.0), 0.5),
             LengthPct::Px(5.0)
         );
-        // mixed → discrete.
         assert_eq!(
-            lerp_lengthpct(LengthPct::Px(0.0), LengthPct::Percent(100.0), 0.6),
-            LengthPct::Percent(100.0)
+            lerp_lengthpct(LengthPct::Px(8.0), LengthPct::Percent(100.0), 0.5),
+            LengthPct::Calc { px: 4.0, percent: 50.0 }
         );
     }
 }

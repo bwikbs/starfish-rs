@@ -47,7 +47,7 @@ pub use computed::{
     AutoRepeatKind, GridAutoRepeat, GridLine,
     GridPlacement, Hyphens, ImageRendering, IndividualTransform, Isolation, JumpTerm,
     JustifyContent, Length, LengthPct,
-    LineHeight, LinearGradient, ListStylePosition, ListStyleType, MaskGeometryBox, MaskImage,
+    LineHeight, LinearGradient, ListStylePosition, ListStyleType, MaskComposite,
     MaskMode, MaskSpec, MinMaxSize, ObjectFit, OffsetAnchor, OffsetPath, OffsetPathValue, OffsetRotate, Outline, Overflow, OverflowWrap, PointerEvents, Position,
     RadialGradient, RadialSize, RectClip,
     ScrollbarGutter, ScrollbarWidth, TabSize, TableLayout, TextAlign,
@@ -5055,7 +5055,7 @@ mod tests {
             "div",
         );
         assert_eq!(g.stops.len(), 4);
-        assert_eq!(g.stops[0].pos, Some(GradientStopPos::Frac(0.0)));
+        assert_eq!(g.stops[0].pos, Some(GradientStopPos::Px(0.0)));
         assert_eq!(g.stops[1].pos, Some(GradientStopPos::Px(10.0)));
         assert_eq!(g.stops[2].pos, Some(GradientStopPos::Px(10.0)));
         assert_eq!(g.stops[3].pos, Some(GradientStopPos::Px(20.0)));
@@ -5227,16 +5227,26 @@ mod tests {
 
     // E47-M1: background-origin / background-clip
     #[test]
-    fn bg_origin_clip_default_border_box() {
+    fn bg_origin_clip_defaults() {
         let (doc, t) = style(
             "<div>x</div>",
             "div { background-image: url(a.png) }",
         );
         let l = &t.computed(find(&doc, "div")).background_layers;
-        // Engine default = border-box for byte-identity (deviates from the CSS
-        // `background-origin:padding-box` initial; documented on BackgroundLayer).
-        assert_eq!(l[0].origin, computed::BgGeometryBox::BorderBox);
+        assert_eq!(l[0].origin, computed::BgGeometryBox::PaddingBox);
         assert_eq!(l[0].clip, computed::BgGeometryBox::BorderBox);
+    }
+
+    // E108-M9: one axis at a time, over the list there is.
+    #[test]
+    fn bg_position_axes() {
+        use LengthPct::{Calc, Percent, Px};
+        let css = "div { background: url(a.png) 1px 2px, url(b.png) 3px 4px; background-position-x: right 5px; \
+                   background-position-y: bottom, 6px }";
+        let (doc, t) = style("<div>x</div>", css);
+        let l = &t.computed(find(&doc, "div")).background_layers;
+        let right = Calc { px: -5.0, percent: 100.0 };
+        assert_eq!((l[0].position, l[1].position), ((right, Percent(100.0)), (right, Px(6.0))));
     }
 
     // E47-M1
@@ -9248,7 +9258,7 @@ mod tests {
 
     // --- E21-M3: mask-image + backdrop-filter ---
 
-    use computed::{BgRepeat, MaskGeometryBox, MaskImage, MaskMode};
+    use computed::{BgGeometryBox, BgImage, BgRepeat, MaskMode};
 
     #[test]
     fn mask_image_gradient_parses() {
@@ -9259,7 +9269,7 @@ mod tests {
         let mask = t.computed(find(&doc, "div")).mask.clone();
         assert_eq!(mask.len(), 1);
         let m = &mask[0];
-        assert!(matches!(m.image, MaskImage::Gradient(_)));
+        assert!(matches!(m.layer.image, BgImage::Gradient(_)));
         assert_eq!(m.mode, MaskMode::Alpha); // initial
     }
 
@@ -9280,8 +9290,8 @@ mod tests {
             "div { mask-image: linear-gradient(black, white) }",
         );
         let mask = t.computed(find(&doc, "div")).mask.clone();
-        assert_eq!(mask[0].origin, MaskGeometryBox::BorderBox); // initial
-        assert_eq!(mask[0].clip, MaskGeometryBox::BorderBox); // initial
+        assert_eq!(mask[0].layer.origin, BgGeometryBox::BorderBox); // initial
+        assert_eq!(mask[0].layer.clip, BgGeometryBox::BorderBox); // initial
     }
 
     #[test]
@@ -9292,8 +9302,8 @@ mod tests {
              mask-origin: content-box; mask-clip: padding-box }",
         );
         let mask = t.computed(find(&doc, "div")).mask.clone();
-        assert_eq!(mask[0].origin, MaskGeometryBox::ContentBox);
-        assert_eq!(mask[0].clip, MaskGeometryBox::PaddingBox);
+        assert_eq!(mask[0].layer.origin, BgGeometryBox::ContentBox);
+        assert_eq!(mask[0].layer.clip, BgGeometryBox::PaddingBox);
     }
 
     #[test]
@@ -9321,8 +9331,8 @@ mod tests {
         );
         let mask = t.computed(find(&doc, "div")).mask.clone();
         assert_eq!(mask.len(), 2, "two comma-separated layers");
-        assert!(matches!(mask[0].image, MaskImage::Gradient(_)));
-        assert!(matches!(mask[1].image, MaskImage::Url(_)));
+        assert!(matches!(mask[0].layer.image, BgImage::Gradient(_)));
+        assert!(matches!(mask[1].layer.image, BgImage::Url(_)));
     }
 
     #[test]
@@ -9334,10 +9344,10 @@ mod tests {
         let mask = t.computed(find(&doc, "div")).mask.clone();
         assert_eq!(mask.len(), 2);
         assert_eq!(
-            mask[0].position,
+            mask[0].layer.position,
             (LengthPct::Percent(0.0), LengthPct::Percent(0.0))
         );
-        assert_eq!(mask[1].position, (LengthPct::Px(10.0), LengthPct::Px(20.0)));
+        assert_eq!(mask[1].layer.position, (LengthPct::Px(10.0), LengthPct::Px(20.0)));
     }
 
     #[test]
@@ -9349,8 +9359,8 @@ mod tests {
         );
         let mask = t.computed(find(&doc, "div")).mask.clone();
         assert_eq!(mask.len(), 2);
-        assert_eq!(mask[0].repeat, BgRepeat::NoRepeat);
-        assert_eq!(mask[1].repeat, BgRepeat::NoRepeat); // cycled
+        assert_eq!(mask[0].layer.repeat, BgRepeat::NoRepeat);
+        assert_eq!(mask[1].layer.repeat, BgRepeat::NoRepeat); // cycled
     }
 
     #[test]
@@ -9358,8 +9368,8 @@ mod tests {
         let (doc, t) = style("<div>x</div>", "div { mask: url(a.png) 10px 20px }");
         let mask = t.computed(find(&doc, "div")).mask.clone();
         assert_eq!(mask.len(), 1);
-        assert!(matches!(mask[0].image, MaskImage::Url(_)));
-        assert_eq!(mask[0].position, (LengthPct::Px(10.0), LengthPct::Px(20.0)));
+        assert!(matches!(mask[0].layer.image, BgImage::Url(_)));
+        assert_eq!(mask[0].layer.position, (LengthPct::Px(10.0), LengthPct::Px(20.0)));
     }
 
     #[test]
@@ -9370,9 +9380,9 @@ mod tests {
         );
         let mask = t.computed(find(&doc, "div")).mask.clone();
         assert_eq!(mask.len(), 1);
-        assert_eq!(mask[0].position, (LengthPct::Px(10.0), LengthPct::Px(20.0)));
+        assert_eq!(mask[0].layer.position, (LengthPct::Px(10.0), LengthPct::Px(20.0)));
         assert_eq!(
-            mask[0].size,
+            mask[0].layer.size,
             computed::BgSize::Explicit(
                 computed::BgSizeAxis::Length(LengthPct::Px(50.0)),
                 computed::BgSizeAxis::Length(LengthPct::Px(60.0))
@@ -9388,10 +9398,10 @@ mod tests {
         );
         let mask = t.computed(find(&doc, "div")).mask.clone();
         assert_eq!(mask.len(), 2);
-        assert!(matches!(mask[0].image, MaskImage::Gradient(_)));
-        assert_eq!(mask[0].repeat, BgRepeat::NoRepeat);
-        assert!(matches!(mask[1].image, MaskImage::Url(_)));
-        assert_eq!(mask[1].repeat, BgRepeat::Repeat); // default
+        assert!(matches!(mask[0].layer.image, BgImage::Gradient(_)));
+        assert_eq!(mask[0].layer.repeat, BgRepeat::NoRepeat);
+        assert!(matches!(mask[1].layer.image, BgImage::Url(_)));
+        assert_eq!(mask[1].layer.repeat, BgRepeat::Repeat); // default
     }
 
     #[test]
@@ -9399,7 +9409,7 @@ mod tests {
         let (doc, t) = style("<div>x</div>", "div { -webkit-mask: url(a.png) }");
         let mask = t.computed(find(&doc, "div")).mask.clone();
         assert_eq!(mask.len(), 1);
-        assert!(matches!(mask[0].image, MaskImage::Url(_)));
+        assert!(matches!(mask[0].layer.image, BgImage::Url(_)));
     }
 
     #[test]

@@ -26,6 +26,7 @@ fn boxed<T>(b: &Option<Box<T>>) -> usize {
 fn heap(s: &ComputedStyle) -> usize {
     vec(&s.background_layers)
         + boxed(&s.background_lists)
+        + boxed(&s.mask_lists)
         + boxed(&s.border_radius_v)
         + vec(&s.box_shadow)
         + vec(&s.text_shadow)

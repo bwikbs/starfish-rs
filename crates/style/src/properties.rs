@@ -20,7 +20,7 @@ use crate::computed::{
     FilterFn, FlexDirection, FlexWrap, Float, FontKerning, FontStyle, FontVariantCaps,
     FontVariantLigatures, FontVariantNumeric, Hyphens, ImageRendering, IndividualTransform, Isolation, JumpTerm, JustifyContent, Length,
     LengthPct, LineHeight,
-    ListStylePosition, ListStyleType, MaskGeometryBox, MaskImage, MaskMode,
+    ListStylePosition, ListStyleType, MaskComposite, MaskLists, MaskMode,
     MaskSpec, ObjectFit, OffsetAnchor, OffsetPath, OffsetPathValue, OffsetRotate,
     Overflow, OverflowWrap, PointerEvents, Position, ScrollbarGutter, ScrollbarWidth, TabSize, TextAlign,
     TextDecorationLine, TextDecorationStyle,
@@ -1782,33 +1782,52 @@ pub(crate) fn apply_declaration(
 
         // masking + backdrop-filter (E21-M3; E47-M3 multi-layer)
         "mask-image" => {
-            style.mask = parse_mask_image(comps, u);
+            let images = split_layers(comps).into_iter().filter_map(|g| parse_one_mask_image(g, u));
+            style.mask = images.map(MaskSpec::new).collect();
+            lay_mask(style);
         }
         "mask-mode" => {
-            apply_mask_modes(&mut style.mask, parse_mask_mode_list(comps));
+            let vals = split_layers(comps).into_iter().map(|g| mask_keywords(g).0).collect();
+            set_mask_list(style, |l| &mut l.mode, vals);
+        }
+        "mask-composite" => {
+            let vals = split_layers(comps).into_iter().map(|g| mask_keywords(g).1).collect();
+            set_mask_list(style, |l| &mut l.composite, vals);
         }
         "mask-size" => {
-            apply_mask_sizes(&mut style.mask, parse_bg_size_list(comps, em_basis, rem, vp));
+            let vals = parse_bg_size_list(comps, em_basis, rem, vp);
+            set_mask_list(style, |l| &mut l.layer.size, vals);
         }
         "mask-position" => {
-            apply_mask_positions(
-                &mut style.mask,
-                parse_bg_position_list(comps, em_basis, rem, vp),
-            );
+            let vals = parse_bg_position_list(comps, em_basis, rem, vp);
+            set_mask_list(style, |l| &mut l.layer.position, vals);
         }
         "mask-repeat" => {
-            apply_mask_repeats(&mut style.mask, parse_bg_repeat_list(comps));
+            set_mask_list(style, |l| &mut l.layer.repeat, parse_bg_repeat_list(comps));
         }
         "mask-origin" => {
-            apply_mask_origins(&mut style.mask, parse_mask_box_list(comps, false));
+            set_mask_list(style, |l| &mut l.layer.origin, parse_bg_box_list(comps));
         }
         "mask-clip" => {
-            apply_mask_clips(&mut style.mask, parse_mask_box_list(comps, true));
+            set_mask_list(style, |l| &mut l.layer.clip, parse_bg_box_list(comps));
         }
-        // E47-M3: `mask` / `-webkit-mask` shorthand (image [position [/ size]] [repeat]
-        // per comma-separated layer; resets all mask longhands).
         "mask" => {
-            style.mask = parse_mask_shorthand(comps, em_basis, rem, vp);
+            style.mask.clear();
+            let mut lists = MaskLists::default();
+            for g in split_layers(comps) {
+                // Without an image, the lists are for those of a later `mask-image`.
+                let image = parse_one_mask_image(g, u);
+                let mut spec = MaskSpec::new(image.unwrap_or_else(|| BgImage::Url(String::new())));
+                apply_bg_shorthand_layer(&mut spec.layer, g, em_basis, rem, vp);
+                (spec.mode, spec.composite) = mask_keywords(g);
+                lists.layer.push(&spec.layer);
+                lists.mode.push(spec.mode);
+                lists.composite.push(spec.composite);
+                if !matches!(&spec.layer.image, BgImage::Url(u) if u.is_empty()) {
+                    style.mask.push(spec);
+                }
+            }
+            style.mask_lists = Some(Box::new(lists));
         }
         "backdrop-filter" => {
             // shortcut: `url()` backdrop filters are dropped (as before
@@ -2296,7 +2315,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "background-blend-mode" => c!(background_blend_mode),
         "isolation" => c!(isolation),
         "z-index" => c!(z_index),
-        "mask-image" | "mask" => c!(mask),
+        "mask-image" | "mask" => c!(mask, mask_lists),
         "backdrop-filter" => c!(backdrop_filter),
         "object-fit" => c!(object_fit),
         "object-position" => c!(object_position),
@@ -3597,19 +3616,59 @@ fn set_background_list<T>(
 /// The declared lists onto the layers, each repeated as needed.
 fn lay_background(style: &mut ComputedStyle) {
     let Some(lists) = &style.background_lists else { return };
-    fn at<T: Copy>(list: &[T], i: usize, to: &mut T) {
-        if !list.is_empty() {
-            *to = list[i % list.len()];
+    for (i, l) in style.background_layers.iter_mut().enumerate() {
+        lay(lists, i, l);
+    }
+}
+
+/// The values of `lists` for layer `i`.
+fn lay(lists: &BackgroundLists, i: usize, l: &mut BackgroundLayer) {
+    nth(&lists.size, i, &mut l.size);
+    nth(&lists.position, i, &mut l.position);
+    nth(&lists.repeat, i, &mut l.repeat);
+    nth(&lists.origin, i, &mut l.origin);
+    nth(&lists.clip, i, &mut l.clip);
+    nth(&lists.attachment, i, &mut l.attachment);
+}
+
+fn nth<T: Copy>(list: &[T], i: usize, to: &mut T) {
+    if !list.is_empty() {
+        *to = list[i % list.len()];
+    }
+}
+
+/// E108-M9: `set_background_list` of a `mask-*` longhand.
+fn set_mask_list<T>(style: &mut ComputedStyle, list: fn(&mut MaskLists) -> &mut Vec<T>, vals: Vec<T>) {
+    if !vals.is_empty() {
+        *list(style.mask_lists.get_or_insert_default()) = vals;
+        lay_mask(style);
+    }
+}
+
+fn lay_mask(style: &mut ComputedStyle) {
+    let Some(lists) = &style.mask_lists else { return };
+    for (i, m) in style.mask.iter_mut().enumerate() {
+        lay(&lists.layer, i, &mut m.layer);
+        nth(&lists.mode, i, &mut m.mode);
+        nth(&lists.composite, i, &mut m.composite);
+    }
+}
+
+/// The mode and composite (also in the words of `-webkit-mask-composite`) of a
+/// comma group.
+fn mask_keywords(g: &[Component]) -> (MaskMode, MaskComposite) {
+    let mut out = (MaskMode::Alpha, MaskComposite::Add);
+    for c in g {
+        let Component::Keyword(k) = c else { continue };
+        match k.to_ascii_lowercase().as_str() {
+            "luminance" => out.0 = MaskMode::Luminance,
+            "subtract" | "source-out" => out.1 = MaskComposite::Subtract,
+            "intersect" | "source-in" => out.1 = MaskComposite::Intersect,
+            "exclude" | "xor" => out.1 = MaskComposite::Exclude,
+            _ => {}
         }
     }
-    for (i, l) in style.background_layers.iter_mut().enumerate() {
-        at(&lists.size, i, &mut l.size);
-        at(&lists.position, i, &mut l.position);
-        at(&lists.repeat, i, &mut l.repeat);
-        at(&lists.origin, i, &mut l.origin);
-        at(&lists.clip, i, &mut l.clip);
-        at(&lists.attachment, i, &mut l.attachment);
-    }
+    out
 }
 
 /// `background-image` → one layer per comma group. A group yields a layer only
@@ -3633,182 +3692,11 @@ fn parse_bg_image_list(comps: &[Component], u: grid::Units) -> Vec<BackgroundLay
 }
 
 /// The first image of a comma group; `none` or an unusable one → `None`.
-fn parse_one_mask_image(group: &[Component], u: grid::Units) -> Option<MaskImage> {
+fn parse_one_mask_image(group: &[Component], u: grid::Units) -> Option<BgImage> {
     group.iter().find_map(|c| match c {
         Component::Function { name, raw_args } => bg_image_from_function(name, raw_args, u),
         _ => None,
     })
-}
-
-/// A default-valued `MaskSpec` (mode Alpha, size Auto, position 0%/0%, repeat
-/// Repeat, origin/clip BorderBox) wrapping `image`. (E21-M3 / E47-M3)
-fn mask_spec_for(image: MaskImage) -> MaskSpec {
-    MaskSpec {
-        image,
-        mode: MaskMode::Alpha,
-        size: BgSize::Auto,
-        position: (LengthPct::Percent(0.0), LengthPct::Percent(0.0)),
-        repeat: BgRepeat::Repeat,
-        origin: MaskGeometryBox::BorderBox,
-        clip: MaskGeometryBox::BorderBox,
-    }
-}
-
-/// `mask-image` (E47-M3) — comma list → one `MaskSpec` per usable source. MVP:
-/// `none`/unparseable comma groups are SKIPPED (they do not occupy a layer slot),
-/// so a single image stays byte-identical to the E21-M3 single-layer path. Empty
-/// result = no mask.
-fn parse_mask_image(comps: &[Component], u: grid::Units) -> Vec<MaskSpec> {
-    split_layers(comps)
-        .into_iter()
-        .filter_map(|g| parse_one_mask_image(g, u))
-        .map(mask_spec_for)
-        .collect()
-}
-
-/// `mask-mode`/`-webkit-mask-mode` per comma group → one `MaskMode` (default
-/// Alpha for unknown). (E47-M3)
-fn parse_mask_mode_list(comps: &[Component]) -> Vec<MaskMode> {
-    split_layers(comps)
-        .into_iter()
-        .map(|g| {
-            if let [Component::Keyword(k)] = g {
-                if k.eq_ignore_ascii_case("luminance") {
-                    return MaskMode::Luminance;
-                }
-            }
-            MaskMode::Alpha
-        })
-        .collect()
-}
-
-/// `mask-origin`/`mask-clip` per comma group → one `MaskGeometryBox`. `allow_clip`
-/// enables `no-clip` (clip-only). Unknown → `BorderBox`. (E47-M3)
-fn parse_mask_box_list(comps: &[Component], allow_clip: bool) -> Vec<MaskGeometryBox> {
-    split_layers(comps)
-        .into_iter()
-        .map(|g| {
-            if let [Component::Keyword(k)] = g {
-                match k.to_ascii_lowercase().as_str() {
-                    "padding-box" => MaskGeometryBox::PaddingBox,
-                    "content-box" => MaskGeometryBox::ContentBox,
-                    "no-clip" if allow_clip => MaskGeometryBox::NoClip,
-                    _ => MaskGeometryBox::BorderBox,
-                }
-            } else {
-                MaskGeometryBox::BorderBox
-            }
-        })
-        .collect()
-}
-
-/// Apply a per-layer value list (cycling `i % len`) onto existing mask layers;
-/// a no-op when either the list or `layers` is empty (mirrors `apply_bg_*`).
-fn apply_mask_modes(layers: &mut [MaskSpec], vals: Vec<MaskMode>) {
-    if vals.is_empty() {
-        return;
-    }
-    for (i, l) in layers.iter_mut().enumerate() {
-        l.mode = vals[i % vals.len()];
-    }
-}
-
-fn apply_mask_sizes(layers: &mut [MaskSpec], vals: Vec<BgSize>) {
-    if vals.is_empty() {
-        return;
-    }
-    for (i, l) in layers.iter_mut().enumerate() {
-        l.size = vals[i % vals.len()];
-    }
-}
-
-fn apply_mask_positions(layers: &mut [MaskSpec], vals: Vec<(LengthPct, LengthPct)>) {
-    if vals.is_empty() {
-        return;
-    }
-    for (i, l) in layers.iter_mut().enumerate() {
-        l.position = vals[i % vals.len()];
-    }
-}
-
-fn apply_mask_repeats(layers: &mut [MaskSpec], vals: Vec<BgRepeat>) {
-    if vals.is_empty() {
-        return;
-    }
-    for (i, l) in layers.iter_mut().enumerate() {
-        l.repeat = vals[i % vals.len()];
-    }
-}
-
-fn apply_mask_origins(layers: &mut [MaskSpec], vals: Vec<MaskGeometryBox>) {
-    if vals.is_empty() {
-        return;
-    }
-    for (i, l) in layers.iter_mut().enumerate() {
-        l.origin = vals[i % vals.len()];
-    }
-}
-
-fn apply_mask_clips(layers: &mut [MaskSpec], vals: Vec<MaskGeometryBox>) {
-    if vals.is_empty() {
-        return;
-    }
-    for (i, l) in layers.iter_mut().enumerate() {
-        l.clip = vals[i % vals.len()];
-    }
-}
-
-/// `mask`/`-webkit-mask` shorthand (E47-M3 MVP): comma-separated layers, each
-/// `image [position [/ size]] [repeat]`. Per layer, the first usable image source
-/// sets the layer; a `<position> [/ <size>]` and a repeat keyword (if present)
-/// override the defaults. Layers without a usable image are skipped. Resets all
-/// mask longhands (rebuilds the Vec). `mode`/`origin`/`clip` are not parsed here.
-fn parse_mask_shorthand(comps: &[Component], em: f32, rem: f32, vp: Viewport) -> Vec<MaskSpec> {
-    let u = grid::Units { em, rem, vp };
-    let mut layers = Vec::new();
-    for group in split_layers(comps) {
-        let Some(image) = parse_one_mask_image(group, u) else {
-            continue;
-        };
-        let mut spec = mask_spec_for(image);
-        // Split the group on a `/` into position tokens and size tokens. A bare
-        // `/` delim lexes to `Component::Raw("/")`.
-        let slash = group
-            .iter()
-            .position(|c| matches!(c, Component::Raw(r) if r == "/"));
-        let (pos_toks, size_toks): (&[Component], &[Component]) = match slash {
-            Some(i) => (&group[..i], &group[i + 1..]),
-            None => (group, &[]),
-        };
-        // Non-image, non-function tokens before the slash → position; a repeat
-        // keyword among them sets repeat.
-        let mut pos_axes: Vec<Component> = Vec::new();
-        for c in pos_toks {
-            match c {
-                Component::Function { .. } => {}
-                Component::Keyword(k) => match k.to_ascii_lowercase().as_str() {
-                    "no-repeat" => spec.repeat = BgRepeat::NoRepeat,
-                    "repeat-x" => spec.repeat = BgRepeat::RepeatX,
-                    "repeat-y" => spec.repeat = BgRepeat::RepeatY,
-                    "repeat" => spec.repeat = BgRepeat::Repeat,
-                    _ => pos_axes.push(c.clone()),
-                },
-                _ => pos_axes.push(c.clone()),
-            }
-        }
-        if !pos_axes.is_empty() {
-            if let Some(p) = parse_transform_origin(&pos_axes, em, rem, vp) {
-                spec.position = p;
-            }
-        }
-        if !size_toks.is_empty() {
-            if let Some(s) = parse_bg_size_list(size_toks, em, rem, vp).into_iter().next() {
-                spec.size = s;
-            }
-        }
-        layers.push(spec);
-    }
-    layers
 }
 
 /// One axis token of `background-size`: `auto` / `<percent>` / `<length>`.
@@ -3918,7 +3806,7 @@ fn bg_repeat_of(kws: &[String]) -> Option<BgRepeat> {
 
 /// `background-origin`/`background-clip` per comma group → one `BgGeometryBox`
 /// each (E47-M1). Unknown / multi-token group → `BorderBox` (the byte-identical
-/// default; `background-clip` initial). `no-clip` is mask-only, not accepted.
+/// default; `background-clip` initial). `no-clip` is for masks only.
 fn parse_bg_box_list(comps: &[Component]) -> Vec<BgGeometryBox> {
     let mut out = Vec::new();
     for group in split_layers(comps) {
@@ -3927,6 +3815,7 @@ fn parse_bg_box_list(comps: &[Component]) -> Vec<BgGeometryBox> {
                 "padding-box" => BgGeometryBox::PaddingBox,
                 "content-box" => BgGeometryBox::ContentBox,
                 "text" => BgGeometryBox::Text, // E47-M2 (background-clip:text)
+                "no-clip" => BgGeometryBox::NoClip,
                 _ => BgGeometryBox::BorderBox,
             }
         } else {
@@ -4049,6 +3938,7 @@ fn apply_bg_shorthand_layer(
             "padding-box" => boxes.push(BgGeometryBox::PaddingBox),
             "content-box" => boxes.push(BgGeometryBox::ContentBox),
             "border-box" => boxes.push(BgGeometryBox::BorderBox),
+            "no-clip" => l.clip = BgGeometryBox::NoClip,
             _ => {}
         }
     }
@@ -8213,12 +8103,15 @@ mod css_wide_tests {
     const UNSUPPORTED: &[&str] = &[
         "background-size",
         "background-position",
+        "background-position-x",
+        "background-position-y",
         "background-repeat",
         "background-origin",
         "background-clip",
         "-webkit-background-clip",
         "background-attachment",
         "mask-mode",
+        "mask-composite",
         "-webkit-mask-mode",
         "mask-size",
         "-webkit-mask-size",
@@ -8353,13 +8246,13 @@ mod e92_tests {
     /// their positional meaning.
     #[test]
     fn position_edge_offsets() {
-        use LengthPct::{Percent, Px};
+        use LengthPct::{Calc, Percent, Px};
         let vp = Viewport::from_width(800.0);
         let pos = |v: &str| parse_position(&parse_component_values(v), 16.0, 16.0, vp).unwrap();
         assert_eq!(pos("left 10px"), (Percent(0.0), Px(10.0)));
         assert_eq!(pos("left 10px top 5px"), (Px(10.0), Px(5.0)));
         assert_eq!(pos("right 10% bottom"), (Percent(90.0), Percent(100.0)));
-        assert_eq!(pos("right 0.1em center"), (Percent(100.0), Percent(50.0)));
+        assert_eq!(pos("right 0.1em center"), (Calc { px: -1.6, percent: 100.0 }, Percent(50.0)));
         assert_eq!(pos("center top 4px"), (Percent(50.0), Px(4.0)));
     }
 }

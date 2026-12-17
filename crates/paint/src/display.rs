@@ -30,7 +30,7 @@ use crate::font::FontDb;
 use crate::image_store::ImageStore;
 
 // Re-export the mask types so the rasterizer can refer to them via `crate::display`.
-pub use starfish_style::MaskMode;
+pub use starfish_style::{MaskComposite, MaskMode};
 
 /// E96-M5: corner radii TL, TR, BR, BL — horizontal `x`, vertical `y` (equal
 /// for circular corners, built with `[r; 4].into()`). A corner with either
@@ -73,12 +73,19 @@ impl Radii {
     }
 }
 
-/// A resolved `mask` (E21-M3): what each of its layers draws, and whether its
-/// alpha or its luminance counts. Their combined coverage (E47-M3: union/MAX)
+/// A resolved `mask` (E21-M3), the top layer first: their combined coverage
 /// multiplies the offscreen layer's alpha on pop.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MaskBox {
-    pub layers: Vec<(MaskMode, Vec<PaintCmd>)>,
+    pub layers: Vec<MaskLayer>,
+}
+
+/// What a layer of a mask draws, and how its coverage comes from that.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MaskLayer {
+    pub mode: MaskMode,
+    pub composite: MaskComposite,
+    pub cmds: Vec<PaintCmd>,
 }
 
 /// E47-M2: one text run's glyph parameters, used to build a glyph coverage mask
@@ -7315,7 +7322,7 @@ mod tests {
         let (dest, src, src_crop, smooth) = blit.expect("an ImageBlit command");
         assert_eq!(dest.width, 4.0);
         assert_eq!(src, "px.png");
-        // Default object-fit:fill + image-rendering:auto → full crop + nearest.
+        // Default object-fit:fill + image-rendering:auto → full crop.
         assert_eq!(
             src_crop,
             Rect {
@@ -7325,7 +7332,7 @@ mod tests {
                 height: 2.0
             }
         );
-        assert!(!smooth);
+        assert!(smooth);
     }
 
     // E55-M1: an SVG `<image href x y width height>` with the image decoded emits
@@ -8048,7 +8055,7 @@ mod tests {
                 height: 2.0
             }
         );
-        assert!(!smooth);
+        assert!(smooth);
     }
 
     #[test]
@@ -8238,7 +8245,7 @@ mod tests {
             "body{margin:0}",
         );
         assert!(blit_of(&smooth).2, "smooth → bilinear");
-        for kw in ["pixelated", "auto", "crisp-edges"] {
+        for kw in ["pixelated", "crisp-edges"] {
             let html = format!(
                 "<html><body><img src='obj.png' width='4' height='4' style='image-rendering:{kw}'></body></html>"
             );
@@ -10802,53 +10809,18 @@ mod tests {
     // --- E13-M4: border-style dashed/dotted/double + overflow clip ---
 
     #[test]
-    fn dashed_border_emits_strokeline_not_fillrect() {
-        let cmds = list(
-            "<html><body><div id='d'>x</div></body></html>",
-            "body{margin:0} #d{width:100px;height:50px;border:4px dashed #0000ff}",
-        );
-        // A dashed border emits StrokeLine{style:Dashed}, never a border FillRect.
-        assert!(
-            cmds.iter().any(|c| matches!(
-                c,
-                PaintCmd::StrokeLine { style: BorderStyle::Dashed, color, .. }
-                    if color.b == 255 && color.r == 0
-            )),
-            "expected a dashed StrokeLine: {cmds:?}"
-        );
-        // No blue border fill rects (only the StrokeLine carries the blue edge).
-        assert!(
-            !cmds.iter().any(|c| matches!(
-                c,
-                PaintCmd::FillRect { color, .. } if color.b == 255 && color.r == 0
-            )),
-            "dashed border must not emit a FillRect: {cmds:?}"
-        );
-    }
-
-    #[test]
-    fn double_border_emits_strokeline_per_edge() {
-        let cmds = list(
-            "<html><body><div id='d'>x</div></body></html>",
-            "body{margin:0} #d{width:100px;height:50px;border:6px double #0000ff}",
-        );
-        // One StrokeLine per edge (4 edges); raster splits each into two strokes.
-        let n = cmds
-            .iter()
-            .filter(|c| {
-                matches!(
-                    c,
-                    PaintCmd::StrokeLine {
-                        style: BorderStyle::Double,
-                        ..
-                    }
-                )
-            })
-            .count();
-        assert_eq!(
-            n, 4,
-            "expected 4 double StrokeLines (one per edge): {cmds:?}"
-        );
+    fn borders_that_are_not_solid_are_one_command() {
+        // E108-M9
+        for (css, want) in [("dashed", BorderStyle::Dashed), ("double", BorderStyle::Double), ("ridge", BorderStyle::Ridge)] {
+            let cmds = list(
+                "<html><body><div id='d'>x</div></body></html>",
+                &format!("body{{margin:0}} #d{{width:100px;height:50px;border:4px {css} #0000ff}}"),
+            );
+            let PaintCmd::Border { sides, rect, .. } = &cmds[0] else { panic!("{cmds:?}") };
+            assert_eq!((rect.width, rect.height), (108.0, 58.0));
+            assert_eq!(sides[1], Side { width: 4.0, color: blue(), style: want });
+            assert!(fill_rects(&cmds).is_empty(), "{cmds:?}");
+        }
     }
 
     // --- E87-M2: per-side borders ---
@@ -10867,39 +10839,30 @@ mod tests {
     }
 
     #[test]
-    fn four_side_colors_draw_four_edges() {
+    fn four_side_colors_meet_in_the_corners() {
         let cmds = list(
             "<html><body><div id='d'></div></body></html>",
             "body{margin:0} #d{width:100px;height:50px;border:2px solid;\
              border-color:#ff0000 #00ff00 #0000ff #000000}",
         );
-        let fills = fill_rects(&cmds);
-        let rgb: Vec<_> = fills.iter().map(|(_, c)| (c.r, c.g, c.b)).collect();
-        // Paint order: top, bottom, left, right.
-        assert_eq!(rgb, [(255, 0, 0), (0, 0, 255), (0, 0, 0), (0, 255, 0)]);
-        assert_eq!(fills[3].0.x, 102.0, "right edge at the border-box's right");
+        let [PaintCmd::Border { sides, .. }] = &cmds[..] else { panic!("{cmds:?}") };
+        assert_eq!(sides.map(|s| (s.color.r, s.color.g, s.color.b)), [(255, 0, 0), (0, 255, 0), (0, 0, 255), (0, 0, 0)]);
+        // Top and bottom only: none.
+        let css = "body{margin:0} #d{height:20px;border:solid #ff0000;border-width:2px 0;border-bottom-color:#0000ff}";
+        let cmds = list("<html><body><div id='d'></div></body></html>", css);
+        assert_eq!(fill_rects(&cmds).len(), 2, "{cmds:?}");
     }
 
     #[test]
-    fn side_styles_mix_fills_and_strokes() {
+    fn side_styles_mix() {
         let cmds = list(
             "<html><body><div id='d'></div></body></html>",
             "body{margin:0} #d{height:20px;border-top:2px dashed #ff0000;\
              border-bottom:2px solid #0000ff}",
         );
-        let strokes: Vec<_> = cmds
-            .iter()
-            .filter(|c| matches!(c, PaintCmd::StrokeLine { .. }))
-            .collect();
-        assert!(
-            matches!(
-                strokes[..],
-                [PaintCmd::StrokeLine { style: BorderStyle::Dashed, color, .. }] if *color == red()
-            ),
-            "{cmds:?}"
-        );
-        assert_eq!(fill_rects(&cmds).len(), 1, "{cmds:?}");
-        assert_eq!(fill_rects(&cmds)[0].1, blue());
+        let [PaintCmd::Border { sides, .. }] = &cmds[..] else { panic!("{cmds:?}") };
+        assert_eq!((sides[0].style, sides[2].style), (BorderStyle::Dashed, BorderStyle::Solid));
+        assert_eq!((sides[1].width, sides[3].width), (0.0, 0.0));
     }
 
     #[test]
@@ -11720,8 +11683,8 @@ mod tests {
                 height: 10.0
             }
         );
-        // The blit is clipped to the box.
-        assert!(cmds.iter().any(|c| matches!(c, PaintCmd::PushClip { .. })));
+        // Inside of the box there is nothing to clip.
+        assert!(!cmds.iter().any(|c| matches!(c, PaintCmd::PushClip { .. })));
     }
 
     #[test]
@@ -11735,8 +11698,8 @@ mod tests {
             20,
         );
         // cover = max(100/10, 40/20) = 10 → 100×200.
-        assert_eq!(blits(&cover)[0].width, 100.0);
-        assert_eq!(blits(&cover)[0].height, 200.0);
+        let PaintCmd::Tiles { tile, repeat: (false, false), .. } = &cover[0] else { panic!("{cover:?}") };
+        assert_eq!((tile.width, tile.height), (100.0, 200.0));
         let contain = bg_list(
             "<html><body><div id='d'></div></body></html>",
             "body{margin:0} #d{width:100px;height:40px;\
@@ -11772,30 +11735,20 @@ mod tests {
     }
 
     #[test]
-    fn bg_repeat_tiles_across_box() {
-        let cmds = bg_list(
-            "<html><body><div id='d'></div></body></html>",
-            "body{margin:0} #d{width:50px;height:50px;\
-             background-image:url(bg.png);background-repeat:repeat}",
-            10,
-            10,
-        );
-        // 50/10 = 5 tiles per axis → 25 blits.
-        assert_eq!(blits(&cmds).len(), 25, "5x5 tiling: {cmds:?}");
-    }
-
-    #[test]
-    fn bg_repeat_x_only() {
-        let cmds = bg_list(
-            "<html><body><div id='d'></div></body></html>",
-            "body{margin:0} #d{width:50px;height:50px;\
-             background-image:url(bg.png);background-repeat:repeat-x}",
-            10,
-            10,
-        );
-        let bs = blits(&cmds);
-        assert_eq!(bs.len(), 5, "repeat-x → one row: {cmds:?}");
-        assert!(bs.iter().all(|r| r.y == 0.0));
+    fn bg_repeat_one_or_both_axes() {
+        for (css, want) in [("repeat", (true, true)), ("repeat-x", (true, false)), ("repeat-y", (false, true))] {
+            let cmds = bg_list(
+                "<html><body><div id='d'></div></body></html>",
+                &format!(
+                    "body{{margin:0}} #d{{width:50px;height:50px;\
+                     background-image:url(bg.png);background-repeat:{css}}}"
+                ),
+                10,
+                10,
+            );
+            let PaintCmd::Tiles { tile, repeat, .. } = &cmds[0] else { panic!("{cmds:?}") };
+            assert_eq!((tile.width, tile.height, *repeat), (10.0, 10.0, want));
+        }
     }
 
     #[test]
@@ -11878,9 +11831,7 @@ mod tests {
     }
 
     #[test]
-    fn huge_box_tiny_tile_is_capped() {
-        // A 1px image repeated in a giant box must not hang / explode: the tile
-        // count is capped at MAX_BG_TILES_PER_AXIS per axis.
+    fn a_tiny_tile_is_one_command() {
         let cmds = bg_list(
             "<html><body><div id='d'></div></body></html>",
             "body{margin:0} #d{width:20000px;height:20000px;\
@@ -11888,13 +11839,7 @@ mod tests {
             1,
             1,
         );
-        let n = blits(&cmds).len();
-        assert!(n <= MAX_BG_TILES_PER_AXIS * MAX_BG_TILES_PER_AXIS);
-        assert_eq!(
-            n,
-            MAX_BG_TILES_PER_AXIS * MAX_BG_TILES_PER_AXIS,
-            "capped both axes"
-        );
+        assert!(matches!(cmds[..], [PaintCmd::Tiles { repeat: (true, true), .. }]), "{cmds:?}");
     }
 
     // --- E16-M3: radial/conic gradients, text-shadow, outline ---
@@ -12017,7 +11962,7 @@ mod tests {
     }
 
     #[test]
-    fn multicol_rule_emits_stroke_line_in_gap() {
+    fn multicol_rule_is_in_the_gap() {
         // column-count:2, gap:20, width:220 → col_w=100; the single inter-column
         // gap center sits at x = 0 + 1*100 + 0.5*20 = 110.
         let cmds = list(
@@ -12031,13 +11976,12 @@ mod tests {
         let rule = cmds.iter().find(|c| {
             matches!(
                 c,
-                PaintCmd::StrokeLine { from, width, style, .. }
-                    if from.0 == 110.0 && *width == 2.0 && *style == BorderStyle::Solid
+                PaintCmd::FillRect { rect, .. } if (rect.x, rect.width) == (109.0, 2.0)
             )
         });
         assert!(
             rule.is_some(),
-            "expected a column rule StrokeLine: {cmds:?}"
+            "expected a column rule: {cmds:?}"
         );
     }
 
@@ -12058,17 +12002,12 @@ mod tests {
         let xs: Vec<f32> = cmds
             .iter()
             .filter_map(|c| match c {
-                PaintCmd::StrokeLine { from, width, style, .. }
-                    if *width == 2.0 && *style == BorderStyle::Solid =>
-                {
-                    Some(from.0)
-                }
+                PaintCmd::FillRect { rect, .. } if rect.width == 2.0 => Some(rect.x),
                 _ => None,
             })
             .collect();
         assert_eq!(xs.len(), 2, "expected exactly two column rules: {cmds:?}");
-        assert!((xs[0] - 68.333_33).abs() < 0.01, "first rule x = {}", xs[0]);
-        assert!((xs[1] - 151.666_67).abs() < 0.01, "second rule x = {}", xs[1]);
+        assert_eq!(xs, [67.0, 151.0], "on whole pixels");
     }
 
     #[test]
@@ -12188,26 +12127,27 @@ mod tests {
     }
 
     #[test]
-    fn mask_box_carries_distinct_geometry_boxes() {
-        // With non-zero padding + border the three geometry boxes differ; the
-        // emitted MaskBox must carry all three (E32-M2).
-        let cmds = list(
-            "<html><body><div id='d'>x</div></body></html>",
-            "body{margin:0} #d{mask-image:linear-gradient(black,rgba(0,0,0,0));\
-             padding:10px;border:5px solid #000;width:50px;height:50px}",
-        );
-        let mb = cmds
-            .iter()
-            .find_map(|c| match c {
-                PaintCmd::PushLayer { mask: Some(mb), .. } => Some(mb),
+    fn a_mask_is_drawn_in_its_boxes() {
+        // E108-M9: over the border box by default, in the one it is clipped to.
+        let rect = |css: &str| {
+            let cmds = list(
+                "<html><body><div id='d'>x</div></body></html>",
+                &format!(
+                    "body{{margin:0}} #d{{mask:linear-gradient(black,transparent) {css};\
+                     padding:10px;border:5px solid #000;width:50px;height:50px}}"
+                ),
+            );
+            let mask = cmds.iter().find_map(|c| match c {
+                PaintCmd::PushLayer { mask: Some(mask), .. } => Some(mask.layers[0].cmds[0].clone()),
                 _ => None,
-            })
-            .expect("PushLayer with mask");
-        assert_ne!(mb.rect, mb.padding_box, "border box != padding box");
-        assert_ne!(mb.padding_box, mb.content_box, "padding box != content box");
-        // border box contains the padding box contains the content box.
-        assert!(mb.rect.width > mb.padding_box.width);
-        assert!(mb.padding_box.width > mb.content_box.width);
+            });
+            match mask {
+                Some(PaintCmd::GradientRect { rect, .. }) => (rect.x, rect.width),
+                other => panic!("{other:?}"),
+            }
+        };
+        assert_eq!(rect(""), (0.0, 80.0));
+        assert_eq!(rect("content-box"), (15.0, 50.0));
     }
 
     // --- E47-M1: background-clip / background-origin ---
@@ -12315,11 +12255,11 @@ mod tests {
         let r = cmds
             .iter()
             .find_map(|c| match c {
-                PaintCmd::GradientRect { rect, .. } => Some(*rect),
+                PaintCmd::Tiles { rect, tile, .. } => Some((rect.y, tile.y)),
                 _ => None,
             })
-            .expect("GradientRect");
-        assert_eq!((r.x, r.y), (0.0, 0.0), "fixed anchors to viewport: {r:?}");
+            .expect("Tiles");
+        assert_eq!(r, (30.0, 0.0), "in the box, from the top of the page");
     }
 
     #[test]
@@ -14588,7 +14528,7 @@ mod e96_tests {
         let html = "<div style='width:100px;height:60px;background:#f00;\
                     border-radius:10px 20px / 5% 30px 0'>";
         let r = Radii {
-            x: [10.0, 20.0, 10.0, 20.0],
+            x: [10.0, 20.0, 0.0, 20.0], // with the other one 0, too
             y: [3.0, 30.0, 0.0, 30.0],
         };
         assert_eq!(fill_radius(html), r);
@@ -14716,14 +14656,14 @@ mod e96_tests {
         assert_eq!((r.x, r.y), ([40.0; 4], [26.0; 4]));
     }
 
-    /// Circular corners keep shrinking by the smaller adjacent border.
+    /// Circular corners too: they get elliptical by borders that differ.
     #[test]
-    fn circular_inner_radius_unchanged() {
+    fn circular_inner_radius_shrinks_per_axis() {
         let r = clip_radius(
             "<div style='width:200px;height:100px;border-style:solid;\
              border-width:4px 20px;border-radius:30px;overflow:hidden'>x</div>",
         );
-        assert_eq!((r.x, r.y), ([26.0; 4], [26.0; 4]));
+        assert_eq!((r.x, r.y), ([10.0; 4], [26.0; 4]));
     }
 }
 
