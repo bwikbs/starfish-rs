@@ -3,6 +3,7 @@
 
 use starfish_dom::{Document, NodeId, NodeKind};
 use starfish_style::{
+    AlignItems, AlignSelf,
     ComputedStyle, Direction, Display, Hyphens, Length, LineHeight, ListStylePosition, Overflow, OverflowWrap, Position,
     StyledTree, TabSize, TextAlign, TextJustify, TextOverflow, TextWrap, UnicodeBidi, VerticalAlign, WhiteSpace,
     WordBreak, WritingMode,
@@ -16,7 +17,7 @@ use std::rc::Rc;
 use crate::block::{
     clamp_size, content_from_specified, layout_inline_block, place_float, relative_offset, resolve, resolve_or_zero,
 };
-use crate::boxtree::{is_out_of_flow, style_of, BoxKind, BoxStyleRef, LayoutBox};
+use crate::boxtree::{is_normal_flow, is_out_of_flow, style_of, BoxKind, BoxStyleRef, LayoutBox};
 use crate::cache::LayoutCache;
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::FloatContext;
@@ -3389,6 +3390,25 @@ fn line_baseline(b: &LayoutBox, last: bool, doc: &Document, styled: &StyledTree,
         _ if is_out_of_flow(&style_of(styled, child)) => None,
         _ => line_baseline(child, last, doc, styled, m),
     };
+    let style = style_of(styled, b);
+    if matches!(style.display, Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid) {
+        // E108-M7: that of the item which is aligned by it, or the first one; the
+        // bottom of its border box if it has none.
+        // shortcut: the first in the source is taken for the one in the first
+        // row; look at the placement when a grid puts another there.
+        let items = || b.children.iter().filter(|c| is_normal_flow(&style_of(styled, c)));
+        let by_baseline = |c: &&LayoutBox| match style_of(styled, c).align_self {
+            AlignSelf::Auto => style.align_items == AlignItems::Baseline,
+            own => own == AlignSelf::Baseline,
+        };
+        let order = |c: &&LayoutBox| style_of(styled, c).order;
+        let item = match last {
+            true => items().max_by_key(order)?,
+            false => items().filter(by_baseline).min_by_key(order).or_else(|| items().min_by_key(order))?,
+        };
+        let edge = item.dimensions.border_box();
+        return of(item).or(Some(edge.y + edge.height));
+    }
     if last {
         b.children.iter().rev().find_map(of)
     } else {

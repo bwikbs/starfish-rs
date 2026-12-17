@@ -1174,7 +1174,10 @@ fn fill_rect(pixmap: &mut Pixmap, rect: &Rect, color: Rgba, blend: BlendMode) {
     if rect.width <= 0.0 || rect.height <= 0.0 {
         return;
     }
-    if let Some(r) = SkRect::from_xywh(rect.x, rect.y, rect.width, rect.height) {
+    // E108-M7: each edge goes to the pixel it is nearest to, at least one apart.
+    let (x, y) = (rect.x.round(), rect.y.round());
+    let (right, bottom) = ((rect.x + rect.width).round(), (rect.y + rect.height).round());
+    if let Some(r) = SkRect::from_ltrb(x, y, right.max(x + 1.0), bottom.max(y + 1.0)) {
         pixmap.fill_rect(r, &paint, Transform::identity(), None);
     }
 }

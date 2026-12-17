@@ -447,7 +447,7 @@ pub(crate) fn apply_declaration(
         return apply_border(style, &sides, part, comps, em_basis, rem, vp);
     }
 
-    match webkit_alias(&decl.name) {
+    match decl.name.as_str() {
         "display" => {
             let item = matches!(comps, [Component::Keyword(k)] if k.eq_ignore_ascii_case("list-item"));
             if let Some(d) = item.then_some(Display::Block).or_else(|| as_display(comps)) {
@@ -534,7 +534,7 @@ pub(crate) fn apply_declaration(
             apply_bg_origins(&mut style.background_layers, parse_bg_box_list(comps));
         }
         // E47-M1 / E47-M2 (`-webkit-background-clip` alias, accepts `text`)
-        "background-clip" | "-webkit-background-clip" => {
+        "background-clip" => {
             let vals = parse_bg_box_list(comps);
             // The solid color uses the LAST clip value (applies even with no layers).
             if let Some(last) = vals.last() {
@@ -866,7 +866,7 @@ pub(crate) fn apply_declaration(
                 style.word_break = w;
             }
         }
-        "overflow-wrap" | "word-wrap" => {
+        "overflow-wrap" => {
             if let Some(w) = overflow_wrap_of(comps) {
                 style.overflow_wrap = w;
             }
@@ -876,7 +876,7 @@ pub(crate) fn apply_declaration(
                 style.tab_size = t;
             }
         }
-        "hyphens" | "-webkit-hyphens" => {
+        "hyphens" => {
             if let Some(h) = hyphens_of(comps) {
                 style.hyphens = h;
             }
@@ -1175,7 +1175,7 @@ pub(crate) fn apply_declaration(
         }
         // E51-M2: appearance / -webkit-appearance — `none` strips UA chrome,
         // `auto` (and any other value) keeps it.
-        "appearance" | "-webkit-appearance" => {
+        "appearance" => {
             style.appearance_none = comps
                 .iter()
                 .any(|c| matches!(c, Component::Keyword(k) if k.eq_ignore_ascii_case("none")));
@@ -1742,36 +1742,36 @@ pub(crate) fn apply_declaration(
         },
 
         // masking + backdrop-filter (E21-M3; E47-M3 multi-layer)
-        "mask-image" | "-webkit-mask-image" => {
+        "mask-image" => {
             style.mask = parse_mask_image(comps);
         }
-        "mask-mode" | "-webkit-mask-mode" => {
+        "mask-mode" => {
             apply_mask_modes(&mut style.mask, parse_mask_mode_list(comps));
         }
-        "mask-size" | "-webkit-mask-size" => {
+        "mask-size" => {
             apply_mask_sizes(&mut style.mask, parse_bg_size_list(comps, em_basis, rem, vp));
         }
-        "mask-position" | "-webkit-mask-position" => {
+        "mask-position" => {
             apply_mask_positions(
                 &mut style.mask,
                 parse_bg_position_list(comps, em_basis, rem, vp),
             );
         }
-        "mask-repeat" | "-webkit-mask-repeat" => {
+        "mask-repeat" => {
             apply_mask_repeats(&mut style.mask, parse_bg_repeat_list(comps));
         }
-        "mask-origin" | "-webkit-mask-origin" => {
+        "mask-origin" => {
             apply_mask_origins(&mut style.mask, parse_mask_box_list(comps, false));
         }
-        "mask-clip" | "-webkit-mask-clip" => {
+        "mask-clip" => {
             apply_mask_clips(&mut style.mask, parse_mask_box_list(comps, true));
         }
         // E47-M3: `mask` / `-webkit-mask` shorthand (image [position [/ size]] [repeat]
         // per comma-separated layer; resets all mask longhands).
-        "mask" | "-webkit-mask" => {
+        "mask" => {
             style.mask = parse_mask_shorthand(comps, em_basis, rem, vp);
         }
-        "backdrop-filter" | "-webkit-backdrop-filter" => {
+        "backdrop-filter" => {
             // shortcut: `url()` backdrop filters are dropped (as before
             // E100-M2); run the SVG filter graph on the backdrop if pages use it.
             let no_url = |f: Vec<FilterFn>| -> Vec<FilterFn> {
@@ -1895,7 +1895,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
             copy_slot(dst, src, |s| size_slot(s, SizeKind::$kind, $inline))
         };
     }
-    match webkit_alias(name) {
+    match name {
         // `all` resets everything but custom properties, `direction` and
         // `unicode-bidi` (excluded per spec).
         "all" => {
@@ -2005,9 +2005,9 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "text-transform" => c!(text_transform),
         "white-space" => c!(white_space),
         "word-break" => c!(word_break),
-        "overflow-wrap" | "word-wrap" => c!(overflow_wrap),
+        "overflow-wrap" => c!(overflow_wrap),
         "tab-size" => c!(tab_size),
-        "hyphens" | "-webkit-hyphens" => c!(hyphens),
+        "hyphens" => c!(hyphens),
         "hanging-punctuation" => c!(hanging_punctuation_first),
         "text-wrap" | "text-wrap-mode" | "text-wrap-style" => c!(text_wrap),
         "-webkit-line-clamp" | "line-clamp" => c!(line_clamp),
@@ -2097,7 +2097,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "text-emphasis-position" => c!(text_emphasis_over),
         "text-emphasis" => c!(text_emphasis, text_emphasis_color),
         "accent-color" => c!(accent_color),
-        "appearance" | "-webkit-appearance" => c!(appearance_none),
+        "appearance" => c!(appearance_none),
         "caret-color" => c!(caret_color),
         "pointer-events" => c!(pointer_events),
         "visibility" => c!(visibility),
@@ -2256,8 +2256,8 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "background-blend-mode" => c!(background_blend_mode),
         "isolation" => c!(isolation),
         "z-index" => c!(z_index),
-        "mask-image" | "-webkit-mask-image" | "mask" | "-webkit-mask" => c!(mask),
-        "backdrop-filter" | "-webkit-backdrop-filter" => c!(backdrop_filter),
+        "mask-image" | "mask" => c!(mask),
+        "backdrop-filter" => c!(backdrop_filter),
         "object-fit" => c!(object_fit),
         "object-position" => c!(object_position),
         "image-rendering" => c!(image_rendering),
@@ -6184,61 +6184,6 @@ fn flex_flow_of(comps: &[Component]) -> Option<(FlexDirection, FlexWrap)> {
     ))
 }
 
-/// E107-M5: the legacy `-webkit-` aliases (Compat spec) of the flex,
-/// transform, transition, animation and a few box properties → the standard
-/// name; any other name is returned unchanged.
-// shortcut: the old `-webkit-box-*` flexbox (`display: -webkit-box`,
-// `-webkit-box-pack` …) is not mapped (`-webkit-box` is kept for line-clamp).
-fn webkit_alias(name: &str) -> &str {
-    const ALIASED: &[&str] = &[
-        "flex",
-        "flex-direction",
-        "flex-wrap",
-        "flex-flow",
-        "flex-grow",
-        "flex-shrink",
-        "flex-basis",
-        "order",
-        "justify-content",
-        "align-items",
-        "align-self",
-        "align-content",
-        "transform",
-        "transform-origin",
-        "transform-style",
-        "perspective",
-        "perspective-origin",
-        "backface-visibility",
-        "transition",
-        "transition-property",
-        "transition-duration",
-        "transition-timing-function",
-        "transition-delay",
-        "animation",
-        "animation-name",
-        "animation-duration",
-        "animation-timing-function",
-        "animation-delay",
-        "animation-iteration-count",
-        "animation-direction",
-        "animation-fill-mode",
-        "animation-play-state",
-        "box-shadow",
-        "box-sizing",
-        "border-radius",
-        "border-top-left-radius",
-        "border-top-right-radius",
-        "border-bottom-right-radius",
-        "border-bottom-left-radius",
-        "filter",
-        "user-select",
-    ];
-    match name.strip_prefix("-webkit-") {
-        Some(n) if ALIASED.contains(&n) => n,
-        _ => name,
-    }
-}
-
 // --- E32-M1: clip-path basic shapes ---
 
 /// Parse a `<length>`/`<percentage>` token to [`LengthPct`].
@@ -8940,30 +8885,6 @@ mod e107_tests {
             ("grid-template", "\"a\" 1px 2px"),
         ]);
         assert_eq!(s.grid_template_rows, vec![TrackSize::Px(10.0)]);
-    }
-
-    #[test]
-    fn webkit_aliases() {
-        assert_eq!(
-            apply("-webkit-flex-direction", "column").flex_direction,
-            FlexDirection::Column
-        );
-        assert_eq!(apply("-webkit-order", "3").order, 3);
-        assert_eq!(
-            apply("-webkit-transform", "rotate(10deg)").transform,
-            apply("transform", "rotate(10deg)").transform
-        );
-        assert_ne!(
-            apply("-webkit-transform", "rotate(10deg)").transform,
-            Vec::new()
-        );
-        assert_eq!(
-            apply("-webkit-transition", "opacity 1s").transitions,
-            apply("transition", "opacity 1s").transitions
-        );
-        assert_eq!(webkit_alias("-webkit-box-orient"), "-webkit-box-orient");
-        let init = ComputedStyle::initial();
-        assert!(copy_property(&mut init.clone(), &init, "-webkit-flex"));
     }
 
     #[test]

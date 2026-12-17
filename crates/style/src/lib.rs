@@ -7124,6 +7124,9 @@ mod tests {
         assert_eq!((&s.row_gap, &s.column_gap), (&Length::Px(3.0), &Length::Px(5.0)));
         assert_eq!(s.transform.len(), 1);
         assert_eq!(s.transitions[0].property, TransitionProp::Name("transform".into()));
+        let (doc, t) = style("<p>x</p>", "p { -webkit-flex-direction: column; -webkit-order: 3 }");
+        let s = t.computed(find(&doc, "p"));
+        assert_eq!((s.flex_direction, s.order), (FlexDirection::Column, 3));
         assert_eq!(starfish_css::property_name("-webkit-line-clamp"), "-webkit-line-clamp");
         assert_eq!(starfish_css::property_name("--Grid-Gap"), "--Grid-Gap");
     }

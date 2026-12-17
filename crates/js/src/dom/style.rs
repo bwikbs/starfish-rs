@@ -11,107 +11,112 @@ use boa_engine::{
     Context, Finalize, JsData, JsNativeError, JsResult, JsString, JsValue,
     NativeFunction, Trace,
 };
+use starfish_css::property_name as prop_name;
 use starfish_dom::Document;
 
 use super::NodeHandle;
 
-/// E107-M6: CSS properties exposed as `style` accessors, under their
-/// kebab-case name and its camelCase form (`float` also as `cssFloat`).
-/// Unlisted properties still work via `setProperty` / `cssText`.
+/// E107-M6: the CSS properties exposed as `style` accessors, under their kebab-case
+/// name and its camelCase form (`float` also as `cssFloat`); those of
+/// `starfish_css::PREFIXED` also with the prefix.
+// The ones the cascade does not know are there for scripts that keep a value in
+// them or look whether they exist.
 const STYLE_PROPS: &[&str] = &[
-    "color",
-    "background",
-    "background-color",
-    "background-image",
-    "background-position",
-    "background-size",
-    "background-repeat",
-    "width",
-    "height",
-    "min-width",
-    "min-height",
-    "max-width",
-    "max-height",
-    "display",
-    "position",
-    "top",
-    "right",
-    "bottom",
-    "left",
-    "z-index",
-    "float",
-    "clear",
-    "margin",
-    "margin-top",
-    "margin-right",
-    "margin-bottom",
-    "margin-left",
-    "padding",
-    "padding-top",
-    "padding-right",
-    "padding-bottom",
-    "padding-left",
-    "border",
-    "border-color",
-    "border-width",
-    "border-style",
-    "border-radius",
-    "border-top",
-    "border-right",
-    "border-bottom",
-    "border-left",
-    "border-top-color",
-    "border-right-color",
-    "border-bottom-color",
-    "border-left-color",
-    "outline",
-    "outline-color",
-    "box-sizing",
-    "box-shadow",
-    "font",
-    "font-family",
-    "font-size",
-    "font-style",
-    "font-weight",
-    "line-height",
-    "letter-spacing",
-    "text-align",
-    "text-decoration",
-    "text-transform",
-    "text-shadow",
-    "text-overflow",
-    "white-space",
-    "vertical-align",
-    "visibility",
-    "opacity",
-    "overflow",
-    "overflow-x",
-    "overflow-y",
-    "cursor",
-    "transform",
-    "transform-origin",
-    "transition",
-    "animation",
-    "flex",
-    "flex-direction",
-    "flex-wrap",
-    "flex-grow",
-    "flex-shrink",
-    "flex-basis",
-    "justify-content",
-    "align-items",
-    "align-self",
-    "order",
-    "gap",
-    "grid-template-columns",
-    "grid-template-rows",
-    "pointer-events",
-    "content",
-    "filter",
-    "fill",
-    "stroke",
-    "caret-color",
-    "accent-color",
+    "-webkit-box-align", "-webkit-box-direction", "-webkit-box-flex", "-webkit-box-orient",
+    "-webkit-box-pack", "-webkit-font-smoothing", "-webkit-line-clamp",
+    "-webkit-tap-highlight-color", "-webkit-text-fill-color", "-webkit-text-stroke",
+    "-webkit-text-stroke-color", "-webkit-text-stroke-width", "-webkit-user-drag",
+    "accent-color", "align-content", "align-items", "align-self", "all", "anchor-name",
+    "animation", "animation-composition", "animation-delay", "animation-direction",
+    "animation-duration", "animation-fill-mode", "animation-iteration-count", "animation-name",
+    "animation-play-state", "animation-timing-function", "appearance", "aspect-ratio",
+    "backdrop-filter", "backface-visibility", "background", "background-attachment",
+    "background-blend-mode", "background-clip", "background-color", "background-image",
+    "background-origin", "background-position", "background-position-x",
+    "background-position-y", "background-repeat", "background-size", "block-size", "border",
+    "border-block", "border-block-color", "border-block-end", "border-block-end-color",
+    "border-block-end-style", "border-block-end-width", "border-block-start",
+    "border-block-start-color", "border-block-start-style", "border-block-start-width",
+    "border-block-style", "border-block-width", "border-bottom", "border-bottom-color",
+    "border-bottom-left-radius", "border-bottom-right-radius", "border-bottom-style",
+    "border-bottom-width", "border-collapse", "border-color", "border-end-end-radius",
+    "border-end-start-radius", "border-image", "border-image-outset", "border-image-repeat",
+    "border-image-slice", "border-image-source", "border-image-width", "border-inline",
+    "border-inline-color", "border-inline-end", "border-inline-end-color",
+    "border-inline-end-style", "border-inline-end-width", "border-inline-start",
+    "border-inline-start-color", "border-inline-start-style", "border-inline-start-width",
+    "border-inline-style", "border-inline-width", "border-left", "border-left-color",
+    "border-left-style", "border-left-width", "border-radius", "border-right",
+    "border-right-color", "border-right-style", "border-right-width", "border-spacing",
+    "border-start-end-radius", "border-start-start-radius", "border-style", "border-top",
+    "border-top-color", "border-top-left-radius", "border-top-right-radius", "border-top-style",
+    "border-top-width", "border-width", "bottom", "box-shadow", "box-sizing", "break-after",
+    "break-before", "break-inside", "caption-side", "caret-color", "clear", "clip", "clip-path",
+    "clip-rule", "color", "color-scheme", "column-count", "column-fill", "column-gap",
+    "column-rule", "column-rule-color", "column-rule-style", "column-rule-width", "column-span",
+    "column-width", "columns", "contain", "contain-intrinsic-block-size",
+    "contain-intrinsic-height", "contain-intrinsic-inline-size", "contain-intrinsic-size",
+    "contain-intrinsic-width", "container", "container-name", "container-type", "content",
+    "content-visibility", "counter-increment", "counter-reset", "counter-set", "cursor",
+    "direction", "display", "dominant-baseline", "empty-cells", "field-sizing", "fill",
+    "fill-opacity", "fill-rule", "filter", "flex", "flex-basis", "flex-direction", "flex-flow",
+    "flex-grow", "flex-shrink", "flex-wrap", "float", "font", "font-family",
+    "font-feature-settings", "font-kerning", "font-optical-sizing", "font-palette", "font-size",
+    "font-size-adjust", "font-stretch", "font-style", "font-synthesis", "font-variant",
+    "font-variant-alternates", "font-variant-caps", "font-variant-east-asian",
+    "font-variant-ligatures", "font-variant-numeric", "font-variant-position",
+    "font-variation-settings", "font-weight", "forced-color-adjust", "gap", "grid", "grid-area",
+    "grid-auto-columns", "grid-auto-flow", "grid-auto-rows", "grid-column", "grid-column-end",
+    "grid-column-gap", "grid-column-start", "grid-gap", "grid-row", "grid-row-end",
+    "grid-row-gap", "grid-row-start", "grid-template", "grid-template-areas",
+    "grid-template-columns", "grid-template-rows", "hanging-punctuation", "height",
+    "hyphenate-character", "hyphens", "image-rendering", "initial-letter", "inline-size",
+    "inset", "inset-block", "inset-block-end", "inset-block-start", "inset-inline",
+    "inset-inline-end", "inset-inline-start", "interpolate-size", "isolation",
+    "justify-content", "justify-items", "justify-self", "left", "letter-spacing", "line-break",
+    "line-clamp", "line-height", "list-style", "list-style-image", "list-style-position",
+    "list-style-type", "margin", "margin-block", "margin-block-end", "margin-block-start",
+    "margin-bottom", "margin-inline", "margin-inline-end", "margin-inline-start", "margin-left",
+    "margin-right", "margin-top", "marker", "marker-end", "marker-mid", "marker-start", "mask",
+    "mask-clip", "mask-composite", "mask-image", "mask-mode", "mask-origin", "mask-position",
+    "mask-repeat", "mask-size", "math-style", "max-block-size", "max-height", "max-inline-size",
+    "max-width", "min-block-size", "min-height", "min-inline-size", "min-width",
+    "mix-blend-mode", "object-fit", "object-position", "object-view-box", "offset",
+    "offset-anchor", "offset-distance", "offset-path", "offset-rotate", "opacity", "order",
+    "orphans", "outline", "outline-color", "outline-offset", "outline-style", "outline-width",
+    "overflow", "overflow-block", "overflow-inline", "overflow-wrap", "overflow-x",
+    "overflow-y", "overscroll-behavior", "overscroll-behavior-block",
+    "overscroll-behavior-inline", "overscroll-behavior-x", "overscroll-behavior-y", "padding",
+    "padding-block", "padding-block-end", "padding-block-start", "padding-bottom",
+    "padding-inline", "padding-inline-end", "padding-inline-start", "padding-left",
+    "padding-right", "padding-top", "page", "page-break-after", "page-break-before",
+    "page-break-inside", "paint-order", "perspective", "perspective-origin", "place-content",
+    "place-items", "place-self", "pointer-events", "position", "position-anchor",
+    "position-area", "position-try", "position-try-fallbacks", "quotes", "resize", "right",
+    "rotate", "row-gap", "scale", "scroll-behavior", "scroll-margin", "scroll-margin-block",
+    "scroll-margin-block-end", "scroll-margin-block-start", "scroll-margin-bottom",
+    "scroll-margin-inline", "scroll-margin-inline-end", "scroll-margin-inline-start",
+    "scroll-margin-left", "scroll-margin-right", "scroll-margin-top", "scroll-padding",
+    "scroll-padding-block", "scroll-padding-block-end", "scroll-padding-block-start",
+    "scroll-padding-bottom", "scroll-padding-inline", "scroll-padding-inline-end",
+    "scroll-padding-inline-start", "scroll-padding-left", "scroll-padding-right",
+    "scroll-padding-top", "scroll-snap-align", "scroll-snap-stop", "scroll-snap-type",
+    "scrollbar-color", "scrollbar-gutter", "scrollbar-width", "shape-margin", "shape-outside",
+    "shape-rendering", "size", "speak", "stop-color", "stop-opacity", "stroke",
+    "stroke-dasharray", "stroke-dashoffset", "stroke-linecap", "stroke-linejoin",
+    "stroke-miterlimit", "stroke-opacity", "stroke-width", "tab-size", "table-layout",
+    "text-align", "text-align-last", "text-anchor", "text-decoration", "text-decoration-color",
+    "text-decoration-line", "text-decoration-style", "text-decoration-thickness",
+    "text-emphasis", "text-emphasis-color", "text-emphasis-position", "text-emphasis-style",
+    "text-indent", "text-justify", "text-orientation", "text-overflow", "text-shadow",
+    "text-size-adjust", "text-spacing-trim", "text-transform", "text-underline-offset",
+    "text-underline-position", "text-wrap", "text-wrap-mode", "text-wrap-style", "top",
+    "touch-action", "transform", "transform-origin", "transform-style", "transition",
+    "transition-behavior", "transition-delay", "transition-duration", "transition-property",
+    "transition-timing-function", "translate", "unicode-bidi", "user-select", "vector-effect",
+    "vertical-align", "view-transition-name", "visibility", "white-space",
+    "white-space-collapse", "widows", "width", "will-change", "word-break", "word-spacing",
+    "word-wrap", "writing-mode", "z-index", "zoom",
 ];
 
 /// A declaration of the `style` attribute: `(name, value, important)`.
@@ -195,7 +200,7 @@ fn serialize_decls(decls: &[Decl]) -> String {
 /// shortcut: unknown properties count as supported (no property table here),
 /// upgrade when `starfish_style` exposes its declaration check.
 pub(crate) fn supports(prop: &str, value: &str) -> bool {
-    let prop = prop_name(prop.trim().to_string());
+    let prop = prop_name(prop.trim());
     let decls = parse_decls(&format!("{prop}: {value}"));
     matches!(decls.as_slice(), [(n, _, false)] if *n == prop)
 }
@@ -238,11 +243,6 @@ fn set_prop(doc: &mut Document, h: &NodeHandle, prop: &str, value: &str, importa
     // The attribute stays (possibly empty) once the declaration block mutates.
     doc.set_attribute(h.id, "style", &serialize_decls(&decls));
     true
-}
-
-/// A property name argument.
-fn prop_name(s: String) -> String {
-    starfish_css::property_name(&s)
 }
 
 fn arg_str(args: &[JsValue], i: usize, ctx: &mut Context) -> JsResult<String> {
@@ -288,25 +288,28 @@ impl Class for StyleDecl {
         for &kebab in STYLE_PROPS {
             let getter = NativeFunction::from_copy_closure(move |this, _a, _ctx| {
                 let h = decl_handle(this)?;
-                let v = get_prop(&h.shared.borrow(), &h, kebab);
+                let v = get_prop(&h.shared.borrow(), &h, &prop_name(kebab));
                 Ok(JsString::from(v).into())
             })
             .to_js_function(&realm);
             let setter = NativeFunction::from_copy_closure(move |this, args, ctx| {
                 let h = decl_handle(this)?;
                 let v = arg_css(args, 0, ctx)?;
-                if set_prop(&mut h.shared.borrow_mut(), &h, kebab, &v, false) {
+                if set_prop(&mut h.shared.borrow_mut(), &h, &prop_name(kebab), &v, false) {
                     super::observer::record_attribute(ctx, h.id, "style");
                 }
                 Ok(JsValue::undefined())
             })
             .to_js_function(&realm);
-            let camel = if kebab == "float" {
-                "cssFloat".to_string()
-            } else {
-                camel_case(kebab)
-            };
-            for name in [kebab.to_string(), camel] {
+            let camel = if kebab == "float" { "cssFloat".to_string() } else { camel_case(kebab) };
+            let mut names = vec![kebab.to_string(), camel];
+            let webkit = kebab.strip_prefix("-webkit-");
+            if let Some(n) = webkit.or(Some(kebab).filter(|k| starfish_css::PREFIXED.contains(k))) {
+                names.extend([format!("-webkit-{n}"), camel_case(&format!("webkit-{n}")), camel_case(&format!("-webkit-{n}"))]);
+            }
+            names.sort();
+            names.dedup();
+            for name in names {
                 class.accessor(
                     JsString::from(name.as_str()),
                     Some(getter.clone()),
@@ -350,7 +353,7 @@ fn decl_handle(this: &JsValue) -> JsResult<NodeHandle> {
 /// `important` is ignored, as is an invalid value.
 fn set_property(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = decl_handle(this)?;
-    let name = prop_name(arg_str(args, 0, ctx)?);
+    let name = prop_name(&arg_str(args, 0, ctx)?);
     let value = arg_css(args, 1, ctx)?;
     let important = match args.get(2) {
         Some(p) if !p.is_null_or_undefined() => {
@@ -375,7 +378,7 @@ fn set_property(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
 
 fn get_property_value(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = decl_handle(this)?;
-    let name = prop_name(arg_str(args, 0, ctx)?);
+    let name = prop_name(&arg_str(args, 0, ctx)?);
     let v = get_prop(&h.shared.borrow(), &h, &name);
     Ok(JsString::from(v).into())
 }
@@ -384,7 +387,7 @@ fn get_property_value(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> Js
 /// the property was not set.
 fn remove_property(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = decl_handle(this)?;
-    let name = prop_name(arg_str(args, 0, ctx)?);
+    let name = prop_name(&arg_str(args, 0, ctx)?);
     let old = get_prop(&h.shared.borrow(), &h, &name);
     if set_prop(&mut h.shared.borrow_mut(), &h, &name, "", false) {
         super::observer::record_attribute(ctx, h.id, "style");
@@ -394,7 +397,7 @@ fn remove_property(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRes
 
 fn get_property_priority(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = decl_handle(this)?;
-    let name = prop_name(arg_str(args, 0, ctx)?);
+    let name = prop_name(&arg_str(args, 0, ctx)?);
     let important = decls_of(&h.shared.borrow(), &h)
         .iter()
         .any(|(n, _, imp)| *n == name && *imp);
