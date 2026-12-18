@@ -117,5 +117,5 @@ jobs:
       # The features add APIs only: the demo renders the same.
       - name: Golden PNG
         run: |
-          ./target/debug/starfish render docs/examples/demo.html --width 800 -o demo-features.png
+          cargo run -p starfish-cli --features idb,webcrypto,intl -- render docs/examples/demo.html --width 800 -o demo-features.png
           cmp demo-features.png tests/golden/demo.png
