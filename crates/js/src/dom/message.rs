@@ -68,6 +68,8 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
             1,
         )
         .function(NativeFunction::from_fn_ptr(sender), js_string!("sender"), 0)
+        .function(NativeFunction::from_fn_ptr(detach), js_string!("detach"), 1)
+        .function(NativeFunction::from_fn_ptr(detached), js_string!("detached"), 1)
         .build();
     shim.call(&JsValue::undefined(), &[native.into()], ctx)?;
     Ok(())
@@ -78,6 +80,24 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
 fn clone_value(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let cloned = clone::write(&args.first().cloned().unwrap_or_default(), ctx)?;
     clone::read(&cloned, ctx)
+}
+
+fn array_buffer(args: &[JsValue]) -> Option<boa_engine::object::builtins::JsArrayBuffer> {
+    let o = args.first().and_then(JsValue::as_object)?;
+    boa_engine::object::builtins::JsArrayBuffer::from_object(o.clone()).ok()
+}
+
+/// E110-M4: `detach(buffer)`: detach a transferred `ArrayBuffer`.
+fn detach(_t: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    if let Some(buf) = array_buffer(args).filter(|b| b.data().is_some()) {
+        buf.detach(&JsValue::undefined())?;
+    }
+    Ok(JsValue::undefined())
+}
+
+/// E110-M4: `detached(buffer)`: whether a buffer is detached.
+fn detached(_t: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    Ok(array_buffer(args).is_some_and(|b| b.data().is_none()).into())
 }
 
 /// `sender()`: the window whose script is running — the entered frame's,

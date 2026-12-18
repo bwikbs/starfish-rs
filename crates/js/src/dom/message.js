@@ -153,7 +153,8 @@
   };
 
   const isIterable = (v) => typeof v[Symbol.iterator] === 'function';
-  // A transfer list: `sequence<object>`; every port must be live, once.
+  const isBuffer = (o) => o instanceof ArrayBuffer || Object.prototype.toString.call(o) === '[object ArrayBuffer]';
+  // A transfer list: `sequence<object>`; every port and buffer must be live, once.
   function transferOf(list) {
     if (list === undefined) return [];
     if (list === null || typeof list !== 'object' || !isIterable(list)) {
@@ -162,18 +163,17 @@
     const out = Array.from(list);
     out.forEach((o, i) => {
       if (o === null || typeof o !== 'object') throw new TypeError('The transfer list holds a non-object');
-      // shortcut: a transferred ArrayBuffer is copied, not detached at the
-      // sender; detach it when a page relies on `byteLength === 0` after.
-      if (o instanceof ArrayBuffer || Object.prototype.toString.call(o) === '[object ArrayBuffer]') return;
-      const s = o.__sf_port;
+      // E110-M4: a transferred ArrayBuffer is detached once cloned (`ship`).
+      const s = isBuffer(o) ? { detached: native.detached(o) } : o.__sf_port;
       if (!s || s.detached || out.indexOf(o) !== i) throw dataCloneError('A transfer list entry');
     });
-    return out.filter((o) => o.__sf_port);
+    return out;
   }
   // Structured clone with transfer into the realm of `to` (an env): each
   // transferred port serializes as a marker object, then its state moves to
   // a new port there and the sender's port is neutered.
-  function ship(to, message, ports) {
+  function ship(to, message, transfer) {
+    const ports = transfer.filter((o) => o.__sf_port);
     const states = ports.map((p) => p.__sf_port);
     ports.forEach((p, i) => {
       delete p.__sf_port; // (a port left in place is a DataCloneError, `worker/clone.rs`)
@@ -187,6 +187,7 @@
       throw e;
     }
     ports.forEach((p) => { delete p[XFER]; hide(p, '__sf_port', dead()); });
+    transfer.filter(isBuffer).forEach((b) => native.detach(b)); // detached at the sender
     return m;
   }
 

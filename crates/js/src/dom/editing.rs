@@ -103,6 +103,14 @@ fn edit_of<'a>(name: &str, value: &'a str) -> Option<Edit<'a>> {
         "bold" => Edit::Format("b"),
         "italic" => Edit::Format("i"),
         "underline" => Edit::Format("u"),
+        // E110-M3
+        "strikethrough" => Edit::Format("s"),
+        "subscript" => Edit::Format("sub"),
+        "superscript" => Edit::Format("sup"),
+        "createlink" => Edit::Link(value),
+        "unlink" => Edit::Unlink,
+        "inserthorizontalrule" => Edit::InsertElement("hr", value),
+        "insertimage" => Edit::InsertElement("img", value),
         _ => return None,
     })
 }

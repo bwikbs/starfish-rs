@@ -26,8 +26,15 @@ pub enum Edit<'a> {
     InsertParagraph,
     /// Shift+Enter: a `<br>`.
     InsertLineBreak,
-    /// Toggle an inline element (`"b"`, `"i"`, `"u"`) around the range.
+    /// Toggle an inline element (`"b"`, `"i"`, `"u"`, `"s"`, `"sub"`,
+    /// `"sup"`) around the range.
     Format(&'static str),
+    /// E110-M3: a link (`<a href>`) around the range.
+    Link(&'a str),
+    /// E110-M3: no link around the range.
+    Unlink,
+    /// E110-M3: an element in place of the range: `<hr>`, or `<img src>`.
+    InsertElement(&'static str, &'a str),
 }
 
 impl<'a> Edit<'a> {
@@ -41,7 +48,14 @@ impl<'a> Edit<'a> {
             Edit::InsertLineBreak => ("insertLineBreak", None),
             Edit::Format("b") => ("formatBold", None),
             Edit::Format("i") => ("formatItalic", None),
+            Edit::Format("s") => ("formatStrikeThrough", None),
+            Edit::Format("sub") => ("formatSubscript", None),
+            Edit::Format("sup") => ("formatSuperscript", None),
             Edit::Format(_) => ("formatUnderline", None),
+            Edit::Link(_) => ("insertLink", None),
+            Edit::Unlink => ("", None),
+            Edit::InsertElement("hr", _) => ("insertHorizontalRule", None),
+            Edit::InsertElement(..) => ("insertImage", None),
         }
     }
 }
@@ -625,6 +639,12 @@ fn wrapper(doc: &Document, host: NodeId, n: NodeId, tag: &str) -> Option<NodeId>
 // shortcut: a collapsed caret gets no pending style, and the new elements
 // are not merged with equal neighbours; do both when rich editors need it.
 fn format(doc: &mut Document, host: NodeId, s: Position, e: Position, tag: &str) -> bool {
+    format_with(doc, host, s, e, tag, None)
+}
+
+/// [`format`]; with `href`, links the text (always on; the links in it get
+/// that `href`); `href` "" unlinks it (always off).
+fn format_with(doc: &mut Document, host: NodeId, s: Position, e: Position, tag: &str, href: Option<&str>) -> bool {
     let (sp, si) = split_text(doc, s);
     let mut e = e;
     if e.node == s.node && text(doc, s.node).is_some() {
@@ -651,14 +671,21 @@ fn format(doc: &mut Document, host: NodeId, s: Position, e: Position, tag: &str)
     let (Some(&first), Some(&last)) = (pieces.first(), pieces.last()) else {
         return false;
     };
-    let on = !pieces.iter().all(|&t| wrapper(doc, host, t, tag).is_some());
+    let on = match href {
+        Some(h) => !h.is_empty(),
+        None => !pieces.iter().all(|&t| wrapper(doc, host, t, tag).is_some()),
+    };
     for &t in &pieces {
         let (Some(parent), found) = (doc.parent(t), wrapper(doc, host, t, tag)) else {
             continue;
         };
         match found {
+            Some(a) if on && href.is_some() => doc.set_attribute(a, "href", href.unwrap_or_default()),
             None if on => {
                 let w = doc.create_element(tag);
+                if let Some(h) = href {
+                    doc.set_attribute(w, "href", h);
+                }
                 let _ = doc.insert_before(parent, w, Some(t));
                 doc.append_child(w, t);
             }
@@ -740,6 +767,21 @@ pub fn apply_with(doc: &mut Document, hint: Option<NodeId>, edit: Edit<'_>, ws: 
             }
         }
         Edit::Format(tag) => return start != end && format(doc, host, start, end, tag),
+        Edit::Link(href) => return start != end && !href.is_empty() && format_with(doc, host, start, end, "a", Some(href)),
+        Edit::Unlink => return start != end && format_with(doc, host, start, end, "a", Some("")),
+        Edit::InsertElement(tag, src) => {
+            if tag == "img" && src.is_empty() {
+                return false;
+            }
+            let p = delete_range(doc, host, start, end);
+            let (parent, i) = split_text(doc, p);
+            let el = doc.create_element(tag);
+            if tag == "img" {
+                doc.set_attribute(el, "src", src);
+            }
+            let _ = doc.insert_before(parent, el, doc.children(parent).get(i).copied());
+            pos(parent, i + 1)
+        }
     };
     doc.set_selection(Some(DocSelection {
         anchor: caret,
@@ -1056,6 +1098,27 @@ mod e101_tests {
         // A caret has nothing to format.
         caret(&mut doc, 0, 1);
         assert!(!apply(&mut doc, None, Edit::Format("b")));
+    }
+
+    #[test]
+    fn links_and_inserted_elements() {
+        let (mut doc, h) = host("ab<a>cd</a>");
+        range(&mut doc, (0, 1), (1, 1));
+        assert!(apply(&mut doc, None, Edit::Link("u")));
+        assert!(!apply(&mut doc, None, Edit::Link("")));
+        let (mut doc2, h2) = host("ab");
+        caret(&mut doc2, 0, 1);
+        assert!(apply(&mut doc2, None, Edit::InsertElement("img", "x.png")));
+        assert!(!apply(&mut doc2, None, Edit::InsertElement("img", "")));
+        assert_eq!(show(&doc2, h2), "a<img src=\"x.png\">|b");
+        doc.set_selection(None);
+        // A link the range reaches takes the new `href`; unlinking unwraps.
+        assert_eq!(doc.inner_html(h), "a<a href=\"u\">b</a><a href=\"u\">cd</a>");
+        let (mut doc, h) = host("a<a>bc</a>");
+        range(&mut doc, (0, 0), (1, 2));
+        assert!(apply(&mut doc, None, Edit::Unlink));
+        doc.set_selection(None);
+        assert_eq!(doc.inner_html(h), "abc");
     }
 
     #[test]

@@ -5764,6 +5764,18 @@ el.remove();\
     }
 
     #[test]
+    fn transferred_buffers_are_detached() {
+        let lines = lines_of(
+            "<script>const b = new ArrayBuffer(8), v = new Uint8Array(b);\
+             const c = structuredClone(b, { transfer: [b] });\
+             new MessageChannel().port1.postMessage(c, [c]);\
+             console.log(b.byteLength, c.byteLength, new TextEncoder().encodeInto('ab', v).written);\
+             try { structuredClone(b, { transfer: [b] }); } catch (e) { console.log(e.name); }</script>",
+        );
+        assert_eq!(lines, ["0 0 0", "DataCloneError"]);
+    }
+
+    #[test]
     fn processing_instructions_are_character_data() {
         let lines = lines_of(
             "<div id=d>a</div><script>const d = document.getElementById('d'), pi = document.createProcessingInstruction('x', ' y ');\
