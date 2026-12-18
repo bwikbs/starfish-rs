@@ -87,7 +87,7 @@ HTML/CSS 파싱 → 스타일 → 레이아웃 → tiny-skia 페인트 → PNG/�
 | `layout` | 박스 트리(`boxtree.rs`), 블록(`block.rs`), 인라인(`inline.rs`), flex/grid/table, `intrinsic.rs` |
 | `paint` | 디스플레이 리스트(`display.rs`), 래스터(`raster.rs`), 글꼴(`font.rs`) |
 | `net` | file/data/http(s) 로더 (ureq 3 + rustls, 쿠키) |
-| `js` | Boa 기반 DOM 바인딩. `third_party/boa_ast`(화살표 함수의 `this`), `third_party/boa_parser`(`let a = 1` 다음 줄이 `, b = 2`로 시작하는 선언)는 고친 사본(각 README) |
+| `js` | Boa 기반 DOM 바인딩. `third_party/boa_ast`(화살표 함수의 `this`), `third_party/boa_parser`(`let a = 1` 다음 줄이 `, b = 2`로 시작하는 선언), `third_party/boa_engine`(잡힌 throw가 VM 스택을 남기던 것)은 고친 사본(각 README) |
 | `engine` | 라이브러리 `starfish`: 창 없는 탭(`webview.rs`), 셸 상태 기계(`shell.rs`), 접근성 트리(`a11y.rs`) |
 | `capi` | C ABI(`include/starfish.h`, 손으로 씀; `tests/embed.c`가 확인) |
 | `cdp` | CDP 서버 |
@@ -211,7 +211,7 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
 - **살아 있는 뷰포트:** `js/src/dom/view.{rs,js}`. 스크립트의 레이아웃은 페이지의 글꼴로 잽니다.
 - **자동화 확인:** Puppeteer / Playwright 스크립트는 저장소에 없습니다(의존성). CDP는 `crates/cdp/tests`의 WebSocket 클라이언트가 확인.
 - **testdriver:** 목록 종류가 하나 늘었습니다(`tests/wpt/lists/testdriver/`). 실제 시간으로 돌아 느립니다. 없는 것: 터치·펜, 끌어다 놓기, `wheel` 이벤트.
-- **Boa:** 0.21은 `Set` 순회 중 GC가 돌면 panic해 0.22로 올렸습니다. 올릴 때마다 `third_party/boa_ast`, `boa_parser`도 같은 판으로 바꾸고
+- **Boa:** 0.21은 `Set` 순회 중 GC가 돌면 panic해 0.22로 올렸습니다. 올릴 때마다 `third_party/boa_ast`, `boa_parser`, `boa_engine`도 같은 판으로 바꾸고
   `crates/js/tests/boa_patches.rs`를 돌릴 것. 기본 기능 `temporal`은 4 MB라 껐습니다.
 
 ## 4⁗⁗‴. Epic 104 완료 요약 (이전)

@@ -1,0 +1,15 @@
+# boa_engine 0.22.0, patched
+
+A copy of the published crate (Unlicense OR MIT, <https://github.com/boa-dev/boa>)
+without its tests and benches, used through `[patch.crates-io]` in the
+workspace's `Cargo.toml`. The changes are marked `// starfish:`.
+
+- A throw out of a called function that the caller catches left the callee's
+  registers on the VM stack, and so did a function called from Rust (a
+  `map` callback) that threw (`vm/mod.rs`, `handle_throw`): 50,000
+  `try { f() } catch {}` in a loop, or a long page that keeps catching
+  rejections, ended in "RuntimeLimitError: reached the maximum stack size".
+  Test: `crates/js/tests/boa_patches.rs`.
+
+When Boa is updated: run that test without the patch, and drop this directory
+if it passes.

@@ -36,8 +36,9 @@ with a build that has the feature, giving the kind:
 | List | Feature | Tests | Subtests | Run |
 |---|---|---|---|---|
 | `indexeddb.res` (all 223 window tests of `IndexedDB/`) | `idb` | 189 / 223 | 1,511 / 1,563 (96.7 %) | E106-M2, 2026-12-18, `--jobs 3 --timeout 30` |
+| `webcrypto.res` (the 93 tests of `lists/testharness/webcrypto.res`) | `webcrypto` | 41 / 93 | 24,247 / 27,359 (88.6 %) | E106-M3, 2026-12-18, `--jobs 3 --timeout 60` |
 
-What still fails is in `docs/design/E106-M2.md`.
+What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
 ## Full run — after Epic 108 (2026-12-18)
 

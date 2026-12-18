@@ -110,6 +110,8 @@ pub(crate) fn install(
     crate::worker::install(ctx); // E102-M4
     #[cfg(feature = "idb")]
     crate::idb::install(ctx); // E106-M2
+    #[cfg(feature = "webcrypto")]
+    crate::crypto::install(ctx); // E106-M3: after `crypto` (install_crypto)
 
     // E8-M3: localStorage / sessionStorage — two independent in-memory stores
     // (READONLY global properties; the backing Vecs live in DomState, seeded by
@@ -243,12 +245,16 @@ fn install_crypto(ctx: &mut Context) {
 /// Fill an integer typed array in place (its view of the buffer) and return it.
 fn get_random_values(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     use boa_engine::builtins::typed_array::TypedArrayKind as K;
-    let not_int = || type_err("TypeMismatchError: getRandomValues needs an integer typed array");
+    let not_int = || type_err("getRandomValues needs an integer typed array");
     let obj = args
         .first()
         .and_then(JsValue::as_object)
         .ok_or_else(not_int)?;
-    let arr = JsTypedArray::from_object(obj.clone())?;
+    // E106-M3: a float array or a DataView is a TypeMismatchError (WebCrypto §10.1.1).
+    let mismatch = |ctx: &mut Context| crate::dom::interfaces::dom_err(ctx, "TypeMismatchError", "getRandomValues needs an integer typed array");
+    let Ok(arr) = JsTypedArray::from_object(obj.clone()) else {
+        return Err(if obj.is::<boa_engine::builtins::dataview::DataView>() { mismatch(ctx) } else { not_int() });
+    };
     if !matches!(
         arr.kind(),
         Some(
@@ -263,7 +269,7 @@ fn get_random_values(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRes
                 | K::BigUint64
         )
     ) {
-        return Err(not_int());
+        return Err(mismatch(ctx));
     }
     let (offset, len) = (arr.byte_offset(ctx)?, arr.byte_length(ctx)?);
     if len > 65536 {

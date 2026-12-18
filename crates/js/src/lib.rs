@@ -25,6 +25,8 @@ mod frames; // E99-M3
 mod globals;
 #[cfg(feature = "idb")]
 mod idb; // E106-M2
+#[cfg(feature = "webcrypto")]
+mod crypto; // E106-M3
 mod inspect; // E105-M2
 mod memory; // E104-M2
 pub mod tasks; // E102-M1
@@ -5718,9 +5720,9 @@ el.remove();\
              try { crypto.getRandomValues(new Uint8Array(65537)); console.log('no'); }\
              catch (e) { console.log(e instanceof RangeError, e.message.indexOf('QuotaExceededError') === 0); }\
              try { crypto.getRandomValues(new Float64Array(2)); console.log('no'); }\
-             catch (e) { console.log(e instanceof TypeError); }</script>",
+             catch (e) { console.log(e instanceof DOMException, e.name); }</script>",
         );
-        assert_eq!(lines, ["true true", "0", "true true", "true"]);
+        assert_eq!(lines, ["true true", "0", "true true", "true TypeMismatchError"]);
     }
 
     #[test]

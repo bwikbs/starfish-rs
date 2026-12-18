@@ -27,8 +27,8 @@ CSS   ──parse──▶  CSSOM ─┘
 | `starfish-cdp`    | Chrome DevTools Protocol server over `WebView`s |
 | `starfish-cli`    | `starfish` binary: command line, window, `bench`, WPT runner |
 
-`third_party/boa_ast` and `third_party/boa_parser` are Boa's crates with one
-fix each (see their READMEs).
+`third_party/boa_ast`, `third_party/boa_parser` and `third_party/boa_engine` are
+Boa's crates with one fix each (see their READMEs).
 
 ## Embedding and automation
 

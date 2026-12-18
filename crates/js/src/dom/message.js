@@ -249,14 +249,14 @@
     defineProperty(g, k, { value: v, writable: true, configurable: true });
   }
 
-  // `structuredClone(value, { transfer })`.
-  // shortcut: without a transfer list the older lenient clone (`util.rs`)
-  // still runs; route every call here when a page needs cycles / errors.
-  const lenient = g.structuredClone;
+  // `structuredClone(value, { transfer })`: the clone of `postMessage`
+  // (E106-M3: also without a transfer list, so typed arrays, cycles and the
+  // DataCloneError are kept).
   defineProperty(g, 'structuredClone', {
     value: function structuredClone(value, options) {
+      if (arguments.length < 1) throw new TypeError("Failed to execute 'structuredClone' on 'Window': 1 argument required, but only 0 present.");
       const transfer = options === undefined || options === null ? [] : transferOf(options.transfer);
-      return transfer.length ? ship(env, value, transfer).data : lenient.apply(this, arguments);
+      return ship(env, value, transfer).data;
     },
     writable: true, configurable: true,
   });
