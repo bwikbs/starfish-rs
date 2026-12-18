@@ -14,7 +14,7 @@ impl MemoryReport for Document {
         let (mut text, mut names, mut attrs) = (0, 0, 0);
         for node in &self.nodes {
             match &node.kind {
-                NodeKind::Text(s) | NodeKind::Comment(s) => text += s.capacity(),
+                NodeKind::Text(s) | NodeKind::Comment(s) | NodeKind::ProcessingInstruction(_, s) => text += s.capacity(),
                 NodeKind::Element(e) => {
                     names += e.name.capacity();
                     attrs += e.attrs.capacity() * size_of::<Attr>();

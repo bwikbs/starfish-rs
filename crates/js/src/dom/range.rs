@@ -167,7 +167,7 @@ pub(crate) fn compare_points(
 /// 0 for a doctype, else the number of children.
 pub(crate) fn node_length(doc: &Document, n: NodeId) -> u32 {
     match doc.kind(n) {
-        NodeKind::Text(t) | NodeKind::Comment(t) => t.encode_utf16().count() as u32,
+        NodeKind::Text(t) | NodeKind::Comment(t) | NodeKind::ProcessingInstruction(_, t) => t.encode_utf16().count() as u32,
         NodeKind::Doctype(_) => 0,
         _ => doc.children(n).len() as u32,
     }
@@ -289,6 +289,7 @@ impl Class for Range {
         method(class, "deleteContents", 0, r_delete_contents);
         method(class, "toString", 0, r_to_string);
         method(class, "cloneRange", 0, r_clone_range); // E101-M2
+        method(class, "createContextualFragment", 1, r_create_contextual_fragment); // E110-M2
         Ok(())
     }
 }
@@ -532,6 +533,50 @@ fn r_clone_contents(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResu
     Ok(wrap_node(holder, ctx)?.into())
 }
 
+/// E110-M2: `range.createContextualFragment(html)`: `html` parsed in the
+/// context of the range's start element (`<body>` for none or `<html>`); its
+/// scripts run once the fragment is inserted.
+fn r_create_contextual_fragment(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let id = range_id(this)?;
+    if args.is_empty() {
+        return Err(JsNativeError::typ().with_message("createContextualFragment: 1 argument required").into());
+    }
+    let html = super::node::arg_str(args, 0, ctx)?;
+    let (Some(s), Some(shared)) = (snap(ctx, id), dom_shared(ctx)) else {
+        return Ok(JsValue::null());
+    };
+    let start = NodeId::from_index(s.start_container);
+    let (frag, roots) = {
+        let doc = shared.borrow();
+        let element = |n: NodeId| doc.tag_name(n).is_some().then_some(n);
+        let context = element(start)
+            .or_else(|| doc.parent(start).and_then(element))
+            .filter(|&e| doc.tag_name(e) != Some("html"))
+            .or_else(|| super::node::find_body(&doc))
+            .unwrap_or(start);
+        super::node::parse_fragment(&html, &doc, context)
+    };
+    let (holder, scripts) = {
+        let mut doc = shared.borrow_mut();
+        let holder = doc.create_document_fragment();
+        for r in roots {
+            let n = doc.import_subtree(&frag, r);
+            doc.append_child(holder, n);
+        }
+        let mut scripts = Vec::new();
+        let mut stack = doc.children(holder);
+        while let Some(n) = stack.pop() {
+            scripts.push(n);
+            stack.extend(doc.children(n));
+        }
+        (holder, scripts)
+    };
+    for n in scripts {
+        super::script::created(ctx, &shared.borrow(), n);
+    }
+    Ok(wrap_node(holder, ctx)?.into())
+}
+
 fn r_extract_contents(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let id = range_id(this)?;
     let Some(s) = snap(ctx, id) else {
@@ -571,7 +616,7 @@ fn r_delete_contents(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsRes
     // Drop the code units `from..to` of `n`'s data.
     let cut = |ctx: &mut Context, n: NodeId, from: u32, to: u32| {
         let data = match shared.borrow().kind(n) {
-            NodeKind::Text(t) | NodeKind::Comment(t) => t.clone(),
+            NodeKind::Text(t) | NodeKind::Comment(t) | NodeKind::ProcessingInstruction(_, t) => t.clone(),
             _ => return,
         };
         let mut units: Vec<u16> = data.encode_utf16().collect();

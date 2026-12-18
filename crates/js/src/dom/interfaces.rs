@@ -314,6 +314,7 @@ fn interface_name(state: &DomState, doc: &Document, id: NodeId) -> &'static str 
         NodeKind::Doctype(_) => "DocumentType",
         NodeKind::Text(_) => "Text",
         NodeKind::Comment(_) => "Comment",
+        NodeKind::ProcessingInstruction(..) => "ProcessingInstruction", // E110-M1
         NodeKind::ShadowRoot(_) => "ShadowRoot",
         NodeKind::DocumentFragment => "DocumentFragment",
         NodeKind::Element(e) => {

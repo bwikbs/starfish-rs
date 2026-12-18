@@ -69,6 +69,8 @@ pub enum NodeKind {
     Element(Element),
     Text(String),
     Comment(String),
+    /// E110-M1: a processing instruction (`<?target data?>`): target, data.
+    ProcessingInstruction(String, String),
     /// E33-M1: the root of a shadow tree. A real arena node whose children are
     /// the shadow tree; reached via [`Document::shadow_root`], NOT linked into
     /// its host's `first_child` chain (so `children(host)` stays light-DOM-only).
@@ -926,6 +928,11 @@ impl Document {
         self.push(NodeKind::Comment(data.to_string()))
     }
 
+    /// E110-M1: a processing instruction node.
+    pub fn create_processing_instruction(&mut self, target: &str, data: &str) -> NodeId {
+        self.push(NodeKind::ProcessingInstruction(target.to_string(), data.to_string()))
+    }
+
     pub fn create_doctype(&mut self, name: &str) -> NodeId {
         self.push(NodeKind::Doctype(Doctype {
             name: name.to_ascii_lowercase(),
@@ -1186,10 +1193,14 @@ impl Document {
     pub fn set_character_data(&mut self, id: NodeId, data: &str) {
         self.mutation_version += 1;
         self.note(|d| match &d.node(id).kind {
-            NodeKind::Text(t) | NodeKind::Comment(t) => Some(Change::Data(id, t.clone())), // E109-M2
+            NodeKind::Text(t) | NodeKind::Comment(t) | NodeKind::ProcessingInstruction(_, t) => {
+                Some(Change::Data(id, t.clone())) // E109-M2
+            }
             _ => None,
         });
-        if let NodeKind::Text(t) | NodeKind::Comment(t) = &mut self.node_mut(id).kind {
+        if let NodeKind::Text(t) | NodeKind::Comment(t) | NodeKind::ProcessingInstruction(_, t) =
+            &mut self.node_mut(id).kind
+        {
             *t = data.to_string();
         }
     }
@@ -1585,6 +1596,13 @@ impl Document {
                 out.push_str(c);
                 out.push_str("-->");
             }
+            NodeKind::ProcessingInstruction(t, d) => {
+                out.push_str("<?");
+                out.push_str(t);
+                out.push(' ');
+                out.push_str(d);
+                out.push('>');
+            }
             NodeKind::Doctype(d) => {
                 out.push_str("<!DOCTYPE ");
                 out.push_str(&d.name);
@@ -1631,6 +1649,7 @@ impl Document {
             }
             NodeKind::Text(t) => self.create_text(t),
             NodeKind::Comment(c) => self.create_comment(c),
+            NodeKind::ProcessingInstruction(t, d) => self.push(NodeKind::ProcessingInstruction(t.clone(), d.clone())),
             // E91-M5: keep the identifiers.
             NodeKind::Doctype(d) => self.push(NodeKind::Doctype(d.clone())),
             NodeKind::Document => self.push(NodeKind::Document), // E96-M2: a detached document
@@ -1663,6 +1682,7 @@ impl Document {
             }
             NodeKind::Text(t) => self.create_text(&t),
             NodeKind::Comment(c) => self.create_comment(&c),
+            NodeKind::ProcessingInstruction(t, d) => self.push(NodeKind::ProcessingInstruction(t, d)),
             // E91-M5: keep the identifiers.
             NodeKind::Doctype(d) => self.push(NodeKind::Doctype(d)),
             NodeKind::Document => self.create_element("div"), // not reached
@@ -1734,6 +1754,10 @@ impl Document {
                 out.push_str("(comment \"");
                 out.push_str(c);
                 out.push_str("\")");
+                return;
+            }
+            NodeKind::ProcessingInstruction(t, d) => {
+                out.push_str(&format!("(pi {t} \"{d}\")"));
                 return;
             }
             // E33-M1: shadow root — labelled but not reached via children().

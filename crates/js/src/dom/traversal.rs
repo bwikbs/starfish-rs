@@ -108,6 +108,7 @@ fn node_type(kind: &NodeKind) -> u32 {
         NodeKind::Element(_) => 1,
         NodeKind::Text(_) => 3,
         NodeKind::Comment(_) => 8,
+        NodeKind::ProcessingInstruction(..) => 7,
         NodeKind::Doctype(_) => 10,
         NodeKind::Document => 9,
         NodeKind::ShadowRoot(_) => 11,

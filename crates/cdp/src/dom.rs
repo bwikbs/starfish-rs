@@ -71,6 +71,7 @@ impl Tab {
             NodeKind::Element(e) => (1, e.name.to_ascii_uppercase(), ""),
             NodeKind::Text(t) => (3, "#text".into(), t.as_str()),
             NodeKind::Comment(c) => (8, "#comment".into(), c.as_str()),
+            NodeKind::ProcessingInstruction(t, d) => (7, t.clone(), d.as_str()),
             NodeKind::Document => (9, "#document".into(), ""),
             NodeKind::Doctype(d) => (10, d.name.clone(), ""),
             NodeKind::ShadowRoot(_) | NodeKind::DocumentFragment => (11, "#document-fragment".into(), ""),

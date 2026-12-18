@@ -5753,6 +5753,28 @@ el.remove();\
     /// E109-M2: old values, siblings, a move's removal record, the checks of
     /// `observe()`.
     #[test]
+    fn contextual_fragments_parse_in_context_and_run_scripts_when_inserted() {
+        let lines = lines_of(
+            "<div id=d>x</div><table><tr id=r></tr></table><script>const r = new Range(); r.selectNodeContents(document.getElementById('d'));\
+             const f = r.createContextualFragment('<b>a</b><script>console.log(\"ran\")<\\/script>');\
+             console.log(f.nodeType, f.childNodes.length); document.body.append(f);\
+             r.selectNodeContents(document.getElementById('r')); console.log(r.createContextualFragment('<td>c</td>').firstChild.nodeName);</script>",
+        );
+        assert_eq!(lines, ["11 2", "ran", "TD"]);
+    }
+
+    #[test]
+    fn processing_instructions_are_character_data() {
+        let lines = lines_of(
+            "<div id=d>a</div><script>const d = document.getElementById('d'), pi = document.createProcessingInstruction('x', ' y ');\
+             d.append(pi); pi.appendData('z');\
+             console.log(pi instanceof ProcessingInstruction, pi instanceof CharacterData, pi.nodeType, pi.nodeName, pi.target, pi.data, pi.textContent, d.textContent, d.innerHTML, pi.isEqualNode(pi.cloneNode()));\
+             try { document.createProcessingInstruction('x', '?>'); } catch (e) { console.log(e.name); }</script>",
+        );
+        assert_eq!(lines, ["true true 7 x x  y z  y z a a<?x  y z> true", "InvalidCharacterError"]);
+    }
+
+    #[test]
     fn mutation_records_carry_old_values_and_siblings() {
         let lines = lines_of(
             "<div id=a class=x><b></b><i></i></div><p id=p></p>\

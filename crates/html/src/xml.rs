@@ -90,10 +90,18 @@ impl<'a> Parser<'a> {
             } else if rest.starts_with("<!DOCTYPE") {
                 self.doctype()?;
             } else if rest.starts_with("<?") {
-                // XML declaration and processing instructions: skipped.
-                // shortcut: `<?xml-stylesheet?>` is ignored; apply its sheet
-                // when a test or a page needs it.
-                self.skip_past("?>", "processing instruction")?;
+                // E110-M1: a processing instruction is a node; the XML
+                // declaration is not.
+                // shortcut: `<?xml-stylesheet?>` is not applied; apply its
+                // sheet when a test or a page needs it.
+                self.i += 2;
+                let body = self.skip_past("?>", "processing instruction")?;
+                let (target, data) = body.split_once(|c: char| c.is_ascii_whitespace()).unwrap_or((body, ""));
+                if !target.eq_ignore_ascii_case("xml") {
+                    let pi = self.doc.create_processing_instruction(target, data.trim_start());
+                    let p = self.parent();
+                    self.doc.append_child(p, pi);
+                }
             } else if rest.starts_with("</") {
                 self.end_tag()?;
             } else if rest.starts_with('<') {
@@ -387,12 +395,14 @@ mod e107_tests {
         assert_eq!(
             shape(&src),
             format!(
-                "(document\n  (doctype html)\n  (comment \"c\")\n  (element html xmlns=\"{XHTML_NS}\"\n    \"\n \"\n    \
+                "(document\n  (pi xml-stylesheet \"href=\"a.css\"\")\n  (doctype html)\n  (comment \"c\")\n  (element html xmlns=\"{XHTML_NS}\"\n    \"\n \"\n    \
                  (element body\n      (element p\n        \"a \"\n        (element b\n          \"b\")))\n    \"\n\"))"
             )
         );
         let doc = parse_strict(&src).unwrap();
-        let dt = doc.first_child(doc.root()).unwrap();
+        let pi = doc.first_child(doc.root()).unwrap();
+        assert!(matches!(doc.kind(pi), starfish_dom::NodeKind::ProcessingInstruction(t, d) if t == "xml-stylesheet" && d == "href=\"a.css\""));
+        let dt = doc.next_sibling(pi).unwrap();
         match doc.kind(dt) {
             starfish_dom::NodeKind::Doctype(d) => {
                 assert_eq!(d.public_id, "-//W3C//DTD XHTML 1.1//EN");

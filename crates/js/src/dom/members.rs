@@ -97,6 +97,7 @@ pub(crate) fn install(ctx: &mut Context) -> JsResult<()> {
         &[("splitText", 1, split_text)],
         &[("wholeText", get_whole_text, None)],
     )?;
+    define(ctx, "ProcessingInstruction", &[], &[("target", get_pi_target, None)])?; // E110-M1
     define(
         ctx,
         "DocumentType",
@@ -129,6 +130,7 @@ pub(crate) fn install(ctx: &mut Context) -> JsResult<()> {
         "Document",
         &[
             ("createComment", 1, create_comment),
+            ("createProcessingInstruction", 2, create_processing_instruction),
             ("createElementNS", 2, create_element_ns),
             ("getElementsByTagNameNS", 2, get_elements_by_tag_name_ns),
             ("importNode", 1, import_node),
@@ -249,7 +251,7 @@ fn opt_str(s: Option<&str>) -> JsValue {
 
 fn char_data(h: &NodeHandle) -> Option<String> {
     match h.shared.borrow().kind(h.id) {
-        NodeKind::Text(t) | NodeKind::Comment(t) => Some(t.clone()),
+        NodeKind::Text(t) | NodeKind::Comment(t) | NodeKind::ProcessingInstruction(_, t) => Some(t.clone()),
         _ => None,
     }
 }
@@ -663,6 +665,29 @@ fn create_comment(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResu
     Ok(wrap_node(id, ctx)?.into())
 }
 
+/// E110-M1: `createProcessingInstruction(target, data)`: the target must be
+/// a name and the data must not close it (`?>`).
+fn create_processing_instruction(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    need(args, 2, "createProcessingInstruction")?;
+    let h = NodeHandle::from_this(this)?;
+    let (target, data) = (arg_str(args, 0, ctx)?, arg_str(args, 1, ctx)?);
+    if !is_xml_name(&target) || data.contains("?>") {
+        return Err(super::interfaces::dom_err(ctx, "InvalidCharacterError", "Not a valid processing instruction."));
+    }
+    let id = h.shared.borrow_mut().create_processing_instruction(&target, &data);
+    Ok(wrap_node(id, ctx)?.into())
+}
+
+fn get_pi_target(this: &JsValue, _a: &[JsValue], _c: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let doc = h.shared.borrow();
+    let v = match doc.kind(h.id) {
+        NodeKind::ProcessingInstruction(t, _) => JsString::from(t.as_str()).into(),
+        _ => JsValue::undefined(),
+    };
+    Ok(v)
+}
+
 /// Record the namespace of a script-created element.
 pub(crate) fn note_element_ns(ctx: &Context, id: NodeId, ns: &str) {
     with_state(ctx, |s| {
@@ -835,6 +860,7 @@ fn equal(ctx: &Context, a: &NodeHandle, b: NodeId) -> bool {
         (NodeKind::Text(x), NodeKind::Text(y)) | (NodeKind::Comment(x), NodeKind::Comment(y)) => {
             x == y
         }
+        (NodeKind::ProcessingInstruction(t, x), NodeKind::ProcessingInstruction(u, y)) => t == u && x == y,
         (NodeKind::Doctype(x), NodeKind::Doctype(y)) => {
             x.name == y.name && x.public_id == y.public_id && x.system_id == y.system_id
         }
