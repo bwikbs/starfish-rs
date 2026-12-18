@@ -321,14 +321,18 @@ fn form_bool(this: &JsValue, tags: &[&'static str], attr: &str) -> JsResult<JsVa
 }
 
 /// Write `attr` on `h`: `Some(value)` sets it, `None` removes it.
-fn write_attr(ctx: &mut Context, h: &NodeHandle, attr: &str, value: Option<&str>) {
+/// E111-M3: a custom element hears of it (`attributeChangedCallback`).
+pub(crate) fn write_attr(ctx: &mut Context, h: &NodeHandle, attr: &str, value: Option<&str>) {
+    let old = h.shared.borrow().get_attribute(h.id, attr).map(str::to_string);
     match value {
         Some(v) => h.shared.borrow_mut().set_attribute(h.id, attr, v),
+        None if old.is_none() => return,
         None => {
             h.shared.borrow_mut().remove_attribute(h.id, attr);
         }
     }
     super::observer::record_attribute(ctx, h.id, attr);
+    super::custom_elements::react_attribute_changed(ctx, h.id, attr, old, value.map(str::to_string));
 }
 
 fn form_set_str(
@@ -798,8 +802,7 @@ fn get_id(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValu
 fn set_id(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let v = arg_str(args, 0, ctx)?;
-    h.shared.borrow_mut().set_attribute(h.id, "id", &v);
-    super::observer::record_attribute(ctx, h.id, "id");
+    write_attr(ctx, &h, "id", Some(&v));
     Ok(JsValue::undefined())
 }
 
@@ -810,8 +813,7 @@ fn get_class_name(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResul
 fn set_class_name(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let v = arg_str(args, 0, ctx)?;
-    h.shared.borrow_mut().set_attribute(h.id, "class", &v);
-    super::observer::record_attribute(ctx, h.id, "class");
+    write_attr(ctx, &h, "class", Some(&v));
     Ok(JsValue::undefined())
 }
 
@@ -963,9 +965,10 @@ fn toggle_attribute(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRe
     let force = args.get(1).map(|v| v.to_boolean());
     let changed;
     let add;
+    let old = h.shared.borrow().get_attribute(h.id, &name).map(str::to_string);
     {
         let mut doc = h.shared.borrow_mut();
-        let present = doc.get_attribute(h.id, &name).is_some();
+        let present = old.is_some();
         add = force.unwrap_or(!present);
         if add && !present {
             doc.set_attribute_raw(h.id, &name, "");
@@ -979,6 +982,8 @@ fn toggle_attribute(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRe
     }
     if changed {
         super::observer::record_attribute(ctx, h.id, &name);
+        let new = add.then(String::new);
+        super::custom_elements::react_attribute_changed(ctx, h.id, &name, old, new); // E111-M3
     }
     Ok(JsValue::from(add))
 }

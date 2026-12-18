@@ -349,6 +349,70 @@
     },
   });
 
+  // E111-M2: `document.all` (HTML §2.7.2): every element in tree order,
+  // indexed, named (an `id`, or the `name` of the elements that have one)
+  // and callable.
+  // shortcut: it is not falsy and `typeof` says "function" — [[IsHTMLDDA]]
+  // needs the engine; add it there if a page tests `if (document.all)`. A
+  // name matching several elements gives a static collection, not a live one.
+  {
+    const HTMLAllCollection = iface('HTMLAllCollection');
+    const withName = new Set(['a', 'button', 'embed', 'form', 'frame', 'frameset', 'iframe', 'img', 'input', 'map', 'meta', 'object', 'select', 'textarea']);
+    const isIndex = (k) => /^(0|[1-9][0-9]*)$/.test(k) && Number(k) < 4294967295;
+    const docOf = (o) => {
+      const d = o && o.__sf_all;
+      if (!d) throw new TypeError('Illegal invocation');
+      return d;
+    };
+    const elements = (d) => d.getElementsByTagName('*');
+    const named = (d, name) => name === '' ? [] : Array.from(elements(d)).filter((e) => e.id === name
+      || withName.has(e.localName) && e.namespaceURI === 'http://www.w3.org/1999/xhtml' && e.getAttribute('name') === name);
+    const one = (list) => {
+      if (list.length < 2) return list.length ? list[0] : null;
+      const c = Object.create(ifaces.HTMLCollection.prototype);
+      list.forEach((e, i) => defineProperty(c, i, { value: e, enumerable: true }));
+      defineProperty(c, 'length', { value: list.length });
+      return c;
+    };
+    const lookup = (d, k) => isIndex(k) ? elements(d)[Number(k)] || null : one(named(d, k));
+    // An optional argument: `undefined` is no argument.
+    function item(...args) {
+      const d = docOf(this);
+      return args[0] === undefined ? null : lookup(d, str(args[0]));
+    }
+    methods(HTMLAllCollection.prototype, {
+      item,
+      namedItem(name) {
+        if (arguments.length < 1) throw new TypeError("Failed to execute 'namedItem': 1 argument required");
+        return one(named(docOf(this), str(name)));
+      },
+    });
+    defineProperty(HTMLAllCollection.prototype, 'length', {
+      get() { return elements(docOf(this)).length; }, configurable: true, enumerable: true,
+    });
+    const alls = new WeakMap();
+    defineProperty(Document.prototype, 'all', {
+      get() {
+        let all = alls.get(this);
+        if (!all) {
+          const t = () => {};
+          delete t.length;
+          delete t.name;
+          setPrototypeOf(t, HTMLAllCollection.prototype);
+          hide(t, '__sf_all', this);
+          all = new Proxy(t, {
+            get: (t, k, r) => typeof k === 'symbol' || k in t ? Reflect.get(t, k, r) : lookup(this, k) || undefined,
+            has: (t, k) => typeof k === 'symbol' || k in t ? Reflect.has(t, k) : lookup(this, k) !== null,
+            apply: (t, self, args) => item.apply(all, args),
+          });
+          alls.set(this, all);
+        }
+        return all;
+      },
+      configurable: true, enumerable: true,
+    });
+  }
+
   // E101-M6: the script view of a `<select>`'s choice.
   // shortcut: selectedness is the `selected` attribute (what paint, form
   // submission and the popup read), so `option.selected` and

@@ -548,11 +548,46 @@
       dispatch.call(s.self, ev);
     }, 0);
   }
-  function notifyFinish(s) {
+  function notifyFinish(s, sync) {
     if (playState(s) !== 'finished') return;
     s.finished.done = true;
     s.finished.res(s.self);
     fire(s, 'finish', currentTime(s));
+    // Finishing as time passes is the frame's update; `finish()` waits for it.
+    if (sync) queueRemoval();
+    else removeReplaced();
+  }
+  let removalQueued = false;
+  function queueRemoval() {
+    if (removalQueued) return;
+    removalQueued = true;
+    setT(() => { removalQueued = false; removeReplaced(); }, 0);
+  }
+  // E111-M4: §5.5 "remove replaced animations": a finished script
+  // animation each of whose properties a later finished one on the same
+  // target animates too is removed (no longer applied; a `remove` event).
+  // Run when an animation finishes, and a task after any change to one.
+  // shortcut: properties are compared by name (a shorthand or a logical
+  // property does not cover its longhands); expand them when a page needs it.
+  function removeReplaced() {
+    const done = Array.from(live).map((a) => A.get(a))
+      .filter((s) => !s.css && s.timeline && s.effect && FX.get(s.effect).target && playState(s) === 'finished'
+        && calc(FX.get(s.effect)).activeTime !== null) // still in effect: filling
+      .sort((a, b) => b.id - a.id); // the top of the composite order first
+    const covered = new Map(); // target → the properties animations above animate
+    for (const s of done) {
+      const e = FX.get(s.effect);
+      const props = new Set(e.frames.flatMap((f) => f.props.map(([k]) => cssName(k))));
+      const above = covered.get(e.target) || new Set();
+      if (s.replaceState === 'active' && props.size && [...props].every((p) => above.has(p))) {
+        s.replaceState = 'removed';
+        touch(s);
+        const ct = currentTime(s);
+        setT(() => fire(s, 'remove', ct), 0); // after the frame's finish events
+      }
+      for (const p of props) above.add(p);
+      covered.set(e.target, above);
+    }
   }
   // §4.4.15 "update an animation's finished state".
   function updateFinished(s, didSeek, syncNotify) {
@@ -574,7 +609,7 @@
     if (finished && !s.finished.done) {
       if (syncNotify) {
         s.finishQueued = false;
-        notifyFinish(s);
+        notifyFinish(s, true);
       } else if (!s.finishQueued) {
         s.finishQueued = true;
         later(() => {
@@ -605,12 +640,13 @@
   function touch(s) {
     if (s.css) return;
     const e = s.effect ? FX.get(s.effect) : null;
-    if (!e || !e.target || playState(s) === 'idle') {
+    if (!e || !e.target || playState(s) === 'idle' || s.replaceState === 'removed') {
       live.delete(s.self);
       native.sync(s.id, null, null);
       return;
     }
     live.add(s.self);
+    queueRemoval(); // E111-M4
     const tl = s.timeline ? TL.get(s.timeline) : null;
     const start = s.start !== null && tl && tl.active ? s.start + tl.origin : null;
     native.sync(s.id, e.target, json({
@@ -738,7 +774,11 @@
       }
       touch(s);
     }
-    persist() { st(this).replaceState = 'persisted'; }
+    persist() {
+      const s = st(this);
+      s.replaceState = 'persisted';
+      touch(s); // E111-M4: a removed one is applied (and listed) again
+    }
     // shortcut: commits the value of the keyframe at or before the current
     // progress (no interpolation); interpolate once the style crate can
     // serialize an interpolated value.

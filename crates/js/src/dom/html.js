@@ -152,6 +152,7 @@
   const PRIORITY = 'fetchPriority=auto|auto|high|low|auto';
   const ALIGN = 'align';
   const tables = {
+    Element: { str: 'slot' }, // E111-M3
     HTMLElement: { bool: 'inert autofocus', enumerated: 'enterKeyHint=-|-|enter|done|go|next|previous|search|send inputMode=-|-|none|text|tel|url|email|numeric|decimal|search', str: 'nonce' },
     HTMLImageElement: { str: 'alt srcset sizes useMap lowsrc border ' + ALIGN + ' name', bool: 'isMap', url: 'longDesc', count: 'hspace vspace',
       enumerated: 'loading=eager|eager|lazy|eager decoding=auto|auto|sync|async|auto ' + REFERRER + ' ' + PRIORITY },

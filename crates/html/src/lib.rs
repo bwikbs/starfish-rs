@@ -428,6 +428,21 @@ mod tests {
     }
 
     #[test]
+    fn xml_declaration_is_a_bogus_comment() {
+        assert_eq!(
+            shape("<?xml version=\"1.0\"?><p>a"),
+            "\
+(document
+  (comment \"?xml version=\"1.0\"?\")
+  (element html
+    (element head)
+    (element body
+      (element p
+        \"a\"))))"
+        );
+    }
+
+    #[test]
     fn unclosed_at_eof() {
         assert_eq!(
             shape("<div><span>hi"),

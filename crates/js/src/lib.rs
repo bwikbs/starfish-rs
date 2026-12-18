@@ -5764,6 +5764,27 @@ el.remove();\
     }
 
     #[test]
+    fn a_covered_finished_animation_is_removed() {
+        let lines = lines_of(
+            "<div id=d></div><script>const d = document.getElementById('d');\
+             const o = { duration: 1000, fill: 'forwards' };\
+             const a = d.animate({ opacity: 1 }, o), b = d.animate({ opacity: 1, width: '1px' }, o), c = d.animate({ width: '2px' }, o);\
+             a.onremove = () => console.log('removed', a.replaceState, b.replaceState, c.replaceState, d.getAnimations().length);\
+             a.finish(); b.finish(); c.finish(); console.log(a.replaceState);</script>",
+        );
+        assert_eq!(lines, ["active", "removed removed active active 2"]);
+    }
+
+    #[test]
+    fn document_all_is_indexed_named_and_callable() {
+        let lines = lines_of(
+            "<a name=x></a><a name=x></a><p id=p></p><script>const all = document.all;\
+             console.log(all instanceof HTMLAllCollection, all === document.all, all.length, all[0].localName, all.p.id, all('p').id, all.x.length, all.namedItem('none'), all[99], all.item());</script>",
+        );
+        assert_eq!(lines, ["true true 7 html p p 2 null undefined null"]);
+    }
+
+    #[test]
     fn style_values_are_typed_and_ordered() {
         let lines = lines_of(
             "<div id=d></div><script>const s = document.getElementById('d').style;\

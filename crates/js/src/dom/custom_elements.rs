@@ -102,6 +102,7 @@ fn upgrade_element(id: NodeId, ctor: &JsObject, ctx: &mut Context) -> boa_engine
                 JsString::from(name).into(),
                 JsValue::null(),
                 JsString::from(value).into(),
+                JsValue::null(), // E111-M3: the namespace
             ];
             call_proto_callback(id, ctor, "attributeChangedCallback", &args, ctx)?;
         }
@@ -207,7 +208,8 @@ pub(crate) fn react_attribute_changed(
         return;
     }
     let to_val = |o: Option<String>| o.map(|s| JsString::from(s).into()).unwrap_or(JsValue::null());
-    let args = [JsString::from(name).into(), to_val(old), to_val(new)];
+    // E111-M3: the namespace (`null`: these are not namespaced attributes).
+    let args = [JsString::from(name).into(), to_val(old), to_val(new), JsValue::null()];
     let _ = call_proto_callback(id, &ctor, "attributeChangedCallback", &args, ctx);
 }
 

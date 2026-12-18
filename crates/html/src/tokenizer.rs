@@ -125,6 +125,9 @@ impl<'a> Tokenizer<'a> {
                 self.markup_declaration_open()
             }
             Some(c) if c.is_ascii_alphabetic() => self.tag_name(false),
+            // E111-M1: `<?…>` (an XML declaration in HTML) is a bogus comment
+            // whose data starts with the `?`.
+            Some('?') => self.bogus_comment(),
             _ => Token::Character('<'),
         }
     }
