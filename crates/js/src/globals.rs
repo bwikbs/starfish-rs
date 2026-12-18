@@ -108,6 +108,8 @@ pub(crate) fn install(
     crate::dom::animation::install(ctx); // E100-M4
     #[cfg(feature = "workers")] // E104-M5
     crate::worker::install(ctx); // E102-M4
+    #[cfg(feature = "idb")]
+    crate::idb::install(ctx); // E106-M2
 
     // E8-M3: localStorage / sessionStorage — two independent in-memory stores
     // (READONLY global properties; the backing Vecs live in DomState, seeded by

@@ -25,6 +25,20 @@ cargo build --release
 - All lists: a loop over `tests/wpt/lists/*/*.res` (as `.github/workflows/wpt-nightly.yml`
   does); ≈ 1 h with `--jobs 6` on the development PC.
 
+## Lists for builds with features (Epic 106)
+
+`tests/wpt/features/` holds lists for APIs behind Cargo features. They sit
+outside `lists/`, so the nightly default build does not run them. Run one
+with a build that has the feature, giving the kind:
+`cargo build --release --features idb`, then
+`starfish wpt run tests/wpt/features/indexeddb.res --kind testharness`.
+
+| List | Feature | Tests | Subtests | Run |
+|---|---|---|---|---|
+| `indexeddb.res` (all 223 window tests of `IndexedDB/`) | `idb` | 189 / 223 | 1,511 / 1,563 (96.7 %) | E106-M2, 2026-12-18, `--jobs 3 --timeout 30` |
+
+What still fails is in `docs/design/E106-M2.md`.
+
 ## Full run — after Epic 108 (2026-12-18)
 
 Every list, release, `--jobs 3 --timeout 30`, the tree of E108-M6; it is the

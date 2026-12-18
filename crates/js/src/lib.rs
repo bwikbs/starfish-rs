@@ -23,6 +23,8 @@ mod console;
 mod dom;
 mod frames; // E99-M3
 mod globals;
+#[cfg(feature = "idb")]
+mod idb; // E106-M2
 mod inspect; // E105-M2
 mod memory; // E104-M2
 pub mod tasks; // E102-M1
@@ -911,6 +913,19 @@ fn run_microtasks(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
             break;
         }
         errors.extend(left.into_iter().map(|message| ScriptError { message, src: None }));
+    }
+    // E106-M2: what waits for the microtasks, and the microtasks it queues.
+    for _ in 0..10 {
+        let due = ctx.realm().host_defined().get::<dom::DomState>().map(|s| std::mem::take(&mut *s.after_microtasks.borrow_mut()));
+        let Some(due) = due.filter(|d| !d.is_empty()) else { break };
+        for f in due {
+            if let Err(e) = f.call(&JsValue::undefined(), &[], ctx) {
+                thrown(ctx, &e, errors);
+            }
+        }
+        if let Err(e) = ctx.run_jobs() {
+            thrown(ctx, &e, errors);
+        }
     }
     if let Some(state) = ctx.realm().host_defined().get::<dom::DomState>() {
         let thrown = state.scripts.errors.take();

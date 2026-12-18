@@ -22,10 +22,11 @@ build-flag table (`IDB`, `WEBCRYPTO`, `RUNTIME_ICU`, lines 49–62).
 
 - **Features** of `starfish-js`, passed through `paint`, `engine` and `cli`
   like `workers`: `idb`, `webcrypto`, `intl`. None is in `default`.
-- **IndexedDB** (`js/src/idb/`): the API in JS over a store in Rust: databases
-  per origin, object stores and indexes as sorted maps of keys (IndexedDB key
-  order) to structured clones, transactions run in order, requests and events
-  as tasks. The store is a file per database under the data directory
+- **IndexedDB** (`js/src/idb/`): the API in JS, holding a page's databases
+  in memory: object stores and indexes as sorted arrays of keys (IndexedDB
+  key order) and structured clones. Transactions run in order; requests and
+  events run as tasks. Rust keeps each database in a file under the data
+  directory
   (`STARFISH_DATA_DIR`, else `$XDG_DATA_HOME/starfish`, else
   `~/.local/share/starfish`), written when a transaction commits; a page
   opened again finds what it wrote.
@@ -43,7 +44,7 @@ build-flag table (`IDB`, `WEBCRYPTO`, `RUNTIME_ICU`, lines 49–62).
 | Milestone | Scope | Files | Done-when | Status |
 |-----------|-------|-------|-----------|--------|
 | **E106-M1** | This plan; the features `idb`, `webcrypto`, `intl` (empty). | `js/Cargo.toml`, `{paint,engine,cli}/Cargo.toml` | builds with and without each | ✅ |
-| **E106-M2** | IndexedDB (feature `idb`), stored in files. | `js/src/idb/` (new) | WPT `indexeddb` recorded; a database outlives a restart | ⬜ |
+| **E106-M2** | IndexedDB (feature `idb`), stored in files. | `js/src/idb/` (new) | WPT `indexeddb` recorded; a database outlives a restart | ✅ 189 / 223 tests, 1,511 / 1,563 subtests (`docs/design/E106-M2.md`) |
 | **E106-M3** | Web Crypto (feature `webcrypto`). | `js/src/dom/crypto.rs` (new) | known-answer tests; WPT `webcrypto` recorded | ⬜ |
 | **E106-M4** | `Intl` (feature `intl`): Boa `intl`, size measured. | `js/Cargo.toml`, `js/src/globals.rs` | Korean locale formats; sizes recorded | ⬜ |
 | **E106-M5** | Integration: a CI job with the features on, PARITY. | `.github/workflows/ci.yml`, docs | default build: no regression | ⬜ |

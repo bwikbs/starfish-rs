@@ -434,12 +434,25 @@ pub(crate) fn dispatch(
                 });
             }
         }
-        None => path.push(PathItem {
-            value: target.clone(),
-            key,
-            node: None,
-            target: target.clone(),
-        }),
+        None => {
+            path.push(PathItem {
+                value: target.clone(),
+                key,
+                node: None,
+                target: target.clone(),
+            });
+            // E106-M2: the parent of a target that is not a node (DOM "get the
+            // parent"), as a script sets it: an IndexedDB request's
+            // transaction, a transaction's database.
+            let mut at = target.clone();
+            for _ in 0..8 {
+                let parent = at.as_object().and_then(|o| o.get(js_string!("__sf_parent"), ctx).ok());
+                let Some(parent) = parent.filter(JsValue::is_object) else { break };
+                let Ok((key, _)) = target_key(&parent, ctx) else { break };
+                path.push(PathItem { value: parent.clone(), key, node: None, target: target.clone() });
+                at = parent;
+            }
+        }
     }
     let values: Vec<JsValue> = path.iter().map(|p| p.value.clone()).collect();
     let arr = JsArray::from_iter(values, ctx);
@@ -506,6 +519,7 @@ fn invoke(
     let handler = item.value.as_object().and_then(|o| o.get(JsString::from(format!("on{ty}")), ctx).ok());
     if let Some(f) = handler.and_then(|f| f.as_object()) {
         if let Err(e) = super::handler::call(&f, false, ty, event, &item.value, ctx) {
+            set_hidden(event, "threw", true, ctx); // E106-M2: IndexedDB aborts
             record_throw(&e, ctx);
         }
     }
@@ -597,6 +611,7 @@ fn run_listeners(
             set_hidden(event, "passive", false, ctx);
         }
         if let Err(e) = result {
+            set_hidden(event, "threw", true, ctx); // E106-M2: IndexedDB aborts
             record_throw(&e, ctx);
         }
         if flag(event, "imm", ctx) {

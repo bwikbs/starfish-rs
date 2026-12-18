@@ -238,6 +238,10 @@ pub(crate) struct DomState {
     #[unsafe_ignore_trace]
     pub event_errors: RefCell<Vec<String>>,
 
+    /// E106-M2: callbacks to run once the microtasks of the current task have
+    /// run (IndexedDB makes its transactions inactive there).
+    pub after_microtasks: boa_gc::GcRefCell<Vec<JsObject>>,
+
     /// E81-M2: what scripts asked the embedder to do, in call order; drained by
     /// `ScriptSession::take_requests`. Never acted on in this crate.
     #[unsafe_ignore_trace]
@@ -530,6 +534,7 @@ pub(crate) fn install(
         selection: Default::default(), // E101-M2
         custom_validity: RefCell::new(HashMap::new()), // E58-M3
         event_errors: RefCell::new(Vec::new()),
+        after_microtasks: boa_gc::GcRefCell::new(Vec::new()), // E106-M2
         requests: RefCell::new(Vec::new()), // E81-M2
         scripts: script::ScriptState::default(),
         resources: resource::Resources::default(),

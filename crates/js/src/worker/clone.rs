@@ -24,9 +24,9 @@ pub(crate) enum Cloned {
     String(Vec<u16>),
     /// The object serialized `n`-th (a shared reference or a cycle).
     Ref(usize),
-    // shortcut: an array keeps its index elements only (holes read as
-    // `undefined`, no extra named properties), keep them when a page needs it.
-    Array(Vec<Cloned>),
+    /// E106-M2: an array's length and own enumerable properties (so holes
+    /// and named properties survive).
+    Array(u64, Vec<(Vec<u16>, Cloned)>),
     Object(Vec<(Vec<u16>, Cloned)>),
     Date(f64),
     RegExp(String, String),
@@ -43,6 +43,8 @@ pub(crate) enum Cloned {
     Blob(Vec<u8>, String),
     /// An `Error` object: its constructor name and message.
     Error(String, String),
+    /// E106-M2: a `Boolean` / `Number` / `String` / `BigInt` object.
+    Wrapper(Box<Cloned>),
 }
 
 /// Serialize `v` (StructuredSerialize). Functions, symbols, DOM nodes and
@@ -152,18 +154,15 @@ fn write_value(v: &JsValue, seen: &mut Vec<JsObject>, ctx: &mut Context) -> JsRe
     }
     if obj.is_array() {
         let len = JsArray::from_object(obj.clone())?.length(ctx)?;
-        let mut out = Vec::with_capacity(len as usize);
-        for i in 0..len {
-            let item = obj.get(i, ctx)?;
-            out.push(write_value(&item, seen, ctx)?);
-        }
-        return Ok(Cloned::Array(out));
+        return Ok(Cloned::Array(len, own_properties(&obj, v, seen, ctx)?));
     }
     if let Ok(native) = JsError::from_opaque(v.clone()).try_native(ctx) {
-        return Ok(Cloned::Error(
-            native.kind().to_string(),
-            native.message().to_string(),
-        ));
+        // E106-M2: Boa names `URIError` "UriError".
+        let name = native.kind().to_string().replace("UriError", "URIError");
+        return Ok(Cloned::Error(name, native.message().to_string()));
+    }
+    if let Some(p) = wrapped(&obj, ctx) {
+        return Ok(Cloned::Wrapper(Box::new(write_value(&p, seen, ctx)?)));
     }
     if !obj.is_ordinary() {
         // A DOM node, `URL`, `Promise`, `WeakMap`, a proxy, …
@@ -179,7 +178,16 @@ fn write_value(v: &JsValue, seen: &mut Vec<JsObject>, ctx: &mut Context) -> JsRe
     // shortcut: an ordinary object made by a JS shim (`Headers`, an `Event`)
     // clones as a plain object instead of throwing, tag the shims' instances
     // when a page relies on the DataCloneError.
-    // Own enumerable string keys, in order (`Object.keys`).
+    Ok(Cloned::Object(own_properties(&obj, v, seen, ctx)?))
+}
+
+/// Own enumerable string keys, in order (`Object.keys`), and their values.
+fn own_properties(
+    obj: &JsObject,
+    v: &JsValue,
+    seen: &mut Vec<JsObject>,
+    ctx: &mut Context,
+) -> JsResult<Vec<(Vec<u16>, Cloned)>> {
     let object = ctx.intrinsics().constructors().object().constructor();
     let keys = object.get(js_string!("keys"), ctx)?;
     let keys = keys
@@ -193,7 +201,18 @@ fn write_value(v: &JsValue, seen: &mut Vec<JsObject>, ctx: &mut Context) -> JsRe
         let item = obj.get(key.clone(), ctx)?;
         out.push((key.to_vec(), write_value(&item, seen, ctx)?));
     }
-    Ok(Cloned::Object(out))
+    Ok(out)
+}
+
+/// E106-M2: the primitive a `Boolean` / `Number` / `String` / `BigInt` object
+/// wraps: its prototype's `valueOf` accepts nothing else.
+fn wrapped(obj: &JsObject, ctx: &mut Context) -> Option<JsValue> {
+    let c = ctx.intrinsics().constructors();
+    let protos = [c.boolean().prototype(), c.number().prototype(), c.string().prototype(), c.bigint().prototype()];
+    protos.into_iter().find_map(|proto| {
+        let value_of = proto.get(js_string!("valueOf"), ctx).ok()?;
+        value_of.as_callable()?.call(&obj.clone().into(), &[], ctx).ok()
+    })
 }
 
 /// Rebuild a value (StructuredDeserialize) in `ctx`.
@@ -219,11 +238,13 @@ fn read_value(c: &Cloned, memory: &mut Vec<JsObject>, ctx: &mut Context) -> JsRe
             .get(*i)
             .cloned()
             .map_or(JsValue::undefined(), Into::into),
-        Cloned::Array(items) => {
+        Cloned::Array(len, props) => {
             let arr = made(JsArray::new(ctx)?.into(), memory);
-            for (i, item) in items.iter().enumerate() {
+            arr.set(js_string!("length"), *len, true, ctx)?;
+            for (k, item) in props {
                 let v = read_value(item, memory, ctx)?;
-                arr.set(i, v, true, ctx)?;
+                // E106-M2: not through setters
+                arr.create_data_property_or_throw(JsString::from(k.as_slice()), v, ctx)?;
             }
             arr.into()
         }
@@ -231,7 +252,7 @@ fn read_value(c: &Cloned, memory: &mut Vec<JsObject>, ctx: &mut Context) -> JsRe
             let obj = made(JsObject::with_object_proto(ctx.intrinsics()), memory);
             for (k, item) in props {
                 let v = read_value(item, memory, ctx)?;
-                obj.set(JsString::from(k.as_slice()), v, true, ctx)?;
+                obj.create_data_property_or_throw(JsString::from(k.as_slice()), v, ctx)?;
             }
             obj.into()
         }
@@ -324,6 +345,10 @@ fn read_value(c: &Cloned, memory: &mut Vec<JsObject>, ctx: &mut Context) -> JsRe
             };
             let err = ctor.construct(&[JsString::from(message.as_str()).into()], None, ctx)?;
             made(err, memory).into()
+        }
+        Cloned::Wrapper(p) => {
+            let object = read_value(p, memory, ctx)?.to_object(ctx)?;
+            made(object, memory).into()
         }
     })
 }

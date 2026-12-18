@@ -216,7 +216,15 @@ pub fn run_child(args: &[&str], timeout: Duration) -> ChildRun {
     let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("starfish"));
     let mut cmd = Command::new(exe);
     cmd.args(args);
-    run_command(cmd, timeout)
+    // E106-M2: each test its own storage (IndexedDB), so tests run side by
+    // side do not see each other's databases and none outlive the run.
+    static RUN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = RUN.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let data = std::env::temp_dir().join(format!("starfish-wpt-data-{}-{n}", std::process::id()));
+    cmd.env("STARFISH_DATA_DIR", &data);
+    let run = run_command(cmd, timeout);
+    let _ = std::fs::remove_dir_all(&data);
+    run
 }
 
 /// Run `cmd`, killed after `timeout`, capturing its output.
