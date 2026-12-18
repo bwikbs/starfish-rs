@@ -931,7 +931,9 @@ fn remove_attribute(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRe
     // E57-M1: capture old value before mutating for attributeChangedCallback.
     let old = h.shared.borrow().get_attribute(h.id, &name).map(str::to_owned);
     h.shared.borrow_mut().remove_attribute_raw(h.id, &name);
-    super::observer::record_attribute(ctx, h.id, &name);
+    if old.is_some() {
+        super::observer::record_attribute(ctx, h.id, &name); // E109-M2: none when absent
+    }
     super::custom_elements::react_attribute_changed(ctx, h.id, &name, old, None); // E57-M1
     Ok(JsValue::undefined())
 }

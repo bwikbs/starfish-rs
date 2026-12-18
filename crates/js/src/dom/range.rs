@@ -548,10 +548,10 @@ fn r_extract_contents(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsRe
         nodes.first().and_then(|&n| node_index_in_parent(&shared, n)).map_or(s.start_offset, |(_, i)| i)
     };
     let holder = build_fragment(&shared, &nodes);
-    {
-        let mut doc = shared.borrow_mut();
-        for &n in &nodes {
-            let _ = doc.remove_child(ca, n);
+    for &n in &nodes {
+        let gone = shared.borrow_mut().remove_child(ca, n).is_ok();
+        if gone {
+            super::observer::record_childlist(ctx, ca, Vec::new(), vec![n]); // E109-M2
         }
     }
     let point = if s.start_container == ca.index() || !nodes.is_empty() { (ca.index(), at) } else { (s.start_container, s.start_offset) };
@@ -613,9 +613,10 @@ fn r_delete_contents(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsRes
         cut(ctx, end.0, 0, end.1);
     }
     for n in remove {
-        let mut doc = shared.borrow_mut();
-        if let Some(p) = doc.parent(n) {
-            let _ = doc.remove_child(p, n);
+        let parent = shared.borrow().parent(n);
+        if let Some(p) = parent {
+            let _ = shared.borrow_mut().remove_child(p, n);
+            super::observer::record_childlist(ctx, p, Vec::new(), vec![n]); // E109-M2
         }
     }
     update(ctx, id, Some((at.0.index(), at.1)), Some((at.0.index(), at.1)));

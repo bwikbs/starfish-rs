@@ -5750,6 +5750,29 @@ el.remove();\
         assert_eq!(lines, [r#""abc\ndef ghi""#, r#"" x  y\n""#, r#""a\nb\nc\n\np\n\nd""#, r#""one\ntwo""#, r#""UP""#]);
     }
 
+    /// E109-M2: old values, siblings, a move's removal record, the checks of
+    /// `observe()`.
+    #[test]
+    fn mutation_records_carry_old_values_and_siblings() {
+        let lines = lines_of(
+            "<div id=a class=x><b></b><i></i></div><p id=p></p>\
+             <script>const a = document.getElementById('a'), p = document.getElementById('p'), t = document.createTextNode('one');\
+             p.append(t);\
+             const mo = new MutationObserver((rs, o) => { console.log(o === mo, rs.map((r) => [r.type, r.target.id || r.target.nodeName, r.oldValue, r.previousSibling && r.previousSibling.nodeName, r.nextSibling && r.nextSibling.nodeName, r.addedNodes.length, r.removedNodes.length].join()).join(' | ')); });\
+             mo.observe(a, { attributeOldValue: true, childList: true });\
+             mo.observe(p, { childList: true, characterDataOldValue: true, subtree: true });\
+             a.className = 'y'; a.removeAttribute('missing'); t.data = 'two'; p.append(a.firstChild);\
+             try { mo.observe(a, {}); } catch (e) { console.log(e.name); }</script>",
+        );
+        assert_eq!(
+            lines,
+            [
+                "TypeError",
+                "true attributes,a,x,,,0,0 | characterData,#text,one,,,0,0 | childList,a,,,I,0,1 | childList,p,,#text,,1,0",
+            ]
+        );
+    }
+
     #[test]
     fn random_uuid_is_a_lowercase_v4() {
         let lines = lines_of(

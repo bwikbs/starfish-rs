@@ -430,6 +430,21 @@ pub struct Document {
     csp: Option<(String, Vec<String>)>,
     /// E108-M3: see [`Cssom`].
     cssom: Cssom,
+    /// E109-M2: see [`Change`]; `None` while nothing observes.
+    journal: Option<Vec<Change>>,
+}
+
+/// E109-M2: what a mutation replaced, kept while a `MutationObserver`
+/// observes (`set_journal`): the records' `oldValue`, and the siblings a
+/// removed node had.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Change {
+    /// An attribute's value before it was set or removed (`None`: absent).
+    Attr(NodeId, String, Option<String>),
+    /// A text or comment node's data before it changed.
+    Data(NodeId, String),
+    /// A node detached from `parent`, between `prev` and `next`.
+    Detached { parent: NodeId, node: NodeId, prev: Option<NodeId>, next: Option<NodeId> },
 }
 
 /// E108-M3: what scripts made of the document's style sheets through the
@@ -480,7 +495,36 @@ impl Document {
             encoding: "UTF-8",
             csp: None,
             cssom: Cssom::default(), // E108-M3
+            journal: None, // E109-M2
         }
+    }
+
+    /// E109-M2: keep a [`Change`] for each mutation from now on (or stop).
+    pub fn set_journal(&mut self, on: bool) {
+        if on != self.journal.is_some() {
+            self.journal = on.then(Vec::new);
+        }
+    }
+
+    /// E109-M2: the changes kept since the last call.
+    pub fn take_journal(&mut self) -> Vec<Change> {
+        self.journal.as_mut().map(std::mem::take).unwrap_or_default()
+    }
+
+    fn note(&mut self, change: impl FnOnce(&Self) -> Option<Change>) {
+        if self.journal.is_some() {
+            if let Some(c) = change(self) {
+                self.journal.as_mut().expect("on").push(c);
+            }
+        }
+    }
+
+    fn note_attr(&mut self, id: NodeId, name: &str) {
+        self.note(|d| {
+            let NodeKind::Element(e) = &d.node(id).kind else { return None };
+            let old = e.attrs.iter().find(|a| a.name == name).map(|a| a.value.clone());
+            Some(Change::Attr(id, name.to_string(), old))
+        });
     }
 
     /// E90-M5: the document mode (quirks / limited-quirks / no-quirks).
@@ -599,6 +643,7 @@ impl Document {
             encoding,
             csp,
             cssom,
+            journal,
         } = self;
         (*root, *mutation_version) = (src.root, src.mutation_version);
         set(canvas_ops, &src.canvas_ops);
@@ -611,6 +656,7 @@ impl Document {
         (*mode, *encoding) = (src.mode, src.encoding);
         set(csp, &src.csp);
         set(cssom, &src.cssom);
+        set(journal, &src.journal);
         out
     }
 
@@ -929,6 +975,7 @@ impl Document {
             (n.parent, n.prev_sibling, n.next_sibling)
         };
         let Some(parent) = parent else { return };
+        self.note(|_| Some(Change::Detached { parent, node: id, prev, next })); // E109-M2
         match prev {
             Some(p) => self.node_mut(p).next_sibling = next,
             None => self.node_mut(parent).first_child = next,
@@ -1082,6 +1129,7 @@ impl Document {
     pub fn set_attribute(&mut self, id: NodeId, name: &str, value: &str) {
         self.mutation_version += 1;
         let name = name.to_ascii_lowercase();
+        self.note_attr(id, &name); // E109-M2
         if let NodeKind::Element(e) = &mut self.node_mut(id).kind {
             match e.attrs.iter_mut().find(|a| a.name == name) {
                 Some(a) => a.value = value.to_string(),
@@ -1097,6 +1145,7 @@ impl Document {
     pub fn remove_attribute(&mut self, id: NodeId, name: &str) -> bool {
         self.mutation_version += 1;
         let name = name.to_ascii_lowercase();
+        self.note_attr(id, &name); // E109-M2
         if let NodeKind::Element(e) = &mut self.node_mut(id).kind {
             let before = e.attrs.len();
             e.attrs.retain(|a| a.name != name);
@@ -1109,6 +1158,7 @@ impl Document {
     /// kept, for `setAttributeNS` / non-HTML elements). No-op on non-elements.
     pub fn set_attribute_raw(&mut self, id: NodeId, name: &str, value: &str) {
         self.mutation_version += 1;
+        self.note_attr(id, name); // E109-M2
         if let NodeKind::Element(e) = &mut self.node_mut(id).kind {
             match e.attrs.iter_mut().find(|a| a.name == name) {
                 Some(a) => a.value = value.to_string(),
@@ -1123,6 +1173,7 @@ impl Document {
     /// E107-M4: remove the attribute with exactly `name` (case kept).
     pub fn remove_attribute_raw(&mut self, id: NodeId, name: &str) -> bool {
         self.mutation_version += 1;
+        self.note_attr(id, name); // E109-M2
         if let NodeKind::Element(e) = &mut self.node_mut(id).kind {
             let before = e.attrs.len();
             e.attrs.retain(|a| a.name != name);
@@ -1134,6 +1185,10 @@ impl Document {
     /// E107-M4: replace a text / comment node's data (`CharacterData.data`).
     pub fn set_character_data(&mut self, id: NodeId, data: &str) {
         self.mutation_version += 1;
+        self.note(|d| match &d.node(id).kind {
+            NodeKind::Text(t) | NodeKind::Comment(t) => Some(Change::Data(id, t.clone())), // E109-M2
+            _ => None,
+        });
         if let NodeKind::Text(t) | NodeKind::Comment(t) = &mut self.node_mut(id).kind {
             *t = data.to_string();
         }

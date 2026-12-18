@@ -4,10 +4,13 @@
 //! schedules a single delivery microtask. Delivery rides the existing
 //! `ctx.run_jobs()` checkpoint in the run-to-quiescence loop.
 //!
-//! Coarse by design (no attribute/character-data diffing, no `oldValue`): the
-//! mutator already holds the node(s) it touched, so a record carries exactly the
-//! ids in hand. This is enough for the common observe→callback→inspect pattern
-//! without the full spec's record-collection machinery.
+//! E109-M2: the old values and the siblings a removed node had come from the
+//! document's journal (`Document::set_journal`, on once something observes):
+//! each hook takes what its mutation replaced. A node moved from another
+//! parent is a removal record there first.
+//! shortcut: no transient registrations (a node removed from an observed
+//! subtree is not watched until the next delivery); add them when a page
+//! observes a subtree whose nodes it detaches and edits.
 
 use boa_engine::class::{Class, ClassBuilder};
 use boa_engine::job::{Job, PromiseJob};
@@ -18,19 +21,15 @@ use boa_engine::{
     js_string, Context, Finalize, JsData, JsNativeError, JsObject, JsResult, JsString, JsValue,
     Trace,
 };
-use starfish_dom::NodeId;
+use starfish_dom::{Change, NodeId};
 
 use super::{wrap_node, DomState, NodeHandle};
 
-/// The kind of a recorded mutation. `CharacterData` is part of the observed
-/// option set (an `observe({characterData:true})` registration is honored) but
-/// no in-scope JS mutator edits text-node data directly, so it is never recorded
-/// yet — kept for the complete record-kind surface.
+/// The kind of a recorded mutation.
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum RecordKind {
     ChildList,
     Attributes,
-    #[allow(dead_code)]
     CharacterData,
 }
 
@@ -42,6 +41,10 @@ pub(crate) struct RecordData {
     pub added: Vec<NodeId>,
     pub removed: Vec<NodeId>,
     pub attribute_name: Option<String>,
+    pub prev: Option<NodeId>,
+    pub next: Option<NodeId>,
+    /// Given only to registrations that asked for it.
+    pub old_value: Option<String>,
 }
 
 /// One `observe(target, options)` registration on an observer (plain data).
@@ -52,6 +55,9 @@ pub(crate) struct Registration {
     pub attributes: bool,
     pub character_data: bool,
     pub subtree: bool,
+    pub attribute_old_value: bool,
+    pub character_data_old_value: bool,
+    pub attribute_filter: Option<Vec<String>>,
 }
 
 /// A single live observer: its JS callback (traced) + its registrations + its
@@ -61,6 +67,8 @@ pub(crate) struct ObserverReg {
     #[unsafe_ignore_trace]
     pub id: u32,
     pub callback: JsObject,
+    /// The `MutationObserver` object (the callback's `this`), once it observes.
+    pub this: Option<JsObject>,
     #[unsafe_ignore_trace]
     pub targets: Vec<Registration>,
     #[unsafe_ignore_trace]
@@ -111,6 +119,7 @@ impl Class for MutationObserver {
         reg.observers.push(ObserverReg {
             id,
             callback: cb,
+            this: None,
             targets: Vec::new(),
             queue: Vec::new(),
         });
@@ -136,41 +145,69 @@ fn this_id(this: &JsValue) -> JsResult<u32> {
         })
 }
 
-fn opt_bool(opts: &JsObject, key: &str, ctx: &mut Context) -> bool {
-    opts.get(js_string!(key), ctx)
-        .map(|v| v.to_boolean())
-        .unwrap_or(false)
+/// A dictionary member: `None` when it is absent (undefined).
+fn member(opts: Option<&JsObject>, key: &str, ctx: &mut Context) -> JsResult<Option<JsValue>> {
+    let Some(o) = opts else { return Ok(None) };
+    let v = o.get(JsString::from(key), ctx)?;
+    Ok((!v.is_undefined()).then_some(v))
 }
 
-/// `observe(target, options)` — push a `Registration` for this observer.
+/// `observe(target, options)` (DOM §4.3.1): check the options, then add a
+/// registration, or replace this observer's on the same target.
 fn observe(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let id = this_id(this)?;
     let target = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
     let opts = args.get(1).and_then(JsValue::as_object);
-    let (child_list, attributes, character_data, subtree) = match &opts {
-        Some(o) => (
-            opt_bool(o, "childList", ctx),
-            opt_bool(o, "attributes", ctx),
-            opt_bool(o, "characterData", ctx),
-            opt_bool(o, "subtree", ctx),
-        ),
-        None => (false, false, false, false),
+    let flag = |v: &Option<JsValue>| v.as_ref().is_some_and(JsValue::to_boolean);
+    let child_list = flag(&member(opts.as_ref(), "childList", ctx)?);
+    let attributes = member(opts.as_ref(), "attributes", ctx)?;
+    let character_data = member(opts.as_ref(), "characterData", ctx)?;
+    let subtree = flag(&member(opts.as_ref(), "subtree", ctx)?);
+    let attribute_old_value = member(opts.as_ref(), "attributeOldValue", ctx)?;
+    let character_data_old_value = member(opts.as_ref(), "characterDataOldValue", ctx)?;
+    let attribute_filter = match member(opts.as_ref(), "attributeFilter", ctx)? {
+        Some(v) => {
+            let list = v.as_object().filter(|o| o.is_array()).ok_or_else(|| JsNativeError::typ().with_message("attributeFilter is not a sequence"))?;
+            let n = list.get(js_string!("length"), ctx)?.to_length(ctx)?;
+            let mut names = Vec::new();
+            for i in 0..n {
+                names.push(list.get(i, ctx)?.to_string(ctx)?.to_std_string_escaped());
+            }
+            Some(names)
+        }
+        None => None,
     };
+    // An old value or a filter implies the kind they belong to.
+    let attributes = attributes.map_or(attribute_old_value.is_some() || attribute_filter.is_some(), |v| v.to_boolean());
+    let character_data = character_data.map_or(character_data_old_value.is_some(), |v| v.to_boolean());
+    let fail = |m: &str| -> JsResult<JsValue> { Err(JsNativeError::typ().with_message(format!("Failed to execute 'observe' on 'MutationObserver': {m}")).into()) };
+    if !child_list && !attributes && !character_data {
+        return fail("The options must set 'childList', 'attributes' or 'characterData' to true.");
+    }
+    if !attributes && (flag(&attribute_old_value) || attribute_filter.is_some()) {
+        return fail("'attributeOldValue' or 'attributeFilter' needs 'attributes'.");
+    }
+    if flag(&character_data_old_value) && !character_data {
+        return fail("'characterDataOldValue' needs 'characterData'.");
+    }
+    let reg = Registration {
+        target: target.id.index(),
+        child_list,
+        attributes,
+        character_data,
+        subtree,
+        attribute_old_value: flag(&attribute_old_value),
+        character_data_old_value: flag(&character_data_old_value),
+        attribute_filter,
+    };
+    target.shared.borrow_mut().set_journal(true);
     if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
-        if let Some(ob) = state
-            .observers
-            .borrow_mut()
-            .observers
-            .iter_mut()
-            .find(|o| o.id == id)
-        {
-            ob.targets.push(Registration {
-                target: target.id.index(),
-                child_list,
-                attributes,
-                character_data,
-                subtree,
-            });
+        if let Some(ob) = state.observers.borrow_mut().observers.iter_mut().find(|o| o.id == id) {
+            ob.this = this.as_object();
+            match ob.targets.iter_mut().find(|r| r.target == reg.target) {
+                Some(r) => *r = reg,
+                None => ob.targets.push(reg),
+            }
         }
     }
     Ok(JsValue::undefined())
@@ -211,12 +248,16 @@ fn take_records(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<J
     Ok(records_array(&drained, ctx)?.into())
 }
 
-/// Whether a registration has the record's kind enabled.
-fn kind_enabled(reg: &Registration, kind: RecordKind) -> bool {
-    match kind {
-        RecordKind::ChildList => reg.child_list,
-        RecordKind::Attributes => reg.attributes,
-        RecordKind::CharacterData => reg.character_data,
+/// Whether a registration takes the record (`Some`), and with its old value.
+fn wants(reg: &Registration, rec: &RecordData) -> Option<bool> {
+    match rec.kind {
+        RecordKind::ChildList => reg.child_list.then_some(false),
+        RecordKind::Attributes => {
+            let name = rec.attribute_name.as_deref().unwrap_or_default();
+            let kept = reg.attribute_filter.as_ref().is_none_or(|f| f.iter().any(|n| n == name));
+            (reg.attributes && kept).then_some(reg.attribute_old_value)
+        }
+        RecordKind::CharacterData => reg.character_data.then_some(reg.character_data_old_value),
     }
 }
 
@@ -230,17 +271,15 @@ fn notify(ctx: &mut Context, rec: RecordData) {
     let shared = state.doc.clone();
     // Collect the ids of observers that want this record (matching pass first,
     // so we don't hold the registry borrow across the subtree `doc` borrow).
-    let interested: Vec<usize> = {
+    let interested: Vec<(usize, bool)> = {
         let reg = state.observers.borrow();
         reg.observers
             .iter()
             .enumerate()
-            .filter(|(_, ob)| {
-                ob.targets
-                    .iter()
-                    .any(|r| kind_enabled(r, rec.kind) && matches_target(rec.target, r, &shared))
+            .filter_map(|(i, ob)| {
+                let takes = ob.targets.iter().filter(|r| matches_target(rec.target, r, &shared)).filter_map(|r| wants(r, &rec));
+                takes.reduce(|a, b| a || b).map(|old| (i, old))
             })
-            .map(|(i, _)| i)
             .collect()
     };
     if interested.is_empty() {
@@ -248,8 +287,12 @@ fn notify(ctx: &mut Context, rec: RecordData) {
     }
     {
         let mut reg = state.observers.borrow_mut();
-        for i in interested {
-            reg.observers[i].queue.push(rec.clone());
+        for (i, old) in interested {
+            let mut r = rec.clone();
+            if !old {
+                r.old_value = None;
+            }
+            reg.observers[i].queue.push(r);
         }
     }
     let already = state.mutation_pending.replace(true);
@@ -288,21 +331,21 @@ fn deliver(ctx: &mut Context) -> JsResult<JsValue> {
         state.mutation_pending.set(false);
     }
     // Snapshot (observer_obj-less): id, callback, drained records.
-    let work: Vec<(JsObject, Vec<RecordData>)> = match ctx.realm().host_defined().get::<DomState>()
+    let work: Vec<(JsObject, Option<JsObject>, Vec<RecordData>)> = match ctx.realm().host_defined().get::<DomState>()
     {
         Some(state) => {
             let mut reg = state.observers.borrow_mut();
             reg.observers
                 .iter_mut()
                 .filter(|o| !o.queue.is_empty())
-                .map(|o| (o.callback.clone(), std::mem::take(&mut o.queue)))
+                .map(|o| (o.callback.clone(), o.this.clone(), std::mem::take(&mut o.queue)))
                 .collect()
         }
         None => Vec::new(),
     };
-    for (callback, recs) in work {
+    for (callback, this, recs) in work {
         let arr = records_array(&recs, ctx)?;
-        let observer_obj = JsValue::from(callback.clone());
+        let observer_obj = JsValue::from(this.unwrap_or_else(|| callback.clone()));
         let _ = callback.call(&observer_obj, &[arr.into(), observer_obj.clone()], ctx);
     }
     Ok(JsValue::undefined())
@@ -332,6 +375,9 @@ fn build_record(r: &RecordData, ctx: &mut Context) -> JsResult<JsValue> {
         Some(n) => JsString::from(n.as_str()).into(),
         None => JsValue::null(),
     };
+    let old: JsValue = r.old_value.as_deref().map_or(JsValue::null(), |v| JsString::from(v).into());
+    let prev = r.prev.map_or(Ok(JsValue::null()), |n| wrap_node(n, ctx).map(JsValue::from))?;
+    let next = r.next.map_or(Ok(JsValue::null()), |n| wrap_node(n, ctx).map(JsValue::from))?;
     let obj = ObjectInitializer::new(ctx)
         .property(
             js_string!("type"),
@@ -349,13 +395,9 @@ fn build_record(r: &RecordData, ctx: &mut Context) -> JsResult<JsValue> {
             JsValue::null(),
             Attribute::all(),
         )
-        .property(js_string!("oldValue"), JsValue::null(), Attribute::all())
-        .property(
-            js_string!("previousSibling"),
-            JsValue::null(),
-            Attribute::all(),
-        )
-        .property(js_string!("nextSibling"), JsValue::null(), Attribute::all())
+        .property(js_string!("oldValue"), old, Attribute::all())
+        .property(js_string!("previousSibling"), prev, Attribute::all())
+        .property(js_string!("nextSibling"), next, Attribute::all())
         .build();
     if let Some(proto) = super::interfaces::proto(ctx, "MutationRecord") {
         obj.set_prototype(Some(proto)); // E108-M2
@@ -376,6 +418,10 @@ fn node_array(ids: &[NodeId], ctx: &mut Context) -> JsResult<JsValue> {
 
 /// Record an attribute mutation on `target` (`attr_name` already normalized).
 pub(crate) fn record_attribute(ctx: &mut Context, target: NodeId, attr_name: &str) {
+    let old = journal(ctx).into_iter().find_map(|c| match c {
+        Change::Attr(n, name, old) if n == target && name.eq_ignore_ascii_case(attr_name) => Some(old),
+        _ => None,
+    });
     notify(
         ctx,
         RecordData {
@@ -384,6 +430,9 @@ pub(crate) fn record_attribute(ctx: &mut Context, target: NodeId, attr_name: &st
             added: Vec::new(),
             removed: Vec::new(),
             attribute_name: Some(attr_name.to_string()),
+            prev: None,
+            next: None,
+            old_value: old.flatten(),
         },
     );
     if attr_name == "src" {
@@ -394,6 +443,10 @@ pub(crate) fn record_attribute(ctx: &mut Context, target: NodeId, attr_name: &st
 
 /// E107-M4: record a characterData mutation on text / comment `target`.
 pub(crate) fn record_character_data(ctx: &mut Context, target: NodeId) {
+    let old = journal(ctx).into_iter().find_map(|c| match c {
+        Change::Data(n, old) if n == target => Some(old),
+        _ => None,
+    });
     notify(
         ctx,
         RecordData {
@@ -402,8 +455,21 @@ pub(crate) fn record_character_data(ctx: &mut Context, target: NodeId) {
             added: Vec::new(),
             removed: Vec::new(),
             attribute_name: None,
+            prev: None,
+            next: None,
+            old_value: old,
         },
     );
+}
+
+/// E109-M2: what the document's mutations replaced since the last hook.
+fn journal(ctx: &Context) -> Vec<Change> {
+    let host = ctx.realm().host_defined();
+    host.get::<DomState>().map(|s| s.doc.borrow_mut().take_journal()).unwrap_or_default()
+}
+
+fn child_list(target: NodeId, added: Vec<NodeId>, removed: Vec<NodeId>, prev: Option<NodeId>, next: Option<NodeId>) -> RecordData {
+    RecordData { kind: RecordKind::ChildList, target, added, removed, attribute_name: None, prev, next, old_value: None }
 }
 
 /// Record a childList mutation on `parent` (coarse: the ids the mutator handled).
@@ -439,14 +505,43 @@ pub(crate) fn record_childlist(
             }
         }
     }
-    notify(
-        ctx,
-        RecordData {
-            kind: RecordKind::ChildList,
-            target: parent,
-            added,
-            removed,
-            attribute_name: None,
-        },
-    );
+    // E109-M2: a node added here that left a parent is a removal there first
+    // (one record for a fragment's children); the siblings are those the
+    // added nodes have now, else those the removed ones had.
+    let changes = journal(ctx);
+    if added.is_empty() && removed.is_empty() {
+        return; // nothing replaced nothing: no record
+    }
+    let detached = |n: NodeId| {
+        changes.iter().find_map(|c| match *c {
+            Change::Detached { parent: p, node, prev, next } if node == n => Some((p, prev, next)),
+            _ => None,
+        })
+    };
+    let shared = ctx.realm().host_defined().get::<DomState>().map(|s| s.doc.clone());
+    let Some(shared) = shared else { return };
+    let mut moves: Vec<RecordData> = Vec::new();
+    for &n in &added {
+        let Some((from, prev, next)) = detached(n) else { continue };
+        let fragment = matches!(shared.borrow().kind(from), starfish_dom::NodeKind::DocumentFragment);
+        match moves.last_mut() {
+            Some(m) if fragment && m.target == from => m.removed.push(n),
+            _ if fragment => moves.push(child_list(from, Vec::new(), vec![n], None, None)),
+            _ => moves.push(child_list(from, Vec::new(), vec![n], prev, next)),
+        }
+    }
+    let (prev, next) = match (added.first(), added.last()) {
+        (Some(&first), Some(&last)) => {
+            let doc = shared.borrow();
+            (doc.prev_sibling(first), doc.next_sibling(last))
+        }
+        _ => (
+            removed.first().and_then(|&n| detached(n)).and_then(|d| d.1),
+            removed.last().and_then(|&n| detached(n)).and_then(|d| d.2),
+        ),
+    };
+    for m in moves {
+        notify(ctx, m);
+    }
+    notify(ctx, child_list(parent, added, removed, prev, next));
 }
