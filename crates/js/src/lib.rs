@@ -5725,6 +5725,18 @@ el.remove();\
         assert_eq!(lines, ["true true", "0", "true true", "true TypeMismatchError"]);
     }
 
+    /// E106-M4: Boa's ICU4X `Intl`, with the Korean locale.
+    #[cfg(feature = "intl")]
+    #[test]
+    fn intl_formats_in_korean() {
+        let lines = lines_of(
+            "<script>console.log(new Intl.DateTimeFormat('ko-KR', { timeZone: 'UTC', dateStyle: 'long' }).format(new Date(0)));\
+             console.log(new Intl.NumberFormat('ko-KR').format(1234567.5), new Date(0).toLocaleTimeString('ko-KR', { timeZone: 'UTC' }));\
+             console.log(['나', '가', '다'].sort(new Intl.Collator('ko').compare).join(''), new Intl.PluralRules('en').select(1));</script>",
+        );
+        assert_eq!(lines, ["1970년 1월 1일", "1,234,567.5 오전 12:00:00", "가나다 one"]);
+    }
+
     #[test]
     fn random_uuid_is_a_lowercase_v4() {
         let lines = lines_of(

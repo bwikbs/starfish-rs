@@ -95,8 +95,8 @@ jobs:
           ./target/debug/starfish render docs/examples/demo.html --width 800 -o demo-minimal.png
           cmp demo-minimal.png tests/golden/demo.png
 
-  # E106-M5: the APIs behind features (docs/ROADMAP-epic106.md): IndexedDB and
-  # Web Crypto. `intl` is left out until it lands.
+  # E106-M5: the APIs behind features (docs/ROADMAP-epic106.md): IndexedDB,
+  # Web Crypto and Intl.
   features:
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -109,8 +109,8 @@ jobs:
         with:
           key: features
 
-      - name: Test (idb, webcrypto)
-        run: cargo test -p starfish-js -p starfish-cli --features starfish-js/idb,starfish-js/webcrypto,starfish-cli/idb,starfish-cli/webcrypto
+      - name: Test (idb, webcrypto, intl)
+        run: cargo test -p starfish-js -p starfish-cli --features starfish-js/idb,starfish-js/webcrypto,starfish-js/intl,starfish-cli/idb,starfish-cli/webcrypto,starfish-cli/intl
         env:
           RUSTFLAGS: -D warnings
 

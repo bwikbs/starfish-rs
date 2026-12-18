@@ -46,8 +46,8 @@ build-flag table (`IDB`, `WEBCRYPTO`, `RUNTIME_ICU`, lines 49–62).
 | **E106-M1** | This plan; the features `idb`, `webcrypto`, `intl` (empty). | `js/Cargo.toml`, `{paint,engine,cli}/Cargo.toml` | builds with and without each | ✅ |
 | **E106-M2** | IndexedDB (feature `idb`), stored in files. | `js/src/idb/` (new) | WPT `indexeddb` recorded; a database outlives a restart | ✅ 189 / 223 tests, 1,511 / 1,563 subtests (`docs/design/E106-M2.md`) |
 | **E106-M3** | Web Crypto (feature `webcrypto`); a Boa fix (caught throws leaked the VM stack). | `js/src/crypto/` (new), `third_party/boa_engine` | known-answer tests; WPT `webcrypto` 41 / 93, 24,247 / 27,359 (`docs/design/E106-M3.md`) | ✅ |
-| **E106-M4** | `Intl` (feature `intl`): Boa `intl`, size measured. | `js/Cargo.toml`, `js/src/globals.rs` | Korean locale formats; sizes recorded. Measured 2026-12-18: Boa `intl_bundled` needs `temporal` too; the release binary goes from 39.1 MB to 56.9 MB, 33 more crates (ICU4X); no currency format, no `RelativeTimeFormat`. Waits for the user's decision. | ⏸ |
-| **E106-M5** | Integration: a CI job with the features on, PARITY. | `.github/workflows/ci.yml` (job `features`: `idb`, `webcrypto`), `docs/PARITY.md` B6, B15, X13 | default build: no regression (tests, golden) | ✅ |
+| **E106-M4** | `Intl` (feature `intl`): Boa `intl`, size measured. | `js/Cargo.toml` | Korean locale formats (`intl_formats_in_korean`); sizes in `docs/design/E106-M4.md` | ✅ |
+| **E106-M5** | Integration: a CI job with the features on, PARITY. | `.github/workflows/ci.yml` (job `features`: `idb`, `webcrypto`, `intl`), `docs/PARITY.md` B6, B15, X13 | default build: no regression (tests, golden) | ✅ |
 
 ## Non-goals
 

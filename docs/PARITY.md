@@ -68,7 +68,7 @@ objects are plain objects with no global constructor.
 | B13 | Obsolete spec (`STARFISH_ENABLE_OBSOLETE_SPEC`) | yes | none | later | — | — | `member window.event undefined` (O1) |
 | B14 | WebAssembly (`ENABLE_WASM`) | flag | none | — | — | — | non-goal; `global WebAssembly undefined` |
 | B15 | WebCrypto (`WEBCRYPTO=1`) | flag | partial | later (RSA, ECDH, AES-CBC/CTR/KW, P-521: no crate) | th:webcrypto | th 2/93 | feature `webcrypto`, off by default like C++ (E106-M3, `docs/design/E106-M3.md`): with it, `tests/wpt/features/webcrypto.res` 41/93 tests, 24,247/27,359 subtests, over `ring`. Default build: `global crypto.subtle undefined` |
-| B16 | `Intl` (`RUNTIME_ICU`) | yes | none | E106 | — | — | `global Intl undefined`; `member newDate(0).toLocaleDateString('ko-KR') throws` |
+| B16 | `Intl` (`RUNTIME_ICU`) | yes | partial | later (default build, gaps) | — | — | feature `intl` (E106-M4, `docs/design/E106-M4.md`): Boa's ICU4X `Intl` and `Temporal`, +17.9 MB; off by default (C++ has it on). Default build: `global Intl undefined`; `member newDate(0).toLocaleDateString('ko-KR') throws` |
 | B17 | Web Device API `window.tizen` | flag | none | — | — | — | non-goal (Tizen port); `global tizen undefined` |
 | B18 | Headless paint / accurate headless layout | yes | done | — | — | — | `starfish render` is headless and lays out with real fonts (`cli/src/main.rs`) |
 | B19 | CDP server (`STARFISH_ENABLE_CDP`) | flag | done | — | — | — | `starfish serve --cdp PORT` (`crates/cdp`): Target, Page, Runtime, DOM, Input, Emulation, Network (part), Accessibility; Puppeteer and Playwright connect |
@@ -311,7 +311,7 @@ probed declarations that failed.
 | X15 | Inspector / Debugger / Profiler / memory APIs, console | partial | partial | — | — | — | `console.log`/`error`/`assert`/`table` present; `member console.time function`, `member console.trace function`; CDP without Debugger / Profiler (B19) |
 | X16 | Pointer / keyboard / touch / drag events, animation / transition events | yes | partial | E101 | th:touch_events, th:uievents_wheel, crash:pointerevents | th 1/1, th 1/1, crash 0/0 | see V3, V4, V8; `global DragEvent function` |
 | X17 | ECMAScript engine (Escargot vs Boa) | yes | partial | later | — | — | Boa: `member FinalizationRegistry throws`; modern builtins present (`Promise.withResolvers function`, `Array.prototype.findLast function`) |
-| X18 | JavaScript Intl & locale | yes | none | E106 | — | — | `global Intl undefined` (B16) |
+| X18 | JavaScript Intl & locale | yes | partial | later | — | — | with feature `intl` (B16); default build: `global Intl undefined` |
 | X19 | Media additional details (`HTMLMediaElement` runtime) | yes | none | — | th:html_media_muted | th 0/1 | non-goal (playback); see D19 |
 | X20 | Clipboard (`navigator.clipboard`, `ClipboardEvent`) | partial | done | — | th:clipboard_apis | th 1/1 | E101-M3: Ctrl+C / X / V in the window, `copy` / `cut` / `paste` with `clipboardData` (`text/plain`), `navigator.clipboard.readText` / `writeText`; the system clipboard through `wl-copy` / `xclip` / `xsel` when on PATH, in-memory otherwise; no `read` / `write`, `items`, `files` |
 | X21 | `requestIdleCallback`, `atob`/`btoa`, `reportError`, `structuredClone` | yes | partial | later | th:html_basic | th 179/568 | `global requestIdleCallback function`; `global structuredClone function`, `global atob function`, `global btoa function` (E98) |

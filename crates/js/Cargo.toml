@@ -15,7 +15,7 @@ websocket = ["starfish-net/websocket"]
 # E106-M1: off by default, as in C++ (`IDB`, `WEBCRYPTO`, `RUNTIME_ICU`).
 idb = []
 webcrypto = ["dep:ring"]
-intl = []
+intl = ["boa_engine/intl_bundled", "boa_engine/temporal"] # E106-M4: Boa needs temporal with intl
 
 [dependencies]
 encoding_rs = "0.8" # E98: legacy encodings (M2 / M3)
