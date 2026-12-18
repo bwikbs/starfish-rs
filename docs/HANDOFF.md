@@ -9,7 +9,7 @@
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
 - 마지막 기능 커밋: 이 문서를 갱신한 `E110-M5/M6: …` 커밋.
-- **Epic 1–112 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- **Epic 1–113 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -88,6 +88,9 @@
   - Epic 112(`docs/ROADMAP-epic112.md`): 슬롯 수동 할당·flatten·닫힌 트리의 `assignedSlot`(M1), `slotchange`(M2),
     `template.content`가 트리 밖 DocumentFragment(M3), `relatedTarget` 이벤트 경로·`composedPath()`의 닫힌 트리 숨김(M4).
     shadow_dom_basic 102→242, reftest shadow-dom 17→20, 손실 없음.
+  - Epic 113(`docs/ROADMAP-epic113.md`): `el.style` 값 문법 검사(`style/src/grammar.rs`): 정렬·box-shadow·gap·url 수식자(M1),
+    color-scheme·text-wrap·애니메이션 시간·text-shadow·flex·transform-origin·그라디언트 위치 등과 정규 순서(M2).
+    css-align 195→268, css-masking 37→87, css-text 588→812, css-backgrounds 213→265, 새 손실 없음.
 - 다음 작업: 백로그(`docs/design/E108-M6.md` "Left as they are",
   `docs/ROADMAP-epic108.md` M5의 미룬 항목). WPT 전체 재측정(2026-12-18): 74.1 %(testdriver 제외; testdriver 24.1 %),
   `tests/wpt/baseline/`이 전 목록의 기준선. 밀린 것: 실제 창에서 E101 수동 확인.

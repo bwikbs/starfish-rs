@@ -1,0 +1,479 @@
+//! E113-M1: value grammars checked before the cascade probe of
+//! `declaration_valid`. The probe asks whether a value changes the computed
+//! style, so a value of the right shape that the engine does not model (an
+//! `auto` it ignores, a modifier it never reads) looks valid; these tell.
+
+use starfish_css::split_ws_top;
+
+/// Whether `value` is in `prop`'s grammar; `None` when it is not checked
+/// here (a `url()` with bad modifiers is invalid anywhere).
+pub(crate) fn check(prop: &str, value: &str) -> Option<bool> {
+    if !urls_valid(value) || !gradient_positions_valid(value) {
+        return Some(false);
+    }
+    let lower = value.to_ascii_lowercase();
+    let w: Vec<&str> = split_ws_top(&lower);
+    // A math function `math_types` cannot read (`sign()` inside): not judged here.
+    let math = w.iter().filter(|t| ["calc(", "min(", "max(", "clamp("].iter().any(|f| t.starts_with(f))).count();
+    if math > starfish_css::math_types(&lower).map_or(0, |ts| ts.len()) {
+        return None;
+    }
+    let shape = match prop {
+        "align-items" => Some(items(&w, false)),
+        "justify-items" => Some(items(&w, true)),
+        "align-self" => Some(self_align(&w, false)),
+        "justify-self" => Some(self_align(&w, true)),
+        "align-content" => Some(content(&w, false)),
+        "justify-content" => Some(content(&w, true)),
+        "box-shadow" => Some(lower.trim() == "none" || top_commas(value).iter().all(|s| shadow(s))),
+        // A bare string is not an `<image>` (only `url("…")` is).
+        "background-image" | "list-style-image" | "border-image-source" | "mask-image" => {
+            (w.iter().any(|t| t.starts_with(['"', '\'']))).then_some(false)
+        }
+        // CSS Box Alignment 3 §8: `normal | <length-percentage [0,∞]>`.
+        "row-gap" | "column-gap" | "grid-row-gap" | "grid-column-gap" => Some(matches!(w.as_slice(), [g] if gap(g))),
+        "gap" | "grid-gap" => Some(matches!(w.as_slice(), [a] if gap(a)) || matches!(w.as_slice(), [a, b] if gap(a) && gap(b))),
+        "color-scheme" => Some(color_scheme(&w)),
+        "white-space-collapse" => Some(matches!(w.as_slice(), ["collapse" | "discard" | "preserve" | "preserve-breaks" | "preserve-spaces" | "break-spaces"])),
+        "text-wrap" => Some(text_wrap(&w)),
+        "mask-composite" => Some(list(&lower, |w| matches!(w, ["add" | "subtract" | "intersect" | "exclude"]))),
+        "animation-duration" => Some(list(&lower, |w| matches!(w, ["auto"]) || matches!(w, [t] if time(t, true)))),
+        "transition-duration" => Some(list(&lower, |w| matches!(w, [t] if time(t, true)))),
+        "animation-delay" | "transition-delay" => Some(list(&lower, |w| matches!(w, [t] if time(t, false)))),
+        "animation-iteration-count" => Some(list(&lower, |w| matches!(w, ["infinite"]) || matches!(w, [n] if number(n)))),
+        "text-shadow" => Some(lower.trim() == "none" || top_commas(value).iter().all(|s| text_shadow(s))),
+        "flex" => Some(flex(&w)),
+        "transform-origin" => Some(transform_origin(&w)),
+        _ => None,
+    };
+    shape
+}
+
+/// A comma list whose every item (as words) passes `item`.
+fn list(lower: &str, item: impl Fn(&[&str]) -> bool) -> bool {
+    top_commas(lower).iter().all(|s| item(&split_ws_top(s)))
+}
+
+/// `<time>`, a literal or a math function of times; `nonneg`: `[0,∞]`.
+fn time(t: &str, nonneg: bool) -> bool {
+    if ["calc(", "min(", "max(", "clamp("].iter().any(|f| t.starts_with(f)) {
+        return starfish_css::math_types(t).is_some_and(|ts| ts.iter().all(|&(ty, p)| ty == "time" && !p));
+    }
+    let num = t.strip_suffix("ms").or_else(|| t.strip_suffix('s'));
+    num.and_then(|n| n.parse::<f32>().ok()).is_some_and(|n| !(nonneg && n < 0.0))
+}
+
+/// `<number [0,∞]>`, a literal or a math function of numbers.
+fn number(t: &str) -> bool {
+    if ["calc(", "min(", "max(", "clamp("].iter().any(|f| t.starts_with(f)) {
+        return starfish_css::math_types(t).is_some_and(|ts| ts.iter().all(|&(ty, p)| ty == "number" && !p));
+    }
+    t.parse::<f32>().is_ok_and(|n| n >= 0.0)
+}
+
+fn gap(t: &str) -> bool {
+    t == "normal" || length(t, true, true) == Some(true)
+}
+
+const CSS_WIDE: &[&str] = &["inherit", "initial", "unset", "revert", "revert-layer", "default"];
+
+/// CSS Color Adjust 1 §2.1: `normal | [light | dark | <custom-ident>]+ && only?`.
+fn color_scheme(w: &[&str]) -> bool {
+    if w == ["normal"] {
+        return true;
+    }
+    let names = match w {
+        ["only", rest @ ..] => rest,
+        [rest @ .., "only"] => rest,
+        _ => w,
+    };
+    !names.is_empty()
+        && names.iter().all(|n| {
+            n.starts_with(|c: char| c.is_ascii_alphabetic() || c == '-' || c == '_')
+                && !n.contains(',')
+                && !matches!(*n, "normal" | "only")
+                && !CSS_WIDE.contains(n)
+        })
+}
+
+/// CSS Text 4 §5.1: `<'text-wrap-mode'> || <'text-wrap-style'>`.
+fn text_wrap(w: &[&str]) -> bool {
+    let mode = |t: &str| matches!(t, "wrap" | "nowrap");
+    let style = |t: &str| matches!(t, "auto" | "balance" | "stable" | "pretty" | "avoid-orphans");
+    match w {
+        [a] => mode(a) || style(a),
+        [a, b] => mode(a) && style(b) || style(a) && mode(b),
+        _ => false,
+    }
+}
+
+/// `[<color>? && <length>{2,3}]` with a non-negative blur.
+fn text_shadow(s: &str) -> bool {
+    let (mut color, mut lengths, mut run_over) = (false, 0, false);
+    for t in split_ws_top(s) {
+        if let Some(ok) = length(t, lengths == 2, false) {
+            if !ok || run_over {
+                return false;
+            }
+            lengths += 1;
+            continue;
+        }
+        if color || starfish_css::parse_color(t).is_none() && !t.eq_ignore_ascii_case("currentcolor") {
+            return false;
+        }
+        color = true;
+        run_over |= lengths > 0;
+    }
+    (2..=3).contains(&lengths)
+}
+
+/// CSS Flexbox 1 §7.1: `none | [<'flex-grow'> <'flex-shrink'>? || <'flex-basis'>]`.
+fn flex(w: &[&str]) -> bool {
+    w == ["none"] || flex_parts(w).is_some()
+}
+
+/// The factors and the basis of a `flex` value other than `none`. A unitless
+/// zero is a factor unless two factors came before it.
+pub(crate) fn flex_parts<'a>(w: &[&'a str]) -> Option<(Vec<&'a str>, Option<&'a str>)> {
+    let (mut factors, mut basis, mut factors_over) = (Vec::new(), None, false);
+    for &t in w {
+        let lt = t.to_ascii_lowercase();
+        if number(&lt) && !(lt == "0" && factors.len() == 2) {
+            if factors.len() == 2 || factors_over {
+                return None;
+            }
+            factors.push(t);
+            continue;
+        }
+        let keyword = matches!(lt.as_str(), "auto" | "content" | "min-content" | "max-content" | "fit-content");
+        if basis.is_some() || !(keyword || length(&lt, true, true) == Some(true)) {
+            return None;
+        }
+        basis = Some(t);
+        factors_over = !factors.is_empty();
+    }
+    (!factors.is_empty() || basis.is_some()).then_some((factors, basis))
+}
+
+fn length_pct(t: &str) -> bool {
+    length(t, false, true) == Some(true)
+}
+fn x_keyword(t: &str) -> bool {
+    matches!(t, "left" | "center" | "right")
+}
+fn y_keyword(t: &str) -> bool {
+    matches!(t, "top" | "center" | "bottom")
+}
+
+/// One or two words of a `<position>` (or `transform-origin`): a keyword or
+/// a length-percentage; x then y, or two keywords in either order.
+fn position_short(w: &[&str]) -> bool {
+    match w {
+        [a] => x_keyword(a) || y_keyword(a) || length_pct(a),
+        [a, b] => (x_keyword(a) || length_pct(a)) && (y_keyword(b) || length_pct(b)) || x_keyword(a) && y_keyword(b) || y_keyword(a) && x_keyword(b),
+        _ => false,
+    }
+}
+
+/// CSS Transforms 1 §7: a short position, then an optional z `<length>`.
+fn transform_origin(w: &[&str]) -> bool {
+    match w {
+        [xy @ .., z] if w.len() == 3 => position_short(xy) && length(z, false, false) == Some(true),
+        _ => position_short(w),
+    }
+}
+
+/// CSS Values 4 §8.3 `<position>`: the short forms, or `edge offset` twice.
+fn position(w: &[&str]) -> bool {
+    let edge_x = |t: &str| matches!(t, "left" | "right");
+    let edge_y = |t: &str| matches!(t, "top" | "bottom");
+    match w {
+        [a, b, c, d] => length_pct(b) && length_pct(d) && (edge_x(a) && edge_y(c) || edge_y(a) && edge_x(c)),
+        _ => position_short(w),
+    }
+}
+
+/// The `at <position>` of every radial / conic gradient in `value`.
+fn gradient_positions_valid(value: &str) -> bool {
+    let lower = value.to_ascii_lowercase();
+    for name in ["radial-gradient(", "conic-gradient("] {
+        let mut at = 0;
+        while let Some(i) = lower[at..].find(name).map(|i| i + at + name.len()) {
+            let mut depth = 1;
+            let end = lower[i..].char_indices().find_map(|(j, c)| {
+                match c {
+                    '(' => depth += 1,
+                    ')' => depth -= 1,
+                    _ => {}
+                }
+                (depth == 0).then_some(i + j)
+            });
+            let Some(end) = end else { return true };
+            let first = top_commas(&lower[i..end])[0];
+            let words = split_ws_top(first);
+            if let Some(k) = words.iter().position(|&t| t == "at") {
+                if !position(&words[k + 1..]) {
+                    return false;
+                }
+            }
+            at = end;
+        }
+    }
+    true
+}
+
+
+// --- CSS Box Alignment 3 §4–6 ---
+
+const SELF_POSITION: &[&str] = &["center", "start", "end", "self-start", "self-end", "flex-start", "flex-end"];
+const CONTENT_POSITION: &[&str] = &["center", "start", "end", "flex-start", "flex-end"];
+const DISTRIBUTION: &[&str] = &["space-between", "space-around", "space-evenly", "stretch"];
+
+fn baseline(w: &[&str]) -> bool {
+    matches!(w, ["baseline"] | ["first" | "last", "baseline"])
+}
+
+/// `<overflow-position>? <position>` (`left` / `right` too when `justify`).
+fn positional(w: &[&str], positions: &[&str], justify: bool) -> bool {
+    let w = match w {
+        ["safe" | "unsafe", rest @ ..] => rest,
+        _ => w,
+    };
+    matches!(w, [p] if positions.contains(p) || justify && matches!(*p, "left" | "right"))
+}
+
+fn items(w: &[&str], justify: bool) -> bool {
+    let legacy = matches!(w, ["legacy"] | ["legacy", "left" | "right" | "center"] | ["left" | "right" | "center", "legacy"]);
+    matches!(w, ["normal" | "stretch" | "anchor-center"]) || baseline(w) || positional(w, SELF_POSITION, justify) || justify && legacy
+}
+
+fn self_align(w: &[&str], justify: bool) -> bool {
+    matches!(w, ["auto" | "normal" | "stretch" | "anchor-center"]) || baseline(w) || positional(w, SELF_POSITION, justify)
+}
+
+fn content(w: &[&str], justify: bool) -> bool {
+    matches!(w, ["normal"])
+        || !justify && baseline(w)
+        || matches!(w, [d] if DISTRIBUTION.contains(d))
+        || positional(w, CONTENT_POSITION, justify)
+}
+
+// --- box-shadow (CSS Backgrounds 3 §7.1) ---
+
+/// The parts of `s` between top-level commas.
+fn top_commas(s: &str) -> Vec<&str> {
+    let (mut out, mut depth, mut from) = (Vec::new(), 0i32, 0);
+    for (i, c) in s.char_indices() {
+        match c {
+            '(' => depth += 1,
+            ')' => depth -= 1,
+            ',' if depth == 0 => {
+                out.push(&s[from..i]);
+                from = i + 1;
+            }
+            _ => {}
+        }
+    }
+    out.push(&s[from..]);
+    out
+}
+
+/// `<color>? && [<length>{2} <length [0,∞]>? <length>?] && inset?`: the
+/// lengths in one run, the color and `inset` once each, before or after it.
+fn shadow(s: &str) -> bool {
+    let (mut color, mut inset, mut lengths, mut run_over) = (false, false, 0, false);
+    for t in split_ws_top(s) {
+        if t.eq_ignore_ascii_case("inset") {
+            if inset {
+                return false;
+            }
+            inset = true;
+        } else if let Some(ok) = length(t, lengths == 2, false) {
+            if !ok || run_over {
+                return false;
+            }
+            lengths += 1;
+            continue;
+        } else if color || starfish_css::parse_color(t).is_none() && !t.eq_ignore_ascii_case("currentcolor") {
+            return false;
+        } else {
+            color = true;
+        }
+        run_over |= lengths > 0;
+    }
+    (2..=4).contains(&lengths)
+}
+
+const LENGTH_UNITS: &[&str] = &[
+    "px", "em", "rem", "ex", "rex", "ch", "rch", "cap", "rcap", "ic", "ric", "lh", "rlh", "vw", "vh", "vi", "vb",
+    "vmin", "vmax", "svw", "svh", "lvw", "lvh", "dvw", "dvh", "cqw", "cqh", "cqi", "cqb", "cqmin", "cqmax", "cm",
+    "mm", "q", "in", "pt", "pc",
+];
+
+/// `Some(valid)` for a token shaped like a length (a number, a dimension or
+/// a math function); `None` for anything else. `nonneg`: a literal may not
+/// be negative; `pct`: a percentage is allowed.
+fn length(t: &str, nonneg: bool, pct: bool) -> Option<bool> {
+    let lt = t.to_ascii_lowercase();
+    if ["calc(", "min(", "max(", "clamp("].iter().any(|f| lt.starts_with(f)) {
+        let types = starfish_css::math_types(t);
+        return Some(types.is_some_and(|ts| ts.iter().all(|&(ty, p)| (ty == "length" || pct && ty == "percent") && (pct || !p))));
+    }
+    let digits = lt.trim_start_matches(['+', '-']);
+    if !digits.starts_with(|c: char| c.is_ascii_digit() || c == '.') {
+        return None;
+    }
+    let split = digits.find(|c: char| !(c.is_ascii_digit() || c == '.')).unwrap_or(digits.len());
+    let (num, unit) = digits.split_at(split);
+    let Ok(n) = num.parse::<f32>() else { return Some(false) };
+    let negative = lt.starts_with('-') && n != 0.0;
+    let unit_ok = unit.is_empty() && n == 0.0 || LENGTH_UNITS.contains(&unit) || pct && unit == "%";
+    Some(unit_ok && !(nonneg && negative))
+}
+
+// --- <url-modifier> (CSS Values 5 §4.5) ---
+
+const REFERRER_POLICIES: &[&str] = &[
+    "no-referrer", "no-referrer-when-downgrade", "same-origin", "origin", "strict-origin",
+    "origin-when-cross-origin", "strict-origin-when-cross-origin", "unsafe-url",
+];
+
+/// Every `url(…)` in `value`: a quoted URL, then modifiers, each named once:
+/// `cross-origin(anonymous | use-credentials)`, `integrity(<string>)`,
+/// `referrer-policy(<policy>)`, or another ident / function (ignored). An
+/// unquoted URL takes none.
+fn urls_valid(value: &str) -> bool {
+    let lower = value.to_ascii_lowercase();
+    let mut at = 0;
+    while let Some(i) = lower[at..].find("url(").map(|i| i + at) {
+        let start = i + 4;
+        let mut depth = 1;
+        let mut quote = None;
+        let mut end = None;
+        for (j, c) in value[start..].char_indices() {
+            match (quote, c) {
+                (Some(q), _) if c == q => quote = None,
+                (Some(_), _) => {}
+                (None, '"' | '\'') => quote = Some(c),
+                (None, '(') => depth += 1,
+                (None, ')') => {
+                    depth -= 1;
+                    if depth == 0 {
+                        end = Some(start + j);
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        let Some(end) = end else { return true }; // unclosed: the parser's call
+        if !url_args_valid(&value[start..end]) {
+            return false;
+        }
+        at = end;
+    }
+    true
+}
+
+fn url_args_valid(args: &str) -> bool {
+    let words = split_ws_top(args.trim());
+    let Some((url, modifiers)) = words.split_first() else { return true };
+    let quoted = |s: &str| s.len() >= 2 && (s.starts_with('"') && s.ends_with('"') || s.starts_with('\'') && s.ends_with('\''));
+    if !quoted(url) {
+        return modifiers.is_empty();
+    }
+    let mut seen: Vec<String> = Vec::new();
+    for m in modifiers {
+        let (name, inner) = match m.find('(') {
+            Some(p) if m.ends_with(')') => (m[..p].to_ascii_lowercase(), Some(m[p + 1..m.len() - 1].trim())),
+            Some(_) => return false,
+            None => (m.to_ascii_lowercase(), None),
+        };
+        if !name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '-' || c == '_') || seen.contains(&name) {
+            return false;
+        }
+        let ok = match (name.as_str(), inner) {
+            ("cross-origin", Some(a)) => matches!(a.to_ascii_lowercase().as_str(), "anonymous" | "use-credentials"),
+            ("integrity", Some(a)) => quoted(a),
+            ("referrer-policy", Some(a)) => REFERRER_POLICIES.contains(&a.to_ascii_lowercase().as_str()),
+            ("cross-origin" | "integrity" | "referrer-policy", None) => false,
+            _ => true,
+        };
+        if !ok {
+            return false;
+        }
+        seen.push(name);
+    }
+    true
+}
+
+#[cfg(test)]
+mod tests {
+    fn invalid(p: &str, v: &str) -> bool {
+        super::check(p, v) == Some(false)
+    }
+
+    #[test]
+    fn grammars_reject_what_the_cascade_would_ignore() {
+        for (p, v) in [
+            ("justify-items", "auto"),
+            ("justify-items", "space-around"),
+            ("justify-items", "legacy legacy"),
+            ("align-self", "left"),
+            ("justify-content", "baseline"),
+            ("align-items", "baseline first"),
+            ("background-image", "\"a.png\" cross-origin(anonymous)"),
+            ("gap", "normal 10px normal"),
+            ("color-scheme", "light only dark"),
+            ("color-scheme", "light, dark"),
+            ("text-wrap", "pretty balance"),
+            ("mask-composite", "xor"),
+            ("animation-duration", "0"),
+            ("animation-duration", "1s, initial"),
+            ("animation-iteration-count", "-2"),
+            ("text-shadow", "10px 20px -30px"),
+            ("flex", "9 none"),
+            ("flex", "1 2 calc(0)"),
+            ("transform-origin", "1px 2px 3%"),
+            ("transform-origin", "top 1px"),
+            ("background-image", "radial-gradient(at center left 1px, red, blue)"),
+            ("column-gap", "-10%"),
+            ("row-gap", "auto"),
+            ("box-shadow", "1 2"),
+            ("box-shadow", "red 1px 2px blue"),
+            ("box-shadow", "4px inset -4px"),
+            ("box-shadow", "1px 1px -1px"),
+            ("box-shadow", "1px calc(2px + 2%)"),
+            ("background-image", "url(\"a.png\" cross-origin())"),
+            ("background-image", "url(\"a.png\" foo foo)"),
+            ("background-image", "url(a.png integrity(\"x\"))"),
+        ] {
+            assert!(invalid(p, v), "{p}: {v}");
+        }
+        for (p, v) in [
+            ("justify-items", "legacy center"),
+            ("justify-items", "unsafe left"),
+            ("align-items", "first baseline"),
+            ("justify-self", "auto"),
+            ("align-content", "space-evenly"),
+            ("box-shadow", "inset green 4px -4px 0 0"),
+            ("box-shadow", "1px -2px inset, red -3px 4px"),
+            ("box-shadow", "1px 1px calc(-1px)"),
+            ("background-image", "url(\"a.png\" cross-origin(anonymous) integrity(\"x\") foo)"),
+            ("background-image", "url(a.png)"),
+            ("gap", "normal calc(20% + 10px)"),
+            ("column-gap", "0"),
+            ("color-scheme", "only light purple"),
+            ("text-wrap", "nowrap balance"),
+            ("animation-duration", "auto, 2ms"),
+            ("transition-delay", "-1s"),
+            ("flex", "calc(-1) calc(-1) 0"),
+            ("flex", "6px 4 5"),
+            ("transform-origin", "center left 6px"),
+            ("background-image", "radial-gradient(at bottom 10% right 20%, red, blue)"),
+            ("background-image", "conic-gradient(from 10deg at 10% 20px, red, blue)"),
+        ] {
+            assert!(!invalid(p, v), "{p}: {v}");
+        }
+    }
+}

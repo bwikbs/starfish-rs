@@ -185,8 +185,28 @@ fn normalize_value(prop: &str, raw: &str) -> Option<String> {
     if starfish_style::declaration_valid(prop, raw) == Some(false) {
         return None;
     }
-    if prop == "box-shadow" && lower != "none" {
-        return Some(shadow_order(raw));
+    if (prop == "box-shadow" || prop == "text-shadow") && lower != "none" {
+        return Some(shadow_order(raw)); // E113-M2: text-shadow too
+    }
+    // E113-M2: canonical orders.
+    let words = starfish_css::split_ws_top(&lower);
+    match (prop, words.as_slice()) {
+        ("color-scheme", ["only", rest @ ..]) => return Some(format!("{} only", rest.join(" "))),
+        ("text-wrap", _) => {
+            let mode = words.iter().find(|w| matches!(**w, "wrap" | "nowrap")).copied().unwrap_or("wrap");
+            let style = words.iter().find(|w| !matches!(**w, "wrap" | "nowrap" | "auto"));
+            return Some(match (mode, style) {
+                (_, None) => mode.to_string(),
+                ("wrap", Some(s)) => s.to_string(),
+                (m, Some(s)) => format!("{m} {s}"),
+            });
+        }
+        _ => {}
+    }
+    // E113-M1: a gap of `0` is written `0px`.
+    if prop.ends_with("gap") {
+        let words = starfish_css::split_ws_top(raw).into_iter().map(|t| if t == "0" { "0px" } else { t });
+        return Some(words.collect::<Vec<_>>().join(" "));
     }
     Some(raw.to_string())
 }

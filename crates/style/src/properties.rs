@@ -311,6 +311,9 @@ pub fn declaration_valid(name: &str, value: &str) -> Option<bool> {
     if has_var(&decl.value.components) {
         return None;
     }
+    if let Some(valid) = crate::grammar::check(&decl.name, &decl.value.raw) {
+        return Some(valid); // E113-M1
+    }
     let initial = ComputedStyle::initial();
     let perturbed = perturbed_style();
     let changes = |base: &ComputedStyle| {

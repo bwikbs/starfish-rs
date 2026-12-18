@@ -286,18 +286,20 @@ fn split(name: &str, value: &str) -> Option<Vec<(&'static str, String)>> {
             all(vec![w.unwrap_or_else(|| "auto".into()), c.unwrap_or_else(|| "auto".into())])
         }
         "flex" => {
-            let num = |x: &str| x.parse::<f32>().is_ok();
-            let vals = match t.as_slice() {
-                [n] if n.eq_ignore_ascii_case("none") => ["0", "0", "auto"].map(String::from),
-                [n] if n.eq_ignore_ascii_case("auto") => ["1", "1", "auto"].map(String::from),
-                [g] if num(g) => [g.to_string(), "1".into(), "0%".into()],
-                [b] => ["1".into(), "1".into(), b.to_string()],
-                [g, s] if num(g) && num(s) => [g.to_string(), s.to_string(), "0%".into()],
-                [g, b] if num(g) => [g.to_string(), "1".into(), b.to_string()],
-                [g, s, b] if num(g) && num(s) => [g.to_string(), s.to_string(), b.to_string()],
-                _ => return None,
+            if matches!(t.as_slice(), [n] if n.eq_ignore_ascii_case("none")) {
+                return all(["0", "0", "auto"].map(String::from).to_vec());
+            }
+            if matches!(t.as_slice(), [n] if n.eq_ignore_ascii_case("auto")) {
+                return all(["1", "1", "auto"].map(String::from).to_vec());
+            }
+            // E113-M2: the basis may come first; a basis of `0` is `0px`.
+            let (factors, basis) = crate::grammar::flex_parts(&t)?;
+            let basis = match basis {
+                Some("0") => "0px".to_string(),
+                Some(b) => b.to_string(),
+                None => "0%".to_string(),
             };
-            all(vals.to_vec())
+            all(vec![factors.first().map_or("1", |g| g).to_string(), factors.get(1).map_or("1", |s| s).to_string(), basis])
         }
         "flex-flow" => {
             let (mut d, mut w) = (None, None);
