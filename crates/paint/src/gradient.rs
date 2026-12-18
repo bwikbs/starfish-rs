@@ -53,7 +53,7 @@ fn place(p: GradientStopPos, len: f32) -> f32 {
 /// tiny-skia mixes colours as sRGB without their alpha. Where that is not what
 /// CSS does, the way from one stop to the next is cut into steps.
 fn ramp(stops: &[GradientStop], mix: ColorMix, len: f32) -> Ramp {
-    const STEPS: usize = 24;
+    const STEPS: usize = 64; // E108-M6: 24 strayed 14 / 255 from a hue arc
     let at = positions(stops, len);
     let mut out = vec![(at[0], stops[0].color)];
     for i in 1..stops.len() {

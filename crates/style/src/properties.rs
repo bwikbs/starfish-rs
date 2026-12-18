@@ -26,7 +26,7 @@ use crate::computed::{
     TableLayout, TextJustify, TextOrientation, TextOverflow, TextShadow, TextTransform,     TextWrap, TransformFn, Transition, TransitionProp, UnicodeBidi, Visibility, WhiteSpace, WordBreak,
     WritingMode, CURSOR_KEYWORDS, USER_SELECT_KEYWORDS, // E107-M5
 };
-use crate::counters::{format_counter, parse_counter_args, parse_counters_args, CounterState};
+use crate::counters::{parse_counter_args, parse_counters_args, CounterState};
 use crate::Viewport;
 
 const TRANSPARENT: Rgba = Rgba {
@@ -137,15 +137,17 @@ fn content_of(
             // CSS counters (E16-M1): `counter(name[, style])`.
             Component::Function { name, raw_args } if name == "counter" => {
                 let (n, sty) = parse_counter_args(raw_args);
-                out.push_str(&format_counter(counters.value(&n), sty));
+                let arg = raw_args.split_once(',').map(|a| a.1); // E108-M6
+                out.push_str(&crate::counters::format_in(counters.value(&n), arg, sty));
             }
             // `counters(name, "sep"[, style])`: join the whole nesting stack.
             Component::Function { name, raw_args } if name == "counters" => {
                 let (n, sep, sty) = parse_counters_args(raw_args);
+                let arg = raw_args.splitn(3, ',').nth(2); // E108-M6
                 let joined = counters
                     .stack(&n)
                     .iter()
-                    .map(|&v| format_counter(v, sty))
+                    .map(|&v| crate::counters::format_in(v, arg, sty))
                     .collect::<Vec<_>>()
                     .join(&sep);
                 out.push_str(&joined);
@@ -363,6 +365,7 @@ pub fn declaration_valid(name: &str, value: &str) -> Option<bool> {
 }
 
 /// E107-M7: non-initial values for the longhands `declaration_valid` judges.
+/// E108-M6: and those of `clip-path` to `clip`, which `el.style` took whatever.
 const PERTURBED: &str = "display:block;position:absolute;float:left;clear:both;\
     visibility:hidden;overflow-x:hidden;overflow-y:hidden;z-index:7;opacity:.5;\
     width:7px;height:7px;min-width:7px;min-height:7px;max-width:7px;max-height:7px;\
@@ -380,7 +383,10 @@ const PERTURBED: &str = "display:block;position:absolute;float:left;clear:both;\
     color:red;background-color:red;cursor:pointer;user-select:none;\
     text-overflow:ellipsis;word-break:break-all;overflow-wrap:anywhere;tab-size:7;\
     border-collapse:collapse;table-layout:fixed;caption-side:bottom;empty-cells:hide;\
-    grid-template-areas:\"a\";aspect-ratio:7;object-fit:cover;isolation:isolate;mix-blend-mode:multiply";
+    grid-template-areas:\"a\";aspect-ratio:7;object-fit:cover;isolation:isolate;mix-blend-mode:multiply;\
+    clip-path:circle(7px);outline-width:7px;outline-style:solid;outline-offset:7px;\
+    border-image-outset:7px;border-image-width:7px;border-image-repeat:round;border-image-source:url(x);\
+    text-wrap-mode:nowrap;text-wrap-style:balance;font-kerning:none;clip:rect(1px,2px,3px,4px)";
 
 fn perturbed_style() -> ComputedStyle {
     thread_local! {
@@ -5373,7 +5379,8 @@ fn size_is_absolute(comps: &[Component]) -> Option<bool> {
         [Component::Keyword(k)] if matches!(k.to_ascii_lowercase().as_str(), "larger" | "smaller") => None,
         [Component::Keyword(_)] => Some(false),
         [Component::Dimension { unit, .. }]
-            if matches!(unit.to_ascii_lowercase().as_str(), "em" | "rem" | "ex" | "ch" | "%") =>
+            // E108-M6: not `rem`, which the family does not change (Chrome).
+            if matches!(unit.to_ascii_lowercase().as_str(), "em" | "ex" | "ch" | "%") =>
         {
             None
         }
@@ -6255,6 +6262,7 @@ fn text_wrap_of(comps: &[Component]) -> Option<TextWrap> {
             "nowrap" => Some(TextWrap::Nowrap),
             "balance" => Some(TextWrap::Balance),
             "pretty" => Some(TextWrap::Pretty),
+            "auto" | "stable" => Some(TextWrap::Wrap), // E108-M6: the style alone
             _ => None,
         },
         _ => None,
@@ -7670,6 +7678,9 @@ fn resolve_custom_counter_style(
 ) -> Option<crate::CounterStyleData> {
     let name = match comps {
         [Component::Keyword(k)] => k.to_ascii_lowercase(),
+        [Component::Function { name, raw_args }] if name.eq_ignore_ascii_case("symbols") => {
+            return crate::counters::symbols_fn(raw_args); // E108-M6
+        }
         // E108-M7: a string is the marker of every item.
         [Component::Str(s)] => {
             return Some(crate::CounterStyleData {
@@ -8653,5 +8664,9 @@ mod e107_m7_tests {
         assert_eq!(declaration_valid("--x", "anything"), Some(true));
         assert_eq!(declaration_valid("width", "var(--w)"), None);
         assert_eq!(declaration_valid("no-such-property", "1"), None);
+        // E108-M6
+        assert_eq!(declaration_valid("outline-width", "auto"), Some(false));
+        assert_eq!(declaration_valid("clip", "rect(10px, 20px, 30px)"), Some(false));
+        assert_eq!(declaration_valid("text-wrap", "auto"), Some(true));
     }
 }

@@ -137,7 +137,7 @@ button, input[type=button], input[type=submit], input[type=reset] {
   border: 2px solid #767676; padding: 1px 6px; background: #e9e9ed; color: black; text-align: center; box-sizing: border-box;
 }
 select { border: 1px solid #767676; background: white; color: black; box-sizing: border-box }
-select[multiple], select[size]:not([size="1"]) { vertical-align: text-bottom }
+select[multiple], select[size]:not([size="1"]):not([size="0"]) { vertical-align: text-bottom } /* E108-M6: 0 is no size */
 option, optgroup { display: none }
 
 /* E64-M1: the HTML `dir` attribute is a presentational hint mapping to the CSS

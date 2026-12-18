@@ -118,6 +118,9 @@ pub struct ScriptOutcome {
     /// E99-M1: the child frames scripts loaded (filled by [`run_scripts`],
     /// like `animations`); a live page asks [`ScriptSession::frames`].
     pub frames: Vec<FrameSnapshot>,
+    /// E108-M6: how far down scripts scrolled the window (filled by
+    /// [`run_scripts`]); a live page's come as [`HostRequest::Scroll`].
+    pub scroll: f32,
 }
 
 impl std::fmt::Debug for FrameSnapshot {
@@ -182,7 +185,7 @@ pub fn run_scripts(
     // The session borrows `loader` through a raw pointer; it is finished (pointer
     // nulled, context dropped) right here, inside the borrow. `mem::take` leaves
     // `*doc` a valid empty Document while JS runs.
-    let (session, mut outcome) = ScriptSession::begin(
+    let (mut session, mut outcome) = ScriptSession::begin(
         std::mem::take(doc),
         (scripts, load_errors),
         base,
@@ -195,6 +198,11 @@ pub fn run_scripts(
         outcome.animations = dom::animation::take(ctx); // E100-M4
     }
     outcome.frames = session.frames(); // E99-M3
+    let mut scrolls = session.take_requests().into_iter().filter_map(|r| match r {
+        HostRequest::Scroll(y) => Some(y),
+        _ => None,
+    });
+    outcome.scroll = scrolls.next_back().unwrap_or(0.0); // E108-M6
     *doc = session.finish();
     outcome
 }
@@ -414,6 +422,7 @@ impl ScriptSession {
             executed,
             animations: Default::default(),
             frames: Vec::new(),
+            scroll: 0.0,
         };
         let frame_stamp = frames::stamp(&ctx).into(); // E99-M3
         let session = ScriptSession {

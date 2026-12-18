@@ -41,7 +41,15 @@ fn map_large_blocks() {
 fn main() -> ExitCode {
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
     map_large_blocks();
-    match run(std::env::args().skip(1).collect()) {
+    // E108-M6: layout recurses once per nested box; a page a thousand boxes
+    // deep needs more than the main thread's 8 MiB (only what is used is
+    // mapped).
+    // shortcut: an embedder runs on its own thread; give it the same advice
+    // if one meets such pages.
+    let args = std::env::args().skip(1).collect();
+    let big = std::thread::Builder::new().stack_size(256 << 20).spawn(move || run(args));
+    let result = big.map_err(|e| e.to_string()).and_then(|t| t.join().unwrap_or_else(|_| std::process::exit(101)));
+    match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("starfish: {e}");
@@ -277,10 +285,19 @@ fn run(args: Vec<String>) -> Result<(), String> {
         };
         return window::run(base, width as usize, height, load, clip);
     };
-    let pixmap = load(&base, None, false)
-        .map_err(|e| load_error(&base, e))?
-        .render(width as f32, at_seconds)
-        .0;
+    let page = load(&base, None, false).map_err(|e| load_error(&base, e))?;
+    let mut pixmap = page.render(width as f32, at_seconds).0;
+    // E108-M6: a test shot is the window, where scripts scrolled it to.
+    let top = (page.scroll().round() as u32).min(pixmap.height());
+    if wpt_hosts && top > 0 {
+        let (w, h) = (pixmap.width(), (pixmap.height() - top).min(height as u32).max(1));
+        let row = w as usize * 4;
+        if let Some(mut shot) = starfish_paint::Pixmap::new(w, h) {
+            let from = (top as usize * row).min(pixmap.data().len() - row);
+            shot.data_mut().copy_from_slice(&pixmap.data()[from..from + h as usize * row]);
+            pixmap = shot;
+        }
+    }
     pixmap
         .save_png(&output)
         .map_err(|e| format!("writing {output}: {e}"))?;

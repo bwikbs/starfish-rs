@@ -164,6 +164,10 @@ pub(crate) fn frags(root: &LayoutBox, styled: &StyledTree, doc: &Document) -> Ve
     // `user-select: none` on the nearest ancestor that sets it (index 2 of
     // `USER_SELECT_KEYWORDS`; 0 is `auto`).
     let selectable = |elem: NodeId| {
+        // E108-M6: editable text is always selectable (used value `contain`).
+        if starfish_dom::editing::editing_host(doc, elem).is_some() {
+            return true;
+        }
         let set = std::iter::successors(Some(elem), |&n| doc.parent(n))
             .filter_map(|n| styled.get(n))
             .find(|s| s.user_select != 0);

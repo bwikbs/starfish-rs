@@ -928,6 +928,15 @@ pub(crate) fn layout_block_children(
             (at, above) = (floor, lead.top);
             (y, pending) = (at - above.sum(), Strut::default());
         }
+        // E108-M6: at the top edge, a box with its own flow that does not fit
+        // beside the floats there goes right below them, its margins dropped:
+        // they would have taken the floats down with them (clearance, as
+        // Chrome does; `margins::leading` leaves them out of this box's).
+        let top_edge = b.collapse.is_some() && here.abs() < 0.01;
+        if alone && top_edge && beside_floats(&mut d.clone(), here, &cstyle, child_floats) > here {
+            (at, above) = (here, Strut::default());
+            (y, pending) = (here, Strut::default());
+        }
         let mut cb = d;
         if alone {
             at = beside_floats(&mut cb, at, &cstyle, child_floats);

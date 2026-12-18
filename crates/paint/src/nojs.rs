@@ -84,6 +84,7 @@ pub struct ScriptOutcome {
     pub errors: Vec<ScriptError>,
     pub animations: ScriptAnimations,
     pub frames: Vec<FrameSnapshot>,
+    pub scroll: f32, // E108-M6
 }
 
 /// `element.animate()` needs a script: always empty.

@@ -116,6 +116,7 @@ impl LayoutBox {
             let flows = |c: &&LayoutBox| c.style(styled).is_some_and(boxtree::is_normal_flow);
             for c in self.children.iter().filter(flows) {
                 let (m, p) = (c.dimensions.margin_box(), self.dimensions.padding);
+                let m = Rect { x: m.x - c.stuck.0, y: m.y - c.stuck.1, ..m };
                 if m.width > 0.0 && m.height > 0.0 {
                     to.0 = to.0.max(m.x + m.width + p.right);
                     to.1 = to.1.max(m.y + m.height + p.bottom);
@@ -162,17 +163,20 @@ impl LayoutBox {
                 Some(starfish_style::Position::Absolute) if !held.0 => continue,
                 _ => {}
             }
+            // E108-M6: a stuck box overflows from where it was (Chrome).
+            let (sx, sy) = c.stuck;
             let b = c.dimensions.border_box();
             // An empty box overflows nothing.
             if b.width > 0.0 && b.height > 0.0 {
-                *to = (to.0.max(b.x + b.width), to.1.max(b.y + b.height));
+                *to = (to.0.max(b.x - sx + b.width), to.1.max(b.y - sy + b.height));
             }
             let overflow = if own { c.overflow(styled) } else { Overflows::VISIBLE };
             let (x, y) = (overflow.x == Overflow::Visible, overflow.y == Overflow::Visible);
             if x || y {
                 let holds = c.holds(styled);
-                let mut inner = *to;
+                let mut inner = (to.0 + sx, to.1 + sy);
                 c.reach(styled, (held.0 || holds.0, held.1 || holds.1), &mut inner);
+                let inner = (inner.0 - sx, inner.1 - sy);
                 *to = (if x { inner.0 } else { to.0 }, if y { inner.1 } else { to.1 });
             }
         }
@@ -1339,6 +1343,18 @@ mod tests {
                 assert!(frag.dimensions.content.width <= 50.0);
             }
         }
+    }
+
+    #[test]
+    fn overflow_wrap_anywhere_span_breaks_where_it_starts() {
+        // E108-M6: "1234" cannot break, but the line may break before the span.
+        let (doc, t) = build(
+            "<html><body><p id='p'>1234<span>56</span></p></body></html>",
+            "body{margin:0} p{margin:0;width:30px} span{overflow-wrap:anywhere}",
+        );
+        let root = layout(&doc, &t, 400.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+        let p = box_for(&root, find_id(&doc, "p")).unwrap();
+        assert_eq!(p.children.iter().filter(|c| c.kind == BoxKind::LineBox).count(), 2);
     }
 
     // --- E88-M2: CJK line breaking ---
@@ -3293,6 +3309,18 @@ mod tests {
     }
 
     #[test]
+    fn img_aspect_ratio_of_its_border_box() {
+        // E108-M6: 40 wide + 60 of padding = 100, so the border box is 100 high.
+        let (doc, t) = build(
+            "<html><body><img src='img'></body></html>",
+            "body{margin:0} img{aspect-ratio:1;box-sizing:border-box;padding-right:60px;padding-bottom:50px}",
+        );
+        let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &StubImages);
+        let d = image_box(&root).dimensions.content;
+        assert_eq!((d.width, d.height), (40.0, 50.0));
+    }
+
+    #[test]
     fn img_intrinsic_size_no_attrs() {
         let (doc, t) = build(
             "<html><body><p id='p'><img src='img'></p></body></html>",
@@ -3556,6 +3584,30 @@ mod tests {
         assert_eq!(item_xy(&root, &doc, "b").0, 110.0);
         assert_eq!(item_xy(&root, &doc, "c").0, 220.0);
         assert_eq!(item_wh(&root, &doc, "a").0, 80.0);
+    }
+
+    /// E108-M6: a subgrid's columns are apart by its grid's gap, or by its own
+    /// with the difference given to the tracks on each side (Chrome).
+    #[test]
+    fn subgrid_gaps() {
+        for (own, want) in [("", [(0.0, 100.0), (200.0, 50.0)]), ("gap:20px", [(0.0, 140.0), (160.0, 90.0)])] {
+            let (doc, t) = build(
+                "<div><div id=s><p id=a>a</p><p id=b>b</p></div></div>",
+                &format!("body,p{{margin:0}} div{{display:grid;grid:100px/100px 50px;gap:100px}} \
+                 #s{{grid:100px/subgrid;grid-column:span 2;{own}}}"),
+            );
+            let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+            let got = ["a", "b"].map(|n| (item_xy(&root, &doc, n).0, item_wh(&root, &doc, n).0));
+            assert_eq!(got, want, "{own}");
+        }
+        // And the names of its grid's lines.
+        let (doc, t) = build(
+            "<div><div id=s><p id=a>a</p></div></div>",
+            "body,p{margin:0} div{display:grid;grid:auto/50px [x] 50px} #s{grid:auto/subgrid;grid-column:span 2} \
+             #a{grid-column:x}",
+        );
+        let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+        assert_eq!(item_xy(&root, &doc, "a").0, 50.0);
     }
 
     #[test]
@@ -5827,6 +5879,24 @@ mod tests {
         assert!(svg.children.is_empty(), "no child boxes for svg subtree");
         assert_eq!(svg.dimensions.content.width, 100.0);
         assert_eq!(svg.dimensions.content.height, 100.0);
+    }
+
+    #[test]
+    fn svg_attrs_are_its_natural_size_under_css() {
+        // E108-M6: `height: max-content` drops the attribute's height, not the
+        // natural size; both attributes give the ratio before the `viewBox`.
+        let (doc, t) = build(
+            "<html><body><svg id='a' height='40' viewBox='0 0 4 1'></svg>\
+             <svg id='b' width='40' height='40' viewBox='0 0 4 1'></svg></body></html>",
+            "body{margin:0} svg{display:block;height:max-content}",
+        );
+        let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+        let size = |id| {
+            let d = box_for(&root, find_id(&doc, id)).unwrap().dimensions.content;
+            (d.width, d.height)
+        };
+        assert_eq!(size("a"), (160.0, 40.0));
+        assert_eq!(size("b"), (40.0, 40.0));
     }
 
     #[test]

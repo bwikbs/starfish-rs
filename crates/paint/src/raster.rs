@@ -1128,9 +1128,16 @@ fn fill_rect(pixmap: &mut Pixmap, rect: &Rect, color: Rgba, blend: BlendMode) {
     // E108-M7: each edge goes to the pixel it is nearest to, at least one apart.
     let (x, y) = (rect.x.round(), rect.y.round());
     let (right, bottom) = ((rect.x + rect.width).round(), (rect.y + rect.height).round());
-    if let Some(r) = SkRect::from_ltrb(x, y, right.max(x + 1.0), bottom.max(y + 1.0)) {
+    if let Some(r) = on_pixmap(pixmap, x, y, right.max(x + 1.0), bottom.max(y + 1.0)) {
         pixmap.fill_rect(r, &paint, Transform::identity(), None);
     }
+}
+
+/// E108-M6: the whole-pixel rect `l, t, r, b` cut to `pixmap`: tiny-skia fills
+/// one row too many below a sharp rect that starts above it.
+fn on_pixmap(pixmap: &Pixmap, l: f32, t: f32, r: f32, b: f32) -> Option<SkRect> {
+    let (w, h) = (pixmap.width() as f32, pixmap.height() as f32);
+    SkRect::from_ltrb(l.max(0.0), t.max(0.0), r.min(w), b.min(h))
 }
 
 /// Fill `rect` (sharp or rounded) with `shader`.
@@ -1140,7 +1147,8 @@ fn fill_shader(pixmap: &mut Pixmap, rect: &Rect, radius: &Radii, shader: Shader<
         if let Some(path) = rounded_rect_path(rect, radius) {
             pixmap.fill_path(&path, &paint, FillRule::Winding, Transform::identity(), None);
         }
-    } else if let Some(r) = SkRect::from_ltrb(
+    } else if let Some(r) = on_pixmap(
+        pixmap,
         // E108-M9: whole pixels, as `fill_rect`.
         rect.x.round(),
         rect.y.round(),
@@ -4235,6 +4243,18 @@ fn src_over_pixel(buf: &mut [u8], idx: usize, color: Rgba, a: u8) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// E108-M6: a sharp rect that starts above the pixmap ends where it ends.
+    #[test]
+    fn a_rect_above_the_pixmap_keeps_its_bottom() {
+        for top in [0.0f32, -1.0, -10.0] {
+            let mut dst = Pixmap::new(10, 100).unwrap();
+            let rect = Rect { x: -3.0, y: top, width: 20.0, height: 80.0 };
+            fill_rect(&mut dst, &rect, Rgba { r: 255, g: 0, b: 0, a: 255 }, BlendMode::Normal);
+            let red = (0..100).filter(|&y| dst.pixel(5, y).unwrap().red() == 255).count();
+            assert_eq!(red as f32, 80.0 + top);
+        }
+    }
     use starfish_css::ColorMix;
     use starfish_layout::Rect;
     use starfish_net::{file_url_from_path, LocalLoader, Url};

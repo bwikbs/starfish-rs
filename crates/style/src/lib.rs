@@ -994,18 +994,31 @@ fn root_parent_style(author_sheets: &[Stylesheet]) -> ComputedStyle {
 /// common case) keeps pages byte-identical.
 fn counter_style_map(author_sheets: &[Stylesheet]) -> HashMap<String, CounterStyleData> {
     let mut counter_styles: HashMap<String, CounterStyleData> = HashMap::new();
-    for s in author_sheets {
-        for cr in &s.counter_style_rules {
-            counter_styles.insert(
-                cr.name.clone(),
-                CounterStyleData {
-                    system: CounterSystem::from_keyword(&cr.system),
-                    symbols: cr.symbols.clone(),
-                    prefix: cr.prefix.clone(),
-                    suffix: cr.suffix.clone(),
-                },
-            );
+    let rules: HashMap<&str, &starfish_css::CounterStyleRule> =
+        author_sheets.iter().flat_map(|s| &s.counter_style_rules).map(|cr| (cr.name.as_str(), cr)).collect();
+    for cr in author_sheets.iter().flat_map(|s| &s.counter_style_rules) {
+        // E108-M6: `system: extends <name>` takes the system and symbols of the
+        // one it names, and its prefix and suffix unless it has its own.
+        // shortcut: only another `@counter-style` (not a built-in one), a few
+        // levels deep; follow the built-ins when a page extends one.
+        let mut base = cr;
+        for _ in 0..8 {
+            let mut words = base.system.split_whitespace();
+            match (words.next(), words.next().and_then(|n| rules.get(n.to_ascii_lowercase().as_str()))) {
+                (Some("extends"), Some(next)) => base = next,
+                _ => break,
+            }
         }
+        let prefix = if cr.prefix.is_empty() { &base.prefix } else { &cr.prefix };
+        counter_styles.insert(
+            cr.name.clone(),
+            CounterStyleData {
+                system: CounterSystem::from_keyword(&base.system),
+                symbols: base.symbols.clone(),
+                prefix: prefix.clone(),
+                suffix: cr.suffix.clone().or_else(|| base.suffix.clone()),
+            },
+        );
     }
     counter_styles
 }
@@ -1478,6 +1491,8 @@ const ANIMATABLE: &[&str] = &[
     "border-color",
     "border-radius",
     "box-shadow",
+    "filter",          // E108-M6
+    "backdrop-filter", // E108-M6
 ];
 
 /// Sample each animated element's [`Animation`] onto a static frame at
@@ -1909,6 +1924,12 @@ fn apply_interpolated(
         "box-shadow" => {
             style.box_shadow =
                 interpolate::lerp_box_shadow(&scratch_lo.box_shadow, &scratch_hi.box_shadow, t)
+        }
+        // E108-M6
+        "filter" => style.filter = interpolate::lerp_filter(&scratch_lo.filter, &scratch_hi.filter, t),
+        "backdrop-filter" => {
+            style.backdrop_filter =
+                interpolate::lerp_filter(&scratch_lo.backdrop_filter, &scratch_hi.backdrop_filter, t)
         }
         _ => {}
     }
@@ -4070,6 +4091,8 @@ mod tests {
         assert_eq!(size("p { font-size: 20px; font-family: monospace }"), 20.0);
         assert_eq!(size("div { font-size: 20px } p { font-size: 1em; font-family: monospace }"), 20.0);
         assert_eq!(size("div { font: 20px serif } p { font-family: monospace }"), 20.0);
+        // E108-M6: `rem` is the root's size, whatever the family.
+        assert_eq!(size("div { font-family: monospace; font-size: 1.5em } p { font: 1rem serif }"), 16.0);
     }
 
     #[test]
@@ -4232,6 +4255,28 @@ mod tests {
         let cs = t.computed(find(&doc, "ul")).list_style_custom.clone().unwrap();
         let got: Vec<String> = (1..=4).map(|v| cs.format_marker(v)).collect();
         assert_eq!(got, ["1", "2", "10", "11"]);
+    }
+
+    /// E108-M6: `symbols()`, a counter style with no name.
+    #[test]
+    fn symbols_function() {
+        let (doc, t) = style("<ul><li>a</li></ul>", "ul { list-style-type: symbols(cyclic '*' '\\2020') }");
+        let cs = t.computed(find(&doc, "ul")).list_style_custom.clone().unwrap();
+        assert_eq!([1, 2, 3].map(|v| cs.format_marker(v)), ["* ", "\u{2020} ", "* "]);
+        assert_eq!(crate::counters::format_in(3, Some(" symbols(numeric '0' '1')"), CounterStyleKind::Decimal), "11");
+        assert!(crate::counters::symbols_fn("alphabetic 'a'").is_none());
+    }
+
+    /// E108-M6: `system: extends` another `@counter-style`.
+    #[test]
+    fn custom_counter_style_extends() {
+        let (doc, t) = style(
+            "<ul><li>a</li></ul>",
+            "@counter-style a { system: fixed; symbols: Y E S; suffix: ')' } \
+             @counter-style b { system: extends a; prefix: '<' } ul { list-style-type: b }",
+        );
+        let cs = t.computed(find(&doc, "ul")).list_style_custom.clone().unwrap();
+        assert_eq!([1, 3, 4].map(|v| cs.format_marker(v)), ["<Y)", "<S)", "<4)"]);
     }
 
     // E53-M1: `list-style-image: url(...)` / `none`, inheritance, and the
@@ -9014,6 +9059,15 @@ mod tests {
             t.computed(find(&d, "div")).border_radius,
             [10.0, 10.0, 10.0, 10.0]
         );
+    }
+
+    #[test]
+    fn keyframes_backdrop_filter_midpoint() {
+        // E108-M6
+        let css = "div { animation: s 4s linear -2s paused } \
+                   @keyframes s { from { backdrop-filter: blur(20px) } to { backdrop-filter: none } }";
+        let (d, t) = style_at("<div>x</div>", css, 0.0);
+        assert_eq!(t.computed(find(&d, "div")).backdrop_filter, vec![FilterFn::Blur(10.0)]);
     }
 
     #[test]

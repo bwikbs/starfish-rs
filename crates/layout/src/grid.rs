@@ -463,11 +463,17 @@ pub(crate) fn layout_grid(
 
     // E31-M3: a subgrid adopts the parent's spanned column widths (injected by
     // the parent into `subgrid_cols`) instead of sizing its own columns.
-    let subgrid_w = b.subgrid_cols.take();
+    let (subgrid_w, col_gap) = match b.subgrid_cols.take().filter(|w| !w.0.is_empty()) {
+        Some((w, gap, names)) => {
+            columns.names.extend(names);
+            columns.names.sort_by_key(|l| l.1);
+            (Some(w), gap)
+        }
+        None => (None, col_gap),
+    };
 
     // Column count: subgrid → adopted track count; else the explicit columns:
     // those of the template or of `grid-template-areas` (Grid §7.3), E108-M4.
-    let subgrid_w = subgrid_w.filter(|w| !w.is_empty());
     let area_cols = self_style.grid_template_areas.first().map_or(0, Vec::len);
     let explicit_cols = match &subgrid_w {
         Some(w) => w.len(),
@@ -568,7 +574,19 @@ pub(crate) fn layout_grid(
             let lo = p.col_start.min(cols_tracks.sizes.len());
             let hi = p.col_end.min(cols_tracks.sizes.len());
             if lo < hi {
-                item.subgrid_cols = Some(cols_tracks.sizes[lo..hi].to_vec());
+                // E108-M6: a gap of its own takes from or gives to the tracks
+                // on each side of ours, half each (Chrome).
+                // shortcut: a gap of 0 is taken for `normal`, ours.
+                let own = resolve_or_zero(&s.column_gap, area_w);
+                let gap = if own > 0.0 { own } else { cols_tracks.gap };
+                let half = (cols_tracks.gap - gap) / 2.0;
+                let mut sizes = cols_tracks.sizes[lo..hi].to_vec();
+                let last = sizes.len() - 1;
+                for (i, w) in sizes.iter_mut().enumerate() {
+                    *w = (*w + half * ((i > 0) as u8 + (i < last) as u8) as f32).max(0.0);
+                }
+                let names = columns.names.iter().filter(|l| (lo..=hi).contains(&l.1)).map(|&(n, l)| (n, l - lo));
+                item.subgrid_cols = Some((sizes, gap, names.collect()));
             }
         }
         let cb = Dimensions {

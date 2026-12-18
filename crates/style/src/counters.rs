@@ -286,6 +286,41 @@ pub(crate) fn parse_counter_args(raw: &str) -> (String, CounterStyleKind) {
     (name, style)
 }
 
+/// E108-M6: `symbols(<system>? <string>+)`, an anonymous counter style (`raw`
+/// is what is in the brackets), or the one a `counter()` style argument names.
+pub(crate) fn symbols_fn(raw: &str) -> Option<CounterStyleData> {
+    let comps = starfish_css::parse_component_values(raw);
+    let (system, rest) = match comps.split_first() {
+        Some((starfish_css::Component::Keyword(k), rest)) => (k.to_ascii_lowercase(), rest),
+        _ => ("symbolic".to_string(), &comps[..]),
+    };
+    let symbols = rest
+        .iter()
+        .map(|c| match c {
+            starfish_css::Component::Str(s) => Some(s.clone()),
+            _ => None,
+        })
+        .collect::<Option<Vec<String>>>()?;
+    let least = if matches!(system.as_str(), "alphabetic" | "numeric") { 2 } else { 1 };
+    let known = ["cyclic", "numeric", "alphabetic", "symbolic", "fixed"].contains(&system.as_str());
+    (known && symbols.len() >= least).then(|| CounterStyleData {
+        system: CounterSystem::from_keyword(&system),
+        symbols,
+        prefix: String::new(),
+        suffix: Some(" ".to_string()),
+    })
+}
+
+/// E108-M6: the text of `v` in the style a `counter()` / `counters()` argument
+/// names: a `symbols()` one or `kind`.
+pub(crate) fn format_in(v: i32, arg: Option<&str>, kind: CounterStyleKind) -> String {
+    let inner = arg.map(str::trim).and_then(|a| a.strip_prefix("symbols(")?.strip_suffix(')'));
+    match inner.and_then(symbols_fn) {
+        Some(data) => data.format_core(v),
+        None => format_counter(v, kind),
+    }
+}
+
 /// Parse `counters()` args: `name, "sep"[, <style>]`. Returns the name, the
 /// separator string (quotes stripped), and the style (default `Decimal`).
 pub(crate) fn parse_counters_args(raw: &str) -> (String, String, CounterStyleKind) {
@@ -348,7 +383,7 @@ impl CounterStyleData {
     }
 
     /// The bare counter representation (no prefix/suffix).
-    fn format_core(&self, value: i32) -> String {
+    pub(crate) fn format_core(&self, value: i32) -> String {
         let n = self.symbols.len();
         if n == 0 {
             return value.to_string();

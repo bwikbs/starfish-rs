@@ -285,12 +285,16 @@ pub(crate) fn apply_template(style: &mut ComputedStyle, comps: &[Component], u: 
     } else {
         return None;
     };
+    // E108-M6: columns of a subgrid, which takes them from its grid.
+    let subgrid = matches!(cols, Some([Component::Keyword(k)]) if k.eq_ignore_ascii_case("subgrid"));
     let cols = match cols {
+        Some(_) if subgrid => TrackList::default(),
         Some(c) => track_list(c, u)?,
         None => TrackList::default(),
     };
     set_rows(style, rows);
     set_columns(style, cols);
+    style.subgrid_columns = subgrid;
     style.grid_template_areas = areas;
     Some(())
 }

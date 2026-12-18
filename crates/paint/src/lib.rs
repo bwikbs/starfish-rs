@@ -1468,6 +1468,7 @@ impl<'a> Page<'a> {
         };
         report_console(&js.console, &js.errors, !ancestors.is_empty());
         let animations = js.animations; // E100-M4
+        let scroll = js.scroll; // E108-M6
 
         // E99-M2: the frames the scripts loaded.
         let frames = session.as_ref().map_or(js.frames, |s| s.frames());
@@ -1479,7 +1480,7 @@ impl<'a> Page<'a> {
             s.set_text_measurer(page.fonts.clone());
             s
         });
-        Page { pre_doc, session, animations, live: live_loader, ..page }
+        Page { pre_doc, session, animations, live: live_loader, scroll, ..page }
     }
 
     /// E99-M2: a page from a document whose scripts already ran (the tail of
@@ -1979,7 +1980,9 @@ impl<'a> Page<'a> {
     // version when arrow keys lag on large live pages.
     fn put_sel(&mut self, node: NodeId, value: &str, anchor: usize, focus: usize) -> bool {
         let now = (anchor.min(focus), anchor.max(focus), focus);
-        now != sel_at(&self.doc, node, value)
+        // E108-M6: one not stored yet is 0 to scripts, though at the end here.
+        let stored = self.doc.text_selection(node).is_some();
+        (!stored || now != sel_at(&self.doc, node, value))
             && self.mutate(|doc| set_sel(doc, node, value, anchor, focus))
     }
 
@@ -2013,6 +2016,11 @@ impl<'a> Page<'a> {
     pub fn scroll_to(&mut self, y: f32) -> bool {
         self.scroll = y;
         self.scrolled()
+    }
+
+    /// E108-M6: where the window shows the page from.
+    pub fn scroll(&self) -> f32 {
+        self.scroll
     }
 
     fn scrolled(&self) -> bool {
@@ -4676,6 +4684,48 @@ mod tests {
         assert_eq!(rows(&page.render(100.0, 0.0).0, 25), Some((30, 49)), "and the layout is as it was");
     }
 
+    /// E108-M6: a sticky box scrolls as far as where it was reaches, an inline
+    /// one sticks within its block, not its line's anonymous box, and an auto
+    /// margin does not hold one back.
+    #[test]
+    fn sticky_boxes_in_scrollers() {
+        let html = "<style>*{margin:0}div{overflow:auto;height:100px;width:100px}</style>\
+            <div id=f style='display:flex;flex-direction:column'><p style='height:80px;flex:none'></p>\
+            <p style='position:sticky;bottom:0;flex:0 0 100px'></p></div>\
+            <div id=o><a style='position:sticky;top:0;color:lime;font-size:40px'>x</a><p style='height:300px'></p></div>\
+            <div><section style='display:flex;flex-direction:column;height:500px'>\
+            <p style='margin-top:auto;position:sticky;bottom:0;height:100px;background:lime'></p></section></div>";
+        let base = Url::parse("about:blank").unwrap();
+        let mut page = Page::load(html, &base, 100.0, &LocalLoader, MediaPrefs::default());
+        page.render(100.0, 0.0);
+        let [f, o] = ["f", "o"].map(|n| svg_filter::find_by_id(page.document(), n).unwrap());
+        assert!(page.scroll_by(f, 0.0, 1000.0));
+        assert_eq!(page.document().scroll_offset(f), (0.0, 80.0));
+        assert!(page.scroll_by(o, 0.0, 100.0));
+        let shown = page.render(100.0, 0.0).0;
+        let lime = (100..140).flat_map(|y| (0..30).map(move |x| (x, y))).filter(|&(x, y)| {
+            let p = shown.pixel(x, y).unwrap().demultiply();
+            (p.red(), p.green()) == (0, 255)
+        });
+        assert!(lime.count() > 20, "the text sticks, too");
+        let auto = shown.pixel(50, 250).unwrap().demultiply();
+        assert_eq!((auto.red(), auto.green()), (0, 255), "an auto margin keeps it in its block");
+    }
+
+    /// E108-M6: the window stays where the page's scripts scrolled it, and a
+    /// fixed box in it, unless the root has what would hold it.
+    #[test]
+    #[cfg(feature = "js")]
+    fn scripts_scroll_the_window_of_a_page() {
+        let html = "<style>html{filter:blur(0)}body{margin:0}#f{position:fixed;top:0;height:10px;width:10px;\
+            background:lime}</style><div id=f></div><div style='height:2000px'></div><script>scrollTo(0,300)</script>";
+        let base = Url::parse("about:blank").unwrap();
+        let page = Page::load(html, &base, 100.0, &LocalLoader, MediaPrefs::default());
+        assert_eq!(page.scroll(), 300.0);
+        let p = page.render(100.0, 0.0).0.pixel(5, 305).unwrap().demultiply();
+        assert_eq!((p.red(), p.green()), (0, 255));
+    }
+
     /// E108-M8: `overflow` cuts off and scrolls each way on its own.
     #[test]
     fn overflow_goes_by_the_axis() {
@@ -7067,6 +7117,17 @@ mod tests {
         assert_eq!(cx(&mut page, "i"), abc);
         page.insert_text(i, "d");
         assert_eq!(attr(&page, "i", "value"), Some("abcd"));
+    }
+
+    #[test]
+    fn a_click_at_the_end_tells_scripts_where_the_caret_is() {
+        // E108-M6: scripts read no selection yet as 0, not the end.
+        let mut page = load_e82("<input id='o' value='xyz'>");
+        let o = page.fragment_target("o").unwrap();
+        let (_, hit) = caret_of(&mut page, "o");
+        assert!(page.doc.text_selection(o).is_none());
+        assert!(page.place_caret(o, (1000.0, hit.y + hit.height / 2.0)));
+        assert_eq!(page.doc.text_selection(o).map(|s| s.end), Some(3));
     }
 
     #[test]

@@ -804,7 +804,9 @@
   if (g.ShadowRoot) accessor(g.ShadowRoot.prototype, 'delegatesFocus', function () { return DELEGATES.get(this.host) === this; });
   const focus = function focus() {
     let t = this;
-    if (DELEGATES.has(t) && !(t.hasAttribute('tabindex') && focusable(t))) {
+    // E108-M6: a host that delegates the focus is not focused itself, whatever
+    // its tabindex (HTML "focus delegate").
+    if (DELEGATES.has(t)) {
       const now = doc.activeElement;
       for (let e = now; e; e = up(e)) if (e === t) return; // the focus is inside already
       t = delegate(t);

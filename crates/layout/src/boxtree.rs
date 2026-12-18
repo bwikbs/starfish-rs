@@ -135,8 +135,9 @@ pub struct LayoutBox {
     pub dimensions: Dimensions,
     pub children: Vec<LayoutBox>,
     /// E31-M3: when this box is a subgrid, the parent grid's spanned column
-    /// widths injected before layout. `None` for a normal box.
-    pub subgrid_cols: Option<Vec<f32>>,
+    /// widths injected before layout, and (E108-M6) the gap between them and
+    /// the names of the lines. `None` for a normal box.
+    pub subgrid_cols: Option<(Vec<f32>, f32, Vec<(starfish_style::LineName, usize)>)>,
     /// E56-M2: `initial-letter` drop-cap multiplier for a `::first-letter` run —
     /// the run's font-size is scaled by this factor (≈ size in lines). `None` =
     /// normal first-letter run.
@@ -211,6 +212,9 @@ pub struct LayoutBox {
     pub(crate) unlaid: Option<Box<crate::cache::Unlaid>>,
     /// E108-M8: on the root, the boxes [`crate::pin`] moved, as they were.
     pub(crate) pins: Option<Box<crate::pin::Pins>>,
+    /// E108-M6: how far [`crate::pin`] moved this sticky box; what it
+    /// overflows is counted where it was.
+    pub(crate) stuck: (f32, f32),
     /// E103-M4: on a box laid out as an in-flow child by a block's children
     /// loop, the floats its layout placed in the float context it was given.
     pub(crate) flow: Option<Box<[crate::float::PlacedFloat]>>,
@@ -257,6 +261,7 @@ impl LayoutBox {
             deco_start: 0.0,
             unlaid: None,        // E103-M3
             pins: None,
+            stuck: (0.0, 0.0),
             probe: false,        // E108-M4
             auto_height: false,
             part: None,

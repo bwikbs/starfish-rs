@@ -1,7 +1,7 @@
 //! Animatable-value interpolation (E17-M1). Simple per-type lerps used by the
 //! `apply_animations` pass to resolve a static frame at a given time.
 
-use crate::computed::{BoxShadow, Length, LengthPct, TransformFn};
+use crate::computed::{BoxShadow, FilterFn, Length, LengthPct, TransformFn};
 use starfish_css::Rgba;
 
 /// Linear interpolation of two `f32`s at fraction `t` (`t=0`→`a`, `t=1`→`b`).
@@ -117,6 +117,57 @@ pub(crate) fn lerp_box_shadow(la: &[BoxShadow], lb: &[BoxShadow], t: f32) -> Vec
         });
     }
     out
+}
+
+/// E108-M6: two `filter` lists (Filter Effects 1 §interpolation): function by
+/// function where both have the same ones, the missing ones from their
+/// identity; otherwise the one nearer `t`.
+pub(crate) fn lerp_filter(la: &[FilterFn], lb: &[FilterFn], t: f32) -> Vec<FilterFn> {
+    use FilterFn::*;
+    let identity = |f: &FilterFn| match f {
+        Blur(_) => Some(Blur(0.0)),
+        Grayscale(_) => Some(Grayscale(0.0)),
+        Sepia(_) => Some(Sepia(0.0)),
+        Invert(_) => Some(Invert(0.0)),
+        HueRotate(_) => Some(HueRotate(0.0)),
+        Brightness(_) => Some(Brightness(1.0)),
+        Contrast(_) => Some(Contrast(1.0)),
+        Saturate(_) => Some(Saturate(1.0)),
+        Opacity(_) => Some(Opacity(1.0)),
+        DropShadow { color, .. } => Some(DropShadow { dx: 0.0, dy: 0.0, blur: 0.0, color: Rgba { a: 0, ..*color } }),
+        Url(_) => None,
+    };
+    let pair = |a: &FilterFn, b: &FilterFn| {
+        let l = |x: f32, y: f32| lerp_f32(x, y, t);
+        Some(match (a, b) {
+            (Blur(x), Blur(y)) => Blur(l(*x, *y).max(0.0)),
+            (Grayscale(x), Grayscale(y)) => Grayscale(l(*x, *y)),
+            (Sepia(x), Sepia(y)) => Sepia(l(*x, *y)),
+            (Invert(x), Invert(y)) => Invert(l(*x, *y)),
+            (HueRotate(x), HueRotate(y)) => HueRotate(l(*x, *y)),
+            (Brightness(x), Brightness(y)) => Brightness(l(*x, *y)),
+            (Contrast(x), Contrast(y)) => Contrast(l(*x, *y)),
+            (Saturate(x), Saturate(y)) => Saturate(l(*x, *y)),
+            (Opacity(x), Opacity(y)) => Opacity(l(*x, *y)),
+            (DropShadow { dx, dy, blur, color }, DropShadow { dx: x2, dy: y2, blur: b2, color: c2 }) => DropShadow {
+                dx: l(*dx, *x2),
+                dy: l(*dy, *y2),
+                blur: l(*blur, *b2).max(0.0),
+                color: lerp_rgba(*color, *c2, t),
+            },
+            _ => return None,
+        })
+    };
+    let n = la.len().max(lb.len());
+    let out: Option<Vec<FilterFn>> = (0..n)
+        .map(|i| match (la.get(i), lb.get(i)) {
+            (Some(a), Some(b)) => pair(a, b),
+            (Some(a), None) => pair(a, &identity(a)?),
+            (None, Some(b)) => pair(&identity(b)?, b),
+            (None, None) => None,
+        })
+        .collect();
+    out.unwrap_or_else(|| if t < 0.5 { la } else { lb }.to_vec())
 }
 
 /// The identity value of the same kind as `f` (E17-M2). Used to pad the shorter
@@ -357,6 +408,15 @@ mod tests {
         let a = [0.0, 10.0, 20.0, 30.0];
         let b = [10.0, 30.0, 20.0, 0.0];
         assert_eq!(lerp_radius(a, b, 0.5), [5.0, 20.0, 20.0, 15.0]);
+    }
+
+    #[test]
+    fn lerp_filter_pads_with_identity() {
+        // E108-M6
+        assert_eq!(lerp_filter(&[FilterFn::Blur(20.0)], &[], 0.5), vec![FilterFn::Blur(10.0)]);
+        let (a, b) = ([FilterFn::Invert(1.0)], [FilterFn::Blur(4.0)]);
+        assert_eq!(lerp_filter(&a, &b, 0.4), a.to_vec(), "different functions: discrete");
+        assert_eq!(lerp_filter(&a, &b, 0.6), b.to_vec());
     }
 
     #[test]

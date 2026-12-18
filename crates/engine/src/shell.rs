@@ -1181,6 +1181,8 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             let (url, idx, reload) = match request {
                 // E108-M5: the document has it and fired its events.
                 HostRequest::Focused(f) => {
+                    // E108-M6: painted again, so a click finds the caret's box.
+                    mutated |= self.state.focus != f;
                     self.state.focus = f;
                     self.applied.focus = f;
                     if let Some(r) = f.and_then(|n| box_of(&self.info.hit, n)) {

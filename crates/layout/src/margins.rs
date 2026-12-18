@@ -52,6 +52,9 @@ pub(crate) struct Leading {
     pub(crate) all: Strut,
     /// Nothing separates the block's top and bottom margins.
     pub(crate) through: bool,
+    /// E108-M6: the widest float met on the way (its margin box, when its
+    /// width is given).
+    pub(crate) float_w: f32,
 }
 
 /// Whether the in-flow block `b` lays out its content on its own: no margin
@@ -84,11 +87,29 @@ pub(crate) fn leading(
     doc: &Document,
     cleared: &dyn Fn(Clear) -> bool,
 ) -> Leading {
+    leading_at(b, s, cbw, styled, doc, cleared, 0)
+}
+
+/// E108-M6: `leading` of a box `depth` boxes in.
+// shortcut: margins collapse through at most 64 boxes, so that a page nesting
+// boxes a thousand deep does not run out of stack; walk them in a loop if a
+// page needs more.
+fn leading_at(
+    b: &LayoutBox,
+    s: &ComputedStyle,
+    cbw: f32,
+    styled: &StyledTree,
+    doc: &Document,
+    cleared: &dyn Fn(Clear) -> bool,
+    depth: u32,
+) -> Leading {
     let mut top = Strut::of(resolve_or_zero(&s.margin_top, cbw));
-    let stop = |top| Leading { top, all: top, through: false };
+    let mut float_w = 0.0f32;
+    let stop = |top, float_w| Leading { top, all: top, through: false, float_w };
     let pad = |l: &Length| resolve_or_zero(l, cbw);
-    if independent(b, s, styled, doc) || s.border_top_width > 0.0 || pad(&s.padding_top) > 0.0 {
-        return stop(top);
+    let deep = depth >= 64;
+    if deep || independent(b, s, styled, doc) || s.border_top_width > 0.0 || pad(&s.padding_top) > 0.0 {
+        return stop(top, 0.0);
     }
     let edges = s.border_left_width + s.border_right_width + pad(&s.padding_left) + pad(&s.padding_right);
     let inner = match resolve(&s.width, cbw) {
@@ -99,22 +120,37 @@ pub(crate) fn leading(
     for c in b.source.as_ref().unwrap_or(&b.children) {
         if c.is_inline_level() {
             if takes_a_line(c, styled) {
-                return stop(top);
+                return stop(top, float_w);
             }
             continue;
         }
         let cs = style_of(styled, c);
         if is_out_of_flow(&cs) {
-            floated |= cs.float != Float::None && !matches!(cs.position, Position::Absolute | Position::Fixed);
+            let float = cs.float != Float::None && !matches!(cs.position, Position::Absolute | Position::Fixed);
+            floated |= float;
+            if let Some(w) = resolve(&cs.width, inner).filter(|_| float) {
+                let edges = cs.border_left_width + cs.border_right_width + pad(&cs.padding_left) + pad(&cs.padding_right);
+                let w = content_from_specified(w, cs.box_sizing, edges) + edges;
+                float_w = float_w.max(w + pad(&cs.margin_left) + pad(&cs.margin_right));
+            }
             continue;
         }
         if cs.clear != Clear::None && (floated || cleared(cs.clear)) {
-            return stop(top);
+            return stop(top, float_w);
         }
-        let inside = leading(c, &cs, inner, styled, doc, cleared);
+        // E108-M6: a box with its own flow that does not fit beside a float
+        // goes below it, which parts its margin from those above, as
+        // clearance does (Chrome).
+        // shortcut: only a float and a box whose widths are given count.
+        let fits = |w| w + float_w <= inner + 0.01;
+        if float_w > 0.0 && independent(c, &cs, styled, doc) && resolve(&cs.width, inner).is_some_and(|w| !fits(w)) {
+            return stop(top, float_w);
+        }
+        let inside = leading_at(c, &cs, inner, styled, doc, cleared, depth + 1);
         top = top.join(inside.all);
+        float_w = float_w.max(inside.float_w);
         if !inside.through {
-            return stop(top);
+            return stop(top, float_w);
         }
     }
     let zero = |l: &Length| match l {
@@ -129,9 +165,9 @@ pub(crate) fn leading(
         && s.border_bottom_width == 0.0
         && pad(&s.padding_bottom) == 0.0;
     if !empty {
-        return stop(top);
+        return stop(top, float_w);
     }
-    Leading { top, all: top.join(Strut::of(pad(&s.margin_bottom))), through: true }
+    Leading { top, all: top.join(Strut::of(pad(&s.margin_bottom))), through: true, float_w }
 }
 
 /// Whether the inline-level box `c` makes a line box with a height.
@@ -224,6 +260,13 @@ mod tests {
         assert_eq!(
             tops("<div id=a><div class=f></div></div><div id=b class=h><div class=f></div></div>"),
             [(8.0, 0.0), (8.0, 60.0)]
+        );
+        // E108-M6: a box with its own flow too wide to be beside a float goes
+        // right below it (Chrome's numbers).
+        assert_eq!(
+            tops("<div id=a><div><div class=f style='width:792px'></div></div>\
+                  <div id=b class=h style='margin-top:100px;width:792px;height:1px'></div></div>"),
+            [(8.0, 61.0), (68.0, 1.0)]
         );
     }
 

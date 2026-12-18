@@ -475,8 +475,8 @@ fn collect_inline_box(c: &mut Collector, ib: &LayoutBox) {
         || !style.background_layers.is_empty()
         || style.border_top_width > 0.0
         || style.border_bottom_width > 0.0
-        // E108-M7: the boxes in it are placed against it.
-        || style.position == Position::Relative;
+        // E108-M7: the boxes in it are placed against it; E108-M6: `pin` moves it.
+        || matches!(style.position, Position::Relative | Position::Sticky);
     // shortcut: horizontal writing modes only; add vertical when a page needs it.
     if style.writing_mode.is_vertical() || !(visible || left != 0.0 || right != 0.0) {
         collect_items(c, ib);
@@ -525,7 +525,12 @@ const FITS: f32 = 1.0 / 64.0;
 /// around an atomic inline and between CJK characters, whatever inline boxes
 /// start or end there; their edges stay with what is in them.
 // shortcut: also before and after a soft hyphen's word.
-fn break_opportunities(items: &[CollectedItem], atomics: &[LayoutBox], word_break: WordBreak) -> Vec<bool> {
+fn break_opportunities(
+    items: &[CollectedItem],
+    atomics: &[LayoutBox],
+    word_break: WordBreak,
+    anywhere: &dyn Fn(&CollectedItem) -> bool,
+) -> Vec<bool> {
     let edge = |i: &CollectedItem| matches!(i, CollectedItem::Atomic { atom, .. } if is_edge(&atomics[*atom]));
     // Takes no part, as a float.
     let clear = |i: &CollectedItem| {
@@ -540,6 +545,10 @@ fn break_opportunities(items: &[CollectedItem], atomics: &[LayoutBox], word_brea
         _ => true,
     };
     let between = |a: &CollectedItem, b: &CollectedItem| match (a, b) {
+        // E108-M6: text that wraps anywhere may break where it starts or ends.
+        // shortcut: always, not only when the line has no other break; make
+        // it a last resort when a page shows the difference.
+        _ if anywhere(a) || anywhere(b) => true,
         (CollectedItem::Word { text: a, .. }, CollectedItem::Word { text: b, .. }) => {
             let (Some(p), Some(c)) = (a.chars().next_back(), b.chars().next()) else { return true };
             word_break != WordBreak::KeepAll && cjk_break(p, c) || a.contains('\u{ad}') || b.contains('\u{ad}')
@@ -963,8 +972,12 @@ fn natural_size(b: &LayoutBox, doc: &Document, images: &dyn ImageSource) -> Natu
         }
         BoxKind::Svg => {
             let view_box = crate::boxtree::parse_view_box(doc.get_attribute(id, "viewBox"));
-            let ratio = view_box.and_then(|v| ratio((v.w, v.h))).or_else(of_attrs);
-            (NaturalSize { ratio, ..none }, (300.0, 150.0))
+            // E108-M6: its absolute `width` / `height` are its natural size,
+            // also when CSS sizes it otherwise, and give the ratio before the
+            // `viewBox`.
+            let ratio = of_attrs().or_else(|| view_box.and_then(|v| ratio((v.w, v.h))));
+            let (width, height) = (attr_px(doc, id, "width"), attr_px(doc, id, "height"));
+            (NaturalSize { width, height, ratio }, (300.0, 150.0))
         }
         BoxKind::Media if doc.tag_name(id) == Some("video") => {
             let size = image().unwrap_or(NaturalSize::of(300.0, 150.0));
@@ -1010,11 +1023,17 @@ pub(crate) fn replaced_size(
     let w = resolve(&style.width, cbw).map(|w| content_from_specified(w, sizing, pb_h));
     let h = on_height(&style.height);
     let h = resolve(&h, cbw).map(|h| content_from_specified(h, sizing, pb_v));
+    // E108-M6: an `aspect-ratio` of a border-box box is that of its border box.
+    let (bh, bv) = match style.aspect_ratio.is_some() && sizing == starfish_style::BoxSizing::BorderBox {
+        true => (pb_h, pb_v),
+        false => (0.0, 0.0),
+    };
+    let h_of = |w: f32, r: f32| ((w + bh) / r - bv).max(0.0);
     match (w.map(|w| clamp_w(w.max(0.0))), h.map(|h| clamp_h(h.max(0.0))), ratio) {
         (Some(w), Some(h), _) => (w, h),
-        (Some(w), None, Some(r)) => (w, clamp_h(w / r)),
+        (Some(w), None, Some(r)) => (w, clamp_h(h_of(w, r))),
         (Some(w), None, None) => (w, clamp_h(size.height.unwrap_or(default.1))),
-        (None, Some(h), Some(r)) => (clamp_w(h * r), h),
+        (None, Some(h), Some(r)) => (clamp_w(((h + bv) * r - bh).max(0.0)), h),
         (None, Some(h), None) => (clamp_w(size.width.unwrap_or(default.0)), h),
         (None, None, None) => {
             let (w, h) = (size.width.unwrap_or(default.0), size.height.unwrap_or(default.1));
@@ -1036,7 +1055,8 @@ pub(crate) fn replaced_size(
             let (min_w, max_w) = (clamp_w(0.0), clamp_w(f32::INFINITY));
             let (min_h, max_h) = (clamp_h(0.0), clamp_h(f32::INFINITY));
             let w = w.min(max_w).min(max_h * r).max(min_w).max(min_h * r);
-            (w.min(max_w.max(min_w)), clamp_h(w / r))
+            // shortcut: the limits above take the ratio of the content box.
+            (w.min(max_w.max(min_w)), clamp_h(h_of(w, r)))
         }
     }
 }
@@ -1762,7 +1782,14 @@ pub(crate) fn layout_inline(
 
     // E108-M7: where a line may break, and the width of what is stuck to the end
     // of each item.
-    let may_break = break_opportunities(&items, &atomics, word_break);
+    let anywhere = |i: &CollectedItem| match i {
+        CollectedItem::Word { style_ref, .. } => matches!(
+            lookup_style(style_ref, styled, &container_style).overflow_wrap,
+            OverflowWrap::BreakWord | OverflowWrap::Anywhere
+        ),
+        _ => false,
+    };
+    let may_break = break_opportunities(&items, &atomics, word_break, &anywhere);
     let mut stuck = vec![0.0_f32; items.len()];
     for i in (1..items.len()).rev().filter(|i| wraps && !may_break[*i - 1]) {
         let width = match &items[i] {

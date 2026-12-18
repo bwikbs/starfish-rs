@@ -74,8 +74,14 @@ impl Pin<'_> {
             Position::Fixed => at.scroller[2],
             _ => at.scroller[0],
         };
+        // E108-M6: a box placed against an anchor scrolls with the anchor.
+        // shortcut: as if every anchor scrolled with the page; follow a fixed
+        // anchor when a page has one.
+        let anchored = own.and_then(|s| s.anchor.as_ref()).is_some_and(|a| {
+            a.position_area.is_some() || a.sides.iter().any(Option::is_some)
+        });
         let by = match (position, own) {
-            (Position::Fixed, _) if !at.held => {
+            (Position::Fixed, _) if !at.held && !anchored => {
                 self.follows = true;
                 let moved = at.moved.unwrap_or_default();
                 (self.window.x - moved.0, self.window.y - moved.1)
@@ -99,12 +105,16 @@ impl Pin<'_> {
                 self.pins.push((self.path.clone(), b.clone()));
             }
             translate_box(b, by.0, by.1);
+            if position == Position::Sticky {
+                b.stuck = by;
+            }
             let moved = at.moved.unwrap_or_default();
             at.moved = Some((moved.0 + by.0, moved.1 + by.1));
         }
 
         let content = b.dimensions.content;
-        if !inline {
+        // E108-M6: an anonymous block is no element's containing block (Chrome).
+        if !inline && b.kind != BoxKind::AnonymousBlock {
             at.block = content;
             if own.is_some_and(|s| matches!(s.display, Display::Table | Display::InlineTable)) {
                 at.table = content;
@@ -121,6 +131,8 @@ impl Pin<'_> {
             at.block.height += h - pad.height;
         }
         let (absolute, fixed) = b.holds(self.styled);
+        // E108-M6: what the root has holds nothing in the window (Chrome).
+        let fixed = fixed && !self.path.is_empty();
         at.held |= fixed;
         at.scroller =
             [inner, if absolute { inner } else { at.scroller[1] }, if fixed { inner } else { at.scroller[2] }];
@@ -135,7 +147,13 @@ impl Pin<'_> {
 /// How far `b` goes to stay in what is `seen`, within its containing block.
 fn stick(b: &LayoutBox, s: &ComputedStyle, seen: Rect, within: Rect) -> (f32, f32) {
     let (border, d) = (b.dimensions.border_box(), &b.dimensions);
-    let EdgeSizes { top, right, bottom, left } = d.margin;
+    let EdgeSizes { mut top, mut right, mut bottom, mut left } = d.margin;
+    // E108-M6: an `auto` margin keeps nothing from the containing block's edge.
+    for (m, l) in [(&mut top, &s.margin_top), (&mut right, &s.margin_right), (&mut bottom, &s.margin_bottom), (&mut left, &s.margin_left)] {
+        if *l == Length::Auto {
+            *m = 0.0;
+        }
+    }
     let axis = |from: &Length, to: &Length, view: (f32, f32), b: (f32, f32), margins: (f32, f32), cb: (f32, f32)| {
         // How far it can go each way.
         let (back, on) = ((cb.0 - (b.0 - margins.0)).min(0.0), (cb.0 + cb.1 - (b.0 + b.1 + margins.1)).max(0.0));

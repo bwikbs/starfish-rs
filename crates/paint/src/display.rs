@@ -736,7 +736,9 @@ impl<'a> crate::order::Visit<'a> for Painter<'_> {
             ends.extend(vec![PaintCmd::PopTransform; push_transform(b, m, styled, out)]);
         }
         // E21-M3: filters what is under this box, so it comes before its layer.
-        if let Some((rect, filter)) = backdrop_of(b, styled) {
+        // E108-M6: not of the root, which has nothing under it.
+        let root = matches!(b.style, BoxStyleRef::Node(n) if doc.parent(n) == Some(doc.root()));
+        if let Some((rect, filter)) = backdrop_of(b, styled).filter(|_| !root) {
             out.push(PaintCmd::ApplyBackdropFilter { rect, filter });
         }
         // E100-M2: `url(#f)` filters add nested layers.
@@ -985,10 +987,12 @@ fn box_ink_bounds(b: &LayoutBox, styled: &StyledTree, m: Option<[f32; 6]>) -> Re
 /// when `backdrop-filter` is non-empty, else `None` (no backdrop snapshot).
 fn backdrop_of(b: &LayoutBox, styled: &StyledTree) -> Option<(Rect, Vec<FilterFn>)> {
     let s = b.own_style(styled)?;
-    if s.backdrop_filter.is_empty() || hidden(b, styled) {
+    if s.backdrop_filter.is_empty() || hidden(b, styled) || s.opacity <= 0.0 {
         None
     } else {
-        Some((b.dimensions().border_box(), s.backdrop_filter.clone()))
+        // E108-M6: the box's opacity fades what it filters, too.
+        let fade = (s.opacity < 1.0).then_some(FilterFn::Opacity(s.opacity));
+        Some((b.dimensions().border_box(), s.backdrop_filter.iter().cloned().chain(fade).collect()))
     }
 }
 
@@ -11847,6 +11851,21 @@ mod tests {
                 "ApplyBackdropFilter {apply} before PushLayer {push}"
             );
         }
+    }
+
+    /// E108-M6: the box's opacity fades its backdrop filter; at 0 there is none.
+    #[test]
+    fn backdrop_filter_fades_with_the_box() {
+        let filters = |opacity: &str| {
+            let css = format!("#d{{backdrop-filter:invert(1);height:5px;opacity:{opacity}}}");
+            let cmds = list("<div id=d>x</div>", &css);
+            cmds.into_iter().find_map(|c| match c {
+                PaintCmd::ApplyBackdropFilter { filter, .. } => Some(filter),
+                _ => None,
+            })
+        };
+        assert_eq!(filters("0.5"), Some(vec![FilterFn::Invert(1.0), FilterFn::Opacity(0.5)]));
+        assert_eq!(filters("0"), None);
     }
 
     #[test]
