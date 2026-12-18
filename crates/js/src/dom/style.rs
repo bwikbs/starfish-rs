@@ -160,6 +160,17 @@ fn normalize_value(prop: &str, raw: &str) -> Option<String> {
     let math = starfish_css::serialize_specified_math(raw)?;
     let raw = math.as_str();
     let lower = raw.to_ascii_lowercase();
+    // E110-M5: a math function must have the property's type.
+    let time = prop.ends_with("-delay") || prop.ends_with("-duration");
+    let width = prop.starts_with("border") && prop.ends_with("-width") || prop == "outline-width";
+    let typed = |&(t, pct): &(&str, bool)| match () {
+        _ if time => t == "time" && !pct,
+        _ if width => t == "length" && !pct,
+        _ => true,
+    };
+    if !starfish_css::math_types(raw).is_some_and(|ts| ts.iter().all(typed)) {
+        return None;
+    }
     if prop == "opacity" {
         let num = |s: &str| s.parse::<f32>().is_ok();
         // E109-M3: a math function of numbers or percentages only.
@@ -174,7 +185,45 @@ fn normalize_value(prop: &str, raw: &str) -> Option<String> {
     if starfish_style::declaration_valid(prop, raw) == Some(false) {
         return None;
     }
+    if prop == "box-shadow" && lower != "none" {
+        return Some(shadow_order(raw));
+    }
     Some(raw.to_string())
+}
+
+/// E110-M5: a `box-shadow` as CSSOM writes it: per shadow the color, the
+/// lengths (`0` is `0px`), then `inset`.
+fn shadow_order(raw: &str) -> String {
+    let mut shadows = Vec::new();
+    let (mut depth, mut from) = (0, 0);
+    for (i, c) in raw.char_indices().chain([(raw.len(), ',')]) {
+        match c {
+            '(' => depth += 1,
+            ')' => depth -= 1,
+            ',' if depth == 0 => {
+                let (mut color, mut lengths, mut inset) = (None, Vec::new(), false);
+                for t in starfish_css::split_ws_top(&raw[from..i]) {
+                    let lt = t.to_ascii_lowercase();
+                    if lt == "inset" {
+                        inset = true;
+                    } else if lt == "0" {
+                        lengths.push("0px".to_string());
+                    } else if t.starts_with(|c: char| c.is_ascii_digit() || "+-.".contains(c))
+                        || ["calc(", "min(", "max(", "clamp("].iter().any(|f| lt.starts_with(f))
+                    {
+                        lengths.push(t.to_string());
+                    } else {
+                        color = Some(t);
+                    }
+                }
+                let parts = color.into_iter().map(str::to_string).chain(lengths).chain(inset.then(|| "inset".to_string()));
+                shadows.push(parts.collect::<Vec<_>>().join(" "));
+                from = i + 1;
+            }
+            _ => {}
+        }
+    }
+    shadows.join(", ")
 }
 
 /// Parse the inline `style` text into declarations via the css declaration

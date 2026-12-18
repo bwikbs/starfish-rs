@@ -1047,8 +1047,14 @@ pub(crate) fn apply_declaration(
                 })
                 .cloned()
                 .collect();
-            style.clip_geometry_box = gbox;
-            style.clip_path = parse_clip_path(&rest, u);
+            // E110-M5: an invalid value changes nothing; a `url()` (not
+            // applied) and a lone geometry box are valid.
+            let url = matches!(&rest[..], [Component::Function { name, .. }] if name.eq_ignore_ascii_case("url"));
+            let shape = parse_clip_path(&rest, u);
+            if shape.is_some() || url || rest.is_empty() && gbox.is_some() {
+                style.clip_geometry_box = gbox;
+                style.clip_path = shape;
+            }
         }
 
         // E108-M9

@@ -5764,6 +5764,17 @@ el.remove();\
     }
 
     #[test]
+    fn style_values_are_typed_and_ordered() {
+        let lines = lines_of(
+            "<div id=d></div><script>const s = document.getElementById('d').style;\
+             s.boxShadow = 'inset 1px 2px red, 3px 0 blue'; s.clipPath = 'auto'; s.transitionDelay = 'min(0px)';\
+             s.borderLeftWidth = 'min(1px, 2px)';\
+             console.log([s.boxShadow, s.clipPath, s.transitionDelay, s.borderLeftWidth].join(' | '));</script>",
+        );
+        assert_eq!(lines, ["red 1px 2px inset, blue 3px 0px |  |  | calc(1px)"]);
+    }
+
+    #[test]
     fn transferred_buffers_are_detached() {
         let lines = lines_of(
             "<script>const b = new ArrayBuffer(8), v = new Uint8Array(b);\

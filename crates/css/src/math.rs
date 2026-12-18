@@ -42,6 +42,38 @@ pub fn serialize_specified_math(value: &str) -> Option<String> {
     Some(out)
 }
 
+/// E110-M5: the type of each top-level math function of `value` ("length",
+/// "time", "angle", "number", "percent", …) and whether a percentage is in
+/// it; `None` for a value whose math does not parse or type.
+pub fn math_types(value: &str) -> Option<Vec<(&'static str, bool)>> {
+    let lower = value.to_ascii_lowercase();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < lower.len() {
+        if let Some(name) = math_name(&lower, i) {
+            let close = matching(value, i + name.len())?;
+            let unknown = std::cell::Cell::new(false);
+            match Parser::new(&value[i + name.len() + 1..close], &unknown).function(name) {
+                Some(node) => out.push((type_of(&node)?, has_percent(&node))),
+                None if unknown.get() => {} // not read: not judged
+                None => return None,
+            }
+            i = close + 1;
+        } else {
+            i += lower[i..].chars().next().map_or(1, char::len_utf8);
+        }
+    }
+    Some(out)
+}
+
+fn has_percent(n: &Node) -> bool {
+    match n {
+        Node::Num(_, u) => u == "%",
+        Node::Sum(ts) | Node::Product(ts) | Node::Fn(_, ts) => ts.iter().any(has_percent),
+        Node::Invert(x) => has_percent(x),
+    }
+}
+
 /// The math function starting at `i`, if one does (not inside a longer name).
 fn math_name(lower: &str, i: usize) -> Option<&'static str> {
     let before = lower[..i].chars().next_back();
@@ -506,6 +538,8 @@ mod tests {
         assert_eq!(ok("url(\"min(1px)\")"), "url(\"min(1px)\")");
         assert_eq!(ok("calc(100% - env(x, 1px))"), "calc(100% - env(x, 1px))");
         assert_eq!(ok("calc(pi * 1px)"), "calc(pi * 1px)");
+        assert_eq!(super::math_types("min(1s, 2%) calc(1px * 2)"), Some(vec![("time", true), ("length", false)]));
+        assert_eq!(super::math_types("calc(1px + env(x))"), Some(vec![]));
         for bad in ["min()", "min( )", "min(,)", "min(1mt)", "min(1s, )", "min(, 1s)", "calc(1px+2px)", "calc(1px + 1s)", "clamp(1px, 2px)"] {
             assert_eq!(s(bad), None, "{bad}");
         }

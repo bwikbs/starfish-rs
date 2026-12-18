@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 커밋: 이 문서를 갱신한 `E109-M6: …` 커밋.
-- **Epic 1–109 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 커밋: 이 문서를 갱신한 `E110-M5/M6: …` 커밋.
+- **Epic 1–110 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -78,6 +78,10 @@
     MutationObserver 레코드(M2), `calc()`/`min()`/`max()`/`clamp()`의 지정값 직렬화(M3, `css/src/math.rs`),
     `line-break: loose`(M4), 문단 합치기의 첫 줄만 옮기기·`white-space` 유지(M5). 서브테스트: html_basic 2,132→2,720,
     dom_basic 1,276→1,346, css-values 717→878, css-text 588→797, testdriver editing 817→~6,430, 손실 1(반올림).
+  - Epic 110(`docs/ROADMAP-epic110.md`): `ProcessingInstruction` 노드(M1), `Range.createContextualFragment`(M2),
+    `execCommand` strikeThrough·sub/sup·createLink/unlink·insertHorizontalRule/insertImage(M3), 전송된 `ArrayBuffer` 분리(M4),
+    `clip-path` 무효값·`box-shadow` 정규 순서·수학 함수 타입 검사(M5). dom_basic →1,399, dom_parsing 40→74,
+    editing_basic 382→451, css-masking 37→73, css-backgrounds 213→242, css-values →900.
 - 다음 작업: 백로그(`docs/design/E108-M6.md` "Left as they are",
   `docs/ROADMAP-epic108.md` M5의 미룬 항목). WPT 전체 재측정(2026-12-18): 74.1 %(testdriver 제외; testdriver 24.1 %),
   `tests/wpt/baseline/`이 전 목록의 기준선. 밀린 것: 실제 창에서 E101 수동 확인.
