@@ -35,8 +35,15 @@ impl<'a> Page<'a> {
         let mut init = vec![("inputType", ty)];
         init.extend(data.map(|d| ("data", d)));
         let (prevented, mut changed) = self.dispatch_event_with(host, "beforeinput", &init);
+        // E109-M5: a join keeps the joined line's `white-space` (computed
+        // before the edit, only when blocks join).
+        let ws = editing::joined_blocks(&self.doc, Some(node), edit).map(|(a, b)| {
+            let tree = starfish_style::style_tree(&self.doc, &self.author);
+            let of = |n| starfish_style::serialize::value(tree.computed(n), None, "white-space").unwrap_or_default();
+            (of(a), of(b))
+        });
         let apply = |doc: &mut starfish_dom::Document| {
-            editing::apply(doc, Some(node), edit);
+            editing::apply_with(doc, Some(node), edit, &ws);
         };
         if !prevented && self.mutate(apply) {
             changed = true;

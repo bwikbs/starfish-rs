@@ -296,7 +296,7 @@ fn step(doc: &Document, host: NodeId, p: Position, forward: bool) -> Option<Posi
     }
     let order = preorder(doc, host, false);
     let k = key(doc, &order, p)?;
-    let leaf = |n: &&NodeId| **n != host && is_leaf(doc, **n);
+    let leaf = |n: &&NodeId| **n != host && is_leaf(doc, **n) && !between_blocks(doc, **n);
     let found = *if forward {
         order.get(k + in_text as usize..)?.iter().find(leaf)?
     } else {
@@ -316,9 +316,60 @@ fn step(doc: &Document, host: NodeId, p: Position, forward: bool) -> Option<Posi
     })
 }
 
+/// E109-M5: a white-space-only text node next to a block (source
+/// indentation between paragraphs): it shows nothing, so the caret skips it.
+fn between_blocks(doc: &Document, n: NodeId) -> bool {
+    text(doc, n).is_some_and(|t| t.chars().all(|c| matches!(c, ' ' | '\t' | '\n' | '\r')))
+        && [doc.prev_sibling(n), doc.next_sibling(n)].into_iter().flatten().any(|s| is_block(doc, s))
+}
+
+/// The computed `white-space` of the start's and the end's block of a join,
+/// as the embedder knows it (E109-M5).
+pub type JoinWhiteSpace = Option<(String, String)>;
+
 /// Remove the content between two points (`s` before `e`) of `host`, joining
 /// the blocks they were in. Returns where the caret is left.
 fn delete_range(doc: &mut Document, host: NodeId, s: Position, e: Position) -> Position {
+    delete_joining(doc, host, s, e, &None)
+}
+
+/// E109-M5: the first line of `block` (up to a `<br>`, a preserved newline or
+/// a nested block, which goes) as its first children. Returns how many.
+fn first_line(doc: &mut Document, block: NodeId, newlines: bool) -> usize {
+    let mut end = None;
+    for n in preorder(doc, block, false).into_iter().skip(1) {
+        let parent = doc.parent(n).unwrap_or(block);
+        if is_block(doc, n) {
+            end = Some(((parent, index_of(doc, n)), None));
+        } else if tag_is(doc, n, "br") {
+            end = Some(((parent, index_of(doc, n)), Some(n)));
+        } else if let Some(at) = text(doc, n).filter(|_| newlines).and_then(|t| t.encode_utf16().position(|u| u == 10)) {
+            let (p, i) = split_text(doc, pos(n, at));
+            end = Some(((p, i), doc.children(p).get(i).copied()));
+        } else {
+            continue;
+        }
+        break;
+    }
+    let Some((at, gone)) = end else {
+        return doc.children(block).len();
+    };
+    let k = split_up(doc, at, block);
+    match gone {
+        Some(n) if text(doc, n).is_some() => splice(doc, n, 0, 1, ""),
+        Some(n) => doc.detach(n),
+        None => {}
+    }
+    // An inline element the line end left empty goes too.
+    if let Some(&next) = doc.children(block).get(k) {
+        if !is_block(doc, next) && !preorder(doc, next, false).iter().any(|&n| is_leaf(doc, n)) {
+            doc.detach(next);
+        }
+    }
+    k
+}
+
+fn delete_joining(doc: &mut Document, host: NodeId, s: Position, e: Position, ws: &JoinWhiteSpace) -> Position {
     if s == e {
         return s;
     }
@@ -376,14 +427,39 @@ fn delete_range(doc: &mut Document, host: NodeId, s: Position, e: Position) -> P
             {
                 doc.detach(br);
             }
-            for c in doc.children(eb) {
+            // E109-M5: only its first line, in a `<span>` keeping its own
+            // `white-space` when that differs from the start's.
+            let newlines = ws.as_ref().is_some_and(|w| matches!(w.1.as_str(), "pre" | "pre-wrap" | "pre-line" | "break-spaces"));
+            let k = first_line(doc, eb, newlines);
+            let mut line = doc.children(eb)[..k].to_vec();
+            // A `<pre>` paragraph's own white space is not kept (as browsers).
+            let pre = tag_is(doc, sb, "pre") || tag_is(doc, eb, "pre");
+            if let Some((_, right)) = ws.as_ref().filter(|w| w.0 != w.1 && !line.is_empty() && !pre) {
+                let style = format!("white-space:{right}");
+                match line[..] {
+                    [one] if doc.tag_name(one).is_some() && !is_atomic(doc, one) && doc.get_attribute(one, "style").is_none() => {
+                        doc.set_attribute(one, "style", &style)
+                    }
+                    _ => {
+                        let span = doc.create_element("span");
+                        doc.set_attribute(span, "style", &style);
+                        for &c in &line {
+                            doc.append_child(span, c);
+                        }
+                        line = vec![span];
+                    }
+                }
+            }
+            for c in line {
                 if nested {
                     let _ = doc.insert_before(parent, c, Some(eb));
                 } else {
                     doc.append_child(sb, c);
                 }
             }
-            doc.detach(eb);
+            if !preorder(doc, eb, false)[1..].iter().any(|&n| is_leaf(doc, n) || is_block(doc, n)) {
+                doc.detach(eb);
+            }
         }
     }
     keep_open(doc, host, sb);
@@ -613,6 +689,25 @@ fn format(doc: &mut Document, host: NodeId, s: Position, e: Position, tag: &str)
 /// Apply `edit` at the selection [`target`] gives. Returns whether there was
 /// something to do (then the tree and / or the selection changed).
 pub fn apply(doc: &mut Document, hint: Option<NodeId>, edit: Edit<'_>) -> bool {
+    apply_with(doc, hint, edit, &None)
+}
+
+/// E109-M5: the blocks a deletion of `edit` would join (start's, end's), for
+/// the embedder to look up their `white-space` before [`apply_with`].
+pub fn joined_blocks(doc: &Document, hint: Option<NodeId>, edit: Edit<'_>) -> Option<(NodeId, NodeId)> {
+    let (host, s, e) = target(doc, hint)?;
+    let (s, e) = match edit {
+        Edit::DeleteBackward if s == e => (step(doc, host, s, false)?, s),
+        Edit::DeleteForward if s == e => (s, step(doc, host, s, true)?),
+        Edit::DeleteBackward | Edit::DeleteForward => (s, e),
+        _ => return None,
+    };
+    let (sb, eb) = (block_of(doc, host, s.node), block_of(doc, host, e.node));
+    (sb != eb).then_some((sb, eb))
+}
+
+/// [`apply`], with the `white-space` of the blocks a deletion joins.
+pub fn apply_with(doc: &mut Document, hint: Option<NodeId>, edit: Edit<'_>, ws: &JoinWhiteSpace) -> bool {
     let Some((host, start, end)) = target(doc, hint) else {
         return false;
     };
@@ -626,14 +721,14 @@ pub fn apply(doc: &mut Document, hint: Option<NodeId>, edit: Edit<'_>) -> bool {
             insert_text(doc, p, t)
         }
         Edit::DeleteBackward | Edit::DeleteForward if start != end => {
-            delete_range(doc, host, start, end)
+            delete_joining(doc, host, start, end, ws)
         }
         Edit::DeleteBackward => match step(doc, host, start, false) {
-            Some(before) => delete_range(doc, host, before, start),
+            Some(before) => delete_joining(doc, host, before, start, ws),
             None => return false,
         },
         Edit::DeleteForward => match step(doc, host, start, true) {
-            Some(after) => delete_range(doc, host, start, after),
+            Some(after) => delete_joining(doc, host, start, after, ws),
             None => return false,
         },
         Edit::InsertLineBreak | Edit::InsertParagraph => {
@@ -873,6 +968,19 @@ mod e101_tests {
         caret(&mut doc, 2, 0);
         assert!(apply(&mut doc, None, Edit::DeleteBackward));
         assert_eq!(show(&doc, h), "ab|cd");
+    }
+
+    #[test]
+    fn a_join_takes_the_first_line_and_keeps_its_white_space() {
+        let ws = Some(("normal".to_string(), "pre".to_string()));
+        let (mut doc, h) = host("<div>ab</div>\n<div><b>cd\nef</b></div>");
+        caret(&mut doc, 2, 0);
+        assert!(apply_with(&mut doc, None, Edit::DeleteBackward, &ws));
+        assert_eq!(show(&doc, h), "<div>ab|<b style=\"white-space:pre\">cd</b></div><div><b>ef</b></div>");
+        let (mut doc, h) = host("<div>ab</div><div>cd<br>ef</div>");
+        caret(&mut doc, 1, 0);
+        assert!(apply(&mut doc, None, Edit::DeleteBackward));
+        assert_eq!(show(&doc, h), "<div>ab|cd</div><div>ef</div>");
     }
 
     #[test]
