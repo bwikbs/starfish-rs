@@ -94,3 +94,28 @@ jobs:
         run: |
           ./target/debug/starfish render docs/examples/demo.html --width 800 -o demo-minimal.png
           cmp demo-minimal.png tests/golden/demo.png
+
+  # E106-M5: the APIs behind features (docs/ROADMAP-epic106.md): IndexedDB and
+  # Web Crypto. `intl` is left out until it lands.
+  features:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@1.95.0
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: features
+
+      - name: Test (idb, webcrypto)
+        run: cargo test -p starfish-js -p starfish-cli --features starfish-js/idb,starfish-js/webcrypto,starfish-cli/idb,starfish-cli/webcrypto
+        env:
+          RUSTFLAGS: -D warnings
+
+      # The features add APIs only: the demo renders the same.
+      - name: Golden PNG
+        run: |
+          ./target/debug/starfish render docs/examples/demo.html --width 800 -o demo-features.png
+          cmp demo-features.png tests/golden/demo.png

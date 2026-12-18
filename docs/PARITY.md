@@ -58,7 +58,7 @@ objects are plain objects with no global constructor.
 | B3 | Multimedia `<video>`/`<audio>`/`<track>` (`MULTIMEDIA`, ffmpeg, ESPP, tcore) | yes | partial | — | th:html_media_muted | th 0/1 | non-goal (real playback/MSE); rs draws poster/placeholder only (`layout/src/boxtree.rs` Media box) |
 | B4 | WebGL (`WEBGL=1`) | flag | none | — | crash:webgl | crash 1/1 | non-goal; `member d.createElement('canvas').getContext('webgl') null` |
 | B5 | Workers (`WORKER`, `SHARED_WORKER`, `SERVICE_WORKER`) | flag | partial | — (shared/service) | th:worker, th:serviceworker | th 83/128, th 0/0 | feature `workers` (off: `Worker` undefined); `global Worker function` (dedicated, `js/src/worker/`, E102-M4); `global SharedWorker undefined` |
-| B6 | IndexedDB (`IDB=1`) | flag | none | E106 | th:indexeddb | th 0/3 | `global indexedDB undefined` |
+| B6 | IndexedDB (`IDB=1`) | flag | partial | — (workers, cross-realm) | th:indexeddb | th 0/3 | feature `idb`, off by default like C++ (E106-M2, `docs/design/E106-M2.md`): with it, `tests/wpt/features/indexeddb.res` 189/223 tests, 1,511/1,563 subtests; databases kept in files. Default build: `global indexedDB undefined` |
 | B7 | WebRTC / WebAudio / AudioWorklet | flag / yes / flag | none | — | th:webrtc, th:webaudio_* | th 1/1 | non-goal; `global RTCPeerConnection undefined`, `global AudioContext undefined` |
 | B8 | WebSocket (`STARFISH_ENABLE_WEBSOCKET`) | yes | done | — | th:websocket | th 197/261 | feature `websocket` (off: `WebSocket` undefined, as in C++); `global WebSocket function` (WS1) |
 | B9 | Web Speech TTS (`STARFISH_ENABLE_TTS`) | yes | none | later | — | — | `global speechSynthesis undefined` (T1) |
@@ -67,7 +67,7 @@ objects are plain objects with no global constructor.
 | B12 | CSS `-webkit-` aliases | yes | partial | later | — | — | see C50 |
 | B13 | Obsolete spec (`STARFISH_ENABLE_OBSOLETE_SPEC`) | yes | none | later | — | — | `member window.event undefined` (O1) |
 | B14 | WebAssembly (`ENABLE_WASM`) | flag | none | — | — | — | non-goal; `global WebAssembly undefined` |
-| B15 | WebCrypto (`WEBCRYPTO=1`) | flag | none | E106 | th:webcrypto | th 2/93 | `global crypto.subtle undefined` |
+| B15 | WebCrypto (`WEBCRYPTO=1`) | flag | partial | later (RSA, ECDH, AES-CBC/CTR/KW, P-521: no crate) | th:webcrypto | th 2/93 | feature `webcrypto`, off by default like C++ (E106-M3, `docs/design/E106-M3.md`): with it, `tests/wpt/features/webcrypto.res` 41/93 tests, 24,247/27,359 subtests, over `ring`. Default build: `global crypto.subtle undefined` |
 | B16 | `Intl` (`RUNTIME_ICU`) | yes | none | E106 | — | — | `global Intl undefined`; `member newDate(0).toLocaleDateString('ko-KR') throws` |
 | B17 | Web Device API `window.tizen` | flag | none | — | — | — | non-goal (Tizen port); `global tizen undefined` |
 | B18 | Headless paint / accurate headless layout | yes | done | — | — | — | `starfish render` is headless and lays out with real fonts (`cli/src/main.rs`) |
@@ -306,7 +306,7 @@ probed declarations that failed.
 | X10 | CSP API surface (`SecurityPolicyViolationEvent`, enforcement) | yes | done | — | th:csp | th 44/76 | see P5; `global SecurityPolicyViolationEvent function` |
 | X11 | WebGL 1/2 | flag | none | — | crash:webgl | crash 1/1 | non-goal; see B4 |
 | X12 | Performance | yes | partial | later | — | — | see D26 |
-| X13 | Crypto (`getRandomValues`, `randomUUID`; `subtle` flagged) | yes | partial | E106 | th:webcrypto | th 2/93 | see D27 / B15 |
+| X13 | Crypto (`getRandomValues`, `randomUUID`; `subtle` flagged) | yes | partial | — (subtle: B15) | th:webcrypto | th 2/93 | `getRandomValues`, `randomUUID` in every build; `subtle` with feature `webcrypto` (B15); see D27 |
 | X14 | Forms runtime, Selection/editing, Range edge cases, Canvas 2D details | yes | partial | later | th:html_textfieldselection, th:selection, crash:editing, th:2dcontext | th 9/11, th 11/51, crash 119/119, th 589/634 | see H9, D6, D7, D8, D23 |
 | X15 | Inspector / Debugger / Profiler / memory APIs, console | partial | partial | — | — | — | `console.log`/`error`/`assert`/`table` present; `member console.time function`, `member console.trace function`; CDP without Debugger / Profiler (B19) |
 | X16 | Pointer / keyboard / touch / drag events, animation / transition events | yes | partial | E101 | th:touch_events, th:uievents_wheel, crash:pointerevents | th 1/1, th 1/1, crash 0/0 | see V3, V4, V8; `global DragEvent function` |
