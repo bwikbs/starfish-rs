@@ -27,6 +27,7 @@ impl MemoryReport for Document {
         let side = self.canvas_ops.values().map(ops).sum::<usize>()
             + self.shadow_roots.capacity() * size_of::<(NodeId, NodeId)>()
             + self.popover_open.capacity() * size_of::<NodeId>()
+            + self.top_layer.capacity() * size_of::<NodeId>()
             + self.scroll_offsets.capacity() * size_of::<(NodeId, (f32, f32))>()
             + self.text_selections.capacity() * size_of::<(NodeId, crate::TextSelection)>();
         vec![

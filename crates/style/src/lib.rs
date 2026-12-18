@@ -1157,6 +1157,33 @@ fn collect_auto_text(doc: &Document, node: NodeId, out: &mut String) {
     }
 }
 
+/// E108-M5: an element's directionality (HTML "the directionality"), "ltr"
+/// or "rtl": its own `dir`, else its `dir=auto` text, else its parent's.
+/// shortcut: a text control's `dir=auto` reads its children, not its value; read
+/// the value when a page needs it.
+pub(crate) fn directionality(doc: &Document, el: NodeId) -> &'static str {
+    let mut cur = Some(el);
+    while let Some(n) = cur {
+        if doc.tag_name(n).is_some() {
+            match doc.get_attribute(n, "dir").map(|v| v.to_ascii_lowercase()).as_deref() {
+                Some("ltr") => return "ltr",
+                Some("rtl") => return "rtl",
+                _ if is_auto_direction(doc, n) => {
+                    let mut text = String::new();
+                    collect_auto_text(doc, n, &mut text);
+                    return match first_strong_direction(&text) {
+                        Direction::Rtl => "rtl",
+                        _ => "ltr",
+                    };
+                }
+                _ => {}
+            }
+        }
+        cur = doc.parent(n);
+    }
+    "ltr"
+}
+
 /// First-strong-character directionality (HTML/UBA rules P2–P3): the direction
 /// of the first strong (L vs R/AL) character in `text`, defaulting to LTR when
 /// none is found. `unicode_bidi::BidiInfo::new(text, None)` resolves the

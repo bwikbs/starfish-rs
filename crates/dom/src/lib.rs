@@ -404,6 +404,8 @@ pub struct Document {
     /// (via `showPopover`/`togglePopover`). Read by the `:popover-open` matcher.
     /// Kept off the node arena so it never pollutes attribute serialization.
     popover_open: std::collections::HashSet<NodeId>,
+    /// E108-M5: the modal dialogs in the top layer, the topmost last.
+    top_layer: Vec<NodeId>,
     /// E37-M2: per-element scroll offset (x = scrollLeft, y = scrollTop), set via
     /// JS `scrollTop`/`scrollLeft`. Absent → (0, 0). Negatives are clamped to 0
     /// here; the full clamp to scrollHeight/scrollWidth needs layout, so the
@@ -468,6 +470,7 @@ impl Document {
             canvas_ops: std::collections::HashMap::new(),
             shadow_roots: std::collections::HashMap::new(),
             popover_open: std::collections::HashSet::new(),
+            top_layer: Vec::new(), // E108-M5
             scroll_offsets: std::collections::HashMap::new(),
             interaction: Interaction::default(),
             selection: None,
@@ -586,6 +589,7 @@ impl Document {
             canvas_ops,
             shadow_roots,
             popover_open,
+            top_layer,
             scroll_offsets,
             interaction,
             selection,
@@ -600,6 +604,7 @@ impl Document {
         set(canvas_ops, &src.canvas_ops);
         set(shadow_roots, &src.shadow_roots);
         set(popover_open, &src.popover_open);
+        set(top_layer, &src.top_layer);
         set(scroll_offsets, &src.scroll_offsets);
         (*interaction, *selection, *design_mode) = (src.interaction, src.selection, src.design_mode);
         set(text_selections, &src.text_selections);
@@ -739,6 +744,74 @@ impl Document {
         if changed {
             self.mutation_version += 1;
         }
+    }
+
+    /// E108-M5: put the modal dialog `id` on top of the top layer, or take it
+    /// out of it.
+    pub fn set_in_top_layer(&mut self, id: NodeId, on: bool) {
+        self.top_layer.retain(|&n| n != id);
+        if on {
+            self.top_layer.push(id);
+        }
+        self.mutation_version += 1;
+    }
+
+    /// E108-M5: the modal dialogs in the top layer that are in the document,
+    /// the topmost last (one a script removed is out of it).
+    pub fn top_layer(&self) -> Vec<NodeId> {
+        self.top_layer.iter().copied().filter(|&n| self.is_connected(n)).collect()
+    }
+
+    /// E108-M5: whether `n` is in the document's tree.
+    pub fn is_connected(&self, n: NodeId) -> bool {
+        std::iter::successors(Some(n), |&c| self.parent(c)).any(|c| c == self.root)
+    }
+
+    /// E108-M5: whether `n` is a modal dialog in the top layer (`:modal`).
+    pub fn is_modal(&self, n: NodeId) -> bool {
+        self.top_layer.contains(&n) && self.top_layer().contains(&n)
+    }
+
+    /// E108-M5: whether `n` is inert: under an `inert` attribute, or outside
+    /// the topmost modal dialog (HTML "blocked by a modal dialog").
+    pub fn is_inert(&self, n: NodeId) -> bool {
+        let up = || std::iter::successors(Some(n), |&c| self.parent(c));
+        if up().any(|c| self.get_attribute(c, "inert").is_some()) {
+            return true;
+        }
+        if self.top_layer.is_empty() {
+            return false;
+        }
+        self.top_layer().last().is_some_and(|&top| !up().any(|c| c == top))
+    }
+
+    /// E108-M5: whether form control `el` (button, input, select, textarea,
+    /// fieldset, option, optgroup) is disabled: by its own attribute, an
+    /// `<optgroup disabled>` around an option, or a `<fieldset disabled>`
+    /// around it outside that fieldset's first legend.
+    pub fn form_disabled(&self, el: NodeId) -> bool {
+        let tag = self.tag_name(el);
+        let own = |n| self.get_attribute(n, "disabled").is_some();
+        match tag {
+            Some("option") => {
+                return own(el) || self.parent(el).is_some_and(|p| self.tag_name(p) == Some("optgroup") && own(p));
+            }
+            Some("optgroup") => return own(el),
+            Some("button" | "input" | "select" | "textarea" | "fieldset") if own(el) => return true,
+            Some("button" | "input" | "select" | "textarea" | "fieldset") => {}
+            _ => return false,
+        }
+        let mut child = el;
+        while let Some(p) = self.parent(child) {
+            if self.tag_name(p) == Some("fieldset") && own(p) {
+                let legend = self.children(p).into_iter().find(|&c| self.tag_name(c) == Some("legend"));
+                if legend != Some(child) {
+                    return true;
+                }
+            }
+            child = p;
+        }
+        false
     }
 
     /// E36-M3: whether `id`'s internal popover "open" flag is set.
@@ -1669,6 +1742,34 @@ fn is_void(name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // E108-M5
+    #[test]
+    fn disabled_fieldsets_and_inert_outside_a_modal_dialog() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let el = |doc: &mut Document, parent, tag| {
+            let n = doc.create_element(tag);
+            doc.append_child(parent, n);
+            n
+        };
+        let set = el(&mut doc, root, "fieldset");
+        let legend = el(&mut doc, set, "legend");
+        let (kept, off) = (el(&mut doc, legend, "input"), el(&mut doc, set, "input"));
+        assert!(!doc.form_disabled(off));
+        doc.set_attribute(set, "disabled", "");
+        // The first legend's controls stay enabled.
+        assert!(doc.form_disabled(off) && !doc.form_disabled(kept));
+        let dialog = el(&mut doc, root, "dialog");
+        let inside = el(&mut doc, dialog, "button");
+        assert!(!doc.is_inert(off));
+        doc.set_in_top_layer(dialog, true);
+        assert!(doc.is_modal(dialog) && doc.is_inert(off) && !doc.is_inert(inside));
+        doc.set_attribute(inside, "inert", "");
+        assert!(doc.is_inert(inside));
+        doc.set_in_top_layer(dialog, false);
+        assert!(!doc.is_inert(off));
+    }
 
     // E103-M1
     #[test]

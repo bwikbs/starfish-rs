@@ -129,17 +129,31 @@ pub(crate) fn add_event_listener(
     args: &[JsValue],
     ctx: &mut Context,
 ) -> JsResult<JsValue> {
-    let (key, _) = target_key(this, ctx)?;
+    let (key, node) = target_key(this, ctx)?;
     let ty = arg_str(args, 0, ctx)?;
     let Some(cb) = args.get(1).and_then(JsValue::as_object) else {
         return Ok(JsValue::undefined());
     };
     let opts = args.get(2);
     let capture = capture_of(opts, ctx)?;
-    let (mut once, mut passive, mut signal) = (false, false, None);
+    // E108-M5: DOM's default passive value: scrolling input listened to on
+    // the window, the document, its root or body element does not block.
+    let top = |h: &NodeHandle| {
+        let doc = h.shared.borrow();
+        let root = doc.root();
+        let html = doc.children(root).into_iter().find(|&c| doc.tag_name(c).is_some());
+        h.id == root || Some(h.id) == html
+            || doc.tag_name(h.id) == Some("body") && doc.parent(h.id) == html
+    };
+    let scrolling = matches!(ty.as_str(), "wheel" | "mousewheel" | "touchstart" | "touchmove");
+    let mut passive = scrolling && (key == WINDOW_KEY || node.as_ref().is_some_and(top));
+    let (mut once, mut signal) = (false, None);
     if let Some(o) = opts.and_then(JsValue::as_object) {
         once = o.get(js_string!("once"), ctx)?.to_boolean();
-        passive = o.get(js_string!("passive"), ctx)?.to_boolean();
+        let p = o.get(js_string!("passive"), ctx)?;
+        if !p.is_undefined() {
+            passive = p.to_boolean();
+        }
         let sig = o.get(js_string!("signal"), ctx)?;
         if !sig.is_undefined() && !sig.is_object() {
             return Err(super::type_err(
@@ -481,6 +495,8 @@ fn invoke(
     set_hidden(event, "target", item.target.clone(), ctx);
     set_hidden(event, "phase", phase, ctx);
     set_hidden(event, "current", item.value.clone(), ctx);
+    // E108-M5: `mousewheel`, the legacy name, where nothing listens to `wheel`.
+    let ty = if ty == "wheel" && !listened(item.key, "wheel", ctx) { "mousewheel" } else { ty };
     run_listeners(item.key, item.node.as_ref(), ty, event, &item.value, Some(capture), ctx);
     // E108-M2: an `XMLHttpRequest`, a worker, …: `target.on<type>` is a plain property.
     let plain = item.node.is_none() && (item.key != WINDOW_KEY || !in_window(ctx));
@@ -493,6 +509,26 @@ fn invoke(
             record_throw(&e, ctx);
         }
     }
+}
+
+fn listened(key: u32, ty: &str, ctx: &Context) -> bool {
+    let state = ctx.realm().host_defined();
+    let state = state.get::<DomState>();
+    state.is_some_and(|s| s.listeners.borrow().get(&(key, ty.to_string())).is_some_and(|v| !v.is_empty()))
+}
+
+/// E108-M5: a `wheel` event is cancelable when a listener on its way may
+/// cancel it.
+// shortcut: an `onwheel` handler is not counted; count it when a page
+// cancels its wheel there.
+fn blocking_wheel_listener(target: NodeId, doc: &starfish_dom::Document, ctx: &Context) -> bool {
+    let state = ctx.realm().host_defined();
+    let Some(state) = state.get::<DomState>() else { return false };
+    let map = state.listeners.borrow();
+    let keys = std::iter::successors(Some(target), |&n| doc.parent(n)).map(|n| n.index()).chain([WINDOW_KEY]);
+    keys.into_iter().any(|k| {
+        ["wheel", "mousewheel"].iter().any(|ty| map.get(&(k, ty.to_string())).is_some_and(|v| v.iter().any(|l| !l.passive)))
+    })
 }
 
 fn in_window(ctx: &Context) -> bool {
@@ -649,9 +685,10 @@ pub(crate) fn dispatch_from_host(
         props.push((js_string!("keyCode"), number.into()));
         props.push((js_string!("which"), number.into()));
     }
+    let cancelable = ty != "wheel" || blocking_wheel_listener(target, &shared.borrow(), ctx);
     let dict = ObjectInitializer::new(ctx)
         .property(js_string!("bubbles"), !init.no_bubble, Attribute::all())
-        .property(js_string!("cancelable"), true, Attribute::all())
+        .property(js_string!("cancelable"), cancelable, Attribute::all())
         .property(js_string!("composed"), true, Attribute::all())
         .build();
     for (k, v) in &props {

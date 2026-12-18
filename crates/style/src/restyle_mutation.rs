@@ -138,6 +138,8 @@ impl<'a> Reach<'a> {
                 PseudoClass::AnyLink
                 | PseudoClass::Default
                 | PseudoClass::Lang(_)
+                | PseudoClass::Dir(_) // E108-M5
+                | PseudoClass::Modal // E108-M5: `open` changes with it
                 | PseudoClass::Checked
                 | PseudoClass::Disabled
                 | PseudoClass::Enabled

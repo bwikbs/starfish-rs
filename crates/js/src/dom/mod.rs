@@ -112,6 +112,8 @@ pub(crate) struct DomState {
     pub window: std::cell::Cell<bool>,
     /// E108-M2: `window.event`.
     pub event: boa_gc::GcRefCell<Option<JsObject>>,
+    /// E108-M5: what html.js runs when a `<details>` opens or closes.
+    pub toggle_hook: boa_gc::GcRefCell<Option<JsObject>>,
     /// E108-M2: rejected promises, and whether an exception is being reported.
     pub rejections: boa_gc::GcRefCell<Vec<report::Rejection>>,
     #[unsafe_ignore_trace]
@@ -481,6 +483,7 @@ pub(crate) fn install(
         handlers: Default::default(), // E108-M2
         window: Default::default(),
         event: Default::default(),
+        toggle_hook: Default::default(), // E108-M5
         rejections: Default::default(),
         reporting: Default::default(),
         timers: boa_gc::GcRefCell::new(timer::TimerQueue::default()),

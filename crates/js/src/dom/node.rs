@@ -11,7 +11,7 @@ use boa_engine::{js_string, Context, JsNativeError, JsResult, JsString, JsValue}
 use starfish_dom::{Document, NodeId, NodeKind, ShadowMode};
 
 use super::select::{matches_selector, selectors_or_throw};
-use super::{accessor, method, wrap_node, wrap_opt, NodeHandle};
+use super::{accessor, method, wrap_node, wrap_opt, NodeHandle, SharedDoc};
 
 pub(crate) fn init(class: &mut ClassBuilder<'_>) {
     method(class, "focus", 0, focus); // E81-M2
@@ -61,6 +61,8 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
     // E33-M1: Shadow DOM attach + accessor.
     accessor(class, "shadowRoot", get_shadow_root, None);
     method(class, "attachShadow", 1, attach_shadow);
+    accessor(class, "host", get_shadow_host, None); // E108-M5: ShadowRoot's
+    accessor(class, "mode", get_shadow_mode, None);
     // E36-M3
     method(class, "showPopover", 0, show_popover);
     method(class, "hidePopover", 0, hide_popover);
@@ -1092,6 +1094,25 @@ fn append_child(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
 
 // --- E33-M1: Shadow DOM ---
 
+/// E108-M5: `shadowRoot.host`: its arena parent.
+fn get_shadow_host(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let host = {
+        let doc = h.shared.borrow();
+        doc.shadow_mode(h.id).and_then(|_| doc.parent(h.id))
+    };
+    wrap_opt(host, ctx)
+}
+
+/// E108-M5: `shadowRoot.mode`.
+fn get_shadow_mode(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let mode = h.shared.borrow().shadow_mode(h.id);
+    Ok(mode.map_or(JsValue::undefined(), |m| {
+        js_string!(if m == ShadowMode::Closed { "closed" } else { "open" }).into()
+    }))
+}
+
 /// `element.attachShadow({ mode })` → the shadow root (wrapped). The `mode`
 /// option (`"open"`/`"closed"`) defaults to `Open` when absent / not an object.
 fn attach_shadow(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
@@ -2091,21 +2112,51 @@ fn insert_adjacent_text(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> 
     Ok(JsValue::undefined())
 }
 
-/// E81-M2: `el.focus()` queues a focus request for the embedder.
-// shortcut: focus (and `document.activeElement`) only changes after the script
-// turn, when the embedder acts and writes `Interaction` back; browsers update it
-// synchronously. Upgrade if a page reads `activeElement` right after `focus()`.
+/// E81-M2: `el.focus()`. E108-M5: the focus moves at once; html.js checks
+/// first that `el` can take it.
 fn focus(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    super::navigation::request(ctx, crate::HostRequest::Focus(Some(h.id)));
+    move_focus(ctx, &h.shared, Some(h.id));
     Ok(JsValue::undefined())
 }
 
-/// E81-M2: `el.blur()` — a request only when `el` is the focused element.
+/// E81-M2: `el.blur()` — only when `el` is the focused element.
 fn blur(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     if h.shared.borrow().interaction().focus == Some(h.id) {
-        super::navigation::request(ctx, crate::HostRequest::Focus(None));
+        move_focus(ctx, &h.shared, None);
     }
     Ok(JsValue::undefined())
+}
+
+/// E108-M5: HTML's "focus update steps": `blur` and `focusout` at the element
+/// that had the focus, then `focus` and `focusin` at `to`; the embedder is told
+/// afterwards.
+// shortcut: the events have no `relatedTarget`; set it when a page reads it.
+pub(crate) fn move_focus(ctx: &mut Context, shared: &SharedDoc, to: Option<NodeId>) {
+    let old = shared.borrow().interaction().focus;
+    if old == to {
+        return;
+    }
+    let set = |f| {
+        let mut doc = shared.borrow_mut();
+        let mut i = doc.interaction();
+        i.focus = f;
+        doc.set_interaction(i);
+    };
+    let fire = |ctx: &mut Context, n: NodeId, ty: &str| {
+        let init = crate::EventInit { no_bubble: matches!(ty, "focus" | "blur"), ..Default::default() };
+        super::event::dispatch_from_host(n, ty, init, ctx);
+    };
+    set(None);
+    if let Some(o) = old {
+        fire(ctx, o, "blur");
+        fire(ctx, o, "focusout");
+    }
+    if let Some(n) = to {
+        set(Some(n));
+        fire(ctx, n, "focus");
+        fire(ctx, n, "focusin");
+    }
+    super::navigation::request(ctx, crate::HostRequest::Focused(to));
 }

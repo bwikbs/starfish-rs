@@ -414,6 +414,9 @@ impl TreeBuilder {
                 self.insert_comment_under(parent, &data);
             }
             Token::Character(c) if c.is_ascii_whitespace() => {}
+            // E108-M5: a second `<head>` is ignored here, after the head and
+            // in the body (HTML §13.2.6.4.4-7); it used to hide what followed.
+            Token::StartTag { ref name, .. } if name == "head" => {}
             Token::StartTag { name, attrs, .. } if is_head_element(&name) => {
                 if is_void(&name) {
                     self.insert_element(&name, attrs);
@@ -452,6 +455,7 @@ impl TreeBuilder {
                 self.insert_comment_under(parent, &data);
             }
             Token::Character(c) if c.is_ascii_whitespace() => {}
+            Token::StartTag { ref name, .. } if name == "head" => {}
             Token::StartTag { ref name, .. } if name == "body" => {
                 let attrs = match token {
                     Token::StartTag { attrs, .. } => attrs,
@@ -508,6 +512,7 @@ impl TreeBuilder {
                 self.insert_comment_under(parent, &data);
             }
             Token::Doctype { .. } => {} // stray doctype in body: ignore
+            Token::StartTag { ref name, .. } if name == "head" && !self.in_svg() => {}
             Token::StartTag {
                 name,
                 mut attrs,
@@ -959,5 +964,15 @@ mod e95_tests {
         let body = find("body");
         assert_eq!(doc.tag_name(doc.parent(body).unwrap()), Some("html"));
         assert_eq!(doc.tag_name(doc.first_child(body).unwrap()), Some("p"));
+    }
+
+    // E108-M5
+    #[test]
+    fn a_second_head_is_ignored() {
+        for html in ["<head><style></style><head><body><p>x", "<p>a<head><b>x"] {
+            let doc = crate::parse(html);
+            let heads = (0..doc.node_count()).filter(|&i| doc.tag_name(NodeId::from_index(i)) == Some("head")).count();
+            assert_eq!(heads, 1, "{html}");
+        }
     }
 }

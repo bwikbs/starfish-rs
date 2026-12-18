@@ -1058,7 +1058,7 @@ fn get_tab_index(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<
     let (ns, _, local) = element_names(ctx, &h);
     let doc = h.shared.borrow();
     let focusable = match (ns.as_str(), local.as_str()) {
-        (XHTML_NS, "a" | "button" | "input" | "select" | "textarea" | "iframe" | "object") => true,
+        (XHTML_NS, "a" | "button" | "input" | "select" | "textarea" | "iframe" | "frame" | "object") => true, // E108-M5: frame
         (SVG_NS, "a") => true,
         (XHTML_NS, "summary") => doc.parent(h.id).is_some_and(|p| {
             doc.tag_name(p) == Some("details")

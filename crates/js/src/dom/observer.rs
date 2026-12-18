@@ -418,6 +418,27 @@ pub(crate) fn record_childlist(
         super::custom_elements::react_connected(ctx, n);
     }
     super::resource::inserted(ctx, &added); // E108-M1
+    // E108-M5: HTML's focus fixup: a focused element that left the document
+    // takes the focus with it (no events).
+    if !removed.is_empty() {
+        let shared = ctx.realm().host_defined().get::<DomState>().map(|s| s.doc.clone());
+        if let Some(shared) = shared {
+            let gone = {
+                let doc = shared.borrow();
+                let root = doc.root();
+                doc.interaction().focus.filter(|&f| !std::iter::successors(Some(f), |&n| doc.parent(n)).any(|n| n == root))
+            };
+            if gone.is_some() {
+                {
+                    let mut doc = shared.borrow_mut();
+                    let mut i = doc.interaction();
+                    i.focus = None;
+                    doc.set_interaction(i);
+                }
+                super::navigation::request(ctx, crate::HostRequest::Focused(None));
+            }
+        }
+    }
     notify(
         ctx,
         RecordData {

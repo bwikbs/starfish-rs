@@ -1565,6 +1565,12 @@ impl<'a> Parser<'a> {
                 [Token::Ident(s)] => Some(PseudoClass::Lang(s.to_ascii_lowercase())),
                 _ => None,
             }
+        } else if name.eq_ignore_ascii_case("dir") {
+            // E108-M5: exactly one ident.
+            match self.toks[lo..hi].iter().map(|s| &s.tok).filter(|t| !matches!(t, Token::Whitespace)).collect::<Vec<_>>().as_slice() {
+                [Token::Ident(s)] => Some(PseudoClass::Dir(s.to_ascii_lowercase())),
+                _ => None,
+            }
         } else {
             // any other unknown functional pseudo → invalidate.
             None
@@ -2288,6 +2294,8 @@ fn bare_pseudo(name: &str) -> PseudoClass {
     } else if name.eq_ignore_ascii_case("popover-open") {
         // E36-M3
         PseudoClass::PopoverOpen
+    } else if name.eq_ignore_ascii_case("modal") {
+        PseudoClass::Modal // E108-M5
     } else if name.eq_ignore_ascii_case("hover") {
         // E77-M2
         PseudoClass::Hover

@@ -135,7 +135,7 @@ pub fn shortcuts<D: Doc>(doc: &mut D, clipboard: &dyn Clipboard, focus: Option<N
         }
         clipboard.set(&text);
         if let Some(f) = focus.filter(|&f| ty == "cut" && doc.delete_backward(f)) {
-            doc.event(f, "input");
+            doc.event_with(f, "input", &[("inputType", "deleteByCut")]);
             mutated = true;
         }
     }
@@ -143,8 +143,14 @@ pub fn shortcuts<D: Doc>(doc: &mut D, clipboard: &dyn Clipboard, focus: Option<N
         let text = clipboard.get();
         let (prevented, _, changed) = doc.clipboard_event(focus, "paste", &text);
         mutated |= changed;
+        // E108-M5: an editing host fires its own `input`.
+        // shortcut: there it says `insertText`, and no event has a
+        // `dataTransfer`; give `Edit` a paste when a page tells them apart.
+        let host = focus.is_some_and(|f| doc.editing_host(f));
         if let Some(f) = focus.filter(|&f| !prevented && doc.insert_text(f, &text)) {
-            doc.event(f, "input");
+            if !host {
+                doc.event_with(f, "input", &[("inputType", "insertFromPaste"), ("data", &text)]);
+            }
             mutated = true;
         }
     }

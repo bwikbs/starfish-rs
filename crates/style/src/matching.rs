@@ -536,23 +536,26 @@ fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass, hm: Option<&HasMe
         // E108-M4: the element a query started from, else the root.
         PseudoClass::Scope => SCOPE.get().map_or_else(|| doc.is_root_element(el), |s| s == el),
         PseudoClass::Lang(want) => lang_matches(doc, el, want),
+        // E108-M5: the element's directionality.
+        PseudoClass::Dir(want) => crate::directionality(doc, el) == want,
         PseudoClass::Not(inner) => !compound_matches(doc, el, inner, hm),
         // E14-M3 form-state pseudo-classes (own-attribute based).
         PseudoClass::Checked => {
             matches!(input_type(doc, el).as_deref(), Some("checkbox" | "radio")) && has("checked")
                 || (tag == Some("option") && has("selected"))
         }
-        PseudoClass::Disabled => {
-            (is_form_control(doc, el) || matches!(tag, Some("option" | "optgroup" | "fieldset")))
-                && has("disabled")
-        }
+        // E108-M5: a fieldset or optgroup disables what it holds.
+        // shortcut: styles are not redone below a fieldset whose `disabled`
+        // changes; restyle its subtree when a page toggles one.
+        PseudoClass::Disabled => doc.form_disabled(el),
         PseudoClass::Enabled => {
-            (is_form_control(doc, el) || matches!(tag, Some("option" | "optgroup")))
-                && !has("disabled")
+            (is_form_control(doc, el) || matches!(tag, Some("option" | "optgroup" | "fieldset")))
+                && !doc.form_disabled(el)
         }
         PseudoClass::Required => is_form_control(doc, el) && has("required"),
-        PseudoClass::ReadOnly => is_text_editable(doc, el) && has("readonly"),
-        PseudoClass::ReadWrite => is_text_editable(doc, el) && !has("readonly"),
+        // E108-M5: a disabled control is read-only too.
+        PseudoClass::ReadOnly => is_text_editable(doc, el) && (has("readonly") || doc.form_disabled(el)),
+        PseudoClass::ReadWrite => is_text_editable(doc, el) && !has("readonly") && !doc.form_disabled(el),
         // E39-M3: constraint-validation pseudo-classes (own-attribute based).
         PseudoClass::Valid => is_validation_candidate(doc, el) && !is_invalid_control(doc, el),
         PseudoClass::Invalid => is_validation_candidate(doc, el) && is_invalid_control(doc, el),
@@ -565,6 +568,7 @@ fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass, hm: Option<&HasMe
         PseudoClass::Optional => is_validation_candidate(doc, el) && !has("required"),
         // E36-M3: open flag lives on the Document, set by show/togglePopover.
         PseudoClass::PopoverOpen => doc.is_popover_open(el),
+        PseudoClass::Modal => doc.is_modal(el), // E108-M5
         // E77-M2: user-interaction state lives on the Document.
         PseudoClass::Hover => is_or_contains(doc, el, doc.interaction().hover),
         PseudoClass::Active => is_or_contains(doc, el, doc.interaction().active),

@@ -559,37 +559,289 @@
   accessor(g.HTMLTableCellElement.prototype, 'cellIndex', function () { const r = this.parentNode; return r && r.localName === 'tr' ? kids(r, 'td', 'th').indexOf(this) : -1; });
 
   // --- <dialog> (HTML §4.11.4) ---
-  // shortcut: `showModal()` opens it and moves the focus; it has no backdrop,
-  // is not in the top layer and the page behind stays active (E108-M5).
-  const RETURN = Symbol('returnValue'), MODAL = Symbol('modal');
+  // E108-M5: showModal() puts it in the top layer (`:modal`, the rest of the
+  // page inert); Escape and, for closedby=any, a click outside it ask it to
+  // close; the focus goes in on opening and back on closing.
+  // shortcut: the cancel event of a close request is always cancelable (no
+  // user activation gating).
+  const RETURN = Symbol('returnValue'), MODAL = Symbol('modal'), BEFORE = Symbol('focused before');
   const task = (f) => g.setTimeout(f, 0);
+  // One `toggle` task per element; a change before it runs updates it.
+  const TOGGLING = new WeakMap();
+  const queueToggle = (e, oldState, now) => {
+    const was = TOGGLING.get(e);
+    if (was) { was.newState = now; return; }
+    const t = { oldState, newState: now };
+    TOGGLING.set(e, t);
+    task(() => { TOGGLING.delete(e); e.dispatchEvent(new g.ToggleEvent('toggle', t)); });
+  };
+  const OPENED = []; // open dialogs, the last opened last
+  const CLOSED_BY = ['any', 'closerequest', 'none'];
+  const closedBy = (d) => {
+    const v = (getAttribute.call(d, 'closedby') || '').toLowerCase();
+    return CLOSED_BY.includes(v) ? v : d[MODAL] ? 'closerequest' : 'none';
+  };
+  const flag = (d, k, value) => define(d, k, { value, writable: true, configurable: true });
   const open = (d, modal) => {
     if (hasAttribute.call(d, 'open')) {
       if (!!d[MODAL] === modal) return;
       throw invalid('The dialog is already open.');
     }
     if (modal && !d.isConnected) throw invalid('The element is not in a Document.');
-    define(d, MODAL, { value: modal, writable: true, configurable: true });
+    if (modal && d.matches(':popover-open')) throw invalid('The dialog is a showing popover.');
+    if (!d.dispatchEvent(new g.ToggleEvent('beforetoggle', { cancelable: true, oldState: 'closed', newState: 'open' }))) return;
+    if (hasAttribute.call(d, 'open') || (modal && !d.isConnected)) return;
+    flag(d, MODAL, modal);
     setAttribute.call(d, 'open', '');
-    const f = d.querySelector('[autofocus]') || d.querySelector('button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]');
-    if (f) f.focus();
+    queueToggle(d, 'closed', 'open');
+    if (modal) native.topLayer(d, true);
+    OPENED.push(d);
+    flag(d, BEFORE, doc.activeElement);
+    focusDialog(d);
+  };
+  // The dialog focusing steps: its autofocus element, else its first
+  // focusable one, else the dialog itself.
+  const focusDialog = (d) => {
+    if (native.inert(d)) return;
+    let to = hasAttribute.call(d, 'autofocus') ? d : null;
+    if (!to) {
+      const all = [...d.querySelectorAll('*')];
+      to = all.find((e) => hasAttribute.call(e, 'autofocus') && focusable(e)) || all.find((e) => focusable(e) || (DELEGATES.has(e) && delegate(e))) || d;
+    }
+    if (to === d) nativeFocus.call(d); else to.focus();
+  };
+  const close = (d, result) => {
+    if (!hasAttribute.call(d, 'open')) return;
+    d.dispatchEvent(new g.ToggleEvent('beforetoggle', { oldState: 'open', newState: 'closed' }));
+    if (!hasAttribute.call(d, 'open')) return;
+    queueToggle(d, 'open', 'closed');
+    removeAttribute.call(d, 'open');
+    if (d[MODAL]) native.topLayer(d, false);
+    flag(d, MODAL, false);
+    const i = OPENED.indexOf(d);
+    if (i >= 0) OPENED.splice(i, 1);
+    if (result !== undefined && result !== null) d.returnValue = result;
+    const before = d[BEFORE];
+    flag(d, BEFORE, null);
+    const now = doc.activeElement;
+    if (before && before.isConnected && (now === doc.body || now === null || d.contains(now))) before.focus();
+    task(() => d.dispatchEvent(new g.Event('close')));
+  };
+  // A close request (Escape, a light dismiss, requestClose()): `cancel`, then close.
+  const request = (d, result) => {
+    if (d.dispatchEvent(new g.Event('cancel', { cancelable: true }))) close(d, result);
   };
   methods(g.HTMLDialogElement.prototype, {
     show() { open(this, false); },
     showModal() { open(this, true); },
-    close(v) {
-      if (!hasAttribute.call(this, 'open')) return;
-      removeAttribute.call(this, 'open');
-      define(this, MODAL, { value: false, writable: true, configurable: true });
-      if (v !== undefined) this.returnValue = v;
-      task(() => this.dispatchEvent(new g.Event('close')));
-    },
-    requestClose(v) {
-      if (hasAttribute.call(this, 'open') && this.dispatchEvent(new g.Event('cancel', { cancelable: true }))) this.close(v);
-    },
+    close(v) { close(this, v); },
+    // Only a dialog in a document can be asked.
+    requestClose(v) { if (hasAttribute.call(this, 'open') && this.isConnected) request(this, v); },
   });
   accessor(g.HTMLDialogElement.prototype, 'returnValue', function () { return this[RETURN] || ''; },
     function (v) { define(this, RETURN, { value: String(v), writable: true, configurable: true }); });
+  accessor(g.HTMLDialogElement.prototype, 'closedBy', function () { return closedBy(this); },
+    function (v) { setAttribute.call(this, 'closedby', String(v)); });
+  // The open dialog opened last; one the parser opened is below those.
+  const topmost = () => {
+    const open = [...doc.querySelectorAll('dialog[open]')];
+    open.sort((a, b) => OPENED.indexOf(a) - OPENED.indexOf(b));
+    return open.pop() || null;
+  };
+  g.addEventListener('keydown', (e) => {
+    if (!e.isTrusted || e.key !== 'Escape') return;
+    task(() => {
+      const d = !e.defaultPrevented && topmost();
+      if (d && closedBy(d) !== 'none') request(d);
+    });
+  });
+  // Light dismiss: a press and a release both outside the topmost dialog,
+  // when it is closedby=any.
+  let pressed = null;
+  const outside = (d, e) => !(e.target instanceof g.Node) || !(e.target === d || d.contains(e.target));
+  g.addEventListener('pointerdown', (e) => {
+    const d = e.isTrusted && topmost();
+    pressed = d && closedBy(d) === 'any' && outside(d, e) ? d : null;
+  }, true);
+  g.addEventListener('pointerup', (e) => {
+    const d = pressed;
+    pressed = null;
+    if (d && e.isTrusted && d === topmost() && outside(d, e)) request(d);
+  }, true);
+
+  // --- <details> toggling (HTML §4.11.1) --- E108-M5
+  native.onToggle((d, opened) => queueToggle(d, opened ? 'closed' : 'open', opened ? 'open' : 'closed'));
+
+  // --- Activation behaviour (DOM §2.9 dispatch, HTML §4.10) --- E108-M5
+  // A script's click (click(), or dispatching a click MouseEvent) runs the
+  // default action of the nearest element that has one; the window's own
+  // clicks are run by the embedder.
+  // shortcut: a link followed this way only navigates its own window (no
+  // `target`, no `download`); route those through the embedder when a page
+  // needs them.
+  const parentOf = (e) => e.parentNode && e.parentNode.nodeType === 11 && e.parentNode.host ? e.parentNode.host : e.parentNode;
+  const summaryOf = (d) => [...d.children].find((c) => c.localName === 'summary');
+  const CHOICE = /^(checkbox|radio)$/, SUBMIT = /^(submit|image)$/;
+  const activates = (e) => {
+    if (!(e instanceof g.HTMLElement)) return false;
+    switch (e.localName) {
+      case 'a': case 'area': return hasAttribute.call(e, 'href');
+      case 'button': case 'label': return true;
+      case 'input': return CHOICE.test(e.type) || SUBMIT.test(e.type) || e.type === 'reset';
+      case 'summary': { const d = e.parentNode; return !!d && d.localName === 'details' && summaryOf(d) === e; }
+      default: return false;
+    }
+  };
+  const radios = (r) => {
+    const name = r.name, root = r.getRootNode(), form = r.form;
+    if (!name) return [r];
+    return [...root.querySelectorAll('input[type=radio i]')].filter((x) => x.name === name && x.form === form);
+  };
+  const disabledControl = (e) => /^(button|input|select|textarea)$/.test(e.localName) && e.matches(':disabled');
+  const act = (t, ev, saved) => {
+    switch (t.localName) {
+      case 'input':
+        if (CHOICE.test(t.type)) {
+          if (t.isConnected && (t.type === 'checkbox' || !saved[0])) {
+            t.dispatchEvent(new g.Event('input', { bubbles: true, composed: true }));
+            t.dispatchEvent(new g.Event('change', { bubbles: true }));
+          }
+          return;
+        }
+        // falls through: submit, image, reset
+      case 'button': {
+        const type = t.type, form = t.form;
+        if (disabledControl(t) || !form) return;
+        if (type === 'submit' || type === 'image') form.requestSubmit(t);
+        else if (type === 'reset') form.reset();
+        return;
+      }
+      case 'label': {
+        const c = t.control;
+        const inside = ev.target instanceof g.Node && [...t.querySelectorAll('a[href],button,input,select,textarea,details,summary,[tabindex]')].some((x) => x === ev.target || x.contains(ev.target));
+        if (c && !inside && c !== ev.target && !c.contains(ev.target)) c.click();
+        return;
+      }
+      case 'summary': { const d = t.parentNode; d.open = !d.open; return; }
+      default:
+        if (!hasAttribute.call(t, 'download') && !(t.target && t.target !== '_self')) g.location.assign(t.href);
+    }
+  };
+  // Taken now: a worker's scope deletes the window's interfaces.
+  const { MouseEvent, Node } = g;
+  const activated = (target, ev, run) => {
+    let t = null;
+    if (ev instanceof MouseEvent && ev.type === 'click' && !ev.isTrusted && target instanceof Node) {
+      for (let e = target; e; e = ev.bubbles ? parentOf(e) : null) if (activates(e)) { t = e; break; }
+    }
+    if (!t) return run();
+    // Legacy pre-activation: a checkbox flips, a radio checks, before listeners run.
+    let saved = null;
+    if (t.localName === 'input' && CHOICE.test(t.type)) {
+      saved = [t.checked, t.indeterminate, radios(t).filter((x) => x.checked)];
+      if (t.type === 'checkbox') { t.checked = !saved[0]; t.indeterminate = false; } else {
+        for (const x of saved[2]) x.checked = false;
+        t.checked = true;
+      }
+    }
+    const ok = run();
+    if (ev.defaultPrevented) {
+      if (saved) {
+        if (t.type === 'radio') { t.checked = false; for (const x of saved[2]) x.checked = true; } else { t.checked = saved[0]; t.indeterminate = saved[1]; }
+      }
+    } else act(t, ev, saved);
+    return ok;
+  };
+  const dispatchEvent = g.EventTarget.prototype.dispatchEvent;
+  methods(g.EventTarget.prototype, {
+    dispatchEvent(ev) { return activated(this, ev, () => dispatchEvent.call(this, ev)); },
+  });
+  const CLICKING = new WeakSet(); // HTML's "click in progress flag"
+  methods(g.HTMLElement.prototype, {
+    click() {
+      if (disabledControl(this) || CLICKING.has(this)) return;
+      CLICKING.add(this);
+      try {
+        this.dispatchEvent(new g.MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: g }));
+      } finally { CLICKING.delete(this); }
+    },
+  });
+
+  // --- Focus (HTML §6.6.3) --- E108-M5
+  // focus() moves the focus only to a focusable area that is being rendered;
+  // a host whose shadow root delegates the focus passes it to the first one
+  // inside.
+  // shortcut: no sequential focus navigation order here (tabindex order is the
+  // embedder's).
+  const FOCUSABLE = 'a[href],area[href],button,input:not([type=hidden i]),select,textarea,iframe,[tabindex],[contenteditable]:not([contenteditable=false i])';
+  const nativeFocus = g.HTMLElement.prototype.focus, { attachShadow } = g.Element.prototype;
+  const DELEGATES = new WeakMap(); // host → its shadow root, when it delegates the focus
+  const up = (e) => e.parentElement || (e.parentNode && e.parentNode.host) || null;
+  const rendered = (e) => {
+    if (e.localName === 'area') return true;
+    if (g.getComputedStyle(e).display === 'contents') { const p = up(e); return !p || rendered(p); }
+    return e.getClientRects().length > 0 && g.getComputedStyle(e).visibility !== 'hidden';
+  };
+  const focusable = (e) => e.isConnected && !e.matches(':disabled') && !native.inert(e)
+    && (e.matches(FOCUSABLE) || (e.localName === 'summary' && activates(e))) && rendered(e);
+  const delegate = (host) => {
+    const root = DELEGATES.get(host);
+    if (!root) return null;
+    for (const e of root.querySelectorAll('*')) {
+      if (focusable(e)) return e;
+      const inner = DELEGATES.has(e) && delegate(e);
+      if (inner) return inner;
+    }
+    return null;
+  };
+  methods(g.Element.prototype, {
+    attachShadow(o) {
+      const root = attachShadow.call(this, o);
+      if (o && o.delegatesFocus) DELEGATES.set(this, root);
+      return root;
+    },
+  });
+  if (g.ShadowRoot) accessor(g.ShadowRoot.prototype, 'delegatesFocus', function () { return DELEGATES.get(this.host) === this; });
+  const focus = function focus() {
+    let t = this;
+    if (DELEGATES.has(t) && !(t.hasAttribute('tabindex') && focusable(t))) {
+      const now = doc.activeElement;
+      for (let e = now; e; e = up(e)) if (e === t) return; // the focus is inside already
+      t = delegate(t);
+    } else if (t.localName === 'label' && !focusable(t)) {
+      const c = t.control; // a label passes the focus to its control
+      t = c && focusable(c) ? c : null;
+    } else if (!focusable(t)) t = null;
+    if (t) nativeFocus.call(t);
+  };
+  for (const k of ['HTMLElement', 'SVGElement', 'MathMLElement']) if (g[k]) methods(g[k].prototype, { focus });
+  // `activeElement`: the focused element as seen from a tree, its host when
+  // it is in a shadow tree below (DOM "retarget").
+  const focused = Object.getOwnPropertyDescriptor(g.Document.prototype, 'activeElement').get;
+  const seenFrom = (root) => {
+    let n = focused.call(root.nodeType === 9 ? root : root.ownerDocument);
+    while (n && n.getRootNode() !== root) {
+      const r = n.getRootNode();
+      n = r.nodeType === 11 && r.host ? r.host : null;
+    }
+    return n;
+  };
+  accessor(g.Document.prototype, 'activeElement', function () { return seenFrom(this); });
+  if (g.ShadowRoot) accessor(g.ShadowRoot.prototype, 'activeElement', function () { return seenFrom(this); });
+  // Autofocus (HTML §6.6.7): once parsed, the first [autofocus] element that
+  // can take the focus, unless something has it.
+  // shortcut: an element inserted later is no candidate.
+  const sameOriginUp = () => {
+    try {
+      for (let w = g; w.parent !== w; w = w.parent) if (w.parent.location.origin !== g.location.origin) return false;
+      return true;
+    } catch (e) { return false; }
+  };
+  doc.addEventListener('DOMContentLoaded', () => task(() => {
+    if ((doc.activeElement && doc.activeElement !== doc.body) || !sameOriginUp()) return;
+    const e = [...doc.querySelectorAll('[autofocus]')].find(focusable);
+    if (e) e.focus();
+  }));
 
   // --- Element leftovers ---
   accessor(g.HTMLElement.prototype, 'outerText', function () { return this.innerText; }, function (v) {

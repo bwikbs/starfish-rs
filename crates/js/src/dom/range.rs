@@ -506,12 +506,12 @@ fn ranged_children(shared: &SharedDoc, s: &RangeSnap) -> (NodeId, Vec<NodeId>) {
     (ca, kids[lo..hi].to_vec())
 }
 
-/// Create a detached fragment-like holder element and deep-clone each ranged
-/// child into it (same document). Returns the holder `NodeId`. The original
-/// nodes are untouched.
+/// Create a detached `DocumentFragment` (E108-M5: a real one) and deep-clone
+/// each ranged child into it (same document). Returns its `NodeId`. The
+/// original nodes are untouched.
 fn build_fragment(shared: &SharedDoc, nodes: &[NodeId]) -> NodeId {
     let mut doc = shared.borrow_mut();
-    let holder = doc.create_element("#document-fragment");
+    let holder = doc.create_document_fragment();
     for &n in nodes {
         let copy = doc.clone_node_deep(n);
         doc.append_child(holder, copy);
@@ -541,6 +541,12 @@ fn r_extract_contents(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsRe
         return Ok(JsValue::null());
     };
     let (ca, nodes) = ranged_children(&shared, &s);
+    // E108-M5: the range collapses where the contents were.
+    let at = if s.start_container == ca.index() {
+        s.start_offset
+    } else {
+        nodes.first().and_then(|&n| node_index_in_parent(&shared, n)).map_or(s.start_offset, |(_, i)| i)
+    };
     let holder = build_fragment(&shared, &nodes);
     {
         let mut doc = shared.borrow_mut();
@@ -548,6 +554,8 @@ fn r_extract_contents(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsRe
             let _ = doc.remove_child(ca, n);
         }
     }
+    let point = if s.start_container == ca.index() || !nodes.is_empty() { (ca.index(), at) } else { (s.start_container, s.start_offset) };
+    set_points(ctx, id, Some(point), Some(point));
     Ok(wrap_node(holder, ctx)?.into())
 }
 

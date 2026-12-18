@@ -45,6 +45,14 @@ rp   { display: none }
    attribute hides any element. An open dialog gets a bordered, padded box. */
 dialog { display: block; border: 2px solid #767676; padding: 16px; background: #fff }
 dialog:not([open]) { display: none }
+/* E108-M5: as Chrome's: centred across the page, a modal one in the window.
+   shortcut: a modal dialog is not in a real top layer; z-index puts it above
+   the page unless an ancestor makes its own stacking context or containing
+   block, and it has no ::backdrop. */
+dialog { position: absolute; inset-inline: 0; width: fit-content; height: fit-content; margin: auto;
+         border: solid; color: CanvasText; background-color: Canvas }
+dialog:modal { position: fixed; inset-block: 0; overflow: auto; z-index: 2147483647;
+               max-width: calc(100% - 6px - 2em); max-height: calc(100% - 6px - 2em) }
 [hidden] { display: none }
 
 /* E36-M3: a [popover] element is hidden until its internal open flag is set

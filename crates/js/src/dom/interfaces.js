@@ -327,7 +327,7 @@
   eventIface('AnimationPlaybackEvent', Event, [['currentTime', null], ['timelineTime', null]]); // E100-M4
   eventIface('TransitionEvent', Event, [['propertyName', ''], ['elapsedTime', 0], ['pseudoElement', '']]);
   eventIface('SubmitEvent', Event, [['submitter', null]]);
-  eventIface('ToggleEvent', Event, [['oldState', ''], ['newState', '']]);
+  eventIface('ToggleEvent', Event, [['oldState', ''], ['newState', ''], ['source', null]]); // E108-M5: source
   eventIface('BeforeUnloadEvent', Event, []);
   eventIface('ClipboardEvent', Event, [['clipboardData', null]]);
 
@@ -409,6 +409,7 @@
       'Element CharacterData': ['nextElementSibling', 'previousElementSibling'],
       'Element Text': ['assignedSlot'],
       'Element ShadowRoot': ['innerHTML'],
+      ShadowRoot: ['host', 'mode'], // E108-M5
       DocumentType: ['publicId', 'systemId'],
       Element: ['attributes', 'attachShadow', 'className', 'clientHeight', 'clientWidth', 'closest', 'getAttribute',
         'getAttributeNames', 'hasAttribute', 'id', 'insertAdjacentElement', 'insertAdjacentHTML', 'insertAdjacentText',

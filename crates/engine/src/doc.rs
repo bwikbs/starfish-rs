@@ -141,6 +141,17 @@ impl Doc for PageDoc {
     fn activate(&mut self, node: NodeId) -> bool {
         self.page.activate(node)
     }
+    fn body(&self) -> Option<NodeId> {
+        let doc = self.page.document(); // E108-M5
+        let html = doc.children(doc.root()).into_iter().find(|&c| doc.tag_name(c).is_some())?;
+        doc.children(html).into_iter().find(|&c| doc.tag_name(c) == Some("body"))
+    }
+    fn pre_activate(&mut self, node: NodeId) -> Option<Vec<(NodeId, bool)>> {
+        self.page.pre_activate(node) // E108-M5
+    }
+    fn undo_activation(&mut self, node: NodeId, before: &[(NodeId, bool)]) {
+        self.page.undo_activation(node, before)
+    }
     fn insert_text(&mut self, node: NodeId, text: &str) -> bool {
         self.page.insert_text(node, text)
     }
@@ -186,6 +197,12 @@ impl Doc for PageDoc {
     }
     fn mouse(&mut self, node: NodeId, ty: &str, client: (f32, f32), scroll_y: f32) -> (bool, bool) {
         self.page.dispatch_mouse(node, ty, client, scroll_y)
+    }
+    fn connected(&self, node: NodeId) -> bool {
+        self.page.is_connected(node)
+    }
+    fn wheel(&mut self, node: NodeId, client: (f32, f32), scroll_y: f32, dy: f32) -> (bool, bool) {
+        self.page.dispatch_wheel(node, client, scroll_y, (0.0, dy))
     }
     fn scroll_by(&mut self, node: NodeId, dx: f32, dy: f32) -> bool {
         self.page.scroll_by(node, dx, dy)

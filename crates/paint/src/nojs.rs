@@ -46,6 +46,7 @@ pub enum HostRequest {
     HistoryGo(i32),
     Submit(NodeId),
     Focus(Option<NodeId>),
+    Focused(Option<NodeId>), // E108-M5
     PushState { url: Url, replace: bool, id: u32 },
     Scroll(f32),
     Written,
@@ -195,6 +196,10 @@ impl ScriptSession {
         _buttons: u16,
         _detail: i32,
     ) -> EventOutcome {
+        match *self {}
+    }
+
+    pub fn dispatch_wheel_event_in_frame(&mut self, _path: &[NodeId], _target: NodeId, _at: (Xy, Xy), _delta: Xy) -> EventOutcome {
         match *self {}
     }
 

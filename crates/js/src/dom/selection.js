@@ -37,6 +37,135 @@
   };
   const collapsed = (s) => s[0] === s[2] && s[1] === s[3];
 
+  // E108-M5: the comparison and insertion members of Range (DOM §5.5), over
+  // `n.cmp`; `undefined` from it means the two points are in different trees.
+  // shortcut: ranges are not live, so only this range follows the splits and
+  // insertions of `insertNode`; make them live when a site keeps ranges over
+  // edits.
+  const index = (v) => Array.prototype.indexOf.call(v.parentNode.childNodes, v);
+  const how = { START_TO_START: 0, START_TO_END: 1, END_TO_END: 2, END_TO_START: 3 };
+  for (const [k, v] of Object.entries(how)) {
+    defineProperty(Range, k, { value: v, enumerable: true });
+    defineProperty(Range.prototype, k, { value: v, enumerable: true });
+  }
+  // Where (v, offset) lies against the range: -1 before, 1 after, 0 inside,
+  // undefined in another tree; the point is validated first.
+  const where = (r, v, offset) => {
+    node(v);
+    offset = ulong(offset);
+    if (n.cmp(v, 0, r.startContainer, r.startOffset) === undefined) return undefined;
+    point(v, offset);
+    if (n.cmp(v, offset, r.startContainer, r.startOffset) < 0) return -1;
+    return n.cmp(v, offset, r.endContainer, r.endOffset) > 0 ? 1 : 0;
+  };
+  // DOM "ensure pre-insertion validity" of `v` into `parent` before `child`.
+  const insertable = (v, parent, child) => {
+    const t = parent.nodeType;
+    if (t !== 1 && t !== 9 && t !== 11) fail('HierarchyRequestError', 'The parent cannot have children');
+    for (let a = parent; a; a = a.parentNode || (a.nodeType === 11 ? a.host : null)) {
+      if (a === v) fail('HierarchyRequestError', 'The node is an ancestor of the parent');
+    }
+    if (child && child.parentNode !== parent) fail('NotFoundError', 'The child is not in the parent');
+    const k = v.nodeType;
+    if (![1, 3, 4, 7, 8, 10, 11].includes(k) || (k === 3 && t === 9) || (k === 10 && t !== 9)) {
+      fail('HierarchyRequestError', 'The node cannot be inserted here');
+    }
+    if (t !== 9) return;
+    const kids = Array.from(parent.childNodes);
+    const after = child ? kids.slice(kids.indexOf(child)) : [];
+    const elements = k === 11 ? Array.from(v.childNodes).filter((c) => c.nodeType === 1).length : k === 1 ? 1 : 0;
+    if (k === 11 && Array.from(v.childNodes).some((c) => c.nodeType === 3)) fail('HierarchyRequestError', 'Text in a document');
+    if (elements > 1 || (elements && (parent.documentElement || after.some((c) => c.nodeType === 10)))) {
+      fail('HierarchyRequestError', 'A document has one element, after its doctype');
+    }
+    if (k === 10 && (parent.doctype || kids.slice(0, child ? kids.indexOf(child) : kids.length).some((c) => c.nodeType === 1))) {
+      fail('HierarchyRequestError', 'A document has one doctype, before its element');
+    }
+  };
+  Object.assign(Range.prototype, {
+    detach() {},
+    compareBoundaryPoints(type, source) {
+      range(source);
+      type = Number(type) & 0xffff;
+      if (type > 3) fail('NotSupportedError', 'Unknown comparison');
+      const ends = (r, end) => (end ? [r.endContainer, r.endOffset] : [r.startContainer, r.startOffset]);
+      // START_TO_START, START_TO_END, END_TO_END, END_TO_START: (this end?, source end?).
+      const [mine, theirs] = [[false, false], [true, false], [true, true], [false, true]][type];
+      const [a, b] = [ends(this, mine), ends(source, theirs)];
+      const c = n.cmp(a[0], a[1], b[0], b[1]);
+      if (c === undefined) fail('WrongDocumentError', 'The ranges are in different trees');
+      return c;
+    },
+    isPointInRange(v, offset) { return where(this, v, offset) === 0; },
+    comparePoint(v, offset) {
+      const c = where(this, v, offset);
+      if (c === undefined) fail('WrongDocumentError', 'The point is in another tree');
+      return c;
+    },
+    intersectsNode(v) {
+      node(v);
+      if (n.cmp(v, 0, this.startContainer, this.startOffset) === undefined) return false;
+      const parent = v.parentNode;
+      if (!parent) return true;
+      const i = index(v);
+      return n.cmp(parent, i, this.endContainer, this.endOffset) < 0
+        && n.cmp(parent, i + 1, this.startContainer, this.startOffset) > 0;
+    },
+    insertNode(v) {
+      node(v);
+      const start = this.startContainer, so = this.startOffset;
+      const t = start.nodeType;
+      if (t === 7 || t === 8 || (t === 3 && !start.parentNode) || start === v) {
+        fail('HierarchyRequestError', 'Cannot insert here');
+      }
+      let ref = t === 3 ? start : start.childNodes[so] || null;
+      const parent = ref ? ref.parentNode : start;
+      insertable(v, parent, ref);
+      // This range's points, moved as a live range's would be.
+      const pts = [[start, so], [this.endContainer, this.endOffset]];
+      const shift = (p, i, d) => { for (const q of pts) if (q[0] === p && q[1] > i) q[1] += d; };
+      if (t === 3) {
+        ref = start.splitText(so);
+        for (const q of pts) if (q[0] === start && q[1] > so) [q[0], q[1]] = [ref, q[1] - so];
+        shift(parent, index(start), 1);
+      }
+      if (v === ref) ref = v.nextSibling;
+      if (v.parentNode) {
+        const p = v.parentNode, i = index(v);
+        v.remove();
+        shift(p, i, -1);
+      }
+      const at = ref ? index(ref) : parent.childNodes.length;
+      const count = v.nodeType === 11 ? v.childNodes.length : 1;
+      parent.insertBefore(v, ref);
+      const wasCollapsed = pts[0][0] === pts[1][0] && pts[0][1] === pts[1][1];
+      shift(parent, at, count);
+      if (wasCollapsed) pts[1] = [parent, at + count];
+      this.setStart(...pts[0]);
+      this.setEnd(...pts[1]);
+    },
+    surroundContents(v) {
+      node(v);
+      // A non-Text node holding one boundary but not the other is partially selected.
+      const holds = (a, c) => a === c || a.contains(c);
+      for (const [x, y] of [[this.startContainer, this.endContainer], [this.endContainer, this.startContainer]]) {
+        for (let a = x; a; a = a.parentNode) {
+          if (a.nodeType !== 3 && !holds(a, y)) fail('InvalidStateError', 'The range partially selects a non-Text node');
+        }
+      }
+      const k = v.nodeType;
+      if (k === 9 || k === 10 || k === 11) fail('InvalidNodeTypeError', 'Cannot surround with this node');
+      const fragment = this.extractContents();
+      while (v.firstChild) v.removeChild(v.firstChild);
+      this.insertNode(v);
+      v.appendChild(fragment);
+      this.selectNode(v);
+    },
+  });
+  for (const k of ['detach', 'compareBoundaryPoints', 'isPointInRange', 'comparePoint', 'intersectsNode', 'insertNode', 'surroundContents']) {
+    defineProperty(Range.prototype, k, { enumerable: true });
+  }
+
   class Selection {
     constructor() { throw new TypeError('Illegal constructor'); }
     getRangeAt(index) {

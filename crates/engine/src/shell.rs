@@ -282,6 +282,15 @@ pub trait Doc {
     /// The default action of an uncancelled click on `node` (toggle a
     /// checkbox…). Returns whether the document changed.
     fn activate(&mut self, node: NodeId) -> bool;
+    /// E108-M5: `activate` before the click event is fired; the checkedness
+    /// it changed, `None` when nothing changed.
+    fn pre_activate(&mut self, node: NodeId) -> Option<Vec<(NodeId, bool)>>;
+    /// E108-M5: the `<body>`, which takes the keys when nothing has the focus.
+    fn body(&self) -> Option<NodeId> {
+        None
+    }
+    /// E108-M5: undo `pre_activate(node)` after a cancelled click.
+    fn undo_activation(&mut self, node: NodeId, before: &[(NodeId, bool)]);
     /// Type `text` into `node`. False when it is not an editable text control.
     fn insert_text(&mut self, node: NodeId, text: &str) -> bool;
     /// Backspace in `node`. False when it is not an editable text control or
@@ -323,6 +332,15 @@ pub trait Doc {
     /// Fire a mouse event `ty` at `node` with the pointer's window position
     /// and the page scroll offset. Returns like `event`.
     fn mouse(&mut self, node: NodeId, ty: &str, client: (f32, f32), scroll_y: f32) -> (bool, bool);
+    /// E108-M5: whether `node` is in the document.
+    fn connected(&self, _node: NodeId) -> bool {
+        true
+    }
+    /// E108-M5: a `wheel` event at `node`, the wheel turned by `dy` px.
+    /// Returns like `event`.
+    fn wheel(&mut self, _node: NodeId, _client: (f32, f32), _scroll_y: f32, _dy: f32) -> (bool, bool) {
+        (false, false)
+    }
     /// Scroll the scroll container `node`, clamped. Returns whether its
     /// offset changed.
     fn scroll_by(&mut self, node: NodeId, dx: f32, dy: f32) -> bool;
@@ -558,6 +576,9 @@ pub struct Shell<D, L> {
     was_down: bool,
     /// Offset of the grab point below the thumb's top while it is dragged.
     drag: Option<f32>,
+    /// E108-M5: the wheel transaction: its target, when and where the wheel
+    /// last turned.
+    wheel_target: Option<(NodeId, f32, Option<(f32, f32)>)>,
     /// The element under the pointer, and the pointer, in the previous frame.
     last_over: Option<NodeId>,
     last_mouse: Option<(f32, f32)>,
@@ -618,6 +639,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             scroll: 0.0,
             was_down: false,
             drag: None,
+            wheel_target: None,
             last_over: None,
             last_mouse: None,
             press: None,
@@ -766,6 +788,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             // The old document's nodes mean nothing in the new one.
             self.info.hit.clear();
             self.info.scrollers.clear();
+            self.wheel_target = None;
             self.last_over = None;
             self.press = None;
             self.last_click = None;
@@ -969,6 +992,10 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         } else {
             None
         };
+        // E108-M5: a checkbox / radio changes before the click's listeners
+        // run, and changes back when one cancels it.
+        let pre = clicked_node.and_then(|n| self.doc.pre_activate(n));
+        mutated |= pre.is_some();
         let (prevented, changed) = match (clicked_node, pointer_click) {
             (Some(n), Some(_)) => self.doc.mouse(n, "click", client, self.scroll),
             // A keyboard click has no pointer position.
@@ -976,8 +1003,14 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             (None, _) => (false, false),
         };
         mutated |= changed;
-        if let Some(n) = clicked_node.filter(|_| !prevented) {
-            mutated |= activate(&mut self.doc, n);
+        if let (Some(n), Some(before)) = (clicked_node, &pre) {
+            if prevented {
+                self.doc.undo_activation(n, before);
+            } else {
+                let control = self.doc.activation_target(n).unwrap_or(n);
+                self.doc.event(control, "input");
+                self.doc.event(control, "change");
+            }
         }
         // A second click on the same element within 0.5s is a double click.
         if let Some((_, t)) = &mut self.last_click {
@@ -1058,7 +1091,8 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         if !alt {
             let typed = input.text.chars().filter(|_| !input.ctrl);
             keys.extend(typed.map(String::from));
-            let named = [(Key::Backspace, "Backspace"), (Key::Delete, "Delete")];
+            // E108-M5: and Escape, which asks a dialog to close.
+            let named = [(Key::Backspace, "Backspace"), (Key::Delete, "Delete"), (Key::Escape, "Escape")];
             // Alt+Left / Alt+Right stay history navigation in a text control.
             let caret = [
                 (Key::Left, "ArrowLeft"),
@@ -1077,7 +1111,8 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         let mut entered = None;
         // The focused element took the Space key, so it must not scroll.
         let mut space_used = false;
-        if let Some(f) = self.state.focus {
+        // E108-M5: with nothing focused, the body takes them.
+        if let Some(f) = self.state.focus.or_else(|| self.doc.body()) {
             for key in &keys {
                 let init = [("key", key.as_str())];
                 let (prevented, changed) = self.doc.event_with(f, "keydown", &init);
@@ -1104,11 +1139,18 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                             entered = Some(f);
                             false
                         }
+                        "Escape" => false,
                         text => self.doc.insert_text(f, text),
                     };
                     // E101-M4: an editing host fired its own `input`.
                     if edited && !host {
-                        self.doc.event(f, "input");
+                        let what = match key.as_str() {
+                            "Backspace" => [("inputType", "deleteContentBackward")].as_slice(),
+                            "Delete" => &[("inputType", "deleteContentForward")],
+                            "Enter" => &[("inputType", "insertLineBreak")],
+                            text => &[("inputType", "insertText"), ("data", text)],
+                        };
+                        self.doc.event_with(f, "input", what); // E108-M5
                     }
                     // Space activates a focused checkbox / radio.
                     // shortcut: no `click` event is fired for it; fire it once
@@ -1137,6 +1179,15 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         let mut navigated = false;
         for request in self.doc.take_requests() {
             let (url, idx, reload) = match request {
+                // E108-M5: the document has it and fired its events.
+                HostRequest::Focused(f) => {
+                    self.state.focus = f;
+                    self.applied.focus = f;
+                    if let Some(r) = f.and_then(|n| box_of(&self.info.hit, n)) {
+                        self.scroll = scroll_into_view(self.scroll, r.y, r.height, h);
+                    }
+                    continue;
+                }
                 HostRequest::Focus(f) => {
                     // No ring: it is not keyboard focus.
                     self.state.focus = f;
@@ -1211,6 +1262,23 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         // The wheel scrolls the innermost scroller under the pointer that can
         // still move, else the page (E82-M4).
         let mut wheel = -input.wheel_y / 10.0 * LINE;
+        // E108-M5: a cancelled `wheel` event scrolls nothing. The events of
+        // one turn (no pause of 500 ms, the pointer still) go to its first
+        // target, and to none once that left the document (UI Events "wheel
+        // event transactions").
+        let latched = self.wheel_target.filter(|&(_, at, pos)| self.elapsed - at < 0.5 && pos == mouse);
+        let target = latched.map_or(over, |(n, ..)| Some(n));
+        if let Some(n) = target.filter(|_| wheel != 0.0) {
+            self.wheel_target = Some((n, self.elapsed, mouse));
+            let (prevented, changed) = match self.doc.connected(n) {
+                true => self.doc.wheel(n, client, self.scroll, wheel),
+                false => (false, false),
+            };
+            mutated |= changed;
+            if prevented {
+                wheel = 0.0;
+            }
+        }
         if let Some((x, y)) = mouse.filter(|_| wheel != 0.0) {
             let y = y + self.scroll;
             let mut under =

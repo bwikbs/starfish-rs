@@ -84,6 +84,9 @@ pub enum HostRequest {
     /// `element.focus()` (`Some`) / `element.blur()` on the focused element
     /// (`None`).
     Focus(Option<NodeId>),
+    /// E108-M5: `element.focus()` / `blur()` moved the focus (`None`: to no
+    /// element) and fired its events already.
+    Focused(Option<NodeId>),
     /// E108-M1: `form.submit()` (the `<form>`) / `form.requestSubmit(button)`.
     Submit(NodeId),
     /// `history.pushState()` / `replaceState()` (and a `location.hash`
@@ -572,6 +575,15 @@ impl ScriptSession {
             no_bubble: matches!(event_type, "mouseenter" | "mouseleave"),
             ..Default::default()
         };
+        // E108-M5: a disabled form control gets no clicks (HTML §4.10.18.5).
+        if matches!(event_type, "click" | "dblclick" | "auxclick") && path.is_empty() {
+            let doc = self.document();
+            let control = std::iter::successors(Some(target), |&n| doc.parent(n))
+                .find(|&n| matches!(doc.tag_name(n), Some("button" | "input" | "select" | "textarea")));
+            if control.is_some_and(|c| doc.form_disabled(c)) {
+                return EventOutcome::default();
+            }
+        }
         // E105-M4: the pointer event, then the mouse event that goes with it.
         let Some(what) = event_type.strip_prefix("mouse") else {
             return self.dispatch_event_in_frame(path, target, event_type, init);
@@ -609,6 +621,30 @@ impl ScriptSession {
             }
         }
         out
+    }
+
+    /// E108-M5: the wheel turned by `delta` px over `target`: a `wheel` event.
+    pub fn dispatch_wheel_event_in_frame(
+        &mut self,
+        path: &[NodeId],
+        target: NodeId,
+        (client, page): ((f64, f64), (f64, f64)),
+        delta: (f64, f64),
+    ) -> EventOutcome {
+        let numbers = [
+            ("clientX", client.0),
+            ("clientY", client.1),
+            ("pageX", page.0),
+            ("pageY", page.1),
+            ("screenX", client.0),
+            ("screenY", client.1),
+            ("x", client.0),
+            ("y", client.1),
+            ("deltaX", delta.0),
+            ("deltaY", delta.1),
+        ];
+        let init = EventInit { numbers: &numbers, ..Default::default() };
+        self.dispatch_event_in_frame(path, target, "wheel", init)
     }
 
     /// E99-M5: the user followed a link or submitted a form (`post`: its
@@ -5318,18 +5354,13 @@ el.remove();\
              console.log(document.activeElement === a); b.blur(); a.blur(); });</script>",
         );
         assert!(load.errors.is_empty(), "{:?}", load.errors);
-        // blur() on a non-focused element queues nothing; focus() does not
-        // itself move focus.
-        assert_eq!(texts(&load.console), ["true true", "true"]);
+        // blur() on a non-focused element queues nothing; E108-M5: focus()
+        // moves the focus at once and tells the embedder.
+        assert_eq!(texts(&load.console), ["true true", "false"]);
         let (a, b) = (by_id(&s.document(), "a"), by_id(&s.document(), "b"));
-        assert_eq!(s.take_requests(), [HostRequest::Focus(Some(a))]);
-        // The embedder acts on it and writes the state back.
-        s.document_mut().set_interaction(starfish_dom::Interaction {
-            focus: Some(a),
-            ..Default::default()
-        });
+        assert_eq!(s.take_requests(), [HostRequest::Focused(Some(a))]);
         assert_eq!(texts(&s.dispatch_event(b, "click").console), ["true"]);
-        assert_eq!(s.take_requests(), [HostRequest::Focus(None)]);
+        assert_eq!(s.take_requests(), [HostRequest::Focused(None)]);
     }
 
     #[test]

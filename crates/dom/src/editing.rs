@@ -75,6 +75,9 @@ fn own_state(doc: &Document, n: NodeId) -> Option<bool> {
 /// `None`: `node` is not editable (e.g. inside a `contenteditable="false"`
 /// island).
 pub fn editing_host(doc: &Document, node: NodeId) -> Option<NodeId> {
+    if doc.is_inert(node) {
+        return None; // E108-M5: inert content is not editable
+    }
     if doc.design_mode() {
         return doc
             .children(doc.root())

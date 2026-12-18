@@ -141,6 +141,8 @@ pub enum PseudoClass {
     Scope,
     /// `:lang(xx)` — `lang` of the element/ancestor matches `xx` or `xx-*`.
     Lang(String),
+    /// E108-M5: `:dir(ltr | rtl)`; any other ident is valid and never matches.
+    Dir(String),
     /// `:not(<single simple/compound selector>)`.
     Not(Box<Compound>),
     /// `:checked` — a checked checkbox/radio or a selected `<option>` (E14-M3).
@@ -168,6 +170,8 @@ pub enum PseudoClass {
     /// `:popover-open` — a `[popover]` element with its internal open flag set
     /// (E36-M3). State lives on the `Document`, not as an attribute.
     PopoverOpen,
+    /// E108-M5: `:modal` — a dialog opened with `showModal()`.
+    Modal,
     // E77-M2: user-interaction pseudos, matched against `Document::interaction()`.
     /// `:hover` — the hovered element or one of its ancestors.
     Hover,

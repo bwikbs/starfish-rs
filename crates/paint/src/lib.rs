@@ -739,7 +739,8 @@ impl<'b> order::Visit<'b> for HitWalk<'_> {
             self.control = Some((b.dimensions.content, sp));
         }
         let inert = b.style(self.styled).is_some_and(|s| s.pointer_events == PointerEvents::None)
-            || hidden;
+            || hidden
+            || self.doc.is_inert(node); // E108-M5
         if let Some(r) = sp.rect(b.dimensions.border_box()).filter(|_| !inert) {
             self.hit.push((r, node));
             // E99-M5: then what the frame in an `<iframe>` box shows.
@@ -1132,7 +1133,8 @@ fn collect_links(root: &LayoutBox, styled: &StyledTree, doc: &Document, base: &U
         let is_link = |&id: &NodeId| doc.tag_name(id) == Some("a") && doc.get_attribute(id, "href").is_some();
         let anchor = std::iter::successors(Some(b.style.node()), |&id| doc.parent(id)).find(is_link);
         // E83-M3: a hidden box is no link target; its visible descendants still are.
-        let Some(a) = anchor.filter(|_| !display::hidden(b, styled)) else {
+        // E108-M5: nor an inert one.
+        let Some(a) = anchor.filter(|&a| !display::hidden(b, styled) && !doc.is_inert(a)) else {
             return true;
         };
         let url = doc.get_attribute(a, "href").and_then(|h| base.join(h).ok());
@@ -1841,6 +1843,42 @@ impl<'a> Page<'a> {
         self.mutate(|doc| activate_default(doc, node))
     }
 
+    /// E108-M5: the legacy pre-activation of a click on `node`: `activate`
+    /// before the `click` event runs, so its listeners see the new state.
+    /// Returns the checkedness it changed, for `undo_activation` when the
+    /// event is cancelled; `None` when nothing changed.
+    pub fn pre_activate(&mut self, node: NodeId) -> Option<Vec<(NodeId, bool)>> {
+        if let Some(out) = frames::with(self, node, |p, n| p.pre_activate(n)) {
+            return out;
+        }
+        activation_target(&self.doc, node)?;
+        let doc = &self.doc;
+        let before = subtree(doc, doc.root())
+            .into_iter()
+            .filter(|&n| choice_input(doc, n).is_some())
+            .map(|n| (n, doc.get_attribute(n, "checked").is_some()))
+            .collect();
+        self.activate(node).then_some(before)
+    }
+
+    /// E108-M5: put back the checkedness `pre_activate(node)` changed.
+    pub fn undo_activation(&mut self, node: NodeId, before: &[(NodeId, bool)]) {
+        if frames::with(self, node, |p, n| p.undo_activation(n, before)).is_some() {
+            return;
+        }
+        self.mutate(|doc| {
+            for &(n, checked) in before {
+                if doc.get_attribute(n, "checked").is_some() != checked {
+                    if checked {
+                        doc.set_attribute(n, "checked", "");
+                    } else {
+                        doc.remove_attribute(n, "checked");
+                    }
+                }
+            }
+        });
+    }
+
     /// The checkbox / radio control `activate(node)` acts on (after label
     /// resolution), so `input` / `change` fire at the control rather than at
     /// the clicked label; `None` when `node` leads to no enabled one. A radio
@@ -2130,13 +2168,39 @@ impl<'a> Page<'a> {
         client: (f32, f32),
         scroll_y: f32,
     ) -> (bool, bool) {
+        self.dispatch_pointing(node, event_type, client, scroll_y, None)
+    }
+
+    /// E108-M5: whether `node` (a frame's too) is in its document; a frame's
+    /// node this page cannot ask about counts as in.
+    pub fn is_connected(&self, node: NodeId) -> bool {
+        match frames::peek(self, node, |p, n| Some(p.is_connected(n))) {
+            Some(inner) => inner.unwrap_or(true),
+            // A handle of a frame whose realm this page's context owns.
+            None => node.index() >= self.doc.node_count() || self.doc.is_connected(node),
+        }
+    }
+
+    /// E108-M5: a `wheel` event at `node`, the wheel turned by `delta` px.
+    pub fn dispatch_wheel(&mut self, node: NodeId, client: (f32, f32), scroll_y: f32, delta: (f32, f32)) -> (bool, bool) {
+        self.dispatch_pointing(node, "wheel", client, scroll_y, Some(delta))
+    }
+
+    fn dispatch_pointing(
+        &mut self,
+        node: NodeId,
+        event_type: &str,
+        client: (f32, f32),
+        scroll_y: f32,
+        wheel: Option<(f32, f32)>,
+    ) -> (bool, bool) {
         // E99-M5: at an element of a frame, with the frame's coordinates —
         // in the frame's realm when this page's script context owns it,
         // else on the frame's own page.
         let framed = frames::realm(self, node, (client, scroll_y));
         if framed.is_none() {
             let (client, scroll_y) = frames::local(self, node, client, scroll_y);
-            let forward = |p: &mut Page<'a>, n| p.dispatch_mouse(n, event_type, client, scroll_y);
+            let forward = |p: &mut Page<'a>, n| p.dispatch_pointing(n, event_type, client, scroll_y, wheel);
             if let Some(out) = frames::with(self, node, forward) {
                 return out;
             }
@@ -2152,8 +2216,9 @@ impl<'a> Page<'a> {
             _ => 0,
         };
         let at = ((x, y), (x, y + scroll_y as f64));
-        self.dispatch(|s| {
-            s.dispatch_mouse_event_in_frame(&path, node, event_type, at, 0, buttons, detail)
+        self.dispatch(|s| match wheel {
+            Some((dx, dy)) => s.dispatch_wheel_event_in_frame(&path, node, at, (dx as f64, dy as f64)),
+            None => s.dispatch_mouse_event_in_frame(&path, node, event_type, at, 0, buttons, detail),
         })
     }
 
@@ -2246,6 +2311,9 @@ impl<'a> Page<'a> {
 
     fn focusable(&self, n: NodeId) -> bool {
         let has = |a| self.doc.get_attribute(n, a).is_some();
+        if self.doc.is_inert(n) {
+            return false; // E108-M5
+        }
         match self.doc.tag_name(n) {
             Some("a" | "area") => has("href"),
             Some("button" | "input" | "select" | "textarea") => !has("disabled"),
@@ -2834,7 +2902,14 @@ impl<'a> Page<'a> {
             }
             self.caret_box.replace(control);
         } else {
-        let (hit, scrollers, max) = (Vec::new(), Vec::new(), HashMap::new());
+        let (mut hit, scrollers, max) = (Vec::new(), Vec::new(), HashMap::new());
+        // E108-M5: a point no box takes is the root element's, or behind a
+        // modal dialog, where it is inert, the document's.
+        let html = doc.children(doc.root()).into_iter().find(|&c| doc.tag_name(c).is_some());
+        let under = if doc.top_layer().is_empty() { html } else { Some(doc.root()) };
+        if let Some(n) = under {
+            hit.push((Rect { x: f32::MIN / 4.0, y: f32::MIN / 4.0, width: f32::MAX / 2.0, height: f32::MAX / 2.0 }, n));
+        }
         // E99-M5: the frames' boxes go into the lists where they are painted.
         let frame_hits = |n, at, hit: &mut Vec<_>, scrollers: &mut Vec<_>| {
             frames::hits(self, n, at, hit, scrollers)

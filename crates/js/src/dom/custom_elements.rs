@@ -188,6 +188,15 @@ pub(crate) fn react_attribute_changed(
             Some(t) => t.to_owned(),
             None => return,
         };
+        // E108-M5: a `<details>` that opens or closes queues its `toggle`.
+        let hook = state.toggle_hook.borrow().clone();
+        if let Some(hook) = hook.filter(|_| tag == "details" && name == "open" && old.is_some() != new.is_some()) {
+            drop(host);
+            if let Ok(el) = wrap_node(id, ctx) {
+                let _ = hook.call(&JsValue::undefined(), &[el.into(), new.is_some().into()], ctx);
+            }
+            return; // no custom element is named `details`
+        }
         let found = state.custom_elements.borrow().get(&tag).cloned();
         match found {
             Some(c) => c,

@@ -119,6 +119,7 @@ fn pseudo_is_position_dependent(pc: &PseudoClass) -> bool {
         | PseudoClass::PlaceholderShown
         | PseudoClass::Scope
         | PseudoClass::Lang(_)
+        | PseudoClass::Dir(_) // E108-M5
         // E77-M2: interaction state lives on the Document (and `:hover`/`:active`/
         // `:focus-within` reach ancestors), which the key cannot capture → cache off.
         | PseudoClass::Hover
@@ -133,6 +134,7 @@ fn pseudo_is_position_dependent(pc: &PseudoClass) -> bool {
         // ON); the `ElementKey` captures the open flag instead (see `key_for`) so
         // open/closed `[popover]` elements never alias.
         PseudoClass::PopoverOpen => false,
+        PseudoClass::Modal => false, // E108-M5: keyed like `:popover-open`
         // `:not(...)` wrapping a structural pseudo is also position-dependent.
         PseudoClass::Not(inner) => inner.pseudos.iter().any(pseudo_is_position_dependent),
         // `:has()` is ALWAYS position-dependent: its match reads the element's
@@ -295,6 +297,10 @@ struct ElementKey {
     /// non-popover pages key identically to before). Captured here — not via
     /// `attrs` — because the open flag lives on the `Document`, not an attribute.
     popover_open: bool,
+    /// E108-M5: `:disabled`, which a `<fieldset disabled>` around it can set,
+    /// and `:modal`.
+    disabled: bool,
+    modal: bool,
 }
 
 /// E36-M3: whether any sheet selector references `:popover-open` (recursing into
@@ -462,6 +468,8 @@ impl CascadeCache {
                 .map(|n| (n.clone(), doc.get_attribute(element, n).map(str::to_string)))
                 .collect(),
             popover_open: self.facts.uses_popover_open && doc.is_popover_open(element),
+            disabled: doc.form_disabled(element),
+            modal: doc.is_modal(element),
         }
     }
 }

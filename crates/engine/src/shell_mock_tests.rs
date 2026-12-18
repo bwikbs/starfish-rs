@@ -95,6 +95,10 @@ impl Doc for Mock {
     fn activate(&mut self, _: NodeId) -> bool {
         false
     }
+    fn pre_activate(&mut self, _: NodeId) -> Option<Vec<(NodeId, bool)>> {
+        None
+    }
+    fn undo_activation(&mut self, _: NodeId, _: &[(NodeId, bool)]) {}
     fn insert_text(&mut self, _: NodeId, _: &str) -> bool {
         false
     }
