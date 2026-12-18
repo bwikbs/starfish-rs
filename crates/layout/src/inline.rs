@@ -529,6 +529,7 @@ fn break_opportunities(
     items: &[CollectedItem],
     atomics: &[LayoutBox],
     word_break: WordBreak,
+    loose: bool,
     anywhere: &dyn Fn(&CollectedItem) -> bool,
 ) -> Vec<bool> {
     let edge = |i: &CollectedItem| matches!(i, CollectedItem::Atomic { atom, .. } if is_edge(&atomics[*atom]));
@@ -551,7 +552,7 @@ fn break_opportunities(
         _ if anywhere(a) || anywhere(b) => true,
         (CollectedItem::Word { text: a, .. }, CollectedItem::Word { text: b, .. }) => {
             let (Some(p), Some(c)) = (a.chars().next_back(), b.chars().next()) else { return true };
-            word_break != WordBreak::KeepAll && cjk_break(p, c) || a.contains('\u{ad}') || b.contains('\u{ad}')
+            word_break != WordBreak::KeepAll && cjk_break(p, c, loose) || a.contains('\u{ad}') || b.contains('\u{ad}')
         }
         _ => true,
     };
@@ -759,7 +760,7 @@ fn collect_segment(
     // can wrap between them (zero-width: only the first unit carries spaces).
     let mk_word = |c: &mut Collector, text: String, mut spaces: u16, from: Option<BoxStyleRef>| {
         let mut from = from.filter(|f| *f != child.style);
-        for unit in cjk_units(text, style.word_break) {
+        for unit in cjk_units(text, style.word_break, style.line_break == starfish_style::LineBreak::Loose) {
             c.out.push(CollectedItem::Word {
                 text: unit,
                 style_ref: child.style.clone(),
@@ -860,7 +861,7 @@ fn collect_segment(
 /// `break-all` is split char by char by the breaker. Non-CJK words stay whole.
 // shortcut: `text-align: justify` stretches only spaces, not the gaps between
 // these units; add inter-character gaps when justified CJK text is needed.
-fn cjk_units(word: String, word_break: WordBreak) -> Vec<String> {
+fn cjk_units(word: String, word_break: WordBreak, loose: bool) -> Vec<String> {
     if !matches!(word_break, WordBreak::Normal | WordBreak::BreakWord) || !word.chars().any(is_cjk) {
         return vec![word];
     }
@@ -868,7 +869,7 @@ fn cjk_units(word: String, word_break: WordBreak) -> Vec<String> {
     let mut start = 0;
     let mut prev: Option<char> = None;
     for (i, ch) in word.char_indices() {
-        if prev.is_some_and(|p| cjk_break(p, ch)) {
+        if prev.is_some_and(|p| cjk_break(p, ch, loose)) {
             units.push(word[start..i].to_string());
             start = i;
         }
@@ -881,12 +882,28 @@ fn cjk_units(word: String, word_break: WordBreak) -> Vec<String> {
 /// E88-M2: a line may break between `p` and `c` — two CJK characters, or a CJK
 /// character next to a letter / digit (UAX #14 ID) — unless kinsoku forbids
 /// it. Other punctuation next to CJK text glues to it.
-fn cjk_break(p: char, c: char) -> bool {
+fn cjk_break(p: char, c: char, loose: bool) -> bool {
     (is_cjk(p) || is_cjk(c))
-        && (is_cjk(p) || p.is_alphanumeric())
-        && (is_cjk(c) || c.is_alphanumeric())
-        && !cjk_no_break_before(c)
+        && (is_cjk(p) || p.is_alphanumeric() || loose && loose_starter(c))
+        && (is_cjk(c) || c.is_alphanumeric() || loose && loose_starter(c))
+        && (!cjk_no_break_before(c) || loose && loose_starter(c))
         && !cjk_no_break_after(p)
+}
+
+/// E109-M4: what `line-break: loose` lets start a line (CSS Text 3 §5.3):
+/// small kana and the prolonged sound mark (UAX #14 CJ), iteration marks,
+/// and centered punctuation.
+// shortcut: breaks before PO / PR (`°`, `%`, `¥`) for ja / zh content are
+// not made; read the content language here when a page needs them.
+fn loose_starter(c: char) -> bool {
+    matches!(
+        c,
+        'ぁ' | 'ぃ' | 'ぅ' | 'ぇ' | 'ぉ' | 'っ' | 'ゃ' | 'ゅ' | 'ょ' | 'ゎ' | 'ゕ' | 'ゖ'
+            | 'ァ' | 'ィ' | 'ゥ' | 'ェ' | 'ォ' | 'ッ' | 'ャ' | 'ュ' | 'ョ' | 'ヮ' | 'ヵ' | 'ヶ' | 'ー'
+            | '\u{31F0}'..='\u{31FF}' | '\u{FF67}'..='\u{FF70}'
+            | '々' | '〻' | 'ゝ' | 'ゞ' | 'ヽ' | 'ヾ'
+            | '・' | '：' | '；' | '･' | '‼' | '⁇' | '⁈' | '⁉' | '！' | '？'
+    )
 }
 
 /// E88-M2: ideographs, kana, Hangul syllables, CJK symbols and fullwidth forms.
@@ -1789,7 +1806,8 @@ pub(crate) fn layout_inline(
         ),
         _ => false,
     };
-    let may_break = break_opportunities(&items, &atomics, word_break, &anywhere);
+    let loose = container_style.line_break == starfish_style::LineBreak::Loose;
+    let may_break = break_opportunities(&items, &atomics, word_break, loose, &anywhere);
     let mut stuck = vec![0.0_f32; items.len()];
     for i in (1..items.len()).rev().filter(|i| wraps && !may_break[*i - 1]) {
         let width = match &items[i] {

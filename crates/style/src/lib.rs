@@ -55,7 +55,7 @@ pub use computed::{
     ScrollbarGutter, ScrollbarWidth, TabSize, TableLayout, TextAlign,
     TextDecorationLine, UnderlinePosition, DecorationPaint, TextDecorationStyle, TextJustify, TextOrientation, TextOverflow, TextShadow,
     TextTransform, TextWrap,
-    TrackSize, TransformFn, Transition, TransitionProp, UnicodeBidi, Visibility, WhiteSpace, WordBreak,
+    TrackSize, TransformFn, Transition, TransitionProp, UnicodeBidi, Visibility, WhiteSpace, WordBreak, LineBreak,
     WritingMode, CURSOR_KEYWORDS, USER_SELECT_KEYWORDS, // E107-M5
 };
 pub use computed::RestyleDamage; // E103-M1

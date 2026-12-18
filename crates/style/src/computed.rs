@@ -774,6 +774,17 @@ pub enum TextWrap {
     Pretty,
 }
 
+/// E109-M4: `line-break`. Initial `Auto`; INHERITED. Only `loose` changes
+/// breaking (CJK kinsoku); `normal` / `strict` behave as `auto`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LineBreak {
+    Auto,
+    Loose,
+    Normal,
+    Strict,
+    Anywhere,
+}
+
 /// `word-break`. Initial `Normal`; INHERITED (E22-M1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WordBreak {
@@ -2208,6 +2219,7 @@ pub struct ComputedStyle {
     pub text_transform: TextTransform,
     pub white_space: WhiteSpace,
     pub word_break: WordBreak,
+    pub line_break: LineBreak, // E109-M4
     pub overflow_wrap: OverflowWrap,
     pub tab_size: TabSize,
     /// `hyphens` (E22-M3). Inherited; initial `Manual`.
@@ -2519,7 +2531,7 @@ pub const REFLOW_FIELDS: &[&str] = &[
     "font_size", "font_size_absolute", "font_weight", "font_style", "line_height", "text_align", "text_indent",
     "text_justify", "font_family", "font_feature_settings", "font_kerning", "font_variant_caps",
     "font_variant_ligatures", "font_variant_numeric", "font_variation_settings",
-    "letter_spacing", "word_spacing", "word_break", "overflow_wrap", "tab_size", "hyphens",
+    "letter_spacing", "word_spacing", "word_break", "line_break", "overflow_wrap", "tab_size", "hyphens",
     "hanging_punctuation_first", "text_wrap", "text_decoration_line",
     "text_decoration_propagated", "text_emphasis", "text_emphasis_over", "text_overflow",
     "scrollbar_width", "scrollbar_gutter", "line_clamp", "top", "right", "bottom", "left",
@@ -2633,6 +2645,7 @@ impl ComputedStyle {
                 "letter_spacing" => self.letter_spacing.clone_from(&old.letter_spacing),
                 "word_spacing" => self.word_spacing.clone_from(&old.word_spacing),
                 "word_break" => self.word_break.clone_from(&old.word_break),
+                "line_break" => self.line_break.clone_from(&old.line_break),
                 "overflow_wrap" => self.overflow_wrap.clone_from(&old.overflow_wrap),
                 "tab_size" => self.tab_size.clone_from(&old.tab_size),
                 "hyphens" => self.hyphens.clone_from(&old.hyphens),
@@ -2968,6 +2981,7 @@ impl ComputedStyle {
             text_transform: TextTransform::None,
             white_space: WhiteSpace::Normal,
             word_break: WordBreak::Normal,
+            line_break: LineBreak::Auto,
             overflow_wrap: OverflowWrap::Normal,
             tab_size: TabSize::Number(8.0),
             hyphens: Hyphens::Manual,
@@ -3116,6 +3130,7 @@ impl ComputedStyle {
         child.white_space = self.white_space;
         // E22-M1 line-breaking controls are inherited.
         child.word_break = self.word_break;
+        child.line_break = self.line_break;
         child.overflow_wrap = self.overflow_wrap;
         child.tab_size = self.tab_size;
         // E22-M3 hyphens is inherited (line-clamp is NOT).

@@ -442,6 +442,7 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "letter-spacing" => px(c.letter_spacing),
         "word-spacing" => px(c.word_spacing),
         "word-break" => kw(&c.word_break)?,
+        "line-break" => kw(&c.line_break)?,
         "overflow-wrap" => kw(&c.overflow_wrap)?,
         "hyphens" => kw(&c.hyphens)?,
         "tab-size" => match c.tab_size {

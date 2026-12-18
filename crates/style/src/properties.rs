@@ -23,7 +23,7 @@ use crate::computed::{
     MaskSpec, ObjectFit, OffsetAnchor, OffsetPath, OffsetPathValue, OffsetRotate,
     Overflow, OverflowWrap, PointerEvents, Position, ScrollbarGutter, ScrollbarWidth, TabSize, TextAlign,
     TextDecorationLine, TextDecorationStyle, UnderlinePosition,
-    TableLayout, TextJustify, TextOrientation, TextOverflow, TextShadow, TextTransform,     TextWrap, TransformFn, Transition, TransitionProp, UnicodeBidi, Visibility, WhiteSpace, WordBreak,
+    TableLayout, TextJustify, TextOrientation, TextOverflow, TextShadow, TextTransform,     TextWrap, TransformFn, Transition, TransitionProp, UnicodeBidi, Visibility, WhiteSpace, WordBreak, LineBreak,
     WritingMode, CURSOR_KEYWORDS, USER_SELECT_KEYWORDS, // E107-M5
 };
 use crate::counters::{parse_counter_args, parse_counters_args, CounterState};
@@ -917,6 +917,22 @@ pub(crate) fn apply_declaration(
         "word-break" => {
             if let Some(w) = word_break_of(comps) {
                 style.word_break = w;
+            }
+        }
+        "line-break" => {
+            let v = match comps {
+                [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
+                    "auto" => Some(LineBreak::Auto),
+                    "loose" => Some(LineBreak::Loose),
+                    "normal" => Some(LineBreak::Normal),
+                    "strict" => Some(LineBreak::Strict),
+                    "anywhere" => Some(LineBreak::Anywhere),
+                    _ => None,
+                },
+                _ => None,
+            };
+            if let Some(v) = v {
+                style.line_break = v;
             }
         }
         "overflow-wrap" => {
@@ -2137,6 +2153,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "text-transform" => c!(text_transform),
         "white-space" => c!(white_space),
         "word-break" => c!(word_break),
+        "line-break" => c!(line_break),
         "overflow-wrap" => c!(overflow_wrap),
         "tab-size" => c!(tab_size),
         "hyphens" => c!(hyphens),

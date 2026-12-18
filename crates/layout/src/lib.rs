@@ -1440,6 +1440,11 @@ mod tests {
         let lines = cjk_lines("あいうえおっかきくーけ", css, 50.0, &m);
         let texts: Vec<String> = lines.iter().map(|l| line_text(l)).collect();
         assert_eq!(texts, ["あいうえ", "おっかき", "くーけ"]);
+        // E109-M4: `line-break: loose` lets them (and `々`, `・`) start one.
+        let css = "body{margin:0} p{margin:0;font-size:10px;line-break:loose}";
+        let lines = cjk_lines("あいうえおっかきくーけ々・", css, 50.0, &m);
+        let texts: Vec<String> = lines.iter().map(|l| line_text(l)).collect();
+        assert_eq!(texts, ["あいうえお", "っかきくー", "け々・"]);
     }
 
     #[test]
