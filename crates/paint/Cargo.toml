@@ -14,6 +14,9 @@ canvas = ["starfish-js?/canvas"]
 svg-filters = []
 workers = ["starfish-js?/workers"]
 websocket = ["starfish-js?/websocket", "starfish-net/websocket"]
+idb = ["starfish-js?/idb"] # E106-M1
+webcrypto = ["starfish-js?/webcrypto"]
+intl = ["starfish-js?/intl"]
 web-fonts = []
 
 [dependencies]

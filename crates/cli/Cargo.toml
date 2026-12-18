@@ -19,6 +19,9 @@ canvas = ["starfish-engine/canvas"]
 svg-filters = ["starfish-engine/svg-filters"]
 workers = ["starfish-engine/workers"]
 websocket = ["starfish-engine/websocket"]
+idb = ["starfish-engine/idb"] # E106-M1
+webcrypto = ["starfish-engine/webcrypto"]
+intl = ["starfish-engine/intl"]
 web-fonts = ["starfish-engine/web-fonts"]
 cdp = ["dep:starfish-cdp", "js"] # E105-M3: `starfish serve`
 

@@ -18,6 +18,9 @@ canvas = ["starfish-paint/canvas"]
 svg-filters = ["starfish-paint/svg-filters"]
 workers = ["starfish-paint/workers"]
 websocket = ["starfish-paint/websocket", "starfish-net/websocket"]
+idb = ["starfish-paint/idb"] # E106-M1
+webcrypto = ["starfish-paint/webcrypto"]
+intl = ["starfish-paint/intl"]
 web-fonts = ["starfish-paint/web-fonts"]
 
 [dependencies]

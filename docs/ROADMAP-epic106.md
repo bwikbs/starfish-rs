@@ -1,0 +1,58 @@
+# Roadmap — Epic 106: storage and optional APIs
+
+Tracking issue #2, epic issue #12. Runs after Epic 108. Goal: the heavy APIs
+that C++ starfish builds behind flags and real sites use — IndexedDB, Web
+Crypto and `Intl` — behind Cargo features that are off by default, as in C++.
+
+C++ reference (read, not copied): `bwikbs/starfish bfb7295`,
+`src/core/modules/indexeddb/`, `src/core/modules/crypto/`, `docs/Spec.md`
+build-flag table (`IDB`, `WEBCRYPTO`, `RUNTIME_ICU`, lines 49–62).
+
+## Where it stands
+
+- `indexedDB` is undefined; WPT `indexeddb` 0 / 3.
+- `crypto.getRandomValues()` and `crypto.randomUUID()` exist
+  (`js/src/globals.rs`, E86-M3); `crypto.subtle` is undefined. WPT
+  `webcrypto` 1 / 93 tests, 105 / 4,560 subtests.
+- `Intl` is undefined: Boa is built without its `intl` feature.
+- Nothing the engine keeps outlives the process: `localStorage` is in memory
+  (`js/src/dom/storage.rs`).
+
+## Design
+
+- **Features** of `starfish-js`, passed through `paint`, `engine` and `cli`
+  like `workers`: `idb`, `webcrypto`, `intl`. None is in `default`.
+- **IndexedDB** (`js/src/idb/`): the API in JS over a store in Rust: databases
+  per origin, object stores and indexes as sorted maps of keys (IndexedDB key
+  order) to structured clones, transactions run in order, requests and events
+  as tasks. The store is a file per database under the data directory
+  (`STARFISH_DATA_DIR`, else `$XDG_DATA_HOME/starfish`, else
+  `~/.local/share/starfish`), written when a transaction commits; a page
+  opened again finds what it wrote.
+- **Web Crypto** (`js/src/dom/crypto.rs`): `SubtleCrypto` and `CryptoKey` over
+  `ring`, which is already in the tree (TLS): `digest` (SHA-1, SHA-256/384/512),
+  HMAC, AES-GCM, PBKDF2, HKDF, ECDSA P-256/P-384, Ed25519; `importKey` /
+  `exportKey` in `raw` and `jwk`. What `ring` lacks (AES-CBC/CTR/KW, RSA
+  signing and encryption, ECDH and X25519 with keys that are not ephemeral)
+  rejects with `NotSupportedError`.
+- **Intl**: Boa's own `intl` feature (ICU4X). It adds crates to the tree and
+  megabytes to the binary; M4 measures both and asks before it lands.
+
+## Milestones
+
+| Milestone | Scope | Files | Done-when | Status |
+|-----------|-------|-------|-----------|--------|
+| **E106-M1** | This plan; the features `idb`, `webcrypto`, `intl` (empty). | `js/Cargo.toml`, `{paint,engine,cli}/Cargo.toml` | builds with and without each | ✅ |
+| **E106-M2** | IndexedDB (feature `idb`), stored in files. | `js/src/idb/` (new) | WPT `indexeddb` recorded; a database outlives a restart | ⬜ |
+| **E106-M3** | Web Crypto (feature `webcrypto`). | `js/src/dom/crypto.rs` (new) | known-answer tests; WPT `webcrypto` recorded | ⬜ |
+| **E106-M4** | `Intl` (feature `intl`): Boa `intl`, size measured. | `js/Cargo.toml`, `js/src/globals.rs` | Korean locale formats; sizes recorded | ⬜ |
+| **E106-M5** | Integration: a CI job with the features on, PARITY. | `.github/workflows/ci.yml`, docs | default build: no regression | ⬜ |
+
+## Non-goals
+
+Shared and service workers' access to IndexedDB, `IDBFactory.databases()`
+across processes, quota management, `CryptoKey` in structured clones across
+workers, RSA.
+
+Common done-when (every milestone): as Epic 105, and the default build stays
+byte-identical in what it renders.
