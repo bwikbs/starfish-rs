@@ -25,10 +25,66 @@ cargo build --release
 - All lists: a loop over `tests/wpt/lists/*/*.res` (as `.github/workflows/wpt-nightly.yml`
   does); ≈ 1 h with `--jobs 6` on the development PC.
 
+## Full run — after Epic 108 (2026-12-18)
+
+Every list, release, `--jobs 3 --timeout 30`, the tree of E108-M6; it is the
+committed `tests/wpt/baseline/`. The lists E108-M6 touched last were run again
+with its final tree.
+
+| Kind | Tests | Rate | Subtests |
+|------|------:|-----:|---------:|
+| testharness | 2,758 / 4,529 | 60.9 % | 28,412 / 38,380 |
+| reftest | 6,878 / 8,967 | 76.7 % | – |
+| crashtest | 1,435 / 1,436 | 99.9 % | – |
+| **all** | **11,071 / 14,932** | **74.1 %** | |
+| testdriver | 319 / 1,324 | 24.1 % | 2,936 / 13,061 |
+
+After Epic 105: 59.0 % (8,810 tests), testdriver 230; 37,225 testharness
+subtests ran then, 38,380 now.
+
+Passed after Epic 105 and not now (128 tests, 305 subtests; the reasons are in
+`docs/design/E108-M6.md`, "Left as they are"):
+
+- 43 `parsing/*-invalid` tests and most of the subtests (260): `el.style`
+  keeps values of properties the engine does not model or the probe cannot
+  judge (M3) — animations, transitions, logical properties, `color-scheme`,
+  `mask-composite`, `minmax()` of times and angles. They need a value grammar
+  per property.
+- Ruby and empty lines: `contain-paint-005`, `-006`, `-008`,
+  `contain-paint-ignored-cases-ruby-containing-block-001`,
+  `ruby-dynamic-removal-003` (an empty ruby line has a height).
+- Passed by chance before, both sides as wrong: the nine
+  `canvas.2d.fontStretch.*` of `OffscreenCanvas`, `contain-size-flexbox-002`
+  (overlay scrollbars), `text-underline-position-auto-001` (vertical text),
+  `position-sticky-on-minimum-scale` (viewport scale), the seven
+  `svg-filter-render-*` frames, the four customizable `<select>` tests.
+- Layout from M7 not yet matched: `abspos-width-001`,
+  `synthesized-baseline-table-cell-001`, `flexbox-baseline-multi-line-vert-001`,
+  `overflow-area-003`, `content-visibility-fieldset-size`,
+  `shape-outside-formatting-context`, `caption-cyclic-percentage`, the
+  `grid-lanes` and subgrid tests (`repeat(auto-fill)`, implicit placement,
+  a larger gap), `overflow-clip-margin-mul-column-*`, the eight
+  `line-break-loose-*`, four `text-spacing-trim-feature-001`,
+  `text-align-justify-tabs-001`, `text-overflow-ellipsis-self-painting` and
+  `-width-001` (the ellipsis changes the inline box).
+- Paint: `gradient-*-hue-lch` (no `lch` interpolation), `image-orientation-mask-image`,
+  `custom-highlight-painting-text-decoration-001`,
+  `scale-transform-filtered-text`, `filter-scaling-001`,
+  `backdrop-filter-edge-clipping`, `backdrop-filter-reference-filter`,
+  `image-loading-subpixel-clip`, `rect-sizing-viewport-units.svg`,
+  `offset-distance-interpolation-001`, `replaced-element-028`.
+- Scripts and input: `compile-error-in-body-onerror` (a `<body on…>` after a
+  script set the handler), `inert-node-is-not-highlighted`,
+  `smooth-scrollIntoView-with-unrelated-gesture-scroll`,
+  `scroll-marker-hover-remove`, three `pointerevents` tests,
+  `data_transfer_on_input_event_with_insertfrompaste_type`,
+  `spaces-at-end-of-path-data`, `derive_key_and_encrypt` (WebCrypto, Epic
+  106), `send-data-es-object`.
+
 ## Full run — after Epic 105 (2026-12-17)
 
-Every list, release, `--jobs 3 --timeout 30`; it is the committed
-`tests/wpt/baseline/`. The run took the tree of `114adb281`; the `html_*`,
+Every list, release, `--jobs 3 --timeout 30`; it was the committed
+`tests/wpt/baseline/` until Epic 108. The run took the tree of `114adb281`; the `html_*`,
 `dom_*`, `css_cssom*` and `css_css-text` lists were run again with E108-M1.
 
 | Kind | Tests | Rate | Subtests |

@@ -78,7 +78,7 @@ borders on whole pixels, the table, grid and flex algorithms, the painting order
 | **E108-M7** | Everyday layout as in Chrome: margin collapsing, `line-height: normal`, whole-pixel boxes, then whatever else a comparison of element rectangles shows. Before M2. | `layout/src/` | the comparison pages have the same rectangles | ✅ (`docs/design/E108-M7.md`) |
 | **E108-M8** | Scrolling as in Chrome: `position: fixed` stays in the window, `position: sticky`, `overflow-x` and `overflow-y` apart. After M7. | `paint/src/{lib,order,display}.rs`, `engine/src/shell.rs`, `js/src/dom/geometry.rs` | a fixed header stays, a sticky one sticks, in the window and in a scroller; WPT `css_css-position` up | ✅ (`docs/design/E108-M8.md`) |
 | **E108-M9** | Backgrounds as in Chrome: sizes, positions and origins of gradients and of SVG files without a size, rounded clips. Then what is drawn the same way: borders and border images, outlines, masks, `clip` and basic shapes, text decorations, the borders of `<table border>` and `<hr>`, photos turned by their EXIF data. | `style/src/{properties,gradient,hints}.rs`, `paint/src/{background,gradient,border,border_image,decoration,svg_viewport}.rs` | the comparison pages look the same; WPT `css_css-backgrounds`, `css_css-masking` up | ✅ (`docs/design/E108-M9.md`) |
-| **E108-M6** | Integration: full WPT run, baselines, PARITY, HANDOFF. | docs | no regression | ⬜ |
+| **E108-M6** | Integration: full WPT run, baselines, PARITY, HANDOFF. | docs | no regression | ✅ (`docs/design/E108-M6.md`; 74.1 % of all tests, after 59.0 %; what passed before and fails now is in `docs/WPT.md`) |
 
 ## Non-goals
 

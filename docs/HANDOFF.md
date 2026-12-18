@@ -1,15 +1,15 @@
-# 인수인계 — starfish-rs (2026-12-17 기준)
+# 인수인계 — starfish-rs (2026-12-18 기준)
 
 이 문서는 이 저장소 작업을 이어받는 에이전트를 위한 것입니다. 맨 위부터 읽으면
 "지금 어디까지 했고, 다음에 무엇을 어떻게 하며, 무엇을 지켜야 하는지"를 알 수
-있게 정리했습니다. 최근 완료된 에픽의 계획과 통합 기록은 `docs/ROADMAP-epic105.md`(WPT 기준선은 `docs/WPT.md`)에
+있게 정리했습니다. 최근 완료된 에픽의 계획과 통합 기록은 `docs/ROADMAP-epic108.md`(WPT 기준선은 `docs/WPT.md`)에
 있습니다.
 
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 커밋: 이 문서를 갱신한 `E105-M6: integration — …` 커밋.
-- **Epic 1–105, 107 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 커밋: 이 문서를 갱신한 `E108-M6: integration — …` 커밋.
+- **Epic 1–105, 107, 108 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -66,8 +66,13 @@
   - Epic 105: 임베딩과 자동화 — 라이브러리 `starfish`(`crates/engine`, `WebView`), C ABI(`crates/capi`), CDP 서버
     (`crates/cdp`, `starfish serve --cdp`; Puppeteer·Playwright 연결), 살아 있는 뷰포트(스크롤·resize·관찰자), WPT testdriver,
     접근성 트리(`starfish ax-tree`), Boa 0.22
-- 다음 작업: **Epic 108**(계획 `docs/ROADMAP-epic108.md`), 이어서 106(이슈 #12).
-  WPT 전체 재측정(2026-12-17): 59.0 %(testdriver 제외; testdriver 17.4 %), `tests/wpt/baseline/`이 전 목록의 기준선. 밀린 것: 실제 창에서 E101 수동 확인.
+  - Epic 108: 페이지가 기대하는 대로 — 요소·window·document 인터페이스(M1, M2), 스크립트가 보는 스타일(M3), 그려진 대로의
+    기하(M4), 입력 잔여(M5), Chrome과 같은 일상 레이아웃(M7: 마진 상쇄, flex·grid·표 알고리즘, 칠하는 순서), 창에 붙는
+    fixed·sticky와 축별 overflow(M8), Chrome과 같은 배경·테두리·마스크(M9), 통합(M6). WPT 전체 74.1 %(E105 59.0 %),
+    testdriver 24.1 %. 전에 통과하고 지금 실패하는 128개와 그 이유는 `docs/WPT.md`
+- 다음 작업: **Epic 106**(이슈 #12: IndexedDB, Web Crypto, Intl), 이어서 백로그(`docs/design/E108-M6.md` "Left as they are",
+  `docs/ROADMAP-epic108.md` M5의 미룬 항목). WPT 전체 재측정(2026-12-18): 74.1 %(testdriver 제외; testdriver 24.1 %),
+  `tests/wpt/baseline/`이 전 목록의 기준선. 밀린 것: 실제 창에서 E101 수동 확인.
   C++ 참고 저장소(`bfb7295`)와 고정 커밋 WPT는 `~/workspace/work_lwe/work1/starfish`(`third_party/wpt`)에 있습니다(읽기 전용).
 
 ## 1. 프로젝트와 빌드
