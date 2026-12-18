@@ -2485,8 +2485,39 @@ fn single_time(comps: &[Component]) -> Option<f32> {
             _ => None,
         },
         [Component::Number(n)] if *n == 0.0 => Some(0.0),
+        // E108-M3: `calc(4s + 1ms)`, in seconds.
+        // shortcut: a unitless number in it is taken as seconds, upgrade when calc
+        // knows time types.
+        [Component::Function { name, raw_args }] if crate::calc::is_math_fn(name) => {
+            crate::calc::eval_number(name, &in_seconds(raw_args))
+        }
         _ => None,
     }
+}
+
+/// E108-M3: `4s + 1ms` → `4 + 0.001`.
+fn in_seconds(raw: &str) -> String {
+    let word = |c: Option<char>| c.is_some_and(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    let mut out = String::new();
+    let mut rest = raw;
+    while let Some(c) = rest.chars().next() {
+        let digits = rest.find(|c: char| !(c.is_ascii_digit() || c == '.')).unwrap_or(rest.len());
+        if digits == 0 || word(out.chars().last()) {
+            out.push(c);
+            rest = &rest[c.len_utf8()..];
+            continue;
+        }
+        let n: f32 = rest[..digits].parse().unwrap_or(0.0);
+        let after = &rest[digits..];
+        let (v, used) = match after {
+            a if a.starts_with("ms") && !word(a[2..].chars().next()) => (n / 1000.0, 2),
+            a if a.starts_with('s') && !word(a[1..].chars().next()) => (n, 1),
+            _ => (n, 0),
+        };
+        out += &v.to_string();
+        rest = &after[used..];
+    }
+    out
 }
 
 /// `animation-iteration-count`: a `<number>` or `infinite`.

@@ -20,6 +20,8 @@ mod restyle_mutation; // E103-M2
 mod memory; // E104-M2
 mod rule_index; // E91-M4
 mod selection; // E101-M2
+pub mod serialize; // E108-M3
+pub mod shorthands; // E108-M3
 mod supports;
 mod ua;
 
@@ -1087,19 +1089,24 @@ fn gather_shadow_styles(doc: &Document, sr: NodeId) -> Vec<String> {
     let mut stack = doc.children(sr);
     stack.reverse(); // process in document order
     while let Some(n) = stack.pop() {
-        if doc.tag_name(n) == Some("style") {
+        if doc.tag_name(n) == Some("style") && !doc.cssom().disabled.contains(&n) {
             let mut text = String::new();
             for c in doc.children(n) {
                 if let starfish_dom::NodeKind::Text(t) = doc.kind(c) {
                     text.push_str(t);
                 }
             }
-            out.push(text);
+            // E108-M3: the rules the CSSOM made of it.
+            match doc.cssom().rewritten.get(&n) {
+                Some((source, css)) if *source == text => out.push(css.clone()),
+                _ => out.push(text),
+            }
         }
         let mut kids = doc.children(n);
         kids.reverse();
         stack.extend(kids);
     }
+    out.extend(doc.cssom().adopted.get(&sr).into_iter().flatten().cloned()); // E108-M3
     out
 }
 

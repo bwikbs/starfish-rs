@@ -54,6 +54,7 @@ pub(crate) mod resource; // E108-M1
 pub(crate) mod script; // E95-M6
 pub(crate) mod selection; // E101-M2
 mod select;
+pub(crate) mod sheets; // E108-M3
 pub(crate) mod shown; // E108-M4
 pub(crate) mod storage;
 mod style;

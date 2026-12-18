@@ -114,6 +114,23 @@ fn this_node(this: &JsValue) -> JsResult<NodeHandle> {
     NodeHandle::from_this(this)
 }
 
+/// E108-M3: what layout made of `id`, for `getComputedStyle`: `None` without
+/// a box.
+pub(crate) fn used_box(ctx: &mut Context, id: NodeId) -> JsResult<Option<starfish_style::serialize::Used>> {
+    with_layout(ctx, |root| {
+        let d = box_for(root, id)?.dimensions();
+        let edges = |e: &starfish_layout::EdgeSizes| [e.top, e.right, e.bottom, e.left];
+        Some(starfish_style::serialize::Used {
+            width: d.content.width,
+            height: d.content.height,
+            margin: edges(&d.margin),
+            padding: edges(&d.padding),
+            border: edges(&d.border),
+            auto_min: false,
+        })
+    })
+}
+
 /// E108-M1: the rendered size of an `<img>`'s content, if it has a box.
 pub(crate) fn content_size(ctx: &mut Context, id: NodeId) -> JsResult<Option<(f32, f32)>> {
     with_layout(ctx, |root| {

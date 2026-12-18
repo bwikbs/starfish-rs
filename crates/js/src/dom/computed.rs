@@ -1,16 +1,14 @@
-//! E8-M1 `getComputedStyle(el)`: an on-demand cascade over the current DOM +
-//! the author sheets collected before scripts, returning a read-only object of
-//! resolved-value strings for a pragmatic property subset, plus
-//! `getPropertyValue(name)`. These are COMPUTED values (cascade + inheritance),
-//! NOT post-layout geometry (`offsetWidth`/`getBoundingClientRect` are deferred).
+//! E8-M1 `getComputedStyle(el)`. E108-M3: a live `CSSStyleDeclaration`
+//! (`computed.js`) whose every property asks [`value`]: the cascade over the
+//! current DOM, serialized by `starfish_style::serialize`, with the used sizes
+//! of the box layout made.
 
 use boa_engine::object::ObjectInitializer;
 use boa_engine::property::Attribute;
-use boa_engine::{js_string, Context, JsNativeError, JsResult, JsString, JsValue, NativeFunction};
-use starfish_style::{
-    ComputedStyle, ContentSize, Display, Float, Length, Overflow, PointerEvents, Position, Rgba, TextAlign,
-    Visibility, CURSOR_KEYWORDS,
-};
+use boa_engine::object::builtins::JsArray;
+use boa_engine::{js_string, Context, JsResult, JsString, JsValue, NativeFunction, Source};
+use starfish_style::serialize::{self, Used};
+use starfish_style::{ComputedStyle, Display, Float, Position, PseudoElement};
 
 use super::{DomState, NodeHandle};
 
@@ -20,295 +18,150 @@ thread_local! {
     pub(crate) static STYLE_TREE_REBUILDS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
-/// `window.getComputedStyle(el)` — runs `style_tree` over the current DOM and the
-/// pre-script author sheets, then returns the queried element's resolved style as
-/// a read-only object. A detached / non-element argument yields the initial style.
-pub(crate) fn get_computed_style(
-    _t: &JsValue,
-    args: &[JsValue],
-    ctx: &mut Context,
-) -> JsResult<JsValue> {
-    let el = args
-        .first()
-        .and_then(|v| v.as_object())
-        .and_then(|o| o.downcast_ref::<NodeHandle>().map(|h| h.clone()))
-        .ok_or_else(|| {
-            JsNativeError::typ().with_message("getComputedStyle: argument is not an element")
-        })?;
+const SHIM: &str = include_str!("computed.js");
 
+/// Define `getComputedStyle` (after `cssom::install`: it needs `CSSStyleDeclaration`).
+pub(crate) fn install(ctx: &mut Context) {
+    let run = |ctx: &mut Context| -> JsResult<()> {
+        let shim = ctx.eval(Source::from_bytes(SHIM))?;
+        let shim = shim.as_callable().ok_or_else(|| super::type_err("computed shim is not a function"))?;
+        let names: Vec<JsValue> = serialize::PROPERTIES.iter().map(|p| JsString::from(p.0).into()).collect();
+        let names = JsArray::from_iter(names, ctx);
+        let native = ObjectInitializer::new(ctx)
+            .function(NativeFunction::from_fn_ptr(value), js_string!("value"), 3)
+            .function(NativeFunction::from_fn_ptr(pseudo), js_string!("pseudo"), 1)
+            .property(js_string!("names"), names, Attribute::all())
+            .build();
+        shim.call(&JsValue::undefined(), &[native.into()], ctx).map(drop)
+    };
+    if let Err(e) = run(ctx) {
+        debug_assert!(false, "computed shim failed: {e}");
+    }
+}
+
+/// The pseudo-element a `getComputedStyle` argument names: `Ok(None)` for the
+/// element itself, `Err(())` for one that is not there.
+fn pseudo_of(arg: &str) -> Result<Option<PseudoElement>, ()> {
+    if arg.is_empty() {
+        return Ok(None);
+    }
+    let name = arg.strip_prefix("::").or_else(|| arg.strip_prefix(':').filter(|n| matches!(*n, "before" | "after" | "first-letter")));
+    Ok(Some(match name.map(str::to_ascii_lowercase).as_deref() {
+        Some("before") => PseudoElement::Before,
+        Some("after") => PseudoElement::After,
+        Some("marker") => PseudoElement::Marker,
+        Some("placeholder") => PseudoElement::Placeholder,
+        Some("first-letter") => PseudoElement::FirstLetter,
+        _ => return Err(()),
+    }))
+}
+
+/// `pseudo(arg)`: whether `arg` names the element or a pseudo-element of it.
+fn pseudo(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let arg = args.first().filter(|a| !a.is_null_or_undefined()).map(|a| a.to_string(ctx)).transpose()?;
+    Ok(pseudo_of(&arg.map(|a| a.to_std_string_escaped()).unwrap_or_default()).is_ok().into())
+}
+
+/// `value(el, pseudo, name)`: the value of property `name`, `undefined` for a
+/// name that is not a property.
+fn value(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let el = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
+    let pseudo = args.get(1).filter(|a| !a.is_null_or_undefined()).map(|a| a.to_string(ctx)).transpose()?;
+    let pseudo = pseudo_of(&pseudo.map(|a| a.to_std_string_escaped()).unwrap_or_default()).unwrap_or(None);
+    let name = args.get(2).cloned().unwrap_or_default().to_string(ctx)?.to_std_string_escaped();
+    let name = if name.starts_with("--") { name } else { name.to_ascii_lowercase() };
+    let Some((style, auto_min)) = style_of(&el, pseudo.clone(), ctx) else {
+        return Ok(JsValue::undefined());
+    };
+    // Only the sizes need a layout.
+    let sized = ["width", "height", "size", "margin", "padding", "transform", "origin"].iter().any(|k| name.contains(k));
+    let used = match sized && pseudo.is_none() {
+        true => super::geometry::used_box(ctx, el.id)?.map(|u| Used { auto_min, ..u }),
+        false => None,
+    };
+    let Some(v) = serialize::value(&style, used.as_ref(), &name) else {
+        return Ok(JsValue::undefined());
+    };
+    // The engine keeps `appearance` as none or not: a form control's is `auto`.
+    let widget = || {
+        let doc = el.shared.borrow();
+        match doc.tag_name(el.id) {
+            Some("input") => doc.get_attribute(el.id, "type").is_none_or(|t| !t.eq_ignore_ascii_case("hidden")),
+            Some(t) => matches!(t, "select" | "button" | "textarea" | "meter" | "progress"),
+            None => false,
+        }
+    };
+    let v = if name == "appearance" && !style.appearance_none && pseudo.is_none() && widget() { "auto".into() } else { v };
+    let v = match v.contains("url(\"") {
+        true => absolute(&v, &ctx.realm().host_defined().get::<DomState>().map(|s| s.document_base())),
+        false => v,
+    };
+    Ok(JsString::from(v).into())
+}
+
+/// `url("x.png")` with the address the document has it at, as browsers write it.
+fn absolute(v: &str, base: &Option<starfish_net::Url>) -> String {
+    let mut out = String::new();
+    let mut rest = v;
+    while let Some(at) = rest.find("url(\"") {
+        let (head, tail) = rest.split_at(at + 5);
+        out += head;
+        let end = tail.find("\")").unwrap_or(tail.len());
+        let url = &tail[..end];
+        out += &base.as_ref().and_then(|b| b.join(url).ok()).map_or_else(|| url.to_string(), |u| u.to_string());
+        rest = &tail[end..];
+    }
+    out + rest
+}
+
+/// The style `getComputedStyle` reports for `el` (or its `pseudo`), and
+/// whether `min-width: auto` stays `auto`.
+fn style_of(el: &NodeHandle, pseudo: Option<PseudoElement>, ctx: &Context) -> Option<(ComputedStyle, bool)> {
     let host = ctx.realm().host_defined();
-    let state = host
-        .get::<DomState>()
-        .ok_or_else(|| JsNativeError::typ().with_message("DOM not initialized"))?;
-    let (computed, keep_auto) = {
-        let tree = state.styled();
-        let mut computed = tree
-            .get(el.id)
-            .cloned()
-            .unwrap_or_else(ComputedStyle::initial);
-        // E107-M6: `min-width/height: auto` resolves to `auto` only on a
-        // generated flex / grid item or a box with an `aspect-ratio`, else 0px.
-        let doc = state.doc.borrow();
-        let parent = doc.parent(el.id).and_then(|p| tree.get(p));
-        let item = parent.is_some_and(|p| {
-            matches!(
-                p.display,
-                Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid
-            )
-        });
-        // E108-M3: a float, an absolutely positioned box and a flex / grid item
-        // are blockified (CSS Display §2.7).
-        if item
-            || computed.float != Float::None
-            || matches!(computed.position, Position::Absolute | Position::Fixed)
-        {
-            computed.display = match computed.display {
-                Display::Inline
-                | Display::InlineBlock
-                | Display::TableRowGroup
-                | Display::TableHeaderGroup
-                | Display::TableFooterGroup
-                | Display::TableCaption
-                | Display::TableColumn
-                | Display::TableColumnGroup
-                | Display::TableRow
-                | Display::TableCell => Display::Block,
-                Display::InlineFlex => Display::Flex,
-                Display::InlineGrid => Display::Grid,
-                Display::InlineTable => Display::Table,
-                d => d,
-            };
-        }
-        let mut anc = Some(el.id);
-        let mut rendered = true;
-        while let Some(a) = anc {
-            rendered &= tree.get(a).is_none_or(|s| s.display != Display::None);
-            anc = doc.parent(a);
-        }
-        let keep_auto = rendered && (item || computed.aspect_ratio.is_some());
-        (computed, keep_auto)
-    };
-    drop(host); // release the host_defined borrow before taking &mut ctx
-    build_computed_style_object(&computed, keep_auto, ctx)
-}
-
-/// Resolved value for a kebab-case CSS property name, or `""` for an unlisted one.
-fn property_value(c: &ComputedStyle, keep_auto: bool, name: &str) -> String {
-    // E107-M6: resolved `min-width` / `min-height`.
-    let min_size = |l: &Length| match l {
-        Length::Auto if keep_auto => "auto".to_string(),
-        Length::Auto => "0px".to_string(),
-        l => fmt_length(l),
-    };
-    match name {
-        "color" => fmt_rgba(c.color),
-        "background-color" => fmt_rgba(c.background_color),
-        "display" if c.list_item && c.display == Display::Block => "list-item".to_string(),
-        "display" => fmt_display(c.display).to_string(),
-        "font-size" => format!("{}px", fmt_num(c.font_size)),
-        "font-weight" => c.font_weight.0.to_string(),
-        "width" => fmt_length(&c.width),
-        "height" => fmt_length(&c.height),
-        "margin-top" => fmt_length(&c.margin_top),
-        "margin-right" => fmt_length(&c.margin_right),
-        "margin-bottom" => fmt_length(&c.margin_bottom),
-        "margin-left" => fmt_length(&c.margin_left),
-        "padding-top" => fmt_length(&c.padding_top),
-        "padding-right" => fmt_length(&c.padding_right),
-        "padding-bottom" => fmt_length(&c.padding_bottom),
-        "padding-left" => fmt_length(&c.padding_left),
-        "text-align" => fmt_text_align(c.text_align).to_string(),
-        "opacity" => fmt_num(c.opacity),
-        "min-width" => min_size(&c.min_width),   // E107-M6
-        "min-height" => min_size(&c.min_height), // E107-M6
-        "z-index" => c.z_index.map_or("auto".into(), |z| z.to_string()), // E107-M6
-        // E105-M3c: what automation tools ask.
-        "visibility" => match c.visibility {
-            Visibility::Visible => "visible",
-            Visibility::Hidden => "hidden",
-            Visibility::Collapse => "collapse",
-        }
-        .into(),
-        "cursor" => CURSOR_KEYWORDS[c.cursor as usize].into(),
-        "pointer-events" => match c.pointer_events {
-            PointerEvents::Auto => "auto",
-            PointerEvents::None => "none",
-        }
-        .into(),
-        "position" => match c.position {
-            Position::Static => "static",
-            Position::Relative => "relative",
-            Position::Absolute => "absolute",
-            Position::Fixed => "fixed",
-            Position::Sticky => "sticky",
-        }
-        .into(),
-        // The engine keeps one value for both axes.
-        "overflow" if c.overflow.x != c.overflow.y => {
-            format!("{} {}", fmt_overflow(c.overflow.x), fmt_overflow(c.overflow.y))
-        }
-        "overflow" | "overflow-x" => fmt_overflow(c.overflow.x).into(),
-        "overflow-y" => fmt_overflow(c.overflow.y).into(),
-        _ => String::new(),
+    let state = host.get::<DomState>()?;
+    let tree = state.styled();
+    let doc = state.doc.borrow();
+    let own = tree.get(el.id);
+    // shortcut: a pseudo-element that is not generated answers as its element;
+    // cascade one when a page asks for its style.
+    let own_style = pseudo.is_none();
+    let mut computed = pseudo
+        .and_then(|p| tree.pseudo_style(el.id, p))
+        .or(own)
+        .cloned()
+        .unwrap_or_else(ComputedStyle::initial);
+    // E107-M6: `min-width/height: auto` resolves to `auto` only on a
+    // generated flex / grid item or a box with an `aspect-ratio`, else 0px.
+    let parent = doc.parent(el.id).and_then(|p| tree.get(p));
+    let item = parent.is_some_and(|p| {
+        matches!(p.display, Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid)
+    });
+    // E108-M3: a float, an absolutely positioned box and a flex / grid item
+    // are blockified (CSS Display §2.7).
+    if own_style && (item || computed.float != Float::None || matches!(computed.position, Position::Absolute | Position::Fixed)) {
+        computed.display = match computed.display {
+            Display::Inline
+            | Display::InlineBlock
+            | Display::TableRowGroup
+            | Display::TableHeaderGroup
+            | Display::TableFooterGroup
+            | Display::TableCaption
+            | Display::TableColumn
+            | Display::TableColumnGroup
+            | Display::TableRow
+            | Display::TableCell => Display::Block,
+            Display::InlineFlex => Display::Flex,
+            Display::InlineGrid => Display::Grid,
+            Display::InlineTable => Display::Table,
+            d => d,
+        };
     }
-}
-
-fn fmt_overflow(o: Overflow) -> &'static str {
-    match o {
-        Overflow::Visible => "visible",
-        Overflow::Hidden => "hidden",
-        Overflow::Clip => "clip",
-        Overflow::Scroll => "scroll",
-        Overflow::Auto => "auto",
+    let mut anc = Some(el.id);
+    let mut rendered = true;
+    while let Some(a) = anc {
+        rendered &= tree.get(a).is_none_or(|s| s.display != Display::None);
+        anc = doc.parent(a);
     }
-}
-
-/// camelCase JS property → kebab-case CSS name, for the data-property snapshot.
-const PROPS: &[(&str, &str)] = &[
-    ("color", "color"),
-    ("backgroundColor", "background-color"),
-    ("display", "display"),
-    ("fontSize", "font-size"),
-    ("fontWeight", "font-weight"),
-    ("width", "width"),
-    ("height", "height"),
-    ("marginTop", "margin-top"),
-    ("marginRight", "margin-right"),
-    ("marginBottom", "margin-bottom"),
-    ("marginLeft", "margin-left"),
-    ("paddingTop", "padding-top"),
-    ("paddingRight", "padding-right"),
-    ("paddingBottom", "padding-bottom"),
-    ("paddingLeft", "padding-left"),
-    ("textAlign", "text-align"),
-    ("opacity", "opacity"),
-    ("minWidth", "min-width"),   // E107-M6
-    ("minHeight", "min-height"), // E107-M6
-    ("zIndex", "z-index"),       // E107-M6
-    ("visibility", "visibility"), // E105-M3c
-    ("cursor", "cursor"),
-    ("pointerEvents", "pointer-events"),
-    ("position", "position"),
-    ("overflow", "overflow"),
-    ("overflowX", "overflow-x"),
-    ("overflowY", "overflow-y"),
-];
-
-/// Build the read-only `CSSStyleDeclaration`-like snapshot object: a read-only
-/// data property per listed camelCase name (enumerable) and per kebab name
-/// (non-enumerable, for `getPropertyValue` to read off `this`), plus a
-/// `getPropertyValue(name)` method.
-fn build_computed_style_object(
-    c: &ComputedStyle,
-    keep_auto: bool,
-    ctx: &mut Context,
-) -> JsResult<JsValue> {
-    let mut init = ObjectInitializer::new(ctx);
-    for &(camel, kebab) in PROPS {
-        let v = property_value(c, keep_auto, kebab);
-        // Read-only data property: ENUMERABLE only (writable + configurable off).
-        init.property(
-            js_string!(camel),
-            JsString::from(v.clone()),
-            Attribute::ENUMERABLE,
-        );
-        if camel != kebab {
-            // Hidden mirror under the kebab name so getPropertyValue resolves it
-            // off `this` (no non-Trace Rust capture needed).
-            init.property(js_string!(kebab), JsString::from(v), Attribute::empty());
-        }
-    }
-    init.function(
-        NativeFunction::from_fn_ptr(get_property_value),
-        js_string!("getPropertyValue"),
-        1,
-    );
-    Ok(init.build().into())
-}
-
-/// `getPropertyValue(name)` — looks up the (kebab-cased) property mirrored on the
-/// snapshot object; unlisted names return `""`.
-fn get_property_value(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let name = match args.first() {
-        Some(v) => v
-            .to_string(ctx)?
-            .to_std_string_escaped()
-            .to_ascii_lowercase(),
-        None => return Ok(JsString::from("").into()),
-    };
-    let Some(obj) = this.as_object() else {
-        return Ok(JsString::from("").into());
-    };
-    let key = boa_engine::property::PropertyKey::from(JsString::from(name));
-    match obj.get(key, ctx)? {
-        v if v.is_string() => Ok(v),
-        _ => Ok(JsString::from("").into()),
-    }
-}
-
-/// E107-M6: CSSOM colour serialisation (alpha rounded to 2–3 decimals).
-fn fmt_rgba(c: Rgba) -> String {
-    starfish_css::serialize_rgba(c)
-}
-
-fn fmt_length(l: &Length) -> String {
-    match l {
-        Length::Px(n) => format!("{}px", fmt_num(*n)),
-        Length::Percent(n) => format!("{}%", fmt_num(*n)),
-        Length::Auto => "auto".to_string(),
-        Length::Content(ContentSize::Min) => "min-content".to_string(), // E108-M4
-        Length::Content(ContentSize::Max) => "max-content".to_string(),
-        Length::Content(ContentSize::Fit) => "fit-content".to_string(),
-        // calc() linear form (E13-M2): `calc(<percent>% + <px>px)`.
-        Length::Calc { px, percent } => {
-            format!("calc({}% + {}px)", fmt_num(*percent), fmt_num(*px))
-        }
-        // Math-function tree (E24-M1), e.g. `min(300px, 50%)`.
-        Length::Math(m) => m.to_css_string(),
-    }
-}
-
-/// Format a number without a trailing `.0` ("16" not "16.0"; "0.5" stays).
-fn fmt_num(n: f32) -> String {
-    if n.fract() == 0.0 {
-        format!("{}", n as i64)
-    } else {
-        format!("{n}")
-    }
-}
-
-fn fmt_display(d: Display) -> &'static str {
-    match d {
-        Display::Block => "block",
-        Display::Inline => "inline",
-        Display::InlineBlock => "inline-block",
-        Display::Flex => "flex",
-        Display::InlineFlex => "inline-flex",
-        Display::Grid => "grid",
-        Display::InlineGrid => "inline-grid",
-        Display::Table => "table",
-        Display::InlineTable => "inline-table",
-        Display::TableRowGroup => "table-row-group",
-        Display::TableHeaderGroup => "table-header-group",
-        Display::TableFooterGroup => "table-footer-group",
-        Display::TableCaption => "table-caption",
-        Display::TableColumn => "table-column",
-        Display::TableColumnGroup => "table-column-group",
-        Display::TableRow => "table-row",
-        Display::TableCell => "table-cell",
-        Display::Contents => "contents", // E34-M1
-        Display::FlowRoot => "flow-root", // E34-M2
-        Display::None => "none",
-    }
-}
-
-fn fmt_text_align(a: TextAlign) -> &'static str {
-    match a {
-        TextAlign::Start => "start",
-        TextAlign::End => "end",
-        TextAlign::Left => "left",
-        TextAlign::Right => "right",
-        TextAlign::Center => "center",
-        TextAlign::Justify => "justify",
-    }
+    let auto_min = rendered && (item || computed.aspect_ratio.is_some());
+    Some((computed, auto_min))
 }

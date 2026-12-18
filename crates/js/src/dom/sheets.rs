@@ -1,0 +1,174 @@
+//! E108-M3: the live CSSOM. `sheets.js` keeps each sheet's rules; what they
+//! become is written back here as text, which the document's styling reads
+//! (`starfish_dom::Cssom`) in place of the sheet's source.
+
+use boa_engine::object::builtins::JsArray;
+use boa_engine::object::ObjectInitializer;
+use boa_engine::{js_string, Context, JsResult, JsString, JsValue, NativeFunction, Source};
+use starfish_dom::{Document, NodeId, NodeKind};
+
+use super::NodeHandle;
+
+const SHIM: &str = include_str!("sheets.js");
+
+pub(crate) fn install(ctx: &mut Context) {
+    let run = |ctx: &mut Context| -> JsResult<()> {
+        let shim = ctx.eval(Source::from_bytes(SHIM))?;
+        let shim = shim.as_callable().ok_or_else(|| super::type_err("sheets shim is not a function"))?;
+        let native = ObjectInitializer::new(ctx)
+            .function(NativeFunction::from_fn_ptr(list), js_string!("list"), 1)
+            .function(NativeFunction::from_fn_ptr(source), js_string!("source"), 1)
+            .function(NativeFunction::from_fn_ptr(text), js_string!("text"), 1)
+            .function(NativeFunction::from_fn_ptr(commit), js_string!("commit"), 2)
+            .function(NativeFunction::from_fn_ptr(disable), js_string!("disable"), 2)
+            .function(NativeFunction::from_fn_ptr(adopt), js_string!("adopt"), 2)
+            .function(NativeFunction::from_fn_ptr(super::style::rule_style), js_string!("style"), 1)
+            .function(NativeFunction::from_fn_ptr(block), js_string!("block"), 1)
+            .build();
+        shim.call(&JsValue::undefined(), &[native.into()], ctx).map(drop)
+    };
+    if let Err(e) = run(ctx) {
+        debug_assert!(false, "sheets shim failed: {e}");
+    }
+}
+
+fn handle(args: &[JsValue], i: usize) -> JsResult<NodeHandle> {
+    NodeHandle::from_this(args.get(i).unwrap_or(&JsValue::undefined()))
+}
+
+fn str_arg(args: &[JsValue], i: usize, ctx: &mut Context) -> JsResult<String> {
+    Ok(args.get(i).cloned().unwrap_or_default().to_string(ctx)?.to_std_string_escaped())
+}
+
+fn is_sheet(doc: &Document, id: NodeId) -> bool {
+    match doc.tag_name(id) {
+        Some("style") => true,
+        Some("link") => doc.get_attribute(id, "rel").is_some_and(|r| r.split_ascii_whitespace().any(|t| t.eq_ignore_ascii_case("stylesheet"))),
+        _ => false,
+    }
+}
+
+/// `list(root)`: the `<style>` and `<link rel=stylesheet>` elements below
+/// `root` (a document or shadow root), in tree order, not in shadow trees.
+fn list(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = handle(args, 0)?;
+    let ids: Vec<NodeId> = {
+        let doc = h.shared.borrow();
+        let mut out = Vec::new();
+        let mut stack: Vec<NodeId> = doc.children(h.id).into_iter().rev().collect();
+        while let Some(id) = stack.pop() {
+            if is_sheet(&doc, id) {
+                out.push(id);
+            }
+            stack.extend(doc.children(id).into_iter().rev());
+        }
+        out
+    };
+    let nodes = ids.into_iter().map(|id| super::wrap_node(id, ctx).map(JsValue::from)).collect::<JsResult<Vec<_>>>()?;
+    Ok(JsArray::from_iter(nodes, ctx).into())
+}
+
+/// What a sheet is read from: a `<style>`'s text, a `<link>`'s `href`.
+fn source_of(doc: &Document, id: NodeId) -> String {
+    if doc.tag_name(id) == Some("link") {
+        return doc.get_attribute(id, "href").unwrap_or("").to_string();
+    }
+    doc.children(id)
+        .into_iter()
+        .filter_map(|c| match doc.kind(c) {
+            NodeKind::Text(t) => Some(t.as_str()),
+            _ => None,
+        })
+        .collect()
+}
+
+fn source(_t: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = handle(args, 0)?;
+    let s = source_of(&h.shared.borrow(), h.id);
+    Ok(JsString::from(s).into())
+}
+
+/// `text(el)`: the sheet's rules as text now: what the CSSOM made of them,
+/// else the source (a `<link>`'s fetched, `""` when it is not there).
+fn text(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = handle(args, 0)?;
+    let (src, rewritten, link) = {
+        let doc = h.shared.borrow();
+        let src = source_of(&doc, h.id);
+        let rewritten = doc.cssom().rewritten.get(&h.id).filter(|(s, _)| *s == src).map(|(_, css)| css.clone());
+        (src, rewritten, doc.tag_name(h.id) == Some("link"))
+    };
+    let css = match (rewritten, link) {
+        (Some(css), _) => css,
+        (None, false) => src,
+        // shortcut: a cross-origin sheet's rules are read too (no SecurityError),
+        // upgrade when a page depends on it.
+        (None, true) => match super::loader_and_base(ctx) {
+            Some((loader, base)) => base
+                .join(&src)
+                .ok()
+                .and_then(|url| loader.fetch(&url).ok())
+                .map(|r| String::from_utf8_lossy(&r.bytes).into_owned())
+                .unwrap_or_default(),
+            None => String::new(),
+        },
+    };
+    Ok(JsString::from(css).into())
+}
+
+fn with_cssom(h: &NodeHandle, f: impl FnOnce(&mut starfish_dom::Cssom, &Document)) {
+    let mut doc = h.shared.borrow_mut();
+    let mut cssom = doc.cssom().clone();
+    f(&mut cssom, &doc);
+    doc.set_cssom(cssom);
+}
+
+/// `commit(el, css)`: the sheet's rules are `css` now.
+fn commit(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = handle(args, 0)?;
+    let css = str_arg(args, 1, ctx)?;
+    with_cssom(&h, |c, doc| {
+        c.rewritten.insert(h.id, (source_of(doc, h.id), css));
+    });
+    Ok(JsValue::undefined())
+}
+
+/// `disable(el, on)`.
+fn disable(_t: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = handle(args, 0)?;
+    let on = args.get(1).is_some_and(JsValue::to_boolean);
+    with_cssom(&h, |c, _| {
+        if on {
+            c.disabled.insert(h.id);
+        } else {
+            c.disabled.remove(&h.id);
+        }
+    });
+    Ok(JsValue::undefined())
+}
+
+/// `adopt(root, [css])`: the adopted sheets of a document or shadow root.
+fn adopt(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = handle(args, 0)?;
+    let list = args.get(1).and_then(JsValue::as_object).map(|o| JsArray::from_object(o.clone())).transpose()?;
+    let mut sheets = Vec::new();
+    if let Some(list) = list {
+        for i in 0..list.length(ctx)? {
+            sheets.push(list.get(i, ctx)?.to_string(ctx)?.to_std_string_escaped());
+        }
+    }
+    with_cssom(&h, |c, _| {
+        if sheets.is_empty() {
+            c.adopted.remove(&h.id);
+        } else {
+            c.adopted.insert(h.id, sheets);
+        }
+    });
+    Ok(JsValue::undefined())
+}
+
+/// `block(text)`: declarations as a declaration block keeps them.
+fn block(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let text = str_arg(args, 0, ctx)?;
+    Ok(JsString::from(super::style::normalize_block(&text)).into())
+}

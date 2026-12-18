@@ -31,11 +31,21 @@ pub(crate) fn sheet_sources(doc: &Document) -> SheetSources {
                         text.push('\n');
                     }
                 }
+                // E108-M3: and what scripts made of it.
+                if let Some((_, css)) = doc.cssom().rewritten.get(&id) {
+                    text = format!("{text}\0{css}");
+                }
+                if doc.cssom().disabled.contains(&id) {
+                    text.push_str("\0disabled");
+                }
                 out.push((id, e.attrs.clone(), text));
             }
         }
         // Reversed, so the nodes pop in document order.
         stack.extend(std::iter::successors(doc.last_child(id), |&c| doc.prev_sibling(c)));
+    }
+    if let Some(adopted) = doc.cssom().adopted.get(&doc.root()) {
+        out.push((doc.root(), Vec::new(), adopted.join("\0")));
     }
     out
 }

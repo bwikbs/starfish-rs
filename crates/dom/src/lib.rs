@@ -426,6 +426,21 @@ pub struct Document {
     /// whose origin is `'self'` and the policies (header values, then
     /// `<meta http-equiv>` contents), as `starfish_net::csp::Csp::of` reads it.
     csp: Option<(String, Vec<String>)>,
+    /// E108-M3: see [`Cssom`].
+    cssom: Cssom,
+}
+
+/// E108-M3: what scripts made of the document's style sheets through the
+/// CSSOM (`insertRule`, `disabled`, `adoptedStyleSheets`, …).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Cssom {
+    /// A `<style>` / `<link>` sheet's rules as text now, with the source they
+    /// were read from (its text, or its `href`): a new source drops them.
+    pub rewritten: std::collections::HashMap<NodeId, (String, String)>,
+    /// The `<style>` / `<link>` sheets that are `disabled`.
+    pub disabled: std::collections::HashSet<NodeId>,
+    /// `adoptedStyleSheets` as text, by document or shadow root.
+    pub adopted: std::collections::HashMap<NodeId, Vec<String>>,
 }
 
 impl Default for Document {
@@ -461,6 +476,7 @@ impl Document {
             mode: DocumentMode::NoQuirks,
             encoding: "UTF-8",
             csp: None,
+            cssom: Cssom::default(), // E108-M3
         }
     }
 
@@ -487,6 +503,19 @@ impl Document {
     /// E102-M5: see the `csp` field.
     pub fn csp(&self) -> Option<&(String, Vec<String>)> {
         self.csp.as_ref()
+    }
+
+    /// E108-M3: see [`Cssom`].
+    pub fn cssom(&self) -> &Cssom {
+        &self.cssom
+    }
+
+    /// E108-M3: what the CSSOM changed; restyles when it is new.
+    pub fn set_cssom(&mut self, cssom: Cssom) {
+        if self.cssom != cssom {
+            self.cssom = cssom;
+            self.mutation_version += 1;
+        }
     }
 
     /// E102-M5: set by the loader (`starfish_paint::Page`).
@@ -565,6 +594,7 @@ impl Document {
             mode,
             encoding,
             csp,
+            cssom,
         } = self;
         (*root, *mutation_version) = (src.root, src.mutation_version);
         set(canvas_ops, &src.canvas_ops);
@@ -575,6 +605,7 @@ impl Document {
         set(text_selections, &src.text_selections);
         (*mode, *encoding) = (src.mode, src.encoding);
         set(csp, &src.csp);
+        set(cssom, &src.cssom);
         out
     }
 

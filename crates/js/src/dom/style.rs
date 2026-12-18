@@ -8,11 +8,11 @@
 use boa_engine::class::{Class, ClassBuilder};
 use boa_engine::property::Attribute;
 use boa_engine::{
-    Context, Finalize, JsData, JsNativeError, JsResult, JsString, JsValue,
+    js_string, Context, Finalize, JsData, JsNativeError, JsObject, JsResult, JsString, JsValue,
     NativeFunction, Trace,
 };
 use starfish_css::property_name as prop_name;
-use starfish_dom::Document;
+use starfish_style::shorthands;
 
 use super::NodeHandle;
 
@@ -139,6 +139,10 @@ fn is_color_prop(p: &str) -> bool {
 /// Colours and `opacity` are validated here, other properties by
 /// `starfish_style::declaration_valid` (E107-M7).
 fn normalize_value(prop: &str, raw: &str) -> Option<String> {
+    // E108-M3: a name that is not a property is dropped, as in browsers.
+    if !starfish_style::serialize::known(prop) && !STYLE_PROPS.contains(&prop) {
+        return None;
+    }
     let lower = raw.to_ascii_lowercase();
     if matches!(
         lower.as_str(),
@@ -173,8 +177,17 @@ fn parse_decls(style: &str) -> Vec<Decl> {
     let mut out: Vec<Decl> = Vec::new();
     for d in sheet.rules.into_iter().flat_map(|r| r.declarations) {
         if let Some(v) = normalize_value(&d.name, &d.value.raw) {
-            out.retain(|(n, _, _)| *n != d.name);
-            out.push((d.name, v, d.important));
+            // E108-M3: a shorthand is kept as its longhands, as browsers do.
+            // shortcut: one with `var()` or a value not split here stays whole,
+            // upgrade when every shorthand has a parser.
+            let items = match (!v.contains("var(")).then(|| shorthands::expand(&d.name, &v)).flatten() {
+                Some(longhands) => longhands.into_iter().map(|(n, v)| (n.to_string(), v)).collect(),
+                None => vec![(d.name, v)],
+            };
+            for (name, v) in items {
+                out.retain(|(n, _, _)| *n != name);
+                out.push((name, v, d.important));
+            }
         }
     }
     out
@@ -182,18 +195,44 @@ fn parse_decls(style: &str) -> Vec<Decl> {
 
 /// E107-M6: CSSOM serialisation of a declaration block: `name: value;` (plus
 /// ` !important`) joined by single spaces.
+/// E108-M3: longhands that make up a shorthand are written as it.
 fn serialize_decls(decls: &[Decl]) -> String {
-    decls
-        .iter()
-        .map(|(n, v, imp)| {
-            if *imp {
-                format!("{n}: {v} !important;")
-            } else {
-                format!("{n}: {v};")
+    let mut done = vec![false; decls.len()];
+    let mut out = Vec::new();
+    for (i, (n, v, imp)) in decls.iter().enumerate() {
+        if done[i] {
+            continue;
+        }
+        let mut written = (n.clone(), v.clone());
+        for sh in shorthands::of(n) {
+            let Some(at) = shorthand_at(decls, sh, Some(*imp)) else { continue };
+            if at.iter().any(|&j| done[j]) {
+                continue;
             }
-        })
-        .collect::<Vec<_>>()
-        .join(" ")
+            if let Some(text) = shorthands::specified(sh, &|l| get_decl(decls, l)).filter(|t| !t.is_empty()) {
+                at.iter().for_each(|&j| done[j] = true);
+                written = (sh.to_string(), text);
+                break;
+            }
+        }
+        let (n, v) = written;
+        out.push(if *imp { format!("{n}: {v} !important;") } else { format!("{n}: {v};") });
+    }
+    out.join(" ")
+}
+
+/// Where each longhand of shorthand `sh` is, if all are there (with
+/// priority `imp`, when given).
+fn shorthand_at(decls: &[Decl], sh: &str, imp: Option<bool>) -> Option<Vec<usize>> {
+    let longhands = shorthands::longhands(sh)?;
+    longhands
+        .iter()
+        .map(|l| decls.iter().position(|(n, _, i)| n == l && imp.is_none_or(|imp| *i == imp)))
+        .collect()
+}
+
+fn get_decl(decls: &[Decl], prop: &str) -> String {
+    decls.iter().find(|(n, _, _)| n == prop).map(|(_, v, _)| v.clone()).unwrap_or_default()
 }
 
 /// E107-M6: `CSS.supports(prop, value)` — whether `prop: value` would be kept.
@@ -202,46 +241,49 @@ fn serialize_decls(decls: &[Decl]) -> String {
 pub(crate) fn supports(prop: &str, value: &str) -> bool {
     let prop = prop_name(prop.trim());
     let decls = parse_decls(&format!("{prop}: {value}"));
-    matches!(decls.as_slice(), [(n, _, false)] if *n == prop)
+    sets_only(&decls, &prop)
 }
 
-fn decls_of(doc: &Document, h: &NodeHandle) -> Vec<Decl> {
-    parse_decls(doc.get_attribute(h.id, "style").unwrap_or(""))
+/// Whether `decls` are `prop` (or its longhands), none important.
+fn sets_only(decls: &[Decl], prop: &str) -> bool {
+    let ours = |n: &str| n == prop || shorthands::longhands(prop).is_some_and(|l| l.contains(&n));
+    !decls.is_empty() && decls.iter().all(|(n, _, imp)| !imp && ours(n))
 }
 
-/// Read a single property's value out of the element's `style` attribute.
-fn get_prop(doc: &Document, h: &NodeHandle, prop: &str) -> String {
-    decls_of(doc, h)
-        .into_iter()
-        .find(|(n, _, _)| n == prop)
-        .map(|(_, v, _)| v)
-        .unwrap_or_default()
+/// A property's value out of `decls`.
+fn get_prop(decls: &[Decl], prop: &str) -> String {
+    if let Some((_, v, _)) = decls.iter().find(|(n, _, _)| n == prop) {
+        return v.clone();
+    }
+    // E108-M3: a shorthand from its longhands, all of one priority.
+    let Some(at) = shorthand_at(decls, prop, None) else { return String::new() };
+    if at.iter().any(|&j| decls[j].2 != decls[at[0]].2) {
+        return String::new();
+    }
+    shorthands::specified(prop, &|l| get_decl(decls, l)).unwrap_or_default()
 }
 
 /// E107-M6: CSSOM "set a CSS declaration" — an empty value removes `prop`; an
 /// invalid one changes nothing; otherwise `prop` is updated in place or
-/// appended. Returns whether the attribute changed (for MutationObserver).
-fn set_prop(doc: &mut Document, h: &NodeHandle, prop: &str, value: &str, important: bool) -> bool {
-    let mut decls = decls_of(doc, h);
+/// appended. Returns whether the block is to be written (for MutationObserver).
+fn set_prop(decls: &mut Vec<Decl>, prop: &str, value: &str, important: bool) -> bool {
     if value.trim().is_empty() {
         let before = decls.len();
-        decls.retain(|(n, _, _)| n != prop);
-        if decls.len() == before {
-            return false;
-        }
-    } else {
-        // Parse `prop: value` alone so `red; x: y` or `red !important` fail.
-        let parsed = parse_decls(&format!("{prop}: {value}"));
-        let Some((_, v, false)) = parsed.into_iter().next() else {
-            return false;
-        };
-        match decls.iter_mut().find(|(n, _, _)| n == prop) {
-            Some(d) => *d = (prop.to_string(), v, important),
-            None => decls.push((prop.to_string(), v, important)),
+        let longhands = shorthands::longhands(prop).unwrap_or(&[]);
+        decls.retain(|(n, _, _)| n != prop && !longhands.contains(&n.as_str()));
+        return decls.len() != before;
+    }
+    // Parse `prop: value` alone so `red; x: y` or `red !important` fail.
+    let parsed = parse_decls(&format!("{prop}: {value}"));
+    if !sets_only(&parsed, prop) {
+        return false;
+    }
+    for (name, v, _) in parsed {
+        match decls.iter_mut().find(|(n, _, _)| *n == name) {
+            Some(d) => *d = (name, v, important),
+            None => decls.push((name, v, important)),
         }
     }
-    // The attribute stays (possibly empty) once the declaration block mutates.
-    doc.set_attribute(h.id, "style", &serialize_decls(&decls));
     true
 }
 
@@ -260,10 +302,19 @@ fn arg_css(args: &[JsValue], i: usize, ctx: &mut Context) -> JsResult<String> {
     }
 }
 
-/// E107-M6: the `CSSStyleDeclaration` of an element's `style` attribute.
+/// E107-M6: a `CSSStyleDeclaration`: of an element's `style` attribute, or
+/// (E108-M3) of a CSS rule.
 #[derive(Trace, Finalize, JsData)]
 pub(crate) struct StyleDecl {
-    h: NodeHandle,
+    back: Back,
+}
+
+#[derive(Trace, Finalize, Clone)]
+enum Back {
+    Attr(NodeHandle),
+    /// A rule's object: its `_text` is the declarations, its `_changed()` is
+    /// called when they change.
+    Rule(JsObject),
 }
 
 impl Class for StyleDecl {
@@ -286,17 +337,17 @@ impl Class for StyleDecl {
         super::accessor(class, "length", get_length, None);
         let realm = class.context().realm().clone();
         for &kebab in STYLE_PROPS {
-            let getter = NativeFunction::from_copy_closure(move |this, _a, _ctx| {
-                let h = decl_handle(this)?;
-                let v = get_prop(&h.shared.borrow(), &h, &prop_name(kebab));
-                Ok(JsString::from(v).into())
+            let getter = NativeFunction::from_copy_closure(move |this, _a, ctx| {
+                let decls = read(&back(this)?, ctx)?;
+                Ok(JsString::from(get_prop(&decls, &prop_name(kebab))).into())
             })
             .to_js_function(&realm);
             let setter = NativeFunction::from_copy_closure(move |this, args, ctx| {
-                let h = decl_handle(this)?;
+                let b = back(this)?;
                 let v = arg_css(args, 0, ctx)?;
-                if set_prop(&mut h.shared.borrow_mut(), &h, &prop_name(kebab), &v, false) {
-                    super::observer::record_attribute(ctx, h.id, "style");
+                let mut decls = read(&b, ctx)?;
+                if set_prop(&mut decls, &prop_name(kebab), &v, false) {
+                    write(&b, &decls, ctx)?;
                 }
                 Ok(JsValue::undefined())
             })
@@ -339,9 +390,9 @@ fn camel_case(kebab: &str) -> String {
     out
 }
 
-fn decl_handle(this: &JsValue) -> JsResult<NodeHandle> {
+fn back(this: &JsValue) -> JsResult<Back> {
     this.as_object()
-        .and_then(|o| o.downcast_ref::<StyleDecl>().map(|d| d.h.clone()))
+        .and_then(|o| o.downcast_ref::<StyleDecl>().map(|d| d.back.clone()))
         .ok_or_else(|| {
             JsNativeError::typ()
                 .with_message("not a CSSStyleDeclaration")
@@ -349,10 +400,41 @@ fn decl_handle(this: &JsValue) -> JsResult<NodeHandle> {
         })
 }
 
+/// The declarations as they are now.
+fn read(b: &Back, ctx: &mut Context) -> JsResult<Vec<Decl>> {
+    Ok(match b {
+        Back::Attr(h) => parse_decls(h.shared.borrow().get_attribute(h.id, "style").unwrap_or("")),
+        Back::Rule(o) => parse_decls(&o.get(js_string!("_text"), ctx)?.to_string(ctx)?.to_std_string_escaped()),
+    })
+}
+
+/// Store `decls`: the attribute stays (possibly empty) once the block
+/// mutates; a rule tells its sheet.
+fn write(b: &Back, decls: &[Decl], ctx: &mut Context) -> JsResult<()> {
+    write_text(b, &serialize_decls(decls), ctx)
+}
+
+fn write_text(b: &Back, text: &str, ctx: &mut Context) -> JsResult<()> {
+    match b {
+        Back::Attr(h) => {
+            h.shared.borrow_mut().set_attribute(h.id, "style", text);
+            super::observer::record_attribute(ctx, h.id, "style");
+        }
+        Back::Rule(o) => {
+            o.set(js_string!("_text"), JsString::from(text), false, ctx)?;
+            let changed = o.get(js_string!("_changed"), ctx)?;
+            if let Some(f) = changed.as_callable() {
+                f.call(&o.clone().into(), &[], ctx)?;
+            }
+        }
+    }
+    Ok(())
+}
+
 /// `setProperty(name, value, priority = "")`: a priority other than `""` /
 /// `important` is ignored, as is an invalid value.
 fn set_property(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let h = decl_handle(this)?;
+    let b = back(this)?;
     let name = prop_name(&arg_str(args, 0, ctx)?);
     let value = arg_css(args, 1, ctx)?;
     let important = match args.get(2) {
@@ -370,49 +452,51 @@ fn set_property(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
         }
         _ => false,
     };
-    if set_prop(&mut h.shared.borrow_mut(), &h, &name, &value, important) {
-        super::observer::record_attribute(ctx, h.id, "style");
+    let mut decls = read(&b, ctx)?;
+    if set_prop(&mut decls, &name, &value, important) {
+        write(&b, &decls, ctx)?;
     }
     Ok(JsValue::undefined())
 }
 
 fn get_property_value(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let h = decl_handle(this)?;
+    let decls = read(&back(this)?, ctx)?;
     let name = prop_name(&arg_str(args, 0, ctx)?);
-    let v = get_prop(&h.shared.borrow(), &h, &name);
-    Ok(JsString::from(v).into())
+    Ok(JsString::from(get_prop(&decls, &name)).into())
 }
 
 /// `removeProperty(name)`: returns the old value; no mutation record when
 /// the property was not set.
 fn remove_property(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let h = decl_handle(this)?;
+    let b = back(this)?;
     let name = prop_name(&arg_str(args, 0, ctx)?);
-    let old = get_prop(&h.shared.borrow(), &h, &name);
-    if set_prop(&mut h.shared.borrow_mut(), &h, &name, "", false) {
-        super::observer::record_attribute(ctx, h.id, "style");
+    let mut decls = read(&b, ctx)?;
+    let old = get_prop(&decls, &name);
+    if set_prop(&mut decls, &name, "", false) {
+        write(&b, &decls, ctx)?;
     }
     Ok(JsString::from(old).into())
 }
 
 fn get_property_priority(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let h = decl_handle(this)?;
+    let decls = read(&back(this)?, ctx)?;
     let name = prop_name(&arg_str(args, 0, ctx)?);
-    let important = decls_of(&h.shared.borrow(), &h)
-        .iter()
-        .any(|(n, _, imp)| *n == name && *imp);
+    // E108-M3: a shorthand is important when all its longhands are.
+    let important = match shorthand_at(&decls, &name, None) {
+        Some(at) => at.iter().all(|&j| decls[j].2),
+        None => decls.iter().any(|(n, _, imp)| *n == name && *imp),
+    };
     Ok(JsString::from(if important { "important" } else { "" }).into())
 }
 
 /// `item(i)`: the i-th declared property name, `""` past the end.
 fn item(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let h = decl_handle(this)?;
+    let decls = read(&back(this)?, ctx)?;
     let i = args
         .first()
         .map(|v| v.to_number(ctx))
         .transpose()?
         .unwrap_or(0.0);
-    let decls = decls_of(&h.shared.borrow(), &h);
     let name = if i >= 0.0 {
         decls.get(i as usize).map(|d| d.0.clone())
     } else {
@@ -421,29 +505,38 @@ fn item(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue
     Ok(JsString::from(name.unwrap_or_default()).into())
 }
 
-fn get_length(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
-    let h = decl_handle(this)?;
-    let n = decls_of(&h.shared.borrow(), &h).len();
+fn get_length(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let n = read(&back(this)?, ctx)?.len();
     Ok(JsValue::from(n as u32))
 }
 
-fn get_css_text(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
-    let h = decl_handle(this)?;
-    let text = serialize_decls(&decls_of(&h.shared.borrow(), &h));
+fn get_css_text(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let text = serialize_decls(&read(&back(this)?, ctx)?);
     Ok(JsString::from(text).into())
 }
 
-/// `cssText = …`: reparse and store the serialisation (the attribute stays,
-/// possibly empty).
+/// `cssText = …`: reparse and store the serialisation.
 fn set_css_text(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let h = decl_handle(this)?;
+    let b = back(this)?;
     let text = serialize_decls(&parse_decls(&arg_css(args, 0, ctx)?));
-    h.shared.borrow_mut().set_attribute(h.id, "style", &text);
-    super::observer::record_attribute(ctx, h.id, "style");
+    write_text(&b, &text, ctx)?;
     Ok(JsValue::undefined())
 }
 
 /// Build the `el.style` object: a `CSSStyleDeclaration` over `h`'s attribute.
 pub(crate) fn style_object(h: NodeHandle, ctx: &mut Context) -> JsResult<JsValue> {
-    Ok(StyleDecl::from_data(StyleDecl { h }, ctx)?.into())
+    Ok(StyleDecl::from_data(StyleDecl { back: Back::Attr(h) }, ctx)?.into())
+}
+
+/// E108-M3: a `CSSStyleDeclaration` over rule object `rule` (see [`Back`]).
+pub(crate) fn rule_style(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let Some(rule) = args.first().and_then(JsValue::as_object) else {
+        return Err(JsNativeError::typ().with_message("not a rule").into());
+    };
+    Ok(StyleDecl::from_data(StyleDecl { back: Back::Rule(rule) }, ctx)?.into())
+}
+
+/// E108-M3: declarations `text` as a declaration block keeps them.
+pub(crate) fn normalize_block(text: &str) -> String {
+    serialize_decls(&parse_decls(text))
 }

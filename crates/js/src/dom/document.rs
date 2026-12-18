@@ -31,7 +31,6 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
     accessor(class, "head", get_head, None); // E88-M6
     accessor(class, "documentElement", get_document_element, None);
     accessor(class, "title", get_title, Some(set_title)); // E107-M4: setter
-    accessor(class, "styleSheets", get_style_sheets, None); // E52-M1
     method(class, "createNodeIterator", 1, create_node_iterator); // E52-M2
     method(class, "createTreeWalker", 1, create_tree_walker); // E52-M2
     method(class, "createRange", 0, create_range); // E57-M3
@@ -278,17 +277,6 @@ fn create_node_iterator(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> Js
 /// E52-M2: `document.createTreeWalker(root, whatToShow?, filter?)`.
 fn create_tree_walker(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     super::traversal::create_tree_walker(_t, args, ctx)
-}
-
-/// E52-M1: `document.styleSheets` — a fresh array-like of read-only
-/// `CSSStyleSheet` objects, one per collected author sheet. Built each access
-/// from the sheets of the moment (no live binding).
-fn get_style_sheets(_this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let sheets = match ctx.realm().host_defined().get::<super::DomState>() {
-        Some(state) => state.sheets(),
-        None => return Ok(JsValue::undefined()),
-    };
-    Ok(super::cssom::build_style_sheets(&sheets, ctx))
 }
 
 /// The nodes below `root` in document order.

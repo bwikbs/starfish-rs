@@ -137,6 +137,13 @@ fn collect_author_sheets(
                 if !csp.allows_inline("style-src", nonce, Some(&text)) {
                     continue; // E102-M5 (a <style> has only text children)
                 }
+                // E108-M3: rules the CSSOM changed, while the text is the same.
+                if let Some((_, now)) = doc.cssom().rewritten.get(&id).filter(|(s, _)| *s == text) {
+                    css = now.clone();
+                }
+                if doc.cssom().disabled.contains(&id) {
+                    continue;
+                }
                 let sheet = starfish_css::parse_stylesheet(&css);
                 push_with_imports(&mut sheets, sheet, base, loader, doc.encoding(), csp, 0);
             }
@@ -145,8 +152,13 @@ fn collect_author_sheets(
             Some("noscript") if cfg!(not(feature = "js")) => {
                 sheets.insert(0, starfish_css::parse_stylesheet("noscript { display: inline }"));
             }
+            Some("link") if doc.cssom().disabled.contains(&id) => {}
             Some("link") if rel_is_stylesheet(doc.get_attribute(id, "rel")) => {
-                if let Some((sheet, url)) = load_link_sheet(doc, id, base, loader, csp) {
+                let href = doc.get_attribute(id, "href").unwrap_or("");
+                let rewritten = doc.cssom().rewritten.get(&id).filter(|(s, _)| s == href);
+                if let Some((_, css)) = rewritten {
+                    sheets.push(starfish_css::parse_stylesheet(css)); // E108-M3
+                } else if let Some((sheet, url)) = load_link_sheet(doc, id, base, loader, csp) {
                     push_with_imports(&mut sheets, sheet, &url, loader, doc.encoding(), csp, 0);
                 }
             }
@@ -156,6 +168,9 @@ fn collect_author_sheets(
             stack.push(c);
         }
     }
+    // E108-M3: the adopted sheets come after the document's own.
+    let adopted = doc.cssom().adopted.get(&doc.root()).into_iter().flatten();
+    sheets.extend(adopted.map(|css| starfish_css::parse_stylesheet(css)));
     sheets
 }
 

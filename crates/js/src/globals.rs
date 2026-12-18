@@ -93,14 +93,11 @@ pub(crate) fn install(
     install_timers(ctx);
     install_window_events(ctx);
 
-    // E8-M1: window.getComputedStyle(el).
-    let _ = ctx.register_global_callable(
-        js_string!("getComputedStyle"),
-        1,
-        NativeFunction::from_fn_ptr(crate::dom::computed::get_computed_style),
-    );
     // E107-M6: the `CSS` namespace and the `CSSStyleDeclaration` interface.
     let _ = crate::dom::cssom::install(ctx);
+    // E8-M1: window.getComputedStyle(el). E108-M3: in `computed.js`.
+    crate::dom::computed::install(ctx);
+    crate::dom::sheets::install(ctx); // E108-M3: the live CSSOM
 
     // E98-M5: fetch, Headers / Request / Response and XMLHttpRequest (a
     // shim over `dom::interfaces`, so after `dom::install` and the timers).

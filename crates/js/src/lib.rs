@@ -1839,7 +1839,7 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
         let x = find_id(&doc, "x");
         let style = doc.get_attribute(x, "style").unwrap_or("");
         assert!(style.contains("background"), "style was {style:?}");
-        assert!(style.contains("#00ff00"), "style was {style:?}");
+        assert!(style.contains("rgb(0, 255, 0)"), "style was {style:?}"); // E108-M3: as Chrome keeps it
     }
 
     #[test]
@@ -2007,6 +2007,28 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
         assert_eq!(out.console.last().unwrap().text, "after");
     }
 
+    /// E108-M3: what a script makes of the sheets is what the page is
+    /// styled with (`Document::cssom`, read by the paint crate's collector).
+    #[test]
+    fn cssom_changes_reach_the_document() {
+        let (doc, out) = run(
+            "<style id=s>p { color: red }</style><script>\
+             var s = document.getElementById('s').sheet;\
+             s.insertRule('#p { color: rgb(1, 2, 3) }', 1);\
+             s.cssRules[0].style.color = 'green';\
+             var c = new CSSStyleSheet(); c.replaceSync('p { width: 33px }');\
+             document.adoptedStyleSheets = [c];\
+             console.log(s.cssRules.length, s.cssRules[1].cssText);\
+             </script>",
+        );
+        assert!(out.errors.is_empty(), "{:?}", out.errors);
+        assert_eq!(out.console[0].text, "2 #p { color: rgb(1, 2, 3); }");
+        let style = find_id_by_tag(&doc, "style");
+        let rewritten = doc.cssom().rewritten.get(&style).map(|(_, css)| css.as_str());
+        assert_eq!(rewritten, Some("p { color: green; }\n#p { color: rgb(1, 2, 3); }"));
+        assert_eq!(doc.cssom().adopted.get(&doc.root()), Some(&vec!["p { width: 33px; }".to_string()]));
+    }
+
     #[test]
     fn dom_content_loaded_fires_after_scripts() {
         let (doc, out) = run("<body><p id='p'>hi</p></body>\
@@ -2015,7 +2037,7 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
         assert!(out.errors.is_empty(), "{:?}", out.errors);
         let p = find_id(&doc, "p");
         let style = doc.get_attribute(p, "style").unwrap_or("");
-        assert!(style.contains("#00ff00"), "style was {style:?}");
+        assert!(style.contains("rgb(0, 255, 0)"), "style was {style:?}"); // E108-M3: as Chrome keeps it
     }
 
     #[test]
@@ -2509,7 +2531,7 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
         let (_doc, out) = run_with_css(
             "<span id='b'>x</span>\
              <script>var e=document.getElementById('b');\
-             [1,2,3,4,5].forEach(function(){getComputedStyle(e)})</script>",
+             [1,2,3,4,5].forEach(function(){getComputedStyle(e).color})</script>",
             "#b{color:red}",
         );
         assert!(out.errors.is_empty(), "{:?}", out.errors);
@@ -2564,7 +2586,7 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
         let (_doc, out) = run_with_css(
             "<div id='d'></div>\
              <script>var d=document.getElementById('d');\
-             getComputedStyle(d);\
+             getComputedStyle(d).color;\
              var p=document.createElement('p');\
              d.appendChild(p);\
              console.log(getComputedStyle(p).color)</script>",
@@ -2989,7 +3011,8 @@ el.remove();\
     /// Run a script with author CSS available, asserting no errors and returning
     /// the joined console output (one string).
     fn css_log(css: &str, script: &str) -> String {
-        let (_doc, out) = run_with_css(&format!("<script>{script}</script>"), css);
+        // E108-M3: the sheets scripts see are the document's.
+        let (_doc, out) = run(&format!("<style>{css}</style><script>{script}</script>"));
         assert!(out.errors.is_empty(), "script errors: {:?}", out.errors);
         assert!(!out.console.is_empty(), "no console output");
         out.console

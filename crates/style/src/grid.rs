@@ -31,6 +31,11 @@ impl LineName {
         })
     }
 
+    /// E108-M3: the name as written (lowercased).
+    pub fn name(self) -> String {
+        NAMES.with_borrow(|names| names[self.0 as usize].clone())
+    }
+
     /// The name followed by `suffix` (`-start`, `-end`).
     pub fn with(self, suffix: &str) -> LineName {
         let name = NAMES.with_borrow(|names| names[self.0 as usize].clone() + suffix);
