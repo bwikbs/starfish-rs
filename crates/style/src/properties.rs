@@ -4593,7 +4593,10 @@ pub(crate) fn parse_angle_rad(s: &str) -> Option<f32> {
     if t == "0" {
         return Some(0.0);
     }
-    None
+    // E109-M3: a math function of angles (`calc(45deg + .25turn)`).
+    let math = starfish_css::serialize_specified_math(&t)?;
+    let deg: f32 = math.strip_prefix("calc(")?.strip_suffix("deg)")?.parse().ok()?;
+    Some(deg.to_radians())
 }
 
 /// `transform-origin: <position>`. Delegates to the axis-aware `parse_position`

@@ -10,6 +10,8 @@ mod color;
 pub mod model;
 
 pub use color::{split_ws_top, ColorMix, parse_color, serialize_rgba, serialize_specified_color}; // E107-M6
+mod math;
+pub use math::serialize_specified_math; // E109-M3
 pub mod parser;
 pub use parser::parse_media_query;
 pub mod selector;

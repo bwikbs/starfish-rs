@@ -156,9 +156,17 @@ fn normalize_value(prop: &str, raw: &str) -> Option<String> {
     if is_color_prop(prop) {
         return starfish_css::serialize_specified_color(raw);
     }
+    // E109-M3: math functions as their specified value (`min(1px)` is `calc(1px)`).
+    let math = starfish_css::serialize_specified_math(raw)?;
+    let raw = math.as_str();
+    let lower = raw.to_ascii_lowercase();
     if prop == "opacity" {
         let num = |s: &str| s.parse::<f32>().is_ok();
-        let ok = num(raw) || raw.strip_suffix('%').is_some_and(num) || lower.starts_with("calc(");
+        // E109-M3: a math function of numbers or percentages only.
+        const MATH: [&str; 4] = ["calc(", "min(", "max(", "clamp("];
+        let math = MATH.iter().any(|f| lower.starts_with(f))
+            && !MATH.iter().fold(lower.clone(), |s, f| s.replace(f, "(")).contains(|c: char| c.is_ascii_alphabetic());
+        let ok = num(raw) || raw.strip_suffix('%').is_some_and(num) || math;
         return ok.then(|| raw.to_string());
     }
     // E107-M7: other properties are checked by the style crate's probe; an
