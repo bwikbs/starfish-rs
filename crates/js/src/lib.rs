@@ -5737,6 +5737,19 @@ el.remove();\
         assert_eq!(lines, ["1970년 1월 1일", "1,234,567.5 오전 12:00:00", "가나다 one"]);
     }
 
+    /// E109-M1: `innerText` follows `white-space`, `display` and
+    /// `text-transform`, and trims collapsible spaces at line ends.
+    #[test]
+    fn inner_text_follows_the_styles() {
+        let lines = lines_of(
+            "<div id=a> abc <br> def\t\tghi </div><pre id=b> x  y\n</pre>\
+             <div id=c>a<span style='display:block'> b </span>c<p>p</p>d</div>\
+             <div id=d style='white-space:pre-line'>  one  \n  two</div><div id=e style='text-transform:uppercase'>up<span hidden>no</span></div>\
+             <script>for (const id of 'abcde') console.log(JSON.stringify(document.getElementById(id).innerText));</script>",
+        );
+        assert_eq!(lines, [r#""abc\ndef ghi""#, r#"" x  y\n""#, r#""a\nb\nc\n\np\n\nd""#, r#""one\ntwo""#, r#""UP""#]);
+    }
+
     #[test]
     fn random_uuid_is_a_lowercase_v4() {
         let lines = lines_of(

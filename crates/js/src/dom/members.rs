@@ -1119,93 +1119,86 @@ fn click(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
     Ok(JsValue::undefined())
 }
 
-/// `innerText` getter.
-/// shortcut: not layout-aware — rendered text approximated from the tree
-/// (`<br>` / block boundaries → line breaks, `script` / `style` / `[hidden]`
-/// skipped, white space collapsed outside `<pre>`), ask layout when a page
-/// depends on CSS `display` / `white-space`.
-fn get_inner_text(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+/// `innerText` getter (E109-M1): the rendered text collection steps (HTML
+/// §3.2.7) over the styles scripts see, with the white space processing of
+/// CSS Text §4.1 at each line's ends.
+/// shortcut: a line ends only at a block boundary, a `<br>` or a preserved
+/// newline (no wrapping), an inline-block is inline, and `capitalize` sees
+/// one text node at a time; lay the text out when a page needs the lines as
+/// drawn.
+fn get_inner_text(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    use starfish_style::Display;
     let h = NodeHandle::from_this(this)?;
+    let host = ctx.realm().host_defined();
+    let Some(state) = host.get::<DomState>().filter(|s| std::rc::Rc::ptr_eq(&s.doc, &h.shared)) else {
+        return Ok(str_val(&super::node::text_content(&h.shared.borrow(), h.id)));
+    };
+    let tree = state.styled();
     let doc = h.shared.borrow();
-    let mut out = String::new();
-    inner_text(&doc, h.id, false, &mut out);
-    Ok(str_val(out.trim_matches(' ').trim_matches('\n')))
+    // Not being rendered: the element or one of its ancestors has no box.
+    let mut at = Some(h.id);
+    while let Some(n) = at.filter(|&n| matches!(doc.kind(n), NodeKind::Element(_))) {
+        if tree.get(n).is_none_or(|s| s.display == Display::None) {
+            return Ok(str_val(&super::node::text_content(&doc, h.id)));
+        }
+        at = doc.parent(n);
+    }
+    let mut pieces = Vec::new();
+    rendered_text(&doc, &tree, h.id, &mut pieces);
+    Ok(str_val(&join_rendered(&pieces)))
 }
 
-fn inner_text(doc: &Document, id: NodeId, pre: bool, out: &mut String) {
-    const BLOCK: &[&str] = &[
-        "address",
-        "article",
-        "aside",
-        "blockquote",
-        "dd",
-        "details",
-        "dialog",
-        "div",
-        "dl",
-        "dt",
-        "fieldset",
-        "figcaption",
-        "figure",
-        "footer",
-        "form",
-        "h1",
-        "h2",
-        "h3",
-        "h4",
-        "h5",
-        "h6",
-        "header",
-        "hr",
-        "li",
-        "main",
-        "nav",
-        "ol",
-        "p",
-        "pre",
-        "section",
-        "summary",
-        "table",
-        "tr",
-        "ul",
-    ];
+/// A piece of rendered text: a character (and whether CSS may collapse it),
+/// or a number of required line breaks.
+enum Piece {
+    Char(char, bool),
+    Breaks(u8),
+}
+
+fn rendered_text(doc: &Document, tree: &starfish_style::StyledTree, id: NodeId, out: &mut Vec<Piece>) {
+    use starfish_style::{Display, Visibility};
     for c in doc.children(id) {
         match doc.kind(c) {
-            NodeKind::Text(t) if pre => out.push_str(t),
             NodeKind::Text(t) => {
-                for ch in t.chars() {
-                    let ws = matches!(ch, ' ' | '\t' | '\n' | '\r' | '\x0c');
-                    if !ws {
-                        out.push(ch);
-                    } else if !out.is_empty() && !out.ends_with([' ', '\n']) {
-                        out.push(' ');
-                    }
+                let Some(s) = tree.get(id).filter(|s| s.visibility == Visibility::Visible) else { continue };
+                let (spaces, newlines) = (s.white_space.collapses(), !s.white_space.preserves_newlines());
+                for ch in starfish_layout::transform_text(t, s.text_transform).chars() {
+                    out.push(match ch {
+                        '\r' | '\n' if !newlines => Piece::Char('\n', false),
+                        '\r' | '\n' => Piece::Char(' ', true),
+                        ' ' | '\t' | '\x0c' if spaces => Piece::Char(' ', true),
+                        ch => Piece::Char(ch, false),
+                    });
                 }
             }
             NodeKind::Element(e) => {
+                let Some(s) = tree.get(c).filter(|s| s.display != Display::None) else { continue };
                 let tag = e.name.as_str();
-                if matches!(tag, "script" | "style" | "template" | "head" | "noscript")
-                    || doc.get_attribute(c, "hidden").is_some()
-                {
-                    continue;
-                }
                 if tag == "br" {
-                    trim_space(out);
-                    out.push('\n');
+                    out.push(Piece::Char('\n', false));
                     continue;
                 }
-                let block = BLOCK.contains(&tag);
-                if block && !out.is_empty() && !out.ends_with('\n') {
-                    trim_space(out);
-                    out.push('\n');
+                if matches!(tag, "select" | "textarea" | "input" | "img" | "video" | "audio" | "canvas" | "iframe") {
+                    continue;
                 }
-                inner_text(doc, c, pre || tag == "pre", out);
-                if block && !out.ends_with('\n') {
-                    trim_space(out);
-                    out.push('\n');
+                let block = matches!(
+                    s.display,
+                    Display::Block | Display::Flex | Display::Grid | Display::Table | Display::TableCaption | Display::FlowRoot
+                );
+                let breaks = if tag == "p" { 2 } else { u8::from(block) };
+                if breaks > 0 {
+                    out.push(Piece::Breaks(breaks));
                 }
-                if tag == "td" || tag == "th" {
-                    out.push('\t');
+                rendered_text(doc, tree, c, out);
+                if breaks > 0 {
+                    out.push(Piece::Breaks(breaks));
+                }
+                let next = std::iter::successors(doc.next_sibling(c), |&n| doc.next_sibling(n));
+                let followed = |d: Display| next.clone().any(|n| tree.get(n).is_some_and(|s| s.display == d));
+                if s.display == Display::TableCell && followed(Display::TableCell) {
+                    out.push(Piece::Char('\t', false));
+                } else if s.display == Display::TableRow && followed(Display::TableRow) {
+                    out.push(Piece::Char('\n', false));
                 }
             }
             _ => {}
@@ -1213,10 +1206,39 @@ fn inner_text(doc: &Document, id: NodeId, pre: bool, out: &mut String) {
     }
 }
 
-fn trim_space(out: &mut String) {
-    while out.ends_with(' ') {
-        out.pop();
+/// The pieces as a string: collapsible spaces go after another one, at a
+/// line's start and at its end; runs of required line breaks become the most
+/// of them, and none at either end.
+fn join_rendered(pieces: &[Piece]) -> String {
+    let mut out = String::new();
+    let mut breaks = 0u8; // pending required line breaks
+    let mut line_start = true;
+    let mut space = false; // a collapsible space is pending
+    for p in pieces {
+        match *p {
+            Piece::Breaks(n) => {
+                space = false;
+                line_start = true;
+                breaks = breaks.max(n);
+            }
+            Piece::Char(' ', true) => space |= !line_start,
+            Piece::Char(ch, _) => {
+                if breaks > 0 {
+                    if !out.is_empty() {
+                        out.extend(std::iter::repeat_n('\n', usize::from(breaks)));
+                    }
+                    breaks = 0;
+                }
+                if space && ch != '\n' {
+                    out.push(' ');
+                }
+                space = false;
+                out.push(ch);
+                line_start = ch == '\n';
+            }
+        }
     }
+    out
 }
 
 /// `innerText` setter: the text with each line break as a `<br>`.
