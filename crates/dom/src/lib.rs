@@ -402,6 +402,12 @@ pub struct Document {
     /// E33-M1: host NodeId → its shadow-root NodeId. The shadow root lives in
     /// `nodes` but is reached only through this side map (one root per host).
     shadow_roots: std::collections::HashMap<NodeId, NodeId>,
+    /// E112-M1: slot → its manually assigned nodes (`slot.assign()`), for the
+    /// shadow roots made with `slotAssignment: "manual"` (`manual_roots`).
+    manual_slots: std::collections::HashMap<NodeId, Vec<NodeId>>,
+    manual_roots: std::collections::HashSet<NodeId>,
+    /// E112-M3: `<template>` → its content, a detached DocumentFragment.
+    template_contents: std::collections::HashMap<NodeId, NodeId>,
     /// E36-M3: NodeIds of `[popover]` elements whose internal "open" flag is set
     /// (via `showPopover`/`togglePopover`). Read by the `:popover-open` matcher.
     /// Kept off the node arena so it never pollutes attribute serialization.
@@ -486,6 +492,9 @@ impl Document {
             mutation_version: 0,
             canvas_ops: std::collections::HashMap::new(),
             shadow_roots: std::collections::HashMap::new(),
+            manual_slots: std::collections::HashMap::new(),
+            manual_roots: std::collections::HashSet::new(),
+            template_contents: std::collections::HashMap::new(),
             popover_open: std::collections::HashSet::new(),
             top_layer: Vec::new(), // E108-M5
             scroll_offsets: std::collections::HashMap::new(),
@@ -634,6 +643,9 @@ impl Document {
             mutation_version,
             canvas_ops,
             shadow_roots,
+            manual_slots,
+            manual_roots,
+            template_contents,
             popover_open,
             top_layer,
             scroll_offsets,
@@ -650,6 +662,9 @@ impl Document {
         (*root, *mutation_version) = (src.root, src.mutation_version);
         set(canvas_ops, &src.canvas_ops);
         set(shadow_roots, &src.shadow_roots);
+        set(manual_slots, &src.manual_slots);
+        set(manual_roots, &src.manual_roots);
+        set(template_contents, &src.template_contents);
         set(popover_open, &src.popover_open);
         set(top_layer, &src.top_layer);
         set(scroll_offsets, &src.scroll_offsets);
@@ -1252,6 +1267,76 @@ impl Document {
         self.shadow_roots.keys().copied().collect()
     }
 
+    /// E112-M1: make `shadow_root` assign its slots' nodes by `slot.assign()`.
+    pub fn set_manual_slot_assignment(&mut self, shadow_root: NodeId) {
+        self.manual_roots.insert(shadow_root);
+    }
+
+    /// E112-M3: the content of `<template>` `t` (made empty on first use).
+    pub fn template_content(&mut self, t: NodeId) -> NodeId {
+        if let Some(&c) = self.template_contents.get(&t) {
+            return c;
+        }
+        let c = self.create_document_fragment();
+        self.template_contents.insert(t, c);
+        c
+    }
+
+    /// E112-M3: what the parser put in each `<template>` becomes its content
+    /// (HTML §4.12.3): out of the tree, so selectors and scripts do not see it.
+    pub fn move_template_contents(&mut self) {
+        let all: Vec<NodeId> = (0..self.nodes.len() as u32).map(NodeId).collect();
+        for t in all {
+            if self.tag_name(t) == Some("template") && !self.template_contents.contains_key(&t) {
+                let c = self.template_content(t);
+                for k in self.children(t) {
+                    self.append_child(c, k);
+                }
+            }
+        }
+    }
+
+    /// The children a serialization writes: a template's are its content's.
+    fn serialized_children(&self, id: NodeId) -> Vec<NodeId> {
+        match self.template_contents.get(&id) {
+            Some(&c) => self.children(c),
+            None => self.children(id),
+        }
+    }
+
+    /// E112-M2: the `<slot>` elements in `host`'s shadow tree, in tree order.
+    pub fn shadow_slots(&self, host: NodeId) -> Vec<NodeId> {
+        let Some(sr) = self.shadow_root(host) else {
+            return Vec::new();
+        };
+        self.subtree(sr).into_iter().filter(|&n| n != sr && self.tag_name(n) == Some("slot")).collect()
+    }
+
+    /// E112-M1: whether `shadow_root` was made with `slotAssignment: "manual"`.
+    pub fn is_manual_slot_assignment(&self, shadow_root: NodeId) -> bool {
+        self.manual_roots.contains(&shadow_root)
+    }
+
+    /// E112-M1: `slot.assign(nodes)`: the nodes leave any other slot.
+    pub fn assign_slot(&mut self, slot: NodeId, nodes: &[NodeId]) {
+        let mut list: Vec<NodeId> = Vec::new();
+        for &n in nodes {
+            if !list.contains(&n) {
+                list.push(n);
+            }
+        }
+        for v in self.manual_slots.values_mut() {
+            v.retain(|n| !list.contains(n));
+        }
+        self.manual_slots.insert(slot, list);
+        self.mutation_version += 1;
+    }
+
+    /// E112-M1: only elements and text nodes are assigned to slots.
+    fn is_slottable(&self, id: NodeId) -> bool {
+        matches!(self.kind(id), NodeKind::Element(_) | NodeKind::Text(_))
+    }
+
     /// The mode of `id` if it is a shadow root, else `None`.
     pub fn shadow_mode(&self, id: NodeId) -> Option<ShadowMode> {
         match self.kind(id) {
@@ -1314,6 +1399,10 @@ impl Document {
             Some(h) => h,
             None => return Vec::new(),
         };
+        if self.manual_roots.contains(&sr) {
+            let list = self.manual_slots.get(&slot).map(Vec::as_slice).unwrap_or_default();
+            return list.iter().copied().filter(|&n| self.parent(n) == Some(host)).collect();
+        }
         let sname = self.get_attribute(slot, "name").unwrap_or("");
         // only the FIRST slot of a given name receives nodes (spec)
         if self.first_slot_for_name(sr, sname) != Some(slot) {
@@ -1321,8 +1410,30 @@ impl Document {
         }
         self.children(host)
             .into_iter()
-            .filter(|&c| self.get_attribute(c, "slot").unwrap_or("") == sname)
+            .filter(|&c| self.is_slottable(c) && self.get_attribute(c, "slot").unwrap_or("") == sname)
             .collect()
+    }
+
+    /// E112-M1: `assignedNodes({ flatten: true })` (DOM "find flattened
+    /// slottables"): a slot's assigned nodes, else its slottable children
+    /// (fallback), with each slot among them replaced by its own.
+    pub fn slot_flattened_nodes(&self, slot: NodeId) -> Vec<NodeId> {
+        if self.enclosing_shadow_root(slot).is_none() {
+            return Vec::new();
+        }
+        let mut list = self.slot_assigned_nodes(slot);
+        if list.is_empty() {
+            list = self.children(slot).into_iter().filter(|&c| self.is_slottable(c)).collect();
+        }
+        let mut out = Vec::new();
+        for n in list {
+            if self.tag_name(n) == Some("slot") && self.enclosing_shadow_root(n).is_some() {
+                out.extend(self.slot_flattened_nodes(n));
+            } else {
+                out.push(n);
+            }
+        }
+        out
     }
 
     /// E33-M2: the `<slot>` a light-DOM `node` is distributed into, if any
@@ -1331,6 +1442,13 @@ impl Document {
     pub fn assigned_slot(&self, node: NodeId) -> Option<NodeId> {
         let host = self.parent(node)?;
         let sr = self.shadow_root(host)?;
+        if !self.is_slottable(node) {
+            return None;
+        }
+        if self.manual_roots.contains(&sr) {
+            let (&slot, _) = self.manual_slots.iter().find(|(_, v)| v.contains(&node))?;
+            return (self.enclosing_shadow_root(slot) == Some(sr)).then_some(slot);
+        }
         let nslot = self.get_attribute(node, "slot").unwrap_or("");
         self.first_slot_for_name(sr, nslot)
     }
@@ -1547,7 +1665,7 @@ impl Document {
     /// Serialize the CHILDREN of `id` to an HTML string (`innerHTML` read).
     pub fn inner_html(&self, id: NodeId) -> String {
         let mut out = String::new();
-        for c in self.children(id) {
+        for c in self.serialized_children(id) {
             self.serialize_html_into(c, 0, &mut out);
         }
         out
@@ -1583,7 +1701,7 @@ impl Document {
                 if is_void(&e.name) {
                     return;
                 }
-                for c in self.children(id) {
+                for c in self.serialized_children(id) {
                     self.serialize_html_into(c, depth + 1, out);
                 }
                 out.push_str("</");
@@ -1665,6 +1783,14 @@ impl Document {
             let new_child = self.import_subtree_inner(src, child, depth + 1);
             self.append_child(new_id, new_child);
         }
+        // E112-M3: a template brings its content.
+        if let Some(&c) = src.template_contents.get(&src_id) {
+            let content = self.template_content(new_id);
+            for child in src.children(c) {
+                let new_child = self.import_subtree_inner(src, child, depth + 1);
+                self.append_child(content, new_child);
+            }
+        }
         new_id
     }
 
@@ -1711,6 +1837,14 @@ impl Document {
         for child in self.children(id) {
             let nc = self.clone_node_deep_inner(child, depth + 1);
             self.append_child(new, nc);
+        }
+        // E112-M3: a template's cloning steps copy its content.
+        if let Some(&c) = self.template_contents.get(&id) {
+            let content = self.template_content(new);
+            for child in self.children(c) {
+                let nc = self.clone_node_deep_inner(child, depth + 1);
+                self.append_child(content, nc);
+            }
         }
         new
     }
@@ -1765,7 +1899,7 @@ impl Document {
             // E63-M2: a document fragment.
             NodeKind::DocumentFragment => out.push_str("(#document-fragment"),
         }
-        let children = self.children(id);
+        let children = self.serialized_children(id);
         for c in children {
             out.push('\n');
             self.serialize_into(c, depth + 1, out);

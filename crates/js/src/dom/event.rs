@@ -322,6 +322,8 @@ struct PathItem {
     node: Option<NodeHandle>,
     /// The (retargeted) `event.target` listeners here see.
     target: JsValue,
+    /// E112-M4: the (retargeted) `event.relatedTarget` they see, when it is a node.
+    related: Option<JsValue>,
 }
 
 /// The root of `id`'s tree: the first shadow root up the parent chain (a
@@ -363,17 +365,28 @@ fn retarget(doc: &Document, mut a: NodeId, b: NodeId) -> NodeId {
 
 /// The node part of the event path from `start`: a slotted node's parent is
 /// its slot; a shadow root continues to its host unless the event is not
-/// `composed` and the root is the target's own tree root.
-fn node_path(doc: &Document, start: NodeId, composed: bool) -> Vec<NodeId> {
+/// `composed` and the root is the target's own tree root. E112-M4: with a
+/// `related` target, the path ends where it would leave a tree for the node
+/// the related target is retargeted to (DOM §2.9 step 5.9.6).
+fn node_path(doc: &Document, start: NodeId, composed: bool, related: Option<NodeId>) -> Vec<NodeId> {
     let target_root = tree_root(doc, start);
     let mut ids = vec![start];
     let mut cur = start;
+    let mut target = start;
     loop {
         let next = match doc.kind(cur) {
             NodeKind::ShadowRoot(_) if !composed && cur == target_root => None,
             NodeKind::ShadowRoot(_) | NodeKind::Document => doc.parent(cur),
             _ => doc.assigned_slot(cur).or_else(|| doc.parent(cur)),
         };
+        let next = next.filter(|&n| {
+            let root = tree_root(doc, target);
+            if std::iter::successors(Some(n), |&p| doc.parent(p)).any(|p| p == root) {
+                return true;
+            }
+            target = n;
+            related.is_none_or(|r| retarget(doc, r, n) != n)
+        });
         match next {
             Some(n) if ids.len() < 4096 => {
                 ids.push(n);
@@ -401,19 +414,28 @@ pub(crate) fn dispatch(
     match &handle {
         Some(h) => {
             let composed = flag(event, "composed", ctx);
+            let related = hidden(event, "relatedTarget", ctx)
+                .as_object()
+                .and_then(|o| o.downcast_ref::<NodeHandle>().map(|r| (*r).clone()))
+                .filter(|r| std::rc::Rc::ptr_eq(&r.shared, &h.shared))
+                .map(|r| r.id);
             let (ids, top_is_doc) = {
                 let doc = h.shared.borrow();
-                let ids = node_path(&doc, h.id, composed);
+                // E112-M4: no path when the related target is the target, retargeted.
+                let none = related.is_some_and(|r| r != h.id && retarget(&doc, r, h.id) == h.id);
+                let ids = if none { Vec::new() } else { node_path(&doc, h.id, composed, related) };
                 let top = *ids.last().unwrap_or(&h.id);
                 let main = top == doc.root() && matches!(doc.kind(top), NodeKind::Document);
-                let targets: Vec<NodeId> = ids.iter().map(|&n| retarget(&doc, h.id, n)).collect();
+                let targets: Vec<(NodeId, Option<NodeId>)> =
+                    ids.iter().map(|&n| (retarget(&doc, h.id, n), related.map(|r| retarget(&doc, r, n)))).collect();
                 ((ids, targets), main)
             };
-            for (&id, &t) in ids.0.iter().zip(&ids.1) {
+            for (&id, &(t, r)) in ids.0.iter().zip(&ids.1) {
                 let Ok(value) = wrap_node(id, ctx) else {
                     continue;
                 };
                 let Ok(tv) = wrap_node(t, ctx) else { continue };
+                let related = r.and_then(|r| wrap_node(r, ctx).ok()).map(JsValue::from);
                 path.push(PathItem {
                     value: value.into(),
                     key: id.index(),
@@ -422,15 +444,18 @@ pub(crate) fn dispatch(
                         id,
                     }),
                     target: tv.into(),
+                    related,
                 });
             }
             if top_is_doc && ty != "load" {
                 let top_target = path.last().map(|p| p.target.clone()).unwrap_or_default();
+                let related = path.last().and_then(|p| p.related.clone());
                 path.push(PathItem {
                     value: ctx.global_object().into(),
                     key: WINDOW_KEY,
                     node: None,
                     target: top_target,
+                    related,
                 });
             }
         }
@@ -440,6 +465,7 @@ pub(crate) fn dispatch(
                 key,
                 node: None,
                 target: target.clone(),
+                related: None,
             });
             // E106-M2: the parent of a target that is not a node (DOM "get the
             // parent"), as a script sets it: an IndexedDB request's
@@ -449,7 +475,7 @@ pub(crate) fn dispatch(
                 let parent = at.as_object().and_then(|o| o.get(js_string!("__sf_parent"), ctx).ok());
                 let Some(parent) = parent.filter(JsValue::is_object) else { break };
                 let Ok((key, _)) = target_key(&parent, ctx) else { break };
-                path.push(PathItem { value: parent.clone(), key, node: None, target: target.clone() });
+                path.push(PathItem { value: parent.clone(), key, node: None, target: target.clone(), related: None });
                 at = parent;
             }
         }
@@ -457,7 +483,37 @@ pub(crate) fn dispatch(
     let values: Vec<JsValue> = path.iter().map(|p| p.value.clone()).collect();
     let arr = JsArray::from_iter(values, ctx);
     set_hidden(event, "path", arr, ctx);
+    // E112-M4: per entry, 1 = a closed shadow root, 2 = the target's slot in a
+    // closed tree (DOM "root-of-closed-tree" / "slot-in-closed-tree"), for
+    // `composedPath()`.
+    let flags: Vec<JsValue> = path
+        .iter()
+        .enumerate()
+        .map(|(i, p)| {
+            let Some(n) = &p.node else { return 0.into() };
+            let doc = n.shared.borrow();
+            let closed = |r: Option<NodeId>| r.and_then(|r| doc.shadow_mode(r)) == Some(starfish_dom::ShadowMode::Closed);
+            let root_closed = closed(Some(n.id));
+            // The slot a node before it on the path is assigned to.
+            let prev = i.checked_sub(1).and_then(|j| path[j].node.as_ref());
+            let slot_closed = prev.is_some_and(|t| doc.assigned_slot(t.id) == Some(n.id))
+                && closed(doc.enclosing_shadow_root(n.id));
+            (i32::from(root_closed) | (i32::from(slot_closed) << 1)).into()
+        })
+        .collect();
+    let flags = JsArray::from_iter(flags, ctx);
+    set_hidden(event, "pathflags", flags, ctx);
     let bubbles = flag(event, "bubbles", ctx);
+    // E112-M4: clearTargets, decided before the listeners run: the last entry
+    // with a target of its own has its target or related target in a shadow tree.
+    let in_shadow = |v: &JsValue| {
+        v.as_object().and_then(|o| o.downcast_ref::<NodeHandle>().map(|h| (*h).clone())).is_some_and(|n| {
+            let doc = n.shared.borrow();
+            matches!(doc.kind(tree_root(&doc, n.id)), NodeKind::ShadowRoot(_))
+        })
+    };
+    let own = path.iter().rev().find(|p| p.value == p.target);
+    let clear = own.is_some_and(|p| in_shadow(&p.target) || p.related.as_ref().is_some_and(in_shadow));
 
     // Capture pass (target last), then target + bubble pass.
     for item in path.iter().rev() {
@@ -479,17 +535,11 @@ pub(crate) fn dispatch(
     // The target left by the last invoke (DOM §2.9 step 5.13), cleared when
     // it lies in a shadow tree (clearTargets).
     let last = path.iter().rev().find(|p| bubbles || p.value == p.target);
-    let mut fin = last.map(|p| p.target.clone()).unwrap_or_default();
-    if let Some(n) = fin
-        .as_object()
-        .and_then(|o| o.downcast_ref::<NodeHandle>().map(|h| (*h).clone()))
-    {
-        let doc = n.shared.borrow();
-        if matches!(doc.kind(tree_root(&doc, n.id)), NodeKind::ShadowRoot(_)) {
-            fin = JsValue::null();
-        }
-    }
+    let fin = if clear { JsValue::null() } else { last.map(|p| p.target.clone()).unwrap_or_default() };
     set_hidden(event, "target", fin, ctx);
+    if let Some(r) = last.and_then(|p| p.related.clone()) {
+        set_hidden(event, "relatedTarget", if clear { JsValue::null() } else { r }, ctx);
+    }
     !flag(event, "canceled", ctx)
 }
 
@@ -506,6 +556,9 @@ fn invoke(
         return;
     }
     set_hidden(event, "target", item.target.clone(), ctx);
+    if let Some(r) = &item.related {
+        set_hidden(event, "relatedTarget", r.clone(), ctx); // E112-M4
+    }
     set_hidden(event, "phase", phase, ctx);
     set_hidden(event, "current", item.value.clone(), ctx);
     // E108-M5: `mousewheel`, the legacy name, where nothing listens to `wheel`.

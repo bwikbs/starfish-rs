@@ -55,7 +55,7 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
     );
     accessor(class, "childElementCount", get_child_element_count, None);
 
-    // E63-M1: <template>.content — a proxy over the template element's children.
+    // E63-M1: <template>.content (E112-M3: a real fragment).
     accessor(class, "content", get_content, None);
 
     // E33-M1: Shadow DOM attach + accessor.
@@ -63,6 +63,8 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
     method(class, "attachShadow", 1, attach_shadow);
     accessor(class, "host", get_shadow_host, None); // E108-M5: ShadowRoot's
     accessor(class, "mode", get_shadow_mode, None);
+    accessor(class, "slotAssignment", get_slot_assignment, None); // E112-M1
+    method(class, "assign", 0, assign_slot); // E112-M1
     // E36-M3
     method(class, "showPopover", 0, show_popover);
     method(class, "hidePopover", 0, hide_popover);
@@ -1113,6 +1115,34 @@ fn get_shadow_host(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResul
     wrap_opt(host, ctx)
 }
 
+/// E112-M1: `shadowRoot.slotAssignment`.
+fn get_slot_assignment(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let doc = h.shared.borrow();
+    if doc.shadow_mode(h.id).is_none() {
+        return Ok(JsValue::undefined());
+    }
+    Ok(js_string!(if doc.is_manual_slot_assignment(h.id) { "manual" } else { "named" }).into())
+}
+
+/// E112-M1: `slot.assign(...nodes)`: each an element or a text node.
+fn assign_slot(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let mut nodes = Vec::new();
+    for a in args {
+        let n = NodeHandle::from_this(a).ok().filter(|n| {
+            matches!(n.shared.borrow().kind(n.id), NodeKind::Element(_) | NodeKind::Text(_))
+        });
+        let Some(n) = n else {
+            return Err(super::type_err("Failed to execute 'assign': the argument is not an Element or a Text"));
+        };
+        nodes.push(n.id);
+    }
+    h.shared.borrow_mut().assign_slot(h.id, &nodes);
+    super::observer::slots_changed(ctx, None, None); // a node may leave another tree's slot
+    Ok(JsValue::undefined())
+}
+
 /// E108-M5: `shadowRoot.mode`.
 fn get_shadow_mode(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
@@ -1141,17 +1171,28 @@ fn attach_shadow(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
         }
         None => ShadowMode::Open,
     };
+    // E112-M1: `slotAssignment: "named" | "manual"`.
+    let manual = match args.first().and_then(|v| v.as_object()) {
+        Some(o) => match o.get(js_string!("slotAssignment"), ctx)? {
+            v if v.is_undefined() => false,
+            v => match v.to_string(ctx)?.to_std_string_escaped().as_str() {
+                "named" => false,
+                "manual" => true,
+                _ => return Err(super::type_err("Failed to execute 'attachShadow': invalid slotAssignment")),
+            },
+        },
+        None => false,
+    };
     let sr = h.shared.borrow_mut().attach_shadow(h.id, mode);
+    if manual {
+        h.shared.borrow_mut().set_manual_slot_assignment(sr);
+    }
+    super::observer::slots_changed(ctx, Some(&[h.id]), None);
     Ok(wrap_node(sr, ctx)?.into())
 }
 
-/// E63-M1: `template.content` → a fragment-like proxy whose `children` /
-/// `querySelector` / `firstChild` see the template's parsed children. MVP:
-/// since the template's children live in the arena under the template node (the
-/// UA `template { display: none }` rule keeps them inert), `.content` returns the
-/// template element's own wrapper — its children ARE the content. This is a proxy
-/// over the template element, NOT a separate DocumentFragment node (deferred to
-/// E63-M2). For non-`<template>` elements, `.content` is `null`.
+/// E63-M1, E112-M3: `template.content` → its content DocumentFragment (what
+/// the parser put in it). For non-`<template>` elements, `.content` is `null`.
 fn get_content(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let is_template = h
@@ -1160,7 +1201,8 @@ fn get_content(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<Js
         .tag_name(h.id)
         .is_some_and(|t| t.eq_ignore_ascii_case("template"));
     if is_template {
-        Ok(wrap_node(h.id, ctx)?.into())
+        let content = h.shared.borrow_mut().template_content(h.id); // E112-M3
+        Ok(wrap_node(content, ctx)?.into())
     } else {
         Ok(JsValue::null())
     }
@@ -1218,33 +1260,38 @@ fn toggle_popover(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResul
 
 /// E33-M2: `slot.assignedNodes()` → the distributed light-DOM nodes (the
 /// optional `{flatten}` arg is ignored for MVP). Empty array for a non-slot.
-fn assigned_nodes(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+fn assigned_nodes(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let ids = {
-        let doc = h.shared.borrow();
-        if doc.tag_name(h.id) != Some("slot") {
-            Vec::new()
-        } else {
-            doc.slot_assigned_nodes(h.id)
-        }
-    };
+    let flatten = flatten_arg(args, ctx)?;
+    let ids = slotted(&h, flatten);
     nodes_to_array(&ids, ctx)
 }
 
+/// E112-M1: the `{ flatten }` option of `assignedNodes` / `assignedElements`.
+fn flatten_arg(args: &[JsValue], ctx: &mut Context) -> JsResult<bool> {
+    match args.first().and_then(|v| v.as_object()) {
+        Some(o) => Ok(o.get(js_string!("flatten"), ctx)?.to_boolean()),
+        None => Ok(false),
+    }
+}
+
+/// The nodes assigned to slot `h` (flattened: through nested slots, with
+/// fallback content).
+fn slotted(h: &NodeHandle, flatten: bool) -> Vec<NodeId> {
+    let doc = h.shared.borrow();
+    match (doc.tag_name(h.id) == Some("slot"), flatten) {
+        (false, _) => Vec::new(),
+        (true, true) => doc.slot_flattened_nodes(h.id),
+        (true, false) => doc.slot_assigned_nodes(h.id),
+    }
+}
+
 /// E33-M2: `slot.assignedElements()` → as `assignedNodes` but only elements.
-fn assigned_elements(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+fn assigned_elements(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let ids = {
-        let doc = h.shared.borrow();
-        if doc.tag_name(h.id) != Some("slot") {
-            Vec::new()
-        } else {
-            doc.slot_assigned_nodes(h.id)
-                .into_iter()
-                .filter(|&id| doc.tag_name(id).is_some())
-                .collect::<Vec<_>>()
-        }
-    };
+    let flatten = flatten_arg(args, ctx)?;
+    let mut ids = slotted(&h, flatten);
+    ids.retain(|&id| h.shared.borrow().tag_name(id).is_some());
     nodes_to_array(&ids, ctx)
 }
 
@@ -1346,7 +1393,13 @@ fn set_custom_validity(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> J
 /// into (wrapped), or `null`.
 fn get_assigned_slot(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let slot = h.shared.borrow().assigned_slot(h.id);
+    // E112-M1: a slot in a closed shadow tree is not exposed.
+    let slot = {
+        let doc = h.shared.borrow();
+        doc.assigned_slot(h.id).filter(|&s| {
+            doc.enclosing_shadow_root(s).and_then(|r| doc.shadow_mode(r)) != Some(ShadowMode::Closed)
+        })
+    };
     match slot {
         Some(s) => Ok(wrap_node(s, ctx)?.into()),
         None => Ok(JsValue::null()),
@@ -1472,22 +1525,27 @@ fn set_inner_html(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResu
     let html = arg_str(args, 0, ctx)?;
     let (frag, roots) = parse_fragment(&html, &h.shared.borrow(), h.id);
 
-    let (removed, added) = {
+    let (target, removed, added) = {
         let mut doc = h.shared.borrow_mut();
+        // E112-M3: a template's markup is its content.
+        let target = match doc.tag_name(h.id) {
+            Some("template") => doc.template_content(h.id),
+            _ => h.id,
+        };
         // Replace the target's children with the parsed fragment.
-        let removed = doc.children(h.id);
+        let removed = doc.children(target);
         for c in &removed {
             doc.detach(*c);
         }
         let mut added = Vec::new();
         for r in roots {
             let new = doc.import_subtree(&frag, r);
-            doc.append_child(h.id, new);
+            doc.append_child(target, new);
             added.push(new);
         }
-        (removed, added)
+        (target, removed, added)
     };
-    super::observer::record_childlist(ctx, h.id, added, removed);
+    super::observer::record_childlist(ctx, target, added, removed);
     Ok(JsValue::undefined())
 }
 

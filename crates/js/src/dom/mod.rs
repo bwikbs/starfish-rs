@@ -187,6 +187,10 @@ pub(crate) struct DomState {
     /// enqueue at most one delivery job per microtask checkpoint).
     #[unsafe_ignore_trace]
     pub mutation_pending: std::cell::Cell<bool>,
+    /// E112-M2: each slot's assigned nodes when last looked, and the slots
+    /// signalled for `slotchange`.
+    #[unsafe_ignore_trace]
+    pub slots: RefCell<observer::SlotWatch>,
 
     /// E105-M3b: the window around the document (`view.rs`).
     pub view: view::View,
@@ -522,6 +526,7 @@ pub(crate) fn install(
         measurer: RefCell::new(geometry::text_measurer()), // E105-M3c
         observers: boa_gc::GcRefCell::new(observer::ObserverRegistry::default()),
         mutation_pending: std::cell::Cell::new(false),
+        slots: Default::default(), // E112-M2
         view: Default::default(), // E105-M3b
         write: Default::default(),
         current_url: RefCell::new(base.clone()),

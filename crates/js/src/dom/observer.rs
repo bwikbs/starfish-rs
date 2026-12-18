@@ -264,6 +264,7 @@ fn wants(reg: &Registration, rec: &RecordData) -> Option<bool> {
 /// Fan `rec` out to every interested observer's queue, then (if anything was
 /// queued and no delivery is pending) schedule the delivery microtask.
 fn notify(ctx: &mut Context, rec: RecordData) {
+    slot_mutation(ctx, &rec); // E112-M2
     let host = ctx.realm().host_defined();
     let Some(state) = host.get::<DomState>() else {
         return;
@@ -326,10 +327,143 @@ fn matches_target(target: NodeId, reg: &Registration, shared: &super::SharedDoc)
 
 /// Deliver queued records: for each observer with a non-empty queue, drain it,
 /// build the record array, and invoke its callback. Callback throws are caught.
+/// E112-M2: what `slotchange` compares against: each slot's assigned nodes
+/// (with its host) when last looked, and the slots signalled since the last
+/// delivery (DOM "signal slots").
+#[derive(Default)]
+pub struct SlotWatch {
+    assigned: std::collections::HashMap<NodeId, (NodeId, Vec<NodeId>)>,
+    signals: Vec<NodeId>,
+}
+
+/// E112-M2: a mutation that may change what slots get: a child list of a host
+/// or in a shadow tree, a `slot` / `name` attribute. A slot with nothing
+/// assigned whose own children change signals too (its fallback changed).
+fn slot_mutation(ctx: &mut Context, rec: &RecordData) {
+    let Ok(shared) = super::doc_state_shared(ctx) else {
+        return;
+    };
+    let (hosts, fallback) = {
+        let doc = shared.borrow();
+        if doc.shadow_hosts().is_empty() {
+            return;
+        }
+        let t = rec.target;
+        let root = doc.shadow_mode(t).map(|_| t).or_else(|| doc.enclosing_shadow_root(t));
+        let tree_host = || root.and_then(|r| doc.parent(r));
+        match (&rec.kind, rec.attribute_name.as_deref()) {
+            (RecordKind::ChildList, _) => {
+                let hosts = doc.shadow_root(t).map(|_| t).into_iter().chain(tree_host()).collect::<Vec<_>>();
+                let fallback = doc.tag_name(t) == Some("slot") && tree_host().is_some() && doc.slot_assigned_nodes(t).is_empty();
+                (hosts, fallback.then_some(t))
+            }
+            (RecordKind::Attributes, Some("slot")) => (doc.parent(t).filter(|&p| doc.shadow_root(p).is_some()).into_iter().collect(), None),
+            (RecordKind::Attributes, Some("name")) if doc.tag_name(t) == Some("slot") => (tree_host().into_iter().collect(), None),
+            _ => return,
+        }
+    };
+    if hosts.is_empty() && fallback.is_none() {
+        return;
+    }
+    slots_changed(ctx, Some(&hosts), fallback);
+}
+
+fn with_slots<R>(ctx: &mut Context, f: impl FnOnce(&mut SlotWatch) -> R) -> Option<R> {
+    let host = ctx.realm().host_defined();
+    let state = host.get::<DomState>()?;
+    let r = f(&mut state.slots.borrow_mut());
+    Some(r)
+}
+
+/// E112-M2: DOM "assign slottables for a tree" for the shadow trees of
+/// `hosts` (`None`: every host): signal each slot whose assigned nodes
+/// changed, and `fallback`; the signals fire after the mutation records.
+pub(crate) fn slots_changed(ctx: &mut Context, hosts: Option<&[NodeId]>, fallback: Option<NodeId>) {
+    let Ok(shared) = super::doc_state_shared(ctx) else {
+        return;
+    };
+    let now: Vec<(NodeId, NodeId, Vec<NodeId>)> = {
+        let doc = shared.borrow();
+        let all = doc.shadow_hosts();
+        let hosts = hosts.unwrap_or(&all);
+        hosts.iter().flat_map(|&h| doc.shadow_slots(h).into_iter().map(move |s| (h, s)))
+            .map(|(h, s)| (h, s, doc.slot_assigned_nodes(s)))
+            .collect()
+    };
+    let all = hosts.is_none();
+    let hosts = hosts.map(<[NodeId]>::to_vec).unwrap_or_default();
+    let signalled = with_slots(ctx, |w| {
+        let before = w.signals.len();
+        let signal = |w: &mut SlotWatch, s: NodeId| {
+            if !w.signals.contains(&s) {
+                w.signals.push(s);
+            }
+        };
+        let gone: Vec<NodeId> = w.assigned.iter()
+            .filter(|(s, (h, _))| (all || hosts.contains(h)) && !now.iter().any(|(_, n, _)| n == *s))
+            .map(|(s, _)| *s)
+            .collect();
+        for (host, slot, list) in now {
+            let old = w.assigned.get(&slot).map(|(_, l)| l.as_slice()).unwrap_or_default();
+            if old != list.as_slice() {
+                signal(w, slot);
+            }
+            if list.is_empty() {
+                w.assigned.remove(&slot);
+            } else {
+                w.assigned.insert(slot, (host, list));
+            }
+        }
+        for s in gone {
+            w.assigned.remove(&s);
+            signal(w, s);
+        }
+        if let Some(s) = fallback {
+            signal(w, s);
+        }
+        w.signals.len() > before
+    });
+    if signalled == Some(true) {
+        queue_delivery(ctx);
+    }
+}
+
+/// The mutation observer microtask, once per checkpoint.
+fn queue_delivery(ctx: &mut Context) {
+    let Some(already) = with_state(ctx, |s| s.mutation_pending.replace(true)) else {
+        return;
+    };
+    if !already {
+        let realm = ctx.realm().clone();
+        ctx.enqueue_job(Job::from(PromiseJob::with_realm(deliver, realm)));
+    }
+}
+
+fn with_state<R>(ctx: &mut Context, f: impl FnOnce(&DomState) -> R) -> Option<R> {
+    let host = ctx.realm().host_defined();
+    host.get::<DomState>().map(f)
+}
+
+/// E112-M2: `slotchange` (bubbling) at each of `slots`, in order.
+fn fire_slotchange(ctx: &mut Context, slots: Vec<NodeId>) -> JsResult<()> {
+    let Ok(shared) = super::doc_state_shared(ctx) else {
+        return Ok(());
+    };
+    for slot in slots {
+        let target = JsValue::from(super::wrap_node(slot, ctx)?);
+        let ev = super::event::build_event("slotchange", true, ctx);
+        let handle = super::NodeHandle { shared: shared.clone(), id: slot };
+        super::event::dispatch(&target, slot.index(), Some(handle), &ev, ctx);
+    }
+    Ok(())
+}
+
 fn deliver(ctx: &mut Context) -> JsResult<JsValue> {
     if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
         state.mutation_pending.set(false);
     }
+    // E112-M2: the slots signalled so far; later ones wait for the next delivery.
+    let slots = with_slots(ctx, |w| std::mem::take(&mut w.signals)).unwrap_or_default();
     // Snapshot (observer_obj-less): id, callback, drained records.
     let work: Vec<(JsObject, Option<JsObject>, Vec<RecordData>)> = match ctx.realm().host_defined().get::<DomState>()
     {
@@ -348,6 +482,7 @@ fn deliver(ctx: &mut Context) -> JsResult<JsValue> {
         let observer_obj = JsValue::from(this.unwrap_or_else(|| callback.clone()));
         let _ = callback.call(&observer_obj, &[arr.into(), observer_obj.clone()], ctx);
     }
+    fire_slotchange(ctx, slots)?; // E112-M2: after the records (DOM "notify mutation observers")
     Ok(JsValue::undefined())
 }
 

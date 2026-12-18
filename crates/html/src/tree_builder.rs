@@ -853,6 +853,7 @@ const LEAVES_SVG: &[&str] = &[
 pub fn parse(html: &str) -> Document {
     let mut doc = TreeBuilder::new().build(html);
     attach_declarative_shadow_roots(&mut doc);
+    doc.move_template_contents(); // E112-M3
     doc
 }
 
@@ -866,6 +867,7 @@ pub fn parse_in_mode(html: &str, context: Option<&str>, mode: DocumentMode) -> D
     tb.no_doctype_mode = mode;
     let mut doc = tb.build(html);
     attach_declarative_shadow_roots(&mut doc);
+    doc.move_template_contents(); // E112-M3
     doc
 }
 

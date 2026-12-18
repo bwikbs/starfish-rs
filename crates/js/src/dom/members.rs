@@ -736,18 +736,7 @@ fn import_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<
     }
     let id = {
         let mut doc = h.shared.borrow_mut();
-        // `template.content` is the template itself here, so a deep import of
-        // a template is taken as importing its content: a fragment of clones.
-        // shortcut: importNode(templateElement, true) loses the <template>
-        // wrapper; drop this once templates get a real content fragment.
-        if deep && doc.tag_name(node.id) == Some("template") {
-            let frag = doc.create_document_fragment();
-            for c in doc.children(node.id) {
-                let k = doc.clone_node_deep(c);
-                doc.append_child(frag, k);
-            }
-            frag
-        } else if deep {
+        if deep {
             doc.clone_node_deep(node.id)
         } else {
             doc.clone_node_shallow(node.id)

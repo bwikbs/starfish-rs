@@ -108,6 +108,7 @@
   handlers(forAll, g, ...protos('HTMLElement', 'SVGElement', 'MathMLElement', 'Document'));
   handlers(forWindow, g, ...protos('HTMLBodyElement', 'HTMLFrameSetElement'));
   handlers(forDocument, g.Document.prototype);
+  if (g.ShadowRoot) handlers(['slotchange'], g.ShadowRoot.prototype); // E112-M2
 
   const integer = (v) => { const m = /^[\t\n\f\r ]*([+-]?\d+)/.exec(v || ''); return m && Math.abs(m[1]) < 2 ** 31 ? Number(m[1]) : null; };
   const kinds = {

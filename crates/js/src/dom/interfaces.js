@@ -222,7 +222,33 @@
     enumerable: true, configurable: true,
   });
   methods(Event.prototype, {
-    composedPath() { return this.__sf_dispatch ? this.__sf_path.slice() : []; },
+    // E112-M4: DOM §2.3 composedPath(): what is inside a closed shadow tree
+    // that `currentTarget` is not in stays hidden.
+    composedPath() {
+      if (!this.__sf_dispatch) return [];
+      const path = this.__sf_path, flags = this.__sf_pathflags || [];
+      const closedRoot = (i) => flags[i] & 1, closedSlot = (i) => flags[i] & 2;
+      const current = this.__sf_current;
+      let at = path.length - 1, level = 0;
+      for (; at >= 0; at--) {
+        if (closedRoot(at)) level++;
+        if (path[at] === current) break;
+        if (closedSlot(at)) level--;
+      }
+      if (at < 0) return path.slice();
+      const out = [current];
+      for (let i = at - 1, cur = level, max = level; i >= 0; i--) {
+        if (closedRoot(i)) cur++;
+        if (cur <= max) out.unshift(path[i]);
+        if (closedSlot(i)) { cur--; if (cur < max) max = cur; }
+      }
+      for (let i = at + 1, cur = level, max = level; i < path.length; i++) {
+        if (closedSlot(i)) cur++;
+        if (cur <= max) out.push(path[i]);
+        if (closedRoot(i)) { cur--; if (cur < max) max = cur; }
+      }
+      return out;
+    },
     stopPropagation() { this.__sf_stop = true; },
     stopImmediatePropagation() { this.__sf_stop = true; this.__sf_imm = true; },
     preventDefault() { cancel(this); },
@@ -473,7 +499,7 @@
       'Element CharacterData': ['nextElementSibling', 'previousElementSibling'],
       'Element Text': ['assignedSlot'],
       'Element ShadowRoot': ['innerHTML'],
-      ShadowRoot: ['host', 'mode'], // E108-M5
+      ShadowRoot: ['host', 'mode', 'slotAssignment'], // E108-M5, E112-M1
       DocumentType: ['publicId', 'systemId'],
       Element: ['attributes', 'attachShadow', 'className', 'clientHeight', 'clientWidth', 'closest', 'getAttribute',
         'getAttributeNames', 'hasAttribute', 'id', 'insertAdjacentElement', 'insertAdjacentHTML', 'insertAdjacentText',
@@ -483,7 +509,7 @@
       'Document HTMLElement': ['title'],
       HTMLElement: ['offsetHeight', 'offsetLeft', 'offsetParent', 'offsetTop', 'offsetWidth', 'showPopover', 'hidePopover',
         'togglePopover'],
-      HTMLSlotElement: ['assignedElements', 'assignedNodes'],
+      HTMLSlotElement: ['assignedElements', 'assignedNodes', 'assign'],
       HTMLTemplateElement: ['content'],
       HTMLCanvasElement: ['getContext'],
       HTMLFormElement: ['action', 'elements'],

@@ -5776,6 +5776,36 @@ el.remove();\
     }
 
     #[test]
+    fn slots_assign_flatten_and_signal_slotchange() {
+        let lines = lines_of(
+            "<div id=h><b id=x></b><i id=y slot=s></i></div><script>\
+             const h = document.getElementById('h'), x = document.getElementById('x'), y = document.getElementById('y');\
+             const r = h.attachShadow({ mode: 'closed' });\
+             r.innerHTML = '<slot name=s><p>fallback</p></slot><slot id=d></slot>';\
+             const [s, d] = r.querySelectorAll('slot');\
+             const ids = (l) => l.map((n) => n.id || n.localName).join(',');\
+             r.addEventListener('slotchange', (e) => console.log('change', e.target === s ? 's' : 'd', ids(e.target.assignedNodes())));\
+             console.log(ids(s.assignedNodes()), ids(d.assignedNodes({ flatten: true })), x.assignedSlot);\
+             y.remove();\
+             Promise.resolve().then(() => console.log(ids(s.assignedNodes({ flatten: true }))));\
+             const m = document.createElement('div').attachShadow({ mode: 'open', slotAssignment: 'manual' });\
+             console.log(m.slotAssignment);</script>",
+        );
+        assert_eq!(lines, ["y x null", "manual", "change s ", "change d x", "p"]);
+    }
+
+    #[test]
+    fn template_content_is_a_fragment_out_of_the_tree() {
+        let lines = lines_of(
+            "<template id=t><b id=in>x</b></template><script>const t = document.getElementById('t');\
+             console.log(t.content.nodeType, t.childNodes.length, document.getElementById('in'), t.innerHTML);\
+             t.innerHTML = '<i></i>';\
+             console.log(t.content.firstChild.localName, t.cloneNode(true).content.childNodes.length, document.importNode(t, true).localName);</script>",
+        );
+        assert_eq!(lines, ["11 0 null <b id=\"in\">x</b>", "i 1 template"]);
+    }
+
+    #[test]
     fn document_all_is_indexed_named_and_callable() {
         let lines = lines_of(
             "<a name=x></a><a name=x></a><p id=p></p><script>const all = document.all;\

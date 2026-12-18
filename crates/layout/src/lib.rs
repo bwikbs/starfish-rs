@@ -939,7 +939,8 @@ mod tests {
         );
         let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
         assert!(box_for(&root, find(&doc, "template")).is_none());
-        assert!(box_for(&root, find_id(&doc, "x")).is_none());
+        // E112-M3: the template's content is out of the tree.
+        assert!(doc.children(find(&doc, "template")).is_empty());
         assert!(box_for(&root, find_id(&doc, "y")).is_some());
     }
 
