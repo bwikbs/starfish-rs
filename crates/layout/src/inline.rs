@@ -3870,7 +3870,9 @@ fn atomic_baseline_from_top(
     m: &dyn TextMeasurer,
 ) -> f32 {
     let mb = sub.dimensions.margin_box();
-    let last = matches!(style.display, Display::InlineBlock | Display::Inline | Display::Block);
+    // E131-M2: an anonymous inline-table has its parent's style; its first.
+    let last = matches!(style.display, Display::InlineBlock | Display::Inline | Display::Block)
+        && sub.part != Some(Display::InlineTable);
     let found = match sub.kind {
         BoxKind::FormControl => control_baseline(sub, style, doc, m),
         BoxKind::InlineBlock if last && !style.overflow.visible() => None,

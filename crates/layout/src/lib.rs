@@ -6740,6 +6740,18 @@ mod tests {
         assert_eq!(p.height, 20.0, "one line");
         assert_eq!(at("b").y, at("c").y);
         assert!(at("c").x > at("b").x);
+        // E131-M2: with two rows the line keeps the first one's baseline.
+        let (doc, t) = build(
+            "<html><body><p><span>a <i><i id='b'>b</i></i><i><i>c</i></i></span></p></body></html>",
+            "body,p{margin:0} p{font-size:10px;line-height:20px} i{display:table-row}\
+             i i{display:table-cell}",
+        );
+        let root = layout(&doc, &t, 800.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+        let line = &root.children[0].children[0].children[0];
+        assert_eq!(line.kind, BoxKind::LineBox);
+        let b = box_for(&root, find_id(&doc, "b")).unwrap().dimensions.content;
+        let baseline = line.dimensions.content.y + line.baseline;
+        assert!(baseline < b.y + b.height, "the text is beside the first row");
     }
 
     #[test]
