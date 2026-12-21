@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<!-- Epic 114: form control state apart from the attributes. Each row: the
+     control as the script left it, then what its attributes still say. -->
+<html>
+<head>
+<style>
+  body { font: 14px sans-serif; margin: 16px; }
+  .row { display: flex; align-items: center; gap: 12px; height: 30px; }
+  .row > :first-child { width: 220px; }
+  code { color: #555; }
+  input:checked + label, option:checked { color: #0a0; font-weight: bold; }
+  input:indeterminate + label { color: #c60; }
+  input:invalid { outline: 2px solid #d00; }
+</style>
+</head>
+<body>
+<h3>Form control state (E114)</h3>
+<form id=f>
+  <div class=row><input id=t value="default"><code id=t-out></code></div>
+  <div class=row><input id=n type=number value="1e2"><code id=n-out></code></div>
+  <div class=row><input id=r type=range min=0 max=10 value="42"><code id=r-out></code></div>
+  <div class=row><input id=c type=color value="#FF8800"><code id=c-out></code></div>
+  <div class=row><span><input id=x type=checkbox checked><label for=x>checked by default</label></span><code id=x-out></code></div>
+  <div class=row><span><input id=i type=checkbox><label for=i>indeterminate</label></span><code id=i-out></code></div>
+  <div class=row><select id=s><option>apple<option selected>banana<option>cherry</select><code id=s-out></code></div>
+  <div class=row><input id=q required><code id=q-out></code></div>
+</form>
+<div class=row><span>after form.reset():</span><code id=reset-out></code></div>
+<script>
+  var $ = function (id) { return document.getElementById(id); };
+  var show = function (id, text) { $(id + '-out').textContent = text; };
+  $('t').value = 'typed';
+  show('t', 'value=' + $('t').value + ' defaultValue=' + $('t').defaultValue);
+  show('n', 'value=' + $('n').value + ' (attr 1e2)');
+  show('r', 'value=' + $('r').value + ' (attr 42, max 10)');
+  show('c', 'value=' + $('c').value);
+  $('x').checked = false;
+  show('x', 'checked=' + $('x').checked + ' defaultChecked=' + $('x').defaultChecked);
+  $('i').indeterminate = true;
+  show('i', 'indeterminate=' + $('i').indeterminate);
+  $('s').selectedIndex = 2;
+  show('s', 'selectedIndex=' + $('s').selectedIndex + ' default=' + $('s').options[1].defaultSelected);
+  show('q', 'valueMissing=' + $('q').validity.valueMissing);
+  var f = $('f'), before = [$('t').value, $('x').checked, $('s').value].join(',');
+  f.reset();
+  var after = [$('t').value, $('x').checked, $('s').value].join(',');
+  $('reset-out').textContent = before + ' → ' + after;
+  // Show the scripted state again for the picture.
+  $('t').value = 'typed'; $('x').checked = false; $('s').selectedIndex = 2;
+</script>
+</body>
+</html>

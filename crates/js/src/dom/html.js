@@ -266,7 +266,9 @@
   named('Option', 'option', 0, (e, text, value, defaultSelected, selected) => {
     if (text !== undefined && String(text) !== '') e.textContent = String(text);
     if (value !== undefined) e.setAttribute('value', String(value));
-    if (defaultSelected || selected) e.setAttribute('selected', '');
+    // E114-M5: the third argument is the attribute, the fourth the selectedness.
+    if (defaultSelected) e.setAttribute('selected', '');
+    e.selected = !!selected;
   });
   // `img.decode()`: the image is decoded when it is painted; wait for its load.
   methods(g.HTMLImageElement.prototype, {

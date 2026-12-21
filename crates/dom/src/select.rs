@@ -52,6 +52,28 @@ impl Document {
         out
     }
 
+    /// E114-M5: whether an option of `select`'s list of options is selected,
+    /// walking the tree only until one is (the walk of `select_options`).
+    fn has_selected_option(&self, select: NodeId) -> bool {
+        fn walk(doc: &Document, n: NodeId, group: bool) -> bool {
+            let mut c = doc.first_child(n);
+            while let Some(k) = c {
+                let found = match doc.tag_name(k) {
+                    Some("option") => doc.selectedness(k),
+                    None | Some("select" | "datalist" | "hr") => false,
+                    Some("optgroup") if group => false,
+                    Some(t) => walk(doc, k, group || t == "optgroup"),
+                };
+                if found {
+                    return true;
+                }
+                c = doc.next_sibling(k);
+            }
+            false
+        }
+        walk(self, select, false)
+    }
+
     /// The display size of `select`: its `size` as a non-negative integer,
     /// else 4 with `multiple` and 1 without.
     // E114-M2: `size=0` counts as absent, as in Chrome (the spec makes it 0).
@@ -207,9 +229,6 @@ impl Document {
     /// options for a select's list of options: as if they asked for a reset in
     /// tree order, the last selected one wins, else the selectedness setting
     /// algorithm runs.
-    // shortcut: the list is walked for each insertion, O(n²) for a parser
-    // filling a select of n options; keep a per-select count if a page has
-    // thousands.
     pub(crate) fn select_inserted(&mut self, node: NodeId) {
         if self.tag_name(node).is_none() {
             return;
@@ -217,6 +236,19 @@ impl Document {
         let Some(select) = self.parent(node).and_then(|p| self.select_around(p)) else {
             return;
         };
+        // E114-M5: a parser appending options one by one. An option that is
+        // not selected changes nothing when the select keeps no choice of its
+        // own (`multiple`, a list box) or already has one selected (the
+        // algorithm ran at the last insertion): found from the front, so
+        // filling a select of n options is not O(n²).
+        if self.tag_name(node) == Some("option")
+            && !self.selectedness(node)
+            && (self.multiple(select)
+                || self.select_display_size(select) != 1
+                || self.has_selected_option(select))
+        {
+            return;
+        }
         let mut options = self.subtree(node);
         options.retain(|&o| {
             self.tag_name(o) == Some("option") && self.option_select(o) == Some(select)
@@ -330,6 +362,34 @@ mod e114_tests {
             })
             .collect();
         (s, ids)
+    }
+
+    #[test]
+    fn appending_options_keeps_the_choice_cheaply() {
+        // E114-M5: the fast path of `select_inserted`.
+        let mut doc = Document::new();
+        let (s, o) = select(&mut doc, &[None, None, None]);
+        assert_eq!(doc.selected_options(s), [o[0]]);
+        // All disabled: none is selected; an enabled one appended is.
+        let (t, d) = select(&mut doc, &[None]);
+        doc.set_attribute(d[0], "disabled", "");
+        doc.reset_select(t);
+        assert_eq!(doc.selected_options(t), []);
+        let e = doc.create_element("option");
+        doc.append_child(t, e);
+        assert_eq!(doc.selected_options(t), [e]);
+        // A list box keeps none.
+        let (l, _) = select(&mut doc, &[None]);
+        doc.set_attribute(l, "size", "3");
+        doc.reset_select(l);
+        let f = doc.create_element("option");
+        doc.append_child(l, f);
+        assert_eq!(doc.selected_options(l), []);
+        // A selected one appended still wins.
+        let g = doc.create_element("option");
+        doc.set_attribute(g, "selected", "");
+        doc.append_child(s, g);
+        assert_eq!(doc.selected_options(s), [g]);
     }
 
     #[test]

@@ -197,13 +197,7 @@ impl Document {
     /// resets its options.
     pub fn reset_control(&mut self, id: NodeId) {
         if self.tag_name(id) == Some("select") {
-            // shortcut: each option back to its `selected` attribute, not
-            // the selectedness setting algorithm; call E114-M2's
-            // `reset_select` here once it is in.
-            for o in self.select_options(id) {
-                self.reset_control(o);
-            }
-            return;
+            return self.reset_select(id); // E114-M5
         }
         self.update_control_state(id, |s| {
             s.value = None;
@@ -299,6 +293,22 @@ mod e114_tests {
         }
         doc.append_child(doc.root(), i);
         i
+    }
+
+    #[test]
+    fn a_select_resets_to_its_selected_attributes() {
+        // E114-M5: `reset_control` on a select runs its reset algorithm.
+        let mut doc = Document::new();
+        let s = doc.create_element("select");
+        doc.append_child(doc.root(), s);
+        let (a, b) = (doc.create_element("option"), doc.create_element("option"));
+        doc.set_attribute(b, "selected", "");
+        doc.append_child(s, a);
+        doc.append_child(s, b);
+        doc.set_selectedness(a, true);
+        assert_eq!(doc.selected_options(s), [a]);
+        doc.reset_control(s);
+        assert_eq!(doc.selected_options(s), [b]);
     }
 
     #[test]

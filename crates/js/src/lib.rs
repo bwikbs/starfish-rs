@@ -5178,6 +5178,16 @@ el.remove();\
     }
 
     #[test]
+    fn option_constructor_splits_default_and_selectedness() {
+        // E114-M5: `new Option(text, value, defaultSelected, selected)`.
+        let (_, out) = run(
+            "<script>var a = new Option('a', 'x', true, false), b = new Option('b', 'y', false, true);\
+             console.log(a.defaultSelected, a.selected, b.defaultSelected, b.selected);</script>",
+        );
+        assert_eq!(texts(&out.console), ["true false false true"]);
+    }
+
+    #[test]
     fn checked_is_apart_from_the_attribute() {
         // E114-M1: `checked` sets the dirty checkedness; the attribute is
         // `defaultChecked` and no longer moves it.

@@ -1,1 +1,3483 @@
-[{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"no contenteditable attribute","pass":true},{"message":null,"name":"empty contentEditable attribute","pass":true},{"message":null,"name":"set contentEditable = \"true\"","pass":true},{"message":null,"name":"set contentEditable = \"false\"","pass":true},{"message":null,"name":"set parent element contentEditable = \"true\"","pass":true},{"message":null,"name":"set parent element contentEditable = \"false\"","pass":true},{"message":null,"name":"set contentEditable = \"true\" and then remove contenteditable attribute","pass":true},{"message":null,"name":"contentEditable=plaintext-only attribute","pass":true},{"message":null,"name":"set parent element contentEditable = \"plaintext-only\"","pass":true}],"url":"http://web-platform.test:8000/html/editing/editing-0/contenteditable/user-interaction-editing-contenteditable.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"IDL attribute getter for attribute value \"true\"","pass":true},{"message":null,"name":"IDL attribute setter for value \"true\"","pass":true},{"message":null,"name":"IDL attribute getter for attribute value \"TRUE\"","pass":true},{"message":null,"name":"IDL attribute setter for value \"TRUE\"","pass":true},{"message":null,"name":"IDL attribute getter for attribute value \"false\"","pass":true},{"message":null,"name":"IDL attribute setter for value \"false\"","pass":true},{"message":null,"name":"IDL attribute getter for attribute value \"FALSE\"","pass":true},{"message":null,"name":"IDL attribute setter for value \"FALSE\"","pass":true},{"message":null,"name":"IDL attribute getter for attribute value \"inherit\"","pass":true},{"message":null,"name":"IDL attribute setter for value \"inherit\"","pass":true},{"message":null,"name":"IDL attribute getter for attribute value \"INHERIT\"","pass":true},{"message":null,"name":"IDL attribute setter for value \"INHERIT\"","pass":true},{"message":null,"name":"IDL attribute getter for attribute value \"plaintext-only\"","pass":true},{"message":null,"name":"IDL attribute setter for value \"plaintext-only\"","pass":true},{"message":null,"name":"IDL attribute getter for attribute value \"PLAINTEXT-ONLY\"","pass":true},{"message":null,"name":"IDL attribute setter for value \"PLAINTEXT-ONLY\"","pass":true},{"message":null,"name":"IDL attribute getter for attribute value \"foobar\"","pass":true},{"message":null,"name":"IDL attribute setter for value \"foobar\"","pass":true},{"message":null,"name":"IDL attribute getter for attribute value \"fal\u017fe\"","pass":true},{"message":null,"name":"IDL attribute setter for value \"fal\u017fe\"","pass":true},{"message":null,"name":"IDL attribute getter for attribute value \"pla\u0131ntext-only\"","pass":true},{"message":null,"name":"IDL attribute setter for value \"pla\u0131ntext-only\"","pass":true},{"message":null,"name":"IDL attribute getter for attribute value \"pla\u0130ntext-only\"","pass":true},{"message":null,"name":"IDL attribute setter for value \"pla\u0130ntext-only\"","pass":true}],"url":"http://web-platform.test:8000/html/editing/editing-0/contenteditable/contenteditable-enumerated-ascii-case-insensitive.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Slotted child of contenteditable host should be editable - slot direct child of shadow root","pass":true},{"message":null,"name":"Slotted child of contenteditable host should be editable - slot wrapped in shadow tree ancestor","pass":true}],"url":"http://web-platform.test:8000/html/editing/editing-0/contenteditable/contentEditable-slotted-inherit.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Selection in contenteditable shouldn't be reinitialized when changing designMode","pass":true}],"url":"http://web-platform.test:8000/html/editing/editing-0/contenteditable/selection-in-contentEditable-at-turning-designMode-on-off.tentative.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"initial designMode attribute","pass":true},{"message":null,"name":"set designMode = \"on\"","pass":true},{"message":null,"name":"set designMode = \"off\"","pass":true}],"url":"http://web-platform.test:8000/html/editing/editing-0/making-entire-documents-editable-the-designmode-idl-attribute/user-interaction-editing-designMode.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Simple editable div: execCommand() must not throw","pass":true},{"message":null,"name":"Simple editable div: input event","pass":false},{"message":null,"name":"Editable b: execCommand() must not throw","pass":true},{"message":null,"name":"Editable b: input event","pass":false},{"message":null,"name":"No editable content: execCommand() must not throw","pass":true},{"message":null,"name":"No editable content: input event","pass":true},{"message":null,"name":"Partially-selected editable content: execCommand() must not throw","pass":true},{"message":null,"name":"Partially-selected editable content: input event","pass":true},{"message":null,"name":"Selection spans two editing hosts: execCommand() must not throw","pass":true},{"message":null,"name":"Selection spans two editing hosts: input event","pass":true},{"message":null,"name":"Selection includes two editing hosts: execCommand() must not throw","pass":true},{"message":null,"name":"Selection includes two editing hosts: input event","pass":true},{"message":null,"name":"Changing selection from handler: execCommand() must not throw","pass":true},{"message":null,"name":"Changing selection from handler: input event","pass":false},{"message":null,"name":"Command backColor, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command backColor, value \"\": input event","pass":false},{"message":null,"name":"Command backColor, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command backColor, value \"quasit\": input event","pass":false},{"message":null,"name":"Command backColor, value \"green\": execCommand() must not throw","pass":true},{"message":null,"name":"Command backColor, value \"green\": input event","pass":false},{"message":null,"name":"Command createLink, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command createLink, value \"\": input event","pass":false},{"message":null,"name":"Command createLink, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command createLink, value \"quasit\": input event","pass":false},{"message":null,"name":"Command createLink, value \"http://www.w3.org/community/editing/\": execCommand() must not throw","pass":true},{"message":null,"name":"Command createLink, value \"http://www.w3.org/community/editing/\": input event","pass":false},{"message":null,"name":"Command fontName, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command fontName, value \"\": input event","pass":false},{"message":null,"name":"Command fontName, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command fontName, value \"quasit\": input event","pass":false},{"message":null,"name":"Command fontName, value \"serif\": execCommand() must not throw","pass":true},{"message":null,"name":"Command fontName, value \"serif\": input event","pass":false},{"message":null,"name":"Command fontName, value \"Helvetica\": execCommand() must not throw","pass":true},{"message":null,"name":"Command fontName, value \"Helvetica\": input event","pass":false},{"message":null,"name":"Command fontSize, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command fontSize, value \"\": input event","pass":false},{"message":null,"name":"Command fontSize, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command fontSize, value \"quasit\": input event","pass":false},{"message":null,"name":"Command fontSize, value \"6\": execCommand() must not throw","pass":true},{"message":null,"name":"Command fontSize, value \"6\": input event","pass":false},{"message":null,"name":"Command fontSize, value \"15px\": execCommand() must not throw","pass":true},{"message":null,"name":"Command fontSize, value \"15px\": input event","pass":false},{"message":null,"name":"Command foreColor, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command foreColor, value \"\": input event","pass":false},{"message":null,"name":"Command foreColor, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command foreColor, value \"quasit\": input event","pass":false},{"message":null,"name":"Command foreColor, value \"green\": execCommand() must not throw","pass":true},{"message":null,"name":"Command foreColor, value \"green\": input event","pass":false},{"message":null,"name":"Command hiliteColor, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command hiliteColor, value \"\": input event","pass":false},{"message":null,"name":"Command hiliteColor, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command hiliteColor, value \"quasit\": input event","pass":false},{"message":null,"name":"Command hiliteColor, value \"green\": execCommand() must not throw","pass":true},{"message":null,"name":"Command hiliteColor, value \"green\": input event","pass":false},{"message":null,"name":"Command italic, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command italic, value \"\": input event","pass":false},{"message":null,"name":"Command italic, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command italic, value \"quasit\": input event","pass":false},{"message":null,"name":"Command removeFormat, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command removeFormat, value \"\": input event","pass":false},{"message":null,"name":"Command removeFormat, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command removeFormat, value \"quasit\": input event","pass":false},{"message":null,"name":"Command strikeThrough, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command strikeThrough, value \"\": input event","pass":false},{"message":null,"name":"Command strikeThrough, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command strikeThrough, value \"quasit\": input event","pass":false},{"message":null,"name":"Command subscript, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command subscript, value \"\": input event","pass":false},{"message":null,"name":"Command subscript, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command subscript, value \"quasit\": input event","pass":false},{"message":null,"name":"Command superscript, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command superscript, value \"\": input event","pass":false},{"message":null,"name":"Command superscript, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command superscript, value \"quasit\": input event","pass":false},{"message":null,"name":"Command underline, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command underline, value \"\": input event","pass":false},{"message":null,"name":"Command underline, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command underline, value \"quasit\": input event","pass":false},{"message":null,"name":"Command unlink, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command unlink, value \"\": input event","pass":false},{"message":null,"name":"Command unlink, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command unlink, value \"quasit\": input event","pass":false},{"message":null,"name":"Command delete, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command delete, value \"\": input event","pass":false},{"message":null,"name":"Command delete, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command delete, value \"quasit\": input event","pass":false},{"message":null,"name":"Command formatBlock, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command formatBlock, value \"\": input event","pass":false},{"message":null,"name":"Command formatBlock, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command formatBlock, value \"quasit\": input event","pass":false},{"message":null,"name":"Command formatBlock, value \"p\": execCommand() must not throw","pass":true},{"message":null,"name":"Command formatBlock, value \"p\": input event","pass":false},{"message":null,"name":"Command forwardDelete, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command forwardDelete, value \"\": input event","pass":false},{"message":null,"name":"Command forwardDelete, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command forwardDelete, value \"quasit\": input event","pass":false},{"message":null,"name":"Command indent, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command indent, value \"\": input event","pass":false},{"message":null,"name":"Command indent, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command indent, value \"quasit\": input event","pass":false},{"message":null,"name":"Command insertHorizontalRule, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command insertHorizontalRule, value \"\": input event","pass":false},{"message":null,"name":"Command insertHorizontalRule, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command insertHorizontalRule, value \"quasit\": input event","pass":false},{"message":null,"name":"Command insertHorizontalRule, value \"id\": execCommand() must not throw","pass":true},{"message":null,"name":"Command insertHorizontalRule, value \"id\": input event","pass":false},{"message":null,"name":"Command insertHTML, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command insertHTML, value \"\": input event","pass":false},{"message":null,"name":"Command insertHTML, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command insertHTML, value \"quasit\": input event","pass":false},{"message":null,"name":"Command insertHTML, value \"<b>hi</b>\": execCommand() must not throw","pass":true},{"message":null,"name":"Command insertHTML, value \"<b>hi</b>\": input event","pass":false},{"message":null,"name":"Command insertImage, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command insertImage, value \"\": input event","pass":false},{"message":null,"name":"Command insertImage, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command insertImage, value \"quasit\": input event","pass":false},{"message":null,"name":"Command insertImage, value \"../images/green.png\": execCommand() must not throw","pass":true},{"message":null,"name":"Command insertImage, value \"../images/green.png\": input event","pass":false},{"message":null,"name":"Command insertLineBreak, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command insertLineBreak, value \"\": input event","pass":false},{"message":null,"name":"Command insertLineBreak, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command insertLineBreak, value \"quasit\": input event","pass":false},{"message":null,"name":"Command insertOrderedList, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command insertOrderedList, value \"\": input event","pass":false},{"message":null,"name":"Command insertOrderedList, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command insertOrderedList, value \"quasit\": input event","pass":false},{"message":null,"name":"Command insertParagraph, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command insertParagraph, value \"\": input event","pass":false},{"message":null,"name":"Command insertParagraph, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command insertParagraph, value \"quasit\": input event","pass":false},{"message":null,"name":"Command insertText, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command insertText, value \"\": input event","pass":false},{"message":null,"name":"Command insertText, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command insertText, value \"quasit\": input event","pass":false},{"message":null,"name":"Command insertText, value \"abc\": execCommand() must not throw","pass":true},{"message":null,"name":"Command insertText, value \"abc\": input event","pass":false},{"message":null,"name":"Command insertUnorderedList, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command insertUnorderedList, value \"\": input event","pass":false},{"message":null,"name":"Command insertUnorderedList, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command insertUnorderedList, value \"quasit\": input event","pass":false},{"message":null,"name":"Command justifyCenter, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command justifyCenter, value \"\": input event","pass":false},{"message":null,"name":"Command justifyCenter, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command justifyCenter, value \"quasit\": input event","pass":false},{"message":null,"name":"Command justifyFull, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command justifyFull, value \"\": input event","pass":false},{"message":null,"name":"Command justifyFull, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command justifyFull, value \"quasit\": input event","pass":false},{"message":null,"name":"Command justifyLeft, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command justifyLeft, value \"\": input event","pass":false},{"message":null,"name":"Command justifyLeft, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command justifyLeft, value \"quasit\": input event","pass":false},{"message":null,"name":"Command justifyRight, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command justifyRight, value \"\": input event","pass":false},{"message":null,"name":"Command justifyRight, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command justifyRight, value \"quasit\": input event","pass":false},{"message":null,"name":"Command outdent, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command outdent, value \"\": input event","pass":false},{"message":null,"name":"Command outdent, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command outdent, value \"quasit\": input event","pass":false},{"message":null,"name":"Command redo, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command redo, value \"\": input event","pass":true},{"message":null,"name":"Command redo, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command redo, value \"quasit\": input event","pass":true},{"message":null,"name":"Command selectAll, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command selectAll, value \"\": input event","pass":true},{"message":null,"name":"Command selectAll, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command selectAll, value \"quasit\": input event","pass":true},{"message":null,"name":"Command styleWithCSS, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command styleWithCSS, value \"\": input event","pass":true},{"message":null,"name":"Command styleWithCSS, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command styleWithCSS, value \"quasit\": input event","pass":true},{"message":null,"name":"Command undo, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command undo, value \"\": input event","pass":true},{"message":null,"name":"Command undo, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command undo, value \"quasit\": input event","pass":true},{"message":null,"name":"Command useCSS, value \"\": execCommand() must not throw","pass":true},{"message":null,"name":"Command useCSS, value \"\": input event","pass":true},{"message":null,"name":"Command useCSS, value \"quasit\": execCommand() must not throw","pass":true},{"message":null,"name":"Command useCSS, value \"quasit\": input event","pass":true}],"url":"http://web-platform.test:8000/editing/event.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Calling execCommand(\"insertText\", false, a) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"insertText\", false, a) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"insertText\", false, a) (inputType value)","pass":true},{"message":null,"name":"Calling execCommand(\"insertText\", false, a) (data value)","pass":true},{"message":null,"name":"Calling execCommand(\"insertText\", false, a) (dataTransfer value)","pass":true},{"message":null,"name":"Calling execCommand(\"insertText\", false, bc) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"insertText\", false, bc) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"insertText\", false, bc) (inputType value)","pass":true},{"message":null,"name":"Calling execCommand(\"insertText\", false, bc) (data value)","pass":true},{"message":null,"name":"Calling execCommand(\"insertText\", false, bc) (dataTransfer value)","pass":true},{"message":null,"name":"execCommand(\"insertText\") should insert \"abc\" into the editor","pass":true},{"message":null,"name":"Calling execCommand(\"insertOrderedList\", false, null) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"insertOrderedList\", false, null) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"insertOrderedList\", false, null) (inputType value)","pass":false},{"message":null,"name":"execCommand(\"insertOrderedList\") should make <ol> and wrap the text with it","pass":false},{"message":null,"name":"Calling execCommand(\"insertUnorderedList\", false, null) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"insertUnorderedList\", false, null) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"insertUnorderedList\", false, null) (inputType value)","pass":false},{"message":null,"name":"execCommand(\"insertUnorderedList\") should make <ul> and wrap the text with it","pass":false},{"message":null,"name":"Calling execCommand(\"insertLineBreak\", false, null) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"insertLineBreak\", false, null) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"insertLineBreak\", false, null) (inputType value)","pass":true},{"message":null,"name":"Calling execCommand(\"insertLineBreak\", false, null) (data value)","pass":true},{"message":null,"name":"Calling execCommand(\"insertLineBreak\", false, null) (dataTransfer value)","pass":true},{"message":null,"name":"Calling execCommand(\"insertParagraph\", false, null) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"insertParagraph\", false, null) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"insertParagraph\", false, null) (inputType value)","pass":true},{"message":null,"name":"Calling execCommand(\"insertParagraph\", false, null) (data value)","pass":true},{"message":null,"name":"Calling execCommand(\"insertParagraph\", false, null) (dataTransfer value)","pass":true},{"message":null,"name":"Calling execCommand(\"insertHorizontalRule\", false, null) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"insertHorizontalRule\", false, null) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"insertHorizontalRule\", false, null) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"bold\", false, null) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"bold\", false, null) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"bold\", false, null) (inputType value)","pass":true},{"message":null,"name":"Calling execCommand(\"bold\", false, null) (data value)","pass":true},{"message":null,"name":"Calling execCommand(\"bold\", false, null) (dataTransfer value)","pass":true},{"message":null,"name":"execCommand(\"bold\") should wrap selected text with <b> element","pass":true},{"message":null,"name":"Calling execCommand(\"italic\", false, null) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"italic\", false, null) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"italic\", false, null) (inputType value)","pass":true},{"message":null,"name":"Calling execCommand(\"italic\", false, null) (data value)","pass":true},{"message":null,"name":"Calling execCommand(\"italic\", false, null) (dataTransfer value)","pass":true},{"message":null,"name":"execCommand(\"italic\") should wrap selected text with <i> element","pass":true},{"message":null,"name":"Calling execCommand(\"underline\", false, null) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"underline\", false, null) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"underline\", false, null) (inputType value)","pass":true},{"message":null,"name":"Calling execCommand(\"underline\", false, null) (data value)","pass":true},{"message":null,"name":"Calling execCommand(\"underline\", false, null) (dataTransfer value)","pass":true},{"message":null,"name":"execCommand(\"underline\") should wrap selected text with <u> element","pass":true},{"message":null,"name":"Calling execCommand(\"strikeThrough\", false, null) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"strikeThrough\", false, null) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"strikeThrough\", false, null) (inputType value)","pass":false},{"message":null,"name":"execCommand(\"strikeThrough\") should wrap selected text with <strike> element","pass":false},{"message":null,"name":"Calling execCommand(\"superscript\", false, null) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"superscript\", false, null) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"superscript\", false, null) (inputType value)","pass":false},{"message":null,"name":"execCommand(\"superscript\") should wrap selected text with <sup> element","pass":false},{"message":null,"name":"Calling execCommand(\"subscript\", false, null) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"subscript\", false, null) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"subscript\", false, null) (inputType value)","pass":false},{"message":null,"name":"execCommand(\"subscript\") should wrap selected text with <sub> element","pass":false},{"message":null,"name":"Calling execCommand(\"backColor\", false, #FF0000) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"backColor\", false, #FF0000) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"backColor\", false, #FF0000) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"backColor\", false, #00FF00FF) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"backColor\", false, #00FF00FF) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"backColor\", false, #00FF00FF) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"backColor\", false, #0000FF88) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"backColor\", false, #0000FF88) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"backColor\", false, #0000FF88) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"backColor\", false, orange) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"backColor\", false, orange) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"backColor\", false, orange) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"backColor\", false, Inherit) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"backColor\", false, Inherit) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"backColor\", false, Inherit) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"backColor\", false, Initial) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"backColor\", false, Initial) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"backColor\", false, Initial) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"backColor\", false, Reset) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"backColor\", false, Reset) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"backColor\", false, Reset) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"backColor\", false, transparent) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"backColor\", false, transparent) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"backColor\", false, transparent) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"backColor\", false, CurrentColor) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"backColor\", false, CurrentColor) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"backColor\", false, CurrentColor) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"backColor\", false, Invalid-Value) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"backColor\", false, Invalid-Value) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"backColor\", false, Invalid-Value) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"foreColor\", false, #FF0000) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"foreColor\", false, #FF0000) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"foreColor\", false, #FF0000) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"foreColor\", false, #00FF00FF) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"foreColor\", false, #00FF00FF) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"foreColor\", false, #00FF00FF) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"foreColor\", false, #0000FF88) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"foreColor\", false, #0000FF88) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"foreColor\", false, #0000FF88) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"foreColor\", false, orange) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"foreColor\", false, orange) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"foreColor\", false, orange) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"foreColor\", false, Inherit) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"foreColor\", false, Inherit) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"foreColor\", false, Inherit) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"foreColor\", false, Initial) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"foreColor\", false, Initial) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"foreColor\", false, Initial) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"foreColor\", false, Reset) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"foreColor\", false, Reset) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"foreColor\", false, Reset) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"foreColor\", false, transparent) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"foreColor\", false, transparent) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"foreColor\", false, transparent) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"foreColor\", false, CurrentColor) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"foreColor\", false, CurrentColor) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"foreColor\", false, CurrentColor) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"foreColor\", false, Invalid-Value) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"foreColor\", false, Invalid-Value) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"foreColor\", false, Invalid-Value) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, #FF0000) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, #FF0000) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, #FF0000) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, #00FF00FF) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, #00FF00FF) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, #00FF00FF) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, #0000FF88) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, #0000FF88) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, #0000FF88) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, orange) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, orange) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, orange) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, Inherit) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, Inherit) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, Inherit) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, Initial) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, Initial) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, Initial) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, Reset) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, Reset) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, Reset) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, transparent) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, transparent) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, transparent) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, CurrentColor) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, CurrentColor) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, CurrentColor) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, Invalid-Value) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, Invalid-Value) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"hiliteColor\", false, Invalid-Value) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"fontName\", false, monospace) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"fontName\", false, monospace) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"fontName\", false, monospace) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"fontName\", false, monospace ) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"fontName\", false, monospace ) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"fontName\", false, monospace ) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"fontName\", false, monospace ) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"fontName\", false, monospace ) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"fontName\", false, monospace ) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"justifyCenter\", false, null) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"justifyCenter\", false, null) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"justifyCenter\", false, null) (inputType value)","pass":false},{"message":null,"name":"execCommand(\"justifyCenter\") should wrap the text with <div> element whose text-align is center","pass":false},{"message":null,"name":"Calling execCommand(\"justifyFull\", false, null) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"justifyFull\", false, null) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"justifyFull\", false, null) (inputType value)","pass":false},{"message":null,"name":"execCommand(\"justifyFull\") should wrap the text with <div> element whose text-align is justify","pass":false},{"message":null,"name":"Calling execCommand(\"justifyRight\", false, null) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"justifyRight\", false, null) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"justifyRight\", false, null) (inputType value)","pass":false},{"message":null,"name":"execCommand(\"justifyRight\") should wrap the text with <div> element whose text-align is right","pass":false},{"message":null,"name":"Calling execCommand(\"justifyLeft\", false, null) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"justifyLeft\", false, null) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"justifyLeft\", false, null) (inputType value)","pass":false},{"message":null,"name":"execCommand(\"justifyLeft\") should wrap the text with <div> element whose text-align is left","pass":false},{"message":null,"name":"Calling execCommand(\"removeFormat\", false, null) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"removeFormat\", false, null) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"removeFormat\", false, null) (inputType value)","pass":false},{"message":null,"name":"execCommand(\"removeFormat\") should remove the style of current block","pass":false},{"message":null,"name":"Calling execCommand(\"indent\", false, null) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"indent\", false, null) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"indent\", false, null) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"outdent\", false, null) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"outdent\", false, null) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"outdent\", false, null) (inputType value)","pass":false},{"message":null,"name":"Set of execCommand(\"indent\") and execCommand(\"outdent\") should keep same DOM tree","pass":false},{"message":null,"name":"Calling execCommand(\"copy\", false, null) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"copy\", false, null) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"copy\", false, null) (inputType value)","pass":true},{"message":null,"name":"Calling execCommand(\"cut\", false, null) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"cut\", false, null) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"cut\", false, null) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"paste\", false, null) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"paste\", false, null) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"paste\", false, null) (inputType value)","pass":false},{"message":null,"name":"Calling execCommand(\"createLink\", false, https://example.com/) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"createLink\", false, https://example.com/) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"createLink\", false, https://example.com/) (inputType value)","pass":false},{"message":null,"name":"execCommand(\"createLink\") should create a link with absolute URL","pass":false},{"message":null,"name":"Calling execCommand(\"unlink\", false, null) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"unlink\", false, null) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"unlink\", false, null) (inputType value)","pass":false},{"message":null,"name":"execCommand(\"createLink\") should remove the link","pass":true},{"message":null,"name":"Calling execCommand(\"createLink\", false, foo.html) (calling execCommand)","pass":true},{"message":null,"name":"Calling execCommand(\"createLink\", false, foo.html) (shouldn't fire beforeinput)","pass":true},{"message":null,"name":"Calling execCommand(\"createLink\", false, foo.html) (inputType value)","pass":false},{"message":null,"name":"execCommand(\"createLink\") should create a link with relative URL","pass":false}],"url":"http://web-platform.test:8000/input-events/input-events-exec-command.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"editing APIs on an XML document should be disabled","pass":false}],"url":"http://web-platform.test:8000/editing/other/non-html-document.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Should not do anything when deleting full editing host","pass":true},{"message":null,"name":"Should retain all children when deleting full editing host","pass":true}],"url":"http://web-platform.test:8000/editing/other/delete-editing-host.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"BR tag is not inserted after deleting the text node content since root editable element is inline","pass":true}],"url":"http://web-platform.test:8000/editing/other/br-tag-not-added-with-inline-root-editable-element.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Simple insertText","pass":true},{"message":null,"name":"insertText after insertLineBreak","pass":true}],"url":"http://web-platform.test:8000/editing/other/extra-text-nodes.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Delete in empty paragraph shouldn't delete parent body and html elements even if they become empty by Backspace","pass":true},{"message":null,"name":"Delete in empty paragraph shouldn't delete parent body and html elements even if they become empty by Delete","pass":true}],"url":"http://web-platform.test:8000/editing/other/body-should-not-deleted-even-if-empty.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Testing execCommand with unknown command","pass":true},{"message":null,"name":"Testing queryCommandEnabled with unknown command","pass":true},{"message":null,"name":"Testing queryCommandIndeterm with unknown command","pass":true},{"message":null,"name":"Testing queryCommandState with unknown command","pass":true},{"message":null,"name":"Testing queryCommandSupported with unknown command","pass":true},{"message":null,"name":"Testing queryCommandValue with unknown command","pass":true}],"url":"http://web-platform.test:8000/editing/other/exec-command-never-throw-exceptions.tentative.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"execCommand('selectAll') should select all content in the document even if the document body ends with editable content","pass":true},{"message":null,"name":"execCommand('selectAll') should select all content in the document when selection is in <input>","pass":true},{"message":null,"name":"execCommand('selectAll') should select all content in the document when selection is in <textarea>","pass":true}],"url":"http://web-platform.test:8000/editing/other/selectall-without-focus.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"execCommand('selectAll') should select all content in the editing host","pass":true},{"message":null,"name":"execCommand('selectAll') should select all content in the editing host when it has focus but no selection range","pass":true},{"message":null,"name":"execCommand('selectAll') should select all content in the editing host when selection collapsed in the <input>","pass":true},{"message":null,"name":"execCommand('selectAll') should select all content in the editing host when selection collapsed in the <textarea>","pass":true}],"url":"http://web-platform.test:8000/editing/other/selectall-in-editinghost.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"0: \"<p><br></p><p><br></p>\" 1,0 delete","pass":false},{"message":null,"name":"1: \"<p><br></p><p><br></p>\" 0,0 forwarddelete","pass":false},{"message":null,"name":"2: \"<p><br></p><p><br></p>\" 0,0-1,0 delete","pass":true},{"message":null,"name":"3: \"<p><br></p><p><br></p>\" 0,0-1,0 forwarddelete","pass":true},{"message":null,"name":"4: \"<p><br></p><p><br></p>\" 1,0-0,0 delete","pass":true},{"message":null,"name":"5: \"<p><br></p><p><br></p>\" 1,0-0,0 forwarddelete","pass":true},{"message":null,"name":"6: \"<p>x<br></p><p><br></p>\" 1,0 delete","pass":false},{"message":null,"name":"7: \"<p><br><br></p><p><br></p>\" 1,0 delete","pass":false},{"message":null,"name":"8: \"<p><br></p><p><br><br></p>\" 1,1 delete","pass":true},{"message":null,"name":"9: \"<p><br><br><br></p>\" 0,2 delete","pass":true},{"message":null,"name":"10: \"<p><br></p><p><br><br><br></p>\" 1,2 delete","pass":true},{"message":null,"name":"11: \"<p><br><br></p><p><br><br></p>\" 1,1 delete","pass":true},{"message":null,"name":"12: \"<p><br></p><br>\" 1 delete","pass":false},{"message":null,"name":"13: \"<p><br></p><p><br></p>\\n\" 1,0 delete","pass":false},{"message":null,"name":"14: \"<p><br></p><p><br></p>\\n\" 0,0 forwarddelete","pass":false},{"message":null,"name":"15: \"\\n<p><tt>x</tt></p><p><tt><br></tt></p><p><tt><br></tt></p>\\n\" 3,0,0 delete","pass":false}],"url":"http://web-platform.test:8000/editing/other/delete.html"},{"kind":"testharness","ms":0,"outcome":"error","subtests":[{"message":null,"name":"Recursive `Document.execCommand()` shouldn't be supported","pass":false}],"url":"http://web-platform.test:8000/editing/other/recursive-exec-command-calls.tentative.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Wait for load...","pass":true},{"message":null,"name":"command: \"null\", param: \"undefined\"","pass":true},{"message":null,"name":"execCommand(\"null\", false, undefined)","pass":true},{"message":null,"name":"queryCommandState(\"null\")","pass":true},{"message":null,"name":"queryCommandEnabled(\"null\")","pass":true},{"message":null,"name":"queryCommandIndeterm(\"null\")","pass":true},{"message":null,"name":"queryCommandValue(\"null\")","pass":true},{"message":null,"name":"queryCommandSupported(\"null\")","pass":true}],"url":"http://web-platform.test:8000/editing/other/legacy-edit-command.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"ChildDocument.execCommand(bold, false, bold) with a[b]c: calling execCommand","pass":true},{"message":null,"name":"ChildDocument.execCommand(bold, false, bold) with a[b]c: checking event on focused document","pass":true},{"message":null,"name":"ChildDocument.execCommand(bold, false, bold) with a[b]c: checking event on executed document","pass":true},{"message":null,"name":"ChildDocument.execCommand(bold, false, bold) with a[b]c: checking result content in focused document","pass":false},{"message":null,"name":"ChildDocument.execCommand(bold, false, bold) with a[b]c: checking result content in executed document","pass":false},{"message":null,"name":"ChildDocument.execCommand(italic, false, null) with a[b]c: calling execCommand","pass":true},{"message":null,"name":"ChildDocument.execCommand(italic, false, null) with a[b]c: checking event on focused document","pass":true},{"message":null,"name":"ChildDocument.execCommand(italic, false, null) with a[b]c: checking event on executed document","pass":true},{"message":null,"name":"ChildDocument.execCommand(italic, false, null) with a[b]c: checking result content in focused document","pass":false},{"message":null,"name":"ChildDocument.execCommand(italic, false, null) with a[b]c: checking result content in executed document","pass":false},{"message":null,"name":"ChildDocument.execCommand(underline, false, null) with a[b]c: calling execCommand","pass":true},{"message":null,"name":"ChildDocument.execCommand(underline, false, null) with a[b]c: checking event on focused document","pass":true},{"message":null,"name":"ChildDocument.execCommand(underline, false, null) with a[b]c: checking event on executed document","pass":true},{"message":null,"name":"ChildDocument.execCommand(underline, false, null) with a[b]c: checking result content in focused document","pass":false},{"message":null,"name":"ChildDocument.execCommand(underline, false, null) with a[b]c: checking result content in executed document","pass":false},{"message":null,"name":"ChildDocument.execCommand(delete, false, null) with a[b]c: calling execCommand","pass":true},{"message":null,"name":"ChildDocument.execCommand(delete, false, null) with a[b]c: checking event on focused document","pass":true},{"message":null,"name":"ChildDocument.execCommand(delete, false, null) with a[b]c: checking event on executed document","pass":true},{"message":null,"name":"ChildDocument.execCommand(delete, false, null) with a[b]c: checking result content in focused document","pass":false},{"message":null,"name":"ChildDocument.execCommand(delete, false, null) with a[b]c: checking result content in executed document","pass":false},{"message":null,"name":"ChildDocument.execCommand(forwarddelete, false, null) with a[b]c: calling execCommand","pass":true},{"message":null,"name":"ChildDocument.execCommand(forwarddelete, false, null) with a[b]c: checking event on focused document","pass":true},{"message":null,"name":"ChildDocument.execCommand(forwarddelete, false, null) with a[b]c: checking event on executed document","pass":true},{"message":null,"name":"ChildDocument.execCommand(forwarddelete, false, null) with a[b]c: checking result content in focused document","pass":false},{"message":null,"name":"ChildDocument.execCommand(forwarddelete, false, null) with a[b]c: checking result content in executed document","pass":false},{"message":null,"name":"ChildDocument.execCommand(selectall, false, null) with a[b]c: calling execCommand","pass":true},{"message":null,"name":"ChildDocument.execCommand(selectall, false, null) with a[b]c: checking unexpected synchronous event","pass":true},{"message":null,"name":"ChildDocument.execCommand(selectall, false, null) with a[b]c: checking event on executed document","pass":true},{"message":null,"name":"ChildDocument.execCommand(selectall, false, null) with a[b]c: checking result content in focused document","pass":false},{"message":null,"name":"ChildDocument.execCommand(selectall, false, null) with a[b]c: checking result content in executed document","pass":true},{"message":null,"name":"ChildDocument.execCommand(inserttext, false, **inserted**) with a[b]c: calling execCommand","pass":true},{"message":null,"name":"ChildDocument.execCommand(inserttext, false, **inserted**) with a[b]c: checking event on focused document","pass":true},{"message":null,"name":"ChildDocument.execCommand(inserttext, false, **inserted**) with a[b]c: checking event on executed document","pass":true},{"message":null,"name":"ChildDocument.execCommand(inserttext, false, **inserted**) with a[b]c: checking result content in focused document","pass":false},{"message":null,"name":"ChildDocument.execCommand(inserttext, false, **inserted**) with a[b]c: checking result content in executed document","pass":false},{"message":null,"name":"ChildDocument.execCommand(insertparagraph, false, null) with a[b]c: calling execCommand","pass":true},{"message":null,"name":"ChildDocument.execCommand(insertparagraph, false, null) with a[b]c: checking event on focused document","pass":true},{"message":null,"name":"ChildDocument.execCommand(insertparagraph, false, null) with a[b]c: checking event on executed document","pass":true},{"message":null,"name":"ChildDocument.execCommand(insertparagraph, false, null) with a[b]c: checking result content in focused document","pass":false},{"message":null,"name":"ChildDocument.execCommand(insertparagraph, false, null) with a[b]c: checking result content in executed document","pass":false},{"message":null,"name":"ChildDocument.execCommand(insertlinebreak, false, null) with a[b]c: calling execCommand","pass":true},{"message":null,"name":"ChildDocument.execCommand(insertlinebreak, false, null) with a[b]c: checking event on focused document","pass":true},{"message":null,"name":"ChildDocument.execCommand(insertlinebreak, false, null) with a[b]c: checking event on executed document","pass":true},{"message":null,"name":"ChildDocument.execCommand(insertlinebreak, false, null) with a[b]c: checking result content in focused document","pass":false},{"message":null,"name":"ChildDocument.execCommand(insertlinebreak, false, null) with a[b]c: checking result content in executed document","pass":false},{"message":null,"name":"ParentDocument.execCommand(bold, false, bold) with a[b]c: calling execCommand","pass":true},{"message":null,"name":"ParentDocument.execCommand(bold, false, bold) with a[b]c: checking event on focused document","pass":true},{"message":null,"name":"ParentDocument.execCommand(bold, false, bold) with a[b]c: checking event on executed document","pass":true},{"message":null,"name":"ParentDocument.execCommand(bold, false, bold) with a[b]c: checking result content in focused document","pass":false},{"message":null,"name":"ParentDocument.execCommand(bold, false, bold) with a[b]c: checking result content in executed document","pass":false},{"message":null,"name":"ParentDocument.execCommand(italic, false, null) with a[b]c: calling execCommand","pass":true},{"message":null,"name":"ParentDocument.execCommand(italic, false, null) with a[b]c: checking event on focused document","pass":true},{"message":null,"name":"ParentDocument.execCommand(italic, false, null) with a[b]c: checking event on executed document","pass":true},{"message":null,"name":"ParentDocument.execCommand(italic, false, null) with a[b]c: checking result content in focused document","pass":false},{"message":null,"name":"ParentDocument.execCommand(italic, false, null) with a[b]c: checking result content in executed document","pass":false},{"message":null,"name":"ParentDocument.execCommand(underline, false, null) with a[b]c: calling execCommand","pass":true},{"message":null,"name":"ParentDocument.execCommand(underline, false, null) with a[b]c: checking event on focused document","pass":true},{"message":null,"name":"ParentDocument.execCommand(underline, false, null) with a[b]c: checking event on executed document","pass":true},{"message":null,"name":"ParentDocument.execCommand(underline, false, null) with a[b]c: checking result content in focused document","pass":false},{"message":null,"name":"ParentDocument.execCommand(underline, false, null) with a[b]c: checking result content in executed document","pass":false},{"message":null,"name":"ParentDocument.execCommand(delete, false, null) with a[b]c: calling execCommand","pass":true},{"message":null,"name":"ParentDocument.execCommand(delete, false, null) with a[b]c: checking event on focused document","pass":true},{"message":null,"name":"ParentDocument.execCommand(delete, false, null) with a[b]c: checking event on executed document","pass":true},{"message":null,"name":"ParentDocument.execCommand(delete, false, null) with a[b]c: checking result content in focused document","pass":false},{"message":null,"name":"ParentDocument.execCommand(delete, false, null) with a[b]c: checking result content in executed document","pass":false},{"message":null,"name":"ParentDocument.execCommand(forwarddelete, false, null) with a[b]c: calling execCommand","pass":true},{"message":null,"name":"ParentDocument.execCommand(forwarddelete, false, null) with a[b]c: checking event on focused document","pass":true},{"message":null,"name":"ParentDocument.execCommand(forwarddelete, false, null) with a[b]c: checking event on executed document","pass":true},{"message":null,"name":"ParentDocument.execCommand(forwarddelete, false, null) with a[b]c: checking result content in focused document","pass":false},{"message":null,"name":"ParentDocument.execCommand(forwarddelete, false, null) with a[b]c: checking result content in executed document","pass":false},{"message":null,"name":"ParentDocument.execCommand(selectall, false, null) with a[b]c: calling execCommand","pass":true},{"message":null,"name":"ParentDocument.execCommand(selectall, false, null) with a[b]c: checking unexpected synchronous event","pass":true},{"message":null,"name":"ParentDocument.execCommand(selectall, false, null) with a[b]c: checking event on executed document","pass":true},{"message":null,"name":"ParentDocument.execCommand(selectall, false, null) with a[b]c: checking result content in focused document","pass":false},{"message":null,"name":"ParentDocument.execCommand(selectall, false, null) with a[b]c: checking result content in executed document","pass":false},{"message":null,"name":"ParentDocument.execCommand(inserttext, false, **inserted**) with a[b]c: calling execCommand","pass":true},{"message":null,"name":"ParentDocument.execCommand(inserttext, false, **inserted**) with a[b]c: checking event on focused document","pass":true},{"message":null,"name":"ParentDocument.execCommand(inserttext, false, **inserted**) with a[b]c: checking event on executed document","pass":true},{"message":null,"name":"ParentDocument.execCommand(inserttext, false, **inserted**) with a[b]c: checking result content in focused document","pass":false},{"message":null,"name":"ParentDocument.execCommand(inserttext, false, **inserted**) with a[b]c: checking result content in executed document","pass":false},{"message":null,"name":"ParentDocument.execCommand(insertparagraph, false, null) with a[b]c: calling execCommand","pass":true},{"message":null,"name":"ParentDocument.execCommand(insertparagraph, false, null) with a[b]c: checking event on focused document","pass":true},{"message":null,"name":"ParentDocument.execCommand(insertparagraph, false, null) with a[b]c: checking event on executed document","pass":true},{"message":null,"name":"ParentDocument.execCommand(insertparagraph, false, null) with a[b]c: checking result content in focused document","pass":false},{"message":null,"name":"ParentDocument.execCommand(insertparagraph, false, null) with a[b]c: checking result content in executed document","pass":false},{"message":null,"name":"ParentDocument.execCommand(insertlinebreak, false, null) with a[b]c: calling execCommand","pass":true},{"message":null,"name":"ParentDocument.execCommand(insertlinebreak, false, null) with a[b]c: checking event on focused document","pass":true},{"message":null,"name":"ParentDocument.execCommand(insertlinebreak, false, null) with a[b]c: checking event on executed document","pass":true},{"message":null,"name":"ParentDocument.execCommand(insertlinebreak, false, null) with a[b]c: checking result content in focused document","pass":false},{"message":null,"name":"ParentDocument.execCommand(insertlinebreak, false, null) with a[b]c: checking result content in executed document","pass":false}],"url":"http://web-platform.test:8000/editing/other/exec-command-without-editable-element.tentative.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Insert text into the selection at the end of a link","pass":true},{"message":null,"name":"Insert text into the selection at the beginning of a link","pass":true}],"url":"http://web-platform.test:8000/editing/other/link-boundaries-insertion.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"cE=false elements can be removed from the beginning of the cE=true elements","pass":true},{"message":null,"name":"cE=false elements can be removed from the end of the cE=true elements","pass":true},{"message":null,"name":"cE=false elements can be removed from the boundaries of the cE=true elements","pass":true}],"url":"http://web-platform.test:8000/editing/other/cefalse-boundaries-deletion.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"<null contenteditable style=\"display:null; white-space:null\">a[]b</null>","pass":false},{"message":null,"name":"<null contenteditable style=\"display:null; white-space:null\"><span style=\"white-space:normal\">a[]b</span></null>","pass":false},{"message":null,"name":"<null contenteditable style=\"display:null; white-space:null\"><span style=\"display:block;white-space:normal\">a[]b</span></null>","pass":false},{"message":null,"name":"<null contenteditable style=\"display:null; white-space:null\"><div>a[]b</div></null>","pass":false},{"message":null,"name":"<null contenteditable style=\"display:null; white-space:null\"><div style=\"display:inline\">a[]b</div></null>","pass":false},{"message":null,"name":"<null contenteditable style=\"display:null; white-space:null\"><div style=\"display:inline-block\">a[]b</div></null>","pass":false},{"message":null,"name":"<null contenteditable style=\"display:null; white-space:null\"><div style=\"display:inline;white-space:normal\">a[]b</div></null>","pass":false},{"message":null,"name":"<null contenteditable style=\"display:null; white-space:null\"><div style=\"display:inline-block;white-space:normal\">a[]b</div></null>","pass":false}],"url":"http://web-platform.test:8000/editing/other/insertparagraph-in-editing-host-cannot-have-div.tentative.html"}]
+[
+  {
+    "kind": "testharness",
+    "ms": 122,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "no contenteditable attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "empty contentEditable attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "set contentEditable = \"true\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "set contentEditable = \"false\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "set parent element contentEditable = \"true\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "set parent element contentEditable = \"false\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "set contentEditable = \"true\" and then remove contenteditable attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "contentEditable=plaintext-only attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "set parent element contentEditable = \"plaintext-only\"",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/editing/editing-0/contenteditable/user-interaction-editing-contenteditable.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 122,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "IDL attribute getter for attribute value \"true\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "IDL attribute setter for value \"true\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "IDL attribute getter for attribute value \"TRUE\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "IDL attribute setter for value \"TRUE\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "IDL attribute getter for attribute value \"false\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "IDL attribute setter for value \"false\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "IDL attribute getter for attribute value \"FALSE\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "IDL attribute setter for value \"FALSE\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "IDL attribute getter for attribute value \"inherit\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "IDL attribute setter for value \"inherit\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "IDL attribute getter for attribute value \"INHERIT\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "IDL attribute setter for value \"INHERIT\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "IDL attribute getter for attribute value \"plaintext-only\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "IDL attribute setter for value \"plaintext-only\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "IDL attribute getter for attribute value \"PLAINTEXT-ONLY\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "IDL attribute setter for value \"PLAINTEXT-ONLY\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "IDL attribute getter for attribute value \"foobar\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "IDL attribute setter for value \"foobar\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "IDL attribute getter for attribute value \"falſe\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "IDL attribute setter for value \"falſe\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "IDL attribute getter for attribute value \"plaıntext-only\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "IDL attribute setter for value \"plaıntext-only\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "IDL attribute getter for attribute value \"plaİntext-only\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "IDL attribute setter for value \"plaİntext-only\"",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/editing/editing-0/contenteditable/contenteditable-enumerated-ascii-case-insensitive.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 122,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Slotted child of contenteditable host should be editable - slot direct child of shadow root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Slotted child of contenteditable host should be editable - slot wrapped in shadow tree ancestor",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/editing/editing-0/contenteditable/contentEditable-slotted-inherit.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 218,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Selection in contenteditable shouldn't be reinitialized when changing designMode",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/editing/editing-0/contenteditable/selection-in-contentEditable-at-turning-designMode-on-off.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 142,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "initial designMode attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "set designMode = \"on\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "set designMode = \"off\"",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/editing/editing-0/making-entire-documents-editable-the-designmode-idl-attribute/user-interaction-editing-designMode.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 213,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Simple editable div: execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Simple editable div: input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Editable b: execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Editable b: input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "No editable content: execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "No editable content: input event",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Partially-selected editable content: execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Partially-selected editable content: input event",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection spans two editing hosts: execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection spans two editing hosts: input event",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection includes two editing hosts: execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection includes two editing hosts: input event",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Changing selection from handler: execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.target expected Element node <div contenteditable=\"\">bar</div> but got Element node <div contenteditable=\"\"><b>foo</b></div>",
+        "name": "Changing selection from handler: input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command backColor, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command backColor, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command backColor, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command backColor, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command backColor, value \"green\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command backColor, value \"green\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command createLink, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command createLink, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command createLink, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command createLink, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command createLink, value \"http://www.w3.org/community/editing/\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command createLink, value \"http://www.w3.org/community/editing/\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command fontName, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command fontName, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command fontName, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command fontName, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command fontName, value \"serif\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command fontName, value \"serif\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command fontName, value \"Helvetica\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command fontName, value \"Helvetica\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command fontSize, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command fontSize, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command fontSize, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command fontSize, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command fontSize, value \"6\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command fontSize, value \"6\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command fontSize, value \"15px\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command fontSize, value \"15px\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command foreColor, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command foreColor, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command foreColor, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command foreColor, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command foreColor, value \"green\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command foreColor, value \"green\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command hiliteColor, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command hiliteColor, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command hiliteColor, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command hiliteColor, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command hiliteColor, value \"green\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command hiliteColor, value \"green\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command italic, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command italic, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command italic, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command italic, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command removeFormat, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command removeFormat, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command removeFormat, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command removeFormat, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command strikeThrough, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command strikeThrough, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command strikeThrough, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command strikeThrough, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command subscript, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command subscript, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command subscript, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command subscript, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command superscript, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command superscript, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command superscript, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command superscript, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command underline, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command underline, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command underline, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command underline, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command unlink, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command unlink, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command unlink, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command unlink, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command delete, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command delete, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command delete, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command delete, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command formatBlock, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command formatBlock, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command formatBlock, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command formatBlock, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command formatBlock, value \"p\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command formatBlock, value \"p\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command forwardDelete, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command forwardDelete, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command forwardDelete, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command forwardDelete, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command indent, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command indent, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command indent, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command indent, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command insertHorizontalRule, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command insertHorizontalRule, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command insertHorizontalRule, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command insertHorizontalRule, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command insertHorizontalRule, value \"id\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command insertHorizontalRule, value \"id\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command insertHTML, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command insertHTML, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command insertHTML, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command insertHTML, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command insertHTML, value \"<b>hi</b>\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command insertHTML, value \"<b>hi</b>\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command insertImage, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command insertImage, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command insertImage, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command insertImage, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command insertImage, value \"../images/green.png\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command insertImage, value \"../images/green.png\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command insertLineBreak, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command insertLineBreak, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command insertLineBreak, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command insertLineBreak, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command insertOrderedList, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command insertOrderedList, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command insertOrderedList, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command insertOrderedList, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command insertParagraph, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command insertParagraph, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command insertParagraph, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command insertParagraph, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command insertText, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command insertText, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command insertText, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command insertText, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command insertText, value \"abc\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: event.isTrusted expected true but got false",
+        "name": "Command insertText, value \"abc\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command insertUnorderedList, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command insertUnorderedList, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command insertUnorderedList, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command insertUnorderedList, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command justifyCenter, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command justifyCenter, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command justifyCenter, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command justifyCenter, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command justifyFull, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command justifyFull, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command justifyFull, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command justifyFull, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command justifyLeft, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command justifyLeft, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command justifyLeft, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command justifyLeft, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command justifyRight, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command justifyRight, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command justifyRight, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command justifyRight, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command outdent, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command outdent, value \"\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command outdent, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "name": "Command outdent, value \"quasit\": input event",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Command redo, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Command redo, value \"\": input event",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Command redo, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Command redo, value \"quasit\": input event",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Command selectAll, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Command selectAll, value \"\": input event",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Command selectAll, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Command selectAll, value \"quasit\": input event",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Command styleWithCSS, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Command styleWithCSS, value \"\": input event",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Command styleWithCSS, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Command styleWithCSS, value \"quasit\": input event",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Command undo, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Command undo, value \"\": input event",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Command undo, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Command undo, value \"quasit\": input event",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Command useCSS, value \"\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Command useCSS, value \"\": input event",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Command useCSS, value \"quasit\": execCommand() must not throw",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Command useCSS, value \"quasit\": input event",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/editing/event.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 187,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertText\", false, a) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertText\", false, a) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertText\", false, a) (inputType value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertText\", false, a) (data value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertText\", false, a) (dataTransfer value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertText\", false, bc) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertText\", false, bc) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertText\", false, bc) (inputType value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertText\", false, bc) (data value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertText\", false, bc) (dataTransfer value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "execCommand(\"insertText\") should insert \"abc\" into the editor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertOrderedList\", false, null) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertOrderedList\", false, null) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"insertOrderedList\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"insertOrderedList\", false, null) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"<ol><li>abc</li></ol>\" but got \"abc\"",
+        "name": "execCommand(\"insertOrderedList\") should make <ol> and wrap the text with it",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertUnorderedList\", false, null) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertUnorderedList\", false, null) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"insertUnorderedList\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"insertUnorderedList\", false, null) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"<ul><li>abc</li></ul>\" but got \"abc\"",
+        "name": "execCommand(\"insertUnorderedList\") should make <ul> and wrap the text with it",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertLineBreak\", false, null) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertLineBreak\", false, null) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertLineBreak\", false, null) (inputType value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertLineBreak\", false, null) (data value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertLineBreak\", false, null) (dataTransfer value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertParagraph\", false, null) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertParagraph\", false, null) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertParagraph\", false, null) (inputType value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertParagraph\", false, null) (data value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertParagraph\", false, null) (dataTransfer value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertHorizontalRule\", false, null) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertHorizontalRule\", false, null) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertHorizontalRule\", false, null) (inputType value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertHorizontalRule\", false, null) (data value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"insertHorizontalRule\", false, null) (dataTransfer value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"bold\", false, null) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"bold\", false, null) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"bold\", false, null) (inputType value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"bold\", false, null) (data value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"bold\", false, null) (dataTransfer value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "execCommand(\"bold\") should wrap selected text with <b> element",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"italic\", false, null) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"italic\", false, null) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"italic\", false, null) (inputType value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"italic\", false, null) (data value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"italic\", false, null) (dataTransfer value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "execCommand(\"italic\") should wrap selected text with <i> element",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"underline\", false, null) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"underline\", false, null) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"underline\", false, null) (inputType value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"underline\", false, null) (data value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"underline\", false, null) (dataTransfer value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "execCommand(\"underline\") should wrap selected text with <u> element",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"strikeThrough\", false, null) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"strikeThrough\", false, null) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"strikeThrough\", false, null) (inputType value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"strikeThrough\", false, null) (data value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"strikeThrough\", false, null) (dataTransfer value)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"<b><i><u><strike>abc</strike></u></i></b>\" but got \"<b><i><u><s>abc</s></u></i></b>\"",
+        "name": "execCommand(\"strikeThrough\") should wrap selected text with <strike> element",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"superscript\", false, null) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"superscript\", false, null) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"superscript\", false, null) (inputType value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"superscript\", false, null) (data value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"superscript\", false, null) (dataTransfer value)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"<b><i><u><strike><sup>abc</sup></strike></u></i></b>\" but got \"<b><i><u><s><sup>abc</sup></s></u></i></b>\"",
+        "name": "execCommand(\"superscript\") should wrap selected text with <sup> element",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"subscript\", false, null) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"subscript\", false, null) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"subscript\", false, null) (inputType value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"subscript\", false, null) (data value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"subscript\", false, null) (dataTransfer value)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"<b><i><u><strike><sub>abc</sub></strike></u></i></b>\" but got \"<b><i><u><s><sup><sub>abc</sub></sup></s></u></i></b>\"",
+        "name": "execCommand(\"subscript\") should wrap selected text with <sub> element",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"backColor\", false, #FF0000) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"backColor\", false, #FF0000) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatBackColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"backColor\", false, #FF0000) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"backColor\", false, #00FF00FF) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"backColor\", false, #00FF00FF) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatBackColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"backColor\", false, #00FF00FF) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"backColor\", false, #0000FF88) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"backColor\", false, #0000FF88) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatBackColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"backColor\", false, #0000FF88) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"backColor\", false, orange) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"backColor\", false, orange) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatBackColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"backColor\", false, orange) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"backColor\", false, Inherit) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"backColor\", false, Inherit) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatBackColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"backColor\", false, Inherit) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"backColor\", false, Initial) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"backColor\", false, Initial) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatBackColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"backColor\", false, Initial) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"backColor\", false, Reset) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"backColor\", false, Reset) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatBackColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"backColor\", false, Reset) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"backColor\", false, transparent) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"backColor\", false, transparent) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatBackColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"backColor\", false, transparent) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"backColor\", false, CurrentColor) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"backColor\", false, CurrentColor) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatBackColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"backColor\", false, CurrentColor) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"backColor\", false, Invalid-Value) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"backColor\", false, Invalid-Value) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatBackColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"backColor\", false, Invalid-Value) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"foreColor\", false, #FF0000) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"foreColor\", false, #FF0000) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatFontColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"foreColor\", false, #FF0000) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"foreColor\", false, #00FF00FF) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"foreColor\", false, #00FF00FF) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatFontColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"foreColor\", false, #00FF00FF) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"foreColor\", false, #0000FF88) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"foreColor\", false, #0000FF88) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatFontColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"foreColor\", false, #0000FF88) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"foreColor\", false, orange) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"foreColor\", false, orange) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatFontColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"foreColor\", false, orange) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"foreColor\", false, Inherit) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"foreColor\", false, Inherit) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatFontColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"foreColor\", false, Inherit) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"foreColor\", false, Initial) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"foreColor\", false, Initial) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatFontColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"foreColor\", false, Initial) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"foreColor\", false, Reset) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"foreColor\", false, Reset) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatFontColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"foreColor\", false, Reset) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"foreColor\", false, transparent) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"foreColor\", false, transparent) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatFontColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"foreColor\", false, transparent) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"foreColor\", false, CurrentColor) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"foreColor\", false, CurrentColor) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatFontColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"foreColor\", false, CurrentColor) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"foreColor\", false, Invalid-Value) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"foreColor\", false, Invalid-Value) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatFontColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"foreColor\", false, Invalid-Value) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"hiliteColor\", false, #FF0000) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"hiliteColor\", false, #FF0000) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatBackColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"hiliteColor\", false, #FF0000) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"hiliteColor\", false, #00FF00FF) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"hiliteColor\", false, #00FF00FF) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatBackColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"hiliteColor\", false, #00FF00FF) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"hiliteColor\", false, #0000FF88) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"hiliteColor\", false, #0000FF88) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatBackColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"hiliteColor\", false, #0000FF88) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"hiliteColor\", false, orange) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"hiliteColor\", false, orange) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatBackColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"hiliteColor\", false, orange) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"hiliteColor\", false, Inherit) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"hiliteColor\", false, Inherit) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatBackColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"hiliteColor\", false, Inherit) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"hiliteColor\", false, Initial) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"hiliteColor\", false, Initial) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatBackColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"hiliteColor\", false, Initial) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"hiliteColor\", false, Reset) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"hiliteColor\", false, Reset) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatBackColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"hiliteColor\", false, Reset) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"hiliteColor\", false, transparent) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"hiliteColor\", false, transparent) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatBackColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"hiliteColor\", false, transparent) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"hiliteColor\", false, CurrentColor) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"hiliteColor\", false, CurrentColor) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatBackColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"hiliteColor\", false, CurrentColor) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"hiliteColor\", false, Invalid-Value) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"hiliteColor\", false, Invalid-Value) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatBackColor\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"hiliteColor\", false, Invalid-Value) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"fontName\", false, monospace) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"fontName\", false, monospace) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatFontName\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"fontName\", false, monospace) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"fontName\", false, monospace ) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"fontName\", false, monospace ) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatFontName\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"fontName\", false, monospace ) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"fontName\", false, monospace ) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"fontName\", false, monospace ) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatFontName\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"fontName\", false, monospace ) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"justifyCenter\", false, null) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"justifyCenter\", false, null) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatJustifyCenter\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"justifyCenter\", false, null) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"<div style=\\\"text-align: center;\\\">abc</div>\" but got \"abc\"",
+        "name": "execCommand(\"justifyCenter\") should wrap the text with <div> element whose text-align is center",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"justifyFull\", false, null) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"justifyFull\", false, null) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatJustifyFull\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"justifyFull\", false, null) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"<div style=\\\"text-align: justify;\\\">abc</div>\" but got \"abc\"",
+        "name": "execCommand(\"justifyFull\") should wrap the text with <div> element whose text-align is justify",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"justifyRight\", false, null) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"justifyRight\", false, null) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatJustifyRight\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"justifyRight\", false, null) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"<div style=\\\"text-align: right;\\\">abc</div>\" but got \"abc\"",
+        "name": "execCommand(\"justifyRight\") should wrap the text with <div> element whose text-align is right",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"justifyLeft\", false, null) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"justifyLeft\", false, null) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatJustifyLeft\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"justifyLeft\", false, null) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"<div style=\\\"text-align: left;\\\">abc</div>\" but got \"abc\"",
+        "name": "execCommand(\"justifyLeft\") should wrap the text with <div> element whose text-align is left",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"removeFormat\", false, null) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"removeFormat\", false, null) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatRemove\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"removeFormat\", false, null) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"<div style=\\\"\\\">abc</div>\" but got \"abc\"",
+        "name": "execCommand(\"removeFormat\") should remove the style of current block",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"indent\", false, null) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"indent\", false, null) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatIndent\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"indent\", false, null) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"outdent\", false, null) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"outdent\", false, null) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"formatOutdent\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"outdent\", false, null) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"<div style=\\\"\\\">abc</div>\" but got \"abc\"",
+        "name": "Set of execCommand(\"indent\") and execCommand(\"outdent\") should keep same DOM tree",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"copy\", false, null) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"copy\", false, null) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"copy\", false, null) (inputType value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"cut\", false, null) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"cut\", false, null) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"deleteByCut\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"cut\", false, null) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"paste\", false, null) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"paste\", false, null) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"insertFromPaste\" but got \"NO_INPUT_EVENT_FIRED\"",
+        "name": "Calling execCommand(\"paste\", false, null) (inputType value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"createLink\", false, https://example.com/) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"createLink\", false, https://example.com/) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"createLink\", false, https://example.com/) (inputType value)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected (string) \"https://example.com/\" but got (object) null",
+        "name": "Calling execCommand(\"createLink\", false, https://example.com/) (data value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"createLink\", false, https://example.com/) (dataTransfer value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "execCommand(\"createLink\") should create a link with absolute URL",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"unlink\", false, null) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"unlink\", false, null) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"unlink\", false, null) (inputType value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"unlink\", false, null) (data value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"unlink\", false, null) (dataTransfer value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "execCommand(\"createLink\") should remove the link",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"createLink\", false, foo.html) (calling execCommand)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"createLink\", false, foo.html) (shouldn't fire beforeinput)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"createLink\", false, foo.html) (inputType value)",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected (string) \"foo.html\" but got (object) null",
+        "name": "Calling execCommand(\"createLink\", false, foo.html) (data value)",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Calling execCommand(\"createLink\", false, foo.html) (dataTransfer value)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "execCommand(\"createLink\") should create a link with relative URL",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/input-events/input-events-exec-command.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 157,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_throws_dom: function \"() => xmldoc.execCommand(\"bold\")\" did not throw",
+        "name": "editing APIs on an XML document should be disabled",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/editing/other/non-html-document.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 131,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Should not do anything when deleting full editing host",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Should retain all children when deleting full editing host",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/editing/other/delete-editing-host.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 111,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "BR tag is not inserted after deleting the text node content since root editable element is inline",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/editing/other/br-tag-not-added-with-inline-root-editable-element.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 121,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Simple insertText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertText after insertLineBreak",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/editing/other/extra-text-nodes.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 106,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Delete in empty paragraph shouldn't delete parent body and html elements even if they become empty by Backspace",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Delete in empty paragraph shouldn't delete parent body and html elements even if they become empty by Delete",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/editing/other/body-should-not-deleted-even-if-empty.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 116,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Testing execCommand with unknown command",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Testing queryCommandEnabled with unknown command",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Testing queryCommandIndeterm with unknown command",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Testing queryCommandState with unknown command",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Testing queryCommandSupported with unknown command",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Testing queryCommandValue with unknown command",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/editing/other/exec-command-never-throw-exceptions.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 111,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "execCommand('selectAll') should select all content in the document even if the document body ends with editable content",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "execCommand('selectAll') should select all content in the document when selection is in <input>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "execCommand('selectAll') should select all content in the document when selection is in <textarea>",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/editing/other/selectall-without-focus.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 147,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "execCommand('selectAll') should select all content in the editing host",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "execCommand('selectAll') should select all content in the editing host when it has focus but no selection range",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "execCommand('selectAll') should select all content in the editing host when selection collapsed in the <input>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "execCommand('selectAll') should select all content in the editing host when selection collapsed in the <textarea>",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/editing/other/selectall-in-editinghost.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 121,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_true: Wrong selection, expected collapsed (Element node <p><br></p>, 0), got collapsed (Element node <p><br></p>, 1) (in HTML \"<p><br></p>\") expected true got false",
+        "name": "0: \"<p><br></p><p><br></p>\" 1,0 delete",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: innerHTML expected \"<p><br></p>\" but got \"<p><br></p><p><br></p>\"",
+        "name": "1: \"<p><br></p><p><br></p>\" 0,0 forwarddelete",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "2: \"<p><br></p><p><br></p>\" 0,0-1,0 delete",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "3: \"<p><br></p><p><br></p>\" 0,0-1,0 forwarddelete",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "4: \"<p><br></p><p><br></p>\" 1,0-0,0 delete",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "5: \"<p><br></p><p><br></p>\" 1,0-0,0 forwarddelete",
+        "pass": true
+      },
+      {
+        "message": "assert_true: Wrong selection, expected collapsed (Text node \"x\", 1) or collapsed (Element node <p>x<br></p>, 1), got collapsed (Element node <p>x<br></p>, 2) (in HTML [\"<p>x<br></p>\", \"<p>x</p>\"]) expected true got false",
+        "name": "6: \"<p>x<br></p><p><br></p>\" 1,0 delete",
+        "pass": false
+      },
+      {
+        "message": "assert_true: Wrong selection, expected collapsed (Element node <p><br><br></p>, 1), got collapsed (Element node <p><br><br></p>, 2) (in HTML \"<p><br><br></p>\") expected true got false",
+        "name": "7: \"<p><br><br></p><p><br></p>\" 1,0 delete",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "8: \"<p><br></p><p><br><br></p>\" 1,1 delete",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "9: \"<p><br><br><br></p>\" 0,2 delete",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "10: \"<p><br></p><p><br><br><br></p>\" 1,2 delete",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "11: \"<p><br><br></p><p><br><br></p>\" 1,1 delete",
+        "pass": true
+      },
+      {
+        "message": "assert_true: Wrong selection, expected collapsed (Element node <p><br></p>, 0), got collapsed (Element node <p><br></p>, 1) (in HTML \"<p><br></p>\") expected true got false",
+        "name": "12: \"<p><br></p><br>\" 1 delete",
+        "pass": false
+      },
+      {
+        "message": "assert_true: Wrong selection, expected collapsed (Element node <p><br></p>, 0), got collapsed (Element node <p><br></p>, 1) (in HTML [\"<p><br></p>\\n\", \"<p><br></p>\"]) expected true got false",
+        "name": "13: \"<p><br></p><p><br></p>\\n\" 1,0 delete",
+        "pass": false
+      },
+      {
+        "message": "assert_in_array: innerHTML value \"<p><br></p><p><br></p>\\n\" not in array [\"<p><br></p>\\n\", \"<p><br></p>\"]",
+        "name": "14: \"<p><br></p><p><br></p>\\n\" 0,0 forwarddelete",
+        "pass": false
+      },
+      {
+        "message": "assert_true: Wrong selection, expected collapsed (Element node <tt><br></tt>, 0), got collapsed (Element node <tt><br></tt>, 1) (in HTML [\"\\n<p><tt>x</tt></p><p><tt><br></tt></p>\\n\", \"\\n<p><tt>x</tt></p><p><tt><br></tt></p>\"]) expected true got false",
+        "name": "15: \"\\n<p><tt>x</tt></p><p><tt><br></tt></p><p><tt><br></tt></p>\\n\" 3,0,0 delete",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/editing/other/delete.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 127,
+    "outcome": "error",
+    "subtests": [
+      {
+        "message": "assert_equals: `execCommand(\"insertText\") in the \"input\" event listener should do nothing expected \"0\" but got \"0, 1, 2, 3, 4, 5, 6, 7, 8, 9\"",
+        "name": "Recursive `Document.execCommand()` shouldn't be supported",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/editing/other/recursive-exec-command-calls.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 111,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Wait for load...",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "command: \"null\", param: \"undefined\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "execCommand(\"null\", false, undefined)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "queryCommandState(\"null\")",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "queryCommandEnabled(\"null\")",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "queryCommandIndeterm(\"null\")",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "queryCommandValue(\"null\")",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "queryCommandSupported(\"null\")",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/editing/other/legacy-edit-command.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 319,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(bold, false, bold) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(bold, false, bold) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(bold, false, bold) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(bold, false, bold) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(bold, false, bold) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(italic, false, null) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(italic, false, null) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(italic, false, null) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(italic, false, null) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(italic, false, null) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(underline, false, null) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(underline, false, null) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(underline, false, null) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(underline, false, null) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(underline, false, null) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(strikethrough, false, null) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(strikethrough, false, null) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(strikethrough, false, null) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(strikethrough, false, null) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(strikethrough, false, null) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(subscript, false, null) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(subscript, false, null) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(subscript, false, null) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(subscript, false, null) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(subscript, false, null) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(superscript, false, null) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(superscript, false, null) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(superscript, false, null) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(superscript, false, null) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(superscript, false, null) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(delete, false, null) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(delete, false, null) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(delete, false, null) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(delete, false, null) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(delete, false, null) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(forwarddelete, false, null) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(forwarddelete, false, null) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(forwarddelete, false, null) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(forwarddelete, false, null) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(forwarddelete, false, null) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(selectall, false, null) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(selectall, false, null) with a[b]c: checking unexpected synchronous event",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(selectall, false, null) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(selectall, false, null) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(selectall, false, null) with a[b]c: checking result content in executed document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(inserthorizontalrule, false, null) with a[]bc: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(inserthorizontalrule, false, null) with a[]bc: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(inserthorizontalrule, false, null) with a[]bc: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(inserthorizontalrule, false, null) with a[]bc: checking result content in focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(inserthorizontalrule, false, null) with a[]bc: checking result content in executed document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(createlink, false, foo.html) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(createlink, false, foo.html) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(createlink, false, foo.html) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(createlink, false, foo.html) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(createlink, false, foo.html) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(insertimage, false, no-image.png) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(insertimage, false, no-image.png) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(insertimage, false, no-image.png) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(insertimage, false, no-image.png) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(insertimage, false, no-image.png) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(inserttext, false, **inserted**) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(inserttext, false, **inserted**) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(inserttext, false, **inserted**) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(inserttext, false, **inserted**) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(inserttext, false, **inserted**) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(unlink, false, null) with <a href=\"foo.html\">a[b]c</a>: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(unlink, false, null) with <a href=\"foo.html\">a[b]c</a>: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(unlink, false, null) with <a href=\"foo.html\">a[b]c</a>: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"<a href=\\\"foo.html\\\">a[b]c</a>\" but got \"<a href=\\\"foo.html\\\">a[]bc</a>\"",
+        "name": "ChildDocument.execCommand(unlink, false, null) with <a href=\"foo.html\">a[b]c</a>: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"<a href=\\\"foo.html\\\">a[b]c</a>\" but got \"<a href=\\\"foo.html\\\">a[]bc</a>\"",
+        "name": "ChildDocument.execCommand(unlink, false, null) with <a href=\"foo.html\">a[b]c</a>: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(insertparagraph, false, null) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(insertparagraph, false, null) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(insertparagraph, false, null) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(insertparagraph, false, null) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(insertparagraph, false, null) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(insertlinebreak, false, null) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(insertlinebreak, false, null) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(insertlinebreak, false, null) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(insertlinebreak, false, null) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(insertlinebreak, false, null) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(bold, false, bold) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(bold, false, bold) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(bold, false, bold) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(bold, false, bold) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(bold, false, bold) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(italic, false, null) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(italic, false, null) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(italic, false, null) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(italic, false, null) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(italic, false, null) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(underline, false, null) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(underline, false, null) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(underline, false, null) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(underline, false, null) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(underline, false, null) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(strikethrough, false, null) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(strikethrough, false, null) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(strikethrough, false, null) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(strikethrough, false, null) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(strikethrough, false, null) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(subscript, false, null) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(subscript, false, null) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(subscript, false, null) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(subscript, false, null) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(subscript, false, null) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(superscript, false, null) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(superscript, false, null) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(superscript, false, null) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(superscript, false, null) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(superscript, false, null) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(delete, false, null) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(delete, false, null) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(delete, false, null) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(delete, false, null) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(delete, false, null) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(forwarddelete, false, null) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(forwarddelete, false, null) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(forwarddelete, false, null) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(forwarddelete, false, null) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(forwarddelete, false, null) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(selectall, false, null) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(selectall, false, null) with a[b]c: checking unexpected synchronous event",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(selectall, false, null) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(selectall, false, null) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"abc\" but got \"Test that execCommand without editable elementvar testsJsLibraryOnly = true\\\"use strict\\\";setup({explicit_done: true});// This test calls execCommand() without editable element in the document,// but its parent or child document has editable element and it has focus.// In most cases, execCommand() should do nothing and return false. However,// \\\"cut\\\", \\\"copy\\\", \\\"paste\\\" and \\\"selectall\\\" commands should work without DOM tree// modification for making web ",
+        "name": "ParentDocument.execCommand(selectall, false, null) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(inserthorizontalrule, false, null) with a[]bc: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(inserthorizontalrule, false, null) with a[]bc: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(inserthorizontalrule, false, null) with a[]bc: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(inserthorizontalrule, false, null) with a[]bc: checking result content in focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(inserthorizontalrule, false, null) with a[]bc: checking result content in executed document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(createlink, false, foo.html) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(createlink, false, foo.html) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(createlink, false, foo.html) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(createlink, false, foo.html) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(createlink, false, foo.html) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(insertimage, false, no-image.png) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(insertimage, false, no-image.png) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(insertimage, false, no-image.png) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(insertimage, false, no-image.png) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(insertimage, false, no-image.png) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(inserttext, false, **inserted**) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(inserttext, false, **inserted**) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(inserttext, false, **inserted**) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(inserttext, false, **inserted**) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(inserttext, false, **inserted**) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(unlink, false, null) with <a href=\"foo.html\">a[b]c</a>: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(unlink, false, null) with <a href=\"foo.html\">a[b]c</a>: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(unlink, false, null) with <a href=\"foo.html\">a[b]c</a>: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"<a href=\\\"foo.html\\\">a[b]c</a>\" but got \"<a href=\\\"foo.html\\\">a[]bc</a>\"",
+        "name": "ParentDocument.execCommand(unlink, false, null) with <a href=\"foo.html\">a[b]c</a>: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"<a href=\\\"foo.html\\\">a[b]c</a>\" but got \"<a href=\\\"foo.html\\\">a[]bc</a>\"",
+        "name": "ParentDocument.execCommand(unlink, false, null) with <a href=\"foo.html\">a[b]c</a>: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(insertparagraph, false, null) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(insertparagraph, false, null) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(insertparagraph, false, null) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(insertparagraph, false, null) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(insertparagraph, false, null) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(insertlinebreak, false, null) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(insertlinebreak, false, null) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(insertlinebreak, false, null) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(insertlinebreak, false, null) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(insertlinebreak, false, null) with a[b]c: checking result content in executed document",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/editing/other/exec-command-without-editable-element.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 111,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Insert text into the selection at the end of a link",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Insert text into the selection at the beginning of a link",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/editing/other/link-boundaries-insertion.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 116,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "cE=false elements can be removed from the beginning of the cE=true elements",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "cE=false elements can be removed from the end of the cE=true elements",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "cE=false elements can be removed from the boundaries of the cE=true elements",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/editing/other/cefalse-boundaries-deletion.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 122,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: expected \"a<br>b\" but got \"ab\"",
+        "name": "<null contenteditable style=\"display:null; white-space:null\">a[]b</null>",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"<span style=\\\"white-space:normal\\\">a<br>b</span>\" but got \"<span style=\\\"white-space:normal\\\">ab</span>\"",
+        "name": "<null contenteditable style=\"display:null; white-space:null\"><span style=\"white-space:normal\">a[]b</span></null>",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"<span style=\\\"display:block\\\">a</span><span style=\\\"display:block\\\">b</span>\" but got \"<span style=\\\"display:block\\\">ab</span>\"",
+        "name": "<null contenteditable style=\"display:null; white-space:null\"><span style=\"display:block;white-space:normal\">a[]b</span></null>",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"<div>a</div><div>b</div>\" but got \"<div>ab</div>\"",
+        "name": "<null contenteditable style=\"display:null; white-space:null\"><div>a[]b</div></null>",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"<div style=\\\"display:inline\\\">a\\nb</div>\" but got \"<div style=\\\"display:inline\\\">ab</div>\"",
+        "name": "<null contenteditable style=\"display:null; white-space:null\"><div style=\"display:inline\">a[]b</div></null>",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"<div style=\\\"display:inline-block\\\">a<br>b</div>\" but got \"<div style=\\\"display:inline-block\\\">ab</div>\"",
+        "name": "<null contenteditable style=\"display:null; white-space:null\"><div style=\"display:inline-block\">a[]b</div></null>",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"<div style=\\\"display:inline;white-space:normal\\\">a<br>b</div>\" but got \"<div style=\\\"display:inline;white-space:normal\\\">ab</div>\"",
+        "name": "<null contenteditable style=\"display:null; white-space:null\"><div style=\"display:inline;white-space:normal\">a[]b</div></null>",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"<div style=\\\"display:inline-block;white-space:normal\\\">a<br>b</div>\" but got \"<div style=\\\"display:inline-block;white-space:normal\\\">ab</div>\"",
+        "name": "<null contenteditable style=\"display:null; white-space:null\"><div style=\"display:inline-block;white-space:normal\">a[]b</div></null>",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/editing/other/insertparagraph-in-editing-host-cannot-have-div.tentative.html"
+  }
+]

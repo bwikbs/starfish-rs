@@ -40,6 +40,38 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 114 — the lists it touched (2026-12-21, release, `--jobs 6`)
+
+Form control state (`docs/ROADMAP-epic114.md`). 23 lists run and copied
+into `tests/wpt/baseline/` (the others keep their Epic 108 files). Against
+the files they replace (Epic 108; Epics 109–113 moved some of them too):
+
+| List | Kind | Tests | Subtests |
+|---|---|---|---|
+| `html_basic` | testharness | 322 → 354 / 568 | 2,135 → 2,884 |
+| `html_forms` | testdriver | 16 → 28 / 98 | 35 → 67 |
+| `dom_basic` | testharness | 112 → 117 / 179 | 1,276 → 1,400 |
+| `editing` | testdriver | 66 → 127 / 463 | 828 → 6,446 |
+| `editing_basic` | testharness | 15 / 22 | 384 → 451 |
+| `selection_api` | testharness | 3 → 4 / 22 | 52 → 112 |
+| `html_textfieldselection` | testharness | 10 / 11 | 707 → 723 |
+
+Unchanged: `html_interaction`, `html_interactive-elements`, `input-events`,
+`uievents`, `accessibility`, `css_selectors` (testharness, testdriver,
+reftest), `css_selectors-{3,4}_dev_basic`, `html_details`, reftest
+`css_css-forms`, `html`, `html_semantics_forms_the-input-element`, crashtest
+`html`, `html_semantics_forms_the-input-element`.
+
+Epic 114 alone (measured at `d46a24609` and after M5), the form subtests of
+`html_basic`, `html_forms` and `html_textfieldselection`: 934 / 1,244 →
+1,084 / 1,260.
+
+Passed before and fails now (accepted): `customizable-select/select-mouse-behavior.html`
+› "fallbackbutton: / custombutton: Clicking the label should focus the
+select button without opening the picker." The subtest before them used to
+stop at `:checked`; it now clicks the select, whose native popup (E101-M5)
+takes the next subtest's click. The customizable select is not modelled.
+
 ## Full run — after Epic 108 (2026-12-18)
 
 Every list, release, `--jobs 3 --timeout 30`, the tree of E108-M6; it is the

@@ -794,6 +794,11 @@ fn activate_default(doc: &mut Document, node: NodeId) {
     };
     let radio = choice_input(doc, target) == Some(true);
     let checked = doc.checkedness(target);
+    // E114-M5: a click settles a checkbox's `indeterminate`.
+    // shortcut: a cancelled click does not bring it back (`undo_activation`).
+    if !radio {
+        doc.set_indeterminate(target, false);
+    }
     if !(radio && checked) {
         doc.set_checkedness(target, !checked);
     }
@@ -7793,6 +7798,18 @@ mod e107_tests {
 mod e114_tests {
     use super::*;
     use starfish_net::LocalLoader;
+
+    // E114-M5: a click on a checkbox clears its `indeterminate`.
+    #[test]
+    fn a_click_settles_an_indeterminate_checkbox() {
+        let base = Url::parse("file:///t.html").unwrap();
+        let html = "<input type=checkbox id=c>";
+        let mut page = Page::load(html, &base, 100.0, &LocalLoader, MediaPrefs::default());
+        let c = page.fragment_target("c").unwrap();
+        page.doc.set_indeterminate(c, true);
+        assert!(page.activate(c));
+        assert!(page.doc.checkedness(c) && !page.doc.indeterminate(c));
+    }
 
     // E114-M4: a sign goes only at the start (`-`) or after `e`, and never
     // next to another sign.

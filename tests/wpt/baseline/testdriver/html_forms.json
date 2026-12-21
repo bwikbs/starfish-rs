@@ -1,1 +1,1860 @@
-[{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Default validity based on emptiness","pass":true},{"message":null,"name":"Setting textarea.defaultValue should not trigger validation","pass":true},{"message":null,"name":"User keystrokes should trigger validation","pass":false},{"message":null,"name":"Setting textarea.defaultValue from the input event handler should trigger validation","pass":false},{"message":null,"name":"Calling textarea.replaceChildren() from the input event handler should trigger validation","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/constraints/form-validation-validity-textarea-defaultValue.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Choosing options with value and label attributes.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/customizable-combobox/customizable-combobox-option-attributes.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Submit event with a submit button","pass":false},{"message":null,"name":"Submit event with no submit button","pass":false},{"message":null,"name":"Submit event with disabled submit button","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/form-submission-0/implicit-submission.optional.html"},{"kind":"testdriver","ms":0,"outcome":"timeout","subtests":[{"message":null,"name":"<form target=_blank>.submit()","pass":false},{"message":null,"name":"<form target=_blank>.requestSubmit()","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/form-submission-target/form-target-blank-useractivation-multi-globals.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"<form target=_blank>.submit()","pass":false},{"message":null,"name":"<form target=_blank>.requestSubmit()","pass":false},{"message":null,"name":"<form target=_blank> click submit","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/form-submission-target/form-target-blank-useractivation.html"},{"kind":"testdriver","ms":0,"outcome":"timeout","subtests":[{"message":null,"name":"search event should not be supported","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/historical-search-event.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"<input type=\"checkbox\"> click()","pass":true},{"message":null,"name":"<input type=\"radio\"> click()","pass":true},{"message":null,"name":"<input type=\"text\"> typing","pass":false},{"message":null,"name":"<input type=\"search\"> typing","pass":false},{"message":null,"name":"<input type=\"tel\"> typing","pass":false},{"message":null,"name":"<input type=\"url\"> typing","pass":false},{"message":null,"name":"<input type=\"email\"> typing","pass":false},{"message":null,"name":"<input type=\"password\"> typing","pass":false},{"message":null,"name":"<input type=\"number\"> typing","pass":false},{"message":null,"name":"<textarea></textarea> typing","pass":false},{"message":null,"name":"<select> pressing down arrow","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/input-change-event-properties.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Buttons should clear :active when the user tabs away from them while holding spacebar.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-button-element/active-onblur.html"},{"kind":"testdriver","ms":0,"outcome":"timeout","subtests":[{"message":null,"name":"Button activation submits on keyup, but not if keydown is defaultPrevented","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-button-element/button-activate-keyup-prevented.html"},{"kind":"testdriver","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Anchor elements should not stay :active when contentEditable is enabled.","pass":true}],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/anchor-active-contenteditable.html"},{"kind":"testdriver","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Anchor elements should not be able to navigate if they have contentEditable.","pass":true}],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/anchor-contenteditable-navigate.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"No change event when value is changed by script","pass":true},{"message":null,"name":"Change event when restoring pre-focused value then setting it again","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/change-set-value.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Change event when clearing an input","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/change-to-empty-value.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Wait for load","pass":true},{"message":null,"name":"Checkboxes should clear :active when the user tabs away from them while pressing it with a pointing device","pass":false},{"message":null,"name":"Radios should clear :active when the user tabs away from them while pressing it with a pointing device","pass":false},{"message":null,"name":"Checkboxes should clear :active when the user tabs away from them while pressing the parent label with a pointing device","pass":false},{"message":null,"name":"Radios should clear :active when the user tabs away from them while pressing the parent label with a pointing device","pass":false},{"message":null,"name":"Checkboxes should clear :active when the user tabs away from them while pressing the following label with a pointing device","pass":false},{"message":null,"name":"Radios should clear :active when the user tabs away from them while pressing the following label with a pointing device","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Checkboxes should clear :active when the user tabs away from them while holding spacebar.","pass":false},{"message":null,"name":"Radios should clear :active when the user tabs away from them while holding spacebar.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/checkable-active-onblur.html"},{"kind":"testdriver","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Space key shouldn't active the checkbox when it's disabled by a keydown event listener","pass":true},{"message":null,"name":"Space key shouldn't active the radio when it's disabled by a keydown event listener","pass":true},{"message":null,"name":"Space key press shouldn't activate the disabled checkbox","pass":true},{"message":null,"name":"Space key press shouldn't activate the disabled radio","pass":true}],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/checkable-active-space-key-being-disabled.html"},{"kind":"testdriver","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Space key shouldn't active the checkbox when its default is prevented","pass":true},{"message":null,"name":"Space key shouldn't active the radio when its default is prevented","pass":true}],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/checkable-active-space-key-prevented-default.html"},{"kind":"testdriver","ms":0,"outcome":"timeout","subtests":[],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/click-user-gesture.html"},{"kind":"testdriver","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Readonly date input should not change value via keyboard interaction","pass":true}],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/date-readonly-keyboard.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Visible value and validity should not be affected when assigning to the defaultValue property for type=email.","pass":true},{"message":null,"name":"Visible value and validity should not be affected when assigning to the defaultValue property for type=number.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/defaultValue-clobbering.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"setValue(sanitizedValue) is reflected in visible text field content","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/email-set-value.html"},{"kind":"testdriver","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"input-disabled-fieldset-dynamic","pass":true}],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/input-disabled-fieldset-dynamic.html"},{"kind":"testdriver","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"whitespace should not be eaten after parent style recalculation","pass":true}],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/input-whitespace.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"maxlength doesn't apply to input type=number","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/maxlength-number.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Unparsable number user input triggers sanitization and causes badInput to be set.","pass":false},{"message":null,"name":"Setting .value to an unparsable number triggers sanitization but doesn't set badInput.","pass":false},{"message":null,"name":"Users inputting a parsable but invalid floating point number doesn't trigger sanitization and doesn't set badInput.","pass":false},{"message":null,"name":"Setting .value to a parsable but invalid floating point number triggers sanitization but doesn't set badInput.","pass":false},{"message":null,"name":"Unparsable number user input causes valueMissing to be set on required input.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/number-constraint-validation.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Reject multiple signs after 'e' (-)","pass":false},{"message":null,"name":"Reject multiple signs after 'e' (+)","pass":false},{"message":null,"name":"Leading '+' with existing 'e'","pass":false},{"message":null,"name":"Insert - at start","pass":true}],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/number-invalid-scientific-key-events.html"},{"kind":"testdriver","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Backspace with trailing white space in password field","pass":true}],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/password-delete-space.html"},{"kind":"testdriver","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"<input type=radio> shouldn't have the :active pseudo element after pressing the spacebar twice.","pass":true}],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/radio-double-activate-pseudo.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Focus the new checked radio in the focused radio group.","pass":false},{"message":null,"name":"Focusable radio can be focused even with a checked radio in the group.","pass":true},{"message":null,"name":"Focus the checked radio in the group.","pass":false},{"message":null,"name":"Focus the checked radio in the focused radio group.","pass":false},{"message":null,"name":"When `checked` is false on a radio element, focus navigation target the radio group first element.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/radio-focus-navigation-checked.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Should be able to tab focus in radio group even when the checked radio button is disabled.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/radio-focus-navigation-disabled.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Both forward and backward focus navigation target the radio group first element.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/radio-focus-navigation-group-first-focus.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Focusable elements between radio elements in a group can be focused.","pass":false},{"message":null,"name":"During arrow key navigation, focus and checked is set on the radio element.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/radio-focus-navigation-group-focusable-focus.html"},{"kind":"testdriver","ms":0,"outcome":"timeout","subtests":[{"message":null,"name":"Focusing offscreen radio via keyboard should scroll it into view","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/radio-focused-and-scrolled-into-view.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Radio button keyboard navigation should proceed in tree-order.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/radio-keyboard-navigation-order.html"},{"kind":"testdriver","ms":0,"outcome":"timeout","subtests":[],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/selection-pointer.html"},{"kind":"testdriver","ms":0,"outcome":"timeout","subtests":[],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/show-picker-disabled-readonly.html"},{"kind":"testdriver","ms":0,"outcome":"timeout","subtests":[],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/show-picker-does-not-focus.html"},{"kind":"testdriver","ms":0,"outcome":"timeout","subtests":[],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/show-picker-user-gesture.html"},{"kind":"testdriver","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"characters are not dropped when type changes to password during keypress","pass":true}],"url":"http://web-platform.test:8000/html/semantics/forms/the-input-element/type-change-in-keypress-listener.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Control should be :active on mousedown when clicking the label twice in succession.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-label-element/control-active-with-multiple-clicks.html"},{"kind":"testdriver","ms":0,"outcome":"timeout","subtests":[{"message":null,"name":"Click forwarded from label to control preserves pointer metadata","pass":false},{"message":null,"name":"Click forwarded from label.click() is not trusted","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-label-element/label-forwarded-click-pointer-properties.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Keyboard behavior for base appearance <select multiple>","pass":false},{"message":null,"name":"Keyboard behavior for base appearance <select size=4>","pass":false},{"message":null,"name":"Base appearance listbox selects should not be focusable.","pass":false},{"message":null,"name":"Tabbing and shift+tabbing into base appearance listbox.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select-listbox/customizable-select-listbox-keyboard-behavior.optional.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"mouse: input behavior for base appearance <select multiple>","pass":false},{"message":null,"name":"mouse: input behavior for base appearance <select size=4>","pass":false},{"message":null,"name":"touch: input behavior for base appearance <select multiple>","pass":false},{"message":null,"name":"touch: input behavior for base appearance <select size=4>","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select-listbox/customizable-select-listbox-mouse-behavior.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"single: Home/End/PageUp/PageDown should move focus between options and scroll.","pass":false},{"message":null,"name":"multiple: Home/End/PageUp/PageDown should move focus between options and scroll.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select-listbox/select-listbox-home-end-pagedown-pageup.optional.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"<select>: Typeahead should focus options without checking them.","pass":false},{"message":null,"name":"<select multiple>: Typeahead should focus options without checking them.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select-listbox/select-listbox-typeahead.optional.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"<select size=4> should support <selectedcontent>.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select-listbox/selectedcontent-listbox.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"<selectedcontent> should be up to date after form restoration.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select-multiple-popup/selectedcontent-multiple-restore.optional.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Buttons in the popover should be rendered and should not close the popover when clicked.","pass":false},{"message":null,"name":"Non-interactive content in the popover should not close the popover when clicked.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/button-in-popover.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"::checkmark pseudo-element animates","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/checkmark-animation.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"The HTML parser should disallow nested options in select datalist.","pass":true},{"message":null,"name":"Nested <options> not should be listed in <select> IDLs.","pass":false},{"message":null,"name":"Showing the popup with nested <option>s should not crash.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/nested-options.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"horizontal-tb \"\": Select with appearance:base-select should have targets for pointer inputs be at least 24x24 CSS pixels.","pass":false},{"message":null,"name":"vertical-lr \"\": Select with appearance:base-select should have targets for pointer inputs be at least 24x24 CSS pixels.","pass":false},{"message":null,"name":"vertical-rl \"\": Select with appearance:base-select should have targets for pointer inputs be at least 24x24 CSS pixels.","pass":false},{"message":null,"name":"horizontal-tb \"i\": Select with appearance:base-select should have targets for pointer inputs be at least 24x24 CSS pixels.","pass":false},{"message":null,"name":"vertical-lr \"i\": Select with appearance:base-select should have targets for pointer inputs be at least 24x24 CSS pixels.","pass":false},{"message":null,"name":"vertical-rl \"i\": Select with appearance:base-select should have targets for pointer inputs be at least 24x24 CSS pixels.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-accessibility-minimum-target-size.html"},{"kind":"testdriver","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"This test passes if it does not crash.","pass":true}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-anchor-regression.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Select button should not be the default form submit button.","pass":false},{"message":null,"name":"Select button should not inherit :disabled from select.","pass":true}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-button-behaviors.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Clicking the invoker button and dragging to an option should choose that option and close the picker.","pass":false},{"message":null,"name":"mouse: Releasing the pointer on an option positioned on top of the invoker button should not close the picker.","pass":false},{"message":null,"name":"touch: Releasing the pointer on an option positioned on top of the invoker button should not close the picker.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-click-drag-option.optional.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"In dialog mode the first focusable element should get focus.","pass":false},{"message":null,"name":"In dialog mode tab should not close the picker.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-dialog-mode-focus.optional.html"},{"kind":"testdriver","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"defaultbutton: <select disabled> should prevent focus and activation with appearance:base-select.","pass":true},{"message":null,"name":"custombutton: <select disabled> should prevent focus and activation with appearance:base-select.","pass":true}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-disabled.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Button controller code should not run if the mousedown event is preventDefaulted.","pass":true},{"message":null,"name":"Listbox controller code should not run if the mousedown event is preventDefaulted.","pass":false},{"message":null,"name":"<select> should fire input and change events when new option is selected.","pass":false},{"message":null,"name":"<select> should not fire input and change events when new selected option has the same value as the old.","pass":false},{"message":null,"name":"<select> should fire input and change events when option in listbox is clicked","pass":false},{"message":null,"name":"Check that <Space> opens <select>.","pass":false},{"message":null,"name":"Check that <Space> opens <select> when <select> specifies tabindex","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-events-2.optional.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Events, implicit button","pass":false},{"message":null,"name":"Events, explicit button","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-events.optional.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Select should not match :focus-visible when using mouse.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-focus-visible-with-mouse.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Behavior of Home and End for customizable-<select>","pass":false},{"message":null,"name":"Behavior of Home and End for customizable-<select>, starting at the top","pass":false},{"message":null,"name":"Behavior of Home and End for customizable-<select>, starting at the bottom","pass":false},{"message":null,"name":"Behavior of PageUp and PageDown for customizable-<select>","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-home-end-pagedown-pageup-detailed.optional.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Behavior of Home for customizable-<select>","pass":false},{"message":null,"name":"Behavior of End for customizable-<select>","pass":false},{"message":null,"name":"Behavior of PageUp for customizable-<select>","pass":false},{"message":null,"name":"Behavior of PageDown for customizable-<select>","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-home-end-pagedown-pageup.optional.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Option initial focus should still work when a display animation is present.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-initial-focus-display-animation.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"select can be nested inside a popover","pass":false},{"message":null,"name":"a popover can be nested inside select","pass":false},{"message":null,"name":"select can be nested inside a modal dialog","pass":false},{"message":null,"name":"a modal dialog can be nested inside select","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-inside-top-layer.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Attempting to focus the previous option while focused on the first option should not crash.","pass":false},{"message":null,"name":"Keyboard navigating backwards over an <hr> and <optgroup> should not crash.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-iterate-before-beginning.optional.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"defaultbutton: When the listbox is closed, spacebar should open the listbox.","pass":false},{"message":null,"name":"defaultbutton: When the listbox is closed, all arrow keys should open the listbox.","pass":false},{"message":null,"name":"defaultbutton: When the listbox is closed, the enter key should not trigger form submission.","pass":false},{"message":null,"name":"defaultbutton: When the listbox is open, the enter key should commit the selected option.","pass":false},{"message":null,"name":"defaultbutton: When the listbox is open, the tab key should close the listbox.","pass":false},{"message":null,"name":"custombutton: When the listbox is closed, spacebar should open the listbox.","pass":false},{"message":null,"name":"custombutton: When the listbox is closed, all arrow keys should open the listbox.","pass":false},{"message":null,"name":"custombutton: When the listbox is closed, the enter key should not trigger form submission.","pass":false},{"message":null,"name":"custombutton: When the listbox is open, the enter key should commit the selected option.","pass":false},{"message":null,"name":"custombutton: When the listbox is open, the tab key should close the listbox.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-keyboard-behavior.optional.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Hidden options should be skipped when changing focus using the up and down keys.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-keyboard-focus-change-for-hidden-options.optional.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"fallbackbutton: Select with appearance:base-select should open and close when clicking the button.","pass":false},{"message":null,"name":"fallbackbutton: Clicking an option in an appearance:base-select select should choose the option and close the popover.","pass":false},{"message":null,"name":"fallbackbutton: Clicking the label should focus the select button without opening the picker.","pass":true},{"message":null,"name":"fallbackbutton: Touch input should work the same as mouse input.","pass":false},{"message":null,"name":"custombutton: Select with appearance:base-select should open and close when clicking the button.","pass":false},{"message":null,"name":"custombutton: Clicking an option in an appearance:base-select select should choose the option and close the popover.","pass":false},{"message":null,"name":"custombutton: Clicking the label should focus the select button without opening the picker.","pass":true},{"message":null,"name":"custombutton: Touch input should work the same as mouse input.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-mouse-behavior.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Select opens when options are mutated during mousedown","pass":false},{"message":null,"name":"Select options work correctly after mousedown mutation","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-mousedown-slot-mutation.optional.html"},{"kind":"testdriver","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Removing the multiple attribute should not crash.","pass":true}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-multiple-removed.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Keyboard navigation forwards and backwards should visit each option with optgroups.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-optgroup-arrow-keys.optional.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"topofdocument: Arrow keys on options should not scroll the document.","pass":false},{"message":null,"name":"bottomofdocument: Arrow keys on options should not scroll the document.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-option-arrow-scroll.optional.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Hover styles should be present for appearance:base-select options.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-option-hover-styles.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"select::picker(select) should support author provided top layer animations.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-picker-animations.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Top layer exit animations should work on ::picker(select) just like a popover.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-picker-exit-animation.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"defaultbutton: select should match :hover and :active when interacting with button.","pass":false},{"message":null,"name":"defaultbutton: select should not match :hover or :active when interacting with elements in the picker.","pass":false},{"message":null,"name":"custombutton: select should match :hover and :active when interacting with button.","pass":false},{"message":null,"name":"custombutton: select should not match :hover or :active when interacting with elements in the picker.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-picker-hover-active-pseudo.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Clicking interactive elements inside the select picker should focus them.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-picker-interactive-element-focus.optional.html"},{"kind":"testdriver","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"CSS animations on option elements restart when the base-select picker reopens.","pass":true}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-picker-option-animation-reopens.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"@starting-style should work on ::picker(select) just like a popover.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-picker-starting-style.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"select should not match :open when light dismissed.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-pseudo-light-dismiss-invalidation.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"select should support :open pseudo selector.","pass":false},{"message":null,"name":"select :open and :not(:open) should invalidate correctly.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-pseudo-open.html"},{"kind":"testdriver","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Changing the size attribute should not crash.","pass":true}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-size-change.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"defaultbutton: Synthetic events should not trigger behaviors of select element.","pass":false},{"message":null,"name":"custombutton: Synthetic events should not trigger behaviors of select element.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-synthetic-events.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Check that tabindex applies to <select>","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-tabindex-order.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"vertical-lr: Right/Left keys navigate as primary axis","pass":false},{"message":null,"name":"vertical-lr: Down/Up keys navigate as secondary axis","pass":false},{"message":null,"name":"vertical-rl: Left/Right keys navigate as primary axis (block-flipped)","pass":false},{"message":null,"name":"vertical-rl: Down/Up keys navigate as secondary axis","pass":false},{"message":null,"name":"sideways-lr: Right/Left keys navigate as primary axis","pass":false},{"message":null,"name":"sideways-lr: Down/Up keys navigate as secondary axis","pass":false},{"message":null,"name":"sideways-rl: Left/Right keys navigate as primary axis (block-flipped)","pass":false},{"message":null,"name":"sideways-rl: Down/Up keys navigate as secondary axis","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-vertical-writing-mode-navigation.optional.html"},{"kind":"testdriver","ms":0,"outcome":"timeout","subtests":[{"message":null,"name":"<selectedcontent> should be up to date after form restoration.","pass":false},{"message":null,"name":"<input> inside <selectedcontent> should be restored after form submission.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/selectedcontent-restore.optional.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"The <selectedcontent> element should reflect the HTML contents of the selected <option>.","pass":false},{"message":null,"name":"When there are multiple <selectedcontent> elements, both of them should be kept up to date.","pass":false},{"message":null,"name":"<seletedcontent> behavior in disconnected <select>.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/selectedcontent.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Basic functionality of select picker and appearance","pass":false},{"message":null,"name":"Basic functionality of select picker with appearance:auto","pass":false},{"message":null,"name":"Basic functionality of select picker with appearance:none","pass":false},{"message":null,"name":"Switching appearance in :open should close the picker","pass":false},{"message":null,"name":"Switching appearance in JS after picker is open should close the picker","pass":false},{"message":null,"name":"Test of the test harness","pass":false},{"message":null,"name":"The select picker is closed if the <select> appearance value is changed via CSS while the picker is open","pass":false},{"message":null,"name":"The select picker is closed if the ::picker() appearance value is changed via CSS while the picker is open","pass":false},{"message":null,"name":"The select picker is closed if the <select> inline appearance value is changed while the picker is open","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/switch-picker-appearance.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Using touch inputs should not deselect other options in a listbox <select multiple>.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/select-listbox-touch.optional.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Resizing <select multiple> should not autoscroll the listbox.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/select-multiple-resize-does-not-autoscroll.html"},{"kind":"testdriver","ms":0,"outcome":"timeout","subtests":[{"message":null,"name":"The select element should reset to its initial state when restoring a mismatched value.","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/select-restore-invalid-option.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"select showPicker() throws when content-visibility hidden","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/show-picker-being-cv-hidden.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"select showPicker() throws when not being rendered","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/show-picker-being-rendered.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"select showPicker() throws when disabled","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/show-picker-disabled.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"select showPicker() does not throw when called on a <select multiple>","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/show-picker-multiple.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"select showPicker() does not throw when called on a <select size=\"4\">","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/show-picker-size.html"},{"kind":"testdriver","ms":0,"outcome":"timeout","subtests":[],"url":"http://web-platform.test:8000/html/semantics/forms/the-select-element/show-picker-user-gesture.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Change event when clearing a textarea","pass":false}],"url":"http://web-platform.test:8000/html/semantics/forms/the-textarea-element/change-to-empty-value.html"},{"kind":"testdriver","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Changing white-space should not change selection","pass":true}],"url":"http://web-platform.test:8000/html/semantics/forms/the-textarea-element/selection-after-whitespace-change.html"}]
+[
+  {
+    "kind": "testdriver",
+    "ms": 168,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Default validity based on emptiness",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Setting textarea.defaultValue should not trigger validation",
+        "pass": true
+      },
+      {
+        "message": "assert_false: Keystrokes should trigger validation, which will fail (length 3) expected false got true",
+        "name": "User keystrokes should trigger validation",
+        "pass": false
+      },
+      {
+        "message": "assert_false: Still invalid with 3 characters expected false got true",
+        "name": "Setting textarea.defaultValue from the input event handler should trigger validation",
+        "pass": false
+      },
+      {
+        "message": "assert_false: Still invalid with 3 characters expected false got true",
+        "name": "Calling textarea.replaceChildren() from the input event handler should trigger validation",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/form-validation-validity-textarea-defaultValue.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 138,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_true: Datalist should open after focusing input. expected true got false",
+        "name": "Choosing options with value and label attributes.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/customizable-combobox/customizable-combobox-option-attributes.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 386,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: cannot convert 'null' or 'undefined' to object\"",
+        "name": "Submit event with a submit button",
+        "pass": false
+      },
+      {
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: cannot convert 'null' or 'undefined' to object\"",
+        "name": "Submit event with no submit button",
+        "pass": false
+      },
+      {
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: cannot convert 'null' or 'undefined' to object\"",
+        "name": "Submit event with disabled submit button",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/form-submission-0/implicit-submission.optional.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 1413,
+    "outcome": "timeout",
+    "subtests": [
+      {
+        "message": "Test timed out",
+        "name": "<form target=_blank>.submit()",
+        "pass": false
+      },
+      {
+        "message": "NOTRUN",
+        "name": "<form target=_blank>.requestSubmit()",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/form-submission-target/form-target-blank-useractivation-multi-globals.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 147,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_true: should have user activation expected true got false",
+        "name": "<form target=_blank>.submit()",
+        "pass": false
+      },
+      {
+        "message": "assert_true: should have user activation expected true got false",
+        "name": "<form target=_blank>.requestSubmit()",
+        "pass": false
+      },
+      {
+        "message": "assert_true: should have user activation expected true got false",
+        "name": "<form target=_blank> click submit",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/form-submission-target/form-target-blank-useractivation.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 1443,
+    "outcome": "timeout",
+    "subtests": [
+      {
+        "message": "Test timed out",
+        "name": "search event should not be supported",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/historical-search-event.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 202,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "<input type=\"checkbox\"> click()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<input type=\"radio\"> click()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<input type=\"text\"> typing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<input type=\"search\"> typing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<input type=\"tel\"> typing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<input type=\"url\"> typing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<input type=\"email\"> typing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<input type=\"password\"> typing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<input type=\"number\"> typing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<textarea></textarea> typing",
+        "pass": true
+      },
+      {
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: cannot convert 'null' or 'undefined' to object\"",
+        "name": "<select> pressing down arrow",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/input-change-event-properties.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 142,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: Buttons should be :active while the spacebar is pressed down. expected Element node <button id=\"b1\">button one</button> but got null",
+        "name": "Buttons should clear :active when the user tabs away from them while holding spacebar.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-button-element/active-onblur.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 1402,
+    "outcome": "timeout",
+    "subtests": [
+      {
+        "message": "Test timed out",
+        "name": "Button activation submits on keyup, but not if keydown is defaultPrevented",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-button-element/button-activate-keyup-prevented.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 132,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Anchor elements should not stay :active when contentEditable is enabled.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/anchor-active-contenteditable.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 137,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Anchor elements should not be able to navigate if they have contentEditable.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/anchor-contenteditable-navigate.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 132,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "No change event when value is changed by script",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Change event when restoring pre-focused value then setting it again",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/change-set-value.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 127,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Change event when clearing an input",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/change-to-empty-value.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 167,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Wait for load",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checkboxes should clear :active when the user tabs away from them while pressing it with a pointing device",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Radios should clear :active when the user tabs away from them while pressing it with a pointing device",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checkboxes should clear :active when the user tabs away from them while pressing the parent label with a pointing device",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Radios should clear :active when the user tabs away from them while pressing the parent label with a pointing device",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checkboxes should clear :active when the user tabs away from them while pressing the following label with a pointing device",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Radios should clear :active when the user tabs away from them while pressing the following label with a pointing device",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 132,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: Checkboxes should be :active while the spacebar is pressed down. expected Element node <input type=\"checkbox\" id=\"checkbox\" checked=\"\"></input> but got null",
+        "name": "Checkboxes should clear :active when the user tabs away from them while holding spacebar.",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: Radios should be :active while the spacebar is pressed down. expected Element node <input type=\"radio\" id=\"radio\" checked=\"\"></input> but got null",
+        "name": "Radios should clear :active when the user tabs away from them while holding spacebar.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/checkable-active-onblur.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 132,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Space key shouldn't active the checkbox when it's disabled by a keydown event listener",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Space key shouldn't active the radio when it's disabled by a keydown event listener",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Space key press shouldn't activate the disabled checkbox",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Space key press shouldn't activate the disabled radio",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/checkable-active-space-key-being-disabled.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 132,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Space key shouldn't active the checkbox when its default is prevented",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Space key shouldn't active the radio when its default is prevented",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/checkable-active-space-key-prevented-default.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 1398,
+    "outcome": "timeout",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/click-user-gesture.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 142,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Readonly date input should not change value via keyboard interaction",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/date-readonly-keyboard.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 142,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Visible value and validity should not be affected when assigning to the defaultValue property for type=email.",
+        "pass": true
+      },
+      {
+        "message": "assert_false: \"123e\" should not be a valid value for type=number. expected false got true",
+        "name": "Visible value and validity should not be affected when assigning to the defaultValue property for type=number.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/defaultValue-clobbering.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 147,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: value is sanitized expected \"foo@bar\" but got \" foo@bar \"",
+        "name": "setValue(sanitizedValue) is reflected in visible text field content",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/email-set-value.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 122,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "input-disabled-fieldset-dynamic",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/input-disabled-fieldset-dynamic.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 132,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "whitespace should not be eaten after parent style recalculation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/input-whitespace.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 127,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "maxlength doesn't apply to input type=number",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/maxlength-number.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 157,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: expected 0 but got 3",
+        "name": "Unparsable number user input triggers sanitization and causes badInput to be set.",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Setting .value to an unparsable number triggers sanitization but doesn't set badInput.",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"1\" but got \"1.\"",
+        "name": "Users inputting a parsable but invalid floating point number doesn't trigger sanitization and doesn't set badInput.",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Setting .value to a parsable but invalid floating point number triggers sanitization but doesn't set badInput.",
+        "pass": true
+      },
+      {
+        "message": "assert_true: expected true got false",
+        "name": "Unparsable number user input causes valueMissing to be set on required input.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/number-constraint-validation.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 178,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Reject multiple signs after 'e' (-)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Reject multiple signs after 'e' (+)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Leading '+' with existing 'e'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Insert - at start",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/number-invalid-scientific-key-events.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 127,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Backspace with trailing white space in password field",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/password-delete-space.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 137,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "<input type=radio> shouldn't have the :active pseudo element after pressing the spacebar twice.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/radio-double-activate-pseudo.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 273,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Focus the new checked radio in the focused radio group.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Focusable radio can be focused even with a checked radio in the group.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Focus the checked radio in the group.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Focus the checked radio in the focused radio group.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "When `checked` is false on a radio element, focus navigation target the radio group first element.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/radio-focus-navigation-checked.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 152,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Should be able to tab focus in radio group even when the checked radio button is disabled.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/radio-focus-navigation-disabled.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 162,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Both forward and backward focus navigation target the radio group first element.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/radio-focus-navigation-group-first-focus.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 319,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Focusable elements between radio elements in a group can be focused.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "During arrow key navigation, focus and checked is set on the radio element.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/radio-focus-navigation-group-focusable-focus.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 147,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Focusing offscreen radio via keyboard should scroll it into view",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/radio-focused-and-scrolled-into-view.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 192,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Radio button keyboard navigation should proceed in tree-order.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/radio-keyboard-navigation-order.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 1403,
+    "outcome": "timeout",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/selection-pointer.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 1408,
+    "outcome": "timeout",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/show-picker-disabled-readonly.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 1409,
+    "outcome": "timeout",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/show-picker-does-not-focus.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 1402,
+    "outcome": "timeout",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/show-picker-user-gesture.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 127,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "characters are not dropped when type changes to password during keypress",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/type-change-in-keypress-listener.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 127,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: Control element button1 should be :active when label is mousedowned on the first click. expected true but got false",
+        "name": "Control should be :active on mousedown when clicking the label twice in succession.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-label-element/control-active-with-multiple-clicks.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 1403,
+    "outcome": "timeout",
+    "subtests": [
+      {
+        "message": "Test timed out",
+        "name": "Click forwarded from label to control preserves pointer metadata",
+        "pass": false
+      },
+      {
+        "message": "NOTRUN",
+        "name": "Click forwarded from label.click() is not trusted",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-label-element/label-forwarded-click-pointer-properties.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 132,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: The first option should get focus when keyboard focusing into a select. expected Element node <option class=\"one\">one</option> but got Element node <select multiple=\"\"> <option class=\"one\">one</option> ...",
+        "name": "Keyboard behavior for base appearance <select multiple>",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: The first option should get focus when keyboard focusing into a select. expected Element node <option class=\"one\">one</option> but got Element node <select size=\"4\"> <option class=\"one\">one</option> <o...",
+        "name": "Keyboard behavior for base appearance <select size=4>",
+        "pass": false
+      },
+      {
+        "message": "assert_not_equals: <select multiple> got disallowed value Element node <select multiple=\"\"> <option class=\"one\">one</option> ...",
+        "name": "Base appearance listbox selects should not be focusable.",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: First focusable option should be focused when tabbing forwards into select. expected Element node <option class=\"one\">one</option> but got Element node <select multiple=\"\" id=\"threeoptions\"> <option class=\"o...",
+        "name": "Tabbing and shift+tabbing into base appearance listbox.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select-listbox/customizable-select-listbox-keyboard-behavior.optional.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 132,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: There should be one selected option after first click. expected 1 but got 0",
+        "name": "mouse: input behavior for base appearance <select multiple>",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: There should be one selected option after first click. expected 1 but got 0",
+        "name": "mouse: input behavior for base appearance <select size=4>",
+        "pass": false
+      },
+      {
+        "message": "promise_test: Unhandled rejection with value: object \"Error: there is only a mouse\"",
+        "name": "touch: input behavior for base appearance <select multiple>",
+        "pass": false
+      },
+      {
+        "message": "promise_test: Unhandled rejection with value: object \"Error: there is only a mouse\"",
+        "name": "touch: input behavior for base appearance <select size=4>",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select-listbox/customizable-select-listbox-mouse-behavior.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 127,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: The first option should be focused at the start of the test. expected Element node <option>0</option> but got Element node <body><select id=\"single\" size=\"3\"><option>0</option><opt...",
+        "name": "single: Home/End/PageUp/PageDown should move focus between options and scroll.",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: The first option should be focused at the start of the test. expected Element node <option>0</option> but got Element node <body><select id=\"single\" size=\"3\"><option>0</option><opt...",
+        "name": "multiple: Home/End/PageUp/PageDown should move focus between options and scroll.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select-listbox/select-listbox-home-end-pagedown-pageup.optional.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 122,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: appearance: base-select must be supported to run this test. expected \"base-select\" but got \"auto\"",
+        "name": "<select>: Typeahead should focus options without checking them.",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: appearance: base-select must be supported to run this test. expected \"base-select\" but got \"auto\"",
+        "name": "<select multiple>: Typeahead should focus options without checking them.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select-listbox/select-listbox-typeahead.optional.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 117,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: <selectedcontent> should initially contain the initially selected option. expected \"one\" but got \"\"",
+        "name": "<select size=4> should support <selectedcontent>.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select-listbox/selectedcontent-listbox.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 208,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: Selectedcontent element should contain selected options. expected \"<div>one</div><div>two</div>\" but got \"\"",
+        "name": "<selectedcontent> should be up to date after form restoration.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select-multiple-popup/selectedcontent-multiple-restore.optional.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 116,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: appearance:base-select must be supported in order to run this test. expected \"base-select\" but got \"auto\"",
+        "name": "Buttons in the popover should be rendered and should not close the popover when clicked.",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: appearance:base-select must be supported in order to run this test. expected \"base-select\" but got \"auto\"",
+        "name": "Non-interactive content in the popover should not close the popover when clicked.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/button-in-popover.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 132,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "promise_test: Unhandled rejection with value: object \"SyntaxError: '::checkmark' is not a supported pseudo-element.\"",
+        "name": "::checkmark pseudo-element animates",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/checkmark-animation.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 116,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "The HTML parser should disallow nested options in select datalist.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Nested <options> not should be listed in <select> IDLs.",
+        "pass": true
+      },
+      {
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a callable function\"",
+        "name": "Showing the popup with nested <option>s should not crash.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/nested-options.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 147,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_greater_than_equal: Button width must be at least 24 pixels. expected a number greater than or equal to 24 but got 22",
+        "name": "horizontal-tb \"\": Select with appearance:base-select should have targets for pointer inputs be at least 24x24 CSS pixels.",
+        "pass": false
+      },
+      {
+        "message": "assert_greater_than_equal: Button width must be at least 24 pixels. expected a number greater than or equal to 24 but got 22",
+        "name": "vertical-lr \"\": Select with appearance:base-select should have targets for pointer inputs be at least 24x24 CSS pixels.",
+        "pass": false
+      },
+      {
+        "message": "assert_greater_than_equal: Button width must be at least 24 pixels. expected a number greater than or equal to 24 but got 22",
+        "name": "vertical-rl \"\": Select with appearance:base-select should have targets for pointer inputs be at least 24x24 CSS pixels.",
+        "pass": false
+      },
+      {
+        "message": "assert_greater_than_equal: Button height must be at least 24 pixels. expected a number greater than or equal to 24 but got 19",
+        "name": "horizontal-tb \"i\": Select with appearance:base-select should have targets for pointer inputs be at least 24x24 CSS pixels.",
+        "pass": false
+      },
+      {
+        "message": "assert_greater_than_equal: Button height must be at least 24 pixels. expected a number greater than or equal to 24 but got 19",
+        "name": "vertical-lr \"i\": Select with appearance:base-select should have targets for pointer inputs be at least 24x24 CSS pixels.",
+        "pass": false
+      },
+      {
+        "message": "assert_greater_than_equal: Button height must be at least 24 pixels. expected a number greater than or equal to 24 but got 19",
+        "name": "vertical-rl \"i\": Select with appearance:base-select should have targets for pointer inputs be at least 24x24 CSS pixels.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-accessibility-minimum-target-size.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 131,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "This test passes if it does not crash.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-anchor-regression.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 122,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_true: Button in form should match :default. expected true got false",
+        "name": "Select button should not be the default form submit button.",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Select button should not inherit :disabled from select.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-button-behaviors.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 136,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: appearance:base-select must be supported in order to run this test. expected \"base-select\" but got \"auto\"",
+        "name": "Clicking the invoker button and dragging to an option should choose that option and close the picker.",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: appearance:base-select must be supported in order to run this test. expected \"base-select\" but got \"auto\"",
+        "name": "mouse: Releasing the pointer on an option positioned on top of the invoker button should not close the picker.",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: appearance:base-select must be supported in order to run this test. expected \"base-select\" but got \"auto\"",
+        "name": "touch: Releasing the pointer on an option positioned on top of the invoker button should not close the picker.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-click-drag-option.optional.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 147,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: The anchor should be focused. expected Element node <a id=\"interactive1\" href=\"https://www.example.com/\">Elep... but got Element node <select id=\"target\"> <div></div> <span></span> <a i...",
+        "name": "In dialog mode the first focusable element should get focus.",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: The anchor should be focused. expected Element node <a id=\"interactive1\" href=\"https://www.example.com/\">Elep... but got Element node <select id=\"target\"> <div></div> <span></span> <a i...",
+        "name": "In dialog mode tab should not close the picker.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-dialog-mode-focus.optional.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 137,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "defaultbutton: <select disabled> should prevent focus and activation with appearance:base-select.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "custombutton: <select disabled> should prevent focus and activation with appearance:base-select.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-disabled.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 238,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Button controller code should not run if the mousedown event is preventDefaulted.",
+        "pass": true
+      },
+      {
+        "message": "assert_true: expected true got false",
+        "name": "Listbox controller code should not run if the mousedown event is preventDefaulted.",
+        "pass": false
+      },
+      {
+        "message": "assert_true: expected true got false",
+        "name": "<select> should fire input and change events when new option is selected.",
+        "pass": false
+      },
+      {
+        "message": "assert_true: expected true got false",
+        "name": "<select> should not fire input and change events when new selected option has the same value as the old.",
+        "pass": false
+      },
+      {
+        "message": "assert_true: expected true got false",
+        "name": "<select> should fire input and change events when option in listbox is clicked",
+        "pass": false
+      },
+      {
+        "message": "assert_true: <Space> should open select expected true got false",
+        "name": "Check that <Space> opens <select>.",
+        "pass": false
+      },
+      {
+        "message": "assert_true: <Space> should open select expected true got false",
+        "name": "Check that <Space> opens <select> when <select> specifies tabindex",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-events-2.optional.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 157,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_true: expected true got false",
+        "name": "Events, implicit button",
+        "pass": false
+      },
+      {
+        "message": "assert_true: expected true got false",
+        "name": "Events, explicit button",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-events.optional.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 147,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_true: select should open after clicking it. expected true got false",
+        "name": "Select should not match :focus-visible when using mouse.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-focus-visible-with-mouse.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 491,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_true: expected true got false",
+        "name": "Behavior of Home and End for customizable-<select>",
+        "pass": false
+      },
+      {
+        "message": "assert_true: expected true got false",
+        "name": "Behavior of Home and End for customizable-<select>, starting at the top",
+        "pass": false
+      },
+      {
+        "message": "assert_true: expected true got false",
+        "name": "Behavior of Home and End for customizable-<select>, starting at the bottom",
+        "pass": false
+      },
+      {
+        "message": "assert_true: expected true got false",
+        "name": "Behavior of PageUp and PageDown for customizable-<select>",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-home-end-pagedown-pageup-detailed.optional.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 365,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_true: expected true got false",
+        "name": "Behavior of Home for customizable-<select>",
+        "pass": false
+      },
+      {
+        "message": "assert_true: expected true got false",
+        "name": "Behavior of End for customizable-<select>",
+        "pass": false
+      },
+      {
+        "message": "assert_true: expected true got false",
+        "name": "Behavior of PageUp for customizable-<select>",
+        "pass": false
+      },
+      {
+        "message": "assert_true: expected true got false",
+        "name": "Behavior of PageDown for customizable-<select>",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-home-end-pagedown-pageup.optional.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 197,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: expected Element node <option>option</option> but got Element node <select> <option>option</option> </select>",
+        "name": "Option initial focus should still work when a display animation is present.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-initial-focus-display-animation.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 223,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_true: the select should be showing expected true got false",
+        "name": "select can be nested inside a popover",
+        "pass": false
+      },
+      {
+        "message": "assert_true: the select should be showing expected true got false",
+        "name": "a popover can be nested inside select",
+        "pass": false
+      },
+      {
+        "message": "assert_true: the select should be showing expected true got false",
+        "name": "select can be nested inside a modal dialog",
+        "pass": false
+      },
+      {
+        "message": "assert_true: the select should be showing expected true got false",
+        "name": "a modal dialog can be nested inside select",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-inside-top-layer.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 131,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: appearance:base-select must be supported in order to run this test. expected \"base-select\" but got \"auto\"",
+        "name": "Attempting to focus the previous option while focused on the first option should not crash.",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: appearance:base-select must be supported in order to run this test. expected \"base-select\" but got \"auto\"",
+        "name": "Keyboard navigating backwards over an <hr> and <optgroup> should not crash.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-iterate-before-beginning.optional.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 243,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_true: The select should be open after pressing space. expected true got false",
+        "name": "defaultbutton: When the listbox is closed, spacebar should open the listbox.",
+        "pass": false
+      },
+      {
+        "message": "assert_true: Arrow left should open the listbox. expected true got false",
+        "name": "defaultbutton: When the listbox is closed, all arrow keys should open the listbox.",
+        "pass": false
+      },
+      {
+        "message": "assert_true: Enter should open the listbox on non-Mac platforms. expected true got false",
+        "name": "defaultbutton: When the listbox is closed, the enter key should not trigger form submission.",
+        "pass": false
+      },
+      {
+        "message": "assert_true: The select should open when clicked. expected true got false",
+        "name": "defaultbutton: When the listbox is open, the enter key should commit the selected option.",
+        "pass": false
+      },
+      {
+        "message": "assert_true: Space should open the listbox. expected true got false",
+        "name": "defaultbutton: When the listbox is open, the tab key should close the listbox.",
+        "pass": false
+      },
+      {
+        "message": "assert_true: The select should be open after pressing space. expected true got false",
+        "name": "custombutton: When the listbox is closed, spacebar should open the listbox.",
+        "pass": false
+      },
+      {
+        "message": "assert_true: Arrow left should open the listbox. expected true got false",
+        "name": "custombutton: When the listbox is closed, all arrow keys should open the listbox.",
+        "pass": false
+      },
+      {
+        "message": "assert_true: Enter should open the listbox on non-Mac platforms. expected true got false",
+        "name": "custombutton: When the listbox is closed, the enter key should not trigger form submission.",
+        "pass": false
+      },
+      {
+        "message": "assert_true: The select should open when clicked. expected true got false",
+        "name": "custombutton: When the listbox is open, the enter key should commit the selected option.",
+        "pass": false
+      },
+      {
+        "message": "assert_true: Space should open the listbox. expected true got false",
+        "name": "custombutton: When the listbox is open, the tab key should close the listbox.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-keyboard-behavior.optional.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 147,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_true: The select should be open after pressing space. expected true got false",
+        "name": "Hidden options should be skipped when changing focus using the up and down keys.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-keyboard-focus-change-for-hidden-options.optional.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 187,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_true: Select should be open after clicking the button. expected true got false",
+        "name": "fallbackbutton: Select with appearance:base-select should open and close when clicking the button.",
+        "pass": false
+      },
+      {
+        "message": "assert_true: Select should be open after clicking the button. expected true got false",
+        "name": "fallbackbutton: Clicking an option in an appearance:base-select select should choose the option and close the popover.",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: select should be the active element after clicking the label. expected Element node <select id=\"fallbackbutton\"> <option class=\"one\">one</o... but got Element node <body><div id=\"lightdismiss\">light dismiss</div> <label ...",
+        "name": "fallbackbutton: Clicking the label should focus the select button without opening the picker.",
+        "pass": false
+      },
+      {
+        "message": "promise_test: Unhandled rejection with value: object \"Error: there is only a mouse\"",
+        "name": "fallbackbutton: Touch input should work the same as mouse input.",
+        "pass": false
+      },
+      {
+        "message": "assert_true: Select should be open after clicking the button. expected true got false",
+        "name": "custombutton: Select with appearance:base-select should open and close when clicking the button.",
+        "pass": false
+      },
+      {
+        "message": "assert_true: Select should be open after clicking the button. expected true got false",
+        "name": "custombutton: Clicking an option in an appearance:base-select select should choose the option and close the popover.",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: select should be the active element after clicking the label. expected Element node <select id=\"custombutton\"> <button>button</button> <o... but got Element node <body><div id=\"lightdismiss\">light dismiss</div> <label ...",
+        "name": "custombutton: Clicking the label should focus the select button without opening the picker.",
+        "pass": false
+      },
+      {
+        "message": "promise_test: Unhandled rejection with value: object \"Error: there is only a mouse\"",
+        "name": "custombutton: Touch input should work the same as mouse input.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-mouse-behavior.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 187,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_true: select should be open after click despite mousedown mutation expected true got false",
+        "name": "Select opens when options are mutated during mousedown",
+        "pass": false
+      },
+      {
+        "message": "assert_true: select should be open expected true got false",
+        "name": "Select options work correctly after mousedown mutation",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-mousedown-slot-mutation.optional.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 137,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Removing the multiple attribute should not crash.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-multiple-removed.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 142,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: appearance:base-select must be supported to run this test. expected \"base-select\" but got \"auto\"",
+        "name": "Keyboard navigation forwards and backwards should visit each option with optgroups.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-optgroup-arrow-keys.optional.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 157,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: First option should be focused when opening the select. expected Element node <option>one</option> but got Element node <select id=\"topofdocument\"> <option>one</option> <opt...",
+        "name": "topofdocument: Arrow keys on options should not scroll the document.",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: First option should be focused when opening the select. expected Element node <option>one</option> but got Element node <select id=\"topofdocument\"> <option>one</option> <opt...",
+        "name": "bottomofdocument: Arrow keys on options should not scroll the document.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-option-arrow-scroll.optional.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 142,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: appearance:base-select must be supported in order to run this test. expected \"base-select\" but got \"auto\"",
+        "name": "Hover styles should be present for appearance:base-select options.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-option-hover-styles.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 197,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a callable function\"",
+        "name": "select::picker(select) should support author provided top layer animations.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-picker-animations.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 157,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: color should transition based on the exit animation. expected \"rgb(128, 128, 128)\" but got \"rgb(0, 0, 0)\"",
+        "name": "Top layer exit animations should work on ::picker(select) just like a popover.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-picker-exit-animation.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 137,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: appearance:base-select must be supported in order to run this test. expected \"base-select\" but got \"auto\"",
+        "name": "defaultbutton: select should match :hover and :active when interacting with button.",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: appearance:base-select must be supported in order to run this test. expected \"base-select\" but got \"auto\"",
+        "name": "defaultbutton: select should not match :hover or :active when interacting with elements in the picker.",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: appearance:base-select must be supported in order to run this test. expected \"base-select\" but got \"auto\"",
+        "name": "custombutton: select should match :hover and :active when interacting with button.",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: appearance:base-select must be supported in order to run this test. expected \"base-select\" but got \"auto\"",
+        "name": "custombutton: select should not match :hover or :active when interacting with elements in the picker.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-picker-hover-active-pseudo.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 157,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_true: select should open after being clicked. expected true got false",
+        "name": "Clicking interactive elements inside the select picker should focus them.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-picker-interactive-element-focus.optional.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 167,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS animations on option elements restart when the base-select picker reopens.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-picker-option-animation-reopens.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 157,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: color should transition based on @starting-style. expected \"rgb(128, 128, 128)\" but got \"rgb(0, 0, 0)\"",
+        "name": "@starting-style should work on ::picker(select) just like a popover.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-picker-starting-style.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 197,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: The select should match :not(:open) at the start of the test. expected \"rgb(0, 255, 0)\" but got \"rgb(0, 0, 255)\"",
+        "name": "select should not match :open when light dismissed.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-pseudo-light-dismiss-invalidation.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 141,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_true: select should match :open while it is open. expected true got false",
+        "name": "select should support :open pseudo selector.",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: The style rules from :not(:open) should apply when the select is closed. expected \"rgb(255, 0, 0)\" but got \"rgb(255, 255, 255)\"",
+        "name": "select :open and :not(:open) should invalidate correctly.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-pseudo-open.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 172,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Changing the size attribute should not crash.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-size-change.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 157,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_true: Select should open after a real click occurs. expected true got false",
+        "name": "defaultbutton: Synthetic events should not trigger behaviors of select element.",
+        "pass": false
+      },
+      {
+        "message": "assert_true: Select should open after a real click occurs. expected true got false",
+        "name": "custombutton: Synthetic events should not trigger behaviors of select element.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-synthetic-events.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 142,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: input3 should be active expected \"input3\" but got \"select\"",
+        "name": "Check that tabindex applies to <select>",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-tabindex-order.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 197,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_true: The select should be open. expected true got false",
+        "name": "vertical-lr: Right/Left keys navigate as primary axis",
+        "pass": false
+      },
+      {
+        "message": "assert_true: The select should be open. expected true got false",
+        "name": "vertical-lr: Down/Up keys navigate as secondary axis",
+        "pass": false
+      },
+      {
+        "message": "assert_true: The select should be open. expected true got false",
+        "name": "vertical-rl: Left/Right keys navigate as primary axis (block-flipped)",
+        "pass": false
+      },
+      {
+        "message": "assert_true: The select should be open. expected true got false",
+        "name": "vertical-rl: Down/Up keys navigate as secondary axis",
+        "pass": false
+      },
+      {
+        "message": "assert_true: The select should be open. expected true got false",
+        "name": "sideways-lr: Right/Left keys navigate as primary axis",
+        "pass": false
+      },
+      {
+        "message": "assert_true: The select should be open. expected true got false",
+        "name": "sideways-lr: Down/Up keys navigate as secondary axis",
+        "pass": false
+      },
+      {
+        "message": "assert_true: The select should be open. expected true got false",
+        "name": "sideways-rl: Left/Right keys navigate as primary axis (block-flipped)",
+        "pass": false
+      },
+      {
+        "message": "assert_true: The select should be open. expected true got false",
+        "name": "sideways-rl: Down/Up keys navigate as secondary axis",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-vertical-writing-mode-navigation.optional.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 1610,
+    "outcome": "timeout",
+    "subtests": [
+      {
+        "message": "Test timed out",
+        "name": "<selectedcontent> should be up to date after form restoration.",
+        "pass": false
+      },
+      {
+        "message": "NOTRUN",
+        "name": "<input> inside <selectedcontent> should be restored after form submission.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/selectedcontent-restore.optional.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 132,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: The innerHTML of <selectedcontent> should initially match the innerHTML of the selected <option>. expected \"\\n <span class=\\\"one\\\">span</span> one\\n \" but got \"\"",
+        "name": "The <selectedcontent> element should reflect the HTML contents of the selected <option>.",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: selectedcontent should initially be one. expected \"one\" but got \"\"",
+        "name": "When there are multiple <selectedcontent> elements, both of them should be kept up to date.",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: <selectedcontent> should be updated when changing value of a disconnected select. expected \"two\" but got \"\"",
+        "name": "<seletedcontent> behavior in disconnected <select>.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/selectedcontent.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 152,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: expected (string) \"none\" but got (undefined) undefined",
+        "name": "Basic functionality of select picker and appearance",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected (string) \"none\" but got (undefined) undefined",
+        "name": "Basic functionality of select picker with appearance:auto",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected (string) \"none\" but got (undefined) undefined",
+        "name": "Basic functionality of select picker with appearance:none",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected (string) \"none\" but got (undefined) undefined",
+        "name": "Switching appearance in :open should close the picker",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected (string) \"none\" but got (undefined) undefined",
+        "name": "Switching appearance in JS after picker is open should close the picker",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"base-select\" but got \"auto\"",
+        "name": "Test of the test harness",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"base-select\" but got \"auto\"",
+        "name": "The select picker is closed if the <select> appearance value is changed via CSS while the picker is open",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"base-select\" but got \"auto\"",
+        "name": "The select picker is closed if the ::picker() appearance value is changed via CSS while the picker is open",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"base-select\" but got \"auto\"",
+        "name": "The select picker is closed if the <select> inline appearance value is changed while the picker is open",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/switch-picker-appearance.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 142,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "promise_test: Unhandled rejection with value: object \"Error: there is only a mouse\"",
+        "name": "Using touch inputs should not deselect other options in a listbox <select multiple>.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/select-listbox-touch.optional.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 202,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_greater_than: The listbox should be scrollable before resizing. expected a number greater than 98 but got 98",
+        "name": "Resizing <select multiple> should not autoscroll the listbox.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/select-multiple-resize-does-not-autoscroll.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 1507,
+    "outcome": "timeout",
+    "subtests": [
+      {
+        "message": "Test timed out",
+        "name": "The select element should reset to its initial state when restoring a mismatched value.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/select-restore-invalid-option.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 137,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_throws_dom: function \"() => { select.showPicker(); }\" threw object \"TypeError: not a callable function\" that is not a DOMException NotSupportedError: property \"code\" is equal to undefined, expected 9",
+        "name": "select showPicker() throws when content-visibility hidden",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/show-picker-being-cv-hidden.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 142,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_throws_dom: function \"() => { select.showPicker(); }\" threw object \"TypeError: not a callable function\" that is not a DOMException NotSupportedError: property \"code\" is equal to undefined, expected 9",
+        "name": "select showPicker() throws when not being rendered",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/show-picker-being-rendered.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 127,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_throws_dom: function \"() => { select.showPicker(); }\" threw object \"TypeError: not a callable function\" that is not a DOMException InvalidStateError: property \"code\" is equal to undefined, expected 11",
+        "name": "select showPicker() throws when disabled",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/show-picker-disabled.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 152,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a callable function\"",
+        "name": "select showPicker() does not throw when called on a <select multiple>",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/show-picker-multiple.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 132,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a callable function\"",
+        "name": "select showPicker() does not throw when called on a <select size=\"4\">",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/show-picker-size.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 1408,
+    "outcome": "timeout",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-select-element/show-picker-user-gesture.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 152,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Change event when clearing a textarea",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-textarea-element/change-to-empty-value.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 132,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Changing white-space should not change selection",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/the-textarea-element/selection-after-whitespace-change.html"
+  }
+]

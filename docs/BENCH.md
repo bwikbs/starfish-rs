@@ -201,6 +201,21 @@ the three sites (no face is parsed whole); mutation frames on rust-lang.org 9.5
 → 2.2 (paint) and 12.2 → 5.5 ms (layout); `render` of the whole Wikipedia page
 40 → 47 ms (page faults, `docs/design/E104-M4.md`); the rest is within noise.
 
+## Form control state (Epic 114)
+
+2026-12-21, release, `bench --frames 2` `load`, three runs interleaved with
+the binary before the epic (`d46a24609`), ms. Option selectedness is kept
+by the spec's algorithms as options are inserted (E114-M2); M5 made the
+parser's appends cheap again.
+
+| Page (generated) | before | after M2 | after M5 |
+|---|---|---|---|
+| two 1,000-option selects, 200 radios | 11.1–14.8 | 14.6–19.4 | 10.4–12.5 |
+| one 5,000-option select | 14.4–14.9 | 83.2–88.0 | 13.1–15.9 |
+
+`render` / `interact` of `demo.html`, `e90.html`, `e101.html` and the forms
+page are the same before and after.
+
 ## Build sizes (Epic 104)
 
 `cargo build --release -p starfish-cli`, x86-64 Linux, rustc 1.95, MB (10⁶
