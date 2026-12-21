@@ -431,6 +431,8 @@ pub(crate) fn layout_grid(
     images: &dyn ImageSource,
     cache: &LayoutCache,
 ) -> f32 {
+    // E135-M2: placement and painting take the items in `order` (Grid §6.3).
+    crate::flex::sort_by_order(&mut b.children, styled);
     let content_x = b.dimensions.content.x;
     let content_y = b.dimensions.content.y;
     let content_w = b.dimensions.content.width;
@@ -1121,6 +1123,15 @@ pub(crate) mod e93_tests {
             b.children.iter().find_map(|c| walk(c, n))
         }
         walk(&root, node).unwrap().dimensions.content
+    }
+
+    /// E135-M2: auto-placed items take the cells in `order`.
+    #[test]
+    fn order_comes_before_placement() {
+        let html = "<div style='display:grid;grid-template-columns:50px 50px'>\
+                    <p id=a style='order:2'></p><p id=b></p><p id=c style='order:-1'></p></div>";
+        assert_eq!(["a", "b", "c"].map(|i| content(html, i).x), [0.0, 50.0, 0.0]);
+        assert!(content(html, "a").y > content(html, "c").y);
     }
 
     /// E108-M4: implicit tracks and `grid-auto-flow`.

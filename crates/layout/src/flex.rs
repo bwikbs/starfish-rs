@@ -193,12 +193,7 @@ pub(crate) fn layout_flex(
     let mut children = std::mem::take(&mut b.children);
     // E107-M2: lay out and paint in order-modified document order (Flexbox
     // §5.4): a stable sort by `order`; `b.children` keeps it, so paint follows.
-    let keys: Vec<i32> = children.iter().map(|c| order_key(styled, c)).collect();
-    if keys.iter().any(|&k| k != 0) {
-        let mut keyed: Vec<(i32, LayoutBox)> = keys.into_iter().zip(children).collect();
-        keyed.sort_by_key(|(k, _)| *k);
-        children = keyed.into_iter().map(|(_, c)| c).collect();
-    }
+    sort_by_order(&mut children, styled);
 
     // --- The items, their base sizes and limits (§9.2). ---
     let mut items: Vec<FlexItem> = Vec::new();
@@ -356,6 +351,16 @@ pub(crate) fn layout_flex(
 
     b.children = children;
     if row { cross_size } else { main_size }
+}
+
+/// E135-M2: a stable sort of a flex or grid container's children by `order`.
+pub(crate) fn sort_by_order(children: &mut Vec<LayoutBox>, styled: &StyledTree) {
+    let keys: Vec<i32> = children.iter().map(|c| order_key(styled, c)).collect();
+    if keys.iter().any(|&k| k != 0) {
+        let mut keyed: Vec<(i32, LayoutBox)> = keys.into_iter().zip(children.drain(..)).collect();
+        keyed.sort_by_key(|(k, _)| *k);
+        children.extend(keyed.into_iter().map(|(_, c)| c));
+    }
 }
 
 /// E107-M2: a flex container child's `order`. Anonymous items have the initial
