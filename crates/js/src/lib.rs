@@ -5159,9 +5159,9 @@ el.remove();\
                 "|false|false|false|text||",
                 "||false|false|||",
                 "|submit|false|One|One", // E101-M6: a select's value is its option's
-                // E114-M3: "v" — a type change out of the value mode "value"
+                // E114-M3: a type change out of the value mode "value"
                 // writes the dirty value to the attribute.
-                "|true|true|true|checkbox|n|ph",
+                "v|true|true|true|checkbox|n|ph",
                 "|false|false|false",
                 "true|true|tn|tp",
                 "|||",

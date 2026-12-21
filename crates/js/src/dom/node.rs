@@ -282,9 +282,7 @@ fn set_action(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<J
 //
 // E114-M1: `value` and `checked` read and write the control state
 // (`starfish_dom::ControlState`), so the attributes stay the defaults.
-// shortcut: only the value modes "value" (an `<input>` of a text-like type)
-// and a `<textarea>` keep a dirty value; the other `<input>` types read and
-// write the attribute (mode "default"), with no "on" or fake path. E114-M3.
+// E114-M3: `value` by the input's value mode (HTML §4.10.5.4).
 
 const CONTROLS: &[&str] = &["input", "button", "select", "textarea"];
 const TEXT_CONTROLS: &[&str] = &["input", "textarea"];
@@ -376,23 +374,22 @@ fn get_value(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsV
         return Ok(JsValue::undefined());
     };
     let doc = h.shared.borrow();
-    let s = match tag {
-        "textarea" => doc.control_value(h.id),
-        "input" if dirty_value_mode(&doc, h.id) => doc.control_value(h.id),
-        "option" => doc.option_value(h.id),
-        _ => doc.get_attribute(h.id, "value").unwrap_or("").to_string(),
+    let attr = doc.get_attribute(h.id, "value");
+    let s = match (tag, doc.value_mode(h.id)) {
+        // E114-M3: the API value, its line breaks normalized.
+        ("textarea", _) => doc
+            .control_value(h.id)
+            .replace("\r\n", "\n")
+            .replace('\r', "\n"),
+        (_, Some("value")) => doc.control_value(h.id),
+        (_, Some("default/on")) => attr.unwrap_or("on").to_string(),
+        // shortcut: no file is ever chosen, so no `C:\fakepath\` name; when
+        // the engine gets a file picker.
+        (_, Some("filename")) => String::new(),
+        ("option", _) => doc.option_value(h.id),
+        _ => attr.unwrap_or("").to_string(),
     };
     Ok(JsString::from(s).into())
-}
-
-/// Whether `<input>` `id` is in the value mode "value" (it keeps a dirty value).
-fn dirty_value_mode(doc: &starfish_dom::Document, id: starfish_dom::NodeId) -> bool {
-    !matches!(
-        doc.input_kind(id),
-        None | Some(
-            "hidden" | "submit" | "image" | "reset" | "button" | "checkbox" | "radio" | "file"
-        )
-    )
 }
 
 fn set_value(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
@@ -404,12 +401,17 @@ fn set_value(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<Js
         Some(v) if v.is_null() => String::new(),
         _ => arg_str(args, 0, ctx)?,
     };
-    let dirty = tag == "textarea" || tag == "input" && dirty_value_mode(&h.shared.borrow(), h.id);
-    if dirty {
-        h.shared.borrow_mut().set_control_value(h.id, &v);
-        return Ok(JsValue::undefined());
+    let mode = h.shared.borrow().value_mode(h.id);
+    match (tag, mode) {
+        ("textarea", _) | (_, Some("value")) => h.shared.borrow_mut().set_sanitized_value(h.id, &v),
+        // E114-M3: only "" (no file chosen) may be set.
+        (_, Some("filename")) if !v.is_empty() => {
+            let msg = "This input element accepts a filename, which may only be programmatically set to the empty string.";
+            return Err(super::interfaces::dom_err(ctx, "InvalidStateError", msg));
+        }
+        (_, Some("filename")) => {}
+        _ => write_attr(ctx, &h, "value", Some(&v)),
     }
-    write_attr(ctx, &h, "value", Some(&v));
     Ok(JsValue::undefined())
 }
 

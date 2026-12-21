@@ -67,18 +67,42 @@ impl Document {
         if self.tag_name(id) != Some("input") {
             return None;
         }
-        let ty = self
-            .get_attribute(id, "type")
-            .unwrap_or("")
-            .trim()
-            .to_ascii_lowercase();
-        Some(
-            INPUT_TYPES
-                .iter()
-                .find(|&&t| t == ty)
-                .copied()
-                .unwrap_or("text"),
-        )
+        Some(kind_of(self.get_attribute(id, "type")))
+    }
+
+    /// E114-M3: the value mode of `<input>` `id` (HTML §4.10.5.4): `"value"`,
+    /// `"default"`, `"default/on"` or `"filename"`. `None` off an `<input>`.
+    pub fn value_mode(&self, id: NodeId) -> Option<&'static str> {
+        self.input_kind(id).map(mode_of)
+    }
+
+    /// E114-M3: the `type` attribute of `id` is about to become `new` (`None`:
+    /// removed). An `<input>` leaving the value mode "value" writes its dirty
+    /// value to the `value` attribute (as Chrome, only a dirty one: the
+    /// spec's "the value is not empty" would rewrite a parsed attribute) and
+    /// drops it; one staying in it keeps its value as its old type sanitized
+    /// it, sanitized again by the new one. Entering "value" needs nothing: no
+    /// dirty value is kept outside it.
+    pub(crate) fn input_type_changing(&mut self, id: NodeId, new: Option<&str>) {
+        let Some(old) = self.input_kind(id) else {
+            return;
+        };
+        let new = kind_of(new);
+        let dirty = self.control_state(id).is_some_and(|s| s.value.is_some());
+        if old == new || mode_of(old) != "value" || !dirty {
+            return;
+        }
+        let value = self.control_value(id);
+        let value = crate::sanitize::sanitize(self, id, old, &value).into_owned();
+        if mode_of(new) == "value" {
+            let value = crate::sanitize::sanitize(self, id, new, &value).into_owned();
+            self.set_control_value(id, &value);
+            return;
+        }
+        if !value.is_empty() {
+            self.set_attribute(id, "value", &value);
+        }
+        self.update_control_state(id, |s| s.value = None);
     }
 
     /// The value of `<input>` / `<textarea>` `id`, what `.value` reads and the
@@ -87,16 +111,26 @@ impl Document {
     /// (`sanitize.rs`). Another element: its `value` attribute, or "".
     pub fn control_value(&self, id: NodeId) -> String {
         let dirty = self.control_state(id).and_then(|s| s.value.as_deref());
-        match self.tag_name(id) {
-            Some("textarea") => dirty.map_or_else(|| self.child_text(id), str::to_string),
-            Some("input") => {
-                let raw = dirty
-                    .or_else(|| self.get_attribute(id, "value"))
-                    .unwrap_or("");
-                crate::sanitize::sanitize(self, id, raw).into_owned()
+        match (self.tag_name(id), dirty) {
+            (Some("textarea" | "input"), Some(v)) => v.to_string(),
+            (Some("textarea"), None) => self.child_text(id),
+            (Some("input"), None) => {
+                let raw = self.get_attribute(id, "value").unwrap_or("");
+                let kind = self.input_kind(id).unwrap_or("text");
+                crate::sanitize::sanitize(self, id, kind, raw).into_owned()
             }
             _ => self.get_attribute(id, "value").unwrap_or("").to_string(),
         }
+    }
+
+    /// E114-M3: a script's `.value =`: [`Document::set_control_value`] with
+    /// the value an `<input>`'s type sanitizes it to.
+    pub fn set_sanitized_value(&mut self, id: NodeId, value: &str) {
+        let value = match self.input_kind(id) {
+            Some(kind) => crate::sanitize::sanitize(self, id, kind, value).into_owned(),
+            None => value.to_string(),
+        };
+        self.set_control_value(id, &value);
     }
 
     /// Set the value of `<input>` / `<textarea>` `id` and its dirty value flag
@@ -159,10 +193,18 @@ impl Document {
     }
 
     /// The reset algorithm of control `id` (a form's `reset()`): the dirty
-    /// flags go, so it follows its attributes again.
-    // shortcut: a `<select>`'s options are not reset here; E114-M2/M3 own the
-    // per-element reset algorithms.
+    /// flags go, so it follows its attributes again. E114-M3: a `<select>`
+    /// resets its options.
     pub fn reset_control(&mut self, id: NodeId) {
+        if self.tag_name(id) == Some("select") {
+            // shortcut: each option back to its `selected` attribute, not
+            // the selectedness setting algorithm; call E114-M2's
+            // `reset_select` here once it is in.
+            for o in self.select_options(id) {
+                self.reset_control(o);
+            }
+            return;
+        }
         self.update_control_state(id, |s| {
             s.value = None;
             s.checked = None;
@@ -197,6 +239,27 @@ pub(crate) fn cloned_state(src: &Document, from: NodeId) -> Option<ControlState>
         ..Default::default()
     };
     Some(state)
+}
+
+/// The `type` keyword `ty` stands for: lowercased, `text` when missing or
+/// unknown.
+fn kind_of(ty: Option<&str>) -> &'static str {
+    let ty = ty.unwrap_or("").trim().to_ascii_lowercase();
+    INPUT_TYPES
+        .iter()
+        .find(|&&t| t == ty)
+        .copied()
+        .unwrap_or("text")
+}
+
+/// E114-M3: the value mode of input type `kind`.
+fn mode_of(kind: &str) -> &'static str {
+    match kind {
+        "hidden" | "submit" | "image" | "reset" | "button" => "default",
+        "checkbox" | "radio" => "default/on",
+        "file" => "filename",
+        _ => "value",
+    }
 }
 
 /// The `type` keywords of `<input>` (HTML §4.10.5).
@@ -326,5 +389,78 @@ mod e114_tests {
         doc.set_attribute(i, "type", "bogus");
         assert_eq!(doc.input_kind(i), Some("text"));
         assert_eq!(doc.input_kind(doc.root()), None);
+    }
+
+    #[test]
+    fn the_default_is_sanitized_the_typing_kept() {
+        let mut doc = Document::new();
+        let i = input(&mut doc, &[("type", "number"), ("value", "1e")]);
+        assert_eq!(doc.control_value(i), "");
+        doc.set_control_value(i, "1e");
+        assert_eq!(doc.control_value(i), "1e", "the user's typing, as typed");
+        doc.set_sanitized_value(i, "1e");
+        assert_eq!(doc.control_value(i), "");
+    }
+
+    #[test]
+    fn value_modes() {
+        let mut doc = Document::new();
+        let cases = [
+            ("text", "value"),
+            ("range", "value"),
+            ("hidden", "default"),
+            ("reset", "default"),
+            ("radio", "default/on"),
+            ("file", "filename"),
+        ];
+        for (ty, mode) in cases {
+            let i = input(&mut doc, &[("type", ty)]);
+            assert_eq!(doc.value_mode(i), Some(mode), "{ty}");
+        }
+        assert_eq!(doc.value_mode(doc.root()), None);
+    }
+
+    #[test]
+    fn a_type_change_moves_the_dirty_value() {
+        let mut doc = Document::new();
+        // Out of "value": the dirty value goes to the attribute.
+        let i = input(&mut doc, &[("value", "a")]);
+        doc.set_control_value(i, "v");
+        doc.set_attribute(i, "type", "checkbox");
+        assert_eq!(doc.get_attribute(i, "value"), Some("v"));
+        assert!(doc.control_state(i).is_none());
+        // Back in: the attribute's, with no dirty flag.
+        doc.set_attribute(i, "type", "text");
+        assert_eq!(doc.control_value(i), "v");
+        doc.set_attribute(i, "value", "w");
+        assert_eq!(doc.control_value(i), "w");
+        // Staying in "value": sanitized by the old type, then the new one.
+        let n = input(&mut doc, &[("type", "number")]);
+        doc.set_control_value(n, "abc");
+        doc.remove_attribute(n, "type");
+        assert_eq!(doc.control_value(n), "");
+        let t = input(&mut doc, &[]);
+        doc.set_control_value(t, "a\nb");
+        doc.set_attribute(t, "type", "hidden");
+        assert_eq!(doc.get_attribute(t, "value"), Some("ab"));
+        // A parsed value attribute is never rewritten (no dirty value).
+        let p = input(&mut doc, &[("value", "a\nb"), ("type", "hidden")]);
+        assert_eq!(doc.get_attribute(p, "value"), Some("a\nb"));
+    }
+
+    #[test]
+    fn reset_puts_a_select_back() {
+        let mut doc = Document::new();
+        let s = doc.create_element("select");
+        let a = doc.create_element("option");
+        let b = doc.create_element("option");
+        doc.set_attribute(b, "selected", "");
+        doc.append_child(s, a);
+        doc.append_child(s, b);
+        doc.set_selectedness(a, true);
+        assert_eq!(doc.selected_options(s), [a]);
+        doc.reset_control(s);
+        assert_eq!(doc.selected_options(s), [b]);
+        assert!(doc.control_state(a).is_none() && doc.control_state(b).is_none());
     }
 }

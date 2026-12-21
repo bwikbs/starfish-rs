@@ -147,6 +147,9 @@ pub enum PseudoClass {
     Not(Box<Compound>),
     /// `:checked` — a checked checkbox/radio or a selected `<option>` (E14-M3).
     Checked,
+    /// E114-M3: `:indeterminate` — a checkbox with its `indeterminate` flag,
+    /// a radio whose group has no checked radio, a `<progress>` with no value.
+    Indeterminate,
     /// `:disabled` — a disabled form control / option / fieldset (E14-M3).
     Disabled,
     /// `:enabled` — a non-disabled form control / option (E14-M3).

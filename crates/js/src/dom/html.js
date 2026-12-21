@@ -343,9 +343,22 @@
   live('HTMLDataListElement', 'options', (d) => within(d, 'option'));
   live('HTMLMapElement', 'areas', (m) => within(m, 'area'));
   accessor(g.HTMLFormElement.prototype, 'length', function () { return this.elements.length; });
-  // shortcut: `reset()` is not there: controls have no state besides their
-  // attributes, so there is nothing to go back to (E108-M5).
+  // E114-M3: "reset a form" (HTML §4.10.21.4): a cancelable `reset` event,
+  // then the reset algorithm of each control it owns.
+  // shortcut: an `<output>` has no default value override, so it stays as it
+  // is; when a test list needs `output.defaultValue`.
+  const resetting = new WeakSet();
   methods(g.HTMLFormElement.prototype, {
+    reset() {
+      if (resetting.has(this)) return;
+      resetting.add(this);
+      try {
+        const ev = new g.Event('reset', { bubbles: true, cancelable: true });
+        ev.__sf_trusted = true;
+        if (!this.dispatchEvent(ev)) return;
+        for (const e of within(this.getRootNode(), 'input,select,textarea')) if (owner(e) === this) native.reset(e);
+      } finally { resetting.delete(this); }
+    },
     submit() { if (this.isConnected) native.submit(this); },
     requestSubmit(by) {
       if (by !== undefined && by !== null) {
@@ -409,10 +422,9 @@
     const l = id && root.getElementById ? root.getElementById(id) : null;
     return l && l.localName === 'datalist' ? l : null;
   });
-  // shortcut: scripts see the flag; the box is painted unchecked and
-  // `:indeterminate` does not match it (E108-M5).
-  const MIXED = Symbol('indeterminate');
-  accessor(Input, 'indeterminate', function () { return !!this[MIXED]; }, function (v) { define(this, MIXED, { value: !!v, writable: true, configurable: true }); });
+  // E114-M3: the flag is the control state, which `:indeterminate` reads.
+  // shortcut: the box is painted unchecked (E108-M5).
+  accessor(Input, 'indeterminate', function () { return native.indeterminate(this); }, function (v) { native.indeterminate(this, !!v); });
 
   // Values as numbers (HTML §4.10.5.1): [to number, from number, step unit, default step, step base].
   const DAY = 864e5, two = (n, w) => String(n).padStart(w || 2, '0');

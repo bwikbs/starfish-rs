@@ -2270,6 +2270,8 @@ fn bare_pseudo(name: &str) -> PseudoClass {
         PseudoClass::Empty
     } else if name.eq_ignore_ascii_case("checked") {
         PseudoClass::Checked
+    } else if name.eq_ignore_ascii_case("indeterminate") {
+        PseudoClass::Indeterminate // E114-M3
     } else if name.eq_ignore_ascii_case("disabled") {
         PseudoClass::Disabled
     } else if name.eq_ignore_ascii_case("enabled") {

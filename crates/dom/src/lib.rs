@@ -1165,6 +1165,9 @@ impl Document {
         self.mutation_version += 1;
         let name = name.to_ascii_lowercase();
         self.note_attr(id, &name); // E109-M2
+        if name == "type" {
+            self.input_type_changing(id, Some(value)); // E114-M3
+        }
         if let NodeKind::Element(e) = &mut self.node_mut(id).kind {
             match e.attrs.iter_mut().find(|a| a.name == name) {
                 Some(a) => a.value = value.to_string(),
@@ -1182,6 +1185,9 @@ impl Document {
         self.mutation_version += 1;
         let name = name.to_ascii_lowercase();
         self.note_attr(id, &name); // E109-M2
+        if name == "type" {
+            self.input_type_changing(id, None); // E114-M3
+        }
         if let NodeKind::Element(e) = &mut self.node_mut(id).kind {
             let before = e.attrs.len();
             e.attrs.retain(|a| a.name != name);
@@ -1199,6 +1205,9 @@ impl Document {
     pub fn set_attribute_raw(&mut self, id: NodeId, name: &str, value: &str) {
         self.mutation_version += 1;
         self.note_attr(id, name); // E109-M2
+        if name == "type" {
+            self.input_type_changing(id, Some(value)); // E114-M3
+        }
         if let NodeKind::Element(e) = &mut self.node_mut(id).kind {
             match e.attrs.iter_mut().find(|a| a.name == name) {
                 Some(a) => a.value = value.to_string(),

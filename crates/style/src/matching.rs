@@ -539,6 +539,14 @@ fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass, hm: Option<&HasMe
                 && doc.checkedness(el)
                 || (tag == Some("option") && doc.selectedness(el))
         }
+        // E114-M3.
+        // shortcut: a radio's match changes with the rest of its group, which
+        // the incremental restyle does not redo; when a page needs it.
+        PseudoClass::Indeterminate => match input_type(doc, el).as_deref() {
+            Some("checkbox") => doc.indeterminate(el),
+            Some("radio") => !doc.radio_group(el).into_iter().any(|r| doc.checkedness(r)),
+            _ => tag == Some("progress") && !has("value"),
+        },
         // E108-M5: a fieldset or optgroup disables what it holds.
         // shortcut: styles are not redone below a fieldset whose `disabled`
         // changes; restyle its subtree when a page toggles one.

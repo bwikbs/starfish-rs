@@ -21,6 +21,12 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
         .function(NativeFunction::from_fn_ptr(on_toggle), js_string!("onToggle"), 1) // E108-M5
         .function(NativeFunction::from_fn_ptr(top_layer), js_string!("topLayer"), 2)
         .function(NativeFunction::from_fn_ptr(inert), js_string!("inert"), 1)
+        .function(NativeFunction::from_fn_ptr(reset), js_string!("reset"), 1) // E114-M3
+        .function(
+            NativeFunction::from_fn_ptr(indeterminate),
+            js_string!("indeterminate"),
+            2,
+        )
         .build();
     shim.call(&JsValue::undefined(), &[document.clone().into(), native.into()], ctx).map(drop)
 }
@@ -51,9 +57,104 @@ fn inert(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsVa
     Ok(inert.into())
 }
 
+/// E114-M3: `reset(control)`: its reset algorithm.
+fn reset(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
+    h.shared.borrow_mut().reset_control(h.id);
+    Ok(JsValue::undefined())
+}
+
+/// E114-M3: `indeterminate(input)`: its flag; `indeterminate(input, on)`
+/// sets it.
+fn indeterminate(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
+    if let Some(on) = args.get(1) {
+        h.shared
+            .borrow_mut()
+            .set_indeterminate(h.id, on.to_boolean());
+        return Ok(JsValue::undefined());
+    }
+    let on = h.shared.borrow().indeterminate(h.id);
+    Ok(on.into())
+}
+
 /// `submit(form or submitter)`: the embedder navigates.
 fn submit(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let id = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?.id;
     super::navigation::request(ctx, crate::HostRequest::Submit(id));
     Ok(JsValue::undefined())
+}
+
+#[cfg(test)]
+mod e114_tests {
+    use std::rc::Rc;
+
+    use starfish_net::{RouterLoader, Url};
+
+    /// Console lines of `js` run after `body`.
+    fn run(body: &str, js: &str) -> Vec<String> {
+        let mut doc = starfish_html::parse(&format!("<body>{body}<script>{js}</script>"));
+        let base = Url::parse("http://page.test/index.html").unwrap();
+        let loader = RouterLoader::new();
+        let out = crate::run_scripts(&mut doc, &base, &loader, Rc::new(Vec::new()), 800.0);
+        assert!(out.errors.is_empty(), "script errors: {:?}", out.errors);
+        out.console.iter().map(|m| m.text.clone()).collect()
+    }
+
+    #[test]
+    fn value_modes() {
+        let body = "<input id=c type=checkbox><input id=h type=hidden value=x>\
+                    <input id=f type=file><input id=n type=number>\
+                    <textarea id=t></textarea>";
+        let js = "const g = (x) => document.getElementById(x);\
+            const c = g('c'), h = g('h'), f = g('f'), n = g('n'), t = g('t');\
+            console.log(c.value, h.value, JSON.stringify(f.value));\
+            c.value = 'v'; h.value = 'y'; f.value = '';\
+            console.log(c.getAttribute('value'), h.getAttribute('value'));\
+            try { f.value = 'a'; } catch (e) { console.log(e.name); }\
+            n.value = '1e'; console.log(JSON.stringify(n.value));\
+            t.value = 'a\\r\\nb\\rc'; console.log(JSON.stringify(t.value));";
+        assert_eq!(
+            run(body, js),
+            [
+                "on x \"\"",
+                "v y",
+                "InvalidStateError",
+                "\"\"",
+                "\"a\\nb\\nc\""
+            ]
+        );
+    }
+
+    #[test]
+    fn reset_fires_then_puts_the_defaults_back() {
+        let body = "<form id=f><input id=i value=a><input id=c type=checkbox checked>\
+                    <textarea id=t>x</textarea></form><input id=o form=f value=b>";
+        let js = "const g = (x) => document.getElementById(x);\
+            const f = g('f'), i = g('i'), c = g('c'), t = g('t'), o = g('o');\
+            i.value = 'typed'; c.checked = false; t.value = 'y'; o.value = 'z';\
+            f.addEventListener('reset', (e) => { console.log(e.type, e.cancelable, e.isTrusted); e.preventDefault(); }, { once: true });\
+            f.reset(); console.log(i.value, c.checked, t.value, o.value);\
+            f.reset(); console.log(i.value, c.checked, t.value, o.value);";
+        assert_eq!(
+            run(body, js),
+            ["reset true true", "typed false y z", "a true x b"]
+        );
+    }
+
+    #[test]
+    fn indeterminate_is_the_state() {
+        let body = "<input id=c type=checkbox><input id=r type=radio name=g>\
+                    <input id=s type=radio name=g><progress id=p></progress>";
+        let js = "const g = (x) => document.getElementById(x);\
+            const c = g('c'), r = g('r'), s = g('s'), p = g('p');\
+            const m = (e) => e.matches(':indeterminate');\
+            console.log(c.indeterminate, m(c), m(r), m(p));\
+            c.indeterminate = true; s.checked = true; p.setAttribute('value', '1');\
+            console.log(c.indeterminate, m(c), m(r), m(p), c.hasAttribute('indeterminate'));";
+        assert_eq!(
+            run(body, js),
+            ["false false true true", "true true false false false"]
+        );
+    }
 }

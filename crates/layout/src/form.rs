@@ -638,10 +638,11 @@ mod tests {
             vals("<input type=range min=0 max=10 value=99>"),
             (10.0, 0.0, 10.0)
         );
-        // Reversed min/max: value clamped to the ordered span.
+        // Reversed min/max: E114-M3 sanitizes the value to min (HTML
+        // §4.10.5.1.14: max is then min).
         assert_eq!(
             vals("<input type=range min=10 max=0 value=5>"),
-            (5.0, 10.0, 0.0)
+            (10.0, 10.0, 0.0)
         );
 
         // range_fraction: linear, clamped, and 0 for empty/reversed spans.

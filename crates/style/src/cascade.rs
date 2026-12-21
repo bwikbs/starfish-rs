@@ -135,6 +135,7 @@ fn pseudo_is_position_dependent(pc: &PseudoClass) -> bool {
         // open/closed `[popover]` elements never alias.
         PseudoClass::PopoverOpen => false,
         PseudoClass::Modal => false, // E108-M5: keyed like `:popover-open`
+        PseudoClass::Indeterminate => true, // E114-M3: a radio reads its group
         // `:not(...)` wrapping a structural pseudo is also position-dependent.
         PseudoClass::Not(inner) => inner.pseudos.iter().any(pseudo_is_position_dependent),
         // `:has()` is ALWAYS position-dependent: its match reads the element's
