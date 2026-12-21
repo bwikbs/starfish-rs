@@ -97,6 +97,7 @@
     그룹 Tab/화살표·`:active`(M4). 폼 서브테스트 934 → 1,084 / 1,260, 받아들인 손실 2(customizable select).
     **규칙:** 현재 상태는 `Document::control_value` / `checkedness` / `selected_options` / `selectedness`로 읽고
     `value`/`checked`/`selected` 속성으로 읽지 말 것(속성은 기본값).
+- **진행 중: Epic 115**(`docs/ROADMAP-epic115.md`): `::first-letter` 구두점·상자(M1/M2 ✅), `::first-line`(M3), `quotes: auto`(M4).
 - 다음 작업: 백로그(`docs/design/E108-M6.md` "Left as they are", `docs/ROADMAP-epic114.md` "Left",
   `docs/ROADMAP-epic108.md` M5의 미룬 항목). WPT 전체 재측정(2026-12-18): 74.1 %(testdriver 제외; testdriver 24.1 %),
   `tests/wpt/baseline/`이 전 목록의 기준선. 밀린 것: 실제 창에서 E101 수동 확인.

@@ -2334,6 +2334,7 @@ dependencies = [
  "starfish-html",
  "starfish-style",
  "unicode-bidi",
+ "unicode-properties",
 ]
 
 [[package]]

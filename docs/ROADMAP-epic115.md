@@ -1,0 +1,55 @@
+# Roadmap — Epic 115: first letter, first line and quotes
+
+Runs after Epic 114. The largest failing reftest cluster of the default
+build was `css/CSS2/selectors` (427 / 509 failing): 405 of them are
+`first-letter-punctuation-NNN`, one test per punctuation character —
+`::first-letter` took the first `char` only (E35-M3 MVP), never the
+punctuation around the letter. The epic takes `::first-letter` to the spec,
+adds `::first-line` (the parser dropped its rules) and the language-aware
+marks of `quotes: auto`.
+
+## Where it stands
+
+Measured at `747ef5e7d` (after Epic 114) on a list of the 625 reftests of
+`css/CSS2/selectors/`, `css/css-pseudo/` and every other test named
+`first-letter` / `first-line` (built from the URLs in
+`tests/wpt/baseline/reftest/`): **158 / 625**.
+
+## Design
+
+- **First letter (M1, M2)**: `boxtree.rs` `first_letter_span` finds the
+  span in a run as Chrome's `FirstLetterLength`: white space, then Ps / Pe /
+  Pi / Pf / Po punctuation, one letter with its marks, then punctuation;
+  punctuation that ends a run is the first letter alone
+  (`first-letter-with-span`). The span is an inline box (a block when the
+  pseudo floats) holding a run, so its background, border, padding and
+  float apply. The walk looks into inline boxes and in-flow blocks; it
+  skips markers and out-of-flow boxes, and stops at an atomic inline, a
+  `<br>` or an inner element's own first letter. Only block containers
+  (block, inline-block, flow-root, table cell, caption) have one.
+- **First line (M3)**: parse `::first-line`; compute its style per element
+  like `::first-letter`; inline layout splits the runs at the end of the
+  first line and lays them out again with the first-line properties
+  applied to what they inherit from the block.
+- **Quotes (M4)**: `quotes: auto` gives the marks of the element's language
+  (CLDR delimiters), and the UA sheet uses `auto`.
+
+## Milestones
+
+| # | What | Files | Check | Status |
+|---|---|---|---|---|
+| **E115-M1** | Plan; the first-letter span with punctuation. | `layout/src/boxtree.rs`, `layout/Cargo.toml` (`unicode-properties`, already built for rustybuzz) | the list 158 → 567 / 625 | ✅ |
+| **E115-M2** | The first-letter box and where it applies: box around the run (float, background), block descent, atomic inline / `<br>` stop, block containers only, nested first letters; decode its background images. | `layout/src/boxtree.rs`, `paint/src/lib.rs` | the list → 577 / 625, no loss; `cargo test --workspace` 3,053 | ✅ |
+| **E115-M3** | `::first-line`. | `css`, `style`, `layout/src/{boxtree,inline}.rs` | `first-line-*` reftests; no loss | ⬜ |
+| **E115-M4** | `quotes: auto` by language. | `style/src/{counters,ua}.rs` | `css-content/quotes-*`, `first-letter-with-quote` | ⬜ |
+| **E115-M5** | Integration: the list, `css_CSS2` / `css_css-pseudo` / `css_css-content` against `tests/wpt/baseline/`; example; bench; HANDOFF. | docs | no loss | ⬜ |
+
+## Not in this epic
+
+- A first letter's inherited properties come from the originating element,
+  not from the inline (or `::before`, or `display: contents` element) the
+  letter is in (`before-first-letter-selector-001`,
+  `display-contents-first-letter-002`).
+- Punctuation in one text node and the letter in the next
+  (`first-letter-quote-004` / `-005`).
+- `::highlight`, `::selection`, `::marker` reftests in `css/css-pseudo/`.

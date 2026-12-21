@@ -441,6 +441,8 @@ fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut
         for src in bg_url_srcs(styled.get(id))
             .chain(bg_url_srcs(styled.pseudo_style(id, PseudoElement::Before)))
             .chain(bg_url_srcs(styled.pseudo_style(id, PseudoElement::After)))
+            // E115-M2
+            .chain(bg_url_srcs(styled.pseudo_style(id, PseudoElement::FirstLetter)))
         {
             srcs.push(src);
         }

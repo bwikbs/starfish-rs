@@ -4956,7 +4956,7 @@ mod tests {
                 )
             })
             .expect("first-letter run");
-        assert_eq!(fl.initial_letter_scale, Some(3.0));
+        assert_eq!(fl.children[0].initial_letter_scale, Some(3.0)); // E115-M2: the run inside
 
         let (doc2, t2) = build("<body><p>Hello</p></body>", "p::first-letter { color: #c00 }");
         let root2 = build_box_tree(&doc2, &t2, find(&doc2, "body"), Viewport::from_width(800.0), &NoImages);
@@ -4974,7 +4974,7 @@ mod tests {
                 )
             })
             .expect("first-letter run");
-        assert_eq!(fl2.initial_letter_scale, None); // plain ::first-letter unchanged
+        assert_eq!(fl2.children[0].initial_letter_scale, None); // plain ::first-letter unchanged
     }
 
     #[test]

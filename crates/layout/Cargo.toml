@@ -11,6 +11,7 @@ starfish-dom = { workspace = true }
 starfish-style = { workspace = true }
 starfish-css = { workspace = true }
 unicode-bidi = "0.3.18"
+unicode-properties = "0.1.4" # E115-M1: general categories (already built for rustybuzz)
 
 [dev-dependencies]
 starfish-html = { workspace = true }

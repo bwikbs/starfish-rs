@@ -554,7 +554,17 @@ fn build_node(
             // block's first in-flow text into its own pseudo-styled run. Only for
             // block-level containers (the pseudo's host); no rule → no split →
             // byte-identical. Done before marker/::before/::after are prepended.
-            if kind == BoxKind::BlockContainer
+            // E115-M2: block containers only — not flex, grid or table
+            // containers; inline-blocks and table cells too.
+            if matches!(kind, BoxKind::BlockContainer | BoxKind::InlineBlock)
+                && matches!(
+                    display,
+                    Display::Block
+                        | Display::InlineBlock
+                        | Display::FlowRoot
+                        | Display::TableCell
+                        | Display::TableCaption
+                )
                 && styled.pseudo(id, PseudoElement::FirstLetter).is_some()
             {
                 apply_first_letter(&mut b.children, id, styled);
@@ -791,16 +801,21 @@ fn make_pseudo(styled: &StyledTree, id: NodeId, side: PseudoElement) -> Option<L
 // in document order, descending into inline boxes, to find the first `TextRun`
 // with a non-whitespace char; skips leading whitespace-only runs and
 // Marker/replaced boxes. Returns `true` once a split has been performed so the
-// recursion stops. MVP: first `char` only (no grapheme clusters, no leading
-// punctuation). Bounded recursion via `depth`.
+// recursion stops. E115-M1: the span of `first_letter_span`. Bounded
+// recursion via `depth`.
 fn apply_first_letter(children: &mut Vec<LayoutBox>, origin: NodeId, styled: &StyledTree) {
     // E56-M2: if the first-letter pseudo declares `initial-letter: <n>`, the
     // generated run is a drop cap — its font is scaled by `n` so the glyph spans
     // ~n lines. `None` (no `initial-letter`) leaves the run untouched (E35).
-    let scale = styled
-        .pseudo_style(origin, PseudoElement::FirstLetter)
-        .and_then(|s| s.initial_letter);
-    first_letter_walk(children, origin, 0, scale);
+    let pstyle = styled.pseudo_style(origin, PseudoElement::FirstLetter);
+    let scale = pstyle.and_then(|s| s.initial_letter);
+    // E115-M2: a floated first letter is a block, else an inline box (its
+    // background, border and padding); its text is a run inside.
+    let kind = match pstyle.map(|s| s.float) {
+        Some(f) if f != Float::None => BoxKind::BlockContainer,
+        _ => BoxKind::InlineBox,
+    };
+    first_letter_walk(children, origin, 0, scale, kind, styled);
 }
 
 fn first_letter_walk(
@@ -808,6 +823,8 @@ fn first_letter_walk(
     origin: NodeId,
     depth: usize,
     scale: Option<f32>, // E56-M2: drop-cap font multiplier, if any
+    kind: BoxKind,
+    styled: &StyledTree,
 ) -> bool {
     if depth > 32 {
         return false;
@@ -817,52 +834,131 @@ fn first_letter_walk(
         match children[i].kind {
             BoxKind::TextRun => {
                 let text = children[i].text.clone().unwrap_or_default();
-                // Skip whitespace-only runs (no typographic letter here).
-                if text.trim().is_empty() {
+                // E115-M1: no letter in this run (white space, or punctuation
+                // alone): look further, as Chrome does.
+                let span = first_letter_span(&text);
+                // E115-M2: a preserved line break (`<br>`, `pre`) before any
+                // letter ends the first line: no first letter
+                // (`first-letter-selector-005`).
+                if text[..span.map_or(text.len(), |s| s.0)].contains('\n') {
+                    return true;
+                }
+                let Some((start, end)) = span else {
                     i += 1;
                     continue;
-                }
-                // First char is the first-letter; split on its byte boundary.
-                let split = text.char_indices().nth(1).map(|(b, _)| b);
-                let (first, rest) = match split {
-                    Some(b) => (text[..b].to_string(), text[b..].to_string()),
-                    // Single-char run: the whole run is the first letter.
-                    None => (text, String::new()),
                 };
-                let mut fl = LayoutBox::new(
+                let (lead, first, rest) =
+                    (&text[..start], text[start..end].to_string(), &text[end..]);
+                let side = PseudoElement::FirstLetter;
+                let mut run = LayoutBox::new(
                     BoxKind::TextRun,
                     BoxStyleRef::Generated {
                         origin,
-                        side: PseudoElement::FirstLetter,
+                        side: side.clone(),
                     },
                 );
-                fl.text = Some(first);
-                fl.initial_letter_scale = scale; // E56-M2
-                if rest.is_empty() {
-                    // Original run becomes the first-letter run (no empty remainder).
-                    children[i] = fl;
-                } else {
-                    children[i].text = Some(rest);
-                    children.insert(i, fl);
+                run.text = Some(first);
+                run.initial_letter_scale = scale; // E56-M2
+                let mut fl = LayoutBox::new(kind, BoxStyleRef::Generated { origin, side });
+                fl.children.push(run);
+                // The run splits into [leading white space][letter][rest], each
+                // part present only when not empty.
+                let mut parts = Vec::with_capacity(3);
+                if !lead.is_empty() {
+                    let mut l = children[i].clone();
+                    l.text = Some(lead.to_string());
+                    parts.push(l);
                 }
+                parts.push(fl);
+                if !rest.is_empty() {
+                    let mut r = children[i].clone();
+                    r.text = Some(rest.to_string());
+                    parts.push(r);
+                }
+                children.splice(i..=i, parts);
                 return true;
             }
-            // Descend into inline structure to find the first text run.
-            BoxKind::InlineBox => {
-                if first_letter_walk(&mut children[i].children, origin, depth + 1, scale) {
+            // E115-M2: a first letter made for an element inside (its own
+            // `::first-letter`) ends the search.
+            _ if matches!(
+                children[i].style,
+                BoxStyleRef::Generated {
+                    side: PseudoElement::FirstLetter,
+                    ..
+                }
+            ) =>
+            {
+                return true;
+            }
+            // Markers and out-of-flow boxes are not on the line: skip them.
+            BoxKind::Marker => i += 1,
+            k if k != BoxKind::AnonymousBlock
+                && is_out_of_flow(&style_of(styled, &children[i])) =>
+            {
+                i += 1
+            }
+            // Descend into inline structure, and (E115-M2) into the in-flow
+            // block that holds the first line.
+            BoxKind::InlineBox | BoxKind::AnonymousBlock | BoxKind::BlockContainer => {
+                if first_letter_walk(
+                    &mut children[i].children,
+                    origin,
+                    depth + 1,
+                    scale,
+                    kind,
+                    styled,
+                ) {
                     return true;
                 }
                 i += 1;
             }
-            // Marker / replaced / atomic boxes are not text — stop the search at
-            // the first such box only if it precedes any text? Per MVP, skip them
-            // and keep scanning following siblings for the first text run.
-            _ => {
-                i += 1;
-            }
+            // E115-M2: an image or another atomic inline before any letter:
+            // there is no first letter (`first-letter-selector-002`).
+            _ if children[i].is_inline_level() => return true,
+            _ => i += 1,
         }
     }
     false
+}
+
+/// E115-M1: the byte span of the `::first-letter` text in `text`: after
+/// leading white space, any punctuation (Ps, Pe, Pi, Pf, Po), one letter with
+/// its combining marks, then any punctuation; the punctuation alone when it
+/// ends the text; `None` for white space only, or punctuation then a space
+/// (Chrome's `FirstLetterLength`).
+// shortcut: a letter is one char plus its marks, not a full grapheme cluster
+// (emoji ZWJ sequences, Hangul jamo); use a segmenter when a test needs it.
+fn first_letter_span(text: &str) -> Option<(usize, usize)> {
+    use unicode_properties::{GeneralCategory as G, UnicodeGeneralCategory};
+    let punct = |c: char| {
+        matches!(
+            c.general_category(),
+            G::OpenPunctuation
+                | G::ClosePunctuation
+                | G::InitialPunctuation
+                | G::FinalPunctuation
+                | G::OtherPunctuation
+        )
+    };
+    let mark = |c: char| {
+        matches!(
+            c.general_category(),
+            G::NonspacingMark | G::SpacingMark | G::EnclosingMark
+        )
+    };
+    let space = |c: char| c.is_whitespace() && c != '\u{a0}';
+    let mut it = text.char_indices().peekable();
+    while it.next_if(|&(_, c)| space(c)).is_some() {}
+    let start = it.peek()?.0;
+    while it.next_if(|&(_, c)| punct(c)).is_some() {}
+    // Punctuation that ends the run is the whole first letter
+    // (`first-letter-with-span`: `<span>"</span>abc`).
+    if it.peek().is_none() {
+        return (start < text.len()).then_some((start, text.len()));
+    }
+    it.next_if(|&(_, c)| !space(c))?;
+    while it.next_if(|&(_, c)| mark(c) || punct(c)).is_some() {}
+    Some((start, it.peek().map_or(text.len(), |&(b, _)| b)))
 }
 
 /// Whether an element has a list marker.
@@ -1532,6 +1628,20 @@ pub(crate) fn style_of<'a>(styled: &'a StyledTree, b: &LayoutBox) -> Cow<'a, Com
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn first_letter_takes_punctuation_around_one_letter() {
+        // E115-M1.
+        fn span(t: &str) -> Option<&str> {
+            first_letter_span(t).map(|(a, b)| &t[a..b])
+        }
+        assert_eq!(span(")T)est"), Some(")T)"));
+        assert_eq!(span("  \u{ab}\u{bf}T!!est"), Some("\u{ab}\u{bf}T!!"));
+        assert_eq!(span("e\u{301}t\u{301}"), Some("e\u{301}"));
+        assert_eq!(span("-Test"), Some("-")); // Pd is a letter unit here
+        assert_eq!(span("( Test"), None);
+        assert_eq!(span("\"\""), Some("\"\""));
+        assert_eq!(span("   "), None);
+    }
     use super::*;
 
     #[test]
