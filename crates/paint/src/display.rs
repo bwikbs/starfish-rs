@@ -1862,7 +1862,9 @@ fn emit_form_control(
     // (TextInput/TextArea/Button) already paint only their box + text content via
     // `emit_text_control` (no hard-coded chrome beyond the box itself), so they
     // fall through unchanged — their text content still renders.
-    let appearance_none = b.style(styled).is_some_and(|s| s.appearance_none);
+    let appearance_none = b
+        .style(styled)
+        .is_some_and(|s| used_appearance_none(s, &kind, doc, id));
     if appearance_none
         && matches!(
             kind,
@@ -1892,6 +1894,24 @@ fn emit_form_control(
         FormControl::File => emit_file_input(b, styled, fonts, doc, out),
         _ => emit_text_control(b, styled, fonts, images, doc, kind, out),
     }
+}
+
+/// E116-M1: the used `appearance` is `none` when computed so, or when an
+/// author background / border disables the widget's native look; a checkbox,
+/// radio or range keeps it (Chrome; the WPT references are native), and a
+/// drop-down select becomes `menulist-button`, which looks as it does.
+fn used_appearance_none(
+    style: &ComputedStyle,
+    kind: &FormControl,
+    doc: &Document,
+    id: NodeId,
+) -> bool {
+    let keeps = match kind {
+        FormControl::Checkbox { .. } | FormControl::Radio { .. } | FormControl::Range => true,
+        FormControl::Select => select_listbox_rows(doc, id).is_none(),
+        _ => false,
+    };
+    style.appearance_none || (style.appearance_fallback && !keeps)
 }
 
 /// Build an `SvgShape` for a single basic geometry with an identity transform
@@ -2386,7 +2406,7 @@ fn emit_text_control(
     // `appearance:none` strips the indicator (the field still renders its box +
     // value text), matching the E51-M2 chrome-suppression rule.
     if let FormControl::TextInput { flavor, .. } = kind {
-        if !style.appearance_none {
+        if !used_appearance_none(style, &kind, doc, id) {
             emit_input_chrome(b, style.font_size, flavor, out);
         }
     }

@@ -2268,6 +2268,11 @@ pub struct ComputedStyle {
     /// (tick/dot/dropdown triangle/range track+thumb/etc.) so the control renders
     /// as a plain box styled only by author CSS. 1 byte.
     pub appearance_none: bool, // E51-M2
+    /// E116-M1: the winning declaration of an appearance-disabling property
+    /// (a background or border one) is an author one, not `revert`: a widget
+    /// then takes the used appearance `none` (CSS UI 4 §7.1.1). Not inherited;
+    /// computed `appearance` keeps its value.
+    pub appearance_fallback: bool,
 
     // list (M1)
     /// E108-M7: `display: list-item` (`display` is `Block`): the box has a marker.
@@ -2513,7 +2518,7 @@ pub const REPAINT_FIELDS: &[&str] = &[
     "text_underline_position", "text_decoration_skip_ink",
     "text_emphasis_color", "accent_color", "scrollbar_color", "caret_color", "pointer_events",
     "visibility", "cursor", "user_select", "column_rule_color", "clip_path", "clip",
-    "clip_geometry_box",
+    "clip_geometry_box", "appearance_fallback", // E116-M1
 ];
 
 /// E103-M2: the properties a box's size, position or line breaking reads,
@@ -2591,6 +2596,7 @@ impl ComputedStyle {
                 "text_decoration_skip_ink" => self.text_decoration_skip_ink = old.text_decoration_skip_ink,
                 "text_emphasis_color" => self.text_emphasis_color.clone_from(&old.text_emphasis_color),
                 "accent_color" => self.accent_color.clone_from(&old.accent_color),
+                "appearance_fallback" => self.appearance_fallback = old.appearance_fallback,
                 "scrollbar_color" => self.scrollbar_color.clone_from(&old.scrollbar_color),
                 "caret_color" => self.caret_color.clone_from(&old.caret_color),
                 "pointer_events" => self.pointer_events.clone_from(&old.pointer_events),
@@ -3000,6 +3006,7 @@ impl ComputedStyle {
             text_emphasis_over: true,        // E41-M3: initial position over
             accent_color: None,              // E51-M1: auto = UA default colors
             appearance_none: false,          // E51-M2: auto = keep UA chrome
+            appearance_fallback: false,      // E116-M1
             caret_color: None,               // E51-M3: auto
             pointer_events: PointerEvents::Auto, // E51-M3
             visibility: Visibility::Visible,     // E83-M3

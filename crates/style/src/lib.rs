@@ -4108,6 +4108,37 @@ mod tests {
         assert_eq!(t.computed(find(&doc, "p")).border_color, [red(); 4]);
     }
 
+    // E116-M1: an author `revert` takes the UA sheet's value.
+    #[test]
+    fn revert_takes_the_ua_value() {
+        let css = "h1 { font-size: 10px; margin-top: 3px; border-top: 2px solid; \
+                   font-size: revert; margin-top: revert; border-top-width: revert }";
+        let (doc, t) = style("<h1>x</h1>", css);
+        let h1 = t.computed(find(&doc, "h1"));
+        assert_eq!(h1.font_size, 32.0);
+        assert_eq!(h1.margin_top, Length::Px(0.67 * 32.0));
+        assert_eq!(h1.border_top_width, 0.0, "the UA width (medium) of no border style");
+    }
+
+    // E116-M1: an author background or border (not `revert`) disables the
+    // native look; `appearance: menulist-button` keeps it.
+    #[test]
+    fn author_backgrounds_and_borders_disable_appearance() {
+        for (css, fallback) in [
+            ("", false),
+            ("meter { background-color: red }", true),
+            ("meter { border-top-left-radius: 0 }", true),
+            ("meter { border: revert }", false),
+            ("meter { background-repeat: repeat; border-collapse: collapse }", false),
+            ("meter { color: red; width: 9px }", false),
+            ("meter { background: red; appearance: auto }", true),
+            ("meter { background: red; appearance: none; appearance: menulist-button }", false),
+        ] {
+            let (doc, t) = style("<meter></meter>", css);
+            assert_eq!(t.computed(find(&doc, "meter")).appearance_fallback, fallback, "{css}");
+        }
+    }
+
     #[test]
     fn unset_and_revert_follow_inheritance() {
         for kw in ["unset", "revert", "revert-layer"] {

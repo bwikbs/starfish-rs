@@ -1043,6 +1043,49 @@ fn apply_rules(
     }
     let custom = style.custom_props.clone();
 
+    // E116-M1: an author `revert` takes the property's value from the UA
+    // origin: the style of the UA declarations alone, computed only then.
+    // shortcut: `revert-layer` reverts to the UA origin too (not to the layer
+    // before), and the UA pass skips `attr()`; both are rare.
+    let reverts = |m: &MatchedDecl| m.origin == Origin::Author && is_revert(m.declaration);
+    let ua = matched.iter().any(reverts).then(|| {
+        let (mut ua, mut set) = (style.clone(), [false; 4]);
+        let decls = || {
+            let ua_origin = |m: &&MatchedDecl| m.origin == Origin::UserAgent;
+            matched
+                .iter()
+                .filter(ua_origin)
+                .filter(|m| !m.declaration.name.starts_with("--"))
+        };
+        for m in decls().filter(|m| goes_first(m.declaration)) {
+            apply_cascaded(&mut ua, m.declaration, ctx, &custom, parent, &mut set);
+        }
+        monospace_size(&mut ua, parent);
+        for m in decls().filter(|m| m.declaration.name != "font-size") {
+            apply_cascaded(&mut ua, m.declaration, ctx, &custom, parent, &mut set);
+        }
+        (ua, set)
+    });
+    let revert = |style: &mut ComputedStyle, m: &MatchedDecl, set: &mut [bool; 4]| {
+        let Some((ua, ua_set)) = ua.as_ref().filter(|_| reverts(m)) else {
+            return false;
+        };
+        let name = m.declaration.name.as_str();
+        let sides = crate::properties::border_sides(style, name).map(|s| s.0);
+        if !copy_property(style, ua, name) {
+            return false;
+        }
+        let sides = if name == "all" {
+            vec![0, 1, 2, 3]
+        } else {
+            sides.unwrap_or_default()
+        };
+        for i in sides {
+            set[i] = ua_set[i];
+        }
+        true
+    };
+
     // Pass 1: apply font-size first so `em` on other lengths resolves against
     // this element's own computed font-size (§5.3). `--*` are excluded (already
     // handled in pass 0). A `font` shorthand (E85-M2) sets the size too, so it
@@ -1052,6 +1095,9 @@ fn apply_rules(
     for m in matched.iter().filter(|m| goes_first(m.declaration)) {
         if matches!(m.declaration.name.as_str(), "font-size" | "font") {
             style.font_size_absolute = parent.font_size_absolute;
+        }
+        if revert(style, m, &mut border_color_set) {
+            continue;
         }
         apply_cascaded(
             style,
@@ -1067,6 +1113,9 @@ fn apply_rules(
         .iter()
         .filter(|m| m.declaration.name != "font-size" && !m.declaration.name.starts_with("--"))
     {
+        if revert(style, m, &mut border_color_set) {
+            continue;
+        }
         // E24-M3: expand `attr()` against this element before applying.
         let font_size = (style.font_size, style.font_size_absolute);
         let sub = substitute_attr_decl(m.declaration, doc, element);
@@ -1088,7 +1137,58 @@ fn apply_rules(
     finish_borders(style, border_color_set);
     style.overflow = style.overflow.computed();
     finish_images(style, parent);
+    style.appearance_fallback = disables_appearance(&matched);
     uses_attr
+}
+
+/// Whether `decl`'s whole value is the keyword `k` (ASCII case-insensitive).
+fn keyword(decl: &Declaration, k: &str) -> bool {
+    matches!(decl.value.components.as_slice(), [Component::Keyword(w)] if w.eq_ignore_ascii_case(k))
+}
+
+/// E116-M1: `revert` or `revert-layer`.
+fn is_revert(decl: &Declaration) -> bool {
+    keyword(decl, "revert") || keyword(decl, "revert-layer")
+}
+
+/// E116-M1: whether the winning declaration of an appearance-disabling
+/// property (CSS UI 4 §7.1.1: the background and border properties) is an
+/// author one and not `revert`. `matched` is in cascade order. `appearance:
+/// menulist-button` keeps the drop-down select's look whatever the author
+/// background (CSS UI 4 §7.1.2).
+// shortcut: a shorthand and its longhand count apart (`border: …` then a UA
+// `border-top-color` wins over neither), as no page relies on it.
+fn disables_appearance(matched: &[MatchedDecl]) -> bool {
+    let disabling = |n: &str| {
+        (n.starts_with("background") || n.starts_with("border"))
+            && !matches!(
+                n,
+                "border-collapse"
+                    | "border-spacing"
+                    | "border-shape"
+                    | "background-repeat"
+                    | "background-blend-mode"
+            )
+    };
+    let appearance = matched
+        .iter()
+        .rev()
+        .find(|m| m.declaration.name == "appearance");
+    if appearance.is_some_and(|m| keyword(m.declaration, "menulist-button")) {
+        return false;
+    }
+    let mut seen: Vec<&str> = Vec::new();
+    for m in matched.iter().rev() {
+        let name = m.declaration.name.as_str();
+        if !disabling(name) || seen.contains(&name) {
+            continue;
+        }
+        seen.push(name);
+        if m.origin == Origin::Author && !is_revert(m.declaration) {
+            return true;
+        }
+    }
+    false
 }
 
 /// Cascade the `::before`/`::after` pseudo-element of `element` for one `side`
