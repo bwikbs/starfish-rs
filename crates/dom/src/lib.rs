@@ -444,6 +444,9 @@ pub struct Document {
     /// whose origin is `'self'` and the policies (header values, then
     /// `<meta http-equiv>` contents), as `starfish_net::csp::Csp::of` reads it.
     csp: Option<(String, Vec<String>)>,
+    /// E130-M1: the `marginwidth` / `marginheight` attributes of the
+    /// `<iframe>` the document is in, for its body's margins.
+    frame_margins: [Option<String>; 2],
     /// E108-M3: see [`Cssom`].
     cssom: Cssom,
     /// E109-M2: see [`Change`]; `None` while nothing observes.
@@ -519,6 +522,7 @@ impl Document {
             mode: DocumentMode::NoQuirks,
             encoding: "UTF-8",
             csp: None,
+            frame_margins: [None, None], // E130-M1
             cssom: Cssom::default(), // E108-M3
             journal: None, // E109-M2
             smil_clock: Vec::new(),  // E117-M1
@@ -572,6 +576,17 @@ impl Document {
     /// E98-M2: set by the loader from `starfish_net::decode_html`.
     pub fn set_encoding(&mut self, encoding: &'static str) {
         self.encoding = encoding;
+    }
+
+    /// E130-M1: see the `frame_margins` field.
+    pub fn frame_margins(&self) -> &[Option<String>; 2] {
+        &self.frame_margins
+    }
+
+    /// E130-M1: what the `<iframe>` `el` of `container` gives its document.
+    pub fn set_frame_margins(&mut self, container: &Document, el: NodeId) {
+        let attr = |name| container.get_attribute(el, name).map(str::to_string);
+        self.frame_margins = [attr("marginwidth"), attr("marginheight")];
     }
 
     /// E102-M5: see the `csp` field.
@@ -672,6 +687,7 @@ impl Document {
             mode,
             encoding,
             csp,
+            frame_margins,
             cssom,
             journal,
             smil_clock,
@@ -690,6 +706,7 @@ impl Document {
         set(text_selections, &src.text_selections);
         (*mode, *encoding) = (src.mode, src.encoding);
         set(csp, &src.csp);
+        set(frame_margins, &src.frame_margins);
         set(cssom, &src.cssom);
         set(journal, &src.journal);
         set(smil_clock, &src.smil_clock);

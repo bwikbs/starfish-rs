@@ -406,7 +406,7 @@ fn open<'a>(
     // An `about:` document resolves URLs against its parent's base.
     let about = (url.scheme() == "about").then_some(&page.base);
     let (loader, live) = (page.loader.clone(), page.live.clone());
-    let frame = (&page.chain[..], about);
+    let frame = (&page.chain[..], about, Some((&page.doc, element)));
     let doc = (encoding, &headers[..]);
     let prefs = MediaPrefs { height: None, ..page.prefs }; // `ChildFrame::new` sets it
     Page::load_with(html, doc, url, width, loader, live, prefs, frame)

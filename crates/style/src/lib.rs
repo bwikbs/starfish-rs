@@ -10108,6 +10108,29 @@ mod e89_tests {
         assert_eq!(s("c").text_align, TextAlign::Center);
     }
 
+    /// E130-M1: `marginwidth` / `marginheight`, then the side attributes,
+    /// then the `<iframe>`'s.
+    #[test]
+    fn body_margin_attributes_and_the_frames() {
+        let body = |html: &str, frame: &str| {
+            let mut doc = parse(html);
+            let container = parse(frame);
+            let el = all(&container, |n| container.tag_name(n) == Some("iframe"))[0];
+            doc.set_frame_margins(&container, el);
+            let t = style_tree(&doc, &[]);
+            let b = all(&doc, |n| doc.tag_name(n) == Some("body"))[0];
+            let s = t.computed(b);
+            [&s.margin_top, &s.margin_right, &s.margin_bottom, &s.margin_left].map(Clone::clone)
+        };
+        let px = Length::Px;
+        let frame = "<iframe marginwidth=20 marginheight=30></iframe>";
+        let r = body("<body marginwidth=100 topmargin=5 bottommargin=x>", frame);
+        // An attribute that is present wins even when it does not parse.
+        assert_eq!(r, [px(5.0), px(100.0), px(8.0), px(100.0)]);
+        assert_eq!(body("<body leftmargin=40>", frame), [px(30.0), px(20.0), px(30.0), px(40.0)]);
+        assert_eq!(body("<body>", "<iframe></iframe>"), [px(8.0), px(8.0), px(8.0), px(8.0)]);
+    }
+
     /// Any author rule — even `*`, or one in a layer — and inline style beat a
     /// hint.
     #[test]

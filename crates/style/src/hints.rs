@@ -56,6 +56,17 @@ pub(crate) fn hint_css(doc: &Document, el: NodeId) -> Option<String> {
     }
     if tag == "body" {
         d.push(("color", attr("text").and_then(legacy_color)));
+        // E130-M1: HTML §15.3.3, then the `<iframe>`'s (HTML "container frame
+        // element").
+        let [width, height] = doc.frame_margins();
+        let margin = |own: &'static str, side: &'static str, frame: &Option<String>| {
+            let v = attr(own).or_else(|| attr(side)).or(frame.as_deref())?;
+            integer(v).map(px)
+        };
+        d.push(("margin-top", margin("marginheight", "topmargin", height)));
+        d.push(("margin-bottom", margin("marginheight", "bottommargin", height)));
+        d.push(("margin-left", margin("marginwidth", "leftmargin", width)));
+        d.push(("margin-right", margin("marginwidth", "rightmargin", width)));
     }
     if cell || matches!(tag, "table" | "col" | "hr") {
         d.push(("width", attr("width").and_then(dimension)));

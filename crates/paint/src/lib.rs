@@ -1327,7 +1327,7 @@ impl<'a> Page<'a> {
     ) -> Page<'a> {
         let boxed = std::rc::Rc::new(loader);
         let doc = (encoding, headers);
-        Self::load_with(html, doc, base, viewport_width, boxed, None, prefs, (&[], None))
+        Self::load_with(html, doc, base, viewport_width, boxed, None, prefs, (&[], None, None))
     }
 
     /// Like [`Page::load`], but the script context stays alive, so
@@ -1364,7 +1364,7 @@ impl<'a> Page<'a> {
             boxed,
             Some(loader),
             prefs,
-            (&[], None),
+            (&[], None, None),
         )
     }
 
@@ -1379,7 +1379,7 @@ impl<'a> Page<'a> {
         boxed: std::rc::Rc<dyn ResourceLoader + 'a>,
         live: Option<std::rc::Rc<dyn ResourceLoader>>,
         prefs: MediaPrefs,
-        (ancestors, about_base): (&[Url], Option<&Url>),
+        (ancestors, about_base, container): (&[Url], Option<&Url>, Option<(&Document, NodeId)>),
     ) -> Page<'a> {
         let loader: &dyn ResourceLoader = &*boxed;
         // E107-M1: XML documents (`.xht`, `.xhtml`, `.xml`) go through the XML
@@ -1395,6 +1395,9 @@ impl<'a> Page<'a> {
             starfish_html::parse(html)
         };
         doc.set_encoding(encoding); // E98-M2
+        if let Some((parent, el)) = container {
+            doc.set_frame_margins(parent, el); // E130-M1
+        }
         apply_csp(&mut doc, url, headers); // E102-M5
 
         // E90-M7: `<base href>` is the base for resources, links and forms;

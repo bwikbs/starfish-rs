@@ -1031,7 +1031,9 @@ fn load_frame(
         (None, None) if initial => None,
         (None, None) => Some((starfish_html::parse(""), blank_url(), None)),
     };
-    if let Some((doc, url, origin)) = loaded {
+    if let Some((mut doc, url, origin)) = loaded {
+        // E130-M1: the `<iframe>`'s margins, for the body's.
+        host(parent, |_, ds| doc.set_frame_margins(&ds.doc.borrow(), element));
         let Some(realm) = create(ctx, parent, element, doc, &url, origin) else {
             return;
         };
