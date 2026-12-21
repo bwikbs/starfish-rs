@@ -3346,6 +3346,22 @@ mod tests {
         assert_eq!(size("b"), (50.0, 50.0));
     }
 
+    /// E119-M5: a grid item with a ratio and a height takes its width from
+    /// them; an inline-flex container holds a stretched ratio item.
+    #[test]
+    fn aspect_ratio_grid_item_and_inline_flex() {
+        let (doc, t) = build(
+            "<html><body><div id='g'><div id='a'></div></div>\
+             <div id='f'><div id='b'></div></div></body></html>",
+            "body{margin:0} #g{display:grid} #a{height:30px;aspect-ratio:2} \
+             #f{display:inline-flex;height:40px} #b{aspect-ratio:1}",
+        );
+        let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+        let width = |id| box_for(&root, find_id(&doc, id)).unwrap().dimensions.content.width;
+        assert_eq!(width("a"), 60.0);
+        assert_eq!((width("b"), width("f")), (40.0, 40.0));
+    }
+
     #[test]
     fn aspect_ratio_ignored_when_height_explicit() {
         // Explicit height wins over the ratio (height auto is required to derive).

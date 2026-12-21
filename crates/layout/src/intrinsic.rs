@@ -106,7 +106,20 @@ fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
     let sum_items = row_flex && (s.flex_wrap == FlexWrap::Nowrap || !at_min);
     let (mut sum, mut max, mut n) = (0.0_f32, 0.0_f32, 0);
     for c in &b.children {
-        if let Some(w) = contribution(c, styled, at_min) {
+        // E119-M5: a row flex item with an `aspect-ratio` is as wide as the
+        // height it was given (stretched, say) makes it.
+        let ratio = |c: &LayoutBox| {
+            let s = style_of(styled, c);
+            c.kind == BoxKind::BlockContainer
+                && s.width == Length::Auto
+                && crate::block::box_ratio(&s).is_some()
+                && !matches!(s.position, Position::Absolute | Position::Fixed)
+        };
+        let w = match row_flex && ratio(c) {
+            true => Some(c.dimensions.margin_box().width),
+            false => contribution(c, styled, at_min),
+        };
+        if let Some(w) = w {
             sum += w;
             max = max.max(w);
             n += 1;

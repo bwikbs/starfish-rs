@@ -448,7 +448,15 @@ pub(crate) fn layout_grid(
     // block height (`cb_height`), else acts as `auto` — not against
     // `containing.content.height` (a running y cursor, or 0 in a grid area).
     // E108-M7: `def_h`: a size the container's own container has given it.
-    let explicit_h = def_h.or_else(|| specified_content_height(b, self_style));
+    // E119-M5: so is the height an `aspect-ratio` gives it.
+    let ratio_h = || {
+        let d = &b.dimensions;
+        let pb_h = d.padding.left + d.padding.right + d.border.left + d.border.right;
+        let pb_v = d.padding.top + d.padding.bottom + d.border.top + d.border.bottom;
+        let h = crate::block::ratio_height(self_style, d.content.width, pb_h, pb_v)?;
+        Some(crate::block::clamp_height(h, self_style, b.cb_height, pb_v))
+    };
+    let explicit_h = def_h.or_else(|| specified_content_height(b, self_style)).or_else(ratio_h);
 
     let mut rows = Axis::new(
         &self_style.grid_template_rows,
@@ -566,6 +574,22 @@ pub(crate) fn layout_grid(
         let replaced =
             item.replaced_block && !matches!(item.kind, BoxKind::FormControl | BoxKind::Embed);
         let (justify, align) = item_alignment(s, self_style, replaced);
+        // E119-M5: an item with an `aspect-ratio` is sized as a block in the
+        // inline axis when `normal`: its width from a definite height (its own,
+        // or one it is stretched to), else filling (Grid §6.2).
+        let normal = match s.justify_self {
+            AlignSelf::Auto => self_style.justify_items == AlignItems::Normal,
+            j => j == AlignSelf::Normal,
+        };
+        let ratio_item = !replaced && !item.replaced_block && crate::block::box_ratio(s).is_some();
+        let own_h = !matches!(s.height, Length::Auto);
+        let stretched = justify == AlignItems::Stretch;
+        let by_ratio = ratio_item && normal && stretched && (own_h || align == AlignItems::Stretch);
+        let justify = if by_ratio {
+            AlignItems::FlexStart
+        } else {
+            justify
+        };
 
         // E31-M3: if this item is a subgrid, hand it the parent column widths it
         // spans so its own grid pass adopts them.
@@ -613,7 +637,7 @@ pub(crate) fn layout_grid(
         let (hbpm, vbpm) = item_extras(s, area_w);
         let width = if justify == AlignItems::Stretch {
             Some((area_w - hbpm).max(0.0))
-        } else if item.replaced_block || !matches!(s.width, Length::Auto) {
+        } else if item.replaced_block || !matches!(s.width, Length::Auto) || by_ratio && own_h {
             None // E108-M4: its own width, not cut to the area
         } else {
             let w = item_content_widths(item, area_w, styled, doc, m, images, cache);
@@ -627,6 +651,13 @@ pub(crate) fn layout_grid(
             clamp_size(h, &s.min_height, &s.max_height, area_h, s.box_sizing, vbpm - margins_v)
         });
         let ratio = if replaced { crate::inline::replaced_ratio(item, s, doc, images) } else { None };
+        let width = match (by_ratio && !own_h, height) {
+            (true, Some(h)) => {
+                let (pb_h, pb_v) = (hbpm - margins_h, vbpm - margins_v);
+                crate::block::ratio_width(s, h, pb_h, pb_v).or(width)
+            }
+            _ => width,
+        };
         let (width, height) = match (width, height, ratio) {
             (None, Some(h), Some(r)) if matches!(s.width, Length::Auto) => (Some(h * r), height),
             (Some(w), None, Some(r)) if matches!(s.height, Length::Auto) => (width, Some(w / r)),
