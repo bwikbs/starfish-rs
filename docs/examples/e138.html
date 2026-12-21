@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<title>Epic 138: painting effects</title>
+<style>
+  body { margin: 16px; font: 14px sans-serif; }
+  .row { display: flex; gap: 24px; margin: 8px 0 24px; }
+  .stripes { width: 140px; height: 90px; padding: 15px;
+    background: repeating-linear-gradient(45deg, #06c 0 10px, #fc0 10px 20px); }
+  .glass { width: 100%; height: 100%; border: 1px solid #fff; box-sizing: border-box; }
+  .shape { width: 120px; height: 120px; background: linear-gradient(#0a7, #06c); }
+</style>
+
+<p>1. backdrop-filter: blur() with round corners, url(), with clip-path, and in a Backdrop Root
+  (nothing to filter)</p>
+<div class="row">
+  <div class="stripes">
+    <div class="glass" style="backdrop-filter: blur(6px); border-radius: 20px"></div></div>
+  <div class="stripes"><div class="glass" style="backdrop-filter: url(#swap)"></div></div>
+  <div class="stripes">
+    <div class="glass" style="backdrop-filter: invert(1); clip-path: circle(40px)"></div></div>
+  <div class="stripes"><div style="height: 100%; will-change: opacity">
+    <div class="glass" style="backdrop-filter: invert(1)"></div></div></div>
+</div>
+
+<p>2. clip-path: url(), shape(), the margin box, and a clip that cuts the shadow of a filter</p>
+<div class="row">
+  <div class="shape" style="clip-path: url(#ring)"></div>
+  <div class="shape" style="clip-path: shape(from 0 50%, curve to 100% 50% with 25% 0 / 75% 0,
+    smooth to 0 50% with 25% 100%, close)"></div>
+  <div class="shape" style="margin: 0 20px; clip-path: circle(50%) margin-box"></div>
+  <div class="shape" style="filter: drop-shadow(15px 15px 5px #000);
+    clip-path: inset(0 -20px 0 0)"></div>
+</div>
+
+<p>3. Box shadows: sharp ones, and one of an
+  <span style="box-shadow: 0 3px 0 #fc0">inline box</span></p>
+<div class="row">
+  <div style="width: 80px; height: 40px; background: rgba(0, 0, 255, .5);
+    box-shadow: 20px 10px rgba(255, 165, 0, .5)"></div>
+  <div style="width: 80px; height: 40px; background: #cde;
+    box-shadow: inset 12px 6px rgba(255, 165, 0, .5)"></div>
+</div>
+
+<p>4. The shadow of a box that is left of the page</p>
+<div style="position: relative; left: -400px; width: 120px; height: 40px; background: red;
+  filter: drop-shadow(400px 0 0 green)"></div>
+
+<svg width="0" height="0">
+  <filter id="swap" color-interpolation-filters="sRGB">
+    <feColorMatrix values="0 0 1 0 0  0 1 0 0 0  1 0 0 0 0  0 0 0 1 0"/>
+  </filter>
+  <clipPath id="ring" clipPathUnits="objectBoundingBox">
+    <path clip-rule="evenodd" d="M.5 0L1 .5L.5 1L0 .5zM.5 .25L.75 .5L.5 .75L.25 .5z"/>
+  </clipPath>
+</svg>
