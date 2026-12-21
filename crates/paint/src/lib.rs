@@ -3455,6 +3455,21 @@ mod tests {
         assert_eq!(at(15, &format!("{shadow};opacity:.5")), (128, 128, 255, 255));
     }
 
+    /// E138-M7: a piece of an SVG border image is stretched to its place.
+    #[test]
+    fn svg_border_image_is_stretched() {
+        let svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'>\
+            <rect width='1' height='2' fill='red'/>\
+            <rect x='1' width='1' height='2' fill='blue'/></svg>";
+        let dir = e3_dir();
+        std::fs::write(dir.join("i.svg"), svg).unwrap();
+        let html = "<body style='margin:0;width:40px;height:0;border:10px solid;\
+            border-image:url(i.svg) 50%/10px 30px'>";
+        let page = render_document(html, &base_in(&dir), 100.0, &LocalLoader);
+        assert_eq!([2, 28].map(|x| px(&page, x, 5)), [(255, 0, 0, 255); 2]);
+        assert_eq!([32, 58].map(|x| px(&page, x, 15)), [(0, 0, 255, 255); 2]);
+    }
+
     #[test]
     fn collect_author_sheets_inline_only() {
         let dir = e3_dir();

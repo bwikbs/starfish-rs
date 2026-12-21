@@ -5,7 +5,7 @@ use starfish_layout::{BoxKind, BoxStyleRef, LayoutBox, Rect};
 use starfish_style::{BgImage, BgSize, BlendMode, BorderImageRepeat, BorderImageWidth, ComputedStyle};
 
 use crate::background::{is_smooth, tile_size, Sources};
-use crate::display::{emit_svg_into, PaintCmd};
+use crate::display::{emit_svg_at, PaintCmd};
 
 /// Draw the border image of `b`, which its border isn't drawn with then. False:
 /// there is none, or not yet.
@@ -156,14 +156,11 @@ fn piece(
         return;
     };
     let (sx, sy) = (dest.width / crop.width, dest.height / crop.height);
-    let all = Rect {
-        x: dest.x - crop.x * sx,
-        y: dest.y - crop.y * sy,
-        width: natural.0 * sx,
-        height: natural.1 * sy,
-    };
+    // E138-M7: the whole image stretched, whatever its `preserveAspectRatio`.
+    let all = Rect { x: 0.0, y: 0.0, width: natural.0, height: natural.1 };
+    let m = [sx, 0.0, 0.0, sy, dest.x - crop.x * sx, dest.y - crop.y * sy];
     out.push(PaintCmd::PushClip { rect: dest, radius: [0.0; 4].into() });
-    emit_svg_into(svg, src.fonts, src.images, all, out);
+    emit_svg_at(svg, src.fonts, src.images, all, m, out);
     out.push(PaintCmd::PopClip);
 }
 

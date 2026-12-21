@@ -3851,7 +3851,8 @@ fn emit_svg(
     out: &mut Vec<PaintCmd>,
 ) {
     let dest = b.dimensions().content;
-    let drawn = paint_svg(doc, styled, fonts, images, b.style.node(), dest, out);
+    let id = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+    let drawn = paint_svg(doc, styled, fonts, images, b.style.node(), dest, id, out);
     if !b.overflow(styled).visible() {
         clip_svg(out, drawn, dest, [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
     }
@@ -3866,13 +3867,26 @@ pub(crate) fn emit_svg_into(
     dest: Rect,
     out: &mut Vec<PaintCmd>,
 ) {
+    emit_svg_at(svg, fonts, images, dest, [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], out);
+}
+
+/// E138-M7: the same, `dest` in the space of the matrix `m`.
+pub(crate) fn emit_svg_at(
+    svg: &ParsedSvg,
+    fonts: &FontDb,
+    images: &ImageStore,
+    dest: Rect,
+    m: [f32; 6],
+    out: &mut Vec<PaintCmd>,
+) {
     // E137-M1: in its own styles; the node ids are not those of the page.
-    let drawn = paint_svg(&svg.doc, &svg.styled, fonts, images, svg.svg_id, dest, out);
-    clip_svg(out, drawn, dest, [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
+    let drawn = paint_svg(&svg.doc, &svg.styled, fonts, images, svg.svg_id, dest, m, out);
+    clip_svg(out, drawn, dest, m);
 }
 
 /// Flatten the `<svg>` element `svg_id` of `doc` into `out` (E9-M1 §5.3), not
 /// clipped to `dest`: where in `out` it starts.
+#[allow(clippy::too_many_arguments)]
 fn paint_svg(
     doc: &Document,
     styled: &StyledTree,
@@ -3880,10 +3894,13 @@ fn paint_svg(
     images: &ImageStore,
     svg_id: NodeId,
     dest: Rect,
+    m: [f32; 6],
     out: &mut Vec<PaintCmd>,
 ) -> usize {
     let from = out.len();
     let Some((root_t, _inside)) = svg_viewport::enter(doc, svg_id, dest) else { return from };
+    let t = to_transform(m).pre_concat(to_transform(root_t));
+    let root_t = [t.sx, t.ky, t.kx, t.sy, t.tx, t.ty];
     let grads = collect_gradients(doc, styled, svg_id);
     let ctx = SvgCtx::of(doc, styled, svg_id); // E137-M1: also from the HTML around it
     for child in doc.children(svg_id) {
