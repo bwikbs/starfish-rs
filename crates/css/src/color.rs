@@ -676,7 +676,9 @@ fn parse_color_function(raw_args: &str) -> Option<Rgba> {
         // Already linear-light sRGB: gamma-encode directly.
         "srgb-linear" => [c1, c2, c3],
         // Wide gamuts: gamma channels → linear (per-space) → linear sRGB.
-        "display-p3" => p3_to_linear_srgb([c1, c2, c3]),
+        "display-p3" => p3_to_linear_srgb([c1, c2, c3].map(srgb_to_linear)),
+        // E128-M1: linear-light display-p3 (CSS Color 4 §10.5).
+        "display-p3-linear" => p3_to_linear_srgb([c1, c2, c3]),
         "rec2020" => rec2020_to_linear_srgb([c1, c2, c3]),
         "a98-rgb" => a98_to_linear_srgb([c1, c2, c3]),
         "prophoto-rgb" => prophoto_to_linear_srgb([c1, c2, c3]),
@@ -690,10 +692,10 @@ fn parse_color_function(raw_args: &str) -> Option<Rgba> {
     })
 }
 
-/// E44-M3: display-p3 (gamma) channels → linear sRGB. P3 uses the sRGB transfer
-/// curve, then P3-linear → XYZ(D65) → linear-sRGB (CSS Color 4 matrices).
-fn p3_to_linear_srgb(c: [f32; 3]) -> [f32; 3] {
-    let l = [srgb_to_linear(c[0]), srgb_to_linear(c[1]), srgb_to_linear(c[2])];
+/// E44-M3: linear display-p3 channels → linear sRGB (P3-linear → XYZ(D65) →
+/// linear-sRGB, CSS Color 4 matrices). E128-M1: the caller linearizes (P3
+/// uses the sRGB transfer curve).
+fn p3_to_linear_srgb(l: [f32; 3]) -> [f32; 3] {
     // P3-linear → linear sRGB (composed via XYZ D65).
     [
         1.224_940_2 * l[0] - 0.224_940_18 * l[1] + 0.0 * l[2],
@@ -702,11 +704,17 @@ fn p3_to_linear_srgb(c: [f32; 3]) -> [f32; 3] {
     ]
 }
 
-/// E44-M3: rec2020 (gamma) channels → linear sRGB. MVP best-effort: rec2020 uses
-/// its own transfer curve, but we approximate with the sRGB curve, then apply
-/// the rec2020-linear → linear-sRGB matrix (CSS Color 4).
+/// E44-M3: rec2020 (gamma) channels → linear sRGB: the rec2020-linear →
+/// linear-sRGB matrix (CSS Color 4). E128-M1: after rec2020's own transfer
+/// curve (it was the sRGB one).
 fn rec2020_to_linear_srgb(c: [f32; 3]) -> [f32; 3] {
-    let l = [srgb_to_linear(c[0]), srgb_to_linear(c[1]), srgb_to_linear(c[2])];
+    const A: f32 = 1.099_296_8;
+    const B: f32 = 0.018_053_97;
+    let lin = |v: f32| match v.abs() {
+        a if a < B * 4.5 => v / 4.5,
+        a => v.signum() * ((a + A - 1.0) / A).powf(1.0 / 0.45),
+    };
+    let l = c.map(lin);
     [
         1.660_491 * l[0] - 0.587_641_3 * l[1] - 0.072_849_85 * l[2],
         -0.124_550_3 * l[0] + 1.132_899_8 * l[1] - 0.008_349_29 * l[2],
@@ -714,10 +722,10 @@ fn rec2020_to_linear_srgb(c: [f32; 3]) -> [f32; 3] {
     ]
 }
 
-/// E44-M3: a98-rgb (gamma) channels → linear sRGB. A98 nominally uses a 1/2.2
-/// gamma; MVP approximates with the sRGB curve, then a98-linear → linear-sRGB.
+/// E44-M3: a98-rgb (gamma) channels → linear sRGB (a98-linear → linear-sRGB).
+/// E128-M1: after a98's own curve, a 563/256 power (it was the sRGB one).
 fn a98_to_linear_srgb(c: [f32; 3]) -> [f32; 3] {
-    let l = [srgb_to_linear(c[0]), srgb_to_linear(c[1]), srgb_to_linear(c[2])];
+    let l = c.map(|v| v.signum() * v.abs().powf(563.0 / 256.0));
     [
         1.398_242_7 * l[0] - 0.398_242_66 * l[1] + 0.0 * l[2],
         0.0 * l[0] + 1.0 * l[1] + 0.0 * l[2],
@@ -725,11 +733,14 @@ fn a98_to_linear_srgb(c: [f32; 3]) -> [f32; 3] {
     ]
 }
 
-/// E44-M3: prophoto-rgb (gamma) channels → linear sRGB. ProPhoto nominally uses
-/// a 1.8 gamma with a linear toe; MVP approximates with the sRGB curve, then
-/// prophoto-linear → linear-sRGB (CSS Color 4, D50→D65 Bradford composed).
+/// E44-M3: prophoto-rgb (gamma) channels → linear sRGB (prophoto-linear →
+/// linear-sRGB, CSS Color 4, D50→D65 Bradford composed). E128-M1: after
+/// ProPhoto's own curve, a 1.8 power with a linear toe (it was the sRGB one).
 fn prophoto_to_linear_srgb(c: [f32; 3]) -> [f32; 3] {
-    let l = [srgb_to_linear(c[0]), srgb_to_linear(c[1]), srgb_to_linear(c[2])];
+    let l = c.map(|v| match v.abs() {
+        a if a <= 16.0 / 512.0 => v / 16.0,
+        a => v.signum() * a.powf(1.8),
+    });
     [
         2.034_367_7 * l[0] - 0.727_650_8 * l[1] - 0.306_716_94 * l[2],
         -0.228_206_25 * l[0] + 1.231_752_3 * l[1] - 0.003_546_03 * l[2],
@@ -832,6 +843,7 @@ fn encode_srgb(c: f32) -> u8 {
 
 /// OKLab → sRGB [`Rgba`] (CSS Color 4 matrices: OKLab → LMS → linear sRGB).
 fn oklab_to_rgba(l: f32, a: f32, b: f32, alpha: u8) -> Option<Rgba> {
+    let l = l.clamp(0.0, 1.0); // E128-M1: lightness clamps (CSS Color 4 §9)
     let l_ = l + 0.396_337_78 * a + 0.215_803_76 * b;
     let m_ = l - 0.105_561_346 * a - 0.063_854_17 * b;
     let s_ = l - 0.089_484_18 * a - 1.291_485_5 * b;
@@ -849,6 +861,7 @@ fn oklab_to_rgba(l: f32, a: f32, b: f32, alpha: u8) -> Option<Rgba> {
 
 /// CIE Lab (D50) → sRGB [`Rgba`] (Lab → XYZ D50 → linear sRGB → gamma).
 fn lab_to_rgba(l: f32, a: f32, b: f32, alpha: u8) -> Option<Rgba> {
+    let l = l.clamp(0.0, 100.0); // E128-M1: lightness clamps (CSS Color 4 §9)
     const KAPPA: f32 = 24389.0 / 27.0;
     const EPS: f32 = 216.0 / 24389.0;
     let fy = (l + 16.0) / 116.0;
@@ -952,6 +965,9 @@ enum MixSpace {
     Lab,
     Lch,
     Hsl,
+    /// E128-M2: `srgb-linear`, `xyz`, `xyz-d50`, `xyz-d65` — linear maps of
+    /// one another, so a mix in any of them is the same colour.
+    Linear,
 }
 
 /// A hue-interpolation method for polar spaces (E26-M2).
@@ -1016,6 +1032,7 @@ fn parse_mix_prelude(s: &str) -> Option<(MixSpace, HueMethod)> {
         "lab" => MixSpace::Lab,
         "lch" => MixSpace::Lch,
         "hsl" => MixSpace::Hsl,
+        "srgb-linear" | "xyz" | "xyz-d50" | "xyz-d65" => MixSpace::Linear,
         _ => return None,
     };
     let hue = match it.next() {
@@ -1083,6 +1100,10 @@ fn decompose(space: MixSpace, c1: Rgba, c2: Rgba) -> ([f32; 3], [f32; 3], Option
             Some(2),
         ),
         MixSpace::Hsl => (rgba_to_hsl(c1), rgba_to_hsl(c2), Some(0)),
+        MixSpace::Linear => {
+            let lin = |c: Rgba| [c.r, c.g, c.b].map(|v| srgb_to_linear(v as f32 / 255.0));
+            (lin(c1), lin(c2), None)
+        }
         MixSpace::Srgb => unreachable!(),
     }
 }
@@ -1116,6 +1137,12 @@ fn recompose(space: MixSpace, k: [f32; 3], alpha: u8) -> Rgba {
             );
             Rgba { r, g, b, a: alpha }
         }
+        MixSpace::Linear => Rgba {
+            r: encode_srgb(k[0]),
+            g: encode_srgb(k[1]),
+            b: encode_srgb(k[2]),
+            a: alpha,
+        },
         MixSpace::Srgb => unreachable!(),
     }
 }
@@ -1585,6 +1612,7 @@ const COLOR_SPACES: &[&str] = &[
     "srgb",
     "srgb-linear",
     "display-p3",
+    "display-p3-linear",
     "a98-rgb",
     "prophoto-rgb",
     "rec2020",
@@ -1894,7 +1922,8 @@ impl Strict {
                     // color(): to linear sRGB, then gamut-clip by clamping
                     // (encode_srgb clamps each channel to [0, 1]).
                     (_, "srgb-linear") => k,
-                    (_, "display-p3") => p3_to_linear_srgb(k),
+                    (_, "display-p3") => p3_to_linear_srgb(k.map(srgb_to_linear)),
+                    (_, "display-p3-linear") => p3_to_linear_srgb(k),
                     (_, "a98-rgb") => a98_to_linear_srgb(k),
                     (_, "prophoto-rgb") => prophoto_to_linear_srgb(k),
                     (_, "rec2020") => rec2020_to_linear_srgb(k),
@@ -2288,6 +2317,23 @@ mod e44m3_tests {
         for sp in ["display-p3", "rec2020", "a98-rgb", "prophoto-rgb"] {
             close_tol(parse_color(&format!("color({sp} 1 1 1)")), 255, 255, 255, 2);
         }
+    }
+
+    #[test]
+    fn wide_gamut_curves_linear_mix_and_lightness_clamp() {
+        // E128: sRGB #008000 in each space (the css-color reftests' values).
+        for c in [
+            "color(a98-rgb 0.281363 0.498012 0.116746)",
+            "color(prophoto-rgb 0.230479 0.395789 0.129968)",
+            "color(rec2020 0.235202 0.431704 0.085432)",
+            "color(display-p3-linear 0.0383 0.2087 0.0156)",
+        ] {
+            close_tol(parse_color(c), 0, 128, 0, 1);
+        }
+        close_tol(parse_color_mix("in xyz, red, green"), 188, 92, 0, 1);
+        close_tol(parse_color_mix("in srgb-linear, red, green"), 188, 92, 0, 1);
+        assert_eq!(parse_color("lab(150 150 20)"), parse_color("lab(100 150 20)"));
+        assert_eq!(parse_color("oklch(1.5 0.5 50)"), parse_color("oklch(1 0.5 50)"));
     }
 
     #[test]
