@@ -9,7 +9,7 @@ use starfish_css::{
 };
 use starfish_dom::{Document, NodeId};
 
-use crate::computed::{BorderStyle, ComputedStyle, Content, Length};
+use crate::computed::{BorderStyle, ComputedStyle, Content, Length, UnderlinePosition};
 use crate::matching::matches;
 use crate::properties::{
     apply_declaration, border_sides, border_width_mut, copy_property, css_wide_keyword,
@@ -1186,7 +1186,37 @@ fn apply_rules(
     style.overflow = style.overflow.computed();
     finish_images(style, parent);
     style.appearance_fallback = disables_appearance(&matched);
-    uses_attr
+    let uses_lang = auto_by_language(style, &matched, doc, element);
+    uses_attr || uses_lang
+}
+
+/// E134-M4: `auto` positions of emphasis marks and of the underline of vertical
+/// text, which depend on the language of `element`. Returns whether there are
+/// any: such a style is not shared.
+// shortcut: the computed value is the side used, so a child in another language
+// keeps the marks of its parent; keep `auto` when a page mixes them.
+fn auto_by_language(
+    style: &mut ComputedStyle,
+    matched: &[MatchedDecl],
+    doc: &Document,
+    element: NodeId,
+) -> bool {
+    let is = |of: &[&str]| {
+        let lang = crate::matching::language(doc, element).split('-').next().unwrap_or("");
+        of.iter().any(|l| lang.eq_ignore_ascii_case(l))
+    };
+    let emphasis = matched.iter().rev().find(|m| m.declaration.name == "text-emphasis-position");
+    let emphasis = emphasis.is_some_and(|m| keyword(m.declaration, "auto"));
+    if emphasis {
+        style.text_emphasis_over = !is(&["zh"]);
+    }
+    let underline = style.writing_mode.is_vertical()
+        && !style.text_decoration_line.is_none()
+        && style.text_underline_position == UnderlinePosition::Auto;
+    if underline && is(&["ja", "ko", "mn"]) {
+        style.text_underline_position = UnderlinePosition::Right;
+    }
+    emphasis || underline
 }
 
 /// Whether `decl`'s whole value is the keyword `k` (ASCII case-insensitive).

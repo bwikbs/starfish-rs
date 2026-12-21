@@ -3885,6 +3885,22 @@ mod tests {
     }
 
     #[test]
+    fn auto_positions_follow_the_language() {
+        // E134-M4: also for elements that share every declaration.
+        let (doc, t) = style(
+            "<i lang=zh-CN><p>x</p></i><i lang=JA><b>x</b></i>",
+            "p, b { writing-mode: vertical-rl; text-decoration: underline; \
+             text-emphasis: dot; text-emphasis-position: auto }",
+        );
+        let of = |tag| {
+            let s = t.computed(find(&doc, tag));
+            (s.text_emphasis_over, s.text_underline_position)
+        };
+        assert_eq!(of("p"), (false, UnderlinePosition::Auto));
+        assert_eq!(of("b"), (true, UnderlinePosition::Right));
+    }
+
+    #[test]
     fn text_decoration_thickness_auto() {
         let (doc, t) = style("<p>x</p>", "p { text-decoration-thickness: auto }");
         assert_eq!(t.computed(find(&doc, "p")).text_decoration_thickness, None);

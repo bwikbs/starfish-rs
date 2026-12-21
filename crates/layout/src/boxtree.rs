@@ -434,6 +434,18 @@ fn is_letter_unit(c: char) -> bool {
     matches!(c.general_category_group(), G::Letter | G::Number) || c.is_alphabetic()
 }
 
+/// Whether `text-emphasis` marks `c`: not white space, controls, unassigned
+/// code points (E105-M3b), nor, E134-M4, punctuation but for a few symbols
+/// (CSS Text Decoration 3 §3.4).
+pub fn takes_emphasis_mark(c: char) -> bool {
+    use unicode_properties::{GeneralCategoryGroup as G, UnicodeGeneralCategory};
+    match c.general_category_group() {
+        G::Separator | G::Other => false,
+        G::Punctuation => "#%‰‱٪؉؊&⁊@§¶⁋⁓〽﹟＃﹪％﹠＆﹫＠".contains(c),
+        _ => true,
+    }
+}
+
 /// Titlecase the first letter unit of each whitespace-delimited word; leave the
 /// rest as authored (CSS `capitalize` does not lowercase the tail). `in_word`:
 /// `s` continues a word that has its first letter already.

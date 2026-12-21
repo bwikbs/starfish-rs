@@ -6148,26 +6148,11 @@ fn emit_emphasis_marks(
         let advance = cum - prev_w;
         let center_x = c.x + prev_w + advance / 2.0;
         prev_w = cum;
-        // Skip whitespace base chars (no mark over a space).
-        if ch.is_whitespace() || is_invisible(ch) {
+        if !starfish_layout::takes_emphasis_mark(ch) {
             continue;
         }
         emit_one_mark(center_x, cy, em, mark, color, q, fonts, out);
     }
-}
-
-/// E105-M3b: control and format characters and noncharacters (Cc, Cf, part of
-/// Cn) get no emphasis mark (css-text-decor-3 §3.4).
-// shortcut: the other unassigned code points and punctuation still get one,
-// until the crate has a table of general categories.
-fn is_invisible(ch: char) -> bool {
-    ch.is_control()
-        || (ch as u32) & 0xFFFE == 0xFFFE
-        || matches!(ch as u32,
-            0xAD | 0x600..=0x605 | 0x61C | 0x6DD | 0x70F | 0x8E2 | 0x180E
-            | 0x200B..=0x200F | 0x202A..=0x202E | 0x2060..=0x206F | 0xFDD0..=0xFDEF
-            | 0xFEFF | 0xFFF9..=0xFFFB | 0x110BD | 0x1BCA0..=0x1BCA3
-            | 0x1D173..=0x1D17A | 0xE0001 | 0xE0020..=0xE007F)
 }
 
 /// E41-M3: emit one emphasis mark centered at `(cx, cy)`.
@@ -6620,6 +6605,17 @@ mod tests {
         );
         let marks = cmds.iter().filter(|c| matches!(c, PaintCmd::SvgShape { .. })).count();
         assert_eq!(marks, 2, "{cmds:?}");
+    }
+
+    #[test]
+    fn emphasis_skips_punctuation() {
+        // E134-M4: but `&` is a word.
+        let cmds = list(
+            "<html><body><p>(a-b)&amp;c!</p></body></html>",
+            "body{margin:0} p{margin:0;font-size:20px;text-emphasis:filled dot}",
+        );
+        let marks = cmds.iter().filter(|c| matches!(c, PaintCmd::SvgShape { .. })).count();
+        assert_eq!(marks, 4, "{cmds:?}");
     }
 
     #[test]
