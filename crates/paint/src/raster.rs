@@ -16,6 +16,7 @@ use starfish_style::{
     Rgba,
 };
 
+use crate::display::geom_ops; // E137-M2
 use crate::display::{
     GradKind, GradSpread, GradUnits, MaskBox, MaskComposite, MaskMode, PaintCmd, Radii, SvgFillRule, SvgGeom, SvgGradient, SvgLineCap,
     SvgLineJoin, SvgPaint, SvgStrokeStyle, TextClipGlyph,
@@ -726,7 +727,8 @@ fn map_px(m: &[f32; 6], x0: f32, y0: f32, x1: f32, y1: f32) -> Px {
         }
         (l, t, r, b) = (l.min(px), t.min(py), r.max(px), b.max(py));
     }
-    px_grow(px_of(l, t, r, b), 1)
+    // E137-M2: grown before it is in whole pixels: a line along them has no area.
+    px_of(l - 1.0, t - 1.0, r + 1.0, b + 1.0)
 }
 
 /// A copy of `pm`'s area `r` (`None` when empty).
@@ -1402,7 +1404,11 @@ fn draw_svg_shape(
     style: &SvgStrokeStyle,
     bbox: &Rect,
 ) -> Px {
-    let Some(path) = svg_path(geom) else {
+    // E137-M2: dashes start where the shape does; and a circle has the outline
+    // of the path of arcs that SVG 2 §10.3 says it is.
+    let circle = stroke.is_some() && matches!(geom, SvgGeom::Ellipse { .. });
+    let as_path = (circle || style.dash.is_some()).then(|| SvgGeom::Path(geom_ops(geom)));
+    let Some(path) = svg_path(as_path.as_ref().unwrap_or(geom)) else {
         return PX_EMPTY;
     };
     let m = transform;
@@ -5856,6 +5862,12 @@ mod tests {
     }
 
     // E38-M3: a red rect clipped to a circle paints only inside the circle.
+    /// E137-M2: a stroke along whole pixels is drawn in a clip too.
+    #[test]
+    fn a_line_along_the_pixels_is_not_empty() {
+        assert_eq!(map_px(&[1.0, 0.0, 0.0, 1.0, 0.0, 0.0], 2.0, 5.0, 9.0, 5.0), [1, 4, 10, 6]);
+    }
+
     #[test]
     fn svg_clip_path_masks_to_circle() {
         let fonts = FontDb::load().unwrap();

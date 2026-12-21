@@ -799,7 +799,7 @@ pub(crate) struct MotionPath {
 }
 
 impl MotionPath {
-    fn new(ops: &[PathOp]) -> MotionPath {
+    pub(crate) fn new(ops: &[PathOp]) -> MotionPath {
         let mut mp = MotionPath::default();
         let (mut cur, mut start, mut len) = ([0.0; 2], [0.0; 2], 0.0);
         let p = |x: f32, y: f32| [x as f64, y as f64];

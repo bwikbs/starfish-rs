@@ -51,6 +51,7 @@ const PROPS: &[(&str, bool, Kind)] = &[
     ("rx", false, Kind::Geometry { auto: true, negative: false }),
     ("ry", false, Kind::Geometry { auto: true, negative: false }),
     ("d", false, Kind::PathData),
+    ("path-length", false, Kind::Number), // E137-M2
     ("fill", true, Kind::Paint),
     ("fill-opacity", true, Kind::Number),
     ("fill-rule", true, Kind::Words(&["nonzero", "evenodd"])),

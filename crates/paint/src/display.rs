@@ -1593,12 +1593,15 @@ fn shape_perimeter(shape: &ClipShape, bb: &Rect) -> Vec<(f32, f32)> {
 /// E69-M1: flatten SVG path ops into a polyline (path order). Curves are
 /// sampled into fixed-count segments; multiple subpaths concatenate (MVP).
 fn flatten_path(data: &str) -> Vec<(f32, f32)> {
+    flatten_ops(&crate::svg_path::parse_path_data(data))
+}
+
+fn flatten_ops(ops: &[crate::svg_path::PathOp]) -> Vec<(f32, f32)> {
     const N: usize = 24; // samples per curve
-    let ops = crate::svg_path::parse_path_data(data);
     let mut pts: Vec<(f32, f32)> = Vec::new();
     let mut cur = (0.0f32, 0.0f32);
     let mut sub_start = (0.0f32, 0.0f32);
-    for op in &ops {
+    for op in ops {
         match *op {
             crate::svg_path::PathOp::MoveTo(x, y) => {
                 cur = (x, y);
@@ -5028,6 +5031,16 @@ fn resolve_paints(
     } else {
         0.0
     };
+    // E137-M2: in the units of the `pathLength`; of 0, the dashes have no end.
+    let scale = dash.as_ref().and_then(|_| path_length(doc, styled, id)).and_then(|l| {
+        let ops = geom_ops(&build_geom(doc, styled, id)?);
+        Some(crate::smil::MotionPath::new(&ops).length() as f32 / l)
+    });
+    let dash = dash.filter(|_| scale.is_none_or(f32::is_finite));
+    let (dash, dash_offset) = match scale.filter(|_| dash.is_some()) {
+        Some(k) => (dash.map(|d| d.iter().map(|v| v * k).collect()), dash_offset * k),
+        None => (dash, dash_offset),
+    };
     // E74-M2: stroke-miterlimit must be ≥ 1; anything else is invalid → initial 4.
     let miter_limit = inh("stroke-miterlimit")
         .and_then(|s| s.trim().parse::<f32>().ok())
@@ -5415,12 +5428,13 @@ fn emit_svg_text(
     // E73-M1: a `<textPath>` child lays the glyphs along a referenced `<path>`
     // instead of the straight baseline. Only the textPath branch activates when
     // such a child exists; a plain `<text>` renders byte-identically below.
-    if let Some(tp) = doc
-        .children(id)
-        .into_iter()
-        .find(|&c| doc.tag_name(c) == Some("textPath"))
-    {
-        emit_svg_textpath(doc, fonts, tp, &font, &lm, color, eff, out);
+    // E137-M2: each of several on its own path.
+    let mut paths = doc.children(id);
+    paths.retain(|&c| doc.tag_name(c) == Some("textPath"));
+    if !paths.is_empty() {
+        for tp in paths {
+            emit_svg_textpath(doc, styled, fonts, tp, &font, &lm, color, eff, out);
+        }
         return;
     }
 
@@ -5487,6 +5501,7 @@ fn emit_svg_text(
 #[allow(clippy::too_many_arguments)]
 fn emit_svg_textpath(
     doc: &Document,
+    styled: &StyledTree,
     fonts: &FontDb,
     tp: NodeId,
     font: &SvgFont,
@@ -5495,20 +5510,7 @@ fn emit_svg_textpath(
     eff: [f32; 6],
     out: &mut Vec<PaintCmd>,
 ) {
-    let Some(href) = doc
-        .get_attribute(tp, "href")
-        .or_else(|| doc.get_attribute(tp, "xlink:href"))
-    else {
-        return;
-    };
-    let target = href.strip_prefix('#').unwrap_or(href);
-    let Some(path_id) = svg_find_by_id(doc, target) else {
-        return;
-    };
-    let Some(d) = doc.get_attribute(path_id, "d") else {
-        return;
-    };
-    let pts = flatten_path(d);
+    let Some((mut pts, length)) = textpath_line(doc, styled, tp) else { return };
     if pts.len() < 2 {
         return;
     }
@@ -5518,6 +5520,10 @@ fn emit_svg_textpath(
         .sum();
     if total <= 0.0 {
         return;
+    }
+    // E137-M2: along the other side, from the end back.
+    if doc.get_attribute(tp, "side").is_some_and(|s| s.trim().eq_ignore_ascii_case("right")) {
+        pts.reverse();
     }
 
     let mut text = String::new();
@@ -5535,10 +5541,16 @@ fn emit_svg_textpath(
         Some(s) => {
             let s = s.trim();
             if let Some(p) = s.strip_suffix('%') {
+                // (Of a `pathLength` of 0, it is 0.)
+                let total = if length == Some(0.0) { 0.0 } else { total };
                 p.trim().parse::<f32>().ok().map_or(0.0, |v| v / 100.0 * total)
             } else {
                 let s = s.strip_suffix("px").unwrap_or(s);
-                s.trim().parse::<f32>().unwrap_or(0.0)
+                match s.trim().parse::<f32>() {
+                    // E137-M2: in the units of the `pathLength`.
+                    Ok(v) if v != 0.0 => length.map_or(v, |l| v * total / l),
+                    _ => 0.0,
+                }
             }
         }
         None => 0.0,
@@ -5633,6 +5645,63 @@ fn emit_svg_textpath(
         dist += adv + letter_spacing;
     }
     out.push(PaintCmd::PopTransform);
+}
+
+/// E137-M2: the line the `<textPath>` `tp` runs along, and the length its author
+/// gives it: its `path`, else the shape it refers to, in the space of that.
+fn textpath_line(
+    doc: &Document,
+    styled: &StyledTree,
+    tp: NodeId,
+) -> Option<(Vec<(f32, f32)>, Option<f32>)> {
+    let own = doc.get_attribute(tp, "path").map(crate::svg_path::parse_path_data);
+    if let Some(ops) = own.filter(|o| !o.is_empty()) {
+        return Some((flatten_ops(&ops), None));
+    }
+    let href = doc.get_attribute(tp, "href").or_else(|| doc.get_attribute(tp, "xlink:href"))?;
+    let shape = svg_find_by_id(doc, href.strip_prefix('#').unwrap_or(href))?;
+    let mut pts = flatten_ops(&geom_ops(&build_geom(doc, styled, shape)?));
+    let identity = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+    let m = effective_transform(identity, doc.get_attribute(shape, "transform"));
+    for p in &mut pts {
+        *p = (m[0] * p.0 + m[2] * p.1 + m[4], m[1] * p.0 + m[3] * p.1 + m[5]);
+    }
+    Some((pts, path_length(doc, styled, shape)))
+}
+
+/// E137-M2: the length the author says the shape `id` has (`pathLength`).
+fn path_length(doc: &Document, styled: &StyledTree, id: NodeId) -> Option<f32> {
+    let css = match styled.get(id).and_then(|s| s.svg_property("path-length")) {
+        Some(SvgValue::Text(v)) => Some(v.as_str()),
+        _ => None,
+    };
+    let attr = |name| doc.get_attribute(id, name);
+    // (The HTML parser keeps the case of an SVG attribute as written.)
+    let v = css.or_else(|| attr("pathLength")).or_else(|| attr("pathlength"))?;
+    v.trim().parse::<f32>().ok().filter(|v| v.is_finite() && *v >= 0.0)
+}
+
+/// E137-M2: a shape as a path, from where SVG 2 §7 has it start.
+pub(crate) fn geom_ops(geom: &SvgGeom) -> Vec<crate::svg_path::PathOp> {
+    let d = match geom {
+        SvgGeom::Path(ops) => return ops.clone(),
+        SvgGeom::Line { x1, y1, x2, y2 } => format!("M{x1} {y1}L{x2} {y2}"),
+        SvgGeom::Rect { x, y, w, h, rx, ry } if *rx <= 0.0 || *ry <= 0.0 => {
+            format!("M{x} {y}h{w}v{h}h{}z", -w)
+        }
+        SvgGeom::Rect { x, y, w, h, rx, ry } => {
+            let (r, w, h) = (format!("a{rx} {ry} 0 0 1"), w - 2.0 * rx, h - 2.0 * ry);
+            format!(
+                "M{} {y}h{w}{r} {rx} {ry}v{h}{r} {} {ry}h{}{r} {} {}v{}{r} {rx} {}z",
+                x + rx, -rx, -w, -rx, -ry, -h, -ry,
+            )
+        }
+        SvgGeom::Ellipse { cx, cy, rx, ry } => {
+            let (x, d) = (cx + rx, 2.0 * rx);
+            format!("M{x} {cy}a{rx} {ry} 0 0 1 {} 0a{rx} {ry} 0 0 1 {d} 0z", -d)
+        }
+    };
+    crate::svg_path::parse_path_data(&d)
 }
 
 /// E73-M1: concatenate a `<textPath>`'s text-node descendants (direct text and
@@ -9080,6 +9149,57 @@ mod tests {
         assert!(matches!(svg_shapes(&cmds)[..], [PaintCmd::SvgShape {
             fill: Some(SvgPaint::Color(f)), stroke: None, ..
         }] if *f == blue()), "{cmds:?}");
+    }
+
+    /// E137-M2: `<textPath>`: its `path`, a shape, the other side, several.
+    #[test]
+    fn textpath_lines() {
+        let runs = |content: &str| {
+            let page = format!("<html><body><svg width='99' height='99'>{content}</svg></body>");
+            let cmds = list(&page, "body { margin: 0 }");
+            // Where the first glyph of each run starts, and its direction.
+            let at = |w: &[PaintCmd]| match w {
+                [PaintCmd::PushTransform { matrix: m }, PaintCmd::GlyphRun { ascent, .. }] => {
+                    Some([m[4] - ascent * m[1], m[5] + ascent * m[0], m[0], m[1]].map(f32::round))
+                }
+                _ => None,
+            };
+            cmds.windows(2).filter_map(at).collect::<Vec<_>>()
+        };
+        let shapes = "<defs><path id=a d='M9 0H99' transform='translate(0 5)' pathLength='10'/>\
+                      <circle id=c cx='50' cy='50' r='9999'/></defs>";
+        let text = |t: &str| runs(&format!("{shapes}<text>{t}</text>"));
+        assert_eq!(text("<textPath path='M5 9H90' href='#a'>x</textPath>"), [[5.0, 9.0, 1.0, 0.0]]);
+        let right = text("<textPath path='M5 9H90' side=right>x</textPath>");
+        assert_eq!(right, [[90.0, 9.0, -1.0, 0.0]]);
+        let two = "<textPath href='#a' startOffset='5'>x</textPath><textPath href='#c'>x</textPath>";
+        assert_eq!(
+            text(two),
+            [[54.0, 5.0, 1.0, 0.0], [10049.0, 50.0, 0.0, 1.0]],
+        );
+    }
+
+    /// E137-M2: dashes in the units of the `pathLength`, from the start of the shape.
+    #[test]
+    fn dashes_of_a_path_length() {
+        let dash = |attrs: &str| {
+            let page = format!(
+                "<html><body><svg width='99' height='99'><rect width='20' height='30' stroke='red' \
+                 stroke-dasharray='1 3' stroke-dashoffset='2' {attrs}/></svg></body></html>"
+            );
+            let cmds = list(&page, "");
+            let Some(PaintCmd::SvgShape { stroke_style: s, .. }) = svg_shapes(&cmds).pop() else {
+                panic!("no shape");
+            };
+            (s.dash.clone(), s.dash_offset)
+        };
+        assert_eq!(dash(""), (Some(vec![1.0, 3.0]), 2.0));
+        assert_eq!(dash("pathLength='10'"), (Some(vec![10.0, 30.0]), 20.0));
+        assert_eq!(dash("pathLength='0'").0, None);
+        let circle = SvgGeom::Ellipse { cx: 5.0, cy: 5.0, rx: 4.0, ry: 4.0 };
+        assert_eq!(geom_ops(&circle)[0], crate::svg_path::PathOp::MoveTo(9.0, 5.0));
+        let round = SvgGeom::Rect { x: 1.0, y: 2.0, w: 9.0, h: 9.0, rx: 3.0, ry: 2.0 };
+        assert_eq!(geom_ops(&round)[0], crate::svg_path::PathOp::MoveTo(4.0, 2.0));
     }
 
     #[test]
