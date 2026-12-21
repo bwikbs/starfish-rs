@@ -726,9 +726,15 @@ fn calculate_block_width(
             + style.border_bottom_width;
         let w = box_ratio(style)
             .and_then(|_| definite_height(style, b.cb_height, pb_v))
-            .and_then(|h| ratio_width(style, h, pb_h, pb_v))
-            .unwrap_or(fill);
-        (w, margin_l.unwrap_or(0.0), margin_r.unwrap_or(0.0))
+            .and_then(|h| ratio_width(style, h, pb_h, pb_v));
+        match w {
+            // E119-M3: as a definite width, `auto` margins share what it leaves.
+            Some(w) => {
+                let (ml, mr) = fixed_margins(w);
+                (w, ml, mr)
+            }
+            None => (fill, margin_l.unwrap_or(0.0), margin_r.unwrap_or(0.0)),
+        }
     } else {
         let w = width_resolved.unwrap();
         let (ml, mr) = fixed_margins(w);
@@ -1436,12 +1442,21 @@ fn layout_abs_box(
     let anchor_size_w = anchor_size(s, anchors, false);
     let anchor_size_h = anchor_size(s, anchors, true);
 
+    // E92-M2 (E119-M3: known before the width, which a ratio may take from
+    // the height).
+    b.cb_height = Some(cbh);
+    // E119-M3: an `aspect-ratio` sizes the axis left `auto` from the other:
+    // the height (not the insets) once the width is known, the width from a
+    // definite height.
+    let ratio = !b.replaced_block && box_ratio(s).is_some();
+    let ratio_w = ratio && specified_height(s, Some(cbh)).is_some();
+
     // --- width ---
     // The content width an auto `width` takes (a definite `width` goes through
     // the block width rules, box-sizing and min/max included, E13-M1).
     let auto_w = if anchor_size_w.is_some() {
         anchor_size_w
-    } else if resolve(&s.width, cbw).is_some() {
+    } else if resolve(&s.width, cbw).is_some() || ratio_w {
         None
     } else {
         match (
@@ -1494,13 +1509,15 @@ fn layout_abs_box(
     // E92-M2: percentages of the height resolve against the padding box (§10.5),
     // and an auto height with `top` and `bottom` set fills it (§10.6.4) and is
     // definite for the children.
-    b.cb_height = Some(cbh);
     let inset_h = match (
         a_top.or(resolve(&s.top, cbh)),
         a_bottom.or(resolve(&s.bottom, cbh)),
     ) {
         (Some(t), Some(bo))
-            if matches!(s.height, Length::Auto) && !b.replaced_block && anchor_size_h.is_none() =>
+            if matches!(s.height, Length::Auto)
+                && !b.replaced_block
+                && anchor_size_h.is_none()
+                && !ratio =>
         {
             let pb_v = s.border_top_width
                 + s.border_bottom_width

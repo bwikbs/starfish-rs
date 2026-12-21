@@ -3308,6 +3308,24 @@ mod tests {
         assert_eq!(size("d").0, 90.0);
     }
 
+    /// E119-M3: an absolutely positioned box between four insets takes its
+    /// width from them and its height from the ratio; `auto` margins centre
+    /// a width the ratio gives.
+    #[test]
+    fn aspect_ratio_abspos_and_auto_margins() {
+        let (doc, t) = build(
+            "<html><body><div id='p'><div id='a'></div></div><div id='b'></div></body></html>",
+            "body{margin:0;width:200px} #p{position:relative;width:100px;height:500px} \
+             #a{position:absolute;inset:0;aspect-ratio:2} \
+             #b{height:50px;aspect-ratio:1;margin:0 auto}",
+        );
+        let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+        let a = box_for(&root, find_id(&doc, "a")).unwrap().dimensions;
+        assert_eq!((a.content.width, a.content.height), (100.0, 50.0));
+        let b = box_for(&root, find_id(&doc, "b")).unwrap().dimensions;
+        assert_eq!((b.content.x, b.content.width), (75.0, 50.0));
+    }
+
     #[test]
     fn aspect_ratio_ignored_when_height_explicit() {
         // Explicit height wins over the ratio (height auto is required to derive).
