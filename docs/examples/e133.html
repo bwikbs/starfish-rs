@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>E133: floats and positioned boxes</title>
+<style>
+  body { margin: 12px; font: 14px sans-serif; }
+  h2 { font-size: 14px; margin: 14px 0 4px; clear: both; }
+  .box { position: relative; width: 300px; background: #eee; display: flow-root; }
+  .l, .r { background: #9bd; height: 20px; }
+  .l { float: left; width: 60px; }
+  .r { float: right; width: 60px; }
+  .abs { position: absolute; background: #fb6; }
+  .bfc { overflow: hidden; background: #8c8; }
+  .in { display: inline-block; vertical-align: top; background: #c8c; height: 40px; }
+</style>
+
+<h2>M1: static position beside a float, centered, and in rtl</h2>
+<div class="box" style="height: 24px; text-align: center">
+  <div class="l"></div><p style="margin: 0"></p><span class="abs">at the center</span>
+</div>
+<div class="box" style="height: 24px; direction: rtl">
+  <p style="margin: 0"></p><div class="abs">ends at the right edge</div>
+</div>
+
+<h2>M2: the left side gives way in rtl</h2>
+<div class="box" style="direction: rtl">
+  <div class="bfc" style="width: 120px">a 120px block</div>
+  <div class="bfc" style="width: 120px; position: relative; left: 10px; right: 30px">right: 30px wins</div>
+</div>
+
+<h2>M3: clear on floats</h2>
+<div class="box">
+  <div class="l">1</div><div class="l" style="clear: left">2</div><div class="r">3</div>
+</div>
+
+<h2>M4: a box with its own flow, clear of both floats along its height</h2>
+<div class="box">
+  <div class="l"></div><div class="l" style="clear: left; width: 120px"></div>
+  <div class="bfc" style="height: 40px">overflow: hidden</div>
+</div>
+
+<h2>M5: a high line, and one too wide to stay beside the floats</h2>
+<div class="box">
+  <div class="l"></div><div class="l" style="clear: left; width: 120px"></div>
+  <span class="in" style="width: 100px">40px high</span>
+  <span class="in" style="width: 260px">below the floats</span>
+</div>
