@@ -182,7 +182,8 @@ impl Rects<'_> {
             }
             let own = matches!(b.style, BoxStyleRef::Node(n) if n == id);
             let r = b.dimensions.border_box();
-            if own && b.kind == BoxKind::InlineBox {
+            // E117-M4: and an atomic inline (an `<svg>`, a `<canvas>`) is its box.
+            if own && b.kind != BoxKind::TextRun {
                 out.push((self.area)(&b.dimensions));
                 continue;
             }

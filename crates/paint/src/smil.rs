@@ -372,12 +372,14 @@ fn timing(doc: &Document, ids: &HashMap<&str, NodeId>, el: NodeId, depth: usize)
         Some(v) => instance_times(doc, ids, v, depth).0,
         None => vec![0.0],
     };
+    begins.extend(doc.smil_instances(el, false)); // E117-M4
     begins.sort_by(f64::total_cmp);
     begins.dedup();
     let (mut ends, end_open) = match a("end") {
         Some(v) => instance_times(doc, ids, v, depth),
         None => (Vec::new(), true),
     };
+    ends.extend(doc.smil_instances(el, true));
     ends.sort_by(f64::total_cmp);
     Timing {
         begins,
@@ -401,6 +403,55 @@ fn timing(doc: &Document, ids: &HashMap<&str, NodeId>, el: NodeId, depth: usize)
         },
         freeze: a("fill") == Some("freeze"),
     }
+}
+
+/// E117-M4: the intervals and simple duration of the animation element
+/// `el`, for `getStartTime` / `getSimpleDuration`.
+pub(crate) fn intervals(doc: &Document, el: NodeId) -> Option<(Vec<(f64, f64)>, Option<f64>)> {
+    doc.tag_name(el).and_then(anim_kind)?;
+    let (ids, _) = walk(doc);
+    let tm = timing(doc, &ids, el, 0);
+    Some((tm.intervals(), tm.dur))
+}
+
+/// E117-M4: the times an animation element begins (0), ends (1) or repeats
+/// (2, with the iteration) after `t0` up to `t1`, in time order; and the
+/// first such time after `t1`.
+pub(crate) fn events(
+    doc: &Document,
+    t0: f64,
+    t1: f64,
+) -> (Vec<(f64, NodeId, u8, u32)>, Option<f64>) {
+    let (ids, anims) = walk(doc);
+    let (mut out, mut next) = (Vec::new(), None::<f64>);
+    let mut at = |t: f64, el: NodeId, kind: u8, iter: u32, out: &mut Vec<_>| {
+        if t > t0 && t <= t1 {
+            out.push((t, el, kind, iter));
+        } else if t > t1 && t.is_finite() {
+            next = Some(next.map_or(t, |n| n.min(t)));
+        }
+    };
+    for el in anims {
+        let tm = timing(doc, &ids, el, 0);
+        for (b, e) in tm.intervals() {
+            at(b, el, 0, 0, &mut out);
+            if let Some(d) = tm.dur.filter(|d| d.is_finite() && *d > 0.0) {
+                // The repeats in (t0, t1], and the first after.
+                let first = (((t0 - b) / d).floor() + 1.0).max(1.0);
+                let mut k = first;
+                while b + k * d < e && k < first + 1000.0 {
+                    at(b + k * d, el, 2, k as u32, &mut out);
+                    if b + k * d > t1 {
+                        break;
+                    }
+                    k += 1.0;
+                }
+            }
+            at(e, el, 1, 0, &mut out);
+        }
+    }
+    out.sort_by(|a, b| a.0.total_cmp(&b.0));
+    (out, next)
 }
 
 // --- values ---
@@ -742,7 +793,7 @@ fn parse_numbers(v: &str) -> Option<Vec<f64>> {
 /// A motion path flattened to line pieces, with its vertices and their
 /// distance along the path.
 #[derive(Debug, Clone, Default)]
-struct MotionPath {
+pub(crate) struct MotionPath {
     segs: Vec<([f64; 2], [f64; 2])>,
     vertices: Vec<([f64; 2], f64)>,
 }
@@ -809,12 +860,12 @@ impl MotionPath {
         mp
     }
 
-    fn length(&self) -> f64 {
+    pub(crate) fn length(&self) -> f64 {
         self.vertices.last().map_or(0.0, |v| v.1)
     }
 
     /// The point at `frac` of the length and the tangent angle (degrees).
-    fn at(&self, frac: f64) -> ([f64; 2], f64) {
+    pub(crate) fn at(&self, frac: f64) -> ([f64; 2], f64) {
         let mut left = frac.clamp(0.0, 1.0) * self.length();
         let angle = |a: [f64; 2], b: [f64; 2]| (b[1] - a[1]).atan2(b[0] - a[0]).to_degrees();
         let mut last = None;
@@ -876,6 +927,101 @@ fn shape_path(doc: &Document, el: NodeId) -> Option<String> {
         }
         _ => return None,
     })
+}
+
+/// E117-M4: the path of a basic shape or `<path>`, as `getTotalLength` /
+/// `getPointAtLength` measure it.
+pub(crate) fn outline(doc: &Document, el: NodeId) -> Option<MotionPath> {
+    let ops = parse_path_data(&shape_path(doc, el)?);
+    Some(MotionPath::new(&ops))
+}
+
+/// E117-M4: the user-space bounding box `[x, y, width, height]` of a basic
+/// shape or `<path>` (curves by their extremes), as `getBBox` gives it.
+pub(crate) fn shape_bbox(doc: &Document, el: NodeId) -> Option<[f64; 4]> {
+    let n = |name: &str| {
+        attr(doc, el, name)
+            .and_then(|v| parse_numbers(v.trim_end_matches("px"))?.first().copied())
+            .unwrap_or(0.0)
+    };
+    match doc.tag_name(el)? {
+        "rect" => return Some([n("x"), n("y"), n("width").max(0.0), n("height").max(0.0)]),
+        "circle" => {
+            let r = n("r").max(0.0);
+            return Some([n("cx") - r, n("cy") - r, 2.0 * r, 2.0 * r]);
+        }
+        "ellipse" => {
+            let (rx, ry) = (n("rx").max(0.0), n("ry").max(0.0));
+            return Some([n("cx") - rx, n("cy") - ry, 2.0 * rx, 2.0 * ry]);
+        }
+        _ => {}
+    }
+    let ops = parse_path_data(&shape_path(doc, el)?);
+    let (mut lo, mut hi) = ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]);
+    let mut acc = |p: [f64; 2]| {
+        for i in 0..2 {
+            lo[i] = lo[i].min(p[i]);
+            hi[i] = hi[i].max(p[i]);
+        }
+    };
+    let mut cur = [0.0; 2];
+    let p = |x: f32, y: f32| [x as f64, y as f64];
+    for op in &ops {
+        cur = match *op {
+            PathOp::MoveTo(x, y) | PathOp::LineTo(x, y) => p(x, y),
+            PathOp::Close => cur,
+            PathOp::QuadTo(cx, cy, x, y) => {
+                let (q, e) = (p(cx, cy), p(x, y));
+                let c1 = std::array::from_fn(|i| cur[i] + 2.0 / 3.0 * (q[i] - cur[i]));
+                let c2 = std::array::from_fn(|i| e[i] + 2.0 / 3.0 * (q[i] - e[i]));
+                cubic_extremes(cur, c1, c2, e, &mut acc);
+                e
+            }
+            PathOp::CubicTo(a, b, c, d, x, y) => {
+                let e = p(x, y);
+                cubic_extremes(cur, p(a, b), p(c, d), e, &mut acc);
+                e
+            }
+        };
+        acc(cur);
+    }
+    (lo[0] <= hi[0]).then(|| [lo[0], lo[1], hi[0] - lo[0], hi[1] - lo[1]])
+}
+
+/// The points of a cubic where x or y turns (`acc` gets each).
+fn cubic_extremes(
+    p0: [f64; 2],
+    p1: [f64; 2],
+    p2: [f64; 2],
+    p3: [f64; 2],
+    acc: &mut impl FnMut([f64; 2]),
+) {
+    let at = |t: f64| -> [f64; 2] {
+        let r = 1.0 - t;
+        std::array::from_fn(|i| {
+            r * r * r * p0[i] + 3.0 * r * r * t * p1[i] + 3.0 * r * t * t * p2[i] + t * t * t * p3[i]
+        })
+    };
+    for i in 0..2 {
+        // The derivative over 3: a t² + b t + c.
+        let a = -p0[i] + 3.0 * p1[i] - 3.0 * p2[i] + p3[i];
+        let b = 2.0 * (p0[i] - 2.0 * p1[i] + p2[i]);
+        let c = p1[i] - p0[i];
+        let roots = if a.abs() < 1e-12 {
+            if b.abs() < 1e-12 { vec![] } else { vec![-c / b] }
+        } else {
+            let disc = b * b - 4.0 * a * c;
+            if disc < 0.0 {
+                vec![]
+            } else {
+                let s = disc.sqrt();
+                vec![(-b + s) / (2.0 * a), (-b - s) / (2.0 * a)]
+            }
+        };
+        for t in roots.into_iter().filter(|t| *t > 0.0 && *t < 1.0) {
+            acc(at(t));
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

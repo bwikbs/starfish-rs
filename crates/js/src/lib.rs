@@ -48,6 +48,7 @@ pub use dom::geometry::set_text_measurer; // E105-M3c
 pub use dom::resource::{set_image_sizer, ImageSizer}; // E108-M1
 pub use dom::{set_sheet_collector, SheetCollector}; // E108-M3
 pub use dom::{set_smil_sampler, SmilSampler}; // E117-M3
+pub use dom::{set_smil_timeline, set_svg_geometry, SmilTimeline, SvgGeometry}; // E117-M4
 
 /// One captured `console` call.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -3838,6 +3839,19 @@ el.remove();\
         assert_eq!(lines[1], "0 0 200 50");
         assert_eq!(lines[2], "true");
         assert_eq!(lines[3], "true");
+    }
+
+    // E117-M4: an atomic inline's rectangle is its border box, not its
+    // margin box.
+    #[test]
+    fn an_atomic_inline_rect_leaves_out_its_margin() {
+        let lines = css_lines(
+            "<canvas id=c width=50 height=20 style='margin-left:8px'></canvas>\
+             <script>var r=document.getElementById('c').getBoundingClientRect();\
+             console.log(r.left, r.width)</script>",
+            "body{margin:0}",
+        );
+        assert_eq!(lines, vec!["8 50"]);
     }
 
     #[test]

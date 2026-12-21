@@ -451,6 +451,9 @@ pub struct Document {
     /// E117-M1: what scripts did to the SMIL timeline, as (clock, document
     /// time, paused) from that clock on (see [`Document::smil_time`]).
     smil_clock: Vec<(f64, f64, bool)>,
+    /// E117-M4: instance times scripts added to animation elements, as
+    /// (element, document time, an end time).
+    smil_instances: Vec<(NodeId, f64, bool)>,
 }
 
 /// E109-M2: what a mutation replaced, kept while a `MutationObserver`
@@ -519,6 +522,7 @@ impl Document {
             cssom: Cssom::default(), // E108-M3
             journal: None, // E109-M2
             smil_clock: Vec::new(),  // E117-M1
+            smil_instances: Vec::new(), // E117-M4
         }
     }
 
@@ -671,6 +675,7 @@ impl Document {
             cssom,
             journal,
             smil_clock,
+            smil_instances,
         } = self;
         (*root, *mutation_version) = (src.root, src.mutation_version);
         set(canvas_ops, &src.canvas_ops);
@@ -688,6 +693,7 @@ impl Document {
         set(cssom, &src.cssom);
         set(journal, &src.journal);
         set(smil_clock, &src.smil_clock);
+        set(smil_instances, &src.smil_instances);
         out
     }
 
@@ -932,6 +938,26 @@ impl Document {
             self.smil_clock.remove(0);
         }
         self.smil_clock.push((clock, time, paused));
+        self.mutation_version += 1;
+    }
+
+    /// E117-M4: the begin (`end` false) or end instance times scripts gave
+    /// the animation element `el` (`beginElement`, an event it waits for).
+    pub fn smil_instances(&self, el: NodeId, end: bool) -> impl Iterator<Item = f64> + '_ {
+        self.smil_instances
+            .iter()
+            .filter(move |i| i.0 == el && i.2 == end)
+            .map(|i| i.1)
+    }
+
+    /// E117-M4: add an instance time (document seconds) to `el`.
+    // shortcut: the oldest of 256 go; keep them per element if a page adds
+    // that many and needs the old ones.
+    pub fn add_smil_instance(&mut self, el: NodeId, time: f64, end: bool) {
+        if self.smil_instances.len() >= 256 {
+            self.smil_instances.remove(0);
+        }
+        self.smil_instances.push((el, time, end));
         self.mutation_version += 1;
     }
 

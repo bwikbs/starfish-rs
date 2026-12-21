@@ -47,6 +47,7 @@ mod members; // E107-M4
 mod options; // E114-M1
 mod svg; // E117-M1
 pub use svg::{set_smil_sampler, SmilSampler}; // E117-M3
+pub use svg::{set_smil_timeline, set_svg_geometry, SmilTimeline, SvgGeometry}; // E117-M4
 pub(crate) mod navigation;
 mod node;
 pub(crate) mod observer;

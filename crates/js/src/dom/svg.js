@@ -911,4 +911,292 @@
     createSVGTransform() { return transform(own({ type: 1, args: [1, 0, 0, 1, 0, 0] })); },
     createSVGTransformFromMatrix(m) { return transform(own({ type: 1, args: M(m).slice() })); },
   });
+
+  // --- E117-M4: geometry ---
+  // A minimal DOMPoint (getPointAtLength, getScreenCTM tests).
+  // shortcut: no DOMPointReadOnly.fromPoint / matrixTransform with DOMMatrix;
+  // add them with the rest of Geometry Interfaces.
+  if (typeof g.DOMPoint !== 'function') {
+    const P = new WeakMap();
+    const coord = (i, rw) => [function () { return P.get(this)[i]; }, rw ? function (v) { P.get(this)[i] = Number(v); } : undefined];
+    class DOMPointReadOnly {
+      constructor(x = 0, y = 0, z = 0, w = 1) { P.set(this, [x, y, z, w].map(Number)); }
+      matrixTransform(m) {
+        const [a, b, c, d, e, f] = M(m), [x, y, z, w] = P.get(this);
+        return new g.DOMPoint(a * x + c * y + e, b * x + d * y + f, z, w);
+      }
+      toJSON() { return { x: this.x, y: this.y, z: this.z, w: this.w }; }
+    }
+    class DOMPoint extends DOMPointReadOnly {}
+    'xyzw'.split('').forEach((k, i) => {
+      accessors(DOMPointReadOnly.prototype, { [k]: coord(i, false) });
+      accessors(DOMPoint.prototype, { [k]: coord(i, true) });
+    });
+    for (const C of [DOMPointReadOnly, DOMPoint]) define(g, C.name, { value: C, writable: true, configurable: true });
+  }
+
+  const IDENTITY = [1, 0, 0, 1, 0, 0];
+  const isSvg = (e) => e instanceof g.SVGElement;
+  // The transform attribute as SMIL animates it now.
+  function ownTransform(e) {
+    const text = native.animated(e, 'transform') ?? e.getAttribute('transform');
+    const list = parseTransforms(text) || [];
+    return list.reduce((m, t) => mul(m, transformMatrix(t)), IDENTITY);
+  }
+  // The content box of an outermost `<svg>` on the page: [x, y, w, h].
+  function contentBox(e) {
+    const r = e.getBoundingClientRect(), cs = g.getComputedStyle(e);
+    const px = (k) => parseFloat(cs.getPropertyValue(k)) || 0;
+    const l = px('border-left-width') + px('padding-left'), t = px('border-top-width') + px('padding-top');
+    const w = r.width - l - px('border-right-width') - px('padding-right');
+    return [r.left + l, r.top + t, w, r.height - t - px('border-bottom-width') - px('padding-bottom')];
+  }
+  // The size of the viewport an `<svg>` establishes.
+  function svgSize(e) {
+    if (e.parentElement && e.parentElement.closest('svg')) return [e.width.animVal.value, e.height.animVal.value];
+    return contentBox(e).slice(2);
+  }
+  // What an `<svg>`'s viewBox and preserveAspectRatio map its user space by.
+  function viewBoxMatrix(e) {
+    const vb = parseRect(native.animated(e, 'viewBox') ?? e.getAttribute('viewBox'));
+    if (!vb || vb.w <= 0 || vb.h <= 0) return IDENTITY;
+    const [w, h] = svgSize(e), par = parsePar(e.getAttribute('preserveAspectRatio'));
+    let sx = w / vb.w, sy = h / vb.h;
+    if (par.align !== 1) sx = sy = par.meet === 2 ? Math.max(sx, sy) : Math.min(sx, sy);
+    const ax = par.align === 1 ? 0 : (par.align - 2) % 3, ay = par.align === 1 ? 0 : Math.floor((par.align - 2) / 3);
+    const tx = -vb.x * sx + ((w - vb.w * sx) * ax) / 2, ty = -vb.y * sy + ((h - vb.h * sy) * ay) / 2;
+    return [sx, 0, 0, sy, tx, ty];
+  }
+  // The transform of an element's user space into its parent's.
+  function local(e) {
+    if (e.localName !== 'svg') return ownTransform(e);
+    const inner = e.parentElement && e.parentElement.closest('svg');
+    const xy = inner ? [1, 0, 0, 1, e.x.animVal.value, e.y.animVal.value] : IDENTITY;
+    return mul(xy, viewBoxMatrix(e));
+  }
+  // The matrix from `e`'s user space to its nearest viewport's (or, with
+  // `screen`, to the page).
+  function ctm(e, screen) {
+    let m = local(e);
+    for (let p = e.parentElement; p && isSvg(p); p = p.parentElement) {
+      if (p.localName === 'svg' && !screen) return mul(viewBoxMatrix(p), m);
+      m = mul(local(p), m);
+      if (p.localName === 'svg' && !(p.parentElement && p.parentElement.closest('svg'))) {
+        const [x, y] = contentBox(p);
+        return mul([1, 0, 0, 1, x, y], m);
+      }
+    }
+    return m;
+  }
+  const union = (a, b) => {
+    if (!a) return b;
+    if (!b) return a;
+    const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
+    return [x, y, Math.max(a[0] + a[2], b[0] + b[2]) - x, Math.max(a[1] + a[3], b[1] + b[3]) - y];
+  };
+  function mapBox(m, b) {
+    const pts = [[b[0], b[1]], [b[0] + b[2], b[1]], [b[0], b[1] + b[3]], [b[0] + b[2], b[1] + b[3]]]
+      .map(([x, y]) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]);
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    const x = Math.min(...xs), y = Math.min(...ys);
+    return [x, y, Math.max(...xs) - x, Math.max(...ys) - y];
+  }
+  const NOT_RENDERED = ['defs', 'symbol', 'clipPath', 'mask', 'pattern', 'marker', 'linearGradient',
+    'radialGradient', 'filter', 'title', 'desc', 'metadata', 'style', 'script'];
+  // The bounding box of `e`'s geometry in its user space, or null.
+  function bboxOf(e) {
+    const shape = native.bbox(e);
+    if (shape) return shape;
+    if (e.localName === 'use') {
+      const t = e.href && document.getElementById(String(e.href.animVal).replace(/^#/, ''));
+      const b = t && t !== e ? bboxOf(t) : null;
+      return b && [b[0] + e.x.animVal.value, b[1] + e.y.animVal.value, b[2], b[3]];
+    }
+    let box = null;
+    for (const c of e.children) {
+      if (!isSvg(c) || NOT_RENDERED.includes(c.localName) || /^(animate|set)/.test(c.localName)) continue;
+      const b = bboxOf(c);
+      if (b) box = union(box, mapBox(local(c), b));
+    }
+    return box;
+  }
+  function getBBox() {
+    if (!(this instanceof g.SVGGraphicsElement)) throw new TypeError('Illegal invocation');
+    const b = bboxOf(this) || [0, 0, 0, 0];
+    return make(SVGRect, own({ x: b[0], y: b[1], w: b[2], h: b[3] }));
+  }
+  function getCTM() { return free(ctm(this, false)); }
+  function getScreenCTM() { return this.isConnected ? free(ctm(this, true)) : null; }
+  methods(g.SVGGraphicsElement.prototype, { getBBox, getCTM, getScreenCTM });
+  function getTotalLength() {
+    const l = native.length(this);
+    return l === null ? 0 : l;
+  }
+  function getPointAtLength(distance) {
+    args(arguments, 1);
+    const p = native.pointAt(this, float(distance)) || [0, 0];
+    return new g.DOMPoint(p[0], p[1]);
+  }
+  methods(g.SVGGeometryElement.prototype, { getTotalLength, getPointAtLength });
+
+  // --- E117-M4: animation elements ---
+  const A = g.SVGAnimationElement;
+  function targetOf(e) {
+    const href = e.getAttribute('href') ?? e.getAttributeNS(XLINK, 'href');
+    if (href === null) return e.parentElement;
+    return href.startsWith('#') ? e.ownerDocument.getElementById(href.slice(1)) : null;
+  }
+  accessors(A.prototype, { targetElement: [function () { return targetOf(this); }] });
+  function getStartTime() {
+    const ivs = native.intervals(this), now = native.time();
+    const iv = ivs && ivs.slice(0, -1).find((v) => now < v[1]);
+    if (!iv) throw err('InvalidStateError', 'No current interval.');
+    return iv[0];
+  }
+  function getSimpleDuration() {
+    const ivs = native.intervals(this), dur = ivs && ivs[ivs.length - 1];
+    if (dur === null || dur === undefined) throw err('NotSupportedError', 'The simple duration is not determined.');
+    return dur;
+  }
+  function instance(e, offset, end) {
+    const t = native.time() + float(offset);
+    native.addInstance(e, t, end);
+    if (last !== null) last = Math.min(last, t - 1e-6); // its events are still to come
+    kick();
+  }
+  methods(A.prototype, {
+    getStartTime,
+    getCurrentTime() { return native.time(); },
+    getSimpleDuration,
+    beginElement() { instance(this, 0, false); },
+    beginElementAt(offset) { args(arguments, 1); instance(this, offset, false); },
+    endElement() { instance(this, 0, true); },
+    endElementAt(offset) { args(arguments, 1); instance(this, offset, true); },
+  });
+
+  // `TimeEvent` and the begin / end / repeat events. They are sent only once
+  // a page listens for them (or an animation waits for an event), each when
+  // the timeline gets to it.
+  // A seek sends `beginEvent` to what is active after it and was not before,
+  // `endEvent` to what was and is not.
+  // shortcut: no repeatEvent on a seek, nor events of the intervals a seek
+  // jumps over (as Chrome).
+  const TYPES = ['beginEvent', 'endEvent', 'repeatEvent'];
+  const ON = ['onbegin', 'onend', 'onrepeat'];
+  class TimeEvent extends g.Event {
+    constructor(type, init) {
+      super(type, init);
+      define(this, '_detail', { value: (init && init.detail) | 0 });
+    }
+    get detail() { return this._detail; }
+    get view() { return null; }
+    initTimeEvent(type, view, detail) { define(this, '_detail', { value: detail | 0 }); }
+  }
+  define(g, 'TimeEvent', { value: TimeEvent, writable: true, configurable: true });
+  let wanted = false, last = null, timer = null, seekedFrom = null;
+  function activeAt(e, t) {
+    const ivs = native.intervals(e);
+    return !!ivs && ivs.slice(0, -1).some((v) => v[0] <= t && t < v[1]);
+  }
+  const bound = new WeakSet();
+  const addListener = g.EventTarget.prototype.addEventListener;
+  define(g.EventTarget.prototype, 'addEventListener', {
+    value: function addEventListener(type, callback) { // eslint-disable-line no-unused-vars
+      if (TYPES.includes(String(type))) { wanted = true; bindAll(); kick(); }
+      return addListener.apply(this, arguments);
+    },
+    writable: true,
+    configurable: true,
+  });
+  // `begin="x.click+1s"` / `end="beginEvent"`: an instance time when the
+  // event comes.
+  function bind(e) {
+    if (bound.has(e)) return;
+    bound.add(e);
+    for (const [attr, end] of [['begin', false], ['end', true]]) {
+      for (const v of (e.getAttribute(attr) || '').split(';').map((x) => x.trim()).filter(Boolean)) {
+        const m = /^(?:((?:\\.|[^.\s+-])+)\.)?([A-Za-z]+)\s*(?:([+-])\s*(.+))?$/.exec(v);
+        if (!m || ['begin', 'end', 'indefinite', 'wallclock', 'accessKey'].includes(m[2]) || /^repeat$/.test(m[2])) continue;
+        const off = m[3] ? (m[3] === '-' ? -1 : 1) * (parseClock(m[4]) ?? NaN) : 0;
+        if (Number.isNaN(off)) continue;
+        const base = m[1] ? e.ownerDocument.getElementById(m[1].replace(/\\(.)/g, '$1')) : targetOf(e);
+        if (!base) continue;
+        wanted = true;
+        addListener.call(base, m[2], () => instance(e, off, end));
+      }
+    }
+  }
+  function parseClock(t) {
+    const m = /^(\d+(?:\.\d+)?)(h|min|s|ms)?$/.exec(t.trim());
+    if (!m) return null;
+    return +m[1] * { h: 3600, min: 60, s: 1, ms: 0.001 }[m[2] || 's'];
+  }
+  const handlers = new WeakMap();
+  ON.forEach((name, kind) => accessors(A.prototype, {
+    [name]: [function () { return (handlers.get(this) || [])[kind] ?? null; }, function (f) {
+      if (!handlers.has(this)) handlers.set(this, []);
+      handlers.get(this)[kind] = typeof f === 'function' ? f : null;
+      if (typeof f === 'function') { wanted = true; kick(); }
+    }],
+  }));
+  function fire(e, kind, iter) {
+    const ev = new TimeEvent(TYPES[kind], { detail: iter });
+    e.dispatchEvent(ev);
+    const idl = (handlers.get(e) || [])[kind];
+    const code = idl ? null : e.getAttribute(ON[kind]);
+    if (idl) {
+      try { idl.call(e, ev); } catch (x) { if (g.reportError) g.reportError(x); }
+    } else if (code !== null) {
+      try { new Function('evt', code).call(e, ev); } catch (x) { g.reportError ? g.reportError(x) : null; }
+    }
+  }
+  function bindAll() {
+    for (const e of document.querySelectorAll(ANIMS)) {
+      bind(e);
+      if (ON.some((n) => e.hasAttribute(n))) wanted = true;
+    }
+  }
+  function pump() {
+    timer = null;
+    bindAll();
+    if (!wanted) return;
+    const now = native.time();
+    if (seekedFrom !== null) {
+      const from = seekedFrom;
+      seekedFrom = null;
+      for (const e of document.querySelectorAll(ANIMS)) {
+        const was = activeAt(e, from), is = activeAt(e, now);
+        if (was !== is) fire(e, is ? 0 : 1, 0);
+      }
+      last = now;
+    }
+    if (last === null) last = now - 1e-6;
+    const [list, next] = native.events(last, now);
+    last = now;
+    for (const [, e, kind, iter] of list) fire(e, kind, iter);
+    if (next !== null && !native.paused()) {
+      timer = g.setTimeout(pump, Math.max(1, Math.ceil((next - native.time()) * 1000)));
+    }
+  }
+  function kick() {
+    if (timer !== null) g.clearTimeout(timer);
+    timer = g.setTimeout(pump, 0);
+  }
+  const ANIMS = 'animate, set, animateMotion, animateTransform';
+  // (The document is not there yet: its DOMContentLoaded comes up to the
+  // window.)
+  addListener.call(g, 'DOMContentLoaded', () => {
+    if (document.querySelector(ANIMS)) { bindAll(); kick(); }
+  });
+  const svgProto = g.SVGSVGElement.prototype;
+  for (const k of ['setCurrentTime', 'unpauseAnimations', 'pauseAnimations']) {
+    const f = svgProto[k];
+    methods(svgProto, { [k]: function () {
+      const before = native.time();
+      const r = f.apply(this, arguments);
+      if (k === 'setCurrentTime' && seekedFrom === null) seekedFrom = last ?? before;
+      if (wanted) kick();
+      return r;
+    } });
+  }
 })

@@ -4,6 +4,7 @@
 //! attribute to now (`animated`) and the styles it gives (`smil_styled`),
 //! through the sampler paint registers.
 
+use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
 use boa_engine::{js_string, Context, JsResult, JsValue, NativeFunction, Source};
 
@@ -33,6 +34,24 @@ pub(crate) fn install(ctx: &mut Context) -> JsResult<()> {
         .function(
             NativeFunction::from_fn_ptr(animated),
             js_string!("animated"),
+            2,
+        )
+        .function(NativeFunction::from_fn_ptr(bbox), js_string!("bbox"), 1)
+        .function(
+            NativeFunction::from_fn_ptr(intervals),
+            js_string!("intervals"),
+            1,
+        )
+        .function(NativeFunction::from_fn_ptr(events), js_string!("events"), 2)
+        .function(
+            NativeFunction::from_fn_ptr(add_instance),
+            js_string!("addInstance"),
+            3,
+        )
+        .function(NativeFunction::from_fn_ptr(length), js_string!("length"), 1)
+        .function(
+            NativeFunction::from_fn_ptr(point_at),
+            js_string!("pointAt"),
             2,
         )
         .build();
@@ -95,6 +114,159 @@ pub(crate) fn smil_styled(state: &DomState) -> Option<std::rc::Rc<StyledTree>> {
         std::rc::Rc::new(style_tree_vp(doc, &sheets, state.viewport.get()))
     });
     Some(tree.clone())
+}
+
+/// E117-M4: the geometry of a shape element, which paint knows.
+#[derive(Clone, Copy)]
+pub struct SvgGeometry {
+    /// The user-space bounding box `[x, y, width, height]`.
+    pub bbox: fn(&Document, NodeId) -> Option<[f64; 4]>,
+    /// The length of its path.
+    pub length: fn(&Document, NodeId) -> Option<f64>,
+    /// The point at a distance along its path.
+    pub point_at: fn(&Document, NodeId, f64) -> Option<[f64; 2]>,
+}
+
+/// E117-M4: the SMIL timing of a document, which paint knows.
+#[derive(Clone, Copy)]
+pub struct SmilTimeline {
+    /// An animation element's `(begin, end)` intervals and simple duration.
+    pub intervals: fn(&Document, NodeId) -> Option<(Vec<(f64, f64)>, Option<f64>)>,
+    /// The (time, element, begin 0 / end 1 / repeat 2, iteration) in
+    /// `(t0, t1]`, and the first such time after `t1`.
+    #[allow(clippy::type_complexity)]
+    pub events: fn(&Document, f64, f64) -> (Vec<(f64, NodeId, u8, u32)>, Option<f64>),
+}
+
+thread_local! {
+    static GEOMETRY: std::cell::Cell<Option<SvgGeometry>> = const { std::cell::Cell::new(None) };
+    static TIMELINE: std::cell::Cell<Option<SmilTimeline>> = const { std::cell::Cell::new(None) };
+}
+
+/// What animation elements report of their timing from now on (per
+/// thread). Without one they have no interval and send no events.
+pub fn set_smil_timeline(t: SmilTimeline) {
+    TIMELINE.set(Some(t));
+}
+
+/// `intervals(element)`: `[[begin, end], …, dur]` (dur null for
+/// indefinite), or null.
+fn intervals(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let el = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
+    let found = {
+        let host = ctx.realm().host_defined();
+        let state = host.get::<DomState>();
+        match (TIMELINE.get(), state) {
+            (Some(t), Some(state)) => (t.intervals)(&state.doc.borrow(), el.id),
+            _ => None,
+        }
+    };
+    let Some((ivs, dur)) = found else {
+        return Ok(JsValue::null());
+    };
+    let mut out: Vec<JsValue> = Vec::new();
+    for (b, e) in ivs {
+        out.push(JsArray::from_iter([JsValue::from(b), JsValue::from(e)], ctx).into());
+    }
+    out.push(dur.map_or(JsValue::null(), JsValue::from));
+    Ok(JsArray::from_iter(out, ctx).into())
+}
+
+/// `events(t0, t1)`: `[[[time, element, kind, iteration], …], next]`.
+fn events(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let t0 = args.first().cloned().unwrap_or_default().to_number(ctx)?;
+    let t1 = args.get(1).cloned().unwrap_or_default().to_number(ctx)?;
+    let found = {
+        let host = ctx.realm().host_defined();
+        let state = host.get::<DomState>();
+        match (TIMELINE.get(), state) {
+            (Some(t), Some(state)) => Some((t.events)(&state.doc.borrow(), t0, t1)),
+            _ => None,
+        }
+    };
+    let (list, next) = found.unwrap_or_default();
+    let mut rows: Vec<JsValue> = Vec::new();
+    for (t, id, kind, iter) in list {
+        let el = super::wrap_node(id, ctx)?;
+        let row = [
+            JsValue::from(t),
+            el.into(),
+            JsValue::from(kind),
+            JsValue::from(iter),
+        ];
+        rows.push(JsArray::from_iter(row, ctx).into());
+    }
+    let rows = JsArray::from_iter(rows, ctx);
+    Ok(JsArray::from_iter(
+        [rows.into(), next.map_or(JsValue::null(), JsValue::from)],
+        ctx,
+    )
+    .into())
+}
+
+/// `addInstance(element, time, end)`: an instance time for its timing.
+fn add_instance(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let el = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
+    let time = args.get(1).cloned().unwrap_or_default().to_number(ctx)?;
+    let end = args.get(2).is_some_and(JsValue::to_boolean);
+    if time.is_finite() {
+        el.shared.borrow_mut().add_smil_instance(el.id, time, end);
+    }
+    Ok(JsValue::undefined())
+}
+
+/// What `getBBox` / `getTotalLength` / `getPointAtLength` measure from now
+/// on (per thread). Without one they find nothing.
+pub fn set_svg_geometry(g: SvgGeometry) {
+    GEOMETRY.set(Some(g));
+}
+
+/// `f` with the document as SMIL animates it now and the element of
+/// `args[0]`.
+fn with_geometry<R>(
+    args: &[JsValue],
+    ctx: &Context,
+    f: impl FnOnce(SvgGeometry, &Document, NodeId) -> Option<R>,
+) -> JsResult<Option<R>> {
+    let el = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
+    let host = ctx.realm().host_defined();
+    let (Some(g), Some(state)) = (GEOMETRY.get(), host.get::<DomState>()) else {
+        return Ok(None);
+    };
+    let sample = sample(state);
+    let live = state.doc.borrow();
+    let doc = sample
+        .as_ref()
+        .and_then(|s| s.doc.as_ref())
+        .unwrap_or(&live);
+    Ok(f(g, doc, el.id))
+}
+
+/// `bbox(element)`: `[x, y, width, height]`, or null.
+fn bbox(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    match with_geometry(args, ctx, |g, doc, id| (g.bbox)(doc, id))? {
+        Some(b) => {
+            Ok(boa_engine::object::builtins::JsArray::from_iter(b.map(JsValue::from), ctx).into())
+        }
+        None => Ok(JsValue::null()),
+    }
+}
+
+/// `length(element)`: the length of its path, or null.
+fn length(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let l = with_geometry(args, ctx, |g, doc, id| (g.length)(doc, id))?;
+    Ok(l.map_or(JsValue::null(), JsValue::from))
+}
+
+/// `pointAt(element, distance)`: `[x, y]`, or null.
+fn point_at(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let d = args.get(1).cloned().unwrap_or_default().to_number(ctx)?;
+    match with_geometry(args, ctx, |g, doc, id| (g.point_at)(doc, id, d))? {
+        Some(p) => {
+            Ok(boa_engine::object::builtins::JsArray::from_iter(p.map(JsValue::from), ctx).into())
+        }
+        None => Ok(JsValue::null()),
+    }
 }
 
 /// What `animVal` reads from now on (per thread). Without one it is

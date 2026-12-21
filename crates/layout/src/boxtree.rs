@@ -1466,6 +1466,18 @@ pub(crate) fn build_box_tree(
     vp: Viewport,
     images: &dyn crate::ImageSource, // E53-M1
 ) -> LayoutBox {
+    // E117-M4: an SVG document's `<svg>` is a block-level replaced box in
+    // the initial containing block.
+    if doc.tag_name(root_element) == Some("svg") {
+        let mut root = LayoutBox::new(
+            BoxKind::BlockContainer,
+            BoxStyleRef::Anonymous(root_element),
+        );
+        let mut svg = replaced_box(BoxKind::Svg, root_element, styled);
+        svg.replaced_block = true;
+        root.children = vec![svg];
+        return root;
+    }
     let mut root = LayoutBox::new(BoxKind::BlockContainer, BoxStyleRef::Node(root_element));
     root.children = build_children(doc, styled, root_element, vp, images);
     root

@@ -1385,7 +1385,8 @@ impl<'a> Page<'a> {
         // shortcut: chosen by the URL's extension, not by Content-Type; pass
         // the type through `Page::load` when a served XML page needs it.
         let ext = url.path().rsplit('.').next().map(str::to_ascii_lowercase);
-        let xml = ext.is_some_and(|e| ["xht", "xhtml", "xml"].contains(&e.as_str()));
+        // E117-M4: and SVG documents (`.svg`).
+        let xml = ext.is_some_and(|e| ["xht", "xhtml", "xml", "svg"].contains(&e.as_str()));
         let mut doc = if xml {
             starfish_html::parse_xml(html)
         } else {
@@ -1440,7 +1441,23 @@ impl<'a> Page<'a> {
                 smil::apply(&mut doc, &values);
                 doc
             });
-            (values.into_iter().map(|s| (s.target, s.name, s.value)).collect(), applied)
+            let values = values.into_iter().map(|s| (s.target, s.name, s.value));
+            (values.collect(), applied)
+        });
+        #[cfg(feature = "js")] // E117-M4: and the SMIL timing
+        starfish_js::set_smil_timeline(starfish_js::SmilTimeline {
+            intervals: smil::intervals,
+            events: smil::events,
+        });
+        #[cfg(feature = "js")] // E117-M4: and the geometry of shapes
+        starfish_js::set_svg_geometry(starfish_js::SvgGeometry {
+            bbox: smil::shape_bbox,
+            length: |doc, id| Some(smil::outline(doc, id)?.length()),
+            point_at: |doc, id, d| {
+                let path = smil::outline(doc, id)?;
+                let len = path.length();
+                Some(path.at(if len > 0.0 { d / len } else { 0.0 }).0)
+            },
         });
         let loaded = Some((fonts, pre_sheets.clone()));
         let live_loader = live.clone(); // E99-M2
@@ -7909,5 +7926,45 @@ mod e117_tests {
                     getComputedStyle(r).fill].join();</script>";
         let page = Page::load(html, &base, 100.0, &LocalLoader, MediaPrefs::default());
         assert_eq!(document_title(&page.doc).as_deref(), Some("50,10,5,rgb(0, 0, 128)"));
+    }
+
+    // E117-M4: shapes measure, matrices compose up to the viewport, and an
+    // animation element reports its interval and sends its events.
+    #[test]
+    fn svg_geometry_timing_and_events() {
+        let base = Url::parse("file:///t.html").unwrap();
+        let html = "<body style='margin:0'><svg id=s width=200 height=100 viewBox='0 0 100 50'>\
+                    <g transform='translate(10 5)'><rect id=r x=1 y=2 width=10 height=20 transform='scale(2)'/>\
+                    <path id=p d='M0 0 C 0 10 10 10 10 0'/></g>\
+                    <animate id=a attributeName=x begin=indefinite dur=2s /></svg><script>\
+                    const b = p.getBBox(), m = r.getCTM(), out = [b.y, b.height, m.a, m.e, m.f,\
+                    r.getScreenCTM().e, Math.round(p.getTotalLength())];\
+                    a.addEventListener('endEvent', () => { out.push('end', s.getCurrentTime());\
+                    document.title = out.join(); });\
+                    a.beginElementAt(1); out.push(a.getStartTime(), a.getSimpleDuration());</script>";
+        let page = Page::load(html, &base, 300.0, &LocalLoader, MediaPrefs::default());
+        assert_eq!(
+            document_title(&page.doc).as_deref(),
+            Some("0,7.5,4,20,10,20,20,1,2,end,3")
+        );
+    }
+
+    // E117-M4: an SVG document (`.svg`) is parsed as XML and its `<svg>`
+    // painted as SVG.
+    #[test]
+    fn an_svg_document_paints_its_svg() {
+        let base = Url::parse("file:///t.svg").unwrap();
+        let svg = "<svg xmlns='http://www.w3.org/2000/svg'><title>T</title>\
+                   <rect width='20' height='20' fill='#008000'/></svg>";
+        let page = Page::load(svg, &base, 100.0, &LocalLoader, MediaPrefs::default());
+        let root = page
+            .doc
+            .children(page.doc.root())
+            .into_iter()
+            .find(|&n| page.doc.tag_name(n).is_some());
+        assert_eq!(root.and_then(|n| page.doc.tag_name(n)), Some("svg"));
+        let (pm, _) = page.render(100.0, 0.0);
+        let p = pm.pixel(10, 10).unwrap();
+        assert_eq!((p.red(), p.green(), p.blue()), (0, 128, 0));
     }
 }
