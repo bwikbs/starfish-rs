@@ -1158,6 +1158,20 @@ mod tests {
     }
 
     #[test]
+    fn text_wrap_balance_aligns_in_the_whole_width() {
+        // E134-M6: both lines are 80 wide, in 110.
+        let (doc, t) = build(
+            "<html><body><p id='p'>aa aa aa aa ggggg</p></body></html>",
+            "body{margin:0} p{margin:0;font-size:10px;text-wrap:balance;text-align:right}",
+        );
+        let root = layout(&doc, &t, 110.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+        let p = box_for(&root, find_id(&doc, "p")).unwrap();
+        let starts: Vec<f32> =
+            p.children.iter().map(|l| l.children[0].dimensions.content.x).collect();
+        assert_eq!(starts, [30.0, 30.0]);
+    }
+
+    #[test]
     fn text_wrap_wrap_is_unchanged_default() {
         // The same content+width with the default `text-wrap: wrap` must produce
         // the exact greedy break — balance never leaks into the default path.

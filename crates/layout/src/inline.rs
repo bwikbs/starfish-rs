@@ -2748,7 +2748,12 @@ pub(crate) fn layout_inline(
                 lo = mid;
             }
         }
-        let (cand_lines, cand_y) = break_lines(floats, &atomics, hi, items.clone());
+        let (mut cand_lines, cand_y) = break_lines(floats, &atomics, hi, items.clone());
+        // E134-M6: the lines are aligned in the whole width.
+        for line in &mut cand_lines {
+            let right = floats.right_offset(origin.y + line.y, band_h, origin.x + avail);
+            line.avail = (avail - line.start - right).max(0.0);
+        }
         (cand_lines.len() == l).then_some((cand_lines, cand_y))
     };
 
