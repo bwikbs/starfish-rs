@@ -1461,6 +1461,9 @@ fn draw_svg_shape(
     // E90-M6: the path's box through `t`, grown by the furthest a stroke reaches
     // (≤ width/2 · max(miter limit, √2), scaled by `t` unless non-scaling).
     let b = path.bounds();
+    if stroke.is_none() && (b.width() == 0.0 || b.height() == 0.0) {
+        return PX_EMPTY; // E137-M2: a line has nothing to fill
+    }
     let scale = (m[0].abs() + m[1].abs() + m[2].abs() + m[3].abs()).max(1.0);
     let reach = ((stroke_width.max(0.0) * style.miter_limit.max(2.0) * scale).ceil() as i32)
         .saturating_add(1);
@@ -6019,6 +6022,19 @@ mod tests {
     #[test]
     fn a_line_along_the_pixels_is_not_empty() {
         assert_eq!(map_px(&[1.0, 0.0, 0.0, 1.0, 0.0, 0.0], 2.0, 5.0, 9.0, 5.0), [1, 4, 10, 6]);
+        // But there is nothing in it to fill.
+        let geom = SvgGeom::Line { x1: 2.0, y1: 5.0, x2: 9.0, y2: 5.0 };
+        let black = SvgPaint::Color(Rgba { r: 0, g: 0, b: 0, a: 255 });
+        let draw = |stroke| {
+            let (cap, join) = (SvgLineCap::Butt, SvgLineJoin::Miter);
+            let m = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+            draw_svg_shape(
+                &mut Pixmap::new(12, 12).unwrap(), &geom, &m, Some(&black), SvgFillRule::NonZero,
+                stroke, 1.0, cap, join, &SvgStrokeStyle::default(), &Rect::default(),
+            )
+        };
+        assert_eq!(draw(None), PX_EMPTY);
+        assert_ne!(draw(Some(&black)), PX_EMPTY);
     }
 
     #[test]
