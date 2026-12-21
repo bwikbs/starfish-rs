@@ -4229,6 +4229,10 @@ fn blit_coverage(pixmap: &mut Pixmap, g: &GlyphBitmap, gx: i32, gy: i32, color: 
 /// Composite a straight-color source (premultiplied by `a`) over the
 /// premultiplied destination pixel at `idx`: `dst = src*a + dst*(1-a)`.
 fn src_over_pixel(buf: &mut [u8], idx: usize, color: Rgba, a: u8) {
+    // E136-M6: the color over itself is itself; rounding down below makes it darker.
+    if buf[idx..idx + 4] == [color.r, color.g, color.b, 255] {
+        return;
+    }
     let inv = 255 - a as u32;
     // source premultiplied by its alpha:
     let sr = color.r as u32 * a as u32 / 255;
@@ -4243,6 +4247,17 @@ fn src_over_pixel(buf: &mut [u8], idx: usize, color: Rgba, a: u8) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // E136-M6
+    #[test]
+    fn text_over_its_own_color_does_not_show() {
+        let green = Rgba { r: 0, g: 128, b: 0, a: 255 };
+        for a in 1..=255 {
+            let mut px = [0, 128, 0, 255];
+            src_over_pixel(&mut px, 0, green, a);
+            assert_eq!(px, [0, 128, 0, 255], "{a}");
+        }
+    }
 
     /// E108-M6: a sharp rect that starts above the pixmap ends where it ends.
     #[test]
