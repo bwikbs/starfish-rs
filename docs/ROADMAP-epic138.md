@@ -52,6 +52,9 @@ of `starfish wpt`.
 - **M9** (`display.rs`, `raster.rs`): the backdrop command has the clips of its
   box and a round one for its corners.
 
+- **M10** (`style/src/interpolate.rs`, `raster.rs`): `ClipShape::Mix` keeps both
+  shapes; their paths are mixed point by point. Transitions do not use it yet.
+
 ## Milestones
 
 | # | What | Files | Check | Status |
@@ -65,6 +68,7 @@ of `starfish wpt`.
 | **E138-M7** | SVG border images. | `border_image.rs`, `display.rs` | `border-image-image-type-*` | ✅ |
 | **E138-M8** | `scrollbar-gutter` with overlay scrollbars. | `block.rs` | `scrollbar-gutter-*` | ✅ |
 | **E138-M9** | Backdrop filters cut by corners and clips. | `display.rs`, `raster.rs` | `backdrop-filter-plus-mask` (not in the lists) | ✅ |
+| **E138-M10** | `clip-path` in keyframes: two shapes of one kind, or `path()` and `shape()`, are mixed. | `interpolate.rs`, `raster.rs` | `clip-path-*-interpolation-*` | ✅ |
 | | | | | |
 
 ## Left
