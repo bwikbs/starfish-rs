@@ -327,11 +327,16 @@ fn is_validation_candidate(doc: &Document, el: NodeId) -> bool {
     }
 }
 
-/// The control's current value as a string (E39-M3), from its state (E114-M1).
-// shortcut: a `<select>` reads its `value` attribute, so a `required` one is
-// always missing its value; E114-M2 gives it its selected option's.
+/// The control's current value as a string (E39-M3), from its state (E114-M1);
+/// a `<select>`'s is its selected option's (E114-M2).
+// shortcut: a `required` select misses its value when the selected option's
+// value is empty, not only when it is the placeholder label option; check that
+// option if a page selects an empty-valued option that is not the first.
 fn control_value(doc: &Document, el: NodeId) -> String {
-    doc.control_value(el)
+    match doc.tag_name(el) {
+        Some("select") => doc.select_value(el),
+        _ => doc.control_value(el),
+    }
 }
 
 /// Basic `type=email` validity: a single `@` with non-empty local + domain.
@@ -527,15 +532,12 @@ fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass, hm: Option<&HasMe
         PseudoClass::Dir(want) => crate::directionality(doc, el) == want,
         PseudoClass::Not(inner) => !compound_matches(doc, el, inner, hm),
         // E14-M3 form-state pseudo-classes (own-attribute based).
-        // E114-M1: the state, not the attributes (those are `:default`).
-        // shortcut: an option's own flag, not `selectedness` (which a select's
-        // other options decide, so the cascade cache and the incremental
-        // restyle would miss it); E114-M2 keeps selectedness on each option.
+        // E114-M1: the state, not the attributes (those are `:default`);
+        // E114-M2: an option's selectedness is kept on it.
         PseudoClass::Checked => {
-            let own = doc.control_state(el).and_then(|s| s.selected);
             matches!(input_type(doc, el).as_deref(), Some("checkbox" | "radio"))
                 && doc.checkedness(el)
-                || (tag == Some("option") && own.unwrap_or_else(|| has("selected")))
+                || (tag == Some("option") && doc.selectedness(el))
         }
         // E108-M5: a fieldset or optgroup disables what it holds.
         // shortcut: styles are not redone below a fieldset whose `disabled`

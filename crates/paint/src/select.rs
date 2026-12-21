@@ -35,7 +35,7 @@ fn rows(doc: &Document, node: NodeId) -> Option<Vec<(Option<NodeId>, SelectOptio
     {
         return None;
     }
-    let mut out: Vec<(Option<NodeId>, SelectOption)> = select_listbox_rows_list(doc, node)
+    let out: Vec<(Option<NodeId>, SelectOption)> = select_listbox_rows_list(doc, node)
         .into_iter()
         .map(|row| match row {
             SelectRow::Group(label) => {
@@ -67,13 +67,8 @@ fn rows(doc: &Document, node: NodeId) -> Option<Vec<(Option<NodeId>, SelectOptio
             }
         })
         .collect();
-    // One is selected: the first with `selected`, else the first option
-    // (what the closed control shows, `selected_option_text`).
-    let options = || (0..out.len()).filter(|&i| !out[i].1.header);
-    let chosen = options().find(|&i| out[i].1.selected).or(options().next());
-    for (i, (_, o)) in out.iter_mut().enumerate() {
-        o.selected = Some(i) == chosen;
-    }
+    // E114-M2: `selected` is the option's selectedness, which the select keeps
+    // to one at most (none after `selectedIndex = -1`).
     Some(out)
 }
 

@@ -154,13 +154,13 @@ fn select_value_and_selected_index_follow_the_selected_option() {
          s.selectedIndex = 1; r.push(s.value, o[2].selected);\
          s.value = 'a'; r.push(s.selectedIndex, s.selectedOptions.length);\
          o[2].selected = true; r.push(s.value);\
-         /* no match: a drop-down falls back to its first option */ s.value = 'zz'; r.push(s.selectedIndex, s.value === '');\
+         /* E114-M2: no match selects none */ s.value = 'zz'; r.push(s.selectedIndex, s.value === '');\
          const e = document.getElementById('e'), n = document.getElementById('n');\
          r.push(e.value === '', e.selectedIndex, n.value, n.selectedIndex);\
          document.body.setAttribute('data-r', r.join(','));</script>",
     );
     assert_eq!(
         body_attr(&session, "data-r"),
-        "c,2,3,true,false,B,false,0,1,c,0,false,true,-1,x,0"
+        "c,2,3,true,false,B,false,0,1,c,-1,true,true,-1,x,0"
     );
 }

@@ -75,6 +75,15 @@ fn collect_form_entries(doc: &Document, form: NodeId) -> Vec<(String, String)> {
         if doc.get_attribute(id, "disabled").is_some() {
             continue;
         }
+        // E114-M2: one entry per selected option that is not disabled.
+        if doc.tag_name(id) == Some("select") {
+            for o in doc.selected_options(id) {
+                if !doc.option_disabled(o) {
+                    out.push((name.clone(), doc.option_value(o)));
+                }
+            }
+            continue;
+        }
         if let Some(value) = successful_value(doc, id) {
             out.push((name, value));
         }
@@ -85,8 +94,6 @@ fn collect_form_entries(doc: &Document, form: NodeId) -> Vec<(String, String)> {
 /// The control's submitted value, or `None` when it is not successful (an
 /// unchecked checkbox/radio, or a non-control element). E114-M1: from the
 /// control state.
-// shortcut: a `<select multiple>` gives its first selected option only;
-// E114-M2 gives one entry per selected option.
 fn successful_value(doc: &Document, id: NodeId) -> Option<String> {
     match doc.tag_name(id) {
         Some("input") => {
@@ -108,7 +115,6 @@ fn successful_value(doc: &Document, id: NodeId) -> Option<String> {
             }
         }
         Some("textarea") => Some(doc.control_value(id)),
-        Some("select") => Some(doc.select_value(id)),
         _ => None,
     }
 }
@@ -209,4 +215,30 @@ fn fd_entries(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsV
         })
         .collect();
     Ok(JsArray::from_iter(items, ctx).into())
+}
+
+#[cfg(test)]
+mod e114_tests {
+    // E114-M2
+    #[test]
+    fn a_multiple_select_gives_each_selected_option() {
+        let mut doc = starfish_html::parse(
+            "<form id=f><select name=s multiple><option selected>a<option>b\
+             <option selected value=c>C<option selected disabled>d</select>\
+             <select name=one><option>x<option selected>y</select></form>\
+             <script>const f = document.getElementById('f');\
+             f.elements[0].options[1].selected = true;\
+             console.log(new FormData(f).getAll('s').join(), new FormData(f).get('one'));</script>",
+        );
+        let base = starfish_net::Url::parse("file:///x/index.html").unwrap();
+        let out = crate::run_scripts(
+            &mut doc,
+            &base,
+            &starfish_net::LocalLoader,
+            std::rc::Rc::new(Vec::new()),
+            800.0,
+        );
+        assert!(out.errors.is_empty(), "{:?}", out.errors);
+        assert_eq!(out.console[0].text, "a,b,c y");
+    }
 }

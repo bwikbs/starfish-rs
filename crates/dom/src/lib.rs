@@ -995,6 +995,7 @@ impl Document {
             }
         }
         self.node_mut(parent).last_child = Some(child);
+        self.select_inserted(child); // E114-M2
     }
 
     /// Unlink `id` from its current parent, fixing sibling/parent links. A
@@ -1020,6 +1021,7 @@ impl Document {
         n.parent = None;
         n.prev_sibling = None;
         n.next_sibling = None;
+        self.select_removed(parent, id); // E114-M2
     }
 
     /// Remove `child` iff it is currently a child of `parent`. `Ok(child)` on
@@ -1075,6 +1077,7 @@ impl Document {
                     Some(p) => self.node_mut(p).next_sibling = Some(child),
                     None => self.node_mut(parent).first_child = Some(child),
                 }
+                self.select_inserted(child); // E114-M2
                 Ok(())
             }
         }
@@ -1166,11 +1169,12 @@ impl Document {
             match e.attrs.iter_mut().find(|a| a.name == name) {
                 Some(a) => a.value = value.to_string(),
                 None => e.attrs.push(Attr {
-                    name,
+                    name: name.clone(),
                     value: value.to_string(),
                 }),
             }
         }
+        self.select_attribute_changed(id, &name); // E114-M2
     }
 
     /// Remove every attribute named `name`. Returns whether any existed.
@@ -1181,7 +1185,11 @@ impl Document {
         if let NodeKind::Element(e) = &mut self.node_mut(id).kind {
             let before = e.attrs.len();
             e.attrs.retain(|a| a.name != name);
-            return e.attrs.len() != before;
+            let removed = e.attrs.len() != before;
+            if removed {
+                self.select_attribute_changed(id, &name); // E114-M2
+            }
+            return removed;
         }
         false
     }
@@ -1200,6 +1208,7 @@ impl Document {
                 }),
             }
         }
+        self.select_attribute_changed(id, name); // E114-M2
     }
 
     /// E107-M4: remove the attribute with exactly `name` (case kept).
@@ -1209,7 +1218,11 @@ impl Document {
         if let NodeKind::Element(e) = &mut self.node_mut(id).kind {
             let before = e.attrs.len();
             e.attrs.retain(|a| a.name != name);
-            return e.attrs.len() != before;
+            let removed = e.attrs.len() != before;
+            if removed {
+                self.select_attribute_changed(id, name); // E114-M2
+            }
+            return removed;
         }
         false
     }
