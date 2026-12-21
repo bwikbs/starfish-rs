@@ -62,6 +62,8 @@ pub use starfish_js::{
     with_setup, Argument, EvalOptions, Evaluated, EventOutcome, Json, Property, RemoteValue,
     ScriptSession, Setup, USER_AGENT,
 };
+#[cfg(feature = "js")] // E129-M1
+pub use starfish_js::set_test_rendered;
 pub use starfish_layout::{LayoutBox, Rect};
 pub use starfish_net::{
     CachingLoader, DataLoader, LoadError, LocalLoader, ResourceLoader, RouterLoader, Url,

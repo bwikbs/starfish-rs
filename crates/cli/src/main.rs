@@ -162,7 +162,10 @@ fn run(args: Vec<String>) -> Result<(), String> {
                 };
             }
             // E97-M1: WPT runs — test hosts resolve to 127.0.0.1.
-            "--wpt" => wpt_hosts = true,
+            "--wpt" => {
+                wpt_hosts = true;
+                starfish_paint::set_test_rendered(true); // E129-M1
+            }
             "--reduced-motion" => {
                 prefs.reduced_motion = true;
             }

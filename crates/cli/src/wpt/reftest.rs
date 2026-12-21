@@ -230,7 +230,8 @@ fn same(a: &[u8], b: &[u8], fuzzy: Option<Fuzzy>) -> bool {
 /// Render `url` in a child process and take its 800×600 viewport.
 // shortcut: `render` drains load events, timers and animation frames in
 // virtual time before painting, which stands in for waiting on
-// `reftest-wait`; a wait class a test never clears is not seen (WPT would
+// `reftest-wait` (E129-M1: `TestRendered` is fired at a page that settles
+// with it); a wait class a test never clears is not seen (WPT would
 // time out) — report it from `render` if such tests turn up.
 // shortcut: every test renders its references again (no cache across tests),
 // cache shots by URL if list runs get too slow.

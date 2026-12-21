@@ -978,7 +978,43 @@ fn run_to_quiescence(
     errors: &mut Vec<ScriptError>,
 ) {
     load_events(ctx, shared, errors);
+    settle_frames(ctx, errors);
+    // E129-M1: the WPT harness's `TestRendered` (wptrunner `test-wait.js`), at
+    // the root of a page still waiting once it has settled; then what its
+    // handlers queue runs too.
+    if TEST_RENDERED.get() {
+        let doc = shared.borrow();
+        let root = doc.children(doc.root()).into_iter().find(|&n| doc.tag_name(n).is_some());
+        let waiting = root.filter(|&r| {
+            doc.get_attribute(r, "class").is_some_and(|c| {
+                c.split_ascii_whitespace().any(|k| k == "reftest-wait" || k == "test-wait")
+            })
+        });
+        drop(doc);
+        if let Some(root) = waiting {
+            let init = EventInit::default();
+            let (_, thrown) = dom::event::dispatch_from_host(root, "TestRendered", init, ctx);
+            errors.extend(thrown.into_iter().map(|message| ScriptError { message, src: None }));
+            run_microtasks(ctx, errors);
+            dom::timer::reset_budget(ctx);
+            frames::reset_budget(ctx);
+            settle_frames(ctx, errors);
+        }
+    }
+}
 
+thread_local! {
+    static TEST_RENDERED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// E129-M1: pages loaded from now on (per thread) get the WPT harness's
+/// `TestRendered` event when they settle with `reftest-wait` / `test-wait`.
+pub fn set_test_rendered(on: bool) {
+    TEST_RENDERED.set(on);
+}
+
+/// The timer drain and observer rounds of [`run_to_quiescence`].
+fn settle_frames(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
     // (e) E43: the observers, after layout has settled; E105-M3b: and again
     //     while their callbacks change what they look at.
     for _ in 0..10 {
@@ -1502,6 +1538,29 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
         assert_eq!(out.executed, 1, "only the classic script runs");
         assert_eq!(out.console.len(), 1);
         assert_eq!(out.console[0].text, "classic");
+    }
+
+    #[test]
+    fn test_rendered_reaches_a_waiting_page_once_it_settles() {
+        // E129-M1: after `load` and the timers; not without the class.
+        let last = |class: &str| {
+            let (_doc, out) = run(&format!(
+                "<html class='{class}'><script>let n = [];
+                addEventListener('load', () => setTimeout(() => n.push('t')));
+                document.addEventListener('TestRendered', e => {{
+                    n.push(e.target === document.documentElement);
+                    setTimeout(() => console.log(n.join()));
+                }});
+                setTimeout(() => console.log(n.join()), 50);
+                </script>"
+            ));
+            out.console.last().map(|m| m.text.clone())
+        };
+        set_test_rendered(true);
+        let (waiting, plain) = (last("reftest-wait"), last(""));
+        set_test_rendered(false);
+        assert_eq!(waiting.as_deref(), Some("t,true"));
+        assert_eq!(plain.as_deref(), Some("t"));
     }
 
     #[test]
