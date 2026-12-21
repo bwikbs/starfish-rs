@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<!-- Epic 120: counters and generated content — the predefined counter
+     styles in counter() / counters() and list-style-type, a counter-reset
+     that lasts through the following siblings, white-space in generated
+     text, quote keywords among strings, a nowrap inline in a wrapping
+     block (CSS Lists 3, CSS Counter Styles 3, CSS 2.1 §12). -->
+<html>
+<head>
+<style>
+  body { font: 14px sans-serif; margin: 16px; width: 720px; color: #333; }
+  h3 { font: bold 15px sans-serif; margin: 16px 0 6px; }
+  .row { display: flex; gap: 24px; align-items: flex-start; }
+  .label { font: 11px sans-serif; color: #777; margin-bottom: 2px; }
+
+  .styles { counter-reset: n; }
+  .styles span { counter-increment: n; margin-right: 8px; }
+  .disc span::before { content: counter(n, disc) " "; }
+  .square span::before { content: counter(n, square) " "; }
+  .armenian span::before { content: counter(n, upper-armenian) "."; }
+  .georgian span::before { content: counter(n, georgian) "."; }
+  .cjk span::before { content: counter(n, cjk-decimal) "、"; }
+  .kana span::before { content: counter(n, katakana) "."; }
+
+  .doc { counter-reset: h2; }
+  .doc h4 { font: bold 13px sans-serif; margin: 4px 0; counter-increment: h2; counter-reset: h3; }
+  .doc h4::before { content: counter(h2, upper-roman) ". "; }
+  .doc h5 { font: 13px sans-serif; margin: 2px 0 2px 16px; counter-increment: h3; }
+  .doc h5::before { content: counter(h2) "." counter(h3, lower-alpha) " "; }
+
+  .nest ol { counter-reset: item; list-style: none; margin: 0; padding-left: 16px; }
+  .nest li { counter-increment: item; }
+  .nest li::before { content: counters(item, ".", decimal-leading-zero) " "; color: #579; }
+
+  .box { border: 1px solid #aaa; width: 200px; padding: 4px; }
+  .pre::before { content: "first line\A second line"; white-space: pre; color: #579; }
+  .flat::before { content: "\A collapses \A to spaces"; color: #579; }
+  .mixed { quotes: "«" "»"; }
+  .mixed::before { content: open-quote "quoted" close-quote " text"; }
+</style>
+</head>
+<body>
+<h3>Predefined counter styles in counter()</h3>
+<div class="styles disc"><span>a</span><span>b</span><span>c</span></div>
+<div class="styles square"><span>a</span><span>b</span><span>c</span></div>
+<div class="styles armenian"><span>one</span><span>two</span><span>three</span></div>
+<div class="styles georgian"><span>one</span><span>two</span><span>three</span></div>
+<div class="styles cjk"><span>一</span><span>二</span><span>三</span></div>
+<div class="styles kana"><span>a</span><span>b</span><span>c</span></div>
+<ol style="list-style-type:lower-armenian;margin:4px 0"><li>list-style-type: lower-armenian<li>second</ol>
+
+<h3>Counter scope: headings reset by their previous sibling</h3>
+<div class=row>
+  <div class=doc>
+    <h4>Counters</h4><h5>scope</h5><h5>nesting</h5>
+    <h4>Generated text</h4><h5>white-space</h5><h5>quotes</h5><h5>attr()</h5>
+  </div>
+  <div class=nest>
+    <ol><li>outer<ol><li>inner<li>inner<ol><li>deep</ol></ol><li>outer</ol>
+  </div>
+</div>
+
+<h3>Generated text</h3>
+<div class=row>
+  <div><div class=label>white-space: pre keeps \A</div><div class="box pre"></div></div>
+  <div><div class=label>white-space: normal collapses it</div><div class="box flat"></div></div>
+  <div><div class=label>quotes among strings</div><div class="box mixed"></div></div>
+</div>
+<div class=label style="margin-top:8px">a nowrap span in a 200px box</div>
+<div class=box>This box wraps, but <span style="white-space:nowrap;background:#cde">this span does not</span> and the text after it does.</div>
+</body>
+</html>

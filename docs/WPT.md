@@ -40,6 +40,22 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 120 — every list (2026-12-21, release, `--jobs 6`)
+
+Counters and generated content (`docs/ROADMAP-epic120.md`). Every
+crashtest, testharness, testdriver and reftest list run, no loss; the 5
+that changed are copied into `tests/wpt/baseline/`:
+
+| List | Kind | Tests | Subtests |
+|---|---|---|---|
+| `css_CSS2` | reftest | 2,686 → 2,727 / 2,936 | – |
+| `css_css-counter-styles` | reftest | 25 → 33 / 34 | – |
+| `css_css-lists` | reftest | 31 → 36 / 43 | – |
+| `css_css-contain` | reftest | 154 → 155 / 175 | – |
+| `css_css-text` | reftest | 459 → 460 / 607 | – |
+
+`CSS2/generated-content/` 131 → 163 / 165 reftests.
+
 ## Epic 119 — every list (2026-12-21, release, `--jobs 6`)
 
 `aspect-ratio` (`docs/ROADMAP-epic119.md`). Every crashtest, testharness,

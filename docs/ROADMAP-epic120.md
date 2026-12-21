@@ -43,4 +43,40 @@ Measured at `c8566bdd8` (after Epic 119):
 | **E120-M1** | Plan; the predefined counter styles. | `style/src/counters.rs`, `layout/src/boxtree.rs` | `content-*`, `css3-counter-styles-*` | ✅ |
 | **E120-M2** | Counter scope: pseudo-elements, `display: none` / `contents`, the root. | `style/src/counters.rs` | `content-021` …, `counters-*` | ✅ |
 | **E120-M3** | Generated text: `white-space` (a `\A` too) and a `nowrap` inline in a wrapping block, quotes among strings, an invalid `counter()`. | `style/src/properties.rs`, `layout` | `content-white-space-*`, `multiple-content-values-001` | ✅ |
-| **E120-M4** | Integration: every list against `tests/wpt/baseline/`; example; bench; HANDOFF. | docs | no loss | ⬜ |
+| **E120-M4** | Integration: every list against `tests/wpt/baseline/`; example; bench; HANDOFF. | docs | no loss | ✅ |
+
+## Results (M4)
+
+- `css_CSS2` reftest **2,686 → 2,727 / 2,936** (`generated-content/` 131
+  → 163 / 165); `css_css-counter-styles` 25 → 33 / 34; `css_css-lists` 31
+  → 36 / 43; `css_css-contain` and `css_css-text` +1 each.
+- Every crashtest, testharness, testdriver and reftest list run: no loss;
+  the 5 that changed are copied into `tests/wpt/baseline/`. `cargo test
+  --workspace` 3,083; clippy clean; golden byte-identical; the examples the
+  same as before but `e120.html` (new) and `e86.html` (a random UUID);
+  `STARFISH_CHECK_INCREMENTAL=1` clean on every example; window smoke.
+- Bench (`docs/BENCH.md`): counters in nested lists the same; paragraphs
+  with `nowrap` spans lay out again in 53 ms (was 89).
+
+### Found and fixed during the epic
+
+- **A `counter-reset` ended with its element**, so a heading that reset
+  the sub-section counter left its following siblings counting on the
+  outer one (CSS 2.1 §12.4.1: the scope is the element, its descendants
+  and its following siblings) (M2).
+- **A `nowrap` inline in a wrapping block wrapped at its spaces**: only the
+  block's `white-space` decided (M3).
+- **`pre-line` text lost the spaces at its ends**, not only those next to a
+  line feed (M3).
+- **A close-quote at depth 0 showed a mark** (M3).
+
+### Left
+
+- `content-172` (the rows of a monospace table are 2 px taller than the
+  reference), `content-counter-004` (a `square` glyph against the list
+  marker's drawn square).
+- `::marker` content (`marker-quotes`, `nested-marker*`,
+  `marker-dynamic-content-change`), gradients as `list-style-image`,
+  `broken-symbols`.
+- A wrapping inline in a `nowrap` block still does not wrap (only the
+  block's `white-space` lets a line wrap at all).

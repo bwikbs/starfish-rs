@@ -297,6 +297,21 @@ px high); they are now as wide as their ratio makes them and the page is
 7,360 px high: the render time is raster of 20 times the page. Golden
 unchanged.
 
+## Counters and generated content (Epic 120)
+
+2026-12-21, release, `bench --frames 10`, three runs interleaved with the
+binary before the epic (`c8566bdd8`), ms (the medians of the three runs).
+
+| Page | render before | render after | mutate layout before | after |
+|---|---|---|---|---|
+| 60 sections × 40 nested list items, `counters(i, ".", lower-roman)` and `counter(s, upper-armenian)` in `::before` (generated) | 82.3–87.0 | 85.1–89.0 | 53.7–67.0 | 54.9–56.1 |
+| 400 paragraphs 300 px wide, a fifth of the words in `white-space: nowrap` spans (generated) | 119.0–122.9 | 118.4–121.3 | 88.8–93.9 | 52.5–55.6 |
+| `docs/examples/demo.html` | 0.3 | 0.3–0.5 | 0.3 | 0.3 |
+
+Counters cost the same. The `nowrap` spans no longer break over lines;
+the line breaker finds fewer break points, which is where the mutate
+layout time went. Golden unchanged.
+
 ## Build sizes (Epic 104)
 
 `cargo build --release -p starfish-cli`, x86-64 Linux, rustc 1.95, MB (10⁶
