@@ -1363,6 +1363,25 @@ mod tests {
         assert_eq!(p.children.iter().filter(|c| c.kind == BoxKind::LineBox).count(), 2);
     }
 
+    /// E118-M2: preserved spaces hang at the end of a line and end a line of
+    /// their own at its start when the word after them does not fit.
+    #[test]
+    fn pre_wrap_spaces_hang() {
+        let lines = |text: &str| {
+            let (doc, t) = build(
+                &format!("<html><body><p id='p'>{text}</p></body></html>"),
+                "body{margin:0} p{margin:0;width:20px;white-space:pre-wrap}",
+            );
+            let root = layout(&doc, &t, 400.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+            let p = box_for(&root, find_id(&doc, "p")).unwrap();
+            p.children.iter().filter(|c| c.kind == BoxKind::LineBox).count()
+        };
+        assert_eq!(lines(" XX"), 2);
+        assert_eq!(lines("   X"), 2);
+        assert_eq!(lines("XX   "), 1);
+        assert_eq!(lines("XX   XX"), 2);
+    }
+
     // --- E88-M2: CJK line breaking ---
 
     /// Lay out `<p id='p'>text</p>` in a `width`-px viewport and return each

@@ -49,7 +49,7 @@ those four directories:
 | # | What | Files | Check | Status |
 |---|---|---|---|---|
 | **E118-M1** | Plan; a control character (Cc but tab, line feed, carriage return, form feed) is shaped as U+FFFD at its own cluster. | `paint/src/font.rs` | `control-chars-*` 44 → 63 / 63, `css_css-text` reftest 338 → 357 / 607; `css_css-text` testharness, `css_css-text-decor` no loss; `cargo test --workspace` 3,072 | ✅ |
-| **E118-M2** | Preserved spaces at the start and end of lines (`pre-wrap`, `<textarea>`). | `layout/src/inline.rs` | the `pre-wrap` group; no loss | ⬜ |
+| **E118-M2** | Preserved spaces at the start and end of lines: in `pre-wrap` spaces alone never wrap (they hang) and the spaces a line starts with end a line of their own when the word after them does not fit; `<textarea>` lines the same; `overflow-wrap: anywhere` breaks inside a word only when nothing else fits (it was as eager as `break-all`). | `layout/src/{inline,form}.rs` | the group 0 → 23 / 36 (+2 `overflow-wrap`), `css_css-text` reftest 357 → 382 / 607; `css_CSS2`, `html`, `css_css-ui`, `css_css-pseudo`, `css_css-text-decor` reftests and `css_css-text` testharness no loss; `cargo test --workspace` 3,073 | ✅ |
 | **E118-M3** | `break-spaces`; U+3000 and other space separators. | `layout/src/{inline,boxtree}.rs` | the `break-spaces` / ideographic group | ⬜ |
 | **E118-M4** | `line-break: anywhere`; `word-break: break-all` around punctuation and boxes. | `layout/src/inline.rs` | `line-break-anywhere-*`, `word-break-*` | ⬜ |
 | **E118-M5** | CJK `line-break` strictness. | `layout/src/inline.rs` | `line-break-{loose,normal,strict}-*` | ⬜ |

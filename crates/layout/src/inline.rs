@@ -2242,7 +2242,8 @@ pub(crate) fn layout_inline(
 
         // E22-M1 mid-word breaking. Only Words split; atomics never do. Triggered
         // when the word doesn't fit and word-break/overflow-wrap permits it.
-        if force_break {
+        // (E118-M2: not spaces alone, which hang below.)
+        if force_break && !matches!(&item, CollectedItem::Word { text, .. } if text.is_empty()) {
             if let CollectedItem::Word {
                 text: word,
                 style_ref,
@@ -2271,10 +2272,10 @@ pub(crate) fn layout_inline(
                     variations: style.font_variations(), // E46-M3
                 };
                 // overflow-wrap:break-word (word-break normal) only breaks as a
-                // last resort: the word fits on no line by itself. break-all and
-                // anywhere break eagerly to fill the remaining space.
-                let eager =
-                    word_break == WordBreak::BreakAll || overflow_wrap == OverflowWrap::Anywhere;
+                // last resort: the word fits on no line by itself. break-all
+                // breaks eagerly to fill the remaining space. (E118-M2: so does
+                // `anywhere` only for min-content, css-text-3 §5.5.)
+                let eager = word_break == WordBreak::BreakAll;
                 let full_line = line_avail;
                 let word_w = m.measure(word, &q);
                 let need_split = if eager {
@@ -2391,10 +2392,34 @@ pub(crate) fn layout_inline(
         // E108-M7: with what cannot be on another line.
         let with_stuck = width + stuck[item_i];
         let needed = if force_break && with_stuck > line_avail { width } else { with_stuck };
+        // E118-M2: preserved spaces hang at the end of a line (`pre-wrap`):
+        // spaces alone never wrap, and the spaces a line starts with end a
+        // line of their own when what follows them does not fit after them.
+        let (mut space_w, mut sp_before) = (space_w, sp_before);
+        let mut hangs = false;
+        if let CollectedItem::Word { text, style_ref, .. } = &item {
+            let ws = lookup_style(style_ref, styled, &container_style).white_space;
+            if wraps && sp_before > 0 && ws == WhiteSpace::PreWrap {
+                hangs = text.is_empty();
+                if !hangs && cur.is_empty() && !wrapped && space_w + with_stuck > line_avail + FITS {
+                    cur.push(PlacedItem::Word {
+                        text: String::new(),
+                        style_ref: style_ref.clone(),
+                        y: 0.0,
+                        x: line_start + space_w,
+                        width: 0.0,
+                        spaces_before: sp_before,
+                        space_w: per_space,
+                    });
+                    commit_line(&mut cur, &mut line_start, &mut line_avail, &mut line_y, false);
+                    (space_w, sp_before) = (0.0, 0);
+                }
+            }
+        }
         let x = if cur.is_empty() {
             // (A space at the start of a wrapped line goes.)
             line_start + if std::mem::take(&mut wrapped) { 0.0 } else { space_w }
-        } else if !wraps || !breaks || cursor_x + space_w + needed <= line_start + line_avail + FITS {
+        } else if !wraps || !breaks || hangs || cursor_x + space_w + needed <= line_start + line_avail + FITS {
             cursor_x + space_w
         } else {
             // Wrap: commit the current line, advance y, recompute the band.

@@ -189,7 +189,8 @@ pub fn textarea_value(doc: &Document, id: NodeId) -> String {
 /// Break a textarea value into painted lines: explicit `\n` (also `\r\n`) always
 /// breaks; a line wider than `width` soft-wraps at the last space that fits
 /// (the space stays at the end of the upper line), or mid-word when a single
-/// word is wider than `width`. Returns the char-offset range of each line
+/// word is wider than `width`. E118-M2: spaces hang (`pre-wrap`): they never
+/// make a line too wide, so a line ends after all of them. Returns the char-offset range of each line
 /// within `value` (newline characters belong to no line). An empty value is
 /// one empty line; a trailing newline adds a final empty line.
 pub fn textarea_lines(
@@ -214,7 +215,9 @@ pub fn textarea_lines(
                 start = i;
             }
             // `i > start`: every line takes at least one char, so this terminates.
-            Some(_) if i > start && measure(&value[byte(start)..byte(i + 1)]) > width => {
+            Some(c)
+                if c != ' ' && i > start && measure(&value[byte(start)..byte(i + 1)]) > width =>
+            {
                 let brk = (start..i).rev().find(|&k| idx[k].1 == ' ');
                 let end = brk.map_or(i, |k| k + 1);
                 lines.push(start..end);
@@ -885,6 +888,9 @@ mod tests {
         // Soft wrap at the last space that fits; the space stays on the upper line.
         assert_eq!(l("ab cd ef", 60.0), vec![0..6, 6..8]);
         assert_eq!(l("ab cd", 40.0), vec![0..3, 3..5]);
+        // E118-M2: spaces hang, also at the start of a line.
+        assert_eq!(l("ab    cd", 40.0), vec![0..6, 6..8]);
+        assert_eq!(l("   a", 20.0), vec![0..3, 3..4]);
         // A too-long word breaks mid-word.
         assert_eq!(l("abcdefg", 30.0), vec![0..3, 3..6, 6..7]);
         // Char (not byte) offsets for multi-byte text.
