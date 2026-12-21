@@ -162,12 +162,13 @@ pub(crate) fn compound_matches(
 }
 
 /// E115-M4: the language of `el`: the nearest `lang` attribute up the
-/// ancestor chain, else "".
-pub(crate) fn language(doc: &Document, el: NodeId) -> String {
+/// ancestor chain, else "". E134-M1: `xml:lang` counts too, and first.
+// shortcut: also in an HTML document, where it has no effect; when the DOM
+// knows which kind it holds, only in XML (then `lang_matches` can use this).
+pub fn language(doc: &Document, el: NodeId) -> &str {
     std::iter::successors(Some(el), |&n| doc.parent(n))
-        .find_map(|n| doc.get_attribute(n, "lang"))
+        .find_map(|n| doc.get_attribute(n, "xml:lang").or_else(|| doc.get_attribute(n, "lang")))
         .unwrap_or_default()
-        .to_string()
 }
 
 /// `:lang(want)` (E29-M3): the nearest `lang` attribute up the ancestor chain

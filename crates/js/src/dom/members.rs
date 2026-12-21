@@ -1182,7 +1182,7 @@ fn rendered_text(doc: &Document, tree: &starfish_style::StyledTree, id: NodeId, 
             NodeKind::Text(t) => {
                 let Some(s) = tree.get(id).filter(|s| s.visibility == Visibility::Visible) else { continue };
                 let (spaces, newlines) = (s.white_space.collapses(), !s.white_space.preserves_newlines());
-                for ch in starfish_layout::transform_text(t, s.text_transform).chars() {
+                for ch in starfish_layout::transform_node_text(doc, tree, c, t).chars() {
                     out.push(match ch {
                         '\r' | '\n' if !newlines => Piece::Char('\n', false),
                         '\r' | '\n' => Piece::Char(' ', true),

@@ -35,7 +35,7 @@ use starfish_style::{Overflow, Overflows, StyledTree};
 #[cfg(test)]
 use starfish_style::Viewport;
 
-pub use boxtree::transform_text; // E105-M5
+pub use boxtree::{transform_node_text, transform_text}; // E105-M5
 pub use boxtree::{parse_view_box, BoxKind, BoxStyleRef, LayoutBox, ViewBox};
 pub use dimensions::{Dimensions, EdgeSizes, Rect};
 pub use form::{

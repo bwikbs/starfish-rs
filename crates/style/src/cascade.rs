@@ -1391,7 +1391,7 @@ pub(crate) fn cascade_pseudo(
         Some(p) => p.clone(),
         None => {
             let at = doc.parent(element).filter(|&p| doc.tag_name(p).is_some());
-            crate::counters::auto_quotes(&crate::matching::language(doc, at.unwrap_or(element)))
+            crate::counters::auto_quotes(crate::matching::language(doc, at.unwrap_or(element)))
         }
     };
     // E105-M5: a pseudo-element that is generated changes counters itself,

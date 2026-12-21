@@ -392,33 +392,135 @@ fn collapse_ws_keep_newlines(raw: &str) -> String {
         .join("\n")
 }
 
-/// Apply `text-transform` to a whole string (Unicode-correct; length may change).
-pub fn transform_text(s: &str, tt: TextTransform) -> String {
+/// Apply `text-transform` to a whole string in language `lang` (Unicode-correct;
+/// length may change).
+// shortcut: only Turkish and Azeri have case rules of their own here; Dutch
+// `ij`, Greek accents and Lithuanian dots when a page needs them.
+pub fn transform_text(s: &str, tt: TextTransform, lang: &str) -> String {
+    transform_run(s, tt, lang, false)
+}
+
+/// E134-M1: [`transform_text`] on `s`, all or part of the DOM text node `id`,
+/// with the style and language of its parent. A word that starts in an earlier
+/// inline text node is not capitalized again.
+pub fn transform_node_text(doc: &Document, styled: &StyledTree, id: NodeId, s: &str) -> String {
+    let parent = doc.parent(id);
+    let tt = parent.and_then(|p| styled.get(p)).map_or(TextTransform::None, |s| s.text_transform);
+    let lang = parent.map_or("", |p| starfish_style::language(doc, p));
+    let in_word = tt == TextTransform::Capitalize && in_word_before(doc, styled, id);
+    transform_run(s, tt, lang, in_word)
+}
+
+fn transform_run(s: &str, tt: TextTransform, lang: &str, in_word: bool) -> String {
+    let lang = lang.split('-').next().unwrap_or("");
+    let turkic = lang.eq_ignore_ascii_case("tr") || lang.eq_ignore_ascii_case("az");
     match tt {
         TextTransform::None => s.to_string(),
+        TextTransform::Uppercase if turkic => s.replace('i', "\u{130}").to_uppercase(),
         TextTransform::Uppercase => s.to_uppercase(),
+        TextTransform::Lowercase if turkic => {
+            let dotted = s.replace("I\u{307}", "i").replace('\u{130}', "i");
+            dotted.replace('I', "\u{131}").to_lowercase()
+        }
         TextTransform::Lowercase => s.to_lowercase(),
-        TextTransform::Capitalize => capitalize(s),
+        TextTransform::Capitalize => capitalize(s, turkic, in_word),
     }
 }
 
-/// Uppercase the first cased char of each whitespace-delimited word; leave the
-/// rest as authored (CSS `capitalize` does not lowercase the tail).
-fn capitalize(s: &str) -> String {
+/// A typographic letter unit (CSS Text 3 §1.3): a letter or number; a symbol
+/// with case (ⓐ) too.
+fn is_letter_unit(c: char) -> bool {
+    use unicode_properties::{GeneralCategoryGroup as G, UnicodeGeneralCategory};
+    matches!(c.general_category_group(), G::Letter | G::Number) || c.is_alphabetic()
+}
+
+/// Titlecase the first letter unit of each whitespace-delimited word; leave the
+/// rest as authored (CSS `capitalize` does not lowercase the tail). `in_word`:
+/// `s` continues a word that has its first letter already.
+fn capitalize(s: &str, turkic: bool, mut in_word: bool) -> String {
     let mut out = String::with_capacity(s.len());
-    let mut at_word_start = true;
     for ch in s.chars() {
         if ch.is_whitespace() {
-            at_word_start = true;
+            in_word = false;
             out.push(ch);
-        } else if at_word_start {
-            out.extend(ch.to_uppercase());
-            at_word_start = false;
+        } else if !in_word && is_letter_unit(ch) {
+            in_word = true;
+            match ch {
+                'i' if turkic => out.push('\u{130}'),
+                _ => push_titlecase(ch, &mut out),
+            }
         } else {
             out.push(ch);
         }
     }
     out
+}
+
+/// E134-M1: the titlecase of `c`, which for a few letters is not the uppercase
+/// (`char::to_titlecase` is unstable).
+fn push_titlecase(c: char, out: &mut String) {
+    match c {
+        '\u{1c4}'..='\u{1c6}' => out.push('\u{1c5}'), // dž
+        '\u{1c7}'..='\u{1c9}' => out.push('\u{1c8}'), // lj
+        '\u{1ca}'..='\u{1cc}' => out.push('\u{1cb}'), // nj
+        '\u{1f1}'..='\u{1f3}' => out.push('\u{1f2}'), // dz
+        // Greek with iota subscript, and Georgian, which has no titlecase.
+        '\u{1f80}'..='\u{1faf}' => out.extend(char::from_u32(c as u32 | 8)),
+        '\u{1fb3}' | '\u{1fc3}' | '\u{1ff3}' => out.extend(char::from_u32(c as u32 + 9)),
+        '\u{1fbc}' | '\u{1fcc}' | '\u{1ffc}' | '\u{10d0}'..='\u{10ff}' => out.push(c),
+        _ => {
+            // `ß` is `Ss`, but `ŉ` is `ʼN`.
+            let mut upper = c.to_uppercase();
+            let first = upper.next().unwrap_or(c);
+            out.push(first);
+            for rest in upper {
+                match first.is_uppercase() {
+                    true => out.extend(rest.to_lowercase()),
+                    false => out.push(rest),
+                }
+            }
+        }
+    }
+}
+
+/// E134-M1: whether the text before the text node `id` in its inline
+/// formatting context ends inside a word that has a letter unit.
+// shortcut: generated content is not looked at; from the box tree when needed.
+fn in_word_before(doc: &Document, styled: &StyledTree, id: NodeId) -> bool {
+    let inline = |s: &ComputedStyle| matches!(s.display, Display::Inline | Display::Contents);
+    let mut n = id;
+    loop {
+        while doc.prev_sibling(n).is_none() {
+            let within = |s: &ComputedStyle| inline(s) && !is_out_of_flow(s);
+            let up = doc.parent(n).filter(|&p| styled.get(p).is_some_and(within));
+            let Some(p) = up else { return false };
+            n = p;
+        }
+        n = doc.prev_sibling(n).unwrap_or(n);
+        // Down to the last leaf in it.
+        loop {
+            match doc.kind(n) {
+                NodeKind::Text(t) => {
+                    let ends = t.chars().rev().find(|&c| c.is_whitespace() || is_letter_unit(c));
+                    if let Some(c) = ends {
+                        return !c.is_whitespace();
+                    }
+                }
+                NodeKind::Element(e) => match styled.get(n) {
+                    Some(s) if s.display == Display::None || is_out_of_flow(s) => {}
+                    Some(s) if e.name == "br" || !inline(s) => return false,
+                    _ => {
+                        if let Some(last) = doc.last_child(n) {
+                            n = last;
+                            continue;
+                        }
+                    }
+                },
+                _ => {}
+            }
+            break;
+        }
+    }
 }
 
 /// Generate the box for one DOM node (and its subtree). `None` if the node
@@ -437,8 +539,7 @@ fn build_node(
             // Text inherits the parent element's white-space / text-transform.
             let ps = styled.get(parent_elem);
             let ws = ps.map(|s| s.white_space).unwrap_or(WhiteSpace::Normal);
-            let tt = ps.map(|s| s.text_transform).unwrap_or(TextTransform::None);
-            let text = transform_text(&process_text(raw, ws), tt);
+            let text = transform_node_text(doc, styled, id, &process_text(raw, ws));
             // Drop a run that processed to nothing (empty in any mode).
             if text.is_empty() {
                 return None;
@@ -1750,13 +1851,44 @@ mod tests {
 
     #[test]
     fn transform_text_cases() {
-        assert_eq!(transform_text("héllo", TextTransform::Uppercase), "HÉLLO");
-        assert_eq!(transform_text("ABC", TextTransform::Lowercase), "abc");
+        assert_eq!(transform_text("héllo", TextTransform::Uppercase, ""), "HÉLLO");
+        assert_eq!(transform_text("ABC", TextTransform::Lowercase, ""), "abc");
         assert_eq!(
-            transform_text("two words", TextTransform::Capitalize),
+            transform_text("two words", TextTransform::Capitalize, ""),
             "Two Words"
         );
-        assert_eq!(transform_text("keep", TextTransform::None), "keep");
+        assert_eq!(transform_text("keep", TextTransform::None, ""), "keep");
+    }
+
+    #[test]
+    fn transform_text_titlecase_letters_and_turkish() {
+        // E134-M1: punctuation is not a word's first letter; titlecase forms.
+        let cap = |s: &str| transform_text(s, TextTransform::Capitalize, "en");
+        assert_eq!(cap("({«trans- 1st ǆe ßa"), "({«Trans- 1st ǅe Ssa");
+        assert_eq!(cap("ᾀa ŉa ⓐa"), "ᾈa ʼNa Ⓐa");
+        assert_eq!(transform_text("iı", TextTransform::Uppercase, "tr"), "İI");
+        assert_eq!(transform_text("İI\u{307}I", TextTransform::Lowercase, "az-Latn"), "iiı");
+        assert_eq!(transform_text("ix", TextTransform::Capitalize, "TR"), "İx");
+    }
+
+    #[test]
+    fn capitalize_looks_at_the_text_before() {
+        // E134-M1: `T<span>his`: the word has its first letter already.
+        let html = "<p>T<b>his is</b>n't (<b>one</b><br><b>two</b>\
+                    <i style='float:left'>x</i><b>y</b>";
+        let doc = starfish_html::parse(html);
+        let css = "p { text-transform: capitalize }";
+        let sheet = starfish_css::parse_stylesheet(css);
+        let styled = starfish_style::style_tree(&doc, &[sheet]);
+        let mut out = String::new();
+        let mut stack = vec![doc.root()];
+        while let Some(n) = stack.pop() {
+            stack.extend(doc.children(n).into_iter().rev());
+            if let NodeKind::Text(t) = doc.kind(n) {
+                out += &transform_node_text(&doc, &styled, n, t);
+            }
+        }
+        assert_eq!(out, "This Isn't (OneTwoXy");
     }
 }
 

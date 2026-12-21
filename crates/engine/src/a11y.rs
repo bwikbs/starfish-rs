@@ -7,9 +7,9 @@
 use std::collections::{HashMap, HashSet};
 
 use starfish_css::PseudoElement;
-use starfish_layout::transform_text;
+use starfish_layout::{transform_node_text, transform_text};
 use starfish_paint::{Document, NodeId, NodeKind, StyledTree};
-use starfish_style::{Content, Display, TextTransform, Visibility};
+use starfish_style::{Content, Display, Visibility};
 
 /// One object of the accessibility tree.
 #[derive(Debug, Clone, PartialEq)]
@@ -501,11 +501,12 @@ impl<'a> Accessibility<'a> {
     /// The text of what is in an element.
     fn content(&self, n: NodeId, walk: &mut Walk, all: bool) -> String {
         let seen = all || self.is_visible(n);
-        let transform = self.styled.get(n).map_or(TextTransform::None, |s| s.text_transform);
         let mut out = self.generated(n, PseudoElement::Before);
         for child in self.children(n) {
             match self.doc.kind(child) {
-                NodeKind::Text(text) if seen => out.push_str(&transform_text(text, transform)),
+                NodeKind::Text(text) if seen => {
+                    out.push_str(&transform_node_text(self.doc, self.styled, child, text))
+                }
                 NodeKind::Element(_) => {
                     let text = self.text(child, walk, Via::Content, all);
                     push(&mut out, &text, self.tag(child) == "br" || self.stands_apart(child));
@@ -533,7 +534,8 @@ impl<'a> Accessibility<'a> {
                 _ => text.as_str(),
             };
             let apart = style.content_alt.is_some() || style.display != Display::Inline;
-            push(&mut out, &transform_text(text, style.text_transform), apart);
+            let lang = starfish_style::language(self.doc, n);
+            push(&mut out, &transform_text(text, style.text_transform, lang), apart);
         }
         out
     }
