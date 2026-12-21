@@ -13,7 +13,8 @@
 
 use starfish_dom::Document;
 use starfish_style::{
-    ComputedStyle, ContentSize, Display, FlexDirection, FlexWrap, Length, Position, StyledTree,
+    Clear, ComputedStyle, ContentSize, Display, FlexDirection, FlexWrap, Float, Length, Position,
+    StyledTree,
 };
 
 use crate::block::{clamp_size, content_from_specified, layout_block_sized, resolve_or_zero};
@@ -113,6 +114,9 @@ fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
     // At min-content a wrapping row flex container has one item per line.
     let sum_items = row_flex && (s.flex_wrap == FlexWrap::Nowrap || !at_min);
     let (mut sum, mut max, mut n) = (0.0_f32, 0.0_f32, 0);
+    // E133-M6: at max-content the floats that nothing in the flow follows yet.
+    let mut beside = 0.0_f32;
+    let block = !at_min && !matches!(s.display, Display::Flex | Display::InlineFlex);
     for c in &b.children {
         // E119-M5: a row flex item with an `aspect-ratio` is as wide as the
         // height it was given (stretched, say) makes it.
@@ -127,6 +131,10 @@ fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
             true => Some(c.dimensions.margin_box().width),
             false => contribution(c, styled, at_min),
         };
+        let w = match w {
+            Some(w) if block => Some(beside_floats(c, w, styled, &mut beside)),
+            w => w,
+        };
         if let Some(w) = w {
             sum += w;
             max = max.max(w);
@@ -138,6 +146,30 @@ fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
     } else {
         max
     }
+}
+
+/// E133-M6: the max-content width of the child `c`, `w` wide, with the floats
+/// it is beside: other floats up to one that clears them, a line, a box with a
+/// flow of its own; of another block they do not make the content wider.
+fn beside_floats(c: &LayoutBox, w: f32, styled: &StyledTree, floats: &mut f32) -> f32 {
+    let s = style_of(styled, c);
+    if c.kind == BoxKind::BlockContainer || c.replaced_block {
+        if s.float != Float::None {
+            let before = if s.clear == Clear::None { *floats } else { 0.0 };
+            *floats = before + w;
+            return *floats;
+        }
+        if c.collapse.is_some() {
+            *floats = 0.0;
+            return w;
+        }
+    }
+    // (A forced break ends what is beside them.)
+    let line = match c.kind {
+        BoxKind::AnonymousBlock => c.children.first().and_then(|l| contribution(l, styled, false)),
+        _ => Some(w),
+    };
+    w.max(line.unwrap_or(0.0) + std::mem::take(floats))
 }
 
 /// E108-M4: the width the columns of grid container `b` need, and the gaps.
@@ -164,7 +196,21 @@ fn grid_extent(b: &LayoutBox, s: &ComputedStyle, styled: &StyledTree, at_min: bo
 /// The outer width one child adds, or `None` if it takes no part.
 fn contribution(c: &LayoutBox, styled: &StyledTree, at_min: bool) -> Option<f32> {
     match c.kind {
-        BoxKind::LineBox => return line_span(c),
+        BoxKind::LineBox => {
+            // E133-M6: the floats placed on the line; at min-content they are
+            // above or below its words.
+            let (mut max, mut sum, mut any) = (0.0_f32, 0.0, false);
+            let floats = c.children.iter().filter(|k| k.oof_on_line);
+            for w in floats.filter_map(|k| contribution(k, styled, at_min)) {
+                (max, sum, any) = (max.max(w), sum + w, true);
+            }
+            let words = line_span(c);
+            return match any {
+                false => words,
+                true if at_min => Some(max.max(words.unwrap_or(0.0))),
+                true => Some(sum + words.unwrap_or(0.0)),
+            };
+        }
         // An outside marker hangs in the margin.
         BoxKind::Marker => return None,
         _ => {}
@@ -338,6 +384,22 @@ mod tests {
             ".f{width:120px;height:1px} .a{position:absolute}",
         );
         assert_eq!(w, ContentWidths { min: 120.0, max: 120.0 });
+    }
+
+    /// E133-M6: floats are beside each other and the text at max-content.
+    #[test]
+    fn floats_count_beside_what_follows() {
+        let of = |html: &str| {
+            let css = "i{float:left;width:30px;height:5px} i.c{clear:left} p{margin:0}";
+            let w = widths(&format!("<div id=t>{html}</div>"), css);
+            (w.min, w.max)
+        };
+        assert_eq!(of("<i></i>ab c"), (30.0, 70.0));
+        assert_eq!(of("<i></i>ab<br>abcdef"), (60.0, 60.0));
+        assert_eq!(of("<i></i><i></i>"), (30.0, 60.0));
+        assert_eq!(of("<i></i><i class=c></i>"), (30.0, 30.0));
+        assert_eq!(of("<i></i><p>ab</p>"), (30.0, 30.0));
+        assert_eq!(of("<i></i><p style='overflow:hidden'>ab</p>"), (30.0, 50.0));
     }
 
     #[test]
