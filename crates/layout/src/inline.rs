@@ -3287,7 +3287,7 @@ pub(crate) fn layout_inline(
             let up = std::iter::successors(Some(k.style.node()), |&n| doc.parent(n));
             let inside = up.take_while(|&n| n != b.style.node()).filter_map(|n| styled.get(n));
             inside
-                .map(|s| relative_offset(s, origin.width, k.cb_height))
+                .map(|s| relative_offset(s, origin.width, k.cb_height, dir == Direction::Rtl))
                 .fold((0.0, 0.0), |a, d| (a.0 + d.0, a.1 + d.1))
         };
         for k in line_boxes.iter_mut().flat_map(|l| &mut l.children) {

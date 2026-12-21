@@ -313,6 +313,14 @@ pub(crate) fn layout_block_sized(
         style.max_width = Length::Auto;
     }
     calculate_block_width(b, &style, containing, fit);
+    if b.cb_rtl {
+        // E133-M2: in a rtl containing block the left margin gives way (§10.3.3).
+        let right = resolve_or_zero(&style.margin_right, containing.content.width);
+        let margin = &mut b.dimensions.margin;
+        if margin.right < right || style.margin_right != Length::Auto {
+            (margin.left, margin.right) = (margin.left + margin.right - right, right);
+        }
+    }
     // (A table is as high as its rows need, whatever its limits.)
     if limits != [false; 2] && !b.auto_height && !b.replaced_block && !table {
         content_limits(b, style.to_mut(), limits, containing, styled, doc, m, images, cache);
@@ -432,7 +440,7 @@ pub(crate) fn layout_block_sized(
     // match here: a one-shot render has scroll offset 0, so a sticky box is never
     // scrolled past and stays at its in-flow (static) position with insets ignored
     // (E16-M4).
-    let (dx, dy) = relative_offset(&style, containing.content.width, b.cb_height);
+    let (dx, dy) = relative_offset(&style, containing.content.width, b.cb_height, b.cb_rtl);
     if dx != 0.0 || dy != 0.0 {
         translate_box(b, dx, dy);
     }
@@ -500,14 +508,36 @@ fn place_static_children(b: &mut LayoutBox, s: &ComputedStyle, styled: &StyledTr
     }
 }
 
+/// E133-M2: the part of `free` that goes to the left of a box with these
+/// margins (§10.3.3, §10.3.7): `auto` ones take it, else the one at the end edge.
+fn share_left(left: &Length, right: &Length, rtl: bool, free: f32) -> f32 {
+    match (*left == Length::Auto, *right == Length::Auto) {
+        (true, true) if free >= 0.0 => 0.5,
+        (true, false) => 1.0,
+        (false, true) => 0.0,
+        _ if rtl => 1.0,
+        _ => 0.0,
+    }
+}
+
 /// How far `position: relative` moves a box in a containing block `cbw` wide.
 /// E93-M2: `top` / `bottom` percentages resolve against its definite height,
 /// else act as `auto` (CSS 2.1 §9.4.3) — not against the running y cursor.
-pub(crate) fn relative_offset(style: &ComputedStyle, cbw: f32, cb_h: Option<f32>) -> (f32, f32) {
+/// E133-M2: `right` wins over `left` in a containing block with `direction: rtl`.
+pub(crate) fn relative_offset(
+    style: &ComputedStyle,
+    cbw: f32,
+    cb_h: Option<f32>,
+    rtl: bool,
+) -> (f32, f32) {
     if style.position != Position::Relative {
         return (0.0, 0.0);
     }
-    (rel_offset(&style.left, &style.right, Some(cbw)), rel_offset(&style.top, &style.bottom, cb_h))
+    let x = match rtl {
+        true => -rel_offset(&style.right, &style.left, Some(cbw)),
+        false => rel_offset(&style.left, &style.right, Some(cbw)),
+    };
+    (x, rel_offset(&style.top, &style.bottom, cb_h))
 }
 
 /// E108-M4: `b`'s `style` with lengths in place of `min-content`,
@@ -1051,7 +1081,17 @@ pub(crate) fn layout_block_children(
         let mut cursor = 0.0f32; // block-axis (X) running offset from content-left
         for child in &mut children {
             let cstyle = style_of(styled, child);
-            // Floats/abs/clear in vertical mode are deferred: treat every child as
+            // E133-M2: the static position, as the parent may not be at the left.
+            // shortcut: in vertical-rl its left edge, too; upgrade with
+            // `static_align` when these blocks fill their containing block.
+            if matches!(cstyle.position, Position::Absolute | Position::Fixed) {
+                child.oof_on_line = true;
+                child.dimensions = Dimensions::default();
+                child.dimensions.content.x = d.content.x + cursor;
+                child.dimensions.content.y = d.content.y;
+                continue;
+            }
+            // Floats/clear in vertical mode are deferred: treat every child as
             // in-flow (documented MVP limit §3).
             layout_block(child, d, styled, doc, m, images, child_floats, cache);
             // The horizontal width algorithm absorbs CB underflow into the right
@@ -1167,6 +1207,7 @@ pub(crate) fn layout_block_children(
         }
 
         debug_assert!(is_normal_flow(&cstyle));
+        child.cb_rtl = rtl;
 
         // E108-M7: the top border edge, below the margins that meet there.
         let cbw = d.content.width;
@@ -1494,9 +1535,9 @@ pub(crate) fn is_positionable_kind(b: &LayoutBox) -> bool {
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn layout_absolutes(
     b: &mut LayoutBox,
-    abs_cb: Rect,
+    abs_cb: (Rect, bool),
     viewport: Rect,
-    fixed_cb: Option<Rect>,
+    fixed_cb: Option<(Rect, bool)>,
     styled: &StyledTree,
     doc: &Document,
     m: &dyn TextMeasurer,
@@ -1524,7 +1565,8 @@ pub(crate) fn layout_absolutes(
             layout_abs_box(b, abs_cb, &style, styled, doc, m, images, cache, anchors)
         }
         Position::Fixed if positionable => {
-            layout_abs_box(b, fixed_cb.unwrap_or(viewport), &style, styled, doc, m, images, cache, anchors)
+            let cb = fixed_cb.unwrap_or((viewport, false));
+            layout_abs_box(b, cb, &style, styled, doc, m, images, cache, anchors)
         }
         _ => {}
     }
@@ -1533,8 +1575,9 @@ pub(crate) fn layout_absolutes(
     // it is positioned or transformed, else inherit the incoming one.
     let (holds_abs, holds_fixed) = b.holds(styled);
     let pad = b.dimensions.padding_box();
-    let child_abs_cb = if holds_abs { pad } else { abs_cb };
-    let child_fixed_cb = if holds_fixed { Some(pad) } else { fixed_cb };
+    let own = (pad, style.direction == Direction::Rtl); // E133-M2
+    let child_abs_cb = if holds_abs { own } else { abs_cb };
+    let child_fixed_cb = if holds_fixed { Some(own) } else { fixed_cb };
     for c in &mut b.children {
         let inner = layout_absolutes(
             c, child_abs_cb, viewport, child_fixed_cb, styled, doc, m, images, cache, anchors,
@@ -1552,7 +1595,7 @@ pub(crate) fn layout_absolutes(
 #[allow(clippy::too_many_arguments)]
 fn layout_abs_box(
     b: &mut LayoutBox,
-    cb: Rect,
+    (cb, rtl): (Rect, bool),
     s: &ComputedStyle,
     styled: &StyledTree,
     doc: &Document,
@@ -1757,6 +1800,7 @@ fn layout_abs_box(
     let (mut x, mut y) = place(a_top, a_right, a_bottom, a_left);
     // E108-M4: between two insets `auto` margins share what the box leaves
     // (§10.3.7, §10.6.4); it keeps its start edge when it is wider than that.
+    // E133-M2: that is the right one in `direction: rtl`.
     let shift = |inset: (Option<f32>, Option<f32>), margin: (&Length, &Length), free: f32| {
         let auto = |l: &Length| matches!(l, Length::Auto);
         let (Some(a), Some(b)) = inset else { return 0.0 };
@@ -1768,7 +1812,10 @@ fn layout_abs_box(
     };
     let inset_x = (a_left.or(resolve(&s.left, cbw)), a_right.or(resolve(&s.right, cbw)));
     let inset_y = (a_top.or(resolve(&s.top, cbh)), a_bottom.or(resolve(&s.bottom, cbh)));
-    x += shift(inset_x, (&s.margin_left, &s.margin_right), cbw - mb.width).max(0.0);
+    if let (Some(l), Some(r)) = inset_x {
+        let free = cbw - mb.width - l - r;
+        x += free * share_left(&s.margin_left, &s.margin_right, rtl, free);
+    }
     y += shift(inset_y, (&s.margin_top, &s.margin_bottom), cbh - mb.height);
 
     // E71-M3: position-try flip-on-overflow (MVP). When flipping is enabled and
@@ -2455,6 +2502,27 @@ mod e92_tests {
         );
         let a = dims(&doc, &root, "a").content;
         assert_eq!(a.x + a.width, 100.0);
+    }
+
+    /// E133-M2: over-constrained boxes keep their right edge in `direction: rtl`.
+    #[test]
+    fn the_left_side_gives_way_in_a_rtl_containing_block() {
+        let x = |css: &str| {
+            let html = format!("<body><div id=p><div id=a style='{css}'></div></div></body>");
+            let css = "body{margin:0} #p{width:100px;position:relative;direction:rtl} \
+                       #a{width:20px;height:5px;direction:ltr}";
+            let (doc, root) = run(&html, css);
+            dims(&doc, &root, "a").content.x
+        };
+        assert_eq!(x(""), 80.0);
+        assert_eq!(x("margin:0 7px"), 73.0);
+        assert_eq!(x("margin:0 auto"), 40.0);
+        assert_eq!(x("margin:0 auto 0 5px"), 5.0);
+        assert_eq!(x("width:120px"), -20.0);
+        assert_eq!(x("display:table"), 80.0);
+        assert_eq!(x("position:relative;left:3px;right:1px"), 79.0);
+        assert_eq!(x("position:absolute;left:10px;right:10px"), 70.0);
+        assert_eq!(x("position:absolute;left:45px;right:45px;margin:0 auto"), 35.0);
     }
 
     #[test]

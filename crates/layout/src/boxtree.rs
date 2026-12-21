@@ -195,6 +195,8 @@ pub struct LayoutBox {
     /// §10.5), set by the box laying it out; `None` = indefinite (percentage
     /// heights act as `auto`).
     pub cb_height: Option<f32>,
+    /// E133-M2: an in-flow child of a block with `direction: rtl`.
+    pub(crate) cb_rtl: bool,
     /// E94-M2: a `TextRun`'s text decorations also cover this much past its
     /// content box: the gap to the next run of the same decorating box on its
     /// line (CSS Text Decoration §2), set by the inline pass.
@@ -266,6 +268,7 @@ impl LayoutBox {
             ellipsis_hidden: false,
             source: None,
             cb_height: None,    // E92-M2
+            cb_rtl: false,      // E133-M2
             deco_trail: 0.0,    // E94-M2
             lead: 0.0,          // E108-M4
             baseline: 0.0,

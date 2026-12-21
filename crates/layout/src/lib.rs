@@ -300,8 +300,9 @@ fn lay_out(
         width: viewport_width,
         height: vp.height,
     };
+    let rtl = boxtree::style_of(styled, &root).direction == starfish_style::Direction::Rtl;
     let _ = layout_absolutes(
-        &mut root, icb, icb, None, styled, doc, measurer, images, &cache, &anchors,
+        &mut root, (icb, rtl), icb, None, styled, doc, measurer, images, &cache, &anchors,
     );
     fn drop_sources(b: &mut LayoutBox) {
         b.source = None;

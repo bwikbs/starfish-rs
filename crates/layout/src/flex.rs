@@ -335,7 +335,7 @@ pub(crate) fn layout_flex(
             let cross_at = place(line_start + aligned, cross_outer, cross_size, flip);
             at += main_outer + main_gap + spread;
 
-            let shift = relative_offset(&it.style, content.width, child.cb_height);
+            let shift = relative_offset(&it.style, content.width, child.cb_height, rtl);
             let cur = child.dimensions.margin_box();
             let margin = &mut child.dimensions.margin;
             let ((left, right), (top, bottom), x, y) =

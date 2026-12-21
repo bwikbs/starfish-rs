@@ -699,7 +699,8 @@ pub(crate) fn layout_grid(
         let off_x = axis_offset(justify, area_w, content_w + hbpm);
         let off_y = axis_offset(align, area_h, content_h + vbpm);
         let cur = item.dimensions.margin_box();
-        let (dx, dy) = relative_offset(s, area_w, item.cb_height); // E108-M7
+        let rtl = self_style.direction == starfish_style::Direction::Rtl;
+        let (dx, dy) = relative_offset(s, area_w, item.cb_height, rtl); // E108-M7
         translate_box(item, (abs_x + off_x) - (cur.x - dx), (abs_y + off_y) - (cur.y - dy));
     }
 

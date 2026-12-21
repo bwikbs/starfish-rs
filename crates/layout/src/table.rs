@@ -190,9 +190,10 @@ impl Cx<'_> {
             let lead = match (left, right) {
                 (None, None) => free / 2.0,
                 (None, Some(_)) => free,
+                (Some(_), Some(_)) if b.cb_rtl => free, // E133-M2
                 _ => 0.0,
             };
-            b.dimensions.margin.left = left.unwrap_or(lead);
+            b.dimensions.margin.left = left.unwrap_or(0.0) + lead;
             b.dimensions.margin.right = right.unwrap_or(0.0) + free - lead;
             b.dimensions.content.x += lead;
         }
