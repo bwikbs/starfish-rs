@@ -448,6 +448,9 @@ pub struct Document {
     cssom: Cssom,
     /// E109-M2: see [`Change`]; `None` while nothing observes.
     journal: Option<Vec<Change>>,
+    /// E117-M1: what scripts did to the SMIL timeline, as (clock, document
+    /// time, paused) from that clock on (see [`Document::smil_time`]).
+    smil_clock: Vec<(f64, f64, bool)>,
 }
 
 /// E109-M2: what a mutation replaced, kept while a `MutationObserver`
@@ -515,6 +518,7 @@ impl Document {
             csp: None,
             cssom: Cssom::default(), // E108-M3
             journal: None, // E109-M2
+            smil_clock: Vec::new(),  // E117-M1
         }
     }
 
@@ -666,6 +670,7 @@ impl Document {
             csp,
             cssom,
             journal,
+            smil_clock,
         } = self;
         (*root, *mutation_version) = (src.root, src.mutation_version);
         set(canvas_ops, &src.canvas_ops);
@@ -682,6 +687,7 @@ impl Document {
         set(csp, &src.csp);
         set(cssom, &src.cssom);
         set(journal, &src.journal);
+        set(smil_clock, &src.smil_clock);
         out
     }
 
@@ -895,6 +901,38 @@ impl Document {
     /// these do).
     pub fn scroll_offsets(&self) -> &std::collections::HashMap<NodeId, (f32, f32)> {
         &self.scroll_offsets
+    }
+
+    /// E117-M1: the SMIL document time (seconds) at the render / script
+    /// clock `clock` (seconds): the clock itself until a script pauses or
+    /// seeks the timeline.
+    pub fn smil_time(&self, clock: f64) -> f64 {
+        match self.smil_clock.iter().rfind(|e| e.0 <= clock) {
+            Some(&(_, time, true)) => time.max(0.0),
+            Some(&(at, time, false)) => (time + clock - at).max(0.0),
+            None => clock,
+        }
+    }
+
+    /// E117-M1: whether a script paused the timeline at `clock`.
+    pub fn smil_paused(&self, clock: f64) -> bool {
+        self.smil_clock
+            .iter()
+            .rfind(|e| e.0 <= clock)
+            .is_some_and(|e| e.2)
+    }
+
+    /// E117-M1: from `clock` on the document time is `time`, then still
+    /// (`paused`) or running with the clock.
+    // shortcut: the oldest of 64 changes go, so a render before them sees the
+    // clock; keep more if a page seeks that often and renders far back.
+    pub fn set_smil_clock(&mut self, clock: f64, time: f64, paused: bool) {
+        self.smil_clock.retain(|e| e.0 < clock);
+        if self.smil_clock.len() >= 64 {
+            self.smil_clock.remove(0);
+        }
+        self.smil_clock.push((clock, time, paused));
+        self.mutation_version += 1;
     }
 
     /// E37-M2: `id`'s scroll offset `(scrollLeft, scrollTop)`, default `(0, 0)`.
@@ -1993,6 +2031,22 @@ fn is_void(name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // E117-M1: the SMIL time runs with the clock, stops while paused and
+    // restarts from where it was sought.
+    #[test]
+    fn the_smil_clock_maps_the_render_clock() {
+        let mut d = Document::new();
+        assert_eq!(d.smil_time(3.0), 3.0);
+        d.set_smil_clock(1.0, 1.0, true);
+        d.set_smil_clock(2.0, 5.0, true);
+        d.set_smil_clock(4.0, 5.0, false);
+        let at = |t| (d.smil_time(t), d.smil_paused(t));
+        assert_eq!(
+            [at(0.5), at(1.5), at(3.0), at(6.0)],
+            [(0.5, false), (1.0, true), (5.0, true), (7.0, false)]
+        );
+    }
 
     // E108-M5
     #[test]

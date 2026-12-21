@@ -100,8 +100,7 @@
   const HTMLElement = iface('HTMLElement', Element, (nt) => protoOf(native.constructCustom(nt), nt), 0);
   const SVGElement = iface('SVGElement', Element);
   iface('HTMLMediaElement', HTMLElement);
-  iface('SVGGraphicsElement', SVGElement);
-  iface('SVGSVGElement', ifaces.SVGGraphicsElement);
+  for (const [n, p] of native.svgInterfaces) iface(n, ifaces[p]); // E117-M1
   iface('MathMLElement', Element);
   // The HTML element interfaces (`interfaces.rs` `HTML_INTERFACES`).
   for (const n of native.htmlInterfaces) {

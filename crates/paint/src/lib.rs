@@ -2781,7 +2781,9 @@ impl<'a> Page<'a> {
                 return frame.clone();
             }
         }
-        let frame = smil::sample(&self.doc, at_seconds).map(|values| {
+        // E117-M1: the document time scripts may have paused or sought.
+        let time = self.doc.smil_time(at_seconds as f64) as f32;
+        let frame = smil::sample(&self.doc, time).map(|values| {
             let doc = (!values.is_empty()).then(|| {
                 let mut doc = self.doc.clone();
                 smil::apply(&mut doc, &values);

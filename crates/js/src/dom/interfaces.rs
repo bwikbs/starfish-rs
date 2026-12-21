@@ -158,6 +158,89 @@ const PLAIN_HTML: &[&str] = &[
 
 /// The interface of an HTML element by local name (`HTMLUnknownElement` for
 /// unknown names, `HTMLElement` for valid custom-element names).
+/// E117-M1: the SVG element interfaces (SVG 2, Filter Effects 1), each
+/// after its parent: (interface, parent, local names).
+const SVG_INTERFACES: &[(&str, &str, &[&str])] = &[
+    ("SVGGraphicsElement", "SVGElement", &[]),
+    ("SVGGeometryElement", "SVGGraphicsElement", &[]),
+    ("SVGSVGElement", "SVGGraphicsElement", &["svg"]),
+    ("SVGGElement", "SVGGraphicsElement", &["g"]),
+    ("SVGDefsElement", "SVGGraphicsElement", &["defs"]),
+    ("SVGUseElement", "SVGGraphicsElement", &["use"]),
+    ("SVGImageElement", "SVGGraphicsElement", &["image"]),
+    ("SVGSwitchElement", "SVGGraphicsElement", &["switch"]),
+    ("SVGForeignObjectElement", "SVGGraphicsElement", &["foreignObject"]),
+    ("SVGAElement", "SVGGraphicsElement", &["a"]),
+    ("SVGRectElement", "SVGGeometryElement", &["rect"]),
+    ("SVGCircleElement", "SVGGeometryElement", &["circle"]),
+    ("SVGEllipseElement", "SVGGeometryElement", &["ellipse"]),
+    ("SVGLineElement", "SVGGeometryElement", &["line"]),
+    ("SVGPathElement", "SVGGeometryElement", &["path"]),
+    ("SVGPolygonElement", "SVGGeometryElement", &["polygon"]),
+    ("SVGPolylineElement", "SVGGeometryElement", &["polyline"]),
+    ("SVGTextContentElement", "SVGGraphicsElement", &[]),
+    ("SVGTextPositioningElement", "SVGTextContentElement", &[]),
+    ("SVGTextElement", "SVGTextPositioningElement", &["text"]),
+    ("SVGTSpanElement", "SVGTextPositioningElement", &["tspan"]),
+    ("SVGTextPathElement", "SVGTextContentElement", &["textPath"]),
+    ("SVGSymbolElement", "SVGElement", &["symbol"]),
+    ("SVGMarkerElement", "SVGElement", &["marker"]),
+    ("SVGGradientElement", "SVGElement", &[]),
+    ("SVGLinearGradientElement", "SVGGradientElement", &["linearGradient"]),
+    ("SVGRadialGradientElement", "SVGGradientElement", &["radialGradient"]),
+    ("SVGStopElement", "SVGElement", &["stop"]),
+    ("SVGPatternElement", "SVGElement", &["pattern"]),
+    ("SVGClipPathElement", "SVGElement", &["clipPath"]),
+    ("SVGMaskElement", "SVGElement", &["mask"]),
+    ("SVGFilterElement", "SVGElement", &["filter"]),
+    ("SVGViewElement", "SVGElement", &["view"]),
+    ("SVGDescElement", "SVGElement", &["desc"]),
+    ("SVGTitleElement", "SVGElement", &["title"]),
+    ("SVGMetadataElement", "SVGElement", &["metadata"]),
+    ("SVGScriptElement", "SVGElement", &["script"]),
+    ("SVGStyleElement", "SVGElement", &["style"]),
+    ("SVGMPathElement", "SVGElement", &["mpath"]),
+    ("SVGAnimationElement", "SVGElement", &[]),
+    ("SVGAnimateElement", "SVGAnimationElement", &["animate"]),
+    ("SVGSetElement", "SVGAnimationElement", &["set"]),
+    ("SVGAnimateMotionElement", "SVGAnimationElement", &["animateMotion"]),
+    ("SVGAnimateTransformElement", "SVGAnimationElement", &["animateTransform"]),
+    ("SVGFEBlendElement", "SVGElement", &["feBlend"]),
+    ("SVGFEColorMatrixElement", "SVGElement", &["feColorMatrix"]),
+    ("SVGFEComponentTransferElement", "SVGElement", &["feComponentTransfer"]),
+    ("SVGFECompositeElement", "SVGElement", &["feComposite"]),
+    ("SVGFEConvolveMatrixElement", "SVGElement", &["feConvolveMatrix"]),
+    ("SVGFEDiffuseLightingElement", "SVGElement", &["feDiffuseLighting"]),
+    ("SVGFEDisplacementMapElement", "SVGElement", &["feDisplacementMap"]),
+    ("SVGFEDistantLightElement", "SVGElement", &["feDistantLight"]),
+    ("SVGFEDropShadowElement", "SVGElement", &["feDropShadow"]),
+    ("SVGFEFloodElement", "SVGElement", &["feFlood"]),
+    ("SVGComponentTransferFunctionElement", "SVGElement", &[]),
+    ("SVGFEFuncAElement", "SVGComponentTransferFunctionElement", &["feFuncA"]),
+    ("SVGFEFuncBElement", "SVGComponentTransferFunctionElement", &["feFuncB"]),
+    ("SVGFEFuncGElement", "SVGComponentTransferFunctionElement", &["feFuncG"]),
+    ("SVGFEFuncRElement", "SVGComponentTransferFunctionElement", &["feFuncR"]),
+    ("SVGFEGaussianBlurElement", "SVGElement", &["feGaussianBlur"]),
+    ("SVGFEImageElement", "SVGElement", &["feImage"]),
+    ("SVGFEMergeElement", "SVGElement", &["feMerge"]),
+    ("SVGFEMergeNodeElement", "SVGElement", &["feMergeNode"]),
+    ("SVGFEMorphologyElement", "SVGElement", &["feMorphology"]),
+    ("SVGFEOffsetElement", "SVGElement", &["feOffset"]),
+    ("SVGFEPointLightElement", "SVGElement", &["fePointLight"]),
+    ("SVGFESpecularLightingElement", "SVGElement", &["feSpecularLighting"]),
+    ("SVGFESpotLightElement", "SVGElement", &["feSpotLight"]),
+    ("SVGFETileElement", "SVGElement", &["feTile"]),
+    ("SVGFETurbulenceElement", "SVGElement", &["feTurbulence"]),
+];
+
+/// E117-M1: the interface of the SVG element named `local`.
+fn svg_interface(local: &str) -> &'static str {
+    SVG_INTERFACES
+        .iter()
+        .find(|(_, _, names)| names.contains(&local))
+        .map_or("SVGElement", |(iface, _, _)| iface)
+}
+
 pub(crate) fn html_interface(tag: &str) -> &'static str {
     for (iface, tags) in HTML_INTERFACES {
         if tags.contains(&tag) {
@@ -184,6 +267,14 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
         .map(|(n, _)| JsString::from(*n).into())
         .collect();
     let names = JsArray::from_iter(names, ctx);
+    let svg: Vec<JsValue> = SVG_INTERFACES
+        .iter()
+        .map(|(n, p, _)| {
+            let pair = [JsString::from(*n).into(), JsString::from(*p).into()];
+            JsArray::from_iter(pair, ctx).into()
+        })
+        .collect();
+    let svg = JsArray::from_iter(svg, ctx);
     let native = ObjectInitializer::new(ctx)
         .function(
             NativeFunction::from_fn_ptr(super::event::add_event_listener),
@@ -208,6 +299,11 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
         .property(
             js_string!("htmlInterfaces"),
             names,
+            boa_engine::property::Attribute::all(),
+        )
+        .property(
+            js_string!("svgInterfaces"),
+            svg,
             boa_engine::property::Attribute::all(),
         )
         .build();
@@ -323,8 +419,7 @@ fn interface_name(state: &DomState, doc: &Document, id: NodeId) -> &'static str 
             let (_, local) = split_qname(&e.name, namespaced);
             match ns.as_str() {
                 XHTML_NS => html_interface(local),
-                SVG_NS if local == "svg" => "SVGSVGElement",
-                SVG_NS => "SVGElement",
+                SVG_NS => svg_interface(local), // E117-M1
                 MATHML_NS => "MathMLElement",
                 _ => "Element",
             }
@@ -377,6 +472,23 @@ mod e107_tests {
                  document instanceof Document, document.createTextNode('') instanceof CharacterData,\
                  window instanceof EventTarget, String(p), Node.ELEMENT_NODE)"),
             "true true true true true true true true [object HTMLParagraphElement] 1"
+        );
+    }
+
+    // E117-M1: each SVG element has its SVG 2 interface; the timeline is
+    // the script's to pause and seek.
+    #[test]
+    fn svg_interfaces_and_the_smil_timeline() {
+        assert_eq!(
+            one("var n='http://www.w3.org/2000/svg', s=document.createElementNS(n,'svg');\
+                 var r=document.createElementNS(n,'rect'), f=document.createElementNS(n,'feFuncR');\
+                 var x=[r instanceof SVGGeometryElement, String(f), String(document.createElementNS(n,'foo')),\
+                 document.createElementNS(n,'animate') instanceof SVGAnimationElement];\
+                 x.push(s.animationsPaused(), s.getCurrentTime()); s.pauseAnimations(); s.setCurrentTime(-3);\
+                 x.push(s.animationsPaused(), s.getCurrentTime()); s.setCurrentTime(2.5);\
+                 try { s.setCurrentTime(NaN); } catch (e) { x.push(e.name); }\
+                 console.log(x.join(), s.getCurrentTime())"),
+            "true,[object SVGFEFuncRElement],[object SVGElement],true,false,0,true,0,TypeError 2.5"
         );
     }
 
