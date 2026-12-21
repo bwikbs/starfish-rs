@@ -497,26 +497,24 @@ impl Default for SvgStrokeStyle {
 }
 
 /// Does a `paint-order` value paint the stroke before the fill (E74-M3)?
-/// The value is `normal` or a list of `fill`/`stroke`/`markers`; omitted
-/// keywords follow in the default order (fill, stroke, markers), so the stroke
-/// precedes the fill exactly when `stroke` is listed and `fill` is either
-/// listed after it or omitted. Invalid values (unknown or repeated keywords)
-/// ⇒ `normal`.
 fn paint_order_stroke_first(v: &str) -> bool {
+    let order = paint_order(v);
+    order.iter().position(|w| *w == "stroke") < order.iter().position(|w| *w == "fill")
+}
+
+/// The order a `paint-order` value gives: it is `normal` or a list of `fill` /
+/// `stroke` / `markers`; those omitted follow in this order. Invalid values
+/// (unknown or repeated keywords) ⇒ `normal`.
+fn paint_order(v: &str) -> [&str; 3] {
+    let normal = ["fill", "stroke", "markers"];
     let words: Vec<&str> = v.split_whitespace().collect();
-    if words.is_empty()
-        || words.len() > 3
-        || words.iter().any(|w| !matches!(*w, "fill" | "stroke" | "markers"))
+    if words.iter().any(|w| !normal.contains(w))
         || (1..words.len()).any(|i| words[..i].contains(&words[i]))
     {
-        return false;
+        return normal;
     }
-    let pos = |k: &str| words.iter().position(|w| *w == k);
-    match (pos("stroke"), pos("fill")) {
-        (Some(s), Some(f)) => s < f,
-        (Some(_), None) => true,
-        _ => false,
-    }
+    let mut order = words.iter().copied().chain(normal.into_iter().filter(|w| !words.contains(w)));
+    std::array::from_fn(|_| order.next().expect("three different words"))
 }
 
 /// Parse a `stroke-dasharray` value (E74-M1). Lengths are comma and/or
@@ -3816,12 +3814,15 @@ fn walk_svg_viewport(
     for c in doc.children(id) {
         walk_svg(doc, styled, fonts, images, c, t, &child_ctx, grads, depth, out);
     }
-    let visible = svg_style_prop(doc.get_attribute(id, "style"), "overflow")
-        .or_else(|| doc.get_attribute(id, "overflow").map(str::to_string))
-        .is_some_and(|v| v == "visible");
-    if !visible {
+    if svg_overflow(doc, id).as_deref() != Some("visible") {
         clip_svg(out, from, rect, eff);
     }
+}
+
+/// The `overflow` of the viewport of `id`.
+fn svg_overflow(doc: &Document, id: NodeId) -> Option<String> {
+    svg_style_prop(doc.get_attribute(id, "style"), "overflow")
+        .or_else(|| doc.get_attribute(id, "overflow").map(str::to_string))
 }
 
 /// Inherited presentation context threaded down the svg walk (E9-M3 §2.1). Only
@@ -3834,12 +3835,14 @@ struct SvgCtx {
     /// The other inherited stroke properties (E74-M2), indexed like
     /// `SVG_INHERITED_STROKE`.
     stroke_extra: [Option<String>; SVG_INHERITED_STROKE.len()],
+    /// E137-M3: the markers it is in the content of (one is not drawn in itself).
+    markers: Vec<NodeId>,
 }
 
 /// Stroke properties that cascade from an ancestor `<g>`/`<svg>` beyond
 /// `stroke`/`stroke-width` (E74-M2; all are `inherited: yes` in SVG), plus
 /// `paint-order` (E74-M3, also inherited).
-const SVG_INHERITED_STROKE: [&str; 7] = [
+const SVG_INHERITED_STROKE: [&str; 10] = [
     "stroke-linecap",
     "stroke-linejoin",
     "stroke-miterlimit",
@@ -3847,6 +3850,9 @@ const SVG_INHERITED_STROKE: [&str; 7] = [
     "stroke-dashoffset",
     "stroke-opacity",
     "paint-order",
+    "marker-start", // E137-M3
+    "marker-mid",
+    "marker-end",
 ];
 
 impl SvgCtx {
@@ -3856,6 +3862,7 @@ impl SvgCtx {
             stroke: None,
             stroke_width: None,
             stroke_extra: Default::default(),
+            markers: Vec::new(),
         }
     }
 
@@ -3887,6 +3894,7 @@ impl SvgCtx {
             stroke_extra: std::array::from_fn(|i| {
                 own(SVG_INHERITED_STROKE[i]).or_else(|| self.stroke_extra[i].clone())
             }),
+            markers: self.markers.clone(),
         }
     }
 }
@@ -4160,15 +4168,39 @@ fn walk_svg_unclipped(
         _ => {
             // E38-M2: a shape filled by a <pattern> tiles the pattern's children
             // across (clipped to) the shape's bbox; otherwise the normal path.
-            if walk_svg_pattern_fill(doc, styled, fonts, images, id, eff, ctx, grads, depth, out) {
-                return;
-            }
-            if let Some(cmd) = build_shape(doc, styled, id, eff, ctx, grads) {
-                out.push(cmd);
+            let from = out.len();
+            if !walk_svg_pattern_fill(doc, styled, fonts, images, id, eff, ctx, grads, depth, out) {
+                out.extend(build_shape(doc, styled, id, eff, ctx, grads));
             }
             // E55-M2: paint vertex markers (marker-start/-end / `marker`) AFTER
             // the shape, oriented by the path tangent (`orient="auto"`).
-            emit_svg_markers(doc, styled, fonts, images, id, tag, eff, grads, depth, out);
+            let at = out.len();
+            emit_svg_markers(doc, styled, fonts, images, id, eff, ctx, grads, depth, out);
+            // E137-M3: unless `paint-order` has them before it or within.
+            let order = svg_prop(doc, styled, id, "paint-order").filter(|v| v != "inherit");
+            let order = order.or_else(|| ctx.inherited_stroke("paint-order")).unwrap_or_default();
+            if at == out.len() || at == from {
+                return;
+            }
+            match paint_order(&order.to_ascii_lowercase()) {
+                ["markers", ..] => out[from..].rotate_left(at - from),
+                [_, "markers", _] => {
+                    let mut over = out[at - 1].clone();
+                    if let (
+                        PaintCmd::SvgShape { fill: f0, stroke: s0, stroke_style, .. },
+                        PaintCmd::SvgShape { fill: f1, stroke: s1, .. },
+                    ) = (&mut out[at - 1], &mut over)
+                    {
+                        if stroke_style.stroke_first {
+                            (*f0, *s1) = (None, None);
+                        } else {
+                            (*s0, *f1) = (None, None);
+                        }
+                        out.push(over);
+                    }
+                }
+                _ => {}
+            }
         }
     }
 }
@@ -4575,11 +4607,7 @@ fn build_geom(doc: &Document, styled: &StyledTree, id: NodeId) -> Option<SvgGeom
         },
         "path" => {
             // E137-M1: `d` is a property too.
-            let d = match styled.get(id).and_then(|s| s.svg_property("d")) {
-                Some(SvgValue::Text(d)) => d,
-                _ => doc.get_attribute(id, "d").unwrap_or(""),
-            };
-            let ops = crate::svg_path::parse_path_data(d);
+            let ops = crate::svg_path::parse_path_data(path_data(doc, styled, id));
             if ops.is_empty() {
                 return None; // empty/missing d → nothing
             }
@@ -4595,6 +4623,14 @@ fn build_geom(doc: &Document, styled: &StyledTree, id: NodeId) -> Option<SvgGeom
         _ => return None, // unknown / unsupported tag (M3)
     };
     Some(geom)
+}
+
+/// The path data of a `<path>`.
+fn path_data<'a>(doc: &'a Document, styled: &'a StyledTree, id: NodeId) -> &'a str {
+    match styled.get(id).and_then(|s| s.svg_property("d")) {
+        Some(SvgValue::Text(d)) => d,
+        _ => doc.get_attribute(id, "d").unwrap_or(""),
+    }
 }
 
 /// E38-M3: if element `id` has `clip-path="url(#cp)"` (attribute or
@@ -4751,66 +4787,94 @@ fn build_shape(
     })
 }
 
-/// E55-M2: a marker placement on a shape — a user-space vertex and the path
-/// tangent (radians) there, used to orient an `orient="auto"` marker.
+/// E55-M2: a marker placement on a shape: a user-space vertex and the angle an
+/// `orient="auto"` marker has there (radians).
+#[derive(Debug, Clone, Copy, PartialEq)]
 struct MarkerVertex {
     x: f32,
     y: f32,
-    angle: f32, // path tangent in radians (atan2)
+    angle: f32,
 }
 
-/// E55-M2: extract the (start, end) marker vertices+tangents for a shape, or
-/// `None` if the shape has no usable vertices. MVP: `<line>`, `<polyline>`,
-/// `<polygon>`, and `<path>` (first move-to + last on-path point, best-effort);
-/// other shapes (rect/circle/ellipse) have no marker vertices.
-fn marker_vertices(geom: &SvgGeom) -> Option<(MarkerVertex, MarkerVertex)> {
-    match geom {
-        &SvgGeom::Line { x1, y1, x2, y2 } => {
-            let a = (y2 - y1).atan2(x2 - x1);
-            Some((
-                MarkerVertex { x: x1, y: y1, angle: a },
-                MarkerVertex { x: x2, y: y2, angle: a },
-            ))
-        }
-        SvgGeom::Path(ops) => marker_path_vertices(ops),
-        _ => None, // rect/ellipse have no path vertices (MVP)
-    }
-}
-
-/// E55-M2: first/last on-path points of a parsed op list, with tangents. The
-/// start tangent points toward the next distinct point; the end tangent comes
-/// from the previous distinct point. Returns `None` if fewer than two distinct
-/// points are available.
-fn marker_path_vertices(ops: &[crate::svg_path::PathOp]) -> Option<(MarkerVertex, MarkerVertex)> {
+/// E137-M3: the vertices of the path `ops`, whose segments end at `ends`, with
+/// their directions (SVG 2 §13.7.2): between that of the segment before and that
+/// of the one after; a closed subpath goes on from its end to its start.
+fn marker_vertices(ops: &[crate::svg_path::PathOp], ends: &[usize]) -> Vec<MarkerVertex> {
     use crate::svg_path::PathOp;
-    // Flatten ops to their endpoint coordinates (the on-path anchor points).
-    let mut pts: Vec<(f32, f32)> = Vec::new();
-    for op in ops {
-        match *op {
-            PathOp::MoveTo(x, y) | PathOp::LineTo(x, y) => pts.push((x, y)),
-            PathOp::QuadTo(_, _, x, y) | PathOp::CubicTo(_, _, _, _, x, y) => pts.push((x, y)),
-            PathOp::Close => {}
+    type P = (f32, f32);
+    /// A point and the directions of the segments to it and from it.
+    struct At(P, Option<P>, Option<P>);
+    let dir = |a: P, b: P| (a != b).then_some((b.0 - a.0, b.1 - a.1));
+    let mut at: Vec<At> = Vec::new();
+    let (mut from, mut start) = (0, 0);
+    for &end in ends {
+        // `cur`: where a segment of several ops is.
+        let mut cur = at.last().map_or((0.0, 0.0), |v| v.0);
+        let mut to = None; // its direction at its end
+        let (mut opens, mut closes) = (false, end == from);
+        for op in &ops[from..end] {
+            let ctrl: Vec<P> = match *op {
+                PathOp::MoveTo(x, y) => {
+                    cur = (x, y);
+                    start = at.len();
+                    at.push(At(cur, None, None));
+                    opens = true;
+                    continue;
+                }
+                PathOp::Close => {
+                    closes = true;
+                    continue;
+                }
+                PathOp::LineTo(x, y) => vec![cur, (x, y)],
+                PathOp::QuadTo(a, b, x, y) => vec![cur, (a, b), (x, y)],
+                PathOp::CubicTo(a, b, c, d, x, y) => vec![cur, (a, b), (c, d), (x, y)],
+            };
+            opens = false;
+            let last = ctrl[ctrl.len() - 1];
+            let first = ctrl.iter().find_map(|&p| dir(cur, p));
+            to = ctrl.iter().rev().find_map(|&p| dir(p, last)).or(to);
+            if let Some(v) = at.last_mut().filter(|v| cur == v.0) {
+                v.2 = first; // over that of a subpath just closed
+            }
+            cur = last;
+        }
+        from = end;
+        if closes {
+            let Some(&At(first, _, out)) = at.get(start) else { continue };
+            let last = at.len() - 1;
+            // (One of no length goes on as the one before it.)
+            let d = dir(at[last].0, first);
+            at[last].2 = d.or(out);
+            let d = d.or(at[last].1);
+            at[start].1 = d;
+            if at[last].0 == first && last != start {
+                start = last; // it is closed already
+                continue;
+            }
+            start = at.len();
+            at.push(At(first, d, out));
+        } else if !opens {
+            let to = to.or(at.last().and_then(|v| v.1));
+            at.push(At(cur, to, None));
         }
     }
-    if pts.len() < 2 {
-        return None;
-    }
-    let (sx, sy) = pts[0];
-    let (s2x, s2y) = pts[1];
-    let (ex, ey) = *pts.last().unwrap();
-    let (e0x, e0y) = pts[pts.len() - 2];
-    Some((
-        MarkerVertex { x: sx, y: sy, angle: (s2y - sy).atan2(s2x - sx) },
-        MarkerVertex { x: ex, y: ey, angle: (ey - e0y).atan2(ex - e0x) },
-    ))
+    let angle = |v: &At| match (v.1, v.2) {
+        (Some(i), Some(o)) => {
+            use std::f32::consts::PI;
+            let (i, o) = (i.1.atan2(i.0), o.1.atan2(o.0));
+            // Halfway there; to the left where it turns back.
+            i + ((o - i + PI).rem_euclid(2.0 * PI) - PI) / 2.0
+        }
+        (Some(d), _) | (_, Some(d)) => d.1.atan2(d.0),
+        _ => 0.0,
+    };
+    at.iter().map(|v| MarkerVertex { x: v.0 .0, y: v.0 .1, angle: angle(v) }).collect()
 }
 
-/// E55-M2: after painting a shape, paint its referenced markers at the start and
-/// end vertices, oriented by `orient` (`"auto"` ⇒ path tangent; a number ⇒ that
-/// many degrees; default 0). The marker's children are walked with the composed
-/// matrix `eff · translate(vertex) · rotate(angle)` (MVP: identity scale,
-/// refX/refY=0, markerUnits ignored). A directly-walked `<marker>` paints
-/// nothing; here we walk its children explicitly.
+/// E55-M2: after painting a shape, paint its markers (E137-M3: `marker-start` on
+/// the first vertex, `marker-end` on the last, `marker-mid` on those between). A
+/// directly-walked `<marker>` paints nothing.
+// shortcut: always over the shape; `paint-order: markers` when a page has it.
 #[allow(clippy::too_many_arguments)]
 fn emit_svg_markers(
     doc: &Document,
@@ -4818,56 +4882,8 @@ fn emit_svg_markers(
     fonts: &FontDb,
     images: &ImageStore,
     id: NodeId,
-    tag: &str,
     eff: [f32; 6],
-    grads: &GradientRegistry,
-    depth: usize,
-    out: &mut Vec<PaintCmd>,
-) {
-    // Only shapes that have path vertices carry markers.
-    if !matches!(tag, "line" | "polyline" | "polygon" | "path") {
-        return;
-    }
-    let style = doc.get_attribute(id, "style");
-    let short = svg_style_prop(style, "marker")
-        .or_else(|| doc.get_attribute(id, "marker").map(str::to_string));
-    let start_ref = svg_style_prop(style, "marker-start")
-        .or_else(|| doc.get_attribute(id, "marker-start").map(str::to_string))
-        .or_else(|| short.clone());
-    let end_ref = svg_style_prop(style, "marker-end")
-        .or_else(|| doc.get_attribute(id, "marker-end").map(str::to_string))
-        .or(short);
-    if start_ref.is_none() && end_ref.is_none() {
-        return;
-    }
-    let Some(geom) = build_geom(doc, styled, id) else {
-        return;
-    };
-    let Some((start, end)) = marker_vertices(&geom) else {
-        return;
-    };
-    if let Some(r) = start_ref.as_deref().and_then(|v| parse_url_ref(v.trim())) {
-        paint_one_marker(
-            doc, styled, fonts, images, r, &start, eff, grads, depth, out,
-        );
-    }
-    if let Some(r) = end_ref.as_deref().and_then(|v| parse_url_ref(v.trim())) {
-        paint_one_marker(doc, styled, fonts, images, r, &end, eff, grads, depth, out);
-    }
-}
-
-/// E55-M2: resolve `#marker_id` to a `<marker>` and walk its children with the
-/// composed marker matrix. `orient="auto"` uses the vertex tangent; a numeric
-/// `orient` overrides it (degrees); default 0.
-#[allow(clippy::too_many_arguments)]
-fn paint_one_marker(
-    doc: &Document,
-    styled: &StyledTree,
-    fonts: &FontDb,
-    images: &ImageStore,
-    marker_id: &str,
-    v: &MarkerVertex,
-    eff: [f32; 6],
+    ctx: &SvgCtx,
     grads: &GradientRegistry,
     depth: usize,
     out: &mut Vec<PaintCmd>,
@@ -4875,34 +4891,109 @@ fn paint_one_marker(
     if depth >= SVG_USE_DEPTH_CAP {
         return; // cycle guard (a marker child could reference more markers)
     }
-    let Some(m) = svg_find_by_id(doc, marker_id) else {
-        return;
-    };
-    if doc.tag_name(m) != Some("marker") {
+    let [start, mid, end] = ["marker-start", "marker-mid", "marker-end"].map(|name| {
+        let v = svg_prop(doc, styled, id, name).filter(|v| v != "inherit");
+        let v = v.or_else(|| ctx.inherited_stroke(name))?;
+        let m = svg_find_by_id(doc, parse_url_ref(v.trim())?)?;
+        (doc.tag_name(m) == Some("marker") && !ctx.markers.contains(&m)).then_some(m)
+    });
+    if start.is_none() && mid.is_none() && end.is_none() {
         return;
     }
-    // Orientation: "auto" (and "auto-start-reverse" → treated as auto, MVP) uses
-    // the path tangent; a numeric value rotates by that many degrees; default 0.
-    let angle_deg = match doc.get_attribute(m, "orient") {
-        Some(o) if o.trim().eq_ignore_ascii_case("auto")
-            || o.trim().eq_ignore_ascii_case("auto-start-reverse") =>
-        {
-            v.angle.to_degrees()
+    // Only shapes that have path vertices carry markers.
+    let (ops, ends) = match doc.tag_name(id) {
+        Some("path") => crate::svg_path::parse_segments(path_data(doc, styled, id)),
+        Some("line" | "polyline" | "polygon") => {
+            let ops = build_geom(doc, styled, id).map_or(Vec::new(), |g| geom_ops(&g));
+            let ends = (1..=ops.len()).collect();
+            (ops, ends)
         }
-        Some(o) => parse_len(o).unwrap_or(0.0),
+        _ => return,
+    };
+    let vertices = marker_vertices(&ops, &ends);
+    let Some(last) = vertices.len().checked_sub(1) else { return };
+    let mut width = svg_stroke_width(doc, styled, id, ctx);
+    if svg_prop(doc, styled, id, "vector-effect").is_some_and(|v| v == "non-scaling-stroke") {
+        width /= (eff[0] * eff[3] - eff[1] * eff[2]).abs().sqrt().max(f32::MIN_POSITIVE);
+    }
+    let first = vertices.first().zip(start).map(|(v, m)| (v, m, true));
+    let between = vertices.iter().take(last).skip(1).filter_map(|v| Some((v, mid?, false)));
+    let final_ = vertices.last().zip(end).map(|(v, m)| (v, m, false));
+    for (v, m, is_start) in first.into_iter().chain(between).chain(final_) {
+        paint_one_marker(
+            doc, styled, fonts, images, m, v, is_start, width, eff, ctx, grads, depth, out,
+        );
+    }
+}
+
+/// E55-M2: draw the `<marker>` `m` at the vertex `v` of a shape with a stroke
+/// `width` wide (E137-M3, SVG 2 §13.7.4): its viewport `markerWidth` by
+/// `markerHeight`, times that width unless `markerUnits` says not, lies with
+/// `refX`, `refY` on the vertex, turned as `orient` says.
+#[allow(clippy::too_many_arguments)]
+fn paint_one_marker(
+    doc: &Document,
+    styled: &StyledTree,
+    fonts: &FontDb,
+    images: &ImageStore,
+    m: NodeId,
+    v: &MarkerVertex,
+    is_start: bool,
+    width: f32,
+    eff: [f32; 6],
+    ctx: &SvgCtx,
+    grads: &GradientRegistry,
+    depth: usize,
+    out: &mut Vec<PaintCmd>,
+) {
+    let along = v.angle.to_degrees();
+    let angle = match doc.get_attribute(m, "orient").map(str::trim) {
+        Some("auto") => along,
+        Some("auto-start-reverse") => along + if is_start { 180.0 } else { 0.0 },
+        Some(o) => {
+            let digits = o.trim_end_matches(|c: char| c.is_ascii_alphabetic());
+            let unit = match &o[digits.len()..] {
+                "rad" => 1f32.to_degrees(),
+                "grad" => 0.9,
+                "turn" => 360.0,
+                _ => 1.0,
+            };
+            digits.parse::<f32>().unwrap_or(0.0) * unit
+        }
         None => 0.0,
     };
-    // Compose: eff · translate(vertex) · rotate(angle). (MVP: identity scale,
-    // refX/refY default 0, markerUnits ignored.)
+    let scale = match doc.get_attribute(m, "markerUnits") {
+        Some("userSpaceOnUse") => 1.0,
+        _ => width,
+    };
+    let length = |name, as_: &str, or| {
+        doc.get_attribute(m, name).and_then(|v| svg_viewport::length(doc, m, as_, v)).unwrap_or(or)
+    };
+    let (w, h) = (length("markerWidth", "width", 3.0), length("markerHeight", "height", 3.0));
+    let rect = Rect { x: 0.0, y: 0.0, width: w, height: h };
+    let Some((view, _inside)) = svg_viewport::enter(doc, m, rect).filter(|_| scale > 0.0) else {
+        return;
+    };
+    let view = to_transform(view);
+    let mut at = tiny_skia::Point::from_xy(length("refX", "x", 0.0), length("refY", "y", 0.0));
+    view.map_point(&mut at);
     let base = to_transform(eff)
         .pre_concat(Transform::from_translate(v.x, v.y))
-        .pre_concat(Transform::from_rotate(angle_deg));
-    let marker_t = [base.sx, base.ky, base.kx, base.sy, base.tx, base.ty];
-    let ctx = SvgCtx::of(doc, styled, m);
+        .pre_concat(Transform::from_rotate(angle))
+        .pre_concat(Transform::from_scale(scale, scale))
+        .pre_concat(Transform::from_translate(-at.x, -at.y));
+    let row = |t: Transform| [t.sx, t.ky, t.kx, t.sy, t.tx, t.ty];
+    let mut content = SvgCtx::of(doc, styled, m);
+    content.markers.clone_from(&ctx.markers);
+    content.markers.push(m);
+    let from = out.len();
     for c in doc.children(m) {
-        walk_svg(
-            doc, styled, fonts, images, c, marker_t, &ctx, grads, depth + 1, out,
-        );
+        let t = row(base.pre_concat(view));
+        walk_svg(doc, styled, fonts, images, c, t, &content, grads, depth + 1, out);
+    }
+    // (`auto` does not clip a marker.)
+    if !matches!(svg_overflow(doc, m).as_deref(), Some("visible" | "auto")) {
+        clip_svg(out, from, rect, row(base));
     }
 }
 
@@ -4971,6 +5062,15 @@ fn geom_bbox(geom: &SvgGeom) -> Rect {
     }
 }
 
+fn svg_stroke_width(doc: &Document, styled: &StyledTree, id: NodeId, ctx: &SvgCtx) -> f32 {
+    svg_prop(doc, styled, id, "stroke-width")
+        .filter(|v| !v.trim().eq_ignore_ascii_case("inherit"))
+        .or_else(|| ctx.stroke_width.clone())
+        .and_then(|s| svg_viewport::length(doc, id, "stroke-width", &s))
+        .unwrap_or(1.0)
+        .max(0.0)
+}
+
 /// Resolve fill/stroke/stroke-width with opacity folded into alpha (E9-M1 §5.4,
 /// E9-M3 §4.3). Lookup order per property: inline `style`, then the presentation
 /// attribute, then the inherited `<g>` context, then the SVG initial. `url(#id)`
@@ -4993,11 +5093,7 @@ fn resolve_paints(
     let stroke_v = own("stroke").or_else(|| ctx.stroke.clone());
     let fill = parse_svg_paint(fill_v.as_deref(), Some(BLACK), current, grads);
     let stroke = parse_svg_paint(stroke_v.as_deref(), None, current, grads);
-    let sw = own("stroke-width")
-        .or_else(|| ctx.stroke_width.clone())
-        .and_then(|s| svg_viewport::length(doc, id, "stroke-width", &s))
-        .unwrap_or(1.0)
-        .max(0.0);
+    let sw = svg_stroke_width(doc, styled, id, ctx);
 
     let op = own("opacity").and_then(parse_opacity).unwrap_or(1.0);
     let fo = own("fill-opacity").and_then(parse_opacity).unwrap_or(1.0);
@@ -5160,8 +5256,13 @@ fn svg_prop(doc: &Document, styled: &StyledTree, id: NodeId, name: &str) -> Opti
             return Some(s.opacity.to_string());
         }
     }
-    svg_style_prop(doc.get_attribute(id, "style"), name)
-        .or_else(|| doc.get_attribute(id, name).map(str::to_string))
+    let plain = |name: &str| {
+        svg_style_prop(doc.get_attribute(id, "style"), name)
+            .or_else(|| doc.get_attribute(id, name).map(str::to_string))
+    };
+    // (`marker` is not an attribute.)
+    let marker = || svg_style_prop(doc.get_attribute(id, "style"), "marker");
+    plain(name).or_else(|| marker().filter(|_| name.starts_with("marker-")))
 }
 
 /// Parse a numeric shape attribute (px/unitless), default 0 if absent/invalid.
@@ -7345,7 +7446,7 @@ mod tests {
         let cmds = list(
             "<html><body><svg width='200' height='100'>\
              <defs><marker id='dot'><circle cx='0' cy='0' r='3' fill='red'/></marker></defs>\
-             <line x1='0' y1='0' x2='100' y2='0' stroke='black' marker='url(#dot)'/>\
+             <line x1='0' y1='0' x2='100' y2='0' stroke='black' style='marker:url(#dot)'/>\
              </svg></body></html>",
             "body{margin:0}",
         );
@@ -9200,6 +9301,65 @@ mod tests {
         assert_eq!(geom_ops(&circle)[0], crate::svg_path::PathOp::MoveTo(9.0, 5.0));
         let round = SvgGeom::Rect { x: 1.0, y: 2.0, w: 9.0, h: 9.0, rx: 3.0, ry: 2.0 };
         assert_eq!(geom_ops(&round)[0], crate::svg_path::PathOp::MoveTo(4.0, 2.0));
+    }
+
+    /// E137-M3: the vertices of a path and which way it goes at them.
+    #[test]
+    fn vertices_of_a_path() {
+        let of = |d: &str| {
+            let (ops, ends) = crate::svg_path::parse_segments(d);
+            let turn = |v: &MarkerVertex| v.angle.to_degrees().rem_euclid(360.0).round();
+            let round = |v: &MarkerVertex| [v.x, v.y, turn(v)];
+            marker_vertices(&ops, &ends).iter().map(round).collect::<Vec<_>>()
+        };
+        // Halfway at a corner; an arc of several curves is one segment.
+        assert_eq!(of("M0 0H9V9"), [[0.0, 0.0, 0.0], [9.0, 0.0, 45.0], [9.0, 9.0, 90.0]]);
+        assert_eq!(of("M0 0A9 9 0 1 1 0 .1").len(), 2);
+        // The end of one subpath and the start of the next stand alone.
+        assert_eq!(of("M0 0H9M9 9V20")[1..3], [[9.0, 0.0, 0.0], [9.0, 9.0, 90.0]]);
+        // A closed one goes round; closing no distance is no vertex.
+        let square = [[0.0, 0.0, 315.0], [9.0, 0.0, 45.0], [9.0, 9.0, 135.0], [0.0, 9.0, 225.0]];
+        assert_eq!(of("M0 0H9V9H0Z")[..4], square);
+        assert_eq!(of("M0 0H9V9H0Z")[4], square[0]);
+        assert_eq!(of("M0 0H9V9H0V0Z").len(), 5);
+        assert_eq!(of("M5 0V5Z")[0], [5.0, 0.0, 180.0]);
+        assert_eq!(of("M5 5ZZZ").len(), 4);
+    }
+
+    /// E137-M3: a marker is as large as its attributes and the stroke say, lies
+    /// with its reference point on the vertex, and comes when `paint-order` says.
+    #[test]
+    fn marker_viewports() {
+        let page = |style: &str| {
+            let page = format!(
+                "<html><body><svg width='99' height='99'><marker id=m viewBox='0 0 10 10' refX='5' \
+                 refY='10' markerWidth='4' markerHeight='4'>\
+                 <rect width='10' height='10' fill='red'/></marker><g style='stroke: blue; stroke-width: 5; marker-mid: url(#m); {style}'>\
+                 <path d='M0 0H50V50'/></g></svg></body></html>"
+            );
+            list(&page, "body { margin: 0 }")
+        };
+        let cmds = page("");
+        let [_, PaintCmd::SvgShape { transform, .. }] = svg_shapes(&cmds)[..] else {
+            panic!("{cmds:?}");
+        };
+        assert!(approx6(*transform, [2.0, 0.0, 0.0, 2.0, 40.0, -20.0], 1e-3), "{transform:?}");
+        let order = |v: &str| -> Vec<String> {
+            let cmds = page(&format!("paint-order: {v}"));
+            let one = |c: &&PaintCmd| match c {
+                PaintCmd::SvgShape { geom: SvgGeom::Rect { .. }, .. } => "m",
+                PaintCmd::SvgShape { fill: None, .. } => "s",
+                PaintCmd::SvgShape { stroke: None, .. } => "f",
+                _ => "fs",
+            };
+            svg_shapes(&cmds).iter().map(one).map(String::from).collect()
+        };
+        assert_eq!(order("normal"), ["fs", "m"]);
+        assert_eq!(order("markers"), ["m", "fs"]);
+        assert_eq!((order("stroke markers"), order("fill markers")), (
+            ["s", "m", "f"].map(String::from).to_vec(),
+            ["f", "m", "s"].map(String::from).to_vec(),
+        ));
     }
 
     #[test]

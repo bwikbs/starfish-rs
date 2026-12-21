@@ -193,6 +193,8 @@ struct PathState {
     prev_quad_ctrl: Option<(f32, f32)>,
     started: bool,
     ops: Vec<PathOp>,
+    /// E137-M3: how many ops there are after each segment (an arc is several).
+    ends: Vec<usize>,
 }
 
 impl PathState {
@@ -204,6 +206,7 @@ impl PathState {
             prev_quad_ctrl: None,
             started: false,
             ops: Vec::new(),
+            ends: Vec::new(),
         }
     }
 
@@ -222,6 +225,17 @@ impl PathState {
 /// valid prefix and stops at the first malformed token (never panics, never
 /// errors). An empty/whitespace `d` → empty Vec.
 pub fn parse_path_data(d: &str) -> Vec<PathOp> {
+    parse(d).ops
+}
+
+/// E137-M3: the ops, and how many of them there are after each segment of the
+/// path (none more after a `Z` that closes nothing).
+pub(crate) fn parse_segments(d: &str) -> (Vec<PathOp>, Vec<usize>) {
+    let st = parse(d);
+    (st.ops, st.ends)
+}
+
+fn parse(d: &str) -> PathState {
     let mut lx = Lexer::new(d);
     let mut st = PathState::new();
 
@@ -239,17 +253,19 @@ pub fn parse_path_data(d: &str) -> Vec<PathOp> {
                 st.cur = st.start;
                 st.prev_cubic_ctrl = None;
                 st.prev_quad_ctrl = None;
+                st.ends.push(st.ops.len());
             }
             _ => {
                 let mut first = true;
                 loop {
                     if st.ops.len() >= MAX_PATH_OPS {
-                        return st.ops;
+                        return st;
                     }
                     if !apply_group(&mut lx, &mut st, cmd, first) {
                         // Malformed: E137-M1: the path ends here (SVG Paths §4.6).
-                        return st.ops;
+                        return st;
                     }
+                    st.ends.push(st.ops.len());
                     first = false;
                     if lx.peek_is_cmd() {
                         break;
@@ -261,7 +277,7 @@ pub fn parse_path_data(d: &str) -> Vec<PathOp> {
             }
         }
     }
-    st.ops
+    st
 }
 
 impl Lexer<'_> {
