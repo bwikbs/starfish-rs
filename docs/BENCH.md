@@ -265,6 +265,22 @@ type) and the second in 760 ms (each global object name looked in the
 realm's global scope first, now only when a later script added to it).
 Golden unchanged.
 
+## White space and line breaking (Epic 118)
+
+2026-12-21, release, `bench --frames 10`, three runs interleaved with the
+binary before the epic (`3e5d3785b`), ms (the range of the three).
+
+| Page (generated) | render before | render after | mutate layout before | after |
+|---|---|---|---|---|
+| 1,500 lines of code in a 420 px `pre-wrap` block | 48.8–49.2 | 47.9–50.3 | 19.0–19.8 | 19.6–20.8 |
+| 30,000 characters of Japanese, `line-break: normal` | 69.5–70.7 | 73.0–74.1 | 35.7–37.1 | 38.3–40.6 |
+| the same, `line-break: strict` | 70.2–71.2 | 71.3–72.4 | 35.8–36.9 | 34.3–37.1 |
+| 1,500 URLs in a 300 px `word-break: break-all` block | 311.9–325.5 | 218.4–228.2 | 244.6–250.4 | 184.4–197.5 |
+
+`normal` lets small kana and `ー` start a line now (E118-M5): more units
+to place. `break-all` no longer splits before `.` and `/`, and a piece that
+fits is not split again (E118-M4). Golden unchanged.
+
 ## Build sizes (Epic 104)
 
 `cargo build --release -p starfish-cli`, x86-64 Linux, rustc 1.95, MB (10⁶

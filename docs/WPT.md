@@ -40,6 +40,23 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 118 — every list (2026-12-21, release, `--jobs 6`)
+
+White space and line breaking (`docs/ROADMAP-epic118.md`). Every crashtest,
+testharness, testdriver and reftest list run, no loss; the 4 that changed
+are copied into `tests/wpt/baseline/`:
+
+| List | Kind | Tests | Subtests |
+|---|---|---|---|
+| `css_css-text` | reftest | 338 → 459 / 607 | – |
+| `css_css-text` | testharness | 81 → 97 / 122 | 812 → 846 |
+| `css_css-ruby` | reftest | 28 → 29 / 37 | – |
+| `dom_events` | testdriver | 51 → 52 / 98 | 69 → 70 |
+
+In `css_css-text` reftest: `control-chars` 63 / 63, `break-spaces` 21 / 21,
+`line-break-{loose,normal,strict}` 28 / 28, `line-break-anywhere` 29 / 30,
+`word-break` 38 / 42, `pre-wrap` 33 / 37, `overflow-wrap` 14 / 19.
+
 ## Epic 117 — every list (2026-12-21, release, `--jobs 6`)
 
 SVG DOM: the animated attributes and the SMIL timeline from script

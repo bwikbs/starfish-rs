@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 403,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [
       {
@@ -29,7 +29,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 321,
+    "ms": 116,
     "outcome": "fail",
     "subtests": [
       {
@@ -57,7 +57,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 369,
+    "ms": 122,
     "outcome": "fail",
     "subtests": [
       {
@@ -85,7 +85,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 378,
+    "ms": 126,
     "outcome": "fail",
     "subtests": [
       {
@@ -113,7 +113,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 354,
+    "ms": 132,
     "outcome": "fail",
     "subtests": [
       {
@@ -141,7 +141,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 316,
+    "ms": 193,
     "outcome": "fail",
     "subtests": [
       {
@@ -169,7 +169,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 341,
+    "ms": 122,
     "outcome": "fail",
     "subtests": [
       {
@@ -197,7 +197,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 340,
+    "ms": 116,
     "outcome": "fail",
     "subtests": [
       {
@@ -225,7 +225,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 343,
+    "ms": 122,
     "outcome": "fail",
     "subtests": [
       {
@@ -253,7 +253,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 252,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [
       {
@@ -281,7 +281,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 341,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [
       {
@@ -309,7 +309,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [
       {
@@ -337,7 +337,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 256,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -365,7 +365,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 293,
+    "ms": 192,
     "outcome": "pass",
     "subtests": [
       {
@@ -393,7 +393,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 292,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -421,7 +421,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 242,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -449,7 +449,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 296,
+    "ms": 126,
     "outcome": "pass",
     "subtests": [
       {
@@ -477,7 +477,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 393,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -505,7 +505,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 223,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [
       {
@@ -533,7 +533,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 242,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -561,7 +561,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 444,
+    "ms": 202,
     "outcome": "pass",
     "subtests": [
       {
@@ -824,7 +824,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 307,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [
       {
@@ -882,8 +882,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 271,
-    "outcome": "fail",
+    "ms": 132,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -901,9 +901,9 @@
         "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 84 +/- 1 but got 54",
+        "message": null,
         "name": "FF65 HALFWIDTH KATAKANA MIDDLE DOT may NOT appear at line start if ja and normal",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -940,8 +940,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 269,
-    "outcome": "fail",
+    "ms": 132,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -959,9 +959,9 @@
         "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 84 +/- 1 but got 54",
+        "message": null,
         "name": "FF65 HALFWIDTH KATAKANA MIDDLE DOT may NOT appear at line start if ja and strict",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -998,7 +998,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 302,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -1016,7 +1016,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 197,
     "outcome": "pass",
     "subtests": [
       {
@@ -1049,7 +1049,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [
       {
@@ -1082,7 +1082,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 341,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [
       {
@@ -1120,7 +1120,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 228,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -1158,7 +1158,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 126,
     "outcome": "pass",
     "subtests": [
       {
@@ -1196,28 +1196,28 @@
   },
   {
     "kind": "testharness",
-    "ms": 279,
+    "ms": 152,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "assert_approx_equals: expected 54 +/- 1 but got 84",
+        "message": null,
         "name": "00B0 DEGREE SIGN may appear at line start if ja and loose",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 79.25390625 +/- 1 but got 109.25390625",
+        "message": null,
         "name": "2030 PER MILLE SIGN may appear at line start if ja and loose",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 45.8115234375 +/- 1 but got 75.8115234375",
+        "message": null,
         "name": "2032 PRIME may appear at line start if ja and loose",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 50.2060546875 +/- 1 but got 80.2060546875",
+        "message": null,
         "name": "2033 DOUBLE PRIME may appear at line start if ja and loose",
-        "pass": false
+        "pass": true
       },
       {
         "message": "assert_approx_equals: expected 45.8115234375 +/- 1 but got 75.8115234375",
@@ -1225,9 +1225,9 @@
         "pass": false
       },
       {
-        "message": "assert_approx_equals: expected 72.69140625 +/- 1 but got 102.69140625",
+        "message": null,
         "name": "2103 DEGREE CELSIUS may appear at line start if ja and loose",
-        "pass": false
+        "pass": true
       },
       {
         "message": "assert_approx_equals: expected 67.5498046875 +/- 1 but got 97.5498046875",
@@ -1254,8 +1254,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 298,
-    "outcome": "fail",
+    "ms": 126,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -1298,22 +1298,22 @@
         "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 99 +/- 1 but got 69",
+        "message": null,
         "name": "FF05 FULLWIDTH PERCENT SIGN may NOT appear at line start if ja and normal",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 99 +/- 1 but got 69",
+        "message": null,
         "name": "FFE0 FULLWIDTH CENT SIGN may NOT appear at line start if ja and normal",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-po-normal.html"
   },
   {
     "kind": "testharness",
-    "ms": 285,
-    "outcome": "fail",
+    "ms": 172,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -1356,21 +1356,21 @@
         "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 99 +/- 1 but got 69",
+        "message": null,
         "name": "FF05 FULLWIDTH PERCENT SIGN may NOT appear at line start if ja and strict",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 99 +/- 1 but got 69",
+        "message": null,
         "name": "FFE0 FULLWIDTH CENT SIGN may NOT appear at line start if ja and strict",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-text/i18n/ja/css-text-line-break-ja-po-strict.html"
   },
   {
     "kind": "testharness",
-    "ms": 536,
+    "ms": 218,
     "outcome": "pass",
     "subtests": [
       {
@@ -1633,8 +1633,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 319,
-    "outcome": "fail",
+    "ms": 162,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -1652,9 +1652,9 @@
         "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 84 +/- 1 but got 54",
+        "message": null,
         "name": "FF65 HALFWIDTH KATAKANA MIDDLE DOT may NOT appear at line start if de and normal",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -1691,8 +1691,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 317,
-    "outcome": "fail",
+    "ms": 131,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -1710,9 +1710,9 @@
         "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 84 +/- 1 but got 54",
+        "message": null,
         "name": "FF65 HALFWIDTH KATAKANA MIDDLE DOT may NOT appear at line start if de and strict",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -1749,7 +1749,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 247,
+    "ms": 121,
     "outcome": "fail",
     "subtests": [
       {
@@ -1767,7 +1767,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 274,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -1800,7 +1800,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 276,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
@@ -1833,7 +1833,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 202,
     "outcome": "pass",
     "subtests": [
       {
@@ -1871,7 +1871,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 336,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [
       {
@@ -1909,7 +1909,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 253,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -1947,8 +1947,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 367,
-    "outcome": "fail",
+    "ms": 127,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -1991,22 +1991,22 @@
         "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 99 +/- 1 but got 69",
+        "message": null,
         "name": "FF05 FULLWIDTH PERCENT SIGN may NOT appear at line start if de and normal",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 99 +/- 1 but got 69",
+        "message": null,
         "name": "FFE0 FULLWIDTH CENT SIGN may NOT appear at line start if de and normal",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-po-normal.html"
   },
   {
     "kind": "testharness",
-    "ms": 319,
-    "outcome": "fail",
+    "ms": 127,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -2049,21 +2049,21 @@
         "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 99 +/- 1 but got 69",
+        "message": null,
         "name": "FF05 FULLWIDTH PERCENT SIGN may NOT appear at line start if de and strict",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 99 +/- 1 but got 69",
+        "message": null,
         "name": "FFE0 FULLWIDTH CENT SIGN may NOT appear at line start if de and strict",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-text/i18n/other-lang/css-text-line-break-de-po-strict.html"
   },
   {
     "kind": "testharness",
-    "ms": 252,
+    "ms": 167,
     "outcome": "fail",
     "subtests": [
       {
@@ -2111,7 +2111,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 436,
+    "ms": 127,
     "outcome": "fail",
     "subtests": [
       {
@@ -2159,7 +2159,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 561,
+    "ms": 192,
     "outcome": "pass",
     "subtests": [
       {
@@ -2422,8 +2422,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
-    "outcome": "fail",
+    "ms": 127,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -2441,9 +2441,9 @@
         "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 84 +/- 1 but got 54",
+        "message": null,
         "name": "FF65 HALFWIDTH KATAKANA MIDDLE DOT may NOT appear at line start if lang unknown and normal",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2480,8 +2480,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 287,
-    "outcome": "fail",
+    "ms": 132,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -2499,9 +2499,9 @@
         "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 84 +/- 1 but got 54",
+        "message": null,
         "name": "FF65 HALFWIDTH KATAKANA MIDDLE DOT may NOT appear at line start if lang unknown and strict",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2538,7 +2538,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 236,
+    "ms": 121,
     "outcome": "fail",
     "subtests": [
       {
@@ -2556,7 +2556,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 251,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [
       {
@@ -2589,7 +2589,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 279,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [
       {
@@ -2622,7 +2622,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 262,
+    "ms": 126,
     "outcome": "pass",
     "subtests": [
       {
@@ -2660,7 +2660,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 356,
+    "ms": 197,
     "outcome": "pass",
     "subtests": [
       {
@@ -2698,7 +2698,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 296,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [
       {
@@ -2736,8 +2736,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 330,
-    "outcome": "fail",
+    "ms": 126,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -2780,22 +2780,22 @@
         "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 99 +/- 1 but got 69",
+        "message": null,
         "name": "FF05 FULLWIDTH PERCENT SIGN may NOT appear at line start if normal",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 99 +/- 1 but got 69",
+        "message": null,
         "name": "FFE0 FULLWIDTH CENT SIGN may NOT appear at line start if normal",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-po-normal.html"
   },
   {
     "kind": "testharness",
-    "ms": 334,
-    "outcome": "fail",
+    "ms": 152,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -2838,21 +2838,21 @@
         "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 99 +/- 1 but got 69",
+        "message": null,
         "name": "FF05 FULLWIDTH PERCENT SIGN may NOT appear at line start if strict",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 99 +/- 1 but got 69",
+        "message": null,
         "name": "FFE0 FULLWIDTH CENT SIGN may NOT appear at line start if strict",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-text/i18n/unknown-lang/css-text-line-break-po-strict.html"
   },
   {
     "kind": "testharness",
-    "ms": 248,
+    "ms": 203,
     "outcome": "fail",
     "subtests": [
       {
@@ -2900,7 +2900,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 127,
     "outcome": "fail",
     "subtests": [
       {
@@ -2948,7 +2948,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 386,
+    "ms": 197,
     "outcome": "pass",
     "subtests": [
       {
@@ -3211,7 +3211,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -3269,8 +3269,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 334,
-    "outcome": "fail",
+    "ms": 127,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -3288,9 +3288,9 @@
         "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 84 +/- 1 but got 54",
+        "message": null,
         "name": "FF65 HALFWIDTH KATAKANA MIDDLE DOT may NOT appear at line start if zh and normal",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3327,8 +3327,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
-    "outcome": "fail",
+    "ms": 132,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -3346,9 +3346,9 @@
         "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 84 +/- 1 but got 54",
+        "message": null,
         "name": "FF65 HALFWIDTH KATAKANA MIDDLE DOT may NOT appear at line start if zh and strict",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3385,7 +3385,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 442,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -3403,7 +3403,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 271,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [
       {
@@ -3436,7 +3436,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 257,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [
       {
@@ -3469,7 +3469,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 277,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [
       {
@@ -3507,7 +3507,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 428,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [
       {
@@ -3545,7 +3545,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 276,
+    "ms": 187,
     "outcome": "pass",
     "subtests": [
       {
@@ -3583,28 +3583,28 @@
   },
   {
     "kind": "testharness",
-    "ms": 316,
+    "ms": 132,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "assert_approx_equals: expected 54 +/- 1 but got 84",
+        "message": null,
         "name": "00B0 DEGREE SIGN may appear at line start if zh and loose",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 79.25390625 +/- 1 but got 109.25390625",
+        "message": null,
         "name": "2030 PER MILLE SIGN may appear at line start if zh and loose",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 45.8115234375 +/- 1 but got 75.8115234375",
+        "message": null,
         "name": "2032 PRIME may appear at line start if zh and loose",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 50.2060546875 +/- 1 but got 80.2060546875",
+        "message": null,
         "name": "2033 DOUBLE PRIME may appear at line start if zh and loose",
-        "pass": false
+        "pass": true
       },
       {
         "message": "assert_approx_equals: expected 45.8115234375 +/- 1 but got 75.8115234375",
@@ -3612,9 +3612,9 @@
         "pass": false
       },
       {
-        "message": "assert_approx_equals: expected 72.69140625 +/- 1 but got 102.69140625",
+        "message": null,
         "name": "2103 DEGREE CELSIUS may appear at line start if zh and loose",
-        "pass": false
+        "pass": true
       },
       {
         "message": "assert_approx_equals: expected 67.5498046875 +/- 1 but got 97.5498046875",
@@ -3641,8 +3641,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 391,
-    "outcome": "fail",
+    "ms": 137,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -3685,22 +3685,22 @@
         "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 99 +/- 1 but got 69",
+        "message": null,
         "name": "FF05 FULLWIDTH PERCENT SIGN may NOT appear at line start if zh and normal",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 99 +/- 1 but got 69",
+        "message": null,
         "name": "FFE0 FULLWIDTH CENT SIGN may NOT appear at line start if zh and normal",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-po-normal.html"
   },
   {
     "kind": "testharness",
-    "ms": 274,
-    "outcome": "fail",
+    "ms": 157,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -3743,21 +3743,21 @@
         "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 99 +/- 1 but got 69",
+        "message": null,
         "name": "FF05 FULLWIDTH PERCENT SIGN may NOT appear at line start if zh and strict",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 99 +/- 1 but got 69",
+        "message": null,
         "name": "FFE0 FULLWIDTH CENT SIGN may NOT appear at line start if zh and strict",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-text/i18n/zh/css-text-line-break-zh-po-strict.html"
   },
   {
     "kind": "testharness",
-    "ms": 283,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -3775,7 +3775,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 287,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -3788,7 +3788,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 342,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [
       {
@@ -3801,7 +3801,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 248,
+    "ms": 131,
     "outcome": "pass",
     "subtests": [
       {
@@ -3829,7 +3829,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 192,
     "outcome": "pass",
     "subtests": [
       {
@@ -3857,7 +3857,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 301,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -3870,7 +3870,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 385,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -3888,7 +3888,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -3901,7 +3901,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 248,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -3914,7 +3914,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 246,
+    "ms": 192,
     "outcome": "fail",
     "subtests": [
       {
@@ -3932,7 +3932,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 279,
+    "ms": 122,
     "outcome": "fail",
     "subtests": [
       {
@@ -3960,7 +3960,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 332,
+    "ms": 127,
     "outcome": "fail",
     "subtests": [
       {
@@ -4013,7 +4013,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 589,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -4046,7 +4046,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [
       {
@@ -4069,7 +4069,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 311,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -4092,7 +4092,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 256,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [
       {
@@ -4115,7 +4115,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 284,
+    "ms": 137,
     "outcome": "fail",
     "subtests": [
       {
@@ -4208,7 +4208,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 266,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [
       {
@@ -4256,7 +4256,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -4274,7 +4274,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 287,
+    "ms": 197,
     "outcome": "pass",
     "subtests": [
       {
@@ -4372,7 +4372,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 287,
+    "ms": 126,
     "outcome": "fail",
     "subtests": [
       {
@@ -4450,7 +4450,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 342,
+    "ms": 137,
     "outcome": "fail",
     "subtests": [
       {
@@ -4473,7 +4473,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 549,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -4541,7 +4541,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [
       {
@@ -4579,7 +4579,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 271,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [
       {
@@ -4617,7 +4617,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 627,
+    "ms": 121,
     "outcome": "fail",
     "subtests": [
       {
@@ -4655,7 +4655,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [
       {
@@ -4678,7 +4678,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 291,
+    "ms": 126,
     "outcome": "fail",
     "subtests": [
       {
@@ -4731,7 +4731,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 347,
+    "ms": 147,
     "outcome": "fail",
     "subtests": [
       {
@@ -4754,7 +4754,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 283,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -4777,7 +4777,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 332,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -4800,7 +4800,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 281,
+    "ms": 126,
     "outcome": "pass",
     "subtests": [
       {
@@ -4813,7 +4813,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 536,
+    "ms": 197,
     "outcome": "pass",
     "subtests": [
       {
@@ -4826,7 +4826,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 363,
+    "ms": 141,
     "outcome": "pass",
     "subtests": [
       {
@@ -4984,7 +4984,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 246,
+    "ms": 192,
     "outcome": "pass",
     "subtests": [
       {
@@ -5022,7 +5022,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 717,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -5060,7 +5060,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -5098,7 +5098,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 242,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -5136,7 +5136,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 261,
+    "ms": 126,
     "outcome": "pass",
     "subtests": [
       {
@@ -5174,7 +5174,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 618,
+    "ms": 131,
     "outcome": "pass",
     "subtests": [
       {
@@ -5212,7 +5212,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 522,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -5250,7 +5250,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 313,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -5288,7 +5288,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [
       {
@@ -5356,7 +5356,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 251,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -5404,7 +5404,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 296,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -5427,7 +5427,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -5460,7 +5460,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 272,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [
       {
@@ -5488,7 +5488,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -5536,7 +5536,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -5549,7 +5549,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 234,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [
       {

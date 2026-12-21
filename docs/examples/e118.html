@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<!-- Epic 118: white space and line breaking — preserved spaces at line
+     edges (pre-wrap, break-spaces, <textarea>), the ideographic space,
+     line-break: anywhere / strict / loose, word-break: break-all and the
+     control characters a page cannot otherwise see (CSS Text 3 §4–§5). -->
+<html>
+<head>
+<style>
+  body { font: 14px sans-serif; margin: 16px; width: 720px; color: #333; }
+  h3 { font: bold 15px sans-serif; margin: 16px 0 6px; }
+  .row { display: flex; gap: 16px; align-items: flex-start; }
+  .box { width: 9em; border: 1px solid #999; padding: 2px 4px; font: 14px monospace; }
+  .box span { background: #fd8; }
+  textarea { width: 9em; height: 5em; font: 14px monospace; resize: none; }
+  .cjk { width: 6.2em; border: 1px solid #999; padding: 2px 4px; font-size: 16px; }
+  .label { font: 11px sans-serif; color: #777; }
+</style>
+</head>
+<body>
+<h3>Preserved spaces: they hang at a line's end, and leading ones may end a line</h3>
+<div class=row>
+  <div><div class=label>pre-wrap</div><div class=box style="white-space:pre-wrap"><span>   indented</span> text    that wraps    here</div></div>
+  <div><div class=label>break-spaces</div><div class=box style="white-space:break-spaces"><span>   indented</span> text    that wraps    here</div></div>
+  <div><div class=label>textarea</div><textarea>   indented text    that wraps    here</textarea></div>
+</div>
+
+<h3>Breaking long words and URLs</h3>
+<div class=row>
+  <div><div class=label>word-break: break-all (not before "." or "/")</div>
+    <div class=box style="word-break:break-all">https://example.com/a/very/long/path/name.html.</div></div>
+  <div><div class=label>line-break: anywhere</div>
+    <div class=box style="line-break:anywhere">https://example.com/a/very/long/path/name.html.</div></div>
+  <div><div class=label>break-all on the span only</div>
+    <div class=box>aaaa<span style="word-break:break-all">bbbbbbbbbbbb</span></div></div>
+</div>
+
+<h3>Japanese: line-break strict, normal, loose; the ideographic space</h3>
+<div class=row>
+  <div><div class=label>strict</div><div class=cjk lang=ja style="line-break:strict">サンプル文章ょうサンプル文章ーです。</div></div>
+  <div><div class=label>normal</div><div class=cjk lang=ja style="line-break:normal">サンプル文章ょうサンプル文章ーです。</div></div>
+  <div><div class=label>loose</div><div class=cjk lang=ja style="line-break:loose">サンプル文章％サンプル文章：です。</div></div>
+  <div><div class=label>U+3000 hangs</div><div class=cjk lang=ja>文章文章文章　次の文章です。</div></div>
+</div>
+
+<h3>Control characters are visible; a space alone in a span separates words</h3>
+<p>Between the brackets: [<span id=cc></span>] · foo<span> </span>bar</p>
+<script>document.getElementById('cc').textContent = '\u0001\u007F\u0090';</script>
+</body>
+</html>

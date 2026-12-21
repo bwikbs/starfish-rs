@@ -52,5 +52,49 @@ those four directories:
 | **E118-M2** | Preserved spaces at the start and end of lines: in `pre-wrap` spaces alone never wrap (they hang) and the spaces a line starts with end a line of their own when the word after them does not fit; `<textarea>` lines the same; `overflow-wrap: anywhere` breaks inside a word only when nothing else fits (it was as eager as `break-all`). | `layout/src/{inline,form}.rs` | the group 0 → 23 / 36 (+2 `overflow-wrap`), `css_css-text` reftest 357 → 382 / 607; `css_CSS2`, `html`, `css_css-ui`, `css_css-pseudo`, `css_css-text-decor` reftests and `css_css-text` testharness no loss; `cargo test --workspace` 3,073 | ✅ |
 | **E118-M3** | The ideographic space: no break before it, and at the end of a line it hangs (but with `break-spaces`); `break-all` splits a word not before what may not start a line; `line-break: anywhere` (from M4: its tests passed by chance before and failed with the first change) splits every character. | `layout/src/inline.rs` | the `break-spaces` / ideographic group 0 → 21 / 21, `line-break-anywhere-*` 23 more; `css_css-text` reftest 382 → 426 / 607; `css_CSS2`, `html`, `css_css-writing-modes`, `css_css-pseudo` reftests and `css_css-text` testharness no loss; `cargo test --workspace` 3,074 | ✅ |
 | **E118-M4** | `word-break: break-all` of the inline box a word is in (not only the block's): not before closing punctuation, `.`, `/`, `!`, `?`, U+1361 nor after opening punctuation and prefixes, never around a no-break space (UAX #14 CL / CP / IS / EX / SY / OP / PR / GL), the same between words; not inside a `white-space: pre` / `nowrap` box; preserved spaces a line starts with take room before the split. Found: a space alone in an inline box (`a<span> </span>b`) was dropped as if between blocks. | `layout/src/{inline,boxtree}.rs` | `word-break-*` +16; every reftest list no loss (`css_css-ruby` +1); every testharness and testdriver list no loss (`css_css-text` 81 → 97 / 122, `dom_events` +1) | ✅ |
-| **E118-M5** | CJK `line-break` per inline box: `strict` alone keeps small kana, `ー`, `〜`, `゠` from starting a line (it was every value); `normal` keeps `･`, `％`, `￠` with what they follow and `＄`, `￡`, `￥` with what follows; `loose` lets postfixes (`℃`, `％`, `°`, `‰`, `′`) start and prefixes (`€`, `№`, `＄`) end a line and breaks between `‥` / `…`. Committed with M4. | `layout/src/inline.rs` | `line-break-{loose,normal,strict}-*` 13 / 14 locally (the runner below); `css_css-text` reftest 426 → 459 / 607 with M4; `cargo test --workspace` 3,076 | ✅ |
-| **E118-M6** | Integration: the lists against `tests/wpt/baseline/`; example; bench; HANDOFF. | docs | no loss | ⬜ |
+| **E118-M5** | CJK `line-break` per inline box: `strict` alone keeps small kana, `ー`, `〜`, `゠` from starting a line (it was every value); `normal` keeps `･`, `％`, `￠` with what they follow and `＄`, `￡`, `￥` with what follows; `loose` lets postfixes (`℃`, `％`, `°`, `‰`, `′`) start and prefixes (`€`, `№`, `＄`) end a line and breaks between `‥` / `…`. Committed with M4. | `layout/src/inline.rs` | `line-break-{loose,normal,strict}-*` 28 / 28; `css_css-text` reftest 426 → 459 / 607 with M4; `cargo test --workspace` 3,076 | ✅ |
+| **E118-M6** | Integration: every list against `tests/wpt/baseline/`; example (`docs/examples/e118.html`); bench; HANDOFF. | docs | every list no loss, 4 better; bench as before but `line-break: normal` CJK (+5 %, more break points) | ✅ |
+
+## Results (M6)
+
+- `css_css-text` reftest **338 → 459 / 607**, testharness 81 → 97 / 122
+  (the `line-break` `-cpm-` / `-po-` tests of every language); every group
+  the epic took on: `control-chars` 63 / 63, `break-spaces` 21 / 21,
+  `line-break-{loose,normal,strict}` 28 / 28, `line-break-anywhere` 29 / 30,
+  `word-break` 38 / 42, `pre-wrap` 33 / 37, `overflow-wrap` 14 / 19.
+- Every crashtest, testharness, testdriver and reftest list run: no loss;
+  the 4 that changed (`css_css-text` ×2, `css_css-ruby` 28 → 29, `dom_events`
+  51 → 52) are copied into `tests/wpt/baseline/`. `cargo test --workspace`
+  3,076; clippy clean; golden byte-identical; the examples the same as
+  before but `e118.html` (new) and `e86.html` (a random UUID);
+  `STARFISH_CHECK_INCREMENTAL=1` clean on every example; window smoke.
+- Bench (`docs/BENCH.md`): pre-wrap code and `break-all` URLs as before or
+  faster; 30,000 characters of `line-break: normal` Japanese +5 % (small
+  kana and `ー` may start a line now: more units to place), the same text
+  `strict` as before.
+
+### Found and fixed during the epic
+
+- **A space alone in an inline box was dropped** (`foo<span> </span>bar`
+  read `foobar`): white-space-only text was taken for text between blocks
+  unless the box before it was inline (`boxtree.rs`).
+- **`overflow-wrap: anywhere` was as eager as `break-all`**: it split words
+  that would have fit on the next line (M2).
+- **Small kana and `ー` never started a line**, whatever `line-break`:
+  CSS Text 3 keeps them from it under `strict` only (M5).
+
+### Left
+
+- Thai, Khmer and Lao words (`word-break-normal-th` / `-km`, `-002`, `-003`:
+  a dictionary breaker); Ethiopic word spacing beyond `break-all`.
+- `pre-wrap` with `text-align: justify` (`white-space-pre-wrap-justify-002`)
+  and RTL punctuation (`pre-wrap-align-*-002`); a float next to preserved
+  spaces (`pre-wrap-float-001`); the background of a span's hanging spaces
+  (`white-space-pre-wrap-trailing-spaces-021`); `pre-wrap-020` (Ahem glyphs
+  on a fractional baseline are antialiased, not snapped).
+- `<textarea>` ignores `white-space` and `text-align`
+  (`trailing-space-and-text-alignment-*`).
+- `overflow-wrap` of a cluster and in min-content sizes; `line-break:
+  anywhere` with `white-space: pre-wrap` hanging spaces
+  (`line-break-anywhere-and-white-space-004`); the UAX #14 rules beyond the
+  classes this epic needed.
