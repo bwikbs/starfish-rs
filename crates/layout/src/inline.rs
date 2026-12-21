@@ -545,6 +545,7 @@ fn collect_inline_box(c: &mut Collector, ib: &LayoutBox) {
     }
     let visible = style.background_color.a != 0
         || !style.background_layers.is_empty()
+        || !style.box_shadow.is_empty() // E138-M5
         || style.border_top_width > 0.0
         || style.border_bottom_width > 0.0
         // E116-M3: its outline is drawn around its fragments.

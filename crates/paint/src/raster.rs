@@ -1623,10 +1623,13 @@ fn draw_box_shadow(
         x: grow(radius.x),
         y: grow(radius.y),
     };
+    let r = shadow_blur_r(pixmap, blur);
+    if r == 0 && radius_is_zero(radius) {
+        return fill_around(pixmap, &sr, rect, color);
+    }
     let Some(path) = rounded_rect_path(&sr, &srad) else {
         return PX_EMPTY;
     };
-    let r = shadow_blur_r(pixmap, blur);
     // E93-M5: the mask covers the shadow's area plus the blur, not the page.
     let Some((mut mask, m)) = shadow_mask(pixmap.width(), pixmap.height(), rect_px(&sr), r) else {
         return PX_EMPTY;
@@ -1640,6 +1643,20 @@ fn draw_box_shadow(
     let area = px_grow(rect_px(&sr), 3 * r);
     composite_mask_color(pixmap, &mask, m, color, area);
     area
+}
+
+/// E138-M5: fill `outer` but not `hole`: a sharp shadow, with the edges and the
+/// color of a background (`fill_rect`).
+fn fill_around(pixmap: &mut Pixmap, outer: &Rect, hole: &Rect, color: Rgba) -> Px {
+    let edges = |r: &Rect| [r.x, r.y, r.x + r.width, r.y + r.height].map(f32::round);
+    let ([x0, y0, x1, y1], h) = (edges(outer), edges(hole));
+    let (l, t) = (h[0].max(x0).min(x1), h[1].max(y0).min(y1));
+    let (r, b) = (h[2].min(x1).max(l), h[3].min(y1).max(t));
+    for [x, y, right, bottom] in [[x0, y0, x1, t], [x0, t, l, b], [r, t, x1, b], [x0, b, x1, y1]] {
+        let part = Rect { x, y, width: right - x, height: bottom - y };
+        fill_rect(pixmap, &part, color, BlendMode::Normal);
+    }
+    rect_px(outer)
 }
 
 /// The box-blur radius for a shadow `blur`. Clamped: blurring further than the
@@ -1676,16 +1693,19 @@ fn draw_inset_shadow(
     // The mask reaches 3r+1 past the padding box: a hole moved out of it still
     // feeds the blur inside.
     let pad = rect_px(rect);
-    let Some((mut mask, m)) = shadow_mask(pixmap.width(), pixmap.height(), pad, r) else {
-        return PX_EMPTY;
-    };
-    let to_mask = Transform::from_translate(-m[0] as f32, -m[1] as f32);
     let hole = Rect {
         x: rect.x + spread + offset.0,
         y: rect.y + spread + offset.1,
         width: rect.width - 2.0 * spread,
         height: rect.height - 2.0 * spread,
     };
+    if r == 0 && radius_is_zero(radius) {
+        return fill_around(pixmap, rect, &hole, color);
+    }
+    let Some((mut mask, m)) = shadow_mask(pixmap.width(), pixmap.height(), pad, r) else {
+        return PX_EMPTY;
+    };
+    let to_mask = Transform::from_translate(-m[0] as f32, -m[1] as f32);
     if hole.width > 0.0 && hole.height > 0.0 {
         let hrad = radius.map(|v| (v - spread).max(0.0));
         if let Some(path) = rounded_rect_path(&hole, &hrad) {
@@ -6579,7 +6599,7 @@ mod e94_tests {
             height: 50.25,
         };
         let cases = [
-            (0.0, 0.0, 0.0),
+            (0.0, 2.0, 0.0), // E138-M5: a sharp one is on whole pixels.
             (0.0, 10.0, 3.0),
             (9.5, 0.0, 0.0),
             (9.5, 10.0, -2.0),

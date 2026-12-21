@@ -3424,6 +3424,25 @@ mod tests {
         assert_eq!([35, 45].map(|x| red(x, shadow, half)), [true, false]);
     }
 
+    /// E138-M5: a sharp shadow has the edges and the color of a background, and an
+    /// inline box has one.
+    #[test]
+    fn sharp_shadow_paints_as_a_background() {
+        let color = "rgba(255,165,0,.5)";
+        let page = |a: &str, b: &str| {
+            let boxes = format!("<div style='width:20px;{a}'><div style='{b}'></div></div>");
+            painted(&format!("<div style='height:9.6px'></div>{boxes}"))
+        };
+        let outer = page(&format!("box-shadow:30px 0 {color}"), "");
+        let same = page("", &format!("width:20px;margin-left:30px;background:{color}"));
+        assert!(outer.data() == same.data());
+        let inset = page(&format!("box-shadow:inset 0 5px {color}"), "");
+        let same = page("", &format!("height:5px;background:{color}"));
+        assert!(inset.data() == same.data());
+        let inline = painted("<span style='box-shadow:50px 0 blue'>x</span>");
+        assert_eq!(px(&inline, 52, 10), (0, 0, 255, 255));
+    }
+
     #[test]
     fn collect_author_sheets_inline_only() {
         let dir = e3_dir();

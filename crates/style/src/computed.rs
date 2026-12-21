@@ -2808,6 +2808,11 @@ impl ComputedStyle {
         if (self.background_color.a != 0) == (old.background_color.a != 0) {
             s.background_color = old.background_color;
         }
+        // E138-M5: it asks the same about a shadow.
+        let shadowed = |s: &ComputedStyle| !s.box_shadow.is_empty();
+        if self.display == Display::Inline && shadowed(self) != shadowed(old) {
+            s.box_shadow.clone_from(&self.box_shadow);
+        }
         // E103-M6: of the decorations it reads whether the element draws a
         // line and how many boxes decorate it (the trails), not which.
         if self.text_decoration_line.is_none() == old.text_decoration_line.is_none() {
