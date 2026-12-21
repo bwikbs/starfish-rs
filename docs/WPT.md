@@ -40,6 +40,19 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 130 — every list (2026-12-22, release, `--jobs 6`)
+
+Body margin attributes (`docs/ROADMAP-epic130.md`). Every crashtest,
+testharness, testdriver and reftest list run, no loss; the one that changed
+is copied into `tests/wpt/baseline/`:
+
+| List | Kind | Tests |
+|---|---|---|
+| `html` | reftest | 384 → 394 / 471 |
+
+The 10 are `html/rendering/non-replaced-elements/the-page/body-margin-*`
+and `iframe-marginwidth-marginheight`.
+
 ## Epic 129 — every list (2026-12-22, release, `--jobs 6`)
 
 `TestRendered` (`docs/ROADMAP-epic129.md`). Every crashtest, testharness,

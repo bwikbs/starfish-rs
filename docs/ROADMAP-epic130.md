@@ -33,4 +33,24 @@ of 16 in the `html` reftest list at the E129-M2 commit (`f693152a9`).
 | # | What | Files | Check | Status |
 |---|---|---|---|---|
 | **E130-M1** | Plan; body margin attributes and the frame's. | `hints.rs`, `dom/src/lib.rs`, `frames.rs` ×2, `paint/src/lib.rs` | `body-margin-*` | ✅ |
-| **E130-M2** | Integration: every list against `tests/wpt/baseline/`; example; bench; HANDOFF. | docs | no loss | |
+| **E130-M2** | Integration: every list against `tests/wpt/baseline/`; example; bench; HANDOFF. | docs | no loss | ✅ |
+
+## Results (M2)
+
+- Every list run (`docs/WPT.md`, Epic 130): `html` reftests 384 → 394 / 471,
+  nothing else changed, no loss.
+- `docs/examples/e130.html`: four frames, each body's text where its green
+  guide starts. The other examples render as before (e86 differs by its
+  random UUID); golden unchanged; `STARFISH_CHECK_INCREMENTAL=1` clean on
+  every example; a window opens and stays up.
+- Bench (`docs/BENCH.md`, Epic 130): the same within the noise.
+
+## Found and fixed during the epic
+
+- A `Document` built in one place had to list the new field in its
+  exhaustive pattern; done (M1).
+
+## Left
+
+- `body-margin-1c` / `-1d` expect `leftmargin` to set the right margin as
+  well (what browsers do, not what the spec says): not followed.

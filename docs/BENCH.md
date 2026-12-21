@@ -297,6 +297,18 @@ px high); they are now as wide as their ratio makes them and the page is
 7,360 px high: the render time is raster of 20 times the page. Golden
 unchanged.
 
+## Body margin attributes (Epic 130)
+
+2026-12-22, release, `bench`, three runs interleaved with the binary before
+the epic (`f693152a9`), ms. Four presentational hints more on each `<body>`.
+
+| Page | first render before | after |
+|---|---|---|
+| `docs/examples/e130.html` (four frames) | 28.7–31.5 | 27.3–30.3 |
+| `docs/examples/demo.html` (`--frames 20`) | 2.0–2.1 | 1.9–3.4 |
+
+The same within the noise; golden unchanged.
+
 ## TestRendered (Epic 129)
 
 2026-12-22, release, `bench`, interleaved with the binary before the epic
