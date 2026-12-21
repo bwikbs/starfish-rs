@@ -588,7 +588,7 @@ fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass, hm: Option<&HasMe
                 || (tag == Some("option") && has("selected"))
         }
         PseudoClass::PlaceholderShown => {
-            matches!(tag, Some("input" | "textarea"))
+            is_text_editable(doc, el) // E136-M5: the types a placeholder applies to
                 && has("placeholder")
                 && doc.control_value(el).is_empty()
         }
@@ -622,7 +622,17 @@ fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass, hm: Option<&HasMe
             (is_form_control(doc, el) || matches!(tag, Some("option" | "optgroup" | "fieldset")))
                 && !doc.form_disabled(el)
         }
-        PseudoClass::Required => is_form_control(doc, el) && has("required"),
+        PseudoClass::Required => {
+            // E136-M5: only where the attribute applies.
+            let applies = match input_type(doc, el).as_deref() {
+                Some(ty) => !matches!(
+                    ty,
+                    "hidden" | "range" | "color" | "submit" | "image" | "reset" | "button"
+                ),
+                None => matches!(tag, Some("select" | "textarea")),
+            };
+            applies && has("required")
+        }
         // E108-M5: a disabled control is read-only too.
         PseudoClass::ReadOnly => is_text_editable(doc, el) && (has("readonly") || doc.form_disabled(el)),
         PseudoClass::ReadWrite => is_text_editable(doc, el) && !has("readonly") && !doc.form_disabled(el),
@@ -1163,6 +1173,14 @@ mod tests {
         assert!(matches_id(&doc, "r", ":required"));
         assert!(!matches_id(&doc, "n", ":required"));
         assert!(!matches_id(&doc, "d", ":required"));
+        // E136-M5: nor where the attribute does not apply; the same for a placeholder.
+        let doc = parse(
+            "<input id=b type=button required placeholder=x><input id=t type='' required \
+             placeholder=x><button id=k required></button>",
+        );
+        let hits = |sel: &str| ["b", "t", "k"].map(|id| matches_id(&doc, id, sel));
+        assert_eq!(hits(":required"), [false, true, false]);
+        assert_eq!(hits(":placeholder-shown"), [false, true, false]);
     }
 
     #[test]

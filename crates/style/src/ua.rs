@@ -124,7 +124,7 @@ input[type=checkbox] { margin: 3px 3px 3px 4px; box-sizing: border-box }
 input[type=radio] { margin: 3px 3px 0 5px; box-sizing: border-box }
 input[type=range] { margin: 2px; box-sizing: border-box }
 input[type=color] { box-sizing: border-box }
-input:not([type]), input[type=text], input[type=search], input[type=email],
+input:not([type]), input[type=""], input[type=text], input[type=search], input[type=email],
 input[type=url], input[type=tel], input[type=password], input[type=number],
 input[type=date], input[type=time], input[type=month], input[type=week],
 input[type=datetime-local], textarea {
