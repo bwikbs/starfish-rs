@@ -235,6 +235,19 @@ line and the first-line styles; a mutation's restyle there is 0.1 → 0.2 ms
 of it raster (0.71 → 0.80 ms) on a byte-identical picture: M4 changed no
 paint code, taken as the build's code placement.
 
+## Widget appearance (Epic 116)
+
+2026-12-21, release, `bench --frames 10`, three runs interleaved with the
+binary before the epic (`b59a0e118`), median ms.
+
+| Page (generated) | render before | render after | mutate layout before | after |
+|---|---|---|---|---|
+| 400 rows: progress, meter, select, search, checkbox with an author background | 48.7–51.0 | 46.7–50.3 | 11.6–13.7 | 11.6–13.9 |
+| a 1,500-line `text-overflow: ellipsis` block | 156.0–163.7 | 138.0–144.2 | 40.4–46.1 | 37.9–41.0 |
+
+The second page draws less: the text past each ellipsis is kept for
+geometry but not painted (E116-M3). Golden unchanged.
+
 ## Build sizes (Epic 104)
 
 `cargo build --release -p starfish-cli`, x86-64 Linux, rustc 1.95, MB (10⁶

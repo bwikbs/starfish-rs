@@ -40,6 +40,28 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 116 — the lists it touched (2026-12-21, release, `--jobs 6`)
+
+Widget appearance and css-ui left overs (`docs/ROADMAP-epic116.md`). 49
+lists run, no loss but one subtest the binary before the epic fails too
+(`minmax-length-computed.html` › `max(1mm, 2mm)`, an f32 rounding); the 13
+that changed are copied into `tests/wpt/baseline/`:
+
+| List | Kind | Tests |
+|---|---|---|
+| `css_css-ui` | reftest | 358 → 500 / 500 |
+| `css_css-ui` | testharness | 25 → 32 / 32 |
+| `html` | reftest | 380 → 383 / 471 |
+| `css_css-cascade` | testharness | 7 → 9 / 9 |
+| `css_css-animations` | testharness | 10 → 13 / 19 |
+| `css_css-transitions` | testharness, reftest | 7 → 9 / 21, 2 → 3 / 3 |
+| `css_css-text` | testharness | 68 → 81 / 122 |
+| `css_css-color` | reftest | 113 → 115 / 139 |
+| `css_css-values`, `css_css-backgrounds`, `css_css-text-decor`, `web-animations_api` | testharness | 12 → 20 / 32, 20 → 22 / 36, 3 → 5 / 6, 36 → 37 / 64 |
+
+The last row's files were older than Epics 109–115 too; not all of it is
+this epic's code.
+
 ## Epic 115 — the lists it touched (2026-12-21, release, `--jobs 6`)
 
 `::first-letter`, `::first-line`, `quotes: auto` (`docs/ROADMAP-epic115.md`).

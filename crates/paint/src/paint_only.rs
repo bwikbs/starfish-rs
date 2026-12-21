@@ -230,6 +230,7 @@ pub(crate) fn checking() -> bool {
 /// the first difference.
 pub(crate) fn check(
     what: &Reused,
+    band: std::ops::Range<u32>,
     got: (&[PaintCmd], &Pixmap, &PageInfo),
     full: (&[PaintCmd], &Pixmap, &PageInfo),
 ) {
@@ -240,7 +241,9 @@ pub(crate) fn check(
     if got.0.len() != full.0.len() {
         fail(format!("{} display commands != {}", got.0.len(), full.0.len()));
     }
-    if let Err(e) = crate::incremental::same_pixels(got.1, full.1) {
+    // E116-M4: only the frame's band: a command crossing its edge spills
+    // past it in a full raster, not where only dirty rows are patched.
+    if let Err(e) = crate::incremental::same_pixels_in(got.1, full.1, band) {
         fail(e);
     }
     if let Err(e) = crate::incremental::same_info(got.2, full.2) {
@@ -548,6 +551,12 @@ mod e103_tests {
         let load = |html| Page::load(html, &base, W, LocalLoader, MediaPrefs::default());
         let frame = |html| load(html).render(W, 0.0);
         let (one, two) = (frame("<p>one</p>"), frame("<p><span>one</span></p>"));
-        check(&Reused::default(), (&[], &one.0, &one.1), (&[], &two.0, &two.1));
+        let band = 0..one.0.height();
+        check(
+            &Reused::default(),
+            band,
+            (&[], &one.0, &one.1),
+            (&[], &two.0, &two.1),
+        );
     }
 }

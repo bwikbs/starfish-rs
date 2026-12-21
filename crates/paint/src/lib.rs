@@ -3104,13 +3104,20 @@ impl<'a> Page<'a> {
             let frame = self.frame.take().expect("stored above");
             let mine = self.list.take().expect("stored above").0;
             let none = paint_only::Reuse::default();
-            let (full, full_info) =
-                self.render_styled(frame.styled, vp, viewport_width, at_seconds, Some(rows), none);
+            let (full, full_info) = self.render_styled(
+                frame.styled,
+                vp,
+                viewport_width,
+                at_seconds,
+                Some(rows.clone()),
+                none,
+            );
             let list = self.list.borrow();
             let list = &list.as_ref().expect("a render keeps its list").0;
             let shown = pixmap.as_ref().or(have.as_deref()).expect("painted somewhere");
             let full = full.expect("no pixmap to patch");
-            paint_only::check(&reused, (&mine, shown, &info), (list, &full, &full_info));
+            let band = rows.clone();
+            paint_only::check(&reused, band, (&mine, shown, &info), (list, &full, &full_info));
             #[cfg(test)]
             self.kept.borrow_mut().reused.clone_from(&reused); // not the full render's
         }

@@ -47,10 +47,23 @@ fn same(a: &(Pixmap, PageInfo), b: &(Pixmap, PageInfo)) -> Result<(), String> {
 
 // E103-M5: the two halves of `same`, for `paint_only::check`.
 pub(crate) fn same_pixels(pa: &Pixmap, pb: &Pixmap) -> Result<(), String> {
+    same_pixels_in(pa, pb, 0..pa.height())
+}
+
+/// `same_pixels` in the rows `band` only.
+pub(crate) fn same_pixels_in(
+    pa: &Pixmap,
+    pb: &Pixmap,
+    band: std::ops::Range<u32>,
+) -> Result<(), String> {
     if (pa.width(), pa.height()) != (pb.width(), pb.height()) {
         return Err(format!("size {}x{} != {}x{}", pa.width(), pa.height(), pb.width(), pb.height()));
     }
-    if let Some(i) = pa.data().iter().zip(pb.data()).position(|(x, y)| x != y) {
+    let at = |row: u32| row.min(pa.height()) as usize * pa.width() as usize * 4;
+    let (start, end) = (at(band.start), at(band.end));
+    let (da, db) = (&pa.data()[start..end], &pb.data()[start..end]);
+    if let Some(i) = da.iter().zip(db).position(|(x, y)| x != y) {
+        let i = start + i;
         let (x, y) = ((i / 4) as u32 % pa.width(), (i / 4) as u32 / pa.width());
         return Err(format!("pixel ({x}, {y}) differs"));
     }

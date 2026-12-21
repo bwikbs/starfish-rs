@@ -1,1 +1,600 @@
-[{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Transitions don't incorrectly start on dynamic document element insertion","pass":false}],"url":"http://web-platform.test:8000/css/css-transitions/dynamic-root-element.html"},{"kind":"testharness","ms":0,"outcome":"timeout","subtests":[{"message":null,"name":"transition:all changing padding-left","pass":false},{"message":null,"name":"transition:all changing padding","pass":false},{"message":null,"name":"transition:all changing padding but not padding-bottom","pass":false},{"message":null,"name":"transition:padding changing padding-left","pass":false},{"message":null,"name":"transition:padding changing padding","pass":false},{"message":null,"name":"transition:padding changing padding but not padding-bottom","pass":false},{"message":null,"name":"transition:padding-left changing padding-left","pass":false},{"message":null,"name":"transition:padding-left changing padding","pass":false},{"message":null,"name":"transition:padding-left changing padding but not padding-bottom","pass":false}],"url":"http://web-platform.test:8000/css/css-transitions/events-001.html"},{"kind":"testharness","ms":0,"outcome":"timeout","subtests":[{"message":null,"name":"transition:all changing padding-left from nothing","pass":false},{"message":null,"name":"transition:all changing padding from nothing","pass":false}],"url":"http://web-platform.test:8000/css/css-transitions/events-002.html"},{"kind":"testharness","ms":0,"outcome":"timeout","subtests":[{"message":null,"name":"duration: 0.02s, delay: -0.01s","pass":false}],"url":"http://web-platform.test:8000/css/css-transitions/events-003.html"},{"kind":"testharness","ms":0,"outcome":"timeout","subtests":[{"message":null,"name":"repeating lists","pass":false},{"message":null,"name":"truncating lists","pass":false}],"url":"http://web-platform.test:8000/css/css-transitions/events-004.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"transitionend should not be fired if the element is made display:none during the transition","pass":true}],"url":"http://web-platform.test:8000/css/css-transitions/events-007.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Historical CSS features must be removed: WebKitTransitionEvent","pass":true}],"url":"http://web-platform.test:8000/css/css-transitions/historical.html"},{"kind":"testharness","ms":0,"outcome":"timeout","subtests":[{"message":null,"name":"Transitioned height, explicitly inherited down two DOM levels, should inherit correctly","pass":false}],"url":"http://web-platform.test:8000/css/css-transitions/inherit-height-transition.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Property transition-delay value '-500ms, calc(2 * 3s)'","pass":true}],"url":"http://web-platform.test:8000/css/css-transitions/parsing/transition-delay-computed.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"e.style['transition-delay'] = \"infinite\" should not set the property value","pass":false},{"message":null,"name":"e.style['transition-delay'] = \"0\" should not set the property value","pass":false},{"message":null,"name":"e.style['transition-delay'] = \"500ms 0.5s\" should not set the property value","pass":false},{"message":null,"name":"e.style['transition-delay'] = \"-3s, initial\" should not set the property value","pass":false},{"message":null,"name":"e.style['transition-delay'] = \"initial, -3s\" should not set the property value","pass":false}],"url":"http://web-platform.test:8000/css/css-transitions/parsing/transition-delay-invalid.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"e.style['transition-delay'] = \"0s\" should set the property value","pass":true},{"message":null,"name":"e.style['transition-delay'] = \"500ms\" should set the property value","pass":true},{"message":null,"name":"e.style['transition-delay'] = \"1s, 2s\" should set the property value","pass":true},{"message":null,"name":"e.style['transition-delay'] = \"-1s, -2s\" should set the property value","pass":true}],"url":"http://web-platform.test:8000/css/css-transitions/parsing/transition-delay-valid.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Property transition-duration value '500ms'","pass":true},{"message":null,"name":"Property transition-duration value 'calc(2 * 3s)'","pass":true},{"message":null,"name":"Property transition-duration value '20s, 10s'","pass":true}],"url":"http://web-platform.test:8000/css/css-transitions/parsing/transition-duration-computed.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"e.style['transition-duration'] = \"infinite\" should not set the property value","pass":false},{"message":null,"name":"e.style['transition-duration'] = \"-500ms\" should not set the property value","pass":false},{"message":null,"name":"e.style['transition-duration'] = \"1s 2s\" should not set the property value","pass":false},{"message":null,"name":"e.style['transition-duration'] = \"1s, initial\" should not set the property value","pass":false},{"message":null,"name":"e.style['transition-duration'] = \"initial, 1s\" should not set the property value","pass":false}],"url":"http://web-platform.test:8000/css/css-transitions/parsing/transition-duration-invalid.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"e.style['transition-duration'] = \"0s\" should set the property value","pass":true},{"message":null,"name":"e.style['transition-duration'] = \"500ms\" should set the property value","pass":true},{"message":null,"name":"e.style['transition-duration'] = \"1s, 2s\" should set the property value","pass":true}],"url":"http://web-platform.test:8000/css/css-transitions/parsing/transition-duration-valid.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"parse '10.2s'","pass":true},{"message":null,"name":"parse '1s'","pass":true},{"message":null,"name":"parse '0.1s'","pass":true},{"message":null,"name":"parse '0.01s'","pass":true},{"message":null,"name":"parse '0.001s'","pass":true},{"message":null,"name":"parse '0.009s'","pass":true},{"message":null,"name":"parse '0s'","pass":true},{"message":null,"name":"parse '.0s'","pass":true},{"message":null,"name":"parse '0.0s'","pass":true},{"message":null,"name":"parse '.3s'","pass":true},{"message":null,"name":"parse '-5s'","pass":true},{"message":null,"name":"parse '10200ms'","pass":true},{"message":null,"name":"parse '1000ms'","pass":true},{"message":null,"name":"parse '100ms'","pass":true},{"message":null,"name":"parse '10ms'","pass":true},{"message":null,"name":"parse '9ms'","pass":true},{"message":null,"name":"parse '1ms'","pass":true},{"message":null,"name":"parse '0ms'","pass":true},{"message":null,"name":"parse '-500ms'","pass":true},{"message":null,"name":"parse '1s, 0.1s, 10ms'","pass":true},{"message":null,"name":"parse 'foobar'","pass":true}],"url":"http://web-platform.test:8000/css/css-transitions/transition-delay-001.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"parse '10.2s'","pass":true},{"message":null,"name":"parse '1s'","pass":true},{"message":null,"name":"parse '0.1s'","pass":true},{"message":null,"name":"parse '0.01s'","pass":true},{"message":null,"name":"parse '0.001s'","pass":true},{"message":null,"name":"parse '0.009s'","pass":true},{"message":null,"name":"parse '0s'","pass":true},{"message":null,"name":"parse '.0s'","pass":true},{"message":null,"name":"parse '0.0s'","pass":true},{"message":null,"name":"parse '.3s'","pass":true},{"message":null,"name":"parse '-5s'","pass":false},{"message":null,"name":"parse '10200ms'","pass":true},{"message":null,"name":"parse '1000ms'","pass":true},{"message":null,"name":"parse '100ms'","pass":true},{"message":null,"name":"parse '10ms'","pass":true},{"message":null,"name":"parse '9ms'","pass":true},{"message":null,"name":"parse '1ms'","pass":true},{"message":null,"name":"parse '0ms'","pass":true},{"message":null,"name":"parse '-500ms'","pass":false},{"message":null,"name":"parse '1s, 0.1s, 10ms'","pass":true},{"message":null,"name":"parse 'foobar'","pass":true}],"url":"http://web-platform.test:8000/css/css-transitions/transition-duration-001.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"!important should not override transition","pass":false}],"url":"http://web-platform.test:8000/css/css-transitions/transition-important.html"},{"kind":"testharness","ms":0,"outcome":"timeout","subtests":[{"message":null,"name":"Transitions: Transition in <iframe> on page with empty rAF finishes","pass":false}],"url":"http://web-platform.test:8000/css/css-transitions/transition-in-iframe-001.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"When an element is reparented, any CSS Transition on it should be cancelled","pass":false}],"url":"http://web-platform.test:8000/css/css-transitions/transition-reparented.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"transitioncancel should be fired if the element is made display:none during the transition","pass":false}],"url":"http://web-platform.test:8000/css/css-transitions/transitioncancel-001.html"},{"kind":"testharness","ms":0,"outcome":"timeout","subtests":[{"message":null,"name":"Removing a transitioning property from transition-property should trigger transitioncancel","pass":false}],"url":"http://web-platform.test:8000/css/css-transitions/transitioncancel-002.html"}]
+[
+  {
+    "kind": "testharness",
+    "ms": 515,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "The operation would yield an incorrect node tree.",
+        "name": "Transitions don't incorrectly start on dynamic document element insertion",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transitions/dynamic-root-element.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 362,
+    "outcome": "timeout",
+    "subtests": [
+      {
+        "message": "Test timed out",
+        "name": "transition:all changing padding-left",
+        "pass": false
+      },
+      {
+        "message": "NOTRUN",
+        "name": "transition:all changing padding",
+        "pass": false
+      },
+      {
+        "message": "NOTRUN",
+        "name": "transition:all changing padding but not padding-bottom",
+        "pass": false
+      },
+      {
+        "message": "NOTRUN",
+        "name": "transition:padding changing padding-left",
+        "pass": false
+      },
+      {
+        "message": "NOTRUN",
+        "name": "transition:padding changing padding",
+        "pass": false
+      },
+      {
+        "message": "NOTRUN",
+        "name": "transition:padding changing padding but not padding-bottom",
+        "pass": false
+      },
+      {
+        "message": "NOTRUN",
+        "name": "transition:padding-left changing padding-left",
+        "pass": false
+      },
+      {
+        "message": "NOTRUN",
+        "name": "transition:padding-left changing padding",
+        "pass": false
+      },
+      {
+        "message": "NOTRUN",
+        "name": "transition:padding-left changing padding but not padding-bottom",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transitions/events-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 248,
+    "outcome": "timeout",
+    "subtests": [
+      {
+        "message": "Test timed out",
+        "name": "transition:all changing padding-left from nothing",
+        "pass": false
+      },
+      {
+        "message": "NOTRUN",
+        "name": "transition:all changing padding from nothing",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transitions/events-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 351,
+    "outcome": "timeout",
+    "subtests": [
+      {
+        "message": "Test timed out",
+        "name": "duration: 0.02s, delay: -0.01s",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transitions/events-003.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 342,
+    "outcome": "timeout",
+    "subtests": [
+      {
+        "message": "Test timed out",
+        "name": "repeating lists",
+        "pass": false
+      },
+      {
+        "message": "NOTRUN",
+        "name": "truncating lists",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transitions/events-004.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 354,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "transitionend should not be fired if the element is made display:none during the transition",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transitions/events-007.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 230,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Historical CSS features must be removed: WebKitTransitionEvent",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transitions/historical.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 309,
+    "outcome": "timeout",
+    "subtests": [
+      {
+        "message": "Test timed out",
+        "name": "Transitioned height, explicitly inherited down two DOM levels, should inherit correctly",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transitions/inherit-height-transition.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 234,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property transition-delay value '-500ms, calc(2 * 3s)'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transitions/parsing/transition-delay-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 277,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['transition-delay'] = \"infinite\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transition-delay'] = \"0\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transition-delay'] = \"500ms 0.5s\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transition-delay'] = \"-3s, initial\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transition-delay'] = \"initial, -3s\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transitions/parsing/transition-delay-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['transition-delay'] = \"0s\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transition-delay'] = \"500ms\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transition-delay'] = \"1s, 2s\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transition-delay'] = \"-1s, -2s\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transitions/parsing/transition-delay-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 286,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property transition-duration value '500ms'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property transition-duration value 'calc(2 * 3s)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property transition-duration value '20s, 10s'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transitions/parsing/transition-duration-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 240,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['transition-duration'] = \"infinite\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transition-duration'] = \"-500ms\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transition-duration'] = \"1s 2s\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transition-duration'] = \"1s, initial\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transition-duration'] = \"initial, 1s\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transitions/parsing/transition-duration-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 299,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['transition-duration'] = \"0s\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transition-duration'] = \"500ms\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transition-duration'] = \"1s, 2s\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transitions/parsing/transition-duration-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 355,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "parse '10.2s'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '1s'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '0.1s'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '0.01s'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '0.001s'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '0.009s'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '0s'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '.0s'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '0.0s'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '.3s'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '-5s'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '10200ms'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '1000ms'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '100ms'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '10ms'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '9ms'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '1ms'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '0ms'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '-500ms'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '1s, 0.1s, 10ms'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse 'foobar'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transitions/transition-delay-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 304,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "parse '10.2s'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '1s'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '0.1s'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '0.01s'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '0.001s'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '0.009s'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '0s'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '.0s'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '0.0s'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '.3s'",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: Expected computed value expected \"0s\" but got \"-5s\"",
+        "name": "parse '-5s'",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "parse '10200ms'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '1000ms'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '100ms'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '10ms'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '9ms'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '1ms'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse '0ms'",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: Expected computed value expected \"0s\" but got \"-0.5s\"",
+        "name": "parse '-500ms'",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "parse '1s, 0.1s, 10ms'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "parse 'foobar'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transitions/transition-duration-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 302,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: expected \"rgb(0, 128, 0)\" but got \"rgb(255, 0, 0)\"",
+        "name": "!important should not override transition",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transitions/transition-important.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 474,
+    "outcome": "timeout",
+    "subtests": [
+      {
+        "message": "Test timed out",
+        "name": "Transitions: Transition in <iframe> on page with empty rAF finishes",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transitions/transition-in-iframe-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 302,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_not_equals: got disallowed value \"200px\"",
+        "name": "When an element is reparented, any CSS Transition on it should be cancelled",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transitions/transition-reparented.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 226,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_true: transitioncancel event did fire expected true got false",
+        "name": "transitioncancel should be fired if the element is made display:none during the transition",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transitions/transitioncancel-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 248,
+    "outcome": "timeout",
+    "subtests": [
+      {
+        "message": "Test timed out",
+        "name": "Removing a transitioning property from transition-property should trigger transitioncancel",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transitions/transitioncancel-002.html"
+  }
+]
