@@ -1008,7 +1008,7 @@ impl FontDb {
             let glyph = |(byte, c): (usize, char)| {
                 let glyph = f.glyph_index(c).unwrap_or_default();
                 let advance = f.glyph_hor_advance(glyph).unwrap_or(0) as f32;
-                let spacing = q.letter_spacing + if c == ' ' { q.word_spacing } else { 0.0 };
+                let spacing = starfish_layout::extra_spacing(c.encode_utf8(&mut [0; 4]), q);
                 ShapedGlyph {
                     face: id,
                     glyph_id: glyph.0,

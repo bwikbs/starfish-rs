@@ -53,7 +53,8 @@ pub struct FontQuery<'a> {
 }
 
 /// Extra advance from letter/word-spacing for `text` under `q`: `letter_spacing`
-/// after every char + `word_spacing` at each space. Shared by the default
+/// after every char + `word_spacing` at each word separator (CSS Text 3 §8.1,
+/// E134-M5: not only the space). Shared by the default
 /// measurer and the font-backed measurer/rasterizer so measure == paint (§4.2).
 pub fn extra_spacing(text: &str, q: &FontQuery) -> f32 {
     if q.letter_spacing == 0.0 && q.word_spacing == 0.0 {
@@ -62,7 +63,7 @@ pub fn extra_spacing(text: &str, q: &FontQuery) -> f32 {
     let mut extra = 0.0;
     for c in text.chars() {
         extra += q.letter_spacing;
-        if c == ' ' {
+        if " \u{a0}\u{1361}\u{10100}\u{10101}\u{1039f}\u{1091f}".contains(c) {
             extra += q.word_spacing;
         }
     }
@@ -216,6 +217,8 @@ mod tests {
         spaced.word_spacing = 10.0;
         // "a b": base 3*0.5*16=24, + 1 space * 10 = 34.
         assert_eq!(m.measure("a b", &spaced), 24.0 + 10.0);
+        // E134-M5: a no-break space separates words too.
+        assert_eq!(m.measure("a\u{a0}b", &spaced), 24.0 + 10.0);
     }
 
     #[test]

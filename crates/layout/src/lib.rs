@@ -1689,6 +1689,23 @@ mod tests {
     }
 
     #[test]
+    fn text_indent_is_at_the_right_in_rtl() {
+        // E134-M5: 120 wide, "aaa bbb" 70 + indent 20 from the right.
+        let (doc, t) = build(
+            "<html><body><p id='p'>aaa bbb ccc</p></body></html>",
+            "body{margin:0} p{margin:0;font-size:10px;text-indent:20px;direction:rtl}",
+        );
+        let m = FixedMeasurer { per: 10.0 };
+        let root = layout(&doc, &t, 120.0, &m, &NoImages);
+        let p = box_for(&root, find_id(&doc, "p")).unwrap();
+        let right = |i: usize| {
+            let runs = p.children[i].children.iter().map(|k| k.dimensions.content);
+            runs.map(|c| c.x + c.width).fold(0.0f32, f32::max)
+        };
+        assert_eq!((right(0), right(1)), (100.0, 120.0));
+    }
+
+    #[test]
     fn adjacent_inline_runs_no_whitespace() {
         // <p>a<span>b</span>c</p> — no source whitespace between pieces, so the
         // three single-char runs must abut: x = 0, N, 2N (N = 10).

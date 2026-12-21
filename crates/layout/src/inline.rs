@@ -2034,7 +2034,10 @@ pub(crate) fn layout_inline(
 
         // text-indent: first line only (see above).
         if text_indent != 0.0 {
-            line_start += text_indent;
+            // E134-M5: at the start of the line, which is the right in `rtl`.
+            if vertical || container_style.direction != Direction::Rtl {
+                line_start += text_indent;
+            }
             line_avail = (line_avail - text_indent).max(0.0);
             cursor_x = line_start;
         }
