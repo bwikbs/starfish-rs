@@ -470,7 +470,7 @@ pub(crate) fn apply_declaration(
     // no fallback (or a cycle) makes the whole declaration invalid → skip.
     let substituted;
     let comps: &[Component] = if has_var(&decl.value.components) {
-        match substitute_vars(&decl.value.components, custom, 0) {
+        match substitute_vars(&decl.value.components, custom, &mut Vec::new()) {
             Some(v) => {
                 substituted = v;
                 &substituted
@@ -2073,7 +2073,7 @@ pub(crate) fn apply_declaration(
 /// E84-M3: the CSS-wide keyword a declaration's whole value consists of
 /// (ASCII case-insensitive), normalised to `inherit` / `initial` / `unset`.
 // shortcut: `revert` / `revert-layer` act as `unset` (no origin/layer
-// rollback); a keyword produced by a `var()` fallback is not recognised.
+// rollback). E127-M2: one a `var()` gives is `var_wide_keyword`'s.
 pub(crate) fn css_wide_keyword(decl: &Declaration) -> Option<&'static str> {
     let [Component::Keyword(k)] = decl.value.components.as_slice() else {
         return None;
@@ -3241,13 +3241,65 @@ fn parse_counter_list(comps: &[Component], default: i32) -> Vec<(String, i32)> {
 
 /// True if any component is a `var()` function (the only trigger for the
 /// substitution slow path).
-fn has_var(comps: &[Component]) -> bool {
+pub(crate) fn has_var(comps: &[Component]) -> bool {
     // E42-M2: `env()` is substituted on the same slow path as `var()` so it
     // resolves anywhere a value can appear (shorthands, multi-value), not just
     // single lengths.
-    comps
-        .iter()
-        .any(|c| matches!(c, Component::Function { name, .. } if name == "var" || name == "env"))
+    // E127-M2: or in a function's arguments (`rgb(0, var(--g), 0)`).
+    comps.iter().any(|c| {
+        matches!(c, Component::Function { name, raw_args }
+            if name == "var" || name == "env" || raw_args.contains("var("))
+    })
+}
+
+/// E127-M2: `comps` as CSS text again, to parse the function they are the
+/// arguments of.
+fn components_text(comps: &[Component]) -> String {
+    let mut out = String::new();
+    for c in comps {
+        if !out.is_empty() && *c != Component::Comma {
+            out.push(' ');
+        }
+        match c {
+            Component::Keyword(k) | Component::Raw(k) => out.push_str(k),
+            Component::Number(n) => out.push_str(&n.to_string()),
+            Component::Dimension { value, unit } => out.push_str(&format!("{value}{unit}")),
+            Component::Color(c) => out.push_str(&starfish_css::serialize_rgba(*c)),
+            Component::Function { name, raw_args } => out.push_str(&format!("{name}({raw_args})")),
+            Component::Comma => out.push(','),
+            Component::Str(s) => {
+                out.push_str(&format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\"")));
+            }
+        }
+    }
+    out
+}
+
+/// E127-M3: `decl` with its `var()`s substituted, `None` when one does not
+/// resolve (a clone when it has none).
+pub(crate) fn substitute_var_decl(
+    decl: &Declaration,
+    custom: &HashMap<String, Vec<Component>>,
+) -> Option<Declaration> {
+    let mut d = decl.clone();
+    if has_var(&decl.value.components) {
+        d.value.components = substitute_vars(&decl.value.components, custom, &mut Vec::new())?;
+    }
+    Some(d)
+}
+
+/// E127-M2: the CSS-wide keyword a `var()` value turns into
+/// (`color: var(--x, initial)`, CSS Variables §3).
+pub(crate) fn var_wide_keyword(
+    decl: &Declaration,
+    custom: &HashMap<String, Vec<Component>>,
+) -> Option<&'static str> {
+    if !has_var(&decl.value.components) {
+        return None;
+    }
+    let mut d = decl.clone();
+    d.value.components = substitute_vars(&decl.value.components, custom, &mut Vec::new())?;
+    css_wide_keyword(&d)
 }
 
 /// E108-M4: `comps` with each `currentColor`, also inside a function, replaced
@@ -3282,15 +3334,17 @@ fn resolve_current_color(comps: &[Component], color: Rgba) -> Option<Vec<Compone
 
 /// Replace every `var(--name[, fallback])` in `comps` with the custom property's
 /// value (or, failing that, its parsed fallback). Returns `None` if any var is
-/// unresolved with no fallback, or if substitution recurses too deeply (a
-/// reference cycle). Non-var components are cloned through unchanged.
+/// unresolved with no fallback. Non-var components are cloned through
+/// unchanged. E127-M1: `stack` holds the custom properties being
+/// resolved: one in a cycle, or whose own `var()` does not resolve, is
+/// guaranteed-invalid, so its fallback is taken (CSS Variables §2.3, §3).
 fn substitute_vars(
     comps: &[Component],
     custom: &HashMap<String, Vec<Component>>,
-    depth: usize,
+    stack: &mut Vec<String>,
 ) -> Option<Vec<Component>> {
-    if depth > 32 {
-        return None; // cycle / runaway nesting
+    if stack.len() > 32 {
+        return None; // runaway nesting
     }
     let mut out = Vec::with_capacity(comps.len());
     for c in comps {
@@ -3301,16 +3355,32 @@ fn substitute_vars(
                     Some((n, f)) => (n.trim(), Some(f.trim())),
                     None => (raw_args.trim(), None),
                 };
-                let replacement: Vec<Component> = match custom.get(var_name) {
-                    Some(v) => v.clone(),
-                    None => match fallback {
-                        Some(f) => starfish_css::parse_component_values(f),
-                        None => return None, // unresolved, no fallback → invalid
-                    },
+                // E127-M1: the name as the tokenizer reads it (`--\30` is `--0`).
+                let var_name = match &starfish_css::parse_component_values(var_name)[..] {
+                    [Component::Keyword(k)] => k.clone(),
+                    _ => var_name.to_string(),
                 };
-                // Resolve nested var() inside the replacement.
-                let resolved = substitute_vars(&replacement, custom, depth + 1)?;
-                out.extend(resolved);
+                // In a cycle (its fallback too): the property being resolved fails.
+                if stack.contains(&var_name) {
+                    return None;
+                }
+                let resolved = custom.get(&var_name).and_then(|v| {
+                    stack.push(var_name);
+                    let r = substitute_vars(v, custom, stack);
+                    stack.pop();
+                    r
+                });
+                match (resolved, fallback) {
+                    // E127-M1: a value that grows past a bound is invalid, as in
+                    // browsers (`--v1: var(--v0) var(--v0)` 31 times over).
+                    (Some(r), _) if out.len() + r.len() > 100_000 => return None,
+                    (Some(r), _) => out.extend(r),
+                    (None, Some(f)) => {
+                        let f = starfish_css::parse_component_values(f);
+                        out.extend(substitute_vars(&f, custom, stack)?);
+                    }
+                    (None, None) => return None, // unresolved, no fallback → invalid
+                }
             }
             Component::Function { name, raw_args } if name == "env" => {
                 // E42-M2: env(name[, fallback]). No device chrome, so every known
@@ -3320,8 +3390,15 @@ fn substitute_vars(
                     Some(f) if !f.is_empty() => starfish_css::parse_component_values(f),
                     _ => starfish_css::parse_component_values("0px"),
                 };
-                let resolved = substitute_vars(&replacement, custom, depth + 1)?;
+                let resolved = substitute_vars(&replacement, custom, stack)?;
                 out.extend(resolved);
+            }
+            // E127-M2: a var() in the arguments: substituted, then the
+            // function parsed again.
+            Component::Function { name, raw_args } if raw_args.contains("var(") => {
+                let args = starfish_css::parse_component_values(raw_args);
+                let text = components_text(&substitute_vars(&args, custom, stack)?);
+                out.extend(starfish_css::parse_component_values(&format!("{name}({text})")));
             }
             other => out.push(other.clone()),
         }

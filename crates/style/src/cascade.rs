@@ -560,7 +560,9 @@ fn apply_cascaded(
         Some((s, part @ ("" | "color"))) => (s, part.is_empty()),
         _ => (vec![], false),
     };
-    if let Some(kw) = css_wide_keyword(decl) {
+    // E127-M2: also one a `var()` gives.
+    let kw = css_wide_keyword(decl).or_else(|| crate::properties::var_wide_keyword(decl, custom));
+    if let Some(kw) = kw {
         // E94-M5: `inherit` copies from `parent` itself, not a clone of it.
         let owned;
         let src = match kw {
@@ -587,6 +589,11 @@ fn apply_cascaded(
             }
             return;
         }
+    }
+    // E127-M3: a `var()` value that does not resolve or fit leaves the
+    // property unset (invalid at computed-value time), not as cascaded before.
+    if crate::properties::has_var(&decl.value.components) {
+        copy_property(style, &parent.inherit_from(), &decl.name);
     }
     let explicit = apply_declaration(style, decl, ctx, custom);
     // A shorthand without a color resets it to currentColor.
@@ -1344,10 +1351,17 @@ pub(crate) fn cascade_pseudo(
         .filter(|m| m.declaration.name != "font-size" && !m.declaration.name.starts_with("--"))
     {
         if m.declaration.name == "content" {
+            // E127-M3: its `var()`s substituted; one that does not resolve
+            // makes it `normal`.
+            let decl = crate::properties::substitute_var_decl(m.declaration, &custom);
             // E120-M3: an invalid one is dropped.
-            if content_valid(m.declaration) {
-                counters.touched |= content_uses_counters(m.declaration); // E95-M2
-                content_decl = Some(m.declaration); // E105-M5: the last one, below
+            match decl {
+                Some(decl) if content_valid(&decl) => {
+                    counters.touched |= content_uses_counters(&decl); // E95-M2
+                    content_decl = Some(decl); // E105-M5: the last one, below
+                }
+                Some(_) => {}
+                None => content_decl = None,
             }
         } else {
             let font_size = (style.font_size, style.font_size_absolute);
@@ -1385,7 +1399,7 @@ pub(crate) fn cascade_pseudo(
     // E120-M3: quote keywords among other values move a depth of their own,
     // which is the live one once the content is final.
     let mut depth = counters.quote_depth;
-    if let Some(decl) = content_decl {
+    if let Some(decl) = &content_decl {
         let mut quote = |op| crate::counters::quote_mark(&mut depth, op, &pairs());
         content = resolve_content(doc, element, decl, counters, &mut quote);
         if crate::counters::counts(&style)

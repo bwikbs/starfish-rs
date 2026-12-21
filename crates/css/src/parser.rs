@@ -2057,8 +2057,9 @@ impl<'a> Parser<'a> {
         let val_end = self.pos;
 
         let (value, important) = self.build_value(val_start, val_end);
-        // empty value → bad declaration.
-        if value.raw.is_empty() && value.components.is_empty() {
+        // empty value → bad declaration. E127-M1: a custom property's is a
+        // value (`--a: ;`).
+        if value.raw.is_empty() && value.components.is_empty() && !name.starts_with("--") {
             return None;
         }
         // E121-M3: a `!` that is not `!important` makes it invalid (one in a
@@ -2079,7 +2080,8 @@ impl<'a> Parser<'a> {
                 _ => false,
             })
             .count();
-        if !name.starts_with("--") && bang > usize::from(important) {
+        // E127-M1: a custom property's too (`--a: x !important !important`).
+        if bang > usize::from(important) {
             return None;
         }
         // E126-M2: no grammar takes a bad url, a custom property's neither.

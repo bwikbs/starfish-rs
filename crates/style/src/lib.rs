@@ -2382,6 +2382,24 @@ mod tests {
     // --- §9.1 selector matching (exercised end-to-end via the cascade) ---
 
     #[test]
+    fn var_cycles_names_empty_nested_and_keywords() {
+        // E127: a cycle (also through a fallback) takes the outer fallback;
+        // `--\30` is `--0`; an empty custom property is a value; a var() in
+        // a function's arguments; a var() that gives `initial`.
+        let css = "p { color: red } \
+            #a { --x: var(--x, red); color: var(--x, blue) } \
+            #b { --0: blue; color: var(--\\30) } \
+            #c { --e: ; color: var(--e) blue } \
+            #d { --g: 128; color: rgb(0, var(--g), 0) } \
+            #e { color: var(--none, initial) }";
+        let html = "<p id=a>a</p><p id=b>b</p><p id=c>c</p><p id=d>d</p><p id=e>e</p>";
+        let (doc, t) = style(html, css);
+        let color = |id| t.computed(find_id(&doc, id)).color;
+        assert_eq!([color("a"), color("b"), color("c")], [blue(), blue(), blue()]);
+        assert_eq!([color("d"), color("e")], [green(), black()]);
+    }
+
+    #[test]
     fn match_tag() {
         let (doc, t) = style("<p>hi</p>", "p { color: red }");
         assert_eq!(t.computed(find(&doc, "p")).color, red());
