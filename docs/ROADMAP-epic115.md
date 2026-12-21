@@ -27,10 +27,10 @@ Measured at `747ef5e7d` (after Epic 114) on a list of the 625 reftests of
   skips markers and out-of-flow boxes, and stops at an atomic inline, a
   `<br>` or an inner element's own first letter. Only block containers
   (block, inline-block, flow-root, table cell, caption) have one.
-- **First line (M3)**: parse `::first-line`; compute its style per element
-  like `::first-letter`; inline layout splits the runs at the end of the
-  first line and lays them out again with the first-line properties
-  applied to what they inherit from the block.
+- **First line (M3)**: parse `::first-line`; cascade it per host like
+  `::first-letter`; cascade each element on the host's first line again
+  under it; inline layout breaks the lines with those styles to find the
+  first line, then keeps them for the items on it.
 - **Quotes (M4)**: `quotes: auto` gives the marks of the element's language
   (CLDR delimiters), and the UA sheet uses `auto`.
 
@@ -40,7 +40,7 @@ Measured at `747ef5e7d` (after Epic 114) on a list of the 625 reftests of
 |---|---|---|---|---|
 | **E115-M1** | Plan; the first-letter span with punctuation. | `layout/src/boxtree.rs`, `layout/Cargo.toml` (`unicode-properties`, already built for rustybuzz) | the list 158 → 567 / 625 | ✅ |
 | **E115-M2** | The first-letter box and where it applies: box around the run (float, background), block descent, atomic inline / `<br>` stop, block containers only, nested first letters; decode its background images. | `layout/src/boxtree.rs`, `paint/src/lib.rs` | the list → 577 / 625, no loss; `cargo test --workspace` 3,053 | ✅ |
-| **E115-M3** | `::first-line`. | `css`, `style`, `layout/src/{boxtree,inline}.rs` | `first-line-*` reftests; no loss | ⬜ |
+| **E115-M3** | `::first-line`: parsed; cascaded per host; `StyledTree::derive_first_lines` cascades each element on the host's first line (inlines, and the first in-flow block down) again with its parent's first-line style as the parent, into `first_line_of` (what `pseudo(id, FirstLine)` returns); the box holding the first line is marked (`LayoutBox::first_line`); `layout_inline` breaks the lines once with every item in its first-line style to find what fits on the first line, and keeps those items in it (`Generated { FirstLine }`). | `css/src/{parser,selector}.rs`, `style/src/{lib,cascade,memory,restyle_mutation}.rs`, `layout/src/{boxtree,inline}.rs`, `paint/src/paint_only.rs`, `js/src/dom/computed.rs` | the list → 595 / 625, no loss; `cargo test --workspace` 3,055 | ✅ |
 | **E115-M4** | `quotes: auto` by language: the UA sheet leaves `quotes` `auto`; `auto` takes the marks of the parent's language (`counters::auto_quotes`, CLDR rows for the WPT languages and common ones). | `style/src/{counters,cascade,matching,ua}.rs` | the 35 reftests named `quote`: 5 → 23, no loss (`quotes-0NN`, `quotes-first-letter-002/005`, `first-letter-with-quote`, `first-letter-quote-001`) | ✅ |
 | **E115-M5** | Integration: the list, `css_CSS2` / `css_css-pseudo` / `css_css-content` against `tests/wpt/baseline/`; example; bench; HANDOFF. | docs | no loss | ⬜ |
 

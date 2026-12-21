@@ -235,6 +235,13 @@ pub struct StyledTree {
     /// Like `::marker`, the content string is empty (the styled letter comes from
     /// the block's first text run, split out in the box tree).
     first_letter: HashMap<NodeId, Box<(ComputedStyle, String)>>,
+    /// E115-M3: the cascaded `::first-line` pseudo of an element (its host).
+    first_line: HashMap<NodeId, Box<(ComputedStyle, String)>>,
+    /// E115-M3: the style of an element's content on a first line
+    /// (`derive_first_lines`): the host's `::first-line` for the host, and for
+    /// the elements on its first line their style inheriting from it. What
+    /// `pseudo(id, FirstLine)` returns.
+    first_line_of: HashMap<NodeId, Box<(ComputedStyle, String)>>,
     /// E95-M2: an element's cascaded style from before `apply_animations` /
     /// `apply_transitions` sampled into it — what its children inherit from
     /// and `restyle_interaction` restarts from. Not part of `==`.
@@ -262,6 +269,7 @@ impl PartialEq for StyledTree {
             && self.marker == other.marker
             && self.placeholder == other.placeholder
             && self.first_letter == other.first_letter
+            && self.first_line_of == other.first_line_of
     }
 }
 
@@ -331,11 +339,91 @@ impl StyledTree {
             PseudoElement::Placeholder => self.placeholder.get(&id),
             // E35-M3: `::first-letter` pseudo style for a block's first letter.
             PseudoElement::FirstLetter => self.first_letter.get(&id),
+            // E115-M3: the content's style on the first line.
+            PseudoElement::FirstLine => self.first_line_of.get(&id),
             // E33-M3: `::slotted` is not a generated-content pseudo.
             // E101-M2: nor is `::selection`.
             PseudoElement::Slotted(_) | PseudoElement::Selection => None,
         };
         boxed.map(|b| &**b)
+    }
+
+    /// E115-M3: the cascaded entry of pseudo-element `side` of `id` — for
+    /// `::first-line` its host's own, not the derived `first_line_of`.
+    fn cascaded(&self, id: NodeId, side: PseudoElement) -> Option<&(ComputedStyle, String)> {
+        match side {
+            PseudoElement::FirstLine => self.first_line.get(&id).map(|b| &**b),
+            side => self.pseudo(id, side),
+        }
+    }
+
+    /// E115-M3: fill `first_line_of` from the `::first-line` hosts: the host
+    /// gets its pseudo; an element on the host's first line — an inline, or
+    /// the first in-flow block with nothing before it, down from the host —
+    /// is cascaded again with its parent's first-line style as the parent.
+    // shortcut: without container queries, `@scope` or shadow-tree rules, and
+    // unsampled by animations; pass them in when a page needs them.
+    fn derive_first_lines(
+        &mut self,
+        doc: &Document,
+        sheets: &ActiveSheets,
+        cache: &mut CascadeCache,
+        vp: Viewport,
+        counter_styles: &HashMap<String, CounterStyleData>,
+    ) {
+        self.first_line_of.clear();
+        let mut hosts: Vec<NodeId> = self.first_line.keys().copied().collect();
+        hosts.sort_by_key(|n| n.index());
+        for host in hosts {
+            // Only block containers have a first line (not flex, grid or
+            // table containers).
+            let block = |d: Display| {
+                matches!(
+                    d,
+                    Display::Block | Display::InlineBlock | Display::FlowRoot | Display::TableCell | Display::TableCaption
+                )
+            };
+            if !self.styles.get(&host).is_some_and(|s| block(s.display)) {
+                continue;
+            }
+            let fl = self.first_line[&host].0.clone();
+            self.first_line_of.insert(host, Box::new((fl.clone(), String::new())));
+            let root_font_size = doc
+                .children(doc.root())
+                .into_iter()
+                .find_map(|n| self.styles.get(&n))
+                .map_or(16.0, |s| s.font_size);
+            let mut stack = vec![(host, Rc::new(fl))];
+            while let Some((x, x_fl)) = stack.pop() {
+                let mut before = false; // in-flow content before this child
+                for c in doc.composed_children(x) {
+                    let Some(cs) = self.styles.get(&c).cloned() else {
+                        let text = |t: &str| !t.trim_ascii().is_empty();
+                        before |= matches!(doc.kind(c), starfish_dom::NodeKind::Text(t) if text(t));
+                        continue;
+                    };
+                    let in_flow = cs.float == Float::None
+                        && !matches!(cs.position, Position::Absolute | Position::Fixed)
+                        && cs.display != Display::None;
+                    let inline = in_flow && matches!(cs.display, Display::Inline | Display::Contents);
+                    let first_block = !before && in_flow && cs.display == Display::Block;
+                    before |= in_flow;
+                    if !(inline || first_block) || self.first_line.contains_key(&c) {
+                        continue;
+                    }
+                    let ctx = EmContext {
+                        parent_font_size: x_fl.font_size,
+                        root_font_size,
+                        viewport: vp,
+                        counter_styles,
+                    };
+                    let none = ContainerEnv::none();
+                    let v = cascade_shared(doc, c, sheets, ctx, &x_fl, cache, none, &[], &[], &[]);
+                    self.first_line_of.insert(c, Box::new(((*v).clone(), String::new())));
+                    stack.push((c, v));
+                }
+            }
+        }
     }
 
     /// The pseudo style alone (for paint/layout style resolution via BoxStyleRef).
@@ -528,6 +616,7 @@ fn style_tree_impl(
             &counter_styles,
         );
     }
+    tree.derive_first_lines(doc, &active, &mut cache, vp, &counter_styles); // E115-M3
     tree
 }
 
@@ -711,7 +800,7 @@ fn restyle_marked(
     if walk.counters.touched {
         return None; // counters / quotes run in document order: not reusable.
     }
-    let (out, any) = (walk.out, walk.changed);
+    let (out, any, mut cache) = (walk.out, walk.changed, walk.cache);
     let mut changed = Vec::new(); // E103-M5
     let mut damage = Vec::new(); // E103-M2
     for (node, style, unsampled, pseudos) in out {
@@ -719,7 +808,7 @@ fn restyle_marked(
         let pseudo = PSEUDO_SIDES
             .into_iter()
             .zip(&pseudos)
-            .map(|(side, p)| pseudo_damage(tree.pseudo(node, side), p.as_deref()))
+            .map(|(side, p)| pseudo_damage(tree.cascaded(node, side), p.as_deref()))
             .max()
             .unwrap_or_default();
         let d = match tree.styles.get(&node) {
@@ -742,6 +831,7 @@ fn restyle_marked(
                 PseudoElement::Marker => &mut tree.marker,
                 PseudoElement::Placeholder => &mut tree.placeholder,
                 PseudoElement::FirstLetter => &mut tree.first_letter,
+                PseudoElement::FirstLine => &mut tree.first_line,
                 _ => &mut tree.after,
             };
             let old = match p {
@@ -756,6 +846,7 @@ fn restyle_marked(
             changed.push(Restyled { node, style, pseudos: was });
         }
     }
+    tree.derive_first_lines(doc, active, &mut cache, vp, &counter_styles); // E115-M3
     damage.sort_by_key(|d| d.0.index());
     Some((any, changed, damage))
 }
@@ -774,11 +865,12 @@ fn pseudo_damage(
 }
 
 /// E95-M2: the pseudo-elements `style_node` cascades per element.
-const PSEUDO_SIDES: [PseudoElement; 5] = [
+const PSEUDO_SIDES: [PseudoElement; 6] = [
     PseudoElement::Before,
     PseudoElement::Marker,
     PseudoElement::Placeholder,
     PseudoElement::FirstLetter,
+    PseudoElement::FirstLine, // E115-M3
     PseudoElement::After,
 ];
 
@@ -920,7 +1012,7 @@ impl Restyle<'_> {
                     entry.0 = s;
                 }
             }
-            pseudo_changed |= p.as_deref() != tree.pseudo(node, side);
+            pseudo_changed |= p.as_deref() != tree.cascaded(node, side);
             pseudos.push(p);
         }
         let rfs = if tag == "html" { style.font_size } else { rfs };
@@ -1363,6 +1455,7 @@ fn style_node(
         PseudoElement::Marker,
         PseudoElement::Placeholder,
         PseudoElement::FirstLetter,
+        PseudoElement::FirstLine, // E115-M3
     ] {
         // E33-M3: pseudo-elements cascade in the node's own scope sheets.
         if let Some(entry) = cascade_pseudo(
@@ -1381,6 +1474,7 @@ fn style_node(
                 PseudoElement::Marker => tree.marker.insert(node, entry),
                 PseudoElement::Placeholder => tree.placeholder.insert(node, entry),
                 PseudoElement::FirstLetter => tree.first_letter.insert(node, entry),
+                PseudoElement::FirstLine => tree.first_line.insert(node, entry),
                 // E101-M2: `Selection` is not cascaded.
                 PseudoElement::After | PseudoElement::Slotted(_) | PseudoElement::Selection => {
                     unreachable!("::after resolved after the subtree; only B/M/P/F iterated")
@@ -7601,6 +7695,28 @@ mod tests {
     }
 
     // --- E35-M3: ::first-letter pseudo cascade ---
+
+    #[test]
+    fn first_line_styles_the_content_on_it() {
+        // E115-M3: the host gets its pseudo; an inline in it is cascaded again
+        // under it (its own color stays, `em` follows the line's font size); a
+        // second block and a float get none.
+        let (doc, t) = style(
+            "<div><p>a <b>b</b> <i>c</i> <span style=float:left>f</span></p><section>z</section></div>",
+            "div { color: green; font-size: 10px } div::first-line { color: blue; font-size: 20px } \
+             i { color: green; font-size: 2em } section { display: block }",
+        );
+        let fl = |n| t.pseudo_style(n, PseudoElement::FirstLine);
+        let blue = Rgba { r: 0, g: 0, b: 255, a: 255 };
+        let green = Rgba { r: 0, g: 128, b: 0, a: 255 };
+        let ps = [find(&doc, "p"), find(&doc, "section")];
+        assert_eq!(fl(find(&doc, "div")).map(|s| s.color), Some(blue));
+        assert_eq!(fl(ps[0]).map(|s| (s.color, s.font_size)), Some((blue, 20.0)));
+        assert_eq!(fl(find(&doc, "b")).map(|s| s.color), Some(blue));
+        assert_eq!(fl(find(&doc, "i")).map(|s| (s.color, s.font_size)), Some((green, 40.0)));
+        assert!(fl(find(&doc, "span")).is_none() && fl(ps[1]).is_none());
+        assert_eq!(t.get(find(&doc, "b")).map(|s| s.color), Some(green));
+    }
 
     #[test]
     fn first_letter_color_only_entry() {

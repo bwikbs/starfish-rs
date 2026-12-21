@@ -1293,7 +1293,8 @@ pub(crate) fn cascade_pseudo(
         Content::None | Content::Normal
             if side == PseudoElement::Marker
                 || side == PseudoElement::Placeholder
-                || side == PseudoElement::FirstLetter =>
+                || side == PseudoElement::FirstLetter
+                || side == PseudoElement::FirstLine =>
         {
             Some(Box::new((style, String::new())))
         }

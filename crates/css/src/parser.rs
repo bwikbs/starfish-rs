@@ -1323,7 +1323,7 @@ impl<'a> Parser<'a> {
                             match pseudo_element(name) {
                                 Some(pe) => b.set_pseudo_element(pe),
                                 // E35-M3: ::first-letter now supported.
-                                // ::first-line / unknown → drop.
+                                // E115-M3: ::first-line too. Unknown → drop.
                                 None => b.invalidate(),
                             }
                             i += 2; // consume the 2nd colon + the ident
@@ -2225,8 +2225,7 @@ impl<'a> Parser<'a> {
 /// Map a bare `:ident` to its `PseudoClass`. Known structural pseudos map to
 /// themselves; everything else (unknown) → NeverMatch.
 /// Map a pseudo-element name to its variant; `None` for any other `::name`
-/// (first-line / first-letter / marker / selection / unknown) → caller drops
-/// the rule (E7-M2).
+/// (unknown) → caller drops the rule (E7-M2).
 fn pseudo_element(name: &str) -> Option<PseudoElement> {
     if name.eq_ignore_ascii_case("before") {
         Some(PseudoElement::Before)
@@ -2241,6 +2240,8 @@ fn pseudo_element(name: &str) -> Option<PseudoElement> {
     } else if name.eq_ignore_ascii_case("first-letter") {
         // E35-M3
         Some(PseudoElement::FirstLetter)
+    } else if name.eq_ignore_ascii_case("first-line") {
+        Some(PseudoElement::FirstLine) // E115-M3
     } else if name.eq_ignore_ascii_case("selection") {
         Some(PseudoElement::Selection) // E101-M2
     } else if name.eq_ignore_ascii_case("slotted") {

@@ -89,12 +89,13 @@ pub(crate) struct Damage {
 }
 
 /// The pseudo-element entries of a `StyledTree`.
-const PSEUDOS: [PseudoElement; 5] = [
+const PSEUDOS: [PseudoElement; 6] = [
     PseudoElement::Before,
     PseudoElement::After,
     PseudoElement::Marker,
     PseudoElement::Placeholder,
     PseudoElement::FirstLetter,
+    PseudoElement::FirstLine, // E115-M3: the derived first-line styles
 ];
 
 impl Damage {

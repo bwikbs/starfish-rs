@@ -45,13 +45,17 @@ fn pseudo_of(arg: &str) -> Result<Option<PseudoElement>, ()> {
     if arg.is_empty() {
         return Ok(None);
     }
-    let name = arg.strip_prefix("::").or_else(|| arg.strip_prefix(':').filter(|n| matches!(*n, "before" | "after" | "first-letter")));
+    let name = arg.strip_prefix("::").or_else(|| {
+        arg.strip_prefix(':')
+            .filter(|n| matches!(*n, "before" | "after" | "first-letter" | "first-line"))
+    });
     Ok(Some(match name.map(str::to_ascii_lowercase).as_deref() {
         Some("before") => PseudoElement::Before,
         Some("after") => PseudoElement::After,
         Some("marker") => PseudoElement::Marker,
         Some("placeholder") => PseudoElement::Placeholder,
         Some("first-letter") => PseudoElement::FirstLetter,
+        Some("first-line") => PseudoElement::FirstLine, // E115-M3
         _ => return Err(()),
     }))
 }

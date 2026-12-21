@@ -505,7 +505,7 @@ pub fn check_incremental() -> bool {
 pub fn first_difference(a: &LayoutBox, b: &LayoutBox) -> Option<String> {
     fn own(b: &LayoutBox) -> String {
         format!(
-            "{:?} {:?} {:?} {:?} {:?} {:?} {:?} {:?} {:?} {:?} {:?} {} children",
+            "{:?} {:?} {:?} {:?} {:?} {:?} {:?} {:?} {:?} {:?} {:?} {:?} {} children",
             b.kind,
             b.style,
             b.text,
@@ -513,6 +513,7 @@ pub fn first_difference(a: &LayoutBox, b: &LayoutBox) -> Option<String> {
             b.subgrid_cols,
             b.initial_letter_scale,
             b.replaced_block,
+            b.first_line,
             b.split_edges,
             b.oof_on_line,
             b.cb_height,
@@ -4995,6 +4996,31 @@ mod tests {
             .unwrap();
         // 1.2 * (20 * 3) = 72.
         assert_eq!(first_line.dimensions.content.height, 72.0);
+    }
+
+    #[test]
+    fn first_line_is_laid_out_in_its_styles() {
+        // E115-M3: the words on the first line take the `::first-line` style
+        // (and its font size), the ones after keep the block's.
+        let m = FixedMeasurer { per: 10.0 };
+        let (doc, t) = build(
+            "<html><body><p id='p'>aaaa bbbb cccc dddd</p></body></html>",
+            "body{margin:0} p{margin:0;width:100px;font-size:10px} p::first-line{font-size:20px}",
+        );
+        let root = layout(&doc, &t, 800.0, &m, &NoImages);
+        let p = box_for(&root, find_id(&doc, "p")).unwrap();
+        let lines: Vec<Vec<(String, bool)>> = p
+            .children
+            .iter()
+            .filter(|c| c.kind == BoxKind::LineBox)
+            .map(|l| {
+                let first = |c: &LayoutBox| matches!(c.style, BoxStyleRef::Generated { side: PseudoElement::FirstLine, .. });
+                l.children.iter().map(|c| (c.text.clone().unwrap_or_default(), first(c))).collect()
+            })
+            .collect();
+        assert!(lines[0].iter().all(|w| w.1) && lines[1..].iter().flatten().all(|w| !w.1), "{lines:?}");
+        let on_first: String = lines[0].iter().map(|w| w.0.as_str()).collect();
+        assert!(on_first.contains("aaaa") && !on_first.contains("cccc"), "{lines:?}");
     }
 
     // --- E56-M3: hanging-punctuation: first ---

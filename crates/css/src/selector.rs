@@ -51,6 +51,8 @@ pub enum PseudoElement {
     /// `::first-letter` (E35-M3): styles the first typographic letter of a
     /// block's first line.
     FirstLetter,
+    /// E115-M3: `::first-line` — the first formatted line of a block.
+    FirstLine,
     /// `::slotted(<compound-selector-list>)` (E33-M3): matches a distributed
     /// light child of the shadow host that matches one of the inner compounds.
     Slotted(Vec<Selector>),

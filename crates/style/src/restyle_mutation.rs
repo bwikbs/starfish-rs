@@ -103,6 +103,7 @@ impl<'a> Reach<'a> {
                 | PseudoElement::Marker
                 | PseudoElement::Placeholder
                 | PseudoElement::FirstLetter
+                | PseudoElement::FirstLine
                 | PseudoElement::Selection,
             )
             | None => {}
@@ -432,7 +433,7 @@ pub fn restyle_mutation(
     let (_, restyled, damage) = restyle_marked(
         doc, author_sheets, &active, vp, tree, dirty, forced, at_seconds, from_tree,
     )?;
-    for n in removed {
+    for &n in &removed {
         tree.styles.remove(&n);
         tree.unsampled.remove(&n);
         let pseudos = [
@@ -441,11 +442,14 @@ pub fn restyle_mutation(
             &mut tree.marker,
             &mut tree.placeholder,
             &mut tree.first_letter,
+            &mut tree.first_line, // E115-M3
         ];
         for map in pseudos {
             map.remove(&n);
         }
     }
+    // E115-M3: the removed elements' first-line styles go with them.
+    tree.first_line_of.retain(|n, _| !removed.contains(n));
     Some((damage, restyled))
 }
 

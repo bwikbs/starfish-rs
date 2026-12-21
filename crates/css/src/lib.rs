@@ -715,7 +715,7 @@ mod tests {
     #[test]
     fn pseudo_element_unsupported_drops_rule() {
         for css in [
-            "p::first-line",
+            // E115-M3: `::first-line` is now supported (no longer dropped).
             // E35-M1: `::marker` is now supported (no longer dropped).
             // E35-M3: `::first-letter` is now supported (no longer dropped).
             // E101-M2: `::selection` is now supported (no longer dropped).

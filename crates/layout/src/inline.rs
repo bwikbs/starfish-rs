@@ -137,6 +137,52 @@ enum CollectedItem {
     },
 }
 
+/// E115-M3: `item` on a first line: the text of an element with a first-line
+/// style (`StyledTree::derive_first_lines`) in that style.
+fn first_line_item(item: &CollectedItem, styled: &StyledTree) -> CollectedItem {
+    let on = |r: &BoxStyleRef| match r {
+        BoxStyleRef::Node(id) | BoxStyleRef::Anonymous(id) => {
+            let side = starfish_style::PseudoElement::FirstLine;
+            let style = styled.pseudo_style(*id, side.clone())?;
+            Some((BoxStyleRef::Generated { origin: *id, side }, style))
+        }
+        BoxStyleRef::Generated { .. } => None,
+    };
+    let mut item = item.clone();
+    match &mut item {
+        CollectedItem::Word {
+            style_ref,
+            font_size,
+            letter_spacing,
+            word_spacing,
+            ..
+        }
+        | CollectedItem::Tab {
+            style_ref,
+            font_size,
+            letter_spacing,
+            word_spacing,
+            ..
+        } => {
+            if let Some((r, s)) = on(style_ref) {
+                *style_ref = r;
+                (*font_size, *letter_spacing, *word_spacing) =
+                    (s.font_size, s.letter_spacing, s.word_spacing);
+            }
+        }
+        _ => {}
+    }
+    if let CollectedItem::Word {
+        space_from: Some(f),
+        ..
+    } = &mut item
+    {
+        if let Some((r, _)) = on(f) {
+            *f = r;
+        }
+    }
+    item
+}
 /// E108-M7: for the text of a disc, circle or square marker in a font of this
 /// ascent: how far it starts before an outside marker's item (less 7px) and its
 /// size, both those of Chrome.
@@ -1831,11 +1877,16 @@ pub(crate) fn layout_inline(
     // `wrap_avail` substitutes the container `avail` used for fitting decisions;
     // float insets (`band`) apply relative to it — but balance only runs when there
     // are no insets, so it simply caps the width. Returns `(lines, line_y_end)`.
+    // E115-M3: the number of items on the first line of the last
+    // `break_lines`, and the item being placed.
+    let first_end: std::cell::Cell<Option<usize>> = std::cell::Cell::new(None);
+    let at = std::cell::Cell::new(0usize);
     let break_lines = |floats: &FloatContext,
                        atomics: &[LayoutBox],
                        wrap_avail: f32,
                        items: Vec<CollectedItem>|
      -> (Vec<Line>, f32) {
+        first_end.set(None);
         // Greedy line breaking, float-aware. The available band `(start, avail)` is
         // recomputed from `floats` at each line's y. `start`/`cursor_x` are relative
         // to `origin.x`.
@@ -1871,6 +1922,9 @@ pub(crate) fn layout_inline(
                                line_avail: &mut f32,
                                line_y: &mut f32,
                                forced_end: bool| {
+            if first_end.get().is_none() {
+                first_end.set(Some(at.get()));
+            }
             let mut items = std::mem::take(cur);
             // E108-M7: the space at the end of the line hangs also in a box that
             // ends there.
@@ -1906,7 +1960,9 @@ pub(crate) fn layout_inline(
         };
 
         let items_empty = items.is_empty();
+        let count = items.len();
         for (item_i, item) in items.into_iter().enumerate() {
+        at.set(item_i);
         // ForcedBreak: commit the current line unconditionally (even if empty).
         if matches!(item, CollectedItem::ForcedBreak) {
             commit_line(
@@ -2356,6 +2412,7 @@ pub(crate) fn layout_inline(
             CollectedItem::ForcedBreak | CollectedItem::Tab { .. } => unreachable!(),
         }
     }
+        at.set(count);
         // (E108-M7: a marker makes a line, too.)
         if !cur.is_empty() || items_empty && marker.is_some() && !vertical {
             commit_line(&mut cur, &mut line_start, &mut line_avail, &mut line_y, false);
@@ -2400,6 +2457,24 @@ pub(crate) fn layout_inline(
             floats.truncate(before);
         }
     }
+    // E115-M3: the first line in the first-line styles. Broken once with every
+    // item in them, to find what fits on it; those items keep them.
+    // shortcut: a word split across the end of the first line (soft hyphen,
+    // `overflow-wrap`) keeps its own styles, and the line's strut is the
+    // block's; split the word when a page needs it.
+    let items = if b.first_line {
+        let on_first: Vec<CollectedItem> =
+            items.iter().map(|i| first_line_item(i, styled)).collect();
+        break_lines(floats, &atomics, avail, on_first.clone());
+        let k = first_end.get().unwrap_or(0);
+        on_first
+            .into_iter()
+            .take(k)
+            .chain(items.into_iter().skip(k))
+            .collect()
+    } else {
+        items
+    };
     let (mut lines, mut line_y) = break_lines(floats, &atomics, avail, items.clone());
 
     // E67-M1/M2 text-wrap: balance & pretty share the same machinery: re-break a

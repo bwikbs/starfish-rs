@@ -145,6 +145,10 @@ pub struct LayoutBox {
     /// E88-M5: a replaced box (`Image`, `Svg`, …) whose `display` is
     /// block-level — laid out as a block box in normal flow, not on a line.
     pub replaced_block: bool,
+    /// E115-M3: this block's inline content holds the first line of a block
+    /// with `::first-line` (its own or an ancestor's): `layout_inline` lays
+    /// that line out in the first-line styles.
+    pub first_line: bool,
     /// E90-M3: whether this part of an inline box split around a block
     /// (`push_split`) drops its (left, right) edge — only the first part keeps
     /// the start edge and only the last the end edge.
@@ -248,6 +252,7 @@ impl LayoutBox {
             subgrid_cols: None,
             initial_letter_scale: None, // E56-M2
             replaced_block: false,      // E88-M5
+            first_line: false,          // E115-M3
             split_edges: (false, false),
             oof_on_line: false, // E91-M3
             source: None,
@@ -288,6 +293,7 @@ impl LayoutBox {
             subgrid_cols: self.subgrid_cols.clone(),
             initial_letter_scale: self.initial_letter_scale,
             replaced_block: self.replaced_block,
+            first_line: self.first_line,
             split_edges: self.split_edges,
             cb_height: self.cb_height,
             part: self.part,
@@ -568,6 +574,24 @@ fn build_node(
                 && styled.pseudo(id, PseudoElement::FirstLetter).is_some()
             {
                 apply_first_letter(&mut b.children, id, styled);
+            }
+            // E115-M3: the box whose lines hold this element's first line,
+            // when it has first-line styles (`StyledTree::derive_first_lines`
+            // gives them to the first in-flow block too, which marks itself).
+            if matches!(kind, BoxKind::BlockContainer | BoxKind::InlineBlock)
+                && styled.pseudo(id, PseudoElement::FirstLine).is_some()
+            {
+                let block = |c: &LayoutBox| {
+                    c.kind == BoxKind::AnonymousBlock
+                        || !c.is_inline_level() && !is_out_of_flow(&style_of(styled, c))
+                };
+                match b.children.iter().position(block) {
+                    Some(i) if b.children[i].kind == BoxKind::AnonymousBlock => {
+                        b.children[i].first_line = true
+                    }
+                    Some(_) => {}
+                    None => b.first_line = true,
+                }
             }
             // Flex/grid container: turn its in-flow children into items —
             // whitespace-only runs dropped, inline-level runs wrapped in
@@ -1580,7 +1604,15 @@ fn patch_blocks(
 fn shape(b: &LayoutBox, out: &mut std::collections::HashMap<NodeId, u64>) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
-    (b.kind as u8, b.style.node(), &b.text, b.replaced_block, b.split_edges).hash(&mut h);
+    (
+        b.kind as u8,
+        b.style.node(),
+        &b.text,
+        b.replaced_block,
+        b.split_edges,
+        b.first_line,
+    )
+        .hash(&mut h);
     b.part.map(|d| d as u8).hash(&mut h);
     std::mem::discriminant(&b.style).hash(&mut h);
     if let BoxStyleRef::Generated { side, .. } = &b.style {

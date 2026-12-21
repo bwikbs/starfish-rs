@@ -88,7 +88,15 @@ impl MemoryReport for StyledTree {
             }
         }
         let mut pseudo = 0;
-        let maps = [&self.before, &self.after, &self.marker, &self.placeholder, &self.first_letter];
+        let maps = [
+            &self.before,
+            &self.after,
+            &self.marker,
+            &self.placeholder,
+            &self.first_letter,
+            &self.first_line, // E115-M3
+            &self.first_line_of,
+        ];
         for b in maps.iter().flat_map(|m| m.values()) {
             pseudo += size_of::<(ComputedStyle, String)>() + b.1.capacity();
             style(&b.0, &mut pseudo);
