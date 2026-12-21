@@ -2223,6 +2223,8 @@ pub struct ComputedStyle {
     /// `ComputedStyle` by one pointer (recursive style/layout stack-depth
     /// limit). `None` = no anchor state → byte-identical to a box without it.
     pub anchor: Option<Box<AnchorData>>,
+    /// E137-M1: the SVG properties declared on it (see [`crate::svg`]).
+    pub(crate) svg: crate::svg::SvgProps,
 
     // containment (E31-M1) — NOT inherited.
     pub content_visibility: ContentVisibility,
@@ -2552,6 +2554,7 @@ pub const REPAINT_FIELDS: &[&str] = &[
     "text_emphasis_color", "accent_color", "scrollbar_color", "caret_color", "pointer_events",
     "visibility", "cursor", "user_select", "column_rule_color", "clip_path", "clip",
     "clip_geometry_box", "appearance_fallback", // E116-M1
+    "svg", // E137-M1
 ];
 
 /// E103-M2: the properties a box's size, position or line breaking reads,
@@ -2639,6 +2642,7 @@ impl ComputedStyle {
                 "column_rule_color" => self.column_rule_color.clone_from(&old.column_rule_color),
                 "clip_path" => self.clip_path.clone_from(&old.clip_path),
                 "clip" => self.clip.clone_from(&old.clip),
+                "svg" => self.svg.clone_from(&old.svg),
                 "clip_geometry_box" => self.clip_geometry_box.clone_from(&old.clip_geometry_box),
                 "width" => self.width.clone_from(&old.width),
                 "height" => self.height.clone_from(&old.height),
@@ -3153,6 +3157,7 @@ impl ComputedStyle {
             contain_paint: false,
             border_image: None, // E68-M1
             offset: None,       // E69-M1
+            svg: None,          // E137-M1
             anchor: None,       // E71-M1
         }
     }

@@ -57,6 +57,8 @@ impl DecodedImage {
 pub struct ParsedSvg {
     pub doc: starfish_dom::Document,
     pub svg_id: starfish_dom::NodeId,
+    /// E137-M1: the styles of its own `<style>`s; empty without one.
+    pub styled: starfish_style::StyledTree,
     pub intrinsic: (f32, f32),
     /// E108-M9: what it says of its size (backgrounds have no default one).
     pub natural: starfish_layout::NaturalSize,
@@ -374,12 +376,37 @@ fn parse_svg(bytes: &[u8]) -> Option<ParsedSvg> {
             }
         }
     }
+    let styled = styles_of(&doc, intrinsic.0);
     Some(ParsedSvg {
         doc,
         svg_id,
+        styled,
         intrinsic,
         natural,
     })
+}
+
+/// E137-M1: the computed styles of the SVG file `doc`, `width` wide, if it has a
+/// `<style>` (else the painter needs just its attributes).
+// shortcut: no `@import` and no `@font-face`, as an image loads nothing.
+fn styles_of(doc: &starfish_dom::Document, width: f32) -> starfish_style::StyledTree {
+    let (mut sheets, mut stack) = (Vec::new(), vec![doc.root()]);
+    while let Some(id) = stack.pop() {
+        let kids = doc.children(id);
+        if doc.tag_name(id) == Some("style") {
+            let text = |&c: &starfish_dom::NodeId| match doc.kind(c) {
+                starfish_dom::NodeKind::Text(t) => Some(&**t),
+                _ => None,
+            };
+            let css: String = kids.iter().filter_map(text).collect();
+            sheets.push(starfish_css::parse_stylesheet(&css));
+        }
+        stack.extend(kids.into_iter().rev());
+    }
+    if sheets.is_empty() {
+        return Default::default();
+    }
+    starfish_style::style_tree_vp(doc, &sheets, starfish_style::Viewport::from_width(width))
 }
 
 /// DFS for the first element whose tag is `svg` (E15-M3).

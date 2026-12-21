@@ -24,6 +24,7 @@ mod selection; // E101-M2
 pub mod serialize; // E108-M3
 pub mod shorthands; // E108-M3
 mod supports;
+mod svg; // E137-M1
 mod ua;
 
 use std::collections::{HashMap, HashSet};
@@ -60,6 +61,7 @@ pub use computed::{
     WritingMode, CURSOR_KEYWORDS, USER_SELECT_KEYWORDS, // E107-M5
 };
 pub use computed::RestyleDamage; // E103-M1
+pub use svg::SvgValue; // E137-M1
 pub use computed::{REFLOW_FIELDS, REPAINT_FIELDS}; // E103-M2
 pub use computed::AS_STORED; // E108-M9
 pub use restyle_mutation::restyle_mutation; // E103-M2

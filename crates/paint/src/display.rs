@@ -11,7 +11,7 @@ use starfish_layout::{
     FILE_BUTTON_PAD_H,
 };
 use starfish_style::{
-    BgGeometryBox, BgImage, BlendMode,
+    BgGeometryBox, BgImage, BlendMode, SvgValue,
     BorderStyle, BoxShadow,
     BgSize, ClipGeometryBox, ClipShape,
     ComputedStyle, ConicGradient, Direction, EmphasisMark, EmphasisShape, FilterFn, Float,
@@ -30,7 +30,7 @@ use crate::border_image;
 use crate::decoration;
 use crate::svg_viewport;
 use crate::font::FontDb;
-use crate::image_store::ImageStore;
+use crate::image_store::{ImageStore, ParsedSvg};
 
 // Re-export the mask types so the rasterizer can refer to them via `crate::display`.
 pub use starfish_style::{MaskComposite, MaskMode};
@@ -523,7 +523,7 @@ fn paint_order_stroke_first(v: &str) -> bool {
 /// whitespace separated unitless/px user lengths. Per SVG, an odd-length list
 /// is repeated to make it even; `none`, an empty or unparseable list, any
 /// negative value, or an all-zero sum ⇒ `None` (render solid).
-fn parse_dasharray(s: &str) -> Option<Vec<f32>> {
+fn parse_dasharray(s: &str, length: impl Fn(&str) -> Option<f32>) -> Option<Vec<f32>> {
     let s = s.trim();
     if s.eq_ignore_ascii_case("none") {
         return None;
@@ -534,7 +534,7 @@ fn parse_dasharray(s: &str) -> Option<Vec<f32>> {
     for part in s.split(',') {
         let mut any = false;
         for t in part.split_whitespace() {
-            v.push(parse_len(t).filter(|x| *x >= 0.0)?);
+            v.push(length(t).filter(|x| *x >= 0.0)?);
             any = true;
         }
         if !any {
@@ -3127,7 +3127,7 @@ fn emit_image(
         let at = Rect { x: x + px.resolve(dest.width - w), y: y + py.resolve(dest.height - h), width: w, height: h };
         let clips = w > dest.width + 0.01 || h > dest.height + 0.01;
         out.extend(clips.then_some(PaintCmd::PushClip { rect: dest, radius: [0.0; 4].into() }));
-        emit_svg_into(&parsed.doc, styled, fonts, images, parsed.svg_id, at, out);
+        emit_svg_into(parsed, fonts, images, at, out);
         out.extend(clips.then_some(PaintCmd::PopClip));
         return;
     }
@@ -3405,8 +3405,8 @@ fn emit_canvas(b: &LayoutBox, doc: &Document, out: &mut Vec<PaintCmd>) {
     // The backing bitmap is sized by the canvas width/height attrs (default
     // 300×150), independent of the CSS-laid-out box size (the spec's intrinsic
     // size); raster scales it into `dest`.
-    let bw = attr_opt_f(doc, id, "width").unwrap_or(300.0);
-    let bh = attr_opt_f(doc, id, "height").unwrap_or(150.0);
+    let bw = canvas_side(doc, id, "width").unwrap_or(300.0);
+    let bh = canvas_side(doc, id, "height").unwrap_or(150.0);
     if bw <= 0.0 || bh <= 0.0 {
         return;
     }
@@ -3420,6 +3420,11 @@ fn emit_canvas(b: &LayoutBox, doc: &Document, out: &mut Vec<PaintCmd>) {
         backing: (bw, bh),
         ops,
     });
+}
+
+/// The `width` / `height` attribute of a `<canvas>`.
+fn canvas_side(doc: &Document, id: NodeId, name: &str) -> Option<f32> {
+    svg_viewport::length(doc, id, name, doc.get_attribute(id, name)?)
 }
 
 /// Recursively rewrite `DrawImage{ source: Canvas(id) }` ops into
@@ -3436,8 +3441,8 @@ pub(crate) fn flatten_canvas_ops(ops: &[CanvasOp], doc: &Document, depth: u32) -
                 src_rect,
                 dst,
             } if depth > 0 => {
-                let bw = attr_opt_f(doc, *src_id, "width").unwrap_or(300.0);
-                let bh = attr_opt_f(doc, *src_id, "height").unwrap_or(150.0);
+                let bw = canvas_side(doc, *src_id, "width").unwrap_or(300.0);
+                let bh = canvas_side(doc, *src_id, "height").unwrap_or(150.0);
                 let inner = doc
                     .canvas_ops(*src_id)
                     .map(|o| flatten_canvas_ops(o, doc, depth - 1))
@@ -3732,25 +3737,22 @@ fn emit_svg(
     }
 }
 
-/// Flatten the `<svg>` element `svg_id` of `doc` into `out`, mapping its viewBox
-/// onto the device-space `dest` rect (E9-M1 §5.3). Shared by inline `<svg>`
-/// (`emit_svg`) and `<img src=*.svg>` (E15-M3, where `doc`/`svg_id` come from a
-/// separately-parsed SVG file and `dest` is the `<img>` content box). `styled`
-/// is used only for `currentColor`; a foreign SVG `NodeId` simply misses → black.
+/// Flatten the SVG file `svg` of an image into `out`, mapping its viewBox onto
+/// the device-space `dest` rect (E15-M3).
 pub(crate) fn emit_svg_into(
-    doc: &Document,
-    styled: &StyledTree,
+    svg: &ParsedSvg,
     fonts: &FontDb,
     images: &ImageStore, // E55-M1: SVG `<image>` blits decoded pixels
-    svg_id: NodeId,
     dest: Rect,
     out: &mut Vec<PaintCmd>,
 ) {
-    let drawn = paint_svg(doc, styled, fonts, images, svg_id, dest, out);
+    // E137-M1: in its own styles; the node ids are not those of the page.
+    let drawn = paint_svg(&svg.doc, &svg.styled, fonts, images, svg.svg_id, dest, out);
     clip_svg(out, drawn, dest, [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
 }
 
-/// The same, not clipped to `dest`: where in `out` it starts.
+/// Flatten the `<svg>` element `svg_id` of `doc` into `out` (E9-M1 §5.3), not
+/// clipped to `dest`: where in `out` it starts.
 fn paint_svg(
     doc: &Document,
     styled: &StyledTree,
@@ -3762,8 +3764,8 @@ fn paint_svg(
 ) -> usize {
     let from = out.len();
     let Some((root_t, _inside)) = svg_viewport::enter(doc, svg_id, dest) else { return from };
-    let grads = collect_gradients(doc, svg_id);
-    let ctx = SvgCtx::root().inherit(doc, svg_id);
+    let grads = collect_gradients(doc, styled, svg_id);
+    let ctx = SvgCtx::of(doc, styled, svg_id); // E137-M1: also from the HTML around it
     for child in doc.children(svg_id) {
         walk_svg(doc, styled, fonts, images, child, root_t, &ctx, &grads, 0, out); // E38-M1
     }
@@ -3806,7 +3808,7 @@ fn walk_svg_viewport(
     let Some((m, _inside)) = svg_viewport::enter(doc, id, rect) else { return };
     let t = to_transform(eff).pre_concat(to_transform(m));
     let t = [t.sx, t.ky, t.kx, t.sy, t.tx, t.ty];
-    let child_ctx = ctx.inherit(doc, id);
+    let child_ctx = ctx.inherit(doc, styled, id);
     let from = out.len();
     for c in doc.children(id) {
         walk_svg(doc, styled, fonts, images, c, t, &child_ctx, grads, depth, out);
@@ -3856,9 +3858,9 @@ impl SvgCtx {
 
     /// E108-M9: what the children of `id` inherit: the content of a pattern,
     /// mask or marker has it from there, not from what refers to it.
-    fn of(doc: &Document, id: NodeId) -> Self {
-        let outer = doc.parent(id).map_or_else(SvgCtx::root, |p| SvgCtx::of(doc, p));
-        outer.inherit(doc, id)
+    fn of(doc: &Document, styled: &StyledTree, id: NodeId) -> Self {
+        let outer = doc.parent(id).map_or_else(SvgCtx::root, |p| SvgCtx::of(doc, styled, p));
+        outer.inherit(doc, styled, id)
     }
 
     /// The inherited value of one of `SVG_INHERITED_STROKE` (E74-M2).
@@ -3869,10 +3871,9 @@ impl SvgCtx {
 
     /// A child context where each paint is this element's own attr/inline-style
     /// value if present, else the parent's (so `<g fill=red>` cascades, §2.2).
-    fn inherit(&self, doc: &Document, id: NodeId) -> SvgCtx {
-        let style = doc.get_attribute(id, "style");
+    fn inherit(&self, doc: &Document, styled: &StyledTree, id: NodeId) -> SvgCtx {
         let own = |name: &str| -> Option<String> {
-            svg_style_prop(style, name).or_else(|| doc.get_attribute(id, name).map(str::to_string))
+            svg_prop(doc, styled, id, name)
                 // `inherit` defers to the inherited context (E74 review).
                 .filter(|v| !v.trim().eq_ignore_ascii_case("inherit"))
         };
@@ -3904,6 +3905,9 @@ fn walk_svg(
     out: &mut Vec<PaintCmd>,
 ) {
     let Some(tag) = doc.tag_name(id) else { return }; // skip text/comment nodes
+    if styled.get(id).is_some_and(|s| s.display == starfish_style::Display::None) {
+        return; // E137-M1
+    }
     let eff = effective_transform(parent_t, doc.get_attribute(id, "transform"));
     // E55-M3: `filter="url(#f)"` (feGaussianBlur) and `mask="url(#m)"` bracket the
     // WHOLE element (its clip-path + paint) in an offscreen layer. `mask`/`filter`
@@ -4093,7 +4097,7 @@ fn walk_svg_clipped(
     // `clip-path="url(#cp)"` is clipped to the union of cp's child shapes.
     // `clipPath` itself is excluded so its own children are never clip targets.
     if tag != "clipPath" {
-        if let Some(geoms) = svg_clip_geoms(doc, id, eff) {
+        if let Some(geoms) = svg_clip_geoms(doc, styled, id, eff) {
             out.push(PaintCmd::PushSvgClip { geoms });
             walk_svg_unclipped(doc, styled, fonts, images, id, tag, eff, ctx, grads, depth, out);
             out.push(PaintCmd::PopClip);
@@ -4121,12 +4125,14 @@ fn walk_svg_unclipped(
 ) {
     match tag {
         "svg" => {
-            let size = |name| attr_opt_f(doc, id, name).unwrap_or_else(|| percent(doc, id, name, "100%"));
-            let rect = Rect { x: attr_f(doc, id, "x"), y: attr_f(doc, id, "y"), width: size("width"), height: size("height") };
+            let side = |name| attr_opt_f(doc, styled, id, name);
+            let size = |name| side(name).unwrap_or_else(|| percent(doc, id, name, "100%"));
+            let (x, y) = (attr_f(doc, styled, id, "x"), attr_f(doc, styled, id, "y"));
+            let rect = Rect { x, y, width: size("width"), height: size("height") };
             walk_svg_viewport(doc, styled, fonts, images, id, rect, eff, ctx, grads, depth, out);
         }
         "g" | "a" => {
-            let child_ctx = ctx.inherit(doc, id);
+            let child_ctx = ctx.inherit(doc, styled, id);
             for c in doc.children(id) {
                 walk_svg(doc, styled, fonts, images, c, eff, &child_ctx, grads, depth, out);
             }
@@ -4197,16 +4203,17 @@ fn walk_svg_use(
     };
     // The instance is translated by x/y after the use's own transform (SVG: a
     // `<use>` is `transform · translate(x,y)`).
-    let (x, y) = (attr_f(doc, id, "x"), attr_f(doc, id, "y"));
+    let (x, y) = (attr_f(doc, styled, id, "x"), attr_f(doc, styled, id, "y"));
     let inst_t = to_transform(use_t).pre_concat(Transform::from_translate(x, y));
     let inst_t = [inst_t.sx, inst_t.ky, inst_t.kx, inst_t.sy, inst_t.tx, inst_t.ty];
     // fill/stroke set on the <use> cascade into the instance.
-    let child_ctx = ctx.inherit(doc, id);
+    let child_ctx = ctx.inherit(doc, styled, id);
     match doc.tag_name(target) {
         Some("symbol" | "svg") => {
             // As large as the `<use>` says, else the template.
             let size = |name| {
-                let own = attr_opt_f(doc, id, name).or_else(|| attr_opt_f(doc, target, name));
+                let own = attr_opt_f(doc, styled, id, name)
+                    .or_else(|| attr_opt_f(doc, styled, target, name));
                 own.unwrap_or_else(|| percent(doc, id, name, "100%"))
             };
             let rect = Rect { x: 0.0, y: 0.0, width: size("width"), height: size("height") };
@@ -4276,9 +4283,8 @@ fn walk_svg_pattern_fill(
         return false; // recursion guard (pattern child referencing the shape, etc.)
     }
     // Resolve `fill` like resolve_paints: own style/attr, then inherited ctx.
-    let style = doc.get_attribute(id, "style");
-    let fill_v = svg_style_prop(style, "fill")
-        .or_else(|| doc.get_attribute(id, "fill").map(str::to_string))
+    let fill_v = svg_prop(doc, styled, id, "fill")
+        .filter(|v| v != "inherit")
         .or_else(|| ctx.fill.clone());
     let Some(fill_v) = fill_v else { return false };
     let Some(pat_id) = parse_url_ref(fill_v.trim()) else {
@@ -4290,7 +4296,7 @@ fn walk_svg_pattern_fill(
     if doc.tag_name(pat) != Some("pattern") {
         return false; // url(#…) to a gradient/etc. → normal path resolves it
     }
-    let Some(geom) = build_geom(doc, id) else { return false };
+    let Some(geom) = build_geom(doc, styled, id) else { return false };
     let bbox = geom_bbox(&geom);
     if matches!(geom, SvgGeom::Line { .. }) || bbox.width <= 0.0 || bbox.height <= 0.0 {
         return false;
@@ -4300,7 +4306,7 @@ fn walk_svg_pattern_fill(
     let units = |name: &str, or: &str| doc.get_attribute(pat, name).unwrap_or(or) != "userSpaceOnUse";
     let side = |name: &str, of: f32| match units("patternUnits", "objectBoundingBox") {
         true => grad_coord(doc.get_attribute(pat, name), 0.0) * of,
-        false => attr_f(doc, pat, name),
+        false => attr_f(doc, styled, pat, name),
     };
     let obb = units("patternUnits", "objectBoundingBox");
     let tile = Rect {
@@ -4326,7 +4332,7 @@ fn walk_svg_pattern_fill(
         false => Transform::identity(),
     };
     out.push(PaintCmd::PushSvgClip { geoms: vec![(geom, eff)] });
-    let child_ctx = SvgCtx::of(doc, pat);
+    let child_ctx = SvgCtx::of(doc, styled, pat);
     let space = to_transform(eff).pre_concat(to_transform(own));
     for y in range(over.y, over.height, tile.y, tile.height) {
         for x in range(over.x, over.width, tile.x, tile.width) {
@@ -4508,19 +4514,19 @@ struct Paints {
 /// Build the user-space `SvgGeom` for a basic-shape element, or `None` for an
 /// unknown tag (`defs`/…) or a degenerate shape. (Factored from `build_shape`
 /// so E38-M3 `<clipPath>` children can reuse the geometry.)
-fn build_geom(doc: &Document, id: NodeId) -> Option<SvgGeom> {
+fn build_geom(doc: &Document, styled: &StyledTree, id: NodeId) -> Option<SvgGeom> {
     let tag = doc.tag_name(id)?;
     let geom = match tag {
         "rect" => {
-            let (x, y) = (attr_f(doc, id, "x"), attr_f(doc, id, "y"));
-            let w = attr_f(doc, id, "width");
-            let h = attr_f(doc, id, "height");
+            let (x, y) = (attr_f(doc, styled, id, "x"), attr_f(doc, styled, id, "y"));
+            let w = attr_f(doc, styled, id, "width");
+            let h = attr_f(doc, styled, id, "height");
             if w <= 0.0 || h <= 0.0 {
                 return None;
             }
             // rx/ry: if only one is given, it mirrors the other; clamp to half.
-            let rx_a = attr_opt_f(doc, id, "rx");
-            let ry_a = attr_opt_f(doc, id, "ry");
+            let rx_a = attr_opt_f(doc, styled, id, "rx");
+            let ry_a = attr_opt_f(doc, styled, id, "ry");
             let (rx, ry) = match (rx_a, ry_a) {
                 (Some(rx), Some(ry)) => (rx, ry),
                 (Some(rx), None) => (rx, rx),
@@ -4532,38 +4538,44 @@ fn build_geom(doc: &Document, id: NodeId) -> Option<SvgGeom> {
             SvgGeom::Rect { x, y, w, h, rx, ry }
         }
         "circle" => {
-            let r = attr_f(doc, id, "r");
+            let r = attr_f(doc, styled, id, "r");
             if r <= 0.0 {
                 return None;
             }
             SvgGeom::Ellipse {
-                cx: attr_f(doc, id, "cx"),
-                cy: attr_f(doc, id, "cy"),
+                cx: attr_f(doc, styled, id, "cx"),
+                cy: attr_f(doc, styled, id, "cy"),
                 rx: r,
                 ry: r,
             }
         }
         "ellipse" => {
-            let rx = attr_f(doc, id, "rx");
-            let ry = attr_f(doc, id, "ry");
+            // E137-M1: a negative one is no value; without it, as the other.
+            let radius = |name| attr_opt_f(doc, styled, id, name).filter(|r| *r >= 0.0);
+            let rx = radius("rx").or_else(|| radius("ry")).unwrap_or(0.0);
+            let ry = radius("ry").unwrap_or(rx);
             if rx <= 0.0 || ry <= 0.0 {
                 return None;
             }
             SvgGeom::Ellipse {
-                cx: attr_f(doc, id, "cx"),
-                cy: attr_f(doc, id, "cy"),
+                cx: attr_f(doc, styled, id, "cx"),
+                cy: attr_f(doc, styled, id, "cy"),
                 rx,
                 ry,
             }
         }
         "line" => SvgGeom::Line {
-            x1: attr_f(doc, id, "x1"),
-            y1: attr_f(doc, id, "y1"),
-            x2: attr_f(doc, id, "x2"),
-            y2: attr_f(doc, id, "y2"),
+            x1: attr_f(doc, styled, id, "x1"),
+            y1: attr_f(doc, styled, id, "y1"),
+            x2: attr_f(doc, styled, id, "x2"),
+            y2: attr_f(doc, styled, id, "y2"),
         },
         "path" => {
-            let d = doc.get_attribute(id, "d").unwrap_or("");
+            // E137-M1: `d` is a property too.
+            let d = match styled.get(id).and_then(|s| s.svg_property("d")) {
+                Some(SvgValue::Text(d)) => d,
+                _ => doc.get_attribute(id, "d").unwrap_or(""),
+            };
             let ops = crate::svg_path::parse_path_data(d);
             if ops.is_empty() {
                 return None; // empty/missing d → nothing
@@ -4589,7 +4601,12 @@ fn build_geom(doc: &Document, id: NodeId) -> Option<SvgGeom> {
 /// userSpaceOnUse → the clip shapes share the referencing element's user space).
 /// Returns `None` (paint unclipped) if there's no `clip-path`, `#cp` is missing/
 /// not a clipPath, or it has no usable shapes — graceful degradation.
-fn svg_clip_geoms(doc: &Document, id: NodeId, eff: [f32; 6]) -> Option<Vec<(SvgGeom, [f32; 6])>> {
+fn svg_clip_geoms(
+    doc: &Document,
+    styled: &StyledTree,
+    id: NodeId,
+    eff: [f32; 6],
+) -> Option<Vec<(SvgGeom, [f32; 6])>> {
     let cp_v = svg_style_prop(doc.get_attribute(id, "style"), "clip-path")
         .or_else(|| doc.get_attribute(id, "clip-path").map(str::to_string))?;
     let cp_id = parse_url_ref(cp_v.trim())?;
@@ -4599,7 +4616,7 @@ fn svg_clip_geoms(doc: &Document, id: NodeId, eff: [f32; 6]) -> Option<Vec<(SvgG
     }
     let mut geoms = Vec::new();
     for c in doc.children(cp) {
-        if let Some(geom) = build_geom(doc, c) {
+        if let Some(geom) = build_geom(doc, styled, c) {
             // Each clip child may carry its own `transform` (composed onto the
             // referencing element's effective user→device matrix).
             let ct = effective_transform(eff, doc.get_attribute(c, "transform"));
@@ -4683,7 +4700,7 @@ fn svg_mask_cmds(
         return None;
     }
     let mut cmds = Vec::new();
-    let child_ctx = SvgCtx::of(doc, m);
+    let child_ctx = SvgCtx::of(doc, styled, m);
     for c in doc.children(m) {
         walk_svg(doc, styled, fonts, images, c, eff, &child_ctx, grads, depth, &mut cmds);
     }
@@ -4704,7 +4721,7 @@ fn build_shape(
     ctx: &SvgCtx,
     grads: &GradientRegistry,
 ) -> Option<PaintCmd> {
-    let geom = build_geom(doc, id)?;
+    let geom = build_geom(doc, styled, id)?;
 
     let p = resolve_paints(doc, styled, id, ctx, grads);
     // A line never fills; a shape with neither fill nor stroke paints nothing.
@@ -4820,7 +4837,7 @@ fn emit_svg_markers(
     if start_ref.is_none() && end_ref.is_none() {
         return;
     }
-    let Some(geom) = build_geom(doc, id) else {
+    let Some(geom) = build_geom(doc, styled, id) else {
         return;
     };
     let Some((start, end)) = marker_vertices(&geom) else {
@@ -4878,7 +4895,7 @@ fn paint_one_marker(
         .pre_concat(Transform::from_translate(v.x, v.y))
         .pre_concat(Transform::from_rotate(angle_deg));
     let marker_t = [base.sx, base.ky, base.kx, base.sy, base.tx, base.ty];
-    let ctx = SvgCtx::of(doc, m);
+    let ctx = SvgCtx::of(doc, styled, m);
     for c in doc.children(m) {
         walk_svg(
             doc, styled, fonts, images, c, marker_t, &ctx, grads, depth + 1, out,
@@ -4962,9 +4979,8 @@ fn resolve_paints(
     ctx: &SvgCtx,
     grads: &GradientRegistry,
 ) -> Paints {
-    let style = doc.get_attribute(id, "style");
     let own = |name: &str| -> Option<String> {
-        svg_style_prop(style, name).or_else(|| doc.get_attribute(id, name).map(str::to_string))
+        svg_prop(doc, styled, id, name)
             // `inherit` defers to the inherited context (E74 review).
             .filter(|v| !v.trim().eq_ignore_ascii_case("inherit"))
     };
@@ -5001,10 +5017,13 @@ fn resolve_paints(
         _ => SvgLineJoin::Miter,
     };
     // E74-M1: dash pattern + offset (user units, scaled by the transform).
-    let dash = inh("stroke-dasharray").and_then(|s| parse_dasharray(&s));
+    let dash = inh("stroke-dasharray").and_then(|s| {
+        // E137-M1: any length, also a percentage.
+        parse_dasharray(&s, |v| svg_viewport::length(doc, id, "stroke-dasharray", v))
+    });
     let dash_offset = if dash.is_some() {
         inh("stroke-dashoffset")
-            .and_then(|s| parse_len(&s))
+            .and_then(|s| svg_viewport::length(doc, id, "stroke-dashoffset", &s))
             .unwrap_or(0.0)
     } else {
         0.0
@@ -5059,7 +5078,7 @@ fn parse_svg_paint(
 /// `url(#id)` → `id`, else `None` (trivial prefix/suffix strip, §4.3).
 fn parse_url_ref(v: &str) -> Option<&str> {
     let rest = v.strip_prefix("url(")?.strip_suffix(')')?.trim();
-    let id = rest.strip_prefix('#')?;
+    let id = rest.trim_matches(['"', '\'']).strip_prefix('#')?;
     if id.is_empty() {
         None
     } else {
@@ -5117,15 +5136,50 @@ pub(crate) fn svg_style_prop(style: Option<&str>, name: &str) -> Option<String> 
     found
 }
 
+/// E137-M1: the value `id` itself has for the SVG property `name`: of the
+/// cascade, else of its presentation attribute.
+fn svg_prop(doc: &Document, styled: &StyledTree, id: NodeId, name: &str) -> Option<String> {
+    if let Some(s) = styled.get(id) {
+        if let Some(SvgValue::Text(v)) = s.svg_property(name) {
+            return Some(v.clone());
+        }
+        if name == "opacity" && s.opacity != 1.0 {
+            return Some(s.opacity.to_string());
+        }
+    }
+    svg_style_prop(doc.get_attribute(id, "style"), name)
+        .or_else(|| doc.get_attribute(id, name).map(str::to_string))
+}
+
 /// Parse a numeric shape attribute (px/unitless), default 0 if absent/invalid.
-fn attr_f(doc: &Document, id: NodeId, name: &str) -> f32 {
-    attr_opt_f(doc, id, name).unwrap_or(0.0)
+fn attr_f(doc: &Document, styled: &StyledTree, id: NodeId, name: &str) -> f32 {
+    attr_opt_f(doc, styled, id, name).unwrap_or(0.0)
 }
 
 /// Parse a numeric shape attribute, `None` if absent/invalid.
-fn attr_opt_f(doc: &Document, id: NodeId, name: &str) -> Option<f32> {
-    // E108-M9: these are properties too. shortcut: just of a `style` attribute.
-    if matches!(name, "x" | "y" | "width" | "height" | "cx" | "cy" | "r" | "rx" | "ry") {
+fn attr_opt_f(doc: &Document, styled: &StyledTree, id: NodeId, name: &str) -> Option<f32> {
+    // E137-M1: these are properties too, but `width` / `height` not of an inner
+    // `<svg>` or a `<use>`, and `x` / `y` not of text (a list there).
+    let property = match name {
+        "width" | "height" => matches!(doc.tag_name(id), Some("rect" | "image")),
+        "x" | "y" => !matches!(doc.tag_name(id), Some("text" | "tspan")),
+        _ => matches!(name, "cx" | "cy" | "r" | "rx" | "ry"),
+    };
+    if property {
+        if let Some(s) = styled.get(id) {
+            // shortcut: `width: auto` leaves the attribute, as no declaration does.
+            let set = |v: &&Length| !matches!(v, Length::Auto | Length::Content(_));
+            let v = match (name, s.svg_property(name)) {
+                ("width", _) => Some(&s.width).filter(set),
+                ("height", _) => Some(&s.height).filter(set),
+                (_, Some(SvgValue::Length(v))) => Some(v),
+                (_, Some(SvgValue::Text(_))) => return None, // `initial`
+                (_, None) => None,
+            };
+            if let Some(v) = v {
+                return svg_viewport::resolve(doc, id, name, v);
+            }
+        }
         let own = svg_style_prop(doc.get_attribute(id, "style"), name);
         if let Some(v) = own.and_then(|v| svg_viewport::length(doc, id, name, &v)) {
             return Some(v);
@@ -5166,33 +5220,38 @@ fn with_alpha(c: Rgba, a: f32) -> Rgba {
 
 /// Walk the whole svg subtree collecting `id` → `SvgGradient` (gradients may
 /// live in `<defs>` or anywhere; nested `<defs>` handled by the recursion).
-fn collect_gradients(doc: &Document, svg_id: NodeId) -> GradientRegistry {
+fn collect_gradients(doc: &Document, styled: &StyledTree, svg_id: NodeId) -> GradientRegistry {
     let mut reg = GradientRegistry::new();
-    collect_gradients_rec(doc, svg_id, &mut reg);
+    collect_gradients_rec(doc, styled, svg_id, &mut reg);
     reg
 }
 
-fn collect_gradients_rec(doc: &Document, id: NodeId, reg: &mut GradientRegistry) {
+fn collect_gradients_rec(
+    doc: &Document,
+    styled: &StyledTree,
+    id: NodeId,
+    reg: &mut GradientRegistry,
+) {
     for child in doc.children(id) {
         if let Some(tag) = doc.tag_name(child) {
             match tag {
                 "linearGradient" | "radialGradient" => {
                     if let Some(gid) = doc.get_attribute(child, "id") {
-                        if let Some(g) = parse_gradient(doc, child) {
+                        if let Some(g) = parse_gradient(doc, styled, child) {
                             reg.insert(gid.to_string(), g);
                         }
                     }
                 }
                 _ => {}
             }
-            collect_gradients_rec(doc, child, reg);
+            collect_gradients_rec(doc, styled, child, reg);
         }
     }
 }
 
 /// Parse one `<linearGradient>`/`<radialGradient>` element into an `SvgGradient`
 /// (§4.2). `None` if it has no usable stops.
-fn parse_gradient(doc: &Document, id: NodeId) -> Option<SvgGradient> {
+fn parse_gradient(doc: &Document, styled: &StyledTree, id: NodeId) -> Option<SvgGradient> {
     // E108-M4: the gradients it refers to (`href="#other"`) give the stops and
     // attributes it does not have itself; a loop of references is cut.
     let mut chain = vec![id];
@@ -5205,7 +5264,7 @@ fn parse_gradient(doc: &Document, id: NodeId) -> Option<SvgGradient> {
         chain.push(next);
     }
     let attr = |name: &str| chain.iter().find_map(|&n| doc.get_attribute(n, name)).map(str::trim);
-    let stops = chain.iter().map(|&n| parse_stops(doc, n)).find(|s| !s.is_empty())?;
+    let stops = chain.iter().map(|&n| parse_stops(doc, styled, n)).find(|s| !s.is_empty())?;
     let coord = |name: &str, default: f32| grad_coord(attr(name), default);
     let kind = if doc.tag_name(id) == Some("linearGradient") {
         GradKind::Linear {
@@ -5248,17 +5307,17 @@ fn grad_coord(value: Option<&str>, default: f32) -> f32 {
 }
 
 /// Parse the `<stop>` children of a gradient → `{color, pos}` in document order.
-fn parse_stops(doc: &Document, id: NodeId) -> Vec<starfish_style::GradientStop> {
+fn parse_stops(
+    doc: &Document,
+    styled: &StyledTree,
+    id: NodeId,
+) -> Vec<starfish_style::GradientStop> {
     let mut out = Vec::new();
     for child in doc.children(id) {
         if doc.tag_name(child) != Some("stop") {
             continue;
         }
-        let style = doc.get_attribute(child, "style");
-        let prop = |name: &str| -> Option<String> {
-            svg_style_prop(style, name)
-                .or_else(|| doc.get_attribute(child, name).map(str::to_string))
-        };
+        let prop = |name: &str| svg_prop(doc, styled, child, name);
         let color = prop("stop-color")
             .and_then(|c| starfish_css::parse_color(c.trim()))
             .unwrap_or(BLACK);
@@ -5338,8 +5397,8 @@ fn emit_svg_text(
 ) {
     let font = svg_font(doc, styled, id, ctx, None);
     // fill: a gradient on text falls back to the first stop's color (§3.5).
-    let fill_v = svg_style_prop(doc.get_attribute(id, "style"), "fill")
-        .or_else(|| doc.get_attribute(id, "fill").map(str::to_string))
+    let fill_v = svg_prop(doc, styled, id, "fill")
+        .filter(|v| v != "inherit")
         .or_else(|| ctx.fill.clone());
     let current = styled.get(id).map(|s| s.color).unwrap_or(BLACK);
     let color = match parse_svg_paint(fill_v.as_deref(), Some(BLACK), current, grads) {
@@ -5365,16 +5424,15 @@ fn emit_svg_text(
         return;
     }
 
-    let x0 = attr_f(doc, id, "x");
-    let y = attr_f(doc, id, "y");
+    let x0 = attr_f(doc, styled, id, "x");
+    let y = attr_f(doc, styled, id, "y");
 
     let mut runs = Vec::new();
     let mut pen_x = x0;
-    collect_text_runs(doc, id, &font, fonts, &mut pen_x, &mut runs);
+    collect_text_runs(doc, styled, id, &font, fonts, &mut pen_x, &mut runs);
 
     // text-anchor shifts every segment's x by 0 / -w/2 / -w (whole-run, §3.4).
-    let anchor = svg_style_prop(doc.get_attribute(id, "style"), "text-anchor")
-        .or_else(|| doc.get_attribute(id, "text-anchor").map(str::to_string));
+    let anchor = svg_prop(doc, styled, id, "text-anchor");
     let shift = match anchor.as_deref().map(str::trim) {
         Some("middle") => -(pen_x - x0) / 2.0,
         Some("end") => -(pen_x - x0),
@@ -5613,8 +5671,8 @@ fn emit_svg_image(
         return;
     };
     let href = &styled.get(id).map_or(href.to_string(), |s| s.image_src(href.to_string())); // E108-M9
-    let (x, y) = (attr_f(doc, id, "x"), attr_f(doc, id, "y"));
-    let (w, h) = (attr_f(doc, id, "width"), attr_f(doc, id, "height"));
+    let (x, y) = (attr_f(doc, styled, id, "x"), attr_f(doc, styled, id, "y"));
+    let (w, h) = (attr_f(doc, styled, id, "width"), attr_f(doc, styled, id, "height"));
     if w <= 0.0 || h <= 0.0 {
         return; // an `<image>` with no/zero box paints nothing
     }
@@ -5627,7 +5685,7 @@ fn emit_svg_image(
     out.push(PaintCmd::PushTransform { matrix: eff });
     // An `*.svg` href paints via the inline-SVG painter into the local rect.
     if let Some(parsed) = images.peek_svg(href) {
-        emit_svg_into(&parsed.doc, styled, fonts, images, parsed.svg_id, dest, out);
+        emit_svg_into(parsed, fonts, images, dest, out);
     } else if let Some(img) = images.peek(href) {
         // `xMidYMid meet`: scale to fit inside the rect, centered.
         let (iw, ih) = (img.width as f32, img.height as f32);
@@ -5663,6 +5721,7 @@ fn emit_svg_image(
 /// the pen inline; a `<tspan x=…>` repositions the pen (§3.3).
 fn collect_text_runs(
     doc: &Document,
+    styled: &StyledTree,
     id: NodeId,
     font: &SvgFont,
     fonts: &FontDb,
@@ -5684,10 +5743,10 @@ fn collect_text_runs(
             }
             starfish_dom::NodeKind::Element(_) if doc.tag_name(child) == Some("tspan") => {
                 // A tspan x/y override repositions the pen (basic; §3.3).
-                if let Some(nx) = attr_opt_f(doc, child, "x") {
+                if let Some(nx) = attr_opt_f(doc, styled, child, "x") {
                     *pen_x = nx;
                 }
-                collect_text_runs(doc, child, font, fonts, pen_x, out);
+                collect_text_runs(doc, styled, child, font, fonts, pen_x, out);
             }
             _ => {}
         }
@@ -8997,6 +9056,32 @@ mod tests {
             PaintCmd::SvgShape { fill: Some(SvgPaint::Color(c)), .. } if *c == blue()));
     }
 
+    /// E137-M1: the SVG properties of a style sheet, over the attributes.
+    #[test]
+    fn svg_properties_of_a_sheet() {
+        let cmds = list(
+            "<html><body><svg width='50' height='40'>\
+             <rect y='9' width='9' height='4' fill='red'/><rect class='no' width='9' height='9'/>\
+             </svg></body></html>",
+            "body { margin: 0; stroke: red } rect { x: 10%; width: 2em; fill: blue }\
+             .no { display: none }",
+        );
+        let shapes = svg_shapes(&cmds);
+        assert_eq!(shapes.len(), 1);
+        assert!(matches!(shapes[0], PaintCmd::SvgShape {
+            geom: SvgGeom::Rect { x: 5.0, y: 9.0, w: 32.0, h: 4.0, .. },
+            fill: Some(SvgPaint::Color(f)), stroke: Some(SvgPaint::Color(s)), ..
+        } if *f == blue() && *s == red()), "{shapes:?}");
+        // An SVG file has its own sheets, and none of the page.
+        let svg = b"<svg viewBox='0 0 40 30'><style>.a { fill: blue }</style>\
+                    <rect class='a' width='9' height='9'/></svg>";
+        let page = "<html><body><img src='c.svg' width='80' height='60'></body></html>";
+        let cmds = list_with_files(page, ".a { stroke: red }", &[("c.svg", svg)], &["c.svg"]);
+        assert!(matches!(svg_shapes(&cmds)[..], [PaintCmd::SvgShape {
+            fill: Some(SvgPaint::Color(f)), stroke: None, ..
+        }] if *f == blue()), "{cmds:?}");
+    }
+
     #[test]
     fn svg_unknown_tag_skipped() {
         // <g>/<text>/<path> are deferred → no shape; the rect still emits.
@@ -9144,20 +9229,20 @@ mod tests {
 
     #[test]
     fn parse_dasharray_forms() {
-        assert_eq!(parse_dasharray("10 5"), Some(vec![10.0, 5.0]));
-        assert_eq!(parse_dasharray("10,5"), Some(vec![10.0, 5.0]));
+        assert_eq!(parse_dasharray("10 5", parse_len), Some(vec![10.0, 5.0]));
+        assert_eq!(parse_dasharray("10,5", parse_len), Some(vec![10.0, 5.0]));
         assert_eq!(
-            parse_dasharray(" 4px , 2 3 1 "),
+            parse_dasharray(" 4px , 2 3 1 ", parse_len),
             Some(vec![4.0, 2.0, 3.0, 1.0])
         );
         // Odd count → repeated to even (SVG 1.1 §11.4).
         assert_eq!(
-            parse_dasharray("5 3 2"),
+            parse_dasharray("5 3 2", parse_len),
             Some(vec![5.0, 3.0, 2.0, 5.0, 3.0, 2.0])
         );
-        assert_eq!(parse_dasharray("4"), Some(vec![4.0, 4.0]));
+        assert_eq!(parse_dasharray("4", parse_len), Some(vec![4.0, 4.0]));
         // Zero dashes are fine as long as the sum is positive.
-        assert_eq!(parse_dasharray("0 4"), Some(vec![0.0, 4.0]));
+        assert_eq!(parse_dasharray("0 4", parse_len), Some(vec![0.0, 4.0]));
     }
 
     #[test]
@@ -9166,7 +9251,7 @@ mod tests {
             "none", "NONE", "", "  ", "0", "0 0", "5 -1", "5 abc", "inf 2", "5,,", ",5",
             "5,,3", "5 3,",
         ] {
-            assert_eq!(parse_dasharray(bad), None, "{bad:?} must be solid");
+            assert_eq!(parse_dasharray(bad, parse_len), None, "{bad:?} must be solid");
         }
     }
 

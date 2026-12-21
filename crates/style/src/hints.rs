@@ -186,6 +186,7 @@ pub(crate) fn hint_css(doc: &Document, el: NodeId) -> Option<String> {
         d.push(("font-family", face.map(str::to_string)));
         d.push(("font-size", attr("size").and_then(font_size)));
     }
+    d.extend(crate::svg::var_attributes(doc, el)); // E137-M1
     let css: String = d
         .into_iter()
         .filter_map(|(p, v)| Some(format!("{p}:{};", v?)))

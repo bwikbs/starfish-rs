@@ -247,10 +247,8 @@ pub fn parse_path_data(d: &str) -> Vec<PathOp> {
                         return st.ops;
                     }
                     if !apply_group(&mut lx, &mut st, cmd, first) {
-                        // malformed mid-group OR no more groups → done with cmd.
-                        // `apply_group` only returns false when it couldn't read
-                        // a full group; for a clean group it returns true.
-                        break;
+                        // Malformed: E137-M1: the path ends here (SVG Paths §4.6).
+                        return st.ops;
                     }
                     first = false;
                     if lx.peek_is_cmd() {
@@ -828,6 +826,8 @@ mod tests {
     fn malformed_parses_valid_prefix() {
         let ops = parse_path_data("M10 10 Lfoo");
         assert_eq!(ops, vec![PathOp::MoveTo(10.0, 10.0)]);
+        // E137-M1: nothing after the error.
+        assert_eq!(parse_path_data("M10 10 L1 2 3 z L7 7 Z").len(), 2);
     }
 
     #[test]

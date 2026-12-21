@@ -651,6 +651,16 @@ fn apply_cascaded(
     };
     // E127-M2: also one a `var()` gives.
     let kw = css_wide_keyword(decl).or_else(|| crate::properties::var_wide_keyword(decl, custom));
+    // E137-M1
+    if crate::svg::is_property(&decl.name) {
+        match kw {
+            Some(kw) => return crate::svg::set_wide(style, &decl.name, kw, parent),
+            None if crate::properties::has_var(&decl.value.components) => {
+                crate::svg::set_wide(style, &decl.name, "unset", parent);
+            }
+            None => {}
+        }
+    }
     if let Some(kw) = kw {
         // E94-M5: `inherit` copies from `parent` itself, not a clone of it.
         let owned;

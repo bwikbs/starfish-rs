@@ -306,8 +306,8 @@ pub fn set_smil_sampler(s: SmilSampler) {
 
 /// E117-M3: the SVG paint properties, which paint reads from the
 /// presentation attribute or the inline style: (name, initial, inherited).
-// shortcut: style sheets do not set them (as in paint); move them into
-// `ComputedStyle` when a page styles SVG from a sheet.
+// shortcut: not from style sheets, unlike paint (E137-M1); ask
+// `ComputedStyle::svg_property` when a script needs those.
 const PAINT_PROPS: &[(&str, &str, bool)] = &[
     ("fill", "rgb(0, 0, 0)", true),
     ("stroke", "none", true),

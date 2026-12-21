@@ -163,7 +163,7 @@ fn piece(
         height: natural.1 * sy,
     };
     out.push(PaintCmd::PushClip { rect: dest, radius: [0.0; 4].into() });
-    emit_svg_into(&svg.doc, src.styled, src.fonts, src.images, svg.svg_id, all, out);
+    emit_svg_into(svg, src.fonts, src.images, all, out);
     out.push(PaintCmd::PopClip);
 }
 

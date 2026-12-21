@@ -5,6 +5,7 @@ use std::cell::Cell;
 
 use starfish_dom::{Document, NodeId};
 use starfish_layout::{parse_view_box, NaturalSize, Rect, ViewBox};
+use starfish_style::Length;
 
 thread_local! {
     /// The size of the viewport the painter is in, in its user units.
@@ -66,6 +67,27 @@ pub(crate) fn fit(dest: Rect, vb: Option<ViewBox>, par: Option<&str>) -> [f32; 6
     [sx, 0.0, 0.0, sy, x, y]
 }
 
+/// What a percentage of `name` of `el` is of.
+fn basis(doc: &Document, el: NodeId, name: &str) -> f32 {
+    let (w, h) = SIZE.get().unwrap_or_else(|| crate::svg_filter::viewport(doc, el));
+    match name {
+        "x" | "x1" | "x2" | "cx" | "rx" | "width" => w,
+        "y" | "y1" | "y2" | "cy" | "ry" | "height" => h,
+        _ => ((w * w + h * h) / 2.0).sqrt(),
+    }
+}
+
+/// E137-M1: the length `v` of property `name` of `el` in user units; `None`: `auto`.
+pub(crate) fn resolve(doc: &Document, el: NodeId, name: &str, v: &Length) -> Option<f32> {
+    match v {
+        Length::Px(v) => Some(*v),
+        Length::Percent(p) => Some(p * basis(doc, el, name) / 100.0),
+        Length::Calc { px, percent } => Some(px + percent * basis(doc, el, name) / 100.0),
+        Length::Math(m) => Some(m.resolve(basis(doc, el, name))),
+        Length::Auto | Length::Content(_) => None,
+    }
+}
+
 /// The length `v` of attribute `name` of `el` in user units.
 // shortcut: `em` is 16 units; the element's font size when a page needs it.
 pub(crate) fn length(doc: &Document, el: NodeId, name: &str, v: &str) -> Option<f32> {
@@ -74,15 +96,7 @@ pub(crate) fn length(doc: &Document, el: NodeId, name: &str, v: &str) -> Option<
     let number = digits.trim().parse::<f32>().ok().filter(|n| n.is_finite())?;
     let unit = match &v[digits.len()..] {
         "" | "px" => 1.0,
-        "%" => {
-            let (w, h) = SIZE.get().unwrap_or_else(|| crate::svg_filter::viewport(doc, el));
-            let of = match name {
-                "x" | "x1" | "x2" | "cx" | "rx" | "width" => w,
-                "y" | "y1" | "y2" | "cy" | "ry" | "height" => h,
-                _ => ((w * w + h * h) / 2.0).sqrt(),
-            };
-            of / 100.0
-        }
+        "%" => basis(doc, el, name) / 100.0,
         "in" => 96.0,
         "cm" => 96.0 / 2.54,
         "mm" => 9.6 / 2.54,

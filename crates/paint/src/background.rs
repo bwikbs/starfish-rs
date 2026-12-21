@@ -250,7 +250,7 @@ impl Tiling<'_> {
             for &x in &tile_starts(x, step.0, clip.x, clip.width, again.0) {
                 let tile = Rect { x, y, width: w, height: h };
                 match svg {
-                    Some(p) => emit_svg_into(&p.doc, src.styled, src.fonts, src.images, p.svg_id, tile, out),
+                    Some(p) => emit_svg_into(p, src.fonts, src.images, tile, out),
                     None => out.push(one(tile, [0.0; 4].into(), self.blend)),
                 }
             }

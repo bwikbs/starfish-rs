@@ -2065,7 +2065,11 @@ pub(crate) fn apply_declaration(
         "transition-timing-function" => apply_transition_timing(style, comps),
         "transition" => apply_transition_shorthand(style, comps),
 
-        _ => {}
+        name => {
+            // E137-M1
+            let length = |c: &[Component]| as_length(c, em_basis, rem, vp);
+            crate::svg::apply(style, name, comps, length, components_text);
+        }
     }
     false
 }
