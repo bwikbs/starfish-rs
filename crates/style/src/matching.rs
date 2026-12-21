@@ -83,14 +83,17 @@ fn match_from(
     let comb = combinator_at(parts, i - 1);
     let left = i - 2;
     match comb {
-        Combinator::Child => doc
-            .parent(node)
-            .filter(|p| doc.tag_name(*p).is_some())
-            .is_some_and(|p| match_from(doc, p, parts, left, hm)),
+        Combinator::Child => doc.parent(node).is_some_and(|p| match doc.tag_name(p) {
+            Some(_) => match_from(doc, p, parts, left, hm),
+            None => host_from(doc, p, parts, left, hm) == Some(true),
+        }),
         Combinator::Descendant => {
             let mut anc = doc.parent(node);
             while let Some(a) = anc {
-                if doc.tag_name(a).is_some() && match_from(doc, a, parts, left, hm) {
+                if doc.tag_name(a).is_none() {
+                    return host_from(doc, a, parts, left, hm) == Some(true);
+                }
+                if match_from(doc, a, parts, left, hm) {
                     return true;
                 }
                 anc = doc.parent(a);
@@ -111,6 +114,57 @@ fn match_from(
             false
         }
     }
+}
+
+/// E136-M2: `parts[..=i]` ending at the host of the shadow root `sr`, as seen
+/// from inside its tree: it has no ancestors or siblings there and no features
+/// (Selectors 4 §3.2.1, "featureless"). `None`: a compound that may not match
+/// such an element at all. `sr` can also be the document.
+fn host_from(
+    doc: &Document,
+    sr: NodeId,
+    parts: &[SelectorPart],
+    i: usize,
+    hm: Option<&HasMemo>,
+) -> Option<bool> {
+    let host = doc.shadow_mode(sr).and(doc.parent(sr))?;
+    let c = compound_at(parts, i);
+    let plain = c.ids.is_empty() && c.classes.is_empty() && c.attrs.is_empty();
+    if c.tag.is_some() || c.universal || !plain {
+        return None;
+    }
+    let any = |list: &[Selector]| {
+        let each = list.iter().filter_map(|s| host_matches(doc, sr, s, hm));
+        each.reduce(|a, b| a | b)
+    };
+    let (mut allowed, mut all) = (false, i == 0);
+    for p in &c.pseudos {
+        all &= match p {
+            // It reads the shadow tree, but does not allow the host to match.
+            PseudoClass::Has(list) => {
+                all &= list.iter().any(|r| has_matches_memo(doc, sr, r, hm));
+                continue;
+            }
+            PseudoClass::Host(None) => true,
+            PseudoClass::Host(Some(list)) => list.iter().any(|s| matches(doc, host, s)),
+            PseudoClass::Is(list) | PseudoClass::Where(list) => any(list)?,
+            PseudoClass::Not(list) => !any(list)?,
+            _ => return None,
+        };
+        allowed = true;
+    }
+    allowed.then_some(all)
+}
+
+/// E136-M2: whether `selector`, in a sheet of the shadow tree `sr`, matches the
+/// tree's host (`None`: as in [`host_from`]).
+pub(crate) fn host_matches(
+    doc: &Document,
+    sr: NodeId,
+    selector: &Selector,
+    hm: Option<&HasMemo>,
+) -> Option<bool> {
+    host_from(doc, sr, &selector.parts, last_compound_index(&selector.parts)?, hm)
 }
 
 /// All simple selectors in `c` must hold (AND).
@@ -595,7 +649,7 @@ fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass, hm: Option<&HasMe
         // `:has()` matches if any relative selector, anchored at `el`, matches.
         PseudoClass::Has(list) => list.iter().any(|r| has_matches_memo(doc, el, r, hm)),
         // E33-M3: `:host` never matches via the ordinary matcher — it is matched
-        // only against the shadow host in the dedicated host-rule path.
+        // only against the shadow host (`host_from`).
         PseudoClass::Host(_) => false,
         PseudoClass::NeverMatch | PseudoClass::Visited => false,
     }
@@ -757,7 +811,7 @@ pub(crate) fn state_reach(sel: &Selector, out: &mut Vec<StateReach>) -> Result<u
 }
 
 fn compound_states(c: &Compound) -> Result<u8, ()> {
-    if let Some(PseudoElement::Slotted(list)) = &c.pseudo_element {
+    if let Some(PseudoElement::Slotted(list, _)) = &c.pseudo_element {
         if list.iter().any(uses_state) {
             return Err(());
         }

@@ -96,7 +96,7 @@ impl<'a> Reach<'a> {
             widen(&mut self.attrs, &a.name, level);
         }
         match &c.pseudo_element {
-            Some(PseudoElement::Slotted(_)) => return Err(()), // shadow trees
+            Some(PseudoElement::Slotted(..)) => return Err(()), // shadow trees
             Some(
                 PseudoElement::Before
                 | PseudoElement::After

@@ -72,7 +72,9 @@ pub use media::media_matches;
 pub use starfish_css::{ColorScheme, Contrast, PointerKind, PseudoElement, Rgba};
 pub use starfish_dom::NodeId;
 
-use cascade::{cascade_pseudo, cascade_shared, CascadeCache, ContainerEnv, Origin};
+use cascade::{
+    cascade_pseudo, cascade_shared, foreign_rules, CascadeCache, ContainerEnv, ForeignRule, Origin,
+};
 use properties::EmContext;
 
 /// E33-M3: one cascade scope's active rules — UA + author sheets pre-flattened
@@ -379,7 +381,7 @@ impl StyledTree {
             PseudoElement::FirstLine => self.first_line_of.get(&id),
             // E33-M3: `::slotted` is not a generated-content pseudo.
             // E101-M2: nor is `::selection`.
-            PseudoElement::Slotted(_) | PseudoElement::Selection => None,
+            PseudoElement::Slotted(..) | PseudoElement::Selection => None,
         };
         boxed.map(|b| &**b)
     }
@@ -474,7 +476,7 @@ impl StyledTree {
                         counter_styles,
                     };
                     let none = ContainerEnv::none();
-                    let v = cascade_shared(doc, c, sheets, ctx, &x_fl, cache, none, &[], &[], &[]);
+                    let v = cascade_shared(doc, c, sheets, ctx, &x_fl, cache, none, &[], &[]);
                     self.first_line_of.insert(c, Box::new(((*v).clone(), String::new())));
                     stack.push((c, v));
                 }
@@ -616,21 +618,16 @@ fn style_tree_impl(
         .collect();
 
     // sr → its active rules (UA + the scoped sheets). Document author sheets are
-    // intentionally excluded (encapsulation). Also sr → all scoped `&Rule`s for
-    // the `:host`/`::slotted` lookups.
+    // intentionally excluded (encapsulation).
     let mut scoped_active: ScopedActive = HashMap::new();
-    let mut shadow_rules: HashMap<NodeId, Vec<&Rule>> = HashMap::new();
     let mut scoped_caches: HashMap<NodeId, CascadeCache> = HashMap::new();
     for (sr, sheets) in &shadow_owned {
         let mut sa: ActiveSheets = vec![(Origin::UserAgent, active_rules(&ua, vp))];
-        let mut rules: Vec<&Rule> = Vec::new();
         for s in sheets {
             sa.push((Origin::Author, active_rules(s, vp)));
-            rules.extend(s.rules.iter());
         }
         scoped_caches.insert(*sr, CascadeCache::new(&sa, Vec::new()));
         scoped_active.insert(*sr, sa);
-        shadow_rules.insert(*sr, rules);
     }
 
     let mut tree = StyledTree { viewport: Some(vp), ..StyledTree::default() };
@@ -646,7 +643,6 @@ fn style_tree_impl(
     let mut scopes = Scopes {
         scoped_active: &scoped_active,
         scoped_caches: &mut scoped_caches,
-        shadow_rules: &shadow_rules,
     };
 
     // Pre-order DFS from the document root over element subtrees.
@@ -1034,7 +1030,6 @@ impl Restyle<'_> {
             none,
             &[],
             &[],
-            &[],
         );
         // E103-M2: a new element (no old style) counts as restyled / changed.
         let restyled = old_raw.is_none_or(|o| !Rc::ptr_eq(&style, o) && style != *o);
@@ -1066,6 +1061,7 @@ impl Restyle<'_> {
                 &anc,
                 ctx,
                 &mut self.counters,
+                &[],
             );
             // The sampling passes cover `::before` / `::after` only.
             if let Some(entry) = p.as_mut().filter(|_| side == PseudoElement::Before) {
@@ -1306,8 +1302,6 @@ struct Scopes<'a> {
     scoped_active: &'a ScopedActive<'a>,
     /// sr → per-scope match cache.
     scoped_caches: &'a mut HashMap<NodeId, CascadeCache>,
-    /// sr → all of that scope's rules (for `:host` / `::slotted` lookup).
-    shadow_rules: &'a HashMap<NodeId, Vec<&'a Rule>>,
 }
 
 // --- E64-M3: HTML `dir=auto` first-strong-character directionality ---
@@ -1397,8 +1391,7 @@ fn element_style(
     ctx: EmContext,
     cache: &mut CascadeCache,
     cenv: ContainerEnv,
-    host_rules: &[&Rule],
-    slotted_rules: &[&Rule],
+    foreign: &[ForeignRule],
     scope_blocks: &[(Origin, &starfish_css::ScopeBlock)],
 ) -> Rc<ComputedStyle> {
     // E96-M4: shared with earlier elements whose cascade read the same inputs.
@@ -1410,8 +1403,7 @@ fn element_style(
         parent_style,
         cache,
         cenv,
-        host_rules,
-        slotted_rules,
+        foreign,
         scope_blocks,
     );
     // E64-M3: `dir=auto` (and a bare `<bdi>`) resolve `direction` from the first
@@ -1477,18 +1469,9 @@ fn style_node(
     // E33-M3: pick the scope-appropriate sheets + cache by the node's PHYSICAL
     // position. A node inside a shadow tree matches that scope's sheets only
     // (encapsulation); a light node keeps the document scope (byte-identical
-    // when there are no shadow roots). `:host` rules are added on the host, and
-    // `::slotted` rules on a distributed light child, on top of its own cascade.
+    // when there are no shadow roots). `:host` and `::slotted` rules are added
+    // on top of its own cascade (`foreign_rules`).
     let scope_sr = doc.enclosing_shadow_root(node);
-    let host_rules: &[&Rule] = doc
-        .shadow_root(node)
-        .and_then(|sr| scopes.shadow_rules.get(&sr))
-        .map_or(&[][..], |v| v.as_slice());
-    let slotted_rules: &[&Rule] = doc
-        .assigned_slot(node)
-        .and_then(|slot| doc.enclosing_shadow_root(slot))
-        .and_then(|sr2| scopes.shadow_rules.get(&sr2))
-        .map_or(&[][..], |v| v.as_slice());
     let (scope_sheets, scope_cache): (&ActiveSheets, &mut CascadeCache) =
         match scope_sr {
             Some(sr) => (
@@ -1508,8 +1491,7 @@ fn style_node(
         ctx,
         scope_cache,
         cenv,
-        host_rules,
-        slotted_rules,
+        &foreign_rules(doc, node, None, scopes.scoped_active),
         scope_blocks, // E62-M1
     );
 
@@ -1554,6 +1536,7 @@ fn style_node(
             &anc,
             ctx,
             counters,
+            &foreign_rules(doc, node, Some(&side), scopes.scoped_active),
         ) {
             match side {
                 PseudoElement::Before => tree.before.insert(node, entry),
@@ -1562,7 +1545,7 @@ fn style_node(
                 PseudoElement::FirstLetter => tree.first_letter.insert(node, entry),
                 PseudoElement::FirstLine => tree.first_line.insert(node, entry),
                 // E101-M2: `Selection` is not cascaded.
-                PseudoElement::After | PseudoElement::Slotted(_) | PseudoElement::Selection => {
+                PseudoElement::After | PseudoElement::Slotted(..) | PseudoElement::Selection => {
                     unreachable!("::after resolved after the subtree; only B/M/P/F iterated")
                 }
             };
@@ -1632,6 +1615,7 @@ fn style_node(
         &anc,
         ctx,
         counters,
+        &foreign_rules(doc, node, Some(&PseudoElement::After), scopes.scoped_active),
     ) {
         tree.after.insert(node, entry);
     }
@@ -10070,6 +10054,44 @@ mod tests {
             ComputedStyle::initial().color,
             "non-slotted shadow span not colored by ::slotted"
         );
+    }
+
+    #[test]
+    fn host_is_featureless_and_context_orders_the_cascade() {
+        let doc_css = "span::before { content: 'x' } span { width: 1px } \
+                       span { height: 1px !important }";
+        let (doc, t) = shadow_doc(doc_css, "<span class=in>light</span>", |doc, sr| {
+            append_style(
+                doc,
+                sr,
+                "::slotted(.in)::before { content: 'y'; color: #ffa500 } \
+                 i ::slotted(span) { color: red } \
+                 b::slotted(*) { color: red } \
+                 #s::slotted(span) { width: 2px; height: 2px !important } \
+                 :host p { color: red } :host > :not(b) { width: 3px } \
+                 body p, #host p, div:host p, :host:not(.x) p, :not(b) p { color: #ffa500 } \
+                 :host::after { content: 'z' } :host .q, :host:has(#none) { width: 9px } \
+                 @media print { :host { width: 9px } }",
+            );
+            let slot = doc.create_element("slot");
+            doc.set_attribute(slot, "id", "s");
+            doc.append_child(sr, slot);
+            let p = doc.create_element("p");
+            doc.append_child(sr, p);
+        });
+        let (host, span) = (find_id(&doc, "host"), find(&doc, "span"));
+        let p = *doc.children(doc.shadow_root(host).unwrap()).last().unwrap();
+        // Only `:host` sees the host, from anywhere in its tree.
+        assert_eq!(t.computed(p).color, red());
+        assert_eq!(t.computed(p).width, Length::Px(3.0));
+        assert_eq!(t.computed(host).width, Length::Auto);
+        assert_eq!(t.pseudo(host, PseudoElement::After).unwrap().1, "z");
+        // The outer tree wins, among important declarations the inner one.
+        let s = t.computed(span);
+        assert_eq!((&s.width, &s.height), (&Length::Px(1.0), &Length::Px(2.0)));
+        assert_eq!(s.color, ComputedStyle::initial().color);
+        let before = t.pseudo(span, PseudoElement::Before).unwrap();
+        assert_eq!((before.1.as_str(), before.0.color), ("x", orange()));
     }
 }
 

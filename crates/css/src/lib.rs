@@ -706,6 +706,8 @@ mod tests {
         }
         // :host pseudo b=1 + inner .x b=1 = (0,2,0).
         assert_eq!(spec(&sels[0]), (0, 2, 0));
+        // E136-M2: one compound selector.
+        assert!(parse_stylesheet(":host(a b) { x: 1 }").rules.is_empty());
     }
 
     #[test]
@@ -713,11 +715,16 @@ mod tests {
         use selector::PseudoElement;
         let sels = selectors_of("::slotted(span) { color: red }");
         match &compound_of(&sels[0]).pseudo_element {
-            Some(PseudoElement::Slotted(list)) => assert_eq!(list.len(), 1),
+            Some(PseudoElement::Slotted(list, None)) => assert_eq!(list.len(), 1),
             other => panic!("expected ::slotted(span), got {other:?}"),
         }
         // pseudo-element c=1 + inner `span` c=1 = (0,0,2).
         assert_eq!(spec(&sels[0]), (0, 0, 2));
+        // E136-M2: a tree-abiding pseudo-element may follow, nothing else.
+        assert_eq!(spec(&selectors_of("::slotted(span)::before { x: 1 }")[0]), (0, 0, 3));
+        for css in ["::slotted(a)::first-line", "::slotted(a) ::before", "::slotted(a b)"] {
+            assert!(parse_stylesheet(&format!("{css} {{ x: 1 }}")).rules.is_empty(), "{css}");
+        }
     }
 
     #[test]

@@ -1412,8 +1412,12 @@ impl<'a> Parser<'a> {
                             let close = self.find_paren_close(i + 2, end);
                             match close {
                                 Some(c) => {
-                                    let list = self.parse_forgiving_selector_list(i + 3, c);
-                                    b.set_pseudo_element(PseudoElement::Slotted(list));
+                                    match self.parse_compound_selector(i + 3, c) {
+                                        Some(list) => {
+                                            b.set_pseudo_element(PseudoElement::Slotted(list, None))
+                                        }
+                                        None => b.invalidate(),
+                                    }
                                     i = c; // jump to the `)` (loop `i += 1` consumes it)
                                 }
                                 None => b.invalidate(),
@@ -1628,10 +1632,8 @@ impl<'a> Parser<'a> {
         } else if name.eq_ignore_ascii_case("has") {
             Some(PseudoClass::Has(self.parse_relative_selector_list(lo, hi)))
         } else if name.eq_ignore_ascii_case("host") {
-            // E33-M3: `:host(<selector-list>)` — forgiving list, like `:is()`.
-            Some(PseudoClass::Host(Some(
-                self.parse_forgiving_selector_list(lo, hi),
-            )))
+            // E33-M3: `:host(<compound-selector>)`.
+            self.parse_compound_selector(lo, hi).map(|c| PseudoClass::Host(Some(c)))
         } else if name.eq_ignore_ascii_case("lang") {
             // E29-M3: a single language ident (e.g. `en`).
             let sig: Vec<&Token> = self.toks[lo..hi]
@@ -1667,6 +1669,11 @@ impl<'a> Parser<'a> {
             }
         }
         out
+    }
+
+    /// E136-M2: the one compound selector `:host()` and `::slotted()` take.
+    fn parse_compound_selector(&self, lo: usize, hi: usize) -> Option<Vec<Selector>> {
+        self.parse_complex_selector(lo, hi).filter(|s| s.parts.len() == 1).map(|s| vec![s])
     }
 
     /// Parse a `:has()` relative-selector list from `[lo, hi)`: same top-level
@@ -2338,7 +2345,7 @@ fn pseudo_element(name: &str) -> Option<PseudoElement> {
         Some(PseudoElement::Selection) // E101-M2
     } else if name.eq_ignore_ascii_case("slotted") {
         // E33-M3: bare `::slotted` (no parens) → matches nothing useful.
-        Some(PseudoElement::Slotted(Vec::new()))
+        Some(PseudoElement::Slotted(Vec::new(), None))
     } else {
         None
     }

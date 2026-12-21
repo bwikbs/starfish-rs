@@ -10,7 +10,7 @@ use starfish_css::{
 use starfish_dom::{Document, NodeId};
 
 use crate::computed::{BorderStyle, ComputedStyle, Content, Length, UnderlinePosition};
-use crate::matching::matches;
+use crate::matching::{host_matches, matches};
 use crate::properties::{
     apply_declaration, border_sides, border_width_mut, copy_property, css_wide_keyword,
     resolve_content, resolve_content_alt, substitute_attr_decl, EmContext,
@@ -69,6 +69,94 @@ struct MatchedDecl<'a> {
     specificity: Specificity,
     source_order: usize,
     declaration: &'a Declaration,
+    /// E136-M2: the tree the rule is in, from the outermost one, the
+    /// element's own (0), inwards.
+    context: i32,
+}
+
+/// E136-M2: a rule in a shadow tree that matches an element outside it, by
+/// `:host` or `::slotted()`.
+pub(crate) struct ForeignRule<'a> {
+    rule: &'a Rule,
+    layer: u32,
+    specificity: Specificity,
+    context: i32,
+}
+
+/// E136-M2: the rules of the shadow trees `scoped` that match `node`, or its
+/// pseudo-element `pe`, from outside: those of the tree it is slotted into, of
+/// the one that slot is slotted into, ..., and of its own shadow tree.
+pub(crate) fn foreign_rules<'a>(
+    doc: &Document,
+    node: NodeId,
+    pe: Option<&PseudoElement>,
+    scoped: &'a crate::ScopedActive<'a>,
+) -> Vec<ForeignRule<'a>> {
+    if scoped.is_empty() {
+        return Vec::new();
+    }
+    let slots = std::iter::successors(doc.assigned_slot(node), |&s| doc.assigned_slot(s));
+    let trees = slots.map(|slot| (doc.enclosing_shadow_root(slot), Some(slot)));
+    let trees = trees.chain([(doc.shadow_root(node), None)]);
+    let mut out = Vec::new();
+    for (context, (sr, slot)) in (1..).zip(trees) {
+        let Some((sr, sheets)) = sr.and_then(|sr| Some((sr, scoped.get(&sr)?))) else {
+            continue;
+        };
+        let hit = |sel: &&Selector| match (slot, sel.pseudo_element()) {
+            // What is left of `::slotted()` is about the slot.
+            (Some(slot), Some(PseudoElement::Slotted(list, inner))) => {
+                inner.as_deref() == pe
+                    && list.iter().any(|s| matches(doc, node, s))
+                    && matches(doc, slot, sel)
+            }
+            (None, side) => side == pe && host_matches(doc, sr, sel, None) == Some(true),
+            _ => false,
+        };
+        let author = sheets.iter().filter(|(origin, _)| *origin == Origin::Author);
+        for &(rule, layer) in author.flat_map(|(_, rules)| rules) {
+            let best = rule.selectors.iter().filter(hit).map(|s| s.specificity).max();
+            if let Some(specificity) = best {
+                out.push(ForeignRule { rule, layer, specificity, context });
+            }
+        }
+    }
+    out
+}
+
+fn push_foreign<'a>(
+    foreign: &[ForeignRule<'a>],
+    matched: &mut Vec<MatchedDecl<'a>>,
+    source_order: &mut usize,
+) {
+    for f in foreign {
+        for declaration in &f.rule.declarations {
+            matched.push(MatchedDecl {
+                origin: Origin::Author,
+                inline: false,
+                layer: f.layer,
+                specificity: f.specificity,
+                source_order: *source_order,
+                declaration,
+                context: f.context,
+            });
+            *source_order += 1;
+        }
+    }
+}
+
+/// The cascade's sort key (CSS Cascade 5 §6.1). E136-M2: with the context:
+/// among normal declarations the outer tree wins, among important the inner.
+fn cascade_key(m: &MatchedDecl) -> (u8, i32, bool, u32, Specificity, usize) {
+    let important = m.declaration.important;
+    (
+        origin_rank(m.origin, important),
+        if important { m.context } else { -m.context },
+        m.inline,
+        layer_key(m),
+        m.specificity,
+        m.source_order,
+    )
 }
 
 /// Sort key contribution of the layer rank (E24-M2): for normal declarations
@@ -697,10 +785,7 @@ fn finish_images(style: &mut ComputedStyle, parent: &ComputedStyle) {
 
 /// Cascade matching declarations from `sheets` (each tagged with an origin, in
 /// precedence-base order) onto `style`, seeded by inheritance/initial.
-// E33-M3: `host_rules`/`slotted_rules` are extra Author rules injected on top
-// (like `@container`), used to apply a shadow scope's `:host`/`::slotted` rules
-// onto a host / distributed light child. Both empty on the default (non-shadow)
-// path → no effect → byte-identical.
+// `foreign`: the matching rules of shadow trees around it (E136-M2).
 #[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn cascade(
@@ -714,8 +799,7 @@ pub(crate) fn cascade(
     style: &mut ComputedStyle,
     cache: &mut CascadeCache,
     containers: ContainerEnv,
-    host_rules: &[&Rule],
-    slotted_rules: &[&Rule],
+    foreign: &[ForeignRule],
     // E62-M1: `@scope` blocks (UA + author) in precedence order. Empty on pages
     // without `@scope` → the loop below is skipped (byte-identical path).
     scope_blocks: &[(Origin, &ScopeBlock)],
@@ -732,8 +816,7 @@ pub(crate) fn cascade(
         &per_rule,
         hint,
         containers,
-        host_rules,
-        slotted_rules,
+        foreign,
         scope_blocks,
     );
 }
@@ -751,8 +834,7 @@ pub(crate) fn cascade_shared(
     parent: &Rc<ComputedStyle>,
     cache: &mut CascadeCache,
     containers: ContainerEnv,
-    host_rules: &[&Rule],
-    slotted_rules: &[&Rule],
+    foreign: &[ForeignRule],
     scope_blocks: &[(Origin, &ScopeBlock)],
 ) -> Rc<ComputedStyle> {
     let per_rule = match_rules(doc, element, sheets, cache);
@@ -763,8 +845,7 @@ pub(crate) fn cascade_shared(
             .is_none_or(|s| s.trim().is_empty())
         && containers.blocks.is_empty()
         && scope_blocks.is_empty()
-        && host_rules.is_empty()
-        && slotted_rules.is_empty();
+        && foreign.is_empty();
     let key = plain.then(|| ShareKey {
         parent: Rc::as_ptr(parent) as usize,
         rules: per_rule
@@ -791,8 +872,7 @@ pub(crate) fn cascade_shared(
         &per_rule,
         hint,
         containers,
-        host_rules,
-        slotted_rules,
+        foreign,
         scope_blocks,
     );
     // E108-M4: a flex / grid item does not float (Flexbox §3).
@@ -861,8 +941,7 @@ fn apply_rules(
     per_rule: &[RuleMatch],
     hint: Option<String>,
     containers: ContainerEnv,
-    host_rules: &[&Rule],
-    slotted_rules: &[&Rule],
+    foreign: &[ForeignRule],
     scope_blocks: &[(Origin, &ScopeBlock)],
 ) -> bool {
     let mut uses_attr = false;
@@ -883,6 +962,7 @@ fn apply_rules(
                 specificity: Specificity { a: 0, b: 0, c: 0 },
                 source_order,
                 declaration: decl,
+                context: i32::MAX, // E136-M2: below every tree's rules
             });
             source_order += 1;
         }
@@ -902,6 +982,7 @@ fn apply_rules(
                 specificity: spec,
                 source_order,
                 declaration: decl,
+                context: 0,
             });
             source_order += 1;
         }
@@ -926,6 +1007,7 @@ fn apply_rules(
                     specificity: Specificity { a: 0, b: 0, c: 0 },
                     source_order,
                     declaration: decl,
+                    context: 0,
                 });
                 source_order += 1;
             }
@@ -969,6 +1051,7 @@ fn apply_rules(
                     specificity: spec,
                     source_order,
                     declaration: decl,
+                    context: 0,
                 });
                 source_order += 1;
             }
@@ -1005,69 +1088,19 @@ fn apply_rules(
                     specificity: spec,
                     source_order,
                     declaration: decl,
+                    context: 0,
                 });
                 source_order += 1;
             }
         }
     }
 
-    // E33-M3: inject the shadow scope's `:host` / `::slotted` declarations,
-    // mirroring the `@container` path above. Appended as Author declarations
-    // sorted by their selector's specificity / source order. Both slices are
-    // empty on the non-shadow path, so this is skipped (byte-identical).
-    for rule in host_rules {
-        let mut best: Option<Specificity> = None;
-        for sel in &rule.selectors {
-            if let Some(spec) = host_selector_spec(doc, element, sel) {
-                best = Some(best.map_or(spec, |b: Specificity| b.max(spec)));
-            }
-        }
-        let Some(spec) = best else { continue };
-        for decl in &rule.declarations {
-            matched.push(MatchedDecl {
-                origin: Origin::Author,
-                inline: false,
-                layer: crate::UNLAYERED,
-                specificity: spec,
-                source_order,
-                declaration: decl,
-            });
-            source_order += 1;
-        }
-    }
-    for rule in slotted_rules {
-        let mut best: Option<Specificity> = None;
-        for sel in &rule.selectors {
-            if let Some(spec) = slotted_selector_spec(doc, element, sel) {
-                best = Some(best.map_or(spec, |b: Specificity| b.max(spec)));
-            }
-        }
-        let Some(spec) = best else { continue };
-        for decl in &rule.declarations {
-            matched.push(MatchedDecl {
-                origin: Origin::Author,
-                inline: false,
-                layer: crate::UNLAYERED,
-                specificity: spec,
-                source_order,
-                declaration: decl,
-            });
-            source_order += 1;
-        }
-    }
+    push_foreign(foreign, &mut matched, &mut source_order);
 
     // Ascending sort: applied first → last wins (stable preserves source order
     // already encoded, but key includes it explicitly). `inline` orders just
     // above non-inline within the same origin/importance rank.
-    matched.sort_by_key(|m| {
-        (
-            origin_rank(m.origin, m.declaration.important),
-            m.inline,
-            layer_key(m),
-            m.specificity,
-            m.source_order,
-        )
-    });
+    matched.sort_by_key(cascade_key);
 
     // Pass 0 (E13-M2): resolve custom properties (`--name`) first, in cascade
     // order, before any `var()` is consumed. Only rebuild the Rc map if at least
@@ -1284,6 +1317,7 @@ pub(crate) fn cascade_pseudo(
     anc: &AncestorMemo,
     ctx: EmContext<'_>,
     counters: &mut crate::counters::CounterState,
+    foreign: &[ForeignRule], // E136-M2
     // E53-M3: boxed return so the large `(ComputedStyle, String)` result lives on
     // the heap, not in the recursive caller's (`style_node`) stack frame.
 ) -> Option<Box<(ComputedStyle, String)>> {
@@ -1302,10 +1336,12 @@ pub(crate) fn cascade_pseudo(
                 specificity: spec,
                 source_order,
                 declaration: decl,
+                context: 0,
             });
             source_order += 1;
         }
     }
+    push_foreign(foreign, &mut matched, &mut source_order);
     if matched.is_empty() {
         return None; // no ::side rule at all → no box.
     }
@@ -1328,15 +1364,7 @@ pub(crate) fn cascade_pseudo(
         counter_styles: ctx.counter_styles, // E42-M3
     };
 
-    matched.sort_by_key(|m| {
-        (
-            origin_rank(m.origin, m.declaration.important),
-            m.inline,
-            layer_key(m),
-            m.specificity,
-            m.source_order,
-        )
-    });
+    matched.sort_by_key(cascade_key);
 
     // Custom properties declared on the pseudo (E13-M2), resolved before any
     // `var()`. The pseudo inherits the element's custom props via `inherit_from`.
@@ -1606,46 +1634,6 @@ fn compound_is_bare_scope(c: &Compound) -> bool {
         && matches!(c.pseudos.as_slice(), [PseudoClass::Scope])
 }
 
-// E33-M3: `:host` candidate match. `sel` must be a single compound whose
-// `pseudos` contain `:host`; returns its specificity when it matches `element`
-// (the shadow host). `:host` → always matches; `:host(list)` → matches iff
-// `element` matches any selector in `list`.
-fn host_selector_spec(doc: &Document, element: NodeId, sel: &Selector) -> Option<Specificity> {
-    // Single compound only (no combinators).
-    let compound = match sel.parts.as_slice() {
-        [SelectorPart::Compound(c)] => c,
-        _ => return None,
-    };
-    let host = compound
-        .pseudos
-        .iter()
-        .find_map(|p| match p {
-            PseudoClass::Host(opt) => Some(opt),
-            _ => None,
-        })?;
-    match host {
-        None => Some(sel.specificity),
-        Some(list) => list
-            .iter()
-            .any(|s| matches(doc, element, s))
-            .then_some(sel.specificity),
-    }
-}
-
-// E33-M3: `::slotted(list)` candidate match. The selector's pseudo-element must
-// be `Slotted(list)`; returns its specificity when `element` (a distributed
-// light child) matches one of the inner compound selectors. MVP: the inner
-// compound list only (no descendant combinator before `::slotted`).
-fn slotted_selector_spec(doc: &Document, element: NodeId, sel: &Selector) -> Option<Specificity> {
-    let list = match sel.pseudo_element() {
-        Some(PseudoElement::Slotted(list)) => list,
-        _ => return None,
-    };
-    list.iter()
-        .any(|s| matches(doc, element, s))
-        .then_some(sel.specificity)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1713,7 +1701,6 @@ mod tests {
             ContainerEnv::none(),
             &[],
             &[],
-            &[],
         );
         assert_eq!(
             style.color,
@@ -1770,7 +1757,6 @@ mod tests {
             ContainerEnv::none(),
             &[],
             &[],
-            &[],
         );
         // The element keeps black; the red is the pseudo's, not the element's.
         assert_eq!(
@@ -1821,7 +1807,6 @@ mod tests {
             ContainerEnv::none(),
             &[],
             &[],
-            &[],
         );
         assert_eq!(
             style.color,
@@ -1858,7 +1843,6 @@ mod tests {
             &mut style,
             &mut cache,
             ContainerEnv::none(),
-            &[],
             &[],
             &[],
         );
@@ -1909,7 +1893,6 @@ mod tests {
                 &mut style,
                 cache,
                 ContainerEnv::none(),
-                &[],
                 &[],
                 &[],
             );

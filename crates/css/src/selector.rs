@@ -55,7 +55,8 @@ pub enum PseudoElement {
     FirstLine,
     /// `::slotted(<compound-selector-list>)` (E33-M3): matches a distributed
     /// light child of the shadow host that matches one of the inner compounds.
-    Slotted(Vec<Selector>),
+    /// E136-M2: with the pseudo-element of it that follows, if any.
+    Slotted(Vec<Selector>, Option<Box<PseudoElement>>),
     /// E101-M2: `::selection` — the highlight of selected text. Not cascaded
     /// per element: the painter reads its rules (`selection_colors`).
     Selection,
@@ -337,8 +338,8 @@ fn add_compound_specificity(spec: &mut Specificity, c: &Compound) {
     // E33-M3: `::slotted(list)` adds the max specificity of its inner compound
     // list on top of the element-level contribution (mirrors `:is`).
     match &c.pseudo_element {
-        Some(PseudoElement::Slotted(list)) => {
-            spec.c += 1;
+        Some(PseudoElement::Slotted(list, inner)) => {
+            spec.c += 1 + inner.is_some() as u32;
             if let Some(max) = list.iter().map(|s| s.specificity).max() {
                 spec.a += max.a;
                 spec.b += max.b;
@@ -426,6 +427,14 @@ mod builder {
         }
 
         pub(crate) fn set_pseudo_element(&mut self, pe: PseudoElement) {
+            use PseudoElement::{After, Before, Marker, Placeholder, Slotted};
+            // E136-M2: a tree-abiding pseudo-element may follow `::slotted()`.
+            if let Some(Slotted(_, inner @ None)) = &mut self.current.pseudo_element {
+                if self.pending.is_none() && matches!(pe, Before | After | Marker | Placeholder) {
+                    *inner = Some(Box::new(pe));
+                    return;
+                }
+            }
             self.before_simple();
             // A second pseudo-element on one compound is invalid. (Any simple
             // selector or combinator appearing AFTER it is caught by the
