@@ -13,7 +13,7 @@ use crate::boxtree::{is_normal_flow, rides_line, style_of, BoxKind, BoxStyleRef,
 use crate::cache::{same_bits, LayoutCache, MeasureKey, MeasureKind};
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::{ClearSides, FloatContext, FloatSide};
-use crate::inline::{layout_inline, translate_box};
+use crate::inline::{align_fraction, layout_inline, translate_box};
 use crate::intrinsic::content_widths;
 use crate::margins::{independent, leading, Collapse, Strut};
 use crate::measure::{ImageSource, TextMeasurer};
@@ -1095,6 +1095,7 @@ pub(crate) fn layout_block_children(
     let mut prevs = reuse.and_then(|r| r.children_of(b, self_style));
     // Take the children out so we can index `styled`/`floats` mutably alongside.
     let mut children = std::mem::take(&mut b.children);
+    let rtl = self_style.direction == Direction::Rtl;
     for child in &mut children {
         let cstyle = style_of(styled, child);
         let prev = reuse.zip(prevs.as_mut().and_then(Iterator::next)); // E103-M4
@@ -1102,12 +1103,26 @@ pub(crate) fn layout_block_children(
 
         // position:absolute / fixed — skip entirely in normal flow (phase 1);
         // E108-M4: only leave it at its static position.
-        // shortcut: the left edge, also in `direction: rtl`; upgrade with rtl blocks.
         if matches!(cstyle.position, Position::Absolute | Position::Fixed) {
+            let (left, width) = (d.content.x, d.content.width);
+            let at = d.content.y + y + pending.sum();
+            // E133-M1: an inline-level box where it would start an empty line,
+            // beside the floats; in rtl its right edge is there.
+            let x = if crate::inline::inline_level(cstyle.display) {
+                let l = child_floats.left_offset(at, 0.0, left);
+                let r = child_floats.right_offset(at, 0.0, left + width);
+                let align = align_fraction(self_style.text_align, self_style.direction);
+                l + (width - l - r).max(0.0) * align
+            } else if rtl {
+                width
+            } else {
+                0.0
+            };
             child.oof_on_line = true;
+            child.static_align = rtl.then_some((0.0, 0.0, [(1.0, false), (0.0, false)]));
             child.dimensions = Dimensions::default();
-            child.dimensions.content.x = d.content.x;
-            child.dimensions.content.y = d.content.y + y + pending.sum();
+            child.dimensions.content.x = left + x;
+            child.dimensions.content.y = at;
             continue;
         }
 
@@ -1650,8 +1665,11 @@ fn layout_abs_box(
                 b,
                 fit_style,
                 cbw,
-                l.or(r)
-                    .unwrap_or(static_pos.map_or(0.0, |(sx, _)| sx - cb.x)),
+                // E133-M1: at the end of its static area it grows to the left.
+                l.or(r).unwrap_or(static_pos.map_or(0.0, |(sx, _)| match aligned[0].0 {
+                    1.0 => cb.x + cb.width - sx - area_w,
+                    _ => sx - cb.x,
+                })),
                 styled,
                 doc,
                 m,
@@ -2410,6 +2428,33 @@ mod e92_tests {
         );
         let at = |id| (dims(&doc, &root, id).content.x, dims(&doc, &root, id).content.y);
         assert_eq!([at("a"), at("b"), at("c")], [(10.0, 40.0), (10.0, 3.0), (15.0, 52.0)]);
+    }
+
+    /// E133-M1: an inline-level one where a line would start: beside the floats,
+    /// by `text-align`; in rtl its right edge is at the static position.
+    #[test]
+    fn abs_box_takes_its_static_position_from_floats_alignment_and_direction() {
+        let at = |css: &str, display: &str| {
+            let html = format!(
+                "<body><div style='{css}'><p></p><div style='float:left;width:30px;height:9px'>\
+                 </div><div id=a style='display:{display}'></div></div></body>"
+            );
+            let css = "body{margin:0} p{margin:0;height:7px} #a{position:absolute;width:10px}";
+            let (doc, root) = run(&html, css);
+            dims(&doc, &root, "a").content.x
+        };
+        assert_eq!(at("width:100px", "inline"), 30.0);
+        assert_eq!(at("width:100px;text-align:center", "inline-block"), 65.0);
+        assert_eq!(at("width:100px;text-align:center", "block"), 0.0);
+        assert_eq!(at("width:100px;direction:rtl", "inline"), 90.0);
+        assert_eq!(at("width:100px;direction:rtl;text-align:left", "inline"), 20.0);
+        assert_eq!(at("width:100px;direction:rtl;text-align:left", "block"), 90.0);
+        let (doc, root) = run(
+            "<body style='width:100px;direction:rtl'>x<div id=a>y</div></body>",
+            "body{margin:0} #a{position:absolute}",
+        );
+        let a = dims(&doc, &root, "a").content;
+        assert_eq!(a.x + a.width, 100.0);
     }
 
     #[test]

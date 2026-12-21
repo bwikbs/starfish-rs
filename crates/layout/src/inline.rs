@@ -236,6 +236,32 @@ impl Collector<'_> {
     }
 }
 
+/// Whether a box with this specified `display` takes part in a line.
+pub(crate) fn inline_level(display: Display) -> bool {
+    matches!(
+        display,
+        Display::Inline
+            | Display::InlineBlock
+            | Display::InlineFlex
+            | Display::InlineGrid
+            | Display::InlineTable
+    )
+}
+
+/// The part of the free space of a line that is left of its content.
+pub(crate) fn align_fraction(align: TextAlign, dir: Direction) -> f32 {
+    match align {
+        TextAlign::Left => 0.0,
+        TextAlign::Right => 1.0,
+        TextAlign::Center => 0.5,
+        // A line that is not justified stays at its start.
+        TextAlign::Start | TextAlign::Justify if dir == Direction::Rtl => 1.0,
+        TextAlign::Start | TextAlign::Justify => 0.0,
+        TextAlign::End if dir == Direction::Rtl => 0.0,
+        TextAlign::End => 1.0,
+    }
+}
+
 /// Flatten the inline subtree into a flat list of items in document order,
 /// carrying a per-item `space_before` flag. Plain inline boxes are flattened
 /// into the flow (decorated ones add edge items, `collect_inline_box`);
@@ -2888,16 +2914,7 @@ pub(crate) fn layout_inline(
                 .map(|w| w.right_edge() - l_start)
                 .fold(0.0f32, f32::max);
             let slack = (l_avail - used_width).max(0.0);
-            match align {
-                TextAlign::Left => 0.0,
-                TextAlign::Right => slack,
-                TextAlign::Center => slack / 2.0,
-                // A line that is not justified stays at its start.
-                TextAlign::Start | TextAlign::Justify if dir == Direction::Rtl => slack,
-                TextAlign::Start | TextAlign::Justify => 0.0,
-                TextAlign::End if dir == Direction::Rtl => 0.0,
-                TextAlign::End => slack,
-            }
+            slack * align_fraction(align, dir)
         };
 
         // Map a logical (inline-pos `ip`, inline-advance `adv`, cross-size `cross`)
@@ -3000,18 +3017,15 @@ pub(crate) fn layout_inline(
                             lb.children.push(sub);
                             continue;
                         }
-                        let inline_level = matches!(
-                            st.display,
-                            Display::Inline
-                                | Display::InlineBlock
-                                | Display::InlineFlex
-                                | Display::InlineGrid
-                                | Display::InlineTable
-                        );
-                        if !vertical && !inline_level && item_i > 0 {
-                            target.x = origin.x;
-                            target.y += line_height;
+                        let rtl = dir == Direction::Rtl;
+                        if !vertical && !inline_level(st.display) {
+                            // E133-M1: at the start edge, wherever the line starts.
+                            target.x = origin.x + if rtl { origin.width } else { 0.0 };
+                            target.y += if item_i > 0 { line_height } else { 0.0 };
                         }
+                        // E133-M1: in rtl its right edge is there.
+                        let end = (0.0, 0.0, [(1.0, false), (0.0, false)]);
+                        sub.static_align = (rtl && !vertical).then_some(end);
                     } else {
                         target.y += y;
                     }
