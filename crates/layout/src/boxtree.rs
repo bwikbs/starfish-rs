@@ -158,6 +158,9 @@ pub struct LayoutBox {
     /// margin-box origin is its static position (E108-M4: that one also among
     /// the children of a block).
     pub oof_on_line: bool,
+    /// E116-M3: past a line's `text-overflow` ellipsis: laid out, not painted
+    /// (nor hit or selected).
+    pub ellipsis_hidden: bool,
     /// E108-M4: the inline-level children its `LineBox`es were made from, for
     /// laying the box out again; only while a layout runs.
     pub(crate) source: Option<Vec<LayoutBox>>,
@@ -255,6 +258,7 @@ impl LayoutBox {
             first_line: false,          // E115-M3
             split_edges: (false, false),
             oof_on_line: false, // E91-M3
+            ellipsis_hidden: false,
             source: None,
             cb_height: None,    // E92-M2
             deco_trail: 0.0,    // E94-M2

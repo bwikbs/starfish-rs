@@ -751,16 +751,19 @@ pub(crate) fn apply_declaration(
             if let Some(px) =
                 as_px_with(comps, em_basis, rem, vp).or_else(|| border_width_keyword(comps))
             {
-                style.outline.width = px;
+                style.outline.width = px.max(0.0); // E116-M3: a math result clamps
             }
         }
         "outline-style" => {
             if let [Component::Keyword(k)] = comps {
                 // `auto` (focus-ring) → Solid; otherwise reuse the border helper.
+                // E116-M3: `auto` is kept; `hidden` is no outline style.
                 if k.eq_ignore_ascii_case("auto") {
                     style.outline.style = BorderStyle::Solid;
-                } else {
+                    style.outline.auto = true;
+                } else if !k.eq_ignore_ascii_case("hidden") {
                     style.outline.style = style_keyword(k);
+                    style.outline.auto = false;
                 }
             }
         }
@@ -1295,6 +1298,9 @@ pub(crate) fn apply_declaration(
             style.appearance_none = comps
                 .iter()
                 .any(|c| matches!(c, Component::Keyword(k) if k.eq_ignore_ascii_case("none")));
+            style.appearance_textfield = comps
+                .iter()
+                .any(|c| matches!(c, Component::Keyword(k) if k.eq_ignore_ascii_case("textfield")));
         }
         // E51-M3: caret-color — `auto` = UA default (None), else a color.
         "caret-color" => {
@@ -2116,10 +2122,10 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "box-shadow" => c!(box_shadow),
         "text-shadow" => c!(text_shadow),
         "outline-width" => c!(outline.width),
-        "outline-style" => c!(outline.style),
+        "outline-style" => c!(outline.style, outline.auto),
         "outline-color" => c!(outline.color),
         "outline-offset" => c!(outline.offset),
-        "outline" => c!(outline.width, outline.style, outline.color),
+        "outline" => c!(outline.width, outline.style, outline.color, outline.auto),
         "opacity" => c!(opacity),
         "font-size" => c!(font_size, font_size_absolute),
         "font" => c!(
@@ -2259,7 +2265,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "text-emphasis-position" => c!(text_emphasis_over),
         "text-emphasis" => c!(text_emphasis, text_emphasis_color),
         "accent-color" => c!(accent_color),
-        "appearance" => c!(appearance_none),
+        "appearance" => c!(appearance_none, appearance_textfield),
         "caret-color" => c!(caret_color),
         "pointer-events" => c!(pointer_events),
         "visibility" => c!(visibility),
@@ -3551,6 +3557,7 @@ fn as_color(comps: &[Component]) -> Option<Rgba> {
     match comps {
         [Component::Color(c)] => Some(*c),
         [Component::Keyword(k)] if k.eq_ignore_ascii_case("transparent") => Some(TRANSPARENT),
+        [Component::Keyword(k)] => starfish_css::parse_color(k), // E116-M3: `Canvas`
         _ => None,
     }
 }
@@ -3562,6 +3569,13 @@ fn first_color(comps: &[Component]) -> Option<Rgba> {
             Component::Color(rgba) => return Some(*rgba),
             Component::Keyword(k) if k.eq_ignore_ascii_case("transparent") => {
                 return Some(TRANSPARENT)
+            }
+            // E116-M3: a system colour (`Canvas`), which the parser keeps a
+            // keyword (`mark` may name an animation).
+            Component::Keyword(k) => {
+                if let Some(c) = starfish_css::parse_color(k) {
+                    return Some(c);
+                }
             }
             _ => {}
         }
@@ -6843,9 +6857,11 @@ fn apply_outline_shorthand(
             // `auto` outline-style → Solid.
             Component::Keyword(k) if k.eq_ignore_ascii_case("auto") => {
                 style.outline.style = BorderStyle::Solid;
+                style.outline.auto = true; // E116-M3
             }
-            Component::Keyword(k) if is_style_keyword(k) => {
+            Component::Keyword(k) if is_style_keyword(k) && !k.eq_ignore_ascii_case("hidden") => {
                 style.outline.style = style_keyword(k);
+                style.outline.auto = false; // E116-M3
             }
             Component::Keyword(_) => {
                 if let Some(px) = border_width_keyword(std::slice::from_ref(c)) {

@@ -521,6 +521,8 @@ fn collect_inline_box(c: &mut Collector, ib: &LayoutBox) {
         || !style.background_layers.is_empty()
         || style.border_top_width > 0.0
         || style.border_bottom_width > 0.0
+        // E116-M3: its outline is drawn around its fragments.
+        || (!style.outline.style.is_none() && style.outline.width > 0.0)
         // E108-M7: the boxes in it are placed against it; E108-M6: `pin` moves it.
         || matches!(style.position, Position::Relative | Position::Sticky);
     // shortcut: horizontal writing modes only; add vertical when a page needs it.
@@ -2917,43 +2919,41 @@ pub(crate) fn layout_inline(
         }
     }
 
-    // text-overflow: ellipsis (E16-M4). Gated post-pass: only a non-wrapping,
-    // overflow-clipped container with `ellipsis` truncates. Single-line (nowrap)
-    // so only the first line box is processed. Complete no-op otherwise → all
-    // existing pages keep byte-identical fragments.
+    // text-overflow: ellipsis (E16-M4). Gated post-pass: only an
+    // overflow-clipped container with `ellipsis` truncates, each line whose
+    // text overflows (E116-M3: every line, wrapping or not). Complete no-op
+    // otherwise → all existing pages keep byte-identical fragments.
     if !vertical
         && container_style.text_overflow == TextOverflow::Ellipsis
-        && !container_style.white_space.wraps()
         // shortcut: not in a box with a scrollbar: scrolling there has to show the
         // text, and does not lay out again.
         && matches!(container_style.overflow.x, Overflow::Hidden | Overflow::Clip)
     {
-        if let Some(first) = line_boxes.first_mut() {
-            let feats = container_style.effective_font_features(); // E46-M2
-            let q = FontQuery {
-                family: &container_style.font_family,
-                style: container_style.font_style,
-                weight: container_style.font_weight,
-                size: container_style.font_size,
-                letter_spacing: container_style.letter_spacing,
-                word_spacing: container_style.word_spacing,
-                features: &feats,
-                kerning: container_style.font_kerning,
-                variations: container_style.font_variations(), // E46-M3
-            };
-            let ell_w = m.measure("\u{2026}", &q);
-            let limit = origin.x + avail;
+        let limit = origin.x + avail;
+        for (i, lb) in line_boxes.iter_mut().enumerate() {
             // Rightmost TextRun fragment's right edge.
-            let max_right = first
+            let max_right = lb
                 .children
                 .iter()
                 .filter(|c| c.kind == BoxKind::TextRun)
                 .map(|c| c.dimensions.content.x + c.dimensions.content.width)
                 .fold(f32::NEG_INFINITY, f32::max);
-            if max_right > limit + 0.01 {
-                let limit_x = limit - ell_w;
-                apply_ellipsis(&mut first.children, limit_x, &q, m);
+            if max_right <= limit + 0.01 {
+                continue;
             }
+            // E116-M3: the ellipsis is the block's text (its first line's on
+            // that line), whatever box the cut text is in.
+            let first_line = (i == 0 && b.first_line)
+                .then(|| b.style.node())
+                .filter(|&n| styled.pseudo_style(n, starfish_style::PseudoElement::FirstLine).is_some());
+            let style_ref = match first_line {
+                Some(origin) => BoxStyleRef::Generated {
+                    origin,
+                    side: starfish_style::PseudoElement::FirstLine,
+                },
+                None => b.style.clone(),
+            };
+            apply_ellipsis(&mut lb.children, limit, style_ref, styled, m);
         }
     }
 
@@ -2975,7 +2975,7 @@ pub(crate) fn layout_inline(
             };
             let ell_w = m.measure("\u{2026}", &q);
             let limit_x = origin.x + avail - ell_w;
-            clamp_ellipsize(&mut lb.children, limit_x, &q, m);
+            clamp_ellipsize(&mut lb.children, limit_x, &q, m, (b.style.clone(), styled));
         }
     }
 
@@ -3087,14 +3087,21 @@ pub(crate) fn layout_inline(
 /// overflows `limit_x`, reuse `apply_ellipsis` (truncate the crossing fragment and
 /// append `…`). Otherwise the line fits — append `…` to the last text fragment and
 /// grow its width so the ellipsis still signals "more".
-fn clamp_ellipsize(line: &mut Vec<LayoutBox>, limit_x: f32, q: &FontQuery, m: &dyn TextMeasurer) {
+fn clamp_ellipsize(
+    line: &mut Vec<LayoutBox>,
+    limit_x: f32,
+    q: &FontQuery,
+    m: &dyn TextMeasurer,
+    (ell_style, styled): (BoxStyleRef, &StyledTree),
+) {
     let max_right = line
         .iter()
         .filter(|c| c.kind == BoxKind::TextRun)
         .map(|c| c.dimensions.content.x + c.dimensions.content.width)
         .fold(f32::NEG_INFINITY, f32::max);
     if max_right > limit_x + 0.01 {
-        apply_ellipsis(line, limit_x, q, m);
+        let limit = limit_x + m.measure("\u{2026}", q);
+        apply_ellipsis(line, limit, ell_style, styled, m);
         return;
     }
     // Line fits: append `…` to the last text fragment in place.
@@ -3110,46 +3117,89 @@ fn clamp_ellipsize(line: &mut Vec<LayoutBox>, limit_x: f32, q: &FontQuery, m: &d
     }
 }
 
-/// Truncate a single line's TextRun fragments so the line ends with `…` at or
-/// before `limit_x` (E16-M4). Fragments fully past `limit_x` are dropped; the
-/// fragment straddling it is cut char-by-char to the longest prefix that fits
-/// `limit_x - frag.x`, then `…` is appended. Atomic inline boxes past the limit
-/// are dropped whole (never split). Word/text fragments only.
-fn apply_ellipsis(line: &mut Vec<LayoutBox>, limit_x: f32, q: &FontQuery, m: &dyn TextMeasurer) {
-    let mut truncated = false;
-    line.retain_mut(|frag| {
-        if truncated {
-            // Everything after the cut fragment is dropped (markers sit in the
-            // left gutter at x < origin.x, so they never reach here).
-            return false;
+/// Truncate a line's TextRun fragments so the line ends with `…` (in
+/// `ell_style`) at or before `limit` (E16-M4). The fragment straddling
+/// `limit - …` is cut char-by-char to the longest prefix that fits and the
+/// ellipsis placed after it, on the baseline; the fragments after it are
+/// hidden. E116-M3: hidden, not dropped, and the cut one keeps its width:
+/// the boxes keep their size (`offsetWidth`, `scrollWidth`) as in browsers;
+/// the character or atomic inline that starts the line stays (CSS UI 4 §5.2).
+fn apply_ellipsis(
+    line: &mut Vec<LayoutBox>,
+    limit: f32,
+    ell_style: BoxStyleRef,
+    styled: &StyledTree,
+    m: &dyn TextMeasurer,
+) {
+    fn hide(b: &mut LayoutBox) {
+        b.ellipsis_hidden = true;
+        b.children.iter_mut().for_each(hide);
+    }
+    let initial = ComputedStyle::initial();
+    let ell = lookup_style(&ell_style, styled, &initial);
+    let ell_feats = ell.effective_font_features();
+    let ell_q = font_query(ell, &ell_feats);
+    let ell_w = m.measure("\u{2026}", &ell_q);
+    let limit_x = limit - ell_w;
+    let mut cut: Option<usize> = None;
+    for i in 0..line.len() {
+        let frag = &mut line[i];
+        if cut.is_some() {
+            hide(frag);
+            continue;
         }
         let fx = frag.dimensions.content.x;
-        let fright = fx + frag.dimensions.content.width;
-        if fright <= limit_x {
-            // Entirely before the limit — kept as-is.
-            return true;
+        if fx + frag.dimensions.content.width <= limit_x {
+            continue;
         }
-        // This fragment crosses limit_x: truncate text fragments, drop atomics.
-        truncated = true;
-        let Some(text) = frag.text.as_ref() else {
-            // Atomic inline box crossing the limit → dropped whole.
-            return false;
+        let Some(text) = frag.text.clone() else {
+            // An atomic inline crossing the limit is hidden whole, but the
+            // one that starts the line.
+            if i > 0 {
+                hide(frag);
+                cut = Some(i);
+            } else {
+                cut = Some(line.len());
+            }
+            continue;
         };
+        let style = style_of(styled, frag);
+        let feats = style.effective_font_features();
+        let q = font_query(&style, &feats);
         let budget = (limit_x - fx).max(0.0);
         let mut prefix = String::new();
         for ch in text.chars() {
             let mut cand = prefix.clone();
             cand.push(ch);
-            if m.measure(&cand, q) > budget {
+            if m.measure(&cand, &q) > budget {
                 break;
             }
             prefix = cand;
         }
-        prefix.push('\u{2026}');
-        frag.dimensions.content.width = m.measure(&prefix, q);
+        // E116-M3: the line's first character is clipped, not ellipsed.
+        if i == 0 && prefix.is_empty() {
+            prefix.extend(text.chars().next());
+        }
+        let end = fx + m.measure(&prefix, &q);
+        let baseline = frag.dimensions.content.y + m.line_metrics(&q).ascent;
         frag.text = Some(prefix);
-        true
-    });
+        let lm = m.line_metrics(&ell_q);
+        let mut e = LayoutBox::new(BoxKind::TextRun, ell_style.clone());
+        e.text = Some("\u{2026}".to_string());
+        e.dimensions.content = Rect {
+            x: end,
+            y: baseline - lm.ascent,
+            width: ell_w,
+            height: lm.ascent + lm.descent,
+        };
+        cut = Some(i + 1);
+        line.insert(i + 1, e);
+        break;
+    }
+    // The rest after the ellipsis.
+    if let Some(at) = cut {
+        line.iter_mut().skip(at + 1).for_each(hide);
+    }
 }
 
 /// E89-M6: which aligned subtree an item or inline box belongs to on a line

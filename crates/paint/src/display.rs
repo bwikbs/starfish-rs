@@ -1404,7 +1404,10 @@ pub(crate) fn backface_culled(b: &LayoutBox, styled: &StyledTree) -> bool {
 /// and is not hit-tested, but keeps its layout space and its transform / clip /
 /// layer brackets, so a `visible` descendant paints where it always would.
 pub(crate) fn hidden(b: &LayoutBox, styled: &StyledTree) -> bool {
-    b.style(styled).is_some_and(|s| s.visibility != Visibility::Visible)
+    // E116-M3: or past a `text-overflow` ellipsis.
+    b.ellipsis_hidden
+        || b.style(styled)
+            .is_some_and(|s| s.visibility != Visibility::Visible)
 }
 
 /// The transform of a box with the border box `bb`, returned as a,b,c,d,e,f.
@@ -1893,7 +1896,22 @@ fn emit_form_control(
         return;
     }
     // E51-M1: `accent-color` (inherited). `None` = `auto` → keep the UA colors.
-    let accent = b.style(styled).and_then(|s| s.accent_color);
+    // E116-M3: a translucent one is used over the Canvas colour (white), as
+    // browsers do.
+    let over_canvas = |c: Rgba| {
+        let a = c.a as f32 / 255.0;
+        let mix = |v: u8| (v as f32 * a + 255.0 * (1.0 - a)).round() as u8;
+        Rgba {
+            r: mix(c.r),
+            g: mix(c.g),
+            b: mix(c.b),
+            a: 255,
+        }
+    };
+    let accent = b
+        .style(styled)
+        .and_then(|s| s.accent_color)
+        .map(over_canvas);
     match kind {
         FormControl::Checkbox { checked } => emit_checkbox(b, checked, accent, out),
         FormControl::Radio { checked } => emit_radio(b, checked, accent, out),
@@ -2514,7 +2532,9 @@ fn emit_text_control(
     // `appearance:none` strips the indicator (the field still renders its box +
     // value text), matching the E51-M2 chrome-suppression rule.
     if let FormControl::TextInput { flavor, .. } = kind {
-        if !used_appearance_none(style, &kind, doc, id) {
+        // E116-M3: `textfield` takes a search field's chrome away too.
+        let textfield = style.appearance_textfield && flavor == TextFlavor::Search;
+        if !used_appearance_none(style, &kind, doc, id) && !textfield {
             emit_input_chrome(b, style.font_size, flavor, out);
         }
     }

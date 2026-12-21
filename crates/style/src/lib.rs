@@ -1840,14 +1840,20 @@ fn sample_keyframes_into(
                 continue;
             }
 
-            // Surrounding pair by offset (clamp at the ends).
-            let (lo_i, hi_i, local_t) = surrounding_pair(kf, &frames, p);
-            let lo_decl = last_decl(&kf.keyframes[lo_i].declarations, prop);
-            let hi_decl = last_decl(&kf.keyframes[hi_i].declarations, prop);
-            let (Some(lo_decl), Some(hi_decl)) = (lo_decl, hi_decl) else {
-                continue;
+            // E116-M3: a missing 0% / 100% keyframe is the underlying value
+            // (CSS Animations 1 §3): `None` below.
+            let off = |i: usize| kf.keyframes[i].offset;
+            let (first, last) = (frames[0], frames[frames.len() - 1]);
+            let decl = |i: usize| last_decl(&kf.keyframes[i].declarations, prop);
+            let (lo_decl, hi_decl, local_t) = if p < off(first) && off(first) > 0.0 {
+                (None, decl(first), p / off(first))
+            } else if p > off(last) && off(last) < 1.0 {
+                (decl(last), None, (p - off(last)) / (1.0 - off(last)))
+            } else {
+                // Surrounding pair by offset (clamp at the ends).
+                let (lo_i, hi_i, local_t) = surrounding_pair(kf, &frames, p);
+                (decl(lo_i), decl(hi_i), local_t)
             };
-
             apply_interpolated(style, prop, lo_decl, hi_decl, local_t, ctx);
         }
     }
@@ -1977,18 +1983,23 @@ fn last_decl<'a>(decls: &'a [Declaration], name: &str) -> Option<&'a Declaration
 fn apply_interpolated(
     style: &mut ComputedStyle,
     prop: &str,
-    lo: &Declaration,
-    hi: &Declaration,
+    lo: Option<&Declaration>,
+    hi: Option<&Declaration>,
     t: f32,
     ctx: EmContext<'_>,
 ) {
     use interpolate::{lerp_f32, lerp_length, lerp_rgba};
 
+    // E116-M3: an end without a declaration is `style`'s own value.
     let custom = style.custom_props.clone();
     let mut scratch_lo = style.clone();
-    properties::apply_declaration(&mut scratch_lo, lo, ctx, &custom);
+    if let Some(lo) = lo {
+        properties::apply_declaration(&mut scratch_lo, lo, ctx, &custom);
+    }
     let mut scratch_hi = style.clone();
-    properties::apply_declaration(&mut scratch_hi, hi, ctx, &custom);
+    if let Some(hi) = hi {
+        properties::apply_declaration(&mut scratch_hi, hi, ctx, &custom);
+    }
 
     match prop {
         "opacity" => {
@@ -2169,10 +2180,11 @@ fn sample_transitions_into(
 
 /// Eased progress of one transition `entry` at clock `at_seconds` (E17-M3):
 /// before the delay → 0; at/after `delay + duration` (or zero duration) → 1;
-/// otherwise the eased local fraction.
+/// otherwise the eased local fraction. E116-M3: at the start it is active
+/// (`steps(n, start)` has jumped).
 fn resolve_transition_progress(entry: &Transition, at_seconds: f32) -> f32 {
     let te = at_seconds - entry.delay_s;
-    if te <= 0.0 {
+    if te < 0.0 {
         0.0
     } else if entry.duration_s <= 0.0 || te >= entry.duration_s {
         1.0
@@ -4106,6 +4118,33 @@ mod tests {
         let css = "p { color: red; border-color: blue; border-color: initial }";
         let (doc, t) = style("<p>x</p>", css);
         assert_eq!(t.computed(find(&doc, "p")).border_color, [red(); 4]);
+    }
+
+    // E116-M3: system colours apply (the parser keeps them keywords).
+    #[test]
+    fn system_colours_apply() {
+        let (doc, t) = style("<p>x</p>", "p { color: Canvas; background-color: buttonface }");
+        let p = t.computed(find(&doc, "p"));
+        assert_eq!((p.color.r, p.background_color.r), (255, 240));
+    }
+
+    // E116-M3: `outline-style: auto` is kept (drawn solid), `hidden` is not
+    // an outline style, and a negative math width clamps.
+    #[test]
+    fn outline_auto_is_kept_and_hidden_ignored() {
+        let css = "p { outline: 2px auto red } p { outline-style: hidden }";
+        let (doc, t) = style("<p>x</p>", css);
+        let p = t.computed(find(&doc, "p"));
+        assert_eq!(
+            (p.outline.style, p.outline.width),
+            (BorderStyle::Solid, 2.0)
+        );
+        assert_eq!(
+            serialize::value(p, None, "outline-style").as_deref(),
+            Some("auto")
+        );
+        let (doc, t) = style("<p>x</p>", "p { outline: solid calc(1px - 2em) }");
+        assert_eq!(t.computed(find(&doc, "p")).outline.width, 0.0);
     }
 
     // E116-M1: an author `revert` takes the UA sheet's value.
@@ -9289,6 +9328,33 @@ mod tests {
         let mut t10 = clone_tree(&to_tree);
         apply_transitions(&doc, &from_tree, &mut t10, 10.0, vp);
         assert_eq!(t10.computed(id).width, Length::Px(200.0));
+
+        // E116-M3: at its start a transition is running: `steps(2, start)`
+        // has jumped half way.
+        let css = "div { width: 100px; transition: width 10s steps(2, start) }";
+        let sheet = parse_stylesheet(css);
+        let from_tree = style_tree_vp(&doc, std::slice::from_ref(&sheet), vp);
+        let mut to_tree = style_tree_vp(&doc, std::slice::from_ref(&sheet), vp);
+        Rc::make_mut(to_tree.styles.get_mut(&id).unwrap()).width = Length::Px(200.0);
+        apply_transitions(&doc, &from_tree, &mut to_tree, 0.0, vp);
+        assert_eq!(to_tree.computed(id).width, Length::Px(150.0));
+    }
+
+    #[test]
+    fn a_missing_end_keyframe_is_the_underlying_value() {
+        // E116-M3: CSS Animations 1 §3.
+        for (keyframes, at, opacity) in [
+            ("to { opacity: 0 }", 5.0, 0.25),
+            ("from { opacity: 0 }", 5.0, 0.25),
+            ("50% { opacity: 0 }", 7.5, 0.25),
+        ] {
+            let css = format!(
+                "div {{ opacity: 0.5; animation: a 10s linear }} @keyframes a {{ {keyframes} }}"
+            );
+            let (d, t) = style_at("<div>x</div>", &css, at);
+            let got = t.computed(find(&d, "div")).opacity;
+            assert!((got - opacity).abs() < 1e-3, "{keyframes} at {at}: {got}");
+        }
     }
 
     // --- E59-M3: animations / transitions on ::before / ::after pseudos ---

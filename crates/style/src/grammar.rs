@@ -44,6 +44,8 @@ pub(crate) fn check(prop: &str, value: &str) -> Option<bool> {
         "text-shadow" => Some(lower.trim() == "none" || top_commas(value).iter().all(|s| text_shadow(s))),
         "flex" => Some(flex(&w)),
         "transform-origin" => Some(transform_origin(&w)),
+        // E116-M3: an outline has no `hidden` style.
+        "outline-style" | "outline" => (w.contains(&"hidden")).then_some(false),
         _ => None,
     };
     shape

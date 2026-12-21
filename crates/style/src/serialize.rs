@@ -557,7 +557,9 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "caret-color" => color(c.caret_color.unwrap_or(c.color)),
         "accent-color" => c.accent_color.map_or("auto".into(), color),
         "appearance" if c.appearance_none => "none".into(),
+        "appearance" if c.appearance_textfield => "textfield".into(), // E116-M3
         "outline-color" => color(c.outline.color),
+        "outline-style" if c.outline.auto => "auto".into(), // E116-M3
         "outline-style" => keyword(&c.outline.style)?,
         // As Chrome: the width of an outline that is not drawn is `medium`.
         "outline-width" if c.outline.style == BorderStyle::None && c.outline.width == 0.0 => "3px".into(),

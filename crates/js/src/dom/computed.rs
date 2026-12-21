@@ -86,7 +86,8 @@ fn value(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
     let Some(v) = serialize::value(&style, used.as_ref(), &name) else {
         return Ok(JsValue::undefined());
     };
-    // The engine keeps `appearance` as none or not: a form control's is `auto`.
+    // The engine keeps `appearance` as none, textfield (E116-M3) or not: a
+    // form control's is then `auto`.
     let widget = || {
         let doc = el.shared.borrow();
         match doc.tag_name(el.id) {
@@ -95,7 +96,12 @@ fn value(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
             None => false,
         }
     };
-    let v = if name == "appearance" && !style.appearance_none && pseudo.is_none() && widget() { "auto".into() } else { v };
+    let keyword = style.appearance_none || style.appearance_textfield;
+    let v = if name == "appearance" && !keyword && pseudo.is_none() && widget() {
+        "auto".into()
+    } else {
+        v
+    };
     let v = match v.contains("url(\"") {
         true => absolute(&v, &ctx.realm().host_defined().get::<DomState>().map(|s| s.document_base())),
         false => v,

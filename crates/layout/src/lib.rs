@@ -1095,7 +1095,9 @@ mod tests {
     #[test]
     fn inline_box_fragment_keeps_text_overflow_ellipsis() {
         // The ellipsis cuts the flat line first; the <mark> fragment then wraps
-        // the cut run "bb…" (limit 60 - 10 for "…", the run starts at 30).
+        // the cut run "bb" (limit 60 - 10 for "…", the run starts at 30).
+        // E116-M3: the run keeps its width (so does <mark>); the ellipsis is
+        // the paragraph's text after it.
         let (doc, t) = build(
             "<html><body><p id='p'>aa <mark>bbbbbbbbbb</mark></p></body></html>",
             "body{margin:0} p{margin:0;width:60px;white-space:nowrap;overflow:hidden;\
@@ -1103,11 +1105,13 @@ mod tests {
         );
         let root = layout(&doc, &t, 400.0, &FixedMeasurer { per: 10.0 }, &NoImages);
         let p = box_for(&root, find_id(&doc, "p")).unwrap();
-        let mark = p.children[0].children.last().unwrap();
-        assert_eq!(mark.kind, BoxKind::InlineBox);
-        assert_eq!(mark.children[0].text.as_deref(), Some("bb\u{2026}"));
+        let mark = p.children[0].children.iter().find(|k| k.kind == BoxKind::InlineBox).unwrap();
+        assert_eq!(mark.children[0].text.as_deref(), Some("bb"));
         assert_eq!(mark.dimensions.content.x, 30.0);
-        assert_eq!(mark.dimensions.content.width, 30.0);
+        assert_eq!(mark.dimensions.content.width, 100.0);
+        let line = &p.children[0].children;
+        let ell = line.iter().find(|k| k.text.as_deref() == Some("\u{2026}")).unwrap();
+        assert_eq!((ell.style.node(), ell.dimensions.content.x), (find_id(&doc, "p"), 50.0));
     }
 
     // --- E67-M1: text-wrap: balance ---

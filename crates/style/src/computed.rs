@@ -1542,6 +1542,9 @@ pub struct Outline {
     pub style: BorderStyle,
     pub color: Rgba,
     pub offset: f32,
+    /// E116-M3: `outline-style: auto`, drawn as `solid` (`style`) but kept
+    /// for its computed value.
+    pub auto: bool,
 }
 
 /// A `<length-percentage>` that must survive to paint time (a `%` resolves
@@ -2273,6 +2276,8 @@ pub struct ComputedStyle {
     /// then takes the used appearance `none` (CSS UI 4 §7.1.1). Not inherited;
     /// computed `appearance` keeps its value.
     pub appearance_fallback: bool,
+    /// E116-M3: `appearance: textfield`: a search field looks like a text one.
+    pub appearance_textfield: bool,
 
     // list (M1)
     /// E108-M7: `display: list-item` (`display` is `Block`): the box has a marker.
@@ -2944,6 +2949,7 @@ impl ComputedStyle {
                 style: BorderStyle::None,
                 color: BLACK,
                 offset: 0.0,
+                auto: false,
             },
             opacity: 1.0,
             transform: Vec::new(),
@@ -3007,6 +3013,7 @@ impl ComputedStyle {
             accent_color: None,              // E51-M1: auto = UA default colors
             appearance_none: false,          // E51-M2: auto = keep UA chrome
             appearance_fallback: false,      // E116-M1
+            appearance_textfield: false,     // E116-M3
             caret_color: None,               // E51-M3: auto
             pointer_events: PointerEvents::Auto, // E51-M3
             visibility: Visibility::Visible,     // E83-M3
