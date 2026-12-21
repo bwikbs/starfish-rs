@@ -896,6 +896,13 @@ fn normalize(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsVa
                 i += 1;
                 continue;
             };
+            // E123-M3: an empty one goes alone; it takes no following text.
+            if data.is_empty() {
+                h.shared.borrow_mut().detach(k);
+                super::observer::record_childlist(ctx, n, Vec::new(), vec![k]);
+                i += 1;
+                continue;
+            }
             let mut removed = Vec::new();
             let mut j = i + 1;
             while j < kids.len() {
@@ -908,9 +915,7 @@ fn normalize(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsVa
                 removed.push(kids[j]);
                 j += 1;
             }
-            if data.is_empty() {
-                removed.push(k);
-            } else if !removed.is_empty() {
+            if !removed.is_empty() {
                 write_data(
                     ctx,
                     &NodeHandle {

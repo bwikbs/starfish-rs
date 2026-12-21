@@ -22,6 +22,7 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
         .function(NativeFunction::from_fn_ptr(top_layer), js_string!("topLayer"), 2)
         .function(NativeFunction::from_fn_ptr(inert), js_string!("inert"), 1)
         .function(NativeFunction::from_fn_ptr(reset), js_string!("reset"), 1) // E114-M3
+        .function(NativeFunction::from_fn_ptr(version), js_string!("version"), 1) // E123-M1
         .function(
             NativeFunction::from_fn_ptr(indeterminate),
             js_string!("indeterminate"),
@@ -55,6 +56,13 @@ fn inert(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsVa
     let h = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
     let inert = h.shared.borrow().is_inert(h.id);
     Ok(inert.into())
+}
+
+/// E123-M1: `version(node)`: a number that changes when its document does.
+fn version(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
+    let v = h.shared.borrow().mutation_version();
+    Ok((v as f64).into())
 }
 
 /// E114-M3: `reset(control)`: its reset algorithm.

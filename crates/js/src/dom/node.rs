@@ -869,9 +869,9 @@ fn get_text_content(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsRes
 fn set_text_content(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     // E107-M4: `null` → "" (LegacyNullToEmptyString); text / comment set their
-    // data; document / doctype ignore it.
+    // data; document / doctype ignore it. E123-M3: `undefined` is null too.
     let s = match args.first() {
-        Some(v) if v.is_null() => String::new(),
+        Some(v) if v.is_null_or_undefined() => String::new(),
         _ => arg_str(args, 0, ctx)?,
     };
     let kind = h.shared.borrow().kind(h.id).clone();
@@ -2118,91 +2118,86 @@ fn get_is_connected(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsRes
     Ok(JsValue::from(tree_root(&doc, h.id) == doc.root()))
 }
 
-/// Shared placement for `insertAdjacentElement`/`insertAdjacentText`: insert the
-/// already-materialized `new_id` at `pos` relative to `el` (`h.id`). Returns the
-/// parent that received a childList mutation, or `None` when the position needs
-/// a parent that `el` lacks (`beforebegin`/`afterend` on a parentless node).
-fn place_adjacent(doc: &mut Document, el: NodeId, new_id: NodeId, pos: &str) -> Option<NodeId> {
-    match pos {
-        "afterbegin" => {
-            let first = doc.first_child(el);
-            let _ = doc.insert_before(el, new_id, first);
-            Some(el)
-        }
-        "beforeend" => {
-            doc.append_child(el, new_id);
-            Some(el)
-        }
-        "beforebegin" => {
-            let parent = doc.parent(el)?;
-            let _ = doc.insert_before(parent, new_id, Some(el));
-            Some(parent)
-        }
-        "afterend" => {
-            let parent = doc.parent(el)?;
-            let reference = doc.next_sibling(el);
-            let _ = doc.insert_before(parent, new_id, reference);
-            Some(parent)
-        }
-        _ => None,
-    }
+/// E123-M3: DOM "insert adjacent": where `node` goes for `pos` relative to
+/// `el`, as (parent, reference child); `Ok(None)` when it needs a parent `el`
+/// lacks; `Err` (a `SyntaxError`) for another position.
+fn adjacent_spot(
+    doc: &Document,
+    el: NodeId,
+    pos: &str,
+) -> Result<Option<(NodeId, Option<NodeId>)>, ()> {
+    Ok(match pos.to_ascii_lowercase().as_str() {
+        "beforebegin" => doc.parent(el).map(|p| (p, Some(el))),
+        "afterbegin" => Some((el, doc.first_child(el))),
+        "beforeend" => Some((el, None)),
+        "afterend" => doc.parent(el).map(|p| (p, doc.next_sibling(el))),
+        _ => return Err(()),
+    })
+}
+
+/// E123-M3: insert `node` (made by `make` once the position is known good)
+/// next to `this`; the inserted id, or `None` for a missing parent.
+fn insert_adjacent(
+    this: &JsValue,
+    pos: &str,
+    ctx: &mut Context,
+    make: impl FnOnce(&mut Document) -> NodeId,
+) -> JsResult<Option<NodeId>> {
+    let h = NodeHandle::from_this(this)?;
+    let spot = adjacent_spot(&h.shared.borrow(), h.id, pos);
+    let Ok(spot) = spot else {
+        return Err(super::interfaces::dom_err(
+            ctx,
+            "SyntaxError",
+            "Invalid position for insertAdjacent.",
+        ));
+    };
+    let Some((parent, reference)) = spot else {
+        return Ok(None);
+    };
+    let node = make(&mut h.shared.borrow_mut());
+    hierarchy_check(ctx, &h.shared.borrow(), parent, node, reference, false)?;
+    let mut doc = h.shared.borrow_mut();
+    let reference = if reference == Some(node) {
+        doc.next_sibling(node)
+    } else {
+        reference
+    };
+    let _ = doc.insert_before(parent, node, reference);
+    drop(doc);
+    record_inserted(ctx, parent, vec![node], Vec::new());
+    Ok(Some(node))
 }
 
 /// `el.insertAdjacentElement(position, element)` → inserts `element` and returns
 /// it (or `null` if the position could not be satisfied).
-fn insert_adjacent_element(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let h = NodeHandle::from_this(this)?;
-    let pos = arg_str(args, 0, ctx)?.to_ascii_lowercase();
+fn insert_adjacent_element(
+    this: &JsValue,
+    args: &[JsValue],
+    ctx: &mut Context,
+) -> JsResult<JsValue> {
+    let pos = arg_str(args, 0, ctx)?;
     crate::frames::adopt(ctx, args.get(1)); // E99-M3
     let element = arg_node(args, 1)?;
-    if !matches!(
-        pos.as_str(),
-        "beforebegin" | "afterbegin" | "beforeend" | "afterend"
-    ) {
+    if element.shared.borrow().tag_name(element.id).is_none() {
         return Err(JsNativeError::typ()
-            .with_message("invalid insertAdjacentElement position")
+            .with_message("parameter 2 is not of type 'Element'")
             .into());
     }
-    let parent = {
-        let mut doc = h.shared.borrow_mut();
-        if is_ancestor_or_self(&doc, element.id, h.id) {
-            return Err(JsNativeError::typ()
-                .with_message("insertAdjacentElement would create a cycle")
-                .into());
-        }
-        place_adjacent(&mut doc, h.id, element.id, &pos)
-    };
-    match parent {
-        Some(p) => {
-            record_inserted(ctx, p, vec![element.id], Vec::new());
-            Ok(args[1].clone())
-        }
-        None => Ok(JsValue::null()),
-    }
+    let inserted = insert_adjacent(this, &pos, ctx, |_| element.id)?;
+    Ok(if inserted.is_some() {
+        args[1].clone()
+    } else {
+        JsValue::null()
+    })
 }
 
 /// `el.insertAdjacentText(position, text)` → creates a Text node and inserts it.
 /// Returns `undefined`.
 fn insert_adjacent_text(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let h = NodeHandle::from_this(this)?;
-    let pos = arg_str(args, 0, ctx)?.to_ascii_lowercase();
+    let pos = arg_str(args, 0, ctx)?;
     let text = arg_str(args, 1, ctx)?;
-    if !matches!(
-        pos.as_str(),
-        "beforebegin" | "afterbegin" | "beforeend" | "afterend"
-    ) {
-        return Err(JsNativeError::typ()
-            .with_message("invalid insertAdjacentText position")
-            .into());
-    }
-    let inserted = {
-        let mut doc = h.shared.borrow_mut();
-        let new_id = doc.create_text(&text);
-        place_adjacent(&mut doc, h.id, new_id, &pos).map(|p| (p, new_id))
-    };
-    if let Some((p, new_id)) = inserted {
-        record_inserted(ctx, p, vec![new_id], Vec::new());
-    }
+    insert_adjacent(this, &pos, ctx, |doc| doc.create_text(&text))?;
     Ok(JsValue::undefined())
 }
 

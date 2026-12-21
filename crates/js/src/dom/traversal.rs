@@ -287,11 +287,9 @@ fn iter_traverse(ctx: &mut Context, walker_id: u32, forward: bool) -> JsResult<J
 
 // --- TreeWalker -----------------------------------------------------------
 
+/// E123-M2: the interface object only (`html.js` makes the walkers).
 #[derive(Trace, Finalize, JsData)]
-pub(crate) struct TreeWalker {
-    #[unsafe_ignore_trace]
-    id: u32,
-}
+pub(crate) struct TreeWalker;
 
 impl Class for TreeWalker {
     const NAME: &'static str = "TreeWalker";
@@ -303,229 +301,9 @@ impl Class for TreeWalker {
             .into())
     }
 
-    fn init(class: &mut ClassBuilder<'_>) -> JsResult<()> {
-        super::accessor(class, "currentNode", tw_current_get, None);
-        method(class, "nextNode", 0, tw_next);
-        method(class, "previousNode", 0, tw_prev);
-        method(class, "parentNode", 0, tw_parent);
-        method(class, "firstChild", 0, tw_first_child);
-        method(class, "lastChild", 0, tw_last_child);
-        method(class, "nextSibling", 0, tw_next_sibling);
-        method(class, "previousSibling", 0, tw_prev_sibling);
+    // E123-M2: its members and `createTreeWalker` are in `html.js`.
+    fn init(_class: &mut ClassBuilder<'_>) -> JsResult<()> {
         Ok(())
-    }
-}
-
-fn tw_id(this: &JsValue) -> JsResult<u32> {
-    this.as_object()
-        .and_then(|o| o.downcast_ref::<TreeWalker>().map(|m| m.id))
-        .ok_or_else(|| JsNativeError::typ().with_message("not a TreeWalker").into())
-}
-
-fn tw_current_get(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let id = tw_id(this)?;
-    match snap(ctx, id) {
-        Some(s) => Ok(wrap_node(NodeId::from_index(s.current), ctx)?.into()),
-        None => Ok(JsValue::null()),
-    }
-}
-
-/// First child of `id` in the arena (any node kind).
-fn first_child(shared: &SharedDoc, id: NodeId) -> Option<NodeId> {
-    shared.borrow().first_child(id)
-}
-fn last_child(shared: &SharedDoc, id: NodeId) -> Option<NodeId> {
-    shared.borrow().last_child(id)
-}
-fn next_sibling(shared: &SharedDoc, id: NodeId) -> Option<NodeId> {
-    shared.borrow().next_sibling(id)
-}
-fn prev_sibling(shared: &SharedDoc, id: NodeId) -> Option<NodeId> {
-    shared.borrow().prev_sibling(id)
-}
-fn parent(shared: &SharedDoc, id: NodeId) -> Option<NodeId> {
-    shared.borrow().parent(id)
-}
-
-fn tw_shared(ctx: &mut Context) -> Option<SharedDoc> {
-    ctx.realm().host_defined().get::<DomState>().map(|s| s.doc.clone())
-}
-
-/// `firstChild()` — first accepted child of `currentNode`; moves there if found.
-/// (REJECT==SKIP MVP: a skipped child's children are searched in document order.)
-fn tw_first_child(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    tw_child(this, ctx, true)
-}
-fn tw_last_child(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    tw_child(this, ctx, false)
-}
-
-/// Child traversal (first/last) per the DOM TreeWalker algorithm, simplified for
-/// REJECT==SKIP: descend into a skipped child's own children before moving on.
-fn tw_child(this: &JsValue, ctx: &mut Context, first: bool) -> JsResult<JsValue> {
-    let id = tw_id(this)?;
-    let Some(s) = snap(ctx, id) else {
-        return Ok(JsValue::null());
-    };
-    let Some(shared) = tw_shared(ctx) else {
-        return Ok(JsValue::null());
-    };
-    let cur = NodeId::from_index(s.current);
-    let mut child = if first {
-        first_child(&shared, cur)
-    } else {
-        last_child(&shared, cur)
-    };
-    while let Some(node) = child {
-        if accept(ctx, id, s.what_to_show, node)? == FILTER_ACCEPT {
-            set_pos(ctx, id, node.index(), false);
-            return Ok(wrap_node(node, ctx)?.into());
-        }
-        // Skipped: descend into its children (document order) before its sibling.
-        let descend = if first {
-            first_child(&shared, node)
-        } else {
-            last_child(&shared, node)
-        };
-        if descend.is_some() {
-            child = descend;
-        } else {
-            child = if first {
-                next_sibling(&shared, node)
-            } else {
-                prev_sibling(&shared, node)
-            };
-        }
-    }
-    Ok(JsValue::null())
-}
-
-/// `nextSibling()` — next accepted sibling of `currentNode`; moves there if found.
-fn tw_next_sibling(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    tw_sibling(this, ctx, true)
-}
-fn tw_prev_sibling(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    tw_sibling(this, ctx, false)
-}
-
-fn tw_sibling(this: &JsValue, ctx: &mut Context, forward: bool) -> JsResult<JsValue> {
-    let id = tw_id(this)?;
-    let Some(s) = snap(ctx, id) else {
-        return Ok(JsValue::null());
-    };
-    let Some(shared) = tw_shared(ctx) else {
-        return Ok(JsValue::null());
-    };
-    let root = NodeId::from_index(s.root);
-    let mut node = NodeId::from_index(s.current);
-    loop {
-        if node == root {
-            return Ok(JsValue::null());
-        }
-        let sib = if forward {
-            next_sibling(&shared, node)
-        } else {
-            prev_sibling(&shared, node)
-        };
-        match sib {
-            Some(n) => {
-                if accept(ctx, id, s.what_to_show, n)? == FILTER_ACCEPT {
-                    set_pos(ctx, id, n.index(), false);
-                    return Ok(wrap_node(n, ctx)?.into());
-                }
-                // Skipped: try its first/last child (document order), else its sibling.
-                node = n;
-                let descend = if forward {
-                    first_child(&shared, n)
-                } else {
-                    last_child(&shared, n)
-                };
-                if let Some(c) = descend {
-                    if accept(ctx, id, s.what_to_show, c)? == FILTER_ACCEPT {
-                        set_pos(ctx, id, c.index(), false);
-                        return Ok(wrap_node(c, ctx)?.into());
-                    }
-                    node = c;
-                }
-            }
-            None => {
-                // No more siblings: ascend; if we hit root (or no accepted
-                // ancestor) there is no sibling.
-                match parent(&shared, node) {
-                    Some(p) if p != root => node = p,
-                    _ => return Ok(JsValue::null()),
-                }
-            }
-        }
-    }
-}
-
-/// `parentNode()` — nearest accepted ancestor of `currentNode` within `root`.
-fn tw_parent(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let id = tw_id(this)?;
-    let Some(s) = snap(ctx, id) else {
-        return Ok(JsValue::null());
-    };
-    let Some(shared) = tw_shared(ctx) else {
-        return Ok(JsValue::null());
-    };
-    let root = NodeId::from_index(s.root);
-    let mut node = NodeId::from_index(s.current);
-    while node != root {
-        match parent(&shared, node) {
-            Some(p) => {
-                node = p;
-                if accept(ctx, id, s.what_to_show, node)? == FILTER_ACCEPT {
-                    set_pos(ctx, id, node.index(), false);
-                    return Ok(wrap_node(node, ctx)?.into());
-                }
-                if node == root {
-                    break;
-                }
-            }
-            None => break,
-        }
-    }
-    Ok(JsValue::null())
-}
-
-/// `nextNode()` — next accepted node in document order from `currentNode`.
-fn tw_next(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let id = tw_id(this)?;
-    tw_doc_move(ctx, id, true)
-}
-fn tw_prev(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let id = tw_id(this)?;
-    tw_doc_move(ctx, id, false)
-}
-
-/// TreeWalker `nextNode`/`previousNode`: flat filtered document order from
-/// `currentNode`, updating `currentNode` to the first accepted node.
-fn tw_doc_move(ctx: &mut Context, walker_id: u32, forward: bool) -> JsResult<JsValue> {
-    let Some(s) = snap(ctx, walker_id) else {
-        return Ok(JsValue::null());
-    };
-    let Some(shared) = tw_shared(ctx) else {
-        return Ok(JsValue::null());
-    };
-    let root = NodeId::from_index(s.root);
-    let mut node = NodeId::from_index(s.current);
-    loop {
-        let next = if forward {
-            doc_next(&shared, root, node)
-        } else {
-            doc_prev(&shared, root, node)
-        };
-        match next {
-            Some(n) => {
-                node = n;
-                if accept(ctx, walker_id, s.what_to_show, node)? == FILTER_ACCEPT {
-                    set_pos(ctx, walker_id, node.index(), false);
-                    return Ok(wrap_node(node, ctx)?.into());
-                }
-            }
-            None => return Ok(JsValue::null()),
-        }
     }
 }
 
@@ -556,7 +334,7 @@ fn register(args: &[JsValue], ctx: &mut Context) -> JsResult<u32> {
         what_to_show,
         filter,
         current: root.id.index(),
-        before: true, // NodeIterator starts before root; TreeWalker ignores it.
+        before: true, // NodeIterator starts before root.
     });
     Ok(id)
 }
@@ -571,16 +349,6 @@ pub(crate) fn create_node_iterator(
     Ok(NodeIterator::from_data(NodeIterator { id }, ctx)?.into())
 }
 
-/// `document.createTreeWalker(root, whatToShow?, filter?)`.
-pub(crate) fn create_tree_walker(
-    _this: &JsValue,
-    args: &[JsValue],
-    ctx: &mut Context,
-) -> JsResult<JsValue> {
-    let id = register(args, ctx)?;
-    Ok(TreeWalker::from_data(TreeWalker { id }, ctx)?.into())
-}
-
 /// Build the `NodeFilter` global: the `SHOW_*` / `FILTER_*` constants.
 pub(crate) fn build_node_filter(ctx: &mut Context) -> JsObject {
     use boa_engine::object::ObjectInitializer;
@@ -589,8 +357,17 @@ pub(crate) fn build_node_filter(ctx: &mut Context) -> JsObject {
     ObjectInitializer::new(ctx)
         .property(js_string!("SHOW_ALL"), SHOW_ALL, attr)
         .property(js_string!("SHOW_ELEMENT"), SHOW_ELEMENT, attr)
+        .property(js_string!("SHOW_ATTRIBUTE"), 0x2, attr) // E123-M2: the rest
         .property(js_string!("SHOW_TEXT"), SHOW_TEXT, attr)
+        .property(js_string!("SHOW_CDATA_SECTION"), 0x8, attr)
+        .property(js_string!("SHOW_ENTITY_REFERENCE"), 0x10, attr)
+        .property(js_string!("SHOW_ENTITY"), 0x20, attr)
+        .property(js_string!("SHOW_PROCESSING_INSTRUCTION"), 0x40, attr)
         .property(js_string!("SHOW_COMMENT"), SHOW_COMMENT, attr)
+        .property(js_string!("SHOW_DOCUMENT"), 0x100, attr)
+        .property(js_string!("SHOW_DOCUMENT_TYPE"), 0x200, attr)
+        .property(js_string!("SHOW_DOCUMENT_FRAGMENT"), 0x400, attr)
+        .property(js_string!("SHOW_NOTATION"), 0x800, attr)
         .property(js_string!("FILTER_ACCEPT"), FILTER_ACCEPT, attr)
         .property(js_string!("FILTER_REJECT"), FILTER_REJECT, attr)
         .property(js_string!("FILTER_SKIP"), FILTER_SKIP, attr)

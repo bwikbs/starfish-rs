@@ -324,6 +324,177 @@
   };
   const kids = (e, ...tags) => [...e.children].filter((c) => tags.includes(c.localName));
   const within = (e, sel) => [...e.querySelectorAll(sel)];
+  // --- TreeWalker (DOM §6.2), E123-M2: the algorithms as the spec writes them ---
+  {
+    const get = (name) => {
+      for (let p = doc; p; p = Object.getPrototypeOf(p)) {
+        const d = Object.getOwnPropertyDescriptor(p, name);
+        if (d) return d.get;
+      }
+    };
+    const [up, first, last, next, prev, type] = ['parentNode', 'firstChild', 'lastChild', 'nextSibling', 'previousSibling', 'nodeType'].map(get);
+    const isNode = (n) => n instanceof g.Node;
+    const W = new WeakMap();
+    const state = (w) => {
+      const s = W.get(w);
+      if (!s) throw new TypeError('Illegal invocation');
+      return s;
+    };
+    const [ACCEPT, REJECT, SKIP] = [1, 2, 3];
+    const filter = (s, node) => {
+      if (s.active) throw new g.DOMException('The filter is running.', 'InvalidStateError');
+      if (!(s.whatToShow & (1 << (type.call(node) - 1)))) return SKIP;
+      if (s.filter === null) return ACCEPT;
+      s.active = true;
+      try {
+        const f = s.filter;
+        if (typeof f === 'function') return f.call(undefined, node) >>> 0 & 0xffff;
+        const accept = f.acceptNode;
+        if (typeof accept !== 'function') throw new TypeError('acceptNode is not a function');
+        return accept.call(f, node) >>> 0 & 0xffff;
+      } finally {
+        s.active = false;
+      }
+    };
+    const children = (w, fwd) => {
+      const s = state(w);
+      let node = (fwd ? first : last).call(s.current);
+      while (node !== null) {
+        const result = filter(s, node);
+        if (result === ACCEPT) return (s.current = node);
+        if (result === SKIP) {
+          const child = (fwd ? first : last).call(node);
+          if (child !== null) {
+            node = child;
+            continue;
+          }
+        }
+        while (node !== null) {
+          const sibling = (fwd ? next : prev).call(node);
+          if (sibling !== null) {
+            node = sibling;
+            break;
+          }
+          const parent = up.call(node);
+          if (parent === null || parent === s.root || parent === s.current) return null;
+          node = parent;
+        }
+      }
+      return null;
+    };
+    const siblings = (w, fwd) => {
+      const s = state(w);
+      let node = s.current;
+      if (node === s.root) return null;
+      for (;;) {
+        let sibling = (fwd ? next : prev).call(node);
+        while (sibling !== null) {
+          node = sibling;
+          const result = filter(s, node);
+          if (result === ACCEPT) return (s.current = node);
+          sibling = (fwd ? first : last).call(node);
+          if (result === REJECT || sibling === null) sibling = (fwd ? next : prev).call(node);
+        }
+        node = up.call(node);
+        if (node === null || node === s.root) return null;
+        if (filter(s, node) === ACCEPT) return null;
+      }
+    };
+    const P = g.TreeWalker.prototype;
+    accessor(P, 'root', function () { return state(this).root; });
+    accessor(P, 'whatToShow', function () { return state(this).whatToShow; });
+    accessor(P, 'filter', function () { return state(this).filter; });
+    accessor(P, 'currentNode', function () { return state(this).current; }, function (n) {
+      if (!isNode(n)) throw new TypeError('currentNode must be a Node');
+      state(this).current = n;
+    });
+    methods(P, {
+      parentNode() {
+        const s = state(this);
+        let node = s.current;
+        while (node !== null && node !== s.root) {
+          node = up.call(node);
+          if (node !== null && filter(s, node) === ACCEPT) return (s.current = node);
+        }
+        return null;
+      },
+      firstChild() { return children(this, true); },
+      lastChild() { return children(this, false); },
+      nextSibling() { return siblings(this, true); },
+      previousSibling() { return siblings(this, false); },
+      previousNode() {
+        const s = state(this);
+        let node = s.current;
+        while (node !== s.root) {
+          let sibling = prev.call(node);
+          while (sibling !== null) {
+            node = sibling;
+            let result = filter(s, node);
+            while (result !== REJECT && first.call(node) !== null) {
+              node = last.call(node);
+              result = filter(s, node);
+            }
+            if (result === ACCEPT) return (s.current = node);
+            sibling = prev.call(node);
+          }
+          if (node === s.root || up.call(node) === null) return null;
+          node = up.call(node);
+          if (filter(s, node) === ACCEPT) return (s.current = node);
+        }
+        return null;
+      },
+      nextNode() {
+        const s = state(this);
+        let node = s.current, result = ACCEPT;
+        for (;;) {
+          while (result !== REJECT && first.call(node) !== null) {
+            node = first.call(node);
+            result = filter(s, node);
+            if (result === ACCEPT) return (s.current = node);
+          }
+          let sibling = null;
+          for (let t = node; t !== null; t = up.call(t)) {
+            if (t === s.root) return null;
+            sibling = next.call(t);
+            if (sibling !== null) break;
+          }
+          if (sibling === null) return null;
+          node = sibling;
+          result = filter(s, node);
+          if (result === ACCEPT) return (s.current = node);
+        }
+      },
+    });
+    const create = function createTreeWalker(root, whatToShow = 0xffffffff, f = null) {
+      if (!isNode(root)) throw new TypeError("Failed to execute 'createTreeWalker': parameter 1 is not of type 'Node'.");
+      if (f !== null && f !== undefined && typeof f !== 'object' && typeof f !== 'function') throw new TypeError('The filter is not an object.');
+      const w = Object.create(P);
+      W.set(w, { root, whatToShow: whatToShow >>> 0, filter: f ?? null, current: root, active: false });
+      return w;
+    };
+    define(create, 'length', { value: 1 });
+    methods(g.Document.prototype, { createTreeWalker: create });
+  }
+
+  // E123-M1: `getElementsBy*()` give a live HTMLCollection, read again
+  // only when the document has changed since.
+  for (const P of [g.Document.prototype, g.Element.prototype]) {
+    for (const m of ['getElementsByTagName', 'getElementsByTagNameNS', 'getElementsByClassName']) {
+      const read = P[m];
+      const f = function (...args) {
+        const root = this;
+        let now = Array.from(read.apply(root, args)), at = native.version(root);
+        return collection(() => {
+          const v = native.version(root);
+          if (v !== at) [at, now] = [v, Array.from(read.apply(root, args))];
+          return now;
+        });
+      };
+      define(f, 'length', { value: read.length });
+      define(f, 'name', { value: m });
+      methods(P, { [m]: f });
+    }
+  }
   for (const [k, sel] of [['forms', 'form'], ['images', 'img'], ['links', 'a[href],area[href]'], ['scripts', 'script'], ['anchors', 'a[name]'], ['embeds', 'embed'], ['plugins', 'embed']]) {
     live('Document', k, (d) => within(d, sel)); // E108-M2
   }

@@ -32,7 +32,6 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
     accessor(class, "documentElement", get_document_element, None);
     accessor(class, "title", get_title, Some(set_title)); // E107-M4: setter
     method(class, "createNodeIterator", 1, create_node_iterator); // E52-M2
-    method(class, "createTreeWalker", 1, create_tree_walker); // E52-M2
     method(class, "createRange", 0, create_range); // E57-M3
     accessor(class, "activeElement", get_active_element, None); // E81-M2
     method(class, "hasFocus", 0, |_t, _a, _ctx| Ok(true.into())); // E81-M2
@@ -166,13 +165,16 @@ fn create_document(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
     Ok(wrap_node(id, ctx)?.into())
 }
 
-/// E96-M2: `createDocumentType(name, publicId, systemId)`.
-/// shortcut: the public / system ids are dropped, keep them if a page reads them.
+/// E96-M2: `createDocumentType(name, publicId, systemId)`. E123-M3: with
+/// its identifiers.
 fn create_document_type(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let name = arg_str(args, 0, ctx)?;
-    let id = super::doc_state_shared(ctx)?
-        .borrow_mut()
-        .create_doctype(&name);
+    let (public_id, system_id) = (arg_str(args, 1, ctx)?, arg_str(args, 2, ctx)?);
+    let shared = super::doc_state_shared(ctx)?;
+    let id = shared.borrow_mut().create_doctype(&name);
+    if let NodeKind::Doctype(d) = &mut shared.borrow_mut().node_mut(id).kind {
+        (d.public_id, d.system_id) = (public_id, system_id);
+    }
     Ok(wrap_node(id, ctx)?.into())
 }
 
@@ -272,11 +274,6 @@ fn create_range(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<J
 /// E52-M2: `document.createNodeIterator(root, whatToShow?, filter?)`.
 fn create_node_iterator(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     super::traversal::create_node_iterator(_t, args, ctx)
-}
-
-/// E52-M2: `document.createTreeWalker(root, whatToShow?, filter?)`.
-fn create_tree_walker(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    super::traversal::create_tree_walker(_t, args, ctx)
 }
 
 /// The nodes below `root` in document order.

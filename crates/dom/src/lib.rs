@@ -1913,7 +1913,8 @@ impl Document {
             NodeKind::ProcessingInstruction(t, d) => self.push(NodeKind::ProcessingInstruction(t, d)),
             // E91-M5: keep the identifiers.
             NodeKind::Doctype(d) => self.push(NodeKind::Doctype(d)),
-            NodeKind::Document => self.create_element("div"), // not reached
+            // E123-M3: a detached document, as `createDocument()` makes.
+            NodeKind::Document => self.push(NodeKind::Document),
             // E33-M1: bare clone (deep shadow-clone is a non-goal).
             NodeKind::ShadowRoot(m) => self.push(NodeKind::ShadowRoot(m)),
             // E63-M2: shallow clone → a fresh empty fragment.

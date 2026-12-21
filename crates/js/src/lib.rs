@@ -3183,6 +3183,24 @@ el.remove();\
     }
 
     #[test]
+    fn tree_walker_reject_prunes_and_collections_are_live() {
+        // E123-M2: a rejected node's subtree is not walked (a skipped one's is);
+        // E123-M1: `getElementsByClassName` sees a class added later.
+        assert_eq!(
+            log_of(
+                "<div id=t><p class=r><b>x</b></p><i><u>y</u></i></div>\
+                 <script>var w=document.createTreeWalker(document.getElementById('t'),\
+                 NodeFilter.SHOW_ELEMENT,function(n){return n.className=='r'?2:n.localName=='i'?3:1});\
+                 var names=[];var n;while(n=w.nextNode())names.push(n.nodeName);\
+                 var c=document.getElementsByClassName('k'),before=c.length;\
+                 document.querySelector('b').className='k';\
+                 console.log(names.join(','),before,c.length,c instanceof HTMLCollection,w.root.id)</script>"
+            ),
+            "U 0 1 true t"
+        );
+    }
+
+    #[test]
     fn node_iterator_show_text_only_text_nodes() {
         // SHOW_TEXT yields only the text nodes, in document order.
         assert_eq!(
