@@ -3443,6 +3443,18 @@ mod tests {
         assert_eq!(px(&inline, 52, 10), (0, 0, 255, 255));
     }
 
+    /// E138-M6: a filter brings what is left of the page into it.
+    #[test]
+    fn filter_reaches_outside_the_page() {
+        let at = |x: u32, css: &str| {
+            let css = format!("position:absolute;left:-60px;width:40px;background:red;{css}");
+            px(&painted(&format!("<div></div><div style='top:0;{css}'></div>")), x, 10)
+        };
+        let shadow = "filter:drop-shadow(70px 0 blue)";
+        assert_eq!([5, 15, 45, 55].map(|x| at(x, shadow).0), [255, 0, 0, 255]);
+        assert_eq!(at(15, &format!("{shadow};opacity:.5")), (128, 128, 255, 255));
+    }
+
     #[test]
     fn collect_author_sheets_inline_only() {
         let dir = e3_dir();

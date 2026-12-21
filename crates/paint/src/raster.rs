@@ -135,6 +135,24 @@ fn run_cmds(
                 blend,
                 mask,
             } => {
+                // E138-M6: a filter can bring what is outside of the page into it.
+                // shortcut: not with a mask, nor for a `url()` filter; draw those on
+                // a larger layer too when a page needs it.
+                if !filter.is_empty() && mask.is_none() {
+                    let group = &cmds[next..next + group_len(&cmds[next..])];
+                    let reach = filter_outset(filter);
+                    let need = beyond_canvas(group, &[1.0, 0.0, 0.0, 1.0, 0.0, 0.0], canvas, reach);
+                    let at = need.map(|n| px_union(n, px_meet(px_grow(n, reach), canvas)));
+                    let layer = at.and_then(|at| draw_beyond(group, at, fonts, images));
+                    if let (Some(at), Some(mut layer)) = (at, layer) {
+                        apply_filters(&mut layer, filter);
+                        let (dst, drawn) = draw_target(&mut stack, base);
+                        composite_layer(dst, &layer, at[0], at[1], *opacity, *blend);
+                        mark_drawn(drawn, px_meet(at, canvas));
+                        next += group.len() + 1;
+                        continue;
+                    }
+                }
                 if let Some(layer) = take_layer(&mut pool, width, height) {
                     stack.push((
                         layer,
@@ -162,17 +180,13 @@ fn run_cmds(
                 // E108-M4: content a page-size layer would cut off gets a layer
                 // of its own place and size.
                 let group = &cmds[next..next + group_len(&cmds[next..])];
-                if let Some(at) = beyond_canvas(group, matrix, canvas) {
-                    let (w, h) = ((at[2] - at[0]) as u32, (at[3] - at[1]) as u32);
-                    if let Some(mut layer) = Pixmap::new(w, h) {
+                if let Some(at) = beyond_canvas(group, matrix, canvas, 0) {
+                    if let Some(layer) = draw_beyond(group, at, fonts, images) {
                         let (x, y) = (at[0] as f32, at[1] as f32);
-                        let mut group = group.to_vec();
-                        crate::shift::shift_all(&mut group, (-x, -y));
-                        run_cmds(&mut layer, &group, w, h, None, fonts, images);
                         let [a, b, c, d, e, f] = *matrix;
                         let m = [a, b, c, d, a * x + c * y + e, b * x + d * y + f];
                         let (dst, drawn) = draw_target(&mut stack, base);
-                        let all = [0, 0, w as i32, h as i32];
+                        let all = [0, 0, layer.width() as i32, layer.height() as i32];
                         mark_drawn(drawn, composite_transform_layer(dst, &layer, m, all));
                         next += group.len() + 1;
                         continue;
@@ -505,13 +519,25 @@ fn cmd_box(cmd: &PaintCmd) -> Option<[f32; 4]> {
     })
 }
 
-/// E108-M4: the commands of the transform group that starts `cmds`.
+/// E108-M4: the commands of the group (E138-M6: of any kind) that starts `cmds`.
 fn group_len(cmds: &[PaintCmd]) -> usize {
     let mut depth = 1;
     let end = cmds.iter().position(|c| {
         match c {
-            PaintCmd::PushTransform { .. } => depth += 1,
-            PaintCmd::PopTransform => depth -= 1,
+            PaintCmd::PushTransform { .. }
+            | PaintCmd::PushLayer { .. }
+            | PaintCmd::PushBgGroup
+            | PaintCmd::PushTextClip { .. }
+            | PaintCmd::PushClip { .. }
+            | PaintCmd::PushClipPath { .. }
+            | PaintCmd::PushSvgClip { .. }
+            | PaintCmd::PushSvgMask { .. }
+            | PaintCmd::PushSvgFilter { .. } => depth += 1,
+            PaintCmd::PopTransform
+            | PaintCmd::PopLayer
+            | PaintCmd::PopBgGroup
+            | PaintCmd::PopTextClip
+            | PaintCmd::PopClip => depth -= 1,
             _ => {}
         }
         depth == 0
@@ -519,13 +545,30 @@ fn group_len(cmds: &[PaintCmd]) -> usize {
     end.unwrap_or(cmds.len())
 }
 
-/// E108-M4: the area of `group`'s own pixels that `m` brings onto `canvas`,
-/// when a part of it is outside `canvas`.
-fn beyond_canvas(group: &[PaintCmd], m: &[f32; 6], canvas: Px) -> Option<Px> {
+/// E108-M4: `group` drawn on a layer for the area `at`.
+fn draw_beyond(group: &[PaintCmd], at: Px, fonts: &FontDb, images: &ImageStore) -> Option<Pixmap> {
+    let size = |a: i32, b: i32| (b as i64 - a as i64).max(0);
+    let (w, h) = (size(at[0], at[2]), size(at[1], at[3]));
+    // shortcut: a layer of over 64M pixels (a huge box scaled down) falls back
+    // to the part inside the page; draw through the matrix when a page needs it.
+    if w.saturating_mul(h) > 1 << 26 {
+        return None;
+    }
+    let (w, h) = (w as u32, h as u32);
+    let mut layer = Pixmap::new(w, h)?;
+    let mut group = group.to_vec();
+    crate::shift::shift_all(&mut group, (-at[0] as f32, -at[1] as f32));
+    run_cmds(&mut layer, &group, w, h, None, fonts, images);
+    Some(layer)
+}
+
+/// E108-M4: the area of `group`'s own pixels that `m` brings onto `canvas`, or
+/// up to `reach` from it, when a part of it is outside `canvas`.
+fn beyond_canvas(group: &[PaintCmd], m: &[f32; 6], canvas: Px, reach: i32) -> Option<Px> {
     let invert = Transform::from_row(m[0], m[1], m[2], m[3], m[4], m[5]).invert()?;
     let invert = [invert.sx, invert.ky, invert.kx, invert.sy, invert.tx, invert.ty];
     let [l, t, r, b] = canvas.map(|v| v as f32);
-    let seen = map_px(&invert, l, t, r, b);
+    let seen = px_grow(map_px(&invert, l, t, r, b), reach);
     // What the group draws: nested transforms and filters move it.
     let (mut drawn, mut reach, mut at) = (PX_EMPTY, 0, vec![Transform::identity()]);
     for c in group {
@@ -557,11 +600,7 @@ fn beyond_canvas(group: &[PaintCmd], m: &[f32; 6], canvas: Px) -> Option<Px> {
     let need = px_grow(px_meet(px_grow(drawn, reach), seen), 3);
     // 5: those and the slack of `cmd_box` and `map_px`.
     let cut = need[0] < -5 || need[1] < -5 || need[2] > canvas[2] + 5 || need[3] > canvas[3] + 5;
-    // shortcut: a layer of over 64M pixels (a huge box scaled down) falls back
-    // to the part inside the page; draw through the matrix when a page needs it.
-    let size = |a: i32, b: i32| (b as i64 - a as i64).max(0);
-    let fits = size(need[0], need[2]) * size(need[1], need[3]) <= 1 << 26;
-    (!px_empty(need) && cut && fits).then_some(need)
+    (!px_empty(need) && cut).then_some(need)
 }
 
 /// E103-M5: the pixel rows in which the raster of `new` can differ from the
