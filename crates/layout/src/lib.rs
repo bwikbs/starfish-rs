@@ -3260,8 +3260,9 @@ mod tests {
 
     #[test]
     fn aspect_ratio_reverse_border_box_uses_content_height() {
-        // border-box height:100 with 10px padding each side → content height 80;
-        // width = 80 * 2 = 160 (ratio applies to the content box, not border box).
+        // E119-M1: border-box height:100 with 10px padding each side → the
+        // border box 200 wide (the ratio sizes the box `box-sizing` names),
+        // content 180.
         let (doc, t) = build(
             "<html><body><div id='a'></div></body></html>",
             "body{margin:0} #a{margin:0;box-sizing:border-box;height:100px;\
@@ -3269,7 +3270,7 @@ mod tests {
         );
         let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
         let a = box_for(&root, find_id(&doc, "a")).unwrap();
-        assert_eq!(a.dimensions.content.width, 160.0);
+        assert_eq!(a.dimensions.content.width, 180.0);
     }
 
     #[test]

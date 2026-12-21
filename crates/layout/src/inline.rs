@@ -1119,13 +1119,20 @@ fn natural_size(b: &LayoutBox, doc: &Document, images: &dyn ImageSource) -> Natu
 }
 
 /// E108-M7: the ratio of width and height a replaced element keeps.
+/// E119-M1: with `auto <ratio>`, its natural ratio comes first.
 pub(crate) fn replaced_ratio(
     b: &LayoutBox,
     style: &ComputedStyle,
     doc: &Document,
     images: &dyn ImageSource,
 ) -> Option<f32> {
-    style.aspect_ratio.filter(|r| *r > 0.0).or(natural_size(b, doc, images).size.ratio)
+    let given = style.aspect_ratio.filter(|r| *r > 0.0);
+    let natural = || natural_size(b, doc, images).size.ratio;
+    if style.aspect_ratio_auto {
+        natural().or(given)
+    } else {
+        given.or_else(natural)
+    }
 }
 
 /// E108-M7: the content size of a replaced element (CSS 2.1 §10.3.2, §10.4,
@@ -1148,8 +1155,10 @@ pub(crate) fn replaced_size(
     let w = resolve(&style.width, cbw).map(|w| content_from_specified(w, sizing, pb_h));
     let h = on_height(&style.height);
     let h = resolve(&h, cbw).map(|h| content_from_specified(h, sizing, pb_v));
-    // E108-M6: an `aspect-ratio` of a border-box box is that of its border box.
-    let (bh, bv) = match style.aspect_ratio.is_some() && sizing == starfish_style::BoxSizing::BorderBox {
+    // E108-M6: an `aspect-ratio` of a border-box box is that of its border box
+    // (E119-M1: not with `auto`, nor a natural ratio).
+    let given = style.aspect_ratio.is_some() && (!style.aspect_ratio_auto || size.ratio.is_none());
+    let (bh, bv) = match given && sizing == starfish_style::BoxSizing::BorderBox {
         true => (pb_h, pb_v),
         false => (0.0, 0.0),
     };

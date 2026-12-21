@@ -1990,8 +1990,11 @@ pub struct ComputedStyle {
     pub height: Length,
 
     // `aspect-ratio` (E18-M1) as a width/height ratio. NOT inherited; initial
-    // `auto` ⇒ `None`. The two-value `auto <ratio>` fallback is not modeled.
+    // `auto` ⇒ `None`.
     pub aspect_ratio: Option<f32>,
+    // E119-M1: `auto` came with the ratio (`auto 16/9`): a natural ratio wins,
+    // and the ratio sizes the content box whatever `box-sizing`.
+    pub aspect_ratio_auto: bool,
 
     // box-sizing + min/max constraints (E13-M1). NOT inherited. `min_*` Auto ⇒ 0
     // (no lower bound); `max_*` Auto ⇒ no upper bound (+∞).
@@ -2533,7 +2536,7 @@ pub const REPAINT_FIELDS: &[&str] = &[
 /// `float`, `clear`, `content`, `white-space`, `text-transform`, the list
 /// styles, `initial-letter`) and everything not listed are a `Rebuild`.
 pub const REFLOW_FIELDS: &[&str] = &[
-    "width", "height", "aspect_ratio", "box_sizing", "vertical_align", "min_width",
+    "width", "height", "aspect_ratio", "aspect_ratio_auto", "box_sizing", "vertical_align", "min_width",
     "min_height", "max_width", "max_height", "margin_top", "margin_right", "margin_bottom",
     "margin_left", "padding_top", "padding_right", "padding_bottom", "padding_left",
     "border_top_width", "border_right_width", "border_bottom_width", "border_left_width",
@@ -2615,6 +2618,7 @@ impl ComputedStyle {
                 "width" => self.width.clone_from(&old.width),
                 "height" => self.height.clone_from(&old.height),
                 "aspect_ratio" => self.aspect_ratio.clone_from(&old.aspect_ratio),
+                "aspect_ratio_auto" => self.aspect_ratio_auto = old.aspect_ratio_auto,
                 "box_sizing" => self.box_sizing.clone_from(&old.box_sizing),
                 "vertical_align" => self.vertical_align.clone_from(&old.vertical_align),
                 "min_width" => self.min_width.clone_from(&old.min_width),
@@ -2912,6 +2916,7 @@ impl ComputedStyle {
             width: Length::Auto,
             height: Length::Auto,
             aspect_ratio: None,
+            aspect_ratio_auto: false,
             box_sizing: BoxSizing::ContentBox,
             vertical_align: VerticalAlign::Baseline,
             min_width: Length::Auto,

@@ -5316,6 +5316,13 @@ mod tests {
         // `auto` → None.
         let (doc3, t3) = style("<div>x</div>", "div { aspect-ratio: auto }");
         assert_eq!(t3.computed(find(&doc3, "div")).aspect_ratio, None);
+
+        // E119-M1: `auto <ratio>` keeps both; a zero term is `auto`.
+        let (doc4, t4) = style("<div>x</div>", "div { aspect-ratio: 2/1 auto }");
+        let c = t4.computed(find(&doc4, "div"));
+        assert_eq!((c.aspect_ratio, c.aspect_ratio_auto), (Some(2.0), true));
+        let (doc5, t5) = style("<div>x</div>", "div { aspect-ratio: 0 / 1 }");
+        assert_eq!(t5.computed(find(&doc5, "div")).aspect_ratio, None);
     }
 
     // --- E2-M5: background gradient / border-radius / box-shadow / opacity ---

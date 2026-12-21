@@ -47,6 +47,35 @@ pub(crate) fn content_from_specified(spec: f32, bs: BoxSizing, pb: f32) -> f32 {
     }
 }
 
+/// E119-M1: `style`'s `aspect-ratio`, and whether it sizes the border box
+/// (`box-sizing: border-box` without `auto`) rather than the content box.
+fn box_ratio(style: &ComputedStyle) -> Option<(f32, bool)> {
+    let r = style.aspect_ratio.filter(|r| *r > 0.0)?;
+    let border = style.box_sizing == BoxSizing::BorderBox && !style.aspect_ratio_auto;
+    Some((r, border))
+}
+
+/// E119-M1: the content height `aspect-ratio` gives a content width `w`;
+/// `pb_h` / `pb_v` are the padding + border across / down.
+pub(crate) fn ratio_height(style: &ComputedStyle, w: f32, pb_h: f32, pb_v: f32) -> Option<f32> {
+    let (r, border) = box_ratio(style)?;
+    Some(if border {
+        ((w + pb_h) / r - pb_v).max(0.0)
+    } else {
+        w / r
+    })
+}
+
+/// E119-M1: the content width `aspect-ratio` gives a content height `h`.
+pub(crate) fn ratio_width(style: &ComputedStyle, h: f32, pb_h: f32, pb_v: f32) -> Option<f32> {
+    let (r, border) = box_ratio(style)?;
+    Some(if border {
+        ((h + pb_v) * r - pb_h).max(0.0)
+    } else {
+        h * r
+    })
+}
+
 /// E108-M4: the definite content height `b`'s `height` gives, if any. A
 /// percentage resolves against the containing block height layout passed down
 /// (E91-M2 / E92-M2), else acts as `auto`.
@@ -166,6 +195,31 @@ pub(crate) fn layout_block_sized(
     if used_w.is_none() {
         let cbw = containing.content.width;
         style = content_sizes(b, style, cbw, styled, doc, m, images, cache);
+        // E119-M1: a width an `aspect-ratio` gives from the height is at least
+        // the content's min-content width (the automatic minimum, CSS Sizing 4
+        // §5.2), unless the box scrolls. (Not in the probe that measures it.)
+        let from_height = fit.is_none()
+            && !b.probe
+            && style.width == Length::Auto
+            && style.min_width == Length::Auto
+            && !style.overflow.scrolls()
+            && box_ratio(&style).is_some()
+            && specified_height(&style, b.cb_height).is_some();
+        if from_height {
+            let pb_h = match style.box_sizing {
+                BoxSizing::ContentBox => 0.0,
+                BoxSizing::BorderBox => {
+                    resolve_or_zero(&style.padding_left, cbw)
+                        + resolve_or_zero(&style.padding_right, cbw)
+                        + style.border_left_width
+                        + style.border_right_width
+                }
+            };
+            // (A definite max-width caps it.)
+            let max = resolve(&style.max_width, cbw).unwrap_or(f32::INFINITY);
+            let min = content_widths(b, styled, doc, m, images, cache).min;
+            style.to_mut().min_width = Length::Px((min + pb_h).min(max));
+        }
     }
     // shortcut: in the block axis the content's size is what `auto` gives; a
     // `min-height: min-content` over a smaller `height` is not seen.
@@ -234,7 +288,13 @@ pub(crate) fn layout_block_sized(
     let own_h = match def_h {
         Some(h) => Some(h),
         None if matches!(b.style, BoxStyleRef::Anonymous(_)) => b.cb_height,
-        None => definite_height(&style, b.cb_height, pb_v(b)),
+        // E119-M1: so is the height an `aspect-ratio` gives.
+        None => definite_height(&style, b.cb_height, pb_v(b)).or_else(|| {
+            let d = &b.dimensions;
+            let pb_h = d.padding.left + d.padding.right + d.border.left + d.border.right;
+            let h = ratio_height(&style, d.content.width, pb_h, pb_v(b))?;
+            Some(clamp_height(h, &style, b.cb_height, pb_v(b)))
+        }),
     };
     // E93-M7: grid / table set their items' and cells' `cb_height` themselves
     // (grid area, cell slot — E93-M2), not from the container's own height.
@@ -288,7 +348,7 @@ pub(crate) fn layout_block_sized(
     let natural = b.dimensions.content.height;
     // (A table has seen to its height, which is at least what its rows need.)
     if !matches!(style.display, Display::Table | Display::InlineTable) {
-        calculate_block_height(b, &style, containing.content.width);
+        calculate_block_height(b, &style);
     }
     if b.dimensions.content.height != natural {
         // E108-M7: a height of its own keeps the children's margins inside.
@@ -523,7 +583,7 @@ fn shrink_to_fit(
         || b.replaced_block
         || matches!(s.display, Display::Table | Display::InlineTable)
         || s.writing_mode.is_vertical()
-        || (s.aspect_ratio.is_some_and(|r| r > 0.0) && matches!(s.height, Length::Px(_)))
+        || (box_ratio(s).is_some() && specified_height(s, b.cb_height).is_some())
     {
         return None;
     }
@@ -597,25 +657,18 @@ fn calculate_block_width(
 
     let (used_width, used_ml, used_mr) = if width_is_auto {
         // Auto width fills available space; auto margins → 0. Exception
-        // (E18-M1): width auto + definite Px height + `aspect-ratio` ⇒ derive
-        // width = height * ratio instead of filling (percent height against an
-        // indefinite CB is deferred). The min/max-width clamp below still applies.
-        let w = match style.aspect_ratio {
-            Some(ratio) if ratio > 0.0 => match style.height {
-                // A border-box height folds vertical padding+border in; the
-                // ratio applies to the content box, so convert first (padding %
-                // resolves against the containing width `cb`, per CSS).
-                Length::Px(h) => {
-                    let pb_v = resolve_or_zero(&style.padding_top, cb)
-                        + resolve_or_zero(&style.padding_bottom, cb)
-                        + style.border_top_width
-                        + style.border_bottom_width;
-                    (content_from_specified(h, style.box_sizing, pb_v) * ratio).max(0.0)
-                }
-                _ => fill,
-            },
-            _ => fill,
-        };
+        // (E18-M1): width auto + definite height + `aspect-ratio` ⇒ derive
+        // the width from the height instead of filling (E119-M1: a percentage
+        // of a definite height too, after min / max-height). The min/max-width
+        // clamp below still applies.
+        let pb_v = resolve_or_zero(&style.padding_top, cb)
+            + resolve_or_zero(&style.padding_bottom, cb)
+            + style.border_top_width
+            + style.border_bottom_width;
+        let w = box_ratio(style)
+            .and_then(|_| definite_height(style, b.cb_height, pb_v))
+            .and_then(|h| ratio_width(style, h, pb_h, pb_v))
+            .unwrap_or(fill);
         (w, margin_l.unwrap_or(0.0), margin_r.unwrap_or(0.0))
     } else {
         let w = width_resolved.unwrap();
@@ -1186,23 +1239,30 @@ fn pass_cb_height(children: &mut [LayoutBox], h: Option<f32>) {
 /// box-sizing folds vertical padding+border into a Px height; min/max-height
 /// clamp the content height (E13-M1). E92-M2: percentages resolve against
 /// `b.cb_height` when it is definite.
-fn calculate_block_height(b: &mut LayoutBox, style: &ComputedStyle, cb_width: f32) {
+fn calculate_block_height(b: &mut LayoutBox, style: &ComputedStyle) {
     let pb_v = pb_v(b);
     match specified_height(style, b.cb_height) {
         Some(v) => b.dimensions.content.height = content_from_specified(v, style.box_sizing, pb_v),
         // Auto, or a percentage / calc() / math tree against an indefinite CB.
         None => {
             // content.height already holds the accumulated child/inline height.
-            // `aspect-ratio` (E18-M1): height auto + definite width property
-            // ⇒ derive height = content_width / ratio (before the min/max clamp,
-            // so an explicit max-height still caps the derived value).
-            if let Some(ratio) = style.aspect_ratio {
-                if ratio > 0.0
-                    && matches!(style.height, Length::Auto)
-                    && resolve(&style.width, cb_width).is_some()
-                {
-                    b.dimensions.content.height = b.dimensions.content.width / ratio;
-                }
+            // `aspect-ratio` (E18-M1): height auto ⇒ derive it from the used
+            // width (E119-M1: an `auto` width too), before the min/max clamp so
+            // an explicit max-height still caps it. With `min-height: auto` and
+            // no scrolling, content taller than that grows the box (the
+            // automatic content-based minimum, CSS Sizing 4 §5.2).
+            let pb_h = b.dimensions.padding.left
+                + b.dimensions.padding.right
+                + b.dimensions.border.left
+                + b.dimensions.border.right;
+            if let Some(h) = ratio_height(style, b.dimensions.content.width, pb_h, pb_v) {
+                let content = b.dimensions.content.height;
+                // (`auto_height` measures for a flex / table: its `min-height`
+                // is not the box's own.)
+                let auto_min = matches!(style.min_height, Length::Auto)
+                    && !style.overflow.scrolls()
+                    && !b.auto_height;
+                b.dimensions.content.height = if auto_min { h.max(content) } else { h };
             }
         }
     }

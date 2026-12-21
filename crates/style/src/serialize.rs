@@ -542,7 +542,10 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
             VerticalAlign::Length(l) => length(l),
             v => keyword(v)?,
         },
-        "aspect-ratio" => c.aspect_ratio.map_or("auto".into(), |r| format!("{} / 1", num(r))),
+        "aspect-ratio" => c.aspect_ratio.map_or("auto".into(), |r| {
+            let auto = if c.aspect_ratio_auto { "auto " } else { "" };
+            format!("{auto}{} / 1", num(r))
+        }),
         "overflow-x" => kw(&c.overflow.x)?,
         "overflow-y" => kw(&c.overflow.y)?,
         "cursor" => CURSOR_KEYWORDS[c.cursor as usize].into(),

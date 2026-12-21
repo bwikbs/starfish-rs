@@ -506,7 +506,11 @@ pub(crate) fn apply_declaration(
                 style.box_sizing = bs;
             }
         }
-        "aspect-ratio" => set_aspect_ratio(comps, &mut style.aspect_ratio),
+        "aspect-ratio" => {
+            if let Some((ratio, auto)) = aspect_ratio_of(comps) {
+                (style.aspect_ratio, style.aspect_ratio_auto) = (ratio, auto);
+            }
+        }
         "vertical-align" => {
             if let Some(v) = vertical_align_of(comps, em_basis, rem, vp) {
                 style.vertical_align = v;
@@ -2088,7 +2092,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         }
         "box-sizing" => c!(box_sizing),
         "vertical-align" => c!(vertical_align),
-        "aspect-ratio" => c!(aspect_ratio),
+        "aspect-ratio" => c!(aspect_ratio, aspect_ratio_auto),
         "min-width" => c!(min_width),
         "min-height" => c!(min_height),
         "max-width" => c!(max_width),
@@ -3353,35 +3357,29 @@ fn set_len(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport, slot: &mu
     }
 }
 
-/// `aspect-ratio` (E18-M1). Accepts `<number>` (`1.5`), `<w> / <h>` (`16/9`,
-/// slash is `Component::Raw("/")`), or `auto`. `auto` (incl. the two-value
-/// `auto <ratio>` fallback, whose ratio we ignore for the MVP) ⇒ `None`. A
-/// non-positive or malformed ratio leaves the slot unchanged (set_len policy).
-fn set_aspect_ratio(comps: &[Component], slot: &mut Option<f32>) {
+/// `aspect-ratio` (E18-M1): `auto`, `<ratio>` or (E119-M1) both, as (the
+/// ratio, `auto` given); `<ratio>` is `<number>` (`1.5`) or `<w> / <h>`
+/// (`16/9`, the slash a `Component::Raw("/")`). A ratio with a zero term is
+/// degenerate: as `auto`. `None` when malformed.
+fn aspect_ratio_of(comps: &[Component]) -> Option<(Option<f32>, bool)> {
     let auto = |c: &Component| matches!(c, Component::Keyword(k) if k.eq_ignore_ascii_case("auto"));
     let ratio = match comps {
         [first, rest @ ..] if auto(first) => rest,
         [rest @ .., last] if auto(last) => rest,
         all => all,
     };
-    // shortcut: with `auto`, the ratio is not modeled.
-    let mut given = ratio.is_empty().then_some(0.0);
-    if ratio.len() < comps.len() {
-        set_aspect_ratio(ratio, &mut given);
-        if given.is_some() {
-            *slot = None;
-        }
-        return;
-    }
-    match comps {
-        [Component::Number(n)] if *n > 0.0 => *slot = Some(*n),
+    let given = ratio.len() < comps.len();
+    let r = match ratio {
+        [] if given => return Some((None, true)),
+        [Component::Number(n)] if *n >= 0.0 => *n,
         [Component::Number(w), Component::Raw(s), Component::Number(h)]
-            if s == "/" && *w > 0.0 && *h > 0.0 =>
+            if s == "/" && *w >= 0.0 && *h >= 0.0 =>
         {
-            *slot = Some(*w / *h)
+            *w / *h
         }
-        _ => {}
-    }
+        _ => return None,
+    };
+    Some(((r > 0.0 && r.is_finite()).then_some(r), given))
 }
 
 /// `object-fit` keyword (E15-M1). Unknown keywords ignored (`None`).
