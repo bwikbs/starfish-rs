@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<!-- Epic 121: conditional rules and stylesheet syntax — @supports with
+     initial values, @media and @supports inside one another, at-rules that
+     end at a `;`, an empty @media prelude, and the error recovery of CSS
+     Syntax 3 (each box is green when the rule is read right). -->
+<html>
+<head>
+<style>
+  body { font: 14px sans-serif; margin: 16px; width: 720px; color: #333; }
+  h3 { font: bold 15px sans-serif; margin: 16px 0 6px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .t { padding: 8px; background: #c33; color: white; font: 12px monospace; white-space: pre-wrap; }
+
+  /* @supports takes a declaration with its initial value. */
+  @supports (margin: 0) { #s1 { background: #393; } }
+  @supports (display: grid) and (not (display: no-such)) { #s2 { background: #393; } }
+  @supports (margin: 0;) { #s3 { background: #c33 !important; } }
+  #s3 { background: #393; }
+
+  /* Nested conditional rules. */
+  @media screen { @supports (color: red) { #n1 { background: #393; } } }
+  @supports (color: red) { @media (min-width: 1px) { #n2 { background: #393; } } }
+  @media print { @supports (color: red) { #n3 { background: #c33 !important; } } }
+  #n3 { background: #393; }
+
+  /* An at-rule ended by `;` does not take the next block. */
+  @supports (color: red);
+  #r1 { background: #393; }
+  @media{ #r2 { background: #393; } }
+  @media not (unknown-feature) { #r3 { background: #c33 !important; } }
+  #r3 { background: #393; }
+
+  /* Error recovery. */
+  @foo [;] { #e1 { background: #c33 !important; } }
+  #e1 { background: #393; }
+  #e2 { background: #393; background: #c33 ! bad; }
+  #6x, #e3 { background: #c33 !important; }
+  #e3 { background: #393; }
+  #e4 { background: #393; background: "red"; }
+  #e5 { background: #393; color: rgb(100%, 0, 0); }
+  #e6 { background: #393; { background: #c33; } }
+</style>
+</head>
+<body>
+<h3>@supports</h3>
+<div class=grid>
+  <div class=t id=s1>@supports (margin: 0)</div>
+  <div class=t id=s2>(display: grid) and (not …)</div>
+  <div class=t id=s3>(margin: 0;) is false</div>
+</div>
+<h3>Nested @media and @supports</h3>
+<div class=grid>
+  <div class=t id=n1>@media screen { @supports … }</div>
+  <div class=t id=n2>@supports … { @media … }</div>
+  <div class=t id=n3>@media print { @supports … }</div>
+</div>
+<h3>Statements and preludes</h3>
+<div class=grid>
+  <div class=t id=r1>@supports (color: red);</div>
+  <div class=t id=r2>@media{</div>
+  <div class=t id=r3>not (unknown-feature)</div>
+</div>
+<h3>Error recovery</h3>
+<div class=grid>
+  <div class=t id=e1>@foo [;] { … }</div>
+  <div class=t id=e2>red ! bad</div>
+  <div class=t id=e3>#6x, #e3</div>
+  <div class=t id=e4>background: "red"</div>
+  <div class=t id=e5 style="color:white">rgb(100%, 0, 0)</div>
+  <div class=t id=e6>{ background: … }</div>
+</div>
+</body>
+</html>

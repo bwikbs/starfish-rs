@@ -1,5 +1,6 @@
 //! Declaration → typed field application (§5). Reuses M2's typed components.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 
 use starfish_css::{parse_component_values, Component, Declaration, Rgba};
@@ -291,7 +292,17 @@ pub(crate) fn declaration_supported(decl: &Declaration, vp: Viewport) -> bool {
     }
     // E121-M1: as `CSS.supports` judges it, so that an initial value
     // (`margin: 0`) is supported too; the probe below only when it can't tell.
-    if let Some(valid) = declaration_valid(&decl.name, &decl.value.raw) {
+    // Remembered: every restyle evaluates each `@supports` again.
+    thread_local! {
+        static VALID: RefCell<HashMap<(String, String), Option<bool>>> = RefCell::default();
+    }
+    let key = (decl.name.clone(), decl.value.raw.clone());
+    let valid = VALID.with(|m| {
+        *m.borrow_mut()
+            .entry(key)
+            .or_insert_with_key(|(n, v)| declaration_valid(n, v))
+    });
+    if let Some(valid) = valid {
         return valid;
     }
     let mut probe = before.clone();

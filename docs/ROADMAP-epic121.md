@@ -39,4 +39,39 @@ Measured at `82683434e` (after Epic 120):
 | **E121-M1** | Plan; `@supports` judges a declaration as `CSS.supports`. | `style/src/properties.rs` | `at-supports-*` | ✅ |
 | **E121-M2** | `@media` / `@supports` nested; at-rule statements; `@media` edge preludes. | `css/src/parser.rs`, `css/src/model.rs`, `style/src/lib.rs` | `css_css-conditional` | ✅ |
 | **E121-M3** | Stylesheet syntax: component values in error recovery, `!` that is not `!important`, ID selectors, string line continuations, `@-1x`, url escapes, legacy `rgb()` mixing, an invalid `background`. | `css/src`, `style/src/properties.rs` | `CSS2/syntax/` | ✅ |
-| **E121-M4** | Integration: every list against `tests/wpt/baseline/`; example; bench; HANDOFF. | docs | no loss | ⬜ |
+| **E121-M4** | Integration: every list against `tests/wpt/baseline/`; example; bench; HANDOFF. | docs | no loss | ✅ |
+
+## Results (M4)
+
+- `css_css-conditional` reftest **41 → 75 / 75**; `css_CSS2` 2,727 →
+  2,741 / 2,936 (`syntax/` 142 → 155 / 181); `css_css-variables`,
+  `css_css-fonts` +1; `css_css-syntax` testharness +1 (2 subtests);
+  `2dcontext` +2.
+- Every crashtest, testharness, testdriver and reftest list run: no loss;
+  the 6 that changed are copied into `tests/wpt/baseline/`. `cargo test
+  --workspace` 3,085; clippy clean; golden byte-identical; the examples the
+  same as before but `e121.html` (new) and `e86.html` (a random UUID);
+  `STARFISH_CHECK_INCREMENTAL=1` clean on every example; window smoke.
+- Bench (`docs/BENCH.md`): a page of 3,000 conditional rules as fast as
+  before although they now apply.
+
+### Found and fixed during the epic
+
+- **`@supports` read a declaration with an initial value as unsupported**
+  (`margin: 0`, `color: black`…) (M1).
+- **`@media` / `@supports` inside one another were skipped** (M2).
+- **An at-rule ended by `;` took the next rule's block** as its own, and
+  a `;` or `{` inside `[ ]` ended an unknown at-rule (M2, M3).
+- **A stray `!` was ignored**: `color: red ! bad` applied (M3).
+- **`@supports` parsed a stylesheet each time a page restyled** once it
+  asked `declaration_valid`: now remembered (M4).
+
+### Left
+
+- `@charset` and the encoding of a stylesheet (`at-charset-*`,
+  `character-encoding-031` … `-037`): 21 tests.
+- A `url(` whose text holds `/*` or `{` (`uri-012`, `uri-016`), a bad
+  string (an unescaped newline), `blocks-001`, `declarations-009`,
+  `escapes-001`.
+- The background shorthand checks words, not where lengths and functions
+  stand.

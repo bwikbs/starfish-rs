@@ -297,6 +297,21 @@ px high); they are now as wide as their ratio makes them and the page is
 7,360 px high: the render time is raster of 20 times the page. Golden
 unchanged.
 
+## Conditional rules (Epic 121)
+
+2026-12-21, release, `bench --frames 10`, three runs interleaved with the
+binary before the epic (`82683434e`), ms (the medians of the three runs).
+
+| Page | first render before | after | mutate paint before | after |
+|---|---|---|---|---|
+| 1,500 elements, 4,500 rules of which 3,000 in `@supports` (1,500 inside `@media`) (generated) | 81.7–82.5 | 84.3–87.5 | 8.7–10.4 | 9.0–9.5 |
+| `docs/examples/demo.html` | 2.0–2.2 | 2.0–3.2 | – | – |
+
+The 3,000 conditional rules now apply (before, `@supports (margin: 0)`
+was false and the nested blocks were dropped); a first build that looked
+each `@supports` declaration up again on every restyle made mutate paint
+15 ms, so the answers are remembered. Golden unchanged.
+
 ## Counters and generated content (Epic 120)
 
 2026-12-21, release, `bench --frames 10`, three runs interleaved with the
