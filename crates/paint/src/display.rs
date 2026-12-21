@@ -3916,11 +3916,8 @@ impl SvgCtx {
         // One of the context around it, else its value.
         let paints = [(own.fill, "black"), (own.stroke, "none")].map(|(v, initial)| {
             let v = v.as_deref().map_or(initial, str::trim);
-            let color = || starfish_css::serialize_rgba(styled.get(id).map_or(BLACK, |s| s.color));
-            self.context_paint(v).ok_or_else(|| match v.eq_ignore_ascii_case("currentcolor") {
-                true => color(),
-                false => v.to_string(),
-            })
+            // (`currentcolor` is that of the element painted.)
+            self.context_paint(v).ok_or_else(|| v.to_string())
         });
         let server = |v: &String| parse_url_ref(v).is_some();
         let measured = paints.iter().any(|p| p.as_ref().is_err_and(server));
@@ -9500,7 +9497,7 @@ mod tests {
     fn context_paints() {
         let fills = |content: &str| {
             let page = format!("<html><body><svg width='99' height='99'>{content}</svg></body>");
-            let cmds = list(&page, "body { margin: 0; color: blue }");
+            let cmds = list(&page, "body { margin: 0 }");
             let fill = |c: &&PaintCmd| match c {
                 PaintCmd::SvgShape { geom: SvgGeom::Rect { .. }, fill, .. } => fill.clone(),
                 _ => None,
@@ -9508,10 +9505,10 @@ mod tests {
             svg_shapes(&cmds).iter().filter_map(fill).collect::<Vec<_>>()
         };
         let color = |p: &SvgPaint| matches!(p, SvgPaint::Color(c) if *c == blue());
-        let used = "<defs><g id=a color='red'><rect width='9' height='9' fill='context-fill'/>\
+        let used = "<defs><g id=a color='blue'><rect width='9' height='9' fill='context-fill'/>\
                     <rect x='9' width='9' height='9' fill='context-stroke'/></g></defs>";
-        // Of the `<use>`: its colour, and no stroke.
-        let p = fills(&format!("{used}<use href='#a' fill='currentcolor'/>"));
+        // Of the `<use>`, in the colour of the content; and no stroke.
+        let p = fills(&format!("{used}<use href='#a' color='red' fill='currentcolor'/>"));
         assert!(p.len() == 1 && color(&p[0]), "{p:?}");
         assert!(fills("<rect width='9' height='9' fill='context-fill'/>").is_empty());
         let marker = "<marker id=m><rect width='1' height='1' fill='context-stroke'/></marker>";
