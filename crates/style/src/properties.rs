@@ -2007,14 +2007,7 @@ pub(crate) fn apply_declaration(
             style.mask_lists = Some(Box::new(lists));
         }
         "backdrop-filter" => {
-            // shortcut: `url()` backdrop filters are dropped (as before
-            // E100-M2); run the SVG filter graph on the backdrop if pages use it.
-            let no_url = |f: Vec<FilterFn>| -> Vec<FilterFn> {
-                f.into_iter()
-                    .filter(|x| !matches!(x, FilterFn::Url(_)))
-                    .collect()
-            };
-            if let Some(f) = parse_filter(comps, style.color).map(no_url).filter(|f| !f.is_empty()) {
+            if let Some(f) = parse_filter(comps, style.color) {
                 style.backdrop_filter = f;
             }
         }

@@ -281,7 +281,9 @@ pub enum PaintCmd {
     /// in place: snapshot the destination's `rect`, filter it, and draw it back.
     /// Emitted BEFORE the box's own `PushLayer`, so it filters the parent backdrop
     /// rather than the box's own fresh layer. Empty `filter` = no-op.
-    ApplyBackdropFilter { rect: Rect, filter: Vec<FilterFn> },
+    /// E138-M2: a list with a `url()` in it is in `graph` instead: the layers of
+    /// `filter_layers`, the first function's last.
+    ApplyBackdropFilter { rect: Rect, filter: Vec<FilterFn>, graph: Vec<PaintCmd> },
     /// Begin an isolated background sub-layer for `background-blend-mode` (E21-M2):
     /// the bg color + each image layer are drawn into a transparent offscreen, the
     /// later layers blending with the earlier ones, then the group is composited
@@ -737,7 +739,16 @@ impl<'a> crate::order::Visit<'a> for Painter<'_> {
         // E108-M6: not of the root, which has nothing under it.
         let root = matches!(b.style, BoxStyleRef::Node(n) if doc.parent(n) == Some(doc.root()));
         if let Some((rect, filter)) = backdrop_of(b, styled).filter(|_| !root) {
-            out.push(PaintCmd::ApplyBackdropFilter { rect, filter });
+            // E138-M2: a `url()` to a missing `<filter>` drops the whole list.
+            let graph = match has_url(&filter) {
+                // There may be a frame's or a link's pixels behind it: tainted.
+                true => filter_layers(b, &filter, rect, true, doc, images),
+                false => Some(Vec::new()),
+            };
+            if let Some(graph) = graph {
+                let filter = if graph.is_empty() { filter } else { Vec::new() };
+                out.push(PaintCmd::ApplyBackdropFilter { rect, filter, graph });
+            }
         }
         // E100-M2: `url(#f)` filters add nested layers.
         if let Some(l) = layer_effect(b, Sources { styled, fonts, images }) {
@@ -854,7 +865,7 @@ fn push_layer_effect(
     images: &ImageStore,
     out: &mut Vec<PaintCmd>,
 ) -> usize {
-    let has_url = filter.iter().any(|f| matches!(f, FilterFn::Url(_)));
+    let has_url = has_url(filter);
     out.push(PaintCmd::PushLayer {
         opacity: *opacity,
         filter: if has_url { Vec::new() } else { filter.clone() },
@@ -869,14 +880,37 @@ fn push_layer_effect(
         doc.tag_name(b.style.node()),
         Some("iframe" | "embed" | "object")
     );
-    // E104-M5: without `svg-filters` a `url()` is a missing filter (below).
-    if !has_url || frame || cfg!(not(feature = "svg-filters")) {
+    if !has_url || frame {
         return 1;
     }
-    // The user space of a box: its border box, origin at the top left; the
-    // bounding box takes in what its descendants paint (transforms too).
-    let bb = b.dimensions().border_box();
+    // The bounding box takes in what the box's descendants paint (transforms too).
     let ink = box_ink_bounds(b, styled, None);
+    let layers = filter_layers(b, filter, ink, false, doc, images).unwrap_or_default();
+    let n = layers.len();
+    out.extend(layers);
+    1 + n
+}
+
+fn has_url(filter: &[FilterFn]) -> bool {
+    filter.iter().any(|f| matches!(f, FilterFn::Url(_)))
+}
+
+/// One layer for each function of `filter`, the first one's innermost (last),
+/// for what `b` has in `ink`. `None`: a `<filter>` is missing.
+fn filter_layers(
+    b: &LayoutBox,
+    filter: &[FilterFn],
+    ink: Rect,
+    tainted: bool,
+    doc: &Document,
+    images: &ImageStore,
+) -> Option<Vec<PaintCmd>> {
+    // E104-M5: without `svg-filters` a `url()` is a missing filter.
+    if cfg!(not(feature = "svg-filters")) {
+        return None;
+    }
+    // The user space of a box: its border box, origin at the top left.
+    let bb = b.dimensions().border_box();
     let target = crate::svg_filter::Target {
         bbox: Rect {
             x: ink.x - bb.x,
@@ -892,7 +926,7 @@ fn push_layer_effect(
     // too if that matters.
     let is_link =
         |n: NodeId| doc.tag_name(n) == Some("a") && doc.get_attribute(n, "href").is_some();
-    let link = {
+    let link = tainted || {
         let mut up = Some(b.style.node());
         let mut found = false;
         while let Some(n) = up {
@@ -919,13 +953,10 @@ fn push_layer_effect(
         };
         // shortcut: only same-document `url(#id)` filters resolve; an
         // external `file.svg#id` counts as missing.
-        let Some(n) = u
+        let n = u
             .strip_prefix('#')
             .and_then(|id| svg_find_by_id(doc, id))
-            .filter(|&n| doc.tag_name(n) == Some("filter"))
-        else {
-            return 1;
-        };
+            .filter(|&n| doc.tag_name(n) == Some("filter"))?;
         // shortcut: an `feImage` element reference paints nothing on a box.
         layers.push(
             match crate::svg_filter::resolve(doc, n, &target, images, &mut |_| Vec::new()) {
@@ -945,9 +976,7 @@ fn push_layer_effect(
             },
         );
     }
-    let n = layers.len();
-    out.extend(layers);
-    1 + n
+    Some(layers)
 }
 
 /// E100-M2: the page bounds of `b`'s border box and its descendants', each

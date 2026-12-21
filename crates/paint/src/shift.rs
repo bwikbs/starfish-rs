@@ -176,9 +176,12 @@ fn place(cmd: &mut PaintCmd, (s, dx, dy): Place) {
             *offset = (offset.0 * s, offset.1 * s);
         }
         PaintCmd::ImageBlit { dest: r, .. }
-        | PaintCmd::ApplyBackdropFilter { rect: r, .. }
         | PaintCmd::PushClipPath { border_box: r, .. }
         | PaintCmd::Canvas { rect: r, .. } => rect(r),
+        PaintCmd::ApplyBackdropFilter { rect: r, graph, .. } => {
+            rect(r);
+            graph.iter_mut().for_each(|c| place(c, (1.0, dx, dy)));
+        }
         PaintCmd::StrokeLine { from, to, width, .. } => {
             point(from);
             point(to);

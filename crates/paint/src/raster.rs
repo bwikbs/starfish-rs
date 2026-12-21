@@ -147,9 +147,14 @@ fn run_cmds(
                     ));
                 }
             }
-            PaintCmd::ApplyBackdropFilter { rect, filter } => {
+            PaintCmd::ApplyBackdropFilter { rect, filter, graph } => {
                 let (target, drawn) = draw_target(&mut stack, base);
-                apply_backdrop_filter(target, rect, filter);
+                let mut render = |cmds: &[PaintCmd]| {
+                    let mut s = Pixmap::new(width, height)?;
+                    run_cmds(&mut s, cmds, width, height, None, fonts, images);
+                    Some(s)
+                };
+                apply_backdrop_filter(target, rect, filter, graph, &mut render);
                 mark_drawn(drawn, rect_px(rect));
             }
             PaintCmd::PushTransform { matrix } => {
@@ -2111,8 +2116,14 @@ fn draw_mask(msrc: &mut Pixmap, cmds: &[PaintCmd], fonts: &FontDb, images: &Imag
 /// Apply a `backdrop-filter` (E21-M3) to the destination's `rect` region in place:
 /// snapshot the box region, filter the snapshot, and draw it back clipped to
 /// `rect`. Empty `filter` is a no-op (the emit site already gates on this).
-fn apply_backdrop_filter(dst: &mut Pixmap, rect: &Rect, filter: &[FilterFn]) {
-    if filter.is_empty() {
+fn apply_backdrop_filter(
+    dst: &mut Pixmap,
+    rect: &Rect,
+    filter: &[FilterFn],
+    graph: &[PaintCmd],
+    render: &mut dyn FnMut(&[PaintCmd]) -> Option<Pixmap>,
+) {
+    if filter.is_empty() && graph.is_empty() {
         return;
     }
     let (w, h) = (dst.width(), dst.height());
@@ -2139,6 +2150,20 @@ fn apply_backdrop_filter(dst: &mut Pixmap, rect: &Rect, filter: &[FilterFn]) {
         Some(&mask),
     );
     apply_filters(&mut snapshot, filter);
+    // E138-M2: as the layers would be popped.
+    for layer in graph.iter().rev() {
+        match layer {
+            PaintCmd::PushLayer { filter, .. } => apply_filters(&mut snapshot, filter),
+            PaintCmd::PushSvgFilter { filter } => {
+                let out = crate::svg_filter::apply(filter, &snapshot, render);
+                snapshot.fill(tiny_skia::Color::TRANSPARENT);
+                if let Some((pm, x, y)) = out {
+                    composite_layer(&mut snapshot, &pm, x, y, 1.0, BlendMode::Normal);
+                }
+            }
+            _ => {}
+        }
+    }
     // Draw the filtered snapshot back, clipped to the box region.
     dst.draw_pixmap(
         0,
@@ -5812,6 +5837,7 @@ mod tests {
             PaintCmd::ApplyBackdropFilter {
                 rect: region,
                 filter: vec![FilterFn::Blur(8.0)],
+                graph: vec![],
             },
         ];
         let pm = rasterize(&cmds, 40, 40, &fonts, &empty_store());
@@ -5850,6 +5876,7 @@ mod tests {
                 PaintCmd::ApplyBackdropFilter {
                     rect: region,
                     filter: vec![],
+                    graph: vec![],
                 },
             ],
             10,

@@ -3382,6 +3382,22 @@ mod tests {
         assert_eq!(at("will-change:transform"), (255, 0, 0, 255));
     }
 
+    /// E138-M2: `url()` in `backdrop-filter`; a missing `<filter>` drops the list.
+    #[cfg(feature = "svg-filters")]
+    #[test]
+    fn backdrop_filter_runs_an_svg_filter() {
+        let at = |list: &str| {
+            let svg = "<svg style='display:none'><filter id=f color-interpolation-filters=sRGB>\
+                <feColorMatrix values='0 1 0 0 0  1 0 0 0 0  0 0 1 0 0  0 0 0 1 0'/>\
+                </filter></svg>";
+            let inner = format!("<div style='backdrop-filter:{list}'></div>");
+            px(&painted(&format!("<div style='background:#f0f'>{inner}</div>{svg}")), 5, 5)
+        };
+        assert_eq!(at("url(#f)"), (0, 255, 255, 255));
+        assert_eq!(at("url(#f) invert(1)"), (255, 0, 0, 255));
+        assert_eq!(at("url(#none) invert(1)"), (255, 0, 255, 255));
+    }
+
     #[test]
     fn collect_author_sheets_inline_only() {
         let dir = e3_dir();
