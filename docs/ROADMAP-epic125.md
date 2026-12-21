@@ -42,4 +42,29 @@ Measured at `bf9746f66` (after Epic 124):
 |---|---|---|---|---|
 | **E125-M1** | Plan; `-webkit-box`, `-webkit-box-orient`, legacy clamp only on a vertical box. | `style/src/{properties,cascade,computed,serialize}.rs` | `css-overflow` | ✅ |
 | **E125-M2** | Clamp through block descendants; `…` after an inline box or on an empty line; out-of-flow boxes kept. | `layout/src/{inline,block,lib}.rs` | `line-clamp/` | ✅ |
-| **E125-M3** | Integration: every list against `tests/wpt/baseline/`; example; bench; HANDOFF. | docs | no loss | |
+| **E125-M3** | Integration: every list against `tests/wpt/baseline/`; example; bench; HANDOFF. | docs | no loss | ✅ |
+
+## Results (M3)
+
+Every list against `tests/wpt/baseline/` (2026-12-22): no loss.
+`css_css-overflow` reftests 102 → 116 / 137 (`line-clamp/` 25 → 39 / 45),
+`css_css-flexbox` 479 → 480 / 517. Bench the same (`docs/BENCH.md`);
+golden unchanged; example `docs/examples/e125.html`.
+
+## Found and fixed during the epic
+
+- Hiding the lines after the clamp point hid an absolutely positioned box
+  carried on one of them (`webkit-line-clamp-abspos-001`); the lines the
+  inline pass drops now hand their out-of-flow boxes to the last kept one.
+- The `E22-M3` unit test clamped a plain block; it now uses a vertical
+  `-webkit-box`, as browsers require.
+
+## Left
+
+- `direction: rtl` (`-014`) and vertical writing modes (`-015`) do not place
+  the `…` as browsers do.
+- A clamped `text-align: justify` line is not justified (`-053`).
+- `line-clamp: "<string>"` (`line-clamp-balance-009`) and the Ahem `…` width
+  (`with-line-height`).
+- Lines inside a nested flex / grid / table / flow-root box are not counted
+  (`shortcut:` in `inline.rs`).

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<!-- Epic 125: -webkit-box and line clamping — cards whose text is clamped
+     through a child block, with the ellipsis after an inline box, and a
+     plain block whose -webkit-line-clamp does nothing (it is not a vertical
+     -webkit-box). -->
+<html>
+<head>
+<style>
+  body { font: 14px/20px sans-serif; margin: 16px; width: 720px; color: #333; }
+  .cards { display: flex; gap: 12px; }
+  .card { width: 220px; border: 1px solid #ccc; border-radius: 6px; padding: 8px; }
+  .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .clamp {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+  .two { -webkit-line-clamp: 2; }
+  b { color: #a33; }
+  .plain { -webkit-line-clamp: 1; background: #eef; }
+  .badge { position: absolute; right: 4px; top: 4px; background: #3a3; color: white; font-size: 11px; padding: 0 4px; }
+</style>
+</head>
+<body>
+<div class="cards">
+  <div class="card">
+    <h3>Through a child</h3>
+    <div class="clamp"><div>A clamp counts the lines of the blocks inside it, so the third line here ends
+      with an ellipsis and the rest of the paragraph is not painted at all.</div></div>
+  </div>
+  <div class="card">
+    <h3>Two blocks</h3>
+    <div class="clamp" style="position: relative"><p style="margin:0">First block, one line.</p>
+      <p style="margin:0">Second block wraps onto a <b>second</b> line and a third that is cut.</p>
+      <span class="badge">abs</span></div>
+  </div>
+  <div class="card">
+    <h3>After an inline box</h3>
+    <div class="clamp two">Line one<br>Line two <b>bold</b><br>Line three</div>
+  </div>
+</div>
+<p class="plain">-webkit-line-clamp on a plain block does nothing: this paragraph keeps every line it
+  wraps onto, as browsers do, because it is not a vertical -webkit-box.</p>
+</body>
+</html>

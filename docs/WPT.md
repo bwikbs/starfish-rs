@@ -40,6 +40,20 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 125 — every list (2026-12-22, release, `--jobs 6`)
+
+`-webkit-box` and line clamping (`docs/ROADMAP-epic125.md`). Every
+crashtest, testharness, testdriver and reftest list run, no loss; the 2
+that changed are copied into `tests/wpt/baseline/`:
+
+| List | Kind | Tests | Subtests |
+|---|---|---|---|
+| `css_css-overflow` | reftest | 102 → 116 / 137 | – |
+| `css_css-flexbox` | reftest | 479 → 480 / 517 | – |
+
+`css/css-overflow/line-clamp/` 25 → 39 / 45; the flexbox one is
+`webkit-box-vertical-writing-mode.html` (`-webkit-box` now parses).
+
 ## Epic 124 — every list (2026-12-22, release, `--jobs 6`)
 
 Web Storage (`docs/ROADMAP-epic124.md`). Every crashtest, testharness,

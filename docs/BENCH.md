@@ -297,6 +297,19 @@ px high); they are now as wide as their ratio makes them and the page is
 7,360 px high: the render time is raster of 20 times the page. Golden
 unchanged.
 
+## Line clamping (Epic 125)
+
+2026-12-22, release, `bench --frames 10`, three runs interleaved with the
+binary before the epic (`bf9746f66`), ms.
+
+| Page | first render before | after |
+|---|---|---|
+| 500 cards, each a vertical `-webkit-box` clamped to 3 lines through a child `div` (generated) | 117.2–129.6 | 116.0–117.5 |
+| `docs/examples/demo.html` | 2.1–2.2 | 1.9–2.0 |
+
+The same: the clamp is one walk of the clamped box after its layout
+(before, the page laid out every line unclamped). Golden unchanged.
+
 ## Web Storage (Epic 124)
 
 2026-12-22, release, `bench --frames 10`, three runs interleaved with the
