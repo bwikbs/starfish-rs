@@ -20,7 +20,7 @@ pub mod tokenizer;
 pub use model::{
     property_name, PREFIXED,
     ColorScheme, Component, ContainerBlock, ContainerCondition, Contrast, CounterStyleRule, Declaration,
-    FontFaceRule, FontFaceStyle, FontSrc, Keyframe, KeyframesRule, LayerBlock, MediaBlock,
+    FontFaceRule, FontFaceStyle, FontSrc, Gate, Keyframe, KeyframesRule, LayerBlock, MediaBlock,
     MediaCondition, MediaFeature, MediaQuery, MediaType, Orientation, PointerKind, PropertyRule, RangeAxis,
     RangeBound, RangeFeature, Rgba, Rule, ScopeBlock, SheetId, SizeAxis, SizeFeature, SizeOp, Stylesheet,
     SupportsBlock, SupportsCondition, Value,
@@ -1322,12 +1322,56 @@ mod tests {
         );
     }
 
+    /// E121-M2: `@media` / `@supports` nest, each inner block with the
+    /// conditions around it; an at-rule ended by `;` does not take the next
+    /// rule's block.
+    #[test]
+    fn conditional_blocks_nest() {
+        let sheet = parse_stylesheet(
+            "@supports (a: b) ; @media print { @supports (c: d) { p{} } q{} } @supports (e: f) { r{} }",
+        );
+        assert_eq!(sheet.media_blocks.len(), 1);
+        assert_eq!(sheet.media_blocks[0].rules.len(), 1); // q
+        assert_eq!(sheet.supports_blocks.len(), 2);
+        assert!(matches!(
+            &sheet.supports_blocks[0].gates[..],
+            [Gate::Media(_)]
+        ));
+        assert!(sheet.supports_blocks[1].gates.is_empty());
+        assert!(sheet.media_blocks[0].at_ordinal < sheet.supports_blocks[0].at_ordinal);
+    }
+
+    /// E121-M3: error recovery as CSS Syntax 3 does it.
+    #[test]
+    fn syntax_recovery() {
+        let decls = |css: &str| {
+            let s = parse_stylesheet(css);
+            s.rules
+                .iter()
+                .flat_map(|r| r.declarations.iter().map(|d| d.value.raw.clone()))
+                .collect::<Vec<_>>()
+        };
+        // A `;` inside `[ ]` does not end an unknown at-rule.
+        assert_eq!(decls("@foo [;] { p { a: x } } q { b: y }"), ["y"]);
+        // A `!` that is not `!important`; an empty-selector nested rule.
+        assert_eq!(decls("p { a: x ! bad; b: y; { c: z } }"), ["y"]);
+        // An ID selector must be an identifier; an escaped digit is one.
+        assert_eq!(decls("#6x, p { a: x } #\\36x { b: y }"), ["y"]);
+        // `\` + newline continues a string; `@-1x` is not an at-keyword.
+        let s = parse_stylesheet("p { content: 'a\\\nb' }");
+        assert_eq!(s.rules[0].declarations[0].value.components, [Component::Str("ab".into())]);
+        assert_eq!(decls("@-1x y; p { a: x } q { b: y }"), ["y"]);
+        // An unknown at-rule or an invalid rule does not end the imports.
+        assert_eq!(parse_stylesheet("@foo; 1x {} @import 'a.css';").imports, ["a.css"]);
+    }
+
     #[test]
     fn media_malformed_no_panic() {
-        // Malformed prelude must not panic; the block's rules are still captured.
+        // Malformed prelude must not panic. E121-M2: the `{` is inside the
+        // unclosed `(`, so the rule has no block and is dropped.
         let sheet = parse_stylesheet("@media ((( {p{}}");
-        assert_eq!(sheet.media_blocks.len(), 1);
-        // unterminated paren → an Unknown feature (never matches).
+        assert_eq!(sheet.media_blocks.len(), 0);
+        let sheet = parse_stylesheet("@media (min-width: 1px) and (foo) {p{}}");
         let c = &sheet.media_blocks[0].query.conditions[0];
         assert!(c.features.contains(&MediaFeature::Unknown));
     }

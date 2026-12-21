@@ -289,6 +289,11 @@ pub(crate) fn declaration_supported(decl: &Declaration, vp: Viewport) -> bool {
     if css_wide_keyword(decl).is_some() {
         return copy_property(&mut before.clone(), &before, &decl.name);
     }
+    // E121-M1: as `CSS.supports` judges it, so that an initial value
+    // (`margin: 0`) is supported too; the probe below only when it can't tell.
+    if let Some(valid) = declaration_valid(&decl.name, &decl.value.raw) {
+        return valid;
+    }
     let mut probe = before.clone();
     let no_counter_styles = HashMap::new();
     let ctx = EmContext {
@@ -4029,6 +4034,26 @@ fn apply_background_shorthand(
     rem: f32,
     vp: Viewport,
 ) {
+    // E121-M3: a string or a word the shorthand doesn't take makes it
+    // invalid (`background: "red"`).
+    // shortcut: words only; an out-of-place length or function still passes.
+    let word = |k: &str| {
+        let k = k.to_ascii_lowercase();
+        let words = [
+            "none", "repeat", "repeat-x", "repeat-y", "no-repeat", "space", "round", "scroll", "fixed",
+            "local", "border-box", "padding-box", "content-box", "text", "left", "right", "top",
+            "bottom", "center", "auto", "cover", "contain", "currentcolor", "transparent",
+        ];
+        words.contains(&k.as_str()) || starfish_css::parse_color(&k).is_some()
+    };
+    if comps.iter().any(|c| match c {
+        Component::Str(_) => true,
+        Component::Keyword(k) => !word(k),
+        Component::Raw(r) => r != "/",
+        _ => false,
+    }) {
+        return;
+    }
     let u = grid::Units { em, rem, vp };
     style.background_color = first_color(comps).unwrap_or(TRANSPARENT);
     style.background_layers = parse_bg_image_list(comps, u);

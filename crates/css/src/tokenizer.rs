@@ -168,6 +168,17 @@ impl<'a> Tokenizer<'a> {
                 None => break, // unterminated → close at EOF
                 Some(b) if b == quote => break,
                 Some(b'\\') => {
+                    // E121-M3: `\` before a newline continues the string.
+                    if self
+                        .input
+                        .as_bytes()
+                        .get(self.pos)
+                        .is_some_and(|b| matches!(b, b'\n' | b'\r' | b'\x0c'))
+                    {
+                        let crlf = self.input.as_bytes()[self.pos..].starts_with(b"\r\n");
+                        self.pos += if crlf { 2 } else { 1 };
+                        continue;
+                    }
                     // E49-M1: decode CSS escape (\<1-6 hex> or \<char>). A `\`
                     // at EOF inside a string is a no-op (string ends).
                     if let Some(c) = self.consume_escape() {
@@ -248,7 +259,13 @@ impl<'a> Tokenizer<'a> {
 
     fn consume_at(&mut self) -> Token {
         // '@' followed by an ident → AtKeyword, else a bare delim.
-        if matches!(self.peek_at(1), Some(b) if is_ident_start(b)) {
+        // E121-M3: `-` starts one only before another ident char (`@-1x` no).
+        let ident = match (self.peek_at(1), self.peek_at(2)) {
+            (Some(b'-'), Some(c)) => is_ident_start(c) || c == b'\\',
+            (Some(b), _) => is_ident_start(b) && b != b'-' || b == b'\\',
+            _ => false,
+        };
+        if ident {
             self.pos += 1; // '@'
             Token::AtKeyword(self.consume_name())
         } else {

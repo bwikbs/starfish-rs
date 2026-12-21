@@ -1232,13 +1232,13 @@ fn active_rules(sheet: &Stylesheet, vp: Viewport) -> Vec<(&Rule, u32)> {
             if m.map(|b| b.at_ordinal) == Some(min) {
                 let b = &mb[mi];
                 mi += 1;
-                if media::media_matches(&b.query, vp) {
+                if media::media_matches(&b.query, vp) && gates_match(&b.gates, vp) {
                     out.extend(b.rules.iter().map(|r| (r, UNLAYERED)));
                 }
             } else if s.map(|b| b.at_ordinal) == Some(min) {
                 let b = &sb[si];
                 si += 1;
-                if supports::supports_matches(&b.condition, vp) {
+                if supports::supports_matches(&b.condition, vp) && gates_match(&b.gates, vp) {
                     out.extend(b.rules.iter().map(|r| (r, UNLAYERED)));
                 }
             } else {
@@ -1260,6 +1260,14 @@ fn active_rules(sheet: &Stylesheet, vp: Viewport) -> Vec<(&Rule, u32)> {
         }
     }
     out
+}
+
+/// E121-M2: whether the conditions of the blocks a block is in all hold.
+fn gates_match(gates: &[starfish_css::Gate], vp: Viewport) -> bool {
+    gates.iter().all(|g| match g {
+        starfish_css::Gate::Media(q) => media::media_matches(q, vp),
+        starfish_css::Gate::Supports(c) => supports::supports_matches(c, vp),
+    })
 }
 
 /// E33-M3: gather the CSS text of every `<style>` element within `sr`'s shadow

@@ -68,7 +68,7 @@ pub struct Stylesheet {
 /// A parsed `@supports` prelude condition (E24-M2). Anything not modelled
 /// (functions like `selector()`, mixed `and`/`or` without parens, garbage)
 /// becomes `Unknown`, which never matches.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum SupportsCondition {
     /// `( property : value )` — supported iff the engine accepts it.
     Decl(Declaration),
@@ -87,6 +87,15 @@ pub struct SupportsBlock {
     pub rules: Vec<Rule>,
     pub source_index: usize,
     pub at_ordinal: usize,
+    /// E121-M2: the conditions of the blocks it is in, all of which must hold.
+    pub gates: Vec<Gate>,
+}
+
+/// E121-M2: the condition of a `@media` or `@supports` block another one is in.
+#[derive(Debug, Clone)]
+pub enum Gate {
+    Media(MediaQuery),
+    Supports(SupportsCondition),
 }
 
 /// A captured named `@layer name { … }` block (E24-M2).
@@ -243,6 +252,8 @@ pub struct MediaBlock {
     pub source_index: usize,
     /// At-block ordinal (one counter across all captured at-blocks; E24-M2).
     pub at_ordinal: usize,
+    /// E121-M2: the conditions of the blocks it is in.
+    pub gates: Vec<Gate>,
 }
 
 /// A captured `@container` block (E25-M1): an optional container name, a size

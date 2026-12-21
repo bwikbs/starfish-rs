@@ -22,8 +22,10 @@ fn condition_matches(c: &MediaCondition, vp: Viewport) -> bool {
         MediaType::Print => false,
     };
     let ok = type_ok && c.features.iter().all(|f| feature_matches(f, vp));
+    // E121-M2: an unknown feature is neither true nor false, and so is its
+    // negation (Media Queries 4 §3.2).
     if c.negated {
-        !ok
+        !ok && !c.features.contains(&MediaFeature::Unknown)
     } else {
         ok
     }

@@ -302,6 +302,13 @@ fn parse_rgb_lenient(raw_args: &str) -> Option<Rgba> {
     if parts.len() != 3 && parts.len() != 4 {
         return None;
     }
+    // E121-M3: all numbers or all percentages (CSS 2.1 §4.3.6).
+    if parts[..3]
+        .iter()
+        .any(|p| p.ends_with('%') != parts[0].ends_with('%'))
+    {
+        return None;
+    }
     let chan = |s: &str| -> Option<u8> {
         if let Some(pct) = s.strip_suffix('%') {
             let v: f32 = pct.trim().parse().ok()?;
@@ -2487,8 +2494,8 @@ mod e107_tests {
             parse_modern_color(ModernSpace::Oklab, "none 0 0"),
             rgba(0, 0, 0, 255)
         );
-        // The lenient legacy forms keep their old results.
-        assert_eq!(parse_rgb("10%, 20, 30%"), rgba(26, 20, 77, 255));
+        // E121-M3: legacy rgb() does not mix numbers and percentages.
+        assert_eq!(parse_rgb("10%, 20, 30%"), None);
         assert_eq!(
             serialize_rgba(Rgba {
                 r: 1,
