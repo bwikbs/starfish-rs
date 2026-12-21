@@ -6,7 +6,7 @@
 use std::rc::Rc;
 
 use starfish_css::Component;
-use starfish_dom::{Document, NodeId, NodeKind};
+use starfish_dom::{Attr, Document, NodeId, NodeKind};
 
 use crate::{ComputedStyle, Length};
 
@@ -192,15 +192,16 @@ impl ComputedStyle {
     }
 }
 
-/// The presentation attributes of the SVG element `el` with a `var()`, as
-/// declarations (the painter takes the others from the document).
+/// The presentation attributes of the SVG element `el` as declarations: those
+/// with a `var()` (the painter takes the others from the document) and, E137-M5,
+/// `color` and `display`.
 // shortcut: a number a `var()` gives (`r="var(--r)"`, `--r: 48`) is no length,
 // as in browsers but for a document in quirks mode.
-pub(crate) fn var_attributes(doc: &Document, el: NodeId) -> Vec<(&str, Option<String>)> {
+pub(crate) fn attributes(doc: &Document, el: NodeId) -> Vec<(&str, Option<String>)> {
     let NodeKind::Element(e) = doc.kind(el) else { return Vec::new() };
-    const TAGS: [&str; 15] = [
+    const TAGS: [&str; 17] = [
         "rect", "circle", "ellipse", "line", "path", "polyline", "polygon", "g", "use", "image",
-        "text", "tspan", "textPath", "stop", "marker",
+        "text", "tspan", "textPath", "stop", "marker", "svg", "symbol",
     ];
     if !TAGS.contains(&e.name.as_str()) {
         return Vec::new();
@@ -208,8 +209,12 @@ pub(crate) fn var_attributes(doc: &Document, el: NodeId) -> Vec<(&str, Option<St
     let box_ = matches!(&*e.name, "rect" | "image");
     let takes = |n: &str| is_property(n) || (box_ && matches!(n, "width" | "height"));
     // Raw text spliced into CSS: refuse what could end the declaration.
-    let safe = |v: &str| v.contains("var(") && !v.contains([';', '{', '}', '!']);
-    let attrs = e.attrs.iter().filter(|a| safe(&a.value) && takes(&a.name));
+    let safe = |v: &str| !v.contains([';', '{', '}', '!']);
+    let takes = |a: &&Attr| match a.name.as_str() {
+        "color" | "display" => safe(&a.value),
+        n => a.value.contains("var(") && safe(&a.value) && takes(n),
+    };
+    let attrs = e.attrs.iter().filter(takes);
     attrs.map(|a| (&*a.name, Some(a.value.clone()))).collect()
 }
 

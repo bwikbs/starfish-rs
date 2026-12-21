@@ -3806,6 +3806,9 @@ fn walk_svg_viewport(
     depth: usize,
     out: &mut Vec<PaintCmd>,
 ) {
+    if styled.get(id).is_some_and(|s| s.display == starfish_style::Display::None) {
+        return; // E137-M5: the `<symbol>` of a `<use>`
+    }
     let Some((m, _inside)) = svg_viewport::enter(doc, id, rect) else { return };
     let t = to_transform(eff).pre_concat(to_transform(m));
     let t = [t.sx, t.ky, t.kx, t.sy, t.tx, t.ty];
@@ -3855,7 +3858,7 @@ struct ContextPaint {
 /// Stroke properties that cascade from an ancestor `<g>`/`<svg>` beyond
 /// `stroke`/`stroke-width` (E74-M2; all are `inherited: yes` in SVG), plus
 /// `paint-order` (E74-M3, also inherited).
-const SVG_INHERITED_STROKE: [&str; 10] = [
+const SVG_INHERITED_STROKE: [&str; 13] = [
     "stroke-linecap",
     "stroke-linejoin",
     "stroke-miterlimit",
@@ -3866,6 +3869,9 @@ const SVG_INHERITED_STROKE: [&str; 10] = [
     "marker-start", // E137-M3
     "marker-mid",
     "marker-end",
+    "fill-opacity", // E137-M5
+    "fill-rule",
+    "text-anchor",
 ];
 
 impl SvgCtx {
@@ -5198,12 +5204,12 @@ fn resolve_paints(
     let sw = svg_stroke_width(doc, styled, id, ctx);
 
     let op = own("opacity").and_then(parse_opacity).unwrap_or(1.0);
-    let fo = own("fill-opacity").and_then(parse_opacity).unwrap_or(1.0);
     // E74-M2: the remaining stroke properties also cascade from an ancestor.
     let inh = |name: &str| own(name).or_else(|| ctx.inherited_stroke(name));
+    let fo = inh("fill-opacity").and_then(parse_opacity).unwrap_or(1.0);
     let so = inh("stroke-opacity").and_then(parse_opacity).unwrap_or(1.0);
 
-    let fill_rule = match own("fill-rule").as_deref().map(str::trim) {
+    let fill_rule = match inh("fill-rule").as_deref().map(str::trim) {
         Some("evenodd") => SvgFillRule::EvenOdd,
         _ => SvgFillRule::NonZero,
     };
@@ -5638,7 +5644,7 @@ fn emit_svg_text(
     paths.retain(|&c| doc.tag_name(c) == Some("textPath"));
     if !paths.is_empty() {
         for tp in paths {
-            emit_svg_textpath(doc, styled, fonts, tp, &font, &lm, color, eff, out);
+            emit_svg_textpath(doc, styled, fonts, tp, &font, &lm, color, eff, ctx, out);
         }
         return;
     }
@@ -5651,7 +5657,8 @@ fn emit_svg_text(
     collect_text_runs(doc, styled, id, &font, fonts, &mut pen_x, &mut runs);
 
     // text-anchor shifts every segment's x by 0 / -w/2 / -w (whole-run, §3.4).
-    let anchor = svg_prop(doc, styled, id, "text-anchor");
+    let anchor = svg_prop(doc, styled, id, "text-anchor").filter(|v| v != "inherit");
+    let anchor = anchor.or_else(|| ctx.inherited_stroke("text-anchor")); // E137-M5
     let shift = match anchor.as_deref().map(str::trim) {
         Some("middle") => -(pen_x - x0) / 2.0,
         Some("end") => -(pen_x - x0),
@@ -5713,6 +5720,7 @@ fn emit_svg_textpath(
     lm: &starfish_layout::LineMetrics,
     color: Rgba,
     eff: [f32; 6],
+    ctx: &SvgCtx,
     out: &mut Vec<PaintCmd>,
 ) {
     let Some((mut pts, length)) = textpath_line(doc, styled, tp) else { return };
@@ -5766,14 +5774,9 @@ fn emit_svg_textpath(
     // `end` → -textlen, where textlen is the whole run's advance width. The
     // effective start distance is `start_offset + anchor_shift`, centering /
     // ending the text at the startOffset point on the path.
-    let anchor = svg_style_prop(doc.get_attribute(tp, "style"), "text-anchor")
-        .or_else(|| doc.get_attribute(tp, "text-anchor").map(str::to_string))
-        .or_else(|| {
-            doc.parent(tp).and_then(|t| {
-                svg_style_prop(doc.get_attribute(t, "style"), "text-anchor")
-                    .or_else(|| doc.get_attribute(t, "text-anchor").map(str::to_string))
-            })
-        });
+    let own = |n| svg_prop(doc, styled, n, "text-anchor").filter(|v| v != "inherit");
+    let anchor = own(tp).or_else(|| doc.parent(tp).and_then(own));
+    let anchor = anchor.or_else(|| ctx.inherited_stroke("text-anchor")); // E137-M5
     // E73-M3: `letter-spacing` read off the `<textPath>` (style/presentation attr),
     // falling back to the parent `<text>`. Parsed as a `<length>` in px (default 0).
     // It is added to every glyph's advance along the path, spreading the run. To
@@ -9464,6 +9467,31 @@ mod tests {
             ["s", "m", "f"].map(String::from).to_vec(),
             ["f", "m", "s"].map(String::from).to_vec(),
         ));
+    }
+
+    /// E137-M5: what children have from the group around them, and `display` and
+    /// `color` as attributes.
+    #[test]
+    fn svg_group_values() {
+        let cmds = list(
+            "<html><body><svg width='99' height='99'><symbol id=s display='none'><rect width='9' \
+             height='9'/></symbol><use href='#s'/><g fill-rule='evenodd' fill='currentcolor' \
+             fill-opacity='.2' color='blue' text-anchor='end'><path d='M0 0H9V9'/>\
+             <text x='50'>x</text><g display='none'><rect width='9' height='9'/></g></g>\
+             </svg></body>",
+            "body { margin: 0 }",
+        );
+        let [PaintCmd::SvgShape { fill: Some(SvgPaint::Color(c)), fill_rule, .. }] =
+            svg_shapes(&cmds)[..]
+        else {
+            panic!("{cmds:?}");
+        };
+        assert_eq!((*c, *fill_rule), (Rgba { a: 51, ..blue() }, SvgFillRule::EvenOdd));
+        let x = cmds.iter().find_map(|c| match c {
+            PaintCmd::GlyphRun { origin, .. } => Some(origin.0),
+            _ => None,
+        });
+        assert!(x.is_some_and(|x| x < 50.0), "{x:?}");
     }
 
     /// E137-M4: `context-fill` / `context-stroke` of a `<use>` and a marker, and
