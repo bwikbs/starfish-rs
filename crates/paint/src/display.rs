@@ -3835,8 +3835,21 @@ struct SvgCtx {
     /// The other inherited stroke properties (E74-M2), indexed like
     /// `SVG_INHERITED_STROKE`.
     stroke_extra: [Option<String>; SVG_INHERITED_STROKE.len()],
-    /// E137-M3: the markers it is in the content of (one is not drawn in itself).
-    markers: Vec<NodeId>,
+    /// E137-M3: the markers and, M4, the targets of `<use>` it is in the content
+    /// of: none is drawn in itself.
+    open: Vec<NodeId>,
+    /// E137-M4: `context-fill` and `context-stroke`.
+    context: Option<std::rc::Rc<[ContextPaint; 2]>>,
+}
+
+/// E137-M4: the paint of the shape a marker is on, or of a `<use>`, for the
+/// content of the marker or the instance (SVG 2 §13.2): a value other than a
+/// `context-` one, and the box and user space (to device) a paint server is in.
+#[derive(Clone)]
+struct ContextPaint {
+    value: String,
+    bbox: Rect,
+    space: [f32; 6],
 }
 
 /// Stroke properties that cascade from an ancestor `<g>`/`<svg>` beyond
@@ -3862,7 +3875,8 @@ impl SvgCtx {
             stroke: None,
             stroke_width: None,
             stroke_extra: Default::default(),
-            markers: Vec::new(),
+            open: Vec::new(),
+            context: None,
         }
     }
 
@@ -3871,6 +3885,42 @@ impl SvgCtx {
     fn of(doc: &Document, styled: &StyledTree, id: NodeId) -> Self {
         let outer = doc.parent(id).map_or_else(SvgCtx::root, |p| SvgCtx::of(doc, styled, p));
         outer.inherit(doc, styled, id)
+    }
+
+    /// E137-M4: the paint `v` stands for; `None`: it is not a `context-` one.
+    fn context_paint(&self, v: &str) -> Option<ContextPaint> {
+        let i = ["context-fill", "context-stroke"].iter().position(|k| v.eq_ignore_ascii_case(k))?;
+        let paint = self.context.as_ref().map(|c| c[i].clone());
+        // `none` out of a context.
+        let none = || ContextPaint { value: "none".into(), bbox: Rect::default(), space: [0.0; 6] };
+        Some(paint.unwrap_or_else(none))
+    }
+
+    /// E137-M4: the context for what `id` instantiates, in its user space `space`;
+    /// `bbox` measures it (just for a paint server).
+    fn context_of(
+        &self,
+        doc: &Document,
+        styled: &StyledTree,
+        id: NodeId,
+        space: [f32; 6],
+        bbox: impl FnOnce() -> Rect,
+    ) -> Option<std::rc::Rc<[ContextPaint; 2]>> {
+        let own = self.inherit(doc, styled, id);
+        // One of the context around it, else its value.
+        let paints = [(own.fill, "black"), (own.stroke, "none")].map(|(v, initial)| {
+            let v = v.as_deref().map_or(initial, str::trim);
+            let color = || starfish_css::serialize_rgba(styled.get(id).map_or(BLACK, |s| s.color));
+            self.context_paint(v).ok_or_else(|| match v.eq_ignore_ascii_case("currentcolor") {
+                true => color(),
+                false => v.to_string(),
+            })
+        });
+        let server = |v: &String| parse_url_ref(v).is_some();
+        let measured = paints.iter().any(|p| p.as_ref().is_err_and(server));
+        let bbox = if measured { bbox() } else { Rect::default() };
+        let paint = |value| ContextPaint { value, bbox, space };
+        Some(std::rc::Rc::new(paints.map(|p| p.unwrap_or_else(paint))))
     }
 
     /// The inherited value of one of `SVG_INHERITED_STROKE` (E74-M2).
@@ -3894,7 +3944,8 @@ impl SvgCtx {
             stroke_extra: std::array::from_fn(|i| {
                 own(SVG_INHERITED_STROKE[i]).or_else(|| self.stroke_extra[i].clone())
             }),
-            markers: self.markers.clone(),
+            open: self.open.clone(),
+            context: self.context.clone(),
         }
     }
 }
@@ -4233,16 +4284,33 @@ fn walk_svg_use(
         .or_else(|| doc.get_attribute(id, "xlink:href"));
     let Some(href) = href else { return };
     let target_id = href.strip_prefix('#').unwrap_or(href);
-    let Some(target) = svg_find_by_id(doc, target_id) else {
-        return;
-    };
+    let target = svg_find_by_id(doc, target_id).filter(|t| !ctx.open.contains(t));
+    let Some(target) = target else { return };
     // The instance is translated by x/y after the use's own transform (SVG: a
     // `<use>` is `transform · translate(x,y)`).
     let (x, y) = (attr_f(doc, styled, id, "x"), attr_f(doc, styled, id, "y"));
     let inst_t = to_transform(use_t).pre_concat(Transform::from_translate(x, y));
     let inst_t = [inst_t.sx, inst_t.ky, inst_t.kx, inst_t.sy, inst_t.tx, inst_t.ty];
     // fill/stroke set on the <use> cascade into the instance.
-    let child_ctx = ctx.inherit(doc, styled, id);
+    let mut child_ctx = ctx.inherit(doc, styled, id);
+    // E137-M4: a box to measure is that of the content, all of it painted.
+    child_ctx.open.push(target);
+    child_ctx.context = ctx.context_of(doc, styled, id, use_t, || {
+        let black = || ContextPaint { value: "black".into(), bbox: Rect::default(), space: use_t };
+        let mut all = SvgCtx { context: Some([black(), black()].into()), ..ctx.clone() };
+        all.open.push(target);
+        let mut cmds = Vec::new();
+        let node = doc.tag_name(target).filter(|t| !matches!(*t, "symbol" | "svg")).map(|_| target);
+        for n in node.map_or_else(|| doc.children(target), |n| vec![n]) {
+            // (+ 8: a long chain of these ends soon.)
+            walk_svg(doc, styled, fonts, images, n, inst_t, &all, grads, depth + 8, &mut cmds);
+        }
+        let back = to_transform(use_t).invert();
+        let bounds = svg_cmds_bounds(&cmds).zip(back);
+        bounds.map_or(Rect::default(), |(b, t)| {
+            transformed_bounds([t.sx, t.ky, t.kx, t.sy, t.tx, t.ty], b)
+        })
+    });
     match doc.tag_name(target) {
         Some("symbol" | "svg") => {
             // As large as the `<use>` says, else the template.
@@ -4322,6 +4390,9 @@ fn walk_svg_pattern_fill(
         .filter(|v| v != "inherit")
         .or_else(|| ctx.fill.clone());
     let Some(fill_v) = fill_v else { return false };
+    // E137-M4: one of the context lies as it does there.
+    let context = ctx.context_paint(fill_v.trim());
+    let fill_v = context.as_ref().map_or(fill_v.as_str(), |c| c.value.as_str());
     let Some(pat_id) = parse_url_ref(fill_v.trim()) else {
         return false;
     };
@@ -4335,6 +4406,15 @@ fn walk_svg_pattern_fill(
     let bbox = geom_bbox(&geom);
     if matches!(geom, SvgGeom::Line { .. }) || bbox.width <= 0.0 || bbox.height <= 0.0 {
         return false;
+    }
+    // What the tiles cover, in the user space `space` they are in.
+    let (mut covered, mut space) = (bbox, eff);
+    let mut bbox = bbox;
+    if let Some(c) = &context {
+        let Some(back) = to_transform(c.space).invert() else { return false };
+        let t = back.pre_concat(to_transform(eff));
+        covered = transformed_bounds([t.sx, t.ky, t.kx, t.sy, t.tx, t.ty], bbox);
+        (bbox, space) = (c.bbox, c.space);
     }
     // patternUnits: objectBoundingBox (default) → x/y/w/h are fractions of the
     // bbox; userSpaceOnUse → absolute user-space lengths.
@@ -4356,7 +4436,7 @@ fn walk_svg_pattern_fill(
     // E108-M9: the tiles that reach the shape in the space they are laid out in.
     let own = effective_transform([1.0, 0.0, 0.0, 1.0, 0.0, 0.0], doc.get_attribute(pat, "patternTransform"));
     let Some(back) = to_transform(own).invert() else { return false };
-    let over = transformed_bounds([back.sx, back.ky, back.kx, back.sy, back.tx, back.ty], bbox);
+    let over = transformed_bounds([back.sx, back.ky, back.kx, back.sy, back.tx, back.ty], covered);
     let range = |from: f32, len: f32, at: f32, step: f32| {
         let first = ((from - at) / step + 1e-3).floor();
         let count = ((from + len - at) / step - first - 1e-3).ceil().max(1.0) as usize;
@@ -4368,7 +4448,7 @@ fn walk_svg_pattern_fill(
     };
     out.push(PaintCmd::PushSvgClip { geoms: vec![(geom, eff)] });
     let child_ctx = SvgCtx::of(doc, styled, pat);
-    let space = to_transform(eff).pre_concat(to_transform(own));
+    let space = to_transform(space).pre_concat(to_transform(own));
     for y in range(over.y, over.height, tile.y, tile.height) {
         for x in range(over.x, over.width, tile.x, tile.width) {
             let at = Rect { x, y, ..tile };
@@ -4762,7 +4842,7 @@ fn build_shape(
 ) -> Option<PaintCmd> {
     let geom = build_geom(doc, styled, id)?;
 
-    let p = resolve_paints(doc, styled, id, ctx, grads);
+    let p = resolve_paints(doc, styled, id, transform, ctx, grads);
     // A line never fills; a shape with neither fill nor stroke paints nothing.
     let fill = if matches!(geom, SvgGeom::Line { .. }) {
         None
@@ -4895,7 +4975,7 @@ fn emit_svg_markers(
         let v = svg_prop(doc, styled, id, name).filter(|v| v != "inherit");
         let v = v.or_else(|| ctx.inherited_stroke(name))?;
         let m = svg_find_by_id(doc, parse_url_ref(v.trim())?)?;
-        (doc.tag_name(m) == Some("marker") && !ctx.markers.contains(&m)).then_some(m)
+        (doc.tag_name(m) == Some("marker") && !ctx.open.contains(&m)).then_some(m)
     });
     if start.is_none() && mid.is_none() && end.is_none() {
         return;
@@ -4916,6 +4996,9 @@ fn emit_svg_markers(
     if svg_prop(doc, styled, id, "vector-effect").is_some_and(|v| v == "non-scaling-stroke") {
         width /= (eff[0] * eff[3] - eff[1] * eff[2]).abs().sqrt().max(f32::MIN_POSITIVE);
     }
+    let bbox = || build_geom(doc, styled, id).map_or(Rect::default(), |g| geom_bbox(&g));
+    let context = ctx.context_of(doc, styled, id, eff, bbox); // E137-M4
+    let ctx = &SvgCtx { context, ..ctx.clone() };
     let first = vertices.first().zip(start).map(|(v, m)| (v, m, true));
     let between = vertices.iter().take(last).skip(1).filter_map(|v| Some((v, mid?, false)));
     let final_ = vertices.last().zip(end).map(|(v, m)| (v, m, false));
@@ -4984,8 +5067,9 @@ fn paint_one_marker(
         .pre_concat(Transform::from_translate(-at.x, -at.y));
     let row = |t: Transform| [t.sx, t.ky, t.kx, t.sy, t.tx, t.ty];
     let mut content = SvgCtx::of(doc, styled, m);
-    content.markers.clone_from(&ctx.markers);
-    content.markers.push(m);
+    content.open.clone_from(&ctx.open);
+    content.open.push(m);
+    content.context.clone_from(&ctx.context);
     let from = out.len();
     for c in doc.children(m) {
         let t = row(base.pre_concat(view));
@@ -5079,6 +5163,7 @@ fn resolve_paints(
     doc: &Document,
     styled: &StyledTree,
     id: NodeId,
+    space: [f32; 6],
     ctx: &SvgCtx,
     grads: &GradientRegistry,
 ) -> Paints {
@@ -5091,8 +5176,25 @@ fn resolve_paints(
 
     let fill_v = own("fill").or_else(|| ctx.fill.clone());
     let stroke_v = own("stroke").or_else(|| ctx.stroke.clone());
-    let fill = parse_svg_paint(fill_v.as_deref(), Some(BLACK), current, grads);
-    let stroke = parse_svg_paint(stroke_v.as_deref(), None, current, grads);
+    // E137-M4: a gradient of the context lies as it does there.
+    let paint = |v: Option<String>, default| {
+        let Some(c) = v.as_deref().and_then(|v| ctx.context_paint(v)) else {
+            return parse_svg_paint(v.as_deref(), default, current, grads);
+        };
+        let mut p = parse_svg_paint(Some(&c.value), None, current, grads)?;
+        if let SvgPaint::Gradient(g) = &mut p {
+            let mut t = to_transform(g.transform);
+            if g.units == GradUnits::ObjectBoundingBox {
+                let b = c.bbox;
+                t = t.post_concat(Transform::from_row(b.width, 0.0, 0.0, b.height, b.x, b.y));
+            }
+            let t = t.post_concat(to_transform(c.space)).post_concat(to_transform(space).invert()?);
+            g.units = GradUnits::UserSpaceOnUse;
+            g.transform = [t.sx, t.ky, t.kx, t.sy, t.tx, t.ty];
+        }
+        Some(p)
+    };
+    let (fill, stroke) = (paint(fill_v, Some(BLACK)), paint(stroke_v, None));
     let sw = svg_stroke_width(doc, styled, id, ctx);
 
     let op = own("opacity").and_then(parse_opacity).unwrap_or(1.0);
@@ -5515,6 +5617,8 @@ fn emit_svg_text(
         .filter(|v| v != "inherit")
         .or_else(|| ctx.fill.clone());
     let current = styled.get(id).map(|s| s.color).unwrap_or(BLACK);
+    let context = fill_v.as_deref().and_then(|v| ctx.context_paint(v)); // E137-M4
+    let fill_v = context.map(|c| c.value).or(fill_v);
     let color = match parse_svg_paint(fill_v.as_deref(), Some(BLACK), current, grads) {
         Some(SvgPaint::Color(c)) => c,
         Some(SvgPaint::Gradient(g)) => g.stops.first().map(|s| s.color).unwrap_or(BLACK),
@@ -9360,6 +9464,41 @@ mod tests {
             ["s", "m", "f"].map(String::from).to_vec(),
             ["f", "m", "s"].map(String::from).to_vec(),
         ));
+    }
+
+    /// E137-M4: `context-fill` / `context-stroke` of a `<use>` and a marker, and
+    /// a gradient laid over the whole of the instance.
+    #[test]
+    fn context_paints() {
+        let fills = |content: &str| {
+            let page = format!("<html><body><svg width='99' height='99'>{content}</svg></body>");
+            let cmds = list(&page, "body { margin: 0; color: blue }");
+            let fill = |c: &&PaintCmd| match c {
+                PaintCmd::SvgShape { geom: SvgGeom::Rect { .. }, fill, .. } => fill.clone(),
+                _ => None,
+            };
+            svg_shapes(&cmds).iter().filter_map(fill).collect::<Vec<_>>()
+        };
+        let color = |p: &SvgPaint| matches!(p, SvgPaint::Color(c) if *c == blue());
+        let used = "<defs><g id=a color='red'><rect width='9' height='9' fill='context-fill'/>\
+                    <rect x='9' width='9' height='9' fill='context-stroke'/></g></defs>";
+        // Of the `<use>`: its colour, and no stroke.
+        let p = fills(&format!("{used}<use href='#a' fill='currentcolor'/>"));
+        assert!(p.len() == 1 && color(&p[0]), "{p:?}");
+        assert!(fills("<rect width='9' height='9' fill='context-fill'/>").is_empty());
+        let marker = "<marker id=m><rect width='1' height='1' fill='context-stroke'/></marker>";
+        let line = "<path d='M9 9H20' stroke='blue' style='marker-end: url(#m)'/>";
+        let p = fills(&format!("{marker}{line}"));
+        assert!(p.len() == 1 && color(&p[0]), "{p:?}");
+        let grad = "<linearGradient id=g><stop/><stop offset='1'/></linearGradient>";
+        let both = "<use href='#a' x='5' stroke='url(#g)' fill='url(#g)'/>";
+        let p = fills(&format!("{grad}{used}{both}"));
+        let [SvgPaint::Gradient(a), SvgPaint::Gradient(b)] = &p[..] else { panic!("{p:?}") };
+        assert_eq!(a.units, GradUnits::UserSpaceOnUse);
+        assert!(approx6(a.transform, [18.0, 0.0, 0.0, 9.0, 0.0, 0.0], 1e-3), "{a:?}");
+        assert_eq!(a.transform, b.transform);
+        // An instance of itself ends.
+        fills("<g id=c><use href='#c' fill='url(#g)'/><use href='#c' fill='url(#g)'/></g>");
     }
 
     #[test]
