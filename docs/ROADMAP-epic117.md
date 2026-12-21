@@ -59,7 +59,7 @@ The failures of `svg_animations`: `pauseAnimations` is not a function
 | # | What | Files | Check | Status |
 |---|---|---|---|---|
 | **E117-M1** | Plan; SVG element interfaces (`interfaces.rs` `SVG_INTERFACES`); the document timeline from script (`Document::smil_time` / `set_smil_clock`, `svg.{rs,js}`), the render's SMIL sample at that time. | `js/src/dom/{interfaces,svg}.{rs,js}`, `dom/src/lib.rs`, `paint/src/lib.rs` | `svg_animations` 1 → 5 / 273, `svg` reftest 93 → 95 / 177, no loss; `cargo test --workspace` 3,065 | ✅ |
-| **E117-M2** | The SVG DOM types and `baseVal`. | `js/src/dom/svg.{rs,js}` | `svg/types/scripted/` | ⬜ |
+| **E117-M2** | The SVG DOM types (`SVGLength` / `Angle` / `Number` / `Rect` / `Point` / `Matrix` / `Transform` / `PreserveAspectRatio`, the four lists, the `SVGAnimated*`) and every element's animated attributes from one table (`reflect`); `baseVal` reads and writes the attribute, lists copy what they are given; units through `style::unit_px`. | `js/src/dom/svg.{rs,js}`, `style/src/lib.rs` | `svg/types/scripted/` 0 → 45 / 64 (the rest: `getBBox` / `getCTM` / `getTotalLength`, `lh` / `cap` in CSS sizes), `svg_animations` 5 → 27 / 273, no loss; `cargo test --workspace` 3,066 | ✅ |
 | **E117-M3** | `animVal` from the SMIL sample; computed style of animated properties. | `js`, `paint` | `svg_animations` | ⬜ |
 | **E117-M4** | Animation element methods and events. | `js`, `paint/src/smil.rs` | `svg_animations` | ⬜ |
 | **E117-M5** | Integration: the lists against `tests/wpt/baseline/`; example; bench; HANDOFF. | docs | no loss | ⬜ |

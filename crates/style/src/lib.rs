@@ -136,6 +136,42 @@ pub(crate) fn font_units(style: &ComputedStyle) -> FontUnits {
     FONT_MEASURE.with_borrow(|f| f.as_ref().map(|f| f(style))).unwrap_or_default()
 }
 
+/// E117-M2: one `unit` in px for an element of style `style` (the root's
+/// `root`), as a length attribute of SVG uses it; `None` for no length unit.
+// shortcut: `cap` is 0.7em and `lh` / `rlh` take `normal` as 1.2; read the
+// font's cap height and the used line height when a page relies on them.
+pub fn unit_px(
+    style: &ComputedStyle,
+    root: &ComputedStyle,
+    vp: Viewport,
+    unit: &str,
+) -> Option<f32> {
+    let lh = |s: &ComputedStyle| match s.line_height {
+        LineHeight::Normal => 1.2 * s.font_size,
+        LineHeight::Number(n) => n * s.font_size,
+        LineHeight::Px(p) => p,
+    };
+    let (fs, rfs) = (style.font_size, root.font_size);
+    let vp = Viewport { font: font_units(style), ..vp };
+    Some(match unit.to_ascii_lowercase().as_str() {
+        "" | "px" => 1.0,
+        "em" => fs,
+        "rem" => rfs,
+        "rex" => rfs * font_units(root).ex,
+        "rch" => rfs * font_units(root).ch,
+        "cap" => 0.7 * fs,
+        "rcap" => 0.7 * rfs,
+        "ric" => rfs,
+        "lh" => lh(style),
+        "rlh" => lh(root),
+        "vw" => vp.width / 100.0,
+        "vh" => vp.height / 100.0,
+        "vmin" => vp.width.min(vp.height) / 100.0,
+        "vmax" => vp.width.max(vp.height) / 100.0,
+        u => calc::extra_unit_px(u, fs, vp)?,
+    })
+}
+
 /// The user-preference + interaction state `@media` queries read (E27-M2).
 /// Defaults model a typical desktop: light scheme, no motion/contrast
 /// preference, a fine pointer that can hover.

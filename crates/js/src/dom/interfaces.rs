@@ -492,6 +492,26 @@ mod e107_tests {
         );
     }
 
+    // E117-M2: animated attributes reflect their attribute; lists copy the
+    // items they are given; animVal is read-only.
+    #[test]
+    fn svg_animated_attributes() {
+        assert_eq!(
+            one("var n='http://www.w3.org/2000/svg', r=document.createElementNS(n,'rect');\
+                 r.setAttribute('x','2in'); var x=r.x.baseVal, o=[x.value, x.unitType, r.x===r.x];\
+                 x.value=48; o.push(r.getAttribute('x')); x.convertToSpecifiedUnits(5); o.push(r.getAttribute('x'));\
+                 try { r.x.animVal.value=1; } catch (e) { o.push(e.name); }\
+                 var t=document.createElementNS(n,'text'); t.setAttribute('x','1, 2 3'); var l=t.x.baseVal;\
+                 l.appendItem(l.getItem(0)); l[1].value=9; o.push(t.getAttribute('x'), l.length);\
+                 var g=document.createElementNS(n,'g'); g.setAttribute('transform','translate(5) scale(2)');\
+                 var m=g.transform.baseVal.consolidate().matrix; o.push(m.a, m.e, g.getAttribute('transform'));\
+                 var f=document.createElementNS(n,'feTurbulence'); o.push(f.type.baseVal); f.type.baseVal=1;\
+                 try { f.type.baseVal=3; } catch (e) { o.push(e.name); }\
+                 console.log(o.join(), f.getAttribute('type'))"),
+            "192,8,true,0.5in,48px,NoModificationAllowedError,1 9 3 1,4,2,5,matrix(2 0 0 2 5 0),2,TypeError fractalNoise"
+        );
+    }
+
     #[test]
     fn constructors_and_illegal_constructors() {
         assert_eq!(
