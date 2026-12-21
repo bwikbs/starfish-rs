@@ -1270,6 +1270,8 @@ fn fix_tables(
         Table | InlineTable => TableRow,
         d if d.is_row_group() => TableRow,
         TableRow => TableCell,
+        // E131-M1: an inline-table in an inline box (§17.2.1 rule 3).
+        Display::Inline => InlineTable,
         _ => Table,
     };
     let proper = |c: &LayoutBox| {
@@ -1288,7 +1290,11 @@ fn fix_tables(
         let end = run.iter().rposition(|c| !blank(c)).map_or(0, |i| i + 1);
         let rest = run.split_off(end);
         if !run.is_empty() {
-            let mut b = LayoutBox::new(BoxKind::BlockContainer, BoxStyleRef::Anonymous(elem));
+            let kind = match wrapper {
+                InlineTable => BoxKind::InlineBlock,
+                _ => BoxKind::BlockContainer,
+            };
+            let mut b = LayoutBox::new(kind, BoxStyleRef::Anonymous(elem));
             b.part = Some(wrapper);
             let inner = fix_tables(std::mem::take(run), wrapper, elem, styled);
             b.children = wrap_anonymous_blocks(inner, elem, styled);

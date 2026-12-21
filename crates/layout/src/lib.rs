@@ -6707,6 +6707,21 @@ mod tests {
     }
 
     #[test]
+    fn table_cells_in_an_inline_box_get_an_inline_table() {
+        // E131-M1: one line, `a`, the cells, `d` (CSS 2.1 §17.2.1 rule 3).
+        let (doc, t) = build(
+            "<html><body><p><span>a <i id='b'>b</i><i id='c'>c</i> d</span></p></body></html>",
+            "body,p{margin:0} p{font-size:10px;line-height:20px} i{display:table-cell}",
+        );
+        let root = layout(&doc, &t, 800.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+        let at = |id| box_for(&root, find_id(&doc, id)).unwrap().dimensions.content;
+        let p = root.children[0].children[0].dimensions.content;
+        assert_eq!(p.height, 20.0, "one line");
+        assert_eq!(at("b").y, at("c").y);
+        assert!(at("c").x > at("b").x);
+    }
+
+    #[test]
     fn line_clamp_counts_lines_of_block_descendants() {
         // E125-M2: the 3rd line is in the 2nd child block: it takes the `…`,
         // what follows is hidden but the abs box, and the box ends below it.
