@@ -9,7 +9,7 @@ use starfish_css::{
 };
 use starfish_dom::{Document, NodeId};
 
-use crate::computed::{BorderStyle, ComputedStyle, Content};
+use crate::computed::{BorderStyle, ComputedStyle, Content, Length};
 use crate::matching::matches;
 use crate::properties::{
     apply_declaration, border_sides, border_width_mut, copy_property, css_wide_keyword,
@@ -619,9 +619,32 @@ fn finish_borders(style: &mut ComputedStyle, border_color_set: [bool; 4]) {
         }
         let shown = !style.border_style[i].is_none();
         let width = border_width_mut(style, i);
-        *width = if shown { line_width(*width) } else { 0.0 };
+        // E122-M3: a `calc()` below 0 is clamped to it.
+        *width = if shown {
+            line_width(width.max(0.0))
+        } else {
+            0.0
+        };
     }
     style.outline.width = line_width(style.outline.width);
+    // E122-M3: so is a size or padding in px; one with a percent is clamped
+    // where it is resolved.
+    for l in [
+        &mut style.width,
+        &mut style.height,
+        &mut style.min_width,
+        &mut style.min_height,
+        &mut style.max_width,
+        &mut style.max_height,
+        &mut style.padding_top,
+        &mut style.padding_right,
+        &mut style.padding_bottom,
+        &mut style.padding_left,
+    ] {
+        if matches!(l, Length::Px(v) if *v < 0.0) {
+            *l = Length::Px(0.0);
+        }
+    }
 }
 
 /// E108-M9: name the images as `image-orientation` wants them.

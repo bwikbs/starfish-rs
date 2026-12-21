@@ -46,9 +46,175 @@ pub(crate) fn check(prop: &str, value: &str) -> Option<bool> {
         "transform-origin" => Some(transform_origin(&w)),
         // E116-M3: an outline has no `hidden` style.
         "outline-style" | "outline" => (w.contains(&"hidden")).then_some(false),
-        _ => None,
+        _ => box_property(prop, &w),
     };
     shape
+}
+
+/// E122-M1: the box properties, physical and logical: sizes, paddings,
+/// margins, insets, borders; a shorthand of the four sides takes 1–4
+/// values, one of two (`-block`, `-inline`) 1–2.
+fn box_property(prop: &str, w: &[&str]) -> Option<bool> {
+    // Another function (`anchor()`, `round()`, `compute()`…) is left to the probe.
+    if w.iter().any(|t| other_function(t) && starfish_css::parse_color(t).is_none()) {
+        return None;
+    }
+    let arity = |n: usize| (1..=n).contains(&w.len());
+    let all = |f: fn(&str) -> bool| w.iter().all(|t| f(t));
+    let (sides, item): (usize, fn(&str) -> bool) = match prop {
+        "width" | "height" | "inline-size" | "block-size" | "min-width" | "min-height"
+        | "min-inline-size" | "min-block-size" => (1, |t| t == "auto" || size(t)),
+        "max-width" | "max-height" | "max-inline-size" | "max-block-size" => {
+            (1, |t| t == "none" || size(t))
+        }
+        "padding" => (4, nonneg_lp),
+        "padding-block" | "padding-inline" => (2, nonneg_lp),
+        "margin" | "inset" => (4, offset),
+        "margin-block" | "margin-inline" | "inset-block" | "inset-inline" => (2, offset),
+        "border-width" => (4, border_width),
+        "border-block-width" | "border-inline-width" => (2, border_width),
+        "border-style" => (4, border_style),
+        "border-block-style" | "border-inline-style" => (2, border_style),
+        "border-color" => (4, color),
+        "border-block-color" | "border-inline-color" => (2, color),
+        "border-image-outset" => (4, |t| number(t) || length(t, true, false) == Some(true)),
+        "border-image-width" => (4, |t| t == "auto" || number(t) || nonneg_lp(t)),
+        "border"
+        | "border-top"
+        | "border-right"
+        | "border-bottom"
+        | "border-left"
+        | "border-block"
+        | "border-inline"
+        | "border-block-start"
+        | "border-block-end"
+        | "border-inline-start"
+        | "border-inline-end" => return Some(border_line(w)),
+        "background-attachment" => {
+            return Some(
+                w.iter()
+                    .all(|t| matches!(t.trim_end_matches(','), "scroll" | "fixed" | "local")),
+            )
+        }
+        "background-origin" => {
+            return Some(w.iter().all(|t| {
+                matches!(
+                    t.trim_end_matches(','),
+                    "border-box" | "padding-box" | "content-box"
+                )
+            }))
+        }
+        p => {
+            let side = |s: &str| {
+                [
+                    "top",
+                    "right",
+                    "bottom",
+                    "left",
+                    "block-start",
+                    "block-end",
+                    "inline-start",
+                    "inline-end",
+                ]
+                .iter()
+                .any(|d| s == *d)
+            };
+            let longhand = |pre: &str, post: &str| {
+                p.strip_prefix(pre)
+                    .and_then(|s| s.strip_suffix(post))
+                    .is_some_and(side)
+            };
+            if longhand("padding-", "") {
+                (1, nonneg_lp)
+            } else if longhand("margin-", "")
+                || longhand("inset-", "")
+                || side(p) && !p.contains('-')
+            {
+                (1, offset)
+            } else if longhand("border-", "-width") {
+                (1, border_width)
+            } else if longhand("border-", "-style") {
+                (1, border_style)
+            } else if longhand("border-", "-color") {
+                (1, color)
+            } else {
+                return None;
+            }
+        }
+    };
+    Some(arity(sides) && all(item))
+}
+
+/// A function other than a math one.
+fn other_function(t: &str) -> bool {
+    t.contains('(')
+        && !["calc(", "min(", "max(", "clamp("]
+            .iter()
+            .any(|f| t.starts_with(f))
+}
+fn nonneg_lp(t: &str) -> bool {
+    length(t, true, true) == Some(true)
+}
+fn size(t: &str) -> bool {
+    let keyword = matches!(
+        t,
+        "min-content"
+            | "max-content"
+            | "fit-content"
+            | "stretch"
+            | "-webkit-fill-available"
+            | "-moz-available"
+            | "-webkit-min-content"
+            | "-webkit-max-content"
+            | "-webkit-fit-content"
+            | "-moz-fit-content"
+            | "-moz-min-content"
+            | "-moz-max-content"
+            | "intrinsic"
+            | "min-intrinsic"
+    );
+    keyword || nonneg_lp(t)
+}
+fn offset(t: &str) -> bool {
+    t == "auto" || length_pct(t)
+}
+fn border_width(t: &str) -> bool {
+    matches!(t, "thin" | "medium" | "thick") || length(t, true, false) == Some(true)
+}
+fn border_style(t: &str) -> bool {
+    matches!(
+        t,
+        "none"
+            | "hidden"
+            | "dotted"
+            | "dashed"
+            | "solid"
+            | "double"
+            | "groove"
+            | "ridge"
+            | "inset"
+            | "outset"
+    )
+}
+fn color(t: &str) -> bool {
+    t == "currentcolor" || starfish_css::parse_color(t).is_some()
+}
+/// `<line-width> || <line-style> || <color>`.
+fn border_line(w: &[&str]) -> bool {
+    let (mut wd, mut st, mut co) = (false, false, false);
+    for t in w {
+        let slot = if !wd && border_width(t) {
+            &mut wd
+        } else if !st && border_style(t) {
+            &mut st
+        } else if !co && color(t) {
+            &mut co
+        } else {
+            return false;
+        };
+        *slot = true;
+    }
+    !w.is_empty()
 }
 
 /// A comma list whose every item (as words) passes `item`.

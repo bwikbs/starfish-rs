@@ -1995,6 +1995,9 @@ pub struct ComputedStyle {
     // E119-M1: `auto` came with the ratio (`auto 16/9`): a natural ratio wins,
     // and the ratio sizes the content box whatever `box-sizing`.
     pub aspect_ratio_auto: bool,
+    /// E122-M3: `will-change` names a property that would make the box a
+    /// containing block (`transform`, `filter`…): it is one now.
+    pub will_change_cb: bool,
 
     // box-sizing + min/max constraints (E13-M1). NOT inherited. `min_*` Auto ⇒ 0
     // (no lower bound); `max_*` Auto ⇒ no upper bound (+∞).
@@ -2704,7 +2707,7 @@ impl ComputedStyle {
     pub fn holds_fixed(&self) -> bool {
         let moved = !self.transform.is_empty() || self.individual_transform.is_some() || self.offset.is_some();
         let filtered = !self.filter.is_empty() || !self.backdrop_filter.is_empty();
-        moved || filtered || self.contain_layout || self.contain_paint
+        moved || filtered || self.contain_layout || self.contain_paint || self.will_change_cb
     }
 
     /// E103-M1: the damage of going from `old` to this style.
@@ -2917,6 +2920,7 @@ impl ComputedStyle {
             height: Length::Auto,
             aspect_ratio: None,
             aspect_ratio_auto: false,
+            will_change_cb: false,
             box_sizing: BoxSizing::ContentBox,
             vertical_align: VerticalAlign::Baseline,
             min_width: Length::Auto,

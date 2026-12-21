@@ -209,7 +209,85 @@ fn normalize_value(prop: &str, raw: &str) -> Option<String> {
         let words = starfish_css::split_ws_top(raw).into_iter().map(|t| if t == "0" { "0px" } else { t });
         return Some(words.collect::<Vec<_>>().join(" "));
     }
+    if let Some(v) = box_value(prop, raw) {
+        return Some(v);
+    }
     Some(raw.to_string())
+}
+
+/// E122-M2: a box property's value as CSSOM writes it: `0` is `0px`, a color
+/// is canonical, a border line is width, style, color, and a `-block` /
+/// `-inline` pair whose two values are the same is one.
+fn box_value(prop: &str, raw: &str) -> Option<String> {
+    const STYLES: [&str; 10] = [
+        "none", "hidden", "dotted", "dashed", "solid", "double", "groove", "ridge", "inset",
+        "outset",
+    ];
+    let logical = prop.contains("-block") || prop.contains("-inline");
+    let edge = |p: &str| {
+        p.is_empty()
+            || [
+                "-top",
+                "-right",
+                "-bottom",
+                "-left",
+                "-block",
+                "-inline",
+                "-block-start",
+                "-block-end",
+                "-inline-start",
+                "-inline-end",
+            ]
+            .contains(&p)
+    };
+    let sized = ["width", "height", "inline-size", "block-size"]
+        .iter()
+        .any(|s| [*s, &format!("min-{s}"), &format!("max-{s}")].contains(&prop));
+    let border = |end: &str| {
+        prop.strip_prefix("border")
+            .and_then(|p| p.strip_suffix(end))
+            .is_some_and(edge)
+    };
+    let length = sized
+        || ["padding", "margin", "inset"]
+            .iter()
+            .any(|b| prop.strip_prefix(b).is_some_and(edge))
+        || matches!(prop, "top" | "right" | "bottom" | "left")
+        || border("-width");
+    let (color, line) = (border("-color"), border("") && prop != "border");
+    if !(length || color || line || border("-style")) {
+        return None;
+    }
+    let canonical =
+        |t: &str| starfish_css::serialize_specified_color(t).unwrap_or_else(|| t.to_string());
+    let mut words: Vec<String> = starfish_css::split_ws_top(raw)
+        .into_iter()
+        .map(|t| match () {
+            _ if t == "0" && length => "0px".to_string(),
+            _ if color => canonical(t),
+            _ => t.to_string(),
+        })
+        .collect();
+    if line && logical {
+        let width = |t: &String| {
+            let t = t.to_ascii_lowercase();
+            matches!(t.as_str(), "thin" | "medium" | "thick")
+                || t.starts_with(|c: char| c.is_ascii_digit() || c == '.')
+                || ["calc(", "min(", "max(", "clamp("]
+                    .iter()
+                    .any(|f| t.starts_with(f))
+        };
+        let style = |t: &String| STYLES.contains(&t.to_ascii_lowercase().as_str());
+        let (w, rest): (Vec<_>, Vec<_>) = words.into_iter().partition(width);
+        let (s, c): (Vec<_>, Vec<_>) = rest.into_iter().partition(style);
+        let w = w
+            .into_iter()
+            .map(|t| if t == "0" { "0px".to_string() } else { t });
+        words = w.chain(s).chain(c.iter().map(|t| canonical(t))).collect();
+    } else if logical && words.len() == 2 && words[0] == words[1] {
+        words.pop();
+    }
+    Some(words.join(" "))
 }
 
 /// E110-M5: a `box-shadow` as CSSOM writes it: per shadow the color, the

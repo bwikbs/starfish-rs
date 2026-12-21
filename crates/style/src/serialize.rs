@@ -374,7 +374,9 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
     }
     if let Some(s) = box_side("padding-") {
         let p = [&c.padding_top, &c.padding_right, &c.padding_bottom, &c.padding_left][s];
-        return Some(used.map_or_else(|| length(p), |u| px(u.padding[s])));
+        // shortcut: E122-M3 clamps a negative `calc(% - px)` padding here, not
+        // in layout; clamp it where layout resolves it when one is drawn.
+        return Some(used.map_or_else(|| length(p), |u| px(u.padding[s].max(0.0))));
     }
     let kw = |v: &dyn std::fmt::Debug| keyword(&v);
     // An inline box is not transformed: its origin is at 0 0, as Chrome says.

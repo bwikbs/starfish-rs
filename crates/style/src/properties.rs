@@ -541,6 +541,16 @@ pub(crate) fn apply_declaration(
                 (style.aspect_ratio, style.aspect_ratio_auto) = (ratio, auto);
             }
         }
+        // E122-M3: CSS Will Change 1 §3.
+        "will-change" => {
+            const CB: [&str; 9] = [
+                "transform", "translate", "rotate", "scale", "perspective", "filter", "backdrop-filter",
+                "offset-path", "contain",
+            ];
+            style.will_change_cb = comps
+                .iter()
+                .any(|c| matches!(c, Component::Keyword(k) if CB.contains(&k.to_ascii_lowercase().as_str())));
+        }
         "vertical-align" => {
             if let Some(v) = vertical_align_of(comps, em_basis, rem, vp) {
                 style.vertical_align = v;
@@ -2123,6 +2133,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "box-sizing" => c!(box_sizing),
         "vertical-align" => c!(vertical_align),
         "aspect-ratio" => c!(aspect_ratio, aspect_ratio_auto),
+        "will-change" => c!(will_change_cb),
         "min-width" => c!(min_width),
         "min-height" => c!(min_height),
         "max-width" => c!(max_width),
@@ -8720,6 +8731,9 @@ mod e107_m7_tests {
             ("grid-auto-columns", "1fr 20px"),
             ("aspect-ratio", "auto 1 / 2"), // E108-M7
             ("empty-cells", "show"),
+            ("width", "stretch"), // E122-M1: judged by the grammar
+            ("padding-block", "0 1px"),
+            ("border-inline", "thin solid currentcolor"),
         ] {
             assert_eq!(declaration_valid(p, v), Some(true), "{p}: {v}");
         }
@@ -8743,12 +8757,17 @@ mod e107_m7_tests {
             ("grid-template-areas", "\"a\" none"),
             ("empty-cells", "none"),
             ("overflow-block", "hidden scroll"),
+            // E122-M1
+            ("inline-size", "-10px"),
+            ("border-block-end-width", "10"),
+            ("border-block-color", "auto"),
+            ("margin-inline", "10px auto 20px"),
+            ("border", "thin double green 1px"),
         ] {
             assert_eq!(declaration_valid(p, v), Some(false), "{p}: {v}");
         }
         // Valid values the cascade doesn't apply stay undecided (E98-M6).
         for (p, v) in [
-            ("width", "stretch"),
             ("float", "inline-end"),
             ("letter-spacing", "calc(4% + 5px)"),
         ] {
