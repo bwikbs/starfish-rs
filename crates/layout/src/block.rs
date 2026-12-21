@@ -420,6 +420,7 @@ pub(crate) fn layout_block_sized(
     if hidden || style.contain_size {
         b.dimensions.content.height = resolve(&style.height, containing.content.height).unwrap_or(0.0);
     }
+    place_static_children(b, &style, styled);
 
     // position:relative — reserve space in flow (already done), then translate
     // the whole subtree by the resolved offset (§4.1). position:sticky does NOT
@@ -429,6 +430,62 @@ pub(crate) fn layout_block_sized(
     let (dx, dy) = relative_offset(&style, containing.content.width, b.cb_height);
     if dx != 0.0 || dy != 0.0 {
         translate_box(b, dx, dy);
+    }
+}
+
+/// E132-M1: the static position of the abs / fixed children of a flex or
+/// grid container, now that its size is known: as the sole item of the
+/// container (Flexbox §4.1: its content box, `justify-content` and
+/// `align-self`) or of a grid area on its content edges (Grid §10.2:
+/// `justify-self` and `align-self`).
+// shortcut: in a grid only a child without `grid-row` / `grid-column` lines
+// (its area is the content box) is placed; a container in a vertical
+// writing mode leaves them at the start, `direction: rtl` does not flip the
+// inline axis and baselines align as start; upgrade when a page needs them.
+fn place_static_children(b: &mut LayoutBox, s: &ComputedStyle, styled: &StyledTree) {
+    use starfish_style::{AlignItems, AlignSelf, FlexDirection, FlexWrap, GridLine, JustifyContent};
+    let flex = matches!(s.display, Display::Flex | Display::InlineFlex);
+    let grid = matches!(s.display, Display::Grid | Display::InlineGrid);
+    if !(flex || grid) || s.writing_mode.is_vertical() {
+        return;
+    }
+    let d = b.dimensions;
+    let area = d.content;
+    let of = |own: AlignSelf, def: AlignItems| match (own, def) {
+        (AlignSelf::FlexEnd, _) | (AlignSelf::Auto, AlignItems::FlexEnd) => 1.0,
+        (AlignSelf::Center, _) | (AlignSelf::Auto, AlignItems::Center) => 0.5,
+        _ => 0.0,
+    };
+    for c in &mut b.children {
+        let cs = style_of(styled, c);
+        let placed = !flex && (cs.grid_row != GridLine::AUTO || cs.grid_column != GridLine::AUTO);
+        if placed || !matches!(cs.position, Position::Absolute | Position::Fixed) {
+            continue;
+        }
+        let f = if flex {
+            let main = match s.justify_content {
+                JustifyContent::FlexEnd => 1.0,
+                JustifyContent::Center
+                | JustifyContent::SpaceAround
+                | JustifyContent::SpaceEvenly => 0.5,
+                _ => 0.0,
+            };
+            use FlexDirection::{ColumnReverse, RowReverse};
+            let reverse = matches!(s.flex_direction, RowReverse | ColumnReverse);
+            let main = if reverse { 1.0 - main } else { main };
+            let cross = of(cs.align_self, s.align_items);
+            let cross = if s.flex_wrap == FlexWrap::WrapReverse { 1.0 - cross } else { cross };
+            match s.flex_direction {
+                FlexDirection::Row | FlexDirection::RowReverse => [main, cross],
+                _ => [cross, main],
+            }
+        } else {
+            [of(cs.justify_self, s.justify_items), of(cs.align_self, s.align_items)]
+        };
+        c.oof_on_line = true;
+        c.dimensions = Dimensions::default();
+        (c.dimensions.content.x, c.dimensions.content.y) = (area.x, area.y);
+        c.static_align = Some((area.width, area.height, f));
     }
 }
 
@@ -1433,6 +1490,8 @@ fn layout_abs_box(
         let mb = b.dimensions.margin_box();
         (mb.x, mb.y)
     });
+    // E132-M1: aligned in its area once its size is known.
+    let (area_w, area_h, [fx, fy]) = b.static_align.unwrap_or((0.0, 0.0, [0.0, 0.0]));
 
     // E71-M1: per-side `anchor()` insets, resolved against the referenced
     // anchor's border box (page space) and converted to insets relative to `cb`.
@@ -1587,12 +1646,14 @@ fn layout_abs_box(
         let x = match (l.or(resolve(&s.left, cbw)), r.or(resolve(&s.right, cbw))) {
             (Some(l), _) => cb.x + l,
             (None, Some(r)) => cb.x + cb.width - r - mb.width,
-            (None, None) => static_pos.map_or(cb.x, |(sx, _)| sx), // E91-M3
+            // E91-M3, E132-M1
+            (None, None) => static_pos.map_or(cb.x, |(sx, _)| sx + (area_w - mb.width) * fx),
         };
         let y = match (t.or(resolve(&s.top, cbh)), bo.or(resolve(&s.bottom, cbh))) {
             (Some(t), _) => cb.y + t,
             (None, Some(b_off)) => cb.y + cb.height - b_off - mb.height,
-            (None, None) => static_pos.map_or(cb.y, |(_, sy)| sy), // E91-M3
+            // E91-M3, E132-M1
+            (None, None) => static_pos.map_or(cb.y, |(_, sy)| sy + (area_h - mb.height) * fy),
         };
         (x, y)
     };

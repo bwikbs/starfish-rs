@@ -158,6 +158,10 @@ pub struct LayoutBox {
     /// margin-box origin is its static position (E108-M4: that one also among
     /// the children of a block).
     pub oof_on_line: bool,
+    /// E132-M1: an abs / fixed child of a flex or grid container: the size of
+    /// the area its static position is aligned in (from its margin-box origin)
+    /// and where in it on each axis (0 start, 0.5 center, 1 end).
+    pub static_align: Option<(f32, f32, [f32; 2])>,
     /// E116-M3: past a line's `text-overflow` ellipsis: laid out, not painted
     /// (nor hit or selected).
     pub ellipsis_hidden: bool,
@@ -258,6 +262,7 @@ impl LayoutBox {
             first_line: false,          // E115-M3
             split_edges: (false, false),
             oof_on_line: false, // E91-M3
+            static_align: None, // E132-M1
             ellipsis_hidden: false,
             source: None,
             cb_height: None,    // E92-M2

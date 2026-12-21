@@ -6707,6 +6707,27 @@ mod tests {
     }
 
     #[test]
+    fn abs_children_of_flex_and_grid_sit_where_a_sole_item_would() {
+        // E132-M1: aligned in the content box (border 1, padding 2), on both
+        // axes, the container's defaults or the child's own.
+        let (doc, t) = build(
+            "<html><body><div id='g'><i id='a'></i></div>\
+             <div id='f'><i id='b'></i></div></body></html>",
+            "body{margin:0} div{border:1px solid;padding:2px;width:100px;height:100px}\
+             i{position:absolute;width:20px;height:10px}\
+             #g{display:grid;align-items:end} #a{justify-self:center}\
+             #f{display:flex;flex-direction:column;justify-content:center} #b{align-self:flex-end}",
+        );
+        let root = layout(&doc, &t, 800.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+        let at = |id| {
+            let c = box_for(&root, find_id(&doc, id)).unwrap().dimensions.content;
+            (c.x, c.y)
+        };
+        assert_eq!(at("a"), (3.0 + 40.0, 3.0 + 90.0));
+        assert_eq!(at("b"), (3.0 + 80.0, 106.0 + 3.0 + 45.0));
+    }
+
+    #[test]
     fn table_cells_in_an_inline_box_get_an_inline_table() {
         // E131-M1: one line, `a`, the cells, `d` (CSS 2.1 §17.2.1 rule 3).
         let (doc, t) = build(

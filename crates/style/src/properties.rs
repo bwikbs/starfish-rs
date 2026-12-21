@@ -5160,7 +5160,7 @@ fn flex_wrap_of(comps: &[Component]) -> Option<FlexWrap> {
 }
 
 fn justify_content_of(comps: &[Component]) -> Option<JustifyContent> {
-    match comps {
+    match unsafe_or_safe(comps) {
         [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
             "normal" | "stretch" => Some(JustifyContent::Normal),
             "flex-start" | "start" | "left" => Some(JustifyContent::FlexStart),
@@ -5176,7 +5176,7 @@ fn justify_content_of(comps: &[Component]) -> Option<JustifyContent> {
 }
 
 fn align_items_of(comps: &[Component]) -> Option<AlignItems> {
-    match comps {
+    match unsafe_or_safe(comps) {
         [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
             "normal" => Some(AlignItems::Normal), // E95-M4
             "stretch" => Some(AlignItems::Stretch),
@@ -5191,7 +5191,7 @@ fn align_items_of(comps: &[Component]) -> Option<AlignItems> {
 }
 
 fn align_self_of(comps: &[Component]) -> Option<AlignSelf> {
-    match comps {
+    match unsafe_or_safe(comps) {
         [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
             "auto" => Some(AlignSelf::Auto),
             "normal" => Some(AlignSelf::Normal), // E95-M4
@@ -5203,6 +5203,23 @@ fn align_self_of(comps: &[Component]) -> Option<AlignSelf> {
             _ => None,
         },
         _ => None,
+    }
+}
+
+/// E132-M1: `comps` without a leading `safe` / `unsafe` (an `<overflow-position>`).
+// shortcut: `safe` does not fall back to `start` when the box overflows its
+// area; honour it when a page needs it.
+fn unsafe_or_safe(comps: &[Component]) -> &[Component] {
+    match comps {
+        [Component::Keyword(k), Component::Keyword(p)]
+            if (k.eq_ignore_ascii_case("safe") || k.eq_ignore_ascii_case("unsafe"))
+                && ["center", "start", "end", "flex-start", "flex-end", "left", "right"]
+                    .iter()
+                    .any(|w| p.eq_ignore_ascii_case(w)) =>
+        {
+            &comps[1..]
+        }
+        _ => comps,
     }
 }
 
