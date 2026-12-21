@@ -576,6 +576,8 @@ pub enum ClipShape {
     Path(String),
     /// E108-M9: a `polygon()` or `path()` filled by the even-odd rule.
     EvenOdd(Box<ClipShape>),
+    /// E138-M3: `url(#id)` of a `<clipPath>` (only in `clip-path`).
+    Url(String),
 }
 
 /// E108-M9: `round …` of a basic shape, as `border-radius` (px, percent, and

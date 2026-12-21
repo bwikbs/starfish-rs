@@ -240,7 +240,7 @@ fn place(cmd: &mut PaintCmd, (s, dx, dy): Place) {
         }
         PaintCmd::PushTextClip { glyphs } => glyphs.iter_mut().for_each(|g| point(&mut g.origin)),
         PaintCmd::PushTransform { matrix: m } | PaintCmd::SvgShape { transform: m, .. } => matrix(m),
-        PaintCmd::PushSvgClip { geoms } => geoms.iter_mut().for_each(|(_, m)| matrix(m)),
+        PaintCmd::PushSvgClip { geoms } => geoms.iter_mut().for_each(|(_, m, _)| matrix(m)),
         PaintCmd::PushSvgMask { mask_cmds } => shift_all(mask_cmds, (dx, dy)),
         PaintCmd::PushSvgFilter { filter: f } => {
             rect(&mut f.region);

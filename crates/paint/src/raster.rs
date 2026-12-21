@@ -17,6 +17,7 @@ use starfish_style::{
 };
 
 use crate::display::geom_ops; // E137-M2
+use crate::display::ClipGeom; // E138-M3
 use crate::display::{
     GradKind, GradSpread, GradUnits, MaskBox, MaskComposite, MaskMode, PaintCmd, Radii, SvgFillRule, SvgGeom, SvgGradient, SvgLineCap,
     SvgLineJoin, SvgPaint, SvgStrokeStyle, TextClipGlyph,
@@ -835,7 +836,7 @@ enum LayerPop {
     ClipPath(ClipShape, Rect),
     /// E38-M3: composite clipped to the UNION of SVG `<clipPath>` child shapes,
     /// each a `(SvgGeom, device-transform)` (clipPathUnits=userSpaceOnUse).
-    SvgClip(Vec<(SvgGeom, [f32; 6])>),
+    SvgClip(Vec<ClipGeom>),
     /// E47-M2: `background-clip: text` — composite the layer multiplied by the
     /// union of these text runs' glyph coverage (so the background shows only
     /// through the letterforms).
@@ -2563,19 +2564,20 @@ fn composite_clip_path_layer(
 fn composite_svg_clip_layer(
     dst: &mut Pixmap,
     layer: &Pixmap,
-    geoms: &[(SvgGeom, [f32; 6])],
+    geoms: &[ClipGeom],
     d: Px,
     slot: &mut Option<Mask>,
 ) -> Px {
     let mut paths = Vec::new();
     let mut clip = PX_EMPTY;
-    for (geom, m) in geoms {
+    for (geom, m, rule) in geoms {
         let Some(path) = svg_path(geom) else { continue };
         let b = path.bounds();
         clip = px_union(clip, map_px(m, b.left(), b.top(), b.right(), b.bottom()));
         paths.push((
             path,
             Transform::from_row(m[0], m[1], m[2], m[3], m[4], m[5]),
+            if *rule == SvgFillRule::EvenOdd { FillRule::EvenOdd } else { FillRule::Winding },
         ));
     }
     if paths.is_empty() {
@@ -2585,9 +2587,9 @@ fn composite_svg_clip_layer(
         return d;
     }
     composite_masked(dst, layer, clip, d, slot, |mask| {
-        for (path, t) in &paths {
+        for (path, t, rule) in &paths {
             // Fill into the same mask without clearing → accumulates the union.
-            mask.fill_path(path, FillRule::Winding, true, *t);
+            mask.fill_path(path, *rule, true, *t);
         }
     })
 }
@@ -2602,6 +2604,7 @@ fn clip_shape_path(shape: &ClipShape, rect: &Rect) -> Option<tiny_skia::Path> {
     };
     match shape {
         ClipShape::EvenOdd(shape) => clip_shape_path(shape, rect),
+        ClipShape::Url(_) => None, // E138-M3: painted as `PushSvgClip`
         ClipShape::Inset {
             top,
             right,
@@ -5914,6 +5917,7 @@ mod tests {
                         ry: 30.0,
                     },
                     [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+                    SvgFillRule::NonZero,
                 )],
             },
             PaintCmd::SvgShape {

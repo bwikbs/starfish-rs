@@ -3398,6 +3398,32 @@ mod tests {
         assert_eq!(at("url(#none) invert(1)"), (255, 0, 255, 255));
     }
 
+    /// E138-M3: `clip-path` on a box: `url()` with its units and `clip-rule`, the
+    /// margin box as the margins are set, and the clip after the filter.
+    #[test]
+    fn clip_path_of_a_box() {
+        let red = |x: u32, css: &str, clip: &str| {
+            let clip = format!("<svg width=0 height=0><clipPath id=c {clip}</clipPath></svg>");
+            let css = format!("width:40px;height:40px;background:red;{css}");
+            px(&painted(&format!("<div style='{css}'></div>{clip}")), x, 20) == (255, 0, 0, 255)
+        };
+        let ring = "><path clip-rule=evenodd d='M0 0H30V40H0zM10 10V30H20V10z'/>";
+        let at = |x| red(x, "clip-path:url(#c)", ring);
+        assert_eq!([5, 15, 25, 35].map(at), [true, false, true, false]);
+        let half = "clipPathUnits=objectBoundingBox><rect width=.5 height=1 />";
+        let at = |x| red(x, "margin-left:20px;clip-path:url(#c)", half);
+        assert_eq!([25, 35, 45].map(at), [true, true, false]);
+        let scaled = "style='transform:scale(20);'><rect width=1 height=2 />";
+        let at = |x| red(x, "clip-path:url(#c)", scaled);
+        assert_eq!([15, 25].map(at), [true, false]);
+        assert!(red(35, "clip-path:url(#none)", half));
+        // The margin box is 40 + 20 wide, not as wide as the page.
+        let at = |x| red(x, "margin-right:20px;clip-path:inset(0 50% 0 0) margin-box", half);
+        assert_eq!([25, 35].map(at), [true, false]);
+        let shadow = "filter:drop-shadow(40px 0 red);clip-path:inset(0)";
+        assert_eq!([35, 45].map(|x| red(x, shadow, half)), [true, false]);
+    }
+
     #[test]
     fn collect_author_sheets_inline_only() {
         let dir = e3_dir();

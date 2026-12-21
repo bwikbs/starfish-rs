@@ -321,7 +321,7 @@ pub enum PaintCmd {
     /// geometry + its device transform `[a,b,c,d,e,f]`). Closed by `PopClip`.
     /// `clipPathUnits=userSpaceOnUse` only (MVP); union = non-zero fill of all
     /// child paths into one mask.
-    PushSvgClip { geoms: Vec<(SvgGeom, [f32; 6])> },
+    PushSvgClip { geoms: Vec<ClipGeom> },
     /// E55-M3: begin an SVG `mask="url(#m)"` region. The referencing element
     /// (shape or subtree) is painted into an offscreen layer until the matching
     /// `PopLayer`; on pop, the layer's premultiplied bytes are multiplied by the
@@ -438,6 +438,9 @@ pub enum SvgGeom {
     /// A `<path>` (or polygon/polyline) as an absolute op list (E9-M2).
     Path(Vec<crate::svg_path::PathOp>),
 }
+
+/// A shape of a `<clipPath>`, its matrix, and its `clip-rule` (E138-M3).
+pub type ClipGeom = (SvgGeom, [f32; 6], SvgFillRule);
 
 /// SVG `fill-rule` (E9-M2 §5).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -750,19 +753,36 @@ impl<'a> crate::order::Visit<'a> for Painter<'_> {
                 out.push(PaintCmd::ApplyBackdropFilter { rect, filter, graph });
             }
         }
-        // E100-M2: `url(#f)` filters add nested layers.
-        if let Some(l) = layer_effect(b, Sources { styled, fonts, images }) {
-            ends.extend(vec![PaintCmd::PopLayer; push_layer_effect(b, &l, styled, doc, images, out)]);
-        }
+        let mut clips = Vec::new();
         // E32-M1: of the whole box, background and border too.
-        if let Some((shape, border_box)) = clip_path_of(b, styled) {
-            out.push(PaintCmd::PushClipPath { shape, border_box });
-            ends.push(PaintCmd::PopClip);
+        match clip_path_of(b, styled) {
+            // E138-M3: one that names no `<clipPath>` clips nothing.
+            Some((ClipShape::Url(url), rect)) => {
+                let geoms = box_clip_geoms(doc, styled, &url, rect);
+                clips.extend(geoms.map(|geoms| PaintCmd::PushSvgClip { geoms }));
+            }
+            Some((shape, border_box)) => clips.push(PaintCmd::PushClipPath { shape, border_box }),
+            None => {}
         }
         if let Some(rect) = clip_rect_of(b, styled) {
-            out.push(PaintCmd::PushClip { rect, radius: [0.0; 4].into() });
-            ends.push(PaintCmd::PopClip);
+            clips.push(PaintCmd::PushClip { rect, radius: [0.0; 4].into() });
         }
+        // E100-M2: `url(#f)` filters add nested layers.
+        if let Some(mut l) = layer_effect(b, Sources { styled, fonts, images }) {
+            // E138-M3: the clips cut what the filter makes, too (Filter Effects 1 §3).
+            let inside = if clips.is_empty() { Vec::new() } else { std::mem::take(&mut l.1) };
+            let n = push_layer_effect(b, &l, styled, doc, images, out);
+            ends.extend(vec![PaintCmd::PopLayer; n]);
+            ends.extend(vec![PaintCmd::PopClip; clips.len()]);
+            out.append(&mut clips);
+            if !inside.is_empty() {
+                let l = (1.0, inside, BlendMode::Normal, None);
+                let n = push_layer_effect(b, &l, styled, doc, images, out);
+                ends.extend(vec![PaintCmd::PopLayer; n]);
+            }
+        }
+        ends.extend(vec![PaintCmd::PopClip; clips.len()]);
+        out.append(&mut clips);
         ends.reverse();
         self.ends.push(ends);
     }
@@ -1327,7 +1347,17 @@ fn clip_path_of(b: &LayoutBox, styled: &StyledTree) -> Option<(ClipShape, Rect)>
         ClipGeometryBox::BorderBox => d.border_box(),
         ClipGeometryBox::PaddingBox => d.padding_box(),
         ClipGeometryBox::ContentBox => d.content_box(),
-        ClipGeometryBox::MarginBox => d.margin_box(),
+        ClipGeometryBox::MarginBox => {
+            // E138-M3: a length as it is set, though a block that is not as wide as
+            // what it is in has more, and an inline box none above and below.
+            let set = |l: &Length, used: f32| if let Length::Px(v) = l { *v } else { used };
+            d.border_box().expanded_by(&EdgeSizes {
+                top: set(&s.margin_top, d.margin.top),
+                right: set(&s.margin_right, d.margin.right),
+                bottom: set(&s.margin_bottom, d.margin.bottom),
+                left: set(&s.margin_left, d.margin.left),
+            })
+        }
     };
     let shape = match &s.clip_path {
         Some(shape) => shape.clone(),
@@ -1617,6 +1647,7 @@ fn shape_perimeter(shape: &ClipShape, bb: &Rect) -> Vec<(f32, f32)> {
         // E70-M1: path() — flatten the SVG path data (already path-local).
         ClipShape::Path(data) => flatten_path(data),
         ClipShape::EvenOdd(shape) => shape_perimeter(shape, bb),
+        ClipShape::Url(_) => Vec::new(),
     }
 }
 
@@ -3817,7 +3848,7 @@ fn clip_svg(out: &mut Vec<PaintCmd>, from: usize, rect: Rect, m: [f32; 6]) {
         && b.y + b.height <= to.y + to.height + e;
     if !within {
         let geom = SvgGeom::Rect { x: rect.x, y: rect.y, w: rect.width, h: rect.height, rx: 0.0, ry: 0.0 };
-        out.insert(from, PaintCmd::PushSvgClip { geoms: vec![(geom, m)] });
+        out.insert(from, PaintCmd::PushSvgClip { geoms: vec![(geom, m, SvgFillRule::NonZero)] });
         out.push(PaintCmd::PopClip);
     }
 }
@@ -4481,7 +4512,7 @@ fn walk_svg_pattern_fill(
         true => Transform::from_scale(bbox.width, bbox.height),
         false => Transform::identity(),
     };
-    out.push(PaintCmd::PushSvgClip { geoms: vec![(geom, eff)] });
+    out.push(PaintCmd::PushSvgClip { geoms: vec![(geom, eff, SvgFillRule::NonZero)] });
     let child_ctx = SvgCtx::of(doc, styled, pat);
     let space = to_transform(space).pre_concat(to_transform(own));
     for y in range(over.y, over.height, tile.y, tile.height) {
@@ -4760,21 +4791,55 @@ fn svg_clip_geoms(
     styled: &StyledTree,
     id: NodeId,
     eff: [f32; 6],
-) -> Option<Vec<(SvgGeom, [f32; 6])>> {
+) -> Option<Vec<ClipGeom>> {
     let cp_v = svg_style_prop(doc.get_attribute(id, "style"), "clip-path")
         .or_else(|| doc.get_attribute(id, "clip-path").map(str::to_string))?;
     let cp_id = parse_url_ref(cp_v.trim())?;
-    let cp = svg_find_by_id(doc, cp_id)?;
+    clip_geoms(doc, styled, svg_find_by_id(doc, cp_id)?, eff)
+}
+
+/// E138-M3: the same for `clip-path: url(#id)` on a box: its user space starts
+/// at the corner of `rect`, its reference box (CSS Masking 1 §5.1).
+fn box_clip_geoms(
+    doc: &Document,
+    styled: &StyledTree,
+    url: &str,
+    rect: Rect,
+) -> Option<Vec<ClipGeom>> {
+    let cp = svg_find_by_id(doc, url.strip_prefix('#')?)?;
+    let of_box = doc.get_attribute(cp, "clipPathUnits") == Some("objectBoundingBox");
+    let (w, h) = if of_box { (rect.width, rect.height) } else { (1.0, 1.0) };
+    clip_geoms(doc, styled, cp, [w, 0.0, 0.0, h, rect.x, rect.y])
+}
+
+/// What `cp`, if a `<clipPath>`, has in it, in the space `eff`.
+// shortcut: no `<text>`, no `<use>` and no `clip-path` of its own; add them when
+// a page clips with one.
+fn clip_geoms(
+    doc: &Document,
+    styled: &StyledTree,
+    cp: NodeId,
+    eff: [f32; 6],
+) -> Option<Vec<ClipGeom>> {
     if doc.tag_name(cp) != Some("clipPath") {
         return None;
     }
+    let set = |id, name: &str| {
+        let own = svg_style_prop(doc.get_attribute(id, "style"), name);
+        own.or_else(|| doc.get_attribute(id, name).map(str::to_string))
+    };
+    let eff = effective_transform(eff, set(cp, "transform").as_deref());
     let mut geoms = Vec::new();
     for c in doc.children(cp) {
         if let Some(geom) = build_geom(doc, styled, c) {
             // Each clip child may carry its own `transform` (composed onto the
             // referencing element's effective user→device matrix).
             let ct = effective_transform(eff, doc.get_attribute(c, "transform"));
-            geoms.push((geom, ct));
+            let rule = match set(c, "clip-rule").or_else(|| set(cp, "clip-rule")) {
+                Some(r) if r.trim() == "evenodd" => SvgFillRule::EvenOdd,
+                _ => SvgFillRule::NonZero,
+            };
+            geoms.push((geom, ct, rule));
         }
     }
     if geoms.is_empty() {
@@ -5374,7 +5439,8 @@ pub(crate) fn svg_style_prop(style: Option<&str>, name: &str) -> Option<String> 
     let style = style?;
     let mut found = None;
     for decl in style.split(';') {
-        let (k, v) = decl.split_once(':')?;
+        // E138-M3: nothing is after the last `;`.
+        let Some((k, v)) = decl.split_once(':') else { continue };
         if k.trim().eq_ignore_ascii_case(name) {
             found = Some(v.trim().to_string());
         }

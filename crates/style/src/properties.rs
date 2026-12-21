@@ -1131,11 +1131,14 @@ pub(crate) fn apply_declaration(
                 })
                 .cloned()
                 .collect();
-            // E110-M5: an invalid value changes nothing; a `url()` (not
-            // applied) and a lone geometry box are valid.
-            let url = matches!(&rest[..], [Component::Function { name, .. }] if name.eq_ignore_ascii_case("url"));
-            let shape = parse_clip_path(&rest, u);
-            if shape.is_some() || url || rest.is_empty() && gbox.is_some() {
+            // E110-M5: an invalid value changes nothing; a lone geometry box is valid.
+            let shape = match &rest[..] {
+                [Component::Function { name, raw_args }] if name.eq_ignore_ascii_case("url") => {
+                    Some(ClipShape::Url(strip_quotes(raw_args)))
+                }
+                _ => parse_clip_path(&rest, u),
+            };
+            if shape.is_some() || rest.is_empty() && gbox.is_some() {
                 style.clip_geometry_box = gbox;
                 style.clip_path = shape;
             }
