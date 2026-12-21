@@ -240,7 +240,8 @@ mod tests {
     fn declared_svg_properties() {
         let px = |v| Some(SvgValue::Length(Length::Px(v)));
         let text = |v: &str| Some(SvgValue::Text(v.into()));
-        let s = rect("rect { x: 3px; rx: 2em; rx: -1px; cx: 5; y: 10%; fill: BLUE; fill: 4px }", "");
+        let css = "rect { x: 3px; rx: 2em; rx: -1px; cx: 5; y: 10%; fill: BLUE; fill: 4px }";
+        let s = rect(css, "");
         let get = |n| s.svg_property(n).cloned();
         assert_eq!((get("x"), get("rx"), get("cx")), (px(3.0), px(32.0), None));
         assert_eq!(get("y"), Some(SvgValue::Length(Length::Percent(10.0))));

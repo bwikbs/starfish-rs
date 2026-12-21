@@ -9377,7 +9377,8 @@ mod tests {
         assert_eq!(text("<textPath path='M5 9H90' href='#a'>x</textPath>"), [[5.0, 9.0, 1.0, 0.0]]);
         let right = text("<textPath path='M5 9H90' side=right>x</textPath>");
         assert_eq!(right, [[90.0, 9.0, -1.0, 0.0]]);
-        let two = "<textPath href='#a' startOffset='5'>x</textPath><textPath href='#c'>x</textPath>";
+        let two = "<textPath href='#a' startOffset='5'>x</textPath>\
+                   <textPath href='#c'>x</textPath>";
         assert_eq!(
             text(two),
             [[54.0, 5.0, 1.0, 0.0], [10049.0, 50.0, 0.0, 1.0]],
@@ -9438,7 +9439,8 @@ mod tests {
             let page = format!(
                 "<html><body><svg width='99' height='99'><marker id=m viewBox='0 0 10 10' refX='5' \
                  refY='10' markerWidth='4' markerHeight='4'>\
-                 <rect width='10' height='10' fill='red'/></marker><g style='stroke: blue; stroke-width: 5; marker-mid: url(#m); {style}'>\
+                 <rect width='10' height='10' fill='red'/></marker>\
+                 <g style='stroke: blue; stroke-width: 5; marker-mid: url(#m); {style}'>\
                  <path d='M0 0H50V50'/></g></svg></body></html>"
             );
             list(&page, "body { margin: 0 }")
