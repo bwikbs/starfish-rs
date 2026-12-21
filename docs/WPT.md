@@ -40,6 +40,33 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 127 — every list (2026-12-22, release, `--jobs 6`)
+
+`var()` substitution (`docs/ROADMAP-epic127.md`). Every crashtest,
+testharness, testdriver and reftest list run; the 7 that changed are copied
+into `tests/wpt/baseline/`:
+
+| List | Kind | Tests | Subtests |
+|---|---|---|---|
+| `css_css-variables` | reftest | 60 → 82 / 86 | – |
+| `css_css-variables` | testharness | 12 → 13 / 16 | 47 → 51 |
+| `css_css-variables-1_dev_basic` | testharness | 3 → 4 / 4 | 8 → 14 |
+| `css_css-pseudo` | reftest | 77 → 79 / 96 | – |
+| `css_css-values` | reftest | 56 → 57 / 69 | – |
+| `css_css-images` | reftest | 82 → 73 / 99 | – |
+| `css_css-transforms` | reftest | 331 → 330 / 362 | – |
+
+The 11 lost passed only because the test and its reference both drew
+nothing: each puts `var()` inside a function (`linear-gradient(… red
+var(--from) …)`, `calc(25px * var(--scale))`), which was dropped. Drawn
+now, they show two gaps that were there before:
+
+- `gradient-longer-hue-{hsl,lch}-*` (10): the reference's `color-mix()` is
+  kept as an 8-bit sRGB colour, so its lch midpoint is gamut-clipped
+  (up to 105 / 255 off) and its hsl one rounded (1 / 255, no fuzz).
+- `transform-3d-scales-different-x-y-dynamic-002`: `TestRendered` is never
+  dispatched, so a change made in its handler is not drawn.
+
 ## Epic 126 — every list (2026-12-22, release, `--jobs 6`)
 
 CSS tokenizer — non-ASCII names, url tokens, blocks

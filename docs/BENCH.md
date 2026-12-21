@@ -297,6 +297,18 @@ px high); they are now as wide as their ratio makes them and the page is
 7,360 px high: the render time is raster of 20 times the page. Golden
 unchanged.
 
+## var() substitution (Epic 127)
+
+2026-12-22, release, `bench --frames 10`, three runs interleaved with the
+binary before the epic (`edab6b692`), ms.
+
+| Page | first render before | after |
+|---|---|---|
+| 3,000 paragraphs, one rule of 11 `var()`s (in `calc()`, shorthands, fallbacks) over 40 custom properties (generated) | 119.1–126.5 | 118.8–120.6 |
+| `docs/examples/demo.html` | 2.1–3.5 | 2.1–2.3 |
+
+The same; golden unchanged.
+
 ## CSS tokenizer (Epic 126)
 
 2026-12-22, release, `bench --frames 10`, three runs interleaved with the

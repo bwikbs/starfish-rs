@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!-- Epic 127: var() substitution — a theme of custom properties used inside
+     functions, in generated content, through a cycle that falls back, and a
+     value that does not fit (the property is unset, not left as cascaded
+     before). Each card is green when var() works as CSS Variables says. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --g: 128;
+    --stops: #9d9, #cfc;
+    --label: "theme";
+    --loop: var(--loop);
+    --empty: ;
+    --\31 st: #cfc;
+  }
+  body { font: 14px sans-serif; margin: 16px; width: 720px; color: #333; }
+  .cards { display: flex; flex-wrap: wrap; gap: 8px; }
+  .card { width: 220px; padding: 8px; border-radius: 6px; background: #fcc; }
+  .a { background: rgb(200, calc(var(--g) * 2 - 1), 200); }
+  .b { background: linear-gradient(var(--stops)); }
+  .c::before { content: var(--label) ": " ; font-weight: bold; }
+  .c { background: #cfc; }
+  .d { background: var(--loop, #cfc); }
+  .e { background: var(--empty) #cfc; }
+  .f { background: var(--\31 st); }
+  .g { color: red; color: var(--g) var(--g); background: #cfc; }
+</style>
+</head>
+<body>
+<div class="cards">
+  <div class="card a">rgb(200, calc(var(--g) * 2 - 1), 200)</div>
+  <div class="card b">linear-gradient(var(--stops))</div>
+  <div class="card c">content: var(--label)</div>
+  <div class="card d">a cycle takes the fallback</div>
+  <div class="card e">--empty: ; is a value</div>
+  <div class="card f">var(--\31 st) is --1st</div>
+  <div class="card g">color: var(--g) var(--g) is unset, not red</div>
+</div>
+</body>
+</html>

@@ -48,4 +48,34 @@ Measured at `edab6b692` (after Epic 126):
 | **E127-M1** | Plan; cycles, names, empty values, size bound, `!`. | `properties.rs`, `parser.rs` | `variable-declaration-*` | ✅ |
 | **E127-M2** | `var()` in function arguments; CSS-wide keywords. | `properties.rs`, `cascade.rs` | `vars-background-shorthand-001` | ✅ |
 | **E127-M3** | Unset when invalid at computed-value time; `content`. | `cascade.rs` | `variable-reference-*` | ✅ |
-| **E127-M4** | Integration: every list against `tests/wpt/baseline/`; example; bench; HANDOFF. | docs | no loss | |
+| **E127-M4** | Integration: every list against `tests/wpt/baseline/`; example; bench; HANDOFF. | docs | no real loss | ✅ |
+
+## Results (M4)
+
+Every list against `tests/wpt/baseline/` (2026-12-22). `css-variables`
+reftests 60 → 82 / 86, testharness 12 → 13 / 16 (subtests 47 → 51),
+`css-variables-1_dev_basic` 3 → 4 / 4; `css-pseudo` 77 → 79, `css-values`
+reftests 56 → 57, `gradient-eval-001`. Bench the same (`docs/BENCH.md`);
+golden unchanged; example `docs/examples/e127.html`.
+
+The 11 lost (`css-images` 10, `css-transforms` 1) passed because test and
+reference both drew nothing (`var()` in a function was dropped); see
+"Left".
+
+## Found and fixed during the epic
+
+- `variable-exponential-blowup` timed out once `content: var(--v31)` was
+  substituted (2³¹ strings): a result past 100,000 components now fails.
+- A `var()` value that does not resolve left the earlier declaration's
+  value (`color: red; color: var(--a)` with `--a: var(--b)red`): the
+  property is reset before such a value applies.
+
+## Left
+
+- `color-mix()` resolves to an 8-bit sRGB colour, so a mix out of gamut
+  is clipped where browsers keep it (`gradient-longer-hue-*`, as
+  references).
+- `TestRendered` is never dispatched to `reftest-wait` pages
+  (`transform-3d-scales-different-x-y-dynamic-002`).
+- `variable-reference-18`, `-32`, `-34` (an unclosed string or url in a
+  fallback), `variable-supports-58`.
