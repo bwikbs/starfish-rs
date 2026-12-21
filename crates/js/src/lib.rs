@@ -2847,6 +2847,21 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
     // --- E8-M3: localStorage / sessionStorage ---
 
     #[test]
+    fn storage_named_properties_and_quota() {
+        // E124-M1: a key is a property unless the prototype has it; setItem
+        // past 5 MiB throws a QuotaExceededError.
+        assert_eq!(
+            log_of(
+                "<script>var s=localStorage;s.a='1';s.getItem='x';delete s.a;\
+                 var big='x'.repeat(1<<20),e;try{for(var i=0;i<6;i++)s.setItem('b'+i,big)}catch(x){e=x}\
+                 console.log(s instanceof Storage,typeof s.getItem,s.getItem('getItem'),'a' in s,\
+                 Object.keys(s).length,e.name,e.code,e instanceof QuotaExceededError)</script>"
+            ),
+            "true function x false 5 QuotaExceededError 22 true"
+        );
+    }
+
+    #[test]
     fn storage_set_get_roundtrip() {
         assert_eq!(
             log_of(

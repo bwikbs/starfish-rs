@@ -500,6 +500,18 @@ fn frame(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
     Ok(child_window(ctx, &realm, |_, c| c.element == h.id))
 }
 
+/// E124-M2: `navigate(iframe)`: its `src` was set, so it loads again, also
+/// when the value is the same.
+fn src_set(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let realm = ctx.realm().clone();
+    let handle = args.first().and_then(JsValue::as_object);
+    if let Some(h) = handle.and_then(|o| o.downcast_ref::<NodeHandle>().map(|h| h.clone())) {
+        sync(&realm);
+        with_child(&realm, h.id, |c| c.pending = Some(Load::Attrs));
+    }
+    Ok(JsValue::undefined())
+}
+
 /// `named(key)`: this window's child frame at index `key`, else the first
 /// whose `name` is `key` (a name may be a number past the last index);
 /// `null` without one.
@@ -657,7 +669,7 @@ pub(crate) fn install(ctx: &mut Context) {
 }
 
 fn try_install(ctx: &mut Context) -> JsResult<()> {
-    let natives: [(&str, dom::NativeFn, usize); 11] = [
+    let natives: [(&str, dom::NativeFn, usize); 12] = [
         ("frame", frame, 1),
         ("named", named, 1),
         ("count", count, 1),
@@ -669,6 +681,7 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         ("name", name, 0),
         ("referrer", referrer, 0),
         ("origin", origin, 0),
+        ("srcSet", src_set, 1), // E124-M2
     ];
     let mut init = ObjectInitializer::new(ctx);
     for (name, f, len) in natives {

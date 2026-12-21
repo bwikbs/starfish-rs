@@ -113,20 +113,8 @@ pub(crate) fn install(
     #[cfg(feature = "webcrypto")]
     crate::crypto::install(ctx); // E106-M3: after `crypto` (install_crypto)
 
-    // E8-M3: localStorage / sessionStorage — two independent in-memory stores
-    // (READONLY global properties; the backing Vecs live in DomState, seeded by
-    // dom::install above). URL/URLSearchParams are registered as classes there.
-    if let Some((local_map, session_map)) = crate::dom::storage::maps(ctx) {
-        let local = crate::dom::storage::build_storage_object(local_map, ctx);
-        let session = crate::dom::storage::build_storage_object(session_map, ctx);
-        let _ =
-            ctx.register_global_property(js_string!("localStorage"), local, Attribute::READONLY);
-        let _ = ctx.register_global_property(
-            js_string!("sessionStorage"),
-            session,
-            Attribute::READONLY,
-        );
-    }
+    // E8-M3: localStorage / sessionStorage. E124-M1: `html.js` makes them,
+    // over the stores `dom::install` gave it.
 
     // E33-M3: customElements registry (define + connectedCallback upgrade). The
     // backing map lives in DomState (seeded by dom::install above); the global

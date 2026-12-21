@@ -7,8 +7,9 @@
 //! stores (`localStorage` ≠ `sessionStorage`); both are born + dropped with the
 //! `DomState` of one `run_scripts`, so they reset every render automatically.
 //!
-//! Deferred (non-goals): named-property exotic access (`localStorage.foo` /
-//! bracket / `delete`), persistence, quota, `storage` events.
+//! E124-M1: `html.js` wraps them in `Storage` objects (named properties,
+//! `storage` events, frames sharing a store); `setItem` keeps a quota.
+//! Deferred (non-goal): persistence.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -19,6 +20,9 @@ use boa_engine::{js_string, Context, JsObject, JsString, JsValue, NativeFunction
 use boa_gc::{Finalize, Trace};
 
 use super::DomState;
+
+/// E124-M1: what one store holds at most (keys and values, UTF-8 bytes).
+const QUOTA: usize = 5 * 1024 * 1024;
 
 /// The insertion-ordered backing store for one Storage object.
 pub(crate) type StorageMap = Rc<RefCell<Vec<(String, String)>>>;
@@ -87,6 +91,21 @@ pub(crate) fn build_storage_object(map: StorageMap, ctx: &mut Context) -> JsObje
             move |_t, args, cap: &Store, ctx| {
                 let key = arg_str(args, 0, ctx)?;
                 let value = arg_str(args, 1, ctx)?;
+                // E124-M1: the bytes of the keys and values, 5 MiB.
+                let others: usize = cap
+                    .0
+                    .borrow()
+                    .iter()
+                    .filter(|(k, _)| *k != key)
+                    .map(|(k, v)| k.len() + v.len())
+                    .sum();
+                if others + key.len() + value.len() > QUOTA {
+                    return Err(super::interfaces::dom_err(
+                        ctx,
+                        "QuotaExceededError",
+                        "The quota has been exceeded.",
+                    ));
+                }
                 let mut store = cap.0.borrow_mut();
                 match store.iter_mut().find(|(k, _)| *k == key) {
                     Some(entry) => entry.1 = value,

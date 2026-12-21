@@ -13,7 +13,15 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
     let shim = ctx.eval(Source::from_bytes(SHIM))?;
     let shim = shim.as_callable().ok_or_else(|| super::type_err("html shim is not a function"))?;
     let handlers = super::handler::names(ctx);
+    // E124-M1: this realm's two stores, which `html.js` wraps (or shares a
+    // same-origin parent's).
+    let (local, session) =
+        super::storage::maps(ctx).ok_or_else(|| super::type_err("no DOM state"))?;
+    let local = super::storage::build_storage_object(local, ctx);
+    let session = super::storage::build_storage_object(session, ctx);
     let native = ObjectInitializer::new(ctx)
+        .property(js_string!("localStorage"), local, Attribute::all())
+        .property(js_string!("sessionStorage"), session, Attribute::all())
         .function(NativeFunction::from_fn_ptr(submit), js_string!("submit"), 1)
         .function(NativeFunction::from_fn_ptr(super::handler::get), js_string!("handler"), 2) // E108-M2
         .function(NativeFunction::from_fn_ptr(super::handler::set), js_string!("setHandler"), 3)

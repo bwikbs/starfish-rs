@@ -324,6 +324,181 @@
   };
   const kids = (e, ...tags) => [...e.children].filter((c) => tags.includes(c.localName));
   const within = (e, sel) => [...e.querySelectorAll(sel)];
+  // --- Web Storage (HTML §12.2), E124-M1 ---
+  {
+    const KEY = Symbol.for('starfish.storage');
+    const domString = (v) => {
+      if (typeof v === 'symbol') throw new TypeError('Cannot convert a Symbol to a string');
+      return String(v);
+    };
+    const need = (args, n, what) => {
+      if (args.length < n) throw new TypeError("Failed to execute '" + what + "' on 'Storage': " + n + ' argument(s) required');
+    };
+    // The stores of an origin, shared by the same-origin windows of the page
+    // (kept on the top window), and those windows, for `storage` events.
+    let entry = null;
+    const shared = () => {
+      if (entry) return entry;
+      let reg = null;
+      try {
+        const t = g.top;
+        if (t && !t[KEY]) define(t, KEY, { value: new Map() });
+        reg = t && t[KEY];
+      } catch (e) { /* a cross-origin top */ }
+      reg = reg || new Map();
+      const origin = g.location.origin;
+      if (!reg.has(origin)) reg.set(origin, { localStorage: native.localStorage, sessionStorage: native.sessionStorage, windows: [] });
+      entry = reg.get(origin);
+      entry.windows.push(g);
+      return entry;
+    };
+    // `top` is there once the realm is set up; a window that never touches
+    // a store still hears its events.
+    Promise.resolve().then(() => { try { shared(); } catch (e) { entry = null; } });
+
+    // QuotaExceededError (WebIDL §2.8.2).
+    const QUOTA = new WeakMap();
+    class QuotaExceededError extends g.DOMException {
+      constructor(message = '', options = {}) {
+        super(message, 'QuotaExceededError');
+        const n = (v) => (v === undefined || v === null ? null : Number(v));
+        QUOTA.set(this, { quota: n(options && options.quota), requested: n(options && options.requested) });
+      }
+      get quota() { return QUOTA.get(this).quota; }
+      get requested() { return QUOTA.get(this).requested; }
+    }
+    define(g, 'QuotaExceededError', { value: QuotaExceededError, writable: true, configurable: true });
+
+    const S = new WeakMap();
+    const area = (o) => {
+      const name = S.get(o);
+      if (!name) throw new TypeError('Illegal invocation');
+      return [shared()[name], name];
+    };
+    // A `storage` event at every other window that shares the store.
+    const announce = (name, key, oldValue, newValue) => {
+      const url = g.location.href;
+      const e = shared();
+      // A frame navigated away: its old window hears nothing more.
+      e.windows = e.windows.filter((w) => {
+        try {
+          const el = w.frameElement;
+          return !el || el.contentWindow === w;
+        } catch (err) {
+          return false;
+        }
+      });
+      for (const w of e.windows) {
+        if (w === g) continue;
+        g.setTimeout(() => {
+          let storageArea;
+          try { storageArea = w[name]; } catch (e) { return; }
+          const ev = new w.StorageEvent('storage', { key, oldValue, newValue, url, storageArea });
+          ev.__sf_trusted = true;
+          w.dispatchEvent(ev);
+        }, 0);
+      }
+    };
+    function Storage() { throw new TypeError('Illegal constructor'); }
+    const P = Storage.prototype;
+    define(P, Symbol.toStringTag, { value: 'Storage', configurable: true });
+    methods(P, {
+      key(index) {
+        need(arguments, 1, 'key');
+        return area(this)[0].key(Number(index) >>> 0);
+      },
+      getItem(key) {
+        need(arguments, 1, 'getItem');
+        return area(this)[0].getItem(domString(key));
+      },
+      setItem(key, value) {
+        need(arguments, 2, 'setItem');
+        const [store, name] = area(this);
+        [key, value] = [domString(key), domString(value)];
+        const old = store.getItem(key);
+        if (old === value) return;
+        try {
+          store.setItem(key, value);
+        } catch (e) {
+          if (e && e.name === 'QuotaExceededError') throw new QuotaExceededError(e.message);
+          throw e;
+        }
+        announce(name, key, old, value);
+      },
+      removeItem(key) {
+        need(arguments, 1, 'removeItem');
+        const [store, name] = area(this);
+        key = domString(key);
+        const old = store.getItem(key);
+        if (old === null) return;
+        store.removeItem(key);
+        announce(name, key, old, null);
+      },
+      clear() {
+        const [store, name] = area(this);
+        if (store.length === 0) return;
+        store.clear();
+        announce(name, null, null, null);
+      },
+    });
+    accessor(P, 'length', function () { return area(this)[0].length; });
+    define(g, 'Storage', { value: Storage, writable: true, configurable: true });
+
+    // A legacy platform object with a named getter, setter and deleter
+    // (WebIDL §3.9): a stored key is a property unless the prototype has it.
+    const keys = (store) => Array.from({ length: store.length }, (_, i) => store.key(i));
+    const make = (name) => {
+      const store = () => shared()[name];
+      const named = (t, k) => typeof k === 'string' && !(k in t) && store().getItem(k) !== null;
+      const p = new Proxy(Object.create(P), {
+        get(t, k, r) { return named(t, k) ? store().getItem(k) : Reflect.get(t, k, r); },
+        set(t, k, v, r) {
+          if (typeof k !== 'string' || r !== p) return Reflect.set(t, k, v, r);
+          P.setItem.call(p, k, v);
+          return true;
+        },
+        has(t, k) { return named(t, k) || Reflect.has(t, k); },
+        deleteProperty(t, k) {
+          if (!named(t, k)) return Reflect.deleteProperty(t, k);
+          P.removeItem.call(p, k);
+          return true;
+        },
+        ownKeys(t) { return [...keys(store()), ...Reflect.ownKeys(t)]; },
+        getOwnPropertyDescriptor(t, k) {
+          if (typeof k === 'string' && !Reflect.getOwnPropertyDescriptor(t, k) && store().getItem(k) !== null) {
+            return { value: store().getItem(k), writable: true, enumerable: true, configurable: true };
+          }
+          return Reflect.getOwnPropertyDescriptor(t, k);
+        },
+        defineProperty(t, k, d) {
+          if (typeof k !== 'string') return Reflect.defineProperty(t, k, d);
+          if ('get' in d || 'set' in d) return false;
+          P.setItem.call(p, k, d.value);
+          return true;
+        },
+      });
+      S.set(p, name);
+      return p;
+    };
+    for (const name of ['localStorage', 'sessionStorage']) {
+      let made = null;
+      accessor(g, name, { [name]() { return made || (made = make(name)); } }[name]);
+    }
+
+    // StorageEvent.prototype.initStorageEvent (HTML §12.2.5).
+    const initStorageEvent = function initStorageEvent(type, bubbles = false, cancelable = false, key = null, oldValue = null, newValue = null, url = '', storageArea = null) {
+      if (arguments.length < 1) throw new TypeError("Failed to execute 'initStorageEvent': 1 argument required");
+      if (storageArea !== null && !S.has(storageArea)) throw new TypeError("parameter 8 is not of type 'Storage'");
+      if (this.__sf_dispatch) return;
+      g.Event.prototype.initEvent.call(this, type, bubbles, cancelable);
+      const maybe = (v) => (v === null ? null : domString(v));
+      [this.__sf_key, this.__sf_oldValue, this.__sf_newValue] = [maybe(key), maybe(oldValue), maybe(newValue)];
+      [this.__sf_url, this.__sf_storageArea] = [domString(url), storageArea];
+    };
+    define(initStorageEvent, 'length', { value: 1 });
+    methods(g.StorageEvent.prototype, { initStorageEvent });
+  }
+
   // --- TreeWalker (DOM §6.2), E123-M2: the algorithms as the spec writes them ---
   {
     const get = (name) => {

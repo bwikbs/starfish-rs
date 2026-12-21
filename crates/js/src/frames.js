@@ -172,6 +172,18 @@
       return w === null || native.cross(w) ? null : w.document;
     });
     data(iframe, 'getSVGDocument', function getSVGDocument() { return this.contentDocument; });
+    // E124-M2: setting `src` navigates the frame, also to the URL it shows.
+    // shortcut: `setAttribute('src', same)` does not; wrap it when a page
+    // reloads a frame that way.
+    for (let p = iframe; p; p = Object.getPrototypeOf(p)) {
+      const d = Object.getOwnPropertyDescriptor(p, 'src');
+      if (!d) continue;
+      getter('src', d.get, function (v) {
+        d.set.call(this, v);
+        native.srcSet(this);
+      });
+      break;
+    }
     for (const a of ['name', 'srcdoc', 'width', 'height']) {
       getter(a, function () {
         const v = this.getAttribute(a);
