@@ -2030,6 +2030,15 @@ pub(crate) fn layout_inline(
     let at = std::cell::Cell::new(0usize);
     let end_first = std::cell::Cell::new(None::<usize>);
     let first_only = std::cell::Cell::new(false); // E115-M5: stop once the first line is found
+    // E133-M5: per line, the least it is down and the height of its band, where
+    // `fit_lines` found that the first guess does not do.
+    let spots = std::cell::RefCell::new(Vec::<(f32, f32)>::new());
+    let spot = |i: usize| spots.borrow().get(i).copied().unwrap_or((0.0, band_h));
+    // The insets of the floats in the band of height `h` at `y`.
+    let insets = |floats: &FloatContext, y: f32, h: f32, width: f32| {
+        let y = origin.y + y;
+        (floats.left_offset(y, h, origin.x), floats.right_offset(y, h, origin.x + width))
+    };
     let break_lines = |floats: &FloatContext,
                        atomics: &[LayoutBox],
                        wrap_avail: f32,
@@ -2046,17 +2055,17 @@ pub(crate) fn layout_inline(
 
         // Band for the current (in-progress) line. In vertical mode floats are
         // deferred, so the band is the full inline extent with no insets.
-        let band = |y: f32| -> (f32, f32) {
+        let band = |line: usize, y: &mut f32| -> (f32, f32) {
             if vertical {
                 return (0.0, wrap_avail);
             }
-            let abs_y = origin.y + y;
-            let left_inset = floats.left_offset(abs_y, band_h, origin.x);
-            let right_inset = floats.right_offset(abs_y, band_h, origin.x + wrap_avail);
+            let (least, h) = spot(line);
+            *y = y.max(least);
+            let (left_inset, right_inset) = insets(floats, *y, h, wrap_avail);
             let line_avail = (wrap_avail - left_inset - right_inset).max(0.0);
             (left_inset, line_avail)
         };
-        let (mut line_start, mut line_avail) = band(line_y);
+        let (mut line_start, mut line_avail) = band(0, &mut line_y);
 
         // text-indent: first line only (see above).
         if text_indent != 0.0 {
@@ -2106,7 +2115,7 @@ pub(crate) fn layout_inline(
                 deco_ys,
             });
             *line_y += height;
-            let (s, a) = band(*line_y);
+            let (s, a) = band(lines.len(), line_y);
             *line_start = s;
             *line_avail = a;
         };
@@ -2671,6 +2680,36 @@ pub(crate) fn layout_inline(
         }
         (lines, line_y)
     };
+    // E133-M5: `break_lines` with every line clear of the floats along all of
+    // its height, and one whose content does not fit beside them below (§9.5).
+    let fit_lines = |floats: &FloatContext, atomics: &[LayoutBox], items: &[CollectedItem]| {
+        spots.borrow_mut().clear();
+        loop {
+            let (lines, end) = break_lines(floats, atomics, avail, items.to_vec());
+            let moved = lines.iter().enumerate().filter(|_| !vertical).find_map(|(i, l)| {
+                let (least, h) = spot(i);
+                let (left, right) = insets(floats, l.y, h, avail);
+                let (l2, r2) = insets(floats, l.y, l.height.max(h), avail);
+                if l2 > left || r2 > right {
+                    return Some((i, (least, l.height)));
+                }
+                let shows = |i: &&PlacedItem| match i {
+                    PlacedItem::Word { text, .. } => !text.is_empty(),
+                    PlacedItem::Atomic { .. } => true,
+                };
+                let ends = l.items.iter().filter(shows).map(|i| i.right_edge() - l.start);
+                let beside = left > 0.0 || right > 0.0;
+                let below = floats.next_bottom(origin.y + l.y).filter(|_| beside)?;
+                let too_wide = ends.fold(0.0, f32::max) > l.avail + FITS;
+                // (`next_up`: the page coordinate can round to above the float's bottom.)
+                (wraps && too_wide).then_some((i, ((below - origin.y).max(l.y.next_up()), band_h)))
+            });
+            let Some((i, to)) = moved else { return (lines, end) };
+            let mut spots = spots.borrow_mut();
+            spots.resize(i + 1, (0.0, band_h));
+            spots[i] = to;
+        }
+    };
 
     // Run greedy once with the real container inline extent. This is the unchanged
     // default path for `text-wrap: wrap` (and every other value besides balance).
@@ -2691,11 +2730,16 @@ pub(crate) fn layout_inline(
             (0.0, f32::INFINITY, 0.0)
         } else {
             let on = |it: &PlacedItem| matches!(it, PlacedItem::Atomic { atom, .. } if *atom == i);
-            let (lines, _) = break_lines(floats, &atomics, avail, items.clone());
+            let (lines, _) = fit_lines(floats, &atomics, &items);
             let found = lines.iter().find_map(|l| Some((l, l.items.iter().position(on)?)));
             found.map_or((0.0, f32::INFINITY, 0.0), |(l, at)| {
                 let used = l.items[..at].iter().map(|i| i.right_edge() - l.start).fold(0.0, f32::max);
-                let room = if used > 0.0 { l.avail - used } else { f32::INFINITY };
+                // E133-M5: what the text after it may not break from counts, too.
+                let here = |c: &CollectedItem| {
+                    matches!(c, CollectedItem::Atomic { atom, .. } if *atom == i)
+                };
+                let after = items.iter().position(here).map_or(0.0, |at| stuck[at]);
+                let room = if used > 0.0 { l.avail - used - after } else { f32::INFINITY };
                 (l.y, room, l.y + l.height)
             })
         };
@@ -2718,7 +2762,7 @@ pub(crate) fn layout_inline(
         let on_first: Vec<CollectedItem> =
             items.iter().map(|i| first_line_item(i, styled)).collect();
         first_only.set(true);
-        break_lines(floats, &atomics, avail, on_first.clone());
+        fit_lines(floats, &atomics, &on_first);
         first_only.set(false);
         let k = first_end.get().unwrap_or(0);
         end_first.set(Some(k));
@@ -2730,7 +2774,7 @@ pub(crate) fn layout_inline(
     } else {
         items
     };
-    let (mut lines, mut line_y) = break_lines(floats, &atomics, avail, items.clone());
+    let (mut lines, mut line_y) = fit_lines(floats, &atomics, &items);
 
     // E67-M1/M2 text-wrap: balance & pretty share the same machinery: re-break a
     // small multi-line block by finding the smallest effective wrap width that

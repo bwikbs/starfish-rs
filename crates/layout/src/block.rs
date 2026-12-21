@@ -2620,6 +2620,26 @@ mod e92_tests {
         assert_eq!(at("height:20px;margin-top:-10px;width:60px"), (10.0, -10.0, 60.0));
     }
 
+    /// E133-M5: so is a line, and one with nothing narrow enough goes below.
+    #[test]
+    fn a_line_fits_beside_floats_at_its_height() {
+        let at = |w: u32, h: u32| {
+            let html = format!(
+                "<body><i></i><i style='clear:left;width:50px'></i>\
+                 <b></b><b id=a style='width:{w}px;height:{h}px'></b></body>"
+            );
+            let css = "body{margin:0;width:100px;line-height:5px} b{display:inline-block} \
+                       i{float:left;width:10px;height:10px} b{vertical-align:top}";
+            let (doc, root) = run(&html, css);
+            let c = dims(&doc, &root, "a").content;
+            (c.x, c.y)
+        };
+        assert_eq!(at(90, 10), (10.0, 0.0));
+        assert_eq!(at(50, 11), (50.0, 0.0));
+        assert_eq!(at(60, 11), (0.0, 20.0));
+        assert_eq!(at(120, 5), (0.0, 20.0));
+    }
+
     #[test]
     fn min_max_height_percentages_resolve_against_a_definite_parent() {
         let css = "#p{height:200px}";
