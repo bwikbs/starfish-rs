@@ -2687,15 +2687,24 @@ fn mix_paths(a: tiny_skia::Path, b: tiny_skia::Path, t: f32) -> Option<tiny_skia
     let mut pb = PathBuilder::new();
     for s in a.segments() {
         match s {
-            MoveTo(_) => next().map(|p| pb.move_to(p.0, p.1)),
-            LineTo(_) => next().map(|p| pb.line_to(p.0, p.1)),
-            QuadTo(..) => next().zip(next()).map(|(c, p)| pb.quad_to(c.0, c.1, p.0, p.1)),
+            MoveTo(_) => {
+                let p = next()?;
+                pb.move_to(p.0, p.1);
+            }
+            LineTo(_) => {
+                let p = next()?;
+                pb.line_to(p.0, p.1);
+            }
+            QuadTo(..) => {
+                let (c, p) = (next()?, next()?);
+                pb.quad_to(c.0, c.1, p.0, p.1);
+            }
             CubicTo(..) => {
                 let (c, d, p) = (next()?, next()?, next()?);
-                Some(pb.cubic_to(c.0, c.1, d.0, d.1, p.0, p.1))
+                pb.cubic_to(c.0, c.1, d.0, d.1, p.0, p.1);
             }
-            Close => Some(pb.close()),
-        };
+            Close => pb.close(),
+        }
     }
     pb.finish()
 }
