@@ -265,8 +265,13 @@ fn pseudo_is_position_dependent(pc: &PseudoClass) -> bool {
 fn selector_is_position_dependent(sel: &Selector) -> bool {
     sel.parts.iter().any(|p| match p {
         SelectorPart::Combinator(_) => true,
-        SelectorPart::Compound(c) => c.pseudos.iter().any(pseudo_is_position_dependent),
+        SelectorPart::Compound(c) => compound_is_position_dependent(c),
     })
+}
+
+/// E136-M3: with the namespace, which an ancestor can decide.
+fn compound_is_position_dependent(c: &Compound) -> bool {
+    c.ns.is_some() || c.pseudos.iter().any(pseudo_is_position_dependent)
 }
 
 /// Collect every attribute name a compound's matching depends on — including
@@ -355,7 +360,7 @@ fn sheets_are_position_independent(sheets: &[(Origin, Vec<(&Rule, u32)>)]) -> bo
                     match part {
                         SelectorPart::Combinator(_) => return false,
                         SelectorPart::Compound(c) => {
-                            if c.pseudos.iter().any(pseudo_is_position_dependent) {
+                            if compound_is_position_dependent(c) {
                                 return false;
                             }
                         }

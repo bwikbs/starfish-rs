@@ -15,6 +15,7 @@ use crate::selector::{
     Selector, SelectorBuilder, SelectorPart,
 };
 use crate::tokenizer::{Token, Tokenizer};
+use std::collections::HashMap;
 
 /// A token paired with the byte span `[start, end)` it covers in the source.
 struct Spanned {
@@ -45,6 +46,7 @@ pub(crate) fn parse_component_values(s: &str) -> Vec<Component> {
         css: s,
         toks,
         pos: 0,
+        namespaces: HashMap::new(),
     };
     p.classify_components(0, hi)
 }
@@ -64,7 +66,7 @@ pub(crate) fn parse(css: &str) -> Stylesheet {
         }
     }
 
-    let mut p = Parser { css, toks, pos: 0 };
+    let mut p = Parser { css, toks, pos: 0, namespaces: HashMap::new() };
     let mut rules = Vec::new();
     let mut font_faces = Vec::new();
     let mut media_blocks = Vec::new();
@@ -112,6 +114,11 @@ struct Parser<'a> {
     css: &'a str,
     toks: Vec<Spanned>,
     pos: usize,
+    /// E136-M3: the `@namespace` prefixes so far, with their names; "" is the
+    /// default namespace.
+    // shortcut: selectors of nested rules are parsed again without them (none
+    // is limited by a default one); hand them down when a page nests such a rule.
+    namespaces: HashMap<String, String>,
 }
 
 impl<'a> Parser<'a> {
@@ -225,11 +232,12 @@ impl<'a> Parser<'a> {
                         if let Some(cr) = self.parse_counter_style() {
                             counter_style_rules.push(cr);
                         }
+                    } else if name.eq_ignore_ascii_case("namespace") {
+                        self.parse_namespace(out.is_empty()); // E136-M3
                     } else {
                         // E121-M3: an unknown at-rule is dropped and does not
                         // end the `@import`s.
                         let known = [
-                            "namespace",
                             "page",
                             "font-feature-values",
                             "font-palette-values",
@@ -331,19 +339,7 @@ impl<'a> Parser<'a> {
     fn parse_import(&mut self) -> Option<String> {
         self.bump(); // @import
         self.skip_whitespace();
-        let url = match self.peek().clone() {
-            Token::Str(s) => {
-                self.bump();
-                Some(s)
-            }
-            Token::Function(f) if f.eq_ignore_ascii_case("url") => {
-                let start = self.toks[self.pos].end;
-                self.bump();
-                let end = self.skip_to_close_paren()?;
-                Some(strip_quotes(&self.css[start..end]))
-            }
-            _ => None,
-        };
+        let url = self.url_or_string();
         let mut prelude: Vec<Token> = Vec::new();
         loop {
             match self.peek().clone() {
@@ -1279,6 +1275,7 @@ impl<'a> Parser<'a> {
         let Some(selectors) = self
             .parse_selector_list(prelude_start, prelude_end)
             .filter(|s| !s.is_empty())
+            .map(|list| self.subjects_in_default_namespace(list))
         else {
             let text = &self.css[self.toks[prelude_start].start..self.toks[prelude_end].start];
             return ParsedRules {
@@ -1352,6 +1349,13 @@ impl<'a> Parser<'a> {
         let mut b = SelectorBuilder::new();
         let mut i = start;
         while i < end {
+            if let Some((ns, len)) = self.namespace_prefix(i, end) {
+                match ns {
+                    Some(ns) => b.set_namespace(ns),
+                    None => b.invalidate(),
+                }
+                i += len;
+            }
             match &self.toks[i].tok {
                 Token::Whitespace => b.push_combinator(Combinator::Descendant),
                 Token::Ident(name) => b.set_tag(name.to_ascii_lowercase()),
@@ -1460,7 +1464,87 @@ impl<'a> Parser<'a> {
             }
             i += 1;
         }
-        b.finish()
+        let mut sel = b.finish()?;
+        // E136-M3: the default namespace is implied but for a subject without
+        // a type selector: what depends on where the selector is (Selectors 4
+        // §4.2, `:is()`).
+        if let Some(ns) = self.namespaces.get("") {
+            let subject = sel.parts.len() - 1;
+            for (i, part) in sel.parts.iter_mut().enumerate() {
+                if let SelectorPart::Compound(c) = part {
+                    if i != subject || c.tag.is_some() || c.universal {
+                        c.ns.get_or_insert_with(|| ns.clone());
+                    }
+                }
+            }
+        }
+        Some(sel)
+    }
+
+    /// E136-M3: a style rule's own subjects have the default namespace, too.
+    // shortcut: so should those in `:has()`, `:nth-child(… of S)` and
+    // `::slotted()`; when a page limits one.
+    fn subjects_in_default_namespace(&self, mut list: Vec<Selector>) -> Vec<Selector> {
+        if let Some(ns) = self.namespaces.get("") {
+            for sel in &mut list {
+                if let Some(SelectorPart::Compound(c)) = sel.parts.last_mut() {
+                    c.ns.get_or_insert_with(|| ns.clone());
+                }
+            }
+        }
+        list
+    }
+
+    /// E136-M3: the `ns|`, `*|` or `|` before a type selector at `i` (CSS
+    /// Namespaces 3 §4), and how many tokens it is: the namespace's name, "*"
+    /// for any; `None` when the prefix is not declared.
+    fn namespace_prefix(&self, i: usize, end: usize) -> Option<(Option<String>, usize)> {
+        let tok = |k: usize| self.toks[..end].get(k).map(|s| &s.tok);
+        let (ns, len) = match (tok(i)?, tok(i + 1)?) {
+            (Token::Delim('|'), _) => (Some(String::new()), 1),
+            (Token::Delim('*'), Token::Delim('|')) => (Some("*".to_string()), 2),
+            (Token::Ident(p), Token::Delim('|')) => (self.namespaces.get(p).cloned(), 2),
+            _ => return None,
+        };
+        matches!(tok(i + len), Some(Token::Ident(_) | Token::Delim('*'))).then_some((ns, len))
+    }
+
+    /// E136-M3: `@namespace <prefix>? [ <string> | <url> ] ;`, which counts only
+    /// before the style rules (`valid`).
+    fn parse_namespace(&mut self, valid: bool) {
+        self.bump(); // @namespace
+        self.skip_whitespace();
+        let prefix = match self.peek().clone() {
+            Token::Ident(p) => {
+                self.bump();
+                self.skip_whitespace();
+                p
+            }
+            _ => String::new(),
+        };
+        let name = self.url_or_string();
+        self.skip_whitespace();
+        if let (Some(name), true, Token::Semicolon | Token::Eof) = (name, valid, self.peek()) {
+            self.namespaces.insert(prefix, name);
+        }
+        self.recover_at_rule_tail();
+    }
+
+    /// A `<string>` or `url(…)` at the cursor, consumed.
+    fn url_or_string(&mut self) -> Option<String> {
+        match self.peek().clone() {
+            Token::Str(s) => {
+                self.bump();
+                Some(s)
+            }
+            Token::Function(f) if f.eq_ignore_ascii_case("url") => {
+                let start = self.toks[self.pos].end;
+                self.bump();
+                let end = self.skip_to_close_paren()?;
+                Some(strip_quotes(&self.css[start..end]))
+            }
+            _ => None,
+        }
     }
 
     /// Index of the `]` matching the `[` at `open`, searching within `[.., end)`.
@@ -2636,6 +2720,7 @@ fn parse_selectors_str(s: &str) -> Option<Vec<Selector>> {
         css: s,
         toks,
         pos: 0,
+        namespaces: HashMap::new(),
     };
     p.parse_selector_list(0, end)
 }

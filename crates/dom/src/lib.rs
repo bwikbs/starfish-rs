@@ -457,6 +457,9 @@ pub struct Document {
     /// E117-M4: instance times scripts added to animation elements, as
     /// (element, document time, an end time).
     smil_instances: Vec<(NodeId, f64, bool)>,
+    /// E136-M3: the namespaces of the elements the tree does not tell them of
+    /// (see [`Document::namespace`]).
+    namespaces: std::collections::HashMap<NodeId, String>,
 }
 
 /// E109-M2: what a mutation replaced, kept while a `MutationObserver`
@@ -527,6 +530,7 @@ impl Document {
             journal: None, // E109-M2
             smil_clock: Vec::new(),  // E117-M1
             smil_instances: Vec::new(), // E117-M4
+            namespaces: Default::default(),
         }
     }
 
@@ -692,6 +696,7 @@ impl Document {
             journal,
             smil_clock,
             smil_instances,
+            namespaces,
         } = self;
         (*root, *mutation_version) = (src.root, src.mutation_version);
         set(canvas_ops, &src.canvas_ops);
@@ -711,6 +716,7 @@ impl Document {
         set(journal, &src.journal);
         set(smil_clock, &src.smil_clock);
         set(smil_instances, &src.smil_instances);
+        set(namespaces, &src.namespaces);
         out
     }
 
@@ -1024,6 +1030,31 @@ impl Document {
             attrs: Vec::new(),
             state: None,
         }))
+    }
+
+    /// E136-M3: the namespace name of element `id` ("" for none): as set, else
+    /// by the tree: SVG / MathML in an `<svg>` / `<math>` outside of a
+    /// `<foreignObject>`, else XHTML.
+    pub fn namespace(&self, id: NodeId) -> &str {
+        if let Some(ns) = self.namespaces.get(&id) {
+            return ns;
+        }
+        let mut cur = Some(id);
+        while let Some(n) = cur {
+            match self.tag_name(n) {
+                Some("svg") => return "http://www.w3.org/2000/svg",
+                Some("math") => return "http://www.w3.org/1998/Math/MathML",
+                Some(t) if t.eq_ignore_ascii_case("foreignobject") && n != id => break,
+                _ => {}
+            }
+            cur = self.parent(n);
+        }
+        "http://www.w3.org/1999/xhtml"
+    }
+
+    /// E136-M3: say what namespace element `id` is in.
+    pub fn set_namespace(&mut self, id: NodeId, ns: &str) {
+        self.namespaces.insert(id, ns.to_string());
     }
 
     pub fn create_text(&mut self, data: &str) -> NodeId {

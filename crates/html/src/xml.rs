@@ -281,8 +281,9 @@ impl<'a> Parser<'a> {
         if uri.is_none() && !prefix.is_empty() {
             return Err(format!("unbound prefix {prefix}"));
         }
-        let stored = match uri.map(|(_, u)| u.as_str()) {
-            Some(XHTML_NS | SVG_NS) => local,
+        let uri = uri.map_or(String::new(), |(_, u)| u.clone());
+        let stored = match uri.as_str() {
+            XHTML_NS | SVG_NS => local,
             _ => qname,
         };
         let el = self.doc.create_element_ns(stored);
@@ -291,6 +292,9 @@ impl<'a> Parser<'a> {
         }
         let p = self.parent();
         self.doc.append_child(p, el);
+        if self.doc.namespace(el) != uri {
+            self.doc.set_namespace(el, &uri); // E136-M3
+        }
         self.root_seen = true;
         if self_closing {
             self.ns.truncate(ns_len);

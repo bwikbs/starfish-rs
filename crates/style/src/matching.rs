@@ -180,6 +180,9 @@ pub(crate) fn compound_matches(
             return false;
         }
     }
+    if c.ns.as_ref().is_some_and(|ns| ns != "*" && doc.namespace(element) != ns) {
+        return false; // E136-M3
+    }
     // ids: each requested id must equal the single id attribute.
     if !c.ids.is_empty() {
         match doc.get_attribute(element, "id") {
@@ -1110,6 +1113,26 @@ mod tests {
         doc.set_interaction(Interaction { target: a, ..Default::default() });
         assert_eq!(ids(&doc, ":target"), ["a"]);
         assert!(matched(&doc, ":focus-within").is_empty());
+    }
+
+    // E136-M3
+    #[test]
+    fn the_namespace_of_a_compound_counts() {
+        let mut doc = parse("<a id=h></a><svg><g id=g><a id=s></a></g></svg><b id=t></b>");
+        let t = find_id(&doc, "t");
+        doc.set_namespace(t, "test");
+        let hits = |sel: &str| -> Vec<&str> {
+            let css = "@namespace 'http://www.w3.org/2000/svg'; @namespace t 'test';";
+            let sheet = starfish_css::parse_stylesheet(&format!("{css} {sel} {{}}"));
+            let hit = |id: &&str| matches(&doc, find_id(&doc, id), &sheet.rules[0].selectors[0]);
+            ["h", "g", "s", "t"].into_iter().filter(hit).collect()
+        };
+        assert_eq!(hits("a"), ["s"]);
+        assert_eq!(hits("*|a"), ["h", "s"]);
+        assert_eq!(hits("t|*"), ["t"]);
+        assert_eq!(hits("[id]"), ["g", "s"]);
+        assert_eq!(hits("*|*:is([id])"), ["h", "g", "s", "t"]);
+        assert_eq!(hits("*|*:not(*)"), ["h", "t"]);
     }
 
     #[test]

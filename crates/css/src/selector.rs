@@ -68,6 +68,9 @@ pub enum PseudoElement {
 pub struct Compound {
     /// Type selector: `Some("div")`, or `None` when only `*`/class/id.
     pub tag: Option<String>,
+    /// E136-M3: the namespace the element must be in, by name ("" for none);
+    /// `None` or "*": any.
+    pub ns: Option<String>,
     /// `*` present. Mutually exclusive with a tag in source.
     pub universal: bool,
     pub ids: Vec<String>,
@@ -224,6 +227,7 @@ impl Compound {
     pub(crate) fn new() -> Self {
         Compound {
             tag: None,
+            ns: None,
             universal: false,
             ids: Vec::new(),
             classes: Vec::new(),
@@ -399,6 +403,13 @@ mod builder {
                 self.invalid = true;
             }
             self.current.tag = Some(name);
+        }
+
+        /// E136-M3: before the type selector it belongs to.
+        pub(crate) fn set_namespace(&mut self, ns: String) {
+            self.before_simple();
+            self.invalid |= !self.current.is_empty();
+            self.current.ns = Some(ns);
         }
 
         pub(crate) fn set_universal(&mut self) {

@@ -532,6 +532,32 @@ mod tests {
         }
     }
 
+    // E136-M3
+    #[test]
+    fn namespaces_on_compounds() {
+        let ns = |css: &str| -> Vec<Vec<Option<String>>> {
+            let css = format!("@namespace 'd'; @NAMESPACE p url(u); {css} {{ x: 1 }}");
+            let of = |s: &Selector| {
+                let parts = s.parts.iter().filter_map(|p| match p {
+                    selector::SelectorPart::Compound(c) => Some(c.ns.clone()),
+                    _ => None,
+                });
+                parts.collect()
+            };
+            parse_stylesheet(&css).rules.iter().flat_map(|r| &r.selectors).map(of).collect()
+        };
+        let [d, p, any, none] = ["d", "u", "*", ""].map(|n| Some(n.to_string()));
+        assert_eq!(ns("a .b > p|c + *|* ~ |i"), [vec![d.clone(), d.clone(), p, any, none]]);
+        assert!(ns("P|a").is_empty() && ns("x|a").is_empty() && ns("a|").is_empty());
+        // In `:is()` / `:not()` a subject without a type selector has none.
+        let sels = selectors_of("@namespace 'd'; :not(.a .b, *) { x: 1 }");
+        let selector::PseudoClass::Not(list) = &compound_of(&sels[0]).pseudos[0] else {
+            panic!("expected :not");
+        };
+        let selector::SelectorPart::Compound(b) = &list[0].parts[2] else { panic!() };
+        assert_eq!((&compound_of(&list[0]).ns, &b.ns, &compound_of(&list[1]).ns), (&d, &None, &d));
+    }
+
     #[test]
     fn pseudo_functional_unknown_drops_rule() {
         // Still-unsupported functional pseudos drop the rule (`:lang`/`:nth-*`
@@ -1763,7 +1789,7 @@ mod e107_tests {
         assert_eq!(sheet.rules.len(), 1);
     }
 
-    /// `@namespace` is skipped without eating the following rules.
+    /// `@namespace` does not eat the following rules.
     #[test]
     fn namespace_skipped() {
         let sheet = parse_stylesheet(

@@ -375,23 +375,12 @@ pub(crate) fn dom_err(ctx: &mut Context, name: &str, msg: &str) -> JsError {
 }
 
 /// The namespace of element `id`: what `createElement(NS)` recorded, else
-/// inferred from the parsed tree (`<svg>` / `<math>` subtrees outside
-/// `<foreignObject>`), else XHTML. `""` is the null namespace.
+/// the document's. `""` is the null namespace.
 pub(crate) fn element_ns(state: &DomState, doc: &Document, id: NodeId) -> String {
     if let Some(ns) = state.element_ns.borrow().get(&id.index()) {
         return ns.clone();
     }
-    let mut cur = Some(id);
-    while let Some(n) = cur {
-        match doc.tag_name(n) {
-            Some("svg") => return SVG_NS.to_string(),
-            Some("math") => return MATHML_NS.to_string(),
-            Some(t) if t.eq_ignore_ascii_case("foreignobject") && n != id => break,
-            _ => {}
-        }
-        cur = doc.parent(n);
-    }
-    XHTML_NS.to_string()
+    doc.namespace(id).to_string()
 }
 
 /// `(prefix, localName)` of a qualified name created through `createElementNS`

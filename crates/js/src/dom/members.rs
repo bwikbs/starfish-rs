@@ -702,6 +702,7 @@ fn create_element_ns(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsR
     let qname = arg_str(args, 1, ctx)?;
     validate_and_extract(&ns, &qname).map_err(|e| dom_err(ctx, e, "Invalid qualified name."))?;
     let id = h.shared.borrow_mut().create_element_ns(&qname);
+    h.shared.borrow_mut().set_namespace(id, &ns); // E136-M3
     note_element_ns(ctx, id, &ns);
     super::script::created(ctx, &h.shared.borrow(), id);
     Ok(wrap_node(id, ctx)?.into())
