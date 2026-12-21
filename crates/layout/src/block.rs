@@ -268,6 +268,8 @@ pub(crate) fn layout_block_sized(
     // `min-height: min-content` over a smaller `height` is not seen.
     // E108-M7: `auto_height` is a measure of the content.
     let keyword = |l: &Length| matches!(l, Length::Content(_)) || b.auto_height;
+    // E119-M4: the box's own `min-height: auto`, kept through that.
+    let min_h_auto = style.min_height == Length::Auto;
     if [&style.height, &style.min_height, &style.max_height].into_iter().any(keyword) {
         let s = style.to_mut();
         for l in [&mut s.height, &mut s.min_height, &mut s.max_height] {
@@ -391,7 +393,7 @@ pub(crate) fn layout_block_sized(
     let natural = b.dimensions.content.height;
     // (A table has seen to its height, which is at least what its rows need.)
     if !matches!(style.display, Display::Table | Display::InlineTable) {
-        calculate_block_height(b, &style);
+        calculate_block_height(b, &style, min_h_auto);
     }
     if b.dimensions.content.height != natural {
         // E108-M7: a height of its own keeps the children's margins inside.
@@ -1304,7 +1306,7 @@ fn pass_cb_height(children: &mut [LayoutBox], h: Option<f32>) {
 /// box-sizing folds vertical padding+border into a Px height; min/max-height
 /// clamp the content height (E13-M1). E92-M2: percentages resolve against
 /// `b.cb_height` when it is definite.
-fn calculate_block_height(b: &mut LayoutBox, style: &ComputedStyle) {
+fn calculate_block_height(b: &mut LayoutBox, style: &ComputedStyle, min_h_auto: bool) {
     let pb_v = pb_v(b);
     match specified_height(style, b.cb_height) {
         Some(v) => b.dimensions.content.height = content_from_specified(v, style.box_sizing, pb_v),
@@ -1322,11 +1324,7 @@ fn calculate_block_height(b: &mut LayoutBox, style: &ComputedStyle) {
                 + b.dimensions.border.right;
             if let Some(h) = ratio_height(style, b.dimensions.content.width, pb_h, pb_v) {
                 let content = b.dimensions.content.height;
-                // (`auto_height` measures for a flex / table: its `min-height`
-                // is not the box's own.)
-                let auto_min = matches!(style.min_height, Length::Auto)
-                    && !style.overflow.scrolls()
-                    && !b.auto_height;
+                let auto_min = min_h_auto && !style.overflow.scrolls();
                 b.dimensions.content.height = if auto_min { h.max(content) } else { h };
             }
         }

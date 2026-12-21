@@ -3326,6 +3326,26 @@ mod tests {
         assert_eq!((b.content.x, b.content.width), (75.0, 50.0));
     }
 
+    /// E119-M4: a row flex item's own height gives its base size through the
+    /// ratio; a column item's width follows its flexed height.
+    #[test]
+    fn aspect_ratio_flex_items() {
+        let (doc, t) = build(
+            "<html><body><div id='r'><div id='a'></div></div>\
+             <div id='c'><div id='b'></div><div id='f'></div></div></body></html>",
+            "body{margin:0} #r{display:flex} #a{height:40px;aspect-ratio:2;min-width:0} \
+             #c{display:flex;flex-direction:column;align-items:start;height:100px} \
+             #b{aspect-ratio:1;flex:1 0 0} #f{flex:1 0 0}",
+        );
+        let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+        let size = |id| {
+            let c = box_for(&root, find_id(&doc, id)).unwrap().dimensions.content;
+            (c.width, c.height)
+        };
+        assert_eq!(size("a"), (80.0, 40.0));
+        assert_eq!(size("b"), (50.0, 50.0));
+    }
+
     #[test]
     fn aspect_ratio_ignored_when_height_explicit() {
         // Explicit height wins over the ratio (height auto is required to derive).

@@ -18,7 +18,8 @@ use starfish_style::{
 
 use crate::block::{
     clamp_height, clamp_size, content_from_specified, content_sizes, layout_block,
-    layout_block_sized, relative_offset, resolve, resolve_or_zero, specified_content_height,
+    layout_block_sized, ratio_height, ratio_width, relative_offset, resolve, resolve_or_zero,
+    specified_content_height,
 };
 use crate::boxtree::{is_normal_flow, style_of, BoxKind, BoxStyleRef, LayoutBox};
 use crate::cache::{LayoutCache, MeasureKey, MeasureKind};
@@ -41,6 +42,8 @@ struct Cx<'a> {
     cache: &'a LayoutCache,
     /// The content width of the container.
     cbw: f32,
+    /// E119-M4: the container is measured for its content widths.
+    probe: bool,
 }
 
 impl Cx<'_> {
@@ -70,6 +73,17 @@ impl Cx<'_> {
         let compute = || {
             let mut probe = LayoutBox { auto_height: true, ..child.fresh() };
             self.layout(&mut probe, None, None);
+            probe.dimensions.content.height
+        };
+        self.cache.measure(key, compute)
+    }
+
+    /// E119-M4: the same at a content width `w`.
+    fn content_height_at(&self, child: &LayoutBox, w: f32) -> f32 {
+        let key = MeasureKey::of(child, MeasureKind::FlexContentHeightAt, w);
+        let compute = || {
+            let mut probe = LayoutBox { auto_height: true, ..child.fresh() };
+            self.layout(&mut probe, Some(w), None);
             probe.dimensions.content.height
         };
         self.cache.measure(key, compute)
@@ -154,7 +168,7 @@ pub(crate) fn layout_flex(
     let dir = self_style.flex_direction;
     let row = dir.is_row();
     let content = b.dimensions.content;
-    let cx = Cx { styled, doc, m, images, cache, cbw: content.width };
+    let cx = Cx { styled, doc, m, images, cache, cbw: content.width, probe: b.probe };
 
     let gap = |l| resolve_or_zero(l, containing.content.width);
     let (row_gap, col_gap) = (gap(&self_style.row_gap), gap(&self_style.column_gap));
@@ -167,7 +181,11 @@ pub(crate) fn layout_flex(
     let limit = |h: f32| clamp_height(h, self_style, cb_height, pb_v);
     // E95-M4: `def_h` (this container's flexed / stretched size as a flex
     // item, Flexbox §9.8) is definite too, so nested flex app shells resolve.
-    let height = def_h.or_else(|| specified_content_height(b, self_style).map(limit));
+    // E119-M4: so is the height an `aspect-ratio` gives it.
+    let pb_h = d.padding.left + d.padding.right + d.border.left + d.border.right;
+    let height = def_h
+        .or_else(|| specified_content_height(b, self_style).map(limit))
+        .or_else(|| ratio_height(self_style, content.width, pb_h, pb_v).map(limit));
     let (main_size, cross_size) =
         if row { (Some(content.width), height) } else { (height, Some(content.width)) };
     let single = self_style.flex_wrap == FlexWrap::Nowrap;
@@ -420,12 +438,76 @@ fn flex_item<'a>(
             ),
             false => clamp_size((c - cross_edges).max(0.0), &s.min_width, &s.max_width, c, s.box_sizing, pb_h),
         });
-    let transferred =
-        ratio.zip(stretched).filter(|(r, _)| *r > 0.0).map(|(r, c)| if row { c * r } else { c / r });
+    // E119-M4: a box's ratio sizes its main axis from its own definite cross
+    // size too (a percentage only once the container is not being measured),
+    // through `box-sizing` as a block does; its min-content size is at least
+    // its content's.
+    let own_cross = |l: &Length, of: Option<f32>, pb: f32| {
+        let v = match l {
+            Length::Px(v) => *v,
+            Length::Percent(_) if cx.probe => return None,
+            l => resolve(l, of?)?,
+        };
+        Some(content_from_specified(v, s.box_sizing, pb))
+    };
+    let cross_def = match row {
+        _ if image => stretched,
+        true => stretched.or_else(|| {
+            let h = own_cross(&s.height, cross_size, pb_v)?;
+            Some(clamp_height(h, s, cross_size, pb_v))
+        }),
+        // (An `auto` width is fit-content then.)
+        false => stretched.or_else(|| {
+            let fit = s.width == Length::Auto && ratio.is_some();
+            let w = own_cross(&s.width, Some(cx.cbw), pb_h)
+                .or_else(|| fit.then(|| cx.widths(child).fit(cx.cbw - cross_edges)))?;
+            let (min, max) = (&s.min_width, &s.max_width);
+            Some(clamp_size(w, min, max, cx.cbw, s.box_sizing, pb_h))
+        }),
+    };
+    let transferred = match image {
+        true => {
+            let r = ratio.filter(|r| *r > 0.0);
+            r.zip(cross_def).map(|(r, c)| if row { c * r } else { c / r })
+        }
+        false if row => cross_def.and_then(|c| ratio_width(s, c, pb_h, pb_v)),
+        false => cross_def.and_then(|c| ratio_height(s, c, pb_h, pb_v)),
+    };
+    // E119-M4: the content sizes of an `auto` main size are within the min /
+    // max cross sizes transferred through the ratio (not its flexed size).
+    let transfer = |l: &Length| {
+        let c = match l {
+            Length::Auto | Length::Content(_) => return None,
+            l if row => drop_percent(l, cross_size),
+            l => l.clone(),
+        };
+        match row {
+            true => {
+                let c = resolve(&c, cross_size.unwrap_or(0.0))?;
+                ratio_width(s, content_from_specified(c, s.box_sizing, pb_v), pb_h, pb_v)
+            }
+            false => {
+                let c = resolve(&c, cx.cbw)?;
+                ratio_height(s, content_from_specified(c, s.box_sizing, pb_h), pb_h, pb_v)
+            }
+        }
+    };
+    let (cross_min, cross_max) =
+        if row { (&s.min_height, &s.max_height) } else { (&s.min_width, &s.max_width) };
+    let (t_min, t_max) = match !image && size.is_none() {
+        true => (transfer(cross_min), transfer(cross_max)),
+        false => (None, None),
+    };
     let mut widths = None;
-    let mut content = |child: &mut LayoutBox, kind: ContentSize| {
+    let mut content_of = |child: &mut LayoutBox, kind: ContentSize| {
         if let Some(v) = transferred {
-            return v;
+            match cross_def {
+                Some(c) if !image && kind == ContentSize::Min && !row => {
+                    return v.max(cx.content_height_at(child, c));
+                }
+                _ if !image && kind == ContentSize::Min => return v.max(cx.widths(child).min),
+                _ => return v,
+            }
         }
         if image {
             let mut s = s.clone();
@@ -443,6 +525,9 @@ fn flex_item<'a>(
             ContentSize::Max => w.max,
             ContentSize::Fit => w.fit(cx.cbw - main_edges),
         }
+    };
+    let mut content = |child: &mut LayoutBox, kind: ContentSize| {
+        content_of(child, kind).min(t_max.unwrap_or(f32::INFINITY)).max(t_min.unwrap_or(0.0))
     };
     let base = match &s.flex_basis {
         Length::Content(k) => content(child, *k),
@@ -596,7 +681,10 @@ fn layout_in_column(child: &mut LayoutBox, it: &mut FlexItem, line: Option<f32>,
     let width = match line {
         Some(w) => Some(clamp((w - it.cross_edges).max(0.0))),
         None if matches!(s.width, Length::Auto) && !child.replaced_block => {
-            Some(clamp(cx.widths(child).fit(cx.cbw - it.cross_edges)))
+            // E119-M4: a ratio gives it from the used height.
+            let v_margins = resolve_or_zero(&s.margin_top, cx.cbw) + resolve_or_zero(&s.margin_bottom, cx.cbw);
+            let w = ratio_width(s, it.used, pb, it.main_edges - v_margins);
+            Some(clamp(w.unwrap_or_else(|| cx.widths(child).fit(cx.cbw - it.cross_edges))))
         }
         None => None,
     };

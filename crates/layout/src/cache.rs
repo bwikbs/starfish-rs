@@ -17,6 +17,7 @@ use starfish_dom::NodeId;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum MeasureKind {
     FlexContentHeight,
+    FlexContentHeightAt, // E119-M4
     FlexRowHeight,
     GridHeight,
     TableCellHeight,
