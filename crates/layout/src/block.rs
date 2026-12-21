@@ -10,7 +10,7 @@ use starfish_style::{
 };
 
 use crate::boxtree::{is_normal_flow, rides_line, style_of, BoxKind, BoxStyleRef, LayoutBox};
-use crate::cache::{same_bits, LayoutCache};
+use crate::cache::{same_bits, LayoutCache, MeasureKey, MeasureKind};
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::{ClearSides, FloatContext, FloatSide};
 use crate::inline::{layout_inline, translate_box};
@@ -264,9 +264,10 @@ pub(crate) fn layout_block_sized(
             style.to_mut().min_width = Length::Px((min + pb_h).min(max));
         }
     }
-    // shortcut: in the block axis the content's size is what `auto` gives; a
-    // `min-height: min-content` over a smaller `height` is not seen.
+    // In the block axis the content's size is what `auto` gives. E135-M3: a
+    // limit of it bounds a height that is not (`content_limits`).
     // E108-M7: `auto_height` is a measure of the content.
+    let limits = [&style.min_height, &style.max_height].map(|l| matches!(l, Length::Content(_)));
     let keyword = |l: &Length| matches!(l, Length::Content(_)) || b.auto_height;
     // E119-M4: the box's own `min-height: auto`, kept through that.
     let min_h_auto = style.min_height == Length::Auto;
@@ -312,6 +313,10 @@ pub(crate) fn layout_block_sized(
         style.max_width = Length::Auto;
     }
     calculate_block_width(b, &style, containing, fit);
+    // (A table is as high as its rows need, whatever its limits.)
+    if limits != [false; 2] && !b.auto_height && !b.replaced_block && !table {
+        content_limits(b, style.to_mut(), limits, containing, styled, doc, m, images, cache);
+    }
     let legend = take_legend(b, style.to_mut(), styled, doc, m, images, cache);
     if b.replaced_block {
         // The right margin does not absorb the underflow, so this leaf's margin
@@ -569,6 +574,50 @@ pub(crate) fn content_sizes<'a>(
         });
     }
     style
+}
+
+/// E135-M3: `min-content`, `max-content` and `fit-content` as a `min-height` /
+/// `max-height` (`limits`) of `b`: the height of its content at its width
+/// (CSS Sizing 3 §5.1), which bounds a definite height or a ratio's.
+#[allow(clippy::too_many_arguments)]
+fn content_limits(
+    b: &LayoutBox,
+    s: &mut ComputedStyle,
+    limits: [bool; 2],
+    containing: Dimensions,
+    styled: &StyledTree,
+    doc: &Document,
+    m: &dyn TextMeasurer,
+    images: &dyn ImageSource,
+    cache: &LayoutCache,
+) {
+    if specified_height(s, b.cb_height).is_none() && box_ratio(s).is_none() {
+        return;
+    }
+    let cbw = containing.content.width;
+    let w = b.dimensions.content.width;
+    let h = cache.measure(MeasureKey::of(b, MeasureKind::FlexContentHeightAt, w), || {
+        let mut probe = LayoutBox { auto_height: true, ..b.fresh() };
+        let mut floats = FloatContext::default();
+        layout_block_sized(
+            &mut probe, containing, None, Some(w), None, styled, doc, m, images, &mut floats, cache,
+        );
+        probe.dimensions.content.height
+    });
+    let h = match s.box_sizing {
+        BoxSizing::ContentBox => h,
+        BoxSizing::BorderBox => {
+            h + resolve_or_zero(&s.padding_top, cbw)
+                + resolve_or_zero(&s.padding_bottom, cbw)
+                + s.border_top_width
+                + s.border_bottom_width
+        }
+    };
+    for (l, limit) in [&mut s.min_height, &mut s.max_height].into_iter().zip(limits) {
+        if limit {
+            *l = Length::Px(h);
+        }
+    }
 }
 
 /// E88-M5: the used content size of a replaced box. E108-M7: `used_w` is a
@@ -2256,6 +2305,29 @@ mod e92_tests {
         let c = dims(&doc, &root, "c").content;
         assert_eq!((c.x, c.width), (215.0, 70.0));
         assert_eq!(c.y, (Viewport::from_width(500.0).height - c.height) / 2.0);
+    }
+
+    /// E135-M3: the same as limits of a definite height.
+    #[test]
+    fn content_sizing_keywords_limit_a_height() {
+        let h = |style: &str| {
+            let p = "<p style='margin:0;height:30px'></p>";
+            let html = format!("<div id=c style='{style}'>{p}</div>");
+            let (doc, root) = run(&html, "body{margin:0}");
+            dims(&doc, &root, "c").content.height
+        };
+        for k in ["min-content", "max-content", "fit-content"] {
+            assert_eq!(h(&format!("height:10px;min-height:{k}")), 30.0);
+            assert_eq!(h(&format!("height:90px;max-height:{k}")), 30.0);
+            assert_eq!(h(&format!("height:50px;min-height:{k}")), 50.0);
+            assert_eq!(h(&format!("max-height:{k}")), 30.0);
+        }
+        let bb = "box-sizing:border-box;padding:5px 0;";
+        assert_eq!(h(&format!("{bb}height:90px;max-height:max-content")), 30.0);
+        assert_eq!(h("display:flex;height:90px;max-height:max-content"), 30.0);
+        let grid = "display:grid;grid-template-rows:40px;";
+        assert_eq!(h(&format!("{grid}height:0;min-height:max-content")), 40.0);
+        assert_eq!(h("position:absolute;height:90px;max-height:min-content"), 30.0);
     }
 
     /// E108-M4: a float or an abs box between words does not end their line.
