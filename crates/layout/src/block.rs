@@ -386,6 +386,13 @@ pub(crate) fn layout_block_sized(
         b.dimensions.content.height = h;
     } else {
         layout_block_children(b, &style, containing, styled, doc, m, images, floats, cache);
+        // E125-M2: a clamp through its block children (its own lines clamp
+        // in the inline pass).
+        let block_kids = b.children.first().is_some_and(|c| c.kind != BoxKind::LineBox);
+        let clamp = style.clamp_lines().filter(|_| block_kids);
+        if let Some(h) = clamp.and_then(|n| crate::inline::clamp_block_lines(b, n, styled, m)) {
+            b.dimensions.content.height = h;
+        }
     }
     if let Some((at, legend)) = legend {
         put_legend(b, at, legend);

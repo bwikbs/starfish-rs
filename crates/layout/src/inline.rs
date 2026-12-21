@@ -2753,7 +2753,7 @@ pub(crate) fn layout_inline(
     match container_style.text_wrap {
         // Balance always re-breaks multi-line blocks (when guards hold).
         // E108-M4: but for those `line-clamp` cuts, where just the first ones count.
-        TextWrap::Balance if guards_ok && container_style.line_clamp.is_none_or(|n| l <= n as usize) => {
+        TextWrap::Balance if guards_ok && container_style.clamp_lines().is_none_or(|n| l <= n as usize) => {
             if let Some((cand_lines, cand_y)) = search_min_width(l) {
                 lines = cand_lines;
                 line_y = cand_y;
@@ -2783,10 +2783,16 @@ pub(crate) fn layout_inline(
     // the returned block height shrinks to the bottom of the nth kept line. The
     // nth line gets a trailing ellipsis applied after geometry is built (below).
     // Skipped in vertical mode (MVP). No-op when line_clamp is None.
-    let clamp_idx = match container_style.line_clamp {
+    let clamp_idx = match container_style.clamp_lines() {
         Some(n) if !vertical && n >= 1 && lines.len() > n as usize => {
             let keep = n as usize;
-            lines.truncate(keep);
+            // E125-M2: an out-of-flow box on a line dropped stays (on the last).
+            let oof = |i: &PlacedItem| {
+                matches!(i, PlacedItem::Atomic { atom, .. } if atomics[*atom].oof_on_line)
+            };
+            let kept: Vec<PlacedItem> =
+                lines.drain(keep..).flat_map(|l| l.items).filter(oof).collect();
+            lines[keep - 1].items.extend(kept);
             // Recompute the block height: top of the nth line + its own height.
             line_y = lines[keep - 1].y + lines[keep - 1].height;
             Some(keep - 1)
@@ -3142,21 +3148,8 @@ pub(crate) fn layout_inline(
     // independent of text-overflow/overflow/nowrap (line-clamp itself triggers it).
     if let Some(ci) = clamp_idx {
         if let Some(lb) = line_boxes.get_mut(ci) {
-            let feats = container_style.effective_font_features(); // E46-M2
-            let q = FontQuery {
-                family: &container_style.font_family,
-                style: container_style.font_style,
-                weight: container_style.font_weight,
-                size: container_style.font_size,
-                letter_spacing: container_style.letter_spacing,
-                word_spacing: container_style.word_spacing,
-                features: &feats,
-                kerning: container_style.font_kerning,
-                variations: container_style.font_variations(), // E46-M3
-            };
-            let ell_w = m.measure("\u{2026}", &q);
-            let limit_x = origin.x + avail - ell_w;
-            clamp_ellipsize(&mut lb.children, limit_x, &q, m, (b.style.clone(), styled));
+            let ell = (b.style.clone(), styled);
+            clamp_line_ellipsis(lb, origin.x + avail, &container_style, ell, m);
         }
     }
 
@@ -3262,6 +3255,142 @@ pub(crate) fn layout_inline(
 
     b.source = Some(std::mem::replace(&mut b.children, line_boxes));
     line_y
+}
+
+/// E22-M3, E125-M2: the `…` that ends the last line a clamp keeps, in the style
+/// `cs` of the box whose line it is, before that box's content edge `x_end`.
+fn clamp_line_ellipsis(
+    lb: &mut LayoutBox,
+    x_end: f32,
+    cs: &ComputedStyle,
+    ell: (BoxStyleRef, &StyledTree),
+    m: &dyn TextMeasurer,
+) {
+    let feats = cs.effective_font_features(); // E46-M2
+    let q = font_query(cs, &feats);
+    let ell_w = m.measure("\u{2026}", &q);
+    // E125-M2: after an inline box, or on an empty line, a `…` of its own on
+    // the baseline of the line's last text (or in the middle of the line).
+    let flow = || lb.children.iter().filter(|c| !c.oof_on_line);
+    let ends_in_text = flow()
+        .next_back()
+        .is_some_and(|c| c.kind == BoxKind::TextRun && c.text.is_some());
+    let right = flow()
+        .map(|c| c.dimensions.margin_box())
+        .map(|r| r.x + r.width)
+        .fold(f32::NEG_INFINITY, f32::max);
+    if !ends_in_text && right <= x_end - ell_w {
+        fn last_text(boxes: &[LayoutBox]) -> Option<&LayoutBox> {
+            let text = |c: &&LayoutBox| c.kind == BoxKind::TextRun && c.text.is_some();
+            boxes
+                .iter()
+                .rev()
+                .find_map(|c| last_text(&c.children).or(Some(c).filter(text)))
+        }
+        let lm = m.line_metrics(&q);
+        let line = lb.dimensions.content;
+        let y = match last_text(&lb.children) {
+            Some(t) => {
+                let ts = style_of(ell.1, t);
+                let tf = ts.effective_font_features();
+                t.dimensions.content.y + m.line_metrics(&font_query(&ts, &tf)).ascent - lm.ascent
+            }
+            None => line.y + (line.height - lm.ascent - lm.descent) / 2.0,
+        };
+        let mut e = LayoutBox::new(BoxKind::TextRun, ell.0);
+        e.text = Some("\u{2026}".to_string());
+        let x = if right.is_finite() { right } else { line.x };
+        e.dimensions.content = Rect {
+            x,
+            y,
+            width: ell_w,
+            height: lm.ascent + lm.descent,
+        };
+        lb.children.push(e);
+        return;
+    }
+    clamp_ellipsize(&mut lb.children, x_end - ell_w, &q, m, ell);
+}
+
+/// E125-M2: `line-clamp` on a box whose lines are in its block descendants
+/// (CSS Overflow 4 §4.2): the nth line of its block flow takes the `…`, the
+/// lines and boxes after it are not painted, and the boxes around it end
+/// below it. The box's content height then, or `None` with no more lines.
+// shortcut: lines in a nested flex / grid / table / flow-root box are not
+// counted, and padding below the line in the boxes around it is dropped;
+// upgrade when a page clamps through those.
+pub(crate) fn clamp_block_lines(
+    b: &mut LayoutBox,
+    n: u32,
+    styled: &StyledTree,
+    m: &dyn TextMeasurer,
+) -> Option<f32> {
+    fn flow(c: &LayoutBox, styled: &StyledTree) -> bool {
+        matches!(
+            c.kind,
+            BoxKind::BlockContainer | BoxKind::AnonymousBlock | BoxKind::LineBox
+        ) && !c.oof_on_line
+            && (c.kind != BoxKind::BlockContainer || {
+                let s = style_of(styled, c);
+                s.display == Display::Block
+                    && s.float == starfish_style::Float::None
+                    && !is_out_of_flow(&s)
+            })
+    }
+    fn count(b: &LayoutBox, styled: &StyledTree) -> usize {
+        let kids = b.children.iter().filter(|c| flow(c, styled));
+        kids.map(|c| {
+            if c.kind == BoxKind::LineBox {
+                1
+            } else {
+                count(c, styled)
+            }
+        })
+        .sum()
+    }
+    fn hide(b: &mut LayoutBox) {
+        // (An out-of-flow box is not after the clamp point.)
+        if !b.oof_on_line {
+            b.ellipsis_hidden = true;
+            b.children.iter_mut().for_each(hide);
+        }
+    }
+    // The bottom of the nth line from here on, once it is found.
+    fn clamp(
+        b: &mut LayoutBox,
+        left: &mut usize,
+        styled: &StyledTree,
+        m: &dyn TextMeasurer,
+    ) -> Option<f32> {
+        let mut bottom = None;
+        for i in 0..b.children.len() {
+            let c = &mut b.children[i];
+            if bottom.is_some() {
+                hide(c);
+            } else if c.kind == BoxKind::LineBox && !c.oof_on_line {
+                *left -= 1;
+                if *left == 0 {
+                    let cs = style_of(styled, b);
+                    let x_end = b.dimensions.content.x + b.dimensions.content.width;
+                    let lb = &mut b.children[i];
+                    clamp_line_ellipsis(lb, x_end, &cs, (b.style.clone(), styled), m);
+                    bottom = Some(lb.dimensions.content.y + lb.dimensions.content.height);
+                }
+            } else if flow(c, styled) {
+                bottom = clamp(c, left, styled, m);
+                if let Some(y) = bottom {
+                    let d = &mut c.dimensions.content;
+                    d.height = d.height.min(y - d.y).max(0.0);
+                }
+            }
+        }
+        bottom
+    }
+    let mut left = n as usize;
+    (count(b, styled) > left)
+        .then(|| clamp(b, &mut left, styled, m))
+        .flatten()
+        .map(|y| y - b.dimensions.content.y)
 }
 
 /// Append a `…` to the nth clamped line (E22-M3). If the line's rightmost TextRun

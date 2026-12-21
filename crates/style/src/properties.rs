@@ -522,9 +522,20 @@ pub(crate) fn apply_declaration(
     match decl.name.as_str() {
         "display" => {
             let item = matches!(comps, [Component::Keyword(k)] if k.eq_ignore_ascii_case("list-item"));
-            if let Some(d) = item.then_some(Display::Block).or_else(|| as_display(comps)) {
+            // E125-M1: the legacy boxes, flex until the cascade ends.
+            let webkit = match comps {
+                [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
+                    "-webkit-box" => Some(Display::Flex),
+                    "-webkit-inline-box" => Some(Display::InlineFlex),
+                    _ => None,
+                },
+                _ => None,
+            };
+            let d = webkit.or(item.then_some(Display::Block));
+            if let Some(d) = d.or_else(|| as_display(comps)) {
                 style.display = d;
                 style.list_item = item;
+                style.webkit_box = webkit.is_some();
             }
         }
         "width" => set_size(comps, em_basis, rem, vp, style, false),
@@ -1032,9 +1043,18 @@ pub(crate) fn apply_declaration(
         }
         "-webkit-line-clamp" | "line-clamp" => {
             style.line_clamp = line_clamp_of(comps);
+            style.line_clamp_legacy = decl.name == "-webkit-line-clamp"; // E125-M1
         }
-        // `-webkit-box-orient` is accepted and ignored (line-clamp MVP).
-        "-webkit-box-orient" => {}
+        // E125-M1: `vertical` / `block-axis` against `horizontal` / `inline-axis`.
+        "-webkit-box-orient" => {
+            if let [Component::Keyword(k)] = comps {
+                match k.to_ascii_lowercase().as_str() {
+                    "vertical" | "block-axis" => style.box_orient_vertical = true,
+                    "horizontal" | "inline-axis" => style.box_orient_vertical = false,
+                    _ => {}
+                }
+            }
+        }
 
         // writing mode (E18-M3)
         "writing-mode" => {
@@ -2121,7 +2141,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
                 dst.text_decoration_propagated,
             ) = keep;
         }
-        "display" => c!(display, list_item),
+        "display" => c!(display, list_item, webkit_box),
         "width" => {
             c!(width);
             b!(anchor: size_w);
@@ -2219,9 +2239,10 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "hyphens" => c!(hyphens),
         "hanging-punctuation" => c!(hanging_punctuation_first),
         "text-wrap" | "text-wrap-mode" | "text-wrap-style" => c!(text_wrap),
-        "-webkit-line-clamp" | "line-clamp" => c!(line_clamp),
+        "-webkit-line-clamp" | "line-clamp" => c!(line_clamp, line_clamp_legacy),
+        "-webkit-box-orient" => c!(box_orient_vertical),
         // Accepted, nothing stored.
-        "-webkit-box-orient" | "perspective" | "perspective-origin" => {}
+        "perspective" | "perspective-origin" => {}
         "writing-mode" => c!(writing_mode),
         "text-orientation" => c!(text_orientation),
         "container-type" => c!(container_type),

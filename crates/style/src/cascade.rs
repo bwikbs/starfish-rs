@@ -647,6 +647,22 @@ fn finish_borders(style: &mut ComputedStyle, border_color_set: [bool; 4]) {
     }
 }
 
+/// E125-M1: a `-webkit-box` that clamps lines (vertical, `-webkit-line-clamp`)
+/// is a block container of its own (CSS Overflow 4 §4.2); another is a legacy
+/// flexbox, a column when vertical.
+fn finish_webkit_box(style: &mut ComputedStyle) {
+    if !style.webkit_box {
+        return;
+    }
+    let inline = style.display == crate::Display::InlineFlex;
+    if style.box_orient_vertical && style.line_clamp.is_some() {
+        use crate::Display::{FlowRoot, InlineBlock};
+        style.display = if inline { InlineBlock } else { FlowRoot };
+    } else if style.box_orient_vertical {
+        style.flex_direction = crate::FlexDirection::Column;
+    }
+}
+
 /// E108-M9: name the images as `image-orientation` wants them.
 fn finish_images(style: &mut ComputedStyle, parent: &ComputedStyle) {
     if !style.image_orientation_none && !parent.image_orientation_none {
@@ -1158,6 +1174,7 @@ fn apply_rules(
     }
 
     finish_borders(style, border_color_set);
+    finish_webkit_box(style);
     style.overflow = style.overflow.computed();
     finish_images(style, parent);
     style.appearance_fallback = disables_appearance(&matched);
@@ -1349,6 +1366,7 @@ pub(crate) fn cascade_pseudo(
         }
     }
     finish_borders(&mut style, border_color_set);
+    finish_webkit_box(&mut style);
     style.overflow = style.overflow.computed();
     finish_images(&mut style, element_style);
 

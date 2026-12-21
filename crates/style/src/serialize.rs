@@ -393,6 +393,11 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
     };
     Some(match name {
         "display" if c.list_item && c.display == Display::Block => "list-item".into(),
+        // E125-M1: the legacy box, whichever display it lays out as.
+        "display" if c.webkit_box => {
+            let inline = matches!(c.display, Display::InlineFlex | Display::InlineBlock);
+            (if inline { "-webkit-inline-box" } else { "-webkit-box" }).into()
+        }
         "display" => kw(&c.display)?,
         "position" => kw(&c.position)?,
         "float" => kw(&c.float)?,
@@ -678,6 +683,9 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "shape-margin" => px(c.shape_margin),
         "initial-letter" => c.initial_letter.map_or("normal".into(), num),
         "-webkit-line-clamp" => c.line_clamp.map_or("none".into(), |n| n.to_string()),
+        "-webkit-box-orient" => {
+            (if c.box_orient_vertical { "vertical" } else { "horizontal" }).into()
+        }
         "transition-property" => list(&c.transitions, "all", |t| match &t.property {
             TransitionProp::All => "all".into(),
             TransitionProp::Name(n) => n.clone(),

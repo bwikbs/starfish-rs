@@ -6687,7 +6687,7 @@ mod tests {
         let (doc, t) = build(
             "<html><body><p id='p'>aaa bbb ccc ddd</p></body></html>",
             "body{margin:0} p{margin:0;padding:0;font-size:10px;line-height:20px;\
-             width:40px;-webkit-line-clamp:2}",
+             width:40px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}",
         );
         let m = FixedMeasurer { per: 10.0 };
         let root = layout(&doc, &t, 800.0, &m, &NoImages);
@@ -6704,6 +6704,36 @@ mod tests {
             p.dimensions.content.height, 40.0,
             "block height is 2 lines (2 × 20px)"
         );
+    }
+
+    #[test]
+    fn line_clamp_counts_lines_of_block_descendants() {
+        // E125-M2: the 3rd line is in the 2nd child block: it takes the `…`,
+        // what follows is hidden but the abs box, and the box ends below it.
+        // `-webkit-line-clamp` on a plain block clamps nothing.
+        let (doc, t) = build(
+            "<html><body><div id='c'><div>aaa<br>bbb</div><div>ccc<br>ddd</div>\
+             <i id='a'></i></div><p id='p'>aaa<br>bbb</p></body></html>",
+            "body{margin:0} div,p{margin:0;font-size:10px;line-height:20px} #a{position:absolute}\
+             #c{position:relative;display:-webkit-box;-webkit-box-orient:vertical}\
+             #c{-webkit-line-clamp:3}\
+             p{-webkit-line-clamp:1}",
+        );
+        let root = layout(&doc, &t, 800.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+        fn runs(b: &LayoutBox, out: &mut Vec<(String, bool)>) {
+            if let Some(t) = b.text().filter(|_| b.kind == BoxKind::TextRun) {
+                out.push((t.to_string(), b.ellipsis_hidden));
+            }
+            b.children.iter().for_each(|c| runs(c, out));
+        }
+        let c = box_for(&root, find_id(&doc, "c")).unwrap();
+        let mut out = Vec::new();
+        runs(c, &mut out);
+        let shown: Vec<&str> = out.iter().filter(|r| !r.1).map(|r| r.0.as_str()).collect();
+        assert_eq!(shown, ["aaa", "bbb", "ccc\u{2026}"]);
+        assert_eq!(c.dimensions.content.height, 60.0);
+        assert!(!box_for(&root, find_id(&doc, "a")).unwrap().ellipsis_hidden);
+        assert_eq!(line_boxes_of(&root, &doc, "p").len(), 2);
     }
 
     #[test]

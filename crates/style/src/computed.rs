@@ -2336,6 +2336,13 @@ pub struct ComputedStyle {
     /// `-webkit-line-clamp` (E22-M3). NOT inherited; initial `None`. `Some(n)`
     /// limits the block to `n` lines with a trailing ellipsis on the last.
     pub line_clamp: Option<u32>,
+    /// E125-M1: it came from `-webkit-line-clamp`, which clamps only a
+    /// vertical `-webkit-box` (see [`ComputedStyle::clamp_lines`]).
+    pub line_clamp_legacy: bool,
+    /// E125-M1: `display: -webkit-box` / `-webkit-inline-box` (a flex or
+    /// inline-flex `display` here), and `-webkit-box-orient: vertical`.
+    pub webkit_box: bool,
+    pub box_orient_vertical: bool,
     pub top: Length,
     pub right: Length,
     pub bottom: Length,
@@ -2702,6 +2709,13 @@ impl ComputedStyle {
 }
 
 impl ComputedStyle {
+    /// E125-M1: the lines a block keeps (CSS Overflow 4 §4.2): `line-clamp`,
+    /// or `-webkit-line-clamp` on a vertical `-webkit-box`.
+    pub fn clamp_lines(&self) -> Option<u32> {
+        let legacy_ok = self.webkit_box && self.box_orient_vertical;
+        self.line_clamp.filter(|_| !self.line_clamp_legacy || legacy_ok)
+    }
+
     /// E108-M7: the box of this style, unless an inline one, is the containing
     /// block of the `position: fixed` boxes in it, and of the absolute ones.
     pub fn holds_fixed(&self) -> bool {
@@ -3043,6 +3057,9 @@ impl ComputedStyle {
             scroll_snap: None,
             scroll_inset: None, // E60-M2
             line_clamp: None,
+            line_clamp_legacy: false,
+            webkit_box: false,
+            box_orient_vertical: false,
             top: Length::Auto,
             right: Length::Auto,
             bottom: Length::Auto,
