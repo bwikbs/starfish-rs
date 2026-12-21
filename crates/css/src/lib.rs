@@ -328,9 +328,9 @@ mod tests {
     #[test]
     fn sel_pseudo_unknown_kept_as_never_match() {
         // E7-M1: an unknown pseudo parses as a NeverMatch rule; the sheet survives.
-        // (E77-M2: `:hover` is a real pseudo-class now, so use `:visited`.)
+        // (E136-M1: `:visited` has a variant of its own now.)
         use selector::PseudoClass;
-        let sels = selectors_of("a:visited { color: red }");
+        let sels = selectors_of("a:unknown { color: red }");
         let c = compound_of(&sels[0]);
         assert_eq!(c.pseudos, vec![PseudoClass::NeverMatch]);
         // pseudo-class still counts toward specificity (class-level).
@@ -441,7 +441,7 @@ mod tests {
         let PseudoClass::Not(inner) = &compound_of(&sels[0]).pseudos[0] else {
             panic!("expected :not");
         };
-        assert_eq!(inner.pseudos, vec![PseudoClass::Hover]);
+        assert_eq!(compound_of(&inner[0]).pseudos, vec![PseudoClass::Hover]);
         // In a complex selector: the first compound carries the pseudo.
         let sels = selectors_of("a:hover > b { x: 1 }");
         let SelectorPart::Compound(first) = &sels[0].parts[0] else {
@@ -519,8 +519,16 @@ mod tests {
         use selector::PseudoClass;
         let sels = selectors_of("div:not(.x) { x: 1 }");
         match &compound_of(&sels[0]).pseudos[0] {
-            PseudoClass::Not(inner) => assert_eq!(inner.classes, vec!["x".to_string()]),
+            PseudoClass::Not(inner) => {
+                assert_eq!(compound_of(&inner[0]).classes, vec!["x".to_string()])
+            }
             other => panic!("expected Not, got {other:?}"),
+        }
+        // E136-M1: complex selectors, a list, `:visited`; not an unknown one.
+        let sels = selectors_of("a:not(.x .y, #z, :visited) { x: 1 }");
+        assert_eq!(spec(&sels[0]), (1, 0, 1));
+        for css in ["a:not(:unknown)", "a:not(.x, )", "a:not()", "a:not(::before)"] {
+            assert!(parse_stylesheet(&format!("{css} {{ x: 1 }}")).rules.is_empty(), "{css}");
         }
     }
 

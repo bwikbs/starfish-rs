@@ -11,8 +11,8 @@ use crate::model::{
     SupportsBlock, SupportsCondition, Value,
 };
 use crate::selector::{
-    AttrOp, AttrSelector, Combinator, Compound, Nth, PseudoClass, PseudoElement, RelativeSelector,
-    Selector, SelectorBuilder,
+    AttrOp, AttrSelector, Combinator, Nth, PseudoClass, PseudoElement, RelativeSelector,
+    Selector, SelectorBuilder, SelectorPart,
 };
 use crate::tokenizer::{Token, Tokenizer};
 
@@ -1618,8 +1618,7 @@ impl<'a> Parser<'a> {
         } else if name.eq_ignore_ascii_case("nth-last-of-type") {
             self.parse_nth(lo, hi).map(PseudoClass::NthLastOfType)
         } else if name.eq_ignore_ascii_case("not") {
-            self.parse_simple_compound(lo, hi)
-                .map(|c| PseudoClass::Not(Box::new(c)))
+            self.parse_not(lo, hi)
         } else if name.eq_ignore_ascii_case("is") {
             Some(PseudoClass::Is(self.parse_forgiving_selector_list(lo, hi)))
         } else if name.eq_ignore_ascii_case("where") {
@@ -1830,73 +1829,15 @@ impl<'a> Parser<'a> {
         })
     }
 
-    /// Parse a single simple/compound selector (the `:not()` argument) from the
-    /// token range `[lo, hi)`. No combinators, no comma, no nested `:not`,
-    /// no whitespace-joined compounds, no `::`. `None` on any of those.
-    fn parse_simple_compound(&self, lo: usize, hi: usize) -> Option<Compound> {
-        // Trim surrounding whitespace.
-        let mut lo = lo;
-        let mut hi = hi;
-        while lo < hi && matches!(self.toks[lo].tok, Token::Whitespace) {
-            lo += 1;
-        }
-        while hi > lo && matches!(self.toks[hi - 1].tok, Token::Whitespace) {
-            hi -= 1;
-        }
-        if lo >= hi {
-            return None;
-        }
-
-        let mut c = Compound::new();
-        let mut i = lo;
-        while i < hi {
-            match &self.toks[i].tok {
-                Token::Ident(name) => {
-                    if c.tag.is_some() {
-                        return None;
-                    }
-                    c.tag = Some(name.to_ascii_lowercase());
-                }
-                Token::Hash(text) => c.ids.push(text.clone()),
-                Token::Delim('*') => c.universal = true,
-                Token::Delim('.') => {
-                    if let Some(Token::Ident(name)) = self.toks.get(i + 1).map(|s| &s.tok) {
-                        c.classes.push(name.clone());
-                        i += 1;
-                    } else {
-                        return None;
-                    }
-                }
-                Token::LeftBracket => {
-                    let close = self.find_bracket_close(i, hi)?;
-                    let attr = self.parse_attr(i + 1, close)?;
-                    c.attrs.push(attr);
-                    i = close;
-                }
-                Token::Colon => {
-                    // Only a *bare* structural pseudo is allowed inside `:not`.
-                    match self.toks.get(i + 1).map(|s| &s.tok) {
-                        Some(Token::Ident(name)) => {
-                            match bare_pseudo(name) {
-                                // unknown/never-match disallowed inside :not.
-                                PseudoClass::NeverMatch => return None,
-                                p => c.pseudos.push(p),
-                            }
-                            i += 1;
-                        }
-                        _ => return None,
-                    }
-                }
-                // Whitespace, combinators, functions, etc. → invalid.
-                _ => return None,
-            }
-            i += 1;
-        }
-        if c.is_empty() {
-            None
-        } else {
-            Some(c)
-        }
+    /// E136-M1: the `:not()` argument, a list of complex selectors (Selectors 4
+    /// §4.3). `None` when one is invalid, unknown or has a pseudo-element.
+    fn parse_not(&self, lo: usize, hi: usize) -> Option<PseudoClass> {
+        let list = self.parse_selector_list(lo, hi)?;
+        let bad = |p: &SelectorPart| {
+            matches!(p, SelectorPart::Compound(c)
+                if c.pseudo_element.is_some() || c.pseudos.contains(&PseudoClass::NeverMatch))
+        };
+        (!list.iter().flat_map(|s| &s.parts).any(bad)).then_some(PseudoClass::Not(list))
     }
 
     // --- §4.5 declaration block ---
@@ -2474,6 +2415,8 @@ fn bare_pseudo(name: &str) -> PseudoClass {
     } else if name.eq_ignore_ascii_case("host") {
         // E33-M3: bare `:host`.
         PseudoClass::Host(None)
+    } else if name.eq_ignore_ascii_case("visited") {
+        PseudoClass::Visited // E136-M1
     } else {
         PseudoClass::NeverMatch
     }

@@ -125,6 +125,7 @@ impl<'a> Reach<'a> {
                 | PseudoClass::NthLastOfType(_)
                 | PseudoClass::Root
                 | PseudoClass::Scope
+                | PseudoClass::Visited
                 | PseudoClass::NeverMatch => {}
                 PseudoClass::Empty => self.content = self.content.max(Some(level)),
                 PseudoClass::PlaceholderShown
@@ -170,8 +171,7 @@ impl<'a> Reach<'a> {
                         self.has_left.push((rest, level));
                     }
                 }
-                PseudoClass::Not(inner) => self.compound(inner, level)?,
-                PseudoClass::Is(list) | PseudoClass::Where(list) => {
+                PseudoClass::Not(list) | PseudoClass::Is(list) | PseudoClass::Where(list) => {
                     for s in list {
                         self.selector(s, level)?;
                     }

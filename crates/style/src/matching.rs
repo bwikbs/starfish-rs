@@ -540,7 +540,7 @@ fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass, hm: Option<&HasMe
         PseudoClass::Lang(want) => lang_matches(doc, el, want),
         // E108-M5: the element's directionality.
         PseudoClass::Dir(want) => crate::directionality(doc, el) == want,
-        PseudoClass::Not(inner) => !compound_matches(doc, el, inner, hm),
+        PseudoClass::Not(list) => !list.iter().any(|s| matches_memo(doc, el, s, hm)),
         // E14-M3 form-state pseudo-classes (own-attribute based).
         // E114-M1: the state, not the attributes (those are `:default`);
         // E114-M2: an option's selectedness is kept on it.
@@ -597,7 +597,7 @@ fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass, hm: Option<&HasMe
         // E33-M3: `:host` never matches via the ordinary matcher — it is matched
         // only against the shadow host in the dedicated host-rule path.
         PseudoClass::Host(_) => false,
-        PseudoClass::NeverMatch => false,
+        PseudoClass::NeverMatch | PseudoClass::Visited => false,
     }
 }
 
@@ -774,8 +774,7 @@ fn pseudo_states(p: &PseudoClass) -> Result<u8, ()> {
         PseudoClass::Focus | PseudoClass::FocusVisible => Ok(FOCUS),
         PseudoClass::FocusWithin => Ok(FOCUS_WITHIN),
         PseudoClass::Target => Ok(TARGET),
-        PseudoClass::Not(inner) => compound_states(inner),
-        PseudoClass::Is(list) | PseudoClass::Where(list) => {
+        PseudoClass::Not(list) | PseudoClass::Is(list) | PseudoClass::Where(list) => {
             let mut s = 0;
             for sel in list {
                 let mut inner = Vec::new();

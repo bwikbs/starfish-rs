@@ -145,8 +145,8 @@ pub enum PseudoClass {
     Lang(String),
     /// E108-M5: `:dir(ltr | rtl)`; any other ident is valid and never matches.
     Dir(String),
-    /// `:not(<single simple/compound selector>)`.
-    Not(Box<Compound>),
+    /// `:not(<complex-selector-list>)` (E136-M1: was one compound).
+    Not(Vec<Selector>),
     /// `:checked` — a checked checkbox/radio or a selected `<option>` (E14-M3).
     Checked,
     /// E114-M3: `:indeterminate` — a checkbox with its `indeterminate` flag,
@@ -203,8 +203,11 @@ pub enum PseudoClass {
     /// → matches only when the host matches one of the listed selectors. Matched
     /// specially in the cascade (host scope), never via the normal matcher.
     Host(Option<Vec<Selector>>),
-    /// A recognized-but-never-matching pseudo (`:visited`, unknown
-    /// `:foo`). Parsed so the rule survives, but never matches.
+    /// E136-M1: `:visited` never matches, and unlike an unknown one is valid
+    /// in `:not()`.
+    Visited,
+    /// An unknown pseudo-class (`:foo`). Parsed so the rule survives, but never
+    /// matches.
     NeverMatch,
 }
 
@@ -286,7 +289,7 @@ impl Selector {
     }
 }
 
-/// Sum a compound's specificity contribution (recursive for `:not`).
+/// Sum a compound's specificity contribution.
 fn add_compound_specificity(spec: &mut Specificity, c: &Compound) {
     spec.a += c.ids.len() as u32;
     spec.b += c.classes.len() as u32;
@@ -295,11 +298,9 @@ fn add_compound_specificity(spec: &mut Specificity, c: &Compound) {
     spec.b += c.attrs.len() as u32;
     for p in &c.pseudos {
         match p {
-            // `:not` itself adds nothing; fold in its argument's specificity.
-            PseudoClass::Not(inner) => add_compound_specificity(spec, inner),
-            // `:is()` contributes the max specificity among its arguments; the
-            // `:is()` itself adds nothing. Empty list → adds nothing.
-            PseudoClass::Is(list) => {
+            // `:is()` / `:not()` contribute the max specificity among their
+            // arguments and add nothing themselves. Empty list → adds nothing.
+            PseudoClass::Is(list) | PseudoClass::Not(list) => {
                 if let Some(max) = list.iter().map(|s| s.specificity).max() {
                     spec.a += max.a;
                     spec.b += max.b;

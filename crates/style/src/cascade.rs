@@ -96,8 +96,7 @@ fn origin_rank(origin: Origin, important: bool) -> u8 {
 
 /// Whether `pc` is a structural / positional pseudo-class whose match depends on
 /// the element's position among siblings or in the tree — which the cache key
-/// (own features only) cannot capture. `:not(simple)` is safe iff its inner
-/// compound is itself position-independent (no structural pseudo inside).
+/// (own features only) cannot capture.
 fn pseudo_is_position_dependent(pc: &PseudoClass) -> bool {
     match pc {
         PseudoClass::FirstChild
@@ -136,15 +135,13 @@ fn pseudo_is_position_dependent(pc: &PseudoClass) -> bool {
         PseudoClass::PopoverOpen => false,
         PseudoClass::Modal => false, // E108-M5: keyed like `:popover-open`
         PseudoClass::Indeterminate => true, // E114-M3: a radio reads its group
-        // `:not(...)` wrapping a structural pseudo is also position-dependent.
-        PseudoClass::Not(inner) => inner.pseudos.iter().any(pseudo_is_position_dependent),
         // `:has()` is ALWAYS position-dependent: its match reads the element's
         // subtree/siblings, which the own-feature cache key cannot capture.
         PseudoClass::Has(_) => true,
-        // `:is()`/`:where()` are position-dependent iff any of their argument
+        // `:is()`/`:where()`/`:not()` are position-dependent iff any of their argument
         // selectors are (a combinator or a structural/`:has` pseudo inside).
         // `:is(.a, .b)` (plain compounds) stays position-INDEPENDENT (cache ON).
-        PseudoClass::Is(list) | PseudoClass::Where(list) => {
+        PseudoClass::Is(list) | PseudoClass::Where(list) | PseudoClass::Not(list) => {
             list.iter().any(selector_is_position_dependent)
         }
         // E14-M3 form-state pseudos read only the element's own attributes (the
@@ -168,6 +165,7 @@ fn pseudo_is_position_dependent(pc: &PseudoClass) -> bool {
         // so it is position-INDEPENDENT for caching purposes.
         | PseudoClass::Host(_)
         // tag/id/class/attr and unknown-pseudo NeverMatch are own-feature only.
+        | PseudoClass::Visited
         | PseudoClass::NeverMatch => false,
     }
 }
@@ -194,7 +192,6 @@ fn collect_attr_names(c: &Compound, names: &mut Vec<String>) {
     }
     for p in &c.pseudos {
         match p {
-            PseudoClass::Not(inner) => collect_attr_names(inner, names),
             // E14-M3 form-state pseudos read the element's own attributes (and the
             // input `type`); the key must capture them so two elements differing
             // only in e.g. `disabled` don't alias. (sort+dedup handles repeats.)
@@ -233,7 +230,7 @@ fn collect_attr_names(c: &Compound, names: &mut Vec<String>) {
             // `:is()`/`:where()` keep the cache ON when their arguments are
             // own-feature only, so their referenced attr names must be keyed too
             // (E16-M1). Recurse into each argument compound.
-            PseudoClass::Is(list) | PseudoClass::Where(list) => {
+            PseudoClass::Is(list) | PseudoClass::Where(list) | PseudoClass::Not(list) => {
                 for s in list {
                     for part in &s.parts {
                         if let SelectorPart::Compound(c) = part {
@@ -317,8 +314,7 @@ fn sheets_use_popover_open(sheets: &[(Origin, Vec<(&Rule, u32)>)]) -> bool {
     fn pseudo_has(p: &PseudoClass) -> bool {
         match p {
             PseudoClass::PopoverOpen => true,
-            PseudoClass::Not(inner) => compound_has(inner),
-            PseudoClass::Is(list) | PseudoClass::Where(list) => {
+            PseudoClass::Is(list) | PseudoClass::Where(list) | PseudoClass::Not(list) => {
                 list.iter().any(selector_has)
             }
             PseudoClass::Has(list) => list.iter().any(|r| selector_has(&r.selector)),
