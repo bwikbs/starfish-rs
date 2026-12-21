@@ -3861,6 +3861,30 @@ mod tests {
     }
 
     #[test]
+    fn text_decoration_lengths_calc_and_percent() {
+        // E134-M3: a `calc()` with a percentage; thickness goes down to a pixel.
+        let (doc, t) = style(
+            "<p>x</p>",
+            "p { font-size: 20px; text-decoration: underline; \
+             text-decoration-thickness: calc(10% + 0.9px); \
+             text-underline-offset: calc(50% + 1em) }",
+        );
+        let s = t.computed(find(&doc, "p"));
+        assert_eq!((s.own_decoration().thickness, s.text_underline_offset), (2.0, Some(30.0)));
+    }
+
+    #[test]
+    fn auto_decoration_thickness_in_a_block() {
+        // E134-M3: that of the block's text, but not in an inline box.
+        let (doc, t) = style(
+            "<div><p>x</p><b>x</b></div>",
+            "div { font-size: 80px; text-decoration: underline } p, b { font-size: 20px }",
+        );
+        let of = |tag| t.computed(find(&doc, tag)).decoration_boxes().as_slice()[0].thickness;
+        assert_eq!((of("p"), of("b")), (2.0, 8.0));
+    }
+
+    #[test]
     fn text_decoration_thickness_auto() {
         let (doc, t) = style("<p>x</p>", "p { text-decoration-thickness: auto }");
         assert_eq!(t.computed(find(&doc, "p")).text_decoration_thickness, None);

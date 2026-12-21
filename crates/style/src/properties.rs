@@ -7219,9 +7219,10 @@ fn text_underline_offset_of(comps: &[Component], em: f32, rem: f32, vp: Viewport
 }
 
 fn text_line_length(comps: &[Component], em: f32, rem: f32, vp: Viewport) -> Option<f32> {
+    // E134-M3: also a `calc()` with a percentage.
     match comps {
-        [Component::Dimension { value, unit }] if unit == "%" => Some(value / 100.0 * em),
-        _ => as_px_with(comps, em, rem, vp),
+        [c] => comp_length_pct(c, em, rem, vp).map(|l| l.resolve(em)),
+        _ => None,
     }
 }
 

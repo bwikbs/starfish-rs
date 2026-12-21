@@ -922,12 +922,19 @@ pub struct DecorationPaint {
     pub color: Rgba,
     pub style: TextDecorationStyle,
     pub thickness: f32,
+    /// E134-M3: `thickness` is `auto`: of `font_size`.
+    pub auto: bool,
     /// E108-M9: `text-underline-offset` and `-position` of that box.
     pub offset: Option<f32>,
     pub position: UnderlinePosition,
     /// How far its baseline is below that of the text, which is raised.
     pub shift: f32,
     pub font_size: f32,
+}
+
+/// `text-decoration-thickness: auto` (E41-M2): a tenth of the font size.
+fn auto_thickness(font_size: f32) -> f32 {
+    (font_size / 10.0).max(1.0)
 }
 
 /// `text-underline-position` (E108-M9). `Left`, `Right`: of vertical text.
@@ -947,6 +954,7 @@ impl DecorationPaint {
         color: BLACK,
         style: TextDecorationStyle::Solid,
         thickness: 1.0,
+        auto: false,
         offset: None,
         position: UnderlinePosition::Auto,
         shift: 0.0,
@@ -2805,6 +2813,14 @@ impl ComputedStyle {
         };
         for b in &mut boxes.boxes[..boxes.len as usize] {
             b.shift += shift;
+            // E134-M3: in a block they are the lines of an inline box around
+            // its text (CSS Text Decoration §2), in the block's font size.
+            if !matches!(self.display, Display::Inline | Display::Contents) {
+                b.font_size = self.font_size;
+                if b.auto {
+                    b.thickness = auto_thickness(self.font_size);
+                }
+            }
         }
         if !self.text_decoration_line.is_none() {
             boxes.push(self.own_decoration());
@@ -2822,8 +2838,8 @@ impl ComputedStyle {
             style: self.text_decoration_style,
             thickness: self
                 .text_decoration_thickness
-                .map_or(self.font_size / 10.0, f32::round)
-                .max(1.0),
+                .map_or(auto_thickness(self.font_size), |t| t.floor().max(1.0)),
+            auto: self.text_decoration_thickness.is_none(),
             offset: self.text_underline_offset,
             position: self.text_underline_position,
             shift: 0.0,

@@ -3217,11 +3217,14 @@ pub(crate) fn layout_inline(
                 lb.children[i].deco_start = x - start;
                 prev = now;
             }
-            // E108-M9: the runs of one element, with nothing else between them.
+            // E108-M9: the runs of one element, with nothing else between them;
+            // E134-M3: also of more, that the same boxes decorate.
             let end = |k: &LayoutBox| k.dimensions.content.x + k.dimensions.content.width + k.deco_trail;
             let same = |a: &LayoutBox, b: &LayoutBox| {
                 let text = a.kind == BoxKind::TextRun && b.kind == BoxKind::TextRun;
-                text && a.style == b.style && (b.dimensions.content.x - end(a)).abs() < 0.01
+                let boxes = |k: &LayoutBox| decorating_boxes(&k.style, styled, doc);
+                text && (b.dimensions.content.x - end(a)).abs() < 0.01
+                    && (a.style == b.style || !boxes(a).is_empty() && boxes(a) == boxes(b))
             };
             for runs in lb.children.chunk_by_mut(same).filter(|r| r.len() > 1) {
                 let (from, to) = (runs[0].dimensions.content.x, end(&runs[runs.len() - 1]));

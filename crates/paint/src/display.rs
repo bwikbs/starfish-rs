@@ -6492,6 +6492,21 @@ mod tests {
     }
 
     #[test]
+    fn dotted_line_goes_on_through_inline_boxes() {
+        // E134-M3: each run draws its part of one pattern.
+        let cmds = list(
+            "<html><body><p>foo<span>bar</span>baz</p></body></html>",
+            "body{margin:0} p{margin:0;font-size:20px;text-decoration:underline dotted red}",
+        );
+        let ends = |c: &PaintCmd| match c {
+            PaintCmd::StrokeLine { from, to, .. } => Some((from.0, to.0)),
+            _ => None,
+        };
+        let ends: Vec<_> = cmds.iter().filter_map(ends).collect();
+        assert!(ends.len() >= 3 && ends.iter().all(|e| *e == ends[0]), "{ends:?}");
+    }
+
+    #[test]
     fn decoration_wavy_emits_stroke_segments() {
         let cmds = list(
             "<html><body><p>hi</p></body></html>",
