@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<!-- Epic 124: Web Storage — localStorage as a Storage object with named
+     properties, a quota, and `storage` events at the other same-origin
+     windows of the page (here a srcdoc frame). Each row is green when the
+     page gets what HTML says. -->
+<html>
+<head>
+<style>
+  body { font: 14px sans-serif; margin: 16px; width: 720px; color: #333; }
+  table { border-collapse: collapse; font: 12px monospace; }
+  td { border: 1px solid #ccc; padding: 3px 6px; }
+  td.ok { background: #cfc; }
+  td.bad { background: #fcc; }
+  iframe { display: none; }
+</style>
+</head>
+<body>
+<table id="out"></table>
+<iframe id="f" srcdoc="<body onstorage='parent.heard.push(event.key + &quot;=&quot; + event.newValue)'></body>"></iframe>
+<script>
+  const rows = [];
+  const row = (what, got, want) => rows.push([what, String(got), String(want)]);
+  const show = () => {
+    const out = document.getElementById('out');
+    for (const [what, got, want] of rows) {
+      const tr = out.insertRow();
+      tr.insertCell().textContent = what;
+      const td = tr.insertCell();
+      td.textContent = got;
+      td.className = got === want ? 'ok' : 'bad';
+    }
+  };
+  var heard = [];
+
+  localStorage.clear();
+  localStorage.color = 'teal';
+  row('localStorage.color = ...; getItem', localStorage.getItem('color'), 'teal');
+  localStorage.setItem = 'x';
+  row('a key named like a method', typeof localStorage.setItem + ' / ' + localStorage.getItem('setItem'), 'function / x');
+  delete localStorage.color;
+  row("delete; 'color' in localStorage", 'color' in localStorage, false);
+  row('instanceof Storage', localStorage instanceof Storage, true);
+
+  let quota = 'none';
+  try {
+    const mib = 'x'.repeat(1 << 20);
+    for (let i = 0; i < 8; i++) localStorage.setItem('big' + i, mib);
+  } catch (e) { quota = e.name + ' ' + e.code; }
+  row('past 5 MiB', quota, 'QuotaExceededError 22');
+  for (let i = 0; i < 8; i++) localStorage.removeItem('big' + i);
+
+  window.onload = () => {
+    localStorage.setItem('mood', 'calm');
+    setTimeout(() => {
+      row('storage event in the frame', heard.join(','), 'mood=calm');
+      show();
+    }, 50);
+  };
+</script>
+</body>
+</html>

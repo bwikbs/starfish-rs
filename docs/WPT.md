@@ -40,6 +40,17 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 124 — every list (2026-12-22, release, `--jobs 6`)
+
+Web Storage (`docs/ROADMAP-epic124.md`). Every crashtest, testharness,
+testdriver and reftest list run, no loss; the 2 that changed are copied
+into `tests/wpt/baseline/`:
+
+| List | Kind | Tests | Subtests |
+|---|---|---|---|
+| `webstorage` | testharness | 4 → 34 / 34 | 32 → 89 |
+| `html_iframe` | testharness | 37 → 39 / 102 | 400 → 404 |
+
 ## Epic 123 — every list (2026-12-22, release, `--jobs 6`)
 
 DOM collections, traversal and node operations

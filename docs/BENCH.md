@@ -297,6 +297,19 @@ px high); they are now as wide as their ratio makes them and the page is
 7,360 px high: the render time is raster of 20 times the page. Golden
 unchanged.
 
+## Web Storage (Epic 124)
+
+2026-12-22, release, `bench --frames 10`, three runs interleaved with the
+binary before the epic (`7be8583a9`), ms.
+
+| Page | first render before | after |
+|---|---|---|
+| 1,000 paragraphs; a script sets and reads 2,000 `localStorage` items and sets 500 as named properties (generated) | 41.7–43.0 | 40.2–42.4 |
+| `docs/examples/demo.html` | 1.8–2.2 | 2.0–2.9 |
+
+The same: `localStorage` is a proxy over the same Rust store. Golden
+unchanged.
+
 ## DOM collections and traversal (Epic 123)
 
 2026-12-22, release, `bench --frames 10`, three runs interleaved with the
