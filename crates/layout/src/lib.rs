@@ -1433,6 +1433,40 @@ mod tests {
         assert_eq!(texts("abcde", "line-break:anywhere", 20.0), ["ab", "cd", "e"]);
     }
 
+    /// E118-M4: `break-all` of an inline box splits its words, not before
+    /// `.` nor around a no-break space; a space alone in a span separates words.
+    #[test]
+    fn break_all_rules_and_a_space_in_a_span() {
+        let m = FixedMeasurer { per: 10.0 };
+        let lines = |text: &str, css: &str, w: f32| {
+            let css = format!("body{{margin:0}} p{{margin:0;{css}}}");
+            cjk_lines(text, &css, w, &m)
+        };
+        let texts = |text: &str, css: &str, w: f32| -> Vec<String> {
+            lines(text, css, w).iter().map(|l| line_text(l)).collect()
+        };
+        let all = "<span style='word-break:break-all'>bbbbbb</span>";
+        assert_eq!(texts(&format!("aaaa{all}"), "", 60.0), ["aaaabb", "bbbb"]);
+        assert_eq!(texts("XXX...", "word-break:break-all", 40.0), ["XX", "X..."]);
+        assert_eq!(texts("XXXX\u{A0}XXXX", "word-break:break-all", 40.0)[..2], ["XXX", "X\u{A0}XX"]);
+        let spaced = lines("XXX<span> </span>X", "", 60.0);
+        assert_eq!(spaced.len(), 1);
+        assert_eq!(spaced[0].last().unwrap().1, 40.0);
+    }
+
+    /// E118-M5: an inline box's own `line-break: loose` lets `％` start a
+    /// line; otherwise it stays with what it follows.
+    #[test]
+    fn line_break_strictness_per_box() {
+        let m = FixedMeasurer { per: 10.0 };
+        let texts = |text: &str, w: f32| -> Vec<String> {
+            let css = "body{margin:0} p{margin:0} .l{line-break:loose}";
+            cjk_lines(text, css, w, &m).iter().map(|l| line_text(l)).collect()
+        };
+        assert_eq!(texts("文文<span class=l>％</span>", 20.0), ["文文", "％"]);
+        assert_eq!(texts("文文％", 20.0), ["文", "文％"]);
+    }
+
     #[test]
     fn cjk_sentence_wraps_without_spaces() {
         // 20px font → 10px per char + 2px letter-spacing = 12px; 120px box → 10
@@ -1474,10 +1508,15 @@ mod tests {
         let lines = cjk_lines("一二三四「五」", css, 50.0, &m);
         let texts: Vec<String> = lines.iter().map(|l| line_text(l)).collect();
         assert_eq!(texts, ["一二三四", "「五」"]);
-        // small kana and the prolonged sound mark never start a line.
-        let lines = cjk_lines("あいうえおっかきくーけ", css, 50.0, &m);
+        // E118-M5: small kana and the prolonged sound mark start no line
+        // with `line-break: strict` only.
+        let strict = "body{margin:0} p{margin:0;font-size:10px;line-break:strict}";
+        let lines = cjk_lines("あいうえおっかきくーけ", strict, 50.0, &m);
         let texts: Vec<String> = lines.iter().map(|l| line_text(l)).collect();
         assert_eq!(texts, ["あいうえ", "おっかき", "くーけ"]);
+        let lines = cjk_lines("あいうえおっかきくーけ", css, 50.0, &m);
+        let texts: Vec<String> = lines.iter().map(|l| line_text(l)).collect();
+        assert_eq!(texts, ["あいうえお", "っかきくー", "け"]);
         // E109-M4: `line-break: loose` lets them (and `々`, `・`) start one.
         let css = "body{margin:0} p{margin:0;font-size:10px;line-break:loose}";
         let lines = cjk_lines("あいうえおっかきくーけ々・", css, 50.0, &m);

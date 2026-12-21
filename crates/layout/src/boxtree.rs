@@ -1208,7 +1208,10 @@ fn build_children(
                 if collapsed == " " {
                     let mut before = raw.iter().rev().filter(|b| !rides_line(b, styled));
                     let prev_inline = before.next().is_some_and(LayoutBox::is_inline_level);
-                    if !prev_inline {
+                    // E118-M4: inside an inline box it is inline content
+                    // (`a<span> </span>b`); the line drops it at a line's edges.
+                    let in_inline = styled.get(elem).is_some_and(|s| s.display == Display::Inline);
+                    if !prev_inline && !in_inline {
                         // whitespace-only text between/around block siblings → drop
                         continue;
                     }
