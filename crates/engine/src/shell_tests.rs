@@ -1910,3 +1910,119 @@ mod e101_m6_tests {
         assert_eq!(ctrl(&mut shell, Key::V, "v"), "[abab]");
     }
 }
+
+/// E114-M4: the user's side of form controls.
+mod e114_tests {
+    use super::*;
+
+    fn shift_tab(shell: &mut TestShell) {
+        step(
+            shell,
+            Input {
+                keys: vec![Key::Tab],
+                shift: true,
+                ..input()
+            },
+        );
+    }
+
+    #[cfg(feature = "js")]
+    #[test]
+    fn typing_then_leaving_fires_change_once() {
+        let html = "<title>-</title><input id='i' value='a'><button id='b'>b</button><script>\
+             var i = document.getElementById('i'), log = [];\
+             var note = (s) => { log.push(s); document.title = log.join(' ') };\
+             i.oninput = (e) => note('input:' + e.cancelable + ':' + e.inputType);\
+             i.onchange = (e) => note('change:' + e.cancelable + ':' + e.composed);\
+             i.onblur = () => note('blur');</script>";
+        let (mut shell, _) = open(&[("a.html", html)], "a.html");
+        let (i, b) = (center(&shell, "i"), center(&shell, "b"));
+        click(&mut shell, i);
+        type_text(&mut shell, "x");
+        click(&mut shell, b);
+        idle(&mut shell);
+        let title = shell.info.title.clone().unwrap();
+        assert_eq!(title, "input:false:insertText change:false:false blur");
+        // Typed and deleted again: the value is the one at focus, no change.
+        click(&mut shell, i);
+        type_text(&mut shell, "y");
+        key(&mut shell, Key::Backspace);
+        click(&mut shell, b);
+        idle(&mut shell);
+        assert!(shell.info.title.clone().unwrap().ends_with(
+            "change:false:false blur input:false:insertText input:false:deleteContentBackward blur"
+        ));
+    }
+
+    #[cfg(feature = "js")]
+    #[test]
+    fn tab_enters_a_radio_group_once_and_arrows_move_and_check() {
+        let html = format!(
+            "<input id='t'><input type='radio' name='r' id='a'><input type='radio' name='r' id='b' checked>\
+             <input type='radio' name='r' id='c' disabled><input type='radio' name='r' id='d'>\
+             <button id='e'>e</button>{TALL}"
+        );
+        let (mut shell, _) = open(&[("a.html", &html)], "a.html");
+        let id = |shell: &TestShell, s| Some(node(shell, s));
+        key(&mut shell, Key::Tab);
+        key(&mut shell, Key::Tab);
+        assert_eq!(shell.focused(), id(&shell, "b"));
+        key(&mut shell, Key::Tab);
+        assert_eq!(shell.focused(), id(&shell, "e"));
+        shift_tab(&mut shell);
+        assert_eq!(shell.focused(), id(&shell, "b"));
+        // Down skips the disabled radio, checks the one it reaches, keeps
+        // the ring on it and does not scroll; it wraps around.
+        key(&mut shell, Key::Down);
+        let (b, d) = (node(&shell, "b"), node(&shell, "d"));
+        assert_eq!(shell.focused(), Some(d));
+        assert_eq!(shell.ring, Some(d));
+        let doc = shell.doc.page.document();
+        assert!(doc.checkedness(d) && !doc.checkedness(b));
+        assert_eq!(shell.scroll, 0.0);
+        key(&mut shell, Key::Right);
+        assert_eq!(shell.focused(), id(&shell, "a"));
+        key(&mut shell, Key::Up);
+        assert_eq!(shell.focused(), Some(d));
+        assert!(shell.doc.page.document().checkedness(d));
+    }
+
+    #[test]
+    fn a_pressed_label_activates_its_checkbox_until_tab() {
+        let html = "<label id='l'>label <input type='checkbox' id='c'></label><input id='t'>";
+        let (mut shell, _) = open(&[("a.html", html)], "a.html");
+        let r = rect(&shell, "l");
+        let at = Some((r.x + 2.0, r.y + r.height / 2.0));
+        let held = Input {
+            mouse: at,
+            mouse_clamped: at,
+            left_down: true,
+            ..input()
+        };
+        step(&mut shell, held.clone());
+        assert_eq!(shell.state.active, Some(node(&shell, "c")));
+        step(
+            &mut shell,
+            Input {
+                keys: vec![Key::Tab],
+                ..held.clone()
+            },
+        );
+        assert_eq!(shell.state.active, None);
+        step(&mut shell, held);
+        assert_eq!(shell.state.active, None);
+    }
+
+    #[test]
+    fn number_typing_rejects_a_second_sign() {
+        let html = "<input type='number' maxlength='1' id='n'>";
+        let (mut shell, _) = open(&[("a.html", html)], "a.html");
+        let at = center(&shell, "n");
+        click(&mut shell, at);
+        for c in ["+", "1", "e", "+", "-", "2", "3"] {
+            type_text(&mut shell, c);
+        }
+        let n = node(&shell, "n");
+        assert_eq!(shell.doc.page.document().control_value(n), "1e+23");
+    }
+}

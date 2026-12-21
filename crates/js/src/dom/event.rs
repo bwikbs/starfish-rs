@@ -722,6 +722,72 @@ pub(crate) fn dispatch_from_host(
     init: crate::EventInit<'_>,
     ctx: &mut Context,
 ) -> (bool, Vec<String>) {
+    // E114-M4: a text control the user changed since it got the focus fires
+    // `change` as it loses it, before `blur` (as Chrome does).
+    let mut changed = Vec::new();
+    if ty == "blur" && user_change(target, ctx) {
+        changed = dispatch_host_event(target, "change", crate::EventInit::default(), ctx).1;
+    }
+    let (prevented, mut errors) = dispatch_host_event(target, ty, init, ctx);
+    changed.append(&mut errors);
+    (prevented, changed)
+}
+
+/// E114-M4: note what the change on blur needs — the value of a text
+/// control as it gets the focus (`focus`), the user's edits (a trusted
+/// `input`) — and, at `blur`, whether the value went on to differ from that
+/// one (HTML: "the user commits the change"). A script's `.value` alone
+/// fires none.
+// shortcut: committed on blur only, while Chrome also commits on Enter in
+// an `<input>`; add that with implicit submission.
+fn user_change(target: NodeId, ctx: &mut Context) -> bool {
+    let realm = ctx.realm().clone();
+    let host = realm.host_defined();
+    let Some(state) = host.get::<DomState>() else {
+        return false;
+    };
+    let noted = state.focus_value.take();
+    noted.is_some_and(|(n, before, edited)| {
+        n == target && edited && state.doc.borrow().control_value(n) != before
+    })
+}
+
+fn note_focus_value(target: NodeId, ty: &str, ctx: &mut Context) {
+    let realm = ctx.realm().clone();
+    let host = realm.host_defined();
+    let Some(state) = host.get::<DomState>() else {
+        return;
+    };
+    let mut noted = state.focus_value.borrow_mut();
+    match ty {
+        "focus" => {
+            let doc = state.doc.borrow();
+            let text = match doc.tag_name(target) {
+                Some("textarea") => true,
+                Some("input") => matches!(
+                    doc.input_kind(target),
+                    Some("text" | "search" | "tel" | "url" | "email" | "password" | "number")
+                ),
+                _ => false,
+            };
+            *noted = text.then(|| (target, doc.control_value(target), false));
+        }
+        "input" => {
+            if let Some((_, _, edited)) = noted.as_mut().filter(|(n, ..)| *n == target) {
+                *edited = true;
+            }
+        }
+        _ => {}
+    }
+}
+
+fn dispatch_host_event(
+    target: NodeId,
+    ty: &str,
+    init: crate::EventInit<'_>,
+    ctx: &mut Context,
+) -> (bool, Vec<String>) {
+    note_focus_value(target, ty, ctx); // E114-M4
     let take = |ctx: &mut Context| match ctx.realm().host_defined().get::<DomState>() {
         Some(state) => state.event_errors.take(),
         None => Vec::new(),
@@ -753,11 +819,17 @@ pub(crate) fn dispatch_from_host(
         props.push((js_string!("keyCode"), number.into()));
         props.push((js_string!("which"), number.into()));
     }
-    let cancelable = ty != "wheel" || blocking_wheel_listener(target, &shared.borrow(), ctx);
+    // E114-M4: `input` and `change` cannot be cancelled, and `change` stays
+    // in its shadow tree (HTML, UI Events).
+    let cancelable = match ty {
+        "wheel" => blocking_wheel_listener(target, &shared.borrow(), ctx),
+        "input" | "change" => false,
+        _ => true,
+    };
     let dict = ObjectInitializer::new(ctx)
         .property(js_string!("bubbles"), !init.no_bubble, Attribute::all())
         .property(js_string!("cancelable"), cancelable, Attribute::all())
-        .property(js_string!("composed"), true, Attribute::all())
+        .property(js_string!("composed"), ty != "change", Attribute::all())
         .build();
     for (k, v) in &props {
         let _ = dict.set(k.clone(), v.clone(), false, ctx);
@@ -837,4 +909,44 @@ fn key_codes(key: &str, press: bool) -> (String, u32) {
     };
     let side = if matches!(key, "Shift" | "Control" | "Alt") { "Left" } else { "" };
     (format!("{key}{side}"), number)
+}
+
+#[cfg(test)]
+mod e114_tests {
+    use crate::ScriptSession;
+    use starfish_net::LocalLoader;
+    use std::rc::Rc;
+
+    // E114-M4: the host's `input` cannot be cancelled; `change` comes before
+    // `blur` when the user's edits left a value other than the one at focus.
+    #[test]
+    fn a_user_edit_fires_change_before_blur() {
+        let html = "<input id=i value=a><script>var i = document.getElementById('i');\
+             i.oninput = (e) => console.log('input', e.cancelable, e.composed);\
+             i.onchange = (e) => console.log('change', e.cancelable, e.composed, e.bubbles);\
+             i.onblur = () => console.log('blur');</script>";
+        let base = starfish_net::Url::parse("file:///x/index.html").unwrap();
+        let doc = starfish_html::parse(html);
+        let (mut s, _) =
+            ScriptSession::start(doc, &base, Rc::new(LocalLoader), Rc::new(Vec::new()), 800.0);
+        let i = (0..s.document().node_count())
+            .map(starfish_dom::NodeId::from_index)
+            .find(|&n| s.document().get_attribute(n, "id") == Some("i"))
+            .unwrap();
+        let said = |s: &mut ScriptSession, ty: &str| {
+            let out = s.dispatch_event(i, ty);
+            out.console.into_iter().map(|m| m.text).collect::<Vec<_>>()
+        };
+        said(&mut s, "focus");
+        s.document_mut().set_control_value(i, "ab");
+        assert_eq!(said(&mut s, "input"), ["input false true"]);
+        assert_eq!(said(&mut s, "blur"), ["change false false true", "blur"]);
+        // Edited back to the value at focus, or set by a script only: none.
+        said(&mut s, "focus");
+        said(&mut s, "input");
+        assert_eq!(said(&mut s, "blur"), ["blur"]);
+        said(&mut s, "focus");
+        s.document_mut().set_control_value(i, "c");
+        assert_eq!(said(&mut s, "blur"), ["blur"]);
+    }
 }

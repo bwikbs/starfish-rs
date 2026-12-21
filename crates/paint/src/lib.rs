@@ -954,6 +954,27 @@ fn caret_rect(
     sp.rect(Rect { x, y, width: 1.0, height })
 }
 
+/// E114-M4: `typed` as a number input takes it in place of chars `start..end`
+/// of `value`: a sign only at the start (`-`) or after an exponent's `e`,
+/// and not before another sign (Chrome).
+fn number_signs(value: &str, start: usize, end: usize, typed: &str) -> String {
+    let mut prev = start.checked_sub(1).and_then(|i| value.chars().nth(i));
+    let next = value.chars().nth(end);
+    let mut kept = String::new();
+    for c in typed.chars() {
+        let sign = matches!(c, '+' | '-');
+        let place = match prev {
+            None => c == '-',
+            Some(p) => matches!(p, 'e' | 'E'),
+        };
+        if !sign || place && !matches!(next, Some('+' | '-')) {
+            kept.push(c);
+            prev = Some(c);
+        }
+    }
+    kept
+}
+
 /// Store `value` where [`text_value`] reads it: the dirty value (E114-M1).
 fn set_text_value(doc: &mut Document, n: NodeId, value: &str) {
     doc.set_control_value(n, value);
@@ -1206,6 +1227,9 @@ pub struct Page<'a> {
     kept: std::cell::RefCell<paint_only::Kept>,
     /// E108-M8: how far down the window shows the page.
     scroll: f32,
+    /// E114-M4: the radio an arrow key moved to, for the shell to focus
+    /// (`take_requests`).
+    focus_request: Option<NodeId>,
 }
 
 /// E100-M3: the SMIL animations of a frame: the values sampled at its clock
@@ -1503,6 +1527,7 @@ impl<'a> Page<'a> {
             geometry: Default::default(), // E101-M2
             kept: Default::default(), // E103-M5
             scroll: 0.0,
+            focus_request: None, // E114-M4
         }
     }
 
@@ -1874,13 +1899,18 @@ impl<'a> Page<'a> {
             // E101-M3: the typed text replaces the selection.
             let (start, end, _) = sel_at(doc, node, &value);
             let input = doc.tag_name(node) == Some("input");
+            let number = doc.input_kind(node) == Some("number"); // E114-M4
             let kept = value.chars().count() - (end - start);
             let room = doc
                 .get_attribute(node, "maxlength")
+                .filter(|_| !number) // E114-M4: `maxlength` does not apply to numbers
                 .and_then(|m| m.trim().parse::<usize>().ok())
                 .map_or(usize::MAX, |m| m.saturating_sub(kept));
             let typed = text.chars().filter(|&c| c != '\r' && !(input && c == '\n'));
-            let typed: String = typed.take(room).collect();
+            let mut typed: String = typed.take(room).collect();
+            if number {
+                typed = number_signs(&value, start, end, &typed);
+            }
             if !typed.is_empty() {
                 value.replace_range(byte_at(&value, start)..byte_at(&value, end), &typed);
                 set_text_value(doc, node, &value);
@@ -2049,6 +2079,10 @@ impl<'a> Page<'a> {
         if let Some(out) = frames::with(self, node, |p, n| p.step_caret(n, to, extend)) {
             return out; // E99-M5
         }
+        // E114-M4: in a radio group, the arrow keys move and check.
+        if self.doc.input_kind(node) == Some("radio") {
+            return self.radio_arrow(node, to);
+        }
         // E101-M4: in an editing host, the document selection is the caret.
         if let Some(out) = self.move_host_caret(node, to) {
             return out;
@@ -2075,6 +2109,46 @@ impl<'a> Page<'a> {
             false => new,
         };
         self.put_sel(node, &value, anchor, new)
+    }
+
+    /// E114-M4: an arrow key at radio `node` (`Left`: Left / Up, `Right`:
+    /// Right / Down): the next focusable radio of its group in tree order,
+    /// wrapping, gets the focus and a click (Chrome's simulated click: the
+    /// click event, then the check with `input` and `change`). Returns whether
+    /// another radio was found.
+    // shortcut: the shell moves the focus after the click's events (asked
+    // through `take_requests`), and in a frame it is not asked; move it first
+    // when a listener reads `activeElement`.
+    fn radio_arrow(&mut self, node: NodeId, to: CaretMove) -> bool {
+        let group: Vec<NodeId> = self
+            .doc
+            .radio_group(node)
+            .into_iter()
+            .filter(|&r| self.focusable(r))
+            .collect();
+        let Some(at) = group.iter().position(|&r| r == node) else {
+            return false;
+        };
+        let next = match to {
+            CaretMove::Left => group[(at + group.len() - 1) % group.len()],
+            CaretMove::Right => group[(at + 1) % group.len()],
+            CaretMove::Home | CaretMove::End => node,
+        };
+        if next == node {
+            return false;
+        }
+        self.focus_request = Some(next);
+        let before = self.pre_activate(next);
+        let (prevented, _) = self.dispatch_event(next, "click");
+        match before {
+            Some(before) if prevented => self.undo_activation(next, &before),
+            Some(_) => {
+                self.dispatch_event(next, "input");
+                self.dispatch_event(next, "change");
+            }
+            None => {}
+        }
+        true
     }
 
     /// Put the caret of the text control `node` at the character boundary
@@ -2214,7 +2288,16 @@ impl<'a> Page<'a> {
     /// Drain what the page's scripts asked the shell to do (navigate, reload,
     /// go through history, move focus) since the last call (E81-M1).
     pub fn take_requests(&mut self) -> Vec<HostRequest> {
-        self.session.as_mut().map(|s| s.take_requests()).unwrap_or_default()
+        let mut out = self
+            .session
+            .as_mut()
+            .map(|s| s.take_requests())
+            .unwrap_or_default();
+        // E114-M4: before what the click's listeners asked for.
+        if let Some(n) = self.focus_request.take() {
+            out.insert(0, HostRequest::Focus(Some(n)));
+        }
+        out
     }
 
     /// The request a form submission triggered at `node` makes: like
@@ -2303,7 +2386,11 @@ impl<'a> Page<'a> {
                 .is_some_and(|t| t < 0);
             let hidden = doc.tag_name(n) == Some("input")
                 && attr("type").is_some_and(|t| t.eq_ignore_ascii_case("hidden"));
-            if self.focusable(n) && !negative && !hidden {
+            if self.focusable(n)
+                && !negative
+                && !hidden
+                && (current == Some(n) || self.radio_stop(n))
+            {
                 order.push(n);
             }
             stack.extend(doc.children(n).into_iter().rev());
@@ -2313,6 +2400,28 @@ impl<'a> Page<'a> {
         }
         let at = current.and_then(|c| order.iter().position(|&n| n == c));
         order.get(at.map_or(0, |i| (i + 1) % order.len())).copied()
+    }
+
+    /// E114-M4: whether `n` is a Tab stop as a radio (anything else is): a
+    /// radio group is one, its checked focusable radio, else its first
+    /// focusable one — both ways, as Chrome does.
+    // shortcut: each radio walks the tree for its group, so Tab costs radios ×
+    // nodes; group them once per call when a page with many radios lags.
+    fn radio_stop(&self, n: NodeId) -> bool {
+        if self.doc.input_kind(n) != Some("radio") {
+            return true;
+        }
+        let group: Vec<NodeId> = self
+            .doc
+            .radio_group(n)
+            .into_iter()
+            .filter(|&r| self.focusable(r))
+            .collect();
+        let stop = group
+            .iter()
+            .find(|&&r| self.doc.checkedness(r))
+            .or(group.first());
+        stop == Some(&n)
     }
 
     /// The element a URL fragment targets: the first with that `id`, else the
@@ -7677,5 +7786,67 @@ mod e107_tests {
         assert!(first(&sheets[1]).contains("\"b\""));
         assert!(first(&sheets[2]).contains("\"p\""));
         std::fs::remove_dir_all(&dir).ok();
+    }
+}
+
+#[cfg(test)]
+mod e114_tests {
+    use super::*;
+    use starfish_net::LocalLoader;
+
+    // E114-M4: a sign goes only at the start (`-`) or after `e`, and never
+    // next to another sign.
+    #[test]
+    fn number_typing_keeps_one_sign_per_place() {
+        assert_eq!(number_signs("1e+1", 2, 2, "-"), "");
+        assert_eq!(number_signs("1e+1", 2, 2, "+"), "");
+        assert_eq!(number_signs("1e+1", 0, 0, "+"), "");
+        assert_eq!(number_signs("1e+1", 0, 0, "-"), "-");
+        assert_eq!(number_signs("1e", 2, 2, "+-5"), "+5");
+        assert_eq!(number_signs("12", 1, 1, "-3"), "3");
+        assert_eq!(number_signs("", 0, 0, "-1e-2"), "-1e-2");
+    }
+
+    // E114-M4: a radio group is one Tab stop — its checked focusable radio,
+    // else its first focusable one; the focused radio stays in the order.
+    #[test]
+    fn a_radio_group_is_one_tab_stop() {
+        let base = Url::parse("file:///t.html").unwrap();
+        let html = "<input id=s><input type=radio name=r id=a><input type=radio name=r id=b>\
+                    <input type=radio name=r id=c><button id=e>e</button>";
+        let mut page = Page::load(html, &base, 100.0, &LocalLoader, MediaPrefs::default());
+        let id = |p: &Page, s| p.fragment_target(s).unwrap();
+        let (s, a, b, e) = (
+            id(&page, "s"),
+            id(&page, "a"),
+            id(&page, "b"),
+            id(&page, "e"),
+        );
+        assert_eq!(page.next_focusable(Some(s), false), Some(a));
+        assert_eq!(page.next_focusable(Some(e), true), Some(a));
+        assert_eq!(page.next_focusable(Some(a), false), Some(e));
+        page.mutate(|d| d.set_checkedness(b, true));
+        assert_eq!(page.next_focusable(Some(s), false), Some(b));
+        assert_eq!(page.next_focusable(Some(a), false), Some(b));
+        assert_eq!(page.next_focusable(Some(b), true), Some(s));
+        // A disabled checked radio leaves the stop to the first enabled one.
+        page.mutate(|d| d.set_attribute(b, "disabled", ""));
+        assert_eq!(page.next_focusable(Some(s), false), Some(a));
+    }
+
+    // E114-M4: `maxlength` does not cut what is typed into a number.
+    #[test]
+    fn maxlength_does_not_apply_to_numbers() {
+        let base = Url::parse("file:///t.html").unwrap();
+        let html = "<input type=number maxlength=1 id=n><input maxlength=1 id=t>";
+        let mut page = Page::load(html, &base, 100.0, &LocalLoader, MediaPrefs::default());
+        let (n, t) = (
+            page.fragment_target("n").unwrap(),
+            page.fragment_target("t").unwrap(),
+        );
+        assert!(page.insert_text(n, "1234"));
+        assert!(page.insert_text(t, "1234"));
+        assert_eq!(page.document().control_value(n), "1234");
+        assert_eq!(page.document().control_value(t), "1");
     }
 }

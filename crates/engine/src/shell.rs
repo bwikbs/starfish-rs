@@ -299,6 +299,9 @@ pub trait Doc {
     /// Delete in `node`: like `delete_backward`, after the caret.
     fn delete_forward(&mut self, node: NodeId) -> bool;
     /// Move the caret of the text control `node`. Returns whether it moved.
+    /// E114-M4: at a radio, the arrow key (`Left` / `Right`) moves to the
+    /// next radio of its group and clicks it; the radio asks for the focus
+    /// through `take_requests` (`HostRequest::Focus`).
     fn move_caret(&mut self, node: NodeId, to: CaretMove) -> bool;
     /// Put the caret of the text control `node` at the character boundary
     /// nearest a page-space point. Only works for the control that was
@@ -923,7 +926,10 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         if !down {
             self.state.active = None;
         } else if clicked && self.drag.is_none() {
-            self.state.active = over;
+            // E114-M4: a pressed label's checkbox / radio is `:active`.
+            // shortcut: in place of the label, not as well; let `Interaction`
+            // hold both when a page styles `label:active`.
+            self.state.active = over.map(|n| self.doc.activation_target(n).unwrap_or(n));
             self.press = over;
             let (prevented, changed) = over.map_or((false, false), |n| {
                 self.doc.mouse(n, "mousedown", client, self.scroll)
@@ -965,6 +971,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 if let Some(r) = box_of(&self.info.hit, n) {
                     self.state.focus = next;
                     self.ring = next;
+                    self.state.active = None; // E114-M4: the press is left with the focus
                     self.scroll = scroll_into_view(self.scroll, r.y, r.height, h);
                     break;
                 }
@@ -1082,10 +1089,17 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         // Each key gets `keydown` (cancelable) → edit + `input` → `keyup`,
         // with `event.key` set (E80-M4).
         // shortcut: only text keys, Backspace, Delete and a text control's
-        // Enter and caret keys are reported to scripts, and only at a focused
+        // Enter and caret keys (E114-M4: and a checkbox's / radio's arrow
+        // keys) are reported to scripts, and only at a focused
         // element; send the other keys (and to the document when nothing is
         // focused) when a page needs keyboard shortcuts.
         let mut keys: Vec<String> = Vec::new();
+        // E114-M4: a focused checkbox / radio takes the arrow keys; one that
+        // moved within its radio group scrolls no page.
+        let checkable = self.state.focus.is_some_and(|f| {
+            text_kind.is_none() && !host && self.doc.activation_target(f) == Some(f)
+        });
+        let mut arrow_used = false;
         // E101-M3: Ctrl+A / C / X / V; Ctrl+key is not text either.
         mutated |= crate::clipboard::shortcuts(&mut self.doc, &*self.clipboard, self.state.focus, input);
         if !alt {
@@ -1101,7 +1115,18 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 (Key::End, "End"),
             ];
             let caret = caret.iter().filter(|_| text_kind.is_some() || host); // E101-M4
-            let down = named.iter().chain(caret).filter(|(k, _)| pressed(*k));
+            let arrows = [
+                (Key::Left, "ArrowLeft"),
+                (Key::Up, "ArrowUp"),
+                (Key::Right, "ArrowRight"),
+                (Key::Down, "ArrowDown"),
+            ];
+            let arrows = arrows.iter().filter(|_| checkable); // E114-M4: at a checkbox / radio
+            let down = named
+                .iter()
+                .chain(caret)
+                .chain(arrows)
+                .filter(|(k, _)| pressed(*k));
             keys.extend(down.map(|(_, name)| name.to_string()));
         }
         if pressed(Key::Enter) && (text_kind.is_some() || host) {
@@ -1119,6 +1144,17 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 mutated |= changed;
                 if !prevented {
                     let edited = match key.as_str() {
+                        // E114-M4: `move_caret` at a radio moves in its group.
+                        "ArrowLeft" | "ArrowUp" | "ArrowRight" | "ArrowDown" if checkable => {
+                            let to = match key.as_str() {
+                                "ArrowLeft" | "ArrowUp" => CaretMove::Left,
+                                _ => CaretMove::Right,
+                            };
+                            let moved = self.doc.move_caret(f, to);
+                            arrow_used |= moved;
+                            mutated |= moved;
+                            false
+                        }
                         "Backspace" => self.doc.delete_backward(f),
                         "Delete" => self.doc.delete_forward(f),
                         // A caret move is no edit (no `input`), but shows.
@@ -1191,8 +1227,12 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                     continue;
                 }
                 HostRequest::Focus(f) => {
-                    // No ring: it is not keyboard focus.
+                    // No ring: it is not keyboard focus (E114-M4: but for
+                    // an arrow key's radio).
                     self.state.focus = f;
+                    if arrow_used {
+                        self.ring = f;
+                    }
                     if let Some(r) = f.and_then(|n| box_of(&self.info.hit, n)) {
                         self.scroll = scroll_into_view(self.scroll, r.y, r.height, h);
                     }
@@ -1366,7 +1406,9 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         // PageDown do nothing there; move the caret by lines when multi-line
         // editing matters.
         let in_text = self.state.focus.and_then(|f| self.doc.text_control(f));
-        let pressed = |k| in_text.is_none() && pressed(k);
+        let pressed = |k| {
+            in_text.is_none() && !(arrow_used && matches!(k, Key::Up | Key::Down)) && pressed(k)
+        };
         if pressed(Key::Down) {
             self.scroll += LINE;
         }

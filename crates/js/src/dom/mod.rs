@@ -278,6 +278,10 @@ pub(crate) struct DomState {
     /// returns it instead of a new element).
     #[unsafe_ignore_trace]
     pub ce_upgrading: std::cell::Cell<Option<NodeId>>,
+    /// E114-M4: the text control that got the focus, its value then, and
+    /// whether the user edited it since (`event::user_change`).
+    #[unsafe_ignore_trace]
+    pub focus_value: RefCell<Option<(NodeId, String, bool)>>,
 }
 
 /// The loader + base for a synchronous `fetch`/XHR call.
@@ -549,6 +553,7 @@ pub(crate) fn install(
         attr_ns: RefCell::new(HashMap::new()),
         next_target_key: std::cell::Cell::new(0x8000_0000),
         ce_upgrading: std::cell::Cell::new(None),
+        focus_value: RefCell::new(None), // E114-M4
     });
     ctx.register_global_class::<observer::MutationObserver>()?;
     ctx.register_global_class::<util::AbortController>()?; // E43-M3
