@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Epic 134: inline text</title>
+<style>
+  body { font: 16px sans-serif; margin: 16px; width: 560px }
+  h2 { font-size: 16px; margin: 14px 0 4px }
+  p { margin: 4px 0 }
+  .cap { text-transform: capitalize }
+  .up { text-transform: uppercase }
+  input, textarea { width: 160px; font: 16px monospace }
+  .deco { font-size: 32px; text-decoration: underline }
+  .deco p { font-size: 16px }
+  .thick { text-decoration: underline; text-decoration-thickness: calc(10% + 1px);
+           text-underline-offset: calc(10% + 2px) }
+  .dots { font-size: 32px; text-decoration: underline dotted red }
+  .marks { text-emphasis: dot; text-emphasis-position: auto }
+  .box { width: 260px; border: 1px solid gray }
+</style>
+
+<h2>text-transform: T<span class="cap">his word is one word, “quoted” ǆ ß</span></h2>
+<p><span class="up">istanbul</span> (en), <span class="up" lang="tr">istanbul</span> (tr)</p>
+
+<h2>text-align in form controls</h2>
+<p><input value="left"> <input value="1234" style="text-align: right">
+<input value="center" style="text-align: center"></p>
+<p><textarea rows="2" style="text-align: right">right   
+12</textarea></p>
+
+<h2>Decoration lines</h2>
+<div class="deco"><p>The line of a large block is as thin as this text asks.</p></div>
+<p><span class="thick">calc() with a percentage</span></p>
+<p class="dots">one<b>dotted</b>line</p>
+
+<h2>Emphasis marks: not on punctuation, below Chinese</h2>
+<p class="marks">Well (done)!</p>
+<p class="marks" lang="zh">你好，</p>
+
+<h2>text-indent in rtl, word-spacing, text-wrap: balance</h2>
+<p class="box" style="direction: rtl; text-indent: 40px">
+The indent of this line is at the right.</p>
+<p class="box" style="word-spacing: 20px">a b&nbsp;c&nbsp;d</p>
+<p class="box" style="text-wrap: balance; text-align: center">
+Two lines of the same length, in the middle.</p>
+</html>

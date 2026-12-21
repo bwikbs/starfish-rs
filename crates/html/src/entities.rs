@@ -37,6 +37,7 @@ pub(crate) static NAMED_ENTITIES: &[(&str, &str)] = &[
     ("Kappa;", "\u{039A}"),
     ("Lambda;", "\u{039B}"),
     ("Mu;", "\u{039C}"),
+    ("NewLine;", "\n"), // E134-M7
     ("Ntilde;", "\u{00D1}"),
     ("Nu;", "\u{039D}"),
     ("OElig;", "\u{0152}"),
@@ -56,6 +57,7 @@ pub(crate) static NAMED_ENTITIES: &[(&str, &str)] = &[
     ("Scaron;", "\u{0160}"),
     ("Sigma;", "\u{03A3}"),
     ("THORN;", "\u{00DE}"),
+    ("Tab;", "\t"), // E134-M7
     ("Tau;", "\u{03A4}"),
     ("Theta;", "\u{0398}"),
     ("Uacute;", "\u{00DA}"),

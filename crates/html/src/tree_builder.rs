@@ -280,8 +280,20 @@ impl TreeBuilder {
 
     fn build(mut self, input: &str) -> Document {
         let mut tok = Tokenizer::new(input);
+        // E134-M7: a line break right after these start tags is not content
+        // (HTML §13.2.6.4.7).
+        let mut after_start = false;
         loop {
             let token = tok.next_token();
+            if after_start && token == Token::Character('\r') {
+                continue; // of a `\r\n`
+            }
+            if std::mem::take(&mut after_start) && token == Token::Character('\n') {
+                continue;
+            }
+            if let Token::StartTag { name, .. } = &token {
+                after_start = matches!(name.as_str(), "pre" | "listing" | "textarea");
+            }
             if matches!(token, Token::Eof) {
                 self.process(Token::Eof);
                 break;
@@ -937,6 +949,23 @@ mod e92_tests {
 #[cfg(test)]
 mod e95_tests {
     use super::*;
+
+    #[test]
+    fn the_line_break_after_a_pre_tag_is_dropped() {
+        // E134-M7: one, and only right after the tag.
+        let text = |html: &str| {
+            let doc = crate::parse(&format!("<!DOCTYPE html><body>{html}"));
+            let nodes = (0..doc.node_count()).map(NodeId::from_index);
+            let texts = nodes.filter_map(|n| match doc.kind(n) {
+                starfish_dom::NodeKind::Text(t) => Some(t.clone()),
+                _ => None,
+            });
+            texts.collect::<Vec<_>>()
+        };
+        assert_eq!(text("<pre>\n\na\n</pre>"), ["\na\n"]);
+        assert_eq!(text("<textarea>\r\na</textarea>"), ["a"]);
+        assert_eq!(text("<pre><b>\na</b></pre><p>\na"), ["\na", "\na"]);
+    }
 
     /// E95-M7: a `<script>` / `<style>` / `<title>` after `</head>` goes into
     /// the head with its text (it used to stay empty, its text becoming body

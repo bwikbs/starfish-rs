@@ -723,6 +723,7 @@ mod tests {
         assert_eq!(ref_chars("&copy;"), "\u{00A9}");
         assert_eq!(ref_chars("&mdash;"), "\u{2014}");
         assert_eq!(ref_chars("&nbsp;"), "\u{00A0}");
+        assert_eq!(ref_chars("&Tab;&NewLine;"), "\t\n"); // E134-M7
         // unrecognized name stays literal
         assert_eq!(ref_chars("&zzz;"), "&zzz;");
     }
