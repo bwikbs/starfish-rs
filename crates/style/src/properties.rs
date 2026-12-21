@@ -3611,6 +3611,10 @@ fn set_max_len(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport, slot:
 
 /// E108-M4: a length or a content sizing keyword.
 fn as_sizing(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport) -> Option<Length> {
+    // E135-M1: a negative size is invalid (a math function's result is not).
+    if matches!(comps, [Component::Dimension { value, .. }] if *value < 0.0) {
+        return None;
+    }
     let [Component::Keyword(k)] = comps else {
         return as_length(comps, em_basis, rem, vp);
     };
@@ -5279,7 +5283,8 @@ fn apply_flex_shorthand(
     }
     // numeric / length form. A bare `Number` is always a grow/shrink value,
     // never a basis (so `flex: 1` = grow 1, not basis 1px). Only a `Dimension`
-    // or the `auto` keyword is treated as the basis.
+    // or the `auto` keyword is treated as the basis. E135-M1: a third number
+    // is one only when it is 0; anything else makes the declaration invalid.
     let mut grow: Option<f32> = None;
     let mut shrink: Option<f32> = None;
     let mut basis: Option<Length> = None;
@@ -5290,9 +5295,16 @@ fn apply_flex_shorthand(
                     grow = Some(*n);
                 } else if shrink.is_none() {
                     shrink = Some(*n);
+                } else if *n == 0.0 && basis.is_none() {
+                    basis = Some(Length::Px(0.0));
+                } else {
+                    return;
                 }
             }
-            c => basis = as_basis(std::slice::from_ref(c), em_basis, rem, vp).or(basis),
+            c => match as_basis(std::slice::from_ref(c), em_basis, rem, vp) {
+                Some(l) if basis.is_none() => basis = Some(l),
+                _ => return,
+            },
         }
     }
     if grow.is_some() || shrink.is_some() || basis.is_some() {
@@ -8693,6 +8705,29 @@ mod e107_tests {
             apply("grid-template-columns", "1in 1fr").grid_template_columns,
             vec![TrackSize::Px(96.0), TrackSize::Fr(1.0)]
         );
+    }
+
+    /// E135-M1: a negative size and a unitless `flex` basis other than 0 are
+    /// invalid; a math function's negative result is not.
+    #[test]
+    fn negative_sizes_and_unitless_bases_are_invalid() {
+        let last = |name: &str, v: &str| apply_all(&[(name, "9px"), (name, v)]);
+        for v in ["-1px", "-1%", "-1em"] {
+            assert_eq!(last("width", v).width, Length::Px(9.0), "{v}");
+            assert_eq!(last("height", v).height, Length::Px(9.0), "{v}");
+            assert_eq!(last("min-height", v).min_height, Length::Px(9.0), "{v}");
+            assert_eq!(last("max-height", v).max_height, Length::Px(9.0), "{v}");
+            assert_eq!(last("flex-basis", v).flex_basis, Length::Px(9.0), "{v}");
+        }
+        assert_eq!(last("max-width", "calc(-1px)").max_width, Length::Px(-1.0));
+        let flex = |v: &str| {
+            let s = apply_all(&[("flex", "2 3 9px"), ("flex", v)]);
+            (s.flex_grow, s.flex_shrink, s.flex_basis)
+        };
+        for v in ["0 0 4", "0 1 1", "1 1 0 0", "1 1 -5px", "1 2px 3px"] {
+            assert_eq!(flex(v), (2.0, 3.0, Length::Px(9.0)), "{v}");
+        }
+        assert_eq!(flex("0 1 0"), (0.0, 1.0, Length::Px(0.0)));
     }
 
     #[test]
