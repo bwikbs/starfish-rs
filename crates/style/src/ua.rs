@@ -131,6 +131,7 @@ input[type=datetime-local], textarea {
   border: 2px solid #767676; padding: 1px 2px; background: white; color: black;
 }
 textarea { border-width: 1px; padding: 2px }
+input::placeholder, textarea::placeholder { color: #757575 } /* E136-M7 */
 button, input[type=button], input[type=submit], input[type=reset] {
   border: 2px solid #767676; padding: 1px 6px; background: #e9e9ed; color: black; text-align: center; box-sizing: border-box;
 }

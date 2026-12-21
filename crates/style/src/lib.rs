@@ -7911,11 +7911,11 @@ mod tests {
     }
 
     #[test]
-    fn placeholder_no_rule_no_entry() {
+    fn placeholder_does_not_take_the_color_of_the_control() {
+        // E136-M7: the UA sheet has a rule, so there is always an entry.
         let (doc, t) = style("<input placeholder='hi'>", "input { color: red }");
-        assert!(t
-            .pseudo(find(&doc, "input"), PseudoElement::Placeholder)
-            .is_none());
+        let (s, text) = t.pseudo(find(&doc, "input"), PseudoElement::Placeholder).unwrap();
+        assert_eq!((s.color.r, text.as_str()), (0x75, ""));
     }
 
     // --- E35-M3: ::first-letter pseudo cascade ---
@@ -9920,6 +9920,18 @@ mod tests {
             "div { backdrop-filter: blur(3px) }",
         );
         assert!(t.computed(find(&doc, "span")).backdrop_filter.is_empty());
+    }
+
+    // E136-M7: an author rule without a color leaves the placeholder grey.
+    #[test]
+    fn placeholder_is_grey_until_colored() {
+        let doc = parse("<input id=a placeholder=x><textarea id=b placeholder=x></textarea>");
+        let css = "::placeholder { font-style: italic } #b::placeholder { color: red }";
+        let t = style_tree(&doc, &[parse_stylesheet(css)]);
+        let pseudo = |id| t.pseudo_style(find_id(&doc, id), PseudoElement::Placeholder).unwrap();
+        let color = |id| pseudo(id).color;
+        assert_eq!(color("a"), Rgba { r: 0x75, g: 0x75, b: 0x75, a: 255 });
+        assert_eq!(color("b"), red());
     }
 
     // --- E33-M3: Shadow DOM style encapsulation + :host / ::slotted ---
