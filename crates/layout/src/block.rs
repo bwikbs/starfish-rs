@@ -5,8 +5,8 @@ use std::collections::HashMap;
 
 use starfish_dom::Document;
 use starfish_style::{
-    AnchorSideKw, BorderCollapse, BoxSizing, Clear, ComputedStyle, ContentSize, ContentVisibility, Direction, Display, Length,
-    Position, ScrollbarGutter, WritingMode,
+    AnchorSideKw, BorderCollapse, BoxSizing, Clear, ComputedStyle, ContentSize, ContentVisibility,
+    Direction, Display, Length, Position, WritingMode,
 };
 
 use crate::boxtree::{is_normal_flow, rides_line, style_of, BoxKind, BoxStyleRef, LayoutBox};
@@ -334,12 +334,8 @@ pub(crate) fn layout_block_sized(
         b.dimensions.margin.right = resolve_or_zero(&style.margin_right, containing.content.width);
     }
     calculate_block_position(b, &style, containing);
-    // E60-M1: a scroll container with `scrollbar-gutter: stable [both-edges]`
-    // reserves a scrollbar-width gutter on the inline-end edge (both edges for
-    // `both-edges`) even when not overflowing — narrowing the content box that
-    // children lay out in. `auto` (default) / non-scroll-container boxes are
-    // untouched, so unaffected pages stay byte-identical.
-    reserve_scrollbar_gutter(b, &style);
+    // E138-M8: `scrollbar-gutter` has no effect here: the scrollbars are overlays,
+    // which take no space (CSS Overflow 3 §3.3).
     // E92-M2: this box's definite content height (`def_h` when the caller fixes
     // it), known before its children lay out, is their containing block height
     // (§10.5); an anonymous block is skipped over (§10.1).
@@ -695,39 +691,6 @@ fn replaced_used_size(
     let frag = host.children.first().and_then(|l| l.children.first());
     let c = frag.map(|r| r.dimensions.content).unwrap_or_default();
     (c.width, c.height)
-}
-
-/// E60-M1: scrollbar-width gutter reserved by `scrollbar-gutter`. Matches the
-/// painter's overlay-scrollbar `SCROLLBAR_WIDTH` (crates/paint/src/display.rs).
-const SCROLLBAR_GUTTER_WIDTH: f32 = 12.0; // E60-M1
-
-/// E60-M1: shrink a scroll container's content box for a stable `scrollbar-gutter`.
-/// A scroll container is `overflow: scroll | auto | hidden` (matching the painter's
-/// notion). `stable` reserves one gutter on the inline-end edge; `both-edges`
-/// reserves on both, offsetting the content start by one gutter for the inline-start
-/// edge. The inline-start/end map to left/right by `direction` (LTR: end = right).
-fn reserve_scrollbar_gutter(b: &mut LayoutBox, style: &ComputedStyle) {
-    if style.scrollbar_gutter == ScrollbarGutter::Auto {
-        return;
-    }
-    if !style.overflow.scrolls() {
-        return;
-    }
-    let both = style.scrollbar_gutter == ScrollbarGutter::StableBothEdges;
-    let total = if both {
-        SCROLLBAR_GUTTER_WIDTH * 2.0
-    } else {
-        SCROLLBAR_GUTTER_WIDTH
-    };
-    b.dimensions.content.width = (b.dimensions.content.width - total).max(0.0);
-    // The inline-start edge gutter shifts the content origin inward: left edge in
-    // LTR, right edge in RTL (no x shift, just the width loss).
-    if both && style.direction == Direction::Ltr {
-        b.dimensions.content.x += SCROLLBAR_GUTTER_WIDTH;
-    } else if !both && style.direction == Direction::Rtl {
-        // Single gutter on the inline-start (left, RTL) edge shifts the origin.
-        b.dimensions.content.x += SCROLLBAR_GUTTER_WIDTH;
-    }
 }
 
 /// CSS relative offset: `left`/`top` wins if set, else `-right`/`-bottom`, else 0.
