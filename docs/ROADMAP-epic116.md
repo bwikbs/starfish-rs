@@ -54,6 +54,6 @@ plus the 362 tests of `compute-kind-widget-generated` outside the lists
 | # | What | Files | Check | Status |
 |---|---|---|---|---|
 | **E116-M1** | Plan; `appearance_fallback` from the cascade (repaint damage); paint's used appearance; `revert` to the UA origin. | `style/src/{cascade,computed}.rs`, `paint/src/display.rs` | reftest 388 → 521 / 538, the rest of the directory 220 → 362 / 362, `css_css-cascade` testharness 7 → 9, no loss; `cargo test --workspace` 3,058 | ✅ |
-| **E116-M2** | Primitive appearance of meter, progress, select; meter regions. | `paint/src/display.rs`, `layout/src/form.rs` | the lists, no loss | ⬜ |
+| **E116-M2** | Primitive appearance of meter, progress, select (text kept, no arrow); meter regions (`layout::meter_region`), yellow / red also for the native look. | `paint/src/display.rs`, `layout/src/{form,lib}.rs` | the lists unchanged (both sides of a test draw the same), no loss; `cargo test --workspace` 3,060 | ✅ |
 | **E116-M3** | css-ui left overs. | as found | the lists, no loss | ⬜ |
 | **E116-M4** | Integration: the lists against `tests/wpt/baseline/`; example; bench; HANDOFF. | docs | no loss | ⬜ |

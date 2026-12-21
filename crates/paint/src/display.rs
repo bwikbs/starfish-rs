@@ -4,10 +4,10 @@
 
 use starfish_dom::{CanvasImageSrc, CanvasOp, Document, NodeId};
 use starfish_layout::{
-    control_label, file_input_label, form_control_kind, input_display,
+    control_label, file_input_label, form_control_kind, input_display, meter_region,
     range_fraction, range_values, select_listbox_rows, select_listbox_rows_list,
     select_option_label, selected_option_text, textarea_lines, textarea_value, BoxKind, BoxStyleRef, EdgeSizes, FontQuery,
-    FormControl, LayoutBox, Rect, SelectRow, TextFlavor, FILE_BUTTON_LABEL,
+    FormControl, LayoutBox, MeterRegion, Rect, SelectRow, TextFlavor, FILE_BUTTON_LABEL,
     FILE_BUTTON_PAD_H,
 };
 use starfish_style::{
@@ -15,7 +15,7 @@ use starfish_style::{
     BorderStyle, BoxShadow,
     BgSize, ClipGeometryBox, ClipShape,
     ComputedStyle, ConicGradient, EmphasisMark, EmphasisShape, FilterFn, Float, FontKerning,
-    FontStyle, FontWeight,
+    FontStyle, FontWeight, GradientStop, GradientStopPos,
     Isolation, Length,
     LengthPct,
     LinearGradient, ObjectFit, OffsetAnchor, OffsetPath, OffsetPathValue, OffsetRotate, Outline, Overflow, Position, PseudoElement, RadialGradient, Rgba,
@@ -1837,6 +1837,20 @@ const METER_FILL: Rgba = Rgba {
     b: 0x22,
     a: 255,
 };
+/// E116-M2: the <meter> fill out of the optimum region (#ddbb33 yellow).
+const METER_SUBOPTIMUM_FILL: Rgba = Rgba {
+    r: 0xdd,
+    g: 0xbb,
+    b: 0x33,
+    a: 255,
+};
+/// E116-M2: the <meter> fill in the even-less-good region (#dd4444 red).
+const METER_EVEN_LESS_GOOD_FILL: Rgba = Rgba {
+    r: 0xdd,
+    g: 0x44,
+    b: 0x44,
+    a: 255,
+};
 
 /// Emit a native form control. E14-M1 text controls (input/textarea/button) draw
 /// a UA box + clipped text via `emit_text_control`; E14-M2 choice controls draw
@@ -1870,11 +1884,8 @@ fn emit_form_control(
             kind,
             FormControl::Checkbox { .. }
                 | FormControl::Radio { .. }
-                | FormControl::Select
                 | FormControl::Color
                 | FormControl::Range
-                | FormControl::Progress { .. }
-                | FormControl::Meter { .. }
                 | FormControl::File
         )
     {
@@ -1886,11 +1897,31 @@ fn emit_form_control(
     match kind {
         FormControl::Checkbox { checked } => emit_checkbox(b, checked, accent, out),
         FormControl::Radio { checked } => emit_radio(b, checked, accent, out),
-        FormControl::Select => emit_select(b, styled, fonts, images, doc, out),
+        // E116-M2: without its native look a select keeps its text, a gauge
+        // draws its primitive bar.
+        FormControl::Select => emit_select(b, styled, fonts, images, doc, !appearance_none, out),
         FormControl::Color => emit_color(b, doc, out),
         FormControl::Range => emit_range(b, doc, accent, out),
+        FormControl::Progress { value, max } if appearance_none => {
+            let frac = (value >= 0.0).then(|| range_fraction(value, 0.0, max));
+            emit_box(b, styled, fonts, images, true, out);
+            emit_primitive_gauge(b, frac, PRIMITIVE_PROGRESS, out);
+        }
+        FormControl::Meter { value, min, max } if appearance_none => {
+            let value_bar = match meter_region(doc, id) {
+                MeterRegion::Optimum => &METER_OPTIMUM,
+                MeterRegion::Suboptimum => &METER_SUBOPTIMUM,
+                MeterRegion::EvenLessGood => &METER_EVEN_LESS_GOOD,
+            };
+            emit_box(b, styled, fonts, images, true, out);
+            let frac = Some(range_fraction(value, min, max));
+            emit_primitive_gauge(b, frac, (&METER_BAR, value_bar), out);
+        }
         FormControl::Progress { value, max } => emit_progress(b, value, max, accent, out),
-        FormControl::Meter { value, min, max } => emit_meter(b, value, min, max, accent, out),
+        FormControl::Meter { value, min, max } => {
+            let region = meter_region(doc, id);
+            emit_meter(b, value, min, max, accent, region, out)
+        }
         FormControl::File => emit_file_input(b, styled, fonts, doc, out),
         _ => emit_text_control(b, styled, fonts, images, doc, kind, out),
     }
@@ -2146,10 +2177,80 @@ fn emit_progress(b: &LayoutBox, value: f32, max: f32, accent: Option<Rgba>, out:
 
 /// Emit `<meter>` (E39-M1). Fill = `(value-min)/(max-min)` (clamped); `0` for an
 /// empty/reversed span (`max <= min`).
-fn emit_meter(b: &LayoutBox, value: f32, min: f32, max: f32, accent: Option<Rgba>, out: &mut Vec<PaintCmd>) {
+fn emit_meter(
+    b: &LayoutBox,
+    value: f32,
+    min: f32,
+    max: f32,
+    accent: Option<Rgba>,
+    region: MeterRegion,
+    out: &mut Vec<PaintCmd>,
+) {
     let frac = range_fraction(value, min, max);
     // E51-M1: tint the fill with accent-color (`None` keeps the #22aa22 green).
-    emit_gauge(b, frac, accent.unwrap_or(METER_FILL), out);
+    // E116-M2: a value out of the optimum region is yellow, or red.
+    let fill = match region {
+        MeterRegion::Optimum => accent.unwrap_or(METER_FILL),
+        MeterRegion::Suboptimum => METER_SUBOPTIMUM_FILL,
+        MeterRegion::EvenLessGood => METER_EVEN_LESS_GOOD_FILL,
+    };
+    emit_gauge(b, frac, fill, out);
+}
+
+/// E116-M2: the stops of a top-to-bottom gradient, one hex RGB colour each,
+/// at 0, 20, 45, 55 and 100 % (Chrome's meter gradients).
+type Shades = [u32; 5];
+/// E116-M2: Chrome's `::-webkit-meter-bar` and value gradients (`html.css`).
+const METER_BAR: Shades = [0xdddddd, 0xeeeeee, 0xcccccc, 0xcccccc, 0xdddddd];
+const METER_OPTIMUM: Shades = [0xaadd77, 0xcceeaa, 0x77aa33, 0x77aa33, 0xaadd77];
+const METER_SUBOPTIMUM: Shades = [0xffee77, 0xffffcc, 0xddbb33, 0xddbb33, 0xffee77];
+const METER_EVEN_LESS_GOOD: Shades = [0xff7777, 0xffcccc, 0xdd4444, 0xdd4444, 0xff7777];
+/// E116-M2: Chrome's `::-webkit-progress-bar` (gray) and `-value` (green).
+const PRIMITIVE_PROGRESS: (&Shades, &Shades) = (&[0x808080; 5], &[0x008000; 5]);
+
+/// E116-M2: a gauge with `appearance: none` as Chrome's shadow parts draw it:
+/// the bar over the content box, the value from the start (none when
+/// indeterminate), each a top-to-bottom gradient.
+// shortcut: left to right only, and the parts take no author styles
+// (`::-webkit-meter-bar` …); when a page styles them.
+fn emit_primitive_gauge(
+    b: &LayoutBox,
+    frac: Option<f32>,
+    (bar, value): (&Shades, &Shades),
+    out: &mut Vec<PaintCmd>,
+) {
+    let cb = b.dimensions().content;
+    let paint = |rect: Rect, shades: &Shades, out: &mut Vec<PaintCmd>| {
+        let rgb = |c: u32| Rgba {
+            r: (c >> 16) as u8,
+            g: (c >> 8) as u8,
+            b: c as u8,
+            a: 255,
+        };
+        let at = [0.0, 0.2, 0.45, 0.55, 1.0];
+        let stops = shades.iter().zip(at).map(|(&c, f)| GradientStop {
+            color: rgb(c),
+            pos: Some(GradientStopPos::Frac(f)),
+            hint: None,
+        });
+        out.push(PaintCmd::GradientRect {
+            rect,
+            gradient: LinearGradient {
+                angle_deg: 180.0,
+                corner: None,
+                stops: stops.collect(),
+                repeating: false,
+                mix: starfish_css::ColorMix::SRGB,
+            },
+            radius: [0.0; 4].into(),
+            blend: BlendMode::Normal,
+        });
+    };
+    paint(cb, bar, out);
+    let width = frac.unwrap_or(0.0) * cb.width;
+    if width > 0.0 {
+        paint(Rect { width, ..cb }, value, out);
+    }
 }
 
 /// Emit `<select>` (E14-M2): the UA field box (`emit_box`), the selected option's
@@ -2161,6 +2262,7 @@ fn emit_select(
     fonts: &FontDb,
     images: &ImageStore,
     doc: &Document,
+    arrow: bool, // E116-M2: `false` with `appearance: none`
     out: &mut Vec<PaintCmd>,
 ) {
     emit_box(b, styled, fonts, images, true, out);
@@ -2178,7 +2280,10 @@ fn emit_select(
         return;
     }
 
-    let arrow_w = style.font_size.min(16.0);
+    let arrow_w = match arrow {
+        true => style.font_size.min(16.0),
+        false => 0.0,
+    };
     let text_w = (cb.width - arrow_w).max(0.0);
 
     let text = selected_option_text(doc, id);
@@ -2224,6 +2329,9 @@ fn emit_select(
         out.push(PaintCmd::PopClip);
     }
 
+    if !arrow {
+        return;
+    }
     // Down-triangle in the arrow slot.
     let acx = cb.x + text_w + arrow_w / 2.0;
     let acy = cb.y + cb.height / 2.0;
@@ -12605,6 +12713,29 @@ mod tests {
             !has_filled_path(&cmds),
             "appearance:none select draws no dropdown triangle: {cmds:?}"
         );
+        // E116-M2: it keeps its text.
+        assert!(cmds.iter().any(|c| matches!(c, PaintCmd::GlyphRun { text, .. } if text == "Banana")));
+    }
+
+    #[test]
+    fn primitive_gauges_draw_a_bar_and_their_value() {
+        // E116-M2: `appearance: none` (or an author background) draws the
+        // bar and the value, as Chrome's shadow parts; indeterminate: the bar.
+        let gradients = |html: &str, css: &str| {
+            let cmds = list(&format!("<html><body>{html}</body></html>"), css);
+            let widths = cmds.iter().filter_map(|c| match c {
+                PaintCmd::GradientRect { rect, .. } => Some(rect.width),
+                _ => None,
+            });
+            widths.collect::<Vec<_>>()
+        };
+        let none = "body{margin:0} meter, progress {appearance:none; width:100px}";
+        assert_eq!(gradients("<meter value=0.25></meter>", none), [100.0, 25.0]);
+        assert_eq!(gradients("<progress value=3 max=4></progress>", none), [100.0, 75.0]);
+        assert_eq!(gradients("<progress></progress>", none), [100.0]);
+        let author = "body{margin:0} meter {width:100px; border-top-color: red}";
+        assert_eq!(gradients("<meter value=0.5></meter>", author).len(), 2);
+        assert!(gradients("<meter value=0.5></meter>", "").is_empty(), "native");
     }
 
     // --- E58-M1: input-type chrome (number spinner / search / date indicator) ---

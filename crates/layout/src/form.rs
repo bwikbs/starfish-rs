@@ -439,6 +439,43 @@ pub fn range_fraction(value: f32, min: f32, max: f32) -> f32 {
     }
 }
 
+/// E116-M2: where a `<meter>`'s value is, as its `optimum` says (HTML
+/// §4.10.14, the gauge regions; Chrome's `GetGaugeRegion` boundaries).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MeterRegion {
+    Optimum,
+    Suboptimum,
+    EvenLessGood,
+}
+
+/// E116-M2: the gauge region of the `<meter>` `id`, from its attributes
+/// clamped as HTML says.
+pub fn meter_region(doc: &Document, id: NodeId) -> MeterRegion {
+    let attr = |name| num_attr(doc, id, name);
+    let min = attr("min").unwrap_or(0.0);
+    let max = attr("max").unwrap_or(1.0).max(min);
+    let value = attr("value").unwrap_or(0.0).clamp(min, max);
+    let low = attr("low").unwrap_or(min).clamp(min, max);
+    let high = attr("high").unwrap_or(max).clamp(low, max);
+    let optimum = attr("optimum").unwrap_or((min + max) / 2.0).clamp(min, max);
+    if (low..=high).contains(&optimum) {
+        return match (low..=high).contains(&value) {
+            true => MeterRegion::Optimum,
+            false => MeterRegion::Suboptimum,
+        };
+    }
+    // The optimum is below the low boundary, or above the high one.
+    let (better, worse) = match optimum < low {
+        true => (value < low, value > high),
+        false => (value > high, value < low),
+    };
+    match (better, worse) {
+        (true, _) => MeterRegion::Optimum,
+        (_, true) => MeterRegion::EvenLessGood,
+        _ => MeterRegion::Suboptimum,
+    }
+}
+
 // E39-M1: a finite numeric attribute (else `None`); shared by progress/meter.
 fn num_attr(doc: &Document, id: NodeId, name: &str) -> Option<f32> {
     doc.get_attribute(id, name)
@@ -689,6 +726,30 @@ mod tests {
                 max: 10.0
             })
         );
+    }
+
+    #[test]
+    fn meter_regions_follow_the_optimum() {
+        use MeterRegion::*;
+        let region = |attrs: &str| {
+            let doc = parse(&format!("<meter {attrs}></meter>"));
+            let mut all = (0..doc.node_count()).map(NodeId::from_index);
+            let id = all.find(|&n| doc.tag_name(n) == Some("meter")).unwrap();
+            meter_region(&doc, id)
+        };
+        for (attrs, expected) in [
+            ("value=0.5", Optimum),
+            ("value=0.9 low=0.2 high=0.8", Suboptimum),
+            ("value=0.1 low=0.3 high=0.6 optimum=0.1", Optimum),
+            ("value=0.5 low=0.3 high=0.6 optimum=0.1", Suboptimum),
+            ("value=0.9 low=0.3 high=0.6 optimum=0.1", EvenLessGood),
+            ("value=0.9 low=0.3 high=0.6 optimum=1", Optimum),
+            ("value=0.1 low=0.3 high=0.6 optimum=1", EvenLessGood),
+            // The value clamps to 1.
+            ("value=5 low=0.1 high=0.2 optimum=0", EvenLessGood),
+        ] {
+            assert_eq!(region(attrs), expected, "{attrs}");
+        }
     }
 
     #[test]
