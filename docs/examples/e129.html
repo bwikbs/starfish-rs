@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!-- Epic 129: TestRendered — the WPT harness's event for a `reftest-wait`
+     page once it has loaded and painted. `starfish render --wpt` fires it:
+     the handler below turns the cards green and ends the wait. A plain
+     `starfish render` (no harness) leaves the page as it loaded: grey. -->
+<html class="reftest-wait">
+<head>
+<meta charset="utf-8">
+<style>
+  body { font: 14px sans-serif; margin: 16px; width: 720px; color: #333; }
+  .card { display: inline-block; width: 160px; padding: 8px; margin: 4px;
+          border-radius: 6px; background: #ddd; transition: none; }
+  .rendered .card { background: #cfc; }
+  .rendered .card.later { background: #9d9; }
+</style>
+</head>
+<body>
+<div class="card">changed in the handler</div>
+<div class="card later">changed in a frame it asks for</div>
+<p id="state">waiting for TestRendered (render with --wpt)</p>
+<script>
+  document.addEventListener("TestRendered", () => {
+    document.body.classList.add("rendered");
+    document.getElementById("state").textContent = "TestRendered fired";
+    requestAnimationFrame(() => {
+      document.querySelector(".later").textContent = "changed in the next frame";
+      document.documentElement.classList.remove("reftest-wait");
+    });
+  });
+</script>
+</body>
+</html>

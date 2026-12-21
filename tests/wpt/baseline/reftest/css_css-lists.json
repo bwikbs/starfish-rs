@@ -1,168 +1,168 @@
 [
   {
     "kind": "reftest",
-    "ms": 166,
+    "ms": 187,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/add-inline-child-after-marker-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 128,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/add-inline-child-after-marker-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 144,
+    "ms": 149,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/change-list-style-position-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 147,
+    "ms": 141,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/change-list-style-position-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 132,
+    "ms": 146,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/change-list-style-position-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 127,
+    "ms": 212,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/change-list-style-type-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 128,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/change-list-style-type-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 65,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/counter-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/counter-increment-inside-display-contents.html"
   },
   {
     "kind": "reftest",
-    "ms": 40,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/counter-reset-increment-set-display-none.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 57,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/counter-reset-inside-display-contents.html"
   },
   {
     "kind": "reftest",
-    "ms": 127,
+    "ms": 135,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/counter-set-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/counters-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 119,
+    "ms": 203,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/deep-pseudo-element-remove-update.html"
   },
   {
     "kind": "reftest",
-    "ms": 138,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/details-open.html"
   },
   {
     "kind": "reftest",
-    "ms": 129,
+    "ms": 161,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/li-insert-child.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/li-list-item-counter-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 139,
+    "ms": 228,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/li-value-counter-reset-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 60,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/li-value-reversed-007a.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/li-value-reversed-007b.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/li-value-reversed-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/li-value-reversed-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 57,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/li-value-reversed-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 65,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/li-value-reversed-014.html"
@@ -176,14 +176,14 @@
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/li-value-reversed-020.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/li-value-reversed-021.html"
@@ -197,35 +197,35 @@
   },
   {
     "kind": "reftest",
-    "ms": 130,
+    "ms": 202,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/li-with-overflow-hidden-change-list-style-position-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/list-and-block-in-inline.html"
   },
   {
     "kind": "reftest",
-    "ms": 124,
+    "ms": 176,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/list-item-dynamic-padding.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 39,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/list-marker-alignment.html"
   },
   {
     "kind": "reftest",
-    "ms": 134,
+    "ms": 229,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/list-style-image-gradients-dynamic.html"
@@ -246,56 +246,56 @@
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/list-style-position-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 135,
+    "ms": 161,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/list-style-type-string-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 128,
+    "ms": 184,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/list-with-image-display-changed-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 123,
-    "outcome": "fail",
+    "ms": 139,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/marker-dynamic-content-change.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 45,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/marker-quotes.html"
   },
   {
     "kind": "reftest",
-    "ms": 161,
+    "ms": 160,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/nested-marker-dynamic.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 50,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/nested-marker.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 62,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-lists/outside-marker-covered-by-relpos-block-link.html"

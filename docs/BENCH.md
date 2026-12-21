@@ -297,6 +297,19 @@ px high); they are now as wide as their ratio makes them and the page is
 7,360 px high: the render time is raster of 20 times the page. Golden
 unchanged.
 
+## TestRendered (Epic 129)
+
+2026-12-22, release, `bench`, interleaved with the binary before the epic
+(`91d54762a`), ms. Only `render --wpt` fires the event; a page outside the
+harness runs as before.
+
+| Page | first render before | after |
+|---|---|---|
+| `docs/examples/e129.html` (`reftest-wait`, a handler) | 1.3–1.4 | 1.4–1.5 |
+| `docs/examples/demo.html` (`--frames 20`, four runs) | 2.1–3.4 | 2.0–3.4 |
+
+The same within the noise of a busy machine; golden unchanged.
+
 ## Colour spaces (Epic 128)
 
 2026-12-22, release, `bench --frames 10`, three runs interleaved with the

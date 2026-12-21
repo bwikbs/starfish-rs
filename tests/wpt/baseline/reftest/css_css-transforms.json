@@ -1,14 +1,14 @@
 [
   {
     "kind": "reftest",
-    "ms": 62,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/2d-rotate-notref.html"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 56,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/2d-rotate-ref.html"
@@ -22,35 +22,35 @@
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/3d-rendering-context-and-fixpos.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/3d-rendering-context-and-z-ordering-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 42,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/3d-rendering-context-and-z-ordering-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 34,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/3d-rendering-context-and-z-ordering-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/3dtransform-and-position-sticky-001.html"
@@ -64,140 +64,140 @@
   },
   {
     "kind": "reftest",
-    "ms": 133,
+    "ms": 140,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/add-child-in-empty-layer.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 51,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/animation/rotate-animation-with-will-change-transform-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 226,
+    "ms": 235,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/animation/transform-interpolation-matrix.html"
   },
   {
     "kind": "reftest",
-    "ms": 242,
+    "ms": 258,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/animation/transform-interpolation-perspective.html"
   },
   {
     "kind": "reftest",
-    "ms": 242,
+    "ms": 267,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/animation/transform-interpolation-rotate-slerp.html"
   },
   {
     "kind": "reftest",
-    "ms": 241,
+    "ms": 231,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/animation/transform-interpolation-rotate.html"
   },
   {
     "kind": "reftest",
-    "ms": 349,
+    "ms": 219,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/animation/transform-interpolation-scale.html"
   },
   {
     "kind": "reftest",
-    "ms": 247,
+    "ms": 224,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/animation/transform-interpolation-skew.html"
   },
   {
     "kind": "reftest",
-    "ms": 223,
+    "ms": 221,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/animation/transform-interpolation-translate-em.html"
   },
   {
     "kind": "reftest",
-    "ms": 229,
+    "ms": 240,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/animation/transform-interpolation-translate.html"
   },
   {
     "kind": "reftest",
-    "ms": 61,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/backface-visibility-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/backface-visibility-hidden-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 130,
+    "ms": 160,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/backface-visibility-hidden-animated-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 161,
+    "ms": 165,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/change-scale-wide-range.html"
   },
   {
     "kind": "reftest",
-    "ms": 131,
+    "ms": 135,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/change-transform-origin-property.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 47,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/composited-under-rotateY-180deg-preserve-3d.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/css-scale-nested-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 42,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/css-skew-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 61,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/css-transform-inherit-scale.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/css-transform-scale-002.html"
@@ -211,14 +211,14 @@
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 44,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/css3-transform-scale-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/css3-transform-scale.html"
@@ -232,42 +232,42 @@
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 56,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/document-styles/svg-document-styles-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 126,
+    "ms": 130,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/dynamic-fixed-pos-cb-change.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 56,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/external-styles/svg-external-styles-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 54,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/external-styles/svg-external-styles-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/fractional-scale-gradient-bg-obscure-red-bg.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/gradientTransform/svg-gradientTransform-001.html"
@@ -281,63 +281,63 @@
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/gradientTransform/svg-gradientTransform-combination-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 44,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-group-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-group-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-group-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-group-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-group-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-group-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 44,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-group-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 39,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-group-008.html"
@@ -351,287 +351,287 @@
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-group-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-group-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 42,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 39,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 64,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-013.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 38,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 56,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-015.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-016.html"
   },
   {
     "kind": "reftest",
-    "ms": 38,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-017.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 42,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-018.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-019.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 39,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-020.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-021.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 42,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-022.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-023.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-024.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 44,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-025.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-026.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-027.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-028.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/group/svg-transform-nested-029.html"
   },
   {
     "kind": "reftest",
-    "ms": 127,
+    "ms": 129,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/individual-transform/change-rotate-property.html"
   },
   {
     "kind": "reftest",
-    "ms": 138,
+    "ms": 125,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/individual-transform/change-scale-property.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/inline-styles/svg-inline-styles-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 48,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/inline-styles/svg-inline-styles-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 157,
+    "ms": 134,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/offset-change-inline-backface-visibility-hidden.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/overflow-perspective-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/overflow-perspective-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/overflow-perspective-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 123,
+    "ms": 130,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/paint-order-with-transform-change.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/perspective-children-only-abspos.html"
@@ -645,77 +645,77 @@
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/perspective-children-only-inline.html"
   },
   {
     "kind": "reftest",
-    "ms": 126,
+    "ms": 128,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/perspective-containing-block-dynamic-1a.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/perspective-svg-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/perspective-transforms-equivalence.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/perspective-untransformable-no-stacking-context.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/preserve-3d-flat-grouping-properties-containing-block-inline.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/preserve3d-and-flattening-z-order-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/preserve3d-and-flattening-z-order-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/preserve3d-and-flattening-z-order-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/preserve3d-and-flattening-z-order-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/preserve3d-button.html"
@@ -729,77 +729,77 @@
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 44,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/preserve3d-pseudo-element.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/rotate/svg-rotate-3args-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 49,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/rotate/svg-rotate-3args-invalid-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 54,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/rotate/svg-rotate-3args-invalid-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 41,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/rotate/svg-rotate-3args-invalid-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/rotate/svg-rotate-angle-45-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 39,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/rotate/svg-rotate-angle-45-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/rotate/svg-rotate-angle-45-022.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 42,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/rotate/svg-rotate-angle-90-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/rotate/svg-rotate-angle-90-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/rotate/svg-rotate-angle-90-011.html"
@@ -813,63 +813,63 @@
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/rotate/svg-rotate-angle-90-021.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/scale/svg-scale-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/scale/svg-scale-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/scale/svg-scale-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/scale/svg-scale-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/scale/svg-scale-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 44,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/scale/svg-scale-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/scale/svg-scale-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/scale/svg-scale-009.html"
@@ -883,154 +883,154 @@
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/scale/svg-scale-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/scale/svg-scale-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/scale/svg-scale-013.html"
   },
   {
     "kind": "reftest",
-    "ms": 40,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/scale/svg-scale-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 39,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/scale/svg-scale-015.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/scale/svg-scale-016.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/scale/svg-scale-017.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/scale-optional-second-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 60,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/scale-transform-filtered-text.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/scale-transform-overlap.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/scale-zero-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 44,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/scalex.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/scaley.html"
   },
   {
     "kind": "reftest",
-    "ms": 141,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/size-change-under-backface-visibility-hidden.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/skewX/svg-skewx-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/skewX/svg-skewx-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/skewX/svg-skewx-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 38,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/skewX/svg-skewx-016.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/skewX/svg-skewx-021.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/skewX/svg-skewxy-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/skewY/svg-skewy-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/skewY/svg-skewy-006.html"
@@ -1044,77 +1044,77 @@
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/skewY/svg-skewy-016.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/skewY/svg-skewy-021.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/subpixel-perspective-backface-hidden.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 38,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/subpixel-perspective-translate-z-0.html"
   },
   {
     "kind": "reftest",
-    "ms": 166,
+    "ms": 145,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/subpixel-transform-changes-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 150,
+    "ms": 153,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/subpixel-transform-changes-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 195,
+    "ms": 134,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/subpixel-transform-changes-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 139,
+    "ms": 136,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/subpixel-transform-changes-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 489,
-    "outcome": "fail",
+    "ms": 498,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-3d-scales-different-x-y-dynamic-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 5390,
-    "outcome": "fail",
+    "ms": 10174,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-3d-scales-different-x-y-dynamic-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-abspos-001.html"
@@ -1128,266 +1128,266 @@
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 61,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-abspos-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 64,
+    "ms": 42,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-abspos-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 62,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-abspos-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-abspos-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 64,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-abspos-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-applies-to-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-applies-to-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-background-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-background-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-background-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 69,
+    "ms": 65,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-background-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-background-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 74,
+    "ms": 69,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-background-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 64,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-background-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 43,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-box/fill-box-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 145,
+    "ms": 143,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-box/view-box-mutation-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 246,
+    "ms": 153,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-box/view-box-mutation-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 59,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-box/view-box-nested.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 57,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-box/view-box-viewbox-nested.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 45,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-box/view-box.html"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-compound-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 136,
+    "ms": 149,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-containing-block-and-scrolling-area-for-fixed.html"
   },
   {
     "kind": "reftest",
-    "ms": 133,
+    "ms": 124,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-containing-block-dynamic-1a.html"
   },
   {
     "kind": "reftest",
-    "ms": 126,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-containing-block-dynamic-1b.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-descendant-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 70,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-display-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 68,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-display-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 73,
+    "ms": 62,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-display-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 66,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-display-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 67,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-fixed-bg-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 132,
+    "ms": 155,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-fixed-bg-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-fixed-bg-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 141,
+    "ms": 143,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-fixed-bg-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 26,
+    "ms": 21,
     "outcome": "error",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-flattening-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 73,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-generated-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 76,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-generated-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 75,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-iframe-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 69,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-iframe-002.html"
@@ -1401,231 +1401,231 @@
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-image-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-inherit-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-inherit-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-inherit-origin-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-inline-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-input-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-input-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 60,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-input-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-input-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-input-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-input-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 67,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-input-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 60,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-input-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 65,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-input-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-input-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-input-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-input-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 62,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-input-013.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 44,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-input-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-input-015.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 64,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-input-016.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-input-017.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 46,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-input-018.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-input-019.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-matrix-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-matrix-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-matrix-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-matrix-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 73,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-matrix-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-matrix-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-matrix-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 70,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-matrix-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 56,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-matrix-009.html"
@@ -1646,63 +1646,63 @@
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-origin-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-origin-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-origin-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-origin-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-origin-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 39,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-origin-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-origin-01.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-origin-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-origin-013.html"
@@ -1716,294 +1716,294 @@
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 65,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-origin-name-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-origin-name-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 74,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-origin-name-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-origin-name-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-origin-name-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 68,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-origin-name-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-origin.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-overflow-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 44,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-overflow-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 70,
+    "ms": 69,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-percent-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 65,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-percent-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 66,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-percent-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 73,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-percent-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 70,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-percent-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 74,
+    "ms": 71,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-percent-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 66,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-percent-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 131,
+    "ms": 160,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-percent-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-propagate-inherit-boolean-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 61,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-root-bg-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 65,
+    "ms": 62,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-root-bg-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 57,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-root-bg-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 75,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-root-bg-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 75,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-rotate-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-rotate-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 73,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-rotate-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 69,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-rotate-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 72,
+    "ms": 66,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-rotate-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 73,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-rotate-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 72,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-rotate-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 38,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-rounding-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-scale-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 36,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-scale-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-scale-test.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 38,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-scalex-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-scaley-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-singular-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 56,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-stacking-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-stacking-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-stacking-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 38,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-stacking-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-stresstest-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 71,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-table-001.html"
@@ -2017,42 +2017,42 @@
   },
   {
     "kind": "reftest",
-    "ms": 65,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-table-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 68,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-table-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 73,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-table-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-transformable-inline-block.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-transformable-inline-table.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 44,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-transformable-list-item.html"
@@ -2066,154 +2066,154 @@
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-transformable-table-cell.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-transformable-table-footer-group.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 44,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-transformable-table-header-group.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-transformable-table-row-group.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-transformable-table-row.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-transformable-table.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-transformed-caption-contains-fixed-position.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-transformed-td-contains-fixed-position.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-transformed-th-contains-fixed-position.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 44,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-transformed-tr-contains-fixed-position.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 44,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-translate-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-translate-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-translate-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-translate-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-translate-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-translatex-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-translatex-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-translatex-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-translatex-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-translatex-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 40,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-translatex-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-translatey-001.html"
@@ -2227,35 +2227,35 @@
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-translatey-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-translatey-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 40,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-translatey-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform3d-backface-visibility-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 40,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform3d-perspective-003.html"
@@ -2269,49 +2269,49 @@
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 38,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform3d-perspective-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 75,
+    "ms": 68,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform3d-perspective-origin-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 63,
+    "ms": 58,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform3d-preserve3d-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform3d-preserve3d-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 39,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform3d-preserve3d-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform3d-preserve3d-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform3d-preserve3d-005.html"
@@ -2325,210 +2325,210 @@
   },
   {
     "kind": "reftest",
-    "ms": 65,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform3d-rotatex-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 62,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform3d-scale-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform3d-sorting-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transform3d-sorting-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 40,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transforms-rotate-degree-90.html"
   },
   {
     "kind": "reftest",
-    "ms": 64,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transforms-rotate-translate-scale.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 40,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transforms-skewX.html"
   },
   {
     "kind": "reftest",
-    "ms": 63,
+    "ms": 41,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/transforms-skewY.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 61,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/translate/svg-translate-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 38,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/translate/svg-translate-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/translate/svg-translate-017.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/translate/svg-translate-025.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/translate/svg-translate-033.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/translate/svg-translate-041.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/translate/svg-translate-049.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 42,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/translate/svg-translate-050.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/translate/svg-translate-051.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 44,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/translate/svg-translate-052.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/translate/svg-translate-053.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/translate/svg-translate-054.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 44,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/translate/svg-translate-055.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/translate/svg-translate-multiple-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/translate/svg-translate-multiple-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/translate-optional-second-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 60,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/translate.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 44,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/ttwf-css-3d-polygon-cycle-mismatch.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/ttwf-reftest-rotate.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/ttwf-transform-translatex-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/ttwf-transform-translatey-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 42,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transforms/z-index-does-not-apply.html"

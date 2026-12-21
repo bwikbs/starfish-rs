@@ -40,6 +40,22 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 129 — every list (2026-12-22, release, `--jobs 6`)
+
+`TestRendered` (`docs/ROADMAP-epic129.md`). Every crashtest, testharness,
+testdriver and reftest list run, no loss; the 5 that changed are copied
+into `tests/wpt/baseline/`:
+
+| List | Kind | Tests |
+|---|---|---|
+| `css_css-contain` | reftest | 155 → 158 / 175 |
+| `css_css-transforms` | reftest | 330 → 332 / 362 |
+| `html` | reftest | 383 → 384 / 471 |
+| `css_css-lists` | reftest | 36 → 37 / 43 |
+| `mathml` | reftest | 93 → 94 / 99 |
+
+All 8 are tests that change the page in a `TestRendered` handler.
+
 ## Epic 128 — every list (2026-12-22, release, `--jobs 6`)
 
 Colour spaces (`docs/ROADMAP-epic128.md`). Every crashtest, testharness,
