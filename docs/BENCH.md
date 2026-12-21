@@ -297,6 +297,20 @@ px high); they are now as wide as their ratio makes them and the page is
 7,360 px high: the render time is raster of 20 times the page. Golden
 unchanged.
 
+## CSS tokenizer (Epic 126)
+
+2026-12-22, release, `bench --frames 10`, three runs interleaved with the
+binary before the epic (`22bb6cd2c`), ms.
+
+| Page | first render before | after |
+|---|---|---|
+| 2,000 rules `.eN { color; background: url(…) }` over 1,000 paragraphs (generated, ASCII names) | 54.5–57.5 | 55.3–56.5 |
+| the same with `.éN` (non-ASCII names: they match now) | 46.0–48.0 | 53.9–56.0 |
+| `docs/examples/demo.html` | 1.9–2.2 | 1.9–2.1 |
+
+The same for the same work; with non-ASCII names the rules now match and
+are applied (before, none did). Golden unchanged.
+
 ## Line clamping (Epic 125)
 
 2026-12-22, release, `bench --frames 10`, three runs interleaved with the

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<!-- Epic 126: CSS tokenizer — selectors and names with non-ASCII letters,
+     unquoted url()s holding a comment opener, a bad url that drops its
+     declaration, and a `}` inside a [ … ] block that ends nothing. Each row
+     is green when the stylesheet below is read as CSS Syntax says. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { font: 14px sans-serif; margin: 16px; width: 720px; color: #333; }
+  p { margin: 4px 0; padding: 4px 8px; background: #fcc; }
+  .tést, #平和, [data-ü="ö"] { background: #cfc; }
+  @keyframes défilé { from { background-color: #cfc } to { background-color: #cfc } }
+  .anim { animation: défilé 1s infinite; }
+  .url { background: #cfc url(none/*.png); }
+  .bad { background: #cfc; background: #fcc url( { bad ); }
+  .block { background: #cfc; [ ( ] ) } .block { background: #fcc } ]; }
+</style>
+</head>
+<body>
+<p class="tést">class .tést</p>
+<p id="平和">id #平和</p>
+<p data-ü="ö">attribute [data-ü="ö"]</p>
+<p class="anim">@keyframes défilé</p>
+<p class="url">url(none/*.png) keeps its declaration</p>
+<p class="bad">url( { bad ) drops its declaration</p>
+<p class="block">a } inside [ ( ] ) ] ends nothing</p>
+</body>
+</html>

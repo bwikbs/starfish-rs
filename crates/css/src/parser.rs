@@ -2151,7 +2151,29 @@ impl<'a> Parser<'a> {
             }
         }
 
-        let raw = self.slice_raw(lo, value_hi);
+        let mut raw = self.slice_raw(lo, value_hi);
+        // E126-M2: blocks the end of the input left open are closed, as CSS
+        // Syntax serializes them (`rotate(calc(50grad)` is `…grad))`).
+        let mut open: Vec<char> = Vec::new();
+        for t in &self.toks[lo..value_hi] {
+            match t.tok {
+                Token::LeftParen | Token::Function(_) => open.push(')'),
+                Token::LeftBracket => open.push(']'),
+                Token::LeftBrace => open.push('}'),
+                Token::RightParen | Token::RightBracket | Token::RightBrace => {
+                    let c = match t.tok {
+                        Token::RightParen => ')',
+                        Token::RightBracket => ']',
+                        _ => '}',
+                    };
+                    if open.last() == Some(&c) {
+                        open.pop();
+                    }
+                }
+                _ => {}
+            }
+        }
+        raw.extend(open.into_iter().rev());
         let components = self.classify_components(lo, value_hi);
         (Value { raw, components }, important)
     }

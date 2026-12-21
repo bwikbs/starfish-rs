@@ -43,4 +43,30 @@ Measured at `22bb6cd2c` (after Epic 125):
 | **E126-M1** | Plan; non-ASCII names; CSSOM text of a link sheet decoded. | `css/src/tokenizer.rs`, `js/src/dom/sheets.rs` | `CSS2/syntax/` | ✅ |
 | **E126-M2** | url tokens, bad urls; wraps closed at the end. | `tokenizer.rs`, `parser.rs`, `js/src/dom/style.rs`, `style/src/{cascade,properties,lib}.rs` | `uri-012`, `uri-016` | ✅ |
 | **E126-M3** | Matched closers in a component value. | `parser.rs` | `blocks-001` | ✅ |
-| **E126-M4** | Integration: every list against `tests/wpt/baseline/`; example; bench; HANDOFF. | docs | no loss | |
+| **E126-M4** | Integration: every list against `tests/wpt/baseline/`; example; bench; HANDOFF. | docs, `parser.rs` | no loss | ✅ |
+
+## Results (M4)
+
+Every list against `tests/wpt/baseline/` (2026-12-22): no loss.
+`css_CSS2` reftests 2,742 → 2,766 / 2,936, `css_css-syntax` 7 → 9 / 11,
+`css_css-values` subtests 942 → 946, `html_basic` 354 → 355. Bench the same
+for the same work (`docs/BENCH.md`); golden unchanged; example
+`docs/examples/e126.html`.
+
+## Found and fixed during the epic
+
+- The url token showed that an unclosed function at the end of a value
+  (`style.transform = "rotate(calc(50grad)"`) had only been closed by the
+  `}` of the `*{…}` wrap: with the wrap closed at the end it read as
+  invalid (`calc-angle-values`). The raw value now closes the blocks the
+  end left open, as CSS Syntax serializes them (`…grad))`), which also
+  passes `unclosed-url-at-eof`.
+- `@keyframes` with a `background` shorthand in its keyframes does not
+  animate (the example uses `background-color`); not looked into.
+
+## Left
+
+- `escapes-001`: the default font is sans-serif, browsers' is serif.
+- `declarations-009`: a nested `@media` in a style rule.
+- `cdc-vs-ident-tokens`, `url-whitespace-consumption`, the `@charset`
+  test in `css-syntax/charset/`.
