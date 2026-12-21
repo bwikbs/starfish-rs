@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<!-- Epic 122: box property values — what `el.style` takes and gives back
+     for sizes, paddings, margins and borders (physical and logical), and
+     their computed values: a negative `calc()` clamped to 0, a percent
+     padding against the containing block a `will-change` makes. -->
+<html>
+<head>
+<style>
+  body { font: 14px sans-serif; margin: 16px; width: 720px; color: #333; }
+  h3 { font: bold 15px sans-serif; margin: 16px 0 6px; }
+  table { border-collapse: collapse; font: 12px monospace; }
+  td { border: 1px solid #ccc; padding: 3px 6px; }
+  td.ok { background: #cfc; }
+  td.bad { background: #fcc; }
+  #cb { will-change: transform; width: 200px; height: 40px; background: #eef; }
+  #abs { position: absolute; padding-inline: 10%; font-size: 40px;
+         border-block-start: calc(10px - 0.5em) solid; background: #99c; height: 20px; }
+</style>
+</head>
+<body>
+<h3>el.style: set, then read back</h3>
+<table id="set"></table>
+<h3>getComputedStyle</h3>
+<div id="cb"><div><div id="abs"></div></div></div>
+<table id="computed"></table>
+<script>
+  const rows = [
+    ["inline-size", "-10px", ""],
+    ["border-block-end-width", "10", ""],
+    ["border-inline-color", "auto", ""],
+    ["margin-inline", "10px auto 20px", ""],
+    ["padding-block", "10px 10px", "10px"],
+    ["border-block-style", "hidden hidden", "hidden"],
+    ["border-inline-color", "#234", "rgb(34, 51, 68)"],
+    ["border-block-start", "green double thin", "thin double green"],
+    ["padding-block-start", "0", "0px"],
+  ];
+  const t = document.getElementById("set");
+  for (const [p, v, want] of rows) {
+    const e = document.createElement("div");
+    e.style.setProperty(p, v);
+    const got = e.style.getPropertyValue(p);
+    t.insertAdjacentHTML("beforeend",
+      `<tr><td>${p}: ${v}</td><td class="${got === want ? "ok" : "bad"}">"${got}"</td></tr>`);
+  }
+  const cs = getComputedStyle(document.getElementById("abs"));
+  const c = document.getElementById("computed");
+  for (const [p, want] of [["padding-left", "20px"], ["border-top-width", "0px"]]) {
+    const got = cs.getPropertyValue(p);
+    c.insertAdjacentHTML("beforeend",
+      `<tr><td>${p}</td><td class="${got === want ? "ok" : "bad"}">${got} (want ${want})</td></tr>`);
+  }
+</script>
+</body>
+</html>

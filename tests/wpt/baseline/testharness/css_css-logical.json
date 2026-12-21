@@ -1,14 +1,14 @@
 [
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 117,
     "outcome": "timeout",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-logical/logical-values-float-clear.html"
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 117,
     "outcome": "pass",
     "subtests": [
       {
@@ -56,8 +56,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
-    "outcome": "fail",
+    "ms": 163,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -120,27 +120,27 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"auto\"",
+        "message": null,
         "name": "e.style['border-block-color'] = \"auto\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"lime, transparent\"",
+        "message": null,
         "name": "e.style['border-block-color'] = \"lime, transparent\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"red green blue\"",
+        "message": null,
         "name": "e.style['border-block-color'] = \"red green blue\" should not set the property value",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-logical/parsing/border-block-color-invalid.html"
   },
   {
     "kind": "testharness",
-    "ms": 122,
-    "outcome": "fail",
+    "ms": 117,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -163,9 +163,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: serialization should be canonical expected \"rgb(34, 51, 68)\" but got \"#234\"",
+        "message": null,
         "name": "e.style['border-block-color'] = \"#234\" should set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -173,16 +173,16 @@
         "pass": true
       },
       {
-        "message": "assert_equals: serialization should be canonical expected \"rgb(2, 3, 4)\" but got \"rgb(2, 3, 4) rgb(2, 3, 4)\"",
+        "message": null,
         "name": "e.style['border-block-color'] = \"rgb(2, 3, 4) rgb(2, 3, 4)\" should set the property value",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-logical/parsing/border-block-color-valid.html"
   },
   {
     "kind": "testharness",
-    "ms": 203,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [
       {
@@ -255,7 +255,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 123,
     "outcome": "pass",
     "subtests": [
       {
@@ -293,8 +293,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
-    "outcome": "fail",
+    "ms": 122,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -357,17 +357,17 @@
         "pass": true
       },
       {
-        "message": "assert_equals: serialization should be canonical expected \"hidden\" but got \"hidden hidden\"",
+        "message": null,
         "name": "e.style['border-block-style'] = \"hidden hidden\" should set the property value",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-logical/parsing/border-block-style-valid.html"
   },
   {
     "kind": "testharness",
-    "ms": 127,
-    "outcome": "fail",
+    "ms": 187,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -380,9 +380,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: serialization should be canonical expected \"thin double green\" but got \"green double thin\"",
+        "message": null,
         "name": "e.style['border-block-start'] = \"green double thin\" should set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -404,8 +404,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
-    "outcome": "fail",
+    "ms": 121,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -413,9 +413,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"0px\" but got \"-10px\"",
+        "message": null,
         "name": "Property border-block-start-width value 'calc(10px - 0.5em)'",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -433,9 +433,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"0px\" but got \"-10px\"",
+        "message": null,
         "name": "Property border-block-end-width value 'calc(10px - 0.5em)'",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -467,13 +467,13 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
-    "outcome": "fail",
+    "ms": 121,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: expected \"\" but got \"-20px\"",
+        "message": null,
         "name": "e.style['border-block-start-width'] = \"-20px\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -486,9 +486,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"10\"",
+        "message": null,
         "name": "e.style['border-block-end-width'] = \"10\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -510,8 +510,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
-    "outcome": "fail",
+    "ms": 111,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -534,9 +534,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: serialization should be canonical expected \"0px\" but got \"0\"",
+        "message": null,
         "name": "e.style['border-block-end-width'] = \"0\" should set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -559,16 +559,16 @@
         "pass": true
       },
       {
-        "message": "assert_equals: serialization should be canonical expected \"10px\" but got \"10px 10px\"",
+        "message": null,
         "name": "e.style['border-block-width'] = \"10px 10px\" should set the property value",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-logical/parsing/border-block-width-valid.html"
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -616,8 +616,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
-    "outcome": "fail",
+    "ms": 127,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -680,27 +680,27 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"auto\"",
+        "message": null,
         "name": "e.style['border-inline-color'] = \"auto\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"lime, transparent\"",
+        "message": null,
         "name": "e.style['border-inline-color'] = \"lime, transparent\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"red green blue\"",
+        "message": null,
         "name": "e.style['border-inline-color'] = \"red green blue\" should not set the property value",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-logical/parsing/border-inline-color-invalid.html"
   },
   {
     "kind": "testharness",
-    "ms": 131,
-    "outcome": "fail",
+    "ms": 116,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -723,9 +723,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: serialization should be canonical expected \"rgb(34, 51, 68)\" but got \"#234\"",
+        "message": null,
         "name": "e.style['border-inline-color'] = \"#234\" should set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -733,16 +733,16 @@
         "pass": true
       },
       {
-        "message": "assert_equals: serialization should be canonical expected \"rgb(2, 3, 4)\" but got \"rgb(2, 3, 4) rgb(2, 3, 4)\"",
+        "message": null,
         "name": "e.style['border-inline-color'] = \"rgb(2, 3, 4) rgb(2, 3, 4)\" should set the property value",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-logical/parsing/border-inline-color-valid.html"
   },
   {
     "kind": "testharness",
-    "ms": 126,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -815,7 +815,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 112,
     "outcome": "pass",
     "subtests": [
       {
@@ -853,8 +853,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
-    "outcome": "fail",
+    "ms": 162,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -917,17 +917,17 @@
         "pass": true
       },
       {
-        "message": "assert_equals: serialization should be canonical expected \"hidden\" but got \"hidden hidden\"",
+        "message": null,
         "name": "e.style['border-inline-style'] = \"hidden hidden\" should set the property value",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-logical/parsing/border-inline-style-valid.html"
   },
   {
     "kind": "testharness",
-    "ms": 121,
-    "outcome": "fail",
+    "ms": 198,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -940,9 +940,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: serialization should be canonical expected \"thin double green\" but got \"green double thin\"",
+        "message": null,
         "name": "e.style['border-inline-start'] = \"green double thin\" should set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -964,8 +964,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
-    "outcome": "fail",
+    "ms": 126,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -973,9 +973,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"0px\" but got \"-10px\"",
+        "message": null,
         "name": "Property border-inline-start-width value 'calc(10px - 0.5em)'",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -993,9 +993,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"0px\" but got \"-10px\"",
+        "message": null,
         "name": "Property border-inline-end-width value 'calc(10px - 0.5em)'",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -1027,13 +1027,13 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
-    "outcome": "fail",
+    "ms": 117,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: expected \"\" but got \"-20px\"",
+        "message": null,
         "name": "e.style['border-inline-start-width'] = \"-20px\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -1046,9 +1046,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"10\"",
+        "message": null,
         "name": "e.style['border-inline-end-width'] = \"10\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -1071,7 +1071,7 @@
   {
     "kind": "testharness",
     "ms": 116,
-    "outcome": "fail",
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -1094,9 +1094,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: serialization should be canonical expected \"0px\" but got \"0\"",
+        "message": null,
         "name": "e.style['border-inline-end-width'] = \"0\" should set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -1119,17 +1119,17 @@
         "pass": true
       },
       {
-        "message": "assert_equals: serialization should be canonical expected \"10px\" but got \"10px 10px\"",
+        "message": null,
         "name": "e.style['border-inline-width'] = \"10px 10px\" should set the property value",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-logical/parsing/border-inline-width-valid.html"
   },
   {
     "kind": "testharness",
-    "ms": 116,
-    "outcome": "fail",
+    "ms": 141,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -1152,9 +1152,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"0px\" but got \"-10px\"",
+        "message": null,
         "name": "Property inline-size value 'calc(-0.5em + 10px)'",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -1172,7 +1172,7 @@
   {
     "kind": "testharness",
     "ms": 116,
-    "outcome": "fail",
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -1195,14 +1195,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"-10px\"",
+        "message": null,
         "name": "e.style['inline-size'] = \"-10px\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"-20%\"",
+        "message": null,
         "name": "e.style['inline-size'] = \"-20%\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -1229,7 +1229,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 126,
     "outcome": "pass",
     "subtests": [
       {
@@ -1267,7 +1267,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 131,
     "outcome": "pass",
     "subtests": [
       {
@@ -1335,8 +1335,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 136,
-    "outcome": "fail",
+    "ms": 111,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -1369,16 +1369,16 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"10px auto 20px\"",
+        "message": null,
         "name": "e.style['inset-inline'] = \"10px auto 20px\" should not set the property value",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-logical/parsing/inset-block-inline-invalid.html"
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 126,
     "outcome": "pass",
     "subtests": [
       {
@@ -1446,7 +1446,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -1514,7 +1514,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [
       {
@@ -1585,7 +1585,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [
       {
@@ -1741,8 +1741,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
-    "outcome": "fail",
+    "ms": 127,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -1750,9 +1750,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"20px\" but got \"80px\"",
+        "message": null,
         "name": "Property margin-block-end value '10%'",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -1765,9 +1765,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"60px\" but got \"120px\"",
+        "message": null,
         "name": "Property margin-block-start value 'calc(10% + 40px)'",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -1780,9 +1780,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"60px\" but got \"120px\"",
+        "message": null,
         "name": "Property margin-inline-end value 'calc(10% + 40px)'",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -1810,7 +1810,7 @@
   {
     "kind": "testharness",
     "ms": 122,
-    "outcome": "fail",
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -1843,9 +1843,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"10px auto 20px\"",
+        "message": null,
         "name": "e.style['margin-inline'] = \"10px auto 20px\" should not set the property value",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-logical/parsing/margin-block-inline-invalid.html"
@@ -1920,7 +1920,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [
       {
@@ -1998,8 +1998,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
-    "outcome": "fail",
+    "ms": 127,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -2022,9 +2022,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"0px\" but got \"-10px\"",
+        "message": null,
         "name": "Property max-block-size value 'calc(10px - 0.5em)'",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2046,8 +2046,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 192,
-    "outcome": "fail",
+    "ms": 132,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -2070,14 +2070,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"-10px\"",
+        "message": null,
         "name": "e.style['max-block-size'] = \"-10px\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"-20%\"",
+        "message": null,
         "name": "e.style['max-block-size'] = \"-20%\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2104,7 +2104,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 126,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -2143,7 +2143,7 @@
   {
     "kind": "testharness",
     "ms": 121,
-    "outcome": "fail",
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -2166,9 +2166,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"0px\" but got \"-10px\"",
+        "message": null,
         "name": "Property max-inline-size value 'calc(10px - 0.5em)'",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2190,8 +2190,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
-    "outcome": "fail",
+    "ms": 192,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -2214,14 +2214,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"-10px\"",
+        "message": null,
         "name": "e.style['max-inline-size'] = \"-10px\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"-20%\"",
+        "message": null,
         "name": "e.style['max-inline-size'] = \"-20%\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2248,7 +2248,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 126,
     "outcome": "pass",
     "subtests": [
       {
@@ -2287,7 +2287,7 @@
   {
     "kind": "testharness",
     "ms": 116,
-    "outcome": "fail",
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -2310,9 +2310,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"0px\" but got \"-10px\"",
+        "message": null,
         "name": "Property min-block-size value 'calc(10px - 0.5em)'",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2339,8 +2339,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 126,
-    "outcome": "fail",
+    "ms": 122,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -2363,14 +2363,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"-10px\"",
+        "message": null,
         "name": "e.style['min-block-size'] = \"-10px\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"-20%\"",
+        "message": null,
         "name": "e.style['min-block-size'] = \"-20%\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2397,7 +2397,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 192,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -2435,8 +2435,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
-    "outcome": "fail",
+    "ms": 121,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -2459,9 +2459,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"0px\" but got \"-10px\"",
+        "message": null,
         "name": "Property min-inline-size value 'calc(10px - 0.5em)'",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2488,8 +2488,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
-    "outcome": "fail",
+    "ms": 127,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -2512,14 +2512,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"-10px\"",
+        "message": null,
         "name": "e.style['min-inline-size'] = \"-10px\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"-20%\"",
+        "message": null,
         "name": "e.style['min-inline-size'] = \"-20%\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2585,7 +2585,7 @@
   {
     "kind": "testharness",
     "ms": 137,
-    "outcome": "fail",
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -2593,9 +2593,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"20px\" but got \"80px\"",
+        "message": null,
         "name": "Property padding-block-end value '10%'",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2608,29 +2608,29 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"60px\" but got \"120px\"",
+        "message": null,
         "name": "Property padding-block-start value 'calc(10% + 40px)'",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"0px\" but got \"40px\"",
+        "message": null,
         "name": "Property padding-block-end value 'calc(10% - 40px)'",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"0px\" but got \"40px\"",
+        "message": null,
         "name": "Property padding-inline-start value 'calc(10% - 40px)'",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"60px\" but got \"120px\"",
+        "message": null,
         "name": "Property padding-inline-end value 'calc(10% + 40px)'",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"0px\" but got \"-10px\"",
+        "message": null,
         "name": "Property padding-block-start value 'calc(10px - 0.5em)'",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2643,9 +2643,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"0px\" but got \"-10px\"",
+        "message": null,
         "name": "Property padding-inline-end value 'calc(10px - 0.5em)'",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2740,13 +2740,13 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
-    "outcome": "fail",
+    "ms": 127,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: serialization should be canonical expected \"0px\" but got \"0\"",
+        "message": null,
         "name": "e.style['padding-block-start'] = \"0\" should set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,

@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -144,7 +144,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 283,
+    "ms": 123,
     "outcome": "pass",
     "subtests": [
       {
@@ -202,7 +202,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 279,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [
       {
@@ -245,7 +245,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 127,
     "outcome": "fail",
     "subtests": [
       {
@@ -288,7 +288,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 379,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -326,7 +326,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 346,
+    "ms": 173,
     "outcome": "fail",
     "subtests": [
       {
@@ -424,7 +424,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -437,7 +437,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 357,
+    "ms": 121,
     "outcome": "fail",
     "subtests": [
       {
@@ -475,7 +475,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 514,
+    "ms": 202,
     "outcome": "pass",
     "subtests": [
       {
@@ -1453,7 +1453,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -1721,7 +1721,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 262,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -1919,7 +1919,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 142,
     "outcome": "fail",
     "subtests": [
       {
@@ -1977,7 +1977,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 471,
+    "ms": 182,
     "outcome": "fail",
     "subtests": [
       {
@@ -2385,7 +2385,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 315,
+    "ms": 218,
     "outcome": "pass",
     "subtests": [
       {
@@ -2633,7 +2633,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 325,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -2891,7 +2891,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 389,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -2999,7 +2999,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 332,
+    "ms": 162,
     "outcome": "fail",
     "subtests": [
       {
@@ -3292,7 +3292,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 386,
+    "ms": 127,
     "outcome": "fail",
     "subtests": [
       {
@@ -3420,7 +3420,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 298,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -3668,7 +3668,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 423,
+    "ms": 147,
     "outcome": "fail",
     "subtests": [
       {
@@ -3876,7 +3876,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 283,
+    "ms": 126,
     "outcome": "pass",
     "subtests": [
       {
@@ -3954,8 +3954,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
-    "outcome": "fail",
+    "ms": 223,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -4093,9 +4093,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"calc(0deg)\"",
+        "message": null,
         "name": "e.style['margin-left'] = \"min(0deg)\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -4123,9 +4123,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"min(1%, 0deg)\"",
+        "message": null,
         "name": "e.style['margin-left'] = \"min(1%, 0deg)\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -4148,9 +4148,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"calc(0deg)\"",
+        "message": null,
         "name": "e.style['margin-left'] = \"max(0deg)\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -4178,9 +4178,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"max(1%, 0deg)\"",
+        "message": null,
         "name": "e.style['margin-left'] = \"max(1%, 0deg)\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -4202,7 +4202,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 391,
+    "ms": 142,
     "outcome": "fail",
     "subtests": [
       {
@@ -4385,7 +4385,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 377,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -4513,7 +4513,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 271,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -4781,7 +4781,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 483,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [
       {
@@ -4899,7 +4899,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 313,
+    "ms": 142,
     "outcome": "fail",
     "subtests": [
       {
@@ -4967,7 +4967,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 269,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -5170,7 +5170,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 307,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -5183,7 +5183,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [
       {
@@ -5381,7 +5381,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 432,
+    "ms": 213,
     "outcome": "timeout",
     "subtests": [
       {
@@ -5394,7 +5394,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {

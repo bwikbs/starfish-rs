@@ -40,6 +40,21 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 122 — every list (2026-12-22, release, `--jobs 6`)
+
+Box property values (`docs/ROADMAP-epic122.md`). Every crashtest,
+testharness, testdriver and reftest list run, no loss; the 6 that changed
+are copied into `tests/wpt/baseline/`:
+
+| List | Kind | Tests | Subtests |
+|---|---|---|---|
+| `css_css-logical` | testharness | 21 → 50 / 51 | 423 → 477 |
+| `css_css-backgrounds` | testharness | 22 → 31 / 36 | 265 → 285 |
+| `css_css-box` | testharness | 21 → 26 / 29 | 204 → 218 |
+| `css_css-values` | testharness | 20 → 21 / 32 | 938 → 942 |
+| `css_css-will-change` | reftest | 9 → 10 / 12 | – |
+| `css_CSS2` | reftest | 2,741 → 2,742 / 2,936 | – |
+
 ## Epic 121 — every list (2026-12-21, release, `--jobs 6`)
 
 Conditional rules and stylesheet syntax (`docs/ROADMAP-epic121.md`).

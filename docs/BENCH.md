@@ -297,6 +297,19 @@ px high); they are now as wide as their ratio makes them and the page is
 7,360 px high: the render time is raster of 20 times the page. Golden
 unchanged.
 
+## Box property values (Epic 122)
+
+2026-12-22, release, `bench --frames 10`, three runs interleaved with the
+binary of `30164a78a` (E121-M3; M4 changed only `@supports`), ms (the
+medians of the three runs).
+
+| Page | first render before | after | mutate paint before | after |
+|---|---|---|---|---|
+| 1,500 elements with logical paddings, borders and sizes, `calc()` below 0 (generated) | 71.0–79.4 | 72.9–77.9 | 4.7–4.8 | 4.0–4.8 |
+| `docs/examples/demo.html` | 1.9–2.1 | 1.9–2.0 | – | – |
+
+The same. Golden unchanged.
+
 ## Conditional rules (Epic 121)
 
 2026-12-21, release, `bench --frames 10`, three runs interleaved with the

@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 117,
     "outcome": "pass",
     "subtests": [
       {
@@ -14,7 +14,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 117,
     "outcome": "pass",
     "subtests": [
       {
@@ -32,7 +32,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [
       {
@@ -106,7 +106,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -144,7 +144,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 116,
     "outcome": "fail",
     "subtests": [
       {
@@ -200,7 +200,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -233,8 +233,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
-    "outcome": "fail",
+    "ms": 116,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -257,14 +257,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"-10px\"",
+        "message": null,
         "name": "e.style['height'] = \"-10px\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"-20%\"",
+        "message": null,
         "name": "e.style['height'] = \"-20%\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -291,7 +291,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -334,7 +334,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 182,
     "outcome": "fail",
     "subtests": [
       {
@@ -382,7 +382,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 112,
     "outcome": "pass",
     "subtests": [
       {
@@ -425,7 +425,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 126,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [
       {
@@ -533,7 +533,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 126,
+    "ms": 117,
     "outcome": "pass",
     "subtests": [
       {
@@ -616,8 +616,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
-    "outcome": "fail",
+    "ms": 117,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -645,14 +645,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"-10px\"",
+        "message": null,
         "name": "e.style['max-height'] = \"-10px\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"-20%\"",
+        "message": null,
         "name": "e.style['max-height'] = \"-20%\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -684,7 +684,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 107,
     "outcome": "pass",
     "subtests": [
       {
@@ -728,7 +728,7 @@
   {
     "kind": "testharness",
     "ms": 122,
-    "outcome": "fail",
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -756,14 +756,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"-10px\"",
+        "message": null,
         "name": "e.style['max-width'] = \"-10px\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"-20%\"",
+        "message": null,
         "name": "e.style['max-width'] = \"-20%\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -795,7 +795,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 192,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [
       {
@@ -838,7 +838,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 177,
     "outcome": "pass",
     "subtests": [
       {
@@ -876,7 +876,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 126,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [
       {
@@ -924,8 +924,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 126,
-    "outcome": "fail",
+    "ms": 121,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -958,34 +958,34 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"40px\" but got \"160px\"",
+        "message": null,
         "name": "Property padding value '20%'",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"10px 40px 60px\" but got \"10px 160px 240px 40px\"",
+        "message": null,
         "name": "Property padding value '10px 20% 30% 40px'",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"40px\" but got \"160px\"",
+        "message": null,
         "name": "Property padding-right value '20%'",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"0px\" but got \"40px\"",
+        "message": null,
         "name": "Property padding-top value 'calc(10% - 40px)'",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"60px\" but got \"120px\"",
+        "message": null,
         "name": "Property padding-right value 'calc(10% + 40px)'",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"0px\" but got \"-10px\"",
+        "message": null,
         "name": "Property padding-bottom value 'calc(10px - 0.5em)'",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -997,7 +997,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -1105,7 +1105,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -1168,7 +1168,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -1191,7 +1191,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -1209,7 +1209,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -1232,8 +1232,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
-    "outcome": "fail",
+    "ms": 116,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -1261,14 +1261,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"-10px\"",
+        "message": null,
         "name": "e.style['width'] = \"-10px\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"-20%\"",
+        "message": null,
         "name": "e.style['width'] = \"-20%\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -1305,7 +1305,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [
       {
