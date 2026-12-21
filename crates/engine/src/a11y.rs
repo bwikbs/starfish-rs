@@ -544,7 +544,7 @@ impl<'a> Accessibility<'a> {
         let (tag, role) = (self.tag(n), self.role(n));
         let text = match role {
             "textbox" | "searchbox" | "combobox" | "spinbutton" if tag == "input" => {
-                attr("value").filter(|_| self.input_type(n) != "password")
+                Some(self.doc.control_value(n)).filter(|_| self.input_type(n) != "password")
             }
             "combobox" if tag == "select" => Some(starfish_layout::selected_option_text(self.doc, n)),
             "textbox" if tag == "textarea" => Some(starfish_layout::textarea_value(self.doc, n)),
@@ -553,7 +553,7 @@ impl<'a> Accessibility<'a> {
                 let mut stack = vec![n];
                 while let Some(o) = stack.pop() {
                     stack.extend(self.children(o).into_iter().rev());
-                    if self.attr(o, "aria-selected") == Some("true") || (self.tag(o) == "option" && self.attr(o, "selected").is_some()) {
+                    if self.attr(o, "aria-selected") == Some("true") || (self.tag(o) == "option" && self.doc.selectedness(o)) {
                         // All: no box is made for the options of a `<select>`.
                         chosen.push(self.text(o, walk, Via::Content, self.tag(o) == "option"));
                     }
@@ -656,10 +656,10 @@ impl<'a> Accessibility<'a> {
             [b'h', b'1'..=b'6'] => aria("aria-level").or(Some(&tag[1..])),
             _ => aria("aria-level").or(Some("2")),
         });
-        let checked = box_like.then_some(if has("checked") { "true" } else { "false" });
+        let checked = box_like.then_some(if self.doc.checkedness(n) { "true" } else { "false" });
         set("checked", checked.or(aria("aria-checked")));
         set("pressed", aria("aria-pressed"));
-        let selected = (tag == "option").then(|| flag(has("selected"))).flatten();
+        let selected = (tag == "option").then(|| flag(self.doc.selectedness(n))).flatten();
         set("selected", selected.or(aria("aria-selected")));
         let details = (tag == "summary").then(|| self.doc.parent(n)).flatten();
         let open = details.map(|d| if self.attr(d, "open").is_some() { "true" } else { "false" });

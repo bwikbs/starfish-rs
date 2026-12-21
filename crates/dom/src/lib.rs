@@ -5,7 +5,12 @@
 //! integers, so `append_child` is O(1) and traversal needs no borrow dance.
 
 pub mod editing; // E101-M4
+mod forms; // E114-M1
 mod memory; // E104-M2
+mod sanitize; // E114-M1
+mod select; // E114-M1
+
+pub use forms::ControlState; // E114-M1
 
 /// E104-M1: what a subsystem holds, for `starfish bench --memory`: named
 /// byte counts (heap bytes it owns, estimated where the allocator's are not
@@ -102,6 +107,9 @@ pub struct Element {
     /// Lowercased tag name, e.g. `"div"`.
     pub name: String,
     pub attrs: Vec<Attr>,
+    /// E114-M1: the form control state apart from the attributes (`forms.rs`);
+    /// `None` while it follows them.
+    pub state: Option<Box<ControlState>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -923,6 +931,7 @@ impl Document {
         self.push(NodeKind::Element(Element {
             name: name.to_ascii_lowercase(),
             attrs: Vec::new(),
+            state: None,
         }))
     }
 
@@ -932,6 +941,7 @@ impl Document {
         self.push(NodeKind::Element(Element {
             name: name.to_string(),
             attrs: Vec::new(),
+            state: None,
         }))
     }
 
@@ -1763,6 +1773,9 @@ impl Document {
                 for a in &e.attrs {
                     self.set_attribute(id, &a.name, &a.value);
                 }
+                if let Some(state) = forms::cloned_state(src, src_id) {
+                    self.update_control_state(id, |s| *s = state); // E114-M1
+                }
                 id
             }
             NodeKind::Text(t) => self.create_text(t),
@@ -1803,6 +1816,9 @@ impl Document {
                 let new = self.create_element(&e.name);
                 for a in &e.attrs {
                     self.set_attribute(new, &a.name, &a.value);
+                }
+                if let Some(state) = forms::cloned_state(self, id) {
+                    self.update_control_state(new, |s| *s = state); // E114-M1
                 }
                 new
             }

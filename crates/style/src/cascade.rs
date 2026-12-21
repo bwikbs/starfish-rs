@@ -301,6 +301,9 @@ struct ElementKey {
     /// and `:modal`.
     disabled: bool,
     modal: bool,
+    /// E114-M1: the form control state (`:checked`, the validity pseudos and
+    /// `:placeholder-shown` read it, not the attributes).
+    state: Option<starfish_dom::ControlState>,
 }
 
 /// E36-M3: whether any sheet selector references `:popover-open` (recursing into
@@ -470,6 +473,7 @@ impl CascadeCache {
             popover_open: self.facts.uses_popover_open && doc.is_popover_open(element),
             disabled: doc.form_disabled(element),
             modal: doc.is_modal(element),
+            state: doc.control_state(element).cloned(),
         }
     }
 }

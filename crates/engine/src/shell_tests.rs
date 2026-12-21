@@ -398,7 +398,7 @@ const CHECKBOX: &str = "<style>#out { height: 20px } .on { background: #f00 }</s
     <script>
     var c = document.getElementById('c');
     c.addEventListener('change', function () {
-        var on = c.hasAttribute('checked');
+        var on = c.checked; // E114-M1: the state, not the attribute
         document.getElementById('out').setAttribute('class', on ? 'on' : '');
     });
     </script>";
@@ -1285,8 +1285,8 @@ mod e101_m5_tests {
 
     /// A drop-down at the top left; its `input` / `change` events and the
     /// clicks on `#d` are logged in the document title.
-    // note: `select.value` / `selectedIndex` do not exist on the script side
-    // yet, so the handlers read the `selected` attribute a pick moves.
+    // E114-M1: a pick is the option's selectedness (`selectedOptions`), not
+    // its `selected` attribute.
     const PAGE: &str = "<title>log</title><body style='margin:0'>\
         <select id=s style='display:block;margin:0'><option>apple<option disabled>avocado\
         <option>banana<option>cherry</select>\
@@ -1295,7 +1295,7 @@ mod e101_m5_tests {
         function log(t) { document.title += ' ' + t; }\
         ['input', 'change'].forEach(function (t) {\
           s.addEventListener(t, function (e) {\
-            log(e.type + ':' + s.querySelector('[selected]').textContent); }); });\
+            log(e.type + ':' + s.selectedOptions[0].textContent); }); });\
         document.getElementById('d').onclick = function () { log('click'); };\
         </script>";
 

@@ -101,12 +101,12 @@ pub fn form_control_kind(doc: &Document, id: NodeId) -> Option<FormControl> {
             // Choice controls render natively (E14-M2): self-drawn at 13×13.
             if ty.eq_ignore_ascii_case("checkbox") {
                 return Some(FormControl::Checkbox {
-                    checked: doc.get_attribute(id, "checked").is_some(),
+                    checked: doc.checkedness(id), // E114-M1
                 });
             }
             if ty.eq_ignore_ascii_case("radio") {
                 return Some(FormControl::Radio {
-                    checked: doc.get_attribute(id, "checked").is_some(),
+                    checked: doc.checkedness(id),
                 });
             }
             // E14-M3: native swatch / slider controls.
@@ -165,7 +165,7 @@ pub fn form_control_kind(doc: &Document, id: NodeId) -> Option<FormControl> {
 /// A non-empty `value` shows the value (masked with `•` for `password`); else the
 /// `placeholder` (or empty) is shown grey.
 pub fn input_display(doc: &Document, id: NodeId, password: bool) -> (String, bool) {
-    let value = doc.get_attribute(id, "value").unwrap_or("");
+    let value = &doc.control_value(id); // E114-M1
     if !value.is_empty() {
         if password {
             ("\u{2022}".repeat(value.chars().count()), false)
@@ -183,9 +183,7 @@ pub fn input_display(doc: &Document, id: NodeId, password: bool) -> (String, boo
 /// a tag; `collect_text` recovers tag-free text only — real RCDATA is out of
 /// scope.)
 pub fn textarea_value(doc: &Document, id: NodeId) -> String {
-    let mut s = String::new();
-    collect_text(doc, id, &mut s);
-    s
+    doc.control_value(id) // E114-M1
 }
 
 /// Break a textarea value into painted lines: explicit `\n` (also `\r\n`) always
@@ -291,13 +289,8 @@ fn collect_text(doc: &Document, id: NodeId, out: &mut String) {
 /// `label` attribute if present, else its trimmed text content. Empty `<select>`
 /// (no options) → `""`.
 pub fn selected_option_text(doc: &Document, select_id: NodeId) -> String {
-    let mut options = Vec::new();
-    collect_options(doc, select_id, &mut options);
-    let chosen = options
-        .iter()
-        .find(|&&id| doc.get_attribute(id, "selected").is_some())
-        .or_else(|| options.first());
-    match chosen {
+    // E114-M1: the select's selectedness.
+    match doc.selected_options(select_id).first() {
         None => String::new(),
         Some(&id) => option_label(doc, id),
     }
@@ -389,7 +382,7 @@ pub fn select_option_label(doc: &Document, id: NodeId) -> String {
 
 /// E72-M1: whether an `<option>` is selected (has the `selected` attribute).
 pub fn option_is_selected(doc: &Document, id: NodeId) -> bool {
-    doc.get_attribute(id, "selected").is_some()
+    doc.selectedness(id) // E114-M1
 }
 
 /// Depth-first collect the `<option>` descendants of `select_id` in DOM order,
@@ -429,7 +422,9 @@ pub fn range_values(doc: &Document, id: NodeId) -> (f32, f32, f32) {
     };
     let min = num("min").unwrap_or(0.0);
     let max = num("max").unwrap_or(100.0);
-    let value = num("value").unwrap_or((min + max) / 2.0);
+    // E114-M1: the control state.
+    let value = doc.control_value(id).trim().parse::<f32>().ok();
+    let value = value.filter(|v| v.is_finite()).unwrap_or((min + max) / 2.0);
     let (lo, hi) = (min.min(max), min.max(max));
     (value.clamp(lo, hi), min, max)
 }

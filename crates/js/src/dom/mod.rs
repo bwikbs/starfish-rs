@@ -44,6 +44,7 @@ pub(crate) mod html;
 pub(crate) mod interfaces; // E107-M4
 pub(crate) mod message; // E99-M4
 mod members; // E107-M4
+mod options; // E114-M1
 pub(crate) mod navigation;
 mod node;
 pub(crate) mod observer;
@@ -565,6 +566,9 @@ pub(crate) fn install(
     }
     if let Err(e) = html::install(ctx, &document) {
         debug_assert!(false, "html shim failed: {e}"); // E108-M1
+    }
+    if let Err(e) = options::install(ctx, &document) {
+        debug_assert!(false, "options shim failed: {e}"); // E114-M1
     }
     if let Err(e) = selection::install(ctx, &document) {
         debug_assert!(false, "selection shim failed: {e}"); // E101-M2

@@ -280,7 +280,11 @@ fn set_action(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<J
 // property does not apply to, the getter yields `undefined` and the setter
 // stores a plain own property on the wrapper (what an assignment did before).
 //
-// shortcut: no dirty-value model (no defaultValue/defaultChecked) — value/checked reflect the attribute, so setAttribute('value', …) after user edits also changes .value; upgrade when form reset needs the default.
+// E114-M1: `value` and `checked` read and write the control state
+// (`starfish_dom::ControlState`), so the attributes stay the defaults.
+// shortcut: only the value modes "value" (an `<input>` of a text-like type)
+// and a `<textarea>` keep a dirty value; the other `<input>` types read and
+// write the attribute (mode "default"), with no "on" or fake path. E114-M3.
 
 const CONTROLS: &[&str] = &["input", "button", "select", "textarea"];
 const TEXT_CONTROLS: &[&str] = &["input", "textarea"];
@@ -372,13 +376,23 @@ fn get_value(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsV
         return Ok(JsValue::undefined());
     };
     let doc = h.shared.borrow();
-    let s = match doc.get_attribute(h.id, "value") {
-        Some(v) if tag != "textarea" => v.to_string(),
-        // A <textarea>'s value is its text; so is a value-less <option>'s.
-        _ if tag == "textarea" || tag == "option" => text_content(&doc, h.id),
-        _ => String::new(),
+    let s = match tag {
+        "textarea" => doc.control_value(h.id),
+        "input" if dirty_value_mode(&doc, h.id) => doc.control_value(h.id),
+        "option" => doc.option_value(h.id),
+        _ => doc.get_attribute(h.id, "value").unwrap_or("").to_string(),
     };
     Ok(JsString::from(s).into())
+}
+
+/// Whether `<input>` `id` is in the value mode "value" (it keeps a dirty value).
+fn dirty_value_mode(doc: &starfish_dom::Document, id: starfish_dom::NodeId) -> bool {
+    !matches!(
+        doc.input_kind(id),
+        None | Some(
+            "hidden" | "submit" | "image" | "reset" | "button" | "checkbox" | "radio" | "file"
+        )
+    )
 }
 
 fn set_value(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
@@ -390,19 +404,30 @@ fn set_value(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<Js
         Some(v) if v.is_null() => String::new(),
         _ => arg_str(args, 0, ctx)?,
     };
-    if tag == "textarea" {
-        return set_text_content(this, &[JsString::from(v).into()], ctx);
+    let dirty = tag == "textarea" || tag == "input" && dirty_value_mode(&h.shared.borrow(), h.id);
+    if dirty {
+        h.shared.borrow_mut().set_control_value(h.id, &v);
+        return Ok(JsValue::undefined());
     }
     write_attr(ctx, &h, "value", Some(&v));
     Ok(JsValue::undefined())
 }
 
 fn get_checked(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
-    form_bool(this, &["input"], "checked")
+    let Some((h, _)) = form_tag(this, &["input"])? else {
+        return Ok(JsValue::undefined());
+    };
+    let on = h.shared.borrow().checkedness(h.id);
+    Ok(on.into())
 }
 
 fn set_checked(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    form_set_bool(this, args, ctx, &["input"], "checked")
+    let Some((h, _)) = form_tag(this, &["input"])? else {
+        return expando(this, "checked", args, ctx);
+    };
+    let on = args.first().is_some_and(JsValue::to_boolean);
+    h.shared.borrow_mut().set_checkedness(h.id, on);
+    Ok(JsValue::undefined())
 }
 
 fn get_disabled(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {

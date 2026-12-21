@@ -5159,7 +5159,9 @@ el.remove();\
                 "|false|false|false|text||",
                 "||false|false|||",
                 "|submit|false|One|One", // E101-M6: a select's value is its option's
-                "v|true|true|true|checkbox|n|ph",
+                // E114-M3: "v" — a type change out of the value mode "value"
+                // writes the dirty value to the attribute.
+                "|true|true|true|checkbox|n|ph",
                 "|false|false|false",
                 "true|true|tn|tp",
                 "|||",
@@ -5176,34 +5178,38 @@ el.remove();\
     }
 
     #[test]
-    fn checked_toggles_the_attribute() {
+    fn checked_is_apart_from_the_attribute() {
+        // E114-M1: `checked` sets the dirty checkedness; the attribute is
+        // `defaultChecked` and no longer moves it.
         let (doc, out) = run(
             "<input id=c type=checkbox><script>var c=document.getElementById('c');\
              c.checked=true; console.log(c.hasAttribute('checked'), c.checked);\
              c.checked=false; console.log(c.hasAttribute('checked'), c.checked);\
-             c.setAttribute('checked', ''); console.log(c.checked);</script>",
+             c.setAttribute('checked', ''); console.log(c.checked, c.defaultChecked);</script>",
         );
-        assert_eq!(texts(&out.console), ["true true", "false false", "true"]);
-        assert_eq!(doc.get_attribute(by_id(&doc, "c"), "checked"), Some(""));
+        assert_eq!(texts(&out.console), ["false true", "false false", "false true"]);
+        let c = by_id(&doc, "c");
+        assert_eq!(doc.get_attribute(c, "checked"), Some(""));
+        assert!(!doc.checkedness(c));
     }
 
     #[test]
-    fn textarea_value_is_its_text() {
+    fn textarea_value_is_apart_from_its_text() {
+        // E114-M1: the text is the default value; `value` sets the dirty one.
         let (doc, out) = run(
             "<textarea id=t>old</textarea><script>var t=document.getElementById('t');\
              console.log(t.value); t.value='a\\nb';\
-             console.log(t.value === 'a\\nb', t.textContent === 'a\\nb', t.childNodes.length, \
+             console.log(t.value === 'a\\nb', t.textContent, t.childNodes.length, \
                t.hasAttribute('value'));\
-             t.value=''; console.log(t.value === '', t.childNodes.length);\
+             t.value=''; console.log(t.value === '', t.defaultValue);\
              t.value='x\\ny'; console.log(t.value === 'x\\ny');</script>",
         );
-        assert_eq!(
-            texts(&out.console),
-            ["old", "true true 1 false", "true 0", "true"]
-        );
-        let kids = doc.children(by_id(&doc, "t"));
+        assert_eq!(texts(&out.console), ["old", "true old 1 false", "true old", "true"]);
+        let t = by_id(&doc, "t");
+        let kids = doc.children(t);
         assert_eq!(kids.len(), 1);
-        assert!(matches!(doc.kind(kids[0]), starfish_dom::NodeKind::Text(s) if &**s == "x\ny"));
+        assert!(matches!(doc.kind(kids[0]), starfish_dom::NodeKind::Text(s) if &**s == "old"));
+        assert_eq!(doc.control_value(t), "x\ny");
     }
 
     #[test]
@@ -5213,10 +5219,11 @@ el.remove();\
              function(e){ console.log(e.target.value); e.target.value += '!'; });</script>",
         );
         let i = by_id(&s.document(), "i");
-        s.document_mut().set_attribute(i, "value", "typed");
+        s.document_mut().set_control_value(i, "typed"); // E114-M1: what typing sets
         let before = s.document().mutation_version();
         assert_eq!(texts(&s.dispatch_event(i, "input").console), ["typed"]);
-        assert_eq!(s.document().get_attribute(i, "value"), Some("typed!"));
+        assert_eq!(s.document().control_value(i), "typed!");
+        assert_eq!(s.document().get_attribute(i, "value"), None);
         assert!(s.document().mutation_version() > before);
     }
 

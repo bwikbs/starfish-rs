@@ -91,10 +91,8 @@ impl Page<'_> {
     /// becomes the selected one. Returns whether the selection changed
     /// (not for a header, a disabled option or the one already selected);
     /// the caller then fires `input` and `change`.
-    // shortcut: selectedness is the `selected` content attribute, as
-    // everywhere in the engine (form data, paint, `option.selected`), so a
-    // pick shows in `[selected]` selectors and `defaultSelected`; split
-    // the two when the script side gets real selectedness.
+    // E114-M1: the pick is the option's selectedness, not its `selected`
+    // attribute (`defaultSelected`).
     pub fn choose_option(&mut self, node: NodeId, row: usize) -> bool {
         if let Some(out) = frames::with(self, node, |p, n| p.choose_option(n, row)) {
             return out;
@@ -108,16 +106,7 @@ impl Page<'_> {
         if o.disabled || o.selected {
             return false;
         }
-        self.mutate(|doc| {
-            for &(id, _) in &rows {
-                let Some(id) = id else { continue };
-                if id == *pick {
-                    doc.set_attribute(id, "selected", "");
-                } else if doc.get_attribute(id, "selected").is_some() {
-                    doc.remove_attribute(id, "selected");
-                }
-            }
-        })
+        self.mutate(|doc| doc.set_selectedness(*pick, true))
     }
 }
 

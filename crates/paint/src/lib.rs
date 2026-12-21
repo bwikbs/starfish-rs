@@ -784,41 +784,19 @@ fn choice_input(doc: &Document, n: NodeId) -> Option<bool> {
     }
 }
 
-/// [`Page::activate`] on the document: checkedness is the `checked`
-/// attribute — what layout, `:checked` and `FormData` all read.
-// shortcut: `<fieldset disabled>` and the `form=` attribute are not honoured;
-// add them when a page relies on either.
+/// [`Page::activate`] on the document: the checkedness of the control state
+/// (E114-M1) — what layout, `:checked` and `FormData` all read. Checking a
+/// radio unchecks its group (`Document::set_checkedness`).
+// shortcut: `<fieldset disabled>` is not honoured; add it when a page relies on it.
 fn activate_default(doc: &mut Document, node: NodeId) {
     let Some(target) = activation_target(doc, node) else {
         return;
     };
     let radio = choice_input(doc, target) == Some(true);
-    let has = |n, a| doc.get_attribute(n, a).is_some();
-    if radio && has(target, "checked") {
-        return;
+    let checked = doc.checkedness(target);
+    if !(radio && checked) {
+        doc.set_checkedness(target, !checked);
     }
-    if !radio {
-        if !doc.remove_attribute(target, "checked") {
-            doc.set_attribute(target, "checked", "");
-        }
-        return;
-    }
-    // The rest of the radio group: same non-empty name, same form (or none).
-    let name = doc.get_attribute(target, "name").filter(|n| !n.is_empty());
-    let group: Vec<NodeId> = subtree(doc, doc.root())
-        .into_iter()
-        .filter(|&n| {
-            choice_input(doc, n) == Some(true)
-                && name.is_some()
-                && doc.get_attribute(n, "name") == name
-                && has(n, "checked")
-                && doc.form_owner(n) == doc.form_owner(target)
-        })
-        .collect();
-    for n in group {
-        doc.remove_attribute(n, "checked");
-    }
-    doc.set_attribute(target, "checked", "");
 }
 
 /// The enabled checkbox / radio a click on `node` acts on, after resolving the
@@ -846,8 +824,8 @@ fn activation_target(doc: &Document, node: NodeId) -> Option<NodeId> {
 }
 
 /// The value of the editable text control `n` — an `<input>` of a text-like
-/// type (its `value` attribute) or a `<textarea>` (its text content), as layout
-/// shows it; `None` when `n` is not one or is `disabled` / `readonly`.
+/// type or a `<textarea>`, its control state (E114-M1), as layout shows it;
+/// `None` when `n` is not one or is `disabled` / `readonly`.
 fn text_value(doc: &Document, n: NodeId) -> Option<String> {
     let attr = |a| doc.get_attribute(n, a);
     if attr("disabled").is_some() || attr("readonly").is_some() {
@@ -861,7 +839,7 @@ fn text_value(doc: &Document, n: NodeId) -> Option<String> {
                 ty.as_str(),
                 "" | "text" | "search" | "url" | "tel" | "email" | "password" | "number"
             );
-            text_like.then(|| attr("value").unwrap_or("").to_string())
+            text_like.then(|| doc.control_value(n))
         }
         _ => None,
     }
@@ -976,18 +954,9 @@ fn caret_rect(
     sp.rect(Rect { x, y, width: 1.0, height })
 }
 
-/// Store `value` where [`text_value`] reads it.
+/// Store `value` where [`text_value`] reads it: the dirty value (E114-M1).
 fn set_text_value(doc: &mut Document, n: NodeId, value: &str) {
-    if doc.tag_name(n) == Some("input") {
-        return doc.set_attribute(n, "value", value);
-    }
-    for c in doc.children(n) {
-        doc.detach(c);
-    }
-    if !value.is_empty() {
-        let text = doc.create_text(value);
-        doc.append_child(n, text);
-    }
+    doc.set_control_value(n, value);
 }
 
 /// [`Page::form_request`] on the document.
@@ -1027,7 +996,7 @@ fn form_submission(doc: &Document, base: &Url, node: NodeId) -> Option<Submissio
         };
         let value = |default: &str| attr(n, "value").unwrap_or(default).to_string();
         match (doc.tag_name(n), ty(n).as_str()) {
-            (Some("input"), "checkbox" | "radio") if attr(n, "checked").is_some() => {
+            (Some("input"), "checkbox" | "radio") if doc.checkedness(n) => {
                 data.push((name, value("on")));
             }
             // Buttons count only as the submitter.
@@ -1037,26 +1006,14 @@ fn form_submission(doc: &Document, base: &Url, node: NodeId) -> Option<Submissio
             (Some("button"), _) => {}
             (Some("input"), "checkbox" | "radio" | "submit" | "image") => {}
             (Some("input"), "button" | "reset" | "file") => {}
-            (Some("input"), _) => data.push((name, value(""))),
+            (Some("input"), _) => data.push((name, doc.control_value(n))), // E114-M1
             (Some("textarea"), _) => {
                 let text = starfish_layout::textarea_value(doc, n);
                 data.push((name, text.replace("\r\n", "\n").replace('\n', "\r\n")));
             }
             (Some("select"), _) => {
-                let multiple = attr(n, "multiple").is_some();
-                let options =
-                    || subtree(doc, n).into_iter().filter(|&o| doc.tag_name(o) == Some("option"));
-                let mut picked: Vec<NodeId> = options()
-                    .filter(|&o| attr(o, "selected").is_some())
-                    .take(if multiple { usize::MAX } else { 1 })
-                    .collect();
-                if !multiple && picked.is_empty() {
-                    picked.extend(options().next());
-                }
-                for o in picked {
-                    // An option without `value` submits its text.
-                    let text = || starfish_layout::textarea_value(doc, o).trim().to_string();
-                    data.push((name, attr(o, "value").map_or_else(text, str::to_string)));
+                for o in doc.selected_options(n) {
+                    data.push((name, doc.option_value(o))); // E114-M1
                 }
             }
             _ => {}
@@ -1857,7 +1814,7 @@ impl<'a> Page<'a> {
         let before = subtree(doc, doc.root())
             .into_iter()
             .filter(|&n| choice_input(doc, n).is_some())
-            .map(|n| (n, doc.get_attribute(n, "checked").is_some()))
+            .map(|n| (n, doc.checkedness(n)))
             .collect();
         self.activate(node).then_some(before)
     }
@@ -1869,12 +1826,8 @@ impl<'a> Page<'a> {
         }
         self.mutate(|doc| {
             for &(n, checked) in before {
-                if doc.get_attribute(n, "checked").is_some() != checked {
-                    if checked {
-                        doc.set_attribute(n, "checked", "");
-                    } else {
-                        doc.remove_attribute(n, "checked");
-                    }
+                if doc.checkedness(n) != checked {
+                    doc.update_control_state(n, |s| s.checked = Some(checked)); // E114-M1
                 }
             }
         });
@@ -6466,25 +6419,34 @@ mod tests {
         page.doc.get_attribute(page.fragment_target(id).unwrap(), name)
     }
 
+    /// E114-M1: the value of control `id` (its state, not its attribute).
+    fn value(page: &Page, id: &str) -> String {
+        page.doc.control_value(page.fragment_target(id).unwrap())
+    }
+
+    /// E114-M1: the checkedness of control `id`.
+    fn checked(page: &Page, id: &str) -> bool {
+        page.doc.checkedness(page.fragment_target(id).unwrap())
+    }
+
     #[cfg(feature = "js")] // E104-M5
     #[test]
     fn activate_toggles_checkbox_for_pixels_and_scripts() {
-        // The JS bindings have no `.checked` IDL property: scripts read the
-        // `checked` attribute, like the renderer.
+        // E114-M1: scripts read the checkedness the renderer draws.
         let html = "<html><body><input type='checkbox' id='c'><button id='b' onclick=\"\
                     this.setAttribute('data-c', String(document.getElementById('c')\
-                    .hasAttribute('checked')))\">b</button></body></html>";
+                    .checked))\">b</button></body></html>";
         let mut page = live(html);
         let (c, b) = (page.fragment_target("c").unwrap(), page.fragment_target("b").unwrap());
         let (off, _) = page.render(200.0, 0.0);
         assert!(page.activate(c));
-        assert_eq!(attr(&page, "c", "checked"), Some(""));
+        assert!(checked(&page, "c"));
         let (on, _) = page.render(200.0, 0.0);
         assert_ne!(off.data(), on.data());
         page.dispatch_event(b, "click");
         assert_eq!(attr(&page, "b", "data-c"), Some("true"));
         assert!(page.activate(c));
-        assert_eq!(attr(&page, "c", "checked"), None);
+        assert!(!checked(&page, "c"));
         page.dispatch_event(b, "click");
         assert_eq!(attr(&page, "b", "data-c"), Some("false"));
 
@@ -6507,8 +6469,7 @@ mod tests {
              <input type='radio' id='n1' checked><input type='radio' id='n2'></body></html>",
         );
         let id = |p: &Page, s| p.fragment_target(s).unwrap();
-        let checked = |p: &Page, s| attr(p, s, "checked").is_some();
-        assert!(page.activate(id(&page, "b")));
+                assert!(page.activate(id(&page, "b")));
         assert!(checked(&page, "b") && !checked(&page, "a"));
         // Another name, another form: untouched.
         assert!(checked(&page, "o") && checked(&page, "f"));
@@ -6530,8 +6491,7 @@ mod tests {
              </body></html>",
         );
         let id = |p: &Page, s| p.fragment_target(s).unwrap();
-        let checked = |p: &Page, s| attr(p, s, "checked").is_some();
-        assert!(page.activate(id(&page, "l")));
+                assert!(page.activate(id(&page, "l")));
         assert!(checked(&page, "c"));
         assert!(page.activate(id(&page, "w")));
         assert!(checked(&page, "d"));
@@ -6617,9 +6577,9 @@ mod tests {
         }
         // Some ⇒ activating toggles that control.
         assert!(page.activate(id(&page, "s")));
-        assert_eq!(attr(&page, "d", "checked"), Some(""));
+        assert!(checked(&page, "d"));
         assert!(page.activate(id(&page, "l")));
-        assert_eq!(attr(&page, "c", "checked"), Some(""));
+        assert!(checked(&page, "c"));
     }
 
     #[cfg(feature = "js")] // E104-M5
@@ -6629,14 +6589,14 @@ mod tests {
                     <input id='ro' readonly><input id='dis' disabled>\
                     <input id='cb' type='checkbox'><textarea id='t'>x</textarea><p id='p'>p</p>\
                     <button id='b' onclick=\"this.setAttribute('data-v', \
-                    document.getElementById('i').getAttribute('value') + '|' + \
-                    document.getElementById('t').textContent)\">b</button></body></html>";
+                    document.getElementById('i').value + '|' + \
+                    document.getElementById('t').value)\">b</button></body></html>";
         let mut page = live(html);
         let id = |p: &Page, s| p.fragment_target(s).unwrap();
         let (before, _) = page.render(200.0, 0.0);
         // Newlines never enter an <input>; a <textarea> keeps them (not `\r`).
         assert!(page.insert_text(id(&page, "i"), "b\r\nc"));
-        assert_eq!(attr(&page, "i", "value"), Some("abc"));
+        assert_eq!(value(&page, "i"), "abc");
         assert_ne!(before.data(), page.render(200.0, 0.0).0.data());
         assert!(!page.insert_text(id(&page, "i"), "\n"));
         assert!(page.insert_text(id(&page, "t"), "\r\ny"));
@@ -6646,7 +6606,7 @@ mod tests {
         assert_eq!(attr(&page, "b", "data-v"), Some("abc|x\ny"));
         // maxlength counts chars and truncates the insertion.
         assert!(page.insert_text(id(&page, "m"), "한글"));
-        assert_eq!(attr(&page, "m", "value"), Some("ab한"));
+        assert_eq!(value(&page, "m"), "ab한");
         assert!(!page.insert_text(id(&page, "m"), "z"));
         for s in ["ro", "dis", "cb", "p"] {
             assert!(!page.insert_text(id(&page, s), "z"), "{s}");
@@ -6656,7 +6616,7 @@ mod tests {
         let base = Url::parse("http://example.com/").unwrap();
         let mut dead = Page::load(html, &base, 200.0, &LocalLoader, MediaPrefs::default());
         assert!(dead.insert_text(id(&dead, "i"), "bc"));
-        assert_eq!(attr(&dead, "i", "value"), Some("abc"));
+        assert_eq!(value(&dead, "i"), "abc");
     }
 
     #[test]
@@ -6666,9 +6626,9 @@ mod tests {
         );
         let (i, t) = (page.fragment_target("i").unwrap(), page.fragment_target("t").unwrap());
         assert!(page.delete_backward(i));
-        assert_eq!(attr(&page, "i", "value"), Some("a"));
+        assert_eq!(value(&page, "i"), "a");
         assert!(page.delete_backward(i));
-        assert_eq!(attr(&page, "i", "value"), Some(""));
+        assert_eq!(value(&page, "i"), "");
         assert!(!page.delete_backward(i));
         let (two, _) = page.render(200.0, 0.0);
         assert!(page.delete_backward(t));
@@ -7030,15 +6990,15 @@ mod tests {
         assert!(page.move_caret(i, CaretMove::Left));
         assert_eq!(cx(&mut page, "i"), ab);
         assert!(page.insert_text(i, "X"));
-        assert_eq!(attr(&page, "i", "value"), Some("abXc"));
+        assert_eq!(value(&page, "i"), "abXc");
         let after_x = cx(&mut page, "i");
         assert!(after_x > ab && after_x < caret_x_after("<input id='i'>", "abXc"));
         // Backspace removes the X before the caret, Delete the c after it.
         assert!(page.delete_backward(i));
-        assert_eq!(attr(&page, "i", "value"), Some("abc"));
+        assert_eq!(value(&page, "i"), "abc");
         assert_eq!(cx(&mut page, "i"), ab);
         assert!(page.delete_forward(i));
-        assert_eq!(attr(&page, "i", "value"), Some("ab"));
+        assert_eq!(value(&page, "i"), "ab");
         assert!(!page.delete_forward(i), "at the end");
 
         page.insert_text(i, "c");
@@ -7046,7 +7006,7 @@ mod tests {
         assert_eq!(cx(&mut page, "i"), empty);
         assert!(!page.move_caret(i, CaretMove::Left) && !page.move_caret(i, CaretMove::Home));
         assert!(!page.delete_backward(i), "at the start");
-        assert_eq!(attr(&page, "i", "value"), Some("abc"));
+        assert_eq!(value(&page, "i"), "abc");
         assert!(page.move_caret(i, CaretMove::Right));
         assert!(page.move_caret(i, CaretMove::End));
         assert_eq!(cx(&mut page, "i"), abc);
@@ -7065,9 +7025,9 @@ mod tests {
         let (i, p) = (page.fragment_target("i").unwrap(), page.fragment_target("p").unwrap());
         assert!(page.move_caret(i, CaretMove::Left) && page.move_caret(i, CaretMove::Left));
         assert!(page.insert_text(i, "b"));
-        assert_eq!(attr(&page, "i", "value"), Some("한b글a"));
+        assert_eq!(value(&page, "i"), "한b글a");
         assert!(page.delete_forward(i) && page.delete_backward(i) && page.delete_backward(i));
-        assert_eq!(attr(&page, "i", "value"), Some("a"));
+        assert_eq!(value(&page, "i"), "a");
 
         // A password caret steps over one bullet per character.
         page.insert_text(p, "Wi");
@@ -7089,7 +7049,7 @@ mod tests {
         assert_eq!(cx(&mut page, "i"), caret_x_after("<input id='i'>", "ab"));
         assert!(!page.delete_forward(i) && !page.move_caret(i, CaretMove::Right));
         assert!(page.insert_text(i, "c"));
-        assert_eq!(attr(&page, "i", "value"), Some("abc"));
+        assert_eq!(value(&page, "i"), "abc");
     }
 
     #[test]
@@ -7116,7 +7076,7 @@ mod tests {
         assert!(page.place_caret(i, (1000.0, y)));
         assert_eq!(cx(&mut page, "i"), abc);
         page.insert_text(i, "d");
-        assert_eq!(attr(&page, "i", "value"), Some("abcd"));
+        assert_eq!(value(&page, "i"), "abcd");
     }
 
     #[test]
@@ -7172,11 +7132,11 @@ mod tests {
         let end = caret_x_after("<input id='a' value='abc'><input id='i' value='xyz'>", "");
         assert_eq!(cx(&mut page, "b"), end);
         assert!(page.insert_text(b, "!"));
-        assert_eq!(attr(&page, "b", "value"), Some("xyz!"));
+        assert_eq!(value(&page, "b"), "xyz!");
         // E101-M3: the first control keeps its own caret (it used to be
         // forgotten: the selection is per control now, as scripts see it).
         assert!(page.insert_text(a, "d"));
-        assert_eq!(attr(&page, "a", "value"), Some("dabc"));
+        assert_eq!(value(&page, "a"), "dabc");
     }
 
     #[test]

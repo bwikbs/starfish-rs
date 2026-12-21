@@ -1,4 +1,4 @@
-# 인수인계 — starfish-rs (2026-12-18 기준)
+# 인수인계 — starfish-rs (2026-12-21 기준)
 
 이 문서는 이 저장소 작업을 이어받는 에이전트를 위한 것입니다. 맨 위부터 읽으면
 "지금 어디까지 했고, 다음에 무엇을 어떻게 하며, 무엇을 지켜야 하는지"를 알 수
@@ -91,7 +91,12 @@
   - Epic 113(`docs/ROADMAP-epic113.md`): `el.style` 값 문법 검사(`style/src/grammar.rs`): 정렬·box-shadow·gap·url 수식자(M1),
     color-scheme·text-wrap·애니메이션 시간·text-shadow·flex·transform-origin·그라디언트 위치 등과 정규 순서(M2).
     css-align 195→268, css-masking 37→87, css-text 588→812, css-backgrounds 213→265, 새 손실 없음.
-- 다음 작업: 백로그(`docs/design/E108-M6.md` "Left as they are",
+- **진행 중: Epic 114**(`docs/ROADMAP-epic114.md`): 폼 컨트롤 상태. M1 완료 — 값·체크 상태·option 선택 상태를
+  속성과 분리해 요소에 둠(`Element::state`, `dom/src/{forms,select,sanitize}.rs`). layout·paint·style·`FormData`·a11y·
+  스크립트가 모두 `Document::control_value` / `checkedness` / `selected_options` 등을 읽음(세 속성을 현재 상태로 읽지 말 것).
+  select의 스크립트 쪽은 `js/src/dom/options.{rs,js}`. 남은 것: M2(option 선택 상태 스펙), M3(값 모드·정제·`reset()`),
+  M4(사용자 입력 이벤트·라디오 키보드), M5(통합).
+- 다음 작업(E114 뒤): 백로그(`docs/design/E108-M6.md` "Left as they are",
   `docs/ROADMAP-epic108.md` M5의 미룬 항목). WPT 전체 재측정(2026-12-18): 74.1 %(testdriver 제외; testdriver 24.1 %),
   `tests/wpt/baseline/`이 전 목록의 기준선. 밀린 것: 실제 창에서 E101 수동 확인.
   C++ 참고 저장소(`bfb7295`)와 고정 커밋 WPT는 `~/workspace/work_lwe/work1/starfish`(`third_party/wpt`)에 있습니다(읽기 전용).

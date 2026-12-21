@@ -4,7 +4,7 @@ use starfish_css::{
     AttrOp, AttrSelector, Combinator, Compound, Nth, PseudoClass, PseudoElement, RelativeSelector,
     Selector, SelectorPart,
 };
-use starfish_dom::{Document, NodeId, NodeKind};
+use starfish_dom::{Document, NodeId};
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -327,23 +327,11 @@ fn is_validation_candidate(doc: &Document, el: NodeId) -> bool {
     }
 }
 
-/// The control's current value as a string (E39-M3). For `<input>`/`<select>`
-/// it is the `value` attribute (default empty); for `<textarea>` it is the
-/// `value` attribute if present, else its text content.
+/// The control's current value as a string (E39-M3), from its state (E114-M1).
+// shortcut: a `<select>` reads its `value` attribute, so a `required` one is
+// always missing its value; E114-M2 gives it its selected option's.
 fn control_value(doc: &Document, el: NodeId) -> String {
-    if doc.tag_name(el) == Some("textarea") {
-        if let Some(v) = doc.get_attribute(el, "value") {
-            return v.to_string();
-        }
-        let mut s = String::new();
-        for c in doc.children(el) {
-            if let NodeKind::Text(t) = doc.kind(c) {
-                s.push_str(t);
-            }
-        }
-        return s;
-    }
-    doc.get_attribute(el, "value").unwrap_or("").to_string()
+    doc.control_value(el)
 }
 
 /// Basic `type=email` validity: a single `@` with non-empty local + domain.
@@ -530,8 +518,7 @@ fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass, hm: Option<&HasMe
         PseudoClass::PlaceholderShown => {
             matches!(tag, Some("input" | "textarea"))
                 && has("placeholder")
-                && doc.get_attribute(el, "value").unwrap_or("").is_empty()
-                && doc.is_empty_element(el)
+                && doc.control_value(el).is_empty()
         }
         // E108-M4: the element a query started from, else the root.
         PseudoClass::Scope => SCOPE.get().map_or_else(|| doc.is_root_element(el), |s| s == el),
@@ -540,9 +527,15 @@ fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass, hm: Option<&HasMe
         PseudoClass::Dir(want) => crate::directionality(doc, el) == want,
         PseudoClass::Not(inner) => !compound_matches(doc, el, inner, hm),
         // E14-M3 form-state pseudo-classes (own-attribute based).
+        // E114-M1: the state, not the attributes (those are `:default`).
+        // shortcut: an option's own flag, not `selectedness` (which a select's
+        // other options decide, so the cascade cache and the incremental
+        // restyle would miss it); E114-M2 keeps selectedness on each option.
         PseudoClass::Checked => {
-            matches!(input_type(doc, el).as_deref(), Some("checkbox" | "radio")) && has("checked")
-                || (tag == Some("option") && has("selected"))
+            let own = doc.control_state(el).and_then(|s| s.selected);
+            matches!(input_type(doc, el).as_deref(), Some("checkbox" | "radio"))
+                && doc.checkedness(el)
+                || (tag == Some("option") && own.unwrap_or_else(|| has("selected")))
         }
         // E108-M5: a fieldset or optgroup disables what it holds.
         // shortcut: styles are not redone below a fieldset whose `disabled`

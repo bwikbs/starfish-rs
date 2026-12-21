@@ -19,6 +19,11 @@ impl MemoryReport for Document {
                     names += e.name.capacity();
                     attrs += e.attrs.capacity() * size_of::<Attr>();
                     attrs += e.attrs.iter().map(|a| a.name.capacity() + a.value.capacity()).sum::<usize>();
+                    // E114-M1: the control state counts with the attributes it shadows.
+                    if let Some(st) = &e.state {
+                        attrs += size_of::<crate::ControlState>()
+                            + st.value.as_ref().map_or(0, String::capacity);
+                    }
                 }
                 _ => {}
             }

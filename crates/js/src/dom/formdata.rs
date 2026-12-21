@@ -11,7 +11,7 @@
 use boa_engine::class::{Class, ClassBuilder};
 use boa_engine::object::builtins::JsArray;
 use boa_engine::{Context, Finalize, JsData, JsNativeError, JsResult, JsString, JsValue, Trace};
-use starfish_dom::{Document, NodeId, NodeKind};
+use starfish_dom::{Document, NodeId};
 
 use super::node::arg_str;
 use super::{method, NodeHandle};
@@ -83,7 +83,10 @@ fn collect_form_entries(doc: &Document, form: NodeId) -> Vec<(String, String)> {
 }
 
 /// The control's submitted value, or `None` when it is not successful (an
-/// unchecked checkbox/radio, or a non-control element).
+/// unchecked checkbox/radio, or a non-control element). E114-M1: from the
+/// control state.
+// shortcut: a `<select multiple>` gives its first selected option only;
+// E114-M2 gives one entry per selected option.
 fn successful_value(doc: &Document, id: NodeId) -> Option<String> {
     match doc.tag_name(id) {
         Some("input") => {
@@ -93,7 +96,7 @@ fn successful_value(doc: &Document, id: NodeId) -> Option<String> {
                 .to_ascii_lowercase();
             match kind.as_str() {
                 "checkbox" | "radio" => {
-                    if doc.get_attribute(id, "checked").is_some() {
+                    if doc.checkedness(id) {
                         Some(doc.get_attribute(id, "value").unwrap_or("on").to_string())
                     } else {
                         None
@@ -101,71 +104,13 @@ fn successful_value(doc: &Document, id: NodeId) -> Option<String> {
                 }
                 // Non-submitting input kinds are not part of the data set.
                 "submit" | "reset" | "button" | "image" | "file" => None,
-                _ => Some(doc.get_attribute(id, "value").unwrap_or("").to_string()),
+                _ => Some(doc.control_value(id)),
             }
         }
-        Some("textarea") => Some(textarea_value(doc, id)),
-        Some("select") => Some(select_value(doc, id)),
+        Some("textarea") => Some(doc.control_value(id)),
+        Some("select") => Some(doc.select_value(id)),
         _ => None,
     }
-}
-
-/// A `<textarea>`'s value: the `value` attribute if present, else its text.
-fn textarea_value(doc: &Document, id: NodeId) -> String {
-    if let Some(v) = doc.get_attribute(id, "value") {
-        return v.to_string();
-    }
-    let mut s = String::new();
-    for c in doc.children(id) {
-        if let NodeKind::Text(t) = doc.kind(c) {
-            s.push_str(t);
-        }
-    }
-    s
-}
-
-/// A `<select>`'s value: the selected `<option>` (one with a `selected`
-/// attribute, else the first option) value attribute, defaulting to its text.
-fn select_value(doc: &Document, id: NodeId) -> String {
-    let options: Vec<NodeId> = {
-        let mut out = Vec::new();
-        let mut stack: Vec<NodeId> = doc.children(id).into_iter().rev().collect();
-        while let Some(n) = stack.pop() {
-            if doc.tag_name(n) == Some("option") {
-                out.push(n);
-            }
-            for c in doc.children(n).into_iter().rev() {
-                stack.push(c);
-            }
-        }
-        out
-    };
-    let chosen = options
-        .iter()
-        .find(|&&o| doc.get_attribute(o, "selected").is_some())
-        .or_else(|| options.first());
-    match chosen {
-        Some(&o) => match doc.get_attribute(o, "value") {
-            Some(v) => v.to_string(),
-            None => option_text(doc, o),
-        },
-        None => String::new(),
-    }
-}
-
-/// An `<option>`'s text content (its descendant Text payloads).
-fn option_text(doc: &Document, id: NodeId) -> String {
-    let mut s = String::new();
-    let mut stack: Vec<NodeId> = doc.children(id).into_iter().rev().collect();
-    while let Some(n) = stack.pop() {
-        if let NodeKind::Text(t) = doc.kind(n) {
-            s.push_str(t);
-        }
-        for c in doc.children(n).into_iter().rev() {
-            stack.push(c);
-        }
-    }
-    s.trim().to_string()
 }
 
 fn with_fd<R>(this: &JsValue, f: impl FnOnce(&FormData) -> R) -> JsResult<R> {
