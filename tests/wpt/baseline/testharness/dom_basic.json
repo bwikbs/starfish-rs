@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -14,7 +14,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 117,
     "outcome": "pass",
     "subtests": [
       {
@@ -73,7 +73,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 126,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -147,7 +147,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -170,7 +170,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -183,7 +183,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [
       {
@@ -209,7 +209,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -222,7 +222,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -240,7 +240,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -253,7 +253,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [
       {
@@ -296,7 +296,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [
       {
@@ -364,7 +364,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -377,7 +377,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -390,7 +390,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [
       {
@@ -438,7 +438,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [
       {
@@ -481,7 +481,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -507,7 +507,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4242,
+    "ms": 4251,
     "outcome": "pass",
     "subtests": [
       {
@@ -520,7 +520,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -543,7 +543,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 112,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [
       {
@@ -571,7 +571,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 126,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -584,7 +584,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4229,
+    "ms": 4220,
     "outcome": "pass",
     "subtests": [
       {
@@ -597,7 +597,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -625,7 +625,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4223,
+    "ms": 4306,
     "outcome": "pass",
     "subtests": [
       {
@@ -653,7 +653,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 152,
     "outcome": "fail",
     "subtests": [
       {
@@ -716,7 +716,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4228,
+    "ms": 4255,
     "outcome": "fail",
     "subtests": [
       {
@@ -779,7 +779,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -797,7 +797,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 126,
+    "ms": 127,
     "outcome": "fail",
     "subtests": [
       {
@@ -825,7 +825,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -843,7 +843,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [
       {
@@ -856,7 +856,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 117,
     "outcome": "pass",
     "subtests": [
       {
@@ -869,8 +869,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
-    "outcome": "fail",
+    "ms": 117,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -888,27 +888,27 @@
         "pass": true
       },
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": null,
         "name": "Testing parentNode",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": null,
         "name": "Testing previousSibling",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": null,
         "name": "Testing previousNode",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/dom/traversal/TreeWalker-traversal-skip.html"
   },
   {
     "kind": "testharness",
-    "ms": 122,
-    "outcome": "fail",
+    "ms": 112,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -916,40 +916,40 @@
         "pass": true
       },
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": null,
         "name": "Testing previousSibling",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/dom/traversal/TreeWalker-traversal-skip-most.html"
   },
   {
     "kind": "testharness",
-    "ms": 117,
-    "outcome": "fail",
+    "ms": 111,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: expected \"B2\" but got \"D1\"",
+        "message": null,
         "name": "Test that previousNode properly respects the filter.",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/dom/traversal/TreeWalker-previousNodeLastChildReject.html"
   },
   {
     "kind": "testharness",
-    "ms": 117,
-    "outcome": "fail",
+    "ms": 111,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: expected \"B2\" but got \"C1\"",
+        "message": null,
         "name": "Testing nextNode",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"B2\" but got \"C1\"",
+        "message": null,
         "name": "Testing firstChild",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -957,27 +957,27 @@
         "pass": true
       },
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": null,
         "name": "Testing parentNode",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": null,
         "name": "Testing previousSibling",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": null,
         "name": "Testing previousNode",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/dom/traversal/TreeWalker-traversal-reject.html"
   },
   {
     "kind": "testharness",
-    "ms": 116,
-    "outcome": "fail",
+    "ms": 106,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -985,17 +985,17 @@
         "pass": true
       },
       {
-        "message": "assert_true: Object [object Object] doesn't have SHOW_ATTRIBUTE expected true got false",
+        "message": null,
         "name": "Constants for whatToShow on NodeFilter interface object.",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/dom/traversal/NodeFilter-constants.html"
   },
   {
     "kind": "testharness",
-    "ms": 117,
-    "outcome": "fail",
+    "ms": 111,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -1003,42 +1003,42 @@
         "pass": true
       },
       {
-        "message": "assert_throws_js: function \"function() { w.currentNode = null; }\" did not throw",
+        "message": null,
         "name": "Test that setting currentNode to non-Node values throws.",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected Element node <html><!-- Test adapted from chromium/source/src/third_pa... but got Element node <div id=\"subTree\"><p>Lorem ipsum <span>dolor <b>sit</b> a...",
+        "message": null,
         "name": "Test that we handle setting the currentNode to arbitrary nodes not under the root element.",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected Element node <div id=\"subTree\"><p>Lorem ipsum <span>dolor <b>sit</b> a... but got Element node <p>Lorem ipsum <span>dolor <b>sit</b> amet</span>, consec...",
+        "message": null,
         "name": "Test how we handle the case when the traversed to node is within the root, but the currentElement is not.",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/dom/traversal/TreeWalker-currentNode.html"
   },
   {
     "kind": "testharness",
-    "ms": 112,
-    "outcome": "fail",
+    "ms": 116,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: root expected (object) Element node <div id=\"a\">b<div id=\"c\"><div id=\"d\">e<span id=\"f\">g<!--h... but got (undefined) undefined",
+        "message": null,
         "name": "Construct a TreeWalker by document.createTreeWalker(root).",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: root expected (object) Element node <div id=\"a\">b<div id=\"c\"><div id=\"d\">e<span id=\"f\">g<!--h... but got (undefined) undefined",
+        "message": null,
         "name": "Construct a TreeWalker by document.createTreeWalker(root, null, null).",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: root expected (object) Element node <div id=\"a\">b<div id=\"c\"><div id=\"d\">e<span id=\"f\">g<!--h... but got (undefined) undefined",
+        "message": null,
         "name": "Construct a TreeWalker by document.createTreeWalker(root, undefined, undefined).",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -1046,21 +1046,21 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected Element node <span id=\"f\">g<!--h--></span> but got Element node <div id=\"c\"><div id=\"d\">e<span id=\"f\">g<!--h--></span>i</...",
+        "message": null,
         "name": "Walk over nodes.",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected (object) Element node <body><div id=\"log\"></div> <p>This test checks the basi... but got (undefined) undefined",
+        "message": null,
         "name": "Optional arguments to createTreeWalker should be optional (3 passed, null).",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/dom/traversal/TreeWalker-basic.html"
   },
   {
     "kind": "testharness",
-    "ms": 107,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [
       {
@@ -1073,7 +1073,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 117,
+    "ms": 122,
     "outcome": "fail",
     "subtests": [
       {
@@ -1106,38 +1106,38 @@
   },
   {
     "kind": "testharness",
-    "ms": 117,
+    "ms": 106,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "Empty string as a name for Document.getElementsByTagName",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "Empty string as a name for Element.getElementsByTagName",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "Empty string as a name for Document.getElementsByTagNameNS",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "Empty string as a name for Element.getElementsByTagNameNS",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "Empty string as a name for Document.getElementsByClassName",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "Empty string as a name for Element.getElementsByClassName",
-        "pass": false
+        "pass": true
       },
       {
         "message": "not a callable function",
@@ -1149,7 +1149,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 117,
+    "ms": 112,
     "outcome": "pass",
     "subtests": [
       {
@@ -1175,7 +1175,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 126,
+    "ms": 127,
     "outcome": "timeout",
     "subtests": [
       {
@@ -1406,7 +1406,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [
       {
@@ -1419,7 +1419,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -1652,7 +1652,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -1785,20 +1785,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
-    "outcome": "fail",
+    "ms": 116,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_true: expected true got false",
+        "message": null,
         "name": "getElementsByClassName() should be a live collection",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/dom/nodes/Document-getElementsByClassName.html"
   },
   {
     "kind": "testharness",
-    "ms": 106,
+    "ms": 111,
     "outcome": "fail",
     "subtests": [
       {
@@ -1851,7 +1851,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [
       {
@@ -1869,8 +1869,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
-    "outcome": "fail",
+    "ms": 116,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -1878,40 +1878,40 @@
         "pass": true
       },
       {
-        "message": "assert_true: HTMLCollection expected true got false",
+        "message": null,
         "name": "Interface should be correct.",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_true: expected true got false",
+        "message": null,
         "name": "getElementsByClassName() should be a live collection",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/dom/nodes/Element-getElementsByClassName.html"
   },
   {
     "kind": "testharness",
-    "ms": 106,
-    "outcome": "fail",
+    "ms": 111,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_array_equals: lengths differ, expected array [Element node <x-y-z class=\"a\"></x-y-z>] length 1, got [] length 0",
+        "message": null,
         "name": "element.getElementsByClassName(): adding an element",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/dom/nodes/getElementsByClassName-13.htm"
   },
   {
     "kind": "testharness",
-    "ms": 101,
-    "outcome": "fail",
+    "ms": 111,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: expected \"TABLE\" but got \"TD\"",
+        "message": null,
         "name": "verify spacing is handled correctly",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/dom/nodes/getElementsByClassName-25.htm"
@@ -1931,7 +1931,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 187,
+    "ms": 197,
     "outcome": "pass",
     "subtests": [
       {
@@ -2019,7 +2019,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 107,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -2032,7 +2032,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 223,
+    "ms": 197,
     "outcome": "pass",
     "subtests": [
       {
@@ -2118,7 +2118,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [
       {
@@ -2131,7 +2131,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 107,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -2229,7 +2229,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
+    "ms": 117,
     "outcome": "pass",
     "subtests": [
       {
@@ -2242,7 +2242,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 101,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [
       {
@@ -2255,7 +2255,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 101,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [
       {
@@ -2308,7 +2308,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 101,
+    "ms": 132,
     "outcome": "fail",
     "subtests": [
       {
@@ -2346,8 +2346,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
-    "outcome": "fail",
+    "ms": 122,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -2360,26 +2360,26 @@
         "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"function() { parent.prepend(y); }\" did not throw",
+        "message": null,
         "name": "Document.append() with only one element as an argument, on a Document having one child.",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"function() { parent.prepend('text'); }\" did not throw",
+        "message": null,
         "name": "Document.prepend() with text as an argument, on a Document having no child.",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"function() { parent.prepend(x, y); }\" did not throw",
+        "message": null,
         "name": "Document.prepend() with two elements as the argument, on a Document having no child.",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/dom/nodes/prepend-on-Document.html"
   },
   {
     "kind": "testharness",
-    "ms": 106,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -2407,7 +2407,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 101,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -2420,7 +2420,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 122,
     "outcome": "timeout",
     "subtests": [
       {
@@ -2544,7 +2544,7 @@
   {
     "kind": "testharness",
     "ms": 132,
-    "outcome": "fail",
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -2672,44 +2672,44 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"undefined\"",
+        "message": null,
         "name": "Element without children set to undefined",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"undefined\"",
+        "message": null,
         "name": "Element with empty text node as child set to undefined",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"undefined\"",
+        "message": null,
         "name": "Element with children set to undefined",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"undefined\"",
+        "message": null,
         "name": "Element with descendants set to undefined",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"undefined\"",
+        "message": null,
         "name": "DocumentFragment without children set to undefined",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"undefined\"",
+        "message": null,
         "name": "DocumentFragment with empty text node as child set to undefined",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"undefined\"",
+        "message": null,
         "name": "DocumentFragment with children set to undefined",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"undefined\"",
+        "message": null,
         "name": "DocumentFragment with descendants set to undefined",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2956,7 +2956,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
+    "ms": 112,
     "outcome": "fail",
     "subtests": [
       {
@@ -3009,7 +3009,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [
       {
@@ -3182,7 +3182,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [
       {
@@ -3220,7 +3220,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [
       {
@@ -3243,7 +3243,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
+    "ms": 116,
     "outcome": "fail",
     "subtests": [
       {
@@ -3339,7 +3339,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 101,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [
       {
@@ -3352,13 +3352,13 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
-    "outcome": "fail",
+    "ms": 116,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_throws_dom: function \"function() { target.insertAdjacentElement(\"test\", document.getElementById(\"test1\")) }\" threw object \"TypeError: invalid insertAdjacentElement position\" that is not a DOMException SyntaxError: property \"code\" is equal to undefined, expected 12",
+        "message": null,
         "name": "Inserting to an invalid location should cause a Syntax Error exception",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3381,16 +3381,16 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected null but got Element node <span id=\"test1\"></span>",
+        "message": null,
         "name": "Adding more than one child to document should cause a HierarchyRequestError exception",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/dom/nodes/Element-insertAdjacentElement.html"
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -3508,7 +3508,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 121,
     "outcome": "fail",
     "subtests": [
       {
@@ -3661,13 +3661,13 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 116,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "assert_false: different public ID expected false got true",
+        "message": null,
         "name": "doctypes should be compared on name, public ID, and system ID",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3714,7 +3714,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 101,
+    "ms": 112,
     "outcome": "fail",
     "subtests": [
       {
@@ -3723,9 +3723,9 @@
         "pass": true
       },
       {
-        "message": "assert_array_equals: expected property 0 to be Text node \"a\" but got Text node \"a\" (expected array [Text node \"a\"] got [Text node \"a\"])",
+        "message": null,
         "name": "Empty text nodes separated by a non-empty text node",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3742,7 +3742,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [
       {
@@ -3755,7 +3755,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 117,
     "outcome": "pass",
     "subtests": [
       {
@@ -3833,7 +3833,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
+    "ms": 112,
     "outcome": "pass",
     "subtests": [
       {
@@ -3846,11 +3846,11 @@
   },
   {
     "kind": "testharness",
-    "ms": 101,
+    "ms": 111,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "assert_array_equals: lengths differ, expected array [Element node <html class=\"a A\"><head><title>document.getElementsByClas..., Element node <body class=\"a a\"> <div id=\"log\"></div> <div class=\"k...] length 2, got [Element node <html class=\"a A\"><head><title>document.getElementsByClas...] length 1",
+        "message": "assert_array_equals: lengths differ, expected array [Element node <html class=\"a A\"><head><title>document.getElementsByClas..., Element node <body class=\"a a\"> <div id=\"log\"></div> <div class=\"k...] length 2, got object \"[object HTMLCollection]\" length 1",
         "name": "document.getElementsByClassName(): case-insensitive (quirks mode)",
         "pass": false
       },
@@ -3864,7 +3864,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [
       {
@@ -3940,20 +3940,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
-    "outcome": "fail",
+    "ms": 111,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_array_equals: lengths differ, expected array [Element node <body class=\"a\"> <div id=\"log\"></div> <script> tes..., Element node <foo class=\"a\"></foo>] length 2, got [Element node <body class=\"a\"> <div id=\"log\"></div> <script> tes...] length 1",
+        "message": null,
         "name": "document.getElementsByClassName(): adding element with class",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/dom/nodes/getElementsByClassName-06.htm"
   },
   {
     "kind": "testharness",
-    "ms": 106,
+    "ms": 111,
     "outcome": "fail",
     "subtests": [
       {
@@ -3971,7 +3971,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -4204,7 +4204,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -4252,7 +4252,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -4265,8 +4265,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
-    "outcome": "fail",
+    "ms": 111,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -4274,31 +4274,31 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected (object) Element node <body><div id=\"log\"></div> <script> test(function() { a... but got (undefined) undefined",
+        "message": null,
         "name": "Optional arguments to createTreeWalker should be optional (1 passed).",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected (object) Element node <body><div id=\"log\"></div> <script> test(function() { a... but got (undefined) undefined",
+        "message": null,
         "name": "Optional arguments to createTreeWalker should be optional (2 passed).",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected (object) Element node <body><div id=\"log\"></div> <script> test(function() { a... but got (undefined) undefined",
+        "message": null,
         "name": "Optional arguments to createTreeWalker should be optional (3 passed, null).",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected (object) Element node <body><div id=\"log\"></div> <script> test(function() { a... but got (undefined) undefined",
+        "message": null,
         "name": "Optional arguments to createTreeWalker should be optional (3 passed, function).",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/dom/nodes/Document-createTreeWalker.html"
   },
   {
     "kind": "testharness",
-    "ms": 106,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -4311,7 +4311,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 101,
+    "ms": 117,
     "outcome": "pass",
     "subtests": [
       {
@@ -4325,12 +4325,12 @@
   {
     "kind": "testharness",
     "ms": 116,
-    "outcome": "fail",
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_true: HTMLCollection expected true got false",
+        "message": null,
         "name": "Document.getElementsByTagNameNS",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -4393,16 +4393,16 @@
         "pass": true
       },
       {
-        "message": "assert_true: expected true got false",
+        "message": null,
         "name": "getElementsByTagNameNS() should be a live collection",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/dom/nodes/Document-getElementsByTagNameNS.html"
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -4415,7 +4415,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -4453,13 +4453,13 @@
   },
   {
     "kind": "testharness",
-    "ms": 117,
-    "outcome": "fail",
+    "ms": 132,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_true: HTMLCollection expected true got false",
+        "message": null,
         "name": "Element.getElementsByTagNameNS",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -4522,9 +4522,9 @@
         "pass": true
       },
       {
-        "message": "assert_true: expected true got false",
+        "message": null,
         "name": "getElementsByTagNameNS() should be a live collection",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -4541,7 +4541,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 187,
+    "ms": 233,
     "outcome": "pass",
     "subtests": [
       {
@@ -5974,20 +5974,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
-    "outcome": "fail",
+    "ms": 162,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_array_equals: lengths differ, expected array [Element node <html class=\"a\"><head><title>document.getElementsByClassN...] length 1, got [Element node <html class=\"a\"><head><title>document.getElementsByClassN..., Element node <body> <div id=\"log\"></div> <script> test(function...] length 2",
+        "message": null,
         "name": "document.getElementsByClassName(): changing classes",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/dom/nodes/getElementsByClassName-05.htm"
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -6075,7 +6075,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -6088,7 +6088,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [
       {
@@ -6101,7 +6101,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 202,
+    "ms": 223,
     "outcome": "pass",
     "subtests": [
       {
@@ -6190,12 +6190,12 @@
   {
     "kind": "testharness",
     "ms": 122,
-    "outcome": "fail",
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: expected 0 but got 1",
+        "message": null,
         "name": "delete element from collection",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/dom/nodes/getElementsByClassName-21.htm"
@@ -6220,7 +6220,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 197,
+    "ms": 228,
     "outcome": "pass",
     "subtests": [
       {
@@ -6233,7 +6233,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -6381,7 +6381,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [
       {
@@ -6479,7 +6479,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 131,
     "outcome": "pass",
     "subtests": [
       {
@@ -6657,7 +6657,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 117,
     "outcome": "pass",
     "subtests": [
       {
@@ -6670,7 +6670,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [
       {
@@ -6683,7 +6683,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 136,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [
       {
@@ -6696,7 +6696,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 258,
     "outcome": "pass",
     "subtests": [
       {
@@ -7597,7 +7597,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 136,
     "outcome": "timeout",
     "subtests": [
       {
@@ -7620,7 +7620,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 126,
     "outcome": "pass",
     "subtests": [
       {
@@ -7633,7 +7633,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -7646,13 +7646,13 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
-    "outcome": "fail",
+    "ms": 127,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_throws_dom: function \"function() { target.insertAdjacentText(\"test\", \"text\") }\" threw object \"TypeError: invalid insertAdjacentText position\" that is not a DOMException SyntaxError: property \"code\" is equal to undefined, expected 12",
+        "message": null,
         "name": "Inserting to an invalid location should cause a Syntax Error exception",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -7675,17 +7675,17 @@
         "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"function() { docElement.insertAdjacentText(\"beforebegin\", \"text1\") }\" did not throw",
+        "message": null,
         "name": "Adding more than one child to document should cause a HierarchyRequestError exception",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/dom/nodes/Element-insertAdjacentText.html"
   },
   {
     "kind": "testharness",
-    "ms": 122,
-    "outcome": "fail",
+    "ms": 127,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -7728,29 +7728,29 @@
         "pass": true
       },
       {
-        "message": "assert_throws_js: function \"function() { el.insertAdjacentElement('afterbegin', document.implementation.createDocumentType(\"html\")) }\" did not throw",
+        "message": null,
         "name": "invalid object argument insertAdjacentElement",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"function() { el.insertAdjacentElement('beforebegin', document.createElement('banane')) }\" did not throw",
+        "message": null,
         "name": "invalid caller object insertAdjacentElement",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"function() { el.insertAdjacentText('beforebegin', 'tomate farcie') }\" did not throw",
+        "message": null,
         "name": "invalid caller object insertAdjacentText",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"function() { el.insertAdjacentElement('heeeee', div) }\" threw object \"TypeError: invalid insertAdjacentElement position\" that is not a DOMException SYNTAX_ERR: property \"code\" is equal to undefined, expected 12",
+        "message": null,
         "name": "invalid syntax for insertAdjacentElement",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"function() { el.insertAdjacentText('hoooo', 'magret de canard') }\" threw object \"TypeError: invalid insertAdjacentText position\" that is not a DOMException SYNTAX_ERR: property \"code\" is equal to undefined, expected 12",
+        "message": null,
         "name": "invalid syntax for insertAdjacentText",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -7762,7 +7762,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -7775,7 +7775,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 132,
     "outcome": "fail",
     "subtests": [
       {
@@ -7823,7 +7823,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 228,
+    "ms": 233,
     "outcome": "fail",
     "subtests": [
       {
@@ -7971,7 +7971,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [
       {
@@ -8009,7 +8009,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [
       {
@@ -8022,7 +8022,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -8035,7 +8035,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 177,
     "outcome": "timeout",
     "subtests": [
       {
@@ -8253,21 +8253,21 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
-    "outcome": "fail",
+    "ms": 117,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_array_equals: lengths differ, expected array [Element node <html class=\"a\"><head><title>document.getElementsByClassN...] length 1, got [Element node <html class=\"a\"><head><title>document.getElementsByClassN..., Element node <body class=\"b\"> <div id=\"log\"></div> <script> tes...] length 2",
+        "message": null,
         "name": "document.getElementsByClassName(): changing classes",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/dom/nodes/getElementsByClassName-03.htm"
   },
   {
     "kind": "testharness",
-    "ms": 131,
-    "outcome": "fail",
+    "ms": 197,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -8280,26 +8280,26 @@
         "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"function() { parent.append(y); }\" did not throw",
+        "message": null,
         "name": "Document.append() with only one element as an argument, on a Document having one child.",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"function() { parent.append('text'); }\" did not throw",
+        "message": null,
         "name": "Document.append() with text as an argument, on a Document having no child.",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"function() { parent.append(x, y); }\" did not throw",
+        "message": null,
         "name": "Document.append() with two elements as the argument, on a Document having no child.",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/dom/nodes/append-on-Document.html"
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -8312,7 +8312,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 126,
     "outcome": "pass",
     "subtests": [
       {
@@ -8325,7 +8325,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 117,
     "outcome": "pass",
     "subtests": [
       {
@@ -8339,19 +8339,19 @@
   {
     "kind": "testharness",
     "ms": 116,
-    "outcome": "fail",
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: expected 5 but got 4",
+        "message": null,
         "name": "get elements in document then add element to collection",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/dom/nodes/getElementsByClassName-20.htm"
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -8364,7 +8364,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [
       {
@@ -8387,7 +8387,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 126,
     "outcome": "fail",
     "subtests": [
       {
@@ -8400,7 +8400,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 238,
+    "ms": 233,
     "outcome": "fail",
     "subtests": [
       {
@@ -8413,7 +8413,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 248,
+    "ms": 218,
     "outcome": "pass",
     "subtests": [
       {
@@ -8426,7 +8426,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 644,
+    "ms": 1174,
     "outcome": "fail",
     "subtests": [
       {
@@ -8439,7 +8439,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 142,
     "outcome": "fail",
     "subtests": [
       {
@@ -8452,7 +8452,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 218,
+    "ms": 223,
     "outcome": "fail",
     "subtests": [
       {
@@ -8465,7 +8465,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 253,
+    "ms": 273,
     "outcome": "fail",
     "subtests": [
       {
@@ -8478,7 +8478,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -8491,7 +8491,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 228,
+    "ms": 238,
     "outcome": "fail",
     "subtests": [
       {
@@ -8504,7 +8504,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 238,
+    "ms": 223,
     "outcome": "fail",
     "subtests": [
       {
@@ -8517,7 +8517,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 213,
+    "ms": 284,
     "outcome": "fail",
     "subtests": [
       {
@@ -8530,7 +8530,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 217,
+    "ms": 223,
     "outcome": "fail",
     "subtests": [
       {
@@ -8543,20 +8543,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
-    "outcome": "fail",
+    "ms": 122,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: expected \"TABLE\" but got \"TD\"",
+        "message": null,
         "name": "move item in collection order",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/dom/nodes/getElementsByClassName-22.htm"
   },
   {
     "kind": "testharness",
-    "ms": 106,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -8569,7 +8569,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 126,
     "outcome": "pass",
     "subtests": [
       {
@@ -8582,7 +8582,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -8650,7 +8650,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -8663,7 +8663,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 126,
     "outcome": "fail",
     "subtests": [
       {
@@ -8761,7 +8761,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -8804,7 +8804,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 177,
+    "ms": 131,
     "outcome": "pass",
     "subtests": [
       {
@@ -8822,7 +8822,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 207,
+    "ms": 243,
     "outcome": "fail",
     "subtests": [
       {
@@ -8885,7 +8885,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 101,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [
       {
@@ -8898,7 +8898,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 122,
     "outcome": "fail",
     "subtests": [
       {
@@ -8941,7 +8941,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 182,
     "outcome": "pass",
     "subtests": [
       {
@@ -8954,7 +8954,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -8967,7 +8967,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [
       {
@@ -8980,7 +8980,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -8993,7 +8993,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [
       {
@@ -9006,7 +9006,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -9019,7 +9019,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -9032,7 +9032,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [
       {
@@ -9045,7 +9045,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 126,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -9058,7 +9058,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [
       {
@@ -9084,7 +9084,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 127,
     "outcome": "fail",
     "subtests": [
       {
@@ -9127,7 +9127,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -9140,7 +9140,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {

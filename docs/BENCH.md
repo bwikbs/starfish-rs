@@ -297,6 +297,19 @@ px high); they are now as wide as their ratio makes them and the page is
 7,360 px high: the render time is raster of 20 times the page. Golden
 unchanged.
 
+## DOM collections and traversal (Epic 123)
+
+2026-12-22, release, `bench --frames 10`, three runs interleaved with the
+binary before the epic (`04bd6d4d8`), ms.
+
+| Page | first render before | after | mutate paint before | after |
+|---|---|---|---|---|
+| 4,000 elements; a script reads `getElementsByTagName('*')` three times by index, sets `title` through `getElementsByClassName()`, and walks a `TreeWalker` over the body (generated) | 73.5–75.9 | 72.6–76.1 | 3.3–3.6 | 3.3–3.6 |
+| `docs/examples/demo.html` (five runs) | 1.9–3.4 | 2.0–3.5 | – | – |
+
+The same: a live collection reads its list again only after the document
+changed. Golden unchanged.
+
 ## Box property values (Epic 122)
 
 2026-12-22, release, `bench --frames 10`, three runs interleaved with the

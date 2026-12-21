@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<!-- Epic 123: DOM collections, traversal and node operations — a live
+     getElementsByClassName(), a TreeWalker that prunes a rejected subtree,
+     and node operations that check what they insert (each row green when
+     the DOM gives what the spec says). -->
+<html>
+<head>
+<style>
+  body { font: 14px sans-serif; margin: 16px; width: 720px; color: #333; }
+  table { border-collapse: collapse; font: 12px monospace; }
+  td { border: 1px solid #ccc; padding: 3px 6px; }
+  td.ok { background: #cfc; }
+  td.bad { background: #fcc; }
+  .k { color: #369; }
+</style>
+</head>
+<body>
+<div id="t"><p class="skip"><b>pruned</b></p><i><u class="k">kept</u></i><span>s</span></div>
+<table id="out"></table>
+<script>
+  const rows = [];
+  const row = (what, got, want) => rows.push([what, String(got), String(want)]);
+
+  const live = document.getElementsByClassName('k');
+  const before = live.length;
+  document.querySelector('span').className = 'k';
+  row('live getElementsByClassName length, before / after', before + ' / ' + live.length, '1 / 2');
+  row('instanceof HTMLCollection', live instanceof HTMLCollection, true);
+
+  const w = document.createTreeWalker(document.getElementById('t'), NodeFilter.SHOW_ELEMENT,
+    (n) => n.className === 'skip' ? NodeFilter.FILTER_REJECT : n.localName === 'i' ? NodeFilter.FILTER_SKIP : NodeFilter.FILTER_ACCEPT);
+  const names = [];
+  for (let n; (n = w.nextNode());) names.push(n.localName);
+  row('TreeWalker with REJECT and SKIP', names.join(','), 'u,span');
+  row('NodeFilter.SHOW_DOCUMENT_FRAGMENT', NodeFilter.SHOW_DOCUMENT_FRAGMENT, 1024);
+
+  const doc = document.implementation.createDocument(null, null).cloneNode();
+  doc.append(document.createElement('x'));
+  let err = 'none';
+  try { doc.append('text'); } catch (e) { err = e.name; }
+  row('cloned document: nodeType, append(text)', doc.nodeType + ', ' + err, '9, HierarchyRequestError');
+
+  err = 'none';
+  try { document.body.insertAdjacentText('middle', 'x'); } catch (e) { err = e.name; }
+  row("insertAdjacentText('middle')", err, 'SyntaxError');
+
+  const d = document.createElement('div');
+  d.append('', 'a', '');
+  d.normalize();
+  row('normalize() of "", "a", ""', d.childNodes.length, 1);
+  d.textContent = undefined;
+  row('textContent = undefined', JSON.stringify(d.textContent), '""');
+
+  const out = document.getElementById('out');
+  for (const [what, got, want] of rows) {
+    const tr = out.insertRow();
+    tr.insertCell().textContent = what;
+    const td = tr.insertCell();
+    td.textContent = got;
+    td.className = got === want ? 'ok' : 'bad';
+  }
+</script>
+</body>
+</html>

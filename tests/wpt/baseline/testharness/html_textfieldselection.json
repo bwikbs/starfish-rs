@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -39,7 +39,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 258,
     "outcome": "pass",
     "subtests": [
       {
@@ -1397,7 +1397,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -1410,7 +1410,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 178,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -1643,14 +1643,105 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
-    "outcome": "error",
-    "subtests": [],
+    "ms": 238,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "test if selection text is correct for input",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test if selection text is correct for textarea",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test if non-ascii selection text is correct for input",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test if non-ascii selection text is correct for textarea",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test SelectionStart offset for input that is appended",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test SelectionStart offset for input that is not appended",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test SelectionStart offset for textarea that is appended",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test SelectionStart offset for textarea that is not appended",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test SelectionEnd offset for input that is appended",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test SelectionEnd offset for input that is not appended",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test SelectionEnd offset for textarea that is appended",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test SelectionEnd offset for textarea that is not appended",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test SelectionDirection for input",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test SelectionDirection for textarea",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test scrollLeft for input",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected 33 but got 0",
+        "name": "test scrollLeft preservation for input",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "test container.scrollTop for input",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test container.scrollTop for textarea",
+        "pass": true
+      }
+    ],
     "url": "http://web-platform.test:8000/html/semantics/forms/textfieldselection/selection.html"
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
@@ -1676,7 +1767,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
@@ -2124,7 +2215,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [
       {
@@ -2377,7 +2468,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 177,
     "outcome": "pass",
     "subtests": [
       {
@@ -3300,7 +3391,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {

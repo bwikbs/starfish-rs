@@ -40,6 +40,23 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 123 — every list (2026-12-22, release, `--jobs 6`)
+
+DOM collections, traversal and node operations
+(`docs/ROADMAP-epic123.md`). Every crashtest, testharness, testdriver and
+reftest list run, no loss; the 4 that changed are copied into
+`tests/wpt/baseline/`:
+
+| List | Kind | Tests | Subtests |
+|---|---|---|---|
+| `dom_basic` | testharness | 117 → 143 / 179 | 1,400 → 1,469 |
+| `html_basic` | testharness | 354 → 355 / 568 | 2,884 → 2,885 |
+| `html_textfieldselection` | testharness | 10 / 11 | 723 → 740 |
+| `pointerevents` | testdriver | 33 → 34 / 229 | 194 → 197 |
+
+`dom/traversal/` all pass; `dom/nodes/getElementsByClassName-*` all but the
+quirks-mode one.
+
 ## Epic 122 — every list (2026-12-22, release, `--jobs 6`)
 
 Box property values (`docs/ROADMAP-epic122.md`). Every crashtest,
