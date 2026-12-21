@@ -1420,6 +1420,19 @@ mod tests {
         line.iter().map(|f| f.0.as_str()).collect()
     }
 
+    /// E118-M3: the ideographic space breaks after only; `line-break:
+    /// anywhere` breaks between any two letters.
+    #[test]
+    fn ideographic_space_and_line_break_anywhere() {
+        let m = FixedMeasurer { per: 10.0 };
+        let texts = |text: &str, css: &str, w: f32| -> Vec<String> {
+            let css = format!("body{{margin:0}} p{{margin:0;{css}}}");
+            cjk_lines(text, &css, w, &m).iter().map(|l| line_text(l)).collect()
+        };
+        assert_eq!(texts("X\u{3000}XX\u{3000}X", "", 40.0), ["X\u{3000}XX\u{3000}", "X"]);
+        assert_eq!(texts("abcde", "line-break:anywhere", 20.0), ["ab", "cd", "e"]);
+    }
+
     #[test]
     fn cjk_sentence_wraps_without_spaces() {
         // 20px font → 10px per char + 2px letter-spacing = 12px; 120px box → 10

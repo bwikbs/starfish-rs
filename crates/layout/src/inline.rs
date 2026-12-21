@@ -4,7 +4,7 @@
 use starfish_dom::{Document, NodeId, NodeKind};
 use starfish_style::{
     AlignItems, AlignSelf,
-    ComputedStyle, Direction, Display, Hyphens, Length, LineHeight, ListStylePosition, Overflow, OverflowWrap, Position,
+    ComputedStyle, Direction, Display, Hyphens, Length, LineBreak, LineHeight, ListStylePosition, Overflow, OverflowWrap, Position,
     StyledTree, TabSize, TextAlign, TextJustify, TextOverflow, TextWrap, UnicodeBidi, VerticalAlign, WhiteSpace,
     WordBreak, WritingMode,
 };
@@ -808,7 +808,7 @@ fn collect_segment(
     // can wrap between them (zero-width: only the first unit carries spaces).
     let mk_word = |c: &mut Collector, text: String, mut spaces: u16, from: Option<BoxStyleRef>| {
         let mut from = from.filter(|f| *f != child.style);
-        for unit in cjk_units(text, style.word_break, style.line_break == starfish_style::LineBreak::Loose) {
+        for unit in cjk_units(text, style.word_break, style.line_break) {
             c.out.push(CollectedItem::Word {
                 text: unit,
                 style_ref: child.style.clone(),
@@ -909,15 +909,25 @@ fn collect_segment(
 /// `break-all` is split char by char by the breaker. Non-CJK words stay whole.
 // shortcut: `text-align: justify` stretches only spaces, not the gaps between
 // these units; add inter-character gaps when justified CJK text is needed.
-fn cjk_units(word: String, word_break: WordBreak, loose: bool) -> Vec<String> {
-    if !matches!(word_break, WordBreak::Normal | WordBreak::BreakWord) || !word.chars().any(is_cjk) {
+// E118-M3: `line-break: anywhere` splits every character, combining marks,
+// joiners and variation selectors kept with the one before.
+// shortcut: not whole grapheme clusters (emoji sequences, Indic conjuncts
+// split); segment by UAX #29 when a page shows it.
+fn cjk_units(word: String, word_break: WordBreak, line_break: LineBreak) -> Vec<String> {
+    let loose = line_break == LineBreak::Loose;
+    let anywhere = line_break == LineBreak::Anywhere;
+    let attached =
+        |c: char| matches!(c, '\u{300}'..='\u{36F}' | '\u{200D}' | '\u{FE00}'..='\u{FE0F}');
+    let split_cjk = matches!(word_break, WordBreak::Normal | WordBreak::BreakWord);
+    if !anywhere && !(split_cjk && word.chars().any(is_cjk)) {
         return vec![word];
     }
     let mut units = Vec::new();
     let mut start = 0;
     let mut prev: Option<char> = None;
     for (i, ch) in word.char_indices() {
-        if prev.is_some_and(|p| cjk_break(p, ch, loose)) {
+        let split = if anywhere { !attached(ch) } else { prev.is_some_and(|p| cjk_break(p, ch, loose)) };
+        if prev.is_some() && split {
             units.push(word[start..i].to_string());
             start = i;
         }
@@ -983,6 +993,7 @@ fn cjk_no_break_before(c: char) -> bool {
             | 'ぁ' | 'ぃ' | 'ぅ' | 'ぇ' | 'ぉ' | 'っ' | 'ゃ' | 'ゅ' | 'ょ' | 'ゎ' | 'ゕ' | 'ゖ'
             | 'ァ' | 'ィ' | 'ゥ' | 'ェ' | 'ォ' | 'ッ' | 'ャ' | 'ュ' | 'ョ' | 'ヮ' | 'ヵ' | 'ヶ'
             | '\u{31F0}'..='\u{31FF}' // small katakana extensions
+            | '\u{3000}' // E118-M3: the ideographic space (BA) breaks after only
     )
 }
 
@@ -1848,10 +1859,15 @@ pub(crate) fn layout_inline(
     // E108-M7: where a line may break, and the width of what is stuck to the end
     // of each item.
     let anywhere = |i: &CollectedItem| match i {
-        CollectedItem::Word { style_ref, .. } => matches!(
-            lookup_style(style_ref, styled, &container_style).overflow_wrap,
-            OverflowWrap::BreakWord | OverflowWrap::Anywhere
-        ),
+        CollectedItem::Word { style_ref, .. } => {
+            let style = lookup_style(style_ref, styled, &container_style);
+            let wraps_anywhere = style.line_break == LineBreak::Anywhere; // E118-M3
+            wraps_anywhere
+                || matches!(
+                    style.overflow_wrap,
+                    OverflowWrap::BreakWord | OverflowWrap::Anywhere
+                )
+        }
         _ => false,
     };
     let loose = container_style.line_break == starfish_style::LineBreak::Loose;
@@ -2350,6 +2366,12 @@ pub(crate) fn layout_inline(
                                 break;
                             }
                         }
+                        // E118-M3: not before what may not start a line (U+3000,
+                        // closing punctuation, small kana) unless nothing else fits.
+                        while eager && take > 1 && idx + take < chars.len() && cjk_no_break_before(chars[idx + take]) {
+                            take -= 1;
+                            piece.pop();
+                        }
                         let piece_w = m.measure(&piece, &q);
                         let sp = if first_piece { space_w } else { 0.0 };
                         let spc = if first_piece { sp_before } else { 0 };
@@ -2397,8 +2419,16 @@ pub(crate) fn layout_inline(
         // line of their own when what follows them does not fit after them.
         let (mut space_w, mut sp_before) = (space_w, sp_before);
         let mut hangs = false;
+        let mut hang_w = 0.0;
         if let CollectedItem::Word { text, style_ref, .. } = &item {
-            let ws = lookup_style(style_ref, styled, &container_style).white_space;
+            let style = lookup_style(style_ref, styled, &container_style);
+            let ws = style.white_space;
+            // E118-M3: so do ideographic spaces at the end of a line, but
+            // with `break-spaces`.
+            let trimmed = text.trim_end_matches('\u{3000}');
+            if trimmed.len() < text.len() && ws != WhiteSpace::BreakSpaces {
+                hang_w = width - m.measure(trimmed, &font_query(style, &style.effective_font_features()));
+            }
             if wraps && sp_before > 0 && ws == WhiteSpace::PreWrap {
                 hangs = text.is_empty();
                 if !hangs && cur.is_empty() && !wrapped && space_w + with_stuck > line_avail + FITS {
@@ -2419,7 +2449,7 @@ pub(crate) fn layout_inline(
         let x = if cur.is_empty() {
             // (A space at the start of a wrapped line goes.)
             line_start + if std::mem::take(&mut wrapped) { 0.0 } else { space_w }
-        } else if !wraps || !breaks || hangs || cursor_x + space_w + needed <= line_start + line_avail + FITS {
+        } else if !wraps || !breaks || hangs || cursor_x + space_w + needed - hang_w <= line_start + line_avail + FITS {
             cursor_x + space_w
         } else {
             // Wrap: commit the current line, advance y, recompute the band.
