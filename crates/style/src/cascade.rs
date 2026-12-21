@@ -870,7 +870,7 @@ fn apply_rules(
     // specificity, in the lowest layer and first in source order, so every
     // author rule (layered or not) and the inline style beat them. Built per
     // element outside the match cache, so attributes never alias in it.
-    let hint_sheet = hint.map(|css| starfish_css::parse_stylesheet(&format!("*{{{css}}}")));
+    let hint_sheet = hint.map(|css| starfish_css::parse_stylesheet(&format!("*{{{css}")));
     if let Some(rule) = hint_sheet.as_ref().and_then(|s| s.rules.first()) {
         for decl in &rule.declarations {
             matched.push(MatchedDecl {
@@ -911,7 +911,8 @@ fn apply_rules(
     let inline_sheet = doc
         .get_attribute(element, "style")
         .filter(|s| !s.trim().is_empty())
-        .map(|s| starfish_css::parse_stylesheet(&format!("*{{{s}}}")));
+        // E126-M2: closed by the end (an unclosed `url(` would take a `}` in).
+        .map(|s| starfish_css::parse_stylesheet(&format!("*{{{s}")));
     if let Some(sheet) = &inline_sheet {
         if let Some(rule) = sheet.rules.first() {
             for decl in &rule.declarations {

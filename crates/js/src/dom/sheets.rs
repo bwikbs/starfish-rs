@@ -92,11 +92,14 @@ fn source(_t: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValu
 /// else the source (a `<link>`'s fetched, `""` when it is not there).
 fn text(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = handle(args, 0)?;
-    let (src, rewritten, link) = {
+    let (src, rewritten, link, fallback) = {
         let doc = h.shared.borrow();
         let src = source_of(&doc, h.id);
         let rewritten = doc.cssom().rewritten.get(&h.id).filter(|(s, _)| *s == src).map(|(_, css)| css.clone());
-        (src, rewritten, doc.tag_name(h.id) == Some("link"))
+        // E126-M1: decoded as the page's style pass decodes it.
+        let fallback = doc.get_attribute(h.id, "charset").unwrap_or(doc.encoding());
+        let fallback = fallback.to_string();
+        (src, rewritten, doc.tag_name(h.id) == Some("link"), fallback)
     };
     let css = match (rewritten, link) {
         (Some(css), _) => css,
@@ -108,7 +111,9 @@ fn text(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> 
                 .join(&src)
                 .ok()
                 .and_then(|url| loader.fetch(&url).ok())
-                .map(|r| String::from_utf8_lossy(&r.bytes).into_owned())
+                .map(|r| {
+                    starfish_net::decode_subresource(&r.bytes, r.content_type.as_deref(), &fallback)
+                })
                 .unwrap_or_default(),
             None => String::new(),
         },

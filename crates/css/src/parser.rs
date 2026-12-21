@@ -279,24 +279,24 @@ impl<'a> Parser<'a> {
     /// E121-M3: consume one component value: a token, or a whole `( … )`,
     /// `[ … ]`, `{ … }` or function with what is inside it.
     fn consume_component(&mut self) {
-        // An unquoted `url(` is one token up to its `)`: a `{` in it is text.
-        if matches!(self.peek(), Token::Function(f) if f.eq_ignore_ascii_case("url")) {
-            while !matches!(self.peek(), Token::Eof | Token::RightParen) {
-                self.bump();
-            }
-            self.bump();
-            return;
-        }
-        let mut depth = 0usize;
+        // E126-M3: a block ends at its own closer only: `[ ( ] ) }` is one
+        // (an unquoted `url(…)` is one token since E126-M2).
+        let mut open: Vec<Token> = Vec::new();
         loop {
-            match self.peek() {
+            let close = match self.peek() {
                 Token::Eof => return,
-                Token::LeftParen | Token::LeftBracket | Token::LeftBrace | Token::Function(_) => depth += 1,
-                Token::RightParen | Token::RightBracket | Token::RightBrace => depth = depth.saturating_sub(1),
-                _ => {}
+                Token::LeftParen | Token::Function(_) => Some(Token::RightParen),
+                Token::LeftBracket => Some(Token::RightBracket),
+                Token::LeftBrace => Some(Token::RightBrace),
+                _ => None,
+            };
+            if let Some(c) = close {
+                open.push(c);
+            } else if open.last() == Some(self.peek()) {
+                open.pop();
             }
             self.bump();
-            if depth == 0 {
+            if open.is_empty() {
                 return;
             }
         }
@@ -2080,6 +2080,10 @@ impl<'a> Parser<'a> {
             })
             .count();
         if !name.starts_with("--") && bang > usize::from(important) {
+            return None;
+        }
+        // E126-M2: no grammar takes a bad url, a custom property's neither.
+        if self.toks[val_start..val_end].iter().any(|t| t.tok == Token::BadUrl) {
             return None;
         }
         Some(Declaration {

@@ -1005,6 +1005,26 @@ mod tests {
     }
 
     #[test]
+    fn bad_url_and_mismatched_closers() {
+        // E126-M2/M3: a bad url drops its declaration; a `}` in `[ ( ] ) ]`
+        // ends nothing; an unquoted url keeps its `/*`.
+        let sheet = parse_stylesheet(
+            "p { background: red url( { x ); color: green; background-image: url(a/*b) } \
+             div { [ ( ] ) } #a { color: red } ] ; color: blue }",
+        );
+        let names = |i: usize| -> Vec<String> {
+            sheet.rules[i].declarations.iter().map(|d| d.name.clone()).collect()
+        };
+        assert_eq!(sheet.rules.len(), 2);
+        assert_eq!(names(0), ["color", "background-image"]);
+        assert_eq!(names(1), ["color"]);
+        match &sheet.rules[0].declarations[1].value.components[0] {
+            Component::Function { raw_args, .. } => assert_eq!(raw_args, "a/*b"),
+            other => panic!("expected url(), got {other:?}"),
+        }
+    }
+
+    #[test]
     fn function_kept_verbatim() {
         let r = one_rule("div { background: url(foo.png) }");
         match &r.declarations[0].value.components[0] {

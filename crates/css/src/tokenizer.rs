@@ -39,6 +39,12 @@ pub enum Token {
     RightParen,
     LeftBracket,
     RightBracket,
+    /// E126-M2: an unquoted `url(` whose text breaks the url-token rules
+    /// (a quote, `(`, a space inside, …): no grammar takes it.
+    BadUrl,
+    /// E126-M2: the text of an unquoted `url(…)`, between its `Function`
+    /// and `RightParen` (the parser slices the source for it).
+    UrlBody,
     Eof,
 }
 
@@ -46,6 +52,9 @@ pub struct Tokenizer<'a> {
     input: &'a str,
     bytes: &'a [u8],
     pos: usize,
+    /// E126-M2: where the `)` of the unquoted `url(` just returned is: the
+    /// text before it is the url's, not tokens (`url(a/*b)` has no comment).
+    url_close: Option<usize>,
 }
 
 impl<'a> Tokenizer<'a> {
@@ -54,6 +63,7 @@ impl<'a> Tokenizer<'a> {
             input,
             bytes: input.as_bytes(),
             pos: 0,
+            url_close: None,
         }
     }
 
@@ -81,6 +91,10 @@ impl<'a> Tokenizer<'a> {
 
     /// Pull the next token. Returns [`Token::Eof`] at end (idempotent).
     pub fn next_token(&mut self) -> Token {
+        if let Some(close) = self.url_close.take().filter(|&c| c > self.pos) {
+            self.pos = close;
+            return Token::UrlBody;
+        }
         self.skip_comments();
         let b = match self.peek() {
             Some(b) => b,
@@ -278,10 +292,65 @@ impl<'a> Tokenizer<'a> {
         let name = self.consume_name();
         if self.peek() == Some(b'(') {
             self.pos += 1; // consume '('
+            if name.eq_ignore_ascii_case("url") {
+                // E126-M2: an unquoted `url(` is a url token (CSS Syntax
+                // §4.3.6); it stays a `url` function whose text the parser slices.
+                match self.url_close() {
+                    Ok(close) => self.url_close = close,
+                    Err(()) => return Token::BadUrl,
+                }
+            }
             Token::Function(name)
         } else {
             Token::Ident(name)
         }
+    }
+
+    /// E126-M2: just past `url(`: where the `)` of an unquoted url is (the
+    /// end at EOF), `None` before a quoted one; past a bad url's `)`, `Err`.
+    fn url_close(&mut self) -> Result<Option<usize>, ()> {
+        let b = self.bytes;
+        let ws = |i: &mut usize| {
+            while b.get(*i).is_some_and(|&c| is_whitespace(c)) {
+                *i += 1;
+            }
+        };
+        let mut i = self.pos;
+        ws(&mut i);
+        if matches!(b.get(i), Some(b'"' | b'\'')) {
+            return Ok(None);
+        }
+        loop {
+            match b.get(i) {
+                None | Some(b')') => return Ok(Some(i)),
+                Some(&c) if is_whitespace(c) => {
+                    ws(&mut i);
+                    if matches!(b.get(i), None | Some(b')')) {
+                        return Ok(Some(i));
+                    }
+                    break;
+                }
+                Some(b'"' | b'\'' | b'(' | 0..=8 | 0x0b | 0x0e..=0x1f | 0x7f) => break,
+                Some(b'\\') if matches!(b.get(i + 1), None | Some(b'\n' | b'\r' | 0x0c)) => break,
+                Some(b'\\') => i += 2,
+                Some(_) => i += 1,
+            }
+        }
+        // The remnants of a bad url, through its `)` (an escaped one is not it).
+        while let Some(&c) = b.get(i) {
+            i += 1;
+            match c {
+                b')' => break,
+                b'\\' if i < b.len() => i += 1,
+                _ => {}
+            }
+        }
+        // (Past a multi-byte char that an escape split.)
+        while !self.input.is_char_boundary(i) {
+            i += 1;
+        }
+        self.pos = i;
+        Err(())
     }
 
     /// Consume an ident-name run (letters/digits/`_`/`-`/non-ASCII).
@@ -297,7 +366,9 @@ impl<'a> Tokenizer<'a> {
                     // `\` at EOF → literal backslash.
                     s.push('\\');
                 }
-            } else if is_ident_char(b) {
+            // E126-M1: ASCII only; a non-ASCII byte starts a char of its own
+            // (pushed as a byte it made `é` into `Ã©`).
+            } else if b < 0x80 && is_ident_char(b) {
                 s.push(b as char);
                 self.pos += 1;
             } else if b >= 0x80 {
@@ -407,6 +478,30 @@ mod tests {
     #[test]
     fn ident() {
         assert_eq!(lex("div"), vec![Token::Ident("div".into()), Token::Eof]);
+    }
+
+    #[test]
+    fn ident_non_ascii() {
+        // E126-M1: whole chars, in names, hashes and at-keywords.
+        assert_eq!(lex("tést"), vec![Token::Ident("tést".into()), Token::Eof]);
+        assert_eq!(lex("平和"), vec![Token::Ident("平和".into()), Token::Eof]);
+    }
+
+    #[test]
+    fn url_token() {
+        // E126-M2: a comment or a brace in an unquoted url is its text.
+        let f = |s: &str| Token::Function(s.into());
+        let (body, close, x) = (Token::UrlBody, Token::RightParen, Token::Ident("x".into()));
+        assert_eq!(
+            lex("url(a/*b)x"),
+            vec![f("url"), body, close, x.clone(), Token::Eof]
+        );
+        assert_eq!(lex("url( { b )"), vec![Token::BadUrl, Token::Eof]);
+        assert_eq!(
+            lex("url(a b) x"),
+            vec![Token::BadUrl, Token::Whitespace, x, Token::Eof]
+        );
+        assert_eq!(lex("url( 'a' )")[..2], [f("url"), Token::Whitespace]);
     }
 
     #[test]

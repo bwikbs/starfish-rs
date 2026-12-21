@@ -1799,7 +1799,7 @@ pub fn apply_overrides(
 /// for Web Animations' `easing`; `None` when it doesn't parse (a list, a
 /// CSS-wide keyword, an unknown function).
 pub fn parse_easing(value: &str) -> Option<Easing> {
-    let sheet = starfish_css::parse_stylesheet(&format!("*{{animation-timing-function:{value}}}"));
+    let sheet = starfish_css::parse_stylesheet(&format!("*{{animation-timing-function:{value}"));
     let decl = sheet.rules.into_iter().flat_map(|r| r.declarations).next()?;
     if decl.value.components.len() != 1 || properties::css_wide_keyword(&decl).is_some() {
         return None;

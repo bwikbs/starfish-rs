@@ -331,7 +331,8 @@ pub(crate) fn declaration_supported(decl: &Declaration, vp: Viewport) -> bool {
 // it (not because it is invalid) reads as invalid; and longhands missing
 // from `PERTURBED` stay lenient (`None`) — extend the list when a test needs it.
 pub fn declaration_valid(name: &str, value: &str) -> Option<bool> {
-    let sheet = starfish_css::parse_stylesheet(&format!("*{{{name}:{value}}}"));
+    // E126-M2: closed by the end (an unclosed `url(` would take a `}` in).
+    let sheet = starfish_css::parse_stylesheet(&format!("*{{{name}:{value}"));
     let Some(decl) = sheet.rules.into_iter().flat_map(|r| r.declarations).next() else {
         return Some(false); // the declaration itself doesn't parse
     };

@@ -329,7 +329,8 @@ fn shadow_order(raw: &str) -> String {
 /// parser (the `*{…}` trick), keeping source order. E107-M6: a later
 /// declaration of a property replaces the earlier one; invalid values drop.
 fn parse_decls(style: &str) -> Vec<Decl> {
-    let sheet = starfish_css::parse_stylesheet(&format!("*{{{style}}}"));
+    // E126-M2: closed by the end (an unclosed `url(` would take a `}` in).
+    let sheet = starfish_css::parse_stylesheet(&format!("*{{{style}"));
     let mut out: Vec<Decl> = Vec::new();
     for d in sheet.rules.into_iter().flat_map(|r| r.declarations) {
         if let Some(v) = normalize_value(&d.name, &d.value.raw) {
