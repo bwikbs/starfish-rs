@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<!-- Epic 119: aspect-ratio — blocks whose width fills their container,
+     auto && <ratio>, box-sizing, content taller than the ratio, min / max
+     sizes transferred through it, flex and grid items, absolutely
+     positioned boxes (CSS Sizing 4 §5). -->
+<html>
+<head>
+<style>
+  body { font: 14px sans-serif; margin: 16px; width: 720px; color: #333; }
+  h3 { font: bold 15px sans-serif; margin: 16px 0 6px; }
+  .row { display: flex; gap: 16px; align-items: flex-start; }
+  .label { font: 11px sans-serif; color: #777; margin-bottom: 2px; }
+  .card { background: #cde; border: 2px solid #579; }
+  .pad { padding: 8px; box-sizing: border-box; }
+  .note { font: 12px sans-serif; padding: 6px; }
+</style>
+</head>
+<body>
+<h3>Blocks: the width fills, the ratio gives the height</h3>
+<div class=row>
+  <div style="width:200px"><div class=label>16 / 9</div><div class=card style="aspect-ratio:16/9"></div></div>
+  <div style="width:120px"><div class=label>1 / 1, border-box</div><div class="card pad" style="aspect-ratio:1"></div></div>
+  <div style="width:120px"><div class=label>auto 1 / 1 (content box)</div><div class="card pad" style="aspect-ratio:auto 1/1"></div></div>
+  <div style="width:160px"><div class=label>3 / 1, taller content grows it</div>
+    <div class=card style="aspect-ratio:3"><div class=note>A ratio box grows when its content is taller than the ratio allows.</div></div></div>
+</div>
+
+<h3>Width from a height; min / max-height transferred to the width</h3>
+<div class=row>
+  <div><div class=label>height: 60px; 3 / 1</div><div class=card style="height:60px;aspect-ratio:3;width:auto;display:block"></div></div>
+  <div style="width:300px"><div class=label>max-height: 50px; 1 / 1 (width limited)</div><div class=card style="aspect-ratio:1;max-height:50px"></div></div>
+  <div style="position:relative;width:180px;height:120px;border:1px dashed #aaa">
+    <div class=label>abspos, insets 0; 2 / 1</div>
+    <div class=card style="position:absolute;left:0;right:0;top:16px;bottom:0;aspect-ratio:2"></div></div>
+</div>
+
+<h3>Flex and grid items</h3>
+<div class=row>
+  <div><div class=label>row flex, height: 50px items</div>
+    <div style="display:flex;gap:6px"><div class=card style="height:50px;aspect-ratio:1"></div><div class=card style="height:50px;aspect-ratio:2"></div><div class=card style="height:50px;aspect-ratio:0.5"></div></div></div>
+  <div><div class=label>inline-flex, stretched item</div>
+    <div style="display:inline-flex;height:60px;background:#eee"><div class=card style="aspect-ratio:1"></div></div></div>
+  <div><div class=label>grid, height: 40px items</div>
+    <div style="display:grid;grid-template-columns:repeat(2,auto);gap:6px"><div class=card style="height:40px;aspect-ratio:1"></div><div class=card style="height:40px;aspect-ratio:3"></div></div></div>
+</div>
+</body>
+</html>

@@ -889,7 +889,18 @@ fn item_widths(
         l => resolve(l, cbw).map(|v| content_from_specified(v.max(0.0), s.box_sizing, pb)),
     };
     let content = |l: &Length| matches!(l, Length::Content(_));
-    let own = match px(&s.width) {
+    // E119-M5: an `auto` width an `aspect-ratio` gives from a length height.
+    let ratio_w = || {
+        let v_margins = resolve_or_zero(&s.margin_top, cbw) + resolve_or_zero(&s.margin_bottom, cbw);
+        let pb_v = item_extras(s, cbw).1 - v_margins;
+        let h = match &s.height {
+            Length::Px(h) => content_from_specified(*h, s.box_sizing, pb_v),
+            _ => return None,
+        };
+        let w = crate::block::ratio_width(s, h, pb, pb_v)?;
+        (s.width == Length::Auto && !child.replaced_block).then_some(w)
+    };
+    let own = match px(&s.width).or_else(ratio_w) {
         Some(w) if !content(&s.min_width) && !content(&s.max_width) => ContentWidths { min: w, max: w },
         _ => item_content_widths(child, cbw, styled, doc, m, images, cache),
     };

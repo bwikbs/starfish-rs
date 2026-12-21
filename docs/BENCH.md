@@ -281,6 +281,22 @@ binary before the epic (`3e5d3785b`), ms (the range of the three).
 to place. `break-all` no longer splits before `.` and `/`, and a piece that
 fits is not split again (E118-M4). Golden unchanged.
 
+## `aspect-ratio` (Epic 119)
+
+2026-12-21, release, `bench --frames 10`, three runs interleaved with the
+binary before the epic (`7afb36189`), ms (the range of the three).
+
+| Page | render before | render after | mutate layout before | after |
+|---|---|---|---|---|
+| a 4-column grid of 1,500 cards, each a 16 / 9 thumbnail and a caption (generated) | 111.9–115.3 | 106.9–113.7 | 40.3–42.6 | 41.2–42.4 |
+| 1,500 wrapping flex items `height: 40px; aspect-ratio: 1…3` (generated) | 6.4–6.7 | 14.2–14.8 | 4.1–4.3 | 4.0–4.2 |
+| `docs/examples/demo.html` | 0.3–0.5 | 0.3 | 0.3 | 0.3 |
+
+Before the epic the flex items were 0 wide, all on one line (a page 364
+px high); they are now as wide as their ratio makes them and the page is
+7,360 px high: the render time is raster of 20 times the page. Golden
+unchanged.
+
 ## Build sizes (Epic 104)
 
 `cargo build --release -p starfish-cli`, x86-64 Linux, rustc 1.95, MB (10⁶

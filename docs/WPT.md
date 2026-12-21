@@ -40,6 +40,22 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 119 — every list (2026-12-21, release, `--jobs 6`)
+
+`aspect-ratio` (`docs/ROADMAP-epic119.md`). Every crashtest, testharness,
+testdriver and reftest list run, no loss; the 5 that changed are copied
+into `tests/wpt/baseline/`:
+
+| List | Kind | Tests | Subtests |
+|---|---|---|---|
+| `css_css-sizing` | reftest | 182 → 265 / 288 | – |
+| `css_css-sizing` | testharness | 21 → 23 / 30 | 87 → 96 |
+| `css_css-flexbox` | reftest | 467 → 479 / 517 | – |
+| `css_css-position` | testharness | 56 → 58 / 60 | 161 → 166 |
+| `css_cssom` | testharness | 39 / 54 | 125 → 126 |
+
+`css-sizing/aspect-ratio/` 127 → 206 / 213 reftests.
+
 ## Epic 118 — every list (2026-12-21, release, `--jobs 6`)
 
 White space and line breaking (`docs/ROADMAP-epic118.md`). Every crashtest,
