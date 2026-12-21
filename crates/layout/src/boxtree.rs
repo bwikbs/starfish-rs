@@ -231,6 +231,9 @@ pub struct LayoutBox {
     /// E103-M4: on a box laid out as an in-flow child by a block's children
     /// loop, the floats its layout placed in the float context it was given.
     pub(crate) flow: Option<Box<[crate::float::PlacedFloat]>>,
+    /// E133-M4: on such a box, how far below the top of its parent's content its
+    /// top border edge was put.
+    pub(crate) flow_top: f32,
     /// E103-M4: no absolutely / fixed positioned box in this subtree reads
     /// anything outside it (set by `layout_absolutes`, which then has
     /// nothing to do in it the next time).
@@ -289,6 +292,7 @@ impl LayoutBox {
             grid_cols: None,     // E108-M4
             window: None,        // E108-M4
             flow: None,          // E103-M4
+            flow_top: 0.0, // E133-M4
             settled: false,      // E103-M4
         }
     }

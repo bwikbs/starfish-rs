@@ -1232,15 +1232,27 @@ pub(crate) fn layout_block_children(
         // they would have taken the floats down with them (clearance, as
         // Chrome does; `margins::leading` leaves them out of this box's).
         let top_edge = b.collapse.is_some() && here.abs() < 0.01;
-        if alone && top_edge && beside_floats(&mut d.clone(), here, &cstyle, child_floats) > here {
+        let lay = &mut |_, _| (0.0, 0.0);
+        let mut fits = || beside_floats(d, here, &cstyle, rtl, child_floats, lay) <= here;
+        if alone && top_edge && !fits() {
             (at, above) = (here, Strut::default());
             (y, pending) = (here, Strut::default());
         }
-        let mut cb = d;
-        if alone {
-            at = beside_floats(&mut cb, at, &cstyle, child_floats);
-        }
-        cb.content.height = at - resolve_or_zero(&cstyle.margin_top, cbw);
+        let lay = |child: &mut LayoutBox, floats: &mut FloatContext| {
+            let mut lay_at = |mut cb: Dimensions, at: f32, floats: &mut FloatContext| {
+                cb.content.height = at - resolve_or_zero(&cstyle.margin_top, cbw);
+                layout_block(child, cb, styled, doc, m, images, floats, cache);
+                let size = child.dimensions.border_box();
+                (size.width, size.height)
+            };
+            if !alone {
+                lay_at(d, at, floats);
+                return at;
+            }
+            // (Its own floats are not placed in `floats`.)
+            let mut own = FloatContext::default();
+            beside_floats(d, at, &cstyle, rtl, floats, &mut |cb, at| lay_at(cb, at, &mut own))
+        };
         child.collapse = (!alone).then(|| Collapse { top: above, through: lead.through, ..Default::default() });
 
         // E103-M4: in step with the frame before (same cursor, same floats),
@@ -1262,6 +1274,7 @@ pub(crate) fn layout_block_children(
                 #[cfg(test)]
                 crate::cache::REUSED_BOXES.with(|c| c.set(c.get() + 1));
                 child_floats.extend(child.flow.as_deref().unwrap_or_default());
+                at = child.flow_top;
             }
             Some((r, mut p)) => {
                 let (was, before, flow) = (r.sync.get(), p.dimensions, p.flow.take().map(Some));
@@ -1269,7 +1282,7 @@ pub(crate) fn layout_block_children(
                 if holds_damage {
                     *r.pending.borrow_mut() = Some((&*child as *const LayoutBox, p));
                 }
-                layout_block(child, cb, styled, doc, m, images, child_floats, cache);
+                at = lay(child, child_floats);
                 r.pending.take();
                 child.flow = Some(child_floats.since(placed));
                 let same = same_bits(&before, &child.dimensions)
@@ -1278,10 +1291,11 @@ pub(crate) fn layout_block_children(
                 r.sync.set(was && (!holds_damage || same));
             }
             None => {
-                layout_block(child, cb, styled, doc, m, images, child_floats, cache);
+                at = lay(child, child_floats);
                 child.flow = Some(child_floats.since(placed));
             }
         }
+        child.flow_top = at;
         let height = child.dimensions.border_box().height;
         if lead.through && height == 0.0 {
             pending = pending.join(lead.all);
@@ -1308,37 +1322,59 @@ pub(crate) fn layout_block_children(
 }
 
 /// E108-M7: a box that lays its content out on its own stays clear of the
-/// floats (§9.5): make the containing block `cb` what is left beside them and
-/// return the top border edge, `at` or below the floats it does not fit beside.
-// shortcut: an auto width fits beside floats whatever its content needs, and
-// only the floats at its top edge are looked at.
-fn beside_floats(cb: &mut Dimensions, at: f32, s: &ComputedStyle, floats: &FloatContext) -> f32 {
-    let (left, width) = (cb.content.x, cb.content.width);
+/// floats (§9.5): `lay` it out in what is left beside them of the containing
+/// block `d`, with its top border edge at `at` or below the floats it does not
+/// fit beside, and return that edge. E133-M4: `lay` returns the size of its
+/// border box, which the floats must leave room for along all of its height.
+fn beside_floats(
+    d: Dimensions,
+    at: f32,
+    s: &ComputedStyle,
+    rtl: bool,
+    floats: &FloatContext,
+    lay: &mut dyn FnMut(Dimensions, f32) -> (f32, f32),
+) -> f32 {
+    let (left, width) = (d.content.x, d.content.width);
     let margin = |l: &Length| resolve_or_zero(l, width);
     let (ml, mr) = (margin(&s.margin_left), margin(&s.margin_right));
     let pb = s.border_left_width + s.border_right_width + margin(&s.padding_left) + margin(&s.padding_right);
     let own = resolve(&s.width, width).map(|w| content_from_specified(w, s.box_sizing, pb) + pb);
     // Down the page in its own coordinates: in others, rounding can lead back
     // to the same float for ever.
-    let top = cb.content.y + at;
-    let mut y = top;
+    let top = d.content.y + at;
+    let (mut y, mut h) = (top, 1.0);
     loop {
-        let at = if y == top { at } else { y - cb.content.y };
-        let (l, r) = (floats.left_offset(y, 1.0, left), floats.right_offset(y, 1.0, left + width));
-        if l == 0.0 && r == 0.0 {
-            return at;
-        }
+        let at = if y == top { at } else { y - d.content.y };
+        let right = left + width;
+        let offsets = |h| (floats.left_offset(y, h, left), floats.right_offset(y, h, right));
+        let (l, r) = offsets(h);
+        let free = l == 0.0 && r == 0.0;
         let room = width - l.max(ml) - r.max(mr);
-        if room > 0.0 && own.is_none_or(|w| w <= room + 0.01) {
-            let shift = (l - ml).max(0.0);
-            cb.content.x += shift;
-            if own.is_none() {
-                cb.content.width -= shift + (r - mr).max(0.0);
+        if free || room > 0.0 && own.is_none_or(|w| w <= room + 0.01) {
+            let mut cb = d;
+            if !free {
+                let (by_l, by_r) = ((l - ml).max(0.0), (r - mr).max(0.0));
+                if own.is_none() {
+                    cb.content.x += by_l;
+                    cb.content.width -= by_l + by_r;
+                } else {
+                    // What its margins share is less by both.
+                    let share = share_left(&s.margin_left, &s.margin_right, rtl, 0.0);
+                    cb.content.x += by_l - (by_l + by_r) * share;
+                }
             }
-            return at;
+            let (w, height) = lay(cb, at);
+            let (l2, r2) = offsets(height.max(1.0));
+            if l2 > l || r2 > r {
+                h = height;
+                continue;
+            }
+            if free || w <= room + 0.01 {
+                return at;
+            }
         }
         match floats.next_bottom(y) {
-            Some(next) => y = next,
+            Some(next) => (y, h) = (next, 1.0),
             None => return at,
         }
     }
@@ -2559,6 +2595,29 @@ mod e92_tests {
         };
         assert_eq!(wide(190), (0.0, 0.0));
         assert_eq!(wide(191), (0.0, 10.0));
+    }
+
+    /// E133-M4: a box with a flow of its own is clear of the floats along all
+    /// of its height, and goes below them when it comes out too wide.
+    #[test]
+    fn a_box_with_its_own_flow_fits_beside_floats_at_its_height() {
+        let at = |css: &str| {
+            let html = format!(
+                "<body><i></i><i style='clear:left;width:50px'></i>\
+                 <div id=a style='overflow:hidden;{css}'><p></p></div></body>"
+            );
+            let css = "body{margin:0;width:100px} i{float:left;width:10px;height:10px} \
+                       p{margin:0;width:60px;height:4px}";
+            let (doc, root) = run(&html, css);
+            let c = dims(&doc, &root, "a").content;
+            (c.x, c.y, c.width)
+        };
+        assert_eq!(at("height:10px"), (10.0, 0.0, 90.0));
+        assert_eq!(at("height:11px"), (50.0, 0.0, 50.0));
+        assert_eq!(at("height:11px;width:60px"), (0.0, 20.0, 60.0));
+        assert_eq!(at("display:table;height:11px"), (0.0, 20.0, 60.0));
+        assert_eq!(at("height:11px;width:20px;margin:0 auto"), (65.0, 0.0, 20.0));
+        assert_eq!(at("height:20px;margin-top:-10px;width:60px"), (10.0, -10.0, 60.0));
     }
 
     #[test]
