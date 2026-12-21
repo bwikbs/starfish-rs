@@ -3485,6 +3485,22 @@ mod tests {
         }
     }
 
+    /// E138-M10: a `clip-path` half way between two shapes, or at the near one.
+    #[test]
+    fn clip_path_animates() {
+        let red = |from: &str, to: &str| {
+            let frames = format!("@keyframes k{{from{{clip-path:{from}}}to{{clip-path:{to}}}}}");
+            let css = "width:40px;background:red;animation:k 10s -5s linear paused";
+            let page = painted(&format!("<style>{frames}</style><div style='{css}'></div>"));
+            [5, 15, 25, 35].map(|x| px(&page, x, 10) == (255, 0, 0, 255))
+        };
+        assert_eq!(red("inset(0 40px 0 0)", "inset(0)"), [true, true, false, false]);
+        let path = "path('M20 0h20v20h-20z')";
+        let shape = "shape(from 0 0, hline by 50%, vline by 20px, hline to 0, close)";
+        assert_eq!(red(path, shape), [false, true, true, false]);
+        assert_eq!(red("circle(0)", path), [false, false, true, true]);
+    }
+
     #[test]
     fn collect_author_sheets_inline_only() {
         let dir = e3_dir();

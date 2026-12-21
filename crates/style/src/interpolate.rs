@@ -1,7 +1,7 @@
 //! Animatable-value interpolation (E17-M1). Simple per-type lerps used by the
 //! `apply_animations` pass to resolve a static frame at a given time.
 
-use crate::computed::{BoxShadow, FilterFn, Length, LengthPct, TransformFn};
+use crate::computed::{BoxShadow, ClipShape, FilterFn, Length, LengthPct, TransformFn};
 use starfish_css::Rgba;
 
 /// Linear interpolation of two `f32`s at fraction `t` (`t=0`→`a`, `t=1`→`b`).
@@ -117,6 +117,28 @@ pub(crate) fn lerp_box_shadow(la: &[BoxShadow], lb: &[BoxShadow], t: f32) -> Vec
         });
     }
     out
+}
+
+/// E138-M10: `None` if one does not turn into the other (CSS Shapes 1 §4).
+pub(crate) fn mix_shapes(
+    a: &Option<ClipShape>,
+    b: &Option<ClipShape>,
+    t: f32,
+) -> Option<ClipShape> {
+    use ClipShape::{EvenOdd, Mix, Path, Shape, Url};
+    let same = std::mem::discriminant::<ClipShape>;
+    match (a.as_ref()?, b.as_ref()?) {
+        (Url(_), _) | (_, Url(_)) => None,
+        (EvenOdd(a), EvenOdd(b)) => {
+            let mixed = mix_shapes(&Some((**a).clone()), &Some((**b).clone()), t)?;
+            Some(EvenOdd(Box::new(mixed)))
+        }
+        (a @ (Path(_) | Shape(_)), b @ (Path(_) | Shape(_))) => {
+            Some(Mix(Box::new((a.clone(), b.clone(), t))))
+        }
+        (a, b) if same(a) == same(b) => Some(Mix(Box::new((a.clone(), b.clone(), t)))),
+        _ => None,
+    }
 }
 
 /// E108-M6: two `filter` lists (Filter Effects 1 §interpolation): function by

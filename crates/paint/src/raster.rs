@@ -2672,6 +2672,34 @@ fn composite_svg_clip_layer(
     })
 }
 
+/// E138-M10: the path at `t` between `a` and `b`, or the near one if they are not
+/// made of the same segments.
+fn mix_paths(a: tiny_skia::Path, b: tiny_skia::Path, t: f32) -> Option<tiny_skia::Path> {
+    use tiny_skia::PathSegment::*;
+    if a.verbs() != b.verbs() {
+        return Some(if t < 0.5 { a } else { b });
+    }
+    let mut points = a.points().iter().zip(b.points());
+    let mut next = || {
+        let (p, q) = points.next()?;
+        Some((p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t))
+    };
+    let mut pb = PathBuilder::new();
+    for s in a.segments() {
+        match s {
+            MoveTo(_) => next().map(|p| pb.move_to(p.0, p.1)),
+            LineTo(_) => next().map(|p| pb.line_to(p.0, p.1)),
+            QuadTo(..) => next().zip(next()).map(|(c, p)| pb.quad_to(c.0, c.1, p.0, p.1)),
+            CubicTo(..) => {
+                let (c, d, p) = (next()?, next()?, next()?);
+                Some(pb.cubic_to(c.0, c.1, d.0, d.1, p.0, p.1))
+            }
+            Close => Some(pb.close()),
+        };
+    }
+    pb.finish()
+}
+
 /// Build a `tiny-skia` path for a `clip-path` shape against the border box.
 fn clip_shape_path(shape: &ClipShape, rect: &Rect) -> Option<tiny_skia::Path> {
     let (x, y, w, h) = (rect.x, rect.y, rect.width, rect.height);
@@ -2683,6 +2711,9 @@ fn clip_shape_path(shape: &ClipShape, rect: &Rect) -> Option<tiny_skia::Path> {
     match shape {
         ClipShape::EvenOdd(shape) => clip_shape_path(shape, rect),
         ClipShape::Url(_) => None, // E138-M3: painted as `PushSvgClip`
+        ClipShape::Mix(m) => {
+            mix_paths(clip_shape_path(&m.0, rect)?, clip_shape_path(&m.1, rect)?, m.2)
+        }
         ClipShape::Shape(cmds) => {
             clip_shape_path(&ClipShape::Path(crate::display::shape_path_data(cmds, (w, h))), rect)
         }

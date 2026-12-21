@@ -580,6 +580,9 @@ pub enum ClipShape {
     Url(String),
     /// E138-M4: `shape()`, from its `from` point on.
     Shape(Vec<ShapeCmd>),
+    /// E138-M10: between two shapes, this far: their paths are mixed when the
+    /// size of the box is known.
+    Mix(Box<(ClipShape, ClipShape, f32)>),
 }
 
 /// E138-M4: a command of `shape()` (CSS Shapes 2 §3.1): `by` (else `to`) `end`.
@@ -2057,11 +2060,11 @@ pub struct ComputedStyle {
     /// E138-M1: it names one that would make the box a Backdrop Root (`opacity`,
     /// `mask`…): it is a group now.
     pub will_change_root: bool,
+    /// It has a `view-transition-name`, which makes it one too.
+    pub view_transition_named: bool,
 
     // box-sizing + min/max constraints (E13-M1). NOT inherited. `min_*` Auto ⇒ 0
     // (no lower bound); `max_*` Auto ⇒ no upper bound (+∞).
-    /// It has a `view-transition-name`, which makes it one too.
-    pub view_transition_named: bool,
     pub box_sizing: BoxSizing,
     /// E89-M1. NOT inherited.
     pub vertical_align: VerticalAlign,
@@ -3014,10 +3017,10 @@ impl ComputedStyle {
             aspect_ratio_auto: false,
             will_change_cb: false,
             will_change_root: false,
+            view_transition_named: false,
             box_sizing: BoxSizing::ContentBox,
             vertical_align: VerticalAlign::Baseline,
             min_width: Length::Auto,
-            view_transition_named: false,
             min_height: Length::Auto,
             max_width: Length::Auto,
             max_height: Length::Auto,

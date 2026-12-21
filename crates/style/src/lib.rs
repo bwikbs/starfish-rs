@@ -1661,6 +1661,7 @@ const ANIMATABLE: &[&str] = &[
     "box-shadow",
     "filter",          // E108-M6
     "backdrop-filter", // E108-M6
+    "clip-path",       // E138-M10
 ];
 
 /// Sample each animated element's [`Animation`] onto a static frame at
@@ -2109,6 +2110,13 @@ fn apply_interpolated(
         "backdrop-filter" => {
             style.backdrop_filter =
                 interpolate::lerp_filter(&scratch_lo.backdrop_filter, &scratch_hi.backdrop_filter, t)
+        }
+        "clip-path" => {
+            let near = if t < 0.5 { &scratch_lo } else { &scratch_hi };
+            style.clip_geometry_box = near.clip_geometry_box;
+            let mixed = (scratch_lo.clip_geometry_box == scratch_hi.clip_geometry_box)
+                .then(|| interpolate::mix_shapes(&scratch_lo.clip_path, &scratch_hi.clip_path, t));
+            style.clip_path = mixed.flatten().or_else(|| near.clip_path.clone());
         }
         _ => {}
     }

@@ -1660,7 +1660,7 @@ fn shape_perimeter(shape: &ClipShape, bb: &Rect) -> Vec<(f32, f32)> {
         // E70-M1: path() — flatten the SVG path data (already path-local).
         ClipShape::Path(data) => flatten_path(data),
         ClipShape::EvenOdd(shape) => shape_perimeter(shape, bb),
-        ClipShape::Url(_) => Vec::new(),
+        ClipShape::Url(_) | ClipShape::Mix(_) => Vec::new(),
         ClipShape::Shape(cmds) => flatten_path(&shape_path_data(cmds, (bb.width, bb.height))),
     }
 }
