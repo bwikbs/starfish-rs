@@ -1432,6 +1432,16 @@ impl<'a> Page<'a> {
         });
         #[cfg(feature = "js")] // E108-M1: and the images that load
         starfish_js::set_image_sizer(image_store::size);
+        #[cfg(feature = "js")] // E117-M3: and what SMIL animates
+        starfish_js::set_smil_sampler(|doc, t| {
+            let values = smil::sample(doc, t).unwrap_or_default();
+            let applied = (!values.is_empty()).then(|| {
+                let mut doc = doc.clone();
+                smil::apply(&mut doc, &values);
+                doc
+            });
+            (values.into_iter().map(|s| (s.target, s.name, s.value)).collect(), applied)
+        });
         let loaded = Some((fonts, pre_sheets.clone()));
         let live_loader = live.clone(); // E99-M2
         #[cfg(not(feature = "js"))] // E104-M5: no script runs
@@ -7876,5 +7886,28 @@ mod e114_tests {
         assert!(page.insert_text(t, "1234"));
         assert_eq!(page.document().control_value(n), "1234");
         assert_eq!(page.document().control_value(t), "1");
+    }
+}
+
+#[cfg(test)]
+mod e117_tests {
+    use super::*;
+    use starfish_net::LocalLoader;
+
+    // E117-M3: `animVal` and `getComputedStyle` see what SMIL animates at
+    // the document time; an animation to a value the attribute cannot take
+    // has no effect.
+    #[test]
+    fn scripts_see_smil_animated_values() {
+        let base = Url::parse("file:///t.html").unwrap();
+        let html = "<svg id=s><rect id=r x=10 width=5 height=5 fill=red>\
+                    <animate attributeName=x from=0 to=100 dur=10s />\
+                    <animate attributeName=width from='1 px' to='3 px' dur=10s />\
+                    <animate attributeName=fill from=#000 to=#00f dur=10s /></rect></svg>\
+                    <script>s.pauseAnimations(); s.setCurrentTime(5);\
+                    document.title = [r.x.animVal.value, r.x.baseVal.value, r.width.animVal.value,\
+                    getComputedStyle(r).fill].join();</script>";
+        let page = Page::load(html, &base, 100.0, &LocalLoader, MediaPrefs::default());
+        assert_eq!(document_title(&page.doc).as_deref(), Some("50,10,5,rgb(0, 0, 128)"));
     }
 }

@@ -620,18 +620,34 @@
   function build(el, spec) {
     const [kind, attr, init, extra] = spec;
     const read = attrRead(el, attr), write = attrWrite(el, attr);
+    // E117-M3: `animVal` reads the attribute as SMIL animates it now; an
+    // animation to a value that is not one of the attribute has no effect.
+    const names = attr === 'href' ? ['href', 'xlink:href'] : [attr];
+    let valid = () => true;
+    const anim = () => {
+      for (const n of names) {
+        const v = native.animated(el, n);
+        if (v !== null && valid(v)) return v;
+      }
+      return read();
+    };
     const T = animated[kind === 'orientType' ? 'Enumeration' : kind[0].toUpperCase() + kind.slice(1)];
-    const obj = (base, anim, setBase) => make(T, { base, anim, setBase: setBase || noSet });
+    const obj = (base, animVal, setBase) => make(T, { base, anim: animVal, setBase: setBase || noSet });
+    // `get(r)`: the value as the reader `r` gives the text; `both(get)`.
+    const both = (get) => [() => get(read), () => get(anim)];
+    const objects = (make1, h) => obj(once(() => make1(h(read, false))), once(() => make1(h(anim, true))));
     switch (kind) {
       case 'length': {
-        const get = () => parseLength(read() ?? '') || parseLength(init);
-        const h = (ro) => ({ get, set: ro ? null : (l) => write(lengthString(l)), el, dir: extra });
-        return obj(once(() => length(h(false))), once(() => length(h(true))));
+        valid = (v) => !!parseLength(v);
+        const h = (r, ro) => ({ get: () => parseLength(r() ?? '') || parseLength(init),
+          set: ro ? null : (l) => write(lengthString(l)), el, dir: extra });
+        return objects(length, h);
       }
       case 'number': case 'integer': {
         const int = kind === 'integer';
-        const get = () => {
-          const text = read();
+        valid = (v) => (extra ? !!pair(v, int) : attr === 'offset' || number(v) !== null);
+        const get = (r) => {
+          const text = r();
           if (extra) {
             const p = pair(text, int);
             return p ? p[extra === 'x' ? 0 : 1] : init;
@@ -648,39 +664,42 @@
           p[extra === 'x' ? 0 : 1] = n;
           write(p.map(fmt).join(' '));
         };
-        return obj(get, get, set);
+        return obj(...both(get), set);
       }
       case 'enumeration': {
         const keys = Object.keys(extra);
-        const get = () => (read() !== null && extra[read().trim()] !== undefined ? extra[read().trim()] : init);
+        valid = (v) => extra[v.trim()] !== undefined;
+        const get = (r) => {
+          const t = r();
+          return t !== null && extra[t.trim()] !== undefined ? extra[t.trim()] : init;
+        };
         const set = (v) => {
           const n = uint(v, 16), k = keys.find((key) => extra[key] === n);
           if (!k) throw new TypeError('Invalid enumeration value.');
           write(k);
         };
-        return obj(get, get, set);
+        return obj(...both(get), set);
       }
-      case 'boolean': {
-        const get = () => (read() ?? '').trim() === 'true';
-        return obj(get, get, (v) => write(v ? 'true' : 'false'));
-      }
-      case 'string': {
-        const get = () => read() ?? '';
-        return obj(get, get, (v) => write(String(v)));
-      }
+      case 'boolean':
+        valid = (v) => /^(true|false)$/.test(v.trim());
+        return obj(...both((r) => (r() ?? '').trim() === 'true'), (v) => write(v ? 'true' : 'false'));
+      case 'string':
+        return obj(...both((r) => r() ?? ''), (v) => write(String(v)));
       case 'rect': {
-        const h = (ro) => ({ get: () => parseRect(read()) || { x: 0, y: 0, w: 0, h: 0 },
-          set: ro ? null : (r) => write([r.x, r.y, r.w, r.h].map(fmt).join(' ')) });
-        return obj(once(() => make(SVGRect, h(false))), once(() => make(SVGRect, h(true))));
+        valid = (v) => !!parseRect(v);
+        const h = (r, ro) => ({ get: () => parseRect(r()) || { x: 0, y: 0, w: 0, h: 0 },
+          set: ro ? null : (b) => write([b.x, b.y, b.w, b.h].map(fmt).join(' ')) });
+        return objects((x) => make(SVGRect, x), h);
       }
       case 'angle': {
-        const get = () => parseAngle(read() ?? '') || { n: 0, unit: '' };
-        const h = (ro) => ({ get, set: ro ? null : (a) => write(fmt(a.n) + a.unit) });
-        return obj(once(() => angle(h(false))), once(() => angle(h(true))));
+        valid = (v) => !!parseAngle(v);
+        const h = (r, ro) => ({ get: () => parseAngle(r() ?? '') || { n: 0, unit: '' },
+          set: ro ? null : (a) => write(fmt(a.n) + a.unit) });
+        return objects(angle, h);
       }
       case 'orientType': {
-        const get = () => {
-          const t = (read() ?? '').trim();
+        const get = (r) => {
+          const t = (r() ?? '').trim();
           return t === 'auto' ? 1 : t === 'auto-start-reverse' ? 3 : 2;
         };
         const set = (v) => {
@@ -688,19 +707,20 @@
           if (n < 1 || n > 3) throw new TypeError('Invalid orient type.');
           write(n === 1 ? 'auto' : n === 3 ? 'auto-start-reverse' : parseAngle(read() ?? '') ? read() : '0');
         };
-        return obj(get, get, set);
+        return obj(...both(get), set);
       }
       case 'preserveAspectRatio': {
-        const h = (ro) => ({ get: () => parsePar(read()), set: ro ? null : (p) => write(parString(p)) });
-        return obj(once(() => make(SVGPreserveAspectRatio, h(false))),
-          once(() => make(SVGPreserveAspectRatio, h(true))));
+        const h = (r, ro) => ({ get: () => parsePar(r()), set: ro ? null : (p) => write(parString(p)) });
+        return objects((x) => make(SVGPreserveAspectRatio, x), h);
       }
       default: { // the lists; `points` / `animatedPoints` are a list themselves
         const L = LISTS[kind === 'points' || kind === 'animatedPoints' ? 'pointList' : kind];
-        const list = (ro) => L.make({ el, dir: extra, read, write: ro ? null : write, parse: L.parse,
+        valid = (v) => L.parse(v) !== null;
+        const list = (r, ro) => L.make({ el, dir: extra, read: r, write: ro ? null : write, parse: L.parse,
           string: L.string, item: L.item, copy: L.copy });
-        if (kind === 'points' || kind === 'animatedPoints') return list(kind === 'animatedPoints');
-        return obj(once(() => list(false)), once(() => list(true)));
+        if (kind === 'points') return list(read, false);
+        if (kind === 'animatedPoints') return list(anim, true);
+        return objects((x) => x, list);
       }
     }
   }

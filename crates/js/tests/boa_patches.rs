@@ -52,3 +52,15 @@ fn caught_throws_free_the_stack() {
     let out = Context::default().eval(Source::from_bytes(code)).unwrap();
     assert_eq!(out.as_number(), Some(170000.0));
 }
+
+/// E117-M3: a function of one script sees a `let` / `const` a later script
+/// declares (one global lexical environment for all of a realm's scripts).
+#[test]
+fn later_scripts_lexical_declarations_are_seen() {
+    let mut ctx = Context::default();
+    let first = "function f() { return typeof later + ':' + later; } function g() { n++; }";
+    ctx.eval(Source::from_bytes(first)).unwrap();
+    let second = "const later = 5; let n = 1; g(); [f(), n, 'n' in globalThis].join()";
+    let out = ctx.eval(Source::from_bytes(second)).unwrap();
+    assert_eq!(out.as_string().unwrap().to_std_string_escaped(), "number:5,2,false");
+}

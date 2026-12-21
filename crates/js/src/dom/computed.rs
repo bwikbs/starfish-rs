@@ -83,7 +83,12 @@ fn value(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
         true => super::geometry::used_box(ctx, el.id)?.map(|u| Used { auto_min, ..u }),
         false => None,
     };
-    let Some(v) = serialize::value(&style, used.as_ref(), &name) else {
+    let svg = || {
+        let host = ctx.realm().host_defined();
+        let state = host.get::<DomState>()?;
+        super::svg::paint_property(state, el.id, &name, style.color) // E117-M3
+    };
+    let Some(v) = svg().or_else(|| serialize::value(&style, used.as_ref(), &name)) else {
         return Ok(JsValue::undefined());
     };
     // The engine keeps `appearance` as none, textfield (E116-M3) or not: a
@@ -129,7 +134,9 @@ fn absolute(v: &str, base: &Option<starfish_net::Url>) -> String {
 fn style_of(el: &NodeHandle, pseudo: Option<PseudoElement>, ctx: &Context) -> Option<(ComputedStyle, bool)> {
     let host = ctx.realm().host_defined();
     let state = host.get::<DomState>()?;
-    let tree = state.styled();
+    let smil = super::svg::smil_styled(state); // E117-M3
+    let styled = state.styled();
+    let tree = smil.as_deref().unwrap_or(&styled);
     let doc = state.doc.borrow();
     let own = tree.get(el.id);
     // shortcut: a pseudo-element that is not generated answers as its element;

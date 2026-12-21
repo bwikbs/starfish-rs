@@ -411,7 +411,8 @@ pub(crate) enum Val {
     /// `[r, g, b]` in 0..=255 and alpha in 0..=1.
     Color([f64; 4]),
     /// Numbers with the text around them: `text[i]` precedes `nums[i]`, the
-    /// last one trails. Absolute lengths are in user units (px), so number
+    /// last one trails. Absolute lengths are in user units (px) and angles
+    /// in degrees (E117-M3), so number
     /// lists (`points`, `viewBox`), lengths and path data with the same
     /// command structure all interpolate number by number.
     Nums(Vec<f64>, Vec<String>),
@@ -419,13 +420,17 @@ pub(crate) enum Val {
     Str(String),
 }
 
-const UNITS: [(&str, f64); 6] = [
+const UNITS: [(&str, f64); 10] = [
     ("px", 1.0),
     ("in", 96.0),
     ("cm", 96.0 / 2.54),
     ("mm", 96.0 / 25.4),
     ("pt", 4.0 / 3.0),
     ("pc", 16.0),
+    ("deg", 1.0), // E117-M3
+    ("grad", 0.9),
+    ("rad", 180.0 / std::f64::consts::PI),
+    ("turn", 360.0),
 ];
 
 /// The SVG number at byte `i`: (value, length).

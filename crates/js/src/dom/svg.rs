@@ -1,11 +1,15 @@
 //! E117-M1: the natives of `svg.js` — the document's SMIL timeline
 //! (`Document::smil_time`) at the script clock. E117-M2: what a length
-//! unit is in px for an element (`unitPx`).
+//! unit is in px for an element (`unitPx`). E117-M3: what SMIL animates an
+//! attribute to now (`animated`) and the styles it gives (`smil_styled`),
+//! through the sampler paint registers.
 
 use boa_engine::object::ObjectInitializer;
 use boa_engine::{js_string, Context, JsResult, JsValue, NativeFunction, Source};
 
-use starfish_style::ComputedStyle;
+use starfish_css::Rgba;
+use starfish_dom::{Document, NodeId};
+use starfish_style::{style_tree_vp, ComputedStyle, StyledTree};
 
 use super::{DomState, NodeHandle};
 
@@ -26,9 +30,198 @@ pub(crate) fn install(ctx: &mut Context) -> JsResult<()> {
             js_string!("unitPx"),
             2,
         )
+        .function(
+            NativeFunction::from_fn_ptr(animated),
+            js_string!("animated"),
+            2,
+        )
         .build();
     shim.call(&JsValue::undefined(), &[native.into()], ctx)
         .map(drop)
+}
+
+/// E117-M3: the attribute and CSS values SMIL gives a document at a time
+/// (seconds of document time), as (target, name, value), with the document
+/// they make (none for no value).
+pub type SmilSampler = fn(&Document, f32) -> (Vec<(NodeId, String, String)>, Option<Document>);
+
+/// A sample, and the styles of its document once asked for.
+struct Sample {
+    values: Vec<(NodeId, String, String)>,
+    doc: Option<Document>,
+    styled: std::cell::OnceCell<std::rc::Rc<StyledTree>>,
+}
+
+thread_local! {
+    static SAMPLER: std::cell::Cell<Option<SmilSampler>> = const { std::cell::Cell::new(None) };
+    /// The last sample: (document, its mutation version, time bits).
+    static LAST: std::cell::RefCell<Option<(usize, u64, u32, std::rc::Rc<Sample>)>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// The document's SMIL sample at the script clock.
+fn sample(state: &DomState) -> Option<std::rc::Rc<Sample>> {
+    let sampler = SAMPLER.get()?;
+    let now = state.timers.borrow().now_ms as f64 / 1000.0;
+    let doc = state.doc.borrow();
+    let time = doc.smil_time(now) as f32;
+    let key = (
+        &*doc as *const Document as usize,
+        doc.mutation_version(),
+        time.to_bits(),
+    );
+    LAST.with_borrow_mut(|last| match last {
+        Some((d, v, t, s)) if (*d, *v, *t) == key => Some(s.clone()),
+        _ => {
+            let (values, applied) = sampler(&doc, time);
+            let s = std::rc::Rc::new(Sample {
+                values,
+                doc: applied,
+                styled: Default::default(),
+            });
+            *last = Some((key.0, key.1, key.2, s.clone()));
+            Some(s)
+        }
+    })
+}
+
+/// The styles of the document as SMIL animates it now, or `None` when
+/// nothing is animated (then they are `DomState::styled`).
+pub(crate) fn smil_styled(state: &DomState) -> Option<std::rc::Rc<StyledTree>> {
+    let s = sample(state)?;
+    let doc = s.doc.as_ref()?;
+    let tree = s.styled.get_or_init(|| {
+        let sheets = state.sheets();
+        std::rc::Rc::new(style_tree_vp(doc, &sheets, state.viewport.get()))
+    });
+    Some(tree.clone())
+}
+
+/// What `animVal` reads from now on (per thread). Without one it is
+/// `baseVal`.
+pub fn set_smil_sampler(s: SmilSampler) {
+    SAMPLER.set(Some(s));
+}
+
+/// E117-M3: the SVG paint properties, which paint reads from the
+/// presentation attribute or the inline style: (name, initial, inherited).
+// shortcut: style sheets do not set them (as in paint); move them into
+// `ComputedStyle` when a page styles SVG from a sheet.
+const PAINT_PROPS: &[(&str, &str, bool)] = &[
+    ("fill", "rgb(0, 0, 0)", true),
+    ("stroke", "none", true),
+    ("stroke-width", "1px", true),
+    ("fill-opacity", "1", true),
+    ("stroke-opacity", "1", true),
+    ("stop-color", "rgb(0, 0, 0)", false),
+    ("stop-opacity", "1", false),
+    ("flood-color", "rgb(0, 0, 0)", false),
+    ("flood-opacity", "1", false),
+    ("lighting-color", "rgb(255, 255, 255)", false),
+];
+
+/// The computed value of one of `PAINT_PROPS` for `el` (whose `color` is
+/// `color`), in the document as SMIL animates it now; `None` for another
+/// property.
+pub(crate) fn paint_property(
+    state: &DomState,
+    el: NodeId,
+    name: &str,
+    color: Rgba,
+) -> Option<String> {
+    let &(_, initial, inherited) = PAINT_PROPS.iter().find(|p| p.0 == name)?;
+    let sample = sample(state);
+    let live = state.doc.borrow();
+    let doc = sample
+        .as_ref()
+        .and_then(|s| s.doc.as_ref())
+        .unwrap_or(&live);
+    let in_svg = |n: NodeId| {
+        std::iter::successors(Some(n), |&a| doc.parent(a)).any(|a| doc.tag_name(a) == Some("svg"))
+    };
+    let mut at = Some(el);
+    while let Some(n) = at.filter(|&n| doc.tag_name(n).is_some()) {
+        let style = doc
+            .get_attribute(n, "style")
+            .and_then(|s| inline_prop(s, name));
+        let own = style.or_else(|| {
+            in_svg(n)
+                .then(|| doc.get_attribute(n, name))
+                .flatten()
+                .map(str::to_string)
+        });
+        if let Some(v) = own
+            .as_deref()
+            .map(str::trim)
+            .filter(|v| !v.eq_ignore_ascii_case("inherit"))
+        {
+            if let Some(v) = paint_value(name, v, color) {
+                return Some(v);
+            }
+        } else if own.is_none() && !inherited {
+            break;
+        }
+        at = doc.parent(n);
+    }
+    Some(initial.to_string())
+}
+
+/// The last `name: value` of an inline style.
+fn inline_prop(style: &str, name: &str) -> Option<String> {
+    style
+        .split(';')
+        .filter_map(|d| d.split_once(':'))
+        .rfind(|(k, _)| k.trim().eq_ignore_ascii_case(name))
+        .map(|(_, v)| v.trim().to_string())
+}
+
+/// `v` as a computed value of the paint property `name`, or `None` when
+/// it is not one.
+fn paint_value(name: &str, v: &str, color: Rgba) -> Option<String> {
+    if name.ends_with("opacity") {
+        let n = match v.strip_suffix('%') {
+            Some(p) => p.trim().parse::<f32>().ok()? / 100.0,
+            None => v.parse::<f32>().ok()?,
+        };
+        return Some(format!("{}", n.clamp(0.0, 1.0)));
+    }
+    if name == "stroke-width" {
+        return match v.parse::<f32>() {
+            Ok(n) => Some(format!("{n}px")),
+            Err(_) => Some(v.to_string()),
+        };
+    }
+    if v.eq_ignore_ascii_case("none") && matches!(name, "fill" | "stroke") {
+        return Some("none".into());
+    }
+    if v.starts_with("url(") {
+        return Some(v.to_string());
+    }
+    if v.eq_ignore_ascii_case("currentcolor") {
+        return Some(starfish_css::serialize_rgba(color));
+    }
+    starfish_css::parse_color(v).map(starfish_css::serialize_rgba)
+}
+
+/// `animated(element, name)`: the value SMIL animates `name` of `element`
+/// to now, or null.
+fn animated(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let el = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
+    let name = args
+        .get(1)
+        .cloned()
+        .unwrap_or_default()
+        .to_string(ctx)?
+        .to_std_string_escaped();
+    let host = ctx.realm().host_defined();
+    let s = host.get::<DomState>().and_then(sample);
+    let found = s.and_then(|s| {
+        s.values
+            .iter()
+            .rfind(|(id, n, _)| *id == el.id && *n == name)
+            .map(|(_, _, value)| JsValue::from(js_string!(value.as_str())))
+    });
+    Ok(found.unwrap_or(JsValue::null()))
 }
 
 /// The script clock in seconds, with the document.
