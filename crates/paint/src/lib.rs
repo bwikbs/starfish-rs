@@ -3359,6 +3359,29 @@ mod tests {
         file_url_from_path(&dir.join("index.html")).unwrap()
     }
 
+    /// E138: `html` in a page 100px wide without a margin.
+    fn painted(html: &str) -> Pixmap {
+        let css = "body{margin:0}div{height:20px}";
+        let html = format!("<!DOCTYPE html><style>{css}</style>{html}");
+        render_document(&html, &base_in(&e3_dir()), 100.0, &LocalLoader)
+    }
+
+    /// E138-M1: what `will-change` or `backdrop-filter` makes a Backdrop Root
+    /// keeps the page from the backdrop filters in it.
+    #[test]
+    fn backdrop_filter_stops_at_a_backdrop_root() {
+        let at = |css: &str| {
+            let inner = "<div style='backdrop-filter:invert(1)'></div>";
+            let root = format!("<div style='{css}'>{inner}</div>");
+            px(&painted(&format!("<div style='background:#0ff'>{root}</div>")), 5, 5)
+        };
+        assert_eq!(at(""), (255, 0, 0, 255));
+        for css in ["backdrop-filter:invert(0)", "will-change:opacity", "view-transition-name:a"] {
+            assert_eq!(at(css), (0, 255, 255, 255), "{css}");
+        }
+        assert_eq!(at("will-change:transform"), (255, 0, 0, 255));
+    }
+
     #[test]
     fn collect_author_sheets_inline_only() {
         let dir = e3_dir();

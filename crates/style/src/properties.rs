@@ -559,9 +559,22 @@ pub(crate) fn apply_declaration(
                 "transform", "translate", "rotate", "scale", "perspective", "filter", "backdrop-filter",
                 "offset-path", "contain",
             ];
-            style.will_change_cb = comps
-                .iter()
-                .any(|c| matches!(c, Component::Keyword(k) if CB.contains(&k.to_ascii_lowercase().as_str())));
+            // E138-M1: Filter Effects 2 §3, "Backdrop Root".
+            const ROOT: [&str; 8] = [
+                "opacity", "filter", "backdrop-filter", "clip-path", "mask", "mask-image",
+                "mask-border", "mix-blend-mode",
+            ];
+            let names = |list: &[&str]| {
+                comps.iter().any(|c| match c {
+                    Component::Keyword(k) => list.contains(&k.to_ascii_lowercase().as_str()),
+                    _ => false,
+                })
+            };
+            (style.will_change_cb, style.will_change_root) = (names(&CB), names(&ROOT));
+        }
+        "view-transition-name" => {
+            style.view_transition_named =
+                !matches!(comps, [Component::Keyword(k)] if k.eq_ignore_ascii_case("none"));
         }
         "vertical-align" => {
             if let Some(v) = vertical_align_of(comps, em_basis, rem, vp) {
@@ -2158,7 +2171,8 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "box-sizing" => c!(box_sizing),
         "vertical-align" => c!(vertical_align),
         "aspect-ratio" => c!(aspect_ratio, aspect_ratio_auto),
-        "will-change" => c!(will_change_cb),
+        "will-change" => c!(will_change_cb, will_change_root),
+        "view-transition-name" => c!(view_transition_named),
         "min-width" => c!(min_width),
         "min-height" => c!(min_height),
         "max-width" => c!(max_width),

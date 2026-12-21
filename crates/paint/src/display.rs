@@ -799,7 +799,6 @@ pub(crate) fn has_effects(b: &LayoutBox, styled: &StyledTree) -> bool {
         || layer_transform(b, styled).is_some()
         || clip_path_of(b, styled).is_some()
         || clip_rect_of(b, styled).is_some()
-        || b.own_style(styled).is_some_and(|s| !s.backdrop_filter.is_empty())
 }
 
 /// E90-M8: whether `b` applies its element's effects (transform, layer, clips,
@@ -813,9 +812,9 @@ pub(crate) fn owns_effects(b: &LayoutBox, parent: &LayoutBox) -> bool {
 
 /// Whether a box needs an offscreen layer —
 /// when `opacity < 1.0` OR a non-empty `filter` OR `mix-blend-mode != Normal` OR
-/// a `mask` OR `isolation: isolate` (which forces a group so descendant blending
-/// is confined to this subtree), else `None` (the fast path, byte-identical to no
-/// layer). (E2-M5 §4.2, E21-M1/M2/M3, E32-M3)
+/// a `mask` OR a `backdrop-filter` OR `isolation: isolate` (which forces a group
+/// so descendant blending is confined to this subtree), else `None` (the fast
+/// path, byte-identical to no layer). (E2-M5 §4.2, E21-M1/M2/M3, E32-M3)
 fn needs_layer(b: &LayoutBox, styled: &StyledTree) -> bool {
     b.own_style(styled).is_some_and(|s| {
         s.opacity < 1.0
@@ -823,6 +822,10 @@ fn needs_layer(b: &LayoutBox, styled: &StyledTree) -> bool {
             || s.mix_blend_mode != BlendMode::Normal
             || !s.mask.is_empty()
             || s.isolation == Isolation::Isolate
+            // E138-M1: a Backdrop Root: a `backdrop-filter` in it sees only the group.
+            || !s.backdrop_filter.is_empty()
+            || s.will_change_root
+            || s.view_transition_named
     })
 }
 
@@ -8611,8 +8614,11 @@ mod tests {
                     outline:1px solid #00ff00;box-shadow:2px 2px #000;text-decoration:underline;\
                     height:20px;overflow:scroll;backdrop-filter:blur(2px)} \
                     #d::before{content:'gen'} p{background:#00ff00}";
-        // Only the (kept) overflow clip brackets remain.
-        let clip = |c: &PaintCmd| matches!(c, PaintCmd::PushClip { .. } | PaintCmd::PopClip);
+        // Only the (kept) brackets of the overflow clip and, E138-M1, the group remain.
+        let clip = |c: &PaintCmd| {
+            use PaintCmd::*;
+            matches!(c, PushClip { .. } | PopClip | PushLayer { .. } | PopLayer)
+        };
         assert!(!list(html, base).iter().all(clip));
         for v in ["hidden", "collapse"] {
             let cmds = list(html, &format!("{base} #d{{visibility:{v}}}"));
