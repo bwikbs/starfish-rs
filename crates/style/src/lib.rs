@@ -1157,8 +1157,8 @@ fn counter_style_map(author_sheets: &[Stylesheet]) -> HashMap<String, CounterSty
     for cr in author_sheets.iter().flat_map(|s| &s.counter_style_rules) {
         // E108-M6: `system: extends <name>` takes the system and symbols of the
         // one it names, and its prefix and suffix unless it has its own.
-        // shortcut: only another `@counter-style` (not a built-in one), a few
-        // levels deep; follow the built-ins when a page extends one.
+        // shortcut: another `@counter-style` a few levels deep, or (E120-M1)
+        // a numeric, alphabetic or cyclic built-in one.
         let mut base = cr;
         for _ in 0..8 {
             let mut words = base.system.split_whitespace();
@@ -1167,12 +1167,22 @@ fn counter_style_map(author_sheets: &[Stylesheet]) -> HashMap<String, CounterSty
                 _ => break,
             }
         }
+        let builtin = match base.system.split_whitespace().collect::<Vec<_>>()[..] {
+            ["extends", name] => crate::counters::builtin_symbols(name),
+            _ => None,
+        };
+        let (system, symbols) = builtin.unwrap_or_else(|| {
+            (
+                CounterSystem::from_keyword(&base.system),
+                base.symbols.clone(),
+            )
+        });
         let prefix = if cr.prefix.is_empty() { &base.prefix } else { &cr.prefix };
         counter_styles.insert(
             cr.name.clone(),
             CounterStyleData {
-                system: CounterSystem::from_keyword(&base.system),
-                symbols: base.symbols.clone(),
+                system,
+                symbols,
                 prefix: prefix.clone(),
                 suffix: cr.suffix.clone().or_else(|| base.suffix.clone()),
             },
@@ -1501,9 +1511,12 @@ fn style_node(
     }
 
     // E16-M1: apply this element's counter operations. `counter-reset` opens a
-    // scope (pushed values popped after the subtree); `counter-increment`
-    // accumulates and persists for later siblings.
-    let pushed = counters.apply(&style);
+    // scope; `counter-increment` accumulates and persists for later siblings.
+    // E120-M2: an element that is not displayed changes none.
+    if style.display != Display::None {
+        counters.apply(&style);
+    }
+    counters.enter();
 
     // E7-M2: ::before / ::after generated-content pseudos. `counter()`/
     // `counters()` in their content read the now-updated counter state.
@@ -1619,8 +1632,8 @@ fn style_node(
         tree.counted.insert(node);
     }
 
-    // Close this element's reset scope (siblings keep accumulated increments).
-    counters.undo_reset(pushed);
+    // E120-M2: what its pseudo-elements and children made ends here.
+    counters.leave();
 
     tree.styles.insert(node, style);
 }

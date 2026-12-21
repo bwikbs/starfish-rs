@@ -1327,8 +1327,7 @@ pub(crate) fn cascade_pseudo(
     finish_images(&mut style, element_style);
 
     // E105-M5: a pseudo-element that is generated changes counters itself,
-    // before its own `content` reads them.
-    let mut pushed = Vec::new();
+    // before its own `content` reads them (E120-M2: for what follows it too).
     if let Some(decl) = content_decl {
         content = resolve_content(doc, element, decl, counters);
         if crate::counters::counts(&style)
@@ -1336,12 +1335,11 @@ pub(crate) fn cascade_pseudo(
             && !matches!(content, Content::None | Content::Normal)
         {
             counters.touched = true;
-            pushed = counters.apply(&style);
+            counters.apply(&style);
             content = resolve_content(doc, element, decl, counters);
         }
         style.content_alt = resolve_content_alt(doc, element, decl, counters);
     }
-    counters.undo_reset(pushed);
 
     // E53-M3: a quote `content` keyword resolves to its mark here, using + updating
     // the live quote depth. The pair set is the originating element's `quotes`

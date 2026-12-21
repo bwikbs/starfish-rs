@@ -15,7 +15,11 @@ use crate::computed::ComputedStyle;
 /// (current scope) last. Empty stack ⇒ the counter is not yet instantiated.
 #[derive(Default)]
 pub(crate) struct CounterState {
-    map: HashMap<String, Vec<i32>>,
+    /// E120-M2: each value with the tree level of the element that made it.
+    map: HashMap<String, Vec<(i32, u32)>>,
+    /// E120-M2: the tree level the walk is at: an element's pseudo-elements
+    /// and children are one deeper than it.
+    level: u32,
     // E53-M3: the current quote-nesting depth, threaded through the pre-order
     // style walk alongside the counters. `content: open-quote` increments it (and
     // its `::before` is resolved with the pre-increment depth); `close-quote`
@@ -35,28 +39,49 @@ pub(crate) fn counts(s: &ComputedStyle) -> bool {
 
 impl CounterState {
     /// E105-M5: do what `style` says, in the order of css-lists-3: reset,
-    /// increment, set. `undo_reset` what this returns where its scope ends.
-    pub(crate) fn apply(&mut self, style: &ComputedStyle) -> Vec<String> {
-        let pushed = self.apply_reset(&style.counter_reset);
+    /// increment, set. E120-M2: a counter lives until its element's parent
+    /// ends (`leave`): its following siblings are in its scope (CSS 2.1
+    /// §12.4.1).
+    pub(crate) fn apply(&mut self, style: &ComputedStyle) {
+        self.apply_reset(&style.counter_reset);
         self.apply_increment(&style.counter_increment);
         for (name, value) in &style.counter_set {
+            let level = self.level;
             let stack = self.map.entry(name.clone()).or_default();
-            stack.pop();
-            stack.push(*value);
+            match stack.last_mut() {
+                Some(top) => top.0 = *value,
+                None => stack.push((*value, level)),
+            }
         }
-        pushed
     }
 
-    /// Apply `counter-reset`: push each name's reset value as a new innermost
-    /// scope. Returns the names pushed, so the caller can pop them after the
-    /// subtree is processed (`undo_reset`).
-    pub(crate) fn apply_reset(&mut self, resets: &[(String, i32)]) -> Vec<String> {
-        let mut pushed = Vec::with_capacity(resets.len());
+    /// Apply `counter-reset`: a new innermost counter for each name, which
+    /// (E120-M2) takes the place of one a previous sibling made.
+    pub(crate) fn apply_reset(&mut self, resets: &[(String, i32)]) {
+        let level = self.level;
         for (name, value) in resets {
-            self.map.entry(name.clone()).or_default().push(*value);
-            pushed.push(name.clone());
+            let stack = self.map.entry(name.clone()).or_default();
+            match stack.last_mut() {
+                Some(top) if top.1 == level => *top = (*value, level),
+                _ => stack.push((*value, level)),
+            }
         }
-        pushed
+    }
+
+    /// E120-M2: into an element's pseudo-elements and children.
+    pub(crate) fn enter(&mut self) {
+        self.level += 1;
+    }
+
+    /// E120-M2: out of them: the counters they made end.
+    pub(crate) fn leave(&mut self) {
+        let level = self.level;
+        for stack in self.map.values_mut() {
+            while stack.last().is_some_and(|top| top.1 >= level) {
+                stack.pop();
+            }
+        }
+        self.level -= 1;
     }
 
     /// Apply `counter-increment`: add `delta` to the innermost value, or, if the
@@ -64,21 +89,12 @@ impl CounterState {
     /// increment on a non-existent counter acts as `counter-reset: name 0`
     /// followed by the increment).
     pub(crate) fn apply_increment(&mut self, incs: &[(String, i32)]) {
+        let level = self.level;
         for (name, delta) in incs {
             let stack = self.map.entry(name.clone()).or_default();
             match stack.last_mut() {
-                Some(top) => *top += delta,
-                None => stack.push(*delta),
-            }
-        }
-    }
-
-    /// Revert the resets recorded by a matching `apply_reset` (pop one value off
-    /// each named stack). Increments are intentionally NOT undone.
-    pub(crate) fn undo_reset(&mut self, names: Vec<String>) {
-        for name in names {
-            if let Some(stack) = self.map.get_mut(&name) {
-                stack.pop();
+                Some(top) => top.0 += delta,
+                None => stack.push((*delta, level)),
             }
         }
     }
@@ -88,13 +104,14 @@ impl CounterState {
         self.map
             .get(name)
             .and_then(|s| s.last())
-            .copied()
-            .unwrap_or(0)
+            .map_or(0, |top| top.0)
     }
 
     /// The full nesting stack of `name` (outermost→innermost), empty if absent.
-    pub(crate) fn stack(&self, name: &str) -> &[i32] {
-        self.map.get(name).map(Vec::as_slice).unwrap_or(&[])
+    pub(crate) fn stack(&self, name: &str) -> Vec<i32> {
+        self.map
+            .get(name)
+            .map_or(Vec::new(), |s| s.iter().map(|top| top.0).collect())
     }
 
     /// E53-M3: resolve a quote operation against `pairs` ((open, close) marks by
@@ -210,6 +227,19 @@ pub enum CounterStyleKind {
     UpperRoman,
     LowerAlpha,
     UpperAlpha,
+    /// E120-M1: the symbol styles (cyclic, CSS Counter Styles 3 §6.2).
+    Disc,
+    Circle,
+    Square,
+    DisclosureOpen,
+    DisclosureClosed,
+    /// E120-M1: additive (§6.4) and other predefined styles (§7).
+    UpperArmenian,
+    LowerArmenian,
+    Georgian,
+    CjkDecimal,
+    Hiragana,
+    Katakana,
     /// `none`: no text at all.
     None,
 }
@@ -234,6 +264,17 @@ impl CounterStyleKind {
             "lower-alpha" | "lower-latin" => CounterStyleKind::LowerAlpha,
             "upper-alpha" | "upper-latin" => CounterStyleKind::UpperAlpha,
             "lower-greek" => CounterStyleKind::LowerGreek,
+            "disc" => CounterStyleKind::Disc,
+            "circle" => CounterStyleKind::Circle,
+            "square" => CounterStyleKind::Square,
+            "disclosure-open" => CounterStyleKind::DisclosureOpen,
+            "disclosure-closed" => CounterStyleKind::DisclosureClosed,
+            "armenian" | "upper-armenian" => CounterStyleKind::UpperArmenian,
+            "lower-armenian" => CounterStyleKind::LowerArmenian,
+            "georgian" => CounterStyleKind::Georgian,
+            "cjk-decimal" => CounterStyleKind::CjkDecimal,
+            "hiragana" => CounterStyleKind::Hiragana,
+            "katakana" => CounterStyleKind::Katakana,
             _ => return None,
         })
     }
@@ -250,8 +291,99 @@ pub fn format_counter(v: i32, style: CounterStyleKind) -> String {
         CounterStyleKind::UpperRoman => to_roman(v, true),
         CounterStyleKind::LowerAlpha => to_alpha(v, false),
         CounterStyleKind::UpperAlpha => to_alpha(v, true),
+        CounterStyleKind::Disc => "\u{2022}".into(),
+        CounterStyleKind::Circle => "\u{25E6}".into(),
+        CounterStyleKind::Square => "\u{25AA}".into(),
+        CounterStyleKind::DisclosureOpen => "\u{25BE}".into(),
+        CounterStyleKind::DisclosureClosed => "\u{25B8}".into(),
+        CounterStyleKind::UpperArmenian => armenian(v, 0x531),
+        CounterStyleKind::LowerArmenian => armenian(v, 0x561),
+        CounterStyleKind::Georgian => additive(v, 19999, &GEORGIAN),
+        CounterStyleKind::CjkDecimal if v < 0 => format!("-{}", cjk_decimal(v.unsigned_abs())),
+        CounterStyleKind::CjkDecimal => cjk_decimal(v.unsigned_abs()),
+        CounterStyleKind::Hiragana => alphabetic(v, HIRAGANA),
+        CounterStyleKind::Katakana => alphabetic(v, KATAKANA),
         CounterStyleKind::None => String::new(),
     }
+}
+
+/// E120-M1: an additive style (CSS Counter Styles 3 §6.4) over 1..=`max`,
+/// `table` from the largest weight; decimal outside.
+fn additive(v: i32, max: i32, table: &[(i32, char)]) -> String {
+    if !(1..=max).contains(&v) {
+        return v.to_string();
+    }
+    let (mut n, mut out) = (v, String::new());
+    for &(weight, c) in table {
+        while n >= weight {
+            out.push(c);
+            n -= weight;
+        }
+    }
+    out
+}
+
+/// E120-M1: `armenian`: 1–9, 10–90, 100–900, 1000–9000 are 36 letters in a
+/// row from `first` (Ա, or ա).
+fn armenian(v: i32, first: u32) -> String {
+    let table: Vec<(i32, char)> = (0..36u32)
+        .rev()
+        .map(|i| {
+            (
+                10_i32.pow(i / 9) * (i % 9 + 1) as i32,
+                char::from_u32(first + i).unwrap_or('?'),
+            )
+        })
+        .collect();
+    additive(v, 9999, &table)
+}
+
+#[rustfmt::skip]
+const GEORGIAN: [(i32, char); 37] = [
+    (10000, 'ჵ'), (9000, 'ჰ'), (8000, 'ჯ'), (7000, 'ჴ'), (6000, 'ხ'), (5000, 'ჭ'),
+    (4000, 'წ'), (3000, 'ძ'), (2000, 'ც'), (1000, 'ჩ'), (900, 'შ'), (800, 'ყ'),
+    (700, 'ღ'), (600, 'ქ'), (500, 'ფ'), (400, 'ჳ'), (300, 'ტ'), (200, 'ს'),
+    (100, 'რ'), (90, 'ჟ'), (80, 'პ'), (70, 'ო'), (60, 'ჲ'), (50, 'ნ'), (40, 'მ'),
+    (30, 'ლ'), (20, 'კ'), (10, 'ი'), (9, 'თ'), (8, 'ჱ'), (7, 'ზ'), (6, 'ვ'),
+    (5, 'ე'), (4, 'დ'), (3, 'გ'), (2, 'ბ'), (1, 'ა'),
+];
+
+/// E120-M1: the system and symbols of a predefined style that is numeric,
+/// alphabetic or cyclic, for an `@counter-style` that extends it.
+pub(crate) fn builtin_symbols(name: &str) -> Option<(CounterSystem, Vec<String>)> {
+    let chars = |s: &str| s.chars().map(String::from).collect();
+    use CounterStyleKind as K;
+    Some(match CounterStyleKind::numbering(name)? {
+        K::Decimal => (CounterSystem::Numeric, chars("0123456789")),
+        K::CjkDecimal => (CounterSystem::Numeric, chars("〇一二三四五六七八九")),
+        K::LowerAlpha => (
+            CounterSystem::Alphabetic,
+            chars("abcdefghijklmnopqrstuvwxyz"),
+        ),
+        K::UpperAlpha => (
+            CounterSystem::Alphabetic,
+            chars("ABCDEFGHIJKLMNOPQRSTUVWXYZ"),
+        ),
+        K::LowerGreek => (CounterSystem::Alphabetic, chars("αβγδεζηθικλμνξοπρστυφχψω")),
+        K::Hiragana => (CounterSystem::Alphabetic, chars(HIRAGANA)),
+        K::Katakana => (CounterSystem::Alphabetic, chars(KATAKANA)),
+        k @ (K::Disc | K::Circle | K::Square) => {
+            (CounterSystem::Cyclic, vec![format_counter(1, k)])
+        }
+        _ => return None,
+    })
+}
+
+const HIRAGANA: &str = "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわゐゑをん";
+const KATAKANA: &str = "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヰヱヲン";
+
+/// E120-M1: `cjk-decimal`, the digits 〇 一 … 九.
+fn cjk_decimal(v: u32) -> String {
+    const DIGITS: [char; 10] = ['〇', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+    v.to_string()
+        .bytes()
+        .map(|b| DIGITS[(b - b'0') as usize])
+        .collect()
 }
 
 /// Roman numerals for 1..=3999; outside that range falls back to decimal.
@@ -510,14 +642,40 @@ fn strip_quotes(s: &str) -> String {
 mod tests {
     use super::*;
 
+    /// E120-M2: a reset lasts through the following siblings and ends with
+    /// the parent; a sibling's reset takes its place, a child's nests.
     #[test]
     fn reset_scope_push_pop() {
         let mut cs = CounterState::default();
-        let pushed = cs.apply_reset(&[("item".into(), 0)]);
+        cs.enter();
+        cs.apply_reset(&[("item".into(), 0)]);
         cs.apply_increment(&[("item".into(), 1)]);
         assert_eq!(cs.value("item"), 1);
-        cs.undo_reset(pushed);
+        cs.apply_reset(&[("item".into(), 5)]); // a sibling
+        assert_eq!(cs.stack("item"), [5]);
+        cs.enter();
+        cs.apply_reset(&[("item".into(), 0)]); // a child
+        assert_eq!(cs.stack("item"), [5, 0]);
+        cs.leave();
+        assert_eq!(cs.stack("item"), [5]);
+        cs.leave();
         assert_eq!(cs.value("item"), 0);
+    }
+
+    /// E120-M1: the symbol, additive and CJK styles.
+    #[test]
+    fn predefined_styles() {
+        assert_eq!(format_counter(3, CounterStyleKind::Disc), "\u{2022}");
+        assert_eq!(format_counter(1, CounterStyleKind::UpperArmenian), "Ա");
+        assert_eq!(
+            format_counter(1999, CounterStyleKind::UpperArmenian),
+            "ՌՋՂԹ"
+        );
+        assert_eq!(format_counter(11, CounterStyleKind::LowerArmenian), "ժա");
+        assert_eq!(format_counter(10000, CounterStyleKind::Georgian), "ჵ");
+        assert_eq!(format_counter(0, CounterStyleKind::Georgian), "0");
+        assert_eq!(format_counter(105, CounterStyleKind::CjkDecimal), "一〇五");
+        assert_eq!(format_counter(2, CounterStyleKind::Katakana), "イ");
     }
 
     #[test]
