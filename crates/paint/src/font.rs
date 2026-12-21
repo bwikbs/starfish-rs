@@ -588,6 +588,23 @@ impl FontDb {
         if text.is_empty() {
             return Vec::new();
         }
+        // E118-M1: a control character is drawn as a visible glyph
+        // (css-text-3 §4.1.1), U+FFFD, not what a face happens to map it to.
+        // shortcut: the pieces are joined in logical order, which is visual
+        // order only in LTR runs; order them by direction if RTL text with
+        // control characters turns up.
+        let drawn_control = |c: char| c.is_control() && !matches!(c, '\t' | '\n' | '\r' | '\x0C');
+        if let Some(at) = text.find(drawn_control) {
+            let next = at + text[at..].chars().next().map_or(1, char::len_utf8);
+            let mut out = self.shape_uncached(&text[..at], q);
+            for (piece, from) in [("\u{FFFD}", at), (&text[next..], next)] {
+                out.extend(self.shape_uncached(piece, q).into_iter().map(|mut g| {
+                    g.cluster += from;
+                    g
+                }));
+            }
+            return out;
+        }
         let size = sane_size(q.size);
         let id = self.resolve_id(q);
         // Shape inside the borrowed face bytes; the closure returns an OWNED Vec
@@ -2591,5 +2608,36 @@ mod e94_tests {
             assert_eq!(SHAPE_UNCACHED_CALLS.with(|c| c.get()), 0, "after {i}");
         }
         assert!(f.shape_cache.borrow().iter().count() <= SHAPE_CACHE_TEXTS);
+    }
+}
+
+#[cfg(test)]
+mod e118_tests {
+    use super::*;
+    use starfish_style::FontWeight;
+
+    /// E118-M1: a control character shapes as the visible U+FFFD at its own
+    /// cluster; tab and line feed do not.
+    #[test]
+    fn a_control_character_is_drawn() {
+        let f = FontDb::vendored_only();
+        let sans = vec!["DejaVu Sans".to_string()];
+        let q = FontQuery {
+            family: &sans,
+            style: FontStyle::Normal,
+            weight: FontWeight(400),
+            size: 16.0,
+            letter_spacing: 0.0,
+            word_spacing: 0.0,
+            features: &[],
+            kerning: FontKerning::Auto,
+            variations: &[],
+        };
+        let fffd = f.shape("\u{FFFD}", &q)[0];
+        let run = f.shape("a\u{9F}b", &q);
+        assert_eq!(run.iter().map(|g| g.cluster).collect::<Vec<_>>(), [0, 1, 3]);
+        assert_eq!((run[1].face, run[1].glyph_id), (fffd.face, fffd.glyph_id));
+        assert!(run[1].x_advance > 0.0);
+        assert_ne!(f.shape("\t", &q)[0].glyph_id, fffd.glyph_id);
     }
 }

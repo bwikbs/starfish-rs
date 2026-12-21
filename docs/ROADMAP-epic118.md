@@ -1,0 +1,56 @@
+# Roadmap — Epic 118: white space and line breaking
+
+Runs after Epic 117. The `css_css-text` reftest list is the second largest
+failing reftest list (338 / 607), and its biggest clusters are how lines
+break: `white-space/` (83 fail), `line-break/` (42), `word-break/` (21),
+`overflow-wrap/` (7). These are the behaviours every page with a code
+block, a `<textarea>`, CJK text or a long URL depends on: preserved spaces
+at the end and start of a line, `break-spaces`, `line-break: anywhere`,
+`word-break: break-all`, and the control characters a page cannot see.
+
+## Where it stands
+
+Measured at `3e5d3785b` (after Epic 117), the 150 failing reftests of
+those four directories:
+
+| Group | Fail | What is wrong |
+|---|---|---|
+| `control-chars-07F`, `-08E` … `-09F` | 19 | a control character draws nothing (the face maps it to an empty glyph, or nothing has it) |
+| `pre-wrap-*`, `pre-wrap-leading-spaces-*`, `textarea-pre-wrap-*`, `white-space-pre-wrap-trailing-spaces-*`, `trailing-space-and-text-alignment-*`, `pre-wrap-align-*` | ~40 | preserved spaces at the start of a line are no break opportunity; spaces at the end of a line do not hang (they wrap, or they move the alignment) |
+| `break-spaces-*`, `*-ideographic-*`, `trailing-ideographic-space-*` | ~22 | `break-spaces` spaces hang instead of taking room and breaking after; U+3000 is not a space for breaking and hanging |
+| `line-break-anywhere-*` | 26 | `line-break: anywhere` breaks only where `word-break: break-all` would |
+| `word-break-break-all-*`, `break-boundary-*`, `word-break-normal-*` | 21 | `break-all` around punctuation and inline boxes, breaks between letters across element boundaries |
+| `line-break-{loose,normal,strict}-*` | 14 | CJK line-break strictness (small kana, iteration marks, prolonged sound mark) |
+| `overflow-wrap-*` | 7 | `overflow-wrap` with min-content and preserved spaces |
+
+## Design
+
+- **Control characters (M1)**: a Cc character other than tab, line feed,
+  carriage return and form feed is shaped as U+FFFD (css-text-3 §4.1.1:
+  "rendered as a visible glyph"), in the shaper, so layout and paint agree.
+- **Preserved spaces at line edges (M2)**: in `pre-wrap` the spaces before
+  a word at the start of a line end a line of their own when the word does
+  not fit after them; spaces at the end of a line hang (they are placed but
+  do not count for fitting or alignment; `pre-wrap` with `text-align: end`
+  / `center` puts the text, not the spaces, at the edge).
+- **`break-spaces` and other spaces (M3)**: `break-spaces` spaces take room
+  and the line may break after each one; U+3000 and the other space
+  separators hang at a line's end like a space in `pre-wrap`.
+- **Breaking anywhere (M4)**: `line-break: anywhere` makes every typographic
+  character unit a break opportunity, ahead of `word-break` and
+  punctuation; `word-break: break-all` breaks letters and numbers, not
+  before closing punctuation, across inline box boundaries.
+- **CJK strictness (M5)**: the `line-break` table for small kana, iteration
+  marks and U+30FC (strict forbids a break before them, normal / loose
+  allow it).
+
+## Milestones
+
+| # | What | Files | Check | Status |
+|---|---|---|---|---|
+| **E118-M1** | Plan; a control character (Cc but tab, line feed, carriage return, form feed) is shaped as U+FFFD at its own cluster. | `paint/src/font.rs` | `control-chars-*` 44 → 63 / 63, `css_css-text` reftest 338 → 357 / 607; `css_css-text` testharness, `css_css-text-decor` no loss; `cargo test --workspace` 3,072 | ✅ |
+| **E118-M2** | Preserved spaces at the start and end of lines (`pre-wrap`, `<textarea>`). | `layout/src/inline.rs` | the `pre-wrap` group; no loss | ⬜ |
+| **E118-M3** | `break-spaces`; U+3000 and other space separators. | `layout/src/{inline,boxtree}.rs` | the `break-spaces` / ideographic group | ⬜ |
+| **E118-M4** | `line-break: anywhere`; `word-break: break-all` around punctuation and boxes. | `layout/src/inline.rs` | `line-break-anywhere-*`, `word-break-*` | ⬜ |
+| **E118-M5** | CJK `line-break` strictness. | `layout/src/inline.rs` | `line-break-{loose,normal,strict}-*` | ⬜ |
+| **E118-M6** | Integration: the lists against `tests/wpt/baseline/`; example; bench; HANDOFF. | docs | no loss | ⬜ |
