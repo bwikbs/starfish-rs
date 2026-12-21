@@ -452,9 +452,11 @@ fn place_static_children(b: &mut LayoutBox, s: &ComputedStyle, styled: &StyledTr
     let d = b.dimensions;
     let area = d.content;
     let of = |own: AlignSelf, def: AlignItems| match (own, def) {
-        (AlignSelf::FlexEnd, _) | (AlignSelf::Auto, AlignItems::FlexEnd) => 1.0,
-        (AlignSelf::Center, _) | (AlignSelf::Auto, AlignItems::Center) => 0.5,
-        _ => 0.0,
+        (AlignSelf::FlexEnd, _) | (AlignSelf::Auto, AlignItems::FlexEnd) => (1.0, false),
+        (AlignSelf::Center, _) | (AlignSelf::Auto, AlignItems::Center) => (0.5, false),
+        (AlignSelf::SafeEnd, _) | (AlignSelf::Auto, AlignItems::SafeEnd) => (1.0, true),
+        (AlignSelf::SafeCenter, _) | (AlignSelf::Auto, AlignItems::SafeCenter) => (0.5, true),
+        _ => (0.0, false),
     };
     for c in &mut b.children {
         let cs = style_of(styled, c);
@@ -464,17 +466,21 @@ fn place_static_children(b: &mut LayoutBox, s: &ComputedStyle, styled: &StyledTr
         }
         let f = if flex {
             let main = match s.justify_content {
-                JustifyContent::FlexEnd => 1.0,
-                JustifyContent::Center
+                JustifyContent::FlexEnd => (1.0, false),
+                JustifyContent::SafeEnd => (1.0, true),
+                JustifyContent::Center => (0.5, false),
+                // (`space-*` fall back to `safe center`.)
+                JustifyContent::SafeCenter
                 | JustifyContent::SpaceAround
-                | JustifyContent::SpaceEvenly => 0.5,
-                _ => 0.0,
+                | JustifyContent::SpaceEvenly => (0.5, true),
+                _ => (0.0, false),
             };
             use FlexDirection::{ColumnReverse, RowReverse};
             let reverse = matches!(s.flex_direction, RowReverse | ColumnReverse);
-            let main = if reverse { 1.0 - main } else { main };
+            let main = if reverse { (1.0 - main.0, main.1) } else { main };
             let cross = of(cs.align_self, s.align_items);
-            let cross = if s.flex_wrap == FlexWrap::WrapReverse { 1.0 - cross } else { cross };
+            let wrap_reverse = s.flex_wrap == FlexWrap::WrapReverse;
+            let cross = if wrap_reverse { (1.0 - cross.0, cross.1) } else { cross };
             match s.flex_direction {
                 FlexDirection::Row | FlexDirection::RowReverse => [main, cross],
                 _ => [cross, main],
@@ -1491,7 +1497,9 @@ fn layout_abs_box(
         (mb.x, mb.y)
     });
     // E132-M1: aligned in its area once its size is known.
-    let (area_w, area_h, [fx, fy]) = b.static_align.unwrap_or((0.0, 0.0, [0.0, 0.0]));
+    let (area_w, area_h, aligned) = b.static_align.unwrap_or_default();
+    // E132-M2: `safe` is `start` where the box overflows the area.
+    let shift = |free: f32, (f, safe): (f32, bool)| f * if safe { free.max(0.0) } else { free };
 
     // E71-M1: per-side `anchor()` insets, resolved against the referenced
     // anchor's border box (page space) and converted to insets relative to `cb`.
@@ -1647,13 +1655,17 @@ fn layout_abs_box(
             (Some(l), _) => cb.x + l,
             (None, Some(r)) => cb.x + cb.width - r - mb.width,
             // E91-M3, E132-M1
-            (None, None) => static_pos.map_or(cb.x, |(sx, _)| sx + (area_w - mb.width) * fx),
+            (None, None) => {
+                static_pos.map_or(cb.x, |(sx, _)| sx + shift(area_w - mb.width, aligned[0]))
+            }
         };
         let y = match (t.or(resolve(&s.top, cbh)), bo.or(resolve(&s.bottom, cbh))) {
             (Some(t), _) => cb.y + t,
             (None, Some(b_off)) => cb.y + cb.height - b_off - mb.height,
             // E91-M3, E132-M1
-            (None, None) => static_pos.map_or(cb.y, |(_, sy)| sy + (area_h - mb.height) * fy),
+            (None, None) => {
+                static_pos.map_or(cb.y, |(_, sy)| sy + shift(area_h - mb.height, aligned[1]))
+            }
         };
         (x, y)
     };

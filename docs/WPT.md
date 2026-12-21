@@ -40,6 +40,31 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 131, 132 — every list (2026-12-22, release, `--jobs 6`)
+
+Anonymous inline tables and static positions in flex and grid containers
+(`docs/ROADMAP-epic131.md`, `docs/ROADMAP-epic132.md`), one run for both.
+Every crashtest, testharness, testdriver and reftest list run at E132-M1;
+the lists below run again with the fixes of the integration. The 7 that
+changed are copied into `tests/wpt/baseline/`:
+
+| List | Kind | Tests |
+|---|---|---|
+| `css_CSS2` | reftest | 2766 → 2781 / 2936 (Epic 131) |
+| `css_css-grid` | reftest | 163 → 177 / 222 |
+| `css_css-flexbox` | reftest | 480 → 487 / 517 |
+| `css_css-align` | reftest | 8 → 9 / 14 |
+| `css_css-display` | reftest | 78 → 79 / 93 |
+| `css_css-flexbox` | testharness | 75 → 76 / 88 |
+| `css_css-grid` | testharness | 50 → 51 / 53 |
+
+Lost: `grid-lanes/alignment/column-overflow-alignment-001`, which passed by
+accident (`grid-lanes` is not supported; its reference, a grid, now aligns
+as `unsafe` and `safe` say). The machine was building six other trees
+meanwhile: `grid-template-columns-crash` (35–44 s and 4.7 GB on its own)
+and the `idlharness` of WebCryptoAPI timed out, with the binary of Epic 130
+just as with this one, so their lists are left as they were.
+
 ## Epic 130 — every list (2026-12-22, release, `--jobs 6`)
 
 Body margin attributes (`docs/ROADMAP-epic130.md`). Every crashtest,

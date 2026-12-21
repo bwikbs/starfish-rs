@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<!-- Epic 131: table parts without a table inside an inline box get an
+     anonymous inline-table (CSS 2.1 §17.2.1 rule 3): each line below stays
+     one line, the cells sitting on it like an inline-block. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { font: 15px sans-serif; margin: 16px; width: 720px; color: #333; }
+  p { margin: 10px 0; }
+  .c { display: table-cell; padding: 2px 8px; border: 1px solid #779; background: #eef; }
+  .r { display: table-row; }
+  em { color: #a44; font-style: normal; }
+</style>
+</head>
+<body>
+<p><span>before <span class="c">cell 1</span><span class="c">cell 2</span> after</span></p>
+<p><span>rows: <span class="r"><span class="c">a</span><span class="c">b</span></span><span class="r"><span class="c">c</span><span class="c">d</span></span> and text</span></p>
+<p><em>outside an inline box (a block table, its own line):</em></p>
+<div>x <span class="c">one</span><span class="c">two</span> y</div>
+</body>
+</html>

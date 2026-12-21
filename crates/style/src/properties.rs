@@ -5160,10 +5160,13 @@ fn flex_wrap_of(comps: &[Component]) -> Option<FlexWrap> {
 }
 
 fn justify_content_of(comps: &[Component]) -> Option<JustifyContent> {
-    match unsafe_or_safe(comps) {
+    let (safe, comps) = overflow_position(comps);
+    match comps {
         [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
             "normal" | "stretch" => Some(JustifyContent::Normal),
             "flex-start" | "start" | "left" => Some(JustifyContent::FlexStart),
+            "flex-end" | "end" | "right" if safe => Some(JustifyContent::SafeEnd),
+            "center" if safe => Some(JustifyContent::SafeCenter),
             "flex-end" | "end" | "right" => Some(JustifyContent::FlexEnd),
             "center" => Some(JustifyContent::Center),
             "space-between" => Some(JustifyContent::SpaceBetween),
@@ -5176,11 +5179,14 @@ fn justify_content_of(comps: &[Component]) -> Option<JustifyContent> {
 }
 
 fn align_items_of(comps: &[Component]) -> Option<AlignItems> {
-    match unsafe_or_safe(comps) {
+    let (safe, comps) = overflow_position(comps);
+    match comps {
         [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
             "normal" => Some(AlignItems::Normal), // E95-M4
             "stretch" => Some(AlignItems::Stretch),
             "flex-start" | "start" | "left" => Some(AlignItems::FlexStart),
+            "flex-end" | "end" | "right" if safe => Some(AlignItems::SafeEnd),
+            "center" if safe => Some(AlignItems::SafeCenter),
             "flex-end" | "end" | "right" => Some(AlignItems::FlexEnd),
             "center" => Some(AlignItems::Center),
             "baseline" => Some(AlignItems::Baseline),
@@ -5191,12 +5197,15 @@ fn align_items_of(comps: &[Component]) -> Option<AlignItems> {
 }
 
 fn align_self_of(comps: &[Component]) -> Option<AlignSelf> {
-    match unsafe_or_safe(comps) {
+    let (safe, comps) = overflow_position(comps);
+    match comps {
         [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
             "auto" => Some(AlignSelf::Auto),
             "normal" => Some(AlignSelf::Normal), // E95-M4
             "stretch" => Some(AlignSelf::Stretch),
             "flex-start" | "start" | "left" => Some(AlignSelf::FlexStart),
+            "flex-end" | "end" | "right" if safe => Some(AlignSelf::SafeEnd),
+            "center" if safe => Some(AlignSelf::SafeCenter),
             "flex-end" | "end" | "right" => Some(AlignSelf::FlexEnd),
             "center" => Some(AlignSelf::Center),
             "baseline" => Some(AlignSelf::Baseline),
@@ -5206,10 +5215,9 @@ fn align_self_of(comps: &[Component]) -> Option<AlignSelf> {
     }
 }
 
-/// E132-M1: `comps` without a leading `safe` / `unsafe` (an `<overflow-position>`).
-// shortcut: `safe` does not fall back to `start` when the box overflows its
-// area; honour it when a page needs it.
-fn unsafe_or_safe(comps: &[Component]) -> &[Component] {
+/// E132-M1: `comps` without a leading `safe` / `unsafe` (an `<overflow-position>`),
+/// and whether it is `safe`.
+fn overflow_position(comps: &[Component]) -> (bool, &[Component]) {
     match comps {
         [Component::Keyword(k), Component::Keyword(p)]
             if (k.eq_ignore_ascii_case("safe") || k.eq_ignore_ascii_case("unsafe"))
@@ -5217,9 +5225,9 @@ fn unsafe_or_safe(comps: &[Component]) -> &[Component] {
                     .iter()
                     .any(|w| p.eq_ignore_ascii_case(w)) =>
         {
-            &comps[1..]
+            (k.eq_ignore_ascii_case("safe"), &comps[1..])
         }
-        _ => comps,
+        _ => (false, comps),
     }
 }
 

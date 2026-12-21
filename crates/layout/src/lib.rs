@@ -6728,6 +6728,29 @@ mod tests {
     }
 
     #[test]
+    fn safe_alignment_starts_where_the_box_overflows() {
+        // E132-M2: items and abs children wider than their container.
+        let x = |css: &str| {
+            let (doc, t) = build(
+                "<html><body><div><i id='a'></i></div></body></html>",
+                &format!(
+                    "body{{margin:0}} div{{width:50px;grid-template-columns:50px}}\
+                     i{{width:70px;height:10px}} {css}"
+                ),
+            );
+            let root = layout(&doc, &t, 800.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+            box_for(&root, find_id(&doc, "a")).unwrap().dimensions.content.x
+        };
+        assert_eq!(x("div{display:grid;justify-items:end}"), -20.0);
+        assert_eq!(x("div{display:grid;justify-items:safe end}"), 0.0);
+        assert_eq!(x("div{display:grid} i{justify-self:safe center;width:30px}"), 10.0);
+        assert_eq!(x("div{display:flex;justify-content:safe end} i{flex:none}"), 0.0);
+        assert_eq!(x("div{display:flex;justify-content:unsafe center} i{flex:none}"), -10.0);
+        assert_eq!(x("div{display:grid} i{position:absolute;justify-self:end}"), -20.0);
+        assert_eq!(x("div{display:grid} i{position:absolute;justify-self:safe end}"), 0.0);
+    }
+
+    #[test]
     fn table_cells_in_an_inline_box_get_an_inline_table() {
         // E131-M1: one line, `a`, the cells, `d` (CSS 2.1 §17.2.1 rule 3).
         let (doc, t) = build(

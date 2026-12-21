@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 커밋: 이 문서를 갱신한 `E130-M2: …` 커밋.
-- **Epic 1–130 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 커밋: 이 문서를 갱신한 `E132-M2: …` 커밋.
+- **Epic 1–132 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -224,6 +224,11 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
   - Epic 130(`docs/ROADMAP-epic130.md`): `<body>`의 `marginwidth`/`marginheight`·`leftmargin` 등과
     문서를 담은 `<iframe>`의 `marginwidth`/`marginheight`를 body margin 힌트로(M1). `html` reftest
     384→394/471, 손실 없음.
+  - Epic 131(`docs/ROADMAP-epic131.md`): 인라인 상자 안의 표 조각을 익명 `inline-table`로(CSS 2.1 §17.2.1
+    규칙 3, M1), 그 기준선은 첫 행(M2). `CSS2` reftest 2766→2781/2936, 손실 없음.
+  - Epic 132(`docs/ROADMAP-epic132.md`): flex·grid 컨테이너의 abs 자식 정적 위치를 콘텐츠 박스에서
+    정렬(M1), `safe`/`unsafe` 정렬과 넘칠 때 `start`(M2). `css-grid` reftest 163→177/222, `css-flexbox`
+    480→487/517. 우연히 통과하던 `grid-lanes` 1건 손실.
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.

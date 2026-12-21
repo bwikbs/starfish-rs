@@ -179,7 +179,8 @@ fn keyword(v: &impl std::fmt::Debug) -> Option<String> {
         }
         out.push(ch.to_ascii_lowercase());
     }
-    Some(out)
+    // E132-M2: `SafeEnd` is two words.
+    Some(out.replacen("safe-", "safe ", 1))
 }
 
 fn quoted(s: &str) -> String {

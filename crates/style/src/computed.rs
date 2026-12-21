@@ -283,6 +283,9 @@ pub enum JustifyContent {
     FlexStart,
     FlexEnd,
     Center,
+    /// E132-M2: `safe`: `start` where the content overflows.
+    SafeEnd,
+    SafeCenter,
     SpaceBetween,
     SpaceAround,
     SpaceEvenly,
@@ -298,6 +301,8 @@ pub enum AlignItems {
     FlexStart,
     FlexEnd,
     Center,
+    SafeEnd, // E132-M2
+    SafeCenter,
     /// M3: simplified to flex-start (cross-start).
     Baseline,
 }
@@ -311,6 +316,8 @@ pub enum AlignSelf {
     FlexStart,
     FlexEnd,
     Center,
+    SafeEnd, // E132-M2
+    SafeCenter,
     Baseline,
 }
 

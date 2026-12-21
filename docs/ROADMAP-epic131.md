@@ -27,4 +27,18 @@ commit.
 | # | What | Files | Check | Status |
 |---|---|---|---|---|
 | **E131-M1** | Plan; an inline-table around parts in an inline box. | `boxtree.rs` | `table-anonymous-objects-*` | ✅ |
-| **E131-M2** | Integration: every list against `tests/wpt/baseline/`; example; bench; HANDOFF. | docs | no loss | |
+| **E131-M2** | Integration: every list against `tests/wpt/baseline/`; example; bench; HANDOFF. | docs | no loss | ✅ |
+
+## Results (M2)
+
+- `css_CSS2` reftests 2766 → 2781 / 2936, the 15 above; no loss
+  (`docs/WPT.md`, Epic 131, 132).
+- `docs/examples/e131.html`; golden unchanged, the other examples render as
+  before; `STARFISH_CHECK_INCREMENTAL=1` clean on every example; a window
+  opens and stays up. Bench (`docs/BENCH.md`): the same within the noise.
+
+## Found and fixed during the epic
+
+- The wrapper borrows the style of the inline box around it, so the line
+  took the baseline of its last row, like an inline-block's; an
+  inline-table's is that of its first row (M2, found with the example).

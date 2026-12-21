@@ -325,6 +325,8 @@ pub(crate) fn layout_flex(
                 _ if autos > 0 => 0.0,
                 AlignItems::FlexEnd => free,
                 AlignItems::Center => free / 2.0,
+                AlignItems::SafeEnd => free.max(0.0), // E132-M2
+                AlignItems::SafeCenter => free.max(0.0) / 2.0,
                 AlignItems::Baseline => line.ascent - it.ascent,
                 AlignItems::Normal | AlignItems::Stretch | AlignItems::FlexStart => 0.0,
             };
@@ -402,6 +404,8 @@ fn flex_item<'a>(
         AlignSelf::FlexStart => AlignItems::FlexStart,
         AlignSelf::FlexEnd => AlignItems::FlexEnd,
         AlignSelf::Center => AlignItems::Center,
+        AlignSelf::SafeEnd => AlignItems::SafeEnd, // E132-M2
+        AlignSelf::SafeCenter => AlignItems::SafeCenter,
         AlignSelf::Baseline => AlignItems::Baseline,
     };
     // shortcut: in a column a baseline is the start of the line.

@@ -108,6 +108,8 @@ pub(crate) fn content_offsets(dist: JustifyContent, extra: f32, n: usize) -> (f3
         JustifyContent::Normal | JustifyContent::FlexStart => (0.0, 0.0),
         JustifyContent::FlexEnd => (extra, 0.0),
         JustifyContent::Center => (extra / 2.0, 0.0),
+        JustifyContent::SafeEnd => (extra.max(0.0), 0.0), // E132-M2
+        JustifyContent::SafeCenter => (extra.max(0.0) / 2.0, 0.0),
         JustifyContent::SpaceBetween => {
             if n > 1 {
                 (0.0, extra / (nf - 1.0))
@@ -151,6 +153,8 @@ fn item_alignment(
         AlignSelf::FlexStart => AlignItems::FlexStart,
         AlignSelf::FlexEnd => AlignItems::FlexEnd,
         AlignSelf::Center => AlignItems::Center,
+        AlignSelf::SafeEnd => AlignItems::SafeEnd, // E132-M2
+        AlignSelf::SafeCenter => AlignItems::SafeCenter,
         AlignSelf::Baseline => AlignItems::FlexStart, // baseline → start (M2)
     };
     // E94-M6: stretch only applies to an auto-sized axis (Grid §6.2, Box
@@ -186,6 +190,8 @@ fn axis_offset(align: AlignItems, area: f32, outer: f32) -> f32 {
         }
         AlignItems::FlexEnd => free,
         AlignItems::Center => free / 2.0,
+        AlignItems::SafeEnd => free.max(0.0), // E132-M2
+        AlignItems::SafeCenter => free.max(0.0) / 2.0,
     }
 }
 

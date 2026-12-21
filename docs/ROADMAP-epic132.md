@@ -11,7 +11,8 @@ the start of a positioned container's padding box, or the page's corner.
 
 ## Where it stands
 
-Measured at the E131-M1 commit (the integration of Epic 131 and 132 is one run of every list, at E132-M1):
+Measured at the E131-M1 commit. One run of every list serves the integration
+of both Epic 131 and 132.
 
 | List | Tests | Fail | What is wrong |
 |---|---|---|---|
@@ -37,4 +38,28 @@ Measured at the E131-M1 commit (the integration of Epic 131 and 132 is one run o
 | # | What | Files | Check | Status |
 |---|---|---|---|---|
 | **E132-M1** | Plan; static position aligned in flex and grid; `safe` / `unsafe`. | `block.rs`, `boxtree.rs`, `style/src/properties.rs` | `grid-abspos-staticpos-*`, `flex-abspos-staticpos-*` | ✅ |
-| **E132-M2** | Integration: every list against `tests/wpt/baseline/`; example; bench; HANDOFF. | docs | no loss | |
+| **E132-M2** | Integration: every list against `tests/wpt/baseline/`; example; bench; HANDOFF; `safe` falls back to `start`. | `computed.rs`, `properties.rs`, `flex.rs`, `grid.rs`, `block.rs`, docs | `flex-abspos-staticpos-align-self-safe-*` | ✅ |
+
+## Results (M2)
+
+- Reftests: `css_css-grid` 163 → 177 / 222, `css_css-flexbox` 480 → 487 /
+  517, `css_css-align` 8 → 9 / 14, `css_css-display` 78 → 79 / 93;
+  testharness: `css_css-flexbox` and `css_css-grid` +1 each. One test that
+  passed by accident is lost (`docs/WPT.md`, Epic 131, 132).
+- `docs/examples/e132.html`; golden unchanged; the other checks as in
+  Epic 131.
+
+## Found and fixed during the epic
+
+- M1 parsed `safe` but aligned as `unsafe`; `safe-001` and `-002`, which had
+  passed because `safe` did not parse, showed it. `safe end` and `safe
+  center` are values of their own now, `start` where the box overflows, in
+  flex, grid and static positions (M2).
+
+## Left
+
+- Grid children with `grid-row` / `grid-column` lines, containers in a
+  vertical writing mode, `direction: rtl` and last baselines (the
+  `shortcut:` at `place_static_children`).
+- In a reversed flex container an overflowing `safe` item is at the main
+  start edge, not at `start`.

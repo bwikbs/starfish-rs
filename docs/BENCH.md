@@ -297,6 +297,20 @@ px high); they are now as wide as their ratio makes them and the page is
 7,360 px high: the render time is raster of 20 times the page. Golden
 unchanged.
 
+## Inline tables, static positions (Epic 131, 132)
+
+2026-12-22, release, `bench --frames 20`, three runs interleaved with the
+binary before the two epics (`93da5f51f`), first render, ms, while a test
+run used 6 of the 22 cores.
+
+| Page | before | after |
+|---|---|---|
+| `docs/examples/e131.html` | 2.1–3.6 | 2.2–3.7 |
+| `docs/examples/e132.html` | 3.3–5.2 | 2.8–5.6 |
+| `docs/examples/demo.html` | 2.0–3.4 | 1.9–2.1 |
+
+The same within the noise; golden unchanged.
+
 ## Body margin attributes (Epic 130)
 
 2026-12-22, release, `bench`, three runs interleaved with the binary before
