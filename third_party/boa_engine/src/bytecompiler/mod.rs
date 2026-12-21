@@ -2770,6 +2770,12 @@ impl<'ctx> ByteCompiler<'ctx> {
 
         let source_map_entries = self.source_map_builder.build(final_bytecode_len.as_u32());
 
+        let mut global = &self.lexical_scope;
+        while let Some(outer) = global.outer() {
+            global = outer;
+        }
+        let global_bindings = global.num_bindings();
+
         CodeBlock {
             length: self.length,
             register_count,
@@ -2790,6 +2796,7 @@ impl<'ctx> ByteCompiler<'ctx> {
             global_lexs: self.global_lexs.into_boxed_slice(),
             global_fns: self.global_fns.into_boxed_slice(),
             global_vars: self.global_vars.into_boxed_slice(),
+            global_bindings,
             debug_id: CodeBlock::get_next_codeblock_id(),
             #[cfg(feature = "trace")]
             traced: Cell::new(false),

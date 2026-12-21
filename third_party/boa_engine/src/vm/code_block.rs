@@ -166,6 +166,11 @@ pub struct CodeBlock {
     pub(crate) global_fns: Box<[GlobalFunctionBinding]>,
     pub(crate) global_vars: Box<[u32]>,
 
+    /// starfish: the bindings of the realm's global scope when this was
+    /// compiled; a global object name may have become a later script's
+    /// `let` / `const` only once there are more.
+    pub(crate) global_bindings: u32,
+
     // Used for identifying anonymous functions in compiled output and call frames.
     pub(crate) debug_id: u64,
 
@@ -201,6 +206,7 @@ impl CodeBlock {
             global_lexs: Box::default(),
             global_fns: Box::default(),
             global_vars: Box::default(),
+            global_bindings: 0,
             debug_id: CodeBlock::get_next_codeblock_id(),
             #[cfg(feature = "trace")]
             traced: Cell::new(false),

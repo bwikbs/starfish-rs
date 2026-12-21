@@ -1,1 +1,482 @@
-[{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"JS test: Rotate via javascript must show the correct computed rotation","pass":true}],"url":"http://web-platform.test:8000/css/css-transforms/2d-rotate-js.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Hit test coplanar elements, hittesting box1)","pass":true},{"message":null,"name":"Hit test coplanar elements, hittesting box2)","pass":true},{"message":null,"name":"Hit test coplanar elements, hittesting box3)","pass":true},{"message":null,"name":"Hit test coplanar elements, hittesting box4)","pass":true}],"url":"http://web-platform.test:8000/css/css-transforms/3d-point-mapping-coplanar.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Hit test overlapping elements, hittesting box1)","pass":true},{"message":null,"name":"Hit test overlapping elements, hittesting box2)","pass":true},{"message":null,"name":"Hit test overlapping elements, hittesting box3)","pass":true},{"message":null,"name":"Hit test overlapping elements, hittesting overlay)","pass":true}],"url":"http://web-platform.test:8000/css/css-transforms/3d-point-mapping-overlapping.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Property transform-origin value '10%'","pass":true},{"message":null,"name":"Property transform-origin value '10% center'","pass":true},{"message":null,"name":"Property transform-origin value '20% 30px'","pass":true},{"message":null,"name":"Property transform-origin value '30px center'","pass":true},{"message":null,"name":"Property transform-origin value '40px top'","pass":true},{"message":null,"name":"Property transform-origin value 'bottom right'","pass":true},{"message":null,"name":"Property transform-origin value 'center'","pass":true},{"message":null,"name":"Property transform-origin value 'center 50px'","pass":true},{"message":null,"name":"Property transform-origin value 'center bottom'","pass":true},{"message":null,"name":"Property transform-origin value 'center center'","pass":true},{"message":null,"name":"Property transform-origin value 'center left'","pass":true},{"message":null,"name":"Property transform-origin value 'left'","pass":true},{"message":null,"name":"Property transform-origin value 'left 10px'","pass":true},{"message":null,"name":"Property transform-origin value 'left bottom'","pass":true},{"message":null,"name":"Property transform-origin value 'left center'","pass":true},{"message":null,"name":"Property transform-origin value 'right 40%'","pass":true},{"message":null,"name":"Property transform-origin value 'top'","pass":true},{"message":null,"name":"Property transform-origin value '-1px bottom 5px'","pass":false},{"message":null,"name":"Property transform-origin value 'left center 6px'","pass":false},{"message":null,"name":"Property transform-origin value 'center top'","pass":true},{"message":null,"name":"Property transform-origin value 'right bottom 7px'","pass":false},{"message":null,"name":"Property transform-origin value '-1px -2px -3px'","pass":false},{"message":null,"name":"Property transform-origin value 'calc(-100% + 10px - 0.5em) calc(10px - 0.5em) calc(10px - 0.5em)'","pass":false}],"url":"http://web-platform.test:8000/css/css-transforms/parsing/transform-origin-computed.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"e.style['transform-origin'] = \"1px 2px 3%\" should not set the property value","pass":false},{"message":null,"name":"e.style['transform-origin'] = \"1px 2px left\" should not set the property value","pass":false},{"message":null,"name":"e.style['transform-origin'] = \"1px 2px 3px 4px\" should not set the property value","pass":false},{"message":null,"name":"e.style['transform-origin'] = \"1px left\" should not set the property value","pass":false},{"message":null,"name":"e.style['transform-origin'] = \"top 1px\" should not set the property value","pass":false},{"message":null,"name":"e.style['transform-origin'] = \"right left\" should not set the property value","pass":false},{"message":null,"name":"e.style['transform-origin'] = \"top bottom\" should not set the property value","pass":false},{"message":null,"name":"e.style['transform-origin'] = \"bottom 10% right 20%\" should not set the property value","pass":false},{"message":null,"name":"e.style['transform-origin'] = \"right 30% top -60px\" should not set the property value","pass":false},{"message":null,"name":"e.style['transform-origin'] = \"right 20px bottom 30px\" should not set the property value","pass":false}],"url":"http://web-platform.test:8000/css/css-transforms/parsing/transform-origin-invalid.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"e.style['transform-origin'] = \"left\" should set the property value","pass":false},{"message":null,"name":"e.style['transform-origin'] = \"center\" should set the property value","pass":false},{"message":null,"name":"e.style['transform-origin'] = \"right\" should set the property value","pass":false},{"message":null,"name":"e.style['transform-origin'] = \"top\" should set the property value","pass":false},{"message":null,"name":"e.style['transform-origin'] = \"bottom\" should set the property value","pass":false},{"message":null,"name":"e.style['transform-origin'] = \"-1px\" should set the property value","pass":false},{"message":null,"name":"e.style['transform-origin'] = \"calc(2em + 3ex)\" should set the property value","pass":false},{"message":null,"name":"e.style['transform-origin'] = \"-4%\" should set the property value","pass":false},{"message":null,"name":"e.style['transform-origin'] = \"left center\" should set the property value","pass":true},{"message":null,"name":"e.style['transform-origin'] = \"center top\" should set the property value","pass":true},{"message":null,"name":"e.style['transform-origin'] = \"right -4%\" should set the property value","pass":true},{"message":null,"name":"e.style['transform-origin'] = \"-1px bottom 5px\" should set the property value","pass":true},{"message":null,"name":"e.style['transform-origin'] = \"center left 6px\" should set the property value","pass":false},{"message":null,"name":"e.style['transform-origin'] = \"top center\" should set the property value","pass":false},{"message":null,"name":"e.style['transform-origin'] = \"bottom right 7px\" should set the property value","pass":false},{"message":null,"name":"e.style['transform-origin'] = \"-1px -2px -3px\" should set the property value","pass":true}],"url":"http://web-platform.test:8000/css/css-transforms/parsing/transform-origin-valid.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"e.style['-webkit-perspective'] = \"calc(1000)\" should not set the property value","pass":false},{"message":null,"name":"e.style['-webkit-perspective'] = \"calc(25)\" should not set the property value","pass":false}],"url":"http://web-platform.test:8000/css/css-transforms/parsing/webkit-perspective-invalid.tentative.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Matrix for translation transforms","pass":true},{"message":null,"name":"Matrix for rotate","pass":true},{"message":null,"name":"Matrix for scaling","pass":true},{"message":null,"name":"Matrix for skew","pass":true},{"message":null,"name":"Matrix for general transform","pass":true}],"url":"http://web-platform.test:8000/css/css-transforms/transform-2d-getComputedStyle-001.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"correct getBoundingClientRect() result within set of transforms","pass":true}],"url":"http://web-platform.test:8000/css/css-transforms/transform-getBoundingClientRect-001.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"CSS Transforms: !important flag parsing","pass":true}],"url":"http://web-platform.test:8000/css/css-transforms/transform-important.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"'transform-origin' on <svg> being direct descendant of shadow root","pass":false}],"url":"http://web-platform.test:8000/css/css-transforms/transform-origin-in-shadow.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"transform_translate_100px_100px","pass":true}],"url":"http://web-platform.test:8000/css/css-transforms/transform_translate.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"transform_translate_-1px_-1px","pass":true}],"url":"http://web-platform.test:8000/css/css-transforms/transform_translate_neg.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"transform_translate_100px","pass":true}],"url":"http://web-platform.test:8000/css/css-transforms/transform_translate_second_omited.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"transform_translate_0_0","pass":true}],"url":"http://web-platform.test:8000/css/css-transforms/transform_translate_zero.html"}]
+[
+  {
+    "kind": "testharness",
+    "ms": 188,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "JS test: Rotate via javascript must show the correct computed rotation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transforms/2d-rotate-js.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 112,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Hit test coplanar elements, hittesting box1)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Hit test coplanar elements, hittesting box2)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Hit test coplanar elements, hittesting box3)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Hit test coplanar elements, hittesting box4)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transforms/3d-point-mapping-coplanar.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 117,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Hit test overlapping elements, hittesting box1)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Hit test overlapping elements, hittesting box2)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Hit test overlapping elements, hittesting box3)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Hit test overlapping elements, hittesting overlay)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transforms/3d-point-mapping-overlapping.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 132,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property transform-origin value '10%'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property transform-origin value '10% center'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property transform-origin value '20% 30px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property transform-origin value '30px center'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property transform-origin value '40px top'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property transform-origin value 'bottom right'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property transform-origin value 'center'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property transform-origin value 'center 50px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property transform-origin value 'center bottom'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property transform-origin value 'center center'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property transform-origin value 'center left'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property transform-origin value 'left'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property transform-origin value 'left 10px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property transform-origin value 'left bottom'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property transform-origin value 'left center'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property transform-origin value 'right 40%'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property transform-origin value 'top'",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"-1px 300px 5px\" but got \"-1px 295px\"",
+        "name": "Property transform-origin value '-1px bottom 5px'",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"0px 150px 6px\" but got \"0px 150px\"",
+        "name": "Property transform-origin value 'left center 6px'",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Property transform-origin value 'center top'",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"200px 300px 7px\" but got \"200px 293px\"",
+        "name": "Property transform-origin value 'right bottom 7px'",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"-1px -2px -3px\" but got \"-1px -2px\"",
+        "name": "Property transform-origin value '-1px -2px -3px'",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"-210px -10px -10px\" but got \"-210px -10px\"",
+        "name": "Property transform-origin value 'calc(-100% + 10px - 0.5em) calc(10px - 0.5em) calc(10px - 0.5em)'",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transforms/parsing/transform-origin-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 127,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['transform-origin'] = \"1px 2px 3%\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform-origin'] = \"1px 2px left\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform-origin'] = \"1px 2px 3px 4px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform-origin'] = \"1px left\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform-origin'] = \"top 1px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform-origin'] = \"right left\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform-origin'] = \"top bottom\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform-origin'] = \"bottom 10% right 20%\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform-origin'] = \"right 30% top -60px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform-origin'] = \"right 20px bottom 30px\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transforms/parsing/transform-origin-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 127,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_in_array: serialization should be sound value \"left\" not in array [\"left center 0px\", \"left 50% 0px\", \"left center\"]",
+        "name": "e.style['transform-origin'] = \"left\" should set the property value",
+        "pass": false
+      },
+      {
+        "message": "assert_in_array: serialization should be sound value \"center\" not in array [\"center center 0px\", \"center 50% 0px\", \"center center\"]",
+        "name": "e.style['transform-origin'] = \"center\" should set the property value",
+        "pass": false
+      },
+      {
+        "message": "assert_in_array: serialization should be sound value \"right\" not in array [\"right center 0px\", \"right 50% 0px\", \"right center\"]",
+        "name": "e.style['transform-origin'] = \"right\" should set the property value",
+        "pass": false
+      },
+      {
+        "message": "assert_in_array: serialization should be sound value \"top\" not in array [\"center top 0px\", \"50% top 0px\", \"center top\"]",
+        "name": "e.style['transform-origin'] = \"top\" should set the property value",
+        "pass": false
+      },
+      {
+        "message": "assert_in_array: serialization should be sound value \"bottom\" not in array [\"center bottom 0px\", \"50% bottom 0px\", \"center bottom\"]",
+        "name": "e.style['transform-origin'] = \"bottom\" should set the property value",
+        "pass": false
+      },
+      {
+        "message": "assert_in_array: serialization should be sound value \"-1px\" not in array [\"-1px center 0px\", \"-1px 50% 0px\", \"-1px center\"]",
+        "name": "e.style['transform-origin'] = \"-1px\" should set the property value",
+        "pass": false
+      },
+      {
+        "message": "assert_in_array: serialization should be sound value \"calc(2em + 3ex)\" not in array [\"calc(2em + 3ex) center 0px\", \"calc(2em + 3ex) 50% 0px\", \"calc(2em + 3ex) center\"]",
+        "name": "e.style['transform-origin'] = \"calc(2em + 3ex)\" should set the property value",
+        "pass": false
+      },
+      {
+        "message": "assert_in_array: serialization should be sound value \"-4%\" not in array [\"-4% center 0px\", \"-4% 50% 0px\", \"-4% center\"]",
+        "name": "e.style['transform-origin'] = \"-4%\" should set the property value",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "e.style['transform-origin'] = \"left center\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform-origin'] = \"center top\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform-origin'] = \"right -4%\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['transform-origin'] = \"-1px bottom 5px\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: serialization should be canonical expected \"left center 6px\" but got \"center left 6px\"",
+        "name": "e.style['transform-origin'] = \"center left 6px\" should set the property value",
+        "pass": false
+      },
+      {
+        "message": "assert_in_array: serialization should be sound value \"top center\" not in array [\"center top 0px\", \"center top\"]",
+        "name": "e.style['transform-origin'] = \"top center\" should set the property value",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: serialization should be canonical expected \"right bottom 7px\" but got \"bottom right 7px\"",
+        "name": "e.style['transform-origin'] = \"bottom right 7px\" should set the property value",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "e.style['transform-origin'] = \"-1px -2px -3px\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transforms/parsing/transform-origin-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 116,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: expected \"\" but got \"calc(1000)\"",
+        "name": "e.style['-webkit-perspective'] = \"calc(1000)\" should not set the property value",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"\" but got \"calc(25)\"",
+        "name": "e.style['-webkit-perspective'] = \"calc(25)\" should not set the property value",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transforms/parsing/webkit-perspective-invalid.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 121,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Matrix for translation transforms",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Matrix for rotate",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Matrix for scaling",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Matrix for skew",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Matrix for general transform",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transforms/transform-2d-getComputedStyle-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 116,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "correct getBoundingClientRect() result within set of transforms",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transforms/transform-getBoundingClientRect-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 127,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Transforms: !important flag parsing",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transforms/transform-important.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 137,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: expected \"50px 50px\" but got \"0px 0px\"",
+        "name": "'transform-origin' on <svg> being direct descendant of shadow root",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transforms/transform-origin-in-shadow.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 117,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "transform_translate_100px_100px",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transforms/transform_translate.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 121,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "transform_translate_-1px_-1px",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transforms/transform_translate_neg.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 117,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "transform_translate_100px",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transforms/transform_translate_second_omited.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 111,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "transform_translate_0_0",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-transforms/transform_translate_zero.html"
+  }
+]

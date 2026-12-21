@@ -439,9 +439,12 @@ pub(crate) fn wrap_node(id: NodeId, ctx: &mut Context) -> JsResult<JsObject> {
     }
     let shared = doc_state_shared(ctx)?;
     let obj = NodeHandle::from_data(NodeHandle { shared, id }, ctx)?;
-    interfaces::set_proto(&obj, id, ctx); // E107-M4
+    let name = interfaces::set_proto(&obj, id, ctx); // E107-M4
     if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
         state.cache.borrow_mut().insert(key, obj.clone());
+    }
+    if name.is_some_and(|n| n.starts_with("SVG")) {
+        svg::ensure_dom(ctx); // E117-M5
     }
     Ok(obj)
 }

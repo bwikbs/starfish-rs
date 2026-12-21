@@ -1,1 +1,80 @@
-[{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"SVGAnimatedAngle interface - utilizing the orientAngle property of SVGMarkerElement","pass":false}],"url":"http://web-platform.test:8000/svg/types/scripted/SVGAnimatedAngle.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"SVGLength interface","pass":false}],"url":"http://web-platform.test:8000/svg/types/scripted/SVGLength.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"SVGLengthList, appendItem()","pass":false}],"url":"http://web-platform.test:8000/svg/types/scripted/SVGLengthList-appendItem.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"SVGLengthList, appendItem() from cleared list","pass":false}],"url":"http://web-platform.test:8000/svg/types/scripted/SVGLengthList-appendItemFromClearedList.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"SVGLengthList, basics","pass":false}],"url":"http://web-platform.test:8000/svg/types/scripted/SVGLengthList-basics.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"SVGLengthList, getItem()","pass":false}],"url":"http://web-platform.test:8000/svg/types/scripted/SVGLengthList-getItem.html"}]
+[
+  {
+    "kind": "testharness",
+    "ms": 188,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "SVGAnimatedAngle interface - utilizing the orientAngle property of SVGMarkerElement",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/svg/types/scripted/SVGAnimatedAngle.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 152,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "SVGLength interface",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/svg/types/scripted/SVGLength.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 147,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "SVGLengthList, appendItem()",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/svg/types/scripted/SVGLengthList-appendItem.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 137,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "SVGLengthList, appendItem() from cleared list",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/svg/types/scripted/SVGLengthList-appendItemFromClearedList.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 132,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "SVGLengthList, basics",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/svg/types/scripted/SVGLengthList-basics.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 132,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "SVGLengthList, getItem()",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/svg/types/scripted/SVGLengthList-getItem.html"
+  }
+]

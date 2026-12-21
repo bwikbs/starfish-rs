@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 커밋: 이 문서를 갱신한 `E116-M4: …` 커밋.
-- **Epic 1–116 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 커밋: 이 문서를 갱신한 `E117-M5: …` 커밋.
+- **Epic 1–117 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -173,6 +173,10 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
 - **수정하면 항상 커밋하고 `main`에 푸쉬합니다.** 푸쉬는 이 본체 저장소에만 합니다.
   서브모듈은 푸쉬하지 않고, 서브모듈 포인터 변경도 커밋하지 않습니다.
 - 최소 변경 원칙:
+  - Epic 117(`docs/ROADMAP-epic117.md`): SVG 요소 인터페이스와 스크립트의 문서 타임라인(`setCurrentTime` 등, M1), SVG DOM
+    타입·`baseVal`(M2), SMIL 표본의 `animVal`·`getComputedStyle`과 Boa의 후속 스크립트 `let`/`const` 가시성 수정(M3),
+    애니메이션 요소 메서드·`beginEvent` 등·`getBBox`/`getCTM`/`getTotalLength`·`.svg` XML 문서(M4), SVG DOM 지연 평가
+    (`svg_dom.js`)와 Boa 전역 조회 비용 수정(M5). `svg_animations` 1→182/273, `selection` 15→44 등 22개 목록 향상, 손실 없음.
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.

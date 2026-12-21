@@ -6,7 +6,8 @@
 
 use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
-use boa_engine::{js_string, Context, JsResult, JsValue, NativeFunction, Source};
+use boa_engine::{js_string, Context, JsData, JsResult, JsValue, NativeFunction, Source};
+use boa_gc::{Finalize, Trace};
 
 use starfish_css::Rgba;
 use starfish_dom::{Document, NodeId};
@@ -15,14 +16,42 @@ use starfish_style::{style_tree_vp, ComputedStyle, StyledTree};
 use super::{DomState, NodeHandle};
 
 const SHIM: &str = include_str!("svg.js");
+const DOM: &str = include_str!("svg_dom.js");
+
+/// Realm host-defined: `svg_dom.js` ran (E117-M5).
+#[derive(Trace, Finalize, JsData)]
+struct SvgDom;
 
 /// Evaluate `svg.js`. Runs after `interfaces::install`.
 pub(crate) fn install(ctx: &mut Context) -> JsResult<()> {
-    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    run(SHIM, ctx)
+}
+
+/// E117-M5: evaluate `svg_dom.js` once per realm — when a script first
+/// meets an SVG element (`wrap_node`) or an SVG DOM type (`native.full`).
+pub(crate) fn ensure_dom(ctx: &mut Context) {
+    if ctx.realm().host_defined().get::<SvgDom>().is_some() {
+        return;
+    }
+    ctx.realm().host_defined_mut().insert(SvgDom);
+    if let Err(e) = run(DOM, ctx) {
+        debug_assert!(false, "svg_dom shim failed: {e}");
+    }
+}
+
+fn full(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    ensure_dom(ctx);
+    Ok(JsValue::undefined())
+}
+
+/// Evaluate a shim and call it with the natives.
+fn run(code: &str, ctx: &mut Context) -> JsResult<()> {
+    let shim = ctx.eval(Source::from_bytes(code))?;
     let shim = shim
         .as_callable()
         .ok_or_else(|| super::type_err("svg shim is not a function"))?;
     let native = ObjectInitializer::new(ctx)
+        .function(NativeFunction::from_fn_ptr(full), js_string!("full"), 0)
         .function(NativeFunction::from_fn_ptr(time), js_string!("time"), 0)
         .function(NativeFunction::from_fn_ptr(paused), js_string!("paused"), 0)
         .function(NativeFunction::from_fn_ptr(set), js_string!("set"), 2)

@@ -248,6 +248,23 @@ binary before the epic (`b59a0e118`), median ms.
 The second page draws less: the text past each ellipsis is kept for
 geometry but not painted (E116-M3). Golden unchanged.
 
+## SVG DOM and SMIL from script (Epic 117)
+
+2026-12-21, release, `bench --frames 10`, three runs interleaved with the
+binary before the epic (`683668339`), ms (the range of the three).
+
+| Page (generated) | load before | load after | render before | after |
+|---|---|---|---|---|
+| one `<script>` and a paragraph | 69.8–80.7 | 76.4–78.5 | 0.0 | 0.0 |
+| 300 scripts each declaring a `const`, then 300,000 reads of `Math` / `document` | 160.5–166.4 | 159.5–169.2 | 0.2 | 0.2–0.3 |
+| 300 SMIL-animated `<rect>`s, no script | 10.8–13.4 | 9.5–12.1 | 2.6 | 2.5–2.8 |
+
+Before E117-M5 the first page loaded in 89–92 ms (the whole SVG DOM shim
+evaluated in every realm, now only once a script meets an SVG element or
+type) and the second in 760 ms (each global object name looked in the
+realm's global scope first, now only when a later script added to it).
+Golden unchanged.
+
 ## Build sizes (Epic 104)
 
 `cargo build --release -p starfish-cli`, x86-64 Linux, rustc 1.95, MB (10⁶

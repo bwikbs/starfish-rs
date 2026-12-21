@@ -464,6 +464,8 @@ impl Context {
         // a `let` / `const` / `class` of a later script (one global lexical
         // environment for all scripts of a realm).
         if locator.scope() == BindingLocatorScope::GlobalObject
+            && self.vm.frame().realm.scope().num_bindings()
+                > self.vm.frame().code_block.global_bindings
             && let Some(b) = self.vm.frame().realm.scope().get_binding(locator.name())
         {
             locator.set_scope(b.scope());

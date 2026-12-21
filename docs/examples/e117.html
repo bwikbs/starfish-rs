@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!-- Epic 117: the SVG DOM — animated attributes (baseVal / animVal), the
+     SMIL timeline from script, getComputedStyle of SMIL-animated paint,
+     getBBox / getCTM / getTotalLength, and the animation events. -->
+<html>
+<head>
+<style>
+  body { font: 14px sans-serif; margin: 16px; width: 720px; color: #333; }
+  h3 { font: bold 15px sans-serif; margin: 16px 0 6px; }
+  svg { border: 1px solid #999; }
+  pre { font: 12px monospace; background: #f4f4f4; padding: 6px 8px; margin: 6px 0; }
+</style>
+</head>
+<body>
+<h3>A timeline paused and sought by script (setCurrentTime(2.5))</h3>
+<svg id=s width=360 height=120 viewBox="0 0 180 60">
+  <rect id=r x=10 y=10 width=20 height=20 fill=#c33>
+    <animate attributeName=x from=10 to=150 dur=5s fill=freeze />
+    <animate attributeName=fill from=#c33 to=#36c dur=5s fill=freeze />
+  </rect>
+  <path id=p d="M10 50 C 40 30 70 70 100 50" fill=none stroke=#090 stroke-width=2 />
+  <circle id=c r=4 fill=#090 />
+  <animate id=a attributeName=x begin=indefinite dur=1s />
+</svg>
+<pre id=out></pre>
+<script>
+  s.pauseAnimations();
+  s.setCurrentTime(2.5);
+  const pt = p.getPointAtLength(p.getTotalLength() / 2);
+  c.setAttribute('cx', pt.x.toFixed(1));
+  c.setAttribute('cy', pt.y.toFixed(1));
+  const b = p.getBBox(), m = r.getCTM();
+  const lines = [
+    'rect.x: baseVal ' + r.x.baseVal.value + ', animVal ' + r.x.animVal.value,
+    'fill (computed): ' + getComputedStyle(r).fill,
+    'path: length ' + p.getTotalLength().toFixed(1) + ', bbox ' +
+      [b.x, b.y, b.width, b.height].map((v) => v.toFixed(1)).join(' '),
+    'rect CTM: matrix(' + [m.a, m.b, m.c, m.d, m.e, m.f].join(' ') + ')',
+    'width.baseVal in mm: ' + (() => { const l = s.createSVGLength(); l.value = 96;
+      l.convertToSpecifiedUnits(SVGLength.SVG_LENGTHTYPE_MM); return l.valueAsString; })(),
+  ];
+  a.addEventListener('endEvent', () => {
+    lines.push('endEvent at ' + s.getCurrentTime());
+    out.textContent = lines.join('\n');
+  });
+  a.beginElement();
+  s.unpauseAnimations();
+  out.textContent = lines.join('\n');
+</script>
+</body>
+</html>

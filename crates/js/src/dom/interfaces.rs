@@ -427,23 +427,23 @@ fn interface_name(state: &DomState, doc: &Document, id: NodeId) -> &'static str 
     }
 }
 
-/// Give a fresh node wrapper the prototype of its interface.
-pub(crate) fn set_proto(obj: &JsObject, id: NodeId, ctx: &Context) {
+/// Give a fresh node wrapper the prototype of its interface; its name.
+pub(crate) fn set_proto(obj: &JsObject, id: NodeId, ctx: &Context) -> Option<&'static str> {
     let host = ctx.realm().host_defined();
-    let Some(state) = host.get::<DomState>() else {
-        return;
-    };
-    let proto = {
+    let state = host.get::<DomState>()?;
+    let (name, proto) = {
         let doc = state.doc.borrow();
         if id.index() >= doc.node_count() {
-            return;
+            return None;
         }
         let name = interface_name(state, &doc, id);
-        state.ifaces.borrow().get(name).map(|(_, p)| p.clone())
+        let proto = state.ifaces.borrow().get(name).map(|(_, p)| p.clone());
+        (name, proto)
     };
     if let Some(p) = proto {
         obj.set_prototype(Some(p));
     }
+    Some(name)
 }
 
 #[cfg(test)]

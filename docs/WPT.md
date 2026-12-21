@@ -40,6 +40,31 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 117 — every list (2026-12-21, release, `--jobs 6`)
+
+SVG DOM: the animated attributes and the SMIL timeline from script
+(`docs/ROADMAP-epic117.md`). Every crashtest, testharness and reftest list
+run, no loss; the 22 that changed are copied into `tests/wpt/baseline/`:
+
+| List | Kind | Tests | Subtests |
+|---|---|---|---|
+| `svg_animations` | testharness | 1 → 182 / 273 | 5 → 192 |
+| `svg_types` | testharness | 0 → 6 / 6 | 0 → 6 |
+| `svg` | reftest | 93 → 95 / 177 | – |
+| `selection` | testharness | 15 → 44 / 47 | 46 → 33,450 |
+| `shadow_dom_basic` | testharness | 14 → 28 / 32 | 102 → 242 |
+| `css_css-align` | testharness | 3 → 21 / 21 | 195 → 268 |
+| `shadow-dom` | reftest | 17 → 20 / 20 | – |
+| `dom_parsing_basic`, `html_allcollection`, `custom-elements` | testharness | 3 → 4 / 9, 0 / 2, 6 / 24 | 40 → 74, 1 → 40, 49 → 64 |
+| `css_css-masking`, `css_css-transforms`, `css_css-logical`, `css_css-images` | testharness | 5 → 6 / 11, 10 → 11 / 15, 20 → 21 / 51, 0 → 1 / 3 | 37 → 87, 43 → 53, 411 → 423, 25 → 34 |
+| `2dcontext`, `css_css-box`, `css_css-tables`, `css_css-color-adjust_dev_basic`, `html_iframe`, `encoding_api`, `webcrypto` | testharness | +1 or the same | +1 to +16 |
+| `css_css-conditional` | reftest | 40 → 41 / 75 | – |
+
+Most of the lists past the first three gain from the Boa fix of E117-M3 (a
+function sees the `let` / `const` of a later script: the tests' helpers are
+in one script and their data in the next). `svg/types/scripted/` (64 tests,
+not a list) 0 → 49.
+
 ## Epic 116 — the lists it touched (2026-12-21, release, `--jobs 6`)
 
 Widget appearance and css-ui left overs (`docs/ROADMAP-epic116.md`). 49
