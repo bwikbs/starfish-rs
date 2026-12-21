@@ -3470,6 +3470,21 @@ mod tests {
         assert_eq!([32, 58].map(|x| px(&page, x, 15)), [(0, 0, 255, 255); 2]);
     }
 
+    /// E138-M9: the corners and the `clip-path` of a box cut its backdrop filter.
+    #[test]
+    fn backdrop_filter_is_clipped_with_its_box() {
+        let inverted = |css: &str| {
+            let inner = format!("<div style='width:20px;backdrop-filter:invert(1);{css}'></div>");
+            let page = painted(&format!("<div style='background:#0ff'>{inner}</div>"));
+            [1, 10].map(|x| px(&page, x, x) == (255, 0, 0, 255))
+        };
+        assert_eq!(inverted(""), [true, true]);
+        let filtered = "clip-path:inset(4px);filter:invert(0)";
+        for css in ["border-radius:10px", "clip-path:circle(8px)", filtered] {
+            assert_eq!(inverted(css), [false, true], "{css}");
+        }
+    }
+
     #[test]
     fn collect_author_sheets_inline_only() {
         let dir = e3_dir();

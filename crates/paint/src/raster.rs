@@ -166,14 +166,14 @@ fn run_cmds(
                     ));
                 }
             }
-            PaintCmd::ApplyBackdropFilter { rect, filter, graph } => {
+            PaintCmd::ApplyBackdropFilter { rect, filter, graph, clips } => {
                 let (target, drawn) = draw_target(&mut stack, base);
                 let mut render = |cmds: &[PaintCmd]| {
                     let mut s = Pixmap::new(width, height)?;
                     run_cmds(&mut s, cmds, width, height, None, fonts, images);
                     Some(s)
                 };
-                apply_backdrop_filter(target, rect, filter, graph, &mut render);
+                apply_backdrop_filter(target, rect, filter, graph, clips, &mut render);
                 mark_drawn(drawn, rect_px(rect));
             }
             PaintCmd::PushTransform { matrix } => {
@@ -2181,6 +2181,7 @@ fn apply_backdrop_filter(
     rect: &Rect,
     filter: &[FilterFn],
     graph: &[PaintCmd],
+    clips: &[PaintCmd],
     render: &mut dyn FnMut(&[PaintCmd]) -> Option<Pixmap>,
 ) {
     if filter.is_empty() && graph.is_empty() {
@@ -2223,6 +2224,24 @@ fn apply_backdrop_filter(
             }
             _ => {}
         }
+    }
+    // E138-M9: through each clip onto an empty layer.
+    for clip in clips {
+        let (area, slot) = ([ix, iy, ix + iw, iy + ih].map(|v| v as i32), &mut None);
+        let Some(mut cut) = Pixmap::new(w, h) else { return };
+        match clip {
+            PaintCmd::PushClip { rect, radius } => {
+                composite_clip_layer(&mut cut, &snapshot, rect, radius, area, slot)
+            }
+            PaintCmd::PushClipPath { shape, border_box } => {
+                composite_clip_path_layer(&mut cut, &snapshot, shape, border_box, area, slot)
+            }
+            PaintCmd::PushSvgClip { geoms } => {
+                composite_svg_clip_layer(&mut cut, &snapshot, geoms, area, slot)
+            }
+            _ => continue,
+        };
+        snapshot = cut;
     }
     // Draw the filtered snapshot back, clipped to the box region.
     dst.draw_pixmap(
@@ -5903,6 +5922,7 @@ mod tests {
                 rect: region,
                 filter: vec![FilterFn::Blur(8.0)],
                 graph: vec![],
+                clips: vec![],
             },
         ];
         let pm = rasterize(&cmds, 40, 40, &fonts, &empty_store());
@@ -5942,6 +5962,7 @@ mod tests {
                     rect: region,
                     filter: vec![],
                     graph: vec![],
+                    clips: vec![],
                 },
             ],
             10,

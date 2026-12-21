@@ -284,7 +284,13 @@ pub enum PaintCmd {
     /// rather than the box's own fresh layer. Empty `filter` = no-op.
     /// E138-M2: a list with a `url()` in it is in `graph` instead: the layers of
     /// `filter_layers`, the first function's last.
-    ApplyBackdropFilter { rect: Rect, filter: Vec<FilterFn>, graph: Vec<PaintCmd> },
+    /// E138-M9: `clips`: the `Push*Clip*`s that cut the result.
+    ApplyBackdropFilter {
+        rect: Rect,
+        filter: Vec<FilterFn>,
+        graph: Vec<PaintCmd>,
+        clips: Vec<PaintCmd>,
+    },
     /// Begin an isolated background sub-layer for `background-blend-mode` (E21-M2):
     /// the bg color + each image layer are drawn into a transparent offscreen, the
     /// later layers blending with the earlier ones, then the group is composited
@@ -739,21 +745,6 @@ impl<'a> crate::order::Visit<'a> for Painter<'_> {
         if let Some(m) = layer_transform(b, styled) {
             ends.extend(vec![PaintCmd::PopTransform; push_transform(b, m, styled, out)]);
         }
-        // E21-M3: filters what is under this box, so it comes before its layer.
-        // E108-M6: not of the root, which has nothing under it.
-        let root = matches!(b.style, BoxStyleRef::Node(n) if doc.parent(n) == Some(doc.root()));
-        if let Some((rect, filter)) = backdrop_of(b, styled).filter(|_| !root) {
-            // E138-M2: a `url()` to a missing `<filter>` drops the whole list.
-            let graph = match has_url(&filter) {
-                // There may be a frame's or a link's pixels behind it: tainted.
-                true => filter_layers(b, &filter, rect, true, doc, images),
-                false => Some(Vec::new()),
-            };
-            if let Some(graph) = graph {
-                let filter = if graph.is_empty() { filter } else { Vec::new() };
-                out.push(PaintCmd::ApplyBackdropFilter { rect, filter, graph });
-            }
-        }
         let mut clips = Vec::new();
         // E32-M1: of the whole box, background and border too.
         match clip_path_of(b, styled) {
@@ -767,6 +758,27 @@ impl<'a> crate::order::Visit<'a> for Painter<'_> {
         }
         if let Some(rect) = clip_rect_of(b, styled) {
             clips.push(PaintCmd::PushClip { rect, radius: [0.0; 4].into() });
+        }
+        // E21-M3: filters what is under this box, so it comes before its layer.
+        // E108-M6: not of the root, which has nothing under it.
+        let root = matches!(b.style, BoxStyleRef::Node(n) if doc.parent(n) == Some(doc.root()));
+        if let Some((rect, filter)) = backdrop_of(b, styled).filter(|_| !root) {
+            // E138-M2: a `url()` to a missing `<filter>` drops the whole list.
+            let graph = match has_url(&filter) {
+                // There may be a frame's or a link's pixels behind it: tainted.
+                true => filter_layers(b, &filter, rect, true, doc, images),
+                false => Some(Vec::new()),
+            };
+            if let Some(graph) = graph {
+                let filter = if graph.is_empty() { filter } else { Vec::new() };
+                // E138-M9: it is cut as the box itself is, and by its corners.
+                let mut clips = clips.clone();
+                let radius = b.style(styled).map_or(Radii::default(), |s| used_radius(s, rect));
+                if !radius_is_zero(radius) {
+                    clips.push(PaintCmd::PushClip { rect, radius });
+                }
+                out.push(PaintCmd::ApplyBackdropFilter { rect, filter, graph, clips });
+            }
         }
         // E100-M2: `url(#f)` filters add nested layers.
         if let Some(mut l) = layer_effect(b, Sources { styled, fonts, images }) {
