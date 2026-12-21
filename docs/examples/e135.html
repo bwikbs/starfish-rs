@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<title>Epic 135: box sizing</title>
+<style>
+  body { font: 14px sans-serif; margin: 16px; }
+  h2 { font-size: 14px; margin: 16px 0 6px; }
+  .box { background: #cde; border: 1px solid #368; width: 120px; }
+  .grid { display: grid; grid-template-columns: 60px 60px; gap: 4px; }
+  .grid div { background: #fc6; text-align: center; }
+  .flex { display: flex; width: 300px; background: #eee; }
+  .flex div { background: #9d9; border: 1px solid #363; width: 60px; }
+</style>
+
+<h2>M1: negative sizes and a unitless flex basis are invalid (40px high; 60px wide)</h2>
+<div class="box" style="height: 40px; max-height: -1px">max-height: -1px</div>
+<div class="flex"><div style="flex: 0 0 4">0 0 4</div><div style="flex: 0 1 1">0 1 1</div></div>
+
+<h2>M2: grid items are placed in <code>order</code> (1 2 / 3 4)</h2>
+<div class="grid" style="width: 124px">
+  <div style="order: 4">4</div><div style="order: 2">2</div>
+  <div style="order: 3">3</div><div style="order: 1">1</div>
+</div>
+
+<h2>M3: content keywords limit a height (both hold their text exactly)</h2>
+<div class="box" style="height: 0; min-height: max-content">height: 0<br>min-height: max-content</div>
+<br>
+<div class="box" style="height: 200px; max-height: min-content">height: 200px<br>max-height: min-content</div>
+
+<h2>M4: a percentage height sizes the shrink-to-fit container (a 60px square)</h2>
+<div style="position: relative; height: 60px">
+  <div style="position: absolute; top: 0; bottom: 0; background: #9d9">
+    <canvas width="10" height="10" style="height: 100%"></canvas>
+  </div>
+</div>

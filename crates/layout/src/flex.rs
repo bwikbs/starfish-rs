@@ -519,9 +519,13 @@ fn flex_item<'a>(
             }
         }
         if image {
+            // E135-M5: nor do its main size's limits count yet (§9.2 step 3).
             let mut s = s.clone();
-            let own = if row { &mut s.width } else { &mut s.height };
-            *own = Length::Auto;
+            let own = match row {
+                true => [&mut s.width, &mut s.min_width, &mut s.max_width],
+                false => [&mut s.height, &mut s.min_height, &mut s.max_height],
+            };
+            own.into_iter().for_each(|l| *l = Length::Auto);
             let (w, h) = replaced_size(child, &s, cx.cbw, cx.doc, cx.images);
             return if row { w } else { h };
         }

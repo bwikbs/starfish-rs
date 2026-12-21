@@ -1268,6 +1268,15 @@ mod e95_tests {
         assert_eq!((r.width, r.height), (200.0, 100.0));
     }
 
+    /// E135-M5: a flex base size is the natural size, not yet the `min-width`.
+    #[test]
+    fn flex_image_grows_from_its_natural_size() {
+        let html = "<div style='display:flex;width:240px'>\
+                    <img id=i src=a style='min-width:100px;flex:1 0 auto'>\
+                    <div style='flex:1 0 0px'></div></div>";
+        assert_eq!(img(html).width, 140.0);
+    }
+
     #[test]
     fn grid_stretch_respects_max_size() {
         let html = "<div style='display:grid;grid-template-columns:200px;\
