@@ -24,7 +24,8 @@ const CSS: &str = "body { margin: 0 } .hide { display: none } .inl { display: in
     .flt { float: left } .abs { position: absolute } .pre { white-space: pre } \
     .upper { text-transform: uppercase } .big { font-size: 30px } .red { color: red } \
     .cell { display: table-cell } .nolist { list-style-type: none } \
-    .q::before { content: 'q' } .fl::first-letter { font-size: 40px } \
+    .q::before { content: 'q' } .qc::after { content: 'z'; display: contents } \
+    .fl::first-letter { font-size: 40px } \
     li.m::marker { content: '>' } \
     .pad { padding: 7px 3px } .tall { height: 80px } .half { width: 50% } .pct { height: 50% } \
     .rel { position: relative; top: 5px } .relc { position: relative } .clr { clear: both } \
@@ -35,11 +36,12 @@ const CSS: &str = "body { margin: 0 } .hide { display: none } .inl { display: in
     .sub { display: grid; grid-template-columns: subgrid; grid-column: 1 / 3 }";
 
 // E103-M4: the classes after "m".
-const CLASSES: [&str; 37] = [
+const CLASSES: [&str; 38] = [
     "", "hide", "inl", "blk", "ib", "flex", "grid", "cont", "flt", "abs", "pre", "upper", "big",
     "red", "cell", "nolist", "q fl", "m", "pad", "tall", "half", "pct", "rel", "relc", "clr",
     "root", "ovh", "fr", "fix", "neg", "tbl", "cols", "vert", "size",
     "col", "sub", "col tall", // E108-M4
+    "qc", // E136-M4
 ];
 
 const DOCS: [&str; 8] = [

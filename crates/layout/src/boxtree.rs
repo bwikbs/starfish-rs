@@ -908,14 +908,22 @@ fn build_ruby(
     b
 }
 
-/// Build the generated box for `id`'s `::before`/`::after`, or `None` if
+/// Build the generated box for `id`'s `::before`/`::after` (E136-M4: what is in
+/// it when it is `display: contents`), or nothing if
 /// no pseudo was generated (no side-table entry) or the pseudo is `display:none`
 /// (E7-M2). The box is of its `display` (E108-M4) and carries a single `TextRun`
 /// with the content string; an empty string still yields a box (for bg/border).
-fn make_pseudo(styled: &StyledTree, id: NodeId, side: PseudoElement) -> Option<LayoutBox> {
-    let (pstyle, text) = styled.pseudo(id, side.clone())?;
+fn make_pseudo(styled: &StyledTree, id: NodeId, side: PseudoElement) -> Vec<LayoutBox> {
+    let entry = styled.pseudo(id, side.clone());
+    let Some((kind, (pstyle, text))) = entry.and_then(|e| Some((box_kind(&e.0)?, e))) else {
+        return Vec::new();
+    };
+    let boxes = |gen: LayoutBox| match pstyle.display {
+        Display::Contents => gen.children,
+        _ => vec![gen],
+    };
     let mut gen = LayoutBox::new(
-        box_kind(pstyle)?,
+        kind,
         BoxStyleRef::Generated {
             origin: id,
             side: side.clone(),
@@ -933,7 +941,7 @@ fn make_pseudo(styled: &StyledTree, id: NodeId, side: PseudoElement) -> Option<L
         );
         img.text = Some(text.clone());
         gen.children.push(img);
-        return Some(gen);
+        return boxes(gen);
     }
     if !text.is_empty() {
         let mut run = LayoutBox::new(
@@ -947,7 +955,7 @@ fn make_pseudo(styled: &StyledTree, id: NodeId, side: PseudoElement) -> Option<L
     if matches!(pstyle.display, Display::Flex | Display::Grid | Display::InlineFlex | Display::InlineGrid) {
         gen.children = flexify_children(gen.children, id);
     }
-    Some(gen)
+    boxes(gen)
 }
 
 // E35-M3: split the first typographic letter of a block's first in-flow text
@@ -1293,13 +1301,37 @@ fn build_children(
     vp: Viewport,
     images: &dyn crate::ImageSource, // E53-M1
 ) -> Vec<LayoutBox> {
+    let mut raw = Vec::new();
+    let display = styled.get(elem).map_or(Display::Inline, |s| s.display);
+    push_children(&mut raw, doc, styled, elem, display, vp, images);
+    if !holds_items(display) && doc.tag_name(elem) != Some("ruby") {
+        raw = fix_tables(raw, display, elem, styled);
+    }
+    wrap_anonymous_blocks(raw, elem, styled)
+}
+
+fn holds_items(display: Display) -> bool {
+    matches!(
+        display,
+        Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid
+    )
+}
+
+/// E136-M4: append the boxes of the children of `elem` to `raw`, those of a box
+/// of `display`: `elem`'s own, or the one a `display: contents` element is in.
+fn push_children(
+    raw: &mut Vec<LayoutBox>,
+    doc: &Document,
+    styled: &StyledTree,
+    elem: NodeId,
+    display: Display,
+    vp: Viewport,
+    images: &dyn crate::ImageSource,
+) {
     // E7-M2 / E108-M4: the pseudo-elements are the first and the last child.
-    let mut raw = Vec::from_iter(make_pseudo(styled, elem, PseudoElement::Before));
+    raw.extend(make_pseudo(styled, elem, PseudoElement::Before));
     // E90-M3: flex / grid items are blockified (`flexify_children`), not split.
-    let split = !matches!(
-        styled.get(elem).map(|s| s.display),
-        Some(Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid)
-    );
+    let split = !holds_items(display);
     // E33-M2: composed-tree walk. A shadow host iterates its shadow tree and a
     // `<slot>` iterates its assigned light children (or fallback content when
     // empty), while still passing `elem` as `parent_elem` so text inherits its
@@ -1307,14 +1339,16 @@ fn build_children(
     // children` → byte-identical.
     for child in doc.composed_children(elem) {
         // E34-M1: `display:contents` element generates no box — splice its own
-        // children directly into this flow at its position. The recursive
-        // build_children passes `child` as parent_elem (inheritance/white-space
+        // children directly into this flow at its position. The recursion
+        // passes `child` as parent_elem (inheritance/white-space
         // flow through) and itself flattens nested contents and slot redirection.
-        if matches!(doc.kind(child), NodeKind::Element(_))
-            && styled.get(child).map(|s| s.display) == Some(Display::Contents)
-        {
-            raw.extend(build_children(doc, styled, child, vp, images));
-            continue;
+        if let Some(tag) = doc.tag_name(child) {
+            if styled.get(child).map(|s| s.display) == Some(Display::Contents) {
+                if !is_unboxable(tag) {
+                    push_children(raw, doc, styled, child, display, vp, images);
+                }
+                continue;
+            }
         }
         // Drop a whitespace-only text node that is not adjacent to inline
         // content (i.e. its collapsed form is a lone space and the previous
@@ -1336,8 +1370,7 @@ fn build_children(
                     let prev_inline = before.next().is_some_and(LayoutBox::is_inline_level);
                     // E118-M4: inside an inline box it is inline content
                     // (`a<span> </span>b`); the line drops it at a line's edges.
-                    let in_inline = styled.get(elem).is_some_and(|s| s.display == Display::Inline);
-                    if !prev_inline && !in_inline {
+                    if !prev_inline && display != Display::Inline {
                         // whitespace-only text between/around block siblings → drop
                         continue;
                     }
@@ -1346,7 +1379,7 @@ fn build_children(
         }
         if let Some(b) = build_node(doc, styled, child, elem, vp, images) {
             if split {
-                push_split(&mut raw, b, styled);
+                push_split(raw, b, styled);
             } else {
                 raw.push(b);
             }
@@ -1354,14 +1387,16 @@ fn build_children(
     }
 
     raw.extend(make_pseudo(styled, elem, PseudoElement::After));
-    let display = styled.get(elem).map_or(Display::Inline, |s| s.display);
-    if display == Display::Contents {
-        return raw; // E108-M7: they are among the parent's
-    }
-    if split && doc.tag_name(elem) != Some("ruby") {
-        raw = fix_tables(raw, display, elem, styled);
-    }
-    wrap_anonymous_blocks(raw, elem, styled)
+}
+
+/// E136-M4: whether `display: contents` on the element is `none`: the browser
+/// draws it, not its children (CSS Display 3, appendix B).
+fn is_unboxable(tag: &str) -> bool {
+    matches!(
+        tag,
+        "br" | "wbr" | "meter" | "progress" | "canvas" | "embed" | "object" | "audio" | "iframe"
+            | "img" | "video" | "frame" | "frameset" | "input" | "textarea" | "select" | "svg"
+    )
 }
 
 /// E108-M7: the anonymous boxes around the parts of a table (CSS 2.1 §17.2.1)

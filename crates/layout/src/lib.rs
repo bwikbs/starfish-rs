@@ -7409,6 +7409,32 @@ mod tests {
         assert_eq!(parent.children.len(), 4, "four block children, no wrapper");
     }
 
+    // E136-M4
+    #[test]
+    fn contents_children_are_those_of_the_box_around() {
+        let (doc, t) = build(
+            "<body><div id=f><div class=c><span>S<div>0</div></span></div></div>\
+<p id=p>a<i class=c> </i>b</p><p id=g>A</p><p id=u><img class=c src=x>A<br class=c>B</p></body>",
+            "#f { display: flex } .c { display: contents } \
+             #g::before { content: 'P'; display: contents; border: 9px solid }",
+        );
+        let vp = Viewport::from_width(800.0);
+        let root = build_box_tree(&doc, &t, find(&doc, "body"), vp, &NoImages);
+        let of = |id: &str| box_for(&root, find_id(&doc, id)).unwrap();
+        // One flex item, not split around the block in it.
+        assert_eq!(of("f").children.len(), 1);
+        let text = |id: &str| {
+            let mut all = Vec::new();
+            texts(of(id), &mut all);
+            all.concat()
+        };
+        assert_eq!(text("p"), "a b");
+        // The pseudo-element's text without its box; no `<img>` or `<br>`.
+        assert_eq!(text("g"), "PA");
+        assert!(of("g").children.iter().all(|c| c.kind == BoxKind::TextRun));
+        assert_eq!((text("u").as_str(), of("u").children.len()), ("AB", 2));
+    }
+
     #[test]
     fn nested_contents_fully_flattens() {
         // A contents element nested inside a contents element flattens fully:
