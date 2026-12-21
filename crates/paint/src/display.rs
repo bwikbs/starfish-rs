@@ -14,12 +14,12 @@ use starfish_style::{
     BgGeometryBox, BgImage, BlendMode,
     BorderStyle, BoxShadow,
     BgSize, ClipGeometryBox, ClipShape,
-    ComputedStyle, ConicGradient, EmphasisMark, EmphasisShape, FilterFn, Float, FontKerning,
-    FontStyle, FontWeight, GradientStop, GradientStopPos,
+    ComputedStyle, ConicGradient, Direction, EmphasisMark, EmphasisShape, FilterFn, Float,
+    FontKerning, FontStyle, FontWeight, GradientStop, GradientStopPos,
     Isolation, Length,
     LengthPct,
     LinearGradient, ObjectFit, OffsetAnchor, OffsetPath, OffsetPathValue, OffsetRotate, Outline, Overflow, Position, PseudoElement, RadialGradient, Rgba,
-    ScrollbarWidth, StyledTree, TextDecorationLine, TextDecorationStyle, TextOrientation,
+    ScrollbarWidth, StyledTree, TextAlign, TextDecorationLine, TextDecorationStyle, TextOrientation,
     Visibility,
 };
 use tiny_skia::Transform;
@@ -2508,9 +2508,45 @@ pub(crate) fn control_row_height(s: &ComputedStyle, fonts: &FontDb) -> f32 {
     starfish_layout::used_line_height(s, &fonts.line_metrics(&crate::caret_font(s)))
 }
 
+/// E134-M2: how far `line` of text control `id` starts from the left of its
+/// content box, `width` wide: by `text-align`, not over the chrome on the right
+/// of an input. The spaces that end a line of a `<textarea>` hang.
+// shortcut: a line wider than the box starts at its left also in
+// `direction: rtl`; at the right when controls scroll to their caret.
+pub(crate) fn control_line_x(
+    doc: &Document,
+    id: NodeId,
+    style: &ComputedStyle,
+    width: f32,
+    line: &str,
+    measure: &dyn Fn(&str) -> f32,
+) -> f32 {
+    let rtl = style.direction == Direction::Rtl;
+    let part = match style.text_align {
+        TextAlign::Left => return 0.0,
+        TextAlign::Center => 0.5,
+        TextAlign::Right => 1.0,
+        TextAlign::Start | TextAlign::Justify => rtl as u8 as f32,
+        TextAlign::End => !rtl as u8 as f32,
+    };
+    if part == 0.0 {
+        return 0.0;
+    }
+    let (line, chrome) = match form_control_kind(doc, id) {
+        Some(FormControl::TextArea) => (line.trim_end_matches(' '), 0.0),
+        Some(kind @ FormControl::TextInput { flavor, .. })
+            if flavor != TextFlavor::Plain && !used_appearance_none(style, &kind, doc, id) =>
+        {
+            (line, style.font_size)
+        }
+        _ => (line, 0.0),
+    };
+    (width - chrome - measure(line)).max(0.0) * part
+}
+
 /// Emit a native text form control (E14-M1): its UA bg+border (via `emit_box`),
-/// then the displayed text clipped to the content box. `<input>` text masks to
-/// the left + vertically centered; `<button>` centers; `<textarea>` is top-left.
+/// then the displayed text clipped to the content box. `<input>` text is
+/// vertically centered; `<button>` centers; `<textarea>` starts at the top.
 fn emit_text_control(
     b: &LayoutBox,
     styled: &StyledTree,
@@ -2596,7 +2632,9 @@ fn emit_text_control(
     };
     let lm = fonts.line_metrics(&q);
     let cb = b.dimensions().content;
-    let measured = fonts.advance_width(&text, &q);
+    let measure = |s: &str| fonts.advance_width(s, &q);
+    let measured = measure(&text);
+    let line_x = |line: &str| cb.x + control_line_x(doc, id, style, cb.width, line, &measure);
 
     let (tx, ty) = match kind {
         FormControl::Button => (
@@ -2604,12 +2642,12 @@ fn emit_text_control(
             cb.y + (cb.height - (lm.ascent + lm.descent)) / 2.0,
         ),
         FormControl::TextInput { .. } => {
-            (cb.x, cb.y + (cb.height - (lm.ascent + lm.descent)) / 2.0)
+            (line_x(&text), cb.y + (cb.height - (lm.ascent + lm.descent)) / 2.0)
         }
         FormControl::TextArea => (cb.x, cb.y + (line_h - lm.ascent - lm.descent) / 2.0),
         _ => unreachable!("non-text control in emit_text_control"),
     };
-    // E84-M4: a textarea paints one run per wrapped line, top-left.
+    // E84-M4: a textarea paints one run per wrapped line, from the top.
     // shortcut: always `pre-wrap` (`wrap="off"` / `white-space: pre` not
     // honoured) and no scrolling — lines past the box are clipped; upgrade when
     // textareas scroll.
@@ -2619,22 +2657,22 @@ fn emit_text_control(
         _ => {
             let textarea = kind == FormControl::TextArea;
             let heights = (line_h, if textarea { line_h } else { lm.ascent + lm.descent });
-            let measure = |s: &str| fonts.advance_width(s, &q);
-            crate::textsel::highlight(doc, id, &text, textarea, (tx, ty), cb.width, heights, &measure)
+            let at = (&line_x as &dyn Fn(&str) -> f32, ty);
+            crate::textsel::highlight(doc, id, &text, textarea, at, cb.width, heights, &measure)
         }
     };
-    let runs: Vec<(f32, String)> = if kind == FormControl::TextArea {
-        textarea_lines(&text, cb.width, &|s| fonts.advance_width(s, &q))
+    let runs: Vec<(f32, f32, String)> = if kind == FormControl::TextArea {
+        textarea_lines(&text, cb.width, &measure)
             .into_iter()
             .enumerate()
             .filter(|(_, r)| !r.is_empty())
             .map(|(i, r)| {
-                let line = text.chars().skip(r.start).take(r.len()).collect();
-                (ty + i as f32 * line_h, line)
+                let line: String = text.chars().skip(r.start).take(r.len()).collect();
+                (line_x(&line), ty + i as f32 * line_h, line)
             })
             .collect()
     } else {
-        vec![(ty, text)]
+        vec![(tx, ty, text)]
     };
 
     out.push(PaintCmd::PushClip {
@@ -2647,7 +2685,7 @@ fn emit_text_control(
         let color = Rgba { r: 0xB4, g: 0xD5, b: 0xFE, a: 255 };
         out.push(PaintCmd::FillRect { rect, color, radius: [0.0; 4].into(), blend: BlendMode::Normal });
     }
-    for (ty, text) in runs {
+    for (tx, ty, text) in runs {
         out.push(PaintCmd::GlyphRun {
             origin: (tx, ty),
             text,
@@ -10759,6 +10797,37 @@ mod tests {
         assert_eq!((x0, y0), (clip.x, clip.y));
         assert_eq!(x1, clip.x);
         assert!((y1 - clip.y - size * 1.2).abs() < 1.1, "{y1}");
+    }
+
+    #[test]
+    fn text_controls_follow_text_align() {
+        // E134-M2: each line by itself; a textarea's trailing spaces hang.
+        let x = |html: &str, css: &str| -> Vec<(String, f32)> {
+            let css = format!(
+                "body{{margin:0}} textarea,input{{display:block;margin:0;border:0;padding:0;\
+                 font:10px monospace;width:100px}} {css}"
+            );
+            let cmds = list(&format!("<html><body>{html}</body></html>"), &css);
+            let run = |c: &PaintCmd| match c {
+                PaintCmd::GlyphRun { origin, text, .. } => Some((text.clone(), origin.0)),
+                _ => None,
+            };
+            cmds.iter().filter_map(run).collect()
+        };
+        let left = x("<input value='ab'>", "");
+        assert_eq!(left, [("ab".to_string(), 0.0)]);
+        let end = x("<input value='ab'>", "input { text-align: end }")[0].1;
+        assert!(end > 50.0 && end < 100.0, "{end}");
+        let rtl = x("<input value='ab'>", "input { direction: rtl }")[0].1;
+        let center = x("<input value='ab'>", "input { text-align: center }")[0].1;
+        assert_eq!((rtl, center), (end, end / 2.0));
+        let area = x("<textarea>ab  \nab</textarea>", "textarea { text-align: right }");
+        assert_eq!(area, [("ab  ".to_string(), end), ("ab".to_string(), end)]);
+        // Not over the arrows of a number field; a border of its own takes them away.
+        let number = |css: &str| x("<input type=number value=12>", css)[0].1;
+        assert_eq!(number("input { text-align: right }"), end);
+        let arrows = "input { text-align: right; border: revert }";
+        assert_eq!(number(arrows), end + 2.0 - 10.0);
     }
 
     #[test]

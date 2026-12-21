@@ -106,8 +106,9 @@ impl<'a> Page<'a> {
 
 /// The highlight behind the selected chars of text control `n`, when it is
 /// focused: one rect per painted line, in the control's layout space. `text`
-/// is the displayed value, painted from `origin` in lines `line_h` apart
-/// (a `textarea` wraps at `width`); `height` is a rect's height.
+/// is the displayed value, painted from the x of each line (E134-M2) and `y` in
+/// lines `line_h` apart (a `textarea` wraps at `width`); `height` is a rect's
+/// height.
 // shortcut: offsets are taken in the displayed text (a password's bullets),
 // so a masked value with non-BMP chars is highlighted a little off; map
 // through the real value if that ever shows.
@@ -117,7 +118,7 @@ pub(crate) fn highlight(
     n: NodeId,
     text: &str,
     textarea: bool,
-    origin: (f32, f32),
+    (line_x, y): (&dyn Fn(&str) -> f32, f32),
     width: f32,
     (line_h, height): (f32, f32),
     measure: &dyn Fn(&str) -> f32,
@@ -136,9 +137,10 @@ pub(crate) fn highlight(
         let (a, b) = (start.max(line.start), end.min(line.end));
         if a < b {
             let upto = |k: usize| measure(&chars[line.start..k].iter().collect::<String>());
-            let x = origin.0 + upto(a);
-            let y = origin.1 + row as f32 * line_h;
-            rects.push(crate::Rect { x, y, width: origin.0 + upto(b) - x, height });
+            let x = line_x(&chars[line.clone()].iter().collect::<String>());
+            let (x, end) = (x + upto(a), x + upto(b));
+            let y = y + row as f32 * line_h;
+            rects.push(crate::Rect { x, y, width: end - x, height });
         }
     }
     rects

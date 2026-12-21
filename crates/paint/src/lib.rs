@@ -943,7 +943,8 @@ fn caret_rect(
     let q = caret_font(style);
     let lm = fonts.line_metrics(&q);
     let height = lm.ascent + lm.descent;
-    let lines = caret_lines(doc, n, &value, cb.width, &|s| fonts.advance_width(s, &q));
+    let measure = |s: &str| fonts.advance_width(s, &q);
+    let lines = caret_lines(doc, n, &value, cb.width, &measure);
     // The last line starting at or before the caret (a caret at a soft wrap
     // shows at the start of the lower line).
     let at = sel_at(doc, n, &value).2; // E101-M3
@@ -959,7 +960,8 @@ fn caret_rect(
         return None; // below the control's own content clip
     }
     let before: String = lines[row].1.chars().take(col).collect();
-    let x = (cb.x + fonts.advance_width(&before, &q)).min(cb.x + cb.width);
+    let line_x = display::control_line_x(doc, n, style, cb.width, &lines[row].1, &measure);
+    let x = (cb.x + line_x + measure(&before)).min(cb.x + cb.width);
     sp.rect(Rect { x, y, width: 1.0, height })
 }
 
@@ -2213,12 +2215,14 @@ impl<'a> Page<'a> {
         let width = |s: &str| self.fonts.advance_width(s, &q);
         let lines = caret_lines(&self.doc, node, &value, cb.width, &width);
         let row = (((y - cb.y) / display::control_row_height(&style, &self.fonts)) as usize).min(lines.len() - 1);
+        let left = cb.x
+            + display::control_line_x(&self.doc, node, &style, cb.width, &lines[row].1, &width);
         let line = lines[row].1.chars().collect::<Vec<_>>();
         // shortcut: O(n²) — every prefix is measured from scratch; measure
         // incrementally when clicks in long values lag.
         let dist = |col: usize| {
             let before: String = line[..col].iter().collect();
-            (cb.x + width(&before) - x).abs()
+            (left + width(&before) - x).abs()
         };
         let col = (0..=line.len()).map(|c| (dist(c), c)).min_by(|a, b| a.0.total_cmp(&b.0));
         let new = lines[row].0 + col.map_or(0, |c| c.1);
