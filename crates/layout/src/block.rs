@@ -1213,12 +1213,7 @@ pub(crate) fn layout_block_children(
         let cbw = d.content.width;
         let alone = independent(child, &cstyle, styled, doc);
         let below = |clear: Clear, at: f32| {
-            let sides = match clear {
-                Clear::Left => ClearSides::Left,
-                Clear::Right => ClearSides::Right,
-                Clear::Both => ClearSides::Both,
-                Clear::None => return at,
-            };
+            let Some(sides) = clear_sides(clear) else { return at };
             child_floats.clearance_y(sides, d.content.y + at) - d.content.y
         };
         let here = y + pending.sum();
@@ -1390,12 +1385,22 @@ pub(crate) fn place_float(
     // Drop-down search for a y-band where the float fits beside existing floats.
     // E108-M4: no float is above an earlier one.
     let mut y = floats.lowest_top(containing.content.y + cur_rel_y);
+    // E133-M3: nor above the bottom of those it clears (§9.5.2).
+    if let Some(sides) = clear_sides(cstyle.clear) {
+        y = floats.clearance_y(sides, y);
+    }
     loop {
         let left_inset = floats.left_offset(y, fh, cb_left);
         let right_inset = floats.right_offset(y, fh, cb_right);
         let avail = (cb_right - right_inset) - (cb_left + left_inset);
+        // E133-M3: with no float before it on its side it may stick out of the
+        // containing block, but not into one of the other side (§9.5.1 rules 3, 7).
+        let meets = match side {
+            FloatSide::Left => left_inset.max(floats.right_offset(y, fh, cb_left + fw)),
+            FloatSide::Right => right_inset.max(floats.left_offset(y, fh, cb_right - fw)),
+        };
         // Parts of a whole (3 × 33.3333%) may add up to a bit more.
-        if fw <= avail + 0.01 {
+        if fw <= avail + 0.01 || meets <= 0.01 {
             // Fits beside existing floats on this band.
             let x = match side {
                 FloatSide::Left => cb_left + left_inset,
@@ -1420,6 +1425,15 @@ pub(crate) fn place_float(
             return;
         }
         y = next.unwrap_or(y);
+    }
+}
+
+fn clear_sides(clear: Clear) -> Option<ClearSides> {
+    match clear {
+        Clear::Left => Some(ClearSides::Left),
+        Clear::Right => Some(ClearSides::Right),
+        Clear::Both => Some(ClearSides::Both),
+        Clear::None => None,
     }
 }
 
@@ -2523,6 +2537,28 @@ mod e92_tests {
         assert_eq!(x("position:relative;left:3px;right:1px"), 79.0);
         assert_eq!(x("position:absolute;left:10px;right:10px"), 70.0);
         assert_eq!(x("position:absolute;left:45px;right:45px;margin:0 auto"), 35.0);
+    }
+
+    /// E133-M3: `clear` moves a float down; one too wide for its containing
+    /// block goes down only for a float it would run into.
+    #[test]
+    fn floats_clear_and_stick_out() {
+        let at = |html: &str| {
+            let css = "body{margin:0;width:200px} i{float:left;width:10px;height:10px}";
+            let (doc, root) = run(&format!("<body>{html}</body>"), css);
+            let c = dims(&doc, &root, "a").content;
+            (c.x, c.y)
+        };
+        assert_eq!(at("<i></i><i id=a style='clear:left'></i>"), (0.0, 10.0));
+        assert_eq!(at("<i></i><i id=a style='clear:right'></i>"), (10.0, 0.0));
+        let wide = |w: u32| {
+            at(&format!(
+                "<i style='float:right'></i>\
+                 <div style='width:150px'><i id=a style='width:{w}px'></i></div>"
+            ))
+        };
+        assert_eq!(wide(190), (0.0, 0.0));
+        assert_eq!(wide(191), (0.0, 10.0));
     }
 
     #[test]
