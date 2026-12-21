@@ -42,5 +42,5 @@ Measured at `c8566bdd8` (after Epic 119):
 |---|---|---|---|---|
 | **E120-M1** | Plan; the predefined counter styles. | `style/src/counters.rs`, `layout/src/boxtree.rs` | `content-*`, `css3-counter-styles-*` | ✅ |
 | **E120-M2** | Counter scope: pseudo-elements, `display: none` / `contents`, the root. | `style/src/counters.rs` | `content-021` …, `counters-*` | ✅ |
-| **E120-M3** | Generated text: `\A` and `white-space`, quotes among strings, `attr()`. | `style/src/properties.rs`, `layout` | `content-white-space-*`, `multiple-content-values-001` | ⬜ |
+| **E120-M3** | Generated text: `white-space` (a `\A` too) and a `nowrap` inline in a wrapping block, quotes among strings, an invalid `counter()`. | `style/src/properties.rs`, `layout` | `content-white-space-*`, `multiple-content-values-001` | ✅ |
 | **E120-M4** | Integration: every list against `tests/wpt/baseline/`; example; bench; HANDOFF. | docs | no loss | ⬜ |

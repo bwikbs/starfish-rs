@@ -1765,6 +1765,28 @@ mod tests {
         assert_eq!(text_xs(d), vec![("p".into(), 45.0), ("ab".into(), 40.0)]);
     }
 
+    /// E120-M3: a `nowrap` inline in a wrapping block keeps its spaces from
+    /// breaking; the space after it still breaks.
+    #[test]
+    fn nowrap_inline_does_not_wrap() {
+        let css = "body{margin:0} p{margin:0;font-size:10px;width:30px}";
+        let m = FixedMeasurer { per: 10.0 };
+        let (doc, t) = build(
+            "<html><body><p id='p'><span style='white-space:nowrap'>a b c</span> d</p></body></html>",
+            css,
+        );
+        let root = layout(&doc, &t, 800.0, &m, &NoImages);
+        let p = box_for(&root, find_id(&doc, "p")).unwrap();
+        let mut runs = Vec::new();
+        p.walk(&mut |c: &LayoutBox| {
+            if c.kind == BoxKind::TextRun {
+                runs.push((c.text().unwrap_or("").to_string(), c.dimensions.content.y));
+            }
+        });
+        assert_eq!(runs[0].1, runs[2].1, "a, b, c on one line: {runs:?}");
+        assert!(runs[3].1 > runs[0].1, "d on the next: {runs:?}");
+    }
+
     #[test]
     fn whitespace_between_inline_elements_is_a_space() {
         // E87-M4: a whitespace-only text node between two inline elements is

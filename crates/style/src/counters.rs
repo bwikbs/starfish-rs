@@ -26,7 +26,7 @@ pub(crate) struct CounterState {
     // decrements it (resolved with the post-decrement depth). Quote depth is a
     // single document-order counter, so it deliberately is NOT scoped/undone the
     // way `counter-reset` is.
-    quote_depth: u32,
+    pub(crate) quote_depth: u32,
     /// E95-M2: some pseudo's matched `content` uses counters or quotes (set by
     /// `cascade_pseudo`), so an incremental restyle cannot reuse the state.
     pub(crate) touched: bool,
@@ -125,36 +125,39 @@ impl CounterState {
     ///
     /// An empty `pairs` (`quotes: none`) emits "" for every operation while still
     /// tracking depth.
-    pub(crate) fn apply_quote(
-        &mut self,
-        op: QuoteOp,
-        pairs: &[(String, String)],
-    ) -> String {
-        let last = pairs.len().saturating_sub(1);
-        match op {
-            QuoteOp::Open => {
-                let mark = pairs
-                    .get((self.quote_depth as usize).min(last))
-                    .map(|p| p.0.clone())
-                    .unwrap_or_default();
-                self.quote_depth += 1;
-                mark
-            }
-            QuoteOp::Close => {
-                self.quote_depth = self.quote_depth.saturating_sub(1);
-                pairs
-                    .get((self.quote_depth as usize).min(last))
-                    .map(|p| p.1.clone())
-                    .unwrap_or_default()
-            }
-            QuoteOp::NoOpen => {
-                self.quote_depth += 1;
-                String::new()
-            }
-            QuoteOp::NoClose => {
-                self.quote_depth = self.quote_depth.saturating_sub(1);
-                String::new()
-            }
+    pub(crate) fn apply_quote(&mut self, op: QuoteOp, pairs: &[(String, String)]) -> String {
+        quote_mark(&mut self.quote_depth, op, pairs)
+    }
+}
+
+/// E53-M3: [`CounterState::apply_quote`] on a quote depth of its own.
+/// E120-M3: a close-quote at depth 0 is ignored (CSS 2.1 §12.3.2).
+pub(crate) fn quote_mark(depth: &mut u32, op: QuoteOp, pairs: &[(String, String)]) -> String {
+    let last = pairs.len().saturating_sub(1);
+    match op {
+        QuoteOp::Open => {
+            let mark = pairs
+                .get((*depth as usize).min(last))
+                .map(|p| p.0.clone())
+                .unwrap_or_default();
+            *depth += 1;
+            mark
+        }
+        QuoteOp::Close if *depth == 0 => String::new(),
+        QuoteOp::Close => {
+            *depth -= 1;
+            pairs
+                .get((*depth as usize).min(last))
+                .map(|p| p.1.clone())
+                .unwrap_or_default()
+        }
+        QuoteOp::NoOpen => {
+            *depth += 1;
+            String::new()
+        }
+        QuoteOp::NoClose => {
+            *depth = depth.saturating_sub(1);
+            String::new()
         }
     }
 }
@@ -215,6 +218,19 @@ pub(crate) enum QuoteOp {
     Close,
     NoOpen,
     NoClose,
+}
+
+impl QuoteOp {
+    /// E120-M3: the operation keyword `k` names.
+    pub(crate) fn of(k: &str) -> Option<QuoteOp> {
+        Some(match k.to_ascii_lowercase().as_str() {
+            "open-quote" => QuoteOp::Open,
+            "close-quote" => QuoteOp::Close,
+            "no-open-quote" => QuoteOp::NoOpen,
+            "no-close-quote" => QuoteOp::NoClose,
+            _ => return None,
+        })
+    }
 }
 
 /// A `counter()`/`counters()` style argument, and that of a list marker.
@@ -444,6 +460,28 @@ fn to_alpha(v: i32, upper: bool) -> String {
         out.to_ascii_uppercase()
     } else {
         out
+    }
+}
+
+/// E120-M3: whether the arguments of a `counter()` (`counters` false) or
+/// `counters()` function have its shape: a name, for `counters()` a string,
+/// and then a counter style.
+pub(crate) fn counter_args_valid(raw: &str, counters: bool) -> bool {
+    let ident = |s: &str| {
+        let s = s.trim();
+        !s.is_empty()
+            && s.chars()
+                .all(|c| c.is_alphanumeric() || c == '-' || c == '_')
+    };
+    let style = |s: &str| ident(s) || s.trim().starts_with("symbols(");
+    let string = |s: &str| matches!(s.trim().chars().next(), Some('"' | '\''));
+    let parts: Vec<&str> = raw.splitn(3, ',').collect();
+    match (counters, &parts[..]) {
+        (false, [n]) => ident(n),
+        (false, [n, s]) => ident(n) && style(s),
+        (true, [n, sep]) => ident(n) && string(sep),
+        (true, [n, sep, s]) => ident(n) && string(sep) && style(s),
+        _ => false,
     }
 }
 

@@ -579,6 +579,9 @@ fn break_opportunities(
     anywhere: &dyn Fn(&CollectedItem) -> bool,
     // E118-M5: a word's own `word-break` and `line-break`.
     text: &dyn Fn(&CollectedItem) -> (WordBreak, LineBreak),
+    // E120-M3: whether the `white-space` of a run (the block's for `None`)
+    // lets a line wrap there.
+    wraps: &dyn Fn(Option<&BoxStyleRef>) -> bool,
 ) -> Vec<bool> {
     let edge = |i: &CollectedItem| matches!(i, CollectedItem::Atomic { atom, .. } if is_edge(&atomics[*atom]));
     // Takes no part, as a float.
@@ -614,6 +617,21 @@ fn break_opportunities(
         }
         _ => true,
     };
+    // E120-M3: a space wraps by the `white-space` of its run; elsewhere it is
+    // enough that one side's does.
+    let space_wraps = |i: &CollectedItem| match i {
+        CollectedItem::Word {
+            style_ref,
+            space_from,
+            ..
+        } => wraps(Some(space_from.as_ref().unwrap_or(style_ref))),
+        CollectedItem::Atomic { space_before, .. } => wraps(space_before.as_ref()),
+        _ => wraps(None),
+    };
+    let run_wraps = |i: &CollectedItem| match i {
+        CollectedItem::Word { style_ref, .. } => wraps(Some(style_ref)),
+        _ => wraps(None),
+    };
     let mut out = vec![false; items.len()];
     let (mut last, mut space) = (None, false);
     for (i, item) in items.iter().enumerate() {
@@ -621,7 +639,11 @@ fn break_opportunities(
         if clear(item) {
             continue;
         }
-        if let Some(l) = last.filter(|l| space || between(&items[*l], item)) {
+        let at = |l: &usize| {
+            let a = &items[*l];
+            space && space_wraps(item) || between(a, item) && (run_wraps(a) || run_wraps(item))
+        };
+        if let Some(l) = last.filter(at) {
             // After the edges that end there and before those that start.
             let first_start = (l + 1..i).find(|k| start(&items[*k]));
             out[first_start.unwrap_or(i) - 1] = true;
@@ -1927,7 +1949,14 @@ pub(crate) fn layout_inline(
         }
         _ => (word_break, container_style.line_break),
     };
-    let may_break = break_opportunities(&items, &atomics, &anywhere, &text);
+    let ws_wraps = |r: Option<&BoxStyleRef>| {
+        r.is_none_or(|r| {
+            lookup_style(r, styled, &container_style)
+                .white_space
+                .wraps()
+        })
+    };
+    let may_break = break_opportunities(&items, &atomics, &anywhere, &text, &ws_wraps);
     let mut stuck = vec![0.0_f32; items.len()];
     for i in (1..items.len()).rev().filter(|i| wraps && !may_break[*i - 1]) {
         let width = match &items[i] {

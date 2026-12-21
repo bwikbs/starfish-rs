@@ -7717,7 +7717,11 @@ mod tests {
         let sheet = parse_stylesheet("p::before { content: open-quote }");
         let decl = &sheet.rules[0].declarations[0];
         let cs = crate::counters::CounterState::default();
-        assert_eq!(resolve_content(&doc, p, decl, &cs), Content::OpenQuote);
+        let mut quote = |_| String::new();
+        assert_eq!(
+            resolve_content(&doc, p, decl, &cs, &mut quote),
+            Content::OpenQuote
+        );
     }
 
     // A `<q>` with `q{quotes:'«' '»'}`: its ::before resolves to "«", ::after "»".
@@ -7732,6 +7736,21 @@ mod tests {
         let (_, after) = t.pseudo(q, PseudoElement::After).expect("after");
         assert_eq!(before, "\u{ab}");
         assert_eq!(after, "\u{bb}");
+    }
+
+    /// E120-M3: quote keywords among strings; a close-quote at depth 0 shows
+    /// nothing; an invalid `counter()` drops its declaration.
+    #[test]
+    fn quotes_among_strings_and_invalid_counter() {
+        let (doc, t) = style(
+            "<p>x</p><q>y</q>",
+            "p::before { content: open-quote \"P\" close-quote } p { quotes: '<' '>' }
+             q::before { content: \"A\" } q::after { content: close-quote \"B\" }
+             p::after { content: \"ok\"; content: counter(c, \".\") }",
+        );
+        assert_eq!(t.pseudo(find(&doc, "p"), PseudoElement::Before).unwrap().1, "<P>");
+        assert_eq!(t.pseudo(find(&doc, "q"), PseudoElement::After).unwrap().1, "B");
+        assert_eq!(t.pseudo(find(&doc, "p"), PseudoElement::After).unwrap().1, "ok");
     }
 
     // Nested `<q><q></q></q>` with two pairs: the inner ::before uses the

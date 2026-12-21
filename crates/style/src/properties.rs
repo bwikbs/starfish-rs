@@ -26,7 +26,7 @@ use crate::computed::{
     TableLayout, TextJustify, TextOrientation, TextOverflow, TextShadow, TextTransform,     TextWrap, TransformFn, Transition, TransitionProp, UnicodeBidi, Visibility, WhiteSpace, WordBreak, LineBreak,
     WritingMode, CURSOR_KEYWORDS, USER_SELECT_KEYWORDS, // E107-M5
 };
-use crate::counters::{parse_counter_args, parse_counters_args, CounterState};
+use crate::counters::{parse_counter_args, parse_counters_args, CounterState, QuoteOp};
 use crate::Viewport;
 
 const TRANSPARENT: Rgba = Rgba {
@@ -55,14 +55,17 @@ pub(crate) struct EmContext<'a> {
 /// originating element so `attr()` can look up an attribute (E7-M2). Grammar:
 /// `none`/`normal` → no box; `<string>+` / `attr(name)` / their concatenation →
 /// `Text`; any unsupported component (counter/url/quote/…) → `None` (no box).
+/// E120-M3: `quote` gives the mark of a quote keyword among other values.
 pub(crate) fn resolve_content(
     doc: &Document,
     element: NodeId,
     decl: &Declaration,
     counters: &CounterState,
+    quote: &mut dyn FnMut(QuoteOp) -> String,
 ) -> Content {
     let comps = &decl.value.components;
-    content_of(doc, element, &comps[..alt_at(comps).unwrap_or(comps.len())], counters)
+    let end = alt_at(comps).unwrap_or(comps.len());
+    content_of(doc, element, &comps[..end], counters, quote)
 }
 
 /// E105-M5: the alternative text of `content: <what is shown> / <alternative>`
@@ -74,7 +77,14 @@ pub(crate) fn resolve_content_alt(
     counters: &CounterState,
 ) -> Option<Box<str>> {
     let comps = &decl.value.components;
-    match content_of(doc, element, &comps[alt_at(comps)? + 1..], counters) {
+    let mut quote = |_| String::new();
+    match content_of(
+        doc,
+        element,
+        &comps[alt_at(comps)? + 1..],
+        counters,
+        &mut quote,
+    ) {
         Content::Text(s) => Some(s.into()),
         _ => None,
     }
@@ -89,6 +99,7 @@ fn content_of(
     element: NodeId,
     comps: &[Component],
     counters: &CounterState,
+    quote: &mut dyn FnMut(QuoteOp) -> String,
 ) -> Content {
     if comps.len() == 1 {
         if let Component::Keyword(k) = &comps[0] {
@@ -125,6 +136,9 @@ fn content_of(
     for c in comps {
         match c {
             Component::Str(s) => out.push_str(s),
+            Component::Keyword(k) if QuoteOp::of(k).is_some() => {
+                out.push_str(&quote(QuoteOp::of(k).unwrap())); // E120-M3
+            }
             Component::Function { name, raw_args } if name == "attr" => {
                 // Bare `attr(name)`; strip a stray quote pair. A typed/fallback
                 // form (`attr(x px, 0)`) degrades to an empty value (§6).

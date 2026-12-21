@@ -1303,8 +1303,11 @@ pub(crate) fn cascade_pseudo(
         .filter(|m| m.declaration.name != "font-size" && !m.declaration.name.starts_with("--"))
     {
         if m.declaration.name == "content" {
-            counters.touched |= content_uses_counters(m.declaration); // E95-M2
-            content_decl = Some(m.declaration); // E105-M5: the last one, below
+            // E120-M3: an invalid one is dropped.
+            if content_valid(m.declaration) {
+                counters.touched |= content_uses_counters(m.declaration); // E95-M2
+                content_decl = Some(m.declaration); // E105-M5: the last one, below
+            }
         } else {
             let font_size = (style.font_size, style.font_size_absolute);
             let sub = substitute_attr_decl(m.declaration, doc, element);
@@ -1326,20 +1329,36 @@ pub(crate) fn cascade_pseudo(
     style.overflow = style.overflow.computed();
     finish_images(&mut style, element_style);
 
+    // E115-M4: `auto` takes the marks of the parent's language, as
+    // Chrome (`quotes-030`: a `<q lang=ja>` in English text gets `‘`).
+    let pairs = || match element_style.quotes.as_deref() {
+        Some(p) => p.clone(),
+        None => {
+            let at = doc.parent(element).filter(|&p| doc.tag_name(p).is_some());
+            crate::counters::auto_quotes(&crate::matching::language(doc, at.unwrap_or(element)))
+        }
+    };
     // E105-M5: a pseudo-element that is generated changes counters itself,
     // before its own `content` reads them (E120-M2: for what follows it too).
+    // E120-M3: quote keywords among other values move a depth of their own,
+    // which is the live one once the content is final.
+    let mut depth = counters.quote_depth;
     if let Some(decl) = content_decl {
-        content = resolve_content(doc, element, decl, counters);
+        let mut quote = |op| crate::counters::quote_mark(&mut depth, op, &pairs());
+        content = resolve_content(doc, element, decl, counters, &mut quote);
         if crate::counters::counts(&style)
             && style.display != crate::Display::None
             && !matches!(content, Content::None | Content::Normal)
         {
             counters.touched = true;
             counters.apply(&style);
-            content = resolve_content(doc, element, decl, counters);
+            depth = counters.quote_depth;
+            let mut quote = |op| crate::counters::quote_mark(&mut depth, op, &pairs());
+            content = resolve_content(doc, element, decl, counters, &mut quote);
         }
         style.content_alt = resolve_content_alt(doc, element, decl, counters);
     }
+    counters.quote_depth = depth;
 
     // E53-M3: a quote `content` keyword resolves to its mark here, using + updating
     // the live quote depth. The pair set is the originating element's `quotes`
@@ -1354,21 +1373,7 @@ pub(crate) fn cascade_pseudo(
             Content::NoOpenQuote => crate::counters::QuoteOp::NoOpen,
             _ => crate::counters::QuoteOp::NoClose,
         };
-        // E115-M4: `auto` takes the marks of the parent's language, as
-        // Chrome (`quotes-030`: a `<q lang=ja>` in English text gets `‘`).
-        let auto;
-        let pairs: &[(String, String)] = match element_style.quotes.as_deref() {
-            Some(p) => p.as_slice(),
-            None => {
-                let at = doc.parent(element).filter(|&p| doc.tag_name(p).is_some());
-                auto = crate::counters::auto_quotes(&crate::matching::language(
-                    doc,
-                    at.unwrap_or(element),
-                ));
-                &auto
-            }
-        };
-        let mark = counters.apply_quote(op, pairs);
+        let mark = counters.apply_quote(op, &pairs());
         content = Content::Text(mark);
     }
 
@@ -1404,6 +1409,20 @@ pub(crate) fn cascade_pseudo(
 }
 
 /// E95-M2: whether a `content` declaration reads the counter / quote state.
+/// E120-M3: whether each `counter()` / `counters()` of a `content` value has
+/// the arguments it takes.
+fn content_valid(decl: &Declaration) -> bool {
+    decl.value.components.iter().all(|c| match c {
+        Component::Function { name, raw_args } if name.eq_ignore_ascii_case("counter") => {
+            crate::counters::counter_args_valid(raw_args, false)
+        }
+        Component::Function { name, raw_args } if name.eq_ignore_ascii_case("counters") => {
+            crate::counters::counter_args_valid(raw_args, true)
+        }
+        _ => true,
+    })
+}
+
 pub(crate) fn content_uses_counters(decl: &Declaration) -> bool {
     decl.value.components.iter().any(|c| match c {
         Component::Function { name, .. } => {

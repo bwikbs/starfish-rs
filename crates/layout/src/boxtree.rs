@@ -373,9 +373,16 @@ fn preserve_ws(raw: &str) -> String {
 /// "collapse spaces, preserve newlines" behaviour (E6-M3 §2.2).
 fn collapse_ws_keep_newlines(raw: &str) -> String {
     let normalized = raw.replace("\r\n", "\n").replace('\r', "\n");
+    let last = normalized.matches('\n').count();
+    // E120-M3: only the spaces next to a break go, not those at the text's ends.
     normalized
         .split('\n')
-        .map(|seg| collapse_ws(seg).trim().to_string())
+        .enumerate()
+        .map(|(i, seg)| {
+            let seg = collapse_ws(seg);
+            let seg = if i > 0 { seg.trim_start() } else { &seg };
+            if i < last { seg.trim_end() } else { seg }.to_string()
+        })
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -815,7 +822,8 @@ fn make_pseudo(styled: &StyledTree, id: NodeId, side: PseudoElement) -> Option<L
             BoxKind::TextRun,
             BoxStyleRef::Generated { origin: id, side },
         );
-        run.text = Some(text.clone());
+        // E120-M3: `white-space` applies to generated text (a `\A` too).
+        run.text = Some(process_text(text, pstyle.white_space));
         gen.children.push(run);
     }
     if matches!(pstyle.display, Display::Flex | Display::Grid | Display::InlineFlex | Display::InlineGrid) {
