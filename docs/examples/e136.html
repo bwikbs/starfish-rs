@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Epic 136: selectors, shadow trees, display: contents</title>
+<style>
+  @namespace svg "http://www.w3.org/2000/svg";
+  body { font: 16px sans-serif; margin: 16px; width: 560px }
+  h2 { font-size: 16px; margin: 14px 0 4px }
+  p { margin: 2px 0 }
+  .list p:not(.done, .group *) { color: green }
+  a:not(:visited) { background: #dfd }
+  *|p.ns { color: green }
+  svg|p.ns { color: red }
+  #card > b { color: navy }
+  #card > b::before { content: "outer " }
+  .flex { display: flex; gap: 12px; background: #eee }
+  .contents { display: contents; border: 9px solid red }
+  .pseudo::before { display: contents; border: 9px solid red; content: "generated " }
+  :required + span { color: green }
+  input::placeholder { font-style: italic }
+</style>
+<h2>:not() with a list and complex selectors</h2>
+<div class="list"><p>green</p><p class="done">black</p><div class="group"><p>black</p></div></div>
+<p><a href="#">a link with a background</a></p>
+<h2>Namespaces</h2>
+<p class="ns">green: an HTML element, not an SVG one</p>
+<h2>:host and ::slotted()</h2>
+<div id="card"><b>slotted</b></div>
+<script>
+  document.getElementById("card").attachShadow({ mode: "open" }).innerHTML = `
+    <style>
+      :host { display: block; border: 2px solid green; padding: 4px }
+      :host > p { color: green }
+      div p, #card p { color: red }
+      ::slotted(b)::before { content: "inner "; color: green }
+    </style>
+    <p>green: only :host sees the host</p><slot></slot>`;
+</script>
+<h2>display: contents</h2>
+<div class="flex"><span>one</span><div class="contents"><span>two</span><span>three</span></div></div>
+<p>white space<span class="contents"> </span>stays</p>
+<p class="pseudo">text, without a border</p>
+<h2>Forms</h2>
+<input required placeholder="a grey placeholder"><span> required</span>
+<input type="button" value="button" required><span> does not apply</span>
