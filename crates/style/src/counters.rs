@@ -142,13 +142,54 @@ impl CounterState {
     }
 }
 
-/// E53-M3: the fallback pairs used when an element's `quotes` is `auto`/unset.
-/// The UA sheet sets the real default (double then single ASCII marks) via a
-/// `:root { quotes: … }` rule which inherits everywhere, so this empty fallback
-/// is hit only when even that is overridden away — in which case `auto` emits no
-/// mark (a sound MVP for `quotes: auto`, whose language-aware marks are a
-/// non-goal). Empty because a non-empty `&[(String, String)]` can't be `const`.
-pub(crate) const UA_DEFAULT_QUOTES: &[(String, String)] = &[];
+/// E115-M4: the marks of `quotes: auto` for language tag `lang` (CLDR
+/// delimiters, as Chrome's table): the outer then the inner pair. The tag is
+/// matched whole, then without its last subtag; English marks otherwise.
+// shortcut: the languages of the WPT tests and the widely used ones, not
+// all of CLDR; add rows when a page needs them.
+pub(crate) fn auto_quotes(lang: &str) -> Vec<(String, String)> {
+    const TABLE: &[(&str, [&str; 4])] = &[
+        ("am", ["«", "»", "‹", "›"]),
+        ("ar", ["”", "“", "’", "‘"]),
+        ("cs", ["„", "“", "‚", "‘"]),
+        ("da", ["“", "”", "‘", "’"]),
+        ("de", ["„", "“", "‚", "‘"]),
+        ("el", ["«", "»", "“", "”"]),
+        ("es", ["«", "»", "“", "”"]),
+        ("fa", ["«", "»", "‹", "›"]),
+        ("fi", ["”", "”", "’", "’"]),
+        ("fr", ["«", "»", "«", "»"]),
+        ("fr-ch", ["«", "»", "‹", "›"]),
+        ("he", ["”", "”", "’", "’"]),
+        ("hu", ["„", "”", "»", "«"]),
+        ("it", ["«", "»", "“", "”"]),
+        ("ja", ["「", "」", "『", "』"]),
+        ("nb", ["«", "»", "‘", "’"]),
+        ("nl", ["‘", "’", "‘", "’"]),
+        ("pl", ["„", "”", "«", "»"]),
+        ("pt-pt", ["«", "»", "“", "”"]),
+        ("ru", ["«", "»", "„", "“"]),
+        ("sv", ["”", "”", "’", "’"]),
+        ("uk", ["«", "»", "„", "“"]),
+        ("zh-hant", ["「", "」", "『", "』"]),
+        ("zh-hk", ["「", "」", "『", "』"]),
+        ("zh-tw", ["「", "」", "『", "』"]),
+    ];
+    let mut tag = lang.to_ascii_lowercase();
+    let marks = loop {
+        if let Some((_, m)) = TABLE.iter().find(|(t, _)| *t == tag) {
+            break *m;
+        }
+        match tag.rfind('-') {
+            Some(i) => tag.truncate(i),
+            None => break ["“", "”", "‘", "’"],
+        }
+    };
+    vec![
+        (marks[0].into(), marks[1].into()),
+        (marks[2].into(), marks[3].into()),
+    ]
+}
 
 /// E53-M3: a `content` quote operation (the four `*-quote` keywords).
 #[derive(Clone, Copy)]

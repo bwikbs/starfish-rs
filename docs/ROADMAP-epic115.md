@@ -41,7 +41,7 @@ Measured at `747ef5e7d` (after Epic 114) on a list of the 625 reftests of
 | **E115-M1** | Plan; the first-letter span with punctuation. | `layout/src/boxtree.rs`, `layout/Cargo.toml` (`unicode-properties`, already built for rustybuzz) | the list 158 → 567 / 625 | ✅ |
 | **E115-M2** | The first-letter box and where it applies: box around the run (float, background), block descent, atomic inline / `<br>` stop, block containers only, nested first letters; decode its background images. | `layout/src/boxtree.rs`, `paint/src/lib.rs` | the list → 577 / 625, no loss; `cargo test --workspace` 3,053 | ✅ |
 | **E115-M3** | `::first-line`. | `css`, `style`, `layout/src/{boxtree,inline}.rs` | `first-line-*` reftests; no loss | ⬜ |
-| **E115-M4** | `quotes: auto` by language. | `style/src/{counters,ua}.rs` | `css-content/quotes-*`, `first-letter-with-quote` | ⬜ |
+| **E115-M4** | `quotes: auto` by language: the UA sheet leaves `quotes` `auto`; `auto` takes the marks of the parent's language (`counters::auto_quotes`, CLDR rows for the WPT languages and common ones). | `style/src/{counters,cascade,matching,ua}.rs` | the 35 reftests named `quote`: 5 → 23, no loss (`quotes-0NN`, `quotes-first-letter-002/005`, `first-letter-with-quote`, `first-letter-quote-001`) | ✅ |
 | **E115-M5** | Integration: the list, `css_CSS2` / `css_css-pseudo` / `css_css-content` against `tests/wpt/baseline/`; example; bench; HANDOFF. | docs | no loss | ⬜ |
 
 ## Not in this epic

@@ -161,6 +161,15 @@ pub(crate) fn compound_matches(
     true
 }
 
+/// E115-M4: the language of `el`: the nearest `lang` attribute up the
+/// ancestor chain, else "".
+pub(crate) fn language(doc: &Document, el: NodeId) -> String {
+    std::iter::successors(Some(el), |&n| doc.parent(n))
+        .find_map(|n| doc.get_attribute(n, "lang"))
+        .unwrap_or_default()
+        .to_string()
+}
+
 /// `:lang(want)` (E29-M3): the nearest `lang` attribute up the ancestor chain
 /// equals `want` or starts with `want-` (ASCII case-insensitive).
 fn lang_matches(doc: &Document, el: NodeId, want: &str) -> bool {

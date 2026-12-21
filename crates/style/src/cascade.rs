@@ -1256,9 +1256,19 @@ pub(crate) fn cascade_pseudo(
             Content::NoOpenQuote => crate::counters::QuoteOp::NoOpen,
             _ => crate::counters::QuoteOp::NoClose,
         };
+        // E115-M4: `auto` takes the marks of the parent's language, as
+        // Chrome (`quotes-030`: a `<q lang=ja>` in English text gets `‘`).
+        let auto;
         let pairs: &[(String, String)] = match element_style.quotes.as_deref() {
             Some(p) => p.as_slice(),
-            None => crate::counters::UA_DEFAULT_QUOTES,
+            None => {
+                let at = doc.parent(element).filter(|&p| doc.tag_name(p).is_some());
+                auto = crate::counters::auto_quotes(&crate::matching::language(
+                    doc,
+                    at.unwrap_or(element),
+                ));
+                &auto
+            }
         };
         let mark = counters.apply_quote(op, pairs);
         content = Content::Text(mark);

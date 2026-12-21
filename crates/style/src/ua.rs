@@ -68,10 +68,8 @@ fieldset { display: block; border: 2px groove #efefef; padding: .35em .75em .625
 legend { display: block; padding: 0 2px }
 datalist { display: none }
 
-/* E53-M3: default quote marks (set on the root element so they inherit
-   everywhere — `html` is a plain tag selector, unlike `:root`, so it keeps the
-   cascade cache enabled) + auto-quoting of <q>. */
-html { quotes: '"' '"' "'" "'" }
+/* E53-M3: auto-quoting of <q>. E115-M4: `quotes` stays `auto` (the marks
+   of the language, `counters::auto_quotes`). */
 q::before { content: open-quote }
 q::after  { content: close-quote }
 

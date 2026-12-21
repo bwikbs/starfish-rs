@@ -7515,14 +7515,20 @@ mod tests {
         assert_eq!(before, "");
     }
 
-    // The UA default (no author `quotes`) auto-quotes `<q>` with ASCII marks.
+    // E115-M4: the UA default (`quotes: auto`) quotes `<q>` with the marks of
+    // its parent's language: English without one, then by `lang`.
     #[test]
     fn q_default_quotes_from_ua() {
-        let (doc, t) = style("<q>x</q>", "");
-        let (_, before) = t
-            .pseudo(find(&doc, "q"), PseudoElement::Before)
-            .expect("before");
-        assert_eq!(before, "\"");
+        for (html, mark) in [
+            ("<q>x</q>", "\u{201c}"),
+            ("<p lang=fr-FR><q>x</q></p>", "\u{ab}"),
+            ("<p lang=ja><q lang=fr>x</q></p>", "\u{300c}"),
+            ("<p lang=zh-Hant-TW><q>x</q></p>", "\u{300c}"),
+        ] {
+            let (doc, t) = style(html, "");
+            let (_, before) = t.pseudo(find(&doc, "q"), PseudoElement::Before).expect("before");
+            assert_eq!(before, mark, "{html}");
+        }
     }
 
     // --- E35-M1: ::marker pseudo cascade ---
