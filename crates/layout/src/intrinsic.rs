@@ -164,7 +164,13 @@ fn contribution(c: &LayoutBox, styled: &StyledTree, at_min: bool) -> Option<f32>
         + d.border.right
         + px(&s.margin_left)
         + px(&s.margin_right);
+    // E119-M2: a block whose `aspect-ratio` and definite height set its width.
+    let pb_v = d.padding.top + d.padding.bottom + d.border.top + d.border.bottom;
+    let ratio = s.width == Length::Auto
+        && crate::block::box_ratio(&s).is_some()
+        && crate::block::definite_height(&s, c.cb_height, pb_v).is_some();
     let fixed = matches!(s.width, Length::Px(_))
+        || ratio
         || matches!(s.width, Length::Content(ContentSize::Min | ContentSize::Max)) // E108-M4
         || matches!(s.display, Display::Table | Display::InlineTable)
         || c.replaced_block
@@ -177,6 +183,13 @@ fn contribution(c: &LayoutBox, styled: &StyledTree, at_min: bool) -> Option<f32>
         clamp_size(w, &limit(&s.min_width), &limit(&s.max_width), 0.0, s.box_sizing, edges)
     } else if fixed {
         d.content.width
+    } else if crate::block::box_ratio(&s).is_some() && s.width == Length::Auto {
+        // E119-M2: within the min / max-height transferred through the ratio.
+        let mut t = std::borrow::Cow::Borrowed(&*s);
+        crate::block::transfer_min_max(&mut t, 0.0, c.cb_height);
+        let edges = d.padding.left + d.padding.right + d.border.left + d.border.right;
+        let w = content_extent(c, styled, at_min);
+        clamp_size(w, &t.min_width, &t.max_width, 0.0, s.box_sizing, edges)
     } else {
         content_extent(c, styled, at_min)
     };

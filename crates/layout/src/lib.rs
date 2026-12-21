@@ -3285,6 +3285,29 @@ mod tests {
         assert_eq!(a.dimensions.content.height, 100.0);
     }
 
+    /// E119-M1 / M2: an `auto` width gets a height from the ratio; content
+    /// taller grows it; a max-height transfers to the width; a min-content
+    /// container holds a ratio box of a definite height.
+    #[test]
+    fn aspect_ratio_auto_width_transfers_and_contributes() {
+        let (doc, t) = build(
+            "<html><body><div id='a'></div><div id='b'><div style='height:150px'></div></div>\
+             <div id='c'></div><div id='d'><div id='e'></div></div></body></html>",
+            "body{margin:0;width:200px} div{margin:0} #a,#b{aspect-ratio:2} \
+             #c{aspect-ratio:1;max-height:50px} #d{width:min-content} \
+             #e{height:30px;aspect-ratio:3}",
+        );
+        let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+        let size = |id| {
+            let c = box_for(&root, find_id(&doc, id)).unwrap().dimensions.content;
+            (c.width, c.height)
+        };
+        assert_eq!(size("a"), (200.0, 100.0));
+        assert_eq!(size("b"), (200.0, 150.0));
+        assert_eq!(size("c"), (50.0, 50.0));
+        assert_eq!(size("d").0, 90.0);
+    }
+
     #[test]
     fn aspect_ratio_ignored_when_height_explicit() {
         // Explicit height wins over the ratio (height auto is required to derive).

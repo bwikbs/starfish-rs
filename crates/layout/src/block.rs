@@ -49,7 +49,7 @@ pub(crate) fn content_from_specified(spec: f32, bs: BoxSizing, pb: f32) -> f32 {
 
 /// E119-M1: `style`'s `aspect-ratio`, and whether it sizes the border box
 /// (`box-sizing: border-box` without `auto`) rather than the content box.
-fn box_ratio(style: &ComputedStyle) -> Option<(f32, bool)> {
+pub(crate) fn box_ratio(style: &ComputedStyle) -> Option<(f32, bool)> {
     let r = style.aspect_ratio.filter(|r| *r > 0.0)?;
     let border = style.box_sizing == BoxSizing::BorderBox && !style.aspect_ratio_auto;
     Some((r, border))
@@ -74,6 +74,48 @@ pub(crate) fn ratio_width(style: &ComputedStyle, h: f32, pb_h: f32, pb_v: f32) -
     } else {
         h * r
     })
+}
+
+/// E119-M2: an `auto` width with an `aspect-ratio` and no definite height
+/// is clamped by the min / max-height transferred through the ratio too
+/// (CSS Sizing 4 §5.1); the box's own min / max-width wins over them.
+pub(crate) fn transfer_min_max(style: &mut Cow<'_, ComputedStyle>, cbw: f32, cb_h: Option<f32>) {
+    if !matches!(style.width, Length::Auto | Length::Content(_))
+        || box_ratio(style).is_none()
+        || specified_height(style, cb_h).is_some()
+    {
+        return;
+    }
+    let pb_h = resolve_or_zero(&style.padding_left, cbw)
+        + resolve_or_zero(&style.padding_right, cbw)
+        + style.border_left_width
+        + style.border_right_width;
+    let pb_v = resolve_or_zero(&style.padding_top, cbw)
+        + resolve_or_zero(&style.padding_bottom, cbw)
+        + style.border_top_width
+        + style.border_bottom_width;
+    let border = style.box_sizing == BoxSizing::BorderBox;
+    // A min / max-height as the width it gives, in `box-sizing` terms.
+    let to_width = |l: &Length| {
+        let h = match (l, cb_h) {
+            (Length::Auto | Length::Content(_), _) | (Length::Percent(_), None) => return None,
+            (l, cb_h) => resolve(l, cb_h.unwrap_or(0.0))?,
+        };
+        let h = content_from_specified(h, style.box_sizing, pb_v);
+        let w = ratio_width(style, h, pb_h, pb_v)?;
+        Some(if border { w + pb_h } else { w })
+    };
+    let (min, max) = (to_width(&style.min_height), to_width(&style.max_height));
+    let own = |l: &Length| resolve(l, cbw);
+    let (own_min, own_max) = (own(&style.min_width), own(&style.max_width));
+    if let Some(max) = max {
+        let max = max.max(own_min.unwrap_or(0.0));
+        style.to_mut().max_width = Length::Px(own_max.map_or(max, |m| m.min(max)));
+    }
+    if let Some(min) = min {
+        let min = min.min(own_max.unwrap_or(f32::INFINITY));
+        style.to_mut().min_width = Length::Px(own_min.map_or(min, |m| m.max(min)));
+    }
 }
 
 /// E108-M4: the definite content height `b`'s `height` gives, if any. A
@@ -194,6 +236,7 @@ pub(crate) fn layout_block_sized(
     }
     if used_w.is_none() {
         let cbw = containing.content.width;
+        transfer_min_max(&mut style, cbw, b.cb_height);
         style = content_sizes(b, style, cbw, styled, doc, m, images, cache);
         // E119-M1: a width an `aspect-ratio` gives from the height is at least
         // the content's min-content width (the automatic minimum, CSS Sizing 4
@@ -424,7 +467,23 @@ pub(crate) fn content_sizes<'a>(
     let margins =
         resolve_or_zero(&style.margin_left, cbw) + resolve_or_zero(&style.margin_right, cbw);
     let outer = if style.box_sizing == BoxSizing::BorderBox { pb } else { 0.0 };
+    // E119-M2: a definite height gives a box with an `aspect-ratio` its
+    // content sizes, no smaller than its content's min-content size.
+    let pb_v = resolve_or_zero(&style.padding_top, cbw)
+        + resolve_or_zero(&style.padding_bottom, cbw)
+        + style.border_top_width
+        + style.border_bottom_width;
+    let ratio_w = box_ratio(&style)
+        .and_then(|_| definite_height(&style, b.cb_height, pb_v))
+        .and_then(|h| ratio_width(&style, h, pb, pb_v));
     let widths = (!auto).then(|| content_widths(b, styled, doc, m, images, cache));
+    let widths = match (ratio_w, widths) {
+        (Some(r), Some(w)) => {
+            let r = r.max(w.min);
+            Some(crate::intrinsic::ContentWidths { min: r, max: r })
+        }
+        (_, w) => w,
+    };
     let s = style.to_mut();
     for l in [&mut s.width, &mut s.min_width, &mut s.max_width] {
         let Length::Content(k) = l else { continue };
