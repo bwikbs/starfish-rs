@@ -23,7 +23,7 @@ use std::rc::Rc;
 use starfish_css::Stylesheet;
 use starfish_dom::{DocSelection, Document, NodeId, NodeKind, Position};
 use starfish_layout::{BoxKind, BoxStyleRef, LayoutBox, Rect};
-use starfish_style::{BlendMode, ComputedStyle, Display, Rgba, StyledTree, WhiteSpace};
+use starfish_style::{BlendMode, ComputedStyle, Display, PseudoElement, Rgba, StyledTree, WhiteSpace};
 
 use crate::display::{self, PaintCmd};
 use crate::{caret_font, order, FontDb, Page, Space};
@@ -159,8 +159,9 @@ impl Cursor {
 pub(crate) fn frags(root: &LayoutBox, styled: &StyledTree, doc: &Document) -> Vec<Frag> {
     let mut out = Vec::new();
     let mut cursors: HashMap<NodeId, Cursor> = HashMap::new();
-    // Per element: its style, `None` when its text is not selectable.
-    let mut styles: HashMap<NodeId, Option<Rc<ComputedStyle>>> = HashMap::new();
+    // Per element (and E115-M5 on its first line or not): its style, `None`
+    // when its text is not selectable.
+    let mut styles: HashMap<(NodeId, bool), Option<Rc<ComputedStyle>>> = HashMap::new();
     // `user-select: none` on the nearest ancestor that sets it (index 2 of
     // `USER_SELECT_KEYWORDS`; 0 is `auto`).
     let selectable = |elem: NodeId| {
@@ -174,11 +175,24 @@ pub(crate) fn frags(root: &LayoutBox, styled: &StyledTree, doc: &Document) -> Ve
         set.is_none_or(|s| s.user_select != 2)
     };
     order::each(root, styled, doc, &mut |b, sp| {
-        let (BoxKind::TextRun, BoxStyleRef::Node(elem), Some(text)) = (b.kind(), &b.style, b.text())
-        else {
+        // E115-M5: text on a first line is the element's text in its
+        // first-line style.
+        let (elem, first_line) = match &b.style {
+            BoxStyleRef::Node(elem) => (elem, false),
+            BoxStyleRef::Generated {
+                origin,
+                side: PseudoElement::FirstLine,
+            } => (origin, true),
+            _ => return true,
+        };
+        let (BoxKind::TextRun, Some(text)) = (b.kind(), b.text()) else {
             return true;
         };
-        let Some(style) = styled.get(*elem) else {
+        let style = match first_line {
+            true => styled.pseudo_style(*elem, PseudoElement::FirstLine),
+            false => styled.get(*elem),
+        };
+        let Some(style) = style else {
             return true;
         };
         let preserve = matches!(
@@ -191,7 +205,7 @@ pub(crate) fn frags(root: &LayoutBox, styled: &StyledTree, doc: &Document) -> Ve
         };
         let shown = !display::hidden(b, styled) && !style.writing_mode.is_vertical();
         let style = styles
-            .entry(*elem)
+            .entry((*elem, first_line))
             .or_insert_with(|| selectable(*elem).then(|| Rc::new(style.clone())));
         if let Some(style) = style.clone().filter(|_| shown) {
             let key = b as *const LayoutBox as usize;

@@ -1878,9 +1878,12 @@ pub(crate) fn layout_inline(
     // float insets (`band`) apply relative to it — but balance only runs when there
     // are no insets, so it simply caps the width. Returns `(lines, line_y_end)`.
     // E115-M3: the number of items on the first line of the last
-    // `break_lines`, and the item being placed.
+    // `break_lines`, the item being placed, and where the first line ends
+    // when it is in its first-line styles.
     let first_end: std::cell::Cell<Option<usize>> = std::cell::Cell::new(None);
     let at = std::cell::Cell::new(0usize);
+    let end_first = std::cell::Cell::new(None::<usize>);
+    let first_only = std::cell::Cell::new(false); // E115-M5: stop once the first line is found
     let break_lines = |floats: &FloatContext,
                        atomics: &[LayoutBox],
                        wrap_avail: f32,
@@ -1961,8 +1964,27 @@ pub(crate) fn layout_inline(
 
         let items_empty = items.is_empty();
         let count = items.len();
+        let mut wrapped = false; // E115-M5: the line was just ended before this item
         for (item_i, item) in items.into_iter().enumerate() {
         at.set(item_i);
+        if first_only.get() && first_end.get().is_some() {
+            break;
+        }
+        // E115-M5: the first line ends where it did in its first-line styles,
+        // though the next item, in its own, would fit after it (a forced
+        // break ends it anyway).
+        let forced = matches!(item, CollectedItem::ForcedBreak);
+        if end_first.get() == Some(item_i) && first_end.get().is_none() && !cur.is_empty() && !forced {
+            commit_line(
+                &mut cur,
+                &mut line_start,
+                &mut line_avail,
+                &mut line_y,
+                false,
+            );
+            cursor_x = line_start;
+            wrapped = true;
+        }
         // ForcedBreak: commit the current line unconditionally (even if empty).
         if matches!(item, CollectedItem::ForcedBreak) {
             commit_line(
@@ -2368,7 +2390,8 @@ pub(crate) fn layout_inline(
         let with_stuck = width + stuck[item_i];
         let needed = if force_break && with_stuck > line_avail { width } else { with_stuck };
         let x = if cur.is_empty() {
-            line_start + space_w
+            // (A space at the start of a wrapped line goes.)
+            line_start + if std::mem::take(&mut wrapped) { 0.0 } else { space_w }
         } else if !wraps || !breaks || cursor_x + space_w + needed <= line_start + line_avail + FITS {
             cursor_x + space_w
         } else {
@@ -2465,8 +2488,11 @@ pub(crate) fn layout_inline(
     let items = if b.first_line {
         let on_first: Vec<CollectedItem> =
             items.iter().map(|i| first_line_item(i, styled)).collect();
+        first_only.set(true);
         break_lines(floats, &atomics, avail, on_first.clone());
+        first_only.set(false);
         let k = first_end.get().unwrap_or(0);
+        end_first.set(Some(k));
         on_first
             .into_iter()
             .take(k)

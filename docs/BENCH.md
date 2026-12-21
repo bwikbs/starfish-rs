@@ -216,6 +216,25 @@ parser's appends cheap again.
 `render` / `interact` of `demo.html`, `e90.html`, `e101.html` and the forms
 page are the same before and after.
 
+## First letter and first line (Epic 115)
+
+2026-12-21, release, `bench --frames 10`, three runs interleaved with the
+binary before the epic (`747ef5e7d`), median ms. The generated pages: 500
+paragraphs of three lines, with `p::first-line { font-weight: bold; color:
+green } p::first-letter { font-size: 2em }` or without.
+
+| Page | render before | render after | mutate layout before | after |
+|---|---|---|---|---|
+| 500 paragraphs, `::first-line` + `::first-letter` | 44.5–45.8 | 52.9–53.9 | 18.3–18.5 | 24.3–25.0 |
+| 500 paragraphs, plain | 43.9–45.3 | 45.2–45.6 | 16.9–17.3 | 17.1–17.4 |
+
+The cost on the first page is the second line-breaking pass of each first
+line and the first-line styles; a mutation's restyle there is 0.1 → 0.2 ms
+(1.3 before M5 redid only the hosts around the restyled nodes). `demo.html`,
+`e90.html` unchanged; `e101.html` render 1.0 → 1.2 ms from E115-M4 on, all
+of it raster (0.71 → 0.80 ms) on a byte-identical picture: M4 changed no
+paint code, taken as the build's code placement.
+
 ## Build sizes (Epic 104)
 
 `cargo build --release -p starfish-cli`, x86-64 Linux, rustc 1.95, MB (10⁶

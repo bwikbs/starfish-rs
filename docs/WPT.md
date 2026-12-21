@@ -40,6 +40,25 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 115 — the lists it touched (2026-12-21, release, `--jobs 6`)
+
+`::first-letter`, `::first-line`, `quotes: auto` (`docs/ROADMAP-epic115.md`).
+32 lists run, no loss; the 7 that changed are copied into
+`tests/wpt/baseline/`:
+
+| List | Kind | Tests | Subtests |
+|---|---|---|---|
+| `css_CSS2` | reftest | 2,261 → 2,686 / 2,936 | – |
+| `css_css-content` | reftest | 6 → 22 / 23 | – |
+| `css_css-pseudo` | reftest | 66 → 77 / 96 | – |
+| `css_css-grid` | reftest | 161 → 163 / 222 | – |
+| `css_css-flexbox` | testharness | 74 → 75 / 88 | 196 → 202 |
+| `css_selectors`, `html` | reftest | 65 / 81, 380 / 471 | – |
+
+`css_selectors` and `html` are the same tests as before (timings only). The
+flexbox gain (`parsing/flex-invalid.html`, 6 subtests) is not this epic's
+code; the file it replaces predates Epics 109–114 and was not traced further.
+
 ## Epic 114 — the lists it touched (2026-12-21, release, `--jobs 6`)
 
 Form control state (`docs/ROADMAP-epic114.md`). 23 lists run and copied

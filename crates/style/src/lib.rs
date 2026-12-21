@@ -361,6 +361,8 @@ impl StyledTree {
     /// gets its pseudo; an element on the host's first line — an inline, or
     /// the first in-flow block with nothing before it, down from the host —
     /// is cascaded again with its parent's first-line style as the parent.
+    /// E115-M5: with `changed` (a restyle), only for the hosts with a changed
+    /// element around or in them.
     // shortcut: without container queries, `@scope` or shadow-tree rules, and
     // unsampled by animations; pass them in when a page needs them.
     fn derive_first_lines(
@@ -370,9 +372,27 @@ impl StyledTree {
         cache: &mut CascadeCache,
         vp: Viewport,
         counter_styles: &HashMap<String, CounterStyleData>,
+        changed: Option<&HashSet<NodeId>>,
     ) {
-        self.first_line_of.clear();
+        let up = |n: NodeId| std::iter::successors(Some(n), |&n| doc.parent(n));
         let mut hosts: Vec<NodeId> = self.first_line.keys().copied().collect();
+        match changed {
+            None => self.first_line_of.clear(),
+            Some(changed) => {
+                let around: HashSet<NodeId> = changed.iter().flat_map(|&n| up(n)).collect();
+                let affected =
+                    |h: NodeId| around.contains(&h) || up(h).any(|n| changed.contains(&n));
+                hosts.retain(|&h| affected(h));
+                // An entry goes with its host (the nearest one up): when
+                // that is affected or is no host any more.
+                let first_line = &self.first_line;
+                self.first_line_of.retain(|&n, _| {
+                    up(n)
+                        .find(|a| first_line.contains_key(a))
+                        .is_some_and(|h| !affected(h))
+                });
+            }
+        }
         hosts.sort_by_key(|n| n.index());
         for host in hosts {
             // Only block containers have a first line (not flex, grid or
@@ -616,7 +636,7 @@ fn style_tree_impl(
             &counter_styles,
         );
     }
-    tree.derive_first_lines(doc, &active, &mut cache, vp, &counter_styles); // E115-M3
+    tree.derive_first_lines(doc, &active, &mut cache, vp, &counter_styles, None); // E115-M3
     tree
 }
 
@@ -803,6 +823,7 @@ fn restyle_marked(
     let (out, any, mut cache) = (walk.out, walk.changed, walk.cache);
     let mut changed = Vec::new(); // E103-M5
     let mut damage = Vec::new(); // E103-M2
+    let restyled_nodes: HashSet<NodeId> = out.iter().map(|o| o.0).collect(); // E115-M5
     for (node, style, unsampled, pseudos) in out {
         // E103-M6: as `StyledTree::damage_since` — see `pseudo_damage`.
         let pseudo = PSEUDO_SIDES
@@ -846,7 +867,15 @@ fn restyle_marked(
             changed.push(Restyled { node, style, pseudos: was });
         }
     }
-    tree.derive_first_lines(doc, active, &mut cache, vp, &counter_styles); // E115-M3
+    // E115-M3, E115-M5: only around what was restyled.
+    tree.derive_first_lines(
+        doc,
+        active,
+        &mut cache,
+        vp,
+        &counter_styles,
+        Some(&restyled_nodes),
+    );
     damage.sort_by_key(|d| d.0.index());
     Some((any, changed, damage))
 }

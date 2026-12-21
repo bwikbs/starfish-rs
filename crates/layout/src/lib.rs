@@ -5001,13 +5001,14 @@ mod tests {
     #[test]
     fn first_line_is_laid_out_in_its_styles() {
         // E115-M3: the words on the first line take the `::first-line` style
-        // (and its font size), the ones after keep the block's.
-        let m = FixedMeasurer { per: 10.0 };
+        // (and its font size), the ones after keep the block's. At 20px only
+        // "aaaa" fits (40 + 10 + 40 > 75); the line ends there though "bbbb"
+        // at 10px would fit after it.
         let (doc, t) = build(
             "<html><body><p id='p'>aaaa bbbb cccc dddd</p></body></html>",
-            "body{margin:0} p{margin:0;width:100px;font-size:10px} p::first-line{font-size:20px}",
+            "body{margin:0} p{margin:0;width:75px;font-size:10px} p::first-line{font-size:20px}",
         );
-        let root = layout(&doc, &t, 800.0, &m, &NoImages);
+        let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
         let p = box_for(&root, find_id(&doc, "p")).unwrap();
         let lines: Vec<Vec<(String, bool)>> = p
             .children
@@ -5020,7 +5021,8 @@ mod tests {
             .collect();
         assert!(lines[0].iter().all(|w| w.1) && lines[1..].iter().flatten().all(|w| !w.1), "{lines:?}");
         let on_first: String = lines[0].iter().map(|w| w.0.as_str()).collect();
-        assert!(on_first.contains("aaaa") && !on_first.contains("cccc"), "{lines:?}");
+        assert_eq!(on_first.trim(), "aaaa", "{lines:?}");
+        assert!(!lines[1][0].0.starts_with(' '), "{lines:?}");
     }
 
     // --- E56-M3: hanging-punctuation: first ---

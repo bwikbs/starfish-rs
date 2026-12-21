@@ -1802,6 +1802,22 @@ mod e101_m2_tests {
     }
 
     #[test]
+    fn a_double_click_on_a_first_line_selects_its_word() {
+        // E115-M5: the text of a first line is in its own style, still the
+        // element's text: the word under the pointer, then the next line's.
+        let html = "<style>p { width: 120px } p::first-line { color: blue }</style>\
+                    <p>hello big world second line</p>";
+        let mut shell = page(html);
+        click(&mut shell, (55.0, 5.0));
+        click(&mut shell, (55.0, 5.0));
+        assert_eq!(selected(&shell), "big");
+        wait(&mut shell, 1.0);
+        click(&mut shell, (10.0, 25.0));
+        click(&mut shell, (10.0, 25.0));
+        assert_eq!(selected(&shell), "second");
+    }
+
+    #[test]
     fn double_click_selects_a_word_triple_the_block_shift_click_extends() {
         let mut shell = page(LINES);
         click(&mut shell, (55.0, 5.0));

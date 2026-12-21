@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<!-- Epic 115: ::first-letter with its punctuation, ::first-line, and the
+     marks of quotes: auto by language. -->
+<html lang="en">
+<head>
+<style>
+  body { font: 15px/1.5 serif; margin: 16px; width: 560px; color: #333; }
+  h3 { font: bold 16px sans-serif; margin: 18px 0 6px; }
+  .drop::first-letter {
+    float: left; font-size: 3.2em; line-height: 1; margin: 2px 6px 0 0;
+    color: #fff; background: #8a3b12; padding: 2px 6px;
+  }
+  .quote::first-letter { color: #c03; font-size: 2em; }
+  .lead::first-line { font: bold 17px sans-serif; color: #0a5; letter-spacing: 1px; }
+  .lead b { color: #06c; }
+  q { font-style: italic; }
+  .langs p { margin: 2px 0; }
+</style>
+</head>
+<body>
+<h3>::first-letter — a floated drop cap (a box: background, padding)</h3>
+<p class="drop">Once upon a time the first letter of a paragraph was a single
+character, taken from the start of its first text, whatever it was. Now it
+is a box of its own that can float beside the lines, with a background and
+padding, as here.</p>
+
+<h3>::first-letter — the punctuation around the letter</h3>
+<p class="quote">“¿Quién? — the opening quote and the inverted question mark
+are part of the first letter, with the Q they lead to.</p>
+
+<h3>::first-line — the line, wherever it breaks</h3>
+<p class="lead">This first line is set in a bold green sans-serif, larger and
+letter-spaced, <b>this bold run keeps its own blue</b>, and the lines after
+it return to the paragraph's own serif text in grey, however wide the
+paragraph is.</p>
+
+<h3>quotes: auto — the marks of the language</h3>
+<div class="langs">
+  <p>English: <q>one <q>two</q> three</q></p>
+  <p lang="fr">Français : <q>un <q>deux</q> trois</q></p>
+  <p lang="de">Deutsch: <q>eins <q>zwei</q> drei</q></p>
+  <p lang="ja">日本語：<q>一 <q>二</q> 三</q></p>
+  <p lang="ru">Русский: <q>один <q>два</q> три</q></p>
+</div>
+</body>
+</html>
