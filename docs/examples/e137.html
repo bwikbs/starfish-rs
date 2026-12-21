@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Epic 137: SVG from the cascade, text on paths, markers, context paint</title>
+<style>
+  body { font: 16px/1.4 sans-serif; margin: 16px }
+  svg { background: #f6f6f6; margin: 4px 12px 12px 0 }
+  .shapes { --side: 60px }
+  .shapes circle { cx: 25%; cy: 50%; r: calc(10% + 20px); fill: teal }
+  .shapes rect { x: 55%; y: 20px; rx: 12px; fill: gold; stroke: teal; stroke-width: 4 }
+  .shapes .hidden { display: none }
+  .shapes path { d: path("M 10 95 H 190"); stroke: tomato; stroke-width: 3 }
+  .line { fill: none; stroke: lightblue; stroke-width: 2 }
+  .route { fill: none; stroke: teal; stroke-width: 3; marker: url(#dot); marker-end: url(#arrow) }
+</style>
+
+<p>Geometry, paint and <code>d</code> from a style sheet, and <code>var()</code> in an attribute.</p>
+<svg class="shapes" width="200" height="100">
+  <circle/>
+  <rect width="var(--side)" height="var(--side)"/>
+  <rect class="hidden" width="99" height="99"/>
+  <path/>
+</svg>
+
+<p>Text along its own <code>path</code>, a circle, the other side of a line; dashes of a <code>pathLength</code>.</p>
+<svg width="620" height="160">
+  <text><textPath path="M 10 90 Q 100 10 190 90">on a path of its own</textPath></text>
+  <circle id="c" cx="290" cy="85" r="50" class="line"/>
+  <text><textPath href="#c" startOffset="50%">around a circle</textPath></text>
+  <path id="wave" d="M 370 90 Q 430 30 490 90" class="line"/>
+  <text><textPath href="#wave" side="right">other side</textPath></text>
+  <circle cx="560" cy="85" r="40" class="line" pathLength="12" stroke-dasharray="1"/>
+</svg>
+
+<p>Markers: scaled with the stroke, halfway at a corner, in the paint of their shape.</p>
+<svg width="420" height="120">
+  <marker id="dot" viewBox="0 0 10 10" refX="5" refY="5"><circle cx="5" cy="5" r="5" fill="context-stroke"/></marker>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="context-stroke"/>
+  </marker>
+  <path class="route" d="M 20 90 L 80 30 H 140 L 180 90"/>
+  <path class="route" style="stroke: tomato" d="M 230 90 A 40 40 0 0 1 310 90 H 390"/>
+</svg>
+
+<p>A <code>&lt;use&gt;</code> with <code>context-fill</code>: one gradient over the whole instance.</p>
+<svg width="420" height="70">
+  <defs>
+    <linearGradient id="g"><stop stop-color="teal"/><stop offset="1" stop-color="gold"/></linearGradient>
+    <g id="bars" fill="context-fill">
+      <rect width="50" height="50"/><rect x="60" width="50" height="50"/><rect x="120" width="50" height="50"/>
+    </g>
+  </defs>
+  <use href="#bars" x="10" y="10" fill="url(#g)"/>
+  <use href="#bars" x="220" y="10" fill="tomato"/>
+</svg>
