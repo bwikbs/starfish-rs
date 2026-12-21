@@ -38,4 +38,25 @@ E127-M4 commit.
 |---|---|---|---|---|
 | **E128-M1** | Plan; transfer curves, `display-p3-linear`, lightness clamp. | `color.rs` | `a98rgb-001`, `display-p3-linear-*`, `*-l-over-*` | ✅ |
 | **E128-M2** | Linear-light mixing spaces. | `color.rs` | `color-mix-non-srgb-001` | ✅ |
-| **E128-M3** | Integration: every list against `tests/wpt/baseline/`; example; bench; HANDOFF. | docs | no loss | |
+| **E128-M3** | Integration: every list against `tests/wpt/baseline/`; example; bench; HANDOFF. | docs | no loss | ✅ |
+
+## Results (M3)
+
+Every list against `tests/wpt/baseline/` (2026-12-22): no loss.
+`css-color` reftests 115 → 133 / 139. Bench the same (`docs/BENCH.md`);
+golden unchanged; example `docs/examples/e128.html`.
+
+## Found and fixed during the epic
+
+- `display-p3` and the gradient / `color-mix()` path linearized inside
+  `p3_to_linear_srgb`; the caller does it now, so `display-p3-linear`
+  shares the matrix.
+
+## Left
+
+- `color-mix-currentcolor-*` (3): `color-mix(…, currentColor …)` computes
+  to a colour, so a child inheriting it does not mix its own `color`.
+- `color-mix()` and colours in general are 8-bit sRGB once computed: an
+  out-of-gamut mix is clipped (`gradient-longer-hue-*` references).
+- `currentcolor-001` (anti-aliased edges of bold text on its own colour),
+  `system-color-hightlights-vs-getSelection-*`.

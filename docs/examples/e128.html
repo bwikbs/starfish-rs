@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<!-- Epic 128: colour spaces — sRGB #008000 written in each wide-gamut space
+     (each with its own transfer curve) must match the swatch on the left; a
+     lightness over the range clamps; color-mix() in linear light. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { font: 14px sans-serif; margin: 16px; width: 720px; color: #333; }
+  .row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+  .sw { width: 60px; height: 24px; border-radius: 4px; }
+  .ref { background: #008000; }
+  code { font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="row"><div class="sw ref"></div><div class="sw" style="background: color(a98-rgb 0.281363 0.498012 0.116746)"></div><code>color(a98-rgb 0.281363 0.498012 0.116746)</code></div>
+<div class="row"><div class="sw ref"></div><div class="sw" style="background: color(prophoto-rgb 0.230479 0.395789 0.129968)"></div><code>color(prophoto-rgb 0.230479 0.395789 0.129968)</code></div>
+<div class="row"><div class="sw ref"></div><div class="sw" style="background: color(rec2020 0.235202 0.431704 0.085432)"></div><code>color(rec2020 0.235202 0.431704 0.085432)</code></div>
+<div class="row"><div class="sw ref"></div><div class="sw" style="background: color(display-p3-linear 0.0383 0.2087 0.0156)"></div><code>color(display-p3-linear 0.0383 0.2087 0.0156)</code></div>
+<div class="row"><div class="sw" style="background: lab(100 150 20)"></div><div class="sw" style="background: lab(150 150 20)"></div><code>lab(150 150 20) is lab(100 150 20)</code></div>
+<div class="row"><div class="sw" style="background: oklch(1 0.5 50)"></div><div class="sw" style="background: oklch(1.5 0.5 50)"></div><code>oklch(1.5 0.5 50) is oklch(1 0.5 50)</code></div>
+<div class="row"><div class="sw" style="background: rgb(188, 92, 0)"></div><div class="sw" style="background: color-mix(in xyz, red, green)"></div><code>color-mix(in xyz, red, green)</code></div>
+<div class="row"><div class="sw" style="background: rgb(188, 92, 0)"></div><div class="sw" style="background: color-mix(in srgb-linear, red, green)"></div><code>color-mix(in srgb-linear, red, green)</code></div>
+</body>
+</html>

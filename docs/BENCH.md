@@ -297,6 +297,18 @@ px high); they are now as wide as their ratio makes them and the page is
 7,360 px high: the render time is raster of 20 times the page. Golden
 unchanged.
 
+## Colour spaces (Epic 128)
+
+2026-12-22, release, `bench --frames 10`, three runs interleaved with the
+binary before the epic (`e80174cc8`), ms.
+
+| Page | first render before | after |
+|---|---|---|
+| 2,000 rules of `color(a98-rgb | prophoto-rgb | rec2020 | display-p3 …)`, `lab()`, `oklch()`, `color-mix()` backgrounds and borders over 2,000 paragraphs (generated) | 89.8–93.2 | 89.9–94.4 |
+| `docs/examples/demo.html` | 2.1–2.2 | 2.0–2.1 |
+
+The same; golden unchanged.
+
 ## var() substitution (Epic 127)
 
 2026-12-22, release, `bench --frames 10`, three runs interleaved with the
