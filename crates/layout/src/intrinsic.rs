@@ -16,7 +16,7 @@ use starfish_style::{
     ComputedStyle, ContentSize, Display, FlexDirection, FlexWrap, Length, Position, StyledTree,
 };
 
-use crate::block::{clamp_size, content_from_specified, layout_block, resolve_or_zero};
+use crate::block::{clamp_size, content_from_specified, layout_block_sized, resolve_or_zero};
 use crate::boxtree::{style_of, BoxKind, LayoutBox};
 use crate::cache::{LayoutCache, MeasureKey, MeasureKind};
 use crate::dimensions::{Dimensions, Rect};
@@ -46,10 +46,13 @@ impl ContentWidths {
 
 /// Min- and max-content widths of `b`'s content box. Probes a clone on cache
 /// miss so `b`'s inline children are not left split by the width-0 probe.
-/// Memoized per element for the current layout pass.
+/// Memoized per element for the current layout pass. E135-M4: `def_h` is the
+/// definite content height the box will have, where its style alone does not
+/// give it at a probe width.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn content_widths(
     b: &mut LayoutBox,
+    def_h: Option<f32>,
     styled: &StyledTree,
     doc: &Document,
     m: &dyn TextMeasurer,
@@ -58,7 +61,10 @@ pub(crate) fn content_widths(
 ) -> ContentWidths {
     let mut probe_box: Option<LayoutBox> = None;
     let mut probe = |width: f32, kind: MeasureKind, at_min: bool| {
-        let key = MeasureKey::of(b, kind, 0.0);
+        let mut key = MeasureKey::of(b, kind, 0.0);
+        if let Some(k) = &mut key {
+            k.def_h = def_h.map(f32::to_bits);
+        }
         let compute = || {
             let target = probe_box.get_or_insert_with(|| LayoutBox { probe: true, ..b.fresh() });
             let cb = Dimensions {
@@ -71,7 +77,9 @@ pub(crate) fn content_widths(
                 ..Dimensions::default()
             };
             let mut floats = FloatContext::default();
-            layout_block(target, cb, styled, doc, m, images, &mut floats, cache);
+            layout_block_sized(
+                target, cb, None, None, def_h, styled, doc, m, images, &mut floats, cache,
+            );
             content_extent(target, styled, at_min)
         };
         cache.measure(key, compute)
@@ -292,7 +300,7 @@ mod tests {
         .find(|&n| doc.get_attribute(n, "id") == Some("t"))
         .unwrap();
         let b = find_mut(&mut root, t).unwrap();
-        content_widths(b, &styled, &doc, &Fixed, &NoImages, &LayoutCache::default())
+        content_widths(b, None, &styled, &doc, &Fixed, &NoImages, &LayoutCache::default())
     }
 
     #[test]

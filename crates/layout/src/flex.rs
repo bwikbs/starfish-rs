@@ -199,7 +199,7 @@ pub(crate) fn layout_flex(
     let mut items: Vec<FlexItem> = Vec::new();
     for (idx, child) in children.iter_mut().enumerate() {
         let style = style_of(styled, child);
-        let style = content_sizes(child, style, content.width, styled, doc, m, images, cache);
+        let style = content_sizes(child, style, content.width, None, styled, doc, m, images, cache);
         if !is_normal_flow(&style) {
             continue; // float/abs/fixed are not flex items (M3 §6).
         }
@@ -602,7 +602,7 @@ pub(crate) fn item_content_widths(
     }
     // E96-M6: `content_widths` probes its own lazy clone (E89-M7), only on a
     // cache miss, so `child` is never left laid out at a probe width.
-    content_widths(child, styled, doc, m, images, cache)
+    content_widths(child, None, styled, doc, m, images, cache)
 }
 
 /// Break the items into lines `room` long (§9.3).

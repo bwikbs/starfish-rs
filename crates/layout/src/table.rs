@@ -164,7 +164,7 @@ impl Cx<'_> {
         for c in children.iter_mut().filter(|c| is_caption(c).is_some()) {
             let s = style_of(styled, c);
             let edges = h_edges(&s) + resolve_or_zero(&s.margin_left, 0.0) + resolve_or_zero(&s.margin_right, 0.0);
-            let w = content_widths(c, styled, doc, m, images, cache).min;
+            let w = content_widths(c, None, styled, doc, m, images, cache).min;
             captions_min = captions_min.max(w + edges - pb_h);
         }
         let mut width = room;
@@ -370,7 +370,8 @@ impl Cx<'_> {
         by_span.sort_by_key(|c| c.col_end - c.col_start);
         for c in by_span {
             let Some(cell) = cell_mut(children, c) else { continue };
-            let own = content_widths(cell, self.styled, self.doc, self.m, self.images, self.cache);
+            let own =
+                content_widths(cell, None, self.styled, self.doc, self.m, self.images, self.cache);
             let asks = cell_width(&c.style);
             let (s, edges) = (&c.style, h_edges(&c.style));
             let px = |l: &Length| match l {

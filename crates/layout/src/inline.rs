@@ -444,7 +444,7 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                 // CSS width/height (definite) override the intrinsic size like
                 // <img>; box-sizing folds padding+border into a CSS dimension.
                 let (pb_h, pb_v) = replaced_pb(&style, cbw);
-                let w = resolve(&style.width, cbw)
+                let w = resolve(&probe_width(&style.width, cbw), cbw)
                     .map(|v| content_from_specified(v, style.box_sizing, pb_h))
                     .unwrap_or(content_w);
                 let h = match drop_percent(&style.height, child.cb_height) {
@@ -1157,6 +1157,17 @@ pub(crate) fn replaced_ratio(
     }
 }
 
+/// E135-M4: a replaced element's `width`: a percentage is `auto` for the
+/// max-content size of what holds it, and of 0 for the min-content size (CSS
+/// Sizing 3 §5.2.1, §5.2.2).
+fn probe_width(l: &Length, cbw: f32) -> Length {
+    match l {
+        Length::Px(_) => l.clone(),
+        _ if cbw >= 50_000.0 => Length::Auto,
+        _ => l.clone(),
+    }
+}
+
 /// E108-M7: the content size of a replaced element (CSS 2.1 §10.3.2, §10.4,
 /// §10.6.2) styled `style` in a containing block `cbw` wide.
 pub(crate) fn replaced_size(
@@ -1174,9 +1185,15 @@ pub(crate) fn replaced_size(
     let (min_h, max_h) = (on_height(&style.min_height), on_height(&style.max_height));
     let clamp_w = |v| clamp_size(v, &style.min_width, &style.max_width, cbw, sizing, pb_h);
     let clamp_h = |v| clamp_size(v, &min_h, &max_h, cbw, sizing, pb_v);
-    let w = resolve(&style.width, cbw).map(|w| content_from_specified(w, sizing, pb_h));
     let h = on_height(&style.height);
     let h = resolve(&h, cbw).map(|h| content_from_specified(h, sizing, pb_v));
+    // shortcut: a ratio alone (`<svg viewBox>`) has no width to go back to and
+    // keeps the percentage of the probe; upgrade with a 300px natural width.
+    let w = match ratio.is_none() || h.or(size.width).or(size.height).is_some() {
+        true => resolve(&probe_width(&style.width, cbw), cbw),
+        false => resolve(&style.width, cbw),
+    };
+    let w = w.map(|w| content_from_specified(w, sizing, pb_h));
     // E108-M6: an `aspect-ratio` of a border-box box is that of its border box
     // (E119-M1: not with `auto`, nor a natural ratio).
     let given = style.aspect_ratio.is_some() && (!style.aspect_ratio_auto || size.ratio.is_none());

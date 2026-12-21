@@ -237,7 +237,7 @@ pub(crate) fn layout_block_sized(
     if used_w.is_none() {
         let cbw = containing.content.width;
         transfer_min_max(&mut style, cbw, b.cb_height);
-        style = content_sizes(b, style, cbw, styled, doc, m, images, cache);
+        style = content_sizes(b, style, cbw, def_h, styled, doc, m, images, cache);
         // E119-M1: a width an `aspect-ratio` gives from the height is at least
         // the content's min-content width (the automatic minimum, CSS Sizing 4
         // §5.2), unless the box scrolls. (Not in the probe that measures it.)
@@ -260,7 +260,7 @@ pub(crate) fn layout_block_sized(
             };
             // (A definite max-width caps it.)
             let max = resolve(&style.max_width, cbw).unwrap_or(f32::INFINITY);
-            let min = content_widths(b, styled, doc, m, images, cache).min;
+            let min = content_widths(b, None, styled, doc, m, images, cache).min;
             style.to_mut().min_width = Length::Px((min + pb_h).min(max));
         }
     }
@@ -513,12 +513,14 @@ pub(crate) fn relative_offset(style: &ComputedStyle, cbw: f32, cb_h: Option<f32>
 /// E108-M4: `b`'s `style` with lengths in place of `min-content`,
 /// `max-content` and `fit-content` in its width properties, in a containing
 /// block `cbw` wide. They act as `auto` on a replaced box or a table (both
-/// size themselves) and in a vertical writing mode.
+/// size themselves) and in a vertical writing mode. `def_h` is the content
+/// height the caller fixes (E135-M4).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn content_sizes<'a>(
     b: &mut LayoutBox,
     mut style: Cow<'a, ComputedStyle>,
     cbw: f32,
+    def_h: Option<f32>,
     styled: &StyledTree,
     doc: &Document,
     m: &dyn TextMeasurer,
@@ -550,10 +552,11 @@ pub(crate) fn content_sizes<'a>(
         + resolve_or_zero(&style.padding_bottom, cbw)
         + style.border_top_width
         + style.border_bottom_width;
-    let ratio_w = box_ratio(&style)
-        .and_then(|_| definite_height(&style, b.cb_height, pb_v))
-        .and_then(|h| ratio_width(&style, h, pb, pb_v));
-    let widths = (!auto).then(|| content_widths(b, styled, doc, m, images, cache));
+    let own_h = definite_height(&style, b.cb_height, pb_v);
+    let ratio_w =
+        box_ratio(&style).and(own_h).and_then(|h| ratio_width(&style, h, pb, pb_v));
+    let def_h = def_h.or(own_h);
+    let widths = (!auto).then(|| content_widths(b, def_h, styled, doc, m, images, cache));
     let widths = match (ratio_w, widths) {
         (Some(r), Some(w)) => {
             let r = r.max(w.min);
@@ -773,7 +776,13 @@ fn shrink_to_fit(
         + resolve_or_zero(&s.padding_right, cbw)
         + resolve_or_zero(&s.margin_left, cbw)
         + resolve_or_zero(&s.margin_right, cbw);
-    Some(content_widths(b, styled, doc, m, images, cache).fit(cbw - insets - edges))
+    // E135-M4: a percentage padding is of `cbw`, not of a probe's width.
+    let pb_v = s.border_top_width
+        + s.border_bottom_width
+        + resolve_or_zero(&s.padding_top, cbw)
+        + resolve_or_zero(&s.padding_bottom, cbw);
+    let def_h = definite_height(s, b.cb_height, pb_v);
+    Some(content_widths(b, def_h, styled, doc, m, images, cache).fit(cbw - insets - edges))
 }
 
 /// §3.2 width resolution (content-box, no box-sizing). `fit` replaces the fill
@@ -1572,61 +1581,6 @@ fn layout_abs_box(
     let ratio = !b.replaced_block && box_ratio(s).is_some();
     let ratio_w = ratio && specified_height(s, Some(cbh)).is_some();
 
-    // --- width ---
-    // The content width an auto `width` takes (a definite `width` goes through
-    // the block width rules, box-sizing and min/max included, E13-M1).
-    let auto_w = if anchor_size_w.is_some() {
-        anchor_size_w
-    } else if resolve(&s.width, cbw).is_some() || ratio_w {
-        None
-    } else {
-        match (
-            a_left.or(resolve(&s.left, cbw)),
-            a_right.or(resolve(&s.right, cbw)),
-        ) {
-            // E108-M4: only an auto width fills.
-            (Some(l), Some(r)) if s.width != Length::Auto => {
-                shrink_to_fit(b, s, cbw, l + r, styled, doc, m, images, cache)
-            }
-            (Some(l), Some(r)) => {
-                let bpm = s.border_left_width
-                    + s.border_right_width
-                    + resolve_or_zero(&s.padding_left, cbw)
-                    + resolve_or_zero(&s.padding_right, cbw)
-                    + resolve_or_zero(&s.margin_left, cbw)
-                    + resolve_or_zero(&s.margin_right, cbw);
-                Some((cbw - l - r - bpm).max(0.0))
-            }
-            // E89-M2: shrink-to-fit (§10.3.7), less the inset that is set.
-            // shortcut: with neither inset set, a child of a flex / grid
-            // container or a table takes the containing block's left edge as
-            // its static position; upgrade by leaving it where they would.
-            (l, r) => shrink_to_fit(
-                b,
-                s,
-                cbw,
-                l.or(r)
-                    .unwrap_or(static_pos.map_or(0.0, |(sx, _)| sx - cb.x)),
-                styled,
-                doc,
-                m,
-                images,
-                cache,
-            ),
-        }
-    };
-
-    // Lay the box's own block out at that width against the real containing
-    // block (percentage margins / padding resolve against it).
-    let containing = Dimensions {
-        content: Rect {
-            x: cb.x,
-            y: cb.y,
-            width: cbw,
-            height: 0.0,
-        },
-        ..Dimensions::default()
-    };
     // E92-M2: percentages of the height resolve against the padding box (§10.5),
     // and an auto height with `top` and `bottom` set fills it (§10.6.4) and is
     // definite for the children.
@@ -1653,6 +1607,70 @@ fn layout_abs_box(
             ))
         }
         _ => None,
+    };
+    // E135-M4: that height is the one its content is measured in for a width.
+    let sized = inset_h.map(|h| {
+        let mut t = s.clone();
+        (t.height, t.box_sizing) = (Length::Px(h), BoxSizing::ContentBox);
+        (t.min_height, t.max_height) = (Length::Auto, Length::Auto);
+        t
+    });
+    let fit_style = sized.as_ref().unwrap_or(s);
+
+    // --- width ---
+    // The content width an auto `width` takes (a definite `width` goes through
+    // the block width rules, box-sizing and min/max included, E13-M1).
+    let auto_w = if anchor_size_w.is_some() {
+        anchor_size_w
+    } else if resolve(&s.width, cbw).is_some() || ratio_w {
+        None
+    } else {
+        match (
+            a_left.or(resolve(&s.left, cbw)),
+            a_right.or(resolve(&s.right, cbw)),
+        ) {
+            // E108-M4: only an auto width fills.
+            (Some(l), Some(r)) if s.width != Length::Auto => {
+                shrink_to_fit(b, fit_style, cbw, l + r, styled, doc, m, images, cache)
+            }
+            (Some(l), Some(r)) => {
+                let bpm = s.border_left_width
+                    + s.border_right_width
+                    + resolve_or_zero(&s.padding_left, cbw)
+                    + resolve_or_zero(&s.padding_right, cbw)
+                    + resolve_or_zero(&s.margin_left, cbw)
+                    + resolve_or_zero(&s.margin_right, cbw);
+                Some((cbw - l - r - bpm).max(0.0))
+            }
+            // E89-M2: shrink-to-fit (§10.3.7), less the inset that is set.
+            // shortcut: with neither inset set, a child of a flex / grid
+            // container or a table takes the containing block's left edge as
+            // its static position; upgrade by leaving it where they would.
+            (l, r) => shrink_to_fit(
+                b,
+                fit_style,
+                cbw,
+                l.or(r)
+                    .unwrap_or(static_pos.map_or(0.0, |(sx, _)| sx - cb.x)),
+                styled,
+                doc,
+                m,
+                images,
+                cache,
+            ),
+        }
+    };
+
+    // Lay the box's own block out at that width against the real containing
+    // block (percentage margins / padding resolve against it).
+    let containing = Dimensions {
+        content: Rect {
+            x: cb.x,
+            y: cb.y,
+            width: cbw,
+            height: 0.0,
+        },
+        ..Dimensions::default()
     };
     let mut local_floats = FloatContext::default(); // abs box is its own BFC
     layout_block_sized(
@@ -2147,6 +2165,29 @@ mod e90_tests {
         let v = dims(&doc, &root, "v").content;
         assert_eq!((v.width, v.height), (110.0, 55.0));
         assert_eq!(dims(&doc, &root, "n").margin_box().y, 110.0);
+    }
+
+    /// E135-M4: the width a replaced element with percentages gives its
+    /// shrink-to-fit container (an image is 40x20 here).
+    #[test]
+    fn replaced_percentages_in_a_shrink_to_fit_width() {
+        let w = |outer: &str, img: &str| {
+            let html = format!(
+                "<div style='position:relative;width:200px;height:100px'>\
+                 <div id=c style='{outer}'><img src=a style='{img}'></div></div>"
+            );
+            let (doc, root) = run(&html, "body{margin:0} img{display:block}");
+            dims(&doc, &root, "c").content.width
+        };
+        // The height two insets give is definite: 100px of it is 200px across.
+        assert_eq!(w("position:absolute;top:0;bottom:50px", "height:100%"), 100.0);
+        // A percentage padding is of the container's width (50px), here.
+        let bb = "float:left;box-sizing:border-box;height:100%;padding-top:25%";
+        assert_eq!(w(bb, "height:100%"), 100.0);
+        // A percentage width is `auto` for the max-content size.
+        assert_eq!(w("float:left", "width:100%"), 40.0);
+        assert_eq!(w("float:left;height:50px", "width:100%;height:100%"), 100.0);
+        assert_eq!(w("width:min-content", "width:100%"), 0.0);
     }
 
     #[test]
