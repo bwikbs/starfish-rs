@@ -7,6 +7,7 @@ use starfish_css::{parse_component_values, Component, Declaration, Rgba};
 use starfish_dom::{Document, NodeId};
 
 use crate::grid;
+use crate::computed::{ShapeCmd, ShapeControl, ShapeFrom, ShapeKind}; // E138-M4
 use crate::computed::{
     ContentSize,     AlignItems, AlignSelf, AnchorData, AnchorDim, AnchorSide, AnchorSideKw, AnchorSizeRef, AreaBand, PositionArea, AnimDirection, AnimFillMode, Animation, BackgroundLayer, BackgroundLists, BgAttachment,
     BgGeometryBox,
@@ -1166,7 +1167,11 @@ pub(crate) fn apply_declaration(
             if let Some(shape) = parse_clip_path(comps, u) {
                 // The rule makes no difference to the sides of it.
                 let shape = if let ClipShape::EvenOdd(s) = shape { *s } else { shape };
-                style.shape_outside = Some(Box::new(shape));
+                // shortcut: no `shape()` here; flatten it in `float.rs` when a page
+                // has text around one.
+                if !matches!(shape, ClipShape::Shape(_)) {
+                    style.shape_outside = Some(Box::new(shape));
+                }
             }
         }
 
@@ -6334,8 +6339,113 @@ fn parse_clip_path(comps: &[Component], u: grid::Units) -> Option<ClipShape> {
             let data = quoted('"').or_else(|| quoted('\'')).unwrap_or(data);
             (!data.is_empty()).then(|| filled(ClipShape::Path(data.to_string()), rule))
         }
+        "shape" => parse_shape(&args, u),
         _ => None,
     }
+}
+
+/// E138-M4: `shape(<fill-rule>? from <position>, <command>#)`.
+fn parse_shape(args: &[Component], u: grid::Units) -> Option<ClipShape> {
+    let len = |c: &Component| comp_length_pct(c, u.em, u.rem, u.vp);
+    let word = |c: &Component| match c {
+        Component::Keyword(k) => k.to_ascii_lowercase(),
+        _ => String::new(),
+    };
+    let pair = |g: &[Component]| match g {
+        [x, y] => Some((len(x)?, len(y)?)),
+        _ => None,
+    };
+    let position = |g: &[Component]| parse_position(g, u.em, u.rem, u.vp);
+    let zero = LengthPct::Px(0.0);
+    let mut groups = split_layers(args).into_iter();
+    let first = groups.next()?;
+    let rule = first.first().and_then(|c| fill_rule(&word(c)));
+    let [from, start @ ..] = &first[rule.is_some() as usize..] else { return None };
+    if word(from) != "from" {
+        return None;
+    }
+    let mut cmds = vec![ShapeCmd { kind: ShapeKind::Move, by: false, end: position(start)? }];
+    for g in groups {
+        let (name, rest) = g.split_first()?;
+        if word(name) == "close" && rest.is_empty() {
+            cmds.push(ShapeCmd { kind: ShapeKind::Close, by: false, end: (zero, zero) });
+            continue;
+        }
+        let (how, rest) = rest.split_first()?;
+        let by = match word(how).as_str() {
+            "by" => true,
+            "to" => false,
+            _ => return None,
+        };
+        let point = |g: &[Component]| if by { pair(g) } else { position(g) };
+        // One coordinate, or a side of the box.
+        let along = |g: &[Component], sides: [&str; 2]| match g {
+            [c] => len(c).or_else(|| match word(c).as_str() {
+                _ if by => None,
+                "center" => Some(LengthPct::Percent(50.0)),
+                k => {
+                    let i = sides.iter().position(|s| *s == k)?;
+                    Some(LengthPct::Percent(i as f32 * 100.0))
+                }
+            }),
+            _ => None,
+        };
+        let at = rest.iter().position(|c| matches!(word(c).as_str(), "with" | "of"));
+        let (end, more) = at.map_or((rest, &rest[..0]), |i| (&rest[..i], &rest[i + 1..]));
+        let control = |g: &[Component]| match g {
+            [x, y, f, from] if word(f) == "from" => {
+                let from = match word(from).as_str() {
+                    "start" => ShapeFrom::Start,
+                    "end" => ShapeFrom::End,
+                    "origin" => ShapeFrom::Origin,
+                    _ => return None,
+                };
+                Some(ShapeControl { at: (len(x)?, len(y)?), from })
+            }
+            g => {
+                let from = if by { ShapeFrom::Start } else { ShapeFrom::Origin };
+                Some(ShapeControl { at: point(g)?, from })
+            }
+        };
+        let controls = |most: usize| {
+            let list = more.split(|c| matches!(c, Component::Raw(r) if r == "/"));
+            list.map(control).collect::<Option<Vec<_>>>().filter(|l| l.len() <= most)
+        };
+        let (kind, end) = match (word(name).as_str(), at.is_some()) {
+            ("move", false) => (ShapeKind::Move, point(end)?),
+            ("line", false) => (ShapeKind::Line, point(end)?),
+            ("hline", false) => (ShapeKind::HLine, (along(end, ["left", "right"])?, zero)),
+            ("vline", false) => (ShapeKind::VLine, (zero, along(end, ["top", "bottom"])?)),
+            ("curve", true) => (ShapeKind::Curve(controls(2)?), point(end)?),
+            ("smooth", false) => (ShapeKind::Smooth(Vec::new()), point(end)?),
+            ("smooth", true) => (ShapeKind::Smooth(controls(1)?), point(end)?),
+            ("arc", true) => {
+                let rx = len(more.first()?)?;
+                let ry = more.get(1).and_then(len);
+                let (mut rotate, mut large, mut cw) = (0.0, false, false);
+                let mut rest = more[1 + ry.is_some() as usize..].iter();
+                while let Some(c) = rest.next() {
+                    match word(c).as_str() {
+                        "cw" => cw = true,
+                        "ccw" => cw = false,
+                        "large" => large = true,
+                        "small" => large = false,
+                        "rotate" => {
+                            let Component::Dimension { value, unit } = rest.next()? else {
+                                return None;
+                            };
+                            rotate = parse_angle_rad(&format!("{value}{unit}"))?.to_degrees();
+                        }
+                        _ => return None,
+                    }
+                }
+                (ShapeKind::Arc { radii: (rx, ry), rotate, large, cw }, point(end)?)
+            }
+            _ => return None,
+        };
+        cmds.push(ShapeCmd { kind, by, end });
+    }
+    Some(filled(ClipShape::Shape(cmds), rule))
 }
 
 /// `contain` (E31-M1): `none`/`strict`/`content` or any of `size`/`layout`/

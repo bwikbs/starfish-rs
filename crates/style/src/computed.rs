@@ -578,6 +578,45 @@ pub enum ClipShape {
     EvenOdd(Box<ClipShape>),
     /// E138-M3: `url(#id)` of a `<clipPath>` (only in `clip-path`).
     Url(String),
+    /// E138-M4: `shape()`, from its `from` point on.
+    Shape(Vec<ShapeCmd>),
+}
+
+/// E138-M4: a command of `shape()` (CSS Shapes 2 §3.1): `by` (else `to`) `end`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShapeCmd {
+    pub kind: ShapeKind,
+    pub by: bool,
+    pub end: (LengthPct, LengthPct),
+}
+
+/// What `ShapeCmd` draws. The curves have at most two control points; without
+/// all of its own, a `Smooth` one goes on as the one before it.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ShapeKind {
+    Move,
+    Line,
+    HLine,
+    VLine,
+    Curve(Vec<ShapeControl>),
+    Smooth(Vec<ShapeControl>),
+    /// The angle in degrees; without a second radius both are the first.
+    Arc { radii: (LengthPct, Option<LengthPct>), rotate: f32, large: bool, cw: bool },
+    Close,
+}
+
+/// A control point, and from where.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ShapeControl {
+    pub at: (LengthPct, LengthPct),
+    pub from: ShapeFrom,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShapeFrom {
+    Start,
+    End,
+    Origin,
 }
 
 /// E108-M9: `round …` of a basic shape, as `border-radius` (px, percent, and

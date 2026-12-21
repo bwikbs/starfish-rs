@@ -64,6 +64,7 @@ pub use computed::RestyleDamage; // E103-M1
 pub use svg::SvgValue; // E137-M1
 pub use computed::{REFLOW_FIELDS, REPAINT_FIELDS}; // E103-M2
 pub use computed::AS_STORED; // E108-M9
+pub use computed::{ShapeCmd, ShapeControl, ShapeFrom, ShapeKind}; // E138-M4
 pub use restyle_mutation::restyle_mutation; // E103-M2
 pub use matching::{language, matches, with_scope};
 pub use memory::sheets_memory; // E104-M2

@@ -2605,6 +2605,9 @@ fn clip_shape_path(shape: &ClipShape, rect: &Rect) -> Option<tiny_skia::Path> {
     match shape {
         ClipShape::EvenOdd(shape) => clip_shape_path(shape, rect),
         ClipShape::Url(_) => None, // E138-M3: painted as `PushSvgClip`
+        ClipShape::Shape(cmds) => {
+            clip_shape_path(&ClipShape::Path(crate::display::shape_path_data(cmds, (w, h))), rect)
+        }
         ClipShape::Inset {
             top,
             right,

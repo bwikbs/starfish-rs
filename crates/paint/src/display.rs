@@ -10,6 +10,7 @@ use starfish_layout::{
     FormControl, LayoutBox, MeterRegion, Rect, SelectRow, TextFlavor, FILE_BUTTON_LABEL,
     FILE_BUTTON_PAD_H,
 };
+use starfish_style::{ShapeCmd, ShapeControl, ShapeFrom, ShapeKind}; // E138-M4
 use starfish_style::{
     BgGeometryBox, BgImage, BlendMode, SvgValue,
     BorderStyle, BoxShadow,
@@ -1648,7 +1649,62 @@ fn shape_perimeter(shape: &ClipShape, bb: &Rect) -> Vec<(f32, f32)> {
         ClipShape::Path(data) => flatten_path(data),
         ClipShape::EvenOdd(shape) => shape_perimeter(shape, bb),
         ClipShape::Url(_) => Vec::new(),
+        ClipShape::Shape(cmds) => flatten_path(&shape_path_data(cmds, (bb.width, bb.height))),
     }
+}
+
+/// E138-M4: `shape()` as path data in a box of the size `(w, h)`.
+pub(crate) fn shape_path_data(cmds: &[ShapeCmd], (w, h): (f32, f32)) -> String {
+    use std::fmt::Write;
+    let point = |p: &(LengthPct, LengthPct)| (p.0.resolve(w), p.1.resolve(h));
+    let (mut cur, mut start, mut out) = ((0.0, 0.0), (0.0, 0.0), String::new());
+    for c in cmds {
+        let (x, y) = point(&c.end);
+        let end = match c.kind {
+            _ if c.by => (cur.0 + x, cur.1 + y),
+            ShapeKind::HLine => (x, cur.1),
+            ShapeKind::VLine => (cur.0, y),
+            _ => (x, y),
+        };
+        let mut controls = |letter: &str, list: &[ShapeControl]| {
+            out.push_str(letter);
+            for p in list {
+                let from = match p.from {
+                    ShapeFrom::Start => cur,
+                    ShapeFrom::End => end,
+                    ShapeFrom::Origin => (0.0, 0.0),
+                };
+                let (x, y) = point(&p.at);
+                let _ = write!(out, "{} {} ", from.0 + x, from.1 + y);
+            }
+        };
+        match &c.kind {
+            ShapeKind::Move => {
+                start = end;
+                controls("M", &[]);
+            }
+            ShapeKind::Line | ShapeKind::HLine | ShapeKind::VLine => controls("L", &[]),
+            ShapeKind::Curve(list) => controls(if list.len() == 1 { "Q" } else { "C" }, list),
+            ShapeKind::Smooth(list) => controls(if list.is_empty() { "T" } else { "S" }, list),
+            ShapeKind::Arc { radii: (rx, ry), rotate, large, cw } => {
+                // One percentage is of the box's diagonal, by the square root of 2.
+                let both = w.hypot(h) / std::f32::consts::SQRT_2;
+                let (rx, ry) = match ry {
+                    Some(ry) => (rx.resolve(w), ry.resolve(h)),
+                    None => (rx.resolve(both), rx.resolve(both)),
+                };
+                let _ = write!(out, "A{rx} {ry} {rotate} {} {} ", *large as u8, *cw as u8);
+            }
+            ShapeKind::Close => {
+                out.push('Z');
+                cur = start;
+                continue;
+            }
+        }
+        let _ = write!(out, "{} {} ", end.0, end.1);
+        cur = end;
+    }
+    out
 }
 
 /// E69-M1: flatten SVG path ops into a polyline (path order). Curves are
@@ -12686,6 +12742,35 @@ mod tests {
             !cmds.iter().any(|c| matches!(c, PaintCmd::PushLayer { .. })),
             "no mask must not push a layer: {cmds:?}"
         );
+    }
+
+    /// E138-M4: `shape()` as path data, and what is no `shape()`.
+    #[test]
+    fn shape_of_a_clip_path() {
+        let data = |shape: &str| {
+            let cmds = list("<p>x", &format!("p{{clip-path:shape({shape})}}"));
+            cmds.iter().find_map(|c| match c {
+                PaintCmd::PushClipPath { shape: ClipShape::Shape(c), .. } => {
+                    Some(shape_path_data(c, (100.0, 200.0)))
+                }
+                _ => None,
+            })
+        };
+        for (shape, path) in [
+            ("from 10px 10%, hline by 50%, vline to bottom, close", "M10 20 L60 20 L60 200 Z"),
+            ("from 0 0, line by 9px 9px, close, line by 1px 0", "M0 0 L9 9 ZL1 0 "),
+            (
+                "from center left, curve by 50px 0 with 10% 0 / -10% 0 from end, smooth to 100% 0",
+                "M0 100 C10 100 40 100 50 100 T100 0 ",
+            ),
+            ("from 0 0, arc to 9px 9px of 10% 10%", "M0 0 A10 20 0 0 0 9 9 "),
+            ("from 0 0, arc by 1px 1px of 2px cw large rotate 90deg", "M0 0 A2 2 90 1 1 1 1 "),
+        ] {
+            assert_eq!(data(shape).as_deref(), Some(path));
+        }
+        for bad in ["10px 10px", "from 0 0, line 5px 5px", "from 0 0, curve to 5px 5px"] {
+            assert_eq!(data(bad), None, "{bad}");
+        }
     }
 
     #[test]
