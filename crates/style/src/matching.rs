@@ -241,7 +241,7 @@ fn default_language(doc: &Document) -> Option<&str> {
         doc.tag_name(n) == Some("meta")
             && pragma.is_some_and(|v| v.eq_ignore_ascii_case("content-language"))
     });
-    let content = metas.filter_map(|n| doc.get_attribute(n, "content")).last()?;
+    let content = metas.filter_map(|n| doc.get_attribute(n, "content")).next_back()?;
     content.split_ascii_whitespace().next().filter(|_| !content.contains(','))
 }
 
