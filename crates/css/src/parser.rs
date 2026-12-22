@@ -5,7 +5,8 @@ use crate::color;
 use crate::model::{property_name, SheetId};
 use crate::model::{
     ColorScheme, Component, ContainerBlock, ContainerCondition, Contrast, CounterStyleRule, Declaration,
-    FontFaceRule, FontFaceStyle, FontSrc, Gate, Keyframe, KeyframesRule, LayerBlock, MediaBlock,
+    FaceDescriptors, FontFaceRule, FontFaceStyle, FontSrc, Gate, Keyframe, KeyframesRule,
+        LayerBlock, MediaBlock,
     MediaCondition, MediaFeature, MediaQuery, MediaType, Orientation, PointerKind, PropertyRule, RangeAxis,
     RangeBound, RangeFeature, Rule, ScopeBlock, SizeAxis, SizeFeature, SizeOp, Stylesheet,
     SupportsBlock, SupportsCondition, Value,
@@ -3425,8 +3426,10 @@ fn fold_font_face(decls: &[Declaration]) -> Option<FontFaceRule> {
     let mut src: Vec<FontSrc> = Vec::new();
     let mut weight: Option<u16> = None;
     let mut style: Option<FontFaceStyle> = None;
+    let mut more = FaceDescriptors::default(); // E149-M2
 
     for d in decls {
+        let comps = &d.value.components[..];
         match d.name.as_str() {
             "font-family" => {
                 // First quoted string, else the raw value (unquoted ident(s)).
@@ -3447,12 +3450,14 @@ fn fold_font_face(decls: &[Declaration]) -> Option<FontFaceRule> {
                 src = parse_src(&d.value.components);
             }
             "font-weight" => {
-                weight = d.value.components.iter().find_map(|c| match c {
-                    Component::Number(n) => Some(*n as u16),
-                    Component::Keyword(k) if k.eq_ignore_ascii_case("bold") => Some(700),
-                    Component::Keyword(k) if k.eq_ignore_ascii_case("normal") => Some(400),
+                more.weight = span(comps, |c| match c {
+                    Component::Number(n) => Some(*n),
+                    Component::Keyword(k) if k.eq_ignore_ascii_case("bold") => Some(700.0),
+                    Component::Keyword(k) if k.eq_ignore_ascii_case("normal") => Some(400.0),
                     _ => None,
                 });
+                // E149-M2: a range stands for the weight in it next to 400.
+                weight = more.weight.map(|(from, to)| 400f32.clamp(from, to) as u16);
             }
             "font-style" => {
                 style = d.value.components.iter().find_map(|c| match c {
@@ -3467,8 +3472,32 @@ fn fold_font_face(decls: &[Declaration]) -> Option<FontFaceRule> {
                     }
                     _ => None,
                 });
+                // E149-M2
+                more.slant = match (comps, style) {
+                    ([_], Some(FontFaceStyle::Normal)) => Some((0.0, 0.0)),
+                    ([_, angles @ ..], Some(FontFaceStyle::Oblique)) => span(angles, |c| match c {
+                        Component::Dimension { value, unit } if unit == "deg" => Some(*value),
+                        Component::Number(0.0) => Some(0.0),
+                        _ => None,
+                    }),
+                    _ => None,
+                };
             }
-            _ => {} // unicode-range, font-display, … ignored.
+            "font-stretch" => more.stretch = span(comps, |c| match c {
+                Component::Keyword(k) => crate::model::font_stretch_keyword(k),
+                _ => percent(c),
+            }),
+            "font-variation-settings" => more.variations = axes(comps),
+            "unicode-range" => {
+                // An invalid one is as none at all.
+                let all: Option<Vec<_>> = d.value.raw.split(',').map(code_points).collect();
+                more.unicode_range = all.unwrap_or_default();
+            }
+            "size-adjust" => more.size_adjust = part(comps),
+            "ascent-override" => more.metrics[0] = part(comps),
+            "descent-override" => more.metrics[1] = part(comps),
+            "line-gap-override" => more.metrics[2] = part(comps),
+            _ => {} // font-display, … ignored.
         }
     }
 
@@ -3481,7 +3510,46 @@ fn fold_font_face(decls: &[Declaration]) -> Option<FontFaceRule> {
         src,
         weight,
         style,
+        descriptors: more,
     })
+}
+
+/// E149-M2: one value or two of a descriptor, the lower first.
+fn span(comps: &[Component], of: impl Fn(&Component) -> Option<f32>) -> Option<(f32, f32)> {
+    let (a, b) = (of(comps.first()?)?, of(comps.last()?)?);
+    (comps.len() <= 2).then_some((a.min(b), a.max(b)))
+}
+
+fn percent(c: &Component) -> Option<f32> {
+    match c {
+        Component::Dimension { value, unit } if unit == "%" && *value >= 0.0 => Some(*value),
+        _ => None,
+    }
+}
+
+fn part(comps: &[Component]) -> Option<f32> {
+    comps.first().and_then(percent).map(|p| p / 100.0)
+}
+
+/// `"wght" 700, "wdth" 75`
+fn axes(comps: &[Component]) -> Vec<([u8; 4], f32)> {
+    let one = |group: &[Component]| match group {
+        [Component::Str(tag), Component::Number(n)] => Some((tag.as_bytes().try_into().ok()?, *n)),
+        _ => None,
+    };
+    comps.split(|c| matches!(c, Component::Comma)).filter_map(one).collect()
+}
+
+/// `U+26`, `U+0-7F`, `U+4??`
+fn code_points(range: &str) -> Option<(u32, u32)> {
+    let range = range.trim();
+    let hex = range.strip_prefix("U+").or_else(|| range.strip_prefix("u+"))?;
+    let of = |s: &str| u32::from_str_radix(s, 16).ok();
+    let (from, to) = match hex.split_once('-') {
+        Some((a, b)) => (of(a)?, of(b)?),
+        None => (of(&hex.replace('?', "0"))?, of(&hex.replace('?', "F"))?),
+    };
+    (from <= to && to <= 0x10_FFFF).then_some((from, to))
 }
 
 /// Split the `src` components on top-level commas into `FontSrc` entries. Per

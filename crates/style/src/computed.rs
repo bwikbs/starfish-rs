@@ -940,6 +940,24 @@ pub enum TabSize {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FontWeight(pub u16);
 
+/// E149-M2: what a font is asked for besides the axes of `font-variation-settings`
+/// (no page can write a tag with a zero): it goes to the font along with them.
+/// `font-stretch`, in percent, when it is not 100.
+pub const FONT_STRETCH: [u8; 4] = *b"\0wid";
+/// The angle of `font-style: oblique <angle>`, in degrees.
+pub const FONT_SLANT: [u8; 4] = *b"\0sla";
+/// `font-size-adjust`: how high an "x" is, by the font size; -1: `from-font`.
+pub const SIZE_ADJUST: [u8; 4] = *b"\0adj";
+/// 1: `font-optical-sizing: none`.
+pub const NO_OPTICAL_SIZE: [u8; 4] = *b"\0ops";
+/// 1: `font-synthesis-style: none`.
+pub const NO_OBLIQUE: [u8; 4] = *b"\0syn";
+/// 1: `font-synthesis-small-caps: none`.
+pub const NO_SMALL_CAPS: [u8; 4] = *b"\0nsc";
+/// E149-M1: a feature: capitals to draw smaller when the font has no small ones;
+/// 1: those of small letters, 2: all.
+pub const SMALL_CAPS: [u8; 4] = *b"\0cap";
+
 /// `font-style`. Initial `Normal`; inherited. `oblique <angle>` folds to
 /// `Oblique` (the angle is not modeled). Matched like italic at font selection.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -3059,6 +3077,26 @@ impl ComputedStyle {
         }
     }
 
+    /// E149-M2: an entry of `font_variations` that is not an axis: `FONT_STRETCH` …
+    pub(crate) fn font_extra(&self, tag: [u8; 4]) -> Option<f32> {
+        self.font_variations().iter().find(|v| v.0 == tag).map(|v| v.1)
+    }
+
+    pub(crate) fn set_font_extra(&mut self, tag: [u8; 4], value: Option<f32>) {
+        let mut all = self.font_variations().to_vec();
+        all.retain(|v| v.0 != tag);
+        all.extend(value.map(|v| (tag, v)));
+        self.font_variation_settings = (!all.is_empty()).then(|| Box::new(all));
+    }
+
+    /// E149-M2: the axes of `font-variation-settings`, in place of those there are.
+    pub(crate) fn set_font_axes(&mut self, axes: &[([u8; 4], f32)]) {
+        let (own, axis) = (self.font_variations(), |v: &&([u8; 4], f32)| v.0[0] != 0);
+        let extra = own.iter().filter(|v| !axis(v));
+        let all: Vec<_> = axes.iter().filter(axis).chain(extra).copied().collect();
+        self.font_variation_settings = (!all.is_empty()).then(|| Box::new(all));
+    }
+
     /// E46-M2: the effective OpenType feature list fed to shaping, merging the
     /// `font-variant-*` longhands with `font-feature-settings`. Variant-derived
     /// pairs are pushed FIRST and the explicit `font-feature-settings` pairs
@@ -3086,6 +3124,13 @@ impl ComputedStyle {
                 out.push((*b"pcap", 1));
                 out.push((*b"c2pc", 1));
             }
+        }
+        // E149-M1
+        let made = self.font_extra(NO_SMALL_CAPS).is_none();
+        if self.font_variant_caps != FontVariantCaps::Normal && made {
+            use FontVariantCaps::{AllPetiteCaps, AllSmallCaps};
+            let all = matches!(self.font_variant_caps, AllSmallCaps | AllPetiteCaps);
+            out.push((SMALL_CAPS, 1 + u32::from(all)));
         }
         match self.font_variant_ligatures {
             FontVariantLigatures::Normal => {}

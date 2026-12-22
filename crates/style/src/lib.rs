@@ -59,6 +59,7 @@ pub use computed::{
     TextTransform, TextWrap,
     TrackSize, TransformFn, Transition, TransitionProp, UnicodeBidi, Visibility, WhiteSpace, WordBreak, LineBreak,
     TextSpacingTrim, // E140-M2
+    FONT_SLANT, FONT_STRETCH, NO_OBLIQUE, NO_OPTICAL_SIZE, SIZE_ADJUST, SMALL_CAPS, // E149
     WritingMode, CURSOR_KEYWORDS, USER_SELECT_KEYWORDS, // E107-M5
 };
 pub use computed::RestyleDamage; // E103-M1
@@ -4398,6 +4399,29 @@ mod tests {
     fn font_p(css: &str) -> ComputedStyle {
         let (doc, t) = style("<div><p>x</p></div>", css);
         t.computed(find(&doc, "p")).clone()
+    }
+
+    /// E149-M2: they go to the font with the axes, and each is a property of its own.
+    #[test]
+    fn what_a_font_is_asked_for() {
+        let css = "div { font-synthesis: none; font: condensed oblique 10deg 20px X; \
+                   font-size-adjust: 0.5; font-variation-settings: 'wght' 300 } ";
+        let of = |more: &str, name: &str| {
+            serialize::value(&font_p(&format!("{css} p {{ {more} }}")), None, name).unwrap()
+        };
+        assert_eq!(of("", "font-stretch"), "75%");
+        assert_eq!(of("", "font-style"), "oblique 10deg");
+        assert_eq!(of("", "font-size-adjust"), "0.5");
+        assert_eq!(of("", "font-synthesis-style"), "none");
+        assert_eq!(of("font: 10px Y", "font-synthesis-style"), "none");
+        assert_eq!(of("font: 10px Y", "font-stretch"), "100%");
+        assert_eq!(of("font-style: italic", "font-style"), "italic");
+        assert_eq!(of("font-stretch: calc(50% + 10%)", "font-stretch"), "60%");
+        assert_eq!(of("font-stretch: initial", "font-stretch"), "100%");
+        let p = font_p(&format!("{css} p {{ font-variation-settings: initial }}"));
+        assert!(p.font_variations().iter().all(|v| v.0[0] == 0));
+        assert_eq!(p.font_extra(FONT_STRETCH), Some(75.0));
+        assert_eq!(font_p("p { font-weight: 9000 }").font_weight, FontWeight(400));
     }
 
     /// E108-M7: the default size of `monospace` text is 13px, not 16.

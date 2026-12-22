@@ -390,7 +390,7 @@ fn load_font_faces(
                         None => continue,
                     },
                 };
-                if fonts.add_face(&ff.family, ff.weight, ff.style, bytes) {
+                if fonts.add_face_with(&ff.family, ff.weight, ff.style, &ff.descriptors, bytes) {
                     break; // registered → stop trying this rule's sources.
                 }
                 // parse failed → fall through to the next src.

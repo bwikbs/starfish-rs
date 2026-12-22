@@ -420,7 +420,20 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "object-position" => format!("{} {}", length_pct(&c.object_position.0), length_pct(&c.object_position.1)),
         "image-rendering" => kw(&c.image_rendering)?,
         "image-orientation" => if c.image_orientation_none { "none" } else { "from-image" }.into(),
-        "font-style" => kw(&c.font_style)?,
+        // E149-M2
+        "font-style" => match c.font_extra(FONT_SLANT) {
+            Some(deg) if deg != 14.0 => format!("oblique {}deg", num(deg)),
+            _ => kw(&c.font_style)?,
+        },
+        "font-stretch" => format!("{}%", num(c.font_extra(FONT_STRETCH).unwrap_or(100.0))),
+        "font-size-adjust" => match c.font_extra(SIZE_ADJUST) {
+            Some(v) if v < 0.0 => "from-font".into(),
+            Some(v) => num(v),
+            None => "none".into(),
+        },
+        "font-optical-sizing" if c.font_extra(NO_OPTICAL_SIZE).is_some() => "none".into(),
+        "font-synthesis-style" if c.font_extra(NO_OBLIQUE).is_some() => "none".into(),
+        "font-synthesis-small-caps" if c.font_extra(NO_SMALL_CAPS).is_some() => "none".into(),
         "font-kerning" => kw(&c.font_kerning)?,
         "font-variant-caps" => kw(&c.font_variant_caps)?,
         "font-variant-ligatures" => match kw(&c.font_variant_ligatures)? {

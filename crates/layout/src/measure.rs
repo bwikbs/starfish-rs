@@ -49,6 +49,7 @@ pub struct FontQuery<'a> {
     /// `font-variation-settings` (E46-M3): variable-font (axis, coord) pairs set
     /// on the face via `set_variations` before shaping. Borrowed from the owning
     /// `ComputedStyle`; empty = none (→ shaping byte-identical, no `set_variations`).
+    /// E149-M2: also `FONT_STRETCH`, `FONT_SLANT`, `NO_OBLIQUE`.
     pub variations: &'a [([u8; 4], f32)],
 }
 
@@ -91,6 +92,11 @@ pub trait TextMeasurer {
     /// which the queried one does not have.
     fn fallback_metrics(&self, _text: &str, _font: &FontQuery) -> Vec<LineMetrics> {
         Vec::new()
+    }
+
+    /// E149-M2: a font that has a letter may be not for it (`unicode-range`).
+    fn has_ranges(&self) -> bool {
+        false
     }
 }
 

@@ -29,6 +29,9 @@ use crate::computed::{
     TextSpacingTrim, EAST_ASIAN, // E140-M2
     WritingMode, CURSOR_KEYWORDS, USER_SELECT_KEYWORDS, // E107-M5
 };
+// E149-M2
+use crate::computed::{FONT_SLANT, FONT_STRETCH, NO_OBLIQUE, NO_OPTICAL_SIZE};
+use crate::computed::{NO_SMALL_CAPS, SIZE_ADJUST};
 use crate::counters::{parse_counter_args, parse_counters_args, CounterState, QuoteOp};
 use crate::Viewport;
 
@@ -876,6 +879,50 @@ pub(crate) fn apply_declaration(
         "font-style" => {
             if let Some(s) = font_style_of(comps) {
                 style.font_style = s;
+                style.set_font_extra(FONT_SLANT, comps.get(1).and_then(oblique_angle)); // E149-M2
+            }
+        }
+        // E149-M2
+        "font-stretch" => {
+            let math = |c| match (c, comp_length_pct(c, em_basis, rem, vp)) {
+                (Component::Function { .. }, Some(LengthPct::Percent(p))) => Some(p.max(0.0)),
+                _ => None,
+            };
+            if let [c] = comps {
+                if let Some(w) = font_stretch_of(c).or_else(|| math(c)) {
+                    style.set_font_extra(FONT_STRETCH, (w != 100.0).then_some(w));
+                }
+            }
+        }
+        // shortcut: `ex-height` alone, the initial metric; read the others from the font
+        // when a page asks for them.
+        "font-size-adjust" => {
+            match &comps[usize::from(comps.first().is_some_and(|c| is_kw(c, "ex-height")))..] {
+                [c] if is_kw(c, "none") => style.set_font_extra(SIZE_ADJUST, None),
+                [c] if is_kw(c, "from-font") => style.set_font_extra(SIZE_ADJUST, Some(-1.0)),
+                [Component::Number(n)] if *n >= 0.0 => style.set_font_extra(SIZE_ADJUST, Some(*n)),
+                _ => {}
+            }
+        }
+        "font-synthesis-style" | "font-synthesis-small-caps" | "font-optical-sizing" => {
+            let tag = match decl.name.as_str() {
+                "font-synthesis-style" => NO_OBLIQUE,
+                "font-synthesis-small-caps" => NO_SMALL_CAPS,
+                _ => NO_OPTICAL_SIZE,
+            };
+            match comps {
+                [c] if is_kw(c, "auto") => style.set_font_extra(tag, None),
+                [c] if is_kw(c, "none") => style.set_font_extra(tag, Some(1.0)),
+                _ => {}
+            }
+        }
+        "font-synthesis" => {
+            let known = ["none", "weight", "style", "small-caps", "position"];
+            if !comps.is_empty() && comps.iter().all(|c| known.iter().any(|k| is_kw(c, k))) {
+                for (tag, word) in [(NO_OBLIQUE, "style"), (NO_SMALL_CAPS, "small-caps")] {
+                    let off = !comps.iter().any(|c| is_kw(c, word));
+                    style.set_font_extra(tag, off.then_some(1.0));
+                }
             }
         }
         "line-height" => {
@@ -955,11 +1002,7 @@ pub(crate) fn apply_declaration(
         // E46-M3
         "font-variation-settings" => {
             if let Some(vars) = font_variation_settings_of(comps) {
-                style.font_variation_settings = if vars.is_empty() {
-                    None
-                } else {
-                    Some(Box::new(vars))
-                };
+                style.set_font_axes(&vars);
             }
         }
 
@@ -2179,6 +2222,11 @@ pub(crate) fn css_wide_keyword(decl: &Declaration) -> Option<&'static str> {
         .map(|w| if w.starts_with("revert") { "unset" } else { w })
 }
 
+/// E149-M2
+fn copy_extra(dst: &mut ComputedStyle, src: &ComputedStyle, tags: &[[u8; 4]]) {
+    tags.iter().for_each(|&tag| dst.set_font_extra(tag, src.font_extra(tag)));
+}
+
 /// E84-M3: copy every field property `name` controls from `src` to `dst` — how
 /// a CSS-wide keyword is applied (`src` = the parent style for `inherit`, the
 /// initial style for `initial`, `parent.inherit_from()` for `unset`). Returns
@@ -2286,7 +2334,10 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "outline" => c!(outline.width, outline.style, outline.color, outline.auto),
         "opacity" => c!(opacity),
         "font-size" => c!(font_size, font_size_absolute),
-        "font" => c!(
+        "font" => {
+            // E149-M2: it does not reset `font-synthesis`.
+            let keep = [NO_OBLIQUE, NO_SMALL_CAPS].map(|tag| (tag, dst.font_extra(tag)));
+            c!(
             font_size,
             font_size_absolute,
             font_weight,
@@ -2299,9 +2350,20 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
             font_variant_ligatures,
             font_variant_numeric,
             font_variation_settings
-        ),
+            );
+            keep.into_iter().for_each(|(tag, v)| dst.set_font_extra(tag, v));
+        }
         "font-weight" => c!(font_weight),
-        "font-style" => c!(font_style),
+        "font-style" => {
+            c!(font_style);
+            copy_extra(dst, src, &[FONT_SLANT]);
+        }
+        "font-stretch" => copy_extra(dst, src, &[FONT_STRETCH]),
+        "font-size-adjust" => copy_extra(dst, src, &[SIZE_ADJUST]),
+        "font-optical-sizing" => copy_extra(dst, src, &[NO_OPTICAL_SIZE]),
+        "font-synthesis-style" => copy_extra(dst, src, &[NO_OBLIQUE]),
+        "font-synthesis-small-caps" => copy_extra(dst, src, &[NO_SMALL_CAPS]),
+        "font-synthesis" => copy_extra(dst, src, &[NO_OBLIQUE, NO_SMALL_CAPS]),
         "line-height" => c!(line_height),
         "text-align" => c!(text_align),
         "text-indent" => c!(text_indent),
@@ -2319,7 +2381,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
             font_variant_numeric,
             font_variant_east_asian
         ),
-        "font-variation-settings" => c!(font_variation_settings),
+        "font-variation-settings" => dst.set_font_axes(src.font_variations()),
         "direction" => c!(direction),
         "unicode-bidi" => c!(unicode_bidi),
         "letter-spacing" => c!(letter_spacing),
@@ -5693,13 +5755,31 @@ fn font_weight_of(comps: &[Component]) -> Option<u16> {
             "normal" | "lighter" => Some(400),
             _ => None,
         },
-        [Component::Number(n)] => Some(*n as u16),
+        [Component::Number(n)] if (1.0..=1000.0).contains(n) => Some(*n as u16),
         _ => None,
     }
 }
 
-/// `font-style: normal | italic | oblique [<angle>]`. `oblique` with any
-/// trailing angle folds to `Oblique` (angle ignored).
+fn is_kw(c: &Component, word: &str) -> bool {
+    matches!(c, Component::Keyword(k) if k.eq_ignore_ascii_case(word))
+}
+
+/// E149-M2: a value of `font-stretch`, in percent.
+fn font_stretch_of(c: &Component) -> Option<f32> {
+    match c {
+        Component::Keyword(k) => starfish_css::font_stretch_keyword(k),
+        Component::Dimension { value, unit } if unit == "%" && *value >= 0.0 => Some(*value),
+        _ => None,
+    }
+}
+
+/// E149-M2: the `<angle>` of `oblique <angle>`, in degrees.
+fn oblique_angle(c: &Component) -> Option<f32> {
+    let Component::Dimension { value, unit } = c else { return None };
+    parse_angle_rad(&format!("{value}{unit}")).map(f32::to_degrees)
+}
+
+/// `font-style: normal | italic | oblique [<angle>]`.
 fn font_style_of(comps: &[Component]) -> Option<FontStyle> {
     match comps {
         [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
@@ -5789,17 +5869,17 @@ fn apply_font_shorthand(style: &mut ComputedStyle, comps: &[Component], ctx: EmC
         match c {
             Component::Keyword(k) => match k.to_ascii_lowercase().as_str() {
                 "normal" => {}
-                // shortcut: no font-stretch field — accepted and ignored.
-                "ultra-condensed" | "extra-condensed" | "condensed" | "semi-condensed"
-                | "semi-expanded" | "expanded" | "extra-expanded" | "ultra-expanded" => {}
+                _ if font_stretch_of(c).is_some() => {
+                    // E149-M2
+                    f.set_font_extra(FONT_STRETCH, font_stretch_of(c));
+                }
                 "small-caps" => f.font_variant_caps = FontVariantCaps::SmallCaps,
                 _ => {
                     if let Some(s) = font_style_of(one) {
                         f.font_style = s;
-                        // `oblique <angle>`: the angle is ignored, as in `font-style`.
-                        if matches!(comps.get(i + 1), Some(Component::Dimension { unit, .. })
-                            if matches!(unit.as_str(), "deg" | "grad" | "rad" | "turn"))
-                        {
+                        let angle = comps.get(i + 1).and_then(oblique_angle);
+                        if s == FontStyle::Oblique && angle.is_some() {
+                            f.set_font_extra(FONT_SLANT, angle);
                             i += 1;
                         }
                     } else if let Some(w) = font_weight_of(one) {

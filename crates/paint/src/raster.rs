@@ -1292,7 +1292,7 @@ fn draw_glyph_shadow(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb) -> Px 
     let mut placed = Vec::new();
     let mut area = PX_EMPTY;
     for g in glyphs.iter() {
-        let bmp = fonts.rasterize_indexed_glyph(g.face, g.glyph_id, &q);
+        let bmp = fonts.rasterize_indexed_glyph(g.face, g.glyph_id, &g.query(&q));
         if bmp.width > 0 && bmp.height > 0 {
             let gx = (pen_x + g.x_offset + bmp.left as f32).round() as i32;
             let gy = (baseline - g.y_offset - bmp.top as f32).round() as i32;
@@ -2025,7 +2025,7 @@ fn composite_text_clip_layer(
         let baseline = run.origin.1 + run.ascent;
         let mut pen_x = run.origin.0;
         for g in fonts.shape(&run.text, &q).iter() {
-            let bmp = fonts.rasterize_indexed_glyph(g.face, g.glyph_id, &q);
+            let bmp = fonts.rasterize_indexed_glyph(g.face, g.glyph_id, &g.query(&q));
             if bmp.width > 0 && bmp.height > 0 {
                 let gx = (pen_x + g.x_offset + bmp.left as f32).round() as i32;
                 let gy = (baseline - g.y_offset - bmp.top as f32).round() as i32;
@@ -2832,7 +2832,7 @@ fn draw_glyph_run(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb) -> Px {
     let glyphs = fonts.shape(text, &q);
     let mut area = PX_EMPTY;
     for g in glyphs.iter() {
-        let bmp = fonts.rasterize_indexed_glyph(g.face, g.glyph_id, &q);
+        let bmp = fonts.rasterize_indexed_glyph(g.face, g.glyph_id, &g.query(&q));
         if bmp.width > 0 && bmp.height > 0 {
             let gx = (pen_x + g.x_offset + bmp.left as f32).round() as i32;
             // y_offset is +up; the baseline grows downward, so subtract it.
@@ -4088,7 +4088,7 @@ fn draw_canvas_text(
     let mut combined = PathBuilder::new();
     let mut pen = 0.0_f32;
     for g in glyphs.iter() {
-        if let Some(path) = fonts.glyph_outline(g.face, g.glyph_id, &q) {
+        if let Some(path) = fonts.glyph_outline(g.face, g.glyph_id, &g.query(&q)) {
             // Translate the glyph outline (baseline at 0) to its pen x + y_offset.
             let t = Transform::from_translate(pen + g.x_offset, -g.y_offset);
             if let Some(path) = (*path).clone().transform(t) {

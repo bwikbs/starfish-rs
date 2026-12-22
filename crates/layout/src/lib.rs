@@ -53,6 +53,9 @@ pub use measure::{
 pub use responsive::{resolve_img_src, DEVICE_PIXEL_RATIO};
 pub use starfish_dom::{Document as DomDocument, NodeId};
 pub use starfish_style::{ComputedStyle, FontKerning, FontStyle, FontWeight};
+// E149
+pub use starfish_style::{FONT_SLANT, FONT_STRETCH, NO_OBLIQUE, NO_OPTICAL_SIZE};
+pub use starfish_style::{SIZE_ADJUST, SMALL_CAPS};
 
 use block::{layout_absolutes, layout_block};
 use boxtree::build_box_tree;
