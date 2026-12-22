@@ -10,6 +10,9 @@ use std::{cell::RefCell, rc::Rc};
 pub(crate) struct PropertyTableInner {
     pub(crate) map: FxHashMap<PropertyKey, (u32, Slot)>,
     pub(crate) keys: Vec<(PropertyKey, Slot)>,
+    // starfish: how many of `keys` were removed, see `UniqueShape::remove_property`. Those
+    // are not in `map`, or there with another index.
+    pub(crate) removed: u32,
 }
 
 impl PropertyTableInner {
@@ -18,12 +21,26 @@ impl PropertyTableInner {
         Self {
             map: FxHashMap::with_capacity_and_hasher(capacity, FxBuildHasher),
             keys: Vec::with_capacity(capacity),
+            removed: 0,
         }
     }
 
     /// Returns all the keys, in insertion order.
     pub(crate) fn keys(&self) -> Vec<PropertyKey> {
+        // starfish: without the removed ones.
+        if self.removed > 0 {
+            let mut left = Self::with_capacity(self.map.len());
+            left.keys = self.live_keys().map(|(_, key)| key.clone()).collect();
+            return left.keys();
+        }
         self.keys_cloned_n(self.keys.len() as u32)
+    }
+
+    /// starfish: the keys that were not removed, with their index in `keys`.
+    pub(crate) fn live_keys(&self) -> impl Iterator<Item = (usize, &(PropertyKey, Slot))> {
+        self.keys.iter().enumerate().filter(|(i, (key, _))| {
+            self.removed == 0 || self.map.get(key).is_some_and(|at| at.0 as usize == *i)
+        })
     }
 
     /// Returns `n` cloned keys, in insertion order.
@@ -58,7 +75,11 @@ impl PropertyTableInner {
             map.insert(key.clone(), (index as u32, *slot));
         }
 
-        Self { map, keys }
+        Self {
+            map,
+            keys,
+            removed: 0,
+        }
     }
 
     /// Insert a property entry into the table.

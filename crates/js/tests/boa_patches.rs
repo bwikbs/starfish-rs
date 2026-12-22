@@ -215,3 +215,65 @@ fn regexes_match_as_before() {
     let want = "3,,1,,,0,3,b,1,true,true,false,0,true,true,,a|1|b|2|,--b,1,0,false,éé,2-3,xa한b,false";
     assert_eq!(eval(code), want);
 }
+
+/// E150-M3: arrays, maps, sets and objects that are taken apart from the front or in
+/// the middle.
+#[test]
+fn removing_one_by_one_is_not_quadratic() {
+    for (what, n, run) in [
+        ("splice", 2_000, "const a = Array(n).fill(1); while (a.length > 2) a.splice(1, 1);"),
+        ("unshift", 2_000, "const a = []; for (let i = 0; i < n; i++) a.unshift(i);"),
+        ("Map", 5_000, "const m = new Map(Array(n).fill().map((_, i) => [i, i]));
+            for (let i = 0; i < n; i++) m.delete(i);"),
+        ("Set, oldest first", 5_000, "const s = new Set(Array(n).keys());
+            while (s.size) s.delete(s.values().next().value);"),
+        ("delete", 2_000, "const o = {}; for (let i = 0; i < n; i++) o['k' + i] = i;
+            for (let i = 0; i < n; i++) delete o['k' + i];"),
+    ] {
+        assert_not_quadratic(what, n, &format!("function run(n) {{ {run} }}"));
+    }
+}
+
+/// E150-M3: iterators over what changes meanwhile, and after a `clear`.
+#[test]
+fn collections_that_change_while_iterated() {
+    let code = "
+        const m = new Map(), s = new Set(), seen = [];
+        for (let i = 0; i < 100; i++) { m.set(i, i); s.add(i); }
+        const it = m.keys(); it.next();
+        for (const k of m.keys()) {
+          if (k % 3) m.delete(k);
+          if (k == 50) m.set('new', 1);
+          if (k % 10 == 0) seen.push(k);
+        }
+        for (const v of s) {
+          s.delete(v); s.delete(v + 1);
+          if (v == 90) s.add('last');
+          if (v > 88) seen.push(v);
+        }
+        seen.push(it.next().value, m.size, s.size, [...m.keys()].slice(-2).join('-'));
+        m.set('a', 1); it.next(); m.clear(); m.set('b', 2);
+        seen.push(it.next().value, [...m.keys()].join());
+        const d = new Set([1, 2, 3, 4]).difference(new Set([1, 2, 3])); seen.push([...d].join('-'));
+        seen.join()";
+    assert_eq!(eval(code), "0,10,20,30,40,50,60,70,80,90,90,92,94,96,98,3,35,0,99-new,b,b,4");
+}
+
+/// E150-M3: `splice` and `unshift` in one move, where that is allowed.
+#[test]
+fn splice_and_unshift_of_any_array() {
+    let code = "
+        const out = [];
+        const show = (a) => out.push(a.length + ':' + Object.keys(a).map((k) => k + a[k]));
+        const a = [1, 2, 3]; a.unshift(1.5, 'x'); show(a); show(a.splice(1, 3, 9)); show(a);
+        a.splice(-1, 0, 7, 8, 9); show(a);
+        const hole = [1, , 3]; hole.unshift(0); show(hole); hole.splice(0, 1); show(hole);
+        const f = Object.preventExtensions([1, 2]);
+        try { f.unshift(0); } catch (e) { out.push(e.name); } show(f);
+        class B extends Array {} const b = B.from([1, 2, 3]);
+        out.push(b.splice(0, 1) instanceof B); show(b);
+        out.join()";
+    let want = "5:01.5,1x,21,32,43,3:0x,11,22,3:01.5,19,23,6:01.5,19,27,38,49,53,\
+                4:00,11,33,3:01,23,TypeError,2:01,12,true,2:02,13";
+    assert_eq!(eval(code), want);
+}

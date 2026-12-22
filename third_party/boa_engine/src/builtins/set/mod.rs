@@ -504,6 +504,7 @@ impl Set {
                     if let Some(k) = set.get_index(index) {
                         k.clone()
                     } else {
+                        index += 1; // starfish: or this never ends.
                         continue;
                     }
                 } else {
@@ -1036,6 +1037,7 @@ impl Set {
 
         // 4. Let resultSetData be a copy of O.[[SetData]].
         let mut result_set = this.borrow().data().clone();
+        result_set.lock(); // starfish: the loops below go by index.
 
         // 5. If SetDataSize(O.[[SetData]]) ≤ otherRec.[[Size]], then
         if result_set.len() <= other_rec.size {
@@ -1088,6 +1090,7 @@ impl Set {
                 result_set.delete(&next);
             }
         }
+        result_set.unlock();
 
         // 7. Let result be OrdinaryObjectCreate(%Set.prototype%, « [[SetData]] »).
         // 8. Set result.[[SetData]] to resultSetData.

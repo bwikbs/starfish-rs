@@ -33,7 +33,11 @@ impl SetIteratorLock {
 
 impl Finalize for SetIteratorLock {
     fn finalize(&self) {
-        self.0.borrow_mut().data_mut().unlock();
+        // starfish: a collection may run while the object is borrowed (an inline cache is
+        // set), which was a panic. Then the empty entries of this one stay.
+        if let Ok(mut object) = self.0.try_borrow_mut() {
+            object.data_mut().unlock();
+        }
     }
 }
 
@@ -117,6 +121,8 @@ impl SetIterator {
                 let mut entries = obj.0.borrow_mut();
                 let entries = entries.data_mut();
                 let len = entries.full_len();
+                // starfish: over those empty at the start in one step.
+                set_iterator.next_index = set_iterator.next_index.max(entries.first_index());
                 loop {
                     let element = entries.get_index(set_iterator.next_index);
                     set_iterator.next_index += 1;
