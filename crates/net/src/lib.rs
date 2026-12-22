@@ -12,10 +12,10 @@ pub use url::{quirks, Url}; // E147-M6: `quirks`
 
 mod blob_store; // E98-M4
 mod cache;
-mod cors; // E143-M10
 pub mod csp; // E102-M5
 mod data;
 mod encoding; // E98-M1
+pub mod fetch; // E145-M1
 mod form; // E143-M3
 pub mod framing; // E99-M3
 mod http;
@@ -23,13 +23,11 @@ mod loader;
 mod resolve;
 mod router;
 pub mod sse; // E102-M3
-mod together; // E147-M2
 #[cfg(feature = "websocket")] // E104-M5
 pub mod websocket; // E102-M2
 
 pub use blob_store::{register_blob_url, revoke_blob_url};
 pub use cache::CachingLoader;
-pub use cors::{fetch_cors, CorsRequest}; // E143-M10
 pub use data::DataLoader;
 /// E143-M6: `s` with its percent escapes decoded, as UTF-8.
 pub fn percent_decode(s: &str) -> String {
@@ -41,6 +39,6 @@ pub use http::{is_wpt_host, HttpLoader};
 pub use loader::{is_javascript, mime_essence}; // E147-M2
 pub use loader::{LoadError, LocalLoader, Resource, ResourceLoader};
 pub use loader::{NetRequest, NetResponse, Redirect}; // E98-M5
+pub use loader::{CorsCache, Job, MayFollow}; // E145-M3
 pub use resolve::{base_url_from_input, file_url_from_path};
 pub use router::RouterLoader;
-pub use together::together; // E147-M2

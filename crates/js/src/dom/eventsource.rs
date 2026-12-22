@@ -13,6 +13,7 @@ use boa_engine::{
     js_string, Context, Finalize, JsData, JsObject, JsResult, JsString, JsValue, NativeFunction,
     Source, Trace,
 };
+use starfish_net::fetch::Credentials;
 use starfish_net::sse::{self, Msg};
 use starfish_net::Url;
 
@@ -77,28 +78,25 @@ fn open(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> 
         .get(2)
         .and_then(JsValue::as_callable)
         .ok_or_else(|| type_err("not a function"))?;
-    let doc = ctx
-        .realm()
-        .host_defined()
-        .get::<DomState>()
-        .map(|s| s.current_url.borrow().clone());
-    let doc_origin = doc.map(|u| u.origin());
-    let same_origin = doc_origin.as_ref() == Some(&url.origin());
-    let credentials = same_origin || with_credentials;
+    // E145-M2: the thread follows the rules of `starfish_net::fetch::Flow`.
+    let client = crate::frames::client(ctx);
     let cookies = match loader_and_base(ctx) {
-        Some((loader, _)) if credentials => loader.cookies(&url),
+        Some((loader, _)) => loader.cookies_from(&url, &client.origin),
         _ => String::new(),
-    };
-    let req = sse::Request {
-        cors_origin: (!same_origin)
-            .then(|| doc_origin.map_or("null".into(), |o| o.ascii_serialization())),
-        url,
-        credentials,
-        cookies,
     };
     let closed = Arc::new(AtomicBool::new(false));
     let (tx, rx) = std::sync::mpsc::channel();
-    sse::spawn(req, closed.clone(), tx);
+    // Asked here too, for the page to be told of it.
+    if super::csp::allows_request(ctx, "connect-src", &url, (&url, false)) {
+        let credentials = match with_credentials {
+            true => Credentials::Include,
+            false => Credentials::SameOrigin,
+        };
+        let csp = super::csp::policies(ctx);
+        sse::spawn(sse::Request { url, client, csp, credentials, cookies }, closed.clone(), tx);
+    } else {
+        let _ = tx.send(Msg::Fail);
+    }
     let source = Stream {
         rx,
         callback,

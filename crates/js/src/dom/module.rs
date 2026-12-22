@@ -12,6 +12,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::rc::Rc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use boa_engine::builtins::promise::ResolvingFunctions;
 use boa_engine::job::PromiseJob;
@@ -23,7 +24,8 @@ use boa_engine::{
 };
 use starfish_dom::{Document, NodeId};
 use starfish_net::csp::Csp;
-use starfish_net::{ResourceLoader, Url};
+use starfish_net::fetch::{Client, Credentials, FetchRequest, Mode};
+use starfish_net::{Redirect, ResourceLoader, Url};
 
 use super::{script, type_err, DomState};
 use crate::importmap::ImportMap;
@@ -51,6 +53,16 @@ impl Kind {
         })
     }
 
+    /// The `Accept` header of its request.
+    fn accept(self) -> &'static str {
+        match self {
+            Kind::Js => "*/*",
+            Kind::Json => "application/json,*/*;q=0.5",
+            Kind::Css => "text/css,*/*;q=0.1",
+            Kind::Text => "text/plain,*/*;q=0.5",
+        }
+    }
+
     fn directive(self) -> &'static str {
         match self {
             Kind::Js => "script-src",
@@ -61,23 +73,33 @@ impl Kind {
 }
 
 /// "Script fetch options": what a script and all it imports are asked for with.
-#[derive(Default)]
+#[derive(Clone)]
 struct Options {
     nonce: Option<String>,
-    /// `crossorigin=use-credentials`.
-    cookies: bool,
+    credentials: Credentials,
+    /// The referrer policy, or empty: the document's.
+    policy: String,
     /// The parser made the script.
     parser: bool,
+}
+
+impl Default for Options {
+    fn default() -> Options {
+        let credentials = Credentials::SameOrigin;
+        Options { nonce: None, credentials, policy: String::new(), parser: false }
+    }
 }
 
 impl Options {
     fn of(doc: &Document, id: NodeId, parser: bool) -> Options {
         let attr = |n| doc.get_attribute(id, n);
-        Options {
-            nonce: attr("nonce").map(str::to_string),
-            cookies: attr("crossorigin").is_some_and(|c| c.eq_ignore_ascii_case("use-credentials")),
-            parser,
-        }
+        let include = |c: &str| c.eq_ignore_ascii_case("use-credentials");
+        let credentials = match attr("crossorigin").is_some_and(include) {
+            true => Credentials::Include,
+            false => Credentials::SameOrigin,
+        };
+        let policy = attr("referrerpolicy").unwrap_or_default().trim().to_ascii_lowercase();
+        Options { nonce: attr("nonce").map(str::to_string), credentials, policy, parser }
     }
 }
 
@@ -89,7 +111,7 @@ pub(crate) struct Origin {
     #[unsafe_ignore_trace]
     base: Option<Url>,
     #[unsafe_ignore_trace]
-    options: Rc<Options>,
+    options: Arc<Options>,
     /// What a module imports: they are resolved when it is parsed.
     #[unsafe_ignore_trace]
     wants: Rc<RefCell<Vec<(ModuleRequest, Want)>>>,
@@ -101,7 +123,7 @@ pub(crate) struct Origin {
 impl Origin {
     /// Of the classic script `id`, which came from `base` unless it is inline.
     pub(crate) fn of(doc: &Document, id: NodeId, base: Option<Url>, parser: bool) -> Origin {
-        let options = Rc::new(Options::of(doc, id, parser));
+        let options = Arc::new(Options::of(doc, id, parser));
         Origin { base, options, ..Origin::default() }
     }
 
@@ -158,7 +180,9 @@ struct Call {
 struct Want {
     url: Url,
     kind: Kind,
-    options: Rc<Options>,
+    /// The script that imports it; `None`: the document asks.
+    referrer: Option<Url>,
+    options: Arc<Options>,
     /// Its `integrity` metadata, or empty.
     integrity: String,
 }
@@ -183,16 +207,16 @@ fn integrity_of(ctx: &Context, url: &Url) -> String {
 // --- fetching ---
 
 /// Who asks: the document or worker, as it is when a graph starts to load.
-struct Client {
+struct Asker {
+    client: Client,
     csp: Csp,
     /// `csp` is `Modules::outside`.
     outside: bool,
-    /// Its origin, serialized, and its URL.
-    origin: String,
-    page: Url,
+    /// The referrer policy of the document.
+    policy: String,
 }
 
-impl Client {
+impl Asker {
     fn directive(&self, kind: Kind) -> &'static str {
         match kind {
             Kind::Js if self.outside => "worker-src",
@@ -206,68 +230,66 @@ pub(crate) struct Answer {
     pub content_type: Option<String>,
     /// After redirects.
     pub url: Url,
+    /// The referrer policy its script asks for.
+    pub policy: Option<String>,
 }
 
-/// The one place that says whether a module may be loaded and read: the policy of
-/// the page is asked about each URL on the way, and every other origin has to agree
-/// (modules are always asked for with CORS). `own`: the URL is of the page's origin.
-/// `block` is told what the policy refused.
-fn ask(
-    loader: &dyn ResourceLoader,
-    client: &Client,
-    want: &Want,
-    own: bool,
-    block: &dyn Fn(),
-) -> Result<Answer, String> {
-    let (url, options) = (&want.url, &want.options);
-    let why = |why: &str| format!("failed to load module {url}: {why}");
-    let refused = Cell::new(false);
-    let mut allowed = |to: &Url| {
+/// Why [`ask`] gave nothing, and whether the policy of the page refused it.
+type Denied = (String, bool);
+
+/// The one place that says whether a module may be loaded and read. The rules are those
+/// of `starfish_net::fetch`: modules are always asked for with CORS, and the policy
+/// is asked about each URL on the way.
+fn ask(loader: &dyn ResourceLoader, asker: &Asker, want: &Want) -> Result<Answer, Denied> {
+    let options = &want.options;
+    let mut refused = false;
+    let mut may = |to: &Url, redirected: bool| {
         let nonce = options.nonce.as_deref();
-        let ok = client.csp.allows_script(client.directive(want.kind), to, nonce, options.parser);
-        if !ok && !refused.replace(true) {
-            block();
-        }
+        let directive = asker.directive(want.kind);
+        let ok = asker.csp.allows_script(directive, (to, redirected), nonce, options.parser);
+        refused |= !ok;
         ok
     };
-    let res = match url.scheme() {
-        "http" | "https" => {
-            let ask = starfish_net::CorsRequest {
-                origin: &client.origin,
-                page: &client.page,
-                cors: Some(options.cookies),
-            };
-            let res = starfish_net::fetch_cors(loader, url, &ask, &mut allowed);
-            res.map(|res| {
-                let mut types = res.headers.iter();
-                let ty = types.find(|(n, _)| n.eq_ignore_ascii_case("content-type"));
-                let content_type = ty.map(|(_, v)| v.clone());
-                Answer { bytes: res.body, content_type, url: res.url }
-            })
-        }
-        _ if !own || !allowed(url) => None,
-        _ => match loader.fetch(url) {
-            Ok(res) => {
-                let url = res.final_url.unwrap_or_else(|| url.clone());
-                Some(Answer { bytes: res.bytes, content_type: res.content_type, url })
-            }
-            Err(e) => return Err(why(&e.to_string())),
+    let policy = Some(&options.policy).filter(|p| !p.is_empty()).unwrap_or(&asker.policy);
+    let request = FetchRequest {
+        method: "GET".into(),
+        url: want.url.clone(),
+        headers: vec![("Accept".into(), want.kind.accept().into())],
+        body: None,
+        streamed: false,
+        mode: Mode::Cors,
+        credentials: options.credentials,
+        redirect: Redirect::Follow,
+        referrer: None,
+        policy: policy.clone(),
+        integrity: want.integrity.clone(),
+    };
+    // The request is the client's; its referrer is the script that imports, which may
+    // be of another origin than the page and is no URL the page chose.
+    let mut client = asker.client.clone();
+    client.url = want.referrer.clone().unwrap_or(client.url);
+    let res = starfish_net::fetch::fetch(loader, &client, request, &mut may);
+    let failed = |why: &str| (format!("failed to load module {}: {why}", want.url), refused);
+    let res = match res {
+        Ok(res) if (200..300).contains(&res.status) => res,
+        _ if refused => return Err(failed("Content-Security-Policy refused it")),
+        _ => return Err(failed("there is no such file, or its server does not share it")),
+    };
+    let ty = res.headers.iter().find(|(n, _)| n.eq_ignore_ascii_case("content-type"));
+    let answer = Answer {
+        content_type: ty.map(|(_, v)| v.clone()),
+        policy: starfish_net::fetch::header_policy(&res.headers),
+        bytes: res.body.unwrap_or_default(),
+        url: match Url::parse(&res.url) {
+            Ok(url) if res.redirected => url,
+            _ => want.url.clone(), // with its fragment
         },
     };
-    let res = match res {
-        Some(res) => res,
-        None if refused.get() => return Err(why("Content-Security-Policy refused it")),
-        None => return Err(why("there is no such file, or its server does not share it")),
-    };
-    accept(want, res)
+    accept(want, answer).map_err(|why| (why, false))
 }
 
-/// Is `res`, which the page may read, what `want` asks for?
+/// Has `res`, which the page may read, the type `want` asks for?
 fn accept(want: &Want, res: Answer) -> Result<Answer, String> {
-    let why = |why: &str| format!("failed to load module {}: {why}", want.url);
-    if !starfish_net::csp::integrity_matches(&want.integrity, &res.bytes) {
-        return Err(why("integrity mismatch"));
-    }
     let ty = res.content_type.as_deref().unwrap_or_default();
     let essence = starfish_net::mime_essence(ty);
     let ok = match want.kind {
@@ -279,9 +301,34 @@ fn accept(want: &Want, res: Answer) -> Result<Answer, String> {
         Kind::Text => true,
     };
     if !ok {
-        return Err(why(&format!("{essence:?} is not its MIME type")));
+        return Err(format!("failed to load module {}: {essence:?} is not its MIME type", want.url));
     }
     Ok(res)
+}
+
+/// The referrer policy of `doc`: its last valid `<meta name=referrer>`, as fetch.js
+/// reads it.
+fn document_policy(doc: &Document) -> String {
+    let mut policy = String::new();
+    let mut stack = vec![doc.root()];
+    while let Some(n) = stack.pop() {
+        stack.extend(doc.children(n).into_iter().rev());
+        let attr = |name| doc.get_attribute(n, name).map(|v| v.trim().to_ascii_lowercase());
+        if doc.tag_name(n) != Some("meta") || attr("name").as_deref() != Some("referrer") {
+            continue;
+        }
+        let content = attr("content").unwrap_or_default();
+        let content = match content.as_str() {
+            "never" => "no-referrer",
+            "default" => "strict-origin-when-cross-origin",
+            "always" => "unsafe-url",
+            "origin-when-crossorigin" => "origin-when-cross-origin",
+            other => other,
+        };
+        let header = [("referrer-policy".to_string(), content.to_string())];
+        policy = starfish_net::fetch::header_policy(&header).unwrap_or(policy);
+    }
+    policy
 }
 
 /// "JSON MIME type".
@@ -309,23 +356,33 @@ fn fill(ctx: &mut Context, wants: &[Want]) -> HashMap<Key, String> {
     let Some((loader, _)) = super::loader_and_base(ctx).filter(|_| !missing.is_empty()) else {
         return failed;
     };
-    let origin = crate::frames::own_origin(ctx);
-    let client = with(ctx, |s| {
+    let client = crate::frames::client(ctx);
+    let asker = with(ctx, |s| {
         let outside = s.modules.outside.borrow().clone();
-        let (own, page) = (|| Csp::of(s.doc.borrow().csp()), s.current_url.borrow().clone());
-        Client { outside: outside.is_some(), csp: outside.unwrap_or_else(own), origin, page }
+        let doc = s.doc.borrow();
+        let (policy, own) = (document_policy(&doc), || Csp::of(doc.csp()));
+        Asker { client, outside: outside.is_some(), csp: outside.unwrap_or_else(own), policy }
     });
-    let Some(client) = client else { return failed };
-    let own: Vec<bool> =
-        missing.iter().map(|w| super::resource::same_origin(ctx, &w.url)).collect();
-    let blocked = RefCell::new(Vec::new());
-    let got = starfish_net::together(loader, missing.len(), |i, loader, send| {
-        let block = || if send { blocked.borrow_mut().push(i) };
-        ask(loader, &client, &missing[i], own[i], &block)
-    });
-    for i in blocked.take() {
-        let w = &missing[i];
-        super::csp::violation(ctx, None, client.directive(w.kind), w.url.as_str());
+    let Some(asker) = asker else { return failed };
+    // Several at once, if the loader can.
+    let ahead: Vec<Mutex<Option<Result<Answer, Denied>>>> =
+        missing.iter().map(|_| Mutex::default()).collect();
+    if missing.len() > 1 {
+        loader.parallel(missing.len(), &|net, i| {
+            let got = ask(net, &asker, &missing[i]);
+            *ahead[i].lock().unwrap_or_else(PoisonError::into_inner) = Some(got);
+        });
+    }
+    let ahead = ahead.into_iter().map(|a| a.into_inner().unwrap_or_else(PoisonError::into_inner));
+    let got: Vec<Result<Answer, Denied>> = missing
+        .iter()
+        .zip(ahead)
+        .map(|(want, got)| got.unwrap_or_else(|| ask(loader, &asker, want)))
+        .collect();
+    for (want, got) in missing.iter().zip(&got) {
+        if matches!(got, Err((_, true))) {
+            super::csp::violation(ctx, None, asker.directive(want.kind), want.url.as_str());
+        }
     }
     for (want, got) in missing.into_iter().zip(got) {
         match got {
@@ -333,7 +390,7 @@ fn fill(ctx: &mut Context, wants: &[Want]) -> HashMap<Key, String> {
                 let entry = create(ctx, &want, answer).map_err(|e| refused_by(e, ctx));
                 with(ctx, |s| s.modules.map.borrow_mut().insert(want.key(), entry));
             }
-            Err(why) => drop(failed.insert(want.key(), why)),
+            Err((why, _)) => drop(failed.insert(want.key(), why)),
         }
     }
     failed
@@ -346,7 +403,10 @@ fn create(ctx: &mut Context, want: &Want, answer: Answer) -> JsResult<Module> {
     let text = String::from_utf8_lossy(bytes);
     match want.kind {
         Kind::Js => {
-            let options = want.options.clone();
+            let mut options = want.options.clone();
+            if let Some(policy) = answer.policy.clone() {
+                Arc::make_mut(&mut options).policy = policy;
+            }
             let origin = Origin { base: Some(answer.url.clone()), options, ..Origin::default() };
             parse(ctx, &text, &answer.url, origin)
         }
@@ -511,7 +571,7 @@ fn want(ctx: &Context, origin: &Origin, request: &ModuleRequest) -> JsResult<Wan
     }
     let url = resolve(ctx, origin, &request.specifier().to_std_string_lossy())?;
     let (options, integrity) = (origin.options.clone(), integrity_of(ctx, &url));
-    Ok(Want { url, kind, options, integrity })
+    Ok(Want { url, kind, referrer: origin.base.clone(), options, integrity })
 }
 
 fn resolve(ctx: &Context, origin: &Origin, specifier: &str) -> JsResult<Url> {
@@ -665,13 +725,19 @@ fn settle(ctx: &mut Context, result: Loaded, promise: ResolvingFunctions) {
 pub(crate) fn run_classic(
     ctx: &mut Context,
     code: &str,
+    url: Option<&Url>,
     origin: Option<Origin>,
 ) -> JsResult<JsValue> {
     let source = Source::from_bytes(code.as_bytes());
-    let Some(origin) = origin else {
-        return ctx.eval(source);
+    let host = origin.unwrap_or_default().host();
+    let script = match url {
+        Some(url) => {
+            let source = source.with_path(Path::new(url.as_str()));
+            Script::parse_with(source, None, host, ctx)
+        }
+        None => Script::parse_with(source, None, host, ctx),
     };
-    Script::parse_with(source, None, origin.host(), ctx)?.evaluate(ctx)
+    script?.evaluate(ctx)
 }
 
 /// What the element `id` makes a module script of. `None`: the policy of the page
@@ -682,7 +748,7 @@ fn root(ctx: &mut Context, id: NodeId, parser: bool) -> Option<Root> {
         let doc = s.doc.borrow();
         let src = crate::collect::script_src(&doc, id).map(|src| src.trim().to_string());
         let integrity = doc.get_attribute(id, "integrity").map(str::to_string);
-        let options = Rc::new(Options::of(&doc, id, parser));
+        let options = Arc::new(Options::of(&doc, id, parser));
         let code = crate::collect::inline_text(&doc, id);
         (src, integrity, options, code, s.current_url.borrow().clone())
     });
@@ -702,7 +768,7 @@ fn root(ctx: &mut Context, id: NodeId, parser: bool) -> Option<Root> {
         return refused(&format!("failed to load module script {src:?}: bad URL"));
     };
     let integrity = integrity.unwrap_or_else(|| integrity_of(ctx, &url));
-    Some(Root::Want(Want { url, kind: Kind::Js, options, integrity }))
+    Some(Root::Want(Want { url, kind: Kind::Js, referrer: None, options, integrity }))
 }
 
 /// Prepare the module scripts `scripts`; [`run`] runs one. `parser`: they were parsed,
@@ -817,10 +883,10 @@ fn preloaded(ctx: &Context, id: NodeId) -> Option<Want> {
             _ => Kind::Js,
         };
         let integrity = doc.get_attribute(id, "integrity").map(str::to_string);
-        Some((url, kind, integrity, Rc::new(Options::of(&doc, id, false))))
+        Some((url, kind, integrity, Arc::new(Options::of(&doc, id, false))))
     })??;
     let integrity = integrity.unwrap_or_else(|| integrity_of(ctx, &url));
-    Some(Want { url, kind, options, integrity })
+    Some(Want { url, kind, referrer: None, options, integrity })
 }
 
 /// Run the module script of a worker, which came from `url` as `answer`: the promise of
@@ -829,12 +895,13 @@ fn preloaded(ctx: &Context, id: NodeId) -> Option<Want> {
 #[cfg(feature = "workers")]
 pub(crate) fn run_worker(
     ctx: &mut Context,
-    (url, cookies): (&Url, bool),
+    (url, credentials): (&Url, Credentials),
     answer: Answer,
     outside: Csp,
 ) -> Result<JsPromise, String> {
-    let options = Rc::new(Options { cookies, ..Options::default() });
-    let want = Want { url: url.clone(), kind: Kind::Js, options, integrity: String::new() };
+    let options = Arc::new(Options { credentials, ..Options::default() });
+    let (url, integrity) = (url.clone(), String::new());
+    let want = Want { url, kind: Kind::Js, referrer: None, options, integrity };
     let answer = accept(&want, answer)?;
     let made = create(ctx, &want, answer).map_err(|e| e.to_string())?;
     with(ctx, |s| {

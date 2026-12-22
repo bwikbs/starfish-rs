@@ -1,6 +1,6 @@
 # Roadmap — Epic 147: ES modules
 
-Runs after Epic 143, beside Epics 145 to 150. Sites made with a bundler (Vite,
+Runs after Epic 143, after Epic 145, beside Epics 146 to 150. Sites made with a bundler (Vite,
 VitePress, SvelteKit) or with an import map load their code as modules, and the
 engine ran none of it: `<script type=module>` was skipped, and the `nomodule`
 bundle for old browsers ran in its place.
@@ -53,12 +53,13 @@ Vue, React, Preact and Lit run from a CDN through an import map.
   Cycles that fail to link, `await` in a cycle, a throw after an `await` and a module
   imported while it runs end as ECMA-262 says. A host can load a graph itself
   (`requests`, `set_loaded`) and take each `import()` (`ModuleLoader::import_call`).
-- **M2** (`net/src/together.rs`): `together` runs several requests that each follow
-  rules of their own, with the first request of each sent at the same time
-  (`ResourceLoader::request_many`). It asks each of them what it wants first, with a
-  loader that notes the request and fails.
-- **M3** (`js/src/dom/module.rs`): `ask` is the one place that decides whether a
-  module may be loaded and read. `fill` puts modules into the module map of the
+- **M2** (`net/src/{csp,fetch,loader}.rs`): what `starfish_net::fetch` (Epic 145)
+  lacked for modules: `'strict-dynamic'`, for all scripts, MIME types, a `data:` URL
+  with a `?`.
+- **M3** (`js/src/dom/module.rs`): `ask` is the one place where a module is
+  asked for: with `starfish_net::fetch::fetch`, so all of its rules hold (CORS, each
+  redirect, credentials, mixed content, `file:`), with the script that imports as the
+  referrer. `fill` puts modules into the module map of the
   document (by URL and type). `load` loads graphs level by level, each level
   together, before Boa links them. The parser's steps (`collect::What`) are: a
   classic script, an import map, the load of a module script's graph, and after
@@ -87,22 +88,19 @@ imports 0.32 s (release build, local files, the start of the engine included).
 | # | What | Files | Check | Status |
 |---|---|---|---|---|
 | **E147-M1** | Module graphs of any length and shape in Boa. | `third_party/boa_engine/src/{module,script,vm}` | `js/tests/boa_patches.rs` | ✅ |
-| **E147-M2** | Requests sent together; `'strict-dynamic'`, `integrity`. | `net/src/{together,router,csp,loader,data}.rs` | their tests | ✅ |
+| **E147-M2** | `'strict-dynamic'`, MIME types. | `net/src/{csp,fetch,loader,data}.rs` | their tests | ✅ |
 | **E147-M3** | Module scripts, `import()`, JSON, CSS and text modules, `nomodule`. | `js/src/dom/{module,script}.rs`, `js/src/{collect,lib,frames}.rs` | `js/tests/e147_modules.rs`, `the-script-element/module/*` | ✅ |
 | **E147-M4** | Import maps. | `js/src/importmap.rs` | `import-maps/*` | ✅ |
 | **E147-M5** | `modulepreload`, module workers, modules in frames. | `js/src/dom/resource.rs`, `js/src/worker/` | `preload/modulepreload*`, `workers/modules/*` | ✅ |
 | **E147-M6** | The parts of a `URL`; live `searchParams`. | `js/src/dom/url.rs` | `url/*` | ✅ |
 | **E147-M7** | What a review against Chrome found: the grammar, workers, timers, failed fetches, written modules, long chains of re-exports. | `third_party/boa_{parser,engine}`, `js/src/dom/{module,script,timer,url}.rs`, `js/src/worker/` | `js/tests/{boa_patches,e147_modules}.rs` | ✅ |
-| **E147-M8** | Integration. | | | |
+| **E147-M8** | Over the fetch of Epic 145: referrers, `Accept`, credentials, mixed content; no base URL for scripts of others. | `js/src/dom/{module,script,csp}.rs`, `js/src/collect.rs` | `requests_say_who_imports`, `the-script-element/module/referrer-*` | ✅ |
+| **E147-M9** | Integration. | | | |
 
 ## Left
 
-- With Epic 145: `ask` has to call `starfish_net::fetch::fetch`. That brings the
-  `Referer` and `referrerpolicy` of modules (`referrer-*`, `module-import-referrer`,
-  `modulepreload-referrer*`), their `Accept` header (`http-accept-header`) and
-  `credentials: 'omit'` of a worker. A classic script of another origin that the page
-  may not read has to give its `import()`s the base URL `about:blank` (`base-url`),
-  and `'strict-dynamic'` should hold for classic scripts too.
+- The policy a script of another origin sets with `Referrer-Policy` for what it
+  imports counts only if its server exposes that header.
 - The loader is synchronous: a slow module does not let a fast one overtake it
   (`inline-async-execorder`), and an import map cannot come while a graph loads
   (`resolution-consistency-*`). A timer does not run while a module is on its way

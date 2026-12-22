@@ -229,6 +229,28 @@ pub fn resolve_img_src(doc: &Document, img_id: NodeId, vp: Viewport, dpr: f32) -
     doc.get_attribute(img_id, "src").map(str::to_string)
 }
 
+/// E145-M7: at the end of the URL of an image that is asked for with CORS: with
+/// cookies, and without. (Before `starfish_style::AS_STORED`.)
+const CORS: [(&str, &str); 2] =
+    [("use-credentials", "#starfish-cors-cookies"), ("anonymous", "#starfish-cors")];
+
+/// E145-M7: what the image element `id` shows of `src`: another file than an element
+/// without `crossorigin` does, as the server may refuse one of them.
+pub fn image_key(doc: &Document, id: NodeId, src: String) -> String {
+    let Some(mode) = doc.get_attribute(id, "crossorigin") else {
+        return src;
+    };
+    let cookies = usize::from(!mode.eq_ignore_ascii_case(CORS[0].0));
+    src + CORS[cookies].1
+}
+
+/// The URL in a key of an image, and the `crossorigin` it is asked for with.
+pub fn image_file(key: &str) -> (&str, Option<&'static str>) {
+    let key = key.strip_suffix(starfish_style::AS_STORED).unwrap_or(key);
+    let mut found = CORS.iter().filter_map(|(mode, mark)| Some((key.strip_suffix(mark)?, *mode)));
+    found.next().map_or((key, None), |(url, mode)| (url, Some(mode)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

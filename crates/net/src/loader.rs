@@ -2,6 +2,8 @@
 //! (`file://` only in M1). Implementations never panic — every failure is a
 //! `LoadError` value.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::path::PathBuf;
 
 use url::Url;
@@ -100,7 +102,8 @@ pub struct Resource {
     pub content_type: Option<String>,
     pub final_url: Option<Url>,
     /// E102-M5: the response headers (lowercase names) when the loader has
-    /// them (`HttpLoader`); empty otherwise.
+    /// them (`HttpLoader`); empty otherwise. E145-M3: with a [`HOP`] for each
+    /// redirect it followed.
     pub headers: Vec<(String, String)>,
 }
 
@@ -123,6 +126,12 @@ impl Resource {
         // Trimmed of HTTP whitespace only (a vertical tab stays part of it).
         let http_ws = |c: char| c == ' ' || c == '\t';
         named.flat_map(|(_, v)| v.split(',')).map(move |v| v.trim_matches(http_ws))
+    }
+
+    /// E145-M3: the URLs redirects led to, and the final one.
+    pub fn hops(&self) -> impl Iterator<Item = Url> + '_ {
+        let hops = self.headers.iter().filter(|(n, _)| n == HOP);
+        hops.filter_map(|(_, u)| Url::parse(u).ok()).chain(self.final_url.clone())
     }
 
     /// E102-M5: Fetch §2.10 "should response to request be blocked due to
@@ -168,6 +177,19 @@ pub fn is_javascript(content_type: &str) -> bool {
     ];
     js.contains(&mime_essence(content_type).as_str())
 }
+/// E145-M3: the name `Resource::headers` files the URL of each followed redirect
+/// under. No header a server sends has a `:` in its name.
+pub(crate) const HOP: &str = ":hop";
+
+/// E145-M3: what [`crate::fetch::load`] got with CORS, by who asked for what: the
+/// origin, whether with cookies, and the URL.
+pub type CorsCache = RefCell<HashMap<(String, bool, Url), Result<Resource, LoadError>>>;
+
+/// E145-M3: may a load of the first URL follow a redirect to the second?
+pub type MayFollow<'a> = dyn Fn(&Url, &Url) -> bool + Sync + 'a;
+
+/// E145-M7: one of the jobs of [`ResourceLoader::parallel`].
+pub type Job<'a> = dyn Fn(&dyn ResourceLoader, usize) + Sync + 'a;
 
 /// E98-M5: what `fetch` / `XMLHttpRequest` send: any method, request
 /// headers (values are byte strings: one `char` ≤ U+00FF per byte), a body.
@@ -196,9 +218,6 @@ pub enum Redirect {
     Error,
     /// The redirect response itself is returned.
     Manual,
-    /// E144-M12: as `Follow` for a request whose body was a stream and cannot be
-    /// sent again: only a 303, which drops the body, is followed.
-    Streamed,
 }
 
 /// E98-M5: a response of any status with its headers in order (values are
@@ -221,6 +240,14 @@ pub struct NetResponse {
 pub trait ResourceLoader {
     fn fetch(&self, url: &Url) -> Result<Resource, LoadError>;
 
+    /// E145-M3: as `fetch`, but a redirect is followed only where `may` allows.
+    /// The default asks once the redirects have been followed.
+    fn fetch_if(&self, url: &Url, may: &dyn Fn(&Url) -> bool) -> Result<Resource, LoadError> {
+        let res = self.fetch(url)?;
+        let to = res.hops().find(|to| to != url && !may(to));
+        to.map_or(Ok(res), |to| Err(redirect_refused(&to)))
+    }
+
     /// Send `body` with a POST request. The default refuses: only loaders
     /// that talk to a server can post.
     fn post(&self, url: &Url, _content_type: &str, _body: &[u8]) -> Result<Resource, LoadError> {
@@ -235,10 +262,22 @@ pub trait ResourceLoader {
         request_by_fetch(self, req)
     }
 
-    /// E147-M2: send every request, the answers in their order. The default sends
-    /// them one by one; a network loader may overlap them.
-    fn request_many(&self, reqs: &[NetRequest]) -> Vec<Result<NetResponse, LoadError>> {
-        reqs.iter().map(|r| self.request(r)).collect()
+    /// E145-M7: `post` that follows only the redirects `may` allows.
+    fn post_if(
+        &self,
+        url: &Url,
+        content_type: &str,
+        body: &[u8],
+        may: &dyn Fn(&Url) -> bool,
+    ) -> Result<Resource, LoadError> {
+        let res = self.post(url, content_type, body)?;
+        let to = res.hops().find(|to| to != url && !may(to));
+        to.map_or(Ok(res), |to| Err(redirect_refused(&to)))
+    }
+
+    /// E145-M2: the cookies a request to `url` from a page at `site` carries.
+    fn cookies_from(&self, url: &Url, _site: &Url) -> String {
+        self.cookies(url)
     }
 
     /// What `document.cookie` reads on a page at `url` (`a=1; b=2`): the
@@ -252,25 +291,39 @@ pub trait ResourceLoader {
     /// it cannot set HttpOnly). The default drops it.
     fn set_cookie(&self, _url: &Url, _cookie: &str) {}
 
+    /// E145-M3: where answers to CORS requests of elements are kept, if they are.
+    fn cors_cache(&self) -> Option<&CorsCache> {
+        None
+    }
+
     /// E90-M7: a hint that `urls` will be fetched soon, so a caching loader
     /// can fetch them together (concurrently) ahead of the sequential `fetch`
     /// calls. The default does nothing.
     fn prefetch(&self, _urls: &[Url]) {}
 
-    /// E143-M10: whether `fetch(url)` has an answer without a request.
-    fn cached(&self, _url: &Url) -> bool {
-        false
+    /// E145-M3: `prefetch` that follows only the redirects `may` allows.
+    fn prefetch_if(&self, urls: &[Url], _may: &MayFollow) {
+        self.prefetch(urls);
     }
 
-    /// E143-M10: `url` was loaded in another way: a caching loader gives `resource`
-    /// for it from now on. The default forgets it.
-    fn keep(&self, _url: &Url, _resource: Resource) {}
+    /// E145-M3: `fetch_many` that follows only the redirects `may` allows.
+    fn fetch_many_if(&self, urls: &[Url], may: &MayFollow) -> Vec<Result<Resource, LoadError>> {
+        urls.iter().map(|u| self.fetch_if(u, &|to| may(u, to))).collect()
+    }
+
+    /// E145-M7: run `job` for each number below `n`, several at once, with a loader
+    /// that does not cache. A hint as `prefetch`: the default does nothing.
+    fn parallel(&self, _n: usize, _job: &Job) {}
 
     /// E90-M7: fetch every URL, results in `urls` order. The default fetches
     /// them one by one; a network loader may overlap them.
     fn fetch_many(&self, urls: &[Url]) -> Vec<Result<Resource, LoadError>> {
         urls.iter().map(|u| self.fetch(u)).collect()
     }
+}
+
+pub(crate) fn redirect_refused(to: &Url) -> LoadError {
+    LoadError::Network(format!("redirect refused: {to}"))
 }
 
 /// E98-M5: [`ResourceLoader::request`] over `fetch` / `post` (the trait's
@@ -324,9 +377,6 @@ impl<T: ResourceLoader + ?Sized> ResourceLoader for std::rc::Rc<T> {
     fn request(&self, req: &NetRequest) -> Result<NetResponse, LoadError> {
         (**self).request(req)
     }
-    fn request_many(&self, reqs: &[NetRequest]) -> Vec<Result<NetResponse, LoadError>> {
-        (**self).request_many(reqs)
-    }
     fn cookies(&self, url: &Url) -> String {
         (**self).cookies(url)
     }
@@ -336,14 +386,35 @@ impl<T: ResourceLoader + ?Sized> ResourceLoader for std::rc::Rc<T> {
     fn prefetch(&self, urls: &[Url]) {
         (**self).prefetch(urls)
     }
-    fn cached(&self, url: &Url) -> bool {
-        (**self).cached(url)
+    fn parallel(&self, n: usize, job: &Job) {
+        (**self).parallel(n, job)
     }
-    fn keep(&self, url: &Url, resource: Resource) {
-        (**self).keep(url, resource)
+    fn post_if(
+        &self,
+        url: &Url,
+        content_type: &str,
+        body: &[u8],
+        may: &dyn Fn(&Url) -> bool,
+    ) -> Result<Resource, LoadError> {
+        (**self).post_if(url, content_type, body, may)
     }
     fn fetch_many(&self, urls: &[Url]) -> Vec<Result<Resource, LoadError>> {
         (**self).fetch_many(urls)
+    }
+    fn fetch_if(&self, url: &Url, may: &dyn Fn(&Url) -> bool) -> Result<Resource, LoadError> {
+        (**self).fetch_if(url, may)
+    }
+    fn cookies_from(&self, url: &Url, site: &Url) -> String {
+        (**self).cookies_from(url, site)
+    }
+    fn cors_cache(&self) -> Option<&CorsCache> {
+        (**self).cors_cache()
+    }
+    fn prefetch_if(&self, urls: &[Url], may: &MayFollow) {
+        (**self).prefetch_if(urls, may)
+    }
+    fn fetch_many_if(&self, urls: &[Url], may: &MayFollow) -> Vec<Result<Resource, LoadError>> {
+        (**self).fetch_many_if(urls, may)
     }
 }
 
@@ -358,9 +429,6 @@ impl<T: ResourceLoader + ?Sized> ResourceLoader for &T {
     fn request(&self, req: &NetRequest) -> Result<NetResponse, LoadError> {
         (**self).request(req)
     }
-    fn request_many(&self, reqs: &[NetRequest]) -> Vec<Result<NetResponse, LoadError>> {
-        (**self).request_many(reqs)
-    }
     fn cookies(&self, url: &Url) -> String {
         (**self).cookies(url)
     }
@@ -370,14 +438,35 @@ impl<T: ResourceLoader + ?Sized> ResourceLoader for &T {
     fn prefetch(&self, urls: &[Url]) {
         (**self).prefetch(urls)
     }
-    fn cached(&self, url: &Url) -> bool {
-        (**self).cached(url)
+    fn parallel(&self, n: usize, job: &Job) {
+        (**self).parallel(n, job)
     }
-    fn keep(&self, url: &Url, resource: Resource) {
-        (**self).keep(url, resource)
+    fn post_if(
+        &self,
+        url: &Url,
+        content_type: &str,
+        body: &[u8],
+        may: &dyn Fn(&Url) -> bool,
+    ) -> Result<Resource, LoadError> {
+        (**self).post_if(url, content_type, body, may)
     }
     fn fetch_many(&self, urls: &[Url]) -> Vec<Result<Resource, LoadError>> {
         (**self).fetch_many(urls)
+    }
+    fn fetch_if(&self, url: &Url, may: &dyn Fn(&Url) -> bool) -> Result<Resource, LoadError> {
+        (**self).fetch_if(url, may)
+    }
+    fn cookies_from(&self, url: &Url, site: &Url) -> String {
+        (**self).cookies_from(url, site)
+    }
+    fn cors_cache(&self) -> Option<&CorsCache> {
+        (**self).cors_cache()
+    }
+    fn prefetch_if(&self, urls: &[Url], may: &MayFollow) {
+        (**self).prefetch_if(urls, may)
+    }
+    fn fetch_many_if(&self, urls: &[Url], may: &MayFollow) -> Vec<Result<Resource, LoadError>> {
+        (**self).fetch_many_if(urls, may)
     }
 }
 

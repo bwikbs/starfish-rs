@@ -21,6 +21,7 @@ use boa_engine::{
 };
 use starfish_dom::Document;
 use starfish_net::csp::Csp;
+use starfish_net::fetch::{Credentials, Load};
 use starfish_net::{Resource, ResourceLoader, RouterLoader, Url};
 
 use super::{clone, FromWorker, ToWorker};
@@ -39,9 +40,13 @@ pub(super) struct Job {
     pub url: Url,
     /// E145-M2: the policies of the page (a `data:` / `blob:` worker has them too).
     pub csp: Option<(String, Vec<String>)>,
+    /// E145-M7: the page's origin, which a `blob:` worker has, and whether it, or one
+    /// around it, came over https.
+    pub origin: String,
+    pub secure: bool,
     pub name: String,
-    /// E147-M5: a module, asked for with cookies when `true`.
-    pub module: Option<bool>,
+    /// E147-M5: a module, asked for with these.
+    pub module: Option<Credentials>,
     pub rx: Receiver<ToWorker>,
     pub tx: Sender<FromWorker>,
     /// `terminate()` on the page side.
@@ -71,6 +76,8 @@ pub(super) fn run(job: Job) {
     let Job {
         url,
         csp,
+        origin,
+        secure,
         name,
         module,
         rx,
@@ -82,12 +89,13 @@ pub(super) fn run(job: Job) {
     // `.test` hosts resolve to loopback), share the page's jar and timeout
     // once loaders can be handed to threads.
     let loader = RouterLoader::for_wpt(Duration::from_secs(30));
-    let Some(res) = fetch(&loader, &url) else {
+    // E145-M2: a redirect may not leave the origin.
+    let res = loader.fetch_if(&url, &|to| to.origin() == url.origin());
+    let Some(res) = res.ok().filter(|r| !r.blocked_by_nosniff(true)) else {
         let _ = tx.send(FromWorker::LoadFailed);
         return;
     };
-    // E147-M7: its own policies are those of its answer (as Epic 145 has it).
-    let outside = Csp::of(csp.as_ref());
+    let outside = Csp::of(csp.as_ref()); // E147-M7
     let own = || {
         let policies = res.header_values("content-security-policy");
         (url.to_string(), policies.map(str::to_string).collect())
@@ -102,6 +110,10 @@ pub(super) fn run(job: Job) {
     let sink = crate::console::install(&mut ctx);
     let mut doc = Document::new();
     doc.set_csp(self_url, policies);
+    doc.set_in_secure(secure);
+    if url.scheme() == "blob" {
+        crate::frames::KNOWN_ORIGIN.set(Some(origin));
+    }
     let doc = Rc::new(RefCell::new(doc));
     crate::globals::install(&mut ctx, &doc, &url, &loader, None, VIEWPORT_WIDTH.into());
     if let Err(e) = install_scope(&mut ctx, &url, &name, &tx) {
@@ -111,7 +123,7 @@ pub(super) fn run(job: Job) {
     let ctx = &mut ctx;
     let _ = tx.send(FromWorker::Alive);
     let done = match module {
-        Some(cookies) => match run_module(ctx, (&url, cookies), res, outside) {
+        Some(credentials) => match run_module(ctx, (&url, credentials), &res, outside) {
             Ok(done) => {
                 watch(ctx, &done);
                 Some(Ok(()))
@@ -173,32 +185,19 @@ pub(super) fn run(job: Job) {
     dom::clear_loader(ctx);
 }
 
-/// E147-M7: the script of the worker. A redirect may not leave its origin.
-fn fetch(loader: &RouterLoader, url: &Url) -> Option<Resource> {
-    if !matches!(url.scheme(), "http" | "https") {
-        return loader.fetch(url).ok();
-    }
-    let origin = url.origin().ascii_serialization();
-    let ask = starfish_net::CorsRequest { origin: &origin, page: url, cors: None };
-    let res = starfish_net::fetch_cors(loader, url, &ask, &mut |_| true)?;
-    let mut headers = res.headers.iter();
-    let ty = headers.find(|(n, _)| n.eq_ignore_ascii_case("content-type"));
-    Some(Resource {
-        content_type: ty.map(|(_, v)| v.clone()),
-        bytes: res.body,
-        final_url: Some(res.url),
-        headers: res.headers,
-    })
-}
-
+/// E147-M7: run the module script `url` of the worker, which came as `res`.
 fn run_module(
     ctx: &mut Context,
-    of: (&Url, bool),
-    res: Resource,
+    of: (&Url, Credentials),
+    res: &Resource,
     outside: Csp,
 ) -> Result<JsPromise, String> {
-    let url = res.final_url.unwrap_or_else(|| of.0.clone());
-    let answer = dom::module::Answer { bytes: res.bytes, content_type: res.content_type, url };
+    let answer = dom::module::Answer {
+        bytes: res.bytes.clone(),
+        content_type: res.content_type.clone(),
+        url: res.final_url.clone().unwrap_or_else(|| of.0.clone()),
+        policy: starfish_net::fetch::header_policy(&res.headers),
+    };
     dom::module::run_worker(ctx, of, answer, outside)
 }
 
@@ -347,8 +346,7 @@ fn scope_url(ctx: &Context) -> String {
 /// Report an uncaught exception (HTML §8.1.4.6 "report the exception").
 fn report(ctx: &mut Context, err: JsError) {
     let url = scope_url(ctx);
-    let (message, filename, lineno, colno) = dom::report::describe(&err, url, ctx);
-    let value = crate::inspect::error(&err, ctx);
+    let (message, filename, lineno, colno, value) = dom::report::describe(&err, url, ctx);
     report_parts(ctx, message, filename, lineno, colno, value);
 }
 
@@ -437,6 +435,7 @@ fn import_scripts(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
     let Some((loader, base)) = dom::loader_and_base(ctx) else {
         return Err(type_err("no loader"));
     };
+    let (client, csp) = (crate::frames::client(ctx), dom::csp::policies(ctx));
     let mut urls = Vec::with_capacity(args.len());
     for a in args {
         let s = a.to_string(ctx)?.to_std_string_escaped();
@@ -449,27 +448,38 @@ fn import_scripts(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
         }
     }
     for url in urls {
-        let allowed = dom::csp::allows_url(ctx, "script-src", &url, None); // E147-M7
-        let code = match allowed.then(|| fetch_script(loader, &url)).flatten() {
-            Some(code) => code,
-            None => {
-                let msg = format!(
-                    "Failed to execute 'importScripts': The script at '{url}' failed to load."
-                );
-                return Err(dom_err(ctx, "NetworkError", &msg));
+        let msg = format!("Failed to execute 'importScripts': The script at '{url}' failed.");
+        // E145-M2: CSP, `nosniff` and the like.
+        let ask = Load::plain(&client, &csp, "script-src", &url);
+        let res = starfish_net::fetch::load(loader, &ask).ok();
+        let Some((res, readable)) = res.filter(|(r, _)| !r.blocked_by_nosniff(true)) else {
+            if ask.was_blocked() {
+                dom::csp::violation(ctx, None, "script-src", url.as_str());
             }
+            return Err(dom_err(ctx, "NetworkError", &msg));
         };
+        let code = decode(&res.bytes);
         // An indirect `eval`: `Context::eval` from inside a call would run
         // the script in the caller's environments (Boa 0.21), not the
         // global one.
         // shortcut: errors in an imported script carry no file name (Boa's
         // eval has no source path), pass one if Boa's eval takes it.
         let eval = ctx.intrinsics().objects().eval();
-        eval.call(&JsValue::undefined(), &[JsString::from(code).into()], ctx)?;
+        let ran = eval.call(&JsValue::undefined(), &[JsString::from(code).into()], ctx);
+        if readable {
+            ran?;
+            continue;
+        }
+        // E145-M4: what went wrong in a script of another origin is not told, nor
+        // what goes wrong in it later.
+        // shortcut: nor in any other script `importScripts` or `eval` ran then: Boa
+        // gives them all one name.
+        if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
+            state.scripts.muted.borrow_mut().insert(dom::report::IMPORTED.into());
+        }
+        if ran.is_err() {
+            return Err(dom_err(ctx, "NetworkError", &msg));
+        }
     }
     Ok(JsValue::undefined())
-}
-
-fn fetch_script(loader: &dyn ResourceLoader, url: &Url) -> Option<String> {
-    loader.fetch(url).ok().map(|res| decode(&res.bytes))
 }

@@ -8,9 +8,9 @@
 //! `'none'`, scheme sources (`https:`, `data:`, `blob:`), host sources
 //! (`[scheme://]host[:port][/path]`, `*.` wildcards, `:*`), `'unsafe-inline'`,
 //! `'unsafe-eval'`, `'nonce-…'`, `'sha256-…'` / `'sha384-…'` / `'sha512-…'`.
-// shortcut: no `script-src-elem` / `-attr`, `'strict-dynamic'`,
-// `'unsafe-hashes'` or `'report-sample'` (they are ignored), and path matching
-// applies after a redirect too; add them when a page or list needs them.
+// shortcut: no `script-src-elem` / `-attr`,
+// `'unsafe-hashes'` or `'report-sample'` (they are ignored); add them when a page
+// or list needs them.
 
 use base64::Engine as _;
 use url::Url;
@@ -52,9 +52,24 @@ impl Csp {
     /// May a `directive` load (`script-src`, `img-src`, …) fetch `url`? An
     /// element `nonce` matching a `'nonce-…'` source allows it too.
     pub fn allows_url(&self, directive: &str, url: &Url, nonce: Option<&str>) -> bool {
+        self.allows_hop(directive, url, nonce, false)
+    }
+
+    /// E145-M1: as `allows_url`, for a URL a redirect gave when `redirected`: the
+    /// path of a source says nothing then (CSP3 §7.6: it would tell the page
+    /// where the redirect went).
+    pub fn allows_hop(
+        &self,
+        directive: &str,
+        url: &Url,
+        nonce: Option<&str>,
+        redirected: bool,
+    ) -> bool {
         self.policies.iter().all(|p| match p.list(directive) {
             None => true,
-            Some(list) => has_nonce(list, nonce) || list.iter().any(|s| self.matches(s, url)),
+            Some(list) => {
+                has_nonce(list, nonce) || list.iter().any(|s| self.matches(s, url, redirected))
+            }
         })
     }
 
@@ -64,18 +79,17 @@ impl Csp {
     pub fn allows_script(
         &self,
         directive: &str,
-        url: &Url,
+        (url, redirected): (&Url, bool),
         nonce: Option<&str>,
         parser: bool,
     ) -> bool {
+        let scripts = matches!(directive, "script-src" | "worker-src");
         self.policies.iter().all(|p| match p.list(directive) {
-            Some(list)
-                if matches!(directive, "script-src" | "worker-src") && is_strict(list) =>
-            {
-                !parser || has_nonce(list, nonce)
-            }
             None => true,
-            Some(list) => has_nonce(list, nonce) || list.iter().any(|s| self.matches(s, url)),
+            Some(list) if scripts && is_strict(list) => !parser || has_nonce(list, nonce),
+            Some(list) => {
+                has_nonce(list, nonce) || list.iter().any(|s| self.matches(s, url, redirected))
+            }
         })
     }
 
@@ -86,7 +100,8 @@ impl Csp {
         self.policies.iter().all(|p| match p.list(directive) {
             None => true,
             Some(list) => {
-                let strict = list.iter().any(|s| is_nonce(s) || hash_of(s).is_some());
+                let strict = is_strict(list) // E147-M7
+                    || list.iter().any(|s| is_nonce(s) || hash_of(s).is_some());
                 (!strict && list.iter().any(|s| keyword(s, "'unsafe-inline'")))
                     || (text.is_some() && has_nonce(list, nonce))
                     || text.is_some_and(|t| list.iter().any(|s| hash_matches(s, t)))
@@ -111,7 +126,7 @@ impl Csp {
     }
 
     /// CSP3 §6.7.2.6 "does url match expression in origin".
-    fn matches(&self, expr: &str, url: &Url) -> bool {
+    fn matches(&self, expr: &str, url: &Url, redirected: bool) -> bool {
         let scheme = url.scheme();
         let self_scheme = self.origin.as_ref().map_or("", Url::scheme);
         if expr == "*" {
@@ -177,6 +192,7 @@ impl Csp {
         };
         let path_ok = match path {
             "" | "/" => true,
+            _ if redirected => true,
             p if p.ends_with('/') => url.path().starts_with(p),
             p => url.path() == p,
         };
@@ -445,13 +461,13 @@ mod e102_tests {
         let far = u("http://elsewhere.test/x.js");
         let c = csp(&["script-src 'strict-dynamic' 'nonce-n' 'self' https:"]);
         let own = u("http://a.test:8000/x.js");
-        assert!(!c.allows_script("script-src", &own, None, true)); // neither host nor scheme counts
-        assert!(c.allows_script("script-src", &far, Some("n"), true));
-        assert!(c.allows_script("script-src", &far, None, false));
+        assert!(!c.allows_script("script-src", (&own, false), None, true)); // no host, no scheme
+        assert!(c.allows_script("script-src", (&far, false), Some("n"), true));
+        assert!(c.allows_script("script-src", (&far, false), None, false));
         let c = csp(&["script-src 'self'", "script-src 'strict-dynamic'"]);
-        assert!(!c.allows_script("script-src", &far, None, false)); // each policy has a say
-        assert!(c.allows_script("script-src", &own, None, false));
-        assert!(csp(&["img-src 'none'"]).allows_script("script-src", &far, None, true));
+        assert!(!c.allows_script("script-src", (&far, false), None, false)); // each policy has a say
+        assert!(c.allows_script("script-src", (&own, false), None, false));
+        assert!(csp(&["img-src 'none'"]).allows_script("script-src", (&far, false), None, true));
     }
 
     /// E147-M2

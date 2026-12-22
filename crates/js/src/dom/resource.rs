@@ -19,8 +19,10 @@ use boa_engine::{Context, JsObject, JsResult, JsValue, NativeFunction};
 use starfish_dom::CanvasImage;
 use starfish_dom::{Document, NodeId};
 use starfish_layout::{ImageSource, NaturalSize};
-use starfish_net::{ResourceLoader, Url};
+use starfish_net::{LoadError, Resource, ResourceLoader, Url};
 
+#[cfg(feature = "canvas")]
+use super::csp::Refused;
 use super::{DomState, NodeHandle};
 
 /// How the paint crate reads the size of an image: `None` if it is broken.
@@ -55,9 +57,6 @@ pub(crate) struct Resources {
     /// E143-M10: by document and element.
     #[cfg(feature = "canvas")]
     drawn: RefCell<HashMap<(usize, u32), Drawn>>,
-    /// E143-M10: what [`cors`] gave for a URL, with or without cookies.
-    #[cfg(feature = "canvas")]
-    cors: RefCell<HashMap<(Url, bool), Option<Arc<CanvasImage>>>>,
     /// The sizes of the images loaded so far, by URL.
     sizes: RefCell<HashMap<Url, NaturalSize>>,
 }
@@ -76,6 +75,7 @@ impl ImageSource for Images<'_> {
         if sizes.is_empty() {
             return None;
         }
+        let (src, _) = starfish_layout::image_file(src);
         sizes.get(&self.0.document_base().join(src).ok()?).copied()
     }
 }
@@ -227,6 +227,15 @@ pub(crate) fn attribute_set(ctx: &mut Context, id: NodeId, name: &str) {
     }
 }
 
+/// E145-M3: an image that is there already, for [`ImageSizer`].
+struct Fetched(Resource);
+
+impl ResourceLoader for Fetched {
+    fn fetch(&self, _url: &Url) -> Result<Resource, LoadError> {
+        Ok(self.0.clone())
+    }
+}
+
 /// Run the oldest queued load and fire its event. `false`: nothing queued.
 fn run_next(ctx: &mut Context) -> bool {
     let next = with(ctx, |s| s.resources.pending.borrow_mut().pop_front()).flatten();
@@ -256,18 +265,20 @@ fn run_next(ctx: &mut Context) -> bool {
         return true;
     }
     let directive = if image { "img-src" } else { "style-src" };
-    let url = url.filter(|u| super::csp::allows_url(ctx, directive, u, Some(id)));
-    // E143-M10: an image with `crossorigin` is asked for as such, once.
-    #[cfg(feature = "canvas")]
-    if let (true, Some(url), Some((loader, _))) = (image, &url, super::loader_and_base(ctx)) {
-        let mode = with(ctx, |s| cors_mode(&s.doc.borrow(), id)).flatten();
-        if let Some(mode) = mode.filter(|_| !loader.cached(url)) {
-            cors(ctx, url, &mode, Some(id));
-        }
-    }
-    let ok = match (url, super::loader_and_base(ctx)) {
-        (Some(url), Some((loader, _))) => match (image, SIZER.get()) {
-            (true, Some(sizer)) => match sizer(&url, loader) {
+    // E145-M3: by its `crossorigin` and `integrity`, on every redirect. A sheet
+    // needs its type with `nosniff`.
+    let element = with(ctx, |s| {
+        let doc = s.doc.borrow();
+        (super::sheets::is_sheet(&doc, id), super::csp::asks(&doc, id))
+    });
+    let (sheet, asks) = element.unwrap_or_default();
+    let got = url.and_then(|url| {
+        let (res, _) = super::csp::load(ctx, Some(id), &asks, (directive, &url), true).ok()?;
+        Some((url, res)).filter(|(_, r)| !(sheet && r.blocked_by_nosniff(false)))
+    });
+    let ok = match got {
+        Some((url, res)) => match (image, SIZER.get()) {
+            (true, Some(sizer)) => match sizer(&url, &Fetched(res)) {
                 Some(size) => {
                     with(ctx, |s| {
                         s.resources.sizes.borrow_mut().insert(url, size);
@@ -279,9 +290,9 @@ fn run_next(ctx: &mut Context) -> bool {
                 }
                 None => false,
             },
-            _ => loader.fetch(&url).is_ok(),
+            _ => true,
         },
-        _ => false,
+        None => false,
     };
     with(ctx, |s| {
         if let Some(load) = s.resources.loads.borrow_mut().get_mut(&id.index()) {
@@ -371,7 +382,7 @@ pub(crate) fn drawn(ctx: &mut Context, h: &NodeHandle) -> Option<(Arc<CanvasImag
         let source = source.trim();
         let url = Some(source).filter(|s| !s.is_empty());
         let url = url.and_then(|src| s.document_base().join(src).ok())?;
-        let cors = cors_mode(&doc, h.id);
+        let cors = doc.get_attribute(h.id, "crossorigin").map(str::to_ascii_lowercase);
         let turn = s.resources.loads.borrow().get(&h.id.index()).map_or(0, |l| l.turn);
         Some((url, cors, turn))
     });
@@ -388,100 +399,19 @@ pub(crate) fn drawn(ctx: &mut Context, h: &NodeHandle) -> Option<(Arc<CanvasImag
         return Some(known);
     }
     let own = with(ctx, |s| std::rc::Rc::ptr_eq(&s.doc, &h.shared)) == Some(true);
-    if !super::csp::allows_url(ctx, "img-src", &of.0, Some(h.id).filter(|_| own)) {
-        return None;
-    }
     let el = Some(h.id).filter(|_| own);
-    let agreed = of.1.as_ref().and_then(|mode| cors(ctx, &of.0, mode, el));
-    // (Nothing of a broken image is drawn.)
-    let plain = |ctx: &mut Context| {
-        let (bytes, clean) = file(ctx, &of.0).unwrap_or((Vec::new(), true));
-        (CanvasImage::new(bytes), !clean)
+    // E145-M3: the rules for what an element loads, on every redirect.
+    let asks = [None, of.1.clone(), None];
+    let (image, tainted) = match super::csp::load(ctx, el, &asks, ("img-src", &of.0), true) {
+        Ok((res, readable)) => (CanvasImage::new(res.bytes), !readable),
+        Err(Refused::Policy) => return None,
+        Err(_) => (CanvasImage::new(Vec::new()), false), // broken: it draws nothing
     };
-    let (image, tainted) = agreed.map_or_else(|| plain(ctx), |image| (image, false));
     with(ctx, |s| {
         let entry = Drawn { of, image: image.clone(), tainted };
         s.resources.drawn.borrow_mut().insert(key, entry);
     });
     Some((image, tainted))
-}
-
-/// The `crossorigin` of the element `id`.
-#[cfg(feature = "canvas")]
-fn cors_mode(doc: &Document, id: NodeId) -> Option<String> {
-    doc.get_attribute(id, "crossorigin").map(str::to_ascii_lowercase)
-}
-
-/// The image at `url`, asked for with the `crossorigin` `mode`: one request for
-/// all that ask so. `None`: a server refuses, or this is no request to one.
-#[cfg(feature = "canvas")]
-fn cors(ctx: &mut Context, url: &Url, mode: &str, el: Option<NodeId>) -> Option<Arc<CanvasImage>> {
-    if !matches!(url.scheme(), "http" | "https") {
-        return None;
-    }
-    let cookies = mode == "use-credentials";
-    let key = (url.clone(), cookies);
-    let known = with(ctx, |s| s.resources.cors.borrow().get(&key).cloned()).flatten();
-    if let Some(known) = known {
-        return known;
-    }
-    let (loader, _) = super::loader_and_base(ctx)?;
-    let res = fetch_cors(ctx, url, Some(cookies), "img-src", el);
-    let image = res.map(|res| {
-        let image = CanvasImage::new(res.body.clone());
-        if !loader.cached(url) {
-            let content_type = res.headers.iter().find(|(n, _)| n == "content-type");
-            let resource = starfish_net::Resource {
-                bytes: res.body,
-                content_type: content_type.map(|(_, v)| v.clone()),
-                final_url: Some(res.url),
-                headers: res.headers,
-            };
-            loader.keep(url, resource); // what the page shows
-        }
-        image
-    });
-    with(ctx, |s| s.resources.cors.borrow_mut().insert(key, image.clone()));
-    image
-}
-
-/// E143-M10: `starfish_net::fetch_cors` for this document, whose policy is asked
-/// about `directive` for the element `el`.
-pub(super) fn fetch_cors(
-    ctx: &mut Context,
-    url: &Url,
-    cors: Option<bool>,
-    directive: &str,
-    el: Option<NodeId>,
-) -> Option<starfish_net::NetResponse> {
-    let origin = crate::frames::own_origin(ctx);
-    let page = with(ctx, |s| s.current_url.borrow().clone())?;
-    let (loader, _) = super::loader_and_base(ctx)?;
-    let ask = starfish_net::CorsRequest { origin: &origin, page: &page, cors };
-    let mut allowed = |u: &Url| super::csp::allows_url(ctx, directive, u, el);
-    starfish_net::fetch_cors(loader, url, &ask, &mut allowed)
-}
-
-/// Whether `url` is of this document's origin.
-pub(super) fn same_origin(ctx: &Context, url: &Url) -> bool {
-    let origin = crate::frames::own_origin(ctx);
-    match url.scheme() {
-        "data" => true,
-        "blob" if url.path().starts_with("null/") => true, // an opaque origin's own
-        "file" => with(ctx, |s| s.current_url.borrow().scheme() == "file") == Some(true),
-        _ => origin != "null" && url.origin().ascii_serialization() == origin,
-    }
-}
-
-/// The bytes of the image at `url`, as the page shows it, and whether this document
-/// may read them.
-#[cfg(feature = "canvas")]
-fn file(ctx: &mut Context, url: &Url) -> Option<(Vec<u8>, bool)> {
-    let (loader, _) = super::loader_and_base(ctx)?;
-    let res = loader.fetch(url).ok()?;
-    let last = res.final_url.as_ref().unwrap_or(url);
-    let clean = same_origin(ctx, url) && same_origin(ctx, last);
-    Some((res.bytes, clean))
 }
 
 /// `width` / `height`: as rendered, else the image's own.

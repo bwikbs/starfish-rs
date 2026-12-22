@@ -10,18 +10,21 @@
 //! single-threaded, so `RefCell<HashMap>` + `Rc` are sound and lock-free — we
 //! deliberately avoid `Mutex`/`Arc` (no concurrency to protect against).
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::Mutex;
 
 use url::Url;
 
+use crate::loader::{redirect_refused, CorsCache, Job, MayFollow};
 use crate::loader::{LoadError, NetRequest, NetResponse, Resource, ResourceLoader};
 
 /// Wraps any `ResourceLoader` and dedupes `fetch` by URL.
 pub struct CachingLoader<L: ResourceLoader> {
     inner: L,
     cache: RefCell<HashMap<Url, Rc<Result<Resource, LoadError>>>>,
+    cors: CorsCache,
 }
 
 impl<L: ResourceLoader> CachingLoader<L> {
@@ -29,27 +32,47 @@ impl<L: ResourceLoader> CachingLoader<L> {
         CachingLoader {
             inner,
             cache: RefCell::new(HashMap::new()),
+            cors: CorsCache::default(),
         }
     }
 }
 
 impl<L: ResourceLoader> ResourceLoader for CachingLoader<L> {
     fn fetch(&self, url: &Url) -> Result<Resource, LoadError> {
+        self.fetch_if(url, &|_| true)
+    }
+
+    fn fetch_if(&self, url: &Url, may: &dyn Fn(&Url) -> bool) -> Result<Resource, LoadError> {
         // E98-M4: a `blob:` URL can be revoked, so it is never memoized.
         if url.scheme() == "blob" {
-            return self.inner.fetch(url);
+            return self.inner.fetch_if(url, may);
         }
         if let Some(slot) = self.cache.borrow().get(url).cloned() {
             // Hit (a repeat or prefetched fetch): a copy of the memoized outcome,
             // error kind included (E93-M6).
-            return (*slot).clone();
+            // E145-M3: whoever asked first may have been allowed more.
+            let refused = |r: &Resource| r.hops().find(|u| u != url && !may(u));
+            let to = slot.as_ref().as_ref().ok().and_then(refused);
+            return to.map_or_else(|| (*slot).clone(), |to| Err(redirect_refused(&to)));
         }
         // Miss: fetch once, memoize a copy, return the original.
-        let result = self.inner.fetch(url);
-        self.cache
-            .borrow_mut()
-            .insert(url.clone(), Rc::new(result.clone()));
+        // (E145-M3: but not a refusal, which is about who asks.)
+        let refused = Cell::new(false);
+        let result = self.inner.fetch_if(url, &|to| {
+            let ok = may(to);
+            refused.set(!ok);
+            ok
+        });
+        if !refused.get() {
+            self.cache
+                .borrow_mut()
+                .insert(url.clone(), Rc::new(result.clone()));
+        }
         result
+    }
+
+    fn cors_cache(&self) -> Option<&CorsCache> {
+        Some(&self.cors)
     }
 
     /// A POST is never cached: it goes straight to the inner loader.
@@ -62,29 +85,39 @@ impl<L: ResourceLoader> ResourceLoader for CachingLoader<L> {
         self.inner.request(req)
     }
 
-    fn request_many(&self, reqs: &[NetRequest]) -> Vec<Result<NetResponse, LoadError>> {
-        self.inner.request_many(reqs)
-    }
-
     fn cookies(&self, url: &Url) -> String {
         self.inner.cookies(url)
+    }
+
+    fn cookies_from(&self, url: &Url, site: &Url) -> String {
+        self.inner.cookies_from(url, site)
     }
 
     fn set_cookie(&self, url: &Url, cookie: &str) {
         self.inner.set_cookie(url, cookie)
     }
 
-    fn cached(&self, url: &Url) -> bool {
-        self.cache.borrow().contains_key(url)
+    fn parallel(&self, n: usize, job: &Job) {
+        self.inner.parallel(n, job);
     }
 
-    fn keep(&self, url: &Url, resource: Resource) {
-        self.cache.borrow_mut().insert(url.clone(), Rc::new(Ok(resource)));
+    fn post_if(
+        &self,
+        url: &Url,
+        content_type: &str,
+        body: &[u8],
+        may: &dyn Fn(&Url) -> bool,
+    ) -> Result<Resource, LoadError> {
+        self.inner.post_if(url, content_type, body, may)
     }
 
     /// E90-M7: fetch the uncached `urls` in one `fetch_many` (concurrent for
     /// a `RouterLoader`) and memoize them, so the later `fetch`es are hits.
     fn prefetch(&self, urls: &[Url]) {
+        self.prefetch_if(urls, &|_, _| true);
+    }
+
+    fn prefetch_if(&self, urls: &[Url], may: &MayFollow) {
         let mut todo: Vec<Url> = Vec::new();
         for u in urls {
             if !self.cache.borrow().contains_key(u) && !todo.contains(u) {
@@ -94,10 +127,20 @@ impl<L: ResourceLoader> ResourceLoader for CachingLoader<L> {
         if todo.is_empty() {
             return;
         }
-        let results = self.inner.fetch_many(&todo);
+        let refused = Mutex::new(Vec::new());
+        let results = self.inner.fetch_many_if(&todo, &|url, to| {
+            let ok = may(url, to);
+            if !ok {
+                refused.lock().unwrap_or_else(|e| e.into_inner()).push(url.clone());
+            }
+            ok
+        });
+        let refused = refused.into_inner().unwrap_or_else(|e| e.into_inner());
         let mut cache = self.cache.borrow_mut();
         for (u, r) in todo.into_iter().zip(results) {
-            cache.insert(u, Rc::new(r)); // E93-M6: errors keep their kind
+            if !refused.contains(&u) {
+                cache.insert(u, Rc::new(r)); // E93-M6: errors keep their kind
+            }
         }
     }
 }
@@ -105,7 +148,6 @@ impl<L: ResourceLoader> ResourceLoader for CachingLoader<L> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::cell::Cell;
 
     /// A loader that counts its calls and returns a canned outcome.
     struct Counting {

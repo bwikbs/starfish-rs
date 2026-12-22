@@ -18,6 +18,8 @@ struct Site {
     port: u16,
     /// `path origin`, as they came in.
     asked: Arc<Mutex<Vec<String>>>,
+    /// The path without its folder, `Referer` and `Accept` of each request.
+    heads: Arc<Mutex<Vec<String>>>,
 }
 
 impl Site {
@@ -30,6 +32,8 @@ impl Site {
         let files = files(&own, &other);
         let asked = Arc::new(Mutex::new(Vec::new()));
         let log = asked.clone();
+        let heads: Arc<Mutex<Vec<String>>> = Arc::default();
+        let heads_log = heads.clone();
         std::thread::spawn(move || {
             let mut seen = std::collections::HashSet::new();
             for stream in listener.incoming().flatten() {
@@ -42,6 +46,9 @@ impl Site {
                     head.iter().find(named).map_or("-", |l| l[name.len()..].trim()).to_string()
                 };
                 log.lock().unwrap().push(format!("{path} {}", get("origin:")));
+                let name = path.rsplit('/').next().unwrap_or_default();
+                let head_line = format!("{name} {} {}", get("referer:"), get("accept:"));
+                heads_log.lock().unwrap().push(head_line);
                 let found = files.iter().find(|(p, _, _)| *p == path);
                 // (One with `second` in its path is there from the second time on.)
                 let first = path.contains("second") && seen.insert(path.clone());
@@ -67,7 +74,7 @@ impl Site {
                 );
             }
         });
-        Site { port, asked }
+        Site { port, asked, heads }
     }
 
     /// Run the page `html`; `policy`: its CSP.
@@ -632,4 +639,72 @@ fn small_things_loaders_ask_for() {
     );
     let end = "a,c 1,3 [object URLSearchParams Iterator]";
     assert_eq!(got, ["true false", "TypeError", "a,c", end]);
+}
+
+/// E147-M8: a module is asked for with the script that imports it as its referrer, by
+/// the policy of the element, the last script that sets one, or the document.
+#[test]
+fn requests_say_who_imports() {
+    let site = Site::new(|_, other| {
+        vec![
+            js("/app/a.js", "import './b.js'; import './c.json' with { type: 'json' };"),
+            js("/app/b.js", ""),
+            js("/app/c.json", "1"),
+            js("/app/far.js", &format!("import '{other}/near.js';")),
+            ("/near.js", "Access-Control-Allow-Origin: *", "import './next.js';".into()),
+            ("/next.js", "Access-Control-Allow-Origin: *", String::new()),
+            ("/app/sets.js", "Referrer-Policy: origin", "import './b.js';".into()),
+        ]
+    });
+    let run = |html: &str| {
+        site.run(html, "");
+        let mut heads = std::mem::take(&mut *site.heads.lock().unwrap());
+        heads.sort();
+        let own = format!("http://127.0.0.1:{}", site.port);
+        let other = format!("http://localhost:{}", site.port);
+        heads.iter().map(|h| h.replace(&own, "O").replace(&other, "X")).collect::<Vec<_>>()
+    };
+    let page = "O/app/index.html */*";
+    assert_eq!(
+        run("<script type=module src=a.js></script>"),
+        [&format!("a.js {page}"), "b.js O/app/a.js */*", "c.json O/app/a.js \
+            application/json,*/*;q=0.5"]
+    );
+    assert_eq!(
+        run("<script type=module referrerpolicy=no-referrer src=a.js></script>"),
+        ["a.js - */*", "b.js - */*", "c.json - application/json,*/*;q=0.5"]
+    );
+    assert_eq!(
+        run("<meta name=referrer content=origin><script type=module>import './b.js'</script>"),
+        ["b.js O/ */*"]
+    );
+    assert_eq!(
+        run("<script type=module src=far.js></script>"),
+        [&format!("far.js {page}"), "near.js O/ */*", "next.js X/near.js */*"]
+    );
+    assert_eq!(
+        run("<script>import('./sets.js')</script>"),
+        ["b.js O/ */*", &format!("sets.js {page}")]
+    );
+}
+
+/// E147-M8: with `'strict-dynamic'` a classic script that a trusted one adds runs, one
+/// of the parser needs the nonce; what the page may not read has no base URL to import by.
+#[test]
+fn classic_scripts_of_others() {
+    let site = Site::new(|_, _| {
+        vec![
+            js("/app/x.js", ""),
+            js("/far/s.js", "console.log('far');\
+                import('./x.js').then(() => console.log('read'), (e) => console.log(e.name));"),
+        ]
+    });
+    let far = format!("http://localhost:{}/far/s.js", site.port);
+    let add = format!("const s = document.createElement('script'); s.src = '{far}'; \
+        document.head.append(s)");
+    let strict = "script-src 'strict-dynamic' 'nonce-n'";
+    let run = |html: &str, policy: &str| lines(&site.run(html, policy));
+    assert_eq!(run(&format!("<script nonce=n>{add}</script>"), strict), ["far", "TypeError"]);
+    assert_eq!(run(&format!("<script src={far}></script>"), strict), [""; 0]);
+    assert_eq!(run(&format!("<script src={far}></script>"), ""), ["far", "TypeError"]);
 }

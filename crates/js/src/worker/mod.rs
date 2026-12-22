@@ -15,7 +15,6 @@ use boa_engine::object::ObjectInitializer;
 use boa_engine::{
     Context, Finalize, JsData, JsObject, JsResult, JsString, JsValue, NativeFunction, Source, Trace,
 };
-use starfish_net::Url;
 
 use crate::dom::interfaces::dom_err;
 use crate::dom::{type_err, DomState, NativeFn};
@@ -121,33 +120,28 @@ fn id_arg(args: &[JsValue], ctx: &mut Context) -> JsResult<u32> {
     Ok(v.to_number(ctx)? as u32)
 }
 
-/// Whether a document at `doc` may start a worker from `url`: same origin,
-/// or a `data:` / `blob:` URL (`file:` pages count as one origin).
-fn allowed(url: &Url, doc: &Url) -> bool {
-    matches!(url.scheme(), "data" | "blob")
-        || url.origin() == doc.origin()
-        || (url.scheme() == "file" && doc.scheme() == "file")
-}
-
 /// `spawn(url, name, type, credentials)`: resolve and check the URL, start the thread,
 /// register its task source; the worker's id.
 fn spawn(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let input = str_arg(args, 0, ctx)?;
     let name = str_arg(args, 1, ctx)?;
     let module = str_arg(args, 2, ctx)? == "module";
-    let module = module.then_some(str_arg(args, 3, ctx)? == "include"); // E147-M5
-    let (base, doc) = match ctx.realm().host_defined().get::<DomState>() {
-        Some(state) => (state.document_base(), state.current_url.borrow().clone()),
+    let credentials = str_arg(args, 3, ctx)?;
+    let module = module.then(|| starfish_net::fetch::Credentials::of(&credentials)); // E147-M5
+    let base = match ctx.realm().host_defined().get::<DomState>() {
+        Some(state) => state.document_base(),
         None => return Err(type_err("no document")),
     };
     let Ok(url) = base.join(&input) else {
         let msg = format!("Failed to construct 'Worker': The URL '{input}' is invalid.");
         return Err(dom_err(ctx, "SyntaxError", &msg));
     };
-    if !allowed(&url, &doc) {
+    // E145-M2: same origin (`file:` pages count as one), or a `data:` URL.
+    let client = crate::frames::client(ctx);
+    if !client.same_origin(&url) {
         let msg = format!(
             "Failed to construct 'Worker': Script at '{url}' cannot be accessed from origin '{}'.",
-            doc.origin().ascii_serialization()
+            client.serialized()
         );
         return Err(dom_err(ctx, "SecurityError", &msg));
     }
@@ -156,6 +150,8 @@ fn spawn(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
     let stop = Arc::new(AtomicBool::new(false));
     let job = scope::Job {
         csp: super::dom::doc_state_shared(ctx)?.borrow().csp().cloned(),
+        origin: crate::frames::asker(ctx.realm()).map_or("null".into(), |a| a.origin),
+        secure: client.secure,
         url: url.clone(),
         name,
         module,
@@ -163,8 +159,8 @@ fn spawn(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
         tx: to_main,
         stop: stop.clone(),
     };
-    // E147-M7: one the page's policy blocks fails as one that does not load.
-    if super::dom::csp::allows_url(ctx, "worker-src", &url, None) {
+    // E145-M2: one the page's policy blocks fails as one that does not load.
+    if super::dom::csp::allows_request(ctx, "worker-src", &url, (&url, false)) {
         std::thread::Builder::new()
             .name("starfish-worker".into())
             .stack_size(STACK_BYTES)

@@ -38,7 +38,8 @@ pub(crate) struct ScriptState {
     fresh: RefCell<HashSet<u32>>,
     /// Started external scripts awaiting fetch + run, in insertion order
     /// (`None`: an empty or unresolvable `src`, which fires `error`).
-    pending: RefCell<VecDeque<(NodeId, Option<Url>)>>,
+    /// (E145-M3: with what the element asked for then.)
+    pending: RefCell<VecDeque<(NodeId, Option<Url>, super::csp::Asks)>>,
     /// `document.currentScript`.
     current: Cell<Option<NodeId>>,
     /// E105-M3b: `document.readyState` (`None`: "loading").
@@ -53,6 +54,13 @@ pub(crate) struct ScriptState {
     written: RefCell<Vec<NodeId>>,
     /// What the script handed to `frames::eval` keeps.
     pub origin: RefCell<Option<super::module::Origin>>,
+    /// E145-M4: where an external script about to run came from, and whether the
+    /// page may read it.
+    from: RefCell<HashMap<u32, (Url, bool)>>,
+    /// The URLs of the scripts it may not read, as their errors name them.
+    pub muted: RefCell<HashSet<String>>,
+    /// The exception given back last is of such a script, if it names none.
+    pub mute: Cell<bool>,
     /// Throws and load failures of dynamic scripts, drained by `lib.rs`.
     pub errors: RefCell<Vec<String>>,
 }
@@ -222,7 +230,7 @@ fn prepare(ctx: &mut Context, id: NodeId) {
                 with(ctx, |s| s.written.borrow_mut().push(id));
                 return;
             }
-            return queue(ctx, id, None);
+            return queue(ctx, id, None, Default::default());
         }
         _ => {}
     }
@@ -236,17 +244,18 @@ fn prepare(ctx: &mut Context, id: NodeId) {
         Some(s) if !src.is_empty() => s.document_base().join(&src).ok(),
         _ => None,
     };
-    queue(ctx, id, url);
+    let asks = super::csp::asks(&shared.borrow(), id);
+    queue(ctx, id, url, asks);
 }
 
 /// E147-M3: whether a script made `id`, not the parser.
-fn by_script(ctx: &Context, id: NodeId) -> bool {
+pub(crate) fn by_script(ctx: &Context, id: NodeId) -> bool {
     with(ctx, |s| s.made.borrow().contains(&id.index())) == Some(true)
 }
 
 /// The external script `id` runs in a task.
-fn queue(ctx: &mut Context, id: NodeId, url: Option<Url>) {
-    with(ctx, |s| s.pending.borrow_mut().push_back((id, url)));
+fn queue(ctx: &mut Context, id: NodeId, url: Option<Url>, asks: super::csp::Asks) {
+    with(ctx, |s| s.pending.borrow_mut().push_back((id, url, asks)));
     // One zero-delay task per script; each runs the oldest pending one, so a
     // script already run by `run_pending` leaves its task a no-op.
     let task = NativeFunction::from_fn_ptr(|_, _, ctx| {
@@ -255,6 +264,17 @@ fn queue(ctx: &mut Context, id: NodeId, url: Option<Url>) {
     })
     .to_js_function(ctx.realm());
     super::timer::enqueue(ctx, JsObject::from(task), 0, None, false, &[]);
+}
+
+/// E145-M4: the script of `id` came from this URL, and the page may read it (or not).
+pub(crate) fn came_from(ctx: &Context, id: NodeId, from: Option<(Url, bool)>) {
+    let Some((url, readable)) = from else { return };
+    with(ctx, |s| {
+        if !readable {
+            s.muted.borrow_mut().insert(url.to_string());
+        }
+        s.from.borrow_mut().insert(id.index(), (url, readable));
+    });
 }
 
 /// Evaluate `code` with `document.currentScript` = `id`.
@@ -272,7 +292,10 @@ pub(crate) fn eval_as(ctx: &mut Context, id: Option<NodeId>, code: &str) -> JsRe
         with(ctx, |s| s.origin.replace(Some(origin)));
     }
     // E99-M3: on an empty environment stack, in this realm.
-    let r = crate::frames::eval(ctx, code);
+    let from = |s: &ScriptState| s.from.borrow_mut().remove(&id?.index());
+    let (url, readable) = with(ctx, from).flatten().unzip();
+    let r = crate::frames::eval_from(ctx, code, url);
+    with(ctx, |s| s.mute.set(r.is_err() && readable == Some(false)));
     with(ctx, |s| s.current.set(prev));
     r
 }
@@ -305,8 +328,8 @@ pub(crate) fn run_written(ctx: &mut Context, next: Option<NodeId>) {
     }
 }
 
-/// E147-M3: the code of the external script `id` came from `base`.
-pub(crate) fn came_from(ctx: &Context, id: NodeId, base: Option<Url>) {
+/// E147-M3: what the external script `id` `import()`s is relative to `base`.
+pub(crate) fn based_at(ctx: &Context, id: NodeId, base: Option<Url>) {
     let base = base.map(|base| (id.index(), base));
     with(ctx, |s| s.bases.borrow_mut().extend(base));
 }
@@ -335,7 +358,8 @@ fn execute(ctx: &mut Context, id: NodeId, code: &str) {
 /// Fetch and run the oldest pending external script, then fire `load` at it
 /// (or `error`, without running). `false`: nothing pending.
 fn run_next(ctx: &mut Context) -> bool {
-    let Some((id, url)) = with(ctx, |s| s.pending.borrow_mut().pop_front()).flatten() else {
+    let next = with(ctx, |s| s.pending.borrow_mut().pop_front());
+    let Some((id, url, asks)) = next.flatten() else {
         return false;
     };
     if super::module::run(ctx, id) {
@@ -349,28 +373,26 @@ fn run_next(ctx: &mut Context) -> bool {
     });
     let fallback = fallback.as_deref().unwrap_or("UTF-8");
     // E102-M5: a URL CSP blocks, or a `nosniff` non-script, is a failed load.
-    let blocked = url
-        .as_ref()
-        .is_some_and(|u| !super::csp::allows_url(ctx, "script-src", u, Some(id)));
-    // The loader pointer is valid whenever JS runs (`DomState::loader`).
-    let loaded = match (&url, super::loader_and_base(ctx)) {
-        (Some(url), _) if blocked => Err(format!("Content-Security-Policy refused script {url}")),
-        (Some(url), Some((loader, _))) => match loader.fetch(url) {
-            Ok(r) if r.blocked_by_nosniff(true) => Err(format!(
+    // E145-M3: also what else its element asks for in vain.
+    let mut from = None;
+    let loaded = match &url {
+        Some(url) => match super::csp::load(ctx, Some(id), &asks, ("script-src", url), true) {
+            Ok((r, _)) if r.blocked_by_nosniff(true) => Err(format!(
                 "failed to load script {url}: nosniff and not JavaScript"
             )),
-            Ok(r) => {
-                came_from(ctx, id, r.final_url.or_else(|| Some(url.clone())));
+            Ok((r, readable)) => {
+                from = Some((url.clone(), readable));
+                based_at(ctx, id, Some(crate::collect::base_of(&r, url, readable)));
                 let ct = r.content_type.as_deref();
                 Ok(starfish_net::decode_subresource(&r.bytes, ct, fallback))
             }
             Err(e) => Err(format!("failed to load script {url}: {e}")),
         },
-        (Some(url), None) => Err(format!("failed to load script {url}: no loader")),
-        (None, _) => Err("failed to load script: bad src".to_string()),
+        None => Err("failed to load script: bad src".to_string()),
     };
     match loaded {
         Ok(code) => {
+            came_from(ctx, id, from);
             execute(ctx, id, &code);
             fire(ctx, id, "load");
         }
