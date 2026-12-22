@@ -1,0 +1,93 @@
+# Roadmap — Epic 145: what a page may ask of the network, decided in one place
+
+Runs after Epic 144, beside Epics 143 and 146 to 149. A browser has a network
+process that applies the rules of the Fetch standard for its pages. Here one Rust
+function does, for all that loads something; the scripts that build `fetch`,
+`XMLHttpRequest` and the like only shape objects.
+
+## What is guaranteed now
+
+Whatever a page does to its realm:
+
+- It sends no forbidden header and no forbidden method, and nothing another
+  origin has to be asked for first without asking.
+- An answer it may not read does not enter its realm: not the status, the headers
+  or the body. `Set-Cookie` never does. A failed request says only that it failed.
+- Each redirect is a request of its own for CORS, credentials, the referrer, the
+  policy of the page and mixed content.
+- Its origin is the one it got when it was made: opaque when it is sandboxed.
+
+## Where it stands
+
+The testharness lists of the area: 751 tests, 656 passed at the baseline, 677 do
+now (3198 → 3233 subtests). 1137 more tests of the same directories, which these
+lists leave out, were run with both binaries: 513 → 569 (4786 → 5323 subtests).
+
+| Cause | Tests that pass now | In the lists | Outside |
+|---|---|---|---|
+| requests of scripts: each redirect, CORS, credentials, referrer, integrity (M1) | `cors-redirect*`, `redirect-*`, `access-control-and-redirects*`, `integrity.sub.any`, `connect-src-*-redirect-to-blocked` | 7 | 40 |
+| streams, sockets, workers, frames (M2) | `connect-src-{eventsource,websocket}-blocked`, `child-src-*`, `frame-src-blocked`, `worker-src/*`, `workers/*Nosniff*` | 11 | 8 |
+| elements (M3) | `nosniff/stylesheet`, `mixed-content/*-tag`, `subresource-integrity`, `img-src-redirect` | 3 | 3 |
+| errors of other origins (M4) | `*-error-cross-origin`, `*-error-same-origin*`, `Worker_ErrorEvent_lineno` | 0 | 7 |
+
+`redirect-count` and `x-frame-options/multiple` run into the time limit when the
+machine is busy, with both binaries.
+Six tests of `referrer-policy/gen/top.meta/` (`fetch` and `xhr`, unset or a
+default) have one subtest less (3 → 2 of 12). They compute what they expect
+with the setters of `URL`, which are missing, and that wrong value was sent.
+
+## Design
+
+- **M1** (`net/src/fetch.rs`, new): `fetch` runs one request for a `Client` (the
+  origin and the URL of the document or worker) and gives a filtered response.
+  `Flow` holds the rules of one hop: `enter` (policy, mixed content, ports, mode),
+  `cookies`, `origin`, `check` (CORS), `follow` (redirects, the tainted origin).
+  Every hop is sent with `Redirect::Manual`. The policy is asked through a closure,
+  so the script side can fire `securitypolicyviolation`. `fetch.js` hands over what
+  the page said and wraps what comes back. The client comes from `frames::client`,
+  which reads the origin the realm was made with.
+- **M2**: the `EventSource` thread uses `Flow` as well. A `WebSocket` asks
+  `Flow::enter` and sends the origin of its client. Both send the cookies a
+  request from their page would carry (`ResourceLoader::cookies_from`), so
+  SameSite holds. A worker has the policies of its response, a `blob:` or `data:`
+  one those of its creator; `srcdoc` and `about:blank` frames have their
+  creator's as well. `worker-src` and `frame-src` are directives now. A sandboxed
+  document has no cookies, its `blob:` URLs are of an opaque origin, and it cannot
+  start a worker from a URL of the origin it came from.
+- **M3**: `fetch::load` is for elements. Without `crossorigin` it uses the cached
+  loads of the page: `ResourceLoader::fetch_if` follows a redirect only where the
+  policy allows, and files where it went (`Resource::hops`), for the next one that
+  asks. With `crossorigin` it is a CORS request, kept by the origin that asked.
+  It tells whether the page may read the answer: `integrity` needs that, and
+  `cssRules` throws without it. `Guarded` is a loader with these rules for code
+  that knows no element (images, fonts, `@import`).
+- **M4** (`report.rs`): an external script is evaluated under its URL. An
+  exception whose innermost script function is one of a script the page may not
+  read is told as `Script error.`, without the value; a rejection is not told.
+- **M5**: `pushState` and `replaceState` keep the user name and the password.
+- **M6**: `import()` is refused in pages and workers; modules are not supported yet.
+
+## Milestones
+
+| # | What | Files | Check | Status |
+|---|---|---|---|---|
+| **E145-M1** | One function for the requests of scripts. | `net/src/{fetch,csp}.rs`, `js/src/dom/{fetch,csp}.rs`, `fetch.js` | `fetch/api/{cors,redirect,basic}`, `cors` | ✅ |
+| **E145-M2** | Streams, sockets, workers and frames follow it. | `net/src/{sse,websocket}.rs`, `js/src/dom/{eventsource,websocket}.rs`, `js/src/worker/`, `frames.rs` | `content-security-policy/{connect,worker,frame,child}-src` | ✅ |
+| **E145-M3** | Scripts, sheets, images: `crossorigin`, `integrity`, `nosniff`, redirects. | `net/src/{loader,cache,router,http}.rs`, `js/src/{collect,dom/{script,resource,sheets}}.rs`, `paint/src/lib.rs` | `fetch/nosniff`, `mixed-content` | ✅ |
+| **E145-M4** | Errors of scripts of another origin. | `js/src/dom/{report,script}.rs` | `processing-model-2/*-cross-origin` | ✅ |
+| **E145-M5** | The URL of `pushState`. | `js/src/dom/navigation.rs` | `e145_netsec` | ✅ |
+| **E145-M6** | `import()` is refused. | `js/src/lib.rs`, `js/src/worker/scope.rs` | `import_is_refused` | ✅ |
+| **E145-M7** | Integration. | | | |
+
+Tests: `crates/paint/tests/e145_netsec.rs` (pages that change the built-ins, over
+two servers) and those of `net/src/fetch.rs`.
+
+## Left
+
+- No preflight cache: every request that needs one asks first. `Range` is never
+  safelisted, so it is asked for too.
+- Loads with `crossorigin` are not fetched ahead together.
+- `xhr.open(…, user, password)` is ignored, so
+  `send-authentication-competing-names-passwords` fails.
+- `redirect-mode` needs the setters of `URL`; `beacon-cors` sends a `Blob` of
+  another realm, which is not known as one.

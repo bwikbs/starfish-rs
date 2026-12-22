@@ -1,0 +1,53 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Epic 145: what a page may ask of the network</title>
+<style>
+  body { font: 16px/1.4 sans-serif; margin: 16px }
+  li { margin: 4px 0 }
+  b { color: teal }
+</style>
+
+<p>The engine decides each of these, whatever the page did to its built-ins:</p>
+<ul id="log"></ul>
+
+<script>
+  const say = (what, value) => {
+    const li = document.createElement('li');
+    li.append(what + ': ');
+    li.appendChild(document.createElement('b')).textContent = value;
+    log.append(li);
+  };
+  const outcome = (f) => f().then((v) => 'given: ' + v, (e) => 'refused (' + e.name + ')');
+  const text = (url, init) => outcome(async () => (await fetch(url, init)).text());
+  const hello = 'data:text/plain,hello';
+  const digest = 'sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=';
+  const element = (tag, attributes) => outcome(() => new Promise((ok, no) => {
+    const el = document.createElement(tag);
+    for (const name in attributes) el.setAttribute(name, attributes[name]);
+    el.onload = () => ok('it loaded');
+    el.onerror = () => no({ name: 'error event' });
+    document.head.append(el);
+  }));
+
+  // From here on the page answers "no" to these questions.
+  Set.prototype.has = String.prototype.startsWith = Array.prototype.some = () => false;
+
+  (async () => {
+    say('A resource with its digest', await text(hello, { integrity: digest }));
+    say('The same with another digest', await text(hello, { integrity: 'sha256-AAAA' }));
+    const code = 'data:text/javascript,void 0';
+    say('A script', await element('script', { src: code }));
+    say('A script with a wrong digest',
+      await element('script', { src: code, integrity: 'sha384-AAAA' }));
+    say('A mail server’s port', await text('http://127.0.0.1:25/'));
+    say('A sandboxed frame reading cookies', await new Promise((ok) => {
+      addEventListener('message', (e) => ok(e.data));
+      const frame = document.createElement('iframe');
+      frame.sandbox = 'allow-scripts';
+      frame.hidden = true;
+      frame.srcdoc = '<script>let r; try { r = document.cookie } catch (e) { r = e.name }' +
+        'parent.postMessage("refused (" + r + ")", "*")<\/script>';
+      document.body.append(frame);
+    }));
+  })();
+</script>
