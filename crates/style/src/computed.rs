@@ -1608,6 +1608,8 @@ pub struct LinearGradient {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct GradientStop {
     pub color: Rgba,
+    /// E149-M3: the colour itself when it is outside of sRGB, where `color` ends.
+    pub wide: Option<starfish_css::WideColor>,
     /// Stop position; `None` = auto-spaced.
     pub pos: Option<GradientStopPos>,
     /// E108-M9: where, between the stop before and this one, their colours are
@@ -2152,6 +2154,8 @@ pub struct ComputedStyle {
     /// E138-M1: it names one that would make the box a Backdrop Root (`opacity`,
     /// `mask`…): it is a group now.
     pub will_change_root: bool,
+    /// E149-M5: `color-scheme` is dark here — INHERITED.
+    pub dark: bool,
     /// It has a `view-transition-name`, which makes it one too.
     pub view_transition_named: bool,
 
@@ -3192,6 +3196,7 @@ impl ComputedStyle {
             aspect_ratio_auto: false,
             will_change_cb: false,
             will_change_root: false,
+            dark: false,
             view_transition_named: false,
             box_sizing: BoxSizing::ContentBox,
             vertical_align: VerticalAlign::Baseline,
@@ -3420,6 +3425,7 @@ impl ComputedStyle {
         // E46-M1 font-feature-settings + font-kerning are inherited.
         child.font_feature_settings = self.font_feature_settings.clone();
         child.font_kerning = self.font_kerning;
+        child.dark = self.dark;
         // E46-M2 font-variant-* longhands are inherited.
         child.font_variant_caps = self.font_variant_caps;
         child.font_variant_ligatures = self.font_variant_ligatures;

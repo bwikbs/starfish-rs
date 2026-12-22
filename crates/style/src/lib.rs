@@ -73,6 +73,7 @@ pub use memory::sheets_memory; // E104-M2
 pub use selection::selection_colors; // E101-M2
 pub use matching::{validity, Validity}; // E58-M3
 pub use properties::declaration_valid; // E107-M7
+pub use grammar::positions_text; // E149-M4
 pub use media::media_matches;
 pub use starfish_css::{ColorScheme, Contrast, PointerKind, PseudoElement, Rgba};
 pub use starfish_dom::NodeId;
@@ -4399,6 +4400,39 @@ mod tests {
     fn font_p(css: &str) -> ComputedStyle {
         let (doc, t) = style("<div><p>x</p></div>", css);
         t.computed(find(&doc, "p")).clone()
+    }
+
+    /// E149-M5: `light-dark()` follows `color-scheme`; `currentColor` in `color` is the
+    /// parent's.
+    #[test]
+    fn colours_of_the_scheme() {
+        let color = |css: &str| starfish_css::serialize_rgba(font_p(css).color);
+        let (red, blue, lime) = ("rgb(255, 0, 0)", "rgb(0, 0, 255)", "rgb(0, 255, 0)");
+        let with = |css: &str| color(&format!("p {{ color: light-dark(red, blue) }} {css}"));
+        assert_eq!(with(""), red);
+        assert_eq!(with("div { color-scheme: dark }"), blue);
+        assert_eq!(with("p { color-scheme: only dark }"), blue);
+        assert_eq!(with("p { color-scheme: light dark }"), red);
+        assert_eq!(with("div { color-scheme: dark } p { color-scheme: normal }"), red);
+        let dark = "div { color-scheme: dark; color: lime }";
+        let night = |p: &str| font_p(&format!("{dark} p {{ {p} }}"));
+        let color_of = |p: &str| starfish_css::serialize_rgba(night(p).color);
+        assert_eq!(color_of("color: light-dark(red, light-dark(red, currentColor))"), lime);
+        assert_eq!(color_of("color: color-mix(in srgb, light-dark(red, blue), blue)"), blue);
+        let g = night("background: linear-gradient(light-dark(red, blue), red)");
+        let BgImage::Gradient(g) = &g.background_layers[0].image else { panic!() };
+        assert_eq!(g.stops[0].color.b, 255);
+        let half = "p { color: color-mix(in srgb, currentColor, black) }";
+        assert_eq!(color(&format!("div {{ color: rgb(200, 0, 0) }} {half}")), "rgb(100, 0, 0)");
+        // A var() in the arguments leaves the others as they are.
+        let g = font_p(
+            "p { --a: 5px; background: linear-gradient(oklch(0.8 0.4 150) var(--a), red) }",
+        );
+        let BgImage::Gradient(g) = &g.background_layers[0].image else { panic!() };
+        assert!(g.stops[0].wide.is_some() && g.stops[0].pos == Some(GradientStopPos::Px(5.0)));
+        let set = "background-image: image-set(url(b.png) -1x)";
+        let bg = font_p(&format!("p {{ background-image: url(a.png); {set} }}"));
+        assert!(matches!(&bg.background_layers[0].image, BgImage::Url(u) if u == "a.png"));
     }
 
     /// E149-M2: they go to the font with the axes, and each is a property of its own.

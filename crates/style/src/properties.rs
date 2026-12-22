@@ -489,6 +489,8 @@ pub(crate) fn apply_declaration(
         &decl.value.components
     };
     let with_color;
+    let schemed = resolve_scheme(comps, style.dark); // E149-M5
+    let comps = schemed.as_deref().unwrap_or(comps);
     let comps = match resolve_current_color(comps, style.color) {
         Some(v) => {
             with_color = v;
@@ -620,6 +622,12 @@ pub(crate) fn apply_declaration(
             }
         }
 
+        // E149-M5: what `light-dark()` is.
+        "color-scheme" => {
+            let has = |word| comps.iter().any(|c| is_kw(c, word));
+            let night = vp.prefs.color_scheme == starfish_css::ColorScheme::Dark;
+            style.dark = has("dark") && (night || !has("light"));
+        }
         "color" => {
             if let Some(c) = as_color(comps) {
                 style.color = c;
@@ -2310,6 +2318,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "padding-left" => c!(padding_left),
         "padding" => c!(padding_top, padding_right, padding_bottom, padding_left),
         "color" => c!(color),
+        "color-scheme" => c!(dark),
         "background-color" => c!(background_color),
         "background-image" => c!(background_layers, background_lists),
         "background" => c!(background_color, background_layers, background_lists, background_color_clip),
@@ -3474,17 +3483,69 @@ pub(crate) fn var_wide_keyword(
     css_wide_keyword(&d)
 }
 
+/// E149-M5: `comps` with each `light-dark()`, also inside a function, replaced by the
+/// one of its colours that is for the scheme; `None`: there is none.
+fn resolve_scheme(comps: &[Component], dark: bool) -> Option<Vec<Component>> {
+    const NAME: &str = "light-dark(";
+    let find = |s: &str| s.as_bytes().windows(NAME.len()).position(|w| w.eq_ignore_ascii_case(NAME.as_bytes()));
+    let uses = |c: &Component| match c {
+        Component::Function { name, raw_args } => {
+            name == "light-dark" || name != "url" && find(raw_args).is_some()
+        }
+        _ => false,
+    };
+    if !comps.iter().any(uses) {
+        return None;
+    }
+    let mut out = Vec::with_capacity(comps.len());
+    for c in comps {
+        let Component::Function { name, raw_args } = c else {
+            out.push(c.clone());
+            continue;
+        };
+        if !uses(c) {
+            out.push(c.clone());
+            continue;
+        }
+        let mut text = format!("{name}({raw_args})");
+        while let Some(i) = find(&text) {
+            let mut depth = 0;
+            let end = text[i..].find(|c| {
+                depth += i32::from(c == '(') - i32::from(c == ')');
+                c == ')' && depth == 0
+            })?;
+            let of = split_top_level_commas(&text[i + NAME.len()..i + end]);
+            let [light, night] = &of[..] else { return None };
+            let color = if dark { night } else { light }.trim().to_string();
+            text.replace_range(i..=i + end, &color);
+        }
+        out.extend(starfish_css::parse_component_values(&text));
+    }
+    Some(out)
+}
+
+fn current_color_at(s: &str) -> Option<usize> {
+    const NAME: &[u8] = b"currentcolor";
+    s.as_bytes().windows(NAME.len()).position(|w| w.eq_ignore_ascii_case(NAME))
+}
+
+pub(crate) fn uses_current_color(comps: &[Component]) -> bool {
+    comps.iter().any(|c| match c {
+        Component::Keyword(k) => k.eq_ignore_ascii_case("currentcolor"),
+        Component::Function { name, raw_args } => {
+            name != "url" && current_color_at(raw_args).is_some()
+        }
+        _ => false,
+    })
+}
+
 /// E108-M4: `comps` with each `currentColor`, also inside a function, replaced
 /// by `color` (the cascade applies `color` first); `None`: there is none.
 fn resolve_current_color(comps: &[Component], color: Rgba) -> Option<Vec<Component>> {
     const NAME: &str = "currentcolor";
-    let find = |s: &str| s.as_bytes().windows(NAME.len()).position(|w| w.eq_ignore_ascii_case(NAME.as_bytes()));
-    let uses = |c: &Component| match c {
-        Component::Keyword(k) => k.eq_ignore_ascii_case(NAME),
-        Component::Function { name, raw_args } => name != "url" && find(raw_args).is_some(),
-        _ => false,
-    };
-    if !comps.iter().any(uses) {
+    let find = current_color_at;
+    let uses = |c: &Component| uses_current_color(std::slice::from_ref(c));
+    if !uses_current_color(comps) {
         return None;
     }
     let mut out = Vec::with_capacity(comps.len());
@@ -3568,14 +3629,51 @@ fn substitute_vars(
             // E127-M2: a var() in the arguments: substituted, then the
             // function parsed again.
             Component::Function { name, raw_args } if raw_args.contains("var(") => {
-                let args = starfish_css::parse_component_values(raw_args);
-                let text = components_text(&substitute_vars(&args, custom, stack)?);
+                let text = substitute_text(raw_args, custom, stack)?;
                 out.extend(starfish_css::parse_component_values(&format!("{name}({text})")));
             }
             other => out.push(other.clone()),
         }
     }
     Some(out)
+}
+
+/// E149-M3: the arguments of a function with each `var()` and `env()` replaced; the
+/// rest stays as it is written, a colour that is outside of sRGB, too.
+fn substitute_text(
+    raw: &str,
+    custom: &HashMap<String, Vec<Component>>,
+    stack: &mut Vec<String>,
+) -> Option<String> {
+    let (bytes, mut out, mut from, mut i) = (raw.as_bytes(), String::new(), 0, 0);
+    let mut quote = None;
+    while i < bytes.len() {
+        let name = i > 0 && (bytes[i - 1].is_ascii_alphanumeric() || b"-_".contains(&bytes[i - 1]));
+        let func = raw.get(i..i + 4).filter(|f| matches!(*f, "var(" | "env("));
+        match bytes[i] {
+            b'\\' => i += 1,
+            b if quote.is_some() => quote = quote.filter(|q| *q != b),
+            b @ (b'"' | b'\'') => quote = Some(b),
+            _ if func.is_some() && !name => {
+                let mut depth = 0;
+                let end = raw[i..].find(|c| {
+                    depth += i32::from(c == '(') - i32::from(c == ')');
+                    c == ')' && depth == 0
+                });
+                let end = end.map_or(raw.len(), |n| i + n + 1);
+                let comps = starfish_css::parse_component_values(&raw[i..end]);
+                out.push_str(&raw[from..i]);
+                out.push_str(&components_text(&substitute_vars(&comps, custom, stack)?));
+                (from, i) = (end, end);
+                continue;
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    out.push_str(&raw[from..]);
+    // As when each value on its way was looked at.
+    (out.len() <= 1_000_000).then_some(out)
 }
 
 // --- value helpers ---
@@ -3989,6 +4087,10 @@ fn image_set_pick(raw_args: &str, u: grid::Units) -> Option<BgImage> {
                 _ => None,
             })
             .unwrap_or(1.0);
+        // E149-M4: one below zero is invalid, and the declaration with it.
+        if res < 0.0 {
+            return None;
+        }
         // Prefer the smallest resolution >= 1; otherwise the lowest available.
         let better = match &best {
             None => true,
@@ -5820,13 +5922,14 @@ fn font_size_of(comps: &[Component], ctx: EmContext<'_>) -> Option<f32> {
     }
     if let [Component::Function { name, raw_args }] = comps {
         if crate::calc::is_math_fn(name) {
-            return match crate::calc::eval_math_fn(name, raw_args, parent, rem, vp)? {
-                Length::Px(v) => Some(v),
-                Length::Percent(p) => Some(p / 100.0 * parent),
-                Length::Calc { px, percent } => Some(px + percent / 100.0 * parent),
-                Length::Math(m) => Some(m.resolve(parent)),
-                Length::Auto | Length::Content(_) => None,
+            let px = match crate::calc::eval_math_fn(name, raw_args, parent, rem, vp)? {
+                Length::Px(v) => v,
+                Length::Percent(p) => p / 100.0 * parent,
+                Length::Calc { px, percent } => px + percent / 100.0 * parent,
+                Length::Math(m) => m.resolve(parent),
+                Length::Auto | Length::Content(_) => return None,
             };
+            return Some(px.max(0.0)); // E149-M4
         }
     }
     as_px_with(comps, parent, rem, vp).or_else(|| single_percent(comps).map(|p| parent * p / 100.0))

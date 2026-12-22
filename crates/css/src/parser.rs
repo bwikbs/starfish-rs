@@ -2337,9 +2337,11 @@ impl<'a> Parser<'a> {
                 return (Component::Color(rgba), next);
             }
         } else if lower == "light-dark" {
-            // E26-M3: `light-dark(a, b)` resolves to the light (first) value.
-            if let Some(rgba) = color::parse_light_dark(&raw_args) {
-                return (Component::Color(rgba), next);
+            // E149-M5: one colour for both schemes; else the style knows which.
+            if let Some((light, dark)) = color::parse_light_dark(&raw_args) {
+                if light == dark {
+                    return (Component::Color(light), next);
+                }
             }
         } else if let Some(space) = color::modern_space(&lower) {
             // E26-M1/M3: oklch()/oklab()/lab()/lch(), incl. the `from …` form.

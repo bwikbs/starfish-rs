@@ -5736,6 +5736,7 @@ mod tests {
     fn stop(color: Rgba, pos: f32) -> GradientStop {
         GradientStop {
             color,
+            wide: None,
             pos: Some(starfish_style::GradientStopPos::Frac(pos)),
             hint: None,
         }
@@ -5745,6 +5746,7 @@ mod tests {
     fn stop_px(color: Rgba, px: f32) -> GradientStop {
         GradientStop {
             color,
+            wide: None,
             pos: Some(starfish_style::GradientStopPos::Px(px)),
             hint: None,
         }
@@ -6375,6 +6377,7 @@ mod e92_tests {
         let fonts = FontDb::load().unwrap();
         let images = ImageStore::new(Url::parse("file:///").unwrap(), &LocalLoader);
         let stop = |a: u8, f: f32| GradientStop {
+            wide: None,
             color: Rgba {
                 r: 0,
                 g: 0,

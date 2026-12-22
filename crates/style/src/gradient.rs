@@ -38,6 +38,11 @@ fn args(raw: &str, position: impl Fn(&Component) -> Option<GradientStopPos>) -> 
     let mut out = Args { prelude: Vec::new(), mix: ColorMix::SRGB, stops: Vec::new() };
     let is_color = |c: &Component| color(c).is_some();
     let mut hint = None;
+    // E149-M3: a colour outside of sRGB is still there in the text.
+    let texts = Some(split_commas(raw)).filter(|t| t.len() == groups.len()).unwrap_or_default();
+    if texts.iter().any(|t| modern(t)) {
+        out.mix = ColorMix::OKLAB;
+    }
     for (i, g) in groups.iter().enumerate() {
         let mut positions = Vec::new();
         let mut paint = None;
@@ -58,8 +63,10 @@ fn args(raw: &str, position: impl Fn(&Component) -> Option<GradientStopPos>) -> 
             (None, [p]) if hint.is_none() && !out.stops.is_empty() => hint = Some(*p),
             (Some(color), [] | [_] | [_, _]) => {
                 let pos = positions.first().copied();
-                out.stops.push(GradientStop { color, pos, hint: hint.take() });
-                let second = positions.get(1).map(|p| GradientStop { color, pos: Some(*p), hint: None });
+                let wide = texts.get(i).filter(|t| t.contains('(')).and_then(|t| wide(t));
+                out.stops.push(GradientStop { color, wide, pos, hint: hint.take() });
+                let two = GradientStop { color, wide, pos: None, hint: None };
+                let second = positions.get(1).map(|p| GradientStop { pos: Some(*p), ..two });
                 out.stops.extend(second);
             }
             _ => return None,
@@ -75,7 +82,41 @@ fn args(raw: &str, position: impl Fn(&Component) -> Option<GradientStopPos>) -> 
         out.mix = ColorMix::parse(&words.collect::<Vec<_>>().join(" "))?;
         out.prelude.drain(i..end);
     }
-    (out.stops.len() >= 2 && hint.is_none()).then_some(out)
+    // E149-M4: one stop is a colour everywhere (CSS Images 4 §3.4).
+    if let [only] = out.stops[..] {
+        out.stops.push(GradientStop { pos: None, ..only });
+    }
+    (!out.stops.is_empty() && hint.is_none()).then_some(out)
+}
+
+/// The arguments of `raw` between its own commas.
+fn split_commas(raw: &str) -> Vec<&str> {
+    let (mut depth, mut from, mut out) = (0, 0, Vec::new());
+    for (i, b) in raw.bytes().enumerate() {
+        match b {
+            b'(' => depth += 1,
+            b')' => depth -= 1,
+            b',' if depth == 0 => {
+                out.push(&raw[from..i]);
+                from = i + 1;
+            }
+            _ => {}
+        }
+    }
+    out.push(&raw[from..]);
+    out
+}
+
+/// Whether a stop has a colour that is not a legacy one: such a gradient is mixed in
+/// Oklab unless it says otherwise (CSS Images 4 §3.1).
+fn modern(stop: &str) -> bool {
+    let stop = stop.trim_start().to_ascii_lowercase();
+    ["lab(", "lch(", "oklab(", "oklch(", "color(", "color-mix("].iter().any(|f| stop.starts_with(f))
+}
+
+fn wide(stop: &str) -> Option<starfish_css::WideColor> {
+    let words = starfish_css::split_ws_top(stop.trim());
+    words.into_iter().find_map(starfish_css::parse_wide_color).filter(|c| !c.in_srgb())
 }
 
 fn color(c: &Component) -> Option<starfish_css::Rgba> {
@@ -205,6 +246,21 @@ mod tests {
         assert_eq!(Some(g.mix), ColorMix::parse("in oklch longer hue"));
     }
 
+    /// E149-M3: a colour outside of sRGB stays what it is, and a modern one is mixed in
+    /// Oklab.
+    #[test]
+    fn modern_colours() {
+        let u = Units { em: 10.0, rem: 16.0, vp: Viewport::default() };
+        let of = |s: &str| {
+            let g = linear(s, false, u).unwrap();
+            (g.mix, g.stops.iter().map(|s| s.wide.is_some()).collect::<Vec<_>>())
+        };
+        assert_eq!(of("red, rgb(0 0 255)"), (ColorMix::SRGB, vec![false, false]));
+        let wide = vec![false, true, true];
+        assert_eq!(of("90deg, red, oklch(0.8 0.4 150) 5px 9px"), (ColorMix::OKLAB, wide));
+        assert_eq!(of("in srgb, lab(50 0 0), red"), (ColorMix::SRGB, vec![false, false]));
+    }
+
     #[test]
     fn stops() {
         let u = Units { em: 10.0, rem: 16.0, vp: Viewport::default() };
@@ -214,7 +270,9 @@ mod tests {
         assert_eq!(stops("red, 25%, blue 5px 1em"), Some(hinted));
         let calc = Calc { px: 1.0, frac: 0.5 };
         assert_eq!(stops("red calc(50% + 1px), rgb(1, 2, 3)"), Some(vec![(Some(calc), None), (None, None)]));
-        for bad in ["red", "red, 10%", "10%, red, blue", "red, 10%, 20%, blue", "red 1 2, blue", "red, blue x"] {
+        assert_eq!(stops("red 5px"), Some(vec![(Some(Px(5.0)), None), (None, None)])); // E149-M4
+        let two = ["red, 10%, 20%, blue", "red 1 2, blue", "red, blue x"];
+        for bad in ["", "10%", "red, 10%", "10%, red, blue"].into_iter().chain(two) {
             assert_eq!(stops(bad), None, "{bad}");
         }
     }

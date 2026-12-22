@@ -2,6 +2,59 @@
 
 use crate::model::Rgba;
 
+/// E149-M3: a colour that may be outside of sRGB: its red, green and blue from 0 to
+/// 255 there, beyond them elsewhere, and its alpha from 0 to 1.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WideColor {
+    pub rgb: [f32; 3],
+    pub a: f32,
+}
+
+impl From<Rgba> for WideColor {
+    fn from(c: Rgba) -> WideColor {
+        WideColor { rgb: [c.r, c.g, c.b].map(f32::from), a: f32::from(c.a) / 255.0 }
+    }
+}
+
+impl WideColor {
+    /// The colour a screen shows: each channel clamped.
+    pub fn rgba(self) -> Rgba {
+        let [r, g, b] = self.rgb.map(|v| v.round().clamp(0.0, 255.0) as u8);
+        Rgba { r, g, b, a: (self.a * 255.0).round().clamp(0.0, 255.0) as u8 }
+    }
+
+    pub fn in_srgb(self) -> bool {
+        self.rgb.iter().all(|v| (-0.5..=255.5).contains(v))
+    }
+
+    fn from_linear(rgb: [f32; 3], a: f32) -> WideColor {
+        WideColor { rgb: rgb.map(|v| encode(v) * 255.0), a }
+    }
+
+    fn linear(self) -> [f32; 3] {
+        self.rgb.map(|v| srgb_to_linear(v / 255.0))
+    }
+}
+
+/// E149-M3: `parse_color` that keeps what lies outside of sRGB.
+pub fn parse_wide_color(token: &str) -> Option<WideColor> {
+    let t = token.trim();
+    if let Some(mix) = mix_text(t) {
+        return Some(mix);
+    }
+    match strict_parse(t).and_then(|c| c.to_wide()) {
+        Some(c) if !c.in_srgb() => Some(c),
+        _ => parse_color(t).map(WideColor::from),
+    }
+}
+
+/// The text of a whole `color-mix(…)`.
+fn mix_text(t: &str) -> Option<WideColor> {
+    const NAME: &str = "color-mix(";
+    t.get(..NAME.len()).filter(|s| s.eq_ignore_ascii_case(NAME))?;
+    mix_wide(t[NAME.len()..].strip_suffix(')')?)
+}
+
 /// Parse a `#hex` color body (the text after `#`). Supports 3/4/6/8 digit
 /// forms. `None` if it isn't valid hex of a supported length.
 pub(crate) fn parse_hex(body: &str) -> Option<Rgba> {
@@ -45,7 +98,9 @@ pub(crate) fn parse_hex(body: &str) -> Option<Rgba> {
 /// whose contents the tokenizer keeps verbatim. Reuses the helpers below.
 pub fn parse_color(token: &str) -> Option<Rgba> {
     // E107-M6: the CSS Color 4 forms the lenient parsers miss.
-    parse_color_lenient(token).or_else(|| parse_color_strict(token))
+    parse_color_lenient(token)
+        .or_else(|| parse_color_strict(token))
+        .or_else(|| mix_text(token.trim()).map(WideColor::rgba))
 }
 
 fn parse_color_lenient(token: &str) -> Option<Rgba> {
@@ -361,14 +416,13 @@ fn parse_hsl_lenient(raw_args: &str) -> Option<Rgba> {
     Some(Rgba { r, g, b, a })
 }
 
-/// `light-dark(a, b)` → its first (light-scheme) argument (E26-M3). The engine
-/// has no color-scheme toggle, so the light value always wins.
-pub(crate) fn parse_light_dark(raw_args: &str) -> Option<Rgba> {
+/// `light-dark(a, b)` → both (E26-M3).
+pub(crate) fn parse_light_dark(raw_args: &str) -> Option<(Rgba, Rgba)> {
     let segs = split_top_level_commas(raw_args);
-    if segs.len() != 2 {
-        return None;
+    match &segs[..] {
+        [light, dark] => Some((parse_color(light)?, parse_color(dark)?)),
+        _ => None,
     }
-    parse_color(segs[0].trim())
 }
 
 /// Parse a relative color function body, `from <color> <c1> <c2> <c3> [/ <a>]`,
@@ -751,10 +805,10 @@ fn prophoto_to_linear_srgb(c: [f32; 3]) -> [f32; 3] {
 /// Decode a gamma-encoded sRGB channel (0..1) to linear light. Inverse of
 /// [`encode_srgb`]'s curve (float form of [`decode_srgb`]).
 fn srgb_to_linear(c: f32) -> f32 {
-    if c <= 0.04045 {
+    if c.abs() <= 0.04045 {
         c / 12.92
     } else {
-        ((c + 0.055) / 1.055).powf(2.4)
+        c.signum() * ((c.abs() + 0.055) / 1.055).powf(2.4)
     }
 }
 
@@ -830,19 +884,26 @@ fn parse_alpha(s: &str) -> Option<u8> {
     Some((v * 255.0).round().clamp(0.0, 255.0) as u8)
 }
 
-/// Encode a linear-light sRGB channel (0..1) to an 8-bit gamma sRGB value.
-fn encode_srgb(c: f32) -> u8 {
-    let c = c.clamp(0.0, 1.0);
-    let v = if c <= 0.0031308 {
+/// Gamma-encode a linear-light sRGB channel; 0..1 stays 0..1.
+fn encode(c: f32) -> f32 {
+    if c.abs() <= 0.0031308 {
         12.92 * c
     } else {
-        1.055 * c.powf(1.0 / 2.4) - 0.055
-    };
-    (v * 255.0).round().clamp(0.0, 255.0) as u8
+        c.signum() * (1.055 * c.abs().powf(1.0 / 2.4) - 0.055)
+    }
+}
+
+/// `encode` to an 8-bit value.
+fn encode_srgb(c: f32) -> u8 {
+    (encode(c.clamp(0.0, 1.0)) * 255.0).round().clamp(0.0, 255.0) as u8
 }
 
 /// OKLab → sRGB [`Rgba`] (CSS Color 4 matrices: OKLab → LMS → linear sRGB).
 fn oklab_to_rgba(l: f32, a: f32, b: f32, alpha: u8) -> Option<Rgba> {
+    Some(oklab_to_wide(l, a, b, f32::from(alpha) / 255.0).rgba())
+}
+
+fn oklab_to_wide(l: f32, a: f32, b: f32, alpha: f32) -> WideColor {
     let l = l.clamp(0.0, 1.0); // E128-M1: lightness clamps (CSS Color 4 §9)
     let l_ = l + 0.396_337_78 * a + 0.215_803_76 * b;
     let m_ = l - 0.105_561_346 * a - 0.063_854_17 * b;
@@ -851,16 +912,15 @@ fn oklab_to_rgba(l: f32, a: f32, b: f32, alpha: u8) -> Option<Rgba> {
     let lr = 4.076_741_7 * l3 - 3.307_711_6 * m3 + 0.230_969_94 * s3;
     let lg = -1.268_438 * l3 + 2.609_757_4 * m3 - 0.341_319_38 * s3;
     let lb = -0.004_196_086_3 * l3 - 0.703_418_6 * m3 + 1.707_614_7 * s3;
-    Some(Rgba {
-        r: encode_srgb(lr),
-        g: encode_srgb(lg),
-        b: encode_srgb(lb),
-        a: alpha,
-    })
+    WideColor::from_linear([lr, lg, lb], alpha)
 }
 
 /// CIE Lab (D50) → sRGB [`Rgba`] (Lab → XYZ D50 → linear sRGB → gamma).
 fn lab_to_rgba(l: f32, a: f32, b: f32, alpha: u8) -> Option<Rgba> {
+    Some(lab_to_wide(l, a, b, f32::from(alpha) / 255.0).rgba())
+}
+
+fn lab_to_wide(l: f32, a: f32, b: f32, alpha: f32) -> WideColor {
     let l = l.clamp(0.0, 100.0); // E128-M1: lightness clamps (CSS Color 4 §9)
     const KAPPA: f32 = 24389.0 / 27.0;
     const EPS: f32 = 216.0 / 24389.0;
@@ -884,27 +944,12 @@ fn lab_to_rgba(l: f32, a: f32, b: f32, alpha: u8) -> Option<Rgba> {
     let lr = 3.134_136 * x - 1.617_386 * y - 0.490_662 * z;
     let lg = -0.978_795 * x + 1.916_142 * y + 0.033_454 * z;
     let lb = 0.071_959_4 * x - 0.228_994 * y + 1.405_248_6 * z;
-    Some(Rgba {
-        r: encode_srgb(lr),
-        g: encode_srgb(lg),
-        b: encode_srgb(lb),
-        a: alpha,
-    })
-}
-
-/// Decode an 8-bit gamma sRGB channel to linear light (0..1).
-fn decode_srgb(u: u8) -> f32 {
-    let c = u as f32 / 255.0;
-    if c <= 0.04045 {
-        c / 12.92
-    } else {
-        ((c + 0.055) / 1.055).powf(2.4)
-    }
+    WideColor::from_linear([lr, lg, lb], alpha)
 }
 
 /// sRGB [`Rgba`] → OKLab `[L, a, b]`.
-fn rgba_to_oklab(c: Rgba) -> [f32; 3] {
-    let (r, g, b) = (decode_srgb(c.r), decode_srgb(c.g), decode_srgb(c.b));
+fn rgba_to_oklab(c: impl Into<WideColor>) -> [f32; 3] {
+    let [r, g, b] = c.into().linear();
     let l = 0.412_221_46 * r + 0.536_332_55 * g + 0.051_445_995 * b;
     let m = 0.211_903_5 * r + 0.680_699_5 * g + 0.107_396_96 * b;
     let s = 0.088_302_46 * r + 0.281_718_85 * g + 0.629_978_7 * b;
@@ -917,8 +962,8 @@ fn rgba_to_oklab(c: Rgba) -> [f32; 3] {
 }
 
 /// sRGB [`Rgba`] → CIE Lab (D50) `[L, a, b]`.
-fn rgba_to_lab(c: Rgba) -> [f32; 3] {
-    let (r, g, b) = (decode_srgb(c.r), decode_srgb(c.g), decode_srgb(c.b));
+fn rgba_to_lab(c: impl Into<WideColor>) -> [f32; 3] {
+    let [r, g, b] = c.into().linear();
     let x = 0.436_074_7 * r + 0.385_064_9 * g + 0.143_080_4 * b;
     let y = 0.222_504_5 * r + 0.716_878_6 * g + 0.060_616_9 * b;
     let z = 0.013_932_2 * r + 0.097_104_5 * g + 0.714_173_3 * b;
@@ -936,8 +981,8 @@ fn rgba_to_lab(c: Rgba) -> [f32; 3] {
 }
 
 /// sRGB [`Rgba`] → HSL `[H(deg), S(0..1), L(0..1)]`.
-fn rgba_to_hsl(c: Rgba) -> [f32; 3] {
-    let (r, g, b) = (c.r as f32 / 255.0, c.g as f32 / 255.0, c.b as f32 / 255.0);
+fn rgba_to_hsl(c: impl Into<WideColor>) -> [f32; 3] {
+    let [r, g, b] = c.into().rgb.map(|v| v / 255.0);
     let max = r.max(g).max(b);
     let min = r.min(g).min(b);
     let l = (max + min) / 2.0;
@@ -986,6 +1031,11 @@ pub struct ColorMix(MixSpace, HueMethod);
 
 impl ColorMix {
     pub const SRGB: ColorMix = ColorMix(MixSpace::Srgb, HueMethod::Shorter);
+    pub const OKLAB: ColorMix = ColorMix(MixSpace::Oklab, HueMethod::Shorter);
+
+    pub fn has_hue(self) -> bool {
+        matches!(self.0, MixSpace::Oklch | MixSpace::Lch | MixSpace::Hsl)
+    }
 
     /// From `in oklch longer hue`.
     pub fn parse(s: &str) -> Option<ColorMix> {
@@ -993,12 +1043,9 @@ impl ColorMix {
     }
 
     /// The colour `t` (0 to 1) of the way from `a` to `b`.
-    pub fn at(self, a: Rgba, b: Rgba, t: f32) -> Rgba {
+    pub fn at(self, a: WideColor, b: WideColor, t: f32) -> WideColor {
         let (p, q) = (Some(100.0 * (1.0 - t)), Some(100.0 * t));
-        match self.0 {
-            MixSpace::Srgb => mix_srgb(a, p, b, q),
-            space => mix_in_space(space, self.1, a, p, b, q),
-        }
+        mix(self.0, self.1, a, p, b, q)
     }
 }
 
@@ -1007,6 +1054,10 @@ impl ColorMix {
 /// is premultiplied by alpha; polar spaces interpolate hue per the method
 /// (default `shorter`). `None` on a bad space, arg count, or unparseable colors.
 pub(crate) fn parse_color_mix(raw_args: &str) -> Option<Rgba> {
+    mix_wide(raw_args).map(WideColor::rgba)
+}
+
+fn mix_wide(raw_args: &str) -> Option<WideColor> {
     let segs = split_top_level_commas(raw_args);
     if segs.len() != 3 {
         return None;
@@ -1014,10 +1065,7 @@ pub(crate) fn parse_color_mix(raw_args: &str) -> Option<Rgba> {
     let (space, hue) = parse_mix_prelude(segs[0].trim())?;
     let (c1, p1) = parse_color_with_pct(&segs[1])?;
     let (c2, p2) = parse_color_with_pct(&segs[2])?;
-    if space == MixSpace::Srgb {
-        return Some(mix_srgb(c1, p1, c2, p2));
-    }
-    Some(mix_in_space(space, hue, c1, p1, c2, p2))
+    Some(mix(space, hue, c1, p1, c2, p2))
 }
 
 /// Parse the `in <space> [<hue> hue]` prelude.
@@ -1044,28 +1092,25 @@ fn parse_mix_prelude(s: &str) -> Option<(MixSpace, HueMethod)> {
     Some((space, hue))
 }
 
-/// Mix two colors in a non-srgb space (E26-M2).
-fn mix_in_space(
+/// Mix two colors in a space (E26-M2) by weight (percentages, default 50/50). One
+/// percentage given implies the other is `100 - p`. Mixing is premultiplied; an original
+/// weight sum below 100% multiplies the result's alpha (CSS Color 5).
+fn mix(
     space: MixSpace,
     hue: HueMethod,
-    c1: Rgba,
+    c1: WideColor,
     p1: Option<f32>,
-    c2: Rgba,
+    c2: WideColor,
     p2: Option<f32>,
-) -> Rgba {
+) -> WideColor {
     let (w1, w2) = mix_weights(p1, p2);
     let sum = w1 + w2;
     if sum <= 0.0 {
-        return Rgba {
-            r: 0,
-            g: 0,
-            b: 0,
-            a: 0,
-        };
+        return WideColor { rgb: [0.0; 3], a: 0.0 };
     }
     let alpha_mult = if sum < 100.0 { sum / 100.0 } else { 1.0 };
     let (n1, n2) = (w1 / sum, w2 / sum);
-    let (a1, a2) = (c1.a as f32 / 255.0, c2.a as f32 / 255.0);
+    let (a1, a2) = (c1.a, c2.a);
     let am = n1 * a1 + n2 * a2;
 
     let (k1, k2, hue_idx) = decompose(space, c1, c2);
@@ -1079,71 +1124,52 @@ fn mix_in_space(
             (n1 * a1 * k1[i] + n2 * a2 * k2[i]) / am
         };
     }
-    let alpha = (am * alpha_mult * 255.0).round().clamp(0.0, 255.0) as u8;
-    recompose(space, out, alpha)
+    recompose(space, out, am * alpha_mult)
 }
 
 /// Decompose both colors into `space`'s components; also report which component
 /// index is the (polar) hue, if any.
-fn decompose(space: MixSpace, c1: Rgba, c2: Rgba) -> ([f32; 3], [f32; 3], Option<usize>) {
+fn decompose(space: MixSpace, c1: WideColor, c2: WideColor) -> ([f32; 3], [f32; 3], Option<usize>) {
+    // E149-M3: a grey has no hue; it takes that of the other one (CSS Color 4 §12.2).
+    let hues = |a: [f32; 3], b: [f32; 3], hue: usize, least: f32| {
+        let (mut p, mut q) = (a, b);
+        if a[1] < least {
+            p[hue] = b[hue];
+        }
+        if b[1] < least {
+            q[hue] = a[hue];
+        }
+        (p, q, Some(hue))
+    };
     match space {
         MixSpace::Oklab => (rgba_to_oklab(c1), rgba_to_oklab(c2), None),
         MixSpace::Lab => (rgba_to_lab(c1), rgba_to_lab(c2), None),
-        MixSpace::Oklch => (
-            to_polar(rgba_to_oklab(c1)),
-            to_polar(rgba_to_oklab(c2)),
-            Some(2),
-        ),
-        MixSpace::Lch => (
-            to_polar(rgba_to_lab(c1)),
-            to_polar(rgba_to_lab(c2)),
-            Some(2),
-        ),
-        MixSpace::Hsl => (rgba_to_hsl(c1), rgba_to_hsl(c2), Some(0)),
-        MixSpace::Linear => {
-            let lin = |c: Rgba| [c.r, c.g, c.b].map(|v| srgb_to_linear(v as f32 / 255.0));
-            (lin(c1), lin(c2), None)
-        }
-        MixSpace::Srgb => unreachable!(),
+        MixSpace::Oklch => hues(to_polar(rgba_to_oklab(c1)), to_polar(rgba_to_oklab(c2)), 2, 1e-4),
+        MixSpace::Lch => hues(to_polar(rgba_to_lab(c1)), to_polar(rgba_to_lab(c2)), 2, 0.02),
+        MixSpace::Hsl => hues(rgba_to_hsl(c1), rgba_to_hsl(c2), 0, 1e-3),
+        MixSpace::Linear => (c1.linear(), c2.linear(), None),
+        MixSpace::Srgb => (c1.rgb, c2.rgb, None),
     }
 }
 
-/// Recompose `space`'s components (+ alpha) back to sRGB [`Rgba`].
-fn recompose(space: MixSpace, k: [f32; 3], alpha: u8) -> Rgba {
-    let or_black = |o: Option<Rgba>| {
-        o.unwrap_or(Rgba {
-            r: 0,
-            g: 0,
-            b: 0,
-            a: alpha,
-        })
-    };
+/// Recompose `space`'s components (+ alpha) back to a colour.
+fn recompose(space: MixSpace, k: [f32; 3], alpha: f32) -> WideColor {
     match space {
-        MixSpace::Oklab => or_black(oklab_to_rgba(k[0], k[1], k[2], alpha)),
-        MixSpace::Lab => or_black(lab_to_rgba(k[0], k[1], k[2], alpha)),
+        MixSpace::Oklab => oklab_to_wide(k[0], k[1], k[2], alpha),
+        MixSpace::Lab => lab_to_wide(k[0], k[1], k[2], alpha),
         MixSpace::Oklch => {
             let [l, a, b] = from_polar(k);
-            or_black(oklab_to_rgba(l, a, b, alpha))
+            oklab_to_wide(l, a, b, alpha)
         }
         MixSpace::Lch => {
             let [l, a, b] = from_polar(k);
-            or_black(lab_to_rgba(l, a, b, alpha))
+            lab_to_wide(l, a, b, alpha)
         }
         MixSpace::Hsl => {
-            let (r, g, b) = hsl_to_rgb(
-                k[0].rem_euclid(360.0),
-                k[1].clamp(0.0, 1.0),
-                k[2].clamp(0.0, 1.0),
-            );
-            Rgba { r, g, b, a: alpha }
+            WideColor { rgb: hsl_to_wide(k[0].rem_euclid(360.0), k[1], k[2]), a: alpha }
         }
-        MixSpace::Linear => Rgba {
-            r: encode_srgb(k[0]),
-            g: encode_srgb(k[1]),
-            b: encode_srgb(k[2]),
-            a: alpha,
-        },
-        MixSpace::Srgb => unreachable!(),
+        MixSpace::Linear => WideColor::from_linear(k, alpha),
+        MixSpace::Srgb => WideColor { rgb: k, a: alpha },
     }
 }
 
@@ -1233,59 +1259,25 @@ fn split_top_level_commas(s: &str) -> Vec<String> {
 
 /// Parse a `<color> [<percentage>]` segment for `color-mix`. The percentage is
 /// the trailing whitespace-separated `N%` token (if any); the rest is a color.
-fn parse_color_with_pct(seg: &str) -> Option<(Rgba, Option<f32>)> {
+fn parse_color_with_pct(seg: &str) -> Option<(WideColor, Option<f32>)> {
     let s = seg.trim();
     if let Some((rest, last)) = s.rsplit_once(char::is_whitespace) {
         if let Some(num) = last.strip_suffix('%') {
             if let Ok(v) = num.trim().parse::<f32>() {
-                return Some((parse_color(rest.trim())?, Some(v)));
+                return Some((parse_wide_color(rest)?, Some(v)));
             }
         }
     }
-    Some((parse_color(s)?, None))
-}
-
-/// Mix two sRGB colors by weight (percentages, default 50/50). One percentage
-/// given implies the other is `100 - p`. Mixing is premultiplied; an original
-/// weight sum below 100% multiplies the result's alpha (CSS Color 5).
-fn mix_srgb(c1: Rgba, p1: Option<f32>, c2: Rgba, p2: Option<f32>) -> Rgba {
-    let (w1, w2) = match (p1, p2) {
-        (None, None) => (50.0, 50.0),
-        (Some(a), None) => (a, 100.0 - a),
-        (None, Some(b)) => (100.0 - b, b),
-        (Some(a), Some(b)) => (a, b),
-    };
-    let sum = w1 + w2;
-    if sum <= 0.0 {
-        return Rgba {
-            r: 0,
-            g: 0,
-            b: 0,
-            a: 0,
-        };
-    }
-    let alpha_mult = if sum < 100.0 { sum / 100.0 } else { 1.0 };
-    let (n1, n2) = (w1 / sum, w2 / sum);
-    let (a1, a2) = (c1.a as f32 / 255.0, c2.a as f32 / 255.0);
-    let am = n1 * a1 + n2 * a2;
-    let chan = |x1: u8, x2: u8| -> u8 {
-        if am <= 0.0 {
-            return 0;
-        }
-        ((n1 * a1 * x1 as f32 + n2 * a2 * x2 as f32) / am)
-            .round()
-            .clamp(0.0, 255.0) as u8
-    };
-    Rgba {
-        r: chan(c1.r, c2.r),
-        g: chan(c1.g, c2.g),
-        b: chan(c1.b, c2.b),
-        a: (am * alpha_mult * 255.0).round().clamp(0.0, 255.0) as u8,
-    }
+    Some((parse_wide_color(s)?, None))
 }
 
 /// Standard CSS Color HSL→RGB. `h` in degrees [0,360), `s`/`l` in [0,1].
 fn hsl_to_rgb(h: f32, s: f32, l: f32) -> (u8, u8, u8) {
+    let [r, g, b] = hsl_to_wide(h, s, l).map(|v| v.round().clamp(0.0, 255.0) as u8);
+    (r, g, b)
+}
+
+fn hsl_to_wide(h: f32, s: f32, l: f32) -> [f32; 3] {
     let c = (1.0 - (2.0 * l - 1.0).abs()) * s;
     let x = c * (1.0 - ((h / 60.0) % 2.0 - 1.0).abs());
     let m = l - c / 2.0;
@@ -1302,8 +1294,7 @@ fn hsl_to_rgb(h: f32, s: f32, l: f32) -> (u8, u8, u8) {
     } else {
         (c, 0.0, x)
     };
-    let ch = |v: f32| ((v + m) * 255.0).round().clamp(0.0, 255.0) as u8;
-    (ch(r1), ch(g1), ch(b1))
+    [r1, g1, b1].map(|v| (v + m) * 255.0)
 }
 
 // --- E107-M6: strict CSS Color 4/5 grammar for the CSSOM -------------------
@@ -1867,8 +1858,12 @@ impl Strict {
     }
 
     fn to_rgba(&self) -> Option<Rgba> {
+        self.to_wide().map(WideColor::rgba)
+    }
+
+    fn to_wide(&self) -> Option<WideColor> {
         let (func, space, c, alpha) = match self {
-            Strict::Hex(rgba) => return Some(*rgba),
+            Strict::Hex(rgba) => return Some((*rgba).into()),
             Strict::Keyword(_) | Strict::Other => return None,
             Strict::Abs {
                 func,
@@ -1877,7 +1872,7 @@ impl Strict {
                 alpha,
             } => (*func, space, c, *alpha),
         };
-        let a = (Self::alpha01(alpha) * 255.0).round() as u8;
+        let a = Self::alpha01(alpha);
         let n = |k: usize, full: f32| Self::num(c[k], full);
         let ch = |v: f32| v.round().clamp(0.0, 255.0) as u8;
         let unit = |v: f32| (v / 100.0).clamp(0.0, 1.0);
@@ -1900,27 +1895,18 @@ impl Strict {
                     [k[0], k[1] * h.cos(), k[1] * h.sin()]
                 };
                 let lin = match (func, space.as_str()) {
-                    ("lab", _) => return lab_to_rgba(k[0], k[1], k[2], a),
-                    ("oklab", _) => return oklab_to_rgba(k[0], k[1], k[2], a),
+                    ("lab", _) => return Some(lab_to_wide(k[0], k[1], k[2], a)),
+                    ("oklab", _) => return Some(oklab_to_wide(k[0], k[1], k[2], a)),
                     ("lch", _) => {
                         let p = rect(k);
-                        return lab_to_rgba(p[0], p[1], p[2], a);
+                        return Some(lab_to_wide(p[0], p[1], p[2], a));
                     }
                     ("oklch", _) => {
                         let p = rect(k);
-                        return oklab_to_rgba(p[0], p[1], p[2], a);
+                        return Some(oklab_to_wide(p[0], p[1], p[2], a));
                     }
-                    (_, "srgb") => {
-                        let s = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
-                        return Some(Rgba {
-                            r: s(k[0]),
-                            g: s(k[1]),
-                            b: s(k[2]),
-                            a,
-                        });
-                    }
-                    // color(): to linear sRGB, then gamut-clip by clamping
-                    // (encode_srgb clamps each channel to [0, 1]).
+                    (_, "srgb") => return Some(WideColor { rgb: k.map(|v| v * 255.0), a }),
+                    // color(): to linear sRGB.
                     (_, "srgb-linear") => k,
                     (_, "display-p3") => p3_to_linear_srgb(k.map(srgb_to_linear)),
                     (_, "display-p3-linear") => p3_to_linear_srgb(k),
@@ -1940,14 +1926,10 @@ impl Strict {
                         0.055_630_08 * k[0] - 0.203_977 * k[1] + 1.056_971_5 * k[2],
                     ],
                 };
-                (
-                    encode_srgb(lin[0]),
-                    encode_srgb(lin[1]),
-                    encode_srgb(lin[2]),
-                )
+                return Some(WideColor::from_linear(lin, a));
             }
         };
-        Some(Rgba { r, g, b, a })
+        Some(WideColor { rgb: [r, g, b].map(f32::from), a })
     }
 }
 
@@ -2156,6 +2138,23 @@ mod tests {
         assert!(ok.r < srgb.r);
     }
 
+    /// E149-M3: a mix keeps what is outside of sRGB for the next one, and a grey has no hue.
+    #[test]
+    fn a_mix_outside_of_srgb() {
+        let mid = parse_wide_color("color-mix(in lch longer hue, red, blue)").unwrap();
+        assert!(!mid.in_srgb());
+        // It stays where the arc was, not where its 8-bit colour is.
+        let back = "color-mix(in lch, color-mix(in lch longer hue, red, blue) 100%, red)";
+        assert_eq!(parse_color_mix(&back[10..back.len() - 1]), Some(mid.rgba()));
+        let p3 = parse_wide_color("color(display-p3 0 1 0)").unwrap();
+        assert!(p3.rgb[0] < -100.0 && p3.rgb[1] > 255.0);
+        let half = "rgb(1 2 3 / 50%)";
+        assert_eq!(parse_wide_color(half), parse_color(half).map(Into::into));
+        // Between white and blue it stays blue.
+        let c = parse_color("color-mix(in oklch, white, blue)").unwrap();
+        assert!(c.b > 240 && c.r < 160 && c.g < 190, "{c:?}");
+    }
+
     #[test]
     fn color_mix_longer_hue_goes_around() {
         // Same hue + longer ⇒ the interpolation travels 360°, landing opposite.
@@ -2209,7 +2208,7 @@ mod tests {
 
     #[test]
     fn light_dark_picks_first() {
-        assert_eq!(parse_light_dark("red, blue"), named("red"));
+        assert_eq!(parse_light_dark("red, blue"), named("red").zip(named("blue")));
         assert_eq!(parse_light_dark("only-one"), None);
     }
 

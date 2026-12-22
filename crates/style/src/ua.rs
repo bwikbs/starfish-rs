@@ -110,6 +110,7 @@ thead, tbody, tfoot, tr { vertical-align: middle }
 td, th { vertical-align: inherit; padding: 1px }
 code, kbd, samp, tt, pre, listing, xmp, plaintext { font-family: monospace }
 pre, listing, xmp, plaintext { white-space: pre; margin: 1em 0 }
+video { object-fit: contain }
 blockquote, figure { margin: 1em 40px }
 dl     { margin: 1em 0 }
 dd     { margin-inline-start: 40px }

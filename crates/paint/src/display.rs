@@ -1863,7 +1863,7 @@ fn emit_self(
         BoxKind::TextRun | BoxKind::Marker => emit_text(b, styled, fonts, out),
         BoxKind::Image => emit_image(b, styled, fonts, images, doc, out),
         BoxKind::Svg => emit_svg(b, styled, fonts, images, doc, out),
-        BoxKind::Media => emit_media(b, images, doc, out),
+        BoxKind::Media => emit_media(b, styled, images, doc, out),
         // E104-M5: without `canvas` the box keeps its background and border.
         BoxKind::Canvas if cfg!(feature = "canvas") => emit_canvas(b, doc, out),
         BoxKind::Canvas => {}
@@ -2420,6 +2420,7 @@ fn emit_primitive_gauge(
         let at = [0.0, 0.2, 0.45, 0.55, 1.0];
         let stops = shades.iter().zip(at).map(|(&c, f)| GradientStop {
             color: rgb(c),
+            wide: None,
             pos: Some(GradientStopPos::Frac(f)),
             hint: None,
         });
@@ -3257,7 +3258,8 @@ fn emit_image(
         };
         let (px, py) = s.object_position;
         let at = Rect { x: x + px.resolve(dest.width - w), y: y + py.resolve(dest.height - h), width: w, height: h };
-        let clips = w > dest.width + 0.01 || h > dest.height + 0.01;
+        // E149-M4: also where `object-position` moves it out.
+        let clips = leaves(dest, at);
         out.extend(clips.then_some(PaintCmd::PushClip { rect: dest, radius: [0.0; 4].into() }));
         emit_svg_into(parsed, fonts, images, at, out);
         out.extend(clips.then_some(PaintCmd::PopClip));
@@ -3377,6 +3379,8 @@ fn emit_image_blit(
         fit_image(dest, iw, ih, s.object_fit, s.object_position)
     };
     let smooth = background::is_smooth(s);
+    let clips = leaves(dest, drect); // E149-M4
+    out.extend(clips.then_some(PaintCmd::PushClip { rect: dest, radius: [0.0; 4].into() }));
     out.push(PaintCmd::ImageBlit {
         dest: drect,
         src: src.to_string(),
@@ -3384,6 +3388,7 @@ fn emit_image_blit(
         smooth,
         blend: BlendMode::Normal,
     });
+    out.extend(clips.then_some(PaintCmd::PopClip));
 }
 
 /// Emit a `<video>`/`<audio>` (E15-M3): a `<video poster>` blits the poster like
@@ -3391,6 +3396,7 @@ fn emit_image_blit(
 /// a dark box + a white play triangle; audio: a dark box).
 fn emit_media(
     b: &LayoutBox,
+    styled: &StyledTree,
     images: &ImageStore,
     doc: &Document,
     out: &mut Vec<PaintCmd>,
@@ -3404,12 +3410,14 @@ fn emit_media(
     let mut poster_painted = false;
     if let Some(poster) = b.text() {
         if let Some(img) = images.peek(poster) {
-            // E61-M3: a `<video>` poster is fitted with `object-fit: contain`
-            // (centered, letterboxed) into the media box rather than stretched —
-            // reuse the E15-M1 `fit_image` Contain math with centered position.
+            // E61-M3: a poster is `object-fit: contain` in the UA sheet; E149-M4: a page
+            // may say otherwise.
             let (iw, ih) = (img.width as f32, img.height as f32);
-            let center = (LengthPct::Percent(50.0), LengthPct::Percent(50.0));
-            let (drect, src_crop) = fit_image(dest, iw, ih, ObjectFit::Contain, center);
+            let initial = ComputedStyle::initial();
+            let s = b.style(styled).unwrap_or(&initial);
+            let (drect, src_crop) = fit_image(dest, iw, ih, s.object_fit, s.object_position);
+            let clips = leaves(dest, drect);
+            out.extend(clips.then_some(PaintCmd::PushClip { rect: dest, radius: [0.0; 4].into() }));
             out.push(PaintCmd::ImageBlit {
                 dest: drect,
                 src: poster.to_string(),
@@ -3417,6 +3425,7 @@ fn emit_media(
                 smooth: false,
                 blend: BlendMode::Normal,
             });
+            out.extend(clips.then_some(PaintCmd::PopClip));
             poster_painted = true;
         }
     }
@@ -3766,15 +3775,7 @@ fn fit_image(
             let (dw, dh) = (iw * s, ih * s);
             let dx = cb.x + pos.0.resolve(cb.width - dw);
             let dy = cb.y + pos.1.resolve(cb.height - dh);
-            (
-                Rect {
-                    x: dx,
-                    y: dy,
-                    width: dw,
-                    height: dh,
-                },
-                full,
-            )
+            (Rect { x: dx, y: dy, width: dw, height: dh }, full)
         }
         ObjectFit::Cover => {
             let s = (cb.width / iw).max(cb.height / ih);
@@ -3782,6 +3783,10 @@ fn fit_image(
             let sh = (cb.height / s).min(ih);
             let sx = pos.0.resolve(iw - sw);
             let sy = pos.1.resolve(ih - sh);
+            if sx < 0.0 || sy < 0.0 || sx + sw > iw || sy + sh > ih {
+                let at = Rect { x: cb.x - sx * s, y: cb.y - sy * s, width: iw * s, height: ih * s };
+                return (at, full);
+            }
             (
                 cb,
                 Rect {
@@ -3804,6 +3809,14 @@ fn fit_image(
             }
         }
     }
+}
+
+/// E149-M4: whether `at` reaches out of the box `cb`, by more than the error of a sum.
+fn leaves(cb: Rect, at: Rect) -> bool {
+    at.x < cb.x - 0.01
+        || at.y < cb.y - 0.01
+        || at.x + at.width > cb.x + cb.width + 0.01
+        || at.y + at.height > cb.y + cb.height + 0.01
 }
 
 /// `object-fit: none` (E15-M1): the image at its intrinsic size, positioned by
@@ -5729,6 +5742,7 @@ fn parse_stops(
             .map(starfish_style::GradientStopPos::Frac);
         out.push(starfish_style::GradientStop {
             color: with_alpha(color, so),
+            wide: None,
             pos,
             hint: None,
         });
@@ -8495,6 +8509,25 @@ mod tests {
                 height: 4.0
             }
         );
+    }
+
+    /// E149-M4: an image does not leave its box.
+    #[test]
+    fn object_position_out_of_the_box_is_clipped() {
+        let of = |style: &str| {
+            let html = format!("<body><img src='obj.png' width='8' height='4' style='{style}'>");
+            let cmds = list_with_image(2, 2, &html, "body{margin:0}");
+            let clip = cmds.iter().any(|c| {
+                let PaintCmd::PushClip { rect, .. } = c else { return false };
+                (rect.width, rect.height) == (8.0, 4.0)
+            });
+            (blit_of(&cmds).0, clip)
+        };
+        let at = |x, y, width, height| Rect { x, y, width, height };
+        let left = at(-2.0, 0.0, 4.0, 4.0);
+        assert_eq!(of("object-fit:contain;object-position:-50% 0"), (left, true));
+        assert_eq!(of("object-fit:cover;object-position:0 150%"), (at(0.0, -6.0, 8.0, 8.0), true));
+        assert_eq!(of("object-fit:cover"), (at(0.0, 0.0, 8.0, 4.0), false));
     }
 
     #[test]

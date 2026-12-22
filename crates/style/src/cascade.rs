@@ -614,6 +614,7 @@ fn goes_first(decl: &Declaration) -> bool {
     matches!(
         decl.name.as_str(),
         "font-size" | "font" | "font-family" | "font-weight" | "font-style" | "color" | "direction" | "writing-mode"
+            | "color-scheme" // E149-M5
     )
 }
 
@@ -693,6 +694,10 @@ fn apply_cascaded(
     // property unset (invalid at computed-value time), not as cascaded before.
     if crate::properties::has_var(&decl.value.components) {
         copy_property(style, &parent.inherit_from(), &decl.name);
+    }
+    // E149-M5: `currentColor` in a `color` is the parent's, also the second time.
+    if decl.name == "color" && crate::properties::uses_current_color(&decl.value.components) {
+        style.color = parent.color;
     }
     let explicit = apply_declaration(style, decl, ctx, custom);
     // A shorthand without a color resets it to currentColor.
