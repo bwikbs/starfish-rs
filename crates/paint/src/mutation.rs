@@ -67,15 +67,13 @@ impl Page<'_> {
         let s = kept.as_mut()?;
         let f = &s.frame;
         let smil = self.smil(at_seconds).is_some() || f.smil.is_some();
-        // shortcut: a page with a script (Web Animations) or SMIL effect, or
-        // an animated one at another clock, styles in full; sample the
-        // animated elements again when such pages show up in profiles.
-        let scripted = match &self.session {
-            Some(session) => session.animation_overrides(at_seconds),
-            None => self.animations.overrides(at_seconds),
-        };
-        let animated = smil || self.overridden.get() || !scripted.effects.is_empty();
-        let clock_same = f.is_static || f.at_seconds == at_seconds;
+        // shortcut: a page with a SMIL effect, or an animated one without
+        // scripts at another clock, styles in full; sample the animated
+        // elements again when such pages show up in profiles.
+        // E139-M10: scripts' effects are, on what they animate.
+        let effects = self.scripted().then(|| self.script_effects(at_seconds));
+        let animated = smil || effects.is_none() && self.overridden.get() || f.styled.fixed();
+        let clock_same = effects.is_some() || f.is_static || f.at_seconds == at_seconds;
         let same = f.width == width && f.interaction == self.doc.interaction();
         if s.sheets || f.containers || animated || !clock_same || !same || s.damage.is_some() {
             return None;
@@ -84,17 +82,30 @@ impl Page<'_> {
         let from = from.as_ref().map(|(_, t)| &**t);
         let (doc, author) = (&self.doc, &self.author);
         let tree = &mut s.frame.styled;
-        let (damage, restyled) =
-            starfish_style::restyle_mutation(doc, author, vp, tree, &s.was, Some(at_seconds), from)?;
+        let at = (!self.scripted()).then_some(at_seconds); // E139-M1
+        let mut changes = starfish_style::Changes::default();
+        changes.extend(tree.take_off().unwrap_or_default());
+        let run = starfish_style::restyle_mutation(doc, author, vp, tree, &s.was, at, from);
+        let Some((mut damage, restyled)) = run else {
+            s.sheets |= effects.is_some(); // these are not the frame's styles any more
+            return None;
+        };
+        if let Some(e) = &effects {
+            let known: std::collections::HashSet<_> = restyled.iter().map(|r| r.node).collect();
+            damage.retain(|d| !known.contains(&d.0));
+            changes.extend(restyled);
+            let was = starfish_style::apply_overrides(doc, author, tree, e, vp);
+            changes.extend(was.unwrap_or_default());
+            damage.extend(changes.damage(tree));
+            damage.sort_by_key(|&(n, d)| (n.index(), std::cmp::Reverse(d)));
+            damage.dedup_by_key(|d| d.0);
+            self.overridden.set(!e.effects.is_empty());
+        } else {
+            changes.extend(restyled);
+        }
         // E103-M6: what a paint-only frame asks of the changes. An element
         // with no style before (a new one) is in `damage` alone.
-        let mut paint = crate::paint_only::Damage::none();
-        for was in &restyled {
-            paint.add(Some(&was.style), tree.get(was.node));
-            for (side, old) in &was.pseudos {
-                paint.add_pseudo(old.as_deref(), tree.pseudo(was.node, side.clone()));
-            }
-        }
+        let mut paint = crate::paint_only::Damage::from(&changes, tree);
         let listed = damage.iter().map(|d| d.1).max().unwrap_or_default();
         paint.worst = paint.worst.max(listed);
         s.paint = Some(paint);
@@ -195,5 +206,103 @@ mod e103_tests {
         let stale = page.stale.borrow();
         let damage = stale.as_ref().unwrap().damage.as_ref().unwrap();
         assert_eq!(damage[..], [(b, starfish_style::RestyleDamage::Repaint)]);
+    }
+}
+
+#[cfg(all(test, feature = "js"))]
+mod e139_tests {
+    use crate::incremental::{same_info, same_pixels};
+    use crate::{Interaction, MediaPrefs, NodeId, Page, Url};
+    use starfish_net::LocalLoader;
+
+    const HTML: &str = "<!doctype html><style>
+        @keyframes turn { to { rotate: 360deg } }
+        @keyframes grow { from { width: 20px; color: red; --w: 3px }
+            to { width: 90px; color: blue; --w: 9px } }
+        @keyframes side { to { margin-left: 40px } }
+        body { margin: 0 } p { transition: all .3s; background: silver }
+        p:hover { background: lime; padding: 4px } .on { opacity: .3; color: green }
+        #a { width: 20px; height: 20px; background: red; animation: turn 1s linear infinite }
+        #b { animation: grow 2s ease infinite alternate } #b i { border-left: var(--w) solid }
+        #b::before { content: 'x'; animation: side 1s infinite }
+        #c { display: list-item; margin-left: 30px }</style>
+        <div id=a></div><div id=b>one <i>two</i></div><p id=c>three <b>four</b></p><p id=d>five</p>
+        <p id=e onclick=\"d.className = d.className ? '' : 'on'; b.lastChild.append('!')\">six</p>
+        <p id=f onclick=\"c.textContent += 'y'; b.classList.toggle('x')\">seven</p>
+        <script>0</script>";
+
+    fn live(html: &str) -> Page<'static> {
+        let base = Url::parse("http://example.com/").unwrap();
+        let loader = std::rc::Rc::new(LocalLoader);
+        Page::load_live(html, &base, 300.0, loader, MediaPrefs::default())
+    }
+
+    /// E139-M10: frames of a page with animations, each made from the one
+    /// before, are the frames made from nothing.
+    #[test]
+    fn animated_frames_equal_full_renders() {
+        let (mut inc, mut full) = (live(HTML), live(HTML));
+        let by = |s: &str| inc.fragment_target(s).unwrap();
+        let [d, e, f] = ["d", "e", "f"].map(by);
+        let mut shown = inc.render(300.0, 0.0);
+        let mut at = 0.0;
+        let steps: [(f32, Option<NodeId>, Option<NodeId>); 12] = [
+            (0.1, None, None),
+            (0.1, Some(d), None),
+            (0.1, Some(d), Some(e)),
+            (0.0, Some(d), Some(f)),
+            (0.2, None, None),
+            (0.1, Some(e), Some(e)),
+            (0.0, None, None),
+            (0.1, None, Some(f)),
+            (0.5, Some(d), Some(e)),
+            (0.0, Some(f), None),
+            (1.0, Some(f), Some(e)),
+            (0.7, None, None),
+        ];
+        for (i, (time, hover, click)) in steps.into_iter().enumerate() {
+            at += time;
+            for page in [&mut inc, &mut full] {
+                page.set_interaction(Interaction { hover, ..Default::default() });
+                if let Some(n) = click {
+                    page.dispatch_event(n, "click");
+                }
+                page.advance(time);
+            }
+            if let Some(info) = inc.render_changed_into(300.0, at, None, &mut shown.0) {
+                shown.1 = info;
+            }
+            let whole = full.render(300.0, at);
+            let same = same_pixels(&shown.0, &whole.0).and(same_info(&shown.1, &whole.1));
+            assert_eq!(same, Ok(()), "step {i}");
+        }
+    }
+
+    /// E139-M10: of a page with a spinner, a frame samples the spinner, and a
+    /// change restyles what it reaches.
+    #[test]
+    fn a_spinner_leaves_the_rest_alone() {
+        let rows = "<p>row</p>".repeat(500);
+        let mut page = live(&format!("{HTML}{rows}"));
+        page.render(300.0, 0.0);
+        let vp = starfish_style::Viewport::new(300.0, page.prefs);
+        let frame = |page: &Page, at: f32| {
+            let (styled, damage) = page.restyle_frame(300.0, at, vp)??;
+            let found = (styled.sampled(), damage.is_some());
+            page.render(300.0, at); // the next one starts from it
+            Some(found)
+        };
+        page.advance(0.25);
+        assert_eq!(frame(&page, 0.25), Some((2, true)));
+        let hover = page.fragment_target("d");
+        page.set_interaction(Interaction { hover, ..Default::default() });
+        page.advance(0.25);
+        assert_eq!(frame(&page, 0.5), Some((3, true)));
+        let f = page.fragment_target("f").unwrap();
+        page.dispatch_event(f, "click");
+        page.advance(0.125);
+        assert!(page.restyle_stale(300.0, 0.625, vp).is_some());
+        let damage = page.stale.borrow().as_ref().unwrap().damage.as_ref().unwrap().len();
+        assert!(damage < 10, "{damage}");
     }
 }

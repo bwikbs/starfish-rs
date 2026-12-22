@@ -14,7 +14,9 @@
 //! A change of an element's child *elements* cascades the element and all of
 //! its subtree again (structural pseudo-classes, sibling combinators,
 //! inheritance into the new elements); a change of its text only matters to
-//! `:empty` and the like, and to a `dir=auto` ancestor. Whatever is not
+//! `:empty` and the like, and to a `dir=auto` ancestor. E139-M18: a child that
+//! was there before, in the same order, is cascaded again only where a rule
+//! reads its place (`Reach::placed`). Whatever is not
 //! `:has()` reads below and after its element: with one in the sheets, the
 //! ancestors and the earlier siblings of every element that changed are
 //! cascaded again too — and, for a `:has()` left of a combinator, the
@@ -59,6 +61,11 @@ struct Reach<'a> {
     /// The compounds with a `:has()` left of a combinator, without it, each
     /// with its level: an element matching one may restyle that far.
     has_left: Vec<(Compound, u8)>,
+    /// E139-M18: the compounds that read the element's place among its siblings,
+    /// or these, each with its level: an element that got others restyles so far.
+    placed: Vec<(Compound, u8)>,
+    /// A rule reads more of a changed list of children than that.
+    whole: bool,
 }
 
 fn widen<'a>(map: &mut HashMap<&'a str, u8>, name: &'a str, level: u8) {
@@ -71,9 +78,18 @@ impl<'a> Reach<'a> {
     fn selector(&mut self, sel: &'a Selector, outer: u8) -> Result<(), ()> {
         // Right to left: the level grows with the combinators passed.
         let mut level = outer;
-        for part in sel.parts.iter().rev() {
+        for (i, part) in sel.parts.iter().enumerate().rev() {
             match part {
-                SelectorPart::Compound(c) => self.compound(c, level)?,
+                SelectorPart::Compound(c) => {
+                    let after = i.checked_sub(1).map(|i| &sel.parts[i]);
+                    if let Some(SelectorPart::Combinator(
+                        Combinator::NextSibling | Combinator::SubsequentSibling,
+                    )) = after
+                    {
+                        self.place(c, level);
+                    }
+                    self.compound(c, level)?
+                }
                 SelectorPart::Combinator(Combinator::Descendant | Combinator::Child) => {
                     level = level.max(1)
                 }
@@ -83,6 +99,13 @@ impl<'a> Reach<'a> {
             }
         }
         Ok(())
+    }
+
+    /// E139-M18: without the pseudo-classes, which may have matched before.
+    fn place(&mut self, c: &Compound, level: u8) {
+        let mut rest = c.clone();
+        rest.pseudos.clear();
+        self.placed.push((rest, level));
     }
 
     fn compound(&mut self, c: &'a Compound, level: u8) -> Result<(), ()> {
@@ -108,6 +131,8 @@ impl<'a> Reach<'a> {
             )
             | None => {}
         }
+        let lines = Some(PseudoElement::FirstLine);
+        self.whole |= c.pseudo_element == lines; // which children are on it
         for p in &c.pseudos {
             // Exhaustive: a new pseudo-class must say what it reads.
             match p {
@@ -122,8 +147,8 @@ impl<'a> Reach<'a> {
                 | PseudoClass::LastOfType
                 | PseudoClass::OnlyOfType
                 | PseudoClass::NthLastChild(_)
-                | PseudoClass::NthLastOfType(_)
-                | PseudoClass::Root
+                | PseudoClass::NthLastOfType(_) => self.place(c, level),
+                PseudoClass::Root
                 | PseudoClass::Scope
                 | PseudoClass::Visited
                 | PseudoClass::NeverMatch => {}
@@ -160,7 +185,7 @@ impl<'a> Reach<'a> {
                 // (`matching::has_matches_memo`), reading what a selector
                 // reads around that element.
                 PseudoClass::Has(list) if !self.in_has => {
-                    (self.has, self.in_has) = (true, true);
+                    (self.has, self.in_has, self.whole) = (true, true, true);
                     for r in list {
                         self.selector(&r.selector, 0)?;
                     }
@@ -341,9 +366,35 @@ pub fn restyle_mutation(
         if was(p).is_some() && before == now {
             continue; // only text / comment children changed
         }
+        // E139-M18: those that were here in the same order are what they were,
+        // but for the rules that read their place.
+        let same = |(a, b): &(&NodeId, &NodeId)| a == b;
+        let head = now.iter().zip(&before).take_while(same).count();
+        let (n, b) = (&now[head..], &before[head..]);
+        let tail = n.iter().rev().zip(b.iter().rev()).take_while(same).count();
+        let (mid, was_mid) = (&n[..n.len() - tail], &b[..b.len() - tail]);
+        let here: HashSet<NodeId> = mid.iter().copied().collect();
+        let old: HashSet<NodeId> = was_mid.iter().copied().collect();
+        let stayed = was_mid.iter().filter(|n| here.contains(n));
+        let order = stayed.eq(mid.iter().filter(|n| old.contains(n)));
+        let new: Vec<NodeId> = match reach.whole {
+            true => now.clone(),
+            false => mid.iter().copied().filter(|n| !order || !old.contains(n)).collect(),
+        };
+        if new.len() < now.len() && !reach.placed.is_empty() {
+            let new: HashSet<NodeId> = new.iter().copied().collect();
+            for &n in now.iter().filter(|n| !new.contains(n)) {
+                let matched = |r: &&(Compound, u8)| compound_matches(doc, n, &r.0, None);
+                let level = reach.placed.iter().filter(matched).map(|r| r.1).max();
+                marks.extend(level.map(|level| (n, level)));
+                if level == Some(2) {
+                    break; // the later ones with it
+                }
+            }
+        }
         // Counters run in document order: an element that sets one must not
         // move (one that is new or changes its own is caught by the walk).
-        let mut stack = now.clone();
+        let mut stack = new.clone();
         while let Some(n) = stack.pop() {
             let style = tree.unsampled.get(&n).or(tree.styles.get(&n));
             if style.is_some_and(|s| crate::counters::counts(s)) {
@@ -351,7 +402,7 @@ pub fn restyle_mutation(
             }
             stack.extend(doc.children(n).into_iter().filter(is_el));
         }
-        marks.extend(now.into_iter().map(|n| (n, 1)));
+        marks.extend(new.into_iter().map(|n| (n, 1)));
     }
     for &t in &texts {
         if !is_el(&t) {
@@ -418,20 +469,17 @@ pub fn restyle_mutation(
             forced.extend(later(n));
         }
     }
-    if reach.popover {
+    if reach.popover && doc.had_popovers() {
         // The open flags are not in `changed`: any may have flipped.
-        let mut stack = vec![doc.root()];
-        while let Some(n) = stack.pop() {
-            if doc.get_attribute(n, "popover").is_some() {
-                dirty.insert(n);
-            }
-            stack.extend(std::iter::successors(doc.first_child(n), |&c| doc.next_sibling(c)));
-        }
+        // E139-M10: in the order they are stored in, which is faster.
+        let all = (0..doc.node_count()).map(NodeId::from_index);
+        dirty.extend(all.filter(|&n| doc.get_attribute(n, "popover").is_some()));
     }
     // E103-M6: with the changed elements' styles from before, for a
     // paint-only frame (`Restyled`).
     let (_, restyled, damage) = restyle_marked(
         doc, author_sheets, &active, vp, tree, dirty, forced, at_seconds, from_tree,
+        Default::default(),
     )?;
     for &n in &removed {
         tree.styles.remove(&n);
