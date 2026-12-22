@@ -49,8 +49,8 @@ test that passed is lost.
   (`dom::CanvasImage`), decides from that response, and paint decodes those same
   bytes, not the URL again. With `crossorigin` they come from a request without
   cookies (or with, for `use-credentials`) that every server on the way has to
-  agree to (`starfish_net::fetch_cors`); all images and canvases of a document
-  that ask so for a URL share that request. No script runs between the look at a
+  agree to (`starfish_net::fetch::load`, Epic 145); all images and canvases of a
+  document that ask so for a URL share that request. No script runs between the look at a
   source and the record of the drawing. The
   flag is kept with the canvas in the document and passes on to the canvases it
   was drawn on; `getImageData`, `toDataURL` and `toBlob` of any realm ask it.

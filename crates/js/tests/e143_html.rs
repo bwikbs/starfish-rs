@@ -71,6 +71,22 @@ fn forms_and_selects_have_named_and_indexed_members() {
     );
 }
 
+/// What has the prototype of a form is no form before its constructor has run.
+#[test]
+fn a_custom_form_or_select_can_be_made() {
+    let html = "<form id=f><input name=a></form><script>\
+        class F extends HTMLFormElement {\
+          constructor() { super(); this.x = this.foo; } n() { return this.elements.length; } }\
+        customElements.define('my-f', F, { extends: 'form' });\
+        class S extends HTMLSelectElement { constructor() { super(); this.x = this[0]; } }\
+        customElements.define('my-s', S, { extends: 'select' });\
+        const e = new F(), c = document.createElement('form', { is: 'my-f' }), s = new S();\
+        console.log(e.localName, e.n(), c instanceof F, s.localName, s.length);\
+        const o = Object.create(HTMLFormElement.prototype); o[0] = 1;\
+        console.log(o.foo, o[0], f.a === f[0]);</script>";
+    assert_eq!(lines(html), ["form 0 true select 0", "undefined 1 true"]);
+}
+
 #[test]
 fn details_with_a_name_open_one_at_a_time() {
     let html = "<details id=a name=g open></details><details id=b name=g></details><script>\

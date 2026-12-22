@@ -639,6 +639,7 @@ fn build_node(
                     crate::responsive::DEVICE_PIXEL_RATIO,
                 );
                 let mut b = replaced_box(BoxKind::Image, id, styled);
+                let src = src.map(|s| crate::responsive::image_key(doc, id, s)); // E145-M7
                 // E108-M9
                 b.text = src.map(|s| styled.get(id).map_or(s.clone(), |st| st.image_src(s)));
                 return Some(b);

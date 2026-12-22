@@ -1029,12 +1029,13 @@ fn mix_text(prop: &str, a: &str, b: &str, (wa, wb): (f32, f32)) -> Option<String
     // The values that stand for a neutral one, and lists as long as each other.
     let neutral = |v: &str, other: &str| -> String {
         let pad = |fill: &str, n: usize| vec![fill; n].join(" ");
-        let words = |v: &str| v.split(' ').count();
+        let words = |v: &str| starfish_css::split_ws_top(v).len();
         match (prop, v) {
             ("letter-spacing" | "word-spacing", "normal") => "0px".into(),
             ("vertical-align", "baseline") if other.ends_with(['x', '%', ')']) => "0px".into(),
             ("translate", "none") => pad("0px", words(other)),
-            ("translate", _) if words(v) < words(other) => {
+            // E139-M24: `transform-origin` has a third value where that is not 0.
+            ("translate" | "transform-origin", _) if words(v) < words(other) => {
                 format!("{v} {}", pad("0px", words(other) - words(v)))
             }
             ("scale", "none") => pad("1", words(other)),
@@ -1301,6 +1302,18 @@ impl StyledTree {
             was.push(r);
         }
         Some(was)
+    }
+
+    /// E139-M24: whether `id` has a box as far as `display` says, that of what is
+    /// above it included. `shows`: an animation changes its own.
+    pub fn rendered(&self, doc: &Document, id: NodeId, shows: bool) -> bool {
+        let mut up = std::iter::successors(Some(id), |&n| doc.parent(n));
+        let on = |s: Option<&Rc<ComputedStyle>>| s.is_some_and(|s| s.display != Display::None);
+        up.all(|n| {
+            // With its animations, or without.
+            let on = on(self.styles.get(&n)) || on(self.unsampled.get(&n));
+            on || doc.tag_name(n).is_none() || n == id && shows
+        })
     }
 
     /// E139-M10: `take_off` cannot make of it what it was.
@@ -2447,6 +2460,10 @@ mod tests {
             half("translateZ(0)", "translateZ(0)"),
             "translate(0px, 0px); translate(0px, 0px)"
         );
+        // E139-M24: a third value that is 0 is not written.
+        let want = "0px 0px; calc(50% + 1px) 50% 40px";
+        let to = "calc(100% + 2px) 100% 80px";
+        assert_eq!(super::tests::half("transform-origin", "0px 0px", to), want);
         let turn = [TransformFn::Space(SpaceFn::Rotate([0.0, 1.0, 0.0], 1.0))];
         let twice = [TransformFn::Space(SpaceFn::Rotate([0.0, 1.0, 0.0], 2.0))];
         assert_eq!(
@@ -2485,7 +2502,18 @@ mod tests {
             crate::cascade::CASCADE_CALLS.get() - calls
         };
         assert!(restyled("li { color: red }") < 5);
-        assert!(restyled("li:last-child { color: red }") > 200);
+        // E139-M23: but for those whose place says something else now.
+        for css in [
+            "li:last-child { color: red }",
+            "li:nth-child(2n) { color: red }",
+            "li + li { color: red }",
+            "li ~ li { color: red }",
+            "li:has(b) { color: red }",
+            "li:not(:last-child)::after { content: ',' }",
+        ] {
+            assert!(restyled(css) < 7, "{css}: {}", restyled(css));
+        }
+        assert!(restyled("li:nth-last-child(2n) { color: red }") > 200);
     }
 
     // E139-M9, M10: a change of one element is not a look at all of them, and
