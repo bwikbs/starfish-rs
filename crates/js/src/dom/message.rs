@@ -364,10 +364,12 @@ mod e99_tests {
             .build();
         // It says so, but no document of the page is in it.
         assert!(super::enter_window(Some(frame)).is_none());
-        let js = "onmessage = (e) => console.log([e.data, e.origin, e.source.name, e.source === window].join(' '));\
+        let js = "const of = (w) => { try { return w.name; } catch (e) { return e.name; } };\
+            onmessage = (e) => console.log(\
+              [e.data, e.origin, of(e.source), e.source === window].join(' '));\
             postMessage('slash', '/'); postMessage('star', '*');";
         let lines = run(js);
         assert!(super::enter_window(None).is_some());
-        assert_eq!(lines, ["star null frame false"]);
+        assert_eq!(lines, ["star null SecurityError false"]);
     }
 }
