@@ -130,16 +130,9 @@ fn track(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVal
     let Ok(url) = starfish_net::Url::parse(&super::node::arg_str(args, 1, ctx)?) else {
         return Ok(JsValue::null());
     };
-    let mode = args.get(2).and_then(JsValue::as_string);
-    let mode = mode.map(|m| m == js_string!("use-credentials"));
-    let bytes = if matches!(url.scheme(), "http" | "https") {
-        super::resource::fetch_cors(ctx, &url, mode, "media-src", Some(el.id)).map(|r| r.body)
-    } else {
-        let may = super::resource::same_origin(ctx, &url)
-            && super::csp::allows_url(ctx, "media-src", &url, Some(el.id));
-        let loader = super::loader_and_base(ctx).filter(|_| may);
-        loader.and_then(|(loader, _)| loader.fetch(&url).ok()).map(|r| r.bytes)
-    };
+    let mode = args.get(2).and_then(JsValue::as_string).map(|m| m.to_std_string_escaped());
+    let got = super::csp::load(ctx, Some(el.id), &[None, mode, None], ("media-src", &url), true);
+    let bytes = got.ok().filter(|(_, readable)| *readable).map(|(res, _)| res.bytes);
     let text = |b: Vec<u8>| JsString::from(String::from_utf8_lossy(&b).as_ref()).into();
     Ok(bytes.map_or(JsValue::null(), text))
 }

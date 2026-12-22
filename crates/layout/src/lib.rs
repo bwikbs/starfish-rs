@@ -53,7 +53,7 @@ pub use measure::{
     extra_spacing, set_font_units, DefaultMeasurer, FontQuery, ImageSource, LineMetrics, NaturalSize, NoImages,
     TextMeasurer,
 };
-pub use responsive::{resolve_img_src, DEVICE_PIXEL_RATIO};
+pub use responsive::{image_file, image_key, resolve_img_src, DEVICE_PIXEL_RATIO};
 pub use starfish_dom::{Document as DomDocument, NodeId};
 pub use starfish_style::{ComputedStyle, FontKerning, FontStyle, FontWeight};
 

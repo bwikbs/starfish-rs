@@ -431,6 +431,37 @@ pub(crate) fn overrides(ctx: &Context, at_seconds: f32) -> AnimationOverrides {
     }
 }
 
+/// E139-M24: how many changes there were to the animations.
+pub(crate) fn changes(ctx: &Context) -> u64 {
+    let host = ctx.realm().host_defined();
+    host.get::<Registry>().map_or(0, |r| r.changes.get())
+}
+
+/// E139-M24: the elements whose animations as they are now have another effect
+/// at `to` than at `from` (seconds), and whether on their `display`.
+pub(crate) fn moving(ctx: &Context, from: f32, to: f32) -> Vec<(NodeId, bool)> {
+    let host = ctx.realm().host_defined();
+    let Some(reg) = host.get::<Registry>() else {
+        return Vec::new();
+    };
+    let records = reg.records.borrow();
+    let moves = |s: &&Snapshot| {
+        let p = &s.state;
+        let phase = |t: f32| {
+            let local = p.start.map(|s| (f64::from(t) * 1000.0 - s) * p.rate);
+            compute(&p.timing, local, p.rate < 0.0).phase
+        };
+        let (a, b) = (phase(from), phase(to));
+        p.hold.is_none() && (a != b || a == Phase::Active)
+    };
+    let shows = |s: &Snapshot| {
+        let mut decls = s.state.frames.iter().flat_map(|f| &f.decls);
+        decls.any(|d| d.0 == "display")
+    };
+    let moved = records.values().filter_map(Record::last).filter(moves);
+    moved.map(|s| (s.target.0, shows(s))).collect()
+}
+
 /// The page's script animations, kept past its script context: a page
 /// `run_scripts` loaded renders after the context is gone.
 #[derive(Debug, Default)]

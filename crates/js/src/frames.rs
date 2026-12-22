@@ -49,7 +49,7 @@ use boa_engine::{
 };
 use starfish_dom::{Document, NodeId};
 use starfish_net::csp::{sandbox_policies, Asker, Csp};
-use starfish_net::Url;
+use starfish_net::{LoadError, Url};
 
 use crate::dom::{self, DomState, NodeHandle};
 use crate::tasks::{self, Task};
@@ -143,7 +143,7 @@ pub(crate) struct FrameState {
     clean: boa_gc::GcRefCell<Option<(JsObject, JsObject)>>,
     /// The script [`eval`] hands to that native.
     #[unsafe_ignore_trace]
-    code: RefCell<Option<String>>,
+    code: RefCell<Option<(String, Option<Url>)>>,
 }
 
 fn host<R>(realm: &Realm, f: impl FnOnce(&FrameState, &DomState) -> R) -> Option<R> {
@@ -507,8 +507,11 @@ fn inherit_csp(doc: &mut Document, from: &Realm) {
     apply_csp(doc, &blank_url(), &[]);
     let own = doc.csp().map(|(_, own)| own.clone()).unwrap_or_default();
     let inherited = host(from, |_, ds| {
-        let url = || (ds.current_url.borrow().to_string(), Vec::new());
-        ds.doc.borrow().csp().cloned().unwrap_or_else(url)
+        let doc = ds.doc.borrow();
+        // E145-M7: of the document that made that one, if one did.
+        let own = doc.own_url().map(str::to_string);
+        let url = || (own.unwrap_or_else(|| ds.current_url.borrow().to_string()), Vec::new());
+        doc.csp().cloned().unwrap_or_else(url)
     });
     if let Some((url, policies)) = inherited {
         doc.set_csp(url, policies.into_iter().chain(own).collect());
@@ -529,6 +532,8 @@ fn create(
     if origin.is_none() {
         inherit_csp(&mut doc, parent); // E143-M9
     }
+    let secure = host(parent, |fs, ds| client_in(fs, ds).secure) == Some(true);
+    doc.set_in_secure(secure); // E145-M7
     let (depth, inherited, viewport, sandbox) = host(parent, |fs, ds| {
         let doc = ds.doc.borrow();
         let size = |name| doc.get_attribute(element, name)?.trim().parse::<f32>().ok();
@@ -550,8 +555,8 @@ fn create(
     // its origin is opaque — `contentDocument` is null, its window is the
     // cross-origin proxy.
     // shortcut: a sandboxed frame's `about:blank` / `srcdoc` children share
-    // its opaque origin (HTML gives each its own), and its cookies are not
-    // withheld; tighten when a page isolates sandboxed frames from each other.
+    // its opaque origin (HTML gives each its own); tighten when a page isolates
+    // sandboxed frames from each other.
     if !sandbox.is_empty() {
         let (own, mut policies) = doc.csp().cloned().unwrap_or((url.to_string(), Vec::new()));
         policies.extend(sandbox);
@@ -823,6 +828,34 @@ pub(crate) fn own_origin(ctx: &Context) -> String {
     origin
 }
 
+/// E145-M1: who the current realm is for the network. Its origin was fixed when it
+/// was made; without a place in the tree it is opaque.
+pub(crate) fn client(ctx: &Context) -> starfish_net::fetch::Client {
+    let found = host(ctx.realm(), |fs, ds| (client_in(fs, ds), fs.parent.is_none()));
+    let Some((mut client, top)) = found else {
+        let (origin, url) = (blank_url(), blank_url());
+        return starfish_net::fetch::Client { origin, url, secure: false };
+    };
+    // E145-M7: the render made this context for an `about:` frame of a page.
+    if top && client.origin.scheme() == "about" && client.url.scheme() == "about" {
+        let own = host_doc(ctx, |doc| {
+            let own = !Csp::of(doc.csp()).sandboxed("allow-same-origin");
+            doc.own_url().filter(|_| own).and_then(|u| Url::parse(u).ok())
+        });
+        client.origin = own.flatten().unwrap_or(client.origin);
+    }
+    client
+}
+
+fn client_in(fs: &FrameState, ds: &DomState) -> starfish_net::fetch::Client {
+    let origin = Some(&fs.origin).filter(|o| !o.starts_with("null"));
+    let origin = origin.and_then(|o| Url::parse(o).ok()).unwrap_or_else(blank_url);
+    let url = ds.current_url.borrow().clone();
+    let https = [&origin, &url].iter().any(|u| u.scheme() == "https");
+    let secure = https || ds.doc.borrow().in_secure();
+    starfish_net::fetch::Client { origin, url, secure }
+}
+
 /// Give the current realm its place in the frame tree (the top window,
 /// unless [`create`] already did) and its `frames.js` members. Called at the
 /// end of `globals::install`.
@@ -903,9 +936,14 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
 /// compiled from inside a function, or from another realm's script, then
 /// reads and writes the wrong bindings.
 pub(crate) fn eval(ctx: &mut Context, code: &str) -> JsResult<JsValue> {
+    eval_from(ctx, code, None)
+}
+
+/// E145-M4: [`eval`] of the script at `url`, which its errors name.
+pub(crate) fn eval_from(ctx: &mut Context, code: &str, url: Option<Url>) -> JsResult<JsValue> {
     let clean = match ctx.realm().host_defined().get::<FrameState>() {
         Some(fs) => {
-            *fs.code.borrow_mut() = Some(code.to_string());
+            *fs.code.borrow_mut() = Some((code.to_string(), url));
             fs.clean.borrow().clone()
         }
         None => None,
@@ -923,7 +961,11 @@ fn run_code(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue
         None => None,
     };
     match code {
-        Some(code) => ctx.eval(Source::from_bytes(code.as_bytes())),
+        Some((code, None)) => ctx.eval(Source::from_bytes(code.as_bytes())),
+        Some((code, Some(url))) => {
+            let path = std::path::Path::new(url.as_str());
+            ctx.eval(Source::from_bytes(code.as_bytes()).with_path(path))
+        }
         None => Ok(JsValue::undefined()),
     }
 }
@@ -1150,10 +1192,19 @@ fn fetch(
     let Some((loader, _)) = dom::loader_and_base(ctx) else {
         return refused();
     };
+    // E145-M2: `frame-src`, also of a redirect; the `<iframe>` loads all the same.
+    let (me, csp) = (client(ctx), dom::csp::policies(ctx));
+    let ask = starfish_net::fetch::Load::plain(&me, &csp, "frame-src", &url);
     let res = match &post {
-        Some((content_type, body)) => loader.post(&url, content_type, body), // E99-M5
-        None => loader.fetch(&url),
+        _ if !ask.may(&url, false) => Err(LoadError::Network("not allowed".into())),
+        Some((content_type, body)) => {
+            loader.post_if(&url, content_type, body, &|to| ask.may(to, true)) // E99-M5
+        }
+        None => loader.fetch_if(&url, &|to| ask.may(to, true)),
     };
+    if ask.was_blocked() {
+        dom::csp::violation(ctx, None, "frame-src", url.as_str());
+    }
     let res = match res {
         Ok(res) => res,
         Err(e) => {
@@ -1187,7 +1238,17 @@ fn fetch(
         starfish_html::parse(&text)
     };
     doc.set_encoding(encoding);
-    apply_csp(&mut doc, &url, &res.headers);
+    match url.scheme() {
+        "blob" | "data" => inherit_csp(&mut doc, parent), // E145-M2: it came over no network
+        _ => apply_csp(&mut doc, &url, &res.headers),
+    }
+    // E145-M7: a blob is of the document that made it, `data:` of nobody.
+    if url.scheme() == "blob" && me.same_origin(&url) {
+        return (doc, url, None);
+    }
+    if url.scheme() == "data" {
+        doc.set_own_url(url.to_string());
+    }
     let origin = origin_of(&url);
     (doc, url, Some(origin))
 }
@@ -1371,9 +1432,11 @@ fn show(
         if let (Ok(shared), Some((loader, _))) =
             (dom::doc_state_shared(ctx), dom::loader_and_base(ctx))
         {
+            let me = client(ctx); // E145-M3
             let base = host(ctx.realm(), |_, ds| ds.fallback_base.borrow().clone()).flatten();
             let base = base.as_ref().unwrap_or(&url);
-            let (scripts, failed) = crate::collect::collect_scripts(&shared.borrow(), base, loader);
+            let (scripts, failed) =
+                crate::collect::collect_scripts(&shared.borrow(), base, &me, loader);
             let failed = failed.into_iter();
             errors.extend(failed.map(|message| ScriptError { message, src: None }));
             crate::run_collected(ctx, scripts, errors);

@@ -17,7 +17,8 @@ use boa_engine::{
 };
 use starfish_dom::NodeId;
 use starfish_net::csp::Csp;
-use starfish_net::Url;
+use starfish_net::fetch::Load;
+use starfish_net::{Resource, Url};
 
 use super::{wrap_node, DomState, NodeHandle};
 
@@ -50,7 +51,7 @@ impl HostHooks for Hooks {
 }
 
 /// The document's policies (none outside a DOM context).
-fn policies(ctx: &Context) -> Csp {
+pub(crate) fn policies(ctx: &Context) -> Csp {
     let host = ctx.realm().host_defined();
     let state = host.get::<DomState>();
     let doc = state.and_then(|s| s.doc.try_borrow().ok());
@@ -64,22 +65,74 @@ fn nonce(ctx: &Context, el: Option<NodeId>) -> Option<String> {
     doc.get_attribute(el?, "nonce").map(str::to_string)
 }
 
-/// May a `directive` load (`script-src`, `connect-src`, …) fetch `url`? A
-/// nonce on `el` (the element loading it) allows it too. A block fires
-/// `securitypolicyviolation` at `el`, else the document. WebSocket and
-/// EventSource call it with `connect-src`.
-pub(crate) fn allows_url(
+/// E145-M1: may a script's request for `asked` go to `to` (a redirect's when
+/// `redirected`) by `directive`? A block fires `securitypolicyviolation`.
+pub(crate) fn allows_request(
     ctx: &mut Context,
     directive: &str,
-    url: &Url,
-    el: Option<NodeId>,
+    asked: &Url,
+    (to, redirected): (&Url, bool),
 ) -> bool {
-    let csp = policies(ctx);
-    if csp.is_empty() || csp.allows_url(directive, url, nonce(ctx, el).as_deref()) {
-        return true;
+    let ok = policies(ctx).allows_hop(directive, to, None, redirected);
+    if !ok {
+        violation(ctx, None, directive, asked.as_str());
     }
-    violation(ctx, el, directive, url.as_str());
-    false
+    ok
+}
+
+/// E145-M3: the `nonce`, `crossorigin` and `integrity` of an element.
+pub(crate) type Asks = [Option<String>; 3];
+
+pub(crate) fn asks(doc: &starfish_dom::Document, el: NodeId) -> Asks {
+    ["nonce", "crossorigin", "integrity"].map(|n| doc.get_attribute(el, n).map(str::to_string))
+}
+
+/// E145-M3: why [`load`] gave nothing.
+pub(crate) enum Refused {
+    /// The page's policy blocks it.
+    Policy,
+    Other(String),
+}
+
+impl std::fmt::Display for Refused {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Refused::Policy => f.write_str("Content-Security-Policy refused it"),
+            Refused::Other(why) => f.write_str(why),
+        }
+    }
+}
+
+/// E145-M3: load `url` for element `el`, which `asks` for this, as `directive`:
+/// the answer, and whether scripts of the page may read it. `None`: an element of
+/// another document of the page. With `tell`, the page is told of what its policy
+/// blocks.
+pub(crate) fn load(
+    ctx: &mut Context,
+    el: Option<NodeId>,
+    asks: &Asks,
+    (directive, url): (&str, &Url),
+    tell: bool,
+) -> Result<(Resource, bool), Refused> {
+    let Some((loader, _)) = super::loader_and_base(ctx) else {
+        return Err(Refused::Other("no loader".into()));
+    };
+    let (client, csp) = (crate::frames::client(ctx), policies(ctx));
+    let [nonce, crossorigin, integrity] = asks;
+    let ask = Load {
+        nonce: nonce.as_deref(),
+        crossorigin: crossorigin.as_deref(),
+        integrity: integrity.as_deref(),
+        ..Load::plain(&client, &csp, directive, url)
+    };
+    let res = starfish_net::fetch::load(loader, &ask);
+    if ask.was_blocked() && tell {
+        violation(ctx, el, directive, url.as_str());
+    }
+    match res {
+        Err(_) if ask.was_blocked() => Err(Refused::Policy),
+        res => res.map_err(|e| Refused::Other(e.to_string())),
+    }
 }
 
 /// May inline code run: element `el`'s `text` (a `<script>`), or with `text`
@@ -100,7 +153,7 @@ pub(crate) fn allows_inline(
 
 /// Queue a task that fires a bubbling `SecurityPolicyViolationEvent` at `el`
 /// (else the document); it reaches `window`.
-fn violation(ctx: &mut Context, el: Option<NodeId>, directive: &str, blocked: &str) {
+pub(crate) fn violation(ctx: &mut Context, el: Option<NodeId>, directive: &str, blocked: &str) {
     let Ok(shared) = super::doc_state_shared(ctx) else {
         return;
     };
@@ -108,8 +161,13 @@ fn violation(ctx: &mut Context, el: Option<NodeId>, directive: &str, blocked: &s
     let url = host.get::<DomState>().map(|s| s.current_url.borrow().to_string());
     drop(host);
     let id = el.unwrap_or_else(|| shared.borrow().root());
+    // CSP3 §5.4 "strip URL for use in reports": of a URL without a server its scheme.
+    let blocked = match Url::parse(blocked) {
+        Ok(u) if matches!(u.scheme(), "data" | "blob" | "file") => u.scheme().to_string(),
+        _ => blocked.split('#').next().unwrap_or_default().to_string(),
+    };
     let dict = [
-        ("blockedURI", blocked.to_string()),
+        ("blockedURI", blocked),
         ("violatedDirective", directive.to_string()),
         ("effectiveDirective", directive.to_string()),
         ("documentURI", url.unwrap_or_default()),

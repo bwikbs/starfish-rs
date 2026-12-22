@@ -12,7 +12,8 @@ use boa_engine::{
     js_string, Context, Finalize, JsData, JsObject, JsResult, JsString, JsValue, NativeFunction,
     Source, Trace,
 };
-use starfish_net::websocket::{connect as ws_connect, WsCommand, WsEvent};
+use starfish_net::fetch::{Credentials, Flow, Mode};
+use starfish_net::websocket::{connect as ws_connect, refused, WsCommand, WsEvent};
 use starfish_net::Url;
 
 use super::blob::{array_buffer, bytes_of};
@@ -150,10 +151,11 @@ fn connect(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValu
         .as_object()
         .filter(JsObject::is_callable)
         .ok_or_else(|| type_err("deliver is not a function"))?;
-    let origin = match ctx.realm().host_defined().get::<DomState>() {
-        Some(state) => state.current_url.borrow().origin().ascii_serialization(),
-        None => "null".to_string(),
-    };
+    // E145-M2: CSP, mixed content and ports, as for a fetch.
+    let client = crate::frames::client(ctx);
+    let mut flow = Flow::new(&client, Mode::NoCors, Credentials::Include, &url);
+    let mut may = |to: &Url, r| super::csp::allows_request(ctx, "connect-src", &url, (to, r));
+    let allowed = flow.enter(&mut may).is_ok();
     // The jar keys cookies by the http(s) URL of the same host and path.
     let mut http = url.clone();
     let _ = http.set_scheme(if url.scheme() == "wss" {
@@ -161,13 +163,13 @@ fn connect(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValu
     } else {
         "http"
     });
-    // shortcut: `cookies` is the `document.cookie` view, so HttpOnly cookies
-    // are not sent on the handshake; add a jar accessor with them when a
-    // page's socket needs one.
     let cookies = loader_and_base(ctx)
-        .map(|(loader, _)| loader.cookies(&http))
+        .map(|(loader, _)| loader.cookies_from(&http, &client.origin))
         .unwrap_or_default();
-    let conn = ws_connect(&url, &protocols, &origin, &cookies);
+    let conn = match allowed {
+        true => ws_connect(&url, &protocols, &client.serialized(), &cookies),
+        false => refused(),
+    };
     tasks::register(
         ctx,
         Box::new(Socket {
