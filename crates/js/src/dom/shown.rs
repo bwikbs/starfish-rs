@@ -138,15 +138,17 @@ impl DomState {
         }
         let (doc, vp) = (self.doc.borrow(), self.viewport.get());
         match apply_overrides(&doc, &s.sheets, &mut s.styled, &effects, vp) {
-            Some(was) => s.changed(was),
+            Some(was) => {
+                #[cfg(test)]
+                super::computed::SAMPLED.with(|c| c.set(c.get() + s.styled.sampled() as u32));
+                s.changed(was);
+            }
             None => {
                 *shown = None;
                 drop(shown);
-                return self.animate();
+                self.animate();
             }
         }
-        #[cfg(test)]
-        super::computed::SAMPLED.with(|c| c.set(c.get() + s.styled.sampled() as u32));
     }
 
     /// The boxes of the document as it is now, with their styles.

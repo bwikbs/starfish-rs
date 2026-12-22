@@ -2376,6 +2376,16 @@ mod tests {
         assert_eq!(mix("clip-path", round, "inset(0px 20% round 2px)"), want);
         let want = "circle(at 50% 50%); circle(at 25% 25%)";
         assert_eq!(mix("clip-path", "circle()", "circle(at 0% 0%)"), want);
+        let near = Some(ClipShape::Circle {
+            r: ClipRadius::ClosestSide,
+            cx: LengthPct::Px(0.0),
+            cy: LengthPct::Px(0.0),
+        });
+        let mut far = near.clone();
+        if let Some(ClipShape::Circle { r, .. }) = &mut far {
+            *r = ClipRadius::FarthestSide;
+        }
+        assert_eq!(interpolate::mix_shapes(&near, &far, 0.5), None);
         let want = "polygon(evenodd, 0px 0px, 100% 0px); polygon(evenodd, 0px 5px, 50% 0px)";
         let to = "polygon(evenodd, 0px 10px, 0% 0px)";
         assert_eq!(

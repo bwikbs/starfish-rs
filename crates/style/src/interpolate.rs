@@ -127,7 +127,20 @@ pub(crate) fn mix_shapes(
     t: f32,
 ) -> Option<ClipShape> {
     use ClipShape::{EvenOdd, Mix, Path, Shape, Url};
+    use crate::ClipRadius;
     let same = std::mem::discriminant::<ClipShape>;
+    // E139-M15: there is nothing between a keyword and another radius.
+    let radii = |s: &ClipShape| match s {
+        ClipShape::Circle { r, .. } => Some([*r, *r]),
+        ClipShape::Ellipse { rx, ry, .. } => Some([*rx, *ry]),
+        _ => None,
+    };
+    if let Some((r, s)) = a.as_ref().and_then(radii).zip(b.as_ref().and_then(radii)) {
+        let length = |r: &ClipRadius| matches!(r, ClipRadius::Length(_));
+        if r.iter().zip(&s).any(|(a, b)| a != b && !(length(a) && length(b))) {
+            return None;
+        }
+    }
     match (a.as_ref()?, b.as_ref()?) {
         (Url(_), _) | (_, Url(_)) => None,
         (EvenOdd(a), EvenOdd(b)) => {
