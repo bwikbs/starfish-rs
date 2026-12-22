@@ -236,7 +236,8 @@ impl<'a, V: Visit<'a>> Walk<'a, '_, V> {
             let child = match e {
                 (_, _, Entry::Context(c, true)) if self.is_child(c, b) => Some(c).filter(|c| {
                     let moved = display::layer_transform(c, self.styled).is_some();
-                    moved || turns(c, b, self.styled) || preserves_3d(c, self.styled)
+                    let will = c.own_style(self.styled).is_some_and(|s| s.will_change_cb);
+                    moved || will || turns(c, b, self.styled) || preserves_3d(c, self.styled)
                 }),
                 _ => None,
             };

@@ -64,6 +64,7 @@ pub use computed::{
 };
 pub use computed::RestyleDamage; // E103-M1
 pub use svg::SvgValue; // E137-M1
+pub use space::sin_cos; // E148-M5
 pub use space::{from_2d, matrix4, mul4, perspective4, to_2d, translate4}; // E148-M1
 pub use space::{Mat4, Space, SpaceFn, TransformBox, IDENTITY4};
 pub use computed::{REFLOW_FIELDS, REPAINT_FIELDS}; // E103-M2

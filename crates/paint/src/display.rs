@@ -4,6 +4,7 @@
 
 use starfish_dom::{CanvasImageSrc, CanvasOp, Document, NodeId};
 use starfish_layout::{Map, Place}; // E148-M2
+use starfish_style::TransformBox; // E148-M4
 use starfish_layout::{
     control_label, file_input_label, form_control_kind, input_display, meter_region,
     range_fraction, range_values, select_listbox_rows, select_listbox_rows_list,
@@ -811,7 +812,13 @@ impl<'a> crate::order::Visit<'a> for Painter<'_> {
 
     fn enter(&mut self, b: &'a LayoutBox) {
         let mut ends = Vec::new();
-        if let Some((rect, radius)) = clip_of(b, self.styled) {
+        if let Some((mut rect, radius)) = clip_of(b, self.styled) {
+            // E148-M5: it ends on whole pixels, as the box does.
+            if radius_is_zero(radius) {
+                let (x, y) = (rect.x.round(), rect.y.round());
+                let (right, bottom) = (rect.x + rect.width, rect.y + rect.height);
+                rect = Rect { x, y, width: right.round() - x, height: bottom.round() - y };
+            }
             self.out.push(PaintCmd::PushClip { rect, radius });
             ends.push(PaintCmd::PopClip);
         }
@@ -849,10 +856,11 @@ pub(crate) fn has_effects(b: &LayoutBox, styled: &StyledTree) -> bool {
         || clip_path_of(b, styled).is_some()
         || clip_rect_of(b, styled).is_some()
         || b.contained(styled) != (false, false) // E142-M1
-        // E148-M2: CSS Transforms 2 §4.2, §8.
+        // E148-M2: CSS Transforms 2 §4.2, §8; CSS Will Change 1 §3.
         || !matches!(b.kind(), BoxKind::LineBox | BoxKind::InlineBox | BoxKind::TextRun)
-            && b.own_style(styled)
-                .is_some_and(|s| s.transform_style_preserve3d || s.perspective().is_some())
+            && b.own_style(styled).is_some_and(|s| {
+                s.transform_style_preserve3d || s.perspective().is_some() || s.will_change_cb
+            })
 }
 
 /// E90-M8: whether `b` applies its element's effects (transform, layer, clips,
@@ -4108,7 +4116,23 @@ fn walk_svg(
     if styled.get(id).is_some_and(|s| s.display == starfish_style::Display::None) {
         return; // E137-M1
     }
-    let eff = effective_transform(parent_t, doc.get_attribute(id, "transform"));
+    let eff = svg_space(doc, styled, id, parent_t, || {
+        // A container's box is around what it paints.
+        let bounds = || {
+            let black = || {
+                ContextPaint { value: "black".into(), bbox: Rect::default(), space: UNIT }
+            };
+            let mut cmds = Vec::new();
+            if depth < SVG_USE_DEPTH_CAP {
+                let ctx = SvgCtx { context: Some([black(), black()].into()), ..ctx.clone() };
+                walk_svg_unclipped(
+                    doc, styled, fonts, images, id, tag, UNIT, &ctx, grads, depth + 8, &mut cmds,
+                );
+            }
+            svg_cmds_bounds(&cmds)
+        };
+        build_geom(doc, styled, id).map(|g| geom_bbox(&g)).or_else(bounds).unwrap_or_default()
+    });
     // E55-M3: `filter="url(#f)"` (feGaussianBlur) and `mask="url(#m)"` bracket the
     // WHOLE element (its clip-path + paint) in an offscreen layer. `mask`/`filter`
     // themselves are defs (handled in the render-nothing arm) and are never their
@@ -4331,9 +4355,19 @@ fn walk_svg_unclipped(
             let rect = Rect { x, y, width: size("width"), height: size("height") };
             walk_svg_viewport(doc, styled, fonts, images, id, rect, eff, ctx, grads, depth, out);
         }
-        "g" | "a" => {
+        "g" | "a" | "switch" => {
             let child_ctx = ctx.inherit(doc, styled, id);
-            for c in doc.children(id) {
+            // E148-M4: just the first of a `<switch>` (SVG 2 §5.8).
+            // shortcut: whichever language `systemLanguage` asks for but an empty
+            // one; compare it with the user's when a page offers several.
+            let picks = |c: &NodeId| {
+                doc.tag_name(*c).is_some() && doc.get_attribute(*c, "systemLanguage") != Some("")
+            };
+            let mut inside = doc.children(id);
+            if tag == "switch" {
+                inside = inside.into_iter().find(picks).into_iter().collect();
+            }
+            for c in inside {
                 walk_svg(doc, styled, fonts, images, c, eff, &child_ctx, grads, depth, out);
             }
         }
@@ -4655,27 +4689,109 @@ fn effective_transform(parent: [f32; 6], attr: Option<&str>) -> [f32; 6] {
     [m.sx, m.ky, m.kx, m.sy, m.tx, m.ty]
 }
 
+const UNIT: [f32; 6] = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+
+/// E148-M4: the user space of the SVG element `id` in `parent`: moved by its
+/// `transform`, declared or the attribute, and by `translate`, `rotate` and `scale`
+/// about its `transform-origin`. `bbox`: the box around it, in its own space.
+// shortcut: `bbox` leaves out how wide the stroke is at a corner (`stroke-box`),
+// and text is measured roughly.
+fn svg_space(
+    doc: &Document,
+    styled: &StyledTree,
+    id: NodeId,
+    parent: [f32; 6],
+    bbox: impl FnOnce() -> Rect,
+) -> [f32; 6] {
+    let attr = doc.get_attribute(id, "transform");
+    let moved = |s: &&ComputedStyle| {
+        s.transform_declared || !s.transform.is_empty() || s.individual_transform.is_some()
+            || s.transform_origin_declared && attr.is_some()
+    };
+    let Some(s) = styled.get(id).filter(moved) else { return effective_transform(parent, attr) };
+    // CSS Transforms 1 §9: percentages, and the origin, are of this box.
+    let bb = match s.space.as_ref().map_or(TransformBox::ViewBox, |s| s.transform_box) {
+        TransformBox::ViewBox => {
+            let side = |name| percent(doc, id, name, "100%");
+            Rect { x: 0.0, y: 0.0, width: side("width"), height: side("height") }
+        }
+        TransformBox::StrokeBox | TransformBox::BorderBox => {
+            let b = bbox();
+            let stroked = svg_prop(doc, styled, id, "stroke").is_some_and(|v| v.trim() != "none");
+            let width = if stroked {
+                svg_stroke_width(doc, styled, id, &SvgCtx::root())
+            } else {
+                0.0
+            };
+            Rect {
+                x: b.x - width / 2.0,
+                y: b.y - width / 2.0,
+                width: b.width + width,
+                height: b.height + width,
+            }
+        }
+        _ => bbox(),
+    };
+    let (x, y) = match s.transform_origin_declared {
+        true => (s.transform_origin.0.resolve(bb.width), s.transform_origin.1.resolve(bb.height)),
+        false => (0.0, 0.0),
+    };
+    let at = (bb.x + x, bb.y + y);
+    let own = starfish_layout::transform_about(s, at, &bb).flattened();
+    let m = own.plane().map(|v| v as f32);
+    // (A picture has no depth: what `perspective()` does to it is left out.)
+    let p = to_transform(parent).pre_concat(to_transform([m[0], m[3], m[1], m[4], m[2], m[5]]));
+    let p = [p.sx, p.ky, p.kx, p.sy, p.tx, p.ty];
+    if s.transform_declared || !s.transform.is_empty() || attr.is_none() {
+        return p;
+    }
+    let [a, b, c, d, e, f] = effective_transform([1.0, 0.0, 0.0, 1.0, at.0, at.1], attr);
+    let (e, f) = (e - a * at.0 - c * at.1, f - b * at.0 - d * at.1);
+    let p = to_transform(p).pre_concat(to_transform([a, b, c, d, e, f]));
+    [p.sx, p.ky, p.kx, p.sy, p.tx, p.ty]
+}
+
 /// `[a,b,c,d,e,f]` → tiny-skia `Transform`.
 pub(crate) fn to_transform(m: [f32; 6]) -> Transform {
     Transform::from_row(m[0], m[1], m[2], m[3], m[4], m[5])
 }
 
 /// Parse an SVG `transform` attribute (a function list) into a 3×2 matrix
-/// a,b,c,d,e,f (E9-M3 §1.2). LENIENT: a malformed function is skipped; an
-/// empty/absent string → identity. List applied left-to-right (`f1·f2·…`).
+/// a,b,c,d,e,f (E9-M3 §1.2). List applied left-to-right (`f1·f2·…`). E148-M4: an
+/// error anywhere, as an empty/absent string → identity.
 fn parse_transform_attr(s: &str) -> [f32; 6] {
     let mut acc = Transform::identity();
-    for (name, args) in transform_fns(s) {
-        if let Some(t) = transform_fn_matrix(&name, &args) {
-            acc = acc.pre_concat(t);
-        }
+    let mut rest = s.trim();
+    while !rest.is_empty() {
+        let Some((t, after)) = first_transform(rest) else { return UNIT };
+        acc = acc.pre_concat(t);
+        rest = after.trim_start();
+        rest = rest.strip_prefix(',').map_or(rest, str::trim_start);
     }
     [acc.sx, acc.ky, acc.kx, acc.sy, acc.tx, acc.ty]
 }
 
+/// The function `s` starts with, and what comes after it.
+fn first_transform(s: &str) -> Option<(Transform, &str)> {
+    let (name, rest) = s.split_once('(')?;
+    let (args, rest) = rest.split_once(')')?;
+    let args = crate::svg_path::parse_numbers(args)?;
+    Some((transform_fn_matrix(name.trim_end(), &args)?, rest))
+}
+
 /// One SVG transform function name + args → a tiny-skia `Transform` (§1.2).
-/// Angles are degrees. Unknown/malformed → `None` (skipped by the caller).
+/// Angles are degrees. Unknown/malformed → `None`.
 fn transform_fn_matrix(name: &str, a: &[f32]) -> Option<Transform> {
+    let most = match name {
+        "translate" | "scale" => 2,
+        "rotate" if a.len() == 1 || a.len() == 3 => 3,
+        "skewX" | "skewY" => 1,
+        "matrix" => 6,
+        _ => return None,
+    };
+    if a.len() > most {
+        return None;
+    }
     Some(match name {
         "translate" => Transform::from_translate(*a.first()?, a.get(1).copied().unwrap_or(0.0)),
         "scale" => {
@@ -4701,56 +4817,6 @@ fn transform_fn_matrix(name: &str, a: &[f32]) -> Option<Transform> {
         }
         _ => return None,
     })
-}
-
-/// Scan a `transform` attribute into `(name, args)` pairs. Lenient: stops at the
-/// first malformed token; numbers split on `,`/whitespace (§1.2).
-fn transform_fns(s: &str) -> Vec<(String, Vec<f32>)> {
-    let mut out = Vec::new();
-    let bytes = s.as_bytes();
-    let mut i = 0;
-    while i < bytes.len() {
-        // skip leading separators.
-        while i < bytes.len() && (bytes[i].is_ascii_whitespace() || bytes[i] == b',') {
-            i += 1;
-        }
-        let name_start = i;
-        while i < bytes.len() && (bytes[i].is_ascii_alphabetic()) {
-            i += 1;
-        }
-        if i == name_start {
-            break; // no identifier → malformed; stop.
-        }
-        let name = s[name_start..i].to_string();
-        // skip whitespace before '('.
-        while i < bytes.len() && bytes[i].is_ascii_whitespace() {
-            i += 1;
-        }
-        if i >= bytes.len() || bytes[i] != b'(' {
-            break;
-        }
-        i += 1; // consume '('
-        let args_start = i;
-        while i < bytes.len() && bytes[i] != b')' {
-            i += 1;
-        }
-        if i >= bytes.len() {
-            break; // unterminated → malformed; stop.
-        }
-        let args = parse_number_list(&s[args_start..i]);
-        i += 1; // consume ')'
-        out.push((name, args));
-    }
-    out
-}
-
-/// Split a string into f32 numbers on `,`/whitespace (skips unparseable tokens).
-fn parse_number_list(s: &str) -> Vec<f32> {
-    s.split(|c: char| c == ',' || c.is_whitespace())
-        .filter(|t| !t.is_empty())
-        .filter_map(|t| t.trim().parse::<f32>().ok())
-        .filter(|v| v.is_finite())
-        .collect()
 }
 
 /// Resolved paints for a shape (E9-M1 §5.4, extended E9-M2 §5, E9-M3 §4.3).
@@ -4900,13 +4966,13 @@ fn clip_geoms(
         let own = svg_style_prop(doc.get_attribute(id, "style"), name);
         own.or_else(|| doc.get_attribute(id, name).map(str::to_string))
     };
-    let eff = effective_transform(eff, set(cp, "transform").as_deref());
+    let eff = svg_space(doc, styled, cp, eff, Rect::default);
     let mut geoms = Vec::new();
     for c in doc.children(cp) {
         if let Some(geom) = build_geom(doc, styled, c) {
             // Each clip child may carry its own `transform` (composed onto the
             // referencing element's effective user→device matrix).
-            let ct = effective_transform(eff, doc.get_attribute(c, "transform"));
+            let ct = svg_space(doc, styled, c, eff, || geom_bbox(&geom));
             let rule = match set(c, "clip-rule").or_else(|| set(cp, "clip-rule")) {
                 Some(r) if r.trim() == "evenodd" => SvgFillRule::EvenOdd,
                 _ => SvgFillRule::NonZero,
@@ -5653,7 +5719,13 @@ fn parse_gradient(doc: &Document, styled: &StyledTree, id: NodeId) -> Option<Svg
     }
     let attr = |name: &str| chain.iter().find_map(|&n| doc.get_attribute(n, name)).map(str::trim);
     let stops = chain.iter().map(|&n| parse_stops(doc, styled, n)).find(|s| !s.is_empty())?;
-    let coord = |name: &str, default: f32| grad_coord(attr(name), default);
+    // E148-M4: in user space a percentage is one of the viewport, the default too.
+    let user = attr("gradientUnits") == Some("userSpaceOnUse");
+    let coord = |name: &str, default: f32| {
+        let v = grad_coord(attr(name), default);
+        let share = user && attr(name).is_none_or(|v| v.ends_with('%'));
+        if share { v * percent(doc, id, name, "100%") } else { v }
+    };
     let kind = if doc.tag_name(id) == Some("linearGradient") {
         GradKind::Linear {
             x1: coord("x1", 0.0),
@@ -10141,12 +10213,53 @@ mod tests {
             [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
             1e-4
         ));
-        // a leading good function then garbage → the good one still applies.
-        assert!(approx6(
-            parse_transform_attr("translate(5,5) bogus"),
-            [1.0, 0.0, 0.0, 1.0, 5.0, 5.0],
-            1e-4
-        ));
+        // E148-M4: an error anywhere → none applies; signs separate numbers.
+        for bad in ["translate(5) x", "rotate(9,)", "rotate(9,1)", "scale(2,,2)", "skewX(1 2)"] {
+            assert_eq!(parse_transform_attr(bad), UNIT, "{bad}");
+        }
+        let good = parse_transform_attr(" translate(5-3) , scale(2)");
+        assert_eq!(good, [2.0, 0.0, 0.0, 2.0, 5.0, -3.0]);
+    }
+
+    // E148-M4: a style moves SVG content as it does boxes, about its own origin.
+    #[test]
+    fn a_style_transforms_svg_content() {
+        let at = |rect: &str, css: &str| {
+            let html = format!("<svg width='200' height='100'>{rect}</svg>");
+            let css = format!("body{{margin:0}} svg{{display:block}} rect{{{css}}}");
+            let cmds = list(&html, &css);
+            cmds.iter().find_map(|c| match c {
+                PaintCmd::SvgShape { transform, .. } => Some(transform.map(|v| v.round())),
+                _ => None,
+            })
+        };
+        let rect = "<rect x='20' y='20' width='40' height='20' transform='scale(3)'/>";
+        // Of the attribute, unless a style has one; `none` is one too.
+        assert_eq!(at(rect, ""), Some([3.0, 0.0, 0.0, 3.0, 0.0, 0.0]));
+        assert_eq!(at(rect, "transform: none"), Some(UNIT));
+        assert_eq!(at(rect, "translate: 5px"), Some([3.0, 0.0, 0.0, 3.0, 5.0, 0.0]));
+        // About 0 0, and percentages are of the picture, …
+        assert_eq!(at(rect, "transform: scale(2)"), Some([2.0, 0.0, 0.0, 2.0, 0.0, 0.0]));
+        let half = "transform: translate(50%, 50%)";
+        assert_eq!(at(rect, half), Some([1.0, 0.0, 0.0, 1.0, 100.0, 50.0]));
+        let center = "transform: scale(2); transform-origin: center";
+        assert_eq!(at(rect, center), Some([2.0, 0.0, 0.0, 2.0, -100.0, -50.0]));
+        // … or of the box around the shape.
+        let own = format!("transform-box: fill-box; {center}");
+        assert_eq!(at(rect, &own), Some([2.0, 0.0, 0.0, 2.0, -40.0, -30.0]));
+    }
+
+    #[test]
+    fn a_gradient_in_user_space_is_as_wide_as_the_picture() {
+        let grad = "<linearGradient id='g' gradientUnits='userSpaceOnUse'>\
+            <stop stop-color='red'/><stop offset='1'/></linearGradient>";
+        let rect = "<rect fill='url(#g)' width='9' height='9'/>";
+        let html = format!("<svg width='200' height='100'>{grad}{rect}</svg>");
+        let kind = list(&html, "").into_iter().find_map(|c| match c {
+            PaintCmd::SvgShape { fill: Some(SvgPaint::Gradient(g)), .. } => Some(g.kind),
+            _ => None,
+        });
+        assert_eq!(kind, Some(GradKind::Linear { x1: 0.0, y1: 0.0, x2: 200.0, y2: 0.0 }));
     }
 
     #[test]

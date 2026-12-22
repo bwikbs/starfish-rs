@@ -919,10 +919,18 @@
 
   const IDENTITY = [1, 0, 0, 1, 0, 0];
   const isSvg = (e) => e instanceof g.SVGElement;
-  // The transform attribute as SMIL animates it now.
+  // The transform attribute as SMIL animates it now; E148-M4: a declared one wins.
+  // shortcut: percentages, and an origin other than in px, are left out.
   function ownTransform(e) {
-    const text = native.animated(e, 'transform') ?? e.getAttribute('transform');
-    const list = parseTransforms(text) || [];
+    const cs = g.getComputedStyle(e), css = cs.transform, at = native.animated(e, 'transform');
+    if (at == null && /^matrix/.test(css)) {
+      const v = css.slice(css.indexOf('(') + 1).split(',').map(parseFloat);
+      const m = v.length === 16 ? [0, 1, 4, 5, 12, 13].map((i) => v[i]) : v;
+      const at = cs.transformOrigin, px = /^\S+px \S+px/.test(at);
+      const o = px ? at.split(' ').map(parseFloat) : [0, 0];
+      return mul(mul([1, 0, 0, 1, o[0], o[1]], m), [1, 0, 0, 1, -o[0], -o[1]]);
+    }
+    const list = parseTransforms(at ?? e.getAttribute('transform')) || [];
     return list.reduce((m, t) => mul(m, transformMatrix(t)), IDENTITY);
   }
   // The content box of an outermost `<svg>` on the page: [x, y, w, h].

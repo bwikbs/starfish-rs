@@ -119,7 +119,8 @@ fn this_node(this: &JsValue) -> JsResult<NodeHandle> {
 /// a box.
 pub(crate) fn used_box(ctx: &mut Context, id: NodeId) -> JsResult<Option<starfish_style::serialize::Used>> {
     with_layout(ctx, |root| {
-        let d = box_for(root, id)?.dimensions();
+        let b = box_for(root, id)?;
+        let d = b.dimensions();
         let edges = |e: &starfish_layout::EdgeSizes| [e.top, e.right, e.bottom, e.left];
         Some(starfish_style::serialize::Used {
             width: d.content.width,
@@ -128,6 +129,7 @@ pub(crate) fn used_box(ctx: &mut Context, id: NodeId) -> JsResult<Option<starfis
             padding: edges(&d.padding),
             border: edges(&d.border),
             auto_min: false,
+            inline: matches!(b.kind(), BoxKind::InlineBox | BoxKind::TextRun | BoxKind::LineBox),
         })
     })
 }

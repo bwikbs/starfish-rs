@@ -34,7 +34,10 @@ fn fn_matrix(f: &TransformFn, bb: &Rect) -> Matrix {
     match *f {
         TransformFn::Translate(x, y) => [1.0, 0.0, 0.0, 1.0, x.resolve(bb.width), y.resolve(bb.height)],
         TransformFn::Scale(sx, sy) => [sx, 0.0, 0.0, sy, 0.0, 0.0],
-        TransformFn::Rotate(t) => [t.cos(), t.sin(), -t.sin(), t.cos(), 0.0, 0.0],
+        TransformFn::Rotate(t) => {
+            let (s, c) = starfish_style::sin_cos(t); // E148-M5
+            [c, s, -s, c, 0.0, 0.0]
+        }
         TransformFn::Skew(ax, ay) => [1.0, ay.tan(), ax.tan(), 1.0, 0.0, 0.0],
         TransformFn::Matrix(m) => m,
         TransformFn::Space(_) => IDENTITY, // not here: `in_space`
@@ -44,11 +47,16 @@ fn fn_matrix(f: &TransformFn, bb: &Rect) -> Matrix {
 /// Compose the function list left-to-right about the resolved origin (E5-M3 §2.3):
 /// `M = Translate(o) · f1·f2·…·fn · Translate(-o)`. `bb`: the border box.
 pub fn transform_matrix(style: &ComputedStyle, bb: &Rect) -> Map {
-    if let Some(m) = in_space(style, bb) {
-        return m; // E148-M1
-    }
     let ox = bb.x + style.transform_origin.0.resolve(bb.width);
     let oy = bb.y + style.transform_origin.1.resolve(bb.height);
+    transform_about(style, (ox, oy), bb)
+}
+
+/// E148-M4: the same about the point (ox, oy).
+pub fn transform_about(style: &ComputedStyle, (ox, oy): (f32, f32), bb: &Rect) -> Map {
+    if let Some(m) = in_space(style, (ox, oy), bb) {
+        return m; // E148-M1
+    }
     // E45-M1: the effective list is the individual props (translate, rotate,
     // scale — in that spec order) followed by the `transform` functions.
     let own = style.individual_transform.as_ref();

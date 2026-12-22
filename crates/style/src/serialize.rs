@@ -22,6 +22,8 @@ pub struct Used {
     /// `min-width: auto` stays `auto` (a flex or grid item, a box with an
     /// `aspect-ratio`).
     pub auto_min: bool,
+    /// E148-M4: a part of lines, which has no box to be transformed.
+    pub inline: bool,
 }
 
 impl Used {
@@ -395,7 +397,7 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
     }
     let kw = |v: &dyn std::fmt::Debug| keyword(&v);
     // An inline box is not transformed: its origin is at 0 0, as Chrome says.
-    let (w, h) = used.filter(|_| c.display != Display::Inline).map_or((0.0, 0.0), Used::border_box);
+    let (w, h) = used.filter(|u| !u.inline).map_or((0.0, 0.0), Used::border_box);
     let origin = |o: &(LengthPct, LengthPct)| match used {
         Some(_) => format!("{} {}", px(o.0.resolve(w)), px(o.1.resolve(h))),
         None => format!("{} {}", length_pct(&o.0), length_pct(&o.1)),

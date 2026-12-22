@@ -169,9 +169,9 @@ pub fn invert3(m: &[f64; 9]) -> Option<[f64; 9]> {
     Some([x, p, s, y, q, t, z, r, u].map(|v| v / det))
 }
 
-/// `transform` with `translate`, `rotate` and `scale` about the origin, for the
-/// border box `bb`: `None` when all of it stays in the plane.
-pub(crate) fn in_space(style: &ComputedStyle, bb: &Rect) -> Option<Map> {
+/// `transform` with `translate`, `rotate` and `scale` about the point (x, y), for
+/// the border box `bb`: `None` when all of it stays in the plane.
+pub(crate) fn in_space(style: &ComputedStyle, (x, y): (f32, f32), bb: &Rect) -> Option<Map> {
     let own = style.individual_transform.as_deref().copied().unwrap_or_default();
     let third = own.translate_z.is_some() || own.rotate_axis.is_some() || own.scale_z.is_some();
     if !third && !style.transform.iter().any(|f| matches!(f, TransformFn::Space(_))) {
@@ -185,8 +185,6 @@ pub(crate) fn in_space(style: &ComputedStyle, bb: &Rect) -> Option<Map> {
     let own = [translate, rotate, scale].into_iter().flatten();
     let m = own.fold(IDENTITY4, |m, f| mul4(&m, &f.matrix(size)));
     let m = mul4(&m, &matrix4(&style.transform, size));
-    let x = bb.x + style.transform_origin.0.resolve(bb.width);
-    let y = bb.y + style.transform_origin.1.resolve(bb.height);
     let z = style.space.as_ref().map_or(0.0, |s| s.origin_z);
     Some(Map::of(&about((x, y, z), &m)))
 }

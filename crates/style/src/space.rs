@@ -55,6 +55,15 @@ pub enum TransformBox {
     ViewBox,
 }
 
+/// The sine and cosine of an angle; exact for quarters of a turn, which an angle
+/// in radians is not.
+pub fn sin_cos(angle: f32) -> (f32, f32) {
+    let (s, c) = angle.sin_cos();
+    let whole = |v: f32| if (v - v.round()).abs() < 1e-6 { v.round() } else { v };
+    // (Near ±1 a sine or cosine is much closer than the angle is.)
+    if s.abs() < 1e-6 || c.abs() < 1e-6 { (whole(s), whole(c)) } else { (s, c) }
+}
+
 /// First `b`, then `a`.
 pub fn mul4(a: &Mat4, b: &Mat4) -> Mat4 {
     std::array::from_fn(|i| (0..4).map(|k| a[k * 4 + i % 4] * b[i / 4 * 4 + k]).sum())
@@ -105,7 +114,10 @@ impl SpaceFn {
                     return IDENTITY4;
                 }
                 let (x, y, z) = (x / len, y / len, z / len);
-                let (s, c) = f64::from(angle).sin_cos();
+                let (s, c) = match sin_cos(angle) {
+                    (s, c) if s == 0.0 || c == 0.0 => (s.into(), c.into()),
+                    _ => f64::from(angle).sin_cos(),
+                };
                 let t = 1.0 - c;
                 [
                     t * x * x + c, t * x * y + s * z, t * x * z - s * y, 0.0,
