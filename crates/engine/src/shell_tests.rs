@@ -57,7 +57,11 @@ impl ResourceLoader for Site {
 type Load = Box<dyn FnMut(&Url, Option<&Post>) -> Result<PageDoc, String>>;
 type TestShell = Shell<PageDoc, Load>;
 
+/// `name` is on the site, or a whole URL.
 fn url(name: &str) -> Url {
+    if let Ok(url) = Url::parse(name) {
+        return url;
+    }
     Url::parse(&format!("http://site.test/{name}")).unwrap()
 }
 
@@ -2054,5 +2058,166 @@ mod e114_tests {
         }
         let n = node(&shell, "n");
         assert_eq!(shell.doc.page.document().control_value(n), "1e+23");
+    }
+}
+
+/// E143-M9: who asked for a navigation decides what it may do.
+#[cfg(feature = "js")]
+mod e143_m9_tests {
+    use super::*;
+
+    /// Says so in the window's title when it runs there or in a frame of it.
+    const RUN: &str = "javascript:void(top.document.title='ran')";
+    const EVIL: &str = "http://evil.test/x.html";
+    const BOX: &str = "display:block;width:100px;height:30px;margin:0";
+
+    /// The title and the URL of a window with a frame `src` (`<iframe {attrs}>`) of
+    /// `html`, after a click into the frame.
+    fn after(src: &str, attrs: &str, html: &str) -> (String, String) {
+        let html = html.replace("RUN", RUN).replace("BOX", BOX);
+        let top = format!(
+            "<title>safe</title><body style='margin:0'><iframe {attrs} src='{src}' \
+             style='display:block;border:0;width:200px;height:100px'></iframe>\
+             <iframe name=safe src=safe.html></iframe><script>1</script>"
+        );
+        let body = format!("<body style='margin:0'>{html}");
+        let mid = format!("<iframe style='display:block;border:0;margin:0' src='{EVIL}'></iframe>");
+        let mid = format!("<body style='margin:0'>{mid}<script>1</script>");
+        let pages = [
+            ("top.html", &*top),
+            (src, &body), // (`mid.html` below, if it is that)
+            (EVIL, &body),
+            ("mid.html", &mid),
+            ("safe.html", "<p>safe"),
+            ("two.html", "<title>two</title>"),
+        ];
+        let (mut shell, _) = open(&pages, "top.html");
+        idle(&mut shell);
+        click(&mut shell, (50.0, 15.0));
+        idle(&mut shell);
+        idle(&mut shell);
+        let title = shell.info.title.clone().unwrap_or_default();
+        (title, current(&shell).to_string())
+    }
+
+    /// Ways to have a `javascript:` URL run in the window: a click, a script.
+    const WAYS: [&str; 6] = [
+        "<a target=_top href=\"RUN\" style='BOX'>x</a>",
+        "<form target=_top action=\"RUN\"><button style='BOX'>x</button></form>",
+        "<form action=\"RUN\"><button formtarget=_top style='BOX'>x</button></form>",
+        "<a id=a target=_top href=\"RUN\"></a><script>a.click()</script>",
+        "<form id=f target=_top action=\"RUN\"></form><script>f.submit()</script>",
+        "<script>top.location = \"RUN\"</script>",
+    ];
+
+    #[test]
+    fn a_frame_runs_code_in_a_window_of_its_origin_only() {
+        for html in WAYS {
+            assert_eq!(after("own.html", "", html).0, "ran", "{html}");
+            assert_eq!(after(EVIL, "", html).0, "safe", "{html}");
+            // A frame of the page's own site, with an opaque origin.
+            let sandbox = "sandbox='allow-scripts allow-forms allow-top-navigation'";
+            assert_eq!(after("own.html", sandbox, html).0, "safe", "{html}");
+        }
+        // Through the frame between: `_parent` is `mid.html`.
+        let html = "<a target=_parent href=\"RUN\" style='BOX'>x</a>";
+        assert_eq!(after("mid.html", "", html).0, "safe");
+    }
+
+    /// Two origins without a name are not the same one, nor when the page has no
+    /// script and its frame a context of its own.
+    #[test]
+    fn an_opaque_origin_is_only_its_own() {
+        let sandbox = "sandbox allow-scripts allow-top-navigation";
+        let csp = format!("<meta http-equiv=Content-Security-Policy content='{sandbox}'>");
+        let link = WAYS[0].replace("RUN", RUN).replace("BOX", BOX);
+        for script in ["", "<script>1</script>"] {
+            let top = format!(
+                "<head>{csp}<title>safe</title></head><body style='margin:0'>\
+                 <iframe src={EVIL} {} style='display:block;border:0'></iframe>{link}{script}",
+                sandbox.replacen(' ', "='", 1) + "'"
+            );
+            let frame = format!("<body style='margin:0'>{link}{script}");
+            for (y, title) in [(15.0, "safe"), (165.0, "ran")] {
+                let (mut shell, _) = open(&[("top.html", &top), (EVIL, &frame)], "top.html");
+                click(&mut shell, (15.0, y));
+                idle(&mut shell);
+                assert_eq!(shell.info.title.as_deref(), Some(title), "{y} {script}");
+            }
+        }
+    }
+
+    /// The policy of the page with the link counts, not that of the window.
+    #[test]
+    fn the_policy_of_the_asking_page_counts() {
+        let csp = "<meta http-equiv=Content-Security-Policy content=\"script-src 'none'\">";
+        let html = format!("<head>{csp}</head>{}", WAYS[0]);
+        let own = |html: &str| {
+            let body = html.replace("RUN", RUN).replace("BOX", BOX);
+            let top = "<title>safe</title><body style='margin:0'><iframe src=own.html \
+                       style='display:block;border:0;width:200px;height:100px'></iframe>\
+                       <script>1</script>";
+            let (mut shell, _) = open(&[("top.html", top), ("own.html", &body)], "top.html");
+            click(&mut shell, (15.0, 15.0));
+            idle(&mut shell);
+            shell.info.title.clone().unwrap_or_default()
+        };
+        assert_eq!(own(&html), "safe");
+        assert_eq!(own(WAYS[0]), "ran");
+    }
+
+    /// A page that goes elsewhere on the way to the click does not make its old link
+    /// the new page's.
+    #[test]
+    fn a_link_is_the_document_s_it_was_painted_for() {
+        let html = "<a target=_top href=\"RUN\" style='BOX' \
+                    onclick=\"location.href='http://site.test/own.html'\">x</a>";
+        assert_eq!(after(EVIL, "", html).0, "safe");
+    }
+
+    #[test]
+    fn a_sandboxed_frame_does_not_move_the_window() {
+        let to = "http://site.test/two.html";
+        for html in WAYS {
+            let html = html.replace("RUN", to);
+            let moved = |attrs| after(EVIL, attrs, &html).1.ends_with("two.html");
+            assert!(!moved("sandbox='allow-scripts allow-forms'"), "{html}");
+            assert!(moved("sandbox='allow-scripts allow-forms allow-top-navigation'"), "{html}");
+            assert!(moved(""), "{html}");
+        }
+    }
+
+    /// Nor do the frames of another origin's page go where it says.
+    #[test]
+    fn a_frame_navigates_no_strangers() {
+        let ways = [
+            "<a target=safe href='http://site.test/two.html' style='BOX'>x</a><script>\
+             document.querySelector('a').click()</script>",
+            "<script>top.frames[1].location = 'http://site.test/two.html'</script>",
+        ];
+        for html in ways {
+            for (src, goes) in [("own.html", true), (EVIL, false)] {
+                let top = format!(
+                    "<iframe src='{src}'></iframe><iframe name=safe src=safe.html></iframe>\
+                     <script>1</script>"
+                );
+                let own = [("safe.html", "<p>safe"), ("two.html", "2")];
+                let pages = [("top.html", &*top), (src, html), own[0], own[1]];
+                let (mut shell, site) = open(&pages, "top.html");
+                idle(&mut shell);
+                let two = site.fetched.borrow().iter().any(|u| u.ends_with("two.html"));
+                assert_eq!(two, goes, "{src} {html}");
+            }
+        }
+    }
+
+    /// What the user types is nobody's request.
+    #[test]
+    fn a_typed_javascript_url_does_not_run() {
+        let top = "<title>safe</title><script>1</script>";
+        let (mut shell, _) = open(&[("top.html", top)], "top.html");
+        assert!(!shell.go(Url::parse(RUN).unwrap()));
+        idle(&mut shell);
+        assert_eq!(shell.info.title.as_deref(), Some("safe"));
     }
 }

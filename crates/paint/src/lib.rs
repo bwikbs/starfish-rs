@@ -74,7 +74,7 @@ pub use tiny_skia::Pixmap;
 
 use display::build_display_list;
 use raster::{rasterize, rasterize_rows_on};
-use starfish_net::csp::Csp;
+use starfish_net::csp::{Asker, Csp};
 
 /// Upper bound on rasterized pixmap dimensions. Caps allocation from extreme,
 /// huge, or non-finite (NaN/∞) inputs reaching the f32→u32 conversion below.
@@ -183,7 +183,13 @@ fn collect_author_sheets(
 // inserts later is ignored, as is a `Report-Only` header: nothing is
 // reported); and a blocked `style=""` attribute is removed from the DOM, not
 // kept unapplied, so `getAttribute('style')` sees null.
-fn apply_csp(doc: &mut Document, url: &Url, headers: &[(String, String)]) {
+// E143-M9: `inherited` come before them.
+fn apply_csp(
+    doc: &mut Document,
+    url: &Url,
+    headers: &[(String, String)],
+    inherited: &[String],
+) {
     let named = headers
         .iter()
         .filter(|(n, _)| n.eq_ignore_ascii_case("content-security-policy"));
@@ -191,6 +197,7 @@ fn apply_csp(doc: &mut Document, url: &Url, headers: &[(String, String)]) {
         .flat_map(|(_, v)| v.split(','))
         .map(str::to_string)
         .collect();
+    policies.splice(0..0, inherited.iter().cloned());
     for n in subtree(doc, doc.root()) {
         let in_head = doc
             .parent(n)
@@ -604,6 +611,8 @@ pub fn render_document_at_prefs(
 pub struct Submission {
     pub url: Url,
     pub post: Option<(String, Vec<u8>)>,
+    /// E143-M9: the document the form (or the link) is in.
+    pub asker: Option<Asker>,
 }
 
 /// Where [`Page::move_caret`] takes the caret (E84).
@@ -627,6 +636,9 @@ pub struct PageInfo {
     /// (absolute) URL. An inline link wrapping across lines yields one entry per
     /// line.
     pub links: Vec<(Rect, Url)>,
+    /// E143-M9: the documents the links are in: each entry holds for the links
+    /// from its index on.
+    pub askers: Vec<(usize, Option<Asker>)>,
     /// True when the page has CSS animations or transitions (i.e. a later
     /// `at_seconds` may render differently).
     pub animated: bool,
@@ -645,6 +657,14 @@ pub struct PageInfo {
     /// page-space rect at the end of its value (E83). `None` when the focused
     /// element is not a text control (or is not rendered).
     pub caret: Option<Rect>,
+}
+
+impl PageInfo {
+    /// E143-M9: the document the link `link` (one of `links`) is in.
+    pub fn asker_of(&self, link: &Url) -> Option<Asker> {
+        let at = self.links.iter().position(|(_, u)| std::ptr::eq(u, link))?;
+        self.askers.iter().rfind(|(from, _)| *from <= at)?.1.clone()
+    }
 }
 
 /// Where a box's layout coordinates land on the page: the accumulated
@@ -1001,12 +1021,17 @@ fn set_text_value(doc: &mut Document, n: NodeId, value: &str) {
 }
 
 /// [`Page::form_request`] on the document.
-fn form_submission(doc: &Document, base: &Url, node: NodeId) -> Option<Submission> {
+fn form_submission(
+    doc: &Document,
+    base: &Url,
+    node: NodeId,
+    asker: Option<Asker>,
+) -> Option<Submission> {
     let asked = starfish_layout::form_request(doc, node)?; // E143-M3
     let action = base.join(&asked.action).ok()?;
     let entries = &asked.entries;
     let (url, post) = starfish_net::submission(action, asked.post, asked.enctype, entries);
-    Some(Submission { url, post })
+    Some(Submission { url, post, asker })
 }
 
 /// Collect fragment targets: the top of the first box of every element with an
@@ -1173,6 +1198,8 @@ pub struct Page<'a> {
     /// that `doc` is a copy of.
     remote: Option<std::rc::Rc<std::cell::RefCell<Document>>>,
     seen: u64,
+    /// E143-M9: such a frame's `FrameSnapshot::asker`.
+    framed_as: Option<Asker>,
     /// E99-M5: the names of the child frames' nodes (`frames::Handles`).
     handles: std::cell::RefCell<frames::Handles>,
     /// E101-M2: the last render's layout, for `position_at` / `position_rect`.
@@ -1343,7 +1370,12 @@ impl<'a> Page<'a> {
         if let Some((parent, el)) = container {
             doc.set_frame_margins(parent, el); // E130-M1
         }
-        apply_csp(&mut doc, url, headers); // E102-M5
+        // E143-M9: an `about:` frame has the policies of the document it is in.
+        let parent = container.and_then(|(parent, _)| parent.csp());
+        let from = parent.filter(|_| url.scheme() == "about");
+        let own = from.and_then(|(own, _)| Url::parse(own).ok());
+        let inherited = from.map_or(&[][..], |(_, policies)| policies);
+        apply_csp(&mut doc, own.as_ref().unwrap_or(url), headers, inherited); // E102-M5
 
         // E90-M7: `<base href>` is the base for resources, links and forms;
         // scripts (so `location`) keep the document URL `url`. Then fetch the
@@ -1507,6 +1539,7 @@ impl<'a> Page<'a> {
             live: None,
             remote: None,
             seen: 0,
+            framed_as: None, // E143-M9
             handles: Default::default(),
             geometry: Default::default(), // E101-M2
             kept: Default::default(), // E103-M5
@@ -2299,7 +2332,7 @@ impl<'a> Page<'a> {
         if self.doc.csp().is_some() && Csp::of(self.doc.csp()).sandboxed("allow-forms") {
             return None;
         }
-        form_submission(&self.doc, &self.base, node)
+        form_submission(&self.doc, &self.base, node, self.asker())
     }
 
     /// E99-M5: the user followed a link or submitted a form (`to`) at
@@ -2310,14 +2343,36 @@ impl<'a> Page<'a> {
     /// `allow-top-navigation` forbids it), and always for an element of the
     /// page's own document.
     pub fn navigate_frame(&mut self, node: NodeId, to: &Submission) -> bool {
+        // E143-M9: a link that only shows through where `node` was clicked is
+        // another document's, and not followed.
+        if to.asker.as_ref().is_some_and(|a| self.asker_at(node).as_ref() != Some(a)) {
+            return true;
+        }
         let framed = frames::node_of(self, node).is_some();
+        if framed && !frames::may_navigate(self, node, to.asker.as_ref()) {
+            return true; // E143-M9: nothing may navigate
+        }
         framed && matches!(frames::navigate(self, node, to), frames::Nav::Done | frames::Nav::Realm(_))
     }
 
-    /// E143-M6: run a `javascript:` URL the user or a script followed.
-    /// Whether the document changed.
-    pub fn run_url(&mut self, url: &Url) -> bool {
-        self.dispatch(|s| s.run_url(url)).1
+    /// E143-M9: the page's document, as one that asks for a navigation; `None`
+    /// when no script of it could.
+    fn asker(&self) -> Option<Asker> {
+        match &self.session {
+            Some(session) => session.asker(),
+            None => self.framed_as.clone(),
+        }
+    }
+
+    /// [`Page::asker`] of the document `node` is in.
+    fn asker_at(&self, node: NodeId) -> Option<Asker> {
+        frames::peek(self, node, |p, n| p.asker_at(n)).unwrap_or_else(|| self.asker())
+    }
+
+    /// E143-M6: run a `javascript:` URL the user or a script followed in the
+    /// document `asker`. Whether the document changed.
+    pub fn run_url(&mut self, url: &Url, asker: Option<&Asker>) -> bool {
+        self.dispatch(|s| s.run_url(url, asker)).1
     }
 
     /// The user went back / forward to a same-document history entry (one
@@ -2934,6 +2989,7 @@ impl<'a> Page<'a> {
         let mut info = PageInfo {
             title: document_title(doc),
             links: Vec::new(),
+            askers: Vec::new(),
             // E100-M4: `!is_static` adds script animation effects.
             animated: author.iter().any(|s| !s.keyframes.is_empty())
                 || styled.has_transitions()
@@ -2956,6 +3012,7 @@ impl<'a> Page<'a> {
         if lists {
             let was = kept.info.take().expect("a paint-only frame has one");
             (info.links, info.anchors) = (was.links, was.anchors);
+            info.askers = was.askers;
             (info.hit, info.scrollers) = (was.hit, was.scrollers);
             let mut control = self.caret_box.take();
             if let Some((n, cb, sp, style)) = &mut control {
@@ -2996,6 +3053,7 @@ impl<'a> Page<'a> {
         self.scroll_max.replace(walk.max);
         collect_anchors(&root, doc, &mut Default::default(), &mut info.anchors);
         collect_links(&root, &styled, doc, base, &mut info.links);
+        info.askers.push((0, self.asker())); // E143-M9
         if framed {
             frames::merge(self, focus, &mut info); // E99-M5: the frames' links and caret
         }

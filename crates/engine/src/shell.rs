@@ -8,6 +8,7 @@
 
 use std::ops::Range;
 
+use starfish_net::csp::Asker; // E143-M9
 use starfish_paint::{
     CaretMove, HostRequest, Interaction, NodeId, PageInfo, Pixmap, Rect, Submission, Url,
 };
@@ -347,8 +348,10 @@ pub trait Doc {
     /// Scroll the scroll container `node`, clamped. Returns whether its
     /// offset changed.
     fn scroll_by(&mut self, node: NodeId, dx: f32, dy: f32) -> bool;
-    /// E143-M6: run a `javascript:` URL. True when the document changed.
-    fn run_url(&mut self, _url: &Url) -> bool {
+    /// E143-M6: run a `javascript:` URL that the document `asker` asked for
+    /// (E143-M9: `None`, the user: it does not run). True when the document
+    /// changed.
+    fn run_url(&mut self, _url: &Url, _asker: Option<&Asker>) -> bool {
         false
     }
     /// E99-M5: a followed link / submitted form at `node` goes `to`. True
@@ -689,7 +692,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
 
     fn navigate_now(&mut self, url: Url, idx: Option<usize>, reload: bool) -> bool {
         let mut mutated = false;
-        let loaded = self.navigate(url, idx, reload, None, &mut mutated);
+        let loaded = self.navigate(url, idx, reload, None, None, &mut mutated);
         self.dirty |= mutated;
         loaded
     }
@@ -762,18 +765,20 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
     }
 
     /// Go to `url`, which lives at history index `idx` (`None` = a new
-    /// entry), sending `post` if any. Returns whether a document was loaded;
-    /// `mutated` is set when the current one changed instead.
+    /// entry), sending `post` if any, asked by the document `asker` (`None`: the
+    /// user, E143-M9). Returns whether a document was loaded; `mutated` is set
+    /// when the current one changed instead.
     fn navigate(
         &mut self,
         url: Url,
         idx: Option<usize>,
         reload: bool,
         post: Option<&Post>,
+        asker: Option<&Asker>,
         mutated: &mut bool,
     ) -> bool {
         if url.scheme() == "javascript" {
-            *mutated |= self.doc.run_url(&url); // E143-M6: the page stays
+            *mutated |= self.doc.run_url(&url, asker); // E143-M6: the page stays
             return false;
         }
         let cur = &self.history[self.cur];
@@ -1042,6 +1047,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         let mut reload = false;
         // The body of a form submitted with POST.
         let mut post = None;
+        let mut asker = None; // E143-M9
         // (URL, the history index it lives at; `None` = a new entry).
         let target = if back {
             Some((self.history[self.cur - 1].url.clone(), Some(self.cur - 1)))
@@ -1063,11 +1069,14 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             };
             // A link wins over a form submission from the same element.
             match link {
-                Some(u) => Some(u.clone()),
+                Some(u) => {
+                    asker = self.info.asker_of(u);
+                    Some(u.clone())
+                }
                 None => clicked_node
                     .and_then(|n| submit(&mut self.doc, n, &mut mutated))
                     .map(|s| {
-                        post = s.post;
+                        (post, asker) = (s.post, s.asker);
                         s.url
                     }),
             }
@@ -1081,14 +1090,15 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             let to = Submission {
                 url: url.clone(),
                 post: post.clone(),
+                asker: asker.clone(),
             };
             let node = clicked_node.filter(|_| idx.is_none());
             !node.is_some_and(|n| self.framed(n, &to, &mut mutated))
         });
         // Load time is not script time.
-        if target
-            .is_some_and(|(url, idx)| self.navigate(url, idx, reload, post.as_ref(), &mut mutated))
-        {
+        if target.is_some_and(|(url, idx)| {
+            self.navigate(url, idx, reload, post.as_ref(), asker.as_ref(), &mut mutated)
+        }) {
             tick = 0.0;
         }
 
@@ -1210,7 +1220,9 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         let sub = entered.and_then(|f| submit(&mut self.doc, f, &mut mutated));
         // E99-M5: in a frame's text input, the frame's form.
         let sub = sub.filter(|s| !entered.is_some_and(|f| self.framed(f, s, &mut mutated)));
-        if sub.is_some_and(|s| self.navigate(s.url, None, false, s.post.as_ref(), &mut mutated)) {
+        if sub.is_some_and(|s| {
+            self.navigate(s.url, None, false, s.post.as_ref(), s.asker.as_ref(), &mut mutated)
+        }) {
             tick = 0.0;
         }
         // E105-M3b: `rendered_w` 0: a document not painted yet.
@@ -1222,6 +1234,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         // wins; the others of this frame are dropped.
         let mut navigated = false;
         for request in self.doc.take_requests() {
+            let mut asker = None; // E143-M9
             let (url, idx, reload) = match request {
                 // E108-M5: the document has it and fired its events.
                 HostRequest::Focused(f) => {
@@ -1280,12 +1293,16 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                     continue;
                 }
                 _ if navigated || self.redirects >= REDIRECTS => continue,
-                HostRequest::Navigate(url) => (url, None, false),
+                HostRequest::Navigate(url, from) => {
+                    asker = from;
+                    (url, None, false)
+                }
                 // E108-M1: a POST carries its data, so it navigates here.
                 HostRequest::Submit(node) => {
                     let Some(sub) = self.doc.form_request(node) else { continue };
                     navigated = true;
-                    if self.navigate(sub.url, None, false, sub.post.as_ref(), &mut mutated) {
+                    let (post, asker) = (sub.post.as_ref(), sub.asker.as_ref());
+                    if self.navigate(sub.url, None, false, post, asker, &mut mutated) {
                         self.redirects += 1;
                         break;
                     }
@@ -1302,7 +1319,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 }
             };
             navigated = true;
-            if self.navigate(url, idx, reload, None, &mut mutated) {
+            if self.navigate(url, idx, reload, None, asker.as_ref(), &mut mutated) {
                 self.redirects += 1;
                 // The remaining requests are about the old document.
                 break;

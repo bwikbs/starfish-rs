@@ -47,7 +47,7 @@ use boa_engine::{
     Context, Finalize, JsData, JsObject, JsResult, JsString, JsValue, NativeFunction, Source, Trace,
 };
 use starfish_dom::{Document, NodeId};
-use starfish_net::csp::{sandbox_policies, Csp};
+use starfish_net::csp::{sandbox_policies, Asker, Csp};
 use starfish_net::Url;
 
 use crate::dom::{self, DomState, NodeHandle};
@@ -72,9 +72,13 @@ enum Load {
     Attrs,
     /// `location.href = …` / `location.reload()` in the frame; E99-M5: or
     /// the user followed a link / submitted a form there (with the POST
-    /// body, as (content type, bytes)).
-    Url(Url, Option<(String, Vec<u8>)>),
+    /// body, as (content type, bytes)). E143-M9: and the document that asked.
+    Url(Url, Option<(String, Vec<u8>)>, Option<Box<Asker>>),
 }
+
+/// E143-M9: a browsing context of the page: a frame, by its embedding realm and
+/// `<iframe>` element, or the window.
+type Target = Option<(Realm, NodeId)>;
 
 /// One `<iframe>` of a realm's document.
 #[derive(Trace, Finalize)]
@@ -145,6 +149,72 @@ fn origin_of(url: &Url) -> String {
         return origin.ascii_serialization();
     }
     format!("null#{}", OPAQUE.with(|n| n.replace(n.get() + 1)))
+}
+
+/// E143-M9: the origin of a document at `url` in a context of its own (an opaque
+/// one is another at each call).
+pub(crate) fn window_origin(url: &Url, doc: &Document) -> String {
+    let opaque = Csp::of(doc.csp()).sandboxed("allow-same-origin");
+    if opaque { origin_of(&blank_url()) } else { origin_of(url) }
+}
+
+thread_local! {
+    /// E143-M9: what `window_origin` said of the document whose context is made
+    /// next, when it was asked before that.
+    pub(crate) static KNOWN_ORIGIN: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+/// E143-M9: the document of `realm`, as one that asks for a navigation.
+pub(crate) fn asker(realm: &Realm) -> Option<Asker> {
+    host(realm, |fs, ds| Asker {
+        origin: fs.origin.clone(),
+        csp: ds.doc.borrow().csp().cloned(),
+    })
+}
+
+/// E143-M9: whether the document of `realm` may run a `javascript:` URL that
+/// `asker` asked for.
+pub(crate) fn may_run(realm: &Realm, asker: Option<&Asker>) -> bool {
+    let may = |a: &Asker| host(realm, |fs, ds| a.may_run(&fs.origin, ds.doc.borrow().csp()));
+    asker.and_then(may) == Some(true)
+}
+
+/// E143-M10: the realm of the page whose document is `doc`.
+#[cfg(feature = "canvas")]
+pub(crate) fn realm_with(ctx: &Context, doc: &Rc<RefCell<Document>>) -> Option<Realm> {
+    let has = |r: &Realm| host(r, |_, ds| Rc::ptr_eq(&ds.doc, doc)) == Some(true);
+    let own = Some(ctx.realm().clone()).filter(has);
+    own.or_else(|| subtree(&top_of(ctx.realm())).into_iter().find(has))
+}
+
+fn place_of(realm: &Realm) -> Target {
+    host(realm, |fs, _| fs.parent.clone().zip(fs.element)).flatten()
+}
+
+/// E143-M9: may the document of `source` navigate `target`? Itself and the
+/// frames in it always, the window unless a sandbox forbids it; of the others
+/// one that is, or is in, a document of its own origin, and none when it is
+/// sandboxed (HTML §7.4.2.4, and "familiar with").
+fn may_navigate(source: &Realm, target: &Target) -> bool {
+    let sandboxed = |allow: &str| {
+        host(source, |_, ds| Csp::of(ds.doc.borrow().csp()).sandboxed(allow)) != Some(false)
+    };
+    let own = place_of(source);
+    let Some((parent, element)) = target else {
+        return own.is_none() || !sandboxed("allow-top-navigation");
+    };
+    if own.is_some_and(|(p, e)| p == *parent && e == *element) {
+        return true;
+    }
+    let up = |r: &Realm| host(r, |fs, _| fs.parent.clone()).flatten();
+    let above: Vec<Realm> = std::iter::successors(Some(parent.clone()), up).collect();
+    if above.contains(source) {
+        return true;
+    }
+    let origin = |r: &Realm| host(r, |fs, _| fs.origin.clone());
+    let own = origin(source);
+    let shown = with_child(parent, *element, |c| c.realm.clone()).flatten();
+    !sandboxed("") && shown.iter().chain(&above).any(|r| origin(r) == own)
 }
 
 /// The current realm's document.
@@ -379,6 +449,20 @@ fn apply_csp(doc: &mut Document, url: &Url, headers: &[(String, String)]) {
     doc.set_csp(url.to_string(), policies);
 }
 
+/// E143-M9: `doc`, which has no response of its own, has the policies of the
+/// document of `from` (HTML "policy container"), and those of its `<meta>`s.
+fn inherit_csp(doc: &mut Document, from: &Realm) {
+    apply_csp(doc, &blank_url(), &[]);
+    let own = doc.csp().map(|(_, own)| own.clone()).unwrap_or_default();
+    let inherited = host(from, |_, ds| {
+        let url = || (ds.current_url.borrow().to_string(), Vec::new());
+        ds.doc.borrow().csp().cloned().unwrap_or_else(url)
+    });
+    if let Some((url, policies)) = inherited {
+        doc.set_csp(url, policies.into_iter().chain(own).collect());
+    }
+}
+
 /// A new realm for the frame of `element` (in `parent`'s document) showing
 /// `doc`: globals, DOM bindings and `frames.js`, nothing run yet. `origin`
 /// `None` inherits the parent's (`about:blank`, `srcdoc`).
@@ -390,6 +474,9 @@ fn create(
     url: &Url,
     mut origin: Option<String>,
 ) -> Option<Realm> {
+    if origin.is_none() {
+        inherit_csp(&mut doc, parent); // E143-M9
+    }
     let (depth, inherited, viewport, sandbox) = host(parent, |fs, ds| {
         let doc = ds.doc.borrow();
         let size = |name| doc.get_attribute(element, name)?.trim().parse::<f32>().ok();
@@ -597,6 +684,20 @@ fn cross(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
     ))
 }
 
+/// E143-M9: `navigate(window, url)`: this realm's script set the `location` of
+/// a window of another origin.
+fn navigate_window(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let url = args.get(1).cloned().unwrap_or_default().to_string(ctx)?;
+    let url = url.to_std_string_escaped();
+    let base = host(ctx.realm(), |_, ds| ds.document_base());
+    let url = base.and_then(|b| b.join(&url).ok());
+    let url = url.ok_or_else(|| dom::type_err("Invalid URL"))?;
+    if let Some(realm) = realm_of(ctx, args.first()) {
+        go(ctx, place_of(&realm), url, None);
+    }
+    Ok(JsValue::undefined())
+}
+
 /// This frame's parent realm and `<iframe>` element.
 fn embedder(ctx: &Context) -> Option<(Realm, NodeId)> {
     host(ctx.realm(), |fs, _| fs.parent.clone().zip(fs.element)).flatten()
@@ -670,12 +771,12 @@ pub(crate) fn install(ctx: &mut Context) {
     let realm = ctx.realm().clone();
     let top = realm.host_defined().get::<FrameState>().is_none();
     if top {
-        let mut origin = origin_of(&dom::navigation::current_url(ctx));
-        // E99-M5: a sandboxed document in a context of its own (a frame the
-        // render loaded, a `sandbox` CSP directive).
-        if host_doc(ctx, |doc| Csp::of(doc.csp()).sandboxed("allow-same-origin")) == Some(true) {
-            origin = origin_of(&blank_url());
-        }
+        // E99-M5: opaque for a sandboxed document in a context of its own (a
+        // frame the render loaded, a `sandbox` CSP directive).
+        let url = dom::navigation::current_url(ctx);
+        let origin = KNOWN_ORIGIN.take(); // E143-M9
+        let origin = origin.or_else(|| host_doc(ctx, |doc| window_origin(&url, doc)));
+        let origin = origin.unwrap_or_else(|| origin_of(&url));
         realm.host_defined_mut().insert(FrameState {
             global: ctx.global_object(),
             parent: None,
@@ -696,7 +797,8 @@ pub(crate) fn install(ctx: &mut Context) {
 }
 
 fn try_install(ctx: &mut Context) -> JsResult<()> {
-    let natives: [(&str, dom::NativeFn, usize); 12] = [
+    let natives: [(&str, dom::NativeFn, usize); 13] = [
+        ("navigate", navigate_window, 2), // E143-M9
         ("frame", frame, 1),
         ("named", named, 1),
         ("count", count, 1),
@@ -1031,9 +1133,9 @@ fn load_frame(
         return;
     };
     let base = host(parent, |_, ds| ds.document_base());
-    let (url, post) = match load {
-        Load::Url(url, post) => (Some(url), post),
-        Load::Attrs => (None, None),
+    let (url, post, asker) = match load {
+        Load::Url(url, post, asker) => (Some(url), post, asker.map(|a| *a)),
+        Load::Attrs => (None, None, asker(parent)),
     };
     let url = match url {
         Some(url) => Some(url),
@@ -1045,7 +1147,7 @@ fn load_frame(
         }
     };
     if let Some(url) = url.as_ref().filter(|u| u.scheme() == "javascript") {
-        return run_url(ctx, parent, element, url, errors); // E143-M6
+        return run_url(ctx, parent, element, url, asker, errors); // E143-M6
     }
     let url = url.filter(|u| u.scheme() != "about");
     let loaded = match (url, srcdoc) {
@@ -1076,32 +1178,28 @@ pub(crate) fn url_code(url: &Url) -> String {
 }
 
 /// E143-M6: run the `javascript:` URL of the frame of `element` in the document
-/// it shows. A string it gives is the markup of its next document; only that,
-/// or the frame's first load, fires `load`.
+/// it shows, if `asker` may (E143-M9). A string it gives is the markup of its
+/// next document; only that, or the frame's first load, fires `load`.
 fn run_url(
     ctx: &mut Context,
     parent: &Realm,
     element: NodeId,
     url: &Url,
+    asker: Option<Asker>,
     errors: &mut Vec<ScriptError>,
 ) {
     let code = url_code(url);
-    if !dom::csp::allows_inline(ctx, "script-src", None, Some(&code)) {
-        return;
-    }
     child_window(ctx, parent, |_, c| c.element == element); // makes the first realm
     let Some((Some(realm), first)) =
         with_child(parent, element, |c| (c.realm.clone(), std::mem::take(&mut c.initial)))
     else {
         return;
     };
-    let origin = |r: &Realm| host(r, |fs, _| fs.origin.clone());
-    let allowed = host(&realm, |_, ds| {
-        let doc = ds.doc.borrow();
-        doc.csp().is_none() || !Csp::of(doc.csp()).sandboxed("allow-scripts")
-    });
+    // The parent's own request tells it of a block (`securitypolicyviolation`).
+    let own = asker == self::asker(parent);
+    let told = !own || dom::csp::allows_inline(ctx, "script-src", None, None);
     let mut markup = None;
-    if origin(&realm) == origin(parent) && allowed == Some(true) {
+    if told && may_run(&realm, asker.as_ref()) {
         let old = enter(ctx, realm.clone());
         match eval(ctx, &code) {
             Ok(v) => markup = v.as_string().map(|s| s.to_std_string_escaped()),
@@ -1116,7 +1214,10 @@ fn run_url(
     if let Some(html) = &markup {
         let shown = host(&realm, |_, ds| ds.current_url.borrow().clone());
         let url = shown.unwrap_or_else(blank_url);
-        let loaded = (starfish_html::parse(html), url, origin(&realm));
+        let mut doc = starfish_html::parse(html);
+        inherit_csp(&mut doc, &realm); // E143-M9
+        let origin = host(&realm, |fs, _| fs.origin.clone());
+        let loaded = (doc, url, origin);
         if !show(ctx, parent, element, loaded, errors) {
             return;
         }
@@ -1173,16 +1274,24 @@ pub(crate) fn navigate(ctx: &Context, request: HostRequest) -> Option<HostReques
     if let HostRequest::Submit(node) = request {
         return submit(ctx, node); // E143-M3
     }
+    // E143-M9: a script of another frame of this origin asks, too.
+    use HostRequest::{HistoryGo, Navigate, Reload};
+    if matches!(request, Navigate(..) | Reload | HistoryGo(_)) {
+        let entry = dom::message::entry_window().and_then(|w| realm_of(ctx, Some(&w.into())));
+        if entry.is_some_and(|e| !may_navigate(&e, &place_of(ctx.realm()))) {
+            return None;
+        }
+    }
     let Some((parent, element)) = embedder(ctx) else {
         return Some(request);
     };
     let load = match request {
-        HostRequest::Navigate(url) => Load::Url(url, None),
+        HostRequest::Navigate(url, asker) => Load::Url(url, None, asker.map(Box::new)),
         HostRequest::Reload => {
             let url = host(ctx.realm(), |_, ds| ds.current_url.borrow().clone())?;
             match url.scheme() {
                 "about" => Load::Attrs,
-                _ => Load::Url(url, None),
+                _ => Load::Url(url, None, asker(ctx.realm()).map(Box::new)),
             }
         }
         _ => return None,
@@ -1218,6 +1327,27 @@ fn submit(ctx: &Context, node: NodeId) -> Option<HostRequest> {
     (!open_in(ctx, &asked.target, url, post) && own).then_some(HostRequest::Submit(node))
 }
 
+/// E143-M9: the document of the current realm navigates `target` to `url`, if
+/// it may.
+fn go(ctx: &Context, target: Target, url: Url, post: Option<(String, Vec<u8>)>) {
+    if !may_navigate(ctx.realm(), &target) {
+        return;
+    }
+    let asker = asker(ctx.realm());
+    match target {
+        Some((parent, element)) => {
+            with_child(&parent, element, |c| {
+                c.initial = false;
+                c.pending = Some(Load::Url(url, post, asker.map(Box::new)));
+            });
+        }
+        None => {
+            let ask = HostRequest::Navigate(url, asker);
+            host(&top_of(ctx.realm()), |_, ds| ds.requests.borrow_mut().push(ask));
+        }
+    }
+}
+
 /// E143-M3: load `url` in the browsing context `target` names as seen from the
 /// current realm. `false`: there is no such frame.
 // shortcut: a POST from a frame into the top window goes as a GET, and no new
@@ -1228,12 +1358,9 @@ pub(crate) fn open_in(
     url: Url,
     post: Option<(String, Vec<u8>)>,
 ) -> bool {
-    let top = top_of(ctx.realm());
-    let above = || embedder(ctx).map(|(parent, _)| parent);
-    let frame_of = |r: Realm| host(&r, |fs, _| fs.parent.clone().zip(fs.element)).flatten();
     let found = match target.to_ascii_lowercase().as_str() {
         "" | "_self" => embedder(ctx),
-        "_parent" => above().and_then(frame_of),
+        "_parent" => embedder(ctx).and_then(|(parent, _)| place_of(&parent)),
         "_top" => None,
         "_blank" => return false,
         _ => {
@@ -1245,24 +1372,13 @@ pub(crate) fn open_in(
                 })??;
                 Some((parent, element))
             };
-            match subtree(&top).into_iter().find_map(named) {
+            match subtree(&top_of(ctx.realm())).into_iter().find_map(named) {
                 Some(found) => Some(found),
                 None => return false,
             }
         }
     };
-    match found {
-        Some((parent, element)) => {
-            with_child(&parent, element, |c| {
-                c.initial = false;
-                c.pending = Some(Load::Url(url, post));
-            });
-        }
-        None => {
-            let ask = HostRequest::Navigate(url);
-            host(&top, |_, ds| ds.requests.borrow_mut().push(ask));
-        }
-    }
+    go(ctx, found, url, post);
     true
 }
 
@@ -1313,6 +1429,7 @@ pub(crate) fn navigate_to(
     path: &[NodeId],
     url: Url,
     post: Option<(String, Vec<u8>)>,
+    asker: Option<Asker>,
 ) {
     let Some((element, parents)) = path.split_last() else {
         return;
@@ -1323,7 +1440,7 @@ pub(crate) fn navigate_to(
     sync(&parent);
     with_child(&parent, *element, |c| {
         c.initial = false;
-        c.pending = Some(Load::Url(url, post));
+        c.pending = Some(Load::Url(url, post, asker.map(Box::new)));
     });
 }
 
@@ -1410,6 +1527,7 @@ fn snapshots_of(realm: &Realm) -> Vec<FrameSnapshot> {
             url,
             doc,
             live,
+            asker: realm.as_ref().and_then(asker), // E143-M9
             frames: realm.as_ref().map(snapshots_of).unwrap_or_default(),
         }
     };

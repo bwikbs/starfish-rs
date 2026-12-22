@@ -15,6 +15,7 @@ use std::rc::Rc;
 
 use boa_engine::{Context, JsValue};
 use starfish_dom::{Document, NodeId};
+use starfish_net::csp::Asker; // E143-M9
 use starfish_net::{ResourceLoader, Url};
 use starfish_style::Viewport;
 
@@ -81,8 +82,9 @@ pub struct ScriptError {
 #[derive(Debug, Clone, PartialEq)]
 pub enum HostRequest {
     /// `location.href = …` / `location.assign()` / `location.replace()`: load
-    /// this (already resolved) URL.
-    Navigate(Url),
+    /// this (already resolved) URL. E143-M9: and the document that asked,
+    /// without which a `javascript:` URL does not run.
+    Navigate(Url, Option<Asker>),
     /// `location.reload()`.
     Reload,
     /// `history.back()` (-1) / `history.forward()` (1) / `history.go(n)`.
@@ -148,6 +150,8 @@ pub struct FrameSnapshot {
     pub doc: Document,
     /// Its own child frames.
     pub frames: Vec<FrameSnapshot>,
+    /// E143-M9: the document, as one that asks for a navigation.
+    pub asker: Option<Asker>,
     /// E99-M5: the document itself, as the frame's realm holds it — what the
     /// embedder's default actions (typing, a checkbox toggle, a scroll
     /// offset, the interaction state) write to, and its identity. `None`
@@ -273,6 +277,8 @@ struct Late {
     sheets: Rc<Vec<starfish_css::Stylesheet>>,
     viewport: Viewport,
     realtime: bool,
+    /// E143-M9: the document's (`frames::window_origin`).
+    origin: String,
 }
 
 impl ScriptSession {
@@ -321,10 +327,11 @@ impl ScriptSession {
         let idle = scripts.is_empty() && load_errors.is_empty() && !inspect::has_setup(); // E105-M2
         if idle && !has_inline_handler(&doc, true) {
             let base = base.clone();
+            let origin = frames::window_origin(&base, &doc);
             let session = ScriptSession {
                 inspector: None,
                 messages: Default::default(),
-                late: Some(Box::new(Late { base, loader, sheets, viewport, realtime })),
+                late: Some(Box::new(Late { base, loader, sheets, viewport, realtime, origin })),
                 ctx: None,
                 modifiers: [false; 3],
                 pressed: false,
@@ -354,7 +361,8 @@ impl ScriptSession {
         let Some(late) = self.late.take() else {
             return;
         };
-        let Late { base, loader, sheets, viewport, realtime } = *late;
+        let Late { base, loader, sheets, viewport, realtime, origin } = *late;
+        frames::KNOWN_ORIGIN.set(Some(origin));
         let doc = self.shared.take();
         let none = (Vec::new(), Vec::new());
         let (mut session, _) =
@@ -671,11 +679,12 @@ impl ScriptSession {
         path: &[NodeId],
         url: &Url,
         post: Option<(String, Vec<u8>)>,
+        asker: Option<&Asker>,
     ) -> EventOutcome {
         let Some(ctx) = self.ctx.as_mut() else {
             return EventOutcome::default();
         };
-        frames::navigate_to(ctx, path, url.clone(), post);
+        frames::navigate_to(ctx, path, url.clone(), post, asker.cloned());
         let mut errors = Vec::new();
         dom::timer::reset_budget(ctx);
         frames::reset_budget(ctx);
@@ -688,20 +697,30 @@ impl ScriptSession {
         }
     }
 
+    /// E143-M9: the page's document, as one that asks for a navigation.
+    pub fn asker(&self) -> Option<Asker> {
+        if let Some(ctx) = &self.ctx {
+            return frames::asker(ctx.realm());
+        }
+        let origin = self.late.as_ref()?.origin.clone();
+        Some(Asker { origin, csp: self.shared.borrow().csp().cloned() })
+    }
+
     /// E143-M6: the user followed a `javascript:` URL: run it in the page.
+    /// E143-M9: if the document that has the link, `asker`, may.
     // shortcut: a string it gives does not replace the document; add it when a
     // page is made that way.
-    pub fn run_url(&mut self, url: &Url) -> EventOutcome {
+    pub fn run_url(&mut self, url: &Url, asker: Option<&Asker>) -> EventOutcome {
         self.ensure_context();
         let Some(ctx) = self.ctx.as_mut() else {
             return EventOutcome::default();
         };
+        if !frames::may_run(ctx.realm(), asker) {
+            return EventOutcome::default();
+        }
         let mut errors = Vec::new();
-        let code = frames::url_code(url);
-        if dom::csp::allows_inline(ctx, "script-src", None, Some(&code)) {
-            if let Err(e) = dom::script::eval_as(ctx, None, &code) {
-                thrown(ctx, &e, &mut errors);
-            }
+        if let Err(e) = dom::script::eval_as(ctx, None, &frames::url_code(url)) {
+            thrown(ctx, &e, &mut errors);
         }
         run_microtasks(ctx, &mut errors);
         dom::timer::reset_budget(ctx);
@@ -5449,7 +5468,8 @@ el.remove();\
     }
 
     fn nav(url: &str) -> HostRequest {
-        HostRequest::Navigate(Url::parse(url).unwrap())
+        let asker = Asker { origin: "http://example.com".into(), csp: None };
+        HostRequest::Navigate(Url::parse(url).unwrap(), Some(asker))
     }
 
     #[test]

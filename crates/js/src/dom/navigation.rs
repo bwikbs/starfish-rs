@@ -42,7 +42,8 @@ pub(crate) fn navigate(ctx: &mut Context, args: &[JsValue]) -> JsResult<JsValue>
         .unwrap_or_else(|| current_url(ctx))
         .join(&rel)
         .map_err(|e| JsNativeError::typ().with_message(format!("Invalid URL: {e}")))?;
-    request(ctx, HostRequest::Navigate(url));
+    let asker = crate::frames::asker(ctx.realm()); // E143-M9
+    request(ctx, HostRequest::Navigate(url, asker));
     Ok(JsValue::undefined())
 }
 

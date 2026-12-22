@@ -75,7 +75,8 @@ impl Csp {
 
     /// E99-M5: is the document sandboxed without the `allow` token — an
     /// `<iframe sandbox>` attribute (the frame loaders file it as a policy)
-    /// or a `sandbox` directive (HTML §7.6.5, CSP3 §6.3.2)?
+    /// or a `sandbox` directive (HTML §7.6.5, CSP3 §6.3.2)? E143-M9: `""` asks
+    /// whether it is sandboxed at all.
     pub fn sandboxed(&self, allow: &str) -> bool {
         self.policies.iter().any(|p| p.sandboxed(allow))
     }
@@ -159,6 +160,26 @@ impl Csp {
             p => url.path() == p,
         };
         scheme_ok && host_ok && port_ok && path_ok
+    }
+}
+
+/// E143-M9: the document that asked for a navigation, as it was then.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Asker {
+    /// Its origin, serialized; an opaque one has a name of its own.
+    pub origin: String,
+    /// Its policies, a sandbox among them (`starfish_dom::Document::csp`).
+    pub csp: Option<(String, Vec<String>)>,
+}
+
+impl Asker {
+    /// May a `javascript:` URL this document asked for run in a document of
+    /// `origin` with the policies `csp` (HTML §7.4.2.3.2)? Only in one of its own
+    /// origin where scripts run, and if its own policy lets inline code run.
+    pub fn may_run(&self, origin: &str, csp: Option<&(String, Vec<String>)>) -> bool {
+        self.origin == origin
+            && !Csp::of(csp).sandboxed("allow-scripts")
+            && Csp::of(self.csp.as_ref()).allows_inline("script-src", None, None)
     }
 }
 
