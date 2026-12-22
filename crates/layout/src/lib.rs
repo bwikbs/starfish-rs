@@ -7803,4 +7803,17 @@ mod tests {
         let at: Vec<_> = boxes.iter().map(|b| (b.0, b.1)).collect();
         assert_eq!(at, [(190.0, 0.0), (140.0, 0.0), (190.0, 0.0), (130.0, 20.0)]);
     }
+
+    #[test]
+    fn each_ruby_base_has_its_annotation() {
+        // E141-M5: above it, by its place; a float in one is beside the ruby.
+        let html = "<ruby>A<rt id=a>x</rt>B<rt id=b>y</rt></ruby> \
+                    <ruby><rb>C</rb><rb>D</rb><rtc><rt id=c>u</rt><rt id=d>v</rt></rtc></ruby> \
+                    <ruby>E<rtc><i id=f></i>w</rtc></ruby>";
+        let css = "i{float:right;width:9px;height:9px}";
+        let boxes = border_boxes(html, css, &["a", "b", "c", "d", "f"]);
+        assert!(boxes[0].0 < boxes[1].0 && boxes[1].0 < boxes[2].0 && boxes[2].0 < boxes[3].0);
+        assert!(boxes[..4].iter().all(|b| b.1 == boxes[0].1 && b.3 > 0.0));
+        assert_eq!(boxes[4].0, 191.0);
+    }
 }

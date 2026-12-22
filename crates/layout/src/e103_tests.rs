@@ -56,7 +56,8 @@ const DOCS: [&str; 8] = [
      <span class=q>q</span></td></tr></tbody></table><details open><summary>sum <i>m</i>\
      </summary><p>body one</p>text<div>body two</div></details><details><summary>closed\
      </summary><p>x</p></details><div><div><div>nested <u>deep</u></div></div> x <ruby>base\
-     <rt>rt</rt></ruby></div><p>img <img src=a.png> <input value=v> <br> end</p></body>",
+     <rt>rt</rt>more<rt>r2</rt></ruby></div>\
+     <p>img <img src=a.png> <input value=v> <br> end</p></body>",
     // Flex, grid, floats, positioned boxes, display: contents.
     "<body><div class=flex><span>f1</span> <div>f2 <b>b</b></div>text<a>f3</a><img src=x.png>\
      </div><div class=grid><div>g1</div><span>g2 <i>i</i></span><p>g3</p><div class=cont><div>c1\

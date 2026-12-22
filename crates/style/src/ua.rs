@@ -38,7 +38,7 @@ details, summary { display: block } /* E36-M1 */
    centered) above the base text; <rp> parenthesis fallback is not rendered. */
 ruby { display: inline-block; text-align: center }
 rb   { display: inline }
-rt   { display: block; font-size: 50%; text-align: center }
+rt, rtc { display: block; font-size: 50%; text-align: center }
 rp   { display: none }
 
 /* E36-M2: a <dialog> is block when open, hidden otherwise; the global `hidden`

@@ -28,6 +28,10 @@ pub(crate) fn hint_css(doc: &Document, el: NodeId) -> Option<String> {
         let marker = if lists == 1 { "circle" } else { "square" };
         d.push(("list-style-type", (tag == "ul" && lists > 0).then(|| marker.into())));
     }
+    if tag == "rt" && doc.parent(el).is_some_and(|p| doc.tag_name(p) == Some("rtc")) {
+        // E141-M5: as the rule `rtc > rt { … }` would; an `<rtc>` is as small.
+        d.push(("font-size", Some("inherit".into())));
+    }
     if tag == "summary" {
         // E108-M7: as the rules `details > summary:first-of-type { … }` would.
         let details = doc.parent(el).filter(|&p| doc.tag_name(p) == Some("details"));
