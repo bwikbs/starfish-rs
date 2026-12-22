@@ -302,6 +302,8 @@ fn push_state(ctx: &mut Context, args: &[JsValue], replace: bool) -> JsResult<Js
             u.scheme().to_string(),
             u.host_str().map(str::to_string),
             u.port_or_known_default(),
+            // E145-M5: nor may the user name or the password change.
+            (u.username().to_string(), u.password().map(str::to_string)),
         )
     };
     let url = match args.get(2) {
