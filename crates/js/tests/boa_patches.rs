@@ -64,3 +64,29 @@ fn later_scripts_lexical_declarations_are_seen() {
     let out = ctx.eval(Source::from_bytes(second)).unwrap();
     assert_eq!(out.as_string().unwrap().to_std_string_escaped(), "number:5,2,false");
 }
+
+/// `third_party/boa_engine`: `sort` takes any function, is stable, stops at the
+/// first throw, and keeps `undefined` and holes at the end.
+#[test]
+fn sort_takes_any_comparison() {
+    let code = "const all = (a) => new Set(a).size;
+        const n = [...Array(300).keys()];
+        for (let i = 0; i < 30; i++) n.sort(() => Math.random() - 0.5);
+        const one = [...n].sort(() => 1), typed = Float64Array.from(n).sort(() => Math.random() - 0.5);
+        const pairs = [...Array(200).keys()].map((i) => [(i * 7) % 5, i]);
+        pairs.sort((a, b) => a[0] - b[0]);
+        const stable = pairs.every((p, i) => !i || pairs[i - 1][0] < p[0]
+            || pairs[i - 1][0] === p[0] && pairs[i - 1][1] < p[1]);
+        let calls = 0, thrown = '';
+        try { [3, 2, 1].sort(() => { calls++; throw 'x'; }); } catch (e) { thrown = e; }
+        const rest = [3, , undefined, 1, 10].sort();
+        let few = 0; [...Array(1000).keys()].sort((a, b) => (few++, a - b));
+        let back = 0; [...Array(1000).keys()].reverse().sort((a, b) => (back++, a - b));
+        // Not a proper one, but it sorts in browsers.
+        const half = [3, 1, 2, 5, 4].sort((a, b) => a < b ? -1 : 0).join('');
+        [all(n), all(one), all(typed), stable, calls + thrown, rest.join('/'), 4 in rest, few, back, half,
+         n.sort((a, b) => a - b).every((x, i) => x === i), [].sort().length].join()";
+    let out = Context::default().eval(Source::from_bytes(code)).unwrap();
+    let out = out.as_string().unwrap().to_std_string_escaped();
+    assert_eq!(out, "300,300,300,true,1x,1/10/3//,false,999,1998,12345,true,0");
+}
