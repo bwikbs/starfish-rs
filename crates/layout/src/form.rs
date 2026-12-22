@@ -178,6 +178,127 @@ pub fn input_display(doc: &Document, id: NodeId, password: bool) -> (String, boo
     }
 }
 
+/// E143-M3: what a form submission asks for (`starfish_net::submission` makes
+/// the request of it).
+pub struct FormRequest {
+    /// As written: relative to the document's base URL.
+    pub action: String,
+    pub post: bool,
+    pub enctype: &'static str,
+    /// The `target` (`""`: the form's own window).
+    pub target: String,
+    pub entries: Vec<(String, Option<String>)>,
+}
+
+/// E143-M3: what a submission triggered at `node` — a submit button, a text
+/// control (Enter) or the `<form>` itself (a script's `submit()`) — asks for.
+pub fn form_request(doc: &Document, node: NodeId) -> Option<FormRequest> {
+    let attr = |n, a| doc.get_attribute(n, a);
+    let up = |n| std::iter::successors(Some(n), |&n| doc.parent(n));
+    // E108-M1: `form.submit()` has no submitter.
+    let by_form = doc.tag_name(node) == Some("form");
+    let button = |n: &NodeId| matches!(doc.tag_name(*n), Some("button" | "input"));
+    let from = up(node).find(|n| by_form || button(n))?;
+    let kind = attr(from, "type").unwrap_or("").trim().to_ascii_lowercase();
+    let submit = match doc.tag_name(from) {
+        Some("button") => !matches!(kind.as_str(), "button" | "reset"),
+        Some("input") => matches!(kind.as_str(), "submit" | "image"),
+        _ => false,
+    };
+    // Enter in a single-line text control submits implicitly.
+    let implicit = || matches!(form_control_kind(doc, from), Some(FormControl::TextInput { .. }));
+    if !(by_form || submit && !doc.form_disabled(from) || !submit && implicit()) {
+        return None;
+    }
+    let form = if by_form { from } else { doc.form_owner(from)? };
+    // What a submit button says wins over the form's.
+    let over = |a: &str| {
+        let own = doc.get_attribute(from, &format!("form{a}")).filter(|_| submit);
+        own.or(doc.get_attribute(form, a)).unwrap_or("")
+    };
+    let method = over("method").trim().to_ascii_lowercase();
+    if method == "dialog" {
+        return None;
+    }
+    let enctype = match over("enctype").to_ascii_lowercase().as_str() {
+        "multipart/form-data" => "multipart/form-data",
+        "text/plain" => "text/plain",
+        _ => "application/x-www-form-urlencoded",
+    };
+    Some(FormRequest {
+        action: over("action").to_string(),
+        post: method == "post",
+        enctype,
+        target: over("target").to_string(),
+        entries: form_entries(doc, form, Some(from).filter(|_| submit)),
+    })
+}
+
+/// E143-M3: the entry list of `form` (HTML §4.10.21.4), for a submission and
+/// for `new FormData(form, submitter)`.
+/// `None` is the file of a file input.
+// shortcut: no `formdata` event, and that file is always the empty one: no
+// files can be chosen.
+pub fn form_entries(
+    doc: &Document,
+    form: NodeId,
+    submitter: Option<NodeId>,
+) -> Vec<(String, Option<String>)> {
+    let mut out = Vec::new();
+    for n in doc.form_controls(form) {
+        let mut around = std::iter::successors(doc.parent(n), |&n| doc.parent(n));
+        if doc.form_disabled(n) || around.any(|n| doc.tag_name(n) == Some("datalist")) {
+            continue;
+        }
+        let attr = |a| doc.get_attribute(n, a).unwrap_or("");
+        let name = attr("name").to_string();
+        let kind = doc.input_kind(n);
+        if kind == Some("image") {
+            if submitter == Some(n) {
+                // shortcut: the corner, not where the click was.
+                let dot = if name.is_empty() { "" } else { "." };
+                out.push((format!("{name}{dot}x"), Some("0".into())));
+                out.push((format!("{name}{dot}y"), Some("0".into())));
+            }
+            continue;
+        }
+        if name.is_empty() {
+            continue;
+        }
+        match (doc.tag_name(n), kind) {
+            (Some("select"), _) => {
+                for o in doc.selected_options(n) {
+                    if !doc.option_disabled(o) {
+                        out.push((name.clone(), Some(doc.option_value(o))));
+                    }
+                }
+                continue;
+            }
+            (Some("button"), _) | (_, Some("submit")) if submitter != Some(n) => continue,
+            (_, Some("button" | "reset")) => continue,
+            (_, Some("file")) => out.push((name, None)),
+            (_, Some("checkbox" | "radio")) if !doc.checkedness(n) => continue,
+            (_, Some("checkbox" | "radio")) => {
+                let value = doc.get_attribute(n, "value").unwrap_or("on");
+                out.push((name, Some(value.to_string())));
+                continue;
+            }
+            (_, Some("hidden")) if name.eq_ignore_ascii_case("_charset_") => {
+                out.push((name, Some("UTF-8".into())));
+            }
+            _ => out.push((name, Some(doc.control_value(n)))),
+        }
+        let dirname = attr("dirname");
+        let text = matches!(kind, Some("hidden" | "text" | "search" | "tel" | "url" | "email"));
+        let applies = text || matches!(kind, Some("password" | "submit"));
+        if !dirname.is_empty() && (applies || doc.tag_name(n) == Some("textarea")) {
+            let dir = starfish_style::directionality(doc, n);
+            out.push((dirname.to_string(), Some(dir.to_string())));
+        }
+    }
+    out
+}
+
 /// The displayed value of a `<textarea>`: its plain-text descendant content.
 /// (M1: the tokenizer has no RCDATA state, so a `<` inside the textarea parses as
 /// a tag; `collect_text` recovers tag-free text only — real RCDATA is out of
@@ -898,6 +1019,28 @@ mod tests {
         // Width narrower than one glyph: one char per line, terminates.
         assert_eq!(l("abc", 5.0), vec![0..1, 1..2, 2..3]);
         assert_eq!(l("abc", 0.0), vec![0..1, 1..2, 2..3]);
+    }
+
+    // E143-M3
+    #[test]
+    fn form_entries_follow_the_spec() {
+        let doc = parse(
+            "<form><input name=t value=v dirname=d><input name=c type=checkbox checked>\
+             <input name=u type=checkbox><input name=g type=image id=g><input name=f type=file>\
+             <fieldset disabled><legend><input name=l></legend><input name=x></fieldset>\
+             <datalist><input name=y></datalist><button name=b value=1>b</button></form>",
+        );
+        let entries = |by| {
+            let list = form_entries(&doc, find(&doc, "form"), by);
+            let show = |(n, v): &(String, Option<String>)| {
+                format!("{n}={}", v.as_deref().unwrap_or("(file)"))
+            };
+            list.iter().map(show).collect::<Vec<_>>().join("&")
+        };
+        assert_eq!(entries(None), "t=v&d=ltr&c=on&f=(file)&l=");
+        assert_eq!(entries(Some(find(&doc, "button"))), "t=v&d=ltr&c=on&f=(file)&l=&b=1");
+        let image = doc.form_controls(find(&doc, "form"))[3];
+        assert_eq!(entries(Some(image)), "t=v&d=ltr&c=on&g.x=0&g.y=0&f=(file)&l=");
     }
 
     #[test]

@@ -40,7 +40,8 @@ pub use boxtree::{takes_emphasis_mark, transform_node_text, transform_text}; // 
 pub use boxtree::{parse_view_box, BoxKind, BoxStyleRef, LayoutBox, ViewBox};
 pub use dimensions::{Dimensions, EdgeSizes, Rect};
 pub use form::{
-    collect_select_options, control_label, file_input_label, form_control_kind, input_display,
+    collect_select_options, form_entries, form_request, FormRequest, // E143-M3
+    control_label, file_input_label, form_control_kind, input_display,
     meter_region, option_is_selected, range_fraction, range_values, select_listbox_rows,
     select_listbox_rows_list, select_option_label, selected_option_text, textarea_lines, textarea_value,
     FormControl, MeterRegion, SelectRow, TextFlavor, FILE_BUTTON_LABEL, FILE_BUTTON_PAD_H, FILE_BUTTON_PAD_V,
@@ -2307,6 +2308,26 @@ mod tests {
         // Inner list restarts: x=1., y=2.
         assert_eq!(marker_of("x").as_deref(), Some("1."));
         assert_eq!(marker_of("y").as_deref(), Some("2."));
+    }
+
+    // E143-M7
+    #[test]
+    fn an_item_counts_in_its_nearest_list() {
+        let html = "<ol reversed><li>a</li><div><li hidden>h</li><li>b</li>\
+            <ul><li>x</li></ul><li>c</li></div></ol>";
+        let doc = parse(html);
+        let t = style_tree(&doc, &[]);
+        let root = layout(&doc, &t, 400.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+        fn markers(b: &LayoutBox, out: &mut Vec<String>) {
+            if b.kind == BoxKind::Marker {
+                out.extend(b.text().map(str::to_string));
+            }
+            b.children.iter().for_each(|c| markers(c, out));
+        }
+        let mut found = Vec::new();
+        markers(&root, &mut found);
+        found.retain(|m| m.ends_with('.'));
+        assert_eq!(found, ["3.", "2.", "1."]);
     }
 
     #[test]

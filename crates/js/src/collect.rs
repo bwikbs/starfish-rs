@@ -9,9 +9,21 @@ use starfish_net::{ResourceLoader, Url};
 
 /// One runnable classic script's source text.
 pub(crate) struct ScriptSource {
-    pub code: String,
+    /// `None`: the external script did not load (E143-M5: `error` fires at it).
+    pub code: Option<String>,
     /// E95-M6: the element (`document.currentScript`).
     pub id: NodeId,
+    /// E143-M5: it has a `src`: an event tells how its load ended.
+    pub external: bool,
+}
+
+/// E143-M5: what script element `id` loads: its `src`, an SVG one's `href`.
+pub(crate) fn script_src(doc: &Document, id: NodeId) -> Option<&str> {
+    let attr = |n| doc.get_attribute(id, n);
+    if doc.namespace(id) == "http://www.w3.org/2000/svg" {
+        return attr("href").or_else(|| attr("xlink:href"));
+    }
+    attr("src")
 }
 
 /// Outcome of collecting a single external `<script src>`: either resolved
@@ -21,7 +33,9 @@ enum External {
     Failed(String),
 }
 
-/// Document-order DFS collecting every runnable `<script>`. External-load
+/// Document-order DFS collecting every runnable `<script>`, in the order they
+/// run (E143-M5): the ones the parser waits for, then the `async` ones, then the
+/// `defer` ones. External-load
 /// failures are returned alongside as messages so `run_scripts` can record them
 /// as `ScriptError`s; nothing here ever panics or aborts the walk.
 pub(crate) fn collect_scripts(
@@ -30,7 +44,9 @@ pub(crate) fn collect_scripts(
     loader: &dyn ResourceLoader,
 ) -> (Vec<ScriptSource>, Vec<String>) {
     let base = &document_base(doc, base); // E91-M5
-    let mut out = Vec::new();
+    // shortcut: `async` scripts run in document order, after the parser: the
+    // loader is synchronous, so no script can overtake another.
+    let [mut out, mut later, mut deferred] = [(); 3].map(|()| Vec::new());
     // E102-M5: a script CSP blocks is skipped with a message.
     // shortcut: parser-inserted scripts fire no `securitypolicyviolation`
     // (the script context does not exist yet); queue them if a page needs it.
@@ -40,26 +56,37 @@ pub(crate) fn collect_scripts(
     // DFS; children pushed reversed so we pop them in document order.
     while let Some(id) = stack.pop() {
         if doc.tag_name(id) == Some("script") && is_runnable_type(doc.get_attribute(id, "type")) {
-            match doc.get_attribute(id, "src") {
+            match script_src(doc, id) {
                 // External: a <script src> ignores its inline text (HTML spec).
-                Some(src) if !src.trim().is_empty() => {
+                Some(src) => {
                     // E98-M2: `<script charset>`, else the document's encoding.
                     let fallback = doc.get_attribute(id, "charset").unwrap_or(doc.encoding());
                     let nonce = doc.get_attribute(id, "nonce");
                     let allowed = |u: &Url| csp.allows_url("script-src", u, nonce);
-                    match fetch_external(src.trim(), base, loader, fallback, allowed) {
-                        External::Loaded(code) => out.push(ScriptSource { code, id }),
-                        External::Failed(msg) => load_errors.push(msg),
-                    }
+                    let src = src.trim();
+                    let code = match fetch_external(src, base, loader, fallback, allowed) {
+                        External::Loaded(code) => Some(code),
+                        External::Failed(msg) => {
+                            load_errors.push(msg);
+                            None
+                        }
+                    };
+                    let has = |a| doc.get_attribute(id, a).is_some();
+                    let list = match (has("async"), has("defer")) {
+                        (true, _) => &mut later,
+                        (_, true) => &mut deferred,
+                        _ => &mut out,
+                    };
+                    list.push(ScriptSource { code, id, external: true });
                 }
                 // Inline: concatenate child Text nodes.
-                _ => {
+                None => {
                     let code = inline_text(doc, id);
                     let nonce = doc.get_attribute(id, "nonce");
                     if code.trim().is_empty() {
                         // nothing to run
                     } else if csp.allows_inline("script-src", nonce, Some(&code)) {
-                        out.push(ScriptSource { code, id });
+                        out.push(ScriptSource { code: Some(code), id, external: false });
                     } else {
                         load_errors.push("Content-Security-Policy refused an inline script".into());
                     }
@@ -70,6 +97,8 @@ pub(crate) fn collect_scripts(
             stack.push(c);
         }
     }
+    out.append(&mut later);
+    out.append(&mut deferred);
     (out, load_errors)
 }
 
@@ -133,8 +162,8 @@ fn fetch_external(
     allowed: impl Fn(&Url) -> bool,
 ) -> External {
     let url = match base.join(src) {
-        Ok(u) => u,
-        Err(_) => return External::Failed(format!("failed to load script src {src:?}: bad URL")),
+        Ok(u) if !src.is_empty() => u,
+        _ => return External::Failed(format!("failed to load script src {src:?}: bad URL")),
     };
     if !allowed(&url) {
         return External::Failed(format!("Content-Security-Policy refused script {url}"));

@@ -70,6 +70,14 @@ impl<L: ResourceLoader> ResourceLoader for CachingLoader<L> {
         self.inner.set_cookie(url, cookie)
     }
 
+    fn cached(&self, url: &Url) -> bool {
+        self.cache.borrow().contains_key(url)
+    }
+
+    fn keep(&self, url: &Url, resource: Resource) {
+        self.cache.borrow_mut().insert(url.clone(), Rc::new(Ok(resource)));
+    }
+
     /// E90-M7: fetch the uncached `urls` in one `fetch_many` (concurrent for
     /// a `RouterLoader`) and memoize them, so the later `fetch`es are hits.
     fn prefetch(&self, urls: &[Url]) {
