@@ -18,8 +18,10 @@ use std::rc::Rc;
 use boa_engine::class::{Class, ClassBuilder};
 use boa_engine::object::builtins::{JsArray, JsArrayBuffer, JsUint8ClampedArray};
 use boa_engine::object::ObjectInitializer;
+use boa_engine::property::Attribute;
 use boa_engine::{
-    js_string, Context, Finalize, JsData, JsResult, JsValue, NativeFunction, Source, Trace,
+    js_string, Context, Finalize, JsData, JsObject, JsResult, JsValue, NativeFunction, Source,
+    Trace,
 };
 use starfish_dom::{
     CanvasColor, CanvasGradient, CanvasGradientKind, CanvasImageSrc, CanvasLineCap, CanvasLineJoin,
@@ -81,7 +83,7 @@ const SHIM: &str = include_str!("canvas.js");
 
 /// E100-M5: register `CanvasPattern` and evaluate `canvas.js` with its natives.
 /// Runs after `interfaces::install` (it extends `HTMLCanvasElement`).
-pub(crate) fn install(ctx: &mut Context) -> JsResult<()> {
+pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
     ctx.register_global_class::<CanvasPatternObj>()?;
     let shim = ctx.eval(Source::from_bytes(SHIM))?;
     let shim = shim
@@ -104,6 +106,7 @@ pub(crate) fn install(ctx: &mut Context) -> JsResult<()> {
     for (name, f, len) in natives {
         init.function(NativeFunction::from_fn_ptr(f), js_string!(name), len);
     }
+    init.property(js_string!("document"), document.clone(), Attribute::all()); // E149-M6
     let native = init.build();
     shim.call(&JsValue::undefined(), &[native.into()], ctx)?;
     Ok(())

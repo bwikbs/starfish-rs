@@ -3072,7 +3072,7 @@ fn replay_canvas(
 ) -> Px {
     let bw = backing.0.ceil().max(1.0) as u32;
     let bh = backing.1.ceil().max(1.0) as u32;
-    let Some(mut back) = Pixmap::new(bw, bh) else {
+    let Some(mut back) = canvas_pixmap(bw, bh) else {
         return PX_EMPTY;
     };
     replay_canvas_into_backing(&mut back, ops, fonts, images);
@@ -3685,7 +3685,9 @@ pub fn rasterize_canvas(
     let (loader, base) = res.unwrap_or((&starfish_net::LocalLoader, &file));
     let mut images = ImageStore::new(base.clone(), loader);
     load_canvas_images(&ops, &mut images);
-    let mut back = Pixmap::new(w, h)?;
+    let Some(mut back) = canvas_pixmap(w, h) else {
+        return Some((0, 0, Vec::new()));
+    };
     FONTS.with(|fonts| replay_canvas_into_backing(&mut back, &ops, fonts, &images));
     let mut out = Vec::with_capacity((w * h * 4) as usize);
     for p in back.pixels() {
@@ -4133,6 +4135,12 @@ fn draw_canvas_text(
     }
 }
 
+/// E149-M6: the bitmap of a canvas; one larger than browsers make has none.
+fn canvas_pixmap(w: u32, h: u32) -> Option<Pixmap> {
+    let fits = u64::from(w) * u64::from(h) <= 1 << 28 && w.max(h) <= 1 << 24;
+    fits.then(|| Pixmap::new(w, h)).flatten()
+}
+
 /// The pixels of a `drawImage` / pattern source: the decoded `<img>`
 /// (premultiplied), or a fresh backing replayed from a canvas snapshot.
 /// `None` when the image isn't loaded (or a bare `Canvas(id)` slipped through).
@@ -4167,7 +4175,7 @@ fn canvas_source_pixmap(
         CanvasImageSrc::CanvasSnapshot { backing, ops } => {
             let iw = backing.0.ceil().max(1.0) as u32;
             let ih = backing.1.ceil().max(1.0) as u32;
-            let mut p = Pixmap::new(iw, ih)?;
+            let mut p = canvas_pixmap(iw, ih)?;
             replay_canvas_into_backing(&mut p, ops, fonts, images);
             p
         }
@@ -4199,17 +4207,23 @@ fn draw_canvas_image(
     };
     let iw = src_pix.width() as f32;
     let ih = src_pix.height() as f32;
-    // Source crop (default = whole image), clamped to the image bounds.
+    // Source crop (default = whole image).
     let (cx, cy, cw, ch) = src_rect.unwrap_or((0.0, 0.0, iw, ih));
-    let (cx, cy) = (cx.clamp(0.0, iw), cy.clamp(0.0, ih));
-    let cw = cw.clamp(0.0, iw - cx);
-    let ch = ch.clamp(0.0, ih - cy);
-    if cw <= 0.0 || ch <= 0.0 {
+    let (dx, dy, dw, dh) = dst;
+    // E149-M6: of what is outside of the image nothing is drawn where it would be.
+    let inside = |at: f32, len: f32, size: f32, to: f32, to_len: f32| {
+        if at >= 0.0 && at + len <= size {
+            return (at, len, to, to_len);
+        }
+        let (from, end) = (at.max(0.0), (at + len).min(size));
+        let by = to_len / len;
+        (from, end - from, to + (from - at) * by, (end - from) * by)
+    };
+    let (cx, cw, dx, dw) = inside(cx, cw, iw, dx, dw.unwrap_or(cw));
+    let (cy, ch, dy, dh) = inside(cy, ch, ih, dy, dh.unwrap_or(ch));
+    if !(cw > 0.0 && ch > 0.0) {
         return;
     }
-    let (dx, dy, dw, dh) = dst;
-    let dw = dw.unwrap_or(cw);
-    let dh = dh.unwrap_or(ch);
     if dw <= 0.0 || dh <= 0.0 {
         return;
     }

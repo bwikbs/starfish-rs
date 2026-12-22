@@ -29,6 +29,9 @@
     'KeyboardEvent', 'FocusEvent', 'InputEvent', 'CompositionEvent', 'WheelEvent',
     'PointerEvent', 'DragEvent', 'HashChangeEvent', 'PopStateEvent', 'PageTransitionEvent',
     'getSelection', 'Selection', 'CanvasRenderingContext2D',
+    // E149-M6: a worker's thread rasterizes nothing.
+    'OffscreenCanvas', 'OffscreenCanvasRenderingContext2D', 'ImageBitmap',
+    'ImageBitmapRenderingContext', 'createImageBitmap',
     'StorageEvent', 'SubmitEvent', 'ToggleEvent', 'BeforeUnloadEvent', 'ClipboardEvent',
     'AnimationEvent', 'TransitionEvent',
     'postMessage', 'onmessage', 'onmessageerror', // E99-M4: the window's (`message.js`)

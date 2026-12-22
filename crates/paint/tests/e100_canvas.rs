@@ -168,3 +168,38 @@ fn radial_gradient_between_two_circles() {
     assert_eq!(px(&pm, 50, 5), WHITE, "no circle passes here");
     assert_eq!(px(&pm, 155, 5), LIME);
 }
+
+/// E149-M6: an `OffscreenCanvas` and its `ImageBitmap`s.
+#[test]
+fn offscreen_canvas_and_bitmaps() {
+    let pm = render(&format!(
+        "{PIXEL} var s = new OffscreenCanvas(20, 20), x = s.getContext('2d');\
+         x.fillStyle = 'lime'; x.fillRect(0, 0, 20, 20);\
+         ok = x.canvas === s && s.getContext('2d') === x\
+           && x instanceof OffscreenCanvasRenderingContext2D;\
+         var b = s.transferToImageBitmap(); x.fillRect(0, 0, 10, 10);\
+         ctx.drawImage(b, 0, 0); ctx.drawImage(s, 30, 0); ctx.drawImage(b, 60, 0, 40, 40);\
+         ok = ok && b.width === 20 && px(15, 15) === '0,255,0,255' && px(45, 15) === '0,0,0,0'\
+           && px(35, 5) === '0,255,0,255' && px(95, 35) === '0,255,0,255';\
+         function threw(f) {{ try {{ f(); }} catch (e) {{ return e.name; }} }}\
+         b.close(); ok = ok && threw(() => ctx.drawImage(b, 0, 0)) === 'InvalidStateError'\
+           && threw(() => new OffscreenCanvas(-1, 1)) === 'TypeError';\
+         createImageBitmap(new ImageData(4, 4), -2, -2, 4e9, 3).then((b) => {{\
+           if (b.width !== 4e9 || b.height !== 3) throw 0;\
+         }}).catch(() => {{ document.getElementById('m').style.background = 'red'; }});"
+    ));
+    assert_eq!(px(&pm, 155, 5), LIME);
+}
+
+/// E149-M6: a bitmap made of a file has its pixels when it is drawn, later.
+#[test]
+fn a_bitmap_of_a_blob_is_drawn() {
+    let pm = render(&format!(
+        "{PIXEL} var s = new OffscreenCanvas(20, 20), x = s.getContext('2d');\
+         x.fillStyle = 'lime'; x.fillRect(0, 0, 20, 20); ok = false;\
+         s.convertToBlob().then(createImageBitmap).then((b) => {{ ctx.drawImage(b, 10, 0);\
+           if (px(20, 10) === '0,255,0,255' && px(5, 10) === '0,0,0,0')\
+             document.getElementById('m').style.background = 'lime'; }});"
+    ));
+    assert_eq!(px(&pm, 155, 5), LIME);
+}
