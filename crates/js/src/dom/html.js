@@ -1341,11 +1341,15 @@
     const P = g[iface].prototype, up = Object.getPrototypeOf(P);
     Object.setPrototypeOf(P, new Proxy(up, {
       get(t, k, e) {
-        const v = typeof k === 'string' && e !== P && e instanceof g[iface] ? get(e, k) : undefined;
+        // (No prototype made from it, nor an element whose constructor has not run.)
+        const v = typeof k === 'string' && e instanceof g[iface] && native.isNode(e)
+          ? get(e, k) : undefined;
         return v === undefined ? Reflect.get(t, k, e) : v;
       },
       has: Reflect.has,
-      set(t, k, v, e) { return (set && set(e, k, v)) || Reflect.set(t, k, v, e); },
+      set(t, k, v, e) {
+        return (set && native.isNode(e) && set(e, k, v)) || Reflect.set(t, k, v, e);
+      },
     }));
   };
   // The controls with one name, or one of them (HTML §4.10.3, §2.6.4.2).
