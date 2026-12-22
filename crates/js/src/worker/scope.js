@@ -34,6 +34,8 @@
     'ImageBitmapRenderingContext', 'createImageBitmap',
     'StorageEvent', 'SubmitEvent', 'ToggleEvent', 'BeforeUnloadEvent', 'ClipboardEvent',
     'AnimationEvent', 'TransitionEvent',
+    'MediaError', 'TextTrack', 'TextTrackCue', 'TextTrackCueList', 'TextTrackList', 'TimeRanges',
+    'TrackEvent', 'VTTCue', // E143-M2
     'postMessage', 'onmessage', 'onmessageerror', // E99-M4: the window's (`message.js`)
     'alert', 'confirm', 'prompt', 'print', 'open', 'close', 'stop', 'focus', 'blur', 'find', 'moveTo', 'moveBy', 'resizeTo', 'resizeBy',
     'captureEvents', 'releaseEvents', 'BarProp', 'locationbar', 'menubar', 'personalbar', 'scrollbars', 'statusbar', 'toolbar',

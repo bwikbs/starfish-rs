@@ -1,8 +1,8 @@
 [
   {
     "kind": "testharness",
-    "ms": 309,
-    "outcome": "fail",
+    "ms": 325,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -10,31 +10,31 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected 100 but got 0",
+        "message": null,
         "name": "connectedCallback",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected 100 but got 0",
+        "message": null,
         "name": "attributeChangedCallback",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected 100 but got 0",
+        "message": null,
         "name": "disconnectedCallback",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected 100 but got 0",
+        "message": null,
         "name": "adoptedCallback",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/custom-elements/CustomElementRegistry-constructor-and-callbacks-are-held-strongly.html"
   },
   {
     "kind": "testharness",
-    "ms": 117,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [
       {
@@ -47,13 +47,13 @@
   },
   {
     "kind": "testharness",
-    "ms": 851,
-    "outcome": "fail",
+    "ms": 873,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_array_equals: expected property 1 to be \"connected\" but got \"disconnected\" (expected array [\"begin\", \"connected\", \"disconnected\", \"end\"] got [\"begin\", \"disconnected\", \"end\", \"connected\"])",
+        "message": null,
         "name": "Disconnecting an element with disconnectedCallback while it has a connectedCallback in its custom element reaction queue must result in connectedCallback getting invoked before the removal completes",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -61,19 +61,19 @@
         "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"connected\", \"begin\", \"disconnected\", \"connected\", \"end\"] length 5, got [\"connected\", \"begin\", \"connected\", \"end\"] length 4",
+        "message": null,
         "name": "Connecting a element with connectedCallback while it has a disconnectedCallback in its custom element reaction queue must result in disconnectedCallback getting invoked before the insertion completes",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"begin\", \"end\", \"disconnected\"] length 3, got [\"begin\", \"end\"] length 2",
+        "message": null,
         "name": "Connecting an element without connectedCallback while it has a disconnectedCallback in its custom element reaction queue must not result in disconnectedCallback getting invoked before the insertion completes",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"begin\", \"connected\", \"adopted\", \"end\"] length 4, got [\"begin\", \"end\", \"connected\"] length 3",
+        "message": null,
         "name": "Adopting an element with adoptingCallback while it has a connectedCallback in its custom element reaction queue must result in connectedCallback getting invoked before the adoption completes",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -81,9 +81,9 @@
         "pass": true
       },
       {
-        "message": "assert_array_equals: expected property 1 to be \"connected\" but got \"attributeChanged\" (expected array [\"begin\", \"connected\", \"attributeChanged\", \"end\"] got [\"begin\", \"attributeChanged\", \"end\", \"connected\"])",
+        "message": null,
         "name": "Setting an observed attribute on an element with attributeChangedCallback while it has a connectedCallback in its custom element reaction queue must result in connectedCallback getting invoked before the attribute change completes",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -118,35 +118,35 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
-    "outcome": "fail",
+    "ms": 132,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "cannot redefine property: customElements",
+        "message": null,
         "name": "Custom elements can still be created after `window.customElements` is overwritten.",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "cannot redefine property: customElements",
+        "message": null,
         "name": "Custom elements can still be constructed after `window.customElements` is overwritten.",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "Cannot delete property",
+        "message": null,
         "name": "Custom elements can still be created after `window.customElements` is deleted.",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "Cannot delete property",
+        "message": null,
         "name": "Custom elements can still be constructed after `window.customElements` is deleted.",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/custom-elements/overwritten-customElements-global.html"
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 127,
     "outcome": "fail",
     "subtests": [
       {
@@ -159,7 +159,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 117,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -177,7 +177,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 192,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [
       {
@@ -208,8 +208,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
-    "outcome": "fail",
+    "ms": 142,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -222,35 +222,35 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected 8 but got 4",
+        "message": null,
         "name": "Calling Node.prototype.cloneNode(false) must push a new element queue to the processing stack",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/custom-elements/reaction-timing.html"
   },
   {
     "kind": "testharness",
-    "ms": 132,
-    "outcome": "fail",
+    "ms": 126,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": null,
         "name": "value on Attr must enqueue an attributeChanged reaction when replacing an existing attribute",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": null,
         "name": "value on Attr must not enqueue an attributeChanged reaction when replacing an existing unobserved attribute",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/custom-elements/reactions/Attr.html"
   },
   {
     "kind": "testharness",
-    "ms": 197,
-    "outcome": "fail",
+    "ms": 127,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -258,9 +258,9 @@
         "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"disconnected\", \"adopted\", \"connected\"] length 3, got [\"connected\"] length 1",
+        "message": null,
         "name": "before on ChildNode must enqueue a disconnected reaction, an adopted reaction, and a connected reaction when the custom element was in another document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -268,9 +268,9 @@
         "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"disconnected\", \"adopted\", \"connected\"] length 3, got [\"connected\"] length 1",
+        "message": null,
         "name": "after on ChildNode must enqueue a disconnected reaction, an adopted reaction, and a connected reaction when the custom element was in another document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -278,9 +278,9 @@
         "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"disconnected\", \"adopted\", \"connected\"] length 3, got [\"connected\"] length 1",
+        "message": null,
         "name": "replaceWith on ChildNode must enqueue a disconnected reaction, an adopted reaction, and a connected reaction when the custom element was in another document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -293,7 +293,7 @@
   {
     "kind": "testharness",
     "ms": 152,
-    "outcome": "fail",
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -426,59 +426,59 @@
         "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "setAttributeNode on Element must enqueue an attributeChanged reaction when adding an attribute",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "setAttributeNode on Element must not enqueue an attributeChanged reaction when adding an unobserved attribute",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "setAttributeNode on Element must enqueue an attributeChanged reaction when replacing an existing attribute",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "setAttributeNode on Element must enqueue an attributeChanged reaction when replacing an existing unobserved attribute",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "setAttributeNodeNS on Element must enqueue an attributeChanged reaction when adding an attribute",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "setAttributeNodeNS on Element must not enqueue an attributeChanged reaction when adding an unobserved attribute",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "setAttributeNodeNS on Element must enqueue an attributeChanged reaction when replacing an existing attribute",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "setAttributeNodeNS on Element must enqueue an attributeChanged reaction when replacing an existing unobserved attribute",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "removeAttributeNode on Element must not enqueue an attributeChanged reaction when removing an unobserved attribute",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "removeAttributeNode on Element must enqueue an attributeChanged reaction when removing an existing attribute",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "removeAttributeNode on Element must not enqueue an attributeChanged reaction when removing an existing unobserved attribute",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -486,78 +486,78 @@
         "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"disconnected\", \"adopted\", \"connected\"] length 3, got [\"connected\"] length 1",
+        "message": null,
         "name": "insertAdjacentElement on Element must enqueue a disconnected reaction, an adopted reaction, and a connected reaction when the custom element was in another document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"constructed\", \"connected\"] length 2, got [\"connected\"] length 1",
+        "message": null,
         "name": "innerHTML on Element must enqueue a connected reaction for a newly constructed custom element",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"constructed\", \"attributeChanged\", \"connected\"] length 3, got [\"connected\"] length 1",
+        "message": null,
         "name": "innerHTML on Element must enqueue a attributeChanged reaction for a newly constructed custom element",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"disconnected\"] length 1, got [] length 0",
+        "message": null,
         "name": "innerHTML on Element must enqueue a disconnected reaction",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"constructed\", \"connected\"] length 2, got [] length 0",
+        "message": null,
         "name": "outerHTML on Element must enqueue a connected reaction for a newly constructed custom element",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"constructed\", \"attributeChanged\", \"connected\"] length 3, got [] length 0",
+        "message": null,
         "name": "outerHTML on Element must enqueue a attributeChanged reaction for a newly constructed custom element",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"disconnected\"] length 1, got [] length 0",
+        "message": null,
         "name": "outerHTML on Element must enqueue a disconnected reaction",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"constructed\", \"connected\"] length 2, got [\"connected\"] length 1",
+        "message": null,
         "name": "insertAdjacentHTML on Element must enqueue a connected reaction for a newly constructed custom element",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"constructed\", \"attributeChanged\", \"connected\"] length 3, got [\"connected\"] length 1",
+        "message": null,
         "name": "insertAdjacentHTML on Element must enqueue a attributeChanged reaction for a newly constructed custom element",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/custom-elements/reactions/Element.html"
   },
   {
     "kind": "testharness",
-    "ms": 208,
-    "outcome": "fail",
+    "ms": 223,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"constructed\", \"connected\"] length 2, got [\"connected\"] length 1",
+        "message": null,
         "name": "text on HTMLAnchorElement must enqueue disconnectedCallback when removing a custom element",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/custom-elements/reactions/HTMLAnchorElement.html"
   },
   {
     "kind": "testharness",
-    "ms": 314,
+    "ms": 304,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"constructed\", \"connected\"] length 2, got [\"connected\"] length 1",
+        "message": null,
         "name": "value on HTMLOutputElement must enqueue disconnectedCallback when removing a custom element",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"constructed\", \"connected\"] length 2, got [\"connected\"] length 1",
+        "message": "assert_equals: expected \"world\" but got \"<custom-element>hello</custom-element>\"",
         "name": "defaultValue on HTMLOutputElement must enqueue disconnectedCallback when removing a custom element",
         "pass": false
       }
@@ -567,37 +567,37 @@
   {
     "kind": "testharness",
     "ms": 213,
-    "outcome": "fail",
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"constructed\", \"connected\"] length 2, got [\"connected\"] length 1",
+        "message": null,
         "name": "deleteCell() on HTMLTableRowElement must enqueue disconnectedCallback when removing a custom element",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/custom-elements/reactions/HTMLTableRowElement.html"
   },
   {
     "kind": "testharness",
-    "ms": 380,
-    "outcome": "fail",
+    "ms": 309,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"constructed\", \"connected\"] length 2, got [\"connected\"] length 1",
+        "message": null,
         "name": "deleteRow() on HTMLTableSectionElement on thead must enqueue disconnectedCallback when removing a custom element",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"constructed\", \"connected\"] length 2, got [\"connected\"] length 1",
+        "message": null,
         "name": "deleteRow() on HTMLTableSectionElement on tfoot must enqueue disconnectedCallback when removing a custom element",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/custom-elements/reactions/HTMLTableSectionElement.html"
   },
   {
     "kind": "testharness",
-    "ms": 218,
+    "ms": 229,
     "outcome": "fail",
     "subtests": [
       {
@@ -610,91 +610,91 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
-    "outcome": "fail",
+    "ms": 163,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "setNamedItem on NamedNodeMap must enqueue an attributeChanged reaction when adding an attribute",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "setNamedItem on NamedNodeMap must not enqueue an attributeChanged reaction when adding an unobserved attribute",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "setNamedItem on NamedNodeMap must enqueue an attributeChanged reaction when replacing an existing attribute",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "setNamedItem on NamedNodeMap must enqueue an attributeChanged reaction when replacing an existing unobserved attribute",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "setNamedItemNS on NamedNodeMap must enqueue an attributeChanged reaction when adding an attribute",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "setNamedItemNS on NamedNodeMap must not enqueue an attributeChanged reaction when adding an unobserved attribute",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "setNamedItemNS on NamedNodeMap must enqueue an attributeChanged reaction when replacing an existing attribute",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "setNamedItemNS on NamedNodeMap must enqueue an attributeChanged reaction when replacing an existing unobserved attribute",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "removeNamedItem on NamedNodeMap must not enqueue an attributeChanged reaction when removing an unobserved attribute",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "removeNamedItem on NamedNodeMap must enqueue an attributeChanged reaction when removing an existing attribute",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "removeNamedItem on NamedNodeMap must not enqueue an attributeChanged reaction when removing an existing unobserved attribute",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "removeNamedItemNS on NamedNodeMap must not enqueue an attributeChanged reaction when removing an unobserved attribute",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "removeNamedItemNS on NamedNodeMap must enqueue an attributeChanged reaction when removing an existing attribute",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "removeNamedItemNS on NamedNodeMap must not enqueue an attributeChanged reaction when removing an existing unobserved attribute",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/custom-elements/reactions/NamedNodeMap.html"
   },
   {
     "kind": "testharness",
-    "ms": 137,
-    "outcome": "fail",
+    "ms": 132,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"attributeChanged\"] length 1, got [] length 0",
+        "message": null,
         "name": "nodeValue on Node must enqueue an attributeChanged reaction when replacing an existing attribute",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -702,9 +702,9 @@
         "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"attributeChanged\"] length 1, got [] length 0",
+        "message": null,
         "name": "textContent on Node must enqueue an attributeChanged reaction when replacing an existing attribute",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -712,19 +712,19 @@
         "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"constructed\", \"attributeChanged\"] length 2, got [] length 0",
+        "message": null,
         "name": "cloneNode on Node must enqueue an attributeChanged reaction when cloning an element with an observed attribute",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"constructed\"] length 1, got [] length 0",
+        "message": null,
         "name": "cloneNode on Node must not enqueue an attributeChanged reaction when cloning an element with an unobserved attribute",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"constructed\", \"attributeChanged\", \"attributeChanged\"] length 3, got [] length 0",
+        "message": null,
         "name": "cloneNode on Node must enqueue an attributeChanged reaction when cloning an element only for observed attributes",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -732,9 +732,9 @@
         "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"disconnected\", \"adopted\", \"connected\"] length 3, got [\"connected\"] length 1",
+        "message": null,
         "name": "insertBefore on ChildNode must enqueue a disconnected reaction, an adopted reaction, and a connected reaction when the custom element was in another document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -742,9 +742,9 @@
         "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"disconnected\", \"adopted\", \"connected\"] length 3, got [\"connected\"] length 1",
+        "message": null,
         "name": "appendChild on ChildNode must enqueue a disconnected reaction, an adopted reaction, and a connected reaction when the custom element was in another document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -752,9 +752,9 @@
         "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"disconnected\", \"adopted\", \"connected\"] length 3, got [\"connected\"] length 1",
+        "message": null,
         "name": "replaceChild on ChildNode must enqueue a disconnected reaction, an adopted reaction, and a connected reaction when the custom element was in another document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -766,8 +766,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
-    "outcome": "fail",
+    "ms": 137,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -775,9 +775,9 @@
         "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"disconnected\", \"adopted\", \"connected\"] length 3, got [\"connected\"] length 1",
+        "message": null,
         "name": "prepend on ParentNode must enqueue a disconnected reaction, an adopted reaction, and a connected reaction when the custom element was in another document",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -785,9 +785,9 @@
         "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"disconnected\", \"adopted\", \"connected\"] length 3, got [\"connected\"] length 1",
+        "message": null,
         "name": "append on ParentNode must enqueue a disconnected reaction, an adopted reaction, and a connected reaction when the custom element was in another document",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/custom-elements/reactions/ParentNode.html"
@@ -807,13 +807,13 @@
   },
   {
     "kind": "testharness",
-    "ms": 234,
-    "outcome": "fail",
+    "ms": 248,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_throws_dom: function \"() => { customElements.define('test-define-extend-valid-name', class {}, { extends: name }); }\" did not throw",
+        "message": null,
         "name": "If extends is a-, should throw a NotSupportedError",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -851,46 +851,46 @@
         "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"() => { customElements.define('test-define-extend-' + name, class {}, { extends: name }); }\" did not throw",
+        "message": null,
         "name": "If extends is bgsound, should throw a NotSupportedError",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"() => { customElements.define('test-define-extend-' + name, class {}, { extends: name }); }\" did not throw",
+        "message": null,
         "name": "If extends is blink, should throw a NotSupportedError",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"() => { customElements.define('test-define-extend-' + name, class {}, { extends: name }); }\" did not throw",
+        "message": null,
         "name": "If extends is isindex, should throw a NotSupportedError",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"() => { customElements.define('test-define-extend-' + name, class {}, { extends: name }); }\" did not throw",
+        "message": null,
         "name": "If extends is multicol, should throw a NotSupportedError",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"() => { customElements.define('test-define-extend-' + name, class {}, { extends: name }); }\" did not throw",
+        "message": null,
         "name": "If extends is nextid, should throw a NotSupportedError",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"() => { customElements.define('test-define-extend-' + name, class {}, { extends: name }); }\" did not throw",
+        "message": null,
         "name": "If extends is spacer, should throw a NotSupportedError",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"() => { customElements.define('test-define-extend-' + name, class {}, { extends: name }); }\" did not throw",
+        "message": null,
         "name": "If extends is elementnametobeunknownelement, should throw a NotSupportedError",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/custom-elements/registries/define-customized-builtins.html"
   },
   {
     "kind": "testharness",
-    "ms": 471,
+    "ms": 502,
     "outcome": "fail",
     "subtests": [
       {

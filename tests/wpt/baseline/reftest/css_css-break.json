@@ -1,239 +1,239 @@
 [
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 161,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/abspos-in-opacity-000.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/block-max-height-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 130,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/block-max-height-001b.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/block-max-height-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/block-max-height-002b.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/block-max-height-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/block-min-height-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/block-min-height-001b.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 138,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/border-image-000.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 148,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/contain-strict-with-opacity-and-oof.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/flexbox/flex-fragmented-with-float-descendant-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/flexbox/flex-item-content-overflow-001a.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 124,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/flexbox/flex-item-content-overflow-001b.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 119,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/flexbox/flex-item-content-overflow-002a.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/flexbox/flex-item-content-overflow-002b.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 135,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/flexbox/multi-line-column-flex-fragmentation-041.html"
   },
   {
     "kind": "reftest",
-    "ms": 40,
-    "outcome": "fail",
+    "ms": 117,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-083a.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
-    "outcome": "fail",
+    "ms": 159,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-083b.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
-    "outcome": "fail",
+    "ms": 176,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-083c.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
-    "outcome": "fail",
+    "ms": 125,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/flexbox/multi-line-row-flex-fragmentation-083d.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 133,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/flexbox/single-line-column-flex-fragmentation-040.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 109,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/flexbox/single-line-row-flex-fragmentation-049.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
-    "outcome": "fail",
+    "ms": 121,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/float-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-019.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
-    "outcome": "fail",
+    "ms": 144,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-094.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 147,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-095.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
-    "outcome": "fail",
+    "ms": 178,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/out-of-flow-in-multicolumn-096.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 125,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/table/repeated-section/abspos-uncontained-text.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/widows-block-in-inline-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
-    "outcome": "fail",
+    "ms": 155,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/widows-orphans-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
-    "outcome": "fail",
+    "ms": 110,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/widows-orphans-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
-    "outcome": "fail",
+    "ms": 99,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/widows-orphans-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
-    "outcome": "fail",
+    "ms": 133,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/widows-orphans-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
-    "outcome": "fail",
+    "ms": 133,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-break/widows-orphans-017.html"
   }

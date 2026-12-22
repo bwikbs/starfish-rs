@@ -27,6 +27,8 @@
   // per-realm identity of the safe methods; make it exact when a page
   // compares them.
   const proxies = new WeakMap();
+  // E143-M9: its methods are handed the windows: the page's own do not get them.
+  for (const k of ['get', 'set']) define(proxies, k, { value: WeakMap.prototype[k] });
   const INDEX = /^(0|[1-9]\d*)$/;
   const SAFE = ['window', 'self', 'location', 'close', 'closed', 'focus', 'blur', 'frames', 'length',
     'top', 'opener', 'parent', 'postMessage'];
@@ -41,6 +43,7 @@
       blur() {},
     };
     const location = new Proxy(Object.create(null), {
+      // E143-M9: the native knows that this realm asks.
       get(_, k) { return k === 'replace' ? (url) => native.navigate(t, url) : deny(); },
       set(_, k, v) {
         if (k !== 'href') deny();

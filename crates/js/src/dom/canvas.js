@@ -730,6 +730,10 @@
   }
   methods(CP, {
     getContext(type) {
+      // E143-M1
+      if (arguments.length < 1) {
+        throw new TypeError("Failed to execute 'getContext': 1 argument required");
+      }
       type = String(type);
       const shown = this.__sf_shown;
       if (type === 'bitmaprenderer' && (shown || !this.__sf_ctx2d)) {

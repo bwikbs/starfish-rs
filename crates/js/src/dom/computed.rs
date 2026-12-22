@@ -131,7 +131,11 @@ fn absolute(v: &str, base: &Option<starfish_net::Url>) -> String {
 
 /// The style `getComputedStyle` reports for `el` (or its `pseudo`), and
 /// whether `min-width: auto` stays `auto`.
-fn style_of(el: &NodeHandle, pseudo: Option<PseudoElement>, ctx: &Context) -> Option<(ComputedStyle, bool)> {
+pub(super) fn style_of(
+    el: &NodeHandle,
+    pseudo: Option<PseudoElement>,
+    ctx: &Context,
+) -> Option<(ComputedStyle, bool)> {
     let host = ctx.realm().host_defined();
     let state = host.get::<DomState>()?;
     let smil = super::svg::smil_styled(state); // E117-M3

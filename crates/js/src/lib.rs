@@ -15,6 +15,7 @@ use std::rc::Rc;
 
 use boa_engine::{Context, JsValue};
 use starfish_dom::{Document, NodeId};
+use starfish_net::csp::Asker; // E143-M9
 use starfish_net::{ResourceLoader, Url};
 use starfish_style::Viewport;
 
@@ -81,8 +82,9 @@ pub struct ScriptError {
 #[derive(Debug, Clone, PartialEq)]
 pub enum HostRequest {
     /// `location.href = …` / `location.assign()` / `location.replace()`: load
-    /// this (already resolved) URL.
-    Navigate(Url),
+    /// this (already resolved) URL. E143-M9: and the document that asked,
+    /// without which a `javascript:` URL does not run.
+    Navigate(Url, Option<Asker>),
     /// `location.reload()`.
     Reload,
     /// `history.back()` (-1) / `history.forward()` (1) / `history.go(n)`.
@@ -148,6 +150,8 @@ pub struct FrameSnapshot {
     pub doc: Document,
     /// Its own child frames.
     pub frames: Vec<FrameSnapshot>,
+    /// E143-M9: the document, as one that asks for a navigation.
+    pub asker: Option<Asker>,
     /// E99-M5: the document itself, as the frame's realm holds it — what the
     /// embedder's default actions (typing, a checkbox toggle, a scroll
     /// offset, the interaction state) write to, and its identity. `None`
@@ -273,6 +277,8 @@ struct Late {
     sheets: Rc<Vec<starfish_css::Stylesheet>>,
     viewport: Viewport,
     realtime: bool,
+    /// E143-M9: the document's (`frames::window_origin`).
+    origin: String,
 }
 
 impl ScriptSession {
@@ -321,10 +327,11 @@ impl ScriptSession {
         let idle = scripts.is_empty() && load_errors.is_empty() && !inspect::has_setup(); // E105-M2
         if idle && !has_inline_handler(&doc, true) {
             let base = base.clone();
+            let origin = frames::window_origin(&base, &doc);
             let session = ScriptSession {
                 inspector: None,
                 messages: Default::default(),
-                late: Some(Box::new(Late { base, loader, sheets, viewport, realtime })),
+                late: Some(Box::new(Late { base, loader, sheets, viewport, realtime, origin })),
                 ctx: None,
                 modifiers: [false; 3],
                 pressed: false,
@@ -354,7 +361,8 @@ impl ScriptSession {
         let Some(late) = self.late.take() else {
             return;
         };
-        let Late { base, loader, sheets, viewport, realtime } = *late;
+        let Late { base, loader, sheets, viewport, realtime, origin } = *late;
+        frames::KNOWN_ORIGIN.set(Some(origin));
         let doc = self.shared.take();
         let none = (Vec::new(), Vec::new());
         let (mut session, _) =
@@ -671,11 +679,12 @@ impl ScriptSession {
         path: &[NodeId],
         url: &Url,
         post: Option<(String, Vec<u8>)>,
+        asker: Option<&Asker>,
     ) -> EventOutcome {
         let Some(ctx) = self.ctx.as_mut() else {
             return EventOutcome::default();
         };
-        frames::navigate_to(ctx, path, url.clone(), post);
+        frames::navigate_to(ctx, path, url.clone(), post, asker.cloned());
         let mut errors = Vec::new();
         dom::timer::reset_budget(ctx);
         frames::reset_budget(ctx);
@@ -686,6 +695,39 @@ impl ScriptSession {
             console: self.console.take(),
             errors,
         }
+    }
+
+    /// E143-M9: the page's document, as one that asks for a navigation.
+    pub fn asker(&self) -> Option<Asker> {
+        if let Some(ctx) = &self.ctx {
+            return frames::asker(ctx.realm());
+        }
+        let origin = self.late.as_ref()?.origin.clone();
+        Some(Asker { origin, csp: self.shared.borrow().csp().cloned() })
+    }
+
+    /// E143-M6: the user followed a `javascript:` URL: run it in the page.
+    /// E143-M9: if the document that has the link, `asker`, may.
+    // shortcut: a string it gives does not replace the document; add it when a
+    // page is made that way.
+    pub fn run_url(&mut self, url: &Url, asker: Option<&Asker>) -> EventOutcome {
+        self.ensure_context();
+        let Some(ctx) = self.ctx.as_mut() else {
+            return EventOutcome::default();
+        };
+        if !frames::may_run(ctx.realm(), asker) {
+            return EventOutcome::default();
+        }
+        let mut errors = Vec::new();
+        if let Err(e) = dom::script::eval_as(ctx, None, &frames::url_code(url)) {
+            thrown(ctx, &e, &mut errors);
+        }
+        run_microtasks(ctx, &mut errors);
+        dom::timer::reset_budget(ctx);
+        frames::reset_budget(ctx);
+        drain_timers(ctx, &mut errors);
+        self.note_frames();
+        EventOutcome { default_prevented: false, console: self.console.take(), errors }
     }
 
     /// Let `ms` milliseconds of virtual time pass on a real-time session
@@ -954,11 +996,25 @@ fn run_collected(
 ) -> usize {
     let mut executed = 0;
     dom::write::set_loading(ctx, true); // E105-M3b
+    dom::script::scan(ctx); // E143-M5
     for src in scripts {
         // E95-M6: `document.currentScript` is the element while it runs.
-        match dom::script::eval_as(ctx, Some(src.id), &src.code) {
-            Ok(_) => executed += 1,
-            Err(e) => thrown(ctx, &e, errors),
+        let ran = src.code.as_ref().map(|code| dom::script::eval_as(ctx, Some(src.id), code));
+        match ran {
+            Some(Ok(_)) => executed += 1,
+            Some(Err(e)) => thrown(ctx, &e, errors),
+            None => {}
+        }
+        // E143-M5: a microtask checkpoint after each script and its event; what
+        // stays rejected is told of after the last one.
+        for fire in [false, true] {
+            if fire && src.external {
+                let ended = if src.code.is_some() { "load" } else { "error" };
+                dom::script::fire(ctx, src.id, ended);
+            }
+            if let Err(e) = ctx.run_jobs() {
+                thrown(ctx, &e, errors);
+            }
         }
         // E105-M3b: the parser waits for scripts `document.write()` made.
         if dom::write::wrote(ctx) {
@@ -3863,7 +3919,7 @@ el.remove();\
     }
 
     #[test]
-    fn dataset_set_new_key_helper() {
+    fn dataset_adds_a_key() {
         let (doc, out) = run("<div id='d'></div>\
              <script>document.getElementById('d').dataset.newKey='y'</script>");
         assert!(out.errors.is_empty(), "{:?}", out.errors);
@@ -5049,20 +5105,23 @@ el.remove();\
         let id = find_id_by_tag(&doc, "canvas");
         let ops = doc.canvas_ops(id).unwrap();
         assert_eq!(ops.len(), 3);
-        // 3-arg img: Url, no crop, dst (dx,dy,None,None).
+        let CanvasOp::DrawImage { source: image @ CanvasImageSrc::Image(_), .. } = &ops[0] else {
+            panic!("no image: {:?}", ops[0]);
+        };
+        // 3-arg img: no crop, dst (dx,dy,None,None).
         assert_eq!(
             ops[0],
             CanvasOp::DrawImage {
-                source: CanvasImageSrc::Url("pic.png".to_string()),
+                source: image.clone(),
                 src_rect: None,
                 dst: (1.0, 2.0, None, None),
             }
         );
-        // 5-arg img: Url, no crop, dst with dw/dh.
+        // 5-arg img: no crop, dst with dw/dh.
         assert_eq!(
             ops[1],
             CanvasOp::DrawImage {
-                source: CanvasImageSrc::Url("pic.png".to_string()),
+                source: image.clone(),
                 src_rect: None,
                 dst: (1.0, 2.0, Some(3.0), Some(4.0)),
             }
@@ -5515,7 +5574,7 @@ el.remove();\
             texts(&out.console),
             [
                 "|false|false|false|text||",
-                "||false|false|||",
+                "||false|false|textarea||",
                 "|submit|false|One|One", // E101-M6: a select's value is its option's
                 // E114-M3: a type change out of the value mode "value"
                 // writes the dirty value to the attribute.
@@ -5663,7 +5722,8 @@ el.remove();\
     }
 
     fn nav(url: &str) -> HostRequest {
-        HostRequest::Navigate(Url::parse(url).unwrap())
+        let asker = Asker { origin: "http://example.com".into(), csp: None };
+        HostRequest::Navigate(Url::parse(url).unwrap(), Some(asker))
     }
 
     #[test]

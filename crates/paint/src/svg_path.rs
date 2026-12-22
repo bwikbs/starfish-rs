@@ -17,6 +17,25 @@ pub enum PathOp {
     Close,
 }
 
+/// E148-M4: numbers with at most one comma between them; `None`: something else.
+pub(crate) fn parse_numbers(s: &str) -> Option<Vec<f32>> {
+    let commas = |s: &str| s.bytes().filter(|b| *b == b',').count();
+    let mut lx = Lexer::new(s);
+    let mut out = Vec::new();
+    loop {
+        let from = lx.i;
+        lx.skip_sep();
+        let between = commas(&s[from..lx.i]);
+        if lx.i == s.len() {
+            return (between == 0).then_some(out);
+        }
+        if between > usize::from(!out.is_empty()) {
+            return None;
+        }
+        out.push(lx.next_number()?);
+    }
+}
+
 /// Upper bound on emitted ops to bound a pathological `d`.
 const MAX_PATH_OPS: usize = 1 << 16;
 

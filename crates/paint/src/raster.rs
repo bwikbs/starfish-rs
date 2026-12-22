@@ -10,7 +10,7 @@ use tiny_skia::{
     RadialGradient as SkRadial, Rect as SkRect, Shader, SpreadMode, Stroke, StrokeDash, Transform,
 };
 
-use starfish_layout::{FontKerning, FontQuery, FontStyle, Rect};
+use starfish_layout::{FontKerning, FontQuery, FontStyle, Map, Rect};
 use starfish_style::{
     BgImage, BlendMode, ClipShape, FilterFn, FontWeight,
     Rgba,
@@ -69,6 +69,7 @@ pub(crate) fn rasterize_rows_on(
     fonts: &FontDb,
     images: &ImageStore,
 ) -> Pixmap {
+    crate::perspective::begin();
     // Dimensions are clamped to a sane range by callers, so this normally
     // succeeds; fall back to a 1×1 pixmap rather than panicking on bad input.
     let mut base = Pixmap::new(width, height)
@@ -103,7 +104,7 @@ pub(crate) fn rasterize_rows_on(
 /// clip machinery (`PushLayer`/`PushSvgClip`/…), then derive its luminance.
 /// E96-M3: `band` = the rows `[top, bottom)` that must come out right; draws
 /// that cannot reach them are skipped (`None` = draw everything).
-fn run_cmds(
+pub(crate) fn run_cmds(
     base: &mut Pixmap,
     cmds: &[PaintCmd],
     width: u32,
@@ -195,6 +196,15 @@ fn run_cmds(
                 if let Some(layer) = take_layer(&mut pool, width, height) {
                     stack.push((layer, LayerPop::Transform(*matrix), PX_EMPTY));
                 }
+            }
+            // E148-M2
+            PaintCmd::PushPerspective { matrix } => {
+                let group = &cmds[next..next + group_len(&cmds[next..])];
+                next += group.len() + 1;
+                let rows = band.filter(|_| stack.is_empty());
+                let (dst, drawn) = draw_target(&mut stack, base);
+                let area = crate::perspective::draw(dst, group, matrix, rows, fonts, images);
+                mark_drawn(drawn, area);
             }
             PaintCmd::PushBgGroup => {
                 if let Some(layer) = take_layer(&mut pool, width, height) {
@@ -519,12 +529,43 @@ fn cmd_box(cmd: &PaintCmd) -> Option<[f32; 4]> {
     })
 }
 
+/// E148-M7: `cmd_box` of a text, measured.
+fn text_box(cmd: &PaintCmd, fonts: &FontDb) -> Option<[f32; 4]> {
+    let (PaintCmd::GlyphRun {
+        origin, text, font_size, weight, style, family, letter_spacing, word_spacing,
+        features, kerning, variations, ..
+    }
+    | PaintCmd::GlyphShadow {
+        origin, text, font_size, weight, style, family, letter_spacing, word_spacing,
+        features, kerning, variations, ..
+    }) = cmd
+    else {
+        return None;
+    };
+    let q = FontQuery {
+        family,
+        style: *style,
+        weight: *weight,
+        size: *font_size,
+        letter_spacing: *letter_spacing,
+        word_spacing: *word_spacing,
+        features,
+        kerning: *kerning,
+        variations,
+    };
+    let [left, top, right, bottom] = cmd_box(cmd)?;
+    // A glyph can reach an em past its place.
+    let far = origin.0 + fonts.advance_width(text, &q) + (origin.0 - left);
+    Some([left, top, right.min(far), bottom])
+}
+
 /// E108-M4: the commands of the group (E138-M6: of any kind) that starts `cmds`.
 fn group_len(cmds: &[PaintCmd]) -> usize {
     let mut depth = 1;
     let end = cmds.iter().position(|c| {
         match c {
             PaintCmd::PushTransform { .. }
+            | PaintCmd::PushPerspective { .. }
             | PaintCmd::PushLayer { .. }
             | PaintCmd::PushBgGroup
             | PaintCmd::PushTextClip { .. }
@@ -569,13 +610,29 @@ fn beyond_canvas(group: &[PaintCmd], m: &[f32; 6], canvas: Px, reach: i32) -> Op
     let invert = [invert.sx, invert.ky, invert.kx, invert.sy, invert.tx, invert.ty];
     let [l, t, r, b] = canvas.map(|v| v as f32);
     let seen = px_grow(map_px(&invert, l, t, r, b), reach);
-    // What the group draws: nested transforms and filters move it.
-    let (mut drawn, mut reach, mut at) = (PX_EMPTY, 0, vec![Transform::identity()]);
+    let (drawn, reach) = drawn_px(group, None);
+    // 3px around, transparent: the layer's edge pixels are repeated.
+    let need = px_grow(px_meet(px_grow(drawn, reach), seen), 3);
+    // 5: those and the slack of `cmd_box` and `map_px`.
+    let cut = need[0] < -5 || need[1] < -5 || need[2] > canvas[2] + 5 || need[3] > canvas[3] + 5;
+    (!px_empty(need) && cut).then_some(need)
+}
+
+/// The area `group` draws in, and how much farther its filters go. E148-M7: with
+/// `fonts` a text is as long as it is, not as it could be.
+pub(crate) fn drawn_px(group: &[PaintCmd], fonts: Option<&FontDb>) -> (Px, i32) {
+    // Nested transforms and filters move it.
+    let here = Map::Flat([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
+    let (mut drawn, mut reach, mut at) = (PX_EMPTY, 0, vec![here]);
     for c in group {
-        let top = at.last().copied().unwrap_or_default();
+        let top = at.last().copied().unwrap_or(here);
         let b = match c {
-            PaintCmd::PushTransform { matrix: [a, b, c, d, e, f] } => {
-                at.push(top.pre_concat(Transform::from_row(*a, *b, *c, *d, *e, *f)));
+            PaintCmd::PushTransform { matrix } => {
+                at.push(top.then(&Map::Flat(*matrix)));
+                continue;
+            }
+            PaintCmd::PushPerspective { matrix } => {
+                at.push(top.then(&Map::of_plane(&matrix.map(f64::from))));
                 continue;
             }
             PaintCmd::PopTransform => {
@@ -590,17 +647,15 @@ fn beyond_canvas(group: &[PaintCmd], m: &[f32; 6], canvas: Px, reach: i32) -> Op
                 let r = filter.region;
                 Some([r.x, r.y, r.x + r.width, r.y + r.height])
             }
-            other => cmd_box(other),
+            other => fonts.and_then(|f| text_box(other, f)).or_else(|| cmd_box(other)),
         };
         let Some([l, t, r, b]) = b.filter(|b| b[0] <= b[2]) else { continue };
-        let m = [top.sx, top.ky, top.kx, top.sy, top.tx, top.ty];
-        drawn = px_union(drawn, map_px(&m, l, t, r, b));
+        drawn = px_union(drawn, match top {
+            Map::Flat(m) => map_px(&m, l, t, r, b),
+            m => rect_px(&m.seen(Rect { x: l, y: t, width: r - l, height: b - t })),
+        });
     }
-    // 3px around, transparent: the layer's edge pixels are repeated.
-    let need = px_grow(px_meet(px_grow(drawn, reach), seen), 3);
-    // 5: those and the slack of `cmd_box` and `map_px`.
-    let cut = need[0] < -5 || need[1] < -5 || need[2] > canvas[2] + 5 || need[3] > canvas[3] + 5;
-    (!px_empty(need) && cut).then_some(need)
+    (drawn, reach)
 }
 
 /// E103-M5: the pixel rows in which the raster of `new` can differ from the
@@ -635,6 +690,7 @@ pub(crate) fn changed_rows(
             PaintCmd::PushLayer { .. }
                 | PaintCmd::PushBgGroup
                 | PaintCmd::PushTextClip { .. }
+                | PaintCmd::PushPerspective { .. }
                 | PaintCmd::PushTransform { .. }
                 | PaintCmd::PushClip { .. }
                 | PaintCmd::PushClipPath { .. }
@@ -665,7 +721,9 @@ pub(crate) fn changed_rows(
     let mut grow = 0.0;
     for c in open {
         match c {
-            PaintCmd::PushTransform { .. } | PaintCmd::PushSvgFilter { .. } => return None,
+            PaintCmd::PushTransform { .. }
+            | PaintCmd::PushPerspective { .. }
+            | PaintCmd::PushSvgFilter { .. } => return None,
             PaintCmd::PushLayer { filter, .. } => grow += filter_outset(filter) as f32,
             _ => {}
         }
@@ -694,12 +752,12 @@ pub(crate) fn changed_rows(
 
 /// A pixel area `[left, top, right, bottom)`; empty when `left >= right` or
 /// `top >= bottom`.
-type Px = [i32; 4];
-const PX_EMPTY: Px = [0, 0, 0, 0];
+pub(crate) type Px = [i32; 4];
+pub(crate) const PX_EMPTY: Px = [0, 0, 0, 0];
 /// "Anywhere": what a non-finite geometry reports (callers clip to the canvas).
 const PX_ALL: Px = [i32::MIN, i32::MIN, i32::MAX, i32::MAX];
 
-fn px_empty(a: Px) -> bool {
+pub(crate) fn px_empty(a: Px) -> bool {
     a[0] >= a[2] || a[1] >= a[3]
 }
 
@@ -718,7 +776,7 @@ fn px_union(a: Px, b: Px) -> Px {
     ]
 }
 
-fn px_meet(a: Px, b: Px) -> Px {
+pub(crate) fn px_meet(a: Px, b: Px) -> Px {
     [
         a[0].max(b[0]),
         a[1].max(b[1]),
@@ -727,7 +785,7 @@ fn px_meet(a: Px, b: Px) -> Px {
     ]
 }
 
-fn px_grow(a: Px, m: i32) -> Px {
+pub(crate) fn px_grow(a: Px, m: i32) -> Px {
     if px_empty(a) {
         return a;
     }
@@ -740,7 +798,7 @@ fn px_grow(a: Px, m: i32) -> Px {
 }
 
 /// The whole pixels touched by the box `(x0, y0)–(x1, y1)`.
-fn px_of(x0: f32, y0: f32, x1: f32, y1: f32) -> Px {
+pub(crate) fn px_of(x0: f32, y0: f32, x1: f32, y1: f32) -> Px {
     if !(x0.is_finite() && y0.is_finite() && x1.is_finite() && y1.is_finite()) {
         return PX_ALL;
     }
@@ -1055,6 +1113,7 @@ fn draw_into(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb, images: &Image
         | PaintCmd::PopLayer
         | PaintCmd::ApplyBackdropFilter { .. }
         | PaintCmd::PushTransform { .. }
+        | PaintCmd::PushPerspective { .. }
         | PaintCmd::PopTransform
         | PaintCmd::PushBgGroup
         | PaintCmd::PopBgGroup
@@ -3684,7 +3743,7 @@ pub fn rasterize_canvas(
     let file = starfish_net::Url::parse("file:///").ok()?;
     let (loader, base) = res.unwrap_or((&starfish_net::LocalLoader, &file));
     let mut images = ImageStore::new(base.clone(), loader);
-    load_canvas_images(&ops, &mut images);
+    load_canvas_images(doc, &ops, &mut images, 0);
     let Some(mut back) = canvas_pixmap(w, h) else {
         return Some((0, 0, Vec::new()));
     };
@@ -3697,9 +3756,15 @@ pub fn rasterize_canvas(
     Some((w, h, out))
 }
 
-/// Fetch every `<img>` an op list (or a canvas snapshot in it) draws.
-#[cfg(all(feature = "js", feature = "canvas"))] // E104-M5
-fn load_canvas_images(ops: &[CanvasOp], images: &mut ImageStore) {
+/// Decode every image an op list of `doc` (or a canvas it draws, `depth` of them
+/// deep at most) draws.
+#[cfg(feature = "canvas")] // E104-M5
+pub(crate) fn load_canvas_images(
+    doc: &starfish_dom::Document,
+    ops: &[CanvasOp],
+    images: &mut ImageStore,
+    depth: u32,
+) {
     for op in ops {
         let src = match op {
             CanvasOp::DrawImage { source, .. } => source,
@@ -3707,10 +3772,13 @@ fn load_canvas_images(ops: &[CanvasOp], images: &mut ImageStore) {
             _ => continue,
         };
         match src {
-            CanvasImageSrc::Url(u) => {
-                images.get(u);
+            CanvasImageSrc::Image(image) => images.get_drawn(image), // E143-M10
+            CanvasImageSrc::CanvasSnapshot { ops, .. } => {
+                load_canvas_images(doc, ops, images, depth)
             }
-            CanvasImageSrc::CanvasSnapshot { ops, .. } => load_canvas_images(ops, images),
+            CanvasImageSrc::Canvas(id) if depth > 0 => {
+                load_canvas_images(doc, doc.canvas_ops(*id).unwrap_or_default(), images, depth - 1)
+            }
             CanvasImageSrc::Canvas(_) => {}
         }
     }
@@ -4150,8 +4218,8 @@ fn canvas_source_pixmap(
     fonts: &FontDb,
 ) -> Option<Pixmap> {
     Some(match source {
-        CanvasImageSrc::Url(url) => {
-            let img = images.peek(url)?;
+        CanvasImageSrc::Image(image) => {
+            let img = images.peek_drawn(image)?;
             if img.width == 0 || img.height == 0 {
                 return None;
             }
@@ -5524,7 +5592,8 @@ mod tests {
         }
         img.save(dir.join("g.png")).unwrap();
         let mut images = store_for(&dir);
-        images.get("g.png").expect("decoded 2x2");
+        let green = starfish_dom::CanvasImage::new(std::fs::read(dir.join("g.png")).unwrap());
+        images.get_drawn(&green);
 
         let fonts = FontDb::load().unwrap();
         let cmds = vec![PaintCmd::Canvas {
@@ -5536,7 +5605,7 @@ mod tests {
             },
             backing: (40.0, 40.0),
             ops: vec![CanvasOp::DrawImage {
-                source: CanvasImageSrc::Url("g.png".to_string()),
+                source: CanvasImageSrc::Image(green),
                 src_rect: None,
                 dst: (5.0, 5.0, Some(10.0), Some(10.0)),
             }],

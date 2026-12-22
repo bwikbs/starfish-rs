@@ -33,6 +33,7 @@ progress, meter { display: inline-block; vertical-align: -.2em } /* E39-M1: gaug
 slot { display: contents } /* E34-M1: slotted content lays out in the parent flow */
 
 details, summary { display: block } /* E36-M1 */
+summary { counter-increment: list-item 0 } /* HTML §15.5.5: no number in a list around it */
 
 /* E56-M1: <ruby> is an atomic inline box stacking its <rt> annotation (smaller,
    centered) above the base text; <rp> parenthesis fallback is not rendered. */

@@ -5,7 +5,7 @@
 use starfish_dom::{Attr, Document, NodeId, NodeKind};
 use starfish_style::{StyledTree, Viewport};
 
-use crate::{frame_clock, lap, rel_is_stylesheet, Page};
+use crate::{frame_clock, lap, links_sheet, Page};
 
 pub(crate) use starfish_layout::check_incremental as check;
 
@@ -22,7 +22,7 @@ pub(crate) fn sheet_sources(doc: &Document) -> SheetSources {
     let mut stack = vec![doc.root()];
     while let Some(id) = stack.pop() {
         if let NodeKind::Element(e) = doc.kind(id) {
-            let link = e.name == "link" && rel_is_stylesheet(doc.get_attribute(id, "rel"));
+            let link = e.name == "link" && links_sheet(doc, id);
             if e.name == "style" || link {
                 let mut text = String::new();
                 for c in doc.children(id) {

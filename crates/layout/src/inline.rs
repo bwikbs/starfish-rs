@@ -2788,7 +2788,7 @@ pub(crate) fn layout_inline(
                     // Eager only kicks in when the whole word doesn't fit the
                     // remaining space on the current line (preserve the old
                     // whole-word behaviour while it still fits).
-                    let remaining = line_start + line_avail
+                    let remaining = line_start + line_avail + FITS
                         - if cur.is_empty() {
                             line_start + if lead { space_w } else { 0.0 }
                         } else {
@@ -2797,7 +2797,7 @@ pub(crate) fn layout_inline(
                     word_w > remaining
                 } else {
                     // break-word: only when the word alone exceeds a full line.
-                    word_w > full_line
+                    word_w > full_line + FITS
                 };
                 if need_split {
                     let chars: Vec<char> = word.chars().collect();
@@ -2809,7 +2809,7 @@ pub(crate) fn layout_inline(
                         // Preserved spaces alone (an empty word) hang here.
                         chars.first().is_none_or(|c| {
                             let w = m.measure(&c.to_string(), &q);
-                            cursor_x + space_w + w <= line_start + line_avail
+                            cursor_x + space_w + w <= line_start + line_avail + FITS
                         })
                     };
                     let mut sp_before = sp_before;
@@ -2854,7 +2854,7 @@ pub(crate) fn layout_inline(
                         } else {
                             cursor_x - line_start + if first_piece { space_w } else { 0.0 }
                         };
-                        let budget = (full_line - leading).max(0.0);
+                        let budget = (full_line + FITS - leading).max(0.0);
                         // Largest char prefix that fits `budget`; at least 1 char.
                         let mut take = 0usize;
                         let mut piece = String::new();

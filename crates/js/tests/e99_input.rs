@@ -106,7 +106,7 @@ fn the_embedder_navigates_a_frame() {
     let f = by_id(&session.document(), "f");
     let before = session.frames().remove(0);
     let url = Url::parse("http://h/d/two.html").unwrap();
-    let out = session.navigate_frame(&[f], &url, None);
+    let out = session.navigate_frame(&[f], &url, None, None);
     assert_eq!(lines(&out.console), ["/d/two.html", "load"]);
     let after = session.frames().remove(0);
     assert_eq!(after.url, url);

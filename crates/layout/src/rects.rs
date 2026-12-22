@@ -9,6 +9,7 @@ use crate::boxtree::{is_out_of_flow, style_of, BoxKind, BoxStyleRef, LayoutBox};
 use crate::dimensions::{Dimensions, Rect};
 use crate::inline::style_line_metrics;
 use crate::measure::TextMeasurer;
+use crate::space::{in_inline, in_space, lens, preserves_3d, Map}; // E148-M1
 
 /// `[a, b, c, d, e, f]`: the point (x, y) goes to (ax + cy + e, bx + dy + f).
 pub(crate) type Matrix = [f32; 6];
@@ -33,17 +34,29 @@ fn fn_matrix(f: &TransformFn, bb: &Rect) -> Matrix {
     match *f {
         TransformFn::Translate(x, y) => [1.0, 0.0, 0.0, 1.0, x.resolve(bb.width), y.resolve(bb.height)],
         TransformFn::Scale(sx, sy) => [sx, 0.0, 0.0, sy, 0.0, 0.0],
-        TransformFn::Rotate(t) => [t.cos(), t.sin(), -t.sin(), t.cos(), 0.0, 0.0],
+        TransformFn::Rotate(t) => {
+            let (s, c) = starfish_style::sin_cos(t); // E148-M5
+            [c, s, -s, c, 0.0, 0.0]
+        }
         TransformFn::Skew(ax, ay) => [1.0, ay.tan(), ax.tan(), 1.0, 0.0, 0.0],
         TransformFn::Matrix(m) => m,
+        TransformFn::Space(_) => IDENTITY, // not here: `in_space`
     }
 }
 
 /// Compose the function list left-to-right about the resolved origin (E5-M3 §2.3):
 /// `M = Translate(o) · f1·f2·…·fn · Translate(-o)`. `bb`: the border box.
-pub fn transform_matrix(style: &ComputedStyle, bb: &Rect) -> Matrix {
+pub fn transform_matrix(style: &ComputedStyle, bb: &Rect) -> Map {
     let ox = bb.x + style.transform_origin.0.resolve(bb.width);
     let oy = bb.y + style.transform_origin.1.resolve(bb.height);
+    transform_about(style, (ox, oy), bb)
+}
+
+/// E148-M4: the same about the point (ox, oy).
+pub fn transform_about(style: &ComputedStyle, (ox, oy): (f32, f32), bb: &Rect) -> Map {
+    if let Some(m) = in_space(style, (ox, oy), bb) {
+        return m; // E148-M1
+    }
     // E45-M1: the effective list is the individual props (translate, rotate,
     // scale — in that spec order) followed by the `transform` functions.
     let own = style.individual_transform.as_ref();
@@ -55,13 +68,13 @@ pub fn transform_matrix(style: &ComputedStyle, bb: &Rect) -> Matrix {
     let own = own.into_iter().flatten().flatten();
     let m = own.chain(style.transform.iter().cloned()).fold(IDENTITY, |m, f| concat(m, fn_matrix(&f, bb)));
     let origin = |x, y| [1.0, 0.0, 0.0, 1.0, x, y];
-    concat(concat(origin(ox, oy), m), origin(-ox, -oy))
+    Map::Flat(concat(concat(origin(ox, oy), m), origin(-ox, -oy)))
 }
 
 /// The transform of a box, if it has one.
 // shortcut: without `offset-path`, which only paint knows; move its path code
 // here when a script measures an element on one.
-pub fn transform_of(b: &LayoutBox, styled: &StyledTree) -> Option<Matrix> {
+pub fn transform_of(b: &LayoutBox, styled: &StyledTree) -> Option<Map> {
     let BoxStyleRef::Node(n) = b.style else { return None };
     if matches!(b.kind, BoxKind::LineBox | BoxKind::TextRun | BoxKind::InlineBox) {
         return None;
@@ -107,7 +120,13 @@ impl Rects<'_> {
         let mut out = Vec::new();
         let inline = self.styled.get(id).is_some_and(|s| s.display == Display::Inline);
         self.walk(root, id, inline, (&mut out, &mut Position::Static));
-        out
+        // E148-M3: at once through all that is around it.
+        let seen = |(r, m): (Rect, Option<Map>)| {
+            let r = m.map_or(r, |m| m.flattened().rect(r));
+            // (As Chrome: one that goes on for ever is none.)
+            if (r.x + r.y + r.width + r.height).is_finite() { r } else { Rect::default() }
+        };
+        out.into_iter().map(seen).collect()
     }
 
     /// Add the rectangles of `id` in `b`. True: there are no others. `position`:
@@ -117,13 +136,13 @@ impl Rects<'_> {
         b: &LayoutBox,
         id: NodeId,
         inline: bool,
-        (out, position): (&mut Vec<Rect>, &mut Position),
+        (out, position): (&mut Vec<(Rect, Option<Map>)>, &mut Position),
     ) -> bool {
         let from = out.len();
         let element = matches!(b.style, BoxStyleRef::Node(_))
             && !matches!(b.kind, BoxKind::LineBox | BoxKind::TextRun | BoxKind::InlineBox);
         if element && b.style.node() == id {
-            out.push((self.area)(&b.dimensions));
+            out.push(((self.area)(&b.dimensions), None));
         } else if inline && b.kind == BoxKind::LineBox {
             self.line(b, id, out);
         } else {
@@ -132,7 +151,7 @@ impl Rects<'_> {
             for c in &b.children {
                 let block = c.kind == BoxKind::BlockContainer && matches!(c.style, BoxStyleRef::Node(_));
                 if inline && block && self.is_in(c, id) && !is_out_of_flow(&style_of(self.styled, c)) {
-                    out.push(c.dimensions.border_box()); // a block in an inline element
+                    out.push((c.dimensions.border_box(), None)); // a block in an inline element
                 } else if self.walk(c, id, inline, (&mut *out, &mut *position)) && !columns {
                     break;
                 }
@@ -144,11 +163,30 @@ impl Rects<'_> {
             }
             if self.seen && element && out.len() > from && *position == Position::Static {
                 let (x, y) = self.doc.scroll_offset(b.style.node());
-                out[from..].iter_mut().for_each(|r| (r.x, r.y) = (r.x - x, r.y - y));
+                for (r, m) in &mut out[from..] {
+                    match m {
+                        None => (r.x, r.y) = (r.x - x, r.y - y),
+                        Some(m) => *m = Map::Flat([1.0, 0.0, 0.0, 1.0, -x, -y]).then(m),
+                    }
+                }
+            }
+            // E148-M3: they are in space with it, or seen on its plane.
+            if self.seen && element && out[from..].iter().any(|r| r.1.is_some()) {
+                let lens = lens(b, self.styled, (0.0, 0.0));
+                let flat = !preserves_3d(b, self.styled);
+                for m in out[from..].iter_mut().filter_map(|r| r.1.as_mut()) {
+                    *m = lens.map_or(*m, |l| l.then(m));
+                    *m = if flat { m.flattened() } else { *m };
+                }
             }
         }
         if let Some(m) = transform_of(b, self.styled).filter(|_| self.seen && out.len() > from) {
-            out[from..].iter_mut().for_each(|r| *r = transformed(m, *r));
+            out[from..].iter_mut().for_each(|r| r.1 = Some(r.1.map_or(m, |n| m.then(&n))));
+        }
+        if out[from..].iter().any(|r| matches!(r.1, Some(Map::Deep(_))))
+            && in_inline(b, self.styled, self.doc)
+        {
+            out[from..].iter_mut().for_each(|r| r.1 = r.1.map(|m| m.flattened()));
         }
         if let Some(s) = b.own_style(self.styled).filter(|_| element && out.len() > from) {
             if *position == Position::Static && matches!(s.position, Position::Absolute | Position::Fixed) {
@@ -164,7 +202,7 @@ impl Rects<'_> {
     }
 
     /// The part of the inline element `id` on a line.
-    fn line(&self, line: &LayoutBox, id: NodeId, out: &mut Vec<Rect>) {
+    fn line(&self, line: &LayoutBox, id: NodeId, out: &mut Vec<(Rect, Option<Map>)>) {
         let mut extent: Option<(f32, f32)> = None;
         let mut height: Option<(f32, f32)> = None;
         let mut baseline = line.dimensions.content.y + line.baseline;
@@ -186,7 +224,7 @@ impl Rects<'_> {
             let r = b.dimensions.border_box();
             // E117-M4: and an atomic inline (an `<svg>`, a `<canvas>`) is its box.
             if own && b.kind != BoxKind::TextRun {
-                out.push((self.area)(&b.dimensions));
+                out.push(((self.area)(&b.dimensions), None));
                 continue;
             }
             if own {
@@ -201,6 +239,6 @@ impl Rects<'_> {
         let (Some((x, right)), Some(style)) = (extent, self.styled.get(id)) else { return };
         let lm = style_line_metrics(style, self.measurer);
         let (y, height) = height.unwrap_or((baseline - lm.ascent, lm.ascent + lm.descent));
-        out.push(Rect { x, y, width: right - x, height });
+        out.push((Rect { x, y, width: right - x, height }, None));
     }
 }

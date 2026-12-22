@@ -258,10 +258,7 @@ fn point_at(frags: &[Frag], fonts: &FontDb, (x, y): (f32, f32)) -> Option<Positi
     });
     let (_, f) = near.min_by(|a, b| a.0 .0.total_cmp(&b.0 .0).then(a.0 .1.total_cmp(&b.0 .1)))?;
     // Page space → the fragment's layout space.
-    let mut lx = x;
-    if let Some(t) = f.sp.m.and_then(|m| display::to_transform(m).invert()) {
-        lx = t.sx * x + t.kx * y + t.tx;
-    }
+    let lx = f.sp.back((x, y)).map_or(x, |p| p.0);
     // shortcut: O(n²) in the fragment's length — every prefix is measured
     // from scratch; measure incrementally when drags over long lines lag.
     let off = |k: usize| (f.rect.x + f.x_at(k, fonts) - lx).abs();
