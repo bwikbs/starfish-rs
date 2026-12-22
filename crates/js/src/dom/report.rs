@@ -22,13 +22,21 @@ pub(crate) struct Rejection {
     handled: bool,
 }
 
-/// `(message, filename, lineno, colno)` of an uncaught exception: an
+/// What an `ErrorEvent` says: message, filename, lineno, colno, error.
+pub(crate) type Description = (String, String, u32, u32, JsValue);
+
+/// The [`Description`] of an uncaught exception: an
 /// `Error`'s kind, message and the position Boa recorded where it was made.
-/// `url`: the file when that is not known.
-pub(crate) fn describe(err: &JsError, url: String, ctx: &mut Context) -> (String, String, u32, u32) {
+/// `url`: the file when that is not known. E145-M4: of a script the page may not
+/// read, only that there was one.
+pub(crate) fn describe(err: &JsError, url: String, ctx: &mut Context) -> Description {
+    if muted(err, ctx) {
+        return ("Script error.".into(), String::new(), 0, 0, JsValue::null());
+    }
+    let error = crate::inspect::error(err, ctx);
     let Ok(native) = err.try_native(ctx) else {
-        let shown = crate::inspect::error(err, ctx).display().to_string();
-        return (format!("Uncaught {shown}"), url, 0, 0);
+        let shown = error.display().to_string();
+        return (format!("Uncaught {shown}"), url, 0, 0, error);
     };
     let head = match native.message() {
         "" => native.kind().to_string(),
@@ -37,9 +45,46 @@ pub(crate) fn describe(err: &JsError, url: String, ctx: &mut Context) -> (String
     let full = native.to_string();
     let at = full.strip_prefix(head.as_str()).and_then(position);
     // Code run by `eval` (an imported script) has no URL of its own.
-    let at = at.filter(|(file, _, _)| file.contains(':'));
+    let named = |(file, _, _): &(String, u32, u32)| file.contains(':');
+    // E145-M4: thrown where it was not made, or made without a position.
+    let at = at.filter(named).or_else(|| frame(err).filter(named));
     let (file, line, col) = at.unwrap_or((url, 0, 0));
-    (format!("Uncaught {head}"), file, line, col)
+    (format!("Uncaught {head}"), file, line, col, error)
+}
+
+/// The name of the scripts `importScripts` runs, as Boa shows it.
+#[cfg(feature = "workers")]
+pub(crate) const IMPORTED: &str = "eval at ";
+
+/// E145-M4: did `err` come from a script of another origin that did not allow the
+/// page to read it (HTML §8.1.4.6 "muted errors")? It did when the innermost
+/// function of a script on its way is one of such a script.
+fn muted(err: &JsError, ctx: &Context) -> bool {
+    let host = ctx.realm().host_defined();
+    let Some(scripts) = host.get::<DomState>().map(|s| &s.scripts) else {
+        return false;
+    };
+    let mute = scripts.mute.take();
+    if scripts.muted.borrow().is_empty() {
+        return false;
+    }
+    match frame(err) {
+        Some((path, _, _)) if path.contains("://") => scripts.muted.borrow().contains(&path),
+        // An inline script's, or none: the script did not even parse.
+        found => mute || found.is_some_and(|(p, _, _)| scripts.muted.borrow().contains(&p)),
+    }
+}
+
+/// The innermost function of a script `err` came through: file, line, column.
+fn frame(err: &JsError) -> Option<(String, u32, u32)> {
+    let text = err.to_string();
+    let mut frames = text.lines().filter_map(|l| l.strip_prefix("    at "));
+    let frame = frames.find(|f| !f.contains(" (native"))?;
+    let at = frame.rsplit_once(" (")?.1.strip_suffix(')')?;
+    let (at, col) = at.rsplit_once(':')?;
+    let (path, line) = at.rsplit_once(':')?;
+    let number = |n: &str| n.parse().unwrap_or(0); // `?` when Boa does not know
+    Some((path.to_string(), number(line), number(col)))
 }
 
 /// Boa's ` (file:line:col)` position suffix, split.
@@ -79,8 +124,7 @@ pub(crate) fn exception(ctx: &mut Context, err: &JsError) -> Option<String> {
         return Some(text);
     }
     let url = state(ctx, |s| s.current_url.borrow().to_string()).unwrap_or_default();
-    let (message, filename, lineno, colno) = describe(err, url, ctx);
-    let error = crate::inspect::error(err, ctx);
+    let (message, filename, lineno, colno, error) = describe(err, url, ctx);
     let init = [
         ("message", JsString::from(message).into()),
         ("filename", JsString::from(filename).into()),
@@ -102,6 +146,15 @@ pub(crate) fn report_error(_t: &JsValue, args: &[JsValue], ctx: &mut Context) ->
 
 /// The engine's note that `promise` was rejected, or got a handler after that.
 pub(crate) fn track(promise: JsObject, operation: OperationType, ctx: &Context) {
+    // E145-M4: not one a script the page may not read rejects.
+    let hidden = state(ctx, |s| {
+        let muted = s.scripts.muted.borrow();
+        let mut frames = ctx.stack_trace().map(|f| f.position().path.to_string());
+        !muted.is_empty() && frames.next().is_some_and(|p| muted.contains(&p))
+    });
+    if hidden == Some(true) && matches!(operation, OperationType::Reject) {
+        return;
+    }
     state(ctx, |s| {
         let mut list = s.rejections.borrow_mut();
         match operation {
@@ -133,6 +186,10 @@ pub(crate) fn rejections(ctx: &mut Context) -> Vec<String> {
         let Ok(promise) = JsPromise::from_object(r.promise.clone()) else { continue };
         let PromiseState::Rejected(reason) = promise.state() else { continue };
         let ty = if r.handled { "rejectionhandled" } else { "unhandledrejection" };
+        // E145-M4: `track` did not see the script; the error itself names it.
+        if muted(&JsError::from_opaque(reason.clone()), ctx) {
+            continue;
+        }
         let init = [("promise", r.promise.clone().into()), ("reason", reason.clone())];
         if !fire("PromiseRejectionEvent", ty, &init, ctx) && !r.handled {
             left.push(format!("Uncaught (in promise) {}", JsError::from_opaque(reason)));

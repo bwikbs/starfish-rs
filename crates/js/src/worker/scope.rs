@@ -323,8 +323,7 @@ fn scope_url(ctx: &Context) -> String {
 /// Report an uncaught exception (HTML §8.1.4.6 "report the exception").
 fn report(ctx: &mut Context, err: JsError) {
     let url = scope_url(ctx);
-    let (message, filename, lineno, colno) = dom::report::describe(&err, url, ctx);
-    let value = crate::inspect::error(&err, ctx);
+    let (message, filename, lineno, colno, value) = dom::report::describe(&err, url, ctx);
     report_parts(ctx, message, filename, lineno, colno, value);
 }
 
@@ -430,7 +429,7 @@ fn import_scripts(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
         // E145-M2: CSP, `nosniff` and the like.
         let ask = Load::plain(&client, &csp, "script-src", &url);
         let res = starfish_net::fetch::load(loader, &ask).ok();
-        let Some((res, _)) = res.filter(|(r, _)| !r.blocked_by_nosniff(true)) else {
+        let Some((res, readable)) = res.filter(|(r, _)| !r.blocked_by_nosniff(true)) else {
             if ask.blocked.get() {
                 dom::csp::violation(ctx, None, "script-src", url.as_str());
             }
@@ -443,7 +442,21 @@ fn import_scripts(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
         // shortcut: errors in an imported script carry no file name (Boa's
         // eval has no source path), pass one if Boa's eval takes it.
         let eval = ctx.intrinsics().objects().eval();
-        eval.call(&JsValue::undefined(), &[JsString::from(code).into()], ctx)?;
+        let ran = eval.call(&JsValue::undefined(), &[JsString::from(code).into()], ctx);
+        if readable {
+            ran?;
+            continue;
+        }
+        // E145-M4: what went wrong in a script of another origin is not told, nor
+        // what goes wrong in it later.
+        // shortcut: nor in any other script `importScripts` or `eval` ran then: Boa
+        // gives them all one name.
+        if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
+            state.scripts.muted.borrow_mut().insert(dom::report::IMPORTED.into());
+        }
+        if ran.is_err() {
+            return Err(dom_err(ctx, "NetworkError", &msg));
+        }
     }
     Ok(JsValue::undefined())
 }
