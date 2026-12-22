@@ -116,6 +116,10 @@ pub(crate) struct FrameState {
     /// The document's mutation version `children` was derived at.
     #[unsafe_ignore_trace]
     scanned: Cell<Option<u64>>,
+    /// E144-M14: how many nodes of the document [`sync`] looked at for an
+    /// `<iframe>`, and whether one was among them.
+    #[unsafe_ignore_trace]
+    iframes: Cell<(u32, bool)>,
     /// E144-M8: in the top realm: the realms custom elements of other realms
     /// moved to. Such an element outlives a frame that is removed.
     kept: boa_gc::GcRefCell<Vec<Realm>>,
@@ -325,6 +329,15 @@ fn sync(realm: &Realm) {
         if fs.scanned.replace(Some(version)) == Some(version) {
             return;
         }
+        let (mut seen, mut any) = fs.iframes.get();
+        while !any && seen < doc.node_count() {
+            any = doc.tag_name(NodeId::from_index(seen)) == Some("iframe");
+            seen += 1;
+        }
+        fs.iframes.set((seen, any));
+        if !any {
+            return; // nothing to walk the document for
+        }
         let mut old = std::mem::take(&mut *fs.children.borrow_mut());
         let mut children = Vec::new();
         let mut stack = vec![doc.root()];
@@ -452,6 +465,7 @@ fn create(
         children: boa_gc::GcRefCell::new(Vec::new()),
         scanned: Cell::new(None),
         kept: Default::default(),
+        iframes: Default::default(),
         loads: Cell::new(0),
         clean: Default::default(),
         code: RefCell::new(None),
@@ -707,6 +721,7 @@ pub(crate) fn install(ctx: &mut Context) {
             children: boa_gc::GcRefCell::new(Vec::new()),
             scanned: Cell::new(None),
             kept: Default::default(),
+            iframes: Default::default(),
             loads: Cell::new(0),
             clean: Default::default(),
             code: RefCell::new(None),
