@@ -1,6 +1,8 @@
 //! Bugs of Boa we ran into: what `third_party/boa_*` fixes, what an update did.
 
-use boa_engine::{Context, Source};
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use boa_engine::{Context, JsValue, Source};
 
 #[test]
 fn nested_arrow_functions_keep_this() {
@@ -63,4 +65,58 @@ fn later_scripts_lexical_declarations_are_seen() {
     let second = "const later = 5; let n = 1; g(); [f(), n, 'n' in globalThis].join()";
     let out = ctx.eval(Source::from_bytes(second)).unwrap();
     assert_eq!(out.as_string().unwrap().to_std_string_escaped(), "number:5,2,false");
+}
+
+/// `third_party/boa_engine`: `sort` takes any function, is stable, stops at the
+/// first throw, and keeps `undefined` and holes at the end.
+#[test]
+fn sort_takes_any_comparison() {
+    let code = "const all = (a) => new Set(a).size;
+        const n = [...Array(300).keys()];
+        for (let i = 0; i < 30; i++) n.sort(() => Math.random() - 0.5);
+        const one = [...n].sort(() => 1), typed = Float64Array.from(n).sort(() => Math.random() - 0.5);
+        const pairs = [...Array(200).keys()].map((i) => [(i * 7) % 5, i]);
+        pairs.sort((a, b) => a[0] - b[0]);
+        const stable = pairs.every((p, i) => !i || pairs[i - 1][0] < p[0]
+            || pairs[i - 1][0] === p[0] && pairs[i - 1][1] < p[1]);
+        let calls = 0, thrown = '';
+        try { [3, 2, 1].sort(() => { calls++; throw 'x'; }); } catch (e) { thrown = e; }
+        const rest = [3, , undefined, 1, 10].sort();
+        let few = 0; [...Array(1000).keys()].sort((a, b) => (few++, a - b));
+        let back = 0; [...Array(1000).keys()].reverse().sort((a, b) => (back++, a - b));
+        // Not a proper one, but it sorts in browsers.
+        const half = [3, 1, 2, 5, 4].sort((a, b) => a < b ? -1 : 0).join('');
+        [all(n), all(one), all(typed), stable, calls + thrown, rest.join('/'), 4 in rest, few, back, half,
+         n.sort((a, b) => a - b).every((x, i) => x === i), [].sort().length].join()";
+    let out = Context::default().eval(Source::from_bytes(code)).unwrap();
+    let out = out.as_string().unwrap().to_std_string_escaped();
+    assert_eq!(out, "300,300,300,true,1x,1/10/3//,false,999,1998,12345,true,0");
+}
+
+/// `Symbol.for` gives all threads one symbol for a key, also when they ask for it
+/// at the same moment: the registry is shared, and each realm of a page asks again.
+#[test]
+fn symbol_for_is_one_symbol_in_all_threads() {
+    const ROUNDS: usize = 300;
+    let arrived = AtomicUsize::new(0);
+    let ask = || {
+        let mut ctx = Context::default();
+        let ask = ctx.eval(Source::from_bytes("(i) => Symbol.for('race ' + i)")).unwrap();
+        let ask = ask.as_callable().unwrap();
+        let one = |i: usize| {
+            arrived.fetch_add(1, Ordering::SeqCst);
+            while arrived.load(Ordering::SeqCst) < 4 * (i + 1) {
+                std::thread::yield_now();
+            }
+            let symbol = ask.call(&JsValue::undefined(), &[i.into()], &mut ctx).unwrap();
+            symbol.as_symbol().unwrap().hash()
+        };
+        (0..ROUNDS).map(one).collect::<Vec<u64>>()
+    };
+    let all: Vec<Vec<u64>> = std::thread::scope(|s| {
+        let threads: Vec<_> = (0..4).map(|_| s.spawn(ask)).collect();
+        threads.into_iter().map(|t| t.join().unwrap()).collect()
+    });
+    let torn = (0..ROUNDS).filter(|&i| all.iter().any(|own| own[i] != all[0][i])).count();
+    assert_eq!(torn, 0);
 }

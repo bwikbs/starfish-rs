@@ -1350,9 +1350,8 @@ fn collect_auto_text(doc: &Document, node: NodeId, out: &mut String) {
 
 /// E108-M5: an element's directionality (HTML "the directionality"), "ltr"
 /// or "rtl": its own `dir`, else its `dir=auto` text, else its parent's.
-/// shortcut: a text control's `dir=auto` reads its children, not its value; read
-/// the value when a page needs it.
-pub(crate) fn directionality(doc: &Document, el: NodeId) -> &'static str {
+/// E143-M3: a text control's `dir=auto` reads its value.
+pub fn directionality(doc: &Document, el: NodeId) -> &'static str {
     let mut cur = Some(el);
     while let Some(n) = cur {
         if doc.tag_name(n).is_some() {
@@ -1361,12 +1360,16 @@ pub(crate) fn directionality(doc: &Document, el: NodeId) -> &'static str {
                 Some("rtl") => return "rtl",
                 _ if is_auto_direction(doc, n) => {
                     let mut text = String::new();
-                    collect_auto_text(doc, n, &mut text);
+                    match doc.tag_name(n) {
+                        Some("input" | "textarea") => text = doc.control_value(n),
+                        _ => collect_auto_text(doc, n, &mut text),
+                    }
                     return match first_strong_direction(&text) {
                         Direction::Rtl => "rtl",
                         _ => "ltr",
                     };
                 }
+                None if doc.input_kind(n) == Some("tel") => return "ltr",
                 _ => {}
             }
         }

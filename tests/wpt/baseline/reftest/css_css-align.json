@@ -1,63 +1,63 @@
 [
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-align/abspos/align-items-static-position-001.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-align/abspos/align-items-static-position-002.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 66,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-align/abspos/align-items-static-position.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 66,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-align/abspos/align-self-static-position-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 60,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-align/abspos/align-self-stretch-auto-margins-aspect-ratio.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-align/abspos/align-self-stretch-auto-size.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-align/abspos/justify-self-stretch-auto-margins-aspect-ratio.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 65,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-align/baseline-of-scrollable-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 54,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-align/baseline-rules/inline-table-inline-block-baseline-vert-rl.html"
@@ -71,28 +71,28 @@
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 49,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-align/baseline-rules/synthesized-baseline-table-cell-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 129,
+    "ms": 234,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-align/blocks/align-content-block-dynamic-content.html"
   },
   {
     "kind": "reftest",
-    "ms": 70,
-    "outcome": "pass",
+    "ms": 71,
+    "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-align/blocks/align-content-block-overflow-000.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 62,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-align/blocks/justify-self-block-in-inline-002.html"

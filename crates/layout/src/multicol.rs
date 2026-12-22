@@ -101,7 +101,7 @@ pub(crate) fn layout_multicol(
     });
 
     let source: Vec<LayoutBox> = b.children.iter().map(LayoutBox::fresh).collect();
-    let mut rest = std::mem::take(&mut b.children);
+    let (parts, last) = at_spanners(std::mem::take(&mut b.children), styled, doc);
     let (mut placed, mut rules) = (Vec::new(), Vec::new());
     let mut y = content.y;
     // In a column itself: the room to the end of that one, below `y`.
@@ -117,15 +117,21 @@ pub(crate) fn layout_multicol(
     };
     // The bottom margin of the spanner just above.
     let mut open = 0.0_f32;
-    loop {
-        let spanner = take_spanner(&mut rest, styled, doc);
-        if !rest.is_empty() {
-            let mut kids = std::mem::take(&mut rest);
+    let parts = parts.into_iter().map(|(kids, spanner)| (kids, Some(spanner)));
+    for (mut kids, spanner) in parts.chain([(last, None)]) {
+        if !kids.is_empty() {
             let mut nested = Vec::new();
             nested_in(&kids, styled, &mut nested);
             // To lay it out again with the ends of the columns known to those in it.
             let fresh = || kids.iter().map(LayoutBox::fresh).collect::<Vec<_>>();
-            let again = (!nested.is_empty()).then(fresh);
+            // shortcut: just for the outer two of columns in columns in columns (and
+            // the outer four with boxes of one column), as each level multiplies the
+            // laps; share them when a page nests more.
+            let (real, all) = cache.columns.get();
+            if !nested.is_empty() {
+                cache.columns.set((real + u32::from(n > 1), all + 1));
+            }
+            let again = (!nested.is_empty() && real < 2 && all < 4).then(fresh);
             for n in &nested {
                 cache.rows.borrow_mut().remove(&n.0);
             }
@@ -153,6 +159,7 @@ pub(crate) fn layout_multicol(
                 }
                 cache.measures.borrow_mut().clear();
             };
+            cache.columns.set((real, all));
             // What `measures` has can be the height of a box around one that has
             // rows, so the rows are not in its key: nothing measured with other rows
             // is there, as it is emptied when they change and when this is done.
@@ -161,6 +168,13 @@ pub(crate) fn layout_multicol(
             }
             let parts: Vec<&Part> = rows.iter().flat_map(|r| &r.parts).collect();
             let (mut k, strays) = (0, long.children.iter().any(|c| strays(c, styled)));
+            let (mut lifts, mut late) = (Vec::new(), f32::NEG_INFINITY);
+            if parts.len() > 1 {
+                lifted(&long.children, styled, late, &mut lifts);
+                lifts.sort_by(|a, b| a.0.total_cmp(&b.0));
+                turn(&mut long.children);
+            }
+            let mut lifts = lifts.into_iter().peekable();
             for (nth, row) in rows.iter().enumerate() {
                 // The columns at the end of a box with a height go down to its bottom.
                 let last = spanner.is_none() && nth + 1 == rows.len();
@@ -181,8 +195,16 @@ pub(crate) fn layout_multicol(
                     column.children = std::mem::take(&mut long.children);
                     if let Some(next) = parts.get(k) {
                         let (end, floor) = (part.end, part.origin + row.h);
-                        let cut = Cut { end, floor, from: next.from, strays };
-                        (column.children, long.children) = split_all(column.children, styled, &cut);
+                        let from = next.from;
+                        while let Some((_, top)) = lifts.next_if(|l| l.0 < from) {
+                            late = late.max(top);
+                        }
+                        let cut = Cut { end, floor, from, strays, late };
+                        (column.children, long.children) =
+                            split_all(column.children, false, styled, &cut);
+                    }
+                    if parts.len() > 1 {
+                        turn(&mut column.children);
                     }
                     for c in &mut column.children {
                         translate_box(c, dx, row.y - part.origin);
@@ -197,7 +219,7 @@ pub(crate) fn layout_multicol(
             }
             y = end;
         }
-        let Some((mut spanner, after)) = spanner else { break };
+        let Some(mut spanner) = spanner else { break };
         // The margins of two spanners in a row collapse.
         if let Some(s) = spanner.own_style(styled) {
             y -= open.min(resolve_or_zero(&s.margin_top, content.width)).max(0.0);
@@ -210,7 +232,11 @@ pub(crate) fn layout_multicol(
         let whole = monolithic(&spanner, styled) || avoids_break(&spanner, styled);
         let to = match whole {
             true => height,
-            false => needed(&spanner, styled, y).map_or(0.0, |to| to - y),
+            false => {
+                let mut levels = Levels::new();
+                note(&spanner, styled, true, &mut levels);
+                needed(&spanner, styled, &levels, y).map_or(0.0, |to| to - y)
+            }
         };
         if let Some(l) = left(y).filter(|l| to > l + EPS && left(y + l) > Some(l + EPS)) {
             translate_box(&mut spanner, 0.0, l);
@@ -219,7 +245,6 @@ pub(crate) fn layout_multicol(
         y += height;
         open = spanner.dimensions.margin.bottom;
         placed.push(spanner);
-        rest = after;
     }
     b.children = placed;
     b.source = Some(source);
@@ -228,37 +253,40 @@ pub(crate) fn layout_multicol(
     y - content.y
 }
 
-/// Take the first spanner out of `children`, with what comes after it; what comes
-/// before it stays. It can be in a block among them, which it divides.
+/// Part `children` at the spanners: each with what comes before it, and what is after
+/// the last. One can be in a block among them, which it divides.
 // shortcut: both parts of such a block have its margin, border and padding at the
 // top and the bottom, and its effects (`opacity`) are not on the spanner; upgrade
 // when a page has a spanner in a decorated block.
-fn take_spanner(
-    children: &mut Vec<LayoutBox>,
+fn at_spanners(
+    children: Vec<LayoutBox>,
     styled: &StyledTree,
     doc: &Document,
-) -> Option<(LayoutBox, Vec<LayoutBox>)> {
-    for i in 0..children.len() {
-        let c = &mut children[i];
+) -> (Vec<(Vec<LayoutBox>, LayoutBox)>, Vec<LayoutBox>) {
+    let (mut parts, mut rest) = (Vec::new(), Vec::new());
+    for mut c in children {
         let flows = |s: &&ComputedStyle| !c.is_inline_level() && !is_out_of_flow(s);
-        let Some(s) = c.own_style(styled).filter(flows) else { continue };
-        if s.column_span == ColumnSpan::All {
-            let after = children.split_off(i + 1);
-            return children.pop().map(|c| (c, after));
+        if let Some(s) = c.own_style(styled).filter(flows) {
+            if s.column_span == ColumnSpan::All {
+                parts.push((std::mem::take(&mut rest), c));
+                continue;
+            }
+            let alone = s.holds_fixed() || independent(&c, s, styled, doc);
+            if c.kind == BoxKind::BlockContainer && !alone {
+                let kids = std::mem::take(&mut c.children);
+                let (inner, last) = at_spanners(kids, styled, doc);
+                for (before, spanner) in inner {
+                    let mut upper = shell(&mut c);
+                    upper.children = before;
+                    rest.push(upper);
+                    parts.push((std::mem::take(&mut rest), spanner));
+                }
+                c.children = last;
+            }
         }
-        let alone = s.holds_fixed() || independent(c, s, styled, doc);
-        if c.kind != BoxKind::BlockContainer || alone {
-            continue;
-        }
-        if let Some((spanner, inner)) = take_spanner(&mut c.children, styled, doc) {
-            let mut lower = shell(c);
-            lower.children = inner;
-            let mut after = vec![lower];
-            after.append(&mut children.split_off(i + 1));
-            return Some((spanner, after));
-        }
+        rest.push(c);
     }
-    None
+    (parts, rest)
 }
 
 /// `b` without its children.
@@ -324,6 +352,11 @@ fn lift_floats(b: &mut LayoutBox, styled: &StyledTree) {
     if monolithic(b, styled) {
         return;
     }
+    let holds = |l: &LayoutBox| l.children.iter().any(|f| is_float(f, styled));
+    if !lines(b).any(holds) {
+        let blocks = b.children.iter_mut().filter(|c| c.kind != BoxKind::LineBox);
+        return blocks.for_each(|c| lift_floats(c, styled));
+    }
     for mut c in std::mem::take(&mut b.children) {
         if c.kind == BoxKind::LineBox {
             let kids = std::mem::take(&mut c.children).into_iter();
@@ -340,6 +373,9 @@ fn lift_floats(b: &mut LayoutBox, styled: &StyledTree) {
 /// What is no distance.
 const EPS: f32 = 0.05;
 
+/// The most columns. (A page can ask for any number of them.)
+const MOST: usize = 1000;
+
 /// What a column takes of the long column: from `from` on, with `origin` at its
 /// top, down to `end`.
 struct Part {
@@ -352,7 +388,7 @@ struct Part {
 struct Long<'a> {
     b: &'a LayoutBox,
     styled: &'a StyledTree,
-    low: Lows,
+    levels: Levels<'a>,
     end: f32,
     tallest: f32,
 }
@@ -378,15 +414,26 @@ fn rows(
     let mut rows = Vec::new();
     loop {
         let room = room.map(|r| (top + r - y).max(0.0));
-        let (h, parts) = columns(long, n, room, fills, start);
-        let Some(l) = left(y).filter(|l| h > l + EPS && rows.len() < 1000) else {
-            rows.push(Row { y, h, parts });
-            return rows;
+        let left_here = left(y).filter(|_| rows.len() < 1000);
+        // Most rows are too low for the rest without a search for its height.
+        let least = if fills { room.unwrap_or(0.0) } else { long.least(n, start) };
+        let least = room.map_or(least, |r| least.min(r));
+        let l = match left_here.filter(|l| least > l + EPS) {
+            Some(l) => l,
+            None => {
+                let (h, parts) = columns(long, n, room, fills, start);
+                let Some(l) = left_here.filter(|l| h > l + EPS) else {
+                    rows.push(Row { y, h, parts });
+                    return rows;
+                };
+                l
+            }
         };
-        let mut parts = long.parts(l, start);
+        let mut parts = long.parts(l, start, MOST.min(n as usize));
         // What is too high for this row can go to the next, if that is higher.
         let too_high = |p: &Part| {
-            needed(long.b, long.styled, p.from).is_some_and(|to| to - p.origin > l + EPS)
+            let to = needed(long.b, long.styled, &long.levels, p.from);
+            to.is_some_and(|to| to - p.origin > l + EPS)
         };
         let more = left(y + l) > Some(l + EPS);
         let fit = parts.iter().position(|p| more && too_high(p)).unwrap_or(n as usize);
@@ -405,21 +452,23 @@ fn rows(
 }
 
 /// How far down a column that starts with what is at `from` in `p` has to reach.
-fn needed(p: &LayoutBox, styled: &StyledTree, from: f32) -> Option<f32> {
-    let mut kids =
-        p.children.iter().filter(|c| !is_absolute(c, styled) && extent(c).1 > from + EPS);
-    let c = kids.next()?;
+fn needed(p: &LayoutBox, styled: &StyledTree, levels: &Levels, from: f32) -> Option<f32> {
+    let level = levels.get(&(p as *const _))?;
+    let rest = &level.kids[level.kids.partition_point(|k| k.reach <= from + EPS)..];
+    let mut rest = rest.iter().inspect(|_| look());
+    let Kid { b: c, top, bottom, .. } = rest.find(|k| k.bottom > from + EPS)?;
     if c.kind == BoxKind::LineBox {
         let (orphans, widows) = least_lines(p, styled);
-        let lines: Vec<&LayoutBox> = lines(p).filter(|l| extent(l).1 > from + EPS).collect();
+        let rest = &level.lines[level.lines.partition_point(|l| l.reach <= from + EPS)..];
+        let lines = rest.iter().filter(|l| l.bottom > from + EPS);
+        let lines: Vec<f32> = lines.take(orphans + widows).map(|l| l.bottom).collect();
         let whole = lines.len() < orphans + widows;
-        let last = if whole { lines.last() } else { lines.get(orphans.max(1) - 1) };
-        return last.map(|l| extent(l).1);
+        return if whole { lines.last() } else { lines.get(orphans.max(1) - 1) }.copied();
     }
     if monolithic(c, styled) || avoids_break(c, styled) {
-        return Some(extent(c).1);
+        return Some(*bottom);
     }
-    needed(c, styled, from).or(Some(extent(c).0))
+    needed(c, styled, levels, from).or(Some(*top))
 }
 
 /// Whether `b` is a multi-column box, cut into columns itself.
@@ -494,19 +543,17 @@ fn columns(
     fills: bool,
     start: (f32, f32),
 ) -> (f32, Vec<Part>) {
-    let parts = |h: f32| long.parts(h, start);
-    let content = long.b.dimensions.content;
-    let total = content.y + content.height - start.1;
+    let parts = |h: f32| long.parts(h, start, MOST);
+    let total = long.total(start);
     if fills {
         let parts = parts(room.unwrap_or(f32::INFINITY));
         // Without a height just a forced break ends a column.
         let used = parts.iter().map(|p| p.end - p.origin).fold(0.0, f32::max);
         return (room.unwrap_or(if parts.len() > 1 { used } else { total }), parts);
     }
-    let tall = long.tallest;
-    let least = (total / n as f32).max(tall);
+    let (tall, least) = (long.tallest, long.least(n, start));
     let n = parts(f32::INFINITY).len().max(n as usize);
-    let fits = |h: f32| parts(h).len() <= n;
+    let fits = |h: f32| long.parts(h, start, n.min(MOST)).len() <= n;
     let mut h = least;
     if !fits(h) {
         // Each column is seldom short of more than the tallest thing.
@@ -518,6 +565,9 @@ fn columns(
         }
         while h - low > 0.02 {
             let mid = (low + h) / 2.0;
+            if mid <= low || mid >= h {
+                break; // Large numbers are further apart than that.
+            }
             *(if fits(mid) { &mut h } else { &mut low }) = mid;
         }
         let used = parts(h).iter().map(|p| p.end - p.origin).fold(0.0, f32::max);
@@ -550,18 +600,30 @@ fn tallest(b: &LayoutBox, styled: &StyledTree) -> f32 {
 
 impl<'a> Long<'a> {
     fn new(b: &'a LayoutBox, styled: &'a StyledTree) -> Long<'a> {
-        let mut low = Lows::new();
-        let ends = b.children.iter().map(|c| lowest(c, styled, &mut low));
+        let mut levels = Levels::new();
+        note(b, styled, true, &mut levels);
+        let ends = b.children.iter().map(|c| lowest(c, styled));
         let end = ends.fold(b.dimensions.content.y, f32::max);
-        Long { b, styled, low, end, tallest: tallest(b, styled) }
+        Long { b, styled, levels, end, tallest: tallest(b, styled) }
     }
 
-    /// Where columns `h` high are cut; the first starts with what is at `from`.
-    fn parts(&self, h: f32, (mut from, mut origin): (f32, f32)) -> Vec<Part> {
-        let (within, end) = ((self.styled, &self.low), self.end);
+    /// How high the content is from `start` on.
+    fn total(&self, start: (f32, f32)) -> f32 {
+        let content = self.b.dimensions.content;
+        content.y + content.height - start.1
+    }
+
+    /// `n` columns of it are not lower than this.
+    fn least(&self, n: u32, start: (f32, f32)) -> f32 {
+        (self.total(start) / n as f32).max(self.tallest)
+    }
+
+    /// Where columns `h` high are cut; the first starts with what is at `from`. What
+    /// is left after `most` of them is one more.
+    fn parts(&self, h: f32, (mut from, mut origin): (f32, f32), most: usize) -> Vec<Part> {
+        let (within, end) = ((self.styled, &self.levels), self.end);
         let mut parts = Vec::new();
-        // (A page can ask for any number of columns.)
-        while h > EPS && parts.len() < 1000 {
+        while h > EPS && parts.len() < most {
             let floor = origin + h;
             let mut y = floor;
             while let Some(up) = higher(self.b, within, from, (y, floor)) {
@@ -637,20 +699,150 @@ fn lets_out(b: &LayoutBox, styled: &StyledTree) -> bool {
     !b.holds(styled).0 && b.children.iter().any(|c| out(c) || lets_out(c, styled))
 }
 
-/// The lowest edge of the boxes in a long column, each with what is in it.
-type Lows = HashMap<*const LayoutBox, f32>;
+/// The lowest edge of `b` with what is in it.
+fn lowest(b: &LayoutBox, styled: &StyledTree) -> f32 {
+    let own = extent(b).1;
+    seen_in(b, styled).fold(own, |y, c| y.max(lowest(c, styled)))
+}
 
-fn lowest(b: &LayoutBox, styled: &StyledTree, low: &mut Lows) -> f32 {
-    let mut bottom = extent(b).1;
-    if !monolithic(b, styled) && !clips(b, styled) {
-        let columns = b.in_rows;
-        let kids = b.children.iter().filter(|c| !columns || !is_piece(c, styled));
-        for c in kids.filter(|c| !is_unplaced(c, styled)) {
-            bottom = bottom.max(lowest(c, styled, low));
+/// Whether that is not below `y`.
+fn ends_above(b: &LayoutBox, styled: &StyledTree, y: f32) -> bool {
+    extent(b).1 <= y && seen_in(b, styled).all(|c| ends_above(c, styled, y))
+}
+
+/// The boxes in `b` that can reach further down than `b` does.
+fn seen_in<'a>(b: &'a LayoutBox, styled: &'a StyledTree) -> impl Iterator<Item = &'a LayoutBox> {
+    let whole = monolithic(b, styled) || clips(b, styled);
+    let kids = if whole { &[][..] } else { &b.children };
+    let kids = kids.iter().filter(move |c| !b.in_rows || !is_piece(c, styled));
+    kids.filter(move |c| !is_unplaced(c, styled))
+}
+
+/// What is in a box that columns can end in. The searches for the end of a column
+/// start and stop at the boxes near it, or they would go through all of the content
+/// for each column.
+#[derive(Default)]
+struct Level<'a> {
+    kids: Vec<Kid<'a>>,
+    lines: Vec<Line>,
+    /// Columns that nothing but their pieces is in: nothing in them ends a column.
+    pieces: bool,
+}
+
+type Levels<'a> = HashMap<*const LayoutBox, Level<'a>>;
+
+struct Line {
+    top: f32,
+    bottom: f32,
+    /// The lowest edge of this and those before it.
+    reach: f32,
+}
+
+/// A box in another, not an absolutely positioned one.
+struct Kid<'a> {
+    b: &'a LayoutBox,
+    top: f32,
+    bottom: f32,
+    /// The lowest edge of what is in it, if that is seen.
+    below: f32,
+    /// Of this and those before it: the lowest edge of what is in them, also if it is
+    /// not seen; that of those in the flow; and the last block in the flow.
+    reach: f32,
+    flow_end: Option<f32>,
+    before: Option<usize>,
+    /// From this one on: the first that can have a forced break in it or before it,
+    /// and the one with the highest top.
+    breaks: usize,
+    highest: usize,
+}
+
+/// Note what is in `b`, and in the boxes there, in `all`. Returns the lowest edge
+/// and whether there can be a forced break. `seen`: no box around `b` hides it.
+fn note<'a>(
+    b: &'a LayoutBox,
+    styled: &StyledTree,
+    seen: bool,
+    all: &mut Levels<'a>,
+) -> (f32, bool) {
+    let mut level = Level::default();
+    let (mut kids, mut forced) = (Vec::<Kid>::new(), Vec::new());
+    let (mut low, mut any) = (f32::NEG_INFINITY, false);
+    // Whether the last block in the flow has one.
+    let mut open = false;
+    for c in &b.children {
+        if is_unplaced(c, styled) {
+            any |= forces(c, styled);
+            continue;
+        }
+        let ((top, bottom), line) = (extent(c), c.kind == BoxKind::LineBox);
+        let piece = b.in_rows && is_piece(c, styled);
+        let (mut below, mut breaks) = (bottom, false);
+        if line {
+            let reach = level.lines.last().map_or(bottom, |l| l.reach.max(bottom));
+            level.lines.push(Line { top, bottom, reach });
+        } else if monolithic(c, styled) {
+            breaks = forces(c, styled);
+        } else {
+            let clips = clips(c, styled);
+            let inner = note(c, styled, seen && !piece && !clips, all);
+            below = if clips { bottom } else { bottom.max(inner.0) };
+            breaks = inner.1 || forces_itself(c, styled);
+        }
+        if !piece {
+            low = low.max(below);
+        }
+        any |= breaks;
+        if is_absolute(c, styled) {
+            continue;
+        }
+        let (last, flows) = (kids.last(), !is_float(c, styled));
+        let end = last.and_then(|k| k.flow_end);
+        let before = last.and_then(|k| k.before);
+        kids.push(Kid {
+            b: c,
+            top,
+            bottom,
+            below: if seen && !piece { below } else { bottom },
+            reach: last.map_or(below, |k| k.reach.max(below)).max(top),
+            flow_end: if flows { Some(end.map_or(bottom, |e| e.max(bottom))) } else { end },
+            before: if flows && !line { Some(kids.len()) } else { before },
+            breaks: 0,
+            highest: 0,
+        });
+        forced.push(breaks || open);
+        if flows && !line {
+            open = breaks;
         }
     }
-    low.insert(b, bottom);
-    bottom
+    let (mut breaks, mut highest) = (kids.len(), kids.len().saturating_sub(1));
+    for i in (0..kids.len()).rev() {
+        breaks = if forced[i] { i } else { breaks };
+        highest = if kids[i].top <= kids[highest].top { i } else { highest };
+        (kids[i].breaks, kids[i].highest) = (breaks, highest);
+    }
+    let (columns, spanners) = (is_cut(b, styled), kids.iter().any(|k| spans(k.b, styled)));
+    (level.kids, level.pieces) = (kids, columns && !spanners);
+    all.insert(b, level);
+    // (`higher` looks at each spanner between pieces, which `low` leaves out.)
+    (low, any || columns && spanners)
+}
+
+/// Whether there is a forced break before or after `b`.
+fn forces_itself(b: &LayoutBox, styled: &StyledTree) -> bool {
+    let forced = |s: &ComputedStyle| s.breaks.0.forces_column() || s.breaks.1.forces_column();
+    style(b, styled).is_some_and(forced)
+}
+
+/// Whether there is one at `b` or a block in it.
+fn forces(b: &LayoutBox, styled: &StyledTree) -> bool {
+    let mut blocks = b.children.iter().filter(|c| c.kind != BoxKind::LineBox);
+    forces_itself(b, styled) || blocks.any(|c| forces(c, styled))
+}
+
+/// Count a box that the search for the end of a column looks at.
+fn look() {
+    #[cfg(test)]
+    crate::cache::COLUMN_LOOKS.with(|c| c.set(c.get() + 1));
 }
 
 /// Whether nothing can break in `b` (CSS Break 3 §4.1).
@@ -691,24 +883,43 @@ fn wanted<'a>(mut b: &'a LayoutBox, styled: &StyledTree, after: bool) -> Break {
 /// the bottom of the column.
 fn higher(
     p: &LayoutBox,
-    (styled, low): (&StyledTree, &Lows),
+    (styled, levels): (&StyledTree, &Levels),
     from: f32,
     (y, floor): (f32, f32),
 ) -> Option<f32> {
+    let level = levels.get(&(p as *const _)).filter(|l| !l.pieces)?;
     // Of a multi-column box just the spanners: its columns end where this one does.
     let columns = is_cut(p, styled);
-    if let Some(up) = between_lines(p, styled, from, y).filter(|_| !columns) {
+    let up = || between_lines(&level.lines, least_lines(p, styled), from, y);
+    if let Some(up) = (!columns).then(up).flatten() {
         return Some(up);
     }
-    let (mut before, mut past): (Option<&LayoutBox>, bool) = (None, false);
-    let blocks = p.children.iter().filter(|c| c.kind != BoxKind::LineBox);
-    for c in blocks.filter(|c| !is_absolute(c, styled)) {
-        let (top, bottom) = extent(c);
-        if top > y + EPS && std::mem::replace(&mut past, true) {
-            continue; // Of those below just the first can want no break before it.
+    let kids = &level.kids;
+    let last = |i: usize| Some(kids[kids[i.checked_sub(1)?].before?].b);
+    // Those before are in a column before, those up to `near` are above `y`.
+    let mut i = kids.partition_point(|k| k.reach < from);
+    let near = kids.partition_point(|k| k.reach < y - 2.0 * EPS);
+    let (mut before, mut past): (Option<&LayoutBox>, bool) = (last(i), false);
+    while i < kids.len() {
+        look();
+        let k = &kids[i];
+        if k.breaks.min(near) > i {
+            i = k.breaks.min(near);
+            before = last(i);
+            continue; // No column has to end in these.
+        }
+        i += 1;
+        let Kid { b: c, top, bottom, below, .. } = *k;
+        // Of those below just the first can want no break before it. (A float beside
+        // lines, the only thing that is, does not.)
+        let line = c.kind == BoxKind::LineBox;
+        if line || top > y + EPS && std::mem::replace(&mut past, true) {
+            if kids[k.highest].top > y + EPS {
+                break;
+            }
+            continue;
         }
         let flows = !is_float(c, styled);
-        let below = low.get(&(c as *const _)).copied().unwrap_or(bottom);
         if top < from && below <= from + EPS {
             before = if flows { Some(c) } else { before };
             continue; // All of it is in a column before.
@@ -744,7 +955,7 @@ fn higher(
         let inside = top < y - EPS && bottom > y + EPS;
         // (Nor does a column end in the border or padding above the content.)
         let edge = y < c.dimensions.content.y - EPS
-            || is_cut(c, styled) && needed(c, styled, top).is_some_and(|to| to > y + EPS);
+            || is_cut(c, styled) && needed(c, styled, levels, top).is_some_and(|to| to > y + EPS);
         if inside && top > from + EPS && (whole || edge || avoids_break(c, styled)) {
             return Some(top);
         }
@@ -753,7 +964,7 @@ fn higher(
         }
         // What sticks out of a box that ends above has the room of the column.
         let to = if bottom <= y + EPS && below <= floor + EPS { floor } else { y };
-        if let Some(up) = higher(c, (styled, low), from, (to, floor)).filter(|up| *up < y - EPS) {
+        if let Some(up) = higher(c, (styled, levels), from, (to, floor)).filter(|up| *up < y - EPS) {
             // Not between the top of a box and the first one in it.
             let first = up <= c.dimensions.content.y + EPS && top > from + EPS;
             return Some(if first { up.min(top) } else { up });
@@ -763,43 +974,63 @@ fn higher(
 }
 
 /// [`higher`] for a box of lines: at the top of one, with `orphans` and `widows`.
-fn between_lines(p: &LayoutBox, styled: &StyledTree, from: f32, y: f32) -> Option<f32> {
-    let lines: Vec<&LayoutBox> = lines(p).collect();
-    let first = lines.iter().position(|l| extent(l).0 >= from - EPS)?;
-    let cut = lines.iter().position(|l| extent(l).1 > y + EPS)?;
-    if cut < first || extent(lines[first]).0 >= y - EPS {
+fn between_lines(
+    lines: &[Line],
+    (orphans, widows): (usize, usize),
+    from: f32,
+    y: f32,
+) -> Option<f32> {
+    let near = lines.partition_point(|l| l.reach < from - EPS);
+    let first = near + lines[near..].iter().position(|l| l.top >= from - EPS)?;
+    let cut = lines.partition_point(|l| l.reach <= y + EPS);
+    if cut == lines.len() || cut < first || lines[first].top >= y - EPS {
         return None;
     }
-    let (orphans, widows) = least_lines(p, styled);
     let mut at = cut.min(lines.len().saturating_sub(widows));
     if first == 0 && at < orphans {
         at = 0;
     }
     if at <= first {
         // All of it goes to the next column, if it is not at the top of this one.
-        let top = extent(lines[first]).0;
+        let top = lines[first].top;
         if first == 0 && top > from + EPS {
             return Some(top);
         }
         at = cut.max(first + 1);
     }
-    Some(extent(lines.get(at)?).0).filter(|top| *top < y - EPS)
+    Some(lines.get(at)?.top).filter(|top| *top < y - EPS)
 }
 
 /// Where the content goes on after a column that ends at `y`: the margins between
 /// two boxes are dropped there, but for the one below a forced break.
-fn resume(p: &LayoutBox, (styled, low): (&StyledTree, &Lows), (y, floor): (f32, f32)) -> Part {
-    let (mut before, mut after): (Option<f32>, Option<&LayoutBox>) = (None, None);
+fn resume(
+    p: &LayoutBox,
+    (styled, levels): (&StyledTree, &Levels),
+    (y, floor): (f32, f32),
+) -> Part {
+    let level = levels.get(&(p as *const _)).filter(|l| !l.pieces);
+    let kids = level.map_or(&[][..], |l| &l.kids);
+    let near = kids.partition_point(|k| k.reach < y - EPS);
+    let mut before = near.checked_sub(1).and_then(|i| kids[i].flow_end);
+    let mut after: Option<&Kid> = None;
     let mut over: Option<Part> = None;
     let columns = is_cut(p, styled);
-    let kids = p.children.iter().filter(|c| !columns || spans(c, styled));
-    for c in kids.filter(|c| !is_absolute(c, styled)) {
-        let (top, bottom) = extent(c);
-        let below = low.get(&(c as *const _)).copied().unwrap_or(bottom);
+    for k in &kids[near..] {
+        look();
+        let highest = &kids[k.highest];
+        if highest.top >= y - EPS {
+            // All from here on are below.
+            after = after.filter(|a| a.top <= highest.top).or(Some(highest));
+            break;
+        }
+        let Kid { b: c, top, bottom, below, .. } = *k;
+        if columns && !spans(c, styled) {
+            continue;
+        }
         if top < y - EPS && (bottom > y + EPS || below > floor + EPS) {
             let part = match monolithic(c, styled) {
                 true => Part { from: bottom, origin: bottom, end: bottom },
-                false => resume(c, (styled, low), (y, floor)),
+                false => resume(c, (styled, levels), (y, floor)),
             };
             if over.as_ref().is_none_or(|o| part.from < o.from) {
                 over = Some(part);
@@ -808,11 +1039,11 @@ fn resume(p: &LayoutBox, (styled, low): (&StyledTree, &Lows), (y, floor): (f32, 
             if !is_float(c, styled) {
                 before = Some(before.map_or(bottom, |b| b.max(bottom)));
             }
-        } else if after.is_none_or(|a| top < extent(a).0) {
-            after = Some(c);
+        } else if after.is_none_or(|a| top < a.top) {
+            after = Some(k);
         }
     }
-    match (over, before, after) {
+    match (over, before, after.map(|k| k.b)) {
         (Some(part), ..) => part,
         (None, Some(end), Some(c)) if !columns => {
             let forced = wanted(c, styled, false).forces_column();
@@ -833,6 +1064,8 @@ struct Cut {
     from: f32,
     /// Whether something can be above the cut in a box below it.
     strays: bool,
+    /// Something above the cut can come after a box that is not lower than this.
+    late: f32,
 }
 
 /// The highest edge of `b` and of what is in it.
@@ -854,18 +1087,61 @@ fn strays(b: &LayoutBox, styled: &StyledTree) -> bool {
     kids.any(|c| extent(c).0 < top || strays(c, styled))
 }
 
+/// Note in `out` what in `kids` is higher than a box before it, or than the one it is
+/// in, which starts at `top`: its highest edge, and where that box starts. Returns the
+/// highest edge of all.
+fn lifted(kids: &[LayoutBox], styled: &StyledTree, top: f32, out: &mut Vec<(f32, f32)>) -> f32 {
+    let (mut high, mut low) = (f32::INFINITY, top);
+    for c in kids {
+        let mut edge = extent(c).0;
+        let own = edge;
+        if !monolithic(c, styled) && !is_unplaced(c, styled) {
+            edge = edge.min(lifted(&c.children, styled, own, out));
+        }
+        if edge < low {
+            out.push((edge, low));
+        }
+        (high, low) = (high.min(edge), low.max(own));
+    }
+    high
+}
+
+/// Turn the order of the boxes in `kids` around, at all depths: [`split_all`] takes
+/// what is in a column from the end, so that the rest stays where it is.
+fn turn(kids: &mut [LayoutBox]) {
+    kids.reverse();
+    for c in kids.iter_mut().filter(|c| c.kind != BoxKind::LineBox) {
+        turn(&mut c.children);
+    }
+}
+
+/// The parts of `kids`, turned around, in the column above and in those below.
+/// `columns`: they are the pieces of the rows of a multi-column box.
 fn split_all(
-    kids: Vec<LayoutBox>,
+    mut kids: Vec<LayoutBox>,
+    columns: bool,
     styled: &StyledTree,
     cut: &Cut,
 ) -> (Vec<LayoutBox>, Vec<LayoutBox>) {
     let (mut up, mut down) = (Vec::new(), Vec::new());
-    for c in kids {
-        let (above, below) = split(c, styled, cut);
+    while let Some(c) = kids.pop() {
+        look();
+        let top = extent(&c).0;
+        if top >= cut.from && top > cut.late {
+            kids.push(c);
+            break; // So are all after it.
+        }
+        let (above, below) = match columns && is_piece(&c, styled) {
+            true if top < cut.from - EPS => (Some(c), None),
+            true => (None, Some(c)),
+            false => split(c, styled, cut),
+        };
         up.extend(above);
         down.extend(below);
     }
-    (up, down)
+    up.reverse();
+    kids.extend(down.into_iter().rev());
+    (up, kids)
 }
 
 /// The parts of `b` in the column above and in those below.
@@ -880,22 +1156,12 @@ fn split(
         return (None, Some(b));
     }
     let kept = bottom <= cut.from + EPS
-        && (clips(&b, styled) || lowest(&b, styled, &mut Lows::new()) <= cut.floor + EPS);
+        && (clips(&b, styled) || ends_above(&b, styled, cut.floor + EPS));
     if monolithic(&b, styled) || is_unplaced(&b, styled) || kept {
         return if late { (None, Some(b)) } else { (Some(b), None) };
     }
     let columns = b.in_rows;
-    let kids = std::mem::take(&mut b.children);
-    let (mut up, mut down) = (Vec::new(), Vec::new());
-    for c in kids {
-        let (above, below) = match columns && is_piece(&c, styled) {
-            true if extent(&c).0 < cut.from - EPS => (Some(c), None),
-            true => (None, Some(c)),
-            false => split(c, styled, cut),
-        };
-        up.extend(above);
-        down.extend(below);
-    }
+    let (up, down) = split_all(std::mem::take(&mut b.children), columns, styled, cut);
     if down.is_empty() && !late && bottom <= cut.from + EPS {
         b.children = up;
         return (Some(b), None);

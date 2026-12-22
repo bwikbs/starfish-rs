@@ -450,6 +450,7 @@ fn a_custom_element_moves_to_a_frame() {
         "<body><iframe id=f></iframe><script>\
          class X extends HTMLElement { go() { return super.closest('body'); } }\
          customElements.define('x-a', X);\
+         onerror = function (m, u, l, c, e) { console.log(m, l, c, e && e.stack) };\
          onload = function () {\
          var d = document.getElementById('f').contentDocument, e = document.createElement('x-a');\
          for (var i = 0; i < 50; i++) document.createElement('i');\
@@ -494,6 +495,20 @@ fn traversals_of_a_frame_do_not_starve_the_page() {
         &files,
     );
     assert_eq!(lines(&out), ["true"]);
+}
+
+/// E143-M6: the window of `<iframe src="javascript:''">` is the one a script got
+/// before that ran, and the element is told of a load.
+#[test]
+fn an_empty_javascript_url_keeps_the_window() {
+    let page = "<iframe id=f src=\"javascript:''\" onload=\"console.log('load')\"></iframe>\
+        <script>var w = window[0];\
+        w.onmessage = function (e) { console.log(e.data, w === window[0]) };\
+        w.postMessage('got', '*')</script>";
+    let out = run(page, &Files(&[]));
+    let mut out = lines(&out);
+    out.sort_unstable();
+    assert_eq!(out, ["got true", "load"]);
 }
 
 /// E144-M10: the pages of two origins send each other messages, ports and

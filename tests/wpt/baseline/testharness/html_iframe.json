@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 791,
+    "ms": 816,
     "outcome": "fail",
     "subtests": [
       {
@@ -24,7 +24,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 224,
+    "ms": 228,
     "outcome": "fail",
     "subtests": [
       {
@@ -47,7 +47,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 214,
+    "ms": 208,
     "outcome": "fail",
     "subtests": [
       {
@@ -60,7 +60,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 128,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -73,7 +73,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -86,7 +86,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 208,
+    "ms": 198,
     "outcome": "pass",
     "subtests": [
       {
@@ -137,7 +137,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 203,
+    "ms": 207,
     "outcome": "pass",
     "subtests": [
       {
@@ -150,7 +150,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -163,7 +163,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 471,
+    "ms": 466,
     "outcome": "pass",
     "subtests": [
       {
@@ -176,7 +176,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 269,
+    "ms": 223,
     "outcome": "fail",
     "subtests": [
       {
@@ -189,13 +189,13 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
-    "outcome": "fail",
+    "ms": 122,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: expected (undefined) undefined but got (object) Element node <img name=\"namedimage\"></img>",
+        "message": null,
         "name": "A named property must return an element as-is if its name attribute matches",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -218,17 +218,17 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected (number) 2 but got (undefined) undefined",
+        "message": null,
         "name": "An element with identical name and id attributes should occur in the HTMLCollection once, not twice",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/html/browsers/the-window-object/named-access-on-the-window-object/basics.html"
   },
   {
     "kind": "testharness",
-    "ms": 117,
-    "outcome": "fail",
+    "ms": 132,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -236,14 +236,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected (object) Element node <img name=\"changing-name-one\"></img> but got (undefined) undefined",
+        "message": null,
         "name": "Changing an attribute must update the named properties (name)",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected (object) Element node <img name=\"still-match\" id=\"other\"></img> but got (undefined) undefined",
+        "message": null,
         "name": "Changing an attribute must not remove the named properties if a different attribute still matches (id)",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -261,19 +261,19 @@
   {
     "kind": "testharness",
     "ms": 218,
-    "outcome": "fail",
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_not_equals: [[GetOwnProperty]] on named prototype object should return something got disallowed value undefined",
+        "message": null,
         "name": "Named access across globals",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/html/browsers/the-window-object/named-access-on-the-window-object/cross-global-npo.html"
   },
   {
     "kind": "testharness",
-    "ms": 426,
+    "ms": 390,
     "outcome": "fail",
     "subtests": [
       {
@@ -296,7 +296,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [
       {
@@ -337,26 +337,26 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
-    "outcome": "fail",
+    "ms": 121,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_true: expected true got false",
+        "message": null,
         "name": "A named property must return a HTMLCollection if there are multiple matches",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/html/browsers/the-window-object/named-access-on-the-window-object/multi-match.html"
   },
   {
     "kind": "testharness",
-    "ms": 121,
-    "outcome": "fail",
+    "ms": 127,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": null,
         "name": "Only elements with specific local names may be returned if their name attribute matches",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -364,17 +364,17 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected (object) Element node <img name=\"removed\"></img> but got (undefined) undefined",
+        "message": null,
         "name": "Removing an element for which the name attribute is not tracked, must not cause errors upon removing it",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/html/browsers/the-window-object/named-access-on-the-window-object/name-attribute-elements.html"
   },
   {
     "kind": "testharness",
-    "ms": 319,
-    "outcome": "fail",
+    "ms": 304,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -382,9 +382,9 @@
         "pass": true
       },
       {
-        "message": "assert_true: expected true got false",
+        "message": null,
         "name": "Check if window['a'] contains all embed, form, img, and object elements, and their order",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -392,9 +392,9 @@
         "pass": true
       },
       {
-        "message": "assert_true: expected true got false",
+        "message": null,
         "name": "Check if window['b'] returns the elements with the id='b'",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -411,7 +411,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2345,
+    "ms": 2843,
     "outcome": "fail",
     "subtests": [
       {
@@ -420,9 +420,9 @@
         "pass": true
       },
       {
-        "message": "abc is not defined",
+        "message": null,
         "name": "Window's associated Document object is used for finding named objects (<object> via srcdoc <iframe>)",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -430,7 +430,7 @@
         "pass": true
       },
       {
-        "message": "abc is not defined",
+        "message": "assert_equals: expected (undefined) undefined but got (object) Element node <object name=\"abc\" data=\"about:blank\"></object>",
         "name": "Window's associated Document object is used for finding named objects (<object> with browsing ccontext via srcdoc <iframe)>",
         "pass": false
       },
@@ -440,9 +440,9 @@
         "pass": true
       },
       {
-        "message": "abc is not defined",
+        "message": null,
         "name": "Window's associated Document object is used for finding named objects (<object> via same-origin <iframe>)",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -450,7 +450,7 @@
         "pass": true
       },
       {
-        "message": "abc is not defined",
+        "message": "assert_equals: expected (undefined) undefined but got (object) Element node <object name=\"abc\" data=\"about:blank\"></object>",
         "name": "Window's associated Document object is used for finding named objects (<object> with browsing ccontext via same-origin <iframe)>",
         "pass": false
       },
@@ -460,9 +460,9 @@
         "pass": true
       },
       {
-        "message": "abc is not defined",
+        "message": null,
         "name": "Window's associated Document object is used for finding named objects (<object> via cross-site <iframe>)",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -470,7 +470,7 @@
         "pass": true
       },
       {
-        "message": "abc is not defined",
+        "message": "assert_equals: expected (undefined) undefined but got (object) Element node <object name=\"abc\" data=\"about:blank\"></object>",
         "name": "Window's associated Document object is used for finding named objects (<object> with browsing ccontext via cross-site <iframe)>",
         "pass": false
       }
@@ -497,18 +497,18 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
-    "outcome": "fail",
+    "ms": 132,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": null,
         "name": "Property on window.",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": null,
         "name": "Property on Window.prototype.",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -525,7 +525,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 117,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [
       {
@@ -570,9 +570,9 @@
         "pass": true
       },
       {
-        "message": "assert_true: gsp.hasOwnProperty(\"bar\") expected true got false",
+        "message": null,
         "name": "Static name on the prototype",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -599,7 +599,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 218,
+    "ms": 208,
     "outcome": "pass",
     "subtests": [
       {
@@ -612,7 +612,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 121,
     "outcome": "fail",
     "subtests": [
       {
@@ -655,7 +655,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 335,
+    "ms": 330,
     "outcome": "fail",
     "subtests": [
       {
@@ -1306,7 +1306,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 319,
+    "ms": 329,
     "outcome": "fail",
     "subtests": [
       {
@@ -1319,7 +1319,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 421,
+    "ms": 431,
     "outcome": "fail",
     "subtests": [
       {
@@ -1377,7 +1377,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 456,
+    "ms": 421,
     "outcome": "fail",
     "subtests": [
       {
@@ -1395,7 +1395,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 213,
+    "ms": 218,
     "outcome": "fail",
     "subtests": [
       {
@@ -1438,7 +1438,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 243,
+    "ms": 233,
     "outcome": "fail",
     "subtests": [
       {
@@ -1476,7 +1476,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 461,
+    "ms": 466,
     "outcome": "fail",
     "subtests": [
       {
@@ -2389,8 +2389,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
-    "outcome": "fail",
+    "ms": 162,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -2403,9 +2403,9 @@
         "pass": true
       },
       {
-        "message": "assert_class_string: expected \"[object WindowProperties]\" but got \"[object EventTarget]\"",
+        "message": null,
         "name": "Global scope polluter",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2422,7 +2422,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 223,
+    "ms": 218,
     "outcome": "fail",
     "subtests": [
       {
@@ -2445,7 +2445,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 132,
     "outcome": "timeout",
     "subtests": [
       {
@@ -2471,7 +2471,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 314,
+    "ms": 319,
     "outcome": "pass",
     "subtests": [
       {
@@ -2484,7 +2484,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 436,
+    "ms": 309,
     "outcome": "timeout",
     "subtests": [
       {
@@ -2497,7 +2497,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 446,
+    "ms": 385,
     "outcome": "pass",
     "subtests": [
       {
@@ -2510,7 +2510,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 436,
+    "ms": 405,
     "outcome": "pass",
     "subtests": [
       {
@@ -2523,7 +2523,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 314,
+    "ms": 334,
     "outcome": "fail",
     "subtests": [
       {
@@ -2536,7 +2536,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 395,
+    "ms": 320,
     "outcome": "pass",
     "subtests": [
       {
@@ -2549,7 +2549,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 314,
+    "ms": 309,
     "outcome": "pass",
     "subtests": [
       {
@@ -2562,7 +2562,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 238,
+    "ms": 228,
     "outcome": "fail",
     "subtests": [
       {
@@ -2575,7 +2575,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 354,
+    "ms": 218,
     "outcome": "pass",
     "subtests": [
       {
@@ -2588,7 +2588,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 212,
+    "ms": 218,
     "outcome": "pass",
     "subtests": [
       {
@@ -2601,7 +2601,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 507,
+    "ms": 502,
     "outcome": "pass",
     "subtests": [
       {
@@ -2629,7 +2629,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 334,
+    "ms": 354,
     "outcome": "fail",
     "subtests": [
       {
@@ -2647,7 +2647,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 683,
+    "ms": 528,
     "outcome": "fail",
     "subtests": [
       {
@@ -2656,7 +2656,7 @@
         "pass": true
       },
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": "assert_equals: The frameElement attribute should be the object element. expected (object) Element node <object id=\"object_id\" name=\"object_name\" type=\"text/html... but got (undefined) undefined",
         "name": "The window's frameElement attribute must return its container element if it is a nested browsing context",
         "pass": false
       },
@@ -2675,7 +2675,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 754,
+    "ms": 735,
     "outcome": "timeout",
     "subtests": [
       {
@@ -2803,7 +2803,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 517,
+    "ms": 436,
     "outcome": "pass",
     "subtests": [
       {
@@ -2826,7 +2826,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 466,
+    "ms": 396,
     "outcome": "fail",
     "subtests": [
       {
@@ -2844,7 +2844,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 435,
+    "ms": 416,
     "outcome": "pass",
     "subtests": [
       {
@@ -2867,7 +2867,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 406,
+    "ms": 410,
     "outcome": "fail",
     "subtests": [
       {
@@ -2885,7 +2885,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 122,
     "outcome": "timeout",
     "subtests": [
       {
@@ -2898,7 +2898,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 340,
+    "ms": 309,
     "outcome": "timeout",
     "subtests": [
       {
@@ -2924,7 +2924,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2309,
+    "ms": 2322,
     "outcome": "pass",
     "subtests": [
       {
@@ -2937,7 +2937,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 856,
+    "ms": 847,
     "outcome": "fail",
     "subtests": [
       {
@@ -2960,7 +2960,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 314,
+    "ms": 319,
     "outcome": "fail",
     "subtests": [
       {
@@ -2986,7 +2986,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 208,
+    "ms": 213,
     "outcome": "pass",
     "subtests": [
       {
@@ -3004,7 +3004,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -3022,7 +3022,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 496,
+    "ms": 512,
     "outcome": "fail",
     "subtests": [
       {
@@ -3050,7 +3050,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 299,
+    "ms": 288,
     "outcome": "fail",
     "subtests": [
       {
@@ -3063,7 +3063,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 203,
+    "ms": 207,
     "outcome": "fail",
     "subtests": [
       {
@@ -3076,7 +3076,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 213,
+    "ms": 207,
     "outcome": "pass",
     "subtests": [
       {
@@ -3089,7 +3089,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 314,
+    "ms": 309,
     "outcome": "pass",
     "subtests": [
       {
@@ -3102,7 +3102,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 998,
+    "ms": 1002,
     "outcome": "timeout",
     "subtests": [
       {
@@ -3128,7 +3128,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 319,
+    "ms": 314,
     "outcome": "fail",
     "subtests": [
       {
@@ -3141,7 +3141,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1581,
+    "ms": 1531,
     "outcome": "fail",
     "subtests": [
       {
@@ -3224,7 +3224,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 339,
+    "ms": 324,
     "outcome": "fail",
     "subtests": [
       {
@@ -3237,7 +3237,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 304,
+    "ms": 324,
     "outcome": "fail",
     "subtests": [
       {
@@ -3250,7 +3250,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 314,
+    "ms": 349,
     "outcome": "error",
     "subtests": [
       {
@@ -3296,7 +3296,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1365,
+    "ms": 1388,
     "outcome": "pass",
     "subtests": [
       {
@@ -3309,7 +3309,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 416,
+    "ms": 420,
     "outcome": "pass",
     "subtests": [
       {
@@ -3322,7 +3322,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 508,
+    "ms": 502,
     "outcome": "fail",
     "subtests": [
       {
@@ -3340,7 +3340,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 699,
+    "ms": 739,
     "outcome": "pass",
     "subtests": [
       {
@@ -3368,7 +3368,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 238,
+    "ms": 223,
     "outcome": "fail",
     "subtests": [
       {
@@ -3386,7 +3386,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 319,
+    "ms": 304,
     "outcome": "pass",
     "subtests": [
       {
@@ -3399,7 +3399,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 228,
+    "ms": 223,
     "outcome": "fail",
     "subtests": [
       {
@@ -3425,7 +3425,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 238,
+    "ms": 213,
     "outcome": "timeout",
     "subtests": [
       {
@@ -3438,7 +3438,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 223,
+    "ms": 218,
     "outcome": "timeout",
     "subtests": [
       {
@@ -3451,7 +3451,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 253,
+    "ms": 243,
     "outcome": "timeout",
     "subtests": [
       {
@@ -3464,7 +3464,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 238,
+    "ms": 223,
     "outcome": "timeout",
     "subtests": [
       {
@@ -3477,7 +3477,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 405,
+    "ms": 355,
     "outcome": "timeout",
     "subtests": [
       {
@@ -3490,7 +3490,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 344,
+    "ms": 330,
     "outcome": "pass",
     "subtests": [
       {
@@ -3503,7 +3503,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 224,
+    "ms": 228,
     "outcome": "pass",
     "subtests": [
       {
@@ -3516,7 +3516,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 668,
+    "ms": 603,
     "outcome": "pass",
     "subtests": [
       {
@@ -3539,7 +3539,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 213,
+    "ms": 223,
     "outcome": "pass",
     "subtests": [
       {
@@ -3565,7 +3565,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 223,
+    "ms": 243,
     "outcome": "timeout",
     "subtests": [
       {
@@ -3578,7 +3578,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 314,
+    "ms": 334,
     "outcome": "fail",
     "subtests": [
       {
@@ -3596,7 +3596,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 685,
+    "ms": 706,
     "outcome": "pass",
     "subtests": [
       {
@@ -3619,7 +3619,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 507,
+    "ms": 528,
     "outcome": "timeout",
     "subtests": [
       {

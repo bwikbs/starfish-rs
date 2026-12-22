@@ -70,6 +70,12 @@ impl Document {
         Some(kind_of(self.get_attribute(id, "type")))
     }
 
+    /// E143-M1: whether `id` shows the image its `src` names: an `<img>`, an
+    /// `<input type=image>`.
+    pub fn is_image(&self, id: NodeId) -> bool {
+        self.tag_name(id) == Some("img") || self.input_kind(id) == Some("image")
+    }
+
     /// E114-M3: the value mode of `<input>` `id` (HTML §4.10.5.4): `"value"`,
     /// `"default"`, `"default/on"` or `"filename"`. `None` off an `<input>`.
     pub fn value_mode(&self, id: NodeId) -> Option<&'static str> {
