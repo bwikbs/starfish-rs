@@ -1361,6 +1361,8 @@ struct Frame {
     version: u64,
     /// E100-M3: the SMIL sample the frame was rendered with.
     smil: Option<std::rc::Rc<SmilFrame>>,
+    /// E139-M24: `ScriptSession::animation_changes` then.
+    changes: u64,
 }
 
 impl<'a> Page<'a> {
@@ -2726,7 +2728,7 @@ impl<'a> Page<'a> {
             None => self.styles(viewport_width, at_seconds),
         };
         let focus = self.doc.interaction().focus;
-        if let Some(f) = &*self.frame.borrow() {
+        if let Some(f) = &mut *self.frame.borrow_mut() {
             // E100-M3: and the same SMIL values.
             let smil = |s: &Option<std::rc::Rc<SmilFrame>>| s.as_ref().map(|s| s.values.clone());
             if (f.width, f.interaction.focus) == (viewport_width, focus)
@@ -2735,6 +2737,8 @@ impl<'a> Page<'a> {
                 && !self.scrolled() // E108-M8
                 && !frames::changed(self, at_seconds) // E99-M2
             {
+                f.at_seconds = at_seconds; // E139-M24
+                f.changes = self.session.as_ref().map_or(0, |s| s.animation_changes());
                 return None;
             }
         }
@@ -2813,6 +2817,7 @@ impl<'a> Page<'a> {
         if effects.is_some() || !changes.is_empty() {
             let is_static = f.styled.is_static() && f.smil.is_none(); // E100-M3
             (f.at_seconds, f.is_static) = (at_seconds, is_static);
+            f.changes = self.session.as_ref().map_or(0, |s| s.animation_changes());
             let restyled = changes.damage(&f.styled);
             if !restyled.is_empty() {
                 // E103-M5: the damage of the elements it cascaded again.
@@ -2909,11 +2914,28 @@ impl<'a> Page<'a> {
         }
     }
 
-    /// E139-M16: the scripts' animations have an effect at `at_seconds`, or had
-    /// one in the last frame, which the next one is without.
+    /// E139-M16: the scripts' animations look otherwise at `at_seconds` than in
+    /// the last frame. E139-M24: one that is over, stands still or is of an
+    /// element that is not rendered does not.
     pub fn animating(&self, at_seconds: f32) -> bool {
-        let shown = || self.frame.borrow().as_ref().is_some_and(|f| !f.is_static);
-        self.scripted() && (shown() || !self.script_effects(at_seconds).effects.is_empty())
+        let frame = self.frame.borrow();
+        self.scripted()
+            && match (&self.session, &*frame) {
+                (Some(session), Some(f)) => {
+                    f.changes != session.animation_changes()
+                        || self.moves(&f.styled, f.at_seconds, at_seconds)
+                }
+                _ => true,
+            }
+    }
+
+    /// Whether what animates in `styled` is another at `to` than at `from`.
+    fn moves(&self, styled: &StyledTree, from: f32, to: f32) -> bool {
+        let Some(session) = self.session.as_ref().filter(|_| self.scripted()) else {
+            return true;
+        };
+        let moving = session.animations_moving(from, to);
+        moving.into_iter().any(|(id, shows)| styled.rendered(&self.doc, id, shows))
     }
 
     /// E139-M1: the time to take the picture of a test page at (seconds).
@@ -3153,7 +3175,7 @@ impl<'a> Page<'a> {
             // E139-M1: the scripts' are done when none has an effect.
             animated: !self.scripted()
                 && (author.iter().any(|s| !s.keyframes.is_empty()) || styled.has_transitions())
-                || !is_static
+                || !is_static && self.moves(&styled, at_seconds, at_seconds + 0.001)
                 || smil.is_some() // E100-M3
                 || frames_animated, // E99-M2
             anchors: Vec::new(),
@@ -3303,6 +3325,7 @@ impl<'a> Page<'a> {
             is_static,
             version: self.doc.mutation_version(), // E100-M3: not the SMIL copy's
             smil,
+            changes: self.session.as_ref().map_or(0, |s| s.animation_changes()),
         }));
         // E103-M5: `STARFISH_CHECK_INCREMENTAL` — the same frame in full.
         if paint_only::checking() && reused != Default::default() {

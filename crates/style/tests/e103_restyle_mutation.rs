@@ -123,7 +123,10 @@ fn run(html: &str, css: &str, seed: u64) -> usize {
     let mut answered = 0;
     for step in 0..200 {
         let old = doc.clone();
-        mutate(&mut doc, &mut rng);
+        // E139-M23: some frames have several.
+        for _ in 0..if step % 6 == 5 { 4 } else { 1 } {
+            mutate(&mut doc, &mut rng);
+        }
         let was = |n: NodeId| (n.index() < old.node_count()).then(|| old.node(n).clone());
         let changed: HashMap<_, _> =
             doc.changed_since(&old).into_iter().map(|n| (n, was(n))).collect();
@@ -147,7 +150,7 @@ fn run(html: &str, css: &str, seed: u64) -> usize {
     answered
 }
 
-const HTML: [&str; 4] = [
+const HTML: [&str; 6] = [
     "<html><body><div class=a id=x><p class=b>one <span class=c>two</span></p>\
      <p>three</p><ul><li>1</li><li class=a>2</li><li>3</li><li>4</li></ul></div>\
      <div class=d><span>s</span><i>i</i><b></b></div><p class='c d'>tail</p></body></html>",
@@ -161,9 +164,15 @@ const HTML: [&str; 4] = [
     // E139-M18: siblings that stay (no `:has()`, which reads them all).
     "<html><body><div class=a><p>1</p><p class=b>2</p><span>3</span><p>4</p><li>5</li></div>\
      <ul class=d><li>1</li><li class=a>2</li><li>3</li><li>4</li></ul></body></html>",
+    // E139-M23
+    "<html><body><ul class=a><li>1</li><li class=b>2</li><li class=c>3</li><li>4</li></ul>\
+     <div class=b><p>1</p><span class=a>2</span><p class=c>3</p><i>4</i><p>5</p></div>\
+     </body></html>",
+    "<html><body><div class=a><p class=a>1</p><p class=b>2</p><p class=c>3</p><p>4</p></div>\
+     <section class=d><p>1</p><li class=b>2</li><p>3</p></section></body></html>",
 ];
 
-const CSS: [&str; 4] = [
+const CSS: [&str; 6] = [
     // Combinators and structural pseudo-classes.
     ".a .b { color: red } .a > p { margin-left: 4px } .b + p { color: green }
      .a ~ .d span { font-size: 20px } li:nth-child(2n) { background-color: silver }
@@ -191,6 +200,13 @@ const CSS: [&str; 4] = [
     ".a + .b span { color: red } p:first-child { color: blue } p ~ li { margin-left: 4px }
      li:not(:last-child) { padding: 2px } div > :nth-child(3) p { color: teal }
      :is(p:only-of-type, .c) { opacity: 0.5 } .d + * > * { font-size: 20px }",
+    "li:last-child { color: red } p:nth-of-type(2n+1) { color: blue } .a ~ .c { opacity: 0.5 }
+     .b + * + p { padding: 2px } :not(:nth-last-child(2)) > span { color: teal }
+     p:last-of-type ~ i { margin: 1px } span:only-of-type b { color: red }
+     .d:has(b) { width: 9px }",
+    ".a + .b ~ .c > * { color: red } p:nth-last-of-type(2) { color: blue } .b ~ p { opacity: 0.5 }
+     .d:not(:only-child, .c + *) { padding: 1px } li:nth-child(-n + 2) span { color: teal }
+     :is(.a ~ .d, .b:first-child) + p { margin: 2px } .c:has(+ .b) { height: 3px }",
 ];
 
 #[test]
