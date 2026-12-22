@@ -31,8 +31,8 @@ needed the most; some needed two.
   close frame any end of the connection is clean: many TLS servers send no
   `close_notify`.
 - **M2** (`custom_elements.js`, `custom_elements.rs`): the shim keeps the
-  definitions, the construction stack and a reaction queue for each element (a
-  hidden `__sf_ce`, which moves with the element to another frame). The Rust
+  definitions, the construction stack and a reaction queue for each element,
+  which moves with the element to another frame. The Rust
   side finds the elements concerned: `record_childlist`, the attribute
   mutators, `cloneNode`, `importNode` and `adoptNode` report to it, and the
   queues run at the end of the operation. `Registry::elements` remembers where
@@ -40,7 +40,7 @@ needed the most; some needed two.
   document changed, and a connect. A page without custom elements pays one
   check. Customized built-in elements (`extends`, `is`) work.
 - **M3** (`attrs.js`): one `Attr` for each attribute and one `NamedNodeMap`
-  for each element, read again when the document's version changed;
+  for each element;
   `createAttribute`, `setAttributeNode`, …; `dataset` is a Proxy over the
   attributes. A mutation record names the attribute's namespace. The setter of
   `outerHTML`.
@@ -59,6 +59,29 @@ needed the most; some needed two.
   the embedder does, as before. `pushState` clones its state and throws the
   right `DOMException`s.
 
+- **M8** (`dom/mod.rs`): a custom element keeps its class when it moves to the
+  document of another frame. `on_this` and `on_arg` run a native of a node in
+  the realm of the document the node is in; `FrameState::kept` keeps that realm
+  when its frame is removed.
+- **M9** (`attrs.js`, `members.rs`): a `NamedNodeMap` holds its `Attr`s as plain
+  properties, so a loop over them costs no more than a loop over an array. They
+  are made in Rust, and `record_attribute` brings the map of a changed element
+  up to date.
+- **M10** (`private.js`, `message.js`, `timer.rs`, `console.rs`): a message
+  travels serialized: `write` runs in the realm of the sender, whose errors it
+  throws, `read` in the realm of the receiver. What the shims know of a port, a
+  stream or a custom element is in a private field, in records without a
+  prototype. So no object of one realm is reachable from a page of another. The
+  `console`, the timers and `performance` of a frame are its own, over the
+  page's sink, queue and clock. A frame's timer is a task of its window, and
+  does not run once the frame is gone.
+- **M11** (`html.rs`): `NameIndex` keeps which nodes have a name that was asked
+  for, over changes of the tree; `Document::renamed` lists the nodes whose `id`
+  or `name` changed.
+- **M12** (`net/src/http.rs`): `Redirect::Streamed` follows a 303 only.
+- **M13** (`navigation.rs`): a traversal is a timer of the page, due in a
+  millisecond.
+
 ## Milestones
 
 | # | What | Files | Check | Status |
@@ -70,6 +93,12 @@ needed the most; some needed two.
 | **E144-M5** | `FormData` with files and a submitter. | `js/src/dom/{fetch.js,formdata.rs}` | `xhr/formdata` | ✅ |
 | **E144-M6** | Named properties of the window. | `js/src/dom/html.{js,rs}` | `named-access-on-the-window-object` | ✅ |
 | **E144-M7** | `history.back()` without an embedder; `pushState` errors. | `js/src/dom/navigation.rs` | `the-history-interface` | ✅ |
+| **E144-M8** | A custom element in another frame's document. | `js/src/dom/mod.rs`, `js/src/frames.rs` | `a_custom_element_moves_to_a_frame` | ✅ |
+| **E144-M9** | Fast loops over `attributes` and `dataset`. | `js/src/dom/{attrs.js,members.rs}` | `a_loop_over_attributes_is_linear` | ✅ |
+| **E144-M10** | Realms share no objects across origins. | `js/src/dom/{private,message,streams}.js`, `js/src/{frames,console}.rs` | `messages_between_origins_*` | ✅ |
+| **E144-M11** | An index for `window[name]`. | `js/src/dom/html.rs`, `dom/src/lib.rs` | `a_global_name_is_not_looked_up_*` | ✅ |
+| **E144-M12** | A streamed body is sent once. | `net/src/http.rs`, `js/src/dom/fetch.js` | `a_streamed_body_is_marked_*` | ✅ |
+| **E144-M13** | Traversals and timers take turns. | `js/src/dom/navigation.rs` | `traversals_*` | ✅ |
 | | | | | |
 
 ## Left
