@@ -11,8 +11,8 @@ use crate::image_store::ImageStore;
 use crate::raster::{drawn_px, px_empty, px_grow, px_meet, px_of, run_cmds, Px, PX_EMPTY};
 
 /// The most pixels, and the most samples of one on each axis.
-const LAYER: f64 = (1 << 24) as f64;
-const SAMPLES: f32 = 8.0;
+const LAYER: f64 = (1 << 23) as f64;
+const SAMPLES: f32 = 5.0;
 
 /// Draw `group` on `dst` through `m` (`PaintCmd::PushPerspective`), in the pixel
 /// rows `rows` at least. Returns the area it can have changed.
@@ -68,6 +68,9 @@ pub(crate) fn draw(
     });
     // (A whole number of times, so that boxes start and end on its pixels.)
     let most = large.into_iter().fold(1.0, f64::max).min(8.0).ceil();
+    // No more than there is to see of it: a corner can be next to the eye.
+    let shown = size(seen[0], seen[2]) * size(seen[1], seen[3]);
+    let most = most.min((4.0 * shown / (w * h)).sqrt().ceil()).max(1.0);
     let s = most.min((LAYER / (w * h)).sqrt());
     let at = [(f64::from(area[0]) * s).floor() - 1.0, (f64::from(area[1]) * s).floor() - 1.0];
     let (lw, lh) = ((w * s).ceil() as u32 + 3, (h * s).ceil() as u32 + 3);
@@ -110,9 +113,11 @@ fn warp(dst: &mut Pixmap, src: &Pixmap, to: &[[f32; 3]; 3], area: Px) {
                 continue;
             }
             let (u, v) = ((a[0] * cx + a[1] * cy + a[2]) / w, (b[0] * cx + b[1] * cy + b[2]) / w);
-            // What one pixel covers is taken in steps of at most one of `src`.
+            // What one pixel covers is taken in steps of one of `src`, two where that
+            // is many: a sample is between four pixels.
             let step = |i: usize| ((a[i] - u * q[i]) / w).abs().max(((b[i] - v * q[i]) / w).abs());
-            let [nx, ny] = [step(0), step(1)].map(|s| (s - 0.25).ceil().clamp(1.0, SAMPLES));
+            let count = |s: f32| if s <= 2.0 { s - 0.25 } else { s * 0.6 };
+            let [nx, ny] = [step(0), step(1)].map(|s| count(s).ceil().clamp(1.0, SAMPLES));
             let far = step(0) + step(1) + 1.0;
             let beside = |at: f32, len: i32| at < -far || at > len as f32 + far;
             if beside(u, width) || beside(v, height) {
