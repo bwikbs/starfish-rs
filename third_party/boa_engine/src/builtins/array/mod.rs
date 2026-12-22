@@ -2667,18 +2667,35 @@ impl Array {
             // e. Set k to k + 1.
         }
         // 4. Sort items using an implementation-defined sequence of calls to SortCompare. If any such call returns an abrupt completion, stop before performing any further calls to SortCompare and return that Completion Record.
-        let mut sort_err = Ok(());
-        items.sort_by(|x, y| {
-            if sort_err.is_ok() {
-                sort_compare(x, y, context).unwrap_or_else(|err| {
-                    sort_err = Err(err);
-                    Ordering::Equal
-                })
-            } else {
-                Ordering::Equal
+        // starfish: a stable merge sort of its own. `slice::sort_by` panics when the
+        // function is not a total order, as `() => Math.random() - .5` is not.
+        let mut width = 1;
+        while width < items.len() {
+            let mut merged = Vec::with_capacity(items.len());
+            for pair in items.chunks(2 * width) {
+                let (mut a, mut b) = pair.split_at(width.min(pair.len()));
+                // (Runs in order already need one comparison.)
+                if let (Some(last), [first, ..]) = (a.last(), b)
+                    && sort_compare(last, first, context)? != Ordering::Greater
+                {
+                    merged.extend_from_slice(a);
+                    a = &[];
+                }
+                while let ([x, a_rest @ ..], [y, b_rest @ ..]) = (a, b) {
+                    if sort_compare(x, y, context)? == Ordering::Greater {
+                        merged.push(y.clone());
+                        b = b_rest;
+                    } else {
+                        merged.push(x.clone());
+                        a = a_rest;
+                    }
+                }
+                merged.extend_from_slice(a);
+                merged.extend_from_slice(b);
             }
-        });
-        sort_err?;
+            items = merged;
+            width *= 2;
+        }
 
         // 5. Return items.
         Ok(items)
