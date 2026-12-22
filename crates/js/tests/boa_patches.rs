@@ -278,6 +278,36 @@ fn splice_and_unshift_of_any_array() {
     assert_eq!(eval(code), want);
 }
 
+/// E150-M7: found by comparing random programs with another engine. A `delete` gave
+/// other properties back the attributes they were made with; the second
+/// `a.length = 0` in one place took nothing away; an inline cache wrote to a property
+/// that became read-only.
+#[test]
+fn property_attributes_and_array_length_hold() {
+    let code = "
+        const o = { a: 1, b: 2, c: 3 }, out = [];
+        Object.defineProperty(o, 'a', { enumerable: false }); delete o.b; out.push(Object.keys(o));
+        Object.defineProperty(o, 'c', { get() { return 4; } }); out.push(Object.keys(o), o.c);
+        for (let i = 0; i < 3; i++) { const a = [1, 2, 3]; a.length = 1; out.push(2 in a); }
+        const m = {}, set = (v) => { m.x = v; }; for (let i = 0; i < 1100; i++) m['k' + i] = i;
+        set(1); set(2); Object.defineProperty(m, 'x', { writable: false }); set(3); out.push(m.x);
+        out.join()";
+    assert_eq!(eval(code), "c,c,4,false,false,false,2");
+}
+
+/// E150-M7: the same: a variable that the right side of an operator assigns, `x++` of a
+/// text, and `r = a ||= b` with an `a` that a closure uses.
+#[test]
+fn variables_assigned_within_an_expression() {
+    let code = "(function () {
+        let last = 10, now = 30; const d = now - (now = last), out = [d];
+        let i = 1; out.push(i + i++, i < (i = 0), i + (i += 5) * 2);
+        let t = '5'; out.push(typeof t++, t);
+        var a = { v: 1 }, r = 5, k = [() => a, () => r]; r = a ||= {}; out.push(r === a);
+        return out.join(); })()";
+    assert_eq!(eval(code), "20,2,false,10,number,6,true");
+}
+
 /// E150-M4, `third_party/boa_ast`: each name of a bundle was looked for among all.
 #[test]
 fn many_functions_in_one_scope_are_compiled_fast() {
@@ -289,4 +319,16 @@ fn many_functions_in_one_scope_are_compiled_fast() {
           b0=0,b1=1,b2=2,b3=3,b4=4,b5=5,b6=6,a=2;
         const f = () => a + b6 + a0; a += 1; return [a, f(), typeof c0].join(); } })()";
     assert_eq!(eval(code), "3,9,undefined");
+}
+
+/// E150-M7: a collection while a `Set` is borrowed, with an iterator over it that nobody
+/// holds, was a panic.
+#[test]
+fn iterators_left_behind_are_collected_at_any_time() {
+    let code = "let n = 0; const s = new Set([1, 2, 3]), m = new Map([[1, 2]]);
+        for (let i = 0; i < 60000; i++) {
+          s.values().next(); m.keys().next(); n += (i % 2 ? s : m).size;
+        }
+        n";
+    assert_eq!(eval(code), "120000");
 }

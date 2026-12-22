@@ -1,5 +1,6 @@
 use crate::JsExpect;
 use crate::JsValue;
+use crate::string::StaticJsStrings;
 use crate::value::JsVariant;
 use crate::vm::opcode::{IndexOperand, RegisterOperand};
 use crate::{
@@ -71,8 +72,11 @@ fn set_by_name(
     }
 
     // Cache the property.
+    // starfish: but not the `length` of an array: to write it takes elements away, which
+    // the second `a.length = 0` in the same place did not.
     let slot = *context.slot();
-    if succeeded && slot.is_cacheable() {
+    let is_length = || object.is_array() && name == PropertyKey::from(StaticJsStrings::LENGTH);
+    if succeeded && slot.is_cacheable() && !is_length() {
         let ic = &context.vm.frame().code_block.ic[usize::from(index)];
         let object_borrowed = object.borrow();
         let shape = object_borrowed.shape();

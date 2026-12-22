@@ -4,27 +4,69 @@ use crate::{
 };
 use boa_ast::{
     Expression,
-    expression::operator::{
-        Binary, BinaryInPrivate,
-        binary::{ArithmeticOp, BinaryOp, BitwiseOp, LogicalOp, RelationalOp},
+    expression::{
+        access::{PropertyAccess, PropertyAccessField},
+        operator::{
+            Binary, BinaryInPrivate,
+            binary::{ArithmeticOp, BinaryOp, BitwiseOp, LogicalOp, RelationalOp},
+        },
     },
 };
 
+/// starfish: does `expr` assign no variable? (What it calls cannot reach one that has a
+/// register of its own.)
+fn keeps_locals(expr: &Expression) -> bool {
+    match expr {
+        Expression::This(_) | Expression::Identifier(_) | Expression::Literal(_) => true,
+        Expression::Parenthesized(expr) => keeps_locals(expr.expression()),
+        Expression::Unary(unary) => keeps_locals(unary.target()),
+        Expression::Binary(binary) => keeps_locals(binary.lhs()) && keeps_locals(binary.rhs()),
+        Expression::Call(call) => {
+            keeps_locals(call.function()) && call.args().iter().all(keeps_locals)
+        }
+        Expression::PropertyAccess(PropertyAccess::Simple(access)) => {
+            keeps_locals(access.target())
+                && match access.field() {
+                    PropertyAccessField::Const(_) => true,
+                    PropertyAccessField::Expr(expr) => keeps_locals(expr),
+                }
+        }
+        _ => false,
+    }
+}
+
 impl ByteCompiler<'_> {
+    /// starfish: a copy of a variable the right side may assign: `a - (a = b)` read the
+    /// new `a` twice.
+    fn compile_lhs_operand(
+        &mut self,
+        binary: &Binary,
+        inner_fn: impl FnOnce(&mut Self, RegisterOperand),
+    ) {
+        let is_name = matches!(binary.lhs(), Expression::Identifier(_));
+        if !is_name || keeps_locals(binary.rhs()) {
+            return self.compile_expr_operand(binary.lhs(), inner_fn);
+        }
+        let reg = self.register_allocator.alloc();
+        self.compile_expr(binary.lhs(), &reg);
+        inner_fn(self, reg.variable());
+        self.register_allocator.dealloc(reg);
+    }
+
     pub(crate) fn compile_binary(&mut self, binary: &Binary, dst: &Register) {
         match binary.op() {
             BinaryOp::Arithmetic(op) => {
-                self.compile_expr_operand(binary.lhs(), |self_, lhs| {
+                self.compile_lhs_operand(binary, |self_, lhs| {
                     self_.compile_binary_arithmetic(op, binary.rhs(), dst, lhs);
                 });
             }
             BinaryOp::Bitwise(op) => {
-                self.compile_expr_operand(binary.lhs(), |self_, lhs| {
+                self.compile_lhs_operand(binary, |self_, lhs| {
                     self_.compile_binary_bitwise(op, binary.rhs(), dst, lhs);
                 });
             }
             BinaryOp::Relational(op) => {
-                self.compile_expr_operand(binary.lhs(), |self_, lhs| {
+                self.compile_lhs_operand(binary, |self_, lhs| {
                     self_.compile_binary_relational(op, binary.rhs(), dst, lhs);
                 });
             }
