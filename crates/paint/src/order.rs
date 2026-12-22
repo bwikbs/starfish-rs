@@ -5,16 +5,18 @@
 use std::collections::HashMap;
 
 use starfish_dom::Document;
-use starfish_layout::{BoxKind, LayoutBox};
+use starfish_layout::{has_plane, in_inline, lens, preserves_3d};
+use starfish_layout::{BoxKind, BoxStyleRef, LayoutBox, Map};
 use starfish_style::{Display, Position, StyledTree};
 
-use crate::{display, Space};
+use crate::{display, scene, Space};
 
 /// What is done with each box, in order.
 pub(crate) trait Visit<'a> {
-    /// `b` with all that is in its stacking context goes through its transform,
-    /// filter, opacity, … until `close`.
-    fn open(&mut self, b: &'a LayoutBox);
+    /// `b` with all that is in its stacking context goes through its transform `m`
+    /// (E148-M2: with what the space around it adds), filter, opacity, … until
+    /// `close`.
+    fn open(&mut self, b: &'a LayoutBox, m: Option<Map>);
     fn close(&mut self);
     /// What follows goes through the `overflow` clip and the scroll offset of `b`,
     /// until `leave`.
@@ -70,9 +72,24 @@ enum Class {
 
 /// A box painted on its own in a stacking context.
 enum Entry<'a> {
-    Context(&'a LayoutBox),
+    /// E148-M2: and whether the element of the context is its parent.
+    Context(&'a LayoutBox, bool),
     Positioned(&'a LayoutBox, ByPosition<Clip>),
     Bars(&'a LayoutBox),
+    /// E148-M2: the box of the context, and what is in it but in no other entry.
+    Own,
+    Flow,
+}
+
+/// What is in a stacking context, back to front: `(z-index, clips, …)`.
+type Entries<'a> = Vec<(i32, Clip, Entry<'a>)>;
+
+/// E148-M2: what is drawn on one plane of a 3D rendering context.
+struct Plane<'a> {
+    b: &'a LayoutBox,
+    m: Option<Map>,
+    /// The part of `b` it has, when others are in one space with it.
+    part: Option<(ByPosition<Clip>, Entries<'a>)>,
 }
 
 /// The innermost of the clips around something, an index in `Walk::clips`.
@@ -86,6 +103,7 @@ enum Phase {
 
 struct Walk<'a, 'v, V> {
     styled: &'a StyledTree,
+    doc: &'a Document,
     v: &'v mut V,
     /// The boxes that clip, each with the clip around it; a box has one index.
     clips: Vec<(Clip, &'a LayoutBox)>,
@@ -95,9 +113,28 @@ struct Walk<'a, 'v, V> {
 }
 
 /// Have `v` go over `root` and all that is in it.
-pub(crate) fn walk<'a, V: Visit<'a>>(root: &'a LayoutBox, styled: &'a StyledTree, v: &mut V) {
+pub(crate) fn walk<'a, V: Visit<'a>>(
+    root: &'a LayoutBox,
+    styled: &'a StyledTree,
+    doc: &'a Document,
+    v: &mut V,
+) {
     let (clips, known, entered) = (Vec::new(), HashMap::new(), Vec::new());
-    Walk { styled, v, clips, known, entered }.context(root);
+    Walk { styled, doc, v, clips, known, entered }.context(root, None);
+}
+
+/// E148-M2: a box of its own element, which an anonymous box around it is not.
+fn is_element(b: &LayoutBox) -> bool {
+    !matches!(b.style, BoxStyleRef::Anonymous(_))
+        && !matches!(b.kind(), BoxKind::LineBox | BoxKind::AnonymousBlock | BoxKind::TextRun)
+}
+
+/// E148-M2: what hides its back in a space is turned there on its own, so it is
+/// painted on its own.
+fn turns(b: &LayoutBox, parent: &LayoutBox, styled: &StyledTree) -> bool {
+    b.own_style(styled).is_some_and(|s| s.backface_visibility_hidden)
+        && !matches!(b.kind(), BoxKind::InlineBox | BoxKind::Marker)
+        && parent.style(styled).is_some_and(|s| s.preserves_3d())
 }
 
 impl<'a, V: Visit<'a>> Walk<'a, '_, V> {
@@ -111,7 +148,8 @@ impl<'a, V: Visit<'a>> Walk<'a, '_, V> {
             let role = display::role(b, self.styled);
             let leveled = s.z_index.filter(|_| role == display::Role::Positioned || item(parent));
             let pinned = matches!(s.position, Position::Fixed | Position::Sticky); // E108-M8
-            if leveled.is_some() || pinned || display::has_effects(b, self.styled) {
+            let apart = display::has_effects(b, self.styled) || turns(b, parent, self.styled);
+            if leveled.is_some() || pinned || apart {
                 return Class::Context(leveled.unwrap_or(0));
             }
             match role {
@@ -161,25 +199,99 @@ impl<'a, V: Visit<'a>> Walk<'a, '_, V> {
     // shortcut: they apply to all that is in it, also to an absolutely positioned
     // box whose containing block is outside of them; paint that one through its
     // own when a page has such a one in, say, a translucent box.
-    fn context(&mut self, b: &'a LayoutBox) {
-        if display::backface_culled(b, self.styled) {
+    /// E148-M2: `lens`: the perspective it is seen in.
+    fn context(&mut self, b: &'a LayoutBox, lens: Option<Map>) {
+        let own = display::layer_transform(b, self.styled);
+        let m = match (lens, own) {
+            (Some(lens), Some(own)) => Some(lens.then(&own)),
+            // What is in one space with it is seen in it, too.
+            (Some(lens), None) if preserves_3d(b, self.styled) => Some(lens),
+            (_, own) => own, // in the plane nothing is nearer or farther
+        };
+        if !preserves_3d(b, self.styled) {
+            return self.plane(Plane { b, m, part: None });
+        }
+        let mut planes = Vec::new();
+        self.gather(b, m, &mut planes);
+        let seen: Vec<_> = planes.iter().map(|p| (p.b.dimensions().border_box(), p.m)).collect();
+        let mut planes: Vec<_> = planes.into_iter().map(Some).collect();
+        for i in scene::back_to_front(&seen) {
+            if let Some(p) = planes[i].take() {
+                self.plane(p);
+            }
+        }
+    }
+
+    /// E148-M2: the planes of `b`, which is at `m`, and of what is in one space with
+    /// it, in the order they are painted in where none is nearer than another.
+    fn gather(&mut self, b: &'a LayoutBox, m: Option<Map>, out: &mut Vec<Plane<'a>>) {
+        let at = self.inside(b, ByPosition::default());
+        let entries = self.entries(b, at);
+        let to = lens(b, self.styled, (0.0, 0.0));
+        let to = match (m, to) {
+            (Some(m), Some(l)) => Some(m.then(&l)),
+            (m, l) => m.or(l),
+        };
+        let mut part = Vec::new();
+        for e in entries {
+            let child = match e {
+                (_, _, Entry::Context(c, true)) => Some(c).filter(|c| {
+                    let moved = display::layer_transform(c, self.styled).is_some();
+                    let will = c.own_style(self.styled).is_some_and(|s| s.will_change_cb);
+                    (moved || will || turns(c, b, self.styled) || preserves_3d(c, self.styled))
+                        && !in_inline(c, self.styled, self.doc)
+                }),
+                _ => None,
+            };
+            let Some(c) = child else {
+                part.push(e);
+                continue;
+            };
+            if !part.is_empty() {
+                out.push(Plane { b, m, part: Some((at, std::mem::take(&mut part))) });
+            }
+            let m = match (to, display::layer_transform(c, self.styled)) {
+                (Some(m), Some(t)) => Some(m.then(&t)),
+                (m, t) => t.or(m),
+            };
+            if preserves_3d(c, self.styled) {
+                self.gather(c, m, out);
+            } else {
+                out.push(Plane { b: c, m, part: None });
+            }
+        }
+        out.push(Plane { b, m, part: Some((at, part)) });
+    }
+
+    fn plane(&mut self, p: Plane<'a>) {
+        let hides = p.b.own_style(self.styled).is_some_and(|s| s.backface_visibility_hidden);
+        if hides && p.m.is_some_and(|m| m.faces_away()) {
             return;
         }
+        let b = p.b;
         let around = std::mem::take(&mut self.entered);
-        self.v.open(b);
-        let at = self.inside(b, ByPosition::default());
-        let mut entries = Vec::new();
-        self.collect(b, at, &mut entries);
-        entries.sort_by_key(|e| e.0);
-        let front = entries.partition_point(|e| e.0 < 0);
-        self.v.paint(b);
-        for (n, (_, clip, e)) in entries.iter().enumerate() {
-            if n == front {
-                self.flow(b, at);
+        self.v.open(b, p.m.map(|m| m.flattened()));
+        let (at, entries) = p.part.unwrap_or_else(|| {
+            let at = self.inside(b, ByPosition::default());
+            let entries = self.entries(b, at);
+            (at, entries)
+        });
+        let lens = b.own_style(self.styled).and_then(|s| s.perspective()).and_then(|_| {
+            // It is entered with its scroll offset.
+            let scrolled = display::scroll_offset_of(b, self.styled, self.doc);
+            lens(b, self.styled, scrolled.unwrap_or_default())
+        });
+        for (_, clip, e) in &entries {
+            if !matches!(e, Entry::Flow) {
+                self.clip(*clip);
             }
-            self.clip(*clip);
             match *e {
-                Entry::Context(b) => self.context(b),
+                Entry::Own => self.v.paint(b),
+                Entry::Flow => self.flow(b, at),
+                Entry::Context(c, inner) => {
+                    let own = |_: &Map| inner && !in_inline(c, self.styled, self.doc);
+                    self.context(c, lens.filter(own));
+                }
                 Entry::Positioned(b, at) => {
                     self.v.paint(b);
                     self.flow(b, at);
@@ -187,30 +299,45 @@ impl<'a, V: Visit<'a>> Walk<'a, '_, V> {
                 Entry::Bars(b) => self.v.bars(b),
             }
         }
-        if front == entries.len() {
-            self.flow(b, at);
-        }
         self.clip(None);
-        self.v.bars(b);
         self.v.close();
         self.entered = around;
     }
 
-    /// What in `b` is painted on its own, in tree order: `(z-index, clips, …)`.
-    fn collect(&mut self, b: &'a LayoutBox, at: ByPosition<Clip>, out: &mut Vec<(i32, Clip, Entry<'a>)>) {
+    /// What in the context `b` is painted on its own.
+    fn entries(&mut self, b: &'a LayoutBox, at: ByPosition<Clip>) -> Entries<'a> {
+        let mut entries = Vec::new();
+        self.collect(b, at, true, &mut entries);
+        entries.sort_by_key(|e| e.0);
+        let front = entries.partition_point(|e| e.0 < 0);
+        entries.insert(front, (0, None, Entry::Flow));
+        entries.insert(0, (0, None, Entry::Own));
+        entries.push((0, None, Entry::Bars(b)));
+        entries
+    }
+
+    /// What in `b` is painted on its own, in tree order; `inner`: the element of the
+    /// context is the parent.
+    fn collect(
+        &mut self,
+        b: &'a LayoutBox,
+        at: ByPosition<Clip>,
+        inner: bool,
+        out: &mut Entries<'a>,
+    ) {
         for c in b.children() {
             let class = self.class(c, b);
             let clip = at.of(c, self.styled);
             if let Class::Context(z) = class {
-                out.push((z, clip, Entry::Context(c)));
+                out.push((z, clip, Entry::Context(c, inner)));
                 continue;
             }
-            let inner = self.inside(c, at);
+            let within = self.inside(c, at);
             if let Class::Positioned = class {
-                out.push((0, clip, Entry::Positioned(c, inner)));
+                out.push((0, clip, Entry::Positioned(c, within)));
             }
-            self.collect(c, inner, out);
-            if inner.flow != clip {
+            self.collect(c, within, inner && !is_element(c), out);
+            if within.flow != clip {
                 out.push((0, clip, Entry::Bars(c)));
             }
         }
@@ -279,27 +406,37 @@ pub(crate) fn each<'a>(
     f: &mut dyn FnMut(&'a LayoutBox, Space) -> bool,
 ) {
     fn go<'a>(
-        (b, own): (&'a LayoutBox, bool),
+        (b, own, hidden): (&'a LayoutBox, bool, bool), // `hidden`: its parent's side
         at: ByPosition<Space>,
         styled: &StyledTree,
         doc: &Document,
         f: &mut dyn FnMut(&'a LayoutBox, Space) -> bool,
     ) {
-        if own && display::backface_culled(b, styled) {
+        if hidden && own && !has_plane(b, styled) {
             return;
         }
         let sp = at.of(b, styled);
-        let sp = if own { sp.of(b, styled) } else { sp };
-        if !f(b, sp) {
+        let sp = if own { sp.of(b, styled, doc) } else { sp };
+        // E148-M2: what is in one space with it can face the other way.
+        let away = own && sp.at.hides(b, styled);
+        let away = away || hidden && !own;
+        if away && own && !preserves_3d(b, styled) || !away && !f(b, sp) {
             return;
         }
-        let inner = if own { sp.inside(b, styled, doc) } else { sp };
-        let at = at.inside(b, styled, inner);
+        let inner = if own { sp.entered(b, styled) } else { sp };
+        let mut into = at.inside(b, styled, inner);
+        if own {
+            // E148-M2: as `elementsFromPoint` has it.
+            let around = [at.flow.at, at.absolute.at, at.fixed.at];
+            let by = display::scroll_offset_of(b, styled, doc).unwrap_or_default();
+            [into.flow.at, into.absolute.at, into.fixed.at] = sp.at.within(around, b, styled, by);
+        }
+        let at = into;
         for c in b.children() {
-            go((c, display::owns_effects(c, b)), at, styled, doc, f);
+            go((c, display::owns_effects(c, b), away), at, styled, doc, f);
         }
     }
-    go((b, true), ByPosition::default(), styled, doc, f);
+    go((b, true, false), ByPosition::default(), styled, doc, f);
 }
 
 #[cfg(test)]
@@ -348,6 +485,63 @@ mod tests {
         let body = "<div style='overflow:hidden;height:20px;position:relative'>\
             <div style='position:absolute;width:40px;height:40px;background:#f00'></div></div>";
         assert_eq!(look(body, &[(30, 30)])[0].0, white);
+    }
+
+    // E148-M2
+    #[test]
+    fn a_card_shows_the_side_that_is_in_front() {
+        let (red, blue) = ([255, 0, 0], [0, 0, 255]);
+        let side = "position:absolute;width:100px;height:100px;backface-visibility:hidden";
+        let (front, back) = ((blue, "f"), (red, "b"));
+        for (turn, seen) in [(0, front), (40, front), (140, back), (180, back)] {
+            let body = format!(
+                "<div style='perspective:400px'><div style='height:100px;\
+                 transform-style:preserve-3d;transform:rotateY({turn}deg)'>\
+                 <div id=f style='{side};background:#00f'></div>\
+                 <div id=b style='{side};background:#f00;transform:rotateY(180deg)'></div>\
+                 </div></div>"
+            );
+            assert_eq!(look(&body, &[(50, 50)])[0], (seen.0, seen.1.to_owned()), "{turn}");
+        }
+        // A mirror image is not a back.
+        let body = format!("<div id=f style='{side};background:#00f;transform:scaleX(-1)'></div>");
+        assert_eq!(look(&body, &[(50, 50)])[0].0, blue);
+    }
+
+    #[test]
+    fn the_nearest_is_in_front_in_one_space() {
+        let (red, blue) = ([255, 0, 0], [0, 0, 255]);
+        let body = |style: &str| {
+            format!(
+                "<div style='height:100px;{style}'>\
+                 <div id=r style='position:absolute;width:50px;height:50px;background:#f00;\
+                 transform:translateZ(9px)'></div>\
+                 <div id=b style='position:absolute;width:50px;height:50px;background:#00f;\
+                 transform:translateZ(5px)'></div></div>"
+            )
+        };
+        let at = [(25, 25)];
+        assert_eq!(look(&body("transform-style:preserve-3d"), &at)[0], (red, "r".to_owned()));
+        // What is drawn as one picture is one space no more.
+        assert_eq!(look(&body("transform-style:preserve-3d;opacity:.999"), &at)[0].1, "b");
+        assert_eq!(look(&body(""), &at)[0], (blue, "b".to_owned()));
+    }
+
+    #[test]
+    fn what_is_farther_is_smaller() {
+        let (green, white) = ([0, 255, 0], [255, 255, 255]);
+        // Half as large at twice the distance, about the middle.
+        let body = "<div style='width:80px;height:80px;perspective:100px'>\
+            <div id=g style='width:80px;height:80px;background:#0f0;\
+            transform:translateZ(-100px)'></div></div>";
+        let got = look(body, &[(22, 22), (58, 58), (18, 40), (62, 40)]);
+        assert_eq!(got.iter().map(|g| g.0).collect::<Vec<_>>(), [green, green, white, white]);
+        // The top of a sheet that leans back is narrower than its foot.
+        let body = "<div style='width:80px;height:80px;perspective:100px'>\
+            <div style='width:80px;height:80px;background:#0f0;\
+            transform:rotateX(45deg)'></div></div>";
+        let got = look(body, &[(40, 25), (3, 25), (3, 78), (76, 78)]);
+        assert_eq!(got.iter().map(|g| g.0).collect::<Vec<_>>(), [green, white, green, green]);
     }
 
     #[test]
