@@ -335,14 +335,16 @@ fn op(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
             }
         }
         "drawImage" => {
-            let Some((source, taints)) = image_source(a.first(), Some(&h), ctx) else {
-                return Ok(JsValue::undefined());
-            };
-            tainted = taints;
+            // E143-M10: the numbers first: a conversion may run a script, and none
+            // runs between the look at the source and the record of the op.
             let mut n = [0.0f32; 8];
             for (i, slot) in n.iter_mut().enumerate() {
                 *slot = num(a, i + 1, ctx)?;
             }
+            let Some((source, taints)) = image_source(a.first(), Some(&h), ctx) else {
+                return Ok(JsValue::undefined());
+            };
+            tainted = taints;
             let (src_rect, dst) = match a.len() {
                 9.. => (
                     Some((n[0], n[1], n[2], n[3])),
@@ -513,6 +515,7 @@ fn gradient(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVal
 // shortcut: a snapshot whose ops draw yet another canvas leaves that inner
 // draw unflattened (paint skips it); flatten here if a test nests them.
 fn pattern(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let rep = text(args, 1, ctx)?; // E143-M10: before the source, as in `op`
     let Some((mut source, tainted)) = image_source(args.first(), None, ctx) else {
         return Ok(JsValue::null());
     };
@@ -532,7 +535,6 @@ fn pattern(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValu
                 .unwrap_or_default(),
         };
     }
-    let rep = text(args, 1, ctx)?;
     let p = CanvasPattern {
         source,
         repeat_x: rep == "repeat" || rep == "repeat-x",
