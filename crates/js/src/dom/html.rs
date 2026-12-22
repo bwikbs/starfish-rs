@@ -67,7 +67,7 @@ fn inert(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsVa
 }
 
 /// E123-M1: `version(node)`: a number that changes when its document does.
-fn version(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+pub(crate) fn version(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
     let v = h.shared.borrow().mutation_version();
     Ok((v as f64).into())

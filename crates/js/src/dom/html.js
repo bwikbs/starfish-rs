@@ -1227,7 +1227,6 @@
   accessor(g.Element.prototype, 'slot', ...kinds.str('slot'));
   tokenList(g.Element.prototype, 'part', 'part');
   methods(g.Element.prototype, {
-    getAttributeNode(n) { n = String(n); return [...this.attributes].find((a) => a.name === n || (this instanceof g.HTMLElement && a.name === n.toLowerCase())) || null; },
     checkVisibility(o) {
       o = o || {};
       if (!this.isConnected || !this.getClientRects().length) return false;

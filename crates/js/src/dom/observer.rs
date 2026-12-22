@@ -41,6 +41,8 @@ pub(crate) struct RecordData {
     pub added: Vec<NodeId>,
     pub removed: Vec<NodeId>,
     pub attribute_name: Option<String>,
+    /// E144-M3: its namespace, `None` for none.
+    pub attribute_ns: Option<String>,
     pub prev: Option<NodeId>,
     pub next: Option<NodeId>,
     /// Given only to registrations that asked for it.
@@ -510,6 +512,8 @@ fn build_record(r: &RecordData, ctx: &mut Context) -> JsResult<JsValue> {
         Some(n) => JsString::from(n.as_str()).into(),
         None => JsValue::null(),
     };
+    let attr_ns = r.attribute_ns.as_deref();
+    let attr_ns = attr_ns.map_or(JsValue::null(), |n| JsString::from(n).into());
     let old: JsValue = r.old_value.as_deref().map_or(JsValue::null(), |v| JsString::from(v).into());
     let prev = r.prev.map_or(Ok(JsValue::null()), |n| wrap_node(n, ctx).map(JsValue::from))?;
     let next = r.next.map_or(Ok(JsValue::null()), |n| wrap_node(n, ctx).map(JsValue::from))?;
@@ -523,13 +527,7 @@ fn build_record(r: &RecordData, ctx: &mut Context) -> JsResult<JsValue> {
         .property(js_string!("addedNodes"), added, Attribute::all())
         .property(js_string!("removedNodes"), removed, Attribute::all())
         .property(js_string!("attributeName"), attr_name, Attribute::all())
-        // E107-M4. shortcut: always null, record it when a test observes
-        // `setAttributeNS`.
-        .property(
-            js_string!("attributeNamespace"),
-            JsValue::null(),
-            Attribute::all(),
-        )
+        .property(js_string!("attributeNamespace"), attr_ns, Attribute::all())
         .property(js_string!("oldValue"), old, Attribute::all())
         .property(js_string!("previousSibling"), prev, Attribute::all())
         .property(js_string!("nextSibling"), next, Attribute::all())
@@ -549,7 +547,7 @@ fn node_array(ids: &[NodeId], ctx: &mut Context) -> JsResult<JsValue> {
     Ok(arr.into())
 }
 
-// --- mutator hooks (called by node.rs / style.rs / dataset.rs) ---
+// --- mutator hooks (called by node.rs / style.rs) ---
 
 /// Record an attribute mutation on `target` (`attr_name` already normalized).
 pub(crate) fn record_attribute(ctx: &mut Context, target: NodeId, attr_name: &str) {
@@ -557,6 +555,10 @@ pub(crate) fn record_attribute(ctx: &mut Context, target: NodeId, attr_name: &st
         Change::Attr(n, name, old) if n == target && name.eq_ignore_ascii_case(attr_name) => Some(old),
         _ => None,
     });
+    let ns = ctx.realm().host_defined().get::<DomState>().and_then(|s| {
+        s.attr_ns.borrow().get(&(target.index(), attr_name.to_string())).cloned()
+    });
+    let (_, local) = super::interfaces::split_qname(attr_name, ns.is_some());
     notify(
         ctx,
         RecordData {
@@ -564,7 +566,8 @@ pub(crate) fn record_attribute(ctx: &mut Context, target: NodeId, attr_name: &st
             target,
             added: Vec::new(),
             removed: Vec::new(),
-            attribute_name: Some(attr_name.to_string()),
+            attribute_name: Some(local.to_string()),
+            attribute_ns: ns,
             prev: None,
             next: None,
             old_value: old.flatten(),
@@ -590,6 +593,7 @@ pub(crate) fn record_character_data(ctx: &mut Context, target: NodeId) {
             added: Vec::new(),
             removed: Vec::new(),
             attribute_name: None,
+            attribute_ns: None,
             prev: None,
             next: None,
             old_value: old,
@@ -604,7 +608,17 @@ fn journal(ctx: &Context) -> Vec<Change> {
 }
 
 fn child_list(target: NodeId, added: Vec<NodeId>, removed: Vec<NodeId>, prev: Option<NodeId>, next: Option<NodeId>) -> RecordData {
-    RecordData { kind: RecordKind::ChildList, target, added, removed, attribute_name: None, prev, next, old_value: None }
+    RecordData {
+        kind: RecordKind::ChildList,
+        target,
+        added,
+        removed,
+        attribute_name: None,
+        attribute_ns: None,
+        prev,
+        next,
+        old_value: None,
+    }
 }
 
 /// Record a childList mutation on `parent` (coarse: the ids the mutator handled).

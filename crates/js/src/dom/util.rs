@@ -357,6 +357,7 @@ fn controller_abort(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRe
         }
     }
     let ev = event::build_event("abort", false, ctx);
+    event::set_hidden(&ev, "trusted", true, ctx); // E144-M3
     let signal_val = JsValue::from(signal.clone());
     event::set_target(&ev, signal_val.clone(), ctx); // E107-M4
     let _ = ev.set(js_string!("__sf_current"), signal_val.clone(), false, ctx);

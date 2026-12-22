@@ -3144,6 +3144,43 @@ el.remove();\
         assert_eq!(lines, vec!["disconnected"]);
     }
 
+    // E144-M3: attribute nodes are live, one for each attribute.
+    #[test]
+    fn attribute_nodes_and_named_node_map() {
+        assert_eq!(
+            log_of(
+                "<body><p id=p title=a></p><script>\
+                 var m=p.attributes, t=m.getNamedItem('title');\
+                 var r=[m===p.attributes, t===m.title, m.length];\
+                 t.value='b'; r.push(p.title); p.title='c'; r.push(t.value, m[1].ownerElement===p);\
+                 var n=document.createAttribute('LANG'); n.value='en'; p.setAttributeNode(n);\
+                 r.push(p.lang, p.removeAttributeNode(t)===t, t.ownerElement, t.value);\
+                 r.push(Object.keys(m).join('+'));\
+                 try { document.createElement('i').setAttributeNode(n); }\
+                 catch (e) { r.push(e.name); }\
+                 console.log(r.join())</script>"
+            ),
+            "true,true,2,b,c,true,en,true,,c,0+1,InUseAttributeError"
+        );
+    }
+
+    // E144-M3: `dataset` takes new names; `outerHTML` can be set.
+    #[test]
+    fn dataset_is_live_and_outer_html_replaces() {
+        assert_eq!(
+            log_of(
+                "<body><p id=p data-a-b=1></p><script>\
+                 var d=p.dataset; d.newKey='x'; delete d.aB; p.setAttribute('data-z','q');\
+                 var r=[p.getAttribute('data-new-key'), p.hasAttribute('data-a-b')];\
+                 r.push(Object.keys(d).join('+'), 'z' in d);\
+                 try { d['a-b']=1; } catch (e) { r.push(e.name); }\
+                 var o=p; p.outerHTML='<b id=q>1</b>2'; r.push(o.isConnected, q.nextSibling.data);\
+                 console.log(r.join())</script>"
+            ),
+            "x,false,newKey+z,true,SyntaxError,false,2"
+        );
+    }
+
     // --- E52-M1: document.styleSheets + CSSStyleSheet.cssRules (read-only) ---
 
     /// Run a script with author CSS available, asserting no errors and returning
@@ -3614,7 +3651,7 @@ el.remove();\
     #[test]
     fn dataset_set_new_key_helper() {
         let (doc, out) = run("<div id='d'></div>\
-             <script>document.getElementById('d').dataset.set('newKey','y')</script>");
+             <script>document.getElementById('d').dataset.newKey='y'</script>");
         assert!(out.errors.is_empty(), "{:?}", out.errors);
         let d = find_id(&doc, "d");
         assert_eq!(doc.get_attribute(d, "data-new-key"), Some("y"));

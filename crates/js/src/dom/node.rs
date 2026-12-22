@@ -6,7 +6,6 @@
 use boa_engine::class::ClassBuilder;
 use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
-use boa_engine::property::Attribute;
 use boa_engine::{js_string, Context, JsNativeError, JsResult, JsString, JsValue};
 use starfish_dom::{Document, NodeId, NodeKind, ShadowMode};
 
@@ -21,7 +20,6 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
     accessor(class, "tagName", get_tag_name, None);
     accessor(class, "nodeType", get_node_type, None);
     accessor(class, "nodeValue", get_node_value, Some(set_node_value)); // E96-M2, E107-M4
-    accessor(class, "attributes", get_attributes, None); // E96-M2
     accessor(class, "parentNode", get_parent, None);
     accessor(class, "parentElement", get_parent_element, None); // E107-M4
     accessor(class, "firstChild", get_first_child, None);
@@ -39,11 +37,10 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
         Some(set_text_content),
     );
     accessor(class, "style", get_style, Some(set_style));
-    accessor(class, "dataset", get_dataset, None);
 
     // E8-M1: HTML surface + element navigation.
     accessor(class, "innerHTML", get_inner_html, Some(set_inner_html));
-    accessor(class, "outerHTML", get_outer_html, None);
+    accessor(class, "outerHTML", get_outer_html, Some(set_outer_html));
     accessor(class, "firstElementChild", get_first_element_child, None);
     accessor(class, "lastElementChild", get_last_element_child, None);
     accessor(class, "nextElementSibling", get_next_element_sibling, None);
@@ -671,66 +668,6 @@ fn get_node_value(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResul
     })
 }
 
-/// E96-M2: `element.attributes` — `Attr`-like objects (E107-M4: with
-/// `localName` / `prefix` / `namespaceURI` / `ownerElement`, `instanceof
-/// Attr`) in attribute order (jQuery's `.data()` reads every `data-*`).
-/// shortcut: a snapshot array, not a live `NamedNodeMap` (no `getNamedItem`),
-/// make it live when a page keeps it across mutations.
-fn get_attributes(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let h = NodeHandle::from_this(this)?;
-    let attrs = super::members::attrs_with_ns(ctx, &h);
-    let proto = super::interfaces::proto(ctx, "Attr");
-    let mut items: Vec<JsValue> = Vec::with_capacity(attrs.len());
-    for (n, ns, v) in attrs {
-        let (prefix, local) = super::interfaces::split_qname(&n, !ns.is_empty());
-        let opt = |s: Option<&str>| s.map_or(JsValue::null(), |s| JsString::from(s).into());
-        let ns_val = opt(Some(ns.as_str()).filter(|s| !s.is_empty()));
-        let o = ObjectInitializer::new(ctx)
-            .property(
-                js_string!("name"),
-                JsString::from(n.as_str()),
-                Attribute::all(),
-            )
-            .property(
-                js_string!("value"),
-                JsString::from(v.as_str()),
-                Attribute::all(),
-            )
-            // Attr is no arena node: shadow the `Node` accessors it would hit.
-            .property(js_string!("nodeType"), 2, Attribute::all())
-            .property(
-                js_string!("nodeName"),
-                JsString::from(n.as_str()),
-                Attribute::all(),
-            )
-            .property(
-                js_string!("nodeValue"),
-                JsString::from(v.as_str()),
-                Attribute::all(),
-            )
-            .property(
-                js_string!("textContent"),
-                JsString::from(v),
-                Attribute::all(),
-            )
-            .property(
-                js_string!("localName"),
-                JsString::from(local),
-                Attribute::all(),
-            )
-            .property(js_string!("prefix"), opt(prefix), Attribute::all())
-            .property(js_string!("namespaceURI"), ns_val, Attribute::all())
-            .property(js_string!("ownerElement"), this.clone(), Attribute::all())
-            .property(js_string!("specified"), true, Attribute::all())
-            .build();
-        if let Some(p) = &proto {
-            o.set_prototype(Some(p.clone()));
-        }
-        items.push(o.into());
-    }
-    Ok(JsArray::from_iter(items, ctx).into())
-}
-
 fn get_node_type(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let doc = h.shared.borrow();
@@ -915,11 +852,6 @@ fn set_style(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<Js
 fn get_style(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     super::style::style_object(h, ctx)
-}
-
-fn get_dataset(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let h = NodeHandle::from_this(this)?;
-    super::dataset::dataset_object(h, ctx)
 }
 
 // --- attribute methods ---
@@ -1573,6 +1505,37 @@ fn set_inner_html(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResu
         (target, removed, added)
     };
     super::observer::record_childlist(ctx, target, added, removed);
+    Ok(JsValue::undefined())
+}
+
+/// E144-M3: `el.outerHTML = html` replaces the element with the parsed nodes.
+fn set_outer_html(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    let html = match args.first() {
+        Some(v) if v.is_null() => String::new(),
+        _ => arg_str(args, 0, ctx)?,
+    };
+    let Some(parent) = h.shared.borrow().parent(h.id) else {
+        return Ok(JsValue::undefined());
+    };
+    if matches!(h.shared.borrow().kind(parent), NodeKind::Document) {
+        let message = "The element has no parent element.";
+        return Err(super::interfaces::dom_err(ctx, "NoModificationAllowedError", message));
+    }
+    let (frag, roots) = parse_fragment(&html, &h.shared.borrow(), parent);
+    let added = {
+        let mut doc = h.shared.borrow_mut();
+        let next = doc.next_sibling(h.id);
+        doc.detach(h.id);
+        let mut added = Vec::new();
+        for r in roots {
+            let new = doc.import_subtree(&frag, r);
+            let _ = doc.insert_before(parent, new, next);
+            added.push(new);
+        }
+        added
+    };
+    super::observer::record_childlist(ctx, parent, added, vec![h.id]);
     Ok(JsValue::undefined())
 }
 

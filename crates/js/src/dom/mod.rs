@@ -30,7 +30,6 @@ pub(crate) mod computed;
 pub(crate) mod cssom; // E52-M1
 pub(crate) mod csp; // E102-M5
 pub(crate) mod custom_elements; // E33-M3
-mod dataset;
 mod document;
 pub(crate) mod encoding; // E98-M3
 pub(crate) mod event;
@@ -574,6 +573,9 @@ pub(crate) fn install(
     // E107-M4: interface objects; a shim bug must not take the DOM down.
     if let Err(e) = interfaces::install(ctx, &document) {
         debug_assert!(false, "interfaces shim failed: {e}");
+    }
+    if let Err(e) = members::install_attrs(ctx, &document) {
+        debug_assert!(false, "attrs shim failed: {e}"); // E144-M3
     }
     if let Err(e) = html::install(ctx, &document) {
         debug_assert!(false, "html shim failed: {e}"); // E108-M1

@@ -7,9 +7,10 @@
 //! `HTMLElement` members `hidden`, `tabIndex`, `click()`, `innerText`, `title`,
 //! `lang`, `dir`, `accessKey`.
 
-use boa_engine::object::FunctionObjectBuilder;
+use boa_engine::object::builtins::JsArray;
+use boa_engine::object::{FunctionObjectBuilder, ObjectInitializer};
 use boa_engine::property::PropertyDescriptor;
-use boa_engine::{js_string, Context, JsObject, JsResult, JsString, JsValue, NativeFunction};
+use boa_engine::{js_string, Context, JsObject, JsResult, JsString, JsValue, NativeFunction, Source};
 use starfish_dom::{Document, NodeId, NodeKind};
 
 use super::interfaces::{
@@ -581,9 +582,15 @@ fn set_attribute_ns(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRe
     let ns = ns_arg(args, 0, ctx)?;
     let qname = arg_str(args, 1, ctx)?;
     let value = arg_str(args, 2, ctx)?;
-    let (_, local) = validate_and_extract(&ns, &qname)
-        .map_err(|e| dom_err(ctx, e, "Invalid qualified name."))?;
-    let name = find_attr_ns(ctx, &h, &ns, local).unwrap_or_else(|| qname.clone());
+    validate_and_extract(&ns, &qname).map_err(|e| dom_err(ctx, e, "Invalid qualified name."))?;
+    put_attribute(ctx, &h, ns, qname, value);
+    Ok(JsValue::undefined())
+}
+
+/// DOM "set an attribute value", names checked already.
+fn put_attribute(ctx: &mut Context, h: &NodeHandle, ns: String, qname: String, value: String) {
+    let local = split_qname(&qname, !ns.is_empty()).1;
+    let name = find_attr_ns(ctx, h, &ns, local).unwrap_or_else(|| qname.clone());
     let old = h
         .shared
         .borrow()
@@ -599,7 +606,68 @@ fn set_attribute_ns(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRe
     }
     super::observer::record_attribute(ctx, h.id, &name);
     super::custom_elements::react_attribute_changed(ctx, h.id, &name, old, Some(value));
+}
+
+/// E144-M3: the natives of `attrs.js`. `list(el)`: its attributes as
+/// [qualified name, namespace or null, value, …].
+pub(crate) fn attribute_list(_t: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = super::node::arg_node(a, 0)?;
+    let mut out = Vec::new();
+    for (name, ns, value) in attrs_with_ns(ctx, &h) {
+        let ns = opt_str(Some(ns.as_str()).filter(|ns| !ns.is_empty()));
+        out.extend([str_val(&name), ns, str_val(&value)]);
+    }
+    Ok(JsArray::from_iter(out, ctx).into())
+}
+
+/// `set(el, qualified name, namespace, value)`.
+fn attribute_set(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = super::node::arg_node(args, 0)?;
+    let (name, ns) = (arg_str(args, 1, ctx)?, ns_arg(args, 2, ctx)?);
+    let value = arg_str(args, 3, ctx)?;
+    let added = h.shared.borrow().get_attribute(h.id, &name).is_none();
+    put_attribute(ctx, &h, ns, name.clone(), value);
+    if added {
+        super::handler::attribute_added(&h, &name, ctx);
+    }
     Ok(JsValue::undefined())
+}
+
+/// `remove(el, namespace, local name)`.
+fn attribute_remove(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    remove_attribute_ns(&args.first().cloned().unwrap_or_default(), &args[1..], ctx)
+}
+
+/// `check(namespace, name, one)`: throw unless `name` is a valid qualified
+/// name (a valid name when `one`).
+fn attribute_check(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let (ns, name) = (ns_arg(args, 0, ctx)?, arg_str(args, 1, ctx)?);
+    let checked = if args.get(2).is_some_and(JsValue::to_boolean) {
+        is_xml_name(&name).then_some(()).ok_or("InvalidCharacterError")
+    } else {
+        validate_and_extract(&ns, &name).map(drop)
+    };
+    checked.map_err(|e| dom_err(ctx, e, "Invalid attribute name."))?;
+    Ok(JsValue::undefined())
+}
+
+/// Evaluate `attrs.js`.
+pub(crate) fn install_attrs(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
+    let shim = ctx.eval(Source::from_bytes(include_str!("attrs.js")))?;
+    let shim = shim.as_callable().ok_or_else(|| super::type_err("not a function"))?;
+    let natives: [(&str, NativeFn); 5] = [
+        ("version", super::html::version),
+        ("list", attribute_list),
+        ("set", attribute_set),
+        ("remove", attribute_remove),
+        ("check", attribute_check),
+    ];
+    let mut native = ObjectInitializer::new(ctx);
+    for (name, f) in natives {
+        native.function(NativeFunction::from_fn_ptr(f), JsString::from(name), 1);
+    }
+    let native = native.build();
+    shim.call(&JsValue::undefined(), &[document.clone().into(), native.into()], ctx).map(drop)
 }
 
 fn remove_attribute_ns(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
@@ -613,10 +681,10 @@ fn remove_attribute_ns(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> J
             .get_attribute(h.id, &name)
             .map(str::to_owned);
         h.shared.borrow_mut().remove_attribute_raw(h.id, &name);
+        super::observer::record_attribute(ctx, h.id, &name);
         with_state(ctx, |s| {
             s.attr_ns.borrow_mut().remove(&(h.id.index(), name.clone()))
         });
-        super::observer::record_attribute(ctx, h.id, &name);
         super::custom_elements::react_attribute_changed(ctx, h.id, &name, old, None);
     }
     Ok(JsValue::undefined())
