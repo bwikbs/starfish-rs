@@ -52,9 +52,46 @@ pub(crate) fn describe(err: &JsError, url: String, ctx: &mut Context) -> Descrip
     (format!("Uncaught {head}"), file, line, col, error)
 }
 
-/// The name of the scripts `importScripts` runs, as Boa shows it.
-#[cfg(feature = "workers")]
+/// The name of what `eval` and `new Function` make (`importScripts` too), as Boa
+/// shows it.
 pub(crate) const IMPORTED: &str = "eval at ";
+
+/// What running code is about to be made by a script the page may not read: errors
+/// in it are not told either.
+// shortcut: nor in what `eval` made for others then: Boa gives it all one name.
+pub(crate) fn makes_code(ctx: &Context) {
+    if runs_muted(ctx) {
+        if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
+            state.scripts.muted.borrow_mut().insert(IMPORTED.into());
+        }
+    }
+}
+
+/// Is the function that runs now one of such a script?
+fn runs_muted(ctx: &Context) -> bool {
+    let host = ctx.realm().host_defined();
+    let Some(scripts) = host.get::<DomState>().map(|s| &s.scripts) else { return false };
+    let muted = scripts.muted.borrow();
+    let mut frames = ctx.stack_trace().map(|f| {
+        let at = f.position();
+        made_by(&at.function_name.to_std_string_lossy(), at.path.to_string())
+    });
+    !muted.is_empty() && frames.next().is_some_and(|p| muted.contains(&p))
+}
+
+/// The script of a function: Boa gives what `new Function` makes this name, and no path.
+// shortcut: a function inside of it has the name of an inline script's, name its
+// source in Boa when that matters.
+fn made_by(name: &str, path: String) -> String {
+    if name == "anonymous" && path == "unknown at " { IMPORTED.into() } else { path }
+}
+
+/// The callback of a promise threw `err` (`None`: it did not): `track` is told of the
+/// rejection next, when none of its functions runs any more.
+pub(crate) fn callback_threw(err: Option<&JsError>, ctx: &Context) {
+    let hidden = err.is_some_and(|err| muted(err, ctx));
+    state(ctx, |s| s.scripts.mute.set(hidden));
+}
 
 /// E145-M4: did `err` come from a script of another origin that did not allow the
 /// page to read it (HTML §8.1.4.6 "muted errors")? It did when the innermost
@@ -84,11 +121,12 @@ fn frames(err: &JsError) -> Vec<(String, u32, u32)> {
     let text = err.to_string();
     let frames = text.lines().filter_map(|l| l.strip_prefix("    at "));
     let place = |frame: &str| {
-        let at = frame.rsplit_once(" (")?.1.strip_suffix(')')?;
+        let (name, at) = frame.rsplit_once(" (")?;
+        let at = at.strip_suffix(')')?;
         let (at, col) = at.rsplit_once(':')?;
         let (path, line) = at.rsplit_once(':')?;
         let number = |n: &str| n.parse().unwrap_or(0); // `?` when Boa does not know
-        Some((path.to_string(), number(line), number(col)))
+        Some((made_by(name, path.to_string()), number(line), number(col)))
     };
     frames.filter(|f| !f.contains(" (native")).filter_map(place).collect()
 }
@@ -124,7 +162,7 @@ fn fire(interface: &str, ty: &str, init: &[(&str, JsValue)], ctx: &mut Context) 
 /// An exception nothing caught: tell the window's `error` listeners. Returns what
 /// is left to say about it.
 pub(crate) fn exception(ctx: &mut Context, err: &JsError) -> Option<String> {
-    let text = format!("{err}");
+    let text = format!("{err}").replace(super::script::MUTED, "");
     // What such a listener throws is not reported to them again.
     if state(ctx, |s| s.reporting.replace(true)) != Some(false) {
         return Some(text);
@@ -153,12 +191,8 @@ pub(crate) fn report_error(_t: &JsValue, args: &[JsValue], ctx: &mut Context) ->
 /// The engine's note that `promise` was rejected, or got a handler after that.
 pub(crate) fn track(promise: JsObject, operation: OperationType, ctx: &Context) {
     // E145-M4: not one a script the page may not read rejects.
-    let hidden = state(ctx, |s| {
-        let muted = s.scripts.muted.borrow();
-        let mut frames = ctx.stack_trace().map(|f| f.position().path.to_string());
-        !muted.is_empty() && frames.next().is_some_and(|p| muted.contains(&p))
-    });
-    if hidden == Some(true) && matches!(operation, OperationType::Reject) {
+    let reject = matches!(operation, OperationType::Reject);
+    if reject && (state(ctx, |s| s.scripts.mute.take()) == Some(true) || runs_muted(ctx)) {
         return;
     }
     state(ctx, |s| {

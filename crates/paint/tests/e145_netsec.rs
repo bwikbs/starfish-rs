@@ -89,6 +89,15 @@ const ANY: &str = "Access-Control-Allow-Origin: *";
 const RED: &str = "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'>\
     <rect width='40' height='40' fill='red'/></svg>";
 
+/// Scripts that make code, and that throw and reject with what is no error.
+const MAKES: &str = "setTimeout(new Function('secret.a')); setTimeout('secret.b');\
+    setTimeout(() => (0, eval)('secret.c')); setTimeout(() => eval('secret.d'));\
+    setTimeout(() => { const f = eval('() => new Function(\"secret.e\")')(); setTimeout(f); });";
+const VALUES: &str = "Promise.resolve().then(() => { throw 'secret1'; });\
+    (async () => { throw 'secret2'; })(); (async () => { await 0; throw 'secret3'; })();\
+    Promise.reject('secret4'); new Promise((_, no) => setTimeout(() => no('secret5')));\
+    Promise.resolve().then(() => { throw 'secret6'; }).then(() => 1);";
+
 /// The other origin. `/to?U` goes to `U`, with CORS as `/cto?U`.
 fn other() -> Server {
     serve(|path| match path.split_once('?') {
@@ -102,6 +111,13 @@ fn other() -> Server {
             (200, vec![], h("window.f=()=>secret.x;throw Error('secret')"))
         }
         _ if path == "/cors.js" => (200, vec![h(ANY)], h("throw Error('shared')")),
+        _ if path == "/frame" => {
+            let html = h("Content-Type: text/html");
+            (200, vec![html], h("<script>parent.postMessage(1, '*')</script>"))
+        }
+        _ if path == "/makes.js" => (200, vec![], h(MAKES)),
+        _ if path == "/values.js" => (200, vec![], h(VALUES)),
+        _ if path == "/both.js" => (200, vec![h(ANY)], h("throw Error('shared')")),
         _ if path == "/a.js" => (200, vec![], h("window.ran=1")),
         _ if path == "/calls.js" => (200, vec![], h("own('data')")),
         _ if path == "/red.svg" || path == "/shared.svg" => {
@@ -343,6 +359,67 @@ fn an_error_is_of_the_script_that_threw_it() {
         function own(data) { throw new Error('mine'); }</script>\
         <script src=X/calls.js></script><script>setTimeout(end)</script>";
     assert_eq!(run(None, page).0, ["Uncaught_Error:_mine"]);
+}
+
+/// Listeners that say what the page is told of errors, then `body`.
+fn told(body: &str) -> Vec<String> {
+    let page = format!(
+        "<script src=/lib.js></script><script>\
+         onerror = (m) => {{ done.push(m.replace(/ /g, '_')); return true; }};\
+         onunhandledrejection = (e) => done.push('rejection=' + e.reason);</script>{body}\
+         <script>setTimeout(end, 50)</script>"
+    );
+    run(None, &page).0
+}
+
+#[test]
+fn an_error_in_code_a_script_made_is_the_script_s() {
+    assert_eq!(told("<script src=X/makes.js></script>"), ["Script_error."; 5]);
+    let own = told("<script>setTimeout(() => (0, eval)('throw Error(1)'))</script>");
+    assert_eq!(own, ["Uncaught_Error:_1"]);
+}
+
+#[test]
+fn each_load_of_a_script_says_if_it_is_readable() {
+    let plain = "<script src=X/both.js></script>";
+    let cors = "<script crossorigin src=X/both.js></script>";
+    let shared = "Uncaught_Error:_shared";
+    assert_eq!(told(&format!("{plain}{cors}{plain}")), ["Script_error.", shared, "Script_error."]);
+}
+
+#[test]
+fn a_rejection_of_another_origin_s_script_is_not_told() {
+    let body = "<script src=X/values.js></script><script>setTimeout(() => {\
+        Promise.reject('own1'); Promise.resolve().then(() => { throw 'own2'; }); }, 20)</script>";
+    assert_eq!(told(body), ["rejection=own1", "rejection=own2"]);
+}
+
+#[test]
+fn a_worker_s_policy_covers_eval() {
+    let page = page(
+        "const url = (s) => URL.createObjectURL(new Blob([s]));\
+         const lib = url('self.got = 1');\
+         const w = new Worker(url(`let r; try { r = eval('1') } catch (e) { r = e.name }\
+           importScripts('` + lib + `'); let n;\
+           try { n = Function('return 1')() } catch (e) { n = e.name }\
+           postMessage(r + '_' + got + '_' + n)`));\
+         done.push(await new Promise((r) => { w.onmessage = (e) => r(e.data); w.onerror = r; }))",
+    );
+    let csp = "script-src 'self' 'unsafe-inline' blob:";
+    assert_eq!(run(Some(csp), &page).0, ["EvalError_1_EvalError"]);
+    assert_eq!(run(None, &page).0, ["1_1_1"]);
+}
+
+#[test]
+fn a_message_says_who_sent_it_and_opens_no_window() {
+    let page = "<script src=/lib.js></script><script>\
+        Symbol.for = () => 'forged'; window.forged = undefined;\
+        onmessage = (e) => { let to;\
+          try { to = typeof e.source.document; } catch (e) { to = e.name; }\
+          done.push(e.origin + '_' + to); if (done.length === 2) end(); };\
+        postMessage(1, '*');</script><iframe src=X/frame></iframe>";
+    let (saw, own, x) = run(None, page);
+    assert_eq!(saw, [format!("{}_object", own.base), format!("{}_SecurityError", x.base)]);
 }
 
 #[test]

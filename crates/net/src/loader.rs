@@ -180,7 +180,21 @@ pub(crate) const HOP: &str = ":hop";
 
 /// E145-M3: what [`crate::fetch::load`] got with CORS, by who asked for what: the
 /// origin, whether with cookies, and the URL.
-pub type CorsCache = RefCell<HashMap<(String, bool, Url), Result<Resource, LoadError>>>;
+pub(crate) type CorsKey = (String, bool, Url);
+
+#[derive(Default)]
+pub struct CorsCache {
+    pub(crate) answers: RefCell<HashMap<CorsKey, Result<Resource, LoadError>>>,
+    /// What servers agreed to when they were asked first, for the time they said.
+    pub(crate) preflights: RefCell<HashMap<CorsKey, Preflight>>,
+}
+
+/// The methods and headers of one such answer.
+pub(crate) struct Preflight {
+    pub until: std::time::Instant,
+    pub methods: Vec<String>,
+    pub headers: Vec<String>,
+}
 
 /// E145-M3: may a load of the first URL follow a redirect to the second?
 pub type MayFollow<'a> = dyn Fn(&Url, &Url) -> bool + Sync + 'a;

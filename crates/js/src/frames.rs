@@ -810,8 +810,22 @@ fn origin(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> 
     Ok(JsString::from(own_origin(ctx)).into())
 }
 
-pub(crate) fn own_origin(ctx: &Context) -> String {
-    let mut realm = Some(ctx.realm().clone());
+/// `originOf(window)`: that of its document; `"null"` for one that left the page.
+pub(crate) fn origin_of_window(
+    _t: &JsValue,
+    args: &[JsValue],
+    ctx: &mut Context,
+) -> JsResult<JsValue> {
+    let origin = realm_of(ctx, args.first()).map_or_else(|| "null".into(), origin_in);
+    Ok(JsString::from(origin).into())
+}
+
+fn own_origin(ctx: &Context) -> String {
+    origin_in(ctx.realm().clone())
+}
+
+fn origin_in(realm: Realm) -> String {
+    let mut realm = Some(realm);
     let mut origin = "null".to_string();
     while let Some(r) = realm {
         let found = host(&r, |fs, ds| {
