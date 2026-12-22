@@ -32,8 +32,9 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
         .function(super::on_arg(top_layer), js_string!("topLayer"), 2)
         .function(super::on_arg(inert), js_string!("inert"), 1)
         .function(super::on_arg(reset), js_string!("reset"), 1) // E114-M3
-        .function(super::on_arg(version), js_string!("version"), 1) // E123-M1
+        .function(super::on_arg(list_version), js_string!("listVersion"), 2) // E146-M2
         .function(NativeFunction::from_fn_ptr(named), js_string!("named"), 2) // E144-M6
+        .function(super::on_arg(version), js_string!("version"), 1) // E123-M1
         .function(
             super::on_arg(indeterminate),
             js_string!("indeterminate"),
@@ -69,6 +70,14 @@ fn inert(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsVa
     Ok(inert.into())
 }
 
+/// E146-M2: `listVersion(node, class)`: `Document::list_version` of its document.
+fn list_version(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = super::node::arg_node(args, 0)?;
+    let class = args.get(1).is_some_and(JsValue::to_boolean);
+    let version = h.shared.borrow().list_version(class);
+    Ok((version as f64).into())
+}
+
 /// E123-M1: `version(node)`: a number that changes when its document does.
 pub(crate) fn version(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
@@ -89,7 +98,12 @@ fn named(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVal
         let doc = h.shared.borrow();
         let mut index = host.get::<super::DomState>().map(|s| s.named.borrow_mut());
         let mut unkept = NameIndex::default();
-        index.as_deref_mut().unwrap_or(&mut unkept).find(&doc, h.id, &name)
+        let fits = |n| {
+            doc.get_attribute(n, "id") == Some(&name)
+                || doc.get_attribute(n, "name") == Some(&name)
+                    && matches!(doc.tag_name(n), Some("embed" | "form" | "img" | "object"))
+        };
+        index.as_deref_mut().unwrap_or(&mut unkept).find(&doc, h.id, &name, fits, true)
     };
     match found[..] {
         [] => Ok(JsValue::undefined()),
@@ -98,52 +112,81 @@ fn named(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVal
     }
 }
 
-/// E144-M11: which nodes have a name asked for before. Kept over changes of the
+/// E144-M11: which nodes have which `id` or `name`. Kept over changes of the
 /// tree: a script that appends to the element of a global each time around a loop
 /// must not look through the document each time.
+// E146-M2: of all names at once, for a page asks for many.
 #[derive(Default)]
 pub(crate) struct NameIndex {
-    /// The list of [`Document::renamed`] the entries know.
+    /// The list of [`Document::renamed`] the entries know, and how much of it.
     epoch: u32,
-    /// By name: how many nodes and renamed nodes were looked at, and those with it.
-    names: std::collections::HashMap<String, (u32, usize, Vec<NodeId>)>,
+    seen: usize,
+    /// How many nodes were looked at.
+    nodes: u32,
+    /// By name: the nodes that have it, or had it.
+    names: std::collections::HashMap<String, Vec<NodeId>>,
 }
 
 impl NameIndex {
-    /// The elements `name` names in the tree of `root`, in tree order.
-    fn find(&mut self, doc: &Document, root: NodeId, name: &str) -> Vec<NodeId> {
-        let fits = |&n: &NodeId| {
-            doc.get_attribute(n, "id") == Some(name)
-                || doc.get_attribute(n, "name") == Some(name)
-                    && matches!(doc.tag_name(n), Some("embed" | "form" | "img" | "object"))
-        };
+    fn update(&mut self, doc: &Document) {
         let (epoch, renamed) = doc.renamed();
-        if self.epoch != epoch {
-            *self = NameIndex { epoch, names: Default::default() };
+        if self.epoch != epoch || self.nodes == 0 {
+            *self = NameIndex { epoch, seen: renamed.len(), ..Default::default() };
         }
-        if !self.names.contains_key(name) {
-            self.names.insert(name.to_string(), (0, renamed.len(), Vec::new()));
-        }
-        let Some((nodes, seen, with)) = self.names.get_mut(name) else { return Vec::new() };
-        with.retain(fits);
-        for &n in &renamed[*seen..] {
-            if n.index() < *nodes && fits(&n) && !with.contains(&n) {
-                with.push(n);
+        let again = renamed[self.seen..].iter().copied().filter(|n| n.index() < self.nodes);
+        for n in again.chain((self.nodes..doc.node_count()).map(NodeId::from_index)) {
+            for name in ["id", "name"].into_iter().filter_map(|a| doc.get_attribute(n, a)) {
+                match self.names.get_mut(name) {
+                    Some(with) => with.push(n),
+                    None => drop(self.names.insert(name.to_string(), vec![n])),
+                }
             }
         }
-        with.extend((*nodes..doc.node_count()).map(NodeId::from_index).filter(fits));
-        (*nodes, *seen) = (doc.node_count(), renamed.len());
+        (self.nodes, self.seen) = (doc.node_count(), renamed.len());
+    }
+
+    /// The elements below `root` that `fits`, a test of an `id` or `name` that is
+    /// `name`, in tree order: all of them, or the first.
+    pub(crate) fn find(
+        &mut self,
+        doc: &Document,
+        root: NodeId,
+        name: &str,
+        fits: impl Fn(NodeId) -> bool,
+        all: bool,
+    ) -> Vec<NodeId> {
+        self.update(doc);
+        let Some(with) = self.names.get_mut(name) else { return Vec::new() };
+        with.sort_unstable_by_key(|n| n.index());
+        with.dedup();
+        with.retain(|&n| ["id", "name"].iter().any(|a| doc.get_attribute(n, a) == Some(name)));
         let shadow = |n| matches!(doc.kind(n), starfish_dom::NodeKind::ShadowRoot(_));
         let inside = |&n: &NodeId| {
             let up = |&n: &NodeId| doc.parent(n).filter(|_| !shadow(n));
-            std::iter::successors(Some(n), up).any(|n| n == root)
+            n != root && std::iter::successors(Some(n), up).any(|n| n == root)
         };
-        let found: Vec<NodeId> = with.iter().copied().filter(inside).collect();
-        if found.len() < 2 {
-            return found;
+        let mut found: Vec<NodeId> = Vec::new();
+        for n in with.iter().copied().filter(|&n| fits(n)).filter(inside) {
+            found.push(n);
+            if found.len() == 2 {
+                let limit = if all { usize::MAX } else { 1 };
+                let tree = super::document::descendants(doc, root);
+                return tree.filter(|&n| fits(n)).take(limit).collect();
+            }
         }
-        super::document::descendants(doc, root).filter(fits).collect()
+        found
     }
+}
+
+/// E146-M2: the elements below `h` whose `id` is `id`, in tree order: all of them,
+/// or the first.
+pub(crate) fn by_id(ctx: &Context, h: &NodeHandle, id: &str, all: bool) -> Vec<NodeId> {
+    let host = ctx.realm().host_defined();
+    let mut index = host.get::<super::DomState>().map(|s| s.named.borrow_mut());
+    let mut unkept = NameIndex::default();
+    let doc = h.shared.borrow();
+    let fits = |n| doc.get_attribute(n, "id") == Some(id);
+    index.as_deref_mut().unwrap_or(&mut unkept).find(&doc, h.id, id, fits, all)
 }
 
 /// E114-M3: `reset(control)`: its reset algorithm.

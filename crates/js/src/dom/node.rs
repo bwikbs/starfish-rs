@@ -736,20 +736,44 @@ fn get_prev_sibling(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResu
 
 fn get_child_nodes(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let kids = h.shared.borrow().children(h.id);
-    nodes_to_array(&kids, ctx)
+    child_list(&h, false, ctx)
+}
+
+/// The child nodes or `elements` of `h` as an array. E146-M2: of a long list the
+/// array made before while it is the same: `el.children[i]` in a loop.
+fn child_list(h: &NodeHandle, elements: bool, ctx: &mut Context) -> JsResult<JsValue> {
+    const LONG: usize = 16;
+    let key = (h.id.index(), elements);
+    if h.shared.borrow().is_child_list_kept(h.id) {
+        let host = ctx.realm().host_defined();
+        let kept = host.get::<super::DomState>().map(|s| s.child_lists.borrow().get(&key).cloned());
+        if let Some(list) = kept.flatten() {
+            return Ok(list.into());
+        }
+    }
+    let mut kids = h.shared.borrow().children(h.id);
+    let long = kids.len() >= LONG;
+    if elements {
+        let doc = h.shared.borrow();
+        kids.retain(|&c| doc.tag_name(c).is_some());
+    }
+    let list = nodes_to_array(&kids, ctx)?;
+    if let Some(o) = list.as_object().filter(|_| long) {
+        let host = ctx.realm().host_defined();
+        if let Some(state) = host.get::<super::DomState>() {
+            let mut lists = state.child_lists.borrow_mut();
+            if h.shared.borrow_mut().keep_child_list(h.id) {
+                lists.remove(&(key.0, !elements)); // of the list before
+            }
+            lists.insert(key, o);
+        }
+    }
+    Ok(list)
 }
 
 fn get_children(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let kids: Vec<NodeId> = {
-        let doc = h.shared.borrow();
-        doc.children(h.id)
-            .into_iter()
-            .filter(|c| doc.tag_name(*c).is_some())
-            .collect()
-    };
-    nodes_to_array(&kids, ctx)
+    child_list(&h, true, ctx)
 }
 
 /// Wrap each id and collect into a static JS `Array` of wrappers.
@@ -1931,9 +1955,9 @@ fn get_first_element_child(this: &JsValue, _a: &[JsValue], ctx: &mut Context) ->
     let h = NodeHandle::from_this(this)?;
     let id = {
         let doc = h.shared.borrow();
-        doc.children(h.id)
-            .into_iter()
-            .find(|&c| doc.tag_name(c).is_some())
+        let first = doc.first_child(h.id);
+        first.filter(|&c| doc.tag_name(c).is_some())
+            .or_else(|| first.and_then(|c| doc.next_element_sibling(c))) // E146-M2
     };
     wrap_opt(id, ctx)
 }
@@ -1942,10 +1966,9 @@ fn get_last_element_child(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> 
     let h = NodeHandle::from_this(this)?;
     let id = {
         let doc = h.shared.borrow();
-        doc.children(h.id)
-            .into_iter()
-            .rev()
-            .find(|&c| doc.tag_name(c).is_some())
+        let last = doc.last_child(h.id);
+        last.filter(|&c| doc.tag_name(c).is_some())
+            .or_else(|| last.and_then(|c| doc.prev_element_sibling(c))) // E146-M2
     };
     wrap_opt(id, ctx)
 }
@@ -1999,20 +2022,24 @@ fn contains(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsV
     Ok(JsValue::from(is_ancestor_or_self(&doc, h.id, other.id)))
 }
 
-/// Pre-order DFS index of `target` from `root` (None if not reachable).
-fn dfs_index(doc: &Document, root: NodeId, target: NodeId) -> Option<usize> {
-    let mut idx = 0usize;
-    let mut stack = vec![root];
-    while let Some(id) = stack.pop() {
-        if id == target {
-            return Some(idx);
-        }
-        idx += 1;
-        for c in doc.children(id).into_iter().rev() {
-            stack.push(c);
+/// E146-M2: whether `a` is before `b` in their tree, where neither is in the other.
+fn precedes(doc: &Document, a: NodeId, b: NodeId) -> bool {
+    let up = |n| std::iter::successors(Some(n), |&n| doc.parent(n)).collect::<Vec<_>>();
+    let (a, b) = (up(a), up(b));
+    let shared = a.iter().rev().zip(b.iter().rev()).take_while(|(a, b)| a == b).count();
+    // The children of the nearest node both are in.
+    let (a, b) = (a[a.len() - 1 - shared], b[b.len() - 1 - shared]);
+    // From both at once: it takes no longer than they are apart.
+    let mut after = (doc.next_sibling(a), doc.next_sibling(b));
+    loop {
+        match after {
+            (Some(n), _) if n == b => return true,
+            (_, Some(n)) if n == a => return false,
+            (None, _) => return false,
+            (_, None) => return true,
+            (Some(x), Some(y)) => after = (doc.next_sibling(x), doc.next_sibling(y)),
         }
     }
-    None
 }
 
 /// The topmost ancestor (the tree root) reachable from `id`.
@@ -2057,16 +2084,11 @@ fn compare_document_position(
     if is_ancestor_or_self(&doc, other_id, this_id) {
         return Ok(JsValue::from(CONTAINS | PRECEDING));
     }
-    // Otherwise compare document order from the shared tree root.
-    let root = tree_root(&doc, this_id);
-    match (
-        dfs_index(&doc, root, this_id),
-        dfs_index(&doc, root, other_id),
-    ) {
-        (Some(a), Some(b)) if b < a => Ok(JsValue::from(PRECEDING)),
-        (Some(_), Some(_)) => Ok(JsValue::from(FOLLOWING)),
-        _ => Ok(JsValue::from(DISCONNECTED)),
+    // Not through a shadow root.
+    if doc.enclosing_shadow_root(this_id) != doc.enclosing_shadow_root(other_id) {
+        return Ok(JsValue::from(DISCONNECTED));
     }
+    Ok(JsValue::from(if precedes(&doc, other_id, this_id) { PRECEDING } else { FOLLOWING }))
 }
 
 /// `node.isConnected` → true if the node's tree root is the document root.

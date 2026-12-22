@@ -453,6 +453,10 @@ pub struct Document {
     journal: Option<Vec<Change>>,
     /// E144-M11: see [`Document::renamed`].
     renamed: (u32, Vec<NodeId>),
+    /// E146-M2: see [`Document::keep_child_list`].
+    kept_lists: std::collections::HashSet<NodeId>,
+    /// E146-M2: see [`Document::list_version`].
+    list_versions: [u64; 2],
     /// E117-M1: what scripts did to the SMIL timeline, as (clock, document
     /// time, paused) from that clock on (see [`Document::smil_time`]).
     smil_clock: Vec<(f64, f64, bool)>,
@@ -534,6 +538,8 @@ impl Document {
             cssom: Cssom::default(), // E108-M3
             journal: None, // E109-M2
             renamed: Default::default(),
+            kept_lists: Default::default(),
+            list_versions: [0; 2],
             smil_clock: Vec::new(),  // E117-M1
             smil_instances: Vec::new(), // E117-M4
             namespaces: Default::default(),
@@ -545,6 +551,29 @@ impl Document {
     /// the number tells the lists apart.
     pub fn renamed(&self) -> (u32, &[NodeId]) {
         (self.renamed.0, &self.renamed.1)
+    }
+
+    /// E146-M2: a number that changes when the tree does, or, with `class`, also when
+    /// a `class` attribute does: for a list of the elements of a name or class.
+    pub fn list_version(&self, class: bool) -> u64 {
+        self.list_versions[0] + if class { self.list_versions[1] } else { 0 }
+    }
+
+    /// The child list of `parent` changes.
+    fn relist(&mut self, parent: NodeId) {
+        self.kept_lists.remove(&parent);
+        self.list_versions[0] += 1;
+    }
+
+    /// E146-M2: something outside holds the child list of `n` from now on, until it
+    /// changes. Whether nothing did.
+    pub fn keep_child_list(&mut self, n: NodeId) -> bool {
+        self.kept_lists.insert(n)
+    }
+
+    /// E146-M2: the child list of `n` is what it was at [`Document::keep_child_list`].
+    pub fn is_child_list_kept(&self, n: NodeId) -> bool {
+        self.kept_lists.contains(&n)
     }
 
     /// E109-M2: keep a [`Change`] for each mutation from now on (or stop).
@@ -576,6 +605,7 @@ impl Document {
             }
             nodes.push(id);
         }
+        self.list_versions[1] += u64::from(name == "class");
         self.note(|d| {
             let NodeKind::Element(e) = &d.node(id).kind else { return None };
             let old = e.attrs.iter().find(|a| a.name == name).map(|a| a.value.clone());
@@ -716,6 +746,8 @@ impl Document {
             cssom,
             journal,
             renamed,
+            kept_lists: _, // the script's document alone has them
+            list_versions,
             smil_clock,
             smil_instances,
             namespaces,
@@ -1118,6 +1150,7 @@ impl Document {
     pub fn append_child(&mut self, parent: NodeId, child: NodeId) {
         self.mutation_version += 1;
         self.detach(child);
+        self.relist(parent);
         let last = self.node(parent).last_child;
         self.node_mut(child).parent = Some(parent);
         match last {
@@ -1143,6 +1176,7 @@ impl Document {
             (n.parent, n.prev_sibling, n.next_sibling)
         };
         let Some(parent) = parent else { return };
+        self.relist(parent);
         self.note(|_| Some(Change::Detached { parent, node: id, prev, next })); // E109-M2
         match prev {
             Some(p) => self.node_mut(p).next_sibling = next,
@@ -1200,6 +1234,7 @@ impl Document {
                     return Ok(());
                 }
                 self.detach(child);
+                self.relist(parent);
                 let prev = self.node(r).prev_sibling;
                 {
                     let n = self.node_mut(child);

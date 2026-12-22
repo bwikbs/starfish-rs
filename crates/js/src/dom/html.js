@@ -681,9 +681,10 @@
       const read = P[m];
       const f = function (...args) {
         const root = this;
-        let now = Array.from(read.apply(root, args)), at = native.version(root);
+        const version = () => native.listVersion(root, m === 'getElementsByClassName'); // E146-M2
+        let now = Array.from(read.apply(root, args)), at = version();
         return collection(() => {
-          const v = native.version(root);
+          const v = version();
           if (v !== at) [at, now] = [v, Array.from(read.apply(root, args))];
           return now;
         });

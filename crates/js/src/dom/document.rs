@@ -279,18 +279,31 @@ fn create_node_iterator(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> Js
 
 /// The nodes below `root` in document order.
 pub(crate) fn descendants(doc: &Document, root: NodeId) -> impl Iterator<Item = NodeId> + '_ {
-    let reversed = |id| doc.children(id).into_iter().rev();
-    let mut stack: Vec<NodeId> = reversed(root).collect();
+    let mut at = root;
     std::iter::from_fn(move || {
-        let id = stack.pop()?;
-        stack.extend(reversed(id));
-        Some(id)
+        let mut next = doc.first_child(at);
+        while next.is_none() && at != root {
+            next = doc.next_sibling(at);
+            if next.is_none() {
+                at = doc.parent(at)?;
+            }
+        }
+        at = next?;
+        Some(at)
     })
 }
 
 /// The first element below `h` that matches `sel`, or all of them. `:scope`
 /// is `h`, or the root element for a document.
-fn select(h: &NodeHandle, sel: &str, all: bool) -> JsResult<Vec<NodeId>> {
+fn select(ctx: &Context, h: &NodeHandle, sel: &str, all: bool) -> JsResult<Vec<NodeId>> {
+    // E146-M2: `#id` alone. (Quirks mode ignores its case.)
+    if let Some(id) = sel.strip_prefix('#') {
+        let plain = id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+            && id.bytes().next().is_some_and(|b| !b.is_ascii_digit());
+        if plain && h.shared.borrow().mode() != DocumentMode::Quirks {
+            return Ok(super::html::by_id(ctx, h, id, all));
+        }
+    }
     let selectors = selectors_or_throw(sel)?; // E96-M2
     let doc = h.shared.borrow();
     let found = descendants(&doc, h.id).filter(|&n| {
@@ -306,28 +319,22 @@ fn select(h: &NodeHandle, sel: &str, all: bool) -> JsResult<Vec<NodeId>> {
 fn get_element_by_id(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let want = arg_str(args, 0, ctx)?;
-    let found = {
-        let doc = h.shared.borrow();
-        let found = descendants(&doc, h.id).find(|&n| {
-            !want.is_empty() // E107-M4: `id=""` never matches
-                    && doc.tag_name(n).is_some()
-                    && doc.get_attribute(n, "id") == Some(&want)
-        });
-        found
-    };
-    wrap_opt(found, ctx)
+    if want.is_empty() {
+        return Ok(JsValue::null()); // E107-M4: `id=""` never matches
+    }
+    wrap_opt(super::html::by_id(ctx, &h, &want, false).pop(), ctx) // E146-M2
 }
 
 fn query_selector(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let sel = arg_str(args, 0, ctx)?;
-    wrap_opt(select(&h, &sel, false)?.pop(), ctx)
+    wrap_opt(select(ctx, &h, &sel, false)?.pop(), ctx)
 }
 
 fn query_selector_all(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let sel = arg_str(args, 0, ctx)?;
-    nodes_to_array(&select(&h, &sel, true)?, ctx)
+    nodes_to_array(&select(ctx, &h, &sel, true)?, ctx)
 }
 
 fn get_elements_by_tag_name(
@@ -340,34 +347,21 @@ fn get_elements_by_tag_name(
     let lower = tag.to_ascii_lowercase();
     // E107-M4: HTML elements match the lowercased name, others the exact
     // qualified name.
-    let ids: Vec<NodeId> = {
+    let mut ids: Vec<NodeId> = {
         let doc = h.shared.borrow();
-        let all: Vec<NodeId> = descendants(&doc, h.id).collect();
-        drop(doc);
-        all.into_iter()
-            .filter(|&n| {
-                let Some(t) = h.shared.borrow().tag_name(n).map(str::to_string) else {
-                    return false;
-                };
-                if tag == "*" || t == tag && t == lower {
-                    return true;
-                }
-                if t != tag && t != lower {
-                    return false;
-                }
-                let el = NodeHandle {
-                    shared: h.shared.clone(),
-                    id: n,
-                };
-                let (ns, _, _) = super::members::element_names(ctx, &el);
-                if ns == super::interfaces::XHTML_NS {
-                    t == lower
-                } else {
-                    t == tag
-                }
-            })
-            .collect()
+        let fits = |t: &str| tag == "*" || t == tag || t == lower;
+        descendants(&doc, h.id).filter(|&n| doc.tag_name(n).is_some_and(fits)).collect()
     };
+    if tag != "*" && tag != lower {
+        ids.retain(|&n| {
+            let t = h.shared.borrow().tag_name(n).unwrap_or_default().to_string();
+            let el = NodeHandle { shared: h.shared.clone(), id: n };
+            match super::members::element_names(ctx, &el).0 == super::interfaces::XHTML_NS {
+                true => t == lower,
+                false => t == tag,
+            }
+        });
+    }
     nodes_to_array(&ids, ctx)
 }
 
@@ -378,17 +372,14 @@ fn get_elements_by_class_name(
 ) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let want = arg_str(args, 0, ctx)?;
+    let want: Vec<&str> = want.split_ascii_whitespace().collect();
     let ids: Vec<NodeId> = {
         let doc = h.shared.borrow();
+        let fits = |class: &str| {
+            want.iter().all(|w| class.split_ascii_whitespace().any(|c| c == *w))
+        };
         descendants(&doc, h.id)
-            .filter(|&n| {
-                doc.tag_name(n).is_some()
-                    && want.split_ascii_whitespace().next().is_some()
-                    && want.split_ascii_whitespace().all(|w| {
-                        let class = doc.get_attribute(n, "class").unwrap_or("");
-                        class.split_ascii_whitespace().any(|c| c == w)
-                    })
-            })
+            .filter(|&n| !want.is_empty() && doc.get_attribute(n, "class").is_some_and(fits))
             .collect()
     };
     nodes_to_array(&ids, ctx)

@@ -68,3 +68,74 @@ fn strings_are_made_before_nodes_are_taken() {
     assert_eq!(run("<p></p><iframe></iframe>", js), ["<b></b>xy 0"]);
 }
 
+/// E146-M2
+#[test]
+fn ids_are_found_as_they_are_now() {
+    let js = "const g = (i) => { const e = document.getElementById(i); return e && e.localName; };\
+        const q = (s) => [...document.querySelectorAll(s)].map((e) => e.localName).join();\
+        console.log(g('a'), g('b'), g(''), q('#a'));\
+        const i = document.createElement('i'); i.id = 'a'; console.log(g('a'));\
+        document.body.prepend(i); console.log(g('a'), q('#a'));\
+        i.id = 'c'; console.log(g('a'), g('c')); i.removeAttribute('id'); console.log(g('c'));\
+        i.setAttribute('id', 'b'); console.log(g('b'), document.querySelector('#b') === i);\
+        i.remove(); console.log(g('b'), i.matches('#b'));\
+        i.innerHTML = '<s id=z></s>'; console.log(g('z')); document.body.append(i); \
+          console.log(g('z'));\
+        const f = document.createDocumentFragment(); f.append(document.createElement('u'));\
+        f.firstChild.id = 'z'; console.log(f.getElementById('z').localName, g('z'), \
+          f.querySelector('#z').localName);\
+        const r = document.querySelector('p').attachShadow({ mode: 'open' }); \
+          r.innerHTML = '<q id=h></q>';\
+        console.log(g('h'), r.getElementById('h').localName);\
+        document.querySelector('p').name = 'a'; console.log(q('#a'));";
+    assert_eq!(
+        run("<p id=a></p><div><b id=a></b><em name=b></em></div>", js),
+        [
+            "p null null p,b", "p", "i i,p,b", "p i", "null", "i true", "null true", "null", "s",
+            "u s u", "null q", "p,b",
+        ]
+    );
+}
+
+/// E146-M2: the list of a long parent is one array while it is the same.
+#[test]
+fn child_lists_follow_the_tree() {
+    let js = "const d = document.querySelector('div');\
+        for (let i = 0; i < 20; i++) d.append(i % 2 ? 'x' : document.createElement('b'));\
+        const n = d.childNodes, c = d.children;\
+        console.log(n === d.childNodes, c === d.children, n === c, n.length, c.length);\
+        d.children[1].className = 'k'; console.log(c === d.children);\
+        d.append(document.createElement('i')); console.log(d.childNodes.length, d.children.length);\
+        d.lastChild.remove(); console.log(d.children.length, d.lastElementChild.localName);\
+        d.insertBefore(d.lastElementChild, d.firstChild);\
+        console.log(d.children[0] === d.firstElementChild, d.children.length);\
+        d.innerHTML = ''; console.log(d.childNodes.length, d.firstElementChild);\
+        const l = document.getElementsByTagName('b'), k = document.getElementsByClassName('k');\
+        d.innerHTML = '<b></b><b></b>'; console.log(l.length, k.length);\
+        l[1].className = 'k'; console.log(l.length, k.length, k[0] === l[1]);\
+        l[0].remove(); console.log(l.length);";
+    assert_eq!(
+        run("<div></div>", js),
+        [
+            "true true false 20 10", "true", "21 11", "10 b", "true 10", "0 null", "2 0",
+            "2 1 true", "1",
+        ]
+    );
+}
+
+/// E146-M2
+#[test]
+fn positions_are_compared_along_the_tree() {
+    let js = "const all = [...document.querySelectorAll('main, main *')], bits = [];\
+        for (const a of all) for (const b of all) bits.push(a.compareDocumentPosition(b));\
+        const want = all.flatMap((a, i) => all.map((b, j) => i === j ? 0 : a.contains(b) ? 20\
+          : b.contains(a) ? 10 : j < i ? 2 : 4));\
+        console.log(String(bits) === String(want), bits.length);\
+        const h = document.querySelector('p'), r = h.attachShadow({ mode: 'open' });\
+        r.innerHTML = '<a></a><b></b>';\
+        console.log(r.firstChild.compareDocumentPosition(r.lastChild), \
+          r.firstChild.compareDocumentPosition(all[3]));";
+    let body = "<main><p>a<b></b><i><u></u></i></p><div><s></s>x<em></em></div></main>";
+    assert_eq!(run(body, js), ["true 64", "4 1"]);
+}
+

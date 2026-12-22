@@ -226,6 +226,8 @@ pub(crate) struct DomState {
     pub attr_maps: boa_gc::GcRefCell<(std::collections::HashSet<u32>, Option<JsObject>)>,
     #[unsafe_ignore_trace]
     pub named: RefCell<html::NameIndex>, // E144-M11
+    /// E146-M2: `(node, elements only)` -> its long child list as last given.
+    pub child_lists: boa_gc::GcRefCell<HashMap<(u32, bool), JsObject>>,
 
     // --- E52-M2: NodeIterator / TreeWalker registry ---
     /// All live `NodeIterator`/`TreeWalker`s. Each may hold a traced filter
@@ -549,6 +551,7 @@ pub(crate) fn install(
         custom: Default::default(), // E33-M3
         attr_maps: Default::default(),
         named: Default::default(),
+        child_lists: Default::default(), // E146-M2
         walkers: boa_gc::GcRefCell::new(traversal::WalkerRegistry::default()), // E52-M2
         ranges: boa_gc::GcRefCell::new(range::RangeRegistry::default()), // E57-M3
         selection: Default::default(), // E101-M2
