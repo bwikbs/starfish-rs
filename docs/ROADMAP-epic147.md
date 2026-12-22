@@ -20,11 +20,11 @@ Whatever a page does to its built-ins:
 ## Where it stands
 
 The 238 testharness files of the area; 33 of them are parts of other tests and never
-report. At the baseline 6 passed, now 162 do; the subtests went from 146 to 673.
+report. At the baseline 6 passed, now 163 do; the subtests went from 146 to 676.
 
 | Cause | Tests | Files | Passed before | Pass now |
 |---|---|---|---|---|
-| no module scripts, `import()` or `import.meta` (M1, M3) | `the-script-element/{module,microtasks,execution-timing,import-attributes}/*`, `nomodule-*` | 125 | 5 | 90 |
+| no module scripts, `import()` or `import.meta` (M1, M3) | `the-script-element/{module,microtasks,execution-timing,import-attributes}/*`, `nomodule-*` | 125 | 5 | 91 |
 | no JSON, CSS or text modules (M3) | `{json,css,text}-module/*`, `connect-src-json-import-*` | 52 | 1 | 35 |
 | no import maps (M4) | `import-maps/*` | 46 | 0 | 37 |
 | shared and `data:` workers, `document.write()` (M5) | `workers/modules/*`, `document-write/module-*` | 15 | 0 | 0 |
