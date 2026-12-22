@@ -46,6 +46,7 @@ fn parse_from_string(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> Js
         _ => starfish_html::parse(&text),
     };
     let id = super::document::detached_document(&doc, ctx)?;
+    super::resource::parsed(ctx, id); // E143-M1
     Ok(wrap_node(id, ctx)?.into())
 }
 

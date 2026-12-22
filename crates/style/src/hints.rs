@@ -79,7 +79,7 @@ pub(crate) fn hint_css(doc: &Document, el: NodeId) -> Option<String> {
         d.push(("height", attr("height").and_then(dimension)));
     }
     // E108-M7: replaced elements (a canvas draws at the size its attributes say).
-    if matches!(tag, "img" | "iframe" | "embed" | "object" | "video" | "svg") {
+    if matches!(tag, "img" | "iframe" | "embed" | "object" | "video" | "svg") || doc.is_image(el) {
         let length = |v: &str| match tag {
             "svg" => svg_length(v),
             _ => zero(v).or_else(|| dimension(v)),

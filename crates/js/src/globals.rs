@@ -102,6 +102,7 @@ pub(crate) fn install(
     // E98-M5: fetch, Headers / Request / Response and XMLHttpRequest (a
     // shim over `dom::interfaces`, so after `dom::install` and the timers).
     fetch::install(ctx);
+    crate::dom::media::install(ctx); // E143-M2
     crate::dom::eventsource::install(ctx); // E102-M3
     #[cfg(feature = "websocket")] // E104-M5
     crate::dom::websocket::install(ctx); // E102-M2

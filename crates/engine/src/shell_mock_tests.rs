@@ -136,7 +136,7 @@ impl Doc for Mock {
         let world = self.0.borrow();
         let url = world.submissions.get(&node)?.clone();
         let post = world.posts.get(&node).cloned();
-        Some(Submission { url, post })
+        Some(Submission { url, post, asker: None })
     }
     fn traverse(&mut self, url: &Url, id: Option<u32>) -> (bool, bool) {
         self.0
@@ -283,11 +283,11 @@ fn script_navigation() {
     idle(&mut shell);
     let go = |shell: &mut MockShell, r| request(shell, &world, vec![r]);
 
-    let logged = go(&mut shell, HostRequest::Navigate(url("b")));
+    let logged = go(&mut shell, HostRequest::Navigate(url("b"), None));
     assert_eq!(logged, ["load http://site.test/b"]);
     assert_eq!((shell.history.len(), shell.cur), (2, 1));
     // A fragment of the current document: a history entry, but no load.
-    assert!(go(&mut shell, HostRequest::Navigate(url("b#x"))).is_empty());
+    assert!(go(&mut shell, HostRequest::Navigate(url("b#x"), None)).is_empty());
     assert_eq!((shell.history.len(), shell.cur), (3, 2));
     let logged = go(&mut shell, HostRequest::Reload);
     assert_eq!(logged, ["load http://site.test/b#x"]);
@@ -310,8 +310,8 @@ fn one_script_navigation_per_frame() {
     let (mut shell, world) = open(World::default());
     idle(&mut shell);
     let both = vec![
-        HostRequest::Navigate(url("b")),
-        HostRequest::Navigate(url("c")),
+        HostRequest::Navigate(url("b"), None),
+        HostRequest::Navigate(url("c"), None),
     ];
     assert_eq!(
         request(&mut shell, &world, both),
@@ -324,8 +324,8 @@ fn one_script_navigation_per_frame() {
 #[test]
 fn redirect_loop_stops() {
     let on_load = HashMap::from([
-        (url("a").into(), vec![HostRequest::Navigate(url("b"))]),
-        (url("b").into(), vec![HostRequest::Navigate(url("a"))]),
+        (url("a").into(), vec![HostRequest::Navigate(url("b"), None)]),
+        (url("b").into(), vec![HostRequest::Navigate(url("a"), None)]),
     ]);
     let (mut shell, world) = open(World {
         on_load,
@@ -337,7 +337,7 @@ fn redirect_loop_stops() {
     // The first load, then the budget.
     assert_eq!(log(&world).len(), 1 + REDIRECTS as usize);
     // Script navigations are ignored until user input renews it.
-    let to_c = || vec![HostRequest::Navigate(url("c"))];
+    let to_c = || vec![HostRequest::Navigate(url("c"), None)];
     assert!(request(&mut shell, &world, to_c()).is_empty());
     click(&mut shell, 0);
     assert_eq!(
@@ -375,7 +375,7 @@ fn focus_events() {
     // A load drops the focus without events; the new document's own
     // `focus()` during the load still counts.
     click(&mut shell, 1);
-    let logged = request(&mut shell, &world, vec![HostRequest::Navigate(url("b"))]);
+    let logged = request(&mut shell, &world, vec![HostRequest::Navigate(url("b"), None)]);
     assert_eq!(logged, ["load http://site.test/b"]);
     assert_eq!(shell.state.focus, None);
     idle(&mut shell);
@@ -576,7 +576,7 @@ fn no_pointer_events_at_stale_nodes_after_a_load() {
     let (mut shell, world) = open(World::default());
     idle(&mut shell);
     point(&mut shell, &world, over(1), true);
-    world.borrow_mut().requests = vec![HostRequest::Navigate(url("b"))];
+    world.borrow_mut().requests = vec![HostRequest::Navigate(url("b"), None)];
     assert_eq!(
         point(&mut shell, &world, over(1), true),
         ["load http://site.test/b"]
@@ -843,7 +843,7 @@ fn editing_keys_outside_a_text_control() {
 #[test]
 fn alt_left_in_a_text_control_is_history_back() {
     let (mut shell, world) = editing(2);
-    request(&mut shell, &world, vec![HostRequest::Navigate(url("b"))]);
+    request(&mut shell, &world, vec![HostRequest::Navigate(url("b"), None)]);
     request(&mut shell, &world, vec![HostRequest::Focus(Some(n(2)))]);
     assert_eq!(
         press(&mut shell, &world, Key::Left, true),
@@ -1061,7 +1061,7 @@ fn script_history_go_within_and_across_documents() {
 
     // Another document, and back into the entries of the first: that
     // document is gone, so each of them loads once, without its state.
-    let to_b = vec![HostRequest::Navigate(url("b"))];
+    let to_b = vec![HostRequest::Navigate(url("b"), None)];
     assert_eq!(
         request(&mut shell, &world, to_b),
         ["load http://site.test/b"]
@@ -1090,7 +1090,7 @@ fn push_state_is_no_navigation() {
     }
     assert_eq!(shell.redirects, 0);
     // Does not block a navigation queued in the same frame.
-    let both = vec![push("a2", 2), HostRequest::Navigate(url("b"))];
+    let both = vec![push("a2", 2), HostRequest::Navigate(url("b"), None)];
     assert_eq!(
         request(&mut shell, &world, both),
         ["load http://site.test/b"]
@@ -1103,7 +1103,7 @@ fn push_state_is_no_navigation() {
 fn fragment_entries_are_traversed() {
     let (mut shell, world) = open(World::default());
     idle(&mut shell);
-    let to_x = vec![HostRequest::Navigate(url("a#x"))];
+    let to_x = vec![HostRequest::Navigate(url("a#x"), None)];
     assert!(request(&mut shell, &world, to_x).is_empty());
     assert_eq!(entries(&shell), (vec!["a", "a#x"], 1));
     assert_eq!(

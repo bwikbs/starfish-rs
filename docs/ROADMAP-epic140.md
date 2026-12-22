@@ -63,7 +63,7 @@ more is lost.
 | **E140-M6** | `overflow-wrap: break-word` at min-content. | `layout/src/{inline,intrinsic,cache}.rs` | `overflow-wrap-min-content-size-*` | ✅ |
 | **E140-M7** | Tabs in justified lines. | `layout/src/inline.rs` | `text-align-justify-tabs-001` | ✅ |
 | **E140-M8** | Percentages in `letter-spacing`, `word-spacing`; `word-wrap` computed. | `style/src/{properties,grammar,serialize}.rs`, `js/src/dom/style.rs` | `parsing/*` | ✅ |
-| **E140-M9** | Integration. | docs | | |
+| **E140-M9** | Integration. | docs | `docs/WPT.md`, Epic 140–142, 144 | ✅ |
 
 ## Left
 

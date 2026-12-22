@@ -3684,7 +3684,7 @@ pub fn rasterize_canvas(
     let file = starfish_net::Url::parse("file:///").ok()?;
     let (loader, base) = res.unwrap_or((&starfish_net::LocalLoader, &file));
     let mut images = ImageStore::new(base.clone(), loader);
-    load_canvas_images(&ops, &mut images);
+    load_canvas_images(doc, &ops, &mut images, 0);
     let mut back = Pixmap::new(w, h)?;
     FONTS.with(|fonts| replay_canvas_into_backing(&mut back, &ops, fonts, &images));
     let mut out = Vec::with_capacity((w * h * 4) as usize);
@@ -3695,9 +3695,15 @@ pub fn rasterize_canvas(
     Some((w, h, out))
 }
 
-/// Fetch every `<img>` an op list (or a canvas snapshot in it) draws.
-#[cfg(all(feature = "js", feature = "canvas"))] // E104-M5
-fn load_canvas_images(ops: &[CanvasOp], images: &mut ImageStore) {
+/// Decode every image an op list of `doc` (or a canvas it draws, `depth` of them
+/// deep at most) draws.
+#[cfg(feature = "canvas")] // E104-M5
+pub(crate) fn load_canvas_images(
+    doc: &starfish_dom::Document,
+    ops: &[CanvasOp],
+    images: &mut ImageStore,
+    depth: u32,
+) {
     for op in ops {
         let src = match op {
             CanvasOp::DrawImage { source, .. } => source,
@@ -3705,10 +3711,13 @@ fn load_canvas_images(ops: &[CanvasOp], images: &mut ImageStore) {
             _ => continue,
         };
         match src {
-            CanvasImageSrc::Url(u) => {
-                images.get(u);
+            CanvasImageSrc::Image(image) => images.get_drawn(image), // E143-M10
+            CanvasImageSrc::CanvasSnapshot { ops, .. } => {
+                load_canvas_images(doc, ops, images, depth)
             }
-            CanvasImageSrc::CanvasSnapshot { ops, .. } => load_canvas_images(ops, images),
+            CanvasImageSrc::Canvas(id) if depth > 0 => {
+                load_canvas_images(doc, doc.canvas_ops(*id).unwrap_or_default(), images, depth - 1)
+            }
             CanvasImageSrc::Canvas(_) => {}
         }
     }
@@ -4142,8 +4151,8 @@ fn canvas_source_pixmap(
     fonts: &FontDb,
 ) -> Option<Pixmap> {
     Some(match source {
-        CanvasImageSrc::Url(url) => {
-            let img = images.peek(url)?;
+        CanvasImageSrc::Image(image) => {
+            let img = images.peek_drawn(image)?;
             if img.width == 0 || img.height == 0 {
                 return None;
             }
@@ -5510,7 +5519,8 @@ mod tests {
         }
         img.save(dir.join("g.png")).unwrap();
         let mut images = store_for(&dir);
-        images.get("g.png").expect("decoded 2x2");
+        let green = starfish_dom::CanvasImage::new(std::fs::read(dir.join("g.png")).unwrap());
+        images.get_drawn(&green);
 
         let fonts = FontDb::load().unwrap();
         let cmds = vec![PaintCmd::Canvas {
@@ -5522,7 +5532,7 @@ mod tests {
             },
             backing: (40.0, 40.0),
             ops: vec![CanvasOp::DrawImage {
-                source: CanvasImageSrc::Url("g.png".to_string()),
+                source: CanvasImageSrc::Image(green),
                 src_rect: None,
                 dst: (5.0, 5.0, Some(10.0), Some(10.0)),
             }],

@@ -708,6 +708,10 @@
   }
   methods(CP, {
     getContext(type) {
+      // E143-M1
+      if (arguments.length < 1) {
+        throw new TypeError("Failed to execute 'getContext': 1 argument required");
+      }
       if (String(type) !== '2d') return null;
       let c = this.__sf_ctx2d;
       if (!c) {

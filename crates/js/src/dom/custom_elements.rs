@@ -243,14 +243,23 @@ pub(crate) fn react_attribute_changed(
     old: Option<String>,
     new: Option<String>,
 ) {
-    // E108-M5: a `<details>` that opens or closes queues its `toggle`.
-    if name.eq_ignore_ascii_case("open") && old.is_some() != new.is_some() {
-        let hook = with(ctx, |_, s| {
-            let details = s.doc.borrow().tag_name(id) == Some("details");
-            s.toggle_hook.borrow().clone().filter(|_| details)
-        });
-        if let (Some(hook), Ok(el)) = (hook.flatten(), wrap_node(id, ctx)) {
-            let _ = hook.call(&JsValue::undefined(), &[el.into(), new.is_some().into()], ctx);
+    // E108-M5: a `<details>` that opens or closes queues its `toggle`; E143-M1:
+    // one that gets a name may have to close. E143-M2: media and tracks load.
+    let hook = with(ctx, |_, s| {
+        let doc = s.doc.borrow();
+        let told = match (doc.tag_name(id)?, &*name.to_ascii_lowercase()) {
+            ("details", "open") => old.is_some() != new.is_some(),
+            ("details", "name") => doc.get_attribute(id, "open").is_some(),
+            ("video" | "audio" | "track", "src") => new.is_some(),
+            _ => false,
+        };
+        s.toggle_hook.borrow().clone().filter(|_| told)
+    });
+    if let Some(hook) = hook.flatten() {
+        if let Ok(el) = wrap_node(id, ctx) {
+            let open = name.eq_ignore_ascii_case("open").then_some(new.is_some());
+            let open = open.map_or_else(JsValue::undefined, JsValue::from);
+            let _ = hook.call(&JsValue::undefined(), &[el.into(), open], ctx);
         }
     }
     if !tracked(ctx, id) {

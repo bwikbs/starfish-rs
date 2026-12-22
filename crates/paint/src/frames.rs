@@ -23,7 +23,7 @@ use std::collections::HashMap;
 
 use starfish_dom::{Document, Interaction, NodeId};
 use starfish_layout::{BoxKind, BoxStyleRef, LayoutBox, Rect};
-use starfish_net::csp::{sandbox_policies, Csp};
+use starfish_net::csp::{sandbox_policies, Asker, Csp};
 use starfish_net::{Resource, Url};
 use starfish_style::MediaPrefs;
 use tiny_skia::Pixmap;
@@ -350,6 +350,7 @@ fn from_snapshot<'a>(page: &Page<'a>, snap: &starfish_js::FrameSnapshot) -> Page
     Page {
         // E99-M5: default actions write to the frame's realm document.
         remote: snap.live.clone(),
+        framed_as: snap.asker.clone(), // E143-M9
         seen: doc.mutation_version(),
         ..Page::from_document(doc.clone(), doc, None, chain, base, frames, loader, prefs)
     }
@@ -605,9 +606,18 @@ pub(crate) fn merge(page: &Page<'_>, focus: Option<NodeId>, info: &mut PageInfo)
         let Some(sp) = child.space() else {
             continue;
         };
-        let links = child.info.links.iter();
-        info.links
-            .extend(links.filter_map(|(r, u)| Some((sp.rect(*r)?, u.clone()))));
+        // E143-M9: with the documents they are in.
+        let (links, askers, mut run) = (&child.info.links, &child.info.askers, None);
+        for (i, (r, u)) in links.iter().enumerate() {
+            let Some(r) = sp.rect(*r) else { continue };
+            let now = askers.iter().rposition(|(from, _)| *from <= i);
+            if run != Some(now) {
+                let asker = now.and_then(|k| askers[k].1.clone());
+                info.askers.push((info.links.len(), asker));
+                run = Some(now);
+            }
+            info.links.push((r, u.clone()));
+        }
         if focus == Some(*id) {
             info.caret = child.info.caret.and_then(|r| sp.rect(r));
         }
@@ -766,13 +776,44 @@ fn target(doc: &Document, node: NodeId) -> Nav {
     }
 }
 
+/// E143-M9: may the document of `asker`, in which the user followed a link or
+/// submitted a form at `node`, navigate what its `target` names (the rules of
+/// the script side's `may_navigate`)?
+pub(crate) fn may_navigate(page: &Page<'_>, node: NodeId, asker: Option<&Asker>) -> bool {
+    /// The origins of the documents down to the one with `node`, that one's
+    /// policies, and what `node` targets.
+    fn walk(page: &Page<'_>, node: NodeId, up: &mut Vec<String>) -> Option<(Csp, Nav)> {
+        let Some((frame, inner)) = node_of(page, node) else {
+            return Some((Csp::of(page.doc.csp()), target(&page.doc, node)));
+        };
+        let children = page.children.borrow();
+        let child = children.get(&frame).filter(|c| knows(&c.page, inner))?;
+        up.push(child.page.asker().map_or_else(|| child.origin.clone(), |a| a.origin));
+        walk(&child.page, inner, up)
+    }
+    let mut up = vec![page.asker().map_or_else(|| origin(&page.base, &[]), |a| a.origin)];
+    let Some((csp, nav)) = walk(page, node, &mut up) else {
+        return false;
+    };
+    let (own, csp) = match asker {
+        Some(a) => (a.origin.clone(), Csp::of(a.csp.as_ref())),
+        None => (up.last().cloned().unwrap_or_default(), csp),
+    };
+    let to = match nav {
+        Nav::Top => 0,
+        Nav::Parent => up.len().saturating_sub(2),
+        _ => return true,
+    };
+    match to {
+        0 => !csp.sandboxed("allow-top-navigation"),
+        to => !csp.sandboxed("") && own != "null" && up[..=to].contains(&own),
+    }
+}
+
 /// The user followed a link / submitted a form (`to`) at `node`: navigate
 /// the frame it is in, and say what is left for the caller — `Own`: `page`
 /// itself navigates (always so for a node of its own document, bar its
 /// `target`), `Top`: the window does.
-// shortcut: `_parent` out of a sandboxed frame is not gated (only `_top`
-// is), and neither is a script's `top.location = …`; add when a page
-// sandboxes frames it does not trust to stay put.
 pub(crate) fn navigate(page: &mut Page<'_>, node: NodeId, to: &Submission) -> Nav {
     let Some((frame, inner)) = node_of(page, node) else {
         return target(&page.doc, node);
@@ -786,8 +827,11 @@ pub(crate) fn navigate(page: &mut Page<'_>, node: NodeId, to: &Submission) -> Na
     let snapshot = matches!(child.source, Source::Snapshot(..));
     let stay = Csp::of(child.page.doc.csp()).sandboxed("allow-top-navigation");
     let path = match navigate(&mut child.page, inner, to) {
-        // `javascript:` URLs are not run.
-        Nav::Own if to.url.scheme() == "javascript" => return Nav::Done,
+        // E143-M6: a frame with a script context of its own runs it there.
+        Nav::Own if to.url.scheme() == "javascript" && !snapshot => {
+            child.page.run_url(&to.url, to.asker.as_ref());
+            return Nav::Done;
+        }
         Nav::Own if snapshot => vec![frame],
         Nav::Own => {
             reload(page, frame, to);
@@ -806,7 +850,7 @@ pub(crate) fn navigate(page: &mut Page<'_>, node: NodeId, to: &Submission) -> Na
         return Nav::Realm(path);
     }
     let (url, post) = (&to.url, to.post.clone());
-    page.dispatch(|s| s.navigate_frame(&path, url, post));
+    page.dispatch(|s| s.navigate_frame(&path, url, post, to.asker.as_ref()));
     Nav::Done
 }
 
@@ -844,12 +888,17 @@ fn requests(page: &mut Page<'_>) -> bool {
             .take_requests()
             .into_iter()
             .find_map(|r| match r {
-                crate::HostRequest::Navigate(url) => Some(Some(url)),
+                crate::HostRequest::Navigate(url, asker) => Some(Some((url, asker))),
                 crate::HostRequest::Reload => Some(None),
                 _ => None,
             });
         match to {
-            Some(Some(url)) => reload(page, id, &Submission { url, post: None }),
+            Some(Some((url, asker))) if url.scheme() == "javascript" => {
+                child.page.run_url(&url, asker.as_ref()); // E143-M9
+            }
+            Some(Some((url, asker))) => {
+                reload(page, id, &Submission { url, post: None, asker })
+            }
             Some(None) => {
                 // From the attributes again, at the next render.
                 page.children.get_mut().remove(&id);
@@ -1241,6 +1290,7 @@ mod e99_tests {
             url,
             doc: starfish_html::parse(html),
             frames,
+            asker: None,
             live: None,
         }
     }
