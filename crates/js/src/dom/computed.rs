@@ -16,6 +16,8 @@ use super::{DomState, NodeHandle};
 #[cfg(test)]
 thread_local! {
     pub(crate) static STYLE_TREE_REBUILDS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    /// E139-M10: the elements the animations were sampled on.
+    pub(crate) static SAMPLED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 }
 
 const SHIM: &str = include_str!("computed.js");
@@ -74,6 +76,7 @@ fn value(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
     let pseudo = pseudo_of(&pseudo.map(|a| a.to_std_string_escaped()).unwrap_or_default()).unwrap_or(None);
     let name = args.get(2).cloned().unwrap_or_default().to_string(ctx)?.to_std_string_escaped();
     let name = if name.starts_with("--") { name } else { name.to_ascii_lowercase() };
+    super::animation::flush(ctx); // E139-M1
     let Some((style, auto_min)) = style_of(&el, pseudo.clone(), ctx) else {
         return Ok(JsValue::undefined());
     };
@@ -139,7 +142,7 @@ pub(super) fn style_of(
     let host = ctx.realm().host_defined();
     let state = host.get::<DomState>()?;
     let smil = super::svg::smil_styled(state); // E117-M3
-    let styled = state.styled();
+    let styled = state.animated(); // E139-M1
     let tree = smil.as_deref().unwrap_or(&styled);
     let doc = state.doc.borrow();
     let own = tree.get(el.id);

@@ -60,6 +60,10 @@ fn longhand(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
     if let Some(v) = computed(c, used, name) {
         return Some(v);
     }
+    // E139-M3: what the element declares; the inheriting is the painter's.
+    if let Some(v) = c.svg_text(name).filter(|v| !matches!(v.as_str(), "inherit" | "initial")) {
+        return Some(v);
+    }
     // Chrome lists these among the longhands; they are written from theirs.
     if matches!(name, "text-decoration" | "font-variant" | "contain-intrinsic-size") {
         return shorthand(name, &|n| longhand(c, used, n).unwrap_or_default());
@@ -87,7 +91,7 @@ fn sides(c: &ComputedStyle) -> [&'static str; 4] {
 }
 
 /// The physical longhand a logical `name` is, if it is one.
-fn physical(c: &ComputedStyle, name: &str) -> Option<String> {
+pub fn physical(c: &ComputedStyle, name: &str) -> Option<String> {
     if !name.contains("block") && !name.contains("inline") && !name.contains("start-") && !name.contains("end-") {
         return None;
     }
@@ -404,7 +408,12 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
     };
     let ws = c.white_space;
     let it = c.individual_transform.as_deref();
-    let layers = &c.background_layers;
+    // E139-M3: the lists declared without an image, too.
+    let bare = match name.starts_with("background-") && c.background_layers.is_empty() {
+        true => crate::properties::bare_background_layers(c),
+        false => Vec::new(),
+    };
+    let layers = if bare.is_empty() { &c.background_layers } else { &bare };
     let layer = |f: &dyn Fn(&BackgroundLayer) -> String| -> Option<String> {
         (!layers.is_empty()).then(|| layers.iter().map(f).collect::<Vec<_>>().join(", "))
     };
@@ -522,6 +531,8 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
             _ => "none".into(),
         })?,
         "background-position" => layer(&|l| format!("{} {}", length_pct(&l.position.0), length_pct(&l.position.1)))?,
+        "background-position-x" => layer(&|l| length_pct(&l.position.0)).unwrap_or("0%".into()),
+        "background-position-y" => layer(&|l| length_pct(&l.position.1)).unwrap_or("0%".into()),
         "background-size" => layer(&|l| match l.size {
             BgSize::Explicit(a, b) => {
                 let axis = |a: BgSizeAxis| match a {
@@ -584,6 +595,7 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "cursor" => CURSOR_KEYWORDS[c.cursor as usize].into(),
         "user-select" => USER_SELECT_KEYWORDS[c.user_select as usize].into(),
         "pointer-events" => kw(&c.pointer_events)?,
+        "clip-path" => clip_path(c)?, // E139-M15
         "scrollbar-width" => kw(&c.scrollbar_width)?,
         "scrollbar-gutter" => match c.scrollbar_gutter {
             ScrollbarGutter::StableBothEdges => "stable both-edges".into(),
@@ -756,6 +768,10 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         }),
         "transition-duration" => list(&c.transitions, "0s", |t| seconds(t.duration_s)),
         "transition-delay" => list(&c.transitions, "0s", |t| seconds(t.delay_s)),
+        "transition-behavior" => {
+            let of = |discrete| if discrete { "allow-discrete" } else { "normal" };
+            list(&c.transitions, "normal", |t| of(t.discrete).into())
+        }
         "transition-timing-function" => list(&c.transitions, "ease", |t| easing(&t.timing)),
         "animation-name" => list(&c.animation, "none", |a| if a.name.is_empty() { "none".into() } else { a.name.clone() }),
         "animation-duration" => list(&c.animation, "0s", |a| seconds(a.duration_s)),
@@ -767,6 +783,13 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         }),
         "animation-direction" => list(&c.animation, "normal", |a| keyword(&a.direction).unwrap_or_default()),
         "animation-fill-mode" => list(&c.animation, "none", |a| keyword(&a.fill_mode).unwrap_or_default()),
+        // E139-M1
+        "animation-play-state" => {
+            list(&c.animation, "running", |a| if a.paused { "paused" } else { "running" }.into())
+        }
+        "animation-composition" => {
+            list(&c.animation, "replace", |a| keyword(&a.composite).unwrap_or_default())
+        }
         _ => return None,
     })
 }
@@ -837,6 +860,71 @@ pub fn known(name: &str) -> bool {
 }
 
 /// Four sides as one value: `1px` for four equal ones, and so on.
+/// E139-M15: `clip-path`.
+// shortcut: `none` where it is a `path()` or a `shape()`, so it has no transition
+// from one to another; write their commands when a page has one.
+fn clip_path(c: &ComputedStyle) -> Option<String> {
+    let one = |px_: f32, percent: f32| match (px_, percent) {
+        (_, 0.0) => px(px_),
+        (0.0, _) => num(percent) + "%",
+        _ => calc(px_, percent),
+    };
+    let len = |l: &LengthPct| {
+        let (px, percent) = l.parts();
+        one(px, percent)
+    };
+    let at = |r: String, x: &LengthPct, y: &LengthPct| match r.as_str() {
+        "closest-side" | "closest-side closest-side" => format!("at {} {}", len(x), len(y)),
+        _ => format!("{r} at {} {}", len(x), len(y)),
+    };
+    let radius = |r: &ClipRadius| match r {
+        ClipRadius::Length(l) => len(l),
+        r => keyword(r).unwrap_or_default(),
+    };
+    let area = c.clip_geometry_box.as_ref().and_then(keyword);
+    let Some(shape) = &c.clip_path else {
+        return Some(area.unwrap_or_else(|| "none".into()));
+    };
+    let (rule, shape) = match shape {
+        ClipShape::EvenOdd(s) => ("evenodd, ", &**s),
+        s => ("", s),
+    };
+    let mixed;
+    let shape = match shape {
+        ClipShape::Mix(m) => {
+            mixed = crate::interpolate::between(&m.0, &m.1, m.2)?;
+            &mixed
+        }
+        s => s,
+    };
+    let text = match shape {
+        ClipShape::Inset { top, right, bottom, left, round } => {
+            let round = round.as_ref().map_or(String::new(), |r| {
+                let of = |[px, pct]: [[f32; 4]; 2]| {
+                    four(std::array::from_fn(|i| one(px[i], pct[i])))
+                };
+                let (h, v) = (of([r.px, r.pct]), r.v.as_deref().map(|v| of(*v)));
+                let v = v.filter(|v| *v != h).map_or(String::new(), |v| format!(" / {v}"));
+                if h == "0px" && v.is_empty() { v } else { format!(" round {h}{v}") }
+            });
+            format!("inset({}{round})", four([top, right, bottom, left].map(len)))
+        }
+        ClipShape::Circle { r, cx, cy } => format!("circle({})", at(radius(r), cx, cy)),
+        ClipShape::Ellipse { rx, ry, cx, cy } => {
+            format!("ellipse({})", at(format!("{} {}", radius(rx), radius(ry)), cx, cy))
+        }
+        ClipShape::Polygon(p) => {
+            format!("polygon({rule}{})", list(p, "", |(x, y)| format!("{} {}", len(x), len(y))))
+        }
+        ClipShape::Url(u) => format!("url(\"{u}\")"),
+        _ => return None,
+    };
+    Some(match area.filter(|a| a != "border-box") {
+        Some(area) => format!("{text} {area}"),
+        None => text,
+    })
+}
+
 pub(crate) fn four(v: [String; 4]) -> String {
     let [t, r, b, l] = v;
     if r == l {

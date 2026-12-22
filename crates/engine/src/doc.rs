@@ -115,6 +115,9 @@ impl Doc for PageDoc {
         let at = self.at_seconds + seconds;
         self.page.render_changed_into(width, at, Some(rows), have)
     }
+    fn animating(&self, seconds: f32) -> bool {
+        self.page.animating(self.at_seconds + seconds) // E139-M16
+    }
     fn raster(&self, rows: Range<u32>) -> Option<Pixmap> {
         self.page.raster_rows(rows)
     }
