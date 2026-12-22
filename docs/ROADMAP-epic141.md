@@ -108,3 +108,8 @@ are (1539 → 1854). The large gains are `css-writing-modes` (240 → 397),
   `ruby-justification-001` ruby alignment, and
   `ruby-line-break-suppression-005` a line break before a word with a soft
   hyphen that a `<span>` has as well.
+- `text-spacing-trim-quote-001` in `vertical-rl` (4) passed on main because both
+  sides were off the page (Epic 140). They show now, and the half-width opening
+  mark of vertical text is not where its reference has it.
+- `min-height` / `max-height: min-content` on an item of a column flex container
+  is still no limit (Epic 135 has it for other boxes).
