@@ -73,6 +73,7 @@ with the setters of `URL`, which are missing, and that wrong value was sent.
 
 - **M7**: files are loaded only by what is a file itself or was made by one
   (`Client::is_file`; a `blob:` URL of a file page says so in the store).
+  Only a page that is a file moves the window to one (`Shell::may_go`).
   `Client::secure` holds for all documents in a page that came over https.
   `fetch::prefetch` loads ahead, several at once, also what asks for CORS, by the
   same function as later. The key of an image in the renderer says how the element
