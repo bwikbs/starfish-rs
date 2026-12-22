@@ -34,16 +34,17 @@
     let p = proxies.get(t);
     if (p) return p;
     const methods = {
-      postMessage() { return t.postMessage.apply(t, arguments); },
+      // E144-M10: by this realm's own steps (`message.js`).
+      postMessage() { native.private.get(g).post(t, arguments); },
       close() {},
       focus() {},
       blur() {},
     };
     const location = new Proxy(Object.create(null), {
-      get(_, k) { return k === 'replace' ? (url) => t.location.replace(url) : deny(); },
+      get(_, k) { return k === 'replace' ? (url) => native.navigate(t, url) : deny(); },
       set(_, k, v) {
         if (k !== 'href') deny();
-        t.location.href = v;
+        native.navigate(t, v);
         return true;
       },
       has: deny, ownKeys: deny, getOwnPropertyDescriptor: deny, defineProperty: deny, deleteProperty: deny,
@@ -77,7 +78,7 @@
       },
       set(_, k, v) {
         if (k !== 'location') deny();
-        t.location = v;
+        native.navigate(t, v);
         return true;
       },
       has(_, k) { return member(k) !== deny; },
@@ -126,23 +127,8 @@
     configurable: true,
   });
   if (g.document) data(g.document, 'referrer', native.referrer());
-  if (parent !== null) {
-    // One event loop for the page: a frame's timers go to the top window's
-    // queue (one clock, one budget) and its console to the page's sink.
-    // shortcut: a discarded frame's timers still fire, and its
-    // `localStorage` is its own; share / cancel them when a page needs it.
-    for (const k of ['setTimeout', 'setInterval']) {
-      const set = top[k];
-      // A string handler is compiled here, in the frame.
-      data(g, k, function (handler, ...rest) {
-        return set(typeof handler === 'string' ? () => (0, g.eval)(handler) : handler, ...rest);
-      });
-    }
-    for (const k of ['clearTimeout', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame',
-      'performance', 'console']) {
-      data(g, k, top[k]);
-    }
-  }
+  // (A frame's timers and its console are its own functions over the page's
+  // queue and sink: `timer.rs`, `console.rs`.)
 
   // `window[i]` / `window[name]`: a child frame, looked up below the
   // window's own properties (in front of the named elements of
@@ -153,12 +139,25 @@
   const inner = windowProto && Object.getPrototypeOf(windowProto);
   if (inner) {
     const child = (k) => (typeof k === 'string' && !(k in Object.prototype) ? clean(native.named, k) : null);
-    Object.setPrototypeOf(windowProto, new Proxy(inner, {
-      has(t, k) { return child(k) !== null || Reflect.has(t, k); },
-      get(t, k, r) {
+    // `inner` is a proxy, too: as the target it would be asked again for each
+    // `get`, to check the answer.
+    const target = Object.create(Object.getPrototypeOf(inner));
+    Object.setPrototypeOf(windowProto, new Proxy(target, {
+      has(_, k) { return child(k) !== null || Reflect.has(inner, k); },
+      get(_, k, r) {
         const c = child(k);
-        return c !== null ? view(c) : Reflect.get(t, k, r);
+        return c !== null ? view(c) : Reflect.get(inner, k, r);
       },
+      getOwnPropertyDescriptor(_, k) {
+        const c = k in EventTarget.prototype ? null : child(k);
+        return c === null ? Reflect.getOwnPropertyDescriptor(inner, k)
+          : { value: view(c), writable: true, enumerable: false, configurable: true };
+      },
+      ownKeys() { return Reflect.ownKeys(inner); },
+      set(_, k, v, r) { return Reflect.set(inner, k, v, r); },
+      defineProperty() { return false; },
+      deleteProperty(_, k) { return Reflect.deleteProperty(inner, k); },
+      preventExtensions() { return false; },
     }));
   }
 

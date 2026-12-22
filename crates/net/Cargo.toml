@@ -9,7 +9,7 @@ rust-version.workspace = true
 # E104-M5: feature gates (docs/design/E104-M5.md); `default` is the full build.
 [features]
 default = ["websocket"]
-websocket = ["dep:tungstenite"]
+websocket = ["dep:tungstenite", "dep:rustls"]
 
 [dependencies]
 url = "2"
@@ -22,6 +22,8 @@ cookie_store = { version = "0.22", default-features = false, features = ["preser
 ring = "0.17"
 # E102: WebSocket client (M2); rustls + webpki roots, as ureq uses.
 tungstenite = { version = "0.28", default-features = false, features = ["handshake", "rustls-tls-webpki-roots"], optional = true }
+# E144-M1: the test CA for `wss:` (already in the tree through ureq).
+rustls = { version = "0.23", default-features = false, features = ["std"], optional = true }
 
 [dev-dependencies]
 tiny_http = "0.12"

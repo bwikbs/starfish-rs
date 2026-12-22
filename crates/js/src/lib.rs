@@ -1105,10 +1105,20 @@ fn deliver_observers(ctx: &mut Context, errors: &mut Vec<ScriptError>) -> bool {
 /// One timer or animation-frame callback and its microtasks; after a frame,
 /// the observers (E105-M3b).
 fn run_step(ctx: &mut Context, step: &dom::timer::TimerStep, errors: &mut Vec<ScriptError>) {
+    // E144-M10: a frame's timer is a task of its window (`message.rs`: who sends).
+    // One of a frame that is gone does not run.
+    let frame = step.realm != *ctx.realm();
+    if frame && !frames::attached(&step.realm) {
+        return;
+    }
+    let old = frame.then(|| frames::enter(ctx, step.realm.clone()));
     if let Err(e) = step.callback.call(&JsValue::undefined(), &step.args, ctx) {
         thrown(ctx, &e, errors);
     }
     run_microtasks(ctx, errors);
+    if let Some(old) = old {
+        frames::leave(ctx, old);
+    }
     if step.is_raf && dom::view::update(ctx, true) {
         run_microtasks(ctx, errors);
     }
@@ -3040,7 +3050,7 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
         // an attribute, observable on the element after the run.
         let (doc, out) = run(
             "<body><x-b></x-b></body><script>\
-customElements.define('x-b', class{\
+customElements.define('x-b', class extends HTMLElement {\
   connectedCallback(){ this.setAttribute('data-up','1'); }\
 });\
 console.log(document.querySelector('x-b').getAttribute('data-up'));\
@@ -3063,7 +3073,7 @@ console.log(document.querySelector('x-b').getAttribute('data-up'));\
         // load-bearing render input).
         let (doc, out) = run(
             "<body><my-box></my-box></body><script>\
-customElements.define('my-box', class {\
+customElements.define('my-box', class extends HTMLElement {\
   connectedCallback(){ const r=this.attachShadow({mode:'open'});\
     r.innerHTML='<p style=\"color:green\">upgraded</p>'; }\
 });\
@@ -3097,7 +3107,7 @@ customElements.define('my-box', class {\
         // present observed attr, BEFORE connectedCallback.
         let lines = lines_of(
             "<body><my-el x=\"1\"></my-el></body><script>\
-customElements.define('my-el', class {\
+customElements.define('my-el', class extends HTMLElement {\
   static get observedAttributes(){ return ['x']; }\
   attributeChangedCallback(n,o,v){ console.log('ac', n, o, v); }\
   connectedCallback(){ console.log('connected'); }\
@@ -3113,7 +3123,7 @@ customElements.define('my-el', class {\
         // attributeChangedCallback(old, new); a non-observed attr does not.
         let lines = lines_of(
             "<body><my-el x=\"1\"></my-el></body><script>\
-customElements.define('my-el', class {\
+customElements.define('my-el', class extends HTMLElement {\
   static get observedAttributes(){ return ['x']; }\
   attributeChangedCallback(n,o,v){ console.log('ac', n, o, v); }\
 });\
@@ -3134,7 +3144,7 @@ el.removeAttribute('x');\
         // Removing an upgraded element fires disconnectedCallback.
         let lines = lines_of(
             "<body><my-el></my-el></body><script>\
-customElements.define('my-el', class {\
+customElements.define('my-el', class extends HTMLElement {\
   disconnectedCallback(){ console.log('disconnected'); }\
 });\
 var el=document.querySelector('my-el');\
@@ -3142,6 +3152,247 @@ el.remove();\
 </script>",
         );
         assert_eq!(lines, vec!["disconnected"]);
+    }
+
+    #[test]
+    fn upgrade_order_queue_and_moves() {
+        // Connected by innerHTML: constructed first; a move is disconnected +
+        // connected; a removed tree tells the elements inside.
+        assert_eq!(
+            lines_of(
+                "<body><div id=a></div><div id=b></div><script>\
+                 class X extends HTMLElement { constructor(){ super(); console.log('new'); }\
+                   static get observedAttributes(){ return ['x']; }\
+                   connectedCallback(){ console.log('in', this.parentNode.id); }\
+                   disconnectedCallback(){ console.log('out'); }\
+                   attributeChangedCallback(...a){ console.log(a.join()); } }\
+                 customElements.define('x-a', X);\
+                 a.innerHTML='<p><x-a x=1></x-a></p>'; var e=a.querySelector('x-a');\
+                 console.log(e instanceof X); b.append(e); b.innerHTML='';\
+                 e.cloneNode();</script>"
+            ),
+            vec!["new", "x,,1,", "in", "true", "out", "in b", "out", "new", "x,,1,"]
+        );
+    }
+
+    #[test]
+    fn customized_built_ins_and_errors() {
+        assert_eq!(
+            log_of(
+                "<body><button is=x-b></button><script>\
+                 class B extends HTMLButtonElement {}\
+                 customElements.define('x-b', B, {extends:'button'});\
+                 var c=document.createElement('button',{is:'x-b'}), r=[c instanceof B,\
+                   document.querySelector('button') instanceof B, new B().localName];\
+                 class Bad extends HTMLButtonElement {} customElements.define('x-c', Bad);\
+                 for (const f of [()=>new Bad(), ()=>customElements.define('x-b', class{}),\
+                   ()=>customElements.define('x-d', B),\
+                   ()=>customElements.define('x-e', class{}, {extends:'x-b'})])\
+                   try { f(); r.push('no error'); } catch (e) { r.push(e.name); }\
+                 console.log(r.join())</script>"
+            ),
+            "true,true,button,TypeError,NotSupportedError,NotSupportedError,NotSupportedError"
+        );
+    }
+
+    // E144-M3: attribute nodes are live, one for each attribute.
+    #[test]
+    fn attribute_nodes_and_named_node_map() {
+        assert_eq!(
+            log_of(
+                "<body><p id=p title=a></p><script>\
+                 var m=p.attributes, t=m.getNamedItem('title');\
+                 var r=[m===p.attributes, t===m.title, m.length];\
+                 t.value='b'; r.push(p.title); p.title='c'; r.push(t.value, m[1].ownerElement===p);\
+                 var n=document.createAttribute('LANG'); n.value='en'; p.setAttributeNode(n);\
+                 r.push(p.lang, p.removeAttributeNode(t)===t, t.ownerElement, t.value);\
+                 r.push(Object.keys(m).join('+'));\
+                 try { document.createElement('i').setAttributeNode(n); }\
+                 catch (e) { r.push(e.name); }\
+                 console.log(r.join())</script>"
+            ),
+            "true,true,2,b,c,true,en,true,,c,0+1,InUseAttributeError"
+        );
+    }
+
+    /// Milliseconds `js` takes in a page with `body`; the best of three.
+    fn best_ms(body: &str, js: &str) -> f64 {
+        let page = format!(
+            "{body}<script>var best=1e9; for (let k=0; k<3; k++) {{ const t=Date.now(); {js};\
+             best=Math.min(best, Date.now()-t); }} console.log(best)</script>"
+        );
+        log_of(&page).parse().unwrap()
+    }
+
+    // E144-M9: `map[i]` takes the same time whatever the number of attributes is.
+    #[test]
+    fn a_loop_over_attributes_is_linear() {
+        let page = |n: usize| {
+            let attrs: String = (0..n).map(|i| format!(" a{i}=v")).collect();
+            format!("<p id=p{attrs}></p>")
+        };
+        let js = "const m=document.getElementById('p').attributes; let s=0;\
+                  for (let k=0; k<8000; k++) s+=m[k%m.length].value.length";
+        let (few, many) = (best_ms(&page(8), js), best_ms(&page(800), js));
+        assert!(many <= 8.0 * few.max(5.0), "8 attributes: {few} ms, 800: {many} ms");
+    }
+
+    // E144-M9: the map follows each way to change an attribute.
+    #[test]
+    fn the_map_held_by_a_script_is_live() {
+        assert_eq!(
+            log_of(
+                "<p id=p a=1 b=2 c=3></p><script>\
+                 var p=document.getElementById('p'), m=p.attributes, r=[], b=m.b;\
+                 var show=()=>r.push(Object.keys(m).map(i=>m[i].name+m[i].value).join('+'));\
+                 p.removeAttribute('b'); r.push(m[2].name, b.ownerElement, 'b' in m);\
+                 p.className='x'; p.dataset.q='7'; p.style.color='red';\
+                 p.setAttribute('a','9'); show();\
+                 var n=document.createAttribute('c'); n.value='4'; p.setAttributeNode(n);\
+                 r.push(m.c===n, m[2]===n, m.a.value);\
+                 p.toggleAttribute('hidden'); m.removeNamedItem('a');\
+                 r.push(m.length, m.hidden.name, m[1]===n, Object.getOwnPropertyNames(m).length);\
+                 console.log(r.join())</script>"
+            ),
+            "c,,false,idp+a9+c3+classx+data-q7+stylecolor: red;,true,true,9,6,hidden,true,12"
+        );
+    }
+
+    // E144-M11: a script that appends to an element by its id as a global.
+    #[test]
+    fn a_global_name_is_not_looked_up_in_the_whole_document_again() {
+        let js = "for (let i=0; i<200; i++) { here.append('x'); window.missing; }";
+        let small = best_ms("<div id=here></div>", js);
+        let large = best_ms(&format!("<div id=here></div>{}", "<i></i>".repeat(30_000)), js);
+        assert!(large <= 20.0 * small.max(5.0), "small: {small} ms, large: {large} ms");
+    }
+
+    // E144-M11: names come and go.
+    #[test]
+    fn global_names_follow_the_document() {
+        assert_eq!(
+            log_of(
+                "<body><i id=one></i><script>var r=[], has=(k)=>r.push(k in window);\
+                 var e=document.createElement('i');\
+                 has('two'); e.id='two'; has('two'); document.body.append(e); r.push(two===e);\
+                 e.id='three'; has('two'); r.push(three===e); one.id='three'; r.push(three.length);\
+                 e.remove(); r.push(three.id);\
+                 document.body.insertAdjacentHTML('beforeend','<img name=pic>');\
+                 r.push(pic.localName); document.querySelector('img').removeAttribute('name');\
+                 has('pic');\
+                 console.log(r.join())</script>"
+            ),
+            "false,false,true,false,true,2,three,img,false"
+        );
+    }
+
+    // E144-M13: going back and forth for ever lets the timers run.
+    #[test]
+    fn traversals_do_not_starve_the_timers() {
+        assert_eq!(
+            log_of(
+                "<script>var n=0; onpopstate=()=>{ n++%2 ? history.back() : history.forward(); };\
+                 history.pushState(1,'','#1'); history.pushState(2,'','#2'); history.back();\
+                 setTimeout(()=>{ onpopstate=null; console.log('timer', n > 5); }, 30);</script>"
+            ),
+            "timer true"
+        );
+    }
+
+    // E144-M4: a stream through a transform into a sink, and a body as a stream.
+    #[test]
+    fn streams_pipe_and_response_bodies() {
+        assert_eq!(
+            lines_of(
+                "<script>(async()=>{\
+                 var seen=[], src=new ReadableStream({\
+                   start(c){ [1,2,3].forEach(n=>c.enqueue(n)); c.close(); }});\
+                 await src.pipeThrough(new TransformStream({transform(n,c){ c.enqueue(n*2); }}))\
+                   .pipeTo(new WritableStream({write(n){ seen.push(n); }}));\
+                 console.log(seen.join());\
+                 var r=new Response('h\\u00e9'), t='';\
+                 for await (const s of r.clone().body.pipeThrough(new TextDecoderStream())) t+=s;\
+                 console.log(t, r.bodyUsed, await r.text(), r.bodyUsed);\
+                 var own=new Response(new ReadableStream({\
+                   start(c){ c.enqueue(new Uint8Array([79,75])); c.close(); }}));\
+                 console.log(await own.text());\
+                 var m=new MessageChannel(), s=ReadableStream.from(['x']);\
+                 m.port1.onmessage=async(e)=>console.log((await e.data.getReader().read()).value);\
+                 m.port2.postMessage(s,[s]); console.log(s.locked);\
+                 })()</script>"
+            ),
+            vec!["2,4,6", "h\u{e9} false h\u{e9} true", "OK", "true", "x"]
+        );
+    }
+
+    // E144-M5: files and the submitter in a FormData, and in its body.
+    #[test]
+    fn form_data_with_files_and_a_submitter() {
+        assert_eq!(
+            lines_of(
+                "<form id=f><input name=a value=1><fieldset disabled><input name=no></fieldset>\
+                 <button id=b name=go value=yes></button><input type=file name=up></form>\
+                 <script>(async()=>{\
+                 var show=([k,v])=>k+'='+(v.name===undefined?v:'file '+v.size);\
+                 console.log([...new FormData(f, b)].map(show).join());\
+                 var d=new FormData(), bytes=new Uint8Array([0,255,10]);\
+                 d.append('x', new Blob([bytes],{type:'t/y'}), 'n.bin'); d.set('y', 2);\
+                 var e=await new Response(d).formData(), g=e.get('x');\
+                 var got=new Uint8Array(await g.arrayBuffer());\
+                 console.log(g instanceof File, g.name, g.type, got.join(), e.get('y'));\
+                 try { structuredClone(d); } catch (x) { console.log(x.name, FormData.length); }\
+                 })()</script>"
+            ),
+            vec!["a=1,go=yes,up=file 0", "true n.bin t/y 0,255,10 2", "DataCloneError 0"]
+        );
+    }
+
+    // E144-M3: `dataset` takes new names; `outerHTML` can be set.
+    #[test]
+    fn dataset_is_live_and_outer_html_replaces() {
+        assert_eq!(
+            log_of(
+                "<body><p id=p data-a-b=1></p><script>\
+                 var d=p.dataset; d.newKey='x'; delete d.aB; p.setAttribute('data-z','q');\
+                 var r=[p.getAttribute('data-new-key'), p.hasAttribute('data-a-b')];\
+                 r.push(Object.keys(d).join('+'), 'z' in d);\
+                 try { d['a-b']=1; } catch (e) { r.push(e.name); }\
+                 var o=p; p.outerHTML='<b id=q>1</b>2'; r.push(o.isConnected, q.nextSibling.data);\
+                 console.log(r.join())</script>"
+            ),
+            "x,false,newKey+z,true,SyntaxError,false,2"
+        );
+    }
+
+    // E144-M6: `window[name]` finds images and forms by name, too.
+    #[test]
+    fn named_window_properties() {
+        assert_eq!(
+            log_of(
+                "<body><img name=pic><i id=two></i><form name=two></form><script>\
+                 var o=Object.getPrototypeOf(Window.prototype);\
+                 var d=Object.getOwnPropertyDescriptor(o,'pic');\
+                 console.log(window.pic===document.images[0], two.length, 'nope' in window,\
+                   d.value===pic, d.enumerable)</script>"
+            ),
+            "true 2 false true false"
+        );
+    }
+
+    // E144-M7: without an embedder the page goes back and forward by itself.
+    #[test]
+    fn history_back_in_a_page_that_runs_to_its_end() {
+        assert_eq!(
+            lines_of(
+                "<script>var e=[], to=(s,u)=>{\
+                   try { history.pushState(s,'',u); } catch (x) { e.push(x.name); } };\
+                 to(1,'http://other.test/'); to(()=>1); console.log(e.join());\
+                 onpopstate=(e)=>{ console.log(e.state, location.hash, history.length);\
+                   if (e.state===1) history.forward(); };\
+                 to(1,'#a'); to(2,'#b'); history.back();</script>"
+            ),
+            vec!["SecurityError,DataCloneError", "1 #a 3", "2 #b 3"]
+        );
     }
 
     // --- E52-M1: document.styleSheets + CSSStyleSheet.cssRules (read-only) ---
@@ -3614,7 +3865,7 @@ el.remove();\
     #[test]
     fn dataset_set_new_key_helper() {
         let (doc, out) = run("<div id='d'></div>\
-             <script>document.getElementById('d').dataset.set('newKey','y')</script>");
+             <script>document.getElementById('d').dataset.newKey='y'</script>");
         assert!(out.errors.is_empty(), "{:?}", out.errors);
         let d = find_id(&doc, "d");
         assert_eq!(doc.get_attribute(d, "data-new-key"), Some("y"));
@@ -5609,7 +5860,8 @@ el.remove();\
         assert_eq!(
             texts(&out.console),
             [
-                "listener popstate true true true http://example.com/a http://example.com/a",
+                // E144-M7: the state is a structured clone.
+                "listener popstate false true true http://example.com/a http://example.com/a",
                 "on [object Object]",
             ]
         );

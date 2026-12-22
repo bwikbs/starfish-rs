@@ -251,157 +251,263 @@
     return it;
   }
 
-  // --- FormData iteration (formdata.rs keeps the entry list) ---
-  // Live iterators over the native `entries()` snapshot, re-read per step
-  // (WebIDL §3.7.10), so entries changed mid-iteration show up.
-  const FormData = g.FormData;
-  if (FormData) {
-    const snapshot = FormData.prototype.entries;
-    const FI = new WeakMap();
-    const FormDataIterator = Object.create(IteratorProto);
-    hide(FormDataIterator, 'next', function next() {
-      const it = FI.get(this);
-      if (!it) throw new TypeError('Illegal invocation');
-      const list = snapshot.call(it.fd);
-      if (it.i >= list.length) return { value: undefined, done: true };
-      const [n, v] = list[it.i++];
-      return { value: it.kind === 'keys' ? n : it.kind === 'values' ? v : [n, v], done: false };
-    });
-    defineProperty(FormDataIterator, Symbol.toStringTag, { value: 'FormData Iterator', configurable: true });
-    for (const kind of ['entries', 'keys', 'values']) {
-      hide(FormData.prototype, kind, { [kind]() {
-        snapshot.call(this);
-        const it = Object.create(FormDataIterator);
-        FI.set(it, { fd: this, kind, i: 0 });
-        return it;
-      } }[kind]);
+  // --- FormData (XHR §4), E144-M5: entries are [name, string or File] ---
+  const FD = new WeakMap();
+  const fd = (o) => {
+    const list = FD.get(o);
+    if (!list) throw new TypeError('Illegal invocation');
+    return list;
+  };
+  const usv = (v) => {
+    if (typeof v === 'symbol') throw new TypeError('Cannot convert a Symbol value to a string');
+    return String(v).toWellFormed();
+  };
+  const isBlob = (v) => typeof g.Blob === 'function' && v instanceof g.Blob;
+  // "Create an entry": a Blob becomes a File, with the given name if any.
+  function entry(args, what) {
+    if (args.length < 2) {
+      throw new TypeError(`Failed to execute '${what}' on 'FormData': 2 arguments required`);
     }
-    hide(FormData.prototype, Symbol.iterator, FormData.prototype.entries);
-    hide(FormData.prototype, 'forEach', function forEach(cb, thisArg) {
-      if (typeof cb !== 'function') throw new TypeError('forEach callback is not a function');
-      for (let i = 0; ; i++) {
-        const list = snapshot.call(this);
-        if (i >= list.length) break;
-        cb.call(thisArg, list[i][1], list[i][0], this);
+    const [name, value, filename] = args;
+    if (!isBlob(value)) {
+      if (args.length > 2) {
+        throw new TypeError(`Failed to execute '${what}' on 'FormData': a filename needs a Blob`);
       }
-    });
+      return [usv(name), usv(value)];
+    }
+    if (value instanceof g.File && filename === undefined) return [usv(name), value];
+    const { type, lastModified } = value;
+    return [usv(name), new g.File([value], filename === undefined ? value.name || 'blob' :
+      usv(filename),
+      lastModified === undefined ? { type } : { type, lastModified })];
+  }
+  class FormData {
+    constructor(form, submitter) {
+      const list = [];
+      if (form !== undefined) {
+        if (!g.HTMLFormElement || !(form instanceof g.HTMLFormElement)) {
+          throw new TypeError('FormData: not an HTMLFormElement');
+        }
+        if (submitter !== undefined && submitter !== null) {
+          const type = submitter instanceof g.HTMLButtonElement ||
+            submitter instanceof g.HTMLInputElement ? submitter.type : '';
+          if (type !== 'submit' &&
+            type !== 'image') throw new TypeError('FormData: the submitter is not a submit button');
+          if (submitter.form !== form) {
+            throw new g.DOMException("The submitter is not owned by the form.", 'NotFoundError');
+          }
+        }
+        for (const [n, v] of native.formEntries(form, submitter)) {
+          list.push([n, v === null ? new g.File([], '', { type: 'application/octet-stream' }) : v]);
+        }
+      }
+      FD.set(this, list);
+      hide(this, '__sf_opaque', true); // not cloned (`worker/clone.rs`)
+    }
+    append(name, value) { const list = fd(this); list.push(entry(arguments, 'append')); }
+    delete(name) { const list = fd(this); name = usv(name);
+      list.splice(0, list.length, ...list.filter((e) => e[0] !== name)); }
+    get(name) { name = usv(name); const e = fd(this).find((x) => x[0] === name); return e ? e[1] :
+      null; }
+    getAll(name) { name = usv(name); return fd(this).filter((e) => e[0] === name).map((e) => e[1]);
+      }
+    has(name) { name = usv(name); return fd(this).some((e) => e[0] === name); }
+    set(name, value) {
+      const list = fd(this), e = entry(arguments, 'set');
+      const at = list.findIndex((x) => x[0] === e[0]);
+      if (at < 0) { list.push(e); return; }
+      const rest = list.slice(at + 1).filter((x) => x[0] !== e[0]);
+      list.splice(at, list.length, e, ...rest);
+    }
+    entries() { return fdIterator(this, 'entries'); }
+    keys() { return fdIterator(this, 'keys'); }
+    values() { return fdIterator(this, 'values'); }
+    forEach(cb, thisArg) {
+      if (typeof cb !== 'function') throw new TypeError('forEach callback is not a function');
+      const list = fd(this);
+      for (let i = 0; i < list.length; i++) cb.call(thisArg, list[i][1], list[i][0], this);
+    }
+  }
+  for (const k of ['append', 'delete', 'get', 'getAll', 'has', 'set', 'entries', 'keys', 'values',
+    'forEach']) {
+    defineProperty(FormData.prototype, k, { enumerable: true });
+  }
+  defineProperty(FormData.prototype, Symbol.iterator,
+    { value: FormData.prototype.entries, writable: true, configurable: true });
+  defineProperty(FormData, 'length', { value: 0, configurable: true });
+  tag(FormData, 'FormData');
+  expose(FormData);
+  // Live iterators (WebIDL §3.7.10): entries changed mid-iteration show up.
+  const FI = new WeakMap();
+  const FormDataIterator = Object.create(IteratorProto);
+  hide(FormDataIterator, 'next', function next() {
+    const it = FI.get(this);
+    if (!it) throw new TypeError('Illegal invocation');
+    if (it.i >= it.list.length) return { value: undefined, done: true };
+    const [n, v] = it.list[it.i++];
+    return { value: it.kind === 'keys' ? n : it.kind === 'values' ? v : [n, v], done: false };
+  });
+  defineProperty(FormDataIterator, Symbol.toStringTag,
+    { value: 'FormData Iterator', configurable: true });
+  function fdIterator(o, kind) {
+    const it = Object.create(FormDataIterator);
+    FI.set(it, { list: fd(o), kind, i: 0 });
+    return it;
   }
 
   // --- bodies (Fetch §5.2) ---
-  const isFormData = (v) => typeof g.FormData === 'function' && v instanceof g.FormData;
+  const isFormData = (v) => typeof v === 'object' && FD.has(v);
   const isParams = (v) => typeof g.URLSearchParams === 'function' && v instanceof g.URLSearchParams;
-  const isBlob = (v) => typeof g.Blob === 'function' && v instanceof g.Blob;
   const isBuffer = (v) => v instanceof ArrayBuffer || ArrayBuffer.isView(v);
-  // multipart/form-data (HTML §4.10.21.8) of a FormData's string entries.
-  // shortcut: entries are strings (FormData keeps no files), add a
-  // filename part when FormData stores Blobs.
-  function multipart(fd) {
+  // multipart/form-data (HTML §4.10.21.8) of a FormData's entries.
+  function multipart(o) {
     const boundary = '----StarfishFormBoundary' + Math.random().toString(36).slice(2, 14);
-    const esc = (s) => s.replace(/\r\n|\r|\n/g, '\r\n');
-    const name = (s) => s.replace(/\n/g, '%0A').replace(/\r/g, '%0D').replace(/"/g, '%22');
-    let text = '';
-    for (const [n, v] of fd.entries()) {
-      text += `--${boundary}\r\nContent-Disposition: form-data; name="${name(esc(n))}"\r\n\r\n${esc(v)}\r\n`;
+    const lines = (t) => t.replace(/\r\n|\r|\n/g, '\r\n');
+    const name = (t) => t.replace(/\n/g, '%0A').replace(/\r/g, '%0D').replace(/"/g, '%22');
+    const parts = [];
+    for (const [n, v] of fd(o)) {
+      const head = `--${boundary}\r\nContent-Disposition: form-data; name="${name(lines(n))}"`;
+      if (typeof v === 'string') parts.push(`${head}\r\n\r\n${lines(v)}\r\n`);
+      else {
+        const type = v.type || 'application/octet-stream';
+        parts.push(`${head}; filename="${name(v.name)}"`,
+          `\r\nContent-Type: ${type}\r\n\r\n`, v, '\r\n');
+      }
     }
-    text += `--${boundary}--\r\n`;
-    return { buf: native.encode(text), type: `multipart/form-data; boundary=${boundary}` };
+    parts.push(`--${boundary}--\r\n`);
+    return { buf: native.bytes(new g.Blob(parts)), type:
+      `multipart/form-data; boundary=${boundary}` };
   }
   // `{ buf: ArrayBuffer, type: string | null }`, or null for no body.
-  function extractBody(v) {
+  // `streaming`: a ReadableStream may be one (`{ stream, type }`).
+  function extractBody(v, streaming) {
     if (v === undefined || v === null) return null;
+    if (streaming && isStream(v)) {
+      if (unusable({ stream: v })) throw new TypeError('The stream is locked or disturbed');
+      return { stream: v, type: null };
+    }
     if (isBlob(v)) return { buf: native.bytes(v), type: v.type || null };
     if (isBuffer(v)) return { buf: native.bytes(v), type: null };
     if (isFormData(v)) return multipart(v);
     if (isParams(v)) return { buf: native.encode(String(v)), type: 'application/x-www-form-urlencoded;charset=UTF-8' };
     return { buf: native.encode(String(v)), type: 'text/plain;charset=UTF-8' };
   }
-  // Body state of a Request / Response: `buf` (ArrayBuffer or null), `used`,
-  // `locked`, the [SameObject] `stream`, the `signal` aborting reads.
+  // Body state of a Request / Response: `buf` (ArrayBuffer or null) and `used`,
+  // or, once a script saw or gave it, the [SameObject] `stream`; the `signal`
+  // aborting reads.
   const BS = new WeakMap();
   const bs = (o) => {
     const b = BS.get(o);
     if (!b) throw new TypeError('Illegal invocation');
     return b;
   };
+  const setBody = (o, body, signal) => {
+    BS.set(o, { buf: null, stream: null, used: false, signal: signal || null, ...body });
+  };
+  const hasBody = (b) => b.buf !== null || b.stream !== null;
   const copy = (buf) => (buf ? new Uint8Array(buf.slice(0)) : new Uint8Array(0));
-  // shortcut: `body` is a one-chunk reader stub, not a ReadableStream (no
-  // streams engine yet); enough to lock / disturb the body.
+  // E144-M4: the streams, evaluated when a page first needs one.
+  // The globals stay accessors: Boa's inline cache takes a property that turned
+  // from an accessor into a value for a getter still.
+  const streams = native.streams;
+  const replaced = new Map();
+  for (const name of ['ReadableStream', 'ReadableStreamDefaultReader',
+    'ReadableStreamDefaultController',
+    'ReadableByteStreamController', 'WritableStream', 'WritableStreamDefaultWriter',
+    'WritableStreamDefaultController', 'TransformStream', 'TransformStreamDefaultController',
+    'CountQueuingStrategy', 'ByteLengthQueuingStrategy', 'TextEncoderStream',
+      'TextDecoderStream']) {
+    defineProperty(g, name, {
+      get() { return replaced.has(name) ? replaced.get(name) : streams().interfaces[name]; },
+      set(value) { replaced.set(name, value); },
+      configurable: true,
+    });
+  }
+  const isStream = (v) => { const s = native.private.get(v); return !!s && s.kind === 'readable'; };
+  const disturbed = (b) => (b.stream ? streams().disturbed(b.stream) : b.used);
+  const unusable = (b) => disturbed(b) || (b.stream !== null && streams().locked(b.stream));
   function bodyStream(o) {
     const b = bs(o);
-    if (b.buf === null) return null;
-    if (b.stream) return b.stream;
-    let read = false;
-    const reader = {
-      read() {
-        b.used = true;
-        if (read || b.buf.byteLength === 0) return Promise.resolve({ value: undefined, done: true });
-        read = true;
-        return Promise.resolve({ value: copy(b.buf), done: false });
-      },
-      cancel() { b.used = true; return Promise.resolve(); },
-      releaseLock() { b.locked = false; },
-      get closed() { return Promise.resolve(); },
-    };
-    b.stream = {
-      get locked() { return b.locked; },
-      getReader() {
-        if (b.locked) throw new TypeError('The stream is locked');
-        b.locked = true;
-        return reader;
-      },
-      cancel() { b.used = true; return Promise.resolve(); },
-    };
+    if (b.stream || b.buf === null) return b.stream;
+    b.stream = streams().ofBytes(copy(b.buf));
+    const { signal } = b;
+    if (b.used) streams().lock(b.stream);
+    else if (signal) {
+      const abort = () => streams().error(b.stream, signal.reason);
+      if (signal.aborted) abort(); else signal.addEventListener('abort', abort, { once: true });
+    }
     return b.stream;
   }
-  function parseUrlencoded(text) {
-    const fd = new g.FormData();
-    new g.URLSearchParams(text).forEach((v, k) => fd.append(k, v));
-    return fd;
+  // The body of a clone; `o` keeps its own.
+  function cloneBody(o) {
+    const b = bs(o);
+    if (unusable(b)) throw new TypeError('Body is already used');
+    if (!b.stream) return { buf: b.buf };
+    const [mine, stream] = streams().tee(b.stream, (v) => (ArrayBuffer.isView(v) ? v.slice() : v));
+    b.stream = mine;
+    return { stream };
   }
-  function parseMultipart(text, type) {
+  if (typeof g.Blob === 'function') hide(g.Blob.prototype, 'stream',
+    function stream() { return streams().ofBytes(new Uint8Array(native.bytes(this))); });
+  function parseUrlencoded(text) {
+    const out = new FormData();
+    new g.URLSearchParams(text).forEach((v, k) => out.append(k, v));
+    return out;
+  }
+  function parseMultipart(bytes, type) {
     const m = /;\s*boundary=("?)([^";]+)\1/i.exec(type);
     if (!m) throw new TypeError('Missing multipart boundary');
-    const fd = new g.FormData();
-    const parts = text.split('--' + m[2]);
+    // One character per byte, so a file's content survives.
+    let raw = '';
+    for (let i = 0; i < bytes.length; i += 8192) raw += String.fromCharCode(...bytes.subarray(i,
+      i + 8192));
+    const back = (t) => Uint8Array.from(t, (c) => c.charCodeAt(0));
+    const text = (t) => native.decode(back(t));
+    const unescape = (t) => text(t).replace(/%0A/gi, '\n').replace(/%0D/gi, '\r').replace(/%22/g,
+      '"');
+    const out = new FormData();
+    const parts = raw.split('--' + m[2]);
     if (parts.length < 2) throw new TypeError('Invalid multipart body');
     for (const part of parts.slice(1)) {
       if (part.startsWith('--')) break;
       const end = part.indexOf('\r\n\r\n');
       if (end < 0) throw new TypeError('Invalid multipart part');
       const head = part.slice(0, end);
-      const name = /name="([^"]*)"/i.exec(head);
+      const name = /[;\s]name="([^"]*)"/i.exec(head);
       if (!name) throw new TypeError('Multipart part without a name');
-      fd.append(name[1], part.slice(end + 4).replace(/\r\n$/, ''));
+      const filename = /[;\s]filename="([^"]*)"/i.exec(head);
+      const mime = /^content-type:[ \t]*(.*?)[ \t]*$/im.exec(head);
+      const body = part.slice(end + 4).replace(/\r\n$/, '');
+      out.append(unescape(name[1]), filename
+        ? new g.File([back(body)], unescape(filename[1]), { type: mime ? mime[1] : 'text/plain' }) :
+          text(body));
     }
-    return fd;
+    return out;
+  }
+  function convert(o, kind, bytes) {
+    const type = getCombined(hs(o.headers).list, 'content-type');
+    switch (kind) {
+      case 'arrayBuffer': return bytes.buffer;
+      case 'bytes': return bytes;
+      case 'blob': return new g.Blob([bytes], { type: blobType(type) });
+      case 'text': return native.decode(bytes);
+      case 'json': return JSON.parse(native.decode(bytes));
+      default: {
+        const e = type === null ? '' : essence(type);
+        if (e === 'multipart/form-data') return parseMultipart(bytes, type);
+        if (e === 'application/x-www-form-urlencoded') return parseUrlencoded(native.decode(bytes));
+        throw new TypeError('Body is not form data');
+      }
+    }
   }
   function consume(o, kind) {
-    let b;
     try {
-      b = bs(o);
-    } catch (e) {
-      return Promise.reject(e);
-    }
-    if (b.used || b.locked) return Promise.reject(new TypeError('Body has already been consumed.'));
-    if (b.signal && b.signal.aborted) return Promise.reject(b.signal.reason);
-    // Reading takes the stream's lock for good (a later getReader throws).
-    if (b.buf !== null) b.used = b.locked = true;
-    const bytes = copy(b.buf);
-    try {
-      const type = getCombined(hs(o.headers).list, 'content-type');
-      switch (kind) {
-        case 'arrayBuffer': return Promise.resolve(bytes.buffer);
-        case 'bytes': return Promise.resolve(bytes);
-        case 'blob': return Promise.resolve(new g.Blob([bytes], { type: blobType(type) }));
-        case 'text': return Promise.resolve(native.decode(bytes));
-        case 'json': return Promise.resolve(JSON.parse(native.decode(bytes)));
-        default: {
-          const e = type === null ? '' : essence(type);
-          if (e === 'multipart/form-data') return Promise.resolve(parseMultipart(native.decode(bytes), type));
-          if (e === 'application/x-www-form-urlencoded') return Promise.resolve(parseUrlencoded(native.decode(bytes)));
-          return Promise.reject(new TypeError('Body is not form data'));
-        }
-      }
+      const b = bs(o);
+      if (unusable(b)) throw new TypeError('Body has already been consumed.');
+      if (b.signal && b.signal.aborted) throw b.signal.reason;
+      if (b.stream) return streams().readAll(b.stream).then((bytes) => convert(o, kind, bytes));
+      if (b.buf !== null) b.used = true;
+      return Promise.resolve(convert(o, kind, copy(b.buf)));
     } catch (e) {
       return Promise.reject(e);
     }
@@ -411,7 +517,8 @@
       hide(C.prototype, kind, { [kind]() { return consume(this, kind); } }[kind]);
     }
     defineProperty(C.prototype, 'body', { get() { return bodyStream(this); }, configurable: true, enumerable: true });
-    defineProperty(C.prototype, 'bodyUsed', { get() { return bs(this).used; }, configurable: true, enumerable: true });
+    defineProperty(C.prototype, 'bodyUsed', { get() { return disturbed(bs(this)); }, configurable:
+      true, enumerable: true });
   }
 
   // --- URLs, origins, referrers ---
@@ -495,7 +602,7 @@
     }
   }
   // `r`: { method, url, headers [[n, v]], body ArrayBuffer | null, mode,
-  // credentials, redirect, referrer, referrerPolicy, preflight? }.
+  // credentials, redirect, referrer, referrerPolicy, streamed? }.
   // Returns { type, status, statusText, headers, body, url, redirected }.
   function netFetch(r) {
     const scheme = lower(r.url.slice(0, r.url.indexOf(':')));
@@ -516,10 +623,13 @@
     }
     if (cross && r.mode === 'cors') {
       const unsafe = [...new Set(headers.filter(([n, v]) => !safelisted(n, v)).map(([n]) => lower(n)))].sort();
-      if (r.preflight || !SIMPLE_METHODS.includes(r.method) || unsafe.length) preflight(r, unsafe, extra);
+      if (r.streamed || !SIMPLE_METHODS.includes(r.method) || unsafe.length) {
+        preflight(r, unsafe, extra);
+      }
     }
     const cookies = r.credentials === 'include' || (r.credentials === 'same-origin' && !cross);
-    const res = native.request(r.method, r.url, headers.concat(extra), r.body, cookies, r.redirect);
+    const redirect = r.streamed && r.redirect === 'follow' ? 'streamed' : r.redirect;
+    const res = native.request(r.method, r.url, headers.concat(extra), r.body, cookies, redirect);
     // shortcut: a redirect is checked once, at the final URL (no per-hop
     // CORS / referrer / tainted origin); fine for one-hop test redirects.
     if (http && !cross && native.origin(res.url) !== native.origin()) {
@@ -690,27 +800,34 @@
       } else {
         for (const [n, v] of s.headersList) headerAppend(hsState, n, v, false);
       }
-      if (inputBody && inputBody.buf !== null && (s.method === 'GET' || s.method === 'HEAD') && !has('body')) {
+      if (inputBody && hasBody(inputBody) && (s.method === 'GET' || s.method === 'HEAD') &&
+        !has('body')) {
         // A body carried over from `input` still forbids GET / HEAD.
         throw new TypeError('Request with GET/HEAD method cannot have body');
       }
       let body = null;
       if (has('body') && init.body !== null) {
         if (s.method === 'GET' || s.method === 'HEAD') throw new TypeError('Request with GET/HEAD method cannot have body');
-        body = extractBody(init.body);
+        body = extractBody(init.body, true);
+        if (body.stream &&
+          !has('duplex')) throw new TypeError("A stream body needs duplex: 'half'");
+        if (body.stream && s.mode !== 'cors' && s.mode !== 'same-origin') {
+          throw new TypeError('A stream body needs the mode cors or same-origin');
+        }
         if (body.type !== null && !getAll(hsState.list, 'content-type').length) {
           headerAppend(hsState, 'Content-Type', body.type, false);
         }
       }
-      if (inputBody && inputBody.buf !== null && !(has('body') && init.body !== null)) {
-        if (inputBody.used || inputBody.locked) throw new TypeError('Request body is already used');
-        body = { buf: inputBody.buf };
-        inputBody.used = true; // the input's body is moved into this request
+      if (inputBody && hasBody(inputBody) && !(has('body') && init.body !== null)) {
+        if (unusable(inputBody)) throw new TypeError('Request body is already used');
+        body = inputBody.stream ? { stream: inputBody.stream } : { buf: inputBody.buf };
+        // The input's body is moved into this request.
+        Object.assign(inputBody, { buf: new ArrayBuffer(0), stream: null, used: true });
       }
       delete s.headersList;
       s.headers = headers;
       RS.set(this, s);
-      BS.set(this, { buf: body ? body.buf : null, used: false, locked: false, stream: null, signal: null });
+      setBody(this, body);
     }
     get method() { return rs(this).method; }
     get url() { return rs(this).url; }
@@ -733,14 +850,13 @@
     get duplex() { rs(this); return 'half'; }
     clone() {
       const s = rs(this);
-      const b = bs(this);
-      if (b.used || b.locked) throw new TypeError('Request body is already used');
+      const body = cloneBody(this);
       const r = Object.create(Request.prototype);
       const c = Object.assign({}, s);
       c.headers = makeHeaders(hs(s.headers).guard, hs(s.headers).list.map((p) => p.slice()));
       c.signal = followSignal([s.signal]);
       RS.set(r, c);
-      BS.set(r, { buf: b.buf, used: false, locked: false, stream: null, signal: null });
+      setBody(r, body);
       return r;
     }
   }
@@ -755,10 +871,10 @@
     return s;
   };
   const NULL_BODY = [101, 103, 204, 205, 304];
-  function makeResponse(s, buf, signal) {
+  function makeResponse(s, body, signal) {
     const r = Object.create(Response.prototype);
     PS.set(r, s);
-    BS.set(r, { buf, used: false, locked: false, stream: null, signal: signal || null });
+    setBody(r, body, signal);
     return r;
   }
   function initResponse(s, init, body) {
@@ -785,10 +901,10 @@
   class Response {
     constructor(body, init) {
       const s = baseState();
-      const b = body === undefined || body === null ? null : extractBody(body);
+      const b = body === undefined || body === null ? null : extractBody(body, true);
       initResponse(s, init, b);
       PS.set(this, s);
-      BS.set(this, { buf: b ? b.buf : null, used: false, locked: false, stream: null, signal: null });
+      setBody(this, b);
     }
     static error() {
       const s = baseState();
@@ -812,7 +928,7 @@
       const s = baseState();
       const b = { buf: native.encode(text), type: 'application/json' };
       initResponse(s, init, b);
-      return makeResponse(s, b.buf);
+      return makeResponse(s, b);
     }
     get type() { return ps(this).type; }
     get url() { return ps(this).url; }
@@ -823,11 +939,10 @@
     get headers() { return ps(this).headers; }
     clone() {
       const s = ps(this);
-      const b = bs(this);
-      if (b.used || b.locked) throw new TypeError('Response body is already used');
+      const body = cloneBody(this);
       const c = Object.assign({}, s);
       c.headers = makeHeaders(hs(s.headers).guard, hs(s.headers).list.map((p) => p.slice()));
-      return makeResponse(c, b.buf, b.signal);
+      return makeResponse(c, body, bs(this).signal);
     }
   }
   bodyMixin(Response);
@@ -843,20 +958,27 @@
       const s = rs(req);
       if (s.signal.aborted) throw s.signal.reason;
       const b = bs(req);
-      if (b.buf !== null) b.used = true;
-      const res = netFetch({
-        method: s.method, url: stripFragment(s.url), headers: hs(s.headers).list, body: b.buf,
-        mode: s.mode, credentials: s.credentials, redirect: s.redirect, referrer: s.referrer,
-        referrerPolicy: s.referrerPolicy,
-      });
-      const st = baseState();
-      Object.assign(st, {
-        type: res.type, url: res.url, redirected: res.redirected, status: res.status,
-        statusText: res.statusText, headers: makeHeaders('immutable', res.headers),
-      });
-      const nullBody = res.body === null || NULL_BODY.includes(res.status) || s.method === 'HEAD';
-      ok(makeResponse(st, nullBody ? null : res.body, s.signal));
+      if (b.stream) ok(streams().readAll(b.stream).then((bytes) => send(s, bytes.buffer, true)));
+      else {
+        if (b.buf !== null) b.used = true;
+        ok(send(s, b.buf));
+      }
     });
+  }
+  // `streamed`: the body was a stream: it asks first and goes once (Fetch §5.4, §4.4).
+  function send(s, body, streamed) {
+    const res = netFetch({
+      method: s.method, url: stripFragment(s.url), headers: hs(s.headers).list, body,
+      mode: s.mode, credentials: s.credentials, redirect: s.redirect, referrer: s.referrer,
+      referrerPolicy: s.referrerPolicy, streamed,
+    });
+    const st = baseState();
+    Object.assign(st, {
+      type: res.type, url: res.url, redirected: res.redirected, status: res.status,
+      statusText: res.statusText, headers: makeHeaders('immutable', res.headers),
+    });
+    const nullBody = res.body === null || NULL_BODY.includes(res.status) || s.method === 'HEAD';
+    return makeResponse(st, nullBody ? null : { buf: res.body }, s.signal);
   }
   hide(fetch, 'length', 1);
 

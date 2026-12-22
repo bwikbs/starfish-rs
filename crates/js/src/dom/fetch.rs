@@ -12,7 +12,10 @@
 use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
 use boa_engine::property::Attribute;
-use boa_engine::{js_string, Context, JsResult, JsString, JsValue, NativeFunction, Source};
+use boa_engine::{
+    js_string, Context, Finalize, JsData, JsObject, JsResult, JsString, JsValue, NativeFunction,
+    Source, Trace,
+};
 use starfish_net::{NetRequest, Redirect, Url};
 
 use super::blob::{array_buffer, bytes_of};
@@ -32,7 +35,7 @@ pub(crate) fn install(ctx: &mut Context) {
 }
 
 fn try_install(ctx: &mut Context) -> JsResult<()> {
-    let natives: [(&str, super::NativeFn, usize); 7] = [
+    let natives: [(&str, super::NativeFn, usize); 9] = [
         ("request", request, 6),
         ("bytes", bytes, 1),
         ("encode", encode, 1),
@@ -40,11 +43,15 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         ("resolve", resolve, 1),
         ("origin", origin, 1),
         ("docUrl", doc_url, 0),
+        ("streams", streams, 0),
+        ("formEntries", super::formdata::entries, 2),
     ];
     let mut init = ObjectInitializer::new(ctx);
     for (name, f, len) in natives {
         init.function(NativeFunction::from_fn_ptr(f), JsString::from(name), len);
     }
+    let private = super::private(init.context())?;
+    init.property(js_string!("private"), private, Attribute::all());
     let native: JsValue = init.build().into();
     let shim = ctx.eval(Source::from_bytes(SHIM))?;
     let shim = shim
@@ -52,6 +59,25 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         .ok_or_else(|| type_err("fetch shim is not a function"))?;
     let internals = shim.call(&JsValue::undefined(), std::slice::from_ref(&native), ctx)?;
     super::xhr::install(ctx, native, internals)
+}
+
+/// What `streams.js` returned, once evaluated in the realm.
+#[derive(Trace, Finalize, JsData)]
+struct Streams(JsObject);
+
+/// E144-M4: `streams()`: evaluate `streams.js` (it takes some milliseconds, so
+/// only for a page that uses a stream) and return its internals.
+pub(crate) fn streams(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    if let Some(s) = ctx.realm().host_defined().get::<Streams>() {
+        return Ok(s.0.clone().into());
+    }
+    let shim = crate::frames::eval(ctx, include_str!("streams.js"))?;
+    let shim = shim.as_callable().ok_or_else(|| type_err("not a function"))?;
+    let private = super::private(ctx)?;
+    let api = shim.call(&JsValue::undefined(), &[private.into()], ctx)?;
+    let api = api.as_object().ok_or_else(|| type_err("not an object"))?;
+    ctx.realm().host_defined_mut().insert(Streams(api.clone()));
+    Ok(api.into())
 }
 
 fn arg(args: &[JsValue], i: usize) -> JsValue {
@@ -98,6 +124,7 @@ fn request(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValu
     let redirect = match str_arg(args, 5, ctx)?.as_str() {
         "error" => Redirect::Error,
         "manual" => Redirect::Manual,
+        "streamed" => Redirect::Streamed,
         _ => Redirect::Follow,
     };
     // E102-M5: CSP `connect-src` blocks it as a network error.
@@ -240,6 +267,40 @@ mod e98_tests {
         assert!(out.errors.is_empty(), "script errors: {:?}", out.errors);
         let lines: Vec<String> = out.console.iter().map(|m| m.text.clone()).collect();
         lines.join("|")
+    }
+
+    /// Notes the redirect mode of each request and answers none.
+    #[derive(Default)]
+    struct Modes(std::cell::RefCell<Vec<super::Redirect>>);
+
+    impl starfish_net::ResourceLoader for Modes {
+        fn fetch(&self, url: &Url) -> Result<starfish_net::Resource, starfish_net::LoadError> {
+            Err(starfish_net::LoadError::NotFound(url.clone()))
+        }
+        fn request(
+            &self,
+            req: &super::NetRequest,
+        ) -> Result<starfish_net::NetResponse, starfish_net::LoadError> {
+            self.0.borrow_mut().push(req.redirect);
+            Err(starfish_net::LoadError::NotFound(req.url.clone()))
+        }
+    }
+
+    // E144-M12
+    #[test]
+    fn a_streamed_body_is_marked_as_sent_once() {
+        use super::Redirect::{Error, Follow, Streamed};
+        let js = "(async () => {\
+                  const all = [{ body: 'x' }, { body: 1 }, { body: 1, redirect: 'error' }];\
+                  for (const init of all) {\
+                  if (init.body === 1) { init.duplex = 'half';\
+                    init.body = new ReadableStream({ start(c) { c.close(); } }); }\
+                  await fetch('/a', { method: 'POST', ...init }).catch(() => {}); } })()";
+        let mut doc = starfish_html::parse(&format!("<script>{js}</script>"));
+        let (base, loader) = (Url::parse("http://h/x").unwrap(), Modes::default());
+        let out = crate::run_scripts(&mut doc, &base, &loader, Rc::new(Vec::new()), 800.0);
+        assert!(out.errors.is_empty(), "script errors: {:?}", out.errors);
+        assert_eq!(*loader.0.borrow(), [Follow, Streamed, Error]);
     }
 
     #[test]

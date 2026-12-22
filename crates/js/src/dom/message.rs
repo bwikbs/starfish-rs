@@ -23,7 +23,10 @@
 use std::cell::RefCell;
 
 use boa_engine::object::ObjectInitializer;
-use boa_engine::{js_string, Context, JsObject, JsResult, JsValue, NativeFunction, Source};
+use boa_engine::{
+    js_string, Context, Finalize, JsData, JsObject, JsResult, JsValue, NativeFunction, Source,
+    Trace,
+};
 
 use super::type_err;
 use crate::worker::clone;
@@ -61,15 +64,20 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
     let shim = shim
         .as_callable()
         .ok_or_else(|| type_err("message shim is not a function"))?;
+    let private = super::private(ctx)?;
     let native = ObjectInitializer::new(ctx)
         .function(
             NativeFunction::from_fn_ptr(clone_value),
             js_string!("clone"),
             1,
         )
+        .function(NativeFunction::from_fn_ptr(write), js_string!("write"), 2)
+        .function(NativeFunction::from_fn_ptr(read), js_string!("read"), 2)
         .function(NativeFunction::from_fn_ptr(sender), js_string!("sender"), 0)
         .function(NativeFunction::from_fn_ptr(detach), js_string!("detach"), 1)
         .function(NativeFunction::from_fn_ptr(detached), js_string!("detached"), 1)
+        .function(NativeFunction::from_fn_ptr(super::fetch::streams), js_string!("streams"), 0)
+        .property(js_string!("private"), private, Default::default())
         .build();
     shim.call(&JsValue::undefined(), &[native.into()], ctx)?;
     Ok(())
@@ -77,9 +85,43 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
 
 /// `clone(value)`: StructuredSerialize + StructuredDeserialize into the realm
 /// of this function (the receiver's). Throws `DataCloneError`.
-fn clone_value(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+pub(crate) fn clone_value(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let cloned = clone::write(&args.first().cloned().unwrap_or_default(), ctx)?;
     clone::read(&cloned, ctx)
+}
+
+/// A serialized message between [`write`] and [`read`].
+#[derive(Trace, Finalize, JsData)]
+struct Packed(#[unsafe_ignore_trace] clone::Cloned);
+
+fn objects(list: Option<&JsValue>, ctx: &mut Context) -> JsResult<Vec<JsObject>> {
+    let Some(list) = list.and_then(JsValue::as_object) else { return Ok(Vec::new()) };
+    let len = list.get(js_string!("length"), ctx)?.to_length(ctx)?;
+    let mut out = Vec::new();
+    for i in 0..len {
+        out.extend(list.get(i, ctx)?.as_object());
+    }
+    Ok(out)
+}
+
+/// E144-M10: `write(message, transferred)`: StructuredSerialize in the realm of
+/// this function (the sender's), whose errors it throws. The result is for
+/// [`read`] alone.
+fn write(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let transferred = objects(args.get(1), ctx)?;
+    let message = args.first().cloned().unwrap_or_default();
+    let packed = Packed(clone::write_with(&message, transferred, ctx)?);
+    Ok(JsObject::from_proto_and_data(None, packed).into())
+}
+
+/// E144-M10: `read(packed, objects)`: StructuredDeserialize in the realm of this
+/// function (the receiver's), with its new objects for the transferred ones.
+fn read(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let transferred = objects(args.get(1), ctx)?;
+    let packed = args.first().and_then(JsValue::as_object);
+    let packed = packed.ok_or_else(|| type_err("no message"))?;
+    let packed = packed.downcast_ref::<Packed>().ok_or_else(|| type_err("no message"))?;
+    clone::read_with(&packed.0, transferred, ctx)
 }
 
 fn array_buffer(args: &[JsValue]) -> Option<boa_engine::object::builtins::JsArrayBuffer> {
