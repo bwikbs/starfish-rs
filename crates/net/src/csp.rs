@@ -4,7 +4,7 @@
 //! report.
 //!
 //! Directives: `default-src`, `script-src`, `style-src`, `img-src`,
-//! `connect-src` (each falls back to `default-src`). Sources: `*`, `'self'`,
+//! `connect-src`, `media-src` (each falls back to `default-src`). Sources: `*`, `'self'`,
 //! `'none'`, scheme sources (`https:`, `data:`, `blob:`), host sources
 //! (`[scheme://]host[:port][/path]`, `*.` wildcards, `:*`), `'unsafe-inline'`,
 //! `'unsafe-eval'`, `'nonce-…'`, `'sha256-…'` / `'sha384-…'` / `'sha512-…'`.

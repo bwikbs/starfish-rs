@@ -1,7 +1,10 @@
 //! E143-M2: `<audio>`, `<video>` and their text tracks, in `media.js`.
 
+use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
-use boa_engine::{js_string, Context, JsResult, JsValue, NativeFunction, Source};
+use boa_engine::{
+    js_string, Context, JsResult, JsString, JsValue, NativeFunction, Source,
+};
 
 const SHIM: &str = include_str!("media.js");
 
@@ -10,7 +13,9 @@ pub(crate) fn install(ctx: &mut Context) {
     let run = |ctx: &mut Context| -> JsResult<()> {
         let shim = ctx.eval(Source::from_bytes(SHIM))?;
         let shim = shim.as_callable().ok_or_else(|| super::type_err("media shim"))?;
-        let natives: [(&str, super::NativeFn, usize); 3] = [
+        let natives: [(&str, super::NativeFn, usize); 5] = [
+            ("vtt", vtt, 1), // E143-M11
+            ("allows", allows, 2), // E143-M11
             ("handler", super::handler::get, 2),
             ("setHandler", super::handler::set, 3),
             ("onElement", super::html::on_element, 1),
@@ -25,6 +30,104 @@ pub(crate) fn install(ctx: &mut Context) {
     if let Err(e) = run(ctx) {
         debug_assert!(false, "media shim failed: {e}");
     }
+}
+
+/// E143-M11: a cue of a WebVTT file: its id, start, end, settings and text.
+type Cue<'a> = (&'a str, f64, f64, Vec<&'a str>, String);
+
+/// E143-M11: the cues of a WebVTT file (WebVTT §4), `None` when it is none. Every
+/// line is read once: the file may be anybody's.
+fn cues(text: &str) -> Option<Vec<Cue<'_>>> {
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    // (`\r\n` gives one line, not two.)
+    let ends = |c: char| c == '\n' || c == '\r';
+    let mut lines = Vec::new();
+    let mut rest = Some(text);
+    while let Some(text) = rest {
+        let end = text.find(ends);
+        lines.push(&text[..end.unwrap_or(text.len())]);
+        rest = end.map(|i| text[i..].strip_prefix("\r\n").unwrap_or(&text[i + 1..]));
+    }
+    let head = lines[0].strip_prefix("WEBVTT")?;
+    if !(head.is_empty() || head.starts_with(['\t', ' '])) {
+        return None;
+    }
+    let timed = |line: &str| line.contains("-->");
+    let mut lines = lines.into_iter().skip(1).peekable();
+    while lines.next_if(|l| !l.is_empty() && !timed(l)).is_some() {} // the header
+    let mut out = Vec::new();
+    while let Some(line) = lines.next() {
+        if line.is_empty() {
+            continue;
+        }
+        let (id, line) = match timed(line) {
+            true => ("", line),
+            false => match lines.next_if(|l| timed(l)) {
+                Some(timing) => (line, timing),
+                None => {
+                    // A note, a style or a region.
+                    while lines.next_if(|l| !l.is_empty()).is_some() {}
+                    continue;
+                }
+            },
+        };
+        let mut body = Vec::new();
+        while let Some(line) = lines.next_if(|l| !l.is_empty() && !timed(l)) {
+            body.push(line);
+        }
+        if let Some((start, end, words)) = timings(line) {
+            out.push((id, start, end, words, body.join("\n")));
+        }
+    }
+    Some(out)
+}
+
+/// `start --> end settings…`
+fn timings(line: &str) -> Option<(f64, f64, Vec<&str>)> {
+    let space = ['\t', '\x0c', ' '];
+    let (start, rest) = line.split_once("-->")?;
+    let rest = rest.trim_start_matches(space);
+    let at = rest.find(space).unwrap_or(rest.len());
+    let words = rest[at..].split(['\t', ' ']).filter(|w| !w.is_empty());
+    Some((seconds(start.trim_matches(space))?, seconds(&rest[..at])?, words.collect()))
+}
+
+/// `hh:mm:ss.ttt`, the hours optional and two digits or more.
+fn seconds(s: &str) -> Option<f64> {
+    let (whole, thousandths) = s.split_once('.')?;
+    let number = |s: &str, digits: fn(usize) -> bool| {
+        let ok = digits(s.len()) && s.bytes().all(|b| b.is_ascii_digit());
+        ok.then(|| s.parse::<f64>().ok()).flatten()
+    };
+    let mut parts = whole.rsplitn(3, ':');
+    let (sec, min) = (number(parts.next()?, |n| n == 2)?, number(parts.next()?, |n| n == 2)?);
+    let hours = parts.next().map_or(Some(0.0), |h| number(h, |n| (2..20).contains(&n)))?;
+    let thousandths = number(thousandths, |n| n == 3)?;
+    (sec < 60.0 && min < 60.0).then_some(hours * 3600.0 + min * 60.0 + sec + thousandths / 1000.0)
+}
+
+/// `vtt(text)`: [`cues`], each as `[id, start, end, [setting…], text]`, or `null`.
+fn vtt(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let text = super::node::arg_str(args, 0, ctx)?.replace('\0', "\u{fffd}");
+    let Some(cues) = cues(&text) else {
+        return Ok(JsValue::null());
+    };
+    let str = |s: &str| JsValue::from(JsString::from(s));
+    let cues = cues.into_iter().map(|(id, start, end, words, text)| {
+        let words = JsArray::from_iter(words.into_iter().map(str), ctx);
+        let cue = [str(id), start.into(), end.into(), words.into(), str(&text)];
+        JsArray::from_iter(cue, ctx).into()
+    });
+    let cues: Vec<JsValue> = cues.collect();
+    Ok(JsArray::from_iter(cues, ctx).into())
+}
+
+/// E143-M11: `allows(el, url)`: whether the page's `media-src` lets `el` load it.
+fn allows(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let el = super::NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
+    let url = starfish_net::Url::parse(&super::node::arg_str(args, 1, ctx)?);
+    let id = Some(el.id);
+    Ok(url.is_ok_and(|url| super::csp::allows_url(ctx, "media-src", &url, id)).into())
 }
 
 #[cfg(test)]

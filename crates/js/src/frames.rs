@@ -65,6 +65,9 @@ const MAX_DEPTH: u32 = 8;
 /// Frame loads between two budget resets (an `onload` that sets `src` again
 /// must not hang the load-time drain).
 const MAX_LOADS: u32 = 1000;
+/// E143-M11: a frame whose scripts, as they load, load it again (move it, set its
+/// `src`, go elsewhere) does so this often in a row.
+const MAX_AGAIN: u32 = 20;
 
 /// What a queued load fetches.
 enum Load {
@@ -123,6 +126,9 @@ pub(crate) struct FrameState {
     /// Loads run since the last [`reset_budget`] (counted in the top realm).
     #[unsafe_ignore_trace]
     loads: Cell<u32>,
+    /// E143-M11: how often in a row each child frame did that.
+    #[unsafe_ignore_trace]
+    again: RefCell<std::collections::HashMap<NodeId, u32>>,
     /// The realm's [`CLEAN`] function and the native [`eval`] runs through
     /// it (set by [`install`]).
     clean: boa_gc::GcRefCell<Option<(JsObject, JsObject)>>,
@@ -526,6 +532,7 @@ fn create(
         children: boa_gc::GcRefCell::new(Vec::new()),
         scanned: Cell::new(None),
         loads: Cell::new(0),
+        again: Default::default(),
         clean: Default::default(),
         code: RefCell::new(None),
     });
@@ -786,6 +793,7 @@ pub(crate) fn install(ctx: &mut Context) {
             children: boa_gc::GcRefCell::new(Vec::new()),
             scanned: Cell::new(None),
             loads: Cell::new(0),
+            again: Default::default(),
             clean: Default::default(),
             code: RefCell::new(None),
         });
@@ -1167,8 +1175,24 @@ fn load_frame(
     }
     // A script of the frame may have removed its own element.
     sync(parent);
+    again(parent, element);
     if with_child(parent, element, |_| ()).is_some() {
         dom::script::fire(ctx, element, "load");
+    }
+}
+
+/// E143-M11: the frame of `element` was loaded: count when it is to load again
+/// already, and stop that after `MAX_AGAIN` times.
+fn again(parent: &Realm, element: NodeId) {
+    let pending = with_child(parent, element, |c| c.pending.is_some()) == Some(true);
+    let often = host(parent, |fs, _| {
+        let mut counts = fs.again.borrow_mut();
+        let count = counts.entry(element).or_default();
+        *count = if pending { *count + 1 } else { 0 };
+        *count >= MAX_AGAIN
+    });
+    if often == Some(true) {
+        with_child(parent, element, |c| c.pending = None);
     }
 }
 

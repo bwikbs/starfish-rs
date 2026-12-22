@@ -20,12 +20,12 @@ pub fn submission(
         return (action, Some((enctype.to_string(), body.into_bytes())));
     }
     if post && enctype == "multipart/form-data" {
-        let entries: Vec<(String, String)> = entries.collect();
-        // One that no entry holds.
-        let mut boundary = "----StarfishFormBoundary".to_string();
-        while entries.iter().any(|(n, v)| n.contains(&boundary) || v.contains(&boundary)) {
-            boundary.push('x');
-        }
+        // E143-M11: one that no entry can know.
+        let mut random = [0u8; 16];
+        ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut random)
+            .expect("the system gives random bytes");
+        let random: String = random.iter().map(|b| format!("{b:02x}")).collect();
+        let boundary = format!("----StarfishFormBoundary{random}");
         let mut body = String::new();
         for (n, v) in entries {
             let n = n.replace('\n', "%0A").replace('\r', "%0D").replace('"', "%22");
@@ -64,6 +64,7 @@ mod tests {
         assert_eq!(body("text/plain").1, "n\"m=x\r\ny &\r\n");
         let (content_type, text) = body("multipart/form-data");
         let mark = content_type.split_once("boundary=").unwrap().1;
+        assert_ne!(content_type, body("multipart/form-data").0, "no entry can guess it");
         let head = "Content-Disposition: form-data; name=\"n%22m\"";
         assert_eq!(text, format!("--{mark}\r\n{head}\r\n\r\nx\r\ny &\r\n--{mark}--\r\n"));
         let get = submission(url.clone(), false, "", &entries);

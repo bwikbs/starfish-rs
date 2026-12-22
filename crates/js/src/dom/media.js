@@ -123,13 +123,9 @@
     return p;
   };
 
-  // --- WebVTT files (WebVTT §4) ---
-  const seconds = (s) => {
-    const m = /^(?:(\d{2,}):)?([0-5]\d):([0-5]\d)\.(\d{3})$/.exec(s);
-    return m ? (m[1] || 0) * 3600 + m[2] * 60 + Number(m[3]) + m[4] / 1000 : null;
-  };
-  const settings = (cue, text) => {
-    for (const word of text.split(/[\t ]+/)) {
+  // --- WebVTT files (WebVTT §4), read by `vtt` in media.rs ---
+  const settings = (cue, words) => {
+    for (const word of words) {
       const at = word.indexOf(':');
       if (at < 1 || at === word.length - 1) continue;
       const [value, align] = word.slice(at + 1).split(',');
@@ -151,33 +147,13 @@
   };
   // The cues of a file; null when it is none.
   const parse = (text) => {
-    const lines = text.replace(/^\uFEFF/, '').replace(/\0/g, '\uFFFD').split(/\r\n|\n|\r/);
-    if (!/^WEBVTT(?![^\t ])/.test(lines[0])) return null;
-    const cues = [];
-    let i = 1;
-    while (i < lines.length && lines[i] !== '' && !lines[i].includes('-->')) i++; // the header
-    while (i < lines.length) {
-      if (lines[i] === '') { i++; continue; }
-      let id = '';
-      if (!lines[i].includes('-->')) {
-        id = lines[i++];
-        if (i >= lines.length || !lines[i].includes('-->')) { // a note, a style or a region
-          while (i < lines.length && lines[i] !== '') i++;
-          continue;
-        }
-      }
-      const m = /^[\t\f ]*([\d:.]+)[\t\f ]*-->[\t\f ]*([\d:.]+)(?:[\t\f ]+(.*))?$/.exec(lines[i++]);
-      const start = m && seconds(m[1]), end = m && seconds(m[2]);
-      const body = [];
-      while (i < lines.length && lines[i] !== ''
-        && !lines[i].includes('-->')) body.push(lines[i++]);
-      if (!m || start === null || end === null) continue;
-      const cue = new VTTCue(start, end, body.join('\n'));
+    const read = native.vtt(text);
+    return read && read.map(([id, start, end, words, body]) => {
+      const cue = new VTTCue(start, end, body);
       cue.id = id;
-      settings(cue, m[3] || '');
-      cues.push(cue);
-    }
-    return cues;
+      settings(cue, words);
+      return cue;
+    });
   };
 
   // --- Text tracks ---
@@ -253,7 +229,9 @@
       if (src === '') return task(() => end(null));
       const how = cors === null ? { mode: 'same-origin', credentials: 'include' }
         : { mode: 'cors', credentials: cors === 'anonymous' ? 'same-origin' : 'include' };
-      return fetch(new g.URL(src, el.baseURI).href, how).then((r) => (r.ok ? r.text() : null))
+      const url = new g.URL(src, el.baseURI).href;
+      if (!native.allows(el, url)) return task(() => end(null)); // E143-M11: `media-src`
+      return fetch(url, how).then((r) => (r.ok && native.allows(el, r.url) ? r.text() : null))
         .then((text) => end(text === null ? null : parse(text)));
     }).catch(() => end(null));
   }
