@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<!-- E150: loops that took seconds, and results that were wrong. Each line says "ok". -->
+<meta charset="utf-8">
+<style>
+  body { font: 14px/1.6 sans-serif; margin: 20px }
+  li.bad { color: red }
+</style>
+<h1>Epic 150: the script engine</h1>
+<ul id="out"></ul>
+<script>
+  const say = (what, ok) => {
+    const li = document.createElement('li');
+    li.textContent = what + ': ' + (ok ? 'ok' : 'WRONG');
+    if (!ok) li.className = 'bad';
+    document.getElementById('out').append(li);
+  };
+  const N = 100000;
+  let html = '';
+  for (let i = 0; i < N; i++) html += '<li>' + i + '</li>';
+  say('a text of ' + html.length + ' characters, built with +=', html.endsWith('99999</li>'));
+  say('split and replaceAll on it', html.split('<').length === 2 * N + 1
+    && html.replaceAll('<', '&lt;').length === html.length + 6 * N);
+  let n = 0;
+  for (const word = /<li>(\d+)/g; word.exec(html);) n++;
+  say('a loop of exec on it', n === N);
+  const tokens = /\d+|[^\d]+/y;
+  for (n = 0; tokens.exec(html);) n++;
+  say('a sticky tokenizer on it', n === 2 * N + 1);
+  const list = [...Array(N).keys()];
+  while (list.length > 10) list.splice(5, 5);
+  say('splice in the middle, again and again', list.length === 10);
+  const map = new Map(html.split('</li>').map((s, i) => [i, s]));
+  while (map.size) map.delete(map.keys().next().value);
+  say('a Map emptied from the front', map.size === 0);
+  const dict = {};
+  for (let i = 0; i < N; i++) dict['k' + i] = i;
+  for (let i = 0; i < N; i++) delete dict['k' + i];
+  say('an object emptied', Object.keys(dict).length === 0);
+  let left = true;
+  for (let i = 0; i < 3; i++) { const a = [1, 2, 3]; a.length = 1; left = left && !(1 in a); }
+  say('a.length = 1 takes elements away each time', left);
+  say('now - (now = last)', (() => { let now = 30; return now - (now = 10); })() === 20);
+  // Not a silent page: this one is on the console, as an error of the page.
+  document.addEventListener('DOMContentLoaded', () => { throw new Error('thrown in a listener'); });
+</script>
