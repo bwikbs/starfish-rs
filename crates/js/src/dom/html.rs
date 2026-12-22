@@ -35,6 +35,7 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
         .function(super::on_arg(reset), js_string!("reset"), 1) // E114-M3
         .function(super::on_arg(version), js_string!("version"), 1) // E123-M1
         .function(NativeFunction::from_fn_ptr(named), js_string!("named"), 2) // E144-M6
+        .function(NativeFunction::from_fn_ptr(is_node), js_string!("isNode"), 1)
         .function(
             super::on_arg(indeterminate),
             js_string!("indeterminate"),
@@ -81,6 +82,11 @@ pub(crate) fn version(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> 
     let h = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
     let v = h.shared.borrow().mutation_version();
     Ok((v as f64).into())
+}
+
+/// Whether the argument is a node, and not just an object with the prototype of one.
+fn is_node(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    Ok(NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined())).is_ok().into())
 }
 
 /// E144-M6: `named(document, name)`: what `window[name]` finds: `undefined`, the
