@@ -75,16 +75,18 @@ fn ramp(stops: &[GradientStop], mix: ColorMix, len: f32) -> Ramp {
                     let way = half.map_or(t, |h| t.powf(0.5f32.ln() / h.ln()));
                     step(mix.at(a, b, way))
                 };
-                let steps = if mix == ColorMix::SRGB { 64 } else { 8 };
+                let ends = match mix == ColorMix::SRGB {
+                    true => (1..64).map(|k| k as f32 / 64.0).collect(),
+                    false => mix.turns(a, b),
+                };
                 let mut from = (0.0, a);
-                for k in 1..=steps {
-                    let t = k as f32 / steps as f32;
-                    let to = (t, if k < steps { color(t) } else { b });
+                for t in ends.into_iter().chain([1.0]) {
+                    let to = (t, if t < 1.0 { color(t) } else { b });
                     let mut ts = Vec::new();
                     if mix != ColorMix::SRGB {
                         bend(&color, from, to, 8, &mut ts);
                     }
-                    ts.extend((k < steps).then_some(to));
+                    ts.extend((t < 1.0).then_some(to));
                     out.extend(ts.iter().map(|&(t, c)| (p + (q - p) * t, c)));
                     from = to;
                 }
@@ -96,8 +98,8 @@ fn ramp(stops: &[GradientStop], mix: ColorMix, len: f32) -> Ramp {
 }
 
 /// E149-M3: the stops that `color` needs between `from` and `to`, whose colours the
-/// shader clamps and mixes as they are: more where it bends, or leaves sRGB; the shader
-/// looks at each stop for each pixel, so no others.
+/// shader clamps and mixes as they are, to be less than a tenth of a level off: more where
+/// it bends, or leaves sRGB; the shader looks at each stop for each pixel, so no others.
 fn bend(
     color: &impl Fn(f32) -> WideColor,
     from: (f32, WideColor),
@@ -112,7 +114,7 @@ fn bend(
         [r, g, b, c.a * 255.0]
     };
     let (a, m, b) = (shown(from.1), shown(mid.1), shown(to.1));
-    let off = (0..4).any(|k| (m[k] - (a[k] + b[k]) / 2.0).abs() > 0.25);
+    let off = (0..4).any(|k| (m[k] - (a[k] + b[k]) / 2.0).abs() > 0.05);
     if depth > 0 && off {
         bend(color, from, mid, depth - 1, out);
         out.push(mid);

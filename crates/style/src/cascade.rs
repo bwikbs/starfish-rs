@@ -627,7 +627,6 @@ fn goes_first(decl: &Declaration) -> bool {
     matches!(
         decl.name.as_str(),
         "font-size" | "font" | "font-family" | "font-weight" | "font-style" | "color" | "direction" | "writing-mode"
-            | "color-scheme" // E149-M5
     )
 }
 
@@ -651,6 +650,29 @@ pub(crate) fn canvas_text(dark: bool) -> starfish_css::Rgba {
     match dark {
         true => starfish_css::dark_system_color("canvastext").expect("a system colour"),
         false => ComputedStyle::initial().color,
+    }
+}
+
+/// E149-M5: the `color-scheme` of an element, which the colours of all its declarations
+/// depend on, also those before it.
+fn apply_scheme(
+    style: &mut ComputedStyle,
+    matched: &[MatchedDecl],
+    ctx: EmContext<'_>,
+    custom: &HashMap<String, Vec<starfish_css::Component>>,
+    parent: &ComputedStyle,
+) {
+    for m in matched {
+        match m.declaration.name.as_str() {
+            "color-scheme" => {
+                apply_cascaded(style, m.declaration, ctx, custom, parent, &mut [false; 4]);
+            }
+            "all" => {
+                let initial = css_wide_keyword(m.declaration) == Some("initial");
+                style.dark = if initial { style.normal_dark } else { parent.dark };
+            }
+            _ => {}
+        }
     }
 }
 
@@ -1192,15 +1214,11 @@ fn apply_rules(
     // E149-M5: the initial `color` is CanvasText, which the scheme of the root decides.
     let of_scheme;
     let mut parent = parent;
-    if doc.parent(element) == Some(doc.root()) {
-        for m in matched.iter().filter(|m| m.declaration.name == "color-scheme") {
-            apply_cascaded(style, m.declaration, ctx, &custom, parent, &mut [false; 4]);
-        }
-        if style.dark {
-            of_scheme = ComputedStyle { color: canvas_text(true), ..parent.clone() };
-            style.color = of_scheme.color;
-            parent = &of_scheme;
-        }
+    apply_scheme(style, &matched, ctx, &custom, parent);
+    if style.dark && doc.parent(element) == Some(doc.root()) {
+        of_scheme = ComputedStyle { color: canvas_text(true), ..parent.clone() };
+        style.color = of_scheme.color;
+        parent = &of_scheme;
     }
 
     // E116-M1: an author `revert` takes the property's value from the UA
@@ -1271,7 +1289,8 @@ fn apply_rules(
     monospace_size(style, parent);
     for m in matched
         .iter()
-        .filter(|m| m.declaration.name != "font-size" && !m.declaration.name.starts_with("--"))
+        .filter(|m| !matches!(m.declaration.name.as_str(), "font-size" | "color-scheme"))
+        .filter(|m| !m.declaration.name.starts_with("--"))
     {
         if revert(style, m, &mut border_color_set) {
             continue;
@@ -1475,6 +1494,8 @@ pub(crate) fn cascade_pseudo(
     }
     let custom = style.custom_props.clone();
 
+    apply_scheme(&mut style, &matched, pctx, &custom, element_style); // E149-M5
+
     // font-size first (so `em` resolves), then the rest; `content` resolved from
     // the winning (last) `content` declaration.
     let mut content = Content::Normal;
@@ -1496,7 +1517,8 @@ pub(crate) fn cascade_pseudo(
     monospace_size(&mut style, element_style);
     for m in matched
         .iter()
-        .filter(|m| m.declaration.name != "font-size" && !m.declaration.name.starts_with("--"))
+        .filter(|m| !matches!(m.declaration.name.as_str(), "font-size" | "color-scheme"))
+        .filter(|m| !m.declaration.name.starts_with("--"))
     {
         if m.declaration.name == "content" {
             // E127-M3: its `var()`s substituted; one that does not resolve

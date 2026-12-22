@@ -10,13 +10,13 @@ red all over.
 ## Where it stands
 
 Of the 70 failing reftests and 47 failing testharness files in the area,
-48 reftests and 27 testharness files pass now.
+47 reftests and 27 testharness files pass now.
 
 | Cause | Tests | Count |
 |---|---|---|
 | no small capitals where the font has none (M1) | `CSS2/fonts/font-variant-applies-to-*` | 12 |
 | what a font is asked for: axes, width, slant, descriptors of `@font-face` (M2) | `font-face-stretch-*-variable`, `font-face-style-*-variable`, `font-variation-settings-descriptor-03`, `-04`, `font-slant-2c`, `font-face-unicode-range-2` | 8 |
-| no colour outside of sRGB (M3) | `gradient-longer-hue-*`, `gradient-increasing-hue-lch`, `gradient-decreasing-hue-lch` | 11 |
+| no colour outside of sRGB (M3) | `gradient-longer-hue-*`, `gradient-increasing-hue-lch`, `gradient-decreasing-hue-lch` | 10 |
 | ends of a gradient, images out of their box, values written wrong (M4) | `multiple-position-color-stop-radial`, `normalization-conic-degenerate`, `tiled-radial-gradients`, `object-position-png-*`, `image-set-negative-*`, four `parsing/*` | 11 |
 | `light-dark()` was light; `currentColor` in `color` counted twice (M5) | `light-dark-*`, `color-mix-currentcolor-nested-for-color-property` | 3 |
 | no `OffscreenCanvas`; a source partly outside of its image (M6) | `html/canvas/offscreen/*`, `createImageBitmap-*`, `2d.drawImage.broken`, `drawimage_html_image` | 30 |
@@ -104,7 +104,8 @@ Of the 70 failing reftests and 47 failing testharness files in the area,
   `color-scheme: normal`.
 - `object-view-box`; the density of `image-set()` (`image-set-resolution-001`);
   `object-fit` of `<canvas>`, `<object>`, `<embed>` and of an SVG poster.
-- `gradient-longer-hue-lch-001` is 1 / 255 off in 160 pixels, 70 are allowed;
+- `gradient-longer-hue-lch-001` and `-006` are 1 / 255 off in 120 and 40 pixels, 70
+  and 20 are allowed: more stops cost each pixel of such a gradient;
   `gradient-to-transparent` 3 / 255 in 75; `image-orientation-mask-image` in 34,
   27 are allowed; `object-position-svg-*` 1 / 255.
 - Canvas text: `direction`, `letterSpacing`, `wordSpacing`, `fontKerning`,

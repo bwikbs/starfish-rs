@@ -604,6 +604,10 @@ fn pixels(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue
     let h = node(args, 0)?;
     let (x, y) = (num(args, 1, ctx)? as i64, num(args, 2, ctx)? as i64);
     let (w, ht) = (num(args, 3, ctx)? as i64, num(args, 4, ctx)? as i64);
+    if w.saturating_mul(ht) > 1 << 28 {
+        let e = boa_engine::JsNativeError::range().with_message("getImageData: too large");
+        return Err(e.into()); // E149-M7
+    }
     let bm = readable(&h, ctx)?;
     let (bw, bh, src) = (bm.width as i64, bm.height as i64, &bm.data);
     let mut out = vec![0u8; (w * ht * 4).max(0) as usize];

@@ -4144,6 +4144,11 @@ mod tests {
         let (_, body, a) = page("", ":root { color-scheme: only light }");
         let link = "rgb(0, 0, 238)".to_string();
         assert_eq!((rgb(body.color), rgb(a.color)), ("rgb(0, 0, 0)".into(), link));
+        let (_, _, a) = page("", "a { color: CanvasText; border-color: currentColor; \
+            color-scheme: dark } * { color-scheme: light }");
+        assert_eq!(rgb(a.color), "rgb(255, 255, 255)");
+        let (_, _, a) = page("", "a { all: initial; color-scheme: dark }");
+        assert!(a.dark && rgb(a.color) == "rgb(255, 255, 255)");
         // The colour of a page is its own, before or after the scheme.
         let (html, ..) = page("", ":root { color: red; color-scheme: dark }");
         assert_eq!(rgb(html.color), "rgb(255, 0, 0)");

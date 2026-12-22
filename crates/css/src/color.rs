@@ -1048,6 +1048,20 @@ impl ColorMix {
     pub const SRGB: ColorMix = ColorMix(MixSpace::Srgb, HueMethod::Shorter);
     pub const OKLAB: ColorMix = ColorMix(MixSpace::Oklab, HueMethod::Shorter);
 
+    /// Where between 0 and 1 the way from `a` to `b` turns: in HSL it goes straight from
+    /// one multiple of 60° to the next.
+    pub fn turns(self, a: WideColor, b: WideColor) -> Vec<f32> {
+        if self.0 != MixSpace::Hsl {
+            return (1..8).map(|k| k as f32 / 8.0).collect();
+        }
+        let (k1, k2, _) = decompose(self.0, a, b);
+        let (from, to) = hue_ends(k1[0], k2[0], self.1);
+        let mut at: Vec<f32> = (0..=12).map(|k| (k as f32 * 60.0 - from) / (to - from)).collect();
+        at.retain(|t| *t > 0.0 && *t < 1.0);
+        at.sort_by(f32::total_cmp);
+        at
+    }
+
     /// From `in oklch longer hue`.
     pub fn parse(s: &str) -> Option<ColorMix> {
         parse_mix_prelude(s.trim()).map(|(space, hue)| ColorMix(space, hue))
@@ -1199,6 +1213,12 @@ fn from_polar(lch: [f32; 3]) -> [f32; 3] {
 
 /// Interpolate hue (deg) by `t` (weight of the 2nd color) per the method.
 fn interp_hue(h1: f32, h2: f32, t: f32, method: HueMethod) -> f32 {
+    let (a, b) = hue_ends(h1, h2, method);
+    (a + t * (b - a)).rem_euclid(360.0)
+}
+
+/// Both hues, one of them a turn further where the method goes that way.
+fn hue_ends(h1: f32, h2: f32, method: HueMethod) -> (f32, f32) {
     let mut a = h1.rem_euclid(360.0);
     let mut b = h2.rem_euclid(360.0);
     let d = b - a;
@@ -1228,7 +1248,7 @@ fn interp_hue(h1: f32, h2: f32, t: f32, method: HueMethod) -> f32 {
             }
         }
     }
-    (a + t * (b - a)).rem_euclid(360.0)
+    (a, b)
 }
 
 /// Resolve the two percentage weights (default 50/50; one given ⇒ `100-p`).

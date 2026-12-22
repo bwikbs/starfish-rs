@@ -2561,7 +2561,9 @@ impl<'a> Page<'a> {
     /// root, also in a frame whose element has the other one (CSS Color Adjust 1 §2.5).
     fn canvas(&self) -> tiny_skia::Color {
         let dark = self.dark.0.get();
-        if self.chain.len() > 1 && dark == self.dark.1.get() {
+        // (An empty frame is of neither.)
+        let blank = self.chain.last().is_some_and(|url| url.as_str() == "about:blank");
+        if self.chain.len() > 1 && (blank || dark == self.dark.1.get()) {
             return tiny_skia::Color::TRANSPARENT;
         }
         match starfish_css::dark_system_color("canvas").filter(|_| dark) {
@@ -4062,6 +4064,7 @@ mod tests {
         assert_eq!(at("<style>:root { color-scheme: light dark }</style><p>", 5), (255, 255));
         let light = format!("{dark}<iframe srcdoc='<p>'></iframe>");
         assert_eq!((at(&light, 5), at(&light, 150)), ((255, 255), (18, 255)));
+        assert_eq!(at(&format!("{dark}<iframe></iframe>"), 5), (18, 255));
         let same = format!("{dark}<style>iframe {{ background: #505050 }}</style>\
             <iframe srcdoc='<style>:root {{ color-scheme: dark }}</style>'></iframe>");
         assert_eq!(at(&same, 5), (0x50, 255));

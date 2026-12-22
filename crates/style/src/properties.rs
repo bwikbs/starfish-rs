@@ -2357,6 +2357,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
                 dst.direction,
                 dst.unicode_bidi,
                 dst.text_decoration_propagated,
+                (dst.dark, dst.normal_dark), // E149-M5: `cascade::apply_scheme`
             );
             dst.clone_from(src);
             (
@@ -2364,6 +2365,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
                 dst.direction,
                 dst.unicode_bidi,
                 dst.text_decoration_propagated,
+                (dst.dark, dst.normal_dark),
             ) = keep;
         }
         "display" => c!(display, list_item, webkit_box),
