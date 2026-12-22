@@ -485,8 +485,16 @@ pub struct Document {
     cssom: Cssom,
     /// E109-M2: see [`Change`]; `None` while nothing observes.
     journal: Option<Vec<Change>>,
-    /// E144-M11: see [`Document::renamed`].
-    renamed: (u32, Vec<NodeId>),
+    /// E144-M11: see [`Document::take_renamed`]: the nodes it knows are below the
+    /// number.
+    renamed: (u32, Option<Vec<(NodeId, bool)>>),
+    /// E146-M2: see [`Document::keep_child_list`].
+    kept_lists: std::collections::HashSet<NodeId>,
+    /// E146-M2: see [`Document::list_version`].
+    list_versions: [u64; 2],
+    /// E146-M5: see `count_siblings`: the `mutation_version` and, by parent, end,
+    /// kind and tag, the last node asked for and its count.
+    counted: std::cell::RefCell<(u64, SiblingCounts)>,
     /// E139-M10: see [`Document::written`].
     written: (u64, Vec<NodeId>),
     /// How far the `written` of the document was that `copy_from` made of this
@@ -503,13 +511,16 @@ pub struct Document {
     namespaces: std::collections::HashMap<NodeId, String>,
 }
 
+type SiblingCounts =
+    std::collections::HashMap<(Option<NodeId>, bool, bool, u32), (NodeId, u32)>;
+
 /// A new number for [`Document::written`].
 fn list_number() -> u64 {
     static LAST: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     LAST.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
 }
 
-/// How many nodes [`Document::renamed`] lists at most.
+/// How many nodes [`Document::take_renamed`] lists at most.
 const RENAMED_MAX: usize = 4096;
 
 /// E109-M2: what a mutation replaced, kept while a `MutationObserver`
@@ -584,6 +595,9 @@ impl Document {
             cssom: Cssom::default(), // E108-M3
             journal: None, // E109-M2
             renamed: Default::default(),
+            kept_lists: Default::default(),
+            list_versions: [0; 2],
+            counted: Default::default(),
             written: (list_number(), Vec::new()),
             copied: None,
             smil_clock: Vec::new(),  // E117-M1
@@ -599,11 +613,49 @@ impl Document {
         (self.written.0, &self.written.1)
     }
 
-    /// E144-M11: the nodes whose `id` or `name` attribute was set or removed, in
-    /// order, for an index of names kept outside. The list begins anew at times:
-    /// the number tells the lists apart.
-    pub fn renamed(&self) -> (u32, &[NodeId]) {
-        (self.renamed.0, &self.renamed.1)
+    /// E144-M11: for an index of names kept outside: what happened since it asked
+    /// last. The number of nodes there were, and the nodes whose `id` or `name`
+    /// attribute was set or removed or (`true`, E146-M7) that got a parent, of
+    /// those; `None`: too much, or it is the first time.
+    pub fn take_renamed(&mut self) -> Option<(u32, Vec<(NodeId, bool)>)> {
+        let now = (self.node_count(), Some(Vec::new()));
+        let (known, list) = std::mem::replace(&mut self.renamed, now);
+        list.map(|list| (known, list))
+    }
+
+    fn note_renamed(&mut self, id: NodeId, placed: bool) {
+        let (known, list) = &mut self.renamed;
+        if id.0 < *known {
+            if let Some(nodes) = list {
+                nodes.push((id, placed));
+                if nodes.len() > RENAMED_MAX {
+                    *list = None;
+                }
+            }
+        }
+    }
+
+    /// E146-M2: a number that changes when the tree does, or, with `class`, also when
+    /// a `class` attribute does: for a list of the elements of a name or class.
+    pub fn list_version(&self, class: bool) -> u64 {
+        self.list_versions[0] + if class { self.list_versions[1] } else { 0 }
+    }
+
+    /// The child list of `parent` changes.
+    fn relist(&mut self, parent: NodeId) {
+        self.kept_lists.remove(&parent);
+        self.list_versions[0] += 1;
+    }
+
+    /// E146-M2: something outside holds the child list of `n` from now on, until it
+    /// changes. Whether nothing did.
+    pub fn keep_child_list(&mut self, n: NodeId) -> bool {
+        self.kept_lists.insert(n)
+    }
+
+    /// E146-M2: the child list of `n` is what it was at [`Document::keep_child_list`].
+    pub fn is_child_list_kept(&self, n: NodeId) -> bool {
+        self.kept_lists.contains(&n)
     }
 
     /// E109-M2: keep a [`Change`] for each mutation from now on (or stop).
@@ -628,13 +680,9 @@ impl Document {
 
     fn note_attr(&mut self, id: NodeId, name: &str) {
         if matches!(name, "id" | "name") {
-            let (epoch, nodes) = &mut self.renamed;
-            if nodes.len() == RENAMED_MAX {
-                nodes.clear();
-                *epoch += 1;
-            }
-            nodes.push(id);
+            self.note_renamed(id, false);
         }
+        self.list_versions[1] += u64::from(name == "class");
         self.note(|d| {
             let NodeKind::Element(e) = &d.node(id).kind else { return None };
             let old = e.attrs.iter().find(|a| a.name == name).map(|a| a.value.clone());
@@ -817,7 +865,10 @@ impl Document {
             frame_margins,
             cssom,
             journal,
-            renamed,
+            renamed: _,
+            kept_lists: _, // the script's document alone has them
+            list_versions,
+            counted,
             written: _,
             copied: _,
             smil_clock,
@@ -825,6 +876,8 @@ impl Document {
             namespaces,
         } = self;
         (*root, *mutation_version) = (src.root, src.mutation_version);
+        counted.take();
+        *list_versions = src.list_versions;
         set(canvas_ops, &src.canvas_ops);
         set(canvas_tainted, &src.canvas_tainted);
         set(canvas_weight, &src.canvas_weight);
@@ -845,7 +898,6 @@ impl Document {
         set(frame_margins, &src.frame_margins);
         set(cssom, &src.cssom);
         set(journal, &src.journal);
-        set(renamed, &src.renamed);
         set(smil_clock, &src.smil_clock);
         set(smil_instances, &src.smil_instances);
         set(namespaces, &src.namespaces);
@@ -1247,6 +1299,8 @@ impl Document {
     pub fn append_child(&mut self, parent: NodeId, child: NodeId) {
         self.mutation_version += 1;
         self.detach(child);
+        self.relist(parent);
+        self.note_renamed(child, true);
         let last = self.node(parent).last_child;
         self.node_mut(child).parent = Some(parent);
         match last {
@@ -1272,6 +1326,7 @@ impl Document {
             (n.parent, n.prev_sibling, n.next_sibling)
         };
         let Some(parent) = parent else { return };
+        self.relist(parent);
         self.note(|_| Some(Change::Detached { parent, node: id, prev, next })); // E109-M2
         match prev {
             Some(p) => self.node_mut(p).next_sibling = next,
@@ -1329,6 +1384,8 @@ impl Document {
                     return Ok(());
                 }
                 self.detach(child);
+                self.relist(parent);
+                self.note_renamed(child, true);
                 let prev = self.node(r).prev_sibling;
                 {
                     let n = self.node_mut(child);
@@ -1581,6 +1638,11 @@ impl Document {
     /// E33-M3: every host that has a shadow root attached. Order is unspecified.
     pub fn shadow_hosts(&self) -> Vec<NodeId> {
         self.shadow_roots.keys().copied().collect()
+    }
+
+    /// Whether there is any shadow root.
+    pub fn has_shadow_trees(&self) -> bool {
+        !self.shadow_roots.is_empty()
     }
 
     /// E112-M1: make `shadow_root` assign its slots' nodes by `slot.assign()`.
@@ -1862,85 +1924,61 @@ impl Document {
         None
     }
 
+    /// E146-M5: `id` and the siblings before it (or, with `end`, after it) that are
+    /// `alike`. In a long list the last answer is kept: a cascade asks for one
+    /// element after the other, and must not count from the first each time.
+    fn count_siblings(&self, id: NodeId, end: bool, of_type: bool) -> u32 {
+        const SHORT: usize = 16;
+        let alike = |n: &NodeId| !of_type || self.tag_name(*n) == self.tag_name(id);
+        let prev = |&n: &NodeId| self.prev_element_sibling(n);
+        let next = |&n: &NodeId| self.next_element_sibling(n);
+        let count = |most: usize| match end {
+            true => std::iter::successors(next(&id), next).filter(alike).take(most).count(),
+            false => std::iter::successors(prev(&id), prev).filter(alike).take(most).count(),
+        };
+        let near = count(SHORT);
+        if near < SHORT {
+            return near as u32 + 1;
+        }
+        let tag = self.tag_name(id).filter(|_| of_type).unwrap_or_default();
+        let tag = tag.bytes().fold(0u32, |h, b| h.wrapping_mul(31).wrapping_add(b.into()));
+        let key = (self.parent(id), end, of_type, tag);
+        let mut kept = self.counted.borrow_mut();
+        if kept.0 != self.mutation_version {
+            *kept = (self.mutation_version, Default::default());
+        }
+        let known = kept.1.get(&key).and_then(|&(last, count)| {
+            let mut back = std::iter::once(id).chain(std::iter::successors(prev(&id), prev));
+            let on = back.by_ref().filter(alike).position(|n| n == last)? as u32;
+            Some(if end { count - on } else { count + on })
+        });
+        let n = known.unwrap_or_else(|| count(usize::MAX) as u32 + 1);
+        kept.1.insert(key, (id, n));
+        n
+    }
+
     /// 1-based index of `id` among its element siblings (text/comment ignored).
     /// Returns 1 for a first/only element child. (Caller guarantees `id` is an
     /// Element.)
     pub fn element_index(&self, id: NodeId) -> u32 {
-        let mut n = 1;
-        let mut cur = self.prev_element_sibling(id);
-        while let Some(s) = cur {
-            n += 1;
-            cur = self.prev_element_sibling(s);
-        }
-        n
+        self.count_siblings(id, false, false)
     }
 
     /// 1-based index counting from the end (for `:last-child`/symmetry).
     pub fn element_index_from_end(&self, id: NodeId) -> u32 {
-        let mut n = 1;
-        let mut cur = self.next_element_sibling(id);
-        while let Some(s) = cur {
-            n += 1;
-            cur = self.next_element_sibling(s);
-        }
-        n
-    }
-
-    /// Total number of element children of `id`'s parent (for `:only-child`:
-    /// true iff this == 1). 0 if no parent.
-    pub fn element_sibling_count(&self, id: NodeId) -> u32 {
-        match self.parent(id) {
-            Some(p) => self
-                .children(p)
-                .into_iter()
-                .filter(|c| self.tag_name(*c).is_some())
-                .count() as u32,
-            None => 0,
-        }
+        self.count_siblings(id, true, false)
     }
 
     /// 1-based index of `id` among its same-tag element siblings (for
     /// `:nth-of-type`). (Caller guarantees `id` is an Element.)
     pub fn element_type_index(&self, id: NodeId) -> u32 {
-        let tag = self.tag_name(id);
-        let mut n = 1;
-        let mut cur = self.prev_element_sibling(id);
-        while let Some(s) = cur {
-            if self.tag_name(s) == tag {
-                n += 1;
-            }
-            cur = self.prev_element_sibling(s);
-        }
-        n
+        self.count_siblings(id, false, true)
     }
 
     /// 1-based index of `id` among its same-tag siblings, counting from the end
     /// (for `:nth-last-of-type`/`:last-of-type`). (Caller guarantees Element.)
     pub fn element_type_index_from_end(&self, id: NodeId) -> u32 {
-        let tag = self.tag_name(id);
-        let mut n = 1;
-        let mut cur = self.next_element_sibling(id);
-        while let Some(s) = cur {
-            if self.tag_name(s) == tag {
-                n += 1;
-            }
-            cur = self.next_element_sibling(s);
-        }
-        n
-    }
-
-    /// Total number of same-tag siblings of `id` including itself (for
-    /// `:only-of-type`: true iff this == 1). (Caller guarantees Element.)
-    pub fn element_type_count(&self, id: NodeId) -> u32 {
-        let tag = self.tag_name(id);
-        match self.parent(id) {
-            Some(p) => self
-                .children(p)
-                .into_iter()
-                .filter(|c| self.tag_name(*c).is_some() && self.tag_name(*c) == tag)
-                .count() as u32,
-            None => 1,
-        }
+        self.count_siblings(id, true, true)
     }
 
     /// `:empty` — `id` has no element children and no Text child containing a
@@ -2682,6 +2720,61 @@ mod tests {
         (doc, parent, ids)
     }
 
+    /// E146-M5: the kept counts say what counting from the end says, in any order of
+    /// questions and changes.
+    #[test]
+    fn sibling_counts_do_not_go_stale() {
+        let kinds: Vec<_> = (0..60).map(|i| ("e", ["li", "p"][i % 5 % 2])).collect();
+        let (mut doc, parent, _) = build_children(&kinds);
+        let mut seed = 7u32;
+        let mut next = |n: usize| {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            (seed >> 16) as usize % n
+        };
+        for _ in 0..2000 {
+            let kids = doc.children(parent);
+            let (at, id) = { let i = next(kids.len()); (i, kids[i]) };
+            match next(12) {
+                0 => {
+                    let to = kids[next(kids.len())];
+                    doc.insert_before(parent, id, Some(to)).unwrap();
+                    continue;
+                }
+                1 if kids.len() < 70 => {
+                    let new = doc.create_element(["li", "p"][next(2)]);
+                    doc.append_child(parent, new);
+                    continue;
+                }
+                2 if kids.len() > 40 => {
+                    doc.detach(id);
+                    continue;
+                }
+                _ => {}
+            }
+            let of_type = |s: &[NodeId]| {
+                s.iter().filter(|&&n| doc.tag_name(n) == doc.tag_name(id)).count() as u32
+            };
+            assert_eq!(doc.element_index(id), at as u32 + 1);
+            assert_eq!(doc.element_index_from_end(id), (kids.len() - at) as u32);
+            assert_eq!(doc.element_type_index(id), of_type(&kids[..=at]));
+            assert_eq!(doc.element_type_index_from_end(id), of_type(&kids[at..]));
+        }
+        // Asked in order, only the first one is counted from the start.
+        let kids = doc.children(parent);
+        for (i, &n) in kids[..30].iter().enumerate() {
+            assert_eq!(doc.element_index(n), i as u32 + 1);
+        }
+        assert!(doc.counted.borrow().1.values().any(|&last| last == (kids[29], 30)));
+        // An earlier state brought up to date has another tree at the same version.
+        let mut copy = doc.clone();
+        copy.set_attribute(parent, "x", "");
+        let first = doc.children(parent)[0];
+        assert_eq!(copy.element_index(first), 1);
+        doc.append_child(parent, first);
+        copy.copy_from(&doc);
+        assert_eq!(copy.element_index(first), doc.children(parent).len() as u32);
+    }
+
     #[test]
     fn element_index_skips_non_elements() {
         // text, li, comment, li, text → two element children.
@@ -2698,7 +2791,6 @@ mod tests {
         assert_eq!(doc.element_index(li2), 2);
         assert_eq!(doc.element_index_from_end(li1), 2);
         assert_eq!(doc.element_index_from_end(li2), 1);
-        assert_eq!(doc.element_sibling_count(li1), 2);
         assert_eq!(doc.prev_element_sibling(li2), Some(li1));
         assert_eq!(doc.next_element_sibling(li1), Some(li2));
         assert_eq!(doc.prev_element_sibling(li1), None);

@@ -17,7 +17,7 @@ use boa_engine::{Context, JsNativeError, JsResult, JsValue};
 use starfish_dom::{Document, NodeId};
 use starfish_layout::{
     has_plane, preserves_3d, transform_of, BoxKind, BoxStyleRef, DefaultMeasurer, Dimensions,
-    LayoutBox, Place, Rect, Rects,
+    LayoutBox, Line, Place, Rect, Rects,
     TextMeasurer,
 };
 use starfish_style::{Position, StyledTree, Visibility};
@@ -49,12 +49,25 @@ thread_local! {
 /// when the DOM changed since the cached build. The rebuild is a READ-ONLY pass
 /// (no `Document` mutator) so it never bumps `mutation_version`; the post-script
 /// render therefore sees the identical DOM (byte-identical output).
-fn with_layout<R>(ctx: &mut Context, f: impl FnOnce(&LayoutBox) -> R) -> JsResult<R> {
+fn with_layout<R>(ctx: &mut Context, f: impl FnOnce(&Boxes) -> R) -> JsResult<R> {
     with_tree(ctx, |root, _| f(root))
 }
 
+/// The root box of a document. E146-M4: with that, [`box_for`] knows the way.
+struct Boxes<'a> {
+    root: &'a LayoutBox,
+    doc: &'a Document,
+}
+
+impl std::ops::Deref for Boxes<'_> {
+    type Target = LayoutBox;
+    fn deref(&self) -> &LayoutBox {
+        self.root
+    }
+}
+
 /// `with_layout`, with the styles of the boxes.
-fn with_tree<R>(ctx: &mut Context, f: impl FnOnce(&LayoutBox, &StyledTree) -> R) -> JsResult<R> {
+fn with_tree<R>(ctx: &mut Context, f: impl FnOnce(&Boxes, &StyledTree) -> R) -> JsResult<R> {
     super::animation::flush(ctx); // E139-M1
     let host = ctx.realm().host_defined();
     let state = host
@@ -62,7 +75,7 @@ fn with_tree<R>(ctx: &mut Context, f: impl FnOnce(&LayoutBox, &StyledTree) -> R)
         .ok_or_else(|| JsNativeError::typ().with_message("DOM not initialized"))?;
     let shown = state.laid_out();
     let root = shown.root.as_ref().expect("laid out");
-    Ok(f(root, &shown.styled))
+    Ok(f(&Boxes { root, doc: &shown.doc }, &shown.styled))
 }
 
 /// E108-M7: the rectangles of `id` (one per line for an inline element) on the
@@ -92,7 +105,7 @@ fn around(a: Rect, b: Rect) -> Rect {
 
 /// As [`border_rect_of`] but returns the padding box (content + padding); none
 /// for an inline element.
-fn padding_rect_of(root: &LayoutBox, id: starfish_dom::NodeId) -> Option<Rect> {
+fn padding_rect_of(root: &Boxes, id: starfish_dom::NodeId) -> Option<Rect> {
     let b = box_for(root, id).filter(|b| !matches!(b.kind(), BoxKind::InlineBox | BoxKind::TextRun))?;
     // E108-M7: collapsed borders are in the table.
     let collapsed = b.border_lines.is_some();
@@ -100,16 +113,20 @@ fn padding_rect_of(root: &LayoutBox, id: starfish_dom::NodeId) -> Option<Rect> {
 }
 
 /// First layout box whose style ref is `id` (pre-order, excluding `LineBox`).
-fn box_for(b: &LayoutBox, id: starfish_dom::NodeId) -> Option<&LayoutBox> {
-    if b.style.node() == id && b.kind() != BoxKind::LineBox {
-        return Some(b);
-    }
-    for c in b.children() {
-        if let Some(found) = box_for(c, id) {
-            return Some(found);
+fn box_for<'a>(root: &Boxes<'a>, id: starfish_dom::NodeId) -> Option<&'a LayoutBox> {
+    fn find<'a>(b: &'a LayoutBox, id: NodeId, line: &Line) -> Option<&'a LayoutBox> {
+        if b.style.node() == id && b.kind() != BoxKind::LineBox {
+            return Some(b);
         }
+        b.children().iter().filter(|c| line.may_hold(c)).find_map(|c| find(c, id, line))
     }
-    None
+    let found = find(root.root, id, &Line::of(root.doc, id));
+    if starfish_layout::check_incremental() {
+        let any = find(root.root, id, &Line::any()).map(std::ptr::from_ref);
+        let same = found.map(std::ptr::from_ref) == any;
+        assert!(same, "STARFISH_CHECK_INCREMENTAL: a box off the line");
+    }
+    found
 }
 
 /// The `NodeHandle` of `this`, or a `TypeError`.

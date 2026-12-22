@@ -810,8 +810,22 @@ fn origin(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> 
     Ok(JsString::from(own_origin(ctx)).into())
 }
 
-pub(crate) fn own_origin(ctx: &Context) -> String {
-    let mut realm = Some(ctx.realm().clone());
+/// `originOf(window)`: that of its document; `"null"` for one that left the page.
+pub(crate) fn origin_of_window(
+    _t: &JsValue,
+    args: &[JsValue],
+    ctx: &mut Context,
+) -> JsResult<JsValue> {
+    let origin = realm_of(ctx, args.first()).map_or_else(|| "null".into(), origin_in);
+    Ok(JsString::from(origin).into())
+}
+
+fn own_origin(ctx: &Context) -> String {
+    origin_in(ctx.realm().clone())
+}
+
+fn origin_in(realm: Realm) -> String {
+    let mut realm = Some(realm);
     let mut origin = "null".to_string();
     while let Some(r) = realm {
         let found = host(&r, |fs, ds| {
@@ -990,21 +1004,21 @@ fn run_code(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue
 // (the DOM keeps the old one), and a `<template>`'s content, shadow trees,
 // observers and custom-element state do not follow; refine when a page
 // moves such nodes between frames.
-pub(crate) fn adopt(ctx: &mut Context, value: Option<&JsValue>) {
+pub(crate) fn adopt(ctx: &mut Context, value: Option<&JsValue>) -> JsResult<()> {
     let handle = |o: &JsObject| o.downcast_ref::<NodeHandle>().map(|h| h.clone());
     let Some(node) = value.and_then(JsValue::as_object).and_then(|o| handle(&o)) else {
-        return;
+        return Ok(());
     };
     let here = ctx.realm().clone();
     let Some(target) = host(&here, |_, ds| ds.doc.clone()) else {
-        return;
+        return Ok(());
     };
     if Rc::ptr_eq(&target, &node.shared) {
-        return; // the common case: already this document's
+        return Ok(()); // the common case: already this document's
     }
     let is_from = |r: &Realm| host(r, |_, ds| Rc::ptr_eq(&ds.doc, &node.shared)) == Some(true);
     let Some(from) = subtree(&top_of(&here)).into_iter().find(is_from) else {
-        return;
+        return Err(dom::type_err("The document of the node is gone")); // E146-M1
     };
     // (old id, new id) of every node of the subtree.
     let mut pairs = Vec::new();
@@ -1080,6 +1094,7 @@ pub(crate) fn adopt(ctx: &mut Context, value: Option<&JsValue>) {
             ds.cache.borrow_mut().insert(new.index(), wrapper)
         });
     }
+    Ok(())
 }
 
 /// `node` if it is a node of the current realm's document; one of another

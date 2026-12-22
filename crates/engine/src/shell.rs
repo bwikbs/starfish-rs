@@ -853,6 +853,13 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         !same
     }
 
+    /// May a page go to `url` on its own (a link, a form, a script)? To a file only
+    /// from a document that is one; the user may go anywhere.
+    fn may_go(&self, url: &Url, asker: Option<&Asker>) -> bool {
+        let file = |a: &Asker| a.origin == "file://";
+        url.scheme() != "file" || asker.map_or(self.url().scheme() == "file", file)
+    }
+
     /// E99-M5: `Doc::navigate_frame`; a frame that navigated takes the
     /// focus and the press with its old document.
     // shortcut: the focus is dropped whichever frame it was in, and a frame
@@ -1101,7 +1108,10 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             !node.is_some_and(|n| self.framed(n, &to, &mut mutated))
         });
         // Load time is not script time.
-        if target.is_some_and(|(url, idx)| {
+        let may = |(url, idx): &(Url, Option<usize>)| {
+            idx.is_some() || self.may_go(url, asker.as_ref())
+        };
+        if target.filter(may).is_some_and(|(url, idx)| {
             self.navigate(url, idx, reload, post.as_ref(), asker.as_ref(), &mut mutated)
         }) {
             tick = 0.0;
@@ -1225,6 +1235,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         let sub = entered.and_then(|f| submit(&mut self.doc, f, &mut mutated));
         // E99-M5: in a frame's text input, the frame's form.
         let sub = sub.filter(|s| !entered.is_some_and(|f| self.framed(f, s, &mut mutated)));
+        let sub = sub.filter(|s| self.may_go(&s.url, s.asker.as_ref()));
         if sub.is_some_and(|s| {
             self.navigate(s.url, None, false, s.post.as_ref(), s.asker.as_ref(), &mut mutated)
         }) {
@@ -1298,13 +1309,16 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                     continue;
                 }
                 _ if navigated || self.redirects >= REDIRECTS => continue,
+                HostRequest::Navigate(url, from) if !self.may_go(&url, from.as_ref()) => continue,
                 HostRequest::Navigate(url, from) => {
                     asker = from;
                     (url, None, false)
                 }
                 // E108-M1: a POST carries its data, so it navigates here.
                 HostRequest::Submit(node) => {
-                    let Some(sub) = self.doc.form_request(node) else { continue };
+                    let sub = self.doc.form_request(node);
+                    let sub = sub.filter(|s| self.may_go(&s.url, s.asker.as_ref()));
+                    let Some(sub) = sub else { continue };
                     navigated = true;
                     let (post, asker) = (sub.post.as_ref(), sub.asker.as_ref());
                     if self.navigate(sub.url, None, false, post, asker, &mut mutated) {

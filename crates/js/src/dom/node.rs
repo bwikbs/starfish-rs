@@ -5,6 +5,7 @@
 
 use boa_engine::class::ClassBuilder;
 use boa_engine::object::builtins::JsArray;
+use boa_engine::object::IntegrityLevel;
 use boa_engine::object::ObjectInitializer;
 use boa_engine::{js_string, Context, JsNativeError, JsResult, JsString, JsValue};
 use starfish_dom::{Document, NodeId, NodeKind, ShadowMode};
@@ -740,20 +741,56 @@ fn get_prev_sibling(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResu
 
 fn get_child_nodes(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let kids = h.shared.borrow().children(h.id);
-    nodes_to_array(&kids, ctx)
+    child_list(&h, false, ctx)
+}
+
+/// The child nodes or `elements` of `h` as an array. E146-M2: a long list asked for
+/// again and again (`el.children[i]` in a loop) is made once while it is the same;
+/// no script can change that one (E146-M7).
+fn child_list(h: &NodeHandle, elements: bool, ctx: &mut Context) -> JsResult<JsValue> {
+    const LONG: usize = 16;
+    /// To freeze a list takes longer than to make some.
+    const OFTEN: u8 = 3;
+    let key = (h.id.index(), elements);
+    // (Not held over what follows: to make a wrapper may add to the realm.)
+    let asked = |ctx: &Context| {
+        let host = ctx.realm().host_defined();
+        let state = host.get::<super::DomState>()?;
+        let asked = state.child_lists.borrow().get(&key).cloned();
+        asked
+    };
+    let same = h.shared.borrow().is_child_list_kept(h.id);
+    let (times, kept) = Some(&*ctx).filter(|_| same).and_then(asked).unwrap_or_default();
+    if let Some(list) = kept {
+        return Ok(list.into());
+    }
+    let mut kids = h.shared.borrow().children(h.id);
+    let long = kids.len() >= LONG;
+    if elements {
+        let doc = h.shared.borrow();
+        kids.retain(|&c| doc.tag_name(c).is_some());
+    }
+    let list = nodes_to_array(&kids, ctx)?;
+    if !long {
+        return Ok(list);
+    }
+    let frozen = list.as_object().filter(|_| times == OFTEN);
+    if let Some(o) = &frozen {
+        o.set_integrity_level(IntegrityLevel::Frozen, ctx)?;
+    }
+    if let Some(state) = ctx.realm().host_defined().get::<super::DomState>() {
+        let mut lists = state.child_lists.borrow_mut();
+        if h.shared.borrow_mut().keep_child_list(h.id) {
+            lists.remove(&(key.0, !elements)); // of the list before
+        }
+        lists.insert(key, (times + 1, frozen));
+    }
+    Ok(list)
 }
 
 fn get_children(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let kids: Vec<NodeId> = {
-        let doc = h.shared.borrow();
-        doc.children(h.id)
-            .into_iter()
-            .filter(|c| doc.tag_name(*c).is_some())
-            .collect()
-    };
-    nodes_to_array(&kids, ctx)
+    child_list(&h, true, ctx)
 }
 
 /// Wrap each id and collect into a static JS `Array` of wrappers.
@@ -1051,7 +1088,7 @@ fn hierarchy_check(
 
 fn append_child(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    crate::frames::adopt(ctx, args.first()); // E99-M3
+    crate::frames::adopt(ctx, args.first())?; // E99-M3
     let child = arg_node(args, 0)?;
     hierarchy_check(ctx, &h.shared.borrow(), h.id, child.id, None, false)?; // E107-M4
     let added = {
@@ -1390,7 +1427,7 @@ fn insert_before(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
     if args.len() < 2 {
         return Err(super::type_err("insertBefore: 2 arguments required")); // E107-M4
     }
-    crate::frames::adopt(ctx, args.first()); // E99-M3
+    crate::frames::adopt(ctx, args.first())?; // E99-M3
     let new = arg_node(args, 0)?;
     // Second arg may be a node or null (→ append).
     let reference = match args.get(1) {
@@ -1417,7 +1454,7 @@ fn insert_before(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
 fn replace_child(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     // replaceChild(new, old) = insert new before old, then remove old.
     let h = NodeHandle::from_this(this)?;
-    crate::frames::adopt(ctx, args.first()); // E99-M3
+    crate::frames::adopt(ctx, args.first())?; // E99-M3
     let new = arg_node(args, 0)?;
     let old = crate::frames::own(ctx, arg_node(args, 1)?)?; // E99-M3
     hierarchy_check(ctx, &h.shared.borrow(), h.id, new.id, Some(old.id), true)?; // E107-M4
@@ -1671,16 +1708,15 @@ enum Arg {
 /// Phase 1 (ctx available): coerce each argument into an `Arg`. A value that is
 /// a `NodeHandle` is taken by id; everything else is stringified.
 fn collect_args(args: &[JsValue], ctx: &mut Context) -> JsResult<Vec<Arg>> {
+    let is_node = |v: &JsValue| v.as_object().is_some_and(|o| o.is::<NodeHandle>());
     let mut out = Vec::with_capacity(args.len());
-    for v in args {
-        crate::frames::adopt(ctx, Some(v)); // E99-M3
-        let node = v
-            .as_object()
-            .and_then(|o| o.downcast_ref::<NodeHandle>().map(|h| h.id));
-        match node {
-            Some(id) => out.push(Arg::Node(id)),
-            None => out.push(Arg::Text(v.to_string(ctx)?.to_std_string_escaped())),
-        }
+    // E146-M1: the strings first: a `toString` may move the nodes.
+    for v in args.iter().filter(|v| !is_node(v)) {
+        out.push(Arg::Text(v.to_string(ctx)?.to_std_string_escaped()));
+    }
+    for (i, v) in args.iter().enumerate().filter(|(_, v)| is_node(v)) {
+        crate::frames::adopt(ctx, Some(v))?; // E99-M3
+        out.insert(i, Arg::Node(NodeHandle::from_this(v)?.id));
     }
     Ok(out)
 }
@@ -1936,9 +1972,9 @@ fn get_first_element_child(this: &JsValue, _a: &[JsValue], ctx: &mut Context) ->
     let h = NodeHandle::from_this(this)?;
     let id = {
         let doc = h.shared.borrow();
-        doc.children(h.id)
-            .into_iter()
-            .find(|&c| doc.tag_name(c).is_some())
+        let first = doc.first_child(h.id);
+        first.filter(|&c| doc.tag_name(c).is_some())
+            .or_else(|| first.and_then(|c| doc.next_element_sibling(c))) // E146-M2
     };
     wrap_opt(id, ctx)
 }
@@ -1947,10 +1983,9 @@ fn get_last_element_child(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> 
     let h = NodeHandle::from_this(this)?;
     let id = {
         let doc = h.shared.borrow();
-        doc.children(h.id)
-            .into_iter()
-            .rev()
-            .find(|&c| doc.tag_name(c).is_some())
+        let last = doc.last_child(h.id);
+        last.filter(|&c| doc.tag_name(c).is_some())
+            .or_else(|| last.and_then(|c| doc.prev_element_sibling(c))) // E146-M2
     };
     wrap_opt(id, ctx)
 }
@@ -2004,20 +2039,24 @@ fn contains(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsV
     Ok(JsValue::from(is_ancestor_or_self(&doc, h.id, other.id)))
 }
 
-/// Pre-order DFS index of `target` from `root` (None if not reachable).
-fn dfs_index(doc: &Document, root: NodeId, target: NodeId) -> Option<usize> {
-    let mut idx = 0usize;
-    let mut stack = vec![root];
-    while let Some(id) = stack.pop() {
-        if id == target {
-            return Some(idx);
-        }
-        idx += 1;
-        for c in doc.children(id).into_iter().rev() {
-            stack.push(c);
+/// E146-M2: whether `a` is before `b` in their tree, where neither is in the other.
+fn precedes(doc: &Document, a: NodeId, b: NodeId) -> bool {
+    let up = |n| std::iter::successors(Some(n), |&n| doc.parent(n)).collect::<Vec<_>>();
+    let (a, b) = (up(a), up(b));
+    let shared = a.iter().rev().zip(b.iter().rev()).take_while(|(a, b)| a == b).count();
+    // The children of the nearest node both are in.
+    let (a, b) = (a[a.len() - 1 - shared], b[b.len() - 1 - shared]);
+    // From both at once: it takes no longer than they are apart.
+    let mut after = (doc.next_sibling(a), doc.next_sibling(b));
+    loop {
+        match after {
+            (Some(n), _) if n == b => return true,
+            (_, Some(n)) if n == a => return false,
+            (None, _) => return false,
+            (_, None) => return true,
+            (Some(x), Some(y)) => after = (doc.next_sibling(x), doc.next_sibling(y)),
         }
     }
-    None
 }
 
 /// The topmost ancestor (the tree root) reachable from `id`.
@@ -2062,16 +2101,12 @@ fn compare_document_position(
     if is_ancestor_or_self(&doc, other_id, this_id) {
         return Ok(JsValue::from(CONTAINS | PRECEDING));
     }
-    // Otherwise compare document order from the shared tree root.
-    let root = tree_root(&doc, this_id);
-    match (
-        dfs_index(&doc, root, this_id),
-        dfs_index(&doc, root, other_id),
-    ) {
-        (Some(a), Some(b)) if b < a => Ok(JsValue::from(PRECEDING)),
-        (Some(_), Some(_)) => Ok(JsValue::from(FOLLOWING)),
-        _ => Ok(JsValue::from(DISCONNECTED)),
+    // Not through a shadow root.
+    let shadow = |n| doc.shadow_mode(n).map(|_| n).or_else(|| doc.enclosing_shadow_root(n));
+    if shadow(this_id) != shadow(other_id) {
+        return Ok(JsValue::from(DISCONNECTED));
     }
+    Ok(JsValue::from(if precedes(&doc, other_id, this_id) { PRECEDING } else { FOLLOWING }))
 }
 
 /// `node.isConnected` → true if the node's tree root is the document root.
@@ -2140,7 +2175,7 @@ fn insert_adjacent_element(
     ctx: &mut Context,
 ) -> JsResult<JsValue> {
     let pos = arg_str(args, 0, ctx)?;
-    crate::frames::adopt(ctx, args.get(1)); // E99-M3
+    crate::frames::adopt(ctx, args.get(1))?; // E99-M3
     let element = arg_node(args, 1)?;
     if element.shared.borrow().tag_name(element.id).is_none() {
         return Err(JsNativeError::typ()

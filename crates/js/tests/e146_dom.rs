@@ -1,0 +1,220 @@
+//! E146: nodes that move between documents, and what the shortcuts of large
+//! pages (the index of ids, the kept child lists, the styles after a change of
+//! the focus) must still answer.
+
+use std::rc::Rc;
+
+use starfish_js::run_scripts;
+use starfish_net::{RouterLoader, Url};
+
+/// The console lines of `js` run after `body`.
+fn run(body: &str, js: &str) -> Vec<String> {
+    let html = format!("<!DOCTYPE html><body>{body}<script>{js}</script>");
+    let mut doc = starfish_html::parse(&html);
+    let base = Url::parse("http://page.test/index.html").unwrap();
+    let css = starfish_css::parse_stylesheet(
+        "input:focus { color: red } .big { height: 90px } \
+         #u { counter-reset: k } #u li { float: left } \
+         #u li::before { counter-increment: k 1000; content: counter(k) }",
+    );
+    let out = run_scripts(&mut doc, &base, &RouterLoader::new(), Rc::new(vec![css]), 800.0);
+    assert!(out.errors.is_empty(), "{:?}", out.errors);
+    out.console.into_iter().map(|m| m.text).collect()
+}
+
+const TRY: &str = "const t = (f) => { try { return String(f()); } catch (e) { return e.name; } };";
+
+/// E146-M1: a parent and then its child into the document of a frame; then the
+/// frame goes, and what is left of it is refused, not read in another document.
+#[test]
+fn nodes_of_a_frame_that_is_gone_are_refused() {
+    let js = format!(
+        "{TRY} onload = () => {{\
+           const f = document.querySelector('iframe'), d = f.contentDocument, b = d.body;\
+           for (let i = 0; i < 300; i++) b.append(d.createElement('i'));\
+           const p = document.createElement('p'), c = p.appendChild(document.createElement('b'));\
+           b.append(p); b.append(c);\
+           console.log(p.isConnected, c.parentNode === b, p.childNodes.length);\
+           const last = b.appendChild(d.createElement('u'));\
+           const w = d.createNodeIterator(b);\
+           const it = document.createNodeIterator(b);\
+           console.log(it.nextNode() === b, it.nextNode().localName, last.isEqualNode(c));\
+           console.log(document.createElement('u').isEqualNode(last));\
+           f.remove(); setTimeout(() => {{\
+           const m = document.body, r = m.firstChild;\
+           console.log(t(() => m.append(last)), t(() => m.insertBefore(last, r)),\
+             t(() => r.replaceWith(last)), t(() => m.replaceChild(last, r)), \
+               t(() => document.adoptNode(last)));\
+           console.log(m.firstChild === r, last.parentNode === b); }}, 9);\
+         }};"
+    );
+    assert_eq!(
+        run("<p>one</p><iframe></iframe>", &js),
+        [
+            "true true 0",
+            "true i false",
+            "true",
+            "TypeError TypeError TypeError TypeError TypeError",
+            "true true",
+        ]
+    );
+}
+
+/// E146-M1: an argument's `toString` moves the node given before it.
+#[test]
+fn strings_are_made_before_nodes_are_taken() {
+    let js = "onload = () => {\
+        const d = document.querySelector('iframe').contentDocument, \
+          n = document.createElement('b');\
+        const a = document.querySelector('p');\
+        a.append(n, { toString() { d.body.append(n); return 'x'; } }, 'y');\
+        console.log(a.innerHTML, d.body.childNodes.length); };";
+    assert_eq!(run("<p></p><iframe></iframe>", js), ["<b></b>xy 0"]);
+}
+
+/// E146-M2
+#[test]
+fn ids_are_found_as_they_are_now() {
+    let js = "const g = (i) => { const e = document.getElementById(i); return e && e.localName; };\
+        const q = (s) => [...document.querySelectorAll(s)].map((e) => e.localName).join();\
+        console.log(g('a'), g('b'), g(''), q('#a'));\
+        const i = document.createElement('i'); i.id = 'a'; console.log(g('a'));\
+        document.body.prepend(i); console.log(g('a'), q('#a'));\
+        i.id = 'c'; console.log(g('a'), g('c')); i.removeAttribute('id'); console.log(g('c'));\
+        i.setAttribute('id', 'b'); console.log(g('b'), document.querySelector('#b') === i);\
+        i.remove(); console.log(g('b'), i.matches('#b'));\
+        i.innerHTML = '<s id=z></s>'; console.log(g('z')); document.body.append(i); \
+          console.log(g('z'));\
+        const f = document.createDocumentFragment(); f.append(document.createElement('u'));\
+        f.firstChild.id = 'z'; console.log(f.getElementById('z').localName, g('z'), \
+          f.querySelector('#z').localName);\
+        const r = document.querySelector('p').attachShadow({ mode: 'open' }); \
+          r.innerHTML = '<q id=h></q>';\
+        console.log(g('h'), r.getElementById('h').localName);\
+        document.querySelector('p').name = 'a'; console.log(q('#a'));";
+    assert_eq!(
+        run("<p id=a></p><div><b id=a></b><em name=b></em></div>", js),
+        [
+            "p null null p,b", "p", "i i,p,b", "p i", "null", "i true", "null true", "null", "s",
+            "u s u", "null q", "p,b",
+        ]
+    );
+}
+
+/// E146-M2: the list of a long parent is one array while it is the same.
+#[test]
+fn child_lists_follow_the_tree() {
+    let js = "const d = document.querySelector('div');\
+        for (let i = 0; i < 20; i++) d.append(i % 2 ? 'x' : document.createElement('b'));\
+        for (let i = 0; i < 3; i++) { d.childNodes; d.children.reverse(); }\
+        const n = d.childNodes, c = d.children;\
+        try { 'use strict'; c.sort(); c.length = 0; } catch (e) { console.log(e.name); }\
+        console.log(n === d.childNodes, c === d.children, n === c, n.length, c.length);\
+        d.children[1].className = 'k'; console.log(c === d.children);\
+        d.append(document.createElement('i')); console.log(d.childNodes.length, d.children.length);\
+        d.lastChild.remove(); console.log(d.children.length, d.lastElementChild.localName);\
+        d.insertBefore(d.lastElementChild, d.firstChild);\
+        console.log(d.children[0] === d.firstElementChild, d.children.length);\
+        d.innerHTML = ''; console.log(d.childNodes.length, d.firstElementChild);\
+        const l = document.getElementsByTagName('b'), k = document.getElementsByClassName('k');\
+        d.innerHTML = '<b></b><b></b>'; console.log(l.length, k.length);\
+        l[1].className = 'k'; console.log(l.length, k.length, k[0] === l[1]);\
+        l[0].remove(); console.log(l.length);\
+        d.innerHTML = '<svg><g></g></svg>'; console.log(d.childNodes[0].localName);";
+    assert_eq!(
+        run("<div></div>", js),
+        [
+            "TypeError", "true true false 20 10", "true", "21 11", "10 b", "true 10", "0 null",
+            "2 0",
+            "2 1 true", "1", "svg",
+        ]
+    );
+}
+
+/// E146-M2
+#[test]
+fn positions_are_compared_along_the_tree() {
+    let js = "const all = [...document.querySelectorAll('main, main *')], bits = [];\
+        for (const a of all) for (const b of all) bits.push(a.compareDocumentPosition(b));\
+        const want = all.flatMap((a, i) => all.map((b, j) => i === j ? 0 : a.contains(b) ? 20\
+          : b.contains(a) ? 10 : j < i ? 2 : 4));\
+        console.log(String(bits) === String(want), bits.length);\
+        const h = document.querySelector('p'), r = h.attachShadow({ mode: 'open' });\
+        r.innerHTML = '<a></a><b></b>';\
+        console.log(r.firstChild.compareDocumentPosition(r.lastChild), \
+          r.firstChild.compareDocumentPosition(all[3]), h.compareDocumentPosition(r), \
+          r.compareDocumentPosition(all[7]), all[7].compareDocumentPosition(r));";
+    let body = "<main><p>a<b></b><i><u></u></i></p><div><s></s>x<em></em></div></main>";
+    assert_eq!(run(body, js), ["true 64", "4 1 20 1 1"]);
+}
+
+/// E146-M3: with the node changes of the same moment.
+#[test]
+fn the_focus_restyles_what_it_reaches() {
+    let js = "const [a, b] = document.querySelectorAll('input'), \
+      c = (e) => getComputedStyle(e).color;\
+        const r = 'rgb(255, 0, 0)'; const s = () => [a, b].map((e) => c(e) === r).join();\
+        console.log(s()); a.focus(); console.log(s());\
+        b.focus(); b.className = 'big'; console.log(s(), b.offsetHeight > 80, a.offsetHeight > 80);\
+        document.body.prepend(b); console.log(s()); b.focus(); b.remove(); console.log(s());";
+    let got = run("<input><p>x</p><input>", js);
+    assert_eq!(got[..3], ["false,false", "true,false", "false,true true false"]);
+    assert_eq!(got.len(), 5);
+}
+
+/// E146-M7: what a change means to boxes and styles that no box or selector tells.
+#[test]
+fn boxes_and_styles_follow_what_is_read_behind_them() {
+    let js = "const g = (i) => document.getElementById(i), s = g('s'), w = () => s.offsetWidth;\
+        const a = w(); s.add(new Option('a much longer option')); const b = w();\
+        s.remove(1); const c = w(); s.options[0].text = 'a much longer option'; const d = w();\
+        s.textContent = ''; console.log(a < b, a === c, b === d, w() < a);\
+        const t = g('t');\
+        const c1 = g('c').offsetWidth; g('c').colSpan = 2; console.log(g('c').offsetWidth > c1);\
+        const kind = () => [...g('d').children].map((e) => getComputedStyle(e).display).join();\
+        console.log(kind()); g('d').append(g('d').firstChild); console.log(kind());\
+        const u = g('u'), first = () => u.firstChild.offsetWidth; const one = first();\
+        u.append(u.firstChild); console.log(first() === one, u.lastChild.offsetWidth > one);\
+        const r = document.documentElement, e = g('e'), at = e.offsetHeight;\
+        r.style.display = 'none'; e.offsetHeight; e.lastChild.remove();\
+        console.log(at > 0, e.offsetHeight < at);";
+    let body = "<select id=s><option>x</select><table id=t><tr><td>aa<td>bb<tr><td id=c>c</table>\
+        <details id=d><summary>1</summary><summary>2</summary></details>\
+        <ul id=u><li>a</li><li>b</li><li>c</li><li>d</li><li>e</li><li>f</li><li>g</li>\
+        <li>h</li><li>i</li><li>j</li></ul><div id=e><p>1</p><p>2</p></div>";
+    assert_eq!(
+        run(body, js),
+        [
+            "true true true true", "true", "list-item,block", "list-item,block", "true true",
+            "true true",
+        ]
+    );
+}
+
+/// E146-M4: the state of an event is not to be seen, its members are.
+#[test]
+fn an_event_has_its_state_and_token_lists_their_words() {
+    let js = "const e = new CustomEvent('x', { bubbles: true, detail: 3 });\
+        console.log(Object.keys(e), e instanceof CustomEvent, e.type, e.bubbles, e.cancelable, \
+          e.detail,\
+          e.isTrusted, e.eventPhase, e.target, e.composedPath().length);\
+        class E extends Event {} console.log(new E('y') instanceof E, new E('y').type);\
+        const p = document.querySelector('p'); p.className = ' a b\\ta  c '; const l = p.classList;\
+        console.log([...l].join('+'), l.length, l.contains('b')); l.toggle('b'); l.add('d', 'a');\
+        console.log(p.className);\
+        const t = document.createElement('table'); for (let i = 0; i < 3; \
+          i++) t.insertRow().insertCell();\
+        console.log(t.rows.length, t.innerHTML.length, t.tBodies.length, t.rows[1].cells.length);\
+        console.log(t.rows['01'], t.rows[-1], t.rows['1'].rowIndex, '2' in t.rows, '3' in t.rows);";
+    assert_eq!(
+        run("<p></p>", js),
+        [
+            "isTrusted true x true false 3 false 0 null 0",
+            "true y",
+            "a+b+c 3 true",
+            "a c d",
+            "3 69 1 1",
+            "undefined undefined 1 true false",
+        ]
+    );
+}

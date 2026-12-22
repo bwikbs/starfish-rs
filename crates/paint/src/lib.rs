@@ -3120,9 +3120,12 @@ impl<'a> Page<'a> {
             found.unwrap_or_else(|| styled.damage_since(&s.frame.styled))
         });
         let prev = stale.as_ref().and_then(|_| self.geometry.take());
-        let damage = stale.as_ref().zip(damage.as_ref()).map(|(s, styles)| {
-            starfish_layout::LayoutDamage { nodes: &s.nodes, styles }
-        });
+        // E146-M3
+        let nodes: Vec<NodeId> = stale.iter().flat_map(|s| &s.was)
+            .filter_map(|(&n, old)| starfish_layout::damaged_node(doc, n, old.as_ref()))
+            .collect();
+        let damage = stale.as_ref().zip(damage.as_ref())
+            .map(|(_, styles)| starfish_layout::LayoutDamage { nodes: &nodes, styles });
         let prev = prev.map(selection::Geometry::into_root);
         let measurer = FontMeasurer(fonts);
         let mut root =

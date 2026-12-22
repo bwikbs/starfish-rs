@@ -177,7 +177,6 @@
 
   // --- The databases of this page: name → model ---
   const DBS = new Map();
-  let origin;
   function newStore(name, keyPath, autoInc) {
     return { name, keyPath, autoInc, gen: 1, recs: [], indexes: new Map(), deleted: false };
   }
@@ -255,14 +254,14 @@
       indexes: Array.from(st.indexes.values(), (i) => ({ name: i.name, keyPath: i.keyPath, unique: i.unique, multi: i.multi })),
       recs: st.recs.map((r) => [fromKey(r.k), r.v]),
     }));
-    native.save(origin, m.name, { version: m.version, stores });
+    native.save(m.name, { version: m.version, stores });
     m.saved = m.version;
   }
   function model(name) {
     let m = DBS.get(name);
     if (m) return m;
     m = { name, version: 0, saved: 0, stores: new Map(), conns: new Set(), txs: [], queue: [], busy: false };
-    const j = native.load(origin, name);
+    const j = native.load(name);
     if (j) {
       try {
         m.version = m.saved = j.version;
@@ -1158,7 +1157,7 @@
         } else {
           if (old === 0) {
             DBS.delete(name);
-            native.remove(origin, name);
+            native.remove(name);
           }
           conn.closing = true;
           closed(conn);
@@ -1176,7 +1175,7 @@
     const old = m.version;
     others(m, null, r, old, null, () => {
       DBS.delete(name);
-      native.remove(origin, name);
+      native.remove(name);
       settleRequest(r, undefined);
       fire(r, 'success', { bubbles: false, cancelable: false }, { oldVersion: old, newVersion: null });
       done();
@@ -1188,11 +1187,7 @@
     return Math.trunc(n);
   };
   const ownOrigin = () => {
-    // A frame's document: its origin as `frames.js` found it ("null" sandboxed).
-    const framed = g[Symbol.for('sf.origin')];
-    origin = framed === 'null' && location.protocol !== 'file:' ? null : native.origin();
-    if (origin === null && framed && framed !== 'null') origin = framed;
-    if (origin === null) throw ex('SecurityError', 'IndexedDB is not available in this document.');
+    if (!native.origin()) throw ex('SecurityError', 'IndexedDB is not available in this document.');
   };
   class IDBFactory {
     constructor() { illegal(arguments[0]); }
@@ -1217,7 +1212,7 @@
     }
     databases() {
       try { state(this, 'factory'); ownOrigin(); } catch (e) { return Promise.reject(e); }
-      const names = new Set(native.names(origin));
+      const names = new Set(native.names());
       for (const n of DBS.keys()) names.add(n);
       return Promise.resolve(Array.from(names, (n) => ({ name: n, version: model(n).saved })).filter((d) => d.version > 0));
     }

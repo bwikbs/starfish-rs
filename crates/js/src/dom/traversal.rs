@@ -341,12 +341,16 @@ fn register(args: &[JsValue], ctx: &mut Context) -> JsResult<u32> {
 
 /// `document.createNodeIterator(root, whatToShow?, filter?)`.
 pub(crate) fn create_node_iterator(
-    _this: &JsValue,
+    this: &JsValue,
     args: &[JsValue],
     ctx: &mut Context,
 ) -> JsResult<JsValue> {
-    let id = register(args, ctx)?;
-    Ok(NodeIterator::from_data(NodeIterator { id }, ctx)?.into())
+    // E146-M1: in the realm of the document the root is in.
+    let make = |_: &JsValue, args: &[JsValue], ctx: &mut Context| {
+        let id = register(args, ctx)?;
+        Ok(NodeIterator::from_data(NodeIterator { id }, ctx)?.into())
+    };
+    super::run_at(make, args.first().unwrap_or(&JsValue::undefined()), this, args, ctx)
 }
 
 /// Build the `NodeFilter` global: the `SHOW_*` / `FILTER_*` constants.

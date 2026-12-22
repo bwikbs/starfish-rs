@@ -233,9 +233,10 @@
   defineProperty(MessageChannel.prototype, Symbol.toStringTag, { value: 'MessageChannel', configurable: true });
 
   // --- window.postMessage ---
-  // E99-M5: the document's origin (`frames.js`), not its URL's: "null" in a
-  // sandboxed frame, the creator's in an `about:` document.
-  const originOf = (w) => w[Symbol.for('sf.origin')] || String(w.location.origin);
+  // E99-M5: the document's origin, not its URL's: "null" in a sandboxed frame, the
+  // creator's in an `about:` document.
+  const originOf = native.originOf;
+  const VIEW = Symbol.for('sf.view');
   // `target.postMessage(...args)`, in the realm of the caller.
   function post(target, args) {
     if (args.length < 1) {
@@ -273,7 +274,7 @@
         if (targetOrigin !== '*'
           && (targetOrigin === 'null' || targetOrigin !== originOf(g))) return;
         // E99-M6: a cross-origin sender arrives as this realm's view of it (`frames.js`).
-        const view = g[Symbol.for('sf.view')];
+        const view = g[VIEW];
         const from = view ? view(source) : source;
         const m = receive(message);
         if (m) fire(g, 'message', m.data, origin, from, m.ports);

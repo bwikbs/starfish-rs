@@ -4,7 +4,7 @@
 
 use crate::boxtree::{build_box_tree, patch_box_tree};
 use crate::measure::{NoImages, TextMeasurer};
-use crate::{first_difference, layout, relayout, root_element, LayoutDamage};
+use crate::{damaged_node, first_difference, layout, relayout, root_element, LayoutDamage};
 use starfish_css::parse_stylesheet;
 use starfish_dom::{Document, NodeId, NodeKind};
 use starfish_html::parse;
@@ -195,6 +195,12 @@ fn mutate(doc: &mut Document, rng: &mut Rng) {
     }
 }
 
+/// E146-M3: the changed nodes as the callers of `relayout` list them.
+fn changed(doc: &Document, old: &Document) -> Vec<NodeId> {
+    let was = |n: NodeId| (n.index() < old.node_count()).then(|| old.node(n));
+    doc.changed_since(old).into_iter().filter_map(|n| damaged_node(doc, n, was(n))).collect()
+}
+
 #[test]
 fn relayout_equals_layout_under_random_mutations() {
     let sheets = [parse_stylesheet(CSS)];
@@ -210,7 +216,7 @@ fn relayout_equals_layout_under_random_mutations() {
             let (old_doc, old_styled) = (doc.clone(), styled);
             mutate(&mut doc, &mut rng);
             styled = style_tree(&doc, &sheets);
-            let (nodes, styles) = (doc.changed_since(&old_doc), styled.damage_since(&old_styled));
+            let (nodes, styles) = (changed(&doc, &old_doc), styled.damage_since(&old_styled));
             let damage = LayoutDamage { nodes: &nodes, styles: &styles };
 
             // The kept tree, patched, is the tree built from scratch.
@@ -277,7 +283,7 @@ fn relayout_equals_layout_under_reflow_damage() {
             }
             styled = style_tree(&doc, &sheets);
             let styles = styled.damage_since(&old_styled);
-            let nodes = doc.changed_since(&old_doc);
+            let nodes = changed(&doc, &old_doc);
             let reflow: Vec<_> = styles.iter().map(|d| (d.0, Reflow)).collect();
             let damage = match rebuild {
                 true => LayoutDamage { nodes: &nodes, styles: &styles },
@@ -347,6 +353,69 @@ fn only_what_the_damage_moves_is_laid_out_again() {
     // No damage: the frame before is the answer.
     let root = relayout(Some(prev), Some(none), &doc, &styled, 400.0, &Fixed, &NoImages);
     assert_eq!(first_difference(&root, &layout(&doc, &styled, 400.0, &Fixed, &NoImages)), None);
+}
+
+/// E146-M3: a change below a `::first-letter` or in a ruby builds the box that is
+/// made of it all again.
+#[test]
+fn a_first_letter_and_a_ruby_are_built_whole() {
+    let sheets = [parse_stylesheet(CSS)];
+    let vp = Viewport::from_width(400.0);
+    // (E146-M7: and a list, whose later items count those put in before them.)
+    let html = "<body><div class=fl><p>one</p></div>\
+        <div>x <ruby>b<rt>r</rt>c<rt>s</rt></ruby></div>\
+        <ol><li>1</li><section><div><li>2</li></div></section><li>3</li></ol>";
+    for (tag, new) in [("p", "span"), ("rt", "div"), ("section", "li")] {
+        let mut doc = parse(html);
+        let styled = style_tree(&doc, &sheets);
+        let root_el = root_element(&doc).unwrap();
+        let mut tree = build_box_tree(&doc, &styled, root_el, vp, &NoImages);
+        let old = doc.clone();
+        let el = nodes(&doc).0.into_iter().find(|&e| doc.tag_name(e) == Some(tag)).unwrap();
+        let child = doc.create_element(new);
+        doc.append_text(child, "new");
+        doc.insert_before(el, child, doc.first_child(el)).unwrap();
+        let styled = style_tree(&doc, &sheets);
+        let nodes = changed(&doc, &old);
+        let damage = LayoutDamage { nodes: &nodes, styles: &[] };
+        patch_box_tree(&mut tree, damage, &doc, &styled, root_el, vp, &NoImages).unwrap();
+        let built = build_box_tree(&doc, &styled, root_el, vp, &NoImages);
+        assert_eq!(first_difference(&tree, &built), None, "{tag}");
+    }
+}
+
+/// E146-M3: a block that comes or goes leaves those before it alone, a new width
+/// of one those after it, and an attribute no box reads leaves them all.
+#[test]
+fn siblings_stay_when_one_is_added_or_resized() {
+    let sheets = [parse_stylesheet("body, p { margin: 0 }")];
+    // (The ones beside it and the first are walked: what is in them stays.)
+    let mut doc = parse("<body><div><p>a</p><p>b</p></div><p>c</p><p>d</p><p>e</p></body>");
+    let mut styled = style_tree(&doc, &sheets);
+    let none = LayoutDamage { nodes: &[], styles: &[] };
+    let mut prev = relayout(None, Some(none), &doc, &styled, 400.0, &Fixed, &NoImages);
+    let reused = || crate::cache::REUSED_BOXES.with(|c| c.get());
+    let new = doc.create_element("p");
+    let steps: [(&dyn Fn(&mut Document), u64); 5] = [
+        (&|d| d.append_child(body(d), new), 2 + 2),
+        (&|d| d.set_attribute(d.children(body(d))[1], "style", "width: 50px"), 4),
+        (&|d| d.set_attribute(d.children(body(d))[1], "data-x", "1"), 0), // nothing at all
+        (&|d| d.detach(d.children(body(d))[2]), 1),
+        (&|d| d.detach(new), 1 + 2),
+    ];
+    for (i, (step, taken)) in steps.into_iter().enumerate() {
+        let (old, old_styled) = (doc.clone(), styled);
+        step(&mut doc);
+        styled = style_tree(&doc, &sheets);
+        let (nodes, styles) = (changed(&doc, &old), styled.damage_since(&old_styled));
+        let damage = LayoutDamage { nodes: &nodes, styles: &styles };
+        let before = reused();
+        let root = relayout(Some(prev), Some(damage), &doc, &styled, 400.0, &Fixed, &NoImages);
+        assert_eq!(reused() - before, taken, "step {i}");
+        let full = layout(&doc, &styled, 400.0, &Fixed, &NoImages);
+        assert_eq!(first_difference(&root, &full), None, "step {i}");
+        prev = root;
+    }
 }
 
 /// E103-M4: an image that loads changes the layout with no damage.

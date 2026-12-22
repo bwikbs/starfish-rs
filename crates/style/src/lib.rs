@@ -549,6 +549,13 @@ impl StyledTree {
                 .any(|e| !e.0.transitions.is_empty())
     }
 
+    /// E146-M3: whether scrolling may move a box: one is `fixed` or `sticky`.
+    pub fn has_pinned(&self) -> bool {
+        let pseudos = self.before.values().chain(self.after.values()).map(|e| &e.0);
+        let mut all = self.styles.values().map(|s| &**s).chain(pseudos);
+        all.any(|s| matches!(s.position, Position::Fixed | Position::Sticky))
+    }
+
     /// E95-M2: no element or `::before` / `::after` declares an animation or
     /// a transition, so sampling them (at any time) leaves the tree as it is.
     /// E100-M4: nor did `apply_overrides` sample a script / SMIL effect into
