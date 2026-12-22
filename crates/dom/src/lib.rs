@@ -1440,6 +1440,11 @@ impl Document {
         }
     }
 
+    /// E144-M2: whether `n` is the content of a `<template>`.
+    pub fn is_template_content(&self, n: NodeId) -> bool {
+        self.is_document_fragment(n) && self.template_contents.values().any(|&c| c == n)
+    }
+
     /// The children a serialization writes: a template's are its content's.
     fn serialized_children(&self, id: NodeId) -> Vec<NodeId> {
         match self.template_contents.get(&id) {

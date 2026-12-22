@@ -1,177 +1,232 @@
-//! E33-M3 custom elements (MVP): `customElements.define` + upgrade of existing
-//! matching elements with their `connectedCallback`.
+//! Custom elements: the engine's side of `custom_elements.js` (E144-M2; first
+//! made in E33-M3, E57-M1 and E107-M4). The DOM mutators say what they did
+//! ([`react_childlist`], [`react_attribute_changed`], [`react_cloned`]); this
+//! finds the custom elements concerned and hands the reactions to the shim,
+//! which keeps the definitions and the reaction queues.
 //!
-//! Scope: `define(name, ctor)` records the constructor in [`DomState`] and, at
-//! define time, walks the light DOM for already-parsed elements whose tag equals
-//! `name`, invoking each constructor's `connectedCallback` (with the element
-//! wrapper as `this`) during the one-shot script run — i.e. before the render
-//! snapshot. `get(name)` returns the stored ctor (or undefined). Upgrade only
-//! covers elements present at define time.
-//!
-//! E57-M1 extends the upgrade path with custom-element reactions:
-//! `observedAttributes` + `attributeChangedCallback` (on upgrade and on
-//! `setAttribute`/`removeAttribute` during the run) and `disconnectedCallback`
-//! (on removal). Still deferred: reaction-queue ordering subtleties, `:defined`,
-//! `adoptedCallback`, and constructor-bound `this`.
+//! The queues run at the end of each DOM operation, as `[CEReactions]` asks.
+// shortcut: the document is parsed before its scripts run, so an element of the
+// source is upgraded when its name is defined, never constructed by the parser.
 
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
+
+use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
-use boa_engine::{js_string, Context, JsObject, JsResult, JsString, JsValue, NativeFunction};
+use boa_engine::{
+    Context, Finalize, JsObject, JsResult, JsString, JsValue, NativeFunction, Source,
+    Trace,
+};
+use starfish_dom::{Document, NodeId, NodeKind};
 
-use super::{wrap_node, DomState};
-use starfish_dom::NodeId;
+use super::{type_err, wrap_node, DomState, NodeHandle};
 
-/// A valid custom-element name must contain a `-` (lenient MVP check; the full
-/// spec name grammar is not enforced).
-fn is_valid_name(name: &str) -> bool {
-    name.contains('-')
+const SHIM: &str = include_str!("custom_elements.js");
+
+/// The custom elements of a realm (in `DomState`).
+#[derive(Default, Trace, Finalize)]
+pub(crate) struct Registry {
+    /// `{ react, create, superCall }` of the shim.
+    hooks: boa_gc::GcRefCell<Option<JsObject>>,
+    /// The names defined (what `customElements.define` got first).
+    #[unsafe_ignore_trace]
+    names: RefCell<HashSet<String>>,
+    /// The elements with a definition, by `NodeId::index`.
+    elements: boa_gc::GcRefCell<HashMap<u32, Tracked>>,
+    /// The `is` of elements `createElement` made.
+    #[unsafe_ignore_trace]
+    is: RefCell<HashMap<u32, String>>,
 }
 
-/// Call `ctor.prototype.<cb_name>` (if present + callable) with the element
-/// `id` wrapped as `this` and `args`. A throwing callback is swallowed so one
-/// bad component does not abort the upgrade pass / render (mirrors event
-/// dispatch). Returns `Ok(())` (no-op) when the callback is absent. // E57-M1
-fn call_proto_callback(
-    id: NodeId,
-    ctor: &JsObject,
-    cb_name: &str,
-    args: &[JsValue],
-    ctx: &mut Context,
-) -> boa_engine::JsResult<()> {
-    let proto = ctor.get(js_string!("prototype"), ctx)?;
-    let Some(proto) = proto.as_object() else {
-        return Ok(());
-    };
-    let cb = proto.get(JsString::from(cb_name), ctx)?;
-    let Some(cb) = cb.as_object().filter(|o| o.is_callable()) else {
-        return Ok(());
-    };
-    let el = wrap_node(id, ctx)?;
-    let _ = cb.call(&JsValue::from(el), args, ctx);
-    Ok(())
+/// Where a custom element was when last told.
+#[derive(Clone, Trace, Finalize)]
+struct Tracked {
+    #[unsafe_ignore_trace]
+    connected: bool,
+    /// Its `Document` wrapper.
+    document: JsObject,
 }
 
-/// Read the ctor's static `observedAttributes` as a `Vec<String>` (lowercased
-/// to match arena attr names). Non-array / missing → empty. // E57-M1
-fn read_observed_attributes(ctor: &JsObject, ctx: &mut Context) -> Vec<String> {
-    let Ok(val) = ctor.get(js_string!("observedAttributes"), ctx) else {
-        return Vec::new();
-    };
-    let Some(arr) = val.as_object().filter(|o| o.is_array()) else {
-        return Vec::new();
-    };
-    let len = arr
-        .get(js_string!("length"), ctx)
-        .ok()
-        .and_then(|v| v.to_length(ctx).ok())
-        .unwrap_or(0);
-    let mut out = Vec::new();
-    for i in 0..len {
-        if let Ok(item) = arr.get(i, ctx) {
-            if let Ok(s) = item.to_string(ctx) {
-                out.push(s.to_std_string_escaped().to_ascii_lowercase());
-            }
-        }
+fn with<R>(ctx: &Context, f: impl FnOnce(&Registry, &DomState) -> R) -> Option<R> {
+    ctx.realm().host_defined().get::<DomState>().map(|s| f(&s.custom, s))
+}
+
+/// Is there anything to react to? (Cheap: most pages have no custom elements.)
+fn active(ctx: &Context) -> bool {
+    with(ctx, |r, _| !r.names.borrow().is_empty() || !r.elements.borrow().is_empty())
+        .unwrap_or(false)
+}
+
+fn call(ctx: &mut Context, hook: &str, args: &[JsValue]) -> JsResult<JsValue> {
+    let hooks = with(ctx, |r, _| r.hooks.borrow().clone()).flatten();
+    let hooks = hooks.ok_or_else(|| type_err("no custom element registry"))?;
+    let f = hooks.get(JsString::from(hook), ctx)?;
+    let f = f.as_callable().ok_or_else(|| type_err("not a hook"))?;
+    f.call(&JsValue::undefined(), args, ctx)
+}
+
+/// `node` and all below it, shadow trees too, in shadow-including tree order.
+fn subtree(doc: &Document, node: NodeId) -> Vec<NodeId> {
+    let (mut out, mut stack) = (Vec::new(), vec![node]);
+    while let Some(n) = stack.pop() {
+        out.push(n);
+        stack.extend(doc.children(n).into_iter().rev());
+        stack.extend(doc.shadow_root(n));
     }
     out
 }
 
-/// Upgrade one element: per the spec, fire `attributeChangedCallback(name,
-/// null, value)` for each currently-present observed attribute, THEN
-/// `connectedCallback`. // E57-M1
-fn upgrade_element(id: NodeId, ctor: &JsObject, ctx: &mut Context) -> boa_engine::JsResult<()> {
-    // E107-M4: run the constructor on the existing element (`HTMLElement()`
-    // returns it); a throwing constructor leaves the element un-upgraded.
-    set_upgrading(ctx, Some(id));
-    let built = ctor.construct(&[], None, ctx);
-    set_upgrading(ctx, None);
-    if built.is_err() {
-        return Ok(());
-    }
-    let observed = read_observed_attributes(ctor, ctx);
-    for name in observed {
-        let current = {
-            let host = ctx.realm().host_defined();
-            let Some(state) = host.get::<DomState>() else {
-                return Ok(());
-            };
-            let v = state.doc.borrow().get_attribute(id, &name).map(str::to_owned);
-            v
-        };
-        if let Some(value) = current {
-            let args = [
-                JsString::from(name).into(),
-                JsValue::null(),
-                JsString::from(value).into(),
-                JsValue::null(), // E111-M3: the namespace
-            ];
-            call_proto_callback(id, ctor, "attributeChangedCallback", &args, ctx)?;
-        }
-    }
-    call_proto_callback(id, ctor, "connectedCallback", &[], ctx)
+/// The document `node` is connected to.
+fn document_of(doc: &Document, node: NodeId) -> Option<NodeId> {
+    let top = std::iter::successors(Some(node), |&n| doc.parent(n)).last()?;
+    matches!(doc.kind(top), NodeKind::Document).then_some(top)
 }
 
-fn set_upgrading(ctx: &Context, id: Option<NodeId>) {
-    if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
-        state.ce_upgrading.set(id);
+/// The local name and the `is` of the HTML element `node`.
+fn names_of(r: &Registry, s: &DomState, doc: &Document, node: NodeId) -> Option<(String, String)> {
+    let tag = doc.tag_name(node)?;
+    if super::interfaces::element_ns(s, doc, node) != super::interfaces::XHTML_NS {
+        return None;
+    }
+    let is = r.is.borrow().get(&node.index()).cloned();
+    let is = is.or_else(|| doc.get_attribute(node, "is").map(str::to_string));
+    Some((tag.to_string(), is.unwrap_or_default()))
+}
+
+/// The `is` of `node` when a definition may fit it that it does not have yet.
+fn candidate(r: &Registry, s: &DomState, doc: &Document, node: NodeId) -> Option<String> {
+    if r.elements.borrow().contains_key(&node.index()) {
+        return None;
+    }
+    let (local, is) = names_of(r, s, doc, node)?;
+    let names = r.names.borrow();
+    (names.contains(&local) || names.contains(&is)).then_some(is)
+}
+
+/// What a mutation did to an element.
+type Reaction = (NodeId, &'static str, Vec<JsValue>);
+
+fn react(ctx: &mut Context, reactions: Vec<Reaction>) {
+    if reactions.is_empty() {
+        return;
+    }
+    let mut list = Vec::with_capacity(reactions.len());
+    for (node, kind, args) in reactions {
+        let Ok(el) = wrap_node(node, ctx) else { continue };
+        let mut entry = vec![el.into(), JsString::from(kind).into()];
+        entry.extend(args);
+        list.push(JsArray::from_iter(entry, ctx).into());
+    }
+    let list = JsArray::from_iter(list, ctx);
+    if let Err(e) = call(ctx, "react", &[list.into()]) {
+        super::script::record_throw(ctx, &e);
     }
 }
 
-/// E107-M4: the `HTMLElement` constructor body (`super()` in a custom element
-/// class): the element being upgraded, else a new element named by the
-/// definition whose constructor is `new_target`.
-pub(crate) fn construct(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let illegal = || super::type_err("Illegal constructor");
-    let nt = args
-        .first()
-        .and_then(JsValue::as_object)
-        .ok_or_else(illegal)?;
-    let (upgrading, name, shared) = {
-        let host = ctx.realm().host_defined();
-        let state = host.get::<DomState>().ok_or_else(illegal)?;
-        let name = state
-            .custom_elements
-            .borrow()
-            .iter()
-            .find(|(_, c)| **c == nt)
-            .map(|(n, _)| n.clone());
-        (state.ce_upgrading.take(), name, state.doc.clone())
+/// The reactions of the custom elements at or below `node`, which was put in,
+/// moved or taken out; `adopter`: the document that took it without a place.
+fn moved(ctx: &mut Context, node: NodeId, adopter: Option<&JsObject>, out: &mut Vec<Reaction>) {
+    let Ok(shared) = super::doc_state_shared(ctx) else { return };
+    let (nodes, document, main) = {
+        let doc = shared.borrow();
+        (subtree(&doc, node), document_of(&doc, node), doc.root())
     };
-    let id = match (upgrading, name) {
-        (Some(id), _) => id,
-        (None, Some(name)) => {
-            let id = shared.borrow_mut().create_element(&name);
-            if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
-                state
-                    .element_ns
-                    .borrow_mut()
-                    .insert(id.index(), super::interfaces::XHTML_NS.to_string());
+    let wrapper = document.and_then(|d| wrap_node(d, ctx).ok());
+    let now = adopter.or(wrapper.as_ref());
+    with(ctx, |r, s| {
+        let doc = shared.borrow();
+        for n in nodes {
+            let mut elements = r.elements.borrow_mut();
+            if let Some(t) = elements.get_mut(&n.index()) {
+                if t.connected {
+                    out.push((n, "disconnected", Vec::new()));
+                }
+                if let Some(d) = now.filter(|d| **d != t.document) {
+                    out.push((n, "adopted", vec![t.document.clone().into(), d.clone().into()]));
+                    t.document = d.clone();
+                }
+                t.connected = document.is_some();
+                if t.connected {
+                    out.push((n, "connected", Vec::new()));
+                }
+                continue;
             }
-            id
+            drop(elements);
+            if document == Some(main) {
+                if let Some(is) = candidate(r, s, &doc, n) {
+                    out.push((n, "upgrade", vec![JsString::from(is).into()]));
+                }
+            }
         }
-        (None, None) => return Err(illegal()),
-    };
-    Ok(wrap_node(id, ctx)?.into())
+    });
 }
 
-/// E107-M4: `document.createElement(name)` for a defined custom element runs
-/// its constructor (`None`: not defined, or the constructor threw / returned
-/// a non-node — the caller makes a plain element).
-pub(crate) fn create_defined(name: &str, ctx: &mut Context) -> Option<JsValue> {
-    let ctor = {
-        let host = ctx.realm().host_defined();
-        let state = host.get::<DomState>()?;
-        let c = state.custom_elements.borrow().get(name).cloned();
-        c
-    }?;
-    let made = ctor.construct(&[], None, ctx).ok()?;
-    made.downcast_ref::<super::NodeHandle>()?;
-    Some(made.into())
+/// Children of a node changed: `added` are in place, `removed` are out.
+pub(crate) fn react_childlist(ctx: &mut Context, added: &[NodeId], removed: &[NodeId]) {
+    if !active(ctx) {
+        return;
+    }
+    let mut out = Vec::new();
+    for &n in removed.iter().chain(added) {
+        moved(ctx, n, None, &mut out);
+    }
+    react(ctx, out);
 }
 
-/// E57-M1 reaction: after mutating `name` on element `id` via
-/// `setAttribute`/`removeAttribute`, if `id`'s tag is a defined custom element
-/// observing `name`, fire `attributeChangedCallback(name, old, new)`. `old`/`new`
-/// are `None` for absent. No-op otherwise.
+/// `document.adoptNode(node)`.
+pub(crate) fn react_adopted(ctx: &mut Context, node: NodeId, document: &JsObject) {
+    if !active(ctx) {
+        return;
+    }
+    let mut out = Vec::new();
+    moved(ctx, node, Some(document), &mut out);
+    react(ctx, out);
+}
+
+/// `node` was cloned (or imported) from `source`: elements of the document
+/// are upgraded at once, those of a template's content are inert.
+pub(crate) fn react_cloned(ctx: &mut Context, node: NodeId, source: Option<NodeId>) {
+    if !active(ctx) {
+        return;
+    }
+    let Ok(shared) = super::doc_state_shared(ctx) else { return };
+    let out = with(ctx, |r, s| {
+        let doc = shared.borrow();
+        if let Some(from) = source {
+            let is = r.is.borrow().get(&from.index()).cloned();
+            is.map(|is| r.is.borrow_mut().insert(node.index(), is));
+            let top = std::iter::successors(Some(from), |&n| doc.parent(n)).last();
+            if top.is_some_and(|t| doc.is_template_content(t)) {
+                return Vec::new();
+            }
+        }
+        let fits = |n| Some((n, "upgrade", vec![JsString::from(candidate(r, s, &doc, n)?).into()]));
+        subtree(&doc, node).into_iter().filter_map(fits).collect()
+    });
+    react(ctx, out.unwrap_or_default());
+}
+
+/// The attribute `name` (of namespace `ns`, `""` for none) of `id` went from
+/// `old` to `new`; `None`: absent.
+pub(crate) fn react_attribute_ns(
+    ctx: &mut Context,
+    id: NodeId,
+    name: &str,
+    ns: &str,
+    old: Option<String>,
+    new: Option<String>,
+) {
+    let tracked = with(ctx, |r, _| r.elements.borrow().contains_key(&id.index()));
+    if tracked != Some(true) {
+        return;
+    }
+    let (_, local) = super::interfaces::split_qname(name, !ns.is_empty());
+    let opt = |s: Option<&str>| s.map_or(JsValue::null(), |s| JsString::from(s).into());
+    let ns = opt(Some(ns).filter(|ns| !ns.is_empty()));
+    let args = vec![JsString::from(local).into(), opt(old.as_deref()), opt(new.as_deref()), ns];
+    react(ctx, vec![(id, "attributeChanged", args)]);
+}
+
 pub(crate) fn react_attribute_changed(
     ctx: &mut Context,
     id: NodeId,
@@ -179,191 +234,140 @@ pub(crate) fn react_attribute_changed(
     old: Option<String>,
     new: Option<String>,
 ) {
-    let name = name.to_ascii_lowercase();
-    let ctor = {
-        let host = ctx.realm().host_defined();
-        let Some(state) = host.get::<DomState>() else {
-            return;
-        };
-        let tag = match state.doc.borrow().tag_name(id) {
-            Some(t) => t.to_owned(),
-            None => return,
-        };
-        // E108-M5: a `<details>` that opens or closes queues its `toggle`.
-        let hook = state.toggle_hook.borrow().clone();
-        if let Some(hook) = hook.filter(|_| tag == "details" && name == "open" && old.is_some() != new.is_some()) {
-            drop(host);
-            if let Ok(el) = wrap_node(id, ctx) {
-                let _ = hook.call(&JsValue::undefined(), &[el.into(), new.is_some().into()], ctx);
-            }
-            return; // no custom element is named `details`
+    // E108-M5: a `<details>` that opens or closes queues its `toggle`.
+    if name.eq_ignore_ascii_case("open") && old.is_some() != new.is_some() {
+        let hook = with(ctx, |_, s| {
+            let details = s.doc.borrow().tag_name(id) == Some("details");
+            s.toggle_hook.borrow().clone().filter(|_| details)
+        });
+        if let (Some(hook), Ok(el)) = (hook.flatten(), wrap_node(id, ctx)) {
+            let _ = hook.call(&JsValue::undefined(), &[el.into(), new.is_some().into()], ctx);
         }
-        let found = state.custom_elements.borrow().get(&tag).cloned();
-        match found {
-            Some(c) => c,
-            None => return,
-        }
-    };
-    if !read_observed_attributes(&ctor, ctx).iter().any(|a| a == &name) {
-        return;
     }
-    let to_val = |o: Option<String>| o.map(|s| JsString::from(s).into()).unwrap_or(JsValue::null());
-    // E111-M3: the namespace (`null`: these are not namespaced attributes).
-    let args = [JsString::from(name).into(), to_val(old), to_val(new), JsValue::null()];
-    let _ = call_proto_callback(id, &ctor, "attributeChangedCallback", &args, ctx);
+    let known = with(ctx, |_, s| s.attr_ns.borrow().get(&(id.index(), name.into())).cloned());
+    react_attribute_ns(ctx, id, name, &known.flatten().unwrap_or_default(), old, new);
 }
 
-/// E57-M1 reaction: after detaching element `id` from the tree, if its tag is a
-/// defined custom element, fire `disconnectedCallback()`. No-op otherwise.
-/// (MVP: only the directly-removed element, not deep descendants.)
-pub(crate) fn react_disconnected(ctx: &mut Context, id: NodeId) {
-    let ctor = {
-        let host = ctx.realm().host_defined();
-        let Some(state) = host.get::<DomState>() else {
-            return;
-        };
-        let tag = match state.doc.borrow().tag_name(id) {
-            Some(t) => t.to_owned(),
-            None => return,
-        };
-        let found = state.custom_elements.borrow().get(&tag).cloned();
-        match found {
-            Some(c) => c,
-            None => return,
-        }
-    };
-    let _ = call_proto_callback(id, &ctor, "disconnectedCallback", &[], ctx);
+/// The node `old` of `from` moved to the current realm's document as `new`
+/// (`frames::adopt`). Whether it is a custom element.
+pub(crate) fn adopted(ctx: &Context, from: &DomState, old: NodeId, new: NodeId) -> bool {
+    let is = from.custom.is.borrow_mut().remove(&old.index());
+    let tracked = from.custom.elements.borrow_mut().remove(&old.index());
+    let custom = tracked.is_some();
+    with(ctx, |r, _| {
+        is.map(|is| r.is.borrow_mut().insert(new.index(), is));
+        tracked.map(|t| r.elements.borrow_mut().insert(new.index(), t));
+    });
+    custom
 }
 
-/// E107-M4 reaction: after inserting `id`, fire `connectedCallback()` on each
-/// defined custom element in its subtree (tree order) when it is now in the
-/// document.
-/// shortcut: no reaction queue, no upgrade of not-yet-constructed elements
-/// (innerHTML-made ones) and nothing inside shadow trees; add them with a
-/// real custom element reaction stack.
-pub(crate) fn react_connected(ctx: &mut Context, id: NodeId) {
-    let todo: Vec<(NodeId, JsObject)> = {
-        let host = ctx.realm().host_defined();
-        let Some(state) = host.get::<DomState>() else {
-            return;
-        };
-        let registry = state.custom_elements.borrow();
-        if registry.is_empty() {
-            return;
-        }
-        let doc = state.doc.borrow();
-        let mut top = id;
-        while let Some(p) = doc.parent(top) {
-            top = p;
-        }
-        if !matches!(doc.kind(top), starfish_dom::NodeKind::Document) {
-            return;
-        }
-        let mut out = Vec::new();
-        let mut stack = vec![id];
-        while let Some(n) = stack.pop() {
-            if let Some(c) = doc.tag_name(n).and_then(|t| registry.get(t)) {
-                out.push((n, c.clone()));
-            }
-            stack.extend(doc.children(n).into_iter().rev());
-        }
-        out
-    };
-    for (n, ctor) in todo {
-        let _ = call_proto_callback(n, &ctor, "connectedCallback", &[], ctx);
+/// The constructor of the HTML element interface `args[1]`, called with the
+/// `new.target` `args[0]` (`super()` in a custom element class).
+pub(crate) fn construct(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    call(ctx, "superCall", args)
+}
+
+/// `document.createElement(name, { is })` for a defined custom element.
+pub(crate) fn create_defined(name: &str, is: &str, ctx: &mut Context) -> Option<JsObject> {
+    let defined = with(ctx, |r, _| {
+        let names = r.names.borrow();
+        names.contains(name) || names.contains(is)
+    });
+    if defined != Some(true) {
+        return None;
+    }
+    let made = call(ctx, "create", &[JsString::from(name).into(), JsString::from(is).into()]);
+    made.ok()?.as_object()
+}
+
+/// Remember the `is` of the element `createElement` just made.
+pub(crate) fn set_is(ctx: &Context, id: NodeId, is: &str) {
+    if !is.is_empty() {
+        with(ctx, |r, _| r.is.borrow_mut().insert(id.index(), is.to_string()));
     }
 }
 
-/// Build the global `customElements` object: `define` / `get` / `whenDefined`.
-pub(crate) fn build(ctx: &mut Context) -> JsObject {
-    let mut init = ObjectInitializer::new(ctx);
-
-    // define(name, ctor) -> undefined
-    init.function(
-        NativeFunction::from_fn_ptr(define),
-        js_string!("define"),
-        2,
-    );
-    // get(name) -> ctor | undefined
-    init.function(NativeFunction::from_fn_ptr(get), js_string!("get"), 1);
-    // whenDefined(name) -> undefined  (MVP: never resolves; non-blocking)
-    init.function(
-        NativeFunction::from_fn_ptr(when_defined),
-        js_string!("whenDefined"),
-        1,
-    );
-
-    init.build()
+/// Install `customElements`.
+pub(crate) fn install(ctx: &mut Context) {
+    if let Err(e) = try_install(ctx) {
+        debug_assert!(false, "custom elements shim failed: {e}");
+    }
 }
 
-/// `customElements.define(name, ctor)`.
-fn define(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> boa_engine::JsResult<JsValue> {
-    let name = match args.first() {
-        Some(v) => v.to_string(ctx)?.to_std_string_escaped().to_ascii_lowercase(),
-        None => return Ok(JsValue::undefined()),
-    };
-    let Some(ctor) = args.get(1).and_then(JsValue::as_object) else {
-        return Ok(JsValue::undefined());
-    };
-    if !is_valid_name(&name) {
-        return Ok(JsValue::undefined());
+fn try_install(ctx: &mut Context) -> JsResult<()> {
+    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = shim.as_callable().ok_or_else(|| type_err("not a function"))?;
+    let natives: [(&str, super::NativeFn); 7] = [
+        ("report", super::report::report_error),
+        ("htmlInterface", html_interface),
+        ("create", create),
+        ("track", track),
+        ("attributes", super::members::attribute_list),
+        ("defined", defined),
+        ("upgrade", upgrade),
+    ];
+    let mut native = ObjectInitializer::new(ctx);
+    for (name, f) in natives {
+        native.function(NativeFunction::from_fn_ptr(f), JsString::from(name), 1);
     }
+    let native = native.build();
+    let hooks = shim.call(&JsValue::undefined(), &[native.into()], ctx)?.as_object();
+    with(ctx, |r, _| *r.hooks.borrow_mut() = hooks);
+    Ok(())
+}
 
-    // Record the constructor (last definition wins; no `:defined`/redefine guard).
-    {
-        let host = ctx.realm().host_defined();
-        let Some(state) = host.get::<DomState>() else {
-            return Ok(JsValue::undefined());
+fn html_interface(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let name = super::node::arg_str(args, 0, ctx)?;
+    Ok(JsString::from(super::interfaces::html_interface(&name)).into())
+}
+
+/// `create(name, is)`: a plain element of the document.
+fn create(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let name = super::node::arg_str(args, 0, ctx)?;
+    let is = super::node::arg_str(args, 1, ctx)?;
+    let shared = super::doc_state_shared(ctx)?;
+    let id = shared.borrow_mut().create_element(&name);
+    super::members::note_element_ns(ctx, id, super::interfaces::XHTML_NS);
+    super::script::created(ctx, &shared.borrow(), id);
+    set_is(ctx, id, &is);
+    Ok(wrap_node(id, ctx)?.into())
+}
+
+/// `track(el)`: `el` has a definition now. Whether it is connected.
+fn track(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let el = super::node::arg_node(args, 0)?;
+    let (document, main) = {
+        let doc = el.shared.borrow();
+        (document_of(&doc, el.id), doc.root())
+    };
+    let connected = document.is_some();
+    let document = wrap_node(document.unwrap_or(main), ctx)?;
+    with(ctx, |r, _| {
+        r.elements.borrow_mut().insert(el.id.index(), Tracked { connected, document });
+    });
+    Ok(connected.into())
+}
+
+/// `defined(name, local)`: `name` is defined now; the elements it upgrades.
+fn defined(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let name = super::node::arg_str(args, 0, ctx)?;
+    let local = super::node::arg_str(args, 1, ctx)?;
+    let shared = super::doc_state_shared(ctx)?;
+    let found = with(ctx, |r, s| {
+        r.names.borrow_mut().insert(name.clone());
+        let doc = shared.borrow();
+        let fits = |n: &NodeId| {
+            doc.tag_name(*n) == Some(&local)
+                && names_of(r, s, &doc, *n).is_some_and(|(_, is)| local == name || is == name)
         };
-        state
-            .custom_elements
-            .borrow_mut()
-            .insert(name.clone(), ctor.clone());
-    }
-
-    // Collect matching element ids, then DROP the doc borrow before invoking any
-    // JS callback (connectedCallback can mutate the doc, e.g. attachShadow).
-    let matches: Vec<NodeId> = {
-        let host = ctx.realm().host_defined();
-        let Some(state) = host.get::<DomState>() else {
-            return Ok(JsValue::undefined());
-        };
-        let doc = state.doc.borrow();
-        (0..doc.node_count())
-            .map(NodeId::from_index)
-            .filter(|&id| doc.tag_name(id) == Some(name.as_str()))
-            .collect()
-    };
-
-    for id in matches {
-        upgrade_element(id, &ctor, ctx)?;
-    }
-    Ok(JsValue::undefined())
+        subtree(&doc, doc.root()).into_iter().filter(fits).collect::<Vec<_>>()
+    });
+    super::node::nodes_to_array(&found.unwrap_or_default(), ctx)
 }
 
-/// `customElements.get(name)` -> the stored constructor, or undefined.
-fn get(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> boa_engine::JsResult<JsValue> {
-    let name = match args.first() {
-        Some(v) => v.to_string(ctx)?.to_std_string_escaped().to_ascii_lowercase(),
-        None => return Ok(JsValue::undefined()),
-    };
-    let host = ctx.realm().host_defined();
-    let Some(state) = host.get::<DomState>() else {
-        return Ok(JsValue::undefined());
-    };
-    let ctor = state.custom_elements.borrow().get(&name).cloned();
-    Ok(ctor
-        .map(JsValue::from)
-        .unwrap_or_else(JsValue::undefined))
-}
-
-/// `customElements.whenDefined(name)` — MVP stub: returns undefined (the crate
-/// has no Promise-construction helper to mirror, and a never-resolving Promise
-/// would be a worse lie). Non-blocking either way.
-fn when_defined(
-    _this: &JsValue,
-    _args: &[JsValue],
-    _ctx: &mut Context,
-) -> boa_engine::JsResult<JsValue> {
+/// `customElements.upgrade(root)`.
+fn upgrade(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let root: NodeHandle = super::node::arg_node(args, 0)?;
+    react_cloned(ctx, root.id, None);
     Ok(JsValue::undefined())
 }

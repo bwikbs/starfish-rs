@@ -97,14 +97,17 @@
   iface('Comment', CharacterData,
     (nt, a) => protoOf(Document.prototype.createComment.call(doc, a[0] === undefined ? '' : str(a[0])), nt), 0);
   const Element = iface('Element', Node);
-  const HTMLElement = iface('HTMLElement', Element, (nt) => protoOf(native.constructCustom(nt), nt), 0);
+  // E144-M2: `super()` in a custom element class.
+  const html = (name) => (nt) => protoOf(native.constructCustom(nt, name), nt);
+  const HTMLElement = iface('HTMLElement', Element, html('HTMLElement'), 0);
   const SVGElement = iface('SVGElement', Element);
   iface('HTMLMediaElement', HTMLElement);
   for (const [n, p] of native.svgInterfaces) iface(n, ifaces[p]); // E117-M1
   iface('MathMLElement', Element);
   // The HTML element interfaces (`interfaces.rs` `HTML_INTERFACES`).
   for (const n of native.htmlInterfaces) {
-    if (!ifaces[n]) iface(n, n === 'HTMLVideoElement' || n === 'HTMLAudioElement' ? ifaces.HTMLMediaElement : HTMLElement);
+    if (!ifaces[n]) iface(n, n === 'HTMLVideoElement' || n === 'HTMLAudioElement' ?
+      ifaces.HTMLMediaElement : HTMLElement, html(n));
   }
   for (const n of ['NodeList', 'HTMLCollection', 'NamedNodeMap', 'DOMTokenList', 'DOMStringMap', 'CSSStyleDeclaration', 'DOMImplementation', 'HTMLFormControlsCollection', 'HTMLOptionsCollection', 'RadioNodeList']) {
     iface(n, n === 'HTMLFormControlsCollection' || n === 'HTMLOptionsCollection' ? ifaces.HTMLCollection : n === 'RadioNodeList' ? ifaces.NodeList : null);

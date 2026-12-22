@@ -799,9 +799,10 @@ pub(crate) fn adopt(ctx: &mut Context, value: Option<&JsValue>) {
             let mut handlers = ds.handlers.borrow_mut();
             let keys: Vec<_> = handlers.keys().filter(|k| k.0 == old.index()).cloned().collect();
             let handlers: Vec<_> = keys.into_iter().filter_map(|k| Some((k.1.clone(), handlers.remove(&k)?))).collect();
-            (ds.cache.borrow_mut().remove(&old.index()), ns, listeners, handlers)
+            let custom = dom::custom_elements::adopted(ctx, ds, old, new); // E144-M2
+            (ds.cache.borrow_mut().remove(&old.index()), ns, listeners, handlers, custom)
         });
-        let Some((wrapper, ns, listeners, handlers)) = moved else {
+        let Some((wrapper, ns, listeners, handlers, custom)) = moved else {
             continue;
         };
         host(&here, |_, ds| {
@@ -826,7 +827,9 @@ pub(crate) fn adopt(ctx: &mut Context, value: Option<&JsValue>) {
                 id: new,
             };
         }
-        dom::interfaces::set_proto(&wrapper, new, ctx);
+        if !custom {
+            dom::interfaces::set_proto(&wrapper, new, ctx);
+        }
         host(&here, |_, ds| {
             ds.cache.borrow_mut().insert(new.index(), wrapper)
         });

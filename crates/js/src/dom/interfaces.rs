@@ -294,7 +294,7 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
         .function(
             NativeFunction::from_fn_ptr(super::custom_elements::construct),
             js_string!("constructCustom"),
-            1,
+            2,
         )
         .property(
             js_string!("htmlInterfaces"),

@@ -1378,7 +1378,6 @@ fn remove_child(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
         ));
     }
     super::observer::record_childlist(ctx, h.id, Vec::new(), vec![child.id]);
-    super::custom_elements::react_disconnected(ctx, child.id); // E57-M1
     Ok(args[0].clone())
 }
 
@@ -1614,6 +1613,7 @@ fn clone_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<J
             doc.clone_node_shallow(h.id)
         }
     };
+    super::custom_elements::react_cloned(ctx, new_id, Some(h.id)); // E144-M2
     Ok(wrap_node(new_id, ctx)?.into())
 }
 
@@ -1628,7 +1628,6 @@ fn remove_self(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<Js
     if let Some(parent) = parent {
         super::observer::record_childlist(ctx, parent, Vec::new(), vec![h.id]);
     }
-    super::custom_elements::react_disconnected(ctx, h.id); // E57-M1
     Ok(JsValue::undefined())
 }
 
@@ -1652,9 +1651,6 @@ fn replace_children(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRe
         }
         (removed, added)
     };
-    for &r in &removed {
-        super::custom_elements::react_disconnected(ctx, r);
-    }
     record_inserted(ctx, h.id, added, removed);
     Ok(JsValue::undefined())
 }

@@ -628,10 +628,19 @@ pub(crate) fn record_childlist(
     added: Vec<NodeId>,
     removed: Vec<NodeId>,
 ) {
-    // E107-M4: every DOM insertion records here, so connect reactions do too.
-    for &n in &added {
-        super::custom_elements::react_connected(ctx, n);
-    }
+    // E107-M4: every DOM insertion records here, so custom elements react here
+    // (E144-M2: last, for their callbacks may change the tree again).
+    let nodes = (added.clone(), removed.clone());
+    note_childlist(ctx, parent, added, removed);
+    super::custom_elements::react_childlist(ctx, &nodes.0, &nodes.1);
+}
+
+fn note_childlist(
+    ctx: &mut Context,
+    parent: NodeId,
+    added: Vec<NodeId>,
+    removed: Vec<NodeId>,
+) {
     super::resource::inserted(ctx, &added); // E108-M1
     // E108-M5: HTML's focus fixup: a focused element that left the document
     // takes the focus with it (no events).

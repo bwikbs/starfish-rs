@@ -216,10 +216,7 @@ pub(crate) struct DomState {
     pub history_length: std::cell::Cell<u32>,
 
     // --- E33-M3: custom element registry ---
-    /// `customElements.define`d constructors, keyed by (lowercased) tag name.
-    /// Holds traced callable `JsObject`s, so it is GC-traced (NOT ignored) to
-    /// keep registered constructors rooted across the run-to-quiescence loop.
-    pub custom_elements: boa_gc::GcRefCell<HashMap<String, JsObject>>,
+    pub custom: custom_elements::Registry, // E144-M2
 
     // --- E52-M2: NodeIterator / TreeWalker registry ---
     /// All live `NodeIterator`/`TreeWalker`s. Each may hold a traced filter
@@ -276,10 +273,6 @@ pub(crate) struct DomState {
     /// The next listener-registry key for a non-node `EventTarget`.
     #[unsafe_ignore_trace]
     pub next_target_key: std::cell::Cell<u32>,
-    /// The element a custom-element upgrade is constructing (`HTMLElement()`
-    /// returns it instead of a new element).
-    #[unsafe_ignore_trace]
-    pub ce_upgrading: std::cell::Cell<Option<NodeId>>,
     /// E114-M4: the text control that got the focus, its value then, and
     /// whether the user edited it since (`event::user_change`).
     #[unsafe_ignore_trace]
@@ -543,7 +536,7 @@ pub(crate) fn install(
         history_state: boa_gc::GcRefCell::new(JsValue::null()),
         history_states: boa_gc::GcRefCell::new(Vec::new()), // E85-M3
         history_length: std::cell::Cell::new(1),
-        custom_elements: boa_gc::GcRefCell::new(HashMap::new()), // E33-M3
+        custom: Default::default(), // E33-M3
         walkers: boa_gc::GcRefCell::new(traversal::WalkerRegistry::default()), // E52-M2
         ranges: boa_gc::GcRefCell::new(range::RangeRegistry::default()), // E57-M3
         selection: Default::default(), // E101-M2
@@ -557,7 +550,6 @@ pub(crate) fn install(
         element_ns: RefCell::new(HashMap::new()),
         attr_ns: RefCell::new(HashMap::new()),
         next_target_key: std::cell::Cell::new(0x8000_0000),
-        ce_upgrading: std::cell::Cell::new(None),
         focus_value: RefCell::new(None), // E114-M4
     });
     ctx.register_global_class::<observer::MutationObserver>()?;

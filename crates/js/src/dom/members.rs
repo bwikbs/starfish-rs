@@ -685,7 +685,7 @@ fn remove_attribute_ns(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> J
         with_state(ctx, |s| {
             s.attr_ns.borrow_mut().remove(&(h.id.index(), name.clone()))
         });
-        super::custom_elements::react_attribute_changed(ctx, h.id, &name, old, None);
+        super::custom_elements::react_attribute_ns(ctx, h.id, &name, &ns, old, None);
     }
     Ok(JsValue::undefined())
 }
@@ -769,10 +769,19 @@ fn create_element_ns(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsR
     let ns = ns_arg(args, 0, ctx)?;
     let qname = arg_str(args, 1, ctx)?;
     validate_and_extract(&ns, &qname).map_err(|e| dom_err(ctx, e, "Invalid qualified name."))?;
+    // E144-M2: a defined custom element runs its constructor.
+    let is = super::document::is_option(args.get(2), ctx)?;
+    if ns == XHTML_NS && h.id == h.shared.borrow().root() {
+        let local = split_qname(&qname, true).1;
+        if let Some(el) = super::custom_elements::create_defined(local, &is, ctx) {
+            return Ok(el.into());
+        }
+    }
     let id = h.shared.borrow_mut().create_element_ns(&qname);
     h.shared.borrow_mut().set_namespace(id, &ns); // E136-M3
     note_element_ns(ctx, id, &ns);
     super::script::created(ctx, &h.shared.borrow(), id);
+    super::custom_elements::set_is(ctx, id, &is);
     Ok(wrap_node(id, ctx)?.into())
 }
 
@@ -801,6 +810,7 @@ fn import_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<
             }
         }
         drop(doc);
+        super::custom_elements::react_cloned(ctx, id, None); // E144-M2
         return Ok(wrap_node(id, ctx)?.into());
     }
     let id = {
@@ -812,6 +822,7 @@ fn import_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<
         }
     };
     copy_ns(ctx, node.id, id);
+    super::custom_elements::react_cloned(ctx, id, None); // E144-M2
     Ok(wrap_node(id, ctx)?.into())
 }
 
@@ -829,6 +840,7 @@ pub(crate) fn copy_ns(ctx: &Context, from: NodeId, to: NodeId) {
 /// of frames, whose nodes move over).
 fn adopt_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let _ = NodeHandle::from_this(this)?;
+    let document = this.as_object();
     let root = super::node::arg_node(args, 0)?;
     if !matches!(root.shared.borrow().kind(root.id), NodeKind::Document) {
         crate::frames::adopt(ctx, args.first());
@@ -851,6 +863,9 @@ fn adopt_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<J
     };
     if let Some(p) = parent {
         super::observer::record_childlist(ctx, p, Vec::new(), vec![node.id]);
+    }
+    if let Some(document) = document {
+        super::custom_elements::react_adopted(ctx, node.id, &document); // E144-M2
     }
     Ok(args[0].clone())
 }

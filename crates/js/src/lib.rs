@@ -3040,7 +3040,7 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
         // an attribute, observable on the element after the run.
         let (doc, out) = run(
             "<body><x-b></x-b></body><script>\
-customElements.define('x-b', class{\
+customElements.define('x-b', class extends HTMLElement {\
   connectedCallback(){ this.setAttribute('data-up','1'); }\
 });\
 console.log(document.querySelector('x-b').getAttribute('data-up'));\
@@ -3063,7 +3063,7 @@ console.log(document.querySelector('x-b').getAttribute('data-up'));\
         // load-bearing render input).
         let (doc, out) = run(
             "<body><my-box></my-box></body><script>\
-customElements.define('my-box', class {\
+customElements.define('my-box', class extends HTMLElement {\
   connectedCallback(){ const r=this.attachShadow({mode:'open'});\
     r.innerHTML='<p style=\"color:green\">upgraded</p>'; }\
 });\
@@ -3097,7 +3097,7 @@ customElements.define('my-box', class {\
         // present observed attr, BEFORE connectedCallback.
         let lines = lines_of(
             "<body><my-el x=\"1\"></my-el></body><script>\
-customElements.define('my-el', class {\
+customElements.define('my-el', class extends HTMLElement {\
   static get observedAttributes(){ return ['x']; }\
   attributeChangedCallback(n,o,v){ console.log('ac', n, o, v); }\
   connectedCallback(){ console.log('connected'); }\
@@ -3113,7 +3113,7 @@ customElements.define('my-el', class {\
         // attributeChangedCallback(old, new); a non-observed attr does not.
         let lines = lines_of(
             "<body><my-el x=\"1\"></my-el></body><script>\
-customElements.define('my-el', class {\
+customElements.define('my-el', class extends HTMLElement {\
   static get observedAttributes(){ return ['x']; }\
   attributeChangedCallback(n,o,v){ console.log('ac', n, o, v); }\
 });\
@@ -3134,7 +3134,7 @@ el.removeAttribute('x');\
         // Removing an upgraded element fires disconnectedCallback.
         let lines = lines_of(
             "<body><my-el></my-el></body><script>\
-customElements.define('my-el', class {\
+customElements.define('my-el', class extends HTMLElement {\
   disconnectedCallback(){ console.log('disconnected'); }\
 });\
 var el=document.querySelector('my-el');\
@@ -3142,6 +3142,47 @@ el.remove();\
 </script>",
         );
         assert_eq!(lines, vec!["disconnected"]);
+    }
+
+    #[test]
+    fn upgrade_order_queue_and_moves() {
+        // Connected by innerHTML: constructed first; a move is disconnected +
+        // connected; a removed tree tells the elements inside.
+        assert_eq!(
+            lines_of(
+                "<body><div id=a></div><div id=b></div><script>\
+                 class X extends HTMLElement { constructor(){ super(); console.log('new'); }\
+                   static get observedAttributes(){ return ['x']; }\
+                   connectedCallback(){ console.log('in', this.parentNode.id); }\
+                   disconnectedCallback(){ console.log('out'); }\
+                   attributeChangedCallback(...a){ console.log(a.join()); } }\
+                 customElements.define('x-a', X);\
+                 a.innerHTML='<p><x-a x=1></x-a></p>'; var e=a.querySelector('x-a');\
+                 console.log(e instanceof X); b.append(e); b.innerHTML='';\
+                 e.cloneNode();</script>"
+            ),
+            vec!["new", "x,,1,", "in", "true", "out", "in b", "out", "new", "x,,1,"]
+        );
+    }
+
+    #[test]
+    fn customized_built_ins_and_errors() {
+        assert_eq!(
+            log_of(
+                "<body><button is=x-b></button><script>\
+                 class B extends HTMLButtonElement {}\
+                 customElements.define('x-b', B, {extends:'button'});\
+                 var c=document.createElement('button',{is:'x-b'}), r=[c instanceof B,\
+                   document.querySelector('button') instanceof B, new B().localName];\
+                 class Bad extends HTMLButtonElement {} customElements.define('x-c', Bad);\
+                 for (const f of [()=>new Bad(), ()=>customElements.define('x-b', class{}),\
+                   ()=>customElements.define('x-d', B),\
+                   ()=>customElements.define('x-e', class{}, {extends:'x-b'})])\
+                   try { f(); r.push('no error'); } catch (e) { r.push(e.name); }\
+                 console.log(r.join())</script>"
+            ),
+            "true,true,button,TypeError,NotSupportedError,NotSupportedError,NotSupportedError"
+        );
     }
 
     // E144-M3: attribute nodes are live, one for each attribute.
