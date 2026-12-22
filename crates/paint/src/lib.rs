@@ -155,7 +155,7 @@ fn collect_author_sheets(
                 sheets.insert(0, starfish_css::parse_stylesheet("noscript { display: inline }"));
             }
             Some("link") if doc.cssom().disabled.contains(&id) => {}
-            Some("link") if rel_is_stylesheet(doc.get_attribute(id, "rel")) => {
+            Some("link") if links_sheet(doc, id) => {
                 let href = doc.get_attribute(id, "href").unwrap_or("");
                 let rewritten = doc.cssom().rewritten.get(&id).filter(|(s, _)| s == href);
                 if let Some((_, css)) = rewritten {
@@ -236,7 +236,7 @@ fn subresource_urls(doc: &Document, base: &Url, vp: Viewport) -> Vec<Url> {
             t.is_empty() || t.ends_with("javascript") || t.ends_with("ecmascript")
         };
         let (src, directive) = match doc.tag_name(n) {
-            Some("link") if rel_is_stylesheet(doc.get_attribute(n, "rel")) => {
+            Some("link") if links_sheet(doc, n) => {
                 (attr("href"), "style-src")
             }
             Some("script") if doc.get_attribute(n, "type").is_none_or(classic) => {
@@ -257,6 +257,15 @@ fn subresource_urls(doc: &Document, base: &Url, vp: Viewport) -> Vec<Url> {
         );
     }
     out
+}
+
+/// E143-M7: whether `<link>` `id` is a style sheet: by its `rel`, unless its
+/// `type` names something else.
+fn links_sheet(doc: &Document, id: NodeId) -> bool {
+    rel_is_stylesheet(doc.get_attribute(id, "rel"))
+        && doc.get_attribute(id, "type").is_none_or(|t| {
+            t.trim().is_empty() || t.trim().eq_ignore_ascii_case("text/css")
+        })
 }
 
 /// `rel` is a space-separated token list; match the `stylesheet` keyword
@@ -6897,6 +6906,18 @@ mod tests {
     }
 
     // --- E81-M3: form submission URLs ---
+
+    // E143-M7
+    #[test]
+    fn a_link_of_another_type_is_no_sheet() {
+        let html = "<link rel=stylesheet type='text/css'><link rel=stylesheet type=Text/CSS>\
+            <link rel=stylesheet><link rel=stylesheet type=text/less><link rel=icon>";
+        let doc = starfish_html::parse(html);
+        let links = subtree(&doc, doc.root()).into_iter();
+        let links = links.filter(|&n| doc.tag_name(n) == Some("link"));
+        let sheets: Vec<bool> = links.map(|n| links_sheet(&doc, n)).collect();
+        assert_eq!(sheets, [true, true, true, false, false]);
+    }
 
     /// `form_submission` at `#id` of `html` loaded at `/dir/page.html?old=1`.
     fn submission(html: &str, id: &str) -> Option<String> {

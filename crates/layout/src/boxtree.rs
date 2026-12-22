@@ -1250,19 +1250,38 @@ fn make_marker(
     Some(m)
 }
 
-/// The number of list item `li` among its siblings: the counter `list-item`, which
+/// E143-M7: the list items of `owner` in tree order: also those in elements
+/// between them and it, but not those of a list in there.
+fn list_items(doc: &Document, styled: &StyledTree, owner: NodeId, out: &mut Vec<NodeId>) {
+    for c in doc.children(owner) {
+        if is_list_item(styled, c) {
+            out.push(c);
+        } else if !is_list(doc, c) && styled.get(c).is_some_and(|s| s.display != Display::None) {
+            list_items(doc, styled, c, out);
+        }
+    }
+}
+
+fn is_list(doc: &Document, id: NodeId) -> bool {
+    matches!(doc.tag_name(id), Some("ol" | "ul" | "menu"))
+}
+
+/// The number of list item `li` in its list: the counter `list-item`, which
 /// every item changes by 1 (HTML §4.4.5: `start` and `reversed` of an `<ol>`,
 /// `value` of an `<li>`; CSS Lists 3 §4.6).
 // shortcut: only the markers know that counter, `content: counter(list-item)` does
-// not; and an item somewhere inside a sibling is not counted.
+// not; and an item inside another one is not counted.
 fn ordinal_of(doc: &Document, styled: &StyledTree, li: NodeId) -> i32 {
-    let Some(parent) = doc.parent(li) else {
+    // E143-M7: its list owner, else its parent.
+    let list = std::iter::successors(doc.parent(li), |&n| doc.parent(n)).find(|&n| is_list(doc, n));
+    let Some(parent) = list.or_else(|| doc.parent(li)) else {
         return 1;
     };
     let number = |n, name| doc.get_attribute(n, name).and_then(|v| v.trim().parse::<i32>().ok());
     let ol = doc.tag_name(parent) == Some("ol");
     let reversed = ol && doc.get_attribute(parent, "reversed").is_some();
-    let items = || doc.children(parent).into_iter().filter(|&c| is_list_item(styled, c));
+    let mut items = Vec::new();
+    list_items(doc, styled, parent, &mut items);
     let own = |of: &[(String, i32)]| {
         let own = of.iter().filter(|c| c.0 == "list-item").map(|c| c.1);
         own.reduce(i32::saturating_add)
@@ -1278,7 +1297,7 @@ fn ordinal_of(doc: &Document, styled: &StyledTree, li: NodeId) -> i32 {
     // What a reversed list starts with, to end at its last step.
     let from_end = || {
         let (mut sum, mut last) = (0_i32, 0);
-        for c in items() {
+        for &c in &items {
             last = if step(c) != 0 { -step(c) } else { last };
             if let Some(v) = value(c) {
                 sum = sum.saturating_add(v);
@@ -1292,7 +1311,7 @@ fn ordinal_of(doc: &Document, styled: &StyledTree, li: NodeId) -> i32 {
     let start = start.map(|v| v.saturating_sub(if reversed { -1 } else { 1 }));
     let reset = styled.get(parent).and_then(|s| own(&s.counter_reset));
     let mut n = reset.or(start).unwrap_or_else(|| if reversed { from_end() } else { 0 });
-    for c in items() {
+    for &c in &items {
         n = value(c).unwrap_or_else(|| n.saturating_add(step(c)));
         if c == li {
             break;

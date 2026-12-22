@@ -2245,6 +2245,26 @@ mod tests {
         assert_eq!(marker_of("y").as_deref(), Some("2."));
     }
 
+    // E143-M7
+    #[test]
+    fn an_item_counts_in_its_nearest_list() {
+        let html = "<ol reversed><li>a</li><div><li hidden>h</li><li>b</li>\
+            <ul><li>x</li></ul><li>c</li></div></ol>";
+        let doc = parse(html);
+        let t = style_tree(&doc, &[]);
+        let root = layout(&doc, &t, 400.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+        fn markers(b: &LayoutBox, out: &mut Vec<String>) {
+            if b.kind == BoxKind::Marker {
+                out.extend(b.text().map(str::to_string));
+            }
+            b.children.iter().for_each(|c| markers(c, out));
+        }
+        let mut found = Vec::new();
+        markers(&root, &mut found);
+        found.retain(|m| m.ends_with('.'));
+        assert_eq!(found, ["3.", "2.", "1."]);
+    }
+
     #[test]
     fn li_with_block_child_has_marker_on_its_line() {
         // E93-M4: <li><p>x</p></li> puts its Marker on the <p>'s first line, so

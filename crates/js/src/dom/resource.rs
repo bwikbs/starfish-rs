@@ -88,9 +88,13 @@ fn source(state: &DomState, id: NodeId) -> Option<String> {
         .or_else(|| doc.get_attribute(id, "src").map(str::to_string)),
         "link" => {
             let rel = doc.get_attribute(id, "rel")?.to_ascii_lowercase();
+            let css = doc.get_attribute(id, "type").is_none_or(|t| {
+                t.trim().is_empty() || t.trim().eq_ignore_ascii_case("text/css")
+            });
             let loads = |r: &str| matches!(r, "stylesheet" | "preload" | "modulepreload");
             if !rel.split_ascii_whitespace().any(loads)
                 || doc.get_attribute(id, "disabled").is_some()
+                || rel == "stylesheet" && !css // E143-M7
                 || !super::script::connected(&doc, id)
             {
                 return None;

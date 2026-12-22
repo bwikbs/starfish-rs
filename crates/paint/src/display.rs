@@ -2724,7 +2724,8 @@ fn emit_text_control(
         FormControl::TextArea => match textarea_value(doc, id) {
             v if v.is_empty() => {
                 let p = doc.get_attribute(id, "placeholder").unwrap_or("");
-                (p.to_string(), true)
+                // E143-M7: a carriage return breaks the line, too.
+                (p.replace("\r\n", "\n").replace('\r', "\n"), true)
             }
             v => (v, false),
         },
