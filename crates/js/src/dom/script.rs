@@ -30,6 +30,9 @@ const MAX_DEPTH: u32 = 32;
 /// script inserts the next); the rest are left to the timer queue's budget.
 const MAX_PENDING_RUN: usize = 1000;
 
+/// The end of the name of a script the page may not read.
+pub(crate) const MUTED: &str = "#starfish-muted";
+
 /// Per-context dynamic-script state (in `DomState`). Plain data.
 #[derive(Default)]
 pub(crate) struct ScriptState {
@@ -227,9 +230,11 @@ fn prepare(ctx: &mut Context, id: NodeId) {
 
 /// E145-M4: the script of `id` came from this URL, and the page may read it (or not).
 pub(crate) fn came_from(ctx: &Context, id: NodeId, from: Option<(Url, bool)>) {
-    let Some((url, readable)) = from else { return };
+    let Some((mut url, readable)) = from else { return };
     with(ctx, |s| {
         if !readable {
+            // Another name than the same file has when the page may read it.
+            url.set_fragment(Some(&MUTED[1..]));
             s.muted.borrow_mut().insert(url.to_string());
         }
         s.from.borrow_mut().insert(id.index(), (url, readable));

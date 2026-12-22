@@ -155,7 +155,7 @@ fn fire(interface: &str, ty: &str, init: &[(&str, JsValue)], ctx: &mut Context) 
 /// An exception nothing caught: tell the window's `error` listeners. Returns what
 /// is left to say about it.
 pub(crate) fn exception(ctx: &mut Context, err: &JsError) -> Option<String> {
-    let text = format!("{err}");
+    let text = format!("{err}").replace(super::script::MUTED, "");
     // What such a listener throws is not reported to them again.
     if state(ctx, |s| s.reporting.replace(true)) != Some(false) {
         return Some(text);

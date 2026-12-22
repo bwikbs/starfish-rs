@@ -67,6 +67,7 @@ with the setters of `URL`, which are missing, and that wrong value was sent.
   exception whose innermost script function is one of a script the page may not
   read is told as `Script error.`, without the value; a rejection is not told.
   Code that such a script makes with `eval` or `new Function` counts as its own.
+  This holds for each load: a script the page loads with CORS as well is told in full there.
 - **M5**: `pushState` and `replaceState` keep the user name and the password.
 - **M6**: `import()` is refused in pages and workers; modules are not supported yet.
 

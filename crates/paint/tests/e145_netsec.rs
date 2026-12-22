@@ -108,6 +108,7 @@ fn other() -> Server {
         }
         _ if path == "/cors.js" => (200, vec![h(ANY)], h("throw Error('shared')")),
         _ if path == "/makes.js" => (200, vec![], h(MAKES)),
+        _ if path == "/both.js" => (200, vec![h(ANY)], h("throw Error('shared')")),
         _ if path == "/a.js" => (200, vec![], h("window.ran=1")),
         _ if path == "/calls.js" => (200, vec![], h("own('data')")),
         _ if path == "/red.svg" || path == "/shared.svg" => {
@@ -367,6 +368,14 @@ fn an_error_in_code_a_script_made_is_the_script_s() {
     assert_eq!(told("<script src=X/makes.js></script>"), ["Script_error."; 5]);
     let own = told("<script>setTimeout(() => (0, eval)('throw Error(1)'))</script>");
     assert_eq!(own, ["Uncaught_Error:_1"]);
+}
+
+#[test]
+fn each_load_of_a_script_says_if_it_is_readable() {
+    let plain = "<script src=X/both.js></script>";
+    let cors = "<script crossorigin src=X/both.js></script>";
+    let shared = "Uncaught_Error:_shared";
+    assert_eq!(told(&format!("{plain}{cors}{plain}")), ["Script_error.", shared, "Script_error."]);
 }
 
 #[test]
