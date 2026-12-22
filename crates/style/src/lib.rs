@@ -4462,6 +4462,9 @@ mod tests {
         assert_eq!(font_p("p { font: calc(10px + 5px) serif }").font_size, 15.0);
         // An `em` line-height resolves against the shorthand's size.
         assert_eq!(font_p("p { font: 20px/1.5em serif }").line_height, LineHeight::Px(30.0));
+        // E141-M2: of the element's own size.
+        let s = font_p("p { font: 20px/1.5em serif; font-size: 40px }");
+        assert_eq!(s.line_height, LineHeight::Px(60.0));
         assert_eq!(font_p("p { --f: bold 20px serif; font: var(--f) }").font_size, 20.0);
     }
 
@@ -5245,12 +5248,12 @@ mod tests {
             (1.0, 1.0, Length::Auto)
         );
 
-        // single number = grow; omitted basis defaults to 0.
+        // single number = grow; omitted basis defaults to 0%.
         let (doc3, t3) = style("<div>x</div>", "div { flex: 1 }");
         let d3 = t3.computed(find(&doc3, "div"));
         assert_eq!(
             (d3.flex_grow, d3.flex_shrink, d3.flex_basis.clone()),
-            (1.0, 1.0, Length::Px(0.0))
+            (1.0, 1.0, Length::Percent(0.0))
         );
 
         let (doc4, t4) = style("<div>x</div>", "div { flex: 2 3 40px }");

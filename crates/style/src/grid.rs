@@ -360,12 +360,14 @@ pub(crate) fn template_areas(comps: &[Component]) -> Option<Vec<Vec<String>>> {
     if matches!(comps, [Component::Keyword(k)] if k.eq_ignore_ascii_case("none")) {
         return Some(Vec::new());
     }
+    // E141-M2: a name is made of what an identifier is.
+    let part = |ch: char| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_') || !ch.is_ascii();
     let cell = |tok: &str| match tok.chars().all(|ch| ch == '.') {
-        true => ".".to_string(),
-        false => tok.to_ascii_lowercase(),
+        true => Some(".".to_string()),
+        false => tok.chars().all(part).then(|| tok.to_ascii_lowercase()),
     };
     let row = |c: &Component| match c {
-        Component::Str(s) => Some(s.split_ascii_whitespace().map(cell).collect()),
+        Component::Str(s) => s.split_ascii_whitespace().map(cell).collect::<Option<_>>(),
         _ => None,
     };
     let rows: Vec<Vec<String>> = comps.iter().map(row).collect::<Option<_>>()?;

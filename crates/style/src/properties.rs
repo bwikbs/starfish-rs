@@ -420,7 +420,8 @@ const PERTURBED: &str = "display:block;position:absolute;float:left;clear:both;\
     grid-template-areas:\"a\";aspect-ratio:7;object-fit:cover;isolation:isolate;mix-blend-mode:multiply;\
     clip-path:circle(7px);outline-width:7px;outline-style:solid;outline-offset:7px;\
     border-image-outset:7px;border-image-width:7px;border-image-repeat:round;border-image-source:url(x);\
-    text-wrap-mode:nowrap;text-wrap-style:balance;font-kerning:none;clip:rect(1px,2px,3px,4px)";
+    text-wrap-mode:nowrap;text-wrap-style:balance;font-kerning:none;clip:rect(1px,2px,3px,4px);\
+    direction:rtl"; // E141-M2
 
 fn perturbed_style() -> ComputedStyle {
     thread_local! {
@@ -1637,13 +1638,13 @@ pub(crate) fn apply_declaration(
             }
         }
         "flex-grow" => {
-            if let Some(g) = single_number(comps) {
-                style.flex_grow = g.max(0.0);
+            if let Some(g) = single_number(comps).filter(|g| *g >= 0.0) {
+                style.flex_grow = g;
             }
         }
         "flex-shrink" => {
-            if let Some(s) = single_number(comps) {
-                style.flex_shrink = s.max(0.0);
+            if let Some(s) = single_number(comps).filter(|s| *s >= 0.0) {
+                style.flex_shrink = s;
             }
         }
         "flex-basis" => {
@@ -5138,6 +5139,9 @@ fn as_display(comps: &[Component]) -> Option<Display> {
             let (a, b) = (a.to_ascii_lowercase(), b.to_ascii_lowercase());
             let is_outer = |s: &str| matches!(s, "block" | "inline" | "run-in");
             let (outer, inner) = if is_outer(&a) { (a, b) } else { (b, a) };
+            if !is_outer(&outer) {
+                return None; // E141-M2: `flex inline-flex`
+            }
             let inline = outer == "inline";
             match inner.as_str() {
                 "flow" => Some(if inline { Display::Inline } else { Display::Block }),
@@ -5309,6 +5313,9 @@ fn apply_flex_shorthand(
     for c in comps {
         match c {
             Component::Number(n) => {
+                if grow.is_some() && basis.is_some() {
+                    return; // E141-M2: the basis is not between the factors
+                }
                 if grow.is_none() {
                     grow = Some(*n);
                 } else if shrink.is_none() {
@@ -5328,7 +5335,9 @@ fn apply_flex_shorthand(
     if grow.is_some() || shrink.is_some() || basis.is_some() {
         style.flex_grow = grow.unwrap_or(0.0).max(0.0);
         style.flex_shrink = shrink.unwrap_or(1.0).max(0.0);
-        style.flex_basis = basis.unwrap_or(Length::Px(0.0)); // omitted basis = 0
+        // E141-M2: an omitted basis is `0%`, the content's size where the
+        // container has no definite size.
+        style.flex_basis = basis.unwrap_or(Length::Percent(0.0));
     }
 }
 
@@ -5652,8 +5661,6 @@ fn size_is_absolute(comps: &[Component]) -> Option<bool> {
 /// [/ <line-height>]? <family>#`, or one system font keyword. A valid value
 /// resets every font longhand it does not mention; an invalid one (no size, no
 /// family, junk) is ignored whole.
-// shortcut: an `em` line-height resolves against the shorthand's own size even
-// when another `font-size` declaration wins the cascade.
 // shortcut: a repeated prefix part (`bold bold`) is not rejected.
 fn apply_font_shorthand(style: &mut ComputedStyle, comps: &[Component], ctx: EmContext<'_>) {
     let mut f = ComputedStyle::initial();
@@ -5730,6 +5737,17 @@ fn apply_font_shorthand(style: &mut ComputedStyle, comps: &[Component], ctx: EmC
     f.font_size = size;
     f.font_size_absolute = size_is_absolute(size_of).unwrap_or(style.font_size_absolute);
     copy_property(style, &f, "font");
+}
+
+/// E141-M2: the line height of the `font` shorthand `comps`, when it is in the
+/// `em` of the element, whose size another declaration has set.
+pub(crate) fn font_line_height(style: &mut ComputedStyle, comps: &[Component], ctx: EmContext<'_>) {
+    let slash = comps.iter().position(|c| matches!(c, Component::Raw(s) if s == "/"));
+    if let Some(lh @ Component::Dimension { .. }) = slash.and_then(|i| comps.get(i + 1)) {
+        let lh = std::slice::from_ref(lh);
+        let of = line_height_of(lh, style.font_size, ctx.root_font_size, ctx.viewport);
+        style.line_height = of.unwrap_or(style.line_height);
+    }
 }
 
 fn line_height_of(
@@ -8115,6 +8133,7 @@ mod e34m3_tests {
         assert_eq!(as_display(&[kw("run-in")]), Some(Display::Block));
         // bogus → None (caller leaves inherited/initial)
         assert_eq!(as_display(&[kw("frob"), kw("nicate")]), None);
+        assert_eq!(as_display(&[kw("flex"), kw("inline-flex")]), None); // E141-M2
     }
 }
 
@@ -8852,10 +8871,11 @@ mod e107_tests {
             let s = apply_all(&[("flex", "2 3 9px"), ("flex", v)]);
             (s.flex_grow, s.flex_shrink, s.flex_basis)
         };
-        for v in ["0 0 4", "0 1 1", "1 1 0 0", "1 1 -5px", "1 2px 3px"] {
+        for v in ["0 0 4", "0 1 1", "1 1 0 0", "1 1 -5px", "1 2px 3px", "1 0% 1"] {
             assert_eq!(flex(v), (2.0, 3.0, Length::Px(9.0)), "{v}");
         }
         assert_eq!(flex("0 1 0"), (0.0, 1.0, Length::Px(0.0)));
+        assert_eq!(flex("1"), (1.0, 1.0, Length::Percent(0.0))); // E141-M2
     }
 
     #[test]
@@ -9051,6 +9071,11 @@ mod e107_m7_tests {
             ("margin-inline", "10px auto 20px"),
             ("border", "thin double green 1px"),
         ] {
+            assert_eq!(declaration_valid(p, v), Some(false), "{p}: {v}");
+        }
+        // E141-M2
+        let bad = [("direction", "ltr rtl"), ("grid-template-areas", "'$'"), ("flex-grow", "-1")];
+        for (p, v) in bad {
             assert_eq!(declaration_valid(p, v), Some(false), "{p}: {v}");
         }
         // Valid values the cascade doesn't apply stay undecided (E98-M6).

@@ -29,7 +29,7 @@ use crate::tracks::{size_tracks, Room};
 /// The probe width for max-content.
 // shortcut: a line wider than this is measured as this wide; harmless while
 // shrink-to-fit takes min(max-content, available).
-const MAX_PROBE: f32 = 100_000.0;
+pub(crate) const MAX_PROBE: f32 = 100_000.0;
 
 /// Content-box widths of a box (padding, border and margins excluded).
 #[derive(Debug, Clone, Copy, PartialEq)]

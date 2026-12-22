@@ -3329,11 +3329,12 @@ pub(crate) fn layout_inline(
     // E108-M7: `position: relative` moves the atomic inlines and inline boxes.
     let relative = |r: &BoxStyleRef| lookup_style(r, styled, &container_style).position == Position::Relative;
     if decos.iter().any(relative) || atomics_relative {
+        let cb_h = b.children.first().and_then(|c| c.cb_height); // E141-M2: `b`'s own height
         let offset = |k: &LayoutBox| {
             let up = std::iter::successors(Some(k.style.node()), |&n| doc.parent(n));
             let inside = up.take_while(|&n| n != b.style.node()).filter_map(|n| styled.get(n));
             inside
-                .map(|s| relative_offset(s, origin.width, k.cb_height, dir == Direction::Rtl))
+                .map(|s| relative_offset(s, origin.width, cb_h, dir == Direction::Rtl))
                 .fold((0.0, 0.0), |a, d| (a.0 + d.0, a.1 + d.1))
         };
         for k in line_boxes.iter_mut().flat_map(|l| &mut l.children) {

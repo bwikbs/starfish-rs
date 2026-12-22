@@ -169,7 +169,10 @@ impl Cx<'_> {
         }
         let mut width = room;
         if auto_width {
+            // E141-M2: a percentage counts for nothing in a probe.
+            let by_probe = b.probe && !matches!(style.min_width, Length::Px(_));
             let least = resolve(&style.min_width, cbw)
+                .filter(|_| !by_probe)
                 .map_or(0.0, |w| content_from_specified(w, style.box_sizing, pb_h));
             width = room.min(preferred(&columns, self.in_item(b.style.node())) + spacing).max(least);
         }

@@ -7744,4 +7744,34 @@ mod tests {
         let boxes = border_boxes(html, css, &["a", "b"]);
         assert_eq!(boxes, [(3.0, -4.0, 20.0, 10.0), (20.0, 0.0, 20.0, 10.0)]);
     }
+
+    #[test]
+    fn flex_percentages_are_of_what_they_should_be() {
+        // E141-M2: a gap, of the container's own width; an item's percentage
+        // minimum in a probe, of nothing (a table here); `flex: 1` in a column
+        // without a height, the content's height; what is in an item, of its
+        // used height.
+        let html = "<div class=f style='width:100px;column-gap:10%'><p id=a></p><p id=b></p></div>\
+                    <div class=f style='width:100px'>\
+                    <p id=t style='display:table;min-width:50%'></p></div>\
+                    <div class='f c'><p id=c style='flex:1;min-height:0'><b></b></p></div>\
+                    <div class='f c'><p style='flex-basis:30px;height:60px'><b id=d></b></p></div>\
+                    <div class=f><p><i id=e></i></p><p style='height:40px'></p></div>";
+        let css = ".f{display:flex} .c{flex-direction:column} p{margin:0;width:10px} \
+                   b{display:block;height:100%} #c b{height:8px} \
+                   i{display:block;position:relative;top:50%}";
+        let boxes = border_boxes(html, css, &["a", "b", "t", "c", "d", "e"]);
+        assert_eq!((boxes[0].0, boxes[1].0), (0.0, 20.0));
+        assert_eq!((boxes[2].2, boxes[3].3, boxes[4].3), (50.0, 8.0, 30.0));
+        assert_eq!(boxes[5].1, boxes[4].1 + 30.0 + 20.0);
+    }
+
+    #[test]
+    fn form_control_with_a_percentage_width_shrinks() {
+        // E141-M2: its automatic minimum is its content's size.
+        let html = "<div><input type=checkbox id=a><p id=b></p></div>";
+        let css = "div{display:flex;width:100px} input,p{margin:0;width:100%}";
+        let boxes = border_boxes(html, css, &["a", "b"]);
+        assert_eq!((boxes[0].2, boxes[1].2), (50.0, 50.0));
+    }
 }

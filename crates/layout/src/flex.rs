@@ -13,7 +13,7 @@ use std::borrow::Cow;
 use starfish_dom::Document;
 use starfish_style::{
     AlignItems, AlignSelf, ComputedStyle, ContentSize, Direction, Display, FlexWrap, JustifyContent,
-    Length, StyledTree,
+    Length, Position, StyledTree,
 };
 
 use crate::block::{
@@ -103,7 +103,10 @@ impl Cx<'_> {
             BoxStyleRef::Anonymous(_) => self.uses_height(c),
             _ => {
                 let s = style_of(self.styled, c);
-                percent(&s.height) || percent(&s.min_height) || percent(&s.max_height)
+                // E141-M2: so does how far a relative box is moved.
+                let moved = percent(&s.top) || percent(&s.bottom);
+                let sized = percent(&s.height) || percent(&s.min_height) || percent(&s.max_height);
+                sized || moved && s.position == Position::Relative
             }
         };
         self.fills_height(child) || child.children.iter().any(in_percent)
@@ -156,7 +159,6 @@ struct FlexLine {
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn layout_flex(
     b: &mut LayoutBox,
-    containing: Dimensions,
     self_style: &ComputedStyle,
     def_h: Option<f32>,
     styled: &StyledTree,
@@ -169,10 +171,6 @@ pub(crate) fn layout_flex(
     let row = dir.is_row();
     let content = b.dimensions.content;
     let cx = Cx { styled, doc, m, images, cache, cbw: content.width, probe: b.probe };
-
-    let gap = |l| resolve_or_zero(l, containing.content.width);
-    let (row_gap, col_gap) = (gap(&self_style.row_gap), gap(&self_style.column_gap));
-    let (main_gap, cross_gap) = if row { (col_gap, row_gap) } else { (row_gap, col_gap) };
 
     // The content height within the container's min / max-height.
     let d = b.dimensions;
@@ -189,6 +187,11 @@ pub(crate) fn layout_flex(
     let (main_size, cross_size) =
         if row { (Some(content.width), height) } else { (height, Some(content.width)) };
     let single = self_style.flex_wrap == FlexWrap::Nowrap;
+    // E141-M2: a percentage is of the container's own content box.
+    let gap = |l, of: Option<f32>| resolve_or_zero(l, of.unwrap_or(0.0));
+    let (row_gap, col_gap) = (&self_style.row_gap, &self_style.column_gap);
+    let (main_gap, cross_gap) = if row { (col_gap, row_gap) } else { (row_gap, col_gap) };
+    let (main_gap, cross_gap) = (gap(main_gap, main_size), gap(cross_gap, cross_size));
 
     let mut children = std::mem::take(&mut b.children);
     // E107-M2: lay out and paint in order-modified document order (Flexbox
@@ -587,6 +590,10 @@ pub(crate) fn item_content_widths(
     cache: &LayoutCache,
 ) -> ContentWidths {
     if child.replaced_block {
+        // E141-M2: the content of a form control does not follow a percentage.
+        let own = child.kind == BoxKind::FormControl
+            && !matches!(style_of(styled, child).width, Length::Px(_));
+        let cbw = if own { crate::intrinsic::MAX_PROBE } else { cbw };
         let cb = Dimensions {
             content: Rect {
                 x: 0.0,
@@ -704,7 +711,10 @@ fn layout_in_column(child: &mut LayoutBox, it: &mut FlexItem, line: Option<f32>,
     // E94-M6: in a definite-height column the post-flexing main size is
     // definite (§9.8 rule 2). Else percentages inside do not see it.
     // shortcut: those of a flex or grid container's children do.
-    let sees = definite || (it.used - it.base).abs() > EPSILON && cx.fills_height(child);
+    // E141-M2: so they do when the item has a height, which this one is instead of.
+    let sees = definite
+        || matches!(s.height, Length::Px(_))
+        || (it.used - it.base).abs() > EPSILON && cx.fills_height(child);
     let height = sees.then_some(it.used);
     cx.layout(child, width, height);
     child.dimensions.content.height = crate::table::at_least_rows(child, &it.style, it.used);

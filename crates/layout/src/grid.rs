@@ -437,7 +437,6 @@ pub(crate) fn layout_grid(
     let content_y = b.dimensions.content.y;
     let content_w = b.dimensions.content.width;
     let col_gap = resolve_or_zero(&self_style.column_gap, content_w);
-    let row_gap = resolve_or_zero(&self_style.row_gap, content_w);
     let mut columns = Axis::new(
         &self_style.grid_template_columns,
         &self_style.grid_template_columns_autorepeat,
@@ -447,6 +446,7 @@ pub(crate) fn layout_grid(
     );
     // E31-M2: masonry packs items by shortest column instead of forming rows.
     if self_style.grid_masonry_rows {
+        let row_gap = resolve_or_zero(&self_style.row_gap, content_w);
         return layout_masonry(
             b, content_x, content_y, content_w, col_gap, row_gap, &columns.tracks, styled,
             doc, m, images, cache,
@@ -466,6 +466,8 @@ pub(crate) fn layout_grid(
     };
     let explicit_h = def_h.or_else(|| specified_content_height(b, self_style)).or_else(ratio_h);
 
+    // E141-M2: a percentage is of the content height.
+    let row_gap = resolve_or_zero(&self_style.row_gap, explicit_h.unwrap_or(0.0));
     let mut rows = Axis::new(
         &self_style.grid_template_rows,
         &self_style.grid_template_rows_autorepeat,

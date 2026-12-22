@@ -371,7 +371,7 @@ pub(crate) fn layout_block_sized(
         // E95-M4: a flexed / stretched size fixed by the caller is this flex
         // container's own definite height for its items.
         let h =
-            crate::flex::layout_flex(b, containing, &style, def_h, styled, doc, m, images, cache);
+            crate::flex::layout_flex(b, &style, def_h, styled, doc, m, images, cache);
         b.dimensions.content.height = h;
     } else if matches!(style.display, Display::Grid | Display::InlineGrid) {
         // Grid container: the grid algorithm replaces the children+height phase.
