@@ -5,7 +5,8 @@
 use std::collections::HashMap;
 
 use starfish_dom::Document;
-use starfish_layout::{in_inline, lens, preserves_3d, BoxKind, BoxStyleRef, LayoutBox, Map};
+use starfish_layout::{has_plane, in_inline, lens, preserves_3d};
+use starfish_layout::{BoxKind, BoxStyleRef, LayoutBox, Map};
 use starfish_style::{Display, Position, StyledTree};
 
 use crate::{display, scene, Space};
@@ -405,17 +406,21 @@ pub(crate) fn each<'a>(
     f: &mut dyn FnMut(&'a LayoutBox, Space) -> bool,
 ) {
     fn go<'a>(
-        (b, own): (&'a LayoutBox, bool),
+        (b, own, hidden): (&'a LayoutBox, bool, bool), // `hidden`: its parent's side
         at: ByPosition<Space>,
         styled: &StyledTree,
         doc: &Document,
         f: &mut dyn FnMut(&'a LayoutBox, Space) -> bool,
     ) {
+        if hidden && own && !has_plane(b, styled) {
+            return;
+        }
         let sp = at.of(b, styled);
         let sp = if own { sp.of(b, styled, doc) } else { sp };
         // E148-M2: what is in one space with it can face the other way.
         let away = own && sp.at.hides(b, styled);
-        if away && !preserves_3d(b, styled) || !away && !f(b, sp) {
+        let away = away || hidden && !own;
+        if away && own && !preserves_3d(b, styled) || !away && !f(b, sp) {
             return;
         }
         let inner = if own { sp.entered(b, styled) } else { sp };
@@ -428,10 +433,10 @@ pub(crate) fn each<'a>(
         }
         let at = into;
         for c in b.children() {
-            go((c, display::owns_effects(c, b)), at, styled, doc, f);
+            go((c, display::owns_effects(c, b), away), at, styled, doc, f);
         }
     }
-    go((b, true), ByPosition::default(), styled, doc, f);
+    go((b, true, false), ByPosition::default(), styled, doc, f);
 }
 
 #[cfg(test)]

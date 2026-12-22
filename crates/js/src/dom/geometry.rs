@@ -16,8 +16,8 @@ use std::rc::Rc;
 use boa_engine::{Context, JsNativeError, JsResult, JsValue};
 use starfish_dom::{Document, NodeId};
 use starfish_layout::{
-    preserves_3d, transform_of, BoxKind, BoxStyleRef, DefaultMeasurer, Dimensions, LayoutBox,
-    Place, Rect, Rects,
+    has_plane, preserves_3d, transform_of, BoxKind, BoxStyleRef, DefaultMeasurer, Dimensions,
+    LayoutBox, Place, Rect, Rects,
     TextMeasurer,
 };
 use starfish_style::{Position, StyledTree, Visibility};
@@ -355,6 +355,8 @@ pub(crate) fn elements_at(ctx: &mut Context, at: (f32, f32)) -> JsResult<Vec<Nod
         place: Place,
         /// The boxes there are in one space with their parent.
         shared: bool,
+        /// Their parent shows its back, which it hides.
+        hidden: bool,
     }
     fn walk(
         b: &LayoutBox,
@@ -369,6 +371,13 @@ pub(crate) fn elements_at(ctx: &mut Context, at: (f32, f32)) -> JsResult<Vec<Nod
             Some(Position::Fixed) => at[2],
             _ => at[0],
         };
+        // (A line or an anonymous box has the style of the element it is in.)
+        use BoxKind::{AnonymousBlock, LineBox, TextRun};
+        let part = matches!(b.kind(), LineBox | AnonymousBlock | TextRun);
+        let node = !part && !matches!(b.style, BoxStyleRef::Anonymous(_));
+        if own.hidden && node && !(own.shared && has_plane(b, styled)) {
+            return; // on the side of its parent that is not seen
+        }
         let mut outer = at;
         let (from, shares) = (out.len(), preserves_3d(b, styled));
         let mut hit = own;
@@ -376,8 +385,9 @@ pub(crate) fn elements_at(ctx: &mut Context, at: (f32, f32)) -> JsResult<Vec<Nod
             hit.place = own.place.of(b, styled, Some(doc));
             let there = hit.place.back(page);
             let there = there.filter(|_| !own.at.0.is_nan() && !hit.place.hides(b, styled));
-            // Nothing in it is there, but what turns in one space with it.
-            if there.is_none() && !shares {
+            // Nothing in it is there, but what turns in one space with it; if it is
+            // cut away, that neither.
+            if there.is_none() && (!shares || own.at.0.is_nan()) {
                 return;
             }
             let (at, near) = there.unwrap_or(((f32::INFINITY, f32::INFINITY), 0.0));
@@ -391,7 +401,7 @@ pub(crate) fn elements_at(ctx: &mut Context, at: (f32, f32)) -> JsResult<Vec<Nod
         let id = b.style.node();
         let element = matches!(b.style, BoxStyleRef::Node(_)) && doc.tag_name(id).is_some();
         let seen = b.style(styled).is_some_and(|s| s.visibility == Visibility::Visible);
-        if element && seen && inside(b.dimensions().border_box()) {
+        if element && seen && (node || !own.hidden) && inside(b.dimensions().border_box()) {
             out.push((id, hit.near));
         }
         let mut by = (0.0, 0.0);
@@ -403,12 +413,12 @@ pub(crate) fn elements_at(ctx: &mut Context, at: (f32, f32)) -> JsResult<Vec<Nod
             hit.at = if cut { (f32::NAN, f32::NAN) } else { (at.0 + x, at.1 + y) };
         }
         let places = hit.place.within(outer.map(|h| h.place), b, styled, by);
-        let element = matches!(b.style, BoxStyleRef::Node(_));
-        hit.shared = shares || own.shared && !element;
+        hit.shared = shares || own.shared && !node;
+        hit.hidden = own.hidden && !node || shares && hit.place.hides(b, styled);
         let (absolute, fixed) = b.holds(styled);
         outer[0] = hit;
         for (h, holds) in outer[1..].iter_mut().zip([absolute, fixed]) {
-            *h = if holds { hit } else { Hit { shared: h.shared && !element, ..*h } };
+            *h = if holds { hit } else { Hit { shared: h.shared && !node, ..*h } };
         }
         outer.iter_mut().zip(places).for_each(|(h, p)| h.place = p);
         b.children().iter().for_each(|c| walk(c, outer, page, doc, styled, out));
@@ -421,7 +431,7 @@ pub(crate) fn elements_at(ctx: &mut Context, at: (f32, f32)) -> JsResult<Vec<Nod
     let at = (at.0 + scroll.0, at.1 + scroll.1);
     let mut out = with_tree(ctx, |root, styled| {
         let mut out = vec![(root.style.node(), 0.0)];
-        let hit = Hit { at, near: 0.0, place: Place::default(), shared: false };
+        let hit = Hit { at, near: 0.0, place: Place::default(), shared: false, hidden: false };
         walk(root, [hit; 3], at, &shared.borrow(), styled, &mut out);
         out.into_iter().map(|p| p.0).collect::<Vec<_>>()
     })?;

@@ -13,6 +13,9 @@ use crate::rects::{concat, transform_about, transform_of, Matrix};
 /// Nearer to the eye than this (`w`, 1 being where the page is) nothing is seen.
 const NEAR: f64 = 1.0 / 1024.0;
 
+/// A `w` as small as this is 0 but for rounding: just beside the eye.
+const NONE: f64 = 1e-6;
+
 /// A transform: of the plane, or in space.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Map {
@@ -49,7 +52,7 @@ impl Map {
             m[i] = 0.0;
         }
         m[10] = 1.0;
-        if m[3] == 0.0 && m[7] == 0.0 && m[15] > 0.0 {
+        if m[3] == 0.0 && m[7] == 0.0 && m[15] > NONE {
             let w = m[15];
             [0, 1, 4, 5, 12, 13, 15].iter().for_each(|&i| m[i] /= w);
         }
@@ -131,7 +134,10 @@ impl Map {
         let corners = [(r.x, r.y), (x, r.y), (x, y), (r.x, y)];
         around(corners.into_iter().map(|(x, y)| {
             let [x, y, _, w] = self.at(x, y);
-            let w = if w == 0.0 { 1.0 } else { w };
+            // (Not divided, it is a way from the place of the box.)
+            if w.abs() < NONE {
+                return [f64::from(r.x) + x, f64::from(r.y) + y];
+            }
             [x / w, y / w]
         }))
     }
@@ -265,6 +271,15 @@ pub fn in_inline(b: &LayoutBox, styled: &StyledTree, doc: &Document) -> bool {
     let up = std::iter::successors(doc.parent(n), |&n| doc.parent(n));
     let mut shown = up.filter_map(|n| styled.get(n)).filter(|s| s.display != Display::Contents);
     shown.next().is_some_and(|s| s.display == Display::Inline)
+}
+
+/// `b`, a child in a space, has a place of its own there: it is seen also when the
+/// side of its parent that it is on is not.
+pub fn has_plane(b: &LayoutBox, styled: &StyledTree) -> bool {
+    let own = |s: &ComputedStyle| s.will_change_cb || s.backface_visibility_hidden;
+    transform_of(b, styled).is_some()
+        || preserves_3d(b, styled)
+        || of_element(b) && b.own_style(styled).is_some_and(own)
 }
 
 /// What is directly in `b` is in one space with it.
@@ -401,6 +416,23 @@ mod tests {
         assert_eq!(Map::of(&side).back((0.0, 0.0)), None);
         let near = Map::of(&mul4(&perspective4(100.0), &translate4(0.0, 0.0, 150.0)));
         assert_eq!((near.outline(r), near.back((50.0, 50.0))), (Vec::new(), None));
+    }
+
+    #[test]
+    fn a_corner_beside_the_eye_is_not_divided() {
+        // A door that is open, its edge at the eye but for rounding; as Chrome has it.
+        let r = Rect { x: 0.0, y: 0.0, width: 300.0, height: 200.0 };
+        let door = Rect { x: 20.0, y: 20.0, ..r };
+        let turn = SpaceFn::Rotate([0.0, 1.0, 0.0], -90f32.to_radians()).matrix((0.0, 0.0));
+        let turn = about((20.0, 120.0, 0.0), &turn);
+        let eye = about((170.0, 120.0, 0.0), &perspective4(300.0));
+        let door = Map::of(&mul4(&eye, &turn)).rect(door);
+        let door = [door.x, door.y, door.width, door.height].map(f32::round);
+        assert_eq!(door, [-130.0, -80.0, 150.0, 300.0]);
+        // As far as that: all of it is there.
+        let at = about((150.0, 100.0, 0.0), &perspective4(299.99997));
+        let near = Map::of(&mul4(&at, &translate4(0.0, 0.0, 299.99997)));
+        assert_eq!((near.rect(r).width, near.flattened().rect(r).width), (300.0, 300.0));
     }
 
     #[test]

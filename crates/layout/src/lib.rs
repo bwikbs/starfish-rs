@@ -28,7 +28,7 @@ mod space; // E148-M1
 mod table;
 pub use pin::{pin, unpin}; // E108-M8
 pub use space::{moves_svg, svg_transform}; // E148-M4
-pub use space::{in_inline, invert3, lens, preserves_3d, Map, Place}; // E148-M1
+pub use space::{has_plane, in_inline, invert3, lens, preserves_3d, Map, Place}; // E148-M1
 pub use rects::{transform_matrix, transform_of, untransform, Rects}; // E108-M7
 pub use table::BorderLine; // E108-M7
 mod tracks;

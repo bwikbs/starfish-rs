@@ -84,6 +84,7 @@ Outside of the list, reftests that failed at the baseline and are equal now:
 | **E148-M4** | CSS transforms on SVG content; strict attributes; gradient percentages; `<switch>`. | `paint/src/{display,svg_path}.rs`, `js/src/dom/svg_dom.js` | `transform-box/*`, `svg-*-014` | ✅ |
 | **E148-M5** | Effects under a scale; sharp clips on whole pixels. | `paint/src/{shift,display}.rs` | `scale-transform-filtered-text` | ✅ |
 | **E148-M7** | Review: overflow past the eye, absolute boxes in space, bounded layers, `<g>` measured once, `getCTM` with percentages, unitless `-webkit-perspective`. | `layout/src/space.rs`, `paint/src/{perspective,shift,raster,display}.rs`, `js/src/dom/{geometry,svg}.rs`, `css/src/parser.rs` | unit tests that count layers and boxes, `e105_view` | ✅ |
+| **E148-M8** | Review: a corner beside the eye, hits in what is cut away or on a hidden side. | `layout/src/space.rs`, `js/src/dom/geometry.rs`, `paint/src/order.rs` | unit test, `e105_view` | ✅ |
 | **E148-M6** | Integration: every list against `tests/wpt/baseline/`; bench; HANDOFF. | docs | | |
 
 ## Left

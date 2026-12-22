@@ -305,3 +305,27 @@ fn a_box_between_ends_the_space_of_its_containing_block() {
     );
     assert_eq!(log, ["67 104 67 103"]);
 }
+
+// E148-M8
+#[test]
+fn what_is_cut_away_or_on_a_hidden_side_is_not_hit() {
+    let side = "position:absolute;width:100px;height:80px;backface-visibility:hidden;\
+         transform-style:preserve-3d";
+    let (_, log) = start(&format!(
+        "<div style='position:relative;width:100px;height:80px;overflow:hidden'>\
+         <div style='width:100px;height:80px;transform-style:preserve-3d'>\
+         <div id=cut style='width:200px;height:80px;transform:translateZ(1px)'></div></div></div>\
+         <div id=k style='height:80px;width:100px;transform-style:preserve-3d;\
+         transform:rotateY(180deg)'><div id=b style='{side};transform:rotateY(180deg)'>\
+         <p id=back style='margin:0;height:40px'>Back</p></div><div id=f style='{side}'>\
+         <p id=front style='margin:0;height:40px'>Front</p>\
+         <div id=out style='height:20px;transform:translateZ(5px)'></div></div></div>\
+         <script>\
+         const all = (x, y) => document.elementsFromPoint(x, y).map((e) => e.id);\
+         const at = (x, y) => all(x, y).filter(Boolean).join();\
+         console.log(at(50, 40), at(150, 40) || 'none', at(50, 100), at(50, 130));\
+         </script>",
+    ));
+    // (What is turned on its own is seen from behind, too.)
+    assert_eq!(log, ["cut none back,b,k b,k,out"]);
+}
