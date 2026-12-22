@@ -24,19 +24,21 @@ Whatever a page does to its built-ins:
 ## Where it stands
 
 The 238 testharness files of the area; 33 of them are parts of other tests and never
-report. At the baseline 6 passed, now 163 do; the subtests went from 146 to 676.
+report. At the baseline 6 passed, now 160 do; the subtests went from 146 to 673.
+Three more did (`{json,text}-module/repeated-imports`, `dynamic-imports-fetch-error`),
+one subtest each: they want a failed fetch to be kept, which Chrome does not do.
 
 | Cause | Tests | Files | Passed before | Pass now |
 |---|---|---|---|---|
-| no module scripts, `import()` or `import.meta` (M1, M3) | `the-script-element/{module,microtasks,execution-timing,import-attributes}/*`, `nomodule-*` | 125 | 5 | 91 |
-| no JSON, CSS or text modules (M3) | `{json,css,text}-module/*`, `connect-src-json-import-*` | 52 | 1 | 35 |
+| no module scripts, `import()` or `import.meta` (M1, M3) | `the-script-element/{module,microtasks,execution-timing,import-attributes}/*`, `nomodule-*` | 125 | 5 | 90 |
+| no JSON, CSS or text modules (M3) | `{json,css,text}-module/*`, `connect-src-json-import-*` | 52 | 1 | 33 |
 | no import maps (M4) | `import-maps/*` | 46 | 0 | 37 |
 | shared and `data:` workers, `document.write()` (M5) | `workers/modules/*`, `document-write/module-*` | 15 | 0 | 0 |
 
 Of tests outside of this list, `workers/modules/dedicated-worker-import*`,
 `preload/modulepreload-sri*`, the `*.any.worker-module.html` of the area and
 several form tests that are written as modules pass now. The 77 files of `url/`:
-8 → 35 (1708 → 2788 subtests).
+8 → 37 (1708 → 2796 subtests).
 
 `render-blocking/remove-element-unblocks-rendering.optional` has 1 of 8 subtests
 where it had 4: a module that never ran could not be late.
