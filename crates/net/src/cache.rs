@@ -62,6 +62,10 @@ impl<L: ResourceLoader> ResourceLoader for CachingLoader<L> {
         self.inner.request(req)
     }
 
+    fn request_many(&self, reqs: &[NetRequest]) -> Vec<Result<NetResponse, LoadError>> {
+        self.inner.request_many(reqs)
+    }
+
     fn cookies(&self, url: &Url) -> String {
         self.inner.cookies(url)
     }

@@ -109,33 +109,44 @@ impl ResourceLoader for RouterLoader {
         if !urls.iter().any(|u| matches!(u.scheme(), "http" | "https")) {
             return urls.iter().map(|u| self.fetch(u)).collect();
         }
-        let next = AtomicUsize::new(0);
-        let mut out: Vec<Option<Result<Resource, LoadError>>> = urls.iter().map(|_| None).collect();
-        std::thread::scope(|s| {
-            let worker = || {
-                let mut done = Vec::new();
-                loop {
-                    let i = next.fetch_add(1, Ordering::Relaxed);
-                    let Some(url) = urls.get(i) else { break done };
-                    done.push((i, self.fetch(url)));
-                }
-            };
-            let workers: Vec<_> = (0..FETCH_THREADS.min(urls.len()))
-                .map(|_| s.spawn(worker))
-                .collect();
-            for w in workers {
-                for (i, r) in w.join().unwrap_or_default() {
-                    out[i] = Some(r);
-                }
-            }
-        });
         // Loaders never panic; a lost result still comes back as an error.
         let lost = |u: &Url| Err(LoadError::Network(format!("fetch thread failed: {u}")));
-        out.into_iter()
-            .zip(urls)
-            .map(|(r, u)| r.unwrap_or_else(|| lost(u)))
-            .collect()
+        let done = overlap(urls, |u| self.fetch(u)).into_iter().zip(urls);
+        done.map(|(r, u)| r.unwrap_or_else(|| lost(u))).collect()
     }
+
+    /// E147-M2: as `fetch_many`.
+    fn request_many(&self, reqs: &[NetRequest]) -> Vec<Result<NetResponse, LoadError>> {
+        let lost = |r: &NetRequest| {
+            Err(LoadError::Network(format!("fetch thread failed: {}", r.url)))
+        };
+        let done = overlap(reqs, |r| self.request(r)).into_iter().zip(reqs);
+        done.map(|(res, req)| res.unwrap_or_else(|| lost(req))).collect()
+    }
+}
+
+/// `one` of each item, on up to `FETCH_THREADS` threads. `None`: its thread failed.
+fn overlap<I: Sync, T: Send>(items: &[I], one: impl Fn(&I) -> T + Sync) -> Vec<Option<T>> {
+    let next = AtomicUsize::new(0);
+    let mut out: Vec<Option<T>> = items.iter().map(|_| None).collect();
+    std::thread::scope(|s| {
+        let worker = || {
+            let mut done = Vec::new();
+            loop {
+                let i = next.fetch_add(1, Ordering::Relaxed);
+                let Some(item) = items.get(i) else { break done };
+                done.push((i, one(item)));
+            }
+        };
+        let workers: Vec<_> =
+            (0..FETCH_THREADS.min(items.len())).map(|_| s.spawn(worker)).collect();
+        for w in workers {
+            for (i, r) in w.join().unwrap_or_default() {
+                out[i] = Some(r);
+            }
+        }
+    });
+    out
 }
 
 /// Concurrent fetches per `fetch_many` (browsers open six per host).

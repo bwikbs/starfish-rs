@@ -58,6 +58,25 @@ impl Csp {
         })
     }
 
+    /// E147-M2: may a script of `url` be loaded, or what a module script imports from
+    /// there? As `allows_url`, but with `'strict-dynamic'` (CSP3 §8.2) only the nonce,
+    /// or that no parser made the script that asks (`parser`), counts.
+    pub fn allows_script(
+        &self,
+        directive: &str,
+        url: &Url,
+        nonce: Option<&str>,
+        parser: bool,
+    ) -> bool {
+        self.policies.iter().all(|p| match p.list(directive) {
+            Some(list) if directive == "script-src" && is_strict(list) => {
+                !parser || has_nonce(list, nonce)
+            }
+            None => true,
+            Some(list) => has_nonce(list, nonce) || list.iter().any(|s| self.matches(s, url)),
+        })
+    }
+
     /// May inline content run (`<script>` / `<style>` text, or with `text`
     /// `None` an `on*` / `style=""` attribute)? CSP3 §6.7.3.3: a matching
     /// nonce or hash, else `'unsafe-inline'` unless a nonce or hash is listed.
@@ -247,6 +266,10 @@ fn keyword(expr: &str, kw: &str) -> bool {
     expr.eq_ignore_ascii_case(kw)
 }
 
+fn is_strict(list: &[String]) -> bool {
+    list.iter().any(|s| keyword(s, "'strict-dynamic'"))
+}
+
 fn is_nonce(expr: &str) -> bool {
     expr.len() > 8 && expr[..7].eq_ignore_ascii_case("'nonce-") && expr.ends_with('\'')
 }
@@ -262,7 +285,10 @@ fn has_nonce(list: &[String], nonce: Option<&str>) -> bool {
 
 /// A hash source's algorithm and base64 digest.
 fn hash_of(expr: &str) -> Option<(&'static ring::digest::Algorithm, &str)> {
-    let inner = expr.strip_prefix('\'')?.strip_suffix('\'')?;
+    digest_of(expr.strip_prefix('\'')?.strip_suffix('\'')?)
+}
+
+fn digest_of(inner: &str) -> Option<(&'static ring::digest::Algorithm, &str)> {
     let (alg, b64) = inner.split_once('-')?;
     let alg = match alg.to_ascii_lowercase().as_str() {
         "sha256" => &ring::digest::SHA256,
@@ -275,10 +301,29 @@ fn hash_of(expr: &str) -> Option<(&'static ring::digest::Algorithm, &str)> {
 
 /// Does `text`'s digest match the hash source `expr` (base64 or base64url)?
 fn hash_matches(expr: &str, text: &str) -> bool {
-    let Some((alg, b64)) = hash_of(expr) else {
-        return false;
+    hash_of(expr).is_some_and(|(alg, b64)| digest_is(alg, b64, text.as_bytes()))
+}
+
+/// E145-M1: do `bytes` match the `integrity` attribute `meta` (SRI §3.3.5): one
+/// of the digests of its strongest algorithm? One without a known digest asks for
+/// nothing.
+pub fn integrity_matches(meta: &str, bytes: &[u8]) -> bool {
+    let tokens = meta.split_ascii_whitespace().filter_map(|t| t.split('?').next());
+    let base64 = |d: &&str| {
+        let d = d.trim_end_matches('=');
+        !d.is_empty() && d.chars().all(|c| c.is_ascii_alphanumeric() || "+/-_".contains(c))
     };
-    let digest = ring::digest::digest(alg, text.as_bytes());
+    let known = tokens.filter_map(digest_of).filter(|(_, digest)| base64(digest));
+    let known: Vec<_> = known.collect();
+    let Some(best) = known.iter().map(|(alg, _)| alg.output_len()).max() else {
+        return true;
+    };
+    let mut strong = known.iter().filter(|(alg, _)| alg.output_len() == best);
+    strong.any(|(alg, b64)| digest_is(alg, b64, bytes))
+}
+
+fn digest_is(alg: &'static ring::digest::Algorithm, b64: &str, bytes: &[u8]) -> bool {
+    let digest = ring::digest::digest(alg, bytes);
     let ours = base64::engine::general_purpose::STANDARD.encode(digest.as_ref());
     let theirs = b64.replace('-', "+").replace('_', "/");
     ours.trim_end_matches('=') == theirs.trim_end_matches('=')
@@ -383,6 +428,32 @@ mod e102_tests {
         let other = u("http://elsewhere.test/x.js");
         assert!(c.allows_url("script-src", &other, Some("abc")));
         assert!(!c.allows_url("script-src", &other, None));
+    }
+
+    /// E147-M2
+    #[test]
+    fn strict_dynamic_trusts_what_trusted_scripts_load() {
+        let far = u("http://elsewhere.test/x.js");
+        let c = csp(&["script-src 'strict-dynamic' 'nonce-n' 'self' https:"]);
+        let own = u("http://a.test:8000/x.js");
+        assert!(!c.allows_script("script-src", &own, None, true)); // neither host nor scheme counts
+        assert!(c.allows_script("script-src", &far, Some("n"), true));
+        assert!(c.allows_script("script-src", &far, None, false));
+        let c = csp(&["script-src 'self'", "script-src 'strict-dynamic'"]);
+        assert!(!c.allows_script("script-src", &far, None, false)); // each policy has a say
+        assert!(c.allows_script("script-src", &own, None, false));
+        assert!(csp(&["img-src 'none'"]).allows_script("script-src", &far, None, true));
+    }
+
+    /// E147-M2
+    #[test]
+    fn integrity_is_the_strongest_digest() {
+        let sha256 = "sha256-DA60MzBixCYjqVk0k/qdi/IBsFekns6En1L2q5wvNCs=";
+        let bytes = b"console.log('b');";
+        assert!(integrity_matches(sha256, bytes) && !integrity_matches(sha256, b"x"));
+        assert!(integrity_matches(&format!("sha256-AAAA {sha256}?opt"), bytes));
+        assert!(!integrity_matches(&format!("{sha256} sha512-AAAA"), bytes));
+        assert!(integrity_matches("", b"x") && integrity_matches("md5-x sha256", b"x"));
     }
 
     #[test]

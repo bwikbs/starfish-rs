@@ -23,6 +23,7 @@ mod loader;
 mod resolve;
 mod router;
 pub mod sse; // E102-M3
+mod together; // E147-M2
 #[cfg(feature = "websocket")] // E104-M5
 pub mod websocket; // E102-M2
 
@@ -37,7 +38,9 @@ pub fn percent_decode(s: &str) -> String {
 pub use form::submission; // E143-M3
 pub use encoding::{decode_html, decode_subresource};
 pub use http::{is_wpt_host, HttpLoader};
+pub use loader::{is_javascript, mime_essence}; // E147-M2
 pub use loader::{LoadError, LocalLoader, Resource, ResourceLoader};
 pub use loader::{NetRequest, NetResponse, Redirect}; // E98-M5
 pub use resolve::{base_url_from_input, file_url_from_path};
 pub use router::RouterLoader;
+pub use together::together; // E147-M2

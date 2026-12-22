@@ -134,35 +134,39 @@ impl Resource {
             return false;
         }
         let ct = self.content_type.as_deref().unwrap_or_default();
-        let essence = ct
-            .split(';')
-            .next()
-            .unwrap_or_default()
-            .trim()
-            .to_ascii_lowercase();
         if !script {
-            return essence != "text/css";
+            return mime_essence(ct) != "text/css";
         }
-        let js = [
-            "application/ecmascript",
-            "application/javascript",
-            "application/x-ecmascript",
-            "application/x-javascript",
-            "text/ecmascript",
-            "text/javascript",
-            "text/javascript1.0",
-            "text/javascript1.1",
-            "text/javascript1.2",
-            "text/javascript1.3",
-            "text/javascript1.4",
-            "text/javascript1.5",
-            "text/jscript",
-            "text/livescript",
-            "text/x-ecmascript",
-            "text/x-javascript",
-        ];
-        !js.contains(&essence.as_str())
+        !is_javascript(ct)
     }
+}
+
+/// `text/html` of `text/HTML; charset=utf-8`.
+pub fn mime_essence(content_type: &str) -> String {
+    content_type.split(';').next().unwrap_or_default().trim().to_ascii_lowercase()
+}
+
+/// MIME Sniffing §4.6 "JavaScript MIME type".
+pub fn is_javascript(content_type: &str) -> bool {
+    let js = [
+        "application/ecmascript",
+        "application/javascript",
+        "application/x-ecmascript",
+        "application/x-javascript",
+        "text/ecmascript",
+        "text/javascript",
+        "text/javascript1.0",
+        "text/javascript1.1",
+        "text/javascript1.2",
+        "text/javascript1.3",
+        "text/javascript1.4",
+        "text/javascript1.5",
+        "text/jscript",
+        "text/livescript",
+        "text/x-ecmascript",
+        "text/x-javascript",
+    ];
+    js.contains(&mime_essence(content_type).as_str())
 }
 
 /// E98-M5: what `fetch` / `XMLHttpRequest` send: any method, request
@@ -229,6 +233,12 @@ pub trait ResourceLoader {
     /// header it knows is `Content-Type`.
     fn request(&self, req: &NetRequest) -> Result<NetResponse, LoadError> {
         request_by_fetch(self, req)
+    }
+
+    /// E147-M2: send every request, the answers in their order. The default sends
+    /// them one by one; a network loader may overlap them.
+    fn request_many(&self, reqs: &[NetRequest]) -> Vec<Result<NetResponse, LoadError>> {
+        reqs.iter().map(|r| self.request(r)).collect()
     }
 
     /// What `document.cookie` reads on a page at `url` (`a=1; b=2`): the
@@ -314,6 +324,9 @@ impl<T: ResourceLoader + ?Sized> ResourceLoader for std::rc::Rc<T> {
     fn request(&self, req: &NetRequest) -> Result<NetResponse, LoadError> {
         (**self).request(req)
     }
+    fn request_many(&self, reqs: &[NetRequest]) -> Vec<Result<NetResponse, LoadError>> {
+        (**self).request_many(reqs)
+    }
     fn cookies(&self, url: &Url) -> String {
         (**self).cookies(url)
     }
@@ -344,6 +357,9 @@ impl<T: ResourceLoader + ?Sized> ResourceLoader for &T {
     }
     fn request(&self, req: &NetRequest) -> Result<NetResponse, LoadError> {
         (**self).request(req)
+    }
+    fn request_many(&self, reqs: &[NetRequest]) -> Vec<Result<NetResponse, LoadError>> {
+        (**self).request_many(reqs)
     }
     fn cookies(&self, url: &Url) -> String {
         (**self).cookies(url)
