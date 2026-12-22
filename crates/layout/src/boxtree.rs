@@ -187,6 +187,9 @@ pub struct LayoutBox {
     /// E142-M3: the middle of the gaps between the columns, where `column-rule`
     /// goes, from the top left of the content.
     pub column_rules: Vec<crate::Rect>,
+    /// E142-M3: a multi-column box laid out in rows that end where the columns
+    /// around it do.
+    pub(crate) in_rows: bool,
     /// E108-M7: the heights of a table's captions above and below its grid,
     /// which its backgrounds and borders leave out.
     pub(crate) captions: (f32, f32),
@@ -291,6 +294,7 @@ impl LayoutBox {
             borders: None,
             border_lines: None,
             column_rules: Vec::new(),
+            in_rows: false,
             captions: (0.0, 0.0),
             legend: None,
             grid_cols: None,     // E108-M4

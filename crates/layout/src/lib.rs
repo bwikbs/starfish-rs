@@ -317,7 +317,7 @@ fn lay_out(
     };
 
     // E12-M1: one cache shared across this whole layout() pass (stack-local).
-    let mut cache = LayoutCache { measures: measures.into(), reuse: None };
+    let mut cache = LayoutCache { measures: measures.into(), ..Default::default() };
     if let Some((prev, damaged)) = prev {
         // E103-M4
         let mut dirty = std::collections::HashSet::new();
@@ -7930,6 +7930,68 @@ mod tests {
         assert_eq!(size("contain:inline-size"), (0.0, 30.0));
         assert_eq!(size("container-type:inline-size"), (0.0, 30.0));
         assert_eq!(size("contain:size;display:table"), (70.0, 30.0));
+    }
+
+    /// E142-M3: where the lines with text of a page are.
+    fn text_lines(html: &str, css: &str) -> Vec<(f32, f32)> {
+        let css = format!("body,p{{margin:0}} *{{font-size:10px;line-height:20px}} {css}");
+        let (doc, t) = build(html, &css);
+        let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+        let mut at = Vec::new();
+        root.walk(&mut |b| {
+            if b.kind == BoxKind::TextRun && b.text().is_some_and(|t| !t.trim().is_empty()) {
+                at.push((b.dimensions.content.x, b.dimensions.content.y));
+            }
+        });
+        at
+    }
+
+    /// A multi-column box in a column fills it row by row: no overflow column of
+    /// one row is under what goes on in the next column around it.
+    #[test]
+    fn nested_columns_go_on_in_rows() {
+        let distinct = |mut at: Vec<(f32, f32)>| {
+            let n = at.len();
+            at.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            at.dedup();
+            (n, at.len())
+        };
+        // Fuzzer seed 758: the inner columns overflowed to where they went on.
+        let nest = |s: &str| format!("<div id='o'><div id='m'><div id='i'>{s}</div></div></div>");
+        let html = &nest("<p>a<br>b<br>c<br>d<br>e<br>f<br>g</p>");
+        let css = "#o{width:500px;columns:2;column-gap:0;column-fill:auto;height:50px} \
+                   #m{columns:2;column-gap:0} #i{columns:2;column-gap:0;height:64px} \
+                   p{orphans:1;widows:1}";
+        assert_eq!(distinct(text_lines(html, css)), (7, 7));
+        // Seed 88, with columns that have a width (at 0px, two of them can meet).
+        let html = &nest("<ul><li>a<br>b</li><li>c</li></ul>");
+        let css = "#o{width:500px;columns:3;column-gap:20px;column-fill:auto;height:47px} \
+                   #m,#i{columns:2;column-gap:4px} #i{height:39px}";
+        let (n, places) = distinct(text_lines(html, css));
+        assert_eq!(n, places);
+        // The rows: two columns to the end of the outer one, then two in the next.
+        let html = "<div id='o'><div id='i'>a<br>b<br>c<br>d<br>e<br>f</div></div>";
+        let css = "#o{width:400px;columns:2;column-gap:0;column-fill:auto;height:40px} \
+                   #i{columns:2;column-gap:0;orphans:1;widows:1}";
+        let at = [(0.0, 0.0), (0.0, 20.0), (100.0, 0.0), (100.0, 20.0), (200.0, 0.0), (300.0, 0.0)];
+        let found = text_lines(html, css);
+        let found: Vec<_> = found.iter().map(|p| (p.0, (p.1 - found[0].1).round())).collect();
+        assert_eq!(found, at);
+    }
+
+    /// Fuzzer seed 251: a line that sticks out of a box with a height is as far
+    /// from what comes after the box in columns as in one column of their width.
+    #[test]
+    fn overflowing_lines_meet_in_columns_as_in_one() {
+        let html = "<div id='m'><div id='h'>a<br>b<br>c<br>d</div><p>e</p></div>";
+        let css = "#h{height:20px;margin-bottom:40px;orphans:1;widows:1} #m{width:100px}";
+        let one = text_lines(html, css);
+        assert_eq!(one[3], one[4]);
+        let columns = "width:200px;columns:2;column-gap:0;column-fill:auto;height:40px";
+        let css = format!("{css} #m{{{columns}}}");
+        let two = text_lines(html, &css);
+        assert_eq!(two[3], two[4]);
+        assert_eq!(two[3].0, 100.0);
     }
 }
 
