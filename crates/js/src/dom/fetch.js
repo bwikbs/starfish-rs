@@ -603,7 +603,7 @@
     }
   }
   // `r`: { method, url, headers [[n, v]], body ArrayBuffer | null, mode,
-  // credentials, redirect, referrer, referrerPolicy, preflight? }.
+  // credentials, redirect, referrer, referrerPolicy, streamed? }.
   // Returns { type, status, statusText, headers, body, url, redirected }.
   function netFetch(r) {
     const scheme = lower(r.url.slice(0, r.url.indexOf(':')));
@@ -624,10 +624,13 @@
     }
     if (cross && r.mode === 'cors') {
       const unsafe = [...new Set(headers.filter(([n, v]) => !safelisted(n, v)).map(([n]) => lower(n)))].sort();
-      if (r.preflight || !SIMPLE_METHODS.includes(r.method) || unsafe.length) preflight(r, unsafe, extra);
+      if (r.streamed || !SIMPLE_METHODS.includes(r.method) || unsafe.length) {
+        preflight(r, unsafe, extra);
+      }
     }
     const cookies = r.credentials === 'include' || (r.credentials === 'same-origin' && !cross);
-    const res = native.request(r.method, r.url, headers.concat(extra), r.body, cookies, r.redirect);
+    const redirect = r.streamed && r.redirect === 'follow' ? 'streamed' : r.redirect;
+    const res = native.request(r.method, r.url, headers.concat(extra), r.body, cookies, redirect);
     // shortcut: a redirect is checked once, at the final URL (no per-hop
     // CORS / referrer / tainted origin); fine for one-hop test redirects.
     if (http && !cross && native.origin(res.url) !== native.origin()) {
@@ -963,12 +966,12 @@
       }
     });
   }
-  // `preflight`: a streamed body always asks first (Fetch §5.4).
-  function send(s, body, preflight) {
+  // `streamed`: the body was a stream: it asks first and goes once (Fetch §5.4, §4.4).
+  function send(s, body, streamed) {
     const res = netFetch({
       method: s.method, url: stripFragment(s.url), headers: hs(s.headers).list, body,
       mode: s.mode, credentials: s.credentials, redirect: s.redirect, referrer: s.referrer,
-      referrerPolicy: s.referrerPolicy, preflight,
+      referrerPolicy: s.referrerPolicy, streamed,
     });
     const st = baseState();
     Object.assign(st, {

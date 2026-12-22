@@ -288,7 +288,12 @@ impl HttpLoader {
                     )))
                 }
                 Redirect::Manual => return self.response(resp, &target, hop > 0),
-                Redirect::Follow => target = to,
+                Redirect::Streamed if body.is_some() && status != 303 => {
+                    return Err(LoadError::Network(format!(
+                        "a streamed body is not sent again: {target}"
+                    )))
+                }
+                Redirect::Follow | Redirect::Streamed => target = to,
             }
             if (status == 303 && method != "HEAD") || (status <= 302 && method == "POST") {
                 method = "GET".to_string();
@@ -921,6 +926,11 @@ mod e98_tests {
                         .respond(tiny_http::Response::empty(302).with_header(h("Location", "/t")));
                     continue;
                 }
+                if req.url() == "/303" {
+                    let _ = req
+                        .respond(tiny_http::Response::empty(303).with_header(h("Location", "/t")));
+                    continue;
+                }
                 let mut body = String::new();
                 let _ = req.as_reader().read_to_string(&mut body);
                 let a = req.headers().iter().find(|x| x.field.equiv("x-a"));
@@ -967,6 +977,11 @@ mod e98_tests {
         assert!(http.request(&req(&r, "GET", Redirect::Error)).is_err());
         // A 302 after a POST is fetched with GET and no body.
         let res = http.request(&req(&r, "POST", Redirect::Follow)).unwrap();
+        assert_eq!(String::from_utf8_lossy(&res.body), "GET a1 ");
+        // E144-M12: a streamed body goes once, whatever the redirect.
+        assert!(http.request(&req(&r, "POST", Redirect::Streamed)).is_err());
+        let see_other = format!("{base}/303");
+        let res = http.request(&req(&see_other, "POST", Redirect::Streamed)).unwrap();
         assert_eq!(String::from_utf8_lossy(&res.body), "GET a1 ");
         server.unblock();
     }
