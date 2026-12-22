@@ -128,7 +128,7 @@ pub(crate) fn layout_multicol(
             // shortcut: just for the outer two of columns in columns in columns, as
             // each level multiplies the laps; share them when a page nests more.
             let depth = cache.columns.get();
-            cache.columns.set(depth + u32::from(!nested.is_empty()));
+            cache.columns.set(depth + u32::from(!nested.is_empty() && n > 1));
             let again = (!nested.is_empty() && depth < 2).then(fresh);
             for n in &nested {
                 cache.rows.borrow_mut().remove(&n.0);
