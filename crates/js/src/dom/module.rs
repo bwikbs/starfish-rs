@@ -276,14 +276,17 @@ fn ask(loader: &dyn ResourceLoader, asker: &Asker, want: &Want) -> Result<Answer
         _ => return Err(failed("there is no such file, or its server does not share it")),
     };
     let ty = res.headers.iter().find(|(n, _)| n.eq_ignore_ascii_case("content-type"));
+    let mut url = match Url::parse(&res.url) {
+        Ok(url) if res.redirected => url,
+        _ => want.url.clone(), // with its fragment
+    };
+    // A script is not told of a password (`import.meta.url`).
+    let _ = url.set_username("").and_then(|()| url.set_password(None));
     let answer = Answer {
         content_type: ty.map(|(_, v)| v.clone()),
         policy: starfish_net::fetch::header_policy(&res.headers),
         bytes: res.body.unwrap_or_default(),
-        url: match Url::parse(&res.url) {
-            Ok(url) if res.redirected => url,
-            _ => want.url.clone(), // with its fragment
-        },
+        url,
     };
     accept(want, answer).map_err(|why| (why, false))
 }

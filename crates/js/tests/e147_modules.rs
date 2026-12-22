@@ -246,6 +246,7 @@ fn import_calls_know_where_they_are() {
                 onclick = () => import('./x.js').then(say('handler'));\
                 b.setAttribute('onclick', \"import('./x.js').then(say('attribute'))\"); \
                 b.click();"),
+            js("/app/me.js", "console.log('me', import.meta.url.replace(location.host, ''));"),
             ("/app/moved.js", "Location: /app/deep/moved.js", String::new()),
             js("/app/deep/moved.js", "import x from './x.js'; \
                 console.log('moved', x, import.meta.url.endsWith('/deep/moved.js'));"),
@@ -254,7 +255,8 @@ fn import_calls_know_where_they_are() {
     let mut got = site.lines(
         "<button id=b></button><script src=deep/classic.js></script><script type=module \
             src=moved.js></script>\
-         <script>import('./x.js').then(say('inline')); \
+         <script>import(`http://u:p@${location.host}/app/me.js#f`);\
+         import('./x.js').then(say('inline')); \
          import('./x.js', { with: { type: 'nope' } }).catch((e) => console.log(e.name));\
          import('./x.js', { with: { typo: 'x' } }).catch((e) => console.log(e.name));</script>",
     );
@@ -265,7 +267,7 @@ fn import_calls_know_where_they_are() {
         .collect();
     want.extend(["attribute /app/x.js", "inline /app/x.js", "moved /app/deep/x.js \
         true"].map(String::from));
-    want.extend(["TypeError", "TypeError"].map(String::from));
+    want.extend(["TypeError", "TypeError", "me http:///app/me.js#f"].map(String::from));
     want.sort();
     assert_eq!(got, want);
 }
