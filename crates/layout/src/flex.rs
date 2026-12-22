@@ -264,7 +264,9 @@ pub(crate) fn layout_flex(
                 it.ascent = first_baseline(child, &it.style, doc, styled, m);
             }
         } else {
-            let width = width.filter(|_| it.stretch && single);
+            // E141-M7: in a probe an image is as wide as it is, not as the probe.
+            let own = cx.probe && child.replaced_block;
+            let width = width.filter(|_| it.stretch && single && !own);
             layout_in_column(child, it, width, height.is_some(), &cx);
         }
     }

@@ -319,7 +319,8 @@ impl Axis {
         let count = all.saturating_sub(lines.sets) / len.max(1);
         let mut names = Axis::lines(names, at, len, count);
         names.retain(|l| l.1 < all);
-        names.extend(&from.2);
+        let theirs: Vec<_> = from.2.iter().filter(|l| !names.contains(l)).copied().collect();
+        names.extend(theirs);
         names.sort_by_key(|l| l.1);
         Axis { tracks: vec![TrackSize::Auto; from.0.len()], names, fit: 0..0 }
     }
@@ -1173,7 +1174,7 @@ fn scrolls(s: &ComputedStyle) -> bool {
 
 /// E108-M7: for an item over the tracks `list`, the size its automatic minimum
 /// is limited to (Grid §6.6), or `None` when that is 0.
-fn automatic_minimum(list: &[TrackSize], room: f32, gap: f32) -> Option<f32> {
+pub(crate) fn automatic_minimum(list: &[TrackSize], room: f32, gap: f32) -> Option<f32> {
     use MinMaxSize as M;
     let auto_min = |t: &TrackSize| {
         matches!(t, TrackSize::Auto | TrackSize::Fr(_) | TrackSize::FitContent(_) | TrackSize::MinMax(M::Auto, _))

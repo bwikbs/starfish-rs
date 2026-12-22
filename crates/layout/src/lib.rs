@@ -7847,4 +7847,19 @@ mod tests {
         assert_eq!(boxes[2], (13.0, 24.0, 10.0, 26.0));
         assert_eq!(boxes[3], (0.0, 0.0, 10.0, 20.0));
     }
+
+    #[test]
+    fn containers_measure_their_items_as_they_are() {
+        // E141-M7: an image stretched in a probe is not as wide as the probe; an
+        // item over a flexible and a fixed column has no automatic minimum;
+        // white space alone is no item, preserved or not.
+        let html = "<div id=a><img src=img></div><div id=b><p></p></div>\
+                    <pre id=c> \n<p></p>\t</pre>";
+        let css = "#a{display:inline-flex;flex-direction:column} \
+                   #b{display:grid;grid-template-columns:1fr 30px;width:min-content} \
+                   #b p{grid-column:1/3} #c{display:grid} p{width:90px;height:5px;margin:0} \
+                   pre{margin:0}";
+        let boxes = border_boxes(html, css, &["a", "b", "c"]);
+        assert_eq!((boxes[0].2, boxes[1].2, boxes[2].3), (40.0, 30.0, 5.0));
+    }
 }

@@ -1709,13 +1709,10 @@ fn flexify_children(children: Vec<LayoutBox>, elem: NodeId) -> Vec<LayoutBox> {
     let mut out: Vec<LayoutBox> = Vec::new();
     let mut run: Vec<LayoutBox> = Vec::new();
     let flush_text = |run: &mut Vec<LayoutBox>, out: &mut Vec<LayoutBox>| {
-        // A collapsed whitespace-only run is not rendered in a flex/grid container.
-        // shortcut: pre-mode whitespace runs still become items, drop them too
-        // when a flex/grid page with `white-space: pre*` needs it.
-        if run
-            .iter()
-            .all(|r| matches!(r.text.as_deref(), None | Some("") | Some(" ")))
-        {
+        // A whitespace-only run is not rendered in a flex/grid container, nor
+        // (E141-M7) one that `white-space: pre` keeps.
+        let blank = |t: &str| t.chars().all(|c| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}'));
+        if run.iter().all(|r| r.text.as_deref().is_none_or(blank)) {
             run.clear();
             return;
         }

@@ -18,13 +18,13 @@ use starfish_style::{
 };
 
 use crate::block::{clamp_size, content_from_specified, layout_block_sized, resolve_or_zero};
-use crate::boxtree::{style_of, BoxKind, LayoutBox};
+use crate::boxtree::{is_normal_flow, style_of, BoxKind, LayoutBox};
 use crate::cache::{LayoutCache, MeasureKey, MeasureKind};
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::FloatContext;
-use crate::grid::{start_edges, sub_lines, with_implicit};
+use crate::grid::{automatic_minimum, start_edges, sub_lines, with_implicit};
 use crate::measure::{ImageSource, TextMeasurer};
-use crate::tracks::{size_tracks, Room};
+use crate::tracks::{size_tracks, Need, Room};
 
 /// The probe width for max-content.
 // shortcut: a line wider than this is measured as this wide; harmless while
@@ -103,10 +103,16 @@ fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
         return b.dimensions.content.width;
     }
     let s = style_of(styled, b);
-    // E141-M6: a vertical box is as wide as its lines, whatever the probe's width.
+    // E141-M6: a vertical box is as wide as its lines or blocks side by side,
+    // whatever the probe's width.
     let grid = matches!(s.display, Display::Grid | Display::InlineGrid);
     if s.writing_mode.is_vertical() && !grid && s.width == Length::Auto {
-        return b.dimensions.content.width;
+        let flows =
+            |c: &&LayoutBox| c.kind == BoxKind::LineBox || is_normal_flow(&style_of(styled, c));
+        let boxes = b.children.iter().filter(flows).map(|c| c.dimensions.margin_box());
+        let span = |(l, r): (f32, f32), c: Rect| (l.min(c.x), r.max(c.x + c.width));
+        let (left, right) = boxes.fold((f32::INFINITY, f32::NEG_INFINITY), span);
+        return (right - left).max(0.0);
     }
     if matches!(s.display, Display::Table | Display::InlineTable) {
         return b.dimensions.content.width; // E108-M7
@@ -191,7 +197,14 @@ fn grid_extent(b: &LayoutBox, s: &ComputedStyle, styled: &StyledTree, at_min: bo
     let cols = spans.iter().map(|s| s.1).fold(s.grid_template_columns.len(), usize::max);
     let list = with_implicit(&s.grid_template_columns, &s.grid_auto_columns, cols);
     let room = if at_min { Room::MinContent } else { Room::MaxContent(0.0) };
-    let sizes = size_tracks(&list, room, gap, &spans, &mut |i, _| widths[i], false);
+    // E141-M7: over several columns, one of them flexible, the automatic minimum
+    // is 0 (Grid §6.6).
+    let least = |i: usize| automatic_minimum(&list[spans[i].0..spans[i].1], 0.0, gap).is_none();
+    let mut need = |i: usize, need: Need| match need {
+        Need::Minimum if spans[i].1 - spans[i].0 > 1 && least(i) => 0.0,
+        _ => widths[i],
+    };
+    let sizes = size_tracks(&list, room, gap, &spans, &mut need, false);
     sizes.iter().sum::<f32>() + gap * cols.saturating_sub(1) as f32
 }
 
