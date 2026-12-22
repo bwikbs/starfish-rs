@@ -2640,7 +2640,8 @@ impl Array {
     {
         // 1. Let items be a new empty List.
         // doesn't matter if it clamps since it's just a best-effort optimization
-        let mut items = Vec::with_capacity(len as usize);
+        // starfish: a page chooses `len`, up to 2^53 - 1.
+        let mut items = Vec::with_capacity(len.min(1 << 16) as usize);
 
         // 2. Let k be 0.
         // 3. Repeat, while k < len,
@@ -2668,21 +2669,25 @@ impl Array {
         }
         // 4. Sort items using an implementation-defined sequence of calls to SortCompare. If any such call returns an abrupt completion, stop before performing any further calls to SortCompare and return that Completion Record.
         // starfish: a stable merge sort of its own. `slice::sort_by` panics when the
-        // function is not a total order, as `() => Math.random() - .5` is not.
+        // function is not a total order, as `() => Math.random() - .5` is not. The later
+        // item is the first argument, as in V8: `(a, b) => a < b ? -1 : 0` sorts then.
         let mut width = 1;
         while width < items.len() {
             let mut merged = Vec::with_capacity(items.len());
             for pair in items.chunks(2 * width) {
                 let (mut a, mut b) = pair.split_at(width.min(pair.len()));
-                // (Runs in order already need one comparison.)
-                if let (Some(last), [first, ..]) = (a.last(), b)
-                    && sort_compare(last, first, context)? != Ordering::Greater
-                {
-                    merged.extend_from_slice(a);
-                    a = &[];
+                // (Runs in order already need one comparison, those in reverse two.)
+                if let ([first, .., last] | [first @ last], [start, .., end] | [start @ end]) = (a, b) {
+                    if sort_compare(start, last, context)? != Ordering::Less {
+                        merged.extend_from_slice(a);
+                        a = &[];
+                    } else if sort_compare(end, first, context)? == Ordering::Less {
+                        merged.extend_from_slice(b);
+                        b = &[];
+                    }
                 }
                 while let ([x, a_rest @ ..], [y, b_rest @ ..]) = (a, b) {
-                    if sort_compare(x, y, context)? == Ordering::Greater {
+                    if sort_compare(y, x, context)? == Ordering::Less {
                         merged.push(y.clone());
                         b = b_rest;
                     } else {

@@ -81,9 +81,12 @@ fn sort_takes_any_comparison() {
         try { [3, 2, 1].sort(() => { calls++; throw 'x'; }); } catch (e) { thrown = e; }
         const rest = [3, , undefined, 1, 10].sort();
         let few = 0; [...Array(1000).keys()].sort((a, b) => (few++, a - b));
-        [all(n), all(one), all(typed), stable, calls + thrown, rest.join('/'), 4 in rest, few,
+        let back = 0; [...Array(1000).keys()].reverse().sort((a, b) => (back++, a - b));
+        // Not a proper one, but it sorts in browsers.
+        const half = [3, 1, 2, 5, 4].sort((a, b) => a < b ? -1 : 0).join('');
+        [all(n), all(one), all(typed), stable, calls + thrown, rest.join('/'), 4 in rest, few, back, half,
          n.sort((a, b) => a - b).every((x, i) => x === i), [].sort().length].join()";
     let out = Context::default().eval(Source::from_bytes(code)).unwrap();
     let out = out.as_string().unwrap().to_std_string_escaped();
-    assert_eq!(out, "300,300,300,true,1x,1/10/3//,false,999,true,0");
+    assert_eq!(out, "300,300,300,true,1x,1/10/3//,false,999,1998,12345,true,0");
 }
