@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>E140: fullwidth punctuation and breaks in words</title>
+<style>
+  body { margin: 16px; font: 20px/1.4 sans-serif; width: 760px; }
+  .row { display: flex; gap: 16px; margin-bottom: 16px; }
+  .row > div { border: 1px solid #888; padding: 6px; width: 8em; }
+  .all { text-spacing-trim: space-all; }
+  .start { text-spacing-trim: trim-start; }
+  .narrow { font-size: 16px; }
+  .narrow > div { width: 6em; }
+</style>
+<!-- normal, space-all, trim-start -->
+<div class="row">
+  <div>「（国）」、「国」。「引用（括弧）」。</div>
+  <div class="all">「（国）」、「国」。「引用（括弧）」。</div>
+  <div class="start">「（国）」、「国」。「引用（括弧）」。</div>
+</div>
+<!-- a hyphen, soft hyphens, Thai -->
+<div class="row narrow" lang="en">
+  <div>a well-known mother-in-law</div>
+  <div>hyphen&shy;ation of <b>won&shy;</b>derful</div>
+  <div lang="th">กรุงเทพคือสวยงาม</div>
+</div>

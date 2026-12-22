@@ -2661,17 +2661,19 @@ fn flatten_media(parent: &str, rm: &RawMedia, media_out: &mut Vec<MediaBlock>) {
 /// the parent (wrapped in `:is(…)` when the parent is a list); a child without
 /// `&` is treated as a descendant (`parent child`).
 fn compose_selector(parent: &str, child: &str) -> String {
-    let child = child.trim();
-    if child.contains('&') {
-        let p = if parent.contains(',') {
-            format!(":is({parent})")
-        } else {
-            parent.to_string()
-        };
-        child.replace('&', &p)
+    // E140-M3: each selector of the child's list on its own; the parent's list as
+    // one also where there is no `&`.
+    let p = if selector_texts(parent).len() > 1 {
+        format!(":is({parent})")
     } else {
-        format!("{parent} {child}")
-    }
+        parent.to_string()
+    };
+    let one = |child: &str| match child {
+        "" => String::new(), // not a selector: the rule is dropped
+        child if child.contains('&') => child.replace('&', &p),
+        child => format!("{p} {child}"),
+    };
+    selector_texts(child).into_iter().map(one).collect::<Vec<_>>().join(", ")
 }
 
 /// E108-M3: `sel::-webkit-scrollbar { display: none }` (or `width: 0`) hides the
@@ -2703,6 +2705,19 @@ fn hidden_scrollbar_rule(prelude: &str, declarations: &[Declaration]) -> Option<
 /// Parse a selector-list string into [`Selector`]s (E28 flattening). Tokenizes
 /// the text and reuses `parse_selector_list`. `None` if any selector is invalid.
 fn parse_selectors_str(s: &str) -> Option<Vec<Selector>> {
+    let p = selector_parser(s);
+    p.parse_selector_list(0, p.toks.len().saturating_sub(1)) // without the trailing Eof
+}
+
+/// E140-M3: the text of each selector of the list `s` (a comma in a string, in
+/// brackets or escaped is not one between them).
+fn selector_texts(s: &str) -> Vec<&str> {
+    let p = selector_parser(s);
+    let ranges = p.split_top_level_commas(0, p.toks.len().saturating_sub(1));
+    ranges.into_iter().map(|(lo, hi)| s[p.toks[lo].start..p.toks[hi].start].trim()).collect()
+}
+
+fn selector_parser(s: &str) -> Parser<'_> {
     let mut tz = Tokenizer::new(s);
     let mut toks: Vec<Spanned> = Vec::new();
     loop {
@@ -2715,14 +2730,12 @@ fn parse_selectors_str(s: &str) -> Option<Vec<Selector>> {
             break;
         }
     }
-    let end = toks.len().saturating_sub(1); // exclude the trailing Eof
-    let p = Parser {
+    Parser {
         css: s,
         toks,
         pos: 0,
         namespaces: HashMap::new(),
-    };
-    p.parse_selector_list(0, end)
+    }
 }
 
 /// Whether a single-component `initial-value` matches a subset `syntax` keyword

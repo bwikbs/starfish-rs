@@ -26,6 +26,7 @@ use crate::computed::{
     Overflow, OverflowWrap, PointerEvents, Position, ScrollbarGutter, ScrollbarWidth, TabSize, TextAlign,
     TextDecorationLine, TextDecorationStyle, UnderlinePosition,
     TableLayout, TextJustify, TextOrientation, TextOverflow, TextShadow, TextTransform,     TextWrap, TransformFn, Transition, TransitionProp, UnicodeBidi, Visibility, WhiteSpace, WordBreak, LineBreak,
+    TextSpacingTrim, EAST_ASIAN, // E140-M2
     WritingMode, CURSOR_KEYWORDS, USER_SELECT_KEYWORDS, // E107-M5
 };
 use crate::counters::{parse_counter_args, parse_counters_args, CounterState, QuoteOp};
@@ -421,7 +422,8 @@ const PERTURBED: &str = "display:block;position:absolute;float:left;clear:both;\
     grid-template-areas:\"a\";aspect-ratio:7;object-fit:cover;isolation:isolate;mix-blend-mode:multiply;\
     clip-path:circle(7px);outline-width:7px;outline-style:solid;outline-offset:7px;\
     border-image-outset:7px;border-image-width:7px;border-image-repeat:round;border-image-source:url(x);\
-    text-wrap-mode:nowrap;text-wrap-style:balance;font-kerning:none;clip:rect(1px,2px,3px,4px)";
+    text-wrap-mode:nowrap;text-wrap-style:balance;font-kerning:none;\
+    text-spacing-trim:space-all;font-variant-east-asian:ruby;clip:rect(1px,2px,3px,4px)";
 
 fn perturbed_style() -> ComputedStyle {
     thread_local! {
@@ -939,6 +941,11 @@ pub(crate) fn apply_declaration(
                 style.font_variant_numeric = v;
             }
         }
+        "font-variant-east-asian" => {
+            if let Some(v) = font_variant_east_asian_of(comps) {
+                style.font_variant_east_asian = v;
+            }
+        }
         // E46-M2 `font-variant` shorthand (MVP: normal | small-caps | a few keywords).
         "font-variant" => {
             apply_font_variant_shorthand(style, comps);
@@ -1010,6 +1017,19 @@ pub(crate) fn apply_declaration(
             if let Some(v) = v {
                 style.line_break = v;
             }
+        }
+        "text-spacing-trim" => {
+            let [Component::Keyword(k)] = comps else { return false };
+            style.text_spacing_trim = match k.to_ascii_lowercase().as_str() {
+                "normal" => TextSpacingTrim::Normal,
+                "auto" => TextSpacingTrim::Auto,
+                "space-all" => TextSpacingTrim::SpaceAll,
+                "space-first" => TextSpacingTrim::SpaceFirst,
+                "trim-start" => TextSpacingTrim::TrimStart,
+                "trim-both" => TextSpacingTrim::TrimBoth,
+                "trim-all" => TextSpacingTrim::TrimAll,
+                _ => return false,
+            };
         }
         "overflow-wrap" => {
             if let Some(w) = overflow_wrap_of(comps) {
@@ -2239,10 +2259,12 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "font-variant-caps" => c!(font_variant_caps),
         "font-variant-ligatures" => c!(font_variant_ligatures),
         "font-variant-numeric" => c!(font_variant_numeric),
+        "font-variant-east-asian" => c!(font_variant_east_asian),
         "font-variant" => c!(
             font_variant_caps,
             font_variant_ligatures,
-            font_variant_numeric
+            font_variant_numeric,
+            font_variant_east_asian
         ),
         "font-variation-settings" => c!(font_variation_settings),
         "direction" => c!(direction),
@@ -2254,6 +2276,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "white-space" => c!(white_space),
         "word-break" => c!(word_break),
         "line-break" => c!(line_break),
+        "text-spacing-trim" => c!(text_spacing_trim),
         "overflow-wrap" => c!(overflow_wrap),
         "tab-size" => c!(tab_size),
         "hyphens" => c!(hyphens),
@@ -6511,11 +6534,15 @@ fn unicode_bidi_of(comps: &[Component]) -> Option<UnicodeBidi> {
 }
 
 /// `letter-spacing` / `word-spacing`: `<length>` (px/em/rem → px) or `normal` → 0.
-/// `%` is out of scope → `None` (ignored).
+/// E140-M8: a percentage is of the font size (CSS Text 4 §8.1, §8.2).
+// shortcut: resolved here, so inherited as a length; keep a `LengthPct` when a
+// page has a percentage on an ancestor in another font size.
 fn spacing_of(comps: &[Component], em: f32, rem: f32, vp: Viewport) -> Option<f32> {
     match comps {
         [Component::Keyword(k)] if k.eq_ignore_ascii_case("normal") => Some(0.0),
-        _ => as_px_with(comps, em, rem, vp),
+        [c] => as_px_with(comps, em, rem, vp)
+            .or_else(|| comp_length_pct(c, em, rem, vp).map(|l| l.resolve(em))),
+        _ => None,
     }
 }
 
@@ -6870,6 +6897,28 @@ fn font_variant_numeric_of(comps: &[Component]) -> Option<FontVariantNumeric> {
     }
 }
 
+/// E140-M2: `font-variant-east-asian`: `normal`, or some of `EAST_ASIAN`.
+fn font_variant_east_asian_of(comps: &[Component]) -> Option<u16> {
+    let mut set = 0;
+    for c in comps {
+        let Component::Keyword(k) = c else { return None };
+        if comps.len() == 1 && k.eq_ignore_ascii_case("normal") {
+            return Some(0);
+        }
+        let i = EAST_ASIAN.iter().position(|e| k.eq_ignore_ascii_case(e.0))?;
+        let group = match i {
+            0..6 => 0b11_1111,
+            6..8 => 0b1100_0000,
+            _ => 1 << i,
+        };
+        if set & group != 0 {
+            return None;
+        }
+        set |= 1 << i;
+    }
+    Some(set)
+}
+
 /// E46-M2 `font-variant` shorthand (MVP). `normal` resets all variant longhands;
 /// otherwise each recognized keyword sets the matching longhand. Resets to
 /// `normal` first so e.g. `font-variant: small-caps` clears a prior numeric.
@@ -6880,6 +6929,7 @@ fn apply_font_variant_shorthand(style: &mut ComputedStyle, comps: &[Component]) 
             style.font_variant_caps = FontVariantCaps::Normal;
             style.font_variant_ligatures = FontVariantLigatures::Normal;
             style.font_variant_numeric = FontVariantNumeric::Normal;
+            style.font_variant_east_asian = 0;
             return;
         }
     }
@@ -6887,6 +6937,7 @@ fn apply_font_variant_shorthand(style: &mut ComputedStyle, comps: &[Component]) 
     let mut caps = FontVariantCaps::Normal;
     let mut ligs = FontVariantLigatures::Normal;
     let mut nums = FontVariantNumeric::Normal;
+    let mut east_asian = 0;
     for c in comps {
         let Component::Keyword(_) = c else { continue };
         if let Some(v) = font_variant_caps_of(std::slice::from_ref(c)) {
@@ -6910,12 +6961,17 @@ fn apply_font_variant_shorthand(style: &mut ComputedStyle, comps: &[Component]) 
                 continue;
             }
         }
+        if let Some(v) = font_variant_east_asian_of(std::slice::from_ref(c)) {
+            east_asian |= v;
+            any |= v != 0;
+        }
         // unrecognized keyword ignored
     }
     if any {
         style.font_variant_caps = caps;
         style.font_variant_ligatures = ligs;
         style.font_variant_numeric = nums;
+        style.font_variant_east_asian = east_asian;
     }
 }
 
@@ -9051,12 +9107,10 @@ mod e107_m7_tests {
             assert_eq!(declaration_valid(p, v), Some(false), "{p}: {v}");
         }
         // Valid values the cascade doesn't apply stay undecided (E98-M6).
-        for (p, v) in [
-            ("float", "inline-end"),
-            ("letter-spacing", "calc(4% + 5px)"),
-        ] {
-            assert_eq!(declaration_valid(p, v), None, "{p}: {v}");
-        }
+        assert_eq!(declaration_valid("float", "inline-end"), None);
+        // E140-M8
+        assert_eq!(declaration_valid("letter-spacing", "calc(4% + 5px)"), Some(true));
+        assert_eq!(declaration_valid("word-spacing", "20"), Some(false));
         assert_eq!(declaration_valid("--x", "anything"), Some(true));
         assert_eq!(declaration_valid("width", "var(--w)"), None);
         assert_eq!(declaration_valid("no-such-property", "1"), None);

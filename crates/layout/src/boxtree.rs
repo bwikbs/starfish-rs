@@ -165,6 +165,9 @@ pub struct LayoutBox {
     /// E116-M3: past a line's `text-overflow` ellipsis: laid out, not painted
     /// (nor hit or selected).
     pub ellipsis_hidden: bool,
+    /// E140-M2: on a `TextRun`: a fullwidth mark that `text-spacing-trim` sets
+    /// half width (`ComputedStyle::run_features`).
+    pub half: bool,
     /// E108-M4: the inline-level children its `LineBox`es were made from, for
     /// laying the box out again; only while a layout runs.
     pub(crate) source: Option<Vec<LayoutBox>>,
@@ -269,6 +272,7 @@ impl LayoutBox {
             oof_on_line: false, // E91-M3
             static_align: None, // E132-M1
             ellipsis_hidden: false,
+            half: false,
             source: None,
             cb_height: None,    // E92-M2
             cb_rtl: false,      // E133-M2

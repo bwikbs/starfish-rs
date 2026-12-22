@@ -52,7 +52,8 @@ impl Frag {
     /// The advance of the first `chars` characters.
     fn x_at(&self, chars: usize, fonts: &FontDb) -> f32 {
         let before: String = self.text.chars().take(chars).collect();
-        fonts.advance_width(&before, &caret_font(&self.style))
+        // E140-M2: at most the fragment: one mark can be half width.
+        fonts.advance_width(&before, &caret_font(&self.style)).min(self.rect.width)
     }
 
     /// The character boundary at (or the last one before) a node offset.
@@ -432,7 +433,7 @@ pub(crate) fn paint(b: &LayoutBox, style: &ComputedStyle, ascent: f32, out: &mut
             ascent,
             letter_spacing: style.letter_spacing,
             word_spacing: style.word_spacing,
-            features: style.effective_font_features(),
+            features: style.run_features(b.half),
             kerning: style.font_kerning,
             variations: style.font_variations().to_vec(),
         });
