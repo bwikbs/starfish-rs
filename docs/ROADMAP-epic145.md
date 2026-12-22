@@ -45,7 +45,9 @@ with the setters of `URL`, which are missing, and that wrong value was sent.
   Every hop is sent with `Redirect::Manual`. The policy is asked through a closure,
   so the script side can fire `securitypolicyviolation`. `fetch.js` hands over what
   the page said and wraps what comes back. The client comes from `frames::client`,
-  which reads the origin the realm was made with.
+  which reads the origin the realm was made with. What a server agreed to in a preflight is
+  kept for that origin, URL and credentials mode as long as it said (5 seconds unless it
+  did, two hours at most), and forgotten when a request to the URL fails.
 - **M2**: the `EventSource` thread uses `Flow` as well. A `WebSocket` asks
   `Flow::enter` and sends the origin of its client. Both send the cookies a
   request from their page would carry (`ResourceLoader::cookies_from`), so
@@ -106,8 +108,7 @@ two servers) and those of `net/src/fetch.rs`.
 
 ## Left
 
-- No preflight cache: every request that needs one asks first. `Range` is never
-  safelisted, so it is asked for too.
+- `Range` is never safelisted, so it is asked for first.
 - `xhr.open(…, user, password)` is ignored, so
   `send-authentication-competing-names-passwords` fails.
 - `redirect-mode` needs the setters of `URL`; `beacon-cors` sends a `Blob` of
