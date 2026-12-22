@@ -2653,7 +2653,7 @@ impl<'a> Page<'a> {
                 && !frames::changed(self, at_seconds) // E99-M2
             {
                 f.at_seconds = at_seconds; // E139-M24
-                f.changes = self.session.as_ref().map_or(0, ScriptSession::animation_changes);
+                f.changes = self.session.as_ref().map_or(0, |s| s.animation_changes());
                 return None;
             }
         }
@@ -2732,7 +2732,7 @@ impl<'a> Page<'a> {
         if effects.is_some() || !changes.is_empty() {
             let is_static = f.styled.is_static() && f.smil.is_none(); // E100-M3
             (f.at_seconds, f.is_static) = (at_seconds, is_static);
-            f.changes = self.session.as_ref().map_or(0, ScriptSession::animation_changes);
+            f.changes = self.session.as_ref().map_or(0, |s| s.animation_changes());
             let restyled = changes.damage(&f.styled);
             if !restyled.is_empty() {
                 // E103-M5: the damage of the elements it cascaded again.
@@ -3239,7 +3239,7 @@ impl<'a> Page<'a> {
             is_static,
             version: self.doc.mutation_version(), // E100-M3: not the SMIL copy's
             smil,
-            changes: self.session.as_ref().map_or(0, ScriptSession::animation_changes),
+            changes: self.session.as_ref().map_or(0, |s| s.animation_changes()),
         }));
         // E103-M5: `STARFISH_CHECK_INCREMENTAL` — the same frame in full.
         if paint_only::checking() && reused != Default::default() {
