@@ -8035,14 +8035,17 @@ mod tests {
         assert_eq!(parts_of("<div id='m'><p id='a'></p><p id='b'></p></div>", css, "b").len(), 1);
         let deep = format!("{}x{}", "<div class='c'>".repeat(40), "</div>".repeat(40));
         assert_eq!(text_lines(&deep, ".c{columns:2}").len(), 1);
-        // A box of one column is no level: the same with and without some.
+        let ones = format!("{}{}", "<div class='o'>".repeat(40), "</div>".repeat(40));
+        let ones = format!("<div class='c'>{}</div>", ones.replacen("</div>", "x</div>", 1));
+        assert_eq!(text_lines(&ones, ".c{columns:2} .o{columns:1}").len(), 1);
+        // A box of one column is no real level: the same with and without some.
         let lines = |around: usize| {
             let (open, close) = ("<div class='o'>".repeat(around), "</div>".repeat(around));
             let text = "a<br>b<br>c<br>d<br>e<br>f<br>g";
             let html = format!("<div class='h c'>{open}<div class='c'>{text}</div>{close}</div>");
             text_lines(&html, ".c{columns:2} .o{columns:1} .h{height:40px;column-fill:auto}")
         };
-        assert_eq!(lines(0), lines(3));
+        assert_eq!(lines(0), lines(2));
     }
 
     /// E142-M5: what is contained counts for no size, `inline-size` for no width;

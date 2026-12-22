@@ -106,7 +106,7 @@ fn symbol_for_is_one_symbol_in_all_threads() {
         let one = |i: usize| {
             arrived.fetch_add(1, Ordering::SeqCst);
             while arrived.load(Ordering::SeqCst) < 4 * (i + 1) {
-                std::hint::spin_loop();
+                std::thread::yield_now();
             }
             let symbol = ask.call(&JsValue::undefined(), &[i.into()], &mut ctx).unwrap();
             symbol.as_symbol().unwrap().hash()

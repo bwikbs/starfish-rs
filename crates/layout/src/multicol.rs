@@ -125,11 +125,14 @@ pub(crate) fn layout_multicol(
             nested_in(&kids, styled, &mut nested);
             // To lay it out again with the ends of the columns known to those in it.
             let fresh = || kids.iter().map(LayoutBox::fresh).collect::<Vec<_>>();
-            // shortcut: just for the outer two of columns in columns in columns, as
-            // each level multiplies the laps; share them when a page nests more.
-            let depth = cache.columns.get();
-            cache.columns.set(depth + u32::from(!nested.is_empty() && n > 1));
-            let again = (!nested.is_empty() && depth < 2).then(fresh);
+            // shortcut: just for the outer two of columns in columns in columns (and
+            // the outer four with boxes of one column), as each level multiplies the
+            // laps; share them when a page nests more.
+            let (real, all) = cache.columns.get();
+            if !nested.is_empty() {
+                cache.columns.set((real + u32::from(n > 1), all + 1));
+            }
+            let again = (!nested.is_empty() && real < 2 && all < 4).then(fresh);
             for n in &nested {
                 cache.rows.borrow_mut().remove(&n.0);
             }
@@ -157,7 +160,7 @@ pub(crate) fn layout_multicol(
                 }
                 cache.measures.borrow_mut().clear();
             };
-            cache.columns.set(depth);
+            cache.columns.set((real, all));
             // What `measures` has can be the height of a box around one that has
             // rows, so the rows are not in its key: nothing measured with other rows
             // is there, as it is emptied when they change and when this is done.
