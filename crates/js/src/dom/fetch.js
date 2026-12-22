@@ -78,8 +78,6 @@
     }
   }
   const NO_CORS_NAMES = ['accept', 'accept-language', 'content-language', 'content-type'];
-  const SAFE_RESPONSE = ['cache-control', 'content-language', 'content-length', 'content-type',
-    'expires', 'last-modified', 'pragma'];
   const SIMPLE_METHODS = ['GET', 'HEAD', 'POST'];
   // A MIME type's essence (`type/subtype`, lowercase), '' when unparsable.
   function essence(v) {
@@ -524,9 +522,6 @@
   // --- URLs, origins, referrers ---
   const resolve = (u) => native.resolve(String(u));
   const stripFragment = (u) => u.split('#')[0];
-  function referrerUrl(u) {
-    return stripFragment(u).replace(/^([a-z][a-z0-9+.-]*:\/\/)[^@/]*@/i, '$1');
-  }
   // E98-M6: the document's referrer policy from `<meta name=referrer>` (HTML
   // §4.2.5.3; the last valid one wins), read once when this shim loads — after
   // parsing, so removing the meta later doesn't change it.
@@ -543,118 +538,16 @@
     const p = LEGACY[v] || v;
     if (POLICIES.includes(p)) docPolicy = p;
   }
-  // The `Referer` value for a request to `url` (Referrer Policy §8.3).
-  function referrerFor(referrer, policy, url) {
-    if (referrer === 'no-referrer') return null;
-    const from = referrer === 'client' ? native.docUrl() : referrer;
-    if (!/^https?:/i.test(from)) return null;
-    const full = referrerUrl(from);
-    const origin = native.origin(from) + '/';
-    const same = native.origin(from) === native.origin(url);
-    const downgrade = /^https:/i.test(from) && !/^https:/i.test(url);
-    switch (policy || docPolicy || 'strict-origin-when-cross-origin') {
-      case 'no-referrer': return null;
-      case 'no-referrer-when-downgrade': return downgrade ? null : full;
-      case 'origin': return origin;
-      case 'origin-when-cross-origin': return same ? full : origin;
-      case 'same-origin': return same ? full : null;
-      case 'strict-origin': return downgrade ? null : origin;
-      case 'unsafe-url': return full;
-      default: return same ? full : downgrade ? null : origin;
-    }
-  }
 
-  // --- the network fetch with the CORS check (Fetch §4) ---
-  const LOCAL = ['data', 'file', 'blob', 'about'];
-  function corsCheck(res, credentials) {
-    const acao = getAll(res.headers, 'access-control-allow-origin');
-    if (acao.length !== 1) return false;
-    if (acao[0] === '*' && credentials !== 'include') return true;
-    if (acao[0] !== native.origin()) return false;
-    if (credentials !== 'include') return true;
-    return getCombined(res.headers, 'access-control-allow-credentials') === 'true';
-  }
-  function networkError(msg) {
-    return new TypeError(msg || 'Failed to fetch');
-  }
-  // CORS preflight (Fetch §4.8).
-  // shortcut: no preflight cache, every non-simple request preflights.
-  function preflight(r, unsafe, extra) {
-    const headers = [['Accept', '*/*'], ['Origin', native.origin()],
-      ['Access-Control-Request-Method', r.method]].concat(extra);
-    if (unsafe.length) headers.push(['Access-Control-Request-Headers', unsafe.join(',')]);
-    const res = native.request('OPTIONS', r.url, headers, null, false, 'error');
-    if (!corsCheck(res, r.credentials) || res.status < 200 || res.status > 299) throw networkError('CORS preflight failed');
-    const list = (n) => {
-      const v = getCombined(res.headers, n);
-      return v === null ? [] : v.split(',').map((x) => x.trim()).filter((x) => x);
-    };
-    const methods = list('access-control-allow-methods');
-    const names = list('access-control-allow-headers').map(lower);
-    const star = r.credentials !== 'include';
-    if (!SIMPLE_METHODS.includes(r.method) && !methods.includes(r.method) && !(star && methods.includes('*'))) {
-      throw networkError('CORS preflight: method not allowed');
-    }
-    for (const n of unsafe) {
-      if (!names.includes(n) && !(star && names.includes('*') && n !== 'authorization')) {
-        throw networkError('CORS preflight: header not allowed');
-      }
-    }
-  }
+  // --- the network fetch (Fetch §4) ---
   // `r`: { method, url, headers [[n, v]], body ArrayBuffer | null, mode,
-  // credentials, redirect, referrer, referrerPolicy, streamed? }.
+  // credentials, redirect, referrer, referrerPolicy, integrity?, streamed? }.
   // Returns { type, status, statusText, headers, body, url, redirected }.
+  // E145-M1: the rules are in `starfish_net::fetch`; this shapes objects, and the
+  // guards of `Headers` and `Request` are for their API.
   function netFetch(r) {
-    const scheme = lower(r.url.slice(0, r.url.indexOf(':')));
-    const http = scheme === 'http' || scheme === 'https';
-    if (!http && !LOCAL.includes(scheme)) throw networkError('Unsupported URL scheme');
-    let cross = http && native.origin(r.url) !== native.origin();
-    if (cross && r.mode === 'same-origin') throw networkError('Cross-origin request in same-origin mode');
-    const headers = r.headers.slice();
-    const extra = [];
-    if (http) {
-      const ref = referrerFor(r.referrer, r.referrerPolicy, r.url);
-      if (ref !== null) extra.push(['Referer', ref]);
-      if (!getAll(headers, 'accept').length) headers.push(['Accept', '*/*']);
-      if (!getAll(headers, 'accept-language').length) headers.push(['Accept-Language', 'en-US,en']);
-    }
-    if (http && ((cross && r.mode === 'cors') || !['GET', 'HEAD'].includes(r.method))) {
-      extra.push(['Origin', native.origin()]);
-    }
-    if (cross && r.mode === 'cors') {
-      const unsafe = [...new Set(headers.filter(([n, v]) => !safelisted(n, v)).map(([n]) => lower(n)))].sort();
-      if (r.streamed || !SIMPLE_METHODS.includes(r.method) || unsafe.length) {
-        preflight(r, unsafe, extra);
-      }
-    }
-    const cookies = r.credentials === 'include' || (r.credentials === 'same-origin' && !cross);
-    const redirect = r.streamed && r.redirect === 'follow' ? 'streamed' : r.redirect;
-    const res = native.request(r.method, r.url, headers.concat(extra), r.body, cookies, redirect);
-    // shortcut: a redirect is checked once, at the final URL (no per-hop
-    // CORS / referrer / tainted origin); fine for one-hop test redirects.
-    if (http && !cross && native.origin(res.url) !== native.origin()) {
-      if (r.mode === 'same-origin') throw networkError('Redirect to another origin in same-origin mode');
-      cross = true;
-    }
-    if (r.redirect === 'manual' && res.status >= 300 && res.status < 400 && getAll(res.headers, 'location').length) {
-      return { type: 'opaqueredirect', status: 0, statusText: '', headers: [], body: null, url: '', redirected: false };
-    }
-    if (cross && r.mode === 'no-cors') {
-      return { type: 'opaque', status: 0, statusText: '', headers: [], body: null, url: '', redirected: false };
-    }
-    if (cross) {
-      if (!corsCheck(res, r.credentials)) throw networkError('CORS check failed');
-      const exposed = (getCombined(res.headers, 'access-control-expose-headers') || '')
-        .split(',').map((x) => lower(x.trim()));
-      const all = exposed.includes('*') && r.credentials !== 'include';
-      res.headers = res.headers.filter(([n]) => !forbiddenResponseHeader(n)
-        && (all || SAFE_RESPONSE.includes(n) || exposed.includes(n)));
-      res.type = 'cors';
-    } else {
-      res.headers = res.headers.filter(([n]) => !forbiddenResponseHeader(lower(n)));
-      res.type = 'basic';
-    }
-    return res;
+    return native.request(r.method, r.url, r.headers, r.body, r.mode, r.credentials,
+      r.redirect, r.referrer, r.referrerPolicy || docPolicy, r.integrity || '', !!r.streamed);
   }
 
   // --- AbortSignal statics (DOM §3.2) ---
@@ -970,7 +863,7 @@
     const res = netFetch({
       method: s.method, url: stripFragment(s.url), headers: hs(s.headers).list, body,
       mode: s.mode, credentials: s.credentials, redirect: s.redirect, referrer: s.referrer,
-      referrerPolicy: s.referrerPolicy, streamed,
+      referrerPolicy: s.referrerPolicy, integrity: s.integrity, streamed,
     });
     const st = baseState();
     Object.assign(st, {
@@ -987,7 +880,7 @@
 
   return {
     extractBody, netFetch, checkName, checkValue, forbiddenRequestHeader, getAll, getCombined,
-    sortAndCombine, blobType, essence, referrerUrl, stripFragment, byteString, isToken,
+    sortAndCombine, blobType, essence, stripFragment, byteString, isToken,
     normalizeMethod, FORBIDDEN_METHODS, abortError,
   };
 })
