@@ -12,7 +12,10 @@
 use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
 use boa_engine::property::Attribute;
-use boa_engine::{js_string, Context, JsResult, JsString, JsValue, NativeFunction, Source};
+use boa_engine::{
+    js_string, Context, Finalize, JsData, JsObject, JsResult, JsString, JsValue, NativeFunction,
+    Source, Trace,
+};
 use starfish_net::{NetRequest, Redirect, Url};
 
 use super::blob::{array_buffer, bytes_of};
@@ -32,7 +35,7 @@ pub(crate) fn install(ctx: &mut Context) {
 }
 
 fn try_install(ctx: &mut Context) -> JsResult<()> {
-    let natives: [(&str, super::NativeFn, usize); 8] = [
+    let natives: [(&str, super::NativeFn, usize); 9] = [
         ("request", request, 6),
         ("bytes", bytes, 1),
         ("encode", encode, 1),
@@ -40,6 +43,7 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         ("resolve", resolve, 1),
         ("origin", origin, 1),
         ("docUrl", doc_url, 0),
+        ("streams", streams, 0),
         ("formEntries", super::formdata::entries, 2),
     ];
     let mut init = ObjectInitializer::new(ctx);
@@ -53,6 +57,24 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         .ok_or_else(|| type_err("fetch shim is not a function"))?;
     let internals = shim.call(&JsValue::undefined(), std::slice::from_ref(&native), ctx)?;
     super::xhr::install(ctx, native, internals)
+}
+
+/// What `streams.js` returned, once evaluated in the realm.
+#[derive(Trace, Finalize, JsData)]
+struct Streams(JsObject);
+
+/// E144-M4: `streams()`: evaluate `streams.js` (it takes some milliseconds, so
+/// only for a page that uses a stream) and return its internals.
+pub(crate) fn streams(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    if let Some(s) = ctx.realm().host_defined().get::<Streams>() {
+        return Ok(s.0.clone().into());
+    }
+    let shim = crate::frames::eval(ctx, include_str!("streams.js"))?;
+    let shim = shim.as_callable().ok_or_else(|| type_err("not a function"))?;
+    let api = shim.call(&JsValue::undefined(), &[], ctx)?;
+    let api = api.as_object().ok_or_else(|| type_err("not an object"))?;
+    ctx.realm().host_defined_mut().insert(Streams(api.clone()));
+    Ok(api.into())
 }
 
 fn arg(args: &[JsValue], i: usize) -> JsValue {

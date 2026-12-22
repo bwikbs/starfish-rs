@@ -3205,6 +3205,32 @@ el.remove();\
         );
     }
 
+    // E144-M4: a stream through a transform into a sink, and a body as a stream.
+    #[test]
+    fn streams_pipe_and_response_bodies() {
+        assert_eq!(
+            lines_of(
+                "<script>(async()=>{\
+                 var seen=[], src=new ReadableStream({\
+                   start(c){ [1,2,3].forEach(n=>c.enqueue(n)); c.close(); }});\
+                 await src.pipeThrough(new TransformStream({transform(n,c){ c.enqueue(n*2); }}))\
+                   .pipeTo(new WritableStream({write(n){ seen.push(n); }}));\
+                 console.log(seen.join());\
+                 var r=new Response('h\\u00e9'), t='';\
+                 for await (const s of r.clone().body.pipeThrough(new TextDecoderStream())) t+=s;\
+                 console.log(t, r.bodyUsed, await r.text(), r.bodyUsed);\
+                 var own=new Response(new ReadableStream({\
+                   start(c){ c.enqueue(new Uint8Array([79,75])); c.close(); }}));\
+                 console.log(await own.text());\
+                 var m=new MessageChannel(), s=ReadableStream.from(['x']);\
+                 m.port1.onmessage=async(e)=>console.log((await e.data.getReader().read()).value);\
+                 m.port2.postMessage(s,[s]); console.log(s.locked);\
+                 })()</script>"
+            ),
+            vec!["2,4,6", "h\u{e9} false h\u{e9} true", "OK", "true", "x"]
+        );
+    }
+
     // E144-M5: files and the submitter in a FormData, and in its body.
     #[test]
     fn form_data_with_files_and_a_submitter() {

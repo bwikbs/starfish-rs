@@ -70,6 +70,7 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         .function(NativeFunction::from_fn_ptr(sender), js_string!("sender"), 0)
         .function(NativeFunction::from_fn_ptr(detach), js_string!("detach"), 1)
         .function(NativeFunction::from_fn_ptr(detached), js_string!("detached"), 1)
+        .function(NativeFunction::from_fn_ptr(super::fetch::streams), js_string!("streams"), 0)
         .build();
     shim.call(&JsValue::undefined(), &[native.into()], ctx)?;
     Ok(())

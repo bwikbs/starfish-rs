@@ -140,18 +140,35 @@
     else if (v instanceof Set) v.forEach((x) => markers(x, found, seen));
     else for (const k of Object.keys(v)) markers(v[k], found, seen);
   }
+  // `v` with each object `swap` knows replaced, at any depth.
+  function replace(v, swap, seen) {
+    if (swap.has(v)) return swap.get(v);
+    if (v === null || typeof v !== 'object' || seen.has(v)) return v;
+    seen.add(v);
+    if (v instanceof Map) v.forEach((x, k) => v.set(k, replace(x, swap, seen)));
+    else for (const k of Object.keys(v)) v[k] = replace(v[k], swap, seen);
+    return v;
+  }
   const env = {
     // A task of this realm delivering the next queued message of port `s`.
     post(s) { task(() => deliver(s)); },
     // Clone `message` into this realm; `states` are the transferred ports'.
-    receive(message, states) {
-      const data = native.clone(message);
+    // The first `ports` are ports, the others carry a stream.
+    receive(message, states, ports) {
+      let data = native.clone(message);
       const found = [];
       if (states.length) markers(data, found, new Set());
-      return { data, ports: states.map((s, i) => adopt(s, found[i])) };
+      const all = states.map((s, i) => adopt(s, i < ports ? found[i] : undefined));
+      if (all.length > ports) {
+        const swap = new Map(found.slice(ports).map((o, i) =>
+          [o, native.streams().receive(all[ports + i])]));
+        data = replace(data, swap, new Set());
+      }
+      return { data, ports: all.slice(0, ports) };
     },
   };
 
+  const isStream = (o) => o.__sf_stream !== undefined && native.streams().is(o);
   const isIterable = (v) => typeof v[Symbol.iterator] === 'function';
   const isBuffer = (o) => o instanceof ArrayBuffer || Object.prototype.toString.call(o) === '[object ArrayBuffer]';
   // A transfer list: `sequence<object>`; every port and buffer must be live, once.
@@ -164,7 +181,8 @@
     out.forEach((o, i) => {
       if (o === null || typeof o !== 'object') throw new TypeError('The transfer list holds a non-object');
       // E110-M4: a transferred ArrayBuffer is detached once cloned (`ship`).
-      const s = isBuffer(o) ? { detached: native.detached(o) } : o.__sf_port;
+      const s = isBuffer(o) ? { detached: native.detached(o) }
+        : isStream(o) ? { detached: native.streams().locked(o) } : o.__sf_port;
       if (!s || s.detached || out.indexOf(o) !== i) throw dataCloneError('A transfer list entry');
     });
     return out;
@@ -173,20 +191,27 @@
   // transferred port serializes as a marker object, then its state moves to
   // a new port there and the sender's port is neutered.
   function ship(to, message, transfer) {
-    const ports = transfer.filter((o) => o.__sf_port);
-    const states = ports.map((p) => p.__sf_port);
+    // E144-M4: a stream goes as a port that its chunks are sent through.
+    // shortcut: ReadableStream only, add the other two when a page sends them.
+    const streams = transfer.filter(isStream);
+    const pipes = streams.map(() => new MessageChannel());
+    const all = transfer.filter((o) => o.__sf_port);
+    const ports = all.concat(streams);
+    const states = all.map((p) => p.__sf_port).concat(pipes.map((c) => c.port2.__sf_port));
     ports.forEach((p, i) => {
       delete p.__sf_port; // (a port left in place is a DataCloneError, `worker/clone.rs`)
       defineProperty(p, XFER, { value: i, enumerable: true, configurable: true });
     });
     let m;
     try {
-      m = to.receive(message, states);
+      m = to.receive(message, states, all.length);
     } catch (e) {
-      ports.forEach((p, i) => { delete p[XFER]; hide(p, '__sf_port', states[i]); });
+      ports.forEach((p, i) => { delete p[XFER]; if (i < all.length) hide(p, '__sf_port', states[i]);
+        });
       throw e;
     }
-    ports.forEach((p) => { delete p[XFER]; hide(p, '__sf_port', dead()); });
+    ports.forEach((p, i) => { delete p[XFER]; if (i < all.length) hide(p, '__sf_port', dead()); });
+    streams.forEach((s, i) => native.streams().send(s, pipes[i].port1));
     transfer.filter(isBuffer).forEach((b) => native.detach(b)); // detached at the sender
     return m;
   }

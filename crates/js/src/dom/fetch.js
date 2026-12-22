@@ -379,52 +379,77 @@
       `multipart/form-data; boundary=${boundary}` };
   }
   // `{ buf: ArrayBuffer, type: string | null }`, or null for no body.
-  function extractBody(v) {
+  // `streaming`: a ReadableStream may be one (`{ stream, type }`).
+  function extractBody(v, streaming) {
     if (v === undefined || v === null) return null;
+    if (streaming && isStream(v)) {
+      if (unusable({ stream: v })) throw new TypeError('The stream is locked or disturbed');
+      return { stream: v, type: null };
+    }
     if (isBlob(v)) return { buf: native.bytes(v), type: v.type || null };
     if (isBuffer(v)) return { buf: native.bytes(v), type: null };
     if (isFormData(v)) return multipart(v);
     if (isParams(v)) return { buf: native.encode(String(v)), type: 'application/x-www-form-urlencoded;charset=UTF-8' };
     return { buf: native.encode(String(v)), type: 'text/plain;charset=UTF-8' };
   }
-  // Body state of a Request / Response: `buf` (ArrayBuffer or null), `used`,
-  // `locked`, the [SameObject] `stream`, the `signal` aborting reads.
+  // Body state of a Request / Response: `buf` (ArrayBuffer or null) and `used`,
+  // or, once a script saw or gave it, the [SameObject] `stream`; the `signal`
+  // aborting reads.
   const BS = new WeakMap();
   const bs = (o) => {
     const b = BS.get(o);
     if (!b) throw new TypeError('Illegal invocation');
     return b;
   };
+  const setBody = (o, body, signal) => {
+    BS.set(o, { buf: null, stream: null, used: false, signal: signal || null, ...body });
+  };
+  const hasBody = (b) => b.buf !== null || b.stream !== null;
   const copy = (buf) => (buf ? new Uint8Array(buf.slice(0)) : new Uint8Array(0));
-  // shortcut: `body` is a one-chunk reader stub, not a ReadableStream (no
-  // streams engine yet); enough to lock / disturb the body.
+  // E144-M4: the streams, evaluated when a page first needs one.
+  // The globals stay accessors: Boa's inline cache takes a property that turned
+  // from an accessor into a value for a getter still.
+  const streams = native.streams;
+  const replaced = new Map();
+  for (const name of ['ReadableStream', 'ReadableStreamDefaultReader',
+    'ReadableStreamDefaultController',
+    'ReadableByteStreamController', 'WritableStream', 'WritableStreamDefaultWriter',
+    'WritableStreamDefaultController', 'TransformStream', 'TransformStreamDefaultController',
+    'CountQueuingStrategy', 'ByteLengthQueuingStrategy', 'TextEncoderStream',
+      'TextDecoderStream']) {
+    defineProperty(g, name, {
+      get() { return replaced.has(name) ? replaced.get(name) : streams().interfaces[name]; },
+      set(value) { replaced.set(name, value); },
+      configurable: true,
+    });
+  }
+  const isStream = (v) => typeof v === 'object' && v !== null && v.__sf_stream !== undefined &&
+    streams().is(v);
+  const disturbed = (b) => (b.stream ? streams().disturbed(b.stream) : b.used);
+  const unusable = (b) => disturbed(b) || (b.stream !== null && streams().locked(b.stream));
   function bodyStream(o) {
     const b = bs(o);
-    if (b.buf === null) return null;
-    if (b.stream) return b.stream;
-    let read = false;
-    const reader = {
-      read() {
-        b.used = true;
-        if (read || b.buf.byteLength === 0) return Promise.resolve({ value: undefined, done: true });
-        read = true;
-        return Promise.resolve({ value: copy(b.buf), done: false });
-      },
-      cancel() { b.used = true; return Promise.resolve(); },
-      releaseLock() { b.locked = false; },
-      get closed() { return Promise.resolve(); },
-    };
-    b.stream = {
-      get locked() { return b.locked; },
-      getReader() {
-        if (b.locked) throw new TypeError('The stream is locked');
-        b.locked = true;
-        return reader;
-      },
-      cancel() { b.used = true; return Promise.resolve(); },
-    };
+    if (b.stream || b.buf === null) return b.stream;
+    b.stream = streams().ofBytes(copy(b.buf));
+    const { signal } = b;
+    if (b.used) streams().lock(b.stream);
+    else if (signal) {
+      const abort = () => streams().error(b.stream, signal.reason);
+      if (signal.aborted) abort(); else signal.addEventListener('abort', abort, { once: true });
+    }
     return b.stream;
   }
+  // The body of a clone; `o` keeps its own.
+  function cloneBody(o) {
+    const b = bs(o);
+    if (unusable(b)) throw new TypeError('Body is already used');
+    if (!b.stream) return { buf: b.buf };
+    const [mine, stream] = streams().tee(b.stream, (v) => (ArrayBuffer.isView(v) ? v.slice() : v));
+    b.stream = mine;
+    return { stream };
+  }
+  if (typeof g.Blob === 'function') hide(g.Blob.prototype, 'stream',
+    function stream() { return streams().ofBytes(new Uint8Array(native.bytes(this))); });
   function parseUrlencoded(text) {
     const out = new FormData();
     new g.URLSearchParams(text).forEach((v, k) => out.append(k, v));
@@ -460,33 +485,30 @@
     }
     return out;
   }
-  function consume(o, kind) {
-    let b;
-    try {
-      b = bs(o);
-    } catch (e) {
-      return Promise.reject(e);
-    }
-    if (b.used || b.locked) return Promise.reject(new TypeError('Body has already been consumed.'));
-    if (b.signal && b.signal.aborted) return Promise.reject(b.signal.reason);
-    // Reading takes the stream's lock for good (a later getReader throws).
-    if (b.buf !== null) b.used = b.locked = true;
-    const bytes = copy(b.buf);
-    try {
-      const type = getCombined(hs(o.headers).list, 'content-type');
-      switch (kind) {
-        case 'arrayBuffer': return Promise.resolve(bytes.buffer);
-        case 'bytes': return Promise.resolve(bytes);
-        case 'blob': return Promise.resolve(new g.Blob([bytes], { type: blobType(type) }));
-        case 'text': return Promise.resolve(native.decode(bytes));
-        case 'json': return Promise.resolve(JSON.parse(native.decode(bytes)));
-        default: {
-          const e = type === null ? '' : essence(type);
-          if (e === 'multipart/form-data') return Promise.resolve(parseMultipart(bytes, type));
-          if (e === 'application/x-www-form-urlencoded') return Promise.resolve(parseUrlencoded(native.decode(bytes)));
-          return Promise.reject(new TypeError('Body is not form data'));
-        }
+  function convert(o, kind, bytes) {
+    const type = getCombined(hs(o.headers).list, 'content-type');
+    switch (kind) {
+      case 'arrayBuffer': return bytes.buffer;
+      case 'bytes': return bytes;
+      case 'blob': return new g.Blob([bytes], { type: blobType(type) });
+      case 'text': return native.decode(bytes);
+      case 'json': return JSON.parse(native.decode(bytes));
+      default: {
+        const e = type === null ? '' : essence(type);
+        if (e === 'multipart/form-data') return parseMultipart(bytes, type);
+        if (e === 'application/x-www-form-urlencoded') return parseUrlencoded(native.decode(bytes));
+        throw new TypeError('Body is not form data');
       }
+    }
+  }
+  function consume(o, kind) {
+    try {
+      const b = bs(o);
+      if (unusable(b)) throw new TypeError('Body has already been consumed.');
+      if (b.signal && b.signal.aborted) throw b.signal.reason;
+      if (b.stream) return streams().readAll(b.stream).then((bytes) => convert(o, kind, bytes));
+      if (b.buf !== null) b.used = true;
+      return Promise.resolve(convert(o, kind, copy(b.buf)));
     } catch (e) {
       return Promise.reject(e);
     }
@@ -496,7 +518,8 @@
       hide(C.prototype, kind, { [kind]() { return consume(this, kind); } }[kind]);
     }
     defineProperty(C.prototype, 'body', { get() { return bodyStream(this); }, configurable: true, enumerable: true });
-    defineProperty(C.prototype, 'bodyUsed', { get() { return bs(this).used; }, configurable: true, enumerable: true });
+    defineProperty(C.prototype, 'bodyUsed', { get() { return disturbed(bs(this)); }, configurable:
+      true, enumerable: true });
   }
 
   // --- URLs, origins, referrers ---
@@ -775,27 +798,34 @@
       } else {
         for (const [n, v] of s.headersList) headerAppend(hsState, n, v, false);
       }
-      if (inputBody && inputBody.buf !== null && (s.method === 'GET' || s.method === 'HEAD') && !has('body')) {
+      if (inputBody && hasBody(inputBody) && (s.method === 'GET' || s.method === 'HEAD') &&
+        !has('body')) {
         // A body carried over from `input` still forbids GET / HEAD.
         throw new TypeError('Request with GET/HEAD method cannot have body');
       }
       let body = null;
       if (has('body') && init.body !== null) {
         if (s.method === 'GET' || s.method === 'HEAD') throw new TypeError('Request with GET/HEAD method cannot have body');
-        body = extractBody(init.body);
+        body = extractBody(init.body, true);
+        if (body.stream &&
+          !has('duplex')) throw new TypeError("A stream body needs duplex: 'half'");
+        if (body.stream && s.mode !== 'cors' && s.mode !== 'same-origin') {
+          throw new TypeError('A stream body needs the mode cors or same-origin');
+        }
         if (body.type !== null && !getAll(hsState.list, 'content-type').length) {
           headerAppend(hsState, 'Content-Type', body.type, false);
         }
       }
-      if (inputBody && inputBody.buf !== null && !(has('body') && init.body !== null)) {
-        if (inputBody.used || inputBody.locked) throw new TypeError('Request body is already used');
-        body = { buf: inputBody.buf };
-        inputBody.used = true; // the input's body is moved into this request
+      if (inputBody && hasBody(inputBody) && !(has('body') && init.body !== null)) {
+        if (unusable(inputBody)) throw new TypeError('Request body is already used');
+        body = inputBody.stream ? { stream: inputBody.stream } : { buf: inputBody.buf };
+        // The input's body is moved into this request.
+        Object.assign(inputBody, { buf: new ArrayBuffer(0), stream: null, used: true });
       }
       delete s.headersList;
       s.headers = headers;
       RS.set(this, s);
-      BS.set(this, { buf: body ? body.buf : null, used: false, locked: false, stream: null, signal: null });
+      setBody(this, body);
     }
     get method() { return rs(this).method; }
     get url() { return rs(this).url; }
@@ -818,14 +848,13 @@
     get duplex() { rs(this); return 'half'; }
     clone() {
       const s = rs(this);
-      const b = bs(this);
-      if (b.used || b.locked) throw new TypeError('Request body is already used');
+      const body = cloneBody(this);
       const r = Object.create(Request.prototype);
       const c = Object.assign({}, s);
       c.headers = makeHeaders(hs(s.headers).guard, hs(s.headers).list.map((p) => p.slice()));
       c.signal = followSignal([s.signal]);
       RS.set(r, c);
-      BS.set(r, { buf: b.buf, used: false, locked: false, stream: null, signal: null });
+      setBody(r, body);
       return r;
     }
   }
@@ -840,10 +869,10 @@
     return s;
   };
   const NULL_BODY = [101, 103, 204, 205, 304];
-  function makeResponse(s, buf, signal) {
+  function makeResponse(s, body, signal) {
     const r = Object.create(Response.prototype);
     PS.set(r, s);
-    BS.set(r, { buf, used: false, locked: false, stream: null, signal: signal || null });
+    setBody(r, body, signal);
     return r;
   }
   function initResponse(s, init, body) {
@@ -870,10 +899,10 @@
   class Response {
     constructor(body, init) {
       const s = baseState();
-      const b = body === undefined || body === null ? null : extractBody(body);
+      const b = body === undefined || body === null ? null : extractBody(body, true);
       initResponse(s, init, b);
       PS.set(this, s);
-      BS.set(this, { buf: b ? b.buf : null, used: false, locked: false, stream: null, signal: null });
+      setBody(this, b);
     }
     static error() {
       const s = baseState();
@@ -897,7 +926,7 @@
       const s = baseState();
       const b = { buf: native.encode(text), type: 'application/json' };
       initResponse(s, init, b);
-      return makeResponse(s, b.buf);
+      return makeResponse(s, b);
     }
     get type() { return ps(this).type; }
     get url() { return ps(this).url; }
@@ -908,11 +937,10 @@
     get headers() { return ps(this).headers; }
     clone() {
       const s = ps(this);
-      const b = bs(this);
-      if (b.used || b.locked) throw new TypeError('Response body is already used');
+      const body = cloneBody(this);
       const c = Object.assign({}, s);
       c.headers = makeHeaders(hs(s.headers).guard, hs(s.headers).list.map((p) => p.slice()));
-      return makeResponse(c, b.buf, b.signal);
+      return makeResponse(c, body, bs(this).signal);
     }
   }
   bodyMixin(Response);
@@ -928,20 +956,27 @@
       const s = rs(req);
       if (s.signal.aborted) throw s.signal.reason;
       const b = bs(req);
-      if (b.buf !== null) b.used = true;
-      const res = netFetch({
-        method: s.method, url: stripFragment(s.url), headers: hs(s.headers).list, body: b.buf,
-        mode: s.mode, credentials: s.credentials, redirect: s.redirect, referrer: s.referrer,
-        referrerPolicy: s.referrerPolicy,
-      });
-      const st = baseState();
-      Object.assign(st, {
-        type: res.type, url: res.url, redirected: res.redirected, status: res.status,
-        statusText: res.statusText, headers: makeHeaders('immutable', res.headers),
-      });
-      const nullBody = res.body === null || NULL_BODY.includes(res.status) || s.method === 'HEAD';
-      ok(makeResponse(st, nullBody ? null : res.body, s.signal));
+      if (b.stream) ok(streams().readAll(b.stream).then((bytes) => send(s, bytes.buffer, true)));
+      else {
+        if (b.buf !== null) b.used = true;
+        ok(send(s, b.buf));
+      }
     });
+  }
+  // `preflight`: a streamed body always asks first (Fetch §5.4).
+  function send(s, body, preflight) {
+    const res = netFetch({
+      method: s.method, url: stripFragment(s.url), headers: hs(s.headers).list, body,
+      mode: s.mode, credentials: s.credentials, redirect: s.redirect, referrer: s.referrer,
+      referrerPolicy: s.referrerPolicy, preflight,
+    });
+    const st = baseState();
+    Object.assign(st, {
+      type: res.type, url: res.url, redirected: res.redirected, status: res.status,
+      statusText: res.statusText, headers: makeHeaders('immutable', res.headers),
+    });
+    const nullBody = res.body === null || NULL_BODY.includes(res.status) || s.method === 'HEAD';
+    return makeResponse(st, nullBody ? null : { buf: res.body }, s.signal);
   }
   hide(fetch, 'length', 1);
 

@@ -172,8 +172,21 @@ fn write_value(v: &JsValue, seen: &mut Vec<JsObject>, ctx: &mut Context) -> JsRe
     // shim takes this property off the ports it transfers.
     // shortcut: so a port never reaches a worker (another thread), give
     // ports a channel-backed state when a page hands one to a worker.
+    // E144-M4: of what is transferred, only the marker goes, not what a page
+    // put on it.
+    if obj.has_own_property(js_string!("__sf_xfer"), ctx)? {
+        let marker = obj.get(js_string!("__sf_xfer"), ctx)?;
+        let marker = write_value(&marker, seen, ctx)?;
+        return Ok(Cloned::Object(vec![("__sf_xfer".encode_utf16().collect(), marker)]));
+    }
     if obj.has_own_property(js_string!("__sf_port"), ctx)? {
         return Err(data_clone_error("A MessagePort", ctx));
+    }
+    // E144-M4, M5: nor is a stream or a `FormData` cloned.
+    for brand in [js_string!("__sf_stream"), js_string!("__sf_opaque")] {
+        if obj.has_own_property(brand, ctx)? {
+            return Err(data_clone_error("The object", ctx));
+        }
     }
     // shortcut: an ordinary object made by a JS shim (`Headers`, an `Event`)
     // clones as a plain object instead of throwing, tag the shims' instances
