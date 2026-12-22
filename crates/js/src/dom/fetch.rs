@@ -293,6 +293,15 @@ mod e98_tests {
         }
     }
 
+    // E145-M6
+    #[test]
+    fn import_is_refused() {
+        assert!(std::path::Path::new("src/dom/xhr.js").exists());
+        let js = "import('src/dom/xhr.js').then(() => console.log('read'),\
+                  (e) => console.log(e.name, e.message.includes('open')))";
+        assert_eq!(run(js), "TypeError false");
+    }
+
     // E144-M12
     #[test]
     fn a_streamed_body_is_sent_once() {

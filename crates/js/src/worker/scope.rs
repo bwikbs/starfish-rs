@@ -95,7 +95,11 @@ pub(super) fn run(job: Job) {
     let local = matches!(url.scheme(), "data" | "blob");
     let (self_url, policies) = if local { csp.unwrap_or_else(own) } else { own() };
     // Declared after `loader`, so dropped first (`DomState` points at it).
-    let mut ctx = Context::default();
+    // E145-M6: as in the page, `import` is refused.
+    let mut ctx = Context::builder()
+        .module_loader(Rc::new(boa_engine::module::IdleModuleLoader))
+        .build()
+        .unwrap_or_default();
     let sink = crate::console::install(&mut ctx);
     let mut doc = Document::new();
     doc.set_csp(self_url, policies);

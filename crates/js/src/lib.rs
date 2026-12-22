@@ -384,8 +384,10 @@ impl ScriptSession {
         //    (globals reads `shared` for the document.title probe; M2 stores a clone).
         // E102-M5: the host hooks gate `eval` on CSP.
         let hooks = Rc::new(dom::csp::Hooks);
+        // E145-M6: modules are not supported yet: `import()` is refused.
         let mut ctx = Context::builder()
             .host_hooks(hooks)
+            .module_loader(Rc::new(boa_engine::module::IdleModuleLoader))
             .build()
             .unwrap_or_default();
         let console_sink = console::install(&mut ctx);
