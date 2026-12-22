@@ -3,6 +3,7 @@
 //! is sharp, and there even when it starts outside the page.
 
 use starfish_layout::Rect;
+use starfish_style::{ClipRadius, ClipShape, FilterFn}; // E148-M5
 use starfish_style::{GradientStop, GradientStopPos, LengthPct, RadialSize};
 
 use crate::display::PaintCmd;
@@ -69,21 +70,31 @@ enum Kind {
 /// The kind of each `PushTransform` in order.
 fn kinds(cmds: &[PaintCmd]) -> Vec<Kind> {
     let mut out: Vec<Kind> = Vec::new();
-    // The open transforms: the index in `out`, and whether a translation.
-    let mut open: Vec<(usize, bool)> = Vec::new();
+    // The open transforms: the index in `out`, whether a translation, and how large
+    // it all is there.
+    let mut open: Vec<(usize, bool, f32)> = Vec::new();
+    // E148-M5: a blur that is much larger takes long, and shows no pixels anyway.
+    let blurs = |c: &PaintCmd| match c {
+        PaintCmd::PushLayer { filter, .. } | PaintCmd::ApplyBackdropFilter { filter, .. } => {
+            !filter.is_empty()
+        }
+        _ => false,
+    };
     for cmd in cmds {
         if let PaintCmd::PushTransform { matrix: m @ [a, b, c, d, ..] } = cmd {
             let even = *b == 0.0 && *c == 0.0 && *a > 0.0 && (a - d).abs() < 1e-4 * a;
             let even = even && m.iter().all(|v| v.is_finite());
-            open.push((out.len(), even && (*a, *d) == (1.0, 1.0)));
+            let around = open.last().map_or(1.0, |o| o.2);
+            let scale = a.hypot(*b).max(c.hypot(*d)) * around;
+            open.push((out.len(), even && (*a, *d) == (1.0, 1.0), scale));
             out.push(if even { Kind::Even } else { Kind::Uneven });
         } else if matches!(cmd, PaintCmd::PushPerspective { .. }) {
-            open.push((out.len(), false));
+            open.push((out.len(), false, 1.0));
             out.push(Kind::Fixed);
         } else if matches!(cmd, PaintCmd::PopTransform) {
             open.pop();
-        } else if !scalable(cmd) {
-            if let Some(&(scaled, _)) = open.iter().rev().find(|t| !t.1) {
+        } else if !scalable(cmd) || blurs(cmd) && open.last().is_some_and(|o| o.2 > 16.0) {
+            if let Some(&(scaled, ..)) = open.iter().rev().find(|t| !t.1) {
                 out[scaled] = Kind::Fixed;
             }
         }
@@ -92,16 +103,28 @@ fn kinds(cmds: &[PaintCmd]) -> Vec<Kind> {
 }
 
 /// Whether `place` can scale `c`.
-// shortcut: filters, masks, clip paths and text clips are only moved; scale
-// them too when a page shows one blurred by a `scale()`.
+// shortcut: `<filter>`s, SVG masks and clip paths of path data are only moved;
+// scale them too when a page shows one blurred by a `scale()`.
 fn scalable(c: &PaintCmd) -> bool {
+    fn plain(s: &ClipShape) -> bool {
+        match s {
+            ClipShape::EvenOdd(s) => plain(s),
+            ClipShape::Inset { .. } | ClipShape::Circle { .. } => true,
+            ClipShape::Ellipse { .. } | ClipShape::Polygon(_) => true,
+            _ => false,
+        }
+    }
     match c {
-        PaintCmd::PushLayer { filter, mask, .. } => filter.is_empty() && mask.is_none(),
+        // E148-M5: a mask goes along when all it draws does.
+        PaintCmd::PushLayer { mask, .. } => {
+            mask.iter().flat_map(|m| &m.layers).flat_map(|l| &l.cmds).all(scalable)
+        }
         PaintCmd::SvgShape { stroke_style, .. } => !stroke_style.non_scaling,
-        PaintCmd::ApplyBackdropFilter { .. }
-        | PaintCmd::PushTextClip { .. }
-        | PaintCmd::PushClipPath { .. }
-        | PaintCmd::PushSvgMask { .. }
+        PaintCmd::ApplyBackdropFilter { graph, clips, .. } => {
+            graph.is_empty() && clips.iter().all(scalable)
+        }
+        PaintCmd::PushClipPath { shape, .. } => plain(shape),
+        PaintCmd::PushPerspective { .. }
         | PaintCmd::PushSvgFilter { .. } => false,
         _ => true,
     }
@@ -109,13 +132,18 @@ fn scalable(c: &PaintCmd) -> bool {
 
 /// Move a command list by `by`; what is inside a transform moves with it.
 pub(crate) fn shift_all(cmds: &mut [PaintCmd], by: (f32, f32)) {
+    place_all(cmds, (1.0, by.0, by.1));
+}
+
+/// E148-M5: `place` for a command list.
+fn place_all(cmds: &mut [PaintCmd], at: Place) {
     let mut depth = 0u32;
     for c in cmds {
         if matches!(c, PaintCmd::PopTransform) {
             depth = depth.saturating_sub(1);
         }
         if depth == 0 {
-            place(c, (1.0, by.0, by.1));
+            place(c, at);
         }
         if matches!(c, PaintCmd::PushTransform { .. } | PaintCmd::PushPerspective { .. }) {
             depth += 1;
@@ -185,12 +213,15 @@ fn place(cmd: &mut PaintCmd, (s, dx, dy): Place) {
             len(spread);
             *offset = (offset.0 * s, offset.1 * s);
         }
-        PaintCmd::ImageBlit { dest: r, .. }
-        | PaintCmd::PushClipPath { border_box: r, .. }
-        | PaintCmd::Canvas { rect: r, .. } => rect(r),
-        PaintCmd::ApplyBackdropFilter { rect: r, graph, clips, .. } => {
+        PaintCmd::ImageBlit { dest: r, .. } | PaintCmd::Canvas { rect: r, .. } => rect(r),
+        PaintCmd::PushClipPath { shape, border_box } => {
+            rect(border_box);
+            grow_shape(shape, s);
+        }
+        PaintCmd::ApplyBackdropFilter { rect: r, filter, graph, clips } => {
             rect(r);
-            graph.iter_mut().chain(clips).for_each(|c| place(c, (1.0, dx, dy)));
+            filter.iter_mut().for_each(|f| grow_filter(f, s));
+            graph.iter_mut().chain(clips).for_each(|c| place(c, (s, dx, dy)));
         }
         PaintCmd::StrokeLine { from, to, width, .. } => {
             point(from);
@@ -238,9 +269,10 @@ fn place(cmd: &mut PaintCmd, (s, dx, dy): Place) {
             *outer_radius = outer_radius.map(|v| v * s);
             *inner_radius = inner_radius.map(|v| v * s);
         }
-        PaintCmd::PushLayer { mask, .. } => {
+        PaintCmd::PushLayer { filter, mask, .. } => {
+            filter.iter_mut().for_each(|f| grow_filter(f, s));
             let layers = mask.iter_mut().flat_map(|m| &mut m.layers);
-            layers.for_each(|l| shift_all(&mut l.cmds, (dx, dy)));
+            layers.for_each(|l| place_all(&mut l.cmds, (s, dx, dy)));
         }
         PaintCmd::Tiles { rect: r, radius, tile, image, .. } => {
             rect(r);
@@ -248,7 +280,11 @@ fn place(cmd: &mut PaintCmd, (s, dx, dy): Place) {
             *radius = radius.map(|v| v * s);
             place(image, (s, 0.0, 0.0));
         }
-        PaintCmd::PushTextClip { glyphs } => glyphs.iter_mut().for_each(|g| point(&mut g.origin)),
+        PaintCmd::PushTextClip { glyphs } => glyphs.iter_mut().for_each(|g| {
+            point(&mut g.origin);
+            let spacing = [&mut g.letter_spacing, &mut g.word_spacing];
+            [&mut g.font_size, &mut g.ascent].into_iter().chain(spacing).for_each(len);
+        }),
         PaintCmd::PushTransform { matrix: m } | PaintCmd::SvgShape { transform: m, .. } => matrix(m),
         PaintCmd::PushPerspective { matrix: m } => {
             for i in 0..3 {
@@ -285,6 +321,53 @@ fn place(cmd: &mut PaintCmd, (s, dx, dy): Place) {
     }
 }
 
+/// E148-M5: `f` on what is drawn `s` times as large.
+fn grow_filter(f: &mut FilterFn, s: f32) {
+    match f {
+        FilterFn::Blur(r) => *r *= s,
+        FilterFn::DropShadow { dx, dy, blur, .. } => {
+            [dx, dy, blur].into_iter().for_each(|v| *v *= s)
+        }
+        _ => {}
+    }
+}
+
+/// E148-M5: the same for a shape (what `scalable` allows of them).
+fn grow_shape(shape: &mut ClipShape, s: f32) {
+    let len = |l: &mut LengthPct| {
+        if let LengthPct::Px(v) | LengthPct::Calc { px: v, .. } = l {
+            *v *= s;
+        }
+    };
+    let radius = |r: &mut ClipRadius| {
+        if let ClipRadius::Length(l) = r {
+            len(l);
+        }
+    };
+    match shape {
+        ClipShape::Inset { top, right, bottom, left, round } => {
+            [top, right, bottom, left].into_iter().for_each(len);
+            if let Some(c) = round {
+                c.px.iter_mut().chain(c.v.iter_mut().flat_map(|v| &mut v[0])).for_each(|v| *v *= s);
+            }
+        }
+        ClipShape::Circle { r, cx, cy } => {
+            radius(r);
+            [cx, cy].into_iter().for_each(len);
+        }
+        ClipShape::Ellipse { rx, ry, cx, cy } => {
+            [rx, ry].into_iter().for_each(radius);
+            [cx, cy].into_iter().for_each(len);
+        }
+        ClipShape::Polygon(points) => points.iter_mut().for_each(|(x, y)| {
+            len(x);
+            len(y);
+        }),
+        ClipShape::EvenOdd(inner) => grow_shape(inner, s),
+        _ => {}
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -315,9 +398,18 @@ mod tests {
         let mut cmds = vec![push(2.0, 0.0, 10.0), push(1.0, 0.0, 5.0), fill(1.0), pop()];
         // A turn stays a layer, drawn at its final size.
         cmds.extend([push(0.0, 1.0, 3.0), push(1.0, 0.0, 4.0), fill(1.0), pop(), pop(), pop()]);
-        // A filter is not scaled: its scale stays, a move inside it is baked.
-        cmds.extend([push(3.0, 0.0, 0.0), push(1.0, 0.0, 4.0), layer(1.0), fill(1.0)]);
-        cmds.extend([PaintCmd::PopLayer, pop(), pop(), fill(0.0)]);
+        // E148-M5: a filter grows with what it is on; a clip of path data does not:
+        // its scale stays, a move inside it is baked.
+        cmds.extend([push(2.0, 0.0, 10.0), layer(1.0), fill(1.0), PaintCmd::PopLayer, pop()]);
+        // (Nor one that would take long: a blur 20 times as large.)
+        let large = [push(20.0, 0.0, 0.0), layer(1.0), fill(1.0), PaintCmd::PopLayer, pop()];
+        cmds.extend(large.clone());
+        let clip = || PaintCmd::PushClipPath {
+            shape: ClipShape::Path("M0 0H9V9Z".into()),
+            border_box: Rect::default(),
+        };
+        cmds.extend([push(3.0, 0.0, 0.0), push(1.0, 0.0, 4.0), clip(), fill(1.0)]);
+        cmds.extend([PaintCmd::PopClip, pop(), pop(), fill(0.0)]);
         bake_transforms(&mut cmds);
         let double = |x: f32| {
             let mut c = fill(0.0);
@@ -327,7 +419,11 @@ mod tests {
             c
         };
         let mut want = vec![double(22.0), push(0.0, 1.0, 16.0), double(10.0), pop()];
-        want.extend([push(3.0, 0.0, 0.0), layer(1.0), fill(5.0), PaintCmd::PopLayer, pop(), fill(0.0)]);
+        want.extend([layer(2.0), double(12.0), PaintCmd::PopLayer]);
+        want.extend(large);
+        let mut moved = clip();
+        place(&mut moved, (1.0, 4.0, 0.0));
+        want.extend([push(3.0, 0.0, 0.0), moved, fill(5.0), PaintCmd::PopClip, pop(), fill(0.0)]);
         assert_eq!(cmds, want);
     }
 }
