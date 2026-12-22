@@ -13,23 +13,23 @@
 
 use starfish_dom::Document;
 use starfish_style::{
-    Clear, ColumnSpan, ComputedStyle, ContentSize, Display, FlexDirection, FlexWrap, Float, Length,
+    Clear, ColumnSpan, ComputedStyle, ContentSize, Direction, Display, FlexWrap, Float, Length,
     Position, StyledTree,
 };
 
 use crate::block::{clamp_size, content_from_specified, layout_block_sized, resolve_or_zero};
-use crate::boxtree::{style_of, BoxKind, LayoutBox};
+use crate::boxtree::{is_normal_flow, style_of, BoxKind, LayoutBox};
 use crate::cache::{LayoutCache, MeasureKey, MeasureKind};
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::FloatContext;
-use crate::grid::with_implicit;
+use crate::grid::{automatic_minimum, start_edges, sub_lines, with_implicit};
 use crate::measure::{ImageSource, TextMeasurer};
-use crate::tracks::{size_tracks, Room};
+use crate::tracks::{size_tracks, Need, Room};
 
 /// The probe width for max-content.
 // shortcut: a line wider than this is measured as this wide; harmless while
 // shrink-to-fit takes min(max-content, available).
-const MAX_PROBE: f32 = 100_000.0;
+pub(crate) const MAX_PROBE: f32 = 100_000.0;
 
 /// Content-box widths of a box (padding, border and margins excluded).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -78,9 +78,11 @@ pub(crate) fn content_widths(
                 ..Dimensions::default()
             };
             let mut floats = FloatContext::default();
+            let before = cache.at_min.replace(at_min);
             layout_block_sized(
                 target, cb, None, None, def_h, styled, doc, m, images, &mut floats, cache,
             );
+            cache.at_min.set(before);
             content_extent(target, styled, at_min)
         };
         cache.measure(key, compute)
@@ -103,20 +105,31 @@ fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
         return b.dimensions.content.width;
     }
     let s = style_of(styled, b);
-    if matches!(s.display, Display::Table | Display::InlineTable) {
-        return b.dimensions.content.width; // E108-M7
-    }
     // E142-M5: (a line or an anonymous box borrows its element's style).
     // shortcut: the columns of a grid do not count either; upgrade when a page
     // contains the size of a grid with tracks of its own.
     if b.own_style(styled).is_some_and(|s| s.size_contained().0) && b.kind != BoxKind::LineBox {
         return 0.0;
     }
-    if matches!(s.display, Display::Grid | Display::InlineGrid) && !s.grid_masonry_rows {
+    // E141-M6: a vertical box is as wide as its lines or blocks side by side,
+    // whatever the probe's width.
+    let grid = matches!(s.display, Display::Grid | Display::InlineGrid);
+    if s.writing_mode.is_vertical() && !grid && s.width == Length::Auto {
+        let flows =
+            |c: &&LayoutBox| c.kind == BoxKind::LineBox || is_normal_flow(&style_of(styled, c));
+        let boxes = b.children.iter().filter(flows).map(|c| c.dimensions.margin_box());
+        let span = |(l, r): (f32, f32), c: Rect| (l.min(c.x), r.max(c.x + c.width));
+        let (left, right) = boxes.fold((f32::INFINITY, f32::NEG_INFINITY), span);
+        return (right - left).max(0.0);
+    }
+    if matches!(s.display, Display::Table | Display::InlineTable) {
+        return b.dimensions.content.width; // E108-M7
+    }
+    if grid && !s.grid_masonry_rows {
         return grid_extent(b, &s, styled, at_min);
     }
     let row_flex = matches!(s.display, Display::Flex | Display::InlineFlex)
-        && matches!(s.flex_direction, FlexDirection::Row | FlexDirection::RowReverse);
+        && crate::flex::main_is_horizontal(&s);
     // At min-content a wrapping row flex container has one item per line.
     let sum_items = row_flex && (s.flex_wrap == FlexWrap::Nowrap || !at_min);
     let (mut sum, mut max, mut n) = (0.0_f32, 0.0_f32, 0);
@@ -199,22 +212,63 @@ fn beside_floats(c: &LayoutBox, w: f32, styled: &StyledTree, floats: &mut f32) -
 /// E108-M4: the width the columns of grid container `b` need, and the gaps.
 // shortcut: `repeat(auto-fill)` is one column, the widest item's.
 fn grid_extent(b: &LayoutBox, s: &ComputedStyle, styled: &StyledTree, at_min: bool) -> f32 {
-    let (mut spans, mut widths) = (Vec::new(), Vec::new());
-    for c in &b.children {
-        if let Some(w) = contribution(c, styled, at_min) {
-            spans.push(c.grid_cols.unwrap_or((0, 1)));
-            widths.push(w);
-        }
-    }
+    let mut needs = Vec::new();
+    let gap = resolve_or_zero(&s.column_gap, 0.0);
+    let rtl = s.direction == Direction::Rtl;
+    column_needs(b, styled, (at_min, rtl), (0, usize::MAX), (gap, [0.0; 3]), &mut needs);
+    let (spans, widths): (Vec<_>, Vec<_>) = needs.into_iter().unzip();
     if s.grid_template_columns_autorepeat.is_some() {
         return widths.into_iter().fold(0.0, f32::max);
     }
     let cols = spans.iter().map(|s| s.1).fold(s.grid_template_columns.len(), usize::max);
     let list = with_implicit(&s.grid_template_columns, &s.grid_auto_columns, cols);
     let room = if at_min { Room::MinContent } else { Room::MaxContent(0.0) };
-    let gap = resolve_or_zero(&s.column_gap, 0.0);
-    let sizes = size_tracks(&list, room, gap, &spans, &mut |i, _| widths[i], false);
+    // E141-M7: over several columns, one of them flexible, the automatic minimum
+    // is 0 (Grid §6.6).
+    let least = |i: usize| automatic_minimum(&list[spans[i].0..spans[i].1], 0.0, gap).is_none();
+    let mut need = |i: usize, need: Need| match need {
+        Need::Minimum if spans[i].1 - spans[i].0 > 1 && least(i) => 0.0,
+        _ => widths[i],
+    };
+    let sizes = size_tracks(&list, room, gap, &spans, &mut need, false);
     sizes.iter().sum::<f32>() + gap * cols.saturating_sub(1) as f32
+}
+
+/// The columns each item of grid container `b` is in, and its outer width.
+/// E141-M3: those of a subgrid in place of it, with what is around them there.
+/// `rtl`: the columns of the outermost grid run from the right. `range`: the
+/// columns of it that `b` itself is in; then its gap and what lies at its
+/// start, at its end and at its lines between them.
+fn column_needs(
+    b: &LayoutBox,
+    styled: &StyledTree,
+    (at_min, rtl): (bool, bool),
+    range: (usize, usize),
+    (gap, edges): (f32, [f32; 3]),
+    out: &mut Vec<((usize, usize), f32)>,
+) {
+    let back = (style_of(styled, b).direction == Direction::Rtl) != rtl;
+    for c in &b.children {
+        let (s, e) = match c.grid_cols {
+            Some((s, e)) if back => (range.1 - e, range.1 - s),
+            Some((s, e)) => (range.0 + s, range.0 + e),
+            None => (0, 1),
+        };
+        let before = if s == range.0 { edges[0] } else { edges[2] };
+        let after = if e == range.1 { edges[1] } else { edges[2] };
+        let style = style_of(styled, c);
+        if c.grid_cols.is_some() && sub_lines(&style)[0].is_some() {
+            let own = start_edges(&style, 0.0, 0, rtl);
+            let inner = match &style.column_gap {
+                Length::Auto => gap,
+                l => resolve_or_zero(l, 0.0),
+            };
+            let edges = [before + own.0, after + own.1, (inner - gap) / 2.0];
+            column_needs(c, styled, (at_min, rtl), (s, e), (inner, edges), out);
+        } else if let Some(w) = contribution(c, styled, at_min) {
+            out.push(((s, e), before + w + after));
+        }
+    }
 }
 
 /// The outer width one child adds, or `None` if it takes no part.

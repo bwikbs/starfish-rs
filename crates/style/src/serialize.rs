@@ -48,6 +48,10 @@ pub fn value(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<Strin
 
 /// A longhand's value: what the engine computes, or Chrome's initial one.
 fn longhand(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String> {
+    // E140-M8: a legacy name alias (CSS Text 3 §5.5).
+    if name == "word-wrap" {
+        return longhand(c, used, "overflow-wrap");
+    }
     if let Some(physical) = physical(c, name) {
         return longhand(c, used, &physical);
     }
@@ -427,6 +431,14 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
             k if matches!(k.as_str(), "tabular" | "proportional" | "oldstyle" | "lining") => k + "-nums",
             k => k,
         },
+        "font-variant-east-asian" if c.font_variant_east_asian == 0 => "normal".into(),
+        "font-variant-east-asian" => {
+            let on = |(i, e): (usize, &(&'static str, _))| {
+                (c.font_variant_east_asian & 1 << i != 0).then_some(e.0)
+            };
+            let on = crate::computed::EAST_ASIAN.iter().enumerate().filter_map(on);
+            on.collect::<Vec<_>>().join(" ")
+        }
         "font-size" => px(c.font_size),
         "font-weight" => c.font_weight.0.to_string(),
         "font-family" if c.font_family.is_empty() => "\"Times New Roman\"".into(),
@@ -451,6 +463,7 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "word-spacing" => px(c.word_spacing),
         "word-break" => kw(&c.word_break)?,
         "line-break" => kw(&c.line_break)?,
+        "text-spacing-trim" => kw(&c.text_spacing_trim)?,
         "overflow-wrap" => kw(&c.overflow_wrap)?,
         "hyphens" => kw(&c.hyphens)?,
         "tab-size" => match c.tab_size {

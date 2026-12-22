@@ -66,6 +66,7 @@ pub(crate) struct TrackList {
     pub sizes: Vec<TrackSize>,
     pub names: Vec<NamedLine>,
     pub repeat: Option<GridAutoRepeat>,
+    pub subgrid: Option<SubgridLines>, // E141-M3: no tracks then
 }
 
 /// What a length in a track list is relative to.
@@ -98,8 +99,58 @@ pub(crate) fn track_list(comps: &[Component], u: Units) -> Option<TrackList> {
         return Some(TrackList::default());
     }
     let mut list = TrackList::default();
+    if let [Component::Keyword(k), names @ ..] = comps {
+        if k.eq_ignore_ascii_case("subgrid") {
+            return subgrid_lines(&text_of(names)?);
+        }
+    }
     tracks(&text_of(comps)?, u, true, &mut list)?;
     (!list.sizes.is_empty() || list.repeat.is_some()).then_some(list)
+}
+
+/// E141-M3: the sets of line names after `subgrid`: `[a b] repeat(2, [c])`, one
+/// `repeat(auto-fill, …)` among them.
+fn subgrid_lines(text: &str) -> Option<TrackList> {
+    /// Add the sets of `text` from line `at` on; returns the line after them.
+    fn sets(text: &str, part: ListPart, mut at: usize, to: &mut Vec<NamedLine>) -> Option<usize> {
+        for tok in split_ws_top(&text.replace('[', " (").replace(']', ") ")) {
+            for name in tok.strip_prefix('(')?.strip_suffix(')')?.split_ascii_whitespace() {
+                is_name(name).then_some(())?;
+                to.push(NamedLine { name: LineName::new(name), line: at, part });
+            }
+            at += 1;
+        }
+        Some(at)
+    }
+    let mut list = TrackList::default();
+    let mut lines = SubgridLines::default();
+    let mut rest = text;
+    while !rest.trim().is_empty() {
+        let part = if lines.repeat.is_some() { ListPart::After } else { ListPart::Before };
+        let at = rest.to_ascii_lowercase().find("repeat(");
+        let (before, after) = rest.split_at(at.unwrap_or(rest.len()));
+        lines.sets = sets(before, part, lines.sets, &mut list.names)?;
+        let Some((args, more)) = after.split_once(')') else { break };
+        rest = more;
+        let (count, names) = args.split_once('(')?.1.split_once(',')?;
+        if names.trim().is_empty() {
+            return None;
+        }
+        if count.trim().eq_ignore_ascii_case("auto-fill") {
+            if lines.repeat.is_some() {
+                return None;
+            }
+            let len = sets(names, ListPart::Repeat, 0, &mut list.names)?;
+            lines.repeat = Some((lines.sets, len));
+            continue;
+        }
+        let count: usize = count.trim().parse().ok().filter(|n| *n > 0)?;
+        for _ in 0..count.min(1000) {
+            lines.sets = sets(names, part, lines.sets, &mut list.names)?;
+        }
+    }
+    list.subgrid = Some(lines);
+    Some(list)
 }
 
 /// Add the tracks and line names of `text` to `list`.
@@ -285,16 +336,12 @@ pub(crate) fn apply_template(style: &mut ComputedStyle, comps: &[Component], u: 
     } else {
         return None;
     };
-    // E108-M6: columns of a subgrid, which takes them from its grid.
-    let subgrid = matches!(cols, Some([Component::Keyword(k)]) if k.eq_ignore_ascii_case("subgrid"));
     let cols = match cols {
-        Some(_) if subgrid => TrackList::default(),
         Some(c) => track_list(c, u)?,
         None => TrackList::default(),
     };
     set_rows(style, rows);
     set_columns(style, cols);
-    style.subgrid_columns = subgrid;
     style.grid_template_areas = areas;
     Some(())
 }
@@ -344,13 +391,14 @@ pub(crate) fn set_columns(style: &mut ComputedStyle, list: TrackList) {
     style.grid_template_columns = list.sizes;
     style.grid_template_columns_autorepeat = list.repeat;
     style.grid_column_names = list.names;
-    style.subgrid_columns = false;
+    style.subgrid_columns = list.subgrid;
 }
 
 pub(crate) fn set_rows(style: &mut ComputedStyle, list: TrackList) {
     style.grid_template_rows = list.sizes;
     style.grid_template_rows_autorepeat = list.repeat;
     style.grid_row_names = list.names;
+    style.subgrid_rows = list.subgrid;
     style.grid_masonry_rows = false;
 }
 
@@ -360,12 +408,14 @@ pub(crate) fn template_areas(comps: &[Component]) -> Option<Vec<Vec<String>>> {
     if matches!(comps, [Component::Keyword(k)] if k.eq_ignore_ascii_case("none")) {
         return Some(Vec::new());
     }
+    // E141-M2: a name is made of what an identifier is.
+    let part = |ch: char| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_') || !ch.is_ascii();
     let cell = |tok: &str| match tok.chars().all(|ch| ch == '.') {
-        true => ".".to_string(),
-        false => tok.to_ascii_lowercase(),
+        true => Some(".".to_string()),
+        false => tok.chars().all(part).then(|| tok.to_ascii_lowercase()),
     };
     let row = |c: &Component| match c {
-        Component::Str(s) => Some(s.split_ascii_whitespace().map(cell).collect()),
+        Component::Str(s) => s.split_ascii_whitespace().map(cell).collect::<Option<_>>(),
         _ => None,
     };
     let rows: Vec<Vec<String>> = comps.iter().map(row).collect::<Option<_>>()?;

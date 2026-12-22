@@ -1222,7 +1222,11 @@ fn apply_rules(
             &mut border_color_set,
         );
         if decl.name == "font" {
-            (style.font_size, style.font_size_absolute) = font_size;
+            let own = std::mem::replace(&mut style.font_size, font_size.0);
+            style.font_size_absolute = font_size.1;
+            if own != font_size.0 {
+                crate::properties::font_line_height(style, &decl.value.components, ctx);
+            }
         }
     }
 
@@ -1452,7 +1456,11 @@ pub(crate) fn cascade_pseudo(
                 &mut border_color_set,
             );
             if decl.name == "font" {
-                (style.font_size, style.font_size_absolute) = font_size;
+                let own = std::mem::replace(&mut style.font_size, font_size.0);
+                style.font_size_absolute = font_size.1;
+                if own != font_size.0 {
+                    crate::properties::font_line_height(&mut style, &decl.value.components, pctx);
+                }
             }
         }
     }

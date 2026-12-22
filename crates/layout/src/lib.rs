@@ -317,7 +317,11 @@ fn lay_out(
     };
 
     // E12-M1: one cache shared across this whole layout() pass (stack-local).
-    let mut cache = LayoutCache { measures: measures.into(), ..Default::default() };
+    let mut cache = LayoutCache {
+        viewport_height: vp.height,
+        measures: measures.into(),
+        ..Default::default()
+    };
     if let Some((prev, damaged)) = prev {
         // E103-M4
         let mut dirty = std::collections::HashSet::new();
@@ -572,7 +576,7 @@ pub fn first_difference(a: &LayoutBox, b: &LayoutBox) -> Option<String> {
             b.style,
             b.text,
             b.dimensions,
-            b.subgrid_cols,
+            (&b.subgrid_cols, &b.subgrid_rows),
             b.initial_letter_scale,
             b.replaced_block,
             b.first_line,
@@ -6877,6 +6881,133 @@ mod tests {
         }
     }
 
+    /// E140-M2: each character 10px, 5px with `halt`: the lines of `#p`, each run
+    /// with its width.
+    fn trimmed_lines(html: &str, css: &str) -> Vec<String> {
+        struct Halt;
+        impl TextMeasurer for Halt {
+            fn measure(&self, text: &str, q: &FontQuery) -> f32 {
+                let halt = q.features.contains(&(*b"halt", 1));
+                text.chars().count() as f32 * if halt { 5.0 } else { 10.0 }
+            }
+        }
+        let css = format!("body{{margin:0}} #p{{margin:0;font-size:10px;{css}}}");
+        let (doc, t) = build(html, &css);
+        let root = layout(&doc, &t, 800.0, &Halt, &NoImages);
+        let run = |c: &LayoutBox| {
+            format!("{}{}", c.text().unwrap_or(""), c.dimensions().content.width)
+        };
+        line_boxes_of(&root, &doc, "p")
+            .iter()
+            .map(|l| l.children.iter().map(run).collect::<Vec<_>>().join(" "))
+            .collect()
+    }
+
+    #[test]
+    fn text_spacing_trim_between_marks() {
+        let lines = |text: &str, css| trimmed_lines(&format!("<div id=p>{text}</div>"), css);
+        assert_eq!(lines("国（（国", ""), ["国10 （10 （5 国10"]);
+        assert_eq!(lines("国））（国", ""), ["国10 ）5 ）10 （5 国10"]);
+        assert_eq!(lines("国）<b>（国</b>", ""), ["国）20 （5 国10"]);
+        assert_eq!(lines("国） （国", "").join(""), "国）20 （国20");
+        for css in ["text-spacing-trim:space-all", "font-feature-settings:'palt'"] {
+            assert_eq!(lines("国）（国", css), ["国）20 （国20"]);
+        }
+        assert_eq!(lines("国（国", "text-spacing-trim:trim-all"), ["国10 （5 国10"]);
+        // By the language: a colon closes in Simplified Chinese alone.
+        assert_eq!(lines("国：・", ""), ["国：・30"]);
+        let zh = trimmed_lines("<div id=p lang=zh-Hans>国：・</div>", "");
+        assert_eq!(zh, ["国10 ：5 ・10"]);
+    }
+
+    #[test]
+    fn text_spacing_trim_at_line_ends() {
+        let lines = |text: &str, css| trimmed_lines(&format!("<div id=p>{text}</div>"), css);
+        // The closing mark that does not fit is half width, the one that does is not.
+        assert_eq!(lines("国国）国", "width:25px"), ["国10 国10 ）5", "国10"]);
+        assert_eq!(lines("国国）国", "width:30px"), ["国10 国）20", "国10"]);
+        // An opening mark beside another one is full width again at the start of a line.
+        assert_eq!(lines("国）（国", "width:20px"), ["国）20", "（10 国10"]);
+        let first = "width:20px;text-spacing-trim:space-first";
+        assert_eq!(lines("（国（国", first), ["（国20", "（5 国10"]);
+        let start = "width:20px;text-spacing-trim:trim-start";
+        assert_eq!(lines("（国（国", start), ["（5 国10", "（5 国10"]);
+        assert_eq!(lines("国）", "text-spacing-trim:trim-both"), ["国10 ）5"]);
+        // `break-word` does not part a mark set on its own from its text.
+        let css = "width:30px;overflow-wrap:break-word";
+        assert_eq!(lines("国（（国", css), ["国10", "（10 （5 国10"]);
+    }
+
+    /// E140-M5, E140-M6, E140-M7: breaks inside of words, justified tabs.
+    #[test]
+    fn breaks_inside_words() {
+        let lines = |text: &str, css| trimmed_lines(&format!("<div id=p>{text}</div>"), css);
+        // After a hyphen, not before a digit.
+        assert_eq!(lines("ab-cd-ef", "width:60px"), ["ab-cd-60", "ef20"]);
+        assert_eq!(lines("ab-<b>cd</b>", "width:30px"), ["ab-30", "cd20"]);
+        assert_eq!(lines("ab-12", "width:30px"), ["ab-1250"]);
+        // A soft hyphen also at the start of a line, and beside an inline box.
+        assert_eq!(lines("abc&shy;def", "width:40px"), ["abc\u{2010}40", "def30"]);
+        assert_eq!(lines("<b>abc&shy;</b>def", "width:40px"), ["abc\u{2010}40", "def30"]);
+        assert_eq!(lines("abc&shy;def", "width:40px;hyphens:none"), ["abcdef60"]);
+        // Thai: a vowel stays with its letter.
+        assert_eq!(lines("กรุงเท", "width:30px"), ["กรุ30", "งเท30"]);
+        // The min-content width counts `anywhere`, not `break-word`.
+        assert_eq!(lines("abcd", "width:min-content;overflow-wrap:break-word"), ["abcd40"]);
+        assert_eq!(lines("abcd", "width:min-content;overflow-wrap:anywhere").len(), 4);
+    }
+
+    /// E140-M6: what is measured for a min-content width is not taken for the real
+    /// layout, where `break-word` breaks: a box is as high in a table as outside.
+    #[test]
+    fn min_content_measures_stay_apart() {
+        let word = "<div class=w>abcdefghijklmnopqrstuvwxyz</div>";
+        let inner = format!("<div class=r><div class=c>{word}</div></div>");
+        let css = "body,td{margin:0;padding:0} .w{width:50px;overflow-wrap:break-word;\
+                   font-size:10px;line-height:20px;flex:none} .g{display:grid} .r{display:flex}\
+                   .c{display:flex;flex-direction:column}";
+        let cases = [("g", word), ("r", word), ("c", word), ("r", &inner), ("g", &inner)];
+        for (class, content) in cases {
+            let one = |id| format!("<div id={id} class={class}>{content}</div>");
+            let html = format!("<table><td>{}</table>{}", one("in"), one("out"));
+            let (doc, t) = build(&html, css);
+            let root = layout(&doc, &t, 800.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+            let height = |id| box_for(&root, find_id(&doc, id)).unwrap().dimensions.content.height;
+            assert_eq!((height("in"), height("out")), (120.0, 120.0), "{class}: {content}");
+        }
+        // The state is put back after a probe in a probe (that of the inline-block).
+        let text = "<i style='display:inline-block'>a b</i> <b>abcd</b>";
+        let lines = trimmed_lines(
+            &format!("<div id=p>{text}</div>"),
+            "width:min-content;overflow-wrap:break-word",
+        );
+        assert_eq!(lines.last().unwrap(), "abcd40");
+    }
+
+    #[test]
+    fn justify_leaves_what_is_before_a_tab() {
+        let css = "body{margin:0} #p{font-size:10px;width:105px;white-space:pre-wrap;\
+                   text-align:justify;tab-size:4}";
+        let (doc, t) = build("<div id=p>a b\tc d eeeeee</div>", css);
+        let root = layout(&doc, &t, 800.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+        let line = &line_boxes_of(&root, &doc, "p")[0];
+        let xs: Vec<f32> = line.children.iter().map(|c| c.dimensions().content.x).collect();
+        assert_eq!(xs, [0.0, 20.0, 30.0, 40.0, 95.0]);
+    }
+
+    /// E140-M4: a vertical block without a height is one column, down which an
+    /// atomic inline takes its height.
+    #[test]
+    fn vertical_block_of_no_height_is_one_column() {
+        let html = "<div id=p>aa <img style='width:9px;height:30px'> bb</div>";
+        let (doc, t) = build(html, "body{margin:0} #p{writing-mode:vertical-lr;font-size:10px}");
+        let root = layout(&doc, &t, 800.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+        let lines = line_boxes_of(&root, &doc, "p");
+        assert_eq!(lines.len(), 1);
+        let ys: Vec<f32> = lines[0].children.iter().map(|c| c.dimensions().content.y).collect();
+        assert_eq!(ys, [0.0, 30.0, 70.0]);
+    }
+
     #[test]
     fn soft_hyphen_breaks_under_manual() {
         // "aaa\u{ad}bbb" after a leading word "x" lands on a non-empty line where
@@ -6899,7 +7030,7 @@ mod tests {
             .filter_map(|c| c.text().map(|s| s.to_string()))
             .collect();
         assert!(
-            texts.iter().any(|s| s == "aaa-"),
+            texts.iter().any(|s| s == "aaa\u{2010}"),
             "a piece ends with a hyphen: {texts:?}"
         );
         // The soft hyphen is never rendered.
@@ -7895,22 +8026,6 @@ mod tests {
         assert_eq!(parts_of(html, css, "m")[0].3, 70.0);
     }
 
-    /// E142-M4: a relatively positioned float moves; what is beside it does not.
-    #[test]
-    fn a_float_is_relatively_positioned() {
-        let (doc, t) = build(
-            "<div id='p'><div id='a'></div><div id='b'></div></div>",
-            "body{margin:0} #p{height:80px} #a,#b{float:left;width:30px;height:10px} \
-             #a{position:relative;left:5px;top:calc(50% - 10px)}",
-        );
-        let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
-        let at = |id| {
-            let c = box_for(&root, find_id(&doc, id)).unwrap().dimensions.content;
-            (c.x, c.y)
-        };
-        assert_eq!((at("a"), at("b")), ((5.0, 30.0), (30.0, 0.0)));
-    }
-
     /// E142-M5: what is contained counts for no size, `inline-size` for no width;
     /// a table keeps the size of its content.
     #[test]
@@ -7993,5 +8108,149 @@ mod tests {
         assert_eq!(two[3], two[4]);
         assert_eq!(two[3].0, 100.0);
     }
-}
 
+    /// E141: the border boxes of the elements `ids` in a page 200 wide.
+    fn border_boxes(body: &str, css: &str, ids: &[&str]) -> Vec<(f32, f32, f32, f32)> {
+        let css = format!("body{{margin:0}} {css}");
+        let (doc, t) = build(&format!("<html><body>{body}</body></html>"), &css);
+        let root = layout(&doc, &t, 200.0, &DefaultMeasurer, &StubImages);
+        let rect = |id: &&str| {
+            let r = box_for(&root, find_id(&doc, id)).unwrap().dimensions.border_box();
+            (r.x, r.y, r.width, r.height)
+        };
+        ids.iter().map(rect).collect()
+    }
+
+    #[test]
+    fn logical_floats_follow_the_containing_block() {
+        // E141-M1: not the direction of the float itself.
+        let html = "<div dir=x><div id=a></div><div id=b></div><div id=c></div></div>";
+        let css = "[dir]{direction:rtl} #a,#b,#c{direction:ltr;width:20px;height:10px} \
+                   #a{float:inline-start} #b{float:inline-end} #c{clear:inline-end}";
+        let boxes = border_boxes(html, css, &["a", "b", "c"]);
+        assert_eq!((boxes[0].0, boxes[1].0, boxes[2].1), (180.0, 0.0, 10.0));
+    }
+
+    #[test]
+    fn relative_float_is_moved_after_it_is_placed() {
+        // E141-M1: the next float is where it would be without the move.
+        let html = "<div id=a></div><div id=b></div>";
+        let css = "div{float:left;width:20px;height:10px} #a{position:relative;left:3px;top:-4px}";
+        let boxes = border_boxes(html, css, &["a", "b"]);
+        assert_eq!(boxes, [(3.0, -4.0, 20.0, 10.0), (20.0, 0.0, 20.0, 10.0)]);
+    }
+
+    #[test]
+    fn flex_percentages_are_of_what_they_should_be() {
+        // E141-M2: a gap, of the container's own width; an item's percentage
+        // minimum in a probe, of nothing (a table here); `flex: 1` in a column
+        // without a height, the content's height; what is in an item, of its
+        // used height.
+        let html = "<div class=f style='width:100px;column-gap:10%'><p id=a></p><p id=b></p></div>\
+                    <div class=f style='width:100px'>\
+                    <p id=t style='display:table;min-width:50%'></p></div>\
+                    <div class='f c'><p id=c style='flex:1;min-height:0'><b></b></p></div>\
+                    <div class='f c'><p style='flex-basis:30px;height:60px'><b id=d></b></p></div>\
+                    <div class=f><p><i id=e></i></p><p style='height:40px'></p></div>";
+        let css = ".f{display:flex} .c{flex-direction:column} p{margin:0;width:10px} \
+                   b{display:block;height:100%} #c b{height:8px} \
+                   i{display:block;position:relative;top:50%}";
+        let boxes = border_boxes(html, css, &["a", "b", "t", "c", "d", "e"]);
+        assert_eq!((boxes[0].0, boxes[1].0), (0.0, 20.0));
+        assert_eq!((boxes[2].2, boxes[3].3, boxes[4].3), (50.0, 8.0, 30.0));
+        assert_eq!(boxes[5].1, boxes[4].1 + 30.0 + 20.0);
+    }
+
+    #[test]
+    fn form_control_with_a_percentage_width_shrinks() {
+        // E141-M2: its automatic minimum is its content's size.
+        let html = "<div><input type=checkbox id=a><p id=b></p></div>";
+        let css = "div{display:flex;width:100px} input,p{margin:0;width:100%}";
+        let boxes = border_boxes(html, css, &["a", "b"]);
+        assert_eq!((boxes[0].2, boxes[1].2), (50.0, 50.0));
+    }
+
+    #[test]
+    fn subgrid_items_size_the_tracks_of_the_grid() {
+        // E141-M3: `a` the first column and the second row of the grid, with
+        // the padding of the subgrid around it; `b` starts at the line `x`.
+        let html = "<div id=g><div id=s><p id=a></p><p id=b></p></div><p id=c></p></div>";
+        let css = "#g{display:inline-grid} p{margin:0} #c{grid-area:1/1;height:7px} \
+                   #s{display:grid;grid:subgrid/subgrid [] repeat(auto-fill,[x]);padding:5px;\
+                      grid-area:1/1/span 2/span 2;column-gap:10px} \
+                   #a{width:30px;height:20px;grid-row:2} #b{width:15px;height:9px;grid-area:1/x}";
+        let boxes = border_boxes(html, css, &["g", "s", "a", "b"]);
+        assert_eq!(boxes[0], (0.0, 0.0, 65.0, 39.0));
+        assert_eq!(boxes[1], boxes[0]);
+        assert_eq!(boxes[2], (5.0, 14.0, 30.0, 20.0));
+        assert_eq!(boxes[3], (45.0, 5.0, 15.0, 9.0));
+    }
+
+    #[test]
+    fn grid_with_direction_rtl_starts_at_the_right() {
+        // E141-M4: its columns, its items in them, and where an abs child is
+        // that has no insets; one with lines is in the area they name.
+        let html = "<div id=g><p id=a></p><p id=b></p><p id=c></p><p id=d></p></div>";
+        let css = "#g{display:grid;direction:rtl;grid:30px/50px 20px;position:relative} \
+                   p{margin:0;width:10px;height:10px} #c,#d{position:absolute} \
+                   #d{grid-column:2/3;left:0;align-self:last baseline}";
+        let boxes = border_boxes(html, css, &["a", "b", "c", "d"]);
+        let at: Vec<_> = boxes.iter().map(|b| (b.0, b.1)).collect();
+        assert_eq!(at, [(190.0, 0.0), (140.0, 0.0), (190.0, 0.0), (130.0, 20.0)]);
+    }
+
+    #[test]
+    fn each_ruby_base_has_its_annotation() {
+        // E141-M5: above it, by its place; a float in one is beside the ruby.
+        let html = "<ruby>A<rt id=a>x</rt>B<rt id=b>y</rt></ruby> \
+                    <ruby><rb>C</rb><rb>D</rb><rtc><rt id=c>u</rt><rt id=d>v</rt></rtc></ruby> \
+                    <ruby>E<rtc><i id=f></i>w</rtc></ruby>";
+        let css = "i{float:right;width:9px;height:9px}";
+        let boxes = border_boxes(html, css, &["a", "b", "c", "d", "f"]);
+        assert!(boxes[0].0 < boxes[1].0 && boxes[1].0 < boxes[2].0 && boxes[2].0 < boxes[3].0);
+        assert!(boxes[..4].iter().all(|b| b.1 == boxes[0].1 && b.3 > 0.0));
+        assert_eq!(boxes[4].0, 191.0);
+    }
+
+    #[test]
+    fn a_vertical_box_is_as_high_as_its_lines() {
+        // E141-M6: and its vertical children as high as it is; the first line of
+        // `vertical-rl` is at the right of the box, not of the page.
+        let html = "<div id=v><p id=a><img src=img><img src=img></p><p id=b></p></div>";
+        let css = "#v{writing-mode:vertical-rl} p{margin:0;line-height:10px} #b{width:5px}";
+        let boxes = border_boxes(html, css, &["v", "a", "b"]);
+        assert_eq!(boxes[0], (0.0, 0.0, 45.0, 40.0)); // (an image is 40 × 20)
+        assert_eq!(boxes[1], (5.0, 0.0, 40.0, 40.0));
+        assert_eq!(boxes[2], (0.0, 0.0, 5.0, 40.0));
+    }
+
+    #[test]
+    fn a_flex_row_runs_down_in_a_vertical_writing_mode() {
+        // E141-M6: its lines from the right in `vertical-rl`; it is as wide as
+        // they need.
+        let html = "<div id=f><p id=a></p><p id=b></p><p id=c></p></div>";
+        let css = "#f{writing-mode:vertical-rl;display:flex;flex-wrap:wrap;height:50px;\
+                      row-gap:3px;column-gap:4px} \
+                   p{margin:0;width:10px;height:20px} #b{flex-grow:1}";
+        let boxes = border_boxes(html, css, &["f", "a", "b", "c"]);
+        assert_eq!(boxes[0], (0.0, 0.0, 23.0, 50.0));
+        assert_eq!(boxes[1], (13.0, 0.0, 10.0, 20.0));
+        assert_eq!(boxes[2], (13.0, 24.0, 10.0, 26.0));
+        assert_eq!(boxes[3], (0.0, 0.0, 10.0, 20.0));
+    }
+
+    #[test]
+    fn containers_measure_their_items_as_they_are() {
+        // E141-M7: an image stretched in a probe is not as wide as the probe; an
+        // item over a flexible and a fixed column has no automatic minimum;
+        // white space alone is no item, preserved or not.
+        let html = "<div id=a><img src=img></div><div id=b><p></p></div>\
+                    <pre id=c> \n<p></p>\t</pre>";
+        let css = "#a{display:inline-flex;flex-direction:column} \
+                   #b{display:grid;grid-template-columns:1fr 30px;width:min-content} \
+                   #b p{grid-column:1/3} #c{display:grid} p{width:90px;height:5px;margin:0} \
+                   pre{margin:0}";
+        let boxes = border_boxes(html, css, &["a", "b", "c"]);
+        assert_eq!((boxes[0].2, boxes[1].2, boxes[2].3), (40.0, 30.0, 5.0));
+    }
+}

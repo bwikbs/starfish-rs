@@ -151,8 +151,11 @@ pub(crate) fn layout_multicol(
                 }
                 cache.measures.borrow_mut().clear();
             };
+            // What `measures` has can be the height of a box around one that has
+            // rows, so the rows are not in its key: nothing measured with other rows
+            // is there, as it is emptied when they change and when this is done.
             if laps > 0 {
-                cache.measures.borrow_mut().clear(); // They were made for these columns.
+                cache.measures.borrow_mut().clear();
             }
             let parts: Vec<&Part> = rows.iter().flat_map(|r| &r.parts).collect();
             let (mut k, strays) = (0, long.children.iter().any(|c| strays(c, styled)));

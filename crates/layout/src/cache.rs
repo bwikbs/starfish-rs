@@ -34,9 +34,12 @@ pub(crate) struct MeasureKey {
     cb_height: Option<u32>,
     /// E135-M4: the height the box is measured at.
     pub(crate) def_h: Option<u32>,
-    /// The parent grid gave it the column sizes, which are not in the key:
+    /// The parent grid gave it the track sizes, which are not in the key:
     /// good for one layout only.
     pub(crate) subgrid: bool,
+    /// E140-M6: `LayoutCache::at_min` where the box is measured, which changes how
+    /// its text breaks. Set by `LayoutCache::keyed`.
+    at_min: bool,
 }
 
 impl MeasureKey {
@@ -55,7 +58,8 @@ impl MeasureKey {
             width_bits: width.to_bits(),
             cb_height: b.cb_height.map(f32::to_bits),
             def_h: None,
-            subgrid: b.subgrid_cols.is_some(),
+            subgrid: b.subgrid_cols.is_some() || b.subgrid_rows.is_some(),
+            at_min: false,
         })
     }
 }
@@ -64,6 +68,9 @@ pub(crate) type Measures = HashMap<MeasureKey, f32>;
 
 #[derive(Default)]
 pub(crate) struct LayoutCache {
+    /// E141-M6: the height of the viewport, the most a vertical line takes where
+    /// nothing else gives its length.
+    pub(crate) viewport_height: f32,
     pub(crate) measures: RefCell<Measures>,
     /// E142-M3: of a multi-column box in a column: how far below the top of its
     /// content that column ends, and how high those after it are.
@@ -71,6 +78,8 @@ pub(crate) struct LayoutCache {
     /// E103-M4: the layout of the frame before, for `layout_block_children`
     /// to take the boxes no damage reaches from.
     pub(crate) reuse: Option<Reuse>,
+    /// E140-M6: a min-content width is being measured.
+    pub(crate) at_min: std::cell::Cell<bool>,
 }
 
 /// E103-M4: what partial layout knows about the frame before
@@ -163,6 +172,18 @@ impl crate::ImageSource for SeenImages<'_> {
 }
 
 impl LayoutCache {
+    /// E140-M6: `key` as `measures` has it. (The content widths are measured in a
+    /// state of their own: `intrinsic::content_widths`.)
+    fn keyed(&self, key: MeasureKey) -> MeasureKey {
+        let own = matches!(key.kind, MeasureKind::MaxContent | MeasureKind::MinContent);
+        MeasureKey { at_min: self.at_min.get() && !own, ..key }
+    }
+
+    /// The measurement of `key`, if there is one.
+    pub(crate) fn known(&self, key: MeasureKey) -> Option<f32> {
+        self.measures.borrow().get(&self.keyed(key)).copied()
+    }
+
     /// Cached intrinsic measurement. On a hit returns the stored scalar; on a
     /// miss runs `compute` and stores it. The `RefCell` borrow is dropped BEFORE
     /// `compute` runs so a nested (recursive) measure can't double-borrow.
@@ -174,15 +195,14 @@ impl LayoutCache {
         let Some(key) = key else {
             return compute();
         };
-        // The `Ref` from `borrow()` lives only for this `if let`; it is dropped at
-        // the closing brace, so `compute()` below never runs while a borrow is held.
-        if let Some(v) = self.measures.borrow().get(&key) {
-            return *v;
+        // (No borrow is held here, so `compute()` below can measure, too.)
+        if let Some(v) = self.known(key) {
+            return v;
         }
         #[cfg(test)]
         MEASURE_UNCACHED_CALLS.with(|c| c.set(c.get() + 1));
         let v = compute();
-        self.measures.borrow_mut().insert(key, v);
+        self.measures.borrow_mut().insert(self.keyed(key), v);
         v
     }
 }

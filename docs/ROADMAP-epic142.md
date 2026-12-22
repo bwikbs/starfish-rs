@@ -47,10 +47,11 @@ Outside of the lists, of all reftests with a match in `css-multicol` and
   `LayoutBox::column_rules`. A multi-column box in a column is laid out again when
   it reaches over the end of that column: `plan_rows` leaves in
   `LayoutCache::rows` where the column ends, and `rows` fills its columns row by
-  row, so that the cut around it is between two rows. `LayoutBox::source` keeps the children for another
-  layout. `Length::Auto` is now the `normal` gap, so `column-gap: 0` is 0.
-- **M4** (`place_float`): the offset of `position: relative` is added after a
-  float has its place.
+  row, so that the cut around it is between two rows. The measurements are
+  emptied when the rows change. `LayoutBox::source` keeps the children for
+  another layout.
+- **M4**: a relatively positioned float moves after it has its place; the code is
+  Epic 141's (`unmoved_margin_box`), which fixed the same.
 - **M5** (`ComputedStyle::size_contained`): the content counts for no width
   (`contain: size`, `inline-size`, `container-type`) or height, but `min-height`
   does. Tables are left out. A box with layout containment has no baseline.
@@ -64,7 +65,7 @@ Outside of the lists, of all reftests with a match in `css-multicol` and
 | **E142-M1** | `overflow-clip-margin`; `contain: paint` and `content-visibility` clip; stacking contexts. | `layout/src/lib.rs`, `paint/src/display.rs`, `style/src/{computed,properties,serialize}.rs`, `js/src/dom/geometry.rs` | `overflow-clip-margin-*`, `contain-paint-*` | ✅ |
 | **E142-M2** | Transforms in the scrollable overflow. | `layout/src/{lib,rects}.rs` | `scrollable-overflow-transform-*` | ✅ |
 | **E142-M3** | Columns cut out of one long column; `break-*`, `orphans`, `widows`; nested spanners; rules. | `layout/src/{multicol,intrinsic,rects,block}.rs`, `paint/src/display.rs`, `style/src` | `css-multicol`, `css-break` | ✅ |
-| **E142-M4** | Relatively positioned floats. | `layout/src/block.rs` | `float-with-relpos-and-transform` | ✅ |
+| **E142-M4** | Relatively positioned floats (merged into E141-M1). | `layout/src/block.rs` | `float-with-relpos-and-transform` | ✅ |
 | **E142-M5** | Size containment of widths, `min-height`, `inline-size`; no baseline; the canvas. | `style/src/computed.rs`, `layout/src/{block,intrinsic,inline}.rs`, `paint/src` | `contain-size-*`, `contain-inline-size-*` | ✅ |
 | | | | | |
 
@@ -79,7 +80,7 @@ Outside of the lists, of all reftests with a match in `css-multicol` and
   content after columns that had no height left, lie on each other.
 - `offsetWidth` and `offsetHeight` of a cut block are those of its first part;
   `getClientRects` has all.
-- Columns in a vertical writing mode are one (`column-fill-balance-orthog-block-001`).
+- The columns of a box in a vertical writing mode are one.
 - A block around a spanner has its margins, borders and padding twice, and its
   `opacity` is not on the spanner (`spanner-in-opacity`).
 - `position-sticky-top-002` and the like, and `position-sticky-fractional-offset`:
