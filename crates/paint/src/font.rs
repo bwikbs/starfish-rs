@@ -352,8 +352,13 @@ pub struct FontDb {
     descriptors: HashMap<ID, FaceDescriptors>,
     /// E149-M2: per family with a `unicode-range`, those of its faces, the last
     /// one first, each with the name its faces are registered under.
-    ranged: HashMap<String, Vec<(CodePoints, String)>>,
+    ranged: Vec<(String, Vec<(CodePoints, String)>)>,
+    /// Which of `ranged` are for a character: a Korean family has some 120.
+    covering: RefCell<HashMap<char, Covering>>,
 }
+
+/// Families and faces of `FontDb::ranged`, by their places.
+type Covering = Rc<[(usize, usize)]>;
 
 type CodePoints = Vec<(u32, u32)>;
 
@@ -445,7 +450,8 @@ impl FontDb {
             resolved: RefCell::new(HashMap::new()),
             fixed: Cell::new(None),
             descriptors: HashMap::new(),
-            ranged: HashMap::new(),
+            ranged: Vec::new(),
+            covering: Default::default(),
         }
     }
 
@@ -500,7 +506,11 @@ impl FontDb {
         // (trimmed + ASCII-lowercased) key; `resolve_id` queries that same key.
         let mut family = family.trim().to_ascii_lowercase();
         if !more.unicode_range.is_empty() {
-            let of = self.ranged.entry(family.clone()).or_default();
+            let at = self.ranged.iter().position(|r| r.0 == family).unwrap_or_else(|| {
+                self.ranged.push((family.clone(), Vec::new()));
+                self.ranged.len() - 1
+            });
+            let of = &mut self.ranged[at].1;
             family = match of.iter().find(|r| r.0 == more.unicode_range) {
                 Some(same) => same.1.clone(),
                 None => {
@@ -531,6 +541,7 @@ impl FontDb {
         // tests correct.
         self.shape_cache.borrow_mut().clear();
         self.resolved.borrow_mut().clear(); // E94-M4
+        self.covering.borrow_mut().clear();
         true
     }
 
@@ -680,15 +691,22 @@ impl FontDb {
         if !self.ranged(q) {
             return self.shape_in(text, q);
         }
+        // What a generic family has, no family after it is asked for.
+        if q.family.first().is_some_and(|f| is_generic(f)) {
+            let (all, first) = (self.shape_in(text, q), self.resolve_id(q));
+            if all.iter().all(|g| g.face == first && g.glyph_id != 0) {
+                return all;
+            }
+        }
         // E149-M2: each stretch of characters with the faces that are for them.
-        let mut runs: Vec<(usize, Vec<String>)> = Vec::new();
+        let mut runs: Vec<(usize, Covering)> = Vec::new();
         for (at, c) in text.char_indices() {
             // What modifies the character before it stays with it.
             let joins = matches!(c, '\u{300}'..='\u{36F}' | '\u{200D}' | '\u{FE00}'..='\u{FE0F}');
             if runs.is_empty() || !joins {
-                let families = self.families_for(c, q.family);
-                if runs.last().is_none_or(|r| r.1 != families) {
-                    runs.push((at, families));
+                let covering = self.covering(c);
+                if runs.last().is_none_or(|r| r.1 != covering) {
+                    runs.push((at, covering));
                 }
             }
         }
@@ -696,8 +714,8 @@ impl FontDb {
         let mut parts: Vec<Vec<ShapedGlyph>> = runs
             .iter()
             .zip(ends)
-            .map(|((from, families), to)| {
-                let q = FontQuery { family: families, ..*q };
+            .map(|((from, covering), to)| {
+                let q = FontQuery { family: &self.families_for(covering, q.family), ..*q };
                 let mut part = self.shape_in(&text[*from..to], &q);
                 part.iter_mut().for_each(|g| g.cluster += from);
                 part
@@ -711,20 +729,30 @@ impl FontDb {
 
     /// Whether `q` names a family with a `unicode-range`.
     fn ranged(&self, q: &FontQuery) -> bool {
-        !self.ranged.is_empty()
-            && q.family.iter().any(|f| self.ranged.contains_key(&f.trim().to_ascii_lowercase()))
+        let named = |r: &str| q.family.iter().any(|f| f.trim().eq_ignore_ascii_case(r));
+        self.ranged.iter().any(|r| named(&r.0))
     }
 
-    /// E149-M2: `family` with the faces of each that are for `c` before it.
-    fn families_for(&self, c: char, family: &[String]) -> Vec<String> {
+    fn covering(&self, c: char) -> Covering {
+        let find = || {
+            let each = |(i, of): (usize, &(String, Vec<(CodePoints, String)>))| {
+                let c = u32::from(c);
+                let has = |r: &(CodePoints, _)| r.0.iter().any(|r| (r.0..=r.1).contains(&c));
+                let all = of.1.iter().enumerate().filter(|(_, r)| has(r)).map(|(k, _)| (i, k));
+                all.collect::<Vec<_>>()
+            };
+            self.ranged.iter().enumerate().flat_map(each).collect()
+        };
+        self.covering.borrow_mut().entry(c).or_insert_with(find).clone()
+    }
+
+    /// E149-M2: `family` with the faces of each that `covering` has before it.
+    fn families_for(&self, covering: &Covering, family: &[String]) -> Vec<String> {
         let mut out = Vec::new();
         for name in family {
-            let of = self.ranged.get(&name.trim().to_ascii_lowercase());
-            for (range, key) in of.into_iter().flatten() {
-                if range.iter().any(|r| (r.0..=r.1).contains(&u32::from(c))) {
-                    out.push(key.clone());
-                }
-            }
+            let is = |i: usize| self.ranged[i].0.eq_ignore_ascii_case(name.trim());
+            let of = covering.iter().filter(|c| is(c.0));
+            out.extend(of.map(|&(i, k)| self.ranged[i].1[k].1.clone()));
             out.push(name.clone());
         }
         out
@@ -733,7 +761,10 @@ impl FontDb {
     /// The first available font (CSS Fonts 4 §5.2): the first one for a space.
     fn first_available(&self, q: &FontQuery) -> ID {
         match self.ranged(q) {
-            true => self.resolve_id(&FontQuery { family: &self.families_for(' ', q.family), ..*q }),
+            true => {
+                let family = self.families_for(&self.covering(' '), q.family);
+                self.resolve_id(&FontQuery { family: &family, ..*q })
+            }
             false => self.resolve_id(q),
         }
     }
@@ -1526,8 +1557,11 @@ impl TextMeasurer for FontDb {
     fn fallback_metrics(&self, text: &str, font: &FontQuery) -> Vec<LineMetrics> {
         FontDb::fallback_metrics(self, text, font)
     }
-    fn has_ranges(&self) -> bool {
-        !self.ranged.is_empty()
+    fn has_ranges(&self, font: &FontQuery) -> bool {
+        self.ranged(font)
+    }
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
     }
 }
 
@@ -1541,8 +1575,8 @@ impl TextMeasurer for FontMeasurer<'_> {
     fn fallback_metrics(&self, text: &str, font: &FontQuery) -> Vec<LineMetrics> {
         self.0.fallback_metrics(text, font)
     }
-    fn has_ranges(&self) -> bool {
-        self.0.has_ranges()
+    fn has_ranges(&self, font: &FontQuery) -> bool {
+        self.0.ranged(font)
     }
 }
 
@@ -2279,6 +2313,10 @@ mod tests {
         let first = f.line_metrics(&q(&sans, FontStyle::Normal, 400, 10.0));
         assert_eq!(f.line_metrics(&query).ascent, first.ascent);
         assert_eq!(f.face_metrics(faces[0], &query).ascent, 10.0);
+        // A generic family that has it is asked alone.
+        let generic = fam(&["sans-serif", "web"]);
+        let q3 = q(&generic, FontStyle::Normal, 400, 10.0);
+        assert!(f.shape("ab", &q3).iter().all(|g| g.face == glyphs[2].face));
         // An "x" half as high as the font size.
         let high = FontQuery { variations: &[(SIZE_ADJUST, 0.5)], ..query };
         assert!((f.face_metrics(faces[0], &high).x_height - 5.0).abs() < 0.01);

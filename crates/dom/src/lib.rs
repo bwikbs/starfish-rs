@@ -4,6 +4,8 @@
 //! indexed by a `u32`-newtype [`NodeId`]. Sibling/parent links are plain
 //! integers, so `append_child` is O(1) and traversal needs no borrow dance.
 
+mod canvas; // E149-M6
+pub use canvas::CanvasPixels;
 pub mod editing; // E101-M4
 mod forms; // E114-M1
 mod memory; // E104-M2
@@ -232,19 +234,12 @@ pub enum CanvasTextBaseline {
     Bottom,
 }
 
-/// E20-M3: the image source for `drawImage`. `Canvas(id)` references another
-/// `<canvas>` element by NodeId; paint flattens it into a `CanvasSnapshot`
-/// (its backing size + op stream) before rasterizing so the rasterizer never
-/// needs to chase NodeIds.
+/// E20-M3: the image source for `drawImage`: the file of an image, or (E149-M6) the
+/// pixels a canvas or an `ImageBitmap` had when it was drawn.
 #[derive(Clone, PartialEq, Debug)]
 pub enum CanvasImageSrc {
     Image(std::sync::Arc<CanvasImage>),
-    Canvas(NodeId),
-    CanvasSnapshot {
-        /// Backing pixel size `(width, height)` of the source canvas.
-        backing: (f32, f32),
-        ops: Vec<CanvasOp>,
-    },
+    Pixels(std::sync::Arc<CanvasPixels>),
 }
 
 /// E20-M1: a single recorded `<canvas>` 2D drawing operation. The JS context
@@ -354,6 +349,8 @@ pub enum CanvasOp {
     SetFilter(String),
     SetFillStylePattern(CanvasPattern),
     SetStrokeStylePattern(CanvasPattern),
+    /// E149-M6: the whole bitmap is this from here on, whatever the state.
+    Bitmap(std::sync::Arc<CanvasPixels>),
 }
 
 /// E77-M1: user-interaction state, set by a window shell and read by the
@@ -435,6 +432,8 @@ pub struct Document {
     canvas_ops: std::collections::HashMap<NodeId, Vec<CanvasOp>>,
     /// E143-M10: the canvases with pixels scripts may not read.
     canvas_tainted: std::collections::HashSet<NodeId>,
+    /// E149-M6: what the ops of a canvas hold, in bytes.
+    canvas_weight: std::collections::HashMap<NodeId, usize>,
     /// E33-M1: host NodeId → its shadow-root NodeId. The shadow root lives in
     /// `nodes` but is reached only through this side map (one root per host).
     shadow_roots: std::collections::HashMap<NodeId, NodeId>,
@@ -545,6 +544,7 @@ impl Document {
             mutation_version: 0,
             canvas_ops: std::collections::HashMap::new(),
             canvas_tainted: Default::default(),
+            canvas_weight: Default::default(),
             shadow_roots: std::collections::HashMap::new(),
             manual_slots: std::collections::HashMap::new(),
             manual_roots: std::collections::HashSet::new(),
@@ -728,6 +728,7 @@ impl Document {
             mutation_version,
             canvas_ops,
             canvas_tainted,
+            canvas_weight,
             shadow_roots,
             manual_slots,
             manual_roots,
@@ -753,6 +754,7 @@ impl Document {
         (*root, *mutation_version) = (src.root, src.mutation_version);
         set(canvas_ops, &src.canvas_ops);
         set(canvas_tainted, &src.canvas_tainted);
+        set(canvas_weight, &src.canvas_weight);
         set(shadow_roots, &src.shadow_roots);
         set(manual_slots, &src.manual_slots);
         set(manual_roots, &src.manual_roots);
@@ -1440,24 +1442,14 @@ impl Document {
     pub fn canvas_reset(&mut self, id: NodeId) {
         self.canvas_ops.insert(id, Vec::new());
         self.canvas_tainted.remove(&id); // E143-M10
+        self.canvas_weight.remove(&id);
     }
 
     /// E143-M10: canvas `id` got pixels scripts may not read (its "origin-clean
-    /// flag" is false, HTML §4.12.5): nor may they read those of the canvases it
-    /// was drawn on, which show it as it is now.
+    /// flag" is false, HTML §4.12.5). E149-M6: what was made of it before is not
+    /// changed by that.
     pub fn canvas_taint(&mut self, id: NodeId) {
-        let mut todo = vec![id];
-        while let Some(id) = todo.pop() {
-            if !self.canvas_tainted.insert(id) {
-                continue;
-            }
-            let draws = |op: &CanvasOp| {
-                let CanvasOp::DrawImage { source, .. } = op else { return false };
-                *source == CanvasImageSrc::Canvas(id)
-            };
-            let on = self.canvas_ops.iter().filter(|(_, ops)| ops.iter().any(draws));
-            todo.extend(on.map(|(on, _)| *on));
-        }
+        self.canvas_tainted.insert(id);
     }
 
     /// E143-M10: whether scripts may not read canvas `id`.
@@ -1468,6 +1460,7 @@ impl Document {
     /// Append one recorded drawing op for a canvas. Does NOT bump
     /// `mutation_version` (op append is neither structural nor an attr change).
     pub fn canvas_push(&mut self, id: NodeId, op: CanvasOp) {
+        *self.canvas_weight.entry(id).or_default() += canvas::weight(&op);
         self.canvas_ops.entry(id).or_default().push(op);
     }
 

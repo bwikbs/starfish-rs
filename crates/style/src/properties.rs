@@ -490,7 +490,7 @@ pub(crate) fn apply_declaration(
         &decl.value.components
     };
     let with_color;
-    let schemed = resolve_scheme(comps, style.dark); // E149-M5
+    let schemed = resolve_scheme(comps, style.dark, &decl.name); // E149-M5
     let comps = schemed.as_deref().unwrap_or(comps);
     let comps = match resolve_current_color(comps, style.color) {
         Some(v) => {
@@ -625,9 +625,8 @@ pub(crate) fn apply_declaration(
 
         // E149-M5: what `light-dark()` is.
         "color-scheme" => {
-            let has = |word| comps.iter().any(|c| is_kw(c, word));
-            let night = vp.prefs.color_scheme == starfish_css::ColorScheme::Dark;
-            style.dark = has("dark") && (night || !has("light"));
+            let value = components_text(comps);
+            style.dark = dark_scheme(&value, vp.prefs, style.normal_dark).unwrap_or(style.dark);
         }
         "color" => {
             if let Some(c) = as_color(comps) {
@@ -2357,7 +2356,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "padding-left" => c!(padding_left),
         "padding" => c!(padding_top, padding_right, padding_bottom, padding_left),
         "color" => c!(color),
-        "color-scheme" => c!(dark),
+        "color-scheme" => c!(dark, normal_dark),
         "background-color" => c!(background_color),
         "background-image" => c!(background_layers, background_lists),
         "background" => c!(background_color, background_layers, background_lists, background_color_clip),
@@ -3538,9 +3537,69 @@ pub(crate) fn var_wide_keyword(
     css_wide_keyword(&d)
 }
 
+/// E149-M5: whether a `color-scheme` is dark here (CSS Color Adjust 1 §2.2), `normal`
+/// being so when `normal` says; `None`: it is invalid.
+pub(crate) fn dark_scheme(value: &str, prefs: crate::MediaPrefs, normal: bool) -> Option<bool> {
+    let words: Vec<String> = value.split_ascii_whitespace().map(str::to_ascii_lowercase).collect();
+    if !crate::grammar::color_scheme(&words.iter().map(String::as_str).collect::<Vec<_>>()) {
+        return None;
+    }
+    let has = |word: &str| words.iter().any(|w| w == word);
+    let night = prefs.color_scheme == starfish_css::ColorScheme::Dark;
+    Some(if has("normal") { normal } else { has("dark") && (night || !has("light")) })
+}
+
+/// Whether a word in the value of `name` may be a colour, not a name of the page's own.
+fn takes_color(name: &str) -> bool {
+    let all = [
+        "background", "border", "outline", "box-shadow", "text-shadow", "column-rule",
+        "text-decoration", "text-emphasis", "list-style-image", "mask", "filter", "fill", "stroke",
+    ];
+    name.contains("color") || all.iter().any(|p| name.starts_with(p))
+}
+
+/// `comps` in a dark scheme with each system colour replaced by its colour there.
+fn dark_colors(comps: Vec<Component>) -> Vec<Component> {
+    let dark = |word: &str| starfish_css::dark_system_color(&word.to_ascii_lowercase());
+    let mut out = Vec::with_capacity(comps.len());
+    for c in comps {
+        match &c {
+            Component::Keyword(k) => out.push(dark(k).map_or(c.clone(), Component::Color)),
+            Component::Function { name, raw_args } if name != "url" => {
+                let word = |c: char| c.is_ascii_alphanumeric() || "-_".contains(c);
+                // Each run of letters is a word, each other character is one of its own.
+                let mut text = String::new();
+                let mut rest = raw_args.as_str();
+                while let Some(first) = rest.chars().next() {
+                    let end = match word(first) {
+                        true => rest.find(|c| !word(c)).unwrap_or(rest.len()),
+                        false => first.len_utf8(),
+                    };
+                    let (one, after) = rest.split_at(end);
+                    match dark(one) {
+                        Some(color) => text.push_str(&starfish_css::serialize_rgba(color)),
+                        None => text.push_str(one),
+                    }
+                    rest = after;
+                }
+                match text == *raw_args {
+                    true => out.push(c.clone()),
+                    false => {
+                        let text = format!("{name}({text})");
+                        out.extend(starfish_css::parse_component_values(&text));
+                    }
+                }
+            }
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
 /// E149-M5: `comps` with each `light-dark()`, also inside a function, replaced by the
-/// one of its colours that is for the scheme; `None`: there is none.
-fn resolve_scheme(comps: &[Component], dark: bool) -> Option<Vec<Component>> {
+/// one of its colours that is for the scheme, and in a dark one the system colours;
+/// `None`: there is none.
+fn resolve_scheme(comps: &[Component], dark: bool, name: &str) -> Option<Vec<Component>> {
     const NAME: &str = "light-dark(";
     let find = |s: &str| s.as_bytes().windows(NAME.len()).position(|w| w.eq_ignore_ascii_case(NAME.as_bytes()));
     let uses = |c: &Component| match c {
@@ -3550,7 +3609,7 @@ fn resolve_scheme(comps: &[Component], dark: bool) -> Option<Vec<Component>> {
         _ => false,
     };
     if !comps.iter().any(uses) {
-        return None;
+        return (dark && takes_color(name)).then(|| dark_colors(comps.to_vec()));
     }
     let mut out = Vec::with_capacity(comps.len());
     for c in comps {
@@ -3576,7 +3635,7 @@ fn resolve_scheme(comps: &[Component], dark: bool) -> Option<Vec<Component>> {
         }
         out.extend(starfish_css::parse_component_values(&text));
     }
-    Some(out)
+    Some(if dark && takes_color(name) { dark_colors(out) } else { out })
 }
 
 fn current_color_at(s: &str) -> Option<usize> {
@@ -7194,6 +7253,8 @@ fn font_variant_caps_of(comps: &[Component]) -> Option<FontVariantCaps> {
             "all-small-caps" => Some(FontVariantCaps::AllSmallCaps),
             "petite-caps" => Some(FontVariantCaps::PetiteCaps),
             "all-petite-caps" => Some(FontVariantCaps::AllPetiteCaps),
+            "unicase" => Some(FontVariantCaps::Unicase),
+            "titling-caps" => Some(FontVariantCaps::TitlingCaps),
             _ => None,
         },
         _ => None,

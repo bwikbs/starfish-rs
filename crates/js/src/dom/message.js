@@ -163,7 +163,6 @@
   }
   const isStream = (o) => { const s = recordOf(o); return !!s && s.kind === 'readable'; };
   const isIterable = (v) => typeof v[Symbol.iterator] === 'function';
-  const isBuffer = (o) => o instanceof ArrayBuffer || Object.prototype.toString.call(o) === '[object ArrayBuffer]';
   // A transfer list: `sequence<object>`; every port and buffer must be live, once.
   function transferOf(list) {
     if (list === undefined) return [];
@@ -174,7 +173,9 @@
     out.forEach((o, i) => {
       if (o === null || typeof o !== 'object') throw new TypeError('The transfer list holds a non-object');
       // E110-M4: a transferred ArrayBuffer is detached once cloned (`ship`).
-      const s = isBuffer(o) ? { detached: native.detached(o) }
+      // E149-M6: so is an ImageBitmap.
+      const detached = native.detached(o);
+      const s = detached !== undefined ? { detached }
         : isStream(o) ? { detached: native.streams().locked(o) } : isPort(o) && recordOf(o);
       if (!s || s.detached || out.indexOf(o) !== i) throw dataCloneError('A transfer list entry');
     });
@@ -204,7 +205,7 @@
       pipes.push(here);
       move(there, i);
     }
-    transfer.filter(isBuffer).forEach((b) => native.detach(b)); // detached at the sender
+    transfer.forEach((o) => native.detach(o)); // buffers and bitmaps, at the sender
     return {
       message: m,
       start() { streams.forEach((s, i) => native.streams().send(s, pipes[i])); },

@@ -633,6 +633,14 @@ fn monospace_size(style: &mut ComputedStyle, parent: &ComputedStyle) {
     }
 }
 
+/// E149-M5: the initial `color`.
+pub(crate) fn canvas_text(dark: bool) -> starfish_css::Rgba {
+    match dark {
+        true => starfish_css::dark_system_color("canvastext").expect("a system colour"),
+        false => ComputedStyle::initial().color,
+    }
+}
+
 /// Apply one cascaded declaration onto `style`, noting in `border_color_set`
 /// whether each side's border color is explicit. A CSS-wide keyword value
 /// (E84-M3) is not parsed: the property is copied from `parent` (`inherit`),
@@ -668,7 +676,13 @@ fn apply_cascaded(
         let src = match kw {
             "inherit" => parent,
             "initial" => {
-                owned = ComputedStyle::initial();
+                // E149-M5
+                owned = ComputedStyle {
+                    color: canvas_text(style.dark),
+                    dark: style.normal_dark,
+                    normal_dark: style.normal_dark,
+                    ..ComputedStyle::initial()
+                };
                 &owned
             }
             _ => {
@@ -1139,6 +1153,20 @@ fn apply_rules(
         style.custom_props = Rc::new(map);
     }
     let custom = style.custom_props.clone();
+
+    // E149-M5: the initial `color` is CanvasText, which the scheme of the root decides.
+    let of_scheme;
+    let mut parent = parent;
+    if doc.parent(element) == Some(doc.root()) {
+        for m in matched.iter().filter(|m| m.declaration.name == "color-scheme") {
+            apply_cascaded(style, m.declaration, ctx, &custom, parent, &mut [false; 4]);
+        }
+        if style.dark {
+            of_scheme = ComputedStyle { color: canvas_text(true), ..parent.clone() };
+            style.color = of_scheme.color;
+            parent = &of_scheme;
+        }
+    }
 
     // E116-M1: an author `revert` takes the property's value from the UA
     // origin: the style of the UA declarations alone, computed only then.

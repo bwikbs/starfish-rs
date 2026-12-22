@@ -177,6 +177,21 @@ pub(crate) fn system_color(name: &str) -> Option<Rgba> {
     Some(Rgba { r, g, b, a: 255 })
 }
 
+/// E149-M5: a system colour (lowercase) in a dark colour scheme, as in Chrome.
+pub fn dark_system_color(name: &str) -> Option<Rgba> {
+    let (r, g, b) = match name {
+        "canvas" => (18, 18, 18),
+        "canvastext" | "fieldtext" | "buttontext" => (255, 255, 255),
+        "field" => (59, 59, 59),
+        "buttonface" => (107, 107, 107),
+        "linktext" => (158, 158, 255),
+        "visitedtext" => (208, 173, 240),
+        "activetext" => (255, 158, 158),
+        _ => return system_color(name),
+    };
+    Some(Rgba { r, g, b, a: 255 })
+}
+
 /// The full CSS Color 4 `<named-color>` set (148 keywords incl. `rebeccapurple`;
 /// `gray`/`grey` aliases both present). Looked up case-insensitively via a sorted
 /// table + binary search; `None` for anything else (kept as keyword).
@@ -1032,10 +1047,6 @@ pub struct ColorMix(MixSpace, HueMethod);
 impl ColorMix {
     pub const SRGB: ColorMix = ColorMix(MixSpace::Srgb, HueMethod::Shorter);
     pub const OKLAB: ColorMix = ColorMix(MixSpace::Oklab, HueMethod::Shorter);
-
-    pub fn has_hue(self) -> bool {
-        matches!(self.0, MixSpace::Oklch | MixSpace::Lch | MixSpace::Hsl)
-    }
 
     /// From `in oklch longer hue`.
     pub fn parse(s: &str) -> Option<ColorMix> {

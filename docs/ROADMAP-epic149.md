@@ -43,9 +43,9 @@ Of the 70 failing reftests and 47 failing testharness files in the area,
 - **M3** (`css/src/color.rs`): `WideColor` holds the channels of sRGB beyond
   their ends. `color-mix()` and `ColorMix` work on it; what the style keeps is
   the 8-bit colour, as before. Only a gradient stop has the wide one, and only
-  when it is outside of sRGB (`GradientStop::wide`). The shader clamps at the
-  stops alone, so `edges` puts one wherever a channel leaves or enters sRGB. A
-  grey takes the hue of the other colour. Stops with modern colours are mixed
+  when it is outside of sRGB (`GradientStop::wide`). The shader mixes and clamps
+  its stops as they are, and looks at each of them for each pixel, so `bend`
+  makes as many as the way between two colours takes, and no more. A grey takes the hue of the other colour. Stops with modern colours are mixed
   in Oklab by default. `substitute_text` replaces `var()` in the text of a
   function, so a colour next to it is not rounded on the way.
 - **M4**: of two stops at the end of a radial gradient the second one goes on.
@@ -53,11 +53,21 @@ Of the 70 failing reftests and 47 failing testharness files in the area,
   follows `object-fit`. One stop makes a gradient. `positions_text` writes a
   position with the horizontal part first.
 - **M5**: `light-dark()` stays a function until the style knows
-  `ComputedStyle::dark`, which `color-scheme` sets.
-- **M6** (`js/src/dom/canvas.js`): an `OffscreenCanvas` or `ImageBitmap` has a
-  canvas element behind it that is in no document. All that reads pixels goes
-  through that element, so what the engine refuses there it refuses here.
-  `transferToImageBitmap` hands the element over and makes a new one.
+  `ComputedStyle::dark`, which `color-scheme` sets; `normal` is what
+  `<meta name=color-scheme>` says. In a dark scheme the system colours are
+  Chrome's dark ones, also those of the UA sheet (links, text fields, buttons),
+  the initial `color` of the root is white, and the canvas is `#121212`
+  (`Page::canvas`). A frame has a canvas of its own when its scheme is not that
+  of its `<iframe>`.
+- **M6** (`dom/src/canvas.rs`, `js/src/dom/canvas.{rs,js}`): whoever reads or
+  draws a canvas gets its pixels as they are then (`CanvasPixels`), and the ops
+  it had become these pixels (`Document::canvas_settle`): each op is drawn once,
+  and canvases drawn into each other cost what they draw. `state_ops` keeps the
+  drawing state, with its clips and its `save()` stack. An `ImageBitmap` is a
+  native object with such pixels and the flag whether scripts may read them;
+  `close()` lets them go. An `OffscreenCanvas` has a canvas element behind it
+  that is in no document. Text on a canvas that is read has the fonts of the
+  page.
 
 ## Milestones
 
@@ -68,7 +78,7 @@ Of the 70 failing reftests and 47 failing testharness files in the area,
 | **E149-M3** | Colours outside of sRGB in mixes and gradients. | `css/src/color.rs`, `style/src/gradient.rs`, `paint/src/gradient.rs` | `gradient-longer-hue-*` | ✅ |
 | **E149-M4** | Ends of gradients, `object-position`, `image-set()`, canonical positions. | `paint/src/{gradient,display}.rs`, `style/src/grammar.rs` | `tiled-radial-gradients`, `parsing/*` | ✅ |
 | **E149-M5** | `light-dark()` and `color-scheme`. | `style/src/{properties,cascade}.rs` | `light-dark-*` | ✅ |
-| **E149-M6** | `OffscreenCanvas`, `ImageBitmap`, `createImageBitmap()`, `bitmaprenderer`. | `js/src/dom/canvas.{js,rs}` | `html/canvas/offscreen/*` | ✅ |
+| **E149-M6** | `OffscreenCanvas`, `ImageBitmap`, `createImageBitmap()`, `bitmaprenderer`; canvases as pixels. | `dom/src/canvas.rs`, `js/src/dom/canvas.{js,rs}` | `html/canvas/offscreen/*`, `tests/e102_security.rs` | ✅ |
 | **E149-M7** | Integration. | docs | full lists | |
 
 ## Left
@@ -89,8 +99,9 @@ Of the 70 failing reftests and 47 failing testharness files in the area,
 - `none` in a colour is 0 in a mix.
 - No synthetic bold. `font-stretch`, `font-size-adjust` and the slant are not
   interpolated (Epic 139's part). `font-size-adjust` knows `ex-height` alone.
-- `color-scheme: dark` changes `light-dark()` alone, not the canvas, form
-  controls or system colours.
+- In a dark scheme check boxes, radio buttons, sliders, gauges, the arrow of a
+  `<select>` and scroll bars are still light ones, and `getComputedStyle()` says
+  `color-scheme: normal`.
 - `object-view-box`; the density of `image-set()` (`image-set-resolution-001`);
   `object-fit` of `<canvas>`, `<object>`, `<embed>` and of an SVG poster.
 - `gradient-longer-hue-lch-001` is 1 / 255 off in 160 pixels, 70 are allowed;
@@ -98,12 +109,8 @@ Of the 70 failing reftests and 47 failing testharness files in the area,
   27 are allowed; `object-position-svg-*` 1 / 255.
 - Canvas text: `direction`, `letterSpacing`, `wordSpacing`, `fontKerning`,
   `fontStretch` are kept and not drawn (`direction-rtl`).
-- `drawImage()` of a canvas shows that canvas as it is when the page is
-  painted, not as it was; so does `createImageBitmap()` of one. An image that
-  no element of the page shows is not painted with the canvas it was drawn on,
-  so a bitmap of a blob is seen by `getImageData()` alone; Epic 143 takes the
-  image when it is drawn. SVG images are not drawn on a canvas. `OffscreenCanvas` cannot be sent to a worker
-  (`offscreencanvas.transferrable`).
+- SVG images are not drawn on a canvas. Workers have no `OffscreenCanvas`, and
+  none can be sent to one (`offscreencanvas.transferrable`).
 - `variable-gpos-avar2`: `avar` version 2 is not in `ttf-parser`.
 - `font-matching-rule-009` compares `serif` with the default font, which is a
   sans here.

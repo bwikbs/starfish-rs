@@ -5126,10 +5126,10 @@ el.remove();\
                 dst: (1.0, 2.0, Some(3.0), Some(4.0)),
             }
         );
-        // 9-arg canvas: Canvas(id), src crop, full dst.
+        // 9-arg canvas: its pixels, src crop, full dst.
         match &ops[2] {
             CanvasOp::DrawImage {
-                source: CanvasImageSrc::Canvas(_),
+                source: CanvasImageSrc::Pixels(_),
                 src_rect: Some((5.0, 6.0, 7.0, 8.0)),
                 dst: (9.0, 10.0, Some(11.0), Some(12.0)),
             } => {}

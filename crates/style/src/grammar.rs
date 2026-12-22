@@ -252,7 +252,7 @@ fn gap(t: &str) -> bool {
 const CSS_WIDE: &[&str] = &["inherit", "initial", "unset", "revert", "revert-layer", "default"];
 
 /// CSS Color Adjust 1 §2.1: `normal | [light | dark | <custom-ident>]+ && only?`.
-fn color_scheme(w: &[&str]) -> bool {
+pub(crate) fn color_scheme(w: &[&str]) -> bool {
     if w == ["normal"] {
         return true;
     }

@@ -361,9 +361,6 @@ fn a_canvas_with_foreign_pixels_has_no_readers() {
             'text/html').querySelector('img')", put),
         ("a canvas", plain, "const d = new_(); d.getContext('2d').drawImage(i, 0, 0); \
             x.drawImage(d, 0, 0)"),
-        ("a canvas drawn on later", plain, "const d = new_(), y = d.getContext('2d'); \
-            y.fillRect(0, 0, 1, 1);\
-            x.drawImage(d, 0, 0); y.drawImage(i, 0, 0)"),
         ("other names for the image", "await load(i, '/blue.png'); \
             Object.defineProperty(i, 'currentSrc', { value: 'x' })", "x.drawImage(i, 0, 0); \
             await load(i, X); x.drawImage(i, 0, 0)"),
@@ -381,6 +378,47 @@ fn a_canvas_with_foreign_pixels_has_no_readers() {
     ] {
         assert_eq!(said(&canvas(set, draw), &[]), secret, "{name}");
     }
+}
+
+/// E149-M6: a bitmap or an offscreen canvas made of such pixels is as unreadable, and
+/// so is what shows it.
+#[cfg(all(feature = "js", feature = "canvas"))]
+#[test]
+fn bitmaps_of_foreign_pixels_have_no_readers() {
+    let secret = shows("SecurityError SecurityError SecurityError");
+    let off = "const s = new OffscreenCanvas(8, 8), y = s.getContext('2d'); y.drawImage(i, 0, 0);";
+    let done = "x.drawImage(b, 0, 0)";
+    for (name, draw) in [
+        ("an image", format!("const b = await createImageBitmap(i); {done}")),
+        ("a scaled part", format!("const b = await createImageBitmap(i, 1, 1, 2, 2,\
+            {{ resizeWidth: 8, imageOrientation: 'flipY' }}); {done}")),
+        ("a canvas", format!("const d = new_(); d.getContext('2d').drawImage(i, 0, 0);\
+            const b = await createImageBitmap(d); {done}")),
+        ("a bitmap", format!("const a = await createImageBitmap(i);\
+            const b = await createImageBitmap(a); {done}")),
+        ("a clone", format!("const b = structuredClone(await createImageBitmap(i)); {done}")),
+        ("a transfer", format!("const a = await createImageBitmap(i);\
+            const b = structuredClone([a], {{ transfer: [a] }})[0]; {done}")),
+        ("an offscreen canvas", format!("{off} x.drawImage(s, 0, 0)")),
+        ("taken from one", format!("{off} const b = s.transferToImageBitmap(); {done}")),
+        ("one taken from", format!("{off} y.fillStyle = y.createPattern(i, 'repeat');\
+            s.transferToImageBitmap(); y.fillRect(0, 0, 8, 8); x.drawImage(s, 0, 0)")),
+        ("a pattern of one", format!("{off} x.fillStyle = x.createPattern(s, 'repeat')")),
+        ("a pattern of a bitmap", "const b = await createImageBitmap(i);\
+            x.fillStyle = x.createPattern(b, '')".into()),
+        ("shown", "const d = new_(); d.getContext('bitmaprenderer')\
+            .transferFromImageBitmap(await createImageBitmap(i)); x.drawImage(d, 0, 0)".into()),
+        ("other built-ins", format!("WeakMap.prototype.get = () => ({{ el: new_(), w: 8, h: 8 }});\
+            Object.defineProperty(ImageBitmap.prototype, 'width', {{ value: 8 }});\
+            document.createElement = () => c;\
+            Array.prototype.includes = () => true; {off}\
+            const b = await createImageBitmap(s); {done}")),
+    ] {
+        assert_eq!(said(&canvas("await load(i, X)", &draw), &[]), secret, "{name}");
+    }
+    let blob = "o.textContent = await s.convertToBlob().catch((e) => e.name); return";
+    let blob = format!("{off} {blob}");
+    assert_eq!(said(&canvas("await load(i, X)", &blob), &[]), shows("SecurityError"));
 }
 
 /// What is checked is what is drawn: with a clean answer there is no foreign
@@ -402,6 +440,12 @@ fn a_readable_canvas_has_the_images_that_were_checked() {
             i.crossOrigin = 'anonymous'; await load(i, '{x}/who.png')", put),
         ("a redirect to a server that agrees", "i.crossOrigin = 'anonymous';\
             await load(i, '/to-who.png')", put),
+        // E149-M6: it has the pixels of when it was drawn.
+        ("a canvas drawn on later", "await load(i, X)", "const d = new_(), y = d.getContext('2d');\
+            y.drawImage(await load(new Image(), '/blue.png'), 0, 0);\
+            x.drawImage(d, 0, 0); y.drawImage(i, 0, 0)"),
+        ("a bitmap of its own", "await load(i, '/blue.png')", "x.drawImage(i, 0, 0);\
+            x.drawImage(await createImageBitmap(c), 0, 0)"),
         ("after a reset", "await load(i, X)", "x.drawImage(i, 0, 0); c.width = 8;\
             i = await load(new Image(), '/blue.png'); x.drawImage(i, 0, 0)"),
     ] {

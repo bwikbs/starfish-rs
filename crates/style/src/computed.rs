@@ -991,6 +991,12 @@ pub enum FontVariantCaps {
     PetiteCaps,
     /// `pcap` + `c2pc`
     AllPetiteCaps,
+    /// `unic`
+    // shortcut: not made up when the font has none of these two; draw the capitals smaller
+    // for `unicase` when a page uses it.
+    Unicase,
+    /// `titl`
+    TitlingCaps,
 }
 
 /// `font-variant-ligatures` (E46-M2). Initial `Normal`; INHERITED. Maps to the
@@ -2162,6 +2168,8 @@ pub struct ComputedStyle {
     pub will_change_root: bool,
     /// E149-M5: `color-scheme` is dark here — INHERITED.
     pub dark: bool,
+    /// What `color-scheme: normal` is on this page — INHERITED.
+    pub(crate) normal_dark: bool,
     /// It has a `view-transition-name`, which makes it one too.
     pub view_transition_named: bool,
 
@@ -3170,11 +3178,14 @@ impl ComputedStyle {
                 out.push((*b"pcap", 1));
                 out.push((*b"c2pc", 1));
             }
+            FontVariantCaps::Unicase => out.push((*b"unic", 1)),
+            FontVariantCaps::TitlingCaps => out.push((*b"titl", 1)),
         }
         // E149-M1
         let made = self.font_extra(NO_SMALL_CAPS).is_none();
-        if self.font_variant_caps != FontVariantCaps::Normal && made {
-            use FontVariantCaps::{AllPetiteCaps, AllSmallCaps};
+        use FontVariantCaps::{AllPetiteCaps, AllSmallCaps, PetiteCaps, SmallCaps};
+        let small = [SmallCaps, AllSmallCaps, PetiteCaps, AllPetiteCaps];
+        if small.contains(&self.font_variant_caps) && made {
             let all = matches!(self.font_variant_caps, AllSmallCaps | AllPetiteCaps);
             out.push((SMALL_CAPS, 1 + u32::from(all)));
         }
@@ -3239,6 +3250,7 @@ impl ComputedStyle {
             will_change_cb: false,
             will_change_root: false,
             dark: false,
+            normal_dark: false,
             view_transition_named: false,
             box_sizing: BoxSizing::ContentBox,
             vertical_align: VerticalAlign::Baseline,
@@ -3470,7 +3482,7 @@ impl ComputedStyle {
         // E46-M1 font-feature-settings + font-kerning are inherited.
         child.font_feature_settings = self.font_feature_settings.clone();
         child.font_kerning = self.font_kerning;
-        child.dark = self.dark;
+        (child.dark, child.normal_dark) = (self.dark, self.normal_dark);
         // E46-M2 font-variant-* longhands are inherited.
         child.font_variant_caps = self.font_variant_caps;
         child.font_variant_ligatures = self.font_variant_ligatures;

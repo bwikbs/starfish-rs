@@ -642,7 +642,7 @@ fn style_tree_impl(
 
     let mut tree = StyledTree { viewport: Some(vp), ..StyledTree::default() };
     tree.styles.reserve(doc.node_count() as usize); // E94-M5: no rehash while styling
-    let parent_initial = Rc::new(root_parent_style(author_sheets));
+    let parent_initial = Rc::new(root_parent_style(doc, author_sheets, vp));
     let counter_styles = counter_style_map(author_sheets);
     let root_font_size = parent_initial.font_size;
 
@@ -855,7 +855,7 @@ fn restyle_marked(
         out: Vec::new(),
         changed: false,
     };
-    let parent = Rc::new(root_parent_style(author_sheets));
+    let parent = Rc::new(root_parent_style(doc, author_sheets, vp));
     for child in doc.children(doc.root()) {
         walk.node(child, &parent, parent.font_size, false).ok()?;
     }
@@ -1135,8 +1135,11 @@ impl Restyle<'_> {
 
 /// The style the root element inherits from (E95-M2: shared with
 /// `restyle_interaction`).
-fn root_parent_style(author_sheets: &[Stylesheet]) -> ComputedStyle {
+fn root_parent_style(doc: &Document, author_sheets: &[Stylesheet], vp: Viewport) -> ComputedStyle {
     let mut parent_initial = ComputedStyle::initial();
+    // E149-M5: what `color-scheme: normal` is on this page.
+    parent_initial.normal_dark = meta_scheme(doc, vp);
+    parent_initial.dark = parent_initial.normal_dark;
     // E30-M2: seed the root's custom properties with every @property's
     // initial-value, so an unresolved `var(--registered)` falls back to it
     // (inherited down the tree). A real `--x` declaration overrides it.
@@ -1150,6 +1153,22 @@ fn root_parent_style(author_sheets: &[Stylesheet]) -> ComputedStyle {
         parent_initial.custom_props = std::rc::Rc::new(registered);
     }
     parent_initial
+}
+
+/// Whether `<meta name=color-scheme>` makes the page dark (HTML §4.2.5.1).
+// shortcut: one in the `<head>`; look at the whole document when a page has it elsewhere.
+fn meta_scheme(doc: &Document, vp: Viewport) -> bool {
+    let child = |of, tag| doc.children(of).into_iter().find(|&c| doc.tag_name(c) == Some(tag));
+    let head = child(doc.root(), "html").and_then(|html| child(html, "head"));
+    let named = |&n: &NodeId| {
+        let name = doc.get_attribute(n, "name").filter(|_| doc.tag_name(n) == Some("meta"));
+        name.is_some_and(|v| v.eq_ignore_ascii_case("color-scheme"))
+    };
+    head.into_iter()
+        .flat_map(|head| doc.children(head))
+        .filter(named)
+        .find_map(|n| properties::dark_scheme(doc.get_attribute(n, "content")?, vp.prefs, false))
+        .unwrap_or(false)
 }
 
 /// E42-M3: gather every `@counter-style` (author sheets, last wins) into a
@@ -4440,6 +4459,45 @@ mod tests {
         let set = "background-image: image-set(url(b.png) -1x)";
         let bg = font_p(&format!("p {{ background-image: url(a.png); {set} }}"));
         assert!(matches!(&bg.background_layers[0].image, BgImage::Url(u) if u == "a.png"));
+    }
+
+    /// E149-M5: what a dark scheme changes: the initial `color`, that of links, the system
+    /// colours, and what `normal` is after a `<meta>`.
+    #[test]
+    fn a_dark_scheme() {
+        let rgb = starfish_css::serialize_rgba;
+        let page = |head: &str, css: &str| {
+            let html = format!("<html><head>{head}</head><body><a href=x>a</a></body></html>");
+            let (doc, t) = style(&html, css);
+            let of = |tag| t.computed(find(&doc, tag)).clone();
+            (of("html"), of("body"), of("a"))
+        };
+        let (html, body, a) = page("", ":root { color-scheme: dark }");
+        assert!(html.dark && body.dark);
+        assert_eq!(rgb(body.color), "rgb(255, 255, 255)");
+        assert_eq!(rgb(a.color), "rgb(158, 158, 255)");
+        let (_, body, a) = page("", ":root { color-scheme: only light }");
+        let link = "rgb(0, 0, 238)".to_string();
+        assert_eq!((rgb(body.color), rgb(a.color)), ("rgb(0, 0, 0)".into(), link));
+        // The colour of a page is its own, before or after the scheme.
+        let (html, ..) = page("", ":root { color: red; color-scheme: dark }");
+        assert_eq!(rgb(html.color), "rgb(255, 0, 0)");
+        let dark = "<meta name=Color-Scheme content='x y,'><meta name=color-scheme content=dark>";
+        let (_, body, _) = page(dark, "body { background: Canvas; border-color: Field }");
+        assert_eq!(rgb(body.color), "rgb(255, 255, 255)");
+        assert_eq!(rgb(body.background_color), "rgb(18, 18, 18)");
+        let (_, body, _) = page(dark, "body { color-scheme: light; color: initial }");
+        assert_eq!(rgb(body.color), "rgb(0, 0, 0)");
+        let (_, body, a) = page(dark, "body { color-scheme: light } a { color-scheme: normal }");
+        assert!(!body.dark && a.dark);
+        let (_, body, _) = page("<meta name=color-scheme content='light dark'>", "");
+        assert!(!body.dark);
+        // A word that is no colour stays, and so does one in a string.
+        let (_, body, _) = page(dark, "body { grid-row: field; background: \
+            linear-gradient(color-mix(in srgb, canvas, canvas), LinkText) }");
+        assert_eq!(serialize::value(&body, None, "grid-row-start").unwrap(), "field");
+        let BgImage::Gradient(g) = &body.background_layers[0].image else { panic!() };
+        assert_eq!((g.stops[0].color.r, g.stops[1].color.r), (18, 158));
     }
 
     /// E149-M2: they go to the font with the axes, and each is a property of its own.

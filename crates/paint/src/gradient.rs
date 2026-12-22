@@ -54,9 +54,6 @@ fn place(p: GradientStopPos, len: f32) -> f32 {
 /// tiny-skia mixes colours as sRGB without their alpha. Where that is not what
 /// CSS does, the way from one stop to the next is cut into steps.
 fn ramp(stops: &[GradientStop], mix: ColorMix, len: f32) -> Ramp {
-    // E108-M6: 24 strayed 14 / 255 from a hue arc; E149-M3: 64 still 1 / 255. The shader
-    // looks at each of them for each pixel.
-    let steps = if mix.has_hue() { 256 } else { 64 };
     let at = positions(stops, len);
     let color = |i: usize| stops[i].wide.unwrap_or_else(|| stops[i].color.into());
     // Between legacy colours in sRGB the steps are whole, as they always were.
@@ -78,11 +75,18 @@ fn ramp(stops: &[GradientStop], mix: ColorMix, len: f32) -> Ramp {
                     let way = half.map_or(t, |h| t.powf(0.5f32.ln() / h.ln()));
                     step(mix.at(a, b, way))
                 };
+                let steps = if mix == ColorMix::SRGB { 64 } else { 8 };
+                let mut from = (0.0, a);
                 for k in 1..=steps {
-                    let ends = [k - 1, k].map(|k| k as f32 / steps as f32);
-                    let end = (k < steps).then_some(ends[1]);
-                    let inner = edges(ends, &color).into_iter().chain(end);
-                    out.extend(inner.map(|t| (p + (q - p) * t, color(t))));
+                    let t = k as f32 / steps as f32;
+                    let to = (t, if k < steps { color(t) } else { b });
+                    let mut ts = Vec::new();
+                    if mix != ColorMix::SRGB {
+                        bend(&color, from, to, 8, &mut ts);
+                    }
+                    ts.extend((k < steps).then_some(to));
+                    out.extend(ts.iter().map(|&(t, c)| (p + (q - p) * t, c)));
+                    from = to;
                 }
             }
         }
@@ -91,29 +95,29 @@ fn ramp(stops: &[GradientStop], mix: ColorMix, len: f32) -> Ramp {
     out
 }
 
-/// E149-M3: where between `from` and `to` a channel leaves or enters sRGB: the shader
-/// clamps at the stops alone.
-fn edges([from, to]: [f32; 2], color: &impl Fn(f32) -> WideColor) -> Vec<f32> {
-    let (a, b) = (color(from), color(to));
-    let mut at = Vec::new();
-    if a.in_srgb() && b.in_srgb() {
-        return at;
+/// E149-M3: the stops that `color` needs between `from` and `to`, whose colours the
+/// shader clamps and mixes as they are: more where it bends, or leaves sRGB; the shader
+/// looks at each stop for each pixel, so no others.
+fn bend(
+    color: &impl Fn(f32) -> WideColor,
+    from: (f32, WideColor),
+    to: (f32, WideColor),
+    depth: u32,
+    out: &mut Vec<(f32, WideColor)>,
+) {
+    let t = (from.0 + to.0) / 2.0;
+    let mid = (t, color(t));
+    let shown = |c: WideColor| {
+        let [r, g, b] = c.rgb.map(|v| v.clamp(0.0, 255.0));
+        [r, g, b, c.a * 255.0]
+    };
+    let (a, m, b) = (shown(from.1), shown(mid.1), shown(to.1));
+    let off = (0..4).any(|k| (m[k] - (a[k] + b[k]) / 2.0).abs() > 0.25);
+    if depth > 0 && off {
+        bend(color, from, mid, depth - 1, out);
+        out.push(mid);
+        bend(color, mid, to, depth - 1, out);
     }
-    for (k, edge) in (0..3).flat_map(|k| [(k, 0.0), (k, 255.0)]) {
-        let above = |c: WideColor| c.rgb[k] > edge;
-        if above(a) != above(b) {
-            let (mut lo, mut hi) = (from, to);
-            for _ in 0..12 {
-                let mid = (lo + hi) / 2.0;
-                *(if above(color(mid)) == above(a) { &mut lo } else { &mut hi }) = mid;
-            }
-            // sRGB is steep next to 0: closer stops there.
-            let near = [0.0, 0.03, 0.1, 0.25, 0.5];
-            at.extend([from, to].iter().flat_map(|end| near.map(|n| hi + (end - hi) * n)));
-        }
-    }
-    at.sort_by(f32::total_cmp);
-    at
 }
 
 /// The colour at `t`; where two stops meet, `after`: the second one's.
@@ -305,9 +309,17 @@ mod tests {
         let r = ramp(&[stop(RED, None), stop(BLUE, None)], mix, 1.0);
         let half = r.partition_point(|s| s.0 < 0.5);
         assert!(!r[half].1.in_srgb());
-        // Red is gone at one place, and there is a stop there.
-        let red = r.iter().position(|s| s.1.rgb[0] <= 0.0).unwrap();
-        assert!(r[red].1.rgb[0] > -1.0, "{:?}", r[red]);
+        // Between its stops it is not off, and there are no more than it takes.
+        for k in 0..500 {
+            let t = k as f32 / 500.0;
+            let (is, was) = (color_at(&r, t, true).rgb, mix.at(RED.into(), BLUE.into(), t).rgba());
+            let was = WideColor::from(was).rgb;
+            assert!((0..3).all(|k| (is[k] - was[k]).abs() <= 1.0), "{t}: {is:?} {was:?}");
+        }
+        assert!(r.len() < 200, "{}", r.len());
+        let near = stop(Rgba { r: 230, ..RED }, None);
+        let near = ramp(&[stop(RED, None), near], ColorMix::OKLAB, 1.0);
+        assert_eq!(near.len(), 9);
         // From its middle on, the shorter way is the same as the longer one from the start.
         let shorter = ColorMix::parse("in lch").unwrap();
         let mid = GradientStop { wide: Some(r[half].1), ..stop(RED, None) };

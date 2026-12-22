@@ -95,8 +95,13 @@ pub trait TextMeasurer {
     }
 
     /// E149-M2: a font that has a letter may be not for it (`unicode-range`).
-    fn has_ranges(&self) -> bool {
+    fn has_ranges(&self, _font: &FontQuery) -> bool {
         false
+    }
+
+    /// E149-M6: itself, for paint to draw a canvas with the fonts it was measured with.
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        None
     }
 }
 

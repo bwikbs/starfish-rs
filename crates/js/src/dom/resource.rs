@@ -36,6 +36,28 @@ pub fn set_image_sizer(f: ImageSizer) {
     SIZER.set(Some(f));
 }
 
+/// E149-M6: the size of an image file, in pixels; `None`: it is broken, or not made of
+/// pixels.
+#[cfg(feature = "canvas")]
+pub(crate) fn size_of_file(bytes: &[u8]) -> Option<(u32, u32)> {
+    struct File<'a>(&'a [u8]);
+    impl ResourceLoader for File<'_> {
+        fn fetch(&self, _: &Url) -> Result<starfish_net::Resource, starfish_net::LoadError> {
+            Ok(starfish_net::Resource {
+                bytes: self.0.to_vec(),
+                content_type: None,
+                final_url: None,
+                headers: Vec::new(),
+            })
+        }
+    }
+    if bytes.trim_ascii_start().starts_with(b"<") {
+        return None;
+    }
+    let size = SIZER.get()?(&Url::parse("file:///").ok()?, &File(bytes))?;
+    Some((size.width? as u32, size.height? as u32))
+}
+
 /// One element's current load.
 #[derive(Default, Clone)]
 struct Load {

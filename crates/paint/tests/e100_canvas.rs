@@ -191,13 +191,94 @@ fn offscreen_canvas_and_bitmaps() {
     assert_eq!(px(&pm, 155, 5), LIME);
 }
 
+/// E149-M6: a bitmap has the pixels of when it was made, whatever comes after.
+#[test]
+fn bitmaps_are_copies() {
+    let pm = render(&format!(
+        "{PIXEL} var s = new OffscreenCanvas(10, 10), x = s.getContext('2d'); ok = false;\
+         (async () => {{ const all = [];\
+           for (const v of ['lime', 'red', 'blue']) {{\
+             x.fillStyle = v; x.fillRect(0, 0, 10, 10); all.push(await createImageBitmap(s)); }}\
+           x.clearRect(0, 0, 10, 10); x.drawImage(all[0], 0, 0);\
+           all.forEach((b, i) => ctx.drawImage(b, i * 10, 0)); all.forEach((b) => b.close());\
+           ctx.drawImage(s, 30, 0); x.clearRect(0, 0, 10, 10);\
+           const now = [5, 15, 25, 35].map((v) => px(v, 5)).join(' ');\
+           const blob = await s.convertToBlob(); x.fillStyle = 'lime'; x.fillRect(0, 0, 10, 10);\
+           ctx.drawImage(await createImageBitmap(await s.convertToBlob()), 40, 0);\
+           if (now === '0,255,0,255 255,0,0,255 0,0,255,255 0,255,0,255')\
+             document.getElementById('m').style.background = 'lime'; }})();"
+    ));
+    assert_eq!(px(&pm, 155, 5), LIME);
+    assert_eq!((px(&pm, 5, 5), px(&pm, 15, 5), px(&pm, 35, 5)), (LIME, RED, LIME));
+    // That of a file is painted too, though no element shows it.
+    assert_eq!(px(&pm, 45, 5), LIME);
+}
+
+/// E149-M6: `transferToImageBitmap()` leaves the drawing state, its clip and its stack.
+#[test]
+fn a_taken_bitmap_leaves_the_state() {
+    let pm = render(&format!(
+        "{PIXEL} var s = new OffscreenCanvas(40, 40), x = s.getContext('2d');\
+         x.fillStyle = 'lime'; x.beginPath(); x.rect(0, 0, 20, 40); x.clip(); x.save();\
+         x.fillStyle = 'red'; x.translate(10, 0); x.beginPath(); x.rect(0, 0, 5, 5);\
+         s.transferToImageBitmap(); x.fill(); x.restore(); x.fillRect(0, 20, 40, 20);\
+         ctx.drawImage(s, 0, 0);\
+         ok = [[12, 2], [2, 2], [2, 30], [30, 30]].map((p) => px(...p)).join(' ')\
+           === '255,0,0,255 0,0,0,0 0,255,0,255 0,0,0,0';"
+    ));
+    assert_eq!(px(&pm, 155, 5), LIME);
+}
+
+/// E149-M6: bitmaps fed back into their canvas, and canvases into each other.
+#[test]
+fn canvases_drawn_into_each_other() {
+    let pm = render(&format!(
+        "{PIXEL} var a = document.createElement('canvas'), b = document.createElement('canvas');\
+         var x = a.getContext('2d'), y = b.getContext('2d'); x.fillStyle = 'lime';\
+         x.fillRect(0, 0, 10, 10);\
+         for (let i = 0; i < 60; i++) {{ y.drawImage(a, 1, 0); x.drawImage(b, 0, 0); }}\
+         var s = new OffscreenCanvas(20, 20), z = s.getContext('2d'); z.drawImage(a, 0, 0);\
+         for (let i = 0; i < 12; i++) z.drawImage(s.transferToImageBitmap(), 0, 0);\
+         ctx.drawImage(s, 0, 0); ctx.drawImage(a, 0, 20);\
+         ok = px(5, 5) === '0,255,0,255' && px(65, 25) === '0,255,0,255'\
+           && px(75, 25) === '0,0,0,0';"
+    ));
+    assert_eq!(px(&pm, 155, 5), LIME);
+}
+
+/// E149-M6: clones, transfers and wrong options.
+#[test]
+fn bitmaps_travel() {
+    let pm = render(&format!(
+        "{PIXEL} var s = new OffscreenCanvas(8, 8), x = s.getContext('2d'); x.fillStyle = 'lime';\
+         x.fillRect(0, 0, 8, 8); var b = s.transferToImageBitmap(); ok = false;\
+         const name = (f) => {{ try {{ return f(); }} catch (e) {{ return e.name; }} }};\
+         const c1 = structuredClone({{ b }}).b, c2 = structuredClone(c1, {{ transfer: [c1] }});\
+         const f = document.createElement('iframe'); document.body.append(f);\
+         const o = new f.contentWindow.OffscreenCanvas(8, 8), w = o.getContext('2d');\
+         w.fillStyle = 'lime'; w.fillRect(0, 0, 8, 8);\
+         ctx.drawImage(b, 0, 0); ctx.drawImage(c2, 10, 0); ctx.drawImage(o, 20, 0);\
+         const said = [b.width, c1.width, c2.width, px(5, 5) === px(15, 5), px(5, 5) === px(25, 5),\
+           name(() => structuredClone(c1)), name(() => structuredClone(s)),\
+           name(() => structuredClone(1, {{ transfer: [c1] }}))];\
+         onmessage = async (e) => {{ said.push(e.data.width, c2.width);\
+           for (const p of [{{ imageOrientation: 'x' }}, {{ resizeQuality: 'x' }}])\
+             said.push(await createImageBitmap(b, p).catch((e) => e.name));\
+           if (said.join() === '8,0,8,true,true,DataCloneError,DataCloneError,DataCloneError,8,0,\
+TypeError,TypeError') document.getElementById('m').style.background = 'lime'; }};\
+         postMessage(c2, '*', [c2]);"
+    ));
+    assert_eq!(px(&pm, 155, 5), LIME);
+}
+
 /// E149-M6: a bitmap made of a file has its pixels when it is drawn, later.
 #[test]
 fn a_bitmap_of_a_blob_is_drawn() {
     let pm = render(&format!(
         "{PIXEL} var s = new OffscreenCanvas(20, 20), x = s.getContext('2d');\
          x.fillStyle = 'lime'; x.fillRect(0, 0, 20, 20); ok = false;\
-         s.convertToBlob().then(createImageBitmap).then((b) => {{ ctx.drawImage(b, 10, 0);\
+         s.convertToBlob().then((b) => createImageBitmap(b)).then((b) => {{\
+           ctx.drawImage(b, 10, 0);\
            if (px(20, 10) === '0,255,0,255' && px(5, 10) === '0,0,0,0')\
              document.getElementById('m').style.background = 'lime'; }});"
     ));
