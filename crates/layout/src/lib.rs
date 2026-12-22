@@ -6873,6 +6873,19 @@ mod tests {
         assert_eq!(lines("国（（国", css), ["国10", "（10 （5 国10"]);
     }
 
+    /// E140-M4: a vertical block without a height is one column, down which an
+    /// atomic inline takes its height.
+    #[test]
+    fn vertical_block_of_no_height_is_one_column() {
+        let html = "<div id=p>aa <img style='width:9px;height:30px'> bb</div>";
+        let (doc, t) = build(html, "body{margin:0} #p{writing-mode:vertical-lr;font-size:10px}");
+        let root = layout(&doc, &t, 800.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+        let lines = line_boxes_of(&root, &doc, "p");
+        assert_eq!(lines.len(), 1);
+        let ys: Vec<f32> = lines[0].children.iter().map(|c| c.dimensions().content.y).collect();
+        assert_eq!(ys, [0.0, 30.0, 70.0]);
+    }
+
     #[test]
     fn soft_hyphen_breaks_under_manual() {
         // "aaa\u{ad}bbb" after a leading word "x" lands on a non-empty line where

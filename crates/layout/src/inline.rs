@@ -213,6 +213,7 @@ struct Collector<'a> {
     cache: &'a LayoutCache,
     /// Containing block for laying out inline-block sub-boxes.
     cb: Dimensions,
+    vertical: bool,
     out: Vec<CollectedItem>,
     /// Pre-laid-out inline-block sub-boxes, indexed by `CollectedItem::Atomic`.
     atomics: Vec<LayoutBox>,
@@ -230,10 +231,15 @@ impl Collector<'_> {
     /// Add the laid out atomic inline `sub`.
     fn push_atomic(&mut self, sub: LayoutBox) {
         let mb = sub.dimensions.margin_box();
+        // E140-M4: a vertical line goes down.
+        let (width, height) = match self.vertical {
+            true => (mb.height, mb.width),
+            false => (mb.width, mb.height),
+        };
         self.out.push(CollectedItem::Atomic {
             atom: self.atomics.len(),
-            width: mb.width,
-            height: mb.height,
+            width,
+            height,
             space_before: std::mem::take(&mut self.pending_space),
         });
         self.atomics.push(sub);
@@ -2117,10 +2123,15 @@ pub(crate) fn layout_inline(
     let origin = b.dimensions.content;
     // E18-M3 vertical writing modes: the inline axis runs along Y, the block axis
     // (line stacking) along X. The wrap measure is the container's inline extent:
-    // height in vertical, width in horizontal. A 0-height vertical container can't
-    // wrap → a single overflowing column (documented MVP limit).
+    // height in vertical, width in horizontal. E140-M4: one of no height (`auto`)
+    // wraps at the height of its containing block, or overflows as one column.
+    // shortcut: its own height stays 0; give it the extent of its lines when
+    // vertical blocks are sized by their inline axis.
     let vertical = container_style.writing_mode.is_vertical();
-    let avail = if vertical {
+    let auto_height = origin.height <= 0.0 && matches!(container_style.height, Length::Auto);
+    let avail = if vertical && auto_height {
+        b.cb_height.filter(|h| *h > 0.0).unwrap_or(1e6)
+    } else if vertical {
         origin.height
     } else {
         origin.width
@@ -2138,6 +2149,7 @@ pub(crate) fn layout_inline(
         images,
         cache,
         cb: b.dimensions,
+        vertical,
         out: Vec::new(),
         atomics: Vec::new(),
         pending_space: None,
@@ -3318,7 +3330,7 @@ pub(crate) fn layout_inline(
                 x: lx,
                 y: origin.y,
                 width: line_height,
-                height: l_avail,
+                height: if auto_height { 0.0 } else { l_avail },
             }
         } else {
             Rect {
