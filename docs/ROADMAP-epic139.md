@@ -125,7 +125,8 @@ reftests (190) 99 → 135, testharness (768) 286 → 414, subtests 31,021 → 47
   is still a JavaScript object: about 0.2 ms each to start or to end.
 - `--at` before the last change of the document a script made shows the
   animations as of that change: earlier documents are not kept.
-- `clip-path: shape()` has no computed text, so it starts no transition.
+- `clip-path: path()` and `shape()` have no computed text, so they start no
+  transition.
 - A page without any script: a transition its `:hover` starts in the window
   still counts from the start of the page. Such a page has no script context,
   and making one costs about 90 ms of its load.

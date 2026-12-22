@@ -1005,7 +1005,7 @@ fn calc(v: &str) -> Option<Token> {
 
 /// Computed values `a` and `b` of `prop`, so much of each, added: their
 /// numbers and colours, when all else in them is the same.
-pub(crate) fn mix_text(prop: &str, a: &str, b: &str, (wa, wb): (f32, f32)) -> Option<String> {
+fn mix_text(prop: &str, a: &str, b: &str, (wa, wb): (f32, f32)) -> Option<String> {
     // The values that stand for a neutral one, and lists as long as each other.
     let neutral = |v: &str, other: &str| -> String {
         let pad = |fill: &str, n: usize| vec![fill; n].join(" ");
@@ -2371,21 +2371,18 @@ mod tests {
         };
         let corner = "border-top-left-radius";
         assert_eq!(mix(corner, "10px", "20px 5px"), "10px; 15px 7.5px");
-        let round = "inset(10px 20% round 4px)";
-        let want = format!("{round}; inset(5px 20% round 3px)");
-        assert_eq!(mix("clip-path", round, "inset(0px 20% round 2px)"), want);
-        let want = "circle(at 50% 50%); circle(at 25% 25%)";
-        assert_eq!(mix("clip-path", "circle()", "circle(at 0% 0%)"), want);
+        let round = "inset(10px 20% round 4px / 2px)";
+        let want = format!("{round}; inset(5px 20% round 2px / 1px)");
+        assert_eq!(mix("clip-path", round, "inset(0px 20%)"), want);
+        let want = "circle(4px at 50% 50%); circle(calc(10% + 2px) at 25% 25%)";
+        let to = "circle(20% at 0% 0%)";
+        assert_eq!(mix("clip-path", "circle(4px at 50% 50%)", to), want);
         let near = Some(ClipShape::Circle {
             r: ClipRadius::ClosestSide,
             cx: LengthPct::Px(0.0),
             cy: LengthPct::Px(0.0),
         });
-        let mut far = near.clone();
-        if let Some(ClipShape::Circle { r, .. }) = &mut far {
-            *r = ClipRadius::FarthestSide;
-        }
-        assert_eq!(interpolate::mix_shapes(&near, &far, 0.5), None);
+        assert_eq!(interpolate::mix_shapes(&near, &near, 0.5), None);
         let want = "polygon(evenodd, 0px 0px, 100% 0px); polygon(evenodd, 0px 5px, 50% 0px)";
         let to = "polygon(evenodd, 0px 10px, 0% 0px)";
         assert_eq!(

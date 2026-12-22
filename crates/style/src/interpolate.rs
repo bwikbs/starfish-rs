@@ -1,7 +1,8 @@
 //! Animatable-value interpolation (E17-M1). Simple per-type lerps used by the
 //! `apply_animations` pass to resolve a static frame at a given time.
 
-use crate::computed::{BoxShadow, ClipShape, FilterFn, Length, LengthPct, TextShadow, TransformFn};
+use crate::computed::{BoxShadow, ClipRadius, ClipShape, Corners, FilterFn};
+use crate::computed::{Length, LengthPct, TextShadow, TransformFn};
 use starfish_css::Rgba;
 
 /// Linear interpolation of two `f32`s at fraction `t` (`t=0`→`a`, `t=1`→`b`).
@@ -127,19 +128,17 @@ pub(crate) fn mix_shapes(
     t: f32,
 ) -> Option<ClipShape> {
     use ClipShape::{EvenOdd, Mix, Path, Shape, Url};
-    use crate::ClipRadius;
     let same = std::mem::discriminant::<ClipShape>;
-    // E139-M15: there is nothing between a keyword and another radius.
-    let radii = |s: &ClipShape| match s {
-        ClipShape::Circle { r, .. } => Some([*r, *r]),
-        ClipShape::Ellipse { rx, ry, .. } => Some([*rx, *ry]),
-        _ => None,
-    };
-    if let Some((r, s)) = a.as_ref().and_then(radii).zip(b.as_ref().and_then(radii)) {
-        let length = |r: &ClipRadius| matches!(r, ClipRadius::Length(_));
-        if r.iter().zip(&s).any(|(a, b)| a != b && !(length(a) && length(b))) {
-            return None;
+    // E139-M15: there is nothing between radii that are keywords.
+    let keyword = |s: &Option<ClipShape>| match s {
+        Some(ClipShape::Circle { r, .. }) => !matches!(r, ClipRadius::Length(_)),
+        Some(ClipShape::Ellipse { rx, ry, .. }) => {
+            [rx, ry].iter().any(|r| !matches!(r, ClipRadius::Length(_)))
         }
+        _ => false,
+    };
+    if keyword(a) || keyword(b) {
+        return None;
     }
     match (a.as_ref()?, b.as_ref()?) {
         (Url(_), _) | (_, Url(_)) => None,
@@ -153,6 +152,67 @@ pub(crate) fn mix_shapes(
         (a, b) if same(a) == same(b) => Some(Mix(Box::new((a.clone(), b.clone(), t)))),
         _ => None,
     }
+}
+
+/// E139-M15: the shape `t` of the way from `a` to `b`, which a style is given
+/// as; `None` where only their paths are mixed.
+pub(crate) fn between(a: &ClipShape, b: &ClipShape, t: f32) -> Option<ClipShape> {
+    use ClipShape::{Circle, Ellipse, Inset, Polygon};
+    let len = |a: &LengthPct, b: &LengthPct| {
+        let ((ax, ap), (bx, bp)) = (a.parts(), b.parts());
+        LengthPct::Calc { px: lerp_f32(ax, bx, t), percent: lerp_f32(ap, bp, t) }
+    };
+    let radius = |a: &ClipRadius, b: &ClipRadius| {
+        let (ClipRadius::Length(a), ClipRadius::Length(b)) = (a, b) else { return None };
+        let (px, percent) = len(a, b).parts();
+        // Not below 0, where that can be told.
+        let below = px.min(percent) < 0.0 && px.max(percent) <= 0.0;
+        let zero = LengthPct::Px(0.0);
+        Some(ClipRadius::Length(if below { zero } else { LengthPct::Calc { px, percent } }))
+    };
+    Some(match (a, b) {
+        (Circle { r, cx, cy }, Circle { r: r2, cx: x2, cy: y2 }) => {
+            Circle { r: radius(r, r2)?, cx: len(cx, x2), cy: len(cy, y2) }
+        }
+        (Ellipse { rx, ry, cx, cy }, Ellipse { rx: r2, ry: s2, cx: x2, cy: y2 }) => {
+            Ellipse { rx: radius(rx, r2)?, ry: radius(ry, s2)?, cx: len(cx, x2), cy: len(cy, y2) }
+        }
+        (Polygon(a), Polygon(b)) if a.len() == b.len() => {
+            let points = a.iter().zip(b);
+            Polygon(points.map(|(a, b)| (len(&a.0, &b.0), len(&a.1, &b.1))).collect())
+        }
+        (
+            Inset { top, right, bottom, left, round },
+            Inset { top: t2, right: r2, bottom: b2, left: l2, round: round2 },
+        ) => {
+            let none = Corners { px: [0.0; 4], pct: [0.0; 4], v: None };
+            let corners = |a: &Corners, b: &Corners| {
+                let mix = |a: [f32; 4], b: [f32; 4]| {
+                    std::array::from_fn(|i| lerp_f32(a[i], b[i], t).max(0.0))
+                };
+                let own = |c: &Corners| c.v.as_deref().copied().unwrap_or([c.px, c.pct]);
+                let (v, w) = (own(a), own(b));
+                Corners {
+                    px: mix(a.px, b.px),
+                    pct: mix(a.pct, b.pct),
+                    v: (a.v.is_some() || b.v.is_some())
+                        .then(|| Box::new([mix(v[0], w[0]), mix(v[1], w[1])])),
+                }
+            };
+            let round = (round.is_some() || round2.is_some()).then(|| {
+                let of = |c: &Option<Box<Corners>>| c.as_deref().unwrap_or(&none).clone();
+                Box::new(corners(&of(round), &of(round2)))
+            });
+            Inset {
+                top: len(top, t2),
+                right: len(right, r2),
+                bottom: len(bottom, b2),
+                left: len(left, l2),
+                round,
+            }
+        }
+        _ => return None,
+    })
 }
 
 /// E108-M6: two `filter` lists (Filter Effects 1 §interpolation): function by
