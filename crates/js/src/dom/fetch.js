@@ -251,60 +251,132 @@
     return it;
   }
 
-  // --- FormData iteration (formdata.rs keeps the entry list) ---
-  // Live iterators over the native `entries()` snapshot, re-read per step
-  // (WebIDL §3.7.10), so entries changed mid-iteration show up.
-  const FormData = g.FormData;
-  if (FormData) {
-    const snapshot = FormData.prototype.entries;
-    const FI = new WeakMap();
-    const FormDataIterator = Object.create(IteratorProto);
-    hide(FormDataIterator, 'next', function next() {
-      const it = FI.get(this);
-      if (!it) throw new TypeError('Illegal invocation');
-      const list = snapshot.call(it.fd);
-      if (it.i >= list.length) return { value: undefined, done: true };
-      const [n, v] = list[it.i++];
-      return { value: it.kind === 'keys' ? n : it.kind === 'values' ? v : [n, v], done: false };
-    });
-    defineProperty(FormDataIterator, Symbol.toStringTag, { value: 'FormData Iterator', configurable: true });
-    for (const kind of ['entries', 'keys', 'values']) {
-      hide(FormData.prototype, kind, { [kind]() {
-        snapshot.call(this);
-        const it = Object.create(FormDataIterator);
-        FI.set(it, { fd: this, kind, i: 0 });
-        return it;
-      } }[kind]);
+  // --- FormData (XHR §4), E144-M5: entries are [name, string or File] ---
+  const FD = new WeakMap();
+  const fd = (o) => {
+    const list = FD.get(o);
+    if (!list) throw new TypeError('Illegal invocation');
+    return list;
+  };
+  const usv = (v) => {
+    if (typeof v === 'symbol') throw new TypeError('Cannot convert a Symbol value to a string');
+    return String(v).toWellFormed();
+  };
+  const isBlob = (v) => typeof g.Blob === 'function' && v instanceof g.Blob;
+  // "Create an entry": a Blob becomes a File, with the given name if any.
+  function entry(args, what) {
+    if (args.length < 2) {
+      throw new TypeError(`Failed to execute '${what}' on 'FormData': 2 arguments required`);
     }
-    hide(FormData.prototype, Symbol.iterator, FormData.prototype.entries);
-    hide(FormData.prototype, 'forEach', function forEach(cb, thisArg) {
-      if (typeof cb !== 'function') throw new TypeError('forEach callback is not a function');
-      for (let i = 0; ; i++) {
-        const list = snapshot.call(this);
-        if (i >= list.length) break;
-        cb.call(thisArg, list[i][1], list[i][0], this);
+    const [name, value, filename] = args;
+    if (!isBlob(value)) {
+      if (args.length > 2) {
+        throw new TypeError(`Failed to execute '${what}' on 'FormData': a filename needs a Blob`);
       }
-    });
+      return [usv(name), usv(value)];
+    }
+    if (value instanceof g.File && filename === undefined) return [usv(name), value];
+    const { type, lastModified } = value;
+    return [usv(name), new g.File([value], filename === undefined ? value.name || 'blob' :
+      usv(filename),
+      lastModified === undefined ? { type } : { type, lastModified })];
+  }
+  class FormData {
+    constructor(form, submitter) {
+      const list = [];
+      if (form !== undefined) {
+        if (!g.HTMLFormElement || !(form instanceof g.HTMLFormElement)) {
+          throw new TypeError('FormData: not an HTMLFormElement');
+        }
+        if (submitter !== undefined && submitter !== null) {
+          const type = submitter instanceof g.HTMLButtonElement ||
+            submitter instanceof g.HTMLInputElement ? submitter.type : '';
+          if (type !== 'submit' &&
+            type !== 'image') throw new TypeError('FormData: the submitter is not a submit button');
+          if (submitter.form !== form) {
+            throw new g.DOMException("The submitter is not owned by the form.", 'NotFoundError');
+          }
+        }
+        for (const [n, v] of native.formEntries(form, submitter)) {
+          list.push([n, v === null ? new g.File([], '', { type: 'application/octet-stream' }) : v]);
+        }
+      }
+      FD.set(this, list);
+      hide(this, '__sf_opaque', true); // not cloned (`worker/clone.rs`)
+    }
+    append(name, value) { const list = fd(this); list.push(entry(arguments, 'append')); }
+    delete(name) { const list = fd(this); name = usv(name);
+      list.splice(0, list.length, ...list.filter((e) => e[0] !== name)); }
+    get(name) { name = usv(name); const e = fd(this).find((x) => x[0] === name); return e ? e[1] :
+      null; }
+    getAll(name) { name = usv(name); return fd(this).filter((e) => e[0] === name).map((e) => e[1]);
+      }
+    has(name) { name = usv(name); return fd(this).some((e) => e[0] === name); }
+    set(name, value) {
+      const list = fd(this), e = entry(arguments, 'set');
+      const at = list.findIndex((x) => x[0] === e[0]);
+      if (at < 0) { list.push(e); return; }
+      const rest = list.slice(at + 1).filter((x) => x[0] !== e[0]);
+      list.splice(at, list.length, e, ...rest);
+    }
+    entries() { return fdIterator(this, 'entries'); }
+    keys() { return fdIterator(this, 'keys'); }
+    values() { return fdIterator(this, 'values'); }
+    forEach(cb, thisArg) {
+      if (typeof cb !== 'function') throw new TypeError('forEach callback is not a function');
+      const list = fd(this);
+      for (let i = 0; i < list.length; i++) cb.call(thisArg, list[i][1], list[i][0], this);
+    }
+  }
+  for (const k of ['append', 'delete', 'get', 'getAll', 'has', 'set', 'entries', 'keys', 'values',
+    'forEach']) {
+    defineProperty(FormData.prototype, k, { enumerable: true });
+  }
+  defineProperty(FormData.prototype, Symbol.iterator,
+    { value: FormData.prototype.entries, writable: true, configurable: true });
+  defineProperty(FormData, 'length', { value: 0, configurable: true });
+  tag(FormData, 'FormData');
+  expose(FormData);
+  // Live iterators (WebIDL §3.7.10): entries changed mid-iteration show up.
+  const FI = new WeakMap();
+  const FormDataIterator = Object.create(IteratorProto);
+  hide(FormDataIterator, 'next', function next() {
+    const it = FI.get(this);
+    if (!it) throw new TypeError('Illegal invocation');
+    if (it.i >= it.list.length) return { value: undefined, done: true };
+    const [n, v] = it.list[it.i++];
+    return { value: it.kind === 'keys' ? n : it.kind === 'values' ? v : [n, v], done: false };
+  });
+  defineProperty(FormDataIterator, Symbol.toStringTag,
+    { value: 'FormData Iterator', configurable: true });
+  function fdIterator(o, kind) {
+    const it = Object.create(FormDataIterator);
+    FI.set(it, { list: fd(o), kind, i: 0 });
+    return it;
   }
 
   // --- bodies (Fetch §5.2) ---
-  const isFormData = (v) => typeof g.FormData === 'function' && v instanceof g.FormData;
+  const isFormData = (v) => typeof v === 'object' && FD.has(v);
   const isParams = (v) => typeof g.URLSearchParams === 'function' && v instanceof g.URLSearchParams;
-  const isBlob = (v) => typeof g.Blob === 'function' && v instanceof g.Blob;
   const isBuffer = (v) => v instanceof ArrayBuffer || ArrayBuffer.isView(v);
-  // multipart/form-data (HTML §4.10.21.8) of a FormData's string entries.
-  // shortcut: entries are strings (FormData keeps no files), add a
-  // filename part when FormData stores Blobs.
-  function multipart(fd) {
+  // multipart/form-data (HTML §4.10.21.8) of a FormData's entries.
+  function multipart(o) {
     const boundary = '----StarfishFormBoundary' + Math.random().toString(36).slice(2, 14);
-    const esc = (s) => s.replace(/\r\n|\r|\n/g, '\r\n');
-    const name = (s) => s.replace(/\n/g, '%0A').replace(/\r/g, '%0D').replace(/"/g, '%22');
-    let text = '';
-    for (const [n, v] of fd.entries()) {
-      text += `--${boundary}\r\nContent-Disposition: form-data; name="${name(esc(n))}"\r\n\r\n${esc(v)}\r\n`;
+    const lines = (t) => t.replace(/\r\n|\r|\n/g, '\r\n');
+    const name = (t) => t.replace(/\n/g, '%0A').replace(/\r/g, '%0D').replace(/"/g, '%22');
+    const parts = [];
+    for (const [n, v] of fd(o)) {
+      const head = `--${boundary}\r\nContent-Disposition: form-data; name="${name(lines(n))}"`;
+      if (typeof v === 'string') parts.push(`${head}\r\n\r\n${lines(v)}\r\n`);
+      else {
+        const type = v.type || 'application/octet-stream';
+        parts.push(`${head}; filename="${name(v.name)}"`,
+          `\r\nContent-Type: ${type}\r\n\r\n`, v, '\r\n');
+      }
     }
-    text += `--${boundary}--\r\n`;
-    return { buf: native.encode(text), type: `multipart/form-data; boundary=${boundary}` };
+    parts.push(`--${boundary}--\r\n`);
+    return { buf: native.bytes(new g.Blob(parts)), type:
+      `multipart/form-data; boundary=${boundary}` };
   }
   // `{ buf: ArrayBuffer, type: string | null }`, or null for no body.
   function extractBody(v) {
@@ -354,26 +426,39 @@
     return b.stream;
   }
   function parseUrlencoded(text) {
-    const fd = new g.FormData();
-    new g.URLSearchParams(text).forEach((v, k) => fd.append(k, v));
-    return fd;
+    const out = new FormData();
+    new g.URLSearchParams(text).forEach((v, k) => out.append(k, v));
+    return out;
   }
-  function parseMultipart(text, type) {
+  function parseMultipart(bytes, type) {
     const m = /;\s*boundary=("?)([^";]+)\1/i.exec(type);
     if (!m) throw new TypeError('Missing multipart boundary');
-    const fd = new g.FormData();
-    const parts = text.split('--' + m[2]);
+    // One character per byte, so a file's content survives.
+    let raw = '';
+    for (let i = 0; i < bytes.length; i += 8192) raw += String.fromCharCode(...bytes.subarray(i,
+      i + 8192));
+    const back = (t) => Uint8Array.from(t, (c) => c.charCodeAt(0));
+    const text = (t) => native.decode(back(t));
+    const unescape = (t) => text(t).replace(/%0A/gi, '\n').replace(/%0D/gi, '\r').replace(/%22/g,
+      '"');
+    const out = new FormData();
+    const parts = raw.split('--' + m[2]);
     if (parts.length < 2) throw new TypeError('Invalid multipart body');
     for (const part of parts.slice(1)) {
       if (part.startsWith('--')) break;
       const end = part.indexOf('\r\n\r\n');
       if (end < 0) throw new TypeError('Invalid multipart part');
       const head = part.slice(0, end);
-      const name = /name="([^"]*)"/i.exec(head);
+      const name = /[;\s]name="([^"]*)"/i.exec(head);
       if (!name) throw new TypeError('Multipart part without a name');
-      fd.append(name[1], part.slice(end + 4).replace(/\r\n$/, ''));
+      const filename = /[;\s]filename="([^"]*)"/i.exec(head);
+      const mime = /^content-type:[ \t]*(.*?)[ \t]*$/im.exec(head);
+      const body = part.slice(end + 4).replace(/\r\n$/, '');
+      out.append(unescape(name[1]), filename
+        ? new g.File([back(body)], unescape(filename[1]), { type: mime ? mime[1] : 'text/plain' }) :
+          text(body));
     }
-    return fd;
+    return out;
   }
   function consume(o, kind) {
     let b;
@@ -397,7 +482,7 @@
         case 'json': return Promise.resolve(JSON.parse(native.decode(bytes)));
         default: {
           const e = type === null ? '' : essence(type);
-          if (e === 'multipart/form-data') return Promise.resolve(parseMultipart(native.decode(bytes), type));
+          if (e === 'multipart/form-data') return Promise.resolve(parseMultipart(bytes, type));
           if (e === 'application/x-www-form-urlencoded') return Promise.resolve(parseUrlencoded(native.decode(bytes)));
           return Promise.reject(new TypeError('Body is not form data'));
         }

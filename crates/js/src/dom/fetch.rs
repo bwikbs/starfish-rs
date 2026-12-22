@@ -32,7 +32,7 @@ pub(crate) fn install(ctx: &mut Context) {
 }
 
 fn try_install(ctx: &mut Context) -> JsResult<()> {
-    let natives: [(&str, super::NativeFn, usize); 7] = [
+    let natives: [(&str, super::NativeFn, usize); 8] = [
         ("request", request, 6),
         ("bytes", bytes, 1),
         ("encode", encode, 1),
@@ -40,6 +40,7 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         ("resolve", resolve, 1),
         ("origin", origin, 1),
         ("docUrl", doc_url, 0),
+        ("formEntries", super::formdata::entries, 2),
     ];
     let mut init = ObjectInitializer::new(ctx);
     for (name, f, len) in natives {

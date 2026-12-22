@@ -484,7 +484,6 @@ pub(crate) fn install(
     ctx.register_global_class::<url::UrlSearchParams>()?;
     #[cfg(feature = "canvas")] // E104-M5
     ctx.register_global_class::<canvas::CanvasGradientObj>()?;
-    ctx.register_global_class::<formdata::FormData>()?; // E58-M2
     ctx.register_global_class::<blob::Blob>()?; // E98-M1
     encoding::install(ctx)?; // E98-M3
     ctx.realm().host_defined_mut().insert(DomState {

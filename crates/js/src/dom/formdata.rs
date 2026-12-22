@@ -1,91 +1,78 @@
-//! E58-M2 `FormData` — a JS-constructible native class over an ordered list of
-//! `(name, value)` entries.
-//!
-//! `new FormData(form?)` walks the optional `<form>`'s descendant controls and
-//! collects the "successful" named, non-disabled ones (per the HTML form data
-//! set). Methods mirror `URLSearchParams`: `append`/`set`/`get`/`getAll`/`has`/
-//! `delete` + `entries` (an array; E98-M5: `fetch.js` adds the live
-//! `entries` / `keys` / `values` / `forEach` iterators over it). File
-//! entries / `Blob` values are out of scope.
+//! E58-M2: the entries of a form for `new FormData(form, submitter)` ("construct
+//! the entry list", HTML §4.10.21.4). E144-M5: the class itself is in `fetch.js`.
 
-use boa_engine::class::{Class, ClassBuilder};
 use boa_engine::object::builtins::JsArray;
-use boa_engine::{Context, Finalize, JsData, JsNativeError, JsResult, JsString, JsValue, Trace};
+use boa_engine::{Context, JsResult, JsString, JsValue};
 use starfish_dom::{Document, NodeId};
 
-use super::node::arg_str;
-use super::{method, NodeHandle};
+use super::node::arg_node;
 
-/// Ordered `(name, value)` form-data entries. Holds no GC pointers.
-#[derive(Trace, Finalize, JsData, Default)]
-pub(crate) struct FormData {
-    #[unsafe_ignore_trace]
-    entries: Vec<(String, String)>,
+/// An entry's value; `None`: the empty file of a file input.
+type Entry = (String, Option<String>);
+
+/// `formEntries(form, submitter)`: `[name, value or null]` of each entry.
+pub(crate) fn entries(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let form = arg_node(args, 0)?;
+    let submitter = arg_node(args, 1).ok().map(|h| h.id);
+    let list = collect_form_entries(&form.shared.borrow(), form.id, submitter);
+    let mut out = Vec::with_capacity(list.len());
+    for (name, value) in list {
+        let value = value.map_or(JsValue::null(), |v| JsString::from(v).into());
+        out.push(JsArray::from_iter([JsString::from(name).into(), value], ctx).into());
+    }
+    Ok(JsArray::from_iter(out, ctx).into())
 }
 
-impl Class for FormData {
-    const NAME: &'static str = "FormData";
-    const LENGTH: usize = 0;
-
-    fn data_constructor(_nt: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<Self> {
-        // Optional `<form>` arg: when present, collect its data set; E98-M5:
-        // anything else but `undefined` is a TypeError.
-        let form = args.first().filter(|v| !v.is_undefined());
-        let entries = match form {
-            None => Vec::new(),
-            Some(v) => {
-                let h = v
-                    .as_object()
-                    .and_then(|o| o.downcast_ref::<NodeHandle>().map(|h| h.clone()));
-                let not_form =
-                    || JsNativeError::typ().with_message("FormData: not an HTMLFormElement");
-                let h = h.ok_or_else(not_form)?;
-                let doc = h.shared.borrow();
-                if doc.tag_name(h.id) != Some("form") {
-                    return Err(not_form().into());
-                }
-                collect_form_entries(&doc, h.id)
-            }
-        };
-        Ok(FormData { entries })
-    }
-
-    fn init(class: &mut ClassBuilder<'_>) -> JsResult<()> {
-        method(class, "get", 1, fd_get);
-        method(class, "getAll", 1, fd_get_all);
-        method(class, "has", 1, fd_has);
-        method(class, "set", 2, fd_set);
-        method(class, "append", 2, fd_append);
-        method(class, "delete", 1, fd_delete);
-        method(class, "entries", 0, fd_entries);
-        Ok(())
-    }
-}
-
-/// Collect the form's successful named controls (E58-M2): each
-/// `<input>`/`<select>`/`<textarea>` with a non-empty `name` and no `disabled`
-/// attribute contributes one (or zero) entry.
-fn collect_form_entries(doc: &Document, form: NodeId) -> Vec<(String, String)> {
+/// The form's successful named controls (E58-M2), in tree order.
+fn collect_form_entries(doc: &Document, form: NodeId, submitter: Option<NodeId>) -> Vec<Entry> {
     let mut out = Vec::new();
     for id in doc.form_controls(form) {
-        let name = match doc.get_attribute(id, "name") {
-            Some(n) if !n.is_empty() => n.to_string(),
-            _ => continue,
-        };
-        if doc.get_attribute(id, "disabled").is_some() {
+        let name = doc.get_attribute(id, "name").unwrap_or("").to_string();
+        let in_datalist = std::iter::successors(doc.parent(id), |&n| doc.parent(n))
+            .any(|n| doc.tag_name(n) == Some("datalist"));
+        if in_datalist || doc.form_disabled(id) {
+            continue;
+        }
+        let kind = doc.get_attribute(id, "type").unwrap_or("").to_ascii_lowercase();
+        let input = doc.tag_name(id) == Some("input");
+        // shortcut: an image button's coordinates are always 0; keep those of
+        // the click when a page reads them.
+        if input && kind == "image" && submitter == Some(id) {
+            let prefix = if name.is_empty() { name } else { format!("{name}.") };
+            out.extend(["x", "y"].map(|axis| (format!("{prefix}{axis}"), Some("0".to_string()))));
+            continue;
+        }
+        if name.is_empty() {
             continue;
         }
         // E114-M2: one entry per selected option that is not disabled.
         if doc.tag_name(id) == Some("select") {
             for o in doc.selected_options(id) {
                 if !doc.option_disabled(o) {
-                    out.push((name.clone(), doc.option_value(o)));
+                    out.push((name.clone(), Some(doc.option_value(o))));
                 }
             }
             continue;
         }
+        if submitter == Some(id) {
+            out.push((name, Some(doc.get_attribute(id, "value").unwrap_or("").to_string())));
+            continue;
+        }
+        if input && kind == "file" {
+            out.push((name, None));
+            continue;
+        }
         if let Some(value) = successful_value(doc, id) {
-            out.push((name, value));
+            out.push((name, Some(value)));
+            // shortcut: `dirname` says "ltr" unless a `dir="rtl"` is around the
+            // control; ask the text when `dir=auto` counts here.
+            if let Some(dirname) = doc.get_attribute(id, "dirname").filter(|d| !d.is_empty()) {
+                let dir = std::iter::successors(Some(id), |&n| doc.parent(n))
+                    .find_map(|n| doc.get_attribute(n, "dir"));
+                let rtl = dir.is_some_and(|d| d.eq_ignore_ascii_case("rtl"));
+                let dir = if rtl { "rtl" } else { "ltr" };
+                out.push((dirname.to_string(), Some(dir.to_string())));
+            }
         }
     }
     out
@@ -117,104 +104,6 @@ fn successful_value(doc: &Document, id: NodeId) -> Option<String> {
         Some("textarea") => Some(doc.control_value(id)),
         _ => None,
     }
-}
-
-fn with_fd<R>(this: &JsValue, f: impl FnOnce(&FormData) -> R) -> JsResult<R> {
-    let obj = this
-        .as_object()
-        .ok_or_else(|| JsNativeError::typ().with_message("not a FormData"))?;
-    let data = obj
-        .downcast_ref::<FormData>()
-        .ok_or_else(|| JsNativeError::typ().with_message("not a FormData"))?;
-    Ok(f(&data))
-}
-
-fn with_fd_mut<R>(this: &JsValue, f: impl FnOnce(&mut FormData) -> R) -> JsResult<R> {
-    let obj = this
-        .as_object()
-        .ok_or_else(|| JsNativeError::typ().with_message("not a FormData"))?;
-    let mut data = obj
-        .downcast_mut::<FormData>()
-        .ok_or_else(|| JsNativeError::typ().with_message("not a FormData"))?;
-    Ok(f(&mut data))
-}
-
-fn fd_get(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let name = arg_str(args, 0, ctx)?;
-    with_fd(this, |d| {
-        match d.entries.iter().find(|(k, _)| *k == name) {
-            Some((_, v)) => JsString::from(v.as_str()).into(),
-            None => JsValue::null(),
-        }
-    })
-}
-
-fn fd_get_all(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let name = arg_str(args, 0, ctx)?;
-    let values: Vec<JsValue> = with_fd(this, |d| {
-        d.entries
-            .iter()
-            .filter(|(k, _)| *k == name)
-            .map(|(_, v)| JsString::from(v.as_str()).into())
-            .collect()
-    })?;
-    Ok(JsArray::from_iter(values, ctx).into())
-}
-
-fn fd_has(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let name = arg_str(args, 0, ctx)?;
-    with_fd(this, |d| {
-        JsValue::from(d.entries.iter().any(|(k, _)| *k == name))
-    })
-}
-
-/// E98-M5: a filename (third argument) needs a `Blob` value.
-fn check_filename(args: &[JsValue]) -> JsResult<()> {
-    if args.len() > 2 && super::blob::blob_data(&args[1]).is_none() {
-        return Err(JsNativeError::typ()
-            .with_message("FormData: a filename needs a Blob value")
-            .into());
-    }
-    Ok(())
-}
-
-fn fd_set(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    check_filename(args)?;
-    let name = arg_str(args, 0, ctx)?;
-    let value = arg_str(args, 1, ctx)?;
-    with_fd_mut(this, |d| {
-        d.entries.retain(|(k, _)| *k != name);
-        d.entries.push((name, value));
-    })?;
-    Ok(JsValue::undefined())
-}
-
-fn fd_append(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    check_filename(args)?;
-    let name = arg_str(args, 0, ctx)?;
-    let value = arg_str(args, 1, ctx)?;
-    with_fd_mut(this, |d| d.entries.push((name, value)))?;
-    Ok(JsValue::undefined())
-}
-
-fn fd_delete(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let name = arg_str(args, 0, ctx)?;
-    with_fd_mut(this, |d| d.entries.retain(|(k, _)| *k != name))?;
-    Ok(JsValue::undefined())
-}
-
-/// `entries()` → an array of `[name, value]` pairs; E98-M5: `fetch.js` wraps
-/// it (and `keys` / `values`) in live iterators.
-fn fd_entries(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let pairs = with_fd(this, |d| d.entries.clone())?;
-    let items: Vec<JsValue> = pairs
-        .into_iter()
-        .map(|(k, v)| {
-            let pair = [JsString::from(k).into(), JsString::from(v).into()];
-            JsArray::from_iter(pair, ctx).into()
-        })
-        .collect();
-    Ok(JsArray::from_iter(items, ctx).into())
 }
 
 #[cfg(test)]

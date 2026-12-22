@@ -3205,6 +3205,28 @@ el.remove();\
         );
     }
 
+    // E144-M5: files and the submitter in a FormData, and in its body.
+    #[test]
+    fn form_data_with_files_and_a_submitter() {
+        assert_eq!(
+            lines_of(
+                "<form id=f><input name=a value=1><fieldset disabled><input name=no></fieldset>\
+                 <button id=b name=go value=yes></button><input type=file name=up></form>\
+                 <script>(async()=>{\
+                 var show=([k,v])=>k+'='+(v.name===undefined?v:'file '+v.size);\
+                 console.log([...new FormData(f, b)].map(show).join());\
+                 var d=new FormData(), bytes=new Uint8Array([0,255,10]);\
+                 d.append('x', new Blob([bytes],{type:'t/y'}), 'n.bin'); d.set('y', 2);\
+                 var e=await new Response(d).formData(), g=e.get('x');\
+                 var got=new Uint8Array(await g.arrayBuffer());\
+                 console.log(g instanceof File, g.name, g.type, got.join(), e.get('y'));\
+                 try { structuredClone(d); } catch (x) { console.log(x.name, FormData.length); }\
+                 })()</script>"
+            ),
+            vec!["a=1,go=yes,up=file 0", "true n.bin t/y 0,255,10 2", "DataCloneError 0"]
+        );
+    }
+
     // E144-M3: `dataset` takes new names; `outerHTML` can be set.
     #[test]
     fn dataset_is_live_and_outer_html_replaces() {
