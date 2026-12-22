@@ -140,3 +140,25 @@ fn a_canvas_with_foreign_pixels_is_not_readable() {
         ["/own.png false false", "http://other/a.png true true", "/moved.png true true"]
     );
 }
+
+// --- M5 ---
+
+#[test]
+fn async_and_defer_scripts_run_after_the_parser() {
+    let html = "<script defer src=/defer.js></script><script async src=/async.js></script>\
+        <script src=/first.js onload=\"console.log('load', event.isTrusted)\"></script>\
+        <script src=/no.js onerror=\"console.log('error')\"></script>\
+        <script>Promise.resolve().then(() => console.log('micro'));\
+        document.addEventListener('DOMContentLoaded', () => console.log('dcl'));</script>\
+        <script>console.log('last')</script>";
+    let order = ["/first", "load true", "error", "micro", "last", "/async", "/defer", "dcl"];
+    assert_eq!(run(html, 1), order);
+}
+
+#[test]
+fn a_script_starts_when_it_gets_its_type() {
+    let html = "<script id=s type=text/plain>console.log('ran')</script><script>\
+        s.removeAttribute('type'); s.append(''); console.log('then');</script>\
+        <svg><script href=/svg.js>console.log('not this')</script></svg>";
+    assert_eq!(lines(html), ["ran", "then", "/svg"]);
+}

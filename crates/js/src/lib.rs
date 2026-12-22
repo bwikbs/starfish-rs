@@ -954,11 +954,25 @@ fn run_collected(
 ) -> usize {
     let mut executed = 0;
     dom::write::set_loading(ctx, true); // E105-M3b
+    dom::script::scan(ctx); // E143-M5
     for src in scripts {
         // E95-M6: `document.currentScript` is the element while it runs.
-        match dom::script::eval_as(ctx, Some(src.id), &src.code) {
-            Ok(_) => executed += 1,
-            Err(e) => thrown(ctx, &e, errors),
+        let ran = src.code.as_ref().map(|code| dom::script::eval_as(ctx, Some(src.id), code));
+        match ran {
+            Some(Ok(_)) => executed += 1,
+            Some(Err(e)) => thrown(ctx, &e, errors),
+            None => {}
+        }
+        // E143-M5: a microtask checkpoint after each script and its event; what
+        // stays rejected is told of after the last one.
+        for fire in [false, true] {
+            if fire && src.external {
+                let ended = if src.code.is_some() { "load" } else { "error" };
+                dom::script::fire(ctx, src.id, ended);
+            }
+            if let Err(e) = ctx.run_jobs() {
+                thrown(ctx, &e, errors);
+            }
         }
         // E105-M3b: the parser waits for scripts `document.write()` made.
         if dom::write::wrote(ctx) {

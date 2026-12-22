@@ -73,6 +73,24 @@ pub(crate) fn created(ctx: &Context, doc: &Document, id: NodeId) {
     }
 }
 
+/// E143-M5: the document was parsed: its scripts of a type that does not run are
+/// not started, so one that gets another type later still can.
+pub(crate) fn scan(ctx: &mut Context) {
+    let host = ctx.realm().host_defined();
+    let Some(state) = host.get::<DomState>() else {
+        return;
+    };
+    let doc = state.doc.borrow();
+    let mut stack = vec![doc.root()];
+    while let Some(n) = stack.pop() {
+        let idle = || !crate::collect::is_runnable_type(doc.get_attribute(n, "type"));
+        if doc.tag_name(n) == Some("script") && idle() {
+            state.scripts.fresh.borrow_mut().insert(n.index());
+        }
+        stack.extend(doc.children(n));
+    }
+}
+
 /// E99-M3: node `old` of another frame's document (`from`) was adopted as
 /// `new` into the current realm's: a not-yet-started script stays one.
 pub(crate) fn adopted(ctx: &Context, from: &DomState, old: NodeId, new: NodeId) {
@@ -168,7 +186,7 @@ fn prepare(ctx: &mut Context, id: NodeId) {
         {
             return;
         }
-        match doc.get_attribute(id, "src") {
+        match crate::collect::script_src(&doc, id) {
             Some(src) => (Some(src.trim().to_string()), String::new()),
             None => (None, crate::collect::inline_text(&doc, id)),
         }
@@ -289,6 +307,7 @@ pub(crate) fn fire(ctx: &mut Context, id: NodeId, ty: &str) {
     };
     let target = JsValue::from(el);
     let ev = super::event::build_event(ty, false, ctx);
+    super::event::set_hidden(&ev, "trusted", true, ctx); // E143-M5
     super::event::set_target(&ev, target.clone(), ctx); // E107-M4
     super::event::fire_at(&NodeHandle { shared, id }, ty, &ev, &target, ctx);
 }
