@@ -305,4 +305,38 @@ mod e139_tests {
         let damage = page.stale.borrow().as_ref().unwrap().damage.as_ref().unwrap().len();
         assert!(damage < 10, "{damage}");
     }
+
+    /// E139-M24: what nobody sees move does not keep the window painting.
+    #[test]
+    fn a_page_at_rest_is_not_painted_again() {
+        const ENDLESS: &str = "{ duration: 100, iterations: Infinity }";
+        let page = |body: &str, js: &str| {
+            let css = "@keyframes k { from { opacity: 0 } } .f { animation: k .2s both }";
+            let mut page = live(&format!("<style>{css}</style>{body}<script>{js}</script>"));
+            page.render(300.0, 0.0);
+            page.advance(0.5);
+            page.render_changed(300.0, 0.5);
+            page
+        };
+        let turn = format!("i.animate({{ width: '9px' }}, {ENDLESS})");
+        let hidden = "<p style='display:none'><b id=i>x</b></p>";
+        for (body, js) in [
+            (hidden, &turn[..]),
+            ("<p class=f>x</p>", "0"),
+            ("<b id=i>x</b>", "i.animate({ opacity: 0 }, { duration: 9, fill: 'forwards' })"),
+            ("<b id=i>x</b>", "i.animate({ opacity: 0 }, 900).pause()"),
+        ] {
+            let mut page = page(body, js);
+            page.advance(0.1);
+            assert!(!page.animating(0.6), "{body} {js}");
+            assert!(!page.render(300.0, 0.6).1.animated, "{body} {js}");
+        }
+        let mut moves = page("<b id=i style='display:inline-block'>x</b>", &turn);
+        moves.advance(0.1);
+        assert!(moves.animating(0.6) && moves.render(300.0, 0.6).1.animated);
+        // A delay is over, and what was hidden is shown.
+        let wait = "i.animate({ opacity: 0 }, { duration: 100, delay: 800 })";
+        let page = page("<b id=i>x</b>", wait);
+        assert!(!page.animating(0.7) && page.animating(0.85));
+    }
 }

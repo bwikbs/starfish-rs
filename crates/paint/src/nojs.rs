@@ -153,6 +153,14 @@ impl ScriptSession {
         match *self {}
     }
 
+    pub fn animation_changes(&self) -> u64 {
+        match *self {}
+    }
+
+    pub fn animations_moving(&self, _: f32, _: f32) -> Vec<(starfish_dom::NodeId, bool)> {
+        match *self {}
+    }
+
     pub fn has_animations(&self) -> bool {
         match *self {}
     }
