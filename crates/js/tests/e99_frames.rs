@@ -476,6 +476,26 @@ fn a_custom_element_moves_to_a_frame() {
     );
 }
 
+/// E144-M13: a frame that goes back and forth for ever lets the page's timers run.
+#[test]
+fn traversals_of_a_frame_do_not_starve_the_page() {
+    let files = Files(&[(
+        "http://h/d/back.html",
+        "<script>var n = 0;\
+         onpopstate = function () { n++ % 2 ? history.back() : history.forward() };\
+         history.pushState(1, '', '#1'); history.pushState(2, '', '#2'); history.back()</script>",
+        &[],
+    )]);
+    let out = run(
+        "<iframe id=f src=back.html></iframe><script>setTimeout(function () {\
+         var f = document.getElementById('f');\
+         console.log(f.contentWindow.n > 5); f.remove() }, 40)\
+         </script>",
+        &files,
+    );
+    assert_eq!(lines(&out), ["true"]);
+}
+
 /// E144-M10: the pages of two origins send each other messages, ports and
 /// streams, and get objects and errors of their own realm only.
 #[test]

@@ -57,6 +57,9 @@ pub(crate) struct TimerQueue {
     /// run; `ScriptSession::advance` moves it. `None`: drain to quiescence.
     #[unsafe_ignore_trace]
     pub deadline_ms: Option<u64>,
+    /// E144-M13: `set_realtime` was called: an embedder is there.
+    #[unsafe_ignore_trace]
+    pub realtime: bool,
     /// E79-M3: real-time mode runs only `requestAnimationFrame` callbacks with an
     /// id up to this (those pending when the current `advance` began; else 0).
     #[unsafe_ignore_trace]
@@ -240,8 +243,16 @@ pub(crate) fn reset_budget(ctx: &mut Context) {
 /// E79-M3: switch the queue to real-time mode with the clock at 0.
 pub(crate) fn set_realtime(ctx: &mut Context) {
     if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
-        state.timers.borrow_mut().deadline_ms = Some(0);
+        let mut q = state.timers.borrow_mut();
+        (q.deadline_ms, q.realtime) = (Some(0), true);
     }
+}
+
+/// E144-M13: whether the page runs to its end by itself, without an embedder.
+pub(crate) fn alone(ctx: &Context) -> bool {
+    let page = top(ctx);
+    let hd = page.host_defined();
+    hd.get::<DomState>().is_some_and(|s| !s.timers.borrow().realtime)
 }
 
 /// E102-M1: the virtual clock, or `None` in real-time mode (or without a

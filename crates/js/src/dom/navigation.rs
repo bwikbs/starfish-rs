@@ -330,10 +330,11 @@ fn push_state(ctx: &mut Context, args: &[JsValue], replace: bool) -> JsResult<Js
 /// E144-M7: a page that runs to its end without an embedder (virtual time) goes
 /// between its own same-document entries by itself, in a task.
 fn history_go(ctx: &mut Context, n: i32) -> JsResult<JsValue> {
+    let alone = super::timer::alone(ctx);
     let target = ctx.realm().host_defined().get::<DomState>().and_then(|s| {
         let (entries, at) = &*s.history_entries.borrow();
         let i = usize::try_from(*at as i64 + i64::from(n)).ok()?;
-        (n != 0 && s.timers.borrow().deadline_ms.is_none() && i < entries.len()).then_some(())
+        (n != 0 && alone && i < entries.len()).then_some(())
     });
     if target.is_some() {
         let go = NativeFunction::from_fn_ptr(|_t, args, ctx| {
@@ -350,7 +351,8 @@ fn history_go(ctx: &mut Context, n: i32) -> JsResult<JsValue> {
             Ok(JsValue::undefined())
         });
         let go = FunctionObjectBuilder::new(&ctx.realm().clone(), go).build();
-        super::timer::enqueue(ctx, go.into(), 0, None, false, &[n.into()]);
+        // 1 ms on: a page that goes back and forth for ever lets its timers run.
+        super::timer::schedule(ctx, go.into(), 1, None, false, &[n.into()]);
         return Ok(JsValue::undefined());
     }
     let r = if n == 0 {

@@ -3286,6 +3286,19 @@ el.remove();\
         );
     }
 
+    // E144-M13: going back and forth for ever lets the timers run.
+    #[test]
+    fn traversals_do_not_starve_the_timers() {
+        assert_eq!(
+            log_of(
+                "<script>var n=0; onpopstate=()=>{ n++%2 ? history.back() : history.forward(); };\
+                 history.pushState(1,'','#1'); history.pushState(2,'','#2'); history.back();\
+                 setTimeout(()=>{ onpopstate=null; console.log('timer', n > 5); }, 30);</script>"
+            ),
+            "timer true"
+        );
+    }
+
     // E144-M4: a stream through a transform into a sink, and a body as a stream.
     #[test]
     fn streams_pipe_and_response_bodies() {
