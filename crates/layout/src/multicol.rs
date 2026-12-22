@@ -7,6 +7,8 @@
 // rounded corner starts anew in each part; upgrade with a fragment tree when a
 // page breaks tables or painted boxes over columns.
 
+use std::collections::HashMap;
+
 use starfish_dom::Document;
 use starfish_style::{
     Break, ColumnFill, ColumnSpan, ComputedStyle, Direction, Length, Overflow, Position,
@@ -305,30 +307,38 @@ fn columns(
     fills: bool,
 ) -> (f32, Vec<Part>) {
     let top = long.dimensions.content.y;
-    let end = long.children.iter().map(|c| lowest(c, styled)).fold(top, f32::max);
+    let mut low = Lows::new();
+    let end = long.children.iter().map(|c| lowest(c, styled, &mut low)).fold(top, f32::max);
+    let parts = |h: f32| parts(long, styled, &low, h, end);
     let total = long.dimensions.content.height;
     if fills {
-        let parts = parts(long, styled, room.unwrap_or(f32::INFINITY), end);
+        let parts = parts(room.unwrap_or(f32::INFINITY));
         // Without a height just a forced break ends a column.
         let used = parts.iter().map(|p| p.end - p.origin).fold(0.0, f32::max);
         return (room.unwrap_or(if parts.len() > 1 { used } else { total }), parts);
     }
-    let least = (total / n as f32).max(tallest(long, styled));
-    let n = parts(long, styled, f32::INFINITY, end).len().max(n as usize);
+    let tall = tallest(long, styled);
+    let least = (total / n as f32).max(tall);
+    let n = parts(f32::INFINITY).len().max(n as usize);
+    let fits = |h: f32| parts(h).len() <= n;
     let mut h = least;
-    if parts(long, styled, h, end).len() > n {
+    if !fits(h) {
+        // Each column is seldom short of more than the tallest thing.
         let mut low = h;
-        h = total.max(end - top).max(least);
+        h = least + tall;
+        if !fits(h) {
+            low = h;
+            h = total.max(end - top).max(least);
+        }
         while h - low > 0.02 {
             let mid = (low + h) / 2.0;
-            let fits = parts(long, styled, mid, end).len() <= n;
-            *(if fits { &mut h } else { &mut low }) = mid;
+            *(if fits(mid) { &mut h } else { &mut low }) = mid;
         }
-        let used = parts(long, styled, h, end).iter().map(|p| p.end - p.origin).fold(0.0, f32::max);
+        let used = parts(h).iter().map(|p| p.end - p.origin).fold(0.0, f32::max);
         h = used.max(least);
     }
     let h = room.map_or(h, |r| h.min(r));
-    (h, parts(long, styled, h, end))
+    (h, parts(h))
 }
 
 /// The highest thing in `b` that no column can end in.
@@ -354,7 +364,7 @@ fn tallest(b: &LayoutBox, styled: &StyledTree) -> f32 {
 
 /// Where the columns of `long` are cut when they are `h` high; `end`: of what is
 /// in them.
-fn parts(long: &LayoutBox, styled: &StyledTree, h: f32, end: f32) -> Vec<Part> {
+fn parts(long: &LayoutBox, styled: &StyledTree, low: &Lows, h: f32, end: f32) -> Vec<Part> {
     let mut parts = Vec::new();
     let top = long.dimensions.content.y;
     let (mut from, mut origin) = (top, top);
@@ -362,13 +372,13 @@ fn parts(long: &LayoutBox, styled: &StyledTree, h: f32, end: f32) -> Vec<Part> {
     while h > EPS && parts.len() < 1000 {
         let floor = origin + h;
         let mut y = floor;
-        while let Some(up) = higher(long, styled, from, (y, floor)) {
+        while let Some(up) = higher(long, (styled, low), from, (y, floor)) {
             y = up;
         }
         if end <= y + EPS {
             break;
         }
-        let mut next = resume(long, styled, (y, floor));
+        let mut next = resume(long, (styled, low), (y, floor));
         if next.from <= from + EPS {
             next = Part { from: floor.max(from + 1.0), origin: floor.max(from + 1.0), end: floor };
         }
@@ -423,25 +433,24 @@ fn clips(b: &LayoutBox, styled: &StyledTree) -> bool {
     b.overflow(styled).y != Overflow::Visible && !lets_out(b, styled)
 }
 
-/// Whether nothing of `b`, which ends in a column, goes below the `floor` of it.
-fn keeps_in(b: &LayoutBox, styled: &StyledTree, floor: f32) -> bool {
-    clips(b, styled) || lowest(b, styled) <= floor + EPS
-}
-
 /// Whether an absolutely positioned box in `b` has its containing block outside.
 fn lets_out(b: &LayoutBox, styled: &StyledTree) -> bool {
     let out = |c: &LayoutBox| is_absolute(c, styled) && !is_unplaced(c, styled);
     !b.holds(styled).0 && b.children.iter().any(|c| out(c) || lets_out(c, styled))
 }
 
-/// The lowest edge of `b` and of what is in it.
-fn lowest(b: &LayoutBox, styled: &StyledTree) -> f32 {
-    let bottom = extent(b).1;
-    if monolithic(b, styled) || clips(b, styled) {
-        return bottom;
+/// The lowest edge of the boxes in a long column, each with what is in it.
+type Lows = HashMap<*const LayoutBox, f32>;
+
+fn lowest(b: &LayoutBox, styled: &StyledTree, low: &mut Lows) -> f32 {
+    let mut bottom = extent(b).1;
+    if !monolithic(b, styled) && !clips(b, styled) {
+        for c in b.children.iter().filter(|c| !is_unplaced(c, styled)) {
+            bottom = bottom.max(lowest(c, styled, low));
+        }
     }
-    let kids = b.children.iter().filter(|c| !is_unplaced(c, styled));
-    kids.map(|c| lowest(c, styled)).fold(bottom, f32::max)
+    low.insert(b, bottom);
+    bottom
 }
 
 /// Whether nothing can break in `b` (CSS Break 3 §4.1).
@@ -479,15 +488,28 @@ fn wanted<'a>(mut b: &'a LayoutBox, styled: &StyledTree, after: bool) -> Break {
 /// Where a column with the content from `from` on, that would end at `y`, has to
 /// end higher up: at a forced break, or not in the middle of something. `floor`:
 /// the bottom of the column.
-fn higher(p: &LayoutBox, styled: &StyledTree, from: f32, (y, floor): (f32, f32)) -> Option<f32> {
+fn higher(
+    p: &LayoutBox,
+    (styled, low): (&StyledTree, &Lows),
+    from: f32,
+    (y, floor): (f32, f32),
+) -> Option<f32> {
     if let Some(up) = between_lines(p, styled, from, y) {
         return Some(up);
     }
-    let mut before: Option<&LayoutBox> = None;
+    let (mut before, mut past): (Option<&LayoutBox>, bool) = (None, false);
     let blocks = p.children.iter().filter(|c| c.kind != BoxKind::LineBox);
     for c in blocks.filter(|c| !is_absolute(c, styled)) {
         let (top, bottom) = extent(c);
+        if top > y + EPS && std::mem::replace(&mut past, true) {
+            continue; // Of those below just the first can want no break before it.
+        }
         let flows = !is_float(c, styled);
+        let below = low.get(&(c as *const _)).copied().unwrap_or(bottom);
+        if top < from && below <= from + EPS {
+            before = if flows { Some(c) } else { before };
+            continue; // All of it is in a column before.
+        }
         if let Some(q) = before.filter(|_| flows && top > from + EPS) {
             let breaks = [wanted(q, styled, true), wanted(c, styled, false)];
             if breaks.iter().any(|b| b.forces_column()) {
@@ -519,8 +541,8 @@ fn higher(p: &LayoutBox, styled: &StyledTree, from: f32, (y, floor): (f32, f32))
             continue;
         }
         // What sticks out of a box that ends above has the room of the column.
-        let to = if bottom <= y + EPS && keeps_in(c, styled, floor) { floor } else { y };
-        if let Some(up) = higher(c, styled, from, (to, floor)).filter(|up| *up < y - EPS) {
+        let to = if bottom <= y + EPS && below <= floor + EPS { floor } else { y };
+        if let Some(up) = higher(c, (styled, low), from, (to, floor)).filter(|up| *up < y - EPS) {
             // Not between the top of a box and the first one in it.
             let first = up <= c.dimensions.content.y + EPS && top > from + EPS;
             return Some(if first { up.min(top) } else { up });
@@ -555,15 +577,16 @@ fn between_lines(p: &LayoutBox, styled: &StyledTree, from: f32, y: f32) -> Optio
 
 /// Where the content goes on after a column that ends at `y`: the margins between
 /// two boxes are dropped there, but for the one below a forced break.
-fn resume(p: &LayoutBox, styled: &StyledTree, (y, floor): (f32, f32)) -> Part {
+fn resume(p: &LayoutBox, (styled, low): (&StyledTree, &Lows), (y, floor): (f32, f32)) -> Part {
     let (mut before, mut after): (Option<f32>, Option<&LayoutBox>) = (None, None);
     let mut over: Option<Part> = None;
     for c in p.children.iter().filter(|c| !is_absolute(c, styled)) {
         let (top, bottom) = extent(c);
-        if top < y - EPS && !(bottom <= y + EPS && keeps_in(c, styled, floor)) {
+        let below = low.get(&(c as *const _)).copied().unwrap_or(bottom);
+        if top < y - EPS && (bottom > y + EPS || below > floor + EPS) {
             let part = match monolithic(c, styled) {
                 true => Part { from: bottom, origin: bottom, end: bottom },
-                false => resume(c, styled, (y, floor)),
+                false => resume(c, (styled, low), (y, floor)),
             };
             if over.as_ref().is_none_or(|o| part.from < o.from) {
                 over = Some(part);
@@ -618,7 +641,8 @@ fn split(
 ) -> (Option<LayoutBox>, Option<LayoutBox>) {
     let (top, bottom) = extent(&b);
     let late = top >= cut.from - EPS;
-    let kept = bottom <= cut.from + EPS && keeps_in(&b, styled, cut.floor);
+    let kept = bottom <= cut.from + EPS
+        && (clips(&b, styled) || lowest(&b, styled, &mut Lows::new()) <= cut.floor + EPS);
     if monolithic(&b, styled) || is_unplaced(&b, styled) || kept {
         return if late { (None, Some(b)) } else { (Some(b), None) };
     }
