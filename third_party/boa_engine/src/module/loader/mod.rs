@@ -9,6 +9,7 @@ use rustc_hash::FxHashMap;
 use boa_gc::GcRefCell;
 use boa_parser::Source;
 
+use crate::builtins::promise::ResolvingFunctions;
 use crate::script::Script;
 use crate::{
     Context, JsError, JsNativeError, JsResult, JsString, js_error, js_string, object::JsObject,
@@ -175,6 +176,20 @@ pub trait ModuleLoader: Any {
         request: ModuleRequest,
         context: &RefCell<&mut Context>,
     ) -> JsResult<Module>;
+
+    /// starfish: a host that loads, links and evaluates the module of an `import()`
+    /// itself takes `promise` to settle later, and returns nothing. By default the
+    /// engine goes on with [`Self::load_imported_module`].
+    #[allow(unused_variables, reason = "this should be overridden by implementors")]
+    fn import_call(
+        self: Rc<Self>,
+        referrer: &Referrer,
+        request: &ModuleRequest,
+        promise: ResolvingFunctions,
+        context: &mut Context,
+    ) -> Option<ResolvingFunctions> {
+        Some(promise)
+    }
 
     /// Host hooks [`HostGetImportMetaProperties ( moduleRecord )`][meta] and
     /// [`HostFinalizeImportMeta ( importMeta, moduleRecord )`][final].

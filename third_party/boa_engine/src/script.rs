@@ -89,6 +89,16 @@ impl Script {
         realm: Option<Realm>,
         context: &mut Context,
     ) -> JsResult<Self> {
+        Self::parse_with(src, realm, HostDefined::default(), context)
+    }
+
+    /// starfish: [`Self::parse`] with what the host keeps with the script.
+    pub fn parse_with<R: ReadChar>(
+        src: Source<'_, R>,
+        realm: Option<Realm>,
+        host_defined: HostDefined,
+        context: &mut Context,
+    ) -> JsResult<Self> {
         let path = src.path().map(Path::to_path_buf);
         let mut parser = Parser::new(src);
         parser.set_identifier(context.next_parser_identifier());
@@ -109,7 +119,7 @@ impl Script {
                 phase: GcRefCell::new(ScriptPhase::Ast(code)),
                 source_text,
                 loaded_modules: GcRefCell::default(),
-                host_defined: HostDefined::default(),
+                host_defined,
                 path,
             }),
         })
