@@ -113,10 +113,15 @@ fn agent_config(timeout: Duration, tls: Option<ureq::tls::TlsConfig>) -> ureq::c
 /// E102-M5: `wpt serve`'s test CA (the WPT runner names its PEM file in
 /// `STARFISH_WPT_CA`) as the only trusted root, so its https:// hosts load.
 fn wpt_tls() -> Option<ureq::tls::TlsConfig> {
-    let pem = std::fs::read(std::env::var_os("STARFISH_WPT_CA")?).ok()?;
+    let pem = wpt_ca()?;
     let ca = ureq::tls::Certificate::from_pem(&pem).ok()?;
     let roots = ureq::tls::RootCerts::new_with_certs(&[ca]);
     Some(ureq::tls::TlsConfig::builder().root_certs(roots).build())
+}
+
+/// The PEM file `STARFISH_WPT_CA` names.
+pub(crate) fn wpt_ca() -> Option<Vec<u8>> {
+    std::fs::read(std::env::var_os("STARFISH_WPT_CA")?).ok()
 }
 
 /// Whether `host` is one of WPT's test hosts (E97-M1).
