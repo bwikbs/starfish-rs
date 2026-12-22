@@ -1252,12 +1252,17 @@ fn load_frame(
     }
 }
 
+/// What `again` takes for all documents without an address: a frame that makes
+/// another one of itself, as it loads, gets nowhere.
+const NO_ADDRESS: u64 = 0;
+
 /// E143-M11: what `load` loads, for an element with these `src` and `srcdoc`.
 fn what(load: &Load, attrs: &(Option<String>, Option<String>)) -> u64 {
     let mut hasher = DefaultHasher::new();
     match load {
         Load::Url(url, post, _) => (url, post).hash(&mut hasher),
-        Load::Attrs => attrs.hash(&mut hasher),
+        Load::Attrs if attrs.1.is_some() => return NO_ADDRESS,
+        Load::Attrs => attrs.0.hash(&mut hasher),
     }
     hasher.finish()
 }
@@ -1336,7 +1341,7 @@ fn run_url(
         }
     }
     sync(parent);
-    again(parent, element, 0); // E143-M11: one such URL is as good as another
+    again(parent, element, NO_ADDRESS); // E143-M11
     if (first || markup.is_some()) && with_child(parent, element, |_| ()).is_some() {
         dom::script::fire(ctx, element, "load");
     }

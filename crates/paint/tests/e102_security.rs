@@ -561,6 +561,7 @@ fn long_input_and_loops_end() {
     };
     ends("srcdoc=\"<script>parent.n++;\
         parent.document.getElementById('a').append(frameElement)</script>\"");
+    ends("srcdoc=\"<script>parent.n++;frameElement.srcdoc += ' '</script>\"");
     ends("src=\"javascript:'<script>parent.n++;location.reload()</script>'\"");
     assert!(began.elapsed().as_secs() < 60, "{:?}", began.elapsed());
 }
