@@ -12,7 +12,7 @@ use super::DomState;
 /// Total timer callbacks run before the drain gives up.
 pub(crate) const MAX_TIMER_CALLBACKS: u32 = 10_000;
 /// E139-M9: those of the animations (`wake`), which are not among them.
-pub(crate) const MAX_WAKES: u32 = 100_000;
+pub(crate) const MAX_WAKES: u32 = 30_000;
 /// Virtual-clock ceiling (10 virtual seconds); timers due past it are dropped.
 pub(crate) const MAX_VIRTUAL_MS: u64 = 10_000;
 /// Virtual frame interval for `requestAnimationFrame` (~60fps).

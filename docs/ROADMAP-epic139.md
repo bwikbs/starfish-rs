@@ -75,7 +75,7 @@ reftests (190) 99 → 135, testharness (768) 286 → 414, subtests 31,021 → 47
 - **M9** What animations cost a page.
   - One timer for all (`timer::wake`), set to the next moment one ends, starts,
     has an event or is ready to play. It is not among the page's 10,000
-    callbacks; it has 100,000 steps of its own. `step` in `animation.js` does
+    callbacks; it has 30,000 steps of its own. `step` in `animation.js` does
     one event a call, so the promises of a listener run before the next event.
     An `animationiteration` comes at most once a frame (16 ms) for an animation.
   - A transition is a plain struct in `transition.rs` until a script asks for
