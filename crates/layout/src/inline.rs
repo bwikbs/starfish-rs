@@ -435,7 +435,10 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                     // lines tall.
                     Some(crate::form::FormControl::Select) => {
                         let mut text_w = 0.0f32;
-                        for row in crate::form::select_listbox_rows_list(c.doc, id) {
+                        // E142-M5: as if it were empty.
+                        let empty = style.size_contained().0;
+                        let rows = crate::form::select_listbox_rows_list(c.doc, id);
+                        for row in rows.into_iter().filter(|_| !empty) {
                             let (text, pad) = match row {
                                 crate::form::SelectRow::Group(label) => (label, 0.0),
                                 crate::form::SelectRow::Option { id, indented, .. } => {
@@ -4408,6 +4411,10 @@ fn line_baseline(b: &LayoutBox, last: bool, doc: &Document, styled: &StyledTree,
         _ if is_out_of_flow(&style_of(styled, child)) => None,
         _ => line_baseline(child, last, doc, styled, m),
     };
+    // E142-M5: layout containment: it has none (CSS Contain 2 §3.2).
+    if b.contained(styled).0 {
+        return None;
+    }
     let style = style_of(styled, b);
     if style.writing_mode.is_vertical() {
         return None; // E141-M6

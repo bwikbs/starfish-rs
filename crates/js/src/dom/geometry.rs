@@ -371,7 +371,7 @@ pub(crate) fn elements_at(ctx: &mut Context, at: (f32, f32)) -> JsResult<Vec<Nod
         if !b.overflow(styled).visible() && b.kind() != BoxKind::LineBox {
             let (x, y) = doc.scroll_offset(id);
             // Nothing in it is out there, but what is not held by it.
-            let cut = !inside(b.dimensions().padding_box());
+            let cut = !inside(b.clip_edge(styled)); // E142-M1
             at = if cut { (f32::NAN, f32::NAN) } else { (at.0 + x, at.1 + y) };
         }
         outer[0] = at;

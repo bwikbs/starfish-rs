@@ -39,7 +39,7 @@ pub use counters::{format_counter, CounterStyleData, CounterStyleKind, CounterSy
 pub use grid::{LineName, ListPart, NamedLine}; // E108-M7
 pub use computed::{
     ContentSize, AlignItems, AlignSelf, AnchorData, AnchorDim, AnchorSide, AnchorSideKw, AnchorSizeRef, AreaBand, PositionArea, AnimDirection, AnimFillMode, Animation, BackgroundLayer, BgAttachment,
-    BgGeometryBox,
+    BgGeometryBox, Break,
     BgImage,
     BgRepeat, BgSize, BgSizeAxis, BlendMode, BorderCollapse, BorderImage, BorderImageRepeat,
     BorderImageSlice, BorderImageWidth,
@@ -5369,6 +5369,38 @@ mod tests {
         // default.
         let (doc3, t3) = style("<div>x</div>", "div { color: red }");
         assert_eq!(t3.computed(find(&doc3, "div")).column_span, ColumnSpan::None);
+    }
+
+    // E142-M1
+    #[test]
+    fn overflow_clip_margin_parsing() {
+        let of = |v: &str| {
+            let (doc, t) = style("<div>x</div>", &format!("div {{ overflow-clip-margin: {v} }}"));
+            t.computed(find(&doc, "div")).overflow_clip_margin
+        };
+        assert_eq!(of("3px"), (BgGeometryBox::PaddingBox, 3.0));
+        assert_eq!(of("-2px content-box"), (BgGeometryBox::ContentBox, -2.0));
+        assert_eq!(of("border-box"), (BgGeometryBox::BorderBox, 0.0));
+        for wrong in ["margin-box", "1px 2px", "border-box content-box", "10%"] {
+            assert_eq!(of(wrong), (BgGeometryBox::PaddingBox, 0.0), "{wrong}");
+        }
+    }
+
+    // E142-M3
+    #[test]
+    fn break_parsing() {
+        let of = |css: &str| {
+            let (doc, t) = style("<div><p>x</div>", &format!("div {{ {css} }}"));
+            let (d, p) = (t.computed(find(&doc, "div")), t.computed(find(&doc, "p")));
+            (d.breaks, (p.orphans, p.widows), p.breaks)
+        };
+        let auto = (Break::Auto, Break::Auto, Break::Auto);
+        assert_eq!(of(""), (auto, (2, 2), auto));
+        let css = "break-before:column;break-after:avoid;page-break-inside:avoid;\
+                   orphans:3;widows:0";
+        assert_eq!(of(css), ((Break::Column, Break::Avoid, Break::Avoid), (3, 2), auto));
+        assert_eq!(of("-webkit-column-break-before:always").0 .0, Break::Column);
+        assert_eq!(of("break-inside:column;break-after:nonsense").0, auto);
     }
 
     // E66-M3: `column-fill: balance | auto`.
