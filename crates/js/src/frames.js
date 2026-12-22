@@ -34,16 +34,17 @@
     let p = proxies.get(t);
     if (p) return p;
     const methods = {
-      postMessage() { return t.postMessage.apply(t, arguments); },
+      // E144-M10: by this realm's own steps (`message.js`).
+      postMessage() { native.private.get(g).post(t, arguments); },
       close() {},
       focus() {},
       blur() {},
     };
     const location = new Proxy(Object.create(null), {
-      get(_, k) { return k === 'replace' ? (url) => t.location.replace(url) : deny(); },
+      get(_, k) { return k === 'replace' ? (url) => native.navigate(t, url) : deny(); },
       set(_, k, v) {
         if (k !== 'href') deny();
-        t.location.href = v;
+        native.navigate(t, v);
         return true;
       },
       has: deny, ownKeys: deny, getOwnPropertyDescriptor: deny, defineProperty: deny, deleteProperty: deny,
@@ -77,7 +78,7 @@
       },
       set(_, k, v) {
         if (k !== 'location') deny();
-        t.location = v;
+        native.navigate(t, v);
         return true;
       },
       has(_, k) { return member(k) !== deny; },
@@ -126,23 +127,8 @@
     configurable: true,
   });
   if (g.document) data(g.document, 'referrer', native.referrer());
-  if (parent !== null) {
-    // One event loop for the page: a frame's timers go to the top window's
-    // queue (one clock, one budget) and its console to the page's sink.
-    // shortcut: a discarded frame's timers still fire, and its
-    // `localStorage` is its own; share / cancel them when a page needs it.
-    for (const k of ['setTimeout', 'setInterval']) {
-      const set = top[k];
-      // A string handler is compiled here, in the frame.
-      data(g, k, function (handler, ...rest) {
-        return set(typeof handler === 'string' ? () => (0, g.eval)(handler) : handler, ...rest);
-      });
-    }
-    for (const k of ['clearTimeout', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame',
-      'performance', 'console']) {
-      data(g, k, top[k]);
-    }
-  }
+  // (A frame's timers and its console are its own functions over the page's
+  // queue and sink: `timer.rs`, `console.rs`.)
 
   // `window[i]` / `window[name]`: a child frame, looked up below the
   // window's own properties (in front of the named elements of

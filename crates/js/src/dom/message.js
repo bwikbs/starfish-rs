@@ -6,8 +6,13 @@
 //
 // Evaluated once per realm. Everything a message needs on arrival (`env`:
 // the clone, the task queue, the event constructor) belongs to the realm it
-// arrives in: `otherWindow.postMessage` is the other realm's function, and a
-// port carries the `env` of the realm that owns it.
+// arrives in: a port carries the `env` of the realm that owns it.
+//
+// E144-M10: a message goes from realm to realm serialized (`write` in the
+// sender's, `read` in the receiver's), so neither gets an object of the other,
+// and what goes wrong is an error of the caller. What a port or a window is
+// bound to holds such objects: it is kept in `native.private`, in records
+// without a prototype, and never handed to a function a page can replace.
 (function (native) {
   'use strict';
   const g = globalThis;
@@ -17,7 +22,7 @@
   const setTimeout = g.setTimeout;
   const hide = (o, k, v) => defineProperty(o, k, { value: v, writable: true, configurable: true });
   const dataCloneError = (what) => new DOMException(what + ' could not be cloned.', 'DataCloneError');
-  const XFER = '__sf_xfer';
+  const { get: recordOf, set: remember } = native.private;
 
   // --- MessageEvent: `ports` is a frozen array (the same one each read) ---
   // shortcut: the constructor takes any `source` / `ports` (no TypeError for
@@ -57,118 +62,106 @@
   };
 
   // --- ports ---
-  // A port's state is a hidden `__sf_port` of the port object (not a WeakMap:
-  // another realm's shim must reach it): { peer, queue, enabled, detached,
-  // port, env }. A transfer moves the state to a new port object.
-  const stateOf = (o, key) => {
-    const s = o !== null && typeof o === 'object' ? o[key || '__sf_port'] : undefined;
-    if (!s) throw new TypeError('Illegal invocation');
-    return s;
+  // A port's record. A transfer moves it to a new port object. `first`, `last`:
+  // the messages that wait, serialized.
+  const dead = () => ({
+    __proto__: null, kind: 'port', peer: null, first: null, last: null, enabled: false,
+    detached: true, port: null, env: null, onmessage: null, onmessageerror: null,
+  });
+  const isPort = (o) => { const s = recordOf(o); return !!s && s.kind === 'port'; };
+  const portOf = (o) => {
+    if (!isPort(o)) throw new TypeError('Illegal invocation');
+    return recordOf(o);
   };
-  const dead = () => ({ peer: null, queue: [], enabled: false, detached: true, port: null, env: null });
 
   class MessagePort extends EventTarget {
     constructor() { throw new TypeError('Illegal constructor'); }
     postMessage(message, options) {
       if (arguments.length < 1) throw new TypeError("Failed to execute 'postMessage' on 'MessagePort': 1 argument required, but only 0 present.");
-      const s = stateOf(this);
+      const s = portOf(this);
       // `(message, transfer)` or `(message, { transfer })`; null is the empty dictionary.
       const transfer = transferOf(options === null ? undefined
         : typeof options === 'object' && !isIterable(options) ? options.transfer : options);
       if (transfer.includes(this)) throw dataCloneError('The source port');
-      const peer = s.peer;
+      const { peer } = s;
       // Sent into the void when the peer is gone or goes with the message.
-      const doomed = !peer || transfer.includes(peer.port);
-      const m = ship(peer ? peer.env : env, message, transfer);
+      let doomed = !peer;
+      for (let i = 0; !doomed && i < transfer.length; i++) doomed = transfer[i] === peer.port;
+      const sent = pack(message, transfer);
       if (doomed) return;
-      peer.queue.push(m);
+      const last = { __proto__: null, message: sent.message, next: null };
+      if (peer.last) peer.last.next = last; else peer.first = last;
+      peer.last = last;
+      sent.start();
       if (peer.enabled) peer.env.post(peer);
     }
     start() {
-      const s = stateOf(this);
+      const s = portOf(this);
       if (s.enabled || s.detached) return;
       s.enabled = true;
-      for (let i = 0; i < s.queue.length; i++) s.env.post(s);
+      for (let m = s.first; m; m = m.next) s.env.post(s);
     }
     close() {
-      const s = stateOf(this);
+      const s = portOf(this);
       s.detached = true;
       if (s.peer) s.peer.peer = null;
       s.peer = null;
     }
   }
   defineProperty(MessagePort.prototype, Symbol.toStringTag, { value: 'MessagePort', configurable: true });
-  function handlerAttribute(proto, name, stateKey, onSet) {
-    const key = '__sf_on' + name;
-    defineProperty(proto, 'on' + name, {
-      get() { return stateOf(this, stateKey)[key] || null; },
+  // `state(target)`: the record that keeps the handler.
+  function handlerAttribute(proto, name, state, onSet) {
+    const key = 'on' + name;
+    defineProperty(proto, key, {
+      get() { return state(this)[key] || null; },
       set(v) {
-        const s = stateOf(this, stateKey);
+        const s = state(this);
         s[key] = typeof v === 'function' || (typeof v === 'object' && v !== null) ? v : null;
         if (onSet) onSet(this);
       },
       enumerable: true, configurable: true,
     });
   }
-  handlerAttribute(MessagePort.prototype, 'message', '__sf_port', (port) => port.start());
-  handlerAttribute(MessagePort.prototype, 'messageerror', '__sf_port');
+  handlerAttribute(MessagePort.prototype, 'message', portOf, (port) => port.start());
+  handlerAttribute(MessagePort.prototype, 'messageerror', portOf);
   // shortcut: no `close` event (HTML's is tentative), add it with the spec.
 
-  // One queued message of an enabled port (run as a task).
-  function deliver(s) {
-    if (!s.enabled || s.detached) return;
-    const m = s.queue.shift();
-    if (m) fire(s.port, 'message', m.data, '', null, m.ports);
-  }
-  // Bind `state` to a port object of this realm (`o`: a clone's marker object
-  // to turn into the port, so the message's references stay the same object).
-  function adopt(state, o) {
-    const port = Object.setPrototypeOf(o || {}, MessagePort.prototype);
-    delete port[XFER];
-    hide(port, '__sf_port', state);
-    state.port = port;
-    state.env = env;
-    state.enabled = false;
-    return port;
-  }
-  // The marker objects the clone made for the transferred ports, by index.
-  function markers(v, found, seen) {
-    if (v === null || typeof v !== 'object' || seen.has(v)) return;
-    seen.add(v);
-    if (Object.prototype.hasOwnProperty.call(v, XFER)) found[v[XFER]] = v;
-    else if (v instanceof Map) v.forEach((x, k) => { markers(k, found, seen); markers(x, found, seen); });
-    else if (v instanceof Set) v.forEach((x) => markers(x, found, seen));
-    else for (const k of Object.keys(v)) markers(v[k], found, seen);
-  }
-  // `v` with each object `swap` knows replaced, at any depth.
-  function replace(v, swap, seen) {
-    if (swap.has(v)) return swap.get(v);
-    if (v === null || typeof v !== 'object' || seen.has(v)) return v;
-    seen.add(v);
-    if (v instanceof Map) v.forEach((x, k) => v.set(k, replace(x, swap, seen)));
-    else for (const k of Object.keys(v)) v[k] = replace(v[k], swap, seen);
-    return v;
-  }
   const env = {
+    __proto__: null,
     // A task of this realm delivering the next queued message of port `s`.
     post(s) { task(() => deliver(s)); },
-    // Clone `message` into this realm; `states` are the transferred ports'.
-    // The first `ports` are ports, the others carry a stream.
-    receive(message, states, ports) {
-      let data = native.clone(message);
-      const found = [];
-      if (states.length) markers(data, found, new Set());
-      const all = states.map((s, i) => adopt(s, i < ports ? found[i] : undefined));
-      if (all.length > ports) {
-        const swap = new Map(found.slice(ports).map((o, i) =>
-          [o, native.streams().receive(all[ports + i])]));
-        data = replace(data, swap, new Set());
-      }
-      return { data, ports: all.slice(0, ports) };
-    },
   };
-
-  const isStream = (o) => o.__sf_stream !== undefined && native.streams().is(o);
+  // One queued message of an enabled port (run as a task). A port that moved to
+  // another realm meanwhile is that one's to serve.
+  function deliver(s) {
+    if (!s.enabled || s.detached || s.env !== env || !s.first) return;
+    const { message, next } = s.first;
+    s.first = next;
+    if (!next) s.last = null;
+    const m = receive(message);
+    if (m) fire(s.port, 'message', m.data, '', null, m.ports);
+    else fire(s.port, 'messageerror', null, '', null, []);
+  }
+  // Bind the record `s` to a new port object of this realm.
+  function adopt(s) {
+    const port = Object.create(MessagePort.prototype);
+    defineProperty(port, '__sf_opaque', { value: true }); // not cloned (`worker/clone.rs`)
+    remember(port, s);
+    s.port = port;
+    s.env = env;
+    s.enabled = false;
+    s.onmessage = s.onmessageerror = null;
+    return port;
+  }
+  // The two ports of a channel.
+  function channel() {
+    const a = dead(), b = dead();
+    a.detached = b.detached = false;
+    a.peer = b;
+    b.peer = a;
+    return [adopt(a), adopt(b)];
+  }
+  const isStream = (o) => { const s = recordOf(o); return !!s && s.kind === 'readable'; };
   const isIterable = (v) => typeof v[Symbol.iterator] === 'function';
   const isBuffer = (o) => o instanceof ArrayBuffer || Object.prototype.toString.call(o) === '[object ArrayBuffer]';
   // A transfer list: `sequence<object>`; every port and buffer must be live, once.
@@ -182,49 +175,57 @@
       if (o === null || typeof o !== 'object') throw new TypeError('The transfer list holds a non-object');
       // E110-M4: a transferred ArrayBuffer is detached once cloned (`ship`).
       const s = isBuffer(o) ? { detached: native.detached(o) }
-        : isStream(o) ? { detached: native.streams().locked(o) } : o.__sf_port;
+        : isStream(o) ? { detached: native.streams().locked(o) } : isPort(o) && recordOf(o);
       if (!s || s.detached || out.indexOf(o) !== i) throw dataCloneError('A transfer list entry');
     });
     return out;
   }
-  // Structured clone with transfer into the realm of `to` (an env): each
-  // transferred port serializes as a marker object, then its state moves to
-  // a new port there and the sender's port is neutered.
-  function ship(to, message, transfer) {
-    // E144-M4: a stream goes as a port that its chunks are sent through.
-    // shortcut: ReadableStream only, add the other two when a page sends them.
-    const streams = transfer.filter(isStream);
-    const pipes = streams.map(() => new MessageChannel());
-    const all = transfer.filter((o) => o.__sf_port);
-    const ports = all.concat(streams);
-    const states = all.map((p) => p.__sf_port).concat(pipes.map((c) => c.port2.__sf_port));
-    ports.forEach((p, i) => {
-      delete p.__sf_port; // (a port left in place is a DataCloneError, `worker/clone.rs`)
-      defineProperty(p, XFER, { value: i, enumerable: true, configurable: true });
-    });
-    let m;
-    try {
-      m = to.receive(message, states, all.length);
-    } catch (e) {
-      ports.forEach((p, i) => { delete p[XFER]; if (i < all.length) hide(p, '__sf_port', states[i]);
-        });
-      throw e;
+  // Serialize a message in this realm, its sender's, and take what it transfers
+  // from here: { data, ports, count, 0: record, … } for `receive`. The first
+  // `ports` records are of ports; the others are of ports that carry a stream
+  // each (E144-M4), which `start()` sends once the message is on its way.
+  // shortcut: ReadableStream only, add the other two when a page sends them.
+  function pack(message, transfer) {
+    const ports = transfer.filter(isPort), streams = transfer.filter(isStream);
+    const m = {
+      __proto__: null, data: native.write(message, ports.concat(streams)),
+      ports: ports.length, count: ports.length + streams.length,
+    };
+    const move = (port, i) => {
+      const s = m[i] = recordOf(port);
+      s.enabled = false;
+      s.port = s.env = null; // nobody's until `receive`
+      remember(port, dead());
+    };
+    for (let i = 0; i < m.ports; i++) move(ports[i], i);
+    const pipes = [];
+    for (let i = m.ports; i < m.count; i++) {
+      const [here, there] = channel();
+      pipes.push(here);
+      move(there, i);
     }
-    ports.forEach((p, i) => { delete p[XFER]; if (i < all.length) hide(p, '__sf_port', dead()); });
-    streams.forEach((s, i) => native.streams().send(s, pipes[i].port1));
     transfer.filter(isBuffer).forEach((b) => native.detach(b)); // detached at the sender
-    return m;
+    return {
+      message: m,
+      start() { streams.forEach((s, i) => native.streams().send(s, pipes[i])); },
+    };
+  }
+  // The message in this realm, its receiver's; null when it cannot be read.
+  function receive(m) {
+    const objects = [];
+    for (let i = 0; i < m.count; i++) {
+      const port = adopt(m[i]);
+      objects.push(i < m.ports ? port : native.streams().receive(port));
+    }
+    try {
+      return { data: native.read(m.data, objects), ports: objects.slice(0, m.ports) };
+    } catch (e) {
+      return null;
+    }
   }
 
   class MessageChannel {
-    constructor() {
-      const a = dead();
-      const b = dead();
-      a.detached = b.detached = false;
-      a.peer = b;
-      b.peer = a;
-      hide(this, '__sf_ports', [adopt(a), adopt(b)]);
-    }
+    constructor() { hide(this, '__sf_ports', channel()); }
     get port1() { return this.__sf_ports[0]; }
     get port2() { return this.__sf_ports[1]; }
   }
@@ -234,8 +235,52 @@
   // E99-M5: the document's origin (`frames.js`), not its URL's: "null" in a
   // sandboxed frame, the creator's in an `about:` document.
   const originOf = (w) => w[Symbol.for('sf.origin')] || String(w.location.origin);
+  // `target.postMessage(...args)`, in the realm of the caller.
+  function post(target, args) {
+    if (args.length < 1) {
+      throw new TypeError("Failed to execute 'postMessage' on 'Window': 1 argument required");
+    }
+    const a = args[1];
+    let targetOrigin = '/';
+    let transfer = args[2];
+    if (a !== undefined && a !== null && typeof a === 'object') {
+      if (a.targetOrigin !== undefined) targetOrigin = String(a.targetOrigin);
+      transfer = a.transfer;
+    } else if (a !== undefined && a !== null) targetOrigin = String(a);
+    // The sender is the window whose script is running (see `message.rs`).
+    const source = native.sender() || g;
+    const origin = originOf(source);
+    if (targetOrigin === '/') targetOrigin = source === target ? '*' : origin;
+    else if (targetOrigin !== '*') {
+      try {
+        targetOrigin = new URL(targetOrigin).origin;
+      } catch (e) {
+        throw new DOMException("Invalid target origin '" + targetOrigin + "' in a call to 'postMessage'.", 'SyntaxError');
+      }
+    }
+    const sent = pack(args[0], transferOf(transfer));
+    recordOf(target).accept(sent.message, targetOrigin, origin, source);
+    sent.start();
+  }
+  // For the other realms: `accept` takes a message for this window, and
+  // `frames.js` posts to a cross-origin window by `post`.
+  remember(g, {
+    __proto__: null, kind: 'window', post,
+    accept(message, targetOrigin, origin, source) {
+      task(() => {
+        // An opaque origin ("null") matches no target origin but `*`.
+        if (targetOrigin !== '*'
+          && (targetOrigin === 'null' || targetOrigin !== originOf(g))) return;
+        // E99-M6: a cross-origin sender arrives as this realm's view of it (`frames.js`).
+        const view = g[Symbol.for('sf.view')];
+        const from = view ? view(source) : source;
+        const m = receive(message);
+        if (m) fire(g, 'message', m.data, origin, from, m.ports);
+        else fire(g, 'messageerror', null, origin, from, []);
+      });
+    },
+  });
   function postMessage(message, a, b) {
-    if (arguments.length < 1) throw new TypeError("Failed to execute 'postMessage' on 'Window': 1 argument required, but only 0 present.");
     // The target is the window the method was called on. Reached as
     // `otherWindow.postMessage`, that is this realm's window; called on a
     // window of another realm (`postMessage.call(other, …)`), its own does it.
@@ -244,31 +289,7 @@
       if (typeof f !== 'function' || f === postMessage) throw new TypeError('Illegal invocation');
       return f.apply(this, arguments);
     }
-    let targetOrigin = '/';
-    let transfer = b;
-    if (a !== undefined && a !== null && typeof a === 'object') {
-      if (a.targetOrigin !== undefined) targetOrigin = String(a.targetOrigin);
-      transfer = a.transfer;
-    } else if (a !== undefined && a !== null) targetOrigin = String(a);
-    // The sender is the window whose script is running (see `message.rs`).
-    const source = native.sender() || g;
-    const origin = originOf(source);
-    if (targetOrigin === '/') targetOrigin = source === g ? '*' : origin;
-    else if (targetOrigin !== '*') {
-      try {
-        targetOrigin = new URL(targetOrigin).origin;
-      } catch (e) {
-        throw new DOMException("Invalid target origin '" + targetOrigin + "' in a call to 'postMessage'.", 'SyntaxError');
-      }
-    }
-    const m = ship(env, message, transferOf(transfer));
-    task(() => {
-      // An opaque origin ("null") matches no target origin but `*`.
-      if (targetOrigin !== '*' && (targetOrigin === 'null' || targetOrigin !== originOf(g))) return;
-      // E99-M6: a cross-origin sender arrives as this realm's view of it (`frames.js`).
-      const view = g[Symbol.for('sf.view')];
-      fire(g, 'message', m.data, origin, view ? view(source) : source, m.ports);
-    });
+    post(g, arguments);
     return undefined;
   }
   for (const [k, v] of [['postMessage', postMessage], ['MessageChannel', MessageChannel], ['MessagePort', MessagePort]]) {
@@ -282,7 +303,11 @@
     value: function structuredClone(value, options) {
       if (arguments.length < 1) throw new TypeError("Failed to execute 'structuredClone' on 'Window': 1 argument required, but only 0 present.");
       const transfer = options === undefined || options === null ? [] : transferOf(options.transfer);
-      return ship(env, value, transfer).data;
+      const sent = pack(value, transfer);
+      const m = receive(sent.message);
+      if (!m) throw dataCloneError('The value');
+      sent.start();
+      return m.data;
     },
     writable: true, configurable: true,
   });
@@ -292,6 +317,11 @@
   // workers), share the registry when a page talks across them.
   const channels = new Set();
   const BC = '__sf_channel';
+  const channelOf = (o) => {
+    const s = o !== null && typeof o === 'object' ? o[BC] : undefined;
+    if (!s) throw new TypeError('Illegal invocation');
+    return s;
+  };
   class BroadcastChannel extends EventTarget {
     constructor(name) {
       if (arguments.length < 1) throw new TypeError("Failed to construct 'BroadcastChannel': 1 argument required");
@@ -299,10 +329,10 @@
       hide(this, BC, { name: String(name), closed: false });
       channels.add(this);
     }
-    get name() { return stateOf(this, BC).name; }
+    get name() { return channelOf(this).name; }
     postMessage(message) {
       if (arguments.length < 1) throw new TypeError("Failed to execute 'postMessage' on 'BroadcastChannel': 1 argument required, but only 0 present.");
-      const s = stateOf(this, BC);
+      const s = channelOf(this);
       if (s.closed) throw new DOMException('The channel is closed.', 'InvalidStateError');
       native.clone(message); // a DataCloneError is the sender's
       for (const c of channels) {
@@ -313,12 +343,12 @@
       }
     }
     close() {
-      stateOf(this, BC).closed = true;
+      channelOf(this).closed = true;
       channels.delete(this);
     }
   }
   defineProperty(BroadcastChannel.prototype, Symbol.toStringTag, { value: 'BroadcastChannel', configurable: true });
-  handlerAttribute(BroadcastChannel.prototype, 'message', BC);
-  handlerAttribute(BroadcastChannel.prototype, 'messageerror', BC);
+  handlerAttribute(BroadcastChannel.prototype, 'message', channelOf);
+  handlerAttribute(BroadcastChannel.prototype, 'messageerror', channelOf);
   defineProperty(g, 'BroadcastChannel', { value: BroadcastChannel, writable: true, configurable: true });
 })

@@ -476,6 +476,94 @@ fn a_custom_element_moves_to_a_frame() {
     );
 }
 
+/// E144-M10: the pages of two origins send each other messages, ports and
+/// streams, and get objects and errors of their own realm only.
+#[test]
+fn messages_between_origins_carry_no_object_of_the_other() {
+    // `own(v)`: every function behind `v` is of this realm.
+    const OWN: &str = "function own(v) {\
+        if (v === null || typeof v !== 'object' && typeof v !== 'function') return true;\
+        for (var o = v; o; o = Object.getPrototypeOf(o)) {\
+          var c = Object.getOwnPropertyDescriptor(o, 'constructor');\
+          c = c && c.value && c.value.constructor;\
+          if (c && c !== Function) return false; }\
+        return typeof v !== 'function' || v instanceof Function; }\
+        var seen = {}; function say(k, v) { console.log(who, k, own(v)) }\
+        var names = ['push', 'map', 'filter', 'concat', 'forEach', 'slice', 'includes'];\
+        for (var name of names) (function (f, name) {\
+          Array.prototype[name] = function () {\
+            for (var i = 0; i < this.length; i++)\
+              if (!own(this[i])) console.log(who, name, 'this');\
+            for (var i = 0; i < arguments.length; i++)\
+              if (!own(arguments[i])) console.log(who, name, 'args');\
+            return f.apply(this, arguments) } })(Array.prototype[name], name);";
+    static CHILD: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
+        format!(
+            "<script>var who = 'child'; {OWN}\
+             for (var k of ['console', 'performance', 'clearTimeout', 'requestAnimationFrame'])\
+               say(k, self[k]);\
+             onmessage = function (e) {{ say('data', e.data); say('event', e);\
+               var p = e.ports[0]; say('handler', p.onmessage === null || p.onmessage);\
+               p.onmessage = function (e) {{ say('queued', e.data) }};\
+               p.postMessage({{}});\
+               var read = e.data.s.getReader().read();\
+               read.then(function (r) {{ say('chunk', r.value) }}) }}\
+             </script>"
+        )
+    });
+    static FILES: std::sync::LazyLock<Files> = std::sync::LazyLock::new(|| {
+        Files(Box::leak(Box::new([("http://other/c.html", &**CHILD, &[][..])])))
+    });
+    let out = run(
+        &format!(
+            "<iframe id=f src=http://other/c.html></iframe><script>var who = 'parent'; {OWN}\
+             onload = function () {{ var w = document.getElementById('f').contentWindow;\
+             var c = new MessageChannel();\
+             var calls = {{ origin: function () {{ w.postMessage(1, 'bad origin') }},\
+               clone: function () {{ w.postMessage(function () {{}}, '*') }},\
+               none: function () {{ w.postMessage() }},\
+               list: function () {{ w.postMessage(1, '*', 5) }},\
+               url: function () {{ w.location.replace('http://a b/') }},\
+               href: function () {{ w.location = 'http://a b/' }} }};\
+             for (var k in calls) try {{ calls[k](); }} catch (e) {{ say(k + ' ' + e.name, e) }}\
+             c.port2.postMessage({{}}); c.port1.onmessage = function () {{}};\
+             var s = new ReadableStream({{ start: function (k) {{ k.enqueue({{}}) }} }});\
+             w.postMessage({{ s: s }}, '*', [c.port1, s]);\
+             c.port2.onmessage = function (e) {{ say('reply', e.data) }};\
+             for (var o of [c.port1, c.port2, s])\
+               for (var k of Reflect.ownKeys(o)) say('property', o[k]);\
+             }}</script>"
+        ),
+        &FILES,
+    );
+    let mut lines = lines(&out);
+    assert!(lines.iter().all(|l| l.ends_with(" true")), "{lines:#?}");
+    lines.sort_unstable();
+    lines.dedup();
+    assert_eq!(
+        lines,
+        [
+            "child chunk true",
+            "child clearTimeout true",
+            "child console true",
+            "child data true",
+            "child event true",
+            "child handler true",
+            "child performance true",
+            "child queued true",
+            "child requestAnimationFrame true",
+            "parent clone DataCloneError true",
+            "parent href SyntaxError true",
+            "parent list TypeError true",
+            "parent none TypeError true",
+            "parent origin SyntaxError true",
+            "parent property true",
+            "parent reply true",
+            "parent url SyntaxError true"
+        ]
+    );
+}
+
 /// A page without a script context reports no frames (the render loads
 /// them itself).
 #[test]

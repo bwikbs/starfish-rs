@@ -4,6 +4,7 @@
 //! no real sleeping; `setInterval` is bounded by a callback-count cap AND a
 //! virtual-clock ceiling so it can never hang.
 
+use boa_engine::realm::Realm;
 use boa_engine::{Context, Finalize, JsObject, JsResult, JsValue, Trace};
 
 use super::DomState;
@@ -30,6 +31,8 @@ pub(crate) struct Timer {
     #[unsafe_ignore_trace]
     pub is_raf: bool,
     pub callback: JsObject,
+    /// E144-M10: the realm of the window that set it.
+    pub realm: Realm,
     /// E105-M2: what the callback is called with (`setTimeout(f, ms, ...args)`).
     pub args: Vec<JsValue>,
 }
@@ -70,6 +73,7 @@ pub(crate) struct TimerStep {
     /// A `requestAnimationFrame` callback's timestamp, or a timer's own.
     pub args: Vec<JsValue>,
     pub is_raf: bool,
+    pub realm: Realm,
 }
 
 fn callable_arg(args: &[JsValue], i: usize) -> Option<JsObject> {
@@ -105,7 +109,19 @@ pub(crate) fn enqueue(
     is_raf: bool,
     args: &[JsValue],
 ) -> u64 {
-    let hd = ctx.realm().host_defined();
+    push(ctx, &ctx.realm().clone(), cb, delay_ms, interval, is_raf, args)
+}
+
+fn push(
+    ctx: &Context,
+    queue: &Realm,
+    cb: JsObject,
+    delay_ms: u64,
+    interval: Option<u64>,
+    is_raf: bool,
+    args: &[JsValue],
+) -> u64 {
+    let hd = queue.host_defined();
     let Some(state) = hd.get::<DomState>() else {
         return 0;
     };
@@ -119,9 +135,27 @@ pub(crate) fn enqueue(
         interval,
         is_raf,
         callback: cb,
+        realm: ctx.realm().clone(),
         args: args.to_vec(),
     });
     id
+}
+
+/// E144-M10: queue a script's timer. One event loop for the page: a frame's
+/// timers go to the top window's queue (one clock, one budget).
+pub(crate) fn schedule(
+    ctx: &mut Context,
+    cb: JsObject,
+    delay_ms: u64,
+    interval: Option<u64>,
+    is_raf: bool,
+    args: &[JsValue],
+) -> u64 {
+    push(ctx, &top(ctx), cb, delay_ms, interval, is_raf, args)
+}
+
+fn top(ctx: &Context) -> Realm {
+    crate::frames::top_of(ctx.realm())
 }
 
 /// `setTimeout(fn, ms)` (or `setTimeout("code", ms)`, E102-M5). A
@@ -131,7 +165,7 @@ pub(crate) fn set_timeout(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> 
         return Ok(JsValue::from(0));
     };
     let ms = num_arg(args, 1, ctx);
-    let id = enqueue(ctx, cb, ms, None, false, args.get(2..).unwrap_or_default());
+    let id = schedule(ctx, cb, ms, None, false, args.get(2..).unwrap_or_default());
     Ok(JsValue::from(id as f64))
 }
 
@@ -141,7 +175,7 @@ pub(crate) fn set_interval(_t: &JsValue, args: &[JsValue], ctx: &mut Context) ->
         return Ok(JsValue::from(0));
     };
     let ms = num_arg(args, 1, ctx);
-    let id = enqueue(ctx, cb, ms, Some(ms), false, args.get(2..).unwrap_or_default());
+    let id = schedule(ctx, cb, ms, Some(ms), false, args.get(2..).unwrap_or_default());
     Ok(JsValue::from(id as f64))
 }
 
@@ -155,7 +189,7 @@ pub(crate) fn request_animation_frame(
     let Some(cb) = callable_arg(args, 0) else {
         return Ok(JsValue::from(0));
     };
-    let id = enqueue(ctx, cb, RAF_FRAME_MS, None, true, &[]);
+    let id = schedule(ctx, cb, RAF_FRAME_MS, None, true, &[]);
     Ok(JsValue::from(id as f64))
 }
 
@@ -172,7 +206,7 @@ pub(crate) fn cancel_animation_frame(
 /// → no-op.
 pub(crate) fn clear_timer(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let id = num_arg(args, 0, ctx);
-    if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
+    if let Some(state) = top(ctx).host_defined().get::<DomState>() {
         state.timers.borrow_mut().timers.retain(|t| t.id != id);
     }
     Ok(JsValue::undefined())
@@ -186,7 +220,7 @@ pub(crate) fn performance_now(
     ctx: &mut Context,
 ) -> JsResult<JsValue> {
     let mut now = 0;
-    if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
+    if let Some(state) = top(ctx).host_defined().get::<DomState>() {
         now = state.timers.borrow().now_ms;
     }
     Ok(JsValue::from(now as f64))
@@ -294,6 +328,7 @@ pub(crate) fn next_due_timer(ctx: &mut Context) -> Option<TimerStep> {
     }
     let cb = q.timers[idx].callback.clone();
     let is_raf = q.timers[idx].is_raf;
+    let realm = q.timers[idx].realm.clone();
     let args = if is_raf {
         vec![JsValue::from(q.timers[idx].due_ms as f64)]
     } else {
@@ -318,5 +353,6 @@ pub(crate) fn next_due_timer(ctx: &mut Context) -> Option<TimerStep> {
         callback: cb,
         args,
         is_raf,
+        realm,
     })
 }

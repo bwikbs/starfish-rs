@@ -1105,10 +1105,20 @@ fn deliver_observers(ctx: &mut Context, errors: &mut Vec<ScriptError>) -> bool {
 /// One timer or animation-frame callback and its microtasks; after a frame,
 /// the observers (E105-M3b).
 fn run_step(ctx: &mut Context, step: &dom::timer::TimerStep, errors: &mut Vec<ScriptError>) {
+    // E144-M10: a frame's timer is a task of its window (`message.rs`: who sends).
+    // One of a frame that is gone does not run.
+    let frame = step.realm != *ctx.realm();
+    if frame && !frames::attached(&step.realm) {
+        return;
+    }
+    let old = frame.then(|| frames::enter(ctx, step.realm.clone()));
     if let Err(e) = step.callback.call(&JsValue::undefined(), &step.args, ctx) {
         thrown(ctx, &e, errors);
     }
     run_microtasks(ctx, errors);
+    if let Some(old) = old {
+        frames::leave(ctx, old);
+    }
     if step.is_raf && dom::view::update(ctx, true) {
         run_microtasks(ctx, errors);
     }

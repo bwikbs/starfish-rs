@@ -488,6 +488,7 @@ pub(crate) fn install(
     sheets: Option<Rc<Vec<starfish_css::Stylesheet>>>,
     viewport: starfish_style::Viewport,
 ) -> JsResult<JsObject> {
+    private(ctx)?; // before any script runs
     ctx.register_global_class::<NodeHandle>()?;
     ctx.register_global_class::<url::UrlClass>()?;
     ctx.register_global_class::<url::UrlSearchParams>()?;
@@ -600,6 +601,25 @@ pub(crate) fn install(
         debug_assert!(false, "canvas shim failed: {e}"); // E100-M5
     }
     Ok(document)
+}
+
+/// The object [`private`] returns, in the top realm's host-defined state.
+#[derive(Trace, Finalize, JsData)]
+struct Private(JsObject);
+
+/// E144-M10: `{ get(object), set(object, state) }`: what the shims know of an
+/// object, for every realm of the page (a port or an element moves between
+/// them). It is a private field of the object, which no script can read: the
+/// state holds objects of other realms.
+pub(crate) fn private(ctx: &mut Context) -> JsResult<JsObject> {
+    let top = crate::frames::top_of(ctx.realm());
+    if let Some(p) = top.host_defined().get::<Private>() {
+        return Ok(p.0.clone());
+    }
+    let made = ctx.eval(boa_engine::Source::from_bytes(include_str!("private.js")))?;
+    let made = made.as_object().ok_or_else(|| type_err("no private store"))?;
+    top.host_defined_mut().insert(Private(made.clone()));
+    Ok(made)
 }
 
 /// Helper: a native method bound by `ClassBuilder::method`.

@@ -163,12 +163,12 @@ fn blank_url() -> Url {
 
 /// E99-M6: enter `realm` to run its scripts, telling `message.rs` whose
 /// window that is (the sender of a `postMessage` made meanwhile).
-fn enter(ctx: &mut Context, realm: Realm) -> (Realm, Option<JsObject>) {
+pub(crate) fn enter(ctx: &mut Context, realm: Realm) -> (Realm, Option<JsObject>) {
     let old = ctx.enter_realm(realm);
     (old, dom::message::enter_window(Some(ctx.global_object())))
 }
 
-fn leave(ctx: &mut Context, (realm, window): (Realm, Option<JsObject>)) {
+pub(crate) fn leave(ctx: &mut Context, (realm, window): (Realm, Option<JsObject>)) {
     ctx.enter_realm(realm);
     dom::message::enter_window(window);
 }
@@ -189,7 +189,7 @@ pub(crate) fn entry_base(ctx: &Context) -> Option<Url> {
     host(&realm, |_, ds| ds.document_base())
 }
 
-fn top_of(realm: &Realm) -> Realm {
+pub(crate) fn top_of(realm: &Realm) -> Realm {
     let mut top = realm.clone();
     while let Some(parent) = host(&top, |fs, _| fs.parent.clone()).flatten() {
         top = parent;
@@ -199,7 +199,7 @@ fn top_of(realm: &Realm) -> Realm {
 
 /// Whether `realm` is still in the page: its `<iframe>` and every one
 /// above it are in their documents. A discarded frame has no children.
-fn attached(realm: &Realm) -> bool {
+pub(crate) fn attached(realm: &Realm) -> bool {
     let mut realm = realm.clone();
     while let Some(parent) = host(&realm, |fs, _| fs.parent.clone()).flatten() {
         sync(&parent);
@@ -447,6 +447,7 @@ fn create(
         clean: Default::default(),
         code: RefCell::new(None),
     });
+    crate::console::install_frame(ctx, &top_of(parent)); // E144-M10
     crate::globals::install(ctx, &shared, url, loader, None, viewport);
     ctx.enter_realm(old);
     resize(ctx, parent, element, &realm);
@@ -588,6 +589,21 @@ fn top(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     Ok(window_of(&top_of(ctx.realm())))
 }
 
+/// E144-M10: `navigate(window, url)`: `window.location = url`; what goes wrong
+/// is an error of this realm.
+fn navigate_window(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let url = args.get(1).cloned().unwrap_or_default().to_string(ctx)?;
+    let Some(realm) = realm_of(ctx, args.first()) else {
+        return Ok(JsValue::undefined());
+    };
+    let go = NativeFunction::from_fn_ptr(|_t, args, ctx| dom::navigation::navigate(ctx, args));
+    let go = boa_engine::object::FunctionObjectBuilder::new(&realm, go).build();
+    match go.call(&JsValue::undefined(), &[url.into()], ctx) {
+        Ok(_) => Ok(JsValue::undefined()),
+        Err(_) => Err(dom::interfaces::dom_err(ctx, "SyntaxError", "Invalid URL")),
+    }
+}
+
 /// `cross(window)`: whether it is cross-origin to this realm. A window that
 /// is no longer in the page (a discarded frame) is not.
 fn cross(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
@@ -694,7 +710,7 @@ pub(crate) fn install(ctx: &mut Context) {
 }
 
 fn try_install(ctx: &mut Context) -> JsResult<()> {
-    let natives: [(&str, dom::NativeFn, usize); 12] = [
+    let natives: [(&str, dom::NativeFn, usize); 13] = [
         ("frame", frame, 1),
         ("named", named, 1),
         ("count", count, 1),
@@ -707,11 +723,14 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         ("referrer", referrer, 0),
         ("origin", origin, 0),
         ("srcSet", src_set, 1), // E124-M2
+        ("navigate", navigate_window, 2),
     ];
+    let private = dom::private(ctx)?;
     let mut init = ObjectInitializer::new(ctx);
     for (name, f, len) in natives {
         init.function(NativeFunction::from_fn_ptr(f), JsString::from(name), len);
     }
+    init.property(boa_engine::js_string!("private"), private, Default::default());
     let native: JsValue = init.build().into();
     let clean = ctx.eval(Source::from_bytes(CLEAN))?;
     if let Some(function) = clean.as_object() {
@@ -1204,9 +1223,8 @@ pub(crate) fn take_errors(ctx: &mut Context) -> Vec<String> {
 }
 
 /// The tasks the frames' own queues hold: a frame's `setTimeout` goes to
-/// the top window's queue (`frames.js`), but tasks queued natively in a
-/// frame (an inserted script's fetch, a shim that kept the frame's own
-/// `setTimeout`) are in its realm's.
+/// the top window's queue (`timer.rs`), but tasks queued natively in a
+/// frame (an inserted script's fetch) are in its realm's.
 // shortcut: these run right after the top window's due timers, in virtual
 // time even on a real-time session; give the frames the page clock when a
 // framed page's animation timing matters.

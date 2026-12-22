@@ -423,8 +423,7 @@
       configurable: true,
     });
   }
-  const isStream = (v) => typeof v === 'object' && v !== null && v.__sf_stream !== undefined &&
-    streams().is(v);
+  const isStream = (v) => { const s = native.private.get(v); return !!s && s.kind === 'readable'; };
   const disturbed = (b) => (b.stream ? streams().disturbed(b.stream) : b.used);
   const unusable = (b) => disturbed(b) || (b.stream !== null && streams().locked(b.stream));
   function bodyStream(o) {

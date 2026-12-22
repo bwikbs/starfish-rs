@@ -1,8 +1,8 @@
 // E144-M2: custom elements (HTML §4.13): the registry, upgrades and the
 // reaction queues, over the natives of `custom_elements.rs`. The Rust side
 // says what happened to which element (`react`); an element keeps its
-// definition, state and queue in `__sf_ce`, which outlives a move to the
-// document of another frame.
+// definition, state and queue (`private.js`) when it moves to the document of
+// another frame.
 (function (native) {
   'use strict';
   const g = globalThis;
@@ -22,11 +22,11 @@
     && !RESERVED.includes(name);
 
   // --- Reactions ---
+  const { get: recordOf, set: remember } = native.private;
   const record = (el) => {
-    if (!el.__sf_ce) {
-      defineProperty(el, '__sf_ce', { value: { def: null, state: 'undefined', queue: [] } });
-    }
-    return el.__sf_ce;
+    let r = recordOf(el);
+    if (!r) remember(el, r = { def: null, state: 'undefined', queue: [] });
+    return r;
   };
   function enqueue(el, kind, args, touched) {
     const { def, queue } = record(el);

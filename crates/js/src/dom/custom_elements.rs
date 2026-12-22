@@ -310,6 +310,8 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
     for (name, f) in natives {
         native.function(NativeFunction::from_fn_ptr(f), JsString::from(name), 1);
     }
+    let private = super::private(native.context())?;
+    native.property(boa_engine::js_string!("private"), private, Default::default());
     let native = native.build();
     let hooks = shim.call(&JsValue::undefined(), &[native.into()], ctx)?.as_object();
     with(ctx, |r, _| *r.hooks.borrow_mut() = hooks);

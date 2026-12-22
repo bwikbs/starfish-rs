@@ -3,23 +3,28 @@
 // steps and their names follow the standard. Returns what `fetch.js`, `blob`
 // and `message.js` build on.
 //
-// An object keeps its state in a hidden `__sf_stream` (not a WeakMap: a stream
-// of another frame must work as well).
+// The state of an object is in the page's private store (`private.js`): a stream
+// of another frame works as well.
 // shortcut: no BYOB readers (`getReader({ mode: 'byob' })` throws and
 // `byobRequest` is null); add them when a page reads into its own buffers.
-(function () {
+(function (store) {
   'use strict';
   const g = globalThis;
   const { AbortController, DOMException, TextDecoder, TextEncoder, queueMicrotask } = g;
   const defineProperty = Object.defineProperty;
-  const KEY = '__sf_stream';
-  const init = (o, s) => { defineProperty(o, KEY, { value: s }); s.self = o; return s; };
+  const recordOf = store.get;
+  const init = (o, s) => {
+    defineProperty(o, '__sf_opaque', { value: true }); // not cloned (`worker/clone.rs`)
+    store.set(o, s);
+    s.self = o;
+    return s;
+  };
   const stateOf = (o, kind) => {
-    const s = o !== null && typeof o === 'object' ? o[KEY] : undefined;
+    const s = recordOf(o);
     if (!s || s.kind !== kind) throw new TypeError('Illegal invocation');
     return s;
   };
-  const is = (o, kind) => o !== null && typeof o === 'object' && !!o[KEY] && o[KEY].kind === kind;
+  const is = (o, kind) => { const s = recordOf(o); return !!s && s.kind === kind; };
 
   // --- promises (not through what a page may have replaced) ---
   const P = Promise;
@@ -361,7 +366,7 @@
       const hwm = highWaterMark(how, bytes ? 0 : 1);
       const call = (f, x) => Reflect.apply(f, source, [x]);
       newReadable(this, (c) => (start ? call(start, c.self) : undefined),
-        pull ? () => attempt(() => call(pull, this[KEY].controller.self)) : nothing,
+        pull ? () => attempt(() => call(pull, recordOf(this).controller.self)) : nothing,
         cancel ? (reason) => attempt(() => call(cancel, reason)) : nothing, hwm, sizeOf(how),
           bytes);
     }
@@ -414,8 +419,8 @@
       if (!is(into, 'writable')) throw new TypeError('writable is not a WritableStream');
       const [how, signal] = pipeOptions(options);
       unlocked(s);
-      if (into[KEY].writer) throw new TypeError('The writable side is locked');
-      handled(pipe(s, into[KEY], how, signal));
+      if (recordOf(into).writer) throw new TypeError('The writable side is locked');
+      handled(pipe(s, recordOf(into), how, signal));
       return out;
     }
     pipeTo(destination, options) {
@@ -425,8 +430,8 @@
           'writable')) throw new TypeError('The destination is not a WritableStream');
         const [how, signal] = pipeOptions(options);
         unlocked(s);
-        if (destination[KEY].writer) throw new TypeError('The destination is locked');
-        return pipe(s, destination[KEY], how, signal);
+        if (recordOf(destination).writer) throw new TypeError('The destination is locked');
+        return pipe(s, recordOf(destination), how, signal);
       } catch (e) {
         return rejected(e);
       }
@@ -447,7 +452,7 @@
     Object.create(Object.getPrototypeOf(Object.getPrototypeOf(async function* () {}).prototype));
   // Each call waits for the one before it.
   const chained = (it, f) => {
-    const s = is(it, 'iterator') && it[KEY];
+    const s = is(it, 'iterator') && recordOf(it);
     if (!s) return rejected(new TypeError('Illegal invocation'));
     s.ongoing = s.ongoing ? then(s.ongoing, () => f(s), () => f(s)) : f(s);
     return s.ongoing;
@@ -480,7 +485,7 @@
   class ReadableStreamDefaultReader {
     constructor(stream) { acquireReader(readable(stream), this); }
     get closed() {
-      return is(this, 'reader') ? this[KEY].closed.promise :
+      return is(this, 'reader') ? recordOf(this).closed.promise :
         rejected(new TypeError('Illegal invocation'));
     }
     cancel(reason) {
@@ -717,7 +722,7 @@
       const hwm = highWaterMark(how, 1);
       const call = (f, ...args) => Reflect.apply(f, sink, args);
       newWritable(this, (c) => (start ? call(start, c.self) : undefined),
-        put ? (chunk) => attempt(() => call(put, chunk, this[KEY].controller.self)) : nothing,
+        put ? (chunk) => attempt(() => call(put, chunk, recordOf(this).controller.self)) : nothing,
         close ? () => attempt(() => call(close)) : nothing,
         abort ? (reason) => attempt(() => call(abort, reason)) : nothing, hwm, size);
     }
@@ -743,9 +748,9 @@
 
   class WritableStreamDefaultWriter {
     constructor(stream) { acquireWriter(writable(stream), this); }
-    get closed() { return is(this, 'writer') ? this[KEY].closed.promise :
+    get closed() { return is(this, 'writer') ? recordOf(this).closed.promise :
       rejected(new TypeError('Illegal invocation')); }
-    get ready() { return is(this, 'writer') ? this[KEY].ready.promise :
+    get ready() { return is(this, 'writer') ? recordOf(this).ready.promise :
       rejected(new TypeError('Illegal invocation')); }
     get desiredSize() {
       const { stream } = stateOf(this, 'writer');
@@ -876,10 +881,10 @@
       const outHow = [highWaterMark(out, 0), sizeOf(out)], intoHow =
         [highWaterMark(into, 1), sizeOf(into)];
       const call = (f, ...args) => Reflect.apply(f, o, args);
-      const self = () => this[KEY].controller.self;
+      const self = () => recordOf(this).controller.self;
       newTransform(this, (c) => (start ? call(start, c) : undefined),
         transform ? (chunk) => attempt(() => call(transform, chunk, self())) : (chunk) =>
-          attempt(() => transformEnqueue(this[KEY], chunk)),
+          attempt(() => transformEnqueue(recordOf(this), chunk)),
         flush ? () => attempt(() => call(flush, self())) : nothing,
         cancel ? (reason) => attempt(() => call(cancel, reason)) : nothing, intoHow, outHow);
     }
