@@ -6816,6 +6816,63 @@ mod tests {
         }
     }
 
+    /// E140-M2: each character 10px, 5px with `halt`: the lines of `#p`, each run
+    /// with its width.
+    fn trimmed_lines(html: &str, css: &str) -> Vec<String> {
+        struct Halt;
+        impl TextMeasurer for Halt {
+            fn measure(&self, text: &str, q: &FontQuery) -> f32 {
+                let halt = q.features.contains(&(*b"halt", 1));
+                text.chars().count() as f32 * if halt { 5.0 } else { 10.0 }
+            }
+        }
+        let css = format!("body{{margin:0}} #p{{margin:0;font-size:10px;{css}}}");
+        let (doc, t) = build(html, &css);
+        let root = layout(&doc, &t, 800.0, &Halt, &NoImages);
+        let run = |c: &LayoutBox| {
+            format!("{}{}", c.text().unwrap_or(""), c.dimensions().content.width)
+        };
+        line_boxes_of(&root, &doc, "p")
+            .iter()
+            .map(|l| l.children.iter().map(run).collect::<Vec<_>>().join(" "))
+            .collect()
+    }
+
+    #[test]
+    fn text_spacing_trim_between_marks() {
+        let lines = |text: &str, css| trimmed_lines(&format!("<div id=p>{text}</div>"), css);
+        assert_eq!(lines("国（（国", ""), ["国10 （10 （5 国10"]);
+        assert_eq!(lines("国））（国", ""), ["国10 ）5 ）10 （5 国10"]);
+        assert_eq!(lines("国）<b>（国</b>", ""), ["国）20 （5 国10"]);
+        assert_eq!(lines("国） （国", "").join(""), "国）20 （国20");
+        for css in ["text-spacing-trim:space-all", "font-feature-settings:'palt'"] {
+            assert_eq!(lines("国）（国", css), ["国）20 （国20"]);
+        }
+        assert_eq!(lines("国（国", "text-spacing-trim:trim-all"), ["国10 （5 国10"]);
+        // By the language: a colon closes in Simplified Chinese alone.
+        assert_eq!(lines("国：・", ""), ["国：・30"]);
+        let zh = trimmed_lines("<div id=p lang=zh-Hans>国：・</div>", "");
+        assert_eq!(zh, ["国10 ：5 ・10"]);
+    }
+
+    #[test]
+    fn text_spacing_trim_at_line_ends() {
+        let lines = |text: &str, css| trimmed_lines(&format!("<div id=p>{text}</div>"), css);
+        // The closing mark that does not fit is half width, the one that does is not.
+        assert_eq!(lines("国国）国", "width:25px"), ["国10 国10 ）5", "国10"]);
+        assert_eq!(lines("国国）国", "width:30px"), ["国10 国）20", "国10"]);
+        // An opening mark beside another one is full width again at the start of a line.
+        assert_eq!(lines("国）（国", "width:20px"), ["国）20", "（10 国10"]);
+        let first = "width:20px;text-spacing-trim:space-first";
+        assert_eq!(lines("（国（国", first), ["（国20", "（5 国10"]);
+        let start = "width:20px;text-spacing-trim:trim-start";
+        assert_eq!(lines("（国（国", start), ["（5 国10", "（5 国10"]);
+        assert_eq!(lines("国）", "text-spacing-trim:trim-both"), ["国10 ）5"]);
+        // `break-word` does not part a mark set on its own from its text.
+        let css = "width:30px;overflow-wrap:break-word";
+        assert_eq!(lines("国（（国", css), ["国10", "（10 （5 国10"]);
+    }
+
     #[test]
     fn soft_hyphen_breaks_under_manual() {
         // "aaa\u{ad}bbb" after a leading word "x" lands on a non-empty line where

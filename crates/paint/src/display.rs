@@ -6436,7 +6436,7 @@ fn emit_text_vertical(
                     ascent,
                     letter_spacing: style.letter_spacing,
                     word_spacing: style.word_spacing,
-                    features: style.effective_font_features(), // E46-M2
+                    features: style.run_features(b.half), // E46-M2
                     kerning: style.font_kerning,
                     variations: style.font_variations().to_vec(), // E46-M3
                 });
@@ -6466,7 +6466,7 @@ fn emit_text_vertical(
                 ascent,
                 letter_spacing: style.letter_spacing,
                 word_spacing: style.word_spacing,
-                features: style.effective_font_features(), // E46-M2
+                features: style.run_features(b.half), // E46-M2
                 kerning: style.font_kerning,
                 variations: style.font_variations().to_vec(), // E46-M3
             });
@@ -6483,6 +6483,7 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
         return;
     }
     let c = b.dimensions().content;
+    let half = b.half.then(|| style.run_features(true));
     let q = FontQuery {
         family: &style.font_family,
         style: style.font_style,
@@ -6490,7 +6491,7 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
         size: style.font_size,
         letter_spacing: style.letter_spacing,
         word_spacing: style.word_spacing,
-        features: style.font_features(), // E46-M1
+        features: half.as_deref().unwrap_or(style.font_features()), // E46-M1, E140-M2
         kerning: style.font_kerning,
         variations: style.font_variations(), // E46-M3
     };
@@ -6562,7 +6563,7 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
                 ascent: lm.ascent,
                 letter_spacing: style.letter_spacing,
                 word_spacing: style.word_spacing,
-                features: style.effective_font_features(), // E46-M2
+                features: style.run_features(b.half), // E46-M2
                 kerning: style.font_kerning,
                 variations: style.font_variations().to_vec(), // E46-M3
                 blur: s.blur.max(0.0),
@@ -6601,7 +6602,7 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
         ascent: lm.ascent,
         letter_spacing: style.letter_spacing,
         word_spacing: style.word_spacing,
-        features: style.effective_font_features(), // E46-M2
+        features: style.run_features(b.half), // E46-M2
         kerning: style.font_kerning,
         variations: style.font_variations().to_vec(), // E46-M3
     });

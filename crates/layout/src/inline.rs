@@ -6,7 +6,7 @@ use starfish_style::{
     AlignItems, AlignSelf,
     ComputedStyle, Direction, Display, Hyphens, Length, LineBreak, LineHeight, ListStylePosition, Overflow, OverflowWrap, Position,
     StyledTree, TabSize, TextAlign, TextJustify, TextOverflow, TextWrap, UnicodeBidi, VerticalAlign, WhiteSpace,
-    WordBreak, WritingMode,
+    TextSpacingTrim, WordBreak, WritingMode,
 };
 use unicode_bidi::{BidiInfo, Level};
 
@@ -56,6 +56,8 @@ enum PlacedItem {
         spaces_before: u16,
         /// Width of one inter-word space (incl. word-spacing) for this run.
         space_w: f32,
+        /// E140-M2: see `LayoutBox::half`.
+        half: bool,
     },
     /// A pre-laid-out inline-block sub-box (its index into `atomics`).
     Atomic {
@@ -114,6 +116,8 @@ enum CollectedItem {
         /// E108-M7: the run a collapsed space before this word is from, when
         /// not the word's own.
         space_from: Option<BoxStyleRef>,
+        /// E140-M2: one fullwidth mark, half width beside its neighbour.
+        half: bool,
     },
     /// A preserved hard line break (`\n` in pre/pre-wrap/pre-line, E6-M3 §2.3).
     ForcedBreak,
@@ -310,6 +314,7 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                     letter_spacing,
                     word_spacing: style.word_spacing,
                     space_from: None,
+                    half: false,
                 });
             }
             // Pull the marker aside (only the first one matters in practice).
@@ -623,11 +628,13 @@ fn break_opportunities(
         CollectedItem::Atomic { space_before, .. } => space_before.is_some(),
         _ => true,
     };
+    let half = |i: &CollectedItem| matches!(i, CollectedItem::Word { half: true, .. });
     let between = |a: &CollectedItem, b: &CollectedItem| match (a, b) {
         // E108-M6: text that wraps anywhere may break where it starts or ends.
         // shortcut: always, not only when the line has no other break; make
         // it a last resort when a page shows the difference.
-        _ if anywhere(a) || anywhere(b) => true,
+        // (E140-M2: not beside a mark that is a word only because it is half width.)
+        _ if (anywhere(a) || anywhere(b)) && !half(a) && !half(b) => true,
         (CollectedItem::Word { text: ta, .. }, CollectedItem::Word { text: tb, .. }) => {
             let (Some(p), Some(c)) = (ta.chars().next_back(), tb.chars().next()) else { return true };
             let ((wa, la), (wb, lb)) = (text(a), text(b));
@@ -876,6 +883,7 @@ fn collect_segment(
                 letter_spacing: style.letter_spacing,
                 word_spacing: style.word_spacing,
                 space_from: from.take(),
+                half: false,
             });
             spaces = 0;
         }
@@ -1101,6 +1109,206 @@ fn cjk_no_break_after(c: char) -> bool {
         '「' | '『' | '（' | '〔' | '［' | '｛' | '【' | '《' | '〈' | '〖' | '〘'
             | '＄' | '￡' | '￥'
     )
+}
+
+/// E140-M2: what `text-spacing-trim` sees in a character (CSS Text 4 §8.6.3).
+#[derive(Clone, Copy, PartialEq)]
+enum Mark {
+    Open,
+    Close,
+    /// Middle dots, and U+3000, which does the same to its neighbours.
+    Middle,
+    /// Opening / closing punctuation that is not fullwidth.
+    NarrowOpen,
+    NarrowClose,
+    // By the language, see `Mark::of`:
+    Dot,
+    Colon,
+    QuoteOpen,
+    QuoteClose,
+}
+
+impl Mark {
+    fn raw(c: char) -> Option<Mark> {
+        Some(match c {
+            '(' | '[' | '{' => Mark::NarrowOpen,
+            ')' | ']' | '}' => Mark::NarrowClose,
+            '\u{B7}' | '\u{2027}' | '\u{30FB}' | '\u{3000}' => Mark::Middle,
+            '\u{2018}' | '\u{201C}' => Mark::QuoteOpen,
+            '\u{2019}' | '\u{201D}' => Mark::QuoteClose,
+            '、' | '。' | '，' | '．' => Mark::Dot,
+            '：' | '；' => Mark::Colon,
+            '〈' | '《' | '「' | '『' | '【' | '〔' | '〖' | '〘' | '〚' | '\u{301D}'
+            | '（' | '［' | '｛' | '｟' => Mark::Open,
+            '〉' | '》' | '」' | '』' | '】' | '〕' | '〗' | '〙' | '〛'
+            | '\u{301E}' | '\u{301F}' | '）' | '］' | '｝' | '｠' => Mark::Close,
+            _ => return None,
+        })
+    }
+
+    /// `c` in the language of the run `r`: dots are centered in Traditional
+    /// Chinese, colons are not in Simplified Chinese; quotes are fullwidth in both.
+    // shortcut: by language, not by where the font draws them.
+    fn of(c: char, r: &BoxStyleRef, doc: &Document) -> Option<Mark> {
+        let raw = Mark::raw(c)?;
+        if !matches!(raw, Mark::Dot | Mark::Colon | Mark::QuoteOpen | Mark::QuoteClose) {
+            return Some(raw);
+        }
+        let lang = starfish_style::language(doc, r.node()).to_ascii_lowercase();
+        let zh = lang == "zh" || lang.starts_with("zh-");
+        let hant = zh && ["hant", "-tw", "-hk", "-mo"].iter().any(|t| lang.contains(t));
+        Some(match raw {
+            Mark::Dot if hant => Mark::Middle,
+            Mark::Dot => Mark::Close,
+            Mark::Colon if zh && !hant => Mark::Close,
+            Mark::Colon => Mark::Middle,
+            Mark::QuoteOpen if zh => Mark::Open,
+            Mark::QuoteOpen => Mark::NarrowOpen,
+            _ if zh => Mark::Close,
+            _ => Mark::NarrowClose,
+        })
+    }
+}
+
+/// E140-M2: the `text-spacing-trim` of a run: `space-all` where the author chose
+/// the widths of such glyphs with a font feature.
+fn spacing_trim(s: &ComputedStyle) -> TextSpacingTrim {
+    let widths = [b"halt", b"vhal", b"palt", b"vpal", b"hwid", b"pwid", b"chws", b"vchw"];
+    let own = |f: &([u8; 4], u32)| f.1 != 0 && widths.contains(&&f.0);
+    match s.effective_font_features().iter().any(own) {
+        true => TextSpacingTrim::SpaceAll,
+        false => s.text_spacing_trim,
+    }
+}
+
+/// E140-M2: `items` with the marks that `text-spacing-trim` sets half width beside
+/// their neighbour, wherever they are on a line, as words of their own (CSS Text 4
+/// §8.6.2). `None` when no item has a fullwidth mark.
+fn trim_adjacent(
+    items: &[CollectedItem],
+    atomics: &[LayoutBox],
+    doc: &Document,
+    trim: &dyn Fn(&CollectedItem) -> TextSpacingTrim,
+) -> Option<Vec<CollectedItem>> {
+    let marked = |i: &CollectedItem| {
+        let mark = |c: char| !c.is_ascii() && Mark::raw(c).is_some();
+        matches!(i, CollectedItem::Word { text, .. } if !text.is_ascii() && text.chars().any(mark))
+    };
+    if !items.iter().any(marked) {
+        return None;
+    }
+    // Which mark of a pair is half width; a mark is (item, byte, character).
+    type At = (usize, usize, char);
+    let of = |m: At| match &items[m.0] {
+        CollectedItem::Word { style_ref, font_size, .. } => {
+            Mark::of(m.2, style_ref, doc).map(|k| (k, *font_size))
+        }
+        _ => None,
+    };
+    let pair = |p: At, n: At| {
+        let ((a, size_a), (b, size_b)) = (of(p)?, of(n)?);
+        let cut = match (a, b) {
+            (Mark::Open | Mark::Middle | Mark::NarrowOpen, Mark::Open) => n,
+            (Mark::Close, Mark::Open) if size_a >= size_b => n,
+            (Mark::Close, Mark::Open | Mark::Close | Mark::Middle | Mark::NarrowClose) => p,
+            _ => return None,
+        };
+        let trim = trim(&items[cut.0]);
+        (!matches!(trim, TextSpacingTrim::SpaceAll | TextSpacingTrim::TrimAll)).then_some(cut)
+    };
+    let mut cuts: Vec<At> = Vec::new();
+    let mut prev: Option<At> = None;
+    for (i, item) in items.iter().enumerate() {
+        let text = match item {
+            CollectedItem::Word { text, spaces_before: 0, .. } => text,
+            // The edges of inline boxes and out-of-flow boxes do not part marks.
+            CollectedItem::Atomic { atom, space_before: None, .. }
+                if is_edge(&atomics[*atom]) || atomics[*atom].oof_on_line =>
+            {
+                continue
+            }
+            CollectedItem::Word { text, .. } => {
+                prev = None;
+                text
+            }
+            _ => {
+                prev = None;
+                continue;
+            }
+        };
+        let all = marked(item) && trim(item) == TextSpacingTrim::TrimAll;
+        let fullwidth = |m: At| {
+            m.2 != '\u{3000}' && matches!(of(m), Some((Mark::Open | Mark::Close | Mark::Middle, _)))
+        };
+        for (at, c) in text.char_indices() {
+            let here = Mark::raw(c).map(|_| (i, at, c));
+            match (prev, here) {
+                (_, Some(n)) if all => cuts.extend(fullwidth(n).then_some(n)),
+                (Some(p), Some(n)) => cuts.extend(pair(p, n)),
+                _ => {}
+            }
+            prev = here;
+        }
+    }
+    let mut cuts = cuts.into_iter().peekable();
+    let mut out = Vec::with_capacity(items.len() + 2 * cuts.len());
+    for (i, item) in items.iter().enumerate() {
+        let CollectedItem::Word { text: all, .. } = item else {
+            out.push(item.clone());
+            continue;
+        };
+        let mut piece = |from: usize, to: usize, is_half: bool| {
+            let mut item = item.clone();
+            if let CollectedItem::Word { text, spaces_before, space_from, half, .. } = &mut item {
+                *text = all[from..to].to_string();
+                *half = is_half;
+                if from > 0 {
+                    (*spaces_before, *space_from) = (0, None);
+                }
+            }
+            out.push(item);
+        };
+        let mut from = 0;
+        while let Some((_, at, c)) = cuts.next_if(|c| c.0 == i) {
+            if at > from {
+                piece(from, at, false);
+            }
+            from = at + c.len_utf8();
+            piece(at, from, true);
+        }
+        if from < all.len() || from == 0 {
+            piece(from, all.len(), false);
+        }
+    }
+    Some(out)
+}
+
+/// E140-M2: set the first or `last` character of the word `line[at]`, a mark
+/// `full` wide, half width: `to`.
+fn halve(line: &mut Vec<PlacedItem>, at: usize, last: bool, (full, to): (f32, f32)) {
+    let PlacedItem::Word { text, style_ref, y, x, width, half, .. } = &mut line[at] else { return };
+    let mut chars = text.char_indices();
+    let cut = if last { chars.next_back() } else { chars.nth(1) };
+    let cut = cut.map_or(0, |c| c.0);
+    if cut == 0 {
+        (*half, *width) = (true, *width - full + to);
+        return;
+    }
+    let rest = text.split_off(cut);
+    let others = *width - full;
+    let own = if last { others } else { to };
+    (*half, *width) = (!last, own);
+    let next = PlacedItem::Word {
+        text: rest,
+        style_ref: style_ref.clone(),
+        y: *y,
+        x: *x + own,
+        width: if last { to } else { others },
+        spaces_before: 0,
+        space_w: 0.0,
+        half: last,
+    };
+    line.insert(at + 1, next);
 }
 
 /// Parse a positive-integer HTML attribute (`size`/`cols`/`rows`, E14-M1).
@@ -1713,6 +1921,7 @@ fn relay_in_order(words: Vec<PlacedItem>, order: &[usize], l_start: f32) -> Vec<
             width,
             spaces_before,
             space_w,
+            half,
             ..
         } = item
         {
@@ -1735,6 +1944,7 @@ fn relay_in_order(words: Vec<PlacedItem>, order: &[usize], l_start: f32) -> Vec<
                 width,
                 spaces_before,
                 space_w,
+                half,
             });
         }
     }
@@ -1837,6 +2047,7 @@ fn widest_item_width(
                 font_size,
                 letter_spacing,
                 word_spacing,
+                half,
                 ..
             } => {
                 let style = match style_ref {
@@ -1846,7 +2057,7 @@ fn widest_item_width(
                     }
                 };
                 let style = style.unwrap_or(container_style);
-                let feats = style.effective_font_features();
+                let feats = style.run_features(*half);
                 let q = FontQuery {
                     family: &style.font_family,
                     style: style.font_style,
@@ -1942,6 +2153,37 @@ pub(crate) fn layout_inline(
         CollectedItem::Word { text, .. } => Some(text.clone()),
         _ => None,
     });
+    // E140-M2: `marks`: the last character of each item, when a mark not half
+    // width already; empty when there is no fullwidth mark at all.
+    let trim = |i: &CollectedItem| match i {
+        CollectedItem::Word { style_ref, .. } => {
+            spacing_trim(lookup_style(style_ref, styled, &container_style))
+        }
+        _ => TextSpacingTrim::SpaceAll,
+    };
+    let trimmed = trim_adjacent(&items, &atomics, doc, &trim);
+    let last_mark = |i: &CollectedItem| match i {
+        CollectedItem::Word { text, style_ref, half: false, .. } => {
+            let c = text.chars().next_back().filter(|c| Mark::raw(*c).is_some())?;
+            Some((c, style_ref.clone()))
+        }
+        _ => None,
+    };
+    let marks: Vec<_> = trimmed.iter().flatten().map(last_mark).collect();
+    let items = trimmed.unwrap_or(items);
+    // The widths, full and half, of a fullwidth `kind` mark that ends a run `r`.
+    let half_width = |c: char, r: &BoxStyleRef, kind: Mark| {
+        let style = lookup_style(r, styled, &container_style);
+        let trim = spacing_trim(style);
+        let fixed = matches!(trim, TextSpacingTrim::SpaceAll | TextSpacingTrim::TrimAll);
+        if fixed || Mark::of(c, r, doc) != Some(kind) {
+            return None;
+        }
+        let mut buf = [0; 4];
+        let text = &*c.encode_utf8(&mut buf);
+        let width = |half| m.measure(text, &font_query(style, &style.run_features(half)));
+        Some((trim, (width(false), width(true))))
+    };
     let atomics_relative = atomics.iter().any(|a| style_of(styled, a).position == Position::Relative);
     let decos = std::mem::take(&mut collector.decos);
     // Provisional band height for float queries (§3.4): the container's used
@@ -2004,10 +2246,10 @@ pub(crate) fn layout_inline(
     let mut stuck = vec![0.0_f32; items.len()];
     for i in (1..items.len()).rev().filter(|i| wraps && !may_break[*i - 1]) {
         let width = match &items[i] {
-            CollectedItem::Word { text, style_ref, spaces_before, .. } => {
+            CollectedItem::Word { text, style_ref, spaces_before, half, .. } => {
                 let style = lookup_style(style_ref, styled, &container_style);
                 let space = if *spaces_before > 0 { space_of(style_ref) } else { 0.0 };
-                m.measure(text, &font_query(style, &style.effective_font_features())) + space
+                m.measure(text, &font_query(style, &style.run_features(*half))) + space
             }
             // (The space a box ends with hangs.)
             CollectedItem::Atomic { width, .. } => *width,
@@ -2015,6 +2257,14 @@ pub(crate) fn layout_inline(
         };
         stuck[i - 1] = width + stuck[i];
     }
+
+    // E140-M2: the widths of the closing mark at the end of what `item` cannot be
+    // parted from, and the item that is.
+    let end_mark = |item: usize| {
+        let end = (item..marks.len()).find(|&k| k + 1 == marks.len() || may_break[k])?;
+        let (c, r) = marks[end].as_ref()?;
+        Some((end, half_width(*c, r, Mark::Close)?.1))
+    };
 
     // E67-M1 text-wrap: balance. The greedy line breaker is factored into this
     // closure so it can be re-run against a narrower effective wrap width
@@ -2046,6 +2296,7 @@ pub(crate) fn layout_inline(
                        items: Vec<CollectedItem>|
      -> (Vec<Line>, f32) {
         first_end.set(None);
+        let soft = std::cell::Cell::new(false); // E140-M2: the line starts after a soft wrap
         // Greedy line breaking, float-aware. The available band `(start, avail)` is
         // recomputed from `floats` at each line's y. `start`/`cursor_x` are relative
         // to `origin.x`.
@@ -2094,6 +2345,19 @@ pub(crate) fn layout_inline(
                 matches!(i, PlacedItem::Atomic { atom, .. } if is_edge(&atomics[*atom]) && !is_start_edge(&atomics[*atom]))
             };
             let ends = items.iter().rev().take_while(|i| is_end(i)).count();
+            // E140-M2: `trim-both`: a closing mark at the end of a line is half width.
+            soft.set(!forced_end);
+            if let Some(i) = (items.len() - ends).checked_sub(1).filter(|_| !marks.is_empty()) {
+                let mark = match &items[i] {
+                    PlacedItem::Word { text, style_ref, half: false, .. } => {
+                        text.chars().next_back().and_then(|c| half_width(c, style_ref, Mark::Close))
+                    }
+                    _ => None,
+                };
+                if let Some((TextSpacingTrim::TrimBoth, widths)) = mark {
+                    halve(&mut items, i, true, widths);
+                }
+            }
             for i in (items.len() - ends).max(1)..items.len() {
                 let right = items[i - 1].right_edge();
                 if let PlacedItem::Atomic { x, .. } = &mut items[i] {
@@ -2203,6 +2467,7 @@ pub(crate) fn layout_inline(
                 width,
                 spaces_before: 0,
                 space_w: 0.0,
+                half: false,
             });
             cursor_x = stop;
             continue;
@@ -2218,13 +2483,14 @@ pub(crate) fn layout_inline(
                 letter_spacing,
                 word_spacing,
                 space_from,
+                half,
             } => {
                 let style = match style_ref {
                     BoxStyleRef::Node(id) | BoxStyleRef::Anonymous(id) => styled.get(*id),
                     BoxStyleRef::Generated { origin, side } => styled.pseudo_style(*origin, side.clone()),
                 };
                 let style = style.unwrap_or(&container_style);
-                let feats = style.effective_font_features(); // E46-M2
+                let feats = style.run_features(*half); // E46-M2
                 let q = FontQuery {
                     family: &style.font_family,
                     style: style.font_style,
@@ -2331,6 +2597,7 @@ pub(crate) fn layout_inline(
                                 width: pw,
                                 spaces_before: spc,
                                 space_w: psp,
+                                half: false,
                             });
                             commit_line(
                                 &mut cur,
@@ -2361,6 +2628,7 @@ pub(crate) fn layout_inline(
                             width: tail_w,
                             spaces_before: spc,
                             space_w: psp,
+                            half: false,
                         });
                         cursor_x = x + tail_w;
                         break;
@@ -2389,6 +2657,7 @@ pub(crate) fn layout_inline(
                         width: tail_w,
                         spaces_before: spc,
                         space_w: psp,
+                        half: false,
                     });
                     cursor_x = x + tail_w;
                     break;
@@ -2491,6 +2760,7 @@ pub(crate) fn layout_inline(
                             width: 0.0,
                             spaces_before: sp_before,
                             space_w: per_space,
+                            half: false,
                         });
                     }
                     // (E118-M4: not where the line may not break, `may_break`.)
@@ -2568,6 +2838,7 @@ pub(crate) fn layout_inline(
                             width: piece_w,
                             spaces_before: spc,
                             space_w: if first_piece { per_space } else { 0.0 },
+                            half: false,
                         });
                         cursor_x = x + piece_w;
                         idx += take;
@@ -2622,6 +2893,7 @@ pub(crate) fn layout_inline(
                         width: 0.0,
                         spaces_before: sp_before,
                         space_w: per_space,
+                        half: false,
                     });
                     commit_line(&mut cur, &mut line_start, &mut line_avail, &mut line_y, false);
                     (space_w, sp_before) = (0.0, 0);
@@ -2632,6 +2904,11 @@ pub(crate) fn layout_inline(
             // (A space at the start of a wrapped line goes.)
             line_start + if std::mem::take(&mut wrapped) { 0.0 } else { space_w }
         } else if !wraps || !breaks || hangs || cursor_x + space_w + needed - hang_w <= line_start + line_avail + FITS {
+            cursor_x + space_w
+        } else if end_mark(item_i).is_some_and(|(_, (full, half))| {
+            cursor_x + space_w + with_stuck - full + half <= line_start + line_avail + FITS
+        }) {
+            // E140-M2: it fits when the closing mark at its end is half width.
             cursor_x + space_w
         } else {
             // Wrap: commit the current line, advance y, recompute the band.
@@ -2650,8 +2927,16 @@ pub(crate) fn layout_inline(
             CollectedItem::Word {
                 text: word,
                 style_ref,
+                half,
                 ..
             } => {
+                let first = !marks.is_empty()
+                    && cur.iter().all(|i| {
+                        matches!(i, PlacedItem::Atomic { atom, .. }
+                            if is_edge(&atomics[*atom]) || atomics[*atom].oof_on_line)
+                    });
+                let start = word.chars().next().filter(|_| first);
+                let open = start.and_then(|c| half_width(c, &style_ref, Mark::Open));
                 cur.push(PlacedItem::Word {
                     text: word,
                     style_ref,
@@ -2660,7 +2945,37 @@ pub(crate) fn layout_inline(
                     width,
                     spaces_before: sp_before,
                     space_w: per_space,
+                    half,
                 });
+                // E140-M2: the opening mark that starts a line and the closing one
+                // that ends it (CSS Text 4 §8.6).
+                if let Some((trim, (full, to))) = open {
+                    let trims = match trim {
+                        TextSpacingTrim::TrimStart | TextSpacingTrim::TrimBoth => true,
+                        TextSpacingTrim::SpaceFirst => soft.get(),
+                        _ => false,
+                    };
+                    match cur.last_mut() {
+                        Some(PlacedItem::Word { half, width, .. }) if *half && !trims => {
+                            (*half, *width) = (false, full);
+                        }
+                        _ if trims && !half => {
+                            let at = cur.len() - 1;
+                            halve(&mut cur, at, false, (full, to));
+                        }
+                        _ => {}
+                    }
+                }
+                let right = |cur: &[PlacedItem]| cur.last().map_or(0.0, PlacedItem::right_edge);
+                let end = line_start + line_avail + FITS;
+                if wraps && right(&cur) > end {
+                    let mark = end_mark(item_i).filter(|e| e.0 == item_i).map(|e| e.1);
+                    if let Some(w) = mark.filter(|w| right(&cur) - w.0 + w.1 <= end) {
+                        let at = cur.len() - 1;
+                        halve(&mut cur, at, true, w);
+                    }
+                }
+                cursor_x = right(&cur);
             }
             CollectedItem::Atomic { atom, height, .. } => {
                 cur.push(PlacedItem::Atomic {
@@ -3022,6 +3337,7 @@ pub(crate) fn layout_inline(
                     y,
                     x,
                     width,
+                    half,
                     ..
                 } => {
                     let pos = aligner.pos(&style_ref);
@@ -3031,6 +3347,7 @@ pub(crate) fn layout_inline(
                     let kind = if marker { BoxKind::Marker } else { BoxKind::TextRun };
                     let mut frag = LayoutBox::new(kind, style_ref);
                     frag.text = Some(text);
+                    frag.half = half;
                     let mut rect = phys(x, width, cross);
                     rect.y += y;
                     frag.dimensions.content = rect;
@@ -3509,6 +3826,7 @@ fn clamp_ellipsize(
     {
         let mut t = frag.text.take().unwrap();
         t.push('\u{2026}');
+        frag.half = false;
         frag.dimensions.content.width = m.measure(&t, q);
         frag.text = Some(t);
     }
@@ -3561,7 +3879,7 @@ fn apply_ellipsis(
             continue;
         };
         let style = style_of(styled, frag);
-        let feats = style.effective_font_features();
+        let feats = style.run_features(frag.half);
         let q = font_query(&style, &feats);
         let budget = (limit_x - fx).max(0.0);
         let mut prefix = String::new();
