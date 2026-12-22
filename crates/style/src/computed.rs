@@ -174,6 +174,14 @@ pub enum TrackSize {
     FitContent(f32), // E50-M2
 }
 
+/// E141-M3: how many sets of line names follow `subgrid`, without those in its
+/// `repeat(auto-fill)`: how many sets come before it and are in it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct SubgridLines {
+    pub sets: usize,
+    pub repeat: Option<(usize, usize)>,
+}
+
 /// `repeat(auto-fill|auto-fit, <track>)` (E50-M3). The repeat count depends on
 /// the container size, so it can't be expanded at parse time; we store the
 /// repeated tracks + kind and expand it at layout time.
@@ -341,6 +349,9 @@ pub enum Float {
     None,
     Left,
     Right,
+    /// E141-M1: by the direction of the containing block.
+    InlineStart,
+    InlineEnd,
 }
 
 /// `clear`. Initial `None`; NOT inherited.
@@ -350,6 +361,8 @@ pub enum Clear {
     Left,
     Right,
     Both,
+    InlineStart, // E141-M1
+    InlineEnd,
 }
 
 /// `column-span` (E66-M2). Initial `None`; NOT inherited. `All` makes a block
@@ -2508,7 +2521,8 @@ pub struct ComputedStyle {
     pub grid_masonry_rows: bool,
     /// `grid-template-columns: subgrid` (E31-M3): this grid adopts its parent
     /// grid's column tracks (spanned by its placement) instead of its own.
-    pub subgrid_columns: bool,
+    pub subgrid_columns: Option<SubgridLines>,
+    pub subgrid_rows: Option<SubgridLines>, // E141-M3
 
     // grid item (E5-M1)
     pub grid_column: GridLine,
@@ -3208,8 +3222,8 @@ impl ComputedStyle {
             flex_grow: 0.0,
             flex_shrink: 1.0,
             flex_basis: Length::Auto,
-            row_gap: Length::Px(0.0),
-            column_gap: Length::Px(0.0),
+            row_gap: Length::Auto, // `normal`
+            column_gap: Length::Auto,
             column_count: None,
             column_width: None,
             column_rule_width: 0.0,
@@ -3228,7 +3242,8 @@ impl ComputedStyle {
             grid_auto_columns: Vec::new(),
             grid_auto_rows: Vec::new(),
             grid_masonry_rows: false,
-            subgrid_columns: false,
+            subgrid_columns: None,
+            subgrid_rows: None,
             grid_column: GridLine::AUTO,
             grid_row: GridLine::AUTO,
             justify_items: AlignItems::Normal,

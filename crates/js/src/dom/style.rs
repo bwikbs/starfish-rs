@@ -203,6 +203,25 @@ fn normalize_value(prop: &str, raw: &str) -> Option<String> {
         }
         _ => {}
     }
+    // E141-M2: a number is canonical; so are the rows of `grid-template-areas`.
+    if matches!(prop, "flex-grow" | "flex-shrink") {
+        return Some(raw.trim().parse::<f32>().map_or_else(|_| raw.to_string(), |n| n.to_string()));
+    }
+    if prop == "grid-template-areas" && lower != "none" {
+        let cell = |word: &str| {
+            if word.chars().all(|c| c == '.') { ".".to_string() } else { word.to_string() }
+        };
+        let row = |c: starfish_css::Component| match c {
+            starfish_css::Component::Str(s) => {
+                let cells: Vec<_> = s.split_ascii_whitespace().map(cell).collect();
+                Some(format!("\"{}\"", cells.join(" ")))
+            }
+            _ => None,
+        };
+        let rows: Option<Vec<_>> =
+            starfish_css::parse_component_values(raw).into_iter().map(row).collect();
+        return Some(rows?.join(" "));
+    }
     // E113-M1: a gap of `0` is written `0px`; E116-M3: an outline width or
     // offset too.
     // E140-M8: and `letter-spacing`, `word-spacing`.

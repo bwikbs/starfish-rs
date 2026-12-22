@@ -365,14 +365,13 @@ pub fn declaration_valid(name: &str, value: &str) -> Option<bool> {
         return Some(true);
     }
     // E98-M6: a valid value the cascade doesn't apply stays undecided rather
-    // than invalid: a sizing / flow-relative keyword, a string, or a
+    // than invalid: a sizing keyword, a string, or a
     // single length math function (`calc(40% + 5px)`). Anything else — extra
     // components, a malformed or mistyped function — is still probed.
     let v = value.trim().to_ascii_lowercase();
     let sizing = name.ends_with("width") || name.ends_with("height") || name == "flex-basis";
     let keyword = match v.as_str() {
         "stretch" => sizing,
-        "inline-start" | "inline-end" => name == "float" || name == "clear",
         _ => false,
     };
     let strings = name != "grid-template-areas"; // which reads them all
@@ -423,7 +422,8 @@ const PERTURBED: &str = "display:block;position:absolute;float:left;clear:both;\
     clip-path:circle(7px);outline-width:7px;outline-style:solid;outline-offset:7px;\
     border-image-outset:7px;border-image-width:7px;border-image-repeat:round;border-image-source:url(x);\
     text-wrap-mode:nowrap;text-wrap-style:balance;font-kerning:none;\
-    text-spacing-trim:space-all;font-variant-east-asian:ruby;clip:rect(1px,2px,3px,4px)";
+    text-spacing-trim:space-all;font-variant-east-asian:ruby;clip:rect(1px,2px,3px,4px);\
+    direction:rtl"; // E141-M2
 
 fn perturbed_style() -> ComputedStyle {
     thread_local! {
@@ -1658,13 +1658,13 @@ pub(crate) fn apply_declaration(
             }
         }
         "flex-grow" => {
-            if let Some(g) = single_number(comps) {
-                style.flex_grow = g.max(0.0);
+            if let Some(g) = single_number(comps).filter(|g| *g >= 0.0) {
+                style.flex_grow = g;
             }
         }
         "flex-shrink" => {
-            if let Some(s) = single_number(comps) {
-                style.flex_shrink = s.max(0.0);
+            if let Some(s) = single_number(comps).filter(|s| *s >= 0.0) {
+                style.flex_shrink = s;
             }
         }
         "flex-basis" => {
@@ -1674,8 +1674,16 @@ pub(crate) fn apply_declaration(
         }
         "flex" => apply_flex_shorthand(style, comps, em_basis, rem, vp),
 
-        "row-gap" => set_len_no_auto(comps, em_basis, rem, vp, &mut style.row_gap),
-        "column-gap" => set_len_no_auto(comps, em_basis, rem, vp, &mut style.column_gap),
+        "row-gap" => {
+            if let Some(gap) = gap_of(comps, em_basis, rem, vp) {
+                style.row_gap = gap;
+            }
+        }
+        "column-gap" => {
+            if let Some(gap) = gap_of(comps, em_basis, rem, vp) {
+                style.column_gap = gap;
+            }
+        }
         "gap" => apply_gap_shorthand(style, comps, em_basis, rem, vp),
 
         // multi-column (E18-M2)
@@ -1774,13 +1782,6 @@ pub(crate) fn apply_declaration(
         },
 
         "grid-template-columns" => {
-            // E31-M3: `subgrid` adopts the parent grid's column tracks.
-            if let [Component::Keyword(k)] = comps {
-                if k.eq_ignore_ascii_case("subgrid") {
-                    style.subgrid_columns = true;
-                    return false;
-                }
-            }
             if let Some(list) = grid::track_list(comps, u) {
                 grid::set_columns(style, list);
             }
@@ -2481,6 +2482,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
                 grid_template_rows,
                 grid_template_rows_autorepeat,
                 grid_row_names,
+                subgrid_rows,
                 grid_masonry_rows
             )
         }
@@ -2508,6 +2510,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
             grid_column_names,
             grid_template_areas,
             subgrid_columns,
+            subgrid_rows,
             grid_masonry_rows
         ),
         // E108-M7
@@ -2520,6 +2523,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
             grid_column_names,
             grid_template_areas,
             subgrid_columns,
+            subgrid_rows,
             grid_masonry_rows,
             grid_auto_rows,
             grid_auto_columns,
@@ -5162,6 +5166,9 @@ fn as_display(comps: &[Component]) -> Option<Display> {
             let (a, b) = (a.to_ascii_lowercase(), b.to_ascii_lowercase());
             let is_outer = |s: &str| matches!(s, "block" | "inline" | "run-in");
             let (outer, inner) = if is_outer(&a) { (a, b) } else { (b, a) };
+            if !is_outer(&outer) {
+                return None; // E141-M2: `flex inline-flex`
+            }
             let inline = outer == "inline";
             match inner.as_str() {
                 "flow" => Some(if inline { Display::Inline } else { Display::Block }),
@@ -5238,6 +5245,15 @@ fn align_items_of(comps: &[Component]) -> Option<AlignItems> {
             "baseline" => Some(AlignItems::Baseline),
             _ => None,
         },
+        // E141-M4
+        [Component::Keyword(k), Component::Keyword(b)] if b.eq_ignore_ascii_case("baseline") => {
+            match k.to_ascii_lowercase().as_str() {
+                "first" => Some(AlignItems::Baseline),
+                // shortcut: its fallback, the end; align last baselines when a page does.
+                "last" => Some(AlignItems::FlexEnd),
+                _ => None,
+            }
+        }
         _ => None,
     }
 }
@@ -5257,6 +5273,15 @@ fn align_self_of(comps: &[Component]) -> Option<AlignSelf> {
             "baseline" => Some(AlignSelf::Baseline),
             _ => None,
         },
+        // E141-M4
+        [Component::Keyword(k), Component::Keyword(b)] if b.eq_ignore_ascii_case("baseline") => {
+            match k.to_ascii_lowercase().as_str() {
+                "first" => Some(AlignSelf::Baseline),
+                // shortcut: its fallback, the end; align last baselines when a page does.
+                "last" => Some(AlignSelf::FlexEnd),
+                _ => None,
+            }
+        }
         _ => None,
     }
 }
@@ -5285,9 +5310,11 @@ fn single_number(comps: &[Component]) -> Option<f32> {
     }
 }
 
-fn set_len_no_auto(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport, slot: &mut Length) {
-    if let Some(l) = as_length_no_auto(comps, em_basis, rem, vp) {
-        *slot = l;
+/// One value of `gap`. E141-M3: `normal` is `Length::Auto`.
+fn gap_of(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport) -> Option<Length> {
+    match comps {
+        [Component::Keyword(k)] if k.eq_ignore_ascii_case("normal") => Some(Length::Auto),
+        _ => as_length_no_auto(comps, em_basis, rem, vp),
     }
 }
 
@@ -5333,6 +5360,9 @@ fn apply_flex_shorthand(
     for c in comps {
         match c {
             Component::Number(n) => {
+                if grow.is_some() && basis.is_some() {
+                    return; // E141-M2: the basis is not between the factors
+                }
                 if grow.is_none() {
                     grow = Some(*n);
                 } else if shrink.is_none() {
@@ -5352,7 +5382,9 @@ fn apply_flex_shorthand(
     if grow.is_some() || shrink.is_some() || basis.is_some() {
         style.flex_grow = grow.unwrap_or(0.0).max(0.0);
         style.flex_shrink = shrink.unwrap_or(1.0).max(0.0);
-        style.flex_basis = basis.unwrap_or(Length::Px(0.0)); // omitted basis = 0
+        // E141-M2: an omitted basis is `0%`, the content's size where the
+        // container has no definite size.
+        style.flex_basis = basis.unwrap_or(Length::Percent(0.0));
     }
 }
 
@@ -5366,7 +5398,7 @@ fn apply_gap_shorthand(
 ) {
     let mut lens = Vec::with_capacity(2);
     for c in comps {
-        if let Some(l) = as_length_no_auto(std::slice::from_ref(c), em_basis, rem, vp) {
+        if let Some(l) = gap_of(std::slice::from_ref(c), em_basis, rem, vp) {
             lens.push(l);
         }
     }
@@ -5436,6 +5468,8 @@ fn float_of(comps: &[Component]) -> Option<Float> {
             "none" => Some(Float::None),
             "left" => Some(Float::Left),
             "right" => Some(Float::Right),
+            "inline-start" => Some(Float::InlineStart), // E141-M1
+            "inline-end" => Some(Float::InlineEnd),
             _ => None,
         },
         _ => None,
@@ -5449,6 +5483,8 @@ fn clear_of(comps: &[Component]) -> Option<Clear> {
             "left" => Some(Clear::Left),
             "right" => Some(Clear::Right),
             "both" => Some(Clear::Both),
+            "inline-start" => Some(Clear::InlineStart), // E141-M1
+            "inline-end" => Some(Clear::InlineEnd),
             _ => None,
         },
         _ => None,
@@ -5672,8 +5708,6 @@ fn size_is_absolute(comps: &[Component]) -> Option<bool> {
 /// [/ <line-height>]? <family>#`, or one system font keyword. A valid value
 /// resets every font longhand it does not mention; an invalid one (no size, no
 /// family, junk) is ignored whole.
-// shortcut: an `em` line-height resolves against the shorthand's own size even
-// when another `font-size` declaration wins the cascade.
 // shortcut: a repeated prefix part (`bold bold`) is not rejected.
 fn apply_font_shorthand(style: &mut ComputedStyle, comps: &[Component], ctx: EmContext<'_>) {
     let mut f = ComputedStyle::initial();
@@ -5750,6 +5784,17 @@ fn apply_font_shorthand(style: &mut ComputedStyle, comps: &[Component], ctx: EmC
     f.font_size = size;
     f.font_size_absolute = size_is_absolute(size_of).unwrap_or(style.font_size_absolute);
     copy_property(style, &f, "font");
+}
+
+/// E141-M2: the line height of the `font` shorthand `comps`, when it is in the
+/// `em` of the element, whose size another declaration has set.
+pub(crate) fn font_line_height(style: &mut ComputedStyle, comps: &[Component], ctx: EmContext<'_>) {
+    let slash = comps.iter().position(|c| matches!(c, Component::Raw(s) if s == "/"));
+    if let Some(lh @ Component::Dimension { .. }) = slash.and_then(|i| comps.get(i + 1)) {
+        let lh = std::slice::from_ref(lh);
+        let of = line_height_of(lh, style.font_size, ctx.root_font_size, ctx.viewport);
+        style.line_height = of.unwrap_or(style.line_height);
+    }
 }
 
 fn line_height_of(
@@ -8168,6 +8213,7 @@ mod e34m3_tests {
         assert_eq!(as_display(&[kw("run-in")]), Some(Display::Block));
         // bogus → None (caller leaves inherited/initial)
         assert_eq!(as_display(&[kw("frob"), kw("nicate")]), None);
+        assert_eq!(as_display(&[kw("flex"), kw("inline-flex")]), None); // E141-M2
     }
 }
 
@@ -8905,10 +8951,11 @@ mod e107_tests {
             let s = apply_all(&[("flex", "2 3 9px"), ("flex", v)]);
             (s.flex_grow, s.flex_shrink, s.flex_basis)
         };
-        for v in ["0 0 4", "0 1 1", "1 1 0 0", "1 1 -5px", "1 2px 3px"] {
+        for v in ["0 0 4", "0 1 1", "1 1 0 0", "1 1 -5px", "1 2px 3px", "1 0% 1"] {
             assert_eq!(flex(v), (2.0, 3.0, Length::Px(9.0)), "{v}");
         }
         assert_eq!(flex("0 1 0"), (0.0, 1.0, Length::Px(0.0)));
+        assert_eq!(flex("1"), (1.0, 1.0, Length::Percent(0.0))); // E141-M2
     }
 
     #[test]
@@ -9106,8 +9153,12 @@ mod e107_m7_tests {
         ] {
             assert_eq!(declaration_valid(p, v), Some(false), "{p}: {v}");
         }
+        // E141-M2
+        let bad = [("direction", "ltr rtl"), ("grid-template-areas", "'$'"), ("flex-grow", "-1")];
+        for (p, v) in bad {
+            assert_eq!(declaration_valid(p, v), Some(false), "{p}: {v}");
+        }
         // Valid values the cascade doesn't apply stay undecided (E98-M6).
-        assert_eq!(declaration_valid("float", "inline-end"), None);
         // E140-M8
         assert_eq!(declaration_valid("letter-spacing", "calc(4% + 5px)"), Some(true));
         assert_eq!(declaration_valid("word-spacing", "20"), Some(false));

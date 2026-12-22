@@ -48,7 +48,7 @@ pub use computed::{
     ContentVisibility, Direction, Display, Easing, EmphasisMark, EmphasisShape,
     FilterFn, FlexDirection, FlexWrap, Float, FontKerning, FontStyle, FontVariantCaps,
     FontVariantLigatures, FontVariantNumeric, FontWeight, GradientStop, GradientStopPos,
-    AutoRepeatKind, GridAutoRepeat, GridLine,
+    AutoRepeatKind, GridAutoRepeat, GridLine, SubgridLines,
     GridPlacement, Hyphens, ImageRendering, IndividualTransform, Isolation, JumpTerm,
     JustifyContent, Length, LengthPct,
     LineHeight, LinearGradient, ListStylePosition, ListStyleType, MaskComposite,
@@ -4479,6 +4479,9 @@ mod tests {
         assert_eq!(font_p("p { font: calc(10px + 5px) serif }").font_size, 15.0);
         // An `em` line-height resolves against the shorthand's size.
         assert_eq!(font_p("p { font: 20px/1.5em serif }").line_height, LineHeight::Px(30.0));
+        // E141-M2: of the element's own size.
+        let s = font_p("p { font: 20px/1.5em serif; font-size: 40px }");
+        assert_eq!(s.line_height, LineHeight::Px(60.0));
         assert_eq!(font_p("p { --f: bold 20px serif; font: var(--f) }").font_size, 20.0);
     }
 
@@ -5262,12 +5265,12 @@ mod tests {
             (1.0, 1.0, Length::Auto)
         );
 
-        // single number = grow; omitted basis defaults to 0.
+        // single number = grow; omitted basis defaults to 0%.
         let (doc3, t3) = style("<div>x</div>", "div { flex: 1 }");
         let d3 = t3.computed(find(&doc3, "div"));
         assert_eq!(
             (d3.flex_grow, d3.flex_shrink, d3.flex_basis.clone()),
-            (1.0, 1.0, Length::Px(0.0))
+            (1.0, 1.0, Length::Percent(0.0))
         );
 
         let (doc4, t4) = style("<div>x</div>", "div { flex: 2 3 40px }");
@@ -5292,7 +5295,7 @@ mod tests {
 
         let (doc3, t3) = style("<div>x</div>", "div { column-gap: 12px }");
         let d3 = t3.computed(find(&doc3, "div"));
-        assert_eq!(d3.row_gap, Length::Px(0.0));
+        assert_eq!(d3.row_gap, Length::Auto); // `normal`
         assert_eq!(d3.column_gap, Length::Px(12.0));
     }
 
@@ -6035,7 +6038,7 @@ mod tests {
         let p = t.computed(find(&doc, "p"));
         assert_eq!(p.flex_grow, 0.0);
         assert_eq!(p.align_items, AlignItems::Normal);
-        assert_eq!(p.row_gap, Length::Px(0.0));
+        assert_eq!(p.row_gap, Length::Auto);
         assert_ne!(p.display, Display::Flex);
     }
 

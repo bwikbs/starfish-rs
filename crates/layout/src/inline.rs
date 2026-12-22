@@ -20,7 +20,7 @@ use crate::block::{
 use crate::boxtree::{is_normal_flow, is_out_of_flow, style_of, BoxKind, BoxStyleRef, LayoutBox};
 use crate::cache::LayoutCache;
 use crate::dimensions::{Dimensions, Rect};
-use crate::float::FloatContext;
+use crate::float::{FloatContext, FloatSide};
 use crate::measure::{FontQuery, ImageSource, NaturalSize, LineMetrics, TextMeasurer};
 
 /// Used line-height in px for a style in a font (§4.3).
@@ -213,6 +213,7 @@ struct Collector<'a> {
     cache: &'a LayoutCache,
     /// Containing block for laying out inline-block sub-boxes.
     cb: Dimensions,
+    /// The lines run down the page.
     vertical: bool,
     out: Vec<CollectedItem>,
     /// Pre-laid-out inline-block sub-boxes, indexed by `CollectedItem::Atomic`.
@@ -231,7 +232,7 @@ impl Collector<'_> {
     /// Add the laid out atomic inline `sub`.
     fn push_atomic(&mut self, sub: LayoutBox) {
         let mb = sub.dimensions.margin_box();
-        // E140-M4: a vertical line goes down.
+        // E140-M4, E141-M6: along the line and across it; a vertical line goes down.
         let (width, height) = match self.vertical {
             true => (mb.height, mb.width),
             false => (mb.width, mb.height),
@@ -2221,15 +2222,9 @@ pub(crate) fn layout_inline(
     let origin = b.dimensions.content;
     // E18-M3 vertical writing modes: the inline axis runs along Y, the block axis
     // (line stacking) along X. The wrap measure is the container's inline extent:
-    // height in vertical, width in horizontal. E140-M4: one of no height (`auto`)
-    // wraps at the height of its containing block, or overflows as one column.
-    // shortcut: its own height stays 0; give it the extent of its lines when
-    // vertical blocks are sized by their inline axis.
+    // height in vertical, width in horizontal.
     let vertical = container_style.writing_mode.is_vertical();
-    let auto_height = origin.height <= 0.0 && matches!(container_style.height, Length::Auto);
-    let avail = if vertical && auto_height {
-        b.cb_height.filter(|h| *h > 0.0).unwrap_or(1e6)
-    } else if vertical {
+    let avail = if vertical {
         origin.height
     } else {
         origin.width
@@ -3129,6 +3124,7 @@ pub(crate) fn layout_inline(
             })
         };
         let before = floats.len();
+        atomics[i].cb_rtl = container_style.direction == Direction::Rtl; // E141-M1
         for y in [y, below] {
             place_float(&mut atomics[i], &st, b.dimensions, y, styled, doc, m, images, floats, cache);
             let fits = atomics[i].dimensions.margin_box().width <= room + 0.01;
@@ -3136,6 +3132,16 @@ pub(crate) fn layout_inline(
                 break;
             }
             floats.truncate(before);
+        }
+        if vertical {
+            // E141-M6: at the first line, its side the top or the bottom.
+            // shortcut: the lines do not go around it.
+            let (mb, end) = (atomics[i].dimensions.margin_box(), b.dimensions.content);
+            let first = container_style.writing_mode == WritingMode::VerticalRl;
+            let x = if first { origin.x + end.width - mb.width } else { origin.x };
+            let to_end = crate::block::float_side(st.float, atomics[i].cb_rtl) == FloatSide::Right;
+            let y = if to_end { origin.y + end.height - mb.height } else { origin.y };
+            translate_box(&mut atomics[i], x - mb.x, y - mb.y);
         }
     }
     // E115-M3: the first line in the first-line styles. Broken once with every
@@ -3387,7 +3393,7 @@ pub(crate) fn layout_inline(
                 x: lx,
                 y: origin.y,
                 width: line_height,
-                height: if auto_height { 0.0 } else { l_avail },
+                height: l_avail,
             }
         } else {
             Rect {
@@ -3454,9 +3460,10 @@ pub(crate) fn layout_inline(
                             target.x = origin.x + if rtl { origin.width } else { 0.0 };
                             target.y += if item_i > 0 { line_height } else { 0.0 };
                         }
-                        // E133-M1: in rtl its right edge is there.
-                        let end = (0.0, 0.0, [(1.0, false), (0.0, false)]);
-                        sub.static_align = (rtl && !vertical).then_some(end);
+                        // E133-M1: in rtl its right edge is there; E141-M6: so it
+                        // is on a line of `vertical-rl`.
+                        let end = (0.0, 0.0, [(1.0, None), (0.0, None)]);
+                        sub.static_align = (rtl && !vertical || vrl).then_some(end);
                     } else {
                         target.y += y;
                     }
@@ -3714,11 +3721,12 @@ pub(crate) fn layout_inline(
     // E108-M7: `position: relative` moves the atomic inlines and inline boxes.
     let relative = |r: &BoxStyleRef| lookup_style(r, styled, &container_style).position == Position::Relative;
     if decos.iter().any(relative) || atomics_relative {
+        let cb_h = b.children.first().and_then(|c| c.cb_height); // E141-M2: `b`'s own height
         let offset = |k: &LayoutBox| {
             let up = std::iter::successors(Some(k.style.node()), |&n| doc.parent(n));
             let inside = up.take_while(|&n| n != b.style.node()).filter_map(|n| styled.get(n));
             inside
-                .map(|s| relative_offset(s, origin.width, k.cb_height, dir == Direction::Rtl))
+                .map(|s| relative_offset(s, origin.width, cb_h, dir == Direction::Rtl))
                 .fold((0.0, 0.0), |a, d| (a.0 + d.0, a.1 + d.1))
         };
         for k in line_boxes.iter_mut().flat_map(|l| &mut l.children) {
@@ -4344,6 +4352,10 @@ fn atomic_baseline_from_top(
     m: &dyn TextMeasurer,
 ) -> f32 {
     let mb = sub.dimensions.margin_box();
+    // E141-M6: the lines of a vertical box are not on that baseline.
+    if style.writing_mode.is_vertical() && sub.kind == BoxKind::InlineBlock {
+        return mb.height;
+    }
     // E131-M2: an anonymous inline-table has its parent's style; its first.
     let last = matches!(style.display, Display::InlineBlock | Display::Inline | Display::Block)
         && sub.part != Some(Display::InlineTable);
@@ -4397,6 +4409,9 @@ fn line_baseline(b: &LayoutBox, last: bool, doc: &Document, styled: &StyledTree,
         _ => line_baseline(child, last, doc, styled, m),
     };
     let style = style_of(styled, b);
+    if style.writing_mode.is_vertical() {
+        return None; // E141-M6
+    }
     // A scroll container's is in its border box (CSS Align 3 §9.1).
     let clamp = |y: f32| {
         let edge = b.dimensions.border_box();

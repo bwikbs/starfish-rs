@@ -13,7 +13,7 @@ use std::borrow::Cow;
 use starfish_dom::Document;
 use starfish_style::{
     AlignItems, AlignSelf, ComputedStyle, ContentSize, Direction, Display, FlexWrap, JustifyContent,
-    Length, StyledTree,
+    Length, Position, StyledTree, WritingMode,
 };
 
 use crate::block::{
@@ -103,7 +103,10 @@ impl Cx<'_> {
             BoxStyleRef::Anonymous(_) => self.uses_height(c),
             _ => {
                 let s = style_of(self.styled, c);
-                percent(&s.height) || percent(&s.min_height) || percent(&s.max_height)
+                // E141-M2: so does how far a relative box is moved.
+                let moved = percent(&s.top) || percent(&s.bottom);
+                let sized = percent(&s.height) || percent(&s.min_height) || percent(&s.max_height);
+                sized || moved && s.position == Position::Relative
             }
         };
         self.fills_height(child) || child.children.iter().any(in_percent)
@@ -156,7 +159,6 @@ struct FlexLine {
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn layout_flex(
     b: &mut LayoutBox,
-    containing: Dimensions,
     self_style: &ComputedStyle,
     def_h: Option<f32>,
     styled: &StyledTree,
@@ -166,29 +168,38 @@ pub(crate) fn layout_flex(
     cache: &LayoutCache,
 ) -> f32 {
     let dir = self_style.flex_direction;
-    let row = dir.is_row();
+    let row = main_is_horizontal(self_style);
     let content = b.dimensions.content;
     let cx = Cx { styled, doc, m, images, cache, cbw: content.width, probe: b.probe };
-
-    let gap = |l| resolve_or_zero(l, containing.content.width);
-    let (row_gap, col_gap) = (gap(&self_style.row_gap), gap(&self_style.column_gap));
-    let (main_gap, cross_gap) = if row { (col_gap, row_gap) } else { (row_gap, col_gap) };
 
     // The content height within the container's min / max-height.
     let d = b.dimensions;
     let pb_v = d.padding.top + d.padding.bottom + d.border.top + d.border.bottom;
+    let pb_h = d.padding.left + d.padding.right + d.border.left + d.border.right;
     let cb_height = b.cb_height;
     let limit = |h: f32| clamp_height(h, self_style, cb_height, pb_v);
+    // E141-M6: in a vertical writing mode an `auto` width is that of the content.
+    let width = (!self_style.writing_mode.is_vertical() || self_style.width != Length::Auto)
+        .then_some(content.width);
+    let limit_w = |w: f32| {
+        let (min, max) = (&self_style.min_width, &self_style.max_width);
+        clamp_size(w, min, max, content.width, self_style.box_sizing, pb_h)
+    };
     // E95-M4: `def_h` (this container's flexed / stretched size as a flex
     // item, Flexbox §9.8) is definite too, so nested flex app shells resolve.
     // E119-M4: so is the height an `aspect-ratio` gives it.
-    let pb_h = d.padding.left + d.padding.right + d.border.left + d.border.right;
     let height = def_h
         .or_else(|| specified_content_height(b, self_style).map(limit))
         .or_else(|| ratio_height(self_style, content.width, pb_h, pb_v).map(limit));
-    let (main_size, cross_size) =
-        if row { (Some(content.width), height) } else { (height, Some(content.width)) };
+    let (main_size, cross_size) = if row { (width, height) } else { (height, width) };
+    let limit_main = |v| if row { limit_w(v) } else { limit(v) };
+    let limit_cross = |v| if row { limit(v) } else { limit_w(v) };
     let single = self_style.flex_wrap == FlexWrap::Nowrap;
+    // E141-M2: a percentage is of the container's own content box.
+    let gap = |l, of: Option<f32>| resolve_or_zero(l, of.unwrap_or(0.0));
+    let (row_gap, col_gap) = (&self_style.row_gap, &self_style.column_gap);
+    let (main_gap, cross_gap) = if dir.is_row() { (col_gap, row_gap) } else { (row_gap, col_gap) };
+    let (main_gap, cross_gap) = (gap(main_gap, main_size), gap(cross_gap, cross_size));
 
     let mut children = std::mem::take(&mut b.children);
     // E107-M2: lay out and paint in order-modified document order (Flexbox
@@ -211,13 +222,13 @@ pub(crate) fn layout_flex(
     let room = match main_size {
         _ if single => f32::INFINITY,
         Some(v) => v,
-        None => limit(f32::INFINITY),
+        None => limit_main(f32::INFINITY),
     };
     let mut lines = collect_lines(&items, room, main_gap, &outer);
     let gaps = |l: &FlexLine| main_gap * l.items.len().saturating_sub(1) as f32;
     let main_size = main_size.unwrap_or_else(|| {
         let of = |l: &FlexLine| items[l.items.clone()].iter().map(outer).sum::<f32>() + gaps(l);
-        limit(lines.iter().map(of).fold(0.0, f32::max))
+        limit_main(lines.iter().map(of).fold(0.0, f32::max))
     });
 
     // --- Main sizes (§9.7). ---
@@ -253,7 +264,9 @@ pub(crate) fn layout_flex(
                 it.ascent = first_baseline(child, &it.style, doc, styled, m);
             }
         } else {
-            let width = (it.stretch && single).then_some(content.width);
+            // E141-M7: in a probe an image is as wide as it is, not as the probe.
+            let own = cx.probe && child.replaced_block;
+            let width = width.filter(|_| it.stretch && single && !own);
             layout_in_column(child, it, width, height.is_some(), &cx);
         }
     }
@@ -266,7 +279,8 @@ pub(crate) fn layout_flex(
     }
     let lines_gap = cross_gap * lines.len().saturating_sub(1) as f32;
     let lines_cross = lines.iter().map(|l| l.cross).sum::<f32>() + lines_gap;
-    let cross_size = cross_size.unwrap_or_else(|| limit(lines_cross));
+    let known = cross_size.is_some();
+    let cross_size = cross_size.unwrap_or_else(|| limit_cross(lines_cross));
     let (mut lead, mut between) = (0.0, 0.0);
     if single {
         lines.iter_mut().for_each(|l| l.cross = cross_size);
@@ -289,7 +303,7 @@ pub(crate) fn layout_flex(
                 }
                 child.dimensions.content.height = crate::table::at_least_rows(child, &it.style, h);
                 it.cross = child.dimensions.margin_box().height;
-            } else if !single {
+            } else if !single || !known {
                 layout_in_column(child, it, Some(line.cross), height.is_some(), &cx);
             }
         }
@@ -297,8 +311,12 @@ pub(crate) fn layout_flex(
 
     // --- Place the items: main axis (§9.5), cross axis (§9.6). ---
     let rtl = self_style.direction == Direction::Rtl;
-    let reverse = dir.is_reverse() != (row && rtl);
-    let flip = (self_style.flex_wrap == FlexWrap::WrapReverse) != (!row && rtl);
+    // E141-M6: the inline and the block axis that run from the right or the
+    // bottom (a vertical inline axis with `direction: rtl` does).
+    let block_end = self_style.writing_mode == WritingMode::VerticalRl;
+    let (main_end, cross_end) = if dir.is_row() { (rtl, block_end) } else { (block_end, rtl) };
+    let reverse = dir.is_reverse() != main_end;
+    let flip = (self_style.flex_wrap == FlexWrap::WrapReverse) != cross_end;
     let mut line_start = lead;
     for line in &lines {
         let items = &items[line.items.clone()];
@@ -350,7 +368,15 @@ pub(crate) fn layout_flex(
     }
 
     b.children = children;
-    if row { cross_size } else { main_size }
+    let (width, height) = if row { (main_size, cross_size) } else { (cross_size, main_size) };
+    b.dimensions.content.width = width;
+    height
+}
+
+/// E141-M6: the one place that maps the main axis of a flex container to a
+/// physical one: a row runs down in a vertical writing mode.
+pub(crate) fn main_is_horizontal(s: &ComputedStyle) -> bool {
+    s.flex_direction.is_row() != s.writing_mode.is_vertical()
 }
 
 /// E135-M2: a stable sort of a flex or grid container's children by `order`.
@@ -389,7 +415,7 @@ fn flex_item<'a>(
     cross_size: Option<f32>,
 ) -> FlexItem<'a> {
     let s = &*style;
-    let row = container.flex_direction.is_row();
+    let row = main_is_horizontal(container);
     let px = |l: &Length| resolve_or_zero(l, cx.cbw);
     let pb_h = px(&s.padding_left) + px(&s.padding_right) + s.border_left_width + s.border_right_width;
     let pb_v = px(&s.padding_top) + px(&s.padding_bottom) + s.border_top_width + s.border_bottom_width;
@@ -587,6 +613,10 @@ pub(crate) fn item_content_widths(
     cache: &LayoutCache,
 ) -> ContentWidths {
     if child.replaced_block {
+        // E141-M2: the content of a form control does not follow a percentage.
+        let own = child.kind == BoxKind::FormControl
+            && !matches!(style_of(styled, child).width, Length::Px(_));
+        let cbw = if own { crate::intrinsic::MAX_PROBE } else { cbw };
         let cb = Dimensions {
             content: Rect {
                 x: 0.0,
@@ -704,7 +734,10 @@ fn layout_in_column(child: &mut LayoutBox, it: &mut FlexItem, line: Option<f32>,
     // E94-M6: in a definite-height column the post-flexing main size is
     // definite (§9.8 rule 2). Else percentages inside do not see it.
     // shortcut: those of a flex or grid container's children do.
-    let sees = definite || (it.used - it.base).abs() > EPSILON && cx.fills_height(child);
+    // E141-M2: so they do when the item has a height, which this one is instead of.
+    let sees = definite
+        || matches!(s.height, Length::Px(_))
+        || (it.used - it.base).abs() > EPSILON && cx.fills_height(child);
     let height = sees.then_some(it.used);
     cx.layout(child, width, height);
     child.dimensions.content.height = crate::table::at_least_rows(child, &it.style, it.used);
