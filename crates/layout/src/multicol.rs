@@ -126,7 +126,9 @@ pub(crate) fn layout_multicol(
             // To lay it out again with the ends of the columns known to those in it.
             let fresh = || kids.iter().map(LayoutBox::fresh).collect::<Vec<_>>();
             let again = (!nested.is_empty()).then(fresh);
-            nested.iter().for_each(|n| drop(cache.rows.borrow_mut().remove(&n.0)));
+            for n in &nested {
+                cache.rows.borrow_mut().remove(&n.0);
+            }
             let mut laps = 0;
             let (mut long, rows) = loop {
                 let mut long = LayoutBox::new(BoxKind::BlockContainer, b.style.clone());
@@ -404,25 +406,20 @@ fn rows(
 
 /// How far down a column that starts with what is at `from` in `p` has to reach.
 fn needed(p: &LayoutBox, styled: &StyledTree, from: f32) -> Option<f32> {
-    let kids = p.children.iter().filter(|c| !is_absolute(c, styled) && extent(c).1 > from + EPS);
-    for c in kids {
-        if c.kind == BoxKind::LineBox {
-            let (orphans, widows) = least_lines(p, styled);
-            let lines: Vec<&LayoutBox> = lines(p).filter(|l| extent(l).1 > from + EPS).collect();
-            let whole = lines.len() < orphans + widows;
-            let last = if whole { lines.last() } else { lines.get(orphans.max(1) - 1) };
-            return last.map(|l| extent(l).1);
-        }
-        if monolithic(c, styled) || avoids_break(c, styled) {
-            return Some(extent(c).1);
-        }
-        let inner = needed(c, styled, from);
-        if inner.is_some() {
-            return inner;
-        }
-        return Some(extent(c).0);
+    let mut kids =
+        p.children.iter().filter(|c| !is_absolute(c, styled) && extent(c).1 > from + EPS);
+    let c = kids.next()?;
+    if c.kind == BoxKind::LineBox {
+        let (orphans, widows) = least_lines(p, styled);
+        let lines: Vec<&LayoutBox> = lines(p).filter(|l| extent(l).1 > from + EPS).collect();
+        let whole = lines.len() < orphans + widows;
+        let last = if whole { lines.last() } else { lines.get(orphans.max(1) - 1) };
+        return last.map(|l| extent(l).1);
     }
-    None
+    if monolithic(c, styled) || avoids_break(c, styled) {
+        return Some(extent(c).1);
+    }
+    needed(c, styled, from).or(Some(extent(c).0))
 }
 
 /// Whether `b` is a multi-column box, cut into columns itself.
