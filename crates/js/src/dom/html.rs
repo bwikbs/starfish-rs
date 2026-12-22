@@ -42,6 +42,7 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
         .function(super::on_arg(kids), js_string!("kids"), 2)
         .function(super::on_arg(rows), js_string!("rows"), 1)
         .function(super::on_arg(version), js_string!("version"), 1) // E123-M1
+        .function(NativeFunction::from_fn_ptr(is_node), js_string!("isNode"), 1)
         .function(
             super::on_arg(indeterminate),
             js_string!("indeterminate"),
@@ -166,6 +167,11 @@ fn rows(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValu
         }
     }
     super::node::nodes_to_array(&rows, ctx)
+}
+
+/// Whether the argument is a node, and not just an object with the prototype of one.
+fn is_node(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    Ok(NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined())).is_ok().into())
 }
 
 /// E144-M6: `named(document, name)`: what `window[name]` finds: `undefined`, the
