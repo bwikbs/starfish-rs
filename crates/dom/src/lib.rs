@@ -444,6 +444,8 @@ pub struct Document {
     /// whose origin is `'self'` and the policies (header values, then
     /// `<meta http-equiv>` contents), as `starfish_net::csp::Csp::of` reads it.
     csp: Option<(String, Vec<String>)>,
+    /// E145-M3: its URL, also without a policy (`None` until a loader said it).
+    own_url: Option<String>,
     /// E130-M1: the `marginwidth` / `marginheight` attributes of the
     /// `<iframe>` the document is in, for its body's margins.
     frame_margins: [Option<String>; 2],
@@ -530,6 +532,7 @@ impl Document {
             mode: DocumentMode::NoQuirks,
             encoding: "UTF-8",
             csp: None,
+            own_url: None,
             frame_margins: [None, None], // E130-M1
             cssom: Cssom::default(), // E108-M3
             journal: None, // E109-M2
@@ -619,6 +622,11 @@ impl Document {
         self.csp.as_ref()
     }
 
+    /// E145-M3: the URL [`Self::set_csp`] was told.
+    pub fn own_url(&self) -> Option<&str> {
+        self.own_url.as_deref()
+    }
+
     /// E108-M3: see [`Cssom`].
     pub fn cssom(&self) -> &Cssom {
         &self.cssom
@@ -634,6 +642,7 @@ impl Document {
 
     /// E102-M5: set by the loader (`starfish_paint::Page`).
     pub fn set_csp(&mut self, self_url: String, policies: Vec<String>) {
+        self.own_url = Some(self_url.clone());
         self.csp = (!policies.is_empty()).then_some((self_url, policies));
     }
 
@@ -712,6 +721,7 @@ impl Document {
             mode,
             encoding,
             csp,
+            own_url,
             frame_margins,
             cssom,
             journal,
@@ -733,6 +743,7 @@ impl Document {
         set(text_selections, &src.text_selections);
         (*mode, *encoding) = (src.mode, src.encoding);
         set(csp, &src.csp);
+        set(own_url, &src.own_url);
         set(frame_margins, &src.frame_margins);
         set(cssom, &src.cssom);
         set(journal, &src.journal);

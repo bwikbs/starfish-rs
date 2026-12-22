@@ -40,7 +40,7 @@ fn str_arg(args: &[JsValue], i: usize, ctx: &mut Context) -> JsResult<String> {
     Ok(args.get(i).cloned().unwrap_or_default().to_string(ctx)?.to_std_string_escaped())
 }
 
-fn is_sheet(doc: &Document, id: NodeId) -> bool {
+pub(crate) fn is_sheet(doc: &Document, id: NodeId) -> bool {
     match doc.tag_name(id) {
         Some("style") => true,
         Some("link") => doc.get_attribute(id, "rel").is_some_and(|r| r.split_ascii_whitespace().any(|t| t.eq_ignore_ascii_case("stylesheet"))),
@@ -104,19 +104,24 @@ fn text(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> 
     let css = match (rewritten, link) {
         (Some(css), _) => css,
         (None, false) => src,
-        // shortcut: a cross-origin sheet's rules are read too (no SecurityError),
-        // upgrade when a page depends on it.
-        (None, true) => match super::loader_and_base(ctx) {
-            Some((loader, base)) => base
-                .join(&src)
-                .ok()
-                .and_then(|url| loader.fetch(&url).ok())
-                .map(|r| {
+        (None, true) => {
+            let base = super::loader_and_base(ctx).map(|(_, base)| base);
+            let url = base.and_then(|b| b.join(&src).ok());
+            let asks = super::csp::asks(&h.shared.borrow(), h.id);
+            let got = url.map(|u| super::csp::load(ctx, h.id, &asks, ("style-src", &u), false));
+            match got.and_then(Result::ok) {
+                Some((r, _)) if r.blocked_by_nosniff(false) => String::new(),
+                Some((r, true)) => {
                     starfish_net::decode_subresource(&r.bytes, r.content_type.as_deref(), &fallback)
-                })
-                .unwrap_or_default(),
-            None => String::new(),
-        },
+                }
+                // E145-M3: the rules of another origin's sheet are not the page's to read.
+                Some((_, false)) => {
+                    let message = "Cannot access rules of a sheet of another origin";
+                    return Err(super::interfaces::dom_err(ctx, "SecurityError", message));
+                }
+                None => String::new(),
+            }
+        }
     };
     Ok(JsString::from(css).into())
 }

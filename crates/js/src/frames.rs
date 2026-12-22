@@ -131,7 +131,7 @@ pub(crate) struct FrameState {
     clean: boa_gc::GcRefCell<Option<(JsObject, JsObject)>>,
     /// The script [`eval`] hands to that native.
     #[unsafe_ignore_trace]
-    code: RefCell<Option<String>>,
+    code: RefCell<Option<(String, Option<Url>)>>,
 }
 
 fn host<R>(realm: &Realm, f: impl FnOnce(&FrameState, &DomState) -> R) -> Option<R> {
@@ -794,9 +794,14 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
 /// compiled from inside a function, or from another realm's script, then
 /// reads and writes the wrong bindings.
 pub(crate) fn eval(ctx: &mut Context, code: &str) -> JsResult<JsValue> {
+    eval_from(ctx, code, None)
+}
+
+/// E145-M4: [`eval`] of the script at `url`, which its errors name.
+pub(crate) fn eval_from(ctx: &mut Context, code: &str, url: Option<Url>) -> JsResult<JsValue> {
     let clean = match ctx.realm().host_defined().get::<FrameState>() {
         Some(fs) => {
-            *fs.code.borrow_mut() = Some(code.to_string());
+            *fs.code.borrow_mut() = Some((code.to_string(), url));
             fs.clean.borrow().clone()
         }
         None => None,
@@ -814,7 +819,11 @@ fn run_code(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue
         None => None,
     };
     match code {
-        Some(code) => ctx.eval(Source::from_bytes(code.as_bytes())),
+        Some((code, None)) => ctx.eval(Source::from_bytes(code.as_bytes())),
+        Some((code, Some(url))) => {
+            let path = std::path::Path::new(url.as_str());
+            ctx.eval(Source::from_bytes(code.as_bytes()).with_path(path))
+        }
         None => Ok(JsValue::undefined()),
     }
 }
@@ -1150,7 +1159,8 @@ fn load_frame(
         if let (Ok(shared), Some((loader, _))) =
             (dom::doc_state_shared(ctx), dom::loader_and_base(ctx))
         {
-            let (scripts, failed) = crate::collect::collect_scripts(&shared.borrow(), &url, loader);
+            let me = client(ctx); // E145-M3
+            let (scripts, failed) = crate::collect::collect_scripts(&shared.borrow(), &me, loader);
             let failed = failed.into_iter();
             errors.extend(failed.map(|message| ScriptError { message, src: None }));
             crate::run_collected(ctx, scripts, errors);

@@ -15,7 +15,7 @@ use std::collections::{HashMap, VecDeque};
 use boa_engine::{Context, JsObject, JsResult, JsValue, NativeFunction};
 use starfish_dom::{Document, NodeId};
 use starfish_layout::{ImageSource, NaturalSize};
-use starfish_net::{ResourceLoader, Url};
+use starfish_net::{LoadError, Resource, ResourceLoader, Url};
 
 use super::{DomState, NodeHandle};
 
@@ -178,6 +178,15 @@ pub(crate) fn attribute_set(ctx: &mut Context, id: NodeId, name: &str) {
     }
 }
 
+/// E145-M3: an image that is there already, for [`ImageSizer`].
+struct Fetched(Resource);
+
+impl ResourceLoader for Fetched {
+    fn fetch(&self, _url: &Url) -> Result<Resource, LoadError> {
+        Ok(self.0.clone())
+    }
+}
+
 /// Run the oldest queued load and fire its event. `false`: nothing queued.
 fn run_next(ctx: &mut Context) -> bool {
     let next = with(ctx, |s| s.resources.pending.borrow_mut().pop_front()).flatten();
@@ -195,10 +204,20 @@ fn run_next(ctx: &mut Context) -> bool {
         return true; // another URL was set, or the element left
     };
     let directive = if image { "img-src" } else { "style-src" };
-    let url = url.filter(|u| super::csp::allows_url(ctx, directive, u, Some(id)));
-    let ok = match (url, super::loader_and_base(ctx)) {
-        (Some(url), Some((loader, _))) => match (image, SIZER.get()) {
-            (true, Some(sizer)) => match sizer(&url, loader) {
+    // E145-M3: by its `crossorigin` and `integrity`, on every redirect. A sheet
+    // needs its type with `nosniff`.
+    let element = with(ctx, |s| {
+        let doc = s.doc.borrow();
+        (super::sheets::is_sheet(&doc, id), super::csp::asks(&doc, id))
+    });
+    let (sheet, asks) = element.unwrap_or_default();
+    let got = url.and_then(|url| {
+        let (res, _) = super::csp::load(ctx, id, &asks, (directive, &url), true).ok()?;
+        Some((url, res)).filter(|(_, r)| !(sheet && r.blocked_by_nosniff(false)))
+    });
+    let ok = match got {
+        Some((url, res)) => match (image, SIZER.get()) {
+            (true, Some(sizer)) => match sizer(&url, &Fetched(res)) {
                 Some(size) => {
                     with(ctx, |s| {
                         s.resources.sizes.borrow_mut().insert(url, size);
@@ -210,9 +229,9 @@ fn run_next(ctx: &mut Context) -> bool {
                 }
                 None => false,
             },
-            _ => loader.fetch(&url).is_ok(),
+            _ => true,
         },
-        _ => false,
+        None => false,
     };
     with(ctx, |s| {
         if let Some(load) = s.resources.loads.borrow_mut().get_mut(&id.index()) {

@@ -17,7 +17,8 @@ use boa_engine::{
 };
 use starfish_dom::NodeId;
 use starfish_net::csp::Csp;
-use starfish_net::Url;
+use starfish_net::fetch::Load;
+use starfish_net::{Resource, Url};
 
 use super::{wrap_node, DomState, NodeHandle};
 
@@ -79,22 +80,42 @@ pub(crate) fn allows_request(
     ok
 }
 
-/// May a `directive` load (`script-src`, `connect-src`, …) fetch `url`? A
-/// nonce on `el` (the element loading it) allows it too. A block fires
-/// `securitypolicyviolation` at `el`, else the document. WebSocket and
-/// EventSource call it with `connect-src`.
-pub(crate) fn allows_url(
+/// E145-M3: the `nonce`, `crossorigin` and `integrity` of an element.
+pub(crate) type Asks = [Option<String>; 3];
+
+pub(crate) fn asks(doc: &starfish_dom::Document, el: NodeId) -> Asks {
+    ["nonce", "crossorigin", "integrity"].map(|n| doc.get_attribute(el, n).map(str::to_string))
+}
+
+/// E145-M3: load `url` for element `el`, which `asks` for this, as `directive`:
+/// the answer, and whether scripts of the page may
+/// read it. With `tell`, the page is told of what its policy blocks.
+pub(crate) fn load(
     ctx: &mut Context,
-    directive: &str,
-    url: &Url,
-    el: Option<NodeId>,
-) -> bool {
-    let csp = policies(ctx);
-    if csp.is_empty() || csp.allows_url(directive, url, nonce(ctx, el).as_deref()) {
-        return true;
+    el: NodeId,
+    asks: &Asks,
+    (directive, url): (&str, &Url),
+    tell: bool,
+) -> Result<(Resource, bool), String> {
+    let Some((loader, _)) = super::loader_and_base(ctx) else {
+        return Err("no loader".into());
+    };
+    let (client, csp) = (crate::frames::client(ctx), policies(ctx));
+    let [nonce, crossorigin, integrity] = asks;
+    let ask = Load {
+        nonce: nonce.as_deref(),
+        crossorigin: crossorigin.as_deref(),
+        integrity: integrity.as_deref(),
+        ..Load::plain(&client, &csp, directive, url)
+    };
+    let res = starfish_net::fetch::load(loader, &ask);
+    if ask.blocked.get() && tell {
+        violation(ctx, Some(el), directive, url.as_str());
     }
-    violation(ctx, el, directive, url.as_str());
-    false
+    match res {
+        Err(_) if ask.blocked.get() => Err("Content-Security-Policy refused it".into()),
+        res => res.map_err(|e| e.to_string()),
+    }
 }
 
 /// May inline code run: element `el`'s `text` (a `<script>`), or with `text`

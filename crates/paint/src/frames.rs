@@ -24,7 +24,7 @@ use std::collections::HashMap;
 use starfish_dom::{Document, Interaction, NodeId};
 use starfish_layout::{BoxKind, BoxStyleRef, LayoutBox, Rect};
 use starfish_net::csp::{sandbox_policies, Csp};
-use starfish_net::{Resource, Url};
+use starfish_net::{Resource, ResourceLoader, Url};
 use starfish_style::MediaPrefs;
 use tiny_skia::Pixmap;
 
@@ -454,7 +454,7 @@ fn load_url<'a>(
     }
     let res = match post {
         Some((content_type, body)) => page.loader.post(&url, content_type, body),
-        None => page.loader.fetch(&url),
+        None => crate::guarded(&page.doc, &page.base, &*page.loader, "frame-src").fetch(&url),
     };
     let Ok(res) = res else {
         return empty();

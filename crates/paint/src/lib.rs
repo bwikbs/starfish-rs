@@ -75,6 +75,7 @@ pub use tiny_skia::Pixmap;
 use display::build_display_list;
 use raster::{rasterize, rasterize_rows_on};
 use starfish_net::csp::Csp;
+use starfish_net::fetch::{Client, Guarded, Load};
 
 /// Upper bound on rasterized pixmap dimensions. Caps allocation from extreme,
 /// huge, or non-finite (NaN/∞) inputs reaching the f32→u32 conversion below.
@@ -125,6 +126,7 @@ fn collect_author_sheets(
 ) -> Vec<Stylesheet> {
     let mut sheets = Vec::new();
     let csp = &Csp::of(doc.csp()); // E102-M5
+    let imports = &guarded(doc, base, loader, "style-src"); // E145-M3
     let mut stack = vec![doc.root()];
     // DFS; children are pushed reversed so we visit them in document order.
     while let Some(id) = stack.pop() {
@@ -151,7 +153,7 @@ fn collect_author_sheets(
                     continue;
                 }
                 let sheet = starfish_css::parse_stylesheet(&css);
-                push_with_imports(&mut sheets, sheet, base, loader, doc.encoding(), csp, 0);
+                push_with_imports(&mut sheets, sheet, base, imports, doc.encoding(), csp, 0);
             }
             // E104-M5: no script runs in this build, so the fallback shows (the
             // UA sheet hides it); first, for the page's own rules to win.
@@ -165,7 +167,7 @@ fn collect_author_sheets(
                 if let Some((_, css)) = rewritten {
                     sheets.push(starfish_css::parse_stylesheet(css)); // E108-M3
                 } else if let Some((sheet, url)) = load_link_sheet(doc, id, base, loader, csp) {
-                    push_with_imports(&mut sheets, sheet, &url, loader, doc.encoding(), csp, 0);
+                    push_with_imports(&mut sheets, sheet, &url, imports, doc.encoding(), csp, 0);
                 }
             }
             _ => {}
@@ -215,6 +217,25 @@ fn apply_csp(doc: &mut Document, url: &Url, headers: &[(String, String)]) {
     }
 }
 
+/// E145-M3: who `doc` is for the network. An `about:` document is its parent's,
+/// which gave it `base`.
+fn client_of(doc: &Document, base: &Url) -> Client {
+    let url = doc.own_url().and_then(|u| Url::parse(u).ok());
+    let url = url.filter(|u| u.scheme() != "about");
+    Client::of(url.as_ref().unwrap_or(base), &Csp::of(doc.csp()))
+}
+
+/// E145-M3: `loader` for what `doc` loads as `directive`.
+fn guarded<'a>(
+    doc: &Document,
+    base: &Url,
+    loader: &'a dyn ResourceLoader,
+    directive: &'static str,
+) -> Guarded<'a> {
+    let (client, csp) = (client_of(doc, base), Csp::of(doc.csp()));
+    Guarded { loader, client, csp, directive }
+}
+
 /// E90-M7: the document base URL (HTML §2.4.1): the first `<base href>` in
 /// tree order resolved against the document's URL `url`, else `url`.
 fn document_base(doc: &Document, url: &Url) -> Url {
@@ -226,13 +247,15 @@ fn document_base(doc: &Document, url: &Url) -> Url {
         .unwrap_or_else(|| url.clone())
 }
 
-/// E90-M7: what the sequential load pass fetches from the parsed document —
-/// `<link rel=stylesheet>`, classic `<script src>` (E91-M5: `starfish_js`
-/// resolves it against `<base href>` too) and `<img>` against `base` — so a
-/// caching loader can fetch them together up front.
-fn subresource_urls(doc: &Document, base: &Url, vp: Viewport) -> Vec<Url> {
-    let mut out = Vec::new();
-    let csp = Csp::of(doc.csp());
+/// E90-M7: have a caching loader fetch together, up front, what the sequential
+/// load pass fetches from the parsed document — `<link rel=stylesheet>`, classic
+/// `<script src>` (E91-M5: `starfish_js` resolves it against `<base href>` too)
+/// and `<img>` against `base`.
+// shortcut: what is asked for with CORS (E145-M3) comes one by one, later; fetch it
+// here too when a page with many such scripts is slow.
+fn prefetch_subresources(doc: &Document, base: &Url, vp: Viewport, loader: &dyn ResourceLoader) {
+    let mut out: Vec<(Url, &str, Option<&str>)> = Vec::new();
+    let (client, csp) = (&client_of(doc, base), &Csp::of(doc.csp()));
     for n in subtree(doc, doc.root()) {
         let attr = |a| doc.get_attribute(n, a).map(|s| s.trim().to_string());
         let classic = |t: &str| {
@@ -254,13 +277,23 @@ fn subresource_urls(doc: &Document, base: &Url, vp: Viewport) -> Vec<Url> {
         };
         // E102-M5: a load CSP blocks is not even requested.
         let nonce = doc.get_attribute(n, "nonce");
-        out.extend(
-            src.filter(|s| !s.is_empty())
-                .and_then(|s| base.join(&s).ok())
-                .filter(|u| csp.allows_url(directive, u, nonce)),
-        );
+        let url = src.filter(|s| !s.is_empty()).and_then(|s| base.join(&s).ok());
+        let cors = doc.get_attribute(n, "crossorigin").filter(|_| directive != "img-src");
+        let url = url.filter(|u| {
+            let ask = Load::plain(client, csp, directive, u);
+            let ask = Load { nonce, crossorigin: cors, ..ask };
+            ask.may(u, false) && !ask.cors()
+        });
+        out.extend(url.map(|u| (u, directive, nonce)));
     }
-    out
+    // E145-M3: a redirect every element that asks for the URL may follow.
+    let urls: Vec<Url> = out.iter().map(|(u, ..)| u.clone()).collect();
+    loader.prefetch_if(&urls, &|url, to| {
+        let mut by = out.iter().filter(|(u, ..)| u == url);
+        by.all(|&(ref u, directive, nonce)| {
+            Load { nonce, ..Load::plain(client, csp, directive, u) }.may(to, true)
+        })
+    });
 }
 
 /// `rel` is a space-separated token list; match the `stylesheet` keyword
@@ -296,7 +329,8 @@ fn push_with_imports(
             if !csp.allows_url("style-src", &import_url, None) {
                 continue; // E102-M5
             }
-            if let Ok(res) = loader.fetch(&import_url) {
+            let res = loader.fetch(&import_url).ok();
+            if let Some(res) = res.filter(|r| !r.blocked_by_nosniff(false)) {
                 let ct = res.content_type.as_deref();
                 let css = starfish_net::decode_subresource(&res.bytes, ct, encoding); // E98-M2
                 let imported = starfish_css::parse_stylesheet(&css);
@@ -326,10 +360,15 @@ fn load_link_sheet(
     }
     // E102-M5: CSP style-src, and `nosniff` needs `text/css`.
     let url = base.join(href).ok()?; // BadUrl → skip
-    if !csp.allows_url("style-src", &url, doc.get_attribute(id, "nonce")) {
-        return None;
-    }
-    let res = loader.fetch(&url).ok()?; // NotFound/Io/Unsupported → skip
+    // E145-M3: redirects, `crossorigin` and `integrity`.
+    let client = client_of(doc, base);
+    let ask = Load {
+        nonce: doc.get_attribute(id, "nonce"),
+        crossorigin: doc.get_attribute(id, "crossorigin"),
+        integrity: doc.get_attribute(id, "integrity"),
+        ..Load::plain(&client, csp, "style-src", &url)
+    };
+    let (res, _) = starfish_net::fetch::load(loader, &ask).ok()?; // refused or missing → skip
     if res.blocked_by_nosniff(false) {
         return None;
     }
@@ -1414,7 +1453,7 @@ impl<'a> Page<'a> {
         // base after scripts if a page relies on it.
         let base = &document_base(&doc, about_base.unwrap_or(url));
         let vp = Viewport::new(viewport_width, prefs);
-        loader.prefetch(&subresource_urls(&doc, base, vp));
+        prefetch_subresources(&doc, base, vp, loader);
 
         // E17-M3: snapshot the pre-script DOM so CSS transitions have a `from` style
         // to sample against. The clone is unconditional but cheap and doesn't affect
@@ -1430,7 +1469,11 @@ impl<'a> Page<'a> {
         #[cfg(all(feature = "js", feature = "canvas"))] // E104-M5
         starfish_js::set_canvas_rasterizer(raster::rasterize_canvas); // E100-M5
         // E105-M3c: scripts measure text with the page's fonts.
-        let fonts = std::rc::Rc::new(page_fonts(&pre_sheets, base, loader));
+        let fonts = std::rc::Rc::new(page_fonts(
+            &pre_sheets,
+            base,
+            &guarded(&doc, base, loader, "font-src"),
+        ));
         #[cfg(feature = "js")]
         starfish_js::set_text_measurer(fonts.clone());
         #[cfg(feature = "js")] // E108-M3: and see the sheets they add
@@ -1534,7 +1577,13 @@ impl<'a> Page<'a> {
         let faces = || author.iter().flat_map(|s| &s.font_faces);
         let fonts = loaded
             .filter(|(_, sheets)| sheets.iter().flat_map(|s| &s.font_faces).eq(faces()))
-            .map_or_else(|| std::rc::Rc::new(page_fonts(&author, &base, loader)), |(f, _)| f);
+            .map_or_else(
+                || {
+                    let loader = guarded(&doc, &base, loader, "font-src");
+                    std::rc::Rc::new(page_fonts(&author, &base, &loader))
+                },
+                |(f, _)| f,
+            );
 
         let dynamic = uses_interaction_state(&author);
 
@@ -2520,7 +2569,8 @@ impl<'a> Page<'a> {
     pub fn raster_rows(&self, rows: std::ops::Range<u32>) -> Option<Pixmap> {
         let list = self.list.borrow();
         let (cmds, width, height) = list.as_ref()?;
-        let (base, loader) = (&self.base, &*self.loader);
+        let base = &self.base;
+        let loader = &guarded(&self.doc, base, &*self.loader, "img-src"); // E145-M3
         let images = ImageStore::with_cache(base.clone(), loader, self.images.take());
         let canvas = self.canvas();
         self.kept.borrow_mut().band = rows.clone(); // E103-M5: the caller's pixmap now
@@ -2874,7 +2924,8 @@ impl<'a> Page<'a> {
         // ImageStore resolves <img src> against `base` and fetches via `loader`.
         // E77-M4: it starts from (and hands back) the page's decoded images.
         let mut clock = frame_clock(); // E103-M1
-        let mut images = ImageStore::with_cache(base.clone(), loader, self.images.take());
+        let guard = guarded(&self.doc, base, loader, "img-src"); // E145-M3
+        let mut images = ImageStore::with_cache(base.clone(), &guard, self.images.take());
 
         // E95-M2: of the frame's `styled`; E100-M3: SMIL animates any page
         // with an animation element.
