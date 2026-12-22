@@ -450,6 +450,7 @@ fn a_custom_element_moves_to_a_frame() {
         "<body><iframe id=f></iframe><script>\
          class X extends HTMLElement { go() { return super.closest('body'); } }\
          customElements.define('x-a', X);\
+         onerror = function (m, u, l, c, e) { console.log(m, l, c, e && e.stack) };\
          onload = function () {\
          var d = document.getElementById('f').contentDocument, e = document.createElement('x-a');\
          for (var i = 0; i < 50; i++) document.createElement('i');\

@@ -1,6 +1,8 @@
 //! Bugs of Boa we ran into: what `third_party/boa_*` fixes, what an update did.
 
-use boa_engine::{Context, Source};
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use boa_engine::{Context, JsValue, Source};
 
 #[test]
 fn nested_arrow_functions_keep_this() {
@@ -89,4 +91,32 @@ fn sort_takes_any_comparison() {
     let out = Context::default().eval(Source::from_bytes(code)).unwrap();
     let out = out.as_string().unwrap().to_std_string_escaped();
     assert_eq!(out, "300,300,300,true,1x,1/10/3//,false,999,1998,12345,true,0");
+}
+
+/// `Symbol.for` gives all threads one symbol for a key, also when they ask for it
+/// at the same moment: the registry is shared, and each realm of a page asks again.
+#[test]
+fn symbol_for_is_one_symbol_in_all_threads() {
+    const ROUNDS: usize = 300;
+    let arrived = AtomicUsize::new(0);
+    let ask = || {
+        let mut ctx = Context::default();
+        let ask = ctx.eval(Source::from_bytes("(i) => Symbol.for('race ' + i)")).unwrap();
+        let ask = ask.as_callable().unwrap();
+        let one = |i: usize| {
+            arrived.fetch_add(1, Ordering::SeqCst);
+            while arrived.load(Ordering::SeqCst) < 4 * (i + 1) {
+                std::thread::yield_now();
+            }
+            let symbol = ask.call(&JsValue::undefined(), &[i.into()], &mut ctx).unwrap();
+            symbol.as_symbol().unwrap().hash()
+        };
+        (0..ROUNDS).map(one).collect::<Vec<u64>>()
+    };
+    let all: Vec<Vec<u64>> = std::thread::scope(|s| {
+        let threads: Vec<_> = (0..4).map(|_| s.spawn(ask)).collect();
+        threads.into_iter().map(|t| t.join().unwrap()).collect()
+    });
+    let torn = (0..ROUNDS).filter(|&i| all.iter().any(|own| own[i] != all[0][i])).count();
+    assert_eq!(torn, 0);
 }
