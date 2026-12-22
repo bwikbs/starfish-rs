@@ -3214,6 +3214,40 @@ el.remove();\
         log_of(&page).parse().unwrap()
     }
 
+    // E144-M9: `map[i]` takes the same time whatever the number of attributes is.
+    #[test]
+    fn a_loop_over_attributes_is_linear() {
+        let page = |n: usize| {
+            let attrs: String = (0..n).map(|i| format!(" a{i}=v")).collect();
+            format!("<p id=p{attrs}></p>")
+        };
+        let js = "const m=document.getElementById('p').attributes; let s=0;\
+                  for (let k=0; k<8000; k++) s+=m[k%m.length].value.length";
+        let (few, many) = (best_ms(&page(8), js), best_ms(&page(800), js));
+        assert!(many <= 8.0 * few.max(5.0), "8 attributes: {few} ms, 800: {many} ms");
+    }
+
+    // E144-M9: the map follows each way to change an attribute.
+    #[test]
+    fn the_map_held_by_a_script_is_live() {
+        assert_eq!(
+            log_of(
+                "<p id=p a=1 b=2 c=3></p><script>\
+                 var p=document.getElementById('p'), m=p.attributes, r=[], b=m.b;\
+                 var show=()=>r.push(Object.keys(m).map(i=>m[i].name+m[i].value).join('+'));\
+                 p.removeAttribute('b'); r.push(m[2].name, b.ownerElement, 'b' in m);\
+                 p.className='x'; p.dataset.q='7'; p.style.color='red';\
+                 p.setAttribute('a','9'); show();\
+                 var n=document.createAttribute('c'); n.value='4'; p.setAttributeNode(n);\
+                 r.push(m.c===n, m[2]===n, m.a.value);\
+                 p.toggleAttribute('hidden'); m.removeNamedItem('a');\
+                 r.push(m.length, m.hidden.name, m[1]===n, Object.getOwnPropertyNames(m).length);\
+                 console.log(r.join())</script>"
+            ),
+            "c,,false,idp+a9+c3+classx+data-q7+stylecolor: red;,true,true,9,6,hidden,true,12"
+        );
+    }
+
     // E144-M11: a script that appends to an element by its id as a global.
     #[test]
     fn a_global_name_is_not_looked_up_in_the_whole_document_again() {

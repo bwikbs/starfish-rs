@@ -551,6 +551,7 @@ fn node_array(ids: &[NodeId], ctx: &mut Context) -> JsResult<JsValue> {
 
 /// Record an attribute mutation on `target` (`attr_name` already normalized).
 pub(crate) fn record_attribute(ctx: &mut Context, target: NodeId, attr_name: &str) {
+    super::members::refresh_attributes(ctx, target); // E144-M9
     let old = journal(ctx).into_iter().find_map(|c| match c {
         Change::Attr(n, name, old) if n == target && name.eq_ignore_ascii_case(attr_name) => Some(old),
         _ => None,

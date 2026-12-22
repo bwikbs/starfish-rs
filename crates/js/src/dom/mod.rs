@@ -221,6 +221,9 @@ pub(crate) struct DomState {
 
     // --- E33-M3: custom element registry ---
     pub custom: custom_elements::Registry, // E144-M2
+    /// E144-M9: the elements with a `NamedNodeMap`, and `attrs.js`'s hook that
+    /// brings one up to date.
+    pub attr_maps: boa_gc::GcRefCell<(std::collections::HashSet<u32>, Option<JsObject>)>,
     #[unsafe_ignore_trace]
     pub named: RefCell<html::NameIndex>, // E144-M11
 
@@ -543,6 +546,7 @@ pub(crate) fn install(
         history_entries: Default::default(),
         history_length: std::cell::Cell::new(1),
         custom: Default::default(), // E33-M3
+        attr_maps: Default::default(),
         named: Default::default(),
         walkers: boa_gc::GcRefCell::new(traversal::WalkerRegistry::default()), // E52-M2
         ranges: boa_gc::GcRefCell::new(range::RangeRegistry::default()), // E57-M3

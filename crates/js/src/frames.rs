@@ -825,6 +825,9 @@ pub(crate) fn adopt(ctx: &mut Context, value: Option<&JsValue>) {
             let keys: Vec<_> = handlers.keys().filter(|k| k.0 == old.index()).cloned().collect();
             let handlers: Vec<_> = keys.into_iter().filter_map(|k| Some((k.1.clone(), handlers.remove(&k)?))).collect();
             let custom = dom::custom_elements::adopted(ctx, ds, old, new); // E144-M2
+            if ds.attr_maps.borrow_mut().0.remove(&old.index()) {
+                host(&here, |_, ds| ds.attr_maps.borrow_mut().0.insert(new.index()));
+            }
             (ds.cache.borrow_mut().remove(&old.index()), ns, listeners, handlers, custom)
         });
         let Some((wrapper, ns, listeners, handlers, custom)) = moved else {

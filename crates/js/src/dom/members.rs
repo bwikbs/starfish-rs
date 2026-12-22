@@ -9,7 +9,7 @@
 
 use boa_engine::object::builtins::JsArray;
 use boa_engine::object::{FunctionObjectBuilder, ObjectInitializer};
-use boa_engine::property::PropertyDescriptor;
+use boa_engine::property::{PropertyDescriptor, PropertyKey};
 use boa_engine::{js_string, Context, JsObject, JsResult, JsString, JsValue, Source};
 use starfish_dom::{Document, NodeId, NodeKind};
 
@@ -608,7 +608,119 @@ fn put_attribute(ctx: &mut Context, h: &NodeHandle, ns: String, qname: String, v
     super::custom_elements::react_attribute_changed(ctx, h.id, &name, old, Some(value));
 }
 
-/// E144-M3: the natives of `attrs.js`. `list(el)`: its attributes as
+/// E144-M9: a hidden property of an `Attr`.
+fn slot(o: &JsObject, name: &str, value: JsValue, ctx: &mut Context) -> JsResult<()> {
+    let d = PropertyDescriptor::builder().value(value).writable(true).configurable(true);
+    o.define_property_or_throw(JsString::from(name), d, ctx).map(drop)
+}
+
+fn new_attr(name: JsValue, ns: JsValue, value: JsValue, ctx: &mut Context) -> JsResult<JsObject> {
+    let attr = JsObject::with_object_proto(ctx.intrinsics());
+    attr.set_prototype(proto(ctx, "Attr"));
+    slot(&attr, "__sf_name", name, ctx)?;
+    slot(&attr, "__sf_ns", ns, ctx)?;
+    slot(&attr, "__sf_value", value, ctx)?;
+    slot(&attr, "__sf_owner", JsValue::null(), ctx)?;
+    Ok(attr)
+}
+
+/// E144-M9: `node(qualified name, namespace or null, value)`: a new `Attr`.
+fn attribute_node(_t: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let arg = |i| a.get(i).cloned().unwrap_or_default();
+    Ok(new_attr(arg(0), arg(1), arg(2), ctx)?.into())
+}
+
+/// E144-M9: `nodes(el, map, old)`: the `Attr`s of the attributes `el` has now: those
+/// of `old` that are still there, and new ones. A `map` gets them as its
+/// properties, by index and by name.
+fn attribute_nodes(_t: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = super::node::arg_node(a, 0)?;
+    let map = a.get(1).and_then(JsValue::as_object);
+    // (local name, namespace, qualified name, `Attr`)
+    let mut old = Vec::new();
+    if let Some(list) = a.get(2).and_then(JsValue::as_object) {
+        for i in 0..list.get(js_string!("length"), ctx)?.to_length(ctx)? {
+            let Some(attr) = list.get(i, ctx)?.as_object() else { continue };
+            let name = attr.get(js_string!("__sf_name"), ctx)?.to_string(ctx)?;
+            let ns = match attr.get(js_string!("__sf_ns"), ctx)? {
+                v if v.is_null() => String::new(),
+                v => v.to_string(ctx)?.to_std_string_escaped(),
+            };
+            old.push((name.to_std_string_escaped(), ns, attr));
+        }
+    }
+    let html = with_state(ctx, |s| element_ns(s, &h.shared.borrow(), h.id) == XHTML_NS);
+    let put = |map: &JsObject, key: PropertyKey, attr: &JsObject, enumerable, ctx: &mut Context| {
+        let d = PropertyDescriptor::builder().value(attr.clone()).writable(false);
+        map.define_property_or_throw(key, d.enumerable(enumerable).configurable(true), ctx)
+    };
+    let mut out = Vec::new();
+    let mut same = true; // so far each is where it was
+    for (i, (name, ns, value)) in attrs_with_ns(ctx, &h).into_iter().enumerate() {
+        let local = split_qname(&name, !ns.is_empty()).1;
+        let is = |o: &(String, String, JsObject)| {
+            o.1 == ns && split_qname(&o.0, !o.1.is_empty()).1 == local
+        };
+        let at = old.iter().position(is);
+        let attr = match at {
+            Some(at) => {
+                let attr = old[at].2.clone();
+                attr.set(js_string!("__sf_value"), str_val(&value), true, ctx)?;
+                attr
+            }
+            None => {
+                let ns = opt_str(Some(ns.as_str()).filter(|ns| !ns.is_empty()));
+                let attr = new_attr(str_val(&name), ns, str_val(&value), ctx)?;
+                slot(&attr, "__sf_owner", a[0].clone(), ctx)?;
+                attr
+            }
+        };
+        if let Some(map) = &map {
+            if same && at != Some(i) {
+                same = false;
+                for (j, (name, _, attr)) in old.iter().enumerate().skip(i) {
+                    forget(map, j, name, attr, ctx)?;
+                }
+            }
+            let has = if at == Some(i) { map.has_own_property(i as u32, ctx)? } else { false };
+            if !has {
+                put(map, (i as u32).into(), &attr, true, ctx)?;
+                let key = JsString::from(name.as_str());
+                let upper = name.bytes().any(|b| b.is_ascii_uppercase());
+                let shown = html != Some(true) || !upper;
+                if shown && !map.has_property(key.clone(), ctx)? {
+                    put(map, key.into(), &attr, false, ctx)?;
+                }
+            }
+        }
+        out.push(attr.into());
+    }
+    if let Some(map) = map.filter(|_| same) {
+        for (j, (name, _, attr)) in old.iter().enumerate().skip(out.len()) {
+            forget(&map, j, name, attr, ctx)?;
+        }
+    }
+    Ok(JsArray::from_iter(out, ctx).into())
+}
+
+/// Take the properties of `attr`, the `i`th attribute until now, from `map`.
+fn forget(
+    map: &JsObject,
+    i: usize,
+    name: &str,
+    attr: &JsObject,
+    ctx: &mut Context,
+) -> JsResult<()> {
+    map.delete_property_or_throw(i as u32, ctx)?;
+    let key = JsString::from(name);
+    let own = map.has_own_property(key.clone(), ctx)?;
+    if own && map.get(key.clone(), ctx)?.as_object().as_ref() == Some(attr) {
+        map.delete_property_or_throw(key, ctx)?;
+    }
+    Ok(())
+}
+
+/// E144-M3: `attributes(el)` for `custom_elements.js`: its attributes as
 /// [qualified name, namespace or null, value, …].
 pub(crate) fn attribute_list(_t: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = super::node::arg_node(a, 0)?;
@@ -618,6 +730,68 @@ pub(crate) fn attribute_list(_t: &JsValue, a: &[JsValue], ctx: &mut Context) -> 
         out.extend([str_val(&name), ns, str_val(&value)]);
     }
     Ok(JsArray::from_iter(out, ctx).into())
+}
+
+/// E144-M9: `watch(el)`: there is a `NamedNodeMap` of `el` now.
+fn watch_attributes(_t: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = super::node::arg_node(a, 0)?;
+    with_state(ctx, |s| s.attr_maps.borrow_mut().0.insert(h.id.index()));
+    Ok(JsValue::undefined())
+}
+
+/// E144-M9: an attribute of `id` changed: its `NamedNodeMap`, if any, follows.
+pub(crate) fn refresh_attributes(ctx: &mut Context, id: NodeId) {
+    let hook = with_state(ctx, |s| {
+        let maps = s.attr_maps.borrow();
+        maps.0.contains(&id.index()).then(|| maps.1.clone()).flatten()
+    });
+    if let (Some(hook), Ok(el)) = (hook.flatten(), wrap_node(id, ctx)) {
+        let _ = hook.call(&JsValue::undefined(), &[el.into()], ctx);
+    }
+}
+
+/// E144-M9: `data(el, name)`: the attribute behind `el.dataset[name]`, or
+/// `undefined`.
+fn data_get(_t: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = super::node::arg_node(args, 0)?;
+    let Some(name) = args.get(1).and_then(JsValue::as_string) else {
+        return Ok(JsValue::undefined());
+    };
+    let mut attr = String::from("data-");
+    let mut hyphen = false;
+    for c in name.to_std_string_escaped().chars() {
+        if hyphen && c.is_ascii_lowercase() {
+            return Ok(JsValue::undefined()); // the name of `data-a-b` is `aB`
+        }
+        hyphen = c == '-';
+        if c.is_ascii_uppercase() {
+            attr.push('-');
+        }
+        attr.push(c.to_ascii_lowercase());
+    }
+    let doc = h.shared.borrow();
+    Ok(doc.get_attribute(h.id, &attr).map_or(JsValue::undefined(), str_val))
+}
+
+/// E144-M9: `dataNames(el)`: the names `el.dataset` has.
+fn data_names(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = super::node::arg_node(args, 0)?;
+    let mut names: Vec<JsValue> = Vec::new();
+    for attr in h.shared.borrow().attribute_names(h.id) {
+        let Some(rest) = attr.strip_prefix("data-") else { continue };
+        if rest.bytes().any(|b| b.is_ascii_uppercase()) {
+            continue;
+        }
+        let (mut name, mut chars) = (String::new(), rest.chars().peekable());
+        while let Some(c) = chars.next() {
+            match chars.next_if(|n| c == '-' && n.is_ascii_lowercase()) {
+                Some(n) => name.push(n.to_ascii_uppercase()),
+                None => name.push(c),
+            }
+        }
+        names.push(str_val(&name));
+    }
+    Ok(JsArray::from_iter(names, ctx).into())
 }
 
 /// `set(el, qualified name, namespace, value)`.
@@ -655,9 +829,13 @@ fn attribute_check(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
 pub(crate) fn install_attrs(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
     let shim = ctx.eval(Source::from_bytes(include_str!("attrs.js")))?;
     let shim = shim.as_callable().ok_or_else(|| super::type_err("not a function"))?;
-    let natives: [(&str, NativeFn); 5] = [
+    let natives: [(&str, NativeFn); 9] = [
         ("version", super::html::version),
-        ("list", attribute_list),
+        ("nodes", attribute_nodes),
+        ("node", attribute_node),
+        ("watch", watch_attributes),
+        ("data", data_get),
+        ("dataNames", data_names),
         ("set", attribute_set),
         ("remove", attribute_remove),
         ("check", attribute_check),
@@ -667,7 +845,9 @@ pub(crate) fn install_attrs(ctx: &mut Context, document: &JsObject) -> JsResult<
         native.function(super::on_arg(f), JsString::from(name), 1);
     }
     let native = native.build();
-    shim.call(&JsValue::undefined(), &[document.clone().into(), native.into()], ctx).map(drop)
+    let hook = shim.call(&JsValue::undefined(), &[document.clone().into(), native.into()], ctx)?;
+    with_state(ctx, |s| s.attr_maps.borrow_mut().1 = hook.as_object());
+    Ok(())
 }
 
 fn remove_attribute_ns(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
