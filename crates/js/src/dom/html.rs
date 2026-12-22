@@ -76,10 +76,14 @@ pub(crate) fn version(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> 
     Ok((v as f64).into())
 }
 
-/// E144-M6: `named(document, name)`: the elements `window[name]` finds.
+/// E144-M6: `named(document, name)`: what `window[name]` finds: `undefined`, the
+/// element, or an array of several.
 fn named(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = super::node::arg_node(args, 0)?;
     let name = super::node::arg_str(args, 1, ctx)?;
+    if name.is_empty() {
+        return Ok(JsValue::undefined());
+    }
     let found = {
         let host = ctx.realm().host_defined();
         let doc = h.shared.borrow();
@@ -87,7 +91,11 @@ fn named(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVal
         let mut unkept = NameIndex::default();
         index.as_deref_mut().unwrap_or(&mut unkept).find(&doc, h.id, &name)
     };
-    super::node::nodes_to_array(&found, ctx)
+    match found[..] {
+        [] => Ok(JsValue::undefined()),
+        [one] => Ok(super::wrap_node(one, ctx)?.into()),
+        _ => super::node::nodes_to_array(&found, ctx),
+    }
 }
 
 /// E144-M11: which nodes have a name asked for before. Kept over changes of the
@@ -113,8 +121,10 @@ impl NameIndex {
         if self.epoch != epoch {
             *self = NameIndex { epoch, names: Default::default() };
         }
-        let start = || (0, renamed.len(), Vec::new());
-        let (nodes, seen, with) = self.names.entry(name.to_string()).or_insert_with(start);
+        if !self.names.contains_key(name) {
+            self.names.insert(name.to_string(), (0, renamed.len(), Vec::new()));
+        }
+        let Some((nodes, seen, with)) = self.names.get_mut(name) else { return Vec::new() };
         with.retain(fits);
         for &n in &renamed[*seen..] {
             if n.index() < *nodes && fits(&n) && !with.contains(&n) {

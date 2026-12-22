@@ -557,7 +557,11 @@ pub(crate) fn record_attribute(ctx: &mut Context, target: NodeId, attr_name: &st
         _ => None,
     });
     let ns = ctx.realm().host_defined().get::<DomState>().and_then(|s| {
-        s.attr_ns.borrow().get(&(target.index(), attr_name.to_string())).cloned()
+        let table = s.attr_ns.borrow();
+        if table.is_empty() {
+            return None; // the common case
+        }
+        table.get(&(target.index(), attr_name.to_string())).cloned()
     });
     let (_, local) = super::interfaces::split_qname(attr_name, ns.is_some());
     notify(
@@ -631,9 +635,12 @@ pub(crate) fn record_childlist(
 ) {
     // E107-M4: every DOM insertion records here, so custom elements react here
     // (E144-M2: last, for their callbacks may change the tree again).
-    let nodes = (added.clone(), removed.clone());
+    let custom = super::custom_elements::active(ctx);
+    let nodes = custom.then(|| (added.clone(), removed.clone()));
     note_childlist(ctx, parent, added, removed);
-    super::custom_elements::react_childlist(ctx, &nodes.0, &nodes.1);
+    if let Some((added, removed)) = nodes {
+        super::custom_elements::react_childlist(ctx, &added, &removed);
+    }
 }
 
 fn note_childlist(

@@ -81,6 +81,9 @@ needed the most; some needed two.
 - **M12** (`net/src/http.rs`): `Redirect::Streamed` follows a 303 only.
 - **M13** (`navigation.rs`): a traversal is a timer of the page, due in a
   millisecond.
+- **M14**: a page that defined no custom element leaves before any copy or
+  lookup for them, and one without frames before a node's realm is looked for.
+  A single reaction runs without a queue. `window[name]` asks once.
 
 ## Milestones
 
@@ -99,6 +102,7 @@ needed the most; some needed two.
 | **E144-M11** | An index for `window[name]`. | `js/src/dom/html.rs`, `dom/src/lib.rs` | `a_global_name_is_not_looked_up_*` | ✅ |
 | **E144-M12** | A streamed body is sent once. | `net/src/http.rs`, `js/src/dom/fetch.js` | `a_streamed_body_is_marked_*` | ✅ |
 | **E144-M13** | Traversals and timers take turns. | `js/src/dom/navigation.rs` | `traversals_*` | ✅ |
+| **E144-M14** | What a page does not use costs it nothing. | `js/src/dom/{custom_elements.rs,html.js}`, `js/src/frames.js` | timings against main | ✅ |
 | | | | | |
 
 ## Left

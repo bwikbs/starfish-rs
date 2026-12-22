@@ -57,6 +57,15 @@
     }
     flush(touched);
   }
+  // The same for one reaction, the common case.
+  function reactOne(el, kind, ...args) {
+    const { def, queue } = record(el);
+    const callback = def && def.callbacks[kind];
+    if (kind === 'upgrade' || (callback && queue.length)) react([[el, kind, ...args]]);
+    else if (callback && (kind !== 'attributeChanged' || def.observed.includes(args[0]))) {
+      try { Reflect.apply(callback, el, args); } catch (e) { native.report(e); }
+    }
+  }
   function lookup(local, is) {
     const def = byName.get(local);
     if (def && def.local === local) return def;
@@ -238,5 +247,5 @@
   const registry = Object.create(CustomElementRegistry.prototype);
   defineProperty(g, 'customElements', { get: () => registry, enumerable: true, configurable:
     true });
-  return { react, create, superCall };
+  return { react, reactOne, create, superCall };
 })

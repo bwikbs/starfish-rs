@@ -317,15 +317,17 @@
   // Window named properties (HTML §7.2.2.3): an unresolved global names the
   // elements with that id, or the `embed`, `form`, `img` and `object`s of that
   // name, below `window`'s own properties. (Frames: `frames.js`.)
+  const several = (k) => collection(() => [].concat(native.named(doc, k) || []));
   const namedObject = (k) => {
-    const all = typeof k === 'string' && k !== '' ? native.named(doc, k) : [];
-    return all.length < 2 ? all[0] : collection(() => [...native.named(doc, k)]);
+    if (typeof k !== 'string') return undefined;
+    const found = native.named(doc, k);
+    return Array.isArray(found) ? several(k) : found;
   };
   const windowProperties = Object.create(g.EventTarget.prototype);
   define(windowProperties, Symbol.toStringTag, { value: 'WindowProperties', configurable: true });
   Object.setPrototypeOf(g.Window.prototype, new Proxy(windowProperties, {
-    has(t, k) { return Reflect.has(t, k) || namedObject(k) !== undefined; },
-    get(t, k, r) { return Reflect.has(t, k) ? Reflect.get(t, k, r) : namedObject(k); },
+    has(t, k) { return k in t || namedObject(k) !== undefined; },
+    get(t, k, r) { return k in t ? Reflect.get(t, k, r) : namedObject(k); },
     getOwnPropertyDescriptor(t, k) {
       const value = Reflect.has(t, k) ? undefined : namedObject(k);
       return value === undefined ? Reflect.getOwnPropertyDescriptor(t, k)

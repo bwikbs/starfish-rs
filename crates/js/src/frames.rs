@@ -215,10 +215,18 @@ pub(crate) fn attached(realm: &Realm) -> bool {
     true
 }
 
+thread_local! {
+    /// Whether a frame was made on this thread.
+    static FRAMES: Cell<bool> = const { Cell::new(false) };
+}
+
 /// E144-M8: the realm whose document `node` is in, when that is another than
 /// the current one. A node of a document that is gone is refused: its id means
 /// nothing here.
 pub(crate) fn elsewhere(node: &JsValue, ctx: &Context) -> JsResult<Option<Realm>> {
+    if !FRAMES.get() {
+        return Ok(None); // the common case
+    }
     let Some(object) = node.as_object() else { return Ok(None) };
     let Some(h) = object.downcast_ref::<NodeHandle>() else { return Ok(None) };
     let has = |r: &Realm| {
@@ -432,6 +440,7 @@ fn create(
     ctx.enter_realm(old);
     let loader = loader?;
     let realm = ctx.create_realm().ok()?;
+    FRAMES.set(true);
     let shared = Rc::new(RefCell::new(doc));
     let old = ctx.enter_realm(realm.clone());
     realm.host_defined_mut().insert(FrameState {

@@ -26,7 +26,7 @@ const SHIM: &str = include_str!("custom_elements.js");
 /// The custom elements of a realm (in `DomState`).
 #[derive(Default, Trace, Finalize)]
 pub(crate) struct Registry {
-    /// `{ react, create, superCall }` of the shim.
+    /// `{ react, reactOne, create, superCall }` of the shim.
     hooks: boa_gc::GcRefCell<Option<JsObject>>,
     /// The names defined (what `customElements.define` got first).
     #[unsafe_ignore_trace]
@@ -52,7 +52,7 @@ fn with<R>(ctx: &Context, f: impl FnOnce(&Registry, &DomState) -> R) -> Option<R
 }
 
 /// Is there anything to react to? (Cheap: most pages have no custom elements.)
-fn active(ctx: &Context) -> bool {
+pub(crate) fn active(ctx: &Context) -> bool {
     with(ctx, |r, _| !r.names.borrow().is_empty() || !r.elements.borrow().is_empty())
         .unwrap_or(false)
 }
@@ -106,8 +106,17 @@ fn candidate(r: &Registry, s: &DomState, doc: &Document, node: NodeId) -> Option
 /// What a mutation did to an element.
 type Reaction = (NodeId, &'static str, Vec<JsValue>);
 
-fn react(ctx: &mut Context, reactions: Vec<Reaction>) {
+fn react(ctx: &mut Context, mut reactions: Vec<Reaction>) {
     if reactions.is_empty() {
+        return;
+    }
+    if let [(node, kind, args)] = &mut reactions[..] {
+        let Ok(el) = wrap_node(*node, ctx) else { return };
+        let mut entry = vec![el.into(), JsString::from(*kind).into()];
+        entry.append(args);
+        if let Err(e) = call(ctx, "reactOne", &entry) {
+            super::script::record_throw(ctx, &e);
+        }
         return;
     }
     let mut list = Vec::with_capacity(reactions.len());
@@ -163,9 +172,6 @@ fn moved(ctx: &mut Context, node: NodeId, adopter: Option<&JsObject>, out: &mut 
 
 /// Children of a node changed: `added` are in place, `removed` are out.
 pub(crate) fn react_childlist(ctx: &mut Context, added: &[NodeId], removed: &[NodeId]) {
-    if !active(ctx) {
-        return;
-    }
     let mut out = Vec::new();
     for &n in removed.iter().chain(added) {
         moved(ctx, n, None, &mut out);
@@ -206,6 +212,10 @@ pub(crate) fn react_cloned(ctx: &mut Context, node: NodeId, source: Option<NodeI
     react(ctx, out.unwrap_or_default());
 }
 
+fn tracked(ctx: &Context, id: NodeId) -> bool {
+    with(ctx, |r, _| r.elements.borrow().contains_key(&id.index())).unwrap_or(false)
+}
+
 /// The attribute `name` (of namespace `ns`, `""` for none) of `id` went from
 /// `old` to `new`; `None`: absent.
 pub(crate) fn react_attribute_ns(
@@ -216,8 +226,7 @@ pub(crate) fn react_attribute_ns(
     old: Option<String>,
     new: Option<String>,
 ) {
-    let tracked = with(ctx, |r, _| r.elements.borrow().contains_key(&id.index()));
-    if tracked != Some(true) {
+    if !tracked(ctx, id) {
         return;
     }
     let (_, local) = super::interfaces::split_qname(name, !ns.is_empty());
@@ -243,6 +252,9 @@ pub(crate) fn react_attribute_changed(
         if let (Some(hook), Ok(el)) = (hook.flatten(), wrap_node(id, ctx)) {
             let _ = hook.call(&JsValue::undefined(), &[el.into(), new.is_some().into()], ctx);
         }
+    }
+    if !tracked(ctx, id) {
+        return;
     }
     let known = with(ctx, |_, s| s.attr_ns.borrow().get(&(id.index(), name.into())).cloned());
     react_attribute_ns(ctx, id, name, &known.flatten().unwrap_or_default(), old, new);

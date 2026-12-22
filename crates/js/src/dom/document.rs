@@ -430,7 +430,7 @@ fn create_element(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResu
         ));
     }
     let is = is_option(args.get(1), ctx)?; // E144-M2
-    if h.id == h.shared.borrow().root() {
+    if super::custom_elements::active(ctx) && h.id == h.shared.borrow().root() {
         let local = tag.to_ascii_lowercase();
         if let Some(el) = super::custom_elements::create_defined(&local, &is, ctx) {
             return Ok(el.into());

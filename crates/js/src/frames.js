@@ -139,17 +139,25 @@
   const inner = windowProto && Object.getPrototypeOf(windowProto);
   if (inner) {
     const child = (k) => (typeof k === 'string' && !(k in Object.prototype) ? clean(native.named, k) : null);
-    Object.setPrototypeOf(windowProto, new Proxy(inner, {
-      has(t, k) { return child(k) !== null || Reflect.has(t, k); },
-      get(t, k, r) {
+    // `inner` is a proxy, too: as the target it would be asked again for each
+    // `get`, to check the answer.
+    const target = Object.create(Object.getPrototypeOf(inner));
+    Object.setPrototypeOf(windowProto, new Proxy(target, {
+      has(_, k) { return child(k) !== null || Reflect.has(inner, k); },
+      get(_, k, r) {
         const c = child(k);
-        return c !== null ? view(c) : Reflect.get(t, k, r);
+        return c !== null ? view(c) : Reflect.get(inner, k, r);
       },
-      getOwnPropertyDescriptor(t, k) {
+      getOwnPropertyDescriptor(_, k) {
         const c = k in EventTarget.prototype ? null : child(k);
-        return c === null ? Reflect.getOwnPropertyDescriptor(t, k)
+        return c === null ? Reflect.getOwnPropertyDescriptor(inner, k)
           : { value: view(c), writable: true, enumerable: false, configurable: true };
       },
+      ownKeys() { return Reflect.ownKeys(inner); },
+      set(_, k, v, r) { return Reflect.set(inner, k, v, r); },
+      defineProperty() { return false; },
+      deleteProperty(_, k) { return Reflect.deleteProperty(inner, k); },
+      preventExtensions() { return false; },
     }));
   }
 
