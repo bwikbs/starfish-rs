@@ -651,7 +651,10 @@ fn break_opportunities(
                 _ => LineBreak::Normal,
             };
             let strict = line_break == LineBreak::Strict;
-            !keep_all && cjk_break(p, c, line_break) || ta.contains('\u{ad}') || tb.contains('\u{ad}')
+            !keep_all && cjk_break(p, c, line_break)
+                // E140-M5: as within a word.
+                || p == '\u{ad}'
+                || word_break(ta.chars().rev().nth(1), p, c)
                 // E118-M4: where `break-all` may split a word.
                 || (wa == WordBreak::BreakAll || wb == WordBreak::BreakAll) && break_all_between(p, c, strict)
         }
@@ -1022,7 +1025,9 @@ fn cjk_break(p: char, c: char, line_break: LineBreak) -> bool {
     let inseparable = loose && matches!(c, '‥' | '…');
     (is_cjk(p) || is_cjk(c) || inseparable)
         && (is_cjk(p) || p.is_alphanumeric() || starts || ends)
-        && (is_cjk(c) || c.is_alphanumeric() || starts || ends)
+        && (is_cjk(c) || c.is_alphanumeric() || starts || ends
+            // E140-M5: a prefix (UAX #14 PR).
+            || matches!(c, '±' | '€' | '№' | '$' | '£' | '¥'))
         && (!cjk_no_break_before(c, strict) || starts)
         && (!cjk_no_break_after(p) || ends)
 }
@@ -1048,6 +1053,7 @@ fn loose_starter(c: char) -> bool {
             | '々' | '〻' | 'ゝ' | 'ゞ' | 'ヽ' | 'ヾ'
             | '・' | '：' | '；' | '･' | '‼' | '⁇' | '⁈' | '⁉' | '！' | '？'
             | '℃' | '％' | '￠' | '°' | '‰' | '%' | '¢' | '′' | '″' | '‥' | '…'
+            | '\u{2035}' | '℉' | '\u{FE6A}' // E140-M5
     )
 }
 
@@ -1062,6 +1068,7 @@ fn is_cjk(c: char) -> bool {
             | '\u{AC00}'..='\u{D7A3}' // Hangul syllables
             | '\u{F900}'..='\u{FAFF}' // compatibility ideographs
             | '\u{FE30}'..='\u{FE4F}' // compatibility forms
+            | '\u{FE69}' // E140-M5: small dollar sign
             | '\u{FF00}'..='\u{FFEF}' // halfwidth and fullwidth forms
             | '\u{20000}'..='\u{3FFFF}' // ideograph extensions B…
     )
@@ -1315,6 +1322,89 @@ fn halve(line: &mut Vec<PlacedItem>, at: usize, last: bool, (full, to): (f32, f3
         half: last,
     };
     line.insert(at + 1, next);
+}
+
+/// E140-M5: whether a line may break in a word between `p` and `c`: after a hyphen
+/// or dash and the like (UAX #14 HY, BA) before a letter, and between the
+/// characters of the scripts of South East Asia, which have no spaces.
+// shortcut: those break after any syllable, not only after words (CSS Text 3 §5.1
+// allows it); use a dictionary when a page in such a language needs it.
+fn word_break(before: Option<char>, p: char, c: char) -> bool {
+    // (Vowels, tones and signs that stay with the letter before; or go before one.)
+    let joins = |c: char| {
+        matches!(c, '\u{E2F}'..='\u{E3A}' | '\u{E45}'..='\u{E4E}' | '\u{E5A}' | '\u{E5B}'
+            | '\u{EAF}'..='\u{EBC}' | '\u{EC6}'..='\u{ECE}'
+            | '\u{102B}'..='\u{103E}' | '\u{104A}' | '\u{104B}' | '\u{1056}'..='\u{1059}'
+            | '\u{17B4}'..='\u{17DD}')
+    };
+    let leads = |c: char| {
+        matches!(c, '\u{E40}'..='\u{E44}' | '\u{EC0}'..='\u{EC4}' | '\u{1039}' | '\u{17D2}')
+    };
+    match p {
+        '-' => before.is_some_and(char::is_alphanumeric) && c.is_alphabetic(),
+        '\u{2010}' | '\u{2012}'..='\u{2014}' | '\u{58A}' | '\u{1680}' | '\u{E5A}' | '\u{E5B}'
+        | '\u{17D4}' | '\u{17D5}' | '\u{17D8}' | '\u{17DA}' => c.is_alphanumeric(),
+        _ => complex(p) && complex(c) && !joins(c) && !leads(p),
+    }
+}
+
+/// E140-M5: Thai, Lao, Myanmar, Khmer (UAX #14 SA).
+fn complex(c: char) -> bool {
+    matches!(c, '\u{E00}'..='\u{EFF}' | '\u{1000}'..='\u{109F}' | '\u{1780}'..='\u{17FF}')
+}
+
+/// E140-M5: the pieces of `word` that lines may break between, without its soft
+/// hyphens; `true` where one ends in a soft hyphen (and `soft` ones count).
+fn word_pieces(word: &str, soft: bool) -> Vec<(String, bool)> {
+    let mut out = vec![(String::new(), false)];
+    let (mut before, mut prev) = (None, None);
+    for c in word.chars() {
+        if c == '\u{ad}' {
+            if soft {
+                out.last_mut().unwrap().1 = true;
+                out.push((String::new(), false));
+            }
+            continue;
+        }
+        if prev.is_some_and(|p| word_break(before, p, c)) && !out.last().unwrap().0.is_empty() {
+            out.push((String::new(), false));
+        }
+        out.last_mut().unwrap().0.push(c);
+        (before, prev) = (prev, Some(c));
+    }
+    out
+}
+
+/// E140-M5: what a line that breaks at a soft hyphen ends in: U+2010 when the font
+/// has it (CSS Text 3 §5.4).
+fn hyphen_of(m: &dyn TextMeasurer, q: &FontQuery) -> char {
+    if m.fallback_metrics("\u{2010}", q).is_empty() { '\u{2010}' } else { '-' }
+}
+
+/// E140-M5: the soft hyphen that ends the last word of `line` shows.
+fn end_in_hyphen(
+    line: &mut [PlacedItem],
+    styled: &StyledTree,
+    style: &ComputedStyle,
+    m: &dyn TextMeasurer,
+) {
+    let word = line.iter_mut().rev().find(|i| matches!(i, PlacedItem::Word { .. }));
+    if let Some(PlacedItem::Word { text, style_ref, width, half, .. }) = word {
+        let style = lookup_style(style_ref, styled, style);
+        let feats = style.run_features(*half);
+        let q = font_query(style, &feats);
+        text.push(hyphen_of(m, &q));
+        *width = m.measure(text, &q);
+    }
+}
+
+/// E22-M1: whether the words of a run `s` break inside when they do not fit.
+/// E140-M6: `overflow-wrap: break-word` does not make the min-content width
+/// (`at_min`) smaller (CSS Text 3 §5.5).
+fn breaks_inside(s: &ComputedStyle, at_min: bool) -> bool {
+    matches!(s.word_break, WordBreak::BreakAll | WordBreak::BreakWord)
+        || s.overflow_wrap == OverflowWrap::Anywhere
+        || s.overflow_wrap == OverflowWrap::BreakWord && !at_min
 }
 
 /// Parse a positive-integer HTML attribute (`size`/`cols`/`rows`, E14-M1).
@@ -1978,6 +2068,14 @@ fn justify_line(line: &mut [PlacedItem], slack: f32) {
     if slack <= 0.0 {
         return;
     }
+    // E140-M7: what is before a preserved tab stays, for the tab stops to line up
+    // (CSS Text 3 §6.4.1).
+    let tab = |i: &PlacedItem| {
+        matches!(i, PlacedItem::Word { text, width, spaces_before: 0, .. }
+            if text.is_empty() && *width > 0.0)
+    };
+    let after = line.iter().rposition(tab).map_or(0, |i| i + 1);
+    let line = &mut line[after..];
     let gap_count = line
         .iter()
         .enumerate()
@@ -2219,24 +2317,19 @@ pub(crate) fn layout_inline(
     let wraps = container_style.white_space.wraps() && container_style.text_wrap != TextWrap::Nowrap;
     // E22-M1 line-breaking controls.
     let word_break = container_style.word_break;
-    let overflow_wrap = container_style.overflow_wrap;
     let tab_size = container_style.tab_size;
-    // E22-M3 hyphens. `Auto` behaves like `Manual` (no dictionary): only soft
-    // hyphens (U+00AD) are break opportunities. `None` suppresses the break but
-    // the soft hyphen is still invisible.
-    let hyphens = container_style.hyphens;
 
     // E108-M7: where a line may break, and the width of what is stuck to the end
     // of each item.
+    let at_min = cache.at_min.get();
     let anywhere = |i: &CollectedItem| match i {
         CollectedItem::Word { style_ref, .. } => {
             let style = lookup_style(style_ref, styled, &container_style);
             let wraps_anywhere = style.line_break == LineBreak::Anywhere; // E118-M3
             wraps_anywhere
-                || matches!(
-                    style.overflow_wrap,
-                    OverflowWrap::BreakWord | OverflowWrap::Anywhere
-                )
+                || style.overflow_wrap == OverflowWrap::Anywhere
+                // E140-M6: not for the min-content width (CSS Text 3 §5.5).
+                || style.overflow_wrap == OverflowWrap::BreakWord && !at_min
         }
         _ => false,
     };
@@ -2400,6 +2493,7 @@ pub(crate) fn layout_inline(
         let items_empty = items.is_empty();
         let count = items.len();
         let mut wrapped = false; // E115-M5: the line was just ended before this item
+        let mut ends_soft = false; // E140-M5: a soft hyphen is before this item
         for (item_i, item) in items.into_iter().enumerate() {
         at.set(item_i);
         if first_only.get() && first_end.get().is_some() {
@@ -2530,87 +2624,69 @@ pub(crate) fn layout_inline(
             CollectedItem::ForcedBreak | CollectedItem::Tab { .. } => unreachable!(),
         };
 
-        // E22-M3 soft hyphen (U+00AD). Gate on byte-identity: only words that
-        // actually contain a soft hyphen enter this path; everything else is
-        // untouched. The rendered text always strips U+00AD (it is zero-width /
-        // invisible) regardless of the `hyphens` value. When `hyphens != None`
-        // and the container wraps, a soft hyphen is a preferred break point: the
-        // largest stripped prefix whose `prefix + '-'` fits the remaining width is
-        // emitted with a trailing visible hyphen, then the tail is re-processed.
-        if let CollectedItem::Word {
-            text: word,
-            style_ref,
-            font_size,
-            ..
-        } = &item
-        {
-            if word.contains('\u{00ad}') {
-                let style = match style_ref {
-                    BoxStyleRef::Node(id) | BoxStyleRef::Anonymous(id) => styled.get(*id),
-                    BoxStyleRef::Generated { origin, side } => styled.pseudo_style(*origin, side.clone()),
+        // E22-M3, E140-M5: where a word may break (`word_pieces`), one that does not
+        // fit is placed piece by piece: as many of them on a line as fit there.
+        // The rendered text never has the soft hyphens of the word.
+        if let CollectedItem::Word { text: word, style_ref, half, .. } = &item {
+            let shown = std::mem::take(&mut ends_soft);
+            let room = |cur: &[PlacedItem], cursor_x: f32, line_start: f32, line_avail: f32| {
+                line_avail + FITS - if cur.is_empty() { 0.0 } else { cursor_x - line_start }
+            };
+            let needed = space_w + width + stuck[item_i];
+            let soft = word.contains('\u{ad}');
+            // (All else is for such a word only: this runs for every word.)
+            if soft || wraps && needed > room(&cur, cursor_x, line_start, line_avail) {
+                let style = lookup_style(style_ref, styled, &container_style);
+                let wraps = wraps && style.white_space.wraps();
+                let pieces = match soft || wraps {
+                    true => word_pieces(word, style.hyphens != Hyphens::None),
+                    false => Vec::new(),
                 };
-                let style = style.unwrap_or(&container_style);
-                let feats = style.effective_font_features(); // E46-M2
-                let q = FontQuery {
-                    family: &style.font_family,
-                    style: style.font_style,
-                    weight: style.font_weight,
-                    size: *font_size,
-                    letter_spacing: style.letter_spacing,
-                    word_spacing: style.word_spacing,
-                    features: &feats,
-                    kerning: style.font_kerning,
-                    variations: style.font_variations(), // E46-M3
-                };
-                // Segments between soft hyphens (already stripped of U+00AD).
-                let segs: Vec<String> = word.split('\u{00ad}').map(|s| s.to_string()).collect();
-                // Re-processable units: (segment index range start, leading space).
-                // First emitted piece carries the original spaces_before/space_w.
-                let mut seg_start = 0usize;
-                let mut first = true;
-                while seg_start < segs.len() {
-                    let tail: String = segs[seg_start..].concat();
-                    let tail_w = m.measure(&tail, &q);
-                    let sp = if first { space_w } else { 0.0 };
-                    let spc = if first { sp_before } else { 0 };
-                    let psp = if first { per_space } else { 0.0 };
-                    // Try a soft-hyphen break only when wrapping is on, hyphens are
-                    // enabled, the current line is non-empty, and the whole tail
-                    // doesn't fit the line's remaining space.
-                    let remaining = line_start + line_avail
-                        - if cur.is_empty() {
-                            line_start
-                        } else {
-                            cursor_x + sp
-                        };
-                    let want_break =
-                        wraps && hyphens != Hyphens::None && !cur.is_empty() && tail_w > remaining;
-                    if want_break {
-                        // Largest k (>=1) so that segs[seg_start..seg_start+k] +
-                        // '-' fits `remaining`.
-                        let mut chosen: Option<(usize, String, f32)> = None;
-                        for k in 1..(segs.len() - seg_start) {
-                            let mut piece = segs[seg_start..seg_start + k].concat();
-                            piece.push('-');
-                            let pw = m.measure(&piece, &q);
-                            if pw <= remaining {
-                                chosen = Some((k, piece, pw));
-                            } else {
-                                break;
+                let feats = style.run_features(*half);
+                let q = font_query(style, &feats);
+                // (A piece that fits on no line is for the breaks inside of words below.)
+                let whole = |p: &(String, bool)| m.measure(&p.0, &q) <= line_avail + FITS;
+                let hard = || !breaks_inside(style, at_min) || pieces.iter().all(whole);
+                if soft || pieces.len() > 1 && hard() {
+                    // At the start of a line that a soft wrap began, its space is gone.
+                    let (mut space_w, mut sp_before) = (space_w, sp_before);
+                    if cur.is_empty() && wrapped {
+                        (space_w, sp_before) = (0.0, 0);
+                    }
+                    wrapped = false;
+                    let glued = item_i > 0 && !may_break[item_i - 1];
+                    let hyphen = |piece: &mut String| piece.push(hyphen_of(m, &q));
+                    let mut from = 0;
+                    while from < pieces.len() {
+                        let room = room(&cur, cursor_x, line_start, line_avail) - space_w;
+                        let tail: String = pieces[from..].iter().map(|p| p.0.as_str()).collect();
+                        let tail_w = m.measure(&tail, &q);
+                        let mut best = (pieces.len(), tail, tail_w);
+                        let mut fits = !wraps || tail_w + stuck[item_i] <= room;
+                        if !fits {
+                            let mut start = String::new();
+                            for (k, (piece, soft)) in pieces.iter().enumerate().skip(from) {
+                                if k + 1 == pieces.len() {
+                                    break;
+                                }
+                                start.push_str(piece);
+                                let mut shown = start.clone();
+                                if *soft {
+                                    hyphen(&mut shown);
+                                }
+                                let w = m.measure(&shown, &q);
+                                if w > room && k > from {
+                                    break;
+                                }
+                                fits = w <= room;
+                                best = (k + 1, shown, w);
                             }
                         }
-                        if let Some((k, piece, pw)) = chosen {
-                            let x = cursor_x + sp;
-                            cur.push(PlacedItem::Word {
-                                text: piece,
-                                style_ref: style_ref.clone(),
-                                y: 0.0,
-                                x,
-                                width: pw,
-                                spaces_before: spc,
-                                space_w: psp,
-                                half: false,
-                            });
+                        let movable = !cur.is_empty() && (from > 0 || !glued);
+                        if movable && !fits {
+                            if from == 0 && shown {
+                                end_in_hyphen(&mut cur, styled, &container_style, m);
+                            }
                             commit_line(
                                 &mut cur,
                                 &mut line_start,
@@ -2619,80 +2695,57 @@ pub(crate) fn layout_inline(
                                 false,
                             );
                             cursor_x = line_start;
-                            seg_start += k;
-                            first = false;
+                            (space_w, sp_before) = (0.0, 0);
                             continue;
                         }
-                        // No soft hyphen fits → wrap the whole tail to a fresh line.
-                        commit_line(
-                            &mut cur,
-                            &mut line_start,
-                            &mut line_avail,
-                            &mut line_y,
-                            false,
-                        );
-                        let x = line_start;
-                        cur.push(PlacedItem::Word {
-                            text: tail,
-                            style_ref: style_ref.clone(),
-                            y: 0.0,
-                            x,
-                            width: tail_w,
-                            spaces_before: spc,
-                            space_w: psp,
-                            half: false,
-                        });
-                        cursor_x = x + tail_w;
-                        break;
+                        let (to, text, width) = best;
+                        let x = if cur.is_empty() { line_start } else { cursor_x } + space_w;
+                        if !text.is_empty() {
+                            cur.push(PlacedItem::Word {
+                                text,
+                                style_ref: style_ref.clone(),
+                                y: 0.0,
+                                x,
+                                width,
+                                spaces_before: sp_before,
+                                space_w: if sp_before > 0 { per_space } else { 0.0 },
+                                half: *half,
+                            });
+                        }
+                        cursor_x = x + width;
+                        (space_w, sp_before) = (0.0, 0);
+                        from = to;
+                        if from < pieces.len() {
+                            commit_line(
+                                &mut cur,
+                                &mut line_start,
+                                &mut line_avail,
+                                &mut line_y,
+                                false,
+                            );
+                            cursor_x = line_start;
+                        }
                     }
-                    // No break wanted: place the whole stripped tail here (wrapping
-                    // it as a unit if it doesn't fit and the line is non-empty).
-                    let x = if cur.is_empty() {
-                        line_start + sp
-                    } else if !wraps || cursor_x + sp + tail_w <= line_start + line_avail {
-                        cursor_x + sp
-                    } else {
-                        commit_line(
-                            &mut cur,
-                            &mut line_start,
-                            &mut line_avail,
-                            &mut line_y,
-                            false,
-                        );
-                        line_start
-                    };
-                    cur.push(PlacedItem::Word {
-                        text: tail,
-                        style_ref: style_ref.clone(),
-                        y: 0.0,
-                        x,
-                        width: tail_w,
-                        spaces_before: spc,
-                        space_w: psp,
-                        half: false,
-                    });
-                    cursor_x = x + tail_w;
-                    break;
+                    ends_soft = pieces.len() > 1 && pieces.last().is_some_and(|p| p.0.is_empty());
+                    continue;
                 }
-                continue;
             }
+            ends_soft = shown;
         }
 
         // Force mid-word breaking when the word doesn't fit (word-break:break-all or
         // overflow-wrap:break-word|anywhere). Normal/Normal keeps the old behaviour.
         // E118-M4: the word's own `word-break` / `overflow-wrap` (its inline
         // box's), not only the block's.
-        let (word_break, overflow_wrap, item_wraps) = match &item {
+        let s = match &item {
             CollectedItem::Word { style_ref, .. } => {
-                let s = lookup_style(style_ref, styled, &container_style);
-                (s.word_break, s.overflow_wrap, s.white_space.wraps())
+                lookup_style(style_ref, styled, &container_style)
             }
-            _ => (word_break, overflow_wrap, true),
+            _ => &container_style,
         };
-        let force_break = wraps
-            && item_wraps
-            && (matches!(word_break, WordBreak::BreakAll | WordBreak::BreakWord)
-                || matches!(overflow_wrap, OverflowWrap::BreakWord | OverflowWrap::Anywhere));
+        let word_break = s.word_break;
+        let item_wraps = s.white_space.wraps() || !matches!(item, CollectedItem::Word { .. });
+        let force_break = wraps && item_wraps && breaks_inside(s, at_min);
         // E22-M1 mid-word breaking. Only Words split; atomics never do. Triggered
         // when the word doesn't fit and word-break/overflow-wrap permits it.
         // (E118-M2: not spaces alone, which hang below.)
@@ -2923,6 +2976,9 @@ pub(crate) fn layout_inline(
             // E140-M2: it fits when the closing mark at its end is half width.
             cursor_x + space_w
         } else {
+            if ends_soft {
+                end_in_hyphen(&mut cur, styled, &container_style, m);
+            }
             // Wrap: commit the current line, advance y, recompute the band.
             commit_line(
                 &mut cur,
@@ -2934,6 +2990,7 @@ pub(crate) fn layout_inline(
             line_start
         };
         cursor_x = x + width;
+        ends_soft = false;
 
         match item {
             CollectedItem::Word {

@@ -256,7 +256,8 @@ fn lay_out(
     };
 
     // E12-M1: one cache shared across this whole layout() pass (stack-local).
-    let mut cache = LayoutCache { measures: measures.into(), reuse: None };
+    let mut cache =
+        LayoutCache { measures: measures.into(), reuse: None, at_min: Default::default() };
     if let Some((prev, damaged)) = prev {
         // E103-M4
         let mut dirty = std::collections::HashSet::new();
@@ -6873,6 +6874,63 @@ mod tests {
         assert_eq!(lines("国（（国", css), ["国10", "（10 （5 国10"]);
     }
 
+    /// E140-M5, E140-M6, E140-M7: breaks inside of words, justified tabs.
+    #[test]
+    fn breaks_inside_words() {
+        let lines = |text: &str, css| trimmed_lines(&format!("<div id=p>{text}</div>"), css);
+        // After a hyphen, not before a digit.
+        assert_eq!(lines("ab-cd-ef", "width:60px"), ["ab-cd-60", "ef20"]);
+        assert_eq!(lines("ab-<b>cd</b>", "width:30px"), ["ab-30", "cd20"]);
+        assert_eq!(lines("ab-12", "width:30px"), ["ab-1250"]);
+        // A soft hyphen also at the start of a line, and beside an inline box.
+        assert_eq!(lines("abc&shy;def", "width:40px"), ["abc\u{2010}40", "def30"]);
+        assert_eq!(lines("<b>abc&shy;</b>def", "width:40px"), ["abc\u{2010}40", "def30"]);
+        assert_eq!(lines("abc&shy;def", "width:40px;hyphens:none"), ["abcdef60"]);
+        // Thai: a vowel stays with its letter.
+        assert_eq!(lines("กรุงเท", "width:30px"), ["กรุ30", "งเท30"]);
+        // The min-content width counts `anywhere`, not `break-word`.
+        assert_eq!(lines("abcd", "width:min-content;overflow-wrap:break-word"), ["abcd40"]);
+        assert_eq!(lines("abcd", "width:min-content;overflow-wrap:anywhere").len(), 4);
+    }
+
+    /// E140-M6: what is measured for a min-content width is not taken for the real
+    /// layout, where `break-word` breaks: a box is as high in a table as outside.
+    #[test]
+    fn min_content_measures_stay_apart() {
+        let word = "<div class=w>abcdefghijklmnopqrstuvwxyz</div>";
+        let inner = format!("<div class=r><div class=c>{word}</div></div>");
+        let css = "body,td{margin:0;padding:0} .w{width:50px;overflow-wrap:break-word;\
+                   font-size:10px;line-height:20px;flex:none} .g{display:grid} .r{display:flex}\
+                   .c{display:flex;flex-direction:column}";
+        let cases = [("g", word), ("r", word), ("c", word), ("r", &inner), ("g", &inner)];
+        for (class, content) in cases {
+            let one = |id| format!("<div id={id} class={class}>{content}</div>");
+            let html = format!("<table><td>{}</table>{}", one("in"), one("out"));
+            let (doc, t) = build(&html, css);
+            let root = layout(&doc, &t, 800.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+            let height = |id| box_for(&root, find_id(&doc, id)).unwrap().dimensions.content.height;
+            assert_eq!((height("in"), height("out")), (120.0, 120.0), "{class}: {content}");
+        }
+        // The state is put back after a probe in a probe (that of the inline-block).
+        let text = "<i style='display:inline-block'>a b</i> <b>abcd</b>";
+        let lines = trimmed_lines(
+            &format!("<div id=p>{text}</div>"),
+            "width:min-content;overflow-wrap:break-word",
+        );
+        assert_eq!(lines.last().unwrap(), "abcd40");
+    }
+
+    #[test]
+    fn justify_leaves_what_is_before_a_tab() {
+        let css = "body{margin:0} #p{font-size:10px;width:105px;white-space:pre-wrap;\
+                   text-align:justify;tab-size:4}";
+        let (doc, t) = build("<div id=p>a b\tc d eeeeee</div>", css);
+        let root = layout(&doc, &t, 800.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+        let line = &line_boxes_of(&root, &doc, "p")[0];
+        let xs: Vec<f32> = line.children.iter().map(|c| c.dimensions().content.x).collect();
+        assert_eq!(xs, [0.0, 20.0, 30.0, 40.0, 95.0]);
+    }
+
     /// E140-M4: a vertical block without a height is one column, down which an
     /// atomic inline takes its height.
     #[test]
@@ -6908,7 +6966,7 @@ mod tests {
             .filter_map(|c| c.text().map(|s| s.to_string()))
             .collect();
         assert!(
-            texts.iter().any(|s| s == "aaa-"),
+            texts.iter().any(|s| s == "aaa\u{2010}"),
             "a piece ends with a hyphen: {texts:?}"
         );
         // The soft hyphen is never rendered.
