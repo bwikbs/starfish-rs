@@ -72,6 +72,9 @@ pub(crate) struct LayoutCache {
     /// nothing else gives its length.
     pub(crate) viewport_height: f32,
     pub(crate) measures: RefCell<Measures>,
+    /// E142-M3: of a multi-column box in a column: how far below the top of its
+    /// content that column ends, and how high those after it are.
+    pub(crate) rows: RefCell<HashMap<NodeId, (f32, f32)>>,
     /// E103-M4: the layout of the frame before, for `layout_block_children`
     /// to take the boxes no damage reaches from.
     pub(crate) reuse: Option<Reuse>,

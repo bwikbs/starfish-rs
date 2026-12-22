@@ -8,7 +8,7 @@ use std::cell::Cell;
 use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
 use boa_engine::{
-    Context, Finalize, JsObject, JsResult, JsString, JsValue, NativeFunction, Source,
+    Context, Finalize, JsObject, JsResult, JsString, JsValue, Source,
     Trace,
 };
 use starfish_css::parse_media_query;
@@ -93,7 +93,7 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
     ];
     let mut init = ObjectInitializer::new(ctx);
     for (name, f) in natives {
-        init.function(NativeFunction::from_fn_ptr(f), JsString::from(name), 0);
+        init.function(super::on_arg(f), JsString::from(name), 0);
     }
     let native = init.build();
     let hooks = shim.call(&JsValue::undefined(), &[native.into()], ctx)?;

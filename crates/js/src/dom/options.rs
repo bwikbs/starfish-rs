@@ -4,7 +4,7 @@
 
 use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
-use boa_engine::{js_string, Context, JsObject, JsResult, JsValue, NativeFunction, Source};
+use boa_engine::{js_string, Context, JsObject, JsResult, JsValue, Source};
 use starfish_dom::NodeId;
 
 use super::NodeHandle;
@@ -19,32 +19,32 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
         .ok_or_else(|| super::type_err("options shim is not a function"))?;
     let native = ObjectInitializer::new(ctx)
         .function(
-            NativeFunction::from_fn_ptr(options),
+            super::on_arg(options),
             js_string!("options"),
             1,
         )
         .function(
-            NativeFunction::from_fn_ptr(selected_options),
+            super::on_arg(selected_options),
             js_string!("selectedOptions"),
             1,
         )
         .function(
-            NativeFunction::from_fn_ptr(selectedness),
+            super::on_arg(selectedness),
             js_string!("selectedness"),
             1,
         )
         .function(
-            NativeFunction::from_fn_ptr(set_selectedness),
+            super::on_arg(set_selectedness),
             js_string!("setSelectedness"),
             2,
         )
         .function(
-            NativeFunction::from_fn_ptr(option_select),
+            super::on_arg(option_select),
             js_string!("optionSelect"),
             1,
         )
         .function(
-            NativeFunction::from_fn_ptr(select_only),
+            super::on_arg(select_only),
             js_string!("selectOnly"),
             2,
         )

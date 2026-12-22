@@ -435,50 +435,6 @@
     }
   }
 
-  // --- Custom elements ---
-  const registry = g.customElements;
-  if (registry) {
-    const { define, get } = registry;
-    const names = new Map(), waiting = new Map();
-    const RESERVED = ['annotation-xml', 'color-profile', 'font-face', 'font-face-src', 'font-face-uri', 'font-face-format', 'font-face-name', 'missing-glyph'];
-    const valid = (name) => /^[a-z][-.0-9_a-z\u00B7\u00C0-\u{EFFFF}]*-[-.0-9_a-z\u00B7\u00C0-\u{EFFFF}]*$/u.test(name) && !RESERVED.includes(name);
-    const bad = (name, where) => new DOMException((where || '') + '"' + name + '" is not a valid custom element name', 'SyntaxError');
-    const DEFINE = "Failed to execute 'define' on 'CustomElementRegistry': ";
-    class CustomElementRegistry { constructor() { illegal(); } }
-    expose(CustomElementRegistry);
-    for (const k of Object.getOwnPropertyNames(registry)) delete registry[k];
-    Object.setPrototypeOf(registry, CustomElementRegistry.prototype);
-    methods(CustomElementRegistry.prototype, {
-      define(name, ctor, options) {
-        if (typeof ctor !== 'function') throw new TypeError("Failed to execute 'define' on 'CustomElementRegistry': The provided value is not of type 'CustomElementConstructor'.");
-        name = String(name);
-        if (!valid(name)) throw bad(name, DEFINE);
-        if (get.call(this, name)) throw new DOMException(DEFINE + 'the name "' + name + '" has already been used with this registry', 'NotSupportedError');
-        if (names.has(ctor)) throw new DOMException(DEFINE + 'this constructor has already been used with this registry', 'NotSupportedError');
-        names.set(ctor, name);
-        define.call(this, name, ctor, options);
-        const w = waiting.get(name);
-        if (w) { waiting.delete(name); w.resolve(ctor); }
-      },
-      get(name) { return get.call(this, name); },
-      getName(ctor) { return names.has(ctor) ? names.get(ctor) : null; },
-      whenDefined(name) {
-        name = String(name);
-        if (!valid(name)) return Promise.reject(bad(name));
-        const ctor = get.call(this, name);
-        if (ctor) return Promise.resolve(ctor);
-        if (!waiting.has(name)) {
-          let resolve;
-          const promise = new Promise((r) => { resolve = r; });
-          waiting.set(name, { promise, resolve });
-        }
-        return waiting.get(name).promise;
-      },
-      // shortcut: elements are upgraded when defined or connected only.
-      upgrade() {},
-    });
-  }
-
   // --- Font loading ---
   // shortcut: the fonts of `@font-face` are loaded when the page is painted, and a
   // `FontFace` made by a script is not used at all; add its bytes to the engine's

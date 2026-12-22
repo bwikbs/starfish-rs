@@ -7,7 +7,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use boa_engine::{
-    js_string, object::ObjectInitializer, property::Attribute, Context, JsValue, NativeFunction,
+    js_string, object::ObjectInitializer, property::Attribute, realm::Realm, Context, JsData,
+    JsValue, NativeFunction,
 };
 use boa_gc::{Finalize, Trace};
 
@@ -16,7 +17,7 @@ use crate::{ConsoleLevel, ConsoleMessage};
 /// The shared sink the `console` closures push into. A Trace-able newtype so it
 /// can be captured by `NativeFunction::from_copy_closure_with_captures`. It holds
 /// no `Gc` pointers, so the trace is empty.
-#[derive(Clone, Finalize)]
+#[derive(Clone, Finalize, JsData)]
 struct ConsoleSink(Rc<RefCell<Vec<ConsoleMessage>>>);
 
 // SAFETY: `ConsoleSink` contains only an `Rc<RefCell<Vec<ConsoleMessage>>>` —
@@ -29,43 +30,54 @@ unsafe impl Trace for ConsoleSink {
 /// closures push captured messages into.
 pub(crate) fn install(ctx: &mut Context) -> Rc<RefCell<Vec<ConsoleMessage>>> {
     let sink = Rc::new(RefCell::new(Vec::new()));
+    ctx.realm().host_defined_mut().insert(ConsoleSink(sink.clone()));
+    install_with(ctx, &sink);
+    sink
+}
+
+/// E144-M10: a frame's `console`: an object of the frame, the page's sink.
+pub(crate) fn install_frame(ctx: &mut Context, top: &Realm) {
+    let sink = top.host_defined().get::<ConsoleSink>().map(|s| s.0.clone());
+    install_with(ctx, &sink.unwrap_or_default());
+}
+
+fn install_with(ctx: &mut Context, sink: &Rc<RefCell<Vec<ConsoleMessage>>>) {
     let console = ObjectInitializer::new(ctx)
-        .function(make_logger(ConsoleLevel::Log, &sink), js_string!("log"), 0)
+        .function(make_logger(ConsoleLevel::Log, sink), js_string!("log"), 0)
         .function(
-            make_logger(ConsoleLevel::Info, &sink),
+            make_logger(ConsoleLevel::Info, sink),
             js_string!("info"),
             0,
         )
         .function(
-            make_logger(ConsoleLevel::Warn, &sink),
+            make_logger(ConsoleLevel::Warn, sink),
             js_string!("warn"),
             0,
         )
         .function(
-            make_logger(ConsoleLevel::Error, &sink),
+            make_logger(ConsoleLevel::Error, sink),
             js_string!("error"),
             0,
         )
         .function(
-            make_logger(ConsoleLevel::Debug, &sink),
+            make_logger(ConsoleLevel::Debug, sink),
             js_string!("debug"),
             0,
         )
         // E8-M3: `dir`/`table` alias `log` (no inspector / ASCII grid — log the
         // coerced value); `assert` logs an Error-level line when the first arg is
         // falsy.
-        .function(make_logger(ConsoleLevel::Log, &sink), js_string!("dir"), 0)
+        .function(make_logger(ConsoleLevel::Log, sink), js_string!("dir"), 0)
         .function(
-            make_logger(ConsoleLevel::Log, &sink),
+            make_logger(ConsoleLevel::Log, sink),
             js_string!("table"),
             0,
         )
-        .function(make_assert(&sink), js_string!("assert"), 0)
+        .function(make_assert(sink), js_string!("assert"), 0)
         .build();
     // register_global_property can only fail for an existing non-configurable
     // property; `console` is fresh, so this never errors in practice.
     let _ = ctx.register_global_property(js_string!("console"), console, Attribute::all());
-    sink
 }
 
 /// Build one native console method at `level` capturing a clone of `sink`.

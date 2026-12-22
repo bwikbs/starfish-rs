@@ -4,6 +4,8 @@ use boa_engine::object::ObjectInitializer;
 use boa_engine::property::Attribute;
 use boa_engine::{js_string, Context, JsObject, JsResult, JsValue, NativeFunction, Source};
 
+use starfish_dom::{Document, NodeId};
+
 use super::NodeHandle;
 
 const SHIM: &str = include_str!("html.js");
@@ -22,17 +24,18 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
     let native = ObjectInitializer::new(ctx)
         .property(js_string!("localStorage"), local, Attribute::all())
         .property(js_string!("sessionStorage"), session, Attribute::all())
-        .function(NativeFunction::from_fn_ptr(submit), js_string!("submit"), 1)
-        .function(NativeFunction::from_fn_ptr(super::handler::get), js_string!("handler"), 2) // E108-M2
-        .function(NativeFunction::from_fn_ptr(super::handler::set), js_string!("setHandler"), 3)
+        .function(super::on_arg(submit), js_string!("submit"), 1)
+        .function(super::on_arg(super::handler::get), js_string!("handler"), 2) // E108-M2
+        .function(super::on_arg(super::handler::set), js_string!("setHandler"), 3)
         .property(js_string!("handlers"), handlers, Attribute::all())
         .function(NativeFunction::from_fn_ptr(on_toggle), js_string!("onToggle"), 1) // E108-M5
-        .function(NativeFunction::from_fn_ptr(top_layer), js_string!("topLayer"), 2)
-        .function(NativeFunction::from_fn_ptr(inert), js_string!("inert"), 1)
-        .function(NativeFunction::from_fn_ptr(reset), js_string!("reset"), 1) // E114-M3
-        .function(NativeFunction::from_fn_ptr(version), js_string!("version"), 1) // E123-M1
+        .function(super::on_arg(top_layer), js_string!("topLayer"), 2)
+        .function(super::on_arg(inert), js_string!("inert"), 1)
+        .function(super::on_arg(reset), js_string!("reset"), 1) // E114-M3
+        .function(super::on_arg(version), js_string!("version"), 1) // E123-M1
+        .function(NativeFunction::from_fn_ptr(named), js_string!("named"), 2) // E144-M6
         .function(
-            NativeFunction::from_fn_ptr(indeterminate),
+            super::on_arg(indeterminate),
             js_string!("indeterminate"),
             2,
         )
@@ -67,10 +70,80 @@ fn inert(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsVa
 }
 
 /// E123-M1: `version(node)`: a number that changes when its document does.
-fn version(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+pub(crate) fn version(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
     let v = h.shared.borrow().mutation_version();
     Ok((v as f64).into())
+}
+
+/// E144-M6: `named(document, name)`: what `window[name]` finds: `undefined`, the
+/// element, or an array of several.
+fn named(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = super::node::arg_node(args, 0)?;
+    let name = super::node::arg_str(args, 1, ctx)?;
+    if name.is_empty() {
+        return Ok(JsValue::undefined());
+    }
+    let found = {
+        let host = ctx.realm().host_defined();
+        let doc = h.shared.borrow();
+        let mut index = host.get::<super::DomState>().map(|s| s.named.borrow_mut());
+        let mut unkept = NameIndex::default();
+        index.as_deref_mut().unwrap_or(&mut unkept).find(&doc, h.id, &name)
+    };
+    match found[..] {
+        [] => Ok(JsValue::undefined()),
+        [one] => Ok(super::wrap_node(one, ctx)?.into()),
+        _ => super::node::nodes_to_array(&found, ctx),
+    }
+}
+
+/// E144-M11: which nodes have a name asked for before. Kept over changes of the
+/// tree: a script that appends to the element of a global each time around a loop
+/// must not look through the document each time.
+#[derive(Default)]
+pub(crate) struct NameIndex {
+    /// The list of [`Document::renamed`] the entries know.
+    epoch: u32,
+    /// By name: how many nodes and renamed nodes were looked at, and those with it.
+    names: std::collections::HashMap<String, (u32, usize, Vec<NodeId>)>,
+}
+
+impl NameIndex {
+    /// The elements `name` names in the tree of `root`, in tree order.
+    fn find(&mut self, doc: &Document, root: NodeId, name: &str) -> Vec<NodeId> {
+        let fits = |&n: &NodeId| {
+            doc.get_attribute(n, "id") == Some(name)
+                || doc.get_attribute(n, "name") == Some(name)
+                    && matches!(doc.tag_name(n), Some("embed" | "form" | "img" | "object"))
+        };
+        let (epoch, renamed) = doc.renamed();
+        if self.epoch != epoch {
+            *self = NameIndex { epoch, names: Default::default() };
+        }
+        if !self.names.contains_key(name) {
+            self.names.insert(name.to_string(), (0, renamed.len(), Vec::new()));
+        }
+        let Some((nodes, seen, with)) = self.names.get_mut(name) else { return Vec::new() };
+        with.retain(fits);
+        for &n in &renamed[*seen..] {
+            if n.index() < *nodes && fits(&n) && !with.contains(&n) {
+                with.push(n);
+            }
+        }
+        with.extend((*nodes..doc.node_count()).map(NodeId::from_index).filter(fits));
+        (*nodes, *seen) = (doc.node_count(), renamed.len());
+        let shadow = |n| matches!(doc.kind(n), starfish_dom::NodeKind::ShadowRoot(_));
+        let inside = |&n: &NodeId| {
+            let up = |&n: &NodeId| doc.parent(n).filter(|_| !shadow(n));
+            std::iter::successors(Some(n), up).any(|n| n == root)
+        };
+        let found: Vec<NodeId> = with.iter().copied().filter(inside).collect();
+        if found.len() < 2 {
+            return found;
+        }
+        super::document::descendants(doc, root).filter(fits).collect()
+    }
 }
 
 /// E114-M3: `reset(control)`: its reset algorithm.

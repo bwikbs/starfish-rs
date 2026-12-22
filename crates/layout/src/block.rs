@@ -382,16 +382,12 @@ pub(crate) fn layout_block_sized(
         let h = crate::table::layout_table(b, containing, &style, def_h, styled, doc, m, images, cache);
         b.dimensions.content.height = h;
     } else if (style.column_count.is_some() || style.column_width.is_some())
-        && b.children
-            .iter()
-            .any(|c| !c.is_inline_level())
+        && !style.writing_mode.is_vertical()
+        && !b.children.is_empty()
     {
-        // Multi-column container with block children (E18-M2): distribute the
-        // block children across N columns. A pure-inline multicol container has
-        // no block child here and falls through to the normal children path,
-        // which lays it out as a single column (documented MVP limit).
-        let h =
-            crate::multicol::layout_multicol(b, containing, &style, styled, doc, m, images, cache);
+        // Multi-column container (E18-M2).
+        // shortcut: columns of vertical lines are one; upgrade with the vertical flow.
+        let h = crate::multicol::layout_multicol(b, own_h, &style, styled, doc, m, images, cache);
         b.dimensions.content.height = h;
     } else {
         layout_block_children(b, &style, containing, styled, doc, m, images, floats, cache);
@@ -405,6 +401,9 @@ pub(crate) fn layout_block_sized(
     }
     if let Some((at, legend)) = legend {
         put_legend(b, at, legend);
+    }
+    if style.size_contained().1 {
+        b.dimensions.content.height = 0.0; // E142-M5: as if it were empty
     }
     let natural = b.dimensions.content.height;
     // (A table has seen to its height, which is at least what its rows need.)
@@ -424,10 +423,6 @@ pub(crate) fn layout_block_sized(
         for child in b.children.iter_mut().filter(|_| free > 0.0) {
             translate_box(child, 0.0, free / 2.0);
         }
-    }
-    // Size containment / hidden: the used height doesn't depend on contents.
-    if hidden || style.contain_size {
-        b.dimensions.content.height = resolve(&style.height, containing.content.height).unwrap_or(0.0);
     }
     place_static_children(b, &style, styled);
 

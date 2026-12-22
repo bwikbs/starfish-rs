@@ -192,6 +192,9 @@ pub enum Redirect {
     Error,
     /// The redirect response itself is returned.
     Manual,
+    /// E144-M12: as `Follow` for a request whose body was a stream and cannot be
+    /// sent again: only a 303, which drops the body, is followed.
+    Streamed,
 }
 
 /// E98-M5: a response of any status with its headers in order (values are

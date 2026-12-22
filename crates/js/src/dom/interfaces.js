@@ -97,34 +97,22 @@
   iface('Comment', CharacterData,
     (nt, a) => protoOf(Document.prototype.createComment.call(doc, a[0] === undefined ? '' : str(a[0])), nt), 0);
   const Element = iface('Element', Node);
-  const HTMLElement = iface('HTMLElement', Element, (nt) => protoOf(native.constructCustom(nt), nt), 0);
+  // E144-M2: `super()` in a custom element class.
+  const html = (name) => (nt) => protoOf(native.constructCustom(nt, name), nt);
+  const HTMLElement = iface('HTMLElement', Element, html('HTMLElement'), 0);
   const SVGElement = iface('SVGElement', Element);
   iface('HTMLMediaElement', HTMLElement);
   for (const [n, p] of native.svgInterfaces) iface(n, ifaces[p]); // E117-M1
   iface('MathMLElement', Element);
   // The HTML element interfaces (`interfaces.rs` `HTML_INTERFACES`).
   for (const n of native.htmlInterfaces) {
-    if (!ifaces[n]) iface(n, n === 'HTMLVideoElement' || n === 'HTMLAudioElement' ? ifaces.HTMLMediaElement : HTMLElement);
+    if (!ifaces[n]) iface(n, n === 'HTMLVideoElement' || n === 'HTMLAudioElement' ?
+      ifaces.HTMLMediaElement : HTMLElement, html(n));
   }
   for (const n of ['NodeList', 'HTMLCollection', 'NamedNodeMap', 'DOMTokenList', 'DOMStringMap', 'CSSStyleDeclaration', 'DOMImplementation', 'HTMLFormControlsCollection', 'HTMLOptionsCollection', 'RadioNodeList']) {
     iface(n, n === 'HTMLFormControlsCollection' || n === 'HTMLOptionsCollection' ? ifaces.HTMLCollection : n === 'RadioNodeList' ? ifaces.NodeList : null);
   }
   iface('Window', EventTarget);
-  // Window named properties (HTML §7.2.2.3): an unresolved global names the
-  // element with that id (`test1` for `<div id=test1>`), below `window`'s own
-  // properties like WindowProperties in browsers.
-  // shortcut: ids only (no `name` of form / img / embed / object), add them
-  // when a page relies on it.
-  const byId = P.getElementById;
-  const named = (k) => (typeof k === 'string' && k !== '' ? byId.call(doc, k) : null);
-  setPrototypeOf(ifaces.Window.prototype, new Proxy(Object.create(EventTarget.prototype), {
-    has(t, k) { return Reflect.has(t, k) || named(k) !== null; },
-    get(t, k, r) {
-      if (Reflect.has(t, k)) return Reflect.get(t, k, r);
-      const e = named(k);
-      return e === null ? undefined : e;
-    },
-  }));
   // [Unscopable] ChildNode / ParentNode members.
   const unscopables = (proto, names) => defineProperty(proto, Symbol.unscopables, {
     value: Object.assign(Object.create(null), ...names.map((n) => ({ [n]: true }))), configurable: true });
@@ -136,7 +124,8 @@
   unscopables(Document.prototype, parentNode);
   unscopables(DocumentFragment.prototype, parentNode);
   // Class names for the Rust-side interfaces (`Object.prototype.toString`).
-  for (const n of ['TreeWalker', 'NodeIterator', 'Range', 'MutationObserver', 'XMLHttpRequest', 'URL', 'URLSearchParams', 'FormData',
+  for (const n of ['TreeWalker', 'NodeIterator', 'Range', 'MutationObserver', 'XMLHttpRequest',
+    'URL', 'URLSearchParams',
     'AbortController', 'AbortSignal', 'DOMParser', 'XMLSerializer']) {
     const C = g[n];
     if (typeof C === 'function' && C.prototype) {
@@ -469,11 +458,12 @@
       'Element ShadowRoot': ['innerHTML'],
       ShadowRoot: ['host', 'mode', 'slotAssignment'], // E108-M5, E112-M1
       DocumentType: ['publicId', 'systemId'],
-      Element: ['attributes', 'attachShadow', 'className', 'clientHeight', 'clientWidth', 'closest', 'getAttribute',
+      Element: ['attachShadow', 'className', 'clientHeight', 'clientWidth', 'closest',
+        'getAttribute',
         'getAttributeNames', 'hasAttribute', 'id', 'insertAdjacentElement', 'insertAdjacentHTML', 'insertAdjacentText',
         'matches', 'outerHTML', 'removeAttribute', 'scrollHeight', 'scrollWidth', 'setAttribute', 'shadowRoot', 'tagName',
         'toggleAttribute'],
-      'HTMLElement SVGElement MathMLElement': ['dataset', 'style', 'blur', 'focus'],
+      'HTMLElement SVGElement MathMLElement': ['style', 'blur', 'focus'],
       'Document HTMLElement': ['title'],
       HTMLElement: ['offsetHeight', 'offsetLeft', 'offsetParent', 'offsetTop', 'offsetWidth', 'showPopover', 'hidePopover',
         'togglePopover'],

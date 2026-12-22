@@ -277,7 +277,7 @@ fn create_node_iterator(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> Js
 }
 
 /// The nodes below `root` in document order.
-fn descendants(doc: &Document, root: NodeId) -> impl Iterator<Item = NodeId> + '_ {
+pub(crate) fn descendants(doc: &Document, root: NodeId) -> impl Iterator<Item = NodeId> + '_ {
     let reversed = |id| doc.children(id).into_iter().rev();
     let mut stack: Vec<NodeId> = reversed(root).collect();
     std::iter::from_fn(move || {
@@ -407,6 +407,17 @@ fn get_elements_by_name(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> 
     nodes_to_array(&ids, ctx)
 }
 
+/// E144-M2: the `is` of `createElement`'s options.
+pub(crate) fn is_option(options: Option<&JsValue>, ctx: &mut Context) -> JsResult<String> {
+    match options.and_then(JsValue::as_object) {
+        Some(o) => match o.get(boa_engine::js_string!("is"), ctx)? {
+            v if v.is_undefined() => Ok(String::new()),
+            v => Ok(v.to_string(ctx)?.to_std_string_escaped()),
+        },
+        None => Ok(String::new()),
+    }
+}
+
 fn create_element(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let tag = arg_str(args, 0, ctx)?;
@@ -418,10 +429,15 @@ fn create_element(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResu
             "The tag name provided is not a valid name.",
         ));
     }
-    if let Some(el) = super::custom_elements::create_defined(&tag.to_ascii_lowercase(), ctx) {
-        return Ok(el);
+    let is = is_option(args.get(1), ctx)?; // E144-M2
+    if super::custom_elements::active(ctx) && h.id == h.shared.borrow().root() {
+        let local = tag.to_ascii_lowercase();
+        if let Some(el) = super::custom_elements::create_defined(&local, &is, ctx) {
+            return Ok(el.into());
+        }
     }
     let id = h.shared.borrow_mut().create_element(&tag);
+    super::custom_elements::set_is(ctx, id, &is);
     super::members::note_element_ns(ctx, id, super::interfaces::XHTML_NS);
     super::script::created(ctx, &h.shared.borrow(), id); // E95-M6
     Ok(wrap_node(id, ctx)?.into())

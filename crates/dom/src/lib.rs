@@ -451,6 +451,8 @@ pub struct Document {
     cssom: Cssom,
     /// E109-M2: see [`Change`]; `None` while nothing observes.
     journal: Option<Vec<Change>>,
+    /// E144-M11: see [`Document::renamed`].
+    renamed: (u32, Vec<NodeId>),
     /// E117-M1: what scripts did to the SMIL timeline, as (clock, document
     /// time, paused) from that clock on (see [`Document::smil_time`]).
     smil_clock: Vec<(f64, f64, bool)>,
@@ -461,6 +463,9 @@ pub struct Document {
     /// (see [`Document::namespace`]).
     namespaces: std::collections::HashMap<NodeId, String>,
 }
+
+/// How many nodes [`Document::renamed`] lists at most.
+const RENAMED_MAX: usize = 4096;
 
 /// E109-M2: what a mutation replaced, kept while a `MutationObserver`
 /// observes (`set_journal`): the records' `oldValue`, and the siblings a
@@ -528,10 +533,18 @@ impl Document {
             frame_margins: [None, None], // E130-M1
             cssom: Cssom::default(), // E108-M3
             journal: None, // E109-M2
+            renamed: Default::default(),
             smil_clock: Vec::new(),  // E117-M1
             smil_instances: Vec::new(), // E117-M4
             namespaces: Default::default(),
         }
+    }
+
+    /// E144-M11: the nodes whose `id` or `name` attribute was set or removed, in
+    /// order, for an index of names kept outside. The list begins anew at times:
+    /// the number tells the lists apart.
+    pub fn renamed(&self) -> (u32, &[NodeId]) {
+        (self.renamed.0, &self.renamed.1)
     }
 
     /// E109-M2: keep a [`Change`] for each mutation from now on (or stop).
@@ -555,6 +568,14 @@ impl Document {
     }
 
     fn note_attr(&mut self, id: NodeId, name: &str) {
+        if matches!(name, "id" | "name") {
+            let (epoch, nodes) = &mut self.renamed;
+            if nodes.len() == RENAMED_MAX {
+                nodes.clear();
+                *epoch += 1;
+            }
+            nodes.push(id);
+        }
         self.note(|d| {
             let NodeKind::Element(e) = &d.node(id).kind else { return None };
             let old = e.attrs.iter().find(|a| a.name == name).map(|a| a.value.clone());
@@ -694,6 +715,7 @@ impl Document {
             frame_margins,
             cssom,
             journal,
+            renamed,
             smil_clock,
             smil_instances,
             namespaces,
@@ -714,6 +736,7 @@ impl Document {
         set(frame_margins, &src.frame_margins);
         set(cssom, &src.cssom);
         set(journal, &src.journal);
+        set(renamed, &src.renamed);
         set(smil_clock, &src.smil_clock);
         set(smil_instances, &src.smil_instances);
         set(namespaces, &src.namespaces);
@@ -1438,6 +1461,11 @@ impl Document {
                 }
             }
         }
+    }
+
+    /// E144-M2: whether `n` is the content of a `<template>`.
+    pub fn is_template_content(&self, n: NodeId) -> bool {
+        self.is_document_fragment(n) && self.template_contents.values().any(|&c| c == n)
     }
 
     /// The children a serialization writes: a template's are its content's.

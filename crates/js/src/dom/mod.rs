@@ -30,7 +30,6 @@ pub(crate) mod computed;
 pub(crate) mod cssom; // E52-M1
 pub(crate) mod csp; // E102-M5
 pub(crate) mod custom_elements; // E33-M3
-mod dataset;
 mod document;
 pub(crate) mod encoding; // E98-M3
 pub(crate) mod event;
@@ -216,15 +215,21 @@ pub(crate) struct DomState {
     /// E85-M3: every state pushed so far; a `HostRequest::PushState` id is an
     /// index into it. Traced, so the values stay alive for `traverse`.
     pub history_states: boa_gc::GcRefCell<Vec<JsValue>>,
+    /// E144-M7: the document's own entries as (URL, state id), empty until the
+    /// first `pushState`, and which one is shown.
+    #[unsafe_ignore_trace]
+    pub history_entries: RefCell<(Vec<(Url, Option<u32>)>, usize)>,
     /// The current `history.length` (seeded 1).
     #[unsafe_ignore_trace]
     pub history_length: std::cell::Cell<u32>,
 
     // --- E33-M3: custom element registry ---
-    /// `customElements.define`d constructors, keyed by (lowercased) tag name.
-    /// Holds traced callable `JsObject`s, so it is GC-traced (NOT ignored) to
-    /// keep registered constructors rooted across the run-to-quiescence loop.
-    pub custom_elements: boa_gc::GcRefCell<HashMap<String, JsObject>>,
+    pub custom: custom_elements::Registry, // E144-M2
+    /// E144-M9: the elements with a `NamedNodeMap`, and `attrs.js`'s hook that
+    /// brings one up to date.
+    pub attr_maps: boa_gc::GcRefCell<(std::collections::HashSet<u32>, Option<JsObject>)>,
+    #[unsafe_ignore_trace]
+    pub named: RefCell<html::NameIndex>, // E144-M11
 
     // --- E52-M2: NodeIterator / TreeWalker registry ---
     /// All live `NodeIterator`/`TreeWalker`s. Each may hold a traced filter
@@ -281,10 +286,6 @@ pub(crate) struct DomState {
     /// The next listener-registry key for a non-node `EventTarget`.
     #[unsafe_ignore_trace]
     pub next_target_key: std::cell::Cell<u32>,
-    /// The element a custom-element upgrade is constructing (`HTMLElement()`
-    /// returns it instead of a new element).
-    #[unsafe_ignore_trace]
-    pub ce_upgrading: std::cell::Cell<Option<NodeId>>,
     /// E114-M4: the text control that got the focus, its value then, and
     /// whether the user edited it since (`event::user_change`).
     #[unsafe_ignore_trace]
@@ -491,12 +492,12 @@ pub(crate) fn install(
     sheets: Option<Rc<Vec<starfish_css::Stylesheet>>>,
     viewport: starfish_style::Viewport,
 ) -> JsResult<JsObject> {
+    private(ctx)?; // before any script runs
     ctx.register_global_class::<NodeHandle>()?;
     ctx.register_global_class::<url::UrlClass>()?;
     ctx.register_global_class::<url::UrlSearchParams>()?;
     #[cfg(feature = "canvas")] // E104-M5
     ctx.register_global_class::<canvas::CanvasGradientObj>()?;
-    ctx.register_global_class::<formdata::FormData>()?; // E58-M2
     ctx.register_global_class::<blob::Blob>()?; // E98-M1
     encoding::install(ctx)?; // E98-M3
     ctx.realm().host_defined_mut().insert(DomState {
@@ -548,8 +549,11 @@ pub(crate) fn install(
         current_url: RefCell::new(base.clone()),
         history_state: boa_gc::GcRefCell::new(JsValue::null()),
         history_states: boa_gc::GcRefCell::new(Vec::new()), // E85-M3
+        history_entries: Default::default(),
         history_length: std::cell::Cell::new(1),
-        custom_elements: boa_gc::GcRefCell::new(HashMap::new()), // E33-M3
+        custom: Default::default(), // E33-M3
+        attr_maps: Default::default(),
+        named: Default::default(),
         walkers: boa_gc::GcRefCell::new(traversal::WalkerRegistry::default()), // E52-M2
         ranges: boa_gc::GcRefCell::new(range::RangeRegistry::default()), // E57-M3
         selection: Default::default(), // E101-M2
@@ -563,7 +567,6 @@ pub(crate) fn install(
         element_ns: RefCell::new(HashMap::new()),
         attr_ns: RefCell::new(HashMap::new()),
         next_target_key: std::cell::Cell::new(0x8000_0000),
-        ce_upgrading: std::cell::Cell::new(None),
         focus_value: RefCell::new(None), // E114-M4
     });
     ctx.register_global_class::<observer::MutationObserver>()?;
@@ -579,6 +582,9 @@ pub(crate) fn install(
     // E107-M4: interface objects; a shim bug must not take the DOM down.
     if let Err(e) = interfaces::install(ctx, &document) {
         debug_assert!(false, "interfaces shim failed: {e}");
+    }
+    if let Err(e) = members::install_attrs(ctx, &document) {
+        debug_assert!(false, "attrs shim failed: {e}"); // E144-M3
     }
     if let Err(e) = html::install(ctx, &document) {
         debug_assert!(false, "html shim failed: {e}"); // E108-M1
@@ -602,6 +608,25 @@ pub(crate) fn install(
     Ok(document)
 }
 
+/// The object [`private`] returns, in the top realm's host-defined state.
+#[derive(Trace, Finalize, JsData)]
+struct Private(JsObject);
+
+/// E144-M10: `{ get(object), set(object, state) }`: what the shims know of an
+/// object, for every realm of the page (a port or an element moves between
+/// them). It is a private field of the object, which no script can read: the
+/// state holds objects of other realms.
+pub(crate) fn private(ctx: &mut Context) -> JsResult<JsObject> {
+    let top = crate::frames::top_of(ctx.realm());
+    if let Some(p) = top.host_defined().get::<Private>() {
+        return Ok(p.0.clone());
+    }
+    let made = ctx.eval(boa_engine::Source::from_bytes(include_str!("private.js")))?;
+    let made = made.as_object().ok_or_else(|| type_err("no private store"))?;
+    top.host_defined_mut().insert(Private(made.clone()));
+    Ok(made)
+}
+
 /// Helper: a native method bound by `ClassBuilder::method`.
 pub(crate) fn method(
     class: &mut ClassBuilder<'_>,
@@ -609,10 +634,42 @@ pub(crate) fn method(
     len: usize,
     f: fn(&JsValue, &[JsValue], &mut Context) -> JsResult<JsValue>,
 ) {
-    class.method(js_string!(name), len, NativeFunction::from_fn_ptr(f));
+    class.method(js_string!(name), len, on_this(f));
 }
 
 pub(crate) type NativeFn = fn(&JsValue, &[JsValue], &mut Context) -> JsResult<JsValue>;
+
+/// E144-M8: a member of a node. A custom element keeps its prototypes when it
+/// moves to the document of another frame, but a native works on the document
+/// of its own realm: run the one of the realm the node is in.
+pub(crate) fn on_this(f: NativeFn) -> NativeFunction {
+    NativeFunction::from_copy_closure(move |this, args, ctx| run_at(f, this, this, args, ctx))
+}
+
+/// As [`on_this`], for a shim's native: the node is its first argument.
+pub(crate) fn on_arg(f: NativeFn) -> NativeFunction {
+    NativeFunction::from_copy_closure(move |this, args, ctx| {
+        let node = args.first().cloned().unwrap_or_default();
+        run_at(f, &node, this, args, ctx)
+    })
+}
+
+fn run_at(
+    f: NativeFn,
+    node: &JsValue,
+    this: &JsValue,
+    args: &[JsValue],
+    ctx: &mut Context,
+) -> JsResult<JsValue> {
+    match crate::frames::elsewhere(node, ctx)? {
+        None => f(this, args, ctx),
+        Some(realm) => {
+            let f = NativeFunction::from_fn_ptr(f);
+            let f = boa_engine::object::FunctionObjectBuilder::new(&realm, f).build();
+            f.call(this, args, ctx)
+        }
+    }
+}
 
 /// Helper: a getter (and optional setter) accessor on the class prototype, so
 /// it re-resolves against the live (possibly mutated) tree on each access.
@@ -623,8 +680,8 @@ pub(crate) fn accessor(
     set: Option<NativeFn>,
 ) {
     let realm = class.context().realm().clone();
-    let getter = NativeFunction::from_fn_ptr(get).to_js_function(&realm);
-    let setter = set.map(|s| NativeFunction::from_fn_ptr(s).to_js_function(&realm));
+    let getter = on_this(get).to_js_function(&realm);
+    let setter = set.map(|s| on_this(s).to_js_function(&realm));
     class.accessor(
         js_string!(name),
         Some(getter),

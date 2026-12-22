@@ -10,7 +10,7 @@ use crate::grid;
 use crate::computed::{ShapeCmd, ShapeControl, ShapeFrom, ShapeKind}; // E138-M4
 use crate::computed::{
     ContentSize,     AlignItems, AlignSelf, AnchorData, AnchorDim, AnchorSide, AnchorSideKw, AnchorSizeRef, AreaBand, PositionArea, AnimDirection, AnimFillMode, Animation, BackgroundLayer, BackgroundLists, BgAttachment,
-    BgGeometryBox,
+    BgGeometryBox, Break,
     BgImage,
     BgRepeat, BgSize, BgSizeAxis, BlendMode, BorderCollapse, BorderImage, BorderImageRepeat,
     BorderImageSlice, BorderImageWidth,
@@ -423,6 +423,8 @@ const PERTURBED: &str = "display:block;position:absolute;float:left;clear:both;\
     border-image-outset:7px;border-image-width:7px;border-image-repeat:round;border-image-source:url(x);\
     text-wrap-mode:nowrap;text-wrap-style:balance;font-kerning:none;\
     text-spacing-trim:space-all;font-variant-east-asian:ruby;clip:rect(1px,2px,3px,4px);\
+    overflow-clip-margin:7px;break-before:column;break-after:column;break-inside:avoid;\
+    orphans:7;widows:7;\
     direction:rtl"; // E141-M2
 
 fn perturbed_style() -> ComputedStyle {
@@ -1495,6 +1497,34 @@ pub(crate) fn apply_declaration(
                 _ => o.y = first,
             }
         }
+        // E142-M1: `<visual-box> || <length>`
+        "overflow-clip-margin" => {
+            let (mut edge, mut by) = (None, None);
+            for c in comps {
+                let named = match c {
+                    Component::Keyword(k) => match k.to_ascii_lowercase().as_str() {
+                        "border-box" => Some(BgGeometryBox::BorderBox),
+                        "padding-box" => Some(BgGeometryBox::PaddingBox),
+                        "content-box" => Some(BgGeometryBox::ContentBox),
+                        _ => None,
+                    },
+                    _ => None,
+                };
+                if named.is_some() && edge.is_none() {
+                    edge = named;
+                    continue;
+                }
+                let px = as_px_with(std::slice::from_ref(c), em_basis, rem, vp);
+                if px.is_none() || by.is_some() {
+                    return false;
+                }
+                by = px;
+            }
+            if edge.is_some() || by.is_some() {
+                let edge = edge.unwrap_or(BgGeometryBox::PaddingBox);
+                style.overflow_clip_margin = (edge, by.unwrap_or(0.0));
+            }
+        }
         "text-overflow" => {
             if let Some(t) = text_overflow_of(comps) {
                 style.text_overflow = t;
@@ -1745,6 +1775,28 @@ pub(crate) fn apply_declaration(
             }
         }
         "columns" => apply_columns_shorthand(style, comps, em_basis, rem, vp),
+        // E142-M3 (the old names: CSS Break 3 §3.4, Compatibility)
+        "break-before" | "page-break-before" | "-webkit-column-break-before" => {
+            let Some(b) = break_of(comps, &decl.name) else { return false };
+            style.breaks.0 = b;
+        }
+        "break-after" | "page-break-after" | "-webkit-column-break-after" => {
+            let Some(b) = break_of(comps, &decl.name) else { return false };
+            style.breaks.1 = b;
+        }
+        "break-inside" | "page-break-inside" | "-webkit-column-break-inside" => {
+            let Some(b) = break_of(comps, &decl.name) else { return false };
+            style.breaks.2 = b;
+        }
+        "orphans" | "widows" => {
+            let Some(n) = single_number(comps).filter(|n| *n >= 1.0 && n.fract() == 0.0) else {
+                return false;
+            };
+            match decl.name.as_str() {
+                "orphans" => style.orphans = n as u32,
+                _ => style.widows = n as u32,
+            }
+        }
         "column-rule" => apply_column_rule_shorthand(style, comps, em_basis, rem, vp),
 
         "border-spacing" => apply_border_spacing(style, comps, em_basis, rem, vp),
@@ -2332,7 +2384,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "container-name" => c!(container_name),
         "container" => c!(container_type, container_name),
         "content-visibility" => c!(content_visibility),
-        "contain" => c!(contain_size, contain_layout, contain_paint),
+        "contain" => c!(contain_size, contain_inline_size, contain_layout, contain_paint),
         "clip-path" => c!(clip_path, clip_geometry_box),
         "clip" => c!(clip),
         "shape-outside" => c!(shape_outside),
@@ -2440,6 +2492,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
             let o = &mut dst.overflow;
             if x { o.x = src.overflow.x } else { o.y = src.overflow.y }
         }
+        "overflow-clip-margin" => c!(overflow_clip_margin),
         "text-overflow" => c!(text_overflow),
         "scrollbar-width" => c!(scrollbar_width),
         "scrollbar-gutter" => c!(scrollbar_gutter),
@@ -2501,6 +2554,17 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "column-rule-color" => c!(column_rule_color),
         "column-span" => c!(column_span),
         "column-fill" => c!(column_fill),
+        "break-before" | "page-break-before" | "-webkit-column-break-before" => {
+            dst.breaks.0 = src.breaks.0
+        }
+        "break-after" | "page-break-after" | "-webkit-column-break-after" => {
+            dst.breaks.1 = src.breaks.1
+        }
+        "break-inside" | "page-break-inside" | "-webkit-column-break-inside" => {
+            dst.breaks.2 = src.breaks.2
+        }
+        "orphans" => c!(orphans),
+        "widows" => c!(widows),
         "columns" => c!(column_count, column_width),
         "column-rule" => c!(column_rule_width, column_rule_style, column_rule_color),
         "border-spacing" => c!(border_spacing),
@@ -6686,7 +6750,7 @@ fn parse_shape(args: &[Component], u: grid::Units) -> Option<ClipShape> {
 /// `paint`/`inline-size` (space-separated). `strict` = size+layout+paint,
 /// `content` = layout+paint.
 fn apply_contain(style: &mut ComputedStyle, comps: &[Component]) {
-    let (mut size, mut layout, mut paint) = (false, false, false);
+    let (mut size, mut inline, mut layout, mut paint) = (false, false, false, false);
     for c in comps {
         if let Component::Keyword(k) = c {
             match k.to_ascii_lowercase().as_str() {
@@ -6704,7 +6768,8 @@ fn apply_contain(style: &mut ComputedStyle, comps: &[Component]) {
                     layout = true;
                     paint = true;
                 }
-                "size" | "inline-size" => size = true,
+                "size" => size = true,
+                "inline-size" => inline = true, // E142-M5
                 "layout" => layout = true,
                 "paint" => paint = true,
                 _ => {}
@@ -6712,8 +6777,36 @@ fn apply_contain(style: &mut ComputedStyle, comps: &[Component]) {
         }
     }
     style.contain_size = size;
+    style.contain_inline_size = inline;
     style.contain_layout = layout;
     style.contain_paint = paint;
+}
+
+/// E142-M3: the value of the break property `name`.
+fn break_of(comps: &[Component], name: &str) -> Option<Break> {
+    let [Component::Keyword(k)] = comps else { return None };
+    let old = !name.starts_with("break");
+    Some(match k.to_ascii_lowercase().as_str() {
+        "auto" => Break::Auto,
+        "avoid" => Break::Avoid,
+        "avoid-column" if !old => Break::AvoidColumn,
+        "avoid-page" if !old => Break::AvoidPage,
+        "avoid-region" if !old => Break::AvoidRegion,
+        _ if name.ends_with("inside") => return None,
+        "always" if name.starts_with("page") => Break::Page,
+        "always" if old => Break::Column,
+        "left" if !name.starts_with('-') => Break::Left,
+        "right" if !name.starts_with('-') => Break::Right,
+        _ if old => return None,
+        "always" => Break::Always,
+        "all" => Break::All,
+        "column" => Break::Column,
+        "page" => Break::Page,
+        "recto" => Break::Recto,
+        "verso" => Break::Verso,
+        "region" => Break::Region,
+        _ => return None,
+    })
 }
 
 fn text_orientation_of(comps: &[Component]) -> Option<TextOrientation> {

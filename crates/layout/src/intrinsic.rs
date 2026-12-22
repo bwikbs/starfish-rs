@@ -13,8 +13,8 @@
 
 use starfish_dom::Document;
 use starfish_style::{
-    Clear, ComputedStyle, ContentSize, Direction, Display, FlexWrap, Float, Length, Position,
-    StyledTree,
+    Clear, ColumnSpan, ComputedStyle, ContentSize, Direction, Display, FlexWrap, Float, Length,
+    Position, StyledTree,
 };
 
 use crate::block::{clamp_size, content_from_specified, layout_block_sized, resolve_or_zero};
@@ -105,6 +105,12 @@ fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
         return b.dimensions.content.width;
     }
     let s = style_of(styled, b);
+    // E142-M5: (a line or an anonymous box borrows its element's style).
+    // shortcut: the columns of a grid do not count either; upgrade when a page
+    // contains the size of a grid with tracks of its own.
+    if b.own_style(styled).is_some_and(|s| s.size_contained().0) && b.kind != BoxKind::LineBox {
+        return 0.0;
+    }
     // E141-M6: a vertical box is as wide as its lines or blocks side by side,
     // whatever the probe's width.
     let grid = matches!(s.display, Display::Grid | Display::InlineGrid);
@@ -129,6 +135,8 @@ fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
     let (mut sum, mut max, mut n) = (0.0_f32, 0.0_f32, 0);
     // E133-M6: at max-content the floats that nothing in the flow follows yet.
     let mut beside = 0.0_f32;
+    let columns = s.column_count.is_some() || s.column_width.is_some();
+    let mut spanners = 0.0_f32;
     let block = !at_min && !matches!(s.display, Display::Flex | Display::InlineFlex);
     for c in &b.children {
         // E119-M5: a row flex item with an `aspect-ratio` is as wide as the
@@ -148,11 +156,27 @@ fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
             Some(w) if block => Some(beside_floats(c, w, styled, &mut beside)),
             w => w,
         };
-        if let Some(w) = w {
+        let spans = |c: &LayoutBox| {
+            c.kind != BoxKind::LineBox && style_of(styled, c).column_span == ColumnSpan::All
+        };
+        if let Some(w) = w.filter(|_| columns && spans(c)) {
+            spanners = spanners.max(w);
+        } else if let Some(w) = w {
             sum += w;
             max = max.max(w);
             n += 1;
         }
+    }
+    // E142-M3: a box as wide as its columns.
+    if columns {
+        let count = s.column_count.unwrap_or(1).max(1) as f32;
+        let gaps = crate::multicol::column_gap(&s, 0.0) * (count - 1.0);
+        return match s.column_width {
+            Some(Length::Px(w)) if at_min => max.min(w),
+            Some(Length::Px(w)) => max.max(w) * count + gaps,
+            _ => max * count + gaps,
+        }
+        .max(spanners);
     }
     if sum_items && n > 0 {
         sum + resolve_or_zero(&s.column_gap, 0.0) * (n - 1) as f32

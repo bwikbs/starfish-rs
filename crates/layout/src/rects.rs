@@ -11,12 +11,12 @@ use crate::inline::style_line_metrics;
 use crate::measure::TextMeasurer;
 
 /// `[a, b, c, d, e, f]`: the point (x, y) goes to (ax + cy + e, bx + dy + f).
-type Matrix = [f32; 6];
+pub(crate) type Matrix = [f32; 6];
 
 const IDENTITY: Matrix = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
 
 /// First `n`, then `m`.
-fn concat(m: Matrix, n: Matrix) -> Matrix {
+pub(crate) fn concat(m: Matrix, n: Matrix) -> Matrix {
     let dot = |a: f32, b: f32, c: f32, d: f32| a as f64 * b as f64 + c as f64 * d as f64;
     [
         dot(m[0], n[0], m[2], n[1]) as f32,
@@ -79,7 +79,7 @@ pub fn untransform(m: Matrix, at: (f32, f32)) -> Option<(f32, f32)> {
 }
 
 /// The box around `r` transformed.
-fn transformed(m: Matrix, r: Rect) -> Rect {
+pub(crate) fn transformed(m: Matrix, r: Rect) -> Rect {
     let corners = [(r.x, r.y), (r.x + r.width, r.y), (r.x, r.y + r.height), (r.x + r.width, r.y + r.height)]
         .map(|(x, y)| (m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]));
     let (xs, ys) = (corners.map(|c| c.0), corners.map(|c| c.1));
@@ -127,11 +127,13 @@ impl Rects<'_> {
         } else if inline && b.kind == BoxKind::LineBox {
             self.line(b, id, out);
         } else {
+            // E142-M3: a box can go on in the next column.
+            let columns = !b.column_rules.is_empty();
             for c in &b.children {
                 let block = c.kind == BoxKind::BlockContainer && matches!(c.style, BoxStyleRef::Node(_));
                 if inline && block && self.is_in(c, id) && !is_out_of_flow(&style_of(self.styled, c)) {
                     out.push(c.dimensions.border_box()); // a block in an inline element
-                } else if self.walk(c, id, inline, (&mut *out, &mut *position)) {
+                } else if self.walk(c, id, inline, (&mut *out, &mut *position)) && !columns {
                     break;
                 }
             }
