@@ -121,3 +121,22 @@ fn an_option_follows_its_attribute_until_a_script_picks() {
         s.disabled = true; console.log(b.matches(':disabled'), s.selectedIndex);</script>";
     assert_eq!(lines(html), ["1", "true 1"]);
 }
+
+// --- M4 ---
+
+#[cfg(feature = "canvas")]
+#[test]
+fn a_canvas_with_foreign_pixels_is_not_readable() {
+    let html = "<canvas id=c></canvas><script>const x = c.getContext('2d');\
+        const t = () => { try { x.getImageData(0, 0, 1, 1); } catch (e) { \
+          return e.name === 'SecurityError'; } return false; };\
+        const go = (src) => { const i = new Image(); i.src = src; i.onload = () => {\
+          c.width = 9; x.drawImage(i, 0, 0); const d = t(); c.width = 9;\
+          x.fillStyle = x.createPattern(i, 'repeat'); console.log(src, d, t()); }; };\
+        for (const s of ['/own.png', 'http://other/a.png', '/moved.png']) go(s);</script>";
+    starfish_js::set_image_sizer(|_, _| Some(starfish_layout::NaturalSize::of(6.0, 2.0)));
+    assert_eq!(
+        lines(html),
+        ["/own.png false false", "http://other/a.png true true", "/moved.png true true"]
+    );
+}

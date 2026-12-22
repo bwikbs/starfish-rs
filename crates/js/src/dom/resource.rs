@@ -311,6 +311,65 @@ pub(crate) fn get_current_src(this: &JsValue, _a: &[JsValue], ctx: &mut Context)
     Ok(boa_engine::JsString::from(url.as_ref().map_or("", |u| u.as_str())).into())
 }
 
+/// E143-M4: whether scripts must not read the pixels of the image of `id`: it
+/// is another origin's, also when a redirect led there, unless the element asks
+/// for CORS and the server agrees.
+#[cfg(feature = "canvas")]
+pub(crate) fn unclean(ctx: &mut Context, id: NodeId) -> bool {
+    let found = with(ctx, |s| {
+        let source = s.resources.loads.borrow().get(&id.index())?.source.clone();
+        let url = s.document_base().join(source.trim()).ok()?;
+        let cors = s.doc.borrow().get_attribute(id, "crossorigin").map(str::to_ascii_lowercase);
+        Some((url, cors, s.current_url.borrow().clone()))
+    });
+    let Some((url, cors, page)) = found.flatten() else {
+        return false;
+    };
+    let origin = crate::frames::own_origin(ctx);
+    let same = |u: &Url| match u.scheme() {
+        "data" | "blob" => true,
+        "file" => page.scheme() == "file",
+        _ => u.origin().ascii_serialization() == origin,
+    };
+    let Some((loader, _)) = super::loader_and_base(ctx) else {
+        return !same(&url);
+    };
+    let Ok(res) = loader.fetch(&url) else {
+        return false; // broken: it draws nothing
+    };
+    if same(&url) && same(&res.final_url.unwrap_or_else(|| url.clone())) {
+        return false;
+    }
+    let Some(cors) = cors else {
+        return true;
+    };
+    let credentials = cors == "use-credentials";
+    let request = starfish_net::NetRequest {
+        method: "GET".into(),
+        url,
+        headers: vec![("Origin".into(), origin.clone())],
+        body: None,
+        credentials,
+        redirect: starfish_net::Redirect::Follow,
+        site: Some(page),
+    };
+    let Ok(res) = loader.request(&request) else {
+        return true;
+    };
+    let header = |name: &str| {
+        let mut all = res.headers.iter().filter(|(n, _)| n.eq_ignore_ascii_case(name));
+        all.next().map(|(_, v)| v.as_str())
+    };
+    let allowed = match header("access-control-allow-origin") {
+        Some("*") => !credentials,
+        Some(o) if o == origin => {
+            !credentials || header("access-control-allow-credentials") == Some("true")
+        }
+        _ => false,
+    };
+    !allowed
+}
+
 /// `width` / `height`: as rendered, else the image's own.
 fn used_size(this: &JsValue, ctx: &mut Context) -> JsResult<(f32, f32)> {
     let id = NodeHandle::from_this(this)?.id;

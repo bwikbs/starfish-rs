@@ -377,6 +377,18 @@
   defineProperty(proto, Symbol.toStringTag, { value: 'CanvasRenderingContext2D', configurable: true });
   hide(g, 'CanvasRenderingContext2D', C2D);
   const rec = (c, ...a) => n.op(c.__sf.canvas, ...a);
+  // E143-M4: the canvases and patterns that are not origin-clean (HTML
+  // §4.12.5.1.21): they hold pixels of an image this origin may not read.
+  const UNCLEAN = new WeakSet(), IMAGES = new WeakMap();
+  const unclean = (image) => {
+    if (!(image instanceof g.HTMLImageElement)) return UNCLEAN.has(image);
+    const src = image.currentSrc;
+    let seen = IMAGES.get(image);
+    if (!seen || seen[0] !== src) IMAGES.set(image, (seen = [src, n.unclean(image)]));
+    return seen[1];
+  };
+  const taint = (c, from) => { if (unclean(from)) UNCLEAN.add(c.__sf.canvas); };
+  const readable = (canvas) => { if (UNCLEAN.has(canvas)) throw err('SecurityError'); };
   // A color for context `c`: `currentColor` is the canvas's computed `color`
   // when it is in a document (else black), taken at assignment time.
   function colorOf(c, v) {
@@ -389,6 +401,7 @@
   }
   function clearState(c) {
     Object.assign(c.__sf, { s: fresh(), stack: [], path: [], cp: null, sp: null });
+    UNCLEAN.delete(c.__sf.canvas);
   }
 
   function attr(name, set) {
@@ -470,7 +483,7 @@
     const kind = k === 'fillStyle' ? 'fill' : 'stroke';
     attr(k, function (s, v) {
       if (v instanceof Gradient) rec(this, kind + 'Gradient', v);
-      else if (v instanceof Pattern) rec(this, kind + 'Pattern', v);
+      else if (v instanceof Pattern) { taint(this, v); rec(this, kind + 'Pattern', v); }
       else {
         const c = colorOf(this, v);
         if (!c) return;
@@ -607,7 +620,9 @@
       }
       if (image instanceof g.HTMLCanvasElement && (!image.width || !image.height)) throw err('InvalidStateError');
       const a = nums(Array.prototype.slice.call(arguments, 1), k - 1);
-      if (a) rec(this, 'drawImage', image, ...a);
+      if (!a) return;
+      taint(this, image);
+      rec(this, 'drawImage', image, ...a);
     },
     createLinearGradient(x0, y0, x1, y1) {
       const a = nums(arguments, 4);
@@ -628,7 +643,9 @@
       if (image instanceof g.HTMLCanvasElement && (!image.width || !image.height)) throw err('InvalidStateError');
       const rep = repetition === null || repetition === '' ? 'repeat' : String(repetition);
       if (!['repeat', 'repeat-x', 'repeat-y', 'no-repeat'].includes(rep)) throw err('SyntaxError');
-      return n.pattern(image, rep);
+      const p = n.pattern(image, rep);
+      if (p && unclean(image)) UNCLEAN.add(p);
+      return p;
     },
     createImageData(w, h) {
       if (!this || !this.__sf) throw new TypeError('Illegal invocation');
@@ -644,6 +661,7 @@
       if (!a) throw new TypeError('getImageData: non-finite argument');
       let [x, y, w, h] = a.map(Math.trunc);
       if (!w || !h) throw err('IndexSizeError');
+      readable(this.__sf.canvas);
       if (w < 0) { x += w; w = -w; }
       if (h < 0) { y += h; h = -h; }
       return new ImageData(n.pixels(this.__sf.canvas, x, y, w, h), w, h);
@@ -725,11 +743,13 @@
     },
     // shortcut: always PNG (the spec's fallback for any other type).
     toDataURL() {
+      readable(this);
       if (!this.width || !this.height) return 'data:,';
       return 'data:image/png;base64,' + bytesToBase64(n.png(this));
     },
     toBlob(callback) {
       if (typeof callback !== 'function') throw new TypeError('toBlob: callback is not a function');
+      readable(this);
       const blob = this.width && this.height ? new g.Blob([n.png(this)], { type: 'image/png' }) : null;
       g.setTimeout(() => callback(blob), 0);
     },

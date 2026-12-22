@@ -77,6 +77,12 @@ pub(crate) fn get_context(
     Ok(JsValue::null())
 }
 
+/// E143-M4: `unclean(img)`: whether drawing it makes a canvas unreadable.
+fn unclean(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = super::NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
+    Ok(super::resource::unclean(ctx, h.id).into())
+}
+
 const SHIM: &str = include_str!("canvas.js");
 
 /// E100-M5: register `CanvasPattern` and evaluate `canvas.js` with its natives.
@@ -87,7 +93,8 @@ pub(crate) fn install(ctx: &mut Context) -> JsResult<()> {
     let shim = shim
         .as_callable()
         .ok_or_else(|| type_err("canvas shim is not a function"))?;
-    let natives: [(&str, super::NativeFn, usize); 11] = [
+    let natives: [(&str, super::NativeFn, usize); 12] = [
+        ("unclean", unclean, 1), // E143-M4
         ("measure", measure, 2), // E105-M3c
         ("op", op, 2),
         ("color", color, 1),

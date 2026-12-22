@@ -619,6 +619,10 @@ fn referrer(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue
 /// `allow-same-origin`, whatever its URL), its creator's for an `about:`
 /// document.
 fn origin(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    Ok(JsString::from(own_origin(ctx)).into())
+}
+
+pub(crate) fn own_origin(ctx: &Context) -> String {
     let mut realm = Some(ctx.realm().clone());
     let mut origin = "null".to_string();
     while let Some(r) = realm {
@@ -633,7 +637,7 @@ fn origin(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> 
         origin = own.unwrap_or(origin);
         realm = parent;
     }
-    Ok(JsString::from(origin).into())
+    origin
 }
 
 /// Give the current realm its place in the frame tree (the top window,
