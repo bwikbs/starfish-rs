@@ -468,7 +468,7 @@
         'getAttributeNames', 'hasAttribute', 'id', 'insertAdjacentElement', 'insertAdjacentHTML', 'insertAdjacentText',
         'matches', 'outerHTML', 'removeAttribute', 'scrollHeight', 'scrollWidth', 'setAttribute', 'shadowRoot', 'tagName',
         'toggleAttribute'],
-      'HTMLElement SVGElement MathMLElement': ['dataset', 'style', 'blur', 'focus'],
+      'HTMLElement SVGElement MathMLElement': ['style', 'blur', 'focus'],
       'Document HTMLElement': ['title'],
       HTMLElement: ['offsetHeight', 'offsetLeft', 'offsetParent', 'offsetTop', 'offsetWidth', 'showPopover', 'hidePopover',
         'togglePopover'],

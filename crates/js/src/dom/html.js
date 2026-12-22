@@ -162,7 +162,7 @@
     HTMLAreaElement: { str: 'alt coords shape target download ping rel', bool: 'noHref', enumerated: REFERRER },
     HTMLScriptElement: { str: 'integrity charset event htmlFor:for', bool: 'defer noModule', enumerated: REFERRER + ' ' + PRIORITY },
     HTMLStyleElement: { str: 'media type' },
-    HTMLMetaElement: { str: 'content httpEquiv:http-equiv media scheme' },
+    HTMLMetaElement: { str: 'name content httpEquiv:http-equiv media scheme' },
     HTMLBaseElement: { str: 'target' },
     HTMLIFrameElement: { str: 'allow align scrolling frameBorder', url: 'longDesc', bool: 'allowFullscreen', enumerated: 'loading=eager|eager|lazy|eager ' + REFERRER },
     HTMLFormElement: { str: 'acceptCharset:accept-charset target', bool: 'noValidate', enumerated: 'method=' + METHOD + ' enctype=' + ENCTYPE.split('|')[0] + '|' + ENCTYPE.split('|')[0] + '|' + ENCTYPE + ' encoding:enctype=' + ENCTYPE.split('|')[0] + '|' + ENCTYPE.split('|')[0] + '|' + ENCTYPE + ' autocomplete=on|on|on|off' },
@@ -178,7 +178,7 @@
     HTMLDetailsElement: { str: 'name', bool: 'open' },
     HTMLDialogElement: { bool: 'open' },
     HTMLMediaElement: { bool: 'autoplay controls loop defaultMuted:muted', enumerated: 'preload=auto|auto|none|metadata|auto' },
-    HTMLVideoElement: { url: 'poster', bool: 'playsInline' },
+    HTMLVideoElement: { url: 'poster', bool: 'playsInline', count: 'width height' },
     HTMLSourceElement: { str: 'type srcset sizes media', count: 'width height' },
     HTMLTrackElement: { str: 'srclang label', bool: 'default', enumerated: 'kind=subtitles|metadata|subtitles|captions|descriptions|chapters|metadata' },
     HTMLTableElement: { str: 'align border frame rules summary width bgColor cellPadding cellSpacing' },
@@ -209,6 +209,8 @@
     HTMLOutputElement: { str: 'name' },
   };
   for (const k of Object.keys(tables)) reflect(k, tables[k]);
+  // E143-M1
+  for (const k of ['HTMLIFrameElement', 'HTMLObjectElement']) reflect(k, { str: 'width height' });
   for (const [k, names] of [['HTMLTableCellElement', ['colSpan', 'rowSpan']], ['HTMLTableColElement', ['span']]]) {
     for (const n of names) {
       const [get, set] = kinds.count(n.toLowerCase(), 1);
@@ -296,10 +298,12 @@
   define(g.HTMLCollection.prototype, Symbol.iterator, { value: function () { return items(this)[Symbol.iterator](); }, writable: true, configurable: true });
   // `list()` gives the elements now.
   const collection = (list, iface) => {
+    const byName = !/NodeList$/.test(iface); // E143-M1: a NodeList has no names
     const get = (t, k) => {
       const i = index(k);
       if (i >= 0) return list()[i];
-      return typeof k === 'string' && !(k in t) ? nameOf(list(), k) || undefined : undefined;
+      return byName && typeof k === 'string' && !(k in t) ? nameOf(list(), k)
+        || undefined : undefined;
     };
     const c = new Proxy(Object.create(g[iface || 'HTMLCollection'].prototype), {
       get(t, k, r) { const e = get(t, k); return e === undefined ? Reflect.get(t, k, r) : e; },
@@ -314,6 +318,26 @@
     lists.set(c, list);
     return c;
   };
+  // E143-M1: NodeList (DOM §4.2.10.1).
+  methods(g.NodeList.prototype, {
+    item(i) { return items(this)[i >>> 0] || null; },
+    entries() { return items(this).entries(); },
+    keys() { return items(this).keys(); },
+    values() { return items(this).values(); },
+    forEach(f, self) { items(this).forEach((e, i) => f.call(self, e, i, this)); },
+  });
+  accessor(g.NodeList.prototype, 'length', function () { return items(this).length; });
+  define(g.NodeList.prototype, Symbol.iterator,
+    { value: g.NodeList.prototype.values, writable: true, configurable: true });
+  // `read()`, run again only when the document of `root` has changed since.
+  const cached = (root, read) => {
+    let now = Array.from(read()), at = native.version(root);
+    return () => {
+      const v = native.version(root);
+      if (v !== at) [at, now] = [v, Array.from(read())];
+      return now;
+    };
+  };
   // A getter that gives an element the same collection each time.
   const live = (iface, name, list, kind) => {
     const own = Symbol(name);
@@ -322,7 +346,9 @@
       return this[own];
     });
   };
-  const kids = (e, ...tags) => [...e.children].filter((c) => tags.includes(c.localName));
+  // E143-M1: HTML elements only.
+  const kids = (e, ...tags) =>
+    [...e.children].filter((c) => tags.includes(c.localName) && c instanceof g.HTMLElement);
   const within = (e, sel) => [...e.querySelectorAll(sel)];
   // --- Web Storage (HTML §12.2), E124-M1 ---
   {
@@ -654,17 +680,13 @@
   // E123-M1: `getElementsBy*()` give a live HTMLCollection, read again
   // only when the document has changed since.
   for (const P of [g.Document.prototype, g.Element.prototype]) {
-    for (const m of ['getElementsByTagName', 'getElementsByTagNameNS', 'getElementsByClassName']) {
+    for (const m of ['getElementsByTagName', 'getElementsByTagNameNS', 'getElementsByClassName',
+      'getElementsByName']) {
       const read = P[m];
+      if (!read) continue;
+      const kind = m === 'getElementsByName' ? 'NodeList' : 'HTMLCollection';
       const f = function (...args) {
-        const root = this;
-        let now = Array.from(read.apply(root, args)), at = native.version(root);
-        return collection(() => {
-          const v = native.version(root);
-          if (v !== at) [at, now] = [v, Array.from(read.apply(root, args))];
-          return now;
-        });
-      };
+        return collection(cached(this, () => read.apply(this, args)), kind); };
       define(f, 'length', { value: read.length });
       define(f, 'name', { value: m });
       methods(P, { [m]: f });
@@ -731,10 +753,15 @@
     return e && e.matches(LABELABLE) ? e : null;
   });
   accessor(g.HTMLLabelElement.prototype, 'form', function () { const c = this.control; return c && c.localName in { meter: 0, progress: 0 } ? null : c && owner(c); });
-  // shortcut: a static list, not a live NodeList.
+  // E143-M1: a live NodeList, the same one each time.
+  const LABELS = new WeakMap();
   const labels = function () {
     if (this.type === 'hidden' && this.localName === 'input') return null;
-    return within(this.getRootNode(), 'label').filter((l) => l.control === this);
+    if (!LABELS.has(this)) {
+      LABELS.set(this, collection(cached(this, () =>
+        within(this.getRootNode(), 'label').filter((l) => l.control === this)), 'NodeList'));
+    }
+    return LABELS.get(this);
   };
   for (const k of ['Button', 'Input', 'Meter', 'Output', 'Progress', 'Select', 'TextArea']) {
     if (g['HTML' + k + 'Element']) accessor(g['HTML' + k + 'Element'].prototype, 'labels', labels);
@@ -867,8 +894,13 @@
   live('HTMLTableSectionElement', 'rows', (s) => kids(s, 'tr'));
   live('HTMLTableRowElement', 'cells', (r) => kids(r, 'td', 'th'));
   const single = (name, tag, place) => {
+    const names = tag === 'caption' ? [tag] : SECTIONS;
     accessor(Table, name, function () { return kids(this, tag)[0] || null; }, function (e) {
-      if (e !== null && !(e instanceof g.HTMLElement)) throw new TypeError('Not an element.');
+      // By name: an element of a frame's document is no instance here.
+      if (e !== null && !(e && e.namespaceURI === 'http://www.w3.org/1999/xhtml'
+        && names.includes(e.localName))) {
+        throw new TypeError('Not a <' + names.join('>, <') + '> element.');
+      }
       if (e && e.localName !== tag) throw new g.DOMException('Not a <' + tag + '> element.', 'HierarchyRequestError');
       const old = this[name];
       if (old && old !== e) old.remove();
@@ -913,7 +945,11 @@
     insertCell(i) { return insertAt(kids(this, 'td', 'th'), i, () => this, 'td'); },
     deleteCell(i) { deleteAt(kids(this, 'td', 'th'), i); },
   });
-  accessor(g.HTMLTableRowElement.prototype, 'rowIndex', function () { const t = this.closest('table'); return t ? rowsOf(t).indexOf(this) : -1; });
+  accessor(g.HTMLTableRowElement.prototype, 'rowIndex', function () {
+    let t = this.parentNode;
+    if (t instanceof g.HTMLTableSectionElement) t = t.parentNode;
+    return t instanceof g.HTMLTableElement ? rowsOf(t).indexOf(this) : -1;
+  });
   accessor(g.HTMLTableRowElement.prototype, 'sectionRowIndex', function () {
     const p = this.parentNode;
     return p && (SECTIONS.includes(p.localName) || p.localName === 'table') ? kids(p, 'tr').indexOf(this) : -1;
@@ -935,7 +971,12 @@
     if (was) { was.newState = now; return; }
     const t = { oldState, newState: now };
     TOGGLING.set(e, t);
-    task(() => { TOGGLING.delete(e); e.dispatchEvent(new g.ToggleEvent('toggle', t)); });
+    task(() => {
+      TOGGLING.delete(e);
+      const ev = new g.ToggleEvent('toggle', t);
+      ev.__sf_trusted = true; // E143-M1
+      e.dispatchEvent(ev);
+    });
   };
   const OPENED = []; // open dialogs, the last opened last
   const CLOSED_BY = ['any', 'closerequest', 'none'];
@@ -1032,7 +1073,24 @@
   }, true);
 
   // --- <details> toggling (HTML §4.11.1) --- E108-M5
-  native.onToggle((d, opened) => queueToggle(d, opened ? 'closed' : 'open', opened ? 'open' : 'closed'));
+  // E143-M1: `opened` is undefined for one that came into a tree or got a
+  // name. Of several open ones with a name, the one opened last stays, and one
+  // that comes to an open one closes.
+  const SEEN = new WeakSet(); // details whose `open` was told already
+  const rivals = (d) =>
+    (d.name ? within(d.getRootNode(), 'details[open]').filter((x) => x !== d
+      && x.name === d.name) : []);
+  native.onElement((d, opened) => {
+    if (opened === undefined) {
+      if (!SEEN.has(d)) queueToggle(d, 'closed', 'open');
+      SEEN.add(d);
+      if (d.open && rivals(d).length) d.open = false;
+      return;
+    }
+    SEEN.add(d);
+    queueToggle(d, opened ? 'closed' : 'open', opened ? 'open' : 'closed');
+    if (opened) for (const x of rivals(d)) x.open = false;
+  });
 
   // --- Activation behaviour (DOM §2.9 dispatch, HTML §4.10) --- E108-M5
   // A script's click (click(), or dispatching a click MouseEvent) runs the
@@ -1207,7 +1265,147 @@
     if (e) e.focus();
   }));
 
+  // --- `dataset` (HTML §3.2.6.6) --- E143-M1
+  {
+    const DATASET = new WeakMap();
+    const attrOf = (k) =>
+      (typeof k === 'string' && !/-[a-z]/.test(k)
+        ? 'data-' + k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()) : null);
+    const read = (e, k) =>
+      { const n = attrOf(k); return n === null ? null : getAttribute.call(e, n); };
+    const names = (e) =>
+      e.getAttributeNames().filter((n) => n.startsWith('data-') && !/[A-Z]/.test(n))
+      .map((n) => n.slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase()));
+    const dataset = (e) => new Proxy(Object.create(g.DOMStringMap.prototype), {
+      get(t, k, r) { const v = read(e, k); return v === null ? Reflect.get(t, k, r) : v; },
+      has(t, k) { return read(e, k) !== null || Reflect.has(t, k); },
+      set(t, k, v, r) {
+        if (typeof k !== 'string') return Reflect.set(t, k, v, r);
+        const n = attrOf(k);
+        if (n === null) throw new g.DOMException("'" + k + "' is not a valid property name.",
+          'SyntaxError');
+        setAttribute.call(e, n, String(v));
+        return true;
+      },
+      deleteProperty(t, k) {
+        if (read(e, k) === null) return Reflect.deleteProperty(t, k);
+        removeAttribute.call(e, attrOf(k));
+        return true;
+      },
+      ownKeys(t) { return names(e).concat(Reflect.ownKeys(t)); },
+      getOwnPropertyDescriptor(t, k) {
+        const v = read(e, k);
+        return v === null ? Reflect.getOwnPropertyDescriptor(t, k) : { value: v, writable: true,
+          enumerable: true, configurable: true };
+      },
+    });
+    for (const k of ['HTMLElement', 'SVGElement', 'MathMLElement']) {
+      accessor(g[k].prototype, 'dataset', function () {
+        if (!DATASET.has(this)) DATASET.set(this, dataset(this));
+        return DATASET.get(this);
+      });
+    }
+  }
+
+  // --- Named and indexed members of forms and selects --- E143-M1
+  // `form[0]`, `form.email`, `select[0]`: read after the element's own
+  // interface and before `HTMLElement`, through its prototype.
+  // shortcut: a control named like a member of HTMLFormElement (`action`)
+  // does not hide it, as it does in browsers.
+  const below = (iface, get, set) => {
+    const P = g[iface].prototype, up = Object.getPrototypeOf(P);
+    Object.setPrototypeOf(P, new Proxy(up, {
+      get(t, k, e) {
+        const v = typeof k === 'string' && e !== P && e instanceof g[iface] ? get(e, k) : undefined;
+        return v === undefined ? Reflect.get(t, k, e) : v;
+      },
+      has: Reflect.has,
+      set(t, k, v, e) { return (set && set(e, k, v)) || Reflect.set(t, k, v, e); },
+    }));
+  };
+  // The controls with one name, or one of them (HTML §4.10.3, §2.6.4.2).
+  const RADIOS = new WeakMap();
+  const group = (list, k) => list().filter((e) => e.id === k || getAttribute.call(e, 'name') === k);
+  const controls = (key, list, k) => {
+    const found = k === '' ? [] : group(list, k);
+    if (found.length < 2) return found[0];
+    if (!RADIOS.has(key)) RADIOS.set(key, new Map());
+    const made = RADIOS.get(key);
+    if (!made.has(k)) made.set(k, collection(() => group(list, k), 'RadioNodeList'));
+    return made.get(k);
+  };
+  const ticked = (l) => items(l).filter((e) => e.localName === 'input' && e.type === 'radio');
+  accessor(g.RadioNodeList.prototype, 'value',
+    function () { const r = ticked(this).find((e) => e.checked); return r ? r.value : ''; },
+    function (v) { const r = ticked(this).find((e) => e.value === String(v));
+      if (r) r.checked = true; });
+  below('HTMLFormElement', (f, k) => {
+    if (index(k) >= 0) return items(f.elements)[index(k)];
+    if (k in g.HTMLElement.prototype) return undefined;
+    return controls(f, () => items(f.elements), k)
+      || within(f, 'img').find((e) => e.id === k || e.name === k);
+  });
+  define(g.HTMLFormElement.prototype, Symbol.iterator,
+    { value: function () { return items(this.elements)[Symbol.iterator](); }, writable: true,
+      configurable: true });
+  const elementsNamed = g.HTMLFormControlsCollection.prototype;
+  methods(elementsNamed,
+    { namedItem(k) { return controls(this, () => items(this), String(k)) || null; } });
+  below('HTMLSelectElement', (s, k) => (index(k) >= 0 ? s.options[k] : undefined),
+    (s, k, v) => index(k) >= 0 && ((s.options[k] = v), true));
+  define(g.HTMLSelectElement.prototype, Symbol.iterator, {
+    value: function () { return this.options[Symbol.iterator](); },
+    writable: true, configurable: true,
+  });
+
   // --- Element leftovers ---
+  // E143-M1
+  for (const n of ['HTMLAnchorElement', 'HTMLAreaElement']) {
+    const href = Object.getOwnPropertyDescriptor(g[n].prototype, 'href').get;
+    methods(g[n].prototype, {
+      toString() {
+        if (!(this instanceof g[n])) throw new TypeError('Illegal invocation');
+        return href.call(this);
+      },
+    });
+  }
+  accessor(g.HTMLTitleElement.prototype, 'text',
+    function () { return [...this.childNodes].map((c) =>
+      (c.nodeType === 3 ? c.data : '')).join(''); },
+    function (v) { this.textContent = String(v); });
+  for (const [k, type] of [['HTMLTextAreaElement', 'textarea'],
+    ['HTMLFieldSetElement', 'fieldset'], ['HTMLOutputElement', 'output']]) {
+    accessor(g[k].prototype, 'type', () => type);
+  }
+  accessor(g.HTMLStyleElement.prototype, 'disabled',
+    function () { return !!this.sheet && this.sheet.disabled; },
+    function (v) { if (this.sheet) this.sheet.disabled = !!v; });
+  // Numbers of `<progress>` (HTML §4.10.13) and `<meter>` (§4.10.14).
+  const num = (e, attr, d) =>
+    { const n = parseFloat(getAttribute.call(e, attr)); return Number.isFinite(n) ? n : d; };
+  const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+  const setNum = (attr) => function (v) {
+    v = Number(v);
+    if (!Number.isFinite(v)) throw new TypeError('The provided double value is non-finite.');
+    setAttribute.call(this, attr, String(v));
+  };
+  const Progress = g.HTMLProgressElement.prototype, Meter = g.HTMLMeterElement.prototype;
+  accessor(Progress, 'max', function () { const n = num(this, 'max', 1); return n > 0 ? n : 1; },
+    setNum('max'));
+  accessor(Progress, 'value', function () { return clamp(num(this, 'value', 0), 0, this.max); },
+    setNum('value'));
+  accessor(Progress, 'position',
+    function () { return hasAttribute.call(this, 'value') ? this.value / this.max : -1; });
+  const meter = {
+    min: (e) => num(e, 'min', 0),
+    max: (e) => Math.max(num(e, 'max', 1), e.min),
+    value: (e) => clamp(num(e, 'value', 0), e.min, e.max),
+    low: (e) => clamp(num(e, 'low', e.min), e.min, e.max),
+    high: (e) => clamp(num(e, 'high', e.max), e.low, e.max),
+    optimum: (e) => clamp(num(e, 'optimum', (e.min + e.max) / 2), e.min, e.max),
+  };
+  for (const k of Object.keys(meter)) accessor(Meter, k, function () { return meter[k](this); },
+    setNum(k));
   accessor(g.HTMLElement.prototype, 'outerText', function () { return this.innerText; }, function (v) {
     if (!this.parentNode) throw new g.DOMException('The element has no parent.', 'NoModificationAllowedError');
     this.replaceWith(String(v));

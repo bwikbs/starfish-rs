@@ -242,7 +242,7 @@ fn subresource_urls(doc: &Document, base: &Url, vp: Viewport) -> Vec<Url> {
             Some("script") if doc.get_attribute(n, "type").is_none_or(classic) => {
                 (attr("src"), "script-src")
             }
-            Some("img") => {
+            _ if doc.is_image(n) => {
                 let dpr = starfish_layout::DEVICE_PIXEL_RATIO;
                 (starfish_layout::resolve_img_src(doc, n, vp, dpr), "img-src")
             }
@@ -460,7 +460,7 @@ fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut
                 srcs.push(src.clone());
             }
         }
-        if doc.tag_name(id) == Some("img") {
+        if doc.is_image(id) {
             // E15-M2: decode the SAME url the box tree will blit (resolve_img_src
             // is shared with boxtree.rs), so decode == blit even for responsive
             // <img>. A plain `<img src=x>` resolves to `x` — byte-identical.

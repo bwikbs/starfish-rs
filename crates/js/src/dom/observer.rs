@@ -549,7 +549,7 @@ fn node_array(ids: &[NodeId], ctx: &mut Context) -> JsResult<JsValue> {
     Ok(arr.into())
 }
 
-// --- mutator hooks (called by node.rs / style.rs / dataset.rs) ---
+// --- mutator hooks (called by node.rs / style.rs) ---
 
 /// Record an attribute mutation on `target` (`attr_name` already normalized).
 pub(crate) fn record_attribute(ctx: &mut Context, target: NodeId, attr_name: &str) {

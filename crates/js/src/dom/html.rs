@@ -26,7 +26,7 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
         .function(NativeFunction::from_fn_ptr(super::handler::get), js_string!("handler"), 2) // E108-M2
         .function(NativeFunction::from_fn_ptr(super::handler::set), js_string!("setHandler"), 3)
         .property(js_string!("handlers"), handlers, Attribute::all())
-        .function(NativeFunction::from_fn_ptr(on_toggle), js_string!("onToggle"), 1) // E108-M5
+        .function(NativeFunction::from_fn_ptr(on_element), js_string!("onElement"), 1) // E108-M5
         .function(NativeFunction::from_fn_ptr(top_layer), js_string!("topLayer"), 2)
         .function(NativeFunction::from_fn_ptr(inert), js_string!("inert"), 1)
         .function(NativeFunction::from_fn_ptr(reset), js_string!("reset"), 1) // E114-M3
@@ -40,12 +40,18 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
     shim.call(&JsValue::undefined(), &[document.clone().into(), native.into()], ctx).map(drop)
 }
 
-/// E108-M5: `onToggle(f)`: `f(details, open)` runs when a `<details>` opens or
-/// closes.
-fn on_toggle(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+/// E108-M5: `onElement(f)`: `f(details, open)` runs when a `<details>` opens or
+/// closes. E143-M2: and `f(element)` when a media element, a `<source>` or a
+/// `<track>` comes into a tree or gets a `src`; gives back the hook before.
+pub(crate) fn on_element(
+    _this: &JsValue,
+    args: &[JsValue],
+    ctx: &mut Context,
+) -> JsResult<JsValue> {
     let hook = args.first().and_then(JsValue::as_object).filter(|f| f.is_callable());
     if let Some(state) = ctx.realm().host_defined().get::<super::DomState>() {
-        *state.toggle_hook.borrow_mut() = hook;
+        let before = std::mem::replace(&mut *state.toggle_hook.borrow_mut(), hook);
+        return Ok(before.map_or_else(JsValue::undefined, JsValue::from));
     }
     Ok(JsValue::undefined())
 }

@@ -79,7 +79,7 @@ fn with<R>(ctx: &Context, f: impl FnOnce(&DomState) -> R) -> Option<R> {
 fn source(state: &DomState, id: NodeId) -> Option<String> {
     let doc = state.doc.borrow();
     match doc.tag_name(id)? {
-        "img" => starfish_layout::resolve_img_src(
+        _ if doc.is_image(id) => starfish_layout::resolve_img_src(
             &doc,
             id,
             state.viewport.get(),
@@ -101,8 +101,19 @@ fn source(state: &DomState, id: NodeId) -> Option<String> {
     }
 }
 
+/// E143-M1, M2: an element `tell` is for.
+fn hooked(doc: &Document, id: NodeId) -> bool {
+    match doc.tag_name(id) {
+        Some("details") => doc.get_attribute(id, "open").is_some(),
+        tag => matches!(tag, Some("video" | "audio" | "source" | "track")),
+    }
+}
+
 /// `id` may have something new to load. With `again`, also what it has.
 fn start(ctx: &mut Context, id: NodeId, again: bool, task: bool) {
+    if with(ctx, |s| hooked(&s.doc.borrow(), id)) == Some(true) {
+        return tell(ctx, id);
+    }
     let queued = with(ctx, |state| {
         let source = source(state, id);
         let mut loads = state.resources.loads.borrow_mut();
@@ -136,12 +147,34 @@ fn loading(doc: &Document, roots: &[NodeId]) -> Vec<NodeId> {
     let mut found = Vec::new();
     let mut stack: Vec<NodeId> = roots.iter().rev().copied().collect();
     while let Some(n) = stack.pop() {
-        if matches!(doc.tag_name(n), Some("img" | "link")) {
+        if doc.is_image(n) || doc.tag_name(n) == Some("link") || hooked(doc, n) {
             found.push(n);
         }
         stack.extend(doc.children(n).into_iter().rev());
     }
     found
+}
+
+/// E143-M1: an open `<details>` came into a tree (html.js queues its `toggle`).
+/// E143-M2: or an element media.js cares for.
+fn tell(ctx: &mut Context, id: NodeId) {
+    let hook = with(ctx, |s| s.toggle_hook.borrow().clone()).flatten();
+    if let (Some(hook), Ok(el)) = (hook, super::wrap_node(id, ctx)) {
+        let _ = hook.call(&JsValue::undefined(), &[el.into()], ctx);
+    }
+}
+
+/// E143-M1: `DOMParser` made the document `root`, which loads nothing.
+pub(crate) fn parsed(ctx: &mut Context, root: NodeId) {
+    let found = with(ctx, |s| {
+        let doc = s.doc.borrow();
+        let mut found = loading(&doc, &[root]);
+        found.retain(|&n| doc.tag_name(n) == Some("details"));
+        found
+    });
+    for id in found.unwrap_or_default() {
+        tell(ctx, id);
+    }
 }
 
 /// The document was parsed: queue what its elements load. [`run_pending`]
@@ -167,7 +200,8 @@ pub(crate) fn inserted(ctx: &mut Context, added: &[NodeId]) {
 /// An attribute of `id` was set or removed.
 pub(crate) fn attribute_set(ctx: &mut Context, id: NodeId, name: &str) {
     let tag = with(ctx, |s| match (s.doc.borrow().tag_name(id), name) {
-        (Some("img"), "src") => Some(true), // also the same one again
+        (Some("img" | "input"), "src") => Some(true), // also the same one again
+        (Some("input"), "type") => Some(false), // E143-M1
         (Some("img"), "srcset" | "sizes") | (Some("link"), "href" | "rel" | "disabled") => {
             Some(false)
         }
@@ -187,7 +221,7 @@ fn run_next(ctx: &mut Context) -> bool {
     let current = with(ctx, |s| {
         let loads = s.resources.loads.borrow();
         let load = loads.get(&id.index()).filter(|l| l.turn == turn)?;
-        let image = s.doc.borrow().tag_name(id) == Some("img");
+        let image = s.doc.borrow().is_image(id);
         let source = Some(load.source.trim()).filter(|s| !s.is_empty());
         Some((image, source.and_then(|src| s.document_base().join(src).ok())))
     });

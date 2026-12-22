@@ -228,24 +228,36 @@ pub fn language(doc: &Document, el: NodeId) -> &str {
         .unwrap_or_default()
 }
 
+/// E143-M1: the language a `<meta http-equiv=content-language>` in the head
+/// gives the document (HTML "pragma-set default language").
+fn default_language(doc: &Document) -> Option<&str> {
+    let child = |of: NodeId, tag: &str| {
+        let mut children = doc.children(of).into_iter();
+        children.find(|&n| doc.tag_name(n) == Some(tag))
+    };
+    let head = child(child(doc.root(), "html")?, "head")?;
+    let metas = doc.children(head).into_iter().filter(|&n| {
+        let pragma = doc.get_attribute(n, "http-equiv");
+        doc.tag_name(n) == Some("meta")
+            && pragma.is_some_and(|v| v.eq_ignore_ascii_case("content-language"))
+    });
+    let content = metas.filter_map(|n| doc.get_attribute(n, "content")).last()?;
+    content.split_ascii_whitespace().next().filter(|_| !content.contains(','))
+}
+
 /// `:lang(want)` (E29-M3): the nearest `lang` attribute up the ancestor chain
 /// equals `want` or starts with `want-` (ASCII case-insensitive).
+// shortcut: without a `lang` the `Content-Language` header is not looked at.
 fn lang_matches(doc: &Document, el: NodeId, want: &str) -> bool {
-    let mut cur = Some(el);
-    while let Some(n) = cur {
-        if let Some(l) = doc.get_attribute(n, "lang") {
-            if l.eq_ignore_ascii_case(want)
-                || l.len() > want.len()
-                    && l[..want.len()].eq_ignore_ascii_case(want)
-                    && l.as_bytes()[want.len()] == b'-'
-            {
-                return true;
-            }
-            return false; // a closer lang overrides; stop at the first one.
-        }
-        cur = doc.parent(n);
-    }
-    false
+    // A closer lang overrides; stop at the first one.
+    let mut up = std::iter::successors(Some(el), |&n| doc.parent(n));
+    let own = up.find_map(|n| doc.get_attribute(n, "lang"));
+    own.or_else(|| default_language(doc)).is_some_and(|l| {
+        l.eq_ignore_ascii_case(want)
+            || l.len() > want.len()
+                && l.as_bytes()[want.len()] == b'-'
+                && l[..want.len()].eq_ignore_ascii_case(want)
+    })
 }
 
 /// 1-based index of `el` among its siblings matching `of` (E29-M2). Counts from

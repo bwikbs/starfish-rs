@@ -602,7 +602,7 @@ fn build_node(
                 return Some(b);
             }
             // Replaced element: <img> with a src → a leaf Image box (no children).
-            if doc.tag_name(id) == Some("img") {
+            if doc.is_image(id) {
                 let display = styled.get(id).map(|s| s.display).unwrap_or(Display::Inline);
                 if display == Display::None {
                     return None;

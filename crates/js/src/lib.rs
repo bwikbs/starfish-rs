@@ -3612,9 +3612,9 @@ el.remove();\
     }
 
     #[test]
-    fn dataset_set_new_key_helper() {
+    fn dataset_adds_a_key() {
         let (doc, out) = run("<div id='d'></div>\
-             <script>document.getElementById('d').dataset.set('newKey','y')</script>");
+             <script>document.getElementById('d').dataset.newKey='y'</script>");
         assert!(out.errors.is_empty(), "{:?}", out.errors);
         let d = find_id(&doc, "d");
         assert_eq!(doc.get_attribute(d, "data-new-key"), Some("y"));
@@ -5264,7 +5264,7 @@ el.remove();\
             texts(&out.console),
             [
                 "|false|false|false|text||",
-                "||false|false|||",
+                "||false|false|textarea||",
                 "|submit|false|One|One", // E101-M6: a select's value is its option's
                 // E114-M3: a type change out of the value mode "value"
                 // writes the dirty value to the attribute.

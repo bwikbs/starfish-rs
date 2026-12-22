@@ -1,0 +1,94 @@
+//! E143: HTML elements and their DOM interfaces, through the public API.
+
+use std::rc::Rc;
+
+use starfish_js::run_scripts;
+use starfish_net::{LoadError, Resource, ResourceLoader, Url};
+
+/// `/no*` does not exist, `/moved.png` ends at another origin, `*.js` logs its
+/// name, the rest is empty.
+struct Files;
+
+impl ResourceLoader for Files {
+    fn fetch(&self, url: &Url) -> Result<Resource, LoadError> {
+        let path = url.path();
+        if path.starts_with("/no") {
+            return Err(LoadError::NotFound(url.clone()));
+        }
+        let code = path.strip_suffix(".js").map(|n| format!("console.log('{n}')"));
+        let moved = Url::parse("http://other/x.png").unwrap();
+        Ok(Resource {
+            bytes: code.unwrap_or_default().into_bytes(),
+            content_type: path.ends_with(".png").then(|| "image/png".to_string()),
+            final_url: (path == "/moved.png").then_some(moved),
+            headers: Vec::new(),
+        })
+    }
+}
+
+fn base() -> Url {
+    Url::parse("http://h/d/index.html").unwrap()
+}
+
+/// The console lines; script errors are left in when `errors` says so.
+fn run(html: &str, errors: usize) -> Vec<String> {
+    let mut doc = starfish_html::parse(html);
+    let out = run_scripts(&mut doc, &base(), &Files, Rc::new(Vec::new()), 800.0);
+    assert_eq!(out.errors.len(), errors, "{:?}", out.errors);
+    out.console.into_iter().map(|m| m.text).collect()
+}
+
+fn lines(html: &str) -> Vec<String> {
+    run(html, 0)
+}
+
+// --- M1 ---
+
+#[test]
+fn dataset_is_live_both_ways() {
+    let html = "<p id=p data-a-b=1></p><script>const d = p.dataset;\
+        d.newKey = 2; delete d.aB; console.log(p.outerHTML, Object.keys(d).join(), 'newKey' in d);\
+        console.log(d instanceof DOMStringMap, d === p.dataset, d.none);\
+        try { d['a-b'] = 1; } catch (e) { console.log(e.name); }</script>";
+    assert_eq!(
+        lines(html),
+        ["<p id=\"p\" data-new-key=\"2\"></p> newKey true", "true true undefined", "SyntaxError"]
+    );
+}
+
+#[test]
+fn forms_and_selects_have_named_and_indexed_members() {
+    let html = "<form id=f action=/x><input name=mail value=m><input type=radio name=r value=1>\
+        <input type=radio name=r value=2 checked><select name=s><option>a<option>b</select></form>\
+        <script>const s = f.s; console.log(f[0].value, f.mail.value, f.r.length, f.r.value, \
+          f.action, f.none);\
+        f.r.value = '1'; s[2] = new Option('c'); s[0] = null;\
+        console.log(f[1].checked, [...s].map((o) => o.text).join(), [...f].length);\
+        f.own = 5; console.log(f.own, 'mail' in {}, f.mail.labels instanceof NodeList);</script>";
+    assert_eq!(
+        lines(html),
+        ["m m 2 2 http://h/x undefined", "true b,c 4", "5 false true"]
+    );
+}
+
+#[test]
+fn details_with_a_name_open_one_at_a_time() {
+    let html = "<details id=a name=g open></details><details id=b name=g></details><script>\
+        for (const d of [a, b]) d.ontoggle = (e) => console.log(d.id, e.newState, e.isTrusted);\
+        b.open = true; console.log(a.open);\
+        const c = document.createElement('details'); c.name = 'g'; c.open = true;\
+        document.body.append(c); console.log(b.open, c.open);</script>";
+    assert_eq!(lines(html), ["false", "true false", "b open true", "a closed true"]);
+}
+
+#[test]
+fn tables_count_html_rows_only() {
+    let html = "<table id=t><tr><td></table><script>\
+        const x = document.createElementNS('urn:x', 'caption'); t.append(x); t.deleteCaption();\
+        console.log(x.parentNode === t, t.caption);\
+        try { t.caption = document.createElement('div'); } catch (e) { console.log(e.name); }\
+        const r = document.createElement('tr'); \
+          t.appendChild(document.createElement('div')).append(r);\
+        console.log(r.rowIndex, t.rows[0].rowIndex);</script>";
+    assert_eq!(lines(html), ["true null", "TypeError", "-1 0"]);
+}

@@ -39,7 +39,6 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
         Some(set_text_content),
     );
     accessor(class, "style", get_style, Some(set_style));
-    accessor(class, "dataset", get_dataset, None);
 
     // E8-M1: HTML surface + element navigation.
     accessor(class, "innerHTML", get_inner_html, Some(set_inner_html));
@@ -915,11 +914,6 @@ fn set_style(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<Js
 fn get_style(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     super::style::style_object(h, ctx)
-}
-
-fn get_dataset(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let h = NodeHandle::from_this(this)?;
-    super::dataset::dataset_object(h, ctx)
 }
 
 // --- attribute methods ---

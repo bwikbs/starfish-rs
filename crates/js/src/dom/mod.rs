@@ -30,7 +30,6 @@ pub(crate) mod computed;
 pub(crate) mod cssom; // E52-M1
 pub(crate) mod csp; // E102-M5
 pub(crate) mod custom_elements; // E33-M3
-mod dataset;
 mod document;
 pub(crate) mod encoding; // E98-M3
 pub(crate) mod event;
@@ -116,7 +115,8 @@ pub(crate) struct DomState {
     pub window: std::cell::Cell<bool>,
     /// E108-M2: `window.event`.
     pub event: boa_gc::GcRefCell<Option<JsObject>>,
-    /// E108-M5: what html.js runs when a `<details>` opens or closes.
+    /// E108-M5: what html.js runs when a `<details>` opens or closes (E143-M2:
+    /// or media.js for a media element, a `<source>` or a `<track>`).
     pub toggle_hook: boa_gc::GcRefCell<Option<JsObject>>,
     /// E108-M2: rejected promises, and whether an exception is being reported.
     pub rejections: boa_gc::GcRefCell<Vec<report::Rejection>>,

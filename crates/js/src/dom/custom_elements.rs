@@ -191,12 +191,24 @@ pub(crate) fn react_attribute_changed(
         };
         // E108-M5: a `<details>` that opens or closes queues its `toggle`.
         let hook = state.toggle_hook.borrow().clone();
-        if let Some(hook) = hook.filter(|_| tag == "details" && name == "open" && old.is_some() != new.is_some()) {
+        // E143-M1: one that gets a name may have to close.
+        let opened = (name == "open").then_some(new.is_some());
+        let told = match opened {
+            Some(_) => old.is_some() != new.is_some(),
+            None => name == "name" && state.doc.borrow().get_attribute(id, "open").is_some(),
+        };
+        let told = match tag.as_str() {
+            "details" => told,
+            "video" | "audio" | "track" => name == "src" && new.is_some(), // E143-M2
+            _ => false,
+        };
+        if let Some(hook) = hook.filter(|_| told) {
             drop(host);
             if let Ok(el) = wrap_node(id, ctx) {
-                let _ = hook.call(&JsValue::undefined(), &[el.into(), new.is_some().into()], ctx);
+                let opened = opened.map_or_else(JsValue::undefined, JsValue::from);
+                let _ = hook.call(&JsValue::undefined(), &[el.into(), opened], ctx);
             }
-            return; // no custom element is named `details`
+            return; // no custom element has such a name
         }
         let found = state.custom_elements.borrow().get(&tag).cloned();
         match found {
