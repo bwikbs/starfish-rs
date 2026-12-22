@@ -234,6 +234,37 @@ pub(crate) fn remove_event_listener(
 
 // --- the Event object ---
 
+/// E146-M4: `event(prototype, type, bubbles, cancelable, composed, time, isTrusted)`: an
+/// event object with its state.
+pub(crate) fn create(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let arg = |i: usize| args.get(i).cloned().unwrap_or_default();
+    let path = JsArray::new(ctx)?;
+    let trusted = arg(6).as_object();
+    let trusted = trusted.and_then(boa_engine::object::builtins::JsFunction::from_object);
+    let hidden = Attribute::WRITABLE | Attribute::CONFIGURABLE;
+    let mut init = ObjectInitializer::new(ctx);
+    init.property(js_string!("__sf_type"), arg(1), hidden)
+        .property(js_string!("__sf_bubbles"), arg(2), hidden)
+        .property(js_string!("__sf_cancelable"), arg(3), hidden)
+        .property(js_string!("__sf_composed"), arg(4), hidden)
+        .property(js_string!("__sf_target"), JsValue::null(), hidden)
+        .property(js_string!("__sf_current"), JsValue::null(), hidden)
+        .property(js_string!("__sf_phase"), 0, hidden)
+        .property(js_string!("__sf_stop"), false, hidden)
+        .property(js_string!("__sf_imm"), false, hidden)
+        .property(js_string!("__sf_canceled"), false, hidden)
+        .property(js_string!("__sf_passive"), false, hidden)
+        .property(js_string!("__sf_dispatch"), false, hidden)
+        .property(js_string!("__sf_trusted"), false, hidden)
+        .property(js_string!("__sf_init"), true, hidden)
+        .property(js_string!("__sf_path"), path, hidden)
+        .property(js_string!("__sf_ts"), arg(5), hidden)
+        .accessor(js_string!("isTrusted"), trusted, None, Attribute::ENUMERABLE);
+    let event = init.build();
+    event.set_prototype(arg(0).as_object());
+    Ok(event.into())
+}
+
 /// A fresh `new Event(ty, { bubbles })` from the shim's constructor (the
 /// realm's own, not a page-overwritten global).
 pub(crate) fn build_event(ty: &str, bubbles: bool, ctx: &mut Context) -> JsObject {

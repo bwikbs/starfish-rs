@@ -12,12 +12,16 @@
 
   // --- DOMTokenList (DOM §7.1) ---
   const OF = Symbol('element'), ATTR = Symbol('attribute');
-  const tokens = (l) => [...new Set((getAttribute.call(l[OF], l[ATTR]) || '').split(/[\t\n\f\r ]+/).filter(Boolean))];
+  const tokens = (l) => native.tokens(l[OF], l[ATTR]); // E146-M4
   const store = (l, set) => setAttribute.call(l[OF], l[ATTR], set.join(' '));
+  const SPACE = /[\t\n\f\r ]/; // E146-M4: a literal is compiled each time it is reached
   const token = (v) => {
     v = String(v);
     if (v === '') throw new g.DOMException('The token provided must not be empty.', 'SyntaxError');
-    if (/[\t\n\f\r ]/.test(v)) throw new g.DOMException('The token provided (\'' + v + '\') contains whitespace.', 'InvalidCharacterError');
+    if (SPACE.test(v)) {
+      const message = 'The token provided (\'' + v + '\') contains whitespace.';
+      throw new g.DOMException(message, 'InvalidCharacterError');
+    }
     return v;
   };
   const List = g.DOMTokenList.prototype;
@@ -284,7 +288,8 @@
   });
 
   // --- Live collections (DOM §4.2.10) ---
-  const index = (k) => (typeof k === 'string' && /^(0|[1-9]\d*)$/.test(k) && k < 2 ** 32 - 1 ? Number(k) : -1);
+  const index = (k) =>
+    (typeof k === 'string' && String(k >>> 0) === k && k !== '4294967295' ? k >>> 0 : -1);
   const nameOf = (list, k) => (k === '' ? null : list.find((e) => e.id === k || getAttribute.call(e, 'name') === k) || null);
   const lists = new WeakMap();
   const items = (c) => lists.get(c)();
@@ -341,11 +346,19 @@
   const live = (iface, name, list, kind) => {
     const own = Symbol(name);
     accessor(g[iface].prototype, name, function () {
-      if (!this[own]) define(this, own, { value: collection(() => list(this), kind) });
+      if (!this[own]) {
+        let at, now; // E146-M4: read again only when the document has changed
+        const read = () => {
+          const v = native.version(this);
+          if (v !== at) [at, now] = [v, list(this)];
+          return now;
+        };
+        define(this, own, { value: collection(read, kind) });
+      }
       return this[own];
     });
   };
-  const kids = (e, ...tags) => [...e.children].filter((c) => tags.includes(c.localName));
+  const { kids } = native; // E146-M4
   const within = (e, sel) => [...e.querySelectorAll(sel)];
   // --- Web Storage (HTML §12.2), E124-M1 ---
   {
@@ -884,8 +897,7 @@
   // --- Tables (HTML §4.9) ---
   const Table = g.HTMLTableElement.prototype;
   const SECTIONS = ['thead', 'tbody', 'tfoot'];
-  const rowsOf = (t) => [...kids(t, 'thead').flatMap((s) => kids(s, 'tr')),
-    ...kids(t, 'tr', 'tbody').flatMap((s) => (s.localName === 'tr' ? [s] : kids(s, 'tr'))), ...kids(t, 'tfoot').flatMap((s) => kids(s, 'tr'))];
+  const rowsOf = native.rows; // E146-M4
   live('HTMLTableElement', 'rows', rowsOf);
   live('HTMLTableElement', 'tBodies', (t) => kids(t, 'tbody'));
   live('HTMLTableSectionElement', 'rows', (s) => kids(s, 'tr'));

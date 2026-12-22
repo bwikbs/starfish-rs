@@ -89,6 +89,28 @@ pub(crate) fn transformed(m: Matrix, r: Rect) -> Rect {
     Rect { x, y, width: most(xs) - x, height: most(ys) - y }
 }
 
+/// E146-M4: an element and all it is in, to look for its boxes along that line and
+/// not through the whole page.
+pub struct Line(Option<Vec<NodeId>>);
+
+impl Line {
+    pub fn of(doc: &Document, id: NodeId) -> Line {
+        // The boxes of what a slot shows are in that of the slot.
+        let up = || std::iter::successors(Some(id), |&n| doc.parent(n)).collect();
+        Line((!doc.has_shadow_trees()).then(up))
+    }
+
+    /// Any box may hold it (to check the others with).
+    pub fn any() -> Line {
+        Line(None)
+    }
+
+    /// Whether a box of the element can be in `b`.
+    pub fn may_hold(&self, b: &LayoutBox) -> bool {
+        self.0.as_ref().is_none_or(|up| up.contains(&b.style.node()))
+    }
+}
+
 /// Finds the boxes of an element.
 pub struct Rects<'a> {
     pub doc: &'a Document,
@@ -104,9 +126,16 @@ impl Rects<'_> {
     /// The rectangles of the element `id`, in the order of the lines.
     // shortcut: none for an inline element without content.
     pub fn of(&self, root: &LayoutBox, id: NodeId) -> Vec<Rect> {
-        let mut out = Vec::new();
         let inline = self.styled.get(id).is_some_and(|s| s.display == Display::Inline);
-        self.walk(root, id, inline, (&mut out, &mut Position::Static));
+        let along = |line: &Line| {
+            let mut out = Vec::new();
+            self.walk(root, (id, line), inline, (&mut out, &mut Position::Static));
+            out
+        };
+        let out = along(&Line::of(self.doc, id));
+        if crate::check_incremental() {
+            assert!(out == along(&Line::any()), "STARFISH_CHECK_INCREMENTAL: a box off the line");
+        }
         out
     }
 
@@ -115,7 +144,7 @@ impl Rects<'_> {
     fn walk(
         &self,
         b: &LayoutBox,
-        id: NodeId,
+        (id, up): (NodeId, &Line),
         inline: bool,
         (out, position): (&mut Vec<Rect>, &mut Position),
     ) -> bool {
@@ -125,15 +154,22 @@ impl Rects<'_> {
         if element && b.style.node() == id {
             out.push((self.area)(&b.dimensions));
         } else if inline && b.kind == BoxKind::LineBox {
-            self.line(b, id, out);
+            self.line(b, (id, up), out);
         } else {
             // E142-M3: a box can go on in the next column.
             let columns = !b.column_rules.is_empty();
             for c in &b.children {
                 let block = c.kind == BoxKind::BlockContainer && matches!(c.style, BoxStyleRef::Node(_));
-                if inline && block && self.is_in(c, id) && !is_out_of_flow(&style_of(self.styled, c)) {
-                    out.push(c.dimensions.border_box()); // a block in an inline element
-                } else if self.walk(c, id, inline, (&mut *out, &mut *position)) && !columns {
+                if inline && block && self.is_in(c, id) {
+                    // A block in an inline element. E146-M4: one out of the flow is
+                    // not part of it, nor are the lines in that.
+                    if !is_out_of_flow(&style_of(self.styled, c)) {
+                        out.push(c.dimensions.border_box());
+                    }
+                } else if up.may_hold(c)
+                    && self.walk(c, (id, up), inline, (&mut *out, &mut *position))
+                    && !columns
+                {
                     break;
                 }
             }
@@ -164,7 +200,7 @@ impl Rects<'_> {
     }
 
     /// The part of the inline element `id` on a line.
-    fn line(&self, line: &LayoutBox, id: NodeId, out: &mut Vec<Rect>) {
+    fn line(&self, line: &LayoutBox, (id, up): (NodeId, &Line), out: &mut Vec<Rect>) {
         let mut extent: Option<(f32, f32)> = None;
         let mut height: Option<(f32, f32)> = None;
         let mut baseline = line.dimensions.content.y + line.baseline;
@@ -176,8 +212,9 @@ impl Rects<'_> {
                 match b.kind {
                     BoxKind::InlineBox => stack.extend(b.children.iter().rev()),
                     BoxKind::TextRun => {}
+                    _ if b.style.node() != id && self.is_in(b, id) => {} // E146-M4: as in `walk`
                     _ => {
-                        self.walk(b, id, true, (out, &mut Position::Static));
+                        self.walk(b, (id, up), true, (out, &mut Position::Static));
                     }
                 }
                 continue;

@@ -1469,6 +1469,11 @@ impl Document {
         self.shadow_roots.keys().copied().collect()
     }
 
+    /// Whether there is any shadow root.
+    pub fn has_shadow_trees(&self) -> bool {
+        !self.shadow_roots.is_empty()
+    }
+
     /// E112-M1: make `shadow_root` assign its slots' nodes by `slot.assign()`.
     pub fn set_manual_slot_assignment(&mut self, shadow_root: NodeId) {
         self.manual_roots.insert(shadow_root);

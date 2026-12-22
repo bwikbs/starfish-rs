@@ -153,3 +153,30 @@ fn the_focus_restyles_what_it_reaches() {
     assert_eq!(got.len(), 5);
 }
 
+/// E146-M4: the state of an event is not to be seen, its members are.
+#[test]
+fn an_event_has_its_state_and_token_lists_their_words() {
+    let js = "const e = new CustomEvent('x', { bubbles: true, detail: 3 });\
+        console.log(Object.keys(e), e instanceof CustomEvent, e.type, e.bubbles, e.cancelable, \
+          e.detail,\
+          e.isTrusted, e.eventPhase, e.target, e.composedPath().length);\
+        class E extends Event {} console.log(new E('y') instanceof E, new E('y').type);\
+        const p = document.querySelector('p'); p.className = ' a b\\ta  c '; const l = p.classList;\
+        console.log([...l].join('+'), l.length, l.contains('b')); l.toggle('b'); l.add('d', 'a');\
+        console.log(p.className);\
+        const t = document.createElement('table'); for (let i = 0; i < 3; \
+          i++) t.insertRow().insertCell();\
+        console.log(t.rows.length, t.innerHTML.length, t.tBodies.length, t.rows[1].cells.length);\
+        console.log(t.rows['01'], t.rows[-1], t.rows['1'].rowIndex, '2' in t.rows, '3' in t.rows);";
+    assert_eq!(
+        run("<p></p>", js),
+        [
+            "isTrusted true x true false 3 false 0 null 0",
+            "true y",
+            "a+b+c 3 true",
+            "a c d",
+            "3 69 1 1",
+            "undefined undefined 1 true false",
+        ]
+    );
+}

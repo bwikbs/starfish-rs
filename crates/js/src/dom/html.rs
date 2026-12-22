@@ -2,7 +2,8 @@
 
 use boa_engine::object::ObjectInitializer;
 use boa_engine::property::Attribute;
-use boa_engine::{js_string, Context, JsObject, JsResult, JsValue, NativeFunction, Source};
+use boa_engine::object::builtins::JsArray;
+use boa_engine::{js_string, Context, JsObject, JsResult, JsString, JsValue, NativeFunction, Source};
 
 use starfish_dom::{Document, NodeId};
 
@@ -34,6 +35,9 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
         .function(super::on_arg(reset), js_string!("reset"), 1) // E114-M3
         .function(super::on_arg(list_version), js_string!("listVersion"), 2) // E146-M2
         .function(NativeFunction::from_fn_ptr(named), js_string!("named"), 2) // E144-M6
+        .function(super::on_arg(tokens), js_string!("tokens"), 2) // E146-M4
+        .function(super::on_arg(kids), js_string!("kids"), 2)
+        .function(super::on_arg(rows), js_string!("rows"), 1)
         .function(super::on_arg(version), js_string!("version"), 1) // E123-M1
         .function(
             super::on_arg(indeterminate),
@@ -83,6 +87,65 @@ pub(crate) fn version(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> 
     let h = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
     let v = h.shared.borrow().mutation_version();
     Ok((v as f64).into())
+}
+
+/// E146-M4: `tokens(element, attribute)`: its different words (DOM "ordered set").
+fn tokens(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = super::node::arg_node(args, 0)?;
+    let attr = super::node::arg_str(args, 1, ctx)?;
+    let mut words: Vec<&str> = Vec::new();
+    let doc = h.shared.borrow();
+    for word in doc.get_attribute(h.id, &attr).unwrap_or_default().split_ascii_whitespace() {
+        if !words.contains(&word) {
+            words.push(word);
+        }
+    }
+    let words = words.into_iter().map(|w| JsString::from(w).into());
+    Ok(JsArray::from_iter(words, ctx).into())
+}
+
+/// E146-M4: the child elements of `at` with one of the local names, each with its name.
+fn named_kids(
+    ctx: &Context,
+    h: &NodeHandle,
+    at: NodeId,
+    names: &[&str],
+) -> Vec<(NodeId, String)> {
+    let kids = h.shared.borrow().children(at);
+    let local = |&c: &NodeId| {
+        let tag = h.shared.borrow().tag_name(c)?.to_string();
+        let el = NodeHandle { shared: h.shared.clone(), id: c };
+        // A prefix needs a colon.
+        let tag = if tag.contains(':') { super::members::element_names(ctx, &el).2 } else { tag };
+        names.contains(&&*tag).then_some((c, tag))
+    };
+    kids.iter().filter_map(local).collect()
+}
+
+/// `kids(node, …names)`: them.
+fn kids(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = super::node::arg_node(args, 0)?;
+    let names: Vec<String> =
+        (1..args.len()).map(|i| super::node::arg_str(args, i, ctx)).collect::<JsResult<_>>()?;
+    let names: Vec<&str> = names.iter().map(|n| &**n).collect();
+    let found: Vec<NodeId> = named_kids(ctx, &h, h.id, &names).into_iter().map(|k| k.0).collect();
+    super::node::nodes_to_array(&found, ctx)
+}
+
+/// `rows(table)`: its rows, those of the head first, those of the foot last (HTML
+/// "table.rows").
+fn rows(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = super::node::arg_node(args, 0)?;
+    let mut rows = Vec::new();
+    for parts in [&["thead"][..], &["tr", "tbody"], &["tfoot"]] {
+        for (part, name) in named_kids(ctx, &h, h.id, parts) {
+            match &*name {
+                "tr" => rows.push(part),
+                _ => rows.extend(named_kids(ctx, &h, part, &["tr"]).into_iter().map(|k| k.0)),
+            }
+        }
+    }
+    super::node::nodes_to_array(&rows, ctx)
 }
 
 /// E144-M6: `named(document, name)`: what `window[name]` finds: `undefined`, the

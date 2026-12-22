@@ -26,7 +26,7 @@ mod responsive;
 mod rects;
 mod table;
 pub use pin::{pin, unpin}; // E108-M8
-pub use rects::{transform_matrix, transform_of, untransform, Rects}; // E108-M7
+pub use rects::{transform_matrix, transform_of, untransform, Line, Rects}; // E108-M7
 use rects::{concat, transformed, Matrix};
 pub use table::BorderLine; // E108-M7
 mod tracks;
@@ -7999,6 +7999,20 @@ mod tests {
         let rects = rects.of(&root, find_id(&doc, "a"));
         let rects: Vec<_> = rects.iter().map(|r| (r.x, r.height)).collect();
         assert_eq!(rects, [(0.0, 45.0), (120.0, 45.0)]);
+    }
+
+    /// E146-M4
+    #[test]
+    fn a_box_out_of_the_flow_is_no_rectangle_of_the_inline_around_it() {
+        let (doc, t) = build(
+            "<p>one <span id='s'>two<b id='b'>out</b></span></p>",
+            "body, p {margin:0} b{display:block;position:absolute;top:90px}",
+        );
+        let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+        let (measurer, area) = (&DefaultMeasurer, Dimensions::border_box);
+        let rects = Rects { doc: &doc, styled: &t, measurer, area, seen: true };
+        assert_eq!(rects.of(&root, find_id(&doc, "s")).len(), 1);
+        assert_eq!(rects.of(&root, find_id(&doc, "b"))[0].y, 90.0);
     }
 
     #[test]
