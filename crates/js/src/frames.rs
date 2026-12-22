@@ -1303,6 +1303,9 @@ fn run_url(
         crate::run_microtasks(ctx, errors);
         leave(ctx, old);
     }
+    // `src="javascript:''"` asks for the empty document that is there already; what
+    // a script did to its window since stays (HTML "reuse the window").
+    let markup = markup.filter(|html| !(first && html.is_empty()));
     if let Some(html) = &markup {
         let shown = host(&realm, |_, ds| ds.current_url.borrow().clone());
         let url = shown.unwrap_or_else(blank_url);
