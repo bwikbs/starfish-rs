@@ -284,7 +284,7 @@ fn ask(loader: &dyn ResourceLoader, asker: &Asker, want: &Want) -> Result<Answer
     let _ = url.set_username("").and_then(|()| url.set_password(None));
     let answer = Answer {
         content_type: ty.map(|(_, v)| v.clone()),
-        policy: starfish_net::fetch::header_policy(&res.headers),
+        policy: res.policy,
         bytes: res.body.unwrap_or_default(),
         url,
     };

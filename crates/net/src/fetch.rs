@@ -132,6 +132,9 @@ pub struct FetchResponse {
     pub body: Option<Vec<u8>>,
     pub url: String,
     pub redirected: bool,
+    /// E147-M8: the referrer policy it sets, for what a module imports; it is not told
+    /// to the page.
+    pub policy: Option<String>,
 }
 
 /// Whether CSP lets the request go to this URL, which a redirect gave when `true`.
@@ -587,6 +590,7 @@ fn hidden(kind: &'static str) -> FetchResponse {
         body: None,
         url: String::new(),
         redirected: false,
+        policy: None,
     }
 }
 
@@ -600,6 +604,7 @@ fn filter(flow: &Flow, req: &FetchRequest, res: NetResponse) -> Result<FetchResp
         return Ok(hidden("opaque"));
     }
     let NetResponse { status, status_text, mut headers, body, .. } = res;
+    let policy = header_policy(&headers);
     let is = |n: &str, list: &[&str]| list.iter().any(|l| n.eq_ignore_ascii_case(l));
     if flow.cross {
         let safe = [
@@ -620,6 +625,7 @@ fn filter(flow: &Flow, req: &FetchRequest, res: NetResponse) -> Result<FetchResp
         body: Some(body),
         url: flow.url.to_string(),
         redirected: !flow.hops.is_empty(),
+        policy,
     })
 }
 

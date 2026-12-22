@@ -24,14 +24,14 @@ Whatever a page does to its built-ins:
 ## Where it stands
 
 The 238 testharness files of the area; 33 of them are parts of other tests and never
-report. At the baseline 6 passed, now 160 do; the subtests went from 146 to 673.
+report. At the baseline 6 passed, now 176 do; the subtests went from 146 to 737.
 Three more did (`{json,text}-module/repeated-imports`, `dynamic-imports-fetch-error`),
 one subtest each: they want a failed fetch to be kept, which Chrome does not do.
 
 | Cause | Tests | Files | Passed before | Pass now |
 |---|---|---|---|---|
-| no module scripts, `import()` or `import.meta` (M1, M3) | `the-script-element/{module,microtasks,execution-timing,import-attributes}/*`, `nomodule-*` | 125 | 5 | 90 |
-| no JSON, CSS or text modules (M3) | `{json,css,text}-module/*`, `connect-src-json-import-*` | 52 | 1 | 33 |
+| no module scripts, `import()` or `import.meta` (M1, M3) | `the-script-element/{module,microtasks,execution-timing,import-attributes}/*`, `nomodule-*` | 125 | 5 | 101 |
+| no JSON, CSS or text modules (M3) | `{json,css,text}-module/*`, `connect-src-json-import-*` | 52 | 1 | 38 |
 | no import maps (M4) | `import-maps/*` | 46 | 0 | 37 |
 | shared and `data:` workers, `document.write()` (M5) | `workers/modules/*`, `document-write/module-*` | 15 | 0 | 0 |
 
@@ -99,8 +99,6 @@ imports 0.32 s (release build, local files, the start of the engine included).
 
 ## Left
 
-- The policy a script of another origin sets with `Referrer-Policy` for what it
-  imports counts only if its server exposes that header.
 - The loader is synchronous: a slow module does not let a fast one overtake it
   (`inline-async-execorder`), and an import map cannot come while a graph loads
   (`resolution-consistency-*`). A timer does not run while a module is on its way

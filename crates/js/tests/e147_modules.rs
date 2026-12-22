@@ -656,6 +656,9 @@ fn requests_say_who_imports() {
             ("/near.js", "Access-Control-Allow-Origin: *", "import './next.js';".into()),
             ("/next.js", "Access-Control-Allow-Origin: *", String::new()),
             ("/app/sets.js", "Referrer-Policy: origin", "import './b.js';".into()),
+            js("/app/shy.js", &format!("import '{other}/shy.js';")),
+            ("/shy.js", "Access-Control-Allow-Origin: *
+                Referrer-Policy: no-referrer", "import './next.js';".into()),
         ]
     });
     let run = |html: &str| {
@@ -687,6 +690,10 @@ fn requests_say_who_imports() {
     assert_eq!(
         run("<script>import('./sets.js')</script>"),
         ["b.js O/ */*", &format!("sets.js {page}")]
+    );
+    assert_eq!(
+        run("<script type=module src=shy.js></script>"),
+        ["next.js - */*", "shy.js O/ */*", &format!("shy.js {page}")]
     );
 }
 
