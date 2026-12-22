@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<title>E146: a large page made and changed by script</title>
+<style>
+  body { font: 15px sans-serif; margin: 12px }
+  table { border-collapse: collapse } td { border: 1px solid #ccc; padding: 1px 8px }
+  tr:nth-child(even) { background: #eef4ff }
+  li { margin: 2px } li.hot { color: #b00020; font-weight: bold }
+  #log { white-space: pre; background: #f6f6f6; padding: 8px }
+</style>
+<h1>E146</h1>
+<div id="log"></div>
+<table id="t"></table>
+<ul id="list"></ul>
+<iframe id="f" hidden></iframe>
+<script>
+  const say = (s) => { document.getElementById('log').textContent += s + '\n'; };
+  // A table by insertRow() / insertCell(), and its rows sorted.
+  const t = document.getElementById('t');
+  for (let i = 0; i < 1000; i++) {
+    const r = t.insertRow();
+    for (let j = 0; j < 4; j++) r.insertCell().textContent = (i * 7919 + j) % 1000;
+  }
+  const body = t.tBodies[0];
+  [...body.rows].sort((a, b) => a.cells[0].textContent - b.cells[0].textContent)
+    .forEach((r) => body.appendChild(r));
+  say('rows: ' + t.rows.length + ', first: ' + t.rows[0].cells[0].textContent);
+  while (t.rows.length > 12) t.deleteRow(-1);
+  // Each element found by its id, changed and measured.
+  const list = document.getElementById('list');
+  for (let i = 0; i < 1000; i++) {
+    const li = document.createElement('li');
+    li.id = 'item' + i;
+    li.append('item ' + i);
+    list.append(li);
+  }
+  let high = 0;
+  for (let i = 0; i < 100; i++) {
+    const li = document.getElementById('item' + i * 10);
+    li.classList.add('hot');
+    li.style.width = 100 + i + 'px';
+    high += li.offsetHeight;
+  }
+  say('measured 100 of ' + list.children.length + ' items: ' + high + ' px');
+  while (list.children.length > 12) list.lastElementChild.remove();
+  // A parent and then its child, into the document of a frame.
+  onload = () => {
+    const there = document.getElementById('f').contentDocument.body;
+    const p = document.createElement('p'), b = p.appendChild(document.createElement('b'));
+    there.append(p);
+    there.append(b);
+    say('in the frame: ' + there.innerHTML);
+  };
+</script>
