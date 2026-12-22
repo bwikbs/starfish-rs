@@ -506,12 +506,12 @@
   function step() {
     while (head < queue.length) if (queue[head++]()) return head < queue.length || end();
     end();
-    let ids = native.due();
-    if (!ids) {
-      for (const s of live) if (s.css) arm(s);
-      ids = native.due();
-    }
+    const [again, ...ids] = native.due();
     let come = ids.map((id) => ({ s: byId.get(id) }));
+    if (again) {
+      const own = new Set(ids);
+      for (const s of live) if (s.css && !own.has(s.id)) arm(s);
+    }
     if (come.some(({ s }) => s.self)) come = sorted(come); // they finish in that order
     for (const { s } of come) {
       byId.delete(s.id);
@@ -706,6 +706,8 @@
     if (playState(s) !== 'finished') return;
     resolve(s.finished, s);
     fire(s, 'finish', currentTime(s));
+    // E139-M16: nor is it looked at again, until something changes it (`touch`).
+    if (s.effect && calc(s.effect).activeTime === null) return enlist(s, null);
     // Finishing as time passes is the frame's update; `finish()` waits for it.
     if (sync) queueRemoval(s);
     else {

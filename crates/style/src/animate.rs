@@ -1520,7 +1520,9 @@ fn cascade_animated(
         needed |= deps
             && (now.font_size != base.font_size
                 || now.custom_props != base.custom_props
-                || doc.composed_children(*id).iter().any(child));
+                || doc.composed_children(*id).iter().any(child)
+                // E139-M21: or a pseudo-element of its own.
+                || SIDES[1..].iter().flatten().any(|s| tree.pseudo(*id, s.clone()).is_some()));
         if needed {
             decls.insert(*id, own(id, tree));
         } else {
@@ -2399,6 +2401,37 @@ mod tests {
             mix("clip-path", "polygon(evenodd, 0px 0px, 100% 0px)", to),
             want
         );
+    }
+
+    // E139-M18: a row more is one element to cascade, not all of them.
+    #[test]
+    fn a_new_child_leaves_its_siblings() {
+        let restyled = |css: &str| {
+            let html = "<li>x</li>".repeat(200);
+            let mut doc = starfish_html::parse(&format!("<ul>{html}</ul>"));
+            let sheets = [starfish_css::parse_stylesheet(css)];
+            let vp = Viewport::from_width(800.0);
+            let mut tree = crate::style_tree_vp(&doc, &sheets, vp);
+            let old = doc.clone();
+            let all = (0..doc.node_count()).map(NodeId::from_index);
+            let ul = all
+                .clone()
+                .find(|&n| doc.tag_name(n) == Some("ul"))
+                .unwrap();
+            let li = doc.create_element("li");
+            doc.append_child(ul, li);
+            let was = |n: NodeId| (n != li).then(|| old.node(n).clone());
+            let changed = doc
+                .changed_since(&old)
+                .into_iter()
+                .map(|n| (n, was(n)))
+                .collect();
+            let calls = crate::cascade::CASCADE_CALLS.get();
+            crate::restyle_mutation(&doc, &sheets, vp, &mut tree, &changed, None, None).unwrap();
+            crate::cascade::CASCADE_CALLS.get() - calls
+        };
+        assert!(restyled("li { color: red }") < 5);
+        assert!(restyled("li:last-child { color: red }") > 200);
     }
 
     // E139-M9, M10: a change of one element is not a look at all of them, and

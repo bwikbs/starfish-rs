@@ -48,6 +48,8 @@ impl ContainerEnv<'_> {
 #[cfg(test)]
 thread_local! {
     pub(crate) static CASCADE_MATCH_CALLS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    /// E139-M18: the elements cascaded.
+    pub(crate) static CASCADE_CALLS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -868,6 +870,8 @@ pub(crate) fn cascade_shared(
     foreign: &[ForeignRule],
     scope_blocks: &[(Origin, &ScopeBlock)],
 ) -> Rc<ComputedStyle> {
+    #[cfg(test)]
+    CASCADE_CALLS.set(CASCADE_CALLS.get() + 1);
     let per_rule = match_rules(doc, element, sheets, cache);
     let hint = crate::hints::hint_css(doc, element);
     let plain = hint.is_none()

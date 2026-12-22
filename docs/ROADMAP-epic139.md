@@ -118,11 +118,20 @@ reftests (190) 99 → 136, testharness (768) 286 → 421, subtests 31,021 → 47
 | **E139-M13** | No style change is left out. | `js/src/dom/animation.rs` | `a_late_style_change_counts` | ✅ |
 | **E139-M14** | The before-change style is one that something read or showed. | `js/src/lib.rs` | `the_first_style_read_*` | ✅ |
 | **E139-M15** | `clip-path` as text, elliptic corners. | `style/src/{serialize,animate}.rs` | `shapes_and_corners_*` | ✅ |
+| **E139-M16** | Second review: a transition or an `animate()` without a change of the document is painted in the window; late listeners lose no `animationend`. | `engine/src/{shell,doc}.rs`, `paint/src/lib.rs`, `js/src/dom/animation.js` | `what_scripts_and_the_pointer_set_in_motion_*`, `late_listeners_*` | ✅ |
+| **E139-M17** | A transition ends at the first whole ms that is not before its end. | `js/src/dom/transition.rs` | `a_reversed_linear_transition_ends` | ✅ |
+| **E139-M18** | A child list that changed cascades the new children, and others only where a rule reads their place. | `style/src/restyle_mutation.rs` | `a_new_child_leaves_its_siblings`, `random_mutations_*` | ✅ |
+| **E139-M19** | `commitStyles()` on a page without CSS animations. | `js/src/dom/animation.rs` | `styles_are_committed_*` | ✅ |
+| **E139-M20** | A shadow root alone starts no style change events. | `js/src/dom/animation.rs` | `a_shadow_root_without_animations_*` | ✅ |
+| **E139-M21** | A pseudo-element inherits what is animated. | `style/src/animate.rs` | `a_pseudo_element_inherits_*` | ✅ |
 
 ## Left
 
 - A transition a script asked for (`getAnimations()`), and every CSS animation,
   is still a JavaScript object: about 0.2 ms each to start or to end.
+- A page with a shadow root and an animation in CSS is cascaded as a whole for
+  each frame in which its document changed (`restyle_mutation` has no shadow
+  trees).
 - `--at` before the last change of the document a script made shows the
   animations as of that change: earlier documents are not kept.
 - `clip-path: path()` and `shape()` have no computed text, so they start no

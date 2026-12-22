@@ -765,7 +765,7 @@ impl Registry {
         let animates = seen.animates
             || !self.records.borrow().is_empty()
             || inline_animates(&doc)
-            || !doc.shadow_hosts().is_empty();
+            || shadow_animates(&doc);
         if !animates {
             (seen.version, seen.sheets, seen.watched) = (version, Some(sheets), false);
         }
@@ -922,7 +922,7 @@ fn take_over(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVa
 fn at(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let id = args.first().map_or(Ok(0.0), |v| v.to_number(ctx))? as u64;
     let due = match args.get(1).filter(|v| !v.is_null_or_undefined()) {
-        Some(v) => Some(clock(ctx).saturating_add(v.to_number(ctx)?.max(0.0).ceil() as u64)),
+        Some(v) => Some(clock(ctx).saturating_add(v.to_number(ctx)?.max(1.0).ceil() as u64)),
         None => None,
     };
     let host = ctx.realm().host_defined();
@@ -959,16 +959,14 @@ pub(super) fn note_listener(ctx: &Context, kind: &str) {
     }
 }
 
-/// `due()`: the animations whose time has come, once. Null: all have to say
-/// again (`at`) when that is.
+/// `due()`: `[again, id…]`: the animations whose time has come, once, and whether
+/// all others have to say again (`at`) when theirs is.
 fn due(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let now = clock(ctx);
     let mut out = Vec::new();
     if let Some(reg) = ctx.realm().host_defined().get::<Registry>() {
         let mut w = reg.waits.borrow_mut();
-        if std::mem::take(&mut w.heard) {
-            return Ok(JsValue::null());
-        }
+        out.push(std::mem::take(&mut w.heard).into());
         // Not those of the transitions: `wake` saw to these.
         while let Some(&(due, id)) = w.due.first().filter(|d| d.0 <= now) {
             w.due.remove(&(due, id));
@@ -1029,6 +1027,24 @@ fn order(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
 #[cfg(test)]
 thread_local! {
     pub(super) static WORK: Cell<usize> = const { Cell::new(0) };
+}
+
+/// E139-M20: whether a style sheet in a shadow tree may have one, of which
+/// `DomState::sheets` does not tell.
+fn shadow_animates(doc: &Document) -> bool {
+    let named = |s: &str| s.contains("transition") || s.contains("animation");
+    let sheet = |id: NodeId| {
+        let text = |&c: &NodeId| match doc.kind(c) {
+            starfish_dom::NodeKind::Text(t) => named(t),
+            _ => false,
+        };
+        doc.tag_name(id) == Some("style") && doc.children(id).iter().any(text)
+    };
+    let cssom = doc.cssom();
+    !doc.shadow_hosts().is_empty()
+        && (cssom.rewritten.values().any(|(_, css)| named(css))
+            || cssom.adopted.values().flatten().any(|css| named(css))
+            || (0..doc.node_count()).map(NodeId::from_index).any(sheet))
 }
 
 /// Whether a `style` attribute has an animation or a transition.
@@ -1312,7 +1328,16 @@ fn commit(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue
         let Some(target) = target_arg(args.get(1..).unwrap_or_default(), state) else {
             return Ok(JsValue::null());
         };
-        if reg.watch.borrow().style(&target).is_none() {
+        // E139-M19: by the styles, which `watch` has not of a page that has no
+        // animation in CSS.
+        let rendered = {
+            let (tree, doc) = (state.styled(), state.doc.borrow());
+            let mut up = std::iter::successors(Some(target.0), |&n| doc.parent(n));
+            let mut up = up.by_ref().filter(|&n| doc.tag_name(n).is_some());
+            let none = starfish_style::Display::None;
+            up.all(|n| tree.get(n).is_some_and(|s| s.display != none))
+        };
+        if !rendered {
             return Ok(JsValue::null());
         }
         let level = own.as_ref().map(|s| s.level);
@@ -1820,6 +1845,71 @@ mod e100_tests {
                   onload = () => { console.log(t.offsetHeight); t.className = '';
                     console.log(t.offsetHeight); };";
         assert_eq!(styled(css, js), "400 100|100|100");
+    }
+
+    // E139-M17: a duration of 70.00000000000001 ms ends once, and then the rest.
+    #[test]
+    fn a_reversed_linear_transition_ends() {
+        let css = "@keyframes k { to { opacity: 0 } } .go { animation: k .3s }
+                   #t { width: 0; transition: width .2s linear } #t.on { width: 300px }";
+        let js = "const ends = []; t.offsetTop;
+                  t.ontransitionend = () => ends.push(Math.round(performance.now()));
+                  for (let i = 0; i < 8; i++) {
+                    setTimeout(() => { t.className = 'on' }, i * 500);
+                    setTimeout(() => { t.className = '' }, i * 500 + 63 + i * 7);
+                  }
+                  setTimeout(() => { t.innerHTML = '<b class=go></b>' }, 4000);
+                  t.onanimationend = () => console.log(ends.length, performance.now());";
+        assert_eq!(styled(css, js), "8 4300");
+    }
+
+    // E139-M16: as React listens at its root, after a style was read.
+    #[test]
+    fn late_listeners_lose_no_end() {
+        let css = "@keyframes k { to { opacity: 0 } }
+                   #t { animation: k .5s } b { animation: k 1s 2 }";
+        let js = "t.innerHTML = '<b></b>'; t.offsetTop; const log = [];
+                  for (const e of ['start', 'iteration', 'end'])
+                    addEventListener('animation' + e, () => log.push(e + performance.now()));
+                  setTimeout(() => console.log(log.join()), 3000);";
+        let want = "start0,start0,end500,iteration1000,end2000";
+        assert_eq!(styled(css, js), want);
+    }
+
+    // E139-M21
+    #[test]
+    fn a_pseudo_element_inherits_what_is_animated() {
+        let css = "#t { color: rgb(0,0,0) } #t::before { content: 'x' }";
+        let js = "const a = t.animate({ color: ['rgb(0,0,0)', 'rgb(200,0,0)'] }, 100);
+                  a.currentTime = 50; console.log(getComputedStyle(t, '::before').color);";
+        assert_eq!(styled(css, js), "rgb(100, 0, 0)");
+    }
+
+    // E139-M19
+    #[test]
+    fn styles_are_committed_on_a_page_without_css_animations() {
+        let js = "const a = t.animate({ width: '30px' }, { duration: 1, fill: 'forwards' });
+                  a.finish(); a.commitStyles(); a.cancel(); console.log(t.style.width);
+                  t.parentNode.style.display = 'none';
+                  try { a.commitStyles() } catch (e) { console.log(e.name) }";
+        assert_eq!(styled("", js), "30px|InvalidStateError");
+    }
+
+    // E139-M20: a shadow tree is no reason to style a page nobody reads.
+    #[test]
+    fn a_shadow_root_without_animations_costs_no_styles() {
+        use super::super::computed::STYLE_TREE_REBUILDS;
+        let made = |css: &str| {
+            let js = format!(
+                "t.attachShadow({{ mode: 'open' }}).innerHTML = '<style>{css}</style><i>x</i>';
+                 setInterval(() => {{ document.title += 'x' }}, 100);"
+            );
+            let before = STYLE_TREE_REBUILDS.get();
+            styled("", &js);
+            STYLE_TREE_REBUILDS.get() - before
+        };
+        assert_eq!(made("i { color: red }"), 0);
+        assert!(made("i { transition: color 1s }") > 50);
     }
 
     // E139-M10: a spinner costs nothing while nobody looks, and itself then.

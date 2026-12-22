@@ -448,6 +448,8 @@ pub struct Document {
     /// (via `showPopover`/`togglePopover`). Read by the `:popover-open` matcher.
     /// Kept off the node arena so it never pollutes attribute serialization.
     popover_open: std::collections::HashSet<NodeId>,
+    /// E139-M18: whether one of these was ever open.
+    popovers: bool,
     /// E108-M5: the modal dialogs in the top layer, the topmost last.
     top_layer: Vec<NodeId>,
     /// E37-M2: per-element scroll offset (x = scrollLeft, y = scrollTop), set via
@@ -561,6 +563,7 @@ impl Document {
             manual_roots: std::collections::HashSet::new(),
             template_contents: std::collections::HashMap::new(),
             popover_open: std::collections::HashSet::new(),
+            popovers: false,
             top_layer: Vec::new(), // E108-M5
             scroll_offsets: std::collections::HashMap::new(),
             interaction: Interaction::default(),
@@ -771,6 +774,7 @@ impl Document {
             manual_roots,
             template_contents,
             popover_open,
+            popovers,
             top_layer,
             scroll_offsets,
             interaction,
@@ -798,6 +802,7 @@ impl Document {
         set(manual_roots, &src.manual_roots);
         set(template_contents, &src.template_contents);
         set(popover_open, &src.popover_open);
+        *popovers = src.popovers;
         set(top_layer, &src.top_layer);
         set(scroll_offsets, &src.scroll_offsets);
         (*interaction, *selection, *design_mode) = (src.interaction, src.selection, src.design_mode);
@@ -942,8 +947,14 @@ impl Document {
             self.popover_open.remove(&id)
         };
         if changed {
+            self.popovers = true;
             self.mutation_version += 1;
         }
+    }
+
+    /// E139-M18: whether a popover was ever open here.
+    pub fn had_popovers(&self) -> bool {
+        self.popovers
     }
 
     /// E108-M5: put the modal dialog `id` on top of the top layer, or take it

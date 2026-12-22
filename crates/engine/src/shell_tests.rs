@@ -527,6 +527,43 @@ fn prevented_click_does_not_follow_the_link() {
     assert_eq!(site.fetched.borrow().len(), 1);
 }
 
+/// E139-M16: what moves without a change of the document is painted: a
+/// transition the pointer starts, whose first frame is the one before, and an
+/// animation a script starts.
+#[cfg(feature = "js")]
+#[test]
+fn what_scripts_and_the_pointer_set_in_motion_is_painted() {
+    let page = |rule: &str, js: &str| {
+        format!(
+            "<style>body {{ margin: 0 }} #b {{ width: 100px; height: 50px; background: #f00;
+             {rule} }}</style><div id=b></div><script>{js}</script>"
+        )
+    };
+    let to = "{ duration: 500, fill: 'forwards' }";
+    let animate = format!("b.animate({{ width: ['100px', '300px'] }}, {to})");
+    let hover = "transition: width .5s linear } #b:hover { width: 300px";
+    for (rule, js) in [
+        (hover, "0".to_string()),
+        ("", format!("b.onclick = () => {animate}")),
+        ("", format!("b.onclick = () => setTimeout(() => {animate}, 50)")),
+    ] {
+        // Frames as they come, and one that comes after it is over.
+        for dt in [0.1, 1.0] {
+            let (mut shell, _) = open(&[("a.html", &page(rule, &js))], "a.html");
+            let wide = |frame: Vec<u32>| frame[..W].iter().filter(|&&p| p == RED).count();
+            assert_eq!(wide(click(&mut shell, (10.0, 10.0))), 100);
+            let mut last = 0;
+            for i in 0..12 {
+                let mouse = Some((10.0, 10.0));
+                let frame = Input { mouse, mouse_clamped: mouse, dt, ..input() };
+                last = wide(step(&mut shell, frame));
+                assert!(dt > 0.5 || i != 2 || last > 100 && last < 300, "{js}: {last}");
+            }
+            assert_eq!(last, 300, "{js}, {dt}");
+        }
+    }
+}
+
 #[test]
 fn hover_rule_follows_the_pointer() {
     let html = "<style>#h { width: 100px; height: 50px; background: #00f }

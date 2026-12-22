@@ -2809,6 +2809,13 @@ impl<'a> Page<'a> {
         }
     }
 
+    /// E139-M16: the scripts' animations have an effect at `at_seconds`, or had
+    /// one in the last frame, which the next one is without.
+    pub fn animating(&self, at_seconds: f32) -> bool {
+        let shown = || self.frame.borrow().as_ref().is_some_and(|f| !f.is_static);
+        self.scripted() && (shown() || !self.script_effects(at_seconds).effects.is_empty())
+    }
+
     /// E139-M1: the time to take the picture of a test page at (seconds).
     pub fn shown_at(&self) -> f32 {
         self.animations.shown_at()

@@ -78,28 +78,18 @@ pub(super) struct Transitions {
 }
 
 impl Running {
-    fn end(&self) -> f64 {
-        self.delay + self.duration
-    }
-
-    fn stage(&self, now: f64) -> Stage {
-        let t = self.since.map_or(0.0, |s| now - s);
-        if t < self.delay {
-            Stage::Before
-        } else if t < self.end() {
-            Stage::Active
+    /// Its stage at `now`, and when the next one begins. E139-M17: the clock has
+    /// whole ms, so that is the first of them not before it; a reversed one ends
+    /// at 350.0000000000001.
+    fn stage(&self, now: f64) -> (Stage, Option<f64>) {
+        let since = self.since.unwrap_or(now) + self.delay;
+        let [begins, ends] = [since, since + self.duration].map(|t| (t - 1e-6).ceil());
+        if now < begins {
+            (Stage::Before, Some(begins))
+        } else if now < ends {
+            (Stage::Active, Some(ends))
         } else {
-            Stage::After
-        }
-    }
-
-    /// The next moment it is in another stage.
-    fn next(&self, now: f64) -> Option<f64> {
-        let since = self.since?;
-        match self.stage(now) {
-            Stage::Before => Some(since + self.delay),
-            Stage::Active => Some(since + self.end()),
-            _ => None,
+            (Stage::After, None)
         }
     }
 
@@ -312,7 +302,7 @@ impl Transitions {
             };
             let begins = t.since.is_none();
             t.since.get_or_insert(now);
-            let (was, stage) = (t.stage, t.stage(now));
+            let (was, (stage, next)) = (t.stage, t.stage(now));
             let first = (-t.delay).clamp(0.0, t.duration);
             let since = t.since.unwrap_or(now) + t.delay;
             if was == Stage::New {
@@ -329,7 +319,6 @@ impl Transitions {
                 self.ended.push((id, t));
                 continue;
             }
-            let next = t.next(now);
             steps.push((id, begins.then(|| t.snapshot()), next));
             self.running.insert(id, t);
         }
