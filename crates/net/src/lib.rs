@@ -15,6 +15,7 @@ mod cache;
 pub mod csp; // E102-M5
 mod data;
 mod encoding; // E98-M1
+pub mod fetch; // E145-M1
 pub mod framing; // E99-M3
 mod http;
 mod loader;
@@ -31,5 +32,6 @@ pub use encoding::{decode_html, decode_subresource};
 pub use http::{is_wpt_host, HttpLoader};
 pub use loader::{LoadError, LocalLoader, Resource, ResourceLoader};
 pub use loader::{NetRequest, NetResponse, Redirect}; // E98-M5
+pub use loader::{CorsCache, MayFollow}; // E145-M3
 pub use resolve::{base_url_from_input, file_url_from_path};
 pub use router::RouterLoader;

@@ -50,7 +50,7 @@ impl HostHooks for Hooks {
 }
 
 /// The document's policies (none outside a DOM context).
-fn policies(ctx: &Context) -> Csp {
+pub(crate) fn policies(ctx: &Context) -> Csp {
     let host = ctx.realm().host_defined();
     let state = host.get::<DomState>();
     let doc = state.and_then(|s| s.doc.try_borrow().ok());
@@ -62,6 +62,21 @@ fn nonce(ctx: &Context, el: Option<NodeId>) -> Option<String> {
     let host = ctx.realm().host_defined();
     let doc = host.get::<DomState>()?.doc.try_borrow().ok()?;
     doc.get_attribute(el?, "nonce").map(str::to_string)
+}
+
+/// E145-M1: may a script's request for `asked` go to `to` (a redirect's when
+/// `redirected`) by `directive`? A block fires `securitypolicyviolation`.
+pub(crate) fn allows_request(
+    ctx: &mut Context,
+    directive: &str,
+    asked: &Url,
+    (to, redirected): (&Url, bool),
+) -> bool {
+    let ok = policies(ctx).allows_hop(directive, to, None, redirected);
+    if !ok {
+        violation(ctx, None, directive, asked.as_str());
+    }
+    ok
 }
 
 /// May a `directive` load (`script-src`, `connect-src`, …) fetch `url`? A
@@ -100,7 +115,7 @@ pub(crate) fn allows_inline(
 
 /// Queue a task that fires a bubbling `SecurityPolicyViolationEvent` at `el`
 /// (else the document); it reaches `window`.
-fn violation(ctx: &mut Context, el: Option<NodeId>, directive: &str, blocked: &str) {
+pub(crate) fn violation(ctx: &mut Context, el: Option<NodeId>, directive: &str, blocked: &str) {
     let Ok(shared) = super::doc_state_shared(ctx) else {
         return;
     };
@@ -108,8 +123,13 @@ fn violation(ctx: &mut Context, el: Option<NodeId>, directive: &str, blocked: &s
     let url = host.get::<DomState>().map(|s| s.current_url.borrow().to_string());
     drop(host);
     let id = el.unwrap_or_else(|| shared.borrow().root());
+    // CSP3 §5.4 "strip URL for use in reports": of a URL without a server its scheme.
+    let blocked = match Url::parse(blocked) {
+        Ok(u) if matches!(u.scheme(), "data" | "blob" | "file") => u.scheme().to_string(),
+        _ => blocked.split('#').next().unwrap_or_default().to_string(),
+    };
     let dict = [
-        ("blockedURI", blocked.to_string()),
+        ("blockedURI", blocked),
         ("violatedDirective", directive.to_string()),
         ("effectiveDirective", directive.to_string()),
         ("documentURI", url.unwrap_or_default()),

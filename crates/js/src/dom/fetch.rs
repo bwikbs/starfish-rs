@@ -16,7 +16,8 @@ use boa_engine::{
     js_string, Context, Finalize, JsData, JsObject, JsResult, JsString, JsValue, NativeFunction,
     Source, Trace,
 };
-use starfish_net::{NetRequest, Redirect, Url};
+use starfish_net::fetch::{fetch, Credentials, FetchRequest, Mode};
+use starfish_net::{Redirect, Url};
 
 use super::blob::{array_buffer, bytes_of};
 use super::{loader_and_base, type_err, DomState};
@@ -35,14 +36,13 @@ pub(crate) fn install(ctx: &mut Context) {
 }
 
 fn try_install(ctx: &mut Context) -> JsResult<()> {
-    let natives: [(&str, super::NativeFn, usize); 9] = [
-        ("request", request, 6),
+    let natives: [(&str, super::NativeFn, usize); 8] = [
+        ("request", request, 11),
         ("bytes", bytes, 1),
         ("encode", encode, 1),
         ("decode", decode, 2),
         ("resolve", resolve, 1),
         ("origin", origin, 1),
-        ("docUrl", doc_url, 0),
         ("streams", streams, 0),
         ("formEntries", super::formdata::entries, 2),
     ];
@@ -97,14 +97,15 @@ fn byte_string(v: &JsValue, ctx: &mut Context) -> JsResult<String> {
         .collect())
 }
 
-/// `request(method, url, headers, body, credentials, redirect)`: send the
-/// request through the loader; `{ status, statusText, headers: [[n, v]],
-/// body: ArrayBuffer, url, redirected }`, or a `TypeError` on a network
-/// error.
+/// `request(method, url, headers, body, mode, credentials, redirect, referrer,
+/// policy, integrity, streamed)`: send it by the rules of `starfish_net::fetch`
+/// (E145-M1) and give what the page may see: `{ type, status, statusText,
+/// headers: [[n, v]], body: ArrayBuffer or null, url, redirected }`, or a
+/// `TypeError`. The arguments come from the page's realm: they say what it wants,
+/// never what it may.
 fn request(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let method = str_arg(args, 0, ctx)?;
-    let mut url = Url::parse(&str_arg(args, 1, ctx)?).map_err(|e| type_err(&e.to_string()))?;
-    url.set_fragment(None);
+    let url = Url::parse(&str_arg(args, 1, ctx)?).map_err(|e| type_err(&e.to_string()))?;
     let mut headers = Vec::new();
     if let Some(list) = arg(args, 2).as_object() {
         let len = list.get(js_string!("length"), ctx)?.to_length(ctx)?;
@@ -121,38 +122,47 @@ fn request(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValu
         b if b.is_null_or_undefined() => None,
         b => bytes_of(&b, ctx)?,
     };
-    let redirect = match str_arg(args, 5, ctx)?.as_str() {
+    let mode = match str_arg(args, 4, ctx)?.as_str() {
+        "same-origin" => Mode::SameOrigin,
+        "no-cors" => Mode::NoCors,
+        _ => Mode::Cors,
+    };
+    let credentials = match str_arg(args, 5, ctx)?.as_str() {
+        "omit" => Credentials::Omit,
+        "include" => Credentials::Include,
+        _ => Credentials::SameOrigin,
+    };
+    let redirect = match str_arg(args, 6, ctx)?.as_str() {
         "error" => Redirect::Error,
         "manual" => Redirect::Manual,
-        "streamed" => Redirect::Streamed,
         _ => Redirect::Follow,
     };
-    // E102-M5: CSP `connect-src` blocks it as a network error.
-    if !super::csp::allows_url(ctx, "connect-src", &url, None) {
-        return Err(type_err(
-            "Failed to fetch: blocked by Content-Security-Policy",
-        ));
-    }
-    let site = ctx
-        .realm()
-        .host_defined()
-        .get::<DomState>()
-        .map(|s| s.current_url.borrow().clone());
-    let req = NetRequest {
+    let referrer = match str_arg(args, 7, ctx)?.as_str() {
+        "no-referrer" => "about:blank".to_string(),
+        r => r.to_string(), // `client`: the document's URL
+    };
+    let asked = url.clone();
+    let req = FetchRequest {
         method,
         url,
         headers,
         body,
-        credentials: arg(args, 4).to_boolean(),
+        streamed: arg(args, 10).to_boolean(),
+        mode,
+        credentials,
         redirect,
-        site, // E102-M5: SameSite
+        referrer: Url::parse(&referrer).ok(),
+        policy: str_arg(args, 8, ctx)?,
+        integrity: str_arg(args, 9, ctx)?,
     };
+    let failed = || type_err("Failed to fetch");
     let Some((loader, _)) = loader_and_base(ctx) else {
-        return Err(type_err("Failed to fetch: no loader"));
+        return Err(failed());
     };
-    let res = loader
-        .request(&req)
-        .map_err(|e| type_err(&format!("Failed to fetch: {e}")))?;
+    let client = crate::frames::client(ctx);
+    let mut may = |to: &Url, r| super::csp::allows_request(ctx, "connect-src", &asked, (to, r));
+    // Why it failed is not the page's to know.
+    let res = fetch(loader, &client, req, &mut may).map_err(|_| failed())?;
     let pairs: Vec<JsValue> = res
         .headers
         .iter()
@@ -165,8 +175,12 @@ fn request(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValu
         })
         .collect();
     let headers = JsArray::from_iter(pairs, ctx);
-    let body = array_buffer(&res.body, ctx)?;
+    let body = match &res.body {
+        Some(b) => array_buffer(b, ctx)?.into(),
+        None => JsValue::null(),
+    };
     let out = ObjectInitializer::new(ctx)
+        .property(js_string!("type"), JsString::from(res.kind), Attribute::all())
         .property(js_string!("status"), res.status, Attribute::all())
         .property(
             js_string!("statusText"),
@@ -226,29 +240,15 @@ fn resolve(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValu
     Ok(JsString::from(url.as_str()).into())
 }
 
-/// The document URL.
-fn document_url(ctx: &Context) -> Option<Url> {
-    let host = ctx.realm().host_defined();
-    let state = host.get::<DomState>()?;
-    let url = state.current_url.borrow().clone();
-    Some(url)
-}
-
 /// `origin(url?)`: the serialized origin of `url`, or of the document;
 /// `"null"` for an opaque origin.
 fn origin(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let url = match arg(args, 0) {
-        v if v.is_undefined() => document_url(ctx),
-        v => Url::parse(&v.to_string(ctx)?.to_std_string_escaped()).ok(),
+    let origin = match arg(args, 0) {
+        v if v.is_undefined() => crate::frames::client(ctx).serialized(),
+        v => Url::parse(&v.to_string(ctx)?.to_std_string_escaped())
+            .map_or("null".to_string(), |u| u.origin().ascii_serialization()),
     };
-    let origin = url.map_or("null".to_string(), |u| u.origin().ascii_serialization());
     Ok(JsString::from(origin).into())
-}
-
-/// `docUrl()`: the document URL (the default referrer).
-fn doc_url(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let url = document_url(ctx).map_or(String::new(), |u| u.to_string());
-    Ok(JsString::from(url).into())
 }
 
 #[cfg(test)]
@@ -269,27 +269,33 @@ mod e98_tests {
         lines.join("|")
     }
 
-    /// Notes the redirect mode of each request and answers none.
+    /// Redirects `/a` to `/b` with a 307, and notes each request.
     #[derive(Default)]
-    struct Modes(std::cell::RefCell<Vec<super::Redirect>>);
+    struct Redirects(std::cell::RefCell<Vec<String>>);
 
-    impl starfish_net::ResourceLoader for Modes {
+    impl starfish_net::ResourceLoader for Redirects {
         fn fetch(&self, url: &Url) -> Result<starfish_net::Resource, starfish_net::LoadError> {
             Err(starfish_net::LoadError::NotFound(url.clone()))
         }
         fn request(
             &self,
-            req: &super::NetRequest,
+            req: &starfish_net::NetRequest,
         ) -> Result<starfish_net::NetResponse, starfish_net::LoadError> {
-            self.0.borrow_mut().push(req.redirect);
-            Err(starfish_net::LoadError::NotFound(req.url.clone()))
+            self.0.borrow_mut().push(req.url.path().to_string());
+            Ok(starfish_net::NetResponse {
+                status: if req.url.path() == "/a" { 307 } else { 200 },
+                status_text: String::new(),
+                headers: vec![("location".into(), "/b".into())],
+                body: Vec::new(),
+                url: req.url.clone(),
+                redirected: false,
+            })
         }
     }
 
     // E144-M12
     #[test]
-    fn a_streamed_body_is_marked_as_sent_once() {
-        use super::Redirect::{Error, Follow, Streamed};
+    fn a_streamed_body_is_sent_once() {
         let js = "(async () => {\
                   const all = [{ body: 'x' }, { body: 1 }, { body: 1, redirect: 'error' }];\
                   for (const init of all) {\
@@ -297,10 +303,10 @@ mod e98_tests {
                     init.body = new ReadableStream({ start(c) { c.close(); } }); }\
                   await fetch('/a', { method: 'POST', ...init }).catch(() => {}); } })()";
         let mut doc = starfish_html::parse(&format!("<script>{js}</script>"));
-        let (base, loader) = (Url::parse("http://h/x").unwrap(), Modes::default());
+        let (base, loader) = (Url::parse("http://h/x").unwrap(), Redirects::default());
         let out = crate::run_scripts(&mut doc, &base, &loader, Rc::new(Vec::new()), 800.0);
         assert!(out.errors.is_empty(), "script errors: {:?}", out.errors);
-        assert_eq!(*loader.0.borrow(), [Follow, Streamed, Error]);
+        assert_eq!(*loader.0.borrow(), ["/a", "/b", "/a", "/a"]);
     }
 
     #[test]

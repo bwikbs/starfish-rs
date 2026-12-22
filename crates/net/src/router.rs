@@ -12,6 +12,7 @@ use url::Url;
 
 use crate::data::DataLoader;
 use crate::http::HttpLoader;
+use crate::loader::MayFollow;
 use crate::loader::{LoadError, LocalLoader, NetRequest, NetResponse, Resource, ResourceLoader};
 
 /// Scheme-dispatching composite loader. A clone shares the HTTP agent (and
@@ -63,9 +64,13 @@ impl Default for RouterLoader {
 
 impl ResourceLoader for RouterLoader {
     fn fetch(&self, url: &Url) -> Result<Resource, LoadError> {
+        self.fetch_if(url, &|_| true)
+    }
+
+    fn fetch_if(&self, url: &Url, may: &dyn Fn(&Url) -> bool) -> Result<Resource, LoadError> {
         match url.scheme() {
             "file" => self.local.fetch(url),
-            "http" | "https" => self.http.fetch(url),
+            "http" | "https" => self.http.fetch_if(url, may),
             "data" => self.data.fetch(url),
             "blob" => crate::blob_store::fetch(url), // E98-M4
             other => Err(LoadError::UnsupportedScheme(other.to_string())),
@@ -96,6 +101,13 @@ impl ResourceLoader for RouterLoader {
         }
     }
 
+    fn cookies_from(&self, url: &Url, site: &Url) -> String {
+        match url.scheme() {
+            "http" | "https" => self.http.cookies_from(url, site),
+            _ => String::new(),
+        }
+    }
+
     fn set_cookie(&self, url: &Url, cookie: &str) {
         if matches!(url.scheme(), "http" | "https") {
             self.http.set_cookie(url, cookie)
@@ -106,6 +118,10 @@ impl ResourceLoader for RouterLoader {
     /// `FETCH_THREADS` scoped threads, each taking the next URL in turn; a
     /// purely local list is fetched in order here.
     fn fetch_many(&self, urls: &[Url]) -> Vec<Result<Resource, LoadError>> {
+        self.fetch_many_if(urls, &|_, _| true)
+    }
+
+    fn fetch_many_if(&self, urls: &[Url], may: &MayFollow) -> Vec<Result<Resource, LoadError>> {
         if !urls.iter().any(|u| matches!(u.scheme(), "http" | "https")) {
             return urls.iter().map(|u| self.fetch(u)).collect();
         }
@@ -117,7 +133,7 @@ impl ResourceLoader for RouterLoader {
                 loop {
                     let i = next.fetch_add(1, Ordering::Relaxed);
                     let Some(url) = urls.get(i) else { break done };
-                    done.push((i, self.fetch(url)));
+                    done.push((i, self.fetch_if(url, &|to| may(url, to))));
                 }
             };
             let workers: Vec<_> = (0..FETCH_THREADS.min(urls.len()))

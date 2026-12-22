@@ -699,6 +699,17 @@ fn origin(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> 
     Ok(JsString::from(origin).into())
 }
 
+/// E145-M1: who the current realm is for the network. Its origin was fixed when it
+/// was made; without a place in the tree it is opaque.
+pub(crate) fn client(ctx: &Context) -> starfish_net::fetch::Client {
+    let found = host(ctx.realm(), |fs, ds| {
+        let origin = Some(&fs.origin).filter(|o| !o.starts_with("null"));
+        (origin.and_then(|o| Url::parse(o).ok()), ds.current_url.borrow().clone())
+    });
+    let (origin, url) = found.unwrap_or((None, blank_url()));
+    starfish_net::fetch::Client { origin: origin.unwrap_or_else(blank_url), url }
+}
+
 /// Give the current realm its place in the frame tree (the top window,
 /// unless [`create`] already did) and its `frames.js` members. Called at the
 /// end of `globals::install`.
