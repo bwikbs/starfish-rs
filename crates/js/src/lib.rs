@@ -844,6 +844,18 @@ impl ScriptSession {
         }
     }
 
+    /// E139-M24: how many changes there were to them.
+    pub fn animation_changes(&self) -> u64 {
+        self.ctx.as_ref().map_or(0, dom::animation::changes)
+    }
+
+    /// E139-M24: the elements for which they differ at two times, with nothing
+    /// changed between these, and whether in `display`.
+    pub fn animations_moving(&self, from: f32, to: f32) -> Vec<(starfish_dom::NodeId, bool)> {
+        let ctx = self.ctx.as_ref();
+        ctx.map_or(Vec::new(), |ctx| dom::animation::moving(ctx, from, to))
+    }
+
     /// E139-M2: a style change event: the host changed what the styles
     /// depend on (the interaction state) without running a script.
     pub fn style_change(&mut self) {
