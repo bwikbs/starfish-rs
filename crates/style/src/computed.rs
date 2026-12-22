@@ -1827,6 +1827,10 @@ pub struct Animation {
     pub iteration_count: f32,
     pub direction: AnimDirection,
     pub fill_mode: AnimFillMode,
+    /// `animation-play-state` (E139-M1).
+    pub paused: bool,
+    /// `animation-composition` (E139-M3).
+    pub composite: crate::animate::Composite,
 }
 
 /// Which property a [`Transition`] watches (E17-M3).
@@ -1846,6 +1850,8 @@ pub struct Transition {
     pub duration_s: f32,
     pub timing: Easing,
     pub delay_s: f32,
+    /// `transition-behavior: allow-discrete` (E139-M2).
+    pub discrete: bool,
 }
 
 impl Default for Animation {
@@ -1858,6 +1864,8 @@ impl Default for Animation {
             iteration_count: 1.0,
             direction: AnimDirection::Normal,
             fill_mode: AnimFillMode::None,
+            paused: false,
+            composite: Default::default(),
         }
     }
 }
@@ -2116,9 +2124,6 @@ pub struct ComputedStyle {
     pub border_radius_pct: [f32; 4],
     /// E96-M5: the vertical `[px, %]` radii of `border-radius: a / b` when they
     /// differ from the horizontal ones; `None` = same as horizontal.
-    // shortcut: transitions / keyframes lerp only `border_radius` (lib.rs), so
-    // this keeps its cascaded value mid-animation; lerp it when pages animate
-    // elliptical corners.
     pub border_radius_v: Option<Box<[[f32; 4]; 2]>>,
     /// E95-M3: every `box-shadow` layer in source order (index 0 = top-most).
     /// Empty = `none`.

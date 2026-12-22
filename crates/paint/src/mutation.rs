@@ -70,10 +70,7 @@ impl Page<'_> {
         // shortcut: a page with a script (Web Animations) or SMIL effect, or
         // an animated one at another clock, styles in full; sample the
         // animated elements again when such pages show up in profiles.
-        let scripted = match &self.session {
-            Some(session) => session.animation_overrides(at_seconds),
-            None => self.animations.overrides(at_seconds),
-        };
+        let scripted = self.script_effects(at_seconds);
         let animated = smil || self.overridden.get() || !scripted.effects.is_empty();
         let clock_same = f.is_static || f.at_seconds == at_seconds;
         let same = f.width == width && f.interaction == self.doc.interaction();
@@ -84,8 +81,9 @@ impl Page<'_> {
         let from = from.as_ref().map(|(_, t)| &**t);
         let (doc, author) = (&self.doc, &self.author);
         let tree = &mut s.frame.styled;
+        let at = (!self.scripted()).then_some(at_seconds); // E139-M1
         let (damage, restyled) =
-            starfish_style::restyle_mutation(doc, author, vp, tree, &s.was, Some(at_seconds), from)?;
+            starfish_style::restyle_mutation(doc, author, vp, tree, &s.was, at, from)?;
         // E103-M6: what a paint-only frame asks of the changes. An element
         // with no style before (a new one) is in `damage` alone.
         let mut paint = crate::paint_only::Damage::none();

@@ -54,6 +54,10 @@ fn longhand(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
     if let Some(v) = computed(c, used, name) {
         return Some(v);
     }
+    // E139-M3: what the element declares; the inheriting is the painter's.
+    if let Some(v) = c.svg_text(name).filter(|v| !matches!(v.as_str(), "inherit" | "initial")) {
+        return Some(v);
+    }
     // Chrome lists these among the longhands; they are written from theirs.
     if matches!(name, "text-decoration" | "font-variant" | "contain-intrinsic-size") {
         return shorthand(name, &|n| longhand(c, used, n).unwrap_or_default());
@@ -81,7 +85,7 @@ fn sides(c: &ComputedStyle) -> [&'static str; 4] {
 }
 
 /// The physical longhand a logical `name` is, if it is one.
-fn physical(c: &ComputedStyle, name: &str) -> Option<String> {
+pub fn physical(c: &ComputedStyle, name: &str) -> Option<String> {
     if !name.contains("block") && !name.contains("inline") && !name.contains("start-") && !name.contains("end-") {
         return None;
     }
@@ -388,7 +392,12 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
     };
     let ws = c.white_space;
     let it = c.individual_transform.as_deref();
-    let layers = &c.background_layers;
+    // E139-M3: the lists declared without an image, too.
+    let bare = match name.starts_with("background-") && c.background_layers.is_empty() {
+        true => crate::properties::bare_background_layers(c),
+        false => Vec::new(),
+    };
+    let layers = if bare.is_empty() { &c.background_layers } else { &bare };
     let layer = |f: &dyn Fn(&BackgroundLayer) -> String| -> Option<String> {
         (!layers.is_empty()).then(|| layers.iter().map(f).collect::<Vec<_>>().join(", "))
     };
@@ -497,6 +506,8 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
             _ => "none".into(),
         })?,
         "background-position" => layer(&|l| format!("{} {}", length_pct(&l.position.0), length_pct(&l.position.1)))?,
+        "background-position-x" => layer(&|l| length_pct(&l.position.0)).unwrap_or("0%".into()),
+        "background-position-y" => layer(&|l| length_pct(&l.position.1)).unwrap_or("0%".into()),
         "background-size" => layer(&|l| match l.size {
             BgSize::Explicit(a, b) => {
                 let axis = |a: BgSizeAxis| match a {
@@ -693,6 +704,10 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         }),
         "transition-duration" => list(&c.transitions, "0s", |t| seconds(t.duration_s)),
         "transition-delay" => list(&c.transitions, "0s", |t| seconds(t.delay_s)),
+        "transition-behavior" => {
+            let of = |discrete| if discrete { "allow-discrete" } else { "normal" };
+            list(&c.transitions, "normal", |t| of(t.discrete).into())
+        }
         "transition-timing-function" => list(&c.transitions, "ease", |t| easing(&t.timing)),
         "animation-name" => list(&c.animation, "none", |a| if a.name.is_empty() { "none".into() } else { a.name.clone() }),
         "animation-duration" => list(&c.animation, "0s", |a| seconds(a.duration_s)),
@@ -704,6 +719,13 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         }),
         "animation-direction" => list(&c.animation, "normal", |a| keyword(&a.direction).unwrap_or_default()),
         "animation-fill-mode" => list(&c.animation, "none", |a| keyword(&a.fill_mode).unwrap_or_default()),
+        // E139-M1
+        "animation-play-state" => {
+            list(&c.animation, "running", |a| if a.paused { "paused" } else { "running" }.into())
+        }
+        "animation-composition" => {
+            list(&c.animation, "replace", |a| keyword(&a.composite).unwrap_or_default())
+        }
         _ => return None,
     })
 }

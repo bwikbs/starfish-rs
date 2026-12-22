@@ -173,6 +173,10 @@ pub(crate) struct DomState {
     /// queries are read-only → never bump the mutation version.
     #[unsafe_ignore_trace]
     pub shown: RefCell<Option<shown::Shown>>,
+    /// E139-M1: the same with what the animations make of it at the time of
+    /// the script clock, while there are any (`animation::flush`).
+    #[unsafe_ignore_trace]
+    pub sampled: RefCell<Option<shown::Shown>>,
 
     /// E19-M2: the viewport, for the on-demand geometry layout
     /// (`getBoundingClientRect`/`offsetWidth`/etc) and `matchMedia`.
@@ -533,6 +537,7 @@ pub(crate) fn install(
         local_storage: Rc::new(RefCell::new(Vec::new())),
         session_storage: Rc::new(RefCell::new(Vec::new())),
         shown: RefCell::new(None),
+        sampled: RefCell::new(None),
         viewport: std::cell::Cell::new(viewport),
         measurer: RefCell::new(geometry::text_measurer()), // E105-M3c
         observers: boa_gc::GcRefCell::new(observer::ObserverRegistry::default()),

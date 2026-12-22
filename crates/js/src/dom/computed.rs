@@ -74,6 +74,7 @@ fn value(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
     let pseudo = pseudo_of(&pseudo.map(|a| a.to_std_string_escaped()).unwrap_or_default()).unwrap_or(None);
     let name = args.get(2).cloned().unwrap_or_default().to_string(ctx)?.to_std_string_escaped();
     let name = if name.starts_with("--") { name } else { name.to_ascii_lowercase() };
+    super::animation::flush(ctx); // E139-M1
     let Some((style, auto_min)) = style_of(&el, pseudo.clone(), ctx) else {
         return Ok(JsValue::undefined());
     };
@@ -135,7 +136,7 @@ fn style_of(el: &NodeHandle, pseudo: Option<PseudoElement>, ctx: &Context) -> Op
     let host = ctx.realm().host_defined();
     let state = host.get::<DomState>()?;
     let smil = super::svg::smil_styled(state); // E117-M3
-    let styled = state.styled();
+    let styled = state.animated(); // E139-M1
     let tree = smil.as_deref().unwrap_or(&styled);
     let doc = state.doc.borrow();
     let own = tree.get(el.id);

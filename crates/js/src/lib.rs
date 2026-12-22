@@ -391,6 +391,7 @@ impl ScriptSession {
         globals::install(&mut ctx, &shared, base, loader, Some(sheets), viewport);
         if realtime {
             dom::timer::set_realtime(&mut ctx);
+            dom::animation::set_live(&ctx); // E139-M1
         }
 
         let messages = inspect::Messages::default(); // E105-M2
@@ -405,6 +406,8 @@ impl ScriptSession {
             })
             .collect();
         inspect::install(&mut ctx, &messages, &mut errors); // E105-M2
+        // E139-M2: what the scripts change of the page as it was parsed.
+        dom::animation::frame(&mut ctx);
         let executed = run_collected(&mut ctx, scripts, &mut errors);
 
         // 4b. Run to quiescence (E4-M3): drain microtasks, fire DOMContentLoaded +
@@ -418,8 +421,15 @@ impl ScriptSession {
         // shortcut: kept after a call made by an event or a timer, so that a
         // handler reading on every event stays fast; drop those too (after
         // some idle time) if a long-lived page is found holding them unused.
+        // E139-M2: but for a page with transitions, whose styles the next
+        // change is compared with.
         if let Some(state) = ctx.realm().host_defined().get::<dom::DomState>() {
-            state.shown.take();
+            let mut shown = state.shown.borrow_mut();
+            match shown.as_mut().filter(|_| realtime && dom::animation::watches(&ctx)) {
+                Some(s) => s.root = None,
+                None => *shown = None,
+            }
+            state.sampled.take();
         }
 
         let outcome = ScriptOutcome {
@@ -705,6 +715,7 @@ impl ScriptSession {
         let mut errors = Vec::new();
         frames::reset_budget(ctx); // E99-M3
         dom::view::reset_budget(ctx); // E105-M3b
+        dom::animation::reset_budget(ctx); // E139-M1
         drain_timers(ctx, &mut errors);
         run_external(ctx, &mut errors); // E102-M1
         deliver_observers(ctx, &mut errors); // E105-M3b
@@ -730,6 +741,7 @@ impl ScriptSession {
         if !std::rc::Rc::ptr_eq(&state.measurer.borrow(), &m) {
             state.measurer.replace(m);
             state.shown.replace(None); // E108-M4: `ch` is another length
+            state.sampled.replace(None);
         }
     }
 
@@ -789,6 +801,20 @@ impl ScriptSession {
             Some(ctx) => dom::animation::overrides(ctx, at_seconds),
             None => starfish_style::AnimationOverrides::default(),
         }
+    }
+
+    /// E139-M2: a style change event: the host changed what the styles
+    /// depend on (the interaction state) without running a script.
+    pub fn style_change(&mut self) {
+        if let Some(ctx) = self.ctx.as_mut() {
+            dom::animation::frame(ctx);
+        }
+    }
+
+    /// E139-M1: the CSS animations and transitions are among
+    /// [`Self::animation_overrides`]: this page has a script context.
+    pub fn has_animations(&self) -> bool {
+        self.ctx.is_some()
     }
 
     /// E99-M1: the child frames this context holds, each with a copy of its
@@ -983,14 +1009,7 @@ fn run_to_quiescence(
     // the root of a page still waiting once it has settled; then what its
     // handlers queue runs too.
     if TEST_RENDERED.get() {
-        let doc = shared.borrow();
-        let root = doc.children(doc.root()).into_iter().find(|&n| doc.tag_name(n).is_some());
-        let waiting = root.filter(|&r| {
-            doc.get_attribute(r, "class").is_some_and(|c| {
-                c.split_ascii_whitespace().any(|k| k == "reftest-wait" || k == "test-wait")
-            })
-        });
-        drop(doc);
+        let waiting = waiting_root(&shared.borrow());
         if let Some(root) = waiting {
             let init = EventInit::default();
             let (_, thrown) = dom::event::dispatch_from_host(root, "TestRendered", init, ctx);
@@ -1001,6 +1020,16 @@ fn run_to_quiescence(
             settle_frames(ctx, errors);
         }
     }
+}
+
+/// The root element of a page that waits with the picture of it.
+fn waiting_root(doc: &Document) -> Option<NodeId> {
+    let root = doc.children(doc.root()).into_iter().find(|&n| doc.tag_name(n).is_some());
+    root.filter(|&r| {
+        doc.get_attribute(r, "class").is_some_and(|c| {
+            c.split_ascii_whitespace().any(|k| k == "reftest-wait" || k == "test-wait")
+        })
+    })
 }
 
 thread_local! {
@@ -1119,9 +1148,24 @@ fn run_step(ctx: &mut Context, step: &dom::timer::TimerStep, errors: &mut Vec<Sc
 /// and the tasks in the frames' own queues.
 fn drain_timers(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
     frames::run_tasks(ctx, errors);
-    while let Some(step) = dom::timer::next_due_timer(ctx) {
+    loop {
+        animation_frame(ctx, errors);
+        let Some(step) = dom::timer::next_due_timer(ctx) else { return };
         run_step(ctx, &step, errors);
         frames::run_tasks(ctx, errors);
+    }
+}
+
+/// E139-M1: before the clock moves on, the page is shown: a style change
+/// event for the CSS animations and transitions of every realm.
+fn animation_frame(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
+    if dom::timer::quiet(ctx) {
+        if TEST_RENDERED.get() {
+            dom::animation::note_wait(ctx, |doc| waiting_root(doc).is_some());
+        }
+        dom::animation::frame(ctx);
+        frames::in_frames(ctx, dom::animation::frame);
+        run_microtasks(ctx, errors);
     }
 }
 
@@ -1183,6 +1227,7 @@ fn settle(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
             dom::timer::pace(ctx, None);
         }
         // One virtual-time timer, then look at the sources again.
+        animation_frame(ctx, errors);
         let Some(step) = dom::timer::next_due_timer(ctx) else {
             return;
         };

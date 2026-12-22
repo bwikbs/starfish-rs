@@ -289,6 +289,9 @@ fn run(args: Vec<String>) -> Result<(), String> {
         return window::run(base, width as usize, height, load, clip);
     };
     let page = load(&base, None, false).map_err(|e| load_error(&base, e))?;
+    if wpt_hosts {
+        at_seconds = page.shown_at(); // E139-M1
+    }
     let mut pixmap = page.render(width as f32, at_seconds).0;
     // E108-M6: a test shot is the window, where scripts scrolled it to.
     let top = (page.scroll().round() as u32).min(pixmap.height());

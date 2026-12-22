@@ -263,6 +263,15 @@ pub(crate) fn end_advance(ctx: &mut Context) {
     }
 }
 
+/// E139-M1: nothing is left to run at this time of the clock: the next frame
+/// shows the page as it is.
+pub(crate) fn quiet(ctx: &Context) -> bool {
+    let host = ctx.realm().host_defined();
+    let Some(state) = host.get::<DomState>() else { return false };
+    let q = state.timers.borrow();
+    !q.timers.iter().any(|t| t.due_ms <= q.now_ms)
+}
+
 /// Pick the next due timer in virtual-time order (ties: lowest id), advance the
 /// virtual clock to it, consume (one-shot) or re-enqueue (interval), and hand
 /// back its callback. Returns `None` when the queue is empty or a bound is hit

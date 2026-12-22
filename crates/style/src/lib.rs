@@ -4,6 +4,7 @@
 //! [`StyledTree`]: one typed [`ComputedStyle`] per element, after selector
 //! matching, the cascade, and inheritance. See `docs/design/M3-style.md`.
 
+mod animate; // E139-M1
 mod calc;
 mod cascade;
 mod computed;
@@ -30,10 +31,15 @@ mod ua;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use starfish_css::{ContainerBlock, Declaration, KeyframesRule, Rule, Stylesheet};
+use starfish_css::{ContainerBlock, KeyframesRule, Rule, Stylesheet};
 use starfish_dom::{Document, Interaction};
 
 pub use calc::MathExpr;
+pub use animate::{
+    animates, apply_overrides, composite_of, compute, computed_text, css_frames, ease, sample,
+    AnimationOverrides, Changed, Composite, Computed, End, Frame, OverrideEffect, Phase, Playing,
+    StyleWatch, Target, Timing,
+};
 // E42-M3: custom `@counter-style` data, consumed by the layout marker formatter.
 pub use counters::{format_counter, CounterStyleData, CounterStyleKind, CounterSystem};
 pub use grid::{LineName, ListPart, NamedLine}; // E108-M7
@@ -294,6 +300,9 @@ pub struct StyledTree {
     /// E105-M3b: the viewport the styles are for, which layout uses as well.
     /// Not part of `==`: a change of it starts over anyway.
     viewport: Option<Viewport>,
+    /// E139-M1: the CSS animations and transitions are not this tree's to
+    /// sample: `apply_overrides` puts them in. Not part of `==`.
+    scripted: bool,
 }
 
 // E95-M2: equal when they render the same (`unsampled` aside).
@@ -487,6 +496,21 @@ impl StyledTree {
         }
     }
 
+    /// E139-M1: the entry of a pseudo-element that can be animated.
+    fn pseudo_mut(
+        &mut self,
+        id: NodeId,
+        side: &PseudoElement,
+    ) -> Option<&mut (ComputedStyle, String)> {
+        let map = match side {
+            PseudoElement::Before => &mut self.before,
+            PseudoElement::After => &mut self.after,
+            PseudoElement::Marker => &mut self.marker,
+            _ => return None,
+        };
+        map.get_mut(&id).map(|e| &mut **e)
+    }
+
     /// The pseudo style alone (for paint/layout style resolution via BoxStyleRef).
     pub fn pseudo_style(&self, id: NodeId, side: PseudoElement) -> Option<&ComputedStyle> {
         self.pseudo(id, side).map(|(s, _)| s)
@@ -509,7 +533,11 @@ impl StyledTree {
     /// a transition, so sampling them (at any time) leaves the tree as it is.
     /// E100-M4: nor did `apply_overrides` sample a script / SMIL effect into
     /// it (it records the element in `unsampled`, as the other passes do).
+    /// E139-M1: where scripts have the animations, those effects are all.
     pub fn is_static(&self) -> bool {
+        if self.scripted {
+            return self.unsampled.is_empty();
+        }
         let pseudos = self
             .before
             .values()
@@ -692,7 +720,7 @@ pub struct Restyled {
 /// E95-M2: update `tree` — `style_tree_vp(doc, author_sheets, vp)` from when
 /// `doc`'s interaction state was `old`, then (as `Page` renders) sampled by
 /// `apply_animations` and `apply_transitions` (from `from_tree`, when it has
-/// any) at `at_seconds` — to `doc`'s current state, cascading
+/// any) at `at_seconds` (`None`: it is not) — to `doc`'s current state, cascading
 /// again only what the change can reach: the elements entering or leaving a
 /// state the sheets use, the subtrees reached by a rule using that state in a
 /// non-subject compound (descendants, or later siblings' subtrees), and the
@@ -705,7 +733,7 @@ pub fn restyle_interaction(
     vp: Viewport,
     tree: &mut StyledTree,
     old: Interaction,
-    at_seconds: f32,
+    at_seconds: Option<f32>,
     from_tree: Option<&StyledTree>,
 ) -> Option<Vec<Restyled>> {
     // E103-M5: was `Option<bool>` (any change) — now the changed elements
@@ -791,7 +819,8 @@ pub fn restyle_interaction(
     }
     // E103-M2: the walk is shared with `restyle_mutation`.
     let run = restyle_marked(
-        doc, author_sheets, &active, vp, tree, dirty, forced, Some(at_seconds), from_tree,
+        doc, author_sheets, &active, vp, tree, dirty, forced, at_seconds, from_tree,
+        Default::default(),
     );
     run.map(|r| r.1) // E103-M5: the changed elements
 }
@@ -812,6 +841,7 @@ fn restyle_marked(
     forced: HashSet<NodeId>,
     at_seconds: Option<f32>,
     from_tree: Option<&StyledTree>,
+    animated: cascade::Animated,
 ) -> Option<(bool, Vec<Restyled>, Vec<(NodeId, RestyleDamage)>)> {
     let mut marks: HashSet<NodeId> = HashSet::new();
     for &n in dirty.iter().chain(&forced) {
@@ -830,6 +860,8 @@ fn restyle_marked(
     let anim_rfs = html
         .and_then(|h| tree.unsampled.get(&h).or(tree.styles.get(&h)))
         .map_or_else(|| ComputedStyle::initial().font_size, |s| s.font_size);
+    let mut cache = CascadeCache::new(active, sheet_ids(doc, author_sheets));
+    cache.animated = animated; // E139-M5
     let mut walk = Restyle {
         doc,
         sheets: active,
@@ -839,7 +871,7 @@ fn restyle_marked(
         at_seconds,
         anim_rfs,
         from_tree,
-        cache: CascadeCache::new(active, sheet_ids(doc, author_sheets)),
+        cache,
         counter_styles: &counter_styles,
         dirty,
         forced,
@@ -1044,11 +1076,13 @@ impl Restyle<'_> {
         let font_size = old_raw.map_or(f32::NAN, |o| o.font_size);
         if restyled
             && (ops(&style) != old_raw.map(|o| ops(o)).unwrap_or_default()
-                || tag == "html" && style.font_size != font_size)
+                || tag == "html"
+                    && style.font_size != font_size
+                    && self.cache.animated.is_empty())
         {
             return Err(());
         }
-        let sampled = self.sample(&style, |t| t.get(node))?;
+        let sampled = self.sample(&style, parent, |t| t.get(node))?;
         let changed = old.is_none_or(|o| sampled.as_ref().unwrap_or(&*style) != &**o);
         let (index, anc) = (self.cache.index.clone(), self.cache.anc.clone());
         let mut pseudos = Vec::with_capacity(PSEUDO_SIDES.len());
@@ -1068,11 +1102,13 @@ impl Restyle<'_> {
             );
             // The sampling passes cover `::before` / `::after` only.
             if let Some(entry) = p.as_mut().filter(|_| side == PseudoElement::Before) {
-                if let Some(s) = self.sample(&entry.0, |t| t.before.get(&node).map(|e| &e.0))? {
+                let own = &entry.0;
+                if let Some(s) = self.sample(own, &style, |t| t.before.get(&node).map(|e| &e.0))? {
                     entry.0 = s;
                 }
             } else if let Some(entry) = p.as_mut().filter(|_| side == PseudoElement::After) {
-                if let Some(s) = self.sample(&entry.0, |t| t.after.get(&node).map(|e| &e.0))? {
+                let own = &entry.0;
+                if let Some(s) = self.sample(own, &style, |t| t.after.get(&node).map(|e| &e.0))? {
                     entry.0 = s;
                 }
             }
@@ -1100,6 +1136,7 @@ impl Restyle<'_> {
     fn sample<'t>(
         &self,
         style: &ComputedStyle,
+        parent: &ComputedStyle,
         from: impl FnOnce(&'t StyledTree) -> Option<&'t ComputedStyle>,
     ) -> Result<Option<ComputedStyle>, ()>
     where
@@ -1114,7 +1151,13 @@ impl Restyle<'_> {
         let mut s = style.clone();
         if !s.animation.is_empty() {
             let anims = s.animation.clone();
-            sample_animations_into(&mut s, &anims, &self.keyframes, t, self.anim_rfs, self.vp);
+            let ctx = EmContext {
+                parent_font_size: parent.font_size,
+                root_font_size: self.anim_rfs,
+                viewport: self.vp,
+                counter_styles: self.counter_styles,
+            };
+            animate::sample_css(&mut s, parent, &anims, &self.keyframes, t, ctx);
         }
         if !s.transitions.is_empty() {
             if let Some(from) = from(self.from_tree.ok_or(())?) {
@@ -1635,35 +1678,6 @@ fn style_node(
 
 // --- E17-M1: animation sampling pass ---
 
-/// The animatable properties supported in E17-M1, in their canonical declaration
-/// name. Used to scan a keyframe block for animatable declarations.
-const ANIMATABLE: &[&str] = &[
-    "opacity",
-    "color",
-    "background-color",
-    "width",
-    "height",
-    "margin-top",
-    "margin-right",
-    "margin-bottom",
-    "margin-left",
-    "padding-top",
-    "padding-right",
-    "padding-bottom",
-    "padding-left",
-    "top",
-    "right",
-    "bottom",
-    "left",
-    "transform",
-    "border-color",
-    "border-radius",
-    "box-shadow",
-    "filter",          // E108-M6
-    "backdrop-filter", // E108-M6
-    "clip-path",       // E138-M10
-];
-
 /// Sample each animated element's [`Animation`] onto a static frame at
 /// `at_seconds` (E17-M1). For every styled element with an `animation` whose
 /// name matches a `@keyframes` rule, the supported animatable properties present
@@ -1682,12 +1696,15 @@ pub fn apply_animations(
         return;
     }
 
-    let root_font_size = tree
-        .styles
-        .iter()
-        .find(|(id, _)| doc.tag_name(**id) == Some("html"))
-        .map(|(_, s)| s.font_size)
-        .unwrap_or_else(|| ComputedStyle::initial().font_size);
+    let no_counter_styles = HashMap::new();
+    let root_font_size = animate::root_font_size(doc, tree);
+    let ctx = |parent: &ComputedStyle| EmContext {
+        parent_font_size: parent.font_size,
+        root_font_size,
+        viewport: vp,
+        counter_styles: &no_counter_styles,
+    };
+    let initial = Rc::new(ComputedStyle::initial());
 
     let ids: Vec<NodeId> = tree.styles.keys().copied().collect();
     for id in ids {
@@ -1698,10 +1715,12 @@ pub fn apply_animations(
             Some(s) if !s.animation.is_empty() => s.animation.clone(),
             _ => continue,
         };
+        let parent = doc.parent(id).and_then(|p| tree.unsampled.get(&p).or(tree.styles.get(&p)));
+        let parent = parent.unwrap_or(&initial).clone();
         let style = tree.styles.get_mut(&id).unwrap();
         tree.unsampled.entry(id).or_insert_with(|| style.clone()); // E95-M2
         let style = Rc::make_mut(style); // E96-M4: copy on write
-        sample_animations_into(style, &anims, &kf_by_name, at_seconds, root_font_size, vp);
+        animate::sample_css(style, &parent, &anims, &kf_by_name, at_seconds, ctx(&parent));
     }
 
     // E59-M3: pseudo-element animations. The `::before`/`::after` cascade already
@@ -1709,75 +1728,14 @@ pub fn apply_animations(
     // same `apply_declaration` path as elements), so sampling is the identical
     // helper applied to the pseudo style. A pseudo with no animation is untouched.
     for map in [&mut tree.before, &mut tree.after] {
-        for entry in map.values_mut() {
+        for (id, entry) in map.iter_mut() {
             let (style, _content) = &mut **entry;
             if style.animation.is_empty() {
                 continue;
             }
             let anims = style.animation.clone();
-            sample_animations_into(style, &anims, &kf_by_name, at_seconds, root_font_size, vp);
-        }
-    }
-}
-
-/// E100-M1: animation effects that don't come from the cascade — Web
-/// Animations (`element.animate()`, E100-M4) and SMIL on CSS properties
-/// (E100-M3) — sampled into the styled tree after CSS animations and
-/// transitions by [`apply_overrides`]. Their owners resolve timing (delay,
-/// iterations, direction, easing, play state, the clock); the style crate
-/// interpolates their keyframes like `@keyframes`.
-#[derive(Debug, Clone, Default)]
-pub struct AnimationOverrides {
-    /// Per element, its effects in composite order (a later one wins).
-    pub effects: HashMap<NodeId, Vec<OverrideEffect>>,
-}
-
-/// One keyframe effect at the sampled moment.
-#[derive(Debug, Clone)]
-pub struct OverrideEffect {
-    /// `(offset in 0..=1, [(property, CSS value)])`, as a `@keyframes` block
-    /// holds them; an offset without the property is skipped for it.
-    pub keyframes: Vec<(f32, Vec<(String, String)>)>,
-    /// Eased iteration progress (0..=1) at the sampled moment.
-    pub progress: f32,
-}
-
-/// E100-M1: sample `overrides` onto `tree` (after `apply_animations` /
-/// `apply_transitions`): each effect's keyframes are interpolated at its
-/// progress over the same animatable properties as CSS animations.
-pub fn apply_overrides(
-    doc: &Document,
-    tree: &mut StyledTree,
-    overrides: &AnimationOverrides,
-    vp: Viewport,
-) {
-    let root_font_size = tree
-        .styles
-        .iter()
-        .find(|(id, _)| doc.tag_name(**id) == Some("html"))
-        .map(|(_, s)| s.font_size)
-        .unwrap_or_else(|| ComputedStyle::initial().font_size);
-    for (&id, effects) in &overrides.effects {
-        let Some(style) = tree.styles.get_mut(&id) else {
-            continue;
-        };
-        tree.unsampled.entry(id).or_insert_with(|| style.clone());
-        let style = Rc::make_mut(style);
-        for effect in effects {
-            // The keyframes as a `@keyframes` rule, parsed by the CSS parser.
-            let mut css = String::from("@keyframes e100 {");
-            for (offset, decls) in &effect.keyframes {
-                css += &format!("{}% {{", offset.clamp(0.0, 1.0) * 100.0);
-                for (name, value) in decls {
-                    css += &format!("{name}: {value};");
-                }
-                css += "}";
-            }
-            css += "}";
-            let sheet = starfish_css::parse_stylesheet(&css);
-            if let Some(kf) = sheet.keyframes.first() {
-                sample_keyframes_into(style, kf, effect.progress, root_font_size, vp);
-            }
+            let parent = tree.unsampled.get(id).or(tree.styles.get(id)).unwrap_or(&initial);
+            animate::sample_css(style, parent, &anims, &kf_by_name, at_seconds, ctx(parent));
         }
     }
 }
@@ -1813,313 +1771,6 @@ fn keyframes_by_name(author_sheets: &[Stylesheet]) -> HashMap<&str, &KeyframesRu
         }
     }
     kf_by_name
-}
-
-/// E59-M3: sample `anims` (already cloned off the style) onto one `ComputedStyle`
-/// at clock `at_seconds`. Factored out of `apply_animations` so both element and
-/// `::before`/`::after` pseudo styles run the identical sampling logic. The
-/// style's own `font_size` is the `em` basis (matching the element path, where
-/// `parent_font_size` was the element's font-size).
-fn sample_animations_into(
-    style: &mut ComputedStyle,
-    anims: &[Animation],
-    kf_by_name: &HashMap<&str, &KeyframesRule>,
-    at_seconds: f32,
-    root_font_size: f32,
-    vp: Viewport,
-) {
-    for anim in anims {
-        let Some(kf) = kf_by_name.get(anim.name.as_str()) else {
-            continue;
-        };
-
-        // Eased progress at this clock, honouring delay / iteration-count /
-        // direction / fill-mode. `None` => no override applies (the cascaded
-        // base value wins — fill-mode None outside the active span).
-        let p = match resolve_progress(anim, at_seconds) {
-            Some(p) => p,
-            None => continue,
-        };
-        sample_keyframes_into(style, kf, p, root_font_size, vp);
-    }
-}
-
-/// E100-M1: interpolate `kf`'s animatable properties at eased progress `p`
-/// onto `style` (split out of `sample_animations_into` for
-/// [`apply_overrides`]).
-fn sample_keyframes_into(
-    style: &mut ComputedStyle,
-    kf: &KeyframesRule,
-    p: f32,
-    root_font_size: f32,
-    vp: Viewport,
-) {
-    {
-        // Sorted keyframe offsets for binary-ish pair search.
-        let mut order: Vec<usize> = (0..kf.keyframes.len()).collect();
-        order.sort_by(|&a, &b| {
-            kf.keyframes[a]
-                .offset
-                .partial_cmp(&kf.keyframes[b].offset)
-                .unwrap_or(std::cmp::Ordering::Equal)
-        });
-
-        // E42-M3: list-style-type is not animatable, so no @counter-style map
-        // is needed for the animation sampling pass.
-        let no_counter_styles = HashMap::new();
-        let ctx = EmContext {
-            parent_font_size: style.font_size,
-            root_font_size,
-            viewport: vp,
-            counter_styles: &no_counter_styles,
-        };
-
-        for prop in ANIMATABLE {
-            // The keyframes (by sorted order) that declare this property.
-            let frames: Vec<usize> = order
-                .iter()
-                .copied()
-                .filter(|&i| kf.keyframes[i].declarations.iter().any(|d| d.name == *prop))
-                .collect();
-            if frames.is_empty() {
-                continue;
-            }
-
-            // E116-M3: a missing 0% / 100% keyframe is the underlying value
-            // (CSS Animations 1 §3): `None` below.
-            let off = |i: usize| kf.keyframes[i].offset;
-            let (first, last) = (frames[0], frames[frames.len() - 1]);
-            let decl = |i: usize| last_decl(&kf.keyframes[i].declarations, prop);
-            let (lo_decl, hi_decl, local_t) = if p < off(first) && off(first) > 0.0 {
-                (None, decl(first), p / off(first))
-            } else if p > off(last) && off(last) < 1.0 {
-                (decl(last), None, (p - off(last)) / (1.0 - off(last)))
-            } else {
-                // Surrounding pair by offset (clamp at the ends).
-                let (lo_i, hi_i, local_t) = surrounding_pair(kf, &frames, p);
-                (decl(lo_i), decl(hi_i), local_t)
-            };
-            apply_interpolated(style, prop, lo_decl, hi_decl, local_t, ctx);
-        }
-    }
-}
-
-/// Resolve the eased progress of `anim` at clock `at_seconds` (E17-M2), honouring
-/// delay, iteration-count, direction and fill-mode. Returns `None` when no value
-/// should be applied (fill-mode leaves the base value in place); `Some(p)` is the
-/// eased progress fed to the keyframe interpolation.
-///
-/// Reduces EXACTLY to M1's `easing.eval((at/dur).clamp(0,1))` for the common
-/// `name Ds easing` (delay 0, iter 1, Normal, fill None) over `at ∈ [0, dur]`,
-/// with the boundary `at == dur` held at the last frame (progress 1.0).
-fn resolve_progress(anim: &Animation, at_seconds: f32) -> Option<f32> {
-    use AnimFillMode::*;
-    let d = anim.duration_s;
-    let delay = anim.delay_s;
-    let n = anim.iteration_count;
-    let easing = &anim.timing; // E59-M2: `Easing` is no longer `Copy`.
-    let dir = anim.direction;
-
-    let t_active = at_seconds - delay;
-
-    // Before the active span starts.
-    if t_active < 0.0 {
-        return match anim.fill_mode {
-            Backwards | Both => Some(easing.eval(dir_progress(0, 0.0, dir))),
-            None | Forwards => Option::None,
-        };
-    }
-
-    let finite = n.is_finite();
-    let end = n * d; // only meaningful when finite
-
-    // After the active span ends (finite iteration count). The exact boundary
-    // `t_active == end` is held (a single instant) regardless of fill-mode, to
-    // preserve M1's "last frame at at==dur" behaviour.
-    if finite && t_active >= end {
-        let last_iter = (n.ceil() as u32).saturating_sub(1);
-        let held = || Some(easing.eval(dir_progress(last_iter, 1.0, dir)));
-        if t_active == end {
-            return held();
-        }
-        return match anim.fill_mode {
-            Forwards | Both => held(),
-            None | Backwards => Option::None,
-        };
-    }
-
-    // Within the active span (or infinite iteration count). A zero/negative
-    // duration holds the last frame.
-    if d <= 0.0 {
-        let last_iter = if finite {
-            (n.ceil() as u32).saturating_sub(1)
-        } else {
-            0
-        };
-        return Some(easing.eval(dir_progress(last_iter, 1.0, dir)));
-    }
-
-    let raw = t_active / d;
-    let iter = raw.floor() as u32;
-    let local = raw - iter as f32;
-    Some(easing.eval(dir_progress(iter, local, dir)))
-}
-
-/// Map a per-iteration linear fraction `local` through the animation direction
-/// for iteration index `iter` (E17-M2).
-fn dir_progress(iter: u32, local: f32, dir: AnimDirection) -> f32 {
-    use AnimDirection::*;
-    let even = iter.is_multiple_of(2);
-    match dir {
-        Normal => local,
-        Reverse => 1.0 - local,
-        Alternate => {
-            if even {
-                local
-            } else {
-                1.0 - local
-            }
-        }
-        AlternateReverse => {
-            if even {
-                1.0 - local
-            } else {
-                local
-            }
-        }
-    }
-}
-
-/// Find the keyframe pair (indices into `kf.keyframes`) surrounding progress `p`
-/// among the given sorted `frames` (indices that declare the property), and the
-/// local fraction within that span. Clamps to the first/last frame at the ends.
-fn surrounding_pair(kf: &KeyframesRule, frames: &[usize], p: f32) -> (usize, usize, f32) {
-    let off = |i: usize| kf.keyframes[i].offset;
-    if p <= off(frames[0]) {
-        return (frames[0], frames[0], 0.0);
-    }
-    let last = *frames.last().unwrap();
-    if p >= off(last) {
-        return (last, last, 0.0);
-    }
-    for w in frames.windows(2) {
-        let (a, b) = (w[0], w[1]);
-        if p >= off(a) && p <= off(b) {
-            let span = off(b) - off(a);
-            let t = if span <= 0.0 {
-                0.0
-            } else {
-                (p - off(a)) / span
-            };
-            return (a, b, t);
-        }
-    }
-    (last, last, 0.0)
-}
-
-/// The last declaration named `name` in a keyframe block (later wins).
-fn last_decl<'a>(decls: &'a [Declaration], name: &str) -> Option<&'a Declaration> {
-    decls.iter().rev().find(|d| d.name == name)
-}
-
-/// Parse each endpoint declaration via the cascade's `apply_declaration` (the
-/// reuse trick: apply onto a scratch clone, read the resolved field), then lerp
-/// and overwrite the field on `style`.
-fn apply_interpolated(
-    style: &mut ComputedStyle,
-    prop: &str,
-    lo: Option<&Declaration>,
-    hi: Option<&Declaration>,
-    t: f32,
-    ctx: EmContext<'_>,
-) {
-    use interpolate::{lerp_f32, lerp_length, lerp_rgba};
-
-    // E116-M3: an end without a declaration is `style`'s own value.
-    let custom = style.custom_props.clone();
-    let mut scratch_lo = style.clone();
-    if let Some(lo) = lo {
-        properties::apply_declaration(&mut scratch_lo, lo, ctx, &custom);
-    }
-    let mut scratch_hi = style.clone();
-    if let Some(hi) = hi {
-        properties::apply_declaration(&mut scratch_hi, hi, ctx, &custom);
-    }
-
-    match prop {
-        "opacity" => {
-            style.opacity = lerp_f32(scratch_lo.opacity, scratch_hi.opacity, t).clamp(0.0, 1.0);
-        }
-        "color" => style.color = lerp_rgba(scratch_lo.color, scratch_hi.color, t),
-        "background-color" => {
-            style.background_color =
-                lerp_rgba(scratch_lo.background_color, scratch_hi.background_color, t)
-        }
-        "width" => style.width = lerp_length(&scratch_lo.width, &scratch_hi.width, t),
-        "height" => style.height = lerp_length(&scratch_lo.height, &scratch_hi.height, t),
-        "margin-top" => {
-            style.margin_top = lerp_length(&scratch_lo.margin_top, &scratch_hi.margin_top, t)
-        }
-        "margin-right" => {
-            style.margin_right = lerp_length(&scratch_lo.margin_right, &scratch_hi.margin_right, t)
-        }
-        "margin-bottom" => {
-            style.margin_bottom =
-                lerp_length(&scratch_lo.margin_bottom, &scratch_hi.margin_bottom, t)
-        }
-        "margin-left" => {
-            style.margin_left = lerp_length(&scratch_lo.margin_left, &scratch_hi.margin_left, t)
-        }
-        "padding-top" => {
-            style.padding_top = lerp_length(&scratch_lo.padding_top, &scratch_hi.padding_top, t)
-        }
-        "padding-right" => {
-            style.padding_right =
-                lerp_length(&scratch_lo.padding_right, &scratch_hi.padding_right, t)
-        }
-        "padding-bottom" => {
-            style.padding_bottom =
-                lerp_length(&scratch_lo.padding_bottom, &scratch_hi.padding_bottom, t)
-        }
-        "padding-left" => {
-            style.padding_left = lerp_length(&scratch_lo.padding_left, &scratch_hi.padding_left, t)
-        }
-        "top" => style.top = lerp_length(&scratch_lo.top, &scratch_hi.top, t),
-        "right" => style.right = lerp_length(&scratch_lo.right, &scratch_hi.right, t),
-        "bottom" => style.bottom = lerp_length(&scratch_lo.bottom, &scratch_hi.bottom, t),
-        "left" => style.left = lerp_length(&scratch_lo.left, &scratch_hi.left, t),
-        "transform" => {
-            style.transform =
-                interpolate::lerp_transform(&scratch_lo.transform, &scratch_hi.transform, t);
-        }
-        "border-color" => {
-            style.border_color = std::array::from_fn(|i| {
-                lerp_rgba(scratch_lo.border_color[i], scratch_hi.border_color[i], t)
-            })
-        }
-        "border-radius" => {
-            style.border_radius =
-                interpolate::lerp_radius(scratch_lo.border_radius, scratch_hi.border_radius, t)
-        }
-        "box-shadow" => {
-            style.box_shadow =
-                interpolate::lerp_box_shadow(&scratch_lo.box_shadow, &scratch_hi.box_shadow, t)
-        }
-        // E108-M6
-        "filter" => style.filter = interpolate::lerp_filter(&scratch_lo.filter, &scratch_hi.filter, t),
-        "backdrop-filter" => {
-            style.backdrop_filter =
-                interpolate::lerp_filter(&scratch_lo.backdrop_filter, &scratch_hi.backdrop_filter, t)
-        }
-        "clip-path" => {
-            let near = if t < 0.5 { &scratch_lo } else { &scratch_hi };
-            style.clip_geometry_box = near.clip_geometry_box;
-            let mixed = (scratch_lo.clip_geometry_box == scratch_hi.clip_geometry_box)
-                .then(|| interpolate::mix_shapes(&scratch_lo.clip_path, &scratch_hi.clip_path, t));
-            style.clip_path = mixed.flatten().or_else(|| near.clip_path.clone());
-        }
-        _ => {}
-    }
 }
 
 // --- E17-M3: one-shot transition sampling ---
@@ -9396,7 +9047,8 @@ mod tests {
             "<div>x</div>",
             "div { transition: width 1s; transition-property: none }",
         );
-        assert!(t2.computed(find(&d2, "div")).transitions.is_empty());
+        let none = &t2.computed(find(&d2, "div")).transitions[0].property;
+        assert_eq!(*none, TransitionProp::Name("none".into())); // E139-M2
     }
 
     #[test]
@@ -10455,7 +10107,7 @@ mod e95_tests {
             doc.set_interaction(now);
             let want = full(&doc);
             let changed = tree != want;
-            match restyle_interaction(&doc, &sheets, vp, &mut tree, old, at, Some(&from)) {
+            match restyle_interaction(&doc, &sheets, vp, &mut tree, old, Some(at), Some(&from)) {
                 Some(c) => {
                     assert!(tree == want, "{now:?}");
                     assert_eq!(!c.is_empty(), changed, "{now:?}"); // E103-M5
@@ -10643,25 +10295,17 @@ mod e100_tests {
             .unwrap();
         let vp = Viewport::from_width(800.0);
         let mut tree = style_tree_vp(&doc, &[], vp);
-        let kf = |a: &str, b: &str| {
-            vec![
-                (0.0, vec![("opacity".to_string(), a.to_string())]),
-                (1.0, vec![("opacity".to_string(), b.to_string())]),
-            ]
+        let half = |a: &str, b: &str| OverrideEffect {
+            property: "opacity".into(),
+            from: End { value: Some(a.into()), ..Default::default() },
+            to: End { value: Some(b.into()), ..Default::default() },
+            progress: 0.5,
+            ..Default::default()
         };
-        let effects = vec![
-            OverrideEffect {
-                keyframes: kf("0", "1"),
-                progress: 0.5,
-            },
-            OverrideEffect {
-                keyframes: kf("0", "0.5"),
-                progress: 0.5,
-            },
-        ];
+        let effects = vec![half("0", "1"), half("0", "0.5")];
         let mut overrides = AnimationOverrides::default();
         overrides.effects.insert(div, effects);
-        apply_overrides(&doc, &mut tree, &overrides, vp);
+        apply_overrides(&doc, &[], &mut tree, &overrides, None, vp);
         let s = tree.get(div).unwrap();
         assert!((s.opacity - 0.25).abs() < 1e-4, "{}", s.opacity);
     }

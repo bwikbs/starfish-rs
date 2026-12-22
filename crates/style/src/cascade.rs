@@ -54,6 +54,9 @@ thread_local! {
 pub(crate) enum Origin {
     UserAgent,
     Author,
+    /// E139-M5: what an animation makes of the property at this time.
+    Animation,
+    Transition,
 }
 
 struct MatchedDecl<'a> {
@@ -172,13 +175,16 @@ fn layer_key(m: &MatchedDecl) -> u32 {
 }
 
 /// Origin × importance rank, low→high precedence (§4.3 step 1):
-/// UA-normal < Author-normal < Author-important < UA-important.
+/// UA-normal < Author-normal < animations < Author-important < UA-important
+/// < transitions.
 fn origin_rank(origin: Origin, important: bool) -> u8 {
     match (origin, important) {
         (Origin::UserAgent, false) => 0,
         (Origin::Author, false) => 1,
-        (Origin::Author, true) => 2,
-        (Origin::UserAgent, true) => 3,
+        (Origin::Animation, _) => 2,
+        (Origin::Author, true) => 3,
+        (Origin::UserAgent, true) => 4,
+        (Origin::Transition, _) => 5,
     }
 }
 
@@ -467,7 +473,11 @@ pub(crate) struct CascadeCache {
     /// `ShareKey`), each with its parent kept alive so the parent's address
     /// is not reused while the entry exists.
     shared: HashMap<ShareKey, (Rc<ComputedStyle>, Rc<ComputedStyle>)>,
+    /// E139-M5: the declarations animations add to an element's.
+    pub(crate) animated: Animated,
 }
+
+pub(crate) type Animated = HashMap<NodeId, Vec<(Origin, Declaration)>>;
 
 /// E96-M4: everything a cascade without element-specific input (inline style,
 /// presentational hints, `attr()`, `@container` / `@scope` / shadow rules)
@@ -545,6 +555,7 @@ impl CascadeCache {
             map: HashMap::new(),
             anc: Rc::default(),
             shared: HashMap::new(),
+            animated: HashMap::new(),
         }
     }
 
@@ -833,6 +844,7 @@ pub(crate) fn cascade(
         containers,
         foreign,
         scope_blocks,
+        &[],
     );
 }
 
@@ -860,7 +872,8 @@ pub(crate) fn cascade_shared(
             .is_none_or(|s| s.trim().is_empty())
         && containers.blocks.is_empty()
         && scope_blocks.is_empty()
-        && foreign.is_empty();
+        && foreign.is_empty()
+        && !cache.animated.contains_key(&element);
     let key = plain.then(|| ShareKey {
         parent: Rc::as_ptr(parent) as usize,
         rules: per_rule
@@ -889,6 +902,7 @@ pub(crate) fn cascade_shared(
         containers,
         foreign,
         scope_blocks,
+        cache.animated.get(&element).map_or(&[], |d| d),
     );
     // E108-M4: a flex / grid item does not float (Flexbox §3).
     // shortcut: not for a child of a `display: contents` box in between, nor
@@ -958,6 +972,7 @@ fn apply_rules(
     containers: ContainerEnv,
     foreign: &[ForeignRule],
     scope_blocks: &[(Origin, &ScopeBlock)],
+    animated: &[(Origin, Declaration)],
 ) -> bool {
     let mut uses_attr = false;
     let mut matched: Vec<MatchedDecl> = Vec::new();
@@ -1111,6 +1126,19 @@ fn apply_rules(
     }
 
     push_foreign(foreign, &mut matched, &mut source_order);
+    // E139-M5
+    for (origin, declaration) in animated {
+        matched.push(MatchedDecl {
+            origin: *origin,
+            inline: false,
+            layer: crate::UNLAYERED,
+            specificity: Specificity { a: 0, b: 0, c: 0 },
+            source_order,
+            declaration,
+            context: 0,
+        });
+        source_order += 1;
+    }
 
     // Ascending sort: applied first → last wins (stable preserves source order
     // already encoded, but key includes it explicitly). `inline` orders just

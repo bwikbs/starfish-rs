@@ -54,6 +54,7 @@ fn with_layout<R>(ctx: &mut Context, f: impl FnOnce(&LayoutBox) -> R) -> JsResul
 
 /// `with_layout`, with the styles of the boxes.
 fn with_tree<R>(ctx: &mut Context, f: impl FnOnce(&LayoutBox, &StyledTree) -> R) -> JsResult<R> {
+    super::animation::flush(ctx); // E139-M1
     let host = ctx.realm().host_defined();
     let state = host
         .get::<DomState>()
@@ -66,6 +67,7 @@ fn with_tree<R>(ctx: &mut Context, f: impl FnOnce(&LayoutBox, &StyledTree) -> R)
 /// E108-M7: the rectangles of `id` (one per line for an inline element) on the
 /// page; `seen`: as scrolled and transformed there.
 fn rects_of(ctx: &mut Context, id: NodeId, area: fn(&Dimensions) -> Rect, seen: bool) -> JsResult<Vec<Rect>> {
+    super::animation::flush(ctx); // E139-M1
     let host = ctx.realm().host_defined();
     let state = host
         .get::<DomState>()

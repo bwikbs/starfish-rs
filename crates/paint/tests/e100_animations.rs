@@ -99,3 +99,52 @@ fn live_page_repaints_a_running_animation() {
     // Finished, no fill: nothing changes any more.
     assert!(page.render_changed(200.0, 2.0).is_none());
 }
+
+const CSS_PAGE: &str = "<!doctype html><html class=reftest-wait><style>\
+    @keyframes k { from { opacity: 0 } to { opacity: 1 } }\
+    #b { width: 100px; height: 100px; background: rgb(0,0,255) }\
+    .k { animation: k 1s linear }\
+    .t { transition: opacity 1s linear } .t:hover { opacity: 0.5 }\
+    </style><body style='margin:0;background:#fff'>";
+
+/// E139-M1: the picture of a test page is of the moment it asks for it, with
+/// the CSS animation as the script left it.
+#[test]
+fn a_test_page_is_shown_when_it_stops_to_wait() {
+    starfish_paint::set_test_rendered(true);
+    let shot = |script: &str| {
+        let html = format!("{CSS_PAGE}<div id=b class=k></div><script>\
+            const [a] = b.getAnimations(), done = () => document.documentElement.className = '';\
+            {script}</script>");
+        let page = Page::load(&html, &base(), 200.0, LocalLoader, MediaPrefs::default());
+        page.render(200.0, page.shown_at()).0
+    };
+    assert_red(&shot("setTimeout(done, 250)"), 191);
+    assert_red(&shot("a.ready.then(() => { a.cancel(); requestAnimationFrame(done) })"), 0);
+    assert_red(&shot("a.pause(); a.currentTime = 500; setTimeout(done, 100)"), 128);
+    starfish_paint::set_test_rendered(false);
+}
+
+/// E139-M2: in a window, a transition starts when the style changes, and the
+/// page is still once it is over.
+#[test]
+fn hovering_transitions_from_the_moment_it_starts() {
+    let html = format!("{CSS_PAGE}<div id=b class=t></div><script>0</script>");
+    let prefs = MediaPrefs::default();
+    let mut page = Page::load_live(&html, &base(), 200.0, Rc::new(LocalLoader), prefs);
+    let (first, info) = page.render(200.0, 0.0);
+    assert_red(&first, 0);
+    assert!(!info.animated);
+    page.advance(5.0);
+    let hover = page.fragment_target("b");
+    page.set_interaction(starfish_paint::Interaction { hover, ..Default::default() });
+    page.advance(0.0);
+    let shown = |page: &Page, at: f32| page.render(200.0, at).0;
+    assert_red(&shown(&page, 5.0), 0);
+    page.advance(0.5);
+    assert_red(&shown(&page, 5.5), 64);
+    page.advance(1.0);
+    let (end, info) = page.render(200.0, 6.5);
+    assert_red(&end, 128);
+    assert!(!info.animated);
+}

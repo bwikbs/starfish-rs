@@ -432,6 +432,7 @@ pub fn restyle_mutation(
     // paint-only frame (`Restyled`).
     let (_, restyled, damage) = restyle_marked(
         doc, author_sheets, &active, vp, tree, dirty, forced, at_seconds, from_tree,
+        Default::default(),
     )?;
     for &n in &removed {
         tree.styles.remove(&n);

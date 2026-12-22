@@ -332,6 +332,7 @@ pub(crate) fn paint_property(
 ) -> Option<String> {
     let &(_, initial, inherited) = PAINT_PROPS.iter().find(|p| p.0 == name)?;
     let sample = sample(state);
+    let styled = state.animated();
     let live = state.doc.borrow();
     let doc = sample
         .as_ref()
@@ -342,9 +343,14 @@ pub(crate) fn paint_property(
     };
     let mut at = Some(el);
     while let Some(n) = at.filter(|&n| doc.tag_name(n).is_some()) {
-        let style = doc
-            .get_attribute(n, "style")
-            .and_then(|s| inline_prop(s, name));
+        let style = match sample.is_some() {
+            true => doc.get_attribute(n, "style").and_then(|s| inline_prop(s, name)),
+            // E139-M3: as the cascade and the animations leave it.
+            false => styled.get(n).and_then(|s| s.svg_text(name)),
+        };
+        if style.as_deref() == Some("initial") {
+            break;
+        }
         let own = style.or_else(|| {
             in_svg(n)
                 .then(|| doc.get_attribute(n, name))

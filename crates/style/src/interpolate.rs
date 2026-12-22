@@ -1,7 +1,7 @@
 //! Animatable-value interpolation (E17-M1). Simple per-type lerps used by the
 //! `apply_animations` pass to resolve a static frame at a given time.
 
-use crate::computed::{BoxShadow, ClipShape, FilterFn, Length, LengthPct, TransformFn};
+use crate::computed::{BoxShadow, ClipShape, FilterFn, Length, LengthPct, TextShadow, TransformFn};
 use starfish_css::Rgba;
 
 /// Linear interpolation of two `f32`s at fraction `t` (`t=0`→`a`, `t=1`→`b`).
@@ -9,19 +9,20 @@ pub(crate) fn lerp_f32(a: f32, b: f32, t: f32) -> f32 {
     a + (b - a) * t
 }
 
-/// Interpolate a `u8` channel, rounding to nearest.
-pub(crate) fn lerp_u8(a: u8, b: u8, t: f32) -> u8 {
-    (lerp_f32(a as f32, b as f32, t)).round().clamp(0.0, 255.0) as u8
+/// RGBA interpolation (incl. alpha).
+pub(crate) fn lerp_rgba(a: Rgba, b: Rgba, t: f32) -> Rgba {
+    mix_rgba(a, b, 1.0 - t, t)
 }
 
-/// Per-channel RGBA interpolation (incl. alpha).
-pub(crate) fn lerp_rgba(a: Rgba, b: Rgba, t: f32) -> Rgba {
-    Rgba {
-        r: lerp_u8(a.r, b.r, t),
-        g: lerp_u8(a.g, b.g, t),
-        b: lerp_u8(a.b, b.b, t),
-        a: lerp_u8(a.a, b.a, t),
-    }
+/// So much of each colour, added, premultiplied (E139-M3: CSS Color 4 §12.3).
+pub(crate) fn mix_rgba(a: Rgba, b: Rgba, wa: f32, wb: f32) -> Rgba {
+    let (wa, wb) = (wa * a.a as f32, wb * b.a as f32);
+    let alpha = (wa + wb).clamp(0.0, 255.0);
+    let c = |a: u8, b: u8| match alpha > 0.0 {
+        true => ((a as f32 * wa + b as f32 * wb) / alpha).round().clamp(0.0, 255.0) as u8,
+        false => 0,
+    };
+    Rgba { r: c(a.r, b.r), g: c(a.g, b.g), b: c(a.b, b.b), a: alpha.round() as u8 }
 }
 
 /// The px and the percentage `l` adds up, if that is what it is.
@@ -161,16 +162,18 @@ pub(crate) fn lerp_filter(la: &[FilterFn], lb: &[FilterFn], t: f32) -> Vec<Filte
     };
     let pair = |a: &FilterFn, b: &FilterFn| {
         let l = |x: f32, y: f32| lerp_f32(x, y, t);
+        // E139-M3: past the ends they stay what a function takes.
+        let part = |x: f32, y: f32| l(x, y).clamp(0.0, 1.0);
         Some(match (a, b) {
             (Blur(x), Blur(y)) => Blur(l(*x, *y).max(0.0)),
-            (Grayscale(x), Grayscale(y)) => Grayscale(l(*x, *y)),
-            (Sepia(x), Sepia(y)) => Sepia(l(*x, *y)),
-            (Invert(x), Invert(y)) => Invert(l(*x, *y)),
+            (Grayscale(x), Grayscale(y)) => Grayscale(part(*x, *y)),
+            (Sepia(x), Sepia(y)) => Sepia(part(*x, *y)),
+            (Invert(x), Invert(y)) => Invert(part(*x, *y)),
             (HueRotate(x), HueRotate(y)) => HueRotate(l(*x, *y)),
-            (Brightness(x), Brightness(y)) => Brightness(l(*x, *y)),
-            (Contrast(x), Contrast(y)) => Contrast(l(*x, *y)),
-            (Saturate(x), Saturate(y)) => Saturate(l(*x, *y)),
-            (Opacity(x), Opacity(y)) => Opacity(l(*x, *y)),
+            (Brightness(x), Brightness(y)) => Brightness(l(*x, *y).max(0.0)),
+            (Contrast(x), Contrast(y)) => Contrast(l(*x, *y).max(0.0)),
+            (Saturate(x), Saturate(y)) => Saturate(l(*x, *y).max(0.0)),
+            (Opacity(x), Opacity(y)) => Opacity(part(*x, *y)),
             (DropShadow { dx, dy, blur, color }, DropShadow { dx: x2, dy: y2, blur: b2, color: c2 }) => DropShadow {
                 dx: l(*dx, *x2),
                 dy: l(*dy, *y2),
@@ -247,67 +250,202 @@ fn collapse(list: &[TransformFn]) -> [f32; 6] {
     acc
 }
 
-/// Interpolate two `transform` function lists at fraction `t` (E17-M2). If, after
-/// identity-padding the shorter list, every index holds the SAME function kind,
-/// interpolate componentwise; otherwise collapse each side to one affine matrix
-/// and lerp the six floats (the CSS "matrix fallback").
+/// E139-M3: `a` and `b` accumulated (CSS Transforms 1 §12): function by
+/// function where they have the same ones.
+pub(crate) fn add_transform(a: &[TransformFn], b: &[TransformFn]) -> Option<Vec<TransformFn>> {
+    use TransformFn::{Rotate, Scale, Skew, Translate};
+    let sum = |a: LengthPct, b: LengthPct| {
+        let ((ax, ap), (bx, bp)) = (a.parts(), b.parts());
+        match (ap + bp == 0.0, ax + bx == 0.0) {
+            (true, _) => LengthPct::Px(ax + bx),
+            (_, true) => LengthPct::Percent(ap + bp),
+            _ => LengthPct::Calc { px: ax + bx, percent: ap + bp },
+        }
+    };
+    let n = a.len().max(b.len());
+    let pair = |i: usize| match (a.get(i), b.get(i)) {
+        (Some(a), Some(b)) => Some(match (*a, *b) {
+            (Translate(ax, ay), Translate(bx, by)) => Translate(sum(ax, bx), sum(ay, by)),
+            (Scale(ax, ay), Scale(bx, by)) => Scale(ax + bx - 1.0, ay + by - 1.0),
+            (Rotate(a), Rotate(b)) => Rotate(a + b),
+            (Skew(ax, ay), Skew(bx, by)) => Skew(ax + bx, ay + by),
+            _ => return None,
+        }),
+        (Some(f), None) | (None, Some(f)) => Some(*f),
+        _ => None,
+    };
+    let pairs: Option<Vec<TransformFn>> = (0..n).map(pair).collect();
+    pairs.or_else(|| {
+        let (a, b) = (Parts::of(collapse(a))?, Parts::of(collapse(b))?);
+        let sum = a.zip(&b, |a, b| a + b, |a, b| a + b - 1.0);
+        Some(vec![TransformFn::Matrix(sum.matrix())])
+    })
+}
+
+/// A 2D matrix taken apart (CSS Transforms 1 §12.3): translation, scale, angle
+/// in degrees and what is left of it.
+struct Parts {
+    translate: [f32; 2],
+    scale: [f32; 2],
+    angle: f32,
+    rest: [f32; 4],
+}
+
+impl Parts {
+    /// `None` for a matrix that cannot be inverted.
+    fn of([a, b, c, d, e, f]: [f32; 6]) -> Option<Parts> {
+        let mut scale = [a.hypot(b), c.hypot(d)];
+        let det = a * d - b * c;
+        if det == 0.0 {
+            return None;
+        }
+        if det < 0.0 {
+            let k = if a < d { 0 } else { 1 };
+            scale[k] = -scale[k];
+        }
+        let (a, b, c, d) = (a / scale[0], b / scale[0], c / scale[1], d / scale[1]);
+        // What is left without the rotation of the first row.
+        let (cs, sn) = (a, -b);
+        let rest = [cs * a + sn * c, cs * b + sn * d, cs * c - sn * a, cs * d - sn * b];
+        Some(Parts { translate: [e, f], scale, angle: b.atan2(a).to_degrees(), rest })
+    }
+
+    fn matrix(&self) -> [f32; 6] {
+        let (sn, cs) = self.angle.to_radians().sin_cos();
+        let ([x, y], [sx, sy]) = (self.translate, self.scale);
+        let [m11, m12, m21, m22] = self.rest;
+        let m = mat_mul([m11, m12, m21, m22, x, y], [cs, sn, -sn, cs, 0.0, 0.0]);
+        mat_mul(m, [sx, 0.0, 0.0, sy, 0.0, 0.0])
+    }
+
+    fn zip(&self, o: &Parts, f: impl Fn(f32, f32) -> f32, unit: impl Fn(f32, f32) -> f32) -> Parts {
+        let (p, q) = (self.rest, o.rest);
+        Parts {
+            translate: [f(self.translate[0], o.translate[0]), f(self.translate[1], o.translate[1])],
+            scale: [unit(self.scale[0], o.scale[0]), unit(self.scale[1], o.scale[1])],
+            angle: f(self.angle, o.angle),
+            rest: [unit(p[0], q[0]), f(p[1], q[1]), f(p[2], q[2]), unit(p[3], q[3])],
+        }
+    }
+}
+
+/// Two matrices `t` apart (CSS Transforms 1 §12.3); one that cannot be
+/// inverted turns at the middle.
+fn lerp_matrix(ma: [f32; 6], mb: [f32; 6], t: f32) -> [f32; 6] {
+    let (Some(mut a), Some(mut b)) = (Parts::of(ma), Parts::of(mb)) else {
+        return if t < 0.5 { ma } else { mb };
+    };
+    // A flip of both axes is a half turn.
+    if a.scale[0] < 0.0 && b.scale[1] < 0.0 || a.scale[1] < 0.0 && b.scale[0] < 0.0 {
+        a.scale = a.scale.map(|s| -s);
+        a.angle += if a.angle < 0.0 { 180.0 } else { -180.0 };
+    }
+    // The short way round.
+    if (a.angle - b.angle).abs() > 180.0 {
+        if a.angle > b.angle { a.angle -= 360.0 } else { b.angle -= 360.0 }
+    }
+    a.zip(&b, |a, b| lerp_f32(a, b, t), |a, b| lerp_f32(a, b, t)).matrix()
+}
+
+/// Interpolate two `transform` function lists at fraction `t` (E17-M2):
+/// function by function as long as both have the same ones (the shorter list
+/// goes on with the identity of the other's), E139-M3: the rest as a matrix.
 pub(crate) fn lerp_transform(a: &[TransformFn], b: &[TransformFn], t: f32) -> Vec<TransformFn> {
     let n = a.len().max(b.len());
-    if n == 0 {
-        return Vec::new();
+    let mut out = Vec::with_capacity(n);
+    for i in 0..n {
+        let x = a.get(i).copied().unwrap_or_else(|| identity_of(&b[i]));
+        let y = b.get(i).copied().unwrap_or_else(|| identity_of(&a[i]));
+        out.push(match (x, y) {
+            (TransformFn::Translate(ax, ay), TransformFn::Translate(bx, by)) => {
+                TransformFn::Translate(lerp_lengthpct(ax, bx, t), lerp_lengthpct(ay, by, t))
+            }
+            (TransformFn::Scale(asx, asy), TransformFn::Scale(bsx, bsy)) => {
+                TransformFn::Scale(lerp_f32(asx, bsx, t), lerp_f32(asy, bsy, t))
+            }
+            (TransformFn::Rotate(ar), TransformFn::Rotate(br)) => {
+                TransformFn::Rotate(lerp_f32(ar, br, t))
+            }
+            (TransformFn::Skew(aax, aay), TransformFn::Skew(bax, bay)) => {
+                TransformFn::Skew(lerp_f32(aax, bax, t), lerp_f32(aay, bay, t))
+            }
+            (TransformFn::Matrix(a), TransformFn::Matrix(b)) => {
+                TransformFn::Matrix(lerp_matrix(a, b, t))
+            }
+            _ => {
+                let rest = |l: &[TransformFn]| collapse(l.get(i..).unwrap_or(&[]));
+                out.push(TransformFn::Matrix(lerp_matrix(rest(a), rest(b), t)));
+                break;
+            }
+        });
     }
-    // Identity-pad the shorter list with the corresponding function's identity.
-    let pad = |list: &[TransformFn], other: &[TransformFn]| -> Vec<TransformFn> {
-        let mut v: Vec<TransformFn> = list.to_vec();
-        for f in other.iter().skip(list.len()) {
-            v.push(identity_of(f));
+    out
+}
+
+/// E139-M2: whether there is a way from `a` to `b`: function by function, or
+/// as matrices that can be inverted.
+pub(crate) fn mixes(a: &[TransformFn], b: &[TransformFn]) -> bool {
+    let kind = std::mem::discriminant::<TransformFn>;
+    let same = a.iter().zip(b).take_while(|(a, b)| {
+        kind(a) == kind(b) && !matches!(a, TransformFn::Matrix(_))
+    });
+    let n = same.count();
+    let rest = |l: &[TransformFn]| Parts::of(collapse(&l[n..])).is_some();
+    let matrix = |f: &TransformFn| matches!(f, TransformFn::Matrix(_));
+    let plain = !a[n..].iter().chain(&b[n..]).any(matrix);
+    plain && n == a.len().min(b.len()) || rest(a) && rest(b)
+}
+
+/// So much of each `text-shadow` list, added; a missing one is transparent.
+pub(crate) fn mix_text_shadow(
+    la: &[TextShadow],
+    lb: &[TextShadow],
+    wa: f32,
+    wb: f32,
+) -> Vec<TextShadow> {
+    let color = Rgba { r: 0, g: 0, b: 0, a: 0 };
+    let none = TextShadow { offset_x: 0.0, offset_y: 0.0, blur: 0.0, color };
+    let pair = |i: usize| {
+        let (a, b) = (la.get(i).unwrap_or(&none), lb.get(i).unwrap_or(&none));
+        TextShadow {
+            offset_x: a.offset_x * wa + b.offset_x * wb,
+            offset_y: a.offset_y * wa + b.offset_y * wb,
+            blur: (a.blur * wa + b.blur * wb).max(0.0),
+            color: mix_rgba(a.color, b.color, wa, wb),
         }
-        v
     };
-    let av = pad(a, b);
-    let bv = pad(b, a);
+    (0..la.len().max(lb.len())).map(pair).collect()
+}
 
-    let same_kinds = av
-        .iter()
-        .zip(&bv)
-        .all(|(x, y)| std::mem::discriminant(x) == std::mem::discriminant(y));
-
-    if same_kinds {
-        av.iter()
-            .zip(&bv)
-            .map(|(x, y)| match (*x, *y) {
-                (TransformFn::Translate(ax, ay), TransformFn::Translate(bx, by)) => {
-                    TransformFn::Translate(lerp_lengthpct(ax, bx, t), lerp_lengthpct(ay, by, t))
-                }
-                (TransformFn::Scale(asx, asy), TransformFn::Scale(bsx, bsy)) => {
-                    TransformFn::Scale(lerp_f32(asx, bsx, t), lerp_f32(asy, bsy, t))
-                }
-                (TransformFn::Rotate(ar), TransformFn::Rotate(br)) => {
-                    TransformFn::Rotate(lerp_f32(ar, br, t))
-                }
-                (TransformFn::Skew(aax, aay), TransformFn::Skew(bax, bay)) => {
-                    TransformFn::Skew(lerp_f32(aax, bax, t), lerp_f32(aay, bay, t))
-                }
-                (TransformFn::Matrix(am), TransformFn::Matrix(bm)) => {
-                    let mut m = [0.0; 6];
-                    for i in 0..6 {
-                        m[i] = lerp_f32(am[i], bm[i], t);
-                    }
-                    TransformFn::Matrix(m)
-                }
-                // Unreachable: discriminants matched above.
-                _ => *x,
-            })
-            .collect()
-    } else {
-        let ma = collapse(&av);
-        let mb = collapse(&bv);
-        let mut m = [0.0; 6];
-        for i in 0..6 {
-            m[i] = lerp_f32(ma[i], mb[i], t);
-        }
-        vec![TransformFn::Matrix(m)]
-    }
+/// `a` and `b` accumulated (Filter Effects 1 §accumulation) where they have
+/// the same functions as far as both go.
+pub(crate) fn add_filter(la: &[FilterFn], lb: &[FilterFn]) -> Option<Vec<FilterFn>> {
+    use FilterFn::*;
+    let pair = |i: usize| match (la.get(i), lb.get(i)) {
+        (Some(a), Some(b)) => Some(match (a, b) {
+            (Blur(a), Blur(b)) => Blur(a + b),
+            (Grayscale(a), Grayscale(b)) => Grayscale(a + b),
+            (Sepia(a), Sepia(b)) => Sepia(a + b),
+            (Invert(a), Invert(b)) => Invert(a + b),
+            (HueRotate(a), HueRotate(b)) => HueRotate(a + b),
+            (Brightness(a), Brightness(b)) => Brightness(a + b - 1.0),
+            (Contrast(a), Contrast(b)) => Contrast(a + b - 1.0),
+            (Saturate(a), Saturate(b)) => Saturate(a + b - 1.0),
+            (Opacity(a), Opacity(b)) => Opacity(a + b - 1.0),
+            (
+                DropShadow { dx, dy, blur, color },
+                DropShadow { dx: x, dy: y, blur: b, color: c },
+            ) => DropShadow {
+                dx: dx + x,
+                dy: dy + y,
+                blur: blur + b,
+                color: mix_rgba(*color, *c, 1.0, 1.0),
+            },
+            _ => return None,
+        }),
+        (a, b) => a.or(b).cloned(),
+    };
+    (0..la.len().max(lb.len())).map(pair).collect()
 }
 
 #[cfg(test)]

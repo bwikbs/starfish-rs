@@ -205,6 +205,7 @@ fn run_next(ctx: &mut Context) -> bool {
                         if let Some(s) = s.shown.borrow_mut().as_mut() {
                             s.resized();
                         }
+                        drop(s.sampled.take()); // E139-M1
                     });
                     true
                 }

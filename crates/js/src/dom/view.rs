@@ -158,6 +158,7 @@ pub(crate) fn set(
         let media = resized || old.prefs != viewport.prefs;
         if media {
             s.shown.take();
+            s.sampled.take();
         }
         (resized, media, s.view.scroll.replace(scroll) != scroll)
     });
