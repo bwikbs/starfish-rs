@@ -250,3 +250,82 @@ fn keys_have_codes() {
     assert_eq!(key("Enter"), "Enter Enter 13 13");
     assert_eq!(key("Shift"), "Shift ShiftLeft 16 16");
 }
+
+// E148-M3
+#[test]
+fn boxes_in_space_are_where_they_are_seen() {
+    let (_, log) = start(
+        "<div style='width:100px;height:100px;perspective:100px'>\
+         <div id=c style='height:100px;transform-style:preserve-3d;transform:rotateY(180deg)'>\
+         <div id=f style='position:absolute;width:100px;height:100px;\
+         backface-visibility:hidden'></div>\
+         <div id=b style='position:absolute;width:100px;height:100px;\
+         backface-visibility:hidden;transform:rotateY(180deg)'></div></div></div>\
+         <div style='perspective:100px;width:100px;height:100px'>\
+         <div id=far style='height:100px;transform:translateZ(-100px)'></div></div>\
+         <div id=box style='overflow:auto;width:100px;height:50px;perspective:100px'>\
+         <div style='height:50px;transform:translateZ(50px)'></div></div>\
+         <script>\
+         const all = (x, y) => document.elementsFromPoint(x, y).map((e) => e.id);\
+         const at = (x, y) => all(x, y).filter(Boolean).join();\
+         const r = far.getBoundingClientRect();\
+         console.log(at(50, 50), r.left, r.top, r.width, at(20, 120), at(30, 130));\
+         console.log(box.scrollWidth, box.scrollHeight);\
+         </script>",
+    );
+    // The front of the card is turned away; twice as far is half as large.
+    assert_eq!(log, ["b,c 25 125 50  far", "150 75"]);
+}
+
+// E148-M7
+#[test]
+fn a_plane_past_the_eye_does_not_blow_up_the_page() {
+    let (_, log) = start(
+        "<div id=box style='position:relative;width:400px;height:300px;overflow:auto'>\
+         <div style='position:absolute;left:-200px;top:100px;width:800px;height:300px;\
+         transform:perspective(100px) rotateX(75deg)'></div></div>\
+         <script>console.log(box.scrollWidth, box.scrollHeight);</script>",
+    );
+    assert_eq!(log, ["1091 300"]);
+}
+
+#[test]
+fn a_box_between_ends_the_space_of_its_containing_block() {
+    let (_, log) = start(
+        "<div style='position:absolute;left:20px;top:20px;width:120px;height:80px;\
+         perspective:400px'><div id=card style='width:120px;height:80px;position:relative;\
+         transform-style:preserve-3d;transform:rotateY(50deg)'><div><div id=btn style='\
+         position:absolute;left:40px;top:20px;width:60px;height:30px;transform:translateZ(90px)'>\
+         </div></div></div></div>\
+         <script>\
+         const r = btn.getBoundingClientRect(), hit = [];\
+         for (let x = 0; x < 200; x++) if (document.elementFromPoint(x, 55) === btn) hit.push(x);\
+         console.log(r.left.toFixed(), r.right.toFixed(), hit[0], hit.at(-1));\
+         </script>",
+    );
+    assert_eq!(log, ["67 104 67 103"]);
+}
+
+// E148-M8
+#[test]
+fn what_is_cut_away_or_on_a_hidden_side_is_not_hit() {
+    let side = "position:absolute;width:100px;height:80px;backface-visibility:hidden;\
+         transform-style:preserve-3d";
+    let (_, log) = start(&format!(
+        "<div style='position:relative;width:100px;height:80px;overflow:hidden'>\
+         <div style='width:100px;height:80px;transform-style:preserve-3d'>\
+         <div id=cut style='width:200px;height:80px;transform:translateZ(1px)'></div></div></div>\
+         <div id=k style='height:80px;width:100px;transform-style:preserve-3d;\
+         transform:rotateY(180deg)'><div id=b style='{side};transform:rotateY(180deg)'>\
+         <p id=back style='margin:0;height:40px'>Back</p></div><div id=f style='{side}'>\
+         <p id=front style='margin:0;height:40px'>Front</p>\
+         <div id=out style='height:20px;transform:translateZ(5px)'></div></div></div>\
+         <script>\
+         const all = (x, y) => document.elementsFromPoint(x, y).map((e) => e.id);\
+         const at = (x, y) => all(x, y).filter(Boolean).join();\
+         console.log(at(50, 40), at(150, 40) || 'none', at(50, 100), at(50, 130));\
+         </script>",
+    ));
+    // (What is turned on its own is seen from behind, too.)
+    assert_eq!(log, ["cut none back,b,k b,k,out"]);
+}
