@@ -2383,6 +2383,16 @@ mod tests {
             cy: LengthPct::Px(0.0),
         });
         assert_eq!(interpolate::mix_shapes(&near, &near, 0.5), None);
+        let corners = |n| {
+            Some(ClipShape::Polygon(vec![
+                (
+                    LengthPct::Px(0.0),
+                    LengthPct::Px(0.0)
+                );
+                n
+            ]))
+        };
+        assert_eq!(interpolate::mix_shapes(&corners(3), &corners(4), 0.5), None);
         let want = "polygon(evenodd, 0px 0px, 100% 0px); polygon(evenodd, 0px 5px, 50% 0px)";
         let to = "polygon(evenodd, 0px 10px, 0% 0px)";
         assert_eq!(

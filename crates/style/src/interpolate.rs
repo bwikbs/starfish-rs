@@ -127,7 +127,7 @@ pub(crate) fn mix_shapes(
     b: &Option<ClipShape>,
     t: f32,
 ) -> Option<ClipShape> {
-    use ClipShape::{EvenOdd, Mix, Path, Shape, Url};
+    use ClipShape::{EvenOdd, Mix, Path, Polygon, Shape, Url};
     let same = std::mem::discriminant::<ClipShape>;
     // E139-M15: there is nothing between radii that are keywords.
     let keyword = |s: &Option<ClipShape>| match s {
@@ -146,6 +146,8 @@ pub(crate) fn mix_shapes(
             let mixed = mix_shapes(&Some((**a).clone()), &Some((**b).clone()), t)?;
             Some(EvenOdd(Box::new(mixed)))
         }
+        // E139-M15: one with more corners is another.
+        (Polygon(a), Polygon(b)) if a.len() != b.len() => None,
         (a @ (Path(_) | Shape(_)), b @ (Path(_) | Shape(_))) => {
             Some(Mix(Box::new((a.clone(), b.clone(), t))))
         }
