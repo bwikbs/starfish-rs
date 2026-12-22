@@ -39,6 +39,10 @@ pub(super) struct Job {
     pub url: Url,
     /// E145-M2: the policies of the page (a `data:` / `blob:` worker has them too).
     pub csp: Option<(String, Vec<String>)>,
+    /// E145-M7: the page's origin, which a `blob:` worker has, and whether it, or one
+    /// around it, came over https.
+    pub origin: String,
+    pub secure: bool,
     pub name: String,
     pub module: bool,
     pub rx: Receiver<ToWorker>,
@@ -70,6 +74,8 @@ pub(super) fn run(job: Job) {
     let Job {
         url,
         csp,
+        origin,
+        secure,
         name,
         module,
         rx,
@@ -103,6 +109,10 @@ pub(super) fn run(job: Job) {
     let sink = crate::console::install(&mut ctx);
     let mut doc = Document::new();
     doc.set_csp(self_url, policies);
+    doc.set_in_secure(secure);
+    if url.scheme() == "blob" {
+        crate::frames::KNOWN_ORIGIN.set(Some(origin));
+    }
     let doc = Rc::new(RefCell::new(doc));
     crate::globals::install(&mut ctx, &doc, &url, &loader, None, VIEWPORT_WIDTH.into());
     if let Err(e) = install_scope(&mut ctx, &url, &name, &tx) {
@@ -434,7 +444,7 @@ fn import_scripts(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
         let ask = Load::plain(&client, &csp, "script-src", &url);
         let res = starfish_net::fetch::load(loader, &ask).ok();
         let Some((res, readable)) = res.filter(|(r, _)| !r.blocked_by_nosniff(true)) else {
-            if ask.blocked.get() {
+            if ask.was_blocked() {
                 dom::csp::violation(ctx, None, "script-src", url.as_str());
             }
             return Err(dom_err(ctx, "NetworkError", &msg));

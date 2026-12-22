@@ -148,6 +148,8 @@ fn spawn(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
     let stop = Arc::new(AtomicBool::new(false));
     let job = scope::Job {
         csp: super::dom::doc_state_shared(ctx)?.borrow().csp().cloned(),
+        origin: crate::frames::asker(ctx.realm()).map_or("null".into(), |a| a.origin),
+        secure: client.secure,
         url: url.clone(),
         name,
         module,

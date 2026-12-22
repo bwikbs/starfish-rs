@@ -944,7 +944,9 @@ fn has_inline_handler(doc: &Document, any: bool) -> bool {
 
 /// E145-M3: who the document at `url` is for the network.
 fn client_of(doc: &Document, url: &Url) -> starfish_net::fetch::Client {
-    starfish_net::fetch::Client::of(url, &starfish_net::csp::Csp::of(doc.csp()))
+    let own = doc.own_url().and_then(|u| Url::parse(u).ok());
+    let csp = starfish_net::csp::Csp::of(doc.csp());
+    starfish_net::fetch::Client::of(own.as_ref().unwrap_or(url), &csp, doc.in_secure())
 }
 
 /// E108-M2: an exception nothing caught is an error unless the page handles it.

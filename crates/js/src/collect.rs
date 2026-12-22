@@ -178,7 +178,7 @@ fn fetch_external(
     };
     let ask = Load { url: &url, ..ask };
     match starfish_net::fetch::load(loader, &ask) {
-        Err(_) if ask.blocked.get() => {
+        Err(_) if ask.was_blocked() => {
             External::Failed(format!("Content-Security-Policy refused script {url}"))
         }
         Ok((res, _)) if res.blocked_by_nosniff(true) => External::Failed(format!(

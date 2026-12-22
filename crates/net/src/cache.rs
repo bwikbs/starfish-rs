@@ -17,7 +17,7 @@ use std::sync::Mutex;
 
 use url::Url;
 
-use crate::loader::{redirect_refused, CorsCache, MayFollow};
+use crate::loader::{redirect_refused, CorsCache, Job, MayFollow};
 use crate::loader::{LoadError, NetRequest, NetResponse, Resource, ResourceLoader};
 
 /// Wraps any `ResourceLoader` and dedupes `fetch` by URL.
@@ -97,12 +97,18 @@ impl<L: ResourceLoader> ResourceLoader for CachingLoader<L> {
         self.inner.set_cookie(url, cookie)
     }
 
-    fn cached(&self, url: &Url) -> bool {
-        self.cache.borrow().contains_key(url)
+    fn parallel(&self, n: usize, job: &Job) {
+        self.inner.parallel(n, job);
     }
 
-    fn keep(&self, url: &Url, resource: Resource) {
-        self.cache.borrow_mut().insert(url.clone(), Rc::new(Ok(resource)));
+    fn post_if(
+        &self,
+        url: &Url,
+        content_type: &str,
+        body: &[u8],
+        may: &dyn Fn(&Url) -> bool,
+    ) -> Result<Resource, LoadError> {
+        self.inner.post_if(url, content_type, body, may)
     }
 
     /// E90-M7: fetch the uncached `urls` in one `fetch_many` (concurrent for

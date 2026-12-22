@@ -47,7 +47,7 @@ pub(crate) fn describe(err: &JsError, url: String, ctx: &mut Context) -> Descrip
     // Code run by `eval` (an imported script) has no URL of its own.
     let named = |(file, _, _): &(String, u32, u32)| file.contains(':');
     // E145-M4: thrown where it was not made, or made without a position.
-    let at = at.filter(named).or_else(|| frame(err).filter(named));
+    let at = at.filter(named).or_else(|| frames(err).into_iter().next().filter(named));
     let (file, line, col) = at.unwrap_or((url, 0, 0));
     (format!("Uncaught {head}"), file, line, col, error)
 }
@@ -68,23 +68,29 @@ fn muted(err: &JsError, ctx: &Context) -> bool {
     if scripts.muted.borrow().is_empty() {
         return false;
     }
-    match frame(err) {
-        Some((path, _, _)) if path.contains("://") => scripts.muted.borrow().contains(&path),
-        // An inline script's, or none: the script did not even parse.
-        found => mute || found.is_some_and(|(p, _, _)| scripts.muted.borrow().contains(&p)),
+    let muted = scripts.muted.borrow();
+    let frames = frames(err);
+    match frames.first() {
+        Some((path, _, _)) if path.contains("://") || muted.contains(path) => muted.contains(path),
+        // A function of an inline script, if a script that names itself called it.
+        // Else the script did not even begin.
+        _ => mute && !frames.iter().any(|(path, _, _)| path.contains("://")),
     }
 }
 
-/// The innermost function of a script `err` came through: file, line, column.
-fn frame(err: &JsError) -> Option<(String, u32, u32)> {
+/// The functions of scripts `err` came through, the innermost first: file, line,
+/// column.
+fn frames(err: &JsError) -> Vec<(String, u32, u32)> {
     let text = err.to_string();
-    let mut frames = text.lines().filter_map(|l| l.strip_prefix("    at "));
-    let frame = frames.find(|f| !f.contains(" (native"))?;
-    let at = frame.rsplit_once(" (")?.1.strip_suffix(')')?;
-    let (at, col) = at.rsplit_once(':')?;
-    let (path, line) = at.rsplit_once(':')?;
-    let number = |n: &str| n.parse().unwrap_or(0); // `?` when Boa does not know
-    Some((path.to_string(), number(line), number(col)))
+    let frames = text.lines().filter_map(|l| l.strip_prefix("    at "));
+    let place = |frame: &str| {
+        let at = frame.rsplit_once(" (")?.1.strip_suffix(')')?;
+        let (at, col) = at.rsplit_once(':')?;
+        let (path, line) = at.rsplit_once(':')?;
+        let number = |n: &str| n.parse().unwrap_or(0); // `?` when Boa does not know
+        Some((path.to_string(), number(line), number(col)))
+    };
+    frames.filter(|f| !f.contains(" (native")).filter_map(place).collect()
 }
 
 /// Boa's ` (file:line:col)` position suffix, split.

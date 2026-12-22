@@ -293,6 +293,39 @@ mod e98_tests {
         }
     }
 
+    /// Answers `data:` URLs, and notes other requests.
+    #[derive(Default)]
+    struct Data(std::cell::RefCell<Vec<String>>);
+
+    impl starfish_net::ResourceLoader for Data {
+        fn fetch(&self, url: &Url) -> Result<starfish_net::Resource, starfish_net::LoadError> {
+            if url.scheme() == "data" {
+                return starfish_net::DataLoader.fetch(url);
+            }
+            self.0.borrow_mut().push(url.to_string());
+            Err(starfish_net::LoadError::NotFound(url.clone()))
+        }
+    }
+
+    // E145-M7
+    #[test]
+    fn a_frame_in_a_secure_page_asks_for_no_mixed_content() {
+        let asked = |page: &str| {
+            let code = "<script>fetch('http://b.test/a').catch(() => 0)</script>";
+            let html = format!(
+                "<script>1</script><iframe src=\"data:text/html,{code}\"></iframe>\
+                 <iframe sandbox=allow-scripts srcdoc=\"{code}\"></iframe>\
+                 <iframe srcdoc=\"<iframe srcdoc='{}'></iframe>\"></iframe>",
+                code.replace('\'', "&amp;quot;")
+            );
+            let (mut doc, loader) = (starfish_html::parse(&html), Data::default());
+            let base = Url::parse(page).unwrap();
+            crate::run_scripts(&mut doc, &base, &loader, Rc::new(Vec::new()), 800.0);
+            loader.0.into_inner().len()
+        };
+        assert_eq!((asked("http://a.test/"), asked("https://a.test/")), (3, 0));
+    }
+
     // E145-M6
     #[test]
     fn import_is_refused() {

@@ -86,6 +86,9 @@ fn h(s: &str) -> String {
 
 const ANY: &str = "Access-Control-Allow-Origin: *";
 
+const RED: &str = "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'>\
+    <rect width='40' height='40' fill='red'/></svg>";
+
 /// The other origin. `/to?U` goes to `U`, with CORS as `/cto?U`.
 fn other() -> Server {
     serve(|path| match path.split_once('?') {
@@ -100,6 +103,12 @@ fn other() -> Server {
         }
         _ if path == "/cors.js" => (200, vec![h(ANY)], h("throw Error('shared')")),
         _ if path == "/a.js" => (200, vec![], h("window.ran=1")),
+        _ if path == "/calls.js" => (200, vec![], h("own('data')")),
+        _ if path == "/red.svg" || path == "/shared.svg" => {
+            let cors = (path == "/shared.svg").then(|| h(ANY));
+            let headers = cors.into_iter().chain([h("Content-Type: image/svg+xml")]).collect();
+            (200, headers, h(RED))
+        }
         _ if path == "/a.css" => (200, vec![h("Content-Type: text/css")], h("a{}")),
         _ => (200, vec![], h("secret")),
     })
@@ -133,6 +142,11 @@ fn run(csp: Option<&'static str>, body: &str) -> (Vec<String>, Server, Server) {
         _ => (200, vec![h("Set-Cookie: s=1; SameSite=Lax")], h("own")),
     });
     render_url(&Url::parse(&format!("{}/p", own.base)).unwrap(), 300.0).unwrap();
+    (saw(&own, &x), own, x)
+}
+
+/// What a page told `own` in the end.
+fn saw(own: &Server, x: &Server) -> Vec<String> {
     let saw = own.seen("GET /done?");
     let saw = saw.last().unwrap_or_else(|| panic!("no end: {:?} {:?}", own.seen(""), x.seen("")));
     let saw = saw.split(' ').nth(1).unwrap();
@@ -140,7 +154,7 @@ fn run(csp: Option<&'static str>, body: &str) -> (Vec<String>, Server, Server) {
     let saw = saw.replacen('?', "?k=", 1).replace('+', "%2B");
     let saw = Url::parse(&format!("http://h{saw}")).unwrap();
     let saw = saw.query_pairs().next().unwrap().1.into_owned();
-    (saw.split(' ').map(h).collect(), own, x)
+    saw.split(' ').map(h).collect()
 }
 
 fn page(script: &str) -> String {
@@ -249,4 +263,118 @@ fn frames_and_files_are_no_way_around() {
     assert_eq!(saw, ["TypeError_opaque_null_SecurityError_18"]);
     let sent = own.seen("POST /own").remove(0);
     assert!(sent.contains("origin: null") && !sent.contains("s=1"), "{sent}");
+}
+
+/// A folder with the script `l.js`, which says `ran` to the page, and `p.html`.
+fn folder(name: &str, page: &str) -> (std::path::PathBuf, String) {
+    let dir = std::env::temp_dir().join(format!("starfish-e145-{name}-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let says = "(self.top || self).postMessage('ran', '*')";
+    std::fs::write(dir.join("l.js"), says).unwrap();
+    std::fs::write(dir.join("f.html"), "<script src=l.js></script>").unwrap();
+    std::fs::write(dir.join("red.svg"), RED).unwrap();
+    std::fs::write(dir.join("p.html"), page).unwrap();
+    let base = Url::from_directory_path(&dir).unwrap().to_string();
+    (dir, base)
+}
+
+#[test]
+fn only_what_is_a_file_or_made_by_one_loads_files() {
+    let (_, dir) = folder("web", "");
+    let script = "\
+        let ran = []; onmessage = (e) => ran.push(e.data);\
+        const frame = (at) => { const f = document.createElement('iframe');\
+          for (const k in at) f.setAttribute(k, at[k]); document.body.append(f); };\
+        const code = '<script src=DIRl.js><\\/script>';\
+        frame({ src: 'data:text/html,' + code }); frame({ srcdoc: code });\
+        frame({ srcdoc: code, sandbox: 'allow-scripts' });\
+        frame({ src: URL.createObjectURL(new Blob([code], { type: 'text/html' })) });\
+        new Worker('data:text/javascript,' + encodeURIComponent(\
+          \"try { importScripts('DIRl.js'); } catch (e) { postMessage(e.name); }\"))\
+          .onmessage = (e) => ran.push(e.data);\
+        await new Promise((r) => setTimeout(r, 200)); done.push('ran=' + ran)"
+        .replace("DIR", &dir);
+    let page = format!("<body>{}", page(&script));
+    assert_eq!(run(None, &page).0, ["ran=NetworkError"]);
+    // A page without scripts, whose frames resolve against a folder.
+    let base = format!("<base href='{dir}'>");
+    let shows = |frame: &str| {
+        let own = serve({
+            let page = format!("{base}<iframe srcdoc=\"{frame}\"></iframe>");
+            move |_| (200, vec![h("Content-Type: text/html")], page.clone())
+        });
+        render_url(&Url::parse(&own.base).unwrap(), 300.0).unwrap()
+    };
+    assert_eq!(shows("<img src=red.svg>"), shows("<img src=missing.svg>"));
+}
+
+#[test]
+fn a_page_that_is_a_file_loads_its_files() {
+    let own = serve(|_| (200, vec![], String::new()));
+    let x = other();
+    let page = format!(
+        "<body><script>let ran = 0; onmessage = () => {{ ran++; }};\
+         const w = (u) => {{ new Worker(u).onmessage = () => {{ ran++; }}; }};\
+         w('l.js'); w(URL.createObjectURL(new Blob([\
+           'importScripts(\"' + new URL('l.js', location) + '\")'])));\
+         const f = document.createElement('iframe'); f.src = URL.createObjectURL(\
+           new Blob(['<script src=' + new URL('l.js', location) + '><\\/script>'],\
+             {{ type: 'text/html' }})); document.body.append(f);\
+         setTimeout(() => {{ new Image().src = '{}/done?' + ran; }}, 300);</script>\
+         <iframe src=f.html></iframe><iframe srcdoc='<script src=l.js></script>'></iframe>\
+         <iframe src=f.html sandbox=allow-scripts></iframe><script src=l.js></script>",
+        own.base
+    );
+    let (dir, _) = folder("local", &page);
+    render_url(&Url::from_file_path(dir.join("p.html")).unwrap(), 300.0).unwrap();
+    assert_eq!(saw(&own, &x), ["7"]);
+    // Its frame too, when the page has no scripts.
+    let draws = |img: &str| {
+        let (dir, _) = folder("still", &format!("<iframe srcdoc=\"<img src={img}>\"></iframe>"));
+        render_url(&Url::from_file_path(dir.join("p.html")).unwrap(), 300.0).unwrap()
+    };
+    assert_ne!(draws("red.svg"), draws("missing.svg"));
+}
+
+#[test]
+fn an_error_is_of_the_script_that_threw_it() {
+    let page = "<script src=/lib.js></script><script>\
+        onerror = (m) => { done.push(m.replace(/ /g, '_')); return true; };\
+        function own(data) { throw new Error('mine'); }</script>\
+        <script src=X/calls.js></script><script>setTimeout(end)</script>";
+    assert_eq!(run(None, page).0, ["Uncaught_Error:_mine"]);
+}
+
+#[test]
+fn an_image_that_was_refused_is_not_painted() {
+    let x = other();
+    let shows = |img: &str| {
+        let page = img.replace("X/", &format!("{}/", x.base));
+        let own = serve(move |_| (200, vec![h("Content-Type: text/html")], page.clone()));
+        render_url(&Url::parse(&own.base).unwrap(), 300.0).unwrap()
+    };
+    let broken = shows("<img src=X/none>");
+    let red = shows("<img src=X/red.svg>");
+    assert_ne!(red, broken);
+    assert_eq!(shows("<img crossorigin src=X/red.svg>"), broken);
+    assert_eq!(shows("<img crossorigin src=X/shared.svg>"), red);
+    // One of two elements.
+    let both = |a: &str, b: &str| shows(&format!("<p><img src=X/{a}><p><img {b}>"));
+    let refused = both("red.svg", "crossorigin src=X/red.svg");
+    assert_eq!(refused, both("red.svg", "src=X/none"));
+    // With scripts there, too.
+    let page = "<script>1</script><img crossorigin src=X/red.svg>";
+    assert_eq!(shows(page), broken);
+}
+
+#[test]
+fn a_form_sent_to_a_frame_asks_the_policy_on_each_redirect() {
+    let page = "<script src=/lib.js></script><iframe name=f></iframe>\
+        <form method=post target=f action='/to?X/form'><input name=a value=1></form><script>\
+        addEventListener('securitypolicyviolation', (e) => done.push(e.violatedDirective));\
+        document.forms[0].submit(); setTimeout(end, 100);</script>";
+    let (saw, _, x) = run(Some("frame-src 'self'"), page);
+    assert_eq!(saw, ["frame-src"]);
+    assert!(x.seen("").is_empty(), "{:?}", x.seen(""));
+    assert_eq!(run(None, page).2.seen("POST /form").len(), 1);
 }

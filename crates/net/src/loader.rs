@@ -185,6 +185,9 @@ pub type CorsCache = RefCell<HashMap<(String, bool, Url), Result<Resource, LoadE
 /// E145-M3: may a load of the first URL follow a redirect to the second?
 pub type MayFollow<'a> = dyn Fn(&Url, &Url) -> bool + Sync + 'a;
 
+/// E145-M7: one of the jobs of [`ResourceLoader::parallel`].
+pub type Job<'a> = dyn Fn(&dyn ResourceLoader, usize) + Sync + 'a;
+
 /// E98-M5: what `fetch` / `XMLHttpRequest` send: any method, request
 /// headers (values are byte strings: one `char` ≤ U+00FF per byte), a body.
 #[derive(Debug, Clone)]
@@ -256,6 +259,19 @@ pub trait ResourceLoader {
         request_by_fetch(self, req)
     }
 
+    /// E145-M7: `post` that follows only the redirects `may` allows.
+    fn post_if(
+        &self,
+        url: &Url,
+        content_type: &str,
+        body: &[u8],
+        may: &dyn Fn(&Url) -> bool,
+    ) -> Result<Resource, LoadError> {
+        let res = self.post(url, content_type, body)?;
+        let to = res.hops().find(|to| to != url && !may(to));
+        to.map_or(Ok(res), |to| Err(redirect_refused(&to)))
+    }
+
     /// E145-M2: the cookies a request to `url` from a page at `site` carries.
     fn cookies_from(&self, url: &Url, _site: &Url) -> String {
         self.cookies(url)
@@ -292,14 +308,9 @@ pub trait ResourceLoader {
         urls.iter().map(|u| self.fetch_if(u, &|to| may(u, to))).collect()
     }
 
-    /// E143-M10: whether `fetch(url)` has an answer without a request.
-    fn cached(&self, _url: &Url) -> bool {
-        false
-    }
-
-    /// E143-M10: `url` was loaded in another way: a caching loader gives `resource`
-    /// for it from now on. The default forgets it.
-    fn keep(&self, _url: &Url, _resource: Resource) {}
+    /// E145-M7: run `job` for each number below `n`, several at once, with a loader
+    /// that does not cache. A hint as `prefetch`: the default does nothing.
+    fn parallel(&self, _n: usize, _job: &Job) {}
 
     /// E90-M7: fetch every URL, results in `urls` order. The default fetches
     /// them one by one; a network loader may overlap them.
@@ -372,11 +383,17 @@ impl<T: ResourceLoader + ?Sized> ResourceLoader for std::rc::Rc<T> {
     fn prefetch(&self, urls: &[Url]) {
         (**self).prefetch(urls)
     }
-    fn cached(&self, url: &Url) -> bool {
-        (**self).cached(url)
+    fn parallel(&self, n: usize, job: &Job) {
+        (**self).parallel(n, job)
     }
-    fn keep(&self, url: &Url, resource: Resource) {
-        (**self).keep(url, resource)
+    fn post_if(
+        &self,
+        url: &Url,
+        content_type: &str,
+        body: &[u8],
+        may: &dyn Fn(&Url) -> bool,
+    ) -> Result<Resource, LoadError> {
+        (**self).post_if(url, content_type, body, may)
     }
     fn fetch_many(&self, urls: &[Url]) -> Vec<Result<Resource, LoadError>> {
         (**self).fetch_many(urls)
@@ -418,11 +435,17 @@ impl<T: ResourceLoader + ?Sized> ResourceLoader for &T {
     fn prefetch(&self, urls: &[Url]) {
         (**self).prefetch(urls)
     }
-    fn cached(&self, url: &Url) -> bool {
-        (**self).cached(url)
+    fn parallel(&self, n: usize, job: &Job) {
+        (**self).parallel(n, job)
     }
-    fn keep(&self, url: &Url, resource: Resource) {
-        (**self).keep(url, resource)
+    fn post_if(
+        &self,
+        url: &Url,
+        content_type: &str,
+        body: &[u8],
+        may: &dyn Fn(&Url) -> bool,
+    ) -> Result<Resource, LoadError> {
+        (**self).post_if(url, content_type, body, may)
     }
     fn fetch_many(&self, urls: &[Url]) -> Vec<Result<Resource, LoadError>> {
         (**self).fetch_many(urls)

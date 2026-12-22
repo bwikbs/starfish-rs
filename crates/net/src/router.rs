@@ -6,13 +6,14 @@
 //! URL, so a remote page's relative CSS/images naturally route back through HTTP.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
 use url::Url;
 
 use crate::data::DataLoader;
 use crate::http::HttpLoader;
-use crate::loader::MayFollow;
+use crate::loader::{Job, MayFollow};
 use crate::loader::{LoadError, LocalLoader, NetRequest, NetResponse, Resource, ResourceLoader};
 
 /// Scheme-dispatching composite loader. A clone shares the HTTP agent (and
@@ -78,8 +79,18 @@ impl ResourceLoader for RouterLoader {
     }
 
     fn post(&self, url: &Url, content_type: &str, body: &[u8]) -> Result<Resource, LoadError> {
+        self.post_if(url, content_type, body, &|_| true)
+    }
+
+    fn post_if(
+        &self,
+        url: &Url,
+        content_type: &str,
+        body: &[u8],
+        may: &dyn Fn(&Url) -> bool,
+    ) -> Result<Resource, LoadError> {
         match url.scheme() {
-            "http" | "https" => self.http.post(url, content_type, body),
+            "http" | "https" => self.http.post_if(url, content_type, body, may),
             other => Err(LoadError::UnsupportedScheme(other.to_string())),
         }
     }
@@ -125,32 +136,35 @@ impl ResourceLoader for RouterLoader {
         if !urls.iter().any(|u| matches!(u.scheme(), "http" | "https")) {
             return urls.iter().map(|u| self.fetch(u)).collect();
         }
-        let next = AtomicUsize::new(0);
-        let mut out: Vec<Option<Result<Resource, LoadError>>> = urls.iter().map(|_| None).collect();
-        std::thread::scope(|s| {
-            let worker = || {
-                let mut done = Vec::new();
-                loop {
-                    let i = next.fetch_add(1, Ordering::Relaxed);
-                    let Some(url) = urls.get(i) else { break done };
-                    done.push((i, self.fetch_if(url, &|to| may(url, to))));
-                }
-            };
-            let workers: Vec<_> = (0..FETCH_THREADS.min(urls.len()))
-                .map(|_| s.spawn(worker))
-                .collect();
-            for w in workers {
-                for (i, r) in w.join().unwrap_or_default() {
-                    out[i] = Some(r);
-                }
-            }
+        let out: Mutex<Vec<_>> = Mutex::new(urls.iter().map(|_| None).collect());
+        self.parallel(urls.len(), &|net, i| {
+            let res = net.fetch_if(&urls[i], &|to| may(&urls[i], to));
+            out.lock().unwrap_or_else(PoisonError::into_inner)[i] = Some(res);
         });
+        let out = out.into_inner().unwrap_or_else(PoisonError::into_inner);
         // Loaders never panic; a lost result still comes back as an error.
         let lost = |u: &Url| Err(LoadError::Network(format!("fetch thread failed: {u}")));
         out.into_iter()
             .zip(urls)
             .map(|(r, u)| r.unwrap_or_else(|| lost(u)))
             .collect()
+    }
+
+    /// On up to `FETCH_THREADS` scoped threads, each taking the next job in turn.
+    fn parallel(&self, n: usize, job: &Job) {
+        let next = AtomicUsize::new(0);
+        let take = || loop {
+            match next.fetch_add(1, Ordering::Relaxed) {
+                i if i < n => job(self, i),
+                _ => break,
+            }
+        };
+        std::thread::scope(|s| {
+            let workers: Vec<_> = (0..FETCH_THREADS.min(n)).map(|_| s.spawn(take)).collect();
+            for w in workers {
+                let _ = w.join(); // loaders never panic
+            }
+        });
     }
 }
 
@@ -211,6 +225,8 @@ mod tests {
 mod e90_tests {
     use super::*;
     use crate::cache::CachingLoader;
+    use crate::csp::Csp;
+    use crate::fetch::{self, Client, Load};
     use std::collections::HashMap;
     use std::sync::{Arc, Mutex};
 
@@ -233,7 +249,9 @@ mod e90_tests {
                     std::thread::sleep(Duration::from_millis(100));
                     l.fetch_sub(1, Ordering::SeqCst);
                     let body = req.url().as_bytes().to_vec();
-                    let _ = req.respond(tiny_http::Response::from_data(body));
+                    let any = "Access-Control-Allow-Origin: *".parse::<tiny_http::Header>();
+                    let resp = tiny_http::Response::from_data(body);
+                    let _ = req.respond(resp.with_header(any.unwrap()));
                 });
             }
         });
@@ -245,11 +263,23 @@ mod e90_tests {
         for u in &urls {
             assert_eq!(loader.fetch(u).unwrap().bytes, u.path().as_bytes());
         }
+        // E145-M7: so do requests with CORS, from another origin.
+        assert!(peak.swap(0, Ordering::SeqCst) > 1, "requests overlapped");
+        let page = Url::parse("http://page.test/").unwrap();
+        let (client, csp) = (Client::of(&page, &Csp::default(), false), Csp::default());
+        let urls = ["/1.js", "/2.js", "/3.js", "/1.js"].map(url);
+        let asks = urls.iter().map(|url| Load {
+            crossorigin: Some(""),
+            ..Load::plain(&client, &csp, "script-src", url)
+        });
+        let asks: Vec<Load> = asks.collect();
+        fetch::prefetch(&loader, &asks);
+        assert!(asks.iter().all(|ask| fetch::load(&loader, ask).is_ok_and(|(_, own)| own)));
         server.unblock();
 
         assert!(peak.load(Ordering::SeqCst) > 1, "requests overlapped");
         let hits = hits.lock().unwrap();
-        assert_eq!(hits.len(), 4, "{hits:?}");
+        assert_eq!(hits.len(), 7, "{hits:?}");
         assert!(
             hits.values().all(|&n| n == 1),
             "each URL fetched once: {hits:?}"

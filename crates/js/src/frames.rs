@@ -507,8 +507,11 @@ fn inherit_csp(doc: &mut Document, from: &Realm) {
     apply_csp(doc, &blank_url(), &[]);
     let own = doc.csp().map(|(_, own)| own.clone()).unwrap_or_default();
     let inherited = host(from, |_, ds| {
-        let url = || (ds.current_url.borrow().to_string(), Vec::new());
-        ds.doc.borrow().csp().cloned().unwrap_or_else(url)
+        let doc = ds.doc.borrow();
+        // E145-M7: of the document that made that one, if one did.
+        let own = doc.own_url().map(str::to_string);
+        let url = || (own.unwrap_or_else(|| ds.current_url.borrow().to_string()), Vec::new());
+        doc.csp().cloned().unwrap_or_else(url)
     });
     if let Some((url, policies)) = inherited {
         doc.set_csp(url, policies.into_iter().chain(own).collect());
@@ -529,6 +532,8 @@ fn create(
     if origin.is_none() {
         inherit_csp(&mut doc, parent); // E143-M9
     }
+    let secure = host(parent, |fs, ds| client_in(fs, ds).secure) == Some(true);
+    doc.set_in_secure(secure); // E145-M7
     let (depth, inherited, viewport, sandbox) = host(parent, |fs, ds| {
         let doc = ds.doc.borrow();
         let size = |name| doc.get_attribute(element, name)?.trim().parse::<f32>().ok();
@@ -826,12 +831,29 @@ pub(crate) fn own_origin(ctx: &Context) -> String {
 /// E145-M1: who the current realm is for the network. Its origin was fixed when it
 /// was made; without a place in the tree it is opaque.
 pub(crate) fn client(ctx: &Context) -> starfish_net::fetch::Client {
-    let found = host(ctx.realm(), |fs, ds| {
-        let origin = Some(&fs.origin).filter(|o| !o.starts_with("null"));
-        (origin.and_then(|o| Url::parse(o).ok()), ds.current_url.borrow().clone())
-    });
-    let (origin, url) = found.unwrap_or((None, blank_url()));
-    starfish_net::fetch::Client { origin: origin.unwrap_or_else(blank_url), url }
+    let found = host(ctx.realm(), |fs, ds| (client_in(fs, ds), fs.parent.is_none()));
+    let Some((mut client, top)) = found else {
+        let (origin, url) = (blank_url(), blank_url());
+        return starfish_net::fetch::Client { origin, url, secure: false };
+    };
+    // E145-M7: the render made this context for an `about:` frame of a page.
+    if top && client.origin.scheme() == "about" && client.url.scheme() == "about" {
+        let own = host_doc(ctx, |doc| {
+            let own = !Csp::of(doc.csp()).sandboxed("allow-same-origin");
+            doc.own_url().filter(|_| own).and_then(|u| Url::parse(u).ok())
+        });
+        client.origin = own.flatten().unwrap_or(client.origin);
+    }
+    client
+}
+
+fn client_in(fs: &FrameState, ds: &DomState) -> starfish_net::fetch::Client {
+    let origin = Some(&fs.origin).filter(|o| !o.starts_with("null"));
+    let origin = origin.and_then(|o| Url::parse(o).ok()).unwrap_or_else(blank_url);
+    let url = ds.current_url.borrow().clone();
+    let https = [&origin, &url].iter().any(|u| u.scheme() == "https");
+    let secure = https || ds.doc.borrow().in_secure();
+    starfish_net::fetch::Client { origin, url, secure }
 }
 
 /// Give the current realm its place in the frame tree (the top window,
@@ -1174,10 +1196,12 @@ fn fetch(
     let ask = starfish_net::fetch::Load::plain(&me, &csp, "frame-src", &url);
     let res = match &post {
         _ if !ask.may(&url, false) => Err(LoadError::Network("not allowed".into())),
-        Some((content_type, body)) => loader.post(&url, content_type, body), // E99-M5
+        Some((content_type, body)) => {
+            loader.post_if(&url, content_type, body, &|to| ask.may(to, true)) // E99-M5
+        }
         None => loader.fetch_if(&url, &|to| ask.may(to, true)),
     };
-    if ask.blocked.get() {
+    if ask.was_blocked() {
         dom::csp::violation(ctx, None, "frame-src", url.as_str());
     }
     let res = match res {
@@ -1216,6 +1240,13 @@ fn fetch(
     match url.scheme() {
         "blob" | "data" => inherit_csp(&mut doc, parent), // E145-M2: it came over no network
         _ => apply_csp(&mut doc, &url, &res.headers),
+    }
+    // E145-M7: a blob is of the document that made it, `data:` of nobody.
+    if url.scheme() == "blob" && me.same_origin(&url) {
+        return (doc, url, None);
+    }
+    if url.scheme() == "data" {
+        doc.set_own_url(url.to_string());
     }
     let origin = origin_of(&url);
     (doc, url, Some(origin))

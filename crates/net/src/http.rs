@@ -165,7 +165,17 @@ impl ResourceLoader for HttpLoader {
     }
 
     fn post(&self, url: &Url, content_type: &str, body: &[u8]) -> Result<Resource, LoadError> {
-        self.load(url, Some((content_type, body)), &|_| true)
+        self.post_if(url, content_type, body, &|_| true)
+    }
+
+    fn post_if(
+        &self,
+        url: &Url,
+        content_type: &str,
+        body: &[u8],
+        may: &dyn Fn(&Url) -> bool,
+    ) -> Result<Resource, LoadError> {
+        self.load(url, Some((content_type, body)), may)
     }
 
     fn request(&self, req: &NetRequest) -> Result<NetResponse, LoadError> {

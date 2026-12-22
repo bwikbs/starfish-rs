@@ -78,7 +78,7 @@ pub use tiny_skia::Pixmap;
 use display::build_display_list;
 use raster::{rasterize, rasterize_rows_on};
 use starfish_net::csp::{Asker, Csp};
-use starfish_net::fetch::{Client, Guarded, Load};
+use starfish_net::fetch::{Client, Load};
 
 /// Upper bound on rasterized pixmap dimensions. Caps allocation from extreme,
 /// huge, or non-finite (NaN/∞) inputs reaching the f32→u32 conversion below.
@@ -227,12 +227,19 @@ fn apply_csp(
     }
 }
 
-/// E145-M3: who `doc` is for the network. An `about:` document is its parent's,
-/// which gave it `base`.
-fn client_of(doc: &Document, base: &Url) -> Client {
-    let url = doc.own_url().and_then(|u| Url::parse(u).ok());
-    let url = url.filter(|u| u.scheme() != "about");
-    Client::of(url.as_ref().unwrap_or(base), &Csp::of(doc.csp()))
+/// E145-M3: who `doc` is for the network (`url`: when no loader said its own).
+fn client_of(doc: &Document, url: &Url) -> Client {
+    let own = doc.own_url().and_then(|u| Url::parse(u).ok());
+    Client::of(own.as_ref().unwrap_or(url), &Csp::of(doc.csp()), doc.in_secure())
+}
+
+/// E145-M3: a loader that gives a document only what it may load as `directive`, for
+/// code that knows no element. (An image says by its key how it is asked for.)
+struct Guarded<'a> {
+    loader: &'a dyn ResourceLoader,
+    client: Client,
+    csp: Csp,
+    directive: &'static str,
 }
 
 /// E145-M3: `loader` for what `doc` loads as `directive`.
@@ -244,6 +251,41 @@ fn guarded<'a>(
 ) -> Guarded<'a> {
     let (client, csp) = (client_of(doc, base), Csp::of(doc.csp()));
     Guarded { loader, client, csp, directive }
+}
+
+impl Guarded<'_> {
+    fn ask<'b>(&'b self, url: &'b Url, crossorigin: Option<&'b str>) -> Load<'b> {
+        Load { crossorigin, ..Load::plain(&self.client, &self.csp, self.directive, url) }
+    }
+}
+
+impl ResourceLoader for Guarded<'_> {
+    fn fetch(&self, key: &Url) -> Result<starfish_net::Resource, LoadError> {
+        let (url, crossorigin) = starfish_layout::image_file(key.as_str());
+        let url = Url::parse(url).map_err(LoadError::BadUrl)?;
+        starfish_net::fetch::load(self.loader, &self.ask(&url, crossorigin)).map(|(res, _)| res)
+    }
+
+    fn post(
+        &self,
+        url: &Url,
+        content_type: &str,
+        body: &[u8],
+    ) -> Result<starfish_net::Resource, LoadError> {
+        let ask = self.ask(url, None);
+        if !ask.may(url, false) {
+            return Err(LoadError::Network(format!("not allowed to load: {url}")));
+        }
+        self.loader.post_if(url, content_type, body, &|to| ask.may(to, true))
+    }
+
+    fn prefetch(&self, keys: &[Url]) {
+        let files = keys.iter().map(|k| starfish_layout::image_file(k.as_str()));
+        let files = files.filter_map(|(u, cors)| Some((Url::parse(u).ok()?, cors)));
+        let files: Vec<_> = files.collect();
+        let asks: Vec<Load> = files.iter().map(|(url, cors)| self.ask(url, *cors)).collect();
+        starfish_net::fetch::prefetch(self.loader, &asks);
+    }
 }
 
 /// E90-M7: the document base URL (HTML §2.4.1): the first `<base href>` in
@@ -261,10 +303,8 @@ fn document_base(doc: &Document, url: &Url) -> Url {
 /// load pass fetches from the parsed document — `<link rel=stylesheet>`, classic
 /// `<script src>` (E91-M5: `starfish_js` resolves it against `<base href>` too)
 /// and `<img>` against `base`.
-// shortcut: what is asked for with CORS (E145-M3) comes one by one, later; fetch it
-// here too when a page with many such scripts is slow.
 fn prefetch_subresources(doc: &Document, base: &Url, vp: Viewport, loader: &dyn ResourceLoader) {
-    let mut out: Vec<(Url, &str, Option<&str>)> = Vec::new();
+    let mut out: Vec<(Url, &str, NodeId)> = Vec::new();
     let (client, csp) = (&client_of(doc, base), &Csp::of(doc.csp()));
     for n in subtree(doc, doc.root()) {
         let attr = |a| doc.get_attribute(n, a).map(|s| s.trim().to_string());
@@ -285,25 +325,16 @@ fn prefetch_subresources(doc: &Document, base: &Url, vp: Viewport, loader: &dyn 
             }
             _ => continue,
         };
-        // E102-M5: a load CSP blocks is not even requested.
-        let nonce = doc.get_attribute(n, "nonce");
         let url = src.filter(|s| !s.is_empty()).and_then(|s| base.join(&s).ok());
-        let cors = doc.get_attribute(n, "crossorigin");
-        let url = url.filter(|u| {
-            let ask = Load::plain(client, csp, directive, u);
-            let ask = Load { nonce, crossorigin: cors, ..ask };
-            ask.may(u, false) && !ask.cors()
-        });
-        out.extend(url.map(|u| (u, directive, nonce)));
+        out.extend(url.map(|u| (u, directive, n)));
     }
-    // E145-M3: a redirect every element that asks for the URL may follow.
-    let urls: Vec<Url> = out.iter().map(|(u, ..)| u.clone()).collect();
-    loader.prefetch_if(&urls, &|url, to| {
-        let mut by = out.iter().filter(|(u, ..)| u == url);
-        by.all(|&(ref u, directive, nonce)| {
-            Load { nonce, ..Load::plain(client, csp, directive, u) }.may(to, true)
-        })
+    // E145-M7: each as it is loaded later. (E102-M5: what CSP blocks is not requested.)
+    let asks = out.iter().map(|(url, directive, n)| Load {
+        nonce: doc.get_attribute(*n, "nonce"),
+        crossorigin: doc.get_attribute(*n, "crossorigin"),
+        ..Load::plain(client, csp, directive, url)
     });
+    starfish_net::fetch::prefetch(loader, &asks.collect::<Vec<_>>());
 }
 
 /// E143-M7: whether `<link>` `id` is a style sheet: by its `rel`, unless its
@@ -527,7 +558,7 @@ fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut
             if let Some(src) =
                 starfish_layout::resolve_img_src(doc, id, vp, starfish_layout::DEVICE_PIXEL_RATIO)
             {
-                srcs.push(named(src));
+                srcs.push(named(starfish_layout::image_key(doc, id, src))); // E145-M7
             }
         }
         // E15-M3: decode a `<video poster>` so the poster can be blitted.
@@ -1434,7 +1465,11 @@ impl<'a> Page<'a> {
         // E143-M9: an `about:` frame has the policies of the document it is in.
         let parent = container.and_then(|(parent, _)| parent.csp());
         let from = parent.filter(|_| url.scheme() == "about");
-        let own = from.and_then(|(own, _)| Url::parse(own).ok());
+        // E145-M7: and is that document's, which may have come over https.
+        let around = container.map(|(parent, _)| parent);
+        let own = around.filter(|_| url.scheme() == "about").and_then(|p| p.own_url());
+        let own = own.and_then(|own| Url::parse(own).ok());
+        doc.set_in_secure(around.is_some_and(|p| client_of(p, url).secure));
         let inherited = from.map_or(&[][..], |(_, policies)| policies);
         apply_csp(&mut doc, own.as_ref().unwrap_or(url), headers, inherited); // E102-M5
 

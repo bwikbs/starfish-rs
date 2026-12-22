@@ -75,6 +75,7 @@ impl ImageSource for Images<'_> {
         if sizes.is_empty() {
             return None;
         }
+        let (src, _) = starfish_layout::image_file(src);
         sizes.get(&self.0.document_base().join(src).ok()?).copied()
     }
 }

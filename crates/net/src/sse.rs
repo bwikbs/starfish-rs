@@ -17,6 +17,9 @@ use url::Url;
 use crate::csp::Csp;
 use crate::fetch::{Client, Credentials, Flow, Mode};
 
+/// The longest line of a stream, in bytes.
+const MAX_LINE: usize = 10 << 20;
+
 /// The reconnection time before a `retry` field sets one (as browsers).
 pub const DEFAULT_RETRY_MS: u64 = 3_000;
 
@@ -57,7 +60,9 @@ impl Parser {
             match b {
                 b'\n' if cr => {}
                 b'\r' | b'\n' => out.extend(self.end_line()),
-                _ => self.line.push(b),
+                // E145-M7: what a line has beyond this is dropped.
+                _ if self.line.len() < MAX_LINE => self.line.push(b),
+                _ => {}
             }
         }
         out
@@ -92,7 +97,7 @@ impl Parser {
         };
         match field {
             "event" => self.event = value.to_string(),
-            "data" => {
+            "data" if self.data.len() < MAX_LINE => {
                 self.data.push_str(value);
                 self.data.push('\n');
             }
@@ -332,6 +337,23 @@ mod e102_tests {
         // A field without a colon has an empty value.
         let (evs, _) = parse(&[b"data\ndata\n\n"]);
         assert_eq!(evs, [ev("message", "\n", "")]);
+    }
+
+    #[test]
+    fn a_line_and_an_event_have_a_limit() {
+        let (_, mut p) = parse(&[]);
+        for _ in 0..3 {
+            p.feed(&vec![b'x'; MAX_LINE]);
+        }
+        assert_eq!(p.line.len(), MAX_LINE);
+        p.end_stream();
+        let mut line = vec![b'x'; MAX_LINE / 2];
+        line.splice(0..0, *b"data:");
+        line.push(b'\n');
+        for _ in 0..5 {
+            p.feed(&line);
+        }
+        assert!(p.data.len() < 2 * MAX_LINE);
     }
 
     #[test]

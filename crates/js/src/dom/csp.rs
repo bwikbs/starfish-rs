@@ -126,11 +126,11 @@ pub(crate) fn load(
         ..Load::plain(&client, &csp, directive, url)
     };
     let res = starfish_net::fetch::load(loader, &ask);
-    if ask.blocked.get() && tell {
+    if ask.was_blocked() && tell {
         violation(ctx, el, directive, url.as_str());
     }
     match res {
-        Err(_) if ask.blocked.get() => Err(Refused::Policy),
+        Err(_) if ask.was_blocked() => Err(Refused::Policy),
         res => res.map_err(|e| Refused::Other(e.to_string())),
     }
 }

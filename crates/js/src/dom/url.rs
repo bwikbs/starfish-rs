@@ -76,11 +76,12 @@ fn create_object_url(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRes
         .first()
         .and_then(super::blob::blob_data)
         .ok_or_else(|| type_err("createObjectURL: parameter 1 is not of type 'Blob'"))?;
-    let origin = crate::frames::client(ctx).serialized(); // E145-M2: "null" in a sandbox
+    let client = crate::frames::client(ctx);
+    let origin = client.serialized(); // E145-M2: "null" in a sandbox
     let uuid = crate::globals::random_uuid(&JsValue::undefined(), &[], ctx)?;
     let uuid = uuid.to_string(ctx)?.to_std_string_escaped();
     let url = format!("blob:{origin}/{uuid}");
-    starfish_net::register_blob_url(&url, &data.bytes, &data.mime);
+    starfish_net::register_blob_url(&url, &data.bytes, &data.mime, client.is_file());
     Ok(JsString::from(url).into())
 }
 

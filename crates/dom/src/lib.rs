@@ -472,8 +472,11 @@ pub struct Document {
     /// whose origin is `'self'` and the policies (header values, then
     /// `<meta http-equiv>` contents), as `starfish_net::csp::Csp::of` reads it.
     csp: Option<(String, Vec<String>)>,
-    /// E145-M3: its URL, also without a policy (`None` until a loader said it).
+    /// E145-M3: its URL, also without a policy (`None` until a loader said it). A
+    /// document made by another one (`srcdoc`, `about:blank`) has that one's.
     own_url: Option<String>,
+    /// E145-M7: it is in a page that came over https.
+    in_secure: bool,
     /// E130-M1: the `marginwidth` / `marginheight` attributes of the
     /// `<iframe>` the document is in, for its body's margins.
     frame_margins: [Option<String>; 2],
@@ -562,6 +565,7 @@ impl Document {
             encoding: "UTF-8",
             csp: None,
             own_url: None,
+            in_secure: false,
             frame_margins: [None, None], // E130-M1
             cssom: Cssom::default(), // E108-M3
             journal: None, // E109-M2
@@ -654,6 +658,20 @@ impl Document {
     /// E145-M3: the URL [`Self::set_csp`] was told.
     pub fn own_url(&self) -> Option<&str> {
         self.own_url.as_deref()
+    }
+
+    /// E145-M7: for a document that has its policies from another one, and no more.
+    pub fn set_own_url(&mut self, url: String) {
+        self.own_url = Some(url);
+    }
+
+    /// E145-M7: see the `in_secure` field.
+    pub fn in_secure(&self) -> bool {
+        self.in_secure
+    }
+
+    pub fn set_in_secure(&mut self, secure: bool) {
+        self.in_secure = secure;
     }
 
     /// E108-M3: see [`Cssom`].
@@ -752,6 +770,7 @@ impl Document {
             encoding,
             csp,
             own_url,
+            in_secure,
             frame_margins,
             cssom,
             journal,
@@ -775,6 +794,7 @@ impl Document {
         (*mode, *encoding) = (src.mode, src.encoding);
         set(csp, &src.csp);
         set(own_url, &src.own_url);
+        *in_secure = src.in_secure;
         set(frame_margins, &src.frame_margins);
         set(cssom, &src.cssom);
         set(journal, &src.journal);

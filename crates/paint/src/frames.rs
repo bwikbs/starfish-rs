@@ -453,9 +453,10 @@ fn load_url<'a>(
     if page.chain.iter().any(|a| bare(a) == bare(&url)) {
         return empty();
     }
+    let loader = crate::guarded(&page.doc, &page.base, &*page.loader, "frame-src");
     let res = match post {
-        Some((content_type, body)) => page.loader.post(&url, content_type, body),
-        None => crate::guarded(&page.doc, &page.base, &*page.loader, "frame-src").fetch(&url),
+        Some((content_type, body)) => loader.post(&url, content_type, body),
+        None => loader.fetch(&url),
     };
     let Ok(res) = res else {
         return empty();

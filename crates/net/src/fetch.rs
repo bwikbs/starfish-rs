@@ -9,10 +9,13 @@
 // shortcut: no preflight cache (every such request asks first), and `range` is
 // never safelisted; add them when a page needs them.
 
-use std::cell::Cell;
+use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use std::sync::{Mutex, PoisonError};
 
 use url::Url;
 
+use crate::blob_store::of_file;
 use crate::csp::{integrity_matches, Csp};
 use crate::loader::{redirect_refused, HOP};
 use crate::loader::{LoadError, NetRequest, NetResponse, Redirect, Resource, ResourceLoader};
@@ -24,15 +27,18 @@ pub struct Client {
     pub origin: Url,
     /// Its own URL.
     pub url: Url,
+    /// It, or a page it is in, came over https.
+    pub secure: bool,
 }
 
 impl Client {
-    /// The client a document at `url` that enforces `csp` is.
-    pub fn of(url: &Url, csp: &Csp) -> Client {
+    /// The client a document at `url` that enforces `csp` is, in a page that came
+    /// over https if `in_secure`.
+    pub fn of(url: &Url, csp: &Csp, in_secure: bool) -> Client {
         let opaque = csp.sandboxed("allow-same-origin");
         let blank = || Url::parse("about:blank").expect("a valid URL");
         let origin = if opaque { blank() } else { url.clone() };
-        Client { origin, url: url.clone() }
+        Client { origin, url: url.clone(), secure: in_secure || url.scheme() == "https" }
     }
 
     /// Its origin, serialized (`null` when opaque).
@@ -46,7 +52,9 @@ impl Client {
         match url.scheme() {
             "data" | "about" => true,
             "file" => self.origin.scheme() == "file",
-            "blob" => url.origin() == own || !url.origin().is_tuple() && !own.is_tuple(),
+            "blob" if url.origin().is_tuple() || own.is_tuple() => url.origin() == own,
+            // Another opaque one's, or a file's (`file:` pages count as one origin).
+            "blob" => of_file(url) == (self.origin.scheme() == "file"),
             _ => url.origin() == own,
         }
     }
@@ -59,8 +67,13 @@ impl Client {
             Some(url::Host::Ipv6(ip)) => ip.is_loopback(),
             None => true,
         };
-        let secure = self.origin.scheme() == "https" || self.url.scheme() == "https";
-        secure && !loopback && matches!(url.scheme(), "http" | "ws")
+        self.secure && !loopback && matches!(url.scheme(), "http" | "ws")
+    }
+
+    /// E145-M7: only a document or worker that is a file itself, or was made by one,
+    /// loads files.
+    pub fn is_file(&self) -> bool {
+        self.origin.scheme() == "file" || self.url.scheme() == "file"
     }
 }
 
@@ -611,7 +624,7 @@ pub struct Load<'a> {
     pub crossorigin: Option<&'a str>,
     pub integrity: Option<&'a str>,
     /// Set when the policy did not let it go on.
-    pub blocked: Cell<bool>,
+    pub blocked: AtomicBool,
 }
 
 impl Load<'_> {
@@ -619,21 +632,30 @@ impl Load<'_> {
     pub fn may(&self, to: &Url, redirected: bool) -> bool {
         // Mixed Content §5.2: images are shown still.
         let mixed = self.directive != "img-src" && self.client.mixed(to);
-        let web = |u: &Url| matches!(u.scheme(), "http" | "https");
-        let web = web(&self.client.origin) || web(&self.client.url);
         // HTML §4.8.11.11.3: a text track without `crossorigin` is of the own origin.
         let own = self.directive == "media-src" && self.crossorigin.is_none();
         let allowed = self.csp.allows_hop(self.directive, to, self.nonce, redirected);
-        self.blocked.set(!allowed);
+        self.blocked.store(!allowed, Relaxed);
         allowed
             && !mixed
-            && !(web && to.scheme() == "file")
+            && (to.scheme() != "file" || self.client.is_file())
             && (!own || self.client.same_origin(to))
     }
 
+    /// Did the policy stop it?
+    pub fn was_blocked(&self) -> bool {
+        self.blocked.load(Relaxed)
+    }
+
     /// Does it need CORS (HTML §2.5.4)?
-    pub fn cors(&self) -> bool {
+    fn cors(&self) -> bool {
         self.crossorigin.is_some() && !self.client.same_origin(self.url)
+    }
+
+    /// What its answer is kept by, if it asks with CORS.
+    fn key(&self) -> (String, bool, Url) {
+        let include = self.crossorigin.is_some_and(|c| c.eq_ignore_ascii_case("use-credentials"));
+        (self.client.serialized(), include, self.url.clone())
     }
 }
 
@@ -651,21 +673,16 @@ pub fn load(loader: &dyn ResourceLoader, ask: &Load) -> Result<(Resource, bool),
             return whole(ask, res, readable);
         }
     }
-    let include = ask.crossorigin.is_some_and(|c| c.eq_ignore_ascii_case("use-credentials"));
-    let key = (ask.client.serialized(), include, ask.url.clone());
+    let key = ask.key();
     let cache = loader.cors_cache();
     let kept = cache.and_then(|c| c.borrow().get(&key).cloned());
     let res = kept.unwrap_or_else(|| {
-        let res = with_cors(loader, ask, include);
-        if let Some(cache) = cache.filter(|_| !ask.blocked.get()) {
+        let res = with_cors(loader, ask);
+        if let Some(cache) = cache.filter(|_| !ask.was_blocked()) {
             cache.borrow_mut().insert(key, res.clone());
         }
         res
     })?;
-    // E143-M10: and it is what the page shows at this URL.
-    if ask.directive == "img-src" && !loader.cached(ask.url) {
-        loader.keep(ask.url, res.clone());
-    }
     // It may have been kept for a document that may load more.
     if let Some(to) = res.hops().find(|to| to != ask.url && !ask.may(to, true)) {
         return Err(redirect_refused(&to));
@@ -673,11 +690,45 @@ pub fn load(loader: &dyn ResourceLoader, ask: &Load) -> Result<(Resource, bool),
     whole(ask, res, true)
 }
 
-fn with_cors(
-    loader: &dyn ResourceLoader,
-    ask: &Load,
-    include: bool,
-) -> Result<Resource, LoadError> {
+/// E145-M7: load `asks` ahead, several at once, each as [`load`] will ask for it:
+/// what needs CORS too, by the same rules. A caching loader keeps the answers.
+pub fn prefetch(loader: &dyn ResourceLoader, asks: &[Load]) {
+    let asks = asks.iter().filter(|a| a.may(a.url, false));
+    let (cors, plain): (Vec<&Load>, Vec<&Load>) = asks.partition(|a| a.cors());
+    // A redirect every element that asks for the URL may follow.
+    let mut by: HashMap<&Url, Vec<&Load>> = HashMap::new();
+    let mut urls = Vec::new();
+    for ask in plain {
+        let all = by.entry(ask.url).or_default();
+        if all.is_empty() {
+            urls.push(ask.url.clone());
+        }
+        all.push(ask);
+    }
+    let may = |url: &Url, to: &Url| by.get(url).is_some_and(|b| b.iter().all(|a| a.may(to, true)));
+    loader.prefetch_if(&urls, &may);
+    let Some(cache) = loader.cors_cache() else { return };
+    let mut jobs = Vec::new();
+    let mut seen = HashSet::new();
+    for ask in cors {
+        let key = ask.key();
+        if !cache.borrow().contains_key(&key) && seen.insert(key.clone()) {
+            jobs.push((key, ask));
+        }
+    }
+    let got = Mutex::new(Vec::new());
+    loader.parallel(jobs.len(), &|net, i| {
+        let (key, ask) = &jobs[i];
+        let res = with_cors(net, ask);
+        if !ask.was_blocked() {
+            got.lock().unwrap_or_else(PoisonError::into_inner).push((key.clone(), res));
+        }
+    });
+    cache.borrow_mut().extend(got.into_inner().unwrap_or_else(PoisonError::into_inner));
+}
+
+fn with_cors(loader: &dyn ResourceLoader, ask: &Load) -> Result<Resource, LoadError> {
+    let (_, include, _) = ask.key();
     let mut req = FetchRequest {
         method: "GET".into(),
         url: ask.url.clone(),
@@ -706,35 +757,12 @@ fn with_cors(
     })
 }
 
-/// A loader that gives a document only what it may load as `directive`, for code
-/// that knows no element.
-pub struct Guarded<'a> {
-    pub loader: &'a dyn ResourceLoader,
-    pub client: Client,
-    pub csp: Csp,
-    pub directive: &'static str,
-}
-
 impl<'a> Load<'a> {
     /// What no element with attributes asks for.
     pub fn plain(client: &'a Client, csp: &'a Csp, directive: &'a str, url: &'a Url) -> Load<'a> {
         let (nonce, crossorigin, integrity) = (None, None, None);
-        let blocked = Cell::new(false);
+        let blocked = AtomicBool::new(false);
         Load { client, csp, directive, url, nonce, crossorigin, integrity, blocked }
-    }
-}
-
-impl ResourceLoader for Guarded<'_> {
-    fn fetch(&self, url: &Url) -> Result<Resource, LoadError> {
-        let ask = Load::plain(&self.client, &self.csp, self.directive, url);
-        load(self.loader, &ask).map(|(res, _)| res)
-    }
-
-    fn prefetch(&self, urls: &[Url]) {
-        let (client, csp, directive) = (&self.client, &self.csp, self.directive);
-        let may = |url: &Url, to: &Url, r| Load::plain(client, csp, directive, url).may(to, r);
-        let urls: Vec<Url> = urls.iter().filter(|u| may(u, u, false)).cloned().collect();
-        self.loader.prefetch_if(&urls, &|url, to| may(url, to, true));
     }
 }
 
@@ -812,7 +840,7 @@ mod e145_tests {
         net: Vec<(&'static str, Answer)>,
     ) -> (Option<FetchResponse>, Vec<String>) {
         let net = Net(net, RefCell::default());
-        let client = Client::of(&url(page), &Csp::default());
+        let client = Client::of(&url(page), &Csp::default(), false);
         let res = fetch(&net, &client, req, &mut |_, _| true);
         (res.ok(), net.1.into_inner())
     }
@@ -913,10 +941,10 @@ mod e145_tests {
         let any = || vec![("http://b.test/x", (200, vec![ANY]))];
         let get = |u| request("GET", u, &[]);
         assert!(run("https://a.test/", get("http://b.test/x"), any()).1.is_empty());
-        let mut client = Client::of(&url("http://b.test/"), &Csp::default());
+        let mut client = Client::of(&url("http://b.test/"), &Csp::default(), false);
         assert!(client.same_origin(&url("http://b.test/x")));
         let sandbox = Csp::new("http://b.test/", &["sandbox allow-scripts".into()]);
-        client = Client::of(&url("http://b.test/"), &sandbox);
+        client = Client::of(&url("http://b.test/"), &sandbox, false);
         assert!(!client.same_origin(&url("http://b.test/x")));
         assert_eq!(client.serialized(), "null");
         assert!(run(PAGE, get("file:///etc/hosts"), any()).0.is_none());
@@ -938,7 +966,7 @@ mod e145_tests {
         let x = url("http://b.test/x");
         let get = |page: &str, csp: &str| {
             let csp = Csp::new(page, &[csp.to_string()]);
-            let client = Client::of(&url(page), &csp);
+            let client = Client::of(&url(page), &csp, false);
             let ask = Load::plain(&client, &csp, "script-src", &x);
             let res = load(&cache, &Load { crossorigin: Some(""), ..ask });
             (res.is_ok_and(|(_, readable)| readable), net.1.borrow().len())
@@ -950,11 +978,31 @@ mod e145_tests {
     }
 
     #[test]
+    fn who_may_load_files_and_what_is_mixed_content() {
+        let none = Csp::default();
+        let sandbox = Csp::new("file:///p", &["sandbox allow-scripts".into()]);
+        for (page, csp, file) in [
+            ("file:///d/p.html", &none, true),
+            ("file:///d/p.html", &sandbox, true),
+            ("data:text/html,x", &none, false),
+            ("about:srcdoc", &none, false),
+            ("http://a.test/", &none, false),
+        ] {
+            let client = Client::of(&url(page), csp, false);
+            let to = url("file:///d/a.png");
+            let ask = Load::plain(&client, &none, "img-src", &to);
+            assert_eq!(ask.may(&to, false), file, "{page}");
+        }
+        let inside = Client::of(&url("data:text/html,x"), &none, true);
+        assert!(inside.mixed(&url("http://b.test/")) && !inside.mixed(&url("https://b.test/")));
+    }
+
+    #[test]
     fn a_text_track_is_its_own_or_asks_for_cors() {
         let x = url("http://b.test/x");
         let get = |page: &str, crossorigin| {
             let net = Net(vec![("http://b.test/x", (200, vec![ANY]))], RefCell::default());
-            let (client, csp) = (Client::of(&url(page), &Csp::default()), Csp::default());
+            let (client, csp) = (Client::of(&url(page), &Csp::default(), false), Csp::default());
             let ask = Load::plain(&client, &csp, "media-src", &x);
             let ok = load(&net, &Load { crossorigin, ..ask }).is_ok();
             (ok, net.1.into_inner().len())

@@ -59,8 +59,8 @@ with the setters of `URL`, which are missing, and that wrong value was sent.
   policy allows, and files where it went (`Resource::hops`), for the next one that
   asks. With `crossorigin` it is a CORS request, kept by the origin that asked.
   It tells whether the page may read the answer: `integrity` needs that, and
-  `cssRules` throws without it. `Guarded` is a loader with these rules for code
-  that knows no element (images, fonts, `@import`). The canvas and the text tracks
+  `cssRules` throws without it. `Guarded` (paint) is a loader with these rules
+  for code that knows no element (images, fonts, `@import`). The canvas and the text tracks
   of Epic 143 use the same function: what it says of an image decides whether a
   canvas is readable, and a track asks `media-src` on each hop.
 - **M4** (`report.rs`): an external script is evaluated under its URL. An
@@ -68,6 +68,16 @@ with the setters of `URL`, which are missing, and that wrong value was sent.
   read is told as `Script error.`, without the value; a rejection is not told.
 - **M5**: `pushState` and `replaceState` keep the user name and the password.
 - **M6**: `import()` is refused in pages and workers; modules are not supported yet.
+
+- **M7**: files are loaded only by what is a file itself or was made by one
+  (`Client::is_file`; a `blob:` URL of a file page says so in the store).
+  `Client::secure` holds for all documents in a page that came over https.
+  `fetch::prefetch` loads ahead, several at once, also what asks for CORS, by the
+  same function as later. The key of an image in the renderer says how the element
+  asks for it (`starfish_layout::image_key`), so one that the server refuses is not
+  painted. `ResourceLoader::post_if` asks the policy about the redirects of a form.
+  An error is of the script whose function threw it. Lines and events of an event
+  stream are cut at 10 MiB.
 
 ## Milestones
 
@@ -79,7 +89,8 @@ with the setters of `URL`, which are missing, and that wrong value was sent.
 | **E145-M4** | Errors of scripts of another origin. | `js/src/dom/{report,script}.rs` | `processing-model-2/*-cross-origin` | ✅ |
 | **E145-M5** | The URL of `pushState`. | `js/src/dom/navigation.rs` | `e145_netsec` | ✅ |
 | **E145-M6** | `import()` is refused. | `js/src/lib.rs`, `js/src/worker/scope.rs` | `import_is_refused` | ✅ |
-| **E145-M7** | Integration. | | | |
+| **E145-M7** | Files, secure pages, loads ahead with CORS, refused images, forms in frames. | `net/src/{fetch,loader,router,sse}.rs`, `layout/src/responsive.rs`, `paint/src/lib.rs`, `js/src/frames.rs`, `js/src/dom/report.rs` | `e145_netsec` | ✅ |
+| **E145-M8** | Integration. | | | |
 
 Tests: `crates/paint/tests/e145_netsec.rs` (pages that change the built-ins, over
 two servers) and those of `net/src/fetch.rs`.
@@ -88,7 +99,6 @@ two servers) and those of `net/src/fetch.rs`.
 
 - No preflight cache: every request that needs one asks first. `Range` is never
   safelisted, so it is asked for too.
-- Loads with `crossorigin` are not fetched ahead together.
 - `xhr.open(…, user, password)` is ignored, so
   `send-authentication-competing-names-passwords` fails.
 - `redirect-mode` needs the setters of `URL`; `beacon-cors` sends a `Blob` of
