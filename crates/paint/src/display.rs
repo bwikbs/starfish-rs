@@ -754,6 +754,13 @@ struct Painter<'a> {
     ends: Vec<Vec<PaintCmd>>,
 }
 
+/// E148-M5: the whole pixels a clip ends on.
+fn to_pixels(r: Rect) -> Rect {
+    let (x, y) = (r.x.round(), r.y.round());
+    let (right, bottom) = ((r.x + r.width).round(), (r.y + r.height).round());
+    Rect { x, y, width: right - x, height: bottom - y }
+}
+
 impl<'a> crate::order::Visit<'a> for Painter<'_> {
     fn open(&mut self, b: &'a LayoutBox, m: Option<Map>) {
         let Painter { styled, fonts, images, doc, .. } = *self;
@@ -827,9 +834,7 @@ impl<'a> crate::order::Visit<'a> for Painter<'_> {
         if let Some((mut rect, radius)) = clip_of(b, self.styled) {
             // E148-M5: it ends on whole pixels, as the box does.
             if radius_is_zero(radius) {
-                let (x, y) = (rect.x.round(), rect.y.round());
-                let (right, bottom) = (rect.x + rect.width, rect.y + rect.height);
-                rect = Rect { x, y, width: right.round() - x, height: bottom.round() - y };
+                rect = to_pixels(rect);
             }
             self.out.push(PaintCmd::PushClip { rect, radius });
             ends.push(PaintCmd::PopClip);
@@ -2853,7 +2858,7 @@ fn emit_text_control(
     };
 
     out.push(PaintCmd::PushClip {
-        rect: cb,
+        rect: to_pixels(cb),
         radius: [0.0; 4].into(),
     });
     // shortcut: a fixed highlight under the text (no `::selection`, the text
