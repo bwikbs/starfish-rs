@@ -314,6 +314,27 @@
     lists.set(c, list);
     return c;
   };
+  // Window named properties (HTML §7.2.2.3): an unresolved global names the
+  // elements with that id, or the `embed`, `form`, `img` and `object`s of that
+  // name, below `window`'s own properties. (Frames: `frames.js`.)
+  const namedObject = (k) => {
+    const all = typeof k === 'string' && k !== '' ? native.named(doc, k) : [];
+    return all.length < 2 ? all[0] : collection(() => [...native.named(doc, k)]);
+  };
+  const windowProperties = Object.create(g.EventTarget.prototype);
+  define(windowProperties, Symbol.toStringTag, { value: 'WindowProperties', configurable: true });
+  Object.setPrototypeOf(g.Window.prototype, new Proxy(windowProperties, {
+    has(t, k) { return Reflect.has(t, k) || namedObject(k) !== undefined; },
+    get(t, k, r) { return Reflect.has(t, k) ? Reflect.get(t, k, r) : namedObject(k); },
+    getOwnPropertyDescriptor(t, k) {
+      const value = Reflect.has(t, k) ? undefined : namedObject(k);
+      return value === undefined ? Reflect.getOwnPropertyDescriptor(t, k)
+        : { value, writable: true, enumerable: false, configurable: true };
+    },
+    set(t, k, v, r) { return Reflect.set(Object.getPrototypeOf(t), k, v, r); },
+    defineProperty() { return false; },
+    deleteProperty(t, k) { return Reflect.has(t, k) || namedObject(k) === undefined; },
+  }));
   // A getter that gives an element the same collection each time.
   const live = (iface, name, list, kind) => {
     const own = Symbol(name);

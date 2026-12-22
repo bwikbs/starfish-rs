@@ -113,21 +113,6 @@
     iface(n, n === 'HTMLFormControlsCollection' || n === 'HTMLOptionsCollection' ? ifaces.HTMLCollection : n === 'RadioNodeList' ? ifaces.NodeList : null);
   }
   iface('Window', EventTarget);
-  // Window named properties (HTML §7.2.2.3): an unresolved global names the
-  // element with that id (`test1` for `<div id=test1>`), below `window`'s own
-  // properties like WindowProperties in browsers.
-  // shortcut: ids only (no `name` of form / img / embed / object), add them
-  // when a page relies on it.
-  const byId = P.getElementById;
-  const named = (k) => (typeof k === 'string' && k !== '' ? byId.call(doc, k) : null);
-  setPrototypeOf(ifaces.Window.prototype, new Proxy(Object.create(EventTarget.prototype), {
-    has(t, k) { return Reflect.has(t, k) || named(k) !== null; },
-    get(t, k, r) {
-      if (Reflect.has(t, k)) return Reflect.get(t, k, r);
-      const e = named(k);
-      return e === null ? undefined : e;
-    },
-  }));
   // [Unscopable] ChildNode / ParentNode members.
   const unscopables = (proto, names) => defineProperty(proto, Symbol.unscopables, {
     value: Object.assign(Object.create(null), ...names.map((n) => ({ [n]: true }))), configurable: true });

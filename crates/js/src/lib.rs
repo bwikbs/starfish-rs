@@ -3270,6 +3270,21 @@ el.remove();\
         );
     }
 
+    // E144-M6: `window[name]` finds images and forms by name, too.
+    #[test]
+    fn named_window_properties() {
+        assert_eq!(
+            log_of(
+                "<body><img name=pic><i id=two></i><form name=two></form><script>\
+                 var o=Object.getPrototypeOf(Window.prototype);\
+                 var d=Object.getOwnPropertyDescriptor(o,'pic');\
+                 console.log(window.pic===document.images[0], two.length, 'nope' in window,\
+                   d.value===pic, d.enumerable)</script>"
+            ),
+            "true 2 false true false"
+        );
+    }
+
     // --- E52-M1: document.styleSheets + CSSStyleSheet.cssRules (read-only) ---
 
     /// Run a script with author CSS available, asserting no errors and returning

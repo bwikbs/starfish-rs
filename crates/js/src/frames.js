@@ -159,6 +159,11 @@
         const c = child(k);
         return c !== null ? view(c) : Reflect.get(t, k, r);
       },
+      getOwnPropertyDescriptor(t, k) {
+        const c = k in EventTarget.prototype ? null : child(k);
+        return c === null ? Reflect.getOwnPropertyDescriptor(t, k)
+          : { value: view(c), writable: true, enumerable: false, configurable: true };
+      },
     }));
   }
 

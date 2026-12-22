@@ -277,7 +277,7 @@ fn create_node_iterator(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> Js
 }
 
 /// The nodes below `root` in document order.
-fn descendants(doc: &Document, root: NodeId) -> impl Iterator<Item = NodeId> + '_ {
+pub(crate) fn descendants(doc: &Document, root: NodeId) -> impl Iterator<Item = NodeId> + '_ {
     let reversed = |id| doc.children(id).into_iter().rev();
     let mut stack: Vec<NodeId> = reversed(root).collect();
     std::iter::from_fn(move || {

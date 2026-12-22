@@ -31,6 +31,7 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
         .function(NativeFunction::from_fn_ptr(inert), js_string!("inert"), 1)
         .function(NativeFunction::from_fn_ptr(reset), js_string!("reset"), 1) // E114-M3
         .function(NativeFunction::from_fn_ptr(version), js_string!("version"), 1) // E123-M1
+        .function(NativeFunction::from_fn_ptr(named), js_string!("named"), 2) // E144-M6
         .function(
             NativeFunction::from_fn_ptr(indeterminate),
             js_string!("indeterminate"),
@@ -71,6 +72,22 @@ pub(crate) fn version(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> 
     let h = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
     let v = h.shared.borrow().mutation_version();
     Ok((v as f64).into())
+}
+
+/// E144-M6: `named(document, name)`: the elements `window[name]` finds.
+fn named(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = super::node::arg_node(args, 0)?;
+    let name = super::node::arg_str(args, 1, ctx)?;
+    let found: Vec<_> = {
+        let doc = h.shared.borrow();
+        let fits = |&n: &starfish_dom::NodeId| {
+            let by_name = matches!(doc.tag_name(n), Some("embed" | "form" | "img" | "object"));
+            doc.get_attribute(n, "id") == Some(&name)
+                || by_name && doc.get_attribute(n, "name") == Some(&name)
+        };
+        super::document::descendants(&doc, h.id).filter(fits).collect()
+    };
+    super::node::nodes_to_array(&found, ctx)
 }
 
 /// E114-M3: `reset(control)`: its reset algorithm.
