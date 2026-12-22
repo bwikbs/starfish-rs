@@ -57,12 +57,15 @@ measured, serialized) and texts of 5 MB ended no process before either.
   variadic insertion methods turn their strings into text before they take the
   nodes: a `toString` can move them.
 - **M2** (`js/src/dom/{html,node,document}.rs`, `dom/src/lib.rs`): `NameIndex`,
-  made in E144-M11 for the names of `window`, holds all ids and names at once.
-  New and renamed nodes are added when it is asked; an entry is checked against
-  the node, so nothing is taken out on a removal. Where two nodes match, the
-  tree is walked for the order. `Document::keep_child_list` marks a parent
-  whose list of 16 or more children the script side holds; a change of the
-  list drops the mark. `list_version` counts the changes of the tree and of
+  made in E144-M11 for the names of `window`, holds all ids and names of the
+  document at once. New and renamed nodes are added when it is asked; an entry
+  is checked against the node. One that has left the document is dropped where it
+  is found (M7: a page that renders again and again leaves many) and added again
+  when it, or what it is in, gets a parent (`Document::take_renamed`). Where two
+  nodes match, the tree is walked for the order. A search below another node walks
+  that tree, as before. `Document::keep_child_list` marks a parent of 16 or
+  more children: the fourth time its list is asked for while it is the same the
+  list is frozen and kept. `list_version` counts the changes of the tree and of
   `class` attributes.
 - **M3** (`layout/src/{lib,boxtree,block,cache}.rs`, `js/src/dom/shown.rs`,
   `style/src/restyle_mutation.rs`): the partial layout of Epic 103 was there,
@@ -72,8 +75,8 @@ measured, serialized) and texts of 5 MB ended no process before either.
   damage), the element alone for its child list. `relaid` compares the boxes
   built again with those before, so the children up to the first that is new
   or gone are kept. An element keeps those after it where they are when it is as
-  high as before at the same place. A new child is cascaded alone unless a
-  selector asks for the order of siblings. The focus goes through
+  high as before at the same place. (A new
+  child is cascaded alone since E139-M18.) The focus goes through
   `restyle_interaction`, as in `Page`. `pin` is left out on a page without a
   fixed or sticky box.
 - **M4** (`js/src/dom/{event,html,geometry}.rs`, `layout/src/rects.rs`): the
@@ -82,6 +85,11 @@ measured, serialized) and texts of 5 MB ended no process before either.
   `table.rows` is read again only after a change. `Line` follows the parents of
   an element down the box tree. The engine compiles a regular expression each time
   it comes to the literal: those on hot paths are kept.
+- **M7** (the review): layout reads the document for what no box says (the options
+  of a `<select>`, a `colspan`), so the way
+  to each changed node is laid out again; a node put in a list outside of its items builds the list again, whose
+  later items count it; a `<details>` whose children moved is styled whole. The
+  root element has a box even with `display: none`.
 - **M5** (`dom/src/lib.rs`): `count_siblings` keeps, for each long list, the last
   element asked for and its count.
 
@@ -98,6 +106,7 @@ moves, and every page in `docs/examples`.
 | **E146-M3** | Less layout and style after a change. | `layout/src/*`, `style/src/restyle_mutation.rs`, `js/src/dom/shown.rs` | `layout/src/e103_tests.rs` | ✅ |
 | **E146-M4** | Events, token lists, tables, live lists, rectangles. | `js/src/dom/{event,html,geometry}.rs`, `layout/src/rects.rs`, shims | `tests/e146_dom.rs`, `layout` | ✅ |
 | **E146-M5** | Sibling counts. | `dom/src/lib.rs`, `style/src/matching.rs` | `dom` | ✅ |
+| **E146-M7** | The review: rectangles of `absolute` and floating inline elements, selects, lists, hidden roots, rendering again with the same ids, frozen child lists, shadow roots in `compareDocumentPosition`. | as above | the tests of those files | ✅ |
 | **E146-M6** | Integration. | docs | | |
 
 ## Left
@@ -115,9 +124,8 @@ moves, and every page in `docs/examples`.
   410 ms, the square of the length); the garbage collector is 20 to 40 % of the
   event, `classList` and custom element pages (`boa_gc::Collector::collect`); a
   regular expression literal is compiled at each evaluation.
-- `children` and `childNodes` are arrays of a moment, not live lists. While the
-  list is the same they are the same array now, so a script that changes that
-  array (which it cannot in a browser) sees its change again.
+- `children` and `childNodes` are arrays of a moment, not live lists. A long one
+  asked for often is frozen: `sort()` on it throws, as on a `NodeList`.
 - `flex` nested 800 levels deep takes 12 s, 10,000 levels more than two
   minutes. Nothing breaks; no page does it.
 - Moving a subtree deeper than 512 levels to a frame cuts it there

@@ -974,6 +974,18 @@ fn calculate_block_position(b: &mut LayoutBox, style: &ComputedStyle, containing
         + d.padding.top;
 }
 
+/// E146-M3: whether a box was `before` and is `now` as high at the same place (`at`), so
+/// that those after it stay where they are.
+// A frame of its own (see `replaced_used_size`).
+#[inline(never)]
+fn same_end(before: &Dimensions, was_at: f32, now: &Dimensions, at: f32) -> bool {
+    let ends = |d: &Dimensions, at: f32| {
+        [at, d.border_box().height, d.margin.top, d.margin.bottom].map(f32::to_bits)
+    };
+    ends(before, was_at) == ends(now, at)
+        && (before.border_box().height != 0.0 || same_bits(before, now))
+}
+
 /// §3.4 children. Block children stack with the running-height trick; inline
 /// children are flowed via `layout_inline` (now float-aware). Out-of-flow
 /// children (floats / abs / fixed) are diverted (§3.3/§4).
@@ -1086,8 +1098,8 @@ pub(crate) fn layout_block_children(
         // E108-M4: only leave it at its static position.
         if matches!(cstyle.position, Position::Absolute | Position::Fixed) {
             // E146-M3: it had a place among the others before.
-            if let Some((r, _)) = prev.filter(|(_, p)| !p.oof_on_line) {
-                r.sync.set(false);
+            if let Some((r, p)) = &prev {
+                r.sync.set(r.sync.get() && p.oof_on_line);
             }
             let (left, width) = (d.content.x, d.content.width);
             let at = d.content.y + y + pending.sum();
@@ -1229,12 +1241,7 @@ pub(crate) fn layout_block_children(
                 at = lay(child, child_floats);
                 r.pending.take();
                 child.flow = Some(child_floats.since(placed));
-                let ends = |d: &Dimensions, at: f32| {
-                    [at, d.border_box().height, d.margin.top, d.margin.bottom].map(f32::to_bits)
-                };
-                let high = before.border_box().height != 0.0;
-                let same = ends(&before, was_at) == ends(&child.dimensions, at)
-                    && (high || same_bits(&before, &child.dimensions))
+                let same = same_end(&before, was_at, &child.dimensions, at)
                     && margins == child.collapse
                     && flow.is_some_and(|f| format!("{f:?}") == format!("{:?}", child.flow));
                 r.sync.set(was && (!holds_damage || same));

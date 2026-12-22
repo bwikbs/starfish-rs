@@ -1873,23 +1873,32 @@ pub(crate) fn patch_box_tree(
         }
     });
     loop {
-        let (mut roots, mut seen) = (HashSet::new(), HashSet::new());
+        // E146-M7: `seen`: by a climb that looked for a list, and by any.
+        let (mut roots, mut seen) = (HashSet::new(), [HashSet::new(), HashSet::new()]);
         'start: for &start in &starts {
             let (mut cur, mut found) = (start, None);
+            // A change outside of an item may count for those after it, wherever
+            // in the list they are (`ordinal_of`).
+            let mut listed = false;
             while cur != doc.root() {
-                // Nothing under a `display: none` element has a box.
-                if hidden(cur) {
+                // Nothing under a `display: none` element has a box (E146-M7: but
+                // under the root element, which has one always).
+                if hidden(cur) && cur != root_element {
                     continue 'start;
                 }
                 // Above a node an earlier climb passed, that climb's block
                 // (or the list item above both) covers this one's.
-                if !seen.insert(cur) && found.is_some() {
+                let new = seen[usize::from(listed)].insert(cur);
+                if (!new || listed && seen[0].contains(&cur)) && found.is_some() {
                     break;
                 }
+                let list = !listed && is_list(doc, cur);
+                listed |= list || is_list_item(styled, cur);
                 // E146-M3: nor is a block below that the place of a first letter or
                 // a ruby's rows, which are made of all that is in them.
                 let letter = styled.pseudo(cur, PseudoElement::FirstLetter).is_some();
-                if is_list_item(styled, cur) || letter || doc.tag_name(cur) == Some("ruby") {
+                let ruby = doc.tag_name(cur) == Some("ruby");
+                if is_list_item(styled, cur) || list || letter || ruby {
                     found = None;
                 }
                 if found.is_none()

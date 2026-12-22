@@ -98,8 +98,8 @@ pub(crate) struct Reuse {
     /// The elements whose boxes must be laid out again: their box was built
     /// again, or their style has `Reflow` damage.
     pub(crate) damaged: std::collections::HashSet<NodeId>,
-    /// `damaged` and their ancestors: a box of any other element holds no
-    /// damage.
+    /// `damaged`, the changed nodes and the ancestors of both: a box of any other
+    /// element holds no damage.
     pub(crate) dirty: std::collections::HashSet<NodeId>,
     /// Whether layout has been, so far, what it was in the frame before: the
     /// next box in the flow starts at the same place, beside the same floats.

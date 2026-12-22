@@ -240,8 +240,9 @@ pub(crate) struct DomState {
     pub attr_maps: boa_gc::GcRefCell<(std::collections::HashSet<u32>, Option<JsObject>)>,
     #[unsafe_ignore_trace]
     pub named: RefCell<html::NameIndex>, // E144-M11
-    /// E146-M2: `(node, elements only)` -> its long child list as last given.
-    pub child_lists: boa_gc::GcRefCell<HashMap<(u32, bool), JsObject>>,
+    /// E146-M2: `(node, elements only)` -> how often its long child list was asked
+    /// for while it is the same, and the list given out since.
+    pub child_lists: boa_gc::GcRefCell<HashMap<(u32, bool), (u8, Option<JsObject>)>>,
 
     // --- E52-M2: NodeIterator / TreeWalker registry ---
     /// All live `NodeIterator`/`TreeWalker`s. Each may hold a traced filter

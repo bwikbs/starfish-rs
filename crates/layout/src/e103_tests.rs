@@ -361,9 +361,11 @@ fn only_what_the_damage_moves_is_laid_out_again() {
 fn a_first_letter_and_a_ruby_are_built_whole() {
     let sheets = [parse_stylesheet(CSS)];
     let vp = Viewport::from_width(400.0);
+    // (E146-M7: and a list, whose later items count those put in before them.)
     let html = "<body><div class=fl><p>one</p></div>\
-        <div>x <ruby>b<rt>r</rt>c<rt>s</rt></ruby></div>";
-    for (tag, new) in [("p", "span"), ("rt", "div")] {
+        <div>x <ruby>b<rt>r</rt>c<rt>s</rt></ruby></div>\
+        <ol><li>1</li><section><div><li>2</li></div></section><li>3</li></ol>";
+    for (tag, new) in [("p", "span"), ("rt", "div"), ("section", "li")] {
         let mut doc = parse(html);
         let styled = style_tree(&doc, &sheets);
         let root_el = root_element(&doc).unwrap();
@@ -387,18 +389,19 @@ fn a_first_letter_and_a_ruby_are_built_whole() {
 #[test]
 fn siblings_stay_when_one_is_added_or_resized() {
     let sheets = [parse_stylesheet("body, p { margin: 0 }")];
-    let mut doc = parse("<body><p>a</p><p>b</p><p>c</p><p>d</p></body>");
+    // (The ones beside it and the first are walked: what is in them stays.)
+    let mut doc = parse("<body><div><p>a</p><p>b</p></div><p>c</p><p>d</p><p>e</p></body>");
     let mut styled = style_tree(&doc, &sheets);
     let none = LayoutDamage { nodes: &[], styles: &[] };
     let mut prev = relayout(None, Some(none), &doc, &styled, 400.0, &Fixed, &NoImages);
     let reused = || crate::cache::REUSED_BOXES.with(|c| c.get());
     let new = doc.create_element("p");
     let steps: [(&dyn Fn(&mut Document), u64); 5] = [
-        (&|d| d.append_child(body(d), new), 4),
+        (&|d| d.append_child(body(d), new), 2 + 2),
         (&|d| d.set_attribute(d.children(body(d))[1], "style", "width: 50px"), 4),
         (&|d| d.set_attribute(d.children(body(d))[1], "data-x", "1"), 0), // nothing at all
-        (&|d| d.detach(d.children(body(d))[2]), 2),
-        (&|d| d.detach(new), 2),
+        (&|d| d.detach(d.children(body(d))[2]), 1),
+        (&|d| d.detach(new), 1 + 2),
     ];
     for (i, (step, taken)) in steps.into_iter().enumerate() {
         let (old, old_styled) = (doc.clone(), styled);

@@ -12,7 +12,11 @@ fn run(body: &str, js: &str) -> Vec<String> {
     let html = format!("<!DOCTYPE html><body>{body}<script>{js}</script>");
     let mut doc = starfish_html::parse(&html);
     let base = Url::parse("http://page.test/index.html").unwrap();
-    let css = starfish_css::parse_stylesheet("input:focus { color: red } .big { height: 90px }");
+    let css = starfish_css::parse_stylesheet(
+        "input:focus { color: red } .big { height: 90px } \
+         #u { counter-reset: k } #u li { float: left } \
+         #u li::before { counter-increment: k 1000; content: counter(k) }",
+    );
     let out = run_scripts(&mut doc, &base, &RouterLoader::new(), Rc::new(vec![css]), 800.0);
     assert!(out.errors.is_empty(), "{:?}", out.errors);
     out.console.into_iter().map(|m| m.text).collect()
@@ -102,7 +106,9 @@ fn ids_are_found_as_they_are_now() {
 fn child_lists_follow_the_tree() {
     let js = "const d = document.querySelector('div');\
         for (let i = 0; i < 20; i++) d.append(i % 2 ? 'x' : document.createElement('b'));\
+        for (let i = 0; i < 3; i++) { d.childNodes; d.children.reverse(); }\
         const n = d.childNodes, c = d.children;\
+        try { 'use strict'; c.sort(); c.length = 0; } catch (e) { console.log(e.name); }\
         console.log(n === d.childNodes, c === d.children, n === c, n.length, c.length);\
         d.children[1].className = 'k'; console.log(c === d.children);\
         d.append(document.createElement('i')); console.log(d.childNodes.length, d.children.length);\
@@ -113,12 +119,14 @@ fn child_lists_follow_the_tree() {
         const l = document.getElementsByTagName('b'), k = document.getElementsByClassName('k');\
         d.innerHTML = '<b></b><b></b>'; console.log(l.length, k.length);\
         l[1].className = 'k'; console.log(l.length, k.length, k[0] === l[1]);\
-        l[0].remove(); console.log(l.length);";
+        l[0].remove(); console.log(l.length);\
+        d.innerHTML = '<svg><g></g></svg>'; console.log(d.childNodes[0].localName);";
     assert_eq!(
         run("<div></div>", js),
         [
-            "true true false 20 10", "true", "21 11", "10 b", "true 10", "0 null", "2 0",
-            "2 1 true", "1",
+            "TypeError", "true true false 20 10", "true", "21 11", "10 b", "true 10", "0 null",
+            "2 0",
+            "2 1 true", "1", "svg",
         ]
     );
 }
@@ -134,9 +142,10 @@ fn positions_are_compared_along_the_tree() {
         const h = document.querySelector('p'), r = h.attachShadow({ mode: 'open' });\
         r.innerHTML = '<a></a><b></b>';\
         console.log(r.firstChild.compareDocumentPosition(r.lastChild), \
-          r.firstChild.compareDocumentPosition(all[3]));";
+          r.firstChild.compareDocumentPosition(all[3]), h.compareDocumentPosition(r), \
+          r.compareDocumentPosition(all[7]), all[7].compareDocumentPosition(r));";
     let body = "<main><p>a<b></b><i><u></u></i></p><div><s></s>x<em></em></div></main>";
-    assert_eq!(run(body, js), ["true 64", "4 1"]);
+    assert_eq!(run(body, js), ["true 64", "4 1 20 1 1"]);
 }
 
 /// E146-M3: with the node changes of the same moment.
@@ -151,6 +160,35 @@ fn the_focus_restyles_what_it_reaches() {
     let got = run("<input><p>x</p><input>", js);
     assert_eq!(got[..3], ["false,false", "true,false", "false,true true false"]);
     assert_eq!(got.len(), 5);
+}
+
+/// E146-M7: what a change means to boxes and styles that no box or selector tells.
+#[test]
+fn boxes_and_styles_follow_what_is_read_behind_them() {
+    let js = "const g = (i) => document.getElementById(i), s = g('s'), w = () => s.offsetWidth;\
+        const a = w(); s.add(new Option('a much longer option')); const b = w();\
+        s.remove(1); const c = w(); s.options[0].text = 'a much longer option'; const d = w();\
+        s.textContent = ''; console.log(a < b, a === c, b === d, w() < a);\
+        const t = g('t');\
+        const c1 = g('c').offsetWidth; g('c').colSpan = 2; console.log(g('c').offsetWidth > c1);\
+        const kind = () => [...g('d').children].map((e) => getComputedStyle(e).display).join();\
+        console.log(kind()); g('d').append(g('d').firstChild); console.log(kind());\
+        const u = g('u'), first = () => u.firstChild.offsetWidth; const one = first();\
+        u.append(u.firstChild); console.log(first() === one, u.lastChild.offsetWidth > one);\
+        const r = document.documentElement, e = g('e'), at = e.offsetHeight;\
+        r.style.display = 'none'; e.offsetHeight; e.lastChild.remove();\
+        console.log(at > 0, e.offsetHeight < at);";
+    let body = "<select id=s><option>x</select><table id=t><tr><td>aa<td>bb<tr><td id=c>c</table>\
+        <details id=d><summary>1</summary><summary>2</summary></details>\
+        <ul id=u><li>a</li><li>b</li><li>c</li><li>d</li><li>e</li><li>f</li><li>g</li>\
+        <li>h</li><li>i</li><li>j</li></ul><div id=e><p>1</p><p>2</p></div>";
+    assert_eq!(
+        run(body, js),
+        [
+            "true true true true", "true", "list-item,block", "list-item,block", "true true",
+            "true true",
+        ]
+    );
 }
 
 /// E146-M4: the state of an event is not to be seen, its members are.

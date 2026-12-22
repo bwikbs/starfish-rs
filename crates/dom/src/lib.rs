@@ -481,8 +481,9 @@ pub struct Document {
     cssom: Cssom,
     /// E109-M2: see [`Change`]; `None` while nothing observes.
     journal: Option<Vec<Change>>,
-    /// E144-M11: see [`Document::renamed`].
-    renamed: (u32, Vec<NodeId>),
+    /// E144-M11: see [`Document::take_renamed`]: the nodes it knows are below the
+    /// number.
+    renamed: (u32, Option<Vec<(NodeId, bool)>>),
     /// E146-M2: see [`Document::keep_child_list`].
     kept_lists: std::collections::HashSet<NodeId>,
     /// E146-M2: see [`Document::list_version`].
@@ -515,7 +516,7 @@ fn list_number() -> u64 {
     LAST.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
 }
 
-/// How many nodes [`Document::renamed`] lists at most.
+/// How many nodes [`Document::take_renamed`] lists at most.
 const RENAMED_MAX: usize = 4096;
 
 /// E109-M2: what a mutation replaced, kept while a `MutationObserver`
@@ -605,11 +606,26 @@ impl Document {
         (self.written.0, &self.written.1)
     }
 
-    /// E144-M11: the nodes whose `id` or `name` attribute was set or removed, in
-    /// order, for an index of names kept outside. The list begins anew at times:
-    /// the number tells the lists apart.
-    pub fn renamed(&self) -> (u32, &[NodeId]) {
-        (self.renamed.0, &self.renamed.1)
+    /// E144-M11: for an index of names kept outside: what happened since it asked
+    /// last. The number of nodes there were, and the nodes whose `id` or `name`
+    /// attribute was set or removed or (`true`, E146-M7) that got a parent, of
+    /// those; `None`: too much, or it is the first time.
+    pub fn take_renamed(&mut self) -> Option<(u32, Vec<(NodeId, bool)>)> {
+        let now = (self.node_count(), Some(Vec::new()));
+        let (known, list) = std::mem::replace(&mut self.renamed, now);
+        list.map(|list| (known, list))
+    }
+
+    fn note_renamed(&mut self, id: NodeId, placed: bool) {
+        let (known, list) = &mut self.renamed;
+        if id.0 < *known {
+            if let Some(nodes) = list {
+                nodes.push((id, placed));
+                if nodes.len() > RENAMED_MAX {
+                    *list = None;
+                }
+            }
+        }
     }
 
     /// E146-M2: a number that changes when the tree does, or, with `class`, also when
@@ -657,12 +673,7 @@ impl Document {
 
     fn note_attr(&mut self, id: NodeId, name: &str) {
         if matches!(name, "id" | "name") {
-            let (epoch, nodes) = &mut self.renamed;
-            if nodes.len() == RENAMED_MAX {
-                nodes.clear();
-                *epoch += 1;
-            }
-            nodes.push(id);
+            self.note_renamed(id, false);
         }
         self.list_versions[1] += u64::from(name == "class");
         self.note(|d| {
@@ -824,7 +835,7 @@ impl Document {
             frame_margins,
             cssom,
             journal,
-            renamed,
+            renamed: _,
             kept_lists: _, // the script's document alone has them
             list_versions,
             counted,
@@ -854,7 +865,6 @@ impl Document {
         set(frame_margins, &src.frame_margins);
         set(cssom, &src.cssom);
         set(journal, &src.journal);
-        set(renamed, &src.renamed);
         set(smil_clock, &src.smil_clock);
         set(smil_instances, &src.smil_instances);
         set(namespaces, &src.namespaces);
@@ -1257,6 +1267,7 @@ impl Document {
         self.mutation_version += 1;
         self.detach(child);
         self.relist(parent);
+        self.note_renamed(child, true);
         let last = self.node(parent).last_child;
         self.node_mut(child).parent = Some(parent);
         match last {
@@ -1341,6 +1352,7 @@ impl Document {
                 }
                 self.detach(child);
                 self.relist(parent);
+                self.note_renamed(child, true);
                 let prev = self.node(r).prev_sibling;
                 {
                     let n = self.node_mut(child);

@@ -310,7 +310,8 @@ pub(crate) fn descendants(doc: &Document, root: NodeId) -> impl Iterator<Item = 
 /// is `h`, or the root element for a document.
 fn select(ctx: &Context, h: &NodeHandle, sel: &str, all: bool) -> JsResult<Vec<NodeId>> {
     // E146-M2: `#id` alone. (Quirks mode ignores its case.)
-    if let Some(id) = sel.strip_prefix('#') {
+    let document = h.id == h.shared.borrow().root();
+    if let Some(id) = sel.strip_prefix('#').filter(|_| document) {
         let plain = id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
             && id.bytes().next().is_some_and(|b| !b.is_ascii_digit());
         if plain && h.shared.borrow().mode() != DocumentMode::Quirks {

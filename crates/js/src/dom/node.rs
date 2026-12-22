@@ -5,6 +5,7 @@
 
 use boa_engine::class::ClassBuilder;
 use boa_engine::object::builtins::JsArray;
+use boa_engine::object::IntegrityLevel;
 use boa_engine::object::ObjectInitializer;
 use boa_engine::{js_string, Context, JsNativeError, JsResult, JsString, JsValue};
 use starfish_dom::{Document, NodeId, NodeKind, ShadowMode};
@@ -743,17 +744,25 @@ fn get_child_nodes(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResul
     child_list(&h, false, ctx)
 }
 
-/// The child nodes or `elements` of `h` as an array. E146-M2: of a long list the
-/// array made before while it is the same: `el.children[i]` in a loop.
+/// The child nodes or `elements` of `h` as an array. E146-M2: a long list asked for
+/// again and again (`el.children[i]` in a loop) is made once while it is the same;
+/// no script can change that one (E146-M7).
 fn child_list(h: &NodeHandle, elements: bool, ctx: &mut Context) -> JsResult<JsValue> {
     const LONG: usize = 16;
+    /// To freeze a list takes longer than to make some.
+    const OFTEN: u8 = 3;
     let key = (h.id.index(), elements);
-    if h.shared.borrow().is_child_list_kept(h.id) {
+    // (Not held over what follows: to make a wrapper may add to the realm.)
+    let asked = |ctx: &Context| {
         let host = ctx.realm().host_defined();
-        let kept = host.get::<super::DomState>().map(|s| s.child_lists.borrow().get(&key).cloned());
-        if let Some(list) = kept.flatten() {
-            return Ok(list.into());
-        }
+        let state = host.get::<super::DomState>()?;
+        let asked = state.child_lists.borrow().get(&key).cloned();
+        asked
+    };
+    let same = h.shared.borrow().is_child_list_kept(h.id);
+    let (times, kept) = Some(&*ctx).filter(|_| same).and_then(asked).unwrap_or_default();
+    if let Some(list) = kept {
+        return Ok(list.into());
     }
     let mut kids = h.shared.borrow().children(h.id);
     let long = kids.len() >= LONG;
@@ -762,15 +771,19 @@ fn child_list(h: &NodeHandle, elements: bool, ctx: &mut Context) -> JsResult<JsV
         kids.retain(|&c| doc.tag_name(c).is_some());
     }
     let list = nodes_to_array(&kids, ctx)?;
-    if let Some(o) = list.as_object().filter(|_| long) {
-        let host = ctx.realm().host_defined();
-        if let Some(state) = host.get::<super::DomState>() {
-            let mut lists = state.child_lists.borrow_mut();
-            if h.shared.borrow_mut().keep_child_list(h.id) {
-                lists.remove(&(key.0, !elements)); // of the list before
-            }
-            lists.insert(key, o);
+    if !long {
+        return Ok(list);
+    }
+    let frozen = list.as_object().filter(|_| times == OFTEN);
+    if let Some(o) = &frozen {
+        o.set_integrity_level(IntegrityLevel::Frozen, ctx)?;
+    }
+    if let Some(state) = ctx.realm().host_defined().get::<super::DomState>() {
+        let mut lists = state.child_lists.borrow_mut();
+        if h.shared.borrow_mut().keep_child_list(h.id) {
+            lists.remove(&(key.0, !elements)); // of the list before
         }
+        lists.insert(key, (times + 1, frozen));
     }
     Ok(list)
 }
@@ -2089,7 +2102,8 @@ fn compare_document_position(
         return Ok(JsValue::from(CONTAINS | PRECEDING));
     }
     // Not through a shadow root.
-    if doc.enclosing_shadow_root(this_id) != doc.enclosing_shadow_root(other_id) {
+    let shadow = |n| doc.shadow_mode(n).map(|_| n).or_else(|| doc.enclosing_shadow_root(n));
+    if shadow(this_id) != shadow(other_id) {
         return Ok(JsValue::from(DISCONNECTED));
     }
     Ok(JsValue::from(if precedes(&doc, other_id, this_id) { PRECEDING } else { FOLLOWING }))

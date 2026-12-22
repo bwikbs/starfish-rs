@@ -301,7 +301,7 @@ fn lay_out(
     viewport_width: f32,
     measurer: &dyn TextMeasurer,
     images: &dyn ImageSource,
-    prev: Option<(LayoutBox, std::collections::HashSet<NodeId>)>,
+    prev: Option<(LayoutBox, std::collections::HashSet<NodeId>, &[NodeId])>,
     measures: cache::Measures,
 ) -> (LayoutBox, cache::Measures) {
     let vp = styled.viewport(viewport_width);
@@ -325,10 +325,12 @@ fn lay_out(
         measures: measures.into(),
         ..Default::default()
     };
-    if let Some((prev, damaged)) = prev {
+    if let Some((prev, damaged, nodes)) = prev {
         // E103-M4
         let mut dirty = std::collections::HashSet::new();
-        for &n in &damaged {
+        // E146-M7: and to every changed node: layout reads the document for what no box
+        // says, the options of a select or a `colspan`.
+        for &n in damaged.iter().chain(nodes) {
             let mut cur = Some(n);
             while let Some(c) = cur.filter(|&c| dirty.insert(c)) {
                 cur = doc.parent(c);
@@ -531,9 +533,8 @@ pub fn relayout(
             known.retain(|src, _| !resized.contains(src));
             seen.seen.replace(known);
             // What was measured stands for an element with no change inside.
-            let changed = damaged.iter().chain(damage.nodes);
             let mut touched = std::collections::HashSet::new();
-            for &n in changed {
+            for &n in damaged.iter().chain(damage.nodes) {
                 let mut cur = Some(n);
                 while let Some(c) = cur.filter(|&c| touched.insert(c)) {
                     cur = doc.parent(c);
@@ -564,12 +565,15 @@ pub fn relayout(
     };
     let (mut root, measures) = match from {
         // Nothing to lay out again.
-        Some((prev, damaged)) if damaged.is_empty() => (prev, measures),
+        Some((prev, damaged)) if damaged.is_empty() && damage.nodes.is_empty() => (prev, measures),
         // shortcut: the whole kept tree is cloned and the clones of the
         // boxes taken from `prev` are dropped (the clone alone is 0.3 ms of
         // a 1.6 ms partial layout on the Wikipedia copy); upgrade by cloning
         // a block when it is laid out.
-        from => lay_out(tree.clone(), doc, styled, viewport_width, measurer, &seen, from, measures),
+        from => {
+            let from = from.map(|(prev, damaged)| (prev, damaged, damage.nodes));
+            lay_out(tree.clone(), doc, styled, viewport_width, measurer, &seen, from, measures)
+        }
     };
     if check_incremental() {
         let full = layout(doc, styled, viewport_width, measurer, images);
@@ -8037,6 +8041,14 @@ mod tests {
         let rects = Rects { doc: &doc, styled: &t, measurer, area, seen: true };
         assert_eq!(rects.of(&root, find_id(&doc, "s")).len(), 1);
         assert_eq!(rects.of(&root, find_id(&doc, "b"))[0].y, 90.0);
+        // E146-M7: its own box is one.
+        for css in ["position:absolute", "position:fixed", "float:left"] {
+            let (doc, t) = build("<p>one <span id='s'>two</span></p>", &format!("#s{{{css}}}"));
+            let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+            let rects = Rects { doc: &doc, styled: &t, measurer, area, seen: true };
+            let found = rects.of(&root, find_id(&doc, "s"));
+            assert!(found.len() == 1 && found[0].width > 0.0, "{css}: {found:?}");
+        }
     }
 
     #[test]

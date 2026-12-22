@@ -5,6 +5,8 @@ use boa_engine::property::Attribute;
 use boa_engine::object::builtins::JsArray;
 use boa_engine::{js_string, Context, JsObject, JsResult, JsString, JsValue, NativeFunction, Source};
 
+use std::collections::HashMap;
+
 use starfish_dom::{Document, NodeId};
 
 use super::NodeHandle;
@@ -119,15 +121,23 @@ fn named_kids(
     names: &[&str],
 ) -> Vec<(NodeId, String)> {
     let kids = h.shared.borrow().children(at);
+    let host = ctx.realm().host_defined();
+    let Some(state) = host.get::<super::DomState>() else { return Vec::new() };
+    let xhtml = super::interfaces::XHTML_NS;
     let local = |&c: &NodeId| {
-        let tag = h.shared.borrow().tag_name(c)?.to_string();
-        if !tag.contains(':') && !names.contains(&&*tag) {
-            return None; // (a prefix needs a colon)
+        let doc = h.shared.borrow();
+        let tag = doc.tag_name(c)?;
+        if !tag.contains(':') {
+            // (A prefix needs a colon: the name is the local one.)
+            let html = || match state.element_ns.borrow().get(&c.index()) {
+                Some(ns) => ns == xhtml,
+                None => doc.namespace(c) == xhtml,
+            };
+            return (names.contains(&tag) && html()).then(|| (c, tag.to_string()));
         }
         let el = NodeHandle { shared: h.shared.clone(), id: c };
         let (ns, _, local) = super::members::element_names(ctx, &el);
-        let html = ns == super::interfaces::XHTML_NS;
-        (html && names.contains(&&*local)).then_some((c, local))
+        (ns == xhtml && names.contains(&&*local)).then_some((c, local))
     };
     kids.iter().filter_map(local).collect()
 }
@@ -168,15 +178,8 @@ fn named(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVal
     }
     let found = {
         let host = ctx.realm().host_defined();
-        let doc = h.shared.borrow();
-        let mut index = host.get::<super::DomState>().map(|s| s.named.borrow_mut());
-        let mut unkept = NameIndex::default();
-        let fits = |n| {
-            doc.get_attribute(n, "id") == Some(&name)
-                || doc.get_attribute(n, "name") == Some(&name)
-                    && matches!(doc.tag_name(n), Some("embed" | "form" | "img" | "object"))
-        };
-        index.as_deref_mut().unwrap_or(&mut unkept).find(&doc, h.id, &name, fits, true)
+        let state = host.get::<super::DomState>();
+        state.map(|s| s.named.borrow_mut().find(&h.shared, &name, true, true)).unwrap_or_default()
     };
     match found[..] {
         [] => Ok(JsValue::undefined()),
@@ -185,69 +188,101 @@ fn named(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVal
     }
 }
 
-/// E144-M11: which nodes have which `id` or `name`. Kept over changes of the
-/// tree: a script that appends to the element of a global each time around a loop
-/// must not look through the document each time.
-// E146-M2: of all names at once, for a page asks for many.
+/// E144-M11: which elements of the document have which `id` or `name`. Kept over
+/// changes of the tree: a script that appends to the element of a global each time
+/// around a loop must not look through the document each time.
+// E146-M2: of all names at once, for a page asks for many. E146-M7: one that is
+// found to have left the document is dropped (a page that renders again and again
+// leaves many), and comes back when it is put in.
 #[derive(Default)]
 pub(crate) struct NameIndex {
-    /// The list of [`Document::renamed`] the entries know, and how much of it.
-    epoch: u32,
-    seen: usize,
-    /// How many nodes were looked at.
-    nodes: u32,
-    /// By name: the nodes that have it, or had it.
-    names: std::collections::HashMap<String, Vec<NodeId>>,
+    ids: HashMap<String, Vec<NodeId>>,
+    /// Of the elements a name of the window finds.
+    names: HashMap<String, Vec<NodeId>>,
+}
+
+/// Whether `n` is in the tree of the document (not in a shadow tree).
+fn in_document(doc: &Document, n: NodeId) -> bool {
+    let up = |&n: &NodeId| doc.parent(n).filter(|_| doc.shadow_mode(n).is_none());
+    std::iter::successors(Some(n), up).last() == Some(doc.root())
+}
+
+fn has_name(doc: &Document, n: NodeId) -> bool {
+    matches!(doc.tag_name(n), Some("embed" | "form" | "img" | "object"))
 }
 
 impl NameIndex {
-    fn update(&mut self, doc: &Document) {
-        let (epoch, renamed) = doc.renamed();
-        if self.epoch != epoch || self.nodes == 0 {
-            *self = NameIndex { epoch, seen: renamed.len(), ..Default::default() };
+    fn add(&mut self, doc: &Document, n: NodeId) {
+        for (attr, list) in [("id", &mut self.ids), ("name", &mut self.names)] {
+            let Some(name) = doc.get_attribute(n, attr) else { continue };
+            if attr == "name" && !has_name(doc, n) {
+                continue;
+            }
+            let Some(with) = list.get_mut(name) else {
+                list.insert(name.to_string(), vec![n]);
+                continue;
+            };
+            with.push(n);
+            // Those nobody asks for: looked at each time there are twice as many.
+            if with.len() >= 16 && with.len().is_power_of_two() {
+                with.sort_unstable_by_key(|n| n.index());
+                with.dedup();
+                with.retain(|&n| doc.get_attribute(n, attr) == Some(name) && in_document(doc, n));
+            }
         }
-        let again = renamed[self.seen..].iter().copied().filter(|n| n.index() < self.nodes);
-        for n in again.chain((self.nodes..doc.node_count()).map(NodeId::from_index)) {
-            for name in ["id", "name"].into_iter().filter_map(|a| doc.get_attribute(n, a)) {
-                match self.names.get_mut(name) {
-                    Some(with) => with.push(n),
-                    None => drop(self.names.insert(name.to_string(), vec![n])),
+    }
+
+    fn update(&mut self, shared: &super::SharedDoc) {
+        let news = shared.borrow_mut().take_renamed();
+        let doc = &*shared.borrow();
+        let Some((known, nodes)) = news else {
+            *self = NameIndex::default();
+            return super::document::descendants(doc, doc.root()).for_each(|n| self.add(doc, n));
+        };
+        (known..doc.node_count()).for_each(|n| self.add(doc, NodeId::from_index(n)));
+        for (n, placed) in nodes {
+            self.add(doc, n);
+            if placed {
+                super::document::descendants(doc, n).for_each(|n| self.add(doc, n));
+            }
+        }
+    }
+
+    /// The elements of the document with the id `name`, or (`named`) that `name`
+    /// names in the window, in tree order: all of them, or the first.
+    fn find(
+        &mut self,
+        shared: &super::SharedDoc,
+        name: &str,
+        named: bool,
+        all: bool,
+    ) -> Vec<NodeId> {
+        self.update(shared);
+        let doc = &*shared.borrow();
+        let mut found = None;
+        let lists = [("id", &mut self.ids), ("name", &mut self.names)];
+        for (attr, list) in lists.into_iter().take(if named { 2 } else { 1 }) {
+            let Some(with) = list.get_mut(name) else { continue };
+            let mut i = 0;
+            while let Some(&n) = with.get(i) {
+                if doc.get_attribute(n, attr) != Some(name) || !in_document(doc, n) {
+                    with.swap_remove(i);
+                } else if found.is_some_and(|f| f != n) {
+                    // More than one: the tree says which comes first.
+                    let is = |n, attr| doc.get_attribute(n, attr) == Some(name);
+                    let fits =
+                        |&n: &NodeId| is(n, "id") || named && has_name(doc, n) && is(n, "name");
+                    let limit = if all { usize::MAX } else { 1 };
+                    let tree = super::document::descendants(doc, doc.root());
+                    return tree.filter(fits).take(limit).collect();
+                } else if i > 0 {
+                    with.swap_remove(i); // listed twice
+                } else {
+                    (found, i) = (Some(n), 1);
                 }
             }
         }
-        (self.nodes, self.seen) = (doc.node_count(), renamed.len());
-    }
-
-    /// The elements below `root` that `fits`, a test of an `id` or `name` that is
-    /// `name`, in tree order: all of them, or the first.
-    pub(crate) fn find(
-        &mut self,
-        doc: &Document,
-        root: NodeId,
-        name: &str,
-        fits: impl Fn(NodeId) -> bool,
-        all: bool,
-    ) -> Vec<NodeId> {
-        self.update(doc);
-        let Some(with) = self.names.get_mut(name) else { return Vec::new() };
-        with.sort_unstable_by_key(|n| n.index());
-        with.dedup();
-        with.retain(|&n| ["id", "name"].iter().any(|a| doc.get_attribute(n, a) == Some(name)));
-        let shadow = |n| matches!(doc.kind(n), starfish_dom::NodeKind::ShadowRoot(_));
-        let inside = |&n: &NodeId| {
-            let up = |&n: &NodeId| doc.parent(n).filter(|_| !shadow(n));
-            n != root && std::iter::successors(Some(n), up).any(|n| n == root)
-        };
-        let mut found: Vec<NodeId> = Vec::new();
-        for n in with.iter().copied().filter(|&n| fits(n)).filter(inside) {
-            found.push(n);
-            if found.len() == 2 {
-                let limit = if all { usize::MAX } else { 1 };
-                let tree = super::document::descendants(doc, root);
-                return tree.filter(|&n| fits(n)).take(limit).collect();
-            }
-        }
-        found
+        found.into_iter().collect()
     }
 }
 
@@ -255,11 +290,15 @@ impl NameIndex {
 /// or the first.
 pub(crate) fn by_id(ctx: &Context, h: &NodeHandle, id: &str, all: bool) -> Vec<NodeId> {
     let host = ctx.realm().host_defined();
-    let mut index = host.get::<super::DomState>().map(|s| s.named.borrow_mut());
-    let mut unkept = NameIndex::default();
+    let root = h.shared.borrow().root();
+    // (Other trees are small, and may share their ids with many of their kind.)
+    if let Some(state) = host.get::<super::DomState>().filter(|_| h.id == root) {
+        return state.named.borrow_mut().find(&h.shared, id, false, all);
+    }
     let doc = h.shared.borrow();
-    let fits = |n| doc.get_attribute(n, "id") == Some(id);
-    index.as_deref_mut().unwrap_or(&mut unkept).find(&doc, h.id, id, fits, all)
+    let fits = |&n: &NodeId| doc.get_attribute(n, "id") == Some(id);
+    let limit = if all { usize::MAX } else { 1 };
+    super::document::descendants(&doc, h.id).filter(fits).take(limit).collect()
 }
 
 /// E114-M3: `reset(control)`: its reset algorithm.
@@ -370,5 +409,42 @@ mod e114_tests {
             run(body, js),
             ["false false true true", "true true false false false"]
         );
+    }
+
+    /// E146-M7: a page that renders again and again with the same ids.
+    #[test]
+    fn the_index_of_names_forgets_what_left() {
+        let mut doc = starfish_html::parse("<body><div></div>");
+        let body = crate::dom::document::descendants(&doc, doc.root()).last().expect("the div");
+        let old = doc.create_element("p");
+        doc.set_attribute(old, "id", "old");
+        let inner = doc.create_element("b");
+        doc.set_attribute(inner, "id", "inner");
+        doc.append_child(old, inner);
+        let doc: crate::dom::SharedDoc = std::rc::Rc::new(std::cell::RefCell::new(doc));
+        let mut index = super::NameIndex::default();
+        let mut find = |name: &str| index.find(&doc, name, false, false);
+        for i in 0..300 {
+            let mut d = doc.borrow_mut();
+            let new = d.create_element("p");
+            for name in ["same", "never"] {
+                let e = d.create_element("b");
+                d.set_attribute(e, "id", name);
+                d.append_child(new, e);
+            }
+            d.children(body).into_iter().for_each(|c| d.detach(c));
+            d.append_child(body, new);
+            drop(d);
+            assert_eq!(find("same").len(), 1, "{i}");
+            assert!(find("old").is_empty());
+            if i % 100 == 99 {
+                // One it has dropped comes back with all that is in it.
+                doc.borrow_mut().append_child(body, old);
+                assert_eq!((find("old"), find("inner")), (vec![old], vec![inner]));
+                doc.borrow_mut().detach(old);
+            }
+        }
+        let most = index.ids.values().map(Vec::len).max();
+        assert!(most < Some(16), "{most:?}");
     }
 }

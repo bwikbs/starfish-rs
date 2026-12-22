@@ -377,7 +377,8 @@ pub fn restyle_mutation(
         let old: HashSet<NodeId> = was_mid.iter().copied().collect();
         let stayed = was_mid.iter().filter(|n| here.contains(n));
         let order = stayed.eq(mid.iter().filter(|n| old.contains(n)));
-        let new: Vec<NodeId> = match reach.whole {
+        // (E146-M7: `hints` reads which `<summary>` is the first.)
+        let new: Vec<NodeId> = match reach.whole || doc.tag_name(p) == Some("details") {
             true => now.clone(),
             false => mid.iter().copied().filter(|n| !order || !old.contains(n)).collect(),
         };
