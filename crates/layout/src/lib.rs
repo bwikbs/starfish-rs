@@ -8139,6 +8139,46 @@ mod tests {
         assert_eq!(found, at);
     }
 
+    /// The work to cut content into columns grows as the content does, not with its
+    /// square: a column is looked for only near where it ends.
+    #[test]
+    fn cutting_columns_is_linear_work() {
+        let looks = |item: &str, n: usize, outer: &str, css: &str| {
+            let html = format!("<div id='o'>{outer}{}</div></div>", item.repeat(n));
+            crate::cache::COLUMN_LOOKS.with(|c| c.set(0));
+            text_lines(&html, css);
+            crate::cache::COLUMN_LOOKS.with(|c| c.get())
+        };
+        let full = "#o{columns:3;column-fill:auto;height:100px}";
+        let nest = "#o{columns:2;height:100px} #i{columns:2}";
+        for (item, outer, css) in [
+            ("a<br>", "<div>", full),
+            ("<p>a</p>", "<div>", full),
+            // Something above what comes before it, at the top.
+            ("<p>a</p>", "<p>a</p><p style='margin-top:-15px'>b</p><div>", full),
+            // No break is good, so each search goes back to the first.
+            ("<p>a</p>", "<div>", "#o{columns:3} p{break-after:avoid}"),
+            ("a<br>", "<p>b</p><div id='i'>", nest),
+            ("<p>a</p>", "<p>b</p><div id='i'>", nest),
+        ] {
+            let (few, many) = (looks(item, 200, outer, css), looks(item, 800, outer, css));
+            assert!(few > 0 && many < 6 * few, "{few} {many}: {item} {css}");
+        }
+    }
+
+    /// A line that sticks out of a box is in one column also where a box around
+    /// that hides what is outside.
+    #[test]
+    fn columns_hold_the_lines_in_a_box_that_clips() {
+        let html = "<div id='m'><div id='c'><p>a<br>b<br>c<br>d<br>e</p></div>\
+                    <div id='h'></div></div>";
+        let css = "#m{columns:2} #c{padding:6px;overflow:clip} #h{height:69px} \
+                   p{margin:0;height:99px;line-height:20px}";
+        // (The search for the height stops just before the 106px of padding and lines.)
+        let height = border_boxes(html, css, &["m"])[0].3;
+        assert!((105.9..106.1).contains(&height), "{height}");
+    }
+
     /// Fuzzer seed 251: a line that sticks out of a box with a height is as far
     /// from what comes after the box in columns as in one column of their width.
     #[test]

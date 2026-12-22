@@ -215,6 +215,8 @@ thread_local! {
     /// E103-M4: the children (subtree roots) partial layout took from the
     /// frame before.
     pub(crate) static REUSED_BOXES: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    /// The boxes looked at to cut columns.
+    pub(crate) static COLUMN_LOOKS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
     pub(crate) static MEASURE_UNCACHED_CALLS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
