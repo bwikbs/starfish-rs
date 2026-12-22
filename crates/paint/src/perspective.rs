@@ -231,9 +231,11 @@ fn warp(
             // In 1/65536 of a pixel: the first sample, and from one to the next.
             let fixed = |v: f32| (v * 65536.0) as i32;
             let (ox, oy) = (from_x as f32 + dx / 2.0 - cx, dy / 2.0 - 0.5);
+            // (And 1/32: it is taken in 1/16, rounded.)
+            let half = 0.5 - 1.0 / 32.0;
             let first = [
-                fixed(u - 0.5 + right.0 * ox + down.0 * oy),
-                fixed(v - 0.5 + right.1 * ox + down.1 * oy),
+                fixed(u - half + right.0 * ox + down.0 * oy),
+                fixed(v - half + right.1 * ox + down.1 * oy),
             ];
             let next = [fixed(right.0 * dx), fixed(right.1 * dx)];
             let lower = [fixed(down.0 * dy), fixed(down.1 * dy)];

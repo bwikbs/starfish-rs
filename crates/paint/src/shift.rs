@@ -73,16 +73,16 @@ fn unnest(cmds: &mut Vec<PaintCmd>) {
         return;
     }
     /// In one layer or clip: the transform that is open in the new list, the one
-    /// that should be, and those around that.
+    /// that should be, and those around that; each with the place it began at.
     #[derive(Default)]
     struct Level {
-        open: Option<Map>,
-        now: Option<Map>,
-        around: Vec<Option<Map>>,
+        open: Option<usize>,
+        now: Option<(usize, Map)>,
+        around: Vec<Option<(usize, Map)>>,
     }
     let mut levels = vec![Level::default()];
     let mut out = Vec::with_capacity(cmds.len());
-    for c in std::mem::take(cmds) {
+    for (i, c) in std::mem::take(cmds).into_iter().enumerate() {
         let ends = matches!(
             c,
             PaintCmd::PopLayer | PaintCmd::PopBgGroup | PaintCmd::PopTextClip | PaintCmd::PopClip
@@ -101,17 +101,17 @@ fn unnest(cmds: &mut Vec<PaintCmd>) {
         };
         if let Some(m) = m {
             l.around.push(l.now);
-            l.now = Some(l.now.map_or(m, |n| n.then(&m)));
+            l.now = Some((i, l.now.map_or(m, |n| n.1.then(&m))));
             continue;
         }
         if matches!(c, PaintCmd::PopTransform) {
             l.now = l.around.pop().flatten();
             continue;
         }
-        if !ends && l.open != l.now {
+        if !ends && l.open != l.now.map(|n| n.0) {
             out.extend(l.open.map(|_| PaintCmd::PopTransform));
-            out.extend(l.now.map(PaintCmd::through));
-            l.open = l.now;
+            out.extend(l.now.map(|n| PaintCmd::through(n.1)));
+            l.open = l.now.map(|n| n.0);
         }
         let starts = matches!(
             c,
@@ -501,5 +501,26 @@ mod tests {
         place(&mut moved, (1.0, 4.0, 0.0));
         want.extend([push(3.0, 0.0, 0.0), moved, fill(5.0), PaintCmd::PopClip, pop(), fill(0.0)]);
         assert_eq!(cmds, want);
+    }
+
+    // E148-M7
+    #[test]
+    fn planes_in_planes_are_taken_apart() {
+        let deep = |x: f32| PaintCmd::PushPerspective {
+            matrix: Box::new([1.0, 0.0, x, 0.0, 1.0, 0.0, 0.001, 0.0, 1.0]),
+        };
+        let pop = || PaintCmd::PopTransform;
+        let turn = push(0.0, 1.0, 0.0);
+        let mut cmds = vec![deep(1.0), fill(1.0), turn, fill(2.0), pop(), fill(3.0), pop()];
+        // (Two alike stay two: their edges are put on each other.)
+        cmds.extend([deep(1.0), fill(4.0), pop()]);
+        let fills = |c: &PaintCmd| matches!(c, PaintCmd::FillRect { .. });
+        let drawn: Vec<PaintCmd> = cmds.iter().filter(|c| fills(c)).cloned().collect();
+        bake_transforms(&mut cmds);
+        assert_eq!(cmds.len(), 4 * 3, "{cmds:?}");
+        for (one, drawn) in cmds.chunks(3).zip(drawn) {
+            assert!(matches!(one[0], PaintCmd::PushPerspective { .. }));
+            assert_eq!(one[1..], [drawn, pop()]);
+        }
     }
 }
