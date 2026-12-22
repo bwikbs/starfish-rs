@@ -974,6 +974,18 @@ fn calculate_block_position(b: &mut LayoutBox, style: &ComputedStyle, containing
         + d.padding.top;
 }
 
+/// E146-M3: whether a box was `before` and is `now` as high at the same place (`at`), so
+/// that those after it stay where they are.
+// A frame of its own (see `replaced_used_size`).
+#[inline(never)]
+fn same_end(before: &Dimensions, was_at: f32, now: &Dimensions, at: f32) -> bool {
+    let ends = |d: &Dimensions, at: f32| {
+        [at, d.border_box().height, d.margin.top, d.margin.bottom].map(f32::to_bits)
+    };
+    ends(before, was_at) == ends(now, at)
+        && (before.border_box().height != 0.0 || same_bits(before, now))
+}
+
 /// §3.4 children. Block children stack with the running-height trick; inline
 /// children are flowed via `layout_inline` (now float-aware). Out-of-flow
 /// children (floats / abs / fixed) are diverted (§3.3/§4).
@@ -1085,6 +1097,10 @@ pub(crate) fn layout_block_children(
         // position:absolute / fixed — skip entirely in normal flow (phase 1);
         // E108-M4: only leave it at its static position.
         if matches!(cstyle.position, Position::Absolute | Position::Fixed) {
+            // E146-M3: it had a place among the others before.
+            if let Some((r, p)) = &prev {
+                r.sync.set(r.sync.get() && p.oof_on_line);
+            }
             let (left, width) = (d.content.x, d.content.width);
             let at = d.content.y + y + pending.sum();
             // E133-M1: an inline-level box where it would start an empty line,
@@ -1197,8 +1213,8 @@ pub(crate) fn layout_block_children(
         // E103-M4: in step with the frame before (same cursor, same floats),
         // a box no damage reaches is the box it was, and places the floats
         // it placed. One that holds damage is laid out again, and keeps the
-        // flow in step when it comes out with the same dimensions and the
-        // same floats placed.
+        // flow in step when it comes out as high at the same place and with the
+        // same floats placed (E146-M3: its width is nothing to those after it).
         let placed = child_floats.len();
         match prev {
             Some((r, p))
@@ -1217,6 +1233,7 @@ pub(crate) fn layout_block_children(
             }
             Some((r, mut p)) => {
                 let (was, before, flow) = (r.sync.get(), p.dimensions, p.flow.take().map(Some));
+                let was_at = p.flow_top;
                 let margins = p.collapse; // E108-M7
                 if holds_damage {
                     *r.pending.borrow_mut() = Some((&*child as *const LayoutBox, p));
@@ -1224,7 +1241,7 @@ pub(crate) fn layout_block_children(
                 at = lay(child, child_floats);
                 r.pending.take();
                 child.flow = Some(child_floats.since(placed));
-                let same = same_bits(&before, &child.dimensions)
+                let same = same_end(&before, was_at, &child.dimensions, at)
                     && margins == child.collapse
                     && flow.is_some_and(|f| format!("{f:?}") == format!("{:?}", child.flow));
                 r.sync.set(was && (!holds_damage || same));

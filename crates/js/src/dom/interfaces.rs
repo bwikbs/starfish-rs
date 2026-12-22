@@ -291,6 +291,7 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
             js_string!("dispatchEvent"),
             1,
         )
+        .function(NativeFunction::from_fn_ptr(super::event::create), js_string!("event"), 7)
         .function(
             NativeFunction::from_fn_ptr(super::custom_elements::construct),
             js_string!("constructCustom"),
