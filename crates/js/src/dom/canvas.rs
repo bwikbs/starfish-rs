@@ -884,11 +884,27 @@ pub(crate) fn closed(v: &JsValue) -> Option<bool> {
     image_bitmap(v).map(|b| b.pixels.borrow().is_none())
 }
 
-/// What a structured clone takes of `v`; `Err`: it is closed. `None`: no `ImageBitmap`.
+/// What a structured clone takes of `v`; `Err`: it is closed, or made of what scripts may
+/// not read (HTML §4.12.5.1.21). `None`: no `ImageBitmap`.
 pub(crate) fn bitmap_data(v: &JsValue) -> Option<Result<BitmapData, ()>> {
     let b = image_bitmap(v)?;
-    let pixels = b.pixels.borrow().clone();
-    Some(pixels.map(|pixels| BitmapData { pixels, size: b.size, tainted: b.tainted }).ok_or(()))
+    let pixels = b.pixels.borrow().clone().filter(|_| !b.tainted);
+    Some(pixels.map(|pixels| BitmapData { pixels, size: b.size, tainted: false }).ok_or(()))
+}
+
+#[cfg(feature = "idb")]
+impl BitmapData {
+    /// Its size, that of its pixels, and these.
+    pub(crate) fn parts(&self) -> ([f64; 2], [u32; 2], &[u8]) {
+        let p = &self.pixels;
+        (self.size.into(), [p.width, p.height], &p.data)
+    }
+
+    pub(crate) fn of(size: [f64; 2], [width, height]: [u32; 2], data: Vec<u8>) -> Option<Self> {
+        let pixels = CanvasPixels { width, height, data };
+        let whole = width as usize * height as usize * 4 == pixels.data.len();
+        whole.then(|| BitmapData { pixels: pixels.into(), size: size.into(), tainted: false })
+    }
 }
 
 pub(crate) fn new_bitmap(d: &BitmapData, ctx: &mut Context) -> JsResult<JsValue> {
@@ -992,12 +1008,13 @@ fn show(_t: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue>
     let h = node(args, 0)?;
     let mut doc = h.shared.borrow_mut();
     doc.canvas_reset(h.id);
-    if let Some(Ok(b)) = args.get(1).and_then(bitmap_data) {
-        doc.canvas_push(h.id, CanvasOp::Bitmap(b.pixels));
+    if let Some(b) = args.get(1).and_then(image_bitmap) {
+        if let Some(pixels) = b.pixels.take() {
+            doc.canvas_push(h.id, CanvasOp::Bitmap(pixels));
+        }
         if b.tainted {
             doc.canvas_taint(h.id);
         }
-        args.get(1).map(close);
     }
     Ok(JsValue::undefined())
 }

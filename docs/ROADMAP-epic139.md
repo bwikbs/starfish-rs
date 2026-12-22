@@ -16,10 +16,10 @@ only those in `tests/wpt/lists`), old binary → this epic:
 | Kind | Tests passed | Subtests passed |
 |---|---|---|
 | reftest (125) | 51 → 108 | – |
-| testharness (376) | 86 → 247 | 2,617 → 7,224 |
+| testharness (376) | 86 → 247 | 2,617 → 7,087 |
 
 And the animation and interpolation tests of the other CSS and SVG modules:
-reftests (190) 99 → 139, testharness (768) 286 → 421, subtests 31,021 → 47,723.
+reftests (190) 99 → 139, testharness (768) 286 → 424, subtests 31,021 → 47,791.
 
 | Cause | Tests it stops, for example |
 |---|---|
@@ -130,9 +130,10 @@ reftests (190) 99 → 139, testharness (768) 286 → 421, subtests 31,021 → 47
 
 - A transition a script asked for (`getAnimations()`), and every CSS animation,
   is still a JavaScript object: about 0.2 ms each to start or to end.
-- A rule about the place of an element (`:last-child`, `:nth-child()`, `+`) on a
-  page with transitions: all that match among its siblings are cascaded again for
-  each child that comes or goes, about 10 to 30 ms in a list of 3000 rows.
+- A child that comes or goes has the siblings cascaded again for which a rule
+  about their place answers otherwise (E139-M23). For `:nth-last-child(2n)`, or a
+  row put before others with `:nth-child(2n)`, these are half of them or all;
+  with a `:has(+ …)` or `:has(~ …)` in the sheets it is always all.
 - A page with a shadow root and an animation in CSS is cascaded as a whole for
   each frame in which its document changed (`restyle_mutation` has no shadow
   trees).
@@ -155,7 +156,7 @@ reftests (190) 99 → 139, testharness (768) 286 → 421, subtests 31,021 → 47
   a keyframe (it is the element's own value).
 - Properties the engine does not compute cannot animate: `font-variation-settings`,
   `background-*` lists that `getComputedStyle` answers from the initial value,
-  the third value of `transform-origin`, `clip`, `calc-size()`.
+  `clip`, `calc-size()`.
 - An element moved within its parent keeps its transition, `currentcolor` is
   resolved before values are compared (`currentcolor-animation-001`).
 - `getComputedStyle` of a pseudo-element that is not generated answers for the

@@ -108,7 +108,7 @@ fn write_value(v: &JsValue, seen: &mut Vec<JsObject>, ctx: &mut Context) -> JsRe
     }
     #[cfg(feature = "canvas")]
     if let Some(data) = crate::dom::canvas::bitmap_data(v) {
-        return data.map(Cloned::Bitmap).map_err(|()| data_clone_error("A closed ImageBitmap", ctx));
+        return data.map(Cloned::Bitmap).map_err(|()| data_clone_error("This ImageBitmap", ctx));
     }
     if let Ok(buf) = JsArrayBuffer::from_object(obj.clone()) {
         let bytes = buf.data().map(|d| d.to_vec()).unwrap_or_default();

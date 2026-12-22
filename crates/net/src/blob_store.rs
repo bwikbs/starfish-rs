@@ -16,8 +16,8 @@ use url::Url;
 
 use crate::loader::{LoadError, Resource};
 
-/// URL (without fragment) → (bytes, MIME type).
-type Store = HashMap<String, (Vec<u8>, String)>;
+/// URL (without fragment) → (bytes, MIME type, whether a `file:` page made it).
+type Store = HashMap<String, (Vec<u8>, String, bool)>;
 
 static STORE: LazyLock<Mutex<Store>> = LazyLock::new(Default::default);
 
@@ -32,8 +32,14 @@ fn key(url: &str) -> &str {
 }
 
 /// Register `bytes` (served as `mime`, empty = none) under the blob URL `url`.
-pub fn register_blob_url(url: &str, bytes: &[u8], mime: &str) {
-    store().insert(key(url).to_string(), (bytes.to_vec(), mime.to_string()));
+/// `file`: a `file:` page made it (E145-M7: its URL does not say so).
+pub fn register_blob_url(url: &str, bytes: &[u8], mime: &str, file: bool) {
+    store().insert(key(url).to_string(), (bytes.to_vec(), mime.to_string(), file));
+}
+
+/// E145-M7: whether a `file:` page made `url`.
+pub(crate) fn of_file(url: &Url) -> bool {
+    store().get(key(url.as_str())).is_some_and(|(_, _, file)| *file)
 }
 
 /// Forget `url` (an exact match: `url#frag` revokes nothing); later fetches
@@ -46,7 +52,7 @@ pub fn revoke_blob_url(url: &str) {
 /// or revoked URL (Fetch §4.2 "scheme fetch").
 pub(crate) fn fetch(url: &Url) -> Result<Resource, LoadError> {
     let store = store();
-    let (bytes, mime) = store
+    let (bytes, mime, _) = store
         .get(key(url.as_str()))
         .ok_or_else(|| LoadError::Network(format!("unknown or revoked blob URL: {url}")))?;
     Ok(Resource {
@@ -64,7 +70,7 @@ mod e98_tests {
     #[test]
     fn register_fetch_revoke() {
         let u = "blob:null/7d6f0e4e-0000-4000-8000-000000000001";
-        register_blob_url(u, b"<svg/>", "image/svg+xml");
+        register_blob_url(u, b"<svg/>", "image/svg+xml", false);
         let res = fetch(&Url::parse(&format!("{u}#frag")).unwrap()).unwrap();
         assert_eq!(res.bytes, b"<svg/>");
         assert_eq!(res.content_type.as_deref(), Some("image/svg+xml"));

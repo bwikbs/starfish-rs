@@ -289,8 +289,15 @@
     sendBeacon(url, data) {
       url = new URL(String(url), document.baseURI);
       if (!/^https?:$/.test(url.protocol)) throw new TypeError("Failed to execute 'sendBeacon' on 'Navigator': Beacons are only supported over HTTP(S).");
-      g.fetch(url.href, { method: 'POST', body: data, mode: 'no-cors', credentials: 'include', keepalive: true }).catch(() => {});
-      return true;
+      // E145-M1: a type a form cannot send needs CORS (`starfish_net::fetch` checks it).
+      const type = data instanceof g.Blob ? data.type : '';
+      const form = /^(application\/x-www-form-urlencoded|multipart\/form-data|text\/plain) *(;|$)/i;
+      const mode = type === '' || form.test(type) ? 'no-cors' : 'cors';
+      const init = { method: 'POST', body: data, mode, credentials: 'include', keepalive: true };
+      g.fetch(url.href, init).catch(() => {});
+      // Mixed content is not sent.
+      const local = /^(localhost|127\.[0-9.]+|\[::1\])$/.test(url.hostname);
+      return local || g.location.protocol !== 'https:' || url.protocol !== 'http:';
     },
   });
   class ScreenOrientation extends EventTarget {

@@ -396,9 +396,6 @@ fn bitmaps_of_foreign_pixels_have_no_readers() {
             const b = await createImageBitmap(d); {done}")),
         ("a bitmap", format!("const a = await createImageBitmap(i);\
             const b = await createImageBitmap(a); {done}")),
-        ("a clone", format!("const b = structuredClone(await createImageBitmap(i)); {done}")),
-        ("a transfer", format!("const a = await createImageBitmap(i);\
-            const b = structuredClone([a], {{ transfer: [a] }})[0]; {done}")),
         ("an offscreen canvas", format!("{off} x.drawImage(s, 0, 0)")),
         ("taken from one", format!("{off} const b = s.transferToImageBitmap(); {done}")),
         ("one taken from", format!("{off} y.fillStyle = y.createPattern(i, 'repeat');\
@@ -419,6 +416,13 @@ fn bitmaps_of_foreign_pixels_have_no_readers() {
     let blob = "o.textContent = await s.convertToBlob().catch((e) => e.name); return";
     let blob = format!("{off} {blob}");
     assert_eq!(said(&canvas("await load(i, X)", &blob), &[]), shows("SecurityError"));
+    // Nor does one leave the page.
+    let send = "const b = await createImageBitmap(i), t = { transfer: [b] };\
+        const name = (f) => { try { f(); return 'sent'; } catch (e) { return e.name; } };\
+        o.textContent = [name(() => structuredClone(b)), name(() => structuredClone(b, t)),\
+          name(() => postMessage(b, '*')), b.width].join(' '); return";
+    let stays = shows("DataCloneError DataCloneError DataCloneError 8");
+    assert_eq!(said(&canvas("await load(i, X)", send), &[]), stays);
 }
 
 /// What is checked is what is drawn: with a clean answer there is no foreign

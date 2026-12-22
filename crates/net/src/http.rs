@@ -12,6 +12,7 @@ use cookie_store::{CookieStore, RawCookie};
 use ureq::http::request::Builder as RequestBuilder;
 use url::Url;
 
+use crate::loader::{redirect_refused, HOP};
 use crate::loader::{LoadError, NetRequest, NetResponse, Redirect, Resource, ResourceLoader};
 
 /// User-Agent advertised on every request.
@@ -156,19 +157,37 @@ impl ureq::unversioned::resolver::Resolver for WptHosts {
 
 impl ResourceLoader for HttpLoader {
     fn fetch(&self, url: &Url) -> Result<Resource, LoadError> {
-        self.load(url, None)
+        self.load(url, None, &|_| true)
+    }
+
+    fn fetch_if(&self, url: &Url, may: &dyn Fn(&Url) -> bool) -> Result<Resource, LoadError> {
+        self.load(url, None, may)
     }
 
     fn post(&self, url: &Url, content_type: &str, body: &[u8]) -> Result<Resource, LoadError> {
-        self.load(url, Some((content_type, body)))
+        self.post_if(url, content_type, body, &|_| true)
+    }
+
+    fn post_if(
+        &self,
+        url: &Url,
+        content_type: &str,
+        body: &[u8],
+        may: &dyn Fn(&Url) -> bool,
+    ) -> Result<Resource, LoadError> {
+        self.load(url, Some((content_type, body)), may)
     }
 
     fn request(&self, req: &NetRequest) -> Result<NetResponse, LoadError> {
-        self.send(req)
+        self.send(req, &|_| true).map(|(res, _)| res)
     }
 
     fn cookies(&self, url: &Url) -> String {
         self.cookie_string(url, false, None)
+    }
+
+    fn cookies_from(&self, url: &Url, site: &Url) -> String {
+        self.cookie_string(url, true, Some(site))
     }
 
     fn set_cookie(&self, url: &Url, cookie: &str) {
@@ -196,7 +215,12 @@ impl ResourceLoader for HttpLoader {
 impl HttpLoader {
     /// GET `url` (or POST `post`'s body to it); a non-2xx final status is
     /// `LoadError::Http`.
-    fn load(&self, url: &Url, post: Option<(&str, &[u8])>) -> Result<Resource, LoadError> {
+    fn load(
+        &self,
+        url: &Url,
+        post: Option<(&str, &[u8])>,
+        may: &dyn Fn(&Url) -> bool,
+    ) -> Result<Resource, LoadError> {
         let content_type = post.map(|(ct, _)| ("Content-Type".to_string(), ct.to_string()));
         let req = NetRequest {
             method: if post.is_some() { "POST" } else { "GET" }.to_string(),
@@ -207,7 +231,8 @@ impl HttpLoader {
             redirect: Redirect::Follow,
             site: None,
         };
-        let res = self.send(&req)?;
+        let (mut res, hops) = self.send(&req, may)?;
+        res.headers.extend(hops.iter().map(|u| (HOP.to_string(), u.to_string())));
         if !(200..300).contains(&res.status) {
             return Err(LoadError::Http {
                 status: res.status,
@@ -227,8 +252,14 @@ impl HttpLoader {
     /// repeat the request at the new location, 303 (and 301/302 after a
     /// POST) fetch it with GET and no body. With `credentials`, every hop
     /// carries the jar's cookies for it and stores its `Set-Cookie`s.
+    /// E145-M3: `may` allows each redirect; the ones followed are told.
     // E98-M5: generalised from the GET / POST loop.
-    fn send(&self, req: &NetRequest) -> Result<NetResponse, LoadError> {
+    fn send(
+        &self,
+        req: &NetRequest,
+        may: &dyn Fn(&Url) -> bool,
+    ) -> Result<(NetResponse, Vec<Url>), LoadError> {
+        let mut hops = Vec::new();
         let mut target = req.url.clone();
         let (mut method, mut body) = (req.method.clone(), req.body.as_deref());
         let mut headers = req.headers.clone();
@@ -279,7 +310,7 @@ impl HttpLoader {
                 target.join(to).ok()
             });
             let Some(to) = location.filter(|_| matches!(status, 301..=303 | 307 | 308)) else {
-                return self.response(resp, &target, hop > 0);
+                return Ok((self.response(resp, &target, hop > 0)?, hops));
             };
             match req.redirect {
                 Redirect::Error => {
@@ -287,14 +318,13 @@ impl HttpLoader {
                         "redirect not allowed: {target}"
                     )))
                 }
-                Redirect::Manual => return self.response(resp, &target, hop > 0),
-                Redirect::Streamed if body.is_some() && status != 303 => {
-                    return Err(LoadError::Network(format!(
-                        "a streamed body is not sent again: {target}"
-                    )))
+                Redirect::Manual => {
+                    return Ok((self.response(resp, &target, hop > 0)?, hops));
                 }
-                Redirect::Follow | Redirect::Streamed => target = to,
+                Redirect::Follow if !may(&to) => return Err(redirect_refused(&to)),
+                Redirect::Follow => target = to,
             }
+            hops.push(target.clone());
             if (status == 303 && method != "HEAD") || (status <= 302 && method == "POST") {
                 method = "GET".to_string();
                 body = None;
@@ -403,10 +433,11 @@ fn same_site(a: &Url, b: &Url) -> bool {
     secure(a) == secure(b) && reg(a) == reg(b)
 }
 
-/// E108-M4: whether the server hung up instead of answering.
+/// E108-M4: whether the server hung up instead of answering. E145-M1: or what came
+/// is no answer: the rest of an earlier one that had a body it must not have.
 fn connection_lost(e: &ureq::Error) -> bool {
     use std::io::ErrorKind::{BrokenPipe, ConnectionAborted, ConnectionReset, UnexpectedEof};
-    let ureq::Error::Io(e) = e else { return false };
+    let ureq::Error::Io(e) = e else { return matches!(e, ureq::Error::Protocol(_)) };
     matches!(e.kind(), BrokenPipe | ConnectionAborted | ConnectionReset | UnexpectedEof)
 }
 
@@ -482,6 +513,32 @@ mod tests {
         assert_eq!(body(loader.fetch(&url)).unwrap(), b"0");
         assert_eq!(body(loader.fetch(&url)).unwrap(), b"1");
         assert!(matches!(loader.post(&url, "text/plain", b""), Err(LoadError::Network(_))));
+    }
+
+    /// E145-M1: a 204 with a body: that is not the answer to the next request.
+    #[test]
+    fn the_rest_of_an_answer_is_not_the_next_one() {
+        use std::io::{BufRead, BufReader, Write};
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = Url::parse(&format!("http://{}/", server.local_addr().unwrap())).unwrap();
+        thread::spawn(move || {
+            let ok = "200 OK\r\nContent-Length: 2\r\n\r\nok";
+            let answers = ["204 No Content\r\n\r\nrest\r\n", ok];
+            let mut kept = Vec::new();
+            for (stream, answer) in server.incoming().zip(answers) {
+                let mut stream = BufReader::new(stream.unwrap());
+                let mut line = String::new();
+                while stream.read_line(&mut line).unwrap() > 2 {
+                    line.clear();
+                }
+                write!(stream.get_mut(), "HTTP/1.1 {answer}").unwrap();
+                kept.push(stream);
+            }
+            thread::sleep(Duration::from_secs(5));
+        });
+        let loader = HttpLoader::new();
+        assert_eq!(loader.fetch(&url).unwrap().bytes, b"");
+        assert_eq!(loader.fetch(&url).unwrap().bytes, b"ok");
     }
 
     /// Guard that unblocks the fixture server's `recv` loop and joins its thread
@@ -926,11 +983,6 @@ mod e98_tests {
                         .respond(tiny_http::Response::empty(302).with_header(h("Location", "/t")));
                     continue;
                 }
-                if req.url() == "/303" {
-                    let _ = req
-                        .respond(tiny_http::Response::empty(303).with_header(h("Location", "/t")));
-                    continue;
-                }
                 let mut body = String::new();
                 let _ = req.as_reader().read_to_string(&mut body);
                 let a = req.headers().iter().find(|x| x.field.equiv("x-a"));
@@ -978,11 +1030,9 @@ mod e98_tests {
         // A 302 after a POST is fetched with GET and no body.
         let res = http.request(&req(&r, "POST", Redirect::Follow)).unwrap();
         assert_eq!(String::from_utf8_lossy(&res.body), "GET a1 ");
-        // E144-M12: a streamed body goes once, whatever the redirect.
-        assert!(http.request(&req(&r, "POST", Redirect::Streamed)).is_err());
-        let see_other = format!("{base}/303");
-        let res = http.request(&req(&see_other, "POST", Redirect::Streamed)).unwrap();
-        assert_eq!(String::from_utf8_lossy(&res.body), "GET a1 ");
+        // E145-M3: what may not be followed is not asked for, and what was is told.
+        let from = Url::parse(&r).unwrap();
+        assert!(http.fetch_if(&from, &|to| to.path() != "/t").is_err());
         server.unblock();
     }
 }
