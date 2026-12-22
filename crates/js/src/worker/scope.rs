@@ -104,6 +104,7 @@ pub(super) fn run(job: Job) {
     let (self_url, policies) = if local { csp.unwrap_or_else(own) } else { own() };
     // Declared after `loader`, so dropped first (`DomState` points at it).
     let mut ctx = Context::builder()
+        .host_hooks(Rc::new(dom::csp::Hooks))
         .module_loader(Rc::new(dom::module::Loader)) // E147-M2
         .build()
         .unwrap_or_default();
@@ -465,6 +466,7 @@ fn import_scripts(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
         // shortcut: errors in an imported script carry no file name (Boa's
         // eval has no source path), pass one if Boa's eval takes it.
         let eval = ctx.intrinsics().objects().eval();
+        dom::csp::LOADED.set(true);
         let ran = eval.call(&JsValue::undefined(), &[JsString::from(code).into()], ctx);
         if readable {
             ran?;

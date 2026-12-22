@@ -45,7 +45,9 @@ with the setters of `URL`, which are missing, and that wrong value was sent.
   Every hop is sent with `Redirect::Manual`. The policy is asked through a closure,
   so the script side can fire `securitypolicyviolation`. `fetch.js` hands over what
   the page said and wraps what comes back. The client comes from `frames::client`,
-  which reads the origin the realm was made with.
+  which reads the origin the realm was made with. What a server agreed to in a preflight is
+  kept for that origin, URL and credentials mode as long as it said (5 seconds unless it
+  did, two hours at most), and forgotten when a request to the URL fails.
 - **M2**: the `EventSource` thread uses `Flow` as well. A `WebSocket` asks
   `Flow::enter` and sends the origin of its client. Both send the cookies a
   request from their page would carry (`ResourceLoader::cookies_from`), so
@@ -66,11 +68,15 @@ with the setters of `URL`, which are missing, and that wrong value was sent.
 - **M4** (`report.rs`): an external script is evaluated under its URL. An
   exception whose innermost script function is one of a script the page may not
   read is told as `Script error.`, without the value; a rejection is not told.
+  Code that such a script makes with `eval` or `new Function` counts as its own.
+  So is what its promises reject with, whatever that is.
+  This holds for each load: a script the page loads with CORS as well is told in full there.
 - **M5**: `pushState` and `replaceState` keep the user name and the password.
 - **M6**: `import()` is refused in pages and workers; modules are not supported yet.
 
 - **M7**: files are loaded only by what is a file itself or was made by one
   (`Client::is_file`; a `blob:` URL of a file page says so in the store).
+  Only a page that is a file moves the window to one (`Shell::may_go`).
   `Client::secure` holds for all documents in a page that came over https.
   `fetch::prefetch` loads ahead, several at once, also what asks for CORS, by the
   same function as later. The key of an image in the renderer says how the element
@@ -78,6 +84,11 @@ with the setters of `URL`, which are missing, and that wrong value was sent.
   painted. `ResourceLoader::post_if` asks the policy about the redirects of a form.
   An error is of the script whose function threw it. Lines and events of an event
   stream are cut at 10 MiB.
+
+- **Origins**: the origin of a message and that of the databases of a page come from
+  the realm (`frames::origin_of_window`, `frames::client`), not from a script. `Storage`
+  objects are shared through the top window, which only windows of its origin reach. The
+  policy of a worker covers `eval` in it (`dom::csp::Hooks`).
 
 ## Milestones
 
@@ -97,8 +108,7 @@ two servers) and those of `net/src/fetch.rs`.
 
 ## Left
 
-- No preflight cache: every request that needs one asks first. `Range` is never
-  safelisted, so it is asked for too.
+- `Range` is never safelisted, so it is asked for first.
 - `xhr.open(…, user, password)` is ignored, so
   `send-authentication-competing-names-passwords` fails.
 - `redirect-mode` needs the setters of `URL`; `beacon-cors` sends a `Blob` of

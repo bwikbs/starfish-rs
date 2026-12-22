@@ -6,18 +6,19 @@
 //! [`fetch`] runs a whole request. [`Flow`] holds the rules of each hop of a
 //! redirect chain, for it and for the `EventSource` thread (`sse`). [`load`] is
 //! for what an element asks for.
-// shortcut: no preflight cache (every such request asks first), and `range` is
-// never safelisted; add them when a page needs them.
+// shortcut: `range` is never safelisted; add it when a page needs it.
 
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
 use url::Url;
 
 use crate::blob_store::of_file;
 use crate::csp::{integrity_matches, Csp};
-use crate::loader::{redirect_refused, HOP};
+use crate::loader::{redirect_refused, Preflight, HOP};
 use crate::loader::{LoadError, NetRequest, NetResponse, Redirect, Resource, ResourceLoader};
 
 /// The document or worker that asks.
@@ -400,6 +401,25 @@ fn preflight(
     extra: &[(String, String)],
     names: &[String],
 ) -> Result<(), LoadError> {
+    let include = flow.credentials == Credentials::Include;
+    let key = (flow.serialized(), include, flow.url.clone());
+    let kept = loader.cors_cache().map(|c| &c.preflights);
+    let star = |v: &str| v == "*" && !include;
+    let agrees = |p: &Preflight| {
+        let named = |n: &String| {
+            let mut all = p.headers.iter();
+            all.any(|a| a.eq_ignore_ascii_case(n) || star(a) && n != "authorization")
+        };
+        let mut methods = p.methods.iter();
+        let method = simple_method(&req.method) || methods.any(|m| star(m) || *m == req.method);
+        method && names.iter().all(named)
+    };
+    let known = |c: &RefCell<HashMap<_, Preflight>>| {
+        c.borrow().get(&key).is_some_and(|p| p.until > Instant::now() && agrees(p))
+    };
+    if kept.is_some_and(known) {
+        return Ok(());
+    }
     let header = |n: &str, v: &str| (n.to_string(), v.to_string());
     let mut headers = vec![
         header("Accept", "*/*"),
@@ -419,24 +439,28 @@ fn preflight(
         site: Some(flow.client.origin.clone()),
     })?;
     flow.check(&res.headers)?;
-    let star = |v: &str| v == "*" && flow.credentials != Credentials::Include;
-    let method = simple_method(&req.method)
-        || items(&res.headers, "access-control-allow-methods")
-            .any(|m| star(m) || m == req.method);
-    let named = |n: &String| {
-        items(&res.headers, "access-control-allow-headers")
-            .any(|a| a.eq_ignore_ascii_case(n) || star(a) && n != "authorization")
-    };
-    let token = |v: &str| {
+    let token = |v: &String| {
         v.chars().all(|c| c.is_ascii_alphanumeric() || "!#$%&'*+-.^_`|~".contains(c))
     };
-    let mut said = items(&res.headers, "access-control-allow-methods")
-        .chain(items(&res.headers, "access-control-allow-headers"));
+    let list = |n| items(&res.headers, n).map(str::to_string).collect::<Vec<_>>();
+    // Fetch §4.9: 5 seconds when the server does not say; as browsers, two hours at most.
+    let age = values(&res.headers, "access-control-max-age").next();
+    let age = age.and_then(|v| v.trim().parse().ok()).unwrap_or(5).min(7200);
+    let said = Preflight {
+        until: Instant::now() + Duration::from_secs(age),
+        methods: list("access-control-allow-methods"),
+        headers: list("access-control-allow-headers"),
+    };
     let ok = (200..300).contains(&res.status)
-        && said.all(token)
-        && method
-        && names.iter().all(named);
-    ok.then_some(()).ok_or_else(|| refused("CORS preflight failed", &flow.url))
+        && said.methods.iter().chain(&said.headers).all(token)
+        && agrees(&said);
+    if !ok {
+        return Err(refused("CORS preflight failed", &flow.url));
+    }
+    if let Some(kept) = kept {
+        kept.borrow_mut().insert(key, said);
+    }
+    Ok(())
 }
 
 /// Run `req` for `client`: what of the answer the page may see, or an error.
@@ -506,7 +530,7 @@ fn run(
                 preflight(loader, &flow, req, &extra, &names)?;
             }
         }
-        let res = loader.request(&NetRequest {
+        let sent = loader.request(&NetRequest {
             method: req.method.clone(),
             url: flow.url.clone(),
             headers: [&req.headers[..], &extra].concat(),
@@ -514,12 +538,19 @@ fn run(
             credentials: flow.cookies(),
             redirect: Redirect::Manual,
             site: Some(client.origin.clone()),
-        })?;
-        // A loader that followed redirects itself hides whom the rules are about.
-        if res.url.origin() != flow.url.origin() {
-            return Err(redirect_refused(&res.url));
+        });
+        let judged = sent.and_then(|res| {
+            // A loader that followed redirects itself hides whom the rules are about.
+            if res.url.origin() != flow.url.origin() {
+                return Err(redirect_refused(&res.url));
+            }
+            flow.check(&res.headers).map(|()| res)
+        });
+        if let (Err(_), Some(cache)) = (&judged, loader.cors_cache()) {
+            // What the server agreed to before does not hold any more.
+            cache.preflights.borrow_mut().retain(|(_, _, url), _| *url != flow.url);
         }
-        flow.check(&res.headers)?;
+        let res = judged?;
         if !matches!(res.status, 301..=303 | 307 | 308) {
             return Ok((flow, Some(res)));
         }
@@ -695,11 +726,11 @@ pub fn load(loader: &dyn ResourceLoader, ask: &Load) -> Result<(Resource, bool),
     }
     let key = ask.key();
     let cache = loader.cors_cache();
-    let kept = cache.and_then(|c| c.borrow().get(&key).cloned());
+    let kept = cache.and_then(|c| c.answers.borrow().get(&key).cloned());
     let res = kept.unwrap_or_else(|| {
         let res = with_cors(loader, ask);
         if let Some(cache) = cache.filter(|_| !ask.was_blocked()) {
-            cache.borrow_mut().insert(key, res.clone());
+            cache.answers.borrow_mut().insert(key, res.clone());
         }
         res
     })?;
@@ -732,7 +763,7 @@ pub fn prefetch(loader: &dyn ResourceLoader, asks: &[Load]) {
     let mut seen = HashSet::new();
     for ask in cors {
         let key = ask.key();
-        if !cache.borrow().contains_key(&key) && seen.insert(key.clone()) {
+        if !cache.answers.borrow().contains_key(&key) && seen.insert(key.clone()) {
             jobs.push((key, ask));
         }
     }
@@ -744,7 +775,7 @@ pub fn prefetch(loader: &dyn ResourceLoader, asks: &[Load]) {
             got.lock().unwrap_or_else(PoisonError::into_inner).push((key.clone(), res));
         }
     });
-    cache.borrow_mut().extend(got.into_inner().unwrap_or_else(PoisonError::into_inner));
+    cache.answers.borrow_mut().extend(got.into_inner().unwrap_or_else(PoisonError::into_inner));
 }
 
 fn with_cors(loader: &dyn ResourceLoader, ask: &Load) -> Result<Resource, LoadError> {
@@ -799,7 +830,6 @@ fn whole(ask: &Load, res: Resource, readable: bool) -> Result<(Resource, bool), 
 #[cfg(test)]
 mod e145_tests {
     use super::*;
-    use std::cell::RefCell;
 
     type Answer = (u16, Vec<(&'static str, &'static str)>);
 
@@ -971,6 +1001,37 @@ mod e145_tests {
         assert!(run(PAGE, get("file:///etc/hosts"), any()).0.is_none());
         assert!(run(PAGE, get("http://b.test:25/"), any()).1.is_empty());
         assert!(run(PAGE, get("blob:http://b.test/1"), any()).1.is_empty());
+    }
+
+    #[test]
+    fn an_agreement_is_kept_as_long_as_the_server_says() {
+        let agreed = |age: &'static str| {
+            let named = ("access-control-allow-headers", "x-a");
+            let headers = vec![ANY, named, ("access-control-max-age", age)];
+            vec![("http://b.test/x", (200, headers.clone())), ("http://b.test/y", (200, headers))]
+        };
+        let sent = |age, then: (&str, &str, &str, Credentials)| {
+            let net = Net(agreed(age), RefCell::default());
+            let cache = crate::CachingLoader::new(&net);
+            let ask = |(page, to, name, credentials): (&str, &str, &str, Credentials)| {
+                let client = Client::of(&url(page), &Csp::default(), false);
+                let req = FetchRequest { credentials, ..request("GET", to, &[(name, "1")]) };
+                let _ = fetch(&cache, &client, req, &mut |_, _| true);
+            };
+            ask((PAGE, "http://b.test/x", "X-A", Credentials::SameOrigin));
+            ask(then);
+            let asked = net.1.borrow().iter().filter(|l| l.starts_with("OPTIONS")).count();
+            asked
+        };
+        let (x, same) = ("http://b.test/x", Credentials::SameOrigin);
+        assert_eq!(sent("60", (PAGE, x, "X-A", same)), 1);
+        assert_eq!(sent("no", (PAGE, x, "X-A", same)), 1); // 5 seconds
+        assert_eq!(sent("0", (PAGE, x, "X-A", same)), 2);
+        // Not for another header, URL, origin, or with cookies.
+        assert_eq!(sent("60", (PAGE, x, "X-B", same)), 2);
+        assert_eq!(sent("60", (PAGE, "http://b.test/y", "X-A", same)), 2);
+        assert_eq!(sent("60", ("http://c.test/", x, "X-A", same)), 2);
+        assert_eq!(sent("60", (PAGE, x, "X-A", Credentials::Include)), 2);
     }
 
     #[test]
