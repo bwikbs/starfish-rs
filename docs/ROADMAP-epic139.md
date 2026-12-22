@@ -130,6 +130,9 @@ reftests (190) 99 → 139, testharness (768) 286 → 421, subtests 31,021 → 47
 
 - A transition a script asked for (`getAnimations()`), and every CSS animation,
   is still a JavaScript object: about 0.2 ms each to start or to end.
+- A rule about the place of an element (`:last-child`, `:nth-child()`, `+`) on a
+  page with transitions: all that match among its siblings are cascaded again for
+  each child that comes or goes, about 10 to 30 ms in a list of 3000 rows.
 - A page with a shadow root and an animation in CSS is cascaded as a whole for
   each frame in which its document changed (`restyle_mutation` has no shadow
   trees).
@@ -152,9 +155,7 @@ reftests (190) 99 → 139, testharness (768) 286 → 421, subtests 31,021 → 47
   a keyframe (it is the element's own value).
 - Properties the engine does not compute cannot animate: `font-variation-settings`,
   `background-*` lists that `getComputedStyle` answers from the initial value,
-  3D transforms, `rotate` about an axis, `clip`, `calc-size()`.
-- `transform` on an SVG element is still not read by the painter
-  (`svg-transform-animation`).
+  the third value of `transform-origin`, `clip`, `calc-size()`.
 - An element moved within its parent keeps its transition, `currentcolor` is
   resolved before values are compared (`currentcolor-animation-001`).
 - `getComputedStyle` of a pseudo-element that is not generated answers for the
