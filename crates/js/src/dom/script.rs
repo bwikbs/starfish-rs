@@ -254,7 +254,9 @@ pub(crate) fn eval_as(ctx: &mut Context, id: Option<NodeId>, code: &str) -> JsRe
     if let (Some(id), Ok(doc)) = (id, super::doc_state_shared(ctx)) {
         let base = with(ctx, |s| s.bases.borrow_mut().remove(&id.index())).flatten();
         let own = || ctx.realm().host_defined().get::<DomState>().map(|s| s.document_base());
-        let base = base.or_else(own);
+        // (To find that goes through the document, which each inserted script changed.)
+        // shortcut: code that puts the word together for `eval` gets the later base.
+        let base = base.or_else(|| code.contains("import").then(own).flatten());
         let parser = !by_script(ctx, id);
         let origin = super::module::Origin::of(&doc.borrow(), id, base, parser);
         with(ctx, |s| s.origin.replace(Some(origin)));

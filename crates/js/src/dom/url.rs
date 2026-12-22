@@ -167,17 +167,26 @@ const PARTS: [Part; 11] = [
     (
         "pathname",
         |t, _, _| part(t, |u| quirks::pathname(u).into()),
-        setter!(|u, v| Ok(quirks::set_pathname(u, v))),
+        setter!(|u, v| {
+            quirks::set_pathname(u, v);
+            Ok(())
+        }),
     ),
     (
         "search",
         |t, _, _| part(t, |u| quirks::search(u).into()),
-        setter!(|u, v| Ok(quirks::set_search(u, v))),
+        setter!(|u, v| {
+            quirks::set_search(u, v);
+            Ok(())
+        }),
     ),
     (
         "hash",
         |t, _, _| part(t, |u| quirks::hash(u).into()),
-        setter!(|u, v| Ok(quirks::set_hash(u, v))),
+        setter!(|u, v| {
+            quirks::set_hash(u, v);
+            Ok(())
+        }),
     ),
 ];
 

@@ -401,16 +401,35 @@ fn policies_and_integrity_hold_for_a_graph() {
     assert_eq!((mapped(right), mapped(wrong)), (vec!["b".into(), "a".into()], vec![]));
 }
 
-/// A frame and a module worker have module maps of their own.
+/// A frame has a module map of its own.
 #[test]
-fn frames_and_workers_have_modules() {
+fn frames_have_modules() {
     let site = Site::new(|_, _| {
         vec![
-            js("/app/n.js", "globalThis.n = (globalThis.n || 0) + 1; \
-                export let n = globalThis.n, at = globalThis;"),
+            js("/app/n.js", COUNT),
             ("/app/f.html", "Content-Type: text/html", "\
-                <script type=module>import { n, at } from './n.js'; \
+                <script type=module>import { n, at } from './n.js';\
                 parent.postMessage(['frame', n, at === window], '*');</script>".into()),
+        ]
+    });
+    let mut got = site.lines(
+        "<iframe src=f.html></iframe><script type=module>import { n } from './n.js';\
+         console.log('page', n); onmessage = (e) => console.log(e.data.join());</script>",
+    );
+    got.sort();
+    assert_eq!(got, ["frame,1,true", "page 1"]);
+}
+
+const COUNT: &str = "globalThis.n = (globalThis.n || 0) + 1; \
+    export let n = globalThis.n, at = globalThis;";
+
+/// A module worker: static and dynamic imports, `await`, and one that cannot load.
+#[cfg(feature = "workers")]
+#[test]
+fn workers_have_modules() {
+    let site = Site::new(|_, _| {
+        vec![
+            js("/app/n.js", COUNT),
             js("/app/w.js", "\
                 import { n } from './n.js'; const more = await import('./n.js');\
                 onmessage = (e) => { postMessage(['worker', n, more.n, e.data, \
@@ -419,18 +438,15 @@ fn frames_and_workers_have_modules() {
         ]
     });
     let mut got = site.lines(
-        "<iframe src=f.html></iframe><script type=module>import { n } from './n.js'; \
-            console.log('page', n);\
-         onmessage = (e) => console.log(e.data.join());\
-         const w = new Worker('w.js', { type: 'module' }); \
+        "<script type=module>import { n } from './n.js'; console.log('page', n);\
+         const w = new Worker('w.js', { type: 'module' });\
          w.onmessage = (e) => console.log(e.data.join()); w.postMessage('hi');\
-         new Worker('broken.js', { type: 'module' }).onerror = (e) => \
-         console.log('worker failed', e.type);</script>",
+         const no = new Worker('broken.js', { type: 'module' });\
+         no.onerror = (e) => console.log('worker failed', e.type);</script>",
     );
-    got.retain(|l| !l.starts_with("failed to load"));
+    got.retain(|l| !l.starts_with("failed to load")); // the worker says why
     got.sort();
-    let want = ["frame,1,true", "page 1", "worker failed error", "worker,1,1,hi,function,true"];
-    assert_eq!(got, want);
+    assert_eq!(got, ["page 1", "worker failed error", "worker,1,1,hi,function,true"]);
 }
 
 /// E147-M6: the routers of bundled apps set the parts of a `URL` and read its params.

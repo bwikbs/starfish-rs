@@ -102,7 +102,10 @@ pub(super) fn run(job: Job) {
     let _ = tx.send(FromWorker::Alive);
     let done = match module {
         Some(cookies) => match dom::module::run_worker(ctx, &url, cookies) {
-            Ok(done) => Some(Ok(watch(ctx, &done))),
+            Ok(done) => {
+                watch(ctx, &done);
+                Some(Ok(()))
+            }
             Err(text) => {
                 let level = crate::ConsoleLevel::Error;
                 let _ = tx.send(FromWorker::Console(crate::ConsoleMessage { level, text }));

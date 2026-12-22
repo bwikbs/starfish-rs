@@ -142,9 +142,9 @@ mod tests {
     fn plain_text_css_percent_decoded() {
         let res = fetch("data:text/css,p%7Bcolor%3Ared%7D").unwrap();
         assert_eq!(res.bytes, b"p{color:red}");
+        assert_eq!(res.content_type.as_deref(), Some("text/css"));
         let res = fetch("data:text/javascript,import \"http://h/?a#b").unwrap(); // E147-M2
         assert_eq!(res.bytes, b"import \"http://h/?a");
-        assert_eq!(res.content_type.as_deref(), Some("text/css"));
     }
 
     #[test]
