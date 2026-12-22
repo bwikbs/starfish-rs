@@ -2280,6 +2280,9 @@ pub struct ComputedStyle {
     pub contain_size: bool,
     pub contain_layout: bool,
     pub contain_paint: bool,
+    /// E142-M1: `overflow-clip-margin`: the box the clip starts from, and how
+    /// far out of it the edge is. NOT inherited.
+    pub overflow_clip_margin: (BgGeometryBox, f32),
 
     // bidi / spaced / transformed text (E6-M3)
     pub direction: Direction,
@@ -3211,6 +3214,7 @@ impl ComputedStyle {
             contain_size: false,
             contain_layout: false,
             contain_paint: false,
+            overflow_clip_margin: (BgGeometryBox::PaddingBox, 0.0),
             border_image: None, // E68-M1
             offset: None,       // E69-M1
             svg: None,          // E137-M1

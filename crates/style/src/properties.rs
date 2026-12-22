@@ -421,7 +421,8 @@ const PERTURBED: &str = "display:block;position:absolute;float:left;clear:both;\
     grid-template-areas:\"a\";aspect-ratio:7;object-fit:cover;isolation:isolate;mix-blend-mode:multiply;\
     clip-path:circle(7px);outline-width:7px;outline-style:solid;outline-offset:7px;\
     border-image-outset:7px;border-image-width:7px;border-image-repeat:round;border-image-source:url(x);\
-    text-wrap-mode:nowrap;text-wrap-style:balance;font-kerning:none;clip:rect(1px,2px,3px,4px)";
+    text-wrap-mode:nowrap;text-wrap-style:balance;font-kerning:none;clip:rect(1px,2px,3px,4px);\
+    overflow-clip-margin:7px";
 
 fn perturbed_style() -> ComputedStyle {
     thread_local! {
@@ -1475,6 +1476,34 @@ pub(crate) fn apply_declaration(
                 _ => o.y = first,
             }
         }
+        // E142-M1: `<visual-box> || <length>`
+        "overflow-clip-margin" => {
+            let (mut edge, mut by) = (None, None);
+            for c in comps {
+                let named = match c {
+                    Component::Keyword(k) => match k.to_ascii_lowercase().as_str() {
+                        "border-box" => Some(BgGeometryBox::BorderBox),
+                        "padding-box" => Some(BgGeometryBox::PaddingBox),
+                        "content-box" => Some(BgGeometryBox::ContentBox),
+                        _ => None,
+                    },
+                    _ => None,
+                };
+                if named.is_some() && edge.is_none() {
+                    edge = named;
+                    continue;
+                }
+                let px = as_px_with(std::slice::from_ref(c), em_basis, rem, vp);
+                if px.is_none() || by.is_some() {
+                    return false;
+                }
+                by = px;
+            }
+            if edge.is_some() || by.is_some() {
+                let edge = edge.unwrap_or(BgGeometryBox::PaddingBox);
+                style.overflow_clip_margin = (edge, by.unwrap_or(0.0));
+            }
+        }
         "text-overflow" => {
             if let Some(t) = text_overflow_of(comps) {
                 style.text_overflow = t;
@@ -2377,6 +2406,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
             let o = &mut dst.overflow;
             if x { o.x = src.overflow.x } else { o.y = src.overflow.y }
         }
+        "overflow-clip-margin" => c!(overflow_clip_margin),
         "text-overflow" => c!(text_overflow),
         "scrollbar-width" => c!(scrollbar_width),
         "scrollbar-gutter" => c!(scrollbar_gutter),

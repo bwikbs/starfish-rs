@@ -576,6 +576,11 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "outline-width" if c.outline.style == BorderStyle::None && c.outline.width == 0.0 => "3px".into(),
         "outline-width" => px(c.outline.width),
         "outline-offset" => px(c.outline.offset),
+        "overflow-clip-margin" => match c.overflow_clip_margin {
+            (BgGeometryBox::PaddingBox, by) => px(by),
+            (edge, 0.0) => kw(&edge)?,
+            (edge, by) => format!("{} {}", kw(&edge)?, px(by)),
+        },
         "column-rule-width" if c.column_rule_style == BorderStyle::None && c.column_rule_width == 0.0 => "3px".into(),
         "column-rule-width" => px(c.column_rule_width),
         "column-rule-style" => kw(&c.column_rule_style)?,

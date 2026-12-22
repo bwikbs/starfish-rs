@@ -31,7 +31,7 @@ pub use table::BorderLine; // E108-M7
 mod tracks;
 
 use starfish_dom::{Document, NodeKind};
-use starfish_style::{Overflow, Overflows, StyledTree};
+use starfish_style::{BgGeometryBox, ContentVisibility, Display, Overflow, Overflows, StyledTree};
 #[cfg(test)]
 use starfish_style::Viewport;
 
@@ -101,8 +101,51 @@ impl LayoutBox {
         match self.window {
             Some(root) if root == self.style.node() => Overflows::VISIBLE,
             Some(root) if of(styled.get(root)).visible() => Overflows::VISIBLE,
-            _ => of(self.own_style(styled)),
+            _ => match of(self.own_style(styled)) {
+                // E142-M1: paint containment clips what `overflow` does not
+                // (CSS Contain 2 §3.4).
+                o if !o.scrolls() && self.contained(styled).1 => {
+                    Overflows { x: Overflow::Clip, y: Overflow::Clip }
+                }
+                o => o,
+            },
         }
+    }
+
+    /// E142-M1: whether the box has layout and paint containment, of `contain` or
+    /// of `content-visibility`; a box they have no effect on has none.
+    pub fn contained(&self, styled: &StyledTree) -> (bool, bool) {
+        let boxed = !matches!(self.kind, BoxKind::InlineBox | BoxKind::TextRun | BoxKind::LineBox);
+        self.own_style(styled).filter(|_| boxed).map_or((false, false), |s| {
+            let part = s.display.is_row_group() || s.display == Display::TableRow;
+            let both = s.content_visibility != ContentVisibility::Visible;
+            (!part && (both || s.contain_layout), !part && (both || s.contain_paint))
+        })
+    }
+
+    /// E142-M1: what `overflow` cuts at (CSS Overflow 3 §3.2): the padding box, or
+    /// what `overflow-clip-margin` makes of it. It makes no scroll container larger.
+    pub fn clip_edge(&self, styled: &StyledTree) -> Rect {
+        let (d, own) = (&self.dimensions, self.overflow(styled));
+        let pad = d.padding_box();
+        let margin = self.own_style(styled).filter(|_| !own.visible()).map(|s| s.overflow_clip_margin);
+        let Some((edge, by)) = margin.filter(|&m| m != (BgGeometryBox::PaddingBox, 0.0)) else {
+            return pad;
+        };
+        let edge = match edge {
+            BgGeometryBox::BorderBox if own.scrolls() => return pad,
+            BgGeometryBox::BorderBox => d.border_box(),
+            BgGeometryBox::ContentBox => d.content,
+            _ => pad,
+        };
+        let edge = edge.expanded_by(&EdgeSizes { top: by, right: by, bottom: by, left: by });
+        if !own.scrolls() {
+            return edge;
+        }
+        let (x, y) = (edge.x.max(pad.x), edge.y.max(pad.y));
+        let width = (edge.x + edge.width).min(pad.x + pad.width) - x;
+        let height = (edge.y + edge.height).min(pad.y + pad.height) - y;
+        Rect { x, y, width: width.max(0.0), height: height.max(0.0) }
     }
 
     /// The `scrollWidth` and `scrollHeight` of the box: how far what is in it
@@ -171,13 +214,19 @@ impl LayoutBox {
                 *to = (to.0.max(b.x - sx + b.width), to.1.max(b.y - sy + b.height));
             }
             let overflow = if own { c.overflow(styled) } else { Overflows::VISIBLE };
-            let (x, y) = (overflow.x == Overflow::Visible, overflow.y == Overflow::Visible);
-            if x || y {
+            // E142-M1: what overflows a box with layout containment is only seen.
+            if !overflow.scrolls() && !c.contained(styled).0 {
                 let holds = c.holds(styled);
                 let mut inner = (to.0 + sx, to.1 + sy);
                 c.reach(styled, (held.0 || holds.0, held.1 || holds.1), &mut inner);
-                let inner = (inner.0 - sx, inner.1 - sy);
-                *to = (if x { inner.0 } else { to.0 }, if y { inner.1 } else { to.1 });
+                let edge = c.clip_edge(styled);
+                // E142-M1: what is clipped is scrolled to as far as it is seen.
+                let seen = |o, inner: f32, to: f32, edge: f32| match o {
+                    Overflow::Clip => to.max(inner.min(edge)),
+                    _ => inner,
+                };
+                to.0 = seen(overflow.x, inner.0, to.0 + sx, edge.x + edge.width) - sx;
+                to.1 = seen(overflow.y, inner.1, to.1 + sy, edge.y + edge.height) - sy;
             }
         }
     }
@@ -7712,6 +7761,28 @@ mod tests {
         let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &StubImages);
         let td = box_for(&root, find_id(&doc, "t")).unwrap();
         assert_eq!(td.dimensions.content.width, 40.0);
+    }
+
+    /// E142-M1: what is scrolled to of a clipped box goes to its clip edge; of a
+    /// box with layout containment, to its border.
+    #[test]
+    fn clip_margin_and_containment_in_the_scrollable_overflow() {
+        let width = |css: &str| {
+            let (doc, t) = build(
+                "<div id='s'><div id='p'><div id='c'></div></div></div>",
+                &format!(
+                    "body{{margin:0}} #s{{width:100px;height:100px;overflow:hidden}} \
+                     #p{{width:80px;height:80px;{css}}} #c{{width:300px;height:10px}}"
+                ),
+            );
+            let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+            box_for(&root, find_id(&doc, "s")).unwrap().scroll_extent(&t).0
+        };
+        assert_eq!(width(""), 300.0);
+        assert_eq!(width("overflow:clip"), 100.0);
+        assert_eq!(width("overflow:clip;overflow-clip-margin:50px"), 130.0);
+        assert_eq!(width("contain:paint;overflow-clip-margin:border-box 30px"), 110.0);
+        assert_eq!(width("contain:layout"), 100.0);
     }
 }
 

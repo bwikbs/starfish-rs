@@ -5351,6 +5351,21 @@ mod tests {
         assert_eq!(t3.computed(find(&doc3, "div")).column_span, ColumnSpan::None);
     }
 
+    // E142-M1
+    #[test]
+    fn overflow_clip_margin_parsing() {
+        let of = |v: &str| {
+            let (doc, t) = style("<div>x</div>", &format!("div {{ overflow-clip-margin: {v} }}"));
+            t.computed(find(&doc, "div")).overflow_clip_margin
+        };
+        assert_eq!(of("3px"), (BgGeometryBox::PaddingBox, 3.0));
+        assert_eq!(of("-2px content-box"), (BgGeometryBox::ContentBox, -2.0));
+        assert_eq!(of("border-box"), (BgGeometryBox::BorderBox, 0.0));
+        for wrong in ["margin-box", "1px 2px", "border-box content-box", "10%"] {
+            assert_eq!(of(wrong), (BgGeometryBox::PaddingBox, 0.0), "{wrong}");
+        }
+    }
+
     // E66-M3: `column-fill: balance | auto`.
     #[test]
     fn column_fill_parsing() {

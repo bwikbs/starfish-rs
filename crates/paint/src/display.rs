@@ -843,6 +843,7 @@ pub(crate) fn has_effects(b: &LayoutBox, styled: &StyledTree) -> bool {
         || layer_transform(b, styled).is_some()
         || clip_path_of(b, styled).is_some()
         || clip_rect_of(b, styled).is_some()
+        || b.contained(styled) != (false, false) // E142-M1
 }
 
 /// E90-M8: whether `b` applies its element's effects (transform, layer, clips,
@@ -1069,7 +1070,12 @@ pub(crate) fn clip_of(b: &LayoutBox, styled: &StyledTree) -> Option<(Rect, Radii
         return None;
     }
     let d = b.dimensions();
-    let mut rect = d.padding_box();
+    let mut rect = b.clip_edge(styled); // E142-M1
+    let plain = rect == d.padding_box();
+    // Containment seldom cuts anything: spare the layer, and its rounding.
+    if s.overflow.visible() && b.children().iter().all(|c| shown_within(c, rect, styled)) {
+        return None;
+    }
     // E108-M7: the legend of a fieldset is on its border.
     if b.legend.is_some() {
         rect.y -= d.border.top;
@@ -1082,9 +1088,42 @@ pub(crate) fn clip_of(b: &LayoutBox, styled: &StyledTree) -> Option<(Rect, Radii
     } else if overflow.y == Overflow::Visible {
         rect = Rect { y: rect.y - FAR, height: rect.height + 2.0 * FAR, ..rect };
     } else {
-        return Some((rect, inset_radius(used_radius(s, d.border_box()), &d.border)));
+        let bb = d.border_box();
+        let radius = used_radius(s, bb);
+        if plain {
+            return Some((rect, inset_radius(radius, &d.border)));
+        }
+        // E142-M1: the corners of the border box as far in or out as the edge;
+        // a sharp one stays sharp.
+        let by = EdgeSizes {
+            top: rect.y - bb.y,
+            left: rect.x - bb.x,
+            right: bb.x + bb.width - rect.x - rect.width,
+            bottom: bb.y + bb.height - rect.y - rect.height,
+        };
+        let grown = inset_radius(radius, &by);
+        let round = |i: usize| radius.x[i] > 0.0 && radius.y[i] > 0.0;
+        let sharp = |v: [f32; 4]| std::array::from_fn(|i| if round(i) { v[i] } else { 0.0 });
+        return Some((rect, Radii { x: sharp(grown.x), y: sharp(grown.y) }));
     }
     Some((rect, Radii::default()))
+}
+
+/// E142-M1: whether all that `b` and what is in it paint is surely in `r`.
+fn shown_within(b: &LayoutBox, r: Rect, styled: &StyledTree) -> bool {
+    let bb = b.dimensions().border_box();
+    let inside = bb.x >= r.x
+        && bb.y >= r.y
+        && bb.x + bb.width <= r.x + r.width
+        && bb.y + bb.height <= r.y + r.height;
+    let plain = b.style(styled).is_none_or(|s| {
+        s.box_shadow.is_empty() && s.text_shadow.is_empty() && s.outline.style.is_none()
+    });
+    inside
+        && plain
+        && !needs_layer(b, styled)
+        && layer_transform(b, styled).is_none()
+        && b.children().iter().all(|c| shown_within(c, r, styled))
 }
 
 // E37-M1: overlay vertical scrollbar geometry.
@@ -15174,5 +15213,33 @@ mod e107_tests {
             let t = thumb(top, height);
             assert_eq!((t.y, t.height), (top, height));
         }
+    }
+
+    /// E142-M1: where `overflow-clip-margin` and `contain: paint` cut.
+    #[test]
+    fn overflow_clip_margin_moves_the_clip() {
+        let clip = |css: &str| {
+            let doc = parse("<body><div id=p><div id=c></div></div>");
+            let sheet = format!(
+                "body{{margin:0}} #p{{width:100px;height:100px;padding:10px;border:5px solid;{css}}} \
+                 #c{{width:200px;height:20px}}"
+            );
+            let styled = style_tree(&doc, &[parse_stylesheet(&sheet)]);
+            let fonts = FontDb::load().unwrap();
+            let images = ImageStore::new(Url::parse("file:///").unwrap(), &LocalLoader);
+            let root = layout(&doc, &styled, 800.0, &FontMeasurer(&fonts), &images);
+            fn find<'a>(b: &'a LayoutBox, doc: &Document) -> Option<&'a LayoutBox> {
+                let own = doc.get_attribute(b.style.node(), "id") == Some("p");
+                if own { Some(b) } else { b.children().iter().find_map(|c| find(c, doc)) }
+            }
+            clip_of(find(&root, &doc).unwrap(), &styled).map(|(r, _)| (r.x, r.width))
+        };
+        assert_eq!(clip(""), None);
+        assert_eq!(clip("contain:paint"), Some((5.0, 120.0)));
+        assert_eq!(clip("overflow:clip;overflow-clip-margin:7px"), Some((-2.0, 134.0)));
+        assert_eq!(clip("overflow:clip;overflow-clip-margin:content-box 1px"), Some((14.0, 102.0)));
+        // A scroll container is not made larger, but smaller.
+        assert_eq!(clip("overflow:hidden;overflow-clip-margin:7px"), Some((5.0, 120.0)));
+        assert_eq!(clip("overflow:hidden;overflow-clip-margin:content-box"), Some((15.0, 100.0)));
     }
 }
