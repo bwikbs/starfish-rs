@@ -482,7 +482,10 @@ fn deliver(ctx: &mut Context) -> JsResult<JsValue> {
     for (callback, this, recs) in work {
         let arr = records_array(&recs, ctx)?;
         let observer_obj = JsValue::from(this.unwrap_or_else(|| callback.clone()));
-        let _ = callback.call(&observer_obj, &[arr.into(), observer_obj.clone()], ctx);
+        // E150-M6: a throw is reported, and the next observer goes on.
+        if let Err(e) = callback.call(&observer_obj, &[arr.into(), observer_obj.clone()], ctx) {
+            super::event::record_throw(&e, ctx);
+        }
     }
     fire_slotchange(ctx, slots)?; // E112-M2: after the records (DOM "notify mutation observers")
     Ok(JsValue::undefined())

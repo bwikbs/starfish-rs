@@ -933,9 +933,13 @@ fn run_microtasks(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
     }
     if let Some(state) = ctx.realm().host_defined().get::<dom::DomState>() {
         let thrown = state.scripts.errors.take();
+        // E150-M6: and what listeners threw at events of scripts and of the load, or
+        // `reportError` was given: those are kept apart for `dispatch_from_host`.
+        let listeners = state.event_errors.take();
         errors.extend(
             thrown
                 .into_iter()
+                .chain(listeners)
                 .map(|message| ScriptError { message, src: None }),
         );
     }
@@ -5631,6 +5635,32 @@ el.remove();\
              document.getElementById('i').click();</script>",
         );
         assert_eq!(texts(&out.console), ["a,h,b,a,h2,b,a,b,a,b,attr true true false", "object", "load true"]);
+    }
+
+    /// E150-M6: a throw of a listener that no handler takes is an error of the page,
+    /// also when a script or the load fires the event.
+    #[test]
+    fn uncaught_errors_of_listeners_are_reported() {
+        let (_, out) = run(
+            "<body onload='noFunction()'><p id=p></p><script>\
+             const p = document.getElementById('p'), t = (s) => () => { throw new Error(s) };\
+             p.addEventListener('x', t('listener')); p.dispatchEvent(new Event('x'));\
+             setTimeout(() => p.dispatchEvent(new Event('x')));\
+             document.addEventListener('DOMContentLoaded', t('dcl')); reportError(new Error('own'));\
+             new MutationObserver(t('observer')).observe(p, { attributes: true }); p.title = 1;\
+             const a = new AbortController(); a.signal.onabort = t('abort'); a.abort();\
+             </script>",
+        );
+        let said = out.errors.iter().map(|e| e.message.split(" (").next().unwrap());
+        let said: Vec<&str> = said.collect();
+        let want = "Error: listener|Error: own|Error: abort|Error: observer|Error: dcl\
+                    |ReferenceError: noFunction is not defined|Error: listener";
+        assert_eq!(said.join("|"), want);
+        let (_, out) = run(
+            "<p id=p></p><script>onerror = () => true; const p = document.getElementById('p');\
+             p.onclick = () => { throw 1 }; p.click()</script>",
+        );
+        assert!(out.errors.is_empty(), "taken by the handler: {:?}", out.errors);
     }
 
     /// E108-M2: what nothing caught goes to `onerror` and `unhandledrejection`
