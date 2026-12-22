@@ -13,7 +13,10 @@ fn tree(b: &LayoutBox, top: bool) -> (usize, usize, usize) {
     let mut sum = (
         own + b.children.capacity() * size_of::<LayoutBox>(),
         b.text.as_ref().map_or(0, String::capacity),
-        b.subgrid_cols.as_ref().map_or(0, |v| v.0.capacity() * size_of::<f32>())
+        [&b.subgrid_cols, &b.subgrid_rows]
+            .map(|s| s.as_ref().map_or(0, |v| v.0.capacity() * size_of::<f32>()))
+            .iter()
+            .sum::<usize>()
             + b.flow.as_ref().map_or(0, |f| f.len() * size_of::<crate::float::PlacedFloat>()),
     );
     for child in &b.children {

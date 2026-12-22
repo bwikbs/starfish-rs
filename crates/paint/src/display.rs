@@ -3118,13 +3118,13 @@ fn emit_column_rules(b: &LayoutBox, style: &ComputedStyle, out: &mut Vec<PaintCm
     let content = b.dimensions().content;
     // `normal` column-gap → 1em (font-size).
     let gap = match &style.column_gap {
-        Length::Px(p) if *p == 0.0 => style.font_size,
+        Length::Auto => style.font_size,
         Length::Px(p) => *p,
         Length::Percent(p) => p / 100.0 * content.width,
         Length::Calc { px, percent } => px + percent / 100.0 * content.width,
         // Math-function tree (E24-M1): resolved against the content width.
         Length::Math(m) => m.resolve(content.width),
-        Length::Auto | Length::Content(_) => 0.0,
+        Length::Content(_) => 0.0,
     };
     let col_width_px = style.column_width.as_ref().and_then(|l| match l {
         Length::Px(p) => Some(*p),
@@ -6435,7 +6435,7 @@ fn emit_text_vertical(
                     ascent,
                     letter_spacing: style.letter_spacing,
                     word_spacing: style.word_spacing,
-                    features: style.effective_font_features(), // E46-M2
+                    features: style.run_features(b.half), // E46-M2
                     kerning: style.font_kerning,
                     variations: style.font_variations().to_vec(), // E46-M3
                 });
@@ -6465,7 +6465,7 @@ fn emit_text_vertical(
                 ascent,
                 letter_spacing: style.letter_spacing,
                 word_spacing: style.word_spacing,
-                features: style.effective_font_features(), // E46-M2
+                features: style.run_features(b.half), // E46-M2
                 kerning: style.font_kerning,
                 variations: style.font_variations().to_vec(), // E46-M3
             });
@@ -6482,6 +6482,7 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
         return;
     }
     let c = b.dimensions().content;
+    let half = b.half.then(|| style.run_features(true));
     let q = FontQuery {
         family: &style.font_family,
         style: style.font_style,
@@ -6489,7 +6490,7 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
         size: style.font_size,
         letter_spacing: style.letter_spacing,
         word_spacing: style.word_spacing,
-        features: style.font_features(), // E46-M1
+        features: half.as_deref().unwrap_or(style.font_features()), // E46-M1, E140-M2
         kerning: style.font_kerning,
         variations: style.font_variations(), // E46-M3
     };
@@ -6561,7 +6562,7 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
                 ascent: lm.ascent,
                 letter_spacing: style.letter_spacing,
                 word_spacing: style.word_spacing,
-                features: style.effective_font_features(), // E46-M2
+                features: style.run_features(b.half), // E46-M2
                 kerning: style.font_kerning,
                 variations: style.font_variations().to_vec(), // E46-M3
                 blur: s.blur.max(0.0),
@@ -6600,7 +6601,7 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
         ascent: lm.ascent,
         letter_spacing: style.letter_spacing,
         word_spacing: style.word_spacing,
-        features: style.effective_font_features(), // E46-M2
+        features: style.run_features(b.half), // E46-M2
         kerning: style.font_kerning,
         variations: style.font_variations().to_vec(), // E46-M3
     });
