@@ -1,196 +1,196 @@
 [
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 68,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-items-center-large-border-padding.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 63,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-items-center.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 68,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-items-end-large-border-padding.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 68,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-items-end.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 62,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-items-flex-end-large-border-padding.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 56,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-items-flex-end.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 61,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-items-self-end-large-border-padding.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 56,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-items-self-end.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 61,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-center-large-border-padding.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 56,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-center.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-end-large-border-padding.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-end.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-flex-end-large-border-padding.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 42,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-flex-end.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 60,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-safe-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-safe-outer-cb-002.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 63,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-self-end-large-border-padding.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
-    "outcome": "fail",
+    "ms": 54,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-vertWM-last-baseline-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
-    "outcome": "fail",
+    "ms": 48,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-vertWM-last-baseline-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
-    "outcome": "fail",
+    "ms": 59,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-rtl-last-baseline-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
-    "outcome": "fail",
+    "ms": 66,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-rtl-last-baseline-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 184,
+    "ms": 213,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/abspos/grid-positioned-item-dynamic-change-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 118,
+    "ms": 195,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/abspos/grid-positioned-item-dynamic-change-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-018.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 57,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-026.html"
   },
   {
     "kind": "reftest",
-    "ms": 39,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-negative-indices-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 62,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/alignment/grid-baseline-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/alignment/grid-baseline-003.html"
@@ -204,14 +204,14 @@
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 61,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-022.html"
@@ -225,434 +225,434 @@
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-026.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-027.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-028.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-029.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/alignment/grid-gutters-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/alignment/grid-gutters-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/alignment/grid-gutters-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 39,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/alignment/grid-gutters-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/alignment/grid-gutters-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 38,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/alignment/grid-gutters-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/alignment/grid-inline-baseline.html"
   },
   {
     "kind": "reftest",
-    "ms": 245,
+    "ms": 352,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/alignment/grid-item-aspect-ratio-stretch-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 223,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/alignment/grid-item-aspect-ratio-stretch-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 211,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/alignment/grid-item-no-aspect-ratio-stretch-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 206,
+    "ms": 323,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/alignment/grid-item-no-aspect-ratio-stretch-3.html"
   },
   {
     "kind": "reftest",
-    "ms": 208,
+    "ms": 350,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/alignment/grid-item-no-aspect-ratio-stretch-4.html"
   },
   {
     "kind": "reftest",
-    "ms": 247,
+    "ms": 338,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/alignment/grid-item-no-aspect-ratio-stretch-5.html"
   },
   {
     "kind": "reftest",
-    "ms": 247,
+    "ms": 292,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/alignment/grid-item-no-aspect-ratio-stretch-6.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/alignment/replaced-alignment-with-aspect-ratio-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 60,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/alignment/replaced-alignment-with-aspect-ratio-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 65,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/alignment/replaced-alignment-with-aspect-ratio-003.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/anonymous-grid-items-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 130,
+    "ms": 166,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/anonymous-grid-items-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/child-border-box-and-max-content-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/child-border-box-and-max-content-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 143,
+    "ms": 145,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/chrome-bug-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 67,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/firefox-bug-1881495.html"
   },
   {
     "kind": "reftest",
-    "ms": 40,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-calc-margin.html"
   },
   {
     "kind": "reftest",
-    "ms": 65,
+    "ms": 62,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-container-baseline-synthesized-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 63,
-    "outcome": "fail",
+    "ms": 67,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-container-baseline-synthesized-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-container-baseline-synthesized-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
-    "outcome": "fail",
+    "ms": 62,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-container-baseline-synthesized-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-definition/flex-item-grid-container-auto-repeat-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 57,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-definition/flex-item-grid-container-auto-repeat-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 62,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-fit-with-calc.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-repeat-minmax.html"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-repeat-multiple-values-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 42,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-repeat-multiple-values-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-definition/grid-layout-auto-tracks.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-definition/grid-layout-basic.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-definition/grid-layout-repeat-notation.html"
   },
   {
     "kind": "reftest",
-    "ms": 160,
+    "ms": 155,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-definition/grid-repeat-max-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
-    "outcome": "fail",
+    "ms": 83,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-flex-spanning-items-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-in-table-cell-with-img.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-item-percentage-quirk-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 63,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-items/anonymous-grid-item-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-items/explicitly-sized-grid-item-as-table.html"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 70,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-items/grid-inline-order-property-auto-placement-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 66,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-items/grid-inline-order-property-auto-placement-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-items/grid-inline-order-property-auto-placement-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-items/grid-inline-order-property-auto-placement-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-items/grid-inline-order-property-auto-placement-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 57,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-items/grid-item-overflow-auto-max-height-percentage.html"
   },
   {
     "kind": "reftest",
-    "ms": 141,
+    "ms": 165,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-items/grid-item-rel-pos-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 132,
+    "ms": 222,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-items/grid-item-rel-pos-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 189,
+    "ms": 227,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-items/grid-item-script-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-items/grid-layout-grid-in-grid.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-items/grid-minimum-size-grid-items-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-items/grid-minimum-size-grid-items-015.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 67,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-items/grid-order-property-auto-placement-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 65,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-items/grid-order-property-auto-placement-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-items/grid-order-property-auto-placement-003.html"
@@ -666,238 +666,238 @@
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 62,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-items/grid-order-property-auto-placement-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-items/item-with-table-with-infinite-max-intrinsic-width.html"
   },
   {
     "kind": "reftest",
-    "ms": 40,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-items/overflow-hidden-min-content-contribution-in-abs-pos-grid-in-flexbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 135,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-items/percentage-margin-dynamic.html"
   },
   {
     "kind": "reftest",
-    "ms": 148,
+    "ms": 180,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-items/remove-svg-grid-item-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-items/replaced-element-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 70,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-items/replaced-element-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 129,
+    "ms": 180,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-items/replaced-element-015.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-items/table-with-infinite-max-intrinsic-width.html"
   },
   {
     "kind": "reftest",
-    "ms": 64,
-    "outcome": "fail",
+    "ms": 76,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-items/whitespace-in-grid-item-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 65,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/abspos/column-grid-lanes-out-of-flow-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 55,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-overflow-alignment-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/grid-lanes-content-distribution-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 127,
+    "ms": 154,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/animation/grid-template-columns-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 122,
+    "ms": 171,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/animation/grid-template-rows-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/column-empty-grid-lanes-container-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 61,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/column-empty-grid-lanes-container-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/column-empty-grid-lanes-container-content-editable-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/grid-lanes-columns-item-containing-block-is-grid-content-width.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-015.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 60,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-row-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 220,
+    "ms": 251,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-size-dynamic-block-size-column.html"
   },
   {
     "kind": "reftest",
-    "ms": 282,
+    "ms": 246,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-size-dynamic-block-size-row.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 133,
+    "ms": 175,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/flow-tolerance/flow-tolerance-dynamic-update.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 65,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/overflow/grid-lanes-overflow-modes-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 62,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/overflow/grid-lanes-overflowing-container-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 60,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/overflow/grid-lanes-overflowing-container-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 56,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/overflow/grid-lanes-overflowing-container-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/overflow/grid-lanes-overflowing-container-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 57,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/overflow/grid-lanes-overflowing-container-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/overflow/grid-lanes-overflowing-container-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/row-empty-grid-lanes-container-001.html"
@@ -911,175 +911,175 @@
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/row-empty-grid-lanes-container-content-editable-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 40,
+    "ms": 53,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/column/grid-lanes-subgrid-002b.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 43,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/column/grid-lanes-subgrid-002d.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 44,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/column/grid-lanes-subgrid-002f.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 51,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 43,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 43,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
-    "outcome": "pass",
+    "ms": 46,
+    "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 40,
-    "outcome": "pass",
+    "ms": 48,
+    "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 43,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/row/grid-lanes-subgrid-002b.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 48,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/row/grid-lanes-subgrid-002d.html"
   },
   {
     "kind": "reftest",
-    "ms": 127,
+    "ms": 150,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 131,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 76,
+    "ms": 77,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-027.html"
   },
   {
     "kind": "reftest",
-    "ms": 122,
+    "ms": 171,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 60,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-017.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-018.html"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 60,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-026.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-030.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-031.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 60,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-032.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-033.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-max-content-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-017.html"
@@ -1093,7 +1093,7 @@
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 51,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-026.html"
@@ -1107,91 +1107,91 @@
   },
   {
     "kind": "reftest",
-    "ms": 259,
+    "ms": 313,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-031.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 133,
+    "ms": 150,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 68,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-025.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/grid-lanes-percentage-rows-indefinite-height-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-model/column-property-should-not-apply-on-grid-container-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 62,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-model/grid-areas-overflowing-grid-container-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 40,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-model/grid-areas-overflowing-grid-container-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-model/grid-areas-overflowing-grid-container-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-model/grid-areas-overflowing-grid-container-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-model/grid-areas-overflowing-grid-container-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-model/grid-container-ignores-first-letter-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-model/grid-container-scrollbars-sizing-001.html"
@@ -1205,7 +1205,7 @@
   },
   {
     "kind": "reftest",
-    "ms": 40,
+    "ms": 42,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-model/grid-first-letter-001.html"
@@ -1219,119 +1219,119 @@
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-model/grid-first-line-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-model/grid-first-line-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 160,
+    "ms": 241,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-model/grid-layout-stale-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 145,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-model/grid-layout-stale-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 60,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-model/grid-margins-no-collapse-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 63,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-model/grid-margins-no-collapse-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 190,
+    "ms": 144,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-relayout-with-nested-grid.html"
   },
   {
     "kind": "reftest",
-    "ms": 127,
+    "ms": 178,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-with-content-dynamic-display-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 134,
+    "ms": 231,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/grid-with-content-dynamic-display-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 129,
+    "ms": 202,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/img-src-changes.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/layout-algorithm/flex-and-intrinsic-sizes-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 130,
+    "ms": 175,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-intrinsic-size-dynamic-block-size.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-layout-free-space-unit.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-stretch-respects-min-size-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/min-size-auto-overflow-clip.html"
   },
   {
     "kind": "reftest",
-    "ms": 67,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/nested-grid-item-block-size-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/placement/grid-layout-grid-span.html"
@@ -1345,210 +1345,210 @@
   },
   {
     "kind": "reftest",
-    "ms": 123,
+    "ms": 163,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/placement/grid-placement-using-named-grid-lines-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/placement/grid-placement-using-named-grid-lines-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 39,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/stretch-grid-item-button-overflow.html"
   },
   {
     "kind": "reftest",
-    "ms": 39,
+    "ms": 69,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/stretch-grid-item-text-input-overflow.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 63,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/subgrid/abs-pos-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 246,
+    "ms": 302,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/subgrid/alignment-in-subgridded-axes-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/subgrid/auto-track-sizing-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 61,
-    "outcome": "fail",
+    "ms": 48,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/subgrid/auto-track-sizing-002.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 50,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-grid/subgrid/grid-gap-005.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 52,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-grid/subgrid/grid-gap-006.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 49,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-grid/subgrid/grid-gap-larger-001.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 54,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-grid/subgrid/line-names-002.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 47,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-grid/subgrid/line-names-003.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 56,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-grid/subgrid/line-names-008.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 53,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-grid/subgrid/orthogonal-writing-mode-005.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 57,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-grid/subgrid/orthogonal-writing-mode-006.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 48,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-grid/subgrid/placement-implicit-001.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 52,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-grid/subgrid/repeat-auto-fill-002.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 60,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-grid/subgrid/repeat-auto-fill-004.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 41,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-grid/subgrid/repeat-auto-fill-005.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 53,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-grid/subgrid/repeat-auto-fill-007.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 53,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-grid/subgrid/scrollbar-gutter-001.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 47,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-grid/subgrid/scrollbar-gutter-002.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 144,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-grid/subgrid/sticky-subgrid-item.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 44,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-grid/subgrid/subgrid-button.html"
   },
   {
     "kind": "reftest",
     "ms": 64,
     "outcome": "pass",
     "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-grid/subgrid/grid-gap-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 49,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-grid/subgrid/grid-gap-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 54,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-grid/subgrid/grid-gap-larger-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 41,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-grid/subgrid/line-names-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 54,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-grid/subgrid/line-names-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 70,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-grid/subgrid/line-names-008.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 64,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-grid/subgrid/orthogonal-writing-mode-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 70,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-grid/subgrid/orthogonal-writing-mode-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 70,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-grid/subgrid/placement-implicit-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 84,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-grid/subgrid/repeat-auto-fill-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 75,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-grid/subgrid/repeat-auto-fill-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 60,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-grid/subgrid/repeat-auto-fill-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 54,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-grid/subgrid/repeat-auto-fill-007.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 55,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-grid/subgrid/scrollbar-gutter-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 69,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-grid/subgrid/scrollbar-gutter-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 232,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-grid/subgrid/sticky-subgrid-item.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 46,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-grid/subgrid/subgrid-button.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 62,
+    "outcome": "pass",
+    "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/subgrid/writing-directions-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 140,
+    "ms": 195,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/table-grid-item-dynamic-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 130,
+    "ms": 237,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/table-grid-item-dynamic-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 143,
+    "ms": 225,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/table-grid-item-dynamic-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 126,
+    "ms": 191,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-grid/table-grid-item-dynamic-004.html"
