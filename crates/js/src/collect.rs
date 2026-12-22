@@ -7,10 +7,28 @@ use starfish_dom::{Document, NodeId, NodeKind};
 use starfish_net::csp::Csp;
 use starfish_net::{ResourceLoader, Url};
 
-/// One runnable classic script's source text.
+/// E147-M3: what the parser meets, or runs at its end.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum What {
+    /// A classic script to run.
+    Classic,
+    ImportMap,
+    /// The graph of the module script is loaded; it runs later (`Module`).
+    Load,
+    /// `<link rel=modulepreload>`.
+    Preload,
+    Module,
+    /// The parser is at the end.
+    End,
+}
+
+/// One runnable classic script's source text (E147-M3: or another step).
 pub(crate) struct ScriptSource {
+    pub what: What,
     /// `None`: the external script did not load (E143-M5: `error` fires at it).
     pub code: Option<String>,
+    /// E147-M3: where an external script came from, after redirects.
+    pub base: Option<Url>,
     /// E95-M6: the element (`document.currentScript`).
     pub id: NodeId,
     /// E143-M5: it has a `src`: an event tells how its load ended.
@@ -29,7 +47,7 @@ pub(crate) fn script_src(doc: &Document, id: NodeId) -> Option<&str> {
 /// Outcome of collecting a single external `<script src>`: either resolved
 /// source bytes, or a recorded load-failure message (non-fatal).
 enum External {
-    Loaded(String),
+    Loaded(String, Url),
     Failed(String),
 }
 
@@ -55,7 +73,21 @@ pub(crate) fn collect_scripts(
     let mut stack = vec![doc.root()];
     // DFS; children pushed reversed so we pop them in document order.
     while let Some(id) = stack.pop() {
-        if doc.tag_name(id) == Some("script") && is_runnable_type(doc.get_attribute(id, "type")) {
+        let step = |what| ScriptSource { what, code: None, base: None, id, external: false };
+        let has = |a| doc.get_attribute(id, a).is_some();
+        // E147-M3: a module runs after the parser unless it is `async`; what it imports
+        // is resolved, by the import maps so far, when the parser meets it.
+        match kind(doc, id) {
+            Kind::Module => {
+                out.push(step(What::Load));
+                let list = if has("async") { &mut later } else { &mut deferred };
+                list.push(step(What::Module));
+            }
+            Kind::ImportMap => out.push(step(What::ImportMap)),
+            _ if preloads_module(doc, id) => out.push(step(What::Preload)),
+            _ => {}
+        }
+        if kind(doc, id) == Kind::Classic {
             match script_src(doc, id) {
                 // External: a <script src> ignores its inline text (HTML spec).
                 Some(src) => {
@@ -64,20 +96,20 @@ pub(crate) fn collect_scripts(
                     let nonce = doc.get_attribute(id, "nonce");
                     let allowed = |u: &Url| csp.allows_url("script-src", u, nonce);
                     let src = src.trim();
-                    let code = match fetch_external(src, base, loader, fallback, allowed) {
-                        External::Loaded(code) => Some(code),
+                    let (code, base) = match fetch_external(src, base, loader, fallback, allowed) {
+                        External::Loaded(code, base) => (Some(code), Some(base)),
                         External::Failed(msg) => {
                             load_errors.push(msg);
-                            None
+                            (None, None)
                         }
                     };
-                    let has = |a| doc.get_attribute(id, a).is_some();
                     let list = match (has("async"), has("defer")) {
                         (true, _) => &mut later,
                         (_, true) => &mut deferred,
                         _ => &mut out,
                     };
-                    list.push(ScriptSource { code, id, external: true });
+                    let what = What::Classic;
+                    list.push(ScriptSource { what, code, base, id, external: true });
                 }
                 // Inline: concatenate child Text nodes.
                 None => {
@@ -86,7 +118,8 @@ pub(crate) fn collect_scripts(
                     if code.trim().is_empty() {
                         // nothing to run
                     } else if csp.allows_inline("script-src", nonce, Some(&code)) {
-                        out.push(ScriptSource { code: Some(code), id, external: false });
+                        let base = Some(base.clone());
+                        out.push(ScriptSource { code: Some(code), base, ..step(What::Classic) });
                     } else {
                         load_errors.push("Content-Security-Policy refused an inline script".into());
                     }
@@ -98,7 +131,14 @@ pub(crate) fn collect_scripts(
         }
     }
     out.append(&mut later);
+    if let Some(id) = deferred.first().map(|s| s.id) {
+        out.push(ScriptSource { what: What::End, code: None, base: None, id, external: false });
+    }
     out.append(&mut deferred);
+    // Without a script nothing needs what a `<link>` preloads.
+    if out.iter().all(|s| s.what == What::Preload) {
+        out.clear();
+    }
     (out, load_errors)
 }
 
@@ -120,10 +160,40 @@ pub(crate) fn document_base(doc: &Document, url: &Url) -> Url {
     url.clone()
 }
 
-/// Run a script iff its `type` is absent or a classic-script MIME type. A
-/// `type="module"` or any other value (e.g. `application/json`) is skipped — not
+/// E147-M3: what a `<script>` is (HTML §4.12.1.1 "prepare the script element").
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Kind {
+    Classic,
+    Module,
+    ImportMap,
+    /// No script, one of data, or a classic one for browsers without modules.
+    Other,
+}
+
+pub(crate) fn kind(doc: &Document, id: NodeId) -> Kind {
+    if doc.tag_name(id) != Some("script") {
+        return Kind::Other;
+    }
+    let ty = doc.get_attribute(id, "type");
+    let is = |name| ty.is_some_and(|t| t.eq_ignore_ascii_case(name));
+    match () {
+        _ if is("module") => Kind::Module,
+        _ if is("importmap") => Kind::ImportMap,
+        _ if is_runnable_type(ty) && doc.get_attribute(id, "nomodule").is_none() => Kind::Classic,
+        _ => Kind::Other,
+    }
+}
+
+/// E147-M5: is it a `<link rel=modulepreload>`?
+pub(crate) fn preloads_module(doc: &Document, id: NodeId) -> bool {
+    let rel = doc.get_attribute(id, "rel").filter(|_| doc.tag_name(id) == Some("link"));
+    rel.is_some_and(|r| r.split_ascii_whitespace().any(|t| t.eq_ignore_ascii_case("modulepreload")))
+}
+
+/// Run a script iff its `type` is absent or a classic-script MIME type. Any other
+/// value (e.g. `application/json`) is skipped — not
 /// an error, just not executed.
-pub(crate) fn is_runnable_type(t: Option<&str>) -> bool {
+fn is_runnable_type(t: Option<&str>) -> bool {
     match t {
         None => true,
         Some(t) => {
@@ -172,11 +242,11 @@ fn fetch_external(
         Ok(res) if res.blocked_by_nosniff(true) => External::Failed(format!(
             "failed to load script {url}: nosniff and not JavaScript"
         )),
-        Ok(res) => External::Loaded(starfish_net::decode_subresource(
-            &res.bytes,
-            res.content_type.as_deref(),
-            fallback,
-        )),
+        Ok(res) => {
+            let ct = res.content_type.as_deref();
+            let code = starfish_net::decode_subresource(&res.bytes, ct, fallback);
+            External::Loaded(code, res.final_url.unwrap_or(url))
+        }
         Err(e) => External::Failed(format!("failed to load script {url}: {e}")),
     }
 }

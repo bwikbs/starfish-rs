@@ -250,6 +250,8 @@ fn subresource_urls(doc: &Document, base: &Url, vp: Viewport) -> Vec<Url> {
             Some("link") if links_sheet(doc, n) => {
                 (attr("href"), "style-src")
             }
+            // E147-M3: not what is for browsers without modules.
+            Some("script") if doc.get_attribute(n, "nomodule").is_some() => continue,
             Some("script") if doc.get_attribute(n, "type").is_none_or(classic) => {
                 (attr("src"), "script-src")
             }

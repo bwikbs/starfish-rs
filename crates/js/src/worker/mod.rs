@@ -129,12 +129,13 @@ fn allowed(url: &Url, doc: &Url) -> bool {
         || (url.scheme() == "file" && doc.scheme() == "file")
 }
 
-/// `spawn(url, name, type)`: resolve and check the URL, start the thread,
+/// `spawn(url, name, type, credentials)`: resolve and check the URL, start the thread,
 /// register its task source; the worker's id.
 fn spawn(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let input = str_arg(args, 0, ctx)?;
     let name = str_arg(args, 1, ctx)?;
     let module = str_arg(args, 2, ctx)? == "module";
+    let module = module.then_some(str_arg(args, 3, ctx)? == "include"); // E147-M5
     let (base, doc) = match ctx.realm().host_defined().get::<DomState>() {
         Some(state) => (state.document_base(), state.current_url.borrow().clone()),
         None => return Err(type_err("no document")),

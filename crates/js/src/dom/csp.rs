@@ -100,7 +100,7 @@ pub(crate) fn allows_inline(
 
 /// Queue a task that fires a bubbling `SecurityPolicyViolationEvent` at `el`
 /// (else the document); it reaches `window`.
-fn violation(ctx: &mut Context, el: Option<NodeId>, directive: &str, blocked: &str) {
+pub(crate) fn violation(ctx: &mut Context, el: Option<NodeId>, directive: &str, blocked: &str) {
     let Ok(shared) = super::doc_state_shared(ctx) else {
         return;
     };

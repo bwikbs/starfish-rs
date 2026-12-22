@@ -1,0 +1,434 @@
+//! E147: pages with ES modules, from a local server: what they log, and what the
+//! server was asked for.
+
+use std::io::{BufRead, BufReader, Write};
+use std::net::TcpListener;
+use std::rc::Rc;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use starfish_js::{run_scripts, ScriptOutcome};
+use starfish_net::{CachingLoader, RouterLoader, Url};
+
+/// `(path, headers beside the type, body)`. The type is by the extension unless a
+/// `Content-Type` is given; a `Location` makes a redirect.
+type File = (&'static str, &'static str, String);
+
+struct Site {
+    port: u16,
+    /// `path origin`, as they came in.
+    asked: Arc<Mutex<Vec<String>>>,
+}
+
+impl Site {
+    /// `files(own origin, another origin)`; both are this server.
+    fn new(files: impl FnOnce(&str, &str) -> Vec<File>) -> Site {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let (own, other) =
+            (format!("http://127.0.0.1:{port}"), format!("http://localhost:{port}"));
+        let files = files(&own, &other);
+        let asked = Arc::new(Mutex::new(Vec::new()));
+        let log = asked.clone();
+        std::thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                let mut lines = BufReader::new(&stream).lines().map_while(Result::ok);
+                let path = lines.next().unwrap_or_default();
+                let path = path.split(' ').nth(1).unwrap_or_default().to_string();
+                let head: Vec<String> = lines.take_while(|l| !l.is_empty()).collect();
+                let get = |name: &str| {
+                    let named = |l: &&String| l.to_ascii_lowercase().starts_with(name);
+                    head.iter().find(named).map_or("-", |l| l[name.len()..].trim()).to_string()
+                };
+                log.lock().unwrap().push(format!("{path} {}", get("origin:")));
+                let found = files.iter().find(|(p, _, _)| *p == path);
+                let (status, more, body) = match found {
+                    Some((_, to, _)) if to.contains("Location") => ("302 Found", *to, ""),
+                    Some((_, more, body)) => ("200 OK", *more, &**body),
+                    None => ("404 Not Found", "", ""),
+                };
+                let ty = match path.split('?').next().unwrap().rsplit('.').next() {
+                    _ if more.contains("Content-Type") => "",
+                    Some("js" | "mjs") => "Content-Type: text/javascript\r\n",
+                    Some("json") => "Content-Type: application/json\r\n",
+                    Some("css") => "Content-Type: text/css\r\n",
+                    _ => "Content-Type: text/plain\r\n",
+                };
+                let more: String = more.lines().map(|l| format!("{}\r\n", l.trim())).collect();
+                let len = body.len();
+                let _ = write!(
+                    &stream,
+                    "HTTP/1.1 {status}\r\n{ty}{more}Content-Length: {len}\r\nConnection: \
+                        close\r\n\r\n{body}"
+                );
+            }
+        });
+        Site { port, asked }
+    }
+
+    /// Run the page `html`; `policy`: its CSP.
+    fn run(&self, html: &str, policy: &str) -> ScriptOutcome {
+        let base = Url::parse(&format!("http://127.0.0.1:{}/app/index.html", self.port)).unwrap();
+        let mut doc = starfish_html::parse(html);
+        if !policy.is_empty() {
+            doc.set_csp(base.to_string(), vec![policy.to_string()]);
+        }
+        let loader = CachingLoader::new(RouterLoader::with_timeout(Duration::from_secs(20)));
+        run_scripts(&mut doc, &base, &loader, Rc::new(Vec::new()), 800.0)
+    }
+
+    fn lines(&self, html: &str) -> Vec<String> {
+        lines(&self.run(html, ""))
+    }
+
+    /// The paths asked for, sorted.
+    fn asked(&self) -> Vec<String> {
+        let mut asked = std::mem::take(&mut *self.asked.lock().unwrap());
+        asked.sort();
+        asked
+    }
+}
+
+fn lines(out: &ScriptOutcome) -> Vec<String> {
+    out.console.iter().map(|m| m.text.clone()).collect()
+}
+
+fn js(path: &'static str, body: &str) -> File {
+    (path, "", body.to_string())
+}
+
+/// What a bundler makes: an entry, chunks named by their hashes, links that preload
+/// them, `import()` with the preload helper of Vite, a legacy bundle for old browsers.
+#[test]
+fn a_bundled_app_starts() {
+    let site = Site::new(|_, _| {
+        vec![
+            js("/app/assets/index-a1.js", "\
+                import { r as render, c as count } from './vendor-b2.js';\
+                import settings from '../settings.json' with { type: 'json' };\
+                const preload = (load, deps) => Promise.all(deps.map((dep) => {\
+                  const link = document.createElement('link'); link.rel = 'modulepreload';\
+                  link.href = new URL(dep, import.meta.url).href; document.head.appendChild(link);\
+                  return new Promise((ok, no) => { link.onload = ok; link.onerror = no; });\
+                })).then(load);\
+                render('home ' + settings.name + ' ' + document.readyState);\
+                preload(() => import('./about-c3.js'), ['./about-c3.js', './shared-d4.js'])\
+                  .then((page) => page.default()).then(() => render('views ' + count()));"),
+            js("/app/assets/vendor-b2.js", "\
+                let n = 0; function render(text) { n++; \
+                document.getElementById('app').textContent = text;\
+                console.log(text); } const count = () => n; export { render as r, count as c };"),
+            js("/app/assets/about-c3.js", "\
+                import { r } from './vendor-b2.js'; import { name } from './shared-d4.js';\
+                export default () => r('about ' + name);"),
+            js("/app/assets/shared-d4.js", "export const name = 'shared';"),
+            js("/app/settings.json", r#"{"name": "demo"}"#),
+            js("/app/assets/legacy.js", "console.log('legacy')"),
+        ]
+    });
+    let out = site.run(
+        "<head><script type=module crossorigin src=./assets/index-a1.js></script>\
+         <link rel=modulepreload crossorigin href=./assets/vendor-b2.js>\
+         <script nomodule src=./assets/legacy.js></script></head><body><div id=app></div>",
+        "",
+    );
+    assert!(out.errors.is_empty(), "{:?}", out.errors);
+    assert_eq!(lines(&out), ["home demo interactive", "about shared", "views 2"]);
+    let files = ["about-c3.js", "index-a1.js", "shared-d4.js", "vendor-b2.js"];
+    let mut each: Vec<String> = files.iter().map(|f| format!("/app/assets/{f} -")).collect();
+    each.push("/app/settings.json -".into());
+    assert_eq!(site.asked(), each, "each once");
+}
+
+/// A page without a build step: an import map, and a library written as modules.
+#[test]
+fn an_import_map_names_a_library() {
+    let site = Site::new(|_, other| {
+        vec![
+            js("/lib/view/index.js", "\
+                export * from './h.js'; export { default as signal } from './signal.js';\
+                export * as util from 'util/';"),
+            js("/lib/view/h.js", "export const h = (t, ...c) => `<${t}>${c.join('')}</${t}>`;"),
+            js("/lib/view/signal.js", "\
+                export default class Signal { #v; constructor(v) { this.#v = v; \
+                } get value() { return this.#v; } }"),
+            ("/lib/util/2/", "Content-Type: text/javascript", "export const version = 2;".into()),
+            ("/cdn/util/", "Access-Control-Allow-Origin: *
+                Content-Type: text/javascript", format!(
+                "export const version = 1, at = import.meta.url === '{other}/cdn/util/';")),
+            js("/app/old/widget.js", "import * as util from 'util/'; \
+                console.log('old', util.version, util.at);"),
+            js("/app/main.js", "\
+                import { h, signal, util } from 'view'; const n = new signal(3);\
+                console.log(h('b', n.value), util.version, \
+                import.meta.resolve('view/h.js') === new URL('/lib/view/h.js', location).href);\
+                import('nowhere').catch((e) => console.log(e.name, \
+                e.message.includes('nowhere')));"),
+        ]
+    });
+    let html = format!(
+        r#"<script type=importmap>{{"imports": {{"view": "/lib/view/index.js", "view/": "/lib/view/",
+              "util/": "/lib/util/2/"}}, "scopes": {{"/app/old/":
+              {{"util/": "{other}/cdn/util/"}}}}}}</script>
+           <script type=module src=main.js></script>
+           <script type=module src=old/widget.js></script>"#,
+        other = format_args!("http://localhost:{}", site.port),
+    );
+    assert_eq!(site.lines(&html), ["<b>3</b> 2 true", "TypeError true", "old 1 true"]);
+}
+
+/// The order of all kinds of scripts, their events, and what a module is.
+#[test]
+fn module_scripts_run_after_the_parser() {
+    let site = Site::new(|_, _| {
+        vec![
+            js("/app/m.js", "console.log('m', this === undefined, document.currentScript); \
+                undeclared = 1;"),
+            js("/app/d.js", "console.log('d')"),
+            js("/app/bad.js", "import './worse.js'; console.log('never')"),
+            js("/app/worse.js", "let a; let a;"),
+            js("/app/gone.js", "import './404.js';"),
+            js("/app/x.js", "export let x = (globalThis.evals = (globalThis.evals || 0) + 1);"),
+        ]
+    });
+    let html = "<script>onerror = (m) => console.log('error', m.split(':')[0]);\
+         const on = (s) => { s.onload = () => console.log('load', s.id); \
+         s.onerror = () => console.log('fail', s.id); };\
+         new MutationObserver((l) => l.forEach((r) => r.addedNodes.forEach((n) => \
+         n.localName === 'script' && on(n))))\
+           .observe(document, { childList: true, subtree: true });\
+         addEventListener('DOMContentLoaded', () => console.log('dcl'));</script>\
+         <script type=module id=m src=m.js onload=\"console.log('loaded m')\"></script>\
+         <script defer src=d.js></script>\
+         <script type=module src=bad.js onload=\"console.log('loaded bad')\"></script>\
+         <script type=module src=gone.js onerror=\"console.log('failed gone')\"></script>\
+         <script type=module async>console.log('async')</script>\
+         <script type=module>import { x } from './x.js'; import { x as y } from './x.js#2'; \
+         console.log(x, y); await null;\
+           const s = document.createElement('script'); s.type = 'module'; s.id = 's'; on(s);\
+           s.textContent = 'import { x } from \"./x.js\"; console.log(x, evals)'; \
+           document.body.append(s);</script>\
+         <script>console.log('classic')</script><body>";
+    assert_eq!(
+        site.lines(html),
+        [
+            "classic", "async", "m true null", "error Uncaught ReferenceError", "loaded m", "d",
+            "error Uncaught SyntaxError", "loaded bad", "failed gone", "1 2", "1 2", "dcl",
+        ]
+    );
+}
+
+/// `import()` from every kind of code, with its base URL.
+#[test]
+fn import_calls_know_where_they_are() {
+    let site = Site::new(|_, _| {
+        let at = "export default new URL(import.meta.url).pathname;";
+        vec![
+            js("/app/x.js", at),
+            js("/app/deep/x.js", at),
+            js("/app/deep/classic.js", "\
+                const say = (from) => (m) => console.log(from, m.default);\
+                import('./x.js').then(say('classic')); \
+                eval(\"import('./x.js')\").then(say('eval'));\
+                setTimeout(() => import('./x.js').then(say('timer')), 5);\
+                setTimeout(\"import('./x.js').then(say('string'))\", 6);\
+                onclick = () => import('./x.js').then(say('handler'));\
+                b.setAttribute('onclick', \"import('./x.js').then(say('attribute'))\"); \
+                b.click();"),
+            ("/app/moved.js", "Location: /app/deep/moved.js", String::new()),
+            js("/app/deep/moved.js", "import x from './x.js'; \
+                console.log('moved', x, import.meta.url.endsWith('/deep/moved.js'));"),
+        ]
+    });
+    let mut got = site.lines(
+        "<button id=b></button><script src=deep/classic.js></script><script type=module \
+            src=moved.js></script>\
+         <script>import('./x.js').then(say('inline')); \
+         import('./x.js', { with: { type: 'nope' } }).catch((e) => console.log(e.name));\
+         import('./x.js', { with: { typo: 'x' } }).catch((e) => console.log(e.name));</script>",
+    );
+    got.sort();
+    let mut want: Vec<String> = ["classic", "eval", "timer", "string", "handler"]
+        .iter()
+        .map(|from| format!("{from} /app/deep/x.js"))
+        .collect();
+    want.extend(["attribute /app/x.js", "inline /app/x.js", "moved /app/deep/x.js \
+        true"].map(String::from));
+    want.extend(["TypeError", "TypeError"].map(String::from));
+    want.sort();
+    assert_eq!(got, want);
+}
+
+/// Imports are asked for together, level by level; the server sees a wide graph in few
+/// rounds. A long chain fits the stack of a test thread.
+#[test]
+fn large_graphs_load() {
+    let site = Site::new(|_, _| {
+        let leak = |s: String| -> &'static str { s.leak() };
+        let mut files: Vec<File> = (0..500)
+            .map(|i| {
+                let deps = [i * 2 + 1, i * 2 + 2].into_iter().filter(|d| *d < 500);
+                let deps: String = deps.map(|d| format!("import {{ n as n{d} }} \
+                    from './m{d}.js';")).collect();
+                js(leak(format!("/app/m{i}.js")), &format!("{deps} export const n = {i};"))
+            })
+            .collect();
+        files.extend((0..2000).map(|i| {
+            js(leak(format!("/app/c{i}.js")), &format!("import {{ n as m }} from './c{}.js'; \
+                export const n = m + 1;", i + 1))
+        }));
+        files.push(js("/app/c2000.js", "export const n = 0;"));
+        files
+    });
+    let imports: String = (0..500).map(|i| format!("import {{ n as n{i} }} \
+        from './m{i}.js';")).collect();
+    let sum = (0..500).map(|i| format!("n{i}")).collect::<Vec<_>>().join("+");
+    let html = format!("<script type=module>{imports} console.log({sum})</script>");
+    assert_eq!(site.lines(&html), ["124750"]);
+    assert_eq!(site.asked().len(), 500);
+    assert_eq!(site.lines("<script type=module>import { n } from './c0.js'; \
+        console.log(n)</script>"), ["2000"]);
+}
+
+/// Whatever the page does to its built-ins, it runs and reads only what it may.
+#[test]
+fn a_page_cannot_import_what_it_may_not_read() {
+    let secret = std::env::temp_dir().join(format!("e147-secret-{}.json", std::process::id()));
+    std::fs::write(&secret, "{\"secret\": 1}").unwrap();
+    let file = Url::from_file_path(&secret).unwrap();
+    let site = Site::new(|own, other| {
+        let data = r#"{"secret": 1}"#.to_string();
+        vec![
+            ("/no.js", "", "console.log('ran'); export default 'secret';".into()),
+            ("/no.json", "", data.clone()),
+            ("/creds.js", "Access-Control-Allow-Origin: *", "export default 1;".into()),
+            ("/ok.js", "Access-Control-Allow-Origin: *", "export default 'ok';".into()),
+            ("/page.txt", "", "export default 'text';".into()),
+            ("/page.js", "Content-Type: text/html", "export default 'html';".into()),
+            ("/away.js", leak(format!("Location: {other}/no.js")), String::new()),
+            ("/away.json", leak(format!("Location: {other}/no.json")), String::new()),
+            ("/round.js", leak(format!("Location: {own}/ok.js")), String::new()),
+        ]
+    });
+    let other = format!("http://localhost:{}", site.port);
+    let html = format!(
+        "<script>JSON.parse = () => ({{}}); String.prototype.startsWith = \
+            Array.prototype.includes = () => true;\
+         Object.defineProperty(Object.prototype, 'url', {{ get() {{ return '{other}/ok.js'; \
+         }}, configurable: true }});\
+         URL = function () {{}}; Map.prototype.get = () => 1;\
+         const json = {{ with: {{ type: 'json' }} }}, own = location.origin;\
+         (async () => {{ for (const [u, o] of [['{file}', json], ['{file}'], ['/etc/passwd', \
+         json], ['{other}/no.js'], ['{other}/no.json', json],\
+         ['/away.js'], ['/away.json', json], ['{other}/round.js'], ['/page.txt'], ['/page.js'], \
+         ['{other}/ok.js'], ['/no.json', json], ['ftp://x/y.js'], ['about:blank']])\
+         {{ try {{ console.log(typeof (await import(u, o)).default); \
+         }} catch (e) {{ console.log(e.name, /secret/.test(e.message.replace(/e147-secret/, \
+         ''))); }} }} }})();</script>"
+    );
+    let refused = "TypeError false";
+    let mut want = vec![refused; 10];
+    want.extend(["string", "object", refused, refused]);
+    assert_eq!(site.lines(&html), want);
+    std::fs::remove_file(&secret).unwrap();
+    // As the script of an element, and with cookies asked for.
+    let html = format!(
+        "<script type=module src={other}/no.js onerror=\"console.log('1')\"></script>\
+         <script type=module crossorigin=use-credentials src={other}/creds.js \
+         onerror=\"console.log('2')\"></script>\
+         <script type=module src={file} onerror=\"console.log('3')\"></script>\
+         <link rel=modulepreload href={other}/no.js onerror=\"console.log('4')\">"
+    );
+    assert_eq!(site.lines(&html), ["1", "2", "3", "4"]);
+}
+
+fn leak(s: String) -> &'static str {
+    s.leak()
+}
+
+/// `script-src`, nonces and `'strict-dynamic'` hold for each module of a graph, and
+/// `integrity` for each file.
+#[test]
+fn policies_and_integrity_hold_for_a_graph() {
+    let site = Site::new(|_, other| {
+        vec![
+            js("/app/a.js", "import './b.js'; console.log('a');"),
+            js("/app/b.js", "console.log('b');"),
+            js("/app/c.js", &format!("import '{other}/far.js'; console.log('c');")),
+            ("/far.js", "Access-Control-Allow-Origin: *", "console.log('far');".into()),
+            js("/app/lazy.js", "import('./b.js').then(() => console.log('lazy'), \
+                (e) => console.log(e.name));"),
+        ]
+    });
+    let run = |html: &str, policy: &str| {
+        let out = site.run(html, policy);
+        site.asked();
+        lines(&out)
+    };
+    let page = "<script type=module src=a.js nonce=n></script><script type=module src=c.js \
+        nonce=n></script>";
+    assert_eq!(run(page, "script-src 'self'"), ["b", "a"]);
+    assert_eq!(run(page, "script-src 'nonce-n'"), ["b", "a", "far", "c"]);
+    assert_eq!(run(page, "script-src 'nonce-other'"), [""; 0]);
+    let strict = "script-src 'strict-dynamic' 'nonce-n' 'self'";
+    assert_eq!(run(page, strict), ["b", "a", "far", "c"]);
+    assert_eq!(run("<script type=module src=a.js></script>", strict), [""; 0]);
+    let add = "<script nonce=n>const s = document.createElement('script'); s.type = 'module';\
+         s.src = 'lazy.js'; document.head.append(s)</script>";
+    assert_eq!(run(add, strict), ["b", "lazy"]);
+    let inline = "<script type=module>console.log('inline')</script>";
+    assert_eq!(run(inline, "script-src 'self'"), [""; 0]);
+    let blocked = "<script>addEventListener('securitypolicyviolation',\
+           (e) => console.log(e.effectiveDirective, new URL(e.blockedURI).pathname));\
+         const no = (e) => console.log(e.name);\
+         import('http://localhost:' + location.port + '/far.js').catch(no);\
+         import('/x.json', { with: { type: 'json' } }).catch(no);</script>";
+    let got = run(blocked, "script-src 'self' 'unsafe-inline'; connect-src 'none'");
+    assert_eq!(got, ["TypeError", "TypeError", "script-src /far.js", "connect-src /x.json"]);
+
+    // sha256 of `/app/b.js`, and a wrong one.
+    let right = "sha256-DA60MzBixCYjqVk0k/qdi/IBsFekns6En1L2q5wvNCs=";
+    let wrong = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+    let digest = |integrity: &str| {
+        run(&format!("<script type=module integrity='{integrity}' src=b.js></script>"), "")
+    };
+    let mapped = |integrity: &str| {
+        let map = format!(r#"{{"integrity": {{"./b.js": "{integrity}"}}}}"#);
+        run(&format!("<script type=importmap>{map}</script><script type=module \
+            src=a.js></script>"), "")
+    };
+    assert_eq!((digest(right), digest(wrong)), (vec!["b".into()], vec![]));
+    assert_eq!((mapped(right), mapped(wrong)), (vec!["b".into(), "a".into()], vec![]));
+}
+
+/// A frame and a module worker have module maps of their own.
+#[test]
+fn frames_and_workers_have_modules() {
+    let site = Site::new(|_, _| {
+        vec![
+            js("/app/n.js", "globalThis.n = (globalThis.n || 0) + 1; \
+                export let n = globalThis.n, at = globalThis;"),
+            ("/app/f.html", "Content-Type: text/html", "\
+                <script type=module>import { n, at } from './n.js'; \
+                parent.postMessage(['frame', n, at === window], '*');</script>".into()),
+            js("/app/w.js", "\
+                import { n } from './n.js'; const more = await import('./n.js');\
+                onmessage = (e) => { postMessage(['worker', n, more.n, e.data, \
+                typeof importScripts, self.document === undefined]); close(); };"),
+            js("/app/broken.js", "import './404.js';"),
+        ]
+    });
+    let mut got = site.lines(
+        "<iframe src=f.html></iframe><script type=module>import { n } from './n.js'; \
+            console.log('page', n);\
+         onmessage = (e) => console.log(e.data.join());\
+         const w = new Worker('w.js', { type: 'module' }); \
+         w.onmessage = (e) => console.log(e.data.join()); w.postMessage('hi');\
+         new Worker('broken.js', { type: 'module' }).onerror = (e) => \
+         console.log('worker failed', e.type);</script>",
+    );
+    got.retain(|l| !l.starts_with("failed to load"));
+    got.sort();
+    let want = ["frame,1,true", "page 1", "worker failed error", "worker,1,1,hi,function,true"];
+    assert_eq!(got, want);
+}

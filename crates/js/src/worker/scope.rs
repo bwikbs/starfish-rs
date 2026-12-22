@@ -13,10 +13,10 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::sync::Arc;
 use std::time::Duration;
 
-use boa_engine::builtins::promise::PromiseState;
+use boa_engine::object::builtins::JsPromise;
 use boa_engine::object::ObjectInitializer;
 use boa_engine::{
-    Context, Finalize, JsData, JsError, JsObject, JsResult, JsString, JsValue, Module,
+    Context, Finalize, JsData, JsError, JsObject, JsResult, JsString, JsValue,
     NativeFunction, Script, Source, Trace,
 };
 use starfish_dom::Document;
@@ -37,7 +37,8 @@ const POLL_MS: u64 = 2;
 pub(super) struct Job {
     pub url: Url,
     pub name: String,
-    pub module: bool,
+    /// E147-M5: a module, asked for with cookies when `true`.
+    pub module: Option<bool>,
     pub rx: Receiver<ToWorker>,
     pub tx: Sender<FromWorker>,
     /// `terminate()` on the page side.
@@ -77,15 +78,19 @@ pub(super) fn run(job: Job) {
     // `.test` hosts resolve to loopback), share the page's jar and timeout
     // once loaders can be handed to threads.
     let loader = RouterLoader::for_wpt(Duration::from_secs(30));
-    let code = match loader.fetch(&url) {
-        Ok(res) => decode(&res.bytes),
-        Err(_) => {
-            let _ = tx.send(FromWorker::LoadFailed);
-            return;
-        }
+    let code = match module {
+        Some(_) => Ok(String::new()), // E147-M5: `dom::module` fetches it
+        None => loader.fetch(&url).map(|res| decode(&res.bytes)),
+    };
+    let Ok(code) = code else {
+        let _ = tx.send(FromWorker::LoadFailed);
+        return;
     };
     // Declared after `loader`, so dropped first (`DomState` points at it).
-    let mut ctx = Context::default();
+    let mut ctx = Context::builder()
+        .module_loader(Rc::new(dom::module::Loader)) // E147-M2
+        .build()
+        .unwrap_or_default();
     let sink = crate::console::install(&mut ctx);
     let doc = Rc::new(RefCell::new(Document::new()));
     crate::globals::install(&mut ctx, &doc, &url, &loader, None, VIEWPORT_WIDTH.into());
@@ -95,14 +100,26 @@ pub(super) fn run(job: Job) {
     }
     let ctx = &mut ctx;
     let _ = tx.send(FromWorker::Alive);
-    match parse(ctx, &code, &url, module) {
-        Ok(script) => {
-            if let Err(e) = evaluate(ctx, script) {
-                report(ctx, e);
+    let done = match module {
+        Some(cookies) => match dom::module::run_worker(ctx, &url, cookies) {
+            Ok(done) => Some(Ok(watch(ctx, &done))),
+            Err(text) => {
+                let level = crate::ConsoleLevel::Error;
+                let _ = tx.send(FromWorker::Console(crate::ConsoleMessage { level, text }));
+                None
             }
+        },
+        None => {
+            let src = Source::from_bytes(&code).with_path(Path::new(url.as_str()));
+            let script = Script::parse(src, None, ctx).ok();
+            script.map(|s| s.evaluate(ctx).map(|_| ()))
         }
+    };
+    match done {
+        Some(Ok(())) => {}
+        Some(Err(e)) => report(ctx, e),
         // A script that does not parse fires a plain `error` at the Worker.
-        Err(_) => {
+        None => {
             let _ = tx.send(FromWorker::LoadFailed);
             dom::clear_loader(ctx);
             return;
@@ -148,34 +165,10 @@ fn decode(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
-/// The worker's script, parsed.
-enum Parsed {
-    Classic(Script),
-    Module(Module),
-}
-
-/// Parse the worker's script, classic or (`type: 'module'`) module.
-fn parse(ctx: &mut Context, code: &str, url: &Url, module: bool) -> JsResult<Parsed> {
-    let src = Source::from_bytes(code).with_path(Path::new(url.as_str()));
-    Ok(match module {
-        true => Parsed::Module(Module::parse(src, None, ctx)?),
-        false => Parsed::Classic(Script::parse(src, None, ctx)?),
-    })
-}
-
-fn evaluate(ctx: &mut Context, script: Parsed) -> JsResult<()> {
-    let m = match script {
-        Parsed::Classic(s) => return s.evaluate(ctx).map(|_| ()),
-        Parsed::Module(m) => m,
-    };
-    // shortcut: a module worker runs one module; `import` of another fails
-    // (no module loader), add one over the worker's loader when needed.
-    let done = m.load_link_evaluate(ctx);
-    ctx.run_jobs()?;
-    match done.state() {
-        PromiseState::Rejected(e) => Err(JsError::from_opaque(e)),
-        _ => Ok(()),
-    }
+/// E147-M5: report what the module whose end is `done` throws, now or later.
+fn watch(ctx: &mut Context, done: &JsPromise) {
+    let report = NativeFunction::from_fn_ptr(report_value).to_js_function(ctx.realm());
+    let _ = done.then(None, Some(report), ctx);
 }
 
 /// Add the worker globals (`scope.js`) and the host state its natives use.

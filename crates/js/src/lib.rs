@@ -23,6 +23,7 @@ mod collect;
 mod console;
 mod dom;
 mod frames; // E99-M3
+mod importmap; // E147-M4
 mod globals;
 #[cfg(feature = "idb")]
 mod idb; // E106-M2
@@ -393,6 +394,7 @@ impl ScriptSession {
         let hooks = Rc::new(dom::csp::Hooks);
         let mut ctx = Context::builder()
             .host_hooks(hooks)
+            .module_loader(Rc::new(dom::module::Loader)) // E147-M2
             .build()
             .unwrap_or_default();
         let console_sink = console::install(&mut ctx);
@@ -997,7 +999,42 @@ fn run_collected(
     let mut executed = 0;
     dom::write::set_loading(ctx, true); // E105-M3b
     dom::script::scan(ctx); // E143-M5
-    for src in scripts {
+    let mut scripts = scripts.into_iter().peekable();
+    while let Some(src) = scripts.next() {
+        // E147-M3: what is not a classic script. The graphs the parser would start to
+        // load one after another are loaded together.
+        use collect::What;
+        match src.what {
+            What::Classic => {}
+            What::Load | What::Preload => {
+                let (mut links, mut modules) = (Vec::new(), Vec::new());
+                let mut next = Some(src);
+                while let Some(src) = next {
+                    let list = if src.what == What::Load { &mut modules } else { &mut links };
+                    list.push(src.id);
+                    next = scripts.next_if(|s| matches!(s.what, What::Load | What::Preload));
+                }
+                dom::module::start(ctx, &links, &modules, true);
+                continue;
+            }
+            What::ImportMap => {
+                dom::module::import_map(ctx, src.id);
+                continue;
+            }
+            What::Module => {
+                dom::module::run(ctx, src.id);
+                executed += 1;
+                if let Err(e) = ctx.run_jobs() {
+                    thrown(ctx, &e, errors);
+                }
+                continue;
+            }
+            What::End => {
+                dom::write::become_ready(ctx, "interactive");
+                continue;
+            }
+        }
+        dom::script::came_from(ctx, src.id, src.base.clone());
         // E95-M6: `document.currentScript` is the element while it runs.
         let ran = src.code.as_ref().map(|code| dom::script::eval_as(ctx, Some(src.id), code));
         match ran {
@@ -1596,14 +1633,14 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
     }
 
     #[test]
-    fn module_and_data_types_skipped() {
+    fn data_types_skipped() {
         let (_doc, out) = run("<script type='module'>console.log('m')</script>\
              <script type='application/json'>{}</script>\
              <script type='text/coffeescript'>console.log('c')</script>\
              <script type='text/javascript'>console.log('classic')</script>");
-        assert_eq!(out.executed, 1, "only the classic script runs");
-        assert_eq!(out.console.len(), 1);
-        assert_eq!(out.console[0].text, "classic");
+        assert_eq!(out.executed, 2, "the classic script and the module run");
+        let lines: Vec<&str> = out.console.iter().map(|m| m.text.as_str()).collect();
+        assert_eq!(lines, ["classic", "m"]); // E147-M3: a module runs after the parser
     }
 
     #[test]

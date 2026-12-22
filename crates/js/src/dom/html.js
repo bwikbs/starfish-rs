@@ -221,6 +221,17 @@
   // `async` is on for a script made by `createElement` until it is set.
   // shortcut: such a script answers `false`; it loads the same either way.
   accessor(g.HTMLScriptElement.prototype, 'async', ...kinds.bool('async'));
+  // E147-M3
+  define(g.HTMLScriptElement, 'supports', {
+    value: function supports(type) {
+      if (!arguments.length) {
+        throw new TypeError("Failed to execute 'supports' on 'HTMLScriptElement': 1 argument "
+          + 'required, but only 0 present.');
+      }
+      return ['classic', 'module', 'importmap'].includes(String(type));
+    },
+    writable: true, enumerable: true, configurable: true,
+  });
   // From the page's corner, without transforms.
   const fromPage = (el, side) => {
     let v = el['offset' + side];
