@@ -3205,6 +3205,43 @@ el.remove();\
         );
     }
 
+    /// Milliseconds `js` takes in a page with `body`; the best of three.
+    fn best_ms(body: &str, js: &str) -> f64 {
+        let page = format!(
+            "{body}<script>var best=1e9; for (let k=0; k<3; k++) {{ const t=Date.now(); {js};\
+             best=Math.min(best, Date.now()-t); }} console.log(best)</script>"
+        );
+        log_of(&page).parse().unwrap()
+    }
+
+    // E144-M11: a script that appends to an element by its id as a global.
+    #[test]
+    fn a_global_name_is_not_looked_up_in_the_whole_document_again() {
+        let js = "for (let i=0; i<200; i++) { here.append('x'); window.missing; }";
+        let small = best_ms("<div id=here></div>", js);
+        let large = best_ms(&format!("<div id=here></div>{}", "<i></i>".repeat(30_000)), js);
+        assert!(large <= 20.0 * small.max(5.0), "small: {small} ms, large: {large} ms");
+    }
+
+    // E144-M11: names come and go.
+    #[test]
+    fn global_names_follow_the_document() {
+        assert_eq!(
+            log_of(
+                "<body><i id=one></i><script>var r=[], has=(k)=>r.push(k in window);\
+                 var e=document.createElement('i');\
+                 has('two'); e.id='two'; has('two'); document.body.append(e); r.push(two===e);\
+                 e.id='three'; has('two'); r.push(three===e); one.id='three'; r.push(three.length);\
+                 e.remove(); r.push(three.id);\
+                 document.body.insertAdjacentHTML('beforeend','<img name=pic>');\
+                 r.push(pic.localName); document.querySelector('img').removeAttribute('name');\
+                 has('pic');\
+                 console.log(r.join())</script>"
+            ),
+            "false,false,true,false,true,2,three,img,false"
+        );
+    }
+
     // E144-M4: a stream through a transform into a sink, and a body as a stream.
     #[test]
     fn streams_pipe_and_response_bodies() {

@@ -221,6 +221,8 @@ pub(crate) struct DomState {
 
     // --- E33-M3: custom element registry ---
     pub custom: custom_elements::Registry, // E144-M2
+    #[unsafe_ignore_trace]
+    pub named: RefCell<html::NameIndex>, // E144-M11
 
     // --- E52-M2: NodeIterator / TreeWalker registry ---
     /// All live `NodeIterator`/`TreeWalker`s. Each may hold a traced filter
@@ -541,6 +543,7 @@ pub(crate) fn install(
         history_entries: Default::default(),
         history_length: std::cell::Cell::new(1),
         custom: Default::default(), // E33-M3
+        named: Default::default(),
         walkers: boa_gc::GcRefCell::new(traversal::WalkerRegistry::default()), // E52-M2
         ranges: boa_gc::GcRefCell::new(range::RangeRegistry::default()), // E57-M3
         selection: Default::default(), // E101-M2

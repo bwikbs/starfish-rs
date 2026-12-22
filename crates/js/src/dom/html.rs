@@ -4,6 +4,8 @@ use boa_engine::object::ObjectInitializer;
 use boa_engine::property::Attribute;
 use boa_engine::{js_string, Context, JsObject, JsResult, JsValue, NativeFunction, Source};
 
+use starfish_dom::{Document, NodeId};
+
 use super::NodeHandle;
 
 const SHIM: &str = include_str!("html.js");
@@ -78,16 +80,60 @@ pub(crate) fn version(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> 
 fn named(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = super::node::arg_node(args, 0)?;
     let name = super::node::arg_str(args, 1, ctx)?;
-    let found: Vec<_> = {
+    let found = {
+        let host = ctx.realm().host_defined();
         let doc = h.shared.borrow();
-        let fits = |&n: &starfish_dom::NodeId| {
-            let by_name = matches!(doc.tag_name(n), Some("embed" | "form" | "img" | "object"));
-            doc.get_attribute(n, "id") == Some(&name)
-                || by_name && doc.get_attribute(n, "name") == Some(&name)
-        };
-        super::document::descendants(&doc, h.id).filter(fits).collect()
+        let mut index = host.get::<super::DomState>().map(|s| s.named.borrow_mut());
+        let mut unkept = NameIndex::default();
+        index.as_deref_mut().unwrap_or(&mut unkept).find(&doc, h.id, &name)
     };
     super::node::nodes_to_array(&found, ctx)
+}
+
+/// E144-M11: which nodes have a name asked for before. Kept over changes of the
+/// tree: a script that appends to the element of a global each time around a loop
+/// must not look through the document each time.
+#[derive(Default)]
+pub(crate) struct NameIndex {
+    /// The list of [`Document::renamed`] the entries know.
+    epoch: u32,
+    /// By name: how many nodes and renamed nodes were looked at, and those with it.
+    names: std::collections::HashMap<String, (u32, usize, Vec<NodeId>)>,
+}
+
+impl NameIndex {
+    /// The elements `name` names in the tree of `root`, in tree order.
+    fn find(&mut self, doc: &Document, root: NodeId, name: &str) -> Vec<NodeId> {
+        let fits = |&n: &NodeId| {
+            doc.get_attribute(n, "id") == Some(name)
+                || doc.get_attribute(n, "name") == Some(name)
+                    && matches!(doc.tag_name(n), Some("embed" | "form" | "img" | "object"))
+        };
+        let (epoch, renamed) = doc.renamed();
+        if self.epoch != epoch {
+            *self = NameIndex { epoch, names: Default::default() };
+        }
+        let start = || (0, renamed.len(), Vec::new());
+        let (nodes, seen, with) = self.names.entry(name.to_string()).or_insert_with(start);
+        with.retain(fits);
+        for &n in &renamed[*seen..] {
+            if n.index() < *nodes && fits(&n) && !with.contains(&n) {
+                with.push(n);
+            }
+        }
+        with.extend((*nodes..doc.node_count()).map(NodeId::from_index).filter(fits));
+        (*nodes, *seen) = (doc.node_count(), renamed.len());
+        let shadow = |n| matches!(doc.kind(n), starfish_dom::NodeKind::ShadowRoot(_));
+        let inside = |&n: &NodeId| {
+            let up = |&n: &NodeId| doc.parent(n).filter(|_| !shadow(n));
+            std::iter::successors(Some(n), up).any(|n| n == root)
+        };
+        let found: Vec<NodeId> = with.iter().copied().filter(inside).collect();
+        if found.len() < 2 {
+            return found;
+        }
+        super::document::descendants(doc, root).filter(fits).collect()
+    }
 }
 
 /// E114-M3: `reset(control)`: its reset algorithm.
