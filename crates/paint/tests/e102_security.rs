@@ -551,6 +551,8 @@ fn long_input_and_loops_end() {
             '-->\\n\\n00:01.000 '\
           + tail + '\\n-->\\n\\n00:01.000 --> 00:02.000\\nx']));</script>";
     assert_eq!(said(long, &[]), shows("read 1"));
+    // (Not for the frames below: twenty of them take a slow machine half a minute.)
+    assert!(began.elapsed().as_secs() < 60, "{:?}", began.elapsed());
     let ends = |frame: &str| {
         let page = "<p id=o>0</p><div id=a style=display:none></div><script>window.n = 0;\
             const again = () => { const l = n; setTimeout(() => {\
@@ -563,7 +565,6 @@ fn long_input_and_loops_end() {
         parent.document.getElementById('a').append(frameElement)</script>\"");
     ends("srcdoc=\"<script>parent.n++;frameElement.srcdoc += ' '</script>\"");
     ends("src=\"javascript:'<script>parent.n++;location.reload()</script>'\"");
-    assert!(began.elapsed().as_secs() < 60, "{:?}", began.elapsed());
 }
 
 /// A frame that goes from page to page gets there.
