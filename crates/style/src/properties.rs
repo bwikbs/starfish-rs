@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use starfish_css::{parse_component_values, Component, Declaration, Rgba};
 use starfish_dom::{Document, NodeId};
 
+use crate::space::{SpaceFn, TransformBox}; // E148-M1
 use crate::grid;
 use crate::computed::{ShapeCmd, ShapeControl, ShapeFrom, ShapeKind}; // E138-M4
 use crate::computed::{
@@ -1938,40 +1939,78 @@ pub(crate) fn apply_declaration(
         "transform" => {
             if let Some(t) = parse_transform(comps, em_basis, rem, vp) {
                 style.transform = t;
+                style.transform_declared = true; // E148-M4
             }
         }
         "transform-origin" => {
-            if let Some(o) = parse_transform_origin(comps, em_basis, rem, vp) {
-                style.transform_origin = o;
+            if let Some((x, y, z)) = parse_transform_origin(comps, em_basis, rem, vp) {
+                style.transform_origin = (x, y);
+                style.transform_origin_declared = true; // E148-M4
+                if z != 0.0 || style.space.is_some() {
+                    style.space.get_or_insert_with(Box::default).origin_z = z;
+                }
             }
         }
         // individual transform properties (E45-M1)
         "translate" => {
             if is_none_kw(comps) {
                 individual_transform_mut(style).translate = None;
-            } else if let Some(t) = parse_translate(comps, em_basis, rem, vp) {
-                individual_transform_mut(style).translate = Some(t);
+            } else if let Some((x, y, z)) = parse_translate(comps, em_basis, rem, vp) {
+                let own = individual_transform_mut(style);
+                (own.translate, own.translate_z) = (Some((x, y)), z);
             }
         }
         "rotate" => {
             if is_none_kw(comps) {
                 individual_transform_mut(style).rotate = None;
-            } else if let Some(r) = parse_rotate(comps) {
-                individual_transform_mut(style).rotate = Some(r);
+            } else if let Some((angle, axis)) = parse_rotate(comps) {
+                let own = individual_transform_mut(style);
+                (own.rotate, own.rotate_axis) = (Some(angle), axis);
             }
         }
         "scale" => {
             if is_none_kw(comps) {
                 individual_transform_mut(style).scale = None;
-            } else if let Some(s) = parse_scale(comps) {
-                individual_transform_mut(style).scale = Some(s);
+            } else if let Some((x, y, z)) = parse_scale(comps) {
+                let own = individual_transform_mut(style);
+                (own.scale, own.scale_z) = (Some((x, y)), z);
             }
         }
-        // E45-M3: 3D presentation properties. `perspective`/`perspective-origin`
-        // are accepted (so the declaration doesn't error) but ignored — true 3D
-        // is a non-goal. `transform-style`/`backface-visibility` set tiny flags.
-        "perspective" | "perspective-origin" => {
-            // parse-and-ignore: nothing stored (no rendering effect in MVP).
+        // E148-M1
+        "perspective" => {
+            let distance = match comps {
+                _ if is_none_kw(comps) => Some(None),
+                [c] => match comp_length_pct(c, em_basis, rem, vp) {
+                    Some(LengthPct::Px(v)) if v >= 0.0 => Some(Some(v)),
+                    _ => None,
+                },
+                _ => None,
+            };
+            if let Some(d) = distance {
+                style.space.get_or_insert_with(Box::default).perspective = d;
+            }
+        }
+        "perspective-origin" => {
+            if let Some(o) = parse_position(comps, em_basis, rem, vp) {
+                style.space.get_or_insert_with(Box::default).perspective_origin = o;
+            }
+        }
+        "transform-box" => {
+            let of = |k: &str| {
+                Some(match k.to_ascii_lowercase().as_str() {
+                    "content-box" => TransformBox::ContentBox,
+                    "border-box" => TransformBox::BorderBox,
+                    "fill-box" => TransformBox::FillBox,
+                    "stroke-box" => TransformBox::StrokeBox,
+                    "view-box" => TransformBox::ViewBox,
+                    _ => return None,
+                })
+            };
+            if let [Component::Keyword(k)] = comps {
+                if let Some(b) = of(k) {
+                    style.space.get_or_insert_with(Box::default).transform_box = b;
+                }
+            }
         }
         "transform-style" => {
             if let [Component::Keyword(k)] = comps {
@@ -2100,7 +2139,7 @@ pub(crate) fn apply_declaration(
             }
         }
         "object-position" => {
-            if let Some(p) = parse_transform_origin(comps, em_basis, rem, vp) {
+            if let Some(p) = parse_position(comps, em_basis, rem, vp) {
                 style.object_position = p;
             }
         }
@@ -2376,8 +2415,9 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "text-wrap" | "text-wrap-mode" | "text-wrap-style" => c!(text_wrap),
         "-webkit-line-clamp" | "line-clamp" => c!(line_clamp, line_clamp_legacy),
         "-webkit-box-orient" => c!(box_orient_vertical),
-        // Accepted, nothing stored.
-        "perspective" | "perspective-origin" => {}
+        "perspective" => b!(space: perspective),
+        "perspective-origin" => b!(space: perspective_origin),
+        "transform-box" => b!(space: transform_box),
         "writing-mode" => c!(writing_mode),
         "text-orientation" => c!(text_orientation),
         "container-type" => c!(container_type),
@@ -2636,11 +2676,26 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "grid-auto-flow" => c!(grid_auto_flow_dense, grid_auto_flow_column),
         "grid-auto-columns" => c!(grid_auto_columns),
         "grid-auto-rows" => c!(grid_auto_rows),
-        "transform" => c!(transform),
-        "transform-origin" => c!(transform_origin),
-        "translate" => b!(individual_transform: translate),
-        "rotate" => b!(individual_transform: rotate),
-        "scale" => b!(individual_transform: scale),
+        "transform" => {
+            c!(transform);
+            dst.transform_declared = true; // E148-M4
+        }
+        "transform-origin" => {
+            c!(transform_origin, transform_origin_declared);
+            b!(space: origin_z);
+        }
+        "translate" => {
+            b!(individual_transform: translate);
+            b!(individual_transform: translate_z);
+        }
+        "rotate" => {
+            b!(individual_transform: rotate);
+            b!(individual_transform: rotate_axis);
+        }
+        "scale" => {
+            b!(individual_transform: scale);
+            b!(individual_transform: scale_z);
+        }
         "transform-style" => c!(transform_style_preserve3d),
         "backface-visibility" => c!(backface_visibility_hidden),
         "filter" => c!(filter),
@@ -4327,7 +4382,7 @@ fn parse_bg_position_list(
 ) -> Vec<(LengthPct, LengthPct)> {
     split_layers(comps)
         .into_iter()
-        .filter_map(|g| parse_transform_origin(g, em, rem, vp))
+        .filter_map(|g| parse_position(g, em, rem, vp))
         .collect()
 }
 
@@ -4596,9 +4651,8 @@ fn split_top_level_commas(s: &str) -> Vec<String> {
 
 // --- transforms (E5-M3) ---
 
-/// `none` → empty list; else parse each `Function` left-to-right. An
-/// unrecognized / malformed function is skipped (lenient). Returns `None` (leave
-/// unchanged) only when nothing parseable is present and it isn't `none`.
+/// `none` → empty list; else parse each `Function` left-to-right. `None` (leave
+/// unchanged) for anything else.
 fn parse_transform(
     comps: &[Component],
     em: f32,
@@ -4612,10 +4666,13 @@ fn parse_transform(
     }
     let mut out = Vec::new();
     for c in comps {
-        if let Component::Function { name, raw_args } = c {
-            if let Some(f) = parse_transform_fn(name, raw_args, em, rem, vp) {
-                out.push(f);
-            }
+        // E148-M1: one that is not known makes the declaration invalid.
+        let Component::Function { name, raw_args } = c else { return None };
+        match parse_transform_fn(name, raw_args, em, rem, vp) {
+            Some(f) => out.push(f),
+            // A length this cannot compute (`max(50%, 1em)`) leaves out just that.
+            None if raw_args.contains('(') => {}
+            None => return None,
         }
     }
     if out.is_empty() {
@@ -4682,96 +4739,39 @@ fn parse_transform_fn(
             }
             Some(TransformFn::Matrix(m))
         }
-        // E45-M2: 3D transform functions, flattened to existing 2D `TransformFn`
-        // variants (no perspective in M2). See docs/ROADMAP-epic45.md (E45-M2).
-        "translate3d" => {
-            // translate3d(x, y, z) → Translate(x, y); z ignored (no perspective).
-            let x = parse_length_pct(args.first()?, em, rem, vp)?;
-            let y = match args.get(1) {
-                Some(s) => parse_length_pct(s, em, rem, vp)?,
-                None => LengthPct::Px(0.0),
-            };
-            Some(TransformFn::Translate(x, y))
-        }
-        // translateZ(z) → identity translate (z ignored without perspective).
-        "translatez" => {
-            // Validate the argument is a length, but the result is identity.
-            parse_length_pct(args.first()?, em, rem, vp)?;
-            Some(TransformFn::Translate(LengthPct::Px(0.0), LengthPct::Px(0.0)))
-        }
-        "scale3d" => {
-            // scale3d(sx, sy, sz) → Scale(sx, sy); sz dropped.
-            let sx = parse_num(args.first()?)?;
-            let sy = parse_num(args.get(1)?)?;
-            Some(TransformFn::Scale(sx, sy))
-        }
-        // scaleZ(sz) → identity scale.
-        "scalez" => {
-            parse_num(args.first()?)?;
-            Some(TransformFn::Scale(1.0, 1.0))
-        }
-        // rotateX(a) → vertical foreshortening: Scale(1, cos a). cos may be < 0
-        // past 90° — keep the sign (matches the flattened projection).
-        "rotatex" => {
-            let a = parse_angle_rad(args.first()?)?;
-            Some(TransformFn::Scale(1.0, a.cos()))
-        }
-        // rotateY(a) → horizontal foreshortening: Scale(cos a, 1).
-        "rotatey" => {
-            let a = parse_angle_rad(args.first()?)?;
-            Some(TransformFn::Scale(a.cos(), 1.0))
-        }
-        // rotateZ(a) → in-plane rotation, identical to rotate().
+        // E148-M1: the functions of CSS Transforms 2.
         "rotatez" => Some(TransformFn::Rotate(parse_angle_rad(args.first()?)?)),
-        "rotate3d" => {
-            // rotate3d(x, y, z, a): flatten by dominant axis.
-            if args.len() != 4 {
-                return None;
-            }
-            let x = parse_num(&args[0])?;
-            let y = parse_num(&args[1])?;
-            let z = parse_num(&args[2])?;
-            let a = parse_angle_rad(&args[3])?;
-            let len = (x * x + y * y + z * z).sqrt();
-            if len == 0.0 {
-                // Degenerate axis → identity.
-                return Some(TransformFn::Scale(1.0, 1.0));
-            }
-            let (nx, ny, nz) = (x / len, y / len, z / len);
-            const EPS: f32 = 1e-3;
-            if ny.abs() < EPS && nz.abs() < EPS {
-                // ~x axis → rotateX flatten.
-                Some(TransformFn::Scale(1.0, a.cos()))
-            } else if nx.abs() < EPS && nz.abs() < EPS {
-                // ~y axis → rotateY flatten.
-                Some(TransformFn::Scale(a.cos(), 1.0))
-            } else if nx.abs() < EPS && ny.abs() < EPS {
-                // ~z axis → in-plane rotate.
-                Some(TransformFn::Rotate(a))
-            } else {
-                // General axis (MVP): treat as a z-rotation scaled by the
-                // normalized z component; predominantly-out-of-plane axes
-                // collapse toward identity. This is an approximation.
-                Some(TransformFn::Rotate(a * nz))
-            }
+        name => parse_space_fn(name, &args, em, rem, vp).map(SpaceFn::plain),
+    }
+}
+
+/// E148-M1: a function that can leave the plane.
+fn parse_space_fn(name: &str, args: &[String], em: f32, rem: f32, vp: Viewport) -> Option<SpaceFn> {
+    let length = |s: &String| match parse_length_pct(s, em, rem, vp)? {
+        LengthPct::Px(v) => Some(v),
+        _ => None,
+    };
+    let zero = LengthPct::Px(0.0);
+    let axis = |x, y, z, a: &String| Some(SpaceFn::Rotate([x, y, z], parse_angle_rad(a)?));
+    match (name, args) {
+        ("translate3d", [x, y, z]) => Some(SpaceFn::Translate(
+            parse_length_pct(x, em, rem, vp)?,
+            parse_length_pct(y, em, rem, vp)?,
+            length(z)?,
+        )),
+        ("translatez", [z]) => Some(SpaceFn::Translate(zero, zero, length(z)?)),
+        ("scale3d", [x, y, z]) => Some(SpaceFn::Scale(parse_num(x)?, parse_num(y)?, parse_num(z)?)),
+        ("scalez", [z]) => Some(SpaceFn::Scale(1.0, 1.0, parse_num(z)?)),
+        ("rotatex", [a]) => axis(1.0, 0.0, 0.0, a),
+        ("rotatey", [a]) => axis(0.0, 1.0, 0.0, a),
+        ("rotate3d", [x, y, z, a]) => axis(parse_num(x)?, parse_num(y)?, parse_num(z)?, a),
+        ("perspective", [d]) if d.trim().eq_ignore_ascii_case("none") => {
+            Some(SpaceFn::Perspective(f32::INFINITY))
         }
-        // perspective(len) → identity in M2; the `perspective` PROPERTY is E45-M3.
-        "perspective" => {
-            // Validate the argument is a length, but ignore it.
-            parse_length_pct(args.first()?, em, rem, vp)?;
-            Some(TransformFn::Scale(1.0, 1.0))
-        }
-        "matrix3d" => {
-            // matrix3d(m0..m15): extract the 2D affine (column-major 4x4):
-            // a=m0, b=m1, c=m4, d=m5, e=m12, f=m13 → Matrix([a,b,c,d,e,f]).
-            if args.len() != 16 {
-                return None;
-            }
-            let mut m = [0.0f32; 16];
-            for (i, ai) in args.iter().enumerate() {
-                m[i] = parse_num(ai)?;
-            }
-            Some(TransformFn::Matrix([m[0], m[1], m[4], m[5], m[12], m[13]]))
+        ("perspective", [d]) => length(d).filter(|d| *d >= 0.0).map(SpaceFn::Perspective),
+        ("matrix3d", args) => {
+            let m: Option<Vec<f32>> = args.iter().map(|a| parse_num(a)).collect();
+            m?.try_into().ok().map(SpaceFn::Matrix)
         }
         _ => None,
     }
@@ -4779,7 +4779,11 @@ fn parse_transform_fn(
 
 /// `<number>` (bare): "2", "1.5", "-0.5".
 fn parse_num(s: &str) -> Option<f32> {
-    s.trim().parse::<f32>().ok()
+    let plain = s.trim().parse::<f32>().ok().filter(|v| v.is_finite());
+    // E148-M1: or a math function.
+    let math = || starfish_css::serialize_specified_math(s.trim());
+    let of = |v: f32| if v.is_nan() { 0.0 } else { v }; // CSS Values 4 §10.9
+    plain.or_else(|| math()?.strip_prefix("calc(")?.strip_suffix(')')?.parse().ok().map(of))
 }
 
 // --- individual transform properties (E45-M1) ---
@@ -4825,62 +4829,62 @@ pub(crate) fn comp_length_pct(c: &Component, em: f32, rem: f32, vp: Viewport) ->
     }
 }
 
-/// `translate: <x> [<y>]?`. y defaults to 0.
+/// `translate: <x> [<y> [<z>]?]?`. y and z default to 0.
 fn parse_translate(
     comps: &[Component],
     em: f32,
     rem: f32,
     vp: Viewport,
-) -> Option<(LengthPct, LengthPct)> {
+) -> Option<(LengthPct, LengthPct, Option<f32>)> {
     let mut it = comps.iter();
     let x = comp_length_pct(it.next()?, em, rem, vp)?;
     let y = match it.next() {
         Some(c) => comp_length_pct(c, em, rem, vp)?,
         None => LengthPct::Px(0.0),
     };
-    Some((x, y))
+    let z = match it.next().map(|c| comp_length_pct(c, em, rem, vp)) {
+        Some(Some(LengthPct::Px(z))) => Some(z).filter(|z| *z != 0.0),
+        Some(_) => return None,
+        None => None,
+    };
+    Some((x, y, z))
 }
 
-/// `rotate: <angle> | [<x|y|z> | <x y z>] <angle>`. MVP: take the z-rotation
-/// angle. Axis forms `x`/`y` are 3D → 0 rotation in M1 (deferred to E45-M2);
-/// `z`/`none` use the angle as-is.
-fn parse_rotate(comps: &[Component]) -> Option<f32> {
-    // Plain `<angle>`.
-    if let [c] = comps {
-        return comp_angle_rad(c);
-    }
-    // Axis keyword(s) followed by an angle. The angle is the last component.
-    let (axis, angle_comp) = comps.split_at(comps.len().checked_sub(1)?);
-    let angle = comp_angle_rad(angle_comp.first()?)?;
-    match axis {
-        // `x <angle>` / `y <angle>` → 3D, flattened to 0 in M1.
-        [Component::Keyword(k)] if k.eq_ignore_ascii_case("x") || k.eq_ignore_ascii_case("y") => {
-            Some(0.0)
-        }
-        // `z <angle>`.
-        [Component::Keyword(k)] if k.eq_ignore_ascii_case("z") => Some(angle),
-        // `<x y z> <angle>` axis vector: keep the angle only when the axis is
-        // the pure z-axis (0 0 n); other axes are 3D → 0 in M1.
-        [Component::Number(x), Component::Number(y), Component::Number(z)] => {
-            if *x == 0.0 && *y == 0.0 && *z != 0.0 {
-                Some(if *z < 0.0 { -angle } else { angle })
-            } else {
-                Some(0.0)
-            }
-        }
-        _ => None,
-    }
+/// `rotate: <angle> || [ x | y | z | <number>{3} ]`: the angle about the z axis,
+/// or about the axis given (E148-M1).
+fn parse_rotate(comps: &[Component]) -> Option<(f32, Option<[f32; 3]>)> {
+    let (angle, axis) = match comps {
+        [a, axis @ ..] if matches!(a, Component::Dimension { .. }) => (comp_angle_rad(a)?, axis),
+        [axis @ .., a] => (comp_angle_rad(a)?, axis),
+        [] => return None,
+    };
+    let number = |c: &Component| if let Component::Number(n) = c { Some(*n) } else { None };
+    Some(match axis {
+        [] => (angle, None),
+        [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
+            "x" => (angle, Some([1.0, 0.0, 0.0])),
+            "y" => (angle, Some([0.0, 1.0, 0.0])),
+            "z" => (angle, None),
+            _ => return None,
+        },
+        [x, y, z] => match (number(x)?, number(y)?, number(z)?) {
+            (0.0, 0.0, z) if z != 0.0 => (angle * z.signum(), None),
+            (x, y, z) => (angle, Some([x, y, z])),
+        },
+        _ => return None,
+    })
 }
 
-/// `scale: <sx> [<sy>]?`. Numbers or percentages; sy defaults to sx.
-fn parse_scale(comps: &[Component]) -> Option<(f32, f32)> {
+/// `scale: <sx> [<sy> [<sz>]?]?`. Numbers or percentages; sy defaults to sx.
+fn parse_scale(comps: &[Component]) -> Option<(f32, f32, Option<f32>)> {
     let mut it = comps.iter();
     let sx = comp_scale_num(it.next()?)?;
     let sy = match it.next() {
         Some(c) => comp_scale_num(c)?,
         None => sx,
     };
-    Some((sx, sy))
+    let sz = it.next().map(comp_scale_num);
+    Some((sx, sy, if let Some(z) = sz { Some(z?).filter(|z| *z != 1.0) } else { None }))
 }
 
 /// One `Component` → a unitless scale factor (`%` → /100).
@@ -5078,16 +5082,25 @@ pub(crate) fn parse_angle_rad(s: &str) -> Option<f32> {
     Some(deg.to_radians())
 }
 
-/// `transform-origin: <position>`. Delegates to the axis-aware `parse_position`
-/// (E49-M3), so `transform-origin: bottom right` resolves correctly. 3rd (z)
-/// value ignored. (§5)
+/// `transform-origin: <position> <length>?`. Delegates to the axis-aware
+/// `parse_position` (E49-M3), so `transform-origin: bottom right` resolves
+/// correctly.
 fn parse_transform_origin(
     comps: &[Component],
     em: f32,
     rem: f32,
     vp: Viewport,
-) -> Option<(LengthPct, LengthPct)> {
-    parse_position(comps, em, rem, vp)
+) -> Option<(LengthPct, LengthPct, f32)> {
+    let (xy, z) = comps.split_at(comps.len().min(2));
+    let (x, y) = parse_position(xy, em, rem, vp)?;
+    match z {
+        [] => Some((x, y, 0.0)),
+        [z] => match comp_length_pct(z, em, rem, vp)? {
+            LengthPct::Px(z) => Some((x, y, z)),
+            _ => None,
+        },
+        _ => None,
+    }
 }
 
 /// E49-M3: axis-aware `<position>` parser, shared by `background-position`,

@@ -281,6 +281,7 @@ fn identity_of(f: &TransformFn) -> TransformFn {
         TransformFn::Rotate(_) => TransformFn::Rotate(0.0),
         TransformFn::Skew(..) => TransformFn::Skew(0.0, 0.0),
         TransformFn::Matrix(_) => TransformFn::Matrix([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]),
+        TransformFn::Space(_) => TransformFn::Matrix([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]), // E148-M1
     }
 }
 
@@ -311,6 +312,11 @@ fn fn_affine(f: &TransformFn) -> [f32; 6] {
         TransformFn::Rotate(t) => [t.cos(), t.sin(), -t.sin(), t.cos(), 0.0, 0.0],
         TransformFn::Skew(ax, ay) => [1.0, ay.tan(), ax.tan(), 1.0, 0.0, 0.0],
         TransformFn::Matrix(m) => m,
+        // E148-M1: seen from the front.
+        TransformFn::Space(s) => {
+            let m = s.matrix((0.0, 0.0));
+            [m[0], m[1], m[4], m[5], m[12], m[13]].map(|v| v as f32)
+        }
     }
 }
 
@@ -426,6 +432,9 @@ fn lerp_matrix(ma: [f32; 6], mb: [f32; 6], t: f32) -> [f32; 6] {
 /// function by function as long as both have the same ones (the shorter list
 /// goes on with the identity of the other's), E139-M3: the rest as a matrix.
 pub(crate) fn lerp_transform(a: &[TransformFn], b: &[TransformFn], t: f32) -> Vec<TransformFn> {
+    if let Some(v) = crate::space::lerp(a, b, t) {
+        return v; // E148-M1
+    }
     let n = a.len().max(b.len());
     let mut out = Vec::with_capacity(n);
     for i in 0..n {

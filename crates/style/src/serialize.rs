@@ -22,6 +22,8 @@ pub struct Used {
     /// `min-width: auto` stays `auto` (a flex or grid item, a box with an
     /// `aspect-ratio`).
     pub auto_min: bool,
+    /// E148-M4: a part of lines, which has no box to be transformed.
+    pub inline: bool,
 }
 
 impl Used {
@@ -315,6 +317,14 @@ fn matrix(fns: &[TransformFn], size: (f32, f32)) -> String {
     if fns.is_empty() {
         return "none".into();
     }
+    // E148-M1: in space.
+    if fns.iter().any(|f| matches!(f, TransformFn::Space(_))) {
+        let m = crate::matrix4(fns, size);
+        return match crate::to_2d(&m) {
+            Some(m) => format!("matrix({})", m.map(num).join(", ")),
+            None => format!("matrix3d({})", m.map(|v| num(v as f32)).join(", ")),
+        };
+    }
     let mul = |a: [f32; 6], b: [f32; 6]| {
         [
             a[0] * b[0] + a[2] * b[1],
@@ -325,13 +335,15 @@ fn matrix(fns: &[TransformFn], size: (f32, f32)) -> String {
             a[1] * b[4] + a[3] * b[5] + a[5],
         ]
     };
-    let m = fns.iter().fold([1.0, 0.0, 0.0, 1.0, 0.0, 0.0], |m, f| {
+    const IDENTITY: [f32; 6] = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+    let m = fns.iter().fold(IDENTITY, |m, f| {
         let n = match *f {
             TransformFn::Translate(x, y) => [1.0, 0.0, 0.0, 1.0, x.resolve(size.0), y.resolve(size.1)],
             TransformFn::Scale(x, y) => [x, 0.0, 0.0, y, 0.0, 0.0],
             TransformFn::Rotate(a) => [a.cos(), a.sin(), -a.sin(), a.cos(), 0.0, 0.0],
             TransformFn::Skew(x, y) => [1.0, y.tan(), x.tan(), 1.0, 0.0, 0.0],
             TransformFn::Matrix(m) => m,
+            TransformFn::Space(_) => IDENTITY, // not here (above)
         };
         mul(m, n)
     });
@@ -389,7 +401,7 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
     }
     let kw = |v: &dyn std::fmt::Debug| keyword(&v);
     // An inline box is not transformed: its origin is at 0 0, as Chrome says.
-    let (w, h) = used.filter(|_| c.display != Display::Inline).map_or((0.0, 0.0), Used::border_box);
+    let (w, h) = used.filter(|u| !u.inline).map_or((0.0, 0.0), Used::border_box);
     let origin = |o: &(LengthPct, LengthPct)| match used {
         Some(_) => format!("{} {}", px(o.0.resolve(w)), px(o.1.resolve(h))),
         None => format!("{} {}", length_pct(&o.0), length_pct(&o.1)),
@@ -624,18 +636,40 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
             l => length(l),
         },
         "transform" => matrix(&c.transform, (w, h)),
-        "transform-origin" => origin(&c.transform_origin),
-        "perspective-origin" => origin(&(LengthPct::Percent(50.0), LengthPct::Percent(50.0))),
+        "transform-origin" => {
+            let z = c.space.as_ref().map_or(0.0, |s| s.origin_z);
+            let xy = origin(&c.transform_origin);
+            if z == 0.0 { xy } else { format!("{xy} {}", px(z)) }
+        }
+        "perspective" => c.perspective().map_or("none".into(), px),
+        "perspective-origin" => {
+            origin(&c.space.as_deref().copied().unwrap_or_default().perspective_origin)
+        }
+        "transform-box" => kw(&c.space.as_deref().copied().unwrap_or_default().transform_box)?,
         "transform-style" => if c.transform_style_preserve3d { "preserve-3d" } else { "flat" }.into(),
         "backface-visibility" => if c.backface_visibility_hidden { "hidden" } else { "visible" }.into(),
         "translate" => match it.and_then(|t| t.translate) {
             None => "none".into(),
+            Some((x, y)) if it.is_some_and(|t| t.translate_z.is_some()) => {
+                let z = it.and_then(|t| t.translate_z).unwrap_or(0.0);
+                format!("{} {} {}", length_pct(&x), length_pct(&y), px(z))
+            }
             Some((x, LengthPct::Px(0.0))) => length_pct(&x),
             Some((x, y)) => format!("{} {}", length_pct(&x), length_pct(&y)),
         },
-        "rotate" => it.and_then(|t| t.rotate).map_or("none".into(), degrees),
+        "rotate" => match it.and_then(|t| t.rotate.map(|a| (degrees(a), t.rotate_axis))) {
+            None => "none".into(),
+            Some((a, None)) => a,
+            Some((a, Some([x, 0.0, 0.0]))) if x > 0.0 => format!("x {a}"),
+            Some((a, Some([0.0, y, 0.0]))) if y > 0.0 => format!("y {a}"),
+            Some((a, Some(v))) => format!("{} {a}", v.map(num).join(" ")),
+        },
         "scale" => match it.and_then(|t| t.scale) {
             None => "none".into(),
+            Some((x, y)) if it.is_some_and(|t| t.scale_z.is_some()) => {
+                let z = it.and_then(|t| t.scale_z).unwrap_or(1.0);
+                format!("{} {} {}", num(x), num(y), num(z))
+            }
             Some((x, y)) if x == y => num(x),
             Some((x, y)) => format!("{} {}", num(x), num(y)),
         },

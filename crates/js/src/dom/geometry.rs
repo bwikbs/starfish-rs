@@ -16,7 +16,8 @@ use std::rc::Rc;
 use boa_engine::{Context, JsNativeError, JsResult, JsValue};
 use starfish_dom::{Document, NodeId};
 use starfish_layout::{
-    transform_of, untransform, BoxKind, BoxStyleRef, DefaultMeasurer, Dimensions, LayoutBox, Rect, Rects,
+    has_plane, preserves_3d, transform_of, BoxKind, BoxStyleRef, DefaultMeasurer, Dimensions,
+    LayoutBox, Place, Rect, Rects,
     TextMeasurer,
 };
 use starfish_style::{Position, StyledTree, Visibility};
@@ -120,7 +121,8 @@ fn this_node(this: &JsValue) -> JsResult<NodeHandle> {
 /// a box.
 pub(crate) fn used_box(ctx: &mut Context, id: NodeId) -> JsResult<Option<starfish_style::serialize::Used>> {
     with_layout(ctx, |root| {
-        let d = box_for(root, id)?.dimensions();
+        let b = box_for(root, id)?;
+        let d = b.dimensions();
         let edges = |e: &starfish_layout::EdgeSizes| [e.top, e.right, e.bottom, e.left];
         Some(starfish_style::serialize::Used {
             width: d.content.width,
@@ -129,6 +131,7 @@ pub(crate) fn used_box(ctx: &mut Context, id: NodeId) -> JsResult<Option<starfis
             padding: edges(&d.padding),
             border: edges(&d.border),
             auto_min: false,
+            inline: matches!(b.kind(), BoxKind::InlineBox | BoxKind::TextRun | BoxKind::LineBox),
         })
     })
 }
@@ -346,51 +349,93 @@ pub(crate) fn elements_at(ctx: &mut Context, at: (f32, f32)) -> JsResult<Vec<Nod
     if at.0 < 0.0 || at.1 < 0.0 || at.0 >= vp.width || at.1 >= vp.height {
         return Ok(Vec::new());
     }
+    /// The point in the boxes there, how near it is, and where they are (E148-M3).
+    #[derive(Clone, Copy)]
+    struct Hit {
+        at: (f32, f32),
+        near: f64,
+        place: Place,
+        /// The boxes there are in one space with their parent.
+        shared: bool,
+        /// Their parent shows its back, which it hides.
+        hidden: bool,
+    }
     fn walk(
         b: &LayoutBox,
-        at: [(f32, f32); 3], // for boxes in the flow, absolute and fixed ones (E108-M8)
+        at: [Hit; 3], // for boxes in the flow, absolute and fixed ones (E108-M8)
+        page: (f32, f32),
         doc: &Document,
         styled: &StyledTree,
-        out: &mut Vec<NodeId>,
+        out: &mut Vec<(NodeId, f64)>,
     ) {
         let own = match b.own_style(styled).map(|s| s.position) {
             Some(Position::Absolute) => at[1],
             Some(Position::Fixed) => at[2],
             _ => at[0],
         };
+        // (A line or an anonymous box has the style of the element it is in.)
+        use BoxKind::{AnonymousBlock, LineBox, TextRun};
+        let part = matches!(b.kind(), LineBox | AnonymousBlock | TextRun);
+        let node = !part && !matches!(b.style, BoxStyleRef::Anonymous(_));
+        if own.hidden && node && !(own.shared && has_plane(b, styled)) {
+            return; // on the side of its parent that is not seen
+        }
         let mut outer = at;
-        let Some(at) = transform_of(b, styled).map_or(Some(own), |m| untransform(m, own)) else {
-            return;
-        };
+        let (from, shares) = (out.len(), preserves_3d(b, styled));
+        let mut hit = own;
+        if transform_of(b, styled).is_some() || own.place.space.is_some() {
+            hit.place = own.place.of(b, styled, Some(doc));
+            let there = hit.place.back(page);
+            let there = there.filter(|_| !own.at.0.is_nan() && !hit.place.hides(b, styled));
+            // Nothing in it is there, but what turns in one space with it; if it is
+            // cut away, that neither.
+            if there.is_none() && (!shares || own.at.0.is_nan()) {
+                return;
+            }
+            let (at, near) = there.unwrap_or(((f32::INFINITY, f32::INFINITY), 0.0));
+            hit.at = at;
+            if own.shared || shares {
+                hit.near = near;
+            }
+        }
+        let at = hit.at;
         let inside = |r: Rect| at.0 >= r.x && at.0 < r.x + r.width && at.1 >= r.y && at.1 < r.y + r.height;
         let id = b.style.node();
-        let own = matches!(b.style, BoxStyleRef::Node(_)) && doc.tag_name(id).is_some();
+        let element = matches!(b.style, BoxStyleRef::Node(_)) && doc.tag_name(id).is_some();
         let seen = b.style(styled).is_some_and(|s| s.visibility == Visibility::Visible);
-        if own && seen && inside(b.dimensions().border_box()) {
-            out.push(id);
+        if element && seen && (node || !own.hidden) && inside(b.dimensions().border_box()) {
+            out.push((id, hit.near));
         }
-        let mut at = at;
+        let mut by = (0.0, 0.0);
         if !b.overflow(styled).visible() && b.kind() != BoxKind::LineBox {
-            let (x, y) = doc.scroll_offset(id);
+            by = doc.scroll_offset(id);
+            let (x, y) = by;
             // Nothing in it is out there, but what is not held by it.
             let cut = !inside(b.clip_edge(styled)); // E142-M1
-            at = if cut { (f32::NAN, f32::NAN) } else { (at.0 + x, at.1 + y) };
+            hit.at = if cut { (f32::NAN, f32::NAN) } else { (at.0 + x, at.1 + y) };
         }
-        outer[0] = at;
+        let places = hit.place.within(outer.map(|h| h.place), b, styled, by);
+        hit.shared = shares || own.shared && !node;
+        hit.hidden = own.hidden && !node || shares && hit.place.hides(b, styled);
         let (absolute, fixed) = b.holds(styled);
-        if absolute {
-            outer[1] = at;
+        outer[0] = hit;
+        for (h, holds) in outer[1..].iter_mut().zip([absolute, fixed]) {
+            *h = if holds { hit } else { Hit { shared: h.shared && !node, ..*h } };
         }
-        if fixed {
-            outer[2] = at;
+        outer.iter_mut().zip(places).for_each(|(h, p)| h.place = p);
+        b.children().iter().for_each(|c| walk(c, outer, page, doc, styled, out));
+        // E148-M3: the nearest is the last one in what is one space.
+        if shares && !own.shared {
+            out[from..].sort_by_key(|h| (h.1 * 100.0).round() as i64);
+            out[from..].iter_mut().for_each(|h| h.1 = own.near);
         }
-        b.children().iter().for_each(|c| walk(c, outer, doc, styled, out));
     }
     let at = (at.0 + scroll.0, at.1 + scroll.1);
     let mut out = with_tree(ctx, |root, styled| {
-        let mut out = vec![root.style.node()];
-        walk(root, [at; 3], &shared.borrow(), styled, &mut out);
-        out
+        let mut out = vec![(root.style.node(), 0.0)];
+        let hit = Hit { at, near: 0.0, place: Place::default(), shared: false, hidden: false };
+        walk(root, [hit; 3], at, &shared.borrow(), styled, &mut out);
+        out.into_iter().map(|p| p.0).collect::<Vec<_>>()
     })?;
     out.reverse();
     let mut seen = std::collections::HashSet::new();

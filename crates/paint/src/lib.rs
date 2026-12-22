@@ -21,8 +21,10 @@ mod shift;
 mod incremental; // E103-M1
 mod lru; // E104-M3
 mod order; // E108-M7
+mod scene; // E148-M2
 mod memory; // E104-M2
 mod paint_only; // E103-M5
+mod perspective; // E148-M2
 mod mutation; // E103-M2
 #[cfg(not(feature = "js"))] // E104-M5: `starfish_js` without the `js` feature
 mod nojs;
@@ -41,6 +43,7 @@ use std::path::{Path, PathBuf};
 
 use starfish_css::{FontSrc, Stylesheet};
 use starfish_dom::{char_to_utf16, utf16_to_char}; // E101-M3
+use starfish_layout::{in_inline, Map, Place}; // E148-M2
 use starfish_layout::{form_control_kind, input_display, layout, BoxKind, FontQuery, FormControl};
 use starfish_style::{
     style_tree_containers, style_tree_vp, BgImage, ComputedStyle, ContainerType, Content,
@@ -676,24 +679,30 @@ impl PageInfo {
 /// exact) and the page-space `overflow` clip (E82-M3).
 #[derive(Clone, Copy, Default)]
 struct Space {
-    m: Option<[f32; 6]>,
+    at: Place,
     clip: Option<Rect>,
 }
 
 impl Space {
-    fn then(self, m: [f32; 6]) -> Space {
-        let m = self.m.map_or(m, |p| {
-            let t = display::to_transform(p).pre_concat(display::to_transform(m));
-            [t.sx, t.ky, t.kx, t.sy, t.tx, t.ty]
-        });
-        Space { m: Some(m), ..self }
+    fn then(self, m: Map) -> Space {
+        Space { at: self.at.moved(m), ..self }
+    }
+
+    /// Of what moves by (x, y) in it.
+    fn moved(self, x: f32, y: f32) -> Space {
+        self.then(Map::Flat([1.0, 0.0, 0.0, 1.0, x, y]))
+    }
+
+    /// The point in it that is at (x, y) on the page.
+    fn back(self, (x, y): (f32, f32)) -> Option<(f32, f32)> {
+        self.at.map().map_or(Some((x, y)), |m| m.back((x, y)).map(|p| p.0))
     }
 
     /// `r` as painted; `None` when it is clipped away.
     // shortcut: rotated/skewed boxes map to their bounding box, and rounded
     // overflow clips / `clip-path` are ignored; hit-test the shapes if needed.
     fn rect(self, r: Rect) -> Option<Rect> {
-        let r = self.m.map_or(r, |m| display::transformed_bounds(m, r));
+        let r = self.at.map().map_or(r, |m| m.seen(r));
         let Some(c) = self.clip else {
             return Some(r);
         };
@@ -704,23 +713,32 @@ impl Space {
     }
 
     /// The space `b` itself is painted in (its own `transform` applied).
-    fn of(self, b: &LayoutBox, styled: &StyledTree) -> Space {
-        let mut to = display::layer_transform(b, styled).map_or(self, |m| self.then(m));
+    fn of(self, b: &LayoutBox, styled: &StyledTree, doc: &Document) -> Space {
+        let flat = self.at.space.is_some() && in_inline(b, styled, doc);
+        let from = if flat { Space { at: self.at.flat(), ..self } } else { self };
+        from.opened(b, display::layer_transform(b, styled), styled)
+    }
+
+    /// The same when `b` is moved by `m`.
+    fn opened(self, b: &LayoutBox, m: Option<Map>, styled: &StyledTree) -> Space {
+        let mut to = m.map_or(self, |m| self.then(m));
         if let Some(r) = display::clip_rect_of(b, styled) {
             to.clip = Some(to.rect(r).unwrap_or_default());
         }
         to
     }
 
-    /// The space of `b`'s content: its `overflow` clip and scroll offset.
-    fn inside(mut self, b: &LayoutBox, styled: &StyledTree, doc: &Document) -> Space {
+    /// Of what is inside of the `overflow` clip of `b`.
+    fn entered(mut self, b: &LayoutBox, styled: &StyledTree) -> Space {
         if let Some((pad, _)) = display::clip_of(b, styled) {
             self.clip = Some(self.rect(pad).unwrap_or_default());
         }
-        match display::scroll_offset_of(b, styled, doc) {
-            Some((sx, sy)) => self.then([1.0, 0.0, 0.0, 1.0, -sx, -sy]),
-            None => self,
-        }
+        self
+    }
+
+    /// Of what `b` scrolls.
+    fn scrolled(self, b: &LayoutBox, styled: &StyledTree, doc: &Document) -> Space {
+        display::scroll_offset_of(b, styled, doc).map_or(self, |(x, y)| self.moved(-x, -y))
     }
 }
 
@@ -750,9 +768,9 @@ type FrameHits<'a> =
     &'a dyn Fn(NodeId, (Rect, Space), &mut Vec<(Rect, NodeId)>, &mut Vec<(Rect, NodeId)>);
 
 impl<'b> order::Visit<'b> for HitWalk<'_> {
-    fn open(&mut self, b: &'b LayoutBox) {
+    fn open(&mut self, b: &'b LayoutBox, m: Option<Map>) {
         self.outer.push(self.sp);
-        self.sp = self.sp.of(b, self.styled);
+        self.sp = self.sp.opened(b, m, self.styled);
     }
 
     fn close(&mut self) {
@@ -761,7 +779,7 @@ impl<'b> order::Visit<'b> for HitWalk<'_> {
 
     fn enter(&mut self, b: &'b LayoutBox) {
         self.outer.push(self.sp);
-        self.sp = self.sp.inside(b, self.styled, self.doc);
+        self.sp = self.sp.entered(b, self.styled).scrolled(b, self.styled, self.doc);
     }
 
     fn leave(&mut self) {
@@ -2190,10 +2208,7 @@ impl<'a> Page<'a> {
             return false;
         };
         // Page space → the control's layout space.
-        let (mut x, mut y) = page;
-        if let Some(t) = sp.m.and_then(|m| display::to_transform(m).invert()) {
-            (x, y) = (t.sx * x + t.kx * y + t.tx, t.ky * x + t.sy * y + t.ty);
-        }
+        let (x, y) = sp.back(page).unwrap_or(page);
         let q = caret_font(&style);
         let width = |s: &str| self.fonts.advance_width(s, &q);
         let lines = caret_lines(&self.doc, node, &value, cb.width, &width);
@@ -3097,7 +3112,7 @@ impl<'a> Page<'a> {
         let frames = framed.then_some(&frame_hits as FrameHits<'_>);
         let mut walk =
             HitWalk { styled: &styled, doc, hit, scrollers, max, focus, control: None, frames, sp: Space::default(), outer: Vec::new() };
-        order::walk(&root, &styled, &mut walk);
+        order::walk(&root, &styled, doc, &mut walk);
         let control = focus.zip(walk.control).and_then(|(n, (cb, sp))| {
             Some((n, cb, sp, styled.get(n)?.clone()))
         });
