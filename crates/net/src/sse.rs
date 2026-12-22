@@ -12,8 +12,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use cookie_store::{CookieStore, RawCookie};
-use ureq::ResponseExt;
 use url::Url;
+
+use crate::csp::Csp;
+use crate::fetch::{Client, Credentials, Flow, Mode};
 
 /// The reconnection time before a `retry` field sets one (as browsers).
 pub const DEFAULT_RETRY_MS: u64 = 3_000;
@@ -138,10 +140,11 @@ pub enum Msg {
 /// An `EventSource` request.
 pub struct Request {
     pub url: Url,
-    /// The document's origin when the request is cross-origin (CORS mode).
-    pub cors_origin: Option<String>,
-    /// Send and store cookies (same-origin, or `withCredentials`).
-    pub credentials: bool,
+    /// E145-M2: the document or worker that asks, and its policies.
+    pub client: Client,
+    pub csp: Csp,
+    /// Cookies same-origin, or always (`withCredentials`).
+    pub credentials: Credentials,
     /// The page's cookies for `url` (`a=1; b=2`) to start with.
     pub cookies: String,
 }
@@ -201,7 +204,7 @@ fn run(req: Request, closed: &AtomicBool, tx: &Sender<Msg>) {
     }
 }
 
-/// Our agent: redirects followed, no body timeout, WPT hosts → 127.0.0.1.
+/// Our agent: redirects given back, no body timeout, WPT hosts → 127.0.0.1.
 fn agent() -> ureq::Agent {
     let timeout = Some(Duration::from_secs(30));
     let config = ureq::Agent::config_builder()
@@ -209,6 +212,9 @@ fn agent() -> ureq::Agent {
         .timeout_recv_response(timeout)
         .user_agent(concat!("starfish-rs/", env!("CARGO_PKG_VERSION")))
         .http_status_as_error(false)
+        .max_redirects(0) // E145-M2: `connect` follows them
+        // Nor is a connection used again that the server may just be closing.
+        .max_idle_connections_per_host(0)
         .build();
     ureq::Agent::with_parts(
         config,
@@ -220,7 +226,7 @@ fn agent() -> ureq::Agent {
 type Body = ureq::BodyReader<'static>;
 
 /// One fetch: `Some(Ok)` connected, `Some(Err)` fail for good, `None` a
-/// network error (reconnect).
+/// network error (reconnect). E145-M2: every hop by the rules of [`Flow`].
 // shortcut: cookies live in a jar of this connection only (seeded from the
 // page's, not written back); share the loader's jar when a page reads a
 // cookie the stream set.
@@ -230,49 +236,72 @@ fn connect(
     last_id: &str,
     jar: &mut CookieStore,
 ) -> Option<Result<(String, Body), ()>> {
+    let mut flow = Flow::new(&req.client, Mode::Cors, req.credentials, &req.url);
+    let mut may = |to: &Url, r| req.csp.allows_hop("connect-src", to, None, r);
+    let resp = loop {
+        if flow.enter(&mut may).is_err() {
+            return Some(Err(()));
+        }
+        let resp = hop(agent, &flow, last_id, jar)?;
+        let headers = resp.headers().iter().map(|(n, v)| {
+            let v = v.as_bytes().iter().map(|&b| b as char).collect();
+            (n.as_str().to_string(), v)
+        });
+        let headers: Vec<(String, String)> = headers.collect();
+        if flow.check(&headers).is_err() {
+            return Some(Err(()));
+        }
+        if !matches!(resp.status().as_u16(), 301..=303 | 307 | 308) {
+            break resp;
+        }
+        match flow.follow(&headers) {
+            Ok(true) => {}
+            Ok(false) => break resp,
+            Err(_) => return Some(Err(())),
+        }
+    };
+    let mime = resp.headers().get("content-type").and_then(|v| v.to_str().ok());
+    let essence = mime.unwrap_or("").split(';').next().unwrap_or("").trim();
+    if resp.status() != 200 || !essence.eq_ignore_ascii_case("text/event-stream") {
+        return Some(Err(()));
+    }
+    let origin = flow.url.origin().ascii_serialization();
+    Some(Ok((origin, resp.into_body().into_reader())))
+}
+
+/// Ask the server at `flow.url`.
+fn hop(
+    agent: &ureq::Agent,
+    flow: &Flow,
+    last_id: &str,
+    jar: &mut CookieStore,
+) -> Option<ureq::http::Response<ureq::Body>> {
     // Cache mode "no-store" goes on the wire as `no-cache` (Fetch §4.5).
-    let mut b = ureq::http::Request::get(req.url.as_str())
+    let mut b = ureq::http::Request::get(flow.url.as_str())
         .header("Accept", "text/event-stream")
         .header("Cache-Control", "no-cache")
         .header("Pragma", "no-cache");
     if !last_id.is_empty() {
         b = b.header("Last-Event-ID", last_id.as_bytes());
     }
-    if let Some(origin) = &req.cors_origin {
-        b = b.header("Origin", origin.as_str());
+    if let Some(origin) = flow.origin() {
+        b = b.header("Origin", origin);
     }
     let cookies = jar
-        .matches(&req.url)
+        .matches(&flow.url)
         .into_iter()
         .map(|c| format!("{}={}", c.name(), c.value()));
     let cookies: Vec<String> = cookies.collect();
-    if req.credentials && !cookies.is_empty() {
+    if flow.cookies() && !cookies.is_empty() {
         b = b.header("Cookie", cookies.join("; "));
     }
     let resp = agent.run(b.body(()).ok()?).ok()?;
-    let url = Url::parse(&resp.get_uri().to_string()).ok()?;
-    if req.credentials {
+    if flow.cookies() {
         let set = resp.headers().get_all("set-cookie").iter();
         let set = set.filter_map(|v| RawCookie::parse(v.to_str().ok()?.to_owned()).ok());
-        jar.store_response_cookies(set, &url);
+        jar.store_response_cookies(set, &flow.url);
     }
-    let header = |n: &str| resp.headers().get(n).and_then(|v| v.to_str().ok());
-    let mime = header("content-type").unwrap_or("");
-    let essence = mime.split(';').next().unwrap_or("").trim();
-    let cors_ok = req.cors_origin.as_deref().is_none_or(|origin| {
-        let allow = header("access-control-allow-origin");
-        let creds = header("access-control-allow-credentials") == Some("true");
-        if req.credentials {
-            allow == Some(origin) && creds
-        } else {
-            allow == Some(origin) || allow == Some("*")
-        }
-    });
-    if resp.status() != 200 || !essence.eq_ignore_ascii_case("text/event-stream") || !cors_ok {
-        return Some(Err(()));
-    }
-    let origin = url.origin().ascii_serialization();
-    Some(Ok((origin, resp.into_body().into_reader())))
+    Some(resp)
 }
 
 #[cfg(test)]

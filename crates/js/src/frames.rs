@@ -48,7 +48,7 @@ use boa_engine::{
 };
 use starfish_dom::{Document, NodeId};
 use starfish_net::csp::{sandbox_policies, Csp};
-use starfish_net::Url;
+use starfish_net::{LoadError, Url};
 
 use crate::dom::{self, DomState, NodeHandle};
 use crate::tasks::{self, Task};
@@ -415,7 +415,9 @@ fn create(
     url: &Url,
     mut origin: Option<String>,
 ) -> Option<Realm> {
-    let (depth, inherited, viewport, sandbox) = host(parent, |fs, ds| {
+    // E145-M2: a document that came over no network has its creator's policies.
+    let local = matches!(url.scheme(), "about" | "blob" | "data");
+    let (depth, inherited, viewport, sandbox, creator) = host(parent, |fs, ds| {
         let doc = ds.doc.borrow();
         let size = |name| doc.get_attribute(element, name)?.trim().parse::<f32>().ok();
         let height = Some(size("height").unwrap_or(150.0));
@@ -423,12 +425,15 @@ fn create(
         // E108-M4: until `resize` measures it, right below.
         let viewport = starfish_style::Viewport::new(size("width").unwrap_or(300.0), prefs);
         // E99-M5: the element's `sandbox` and the embedder's own.
-        let sandbox = sandbox_policies(doc.csp(), doc.get_attribute(element, "sandbox"));
+        let mut sandbox = sandbox_policies(doc.csp(), doc.get_attribute(element, "sandbox"));
+        let creator = doc.csp().filter(|_| local);
+        sandbox.extend(creator.into_iter().flat_map(|(_, policies)| policies.clone()));
         (
             fs.depth + 1,
             fs.origin.clone(),
             viewport,
             sandbox,
+            creator.map(|(url, _)| url.clone()),
         )
     })?;
     // E99-M5: a sandbox is a policy of the frame document (`Csp::sandboxed`:
@@ -436,12 +441,12 @@ fn create(
     // its origin is opaque — `contentDocument` is null, its window is the
     // cross-origin proxy.
     // shortcut: a sandboxed frame's `about:blank` / `srcdoc` children share
-    // its opaque origin (HTML gives each its own), and its cookies are not
-    // withheld; tighten when a page isolates sandboxed frames from each other.
+    // its opaque origin (HTML gives each its own); tighten when a page isolates
+    // sandboxed frames from each other.
     if !sandbox.is_empty() {
         let (own, mut policies) = doc.csp().cloned().unwrap_or((url.to_string(), Vec::new()));
         policies.extend(sandbox);
-        doc.set_csp(own, policies);
+        doc.set_csp(creator.unwrap_or(own), policies);
         if Csp::of(doc.csp()).sandboxed("allow-same-origin") {
             origin = Some(origin_of(&blank_url()));
         }
@@ -1035,10 +1040,17 @@ fn fetch(
     let Some((loader, _)) = dom::loader_and_base(ctx) else {
         return refused();
     };
+    // E145-M2: `frame-src`, also of a redirect; the `<iframe>` loads all the same.
+    let (me, csp) = (client(ctx), dom::csp::policies(ctx));
+    let ask = starfish_net::fetch::Load::plain(&me, &csp, "frame-src", &url);
     let res = match &post {
+        _ if !ask.may(&url, false) => Err(LoadError::Network("not allowed".into())),
         Some((content_type, body)) => loader.post(&url, content_type, body), // E99-M5
-        None => loader.fetch(&url),
+        None => loader.fetch_if(&url, &|to| ask.may(to, true)),
     };
+    if ask.blocked.get() {
+        dom::csp::violation(ctx, None, "frame-src", url.as_str());
+    }
     let res = match res {
         Ok(res) => res,
         Err(e) => {

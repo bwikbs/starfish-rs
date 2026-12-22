@@ -20,6 +20,7 @@ use boa_engine::{
     NativeFunction, Script, Source, Trace,
 };
 use starfish_dom::Document;
+use starfish_net::fetch::Load;
 use starfish_net::{ResourceLoader, RouterLoader, Url};
 
 use super::{clone, FromWorker, ToWorker};
@@ -36,6 +37,8 @@ const POLL_MS: u64 = 2;
 /// What a worker thread starts from.
 pub(super) struct Job {
     pub url: Url,
+    /// E145-M2: the policies of the page (a `data:` / `blob:` worker has them too).
+    pub csp: Option<(String, Vec<String>)>,
     pub name: String,
     pub module: bool,
     pub rx: Receiver<ToWorker>,
@@ -66,6 +69,7 @@ struct Scope {
 pub(super) fn run(job: Job) {
     let Job {
         url,
+        csp,
         name,
         module,
         rx,
@@ -77,17 +81,25 @@ pub(super) fn run(job: Job) {
     // `.test` hosts resolve to loopback), share the page's jar and timeout
     // once loaders can be handed to threads.
     let loader = RouterLoader::for_wpt(Duration::from_secs(30));
-    let code = match loader.fetch(&url) {
-        Ok(res) => decode(&res.bytes),
-        Err(_) => {
-            let _ = tx.send(FromWorker::LoadFailed);
-            return;
-        }
+    // E145-M2: a redirect may not leave the origin.
+    let res = loader.fetch_if(&url, &|to| to.origin() == url.origin());
+    let Some(res) = res.ok().filter(|r| !r.blocked_by_nosniff(true)) else {
+        let _ = tx.send(FromWorker::LoadFailed);
+        return;
     };
+    let code = decode(&res.bytes);
+    let own = || {
+        let policies = res.header_values("content-security-policy");
+        (url.to_string(), policies.map(str::to_string).collect())
+    };
+    let local = matches!(url.scheme(), "data" | "blob");
+    let (self_url, policies) = if local { csp.unwrap_or_else(own) } else { own() };
     // Declared after `loader`, so dropped first (`DomState` points at it).
     let mut ctx = Context::default();
     let sink = crate::console::install(&mut ctx);
-    let doc = Rc::new(RefCell::new(Document::new()));
+    let mut doc = Document::new();
+    doc.set_csp(self_url, policies);
+    let doc = Rc::new(RefCell::new(doc));
     crate::globals::install(&mut ctx, &doc, &url, &loader, None, VIEWPORT_WIDTH.into());
     if let Err(e) = install_scope(&mut ctx, &url, &name, &tx) {
         debug_assert!(false, "worker scope shim failed: {e}");
@@ -401,6 +413,7 @@ fn import_scripts(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
     let Some((loader, base)) = dom::loader_and_base(ctx) else {
         return Err(type_err("no loader"));
     };
+    let (client, csp) = (crate::frames::client(ctx), dom::csp::policies(ctx));
     let mut urls = Vec::with_capacity(args.len());
     for a in args {
         let s = a.to_string(ctx)?.to_std_string_escaped();
@@ -413,15 +426,17 @@ fn import_scripts(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
         }
     }
     for url in urls {
-        let code = match fetch_script(loader, &url) {
-            Some(code) => code,
-            None => {
-                let msg = format!(
-                    "Failed to execute 'importScripts': The script at '{url}' failed to load."
-                );
-                return Err(dom_err(ctx, "NetworkError", &msg));
+        let msg = format!("Failed to execute 'importScripts': The script at '{url}' failed.");
+        // E145-M2: CSP, `nosniff` and the like.
+        let ask = Load::plain(&client, &csp, "script-src", &url);
+        let res = starfish_net::fetch::load(loader, &ask).ok();
+        let Some((res, _)) = res.filter(|(r, _)| !r.blocked_by_nosniff(true)) else {
+            if ask.blocked.get() {
+                dom::csp::violation(ctx, None, "script-src", url.as_str());
             }
+            return Err(dom_err(ctx, "NetworkError", &msg));
         };
+        let code = decode(&res.bytes);
         // An indirect `eval`: `Context::eval` from inside a call would run
         // the script in the caller's environments (Boa 0.21), not the
         // global one.
@@ -431,8 +446,4 @@ fn import_scripts(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
         eval.call(&JsValue::undefined(), &[JsString::from(code).into()], ctx)?;
     }
     Ok(JsValue::undefined())
-}
-
-fn fetch_script(loader: &dyn ResourceLoader, url: &Url) -> Option<String> {
-    loader.fetch(url).ok().map(|res| decode(&res.bytes))
 }
