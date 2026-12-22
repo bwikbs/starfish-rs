@@ -5140,7 +5140,6 @@ fn marker_vertices(ops: &[crate::svg_path::PathOp], ends: &[usize]) -> Vec<Marke
 /// E55-M2: after painting a shape, paint its markers (E137-M3: `marker-start` on
 /// the first vertex, `marker-end` on the last, `marker-mid` on those between). A
 /// directly-walked `<marker>` paints nothing.
-// shortcut: always over the shape; `paint-order: markers` when a page has it.
 #[allow(clippy::too_many_arguments)]
 fn emit_svg_markers(
     doc: &Document,
