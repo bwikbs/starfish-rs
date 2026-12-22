@@ -453,6 +453,11 @@ pub struct Document {
     journal: Option<Vec<Change>>,
     /// E144-M11: see [`Document::renamed`].
     renamed: (u32, Vec<NodeId>),
+    /// E139-M10: see [`Document::written`].
+    written: (u64, Vec<NodeId>),
+    /// How far the `written` of the document was that `copy_from` made of this
+    /// one what it is.
+    copied: Option<(u64, usize)>,
     /// E117-M1: what scripts did to the SMIL timeline, as (clock, document
     /// time, paused) from that clock on (see [`Document::smil_time`]).
     smil_clock: Vec<(f64, f64, bool)>,
@@ -462,6 +467,12 @@ pub struct Document {
     /// E136-M3: the namespaces of the elements the tree does not tell them of
     /// (see [`Document::namespace`]).
     namespaces: std::collections::HashMap<NodeId, String>,
+}
+
+/// A new number for [`Document::written`].
+fn list_number() -> u64 {
+    static LAST: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    LAST.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
 }
 
 /// How many nodes [`Document::renamed`] lists at most.
@@ -534,10 +545,19 @@ impl Document {
             cssom: Cssom::default(), // E108-M3
             journal: None, // E109-M2
             renamed: Default::default(),
+            written: (list_number(), Vec::new()),
+            copied: None,
             smil_clock: Vec::new(),  // E117-M1
             smil_instances: Vec::new(), // E117-M4
             namespaces: Default::default(),
         }
+    }
+
+    /// E139-M10: the nodes that may have changed, in order, so that who follows
+    /// the document need not look at them all. Those that are new are not in it.
+    /// The list begins anew at times: the number tells the lists of all apart.
+    pub fn written(&self) -> (u64, &[NodeId]) {
+        (self.written.0, &self.written.1)
     }
 
     /// E144-M11: the nodes whose `id` or `name` attribute was set or removed, in
@@ -681,11 +701,29 @@ impl Document {
         }
         self.nodes.truncate(src.nodes.len());
         let mut out = Vec::new();
-        for (i, (to, from)) in self.nodes.iter_mut().zip(&src.nodes).enumerate() {
+        let mut update = |i: usize, to: &mut Node| {
+            let from = &src.nodes[i];
             if to != from {
                 out.push((NodeId(i as u32), Some(std::mem::replace(to, from.clone()))));
             }
+        };
+        // E139-M10: when nobody wrote to it since the last time.
+        let since = self.copied.filter(|c| self.written.1.is_empty() && c.0 == src.written.0);
+        match since.and_then(|c| src.written.1.get(c.1..)) {
+            Some(written) => {
+                let mut ids: Vec<usize> = written.iter().map(|n| n.index() as usize).collect();
+                ids.sort_unstable();
+                ids.dedup();
+                for i in ids {
+                    if let Some(to) = self.nodes.get_mut(i) {
+                        update(i, to);
+                    }
+                }
+            }
+            None => self.nodes.iter_mut().enumerate().for_each(|(i, to)| update(i, to)),
         }
+        self.written = (list_number(), Vec::new());
+        self.copied = Some((src.written.0, src.written.1.len()));
         for i in self.nodes.len()..src.nodes.len() {
             out.push((NodeId(i as u32), None));
         }
@@ -716,6 +754,8 @@ impl Document {
             cssom,
             journal,
             renamed,
+            written: _,
+            copied: _,
             smil_clock,
             smil_instances,
             namespaces,
@@ -1225,6 +1265,11 @@ impl Document {
     }
 
     pub fn node_mut(&mut self, id: NodeId) -> &mut Node {
+        // E139-M10
+        if self.written.1.len() > self.nodes.len().max(1024) {
+            self.written = (list_number(), Vec::new());
+        }
+        self.written.1.push(id);
         &mut self.nodes[id.0 as usize]
     }
 
@@ -2239,6 +2284,30 @@ mod tests {
         assert_eq!(copy.scroll_offset(b), (1.0, 2.0));
         assert!(copy.is_popover_open(b));
         assert_eq!(copy.serialize(copy.root()), live.serialize(live.root()));
+    }
+
+    // E139-M10: a node written to again counts again, and a copy somebody wrote
+    // to is compared as a whole.
+    #[test]
+    fn copy_from_follows_what_was_written() {
+        let mut live = Document::new();
+        let (a, b) = (live.create_element("p"), live.create_element("p"));
+        let mut copy = live.clone();
+        assert!(copy.copy_from(&live).is_empty());
+        for v in ["1", "2", "3"] {
+            live.set_attribute(a, "class", v);
+            assert_eq!(copy.copy_from(&live).len(), 1);
+            assert_eq!(copy.nodes, live.nodes);
+        }
+        copy.set_attribute(b, "class", "own");
+        live.set_attribute(a, "class", "4");
+        assert_eq!(copy.copy_from(&live).len(), 2);
+        assert_eq!(copy.nodes, live.nodes);
+        for _ in 0..3000 {
+            live.set_attribute(b, "id", "x"); // the list begins anew
+        }
+        copy.copy_from(&live);
+        assert_eq!(copy.nodes, live.nodes);
     }
 
     // E101-M1
