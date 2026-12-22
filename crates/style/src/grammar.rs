@@ -41,6 +41,41 @@ pub(crate) fn check(prop: &str, value: &str) -> Option<bool> {
         "transition-duration" => Some(list(&lower, |w| matches!(w, [t] if time(t, true)))),
         "animation-delay" | "transition-delay" => Some(list(&lower, |w| matches!(w, [t] if time(t, false)))),
         "animation-iteration-count" => Some(list(&lower, |w| matches!(w, ["infinite"]) || matches!(w, [n] if number(n)))),
+        // E139-M6
+        "animation-timing-function" | "transition-timing-function" => {
+            Some(list(&lower, |w| matches!(w, [t] if easing(t))))
+        }
+        "animation-direction" => Some(list(&lower, |w| matches!(w, [k] if DIRECTIONS.contains(k)))),
+        "animation-fill-mode" => Some(list(&lower, |w| matches!(w, [k] if FILLS.contains(k)))),
+        "animation-play-state" => Some(list(&lower, |w| matches!(w, ["running" | "paused"]))),
+        "animation-composition" => {
+            Some(list(&lower, |w| matches!(w, ["replace" | "add" | "accumulate"])))
+        }
+        "transition-behavior" => Some(list(&lower, |w| matches!(w, ["normal" | "allow-discrete"]))),
+        // An escape or a string may have a space in it.
+        "animation-name" | "animation" if value.contains(['\\', '"', '\'']) => None,
+        "animation-name" => Some(list(&lower, |w| matches!(w, [n] if animation_name(n)))),
+        "transition-property" => {
+            let one = |w: &[&str]| matches!(w, [n] if *n != "none" && ident(n));
+            Some(lower.trim() == "none" || list(&lower, one))
+        }
+        "transition" => {
+            let one = top_commas(&lower).len() == 1;
+            Some(list(&lower, |w| {
+                let name = |t: &str| ident(t) && (one || t != "none");
+                let any = |t: &str| time(t, false);
+                first_time(w) && each_once(w, &[&any, &any, &easing, &behavior, &name])
+            }))
+        }
+        "animation" => Some(list(&lower, |w| {
+            let count = |t: &str| t == "infinite" || number(t);
+            let state = |t: &str| matches!(t, "running" | "paused");
+            let kinds: [&dyn Fn(&str) -> bool; 8] = [
+                &|t| t == "auto" || time(t, false), &|t| time(t, false), &easing, &count,
+                &|t| DIRECTIONS.contains(&t), &|t| FILLS.contains(&t), &state, &animation_name,
+            ];
+            first_time(w) && each_once(w, &kinds)
+        })),
         "text-shadow" => Some(lower.trim() == "none" || top_commas(value).iter().all(|s| text_shadow(s))),
         "flex" => Some(flex(&w)),
         "transform-origin" => Some(transform_origin(&w)),
@@ -220,6 +255,73 @@ fn border_line(w: &[&str]) -> bool {
 /// A comma list whose every item (as words) passes `item`.
 fn list(lower: &str, item: impl Fn(&[&str]) -> bool) -> bool {
     top_commas(lower).iter().all(|s| item(&split_ws_top(s)))
+}
+
+const DIRECTIONS: &[&str] = &["normal", "reverse", "alternate", "alternate-reverse"];
+const FILLS: &[&str] = &["none", "forwards", "backwards", "both"];
+
+fn behavior(t: &str) -> bool {
+    matches!(t, "normal" | "allow-discrete")
+}
+
+/// E139-M6: a `<custom-ident>`, no CSS-wide keyword.
+fn ident(t: &str) -> bool {
+    let bare = t.trim_start_matches('-');
+    let part = |c: char| c.is_alphanumeric() || matches!(c, '-' | '_' | '\\') || !c.is_ascii();
+    (t.starts_with("--") || !bare.starts_with(|c: char| c.is_ascii_digit()) && !bare.is_empty())
+        && t.chars().all(part)
+        && !matches!(t, "inherit" | "initial" | "unset" | "revert" | "revert-layer" | "default")
+}
+
+fn animation_name(t: &str) -> bool {
+    t.starts_with(['"', '\'']) || ident(t)
+}
+
+/// An `<easing-function>` (CSS Easing 1 §2).
+fn easing(t: &str) -> bool {
+    const KEYWORDS: &[&str] =
+        &["linear", "ease", "ease-in", "ease-out", "ease-in-out", "step-start", "step-end"];
+    let Some((name, args)) = t.strip_suffix(')').and_then(|t| t.split_once('(')) else {
+        return KEYWORDS.contains(&t);
+    };
+    if args.contains('(') {
+        // With a math function.
+        return !args.split(',').any(|a| a.trim().starts_with('('));
+    }
+    let args: Vec<&str> = args.split(',').map(str::trim).collect();
+    match (name, args.as_slice()) {
+        ("cubic-bezier", [x1, y1, x2, y2]) => {
+            let n = |t: &str| t.parse::<f32>().ok();
+            let x = |t: &str| n(t).is_some_and(|x| (0.0..=1.0).contains(&x));
+            x(x1) && x(x2) && n(y1).is_some() && n(y2).is_some()
+        }
+        ("steps", [n, jump @ ..]) => {
+            let least = if matches!(jump, ["jump-none"]) { 2 } else { 1 };
+            let jumps = ["start", "end", "jump-start", "jump-end", "jump-both", "jump-none"];
+            n.parse::<u32>().is_ok_and(|n| n >= least)
+                && (jump.is_empty() || matches!(jump, [j] if jumps.contains(j)))
+        }
+        ("linear", _) => crate::parse_easing(t).is_some(),
+        _ => false,
+    }
+}
+
+/// The first time of a shorthand is the duration, not below 0.
+fn first_time(w: &[&str]) -> bool {
+    w.iter().find(|t| time(t, false)).is_none_or(|t| time(t, true))
+}
+
+/// Whether each of `w` is another one of these `kinds`, taken in their order.
+fn each_once(w: &[&str], kinds: &[&dyn Fn(&str) -> bool]) -> bool {
+    let mut left: Vec<_> = kinds.iter().collect();
+    !w.is_empty()
+        && w.iter().all(|t| match left.iter().position(|k| k(t)) {
+            Some(i) => {
+                left.remove(i);
+                true
+            }
+            None => false,
+        })
 }
 
 /// `<time>`, a literal or a math function of times; `nonneg`: `[0,∞]`.
@@ -642,6 +744,33 @@ mod tests {
             ("background-image", "conic-gradient(from 10deg at 10% 20px, red, blue)"),
         ] {
             assert!(!invalid(p, v), "{p}: {v}");
+        }
+    }
+
+    // E139-M6
+    #[test]
+    fn animations_and_transitions() {
+        for (prop, value) in [
+            ("animation-timing-function", "steps(2, start), cubic-bezier(0, -1, 1, 2)"),
+            ("animation-name", "none, some-name, -x"),
+            ("animation", "ease-in ease-out 1s"),
+            ("animation", "k 1s -1s infinite both paused steps(3)"),
+            ("transition-property", "none"),
+            ("transition", "opacity 1s allow-discrete, all 2s ease 1s"),
+        ] {
+            assert_eq!(super::check(prop, value), Some(true), "{prop}: {value}");
+        }
+        for (prop, value) in [
+            ("animation-timing-function", "cubic-bezier(2, 0, 0, 0)"),
+            ("transition-timing-function", "steps(1, jump-none)"),
+            ("animation-direction", "auto"),
+            ("animation-fill-mode", "both none"),
+            ("animation-name", "a b"),
+            ("animation", "-1s k"),
+            ("transition-property", "left, none"),
+            ("transition", "1s 2s 3s"),
+        ] {
+            assert_eq!(super::check(prop, value), Some(false), "{prop}: {value}");
         }
     }
 }
