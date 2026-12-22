@@ -326,6 +326,25 @@ fn sync(realm: &Realm) {
     });
 }
 
+/// E143-M6: `added` came into the current realm's document: an `<iframe>` in
+/// them that has a frame was moved, and loads again.
+pub(crate) fn inserted(ctx: &Context, added: &[NodeId]) {
+    host(ctx.realm(), |fs, ds| {
+        let mut children = fs.children.borrow_mut();
+        if children.is_empty() {
+            return; // the common case
+        }
+        let doc = ds.doc.borrow();
+        for child in children.iter_mut() {
+            let mut up = std::iter::successors(Some(child.element), |&n| doc.parent(n));
+            if up.any(|n| added.contains(&n)) {
+                (child.realm, child.initial) = (None, false);
+                child.pending = Some(Load::Attrs);
+            }
+        }
+    });
+}
+
 fn with_child<R>(parent: &Realm, element: NodeId, f: impl FnOnce(&mut Child) -> R) -> Option<R> {
     host(parent, |fs, _| {
         let mut children = fs.children.borrow_mut();
@@ -424,6 +443,10 @@ fn create(
         code: RefCell::new(None),
     });
     crate::globals::install(ctx, &shared, url, loader, None, viewport);
+    // E143-M6: an `about:blank` / `srcdoc` document resolves against its
+    // creator's base URL as it is now (HTML "fallback base URL").
+    let base = host(parent, |_, ds| ds.document_base()).filter(|_| url.scheme() == "about");
+    host(&realm, |_, ds| *ds.fallback_base.borrow_mut() = base);
     ctx.enter_realm(old);
     resize(ctx, parent, element, &realm);
     Some(realm)
@@ -962,6 +985,17 @@ fn fetch(
     if starfish_net::framing::refuses_framing(&res.headers, &url, &ancestors) {
         return refused();
     }
+    // E143-M6: an image is a document with the image in it.
+    let image = res.content_type.as_deref().is_some_and(|t| t.starts_with("image/"));
+    if image && !res.content_type.as_deref().is_some_and(|t| t.starts_with("image/svg")) {
+        let mut doc = starfish_html::parse("<body><img>");
+        let img = doc.children(doc.root()).pop().and_then(|html| doc.last_child(html));
+        if let Some(img) = img.and_then(|body| doc.first_child(body)) {
+            doc.set_attribute(img, "src", url.as_str());
+        }
+        let origin = origin_of(&url);
+        return (doc, url, Some(origin));
+    }
     let (text, encoding) = starfish_net::decode_html(&res.bytes, res.content_type.as_deref());
     // XML documents by extension, as `Page::load_with` chooses.
     let ext = url.path().rsplit('.').next().map(str::to_ascii_lowercase);
@@ -996,20 +1030,7 @@ fn load_frame(
     else {
         return;
     };
-    // An `about:blank` / `srcdoc` document resolves against its creator's
-    // base URL (HTML "fallback base URL").
-    // shortcut: only here, for a frame's `src`; such a document's own
-    // relative URLs (`fetch('x')`, `a.href`) do not resolve. Give `DomState`
-    // the fallback base when a framed `about:blank` page needs it.
-    let mut base = None;
-    let mut up = Some(parent.clone());
-    while let Some(realm) = up {
-        base = host(&realm, |_, ds| ds.document_base());
-        if base.as_ref().is_some_and(|b| b.scheme() != "about") {
-            break;
-        }
-        up = host(&realm, |fs, _| fs.parent.clone()).flatten();
-    }
+    let base = host(parent, |_, ds| ds.document_base());
     let (url, post) = match load {
         Load::Url(url, post) => (Some(url), post),
         Load::Attrs => (None, None),
@@ -1023,8 +1044,10 @@ fn load_frame(
             src.zip(base).and_then(|(s, b)| b.join(s.trim()).ok())
         }
     };
-    // `javascript:` URLs are not run: the frame stays `about:blank`.
-    let url = url.filter(|u| !matches!(u.scheme(), "about" | "javascript"));
+    if let Some(url) = url.as_ref().filter(|u| u.scheme() == "javascript") {
+        return run_url(ctx, parent, element, url, errors); // E143-M6
+    }
+    let url = url.filter(|u| u.scheme() != "about");
     let loaded = match (url, srcdoc) {
         (Some(url), _) => Some(fetch(ctx, parent, url, post, errors)),
         (None, Some(srcdoc)) => {
@@ -1035,11 +1058,89 @@ fn load_frame(
         (None, None) if initial => None,
         (None, None) => Some((starfish_html::parse(""), blank_url(), None)),
     };
-    if let Some((mut doc, url, origin)) = loaded {
+    if let Some(loaded) = loaded {
+        if !show(ctx, parent, element, loaded, errors) {
+            return;
+        }
+    }
+    // A script of the frame may have removed its own element.
+    sync(parent);
+    if with_child(parent, element, |_| ()).is_some() {
+        dom::script::fire(ctx, element, "load");
+    }
+}
+
+/// The code of a `javascript:` URL (HTML §7.4.2.3.2).
+pub(crate) fn url_code(url: &Url) -> String {
+    starfish_net::percent_decode(url.as_str().split_once(':').map_or("", |(_, code)| code))
+}
+
+/// E143-M6: run the `javascript:` URL of the frame of `element` in the document
+/// it shows. A string it gives is the markup of its next document; only that,
+/// or the frame's first load, fires `load`.
+fn run_url(
+    ctx: &mut Context,
+    parent: &Realm,
+    element: NodeId,
+    url: &Url,
+    errors: &mut Vec<ScriptError>,
+) {
+    let code = url_code(url);
+    if !dom::csp::allows_inline(ctx, "script-src", None, Some(&code)) {
+        return;
+    }
+    child_window(ctx, parent, |_, c| c.element == element); // makes the first realm
+    let Some((Some(realm), first)) =
+        with_child(parent, element, |c| (c.realm.clone(), std::mem::take(&mut c.initial)))
+    else {
+        return;
+    };
+    let origin = |r: &Realm| host(r, |fs, _| fs.origin.clone());
+    let allowed = host(&realm, |_, ds| {
+        let doc = ds.doc.borrow();
+        doc.csp().is_none() || !Csp::of(doc.csp()).sandboxed("allow-scripts")
+    });
+    let mut markup = None;
+    if origin(&realm) == origin(parent) && allowed == Some(true) {
+        let old = enter(ctx, realm.clone());
+        match eval(ctx, &code) {
+            Ok(v) => markup = v.as_string().map(|s| s.to_std_string_escaped()),
+            Err(e) => {
+                let thrown = dom::report::exception(ctx, &e);
+                errors.extend(thrown.map(|message| ScriptError { message, src: None }));
+            }
+        }
+        crate::run_microtasks(ctx, errors);
+        leave(ctx, old);
+    }
+    if let Some(html) = &markup {
+        let shown = host(&realm, |_, ds| ds.current_url.borrow().clone());
+        let url = shown.unwrap_or_else(blank_url);
+        let loaded = (starfish_html::parse(html), url, origin(&realm));
+        if !show(ctx, parent, element, loaded, errors) {
+            return;
+        }
+    }
+    sync(parent);
+    if (first || markup.is_some()) && with_child(parent, element, |_| ()).is_some() {
+        dom::script::fire(ctx, element, "load");
+    }
+}
+
+/// Give the frame of `element` a new realm with the document `loaded` and run
+/// its scripts and its load sequence. `false`: no realm could be made.
+fn show(
+    ctx: &mut Context,
+    parent: &Realm,
+    element: NodeId,
+    (mut doc, url, origin): Loaded,
+    errors: &mut Vec<ScriptError>,
+) -> bool {
+    {
         // E130-M1: the `<iframe>`'s margins, for the body's.
         host(parent, |_, ds| doc.set_frame_margins(&ds.doc.borrow(), element));
         let Some(realm) = create(ctx, parent, element, doc, &url, origin) else {
-            return;
+            return false;
         };
         with_child(parent, element, |c| {
             c.realm = Some(realm.clone());
@@ -1049,7 +1150,9 @@ fn load_frame(
         if let (Ok(shared), Some((loader, _))) =
             (dom::doc_state_shared(ctx), dom::loader_and_base(ctx))
         {
-            let (scripts, failed) = crate::collect::collect_scripts(&shared.borrow(), &url, loader);
+            let base = host(ctx.realm(), |_, ds| ds.fallback_base.borrow().clone()).flatten();
+            let base = base.as_ref().unwrap_or(&url);
+            let (scripts, failed) = crate::collect::collect_scripts(&shared.borrow(), base, loader);
             let failed = failed.into_iter();
             errors.extend(failed.map(|message| ScriptError { message, src: None }));
             crate::run_collected(ctx, scripts, errors);
@@ -1057,11 +1160,7 @@ fn load_frame(
         }
         leave(ctx, old);
     }
-    // A script of the frame may have removed its own element.
-    sync(parent);
-    if with_child(parent, element, |_| ()).is_some() {
-        dom::script::fire(ctx, element, "load");
-    }
+    true
 }
 
 /// `location.href = …` / `reload()` and the other embedder requests, made

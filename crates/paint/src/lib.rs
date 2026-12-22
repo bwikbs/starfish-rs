@@ -2305,6 +2305,12 @@ impl<'a> Page<'a> {
         framed && matches!(frames::navigate(self, node, to), frames::Nav::Done | frames::Nav::Realm(_))
     }
 
+    /// E143-M6: run a `javascript:` URL the user or a script followed.
+    /// Whether the document changed.
+    pub fn run_url(&mut self, url: &Url) -> bool {
+        self.dispatch(|s| s.run_url(url)).1
+    }
+
     /// The user went back / forward to a same-document history entry (one
     /// made by `HostRequest::PushState`, or a fragment navigation): update
     /// `location` and `history.state` (`id` = the entry's state, `None` for

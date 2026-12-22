@@ -143,6 +143,10 @@ pub(crate) struct DomState {
     /// the GC trace.
     #[unsafe_ignore_trace]
     pub base_cache: RefCell<Option<(u64, Url, Url)>>,
+    /// E143-M6: what the base URL of a framed `about:` document is without a
+    /// `<base>`.
+    #[unsafe_ignore_trace]
+    pub fallback_base: RefCell<Option<Url>>,
     /// A raw pointer to the `&dyn ResourceLoader` borrowed by `run_scripts`,
     /// wrapped in a `Cell` for interior-mutable clearing. VALID only for the
     /// duration of one `run_scripts` call: set at `install` time (where the
@@ -345,13 +349,20 @@ impl DomState {
             let now = Some((c.sources)(&doc));
             // SAFETY: as `loader_and_base`: non-null only while the loader lives.
             if now != read && !loader.is_null() {
-                let base = crate::collect::document_base(&doc, &self.current_url.borrow());
+                let base = self.base_of(&doc);
                 let sheets = (c.collect)(&doc, &base, unsafe { &*loader });
                 *self.author_sheets.borrow_mut() = Rc::new(sheets);
             }
             self.sheets_of.set((doc.mutation_version(), now));
         }
         self.author_sheets.borrow().clone()
+    }
+
+    fn base_of(&self, doc: &Document) -> Url {
+        let url = self.current_url.borrow();
+        let fallback = self.fallback_base.borrow();
+        let about = fallback.as_ref().filter(|_| url.scheme() == "about");
+        crate::collect::document_base(doc, about.unwrap_or(&url))
     }
 
     /// E93-M6: the document base URL (`collect::document_base` against the
@@ -364,7 +375,7 @@ impl DomState {
                 return b.clone();
             }
         }
-        let base = crate::collect::document_base(&self.doc.borrow(), &url);
+        let base = self.base_of(&self.doc.borrow());
         *self.base_cache.borrow_mut() = Some((version, url.clone(), base.clone()));
         base
     }
@@ -517,6 +528,7 @@ pub(crate) fn install(
         }),
         author_sheets: RefCell::new(sheets.unwrap_or_default()),
         base_cache: RefCell::new(None), // E93-M6
+        fallback_base: Default::default(), // E143-M6
         // The `&dyn ResourceLoader` borrow becomes a raw pointer with its borrow
         // lifetime erased to `'static`. Newer rustc forbids extending a trait-
         // object pointer's lifetime via a plain `as` cast, so we transmute the

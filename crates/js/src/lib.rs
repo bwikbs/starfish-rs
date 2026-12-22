@@ -688,6 +688,29 @@ impl ScriptSession {
         }
     }
 
+    /// E143-M6: the user followed a `javascript:` URL: run it in the page.
+    // shortcut: a string it gives does not replace the document; add it when a
+    // page is made that way.
+    pub fn run_url(&mut self, url: &Url) -> EventOutcome {
+        self.ensure_context();
+        let Some(ctx) = self.ctx.as_mut() else {
+            return EventOutcome::default();
+        };
+        let mut errors = Vec::new();
+        let code = frames::url_code(url);
+        if dom::csp::allows_inline(ctx, "script-src", None, Some(&code)) {
+            if let Err(e) = dom::script::eval_as(ctx, None, &code) {
+                thrown(ctx, &e, &mut errors);
+            }
+        }
+        run_microtasks(ctx, &mut errors);
+        dom::timer::reset_budget(ctx);
+        frames::reset_budget(ctx);
+        drain_timers(ctx, &mut errors);
+        self.note_frames();
+        EventOutcome { default_prevented: false, console: self.console.take(), errors }
+    }
+
     /// Let `ms` milliseconds of virtual time pass on a real-time session
     /// ([`Self::start_realtime`]): run every timer / interval tick that falls due
     /// within it, in due-time order (microtasks after each callback, as at load),

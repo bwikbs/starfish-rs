@@ -207,6 +207,9 @@ impl Doc for PageDoc {
     fn scroll_by(&mut self, node: NodeId, dx: f32, dy: f32) -> bool {
         self.page.scroll_by(node, dx, dy)
     }
+    fn run_url(&mut self, url: &Url) -> bool {
+        self.page.run_url(url) // E143-M6
+    }
     fn navigate_frame(&mut self, node: NodeId, to: &Submission) -> bool {
         self.page.navigate_frame(node, to) // E99-M5
     }

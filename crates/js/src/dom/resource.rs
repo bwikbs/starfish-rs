@@ -191,6 +191,7 @@ pub(crate) fn scan(ctx: &mut Context) {
 
 /// `added` were put into the tree by a DOM or a markup insertion API.
 pub(crate) fn inserted(ctx: &mut Context, added: &[NodeId]) {
+    crate::frames::inserted(ctx, added); // E143-M6
     let found = with(ctx, |s| loading(&s.doc.borrow(), added));
     for id in found.unwrap_or_default() {
         start(ctx, id, false, true);

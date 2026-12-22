@@ -687,6 +687,20 @@ fn a_script_submits_a_form() {
     assert_eq!(current(&shell), url("b.html?q=1").as_str());
 }
 
+/// E143-M6: a link to a `javascript:` URL runs it and the page stays.
+#[cfg(feature = "js")] // E104-M5
+#[test]
+fn a_javascript_link_runs() {
+    let a = "<title>A</title>\
+             <a id='go' href=\"javascript:document.title%20=%20'B';void(0)\">go</a>";
+    let (mut shell, _) = open(&[("a.html", a)], "a.html");
+    let at = center(&shell, "go");
+    click(&mut shell, at);
+    idle(&mut shell);
+    assert_eq!(current(&shell), url("a.html").as_str());
+    assert_eq!(shell.info.title.as_deref(), Some("B"));
+}
+
 #[cfg(feature = "js")] // E104-M5
 #[test]
 fn a_script_moves_the_focus() {

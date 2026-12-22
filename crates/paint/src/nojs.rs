@@ -213,6 +213,10 @@ impl ScriptSession {
         match *self {}
     }
 
+    pub fn run_url(&mut self, _url: &Url) -> EventOutcome {
+        match *self {}
+    }
+
     pub fn navigate_frame(
         &mut self,
         _path: &[NodeId],

@@ -347,6 +347,10 @@ pub trait Doc {
     /// Scroll the scroll container `node`, clamped. Returns whether its
     /// offset changed.
     fn scroll_by(&mut self, node: NodeId, dx: f32, dy: f32) -> bool;
+    /// E143-M6: run a `javascript:` URL. True when the document changed.
+    fn run_url(&mut self, _url: &Url) -> bool {
+        false
+    }
     /// E99-M5: a followed link / submitted form at `node` goes `to`. True
     /// when `node` is inside a frame and the document dealt with it (that
     /// frame navigated, or nothing may); false: the window navigates.
@@ -768,6 +772,10 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         post: Option<&Post>,
         mutated: &mut bool,
     ) -> bool {
+        if url.scheme() == "javascript" {
+            *mutated |= self.doc.run_url(&url); // E143-M6: the page stays
+            return false;
+        }
         let cur = &self.history[self.cur];
         // Same document: scroll only. A clicked link needs a fragment for
         // that; without one it reloads, as in browsers.

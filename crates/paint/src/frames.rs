@@ -786,8 +786,8 @@ pub(crate) fn navigate(page: &mut Page<'_>, node: NodeId, to: &Submission) -> Na
     let snapshot = matches!(child.source, Source::Snapshot(..));
     let stay = Csp::of(child.page.doc.csp()).sandboxed("allow-top-navigation");
     let path = match navigate(&mut child.page, inner, to) {
-        // `javascript:` URLs are not run.
-        Nav::Own if to.url.scheme() == "javascript" => return Nav::Done,
+        // E143-M6: only a frame of a script context runs `javascript:` URLs.
+        Nav::Own if to.url.scheme() == "javascript" && !snapshot => return Nav::Done,
         Nav::Own if snapshot => vec![frame],
         Nav::Own => {
             reload(page, frame, to);

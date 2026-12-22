@@ -162,3 +162,32 @@ fn a_script_starts_when_it_gets_its_type() {
         <svg><script href=/svg.js>console.log('not this')</script></svg>";
     assert_eq!(lines(html), ["ran", "then", "/svg"]);
 }
+
+// --- M6 ---
+
+#[test]
+fn a_frame_runs_a_javascript_url() {
+    let html = "<iframe id=i src=\"javascript:'<b>made</b>'\"></iframe><script>let n = 0;\
+        i.onload = () => { n++; console.log(n, i.contentDocument.body.innerHTML, \
+          i.contentDocument.URL);\
+          if (n === 1) i.src = 'javascript:void%20(parent.ran%20=%201)'; };\
+        setTimeout(() => console.log(n, window.ran), 50);</script>";
+    assert_eq!(lines(html), ["1 <b>made</b> about:blank", "1 1"]);
+}
+
+#[test]
+fn srcdoc_resolves_against_the_page() {
+    let html = "<iframe id=i srcdoc=\"<a href=x>x</a><script src=in.js></script>\"></iframe>\
+        <script>onload = () => { const d = i.contentDocument;\
+        console.log(d.baseURI, d.querySelector('a').href); };</script>";
+    assert_eq!(lines(html), ["/d/in", "http://h/d/index.html http://h/d/x"]);
+}
+
+#[test]
+fn a_moved_frame_loads_again() {
+    let html = "<iframe id=i></iframe><div id=d></div><script>onload = () => {\
+        i.contentDocument.body.textContent = 'old';\
+        i.onload = () => console.log(i.contentDocument.body.textContent === ''); d.append(i); \
+          };</script>";
+    assert_eq!(lines(html), ["true"]);
+}

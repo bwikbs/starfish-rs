@@ -86,7 +86,7 @@ fn media_type(header: &str) -> Option<String> {
 /// Percent-decode a `data:` text payload into bytes. `%XX` (two hex digits)
 /// becomes the byte; a malformed `%` sequence (`%`, `%G1`, trailing) is passed
 /// through literally (browser leniency, no hard failure). `+` is a literal plus.
-fn percent_decode_bytes(s: &str) -> Vec<u8> {
+pub(crate) fn percent_decode_bytes(s: &str) -> Vec<u8> {
     let bytes = s.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;
