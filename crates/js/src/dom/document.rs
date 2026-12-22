@@ -146,6 +146,7 @@ fn create_document(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
         Some(v) if !v.is_null_or_undefined() => v.to_string(ctx)?.to_std_string_escaped(),
         _ => String::new(),
     };
+    crate::frames::adopt(ctx, args.get(2))?; // E146-M1
     let doctype = args
         .get(2)
         .and_then(|v| v.as_object())

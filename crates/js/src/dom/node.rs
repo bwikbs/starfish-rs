@@ -1047,7 +1047,7 @@ fn hierarchy_check(
 
 fn append_child(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    crate::frames::adopt(ctx, args.first()); // E99-M3
+    crate::frames::adopt(ctx, args.first())?; // E99-M3
     let child = arg_node(args, 0)?;
     hierarchy_check(ctx, &h.shared.borrow(), h.id, child.id, None, false)?; // E107-M4
     let added = {
@@ -1386,7 +1386,7 @@ fn insert_before(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
     if args.len() < 2 {
         return Err(super::type_err("insertBefore: 2 arguments required")); // E107-M4
     }
-    crate::frames::adopt(ctx, args.first()); // E99-M3
+    crate::frames::adopt(ctx, args.first())?; // E99-M3
     let new = arg_node(args, 0)?;
     // Second arg may be a node or null (→ append).
     let reference = match args.get(1) {
@@ -1413,7 +1413,7 @@ fn insert_before(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
 fn replace_child(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     // replaceChild(new, old) = insert new before old, then remove old.
     let h = NodeHandle::from_this(this)?;
-    crate::frames::adopt(ctx, args.first()); // E99-M3
+    crate::frames::adopt(ctx, args.first())?; // E99-M3
     let new = arg_node(args, 0)?;
     let old = crate::frames::own(ctx, arg_node(args, 1)?)?; // E99-M3
     hierarchy_check(ctx, &h.shared.borrow(), h.id, new.id, Some(old.id), true)?; // E107-M4
@@ -1667,16 +1667,15 @@ enum Arg {
 /// Phase 1 (ctx available): coerce each argument into an `Arg`. A value that is
 /// a `NodeHandle` is taken by id; everything else is stringified.
 fn collect_args(args: &[JsValue], ctx: &mut Context) -> JsResult<Vec<Arg>> {
+    let is_node = |v: &JsValue| v.as_object().is_some_and(|o| o.is::<NodeHandle>());
     let mut out = Vec::with_capacity(args.len());
-    for v in args {
-        crate::frames::adopt(ctx, Some(v)); // E99-M3
-        let node = v
-            .as_object()
-            .and_then(|o| o.downcast_ref::<NodeHandle>().map(|h| h.id));
-        match node {
-            Some(id) => out.push(Arg::Node(id)),
-            None => out.push(Arg::Text(v.to_string(ctx)?.to_std_string_escaped())),
-        }
+    // E146-M1: the strings first: a `toString` may move the nodes.
+    for v in args.iter().filter(|v| !is_node(v)) {
+        out.push(Arg::Text(v.to_string(ctx)?.to_std_string_escaped()));
+    }
+    for (i, v) in args.iter().enumerate().filter(|(_, v)| is_node(v)) {
+        crate::frames::adopt(ctx, Some(v))?; // E99-M3
+        out.insert(i, Arg::Node(NodeHandle::from_this(v)?.id));
     }
     Ok(out)
 }
@@ -2136,7 +2135,7 @@ fn insert_adjacent_element(
     ctx: &mut Context,
 ) -> JsResult<JsValue> {
     let pos = arg_str(args, 0, ctx)?;
-    crate::frames::adopt(ctx, args.get(1)); // E99-M3
+    crate::frames::adopt(ctx, args.get(1))?; // E99-M3
     let element = arg_node(args, 1)?;
     if element.shared.borrow().tag_name(element.id).is_none() {
         return Err(JsNativeError::typ()

@@ -1023,7 +1023,7 @@ fn adopt_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<J
     let document = this.as_object();
     let root = super::node::arg_node(args, 0)?;
     if !matches!(root.shared.borrow().kind(root.id), NodeKind::Document) {
-        crate::frames::adopt(ctx, args.first());
+        crate::frames::adopt(ctx, args.first())?;
     }
     let node = super::node::arg_node(args, 0)?;
     if matches!(node.shared.borrow().kind(node.id), NodeKind::Document) {
@@ -1090,25 +1090,20 @@ fn is_equal_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
     else {
         return Ok(false.into());
     };
-    Ok(equal(ctx, &a, b.id).into())
+    Ok(equal(ctx, &a, &b).into())
 }
 
-fn equal(ctx: &Context, a: &NodeHandle, b: NodeId) -> bool {
-    let bh = NodeHandle {
-        shared: a.shared.clone(),
-        id: b,
-    };
-    let (ka, kb) = {
-        let doc = a.shared.borrow();
-        (doc.kind(a.id).clone(), doc.kind(b).clone())
-    };
+// E146-M1: `b` may be of another frame's document.
+fn equal(ctx: &Context, a: &NodeHandle, b: &NodeHandle) -> bool {
+    let kind = |h: &NodeHandle| h.shared.borrow().kind(h.id).clone();
+    let (ka, kb) = (kind(a), kind(b));
     let same = match (&ka, &kb) {
         (NodeKind::Element(_), NodeKind::Element(_)) => {
             let mut x = attrs_with_ns(ctx, a);
-            let mut y = attrs_with_ns(ctx, &bh);
+            let mut y = attrs_with_ns(ctx, b);
             x.sort();
             y.sort();
-            element_names(ctx, a) == element_names(ctx, &bh) && x == y
+            element_names(ctx, a) == element_names(ctx, b) && x == y
         }
         (NodeKind::Text(x), NodeKind::Text(y)) | (NodeKind::Comment(x), NodeKind::Comment(y)) => {
             x == y
@@ -1125,21 +1120,11 @@ fn equal(ctx: &Context, a: &NodeHandle, b: NodeId) -> bool {
     if !same {
         return false;
     }
-    let (ca, cb) = {
-        let doc = a.shared.borrow();
-        (doc.children(a.id), doc.children(b))
-    };
+    let children = |h: &NodeHandle| h.shared.borrow().children(h.id);
+    let at = |h: &NodeHandle, id| NodeHandle { shared: h.shared.clone(), id };
+    let (ca, cb) = (children(a), children(b));
     ca.len() == cb.len()
-        && ca.iter().zip(&cb).all(|(&x, &y)| {
-            equal(
-                ctx,
-                &NodeHandle {
-                    shared: a.shared.clone(),
-                    id: x,
-                },
-                y,
-            )
-        })
+        && ca.iter().zip(&cb).all(|(&x, &y)| equal(ctx, &at(a, x), &at(b, y)))
 }
 
 /// `normalize()`: drop empty Text nodes, merge runs of adjacent Text nodes.
