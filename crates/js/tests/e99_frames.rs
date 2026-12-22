@@ -667,7 +667,8 @@ fn animations_end_in_a_nested_frame() {
         (async () => {
           const d = await add(await add(document)), i = d.createElement('i');
           d.body.append(i);
-          const [a, b] = [1, 2].map(() => i.animate({ opacity: 1 }, { duration: 50, fill: 'forwards' }));
+          const how = { duration: 50, fill: 'forwards' };
+          const [a, b] = [1, 2].map(() => i.animate({ opacity: 1 }, how));
           await a.finished; await b.finished;
           console.log(a.replaceState, b.replaceState, a.currentTime);
         })();</script>";

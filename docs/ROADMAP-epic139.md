@@ -15,11 +15,11 @@ only those in `tests/wpt/lists`), old binary → this epic:
 
 | Kind | Tests passed | Subtests passed |
 |---|---|---|
-| reftest (125) | 51 → 106 | – |
-| testharness (376) | 86 → 243 | 2,616 → 5,643 |
+| reftest (125) | 51 → 107 | – |
+| testharness (376) | 86 → 244 | 2,617 → 7,046 |
 
 And the animation and interpolation tests of the other CSS and SVG modules:
-reftests (190) 99 → 135, testharness (768) 286 → 414, subtests 31,021 → 47,663.
+reftests (190) 99 → 136, testharness (768) 286 → 421, subtests 31,021 → 47,648.
 
 | Cause | Tests it stops, for example |
 |---|---|
@@ -130,9 +130,8 @@ reftests (190) 99 → 135, testharness (768) 286 → 414, subtests 31,021 → 47
 - A page without any script: a transition its `:hover` starts in the window
   still counts from the start of the page. Such a page has no script context,
   and making one costs about 90 ms of its load.
-- Frames: the animations of a frame's scripts do not reach the picture, and a
-  frame's timers run ahead of the page's clock (`sibling-iframe-timeline`,
-  `getAnimations-iframe`, `transition-in-iframe`).
+- Frames: the animations of a frame's scripts do not reach the picture
+  (`sibling-iframe-timeline`, `getAnimations-iframe`).
 - Scroll and view timelines, `animation-range`, animation triggers,
   `@starting-style`.
 - `CSS.registerProperty` and the type of an `@property`: a custom property
@@ -148,8 +147,6 @@ reftests (190) 99 → 135, testharness (768) 286 → 414, subtests 31,021 → 47
   resolved before values are compared (`currentcolor-animation-001`).
 - `getComputedStyle` of a pseudo-element that is not generated answers for the
   element (`KeyframeEffect/target`).
-- `properties-value-001`, `-inherit-001` and `-inherit-002` (560 subtests each)
-  run out of the runner's 20 seconds.
 - Tests that passed because nothing moved and need a feature now:
   `currentcolor-animation-001`, `responsive/fontSize` (the default size of
   `monospace`), `rotate-transform-equivalent` and
