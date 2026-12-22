@@ -2187,6 +2187,36 @@ mod e143_m9_tests {
         }
     }
 
+    /// Nor does one of the window's own origin, whenever its script asks.
+    #[test]
+    fn a_sandboxed_frame_does_not_move_the_window_later() {
+        const GO: &str = "top.location.href = 'http://site.test/two.html'";
+        for way in [
+            "GO",
+            "setTimeout(() => { GO })",
+            "setTimeout(\"GO\")",
+            "requestAnimationFrame(() => { GO })",
+            "setTimeout(() => Promise.resolve().then(() => { GO }))",
+            "(async () => { await 0; GO })()",
+            "fetch('two.html').finally(() => { GO })",
+            "onmessage = () => { GO }; postMessage(1, '*')",
+            "onmessage = async () => { await 0; GO }; postMessage(1, '*')",
+            "onload = () => { GO }",
+            "onclick = () => { GO }",
+            "onclick = () => { queueMicrotask(() => { GO }) }",
+            "onclick = async () => { await 0; GO }",
+            "queueMicrotask(top.location.assign.bind(top.location, 'http://site.test/two.html'))",
+        ] {
+            let html = format!("<p style='BOX'>x</p><script>{}</script>", way.replace("GO", GO));
+            let moved = |more: &str| {
+                let sandbox = format!("sandbox='allow-scripts allow-same-origin {more}'");
+                after("own.html", &sandbox, &html).1.ends_with("two.html")
+            };
+            assert!(!moved(""), "{way}");
+            assert!(moved("allow-top-navigation"), "{way}");
+        }
+    }
+
     /// Nor do the frames of another origin's page go where it says.
     #[test]
     fn a_frame_navigates_no_strangers() {

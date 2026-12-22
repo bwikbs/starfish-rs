@@ -67,7 +67,8 @@ test that passed is lost.
   asking document's own policy lets inline code run; without an asking document
   (the address bar) it does not. `may_navigate`: a frame navigates itself, the
   frames in it, the window unless its sandbox forbids it, and others only when
-  they are in a document of its origin and it is not sandboxed. A document without
+  they are in a document of its origin and it is not sandboxed. A timer, a task
+  or an event of a frame, with its microtasks, runs as the frame's own. A document without
   a response of its own (`srcdoc`, `about:blank`, the string of a `javascript:`
   URL) has the policies of the one it is from.
 - **M11** (`media.rs`, `form.rs`, `frames.rs`): `media-src` governs text tracks.

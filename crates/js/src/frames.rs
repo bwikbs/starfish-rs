@@ -1474,6 +1474,15 @@ pub(crate) fn open_in(
     true
 }
 
+/// E143-M9: the microtasks at the end of a task of the entered frame: its
+/// scripts, so they run as that ([`navigate`] asks whose script it is).
+fn checkpoint(ctx: &mut Context) {
+    let mut errors = Vec::new();
+    crate::run_microtasks(ctx, &mut errors);
+    let errors = errors.into_iter().map(|e| e.message);
+    host(ctx.realm(), |_, ds| ds.scripts.errors.borrow_mut().extend(errors)); // `take_errors`
+}
+
 // --- E99-M5: the embedder's input, per frame ---
 
 /// The realm of the frame reached from the current realm through the
@@ -1509,6 +1518,7 @@ pub(crate) fn dispatch(
     }
     let old = enter(ctx, realm);
     let out = dom::event::dispatch_from_host(target, ty, init, ctx);
+    checkpoint(ctx);
     leave(ctx, old);
     out
 }
@@ -1577,6 +1587,7 @@ pub(crate) fn poll_tasks(ctx: &mut Context) -> (Vec<Task>, bool) {
             ready.push(Box::new(move |ctx: &mut Context| {
                 let old = enter(ctx, realm);
                 task(ctx);
+                checkpoint(ctx);
                 leave(ctx, old);
             }));
         }
