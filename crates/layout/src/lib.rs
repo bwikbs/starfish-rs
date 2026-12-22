@@ -8045,6 +8045,8 @@ mod tests {
         assert_eq!(size("contain:inline-size"), (0.0, 30.0));
         assert_eq!(size("container-type:inline-size"), (0.0, 30.0));
         assert_eq!(size("contain:size;display:table"), (70.0, 30.0));
+        // The inline axis of a vertical writing mode is the height.
+        assert_eq!(size("contain:inline-size;writing-mode:vertical-rl"), (70.0, 0.0));
     }
 
     /// E142-M3: where the lines with text of a page are.

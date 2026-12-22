@@ -17,12 +17,13 @@ testharness tests.
 | transforms not in the scrollable overflow (M2) | `scrollable-overflow-transform-*`, `overflow-abpos-transform`, `overflow-inline-transform-relative` | 5 |
 | columns of whole blocks (M3) | `floats-clear-multicol-*`, `multi-line-row-flex-fragmentation-083*`, `widows-orphans-*`, `out-of-flow-in-multicolumn-094`, `-096`, `float-009`, `multicol-span-all-*`, `balance-grid-container`, `multicol-nested-033`, `multicol-rule-nested-balancing-003`, `subpixel-column-rule-width` | 26 |
 | `contain: size` on tables, and only on heights (M5) | `contain-size-006`, `-012`, `-012b`, `contain-size-select-elem-00[345]` | 6 |
-| not fixed (see Left) | | 34 + 4 |
+| fixed by the merge with Epics 140 and 141 | | 4 (net) |
+| not fixed (see Left) | | 30 + 4 |
 
 Outside of the lists, of all reftests with a match in `css-multicol` and
 `css-break` (1344, rendered by both binaries and compared pixel by pixel),
-842 are equal, 221 before; of those in `css-contain`, `css-overflow` and
-`css-position/sticky` (1008), 645, 524 before.
+849 are equal, 221 before; of those in `css-contain`, `css-overflow` and
+`css-position/sticky` (1008), 652, 524 before.
 
 ## Design
 
@@ -91,9 +92,9 @@ Outside of the lists, of all reftests with a match in `css-multicol` and
 - `overflow-clip-margin` on an `<svg>`; `contain: size` on images; ruby boxes of
   their own (`contain-paint-005`, `-006`, `-008`).
 - `contain: style` and `contain-intrinsic-size` are not looked at.
-- `content-visibility-auto-nested-scroll` was equal while `content-visibility:
-  auto` did not clip: its text is wider than its box in our font.
 - `align-content` on blocks (`align-content-block-overflow-000`): the boxes that
   show it were outside of the picture while the columns were wrong.
 - `line-clamp` (6 tests) is done by the inline pass, which was Epic 140's.
+- `css-break/background-image-001`, `-002`: columns in a vertical writing mode;
+  they were equal while such boxes had no height (Epic 141).
 - The tests for scroll bars that take space; ours are overlays.

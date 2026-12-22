@@ -2890,7 +2890,9 @@ impl ComputedStyle {
         }
         let hidden = self.content_visibility == ContentVisibility::Hidden;
         let both = self.contain_size || hidden || self.container_type == ContainerType::Size;
-        (both || self.contain_inline_size || self.container_type == ContainerType::InlineSize, both)
+        let inline =
+            both || self.contain_inline_size || self.container_type == ContainerType::InlineSize;
+        if self.writing_mode.is_vertical() { (both, inline) } else { (inline, both) }
     }
 
     /// E142-M5: `contain` has a value: on the root or the `<body>`, nothing of the
