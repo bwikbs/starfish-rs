@@ -10,7 +10,7 @@ use crate::grid;
 use crate::computed::{ShapeCmd, ShapeControl, ShapeFrom, ShapeKind}; // E138-M4
 use crate::computed::{
     ContentSize,     AlignItems, AlignSelf, AnchorData, AnchorDim, AnchorSide, AnchorSideKw, AnchorSizeRef, AreaBand, PositionArea, AnimDirection, AnimFillMode, Animation, BackgroundLayer, BackgroundLists, BgAttachment,
-    BgGeometryBox,
+    BgGeometryBox, Break,
     BgImage,
     BgRepeat, BgSize, BgSizeAxis, BlendMode, BorderCollapse, BorderImage, BorderImageRepeat,
     BorderImageSlice, BorderImageWidth,
@@ -422,7 +422,8 @@ const PERTURBED: &str = "display:block;position:absolute;float:left;clear:both;\
     clip-path:circle(7px);outline-width:7px;outline-style:solid;outline-offset:7px;\
     border-image-outset:7px;border-image-width:7px;border-image-repeat:round;border-image-source:url(x);\
     text-wrap-mode:nowrap;text-wrap-style:balance;font-kerning:none;clip:rect(1px,2px,3px,4px);\
-    overflow-clip-margin:7px";
+    overflow-clip-margin:7px;break-before:column;break-after:column;break-inside:avoid;\
+    orphans:7;widows:7";
 
 fn perturbed_style() -> ComputedStyle {
     thread_local! {
@@ -1683,8 +1684,8 @@ pub(crate) fn apply_declaration(
         }
         "flex" => apply_flex_shorthand(style, comps, em_basis, rem, vp),
 
-        "row-gap" => set_len_no_auto(comps, em_basis, rem, vp, &mut style.row_gap),
-        "column-gap" => set_len_no_auto(comps, em_basis, rem, vp, &mut style.column_gap),
+        "row-gap" => set_gap(comps, em_basis, rem, vp, &mut style.row_gap),
+        "column-gap" => set_gap(comps, em_basis, rem, vp, &mut style.column_gap),
         "gap" => apply_gap_shorthand(style, comps, em_basis, rem, vp),
 
         // multi-column (E18-M2)
@@ -1746,6 +1747,28 @@ pub(crate) fn apply_declaration(
             }
         }
         "columns" => apply_columns_shorthand(style, comps, em_basis, rem, vp),
+        // E142-M3 (the old names: CSS Break 3 §3.4, Compatibility)
+        "break-before" | "page-break-before" | "-webkit-column-break-before" => {
+            let Some(b) = break_of(comps, &decl.name) else { return false };
+            style.breaks.0 = b;
+        }
+        "break-after" | "page-break-after" | "-webkit-column-break-after" => {
+            let Some(b) = break_of(comps, &decl.name) else { return false };
+            style.breaks.1 = b;
+        }
+        "break-inside" | "page-break-inside" | "-webkit-column-break-inside" => {
+            let Some(b) = break_of(comps, &decl.name) else { return false };
+            style.breaks.2 = b;
+        }
+        "orphans" | "widows" => {
+            let Some(n) = single_number(comps).filter(|n| *n >= 1.0 && n.fract() == 0.0) else {
+                return false;
+            };
+            match decl.name.as_str() {
+                "orphans" => style.orphans = n as u32,
+                _ => style.widows = n as u32,
+            }
+        }
         "column-rule" => apply_column_rule_shorthand(style, comps, em_basis, rem, vp),
 
         "border-spacing" => apply_border_spacing(style, comps, em_basis, rem, vp),
@@ -2468,6 +2491,17 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "column-rule-color" => c!(column_rule_color),
         "column-span" => c!(column_span),
         "column-fill" => c!(column_fill),
+        "break-before" | "page-break-before" | "-webkit-column-break-before" => {
+            dst.breaks.0 = src.breaks.0
+        }
+        "break-after" | "page-break-after" | "-webkit-column-break-after" => {
+            dst.breaks.1 = src.breaks.1
+        }
+        "break-inside" | "page-break-inside" | "-webkit-column-break-inside" => {
+            dst.breaks.2 = src.breaks.2
+        }
+        "orphans" => c!(orphans),
+        "widows" => c!(widows),
         "columns" => c!(column_count, column_width),
         "column-rule" => c!(column_rule_width, column_rule_style, column_rule_color),
         "border-spacing" => c!(border_spacing),
@@ -5292,9 +5326,18 @@ fn single_number(comps: &[Component]) -> Option<f32> {
     }
 }
 
-fn set_len_no_auto(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport, slot: &mut Length) {
-    if let Some(l) = as_length_no_auto(comps, em_basis, rem, vp) {
+fn set_gap(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport, slot: &mut Length) {
+    if let Some(l) = gap_of(comps, em_basis, rem, vp) {
         *slot = l;
+    }
+}
+
+/// E142-M3: a `row-gap` or `column-gap`; `normal` is `Auto`: 0, but 1em between
+/// columns.
+fn gap_of(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport) -> Option<Length> {
+    match comps {
+        [Component::Keyword(k)] if k.eq_ignore_ascii_case("normal") => Some(Length::Auto),
+        _ => as_length_no_auto(comps, em_basis, rem, vp),
     }
 }
 
@@ -5373,7 +5416,7 @@ fn apply_gap_shorthand(
 ) {
     let mut lens = Vec::with_capacity(2);
     for c in comps {
-        if let Some(l) = as_length_no_auto(std::slice::from_ref(c), em_basis, rem, vp) {
+        if let Some(l) = gap_of(std::slice::from_ref(c), em_basis, rem, vp) {
             lens.push(l);
         }
     }
@@ -6510,6 +6553,33 @@ fn apply_contain(style: &mut ComputedStyle, comps: &[Component]) {
     style.contain_size = size;
     style.contain_layout = layout;
     style.contain_paint = paint;
+}
+
+/// E142-M3: the value of the break property `name`.
+fn break_of(comps: &[Component], name: &str) -> Option<Break> {
+    let [Component::Keyword(k)] = comps else { return None };
+    let old = !name.starts_with("break");
+    Some(match k.to_ascii_lowercase().as_str() {
+        "auto" => Break::Auto,
+        "avoid" => Break::Avoid,
+        "avoid-column" if !old => Break::AvoidColumn,
+        "avoid-page" if !old => Break::AvoidPage,
+        "avoid-region" if !old => Break::AvoidRegion,
+        _ if name.ends_with("inside") => return None,
+        "always" if name.starts_with("page") => Break::Page,
+        "always" if old => Break::Column,
+        "left" if !name.starts_with('-') => Break::Left,
+        "right" if !name.starts_with('-') => Break::Right,
+        _ if old => return None,
+        "always" => Break::Always,
+        "all" => Break::All,
+        "column" => Break::Column,
+        "page" => Break::Page,
+        "recto" => Break::Recto,
+        "verso" => Break::Verso,
+        "region" => Break::Region,
+        _ => return None,
+    })
 }
 
 fn text_orientation_of(comps: &[Component]) -> Option<TextOrientation> {

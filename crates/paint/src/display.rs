@@ -3149,55 +3149,15 @@ fn emit_box(
     }
 }
 
-/// Emit the column rules of a multi-column box (E18-M2): a vertical
-/// `StrokeLine` centered in each of the `used_count - 1` inter-column gaps,
-/// spanning the content-box height. Mirrors `multicol::resolve_columns` (kept
-/// local to avoid a layout→paint dependency).
+/// Emit the column rules of a multi-column box (E18-M2): a line in the middle of
+/// each gap between two columns with content (E142-M3: as layout put them).
 fn emit_column_rules(b: &LayoutBox, style: &ComputedStyle, out: &mut Vec<PaintCmd>) {
-    let content = b.dimensions().content;
-    // `normal` column-gap → 1em (font-size).
-    let gap = match &style.column_gap {
-        Length::Px(p) if *p == 0.0 => style.font_size,
-        Length::Px(p) => *p,
-        Length::Percent(p) => p / 100.0 * content.width,
-        Length::Calc { px, percent } => px + percent / 100.0 * content.width,
-        // Math-function tree (E24-M1): resolved against the content width.
-        Length::Math(m) => m.resolve(content.width),
-        Length::Auto | Length::Content(_) => 0.0,
-    };
-    let col_width_px = style.column_width.as_ref().and_then(|l| match l {
-        Length::Px(p) => Some(*p),
-        _ => None,
-    });
-    let (used_count, col_w) = resolve_columns(content.width, gap, style.column_count, col_width_px);
-    for i in 1..used_count {
-        let gap_center_x = content.x + i as f32 * col_w + (i as f32 - 0.5) * gap;
-        let width = style.column_rule_width;
-        let rect = Rect { x: gap_center_x - width / 2.0, y: content.y, width, height: content.height };
+    let (content, width) = (b.dimensions().content, style.column_rule_width);
+    for r in &b.column_rules {
+        let (x, y) = (content.x + r.x - width / 2.0, content.y + r.y);
+        let rect = Rect { x, y, width, height: r.height };
         emit_line(rect, true, style.column_rule_color, style.column_rule_style, out);
     }
-}
-
-/// Local copy of the multi-column count/width resolution (E18-M2). Identical
-/// formula to `layout::multicol::resolve_columns`; duplicated to keep paint
-/// independent of the layout crate.
-fn resolve_columns(u: f32, gap: f32, count: Option<u32>, width: Option<f32>) -> (u32, f32) {
-    let by_width = |w: f32| -> u32 {
-        let wg = w + gap;
-        if wg <= 0.0 {
-            1
-        } else {
-            (((u + gap) / wg).floor() as i32).max(1) as u32
-        }
-    };
-    let used = match (count, width) {
-        (None, Some(w)) => by_width(w),
-        (Some(c), None) => c.max(1),
-        (Some(c), Some(w)) => c.max(1).min(by_width(w)),
-        (None, None) => 1,
-    };
-    let col_w = ((u - (used - 1) as f32 * gap) / used as f32).max(0.0);
-    (used, col_w)
 }
 
 /// The outline (E16-M3), `outline-offset` away from the border box with the
@@ -15221,7 +15181,8 @@ mod e107_tests {
         let clip = |css: &str| {
             let doc = parse("<body><div id=p><div id=c></div></div>");
             let sheet = format!(
-                "body{{margin:0}} #p{{width:100px;height:100px;padding:10px;border:5px solid;{css}}} \
+                "body{{margin:0}} #p{{width:100px;height:100px;padding:10px;\
+                 border:5px solid;{css}}} \
                  #c{{width:200px;height:20px}}"
             );
             let styled = style_tree(&doc, &[parse_stylesheet(&sheet)]);

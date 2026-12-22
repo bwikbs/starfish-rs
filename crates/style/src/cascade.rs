@@ -733,6 +733,7 @@ fn finish_borders(style: &mut ComputedStyle, border_color_set: [bool; 4]) {
         };
     }
     style.outline.width = line_width(style.outline.width);
+    style.column_rule_width = line_width(style.column_rule_width); // E142-M3
     // E122-M3: so is a size or padding in px; one with a percent is clamped
     // where it is resolved.
     for l in [

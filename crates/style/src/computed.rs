@@ -369,6 +369,38 @@ pub enum ColumnFill {
     Auto,
 }
 
+/// E142-M3: `break-before`, `break-after` and `break-inside` (CSS Break 3 §3).
+/// Initial `Auto`; NOT inherited.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Break {
+    Auto,
+    Avoid,
+    AvoidColumn,
+    AvoidPage,
+    AvoidRegion,
+    Always,
+    All,
+    Column,
+    Page,
+    Left,
+    Right,
+    Recto,
+    Verso,
+    Region,
+}
+
+impl Break {
+    /// Whether no column may end there.
+    pub fn avoids_column(self) -> bool {
+        matches!(self, Break::Avoid | Break::AvoidColumn)
+    }
+
+    /// Whether a column has to end there.
+    pub fn forces_column(self) -> bool {
+        matches!(self, Break::Always | Break::All | Break::Column)
+    }
+}
+
 /// `overflow` (E13-M4). Initial `Visible`; NOT inherited. `scroll`/`auto` clip
 /// their content like `hidden`/`clip` and paint an overlay scrollbar when the
 /// content overflows vertically (E37-M1; see `properties::overflow_of`).
@@ -2451,6 +2483,12 @@ pub struct ComputedStyle {
     pub column_span: ColumnSpan,
     /// `column-fill`; initial `Balance`. E66-M3.
     pub column_fill: ColumnFill,
+    /// E142-M3: before, after, inside.
+    pub breaks: (Break, Break, Break),
+    /// E142-M3: the least lines of a block before a break in it and after it:
+    /// INHERITED, initial 2.
+    pub orphans: u32,
+    pub widows: u32,
 
     // grid container (E5-M1)
     pub grid_template_columns: Vec<TrackSize>,
@@ -3159,8 +3197,8 @@ impl ComputedStyle {
             flex_grow: 0.0,
             flex_shrink: 1.0,
             flex_basis: Length::Auto,
-            row_gap: Length::Px(0.0),
-            column_gap: Length::Px(0.0),
+            row_gap: Length::Auto, // E142-M3: `normal`
+            column_gap: Length::Auto,
             column_count: None,
             column_width: None,
             column_rule_width: 0.0,
@@ -3168,6 +3206,9 @@ impl ComputedStyle {
             column_rule_color: BLACK,
             column_span: ColumnSpan::None,
             column_fill: ColumnFill::Balance,
+            breaks: (Break::Auto, Break::Auto, Break::Auto),
+            orphans: 2,
+            widows: 2,
             grid_template_columns: Vec::new(),
             grid_template_rows: Vec::new(),
             grid_template_columns_autorepeat: None, // E50-M3
@@ -3261,6 +3302,7 @@ impl ComputedStyle {
         child.line_break = self.line_break;
         child.overflow_wrap = self.overflow_wrap;
         child.tab_size = self.tab_size;
+        (child.orphans, child.widows) = (self.orphans, self.widows); // E142-M3
         // E22-M3 hyphens is inherited (line-clamp is NOT).
         child.hyphens = self.hyphens;
         // E56-M3 hanging-punctuation and text-wrap are inherited.

@@ -39,7 +39,7 @@ pub use counters::{format_counter, CounterStyleData, CounterStyleKind, CounterSy
 pub use grid::{LineName, ListPart, NamedLine}; // E108-M7
 pub use computed::{
     ContentSize, AlignItems, AlignSelf, AnchorData, AnchorDim, AnchorSide, AnchorSideKw, AnchorSizeRef, AreaBand, PositionArea, AnimDirection, AnimFillMode, Animation, BackgroundLayer, BgAttachment,
-    BgGeometryBox,
+    BgGeometryBox, Break,
     BgImage,
     BgRepeat, BgSize, BgSizeAxis, BlendMode, BorderCollapse, BorderImage, BorderImageRepeat,
     BorderImageSlice, BorderImageWidth,
@@ -5275,7 +5275,7 @@ mod tests {
 
         let (doc3, t3) = style("<div>x</div>", "div { column-gap: 12px }");
         let d3 = t3.computed(find(&doc3, "div"));
-        assert_eq!(d3.row_gap, Length::Px(0.0));
+        assert_eq!(d3.row_gap, Length::Auto);
         assert_eq!(d3.column_gap, Length::Px(12.0));
     }
 
@@ -5364,6 +5364,23 @@ mod tests {
         for wrong in ["margin-box", "1px 2px", "border-box content-box", "10%"] {
             assert_eq!(of(wrong), (BgGeometryBox::PaddingBox, 0.0), "{wrong}");
         }
+    }
+
+    // E142-M3
+    #[test]
+    fn break_parsing() {
+        let of = |css: &str| {
+            let (doc, t) = style("<div><p>x</div>", &format!("div {{ {css} }}"));
+            let (d, p) = (t.computed(find(&doc, "div")), t.computed(find(&doc, "p")));
+            (d.breaks, (p.orphans, p.widows), p.breaks)
+        };
+        let auto = (Break::Auto, Break::Auto, Break::Auto);
+        assert_eq!(of(""), (auto, (2, 2), auto));
+        let css = "break-before:column;break-after:avoid;page-break-inside:avoid;\
+                   orphans:3;widows:0";
+        assert_eq!(of(css), ((Break::Column, Break::Avoid, Break::Avoid), (3, 2), auto));
+        assert_eq!(of("-webkit-column-break-before:always").0 .0, Break::Column);
+        assert_eq!(of("break-inside:column;break-after:nonsense").0, auto);
     }
 
     // E66-M3: `column-fill: balance | auto`.
@@ -6033,7 +6050,7 @@ mod tests {
         let p = t.computed(find(&doc, "p"));
         assert_eq!(p.flex_grow, 0.0);
         assert_eq!(p.align_items, AlignItems::Normal);
-        assert_eq!(p.row_gap, Length::Px(0.0));
+        assert_eq!(p.row_gap, Length::Auto);
         assert_ne!(p.display, Display::Flex);
     }
 

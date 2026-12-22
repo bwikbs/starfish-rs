@@ -129,7 +129,8 @@ impl LayoutBox {
     pub fn clip_edge(&self, styled: &StyledTree) -> Rect {
         let (d, own) = (&self.dimensions, self.overflow(styled));
         let pad = d.padding_box();
-        let margin = self.own_style(styled).filter(|_| !own.visible()).map(|s| s.overflow_clip_margin);
+        let style = self.own_style(styled).filter(|_| !own.visible());
+        let margin = style.map(|s| s.overflow_clip_margin);
         let Some((edge, by)) = margin.filter(|&m| m != (BgGeometryBox::PaddingBox, 0.0)) else {
             return pad;
         };
@@ -196,7 +197,13 @@ impl LayoutBox {
     /// would scroll to; `held`: an ancestor up to it is the containing
     /// block of absolutely positioned boxes, of fixed ones. E142-M2: `m`: the
     /// transforms around the box, below the scroll container.
-    fn reach(&self, styled: &StyledTree, held: (bool, bool), m: Option<Matrix>, to: &mut (f32, f32)) {
+    fn reach(
+        &self,
+        styled: &StyledTree,
+        held: (bool, bool),
+        m: Option<Matrix>,
+        to: &mut (f32, f32),
+    ) {
         for c in &self.children {
             // A line, a text or an anonymous box borrows its element's style.
             let own = !matches!(c.kind, BoxKind::LineBox | BoxKind::AnonymousBlock | BoxKind::TextRun);
@@ -7137,17 +7144,17 @@ mod tests {
 
     // E66-M3: `column-fill: auto` with a DEFINITE height fills column 0 to the
     // fill height before column 1 starts (sequential), so column 0 holds more
-    // than under balance. Five 20px children, column-count:2, height:60px.
+    // than under balance. Five 20px children, column-count:2, height:80px.
     #[test]
     fn multicol_column_fill_auto_fills_first_column() {
         let css = "body{margin:0} \
-             #mc{margin:0;width:220px;column-count:2;column-gap:20px;height:60px} \
-             #mc>div{margin:0;height:20px}";
+             #mc{margin:0;width:220px;column-count:2;column-gap:20px;height:80px} \
+             #mc>div{margin:0;height:20px;line-height:20px}";
         let html = "<html><body><div id='mc'>\
              <div id='a'>a</div><div id='b'>b</div><div id='c'>c</div>\
              <div id='d'>d</div><div id='e'>e</div></div></body></html>";
 
-        // column-fill: auto → sequential fill to 60px. col0={a,b,c}, col1={d,e}.
+        // column-fill: auto → sequential fill to 80px. col0={a,b,c,d}, col1={e}.
         let (doc, t) = build(html, &format!("{css} #mc{{column-fill:auto}}"));
         let root = layout(&doc, &t, 400.0, &DefaultMeasurer, &NoImages);
         let pos = |id: &str| {
@@ -7157,25 +7164,22 @@ mod tests {
         assert_eq!(pos("a"), (0.0, 0.0));
         assert_eq!(pos("b"), (0.0, 20.0));
         assert_eq!(pos("c"), (0.0, 40.0));
-        assert_eq!(pos("d"), (120.0, 0.0));
-        assert_eq!(pos("e"), (120.0, 20.0));
+        assert_eq!(pos("d"), (0.0, 60.0));
+        assert_eq!(pos("e"), (120.0, 0.0));
 
-        // column 0 holds 3 children, column 1 holds 2 — distinctly unbalanced.
-        // Under balance (target 50) col0 would hold only {a,b}.
         let (doc_b, t_b) = build(html, css);
         let root_b = layout(&doc_b, &t_b, 400.0, &DefaultMeasurer, &NoImages);
         let posb = |id: &str| {
             let bx = box_for(&root_b, find_id(&doc_b, id)).unwrap();
             (bx.dimensions.content.x, bx.dimensions.content.y)
         };
-        // balance: col0={a,b}(40), col1={c,d,e}(60).
-        assert_eq!(posb("c"), (120.0, 0.0));
+        // balance: col0={a,b,c}(60), col1={d,e}(40).
+        assert_eq!(posb("d"), (120.0, 0.0));
     }
 
-    // E66-M3 regression: `column-fill: auto` with AUTO height (no definite fill
-    // height) behaves exactly as balance — same positions.
+    // E142-M3: `column-fill: auto` with AUTO height: nothing ends the first column.
     #[test]
-    fn multicol_column_fill_auto_auto_height_is_balance() {
+    fn multicol_column_fill_auto_auto_height_is_one_column() {
         let html = "<html><body><div id='mc'>\
              <div id='a'>a</div><div id='b'>b</div>\
              <div id='c'>c</div><div id='d'>d</div></div></body></html>";
@@ -7189,11 +7193,10 @@ mod tests {
             let bx = box_for(&root, find_id(&doc, id)).unwrap();
             (bx.dimensions.content.x, bx.dimensions.content.y)
         };
-        // Identical to the balance regression case.
         assert_eq!(pos("a"), (0.0, 0.0));
         assert_eq!(pos("b"), (0.0, 30.0));
-        assert_eq!(pos("c"), (120.0, 0.0));
-        assert_eq!(pos("d"), (120.0, 30.0));
+        assert_eq!(pos("c"), (0.0, 60.0));
+        assert_eq!(pos("d"), (0.0, 90.0));
     }
 
     // --- E18-M3: vertical writing modes ---
@@ -7806,8 +7809,90 @@ mod tests {
             box_for(&root, find_id(&doc, "s")).unwrap().scroll_extent(&t)
         };
         assert_eq!(extent("transform:translate(200px,300px)"), (260.0, 350.0));
-        assert_eq!(extent("position:absolute;margin-left:80px;transform:translateX(-80px)"), (100.0, 100.0));
+        let back = "position:absolute;margin-left:80px;transform:translateX(-80px)";
+        assert_eq!(extent(back), (100.0, 100.0));
         assert_eq!(extent("transform-origin:0 0;transform:scale(3)"), (180.0, 150.0));
+    }
+
+    /// E142-M3: the x, y, width and height of the border boxes of `#id`.
+    fn parts_of(html: &str, css: &str, id: &str) -> Vec<(f32, f32, f32, f32)> {
+        let css = format!("body{{margin:0}} #m{{width:220px;columns:2;column-gap:20px}} {css}");
+        let (doc, t) = build(html, &css);
+        let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+        let node = find_id(&doc, id);
+        let mut parts = Vec::new();
+        root.walk(&mut |b| {
+            if b.style == BoxStyleRef::Node(node) && b.kind == BoxKind::BlockContainer {
+                let r = b.dimensions.border_box();
+                parts.push((r.x, r.y, r.width, r.height));
+            }
+        });
+        parts
+    }
+
+    #[test]
+    fn a_cut_block_has_a_rectangle_in_each_column() {
+        let (doc, t) = build(
+            "<div id='m'><div><div id='a'></div></div></div>",
+            "body{margin:0} #m{width:220px;columns:2;column-gap:20px} #a{height:90px}",
+        );
+        let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+        let (measurer, area) = (&DefaultMeasurer, Dimensions::border_box);
+        let rects = Rects { doc: &doc, styled: &t, measurer, area, seen: true };
+        let rects = rects.of(&root, find_id(&doc, "a"));
+        let rects: Vec<_> = rects.iter().map(|r| (r.x, r.height)).collect();
+        assert_eq!(rects, [(0.0, 45.0), (120.0, 45.0)]);
+    }
+
+    #[test]
+    fn a_block_is_cut_between_columns() {
+        let html = "<div id='m'><div id='a'></div><div id='b'></div></div>";
+        let css = "#a{height:90px;border:5px solid} #b{height:50px;margin-top:10px}";
+        // 100 + 10 + 50: two columns of 80; the border is only at the ends.
+        assert_eq!(parts_of(html, css, "a"), [(0.0, 0.0, 100.0, 80.0), (120.0, 0.0, 100.0, 20.0)]);
+        assert_eq!(parts_of(html, css, "b"), [(120.0, 30.0, 100.0, 50.0)]);
+        // The margin at the top of a column is dropped.
+        let css = "#a{height:60px} #b{height:60px;margin-top:30px}";
+        assert_eq!(parts_of(html, css, "b"), [(120.0, 0.0, 100.0, 60.0)]);
+        // `break-inside: avoid` and `break-before: column`.
+        let css = "#a{height:20px} #b{height:80px;break-inside:avoid}";
+        assert_eq!(parts_of(html, css, "b"), [(120.0, 0.0, 100.0, 80.0)]);
+        let css = "#m{height:200px} #a{height:20px} #b{height:20px;break-before:column}";
+        assert_eq!(parts_of(html, css, "b"), [(120.0, 0.0, 100.0, 20.0)]);
+        // A gap of 0 is not the `normal` one.
+        let css = "#m{column-gap:0} #a{height:20px} #b{height:20px}";
+        assert_eq!(parts_of(html, css, "b"), [(110.0, 0.0, 110.0, 20.0)]);
+    }
+
+    #[test]
+    fn lines_go_from_column_to_column() {
+        let html = "<div id='m'>a<br>b<br>c<br>d<br>e</div>";
+        let xs = |css: &str| {
+            let css = format!("body{{margin:0}} #m{{width:220px;line-height:20px;{css}}}");
+            let (doc, t) = build(html, &css);
+            let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+            let m = box_for(&root, find_id(&doc, "m")).unwrap();
+            let at = |l: &LayoutBox| (l.dimensions.content.x, l.dimensions.content.y);
+            let at: Vec<_> = m.children.iter().map(at).collect();
+            (at, m.dimensions.content.height)
+        };
+        let (a, h) = xs("columns:2;column-gap:20px");
+        assert_eq!((a[2], a[3], a[4], h), ((0.0, 40.0), (120.0, 0.0), (120.0, 20.0), 60.0));
+        // Two lines at least on each side of a break, unless `widows` says one.
+        let css = "columns:2;column-gap:20px;column-fill:auto;height:80px";
+        assert_eq!(xs(css).0[3], (120.0, 0.0));
+        assert_eq!(xs(&format!("{css};widows:1")).0[3], (0.0, 60.0));
+    }
+
+    #[test]
+    fn a_spanner_in_a_block_divides_the_columns() {
+        let html = "<div id='m'><p><i id='a'></i><i id='s'></i><i id='b'></i></p></div>";
+        let css = "p{margin:0} i{display:block;height:40px} #s{height:30px;column-span:all}";
+        assert_eq!(parts_of(html, css, "a"), [(0.0, 0.0, 100.0, 20.0), (120.0, 0.0, 100.0, 20.0)]);
+        assert_eq!(parts_of(html, css, "s"), [(0.0, 20.0, 220.0, 30.0)]);
+        let below = [(0.0, 50.0, 100.0, 20.0), (120.0, 50.0, 100.0, 20.0)];
+        assert_eq!(parts_of(html, css, "b"), below);
+        assert_eq!(parts_of(html, css, "m")[0].3, 70.0);
     }
 }
 

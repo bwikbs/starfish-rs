@@ -127,11 +127,13 @@ impl Rects<'_> {
         } else if inline && b.kind == BoxKind::LineBox {
             self.line(b, id, out);
         } else {
+            // E142-M3: a box can go on in the next column.
+            let columns = !b.column_rules.is_empty();
             for c in &b.children {
                 let block = c.kind == BoxKind::BlockContainer && matches!(c.style, BoxStyleRef::Node(_));
                 if inline && block && self.is_in(c, id) && !is_out_of_flow(&style_of(self.styled, c)) {
                     out.push(c.dimensions.border_box()); // a block in an inline element
-                } else if self.walk(c, id, inline, (&mut *out, &mut *position)) {
+                } else if self.walk(c, id, inline, (&mut *out, &mut *position)) && !columns {
                     break;
                 }
             }
