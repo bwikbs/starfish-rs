@@ -27,6 +27,7 @@ mod rects;
 mod table;
 pub use pin::{pin, unpin}; // E108-M8
 pub use rects::{transform_matrix, transform_of, untransform, Rects}; // E108-M7
+use rects::{concat, transformed, Matrix};
 pub use table::BorderLine; // E108-M7
 mod tracks;
 
@@ -153,7 +154,7 @@ impl LayoutBox {
     pub fn scroll_extent(&self, styled: &StyledTree) -> (f32, f32) {
         let pad = self.dimensions.padding_box();
         let mut to = (pad.x + pad.width, pad.y + pad.height);
-        self.reach(styled, self.holds(styled), &mut to);
+        self.reach(styled, self.holds(styled), None, &mut to);
         // A scroll container's end padding comes after what flows in it.
         if self.overflow(styled).scrolls() {
             let flows = |c: &&LayoutBox| c.style(styled).is_some_and(boxtree::is_normal_flow);
@@ -175,7 +176,7 @@ impl LayoutBox {
         let margin = self.dimensions.margin_box();
         let mut to = (min.0, min.1.max(margin.y + margin.height));
         // The root's own `overflow` is the window's.
-        self.reach(styled, (true, false), &mut to);
+        self.reach(styled, (true, false), None, &mut to);
         to
     }
 
@@ -193,10 +194,9 @@ impl LayoutBox {
 
     /// Grow `to` to the right and bottom of everything in the box that it
     /// would scroll to; `held`: an ancestor up to it is the containing
-    /// block of absolutely positioned boxes, of fixed ones.
-    // shortcut: transforms are not looked at; map the boxes when a page
-    // scrolls to what only a transform moved.
-    fn reach(&self, styled: &StyledTree, held: (bool, bool), to: &mut (f32, f32)) {
+    /// block of absolutely positioned boxes, of fixed ones. E142-M2: `m`: the
+    /// transforms around the box, below the scroll container.
+    fn reach(&self, styled: &StyledTree, held: (bool, bool), m: Option<Matrix>, to: &mut (f32, f32)) {
         for c in &self.children {
             // A line, a text or an anonymous box borrows its element's style.
             let own = !matches!(c.kind, BoxKind::LineBox | BoxKind::AnonymousBlock | BoxKind::TextRun);
@@ -208,7 +208,12 @@ impl LayoutBox {
             }
             // E108-M6: a stuck box overflows from where it was (Chrome).
             let (sx, sy) = c.stuck;
-            let b = c.dimensions.border_box();
+            let m = match (m, transform_of(c, styled)) {
+                (Some(m), Some(own)) => Some(concat(m, own)),
+                (m, own) => own.or(m),
+            };
+            let seen_at = |r: Rect| m.map_or(r, |m| transformed(m, r));
+            let b = seen_at(c.dimensions.border_box());
             // An empty box overflows nothing.
             if b.width > 0.0 && b.height > 0.0 {
                 *to = (to.0.max(b.x - sx + b.width), to.1.max(b.y - sy + b.height));
@@ -218,8 +223,8 @@ impl LayoutBox {
             if !overflow.scrolls() && !c.contained(styled).0 {
                 let holds = c.holds(styled);
                 let mut inner = (to.0 + sx, to.1 + sy);
-                c.reach(styled, (held.0 || holds.0, held.1 || holds.1), &mut inner);
-                let edge = c.clip_edge(styled);
+                c.reach(styled, (held.0 || holds.0, held.1 || holds.1), m, &mut inner);
+                let edge = seen_at(c.clip_edge(styled));
                 // E142-M1: what is clipped is scrolled to as far as it is seen.
                 let seen = |o, inner: f32, to: f32, edge: f32| match o {
                     Overflow::Clip => to.max(inner.min(edge)),
@@ -7783,6 +7788,26 @@ mod tests {
         assert_eq!(width("overflow:clip;overflow-clip-margin:50px"), 130.0);
         assert_eq!(width("contain:paint;overflow-clip-margin:border-box 30px"), 110.0);
         assert_eq!(width("contain:layout"), 100.0);
+    }
+
+    /// E142-M2: a box is scrolled to where its transform puts it, with what is
+    /// in it; not to where it would be without.
+    #[test]
+    fn transforms_in_the_scrollable_overflow() {
+        let extent = |css: &str| {
+            let (doc, t) = build(
+                "<div id='s'><div id='p'><div id='c'></div></div></div>",
+                &format!(
+                    "body{{margin:0}} #s{{width:100px;height:100px;overflow:hidden}} \
+                     #p{{width:50px;height:50px;{css}}} #c{{width:60px;height:10px}}"
+                ),
+            );
+            let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+            box_for(&root, find_id(&doc, "s")).unwrap().scroll_extent(&t)
+        };
+        assert_eq!(extent("transform:translate(200px,300px)"), (260.0, 350.0));
+        assert_eq!(extent("position:absolute;margin-left:80px;transform:translateX(-80px)"), (100.0, 100.0));
+        assert_eq!(extent("transform-origin:0 0;transform:scale(3)"), (180.0, 150.0));
     }
 }
 
