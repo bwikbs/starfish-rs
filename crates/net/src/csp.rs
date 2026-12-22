@@ -9,8 +9,8 @@
 //! (`[scheme://]host[:port][/path]`, `*.` wildcards, `:*`), `'unsafe-inline'`,
 //! `'unsafe-eval'`, `'nonce-…'`, `'sha256-…'` / `'sha384-…'` / `'sha512-…'`.
 // shortcut: no `script-src-elem` / `-attr`, `'strict-dynamic'`,
-// `'unsafe-hashes'` or `'report-sample'` (they are ignored), and path matching
-// applies after a redirect too; add them when a page or list needs them.
+// `'unsafe-hashes'` or `'report-sample'` (they are ignored); add them when a page
+// or list needs them.
 
 use base64::Engine as _;
 use url::Url;
@@ -52,9 +52,24 @@ impl Csp {
     /// May a `directive` load (`script-src`, `img-src`, …) fetch `url`? An
     /// element `nonce` matching a `'nonce-…'` source allows it too.
     pub fn allows_url(&self, directive: &str, url: &Url, nonce: Option<&str>) -> bool {
+        self.allows_hop(directive, url, nonce, false)
+    }
+
+    /// E145-M1: as `allows_url`, for a URL a redirect gave when `redirected`: the
+    /// path of a source says nothing then (CSP3 §7.6: it would tell the page
+    /// where the redirect went).
+    pub fn allows_hop(
+        &self,
+        directive: &str,
+        url: &Url,
+        nonce: Option<&str>,
+        redirected: bool,
+    ) -> bool {
         self.policies.iter().all(|p| match p.list(directive) {
             None => true,
-            Some(list) => has_nonce(list, nonce) || list.iter().any(|s| self.matches(s, url)),
+            Some(list) => {
+                has_nonce(list, nonce) || list.iter().any(|s| self.matches(s, url, redirected))
+            }
         })
     }
 
@@ -90,7 +105,7 @@ impl Csp {
     }
 
     /// CSP3 §6.7.2.6 "does url match expression in origin".
-    fn matches(&self, expr: &str, url: &Url) -> bool {
+    fn matches(&self, expr: &str, url: &Url, redirected: bool) -> bool {
         let scheme = url.scheme();
         let self_scheme = self.origin.as_ref().map_or("", Url::scheme);
         if expr == "*" {
@@ -156,6 +171,7 @@ impl Csp {
         };
         let path_ok = match path {
             "" | "/" => true,
+            _ if redirected => true,
             p if p.ends_with('/') => url.path().starts_with(p),
             p => url.path() == p,
         };
@@ -191,7 +207,14 @@ impl Policy {
             return Some(&[]);
         }
         let find = |name: &str| self.0.iter().find(|(n, _)| n == name).map(|(_, l)| &l[..]);
-        find(directive).or_else(|| find("default-src"))
+        // E145-M2: CSP3 §6.8.3 "directive fallback list".
+        let others: &[&str] = match directive {
+            "worker-src" => &["child-src", "script-src"],
+            "frame-src" => &["child-src"],
+            _ => &[],
+        };
+        let names = [directive].into_iter().chain(others.iter().copied()).chain(["default-src"]);
+        names.into_iter().find_map(find)
     }
 }
 
@@ -262,7 +285,10 @@ fn has_nonce(list: &[String], nonce: Option<&str>) -> bool {
 
 /// A hash source's algorithm and base64 digest.
 fn hash_of(expr: &str) -> Option<(&'static ring::digest::Algorithm, &str)> {
-    let inner = expr.strip_prefix('\'')?.strip_suffix('\'')?;
+    digest_of(expr.strip_prefix('\'')?.strip_suffix('\'')?)
+}
+
+fn digest_of(inner: &str) -> Option<(&'static ring::digest::Algorithm, &str)> {
     let (alg, b64) = inner.split_once('-')?;
     let alg = match alg.to_ascii_lowercase().as_str() {
         "sha256" => &ring::digest::SHA256,
@@ -275,10 +301,29 @@ fn hash_of(expr: &str) -> Option<(&'static ring::digest::Algorithm, &str)> {
 
 /// Does `text`'s digest match the hash source `expr` (base64 or base64url)?
 fn hash_matches(expr: &str, text: &str) -> bool {
-    let Some((alg, b64)) = hash_of(expr) else {
-        return false;
+    hash_of(expr).is_some_and(|(alg, b64)| digest_is(alg, b64, text.as_bytes()))
+}
+
+/// E145-M1: do `bytes` match the `integrity` attribute `meta` (SRI §3.3.5): one
+/// of the digests of its strongest algorithm? One without a known digest asks for
+/// nothing.
+pub fn integrity_matches(meta: &str, bytes: &[u8]) -> bool {
+    let tokens = meta.split_ascii_whitespace().filter_map(|t| t.split('?').next());
+    let base64 = |d: &&str| {
+        let d = d.trim_end_matches('=');
+        !d.is_empty() && d.chars().all(|c| c.is_ascii_alphanumeric() || "+/-_".contains(c))
     };
-    let digest = ring::digest::digest(alg, text.as_bytes());
+    let known = tokens.filter_map(digest_of).filter(|(_, digest)| base64(digest));
+    let known: Vec<_> = known.collect();
+    let Some(best) = known.iter().map(|(alg, _)| alg.output_len()).max() else {
+        return true;
+    };
+    let mut strong = known.iter().filter(|(alg, _)| alg.output_len() == best);
+    strong.any(|(alg, b64)| digest_is(alg, b64, bytes))
+}
+
+fn digest_is(alg: &'static ring::digest::Algorithm, b64: &str, bytes: &[u8]) -> bool {
+    let digest = ring::digest::digest(alg, bytes);
     let ours = base64::engine::general_purpose::STANDARD.encode(digest.as_ref());
     let theirs = b64.replace('-', "+").replace('_', "/");
     ours.trim_end_matches('=') == theirs.trim_end_matches('=')

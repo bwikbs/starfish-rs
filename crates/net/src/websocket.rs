@@ -83,6 +83,13 @@ pub fn connect(url: &Url, protocols: &[String], origin: &str, cookies: &str) -> 
     WsConnection { events, commands }
 }
 
+/// E145-M2: a connection that may not be made: it fails like one that cannot.
+pub fn refused() -> WsConnection {
+    let (ev_tx, events) = channel();
+    let _ = ev_tx.send(WsEvent::Closed { code: 1006, reason: String::new(), clean: false });
+    WsConnection { events, commands: channel().0 }
+}
+
 /// Handshake, then pump frames until the connection ends. `Ok(Closed)` after
 /// a closing handshake, `Err` when the connection failed or dropped.
 fn run(
@@ -111,8 +118,6 @@ fn run(
     let port = url.port_or_known_default().ok_or(())?;
     // As `HttpLoader`: WPT's test hosts are this machine.
     let host = if is_wpt_host(host) { "127.0.0.1" } else { host };
-    // shortcut: no Fetch "bad port" blocking (a blocked port just fails to
-    // connect or handshake), add the list when a page relies on it.
     let addr = (host, port)
         .to_socket_addrs()
         .map_err(|_| ())?

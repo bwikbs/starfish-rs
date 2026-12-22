@@ -184,7 +184,7 @@ pub fn run_scripts(
 ) -> ScriptOutcome {
     // 1. Collect script sources up front (immutable walk), so document order is
     //    fixed before any script could mutate the tree (M2).
-    let (scripts, load_errors) = collect::collect_scripts(doc, base, loader);
+    let (scripts, load_errors) = collect::collect_scripts(doc, base, &client_of(doc, base), loader);
     if scripts.is_empty() && load_errors.is_empty() && !has_inline_handler(doc, false) {
         // Zero overhead for the common script-free, handler-free page: no Context
         // built. A page with only an inline `on*` handler (e.g. `<body onload>`)
@@ -323,7 +323,8 @@ impl ScriptSession {
         viewport: Viewport,
         realtime: bool,
     ) -> (ScriptSession, ScriptOutcome) {
-        let (scripts, load_errors) = collect::collect_scripts(&doc, base, &*loader);
+        let client = client_of(&doc, base);
+        let (scripts, load_errors) = collect::collect_scripts(&doc, base, &client, &*loader);
         let idle = scripts.is_empty() && load_errors.is_empty() && !inspect::has_setup(); // E105-M2
         if idle && !has_inline_handler(&doc, true) {
             let base = base.clone();
@@ -391,8 +392,10 @@ impl ScriptSession {
         //    (globals reads `shared` for the document.title probe; M2 stores a clone).
         // E102-M5: the host hooks gate `eval` on CSP.
         let hooks = Rc::new(dom::csp::Hooks);
+        // E145-M6: modules are not supported yet: `import()` is refused.
         let mut ctx = Context::builder()
             .host_hooks(hooks)
+            .module_loader(Rc::new(boa_engine::module::IdleModuleLoader))
             .build()
             .unwrap_or_default();
         let console_sink = console::install(&mut ctx);
@@ -973,6 +976,13 @@ fn has_inline_handler(doc: &Document, any: bool) -> bool {
     false
 }
 
+/// E145-M3: who the document at `url` is for the network.
+fn client_of(doc: &Document, url: &Url) -> starfish_net::fetch::Client {
+    let own = doc.own_url().and_then(|u| Url::parse(u).ok());
+    let csp = starfish_net::csp::Csp::of(doc.csp());
+    starfish_net::fetch::Client::of(own.as_ref().unwrap_or(url), &csp, doc.in_secure())
+}
+
 /// E108-M2: an exception nothing caught is an error unless the page handles it.
 fn thrown(ctx: &mut Context, e: &boa_engine::JsError, errors: &mut Vec<ScriptError>) {
     let left = dom::report::exception(ctx, e);
@@ -1032,6 +1042,7 @@ fn run_collected(
     dom::write::set_loading(ctx, true); // E105-M3b
     dom::script::scan(ctx); // E143-M5
     for src in scripts {
+        dom::script::came_from(ctx, src.id, src.from); // E145-M4
         // E95-M6: `document.currentScript` is the element while it runs.
         let ran = src.code.as_ref().map(|code| dom::script::eval_as(ctx, Some(src.id), code));
         match ran {
