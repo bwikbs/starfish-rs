@@ -583,6 +583,7 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "cursor" => CURSOR_KEYWORDS[c.cursor as usize].into(),
         "user-select" => USER_SELECT_KEYWORDS[c.user_select as usize].into(),
         "pointer-events" => kw(&c.pointer_events)?,
+        "clip-path" => clip_path(c)?, // E139-M15
         "scrollbar-width" => kw(&c.scrollbar_width)?,
         "scrollbar-gutter" => match c.scrollbar_gutter {
             ScrollbarGutter::StableBothEdges => "stable both-edges".into(),
@@ -825,6 +826,63 @@ pub fn known(name: &str) -> bool {
 }
 
 /// Four sides as one value: `1px` for four equal ones, and so on.
+/// E139-M15: `clip-path`.
+// shortcut: `none` where it is a `shape()`; write its commands when a page reads
+// one, or has a transition from one to another.
+fn clip_path(c: &ComputedStyle) -> Option<String> {
+    fn shape(s: &ClipShape) -> Option<String> {
+        let one = |px: f32, percent: f32| length_pct(&match (px, percent) {
+            (_, 0.0) => LengthPct::Px(px),
+            (0.0, _) => LengthPct::Percent(percent),
+            _ => LengthPct::Calc { px, percent },
+        });
+        let radius = |r: &ClipRadius| match r {
+            ClipRadius::Length(l) => length_pct(l),
+            r => keyword(r).unwrap_or_default(),
+        };
+        let point = |x: &LengthPct, y: &LengthPct| format!("{} {}", length_pct(x), length_pct(y));
+        let at = |r: String, x, y| match r.as_str() {
+            "closest-side" | "closest-side closest-side" => format!("at {}", point(x, y)),
+            _ => format!("{r} at {}", point(x, y)),
+        };
+        Some(match s {
+            ClipShape::Inset { top, right, bottom, left, round } => {
+                let round = round.as_ref().map_or(String::new(), |r| {
+                    let of = |[px, pct]: [[f32; 4]; 2]| {
+                        four(std::array::from_fn(|i| one(px[i], pct[i])))
+                    };
+                    let (h, v) = (of([r.px, r.pct]), r.v.as_deref().map(|v| of(*v)));
+                    let v = v.filter(|v| *v != h).map_or(String::new(), |v| format!(" / {v}"));
+                    if h == "0px" && v.is_empty() { v } else { format!(" round {h}{v}") }
+                });
+                format!("inset({}{round})", four([top, right, bottom, left].map(length_pct)))
+            }
+            ClipShape::Circle { r, cx, cy } => format!("circle({})", at(radius(r), cx, cy)),
+            ClipShape::Ellipse { rx, ry, cx, cy } => {
+                format!("ellipse({})", at(format!("{} {}", radius(rx), radius(ry)), cx, cy))
+            }
+            ClipShape::Polygon(p) => {
+                format!("polygon({})", list(p, "", |(x, y)| point(x, y)))
+            }
+            ClipShape::Path(d) => format!("path(\"{d}\")"),
+            ClipShape::EvenOdd(s) => shape(s)?.replacen('(', "(evenodd, ", 1),
+            ClipShape::Url(u) => format!("url(\"{u}\")"),
+            ClipShape::Mix(m) => {
+                let (a, b, t) = &**m;
+                crate::animate::mix_text("clip-path", &shape(a)?, &shape(b)?, (1.0 - t, *t))?
+            }
+            ClipShape::Shape(_) => return None,
+        })
+    }
+    let area = c.clip_geometry_box.as_ref().and_then(keyword);
+    match (&c.clip_path, area) {
+        (None, area) => Some(area.unwrap_or_else(|| "none".into())),
+        (Some(s), None) => shape(s),
+        (Some(s), Some(area)) if area == "border-box" => shape(s),
+        (Some(s), Some(area)) => Some(format!("{} {area}", shape(s)?)),
+    }
+}
+
 pub(crate) fn four(v: [String; 4]) -> String {
     let [t, r, b, l] = v;
     if r == l {

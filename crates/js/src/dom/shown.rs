@@ -2,16 +2,18 @@
 //! the hit tests read, kept while the document is the same and brought up to
 //! date where a mutation reaches (`docs/design/E108-M4.md`), as `Page` does
 //! for its frames.
-// E139-M1: `sampled` has the animated styles over them.
+// E139-M10: the styles are those with the animations on them while something
+// reads them, and those without while they are restyled and compared.
 // shortcut: an animated page a script measures is laid out again for each
 // time of the clock, where the change of a style is not a paint-only one.
 
 use std::cell::Ref;
+use std::collections::HashSet;
 use std::rc::Rc;
 
 use starfish_dom::{Document, NodeId};
 use starfish_layout::{relayout, LayoutBox, LayoutDamage, Rect};
-use starfish_style::restyle_interaction; // E139-M2
+use starfish_style::{apply_overrides, restyle_interaction, Changes, Restyled}; // E139-M2, M10
 use starfish_style::{restyle_mutation, style_tree_vp, RestyleDamage, StyledTree};
 
 use super::DomState;
@@ -22,12 +24,14 @@ pub(crate) struct Shown {
     pub doc: Document,
     sheets: Rc<Vec<starfish_css::Stylesheet>>,
     pub styled: StyledTree,
-    /// E139-M1: what the animations put on it.
-    overrides: starfish_style::AnimationOverrides,
     pub root: Option<LayoutBox>,
     /// Since `root` was laid out: the nodes that changed and the damage of the
-    /// styles that did; `None`: `root` is up to date.
-    stale: Option<(Vec<NodeId>, Vec<(NodeId, RestyleDamage)>)>,
+    /// styles that did (E139-M10: or what those were); `None`: `root` is up to
+    /// date.
+    stale: Option<(Vec<NodeId>, Vec<(NodeId, RestyleDamage)>, Changes)>,
+    /// E139-M9: the nodes that may have other styles or another place than at
+    /// the last style change event (`None`: any).
+    pub dirty: Option<HashSet<NodeId>>,
     /// E108-M8: the version and the scroll position of the window `root` is
     /// pinned for; `None`: it is not yet.
     pinned: Option<(u64, (f32, f32))>,
@@ -53,16 +57,15 @@ impl Shown {
         let was: std::collections::HashMap<_, _> = self.doc.copy_from(doc).into_iter().collect();
         let vp = state.viewport.get();
         // E139-M2: a page with transitions follows the pointer.
-        if doc.interaction() != old {
+        let run = if doc.interaction() != old {
             let styled = &mut self.styled;
-            let same = was.is_empty()
-                && restyle_interaction(doc, &self.sheets, vp, styled, old, None, None).is_some();
-            (self.root, self.stale, self.version) = (None, None, doc.mutation_version());
-            return same;
-        }
-        let Some((damage, _)) =
+            let run = was.is_empty()
+                .then(|| restyle_interaction(doc, &self.sheets, vp, styled, old, None, None));
+            run.flatten().map(|restyled| (Vec::new(), restyled))
+        } else {
             restyle_mutation(doc, &self.sheets, vp, &mut self.styled, &was, None, None)
-        else {
+        };
+        let Some((mut damage, restyled)) = run else {
             return false;
         };
         if starfish_layout::check_incremental() {
@@ -71,82 +74,92 @@ impl Shown {
                 panic!("STARFISH_CHECK_INCREMENTAL: the styles scripts see: {d}");
             }
         }
+        if let Some(dirty) = &mut self.dirty {
+            dirty.extend(was.keys());
+            dirty.extend(damage.iter().map(|d| d.0));
+            dirty.extend(restyled.iter().map(|r| r.node));
+        }
         if self.root.is_some() {
-            let (nodes, styles) = self.stale.get_or_insert_with(Default::default);
+            // Those that were not there: the others' is worked out in the end.
+            let known: HashSet<_> = restyled.iter().map(|r| r.node).collect();
+            damage.retain(|d| !known.contains(&d.0));
+            self.changed(restyled);
+            let (nodes, styles, _) = self.stale.get_or_insert_with(Default::default);
             nodes.extend(was.into_keys());
             nodes.sort_unstable_by_key(|n| n.index());
             nodes.dedup();
             styles.extend(damage);
-            // The worst of each element still in the tree.
-            styles.retain(|(n, _)| self.styled.get(*n).is_some());
-            styles.sort_by_key(|&(n, d)| (n.index(), std::cmp::Reverse(d)));
-            styles.dedup_by_key(|s| s.0);
         }
         self.version = doc.mutation_version();
         true
     }
+
+    /// E139-M10: styles are others now than `was`.
+    fn changed(&mut self, was: Vec<Restyled>) {
+        if self.root.is_some() && !was.is_empty() {
+            self.stale.get_or_insert_with(Default::default).2.extend(was);
+        }
+    }
 }
 
 impl DomState {
-    /// The styles of the document as it is now.
+    /// The styles of the document as it is now. E139-M10: without animations.
     pub(crate) fn styled(&self) -> Ref<'_, StyledTree> {
         self.restyle();
+        if self.shown.borrow().as_ref().is_some_and(|s| s.styled.sampled() > 0) {
+            let mut shown = self.shown.borrow_mut();
+            let s = shown.as_mut().expect("filled above");
+            match s.styled.take_off() {
+                Some(was) => s.changed(was),
+                None => {
+                    drop(shown.take());
+                    drop(shown);
+                    self.restyle();
+                }
+            }
+        }
         Ref::map(self.shown.borrow(), |s| &s.as_ref().expect("filled above").styled)
     }
 
-    /// E139-M1: the same as they are shown, animated.
+    /// E139-M1: the same as they are shown, animated (`DomState::effects`).
     pub(crate) fn animated(&self) -> Ref<'_, StyledTree> {
-        match self.sampled.borrow().is_some() {
-            true => Ref::map(self.sampled.borrow(), |s| &s.as_ref().expect("checked").styled),
-            false => self.styled(),
-        }
+        self.animate();
+        Ref::map(self.shown.borrow(), |s| &s.as_ref().expect("filled above").styled)
     }
 
-    /// E139-M1: `sampled` from the styles and `overrides`.
-    pub(crate) fn sample(&self, overrides: starfish_style::AnimationOverrides) {
+    /// E139-M10: put the effects of now on the styles, where they are not yet.
+    fn animate(&self) {
         self.restyle();
-        let shown = self.shown.borrow();
-        let base = shown.as_ref().expect("filled above");
-        let mut styled = base.styled.clone();
-        let was = self.sampled.take();
-        starfish_style::apply_overrides(
-            &self.doc.borrow(),
-            &base.sheets,
-            &mut styled,
-            &overrides,
-            was.as_ref().map(|s| (&s.overrides, &s.styled)),
-            self.viewport.get(),
-        );
-        let was = was.filter(|s| s.version == base.version);
-        let (root, stale) = match was {
-            Some(s) if s.root.is_some() => {
-                let (_, mut damage) = s.stale.unwrap_or_default();
-                damage.extend(styled.damage_since(&s.styled));
-                damage.sort_by_key(|&(n, d)| (n.index(), std::cmp::Reverse(d)));
-                damage.dedup_by_key(|d| d.0);
-                (s.root, Some((Vec::new(), damage)))
+        let effects = self.effects.borrow();
+        let mut shown = self.shown.borrow_mut();
+        let s = shown.as_mut().expect("filled above");
+        if effects.effects.is_empty() && s.styled.sampled() == 0 {
+            return;
+        }
+        let (doc, vp) = (self.doc.borrow(), self.viewport.get());
+        match apply_overrides(&doc, &s.sheets, &mut s.styled, &effects, vp) {
+            Some(was) => s.changed(was),
+            None => {
+                *shown = None;
+                drop(shown);
+                return self.animate();
             }
-            _ => (None, None),
-        };
-        self.sampled.replace(Some(Shown {
-            version: base.version,
-            doc: Document::default(),
-            sheets: base.sheets.clone(),
-            overrides,
-            styled,
-            root,
-            stale,
-            pinned: None,
-        }));
+        }
+        #[cfg(test)]
+        super::computed::SAMPLED.with(|c| c.set(c.get() + s.styled.sampled() as u32));
     }
 
     /// The boxes of the document as it is now, with their styles.
     pub(crate) fn laid_out(&self) -> Ref<'_, Shown> {
-        self.restyle();
-        let cell = if self.sampled.borrow().is_some() { &self.sampled } else { &self.shown };
-        if let Some(s) = cell.borrow_mut().as_mut() {
+        self.animate();
+        if let Some(s) = self.shown.borrow_mut().as_mut() {
             if s.root.is_none() || s.stale.is_some() {
-                let (nodes, styles) = s.stale.take().unwrap_or_default();
+                let (nodes, mut styles, was) = s.stale.take().unwrap_or_default();
+                // The worst of each element still in the tree.
+                styles.extend(was.damage(&s.styled));
+                styles.retain(|(n, _)| s.styled.get(*n).is_some());
+                styles.sort_by_key(|&(n, d)| (n.index(), std::cmp::Reverse(d)));
+                styles.dedup_by_key(|s| s.0);
                 s.root = Some(relayout(
                     s.root.take(),
                     Some(LayoutDamage { nodes: &nodes, styles: &styles }),
@@ -163,14 +176,14 @@ impl DomState {
         }
         // E108-M8
         let now = Some((self.doc.borrow().mutation_version(), self.view.scroll.get()));
-        if let Some(s) = cell.borrow_mut().as_mut().filter(|s| s.pinned != now) {
+        if let Some(s) = self.shown.borrow_mut().as_mut().filter(|s| s.pinned != now) {
             let (vp, (x, y), doc) = (self.viewport.get(), self.view.scroll.get(), self.doc.borrow());
             let window = Rect { x, y, width: vp.width, height: vp.height };
             let root = s.root.as_mut().expect("laid out above");
             starfish_layout::pin(root, &s.styled, window, &|b| doc.scroll_offset(b.style.node()));
             s.pinned = now;
         }
-        Ref::map(cell.borrow(), |s| s.as_ref().expect("filled above"))
+        Ref::map(self.shown.borrow(), |s| s.as_ref().expect("filled above"))
     }
 
     fn restyle(&self) {
@@ -183,15 +196,17 @@ impl DomState {
         let doc = self.doc.borrow();
         let mut shown = self.shown.borrow_mut();
         let kept = shown.as_mut().filter(|s| Rc::ptr_eq(&s.sheets, &sheets));
-        if !kept.is_some_and(|s| s.restyle(&doc, self)) {
+        // E139-M10: from the styles without the animations.
+        let base = |s: &mut Shown| s.styled.take_off().map(|was| s.changed(was)).is_some();
+        if !kept.is_some_and(|s| base(s) && s.restyle(&doc, self)) {
             *shown = Some(Shown {
                 version,
                 doc: doc.clone(),
                 styled: style_tree_vp(&doc, &sheets, self.viewport.get()),
-                overrides: Default::default(),
                 sheets,
                 root: None,
                 stale: None,
+                dirty: None,
                 pinned: None,
             });
         }

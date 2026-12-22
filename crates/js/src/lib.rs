@@ -406,8 +406,6 @@ impl ScriptSession {
             })
             .collect();
         inspect::install(&mut ctx, &messages, &mut errors); // E105-M2
-        // E139-M2: what the scripts change of the page as it was parsed.
-        dom::animation::frame(&mut ctx);
         let executed = run_collected(&mut ctx, scripts, &mut errors);
 
         // 4b. Run to quiescence (E4-M3): drain microtasks, fire DOMContentLoaded +
@@ -429,7 +427,6 @@ impl ScriptSession {
                 Some(s) => s.root = None,
                 None => *shown = None,
             }
-            state.sampled.take();
         }
 
         let outcome = ScriptOutcome {
@@ -741,7 +738,6 @@ impl ScriptSession {
         if !std::rc::Rc::ptr_eq(&state.measurer.borrow(), &m) {
             state.measurer.replace(m);
             state.shown.replace(None); // E108-M4: `ch` is another length
-            state.sampled.replace(None);
         }
     }
 
@@ -1104,6 +1100,11 @@ fn load_events(
     run_microtasks(ctx, errors);
 
     dom::write::become_ready(ctx, "complete"); // E105-M3b
+
+    // E139-M14: by now a page was shown: what a `load` handler changes may start
+    // a transition, what the scripts before it did not.
+    dom::animation::frame(ctx);
+    run_microtasks(ctx, errors);
 
     // (c) load on window. `<body onload>` maps here (HTML spec).
     {

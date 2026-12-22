@@ -11,6 +11,8 @@ use super::DomState;
 
 /// Total timer callbacks run before the drain gives up.
 pub(crate) const MAX_TIMER_CALLBACKS: u32 = 10_000;
+/// E139-M9: those of the animations (`wake`), which are not among them.
+pub(crate) const MAX_WAKES: u32 = 100_000;
 /// Virtual-clock ceiling (10 virtual seconds); timers due past it are dropped.
 pub(crate) const MAX_VIRTUAL_MS: u64 = 10_000;
 /// Virtual frame interval for `requestAnimationFrame` (~60fps).
@@ -30,6 +32,9 @@ pub(crate) struct Timer {
     /// `requestAnimationFrame` callback: receives a virtual timestamp arg.
     #[unsafe_ignore_trace]
     pub is_raf: bool,
+    /// E139-M9: that of a realm's animations: see `wake`.
+    #[unsafe_ignore_trace]
+    pub wake: bool,
     pub callback: JsObject,
     /// E144-M10: the realm of the window that set it.
     pub realm: Realm,
@@ -49,6 +54,9 @@ pub(crate) struct TimerQueue {
     /// Bound counter (§3.4).
     #[unsafe_ignore_trace]
     pub callbacks_run: u32,
+    /// E139-M9: the same for `wake`.
+    #[unsafe_ignore_trace]
+    pub wakes_run: u32,
     /// E78-M1: virtual time the current drain started at; the `MAX_VIRTUAL_MS`
     /// ceiling is relative to it (0 for the load-time drain).
     #[unsafe_ignore_trace]
@@ -137,6 +145,7 @@ fn push(
         due_ms: due,
         interval,
         is_raf,
+        wake: false,
         callback: cb,
         realm: ctx.realm().clone(),
         args: args.to_vec(),
@@ -159,6 +168,35 @@ pub(crate) fn schedule(
 
 fn top(ctx: &Context) -> Realm {
     crate::frames::top_of(ctx.realm())
+}
+
+/// E139-M9: call `cb`, what the animations of this realm wait for, at `due` ms
+/// (`None`: not at all) and no more when it was asked to before. It is not one
+/// of the page's timers, which would get none of their budget otherwise.
+pub(crate) fn wake(ctx: &Context, cb: &JsObject, due: Option<u64>) {
+    let page = top(ctx);
+    let hd = page.host_defined();
+    let Some(state) = hd.get::<DomState>() else { return };
+    let (now, own) = {
+        let mut q = state.timers.borrow_mut();
+        q.timers.retain(|t| !(t.wake && t.realm == *ctx.realm()));
+        (q.now_ms, q.timers.len())
+    };
+    if let Some(due) = due {
+        push(ctx, &page, cb.clone(), due.saturating_sub(now), None, false, &[]);
+        state.timers.borrow_mut().timers[own].wake = true;
+    }
+}
+
+/// E139-M13: when the time of the page is up (ms).
+pub(crate) fn end(ctx: &Context) -> u64 {
+    let base = top(ctx).host_defined().get::<DomState>().map(|s| s.timers.borrow().budget_base_ms);
+    base.unwrap_or(0).saturating_add(MAX_VIRTUAL_MS)
+}
+
+/// E139-M9: the clock of the page (ms): one for all its realms.
+pub(crate) fn clock(ctx: &Context) -> u64 {
+    top(ctx).host_defined().get::<DomState>().map_or(0, |s| s.timers.borrow().now_ms)
 }
 
 /// `setTimeout(fn, ms)` (or `setTimeout("code", ms)`, E102-M5). A
@@ -210,7 +248,7 @@ pub(crate) fn cancel_animation_frame(
 pub(crate) fn clear_timer(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let id = num_arg(args, 0, ctx);
     if let Some(state) = top(ctx).host_defined().get::<DomState>() {
-        state.timers.borrow_mut().timers.retain(|t| t.id != id);
+        state.timers.borrow_mut().timers.retain(|t| t.id != id || t.wake);
     }
     Ok(JsValue::undefined())
 }
@@ -222,11 +260,7 @@ pub(crate) fn performance_now(
     _a: &[JsValue],
     ctx: &mut Context,
 ) -> JsResult<JsValue> {
-    let mut now = 0;
-    if let Some(state) = top(ctx).host_defined().get::<DomState>() {
-        now = state.timers.borrow().now_ms;
-    }
-    Ok(JsValue::from(now as f64))
+    Ok(JsValue::from(clock(ctx) as f64))
 }
 
 /// E78-M1: give the next drain (one host event) a fresh callback-count and
@@ -235,7 +269,7 @@ pub(crate) fn performance_now(
 pub(crate) fn reset_budget(ctx: &mut Context) {
     if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
         let mut q = state.timers.borrow_mut();
-        q.callbacks_run = 0;
+        (q.callbacks_run, q.wakes_run) = (0, 0);
         q.budget_base_ms = q.now_ms;
     }
 }
@@ -314,7 +348,8 @@ pub(crate) fn quiet(ctx: &Context) -> bool {
     let host = ctx.realm().host_defined();
     let Some(state) = host.get::<DomState>() else { return false };
     let q = state.timers.borrow();
-    !q.timers.iter().any(|t| t.due_ms <= q.now_ms)
+    let asleep = q.wakes_run >= MAX_WAKES; // E139-M9
+    !q.timers.iter().any(|t| t.due_ms <= q.now_ms && !(asleep && t.wake))
 }
 
 /// Pick the next due timer in virtual-time order (ties: lowest id), advance the
@@ -330,10 +365,12 @@ pub(crate) fn next_due_timer(ctx: &mut Context) -> Option<TimerStep> {
         return None;
     }
     let (deadline, raf_cutoff) = (q.deadline_ms, q.raf_cutoff_id);
+    let asleep = q.wakes_run >= MAX_WAKES; // E139-M9
     let idx = q
         .timers
         .iter()
         .enumerate()
+        .filter(|(_, t)| !(asleep && t.wake))
         // E79-M3: real-time mode runs only what is due by the clock limit.
         .filter(|(_, t)| match deadline {
             Some(d) => t.due_ms <= d && (!t.is_raf || t.id <= raf_cutoff),
@@ -357,7 +394,10 @@ pub(crate) fn next_due_timer(ctx: &mut Context) -> Option<TimerStep> {
     // `max`: a timer left overdue by a budget-capped `advance` must not move the
     // clock back (a no-op outside real-time mode, where due >= now).
     q.now_ms = q.now_ms.max(q.timers[idx].due_ms);
-    q.callbacks_run += 1;
+    match q.timers[idx].wake {
+        true => q.wakes_run += 1, // E139-M9
+        false => q.callbacks_run += 1,
+    }
     match q.timers[idx].interval {
         // `period.max(1)` floors a zero-delay interval so the virtual clock also
         // creeps up (belt-and-suspenders with the callback-count cap).

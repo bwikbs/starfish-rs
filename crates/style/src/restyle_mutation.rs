@@ -420,13 +420,9 @@ pub fn restyle_mutation(
     }
     if reach.popover {
         // The open flags are not in `changed`: any may have flipped.
-        let mut stack = vec![doc.root()];
-        while let Some(n) = stack.pop() {
-            if doc.get_attribute(n, "popover").is_some() {
-                dirty.insert(n);
-            }
-            stack.extend(std::iter::successors(doc.first_child(n), |&c| doc.next_sibling(c)));
-        }
+        // E139-M10: in the order they are stored in, which is faster.
+        let all = (0..doc.node_count()).map(NodeId::from_index);
+        dirty.extend(all.filter(|&n| doc.get_attribute(n, "popover").is_some()));
     }
     // E103-M6: with the changed elements' styles from before, for a
     // paint-only frame (`Restyled`).

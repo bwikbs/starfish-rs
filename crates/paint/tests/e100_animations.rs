@@ -148,3 +148,19 @@ fn hovering_transitions_from_the_moment_it_starts() {
     assert_red(&end, 128);
     assert!(!info.animated);
 }
+
+/// E139-M12: the picture is of one moment: a loader a script took away is not
+/// in it, nor is a page shown before a script heard of an animation's end.
+#[test]
+fn the_picture_is_of_the_moment_of_the_document() {
+    let shot = |script: &str, at: f32| {
+        let html = format!("{CSS_PAGE}<div id=b class=k></div><script>{script}</script>");
+        let page = Page::load(&html, &base(), 200.0, LocalLoader, MediaPrefs::default());
+        page.render(200.0, at).0
+    };
+    assert_red(&shot("setTimeout(() => b.className = '', 500)", 0.0), 0);
+    assert_red(&shot("b.onanimationend = () => b.className = ''", 0.0), 0);
+    assert_red(&shot("setTimeout(() => document.title = 'x', 500)", 0.0), 128);
+    assert_red(&shot("0", 0.25), 191);
+    assert_red(&shot("b.className = 't'; b.offsetTop; b.style.opacity = 0", 0.75), 191);
+}

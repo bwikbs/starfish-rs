@@ -44,8 +44,6 @@ reftests (190) 99 → 135, testharness (768) 286 → 414, subtests 31,021 → 47
     time, the page counts as shown. `StyleWatch` (`style/src/animate.rs`)
     compares the styles with those of the event before and names the elements
     whose list of animations is another; only then JavaScript runs.
-  - `DomState::sampled` is the styled tree with the animations at the script
-    clock: what `getComputedStyle` and the geometry members read.
   - A page without a script keeps `apply_animations`. Both use the timing and
     the keyframe code of `style/src/animate.rs` now, so a keyframe's easing
     covers its own interval in both.
@@ -54,7 +52,7 @@ reftests (190) 99 → 135, testharness (768) 286 → 414, subtests 31,021 → 47
 - **M2** `StyleWatch::update` also gives the properties that changed on an
   element with a transition for them, as computed text. `updateTransitions`
   in `animation.js` follows CSS Transitions 1 §3: keep, cancel, replace or
-  reverse. The scripts' first change is compared with the page as parsed.
+  reverse. (M14: the first styles anything reads are where it starts from.)
   Events are worked out once per frame from the phase before and after, and
   sorted (`eventsOf`, `sendEvents`).
 - **M3** `mix` (`animate.rs`): colours, lengths, shadows, filters, transforms
@@ -70,6 +68,34 @@ reftests (190) 99 → 135, testharness (768) 286 → 414, subtests 31,021 → 47
   and what is under it are cascaded again with the animated values as
   declarations of their own origins, between the normal and the `!important`
   ones (transitions: above all).
+- **M8** `currentcolor` is known as such for the borders (`border_current`):
+  `transition: all` starts one transition for a change of `color`, not eight.
+  Animations are sorted by their place in the document (`native.order`), which
+  is a total order also for elements that are in none.
+- **M9** What animations cost a page.
+  - One timer for all (`timer::wake`), set to the next moment one ends, starts,
+    has an event or is ready to play. It is not among the page's 10,000
+    callbacks; it has 100,000 steps of its own. `step` in `animation.js` does
+    one event a call, so the promises of a listener run before the next event.
+    An `animationiteration` comes at most once a frame (16 ms) for an animation.
+  - A transition is a plain struct in `transition.rs` until a script asks for
+    its object (`getAnimations()`, `event.animation`): `take` hands it over with
+    all others of its element. An event nobody on its path listens to is not
+    made (`heard`).
+  - `StyleWatch::update` looks at the nodes that may have changed, in their
+    place in the tree. `Document::written` has these since the last look.
+- **M10** The animated values are put on the styled tree and taken off again
+  (`apply_overrides`, `StyledTree::take_off`), for the animated elements alone:
+  there is no second tree. The scripts' tree has them while something reads it.
+  `Page` does the same with the tree of the frame before, so a frame of a page
+  with a spinner is a restyle of the spinner, and often paint-only.
+- **M12** The picture is of one moment, and a page has no other document than its
+  last: the animations are those of the time asked for, or of the last change
+  of the document when that is later (`Registry::settle`). A page with a script
+  at time 0 shows what it became, as before, with the animations as they were
+  then: a loader its script took away is gone.
+- **M13** After 1,000 style change events for one host event there is one for
+  each 16 ms of the clock, and none is left out.
 - **M6** Grammar for the longhands and shorthands; an `animation-name` may be a
   colour name; `transition-property: none` is not the initial `all`.
 
@@ -83,10 +109,23 @@ reftests (190) 99 → 135, testharness (768) 286 → 414, subtests 31,021 → 47
 | **E139-M4** | Pseudo-element targets, `commitStyles()`, replaced animations. | `js/src/dom/animation.{js,rs}` | `KeyframeEffect/target`, `commitStyles` | ✅ |
 | **E139-M5** | Animated values in the cascade. | `style/src/{animate,cascade,lib}.rs` | `animation-base-response-*` | ✅ |
 | **E139-M6** | Parsing. | `style/src/{grammar,properties}.rs`, `css/src/parser.rs`, `js/src/dom/sheets.js` | `parsing/*` | ✅ |
-| **E139-M7** | Integration. | | | |
+| **E139-M7** | Integration. | | | ✅ |
+| **E139-M8** | A total order of animations; `currentcolor` borders. | `js/src/dom/animation.js`, `style/src/{animate,cascade,computed}.rs` | `events_of_detached_elements_*` | ✅ |
+| **E139-M9** | One timer for all animations; transitions without objects; look only where something changed. | `js/src/dom/{timer,transition,animation}.rs`, `dom/src/lib.rs` | `transitions_leave_the_page_its_timers`, `the_work_grows_with_*`, `an_iteration_event_a_frame` | ✅ |
+| **E139-M10** | Sample what animates, when it is read or painted. | `style/src/animate.rs`, `js/src/dom/shown.rs`, `paint/src/{lib,mutation}.rs` | `only_what_animates_is_sampled_*`, `a_spinner_leaves_the_rest_alone` | ✅ |
+| **E139-M11** | Keyframes with thousands of properties; `var()` in a custom one. | `style/src/animate.rs` | – | ✅ |
+| **E139-M12** | The picture is of one moment. | `js/src/dom/animation.rs` | `the_picture_is_of_the_moment_*` | ✅ |
+| **E139-M13** | No style change is left out. | `js/src/dom/animation.rs` | `a_late_style_change_counts` | ✅ |
+| **E139-M14** | The before-change style is one that something read or showed. | `js/src/lib.rs` | `the_first_style_read_*` | ✅ |
+| **E139-M15** | `clip-path` as text, elliptic corners. | `style/src/{serialize,animate}.rs` | `shapes_and_corners_*` | ✅ |
 
 ## Left
 
+- A transition a script asked for (`getAnimations()`), and every CSS animation,
+  is still a JavaScript object: about 0.2 ms each to start or to end.
+- `--at` before the last change of the document a script made shows the
+  animations as of that change: earlier documents are not kept.
+- `clip-path: shape()` has no computed text, so it starts no transition.
 - A page without any script: a transition its `:hover` starts in the window
   still counts from the start of the page. Such a page has no script context,
   and making one costs about 90 ms of its load.

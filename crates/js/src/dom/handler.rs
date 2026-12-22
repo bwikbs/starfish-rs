@@ -238,7 +238,8 @@ pub(crate) fn set(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
         } else if list.iter().all(|l| l.cb.is_some()) {
             list.push(Listener::handler());
         }
-        s.handlers.borrow_mut().insert((key, ty), Slot { func, seen });
+        s.handlers.borrow_mut().insert((key, ty.clone()), Slot { func, seen });
     }
+    super::animation::note_listener(ctx, &ty); // E139-M9
     Ok(JsValue::undefined())
 }

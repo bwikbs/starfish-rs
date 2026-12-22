@@ -2657,7 +2657,13 @@ impl<'a> Page<'a> {
     ) -> Option<Option<(StyledTree, Option<paint_only::Damage>)>> {
         let mut kept = self.frame.borrow_mut();
         let f = kept.as_mut()?;
-        let clock = f.is_static || f.at_seconds == at_seconds;
+        // E139-M10: scripts' effects are sampled again, on what they animate.
+        let scripted = self.scripted() && f.smil.is_none();
+        let effects = scripted.then(|| self.script_effects(at_seconds));
+        let clock = effects.is_some() || f.is_static || f.at_seconds == at_seconds;
+        if effects.is_some() && f.styled.fixed() {
+            return None;
+        }
         if !clock || f.width != width || f.version != self.doc.mutation_version() {
             return None;
         }
@@ -2666,6 +2672,7 @@ impl<'a> Page<'a> {
         // text selection, which is part of the document's version).
         let same_caret = f.interaction.focus == now.focus;
         let plain = !f.containers && f.smil.is_none(); // E103-M5
+        let mut changes = starfish_style::Changes::default();
         if f.interaction != now {
             // The transition starts `styles` would sample from, if computed.
             let from = self
@@ -2681,30 +2688,40 @@ impl<'a> Page<'a> {
             let (author, old) = (&self.author, f.interaction);
             let from = from.as_ref().map(|(_, t)| &**t);
             let styled = &mut f.styled;
-            // E139-M1: scripts' effects are not sampled again.
-            let at = (!self.scripted()).then_some(at_seconds);
-            let still = || f.is_static && self.script_effects(at_seconds).effects.is_empty();
-            if at.is_none() && !still() {
+            let at = (!self.scripted()).then_some(at_seconds); // E139-M1
+            changes.extend(styled.take_off().unwrap_or_default());
+            let run = starfish_style::restyle_interaction(doc, author, vp, styled, old, at, from);
+            let Some(changed) = run else {
+                if effects.is_some() {
+                    *kept = None; // these are not its styles any more
+                }
                 return None;
-            }
-            let changed =
-                starfish_style::restyle_interaction(doc, author, vp, styled, old, at, from)?;
-            let is_static = styled.is_static() && f.smil.is_none(); // E100-M3
-            (f.interaction, f.at_seconds, f.is_static) = (now, at_seconds, is_static);
-            if !changed.is_empty() {
+            };
+            changes.extend(changed);
+            f.interaction = now;
+        }
+        if let Some(e) = &effects {
+            let tree = &mut f.styled;
+            let was = starfish_style::apply_overrides(&self.doc, &self.author, tree, e, vp);
+            changes.extend(was.unwrap_or_default());
+            self.overridden.set(!e.effects.is_empty());
+        }
+        if effects.is_some() || !changes.is_empty() {
+            let is_static = f.styled.is_static() && f.smil.is_none(); // E100-M3
+            (f.at_seconds, f.is_static) = (at_seconds, is_static);
+            let restyled = changes.damage(&f.styled);
+            if !restyled.is_empty() {
                 // E103-M5: the damage of the elements it cascaded again.
-                let damage = plain.then(|| {
-                    let mut damage = paint_only::Damage::none();
-                    for was in &changed {
-                        damage.add(Some(&was.style), f.styled.get(was.node));
-                        for (side, old) in &was.pseudos {
-                            let now = f.styled.pseudo(was.node, side.clone());
-                            damage.add_pseudo(old.as_deref(), now);
-                        }
-                    }
-                    damage
-                });
-                return Some(kept.take().map(|f| (f.styled, damage)));
+                let damage = plain.then(|| paint_only::Damage::from(&changes, &f.styled));
+                let mut f = kept.take()?;
+                let styled = std::mem::take(&mut f.styled);
+                if effects.is_some() {
+                    // Another layout starts from this one (as `restyle_stale`'s).
+                    let mut stale = Stale::of(f);
+                    stale.damage = Some(restyled);
+                    self.stale.replace(Some(stale));
+                }
+                return Some(Some((styled, damage)));
             }
         }
         if same_caret {
@@ -2832,7 +2849,7 @@ impl<'a> Page<'a> {
                 .or_default()
                 .append(&mut effects);
         }
-        starfish_style::apply_overrides(&self.doc, &self.author, styled, &overrides, None, vp);
+        starfish_style::apply_overrides(&self.doc, &self.author, styled, &overrides, vp);
         !overrides.effects.is_empty()
     }
 
@@ -5821,7 +5838,8 @@ mod tests {
             body{margin:0} \
             #x{width:100px;height:50px;background-color:#000000;transition:background-color 10s linear}\
             </style></head><body><div id='x'></div>\
-            <script>document.getElementById('x').style.background='#ffffff'</script>\
+            <script>const x=document.getElementById('x');x.offsetWidth;\
+            x.style.background='#ffffff'</script>\
             </body></html>"
     }
 
@@ -7770,7 +7788,7 @@ mod e94_tests {
         transition:width 1s linear} #t.wide{width:110px}</style></head><body>\
         <div id='t'></div><div id='s' onclick=\"var e=document.createElement('style');\
         e.textContent='#t{width:50px}';document.head.appendChild(e)\">s</div>\
-        <script>document.getElementById('t').className='wide'</script></body></html>";
+        <script>t.offsetWidth;document.getElementById('t').className='wide'</script></body></html>";
 
     fn live(html: &str) -> Page<'static> {
         let base = Url::parse("http://example.com/").unwrap();

@@ -1,10 +1,11 @@
 // E100-M4: Web Animations over the natives of `animation.rs`: `now()` (the
 // document timeline, ms), `easing(text)` (its serialization or null),
-// `valid(property, value)`, `timing(timingJSON, localTime, backwards)` (the
-// computed timing), `sync(id, element, pseudo, stateJSON)` (the state the
-// render samples from now on), and for CSS animations and transitions
-// (E139-M1) `hook(f)`, `flush()`, `styleChange()`, `keyframes(name, easing)`,
-// `transition(…)`, `current(…)`, `commit(…)`, `listens(type)`: see there.
+// `valid(property, value)`, `timing(…timingArgs, localTime, backwards)` (the
+// computed timing), `sync(id, element, …)` (the state the render samples from
+// now on), and for CSS animations and transitions (E139-M1) `hook(f, step)`,
+// `flush()`, `styleChange()`, `keyframes(name, easing)`, `transition(…)`,
+// `current(…)`, `commit(…)`, `hears(element, type)`, `at(id, ms)`, `soon()`,
+// `due()`, `order(elements)`: see there.
 // Procedures follow Web Animations Level 1 §4.4 (play, pause, finish …).
 (function (native) {
   'use strict';
@@ -12,8 +13,6 @@
   const defineProperty = Object.defineProperty;
   const EventTarget = g.EventTarget;
   const dispatch = EventTarget.prototype.dispatchEvent;
-  const setT = g.setTimeout;
-  const clearT = g.clearTimeout;
   const Element = g.Element;
   const mainDoc = g.document;
   const styleProto = g.CSSStyleDeclaration ? g.CSSStyleDeclaration.prototype : {};
@@ -23,16 +22,24 @@
   const abortError = () => new g.DOMException('The animation was aborted.', 'AbortError');
   const isObject = (v) => v !== null && (typeof v === 'object' || typeof v === 'function');
   const iterable = (v) => isObject(v) && typeof v[Symbol.iterator] === 'function';
-  const json = (o) => JSON.stringify(o, (k, v) => (typeof v === 'number' && !isFinite(v) ? String(v) : v));
   const later = (f) => Promise.resolve().then(f);
-  function deferred() {
-    const d = { done: false };
-    d.p = new Promise((res, rej) => { d.res = res; d.rej = rej; });
-    return d;
+  // E139-M9: a promise for an animation, made when a script asks for it: few do.
+  const deferred = () => ({ done: false, p: null, res: null, rej: null });
+  const settled = () => ({ done: true, p: null, res: null, rej: null });
+  function promise(d, s) {
+    if (!d.p) {
+      d.p = d.done ? Promise.resolve(s.self)
+        : new Promise((res, rej) => { d.res = res; d.rej = rej; });
+    }
+    return d.p;
   }
-  const settled = (v) => ({ p: Promise.resolve(v), done: true, res() {}, rej() {} });
+  function resolve(d, s) {
+    d.done = true;
+    if (d.res) d.res(s.self);
+  }
   function reject(d) {
-    d.rej(abortError());
+    if (!d.p) return;
+    if (d.rej) d.rej(abortError());
     d.p.catch(() => {}); // [[PromiseIsHandled]]
   }
 
@@ -128,6 +135,9 @@
     }
     return t;
   }
+  // As the natives take it (E139-M9: numbers may be infinite, which JSON has not).
+  const timingArgs = (t) => [t.delay, t.endDelay, t.fill === 'auto' ? 'none' : t.fill,
+    t.iterationStart, t.iterations, t.duration === 'auto' ? 0 : t.duration, t.direction, t.easing];
   const resolved = (t) => ({
     delay: t.delay, endDelay: t.endDelay, fill: t.fill === 'auto' ? 'none' : t.fill,
     iterationStart: t.iterationStart, iterations: t.iterations,
@@ -147,8 +157,17 @@
     if (!(k in styleProto)) return native.known(cssName(k));
     return !!(d && d.get && d.set && k !== 'cssText');
   }
-  const cssName = (k) => (k === 'cssFloat' ? 'float' : k === 'cssOffset' ? 'offset'
-    : k.startsWith('--') ? k : k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()));
+  // E139-M9: each name once.
+  function memo(f) {
+    const known = new Map();
+    return (k) => {
+      let v = known.get(k);
+      if (v === undefined) known.set(k, (v = f(k)));
+      return v;
+    };
+  }
+  const cssName = memo((k) => (k === 'cssFloat' ? 'float' : k === 'cssOffset' ? 'offset'
+    : k.startsWith('--') ? k : k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())));
   function offsetValue(v) {
     if (v === null) return null;
     const calc = /^\s*calc\(([^()]+)\)\s*$/i.exec(typeof v === 'string' ? v : '');
@@ -248,7 +267,18 @@
   }
 
   // --- effects ---
-  const FX = new WeakMap(); // effect → { target, frames, timing, composite, iterationComposite, anim }
+  // effect → its state { target, frames, timing, composite, iterationComposite,
+  // anim, self }: `anim` that of its animation, `self` the effect, which one of
+  // a CSS animation or transition has once a script asks for it (E139-M9).
+  const FX = new WeakMap();
+  let adopt = null; // the state the next object made is for
+  const selfOf = (x, C, token) => {
+    if (x && !x.self) {
+      adopt = x;
+      x.self = new C(token);
+    }
+    return x && x.self;
+  };
   const fx = (o) => {
     const e = FX.get(o);
     if (!e) throw new TypeError('Illegal invocation');
@@ -271,9 +301,9 @@
   }
   // The computed timing at the effect's local time (its animation's current time).
   function calc(e) {
-    const s = e.anim ? A.get(e.anim) : null;
+    const s = e.anim;
     const local = s ? currentTime(s) : null;
-    const c = native.timing(json(resolved(e.timing)), local, !!s && s.rate < 0);
+    const c = native.timing(...timingArgs(e.timing), local, !!s && s.rate < 0);
     c.localTime = local;
     return c;
   }
@@ -306,9 +336,8 @@
     }
   }
   function changed(e) {
-    if (!e.anim) return;
-    const s = A.get(e.anim);
-    live.delete(s.self); // it may have another target
+    const s = e.anim;
+    if (!s) return;
     updateFinished(s, false, false);
     touch(s);
   }
@@ -322,6 +351,11 @@
   class KeyframeEffect extends AnimationEffect {
     constructor(target, keyframes, options) {
       super(TOKEN);
+      if (adopt) {
+        FX.set(this, adopt);
+        adopt = null;
+        return;
+      }
       let e;
       if (arguments.length === 1) { // KeyframeEffect(source)
         const src = FX.get(target);
@@ -341,6 +375,7 @@
         }
         e.frames = processKeyframes(keyframes);
       }
+      e.self = this;
       FX.set(this, e);
     }
     get target() { return fx(this).target; }
@@ -397,8 +432,23 @@
 
   // --- animations ---
   const A = new WeakMap(); // animation → its state
-  const live = new Set(); // animations that may be current, for getAnimations()
-  let lastId = 0;
+  // The states of those that may be current, for getAnimations(), and E139-M9: of
+  // those of each element.
+  const live = new Set();
+  const byTarget = new WeakMap();
+  const of = (el) => byTarget.get(el) || [];
+  function enlist(s, el) {
+    if (s.on === el) return;
+    if (s.on) {
+      byTarget.get(s.on).delete(s);
+      live.delete(s);
+    }
+    s.on = el;
+    if (!el) return;
+    if (!byTarget.has(el)) byTarget.set(el, new Set());
+    byTarget.get(el).add(s);
+    live.add(s);
+  }
   const st = (o) => {
     const s = A.get(o);
     if (!s) throw new TypeError('Illegal invocation');
@@ -413,7 +463,8 @@
   const effectiveRate = (s) => (s.pendingRate !== null ? s.pendingRate : s.rate);
   function effectEnd(s) {
     if (!s.effect) return 0;
-    const t = resolved(FX.get(s.effect).timing);
+    const t = s.effect.timing;
+    if (t.duration === 'auto') return Math.max(t.delay + t.endDelay, 0);
     const active = t.duration === 0 || t.iterations === 0 ? 0 : t.duration * t.iterations;
     return Math.max(t.delay + active + t.endDelay, 0);
   }
@@ -432,18 +483,63 @@
     return 'running';
   }
   const resolveReady = (s) => {
-    if (!s.ready.done) {
-      s.ready.done = true;
-      s.ready.res(s.self);
-    }
+    if (!s.ready.done) resolve(s.ready, s);
   };
+  // --- E139-M9: one timer for all animations ---
+  // The page's timers have a number of their own, of which a list with a
+  // transition on each item would leave nothing. What is to be done next, in
+  // order; one that returns true may have run a listener or a promise's
+  // callback: the rest waits until what these promise is done.
+  let queue = [];
+  let head = 0;
+  function soon(f) {
+    queue.push(f);
+    if (queue.length === 1) native.soon();
+  }
+  const byId = new Map(); // those with a moment to wait for (`at`)
+  function at(s, ms) {
+    if (ms >= 0 && ms !== Infinity) {
+      byId.set(s.id, s);
+      native.at(s.id, ms);
+    } else if (byId.delete(s.id)) native.at(s.id, null);
+  }
+  function step() {
+    while (head < queue.length) if (queue[head++]()) return head < queue.length || end();
+    end();
+    let ids = native.due();
+    if (!ids) {
+      for (const s of live) if (s.css) arm(s);
+      ids = native.due();
+    }
+    let come = ids.map((id) => ({ s: byId.get(id) }));
+    if (come.some(({ s }) => s.self)) come = sorted(come); // they finish in that order
+    for (const { s } of come) {
+      byId.delete(s.id);
+      updateFinished(s, false, false);
+      if (s.css) changedPhase.add(s);
+    }
+    sendEvents();
+    return queue.length > 0;
+  }
+  function end() {
+    queue = [];
+    head = 0;
+    return false;
+  }
+  const waiting = new Set(); // for `runPending`
+  function ready() {
+    const all = [...waiting];
+    waiting.clear();
+    for (const s of all) runPending(s);
+    return all.some((s) => s.ready.p);
+  }
   // The pending play / pause task runs when the animation is "ready": the
   // next task at this timeline time.
   function schedule(s) {
-    if (s.task) clearT(s.task);
-    s.task = 0;
+    waiting.delete(s);
     if ((s.play || s.pause) && tlTime(s.timeline) !== null) {
-      s.task = setT(() => { s.task = 0; runPending(s); }, 0);
+      if (!waiting.size) soon(ready);
+      waiting.add(s);
     }
   }
   function runPending(s) {
@@ -580,7 +676,7 @@
     schedule(s);
     applyPendingRate(s);
     reject(s.ready);
-    s.ready = settled(s.self);
+    s.ready = settled();
   }
   function cancel(s) {
     if (s.css) s.css.cancelled = activeTime(s);
@@ -596,17 +692,19 @@
     if (s.css) eventsOf(s, events); // it may play again before they are sent
   }
   function fire(s, type, current) {
-    const ev = new g.AnimationPlaybackEvent(type, { currentTime: current, timelineTime: tlTime(s.timeline) });
+    const timelineTime = tlTime(s.timeline);
     // Queued like the spec's pending animation events: a later task.
-    setT(() => {
+    soon(() => {
+      if (!s.self) return false; // nobody has it
+      const ev = new g.AnimationPlaybackEvent(type, { currentTime: current, timelineTime });
       ev.__sf_trusted = true;
       dispatch.call(s.self, ev);
-    }, 0);
+      return true;
+    });
   }
   function notifyFinish(s, sync) {
     if (playState(s) !== 'finished') return;
-    s.finished.done = true;
-    s.finished.res(s.self);
+    resolve(s.finished, s);
     fire(s, 'finish', currentTime(s));
     // Finishing as time passes is the frame's update; `finish()` waits for it.
     if (sync) queueRemoval(s);
@@ -618,10 +716,10 @@
   let removalQueued = false;
   const finishedOn = new Set(); // the targets to look at
   function queueRemoval(s) {
-    if (s.effect) finishedOn.add(FX.get(s.effect).target);
+    if (s.effect) finishedOn.add(s.effect.target);
     if (removalQueued) return;
     removalQueued = true;
-    setT(() => { removalQueued = false; removeReplaced(); }, 0);
+    soon(() => { removalQueued = false; removeReplaced(); });
   }
   // E111-M4: §5.5 "remove replaced animations": a finished script
   // animation each of whose properties a later finished one on the same
@@ -632,17 +730,15 @@
     return new Set(names.flatMap((n) => n.split(' ')));
   }
   function removeReplaced() {
-    const done = Array.from(live).map((a) => A.get(a))
-      .filter((s) => s.effect && finishedOn.has(FX.get(s.effect).target))
-      .filter((s) => !(s.css && s.css.t) && s.timeline && FX.get(s.effect).target
-        && playState(s) === 'finished'
-        && calc(FX.get(s.effect)).activeTime !== null) // still in effect: filling
+    const done = [...finishedOn].filter((el) => el).flatMap((el) => [...of(el)])
+      .filter((s) => !(s.css && s.css.t) && s.timeline && playState(s) === 'finished'
+        && calc(s.effect).activeTime !== null) // still in effect: filling
       .sort((a, b) => b.id - a.id); // the top of the composite order first
     const covered = new Map(); // target → pseudo → the properties animations above animate
     const removed = [];
     finishedOn.clear();
     for (const s of done) {
-      const e = FX.get(s.effect);
+      const e = s.effect;
       const props = longhandsOf(e, e.target);
       const at = covered.get(e.target) || {};
       const above = at[e.pseudo] || new Set();
@@ -656,7 +752,7 @@
       covered.set(e.target, at);
     }
     // After the frame's finish events.
-    for (const [s, ct] of removed) setT(() => fire(s, 'remove', ct), 0);
+    for (const [s, ct] of removed) soon(() => fire(s, 'remove', ct));
   }
   // §4.4.15 "update an animation's finished state".
   function updateFinished(s, didSeek, syncNotify) {
@@ -679,6 +775,8 @@
       if (syncNotify) {
         s.finishQueued = false;
         notifyFinish(s, true);
+      } else if (!s.self && s.css && s.css.t) {
+        s.finished.done = true; // E139-M9: nobody waits for it
       } else if (!s.finishQueued) {
         s.finishQueued = true;
         later(() => {
@@ -692,61 +790,59 @@
     if (!finished && s.finished.done) s.finished = deferred();
     arm(s);
   }
-  // A timer at the moment a running animation reaches its end, so it
-  // finishes (promise, event) as the timeline gets there.
+  // The moment a running animation reaches its end, so it finishes (promise,
+  // event) as the timeline gets there.
   function arm(s) {
-    if (s.timer) clearT(s.timer);
-    s.timer = 0;
-    if (playState(s) !== 'running' || s.hold !== null || s.start === null || s.rate === 0) return;
+    const still = s.hold !== null || s.start === null || s.rate === 0;
+    if (still || playState(s) !== 'running') return at(s, -1);
     const ct = currentTime(s);
     const end = s.rate > 0 ? (effectEnd(s) - ct) / s.rate : ct / -s.rate;
-    const ms = s.css ? Math.min(end, boundary(s, ct)) : end;
-    if (ms >= 0 && ms !== Infinity) {
-      s.timer = setT(() => {
-        s.timer = 0;
-        updateFinished(s, false, false);
-        if (s.css) sendEvents();
-      }, Math.ceil(ms));
-    }
+    at(s, s.css && s.effect ? Math.min(end, boundary(s, ct)) : end);
   }
   // Tell the render what this animation now does (natural finishing is not
   // a change: the render derives it from the start time).
   function touch(s) {
-    if (s.css && !watched.has(s)) watched.add(s);
-    if (s.css && !eventsTask) eventsTask = setT(() => { eventsTask = 0; sendEvents(); }, 0);
-    const e = s.effect ? FX.get(s.effect) : null;
+    if (s.css) lookAt(s);
+    const e = s.effect;
     if (!e || !e.target || playState(s) === 'idle' || s.replaceState === 'removed') {
-      live.delete(s.self);
-      native.sync(s.id, null, null, null);
+      enlist(s, null);
+      s.sent = null;
+      native.sync(s.id, null);
       return;
     }
-    live.add(s.self);
-    if (playState(s) === 'finished') queueRemoval(s); // E111-M4
-    native.sync(s.id, e.target, e.pseudo, stateOf(s, e));
+    enlist(s, e.target);
+    if (playState(s) === 'finished' && !(s.css && s.css.t)) queueRemoval(s); // E111-M4
+    native.sync(s.id, ...stateOf(s, e));
   }
-  function stateOf(s, e) {
+  // The arguments of `sync`. The keyframes go once (E139-M9), as JSON.
+  function stateOf(s, e, all) {
     const tl = s.timeline ? TL.get(s.timeline) : null;
     const start = s.start !== null && tl && tl.active ? s.start + tl.origin : null;
     const { level, order } = place(s);
-    return json({
-      start, hold: s.hold, rate: s.rate, timing: resolved(e.timing), level, order,
-      composite: e.composite, accumulate: e.iterationComposite === 'accumulate',
-      frames: e.frames.map((f) => [f.computed, f.easing,
-        f.composite === 'auto' ? null : f.composite, f.props.map(([k, v]) => [cssName(k), v])]),
-    });
+    const args = [e.target, e.pseudo, start, s.hold, s.rate, level, order, e.composite,
+      e.iterationComposite === 'accumulate', ...timingArgs(e.timing)];
+    if (all || s.sent !== e.frames) {
+      if (!all) s.sent = e.frames;
+      if (!framesText.has(e.frames)) {
+        framesText.set(e.frames, JSON.stringify(e.frames.map((f) => [f.computed, f.easing,
+          f.composite === 'auto' ? null : f.composite, f.props.map(([k, v]) => [cssName(k), v])])));
+      }
+      args.push(framesText.get(e.frames));
+    }
+    return args;
   }
+  const framesText = new WeakMap(); // of the keyframes, which are never changed
   function setEffect(s, effect) {
     if (effect === s.effect) return;
     if (effect) {
-      const e = FX.get(effect);
-      if (e.anim && e.anim !== s.self) {
-        const other = A.get(e.anim);
+      const other = effect.anim;
+      if (other && other !== s) {
         setEffect(other, null);
         touch(other);
       }
-      e.anim = s.self;
+      effect.anim = s;
     }
-    if (s.effect) FX.get(s.effect).anim = null;
+    if (s.effect) s.effect.anim = null;
     s.effect = effect;
     updateFinished(s, false, false);
   }
@@ -760,26 +856,34 @@
   }
   const timeValue = (v) => (v === null ? null : Number(v));
 
+  const newState = (timeline) => ({ self: null, id: native.id(), name: '', effect: null, timeline,
+    start: null, hold: null, rate: 1, pendingRate: null, play: false, pause: false,
+    prevCurrent: null, ready: settled(), finished: deferred(), finishQueued: false,
+    replaceState: 'active', handlers: {}, css: null, on: null, sent: null });
+
   class Animation extends EventTarget {
     constructor(effect, timeline) {
       super();
+      if (adopt) {
+        A.set(this, adopt);
+        adopt = null;
+        return;
+      }
       if (effect !== undefined && effect !== null && !FX.has(effect)) throw new TypeError("Failed to construct 'Animation': parameter 1 is not of type 'AnimationEffect'.");
       if (timeline !== undefined && timeline !== null && !TL.has(timeline)) throw new TypeError("Failed to construct 'Animation': parameter 2 is not of type 'AnimationTimeline'.");
-      const s = { self: this, id: ++lastId, name: '', effect: null, timeline: timeline === undefined ? docTimeline : timeline,
-        start: null, hold: null, rate: 1, pendingRate: null, play: false, pause: false, task: 0, timer: 0,
-        prevCurrent: null, ready: settled(this), finished: deferred(), finishQueued: false,
-        replaceState: 'active', handlers: {}, css: null };
+      const s = newState(timeline === undefined ? docTimeline : timeline);
+      s.self = this;
       A.set(this, s);
-      setEffect(s, effect === undefined ? null : effect);
+      setEffect(s, effect ? FX.get(effect) : null);
     }
     get id() { return st(this).name; }
     set id(v) { st(this).name = String(v); }
-    get effect() { return st(this).effect; }
+    get effect() { return selfOf(st(this).effect, KeyframeEffect); }
     set effect(v) {
       const s = st(this);
       if (v === undefined) v = null;
       if (v !== null && !FX.has(v)) throw new TypeError("The effect is not of type 'AnimationEffect'.");
-      setEffect(s, v);
+      setEffect(s, v && FX.get(v));
       touch(s);
     }
     get timeline() { return st(this).timeline; }
@@ -823,8 +927,8 @@
     }
     get replaceState() { return st(this).replaceState; }
     get pending() { const s = st(this); return s.play || s.pause; }
-    get ready() { return st(this).ready.p; }
-    get finished() { return st(this).finished.p; }
+    get ready() { const s = st(this); return promise(s.ready, s); }
+    get finished() { const s = st(this); return promise(s.finished, s); }
     play() { const s = st(this); play(s, true); byScript(s); touch(s); }
     pause() { const s = st(this); pause(s); byScript(s); touch(s); }
     finish() {
@@ -873,7 +977,7 @@
     }
     commitStyles() {
       const s = st(this);
-      const e = s.effect ? FX.get(s.effect) : null;
+      const e = s.effect;
       const style = e && e.target && e.target.style;
       if (!style || e.pseudo) {
         throw new g.DOMException('No element with a style.', 'NoModificationAllowedError');
@@ -885,8 +989,8 @@
       const active = c.localTime === null ? null : c.localTime - e.timing.delay;
       const inside = active !== null && active >= 0 && active <= c.activeDuration;
       const both = Object.assign({}, e, { timing: Object.assign({}, e.timing, { fill: 'both' }) });
-      const state = stateOf(s, inside ? both : e);
-      const values = native.commit(s.id, e.target, null, state, [...props].join(' '));
+      const state = stateOf(s, inside ? both : e, true);
+      const values = native.commit([...props].join(' '), s.id, ...state);
       if (values === null) throw invalidState('The target element is not rendered.');
       if (c.progress === null && !inside) return;
       [...props].forEach((k, i) => {
@@ -908,7 +1012,6 @@
   // `s.css` of such an animation: `t` the target it belongs to (null once the
   // style drops it), `play`: a script plays or pauses it, `prop` of a transition.
   const targets = new WeakMap(); // element → Map(pseudo → target)
-  const styled = new Set(); // the targets with animations or transitions
   // `paused`: whether it was, where only a change of that counts.
   const byScript = (s, paused) => {
     if (s.css && paused !== (playState(s) === 'paused')) s.css.play = true;
@@ -921,31 +1024,31 @@
     return t;
   }
   class CSSAnimation extends Animation {
-    constructor(token, effect, css) {
+    constructor(token) {
       if (token !== TOKEN) throw new TypeError('Illegal constructor');
-      super(effect);
-      A.get(this).css = css;
-      FX.get(effect).own = {};
+      super();
     }
     get animationName() { return st(this).css.name; }
   }
   class CSSTransition extends Animation {
-    constructor(token, effect, css) {
+    constructor(token) {
       if (token !== TOKEN) throw new TypeError('Illegal constructor');
-      super(effect);
-      A.get(this).css = css;
-      FX.get(effect).own = {};
+      super();
     }
     get transitionProperty() { return st(this).css.prop; }
   }
-  const jsName = (k) => (k === 'float' ? 'cssFloat' : k === 'offset' ? 'cssOffset'
-    : k.startsWith('--') ? k : k.replace(/-([a-z])/g, (_, c) => c.toUpperCase()));
-  // An effect on `t`, its keyframes as the native gives them.
-  function cssEffect(t, timing, composite, frames) {
-    const effect = new KeyframeEffect(t.el, null, timing);
-    Object.assign(FX.get(effect), { pseudo: t.pseudo, composite, frames: cssFrames(frames) });
-    return effect;
+  const jsName = memo((k) => (k === 'float' ? 'cssFloat' : k === 'offset' ? 'cssOffset'
+    : k.startsWith('--') ? k : k.replace(/-([a-z])/g, (_, c) => c.toUpperCase())));
+  // An animation of `t`, its keyframes as `cssFrames` gives them.
+  function cssState(css, timing, composite, frames) {
+    const s = newState(docTimeline);
+    s.css = css;
+    const { el, pseudo } = css.t;
+    setEffect(s, { target: el, pseudo, timing: Object.assign({}, DEFAULT_TIMING, timing), composite,
+      iterationComposite: 'replace', frames, anim: null, own: {}, self: null });
+    return s;
   }
+  const objectOf = (s) => selfOf(s, s.css && (s.css.prop ? CSSTransition : CSSAnimation), TOKEN);
   const cssFrames = (rows) => rows.map(([offset, easing, composite, props]) => ({
     offset, computed: offset, easing, composite: composite || 'auto',
     props: props.map(([k, v]) => [jsName(k), v]),
@@ -974,38 +1077,41 @@
     return frames;
   }
   // `t` now has the animations `list` (rows of `styleChange`).
-  function updateAnimations(t, list) {
+  // `rules`: the keyframes looked up for this style change.
+  function updateAnimations(t, list, rules) {
     const old = t.anims.slice();
     const next = [];
     for (let i = list.length - 1; i >= 0; i--) {
       const [name, duration, delay, iterations, direction, fill, easing, ...more] = list[i];
       const [composite, paused] = more;
-      const rule = native.keyframes(name, easing);
+      const key = name + '|' + easing;
+      if (!rules.has(key)) {
+        const text = native.keyframes(name, easing);
+        rules.set(key, { text, frames: text && cssFrames(JSON.parse(text)) });
+      }
+      const { text: rule, frames } = rules.get(key);
       if (rule === null) continue;
       const timing = { duration, delay, iterations, direction, fill, easing: 'linear' };
       let k = old.length - 1;
-      while (k >= 0 && A.get(old[k]).css.name !== name) k--;
-      let a;
+      while (k >= 0 && old[k].css.name !== name) k--;
+      let s;
       if (k < 0) {
-        const effect = cssEffect(t, timing, composite, JSON.parse(rule));
         const css = { t, home: t, name, order: i, paused, rule, play: false };
-        a = new CSSAnimation(TOKEN, effect, css);
-        const s = A.get(a);
-        FX.get(s.effect).easing = easing;
+        s = cssState(css, timing, composite, frames);
+        s.effect.easing = easing;
         play(s, true);
         if (paused) pause(s);
         touch(s);
       } else {
-        a = old.splice(k, 1)[0];
-        const s = A.get(a);
+        s = old.splice(k, 1)[0];
         s.css.order = i;
-        const e = s.effect && FX.get(s.effect);
+        const e = s.effect;
         if (e && e.own) {
           for (const p of Object.keys(timing)) {
             if (!e.own[p]) e.timing = Object.assign({}, e.timing, { [p]: timing[p] });
           }
           if (!e.own.composite) e.composite = composite;
-          if (!e.own.frames && rule !== s.css.rule) e.frames = cssFrames(JSON.parse(rule));
+          if (!e.own.frames && rule !== s.css.rule) e.frames = frames;
           e.easing = easing;
         }
         s.css.rule = rule;
@@ -1019,9 +1125,9 @@
         updateFinished(s, false, false);
         touch(s);
       }
-      next.unshift(a);
+      next.unshift(s);
     }
-    for (const a of old) drop(A.get(a));
+    for (const s of old) drop(s);
     t.anims = next;
   }
   // The style does not ask for it any more.
@@ -1031,32 +1137,51 @@
     touch(s);
   }
   // --- E139-M2: CSS transitions (CSS Transitions 1 §3, 2 §2.1) ---
+  const ends = ({ prop, from, to }) => cssFrames([[0, 'linear', null, [[prop, from]]],
+    [1, 'linear', null, [[prop, to]]]]);
   function startTransition(t, prop, from, to, duration, delay, easing, start, factor) {
-    const frames = [[0, 'linear', null, [[prop, from]]], [1, 'linear', null, [[prop, to]]]];
     const timing = { duration: Math.max(duration, 0), delay, easing, fill: 'backwards' };
-    const css = { t, home: t, prop, from, to, start, factor, order: ++lastTransition,
+    const css = { t, home: t, prop, from, to, start, factor, order: 0,
       when: generation, play: false };
-    const a = new CSSTransition(TOKEN, cssEffect(t, timing, 'replace', frames), css);
-    const s = A.get(a);
-    t.trans.set(prop, a);
+    const s = cssState(css, timing, 'replace', ends(css));
+    t.trans.set(prop, s);
     play(s, true);
     touch(s);
   }
-  let lastTransition = 0;
   let generation = 0; // of the style change
+  // E139-M9: those on `el`, that with the id or all that the natives had until
+  // now (transition.rs).
+  const taken = new Map(); // id → state, until it is over
+  function take(el, id) {
+    for (const row of native.take(el, id)) {
+      const [id, el, pseudo, prop, from, to, start, factor, ...more] = row;
+      const [duration, delay, easing, when, since, phase] = more;
+      const t = targetOf(el, pseudo);
+      const css = { t, home: t, prop, from, to, start, factor, order: 0, when, play: false, phase };
+      const s = cssState(css, { duration, delay, easing, fill: 'backwards' }, 'replace', ends(css));
+      Object.assign(s, { id, start: since, hold: since === null ? 0 : null, play: since === null });
+      taken.set(id, s);
+      if (phase !== 'after') t.trans.set(prop, s);
+      if (s.play) {
+        s.ready = deferred();
+        schedule(s);
+      }
+      updateFinished(s, false, false);
+      if (phase !== 'after') touch(s);
+    }
+  }
   // Where the running transitions of `t` are after a style change. Returns
   // the properties that had one.
   function updateTransitions(t) {
     const had = new Set(t.trans.keys());
     const other = [];
-    for (const [prop, a] of t.trans) {
+    for (const [prop, s] of t.trans) {
       const now = native.transition(t.el, t.pseudo, prop);
-      if (now === undefined || now && now[0] === A.get(a).css.to) continue;
-      other.push([prop, a, now, now && native.current(t.el, t.pseudo, prop, now[0])]);
+      if (now === undefined || now && now[0] === s.css.to) continue;
+      other.push([prop, s, now, now && native.current(t.el, t.pseudo, prop, now[0])]);
     }
-    for (const [prop, a, now, current] of other) {
-      const s = A.get(a);
-      const progress = s.effect ? calc(FX.get(s.effect)).progress : null;
+    for (const [prop, s, now, current] of other) {
+      const progress = s.effect ? calc(s.effect).progress : null;
       t.trans.delete(prop);
       drop(s);
       if (!now) continue;
@@ -1073,86 +1198,103 @@
     return had;
   }
   native.hook(() => {
-    const [anims, changed] = native.styleChange();
-    generation++;
-    for (const [el, pseudo, list] of anims) {
-      const t = targetOf(el, pseudo);
-      updateAnimations(t, list);
-      styled.add(t);
-    }
+    const [anims, changed, turned, number] = native.styleChange();
+    const rules = new Map();
+    generation = number;
+    for (const [el, pseudo, list] of anims) updateAnimations(targetOf(el, pseudo), list, rules);
     const had = new Map();
-    for (const t of styled) {
+    for (const [el, pseudo] of turned) {
+      const t = targetOf(el, pseudo);
       if (t.trans.size) had.set(t, updateTransitions(t));
-      if (!t.trans.size && !t.anims.length) styled.delete(t);
     }
     for (const [el, pseudo, prop, from, to, duration, delay, easing, startable] of changed) {
       const t = targetOf(el, pseudo);
       if (!startable || had.has(t) && had.get(t).has(prop)) continue;
       // An animation of the property hides its change.
-      const hidden = [...live].some((a) => {
-        const e = FX.get(A.get(a).effect);
-        return e.target === el && e.pseudo === pseudo && calc(e).progress !== null
-          && e.frames.some((f) => f.props.some(([k]) => cssName(k) === prop));
-      });
-      if (hidden) continue;
-      startTransition(t, prop, from, to, duration, delay, easing, from, 1);
-      styled.add(t);
+      let hidden = false;
+      for (const { effect: e } of of(el)) {
+        hidden = hidden || e.pseudo === pseudo
+          && e.frames.some((f) => f.props.some(([k]) => cssName(k) === prop))
+          && calc(e).progress !== null;
+      }
+      if (!hidden) startTransition(t, prop, from, to, duration, delay, easing, from, 1);
     }
-  });
+  }, step);
   // The composite order (§5.4.2): transitions, CSS animations, scripts'.
   function place(s, once) {
     if (!s.css || !s.css.t && !once) return { level: 2, order: 0 };
     return { level: s.css.prop ? 0 : 1, order: s.css.order };
   }
   const SIDES = [null, '::marker', '::before', '::after'];
-  // `once`: as they were while the style asked for them.
-  function compare(a, b, once) {
-    const [p, q] = [place(a, once), place(b, once)];
-    if (p.level !== q.level) return p.level - q.level;
-    if (p.level === 2) return a.id - b.id;
-    const [s, t] = [a.css.home, b.css.home];
-    if (p.level === 0 && a.css.when !== b.css.when) return a.css.when - b.css.when;
-    if (s.el !== t.el) return s.el.compareDocumentPosition(t.el) & 4 ? -1 : 1;
-    if (s.pseudo !== t.pseudo) return SIDES.indexOf(s.pseudo) - SIDES.indexOf(t.pseudo);
-    if (p.level) return p.order - q.order;
-    return a.css.prop < b.css.prop ? -1 : a.css.prop > b.css.prop ? 1 : 0;
+  // `list` (of `{ s }`) in that order, or `before` it. `once`: as they were while
+  // the style asked for them. E139-M8: total, or no sort can do it: those of
+  // elements that are not in the document last, as they were made.
+  function sorted(list, once, before) {
+    const home = ({ s }) => (s.css ? s.css.home.el : null);
+    const at = list.length < 2 ? [] : native.order(list.map(home));
+    const key = new Map(list.map((x, i) => [x, { p: place(x.s, once), at: at[i] }]));
+    return list.sort((x, y) => {
+      const first = before ? before(x, y) : 0;
+      if (first) return first;
+      const [a, b] = [x.s, y.s];
+      const [k, l] = [key.get(x), key.get(y)];
+      const [p, q] = [k.p, l.p];
+      if (p.level !== q.level) return p.level - q.level;
+      if (p.level === 2 || a === b) return a.id - b.id;
+      if (p.level === 0 && a.css.when !== b.css.when) return a.css.when - b.css.when;
+      if (k.at !== l.at) return k.at - l.at;
+      const [s, t] = [a.css.home, b.css.home];
+      if (s.el !== t.el) return a.id - b.id;
+      if (s.pseudo !== t.pseudo) return SIDES.indexOf(s.pseudo) - SIDES.indexOf(t.pseudo);
+      if (p.level) return p.order - q.order || a.id - b.id;
+      return a.css.prop < b.css.prop ? -1 : a.css.prop > b.css.prop ? 1 : a.id - b.id;
+    });
   }
 
   // --- their events (CSS Animations 2 §4.2, CSS Transitions 2 §6) ---
   // The active time, also where the effect does not fill.
   function activeTime(s) {
-    const e = s.effect && FX.get(s.effect);
+    const e = s.effect;
     if (!e) return 0;
     const local = currentTime(s);
-    const timing = Object.assign(resolved(e.timing), { fill: 'both' });
-    const t = native.timing(json(timing), local, s.rate < 0);
+    const timing = Object.assign({}, e.timing, { fill: 'both' });
+    const t = native.timing(...timingArgs(timing), local, s.rate < 0);
     return t.activeTime === null ? 0 : t.activeTime;
   }
   // How long until a boundary at which it may send an event.
+  const FRAME = 16;
   function boundary(s, ct) {
-    const t = resolved(FX.get(s.effect).timing);
-    const at = [Math.max(t.delay, 0)];
-    if (t.duration > 0 && !s.css.prop && t.iterations > 1 && native.listens('animationiteration')) {
-      const n = (ct - t.delay) / t.duration;
-      const next = (s.rate > 0 ? Math.floor(n) + 1 : Math.ceil(n) - 1) * t.duration + t.delay;
-      if (next > t.delay) at.push(next);
+    const t = s.effect.timing;
+    const duration = t.duration === 'auto' ? 0 : t.duration;
+    const wait = (x) => ((x - ct) / s.rate > 0 ? (x - ct) / s.rate : Infinity);
+    let frame = Math.min(wait(Math.max(t.delay, 0)), wait(t.delay + duration * t.iterations));
+    if (duration > 0 && !s.css.prop && t.iterations > 1
+        && native.hears(s.css.home.el, 'animationiteration')) {
+      const n = (ct - t.delay) / duration;
+      const next = (s.rate > 0 ? Math.floor(n) + 1 : Math.ceil(n) - 1) * duration + t.delay;
+      // E139-M9: one a frame, however many there are in it.
+      if (next > t.delay) {
+        frame = Math.min(frame, Math.max((next - ct) / s.rate, FRAME - native.now() % FRAME));
+      }
     }
-    at.push(t.delay + t.duration * t.iterations);
-    return Math.min(...at.map((x) => (x - ct) / s.rate).filter((x) => x > 0), Infinity);
+    return frame;
   }
-  const watched = new Set(); // those that may send events
-  let eventsTask = 0;
+  const changedPhase = new Set(); // those that may have events to send
   let events = [];
+  function lookAt(s) {
+    if (!changedPhase.size) soon(sendEvents);
+    changedPhase.add(s);
+  }
   function eventsOf(s, out) {
     const css = s.css;
-    const e = s.effect && FX.get(s.effect);
+    const e = s.effect;
     // Without an effect it has ended.
     const c = e ? calc(e) : { phase: 'after' };
     let phase = c.phase;
     if (playState(s) === 'idle' || !s.timeline) phase = 'idle';
     const was = css.phase || 'idle';
     const iteration = e ? c.currentIteration : null;
-    const t = e ? resolved(e.timing) : null;
+    const t = e ? e.timing : null;
     const active = e ? c.activeDuration : 0;
     const from = e ? Math.max(Math.min(-t.delay, active), 0) : 0;
     const to = e ? Math.max(Math.min(c.endTime - t.delay, active), 0) : css.to || 0;
@@ -1197,39 +1339,56 @@
     css.phase = phase;
     css.iteration = iteration;
     // A finished transition is over (§3 "completed").
-    if (css.prop && phase === 'after' && css.t && css.t.trans.get(css.prop) === s.self) {
+    if (css.prop && phase === 'after' && css.t && css.t.trans.get(css.prop) === s) {
       css.t.trans.delete(css.prop);
       // Nor is it kept for the render, or a page would hold every one it had.
       if (c.progress === null) {
-        live.delete(s.self);
-        native.sync(s.id, null, null, null);
+        enlist(s, null);
+        s.sent = null;
+        native.sync(s.id, null);
       }
     }
-    if (phase === 'idle' || phase === 'after') watched.delete(s);
+    if (css.prop && (phase === 'idle' || phase === 'after')) taken.delete(s.id);
   }
   // Queue the events of what changed since the last frame, in order.
   function sendEvents() {
     const out = events;
     events = [];
-    for (const s of [...watched]) eventsOf(s, out);
-    if (!out.length) return;
-    out.sort((a, b) => a.when - b.when || compare(a.s, b.s, true) || a.s.id - b.s.id);
-    for (const { s, type, at } of out) {
-      const { el, pseudo } = s.css.home;
-      const init = { bubbles: true, pseudoElement: pseudo || '', animation: s.self,
-        elapsedTime: Number.isFinite(at) ? Math.round(at * 1e3) / 1e6 : 0 };
-      const ev = s.css.prop
-        ? new g.TransitionEvent(type, Object.assign(init, { propertyName: s.css.prop }))
-        : new g.AnimationEvent(type, Object.assign(init, { animationName: s.css.name }));
-      setT(() => {
-        ev.__sf_trusted = true;
-        dispatch.call(el, ev);
-      }, 0);
+    for (const s of changedPhase) eventsOf(s, out);
+    changedPhase.clear();
+    const own = new Map();
+    for (const [id, el, pseudo, prop, type, at, when, number] of native.events()) {
+      const css = { prop, when: number, order: 0, home: { el, pseudo } };
+      if (!own.has(id)) own.set(id, { id, css });
+      out.push({ s: own.get(id), type, at, when });
     }
+    const heard = ({ s, type }) => native.hears(s.css.home.el, type);
+    if (!out.some(heard)) return false;
+    for (const { s, type, at } of sorted(out, true, (a, b) => a.when - b.when)) {
+      const { el, pseudo } = s.css.home;
+      soon(() => {
+        if (!heard({ s, type })) return false;
+        const init = { bubbles: true, pseudoElement: pseudo || '',
+          elapsedTime: Number.isFinite(at) ? Math.round(at * 1e3) / 1e6 : 0 };
+        const ev = s.css.prop
+          ? new g.TransitionEvent(type, Object.assign(init, { propertyName: s.css.prop }))
+          : new g.AnimationEvent(type, Object.assign(init, { animationName: s.css.name }));
+        ev.__sf_trusted = true;
+        // Made when it is asked for.
+        const animation = () => {
+          if (own.has(s.id) && !taken.has(s.id)) take(null, s.id);
+          return objectOf(taken.get(s.id) || s);
+        };
+        defineProperty(ev, '__sf_animation', { get: animation, configurable: true });
+        dispatch.call(el, ev);
+        return true;
+      });
+    }
+    return false;
   }
   // Current or in effect (§5.4.3), so `getAnimations()` lists it.
   function relevant(s) {
-    const e = s.effect ? FX.get(s.effect) : null;
+    const e = s.effect;
     if (!e || !e.target || !e.target.isConnected) return false;
     if (playState(s) === 'idle') return false;
     const c = calc(e);
@@ -1238,16 +1397,17 @@
   }
   function animations(root, subtree, only) {
     native.flush();
+    take(root.nodeType === 1 && !subtree ? root : null, null);
     const tree = root.nodeType === 1 ? root.getRootNode() : root;
-    const pick = (a) => {
-      const s = A.get(a);
+    const pick = (s) => {
       if (!relevant(s)) return false;
-      const { target: t, pseudo } = FX.get(s.effect);
+      const { target: t, pseudo } = s.effect;
       if (only !== undefined && !subtree) return t === root && pseudo === only;
       if (t.getRootNode() !== tree) return false;
       return root === tree || t === root && (!pseudo || subtree) || subtree && root.contains(t);
     };
-    return Array.from(live).filter(pick).map((a) => A.get(a)).sort(compare).map((s) => s.self);
+    const own = root.nodeType === 1 && !subtree ? of(root) : live;
+    return sorted(Array.from(own).filter(pick).map((s) => ({ s }))).map(({ s }) => objectOf(s));
   }
 
   defineProperty(Element.prototype, 'animate', {

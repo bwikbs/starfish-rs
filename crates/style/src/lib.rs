@@ -37,8 +37,8 @@ use starfish_dom::{Document, Interaction};
 pub use calc::MathExpr;
 pub use animate::{
     animates, apply_overrides, composite_of, compute, computed_text, css_frames, ease, sample,
-    AnimationOverrides, Changed, Composite, Computed, End, Frame, OverrideEffect, Phase, Playing,
-    StyleWatch, Target, Timing,
+    AnimationOverrides, Changed, Changes, Composite, Computed, End, Frame, OverrideEffect, Phase,
+    Playing, StyleWatch, Target, Timing,
 };
 // E42-M3: custom `@counter-style` data, consumed by the layout marker formatter.
 pub use counters::{format_counter, CounterStyleData, CounterStyleKind, CounterSystem};
@@ -304,6 +304,8 @@ pub struct StyledTree {
     /// E139-M1: the CSS animations and transitions are not this tree's to
     /// sample: `apply_overrides` puts them in. Not part of `==`.
     scripted: bool,
+    /// E139-M10: what `apply_overrides` put on it. Not part of `==`.
+    sampling: Option<Box<animate::Sampling>>,
 }
 
 // E95-M2: equal when they render the same (`unsampled` aside).
@@ -503,13 +505,24 @@ impl StyledTree {
         id: NodeId,
         side: &PseudoElement,
     ) -> Option<&mut (ComputedStyle, String)> {
-        let map = match side {
-            PseudoElement::Before => &mut self.before,
-            PseudoElement::After => &mut self.after,
-            PseudoElement::Marker => &mut self.marker,
-            _ => return None,
-        };
+        let own = [PseudoElement::Before, PseudoElement::After, PseudoElement::Marker];
+        let map = own.contains(side).then(|| self.pseudo_map(side))?;
         map.get_mut(&id).map(|e| &mut **e)
+    }
+
+    /// The table of the cascaded pseudo-elements at `side`.
+    fn pseudo_map(
+        &mut self,
+        side: &PseudoElement,
+    ) -> &mut HashMap<NodeId, Box<(ComputedStyle, String)>> {
+        match side {
+            PseudoElement::Before => &mut self.before,
+            PseudoElement::Marker => &mut self.marker,
+            PseudoElement::Placeholder => &mut self.placeholder,
+            PseudoElement::FirstLetter => &mut self.first_letter,
+            PseudoElement::FirstLine => &mut self.first_line,
+            _ => &mut self.after,
+        }
     }
 
     /// The pseudo style alone (for paint/layout style resolution via BoxStyleRef).
@@ -712,6 +725,7 @@ fn sheet_ids(doc: &Document, author_sheets: &[Stylesheet]) -> Vec<starfish_css::
 
 /// E103-M5: an element `restyle_interaction` changed: its style from before
 /// and the pseudo-element entries of it that changed, as they were.
+#[derive(Debug, Clone)]
 pub struct Restyled {
     pub node: NodeId,
     pub style: Rc<ComputedStyle>,
@@ -845,10 +859,14 @@ fn restyle_marked(
     animated: cascade::Animated,
 ) -> Option<(bool, Vec<Restyled>, Vec<(NodeId, RestyleDamage)>)> {
     let mut marks: HashSet<NodeId> = HashSet::new();
+    let mut below: HashMap<NodeId, Vec<NodeId>> = HashMap::new(); // E139-M10
     for &n in dirty.iter().chain(&forced) {
         let mut cur = Some(n);
         while let Some(c) = cur.filter(|&c| marks.insert(c)) {
             cur = doc.parent(c);
+            if let Some(p) = cur {
+                below.entry(p).or_default().push(c);
+            }
         }
     }
 
@@ -877,6 +895,7 @@ fn restyle_marked(
         dirty,
         forced,
         marks,
+        below,
         counters: counters::CounterState::default(),
         out: Vec::new(),
         changed: false,
@@ -915,14 +934,7 @@ fn restyle_marked(
             None => tree.unsampled.remove(&node),
         };
         for (side, p) in PSEUDO_SIDES.into_iter().zip(pseudos) {
-            let map = match side {
-                PseudoElement::Before => &mut tree.before,
-                PseudoElement::Marker => &mut tree.marker,
-                PseudoElement::Placeholder => &mut tree.placeholder,
-                PseudoElement::FirstLetter => &mut tree.first_letter,
-                PseudoElement::FirstLine => &mut tree.first_line,
-                _ => &mut tree.after,
-            };
+            let map = tree.pseudo_map(&side);
             let old = match p {
                 Some(p) => map.insert(node, p),
                 None => map.remove(&node),
@@ -991,6 +1003,8 @@ struct Restyle<'a> {
     forced: HashSet<NodeId>,
     /// The above and their ancestors: where the walk goes.
     marks: HashSet<NodeId>,
+    /// E139-M10: the marked children of each marked node (in no order).
+    below: HashMap<NodeId, Vec<NodeId>>,
     /// Only to see whether a pseudo's `content` uses counters / quotes.
     counters: counters::CounterState,
     /// Cascaded elements whose styles changed: (sampled) style, unsampled
@@ -1039,7 +1053,7 @@ impl Restyle<'_> {
             } else {
                 rfs
             };
-            for child in doc.composed_children(node) {
+            for child in self.below.remove(&node).unwrap_or_default() {
                 self.node(child, old_raw, rfs, false)?;
             }
             return Ok(());
@@ -10357,7 +10371,7 @@ mod e100_tests {
         let effects = vec![half("0", "1"), half("0", "0.5")];
         let mut overrides = AnimationOverrides::default();
         overrides.effects.insert(div, effects);
-        apply_overrides(&doc, &[], &mut tree, &overrides, None, vp);
+        apply_overrides(&doc, &[], &mut tree, &overrides, vp);
         let s = tree.get(div).unwrap();
         assert!((s.opacity - 0.25).abs() < 1e-4, "{}", s.opacity);
     }

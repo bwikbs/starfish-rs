@@ -475,7 +475,7 @@ fn unit_px(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValu
     let Some(state) = host.get::<DomState>() else {
         return Ok(JsValue::null());
     };
-    let tree = state.styled();
+    let tree = state.animated(); // E139-M10
     let root = {
         let doc = state.doc.borrow();
         doc.children(doc.root())

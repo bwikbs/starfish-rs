@@ -16,6 +16,8 @@ use super::{DomState, NodeHandle};
 #[cfg(test)]
 thread_local! {
     pub(crate) static STYLE_TREE_REBUILDS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    /// E139-M10: the elements the animations were sampled on.
+    pub(crate) static SAMPLED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 }
 
 const SHIM: &str = include_str!("computed.js");

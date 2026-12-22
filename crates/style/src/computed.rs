@@ -2174,6 +2174,8 @@ pub struct ComputedStyle {
     pub border_left_width: f32,
     pub border_style: [BorderStyle; 4],
     pub border_color: [Rgba; 4],
+    /// E139-M8: the sides whose colour is `currentcolor`: it follows `color`.
+    pub border_current: [bool; 4],
 
     // color / background (E16-M2)
     pub color: Rgba,
@@ -2688,6 +2690,7 @@ pub enum RestyleDamage {
 // `z-index`, `clip-path`): a paint-only frame must rebuild its hit lists.
 pub const REPAINT_FIELDS: &[&str] = &[
     "color", "background_color_clip", "background_lists", "mask_lists", "border_color", "border_radius", "border_radius_pct",
+    "border_current", // E139-M8
     "border_radius_v", "box_shadow", "text_shadow", "outline", "opacity", "transform",
     "transform_origin", "individual_transform", "backface_visibility_hidden",
     "transform_style_preserve3d", "filter", "mix_blend_mode", "isolation", "z_index",
@@ -2749,6 +2752,7 @@ impl ComputedStyle {
                 "mask_lists" => self.mask_lists.clone_from(&old.mask_lists),
                 "background_color_clip" => self.background_color_clip.clone_from(&old.background_color_clip),
                 "border_color" => self.border_color.clone_from(&old.border_color),
+                "border_current" => self.border_current = old.border_current,
                 "border_radius" => self.border_radius.clone_from(&old.border_radius),
                 "border_radius_pct" => self.border_radius_pct.clone_from(&old.border_radius_pct),
                 "border_radius_v" => self.border_radius_v.clone_from(&old.border_radius_v),
@@ -3173,6 +3177,7 @@ impl ComputedStyle {
             border_left_width: 0.0,
             border_style: [BorderStyle::None; 4],
             border_color: [BLACK; 4], // currentColor = initial color
+            border_current: [true; 4],
             color: BLACK,
             background_color: TRANSPARENT,
             background_layers: Vec::new(),

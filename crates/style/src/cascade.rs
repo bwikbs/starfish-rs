@@ -733,6 +733,9 @@ fn finish_borders(style: &mut ComputedStyle, border_color_set: [bool; 4]) {
             let table = matches!(style.display, crate::Display::Table | crate::Display::InlineTable | crate::Display::TableCell);
             // As browsers do, or black would have no light side.
             style.border_color[i] = if shaded && !table { starfish_css::Rgba { r: 238, g: 238, b: 238, a: 255 } } else { style.color };
+            style.border_current[i] = !shaded || table; // E139-M8
+        } else {
+            style.border_current[i] = false;
         }
         let shown = !style.border_style[i].is_none();
         let width = border_width_mut(style, i);

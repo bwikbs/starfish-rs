@@ -2742,6 +2742,7 @@ fn copy_border(dst: &mut ComputedStyle, src: &ComputedStyle, name: &str) -> bool
         }
         if matches!(part, "" | "color") {
             dst.border_color[i] = src.border_color[i];
+            dst.border_current[i] = src.border_current[i]; // E139-M8
         }
     }
     true
@@ -3601,7 +3602,7 @@ fn resolve_current_color(comps: &[Component], color: Rgba) -> Option<Vec<Compone
 /// unchanged. E127-M1: `stack` holds the custom properties being
 /// resolved: one in a cycle, or whose own `var()` does not resolve, is
 /// guaranteed-invalid, so its fallback is taken (CSS Variables §2.3, §3).
-fn substitute_vars(
+pub(crate) fn substitute_vars(
     comps: &[Component],
     custom: &HashMap<String, Vec<Component>>,
     stack: &mut Vec<String>,
@@ -7457,6 +7458,7 @@ fn apply_border(
             let colors = per_side(comps, n, color).unwrap_or_default();
             for (&i, &c) in sides.iter().zip(&colors) {
                 style.border_color[i] = c;
+                style.border_current[i] = false; // E139-M8
             }
             return !colors.is_empty();
         }
@@ -7476,6 +7478,7 @@ fn apply_border(
                 style.border_style[i] = s;
                 if let Some(c) = col {
                     style.border_color[i] = c;
+                    style.border_current[i] = false; // E139-M8
                 }
             }
             return col.is_some();

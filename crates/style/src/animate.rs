@@ -4,7 +4,8 @@
 //! transitions of an element ([`StyleWatch`]). CSS animations of a page
 //! without scripts, those scripts control and SMIL all end here.
 
-use std::collections::HashMap;
+use std::collections::hash_map::Entry;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use starfish_css::{KeyframesRule, PseudoElement, Rgba, Stylesheet};
@@ -12,7 +13,7 @@ use starfish_dom::{Document, NodeId};
 
 use crate::computed::*;
 use crate::properties::{self, EmContext};
-use crate::{interpolate, serialize, shorthands, StyledTree, Viewport};
+use crate::{interpolate, serialize, shorthands, Restyled, StyledTree, Viewport};
 
 // --- timing (Web Animations §4.5–4.8) ---
 
@@ -242,7 +243,7 @@ pub struct Playing {
     pub composite: Composite,
     /// `iterationComposite: accumulate`.
     pub accumulate: bool,
-    pub frames: Vec<Frame>,
+    pub frames: Rc<Vec<Frame>>,
 }
 
 /// One end of a property's keyframe interval; `None`: the underlying value.
@@ -293,13 +294,28 @@ pub fn sample(
         }
         return;
     };
-    let mut props: Vec<&str> = Vec::new();
-    for (name, _) in s.frames.iter().flat_map(|f| &f.decls) {
-        if !props.contains(&name.as_str()) {
-            props.push(name);
+    // E139-M11: each property with its keyframes, found in one pass.
+    let mut props: Vec<(&str, Vec<(f64, &Easing, End)>)> = Vec::new();
+    let mut place: HashMap<&str, usize> = HashMap::new();
+    for f in s.frames.iter() {
+        for (name, v) in &f.decls {
+            let i = *place.entry(name).or_insert_with(|| {
+                props.push((name, Vec::new()));
+                props.len() - 1
+            });
+            let end = End {
+                value: Some(v.clone()),
+                composite: f.composite.unwrap_or(s.composite),
+            };
+            let own = &mut props[i].1;
+            // The last one in a keyframe counts.
+            if own.last().is_some_and(|k| std::ptr::eq(k.1, &f.easing)) {
+                own.pop();
+            }
+            own.push((f.offset, &f.easing, end));
         }
     }
-    for prop in props {
+    for (prop, mut frames) in props {
         // E116-M3: a missing 0% / 100% keyframe is the underlying value.
         let implicit = |at: f64| {
             let own = s.frames.iter().find(|f| f.offset == at);
@@ -309,16 +325,6 @@ pub fn sample(
                 End::default(),
             )
         };
-        let mut frames: Vec<(f64, &Easing, End)> = Vec::new();
-        for f in &s.frames {
-            if let Some((_, v)) = f.decls.iter().rev().find(|(n, _)| n == prop) {
-                let end = End {
-                    value: Some(v.clone()),
-                    composite: f.composite.unwrap_or(s.composite),
-                };
-                frames.push((f.offset, &f.easing, end));
-            }
-        }
         if frames[0].0 != 0.0 {
             frames.insert(0, implicit(0.0));
         }
@@ -385,9 +391,9 @@ pub fn css_frames(kf: &KeyframesRule, timing: &Easing) -> Vec<Frame> {
             }
         }
         let f = Frame::new(offset, easing, composite, &decls);
+        let own: HashSet<&str> = f.decls.iter().map(|d| d.0.as_str()).collect();
         for o in frames.iter_mut().filter(|o| o.offset == offset) {
-            o.decls
-                .retain(|(n, _)| !f.decls.iter().any(|(m, _)| m == n));
+            o.decls.retain(|(n, _)| !own.contains(n.as_str()));
         }
         let same =
             |o: &&mut Frame| (o.offset, &o.easing, o.composite) == (offset, &f.easing, composite);
@@ -438,7 +444,7 @@ pub(crate) fn playing(anim: &Animation, kf: &KeyframesRule) -> Playing {
         },
         composite: anim.composite,
         accumulate: false,
-        frames: css_frames(kf, &anim.timing),
+        frames: Rc::new(css_frames(kf, &anim.timing)),
     }
 }
 
@@ -495,14 +501,22 @@ fn set(
     ctx: EmContext<'_>,
 ) {
     let sheet = starfish_css::parse_stylesheet(&format!("*{{{prop}:{value}"));
-    let custom = style.custom_props.clone();
     for decl in sheet.rules.iter().flat_map(|r| &r.declarations) {
         let kw = properties::css_wide_keyword(decl)
-            .or_else(|| properties::var_wide_keyword(decl, &custom));
+            .or_else(|| properties::var_wide_keyword(decl, &style.custom_props));
         let base = match kw {
+            // E139-M11: no other hold on the map, or each of these copies it.
             None if decl.name.starts_with("--") => {
-                Rc::make_mut(&mut style.custom_props)
-                    .insert(decl.name.clone(), decl.value.components.clone());
+                let own = &decl.value.components;
+                let v = match properties::has_var(own) {
+                    true => properties::substitute_vars(own, &style.custom_props, &mut Vec::new()),
+                    false => Some(own.clone()),
+                };
+                let map = Rc::make_mut(&mut style.custom_props);
+                match v {
+                    Some(v) => drop(map.insert(decl.name.clone(), v)),
+                    None => drop(map.remove(&decl.name)),
+                }
                 continue;
             }
             None => {
@@ -513,6 +527,7 @@ fn set(
                 // A value the engine does not know is as if it were not
                 // declared, `larger` is so than the parent.
                 properties::copy_property(style, &parent.inherit_from(), &decl.name);
+                let custom = style.custom_props.clone();
                 properties::apply_declaration(style, decl, ctx, &custom);
                 let w = parent.font_weight.0;
                 match (
@@ -609,6 +624,14 @@ fn apply(
     e: &OverrideEffect,
     ctx: EmContext<'_>,
 ) {
+    // E139-M11: without a copy of the style, which has all the others.
+    if e.property.starts_with("--") {
+        let end = if e.progress < 0.5 { &e.from } else { &e.to };
+        if let Some(v) = &end.value {
+            set(style, parent, &e.property, v, ctx);
+        }
+        return;
+    }
     let physical = serialize::physical(style, &e.property);
     let own = physical.as_deref().unwrap_or(&e.property);
     let end = |end: &End| {
@@ -732,7 +755,13 @@ fn mix(
                 _ => near.line_height,
             };
         }
-        "color" => style.color = lerp_rgba(a.color, b.color, t),
+        "color" => {
+            style.color = lerp_rgba(a.color, b.color, t);
+            // E139-M8
+            for i in (0..4).filter(|&i| style.border_current[i]) {
+                style.border_color[i] = style.color;
+            }
+        }
         "background-color" => {
             style.background_color = lerp_rgba(a.background_color, b.background_color, t);
         }
@@ -859,6 +888,8 @@ fn interpolable(prop: &str, a: &ComputedStyle, b: &ComputedStyle) -> bool {
     };
     match prop {
         "text-shadow" => true,
+        // E139-M15: one radius is two that are the same.
+        p if p.starts_with("border-") && p.ends_with("-radius") => true,
         "transform" => interpolate::mixes(&a.transform, &b.transform),
         "visibility" => [a, b].iter().any(|s| s.visibility == Visibility::Visible),
         "aspect-ratio" => ratios(a, b),
@@ -974,7 +1005,7 @@ fn calc(v: &str) -> Option<Token> {
 
 /// Computed values `a` and `b` of `prop`, so much of each, added: their
 /// numbers and colours, when all else in them is the same.
-fn mix_text(prop: &str, a: &str, b: &str, (wa, wb): (f32, f32)) -> Option<String> {
+pub(crate) fn mix_text(prop: &str, a: &str, b: &str, (wa, wb): (f32, f32)) -> Option<String> {
     // The values that stand for a neutral one, and lists as long as each other.
     let neutral = |v: &str, other: &str| -> String {
         let pad = |fill: &str, n: usize| vec![fill; n].join(" ");
@@ -1150,7 +1181,7 @@ fn signed(prop: &str) -> bool {
 
 /// E100-M1: the effects of the animations on each element, as their owner
 /// (scripts, SMIL) has them at the sampled moment.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct AnimationOverrides {
     /// Per element, its effects in composite order (a later one is on top).
     pub effects: HashMap<NodeId, Vec<OverrideEffect>>,
@@ -1159,21 +1190,143 @@ pub struct AnimationOverrides {
     pub css: bool,
 }
 
+/// E139-M10: what `apply_overrides` put on a tree, so that the next one, and a
+/// restyle, start from the styles without it.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Sampling {
+    overrides: AnimationOverrides,
+    /// The animated elements: their style and that of their parent without
+    /// it, and what became of the first.
+    own: HashMap<NodeId, [Rc<ComputedStyle>; 3]>,
+    /// What it replaced; `None`: it cannot be put back.
+    log: Option<Vec<Restyled>>,
+}
+
+impl Sampling {
+    /// It is on the tree now.
+    fn on(&self) -> bool {
+        self.log.as_ref().is_none_or(|l| !l.is_empty())
+    }
+}
+
+/// E139-M10: the elements whose styles changed, each as it was at first.
+#[derive(Debug, Clone, Default)]
+pub struct Changes(HashMap<NodeId, Restyled>);
+
+impl Changes {
+    pub fn extend(&mut self, later: impl IntoIterator<Item = Restyled>) {
+        for r in later {
+            match self.0.entry(r.node) {
+                Entry::Vacant(e) => drop(e.insert(r)),
+                Entry::Occupied(mut e) => {
+                    let own = &mut e.get_mut().pseudos;
+                    let new = |s: &PseudoElement| !own.iter().any(|(o, _)| o == s);
+                    let more: Vec<_> = r.pseudos.into_iter().filter(|p| new(&p.0)).collect();
+                    own.extend(more);
+                }
+            }
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = &Restyled> {
+        self.0.values()
+    }
+
+    /// What it takes to go from there to `tree`, as `damage_since` lists it.
+    pub fn damage(&self, tree: &StyledTree) -> Vec<(NodeId, RestyleDamage)> {
+        // Most go from one shared style to another: each pair is compared once.
+        let mut seen = HashMap::new();
+        let damage = |r: &Restyled| {
+            let pseudos = r.pseudos.iter().map(|(side, old)| {
+                crate::pseudo_damage(old.as_deref(), tree.pseudo(r.node, side.clone()))
+            });
+            let (old, now) = (&r.style, tree.styles.get(&r.node)?);
+            let pair = (Rc::as_ptr(old), Rc::as_ptr(now));
+            let own = *seen.entry(pair).or_insert_with(|| now.damage(old));
+            let worst = pseudos.fold(own, RestyleDamage::max);
+            (worst != RestyleDamage::None).then_some((r.node, worst))
+        };
+        let mut out: Vec<_> = self.0.values().filter_map(damage).collect();
+        out.sort_unstable_by_key(|d| d.0.index());
+        out
+    }
+}
+
+impl StyledTree {
+    /// E139-M10: the styles without what `apply_overrides` put on them. Returns
+    /// what they were with it; `None`: they have to be made anew.
+    pub fn take_off(&mut self) -> Option<Vec<Restyled>> {
+        let Some(s) = self.sampling.as_mut() else {
+            return Some(Vec::new());
+        };
+        let log = s.log.replace(Vec::new());
+        self.unsampled.clear();
+        let mut was = Vec::new();
+        for mut r in log?.into_iter().rev() {
+            for (side, old) in &mut r.pseudos {
+                let map = self.pseudo_map(side);
+                let now = match old.take() {
+                    Some(p) => map.insert(r.node, p),
+                    None => map.remove(&r.node),
+                };
+                *old = now;
+            }
+            if let Some(style) = self.styles.get_mut(&r.node) {
+                std::mem::swap(style, &mut r.style);
+            }
+            was.push(r);
+        }
+        Some(was)
+    }
+
+    /// E139-M10: `take_off` cannot make of it what it was.
+    pub fn fixed(&self) -> bool {
+        self.sampling.as_ref().is_some_and(|s| s.log.is_none())
+    }
+
+    /// E139-M10: how many elements `apply_overrides` animated, if that is on.
+    pub fn sampled(&self) -> usize {
+        self.sampling
+            .as_ref()
+            .filter(|s| s.on())
+            .map_or(0, |s| s.own.len())
+    }
+}
+
 /// E100-M1: sample `overrides` onto `tree`, the styles of `doc` with `sheets`.
-/// `was`: those of an earlier call and what it made of the tree, to take the
-/// elements from that are the same.
+/// E139-M10: in place of those of an earlier call. Returns what changed;
+/// `None`, with nothing done, if these cannot be taken off (`StyledTree::fixed`).
 pub fn apply_overrides(
     doc: &Document,
     sheets: &[Stylesheet],
     tree: &mut StyledTree,
     overrides: &AnimationOverrides,
-    was: Option<(&AnimationOverrides, &StyledTree)>,
     vp: Viewport,
-) {
+) -> Option<Vec<Restyled>> {
     tree.scripted |= overrides.css;
-    if overrides.effects.is_empty() {
-        return;
+    let same = |s: &Sampling| s.on() && s.overrides == *overrides;
+    let none = overrides.effects.is_empty() && tree.sampling.is_none();
+    if none || tree.sampling.as_deref().is_some_and(same) {
+        return Some(Vec::new());
     }
+    if tree.fixed() {
+        return None;
+    }
+    // A tree with other samplings (SMIL on a page without scripts), or with
+    // first lines, which are derived from the whole, keeps no way back.
+    let back = tree.unsampled.is_empty() || tree.sampling.is_some();
+    let back = back && tree.first_line.is_empty();
+    let mut changes = tree.take_off().unwrap_or_default();
+    let was = tree.sampling.take().unwrap_or_default();
+    if overrides.effects.is_empty() {
+        return Some(changes);
+    }
+    let mut log = Vec::new();
+    let mut own_styles = HashMap::new();
     let root_font_size = root_font_size(doc, tree);
     let no_counter_styles = HashMap::new();
     let ctx = |parent: &ComputedStyle| EmContext {
@@ -1184,6 +1337,8 @@ pub fn apply_overrides(
     };
     let initial = Rc::new(ComputedStyle::initial());
     let mut animated: Vec<(NodeId, Rc<ComputedStyle>)> = Vec::new();
+    type Pair = (*const ComputedStyle, *const ComputedStyle);
+    let mut twins: HashMap<Pair, (&Vec<OverrideEffect>, Rc<ComputedStyle>)> = HashMap::new();
     for (&id, effects) in &overrides.effects {
         let Some(style) = tree.styles.get(&id).cloned() else {
             continue;
@@ -1204,17 +1359,24 @@ pub fn apply_overrides(
                 1 + (e.property != "font-size") as u8
             }
         });
-        let same = was.filter(|(old, t)| {
-            let raw = |n: NodeId| t.unsampled.get(&n).or(t.styles.get(&n));
-            old.effects.get(&id) == Some(effects)
-                && raw(id).is_some_and(|s| Rc::ptr_eq(s, &style))
-                && doc
-                    .parent(id)
-                    .and_then(raw)
-                    .is_none_or(|p| Rc::ptr_eq(p, &parent))
+        let old = was.own.get(&id).filter(|[s, p, _]| {
+            was.overrides.effects.get(&id) == Some(effects)
+                && Rc::ptr_eq(s, &style)
+                && (Rc::ptr_eq(p, &parent) || p == &parent)
         });
-        if let Some((_, t)) = same {
-            tree.styles.insert(id, t.styles[&id].clone());
+        own_styles.insert(id, [style.clone(), parent.clone(), style.clone()]);
+        if !own.is_empty() {
+            log.push(Restyled {
+                node: id,
+                style: style.clone(),
+                pseudos: Vec::new(),
+            });
+        }
+        // Elements that share a style mostly share their animations as well.
+        let pair = (Rc::as_ptr(&style), Rc::as_ptr(&parent));
+        let twin = twins.get(&pair).filter(|t| t.0 == effects).map(|t| &t.1);
+        if let Some(t) = old.map(|o| &o[2]).or(twin) {
+            tree.styles.insert(id, t.clone());
             animated.push((id, style.clone()));
         } else if !own.is_empty() {
             let to = Rc::make_mut(tree.styles.get_mut(&id).expect("checked above"));
@@ -1222,11 +1384,20 @@ pub fn apply_overrides(
                 apply(to, &parent, e, ctx(&parent));
             }
             to.opacity = to.opacity.clamp(0.0, 1.0);
+            #[cfg(test)]
+            tests::SAMPLED.with(|n| n.set(n.get() + 1));
+            twins.insert(pair, (effects, tree.styles[&id].clone()));
             animated.push((id, style.clone()));
         }
         tree.unsampled.entry(id).or_insert(style);
     }
-    cascade_animated(doc, sheets, tree, overrides, &animated, vp);
+    for (id, _) in &animated {
+        let own = own_styles.get_mut(id).expect("inserted above");
+        own[2] = tree.styles[id].clone();
+    }
+    log.extend(cascade_animated(
+        doc, sheets, tree, overrides, &animated, vp,
+    ));
     for (id, effects) in &overrides.effects {
         for e in effects.iter().filter(|e| !e.property.is_empty()) {
             let (Some(side), Some(own)) = (&e.pseudo, tree.styles.get(id).cloned()) else {
@@ -1236,11 +1407,23 @@ pub fn apply_overrides(
                 continue;
             }
             if let Some(entry) = tree.pseudo_mut(*id, side) {
+                log.push(Restyled {
+                    node: *id,
+                    style: own.clone(),
+                    pseudos: vec![(side.clone(), Some(Box::new(entry.clone())))],
+                });
                 apply(&mut entry.0, &own, e, ctx(&own));
                 entry.0.opacity = entry.0.opacity.clamp(0.0, 1.0);
             }
         }
     }
+    changes.extend(log.iter().cloned());
+    tree.sampling = Some(Box::new(Sampling {
+        overrides: overrides.clone(),
+        own: own_styles,
+        log: back.then_some(log),
+    }));
+    Some(changes)
 }
 
 /// The properties a `::marker` takes (CSS Lists 3 §3.1.1).
@@ -1271,8 +1454,8 @@ fn cascade_animated(
     overrides: &AnimationOverrides,
     animated: &[(NodeId, Rc<ComputedStyle>)],
     vp: Viewport,
-) {
-    let mut important = std::collections::HashSet::new();
+) -> Vec<Restyled> {
+    let mut important = HashSet::new();
     each_rule(sheets, &mut |r| {
         important.extend(
             r.declarations
@@ -1283,15 +1466,35 @@ fn cascade_animated(
         false
     });
     let mut decls = crate::cascade::Animated::new();
+    // The values of the animated properties, as declarations.
+    let own = |id: &NodeId, tree: &StyledTree| {
+        let mut own: Vec<(crate::cascade::Origin, starfish_css::Declaration)> = Vec::new();
+        let effects = overrides.effects[id].iter();
+        for e in effects.filter(|e| e.pseudo.is_none() && !e.property.is_empty()) {
+            for prop in parts(&e.property.as_str()) {
+                let origin = match e.transition {
+                    true => crate::cascade::Origin::Transition,
+                    false => crate::cascade::Origin::Animation,
+                };
+                let v = computed_text(&tree.styles[id], prop).unwrap_or_default();
+                let sheet = starfish_css::parse_stylesheet(&format!("*{{{prop}:{v}"));
+                let parsed = sheet.rules.into_iter().flat_map(|r| r.declarations);
+                own.extend(parsed.map(|d| (origin, d)));
+            }
+        }
+        own
+    };
     let mut rest = Vec::new();
+    let mut inherits = HashMap::new();
     for (id, base) in animated {
         let now = &tree.styles[id];
-        let deps = now.inherit_from() != base.inherit_from();
+        let pair = (Rc::as_ptr(now), Rc::as_ptr(base));
+        let differ = || now.inherit_from() != base.inherit_from();
+        let deps = *inherits.entry(pair).or_insert_with(differ);
         let inline = doc
             .get_attribute(*id, "style")
             .unwrap_or("")
             .contains("!important");
-        let mut own: Vec<(crate::cascade::Origin, starfish_css::Declaration)> = Vec::new();
         let mut needed = false;
         for e in overrides.effects[id]
             .iter()
@@ -1304,36 +1507,34 @@ fn cascade_animated(
                         || set(&e.property)
                         || shorthands::of(&e.property).into_iter().any(set)
                 };
-            for prop in parts(&e.property.as_str()) {
-                let origin = match e.transition {
-                    true => crate::cascade::Origin::Transition,
-                    false => crate::cascade::Origin::Animation,
-                };
-                let v = computed_text(now, prop).unwrap_or_default();
-                let sheet = starfish_css::parse_stylesheet(&format!("*{{{prop}:{v}"));
-                let parsed = sheet.rules.into_iter().flat_map(|r| r.declarations);
-                own.extend(parsed.map(|d| (origin, d)));
-            }
         }
-        let child = |n: &NodeId| doc.tag_name(*n).is_some();
+        // A child that animates the same does not take them from here.
+        let child = |n: &NodeId| {
+            let own = overrides.effects.get(n);
+            let has = |e: &OverrideEffect| {
+                let same = |o: &OverrideEffect| o.pseudo.is_none() && o.property == e.property;
+                e.pseudo.is_some() || own.is_some_and(|own| own.iter().any(same))
+            };
+            doc.tag_name(*n).is_some() && !overrides.effects[id].iter().all(has)
+        };
         needed |= deps
             && (now.font_size != base.font_size
                 || now.custom_props != base.custom_props
                 || doc.composed_children(*id).iter().any(child));
         if needed {
-            decls.insert(*id, own);
+            decls.insert(*id, own(id, tree));
         } else {
-            rest.push((*id, own));
+            rest.push(*id);
         }
     }
     if decls.is_empty() {
-        return;
+        return Vec::new();
     }
     // And those that get other styles with them.
-    for (id, own) in rest {
+    for id in rest {
         let mut up = std::iter::successors(doc.parent(id), |&n| doc.parent(n));
         if up.any(|n| decls.contains_key(&n)) {
-            decls.insert(id, own);
+            decls.insert(id, own(&id, tree));
         }
     }
     let ua = crate::ua::ua_stylesheet(doc.mode() == starfish_dom::DocumentMode::Quirks);
@@ -1347,11 +1548,12 @@ fn cascade_animated(
             .map(|s| (crate::cascade::Origin::Author, crate::active_rules(s, vp))),
     );
     let dirty = decls.keys().copied().collect();
+    let mut changed = Vec::new();
     // shortcut: where one element cannot be cascaded alone (counters, `@scope`,
     // shadow trees) the values stay on the animated elements; cascade all of
     // the page when one shows up.
     if doc.shadow_hosts().is_empty() && sheets.iter().all(|s| s.scope_blocks.is_empty()) {
-        crate::restyle_marked(
+        let run = crate::restyle_marked(
             doc,
             sheets,
             &active,
@@ -1363,10 +1565,12 @@ fn cascade_animated(
             None,
             decls,
         );
+        changed = run.map(|r| r.1).unwrap_or_default();
     }
     for (id, base) in animated {
         tree.unsampled.insert(*id, base.clone());
     }
+    changed
 }
 
 /// Sample `anims` onto one style (element or pseudo-element) of a page
@@ -1398,11 +1602,11 @@ pub(crate) fn sample_css(
 }
 
 pub(crate) fn root_font_size(doc: &Document, tree: &StyledTree) -> f32 {
-    let html = tree
-        .styles
-        .iter()
-        .find(|(id, _)| doc.tag_name(**id) == Some("html"));
-    html.map_or_else(|| ComputedStyle::initial().font_size, |(_, s)| s.font_size)
+    // E139-M10: not a look at every element.
+    let mut top = doc.children(doc.root()).into_iter();
+    let html = top.find(|&n| doc.tag_name(n) == Some("html"));
+    let style = html.and_then(|n| tree.styles.get(&n));
+    style.map_or_else(|| ComputedStyle::initial().font_size, |s| s.font_size)
 }
 
 // --- style changes (CSS Animations 2 §2, CSS Transitions 1 §3) ---
@@ -1453,115 +1657,189 @@ fn side_index(p: &Option<PseudoElement>) -> u8 {
 impl StyleWatch {
     /// A style change event: the targets whose list of animations is another
     /// (or, with `again`, that have one), and the properties to transition.
+    /// `only`: the nodes whose styles or place may be others (not all).
     pub fn update(
         &mut self,
         doc: &Document,
         tree: &StyledTree,
         again: bool,
+        only: Option<&HashSet<NodeId>>,
     ) -> (Vec<(Target, Vec<Animation>)>, Vec<Changed>) {
-        let (mut anims, mut changed) = (Vec::new(), Vec::new());
+        let mut found = Found {
+            again,
+            anims: Vec::new(),
+            changed: Vec::new(),
+            same: HashMap::new(),
+        };
         self.touched.clear();
         self.round += 1;
-        let (round, mut count) = (self.round, 0);
+        let marks = only
+            .filter(|_| !again && !self.seen.is_empty())
+            .map(|only| {
+                // Where the walk goes: to them, past their ancestors.
+                let mut marks: HashMap<NodeId, Vec<NodeId>> = HashMap::new();
+                for &n in only {
+                    let mut below = None;
+                    let new = |&n: &NodeId| {
+                        let known = marks.contains_key(&n);
+                        marks.entry(n).or_default().extend(below.replace(n));
+                        !known
+                    };
+                    let up = std::iter::successors(Some(n), |&n| doc.parent(n));
+                    let last = up.take_while(new).last();
+                    if last.is_some_and(|n| n != doc.root() && doc.parent(n).is_none()) {
+                        self.leave(doc, n, &mut found);
+                    }
+                }
+                marks
+            });
         // The rendered elements in tree order.
-        let mut stack: Vec<NodeId> = doc.children(doc.root()).into_iter().rev().collect();
-        while let Some(id) = stack.pop() {
-            // One that goes stays while its `display` has a transition.
-            // shortcut: and after its end; tell the two apart when a page is
-            // found to run animations in there.
-            let shown = |s: &&Rc<ComputedStyle>| {
-                let leaves = || {
-                    s.transitions
-                        .iter()
-                        .any(|t| t.discrete && t.duration_s > 0.0)
-                };
-                let display = || watched(s).iter().any(|(p, t)| p == "display" && t.discrete);
-                s.display != Display::None
-                    || self.seen.contains_key(&(id, 0)) && leaves() && display()
+        let mut stack = vec![(doc.root(), marks.is_none())];
+        while let Some((id, all)) = stack.pop() {
+            #[cfg(test)]
+            tests::WATCHED.with(|n| n.set(n.get() + 1));
+            let all = match doc.tag_name(id) {
+                None => all,
+                // One that comes, comes with all in it.
+                Some(_) => {
+                    all | match self.look(doc, tree, id, &mut found) {
+                        Some(new) => new,
+                        None => {
+                            if marks.is_some() {
+                                self.leave(doc, id, &mut found);
+                            }
+                            continue;
+                        }
+                    }
+                }
             };
-            let Some(style) = tree.styles.get(&id).filter(shown) else {
-                continue;
-            };
-            let parent = doc.parent(id);
             let from = stack.len();
-            stack.extend(doc.composed_children(id));
+            let next = match marks.as_ref().and_then(|m| m.get(&id)) {
+                Some(one) if !all && one.len() < 2 => one.clone(),
+                some => {
+                    let mut next = doc.composed_children(id);
+                    if !all {
+                        let on: HashSet<_> = some.into_iter().flatten().collect();
+                        next.retain(|n| on.contains(n));
+                    }
+                    next
+                }
+            };
+            stack.extend(next.into_iter().map(|n| (n, all)));
             stack[from..].reverse();
-            for (i, side) in SIDES.iter().enumerate() {
-                let pseudo = match side {
-                    None => None,
-                    Some(side) => match tree.pseudo_style(id, side.clone()) {
-                        None => continue,
-                        some => some,
-                    },
-                };
-                count += 1;
-                let key = (id, i as u8);
-                let old = self.seen.get_mut(&key);
-                let same = old.as_ref().is_some_and(|o| match pseudo {
-                    _ if o.parent != parent => false,
-                    None => Rc::ptr_eq(&o.style, style),
-                    Some(s) => *o.style == *s,
-                });
-                if let Some(o) = old.filter(|_| same) {
-                    o.round = round;
-                    if again && !o.style.animation.is_empty() {
-                        anims.push(((id, side.clone()), o.style.animation.clone()));
-                    }
-                    continue;
-                }
-                let style = pseudo.map_or_else(|| style.clone(), |s| Rc::new(s.clone()));
-                let mut old = self.seen.insert(
-                    key,
-                    Seen {
-                        style: style.clone(),
-                        round,
-                        parent,
-                    },
-                );
-                if let Some(o) = old.take_if(|o| o.parent != parent) {
-                    if !o.style.animation.is_empty() {
-                        anims.push(((id, side.clone()), Vec::new()));
-                    }
-                }
-                let old = old.map(|o| o.style);
-                self.touched.insert(key, old.clone());
-                let was = old.as_deref().map_or(&[][..], |o| &o.animation);
-                if was != &style.animation[..] || again && !was.is_empty() {
-                    anims.push(((id, side.clone()), style.animation.clone()));
-                }
-                let Some(old) = old.filter(|o| !style.transitions.is_empty() && *o != style) else {
-                    continue;
-                };
-                for (property, transition) in watched(&style) {
-                    let v = |s| computed_text(s, &property).unwrap_or_default();
-                    let (a, b) = (v(&old), v(&style));
-                    if a != b {
-                        changed.push(Changed {
-                            target: (id, side.clone()),
-                            interpolable: interpolable(&property, &old, &style),
-                            property,
-                            from: a,
-                            to: b,
-                            transition,
-                        });
-                    }
-                }
-            }
         }
         // What is not rendered any more has no animation.
-        if self.seen.len() > count {
-            let touched = &mut self.touched;
-            self.seen.retain(|key, old| {
-                if old.round != round {
-                    touched.insert(*key, None);
-                    if !old.style.animation.is_empty() {
-                        anims.push(((key.0, SIDES[key.1 as usize].clone()), Vec::new()));
-                    }
-                }
-                old.round == round
-            });
+        if marks.is_none() {
+            let round = self.round;
+            let gone = |(key, s): (&(NodeId, u8), &Seen)| (s.round != round).then_some(*key);
+            let gone: Vec<_> = self.seen.iter().filter_map(gone).collect();
+            for key in gone {
+                self.forget(key, &mut found);
+            }
         }
-        (anims, changed)
+        (found.anims, found.changed)
+    }
+
+    /// `key` is not rendered any more.
+    fn forget(&mut self, key: (NodeId, u8), found: &mut Found) {
+        if let Some(old) = self.seen.remove(&key) {
+            self.touched.insert(key, None);
+            if !old.style.animation.is_empty() {
+                let target = (key.0, SIDES[key.1 as usize].clone());
+                found.anims.push((target, Vec::new()));
+            }
+        }
+    }
+
+    /// Nothing in `id` is rendered any more.
+    fn leave(&mut self, doc: &Document, id: NodeId, found: &mut Found) {
+        if doc.tag_name(id).is_some() && !self.seen.contains_key(&(id, 0)) {
+            return;
+        }
+        let mut stack = vec![id];
+        while let Some(n) = stack.pop() {
+            for i in 0..SIDES.len() {
+                self.forget((n, i as u8), found);
+            }
+            stack.extend(doc.composed_children(n));
+        }
+    }
+
+    /// Compare the element `id` with what it was. `None`: it is not rendered,
+    /// else whether it was not before, or somewhere else.
+    fn look(
+        &mut self,
+        doc: &Document,
+        tree: &StyledTree,
+        id: NodeId,
+        found: &mut Found,
+    ) -> Option<bool> {
+        let round = self.round;
+        // One that goes stays while its `display` has a transition.
+        // shortcut: and after its end; tell the two apart when a page is
+        // found to run animations in there.
+        let shown = |s: &&Rc<ComputedStyle>| {
+            let leaves = || {
+                let on = |t: &Transition| t.discrete && t.duration_s > 0.0;
+                s.transitions.iter().any(on)
+            };
+            let display = || watched(s).iter().any(|(p, t)| p == "display" && t.discrete);
+            s.display != Display::None || self.seen.contains_key(&(id, 0)) && leaves() && display()
+        };
+        let style = tree.styles.get(&id).filter(shown)?;
+        let parent = doc.parent(id);
+        let mut new = false;
+        for (i, side) in SIDES.iter().enumerate() {
+            let key = (id, i as u8);
+            let pseudo = match side {
+                None => None,
+                Some(side) => match tree.pseudo_style(id, side.clone()) {
+                    None => {
+                        self.forget(key, found);
+                        continue;
+                    }
+                    some => some,
+                },
+            };
+            let old = self.seen.get_mut(&key);
+            let same = old.as_ref().is_some_and(|o| match pseudo {
+                _ if o.parent != parent => false,
+                None => Rc::ptr_eq(&o.style, style) || o.style == *style,
+                Some(s) => *o.style == *s,
+            });
+            if let Some(o) = old.filter(|_| same) {
+                o.round = round;
+                if found.again && !o.style.animation.is_empty() {
+                    let target = (id, side.clone());
+                    found.anims.push((target, o.style.animation.clone()));
+                }
+                continue;
+            }
+            let style = pseudo.map_or_else(|| style.clone(), |s| Rc::new(s.clone()));
+            let now = Seen {
+                style: style.clone(),
+                round,
+                parent,
+            };
+            let mut old = self.seen.insert(key, now);
+            if let Some(o) = old.take_if(|o| o.parent != parent) {
+                if !o.style.animation.is_empty() {
+                    found.anims.push(((id, side.clone()), Vec::new()));
+                }
+            }
+            new |= i == 0 && old.is_none();
+            let old = old.map(|o| o.style);
+            self.touched.insert(key, old.clone());
+            let was = old.as_deref().map_or(&[][..], |o| &o.animation);
+            if was != &style.animation[..] || found.again && !was.is_empty() {
+                let target = (id, side.clone());
+                found.anims.push((target, style.animation.clone()));
+            }
+            if let Some(old) = old.filter(|_| !style.transitions.is_empty()) {
+                found.differ((id, side.clone()), old, style);
+            }
+        }
+        Some(new)
     }
 
     pub fn is_empty(&self) -> bool {
@@ -1578,6 +1856,18 @@ impl StyleWatch {
         self.touched.contains_key(&(*id, side_index(side)))
     }
 
+    /// The targets it changed.
+    pub fn changed(&self) -> impl Iterator<Item = Target> + '_ {
+        let target = |(id, i): &(NodeId, u8)| (*id, SIDES[*i as usize].clone());
+        self.touched.keys().map(target)
+    }
+
+    /// The style of a target before the last style change event, if that changed
+    /// it.
+    pub fn before(&self, (id, side): &Target) -> Option<&Rc<ComputedStyle>> {
+        self.touched.get(&(*id, side_index(side)))?.as_ref()
+    }
+
     /// The value of `prop` and the transition for it, if it has one and was
     /// there before.
     pub fn transition(&self, target: &Target, prop: &str) -> Option<(String, Transition)> {
@@ -1585,7 +1875,7 @@ impl StyleWatch {
         let style = self.style(target).filter(|_| !matches!(was, Some(None)))?;
         let t = match style.transitions.is_empty() {
             true => properties::default_transition(),
-            false => named(style).remove(prop)?,
+            false => for_property(style, prop)?.clone(),
         };
         Some((computed_text(style, prop)?, t))
     }
@@ -1624,6 +1914,66 @@ impl StyleWatch {
     }
 }
 
+/// What one style change event finds.
+struct Found {
+    again: bool,
+    anims: Vec<(Target, Vec<Animation>)>,
+    changed: Vec<Changed>,
+    /// E139-M9: what is another between two styles, which many elements share.
+    same: HashMap<(*const ComputedStyle, *const ComputedStyle), Pair>,
+}
+
+/// Two styles, kept so that their addresses stay theirs, and the transitions
+/// from one to the other.
+struct Pair(#[allow(dead_code)] [Rc<ComputedStyle>; 2], Vec<Changed>);
+
+impl Found {
+    /// The transitions of `target`, which goes from `old` to `style`.
+    fn differ(&mut self, target: Target, old: Rc<ComputedStyle>, style: Rc<ComputedStyle>) {
+        let key = (Rc::as_ptr(&old), Rc::as_ptr(&style));
+        let pair = self.same.entry(key).or_insert_with(|| {
+            let mut out = Vec::new();
+            for (property, transition) in moved(&old, &style).unwrap_or_else(|| watched(&style)) {
+                let v = |s| computed_text(s, &property).unwrap_or_default();
+                let (from, to) = (v(&old), v(&style));
+                if from == to || current(&old, &property) && current(&style, &property) {
+                    continue;
+                }
+                out.push(Changed {
+                    target: target.clone(),
+                    interpolable: interpolable(&property, &old, &style),
+                    property,
+                    from,
+                    to,
+                    transition,
+                });
+            }
+            Pair([old, style], out)
+        });
+        self.changed.extend(pair.1.iter().map(|c| Changed {
+            target: target.clone(),
+            ..c.clone()
+        }));
+    }
+}
+
+/// E139-M8: whether `prop` is `currentcolor`: `color` takes it along.
+fn current(s: &ComputedStyle, prop: &str) -> bool {
+    match prop {
+        "caret-color" => s.caret_color.is_none(),
+        "text-decoration-color" => s.text_decoration_color.is_none(),
+        "text-emphasis-color" => s.text_emphasis_color.is_none(),
+        _ => {
+            let sides = ["top", "right", "bottom", "left"];
+            let side = prop
+                .strip_prefix("border-")
+                .and_then(|p| p.strip_suffix("-color"));
+            let i = side.and_then(|side| sides.iter().position(|s| *s == side));
+            i.is_some_and(|i| s.border_current[i])
+        }
+    }
+}
+
 /// The longhands `transition-property` names on `style`, each with the last
 /// transition for it.
 fn named(style: &ComputedStyle) -> HashMap<String, Transition> {
@@ -1647,10 +1997,53 @@ fn named(style: &ComputedStyle) -> HashMap<String, Transition> {
     out
 }
 
+/// The transitions of what most scripts and rules animate, when nothing else
+/// is another in `style` than in `old`.
+fn moved(old: &ComputedStyle, style: &ComputedStyle) -> Option<Vec<(String, Transition)>> {
+    const NAMES: [&str; 8] = [
+        "background-color",
+        "color",
+        "height",
+        "left",
+        "opacity",
+        "top",
+        "transform",
+        "width",
+    ];
+    let mut now = old.clone();
+    for name in NAMES {
+        properties::copy_property(&mut now, style, name);
+    }
+    for i in (0..4).filter(|&i| old.border_current[i]) {
+        now.border_color[i] = now.color;
+    }
+    let of = |name: &&str| {
+        let t = for_property(style, name).filter(|t| takes_time(t))?;
+        Some((name.to_string(), t.clone()))
+    };
+    (now == *style).then(|| NAMES.iter().filter_map(of).collect())
+}
+
+/// The transition for `name`, a longhand that is not a logical one.
+fn for_property<'a>(style: &'a ComputedStyle, name: &str) -> Option<&'a Transition> {
+    let named = |t: &&Transition| match &t.property {
+        TransitionProp::All => !name.starts_with("--") && !not_animatable(name),
+        TransitionProp::Name(n) => parts(&n.as_str()).iter().any(|n| {
+            let physical = serialize::physical(style, n);
+            physical.as_deref().unwrap_or(n) == name
+        }),
+    };
+    style.transitions.iter().rev().find(named)
+}
+
+fn takes_time(t: &Transition) -> bool {
+    t.duration_s.max(0.0) + t.delay_s > 0.0
+}
+
 /// Those that take any time.
 fn watched(style: &ComputedStyle) -> Vec<(String, Transition)> {
     let mut out: Vec<_> = named(style).into_iter().collect();
-    out.retain(|(_, t)| t.duration_s.max(0.0) + t.delay_s > 0.0);
+    out.retain(|(_, t)| takes_time(t));
     out.sort_by(|a, b| a.0.cmp(&b.0));
     out
 }
@@ -1685,6 +2078,12 @@ fn each_rule<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    thread_local! {
+        /// The elements `StyleWatch` looked at, and those sampled anew.
+        pub(super) static WATCHED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+        pub(super) static SAMPLED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+    }
 
     fn timing(duration: f64) -> Timing {
         Timing {
@@ -1765,11 +2164,11 @@ mod tests {
             timing: timing(1000.0),
             composite: Composite::Replace,
             accumulate: false,
-            frames: vec![
+            frames: Rc::new(vec![
                 frame(0.0, Easing::Linear, "0"),
                 frame(0.5, Easing::Steps(1, JumpTerm::End), "0.5"),
                 frame(1.0, Easing::Linear, "1"),
-            ],
+            ]),
         };
         let mut out = Vec::new();
         sample(&snap, 250.0, &None, &mut out);
@@ -1896,7 +2295,7 @@ mod tests {
                 one("color", "red"),
             ],
         );
-        apply_overrides(&doc, &sheets, &mut tree, &overrides, None, vp);
+        apply_overrides(&doc, &sheets, &mut tree, &overrides, vp);
         let (a, b) = (tree.computed(div), tree.computed(p));
         assert_eq!((a.margin_left.clone(), a.opacity), (Length::Px(60.0), 0.5));
         assert_eq!((b.width.clone(), b.color.r), (Length::Px(30.0), 255));
@@ -1909,11 +2308,11 @@ mod tests {
         let doc = starfish_html::parse("<div>x</div>");
         let tree = |css: &str| crate::style_tree(&doc, &[starfish_css::parse_stylesheet(css)]);
         let mut watch = StyleWatch::default();
-        let first = watch.update(&doc, &tree("div { left: 0px; color: red }"), false);
+        let first = watch.update(&doc, &tree("div { left: 0px; color: red }"), false, None);
         assert!(first.0.is_empty() && first.1.is_empty());
         let to = "div { left: 9px; color: blue; float: left;
             transition: left 1s, float 1s, top 1s, color 0s }";
-        let (_, changed) = watch.update(&doc, &tree(to), false);
+        let (_, changed) = watch.update(&doc, &tree(to), false, None);
         let found: Vec<_> = changed
             .iter()
             .map(|c| (&*c.property, &*c.from, &*c.to, c.interpolable))
@@ -1928,7 +2327,7 @@ mod tests {
         // Not rendered: no animation any more.
         assert_eq!(
             watch
-                .update(&doc, &tree("div { animation: k 1s }"), false)
+                .update(&doc, &tree("div { animation: k 1s }"), false, None)
                 .0[0]
                 .1
                 .len(),
@@ -1936,12 +2335,101 @@ mod tests {
         );
         assert_eq!(
             watch
-                .update(&doc, &tree("div { display: none; animation: k 1s }"), false)
+                .update(
+                    &doc,
+                    &tree("div { display: none; animation: k 1s }"),
+                    false,
+                    None
+                )
                 .0[0]
                 .1
                 .len(),
             0
         );
+    }
+
+    // E139-M15
+    #[test]
+    fn shapes_and_corners_turn_into_each_other() {
+        let mix = |prop: &str, from: &str, to: &str| {
+            let ctx = EmContext {
+                parent_font_size: 16.0,
+                root_font_size: 16.0,
+                viewport: Viewport::from_width(800.0),
+                counter_styles: &HashMap::new(),
+            };
+            let base = ComputedStyle::initial();
+            let of = |v| {
+                let mut s = base.clone();
+                set(&mut s, &base, prop, v, ctx);
+                s
+            };
+            let (a, b, mut s) = (of(from), of(to), base.clone());
+            assert!(interpolable(prop, &a, &b));
+            mix(&mut s, prop, &a, &b, 0.5, ctx);
+            [&a, &s].map(|s| computed_text(s, prop).unwrap()).join("; ")
+        };
+        let corner = "border-top-left-radius";
+        assert_eq!(mix(corner, "10px", "20px 5px"), "10px; 15px 7.5px");
+        let round = "inset(10px 20% round 4px)";
+        let want = format!("{round}; inset(5px 20% round 3px)");
+        assert_eq!(mix("clip-path", round, "inset(0px 20% round 2px)"), want);
+        let want = "circle(at 50% 50%); circle(at 25% 25%)";
+        assert_eq!(mix("clip-path", "circle()", "circle(at 0% 0%)"), want);
+        let want = "polygon(evenodd, 0px 0px, 100% 0px); polygon(evenodd, 0px 5px, 50% 0px)";
+        let to = "polygon(evenodd, 0px 10px, 0% 0px)";
+        assert_eq!(
+            mix("clip-path", "polygon(evenodd, 0px 0px, 100% 0px)", to),
+            want
+        );
+    }
+
+    // E139-M9, M10: a change of one element is not a look at all of them, and
+    // sampling is one at what animates, which can be taken off again.
+    #[test]
+    fn work_is_where_something_changes() {
+        let html = "<div></div>".repeat(300);
+        let mut doc = starfish_html::parse(&format!("<main>{html}</main>"));
+        let sheets = [starfish_css::parse_stylesheet(
+            "div { opacity: 1 } .a { opacity: 0 }",
+        )];
+        let vp = Viewport::from_width(800.0);
+        let mut tree = crate::style_tree_vp(&doc, &sheets, vp);
+        let mut watch = StyleWatch::default();
+        watch.update(&doc, &tree, false, None);
+        let all = (0..doc.node_count()).map(NodeId::from_index);
+        let divs: Vec<_> = all.filter(|&n| doc.tag_name(n) == Some("div")).collect();
+        doc.set_attribute(divs[7], "class", "a");
+        tree.styles
+            .insert(divs[7], Rc::new(ComputedStyle::initial()));
+        let before = WATCHED.get();
+        watch.update(&doc, &tree, false, Some(&[divs[7]].into()));
+        assert!(watch.touched(&(divs[7], None)));
+        assert_eq!(WATCHED.get() - before, 5); // document, html, body, main, div
+
+        let plain = tree.clone();
+        let mut overrides = AnimationOverrides {
+            css: true,
+            ..Default::default()
+        };
+        let effect = |v: &str| OverrideEffect {
+            property: "opacity".into(),
+            from: End {
+                value: Some(v.into()),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        for (i, v) in ["0.5", "0.6", "0.6"].iter().enumerate() {
+            let before = SAMPLED.get();
+            overrides.effects.insert(divs[3], vec![effect(v)]);
+            let was = apply_overrides(&doc, &sheets, &mut tree, &overrides, vp).unwrap();
+            assert_eq!(SAMPLED.get() - before, (i < 2) as u32);
+            assert_eq!(was.is_empty(), i == 2);
+            assert_eq!(tree.computed(divs[3]).opacity, v.parse::<f32>().unwrap());
+        }
+        assert_eq!(tree.take_off().unwrap().len(), 1);
+        assert!(tree == plain && tree.unsampled.is_empty());
     }
 
     // E139-M1: each interval of `@keyframes` has the easing, not the whole.
