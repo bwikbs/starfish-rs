@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<title>Epic 148: 3D transforms, CSS transforms on SVG content</title>
+<style>
+  body { margin: 16px; font: 14px sans-serif; }
+  .row { display: flex; gap: 40px; margin: 8px 0 32px; }
+  .scene { width: 140px; height: 140px; perspective: 500px; }
+  .card { height: 100%; position: relative; transform-style: preserve-3d; transition: transform 1s; }
+  .scene:hover .card { transform: rotateY(180deg); }
+  .side { position: absolute; inset: 0; backface-visibility: hidden; color: #fff;
+    font-size: 24px; text-align: center; line-height: 140px; border-radius: 10px; }
+  .front { background: #36c; }
+  .back { background: #c33; transform: rotateY(180deg); }
+  .cube { position: relative; width: 90px; height: 90px; margin: 25px;
+    transform-style: preserve-3d; transform: rotateX(-25deg) rotateY(35deg); }
+  .cube div { position: absolute; inset: 0; font: 40px/88px sans-serif; text-align: center;
+    border: 1px solid #333; }
+  .ring { position: relative; width: 90px; height: 60px; margin: 40px 100px;
+    transform-style: preserve-3d; transform: translateZ(-130px) rotateY(15deg); }
+  .ring div { position: absolute; inset: 0; color: #fff; text-align: center; line-height: 60px; }
+</style>
+
+<p>1. A card at four moments of its turn (and as a transition, under the pointer)</p>
+<div class="row">
+  <div class="scene"><div class="card">
+    <div class="side front">Front</div><div class="side back">Back</div></div></div>
+  <div class="scene"><div class="card" style="transform: rotateY(50deg)">
+    <div class="side front">Front</div><div class="side back">Back</div></div></div>
+  <div class="scene"><div class="card" style="transform: rotateY(130deg)">
+    <div class="side front">Front</div><div class="side back">Back</div></div></div>
+  <div class="scene"><div class="card" style="transform: rotateY(180deg)">
+    <div class="side front">Front</div><div class="side back">Back</div></div></div>
+</div>
+
+<p>2. A cube, a ring of panels, and a sheet that leans back</p>
+<div class="row">
+  <div class="scene"><div class="cube">
+    <div style="background: #f88; transform: translateZ(45px)">1</div>
+    <div style="background: #8f8; transform: rotateY(90deg) translateZ(45px)">2</div>
+    <div style="background: #88f; transform: rotateY(180deg) translateZ(45px)">3</div>
+    <div style="background: #ff8; transform: rotateY(-90deg) translateZ(45px)">4</div>
+    <div style="background: #8ff; transform: rotateX(90deg) translateZ(45px)">5</div>
+    <div style="background: #f8f; transform: rotateX(-90deg) translateZ(45px)">6</div>
+  </div></div>
+  <div style="perspective: 500px"><div class="ring">
+    <div style="background: #c22; transform: translateZ(110px)">A</div>
+    <div style="background: #b80; transform: rotateY(60deg) translateZ(110px)">B</div>
+    <div style="background: #582; transform: rotateY(120deg) translateZ(110px)">C</div>
+    <div style="background: #286; transform: rotateY(180deg) translateZ(110px)">D</div>
+    <div style="background: #26b; transform: rotateY(240deg) translateZ(110px)">E</div>
+    <div style="background: #82b; transform: rotateY(300deg) translateZ(110px)">F</div>
+  </div></div>
+  <div class="scene" style="perspective: 200px">
+    <div style="transform: rotateX(45deg); background: linear-gradient(#fc0, #06c)">
+      Row after row the text goes away from you, and the rows at the top are the
+      farthest and the smallest ones of all of them.</div></div>
+</div>
+
+<p>3. SVG content moved by a style: about its middle, by percentages, and by the attribute</p>
+<svg width="140" height="80" style="background: #eee">
+  <rect x="45" y="25" width="50" height="30" fill="teal"
+    style="transform: rotate(30deg); transform-box: fill-box; transform-origin: center"/>
+</svg>
+<svg width="140" height="80" style="background: #eee">
+  <circle r="15" fill="tomato" style="transform: translate(50%, 50%)"/>
+</svg>
+<svg width="140" height="80" style="background: #eee">
+  <circle r="15" fill="navy" transform="translate(70, 40)"/>
+</svg>
+
+<p>4. Under a scale: a blur and a clip that stay sharp</p>
+<div style="transform: scale(3); transform-origin: 0 0; width: 200px; height: 30px">
+  <span style="filter: drop-shadow(1px 1px 1px #06c); display: inline-block">Sharp</span>
+  <span style="clip-path: circle(12px); display: inline-block; background: #fc0">Clip</span>
+</div>

@@ -66,6 +66,7 @@ fn run(code: &str, ctx: &mut Context) -> JsResult<()> {
             2,
         )
         .function(NativeFunction::from_fn_ptr(bbox), js_string!("bbox"), 1)
+        .function(NativeFunction::from_fn_ptr(transform), js_string!("transform"), 6)
         .function(
             NativeFunction::from_fn_ptr(intervals),
             js_string!("intervals"),
@@ -279,6 +280,36 @@ fn bbox(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> 
         }
         None => Ok(JsValue::null()),
     }
+}
+
+/// E148-M4: `transform(element, hasAttribute)`: the `transform-box` of an element a
+/// style moves, or null. `transform(element, attribute, x, y, width, height)`: the
+/// matrix, percentages of that box; `attribute`: the one of the attribute, or null.
+fn transform(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let el = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
+    let Some((s, _)) = super::computed::style_of(&el, None, ctx) else {
+        return Ok(JsValue::null());
+    };
+    let attr = args.get(1).cloned().unwrap_or_default();
+    if args.len() < 6 {
+        let moved = starfish_layout::moves_svg(&s, attr.to_boolean());
+        let of = s.space.as_deref().copied().unwrap_or_default().transform_box;
+        let of = moved.then(|| js_string!(format!("{of:?}")));
+        return Ok(of.map_or(JsValue::null(), JsValue::from));
+    }
+    let mut n = [0f32; 4];
+    for (n, v) in n.iter_mut().zip(&args[2..]) {
+        *n = v.to_number(ctx)? as f32;
+    }
+    let mut m = [0f32; 6];
+    if let Some(a) = attr.as_object() {
+        for (i, m) in m.iter_mut().enumerate() {
+            *m = a.get(i, ctx)?.to_number(ctx)? as f32;
+        }
+    }
+    let bb = starfish_layout::Rect { x: n[0], y: n[1], width: n[2], height: n[3] };
+    let m = starfish_layout::svg_transform(&s, &bb, attr.is_object().then_some(m));
+    Ok(boa_engine::object::builtins::JsArray::from_iter(m.map(JsValue::from), ctx).into())
 }
 
 /// `length(element)`: the length of its path, or null.
