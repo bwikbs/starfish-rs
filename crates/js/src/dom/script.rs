@@ -53,7 +53,8 @@ pub(crate) struct ScriptState {
     from: RefCell<HashMap<u32, (Url, bool)>>,
     /// The URLs of the scripts it may not read, as their errors name them.
     pub muted: RefCell<HashSet<String>>,
-    /// The exception given back last is of such a script, if it names none.
+    /// The exception given back last is of such a script, if it names none, or
+    /// the promise that is rejected next.
     pub mute: Cell<bool>,
     /// Throws and load failures of dynamic scripts, drained by `lib.rs`.
     pub errors: RefCell<Vec<String>>,

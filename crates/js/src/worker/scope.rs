@@ -103,6 +103,7 @@ pub(super) fn run(job: Job) {
     // Declared after `loader`, so dropped first (`DomState` points at it).
     // E145-M6: as in the page, `import` is refused.
     let mut ctx = Context::builder()
+        .host_hooks(Rc::new(dom::csp::Hooks))
         .module_loader(Rc::new(boa_engine::module::IdleModuleLoader))
         .build()
         .unwrap_or_default();
@@ -456,6 +457,7 @@ fn import_scripts(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
         // shortcut: errors in an imported script carry no file name (Boa's
         // eval has no source path), pass one if Boa's eval takes it.
         let eval = ctx.intrinsics().objects().eval();
+        dom::csp::LOADED.set(true);
         let ran = eval.call(&JsValue::undefined(), &[JsString::from(code).into()], ctx);
         if readable {
             ran?;

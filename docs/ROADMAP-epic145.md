@@ -67,6 +67,7 @@ with the setters of `URL`, which are missing, and that wrong value was sent.
   exception whose innermost script function is one of a script the page may not
   read is told as `Script error.`, without the value; a rejection is not told.
   Code that such a script makes with `eval` or `new Function` counts as its own.
+  So is what its promises reject with, whatever that is.
   This holds for each load: a script the page loads with CORS as well is told in full there.
 - **M5**: `pushState` and `replaceState` keep the user name and the password.
 - **M6**: `import()` is refused in pages and workers; modules are not supported yet.
@@ -81,6 +82,11 @@ with the setters of `URL`, which are missing, and that wrong value was sent.
   painted. `ResourceLoader::post_if` asks the policy about the redirects of a form.
   An error is of the script whose function threw it. Lines and events of an event
   stream are cut at 10 MiB.
+
+- **Origins**: the origin of a message and that of the databases of a page come from
+  the realm (`frames::origin_of_window`, `frames::client`), not from a script. `Storage`
+  objects are shared through the top window, which only windows of its origin reach. The
+  policy of a worker covers `eval` in it (`dom::csp::Hooks`).
 
 ## Milestones
 

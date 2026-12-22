@@ -9,6 +9,7 @@
 
 use boa_engine::builtins::promise::{OperationType, Promise};
 use boa_engine::context::HostHooks;
+use boa_engine::job::JobCallback;
 use boa_engine::object::ObjectInitializer;
 use boa_engine::property::Attribute;
 use boa_engine::realm::Realm;
@@ -26,6 +27,11 @@ use super::{wrap_node, DomState, NodeHandle};
 /// `script-src` for `'unsafe-eval'`.
 pub(crate) struct Hooks;
 
+thread_local! {
+    /// The code made next is a script the engine loaded (`importScripts`).
+    pub(crate) static LOADED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 impl HostHooks for Hooks {
     fn ensure_can_compile_strings(
         &self,
@@ -36,13 +42,25 @@ impl HostHooks for Hooks {
         ctx: &mut Context,
     ) -> JsResult<()> {
         super::report::makes_code(ctx);
-        if policies(ctx).allows_eval() {
+        if LOADED.take() || policies(ctx).allows_eval() {
             return Ok(());
         }
         violation(ctx, None, "script-src", "eval");
         Err(JsNativeError::eval()
             .with_message("Refused to evaluate a string as JavaScript: 'unsafe-eval' is not allowed by the Content Security Policy")
             .into())
+    }
+
+    fn call_job_callback(
+        &self,
+        job: &JobCallback,
+        this: &JsValue,
+        args: &[JsValue],
+        ctx: &mut Context,
+    ) -> JsResult<JsValue> {
+        let result = job.callback().call(this, args, ctx);
+        super::report::callback_threw(result.as_ref().err(), ctx);
+        result
     }
 
     /// E108-M2

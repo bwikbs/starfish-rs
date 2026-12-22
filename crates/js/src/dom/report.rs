@@ -86,6 +86,13 @@ fn made_by(name: &str, path: String) -> String {
     if name == "anonymous" && path == "unknown at " { IMPORTED.into() } else { path }
 }
 
+/// The callback of a promise threw `err` (`None`: it did not): `track` is told of the
+/// rejection next, when none of its functions runs any more.
+pub(crate) fn callback_threw(err: Option<&JsError>, ctx: &Context) {
+    let hidden = err.is_some_and(|err| muted(err, ctx));
+    state(ctx, |s| s.scripts.mute.set(hidden));
+}
+
 /// E145-M4: did `err` come from a script of another origin that did not allow the
 /// page to read it (HTML §8.1.4.6 "muted errors")? It did when the innermost
 /// function of a script on its way is one of such a script.
@@ -185,7 +192,7 @@ pub(crate) fn report_error(_t: &JsValue, args: &[JsValue], ctx: &mut Context) ->
 pub(crate) fn track(promise: JsObject, operation: OperationType, ctx: &Context) {
     // E145-M4: not one a script the page may not read rejects.
     let reject = matches!(operation, OperationType::Reject);
-    if reject && runs_muted(ctx) {
+    if reject && (state(ctx, |s| s.scripts.mute.take()) == Some(true) || runs_muted(ctx)) {
         return;
     }
     state(ctx, |s| {

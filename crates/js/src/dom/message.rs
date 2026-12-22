@@ -74,6 +74,8 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         .function(NativeFunction::from_fn_ptr(write), js_string!("write"), 2)
         .function(NativeFunction::from_fn_ptr(read), js_string!("read"), 2)
         .function(NativeFunction::from_fn_ptr(sender), js_string!("sender"), 0)
+        .function(NativeFunction::from_fn_ptr(crate::frames::origin_of_window),
+            js_string!("originOf"), 1)
         .function(NativeFunction::from_fn_ptr(detach), js_string!("detach"), 1)
         .function(NativeFunction::from_fn_ptr(detached), js_string!("detached"), 1)
         .function(NativeFunction::from_fn_ptr(super::fetch::streams), js_string!("streams"), 0)
@@ -360,11 +362,12 @@ mod e99_tests {
             .property(js_string!("location"), location, Attribute::all())
             .property(js_string!("name"), js_string!("frame"), Attribute::all())
             .build();
+        // It says so, but no document of the page is in it.
         assert!(super::enter_window(Some(frame)).is_none());
         let js = "onmessage = (e) => console.log([e.data, e.origin, e.source.name, e.source === window].join(' '));\
             postMessage('slash', '/'); postMessage('star', '*');";
         let lines = run(js);
         assert!(super::enter_window(None).is_some());
-        assert_eq!(lines, ["star http://frame.test frame false"]);
+        assert_eq!(lines, ["star null frame false"]);
     }
 }

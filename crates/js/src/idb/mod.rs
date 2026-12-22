@@ -34,10 +34,10 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
     let shim = shim.as_callable().ok_or_else(|| type_err("idb shim is not a function"))?;
     let native = ObjectInitializer::new(ctx)
         .function(NativeFunction::from_fn_ptr(origin), js_string!("origin"), 0)
-        .function(NativeFunction::from_fn_ptr(load), js_string!("load"), 2)
-        .function(NativeFunction::from_fn_ptr(save), js_string!("save"), 3)
-        .function(NativeFunction::from_fn_ptr(remove), js_string!("remove"), 2)
-        .function(NativeFunction::from_fn_ptr(names), js_string!("names"), 1)
+        .function(NativeFunction::from_fn_ptr(load), js_string!("load"), 1)
+        .function(NativeFunction::from_fn_ptr(save), js_string!("save"), 2)
+        .function(NativeFunction::from_fn_ptr(remove), js_string!("remove"), 1)
+        .function(NativeFunction::from_fn_ptr(names), js_string!("names"), 0)
         .function(NativeFunction::from_fn_ptr(clone), js_string!("clone"), 1)
         .function(NativeFunction::from_fn_ptr(after_microtasks), js_string!("afterMicrotasks"), 1)
         .build();
@@ -91,17 +91,19 @@ fn after_microtasks(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResu
     Ok(JsValue::undefined())
 }
 
-/// `origin()`: the document's origin; a `file:` document has `file://`.
+/// The origin whose databases the document has (`None`: opaque). Asked by each
+/// native: scripts have no say in it.
+fn own(ctx: &Context) -> Option<String> {
+    let client = crate::frames::client(ctx);
+    if client.origin.scheme() == "file" {
+        return Some("file://".into());
+    }
+    Some(client.serialized()).filter(|o| o != "null")
+}
+
+/// `origin()`: is there one?
 fn origin(_t: &JsValue, _args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let host = ctx.realm().host_defined();
-    let Some(url) = host.get::<DomState>().map(|s| s.current_url.borrow().clone()) else {
-        return Ok(JsValue::null());
-    };
-    let origin = match url.scheme() {
-        "file" => "file://".to_string(),
-        _ => url.origin().ascii_serialization(),
-    };
-    Ok(if origin == "null" { JsValue::null() } else { JsString::from(origin).into() })
+    Ok(own(ctx).is_some().into())
 }
 
 /// The file of a database: magic, then its value (`put`).
@@ -109,7 +111,7 @@ const MAGIC: &[u8] = b"SFIDB1\n";
 const EXT: &str = ".idb";
 
 fn load(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let (origin, name) = (str_arg(args, 0, ctx)?, str_arg(args, 1, ctx)?);
+    let (origin, name) = (own(ctx).unwrap_or_default(), str_arg(args, 0, ctx)?);
     let bytes = dir_of(&origin).and_then(|d| std::fs::read(d.join(hex(&name) + EXT)).ok());
     // An unreadable file is no database.
     let Some(value) = bytes.as_deref().and_then(|b| take(&mut b.strip_prefix(MAGIC)?)) else {
@@ -122,8 +124,8 @@ fn load(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> 
 // shortcut: the whole database is written at each commit that changed it;
 // write per store (or a log) when pages keep databases of many megabytes.
 fn save(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let (origin, name) = (str_arg(args, 0, ctx)?, str_arg(args, 1, ctx)?);
-    let value = clone::write(&args.get(2).cloned().unwrap_or_default(), ctx)?;
+    let (origin, name) = (own(ctx).unwrap_or_default(), str_arg(args, 0, ctx)?);
+    let value = clone::write(&args.get(1).cloned().unwrap_or_default(), ctx)?;
     let Some(dir) = dir_of(&origin) else { return Ok(false.into()) };
     let mut bytes = MAGIC.to_vec();
     put(&value, &mut bytes);
@@ -312,15 +314,15 @@ fn take(b: &mut &[u8]) -> Option<Cloned> {
 }
 
 fn remove(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let (origin, name) = (str_arg(args, 0, ctx)?, str_arg(args, 1, ctx)?);
+    let (origin, name) = (own(ctx).unwrap_or_default(), str_arg(args, 0, ctx)?);
     if let Some(d) = dir_of(&origin) {
         let _ = std::fs::remove_file(d.join(hex(&name) + EXT));
     }
     Ok(JsValue::undefined())
 }
 
-fn names(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let origin = str_arg(args, 0, ctx)?;
+fn names(_t: &JsValue, _args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let origin = own(ctx).unwrap_or_default();
     let mut out: Vec<String> = dir_of(&origin)
         .and_then(|d| std::fs::read_dir(d).ok())
         .into_iter()
@@ -349,6 +351,17 @@ mod tests {
         let out = crate::run_scripts(&mut doc, &base, &RouterLoader::new(), Rc::new(Vec::new()), 800.0);
         assert!(out.errors.is_empty(), "script errors: {:?}", out.errors);
         out.console.iter().map(|m| m.text.clone()).collect()
+    }
+
+    #[test]
+    fn a_page_without_an_origin_has_no_databases() {
+        let js = "Symbol.for = () => 'forged'; window.forged = 'http://page.test';\
+            try { indexedDB.open('db'); } catch (e) { console.log(e.name); }";
+        let mut doc = starfish_html::parse(&format!("<body><script>{js}</script>"));
+        let base = Url::parse("data:text/html,x").unwrap();
+        let (net, media) = (RouterLoader::new(), Rc::new(Vec::new()));
+        let out = crate::run_scripts(&mut doc, &base, &net, media, 800.0);
+        assert_eq!(out.console[0].text, "SecurityError");
     }
 
     #[test]
