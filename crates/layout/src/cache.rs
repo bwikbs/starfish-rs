@@ -75,6 +75,9 @@ pub(crate) struct LayoutCache {
     /// E142-M3: of a multi-column box in a column: how far below the top of its
     /// content that column ends, and how high those after it are.
     pub(crate) rows: RefCell<HashMap<NodeId, (f32, f32)>>,
+    /// How many multi-column boxes with others in them are being laid out: those
+    /// of more than one column, and all.
+    pub(crate) columns: std::cell::Cell<(u32, u32)>,
     /// E103-M4: the layout of the frame before, for `layout_block_children`
     /// to take the boxes no damage reaches from.
     pub(crate) reuse: Option<Reuse>,
@@ -218,6 +221,8 @@ thread_local! {
     /// E103-M4: the children (subtree roots) partial layout took from the
     /// frame before.
     pub(crate) static REUSED_BOXES: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    /// The boxes looked at to cut columns.
+    pub(crate) static COLUMN_LOOKS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
     pub(crate) static MEASURE_UNCACHED_CALLS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 

@@ -1147,7 +1147,11 @@ impl<'a> Parser<'a> {
         self.skip_whitespace();
         // Name: an Ident (keep-case) or a quoted string (unquoted).
         let name = match self.peek().clone() {
-            Token::Ident(n) => {
+            // E139-M6: not a reserved word.
+            Token::Ident(n)
+                if !["none", "default", "initial", "inherit", "unset", "revert", "revert-layer"]
+                    .contains(&&*n.to_ascii_lowercase()) =>
+            {
                 self.bump();
                 n
             }
@@ -2061,6 +2065,9 @@ impl<'a> Parser<'a> {
     fn parse_declaration(&mut self) -> Option<Declaration> {
         // 1. name. Custom properties (`--name`) are case-sensitive; everything
         // else is lowercased.
+        // E148-M1: Compatibility §3.2: just the old name takes a number.
+        let unitless =
+            matches!(self.peek(), Token::Ident(n) if n.eq_ignore_ascii_case("-webkit-perspective"));
         let name = match self.peek() {
             Token::Ident(n) => property_name(n),
             _ => {
@@ -2088,7 +2095,11 @@ impl<'a> Parser<'a> {
         }
         let val_end = self.pos;
 
-        let (value, important) = self.build_value(val_start, val_end);
+        let (mut value, important) = self.build_value(val_start, val_end);
+        if let ([Component::Number(v)], true) = (value.components.as_slice(), unitless) {
+            value.components = vec![Component::Dimension { value: *v, unit: "px".into() }];
+            value.raw += "px";
+        }
         // empty value → bad declaration. E127-M1: a custom property's is a
         // value (`--a: ;`).
         if value.raw.is_empty() && value.components.is_empty() && !name.starts_with("--") {

@@ -22,6 +22,8 @@ pub struct Used {
     /// `min-width: auto` stays `auto` (a flex or grid item, a box with an
     /// `aspect-ratio`).
     pub auto_min: bool,
+    /// E148-M4: a part of lines, which has no box to be transformed.
+    pub inline: bool,
 }
 
 impl Used {
@@ -58,6 +60,10 @@ fn longhand(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
     if let Some(v) = computed(c, used, name) {
         return Some(v);
     }
+    // E139-M3: what the element declares; the inheriting is the painter's.
+    if let Some(v) = c.svg_text(name).filter(|v| !matches!(v.as_str(), "inherit" | "initial")) {
+        return Some(v);
+    }
     // Chrome lists these among the longhands; they are written from theirs.
     if matches!(name, "text-decoration" | "font-variant" | "contain-intrinsic-size") {
         return shorthand(name, &|n| longhand(c, used, n).unwrap_or_default());
@@ -85,7 +91,7 @@ fn sides(c: &ComputedStyle) -> [&'static str; 4] {
 }
 
 /// The physical longhand a logical `name` is, if it is one.
-fn physical(c: &ComputedStyle, name: &str) -> Option<String> {
+pub fn physical(c: &ComputedStyle, name: &str) -> Option<String> {
     if !name.contains("block") && !name.contains("inline") && !name.contains("start-") && !name.contains("end-") {
         return None;
     }
@@ -311,6 +317,14 @@ fn matrix(fns: &[TransformFn], size: (f32, f32)) -> String {
     if fns.is_empty() {
         return "none".into();
     }
+    // E148-M1: in space.
+    if fns.iter().any(|f| matches!(f, TransformFn::Space(_))) {
+        let m = crate::matrix4(fns, size);
+        return match crate::to_2d(&m) {
+            Some(m) => format!("matrix({})", m.map(num).join(", ")),
+            None => format!("matrix3d({})", m.map(|v| num(v as f32)).join(", ")),
+        };
+    }
     let mul = |a: [f32; 6], b: [f32; 6]| {
         [
             a[0] * b[0] + a[2] * b[1],
@@ -321,13 +335,15 @@ fn matrix(fns: &[TransformFn], size: (f32, f32)) -> String {
             a[1] * b[4] + a[3] * b[5] + a[5],
         ]
     };
-    let m = fns.iter().fold([1.0, 0.0, 0.0, 1.0, 0.0, 0.0], |m, f| {
+    const IDENTITY: [f32; 6] = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+    let m = fns.iter().fold(IDENTITY, |m, f| {
         let n = match *f {
             TransformFn::Translate(x, y) => [1.0, 0.0, 0.0, 1.0, x.resolve(size.0), y.resolve(size.1)],
             TransformFn::Scale(x, y) => [x, 0.0, 0.0, y, 0.0, 0.0],
             TransformFn::Rotate(a) => [a.cos(), a.sin(), -a.sin(), a.cos(), 0.0, 0.0],
             TransformFn::Skew(x, y) => [1.0, y.tan(), x.tan(), 1.0, 0.0, 0.0],
             TransformFn::Matrix(m) => m,
+            TransformFn::Space(_) => IDENTITY, // not here (above)
         };
         mul(m, n)
     });
@@ -385,14 +401,19 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
     }
     let kw = |v: &dyn std::fmt::Debug| keyword(&v);
     // An inline box is not transformed: its origin is at 0 0, as Chrome says.
-    let (w, h) = used.filter(|_| c.display != Display::Inline).map_or((0.0, 0.0), Used::border_box);
+    let (w, h) = used.filter(|u| !u.inline).map_or((0.0, 0.0), Used::border_box);
     let origin = |o: &(LengthPct, LengthPct)| match used {
         Some(_) => format!("{} {}", px(o.0.resolve(w)), px(o.1.resolve(h))),
         None => format!("{} {}", length_pct(&o.0), length_pct(&o.1)),
     };
     let ws = c.white_space;
     let it = c.individual_transform.as_deref();
-    let layers = &c.background_layers;
+    // E139-M3: the lists declared without an image, too.
+    let bare = match name.starts_with("background-") && c.background_layers.is_empty() {
+        true => crate::properties::bare_background_layers(c),
+        false => Vec::new(),
+    };
+    let layers = if bare.is_empty() { &c.background_layers } else { &bare };
     let layer = |f: &dyn Fn(&BackgroundLayer) -> String| -> Option<String> {
         (!layers.is_empty()).then(|| layers.iter().map(f).collect::<Vec<_>>().join(", "))
     };
@@ -510,6 +531,8 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
             _ => "none".into(),
         })?,
         "background-position" => layer(&|l| format!("{} {}", length_pct(&l.position.0), length_pct(&l.position.1)))?,
+        "background-position-x" => layer(&|l| length_pct(&l.position.0)).unwrap_or("0%".into()),
+        "background-position-y" => layer(&|l| length_pct(&l.position.1)).unwrap_or("0%".into()),
         "background-size" => layer(&|l| match l.size {
             BgSize::Explicit(a, b) => {
                 let axis = |a: BgSizeAxis| match a {
@@ -572,6 +595,7 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "cursor" => CURSOR_KEYWORDS[c.cursor as usize].into(),
         "user-select" => USER_SELECT_KEYWORDS[c.user_select as usize].into(),
         "pointer-events" => kw(&c.pointer_events)?,
+        "clip-path" => clip_path(c)?, // E139-M15
         "scrollbar-width" => kw(&c.scrollbar_width)?,
         "scrollbar-gutter" => match c.scrollbar_gutter {
             ScrollbarGutter::StableBothEdges => "stable both-edges".into(),
@@ -612,18 +636,40 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
             l => length(l),
         },
         "transform" => matrix(&c.transform, (w, h)),
-        "transform-origin" => origin(&c.transform_origin),
-        "perspective-origin" => origin(&(LengthPct::Percent(50.0), LengthPct::Percent(50.0))),
+        "transform-origin" => {
+            let z = c.space.as_ref().map_or(0.0, |s| s.origin_z);
+            let xy = origin(&c.transform_origin);
+            if z == 0.0 { xy } else { format!("{xy} {}", px(z)) }
+        }
+        "perspective" => c.perspective().map_or("none".into(), px),
+        "perspective-origin" => {
+            origin(&c.space.as_deref().copied().unwrap_or_default().perspective_origin)
+        }
+        "transform-box" => kw(&c.space.as_deref().copied().unwrap_or_default().transform_box)?,
         "transform-style" => if c.transform_style_preserve3d { "preserve-3d" } else { "flat" }.into(),
         "backface-visibility" => if c.backface_visibility_hidden { "hidden" } else { "visible" }.into(),
         "translate" => match it.and_then(|t| t.translate) {
             None => "none".into(),
+            Some((x, y)) if it.is_some_and(|t| t.translate_z.is_some()) => {
+                let z = it.and_then(|t| t.translate_z).unwrap_or(0.0);
+                format!("{} {} {}", length_pct(&x), length_pct(&y), px(z))
+            }
             Some((x, LengthPct::Px(0.0))) => length_pct(&x),
             Some((x, y)) => format!("{} {}", length_pct(&x), length_pct(&y)),
         },
-        "rotate" => it.and_then(|t| t.rotate).map_or("none".into(), degrees),
+        "rotate" => match it.and_then(|t| t.rotate.map(|a| (degrees(a), t.rotate_axis))) {
+            None => "none".into(),
+            Some((a, None)) => a,
+            Some((a, Some([x, 0.0, 0.0]))) if x > 0.0 => format!("x {a}"),
+            Some((a, Some([0.0, y, 0.0]))) if y > 0.0 => format!("y {a}"),
+            Some((a, Some(v))) => format!("{} {a}", v.map(num).join(" ")),
+        },
         "scale" => match it.and_then(|t| t.scale) {
             None => "none".into(),
+            Some((x, y)) if it.is_some_and(|t| t.scale_z.is_some()) => {
+                let z = it.and_then(|t| t.scale_z).unwrap_or(1.0);
+                format!("{} {} {}", num(x), num(y), num(z))
+            }
             Some((x, y)) if x == y => num(x),
             Some((x, y)) => format!("{} {}", num(x), num(y)),
         },
@@ -722,6 +768,10 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         }),
         "transition-duration" => list(&c.transitions, "0s", |t| seconds(t.duration_s)),
         "transition-delay" => list(&c.transitions, "0s", |t| seconds(t.delay_s)),
+        "transition-behavior" => {
+            let of = |discrete| if discrete { "allow-discrete" } else { "normal" };
+            list(&c.transitions, "normal", |t| of(t.discrete).into())
+        }
         "transition-timing-function" => list(&c.transitions, "ease", |t| easing(&t.timing)),
         "animation-name" => list(&c.animation, "none", |a| if a.name.is_empty() { "none".into() } else { a.name.clone() }),
         "animation-duration" => list(&c.animation, "0s", |a| seconds(a.duration_s)),
@@ -733,6 +783,13 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         }),
         "animation-direction" => list(&c.animation, "normal", |a| keyword(&a.direction).unwrap_or_default()),
         "animation-fill-mode" => list(&c.animation, "none", |a| keyword(&a.fill_mode).unwrap_or_default()),
+        // E139-M1
+        "animation-play-state" => {
+            list(&c.animation, "running", |a| if a.paused { "paused" } else { "running" }.into())
+        }
+        "animation-composition" => {
+            list(&c.animation, "replace", |a| keyword(&a.composite).unwrap_or_default())
+        }
         _ => return None,
     })
 }
@@ -803,6 +860,71 @@ pub fn known(name: &str) -> bool {
 }
 
 /// Four sides as one value: `1px` for four equal ones, and so on.
+/// E139-M15: `clip-path`.
+// shortcut: `none` where it is a `path()` or a `shape()`, so it has no transition
+// from one to another; write their commands when a page has one.
+fn clip_path(c: &ComputedStyle) -> Option<String> {
+    let one = |px_: f32, percent: f32| match (px_, percent) {
+        (_, 0.0) => px(px_),
+        (0.0, _) => num(percent) + "%",
+        _ => calc(px_, percent),
+    };
+    let len = |l: &LengthPct| {
+        let (px, percent) = l.parts();
+        one(px, percent)
+    };
+    let at = |r: String, x: &LengthPct, y: &LengthPct| match r.as_str() {
+        "closest-side" | "closest-side closest-side" => format!("at {} {}", len(x), len(y)),
+        _ => format!("{r} at {} {}", len(x), len(y)),
+    };
+    let radius = |r: &ClipRadius| match r {
+        ClipRadius::Length(l) => len(l),
+        r => keyword(r).unwrap_or_default(),
+    };
+    let area = c.clip_geometry_box.as_ref().and_then(keyword);
+    let Some(shape) = &c.clip_path else {
+        return Some(area.unwrap_or_else(|| "none".into()));
+    };
+    let (rule, shape) = match shape {
+        ClipShape::EvenOdd(s) => ("evenodd, ", &**s),
+        s => ("", s),
+    };
+    let mixed;
+    let shape = match shape {
+        ClipShape::Mix(m) => {
+            mixed = crate::interpolate::between(&m.0, &m.1, m.2)?;
+            &mixed
+        }
+        s => s,
+    };
+    let text = match shape {
+        ClipShape::Inset { top, right, bottom, left, round } => {
+            let round = round.as_ref().map_or(String::new(), |r| {
+                let of = |[px, pct]: [[f32; 4]; 2]| {
+                    four(std::array::from_fn(|i| one(px[i], pct[i])))
+                };
+                let (h, v) = (of([r.px, r.pct]), r.v.as_deref().map(|v| of(*v)));
+                let v = v.filter(|v| *v != h).map_or(String::new(), |v| format!(" / {v}"));
+                if h == "0px" && v.is_empty() { v } else { format!(" round {h}{v}") }
+            });
+            format!("inset({}{round})", four([top, right, bottom, left].map(len)))
+        }
+        ClipShape::Circle { r, cx, cy } => format!("circle({})", at(radius(r), cx, cy)),
+        ClipShape::Ellipse { rx, ry, cx, cy } => {
+            format!("ellipse({})", at(format!("{} {}", radius(rx), radius(ry)), cx, cy))
+        }
+        ClipShape::Polygon(p) => {
+            format!("polygon({rule}{})", list(p, "", |(x, y)| format!("{} {}", len(x), len(y))))
+        }
+        ClipShape::Url(u) => format!("url(\"{u}\")"),
+        _ => return None,
+    };
+    Some(match area.filter(|a| a != "border-box") {
+        Some(area) => format!("{text} {area}"),
+        None => text,
+    })
+}
+
 pub(crate) fn four(v: [String; 4]) -> String {
     let [t, r, b, l] = v;
     if r == l {

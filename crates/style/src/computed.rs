@@ -1724,6 +1724,8 @@ pub enum TransformFn {
     Skew(f32, f32),
     /// a, b, c, d, e, f.
     Matrix([f32; 6]),
+    /// E148-M1: a function that leaves the plane.
+    Space(crate::SpaceFn),
 }
 
 /// The individual `translate`/`rotate`/`scale` transform properties (E45-M1).
@@ -1738,6 +1740,10 @@ pub struct IndividualTransform {
     pub rotate: Option<f32>,
     /// `scale: <sx> [<sy>]` — sy defaults to sx.
     pub scale: Option<(f32, f32)>,
+    /// E148-M1: their third values; `None`: 0, the z axis, 1.
+    pub translate_z: Option<f32>,
+    pub rotate_axis: Option<[f32; 3]>,
+    pub scale_z: Option<f32>,
 }
 
 /// One parsed `filter` function (E21-M1). Lengths are folded to px and angles to
@@ -1901,6 +1907,10 @@ pub struct Animation {
     pub iteration_count: f32,
     pub direction: AnimDirection,
     pub fill_mode: AnimFillMode,
+    /// `animation-play-state` (E139-M1).
+    pub paused: bool,
+    /// `animation-composition` (E139-M3).
+    pub composite: crate::animate::Composite,
 }
 
 /// Which property a [`Transition`] watches (E17-M3).
@@ -1920,6 +1930,8 @@ pub struct Transition {
     pub duration_s: f32,
     pub timing: Easing,
     pub delay_s: f32,
+    /// `transition-behavior: allow-discrete` (E139-M2).
+    pub discrete: bool,
 }
 
 impl Default for Animation {
@@ -1932,6 +1944,8 @@ impl Default for Animation {
             iteration_count: 1.0,
             direction: AnimDirection::Normal,
             fill_mode: AnimFillMode::None,
+            paused: false,
+            composite: Default::default(),
         }
     }
 }
@@ -2166,6 +2180,8 @@ pub struct ComputedStyle {
     pub border_left_width: f32,
     pub border_style: [BorderStyle; 4],
     pub border_color: [Rgba; 4],
+    /// E139-M8: the sides whose colour is `currentcolor`: it follows `color`.
+    pub border_current: [bool; 4],
 
     // color / background (E16-M2)
     pub color: Rgba,
@@ -2190,9 +2206,6 @@ pub struct ComputedStyle {
     pub border_radius_pct: [f32; 4],
     /// E96-M5: the vertical `[px, %]` radii of `border-radius: a / b` when they
     /// differ from the horizontal ones; `None` = same as horizontal.
-    // shortcut: transitions / keyframes lerp only `border_radius` (lib.rs), so
-    // this keeps its cascaded value mid-animation; lerp it when pages animate
-    // elliptical corners.
     pub border_radius_v: Option<Box<[[f32; 4]; 2]>>,
     /// E95-M3: every `box-shadow` layer in source order (index 0 = top-most).
     /// Empty = `none`.
@@ -2216,12 +2229,17 @@ pub struct ComputedStyle {
     /// cloned per node and held by the recursive layout, so deeply-nested tables
     /// are sensitive to its size (mirrors `text_emphasis`).
     pub individual_transform: Option<Box<IndividualTransform>>,
-    /// `backface-visibility: hidden` (E45-M3) — when the effective transform
-    /// flips the box so its back faces the viewer (det < 0 after the E45-M2
-    /// flatten), it is not painted. `false` = `visible` (default). NOT inherited.
+    /// E148-M1: `perspective`, the third value of `transform-origin`, …
+    pub space: Option<Box<crate::Space>>,
+    /// E148-M4: `transform` / `transform-origin` are declared, which SVG content
+    /// asks: they win over the attribute, and over an origin of 0 0.
+    pub transform_declared: bool,
+    pub transform_origin_declared: bool,
+    /// `backface-visibility: hidden` (E45-M3) — a box turned so far that its back
+    /// faces the viewer is not painted. `false` = `visible` (default). NOT inherited.
     pub backface_visibility_hidden: bool,
-    /// `transform-style: preserve-3d` (E45-M3) — parsed + stored but renders flat
-    /// (true 3D is a non-goal). `false` = `flat` (default). NOT inherited.
+    /// `transform-style: preserve-3d` (E45-M3; E148-M2: see `preserves_3d`).
+    /// `false` = `flat` (default). NOT inherited.
     pub transform_style_preserve3d: bool,
     /// `filter` (E21-M1) — paint-time only, NOT inherited. Empty = `none` (fast
     /// path, no offscreen layer). Functions apply in source order.
@@ -2683,8 +2701,10 @@ pub enum RestyleDamage {
 // `z-index`, `clip-path`): a paint-only frame must rebuild its hit lists.
 pub const REPAINT_FIELDS: &[&str] = &[
     "color", "background_color_clip", "background_lists", "mask_lists", "border_color", "border_radius", "border_radius_pct",
+    "border_current", // E139-M8
     "border_radius_v", "box_shadow", "text_shadow", "outline", "opacity", "transform",
     "transform_origin", "individual_transform", "backface_visibility_hidden",
+    "space", "transform_declared", "transform_origin_declared", // E148-M1
     "transform_style_preserve3d", "filter", "mix_blend_mode", "isolation", "z_index",
     "background_blend_mode", "backdrop_filter", "image_rendering", "text_decoration_color",
     "text_decoration_style", "text_decoration_thickness", "text_underline_offset",
@@ -2744,6 +2764,7 @@ impl ComputedStyle {
                 "mask_lists" => self.mask_lists.clone_from(&old.mask_lists),
                 "background_color_clip" => self.background_color_clip.clone_from(&old.background_color_clip),
                 "border_color" => self.border_color.clone_from(&old.border_color),
+                "border_current" => self.border_current = old.border_current,
                 "border_radius" => self.border_radius.clone_from(&old.border_radius),
                 "border_radius_pct" => self.border_radius_pct.clone_from(&old.border_radius_pct),
                 "border_radius_v" => self.border_radius_v.clone_from(&old.border_radius_v),
@@ -2754,6 +2775,11 @@ impl ComputedStyle {
                 "transform" => self.transform.clone_from(&old.transform),
                 "transform_origin" => self.transform_origin.clone_from(&old.transform_origin),
                 "individual_transform" => self.individual_transform.clone_from(&old.individual_transform),
+                "space" => self.space.clone_from(&old.space),
+                "transform_declared" => self.transform_declared = old.transform_declared,
+                "transform_origin_declared" => {
+                    self.transform_origin_declared = old.transform_origin_declared
+                }
                 "backface_visibility_hidden" => self.backface_visibility_hidden.clone_from(&old.backface_visibility_hidden),
                 "transform_style_preserve3d" => self.transform_style_preserve3d.clone_from(&old.transform_style_preserve3d),
                 "filter" => self.filter.clone_from(&old.filter),
@@ -2901,11 +2927,36 @@ impl ComputedStyle {
         self.contain_size || self.contain_inline_size || self.contain_layout || self.contain_paint
     }
 
+    /// `perspective` (E148-M1).
+    pub fn perspective(&self) -> Option<f32> {
+        self.space.as_ref()?.perspective
+    }
+
+    /// E148-M2: what is in the box is in the same space as the box itself: with
+    /// `transform-style: preserve-3d`, unless something draws the box and what is
+    /// in it as one picture (CSS Transforms 2 §4.1, "grouping").
+    pub fn preserves_3d(&self) -> bool {
+        self.transform_style_preserve3d
+            && self.opacity >= 1.0
+            && self.filter.is_empty()
+            && self.backdrop_filter.is_empty()
+            && self.clip_path.is_none()
+            && self.clip.is_none()
+            && self.mask.is_empty()
+            && self.mix_blend_mode == BlendMode::Normal
+            && self.isolation == Isolation::Auto
+            && !self.contain_paint
+            && !self.will_change_root
+            && !self.view_transition_named
+    }
+
     /// E108-M7: the box of this style, unless an inline one, is the containing
     /// block of the `position: fixed` boxes in it, and of the absolute ones.
     pub fn holds_fixed(&self) -> bool {
         let moved = !self.transform.is_empty() || self.individual_transform.is_some() || self.offset.is_some();
         let filtered = !self.filter.is_empty() || !self.backdrop_filter.is_empty();
+        // E148-M2: CSS Transforms 2 §4.2, §8.
+        let moved = moved || self.transform_style_preserve3d || self.perspective().is_some();
         moved || filtered || self.contain_layout || self.contain_paint || self.will_change_cb
     }
 
@@ -3168,6 +3219,7 @@ impl ComputedStyle {
             border_left_width: 0.0,
             border_style: [BorderStyle::None; 4],
             border_color: [BLACK; 4], // currentColor = initial color
+            border_current: [true; 4],
             color: BLACK,
             background_color: TRANSPARENT,
             background_layers: Vec::new(),
@@ -3191,6 +3243,9 @@ impl ComputedStyle {
             transform: Vec::new(),
             transform_origin: (LengthPct::Percent(50.0), LengthPct::Percent(50.0)),
             individual_transform: None,            // E45-M1
+            space: None,                           // E148-M1
+            transform_declared: false,
+            transform_origin_declared: false,
             backface_visibility_hidden: false,     // E45-M3
             transform_style_preserve3d: false,     // E45-M3
             filter: Vec::new(),

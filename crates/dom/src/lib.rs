@@ -185,6 +185,32 @@ pub struct CanvasPattern {
     pub repeat_x: bool,
     pub repeat_y: bool,
     pub transform: [f32; 6],
+    /// E143-M10: a canvas filled with it is tainted (`Document::canvas_taint`).
+    pub tainted: bool,
+}
+
+/// E143-M10: an image as it was when a script drew it on a canvas: its file, so
+/// that what is painted is what was looked at then, whatever its URL gives later.
+#[derive(Debug)]
+pub struct CanvasImage {
+    /// Unique in the process.
+    pub id: u64,
+    /// Not decoded; empty for a broken image.
+    pub bytes: Vec<u8>,
+}
+
+impl CanvasImage {
+    pub fn new(bytes: Vec<u8>) -> std::sync::Arc<CanvasImage> {
+        static IDS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let id = IDS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        std::sync::Arc::new(CanvasImage { id, bytes })
+    }
+}
+
+impl PartialEq for CanvasImage {
+    fn eq(&self, other: &CanvasImage) -> bool {
+        self.id == other.id
+    }
 }
 
 /// E20-M3: canvas `textAlign` mode.
@@ -212,7 +238,7 @@ pub enum CanvasTextBaseline {
 /// needs to chase NodeIds.
 #[derive(Clone, PartialEq, Debug)]
 pub enum CanvasImageSrc {
-    Url(String),
+    Image(std::sync::Arc<CanvasImage>),
     Canvas(NodeId),
     CanvasSnapshot {
         /// Backing pixel size `(width, height)` of the source canvas.
@@ -407,6 +433,8 @@ pub struct Document {
     /// Op append does NOT bump `mutation_version` (it's neither structural nor
     /// an attribute change).
     canvas_ops: std::collections::HashMap<NodeId, Vec<CanvasOp>>,
+    /// E143-M10: the canvases with pixels scripts may not read.
+    canvas_tainted: std::collections::HashSet<NodeId>,
     /// E33-M1: host NodeId → its shadow-root NodeId. The shadow root lives in
     /// `nodes` but is reached only through this side map (one root per host).
     shadow_roots: std::collections::HashMap<NodeId, NodeId>,
@@ -420,6 +448,8 @@ pub struct Document {
     /// (via `showPopover`/`togglePopover`). Read by the `:popover-open` matcher.
     /// Kept off the node arena so it never pollutes attribute serialization.
     popover_open: std::collections::HashSet<NodeId>,
+    /// E139-M18: whether one of these was ever open.
+    popovers: bool,
     /// E108-M5: the modal dialogs in the top layer, the topmost last.
     top_layer: Vec<NodeId>,
     /// E37-M2: per-element scroll offset (x = scrollLeft, y = scrollTop), set via
@@ -460,6 +490,11 @@ pub struct Document {
     /// E146-M5: see `count_siblings`: the `mutation_version` and, by parent, end,
     /// kind and tag, the last node asked for and its count.
     counted: std::cell::RefCell<(u64, SiblingCounts)>,
+    /// E139-M10: see [`Document::written`].
+    written: (u64, Vec<NodeId>),
+    /// How far the `written` of the document was that `copy_from` made of this
+    /// one what it is.
+    copied: Option<(u64, usize)>,
     /// E117-M1: what scripts did to the SMIL timeline, as (clock, document
     /// time, paused) from that clock on (see [`Document::smil_time`]).
     smil_clock: Vec<(f64, f64, bool)>,
@@ -473,6 +508,12 @@ pub struct Document {
 
 type SiblingCounts =
     std::collections::HashMap<(Option<NodeId>, bool, bool, u32), (NodeId, u32)>;
+
+/// A new number for [`Document::written`].
+fn list_number() -> u64 {
+    static LAST: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    LAST.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+}
 
 /// How many nodes [`Document::renamed`] lists at most.
 const RENAMED_MAX: usize = 4096;
@@ -526,11 +567,13 @@ impl Document {
             root,
             mutation_version: 0,
             canvas_ops: std::collections::HashMap::new(),
+            canvas_tainted: Default::default(),
             shadow_roots: std::collections::HashMap::new(),
             manual_slots: std::collections::HashMap::new(),
             manual_roots: std::collections::HashSet::new(),
             template_contents: std::collections::HashMap::new(),
             popover_open: std::collections::HashSet::new(),
+            popovers: false,
             top_layer: Vec::new(), // E108-M5
             scroll_offsets: std::collections::HashMap::new(),
             interaction: Interaction::default(),
@@ -547,10 +590,19 @@ impl Document {
             kept_lists: Default::default(),
             list_versions: [0; 2],
             counted: Default::default(),
+            written: (list_number(), Vec::new()),
+            copied: None,
             smil_clock: Vec::new(),  // E117-M1
             smil_instances: Vec::new(), // E117-M4
             namespaces: Default::default(),
         }
+    }
+
+    /// E139-M10: the nodes that may have changed, in order, so that who follows
+    /// the document need not look at them all. Those that are new are not in it.
+    /// The list begins anew at times: the number tells the lists of all apart.
+    pub fn written(&self) -> (u64, &[NodeId]) {
+        (self.written.0, &self.written.1)
     }
 
     /// E144-M11: the nodes whose `id` or `name` attribute was set or removed, in
@@ -718,11 +770,29 @@ impl Document {
         }
         self.nodes.truncate(src.nodes.len());
         let mut out = Vec::new();
-        for (i, (to, from)) in self.nodes.iter_mut().zip(&src.nodes).enumerate() {
+        let mut update = |i: usize, to: &mut Node| {
+            let from = &src.nodes[i];
             if to != from {
                 out.push((NodeId(i as u32), Some(std::mem::replace(to, from.clone()))));
             }
+        };
+        // E139-M10: when nobody wrote to it since the last time.
+        let since = self.copied.filter(|c| self.written.1.is_empty() && c.0 == src.written.0);
+        match since.and_then(|c| src.written.1.get(c.1..)) {
+            Some(written) => {
+                let mut ids: Vec<usize> = written.iter().map(|n| n.index() as usize).collect();
+                ids.sort_unstable();
+                ids.dedup();
+                for i in ids {
+                    if let Some(to) = self.nodes.get_mut(i) {
+                        update(i, to);
+                    }
+                }
+            }
+            None => self.nodes.iter_mut().enumerate().for_each(|(i, to)| update(i, to)),
         }
+        self.written = (list_number(), Vec::new());
+        self.copied = Some((src.written.0, src.written.1.len()));
         for i in self.nodes.len()..src.nodes.len() {
             out.push((NodeId(i as u32), None));
         }
@@ -735,11 +805,13 @@ impl Document {
             root,
             mutation_version,
             canvas_ops,
+            canvas_tainted,
             shadow_roots,
             manual_slots,
             manual_roots,
             template_contents,
             popover_open,
+            popovers,
             top_layer,
             scroll_offsets,
             interaction,
@@ -756,6 +828,8 @@ impl Document {
             kept_lists: _, // the script's document alone has them
             list_versions,
             counted,
+            written: _,
+            copied: _,
             smil_clock,
             smil_instances,
             namespaces,
@@ -764,11 +838,13 @@ impl Document {
         counted.take();
         *list_versions = src.list_versions;
         set(canvas_ops, &src.canvas_ops);
+        set(canvas_tainted, &src.canvas_tainted);
         set(shadow_roots, &src.shadow_roots);
         set(manual_slots, &src.manual_slots);
         set(manual_roots, &src.manual_roots);
         set(template_contents, &src.template_contents);
         set(popover_open, &src.popover_open);
+        *popovers = src.popovers;
         set(top_layer, &src.top_layer);
         set(scroll_offsets, &src.scroll_offsets);
         (*interaction, *selection, *design_mode) = (src.interaction, src.selection, src.design_mode);
@@ -913,8 +989,14 @@ impl Document {
             self.popover_open.remove(&id)
         };
         if changed {
+            self.popovers = true;
             self.mutation_version += 1;
         }
+    }
+
+    /// E139-M18: whether a popover was ever open here.
+    pub fn had_popovers(&self) -> bool {
+        self.popovers
     }
 
     /// E108-M5: put the modal dialog `id` on top of the top layer, or take it
@@ -958,16 +1040,13 @@ impl Document {
 
     /// E108-M5: whether form control `el` (button, input, select, textarea,
     /// fieldset, option, optgroup) is disabled: by its own attribute, an
-    /// `<optgroup disabled>` around an option, or a `<fieldset disabled>`
+    /// `<optgroup disabled>` or a disabled select around an option, or a `<fieldset disabled>`
     /// around it outside that fieldset's first legend.
     pub fn form_disabled(&self, el: NodeId) -> bool {
         let tag = self.tag_name(el);
         let own = |n| self.get_attribute(n, "disabled").is_some();
         match tag {
-            Some("option") => {
-                return own(el) || self.parent(el).is_some_and(|p| self.tag_name(p) == Some("optgroup") && own(p));
-            }
-            Some("optgroup") => return own(el),
+            Some("option" | "optgroup") => return own(el) || self.in_disabled_select(el),
             Some("button" | "input" | "select" | "textarea" | "fieldset") if own(el) => return true,
             Some("button" | "input" | "select" | "textarea" | "fieldset") => {}
             _ => return false,
@@ -981,6 +1060,23 @@ impl Document {
                 }
             }
             child = p;
+        }
+        false
+    }
+
+    /// E143-M3: whether `<option>` / `<optgroup>` `el` is disabled by the
+    /// `<optgroup>` it is in, through wrappers, or by its select.
+    fn in_disabled_select(&self, el: NodeId) -> bool {
+        let mut group = self.tag_name(el) == Some("optgroup");
+        for n in std::iter::successors(self.parent(el), |&n| self.parent(n)) {
+            match self.tag_name(n) {
+                Some("select") => return self.form_disabled(n),
+                Some("datalist" | "hr" | "option") => return false,
+                Some("optgroup") if group => return false,
+                Some("optgroup") if self.get_attribute(n, "disabled").is_some() => return true,
+                Some("optgroup") => group = true,
+                _ => {}
+            }
         }
         false
     }
@@ -1270,6 +1366,11 @@ impl Document {
     }
 
     pub fn node_mut(&mut self, id: NodeId) -> &mut Node {
+        // E139-M10
+        if self.written.1.len() > self.nodes.len().max(1024) {
+            self.written = (list_number(), Vec::new());
+        }
+        self.written.1.push(id);
         &mut self.nodes[id.0 as usize]
     }
 
@@ -1439,6 +1540,30 @@ impl Document {
     /// dimension change clears the bitmap). Does NOT bump `mutation_version`.
     pub fn canvas_reset(&mut self, id: NodeId) {
         self.canvas_ops.insert(id, Vec::new());
+        self.canvas_tainted.remove(&id); // E143-M10
+    }
+
+    /// E143-M10: canvas `id` got pixels scripts may not read (its "origin-clean
+    /// flag" is false, HTML §4.12.5): nor may they read those of the canvases it
+    /// was drawn on, which show it as it is now.
+    pub fn canvas_taint(&mut self, id: NodeId) {
+        let mut todo = vec![id];
+        while let Some(id) = todo.pop() {
+            if !self.canvas_tainted.insert(id) {
+                continue;
+            }
+            let draws = |op: &CanvasOp| {
+                let CanvasOp::DrawImage { source, .. } = op else { return false };
+                *source == CanvasImageSrc::Canvas(id)
+            };
+            let on = self.canvas_ops.iter().filter(|(_, ops)| ops.iter().any(draws));
+            todo.extend(on.map(|(on, _)| *on));
+        }
+    }
+
+    /// E143-M10: whether scripts may not read canvas `id`.
+    pub fn canvas_tainted(&self, id: NodeId) -> bool {
+        self.canvas_tainted.contains(&id)
     }
 
     /// Append one recorded drawing op for a canvas. Does NOT bump
@@ -2265,6 +2390,30 @@ mod tests {
         assert_eq!(copy.scroll_offset(b), (1.0, 2.0));
         assert!(copy.is_popover_open(b));
         assert_eq!(copy.serialize(copy.root()), live.serialize(live.root()));
+    }
+
+    // E139-M10: a node written to again counts again, and a copy somebody wrote
+    // to is compared as a whole.
+    #[test]
+    fn copy_from_follows_what_was_written() {
+        let mut live = Document::new();
+        let (a, b) = (live.create_element("p"), live.create_element("p"));
+        let mut copy = live.clone();
+        assert!(copy.copy_from(&live).is_empty());
+        for v in ["1", "2", "3"] {
+            live.set_attribute(a, "class", v);
+            assert_eq!(copy.copy_from(&live).len(), 1);
+            assert_eq!(copy.nodes, live.nodes);
+        }
+        copy.set_attribute(b, "class", "own");
+        live.set_attribute(a, "class", "4");
+        assert_eq!(copy.copy_from(&live).len(), 2);
+        assert_eq!(copy.nodes, live.nodes);
+        for _ in 0..3000 {
+            live.set_attribute(b, "id", "x"); // the list begins anew
+        }
+        copy.copy_from(&live);
+        assert_eq!(copy.nodes, live.nodes);
     }
 
     // E101-M1

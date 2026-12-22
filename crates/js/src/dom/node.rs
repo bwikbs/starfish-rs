@@ -238,7 +238,11 @@ fn url_attr(
     let doc_url = || state.current_url.borrow().clone();
     let (raw, against) = match (tag, raw.as_deref()) {
         ("form", None | Some("")) => return Ok(JsString::from(doc_url().as_str()).into()),
-        ("base", r) => (r.unwrap_or_default(), doc_url()),
+        // E143-M6: or, in a frame's `about:` document, its creator's.
+        ("base", r) => {
+            let fallback = state.fallback_base.borrow().clone();
+            (r.unwrap_or_default(), fallback.unwrap_or_else(doc_url))
+        }
         (_, None) => return Ok(js_string!("").into()),
         (_, Some(r)) => (r, state.document_base()),
     };

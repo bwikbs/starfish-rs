@@ -42,6 +42,7 @@ pub(crate) mod report;
 pub(crate) mod html;
 pub(crate) mod interfaces; // E107-M4
 pub(crate) mod message; // E99-M4
+pub(crate) mod media; // E143-M2
 mod members; // E107-M4
 mod options; // E114-M1
 mod svg; // E117-M1
@@ -62,6 +63,7 @@ pub(crate) mod shown; // E108-M4
 pub(crate) mod storage;
 mod style;
 pub(crate) mod timer;
+mod transition; // E139-M9
 pub(crate) mod traversal; // E52-M2
 pub(crate) mod url;
 pub(crate) mod util; // E43-M3
@@ -115,7 +117,8 @@ pub(crate) struct DomState {
     pub window: std::cell::Cell<bool>,
     /// E108-M2: `window.event`.
     pub event: boa_gc::GcRefCell<Option<JsObject>>,
-    /// E108-M5: what html.js runs when a `<details>` opens or closes.
+    /// E108-M5: what html.js runs when a `<details>` opens or closes (E143-M2:
+    /// or media.js for a media element, a `<source>` or a `<track>`).
     pub toggle_hook: boa_gc::GcRefCell<Option<JsObject>>,
     /// E108-M2: rejected promises, and whether an exception is being reported.
     pub rejections: boa_gc::GcRefCell<Vec<report::Rejection>>,
@@ -133,6 +136,9 @@ pub(crate) struct DomState {
     /// `author_sheets` was made.
     #[unsafe_ignore_trace]
     sheets_of: std::cell::Cell<(u64, Option<u64>)>,
+    /// E139-M10: where `Document::written` was then, and the CSSOM.
+    #[unsafe_ignore_trace]
+    sheets_seen: RefCell<(u64, usize, starfish_dom::Cssom)>,
 
     // --- E8-M2: fetch / XMLHttpRequest networking ---
     /// E93-M6: the last document base URL as `(mutation version, document
@@ -141,6 +147,10 @@ pub(crate) struct DomState {
     /// the GC trace.
     #[unsafe_ignore_trace]
     pub base_cache: RefCell<Option<(u64, Url, Url)>>,
+    /// E143-M6: what the base URL of a framed `about:` document is without a
+    /// `<base>`.
+    #[unsafe_ignore_trace]
+    pub fallback_base: RefCell<Option<Url>>,
     /// A raw pointer to the `&dyn ResourceLoader` borrowed by `run_scripts`,
     /// wrapped in a `Cell` for interior-mutable clearing. VALID only for the
     /// duration of one `run_scripts` call: set at `install` time (where the
@@ -172,6 +182,10 @@ pub(crate) struct DomState {
     /// queries are read-only → never bump the mutation version.
     #[unsafe_ignore_trace]
     pub shown: RefCell<Option<shown::Shown>>,
+    /// E139-M1: what the animations make of it at the time of the script clock
+    /// (`animation::flush`).
+    #[unsafe_ignore_trace]
+    pub effects: RefCell<starfish_style::AnimationOverrides>,
 
     /// E19-M2: the viewport, for the on-demand geometry layout
     /// (`getBoundingClientRect`/`offsetWidth`/etc) and `matchMedia`.
@@ -337,6 +351,22 @@ fn sheet_collector() -> Option<SheetCollector> {
     SHEETS.get()
 }
 
+/// E139-M10: whether the change of node `n` may be one of the document's style
+/// sheets: of one, of its text, or of what may have come or gone with one in it.
+fn may_hold_sheet(doc: &Document, n: NodeId) -> bool {
+    let sheet = |n| matches!(doc.tag_name(n), Some("style" | "link"));
+    let (mut stack, mut left) = (vec![n], 64);
+    while let Some(n) = stack.pop() {
+        if left == 0 || sheet(n) {
+            return true;
+        }
+        left -= 1;
+        let below = std::iter::successors(doc.last_child(n), |&c| doc.prev_sibling(c));
+        stack.extend(below.take(left + 1));
+    }
+    doc.parent(n).is_some_and(sheet)
+}
+
 impl DomState {
     /// E108-M3: the document's author sheets as they are now.
     pub(crate) fn sheets(&self) -> Rc<Vec<starfish_css::Stylesheet>> {
@@ -344,16 +374,34 @@ impl DomState {
         let (version, read) = self.sheets_of.get();
         let loader = self.loader.get();
         if let Some(c) = sheet_collector().filter(|_| version != doc.mutation_version()) {
+            // E139-M10
+            let (list, written) = doc.written();
+            let mut seen = self.sheets_seen.borrow_mut();
+            let (was, from, cssom) = &*seen;
+            let since = written.get(*from..).filter(|_| *was == list && cssom == doc.cssom());
+            if since.is_some_and(|w| !w.iter().any(|&n| may_hold_sheet(&doc, n))) {
+                seen.1 = written.len();
+                self.sheets_of.set((doc.mutation_version(), read));
+                return self.author_sheets.borrow().clone();
+            }
+            *seen = (list, written.len(), doc.cssom().clone());
             let now = Some((c.sources)(&doc));
             // SAFETY: as `loader_and_base`: non-null only while the loader lives.
             if now != read && !loader.is_null() {
-                let base = crate::collect::document_base(&doc, &self.current_url.borrow());
+                let base = self.base_of(&doc);
                 let sheets = (c.collect)(&doc, &base, unsafe { &*loader });
                 *self.author_sheets.borrow_mut() = Rc::new(sheets);
             }
             self.sheets_of.set((doc.mutation_version(), now));
         }
         self.author_sheets.borrow().clone()
+    }
+
+    fn base_of(&self, doc: &Document) -> Url {
+        let url = self.current_url.borrow();
+        let fallback = self.fallback_base.borrow();
+        let about = fallback.as_ref().filter(|_| url.scheme() == "about");
+        crate::collect::document_base(doc, about.unwrap_or(&url))
     }
 
     /// E93-M6: the document base URL (`collect::document_base` against the
@@ -366,7 +414,7 @@ impl DomState {
                 return b.clone();
             }
         }
-        let base = crate::collect::document_base(&self.doc.borrow(), &url);
+        let base = self.base_of(&self.doc.borrow());
         *self.base_cache.borrow_mut() = Some((version, url.clone(), base.clone()));
         base
     }
@@ -509,6 +557,7 @@ pub(crate) fn install(
         rejections: Default::default(),
         reporting: Default::default(),
         timers: boa_gc::GcRefCell::new(timer::TimerQueue::default()),
+        sheets_seen: RefCell::new((u64::MAX, 0, Default::default())),
         sheets_of: std::cell::Cell::new(match &sheets {
             Some(_) => {
                 let doc = shared.borrow();
@@ -519,6 +568,7 @@ pub(crate) fn install(
         }),
         author_sheets: RefCell::new(sheets.unwrap_or_default()),
         base_cache: RefCell::new(None), // E93-M6
+        fallback_base: Default::default(), // E143-M6
         // The `&dyn ResourceLoader` borrow becomes a raw pointer with its borrow
         // lifetime erased to `'static`. Newer rustc forbids extending a trait-
         // object pointer's lifetime via a plain `as` cast, so we transmute the
@@ -536,6 +586,7 @@ pub(crate) fn install(
         local_storage: Rc::new(RefCell::new(Vec::new())),
         session_storage: Rc::new(RefCell::new(Vec::new())),
         shown: RefCell::new(None),
+        effects: Default::default(),
         viewport: std::cell::Cell::new(viewport),
         measurer: RefCell::new(geometry::text_measurer()), // E105-M3c
         observers: boa_gc::GcRefCell::new(observer::ObserverRegistry::default()),

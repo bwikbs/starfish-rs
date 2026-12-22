@@ -1,469 +1,469 @@
 [
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 65,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-border-offset-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 65,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-border-offset-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 62,
+    "ms": 63,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-icb-vlr-005.xht"
   },
   {
     "kind": "reftest",
-    "ms": 62,
+    "ms": 66,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-icb-vlr-013.xht"
   },
   {
     "kind": "reftest",
-    "ms": 62,
+    "ms": 57,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-icb-vrl-004.xht"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-icb-vrl-012.xht"
   },
   {
     "kind": "reftest",
-    "ms": 61,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-vlr-border-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 56,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-vlr-padding-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 66,
+    "ms": 69,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/astral-bidi/adlam.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 66,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/astral-bidi/cypriot.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
-    "outcome": "pass",
+    "ms": 72,
+    "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/available-size-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 260,
+    "ms": 296,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-dynamic-iframe-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 53,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-isolate-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-normal-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 71,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-table-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-unset-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 195,
+    "ms": 164,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/direction-propagation-body-contain-root.html"
   },
   {
     "kind": "reftest",
-    "ms": 134,
+    "ms": 184,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/dynamic-offset-rtl-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 136,
+    "ms": 212,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/dynamic-offset-rtl-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 135,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/dynamic-offset-vrl-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 128,
+    "ms": 198,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/dynamic-offset-vrl-rtl-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/forms/number-input-vertical-overflow.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 113,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/forms/progress-appearance-native-horizontal-rtl.optional.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 60,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/forms/radio-appearance-native-vertical-lr-baseline.optional.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 65,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/forms/radio-appearance-native-vertical-rl-baseline.optional.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/inline-box-orthogonal-child-with-margins.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 70,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/inline-replaced-vlr-003.xht"
   },
   {
     "kind": "reftest",
-    "ms": 51,
-    "outcome": "fail",
+    "ms": 58,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/inline-replaced-vrl-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 71,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/margin-collapse-vlr-017.xht"
   },
   {
     "kind": "reftest",
-    "ms": 63,
-    "outcome": "pass",
+    "ms": 74,
+    "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/margin-collapse-vrl-034.xht"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 105,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/mongolian-orientation-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 65,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/mongolian-orientation-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/mongolian-span-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 57,
-    "outcome": "fail",
+    "ms": 64,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/orthogonal-cell-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 126,
+    "ms": 271,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/orthogonal-containing-block-height-changes.html"
   },
   {
     "kind": "reftest",
-    "ms": 185,
+    "ms": 212,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/percentage-padding-in-shrink-to-fit.html"
   },
   {
     "kind": "reftest",
-    "ms": 67,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-percentages-replaced-orthogonal-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 61,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/svg-aliasing-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 56,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/svg-aliasing-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 83,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/tcy-white-space-processing-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 62,
-    "outcome": "pass",
+    "ms": 80,
+    "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-combine-upright-compression-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-combine-upright-gen-con-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-combine-upright-inherit-all-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-combine-upright-inherit-all-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 63,
-    "outcome": "fail",
+    "ms": 80,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-combine-upright-shadow.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-combine-upright-sideways-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 75,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-combine-upright-sideways-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-orientation-020.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 71,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-orientation-021.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 66,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-orientation-initial.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 76,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-orientation-mixed-srl-016.xht"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 67,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-orientation-upright-directionality-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 61,
+    "ms": 84,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-orientation-upright-srl-018.xht"
   },
   {
     "kind": "reftest",
-    "ms": 60,
-    "outcome": "fail",
+    "ms": 72,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-shadow-orientation-upright-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
-    "outcome": "fail",
+    "ms": 71,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/two-levels-of-orthogonal-flows-fixed.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 60,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/vlr-text-orientation-sideways-alongside-vlr-floats.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 70,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/vrl-text-orientation-sideways-alongside-vrl-floats.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 75,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/wm-propagation-body-040.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 80,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/wm-propagation-body-044.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 71,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/wm-propagation-body-048.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 71,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/wm-propagation-body-052.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 66,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/wm-propagation-body-contain-root.html"
   },
   {
     "kind": "reftest",
-    "ms": 153,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/wm-propagation-body-dynamic-change-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 130,
+    "ms": 242,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/wm-propagation-body-dynamic-change-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 70,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/writing-mode-horizontal-001l.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/writing-mode-horizontal-001r.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/writing-mode-initial.html"

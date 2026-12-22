@@ -92,6 +92,18 @@ pub(crate) fn install(ctx: &mut Context) -> JsResult<()> {
             ],
         )?;
     }
+    {
+        use super::resource as img; // E143-M1: as an image, for `type=image`
+        define(
+            ctx,
+            "HTMLInputElement",
+            &[],
+            &[
+                ("width", img::get_width, Some(img::set_width)),
+                ("height", img::get_height, Some(img::set_height)),
+            ],
+        )?;
+    }
     define(
         ctx,
         "Text",
@@ -163,7 +175,7 @@ pub(crate) fn install(ctx: &mut Context) -> JsResult<()> {
         define(
             ctx,
             iface,
-            &[("toString", 0, link_to_string)],
+            &[],
             &[
                 ("protocol", get_protocol, Some(set_protocol)),
                 ("host", get_host, Some(set_host)),
@@ -1402,7 +1414,7 @@ fn get_inner_text(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult
     let Some(state) = host.get::<DomState>().filter(|s| std::rc::Rc::ptr_eq(&s.doc, &h.shared)) else {
         return Ok(str_val(&super::node::text_content(&h.shared.borrow(), h.id)));
     };
-    let tree = state.styled();
+    let tree = state.animated(); // E139-M10
     let doc = h.shared.borrow();
     // Not being rendered: the element or one of its ancestors has no box.
     let mut at = Some(h.id);
@@ -1579,19 +1591,6 @@ fn link_set(
         attr_set(this, "href", Some(url.as_str()), ctx)?;
     }
     Ok(JsValue::undefined())
-}
-
-fn link_to_string(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let h = NodeHandle::from_this(this)?;
-    if !matches!(h.shared.borrow().tag_name(h.id), Some("a" | "area")) {
-        return Err(super::type_err(
-            "toString: not an HTMLAnchorElement / HTMLAreaElement",
-        ));
-    }
-    let o = this
-        .as_object()
-        .ok_or_else(|| super::type_err("not an element"))?;
-    o.get(js_string!("href"), ctx)
 }
 
 fn get_protocol(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {

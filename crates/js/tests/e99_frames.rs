@@ -450,6 +450,7 @@ fn a_custom_element_moves_to_a_frame() {
         "<body><iframe id=f></iframe><script>\
          class X extends HTMLElement { go() { return super.closest('body'); } }\
          customElements.define('x-a', X);\
+         onerror = function (m, u, l, c, e) { console.log(m, l, c, e && e.stack) };\
          onload = function () {\
          var d = document.getElementById('f').contentDocument, e = document.createElement('x-a');\
          for (var i = 0; i < 50; i++) document.createElement('i');\
@@ -494,6 +495,20 @@ fn traversals_of_a_frame_do_not_starve_the_page() {
         &files,
     );
     assert_eq!(lines(&out), ["true"]);
+}
+
+/// E143-M6: the window of `<iframe src="javascript:''">` is the one a script got
+/// before that ran, and the element is told of a load.
+#[test]
+fn an_empty_javascript_url_keeps_the_window() {
+    let page = "<iframe id=f src=\"javascript:''\" onload=\"console.log('load')\"></iframe>\
+        <script>var w = window[0];\
+        w.onmessage = function (e) { console.log(e.data, w === window[0]) };\
+        w.postMessage('got', '*')</script>";
+    let out = run(page, &Files(&[]));
+    let mut out = lines(&out);
+    out.sort_unstable();
+    assert_eq!(out, ["got true", "load"]);
 }
 
 /// E144-M10: the pages of two origins send each other messages, ports and
@@ -652,4 +667,25 @@ fn frames_since_reports_changes_only() {
     let (now, frames) = session.frames_since(seen).expect("a frame changed");
     assert_ne!(now, seen);
     assert_eq!(text(&frames[0].doc), "b");
+}
+
+/// E139-M9: the animations of a frame in a frame run by the clock of the page,
+/// where their timer is as well.
+#[test]
+fn animations_end_in_a_nested_frame() {
+    let html = "<body><script>
+        const add = (d) => new Promise((r) => {
+          const f = d.createElement('iframe'); f.onload = () => r(f.contentDocument);
+          d.body.append(f);
+        });
+        (async () => {
+          const d = await add(await add(document)), i = d.createElement('i');
+          d.body.append(i);
+          const how = { duration: 50, fill: 'forwards' };
+          const [a, b] = [1, 2].map(() => i.animate({ opacity: 1 }, how));
+          await a.finished; await b.finished;
+          console.log(a.replaceState, b.replaceState, a.currentTime);
+        })();</script>";
+    let out = run(html, &Files(&[]));
+    assert_eq!(lines(&out), ["removed active 50"]);
 }

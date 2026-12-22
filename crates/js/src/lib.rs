@@ -15,6 +15,7 @@ use std::rc::Rc;
 
 use boa_engine::{Context, JsValue};
 use starfish_dom::{Document, NodeId};
+use starfish_net::csp::Asker; // E143-M9
 use starfish_net::{ResourceLoader, Url};
 use starfish_style::Viewport;
 
@@ -81,8 +82,9 @@ pub struct ScriptError {
 #[derive(Debug, Clone, PartialEq)]
 pub enum HostRequest {
     /// `location.href = …` / `location.assign()` / `location.replace()`: load
-    /// this (already resolved) URL.
-    Navigate(Url),
+    /// this (already resolved) URL. E143-M9: and the document that asked,
+    /// without which a `javascript:` URL does not run.
+    Navigate(Url, Option<Asker>),
     /// `location.reload()`.
     Reload,
     /// `history.back()` (-1) / `history.forward()` (1) / `history.go(n)`.
@@ -148,6 +150,8 @@ pub struct FrameSnapshot {
     pub doc: Document,
     /// Its own child frames.
     pub frames: Vec<FrameSnapshot>,
+    /// E143-M9: the document, as one that asks for a navigation.
+    pub asker: Option<Asker>,
     /// E99-M5: the document itself, as the frame's realm holds it — what the
     /// embedder's default actions (typing, a checkbox toggle, a scroll
     /// offset, the interaction state) write to, and its identity. `None`
@@ -273,6 +277,8 @@ struct Late {
     sheets: Rc<Vec<starfish_css::Stylesheet>>,
     viewport: Viewport,
     realtime: bool,
+    /// E143-M9: the document's (`frames::window_origin`).
+    origin: String,
 }
 
 impl ScriptSession {
@@ -321,10 +327,11 @@ impl ScriptSession {
         let idle = scripts.is_empty() && load_errors.is_empty() && !inspect::has_setup(); // E105-M2
         if idle && !has_inline_handler(&doc, true) {
             let base = base.clone();
+            let origin = frames::window_origin(&base, &doc);
             let session = ScriptSession {
                 inspector: None,
                 messages: Default::default(),
-                late: Some(Box::new(Late { base, loader, sheets, viewport, realtime })),
+                late: Some(Box::new(Late { base, loader, sheets, viewport, realtime, origin })),
                 ctx: None,
                 modifiers: [false; 3],
                 pressed: false,
@@ -354,7 +361,8 @@ impl ScriptSession {
         let Some(late) = self.late.take() else {
             return;
         };
-        let Late { base, loader, sheets, viewport, realtime } = *late;
+        let Late { base, loader, sheets, viewport, realtime, origin } = *late;
+        frames::KNOWN_ORIGIN.set(Some(origin));
         let doc = self.shared.take();
         let none = (Vec::new(), Vec::new());
         let (mut session, _) =
@@ -391,6 +399,7 @@ impl ScriptSession {
         globals::install(&mut ctx, &shared, base, loader, Some(sheets), viewport);
         if realtime {
             dom::timer::set_realtime(&mut ctx);
+            dom::animation::set_live(&ctx); // E139-M1
         }
 
         let messages = inspect::Messages::default(); // E105-M2
@@ -418,8 +427,14 @@ impl ScriptSession {
         // shortcut: kept after a call made by an event or a timer, so that a
         // handler reading on every event stays fast; drop those too (after
         // some idle time) if a long-lived page is found holding them unused.
+        // E139-M2: but for a page with transitions, whose styles the next
+        // change is compared with.
         if let Some(state) = ctx.realm().host_defined().get::<dom::DomState>() {
-            state.shown.take();
+            let mut shown = state.shown.borrow_mut();
+            match shown.as_mut().filter(|_| realtime && dom::animation::watches(&ctx)) {
+                Some(s) => s.root = None,
+                None => *shown = None,
+            }
         }
 
         let outcome = ScriptOutcome {
@@ -671,11 +686,12 @@ impl ScriptSession {
         path: &[NodeId],
         url: &Url,
         post: Option<(String, Vec<u8>)>,
+        asker: Option<&Asker>,
     ) -> EventOutcome {
         let Some(ctx) = self.ctx.as_mut() else {
             return EventOutcome::default();
         };
-        frames::navigate_to(ctx, path, url.clone(), post);
+        frames::navigate_to(ctx, path, url.clone(), post, asker.cloned());
         let mut errors = Vec::new();
         dom::timer::reset_budget(ctx);
         frames::reset_budget(ctx);
@@ -686,6 +702,39 @@ impl ScriptSession {
             console: self.console.take(),
             errors,
         }
+    }
+
+    /// E143-M9: the page's document, as one that asks for a navigation.
+    pub fn asker(&self) -> Option<Asker> {
+        if let Some(ctx) = &self.ctx {
+            return frames::asker(ctx.realm());
+        }
+        let origin = self.late.as_ref()?.origin.clone();
+        Some(Asker { origin, csp: self.shared.borrow().csp().cloned() })
+    }
+
+    /// E143-M6: the user followed a `javascript:` URL: run it in the page.
+    /// E143-M9: if the document that has the link, `asker`, may.
+    // shortcut: a string it gives does not replace the document; add it when a
+    // page is made that way.
+    pub fn run_url(&mut self, url: &Url, asker: Option<&Asker>) -> EventOutcome {
+        self.ensure_context();
+        let Some(ctx) = self.ctx.as_mut() else {
+            return EventOutcome::default();
+        };
+        if !frames::may_run(ctx.realm(), asker) {
+            return EventOutcome::default();
+        }
+        let mut errors = Vec::new();
+        if let Err(e) = dom::script::eval_as(ctx, None, &frames::url_code(url)) {
+            thrown(ctx, &e, &mut errors);
+        }
+        run_microtasks(ctx, &mut errors);
+        dom::timer::reset_budget(ctx);
+        frames::reset_budget(ctx);
+        drain_timers(ctx, &mut errors);
+        self.note_frames();
+        EventOutcome { default_prevented: false, console: self.console.take(), errors }
     }
 
     /// Let `ms` milliseconds of virtual time pass on a real-time session
@@ -705,6 +754,7 @@ impl ScriptSession {
         let mut errors = Vec::new();
         frames::reset_budget(ctx); // E99-M3
         dom::view::reset_budget(ctx); // E105-M3b
+        dom::animation::reset_budget(ctx); // E139-M1
         drain_timers(ctx, &mut errors);
         run_external(ctx, &mut errors); // E102-M1
         deliver_observers(ctx, &mut errors); // E105-M3b
@@ -789,6 +839,20 @@ impl ScriptSession {
             Some(ctx) => dom::animation::overrides(ctx, at_seconds),
             None => starfish_style::AnimationOverrides::default(),
         }
+    }
+
+    /// E139-M2: a style change event: the host changed what the styles
+    /// depend on (the interaction state) without running a script.
+    pub fn style_change(&mut self) {
+        if let Some(ctx) = self.ctx.as_mut() {
+            dom::animation::frame(ctx);
+        }
+    }
+
+    /// E139-M1: the CSS animations and transitions are among
+    /// [`Self::animation_overrides`]: this page has a script context.
+    pub fn has_animations(&self) -> bool {
+        self.ctx.is_some()
     }
 
     /// E99-M1: the child frames this context holds, each with a copy of its
@@ -954,11 +1018,25 @@ fn run_collected(
 ) -> usize {
     let mut executed = 0;
     dom::write::set_loading(ctx, true); // E105-M3b
+    dom::script::scan(ctx); // E143-M5
     for src in scripts {
         // E95-M6: `document.currentScript` is the element while it runs.
-        match dom::script::eval_as(ctx, Some(src.id), &src.code) {
-            Ok(_) => executed += 1,
-            Err(e) => thrown(ctx, &e, errors),
+        let ran = src.code.as_ref().map(|code| dom::script::eval_as(ctx, Some(src.id), code));
+        match ran {
+            Some(Ok(_)) => executed += 1,
+            Some(Err(e)) => thrown(ctx, &e, errors),
+            None => {}
+        }
+        // E143-M5: a microtask checkpoint after each script and its event; what
+        // stays rejected is told of after the last one.
+        for fire in [false, true] {
+            if fire && src.external {
+                let ended = if src.code.is_some() { "load" } else { "error" };
+                dom::script::fire(ctx, src.id, ended);
+            }
+            if let Err(e) = ctx.run_jobs() {
+                thrown(ctx, &e, errors);
+            }
         }
         // E105-M3b: the parser waits for scripts `document.write()` made.
         if dom::write::wrote(ctx) {
@@ -983,14 +1061,7 @@ fn run_to_quiescence(
     // the root of a page still waiting once it has settled; then what its
     // handlers queue runs too.
     if TEST_RENDERED.get() {
-        let doc = shared.borrow();
-        let root = doc.children(doc.root()).into_iter().find(|&n| doc.tag_name(n).is_some());
-        let waiting = root.filter(|&r| {
-            doc.get_attribute(r, "class").is_some_and(|c| {
-                c.split_ascii_whitespace().any(|k| k == "reftest-wait" || k == "test-wait")
-            })
-        });
-        drop(doc);
+        let waiting = waiting_root(&shared.borrow());
         if let Some(root) = waiting {
             let init = EventInit::default();
             let (_, thrown) = dom::event::dispatch_from_host(root, "TestRendered", init, ctx);
@@ -1001,6 +1072,16 @@ fn run_to_quiescence(
             settle_frames(ctx, errors);
         }
     }
+}
+
+/// The root element of a page that waits with the picture of it.
+fn waiting_root(doc: &Document) -> Option<NodeId> {
+    let root = doc.children(doc.root()).into_iter().find(|&n| doc.tag_name(n).is_some());
+    root.filter(|&r| {
+        doc.get_attribute(r, "class").is_some_and(|c| {
+            c.split_ascii_whitespace().any(|k| k == "reftest-wait" || k == "test-wait")
+        })
+    })
 }
 
 thread_local! {
@@ -1076,6 +1157,11 @@ fn load_events(
 
     dom::write::become_ready(ctx, "complete"); // E105-M3b
 
+    // E139-M14: by now a page was shown: what a `load` handler changes may start
+    // a transition, what the scripts before it did not.
+    dom::animation::frame(ctx);
+    run_microtasks(ctx, errors);
+
     // (c) load on window. `<body onload>` maps here (HTML spec).
     {
         let win = ctx.global_object();
@@ -1129,9 +1215,24 @@ fn run_step(ctx: &mut Context, step: &dom::timer::TimerStep, errors: &mut Vec<Sc
 /// and the tasks in the frames' own queues.
 fn drain_timers(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
     frames::run_tasks(ctx, errors);
-    while let Some(step) = dom::timer::next_due_timer(ctx) {
+    loop {
+        animation_frame(ctx, errors);
+        let Some(step) = dom::timer::next_due_timer(ctx) else { return };
         run_step(ctx, &step, errors);
         frames::run_tasks(ctx, errors);
+    }
+}
+
+/// E139-M1: before the clock moves on, the page is shown: a style change
+/// event for the CSS animations and transitions of every realm.
+fn animation_frame(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
+    if dom::timer::quiet(ctx) {
+        if TEST_RENDERED.get() {
+            dom::animation::note_wait(ctx, |doc| waiting_root(doc).is_some());
+        }
+        dom::animation::frame(ctx);
+        frames::in_frames(ctx, dom::animation::frame);
+        run_microtasks(ctx, errors);
     }
 }
 
@@ -1193,6 +1294,7 @@ fn settle(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
             dom::timer::pace(ctx, None);
         }
         // One virtual-time timer, then look at the sources again.
+        animation_frame(ctx, errors);
         let Some(step) = dom::timer::next_due_timer(ctx) else {
             return;
         };
@@ -3863,7 +3965,7 @@ el.remove();\
     }
 
     #[test]
-    fn dataset_set_new_key_helper() {
+    fn dataset_adds_a_key() {
         let (doc, out) = run("<div id='d'></div>\
              <script>document.getElementById('d').dataset.newKey='y'</script>");
         assert!(out.errors.is_empty(), "{:?}", out.errors);
@@ -5049,20 +5151,23 @@ el.remove();\
         let id = find_id_by_tag(&doc, "canvas");
         let ops = doc.canvas_ops(id).unwrap();
         assert_eq!(ops.len(), 3);
-        // 3-arg img: Url, no crop, dst (dx,dy,None,None).
+        let CanvasOp::DrawImage { source: image @ CanvasImageSrc::Image(_), .. } = &ops[0] else {
+            panic!("no image: {:?}", ops[0]);
+        };
+        // 3-arg img: no crop, dst (dx,dy,None,None).
         assert_eq!(
             ops[0],
             CanvasOp::DrawImage {
-                source: CanvasImageSrc::Url("pic.png".to_string()),
+                source: image.clone(),
                 src_rect: None,
                 dst: (1.0, 2.0, None, None),
             }
         );
-        // 5-arg img: Url, no crop, dst with dw/dh.
+        // 5-arg img: no crop, dst with dw/dh.
         assert_eq!(
             ops[1],
             CanvasOp::DrawImage {
-                source: CanvasImageSrc::Url("pic.png".to_string()),
+                source: image.clone(),
                 src_rect: None,
                 dst: (1.0, 2.0, Some(3.0), Some(4.0)),
             }
@@ -5515,7 +5620,7 @@ el.remove();\
             texts(&out.console),
             [
                 "|false|false|false|text||",
-                "||false|false|||",
+                "||false|false|textarea||",
                 "|submit|false|One|One", // E101-M6: a select's value is its option's
                 // E114-M3: a type change out of the value mode "value"
                 // writes the dirty value to the attribute.
@@ -5663,7 +5768,8 @@ el.remove();\
     }
 
     fn nav(url: &str) -> HostRequest {
-        HostRequest::Navigate(Url::parse(url).unwrap())
+        let asker = Asker { origin: "http://example.com".into(), csp: None };
+        HostRequest::Navigate(Url::parse(url).unwrap(), Some(asker))
     }
 
     #[test]

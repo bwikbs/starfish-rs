@@ -66,6 +66,7 @@ fn run(code: &str, ctx: &mut Context) -> JsResult<()> {
             2,
         )
         .function(NativeFunction::from_fn_ptr(bbox), js_string!("bbox"), 1)
+        .function(NativeFunction::from_fn_ptr(transform), js_string!("transform"), 6)
         .function(
             NativeFunction::from_fn_ptr(intervals),
             js_string!("intervals"),
@@ -281,6 +282,36 @@ fn bbox(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> 
     }
 }
 
+/// E148-M4: `transform(element, hasAttribute)`: the `transform-box` of an element a
+/// style moves, or null. `transform(element, attribute, x, y, width, height)`: the
+/// matrix, percentages of that box; `attribute`: the one of the attribute, or null.
+fn transform(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let el = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
+    let Some((s, _)) = super::computed::style_of(&el, None, ctx) else {
+        return Ok(JsValue::null());
+    };
+    let attr = args.get(1).cloned().unwrap_or_default();
+    if args.len() < 6 {
+        let moved = starfish_layout::moves_svg(&s, attr.to_boolean());
+        let of = s.space.as_deref().copied().unwrap_or_default().transform_box;
+        let of = moved.then(|| js_string!(format!("{of:?}")));
+        return Ok(of.map_or(JsValue::null(), JsValue::from));
+    }
+    let mut n = [0f32; 4];
+    for (n, v) in n.iter_mut().zip(&args[2..]) {
+        *n = v.to_number(ctx)? as f32;
+    }
+    let mut m = [0f32; 6];
+    if let Some(a) = attr.as_object() {
+        for (i, m) in m.iter_mut().enumerate() {
+            *m = a.get(i, ctx)?.to_number(ctx)? as f32;
+        }
+    }
+    let bb = starfish_layout::Rect { x: n[0], y: n[1], width: n[2], height: n[3] };
+    let m = starfish_layout::svg_transform(&s, &bb, attr.is_object().then_some(m));
+    Ok(boa_engine::object::builtins::JsArray::from_iter(m.map(JsValue::from), ctx).into())
+}
+
 /// `length(element)`: the length of its path, or null.
 fn length(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let l = with_geometry(args, ctx, |g, doc, id| (g.length)(doc, id))?;
@@ -332,6 +363,7 @@ pub(crate) fn paint_property(
 ) -> Option<String> {
     let &(_, initial, inherited) = PAINT_PROPS.iter().find(|p| p.0 == name)?;
     let sample = sample(state);
+    let styled = state.animated();
     let live = state.doc.borrow();
     let doc = sample
         .as_ref()
@@ -342,9 +374,14 @@ pub(crate) fn paint_property(
     };
     let mut at = Some(el);
     while let Some(n) = at.filter(|&n| doc.tag_name(n).is_some()) {
-        let style = doc
-            .get_attribute(n, "style")
-            .and_then(|s| inline_prop(s, name));
+        let style = match sample.is_some() {
+            true => doc.get_attribute(n, "style").and_then(|s| inline_prop(s, name)),
+            // E139-M3: as the cascade and the animations leave it.
+            false => styled.get(n).and_then(|s| s.svg_text(name)),
+        };
+        if style.as_deref() == Some("initial") {
+            break;
+        }
         let own = style.or_else(|| {
             in_svg(n)
                 .then(|| doc.get_attribute(n, name))
@@ -469,7 +506,7 @@ fn unit_px(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValu
     let Some(state) = host.get::<DomState>() else {
         return Ok(JsValue::null());
     };
-    let tree = state.styled();
+    let tree = state.animated(); // E139-M10
     let root = {
         let doc = state.doc.borrow();
         doc.children(doc.root())

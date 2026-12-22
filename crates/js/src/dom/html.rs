@@ -29,7 +29,8 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
         .function(super::on_arg(super::handler::get), js_string!("handler"), 2) // E108-M2
         .function(super::on_arg(super::handler::set), js_string!("setHandler"), 3)
         .property(js_string!("handlers"), handlers, Attribute::all())
-        .function(NativeFunction::from_fn_ptr(on_toggle), js_string!("onToggle"), 1) // E108-M5
+        .function(NativeFunction::from_fn_ptr(on_element), js_string!("onElement"), 1) // E108-M5
+        .function(super::on_arg(open_in), js_string!("openIn"), 2) // E143-M3
         .function(super::on_arg(top_layer), js_string!("topLayer"), 2)
         .function(super::on_arg(inert), js_string!("inert"), 1)
         .function(super::on_arg(reset), js_string!("reset"), 1) // E114-M3
@@ -48,12 +49,18 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
     shim.call(&JsValue::undefined(), &[document.clone().into(), native.into()], ctx).map(drop)
 }
 
-/// E108-M5: `onToggle(f)`: `f(details, open)` runs when a `<details>` opens or
-/// closes.
-fn on_toggle(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+/// E108-M5: `onElement(f)`: `f(details, open)` runs when a `<details>` opens or
+/// closes. E143-M2: and `f(element)` when a media element, a `<source>` or a
+/// `<track>` comes into a tree or gets a `src`; gives back the hook before.
+pub(crate) fn on_element(
+    _this: &JsValue,
+    args: &[JsValue],
+    ctx: &mut Context,
+) -> JsResult<JsValue> {
     let hook = args.first().and_then(JsValue::as_object).filter(|f| f.is_callable());
     if let Some(state) = ctx.realm().host_defined().get::<super::DomState>() {
-        *state.toggle_hook.borrow_mut() = hook;
+        let before = std::mem::replace(&mut *state.toggle_hook.borrow_mut(), hook);
+        return Ok(before.map_or_else(JsValue::undefined, JsValue::from));
     }
     Ok(JsValue::undefined())
 }
@@ -104,7 +111,7 @@ fn tokens(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVa
     Ok(JsArray::from_iter(words, ctx).into())
 }
 
-/// E146-M4: the child elements of `at` with one of the local names, each with its name.
+/// E146-M4: the child HTML elements of `at` with one of the local names, each with it.
 fn named_kids(
     ctx: &Context,
     h: &NodeHandle,
@@ -114,10 +121,13 @@ fn named_kids(
     let kids = h.shared.borrow().children(at);
     let local = |&c: &NodeId| {
         let tag = h.shared.borrow().tag_name(c)?.to_string();
+        if !tag.contains(':') && !names.contains(&&*tag) {
+            return None; // (a prefix needs a colon)
+        }
         let el = NodeHandle { shared: h.shared.clone(), id: c };
-        // A prefix needs a colon.
-        let tag = if tag.contains(':') { super::members::element_names(ctx, &el).2 } else { tag };
-        names.contains(&&*tag).then_some((c, tag))
+        let (ns, _, local) = super::members::element_names(ctx, &el);
+        let html = ns == super::interfaces::XHTML_NS;
+        (html && names.contains(&&*local)).then_some((c, local))
     };
     kids.iter().filter_map(local).collect()
 }
@@ -271,6 +281,15 @@ fn indeterminate(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsRes
     }
     let on = h.shared.borrow().indeterminate(h.id);
     Ok(on.into())
+}
+
+/// E143-M3: `openIn(target, url)`: load it in the frame `target` names.
+fn open_in(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let target = super::node::arg_str(args, 0, ctx)?;
+    let url = super::node::arg_str(args, 1, ctx)?;
+    let found = starfish_net::Url::parse(&url)
+        .is_ok_and(|url| crate::frames::open_in(ctx, &target, url, None));
+    Ok(found.into())
 }
 
 /// `submit(form or submitter)`: the embedder navigates.

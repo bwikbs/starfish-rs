@@ -346,7 +346,11 @@
         if (body !== null) return children(set(new CSSLayerBlockRule(KEY), { _name: rest }));
         return rest ? set(new CSSLayerStatementRule(KEY), { _names: rest.split(',').map((n) => n.trim()) }) : null;
       case 'keyframes': case '-webkit-keyframes': {
-        if (body === null || !rest) return null;
+        // E139-M6: one name, no CSS-wide keyword.
+        const word = /^(none|default|initial|inherit|unset|revert|revert-layer)$/i.test(rest);
+        const ident = /^(?!-?\d)(?:[\w-]|[^\x00-\x7f]|\\.)+$/.test(rest) && !word;
+        const string = /^("(?:[^"\\]|\\.)+"|'(?:[^'\\]|\\.)+')$/.test(rest);
+        if (body === null || !ident && !string) return null;
         const r = set(new CSSKeyframesRule(KEY), { _name: rest.replace(/^(['"])(.*)\1$/, '$2') });
         r._rules = scan(body).filter((f) => f.body !== null && keyText(f.prelude)).map((f) => keyframe(keyText(f.prelude), f.body, r));
         return r;

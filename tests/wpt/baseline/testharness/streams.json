@@ -1,1 +1,586 @@
-[{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"CountQueuingStrategy size should be different for objects in different realms","pass":false},{"message":null,"name":"ByteLengthQueuingStrategy size should be different for objects in different realms","pass":false}],"url":"http://web-platform.test:8000/streams/queuing-strategies-size-function-per-global.window.html"},{"kind":"testharness","ms":0,"outcome":"error","subtests":[],"url":"http://web-platform.test:8000/streams/queuing-strategies.any.html"},{"kind":"testharness","ms":0,"outcome":"error","subtests":[],"url":"http://web-platform.test:8000/streams/queuing-strategies.any.worker.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Readable stream: throwing strategy.size getter","pass":false},{"message":null,"name":"Readable stream: strategy.size errors the stream and then throws","pass":false},{"message":null,"name":"Readable stream: strategy.size errors the stream and then returns Infinity","pass":false},{"message":null,"name":"Readable stream: throwing strategy.size method","pass":false},{"message":null,"name":"Readable stream: throwing strategy.highWaterMark getter","pass":false},{"message":null,"name":"Readable stream: invalid strategy.highWaterMark","pass":false},{"message":null,"name":"Readable stream: invalid strategy.size return value","pass":false},{"message":null,"name":"Readable stream: invalid strategy.size return value when pulling","pass":false}],"url":"http://web-platform.test:8000/streams/readable-streams/bad-strategies.any.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Readable stream: throwing strategy.size getter","pass":false},{"message":null,"name":"Readable stream: strategy.size errors the stream and then throws","pass":false},{"message":null,"name":"Readable stream: strategy.size errors the stream and then returns Infinity","pass":false},{"message":null,"name":"Readable stream: throwing strategy.size method","pass":false},{"message":null,"name":"Readable stream: throwing strategy.highWaterMark getter","pass":false},{"message":null,"name":"Readable stream: invalid strategy.highWaterMark","pass":false},{"message":null,"name":"Readable stream: invalid strategy.size return value","pass":false},{"message":null,"name":"Readable stream: invalid strategy.size return value when pulling","pass":false}],"url":"http://web-platform.test:8000/streams/readable-streams/bad-strategies.any.worker.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"underlyingSource argument should be converted after queuingStrategy argument","pass":false}],"url":"http://web-platform.test:8000/streams/readable-streams/constructor.any.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"underlyingSource argument should be converted after queuingStrategy argument","pass":false}],"url":"http://web-platform.test:8000/streams/readable-streams/constructor.any.worker.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Can construct a readable stream with a valid CountQueuingStrategy","pass":false},{"message":null,"name":"Correctly governs a ReadableStreamController's desiredSize property (HWM = 0)","pass":false},{"message":null,"name":"Correctly governs a ReadableStreamController's desiredSize property (HWM = 1)","pass":false},{"message":null,"name":"Correctly governs a ReadableStreamController's desiredSize property (HWM = 4)","pass":false}],"url":"http://web-platform.test:8000/streams/readable-streams/count-queuing-strategy-integration.any.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Can construct a readable stream with a valid CountQueuingStrategy","pass":false},{"message":null,"name":"Correctly governs a ReadableStreamController's desiredSize property (HWM = 0)","pass":false},{"message":null,"name":"Correctly governs a ReadableStreamController's desiredSize property (HWM = 1)","pass":false},{"message":null,"name":"Correctly governs a ReadableStreamController's desiredSize property (HWM = 4)","pass":false}],"url":"http://web-platform.test:8000/streams/readable-streams/count-queuing-strategy-integration.any.worker.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Floating point arithmetic must manifest near NUMBER.MAX_SAFE_INTEGER (total ends up positive)","pass":false},{"message":null,"name":"Floating point arithmetic must manifest near 0 (total ends up positive, but clamped)","pass":false},{"message":null,"name":"Floating point arithmetic must manifest near 0 (total ends up positive, and not clamped)","pass":false},{"message":null,"name":"Floating point arithmetic must manifest near 0 (total ends up zero)","pass":false}],"url":"http://web-platform.test:8000/streams/readable-streams/floating-point-total-queue-size.any.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Floating point arithmetic must manifest near NUMBER.MAX_SAFE_INTEGER (total ends up positive)","pass":false},{"message":null,"name":"Floating point arithmetic must manifest near 0 (total ends up positive, but clamped)","pass":false},{"message":null,"name":"Floating point arithmetic must manifest near 0 (total ends up positive, and not clamped)","pass":false},{"message":null,"name":"Floating point arithmetic must manifest near 0 (total ends up zero)","pass":false}],"url":"http://web-platform.test:8000/streams/readable-streams/floating-point-total-queue-size.any.worker.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"sending one chunk through a transferred stream should work","pass":false},{"message":null,"name":"sending ten chunks through a transferred stream should work","pass":false},{"message":null,"name":"sending ten chunks one at a time should work","pass":false},{"message":null,"name":"sending ten chunks on demand should work","pass":false},{"message":null,"name":"transferring a stream should relieve backpressure","pass":false},{"message":null,"name":"transferring a stream should add one chunk to the queue size","pass":false},{"message":null,"name":"the extra queue from transferring is counted in chunks","pass":false},{"message":null,"name":"cancel should be propagated to the original","pass":false},{"message":null,"name":"cancel should abort a pending read()","pass":false},{"message":null,"name":"stream cancel should not wait for underlying source cancel","pass":false},{"message":null,"name":"serialization should not happen until the value is read","pass":false},{"message":null,"name":"transferring a non-serializable chunk should error both sides","pass":false},{"message":null,"name":"errors should be passed through","pass":false},{"message":null,"name":"race between cancel() and error() should leave sides in different states","pass":false},{"message":null,"name":"race between cancel() and close() should be benign","pass":false},{"message":null,"name":"race between cancel() and enqueue() should be benign","pass":false}],"url":"http://web-platform.test:8000/streams/transferable/readable-stream.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"window.postMessage should be able to transfer a ReadableStream","pass":false},{"message":null,"name":"port.postMessage should be able to transfer a ReadableStream","pass":false},{"message":null,"name":"the same ReadableStream posted multiple times should arrive together","pass":false},{"message":null,"name":"transfer to and from an iframe should work","pass":false}],"url":"http://web-platform.test:8000/streams/transferable/window.html"}]
+[
+  {
+    "kind": "testharness",
+    "ms": 234,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CountQueuingStrategy size should be different for objects in different realms",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ByteLengthQueuingStrategy size should be different for objects in different realms",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/streams/queuing-strategies-size-function-per-global.window.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 147,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CountQueuingStrategy: Can construct a with a valid high water mark",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CountQueuingStrategy: Constructor behaves as expected with strange arguments",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CountQueuingStrategy: highWaterMark constructor values are converted per the unrestricted double rules",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CountQueuingStrategy: size is the same function across all instances",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CountQueuingStrategy: size should have the right name",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CountQueuingStrategy: subclassing should work correctly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CountQueuingStrategy: size should not have a prototype property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ByteLengthQueuingStrategy: Can construct a with a valid high water mark",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ByteLengthQueuingStrategy: Constructor behaves as expected with strange arguments",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ByteLengthQueuingStrategy: highWaterMark constructor values are converted per the unrestricted double rules",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ByteLengthQueuingStrategy: size is the same function across all instances",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ByteLengthQueuingStrategy: size should have the right name",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ByteLengthQueuingStrategy: subclassing should work correctly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ByteLengthQueuingStrategy: size should not have a prototype property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CountQueuingStrategy: size should not be a constructor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ByteLengthQueuingStrategy: size should not be a constructor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CountQueuingStrategy: size should have the right length",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ByteLengthQueuingStrategy: size should have the right length",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CountQueuingStrategy: size behaves as expected with strange arguments",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ByteLengthQueuingStrategy: size behaves as expected with strange arguments",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/streams/queuing-strategies.any.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 4276,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CountQueuingStrategy: Can construct a with a valid high water mark",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CountQueuingStrategy: Constructor behaves as expected with strange arguments",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CountQueuingStrategy: highWaterMark constructor values are converted per the unrestricted double rules",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CountQueuingStrategy: size is the same function across all instances",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CountQueuingStrategy: size should have the right name",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CountQueuingStrategy: subclassing should work correctly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CountQueuingStrategy: size should not have a prototype property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ByteLengthQueuingStrategy: Can construct a with a valid high water mark",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ByteLengthQueuingStrategy: Constructor behaves as expected with strange arguments",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ByteLengthQueuingStrategy: highWaterMark constructor values are converted per the unrestricted double rules",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ByteLengthQueuingStrategy: size is the same function across all instances",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ByteLengthQueuingStrategy: size should have the right name",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ByteLengthQueuingStrategy: subclassing should work correctly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ByteLengthQueuingStrategy: size should not have a prototype property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CountQueuingStrategy: size should not be a constructor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ByteLengthQueuingStrategy: size should not be a constructor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CountQueuingStrategy: size should have the right length",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ByteLengthQueuingStrategy: size should have the right length",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CountQueuingStrategy: size behaves as expected with strange arguments",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ByteLengthQueuingStrategy: size behaves as expected with strange arguments",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/streams/queuing-strategies.any.worker.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 162,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Readable stream: throwing strategy.size getter",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Readable stream: strategy.size errors the stream and then throws",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Readable stream: strategy.size errors the stream and then returns Infinity",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Readable stream: throwing strategy.size method",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Readable stream: throwing strategy.highWaterMark getter",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Readable stream: invalid strategy.highWaterMark",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Readable stream: invalid strategy.size return value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Readable stream: invalid strategy.size return value when pulling",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/streams/readable-streams/bad-strategies.any.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 4238,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Readable stream: throwing strategy.size getter",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Readable stream: strategy.size errors the stream and then throws",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Readable stream: strategy.size errors the stream and then returns Infinity",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Readable stream: throwing strategy.size method",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Readable stream: throwing strategy.highWaterMark getter",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Readable stream: invalid strategy.highWaterMark",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Readable stream: invalid strategy.size return value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Readable stream: invalid strategy.size return value when pulling",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/streams/readable-streams/bad-strategies.any.worker.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 132,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "underlyingSource argument should be converted after queuingStrategy argument",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/streams/readable-streams/constructor.any.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 4233,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "underlyingSource argument should be converted after queuingStrategy argument",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/streams/readable-streams/constructor.any.worker.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 147,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Can construct a readable stream with a valid CountQueuingStrategy",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Correctly governs a ReadableStreamController's desiredSize property (HWM = 0)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Correctly governs a ReadableStreamController's desiredSize property (HWM = 1)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Correctly governs a ReadableStreamController's desiredSize property (HWM = 4)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/streams/readable-streams/count-queuing-strategy-integration.any.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 4224,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Can construct a readable stream with a valid CountQueuingStrategy",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Correctly governs a ReadableStreamController's desiredSize property (HWM = 0)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Correctly governs a ReadableStreamController's desiredSize property (HWM = 1)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Correctly governs a ReadableStreamController's desiredSize property (HWM = 4)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/streams/readable-streams/count-queuing-strategy-integration.any.worker.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 142,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Floating point arithmetic must manifest near NUMBER.MAX_SAFE_INTEGER (total ends up positive)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Floating point arithmetic must manifest near 0 (total ends up positive, but clamped)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Floating point arithmetic must manifest near 0 (total ends up positive, and not clamped)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Floating point arithmetic must manifest near 0 (total ends up zero)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/streams/readable-streams/floating-point-total-queue-size.any.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 4239,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Floating point arithmetic must manifest near NUMBER.MAX_SAFE_INTEGER (total ends up positive)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Floating point arithmetic must manifest near 0 (total ends up positive, but clamped)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Floating point arithmetic must manifest near 0 (total ends up positive, and not clamped)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Floating point arithmetic must manifest near 0 (total ends up zero)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/streams/readable-streams/floating-point-total-queue-size.any.worker.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 152,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "sending one chunk through a transferred stream should work",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "sending ten chunks through a transferred stream should work",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "sending ten chunks one at a time should work",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "sending ten chunks on demand should work",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "transferring a stream should relieve backpressure",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "transferring a stream should add one chunk to the queue size",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "the extra queue from transferring is counted in chunks",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "cancel should be propagated to the original",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "cancel should abort a pending read()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "stream cancel should not wait for underlying source cancel",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "serialization should not happen until the value is read",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "transferring a non-serializable chunk should error both sides",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "errors should be passed through",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "race between cancel() and error() should leave sides in different states",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "race between cancel() and close() should be benign",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "race between cancel() and enqueue() should be benign",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/streams/transferable/readable-stream.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 243,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "window.postMessage should be able to transfer a ReadableStream",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "port.postMessage should be able to transfer a ReadableStream",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "the same ReadableStream posted multiple times should arrive together",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "transfer to and from an iframe should work",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/streams/transferable/window.html"
+  }
+]

@@ -40,6 +40,73 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 140–142, 144 — every list (2026-12-23, release, `--jobs 6`)
+
+Inline text and its spacing, writing modes with grid and flex, fragmentation and
+containment, DOM and network APIs (`docs/ROADMAP-epic140.md`, `-epic141.md`,
+`-epic142.md`, `-epic144.md`), and the two fixes after them (#22, #23), one run
+for all; the lists with columns again after #23. The 37 lists that changed
+(`css_css-align` for the worse) are copied into
+`tests/wpt/baseline/`: 337 more tests pass and 503 more subtests.
+
+| List | Kind | Tests |
+|---|---|---|
+| `css_CSS2` | reftest | 2848 → 2853 / 2936 |
+| `css_css-align` | reftest | 10 → 9 / 14 |
+| `css_css-break` | reftest | 21 → 33 / 34 |
+| `css_css-contain` | reftest | 158 → 169 / 175 |
+| `css_css-flexbox` | reftest | 499 → 512 / 517 |
+| `css_css-gaps` | reftest | 11 → 13 / 16 |
+| `css_css-grid` | reftest | 189 → 201 / 222 |
+| `css_css-inline` | reftest | 37 → 40 / 51 |
+| `css_css-logical` | reftest | 0 → 4 / 5 |
+| `css_css-multicol` | reftest | 67 → 78 / 79 |
+| `css_css-overflow` | reftest | 120 → 125 / 137 |
+| `css_css-ruby` | reftest | 28 → 29 / 37 |
+| `css_css-text` | reftest | 479 → 557 / 607 |
+| `css_css-writing-modes` | reftest | 53 → 55 / 67 |
+| `css_scrolling` | testdriver | 5 → 5 / 89; subtests 15 → 16 |
+| `css_css-box` | testharness | 26 → 28 / 29; subtests 218 → 222 |
+| `css_css-flexbox` | testharness | 77 → 87 / 88; subtests 204 → 230 |
+| `css_css-flexbox-1_dev_basic` | testharness | 70 → 71 / 71; subtests 70 → 71 |
+| `css_css-grid` | testharness | 51 → 53 / 53; subtests 167 → 171 |
+| `css_css-overflow` | testharness | 15 → 20 / 24; subtests 43 → 54 |
+| `css_css-tables` | testharness | 28 → 29 / 32; subtests 68 → 70 |
+| `css_css-text` | testharness | 97 → 116 / 122; subtests 846 → 911 |
+| `css_css-writing-modes` | testharness | 5 → 6 / 6; subtests 13 → 15 |
+| `css_shadow_basic` | testharness | 18 → 19 / 22; subtests 25 → 26 |
+| `custom-elements` | testharness | 6 → 20 / 24; subtests 64 → 140 |
+| `dom_abort` | testharness | 3 → 5 / 5; subtests 35 → 37 |
+| `dom_basic` | testharness | 143 → 149 / 179; subtests 1469 → 1485 |
+| `dom_parsing_basic` | testharness | 4 → 6 / 9; subtests 74 → 80 |
+| `encoding_api` | testharness | 18 → 18 / 23; subtests 11750 → 11763 |
+| `fetch_basic` | testharness | 45 → 53 / 61; subtests 923 → 955 |
+| `html_basic` | testharness | 356 → 369 / 566; subtests 2890 → 2904 |
+| `html_iframe` | testharness | 39 → 47 / 102; subtests 404 → 421 |
+| `mixed-content` | testharness | 2 → 3 / 7; subtests 34 → 35 |
+| `shadow_dom_basic` | testharness | 28 → 29 / 32; subtests 242 → 243 |
+| `streams` | testharness | 0 → 13 / 13; subtests 0 → 96 |
+| `websocket` | testharness | 198 → 256 / 261; subtests 636 → 707 |
+| `xhr_basic` | testharness | 110 → 121 / 141; subtests 609 → 650 |
+
+Lost:
+
+- reftests, 11, each explained under "Left" in the roadmap of its epic:
+  `word-break-normal-ja-004`, `available-size-011` (140);
+  `row-subgrid-grid-gap-010`, `-011`, `margin-collapse-vrl-034`,
+  `text-combine-upright-compression-005`, `ruby-intra-level-whitespace-003`,
+  `ruby-justification-001`, `ruby-line-break-suppression-005`,
+  `ruby-reflow-001-transparentruby` (141);
+  `align-content-block-overflow-000` (142).
+- Not in the new baseline, as they should pass:
+  `web-animations/…/update-and-send-events-replacement` (34 subtests), since in
+  a frame inside a frame `Animation.finished` never settles after Epic 144
+  (Epic 139 rewrites that clock); the crashtest
+  `CSS2/floats/crashtests/firefox-bug-1904428` (columns on nearly every
+  element) takes about 19 s on a loaded machine, 0.1 s before Epic 142; and
+  `css-grid/parsing/grid-template-columns-crash` takes 34 s, as it did before,
+  so whether it ends in the 20 s is up to the machine.
+
 ## Epic 133–138 — every list (2026-12-22, release, `--jobs 6`)
 
 Six areas worked on at once: floats and static positions, inline text,

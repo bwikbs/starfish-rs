@@ -3,6 +3,7 @@
 
 use std::ops::Range;
 
+use starfish_net::csp::Asker; // E143-M9
 use starfish_net::{CachingLoader, LoadError, ResourceLoader, RouterLoader};
 use starfish_paint::{
     CaretMove, HostRequest, Interaction, MediaPrefs, NodeId, Page, PageInfo, Pixmap, SelectOption,
@@ -114,6 +115,9 @@ impl Doc for PageDoc {
         let at = self.at_seconds + seconds;
         self.page.render_changed_into(width, at, Some(rows), have)
     }
+    fn animating(&self, seconds: f32) -> bool {
+        self.page.animating(self.at_seconds + seconds) // E139-M16
+    }
     fn raster(&self, rows: Range<u32>) -> Option<Pixmap> {
         self.page.raster_rows(rows)
     }
@@ -206,6 +210,9 @@ impl Doc for PageDoc {
     }
     fn scroll_by(&mut self, node: NodeId, dx: f32, dy: f32) -> bool {
         self.page.scroll_by(node, dx, dy)
+    }
+    fn run_url(&mut self, url: &Url, asker: Option<&Asker>) -> bool {
+        self.page.run_url(url, asker) // E143-M6
     }
     fn navigate_frame(&mut self, node: NodeId, to: &Submission) -> bool {
         self.page.navigate_frame(node, to) // E99-M5

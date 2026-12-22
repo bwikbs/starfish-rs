@@ -147,7 +147,7 @@ fn run(html: &str, css: &str, seed: u64) -> usize {
     answered
 }
 
-const HTML: [&str; 3] = [
+const HTML: [&str; 4] = [
     "<html><body><div class=a id=x><p class=b>one <span class=c>two</span></p>\
      <p>three</p><ul><li>1</li><li class=a>2</li><li>3</li><li>4</li></ul></div>\
      <div class=d><span>s</span><i>i</i><b></b></div><p class='c d'>tail</p></body></html>",
@@ -158,9 +158,12 @@ const HTML: [&str; 3] = [
     "<html><body><section class=a><h1>t</h1><div class=b><div class=c><p>deep</p>\
      <p class=d>deeper <em>em</em></p></div></div><p></p></section>\
      <section class=b><p class=a>x</p><p class=b>y</p><p class=c>z</p></section></body></html>",
+    // E139-M18: siblings that stay (no `:has()`, which reads them all).
+    "<html><body><div class=a><p>1</p><p class=b>2</p><span>3</span><p>4</p><li>5</li></div>\
+     <ul class=d><li>1</li><li class=a>2</li><li>3</li><li>4</li></ul></body></html>",
 ];
 
-const CSS: [&str; 3] = [
+const CSS: [&str; 4] = [
     // Combinators and structural pseudo-classes.
     ".a .b { color: red } .a > p { margin-left: 4px } .b + p { color: green }
      .a ~ .d span { font-size: 20px } li:nth-child(2n) { background-color: silver }
@@ -185,6 +188,9 @@ const CSS: [&str; 3] = [
      .b .c .d { color: navy } p:empty + section p { color: olive } [data-k] p { color: gray }
      h1::before { counter-increment: h 2; content: counter(h) }
      .e > * { display: inline-block } .a.b { width: 50% } h1 ~ p { line-height: 2 }",
+    ".a + .b span { color: red } p:first-child { color: blue } p ~ li { margin-left: 4px }
+     li:not(:last-child) { padding: 2px } div > :nth-child(3) p { color: teal }
+     :is(p:only-of-type, .c) { opacity: 0.5 } .d + * > * { font-size: 20px }",
 ];
 
 #[test]

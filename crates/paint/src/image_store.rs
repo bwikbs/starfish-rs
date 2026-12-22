@@ -206,6 +206,18 @@ impl<'a> ImageStore<'a> {
         entry.image.as_ref()
     }
 
+    /// E143-M10: decode an image a canvas has (`peek_drawn` gives it).
+    #[cfg(feature = "canvas")]
+    pub(crate) fn get_drawn(&mut self, image: &starfish_dom::CanvasImage) {
+        let used = self.pass;
+        let new = || Entry { image: decode(&image.bytes, true), used, again: true };
+        self.cache.entry(drawn_key(image)).or_insert_with(new).used = used;
+    }
+
+    pub(crate) fn peek_drawn(&self, image: &starfish_dom::CanvasImage) -> Option<&DecodedImage> {
+        self.cache.get(&drawn_key(image))?.image.as_ref()
+    }
+
     /// E104-M3: what `get` hands out from here on is what the page shows now.
     pub(crate) fn next_pass(&mut self) {
         self.pass += 1;
@@ -276,6 +288,11 @@ impl starfish_layout::ImageSource for ImageStore<'_> {
         let svg = self.peek_svg(src).map(|p| p.natural);
         svg.or_else(|| self.intrinsic_size(src).map(|(w, h)| starfish_layout::NaturalSize::of(w, h)))
     }
+}
+
+/// E143-M10: no page has such a URL: the scheme is ours, and nothing is loaded.
+fn drawn_key(image: &starfish_dom::CanvasImage) -> Url {
+    Url::parse(&format!("starfish-canvas:{}", image.id)).expect("a valid URL")
 }
 
 /// True if `url`'s last path segment ends with `.svg` (case-insensitive), or it
