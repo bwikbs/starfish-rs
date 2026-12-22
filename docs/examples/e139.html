@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Epic 139: animations and transitions</title>
+<style>
+  body { font: 14px sans-serif; margin: 20px; width: 560px }
+  h2 { font-size: 15px; margin: 18px 0 6px }
+  .row { display: flex; gap: 12px }
+  .row > div { width: 100px; height: 60px; padding: 6px; box-sizing: border-box;
+    background: steelblue; color: white }
+  @keyframes grow { from { width: 60px } to { width: 160px } }
+  @keyframes text {
+    to { letter-spacing: 6px; text-shadow: 3px 3px 4px black; border-radius: 30px }
+  }
+  @keyframes size { from { font-size: 8px } to { font-size: 24px } }
+  .grow { animation: grow 4s linear infinite alternate }
+  .text { animation: text 4s linear infinite alternate }
+  .size { animation: size 4s linear infinite alternate }
+  .size span { padding: 0.2em; background: crimson }
+  .held { opacity: 0.5 !important; animation: fade 4s infinite }
+  @keyframes fade { to { opacity: 1 } }
+  #hover { transition: background-color 0.6s, transform 0.6s }
+  #hover:hover { background-color: seagreen; transform: rotate(10deg) }
+  #tip::before { content: "::before"; background: crimson }
+</style>
+<h2>The script side decides: paused at half, cancelled, a new duration</h2>
+<div class="row">
+  <div class="grow" id="paused">paused</div>
+  <div class="grow" id="cancelled">cancelled</div>
+  <div class="grow" id="slower">slower</div>
+</div>
+<h2>Any property, what depends on the font size, <code>!important</code></h2>
+<div class="row">
+  <div class="text">text</div>
+  <div class="size">em <span>child</span></div>
+  <div class="held">held at 0.5</div>
+</div>
+<h2>Transitions with their events, an animated pseudo-element, <code>commitStyles()</code></h2>
+<div class="row">
+  <div id="hover">hover me</div>
+  <div id="tip"></div>
+  <div id="kept">kept</div>
+</div>
+<p id="log">no event yet</p>
+<script>
+  const of = (id) => document.getElementById(id);
+  const [paused] = of('paused').getAnimations();
+  paused.pause();
+  paused.currentTime = 2000;
+  of('cancelled').getAnimations()[0].cancel();
+  of('slower').getAnimations()[0].effect.updateTiming({ duration: 12000 });
+  for (const type of ['transitionrun', 'transitionend', 'transitioncancel']) {
+    of('hover').addEventListener(type, (e) => {
+      of('log').textContent = `${type}: ${e.propertyName}, ${e.elapsedTime}s`;
+    });
+  }
+  of('tip').animate({ paddingLeft: ['0px', '40px'] },
+    { duration: 2000, iterations: Infinity, direction: 'alternate', pseudoElement: '::before' });
+  const kept = of('kept').animate({ backgroundColor: 'darkorange' }, 1);
+  kept.finish();
+  kept.commitStyles();
+  kept.cancel();
+</script>
