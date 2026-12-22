@@ -6534,11 +6534,15 @@ fn unicode_bidi_of(comps: &[Component]) -> Option<UnicodeBidi> {
 }
 
 /// `letter-spacing` / `word-spacing`: `<length>` (px/em/rem → px) or `normal` → 0.
-/// `%` is out of scope → `None` (ignored).
+/// E140-M8: a percentage is of the font size (CSS Text 4 §8.1, §8.2).
+// shortcut: resolved here, so inherited as a length; keep a `LengthPct` when a
+// page has a percentage on an ancestor in another font size.
 fn spacing_of(comps: &[Component], em: f32, rem: f32, vp: Viewport) -> Option<f32> {
     match comps {
         [Component::Keyword(k)] if k.eq_ignore_ascii_case("normal") => Some(0.0),
-        _ => as_px_with(comps, em, rem, vp),
+        [c] => as_px_with(comps, em, rem, vp)
+            .or_else(|| comp_length_pct(c, em, rem, vp).map(|l| l.resolve(em))),
+        _ => None,
     }
 }
 
@@ -9103,12 +9107,10 @@ mod e107_m7_tests {
             assert_eq!(declaration_valid(p, v), Some(false), "{p}: {v}");
         }
         // Valid values the cascade doesn't apply stay undecided (E98-M6).
-        for (p, v) in [
-            ("float", "inline-end"),
-            ("letter-spacing", "calc(4% + 5px)"),
-        ] {
-            assert_eq!(declaration_valid(p, v), None, "{p}: {v}");
-        }
+        assert_eq!(declaration_valid("float", "inline-end"), None);
+        // E140-M8
+        assert_eq!(declaration_valid("letter-spacing", "calc(4% + 5px)"), Some(true));
+        assert_eq!(declaration_valid("word-spacing", "20"), Some(false));
         assert_eq!(declaration_valid("--x", "anything"), Some(true));
         assert_eq!(declaration_valid("width", "var(--w)"), None);
         assert_eq!(declaration_valid("no-such-property", "1"), None);

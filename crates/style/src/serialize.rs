@@ -48,6 +48,10 @@ pub fn value(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<Strin
 
 /// A longhand's value: what the engine computes, or Chrome's initial one.
 fn longhand(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String> {
+    // E140-M8: a legacy name alias (CSS Text 3 §5.5).
+    if name == "word-wrap" {
+        return longhand(c, used, "overflow-wrap");
+    }
     if let Some(physical) = physical(c, name) {
         return longhand(c, used, &physical);
     }
