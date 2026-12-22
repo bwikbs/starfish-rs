@@ -1030,8 +1030,10 @@ pub(crate) fn layout_block_children(
         if vertical {
             // The inline axis is HEIGHT, normally resolved after children: a
             // definite one is what the lines wrap in. E141-M6: else the box is as
-            // high as its longest line, at most the viewport.
-            let most = || clamp_height(cache.viewport_height, self_style, None, pb_v(b));
+            // high as its longest line, at most its containing block (E140-M4) or,
+            // where that has no height either, the viewport (Writing Modes 4 §7.3.1).
+            let room = b.cb_height.filter(|h| *h > 0.0).unwrap_or(cache.viewport_height);
+            let most = || clamp_height(room, self_style, b.cb_height, pb_v(b));
             b.dimensions.content.height = own_h.unwrap_or_else(most);
         }
         let ext = layout_inline(b, doc, styled, m, images, child_floats, cache);

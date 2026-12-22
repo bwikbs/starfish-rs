@@ -849,6 +849,35 @@ pub enum LineBreak {
     Anywhere,
 }
 
+/// E140-M2: `text-spacing-trim` (CSS Text 4 §8.6). Initial `Normal`; INHERITED.
+/// `auto` is laid out as `normal`.
+// shortcut: not the values that name one position (`space-start`, `trim-adjacent`,
+// `allow-end`…); no browser has them yet.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TextSpacingTrim {
+    Normal,
+    Auto,
+    SpaceAll,
+    SpaceFirst,
+    TrimStart,
+    TrimBoth,
+    TrimAll,
+}
+
+/// E140-M2: the keywords of `font-variant-east-asian` and the features they turn
+/// on, in the order they are serialized; one of the first six, one of the next two.
+pub(crate) const EAST_ASIAN: [(&str, &[u8; 4]); 9] = [
+    ("jis78", b"jp78"),
+    ("jis83", b"jp83"),
+    ("jis90", b"jp90"),
+    ("jis04", b"jp04"),
+    ("simplified", b"smpl"),
+    ("traditional", b"trad"),
+    ("full-width", b"fwid"),
+    ("proportional-width", b"pwid"),
+    ("ruby", b"ruby"),
+];
+
 /// `word-break`. Initial `Normal`; INHERITED (E22-M1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WordBreak {
@@ -2232,6 +2261,8 @@ pub struct ComputedStyle {
     pub font_variant_ligatures: FontVariantLigatures,
     /// `font-variant-numeric` (E46-M2) — INHERITED. 1 byte.
     pub font_variant_numeric: FontVariantNumeric,
+    /// E140-M2: `font-variant-east-asian` — INHERITED. Bit i: `EAST_ASIAN[i]`.
+    pub(crate) font_variant_east_asian: u16,
     /// `font-variation-settings` (E46-M3) — INHERITED. `None` = `normal` (no
     /// explicit variation axes). Boxed so the (rare) axis list doesn't grow
     /// `ComputedStyle`, which is held on the recursive layout stack. Each entry
@@ -2308,6 +2339,7 @@ pub struct ComputedStyle {
     pub white_space: WhiteSpace,
     pub word_break: WordBreak,
     pub line_break: LineBreak, // E109-M4
+    pub text_spacing_trim: TextSpacingTrim, // E140-M2
     pub overflow_wrap: OverflowWrap,
     pub tab_size: TabSize,
     /// `hyphens` (E22-M3). Inherited; initial `Manual`.
@@ -2636,6 +2668,7 @@ pub const REFLOW_FIELDS: &[&str] = &[
     "text_justify", "font_family", "font_feature_settings", "font_kerning", "font_variant_caps",
     "font_variant_ligatures", "font_variant_numeric", "font_variation_settings",
     "letter_spacing", "word_spacing", "word_break", "line_break", "overflow_wrap", "tab_size", "hyphens",
+    "font_variant_east_asian", "text_spacing_trim",
     "hanging_punctuation_first", "text_wrap", "text_decoration_line",
     "text_decoration_propagated", "text_emphasis", "text_emphasis_over", "text_overflow",
     "scrollbar_width", "scrollbar_gutter", "line_clamp", "top", "right", "bottom", "left",
@@ -2748,11 +2781,15 @@ impl ComputedStyle {
                 "font_variant_caps" => self.font_variant_caps.clone_from(&old.font_variant_caps),
                 "font_variant_ligatures" => self.font_variant_ligatures.clone_from(&old.font_variant_ligatures),
                 "font_variant_numeric" => self.font_variant_numeric.clone_from(&old.font_variant_numeric),
+                "font_variant_east_asian" => {
+                    self.font_variant_east_asian = old.font_variant_east_asian;
+                }
                 "font_variation_settings" => self.font_variation_settings.clone_from(&old.font_variation_settings),
                 "letter_spacing" => self.letter_spacing.clone_from(&old.letter_spacing),
                 "word_spacing" => self.word_spacing.clone_from(&old.word_spacing),
                 "word_break" => self.word_break.clone_from(&old.word_break),
                 "line_break" => self.line_break.clone_from(&old.line_break),
+                "text_spacing_trim" => self.text_spacing_trim = old.text_spacing_trim,
                 "overflow_wrap" => self.overflow_wrap.clone_from(&old.overflow_wrap),
                 "tab_size" => self.tab_size.clone_from(&old.tab_size),
                 "hyphens" => self.hyphens.clone_from(&old.hyphens),
@@ -3009,8 +3046,20 @@ impl ComputedStyle {
             FontVariantNumeric::Oldstyle => out.push((*b"onum", 1)),
             FontVariantNumeric::Lining => out.push((*b"lnum", 1)),
         }
+        let on = |i: &usize| self.font_variant_east_asian & 1 << i != 0;
+        out.extend((0..EAST_ASIAN.len()).filter(on).map(|i| (*EAST_ASIAN[i].1, 1)));
         // font-feature-settings last → authoritative on a tag conflict.
         out.extend_from_slice(settings);
+        out
+    }
+
+    /// E140-M2: the features of a text run; those of a fullwidth mark that
+    /// `text-spacing-trim` sets `half` width also ask the font for that.
+    pub fn run_features(&self, half: bool) -> Vec<([u8; 4], u32)> {
+        let mut out = self.effective_font_features();
+        if half {
+            out.extend([(*b"halt", 1), (*b"vhal", 1)]);
+        }
         out
     }
 
@@ -3019,6 +3068,7 @@ impl ComputedStyle {
         self.font_variant_caps != FontVariantCaps::Normal
             || self.font_variant_ligatures != FontVariantLigatures::Normal
             || self.font_variant_numeric != FontVariantNumeric::Normal
+            || self.font_variant_east_asian != 0
     }
 
     /// The all-initial style. Doubles as the synthetic parent of the root.
@@ -3102,6 +3152,7 @@ impl ComputedStyle {
             font_variant_caps: FontVariantCaps::Normal, // E46-M2
             font_variant_ligatures: FontVariantLigatures::Normal, // E46-M2
             font_variant_numeric: FontVariantNumeric::Normal, // E46-M2
+            font_variant_east_asian: 0,
             font_variation_settings: None,                    // E46-M3: `normal`
             writing_mode: WritingMode::HorizontalTb,
             text_orientation: TextOrientation::Mixed,
@@ -3114,6 +3165,7 @@ impl ComputedStyle {
             white_space: WhiteSpace::Normal,
             word_break: WordBreak::Normal,
             line_break: LineBreak::Auto,
+            text_spacing_trim: TextSpacingTrim::Normal,
             overflow_wrap: OverflowWrap::Normal,
             tab_size: TabSize::Number(8.0),
             hyphens: Hyphens::Manual,
@@ -3256,6 +3308,7 @@ impl ComputedStyle {
         child.font_variant_caps = self.font_variant_caps;
         child.font_variant_ligatures = self.font_variant_ligatures;
         child.font_variant_numeric = self.font_variant_numeric;
+        child.font_variant_east_asian = self.font_variant_east_asian;
         // E46-M3 font-variation-settings is inherited.
         child.font_variation_settings = self.font_variation_settings.clone();
         // E18-M3 writing-mode + text-orientation are inherited.
@@ -3270,6 +3323,7 @@ impl ComputedStyle {
         // E22-M1 line-breaking controls are inherited.
         child.word_break = self.word_break;
         child.line_break = self.line_break;
+        child.text_spacing_trim = self.text_spacing_trim;
         child.overflow_wrap = self.overflow_wrap;
         child.tab_size = self.tab_size;
         // E22-M3 hyphens is inherited (line-clamp is NOT).

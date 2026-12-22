@@ -78,9 +78,11 @@ pub(crate) fn content_widths(
                 ..Dimensions::default()
             };
             let mut floats = FloatContext::default();
+            let before = cache.at_min.replace(at_min);
             layout_block_sized(
                 target, cb, None, None, def_h, styled, doc, m, images, &mut floats, cache,
             );
+            cache.at_min.set(before);
             content_extent(target, styled, at_min)
         };
         cache.measure(key, compute)

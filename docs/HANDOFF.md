@@ -167,10 +167,17 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
 - **사용자에게는 한국어로 답합니다.** 코드·식별자·커밋 메시지는 영어입니다.
 - **커밋 메시지 끝에는 정확히 아래 두 줄만 둡니다.** `Claude-Session:` 줄은 넣지 않습니다.
   ```
-  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+  Co-Authored-By: Claude Code <noreply@anthropic.com>
   Signed-off-by: MuHong Byun <mh.byun@samsung.com>
   ```
-- **수정하면 항상 커밋하고 `main`에 푸쉬합니다.** 푸쉬는 이 본체 저장소에만 합니다.
+- **`main`에 직접 푸쉬하지 않습니다(2026-12-22부터).** 에픽이나 독립된 수정마다 브랜치에서 구현하고,
+  PR을 올리고, 리뷰 결과를 PR에 남기고, CI의 세 작업(`ci`, `minimal`, `features`)이 모두 통과하면
+  머지합니다. 머지 커밋에도 위의 두 줄을 넣습니다(`gh pr merge N --merge --body "…"`).
+  푸쉬는 이 본체 저장소에만 합니다.
+  `minimal`은 로컬에서 `RUSTFLAGS="-D warnings"`로 `cargo build -p starfish-cli --no-default-features`와
+  `cargo test --workspace --exclude starfish-cdp --no-default-features`를 둘 다 돌려 확인합니다
+  (테스트만으로는 CLI의 안 쓰는 코드가 드러나지 않습니다). 스크립트에서만 쓰는 코드와 테스트는
+  `#[cfg(feature = "js")]`.
   서브모듈은 푸쉬하지 않고, 서브모듈 포인터 변경도 커밋하지 않습니다.
 - 최소 변경 원칙:
   - Epic 117(`docs/ROADMAP-epic117.md`): SVG 요소 인터페이스와 스크립트의 문서 타임라인(`setCurrentTime` 등, M1), SVG DOM
@@ -264,7 +271,7 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
 1. **M1 = 계획 + 공용 인터페이스** (직접 작성).
    - `docs/ROADMAP-epicNN.md`: 배경, 인터페이스, 마일스톤 표
      (Scope / Files / Done-when / Status ⬜✅), 비목표.
-   - 병렬 작업이 서로 막히지 않도록 공용 타입·함수를 먼저 넣고 커밋·푸쉬합니다.
+   - 병렬 작업이 서로 막히지 않도록 공용 타입·함수를 먼저 넣고 PR로 머지합니다(§2).
 2. **M2…Mn = 병렬 구현.** 서로 **다른 파일**을 맡는 격리 워크스페이스 하위 에이전트로 나눕니다.
    - Flowmux 모드 확인: `python3 ~/.gemini/skills/flowmux-team/scripts/team.py context`
      (또는 `~/.claude/skills/flowmux-team/scripts/team.py context`).
@@ -288,7 +295,7 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
    - 창 스모크 테스트를 합니다.
    - 릴리스 bench 결과로 `docs/BENCH.md`를 갱신합니다.
    - 로드맵에 "Found and fixed during Mn"을 기록합니다.
-   - 커밋하고 푸쉬합니다.
+   - PR을 올리고, 리뷰하고, CI가 통과하면 머지합니다(§2).
 
 ### 성능 측정 요령
 

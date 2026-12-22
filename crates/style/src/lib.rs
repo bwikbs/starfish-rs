@@ -58,6 +58,7 @@ pub use computed::{
     TextDecorationLine, UnderlinePosition, DecorationPaint, TextDecorationStyle, TextJustify, TextOrientation, TextOverflow, TextShadow,
     TextTransform, TextWrap,
     TrackSize, TransformFn, Transition, TransitionProp, UnicodeBidi, Visibility, WhiteSpace, WordBreak, LineBreak,
+    TextSpacingTrim, // E140-M2
     WritingMode, CURSOR_KEYWORDS, USER_SELECT_KEYWORDS, // E107-M5
 };
 pub use computed::RestyleDamage; // E103-M1
@@ -2821,6 +2822,22 @@ mod tests {
         );
         assert_eq!(t2.computed(find_id(&d2, "e")).color, red());
         assert_eq!(t2.computed(find_id(&d2, "f")).color, black());
+    }
+
+    /// E140-M2: `font-variant-east-asian`, `text-spacing-trim`, and the features of
+    /// a mark of half width.
+    #[test]
+    fn east_asian_features() {
+        let of = |css: &str| {
+            let (d, t) = style("<p>x</p>", &format!("p {{ {css} }}"));
+            t.computed(find(&d, "p")).clone()
+        };
+        let s = of("font-variant-east-asian: ruby full-width jis78; text-spacing-trim: trim-both");
+        let tags = |half| s.run_features(half).iter().map(|f| f.0).collect::<Vec<_>>();
+        assert_eq!(tags(false), [*b"jp78", *b"fwid", *b"ruby"]);
+        assert_eq!(tags(true)[3..], [*b"halt", *b"vhal"]);
+        assert_eq!(s.text_spacing_trim, TextSpacingTrim::TrimBoth);
+        assert!(of("font-variant-east-asian: jis78 jis83").run_features(false).is_empty());
     }
 
     #[test]

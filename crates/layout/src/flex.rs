@@ -250,7 +250,7 @@ pub(crate) fn layout_flex(
                 it.follows_line = it.stretch && cx.uses_height(child);
                 let key = MeasureKey::of(child, MeasureKind::FlexRowHeight, it.used)
                     .filter(|_| it.follows_line);
-                let known = key.and_then(|k| cache.measures.borrow().get(&k).copied());
+                let known = key.and_then(|k| cache.known(k));
                 if let Some(h) = known {
                     it.cross = h + it.cross_edges;
                     continue;

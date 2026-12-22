@@ -224,7 +224,9 @@ fn normalize_value(prop: &str, raw: &str) -> Option<String> {
     }
     // E113-M1: a gap of `0` is written `0px`; E116-M3: an outline width or
     // offset too.
-    if prop.ends_with("gap") || matches!(prop, "outline-width" | "outline-offset") {
+    // E140-M8: and `letter-spacing`, `word-spacing`.
+    let lengths = ["outline-width", "outline-offset", "letter-spacing", "word-spacing"];
+    if prop.ends_with("gap") || lengths.contains(&prop) {
         let words = starfish_css::split_ws_top(raw).into_iter().map(|t| if t == "0" { "0px" } else { t });
         return Some(words.collect::<Vec<_>>().join(" "));
     }
