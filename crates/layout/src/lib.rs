@@ -8049,6 +8049,21 @@ mod tests {
         assert_eq!(parts_of(html, css, "m")[0].3, 70.0);
     }
 
+    /// A box as wide as its word holds it, also where its padding makes the width
+    /// round: `overflow-wrap: break-word` put the last letter on a line of its own.
+    #[test]
+    fn a_word_fits_in_a_box_of_its_width() {
+        for wrap in ["overflow-wrap:break-word", "word-break:break-all"] {
+            let link = |i: usize| {
+                let pad = i as f32 * 0.137;
+                format!("<p><a style='padding:0 {pad}px;margin-left:{pad}px'>Install</a></p>")
+            };
+            let html: String = (0..200).map(link).collect();
+            let css = format!("a{{display:inline-block;letter-spacing:.2px;{wrap}}}");
+            assert_eq!(text_lines(&html, &css).len(), 200, "{wrap}");
+        }
+    }
+
     /// E142-M3: the search for the height of the columns ends also where a step is
     /// less than such a number can show, and columns in columns in columns are not
     /// laid out many times for each level.
