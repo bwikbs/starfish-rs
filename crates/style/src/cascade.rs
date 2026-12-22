@@ -1232,7 +1232,8 @@ fn apply_rules(
     // E142-M1: containment has no effect on the parts of a ruby (CSS Contain 2 §3).
     // shortcut: `getComputedStyle` has none there either; upgrade with ruby boxes.
     if matches!(doc.tag_name(element), Some("rt" | "rb" | "rtc" | "rbc" | "rp")) {
-        (style.contain_size, style.contain_layout, style.contain_paint) = (false, false, false);
+        (style.contain_size, style.contain_inline_size) = (false, false);
+        (style.contain_layout, style.contain_paint) = (false, false);
     }
     finish_images(style, parent);
     style.appearance_fallback = disables_appearance(&matched);

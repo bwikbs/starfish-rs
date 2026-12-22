@@ -2310,6 +2310,8 @@ pub struct ComputedStyle {
     // containment (E31-M1) — NOT inherited.
     pub content_visibility: ContentVisibility,
     pub contain_size: bool,
+    /// E142-M5: `contain: inline-size`.
+    pub contain_inline_size: bool,
     pub contain_layout: bool,
     pub contain_paint: bool,
     /// E142-M1: `overflow-clip-margin`: the box the clip starts from, and how
@@ -2825,6 +2827,27 @@ impl ComputedStyle {
         self.line_clamp.filter(|_| !self.line_clamp_legacy || legacy_ok)
     }
 
+    /// E142-M5: whether what is in the box of this style has no part in its width
+    /// and in its height (CSS Contain 2 §3.1, 3 §3): not on a table or its parts.
+    pub fn size_contained(&self) -> (bool, bool) {
+        let table = matches!(
+            self.display,
+            Display::Table | Display::InlineTable | Display::TableRow | Display::TableCell
+        );
+        if table || self.display.is_row_group() {
+            return (false, false);
+        }
+        let hidden = self.content_visibility == ContentVisibility::Hidden;
+        let both = self.contain_size || hidden || self.container_type == ContainerType::Size;
+        (both || self.contain_inline_size || self.container_type == ContainerType::InlineSize, both)
+    }
+
+    /// E142-M5: `contain` has a value: on the root or the `<body>`, nothing of the
+    /// `<body>` goes to the canvas and the window (CSS Contain 2 §2).
+    pub fn contains(&self) -> bool {
+        self.contain_size || self.contain_inline_size || self.contain_layout || self.contain_paint
+    }
+
     /// E108-M7: the box of this style, unless an inline one, is the containing
     /// block of the `position: fixed` boxes in it, and of the absolute ones.
     pub fn holds_fixed(&self) -> bool {
@@ -3253,6 +3276,7 @@ impl ComputedStyle {
             shape_margin: 0.0,
             content_visibility: ContentVisibility::Visible,
             contain_size: false,
+            contain_inline_size: false,
             contain_layout: false,
             contain_paint: false,
             overflow_clip_margin: (BgGeometryBox::PaddingBox, 0.0),

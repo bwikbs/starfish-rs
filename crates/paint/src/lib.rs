@@ -97,6 +97,10 @@ fn page_extent(root: &LayoutBox, styled: &StyledTree, doc: &Document, min: (f32,
     let html = root.style.node();
     let body = doc.children(html).into_iter().find(|&n| doc.tag_name(n) == Some("body"));
     let overflow = [Some(html), body].into_iter().flatten().filter_map(|n| styled.get(n));
+    // E142-M5: not the body's when there is containment.
+    let kept = |n: NodeId| styled.get(n).is_some_and(|s| s.contains());
+    let kept = kept(html) || body.is_some_and(kept);
+    let overflow = overflow.take(if kept { 1 } else { 2 });
     let overflow = overflow.map(|s| s.overflow).find(|o| !o.visible());
     let cut = |o| matches!(o, starfish_style::Overflow::Hidden | starfish_style::Overflow::Clip);
     // shortcut: the width of the page is not scrolled to, so just `overflow-y` counts.

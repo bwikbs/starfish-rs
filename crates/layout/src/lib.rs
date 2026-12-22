@@ -374,7 +374,7 @@ fn lay_out(
     let html = root.style.node();
     let contained = |n| {
         styled.get(n).is_none_or(|s: &ComputedStyle| {
-            s.contain_size || s.contain_layout || s.contain_paint || s.display == starfish_style::Display::None
+            s.contains() || s.display == starfish_style::Display::None
         })
     };
     root.window = Some(html);
@@ -7909,6 +7909,27 @@ mod tests {
             (c.x, c.y)
         };
         assert_eq!((at("a"), at("b")), ((5.0, 30.0), (30.0, 0.0)));
+    }
+
+    /// E142-M5: what is contained counts for no size, `inline-size` for no width;
+    /// a table keeps the size of its content.
+    #[test]
+    fn size_containment_of_width_and_height() {
+        let size = |css: &str| {
+            let (doc, t) = build(
+                "<div id='p'><div id='c'></div></div>",
+                &format!("body{{margin:0}} #p{{float:left;{css}}} #c{{width:70px;height:30px}}"),
+            );
+            let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+            let c = box_for(&root, find_id(&doc, "p")).unwrap().dimensions.content;
+            (c.width, c.height)
+        };
+        assert_eq!(size(""), (70.0, 30.0));
+        assert_eq!(size("contain:size"), (0.0, 0.0));
+        assert_eq!(size("contain:size;min-width:5px;min-height:20px"), (5.0, 20.0));
+        assert_eq!(size("contain:inline-size"), (0.0, 30.0));
+        assert_eq!(size("container-type:inline-size"), (0.0, 30.0));
+        assert_eq!(size("contain:size;display:table"), (70.0, 30.0));
     }
 }
 

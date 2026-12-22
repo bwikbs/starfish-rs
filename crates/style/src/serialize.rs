@@ -682,7 +682,13 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "-webkit-border-vertical-spacing" => px(c.border_spacing.1),
         "content-visibility" => kw(&c.content_visibility)?,
         "contain" => {
-            let on: Vec<_> = [(c.contain_size, "size"), (c.contain_layout, "layout"), (c.contain_paint, "paint")]
+            let on = [
+                (c.contain_size, "size"),
+                (c.contain_inline_size, "inline-size"),
+                (c.contain_layout, "layout"),
+                (c.contain_paint, "paint"),
+            ];
+            let on: Vec<_> = on
                 .iter()
                 .filter(|p| p.0)
                 .map(|p| p.1)

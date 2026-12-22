@@ -2321,7 +2321,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "container-name" => c!(container_name),
         "container" => c!(container_type, container_name),
         "content-visibility" => c!(content_visibility),
-        "contain" => c!(contain_size, contain_layout, contain_paint),
+        "contain" => c!(contain_size, contain_inline_size, contain_layout, contain_paint),
         "clip-path" => c!(clip_path, clip_geometry_box),
         "clip" => c!(clip),
         "shape-outside" => c!(shape_outside),
@@ -6525,7 +6525,7 @@ fn parse_shape(args: &[Component], u: grid::Units) -> Option<ClipShape> {
 /// `paint`/`inline-size` (space-separated). `strict` = size+layout+paint,
 /// `content` = layout+paint.
 fn apply_contain(style: &mut ComputedStyle, comps: &[Component]) {
-    let (mut size, mut layout, mut paint) = (false, false, false);
+    let (mut size, mut inline, mut layout, mut paint) = (false, false, false, false);
     for c in comps {
         if let Component::Keyword(k) = c {
             match k.to_ascii_lowercase().as_str() {
@@ -6543,7 +6543,8 @@ fn apply_contain(style: &mut ComputedStyle, comps: &[Component]) {
                     layout = true;
                     paint = true;
                 }
-                "size" | "inline-size" => size = true,
+                "size" => size = true,
+                "inline-size" => inline = true, // E142-M5
                 "layout" => layout = true,
                 "paint" => paint = true,
                 _ => {}
@@ -6551,6 +6552,7 @@ fn apply_contain(style: &mut ComputedStyle, comps: &[Component]) {
         }
     }
     style.contain_size = size;
+    style.contain_inline_size = inline;
     style.contain_layout = layout;
     style.contain_paint = paint;
 }

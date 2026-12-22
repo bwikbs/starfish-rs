@@ -106,6 +106,12 @@ fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
     if matches!(s.display, Display::Table | Display::InlineTable) {
         return b.dimensions.content.width; // E108-M7
     }
+    // E142-M5: (a line or an anonymous box borrows its element's style).
+    // shortcut: the columns of a grid do not count either; upgrade when a page
+    // contains the size of a grid with tracks of its own.
+    if b.own_style(styled).is_some_and(|s| s.size_contained().0) && b.kind != BoxKind::LineBox {
+        return 0.0;
+    }
     if matches!(s.display, Display::Grid | Display::InlineGrid) && !s.grid_masonry_rows {
         return grid_extent(b, &s, styled, at_min);
     }

@@ -687,7 +687,8 @@ fn canvas_source(doc: &Document, styled: &StyledTree, root: NodeId) -> Option<No
     let mut body = std::iter::successors(doc.first_child(root), |&c| doc.next_sibling(c));
     let body = || {
         let found = body.find(|&n| doc.tag_name(n) == Some("body"));
-        found.filter(|_| doc.tag_name(root) == Some("html"))
+        let kept = |n| styled.get(n).is_some_and(|s| s.contains()); // E142-M5
+        found.filter(|&b| doc.tag_name(root) == Some("html") && !kept(root) && !kept(b))
     };
     styled.get(root).filter(|s| s.display != starfish_style::Display::None)?;
     Some(root).filter(paints).or_else(body).filter(paints)

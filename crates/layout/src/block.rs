@@ -402,6 +402,9 @@ pub(crate) fn layout_block_sized(
     if let Some((at, legend)) = legend {
         put_legend(b, at, legend);
     }
+    if style.size_contained().1 {
+        b.dimensions.content.height = 0.0; // E142-M5: as if it were empty
+    }
     let natural = b.dimensions.content.height;
     // (A table has seen to its height, which is at least what its rows need.)
     if !matches!(style.display, Display::Table | Display::InlineTable) {
@@ -420,10 +423,6 @@ pub(crate) fn layout_block_sized(
         for child in b.children.iter_mut().filter(|_| free > 0.0) {
             translate_box(child, 0.0, free / 2.0);
         }
-    }
-    // Size containment / hidden: the used height doesn't depend on contents.
-    if hidden || style.contain_size {
-        b.dimensions.content.height = resolve(&style.height, containing.content.height).unwrap_or(0.0);
     }
     place_static_children(b, &style, styled);
 
