@@ -2315,8 +2315,9 @@ mod tests {
     // E143-M7
     #[test]
     fn an_item_counts_in_its_nearest_list() {
+        // (A `<summary>` is an item, too, but has no number.)
         let html = "<ol reversed><li>a</li><div><li hidden>h</li><li>b</li>\
-            <ul><li>x</li></ul><li>c</li></div></ol>";
+            <ul><li>x</li></ul><details><summary>s</summary></details><li>c</li></div></ol>";
         let doc = parse(html);
         let t = style_tree(&doc, &[]);
         let root = layout(&doc, &t, 400.0, &FixedMeasurer { per: 10.0 }, &NoImages);
@@ -8047,6 +8048,21 @@ mod tests {
         let below = [(0.0, 50.0, 100.0, 20.0), (120.0, 50.0, 100.0, 20.0)];
         assert_eq!(parts_of(html, css, "b"), below);
         assert_eq!(parts_of(html, css, "m")[0].3, 70.0);
+    }
+
+    /// A box as wide as its word holds it, also where its padding makes the width
+    /// round: `overflow-wrap: break-word` put the last letter on a line of its own.
+    #[test]
+    fn a_word_fits_in_a_box_of_its_width() {
+        for wrap in ["overflow-wrap:break-word", "word-break:break-all"] {
+            let link = |i: usize| {
+                let pad = i as f32 * 0.137;
+                format!("<p><a style='padding:0 {pad}px;margin-left:{pad}px'>Install</a></p>")
+            };
+            let html: String = (0..200).map(link).collect();
+            let css = format!("a{{display:inline-block;letter-spacing:.2px;{wrap}}}");
+            assert_eq!(text_lines(&html, &css).len(), 200, "{wrap}");
+        }
     }
 
     /// E142-M3: the search for the height of the columns ends also where a step is
