@@ -1,0 +1,55 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<title>Epic 143: HTML elements and their DOM interfaces</title>
+<style>
+  body { font: 16px/1.4 sans-serif; margin: 16px; width: 640px }
+  output, li b { color: teal }
+  iframe { border: 1px solid teal; width: 300px; height: 48px }
+</style>
+
+<p>A form's controls by name and index, <code>dataset</code>, and its entry list
+  with <code>dirname</code>; the disabled fieldset is left out.</p>
+<form id="order" action="#">
+  <input name="city" value="Seoul" dirname="city.dir">
+  <label><input type="radio" name="size" value="S"> S</label>
+  <label><input type="radio" name="size" value="L" checked> L</label>
+  <select name="colour"><option>red<option>teal</select>
+  <fieldset disabled><input name="secret" value="not sent"></fieldset>
+</form>
+<p><output id="form"></output></p>
+
+<p>One of the details with a name is open.</p>
+<details name="faq" open><summary>First</summary>closed by the script</details>
+<details name="faq" id="second"><summary>Second</summary>opened by the script</details>
+
+<p>Items in a wrapper count in their list.</p>
+<ol reversed><li>three</li><div><li>two</li><li>one</li></div></ol>
+
+<p>The cues of a text track, and a frame made by a <code>javascript:</code> URL.</p>
+<video hidden>
+  <track default src="data:text/vtt,WEBVTT%0A%0A
+    00:01.000 --> 00:02.500%0AHello%0A%0A
+    00:03.000 --> 00:04.000%0Aagain">
+</video>
+<ul id="cues"></ul>
+<iframe src="javascript:'<p style=color:teal>made by a script'"></iframe>
+
+<script>
+  const f = document.getElementById('order');
+  f.colour.value = 'teal';
+  f.dataset.itemCount = f.length;
+  document.getElementById('form').value =
+    [...new FormData(f)].map((e) => e.join('=')).join(' & ') +
+    ' (size ' + f.size.value + ', data-item-count ' + f.getAttribute('data-item-count') + ')';
+  document.getElementById('second').open = true;
+  document.querySelector('track').onload = (e) => {
+    for (const c of e.target.track.cues) {
+      const li = document.createElement('li');
+      li.innerHTML = `${c.startTime}–${c.endTime} s: <b></b>`;
+      li.lastChild.textContent = c.text;
+      document.getElementById('cues').append(li);
+    }
+  };
+</script>
+</html>
